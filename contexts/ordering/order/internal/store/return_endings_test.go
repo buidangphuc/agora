@@ -37,7 +37,7 @@ func newEndingRigOn(t *testing.T, pool *pgxpool.Pool) *endingRig {
 		t: t, pool: pool,
 		orders: store.NewPostgresOrderRepository(pool, ob),
 		returns: store.NewPostgresReturnRepository(pool, ob,
-			store.WithReturnOutbox(fakeReturnOutbox), store.WithReturnAutoRefundAfter(refundDelay)),
+			store.WithReturnUndoOutbox(fakeReturnOutbox), store.WithReturnAutoRefundAfter(refundDelay)),
 	}
 }
 
@@ -76,7 +76,7 @@ func (r *endingRig) move(id string, from, to store.ReturnStatus) store.OrderRetu
 	if to == store.ReturnStatusRefundDecided {
 		ret, err = refundReturn(r.t.Context(), r.returns, id)
 	} else {
-		ret, err = r.returns.TransitionReturn(r.t.Context(), id, from, to)
+		ret, err = r.returns.TransitionReturn(r.t.Context(), id, from, to, orderv1.UndoActor_UNDO_ACTOR_SELLER)
 	}
 	if err != nil {
 		r.t.Fatalf("%v -> %v: %v", from, to, err)
@@ -180,7 +180,7 @@ func TestLostEndingsNeedNoSecondConnection(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer small.Close()
-	returns := store.NewPostgresReturnRepository(small, newOutbox(t, small), store.WithReturnOutbox(fakeReturnOutbox))
+	returns := store.NewPostgresReturnRepository(small, newOutbox(t, small), store.WithReturnUndoOutbox(fakeReturnOutbox))
 	ret := r.pending(r.order(true), 200000)
 	r.move(ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved)
 
@@ -219,7 +219,7 @@ func TestTheWayOfPayingDecidesTheChannel(t *testing.T) {
 			r := newEndingRig(t)
 			ret := r.pending(r.order(tc.paid), 200000)
 			r.move(ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved)
-			if _, err := r.returns.TransitionReturn(t.Context(), ret.ID, store.ReturnStatusApproved, store.ReturnStatusRefundDecided); !errors.Is(err, store.ErrReturnStatusConflict) {
+			if _, err := r.returns.TransitionReturn(t.Context(), ret.ID, store.ReturnStatusApproved, store.ReturnStatusRefundDecided, orderv1.UndoActor_UNDO_ACTOR_SELLER); !errors.Is(err, store.ErrReturnStatusConflict) {
 				t.Fatalf("a refund through TransitionReturn = %v, want ErrReturnStatusConflict", err)
 			}
 			got := r.move(ret.ID, store.ReturnStatusApproved, store.ReturnStatusRefundDecided)

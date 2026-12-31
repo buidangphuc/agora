@@ -199,23 +199,23 @@ features:
       stops payment (@destructive, serial lane).
 
   - id: order.rrs-refunding-an-approved-return-emits-one-returnrefunded-with-t
-    title: Refunding an approved return emits one ReturnRefunded with the stored amount
+    title: "Refunding an approved return emits one undo with the stored amount"
     persona: seller
     priority: P1
-    summary: Refunding an approved return emits one ReturnRefunded with the stored amount
+    summary: "Refunding an approved return emits one undo with the stored amount (change one-decider-removal)"
     entry_route: "/seller/orders/{order_id}"
     services: [order, payment, gateway]
     preconditions:
       login: seller
     acceptance:
-      - "When a buyer's return of 200000 on a paid order of 500000 is approved by the seller and then moved to"
+      - "When a buyer's return of 200000 on a paid order of 500000 is approved by the seller and then moved to `REFUND_DECIDED` by the seller through the gateway"
       - "Then the return reads `REFUND_DECIDED`"
-      - "And `order.events` carries exactly one `ReturnRefunded` record for that return, keyed by the order id, with"
+      - "And `order.events` carries exactly one `UndoDecided` record for that return, keyed by the order id, with `asked_value` and `value` 200000"
     tags: [order, fintech]
     status: not-testable
     tests:
-      integration:
-        - "contexts/ordering/order/internal/store/return_cas_test.go::TestReturnRefundedOutbox_Postgres"
+      unit:
+        - "contexts/ordering/order/internal/store/return_cas_test.go::TestADecidedReturnWritesOneUndoDecided_Postgres"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.net-facts-a-cancelled-paid-order-names-its-sale
@@ -287,75 +287,6 @@ features:
         - "contexts/ordering/order/internal/events/net_facts_test.go::TestConcurrentRefundsCarryDifferentSums"
     notes: "order-facts-corrections (order-facts): VERIFIED BY the test above; no e2e scenario."
 
-  - id: order.direct-refund-a-redelivered-refund-is-recorded-once
-    title: "Direct refund: A redelivered refund is recorded once"
-    persona: seller
-    priority: P2
-    summary: "Direct refund: A redelivered refund is recorded once (change direct-refund-event)"
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "When a refund of 200000 of a paid order is delivered twice, the second time under another event id"
-      - "Then the order has a direct refund of 200000 and one `OrderRefundRecorded` exists"
-    tags: [direct-refund-event]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/ordering/order/internal/events/direct_refund_test.go::TestARedeliveredDirectRefundIsRecordedOnce"
-    notes: "direct-refund-event (order-direct-refunds): VERIFIED BY the tests above; no e2e scenario."
-
-  - id: order.direct-refund-refunds-of-returns-and-cancels-are-ignored
-    title: "Direct refund: Refunds of returns and cancels are ignored"
-    persona: seller
-    priority: P2
-    summary: "Direct refund: Refunds of returns and cancels are ignored (change direct-refund-event)"
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "When `PaymentRefunded` events with the sources `RETURN`, `ORDER_CANCEL` and unspecified arrive"
-      - "Then each is acknowledged and the order is unchanged"
-    tags: [direct-refund-event]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/ordering/order/internal/events/direct_refund_test.go::TestRefundsThatTheOrderStartedAreIgnored"
-    notes: "direct-refund-event (order-direct-refunds): VERIFIED BY the tests above; no e2e scenario."
-
-  - id: order.direct-refund-a-refund-that-names-no-order-or-no-money-is-parked
-    title: "Direct refund: A refund that names no order or no money is parked"
-    persona: seller
-    priority: P2
-    summary: "Direct refund: A refund that names no order or no money is parked (change direct-refund-event)"
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "When a `PaymentRefunded` of a seller has no order id, no refund key, an amount of 0 or an unknown order"
-      - "Then it is parked without a retry and nothing is written"
-    tags: [direct-refund-event]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/ordering/order/internal/events/direct_refund_test.go::TestAnUnusableDirectRefundIsParked"
-    notes: "direct-refund-event (order-direct-refunds): VERIFIED BY the tests above; no e2e scenario."
-
-  - id: order.direct-refund-the-refund-that-payment-produces-is-the-one-that-order-reads
-    title: "Direct refund: The refund that payment produces is the one that order reads"
-    persona: seller
-    priority: P2
-    summary: "Direct refund: The refund that payment produces is the one that order reads (change direct-refund-event)"
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "When the golden `PaymentRefunded` of `payment` is delivered to `order`"
-      - "Then the order has the direct refund of that event"
-    tags: [direct-refund-event]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/ordering/order/internal/events/direct_refund_test.go::TestTheRefundThatPaymentProducesIsRecorded"
-        - "contexts/payment/payment/internal/events/refunded_contract_test.go::TestTheRefundedEventMatchesTheGoldenFileThatOrderReads"
-    notes: "direct-refund-event (order-direct-refunds): VERIFIED BY the tests above; no e2e scenario."
-
   - id: order.money-reconciliation-everybody-else-is-refused
     title: "Money reconciliation: Everybody else is refused"
     persona: admin
@@ -372,6 +303,41 @@ features:
       unit:
         - "contexts/ordering/order/internal/rpc/order_money_test.go::TestOnlyAServiceWithTheScopeReadsOrderMoney"
     notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: one-decider-contract.a-refunded-return-names-its-undo
+    title: "One decider contract: A refunded return names its undo"
+    persona: guest
+    priority: P2
+    summary: "One decider contract: A refunded return names its undo (change one-decider-contract)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When ListOrderMoney lists an online order with two decided returns"
+      - "Then each refunded return carries its return id and the undo id return:<return_id>"
+    tags: [one-decider-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/order_money_test.go::TestARefundedReturnNamesItsUndo"
+        - "contexts/ordering/order/internal/rpc/order_money_test.go::TestARefundedReturnNamesItsUndoOnTheWire"
+    notes: "one-decider-contract: contract only, no user journey yet; VERIFIED BY the tests above."
+
+  - id: one-decider-contract.the-golden-undos-match-what-the-order-writes
+    title: "One decider contract: The golden undos match what the order writes"
+    persona: guest
+    priority: P2
+    summary: "One decider contract: The golden undos match what the order writes (change one-decider-contract)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the producer test builds the undo of a paid cancel, an unpaid cancel, a return paid online and a cash return"
+      - "Then each equals its golden file, and a field that is missing or changed fails the test"
+    tags: [one-decider-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/events/undo_contract_test.go::TestTheUndosMatchTheGoldenFilesThatReadersUse"
+    notes: "one-decider-contract: contract only, no user journey yet; VERIFIED BY the tests above."
 
   - id: order.money-reconciliation-paging-loses-no-order-with-an-equal-time
     title: "Money reconciliation: Paging loses no order with an equal time"
@@ -526,58 +492,6 @@ features:
         - "contexts/ordering/order/internal/reconcile/stock_test.go::TestAnUnreachableListingServiceFailsTheRun"
     notes: "stock-reconciliation (stock-reconciliation): VERIFIED BY the tests above; no e2e scenario."
 
-  - id: order.direct-refund-direct-refunds-and-returns-carry-one-running-sum
-    title: "Direct refund: Direct refunds and returns carry one running sum"
-    persona: seller
-    priority: P2
-    summary: "Direct refund: Direct refunds and returns carry one running sum (change direct-refund-event)"
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "Given a paid order of 535000 with 35000 shipping"
-      - "When 100000 is refunded directly, a return of 200000 is refunded, and 235000 is refunded directly"
-      - "Then the events carry the sums 100000, 300000 and 535000 with goods 500000, the lines and the paid time of the order"
-    tags: [direct-refund-event]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/ordering/order/internal/events/direct_refund_test.go::TestDirectRefundsAndReturnsCarryOneRunningSum"
-    notes: "direct-refund-event (order-direct-refunds): VERIFIED BY the tests above; no e2e scenario."
-
-  - id: order.direct-refund-a-refund-after-the-cancel-corrects-no-sale
-    title: "Direct refund: A refund after the cancel corrects no sale"
-    persona: seller
-    priority: P2
-    summary: "Direct refund: A refund after the cancel corrects no sale (change direct-refund-event)"
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "When a direct refund arrives for an order that is cancelled"
-      - "Then it is recorded, its event has `no_sale`, and the order does not leave its status"
-    tags: [direct-refund-event]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/ordering/order/internal/events/direct_refund_test.go::TestADirectRefundAfterTheCancelCorrectsNoSale"
-    notes: "direct-refund-event (order-direct-refunds): VERIFIED BY the tests above; no e2e scenario."
-
-  - id: order.direct-refund-goods-refunded-directly-leave-the-sold-count
-    title: "Direct refund: Goods refunded directly leave the sold count"
-    persona: seller
-    priority: P2
-    summary: "Direct refund: Goods refunded directly leave the sold count (change direct-refund-event)"
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "When the goods amount of a paid order is refunded, part by a return and the rest directly"
-      - "Then the sold count of its listings falls once, with the refund that completes the goods amount"
-    tags: [direct-refund-event]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/ordering/order/internal/store/direct_refund_test.go::TestGoodsRefundedDirectlyLeaveTheSoldCountOnce"
-    notes: "direct-refund-event (order-direct-refunds): VERIFIED BY the tests above; no e2e scenario."
-
   - id: order.direct-refund-the-refund-reaches-the-seller-the-buyer-and-the-figures
     title: "Direct refund: The refund reaches the seller, the buyer and the figures"
     persona: seller
@@ -596,23 +510,6 @@ features:
     status: automated
     covered_by: "order/direct_refund.feature::Direct refund: The refund reaches the seller, the buyer and the figures"
 
-  - id: order.direct-refund-a-return-can-ask-only-for-what-a-direct-refund-left
-    title: "Direct refund: A return can ask only for what a direct refund left"
-    persona: seller
-    priority: P2
-    summary: "Direct refund: A return can ask only for what a direct refund left (change direct-refund-event)"
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "When 100000 of a paid order of 500000 was refunded directly and the buyer requests a return"
-      - "Then a return of 500000 is refused, one without an amount asks for 400000, and a ruling cannot refund a rejected return of 500000"
-    tags: [direct-refund-event]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/ordering/order/internal/store/direct_refund_test.go::TestAReturnCanAskOnlyForWhatADirectRefundLeft"
-    notes: "direct-refund-event (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."
-
   - id: order.rrs-refunding-a-pending-return-is-refused-and-emits-nothing
     title: Refunding a pending return is refused and emits nothing
     persona: seller
@@ -625,7 +522,7 @@ features:
     acceptance:
       - "When the seller moves a `PENDING` return straight to `REFUND_DECIDED`"
       - "Then the call fails with `FAILED_PRECONDITION` and the return stays `PENDING`"
-      - "And `order.events` carries no `ReturnRefunded` record for it"
+      - "And `order.events` carries no `UndoDecided` record for it"
     tags: [order, fintech]
     status: not-testable
     tests:
@@ -645,7 +542,7 @@ features:
     acceptance:
       - "When the seller sends eight concurrent `DecideReturn` calls moving one `APPROVED` return to `REFUND_DECIDED`"
       - "Then exactly one succeeds and the others fail with `FAILED_PRECONDITION`"
-      - "And `order.events` carries exactly one `ReturnRefunded` record for that return"
+      - "And `order.events` carries exactly one `UndoDecided` record for that return"
     tags: [order, fintech]
     status: not-testable
     tests:
@@ -665,7 +562,7 @@ features:
       login: seller
     acceptance:
       - "When the buyer of an order moves its `APPROVED` return to `REFUND_DECIDED` through the gateway"
-      - "Then the call fails with permission denied (`PERMISSION_DENIED`), the return stays `APPROVED`, and no `ReturnRefunded` record is"
+      - "Then the call fails with permission denied (`PERMISSION_DENIED`), the return stays `APPROVED`, and no `UndoDecided` record is"
     tags: [order, fintech]
     status: not-testable
     tests:
@@ -718,30 +615,23 @@ features:
     notes: VERIFIED BY the tests above. order refunds a return without a call to payment, and payment reads the fact when it runs again.
 
   - id: order.rrs-a-redelivered-returnrefunded-does-not-refund-again
-    title: A redelivered ReturnRefunded does not refund again
+    title: "A redelivered undo of a return does not refund again"
     persona: seller
     priority: P1
-    summary: A redelivered ReturnRefunded does not refund again
+    summary: "A redelivered undo of a return does not refund again (change one-decider-removal)"
     entry_route: "/seller/orders/{order_id}"
     services: [order, payment, gateway]
     preconditions:
       login: seller
     acceptance:
-      - Given a seller with a listing whose order pays 500000
-      - And "b1" has paid an order of the listing and the seller is credited
-      - And "b1" requests the return "R1" of 200000
-      - And the seller approves the return "R1"
-      - And the seller decides the refund of the return "R1"
-      - And within the settle window the payment read by "b1" is PARTIALLY_REFUNDED with 200000 refunded
-      - When the ReturnRefunded record of the return "R1" is produced to order.events again, byte for byte
-      - And a sentinel order of the seller is credited
-      - Then the payment read by "b1" lists 1 RETURN refund and has 200000 refunded
-      - And the seller has exactly 1 REFUND_DEDUCTION referencing the return "R1"
+      - "When a return's refund has been applied and its `UndoDecided` record is produced to `order.events` again, byte for byte"
+      - "Then after a sentinel order of the same seller is credited, the payment still lists one refund for the return and has the same refunded amount"
+      - "And the seller still has exactly one `REFUND_DEDUCTION` for the return"
     tags: [order, fintech]
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnRefunded_RefundsOnceAndRedeliveryIsNoop"
+        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnUndo_RefundsOnceAndRedeliveryIsNoop"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.rrs-two-returns-on-one-order-refund-cumulatively
@@ -772,36 +662,28 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnRefunded_TwoReturnsRefundCumulatively"
+        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnUndo_TwoReturnsRefundCumulatively"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.rrs-a-return-refund-and-a-seller-refund-of-the-same-paid-order-refund-t
-    title: A return refund and a seller refund of the same paid order refund the payment once in total
+    title: "A return and the undo of the rest refund the payment once in total"
     persona: seller
     priority: P1
-    summary: A return refund and a seller refund of the same paid order refund the payment once in total
+    summary: "A return and the undo of the rest refund the payment once in total (change one-decider-removal)"
     entry_route: "/seller/orders/{order_id}"
     services: [order, payment, gateway]
     preconditions:
       login: seller
     acceptance:
-      - Given a seller with a listing whose order pays 500000
-      - And "b1" has paid an order of the listing and the seller is credited
-      - And "b1" requests the return "R1" of 200000
-      - And the seller approves the return "R1"
-      - When the seller decides the refund of the return "R1"
-      - And the seller refunds 300000 of the payment directly
-      - Then within the settle window the payment read by "b1" is REFUNDED with 500000 refunded
-      - And the payment lists 1 RETURN refund and 1 seller refund whose applied amounts sum to 500000
-      - And within the settle window the seller's REFUND_DEDUCTION entries sum to -500000
+      - "When the seller of a credited paid order of 500000 refunds an approved return of 200000, and the rest of the order is then undone"
+      - "Then within the settle window the payment reads `REFUNDED` with a refunded amount of 500000"
+      - "And it lists exactly one `RETURN` refund and one refund of the rest, whose applied amounts sum to 500000"
+      - "And the seller's `REFUND_DEDUCTION` entries for the order sum to -500000"
     tags: [order, fintech]
     status: not-testable
     tests:
-      integration:
-        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnRefunded_ClampsAfterADirectRefund"
-        - "contexts/payment/payment/internal/store/refund_test.go::TestApplyRefund_TwoPartialRefunds"
-        - "contexts/payment/payment/internal/store/refund_test.go::TestApplyRefund_ConcurrentDistinctKeysCapAtAmount"
-        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnRefunded_RefundsOnceAndRedeliveryIsNoop"
+      unit:
+        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnUndo_ThenTheRestRefundsTheRemainder"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.rrs-a-return-above-the-order-s-remaining-returnable-amount-is-re
@@ -876,81 +758,24 @@ features:
         - "contexts/ordering/order/internal/store/return_property_test.go::TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: order.rrs-an-rma-refund-larger-than-what-remains-refunds-only-the-rema
-    title: An RMA refund larger than what remains refunds only the remainder
-    persona: seller
-    priority: P1
-    summary: An RMA refund larger than what remains refunds only the remainder
-    entry_route: "/seller/orders/{order_id}"
-    services: [order, payment, gateway]
-    preconditions:
-      login: seller
-    acceptance:
-      - Given a seller with a listing whose order pays 500000
-      - And "b1" has paid an order of the listing and the seller is credited
-      - And "b1" requests the return "R1" of 300000
-      - And the seller approves the return "R1"
-      - And the seller refunds 400000 of the payment directly
-      - When the seller decides the refund of the return "R1"
-      - Then within the settle window the payment read by "b1" is REFUNDED with 500000 refunded
-      - And the RETURN refund of the return "R1" lists requested 300000 and applied 100000
-      - And within the settle window the seller's REFUND_DEDUCTION amounts are -400000 and -100000
-    tags: [order, fintech]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnRefunded_ClampsAfterADirectRefund"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: order.rrs-an-rma-refund-after-the-payment-was-fully-refunded-records-n
-    title: An RMA refund after the payment was fully refunded records nothing to refund
-    persona: seller
-    priority: P1
-    summary: An RMA refund after the payment was fully refunded records nothing to refund
-    entry_route: "/seller/orders/{order_id}"
-    services: [order, payment, gateway]
-    preconditions:
-      login: seller
-    acceptance:
-      - Given a seller with a listing whose order pays 500000
-      - And "b1" has paid an order of the listing and the seller is credited
-      - And the seller refunds 500000 of the payment directly
-      - And "b1" requests the return "R1" of 200000
-      - And the seller approves the return "R1"
-      - When the seller decides the refund of the return "R1"
-      - Then the RETURN refund of the return "R1" lists requested 200000 and applied 0
-      - And the payment read by "b1" is REFUNDED with 500000 refunded
-      - And the seller has no REFUND_DEDUCTION referencing the return "R1"
-      - And the settlement dead-letter topic has no record for the return "R1"
-    tags: [order, fintech]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnRefunded_ClampsAfterADirectRefund"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: order.rrs-a-returnrefunded-for-an-order-without-a-paid-payment-is-dead
-    title: A ReturnRefunded for an order without a paid payment is dead-lettered
+    title: "The undo of a return for an order without a paid payment is dead-lettered"
     persona: seller
     priority: P1
-    summary: A ReturnRefunded for an order without a paid payment is dead-lettered
+    summary: "The undo of a return for an order without a paid payment is dead-lettered (change one-decider-removal)"
     entry_route: "/seller/orders/{order_id}"
     services: [order, payment, gateway]
     preconditions:
       login: seller
     acceptance:
-      - Given a seller with a listing whose order pays 500000
-      - And "b1" has an unpaid order of the listing
-      - When a well-formed ReturnRefunded record for that unpaid order is produced to order.events
-      - And "b2" pays a new order of the listing
-      - Then the ReturnRefunded record appears on the settlement dead-letter topic
-      - And the seller has no REFUND_DEDUCTION
-      - And within the settle window the seller is credited exactly 1 time of 500000
+      - "When a well-formed `UndoDecided` record of a return for an order that has no paid payment is produced to `order.events`, followed by a paid order"
+      - "Then the record appears on `order.events.payment-settlement.dlq` and no refund is written"
+      - "And the paid order's seller is credited once"
     tags: [order, fintech]
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnRefunded_UnapplicableFactsAreDeadLettered"
+        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnUndo_UnapplicableFactsAreDeadLettered"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.rrs-the-seller-lists-the-returns-of-their-order
@@ -998,6 +823,40 @@ features:
       unit:
         - "contexts/ordering/order/internal/rpc/return_refund_test.go::TestListOrderReturns_Handler"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.return-refund-settlement.a-return-that-finds-less-in-the-payment-is-cut
+    title: "A return that finds less in the payment is cut and not parked"
+    persona: seller
+    priority: P1
+    summary: "A return that finds less in the payment is cut and not parked (change goodwill-refund)"
+    entry_route: "/"
+    services: [order, payment]
+    acceptance:
+      - "When payment books the undo of a return and less is left of the payment than the undo names"
+      - "Then the refund is cut to what is left and the record is not parked"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_test.go::TestAnUndoNeverPassesWhatThePaymentHasLeft"
+    notes: "goodwill-refund (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.return-refund-settlement.goodwill-a-return-can-ask-only-for-what-a-goodwill-refund-left
+    title: "Goodwill: A return can ask only for what a goodwill refund left"
+    persona: seller
+    priority: P1
+    summary: "Goodwill: A return can ask only for what a goodwill refund left (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When 100000 of a shipped order of 500000 was given back and the buyer requests a return"
+      - "Then a return of 500000 is refused, one without an amount asks for 400000, and a ruling on a return of 500000 that was rejected before the refund gives 400000"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/goodwill_test.go::TestAReturnCanAskOnlyForWhatAGoodwillRefundLeft"
+    notes: "goodwill-refund (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.detail-timeline
     title: Order detail and 5-step delivery timeline
@@ -2112,8 +1971,8 @@ features:
     entry_route: /admin/orders
     services: [order]
     acceptance:
-      - "When every order call is made on a foreign order by callers with one permission each, the old admin scopes and a service"
-      - "Then exactly the calls of the held permission succeed"
+      - "When every RPC above is called on a foreign order by a visitor, a stranger, a caller with `admin` and `order.admin`, a service with all eight names, and by eight members with one permission each"
+      - "Then exactly the calls of the held permission succeed, the visitor gets `UNAUTHENTICATED` and all others `PERMISSION_DENIED`"
     tags: [staff, order]
     status: not-testable
     tests:
@@ -4436,7 +4295,7 @@ features:
     services: [order]
     acceptance:
       - "When a banned seller has shipped orders with an approved and an unanswered online return and an approved cash-on-delivery return, and their deadlines pass"
-      - "Then both online returns read `REFUND_DECIDED` with one `ReturnRefunded` each, and the refund of the cash return can still be decided"
+      - "Then both online returns read `REFUND_DECIDED` with one `UndoDecided` each, and the refund of the cash return can still be decided"
       - "And no shipped order is cancelled"
     tags: [order, unit]
     status: not-testable
@@ -5148,8 +5007,6 @@ features:
     tags: [buyer, order, lifecycle]
     status: not-testable
     tests:
-      unit:
-        - "contexts/ordering/order/internal/events/envelope_test.go::TestBuildReturnRequestedOutboxRow"
       integration:
         - "contexts/ordering/order/internal/order/return_window_test.go::TestCreateReturnOnShippedOrderAcceptedAndAnnounced"
     notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -6898,22 +6755,6 @@ features:
     tags: [order, checkout, unit]
     status: not-testable
     notes: "VERIFIED BY order `internal/order` `TestCancelLastOrderReleasesPlatformVoucher`. Not producible end to end through the gateway (unit level)."
-  - id: order.omc-a-paid-sibling-blocks-the-platform-release
-    title: "Multishop checkout: A paid sibling blocks the platform release"
-    persona: buyer
-    priority: P2
-    summary: "Unit-verified scenario of change order-multishop-checkout."
-    entry_route: /checkout
-    services: [order]
-    acceptance:
-      - "Multishop checkout: A paid sibling blocks the platform release"
-    tags: [order, checkout, unit]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/ordering/order/internal/order/platform_release_test.go::TestCancelWithPaidSiblingKeepsPlatformVoucher"
-        - "contexts/ordering/order/internal/order/platform_release_siblings_test.go::TestPlatformVoucherStaysSpentOnceASiblingWasPaid"
-    notes: "VERIFIED BY order `internal/order` `TestCancelWithPaidSiblingKeepsPlatformVoucher`. Not producible end to end through the gateway (unit level)."
   - id: order.omc-the-system-cancel-of-an-expired-order-follows-th
     title: "Multishop checkout: The system cancel of an expired order follows the same rule"
     persona: buyer
@@ -7126,34 +6967,6 @@ features:
     notes: "VERIFIED BY order `internal/events` `TestDisputeRefundMissingResolverPermanent`. Not producible end to end through the gateway (unit level)."
 
 
-  - id: order.dispute-refund-rejected-return-that-no-longer-fits-stays-rejected
-    title: "Dispute refund: Rejected return that no longer fits stays rejected"
-    persona: buyer
-    priority: P1
-    summary: "Scenario of change order-dispute-refund."
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "Dispute refund: Rejected return that no longer fits stays rejected"
-    tags: [order, dispute, unit]
-    status: not-testable
-    notes: "VERIFIED BY order `internal/store` `TestRuleReturnExceedsRemainderStaysRejected`. Not producible end to end through the gateway (unit level)."
-
-  - id: order.dispute-refund-non-fitting-return-is-dead-lettered-for-cs
-    title: "Dispute refund: Non-fitting return is dead-lettered for CS"
-    persona: buyer
-    priority: P1
-    summary: "Scenario of change order-dispute-refund."
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "Dispute refund: Non-fitting return is dead-lettered for CS"
-    tags: [order, dispute, unit]
-    status: not-testable
-    notes: "VERIFIED BY order `internal/events` `TestDisputeRefundNoRemainderDeadLettered`. Not producible end to end through the gateway (unit level)."
-
-
-
   - id: order.dispute-refund-seller-favour-ruling-moves-no-return-and-no-money
     title: "Dispute refund: Seller-favour ruling moves no return and no money"
     persona: buyer
@@ -7221,6 +7034,41 @@ features:
       integration:
         - "contexts/ordering/order/internal/events/dispute_test.go::TestDisputeSellerFavourNoop"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.finance-staff-access.finance-rights-each-permission-opens-its-own-calls
+    title: "Finance rights: Each permission opens its own calls"
+    persona: seller
+    priority: P1
+    summary: "Finance rights: Each permission opens its own calls (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When a member holding exactly one of the eight permissions, a principal with only `admin` and `promotion.admin`, and a service with all eight names call each of the calls"
+      - "Then the member gets the calls of that permission and is refused on all others, and the other two are refused on all"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/staff_access_test.go::TestEachPermissionOpensItsOwnCalls"
+    notes: "goodwill-refund (finance-staff-access): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.finance-staff-access.finance-rights-a-member-who-also-sells-the-order
+    title: "Finance rights: A member who also sells the order"
+    persona: seller
+    priority: P1
+    summary: "Finance rights: A member who also sells the order (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When a person with `payment.refund` who is the seller of the order refunds it, and a seller without the permission refunds an own order"
+      - "Then the first refund is audited and the second is not"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/goodwill_audit_test.go::TestAMemberWhoSellsIsAudited"
+        - "contexts/ordering/order/internal/rpc/goodwill_audit_test.go::TestASellerRefundNeedsNoAudit"
+    notes: "goodwill-refund (finance-staff-access): VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.dispute-refund-redelivered-event-refunds-once
     title: "Dispute refund: Redelivered event refunds once"
@@ -7395,6 +7243,25 @@ features:
     tags: [go-sdk, unit]
     status: not-testable
     notes: "VERIFIED BY order `internal/config` `TestUpstreamAddressesRequiredInEveryEnv`. Not producible end to end through the gateway (unit level)."
+
+  - id: order.order-direct-refunds.direct-refund-the-seller-reads-the-refunded-amount-on-the-order
+    title: "Direct refund: The seller reads the refunded amount on the order"
+    persona: seller
+    priority: P1
+    summary: "Direct refund: The seller reads the refunded amount on the order (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When a seller opens an order with goodwill refunds of 150000 and 50000"
+      - "Then a warning and the price summary name 200000"
+      - "And an order with a decided return and without a goodwill refund shows neither"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/goodwill_test.go::TestAnOrderCarriesTheSumOfItsGoodwillRefunds"
+    notes: "goodwill-refund (order-direct-refunds): VERIFIED BY the tests above; no e2e scenario."
+
   - id: order.gosdk-a-local-environment-fills-the-documented-defaults
     title: "A local environment fills the documented defaults"
     persona: admin
@@ -7443,6 +7310,41 @@ features:
     tags: [go-sdk, unit]
     status: not-testable
     notes: "VERIFIED BY order `internal/app` `TestRunFailsWhenPostgresUnreachable`. Not producible end to end through the gateway (unit level)."
+
+  - id: order.order-user-erasure.goodwill-the-note-of-a-goodwill-refund-is-masked
+    title: "Goodwill: The note of a goodwill refund is masked"
+    persona: seller
+    priority: P1
+    summary: "Goodwill: The note of a goodwill refund is masked (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When an order has a goodwill refund with a note, and its buyer or its seller is erased"
+      - "Then the note reads \"Đã xóa\", the amounts of the undo are unchanged, and the note of an order without that user is not touched"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/user_erasure_test.go::TestEraseUserMasksTheNoteOfAGoodwillRefund"
+    notes: "goodwill-refund (order-user-erasure): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-receipt-completion.returns-closed-all-goods-undone
+    title: "Returns closed: All goods undone"
+    persona: seller
+    priority: P1
+    summary: "Returns closed: All goods undone (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When the sweep closes an order without an undo, one with a partial return, one whose goods went back by a return and a goodwill refund, and one without an undo whose goods were paid by vouchers"
+      - "Then `all_goods_undone` is true for the third only"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/returns_closed_pg_test.go::TestTheClosingSaysWhetherAllGoodsWereUndone"
+    notes: "goodwill-refund (order-receipt-completion): VERIFIED BY the tests above; no e2e scenario."
+
   - id: order.gosdk-a-nil-promotion-client-is-refused-at-construction
     title: "A nil promotion client is refused at construction"
     persona: admin
@@ -8043,7 +7945,8 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "A return that no longer fits the order is parked at once"
+      - "When a BUYER_FAVOUR event names a REJECTED return of an order that has nothing left to give back"
+      - "Then the handler runs once, the return stays REJECTED, and the DLQ receives the record"
     tags: [go-sdk, unit]
     status: not-testable
     notes: "VERIFIED BY order `internal/events` `TestDisputeRefundNoRemainderDeadLettered`. Not producible end to end through the gateway (unit level)."
@@ -11149,7 +11052,7 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When the sweep calls `ReleaseReservation` and promotion answers `FAILED_PRECONDITION` because the hold was already committed"
+      - "When the sweep calls `CommitReservation` for a hold that was released, or `ReleaseReservation` for an unknown hold, and promotion refuses"
       - "Then the state is cleared and a warning is logged naming the order id"
     tags: [order, unit]
     status: not-testable
@@ -11167,19 +11070,6 @@ features:
     tags: [order, unit]
     status: not-testable
     notes: "VERIFIED BY order `internal/store` `TestVoucherSettleMarkIgnoresOrdersWithoutVoucher_Postgres`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
-  - id: order.ofi-a-paid-order-that-is-later-cancelled-keeps-its-o
-    title: "Fulfilment: A paid order that is later cancelled keeps its owed commit"
-    persona: buyer
-    priority: P1
-    summary: "Unit-verified scenario of change order-fulfilment-integrity."
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "When a paid online order whose commit is still owed is cancelled"
-      - "Then `voucher_settle_state` stays 1 and no release is owed"
-    tags: [order, unit]
-    status: not-testable
-    notes: "VERIFIED BY order `internal/store` `TestVoucherSettleMarkPaidThenCancelledKeepsCommit_Postgres`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
   - id: order.ofi-a-preview-that-fails-midway-releases-the-holds-a
     title: "Fulfilment: A preview that fails midway releases the holds already taken"
     persona: buyer
@@ -11518,22 +11408,6 @@ features:
         - "contexts/ordering/order/internal/order/xu_cancel_pg_test.go::TestEveryUnpaidEndingReturnsTheXuOfItsOrder"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: order.checkout-xu-hold.xuh-17-a-paid-order-does-not-owe-xu-by-the-cancel
-    title: "XUH-17 A paid order does not owe xu by the cancel"
-    persona: buyer
-    priority: P1
-    entry_route: /checkout
-    services: [order]
-    acceptance:
-      - "When a paid order with xu, and an unpaid order without xu, are cancelled"
-      - "Then `xu_release_owed` is false for both and `ReleaseXu` is not called"
-    tags: [checkout-xu-hold]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/ordering/order/internal/order/xu_cancel_pg_test.go::TestACancelWithoutUnpaidXuOwesNothing"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: order.checkout-xu-hold.xuh-18-the-preview-works-without-promotion
     title: "XUH-18 The preview works without promotion"
     persona: buyer
@@ -11567,6 +11441,23 @@ features:
       unit:
         - "contracts/platform/order/v1/xu_contract_test.go::TestTheOrderContractNamesXu"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.checkout-xu-hold.xuh-17-a-cancel-owes-only-the-xu-that-are-left
+    title: "XUH-17 A cancel owes only the xu that are left"
+    persona: seller
+    priority: P1
+    summary: "XUH-17 A cancel owes only the xu that are left (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When a paid order with xu of which a goodwill refund gave some back, and an unpaid order without xu, are cancelled"
+      - "Then the first returns the rest of its xu under `cancel:<order_id>`, the second makes no call, and `ReleaseXu` is not called"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/xu_cancel_pg_test.go::TestACancelOwesOnlyTheXuThatAreLeft"
+    notes: "goodwill-refund (checkout-xu-hold): VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.order-unpaid-expiry.order-expiry-an-order-of-0-dong-is-never-reminded
     title: "Order expiry: An order of 0 dong is never reminded"
@@ -11802,6 +11693,40 @@ features:
     tags: [order, unit]
     status: not-testable
     notes: "VERIFIED BY order `internal/rpc` `TestCreateOrderVoucherCodeLostReplyReleasesTheHold`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
+
+  - id: order.order-multishop-checkout.multishop-checkout-a-living-sibling-blocks-the-platform-release
+    title: "Multishop checkout: A living sibling blocks the platform release"
+    persona: seller
+    priority: P1
+    summary: "Multishop checkout: A living sibling blocks the platform release (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When one order of the checkout is paid, shipped or completed and the other is cancelled"
+      - "Then no platform release call is made"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/platform_release_test.go::TestCancelWithPaidSiblingKeepsPlatformVoucher"
+    notes: "goodwill-refund (order-multishop-checkout): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-multishop-checkout.multishop-checkout-two-cancels-at-once-release-the-platform-vouc
+    title: "Multishop checkout: Two cancels at once release the platform voucher"
+    persona: seller
+    priority: P1
+    summary: "Multishop checkout: Two cancels at once release the platform voucher (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When the two paid orders of a checkout are cancelled at the same moment, repeated 50 times on a real store"
+      - "Then in every run the platform hold ends released, and no order owes a voucher call"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/platform_release_siblings_test.go::TestTwoCancelsAtOnceReleaseThePlatformVoucher"
+    notes: "goodwill-refund (order-multishop-checkout): VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.adv-a-crash-after-the-flash-commit-is-recovered-by-the-sweep
     title: "Advertised price: A crash after the flash commit is recovered by the sweep"
@@ -12272,6 +12197,74 @@ features:
     status: not-testable
     notes: "VERIFIED BY order `internal/store` `TestShipmentTrackingCodeIsOptionalAndUnique`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
 
+  - id: order.order-lifecycle-guards.fulfilment-a-paid-order-that-is-later-cancelled-owes-a-release
+    title: "Fulfilment: A paid order that is later cancelled owes a release"
+    persona: seller
+    priority: P1
+    summary: "Fulfilment: A paid order that is later cancelled owes a release (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When a paid online order is cancelled, once while its commit is still owed and once after it"
+      - "Then `voucher_settle_state` is 2 in both cases, and a sweep that still holds the owed commit does not clear it"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/voucher_settle_pg_test.go::TestAPaidOrderThatIsCancelledOwesARelease"
+    notes: "goodwill-refund (order-lifecycle-guards): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-lifecycle-guards.fulfilment-the-pass-stops-while-promotion-is-down
+    title: "Fulfilment: The pass stops while promotion is down"
+    persona: seller
+    priority: P1
+    summary: "Fulfilment: The pass stops while promotion is down (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When 150 orders owe a voucher call and `promotion` does not answer"
+      - "Then the pass ends after the first call, and the next tick continues after the failed row"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/voucher_settle_test.go::TestTheVoucherPassStopsWhilePromotionIsDown"
+    notes: "goodwill-refund (order-lifecycle-guards): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-lifecycle-guards.fulfilment-a-hold-that-always-times-out-does-not-stop-the-others
+    title: "Fulfilment: A hold that always times out does not stop the others"
+    persona: seller
+    priority: P1
+    summary: "Fulfilment: A hold that always times out does not stop the others (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When three orders owe a voucher commit and the call for the oldest one always ends with `DEADLINE_EXCEEDED`"
+      - "Then within a few ticks the other two are settled"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/voucher_settle_test.go::TestAHoldThatAlwaysTimesOutDoesNotStopTheOthers"
+    notes: "goodwill-refund (order-lifecycle-guards): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-lifecycle-guards.fulfilment-cancelling-a-paid-order-gives-its-used-voucher-back
+    title: "Fulfilment: Cancelling a paid order gives its used voucher back"
+    persona: seller
+    priority: P1
+    summary: "Fulfilment: Cancelling a paid order gives its used voucher back (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When a buyer cancels a `Paid` order whose shop voucher was committed, and another whose commit is still owed"
+      - "Then `ReleaseReservation` is called once for each with the order id, no commit follows, and nothing is owed afterwards"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/cancel_voucher_test.go::TestCancellingAPaidOrderReleasesItsUsedVoucher"
+    notes: "goodwill-refund (order-lifecycle-guards): VERIFIED BY the tests above; no e2e scenario."
+
   - id: order-service-runtime.refusal-reasons-a-refused-checkout-names-its-cause
     title: "Refusal reasons: a refused checkout names its cause"
     persona: buyer
@@ -12541,7 +12534,7 @@ features:
     acceptance:
       - "When a return of 200000 on an online-paid order is `APPROVED`, nobody answers, its `auto_refund_at` passes and the sweep runs"
       - "Then the return reads `REFUND_DECIDED` without `auto_refund_at`"
-      - "And the outbox holds exactly one `ReturnRefunded` for it with `refund_amount` 200000"
+      - "And the outbox holds exactly one `UndoDecided` for it with `refund_amount` 200000"
     tags: [order, unit]
     status: not-testable
     tests:
@@ -12559,7 +12552,7 @@ features:
     services: [order]
     acceptance:
       - "When the sweep runs while the `auto_refund_at` of an `APPROVED` return is in the future"
-      - "Then the return stays `APPROVED` and no `ReturnRefunded` exists for it"
+      - "Then the return stays `APPROVED` and no `UndoDecided` exists for it"
     tags: [order, unit]
     status: not-testable
     tests:
@@ -12577,7 +12570,7 @@ features:
     acceptance:
       - "When eight sweeps, a seller refund and a seller rejection reach one `APPROVED` return past its deadline at the same time"
       - "Then exactly one of them moves the return and no sweep fails"
-      - "And exactly one `ReturnRefunded` row exists when the return ends `REFUND_DECIDED`, and none when it ends `REJECTED`"
+      - "And exactly one `UndoDecided` row exists when the return ends `REFUND_DECIDED`, and none when it ends `REJECTED`"
     tags: [order, unit]
     status: not-testable
     tests:
@@ -12644,7 +12637,7 @@ features:
     tests:
       integration:
         - "contexts/ordering/order/internal/app/wiring_test.go::TestRunSweepRefundsAnApprovedReturnLeftPastTheDeadline"
-        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnRefunded_RefundsOnceAndRedeliveryIsNoop"
+        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnUndo_RefundsOnceAndRedeliveryIsNoop"
         - "contexts/messaging/notification/internal/events/order_test.go::TestReturnRefundedNotifiesBuyer"
         - "contexts/messaging/notification/internal/events/scenarios_test.go::TestRedeliveredEventNotifiesOnce_Postgres"
     notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -12729,7 +12722,7 @@ features:
     services: [order]
     acceptance:
       - "When the seller of a decided cash return reports the cash as paid and the buyer confirms it"
-      - "Then the return reads SELLER_SAYS_PAID and then CASH_DONE, and one `ReturnSettledOutside` with the xu of the undo exists, written with the report"
+      - "Then the return reads SELLER_SAYS_PAID and then CASH_DONE, and one `UndoProgressed` with the xu of the undo exists, written with the report"
     tags: [undo-record]
     status: not-testable
     tests:
@@ -12780,7 +12773,7 @@ features:
     services: [order]
     acceptance:
       - "When the seller reports twice and the buyer confirms twice, each at the same time"
-      - "Then every call succeeds, and one `ReturnSettledOutside` exists"
+      - "Then every call succeeds, and one `UndoProgressed` exists"
     tags: [undo-record]
     status: not-testable
     tests:
@@ -12936,7 +12929,7 @@ features:
     services: [order]
     acceptance:
       - "When a BUYER_FAVOUR event names a PENDING, an APPROVED and a REJECTED return of an order with no `paid_at`"
-      - "Then each return ends REFUND_DECIDED with `money_state` SELLER_OWES_RULED, never in SELLER_OWES, and zero `ReturnRefunded` outbox rows exist for it"
+      - "Then each return ends REFUND_DECIDED with `money_state` SELLER_OWES_RULED, never in SELLER_OWES, and zero `UndoDecided` outbox rows exist for it"
     tags: [undo-record]
     status: not-testable
     tests:
@@ -13011,6 +13004,75 @@ features:
       unit:
         - "contexts/ordering/order/internal/store/return_reapprove_test.go::TestRuleReturnConcurrentSerialised"
     notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-dispute-refund.rejected-return-that-no-longer-fits-gets-the-rest
+    title: "Dispute refund: Rejected return that no longer fits gets the rest"
+    persona: admin
+    priority: P1
+    summary: "Dispute refund: Rejected return that no longer fits gets the rest (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When `RuleReturn` runs for a REJECTED return of 400000 VND on an order of 1000000 VND whose other non-rejected returns total 700000 VND"
+      - "Then the return becomes REFUND_DECIDED with one undo of the value 300000 and the asked value 400000"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/return_reapprove_test.go::TestRuleReturn_Postgres"
+    notes: "goodwill-refund (order-dispute-refund): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-dispute-refund.goodwill-a-small-refund-does-not-stop-a-ruling
+    title: "Goodwill: A small refund does not stop a ruling"
+    persona: seller
+    priority: P1
+    summary: "Goodwill: A small refund does not stop a ruling (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "Given an online order and a completed cash order, each of 392000 dong and 37000 xu, whose returns of 429000 were rejected and disputed"
+      - "When the seller gives 1 of the goods of each back and staff then rule for the buyer"
+      - "Then each ruling gives 428999 with 391999 dong and 37000 xu, the cash of the second is owed by ruling, and no record goes to the DLQ"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/events/dispute_test.go::TestASmallGoodwillRefundDoesNotStopARuling"
+    notes: "goodwill-refund (order-dispute-refund): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-dispute-refund.goodwill-a-cash-goodwill-refund-cannot-empty-a-ruling
+    title: "Goodwill: A cash goodwill refund cannot empty a ruling"
+    persona: buyer
+    priority: P1
+    summary: "Goodwill: A cash goodwill refund cannot empty a ruling (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When the seller of a cash order with a rejected and disputed return refunds the whole order, then the rest, and staff rule for the buyer"
+      - "Then the first refund is refused and the ruling gives the value of the return in cash owed by ruling"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/events/dispute_test.go::TestAGoodwillRefundCannotEmptyARulingOnACashOrder"
+    notes: "goodwill-refund (order-dispute-refund): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-dispute-refund.dispute-refund-a-ruling-with-nothing-left-is-dead-lettered-for-c
+    title: "Dispute refund: A ruling with nothing left is dead-lettered for CS"
+    persona: seller
+    priority: P1
+    summary: "Dispute refund: A ruling with nothing left is dead-lettered for CS (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When a BUYER_FAVOUR event names a REJECTED return of an order whose other returns hold all of its value"
+      - "Then the handler returns an error wrapping `ErrPermanent`, the return stays REJECTED, no undo and no event is written, and `Run` produces the record to the DLQ topic once"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/events/dispute_test.go::TestDisputeRefundNoRemainderDeadLettered"
+    notes: "goodwill-refund (order-dispute-refund): VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.cash-refund-reported-cash-can-be-disputed-for-7-days
     title: "Cash refund: Reported cash can be disputed for 7 days"
@@ -13100,21 +13162,21 @@ features:
     notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.refunding-a-return-on-an-order-never-paid-online-writes-no-returnrefunded
-    title: "Refunding a return on an order never paid online writes no ReturnRefunded"
+    title: "Refunding a return on an order never paid online leaves the cash to the seller"
     persona: buyer
     priority: P1
-    summary: "Refunding a return on an order never paid online writes no ReturnRefunded (change undo-record)"
+    summary: "Refunding a return on an order never paid online leaves the cash to the seller (change one-decider-removal)"
     entry_route: /
     services: [order]
     acceptance:
-      - "When a cash-on-delivery order handed over by its seller without an online payment has an `APPROVED` return of"
+      - "When a cash-on-delivery order handed over by its seller without an online payment has an `APPROVED` return of 200000, and the seller refunds it through the gateway"
       - "Then the return reads `REFUND_DECIDED` with `money_state` SELLER_OWES"
-      - "And `order.events` carries `UndoDecided` and no `ReturnRefunded` record for it, and `order.events.payment-settlement.dlq` has no"
+      - "And `order.events` carries one `UndoDecided` with the channel SELLER_CASH for it, and `order.events.payment-settlement.dlq` has no record for it"
     tags: [undo-record]
     status: not-testable
     tests:
       unit:
-        - "contexts/ordering/order/internal/order/return_refund_test.go::TestARefundOfACashReturnWritesNoReturnRefunded"
+        - "contexts/ordering/order/internal/order/return_refund_test.go::TestARefundOfACashReturnLeavesTheCashToTheSeller"
     notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.return-endings-the-way-of-paying-decides-the-channel
@@ -13126,7 +13188,7 @@ features:
     services: [order]
     acceptance:
       - "When the approved returns of an order paid online and of a cash-on-delivery order are decided through the store"
-      - "Then the first undo has the channel PROVIDER and one `ReturnRefunded` row, the second the channel SELLER_CASH and none"
+      - "Then the first undo has the channel PROVIDER and one `UndoDecided` row, the second the channel SELLER_CASH and none"
     tags: [undo-record]
     status: not-testable
     tests:
@@ -13143,7 +13205,7 @@ features:
     services: [order]
     acceptance:
       - "When an approved return of 200000 of a cash-on-delivery order passes its `auto_refund_at` and the sweep runs"
-      - "Then the return reads `REFUND_DECIDED` with `money_state` SELLER_OWES, and no `ReturnRefunded` exists"
+      - "Then the return reads `REFUND_DECIDED` with `money_state` SELLER_OWES, and no `UndoDecided` exists"
     tags: [undo-record]
     status: not-testable
     tests:
@@ -13184,14 +13246,14 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnRefunded_ThenCancelRefundsTheRemainder"
+        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnUndo_ThenTheRestRefundsTheRemainder"
     notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.undo-record-a-paid-cancel-writes-one-undo-before-the-older-event
-    title: "Undo record: A paid cancel writes one undo before the older event"
+    title: "Undo record: A paid cancel writes one undo before the fact of the order"
     persona: buyer
     priority: P1
-    summary: "Undo record: A paid cancel writes one undo before the older event (change undo-record)"
+    summary: "Undo record: A paid cancel writes one undo before the fact of the order (change one-decider-removal)"
     entry_route: /
     services: [order]
     acceptance:
@@ -13232,7 +13294,7 @@ features:
     acceptance:
       - "When 82396 and then the rest of the same paid order are returned and decided"
       - "Then the undos have goods 82396 and 314604, shipping 0 and 32000, and only the second has `all_goods_undone`"
-      - "And the outbox holds `UndoDecided` before `ReturnRefunded` for each"
+      - "And the outbox holds `UndoDecided` before `UndoDecided` for each"
     tags: [undo-record]
     status: not-testable
     tests:
@@ -13249,7 +13311,7 @@ features:
     services: [order]
     acceptance:
       - "When a return of 82396 of the same order, bought cash on delivery, is decided"
-      - "Then the undo has the channel SELLER_CASH, the same parts and the state SELLER_OWES, and `UndoDecided` and `CodPlatformShareReversed` carry 7106 xu and 10377 voucher"
+      - "Then the undo has the channel SELLER_CASH, the same parts and the state SELLER_OWES, and `UndoDecided` and `UndoDecided` carry 7106 xu and 10377 voucher"
     tags: [undo-record]
     status: not-testable
     tests:
@@ -13291,74 +13353,6 @@ features:
         - "contexts/ordering/order/internal/store/undo_test.go::TestDecisionsAtOnceWriteOneUndo"
     notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
 
-  - id: order.undo-record-a-direct-refund-counts-as-undone
-    title: "Undo record: A direct refund counts as undone"
-    persona: buyer
-    priority: P1
-    summary: "Undo record: A direct refund counts as undone (change undo-record)"
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "When 100000 of a paid order of 429000 is refunded directly, then a return of 82396 is decided and the direct refund is delivered again"
-      - "Then 182396 goods are undone, and the undo has `before_value` 100000, 7107 xu and 75289 dong"
-    tags: [undo-record]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/ordering/order/internal/store/undo_test.go::TestADirectRefundCountsAsUndone"
-    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
-
-  - id: order.undo-record-a-direct-refund-above-what-is-left-does-not-block-the-queue
-    title: "Undo record: A direct refund above what is left does not block the queue"
-    persona: buyer
-    priority: P1
-    summary: "Undo record: A direct refund above what is left does not block the queue (change undo-record)"
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "When a return of 300000 was decided and a direct refund of 200000 of the same order of 429000 arrives"
-      - "Then the order counts 429000 as undone, `direct_refunded_amount` is 200000, and the event is not parked"
-    tags: [undo-record]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/ordering/order/internal/store/undo_test.go::TestADirectRefundAboveWhatIsLeftIsCut"
-    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
-
-  - id: order.undo-record-a-claim-after-a-direct-refund-gives-what-is-left
-    title: "Undo record: A claim after a direct refund gives what is left"
-    persona: buyer
-    priority: P1
-    summary: "Undo record: A claim after a direct refund gives what is left (change undo-record)"
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "When 400000 of a paid order of 500000 is refunded directly while a return of 300000 is approved, and the return is decided"
-      - "Then the undo has the value 100000, and `UndoDecided` has `asked_value` 300000"
-    tags: [undo-record]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/ordering/order/internal/store/undo_test.go::TestAClaimGivesWhatADirectRefundLeft"
-    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
-
-  - id: order.undo-record-goods-a-direct-refund-used-up-are-given-back-as-shipping
-    title: "Undo record: Goods a direct refund used up are given back as shipping"
-    persona: buyer
-    priority: P1
-    summary: "Undo record: Goods a direct refund used up are given back as shipping (change undo-record)"
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "When 200000 of a paid order with goods 397000 and shipping 32000 is refunded directly while a return of 300000 of goods is approved, and the return is decided"
-      - "Then the undo has the value 229000, goods 197000 and shipping 32000"
-    tags: [undo-record]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/ordering/order/internal/store/undo_test.go::TestAClaimTakesFromShippingWhatItsGoodsNoLongerHave"
-    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
-
   - id: order.undo-record-open-claims-never-pass-what-was-paid
     title: "Undo record: Open claims never pass what was paid"
     persona: buyer
@@ -13367,12 +13361,12 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When random claims and direct refunds of one order are recorded and the claims are decided in a random order"
+      - "When random claims and goodwill refunds of one order are recorded and the claims are decided in a random order"
       - "Then each decision takes its goods up to the goods left and the rest up to the shipping left, without the other claims, and what is undone never passes the goods or the shipping paid"
     tags: [undo-record]
     status: not-testable
     tests:
-      unit:
+      integration:
         - "contexts/ordering/order/internal/store/undo_plan_test.go::TestOpenClaimsNeverPassWhatWasPaid"
     notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
 
@@ -13384,12 +13378,12 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When a random order gets claims, rejections, decisions, direct refunds and a cancel in a random order"
+      - "When a random order gets claims, rejections, decisions, goodwill refunds and a cancel in a random order"
       - "Then no cap is passed, `before_value` of each undo is the sum of what was undone before it, and what is undone in the end is at most the value of the order"
     tags: [undo-record]
     status: not-testable
     tests:
-      unit:
+      integration:
         - "contexts/ordering/order/internal/store/undo_property_test.go::TestAnySeriesOfUndosKeepsTheCaps"
     notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
 
@@ -13443,6 +13437,633 @@ features:
       unit:
         - "contexts/ordering/order/internal/rpc/decide_return_test.go::TestOnlyTheSellerAndStaffDecideAReturn"
     notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record.undo-record-a-return-tells-its-way
+    title: "Undo record: A return tells its way"
+    persona: seller
+    priority: P1
+    summary: "Undo record: A return tells its way (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When a return is requested by its buyer, approved by the sweep and decided by staff, another is rejected by the seller, and each of these calls comes twice"
+      - "Then the outbox holds one `ReturnChanged` per status with the actors BUYER, SYSTEM, STAFF and SELLER, and `UndoDecided` before the one of REFUND_DECIDED"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/return_changed_test.go::TestAReturnTellsEachStatusOnce"
+    notes: "goodwill-refund (undo-record): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record.undo-record-the-cash-tells-its-way
+    title: "Undo record: The cash tells its way"
+    persona: seller
+    priority: P1
+    summary: "Undo record: The cash tells its way (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When the cash of one undo is reported and confirmed, of another reported and ended by the sweep, and of a third closed by staff"
+      - "Then each move wrote one `UndoProgressed` with the previous state, the cash and the xu, and a refused report wrote none"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/cash_claim_test.go::TestEachMoveOfTheCashIsToldOnce"
+    notes: "goodwill-refund (undo-record): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record.undo-record-a-goodwill-refund-counts-as-undone
+    title: "Undo record: A goodwill refund counts as undone"
+    persona: seller
+    priority: P1
+    summary: "Undo record: A goodwill refund counts as undone (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When 100000 of the goods of a shipped order of 429000 are given back, then a return of 82396 is decided and the goodwill refund is sent again"
+      - "Then 182396 goods are undone, and the undo of the return has `before_value` 100000, 7107 xu and 75289 dong"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/undo_test.go::TestAGoodwillRefundCountsAsUndone"
+    notes: "goodwill-refund (undo-record): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goodwill.finance-team-refunds-a-part
+    title: "Finance team: Refunds a part of a payment"
+    persona: admin
+    priority: P1
+    summary: "Finance team: Refunds a part of a payment (change goodwill-refund)"
+    entry_route: "/admin/payments"
+    services: [order, admin, payment, audit, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the payment team member refunds 100000 of the goods on the payment page"
+      - "Then the payment page lists the goodwill refund and audit names the member"
+    tags: [goodwill-refund]
+    status: automated
+    covered_by: "admin/finance_team.feature::Finance team: Refunds a part of a payment"
+
+  - id: order.multishop-checkout.used-platform-voucher-comes-back
+    title: "Multishop checkout: A used platform voucher comes back with the last cancel"
+    persona: buyer
+    priority: P1
+    summary: "Multishop checkout: A used platform voucher comes back with the last cancel (change goodwill-refund)"
+    entry_route: "/"
+    services: [order, promotion, payment, gateway]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When both orders of a checkout with a platform voucher of quota 1 were paid, and the buyer cancels one and then the other"
+      - "Then after the first the voucher stays used, and after the second the buyer can use it again"
+    tags: [goodwill-refund]
+    status: automated
+    covered_by: "order/multishop_checkout.feature::Multishop checkout: A used platform voucher comes back with the last cancel"
+
+  - id: order.goodwill.staff-refund-is-audited-end-to-end
+    title: "Admin refund is audited end to end"
+    persona: admin
+    priority: P1
+    summary: "Admin refund is audited end to end (change goodwill-refund)"
+    entry_route: "/"
+    services: [order, audit, gateway, payment]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with `payment.refund` refunds 200000 of a paid order through the gateway with the refund id \"rf-e2e-1\""
+      - "Then the call succeeds and QueryAuditLog by target_type `order` and the order id returns exactly one event with action `order.goodwill_refund`, the member's user id as actor and metadata `refund_id`=\"rf-e2e-1\" and `goods_amount`=\"200000\""
+    tags: [goodwill-refund]
+    status: automated
+    covered_by: "payment/admin_refund_audit.feature::Admin refund is audited end to end"
+
+  - id: order.goodwill.cash-refund-in-two-browsers
+    title: "Goodwill: A cash refund in two browsers"
+    persona: admin
+    priority: P1
+    summary: "Goodwill: A cash refund in two browsers (change goodwill-refund)"
+    entry_route: "/admin/orders/{order_id}"
+    services: [order, admin, buyer, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with `order.view` and `payment.refund` refunds a completed cash order on its page, the seller reports the cash and the buyer confirms it"
+      - "Then the buyer sees \"Hoàn tiền thiện chí\" with the cash, and the claim ends as done"
+    tags: [goodwill-refund]
+    status: automated
+    covered_by: "order/goodwill_refund.feature::Goodwill: Staff refund a cash order and the buyer confirms"
+
+  - id: order.goodwill-refunds.goodwill-a-part-of-an-order-is-given-back
+    title: "Goodwill: A part of an order is given back"
+    persona: seller
+    priority: P1
+    summary: "Goodwill: A part of an order is given back (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "Given a shipped order of 392000 dong and 37000 xu with 397000 for goods, of which a return of 82396 is decided"
+      - "When its seller gives 20000 of the goods back with the refund id R1"
+      - "Then the undo `rpc:R1` has seq 2, channel PROVIDER, 18275 dong, 1725 xu and a voucher part of 2519, and one `UndoDecided` with the kind GOODWILL and the bearer SELLER exists"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/goodwill_test.go::TestAGoodwillRefundWritesOneUndo"
+    notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goodwill-refunds.goodwill-the-value-of-an-open-return-cannot-be-taken
+    title: "Goodwill: The value of an open return cannot be taken"
+    persona: seller
+    priority: P1
+    summary: "Goodwill: The value of an open return cannot be taken (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When a return of 300000 of the untouched order waits for its answer, and staff refund 97001 of the goods, then 97000 with the shipping of 32000"
+      - "Then the first fails with `REFUND_ABOVE_REST`, `goods_left` 97000 and `shipping_left` 32000, the second succeeds, and the return can still be decided in full"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/goodwill_test.go::TestAGoodwillRefundCannotTakeTheValueOfAnOpenReturn"
+    notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goodwill-refunds.goodwill-claims-of-the-same-goods-are-reserved-once
+    title: "Goodwill: Claims of the same goods are reserved once"
+    persona: seller
+    priority: P1
+    summary: "Goodwill: Claims of the same goods are reserved once (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When a completed cash order of 500000 has a claim of 300000 rejected and a second claim of 300000 rejected or still open, and the seller refunds 200001 and then 200000 of the goods"
+      - "Then the first fails with `REFUND_ABOVE_REST` and `goods_left` 200000 and the second succeeds"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/goodwill_test.go::TestAClaimAskedAgainAfterARejectionIsReservedOnce"
+    notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goodwill-refunds.goodwill-a-full-refund-before-shipping-is-refused
+    title: "Goodwill: A full refund before shipping is refused"
+    persona: seller
+    priority: P1
+    summary: "Goodwill: A full refund before shipping is refused (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When a paid order that is not shipped gets a refund of all its goods, of 300000 and then of the last 97000, and of the whole shipping fee alone"
+      - "Then the first and the third fail with `CANCEL_ORDER_INSTEAD` and write nothing, the others succeed, and after shipping the last 97000 are accepted"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/goodwill_test.go::TestAFullRefundBeforeShippingIsRefused"
+    notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goodwill-refunds.goodwill-the-buyer-keeps-goods-that-vouchers-paid
+    title: "Goodwill: The buyer keeps goods that vouchers paid"
+    persona: buyer
+    priority: P1
+    summary: "Goodwill: The buyer keeps goods that vouchers paid (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "Given an order with goods of 100000 and shipping of 30000, of which a platform voucher paid 100000"
+      - "When staff give back the shipping of 30000 once the order is shipped, and on two equal orders 10000 before a return of the rest, and 29999 before a cancel of the paid order"
+      - "Then the first undo has a voucher part of 0, `all_goods_undone` is false and the sold count stays; the return of 20000 and the cancel of 1 each carry the voucher of 100000 and `all_goods_undone`; and a refund of 30000 before shipping fails with `CANCEL_ORDER_INSTEAD`"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/goodwill_test.go::TestAGoodwillRefundLeavesGoodsThatVouchersPaid"
+    notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goodwill-refunds.goodwill-an-order-that-nobody-paid-cannot-be-refunded
+    title: "Goodwill: An order that nobody paid cannot be refunded"
+    persona: seller
+    priority: P1
+    summary: "Goodwill: An order that nobody paid cannot be refunded (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When a refund is asked for an unpaid online order, a cash order that is placed or shipped, and a cancelled order that was paid"
+      - "Then each fails with `ORDER_NOT_REFUNDABLE` and writes nothing"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/goodwill_test.go::TestAGoodwillRefundNeedsAPaidOrder"
+    notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goodwill-refunds.goodwill-refunds-and-returns-at-once-keep-the-caps
+    title: "Goodwill: Refunds and returns at once keep the caps"
+    persona: seller
+    priority: P1
+    summary: "Goodwill: Refunds and returns at once keep the caps (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When eight goodwill refunds, two decisions of returns and a new request reach one order at the same time"
+      - "Then no call fails with an internal error, and what is undone and reserved never passes the goods or the shipping paid"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/goodwill_test.go::TestGoodwillAndReturnsAtOnceKeepTheCaps"
+    notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goodwill-refunds.goodwill-goods-given-back-leave-the-sold-count-once
+    title: "Goodwill: Goods given back leave the sold count once"
+    persona: seller
+    priority: P1
+    summary: "Goodwill: Goods given back leave the sold count once (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When the goods of a completed order are given back in part by a return and the rest by a goodwill refund, and then its shipping"
+      - "Then the sold count of its listings falls once, with the refund that takes the last goods"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/goodwill_test.go::TestGoodsGivenBackLeaveTheSoldCountOnce"
+    notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goodwill-refunds.goodwill-a-failed-write-leaves-the-order-unchanged
+    title: "Goodwill: A failed write leaves the order unchanged"
+    persona: seller
+    priority: P1
+    summary: "Goodwill: A failed write leaves the order unchanged (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When building or enqueueing `UndoDecided` fails during a goodwill refund of an online and of a cash order"
+      - "Then no undo, no claim and no event exist, and nothing of the order is undone"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/goodwill_test.go::TestAFailedGoodwillRefundLeavesTheOrderUnchanged"
+    notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goodwill-refunds.goodwill-a-repeat-refunds-once
+    title: "Goodwill: A repeat refunds once"
+    persona: seller
+    priority: P1
+    summary: "Goodwill: A repeat refunds once (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When the refund that took all that was left of a shipped order is sent again, and eight calls with one new id reach another order at the same time"
+      - "Then every call succeeds with the same undo id and parts, and each order has one undo for the id"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/goodwill_test.go::TestARepeatedRefundIDRefundsOnce"
+    notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goodwill-refunds.goodwill-an-id-cannot-be-used-for-another-refund
+    title: "Goodwill: An id cannot be used for another refund"
+    persona: seller
+    priority: P1
+    summary: "Goodwill: An id cannot be used for another refund (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When an applied id is sent with other goods, with the amount moved to shipping, for another order, and for two orders at the same time"
+      - "Then each other use fails with `REFUND_ID_TAKEN`, of the two at once exactly one succeeds, and nothing else is written"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/goodwill_test.go::TestAnAppliedRefundIDIsRefusedForAnotherRefund"
+    notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goodwill-refunds.goodwill-a-cash-refund-is-owed-by-the-seller
+    title: "Goodwill: A cash refund is owed by the seller"
+    persona: seller
+    priority: P1
+    summary: "Goodwill: A cash refund is owed by the seller (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When staff give back 20000 of the goods of a completed cash order of 392000 dong and 37000 xu"
+      - "Then one return of kind REFUND_ONLY exists with the state SELLER_OWES, the seller owes 18276, 1724 xu go back to the buyer at once, and no event says that a return was asked for"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/goodwill_test.go::TestACashGoodwillIsAClaimOnTheCash"
+    notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goodwill-refunds.goodwill-the-cash-is-followed-to-its-end
+    title: "Goodwill: The cash is followed to its end"
+    persona: seller
+    priority: P1
+    summary: "Goodwill: The cash is followed to its end (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When the seller reports the cash of a goodwill refund and the buyer confirms it, and the buyer of another one that stays owed asks for a dispute 2 days and 3 days after the decision"
+      - "Then the first ends in CASH_DONE, and the second cannot be disputed on day 2 and can on day 3"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/goodwill_test.go::TestTheCashOfAGoodwillIsFollowedToItsEnd"
+    notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goodwill-refunds.goodwill-nobody-else-gives-money-back
+    title: "Goodwill: Nobody else gives money back"
+    persona: seller
+    priority: P1
+    summary: "Goodwill: Nobody else gives money back (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When a visitor, the buyer, another seller, a user with `payment.view` and `order.edit`, and a service with every permission name call it for a paid order"
+      - "Then the visitor gets `UNAUTHENTICATED`, the others `PERMISSION_DENIED`, and nothing is undone or audited"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/goodwill_test.go::TestNobodyElseGivesMoneyBack"
+    notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goodwill-refunds.goodwill-a-wrong-request-is-refused-before-anything-is-read
+    title: "Goodwill: A wrong request is refused before anything is read"
+    persona: seller
+    priority: P1
+    summary: "Goodwill: A wrong request is refused before anything is read (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When a call has no order id, a refund id of 0 or 65 characters or with a space, a negative amount, a sum of 0, an empty note, or one of 201 characters"
+      - "Then each fails with `INVALID_ARGUMENT`, and no audit entry and no undo exist"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/goodwill_test.go::TestAWrongGoodwillRequestIsRefused"
+    notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goodwill-refunds.goodwill-agora-cannot-be-chosen-yet
+    title: "Goodwill: Agora cannot be chosen yet"
+    persona: seller
+    priority: P1
+    summary: "Goodwill: Agora cannot be chosen yet (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When a seller and a member of staff name AGORA as the bearer, and staff name nobody"
+      - "Then the seller gets `PERMISSION_DENIED`, the member `BEARER_NOT_AVAILABLE`, and the third refund is borne by the seller"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/goodwill_test.go::TestAgoraCannotBearAGoodwillRefundYet"
+    notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goodwill-refunds.goodwill-the-note-stays-with-the-undo
+    title: "Goodwill: The note stays with the undo"
+    persona: seller
+    priority: P1
+    summary: "Goodwill: The note stays with the undo (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When staff refund with a note"
+      - "Then the note is in `order_undos`, and it is missing in the answer, the audit entry, the outbox and the log"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/goodwill_test.go::TestTheNoteOfAGoodwillRefundStaysWithTheUndo"
+    notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goodwill-refunds.admin-refund-writes-one-audit-event-and-refunds
+    title: "Admin refund writes one audit event and refunds"
+    persona: seller
+    priority: P1
+    summary: "Admin refund writes one audit event and refunds (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When a member with `payment.refund` and user id \"adm-1\" gives back 200000 of the goods of the shipped order \"O-1\" with the refund id \"rf-1\""
+      - "Then the call returns success, the order has 200000 goods undone, and exactly one audit event exists with action `order.goodwill_refund`, target `order`/\"O-1\", actor \"adm-1\" and metadata `refund_id`=\"rf-1\", `goods_amount`=\"200000\", `shipping_amount`=\"0\", `borne_by`=\"UNDO_BEARER_SELLER\""
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/goodwill_audit_test.go::TestAStaffRefundWritesOneAuditEvent"
+    notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goodwill-refunds.audit-is-written-before-the-refund
+    title: "Audit is written before the refund"
+    persona: seller
+    priority: P1
+    summary: "Audit is written before the refund (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When a staff refund runs"
+      - "Then the recorded call order is the audit write first and the transaction of the refund second"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/goodwill_audit_test.go::TestAStaffRefundIsAuditedFirst"
+    notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goodwill-refunds.admin-who-is-the-order-s-seller-is-audited
+    title: "Admin who is the order's seller is audited"
+    persona: seller
+    priority: P1
+    summary: "Admin who is the order's seller is audited (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When a user holding `payment.refund` who is also the seller of the order refunds a part of it"
+      - "Then the call returns success and exactly one audit event exists with action `order.goodwill_refund` and that user's id as actor"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/goodwill_audit_test.go::TestAMemberWhoSellsIsAudited"
+    notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goodwill-refunds.audit-is-called-as-the-service-principal
+    title: "Audit is called as the service principal"
+    persona: seller
+    priority: P1
+    summary: "Audit is called as the service principal (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When the audit client of `order` sends the event of a staff refund"
+      - "Then the outgoing principal is `service-order` of type `service` with the scope `audit.write`, and the principal of the caller is absent"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/upstream/audit_test.go::TestAuditWriterUsesServicePrincipal"
+    notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goodwill-refunds.reason-is-not-copied-into-the-audit-event
+    title: "Reason is not copied into the audit event"
+    persona: seller
+    priority: P1
+    summary: "Reason is not copied into the audit event (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When a member with `payment.refund` refunds with the note \"buyer complaint 123\" and a refund id of 64 characters"
+      - "Then the metadata keys are exactly the four of the requirement, the refund id is not cut, and no value holds the note"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/goodwill_audit_test.go::TestTheAuditOfARefundHoldsNoNote"
+    notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goodwill-refunds.refusal-before-the-audit-write-writes-no-event
+    title: "Refusal before the audit write writes no event"
+    persona: seller
+    priority: P1
+    summary: "Refusal before the audit write writes no event (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When a member with `payment.refund` calls it with an empty order id, an invalid refund id, a sum of 0, an empty note, or an unknown order, and a visitor calls it"
+      - "Then the calls return `InvalidArgument` (first four), `NotFound` and `Unauthenticated`, and no audit event is written"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/goodwill_audit_test.go::TestARefusedRequestIsNotAudited"
+    notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goodwill-refunds.audit-error-leaves-the-order-unchanged
+    title: "Audit error leaves the order unchanged"
+    persona: seller
+    priority: P1
+    summary: "Audit error leaves the order unchanged (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When `audit` returns an error during a staff refund of an online and of a cash order"
+      - "Then each call returns `Unavailable` with message `audit trail unavailable`, nothing of the orders is undone, and the outbox is empty"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/goodwill_audit_test.go::TestAStaffRefundFailsClosed"
+    notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goodwill-refunds.audit-timeout-is-bounded-and-refuses-the-refund
+    title: "Audit timeout is bounded and refuses the refund"
+    persona: seller
+    priority: P1
+    summary: "Audit timeout is bounded and refuses the refund (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When `audit` does not answer within the SDK audit write bound of 2 s during a staff refund"
+      - "Then the call returns `Unavailable` within 3 s and no refund is decided"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/goodwill_audit_test.go::TestASlowAuditRefusesTheRefund"
+    notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goodwill-refunds.retry-after-audit-success-and-refund-failure-refunds-once
+    title: "Retry after audit success and refund failure refunds once"
+    persona: seller
+    priority: P1
+    summary: "Retry after audit success and refund failure refunds once (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When a staff refund of 200000 with refund id \"R-1\" gets a successful audit write and then a failing transaction (`Internal`), and the same request is sent again with the database healthy"
+      - "Then the first call returns `Internal`, the second success, the order has one undo `rpc:R-1`, and the audit trail holds 2 `order.goodwill_refund` events with `refund_id`=\"R-1\" for the order"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/goodwill_audit_test.go::TestARetryAfterAFailureRefundsOnce"
+    notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goodwill-refunds.replay-of-an-applied-refund-id-does-not-move-money-again
+    title: "Replay of an applied refund id does not move money again"
+    persona: seller
+    priority: P1
+    summary: "Replay of an applied refund id does not move money again (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When a member with `payment.refund` sends the same refund twice after the first succeeded"
+      - "Then both calls return the same undo, and the order has one undo for the id and one `UndoDecided`"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/goodwill_audit_test.go::TestAReplayOfAStaffRefundRefundsOnce"
+    notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goodwill-refunds.refund-above-the-remainder-is-refused-on-the-admin-path
+    title: "Refund above the remainder is refused on the admin path"
+    persona: seller
+    priority: P1
+    summary: "Refund above the remainder is refused on the admin path (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When a member with `payment.refund` refunds 300001 of the goods of an order with 300000 left"
+      - "Then the call returns `FailedPrecondition` with reason `REFUND_ABOVE_REST`, and nothing more of the order is undone"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/goodwill_audit_test.go::TestAStaffRefundAboveTheRestIsRefused"
+    notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goodwill-refunds.seller-refund-writes-no-audit-event
+    title: "Seller refund writes no audit event"
+    persona: seller
+    priority: P1
+    summary: "Seller refund writes no audit event (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When the order's seller gives back 200000 of a shipped order, once with `audit` up and once with it down"
+      - "Then both calls return success, and zero audit events exist for the order"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/goodwill_audit_test.go::TestASellerRefundNeedsNoAudit"
+    notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goodwill-refunds.non-seller-non-admin-is-denied-without-an-event
+    title: "Non-seller non-admin is denied without an event"
+    persona: seller
+    priority: P1
+    summary: "Non-seller non-admin is denied without an event (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When the buyer, and a user who is not the order's seller and holds no `payment.refund`, call it"
+      - "Then each call returns `PermissionDenied`, nothing is undone and no audit event is written"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/goodwill_test.go::TestNobodyElseGivesMoneyBack"
+    notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.cod-claims-the-flag-needs-enough-orders
     title: "COD claims: The flag needs enough orders"
@@ -13726,15 +14347,99 @@ features:
     entry_route: "/platform.order.v1.OrderService/CreateReturnRequest"
     services: [order]
     acceptance:
-      - "When a paid order of 60000 dong and 40000 xu gets a refunded return of 60000 and a direct refund of 24000 dong and 16000 xu"
+      - "When a shipped order of 60000 dong and 40000 xu gets a decided return of 60000 and a goodwill refund of 40000"
       - "Then the sold count falls with the second, and both events carry goods of 100000 and the running sum in value"
     tags: [xu-refunds]
     status: not-testable
     tests:
-      unit:
+      integration:
         - "contexts/ordering/order/internal/store/xu_return_pg_test.go::TestTheSoldCountFallsAtTheFullGoodsValue"
-        - "contexts/ordering/order/internal/events/direct_refund_test.go::TestADirectRefundWithXuCountsInValue"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.xu-refunds.xur-17-xu-of-a-cancelled-paid-order-come-back-without-an-announc
+    title: "XUR-17 Xu of a cancelled paid order come back without an announcement of payment"
+    persona: seller
+    priority: P1
+    summary: "XUR-17 Xu of a cancelled paid order come back without an announcement of payment (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When a paid order with 37000 xu is cancelled and no event of `payment` ever arrives"
+      - "Then `ReturnXu` was called once with `cancel:<order_id>` and 37000, and nothing is owed"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/xu_owed_pg_test.go::TestTheXuOfACancelledPaidOrderComeBackWithoutPayment"
+    notes: "goodwill-refund (xu-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.xu-refunds.xur-18-every-kind-of-undo-returns-its-own-xu
+    title: "XUR-18 Every kind of undo returns its own xu"
+    persona: seller
+    priority: P1
+    summary: "XUR-18 Every kind of undo returns its own xu (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When a paid cancel, an unpaid cancel, a return paid online, a cash return, a goodwill refund and a ruling are decided for orders with xu, and one of each for an order without xu"
+      - "Then each of the first six calls names its undo id and the xu of its undo, the others make no call, and the xu of an order never pass what it used"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/xu_owed_pg_test.go::TestEveryKindOfUndoReturnsItsXu"
+    notes: "goodwill-refund (xu-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.xu-refunds.xur-19-a-failed-return-of-xu-is-repeated
+    title: "XUR-19 A failed return of xu is repeated"
+    persona: seller
+    priority: P1
+    summary: "XUR-19 A failed return of xu is repeated (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When `promotion` is down during the decision and for two passes of the sweep, and then answers"
+      - "Then the decision succeeded, each pass stopped after the first failed call, the third pass returns the xu, and a pass after it makes no call"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/xu_owed_pg_test.go::TestAFailedReturnOfXuIsRepeated"
+    notes: "goodwill-refund (xu-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.xu-refunds.xur-22-a-promotion-that-hangs-does-not-hold-the-caller
+    title: "XUR-22 A promotion that hangs does not hold the caller"
+    persona: seller
+    priority: P1
+    summary: "XUR-22 A promotion that hangs does not hold the caller (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When `promotion` accepts `ReturnXu` and never answers while an order is cancelled, a return is decided and a goodwill refund is made"
+      - "Then each call succeeds within 3 s, the xu stay owed, and the sweep returns them once `promotion` answers"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/xu_owed_pg_test.go::TestAHangingReturnOfXuDoesNotHoldTheCaller"
+    notes: "goodwill-refund (xu-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.xu-refunds.xur-20-xu-that-wait-are-seen
+    title: "XUR-20 Xu that wait are seen"
+    persona: seller
+    priority: P1
+    summary: "XUR-20 Xu that wait are seen (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When a cancel, a return and a goodwill refund owe xu for two hours and another cancel for ten minutes"
+      - "Then the gauge reads 1 for each of the three kinds, and 0 for all of them once the xu are back"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/xu_owed_metrics_test.go::TestTheGaugeCountsOldOwedXuPerKind"
+    notes: "goodwill-refund (xu-refunds): VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.cod-platform-share.cps-2-the-completion-names-the-share
     title: "CPS-2 The completion names the share"
@@ -13776,7 +14481,7 @@ features:
     services: [order]
     acceptance:
       - "When the seller decides an approved return while the sweep and a ruling decide it"
-      - "Then it has one undo and one `CodPlatformShareReversed`"
+      - "Then it has one undo and one `UndoDecided`"
     tags: [cod-platform-share]
     status: not-testable
     tests:
@@ -13808,7 +14513,7 @@ features:
     services: [order]
     acceptance:
       - "When the sweep runs over approved cash returns before and after their deadline, with and without a platform share"
-      - "Then only those after their deadline are decided, and only the one with a share writes `CodPlatformShareReversed`"
+      - "Then only those after their deadline are decided, and only the one with a share writes `UndoDecided`"
     tags: [cod-platform-share]
     status: not-testable
     tests:
@@ -13864,6 +14569,40 @@ features:
         - "contexts/ordering/order/internal/rpc/cod_return_parts_test.go::TestAReturnShowsItsPartsBeforeItIsDecided"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: order.seller-cod-flags.goodwill-a-goodwill-refund-by-staff-does-not-raise-the-flag
+    title: "Goodwill: A goodwill refund by staff does not raise the flag"
+    persona: seller
+    priority: P1
+    summary: "Goodwill: A goodwill refund by staff does not raise the flag (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When a seller reports the cash of five goodwill refunds that staff decided for five delivered cash orders"
+      - "Then no flag exists, and none of them is listed with a flag that is raised later"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/cod_flags_test.go::TestAGoodwillRefundByStaffDoesNotRaiseTheFlag"
+    notes: "goodwill-refund (seller-cod-flags): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.seller-cod-flags.goodwill-goodwill-refunds-of-the-seller-raise-the-flag
+    title: "Goodwill: Goodwill refunds of the seller raise the flag"
+    persona: seller
+    priority: P1
+    summary: "Goodwill: Goodwill refunds of the seller raise the flag (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When a seller decides goodwill refunds for the whole of five delivered cash orders himself and reports their cash"
+      - "Then one OPEN flag with the counts 5 and 5 exists and lists the five"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/cod_flags_test.go::TestGoodwillRefundsOfTheSellerRaiseTheFlag"
+    notes: "goodwill-refund (seller-cod-flags): VERIFIED BY the tests above; no e2e scenario."
+
   - id: order.checkout-xu-ui.cxu-1-only-a-completed-purchase-with-money-unlocks-xu
     title: "CXU-1 Only a completed purchase with money unlocks xu"
     persona: buyer
@@ -13903,14 +14642,13 @@ features:
     entry_route: "/checkout"
     services: [order]
     acceptance:
-      - "When a cancelled order and a return owe xu for two hours, and another return for ten minutes"
-      - "Then the gauges of `order` read 1 and 1, the alert fires after its delay, and without old rows it does not fire"
+      - "When a cancel, a return and a goodwill refund owe xu for two hours, and another cancel for ten minutes"
+      - "Then the gauge of `order` reads 1 for each of the three kinds, the alert fires after its delay, and without old rows it does not fire"
     tags: [checkout-xu-ui]
     status: not-testable
     tests:
-      unit:
-        - "contexts/ordering/order/internal/store/xu_owed_metrics_test.go::TestTheOwedXuGaugeCountsOnlyOldRows"
-        - "infra/observability/tests/test_xu_owed_alert.py::test_xu_that_wait_too_long_fire"
+      integration:
+        - "contexts/ordering/order/internal/store/xu_owed_metrics_test.go::TestTheGaugeCountsOldOwedXuPerKind"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.ship-from-two-shops
     title: "Shipping origin: two shops in two provinces cost two fees"

@@ -4,8 +4,8 @@ Go gRPC service for the **referral program** and the **short share links** of th
 (ADR-0022 merged the former sharing service into it). Referrals: per-user referral codes, redemption of
 someone else's code (each user can be referred at most once), and an inviter reward ledger in xu.
 Invitees are attributed asynchronously from `identity.events`; the inviter reward is `PENDING` when the
-invitee's first order completes and is released by a sweeper after that order's return window ends with no
-return, unless it looks suspicious: then it is `HELD` until an admin decides. Share links: a short code per creator, target and set of UTM parameters,
+invitee's first order completes and is released by a sweeper after that order can no longer be returned, unless
+all its goods were taken back, or it looks suspicious: then it is `HELD` until an admin decides. Share links: a short code per creator, target and set of UTM parameters,
 counted on every resolve. It owns the `referral_db` Postgres database; no other service writes these tables. Rewards are
 accounting intent only: no wallet or money movement happens here. Deployed in the local compose stack
 on gRPC port **50062**; reached from clients through `gateway` (`UPSTREAM_REFERRAL_ADDR`,
@@ -71,12 +71,12 @@ Consumed (envelope `platform.events.v1.EventEnvelope`, durable consumer groups, 
 | `identity.events` | `platform.identity.v1.UserRegistered` | Stores the registration time; a non-empty `referral_code` creates an `ATTRIBUTED` referral or a rejection. DLQ `identity.events.referral-signup.dlq`. |
 | `order.events` | `platform.order.v1.OrderCompleted` | Stores the buyer's completed-order fact; the first completed order of an `ATTRIBUTED` referral creates a `PENDING` reward with `release_at = return_window_ends_at`, or marks the referral `CAPPED`. DLQ `order.events.referral.dlq`. |
 | `identity.events` | `platform.identity.v1.UserErased` | Own group `referral.erasure`, DLQ `identity.events.referral.dlq`. In one transaction first sets the user's `PENDING` and `HELD` rewards (as referrer) to `VOID` and clears the user as `seller_id` and `resolved_by` of any reward, then deletes the user's `referral_codes`, `referral_accounts` and `referral_buyer_orders` rows (the code stops resolving) and sets `share_links.created_by` to `''` and clears `dedupe_key` on the user's links, which keep their code, target and `click_count`; deletes every link of the kind `shop` or `seller` whose target is the user, whoever made it; `referrals` and `referral_rewards` stay as the ledger, and `RELEASED` and `VOID` rewards are never changed. Idempotent; a user without data is a no-op; malformed events are parked. The `UserRegistered` consumer skips this type. |
-| `order.events` | `platform.order.v1.ReturnRequested` | Voids a `PENDING` or `HELD` reward of that order and returns the referral to `ATTRIBUTED`. A referrer with no `referral_codes` row is treated as erased: `OrderCompleted` stores the buyer's fact and creates no reward, `ReturnRequested` changes nothing, and neither returns an error. |
+| `order.events` | `platform.order.v1.OrderReturnsClosed` | Stores the order with its closing time. With `all_goods_undone` it voids a `PENDING` or `HELD` reward of that order and returns the referral to `ATTRIBUTED`; else it frees the reward for release. An `OrderCompleted` that comes later gets no reward, or a freed one. A referrer with no `referral_codes` row is treated as erased: `OrderCompleted` stores the buyer's fact and creates no reward, `OrderReturnsClosed` changes no reward, and neither returns an error. |
 
 The erasure also remembers the user in `referral_erased_users`, in the same transaction and under a lock per user that
 `UserRegistered` and `OrderCompleted` share. A `UserRegistered` or `OrderCompleted` of a remembered user stores and publishes nothing, so its
 referrer gets no reward: it is logged without the user (`event of an erased user skipped`) and its offset is committed.
-A `ReturnRequested` is still applied, because it only voids the referrer's reward.
+An `OrderReturnsClosed` is still applied, because it only ends or frees the referrer's reward.
 The calls that store something for their caller (`CreateReferralCode`, `GetMyReferral`, `RedeemReferral`, `CreateShareLink`) take the same lock and
 answer `NotFound` (`user not found`, as identity does) when the caller was erased but the access token is still valid.
 
@@ -89,21 +89,22 @@ with a stable event id:
 | `platform.referral.v1.ReferralRejected` | A signup code is unknown, the user's own, or its owner is at the lifetime cap. |
 | `platform.referral.v1.ReferralRewardReleased` | The sweeper releases a due reward under the daily and lifetime caps. |
 
-A sweeper runs every `REFERRAL_RELEASE_SWEEP_INTERVAL`, releases due `PENDING` rewards oldest first
-(daily cap counted per calendar day in `REFERRAL_CAP_TIMEZONE`), voids any `PENDING` reward whose referrer has no code row (left by an erasure that ran before rewards were voided on erasure, no outbox row) and purges processed-event rows older than 7 days.
+A sweeper runs every `REFERRAL_RELEASE_SWEEP_INTERVAL`, releases the `PENDING` rewards of closed orders, oldest closing first
+(daily cap counted per calendar day in `REFERRAL_CAP_TIMEZONE`), voids any `PENDING` reward whose referrer has no code row (left by an erasure that ran before rewards were voided on erasure, no outbox row) and purges processed-event and closed-order rows older than 7 days.
 
 A daily job, which also runs at start, deletes the share links with an empty `created_by` that were not used for 180 days
 (`internal/sharelink/dedupe.go` `UnusedRetention`). Links with an owner and `referral` links stay.
 
 ## Data
 
-Database `referral_db` (role `referral_app`, which reads and writes rows only), one migration, `contexts/growth/migrations/referral/0001_init`, which creates the schema.
+Database `referral_db` (role `referral_app`, which reads and writes rows only), two migrations in `contexts/growth/migrations/referral`: `0001_init` creates the schema, `0002_returns_closed` adds the closing of orders.
 
 | Table | Purpose |
 |---|---|
 | `referral_codes` | One code per user (`user_id` PK, `code` unique, trimmed upper case; every lookup normalises the code). |
 | `referrals` | `referrer_id`, `referee_id` (unique, so a user is referred once), `code`, `status` (`ATTRIBUTED`, `QUALIFIED`, `REWARDED`, `CAPPED`), `attributed_at`; index on `referrer_id`. |
-| `referral_rewards` | Reward ledger: `id`, `user_id`, `amount` (BIGINT xu), `reason` (`invitee_first_order`), `status` (`PENDING`, `HELD`, `RELEASED`, `VOID`), `release_at`, `released_at`, `order_id` (unique when set), `referee_id`, `seller_id`, `order_total` (money paid), `signals`, `resolution` (empty, `RELEASE`, `VOID`), `resolved_by`, `resolved_at`, `note`; indexes `(user_id, created_at DESC)`, `(status, release_at)`, `(user_id, released_at)`. |
+| `referral_rewards` | Reward ledger: `id`, `user_id`, `amount` (BIGINT xu), `reason` (`invitee_first_order`), `status` (`PENDING`, `HELD`, `RELEASED`, `VOID`), `release_at` (earliest date, for display), `returns_closed_at`, `released_at`, `order_id` (unique when set), `referee_id`, `seller_id`, `order_total` (money paid), `signals`, `resolution` (empty, `RELEASE`, `VOID`), `resolved_by`, `resolved_at`, `note`; indexes `(user_id, created_at DESC)`, `(status, returns_closed_at, id)`, `(user_id, released_at)`. |
+| `referral_closed_orders` | `order_id` PK, `closed_at`, `all_goods_undone`: one row per `OrderReturnsClosed`, no user id. |
 | `referral_accounts` | `user_id` PK, `registered_at`: the earliest time a `UserRegistered` gave. |
 | `referral_buyer_orders` | `buyer_id` PK, `first_completed_at` from `OrderCompleted`. |
 | `referral_processed_events` | `event_id` PK, `processed_at`; consumer idempotency, purged after 7 days. |
@@ -151,7 +152,7 @@ Settings are loaded by `internal/config` through `packages/go/pkg/config`. `.env
 | `REFERRAL_RELEASE_SWEEP_INTERVAL` | `1m` | Sweeper interval. |
 | `REFERRAL_CAP_TIMEZONE` | `Asia/Ho_Chi_Minh` | Timezone of the daily cap day. |
 | `IDENTITY_EVENTS_TOPIC` | `identity.events` | Consumed topic for `UserRegistered`. |
-| `ORDER_EVENTS_TOPIC` | `order.events` | Consumed topic for `OrderCompleted` and `ReturnRequested`. |
+| `ORDER_EVENTS_TOPIC` | `order.events` | Consumed topic for `OrderCompleted` and `OrderReturnsClosed`. |
 | `REFERRAL_EVENTS_TOPIC` | `referral.events` | Produced topic. |
 | `REFERRAL_IDENTITY_CONSUMER_GROUP` | `referral.identity` | Consumer group for `identity.events`. |
 | `REFERRAL_ORDER_CONSUMER_GROUP` | `referral.order` | Consumer group for `order.events`. |

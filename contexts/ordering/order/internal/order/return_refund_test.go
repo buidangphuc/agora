@@ -8,6 +8,7 @@ import (
 
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 
+	"github.com/buidangphuc/agora/contexts/ordering/order/internal/events"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/order"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 )
@@ -21,7 +22,7 @@ type returnEnv struct {
 func newReturnEnv(t *testing.T) returnEnv {
 	outbox := newPGOutbox(t.Context(), t)
 	orders := outbox.orders()
-	returns := outbox.returns(store.WithReturnOutbox(BuildReturnRefundedOutboxRow))
+	returns := outbox.returns(store.WithReturnUndoOutbox(events.BuildUndoDecidedOutboxRow))
 	return returnEnv{svc: newSvc(t, orders, nil, returns, nil, nil, nil, nil), orders: orders, outbox: outbox}
 }
 
@@ -62,7 +63,7 @@ func (e returnEnv) codOrder(t *testing.T, total int64) store.Order {
 func (e returnEnv) refundRows(ctx context.Context, returnID string) int {
 	n := 0
 	for _, r := range e.outbox.EnqueuedRows(ctx) {
-		if r.EventID == ReturnRefundedEventID(returnID) {
+		if r.EventID == events.UndoDecidedEventID("return:"+returnID) {
 			n++
 		}
 	}
@@ -145,13 +146,11 @@ func TestDecideReturn_RefundWritesOneFact(t *testing.T) {
 		t.Fatalf("wins=%d refused=%d", wins, refused)
 	}
 	if n := e.refundRows(t.Context(), r.ID); n != 1 {
-		t.Fatalf("want 1 ReturnRefunded row, got %d", n)
+		t.Fatalf("want 1 UndoDecided row, got %d", n)
 	}
 }
 
-// A return on an order never paid online is decided like one paid online: the
-// cash is owed by the seller and no ReturnRefunded is written.
-func TestARefundOfACashReturnWritesNoReturnRefunded(t *testing.T) {
+func TestARefundOfACashReturnLeavesTheCashToTheSeller(t *testing.T) {
 	ctx := context.Background()
 	e := newReturnEnv(t)
 	o := e.codOrder(t, 500000)
@@ -169,8 +168,9 @@ func TestARefundOfACashReturnWritesNoReturnRefunded(t *testing.T) {
 	if got.Undo == nil || got.Undo.MoneyState != orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES {
 		t.Fatalf("undo = %+v, want the cash owed", got.Undo)
 	}
-	if n := len(e.outbox.EnqueuedRows(ctx)); n != 0 {
-		t.Fatalf("COD refund wrote %d outbox rows", n)
+	rows := e.outbox.EnqueuedRows(ctx)
+	if len(rows) != 1 || rows[0].EventID != events.UndoDecidedEventID("return:"+r.ID) || undoChannel(t, rows[0].Payload) != orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH {
+		t.Fatalf("COD refund wrote %d outbox rows, want one cash undo", len(rows))
 	}
 	if _, err := moveReturn(ctx, e.svc, r.ID, store.ReturnStatusRejected); !errors.Is(err, order.ErrInvalidReturnStatus) {
 		t.Fatalf("a decided refund was rejected: %v", err)

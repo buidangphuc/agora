@@ -13,6 +13,7 @@ import { OrderService } from "@fe-platform/contract/platform/order/v1/order_conn
 import {
   type CreateReturnRequestRequest,
   CreateReturnRequestResponse,
+  ReturnKind,
   ReturnReason,
   ReturnStatus,
   UndoMoneyState,
@@ -96,6 +97,7 @@ describe("createReturnRequest over the generated contract", () => {
       id: "r1",
       orderId: "o1",
       reason: "Hàng lỗi",
+      kind: ReturnKind.GOODS,
       refundAmount: 150000,
       status: ReturnStatus.PENDING,
       statusText: "Chờ duyệt",

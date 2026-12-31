@@ -27,6 +27,7 @@ func buy(t testing.TB, r store.ReferralRepository, buyer, order, seller string, 
 	if err != nil {
 		t.Fatalf("ApplyOrderCompleted(%s): %v", order, err)
 	}
+	closeOrder(t, r, order, false)
 }
 
 func sweepAt(t testing.TB, r store.ReferralRepository, at time.Time, want int) {
@@ -166,7 +167,7 @@ func TestAHeldRewardCountsForTheLifetimeCap(t *testing.T) {
 func TestAReturnEndsAHeldReward(t *testing.T) {
 	onEachBackend(t, func(t *testing.T, b *backend) {
 		id := heldInOwnShop(t, b.repo, "alice", "bob", "O1")
-		if err := b.repo.ApplyReturnRequested(context.Background(), store.ReturnRequestedInput{EventID: "rr-O1", OrderID: "O1", At: t0}); err != nil {
+		if err := b.repo.ApplyReturnsClosed(context.Background(), store.ReturnsClosedInput{EventID: "rc2-O1", OrderID: "O1", ClosedAt: t0, AllGoodsUndone: true, At: t0}); err != nil {
 			t.Fatal(err)
 		}
 		requireStatus(t, b.repo, "O1", store.RewardVoid, store.StatusAttributed)

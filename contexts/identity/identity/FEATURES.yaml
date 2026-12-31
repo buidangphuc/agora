@@ -6937,7 +6937,7 @@ features:
       login: seller
       data: Needs e2e/compose/standing.yaml (RETURN_WINDOW=20s on order).
     api:
-      exercised: [identity.v1.PrivacyService.RequestAccountDeletion, identity.v1.PrivacyService.GetAccountDeletionStatus, payment.v1.RequestPayout, payment.v1.ResolvePayout, payment.v1.RefundPayment]
+      exercised: [identity.v1.PrivacyService.RequestAccountDeletion, identity.v1.PrivacyService.GetAccountDeletionStatus, payment.v1.RequestPayout, payment.v1.ResolvePayout, order.v1.CreateGoodwillRefund]
     acceptance:
       - "When a seller whose sale was paid out and then refunded calls `RequestAccountDeletion` with the correct password"
       - "Then the call fails `FAILED_PRECONDITION` with the reason `WALLET_DEBT` and a message without an amount, and nothing is scheduled"

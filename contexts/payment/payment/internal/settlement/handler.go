@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 
 	"go.opentelemetry.io/otel"
@@ -24,13 +25,10 @@ import (
 const (
 	OrderPaidEventType      = "platform.order.v1.OrderPaidEvent"
 	OrderPlacedEventType    = "platform.order.v1.OrderPlaced"
-	OrderCancelledEventType = "platform.order.v1.OrderCancelled"
-	ReturnRefundedEventType = "platform.order.v1.ReturnRefunded"
 	OrderCompletedEventType = "platform.order.v1.OrderCompleted"
 
-	CodPlatformShareReversedEventType = "platform.order.v1.CodPlatformShareReversed"
-	OrderReturnsClosedEventType       = "platform.order.v1.OrderReturnsClosed"
-	UndoDecidedEventType              = "platform.order.v1.UndoDecided"
+	OrderReturnsClosedEventType = "platform.order.v1.OrderReturnsClosed"
+	UndoDecidedEventType        = "platform.order.v1.UndoDecided"
 )
 
 var skippedNoBreakdown, _ = otel.Meter("payment/settlement").Int64Counter("payment_commission_skipped")
@@ -43,16 +41,11 @@ const (
 
 type Applier interface {
 	CreditSettlement(ctx context.Context, orderID, sellerID string, eventTotal int64) error
-	RefundCancelledOrder(ctx context.Context, orderID string) error
-	RefundReturn(ctx context.Context, orderID, returnID string, amount int64) error
+	BookUndo(ctx context.Context, u payment.Undo) error
 }
 
 type BreakdownApplier interface {
 	CreditSettlementWithBreakdown(ctx context.Context, orderID, sellerID string, eventTotal int64, b payment.Breakdown) error
-}
-
-type Voider interface {
-	VoidCancelledOrder(ctx context.Context, orderID string) error
 }
 
 type FreeOrderSettler interface {
@@ -61,11 +54,6 @@ type FreeOrderSettler interface {
 
 type CodShareBooker interface {
 	CreditCodShare(ctx context.Context, sale store.CodSale) error
-	ReverseCodShare(ctx context.Context, reversal store.CodShareReversal) error
-}
-
-type UndoBooker interface {
-	BookUndo(ctx context.Context, u payment.Undo) error
 }
 
 type OrderReleaser interface {
@@ -104,7 +92,7 @@ func (h *Handler) handle(ctx context.Context, value []byte) error {
 		return permanent("unmarshal envelope: %v", err)
 	}
 	switch env.GetType() {
-	case OrderPaidEventType, OrderPlacedEventType, OrderCancelledEventType, ReturnRefundedEventType, OrderCompletedEventType, CodPlatformShareReversedEventType, OrderReturnsClosedEventType, UndoDecidedEventType:
+	case OrderPaidEventType, OrderPlacedEventType, OrderCompletedEventType, OrderReturnsClosedEventType, UndoDecidedEventType:
 	default:
 		return nil
 	}
@@ -114,14 +102,8 @@ func (h *Handler) handle(ctx context.Context, value []byte) error {
 	switch env.GetType() {
 	case OrderPlacedEventType:
 		return h.handlePlaced(ctx, &env)
-	case OrderCancelledEventType:
-		return h.handleCancelled(ctx, &env)
-	case ReturnRefundedEventType:
-		return h.handleReturnRefunded(ctx, &env)
 	case OrderCompletedEventType:
 		return h.handleCompleted(ctx, &env)
-	case CodPlatformShareReversedEventType:
-		return h.handleShareReversed(ctx, &env)
 	case OrderReturnsClosedEventType:
 		return h.handleReturnsClosed(ctx, &env)
 	case UndoDecidedEventType:
@@ -184,44 +166,21 @@ func (h *Handler) handleReturnsClosed(ctx context.Context, env *eventsv1.EventEn
 		"release order "+closed.GetOrderId())
 }
 
-func (h *Handler) handleShareReversed(ctx context.Context, env *eventsv1.EventEnvelope) error {
-	var ev orderv1.CodPlatformShareReversed
-	if err := proto.Unmarshal(env.GetPayload(), &ev); err != nil {
-		return permanent("unmarshal CodPlatformShareReversed: %v", err)
-	}
-	booker, ok := h.apply.(CodShareBooker)
-	if !ok {
-		return nil
-	}
-	xu, voucher := ev.GetXuAmount(), ev.GetPlatformDiscountAmount()
-	if ev.GetReturnId() == "" || ev.GetOrderId() == "" || ev.GetSellerId() == "" || xu < 0 || voucher < 0 || xu+voucher == 0 {
-		return permanent("CodPlatformShareReversed %q without a return, an order, a seller or a valid amount", ev.GetReturnId())
-	}
-	return classify(booker.ReverseCodShare(ctx, store.CodShareReversal{
-		ReturnID: ev.GetReturnId(), OrderID: ev.GetOrderId(), SellerID: ev.GetSellerId(), Xu: xu, Voucher: voucher,
-	}), "reverse the platform share of return "+ev.GetReturnId())
-}
-
 func (h *Handler) handleUndoDecided(ctx context.Context, env *eventsv1.EventEnvelope) error {
 	var ev orderv1.UndoDecided
 	if err := proto.Unmarshal(env.GetPayload(), &ev); err != nil {
 		return permanent("unmarshal UndoDecided: %v", err)
 	}
-	booker, ok := h.apply.(UndoBooker)
-	if !ok {
-		return nil
-	}
 	if reason := impossibleUndo(&ev); reason != "" {
 		return permanent("UndoDecided %q: %s", ev.GetUndoId(), reason)
 	}
-	return classify(booker.BookUndo(ctx, payment.Undo{
+	return classify(h.apply.BookUndo(ctx, payment.Undo{
 		ID: ev.GetUndoId(), OrderID: ev.GetOrderId(), SellerID: ev.GetSellerId(), ReturnID: ev.GetReturnId(),
 		Kind: ev.GetKind(), Channel: ev.GetChannel(), Value: ev.GetValue(), Money: ev.GetMoney(), Xu: ev.GetXu(),
 		Voucher: ev.GetPlatformVoucher(), AskedValue: ev.GetAskedValue(),
 		Sums: store.UndoSums{
 			GoodsPaid: ev.GetGoodsPaid(), GoodsUndone: ev.GetGoodsUndone(),
 			VoucherUndone: ev.GetPlatformVoucherUndone(), AllGoods: ev.GetAllGoodsUndone(),
-			ValueUndone: ev.GetBeforeValue() + ev.GetValue(),
 		},
 	}), "book undo "+ev.GetUndoId())
 }
@@ -258,52 +217,34 @@ func impossibleUndo(ev *orderv1.UndoDecided) string {
 		if channel == orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER || channel == orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH {
 			return ""
 		}
+	case orderv1.UndoKind_UNDO_KIND_GOODWILL:
+		if reason := impossibleGoodwill(ev); reason != "" {
+			return reason
+		}
+		if channel == orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER || channel == orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH {
+			return ""
+		}
 	}
 	return "a kind and channel that do not fit"
 }
 
-func (h *Handler) handleReturnRefunded(ctx context.Context, env *eventsv1.EventEnvelope) error {
-	var rr orderv1.ReturnRefunded
-	if err := proto.Unmarshal(env.GetPayload(), &rr); err != nil {
-		return permanent("unmarshal ReturnRefunded: %v", err)
-	}
+func impossibleGoodwill(ev *orderv1.UndoDecided) string {
+	refundID, prefixed := strings.CutPrefix(ev.GetUndoId(), "rpc:")
 	switch {
-	case rr.GetReturnId() == "":
-		return permanent("ReturnRefunded missing return_id")
-	case rr.GetOrderId() == "":
-		return permanent("ReturnRefunded missing order_id")
-	case rr.GetRefundAmount() <= 0:
-		return permanent("ReturnRefunded %s has non-positive refund_amount %d", rr.GetReturnId(), rr.GetRefundAmount())
+	case !prefixed || !payment.ValidRefundID(refundID):
+		return "the id is not the one of a goodwill refund"
+	case ev.GetValue() == 0:
+		return "a goodwill refund of nothing"
+	case ev.GetValue() > ev.GetAskedValue():
+		return "a value above the asked amount"
+	case ev.GetBorneBy() == orderv1.UndoBearer_UNDO_BEARER_AGORA:
+		return "Agora can not pay a goodwill refund yet"
+	case ev.GetChannel() == orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH && ev.GetReturnId() == "":
+		return "a cash refund without a return id"
+	case ev.GetChannel() == orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER && ev.GetReturnId() != "":
+		return "a provider refund with a return id"
 	}
-	if err := h.apply.RefundReturn(ctx, rr.GetOrderId(), rr.GetReturnId(), rr.GetRefundAmount()); err != nil {
-		return classify(err, "refund return "+rr.GetReturnId()+" of order "+rr.GetOrderId())
-	}
-	return nil
-}
-
-func (h *Handler) handleCancelled(ctx context.Context, env *eventsv1.EventEnvelope) error {
-	var cancelled orderv1.OrderCancelled
-	if err := proto.Unmarshal(env.GetPayload(), &cancelled); err != nil {
-		return permanent("unmarshal OrderCancelled: %v", err)
-	}
-	if cancelled.GetOrderId() == "" {
-		return permanent("OrderCancelled missing order_id")
-	}
-	switch cancelled.GetPreviousStatus() {
-	case orderv1.OrderStatus_ORDER_STATUS_PAID:
-		if err := h.apply.RefundCancelledOrder(ctx, cancelled.GetOrderId()); err != nil {
-			return classify(err, "refund cancelled order "+cancelled.GetOrderId())
-		}
-	case orderv1.OrderStatus_ORDER_STATUS_PENDING:
-		v, ok := h.apply.(Voider)
-		if !ok {
-			return nil
-		}
-		if err := v.VoidCancelledOrder(ctx, cancelled.GetOrderId()); err != nil {
-			return classify(err, "void cancelled order "+cancelled.GetOrderId())
-		}
-	}
-	return nil
+	return ""
 }
 
 func (h *Handler) handlePaid(ctx context.Context, env *eventsv1.EventEnvelope) error {
@@ -359,7 +300,8 @@ func classify(err error, what string) error {
 	if err == nil {
 		return nil
 	}
-	if errors.Is(err, payment.ErrNotSettled) || errors.Is(err, payment.ErrInvalidAmount) {
+	if errors.Is(err, payment.ErrNotSettled) || errors.Is(err, payment.ErrInvalidAmount) ||
+		errors.Is(err, payment.ErrInvalidRefund) || errors.Is(err, store.ErrRefundIDConflict) {
 		return permanent("%s: %v", what, err)
 	}
 	return fmt.Errorf("%s: %w", what, err)

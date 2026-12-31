@@ -85,7 +85,7 @@ Admin order, return, shipment and saga actions in `order` are written to the aud
 
 ### Requirement: Admin return status updates are audited
 
-`OrderService.DecideReturn` SHALL, when the caller holds `return.decide`, write one `audit` event after validation and loading the return request and before applying the transition. The event SHALL have `action=return.admin_status_update`, `target_type=return_request`, `target_id` equal to the return id, `actor_id` equal to the caller's user id and `metadata` keys `order_id` and `to_status` (the enum name of the status that the decision leads to: APPROVED, REJECTED or REFUND_DECIDED). A caller without `return.decide` (a pure seller) SHALL cause no audit call. When the audit write fails or times out on the admin path, the RPC SHALL return `Unavailable` and the return request SHALL be unchanged and no `ReturnRefunded` fact SHALL be emitted.
+`OrderService.DecideReturn` SHALL, when the caller holds `return.decide`, write one `audit` event after validation and loading the return request and before applying the transition. The event SHALL have `action=return.admin_status_update`, `target_type=return_request`, `target_id` equal to the return id, `actor_id` equal to the caller's user id and `metadata` keys `order_id` and `to_status` (the enum name of the status that the decision leads to: APPROVED, REJECTED or REFUND_DECIDED). A caller without `return.decide` (a pure seller) SHALL cause no audit call. When the audit write fails or times out on the admin path, the RPC SHALL return `Unavailable` and the return request SHALL be unchanged and no `UndoDecided` SHALL be emitted.
 
 #### Scenario: Order audit: Admin approves a return
 - **WHEN** an admin with `return.decide` calls DecideReturn to approve a Requested return of order "o-1"
@@ -99,7 +99,7 @@ Admin order, return, shipment and saga actions in `order` are written to the aud
 
 #### Scenario: Order audit: Return update refused while audit is down
 - **WHEN** an admin calls DecideReturn to refund now an Approved return while `audit` is unreachable
-- **THEN** the call returns `Unavailable`, the return stays Approved and no ReturnRefunded event is enqueued
+- **THEN** the call returns `Unavailable`, the return stays Approved and no `UndoDecided` is enqueued
 - **VERIFIED BY**: `order` `internal/rpc` `TestDecideReturnAuditDownUnavailableNoChange`
 
 #### Scenario: Order audit: Refused return calls write no event

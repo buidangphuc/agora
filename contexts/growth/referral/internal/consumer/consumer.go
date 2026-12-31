@@ -20,10 +20,10 @@ import (
 )
 
 const (
-	typeUserRegistered  = "platform.identity.v1.UserRegistered"
-	typeUserErased      = "platform.identity.v1.UserErased"
-	typeOrderCompleted  = "platform.order.v1.OrderCompleted"
-	typeReturnRequested = "platform.order.v1.ReturnRequested"
+	typeUserRegistered = "platform.identity.v1.UserRegistered"
+	typeUserErased     = "platform.identity.v1.UserErased"
+	typeOrderCompleted = "platform.order.v1.OrderCompleted"
+	typeReturnsClosed  = "platform.order.v1.OrderReturnsClosed"
 )
 
 type Config struct {
@@ -129,8 +129,8 @@ func NewOrderHandler(repo store.ReferralRepository, cfg Config) consume.Handler 
 		switch env.GetType() {
 		case typeOrderCompleted:
 			return applyOrderCompleted(ctx, repo, cfg, env)
-		case typeReturnRequested:
-			return applyReturnRequested(ctx, repo, cfg, env)
+		case typeReturnsClosed:
+			return applyReturnsClosed(ctx, repo, cfg, env)
 		}
 		return nil
 	}
@@ -171,23 +171,28 @@ func applyOrderCompleted(ctx context.Context, repo store.ReferralRepository, cfg
 	return nil
 }
 
-func applyReturnRequested(ctx context.Context, repo store.ReferralRepository, cfg Config, env *eventsv1.EventEnvelope) error {
-	var ev orderv1.ReturnRequested
+func applyReturnsClosed(ctx context.Context, repo store.ReferralRepository, cfg Config, env *eventsv1.EventEnvelope) error {
+	var ev orderv1.OrderReturnsClosed
 	if err := unpack(env, &ev); err != nil {
 		return err
 	}
 	if err := required("order_id", ev.GetOrderId()); err != nil {
 		return err
 	}
-	err := repo.ApplyReturnRequested(ctx, store.ReturnRequestedInput{
-		EventID: env.GetEventId(),
-		OrderID: ev.GetOrderId(),
-		At:      cfg.now(),
+	if !ev.GetClosedAt().IsValid() {
+		return consume.Permanent(errors.New("closed_at is required"))
+	}
+	err := repo.ApplyReturnsClosed(ctx, store.ReturnsClosedInput{
+		EventID:        env.GetEventId(),
+		OrderID:        ev.GetOrderId(),
+		ClosedAt:       ev.GetClosedAt().AsTime(),
+		AllGoodsUndone: ev.GetAllGoodsUndone(),
+		At:             cfg.now(),
 	})
 	if err != nil {
 		return err
 	}
-	cfg.logger().DebugContext(ctx, "return requested event applied", "key_fp", logx.PrincipalFP(ev.GetBuyerId()))
+	cfg.logger().DebugContext(ctx, "order returns closed event applied", "all_goods_undone", ev.GetAllGoodsUndone())
 	return nil
 }
 

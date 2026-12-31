@@ -16,7 +16,7 @@ For every `DisputeResolved` event that would change a return, the consumer SHALL
 
 #### Scenario: Dispute refund: Audit unavailable leaves the return unchanged
 - **WHEN** a BUYER_FAVOUR event arrives while the audit writer returns an error
-- **THEN** the handler returns a non-permanent error, the return keeps its status, no `ReturnRefunded` outbox row is written and the event id is not marked processed
+- **THEN** the handler returns a non-permanent error, the return keeps its status, no `UndoDecided` outbox row is written and the event id is not marked processed
 - **VERIFIED BY**: `order` `internal/events` `TestDisputeRefundAuditDownNoChangeRetried`
 
 #### Scenario: Dispute refund: Missing audit client refuses the change
@@ -74,22 +74,22 @@ The consumer SHALL record each processed `event_id` in `processed_events` under 
 
 #### Scenario: Dispute refund: Redelivered event refunds once
 - **WHEN** the same BUYER_FAVOUR envelope (same event id) is delivered twice
-- **THEN** the return is REFUND_DECIDED, exactly one `ReturnRefunded` outbox row and exactly one audit call exist
+- **THEN** the return is REFUND_DECIDED, exactly one `UndoDecided` outbox row and exactly one audit call exist
 - **VERIFIED BY**: `order` `internal/events` `TestDisputeRedeliveryRefundsOnce`
 
 #### Scenario: Dispute refund: Second ruling event on a refunded return is acknowledged
 - **WHEN** two BUYER_FAVOUR events with different event ids name the same return
-- **THEN** the return has exactly one `ReturnRefunded` outbox row and the second event is acknowledged with no audit call
+- **THEN** the return has exactly one `UndoDecided` outbox row and the second event is acknowledged with no audit call
 - **VERIFIED BY**: `order` `internal/events` `TestDisputeSecondEventSameReturnRefundsOnce`
 
 #### Scenario: Dispute refund: Auto-approve winning the race does not fail the event
 - **WHEN** a BUYER_FAVOUR event names a PENDING return that the sweep approves at the same time
-- **THEN** the ruling reads the status under the lock, and the return ends REFUND_DECIDED with one `ReturnRefunded` row
+- **THEN** the ruling reads the status under the lock, and the return ends REFUND_DECIDED with one `UndoDecided` row
 - **VERIFIED BY**: `order` `internal/events` `TestDisputePendingCASLostContinues`
 
 #### Scenario: Dispute refund: Seller refund winning the race is acknowledged
 - **WHEN** a seller decides an APPROVED return between the consumer's read and its transaction
-- **THEN** the consumer acknowledges the event, and exactly one `ReturnRefunded` outbox row exists for the return
+- **THEN** the consumer acknowledges the event, and exactly one `UndoDecided` outbox row exists for the return
 - **VERIFIED BY**: `order` `internal/events` `TestDisputeRefundCASLostAcknowledged`
 
 #### Scenario: Dispute refund: Unknown return is a permanent error
@@ -128,31 +128,31 @@ The consumer SHALL record each processed `event_id` in `processed_events` under 
 
 ### Requirement: A ruling for the buyer decides the refund of the return
 
-The `order` dispute consumer SHALL, on a `DisputeResolved` event with `status=RESOLVED`, `ruling=BUYER_FAVOUR` and a non-empty `return_id`, decide the refund of a PENDING, APPROVED or REJECTED return in one transaction: status `REFUND_DECIDED`, the undo with actor DISPUTE, and the events of `undo-record`. For an order paid online that includes one `ReturnRefunded`. For an order without `paid_at` (cash on delivery) the cash SHALL start in SELLER_OWES_RULED. A return whose refund is decided already is closed: the consumer SHALL acknowledge the event without an audit call and without a change. The refund amount SHALL be the return's stored `refund_amount`, cut to what is left; no amount is read from the event.
+The `order` dispute consumer SHALL, on a `DisputeResolved` event with `status=RESOLVED`, `ruling=BUYER_FAVOUR` and a non-empty `return_id`, decide the refund of a PENDING, APPROVED or REJECTED return in one transaction: status `REFUND_DECIDED`, the undo with actor DISPUTE, and the events of `undo-record`. For an order without `paid_at` (cash on delivery) the cash SHALL start in SELLER_OWES_RULED. A return whose refund is decided already is closed: the consumer SHALL acknowledge the event without an audit call and without a change. The refund amount SHALL be the return's stored `refund_amount`, cut to what is left; no amount is read from the event.
 
 #### Scenario: Dispute refund: Rejected return of an online-paid order is refunded
 - **WHEN** a `DisputeResolved` event (RESOLVED, BUYER_FAVOUR) names a REJECTED return of a Paid-online order whose remaining returnable amount covers the return
-- **THEN** the return ends REFUND_DECIDED and exactly one `ReturnRefunded` outbox row exists for it carrying the return's stored refund amount
+- **THEN** the return ends REFUND_DECIDED and exactly one `UndoDecided` outbox row exists for it with the return's stored refund amount as its asked value
 - **VERIFIED BY**: `order` `internal/events` `TestDisputeBuyerFavourRejectedReturnRefunded`
 
 #### Scenario: Dispute refund: Pending escalated return of an online-paid order is refunded
 - **WHEN** a BUYER_FAVOUR event names a PENDING return of a Paid-online order
-- **THEN** the return ends REFUND_DECIDED and exactly one `ReturnRefunded` outbox row exists for it
+- **THEN** the return ends REFUND_DECIDED and exactly one `UndoDecided` outbox row exists for it
 - **VERIFIED BY**: `order` `internal/events` `TestDisputeBuyerFavourPendingReturnRefunded`
 
 #### Scenario: Dispute refund: Already approved return is refunded without a second approval
 - **WHEN** a BUYER_FAVOUR event names an APPROVED return of a Paid-online order
-- **THEN** the return ends REFUND_DECIDED with one `ReturnRefunded` outbox row and no PENDING or REJECTED transition is attempted
+- **THEN** the return ends REFUND_DECIDED with one `UndoDecided` outbox row and no PENDING or REJECTED transition is attempted
 - **VERIFIED BY**: `order` `internal/events` `TestDisputeBuyerFavourApprovedReturnRefunded`
 
 #### Scenario: Dispute refund: The cash of a ruled return is owed by ruling
 - **WHEN** a BUYER_FAVOUR event names a PENDING, an APPROVED and a REJECTED return of an order with no `paid_at`
-- **THEN** each return ends REFUND_DECIDED with `money_state` SELLER_OWES_RULED, never in SELLER_OWES, and zero `ReturnRefunded` outbox rows exist for it
+- **THEN** each return ends REFUND_DECIDED with `money_state` SELLER_OWES_RULED, never in SELLER_OWES, and one `UndoDecided` with the channel SELLER_CASH exists for it
 - **VERIFIED BY**: `contexts/ordering/order/internal/events/dispute_test.go` `TestDisputeBuyerFavourCashIsOwedByRuling`
 
 #### Scenario: Dispute refund: Return already refunded is left unchanged
 - **WHEN** a BUYER_FAVOUR event names a return that is already REFUND_DECIDED
-- **THEN** the event is acknowledged, the return stays REFUND_DECIDED, the outbox still holds exactly one `ReturnRefunded` row and zero audit calls are made
+- **THEN** the event is acknowledged, the return stays REFUND_DECIDED, the outbox still holds exactly one `UndoDecided` row and zero audit calls are made
 - **VERIFIED BY**: `order` `internal/events` `TestDisputeBuyerFavourAlreadyRefundedNoop`
 
 #### Scenario: Dispute refund: Ruling reaches the refund end to end
@@ -170,23 +170,35 @@ The `order` dispute consumer SHALL, on a `DisputeResolved` event with `status=RE
 - **THEN** each is acknowledged, no permission of a user is involved, and no return, undo or audit entry is written
 - **VERIFIED BY**: `contexts/ordering/order/internal/events/dispute_test.go` `TestARulingForTheSellerChangesNothing`
 
-### Requirement: A ruling on a rejected return re-checks the returnable remainder
+### Requirement: A ruling on a rejected return gives what is left
 
-A ruling on a REJECTED return SHALL be refused inside its transaction, which locks the order row, when the `refund_amount` of the return is above the remainder of the order (`return-refund-settlement`). The return SHALL then stay REJECTED and the consumer SHALL fail the event with `ErrPermanent`, log return id, dispute id and reason, and route the record to the DLQ.
+A ruling for the buyer on a REJECTED return SHALL be decided in a transaction that locks the order row. It SHALL give the stored `refund_amount` of the return, cut to the remainder of the order (`return-refund-settlement`), goods first, and the undo SHALL keep the stored amount as its asked value. It SHALL be refused only when the remainder is 0. The return SHALL then stay REJECTED and the consumer SHALL fail the event with `ErrPermanent`, log return id, dispute id and reason, and route the record to the DLQ.
 
 #### Scenario: Dispute refund: Rejected return that still fits is refunded
 - **WHEN** `RuleReturn` runs for a REJECTED return of 400000 VND on an order of 1000000 VND whose other non-rejected returns total 600000 VND
-- **THEN** the return becomes REFUND_DECIDED with one undo
+- **THEN** the return becomes REFUND_DECIDED with one undo of 400000
 - **VERIFIED BY**: `order` `internal/store` `TestRuleReturnFitsBoundary`
 
-#### Scenario: Dispute refund: Rejected return that no longer fits stays rejected
+#### Scenario: Dispute refund: Rejected return that no longer fits gets the rest
 - **WHEN** `RuleReturn` runs for a REJECTED return of 400000 VND on an order of 1000000 VND whose other non-rejected returns total 700000 VND
-- **THEN** the call returns `ErrReturnExceedsRemainder` and the return stays REJECTED
-- **VERIFIED BY**: `order` `internal/store` `TestRuleReturnExceedsRemainderStaysRejected`
+- **THEN** the return becomes REFUND_DECIDED with one undo of the value 300000 and the asked value 400000, and the other returns can still be decided in full
+- **VERIFIED BY**: `order` `internal/store` `TestRuleReturnIsCutToTheRemainder`
 
-#### Scenario: Dispute refund: Non-fitting return is dead-lettered for CS
-- **WHEN** a BUYER_FAVOUR event names a REJECTED return that no longer fits the order's remainder
-- **THEN** the handler returns an error wrapping `ErrPermanent`, the return stays REJECTED, no undo and no `ReturnRefunded` row is written, and `Run` produces the record to the DLQ topic once
+#### Scenario: Goodwill: A small refund does not stop a ruling
+- **GIVEN** an online order and a completed cash order, each of 392000 dong and 37000 xu, whose returns of 429000 were rejected and disputed
+- **WHEN** the seller asks to give 1 of the goods of each back and staff then rule for the buyer
+- **THEN** the online refund is accepted and its ruling gives 428999 with 391999 dong, the cash refund fails with `REFUND_ABOVE_REST` and its ruling gives 429000 with 392000 dong owed by ruling, both give 37000 xu, and no record goes to the DLQ
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/dispute_test.go` `TestASmallGoodwillRefundDoesNotStopARuling`
+
+#### Scenario: Goodwill: A cash goodwill refund cannot empty a ruling
+- **GIVEN** a completed cash order of 1000000 whose return of 400000 was rejected and disputed
+- **WHEN** the seller refunds the whole order, then 600000, and staff rule for the buyer
+- **THEN** the first fails with `REFUND_ABOVE_REST` and `goods_left` 600000, the ruling gives 400000 in cash owed by ruling, and the seller cannot report it as paid
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/dispute_test.go` `TestAGoodwillRefundCannotEmptyARulingOnACashOrder`
+
+#### Scenario: Dispute refund: A ruling with nothing left is dead-lettered for CS
+- **WHEN** a BUYER_FAVOUR event names a REJECTED return of an order whose other returns hold all of its value
+- **THEN** the handler returns an error wrapping `ErrPermanent`, the return stays REJECTED, no undo and no event is written, and `Run` produces the record to the DLQ topic once
 - **VERIFIED BY**: `order` `internal/events` `TestDisputeRefundNoRemainderDeadLettered`
 
 #### Scenario: Dispute refund: A rejection cannot be undone by a decision
@@ -195,6 +207,6 @@ A ruling on a REJECTED return SHALL be refused inside its transaction, which loc
 - **VERIFIED BY**: `order` `internal/rpc` `TestDecideReturnRejectedStaysTerminal`
 
 #### Scenario: Dispute refund: Two rulings cannot pass the total
-- **WHEN** two `RuleReturn` calls for two different REJECTED returns of the same order run concurrently and only one fits the remainder
-- **THEN** exactly one returns success and the other returns `ErrReturnExceedsRemainder`
+- **WHEN** two `RuleReturn` calls for two REJECTED returns of 400000 VND run concurrently on an order of 1000000 VND with an open return of 300000 VND
+- **THEN** both succeed, and their undos have the values 400000 and 300000
 - **VERIFIED BY**: `order` `internal/store` `TestRuleReturnConcurrentSerialised` (Postgres)

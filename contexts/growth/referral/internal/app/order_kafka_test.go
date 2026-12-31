@@ -50,10 +50,16 @@ func TestAppRewardsCompletedOrdersOnceAndDeadLettersMalformedOnes(t *testing.T) 
 	}
 	order(malformed)
 	order(completed("dave", future))
-	order(envelopeBytes(t, "rr-dave", "platform.order.v1.ReturnRequested", &orderv1.ReturnRequested{OrderId: "o-dave", BuyerId: "dave"}))
+	closed := func(buyer string, allUndone bool) {
+		order(envelopeBytes(t, "rc-"+buyer, "platform.order.v1.OrderReturnsClosed",
+			&orderv1.OrderReturnsClosed{OrderId: "o-" + buyer, ClosedAt: timestamppb.Now(), AllGoodsUndone: allUndone}))
+	}
+	closed("dave", true)
 	order(completed("bob", past))
 	order(completed("bob", past))
 	order(completed("carol", past.Add(time.Second)))
+	closed("bob", false)
+	closed("carol", false)
 
 	paid := map[string]int64{}
 	for _, rec := range testkit.ReadAll(t, brokers, "referral.events", 5, 30*time.Second) {

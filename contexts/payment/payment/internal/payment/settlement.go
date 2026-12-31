@@ -93,32 +93,6 @@ func (s *Service) RefundCancelledOrder(ctx context.Context, orderID string) erro
 	return err
 }
 
-// RefundReturn applies the order service's ReturnRefunded (design D6/D7): one refund of the
-// order's payment keyed return:<return_id>, source RETURN, reason return_refunded, in clamp
-// mode. It refunds min(amount, remaining) and records the requested and applied amounts;
-// with nothing left it records an applied 0 and no deduction. A redelivered fact is a
-// no-op. ErrNotSettled when the order has no settled transaction.
-func (s *Service) RefundReturn(ctx context.Context, orderID, returnID string, amount int64) error {
-	if s.settle == nil {
-		return ErrSettlementNotConfigured
-	}
-	if orderID == "" || returnID == "" {
-		return errors.New("order id and return id are required")
-	}
-	if amount <= 0 {
-		return ErrInvalidAmount
-	}
-	tx, err := s.settle.SettledTransaction(ctx, orderID)
-	if err != nil {
-		return err
-	}
-	_, err = s.refund(ctx, store.RefundRequest{
-		PaymentID: tx.ID, Key: "return:" + returnID, Source: store.RefundSourceReturn,
-		SourceID: returnID, Requested: amount, Reason: "return_refunded", Mode: store.RefundClamp,
-	})
-	return err
-}
-
 // unpaidCanceller is the compare-and-set void both repository implementations provide.
 type unpaidCanceller interface {
 	CancelUnpaid(ctx context.Context, orderID string) (store.CancelUnpaidOutcome, error)

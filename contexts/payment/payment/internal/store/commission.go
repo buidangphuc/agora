@@ -3,8 +3,6 @@ package store
 import (
 	"math"
 	"math/big"
-
-	"github.com/buidangphuc/agora/packages/go/pkg/undocalc"
 )
 
 type Commissionable struct {
@@ -26,13 +24,6 @@ func CommissionAmount(base int64, rateBps int64) int64 {
 	n := new(big.Int).Mul(big.NewInt(base), big.NewInt(rateBps))
 	n.Add(n, big.NewInt(5000))
 	return n.Div(n, big.NewInt(10000)).Int64()
-}
-
-func RefundedPart(part, refunded, value int64) int64 {
-	if value == 0 {
-		return part
-	}
-	return undocalc.Share(part, refunded, value)
 }
 
 func (t PaymentTransaction) Closes(r Refund) bool {

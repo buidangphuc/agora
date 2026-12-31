@@ -8,6 +8,7 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/payment"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 )
 
 const payoutDebtor = "seller-debt"
@@ -60,7 +61,7 @@ func (r payoutRig) sale(t *testing.T, order string, amount int64, released bool)
 
 func (r payoutRig) refund(t *testing.T, order string, amount int64) {
 	t.Helper()
-	if _, _, _, err := r.svc.RefundPayment(context.Background(), order, "refund-"+order, amount, "damaged"); err != nil {
+	if _, err := storetest.Decided(context.Background(), r.svc, order, "refund-"+order, amount); err != nil {
 		t.Fatalf("refund: %v", err)
 	}
 }

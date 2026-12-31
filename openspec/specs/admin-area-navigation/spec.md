@@ -174,7 +174,7 @@ The area "Tài chính" SHALL have "Yêu cầu rút tiền" at `/admin/payouts` f
 #### Scenario: Finance pages: View only
 - **WHEN** members with only `payout.view`, `refund.view` and `payment.view` open their pages and call the actions
 - **THEN** no decision is drawn and each action is refused before a call
-- **VERIFIED BY**: `apps/admin/src/features/admin/PayoutsView.test.tsx` `draws no decision without payout.decide`; `apps/admin/src/features/admin/RefundsView.test.tsx` `draws no decision without refund.decide`; `apps/admin/src/features/admin/payoutActions.test.ts` `asks for payout.decide`; `apps/admin/src/features/admin/refundActions.test.ts` `asks for refund.decide`; `apps/admin/src/features/finance/paymentActions.test.ts` `asks for payment.refund`
+- **VERIFIED BY**: `apps/admin/src/features/admin/PayoutsView.test.tsx` `draws no decision without payout.decide`; `apps/admin/src/features/admin/RefundsView.test.tsx` `draws no decision without refund.decide`; `apps/admin/src/features/admin/payoutActions.test.ts` `asks for payout.decide`; `apps/admin/src/features/admin/refundActions.test.ts` `asks for refund.decide`; `apps/admin/src/features/finance/goodwillActions.test.ts` `asks for payment.refund`
 
 #### Scenario: Finance pages: The voucher page has no xu
 - **WHEN** the owner opens `/admin/vouchers`

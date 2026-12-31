@@ -123,7 +123,7 @@ func (h *DisputeHandler) change(ctx context.Context, id string) error {
 	switch {
 	case err == nil:
 		return nil
-	case errors.Is(err, store.ErrReturnExceedsRemainder), errors.Is(err, store.ErrNoReturnableRemainder):
+	case errors.Is(err, store.ErrNoReturnableRemainder):
 		return permanent("return %q does not fit the order remainder: %v", id, err)
 	case errors.Is(err, store.ErrReturnNotFound):
 		return permanent("return %q not found", id)

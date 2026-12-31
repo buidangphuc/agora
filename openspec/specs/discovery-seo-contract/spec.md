@@ -113,8 +113,8 @@ The order proto SHALL define `message ListingSalesChanged` with `string listing_
 - **VERIFIED BY**: `contracts/platform/order/v1/discovery_compat_test.go` "TestDiscovery_ListingSalesChangedTopicKeyTypeDocumented"
 
 #### Scenario: Existing order messages are untouched
-- **WHEN** the descriptors of `OrderPaidEvent`, `OrderCancelled` and `ReturnRefunded` are compared with their previous field lists
-- **THEN** every previous field keeps its name, type and number, and the check reports an error naming the message if one differs
+- **WHEN** the descriptors of `OrderPaidEvent` and `OrderCancelled` are compared with their previous field lists
+- **THEN** every previous field that is not reserved keeps its name, type and number, and the check reports an error naming the message if one differs
 - **VERIFIED BY**: `contracts/platform/order/v1/discovery_compat_test.go` "TestDiscovery_OrderEventsUnchanged"
 
 ### Requirement: ListingRatingChanged event

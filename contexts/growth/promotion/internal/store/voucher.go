@@ -123,8 +123,7 @@ type VoucherRepository interface {
 	// Delete removes a finished platform voucher, or archives it when a reservation points to it.
 	// confirm gets that decision while the voucher is locked; its error cancels the deletion.
 	Delete(ctx context.Context, id string, now time.Time, confirm DeletionConfirm) (archived bool, err error)
-	// IncrementUsed atomically adds delta to a voucher's used counter. Called on
-	// commit to finalize a redemption.
+	// IncrementUsed atomically adds delta to a voucher's used counter.
 	IncrementUsed(ctx context.Context, id string, delta int64) error
 	// Deactivate marks a voucher inactive at the given time. It is idempotent: an
 	// already inactive voucher keeps its original deactivated_at.

@@ -15,6 +15,7 @@ import {
 } from "@/lib/gateway/orders";
 import { getPrincipal } from "@/lib/gateway/session";
 import {
+  ReturnKind,
   ReturnStatus,
   UndoMoneyState,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
@@ -89,6 +90,7 @@ describe("/account/orders/[id] page", () => {
         id: "r1",
         orderId: "o1",
         reason: "hỏng",
+        kind: ReturnKind.GOODS as const,
         refundAmount: 50000,
         status: ReturnStatus.REFUND_DECIDED,
         statusText: "Đã chấp nhận hoàn tiền",

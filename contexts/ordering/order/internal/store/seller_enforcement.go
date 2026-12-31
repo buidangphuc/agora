@@ -17,7 +17,7 @@ func (r *PostgresOrderRepository) SetSellerBanned(ctx context.Context, sellerID 
 }
 
 func (r *PostgresOrderRepository) ListCancellableOfBannedSellers(ctx context.Context, limit int) ([]Order, error) {
-	const q = `SELECT ` + orderColumns + ` FROM orders
+	q := `SELECT ` + orderColumns + ` FROM orders
 		WHERE status = ANY($1) AND seller_id IN (SELECT seller_id FROM seller_enforcement WHERE banned)
 		ORDER BY created_at, id LIMIT $2`
 	rows, err := r.pool.Query(ctx, q, statusInts([]OrderStatus{OrderStatusPending, OrderStatusPaid}), limit)

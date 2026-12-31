@@ -11,7 +11,10 @@ import {
 
 export type ReturnDecision = "approve" | "reject" | "refund";
 
-export { getReturnStatusText } from "@fe-platform/contract/views/orders";
+export {
+  getReturnReasonText,
+  getReturnStatusText,
+} from "@fe-platform/contract/views/orders";
 
 export function staffCashText(state: UndoMoneyState, cash: number) {
   return getCashText(STAFF_CASH_TEXT, state, cash);
@@ -25,6 +28,14 @@ export function orderMoves(status: OrderStatus, method: PaymentMethod) {
     complete: status === OrderStatus.SHIPPED,
     cancel: status === OrderStatus.PENDING || status === OrderStatus.PAID,
   };
+}
+
+export function takesGoodwillRefund(status: OrderStatus, paidAt: string) {
+  return (
+    status === OrderStatus.COMPLETED ||
+    (paidAt !== "" &&
+      (status === OrderStatus.PAID || status === OrderStatus.SHIPPED))
+  );
 }
 
 export function isCancelled(status: OrderStatus) {

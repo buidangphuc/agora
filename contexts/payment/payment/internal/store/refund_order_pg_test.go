@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 )
 
 func TestARedeliveredCreditBooksNothingForRefundsThatWaitedForEachOther(t *testing.T) {
@@ -28,11 +29,11 @@ func TestARedeliveredCreditBooksNothingForRefundsThatWaitedForEachOther(t *testi
 		}
 		late := make(chan error, 1)
 		go func() {
-			_, err := rpcRefund(ctx, stores{settle: taped}, payment.ID, "begun-first", 3)
+			_, err := waited(ctx, taped, payment.ID, "begun-first", 6)
 			late <- err
 		}()
 		<-begun
-		if _, err := rpcRefund(ctx, s, payment.ID, "applied-first", 3); err != nil {
+		if _, err := waited(ctx, s.settle, payment.ID, "applied-first", 3); err != nil {
 			t.Fatal(err)
 		}
 		close(proceed)
@@ -61,4 +62,10 @@ func TestARedeliveredCreditBooksNothingForRefundsThatWaitedForEachOther(t *testi
 			t.Errorf("refunds are listed as %+v, want the first applied one first", refunds)
 		}
 	})
+}
+
+func waited(ctx context.Context, ledger store.SettlementLedger, paymentID, id string, undone int64) (store.RefundResult, error) {
+	req := storetest.Request(id, 3)
+	req.PaymentID, req.Undo = paymentID, storetest.Sums(10, undone, 2)
+	return ledger.ApplyRefund(ctx, req)
 }

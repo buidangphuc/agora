@@ -12,6 +12,7 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
+	"github.com/buidangphuc/agora/contexts/ordering/order/internal/events"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/order"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/upstream/upstreamtest"
@@ -48,7 +49,7 @@ func newBanRig(t *testing.T) *banRig {
 			store.WithCancelledOutbox(BuildCancelledOutboxRow),
 			store.WithAutoCompleteAfter(rcAutoComplete)),
 		returns: pg.returns(
-			store.WithReturnOutbox(BuildReturnRefundedOutboxRow),
+			store.WithReturnUndoOutbox(events.BuildUndoDecidedOutboxRow),
 			store.WithReturnAutoApproveAfter(rcAutoApprove),
 			store.WithReturnAutoRefundAfter(3*24*time.Hour)),
 	}
@@ -437,7 +438,7 @@ func TestABanDoesNotDisturbReturnsOfShippedOrders(t *testing.T) {
 			t.Fatal(err)
 		}
 		if approve {
-			if _, err := r.returns.TransitionReturn(ctx, ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved); err != nil {
+			if _, err := r.returns.TransitionReturn(ctx, ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -474,12 +475,25 @@ func TestABanDoesNotDisturbReturnsOfShippedOrders(t *testing.T) {
 	refunds := map[string]int{}
 	for _, row := range r.pg.EnqueuedRows(t.Context()) {
 		for _, id := range []string{approved, unanswered, cashReturn} {
-			if row.EventID == ReturnRefundedEventID(id) {
+			if row.EventID == events.UndoDecidedEventID("return:"+id) && undoChannel(t, row.Payload) == orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER {
 				refunds[id]++
 			}
 		}
 	}
 	if refunds[approved] != 1 || refunds[unanswered] != 1 || refunds[cashReturn] != 0 {
-		t.Fatalf("ReturnRefunded rows = %v, want one per online return and none for cash", refunds)
+		t.Fatalf("provider undo rows = %v, want one per online return and none for cash", refunds)
 	}
+}
+
+func undoChannel(t *testing.T, payload []byte) orderv1.UndoChannel {
+	t.Helper()
+	var env eventsv1.EventEnvelope
+	var ev orderv1.UndoDecided
+	if err := proto.Unmarshal(payload, &env); err != nil {
+		t.Fatal(err)
+	}
+	if err := proto.Unmarshal(env.GetPayload(), &ev); err != nil {
+		t.Fatal(err)
+	}
+	return ev.GetChannel()
 }

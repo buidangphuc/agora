@@ -12,7 +12,7 @@ The money part of an undo with channel SELLER_CASH SHALL start in SELLER_OWES, o
 #### Scenario: Cash refund: The seller reports and the buyer confirms
 
 - **WHEN** the seller of a decided cash return reports the cash as paid and the buyer confirms it
-- **THEN** the return reads SELLER_SAYS_PAID and then CASH_DONE, and one `ReturnSettledOutside` with the xu of the undo exists, written with the report
+- **THEN** the return reads SELLER_SAYS_PAID and then CASH_DONE, and one `UndoProgressed` for each of the two moves exists, with the cash and the xu of the undo
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/cash_claim_test.go` `TestTheSellerReportsAndTheBuyerConfirms`
 
 #### Scenario: Cash refund: A report without an answer ends after 7 days
@@ -30,7 +30,7 @@ The money part of an undo with channel SELLER_CASH SHALL start in SELLER_OWES, o
 #### Scenario: Cash refund: A second click changes nothing
 
 - **WHEN** the seller reports twice and the buyer confirms twice, each at the same time
-- **THEN** every call succeeds, and one `ReturnSettledOutside` exists
+- **THEN** every call succeeds, and one `UndoProgressed` per state exists
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/cash_claim_test.go` `TestASecondClickChangesNothing`
 
 #### Scenario: Cash refund: Nobody moves the cash of somebody else

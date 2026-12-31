@@ -10296,7 +10296,7 @@ features:
     services: [promotion]
     acceptance:
       - "When `CommitReservation` and `ReleaseReservation` run concurrently for one reserved hold, repeated 50 times"
-      - "Then in every run the final status is `committed` with `used` 1, or `released` with `used` 0, and the call that lost returns `false`"
+      - "Then in every run the release returns `released=true`, the final status is `released` and `used` is 0, whether the commit returned true or false"
     tags: [promotion, unit]
     status: not-testable
     notes: "VERIFIED BY Postgres `contexts/growth/promotion/internal/voucher/voucher_concurrency_test.go` `TestCommitReleaseRaceHasOneWinner`. Service-level only, no e2e scenario."
@@ -10315,20 +10315,56 @@ features:
     status: not-testable
     notes: "VERIFIED BY unit `contexts/growth/promotion/internal/voucher` `TestCommitRollsBackWhenIncrementFails`. Service-level only, no e2e scenario."
 
-  - id: promotion.voucher-reservation-integrity.release-of-a-committed-hold-is-refused
-    title: "Release of a committed hold is refused"
+  - id: promotion.voucher-reservation-integrity.release-of-a-committed-hold-gives-its-use-back
+    title: "Release of a committed hold gives its use back"
     persona: seller
     priority: P1
-    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    summary: "Unit-verified scenario of change undo-executors."
     entry_route: /
     services: [promotion]
     acceptance:
-      - "When `ReleaseReservation` is called for a committed hold"
-      - "Then it returns `released=false` and the hold stays committed with `used` unchanged"
-    tags: [promotion, unit]
+      - "When `ReleaseReservation` is called twice for the committed hold of a voucher with a quota of 1 and a limit of 1 per buyer"
+      - "Then both return `released=true`, `used` falls once from 1 to 0, and the same buyer can reserve the voucher again"
+    tags: [promotion, unit, undo-executors]
     status: not-testable
-    notes: "VERIFIED BY unit `contexts/growth/promotion/internal/voucher` `TestReleaseFreesHold`. Service-level only, no e2e scenario."
-
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/voucher/voucher_test.go::TestReleaseGivesACommittedUseBack"
+      integration:
+        - "contexts/growth/promotion/internal/voucher/voucher_concurrency_test.go::TestReleasesAtOnceGiveOneUseBack"
+    notes: "VERIFIED BY the tests above. Service-level only, no e2e scenario."
+  - id: promotion.voucher-reservation-integrity.a-voucher-that-comes-back-can-be-of-no-use
+    title: "A voucher that comes back can be of no use"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change undo-executors."
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When the committed hold of a voucher that has ended, was stopped or was archived is released"
+      - "Then the release returns `released=true` with the use back, and a new reservation of the voucher is refused as before"
+    tags: [promotion, unit, undo-executors]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/voucher/voucher_test.go::TestAReturnedVoucherKeepsItsEndDate"
+    notes: "VERIFIED BY the tests above. Service-level only, no e2e scenario."
+  - id: promotion.voucher-reservation-integrity.a-failed-count-rolls-the-release-back
+    title: "A failed count rolls the release back"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change undo-executors."
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When the change of `used` fails inside `ReleaseReservation` of a committed hold"
+      - "Then the call returns an error, and the hold is still `committed`"
+    tags: [promotion, unit, undo-executors]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/voucher/voucher_concurrency_test.go::TestAFailedReleaseLeavesTheHoldCommitted"
+    notes: "VERIFIED BY the tests above. Service-level only, no e2e scenario."
   - id: promotion.voucher-reservation-integrity.commit-of-a-released-or-unknown-hold-is-refused
     title: "Commit of a released or unknown hold is refused"
     persona: seller
@@ -11100,53 +11136,71 @@ features:
         - "contexts/growth/promotion/internal/rpc/entitlements_contract_test.go::TestListPlansSendsTheLimitsOfEveryPlan"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: promotion.xu-refunds.xur-8-a-redelivered-refund-returns-the-xu-once
-    title: "XUR-8 A redelivered refund returns the xu once"
-    persona: buyer
+  - id: promotion.one-decider-xur-8-a-repeated-call-returns-the-xu-once
+    title: "XUR-8 A repeated call returns the xu once"
+    persona: seller
     priority: P1
-    entry_route: "/account/xu"
+    summary: "XUR-8 A repeated call returns the xu once (change one-decider-removal)"
+    entry_route: /
     services: [promotion]
     acceptance:
-      - "When refunds of 20000 and 20000 xu of an order that holds 40000 xu are delivered, each twice"
-      - "Then the buyer has 40000 xu back and one return entry per refund"
-    tags: [xu-refunds]
+      - "When 20000 and 20000 xu of an order that holds 40000 xu are asked for with two keys, each twice"
+      - "Then the buyer has 40000 xu back and one return entry per key"
+    tags: [unit]
     status: not-testable
     tests:
       unit:
-        - "contexts/growth/promotion/internal/consumer/xu_refund_test.go::TestARefundReturnsItsXuOnce"
+        - "contexts/growth/promotion/internal/store/xu_return_test.go::TestAReturnGivesItsXuOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.one-decider-xur-10-an-erased-buyer-gets-no-xu-and-stops-nothing
+    title: "XUR-10 An erased buyer gets no xu and stops nothing"
+    persona: seller
+    priority: P1
+    summary: "XUR-10 An erased buyer gets no xu and stops nothing (change one-decider-removal)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When the xu of an order are asked for whose buyer was erased, and of an order that never held xu"
+      - "Then the first call answers 0 and books nothing, and the second is `NOT_FOUND`"
+    tags: [unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/xu_hold_test.go::TestAReturnForAnErasedBuyerBooksNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.one-decider-xur-21-only-a-service-with-the-right-gives-xu-back
+    title: "XUR-21 Only a service with the right gives xu back"
+    persona: seller
+    priority: P1
+    summary: "XUR-21 Only a service with the right gives xu back (change one-decider-removal)"
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a buyer, a member of staff and a service without `promotion.reserve` call `ReturnXu`"
+      - "Then each gets `PERMISSION_DENIED` and no xu move"
+    tags: [unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/xu_hold_test.go::TestOnlyAServiceWithTheRightReturnsXu"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.xu-refunds.xur-9-a-release-and-a-refund-of-one-order-do-not-both-pay
-    title: "XUR-9 A release and a refund of one order do not both pay"
+    title: "XUR-9 A release and a return of one order do not both pay"
     persona: buyer
     priority: P1
     entry_route: "/account/xu"
     services: [promotion]
     acceptance:
-      - "When an order is released and its late payment refunded, in either order and at the same time"
+      - "When the hold of an order is released and its xu are returned, in either order and at the same time"
       - "Then the buyer has the xu of the order back once"
     tags: [xu-refunds]
     status: not-testable
     tests:
       unit:
         - "contexts/growth/promotion/internal/store/xu_return_test.go::TestAReleaseAndARefundPayOnce"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: promotion.xu-refunds.xur-10-an-erased-buyer-gets-no-xu-and-stops-nothing
-    title: "XUR-10 An erased buyer gets no xu and stops nothing"
-    persona: buyer
-    priority: P1
-    entry_route: "/account/xu"
-    services: [promotion]
-    acceptance:
-      - "When the refund of an order arrives whose buyer was erased, and one of an order that never held xu"
-      - "Then the first is acknowledged and books nothing, and the second is parked"
-    tags: [xu-refunds]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/growth/promotion/internal/consumer/xu_refund_test.go::TestARefundOfAnErasedBuyerBooksNothing"
-        - "contexts/growth/promotion/internal/consumer/xu_refund_test.go::TestAnUnusableXuRefundIsParked"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.cod-platform-share.cps-12-only-a-service-may-return-xu

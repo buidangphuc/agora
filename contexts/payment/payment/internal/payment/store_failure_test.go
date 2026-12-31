@@ -8,6 +8,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/payment"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/fake"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
@@ -94,7 +95,9 @@ func TestPayingACancelledOrderReportsAFailedVoidAsAFailure(t *testing.T) {
 func TestRefundingAnOrderKeepsTheCauseOfAStoreFailure(t *testing.T) {
 	refunds := map[string]func(context.Context, *payment.Service) error{
 		"cancelled order": func(ctx context.Context, s *payment.Service) error { return s.RefundCancelledOrder(ctx, "o1") },
-		"returned order":  func(ctx context.Context, s *payment.Service) error { return s.RefundReturn(ctx, "o1", "r1", 400) },
+		"returned order": func(ctx context.Context, s *payment.Service) error {
+			return storetest.Returned(ctx, s, "o1", "r1", 400)
+		},
 	}
 	failures := map[string]failingSettlement{
 		"reading the payment": {readErr: errConnectionReset},

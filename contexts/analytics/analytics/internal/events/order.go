@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"slices"
 	"time"
 
 	"google.golang.org/protobuf/proto"
@@ -16,19 +17,16 @@ import (
 
 // EventEnvelope.Type discriminators of the order events that become order facts.
 const (
-	OrderPaidEventType      = "platform.order.v1.OrderPaidEvent"
-	OrderCancelledEventType = "platform.order.v1.OrderCancelled"
-	ReturnRefundedEventType = "platform.order.v1.ReturnRefunded"
-
-	OrderRefundRecordedEventType = "platform.order.v1.OrderRefundRecorded"
+	OrderPaidEventType   = "platform.order.v1.OrderPaidEvent"
+	UndoDecidedEventType = "platform.order.v1.UndoDecided"
 )
 
-// ErrCorrectionWithoutLines marks a cancel or refund that names no line of the
+// ErrCorrectionWithoutLines marks an undo of a sale that names no line of the
 // sale, so there is nothing to correct; the consumer skips and counts it.
 var ErrCorrectionWithoutLines = errors.New("order correction carries no lines")
 
 // OrderFactsFromEnvelope decodes an order event into order_facts rows: one row per
-// line of a sale, of a cancelled sale or of a refund. ok is false for an
+// line of a sale or of an undo of a sale. ok is false for an
 // envelope of another type.
 func OrderFactsFromEnvelope(value []byte) (records []*warehouse.OrderFactRecord, ok bool, err error) {
 	var env eventsv1.EventEnvelope
@@ -38,12 +36,8 @@ func OrderFactsFromEnvelope(value []byte) (records []*warehouse.OrderFactRecord,
 	switch env.GetType() {
 	case OrderPaidEventType:
 		records, err = paidFacts(&env)
-	case OrderCancelledEventType:
-		records, err = cancelledFacts(&env)
-	case ReturnRefundedEventType:
-		records, err = returnFacts(&env)
-	case OrderRefundRecordedEventType:
-		records, err = directRefundFacts(&env)
+	case UndoDecidedEventType:
+		records, err = undoFacts(&env)
 	default:
 		return nil, false, nil
 	}
@@ -71,100 +65,46 @@ func paidFacts(env *eventsv1.EventEnvelope) ([]*warehouse.OrderFactRecord, error
 	}), nil
 }
 
-func cancelledFacts(env *eventsv1.EventEnvelope) ([]*warehouse.OrderFactRecord, error) {
-	var ev orderv1.OrderCancelled
+func undoFacts(env *eventsv1.EventEnvelope) ([]*warehouse.OrderFactRecord, error) {
+	var ev orderv1.UndoDecided
 	if err := proto.Unmarshal(env.GetPayload(), &ev); err != nil {
-		return nil, fmt.Errorf("unmarshal OrderCancelled: %w", err)
+		return nil, fmt.Errorf("unmarshal UndoDecided: %w", err)
 	}
-	if ev.GetPreviousStatus() != orderv1.OrderStatus_ORDER_STATUS_PAID {
+	if ev.GetSalePaidAt() == nil {
 		return nil, nil
 	}
-	if err := checkCorrection(ev.GetItems(), ev.GetPaidAt()); err != nil {
-		return nil, fmt.Errorf("OrderCancelled: %w", err)
+	if len(ev.GetOrderItems()) == 0 {
+		return nil, fmt.Errorf("UndoDecided: %w", ErrCorrectionWithoutLines)
 	}
-	refunded, goods := ev.GetRefundedAmount(), ev.GetGoodsAmount()
-	if refunded > 0 && goods <= 0 {
-		return nil, errors.New("OrderCancelled: goods_amount is not positive")
+	paid, after := ev.GetGoodsPaid(), ev.GetGoodsUndone()
+	before := after - ev.GetGoodsValue()
+	if ev.GetGoodsValue() < 0 || before < 0 || after > paid {
+		return nil, errors.New("UndoDecided: the goods sums do not fit")
+	}
+	status := warehouse.OrderFactRefunded
+	if ev.GetKind() == orderv1.UndoKind_UNDO_KIND_CANCEL {
+		status = warehouse.OrderFactCancelled
 	}
 	correction := warehouse.OrderFactRecord{
 		OrderID: ev.GetOrderId(), BuyerID: ev.GetBuyerId(), Currency: ev.GetCurrency(),
-		Status: warehouse.OrderFactCancelled, OccurredAt: ev.GetPaidAt().AsTime().UTC(), RecordedAt: eventTime(env, ev.GetCancelledAt()),
+		Status: status, OccurredAt: ev.GetSalePaidAt().AsTime().UTC(), RecordedAt: eventTime(env, ev.GetDecidedAt()),
 	}
-	return lineFacts(env, correction, ev.GetItems(), func(it *orderv1.OrderLineItemFact) (int32, int64) {
-		if refunded <= 0 {
-			return -it.GetQuantity(), -lineValue(it)
-		}
-		rest := lineValue(it) - refundedShare(lineValue(it), refunded, goods)
-		if refunded >= goods {
-			return 0, -rest
-		}
-		return -it.GetQuantity(), -rest
-	}), nil
-}
-
-type refundEvent interface {
-	GetOrderId() string
-	GetBuyerId() string
-	GetCurrency() string
-	GetItems() []*orderv1.OrderLineItemFact
-	GetPaidAt() *timestamppb.Timestamp
-	GetRefundedAt() *timestamppb.Timestamp
-	GetRefundAmount() int64
-	GetGoodsAmount() int64
-	GetCumulativeRefundedAmount() int64
-}
-
-func returnFacts(env *eventsv1.EventEnvelope) ([]*warehouse.OrderFactRecord, error) {
-	var ev orderv1.ReturnRefunded
-	if err := proto.Unmarshal(env.GetPayload(), &ev); err != nil {
-		return nil, fmt.Errorf("unmarshal ReturnRefunded: %w", err)
-	}
-	return refundFacts(env, "ReturnRefunded", &ev)
-}
-
-func directRefundFacts(env *eventsv1.EventEnvelope) ([]*warehouse.OrderFactRecord, error) {
-	var ev orderv1.OrderRefundRecorded
-	if err := proto.Unmarshal(env.GetPayload(), &ev); err != nil {
-		return nil, fmt.Errorf("unmarshal OrderRefundRecorded: %w", err)
-	}
-	if ev.GetNoSale() {
-		return nil, nil
-	}
-	return refundFacts(env, "OrderRefundRecorded", &ev)
-}
-
-func refundFacts(env *eventsv1.EventEnvelope, name string, ev refundEvent) ([]*warehouse.OrderFactRecord, error) {
-	if err := checkCorrection(ev.GetItems(), ev.GetPaidAt()); err != nil {
-		return nil, fmt.Errorf("%s: %w", name, err)
-	}
-	goods := ev.GetGoodsAmount()
-	if goods <= 0 {
-		return nil, fmt.Errorf("%s: goods_amount is not positive", name)
-	}
-	after := ev.GetCumulativeRefundedAmount()
-	before := after - ev.GetRefundAmount()
-	correction := warehouse.OrderFactRecord{
-		OrderID: ev.GetOrderId(), BuyerID: ev.GetBuyerId(), Currency: ev.GetCurrency(),
-		Status: warehouse.OrderFactRefunded, OccurredAt: ev.GetPaidAt().AsTime().UTC(), RecordedAt: eventTime(env, ev.GetRefundedAt()),
-	}
-	return lineFacts(env, correction, ev.GetItems(), func(it *orderv1.OrderLineItemFact) (int32, int64) {
+	closesVouchered := ev.GetAllGoodsUndone() && (ev.GetOrderValue() == 0 || ev.GetBeforeValue() < ev.GetOrderValue())
+	rows := lineFacts(env, correction, ev.GetOrderItems(), func(it *orderv1.OrderLineItemFact) (int32, int64) {
 		value := lineValue(it)
-		amount := refundedShare(value, before, goods) - refundedShare(value, after, goods)
-		if before < goods && after >= goods {
+		if paid == 0 {
+			if closesVouchered {
+				return -it.GetQuantity(), -value
+			}
+			return 0, 0
+		}
+		amount := refundedShare(value, before, paid) - refundedShare(value, after, paid)
+		if before < paid && after == paid {
 			return -it.GetQuantity(), amount
 		}
 		return 0, amount
-	}), nil
-}
-
-func checkCorrection(items []*orderv1.OrderLineItemFact, paidAt *timestamppb.Timestamp) error {
-	if len(items) == 0 {
-		return ErrCorrectionWithoutLines
-	}
-	if paidAt == nil {
-		return errors.New("paid_at is missing")
-	}
-	return nil
+	})
+	return slices.DeleteFunc(rows, func(r *warehouse.OrderFactRecord) bool { return r.Quantity == 0 && r.LineAmount == 0 }), nil
 }
 
 func refundedShare(value, refunded, goods int64) int64 {

@@ -16,7 +16,6 @@ func TestThePaymentContractNamesRefundedXu(t *testing.T) {
 		message, field string
 		number         int32
 	}{
-		{"PaymentRefunded", "xu_amount", 9},
 		{"PaymentTransaction", "xu_amount", 13},
 		{"PaymentTransaction", "refunded_xu", 14},
 		{"PaymentRefund", "xu_amount", 9},

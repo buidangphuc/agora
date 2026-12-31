@@ -94,6 +94,10 @@ service VoucherService {
   // hold bound to another order, fails with FAILED_PRECONDITION. An unbound hold that has already
   // expired is refused. An unknown reservation_id is NOT_FOUND.
   rpc BindReservation(BindReservationRequest) returns (BindReservationResponse);
+  // ReleaseReservation frees a hold, reserved or committed. A committed hold gives its use back to
+  // the voucher; the voucher keeps its own end date and state, so it may be of no use any more.
+  // Service-to-service only, same caller rule as CommitReservation. Idempotent: a released hold
+  // answers released = true, an unknown reservation_id answers released = false.
   rpc ReleaseReservation(ReleaseReservationRequest) returns (ReleaseReservationResponse);
   // Any authenticated USER principal (the signed-in buyer; non-anonymous,
   // non-service), keyed on the principal id; the buyer id is never a request

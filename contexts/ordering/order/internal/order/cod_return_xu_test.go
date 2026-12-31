@@ -9,6 +9,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
 func (r *xuRig) codReturn(t *testing.T, o store.Order, amount int64, path ...store.OrderStatus) string {
@@ -22,7 +23,7 @@ func (r *xuRig) codReturn(t *testing.T, o store.Order, amount int64, path ...sto
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := r.returns.TransitionReturn(t.Context(), ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved); err != nil {
+	if _, err := r.returns.TransitionReturn(t.Context(), ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
 		t.Fatal(err)
 	}
 	return ret.ID

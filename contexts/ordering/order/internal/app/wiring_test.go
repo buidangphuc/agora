@@ -123,7 +123,7 @@ func TestRunRefundingAReturnPublishesTheReducedSoldCount(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := seed.returns.TransitionReturn(ctx, ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved); err != nil {
+	if _, err := seed.returns.TransitionReturn(ctx, ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
 		t.Fatal(err)
 	}
 	r := startSweeping(t, seed.url, func(*config.Settings) {})
@@ -189,8 +189,8 @@ func TestRunSweepRefundsAnApprovedReturnLeftPastTheDeadline(t *testing.T) {
 		got, err := client.GetReturnRequest(userContext(t, "b"), &orderv1.GetReturnRequestRequest{Id: id})
 		return err == nil && got.GetReturnRequest().GetStatus() == orderv1.ReturnStatus_RETURN_STATUS_REFUND_DECIDED
 	})
-	if n := len(seed.outboxPayloads(t, o.ID, "ReturnRefunded")); n != 1 {
-		t.Fatalf("ReturnRefunded rows = %d, want 1", n)
+	if n := len(seed.outboxPayloads(t, o.ID, "UndoDecided")); n != 1 {
+		t.Fatalf("UndoDecided rows = %d, want 1", n)
 	}
 }
 

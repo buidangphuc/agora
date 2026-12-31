@@ -283,7 +283,7 @@ func TestAuditCatalogueListsThePayoutResolve(t *testing.T) {
 	for _, p := range catalogueProblems(audit, []string{action, "return.cod_flag_resolve", "voucher.delete"}) {
 		t.Error(p)
 	}
-	lacking := "// Action catalogue (44):\n//   review.hide, payment.admin_refund\nmessage WriteAuditEventRequest {\n}\n"
+	lacking := "// Action catalogue (44):\n//   review.hide\nmessage WriteAuditEventRequest {\n}\n"
 	if got := catalogueProblems(lacking, []string{action}); len(got) != 1 || !strings.Contains(got[0], action) {
 		t.Errorf("problems of a catalogue without %s = %v, want exactly that one", action, got)
 	}

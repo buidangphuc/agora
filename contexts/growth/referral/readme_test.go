@@ -104,7 +104,7 @@ func TestReadmeKeepsContractEventsData_TheEnvExampleMatchesTheSettings(t *testin
 	if strings.Contains(ev, "None") {
 		t.Error("Events section must no longer say None")
 	}
-	for _, want := range []string{"identity.events", "UserRegistered", "order.events", "OrderCompleted", "ReturnRequested", "referral.events", "ReferralAttributed", "ReferralRejected", "ReferralRewardReleased"} {
+	for _, want := range []string{"identity.events", "UserRegistered", "order.events", "OrderCompleted", "OrderReturnsClosed", "referral.events", "ReferralAttributed", "ReferralRejected", "ReferralRewardReleased"} {
 		if !strings.Contains(ev, want) {
 			t.Errorf("Events section does not mention %s", want)
 		}

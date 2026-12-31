@@ -57,10 +57,11 @@ type OrderService struct {
 	reservationTTL time.Duration
 	releaseCfg     releaseRetryConfig
 
-	owedMu         sync.Mutex
-	owedFlashAfter store.OwedReleaseCursor
-	owedXuAfter    store.OwedReleaseCursor
-	owedReturnXu   string
+	owedMu           sync.Mutex
+	owedFlashAfter   store.OwedReleaseCursor
+	owedVoucherAfter store.VoucherSettleCursor
+	voucherMu        sync.Mutex
+	owedXu           string
 
 	// placer places a checkout's orders and binds their reservations atomically
 	// (design D6). Resolved in NewOrderService.

@@ -51,6 +51,11 @@ func hasReferral(ctx context.Context, tx pgx.Tx, refereeID string) (bool, error)
 	return exists, err
 }
 
+func lockOrder(ctx context.Context, tx pgx.Tx, orderID string) error {
+	_, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('referral_order:' || $1::text, 0))`, orderID)
+	return err
+}
+
 func insertReferral(ctx context.Context, tx pgx.Tx, referrerID, refereeID, code string, at time.Time) (bool, error) {
 	tag, err := tx.Exec(ctx, `
 		INSERT INTO referrals (referrer_id, referee_id, code, created_at, status, attributed_at)
@@ -200,6 +205,18 @@ func (r *PostgresReferralRepo) ApplyOrderCompleted(ctx context.Context, in Order
 			in.BuyerID, in.CompletedAt); err != nil {
 			return err
 		}
+		if err := lockOrder(ctx, tx, in.OrderID); err != nil {
+			return err
+		}
+		var closedAt *time.Time
+		var allUndone bool
+		err = tx.QueryRow(ctx, `SELECT closed_at, all_goods_undone FROM referral_closed_orders WHERE order_id = $1`, in.OrderID).Scan(&closedAt, &allUndone)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		if allUndone {
+			return nil
+		}
 		var referrer string
 		err = tx.QueryRow(ctx, `SELECT referrer_id FROM referrals WHERE referee_id = $1`, in.BuyerID).Scan(&referrer)
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -229,10 +246,10 @@ func (r *PostgresReferralRepo) ApplyOrderCompleted(ctx context.Context, in Order
 			return err
 		}
 		tag, err := tx.Exec(ctx, `
-			INSERT INTO referral_rewards (id, user_id, amount, reason, created_at, status, release_at, order_id, referee_id, seller_id, order_total)
-			VALUES ($1, $2, $3, $4, $5, $11, $6, $7, $8, $9, $10)
+			INSERT INTO referral_rewards (id, user_id, amount, reason, created_at, status, release_at, order_id, referee_id, seller_id, order_total, returns_closed_at)
+			VALUES ($1, $2, $3, $4, $5, $11, $6, $7, $8, $9, $10, $12)
 			ON CONFLICT (order_id) WHERE order_id IS NOT NULL DO NOTHING`,
-			NewRewardID(), referrer, in.RewardXU, ReasonFirstOrder, in.At, in.ReleaseAt, in.OrderID, in.BuyerID, seller, in.OrderTotal, RewardPending)
+			NewRewardID(), referrer, in.RewardXU, ReasonFirstOrder, in.At, in.ReleaseAt, in.OrderID, in.BuyerID, seller, in.OrderTotal, RewardPending, closedAt)
 		if err != nil || tag.RowsAffected() == 0 {
 			return err
 		}
@@ -255,10 +272,18 @@ func (r *PostgresReferralRepo) liveSeller(ctx context.Context, tx pgx.Tx, seller
 	return &sellerID, nil
 }
 
-func (r *PostgresReferralRepo) ApplyReturnRequested(ctx context.Context, in ReturnRequestedInput) error {
+func (r *PostgresReferralRepo) ApplyReturnsClosed(ctx context.Context, in ReturnsClosedInput) error {
 	return r.inTx(ctx, func(tx pgx.Tx) error {
 		fresh, err := markProcessed(ctx, tx, in.EventID, in.At)
 		if err != nil || !fresh {
+			return err
+		}
+		if err := lockOrder(ctx, tx, in.OrderID); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO referral_closed_orders (order_id, closed_at, all_goods_undone) VALUES ($1, $2, $3)
+			ON CONFLICT (order_id) DO NOTHING`, in.OrderID, in.ClosedAt, in.AllGoodsUndone); err != nil {
 			return err
 		}
 		var referrer string
@@ -272,6 +297,11 @@ func (r *PostgresReferralRepo) ApplyReturnRequested(ctx context.Context, in Retu
 		if err := lockCode(ctx, tx, referrer); errors.Is(err, ErrCodeNotFound) {
 			return nil
 		} else if err != nil {
+			return err
+		}
+		if !in.AllGoodsUndone {
+			_, err := tx.Exec(ctx, `UPDATE referral_rewards SET returns_closed_at = $2 WHERE order_id = $1 AND status = ANY($3::text[])`,
+				in.OrderID, in.ClosedAt, unreleasedRewards)
 			return err
 		}
 		var referee *string
@@ -297,12 +327,16 @@ type dueReward struct {
 	id, referrer string
 }
 
-func (r *PostgresReferralRepo) ReleaseDue(ctx context.Context, in ReleaseInput) (int, error) {
-	rows, err := r.pool.Query(ctx, `
+func ReleaseDueSQL() string {
+	return `
 		SELECT id, user_id FROM referral_rewards
-		WHERE status = $2
-		  AND (release_at <= $1 OR NOT EXISTS (SELECT 1 FROM referral_codes c WHERE c.user_id = referral_rewards.user_id))
-		ORDER BY release_at, id`, in.At, RewardPending)
+		WHERE status = $1
+		  AND (returns_closed_at IS NOT NULL OR NOT EXISTS (SELECT 1 FROM referral_codes c WHERE c.user_id = referral_rewards.user_id))
+		ORDER BY returns_closed_at, id`
+}
+
+func (r *PostgresReferralRepo) ReleaseDue(ctx context.Context, in ReleaseInput) (int, error) {
+	rows, err := r.pool.Query(ctx, ReleaseDueSQL(), RewardPending)
 	if err != nil {
 		return 0, err
 	}
@@ -348,7 +382,7 @@ func (r *PostgresReferralRepo) releaseOne(ctx context.Context, d dueReward, in R
 		var resolution string
 		err := tx.QueryRow(ctx, `
 			SELECT referee_id, amount, seller_id, order_total, resolution FROM referral_rewards
-			WHERE id = $1 AND status = $2 FOR UPDATE`, d.id, RewardPending).Scan(&referee, &amount, &seller, &orderTotal, &resolution)
+			WHERE id = $1 AND status = $2 AND returns_closed_at IS NOT NULL FOR UPDATE`, d.id, RewardPending).Scan(&referee, &amount, &seller, &orderTotal, &resolution)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}

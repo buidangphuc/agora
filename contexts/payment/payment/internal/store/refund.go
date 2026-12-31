@@ -8,7 +8,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/undocalc"
 )
 
@@ -16,9 +15,6 @@ var (
 	// ErrNotRefundable is returned by ApplyRefund when the payment is neither PAID nor
 	// PARTIALLY_REFUNDED (already REFUNDED, or never paid).
 	ErrNotRefundable = errors.New("payment transaction is not refundable")
-	// ErrExceedsRemainder is returned by a strict ApplyRefund whose requested amount is
-	// above the payment's refundable remainder (its value minus both refunded parts).
-	ErrExceedsRemainder = errors.New("refund amount exceeds the refundable remainder")
 	// ErrRefundIDConflict is returned when a refund key is already stored for another
 	// payment or another requested amount.
 	ErrRefundIDConflict = errors.New("refund id already used for another payment or amount")
@@ -37,12 +33,9 @@ const (
 type RefundMode int
 
 const (
-	// RefundStrict (RPC): a request above the remainder is ErrExceedsRemainder; a
-	// payment that is not PAID / PARTIALLY_REFUNDED is ErrNotRefundable.
-	RefundStrict RefundMode = iota + 1
-	// RefundClamp (return): applies min(requested, remaining) and records both; a
+	// RefundClamp (return, goodwill): applies min(value, remaining) and records the asked amount; a
 	// REFUNDED payment records an applied 0 (design D6).
-	RefundClamp
+	RefundClamp RefundMode = iota + 1
 	// RefundRemainder (cancel): applies whatever remains; nothing is written when 0
 	// remains or the payment is REFUNDED. The requested amount is ignored.
 	RefundRemainder
@@ -67,7 +60,6 @@ type Refund struct {
 type UndoSums struct {
 	GoodsPaid, GoodsUndone, VoucherUndone int64
 	AllGoods                              bool
-	ValueUndone                           int64
 }
 
 func (r Refund) Value() int64 { return r.Amount + r.XuAmount }
@@ -93,20 +85,12 @@ type RefundResult struct {
 	Deducted    bool               // a REFUND_DEDUCTION entry was written for the credited seller
 }
 
-type AppliedRefund struct {
-	OrderID       string
-	Refund        Refund
-	RefundedTotal int64
-}
-
-type RefundOutboxBuilder func(refund AppliedRefund) (outbox.Row, error)
-
 func ValidateRefundRequest(req RefundRequest) error {
 	if req.PaymentID == "" || req.Key == "" || req.Source == "" || req.SourceID == "" {
 		return errors.New("refund payment id, key, source and source id are required")
 	}
 	switch req.Mode {
-	case RefundStrict, RefundClamp:
+	case RefundClamp:
 		if req.Requested <= 0 {
 			return ErrInvalidAmount
 		}
@@ -141,14 +125,6 @@ func Plan(t PaymentTransaction, req RefundRequest) (requested, applied int64, wr
 		remaining = 0
 	}
 	switch req.Mode {
-	case RefundStrict:
-		if !refundable {
-			return 0, 0, false, ErrNotRefundable
-		}
-		if req.Requested > remaining {
-			return 0, 0, false, ErrExceedsRemainder
-		}
-		return req.Requested, req.Requested, true, nil
 	case RefundClamp:
 		value := req.Requested
 		if req.Undo != nil {
@@ -190,18 +166,18 @@ func RefundDeduction(sellerID, refundKey string, applied int64) LedgerEntry {
 
 const refundColumns = `payment_refunds.id, payment_id, source, source_id, requested_amount, payment_refunds.amount, reason, payment_refunds.created_at, payment_refunds.xu_amount,
 	COALESCE((SELECT p.status FROM provider_refunds p WHERE p.id = payment_refunds.id), ''),
-	undo_goods_paid, undo_goods_undone, undo_voucher_undone, undo_all_goods, undo_value_undone`
+	undo_goods_paid, undo_goods_undone, undo_voucher_undone, undo_all_goods`
 
 func scanRefund(row pgx.Row, r *Refund) error {
-	var goodsPaid, goodsUndone, voucherUndone, valueUndone *int64
+	var goodsPaid, goodsUndone, voucherUndone *int64
 	var allGoods *bool
 	if err := row.Scan(&r.ID, &r.PaymentID, &r.Source, &r.SourceID, &r.RequestedAmount, &r.Amount, &r.Reason, &r.CreatedAt, &r.XuAmount, &r.ProviderStatus,
-		&goodsPaid, &goodsUndone, &voucherUndone, &allGoods, &valueUndone); err != nil {
+		&goodsPaid, &goodsUndone, &voucherUndone, &allGoods); err != nil {
 		return err
 	}
 	r.Undo = nil
 	if goodsPaid != nil {
-		r.Undo = &UndoSums{GoodsPaid: *goodsPaid, GoodsUndone: *goodsUndone, VoucherUndone: *voucherUndone, AllGoods: *allGoods, ValueUndone: *valueUndone}
+		r.Undo = &UndoSums{GoodsPaid: *goodsPaid, GoodsUndone: *goodsUndone, VoucherUndone: *voucherUndone, AllGoods: *allGoods}
 	}
 	return nil
 }
@@ -292,25 +268,11 @@ func (s *PostgresSettlementLedger) ApplyRefund(ctx context.Context, req RefundRe
 		if res.Deducted, err = bookRefund(ctx, tx, t, r); err != nil {
 			return RefundResult{}, err
 		}
-		if err := s.announceRefund(ctx, tx, res.Transaction, r); err != nil {
-			return RefundResult{}, err
-		}
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return RefundResult{}, fmt.Errorf("commit refund: %w", err)
 	}
 	return res, nil
-}
-
-func (s *PostgresSettlementLedger) announceRefund(ctx context.Context, tx pgx.Tx, t PaymentTransaction, r Refund) error {
-	if s.refundOutbox == nil || r.Value() == 0 {
-		return nil
-	}
-	row, err := s.refundOutbox(AppliedRefund{OrderID: t.OrderID, Refund: r, RefundedTotal: t.RefundedAmount})
-	if err != nil {
-		return fmt.Errorf("build refund outbox row: %w", err)
-	}
-	return s.outbox.EnqueueTx(ctx, tx, row)
 }
 
 func lockRefundPayment(ctx context.Context, tx pgx.Tx, paymentID string) (PaymentTransaction, error) {
@@ -347,16 +309,16 @@ func NewRefund(t PaymentTransaction, req RefundRequest, requested, applied int64
 }
 
 func recordRefund(ctx context.Context, tx pgx.Tx, r Refund, req RefundRequest) (Refund, bool, error) {
-	var goodsPaid, goodsUndone, voucherUndone, valueUndone *int64
+	var goodsPaid, goodsUndone, voucherUndone *int64
 	var allGoods *bool
 	if u := r.Undo; u != nil {
-		goodsPaid, goodsUndone, voucherUndone, allGoods, valueUndone = &u.GoodsPaid, &u.GoodsUndone, &u.VoucherUndone, &u.AllGoods, &u.ValueUndone
+		goodsPaid, goodsUndone, voucherUndone, allGoods = &u.GoodsPaid, &u.GoodsUndone, &u.VoucherUndone, &u.AllGoods
 	}
 	err := tx.QueryRow(ctx, `INSERT INTO payment_refunds (id, payment_id, source, source_id, requested_amount, amount, reason, xu_amount, created_at,
-			undo_goods_paid, undo_goods_undone, undo_voucher_undone, undo_all_goods, undo_value_undone)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, clock_timestamp(), $9, $10, $11, $12, $13) ON CONFLICT (id) DO NOTHING RETURNING created_at`,
+			undo_goods_paid, undo_goods_undone, undo_voucher_undone, undo_all_goods)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, clock_timestamp(), $9, $10, $11, $12) ON CONFLICT (id) DO NOTHING RETURNING created_at`,
 		r.ID, r.PaymentID, r.Source, r.SourceID, r.RequestedAmount, r.Amount, r.Reason, r.XuAmount,
-		goodsPaid, goodsUndone, voucherUndone, allGoods, valueUndone).Scan(&r.CreatedAt)
+		goodsPaid, goodsUndone, voucherUndone, allGoods).Scan(&r.CreatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		existing, ok, err := replayRefund(ctx, tx, req)
 		if err != nil {
@@ -405,13 +367,11 @@ func bookRefund(ctx context.Context, tx pgx.Tx, t PaymentTransaction, r Refund) 
 	if err != nil {
 		return false, err
 	}
-	var direct int64
-	if r.Undo != nil {
-		if direct, err = sumDirectRefunds(ctx, tx, t.ID); err != nil {
-			return false, err
-		}
+	allGoods, err := undidAllGoods(ctx, tx, t.ID)
+	if err != nil {
+		return false, err
 	}
-	commissionBack, voucherBack := refundTargets(t, credit.Amount, commission, t.RefundedValue()+r.Value(), direct, r)
+	commissionBack, voucherBack := refundTargets(t, credit.Amount, commission, t.RefundedValue()+r.Value(), allGoods, r)
 	if commission > 0 {
 		reversed, err := sumRefundEntries(ctx, tx, t.ID, LedgerTypeCommissionReversal, "commission reversals")
 		if err != nil {
@@ -431,15 +391,6 @@ func bookRefund(ctx context.Context, tx pgx.Tx, t PaymentTransaction, r Refund) 
 		}
 	}
 	return deducted, nil
-}
-
-func sumDirectRefunds(ctx context.Context, tx pgx.Tx, paymentID string) (int64, error) {
-	var sum int64
-	if err := tx.QueryRow(ctx, `SELECT COALESCE(SUM(amount + xu_amount), 0)::BIGINT FROM payment_refunds
-		WHERE payment_id = $1 AND source = $2`, paymentID, RefundSourceSellerOrAdmin).Scan(&sum); err != nil {
-		return 0, fmt.Errorf("sum direct refunds: %w", err)
-	}
-	return sum, nil
 }
 
 func sumRefundEntries(ctx context.Context, tx pgx.Tx, paymentID, typ, what string) (int64, error) {
@@ -477,4 +428,12 @@ func bookClawback(ctx context.Context, tx pgx.Tx, sellerID, refundKey string, de
 	}
 	_, _, err := insertLedgerOnce(ctx, tx, ClawbackEntry(sellerID, refundKey, delta))
 	return err
+}
+
+func undidAllGoods(ctx context.Context, tx pgx.Tx, paymentID string) (bool, error) {
+	var all bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM payment_refunds WHERE payment_id = $1 AND undo_all_goods)`, paymentID).Scan(&all); err != nil {
+		return false, fmt.Errorf("read undone goods: %w", err)
+	}
+	return all, nil
 }

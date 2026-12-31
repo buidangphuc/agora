@@ -14,6 +14,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/payment"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/fake"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
@@ -269,7 +270,7 @@ func TestVoidCancelledOrderOnRefundedPayments(t *testing.T) {
 	t.Run("fully refunded is a no-op", func(t *testing.T) {
 		f := newCancelFixture(t)
 		f.tx(ctx, t, "p1", "o1", 500000, store.PaymentStatusPaid)
-		if _, _, _, err := f.svc.RefundPayment(ctx, "p1", "R1", 500000, "x"); err != nil {
+		if _, err := storetest.Decided(ctx, f.svc, "p1", "R1", 500000); err != nil {
 			t.Fatal(err)
 		}
 		if err := f.svc.VoidCancelledOrder(ctx, "o1"); err != nil {
@@ -283,7 +284,7 @@ func TestVoidCancelledOrderOnRefundedPayments(t *testing.T) {
 	t.Run("partially refunded gets the remainder once", func(t *testing.T) {
 		f := newCancelFixture(t)
 		f.tx(ctx, t, "p1", "o1", 500000, store.PaymentStatusPaid)
-		if _, _, _, err := f.svc.RefundPayment(ctx, "p1", "R1", 200000, "x"); err != nil {
+		if _, err := storetest.Decided(ctx, f.svc, "p1", "R1", 200000); err != nil {
 			t.Fatal(err)
 		}
 		for i := 0; i < 2; i++ {

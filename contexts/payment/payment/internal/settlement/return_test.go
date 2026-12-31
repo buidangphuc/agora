@@ -4,6 +4,8 @@ import (
 	"context"
 	"testing"
 
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
+
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/settlement"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
@@ -19,7 +21,7 @@ func (f fixture) refunds(t *testing.T, txID string) []store.Refund {
 	return tx.Refunds
 }
 
-func TestReturnRefunded_RefundsOnceAndRedeliveryIsNoop(t *testing.T) {
+func TestReturnUndo_RefundsOnceAndRedeliveryIsNoop(t *testing.T) {
 	eachBackend(t, func(t *testing.T, f fixture) {
 		tx := f.paid(t, "o1", 500000)
 		rr := returnRecord(t, "o1", "ret-1", 200000)
@@ -40,7 +42,7 @@ func TestReturnRefunded_RefundsOnceAndRedeliveryIsNoop(t *testing.T) {
 	})
 }
 
-func TestReturnRefunded_BeforeCreditEndsWithOneDeduction(t *testing.T) {
+func TestReturnUndo_BeforeCreditEndsWithOneDeduction(t *testing.T) {
 	eachBackend(t, func(t *testing.T, f fixture) {
 		tx := f.paid(t, "o1", 500000)
 		feed(t, f, returnRecord(t, "o1", "ret-1", 200000), paidRecord(t, "o1", 500000, "s1"))
@@ -48,7 +50,7 @@ func TestReturnRefunded_BeforeCreditEndsWithOneDeduction(t *testing.T) {
 	})
 }
 
-func TestReturnRefunded_TwoReturnsRefundCumulatively(t *testing.T) {
+func TestReturnUndo_TwoReturnsRefundCumulatively(t *testing.T) {
 	eachBackend(t, func(t *testing.T, f fixture) {
 		tx := f.paid(t, "o1", 500000)
 		feed(t, f, paidRecord(t, "o1", 500000, "s1"), returnRecord(t, "o1", "ret-1", 200000), returnRecord(t, "o1", "ret-2", 300000))
@@ -61,11 +63,11 @@ func TestReturnRefunded_TwoReturnsRefundCumulatively(t *testing.T) {
 
 // A direct refund took part of the money: the return refunds only the remainder, and
 // with nothing left it records an applied 0 without a deduction or a DLQ record.
-func TestReturnRefunded_ClampsAfterADirectRefund(t *testing.T) {
+func TestReturnUndo_ClampsAfterADirectRefund(t *testing.T) {
 	eachBackend(t, func(t *testing.T, f fixture) {
 		tx := f.paid(t, "o1", 500000)
 		feed(t, f, paidRecord(t, "o1", 500000, "s1"))
-		if _, _, _, err := f.svc.RefundPayment(context.Background(), tx.ID, "D", 400000, "seller"); err != nil {
+		if _, err := storetest.Decided(context.Background(), f.svc, tx.ID, "D", 400000); err != nil {
 			t.Fatal(err)
 		}
 		dlq := feed(t, f, returnRecord(t, "o1", "ret-1", 300000), returnRecord(t, "o1", "ret-2", 200000))
@@ -85,7 +87,7 @@ func TestReturnRefunded_ClampsAfterADirectRefund(t *testing.T) {
 }
 
 // A return refund and a cancel refund the payment once in total.
-func TestReturnRefunded_ThenCancelRefundsTheRemainder(t *testing.T) {
+func TestReturnUndo_ThenTheRestRefundsTheRemainder(t *testing.T) {
 	eachBackend(t, func(t *testing.T, f fixture) {
 		tx := f.paid(t, "o1", 500000)
 		feed(t, f, paidRecord(t, "o1", 500000, "s1"), returnRecord(t, "o1", "ret-1", 200000),
@@ -97,10 +99,10 @@ func TestReturnRefunded_ThenCancelRefundsTheRemainder(t *testing.T) {
 	})
 }
 
-func TestReturnRefunded_UnapplicableFactsAreDeadLettered(t *testing.T) {
+func TestReturnUndo_UnapplicableFactsAreDeadLettered(t *testing.T) {
 	eachBackend(t, func(t *testing.T, f fixture) {
 		f.paid(t, "o-ok", 100)
-		badPayload := rec{Key: "bad-payload", Value: mustMarshal(t, &eventsv1.EventEnvelope{EventId: "e", Type: settlement.ReturnRefundedEventType, Payload: []byte{0xff, 0xff}})}
+		badPayload := rec{Key: "bad-payload", Value: mustMarshal(t, &eventsv1.EventEnvelope{EventId: "e", Type: settlement.UndoDecidedEventType, Payload: []byte{0xff, 0xff}})}
 		noReturn := returnRecord(t, "o-ok", "", 10)
 		noReturn.Key = "no-return"
 		noOrder := returnRecord(t, "", "ret-x", 10)

@@ -62,4 +62,4 @@ Thumbs.db
 
 # ── Leftover nested git dirs from the polyrepo snapshot era ──
 **/.git__snapshot_disabled/
-testdata/rapid/
+**/testdata/rapid/

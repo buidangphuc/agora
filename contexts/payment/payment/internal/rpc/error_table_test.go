@@ -78,9 +78,7 @@ func TestAnUnreachableOrderServiceIsUnavailableToTheSeller(t *testing.T) {
 	h := newHandler(t, st.service(t, failingOrderClient{}), permissiveAudit)
 	tx := st.store(t, store.PaymentTransaction{OrderID: "order-1", BuyerID: "buyer-1", Amount: 1000, Status: store.PaymentStatusPaid})
 
-	_, err := h.RefundPayment(userCtx("seller-1"), refundReq(tx.ID, "R1", 100))
-	wantStatus(t, err, codes.Unavailable, "order service unavailable")
-	_, err = h.GetPayment(userCtx("seller-1"), &paymentv1.GetPaymentRequest{Id: tx.ID})
+	_, err := h.GetPayment(userCtx("seller-1"), &paymentv1.GetPaymentRequest{Id: tx.ID})
 	wantStatus(t, err, codes.Unavailable, "order service unavailable")
 
 	stored, err := st.payments.GetTransaction(t.Context(), tx.ID)

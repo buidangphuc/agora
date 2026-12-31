@@ -2,14 +2,16 @@ package settlement_test
 
 import (
 	"context"
+	"sync"
 	"testing"
+
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 
-	"github.com/buidangphuc/agora/contexts/payment/payment/internal/events"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/payment"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/settlement"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
@@ -53,7 +55,7 @@ func newPGUndoRig(t *testing.T) undoRig {
 	}
 	p, l := store.NewPostgresPaymentRepository(pool), store.NewPostgresLedgerRepository(pool)
 	svc, err := payment.NewService(p, store.NewPostgresWalletRepository(pool), noOrders{}, quiet, store.NewPgTxWriter(pool, ob),
-		store.NewPgAttemptStore(pool, ob), l, store.NewPostgresSettlementLedger(pool, store.WithRefundOutbox(ob, events.BuildPaymentRefundedOutboxRow)),
+		store.NewPgAttemptStore(pool, ob), l, store.NewPostgresSettlementLedger(pool),
 		payment.WithCommissionRate(500))
 	if err != nil {
 		t.Fatal(err)
@@ -155,12 +157,16 @@ type undo struct {
 	before                                int64
 	goodsPaid, goodsUndone, voucherUndone int64
 	allGoods                              bool
+	refundID                              string
 }
 
 func (u undo) message() *orderv1.UndoDecided {
 	id := "cancel:" + u.order
 	if u.kind == undoReturn {
 		id = "return:" + u.returnID
+	}
+	if u.refundID != "" {
+		id = "rpc:" + u.refundID
 	}
 	return &orderv1.UndoDecided{
 		UndoId: id, OrderId: u.order, BuyerId: "buyer", SellerId: "s1", Kind: u.kind, Channel: u.channel, ReturnId: u.returnID,
@@ -219,12 +225,12 @@ func TestTheCreditAfterAnUndoGivesTheSameEntries(t *testing.T) {
 	})
 }
 
-func TestAnUndoCorrectsAnEarlierDirectRefund(t *testing.T) {
+func TestAnUndoFollowsTheGoodsAfterAGoodwillRefund(t *testing.T) {
 	eachUndoRig(t, func(t *testing.T, r undoRig) {
 		r.t = t
 		tx, credit := r.workedSale()
 		r.handle(credit)
-		if _, _, _, err := r.svc.RefundPayment(context.Background(), tx.ID, "d", 100000, "goodwill"); err != nil {
+		if _, err := storetest.Decided(context.Background(), r.svc, tx.ID, "d", 100000); err != nil {
 			t.Fatal(err)
 		}
 		r.wantBooked("rpc:d", booked(91376, 8624, 11655, 5209))
@@ -240,50 +246,6 @@ func TestAnUndoCorrectsAnEarlierDirectRefund(t *testing.T) {
 		r.wantBooked("cancel:o", booked(225335, 21269, 27029, 12082))
 		r.wantBalance(0)
 	})
-}
-
-func TestTheOldAndTheNewEventRefundOnce(t *testing.T) {
-	old := func(t *testing.T) rec { return returnRecord(t, "o", "r1", 82396) }
-	for name, newFirst := range map[string]bool{"new first": true, "old first": false} {
-		t.Run(name, func(t *testing.T) {
-			eachUndoRig(t, func(t *testing.T, r undoRig) {
-				r.t = t
-				tx, credit := r.workedSale()
-				if r.pool != nil {
-					r.receipt()
-				}
-				first, second := partialReturn().record(t), old(t)
-				if !newFirst {
-					first, second = second, first
-				}
-				r.handle(credit, first, first, second, second)
-				rows := r.refundRows(t, tx.ID)
-				if len(rows) != 1 || rows[0].ID != "return:r1" || rows[0].Value() != 82396 || rows[0].RequestedAmount != 82396 {
-					t.Fatalf("refunds %+v, want one return:r1 of 82396", rows)
-				}
-				voucher, commission := int64(10377), int64(4638)
-				if !newFirst {
-					voucher, commission = 9603, 4292
-				}
-				r.wantBooked("return:r1", booked(75290, 7106, voucher, commission))
-				if r.pool == nil {
-					return
-				}
-				for what, sql := range map[string]string{
-					"transfers":       `SELECT count(*) FROM provider_refunds WHERE id = 'return:r1'`,
-					"PaymentRefunded": `SELECT count(*) FROM payment_outbox_events WHERE event_id = 'payment-refunded:return:r1'`,
-				} {
-					var n int
-					if err := r.pool.QueryRow(context.Background(), sql).Scan(&n); err != nil {
-						t.Fatal(err)
-					}
-					if n != 1 {
-						t.Errorf("%d %s, want 1", n, what)
-					}
-				}
-			})
-		})
-	}
 }
 
 func (r undoRig) receipt() {
@@ -348,16 +310,13 @@ func TestACashUndoTakesItsShareOnce(t *testing.T) {
 		cash := partialReturn()
 		cash.channel = byCash
 		m := cash.message()
-		reversed := rec{Key: "o", Value: envelope(t, settlement.CodPlatformShareReversedEventType, "reversed-r1", &orderv1.CodPlatformShareReversed{
-			ReturnId: "r1", OrderId: "o", SellerId: "s1", XuAmount: 7106, PlatformDiscountAmount: 10377, ReversedAt: timestamppb.Now(),
-		})}
 		completed := rec{Key: "o", Value: envelope(t, settlement.OrderCompletedEventType, "completed-o", &orderv1.OrderCompleted{
 			OrderId: "o", BuyerId: "buyer", SellerId: "s1", TotalAmount: 392000, XuAmount: 37000, PlatformDiscountAmount: 50000,
 			Currency: "VND", CompletedAt: timestamppb.Now(),
 		})}
 		late := partialReturn()
 		late.channel, late.returnID = byCash, "r3"
-		r.handle(messageRecord(t, m), completed, messageRecord(t, m), reversed, late.record(t), late.record(t))
+		r.handle(messageRecord(t, m), completed, messageRecord(t, m), late.record(t), late.record(t))
 		r.wantBooked("r1", map[string]int64{store.LedgerTypeCodShareReversal: -17483})
 		r.wantBooked("r3", map[string]int64{store.LedgerTypeCodShareReversal: -17483})
 		r.wantBalance(87000 - 2*17483)
@@ -418,14 +377,14 @@ func TestAnUndoNeverPassesWhatThePaymentHasLeft(t *testing.T) {
 		r.t = t
 		tx, credit := r.workedSale()
 		r.handle(credit)
-		if _, _, _, err := r.svc.RefundPayment(context.Background(), tx.ID, "d", 300000, "goodwill"); err != nil {
+		if _, err := storetest.Decided(context.Background(), r.svc, tx.ID, "d", 300000); err != nil {
 			t.Fatal(err)
 		}
-		unseen := undo{
+		over := undo{
 			order: "o", returnID: "r1", kind: undoReturn, channel: byProvider, value: 200000, xu: 17249, voucher: 25188, asked: 200000,
 			goodsPaid: 397000, goodsUndone: 200000, voucherUndone: 25188,
 		}
-		r.handle(unseen.record(t))
+		r.handle(over.record(t))
 		rows := r.refundRows(t, tx.ID)
 		if len(rows) != 2 || rows[1].Value() != 129000 || rows[1].RequestedAmount != 200000 {
 			t.Fatalf("refunds %+v, want 129000 of 200000", rows)
@@ -437,68 +396,12 @@ func TestAnUndoNeverPassesWhatThePaymentHasLeft(t *testing.T) {
 	})
 }
 
-func TestAnUndoCountsADirectRefundThatTheOrderHadNotSeen(t *testing.T) {
-	for name, creditFirst := range map[string]bool{"credit first": true, "credit last": false} {
-		t.Run(name, func(t *testing.T) {
-			eachUndoRig(t, func(t *testing.T, r undoRig) {
-				r.t = t
-				tx, credit := r.workedSale()
-				if creditFirst {
-					r.handle(credit)
-				}
-				if _, _, _, err := r.svc.RefundPayment(context.Background(), tx.ID, "d", 200000, "goodwill"); err != nil {
-					t.Fatal(err)
-				}
-				unseen := undo{
-					order: "o", returnID: "r1", kind: undoReturn, channel: byProvider, value: 197000, xu: 16991, voucher: 24811, asked: 197000,
-					goodsPaid: 397000, goodsUndone: 197000, voucherUndone: 24811,
-				}
-				r.handle(unseen.record(t), unseen.record(t), returnRecord(t, "o", "r1", 197000))
-				if !creditFirst {
-					r.handle(credit)
-				}
-				got := r.sumsByRef()
-				if voucher := -got["rpc:d"][store.LedgerTypePlatformVoucherClawback] - got["return:r1"][store.LedgerTypePlatformVoucherClawback]; voucher != 50000 {
-					t.Fatalf("voucher back %d, want 50000: %v", voucher, got)
-				}
-				if commission := got["rpc:d"][store.LedgerTypeCommissionReversal] + got["return:r1"][store.LedgerTypeCommissionReversal]; commission != 22350 {
-					t.Fatalf("commission back %d, want 22350: %v", commission, got)
-				}
-				r.wantBalance(32000)
-			})
-		})
-	}
-}
-
-func TestAnUnseenDirectRefundBooksWhatASeenOneBooks(t *testing.T) {
-	for name, creditFirst := range map[string]bool{"credit first": true, "credit last": false} {
-		t.Run(name, func(t *testing.T) {
-			eachUndoRig(t, func(t *testing.T, r undoRig) {
-				r.t = t
-				tx, credit := r.workedSale()
-				if creditFirst {
-					r.handle(credit)
-				}
-				if _, _, _, err := r.svc.RefundPayment(context.Background(), tx.ID, "d", 100000, "goodwill"); err != nil {
-					t.Fatal(err)
-				}
-				r.handle(partialReturn().record(t))
-				if !creditFirst {
-					r.handle(credit)
-				}
-				r.wantBooked("rpc:d", booked(91376, 8624, 11655, 5209))
-				r.wantBooked("return:r1", booked(75289, 7107, 11316, 5059))
-			})
-		})
-	}
-}
-
 func TestAnUndoOfValueZeroBooksNothing(t *testing.T) {
 	eachUndoRig(t, func(t *testing.T, r undoRig) {
 		r.t = t
 		tx, credit := r.workedSale()
 		r.handle(credit)
-		if _, _, _, err := r.svc.RefundPayment(context.Background(), tx.ID, "d", 397000, "goodwill"); err != nil {
+		if _, err := storetest.Decided(context.Background(), r.svc, tx.ID, "d", 397000); err != nil {
 			t.Fatal(err)
 		}
 		r.wantBooked("rpc:d", booked(362760, 34240, 46270, 20682))
@@ -528,6 +431,38 @@ func TestACancelOfAFreeOrderClosesTheVoucher(t *testing.T) {
 		r.wantBalance(0)
 		if got := r.status(t, tx.ID); got.Status != store.PaymentStatusRefunded {
 			t.Fatalf("payment %+v, want REFUNDED", got)
+		}
+	})
+}
+
+func TestAnUndoIsBookedOnce(t *testing.T) {
+	eachUndoRig(t, func(t *testing.T, r undoRig) {
+		r.t = t
+		tx, credit := r.workedSale()
+		if r.pool != nil {
+			r.receipt()
+		}
+		record := partialReturn().record(t)
+		other := orderCancelledRecord(t, "other", orderv1.OrderStatus_ORDER_STATUS_PAID, 1000)
+		r.handle(credit, record, record, other)
+		var wg sync.WaitGroup
+		for range 8 {
+			wg.Go(func() {
+				if err := r.h.Handle(context.Background(), toRecord(record)); err != nil {
+					t.Error(err)
+				}
+			})
+		}
+		wg.Wait()
+		rows := r.refundRows(t, tx.ID)
+		if len(rows) != 1 || rows[0].ID != "return:r1" || rows[0].Value() != 82396 {
+			t.Fatalf("refunds %+v, want one return:r1 of 82396", rows)
+		}
+		if r.pool != nil {
+			var n int
+			if err := r.pool.QueryRow(context.Background(), `SELECT count(*) FROM provider_refunds`).Scan(&n); err != nil || n != 1 {
+				t.Fatalf("%d transfers, %v, want 1", n, err)
+			}
 		}
 	})
 }

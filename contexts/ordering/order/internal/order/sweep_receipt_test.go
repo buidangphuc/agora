@@ -37,7 +37,7 @@ func newRCRig(t *testing.T) *rcRig {
 		store.WithReturnWindow(15*24*time.Hour),
 		store.WithShipByAfter(2*24*time.Hour))
 	returns := outbox.returns(
-		store.WithReturnOutbox(BuildReturnRefundedOutboxRow),
+		store.WithReturnUndoOutbox(events.BuildUndoDecidedOutboxRow),
 		store.WithReturnAutoApproveAfter(rcAutoApprove))
 	return &rcRig{svc: newSvc(t, orders, nil, returns, nil, nil, nil, nil), orders: orders, returns: returns, outbox: outbox}
 }
@@ -85,7 +85,7 @@ func (r *rcRig) newReturn(t *testing.T, orderID string, st store.ReturnStatus) s
 		if next == store.ReturnStatusRefundDecided {
 			ret, err = r.returns.RefundReturn(ctx, ret.ID, orderv1.UndoActor_UNDO_ACTOR_SELLER)
 		} else {
-			ret, err = r.returns.TransitionReturn(ctx, ret.ID, cur, next)
+			ret, err = r.returns.TransitionReturn(ctx, ret.ID, cur, next, orderv1.UndoActor_UNDO_ACTOR_SELLER)
 		}
 		if err != nil {
 			t.Fatal(err)
@@ -198,7 +198,7 @@ func TestSweepSkipsOrderWithOpenReturn(t *testing.T) {
 	if r.order(t, o.ID).Status != store.OrderStatusShipped {
 		t.Fatal("order must stay SHIPPED")
 	}
-	if _, err := r.returns.TransitionReturn(context.Background(), ret.ID, store.ReturnStatusPending, store.ReturnStatusRejected); err != nil {
+	if _, err := r.returns.TransitionReturn(context.Background(), ret.ID, store.ReturnStatusPending, store.ReturnStatusRejected, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
 		t.Fatal(err)
 	}
 	if n := r.sweepComplete(t, now); n != 1 || r.order(t, o.ID).Status != store.OrderStatusCompleted {
@@ -361,8 +361,8 @@ func TestAutoApproveUnansweredReturn(t *testing.T) {
 		t.Fatal("return must read APPROVED")
 	}
 	for _, row := range r.outbox.EnqueuedRows(t.Context()) {
-		if row.EventType == ReturnRefundedEventType {
-			t.Fatal("auto-approve must not write ReturnRefunded")
+		if row.EventType == events.UndoDecidedEventType {
+			t.Fatal("auto-approve must not decide an undo")
 		}
 	}
 }

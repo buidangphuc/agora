@@ -58,11 +58,12 @@ func TestARulingDecidesACodReturn(t *testing.T) {
 		assert.Equal(t, []int64{30000, 20000}, []int64{got.Undo.Money, got.Undo.Xu}, name)
 		assert.True(t, got.Undo.XuOwed, name)
 		assert.Equal(t, orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED, got.Undo.MoneyState, name)
-		var reversed orderv1.CodPlatformShareReversed
-		e.rig.factOf(events.CodPlatformShareReversedEventID(returnID), &reversed)
-		assert.Equal(t, int64(20000), reversed.GetXuAmount(), name)
-		assert.Equal(t, orderID, reversed.GetOrderId(), name)
-		assert.Equal(t, "seller-1", reversed.GetSellerId(), name)
-		assert.Equal(t, 1, e.rig.outboxRowsOfType(orderID, events.CodPlatformShareReversedEventType), name)
+		var undone orderv1.UndoDecided
+		e.rig.factOf(events.UndoDecidedEventID("return:"+returnID), &undone)
+		assert.Equal(t, orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH, undone.GetChannel(), name)
+		assert.Equal(t, int64(20000), undone.GetXu(), name)
+		assert.Equal(t, orderID, undone.GetOrderId(), name)
+		assert.Equal(t, "seller-1", undone.GetSellerId(), name)
+		assert.Equal(t, 1, e.rig.outboxRowsOfType(orderID, events.UndoDecidedEventType), name)
 	}
 }

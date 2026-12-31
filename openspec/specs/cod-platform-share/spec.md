@@ -21,7 +21,7 @@ Defines what the platform pays the seller of a cash-on-delivery order that was b
 
 ### Requirement: A return takes the platform share back
 
-`payment` SHALL store the reversal of a return once, from `UndoDecided` with channel SELLER_CASH or from `CodPlatformShareReversed`, whichever comes first, and write a `COD_SHARE_REVERSAL` entry of its xu plus its voucher share, with the return id as reference, when the share was credited; the credit SHALL write the reversals that came first. A reversal of an order that was never completed SHALL book nothing. Both entry types SHALL need a reference, the share SHALL be positive and the reversal negative. Inside the hold window the share minus its reversals SHALL be held.
+`payment` SHALL store the reversal of a return, or of a goodwill refund in cash, once, from `UndoDecided` with channel SELLER_CASH, and write a `COD_SHARE_REVERSAL` entry of its xu plus its voucher share, with the return id as reference, when the share was credited; the credit SHALL write the reversals that came first. A reversal of an order that was never completed SHALL book nothing. Both entry types SHALL need a reference, the share SHALL be positive and the reversal negative. Inside the hold window the share minus its reversals SHALL be held.
 
 #### Scenario: CPS-3 Every order of events ends with the same balance
 - **WHEN** a sale with a share of 50000 is completed and two returns take 20000 and 30000 back, in every order of the three events and each twice
@@ -41,7 +41,7 @@ Defines what the platform pays the seller of a cash-on-delivery order that was b
 
 ### Requirement: A return of a cash-on-delivery order is valued once
 
-The refund of a return of an order that was never paid online SHALL be split into cash, xu and voucher share once, when it is decided: by the seller or staff, by the sweep at `auto_refund_at`, or by a ruling for the buyer. The parts SHALL be those of its undo (`undo-record`). `order` SHALL write `CodPlatformShareReversed` with the xu and the voucher share of the undo in the same transaction, after `UndoDecided`, when their sum is above 0. After the decision the return SHALL NOT be rejected.
+The refund of a return of an order that was never paid online SHALL be split into cash, xu and voucher share once, when it is decided: by the seller or staff, by the sweep at `auto_refund_at`, or by a ruling for the buyer. The parts SHALL be those of its undo (`undo-record`). `UndoDecided` SHALL carry the xu and the voucher share, from which `payment` takes the platform share back. After the decision the return SHALL NOT be rejected.
 
 #### Scenario: CPS-6 Any split of returns closes every part
 - **WHEN** an order of any cash, xu and voucher share is returned in any number of parts
@@ -50,7 +50,7 @@ The refund of a return of an order that was never paid online SHALL be split int
 
 #### Scenario: CPS-7 Three ways at once value a return once
 - **WHEN** the seller decides an approved return while the sweep and a ruling decide it
-- **THEN** it has one undo and one `CodPlatformShareReversed`
+- **THEN** it has one undo and one `UndoDecided`
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/cod_return_parts_test.go` `TestThreeWaysAtOnceDecideAReturnOnce`
 
 #### Scenario: CPS-8 A reject against the sweep has one winner
@@ -60,7 +60,7 @@ The refund of a return of an order that was never paid online SHALL be split int
 
 #### Scenario: CPS-9 Only returns that wait three days are swept
 - **WHEN** the sweep runs over approved cash returns before and after their deadline, with and without a platform share
-- **THEN** only those after their deadline are decided, and only the one with a share writes `CodPlatformShareReversed`
+- **THEN** only those after their deadline are decided, and only the one with a share has xu or a voucher part in its `UndoDecided`
 - **VERIFIED BY**: `contexts/ordering/order/internal/order/cod_return_xu_test.go` `TestTheSweepDecidesOnlyReturnsPastTheirDeadline`
 
 #### Scenario: CPS-10 A ruling values the return

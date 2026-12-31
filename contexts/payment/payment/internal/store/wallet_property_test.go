@@ -13,6 +13,7 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/fake"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 )
 
 type walletStores struct {
@@ -120,7 +121,8 @@ func (r *walletRun) refund(t *rapid.T) {
 	amount := rapid.OneOf(rapid.Just(left), rapid.Int64Range(1, left)).Draw(t, "refunded")
 	key := r.id("r")
 	req := store.RefundRequest{
-		PaymentID: x.payment, Key: key, Source: store.RefundSourceSellerOrAdmin, SourceID: key, Requested: amount, Mode: store.RefundStrict,
+		PaymentID: x.payment, Key: key, Source: store.RefundSourceSellerOrAdmin, SourceID: key, Requested: amount, Mode: store.RefundClamp,
+		Value: amount, Undo: storetest.Sums(x.paid, x.refunded+amount, x.share),
 	}
 	for range 2 {
 		if _, err := r.settle.ApplyRefund(r.ctx, req); err != nil {

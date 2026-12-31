@@ -246,7 +246,6 @@ func TestCommitReleaseRaceHasOneWinner(t *testing.T) {
 	ctx := t.Context()
 	v := seedRaceVoucher(t, vrepo, "CRACE", 100, 0)
 
-	committedRuns, releasedRuns := 0, 0
 	for run := 0; run < 50; run++ {
 		id := fmt.Sprintf("cr-%d", run)
 		if res, err := svc.ValidateAndReserve(ctx, id, "CRACE", fmt.Sprintf("buyer-%d", run), 5000, ""); err != nil || !res.Valid {
@@ -277,28 +276,85 @@ func TestCommitReleaseRaceHasOneWinner(t *testing.T) {
 		if err := pool.QueryRow(ctx, `SELECT status FROM voucher_reservations WHERE reservation_id = $1`, id).Scan(&status); err != nil {
 			t.Fatal(err)
 		}
-		after := usedOf(t, pool, v.ID)
-		switch status {
-		case "committed":
-			committedRuns++
-			if !commitOK || releaseOK || after != before+1 {
-				t.Fatalf("run %d: committed but commit=%v release=%v used %d->%d", run, commitOK, releaseOK, before, after)
-			}
-		case "released":
-			releasedRuns++
-			if commitOK || !releaseOK || after != before {
-				t.Fatalf("run %d: released but commit=%v release=%v used %d->%d", run, commitOK, releaseOK, before, after)
-			}
-		default:
-			t.Fatalf("run %d: status %q", run, status)
+		if after := usedOf(t, pool, v.ID); !releaseOK || status != "released" || after != before {
+			t.Fatalf("run %d: status %q commit=%v release=%v used %d->%d, want released with the use of before", run, status, commitOK, releaseOK, before, after)
 		}
 	}
-	var committedRows int64
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM voucher_reservations WHERE voucher_id = $1 AND status = 'committed'`, v.ID).Scan(&committedRows); err != nil {
+	if u := usedOf(t, pool, v.ID); u != 0 {
+		t.Fatalf("used = %d, want 0", u)
+	}
+}
+
+func TestReleasesAtOnceGiveOneUseBack(t *testing.T) {
+	svc, pool, vrepo := raceSvc(t)
+	ctx := t.Context()
+	v := seedRaceVoucher(t, vrepo, "RBACK", 5, 0)
+	for _, id := range []string{"rb-1", "rb-2"} {
+		if res, err := svc.ValidateAndReserve(ctx, id, "RBACK", "buyer-"+id, 5000, ""); err != nil || !res.Valid {
+			t.Fatalf("reserve %s: %+v %v", id, res, err)
+		}
+		if ok, err := svc.CommitReservation(ctx, id); err != nil || !ok {
+			t.Fatalf("commit %s: ok=%v err=%v", id, ok, err)
+		}
+	}
+
+	const n = 10
+	released := make([]bool, n)
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	for i := 0; i < n; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			ok, err := svc.ReleaseReservation(ctx, "rb-1")
+			if err != nil {
+				t.Errorf("release %d: %v", i, err)
+			}
+			released[i] = ok
+		}()
+	}
+	close(start)
+	wg.Wait()
+	for i, ok := range released {
+		if !ok {
+			t.Fatalf("release %d returned released=false", i)
+		}
+	}
+	if u := usedOf(t, pool, v.ID); u != 1 {
+		t.Fatalf("used = %d, want 1", u)
+	}
+}
+
+func TestAFailedReleaseLeavesTheHoldCommitted(t *testing.T) {
+	db := testkit.MigratedDB(t)
+	svc, pool, vrepo := raceSvcOn(t, db)
+	ctx := t.Context()
+	v := seedRaceVoucher(t, vrepo, "RFAIL", 5, 0)
+	if res, err := svc.ValidateAndReserve(ctx, "rf-1", "RFAIL", "buyer-1", 5000, ""); err != nil || !res.Valid {
+		t.Fatalf("reserve: %+v %v", res, err)
+	}
+	if ok, err := svc.CommitReservation(ctx, "rf-1"); err != nil || !ok {
+		t.Fatalf("commit: ok=%v err=%v", ok, err)
+	}
+	owner, err := pgx.Connect(ctx, db.Owner)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if u := usedOf(t, pool, v.ID); u != committedRows || u != int64(committedRuns) {
-		t.Fatalf("used = %d, committed rows = %d, committed runs = %d (released runs %d), want all equal", u, committedRows, committedRuns, releasedRuns)
+	t.Cleanup(func() { _ = owner.Close(context.WithoutCancel(ctx)) })
+	if _, err := owner.Exec(ctx, `ALTER TABLE vouchers ADD CONSTRAINT refuse_return CHECK (used <> 0)`); err != nil {
+		t.Fatalf("add constraint: %v", err)
+	}
+
+	if ok, err := svc.ReleaseReservation(ctx, "rf-1"); err == nil || ok {
+		t.Fatalf("release: ok=%v err=%v, want the refused count to fail it", ok, err)
+	}
+	var status string
+	if err := pool.QueryRow(ctx, `SELECT status FROM voucher_reservations WHERE reservation_id = 'rf-1'`).Scan(&status); err != nil {
+		t.Fatal(err)
+	}
+	if u := usedOf(t, pool, v.ID); status != "committed" || u != 1 {
+		t.Fatalf("status = %q used = %d, want committed and 1", status, u)
 	}
 }
 

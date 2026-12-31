@@ -14,7 +14,6 @@ import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
 
 const TIMEOUT_MS = 5000;
-const REFUND_TIMEOUT_MS = 10_000;
 
 export interface PaymentRefundRow {
   id: string;
@@ -37,7 +36,7 @@ export interface PaymentDetail {
   xuAmount: number;
   refundedAmount: number;
   refundedXu: number;
-  /** What RefundPayment still takes: money and xu together. */
+  /** What is left to refund: money and xu together. */
   remainder: number;
   refunds: PaymentRefundRow[];
 }
@@ -66,23 +65,18 @@ export type GetSettlementResult =
   | { status: "ok"; settlement: SettlementView }
   | { status: "not_settled" | "unavailable" };
 
-export type RefundPaymentStatus =
-  | "ok"
-  | "refused"
-  | "conflict"
-  | "invalid"
-  | "not_found"
-  | "unauthenticated"
-  | "forbidden"
-  | "unavailable"
-  | "unknown";
-
 const SOURCES: Record<PaymentRefundSource, string> = {
   [PaymentRefundSource.UNSPECIFIED]: "Chưa xác định",
   [PaymentRefundSource.SELLER_OR_ADMIN]: "Người bán hoặc nhân viên",
   [PaymentRefundSource.RETURN]: "Trả hàng",
   [PaymentRefundSource.ORDER_CANCEL]: "Hủy đơn",
   [PaymentRefundSource.LEGACY]: "Dữ liệu cũ",
+};
+
+const REASONS: Record<string, string> = {
+  goodwill: "Hoàn tiền thiện chí",
+  return_refunded: "Trả hàng",
+  order_cancelled: "Hủy đơn",
 };
 
 const codeOf = (err: unknown) =>
@@ -123,7 +117,9 @@ export async function getPayment(
           sourceText: SOURCES[r.source] ?? "Chưa xác định",
           amount: Number(r.amount),
           xuAmount: Number(r.xuAmount),
-          reason: r.reason,
+          reason: Object.hasOwn(REASONS, r.reason)
+            ? REASONS[r.reason]
+            : r.reason,
           createdAt: r.createdAt?.toDate().toISOString() ?? "",
           providerText:
             r.providerStatus === ProviderRefundStatus.UNSPECIFIED
@@ -173,39 +169,5 @@ export async function getSettlement(
     return {
       status: codeOf(err) === Code.NotFound ? "not_settled" : "unavailable",
     };
-  }
-}
-
-export async function refundPayment(
-  paymentId: string,
-  refundId: string,
-  amount: number,
-  reason: string,
-): Promise<RefundPaymentStatus> {
-  try {
-    await makeClients(getToken()).payment.refundPayment(
-      { paymentId, refundId, amount: BigInt(amount), reason },
-      { timeoutMs: REFUND_TIMEOUT_MS },
-    );
-    return "ok";
-  } catch (err) {
-    switch (codeOf(err)) {
-      case Code.FailedPrecondition:
-        return "refused";
-      case Code.AlreadyExists:
-        return "conflict";
-      case Code.InvalidArgument:
-        return "invalid";
-      case Code.NotFound:
-        return "not_found";
-      case Code.Unauthenticated:
-        return "unauthenticated";
-      case Code.PermissionDenied:
-        return "forbidden";
-      case Code.Unavailable:
-        return "unavailable";
-      default:
-        return "unknown";
-    }
   }
 }

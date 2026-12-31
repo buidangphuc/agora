@@ -1060,7 +1060,22 @@ features:
   - referral-service
   - unit
   status: not-testable
-  notes: VERIFIED BY `contexts/growth/referral/internal/consumer` `TestReturnRequestedVoidsPendingReward`. Not producible end to end through the gateway (unit, database, log or boot level).
+  notes: VERIFIED BY `contexts/growth/referral/internal/consumer` `TestAnOrderReturnedInFullVoidsItsReward`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.a-partial-return-keeps-the-reward
+  title: A partial return keeps the reward
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change undo-readers.
+  entry_route: /
+  services:
+  - referral
+  acceptance:
+  - A partial return keeps the reward
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/consumer` `TestAPartialReturnKeepsTheReward`. Not producible end to end through the gateway (unit, database, log or boot level).
 - id: referral-runtime.the-next-order-qualifies-again-after-a-void
   title: The next order qualifies again after a void
   persona: buyer
@@ -1090,7 +1105,7 @@ features:
   - referral-service
   - unit
   status: not-testable
-  notes: VERIFIED BY `contexts/growth/referral/internal/consumer` `TestReturnAfterReleaseIgnored`. Not producible end to end through the gateway (unit, database, log or boot level).
+  notes: VERIFIED BY `contexts/growth/referral/internal/consumer` `TestAClosingAfterTheReleaseIsIgnored`. Not producible end to end through the gateway (unit, database, log or boot level).
 - id: referral-runtime.a-return-for-an-unrelated-order-is-ignored
   title: A return for an unrelated order is ignored
   persona: buyer
@@ -1105,7 +1120,22 @@ features:
   - referral-service
   - unit
   status: not-testable
-  notes: VERIFIED BY `contexts/growth/referral/internal/consumer` `TestReturnRequestedUnknownOrder`. Not producible end to end through the gateway (unit, database, log or boot level).
+  notes: VERIFIED BY `contexts/growth/referral/internal/consumer` `TestAClosingWithoutARewardIsRemembered`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.a-completion-that-comes-after-the-closing
+  title: A completion that comes after the closing
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change undo-readers.
+  entry_route: /
+  services:
+  - referral
+  acceptance:
+  - A completion that comes after the closing
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/store` `TestACompletionAfterTheClosingIsNotStuck`. Not producible end to end through the gateway (unit, database, log or boot level).
 - id: referral-runtime.a-release-and-a-void-racing-on-one-reward-end-in-exactly-one-state
   title: A release and a void racing on one reward end in exactly one state
   persona: buyer
@@ -1150,7 +1180,7 @@ features:
   - referral-service
   - unit
   status: not-testable
-  notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestSweepKeepsFutureReward`. Not producible end to end through the gateway (unit, database, log or boot level).
+  notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestSweepKeepsTheRewardOfAnOpenOrder`. Not producible end to end through the gateway (unit, database, log or boot level).
 - id: referral-runtime.the-daily-cap-defers-the-sixth-release-to-the-next-day
   title: The daily cap defers the sixth release to the next day
   persona: buyer
@@ -1222,6 +1252,21 @@ features:
   - unit
   status: not-testable
   notes: VERIFIED BY `contexts/growth/referral/internal/store` `TestConcurrentSweepReleasesOnce`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.the-sweep-can-use-its-index
+  title: The sweep can use its index
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change undo-readers.
+  entry_route: /
+  services:
+  - referral
+  acceptance:
+  - The sweep can use its index
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/store` `TestTheReleaseSweepCanUseItsIndexInAGenericPlan`. Not producible end to end through the gateway (unit, database, log or boot level).
 - id: referral-runtime.a-failed-release-leaves-the-reward-pending
   title: A failed release leaves the reward pending
   persona: buyer
@@ -1245,7 +1290,7 @@ features:
   entry_route: /admin/referrals
   services: [referral]
   acceptance:
-    - "When `ReturnRequested` for order `o1` is consumed while its reward is `HELD`"
+    - "When `OrderReturnsClosed` with `all_goods_undone` for order `o1` is consumed while its reward is `HELD`"
     - "Then the reward is `VOID`, the referral is `ATTRIBUTED` and the next completed order of the invitee creates a new reward"
   tags: [referral-service]
   status: not-testable
@@ -1659,8 +1704,8 @@ features:
   - gateway
   acceptance:
   - Given the stack runs with REFERRAL_RELEASE_SWEEP_INTERVAL=1s and RETURN_WINDOW=3s
-  - When the invitee's first order completes
-  - Then released_xu is 10000 within the return window plus 2 seconds
+  - When the invitee's first order completes and is closed
+  - Then released_xu is 10000 within 2 seconds of the closing
   - And pending_xu is 0, rewards_total is 10000 and the list row is RELEASED
   - And one ReferralRewardReleased of 10000 xu is on referral.events
   tags:
@@ -1669,7 +1714,7 @@ features:
   tests:
     unit:
       - "contexts/growth/referral/internal/referral/sweeper_test.go::TestSweepReleasesDueReward"
-      - "contexts/growth/referral/internal/referral/sweeper_test.go::TestSweepKeepsFutureReward"
+      - "contexts/growth/referral/internal/referral/sweeper_test.go::TestSweepKeepsTheRewardOfAnOpenOrder"
     integration:
       - "contexts/growth/referral/internal/store/attribution_pg_test.go::TestConcurrentSweepReleasesOnce"
       - "contexts/growth/referral/internal/app/reward_release_test.go::TestAppReleasesADueRewardWithinTwiceTheInterval"
@@ -1687,9 +1732,24 @@ features:
   - gateway
   acceptance:
   - Given an invitee whose first order created a pending reward
-  - When the invitee requests a return on that order
+  - When the invitee returns that whole order in cash and confirms the cash, and the order is closed
   - Then the inviter's pending_xu is 0 and no reward is listed
   - And when the invitee completes a new order a new PENDING reward of 10000 xu exists
+  tags:
+  - referral-service
+  status: automated
+  covered_by: "referral/referral_reward.feature::A return before release voids the reward and the next order qualifies"
+- id: referral.the-order-returned-in-full-in-the-browser-stack
+  title: "Referral: The order returned in full in the browser stack"
+  persona: buyer
+  priority: P1
+  summary: "An order returned in full voids the reward and the next order qualifies (change undo-readers)."
+  entry_route: /account/referral
+  services:
+  - referral
+  - order
+  acceptance:
+  - "Referral: The order returned in full in the browser stack"
   tags:
   - referral-service
   status: automated
@@ -2169,7 +2229,7 @@ features:
     - "A return for an erased referrer's reward is a no-op (unit-verified)"
   tags: [referral, rewards, unit]
   status: not-testable
-  notes: "engagement-side-integrity: VERIFIED BY contexts/growth/referral/internal/consumer TestReturnRequestedForErasedReferrerIsNoOp. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+  notes: "engagement-side-integrity: VERIFIED BY contexts/growth/referral/internal/consumer TestAClosingForAnErasedReferrerIsNoOp. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
 
 - id: referral.rewards.the-sweeper-voids-a-legacy-pending-reward-of-an-erased-referrer
   title: "The sweeper voids a legacy pending reward of an erased referrer"

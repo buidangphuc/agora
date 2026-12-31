@@ -4,6 +4,8 @@ import (
 	"context"
 	"testing"
 
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
+
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
@@ -19,13 +21,13 @@ func TestEachAutomaticRefundNamesItsSourceOnTheWire(t *testing.T) {
 	svc := st.service(t, nil)
 	h := newHandler(t, svc, permissiveAudit)
 	st.store(t, store.PaymentTransaction{OrderID: "order-1", BuyerID: "buyer-1", Amount: 500000, Status: store.PaymentStatusPaid})
-	if err := svc.RefundReturn(t.Context(), "order-1", "return-1", 200000); err != nil {
+	if err := storetest.Returned(t.Context(), svc, "order-1", "return-1", 200000); err != nil {
 		t.Fatal(err)
 	}
 	if err := svc.RefundCancelledOrder(t.Context(), "order-1"); err != nil {
 		t.Fatal(err)
 	}
-	if err := svc.RefundReturn(t.Context(), "order-1", "return-2", 200000); err != nil {
+	if err := storetest.Returned(t.Context(), svc, "order-1", "return-2", 200000); err != nil {
 		t.Fatal(err)
 	}
 	res, err := h.GetPayment(userCtx("buyer-1"), &paymentv1.GetPaymentRequest{OrderId: "order-1"})

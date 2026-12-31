@@ -3125,6 +3125,23 @@ features:
     status: not-testable
     notes: "VERIFIED BY gateway `internal/edge` `TestRequireProcedureScope`. Not producible end to end through the compose stack (unit or Docker-backed Go test level)."
 
+  - id: gateway.goodwill-refunds.goodwill-the-gateway-does-not-repeat-a-refund
+    title: "Goodwill: The gateway does not repeat a refund"
+    persona: seller
+    priority: P1
+    summary: "Goodwill: The gateway does not repeat a refund (change goodwill-refund)"
+    entry_route: "/"
+    services: [gateway]
+    acceptance:
+      - "When `order` answers `UNAVAILABLE` to a `CreateGoodwillRefund` through the gateway"
+      - "Then the gateway made one attempt and passes the error on"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/write_once_test.go::TestOnlyRepeatableReadsAreRetriedOnUnavailable"
+    notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
+
   - id: gateway.sdk-the-jwks-fetch-is-retried-in-the-background-until-it-succeeds
     title: "The JWKS fetch is retried in the background until it succeeds"
     persona: admin

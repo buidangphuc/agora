@@ -65,7 +65,7 @@ A background relayer in `order` MUST read pending outbox events, produce them to
 
 ### Requirement: Order facts record the buyer
 
-Each `order_facts` row SHALL carry `buyer_id`, the `buyer_id` of the event the row came from (`OrderPaidEvent`, `OrderCancelled` or `ReturnRefunded`), which is the
+Each `order_facts` row SHALL carry `buyer_id`, the `buyer_id` of the event the row came from (`OrderPaidEvent` or `UndoDecided`), which is the
 buyer's user id. All rows of one order SHALL carry the same `buyer_id`. An event with an empty `buyer_id` SHALL be stored
 with a NULL `buyer_id`; rows ingested before the column existed SHALL stay in the table with a NULL `buyer_id`. The
 Parquet export `order_facts.parquet` SHALL contain the `buyer_id` column.
@@ -79,105 +79,28 @@ Parquet export `order_facts.parquet` SHALL contain the `buyer_id` column.
 
 ### Requirement: Cancel and refund events name the sale they correct
 
-`order` SHALL write into `OrderCancelled` the lines of the order, in the form of `OrderPaidEvent`, and the paid time of the order
-when it was paid. It SHALL write into `ReturnRefunded` the lines, the paid time, `goods_amount` (what the buyer paid without
-shipping, or the whole total when the shipping is not below it) and `cumulative_refunded_amount` (the sum of the REFUND_DECIDED returns
-of the order after this one). The values SHALL be read in the transaction of the status change, for a refund under the order row
-lock, so concurrent refunds of one order carry different sums.
+`order` SHALL write into `UndoDecided` the lines of the order, in the form of `OrderPaidEvent`, the paid time of the order when it was paid online, the goods paid and the goods and the shipping undone after it. `OrderCancelled` SHALL carry the lines and the paid time too, as the fact about the order. The values SHALL be read under the order row lock, so concurrent undos of one order carry different sums.
 
 #### Scenario: Net order facts: A cancelled paid order names its lines and its sale time
 - **WHEN** a paid order with two lines is cancelled
-- **THEN** its `OrderCancelled` row carries both lines with seller, listing, variant, quantity and unit price, and `paid_at` equals the paid time and not the cancel time
+- **THEN** its `UndoDecided` and its `OrderCancelled` row carry both lines with seller, listing, variant, quantity and unit price, and `sale_paid_at` and `paid_at` equal the paid time and not the cancel time
 - **VERIFIED BY**: `contexts/ordering/order/internal/events/net_facts_test.go` `TestCancelledPaidOrderNamesItsLinesAndSaleTime`
 
 #### Scenario: Net order facts: An order cancelled without a payment has no sale time
 - **WHEN** an unpaid order is cancelled
-- **THEN** its `OrderCancelled` row has `previous_status` PENDING and `paid_at` is not set
+- **THEN** its `OrderCancelled` row has `previous_status` PENDING, and the paid time is set in neither event
 - **VERIFIED BY**: `contexts/ordering/order/internal/events/net_facts_test.go` `TestCancelledUnpaidOrderHasNoSaleTime`
 
 #### Scenario: Net order facts: Two returns of one order carry the running refund
 - **GIVEN** a paid order of 535000 with 35000 shipping and two approved returns of 200000 and 300000
 - **WHEN** both are refunded, one after the other
-- **THEN** the events carry `goods_amount` 500000, `cumulative_refunded_amount` 200000 and then 500000, the lines and the paid time of the order
+- **THEN** the undos carry `goods_paid` 500000, `goods_undone` 200000 and then 500000, the lines and the paid time of the order
 - **VERIFIED BY**: `contexts/ordering/order/internal/events/net_facts_test.go` `TestRefundedReturnsCarryTheRunningRefund`
 
 #### Scenario: Net order facts: Concurrent refunds never carry the same sum
 - **WHEN** two approved returns of 200000 and 300000 of one order are refunded at the same time
-- **THEN** one event carries its own amount and the other carries 500000
+- **THEN** one undo has a `goods_undone` of its own amount and the other one of 500000
 - **VERIFIED BY**: `contexts/ordering/order/internal/events/net_facts_test.go` `TestConcurrentRefundsCarryDifferentSums`
-
-### Requirement: Corrections are appended as compensating facts
-
-`analytics` SHALL append rows to `order_facts` for `OrderCancelled`, `ReturnRefunded` and `OrderRefundRecorded` and SHALL NOT change an earlier row. Every
-row SHALL carry `line_amount` and `recorded_at` (the event time). A PAID row has `line_amount` = `quantity * unit_price`. A
-correction row SHALL carry the sale time as `occurred_at`, the buyer and seller of the event, and an event id
-`<envelope id>-<line index>`.
-- An `OrderCancelled` with `previous_status` PAID gives one row per line with status `CANCELLED`, the negative quantity and the
-  negative line value. With another previous status it gives no row. When it carries a `refunded_amount`, that money was taken off
-  the sale before: `line_amount` = -(line value - target(`refunded_amount`)), and the quantity is 0 when `refunded_amount` reached
-  `goods_amount`.
-- A `ReturnRefunded` gives one row per line with status `REFUNDED` and `line_amount` = -(target(c) - target(c - r)), where c is
-  `cumulative_refunded_amount`, r is `refund_amount` and target(x) = floor(line value * min(x, `goods_amount`) / `goods_amount`).
-  The quantity is reversed only by the event whose sum reaches `goods_amount`; before that it is 0.
-- An `OrderRefundRecorded` gives the rows of a `ReturnRefunded` with the same amounts. With `no_sale` it gives no row.
-- A `ReturnRefunded` with `goods_amount` of 0 or less is a decode failure. A correction event without lines is skipped with a
-  warning and counted as a decode failure. A correction event with lines but without `paid_at` is a decode failure, because its
-  rows would have no sale day.
-
-#### Scenario: Net order facts: A cancel appends the negative of the sale
-- **WHEN** `analytics` reads an `OrderCancelled` with `previous_status` PAID and two lines
-- **THEN** it appends two `CANCELLED` rows with the negative quantity and line value, dated on the sale and recorded at the cancel
-- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/order_corrections_test.go` `TestCancelAppendsTheNegativeOfTheSale`
-
-#### Scenario: Net order facts: A cancel of an unpaid order appends nothing
-- **WHEN** `analytics` reads an `OrderCancelled` with `previous_status` PENDING
-- **THEN** no row is written and no decode failure is counted
-- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/order_corrections_test.go` `TestCancelOfAnUnpaidOrderAppendsNothing`
-
-#### Scenario: Net order facts: Any split of refunds sums to the line value
-- **WHEN** the goods value of an order is refunded in any number of returns whose events arrive in any order
-- **THEN** the `REFUNDED` rows of each line sum to exactly the negative line value and the negative quantity
-- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/order_corrections_test.go` `TestAnySplitOfRefundsSumsToTheLineValue`
-
-#### Scenario: Net order facts: A redelivered correction adds nothing
-- **WHEN** the same `OrderCancelled` and `ReturnRefunded` records are consumed twice
-- **THEN** `order_facts` holds each correction row once
-- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/order_facts_net_test.go` `TestRedeliveredCorrectionAddsNothing`
-
-#### Scenario: Net order facts: A refund without a goods value is refused
-- **WHEN** a `ReturnRefunded` with `goods_amount` 0 is read
-- **THEN** it fails to decode, nothing is divided and no row is written
-- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/order_corrections_test.go` `TestRefundWithoutAGoodsValueIsADecodeFailure`
-
-#### Scenario: Net order facts: A correction without a sale time is refused
-- **WHEN** an `OrderCancelled` of a paid order or a `ReturnRefunded` has lines and no `paid_at`
-- **THEN** it fails to decode and no row is written
-- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/order_corrections_test.go` `TestCorrectionWithoutASaleTimeIsADecodeFailure`
-
-#### Scenario: Net order facts: A correction event without lines is skipped and counted
-- **WHEN** an `OrderCancelled` of a paid order carries no line
-- **THEN** no row is written, a warning without raw ids is logged and the decode failure counter grows by 1
-- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/order_corrections_test.go` `TestCorrectionWithoutLinesIsSkippedAndCounted`
-
-#### Scenario: Net order facts: A correction for an erased buyer keeps the pseudonym
-- **WHEN** a correction of an order arrives after its buyer was erased
-- **THEN** the row is stored with the pseudonym of the buyer and never with the user id
-- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/order_facts_net_test.go` `TestCorrectionForAnErasedBuyerKeepsThePseudonym`
-
-#### Scenario: Direct refund: Returns and direct refunds together sum to the line value
-- **WHEN** the goods value of an order is refunded in any mix of returns and direct refunds whose events arrive in any order
-- **THEN** the `REFUNDED` rows of each line sum to exactly the negative line value and the negative quantity
-- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/order_corrections_test.go` `TestAnySplitOfRefundsSumsToTheLineValue`
-
-#### Scenario: Direct refund: A cancel after a direct refund reverses only the rest
-- **WHEN** an order with any part of its goods value refunded directly is cancelled
-- **THEN** the rows of the refund and of the cancel together sum to exactly the negative line value and the negative quantity
-- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/direct_refund_test.go` `TestACancelAfterADirectRefundReversesOnlyTheRest`, `contexts/ordering/order/internal/events/direct_refund_test.go` `TestTheCancelNamesWhatWasRefundedBefore`
-
-#### Scenario: Direct refund: A refund without a sale corrects nothing
-- **WHEN** `analytics` reads an `OrderRefundRecorded` with `no_sale`
-- **THEN** no row is written and no decode failure is counted
-- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/direct_refund_test.go` `TestARefundWithoutASaleCorrectsNothing`
 
 ### Requirement: Reports read net sales from one view
 
@@ -210,3 +133,73 @@ report query of `analytics` SHALL read order lines from this view; only the Parq
 - **WHEN** the order is cancelled
 - **THEN** the purchase count of that placement no longer includes it, and a line with a refund is still counted once
 - **VERIFIED BY**: `contexts/analytics/analytics/internal/query/net_orders_test.go` `TestCancelledPurchaseIsNotCreditedToAClick`
+
+### Requirement: Each undo of an online sale is a set of compensating facts
+
+`analytics` SHALL append rows to `order_facts` for `UndoDecided` and for no other event that takes a sale back, and SHALL NOT change an earlier row. Every
+row SHALL carry `line_amount` and `recorded_at` (the event time). A PAID row has `line_amount` = `quantity * unit_price`. A
+correction row SHALL carry the sale time as `occurred_at`, the buyer and seller of the event, and an event id
+`<envelope id>-<line index>`. Its status SHALL be `CANCELLED` for a cancel and `REFUNDED` for a return and a goodwill refund.
+- An event without `sale_paid_at` (a cash order, an unpaid cancel) gives no row and is no failure.
+- With `goods_paid` above 0, `line_amount` = -(target(`goods_undone`) - target(`goods_undone` - `goods_value`)), where
+  target(x) = floor(line value * x / `goods_paid`). The quantity is reversed only by the event whose sum reaches `goods_paid`.
+- With `goods_paid` 0 (vouchers paid all goods) the whole line and its quantity are reversed once, by the event that has `all_goods_undone` and whose
+  `before_value` is below `order_value`, or whose `order_value` is 0. Every other event of such an order gives no row, a goodwill refund of its whole shipping included.
+- A line whose amount and quantity do not change gets no row, so an undo of shipping corrects nothing.
+- An event with a sale but without lines is skipped with a warning and counted as a decode failure. One whose `goods_undone` is below its `goods_value` or
+  above `goods_paid` is a decode failure.
+
+#### Scenario: Net order facts: A cancel appends the negative of the sale
+- **WHEN** `analytics` reads an `UndoDecided` of kind CANCEL with a sale time and two lines that takes back all goods
+- **THEN** it appends two `CANCELLED` rows with the negative quantity and line value, dated on the sale and recorded at the cancel
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/order_corrections_test.go` `TestCancelAppendsTheNegativeOfTheSale`
+
+#### Scenario: Net order facts: A cancel of an unpaid order appends nothing
+- **WHEN** `analytics` reads the undo of an unpaid cancel, of a cash return and of a goodwill refund in cash
+- **THEN** no row is written and no decode failure is counted
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/order_corrections_test.go` `TestCancelOfAnUnpaidOrderAppendsNothing`, `contexts/analytics/analytics/internal/events/undo_facts_test.go` `TestAnUndoWithoutAnOnlineSaleCorrectsNothing`
+
+#### Scenario: Net order facts: Any split of refunds sums to the line value
+- **WHEN** the goods of an order are undone in any mix of returns, goodwill refunds and a last cancel whose events arrive in any order
+- **THEN** the correction rows of each line sum to exactly the negative line value and the negative quantity
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/order_corrections_test.go` `TestAnySplitOfRefundsSumsToTheLineValue`
+
+#### Scenario: Net order facts: The older events correct nothing
+- **WHEN** `analytics` reads `OrderCancelled` of a paid order beside its `UndoDecided`
+- **THEN** only the rows of the undo exist
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/undo_facts_test.go` `TestOnlyTheUndoCorrectsASale`
+
+#### Scenario: Net order facts: Goods that vouchers paid leave the sale once
+- **WHEN** an order with `goods_paid` 0 and a shipping of 30000 gets a goodwill refund of 10000, then a return of the rest that has `all_goods_undone`, and an order of value 0 is cancelled
+- **THEN** the first event gives no row, the second reverses every line with its quantity, a later undo of the order gives no row, the cancel reverses the lines of the other order, and nothing is divided by 0
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/undo_facts_test.go` `TestGoodsPaidByVouchersLeaveTheSaleOnce`
+
+#### Scenario: Net order facts: Goods that the buyer keeps stay sold
+- **WHEN** an order with `goods_paid` 0 and a shipping of 30000 gets a goodwill refund of 30000 without `all_goods_undone`
+- **THEN** no row is written and the net sale keeps its lines and quantities
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/undo_facts_test.go` `TestAGoodwillRefundKeepsGoodsThatVouchersPaid`
+
+#### Scenario: Net order facts: A refund of shipping corrects nothing
+- **WHEN** an undo has a `goods_value` of 0 and a `shipping_value` of 35000
+- **THEN** no row is written and no decode failure is counted
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/undo_facts_test.go` `TestAnUndoOfShippingCorrectsNothing`
+
+#### Scenario: Net order facts: A redelivered correction adds nothing
+- **WHEN** the same `UndoDecided` records of a cancel and of a return are consumed twice
+- **THEN** `order_facts` holds each correction row once
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/order_facts_net_test.go` `TestRedeliveredCorrectionAddsNothing`
+
+#### Scenario: Net order facts: An event with impossible sums is refused
+- **WHEN** an `UndoDecided` with a sale time has `goods_undone` below its `goods_value`, or above `goods_paid`
+- **THEN** it fails to decode and no row is written
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/undo_facts_test.go` `TestAnUndoWithImpossibleSumsIsADecodeFailure`
+
+#### Scenario: Net order facts: A correction event without lines is skipped and counted
+- **WHEN** an `UndoDecided` with a sale time carries no line
+- **THEN** no row is written, a warning without raw ids is logged and the decode failure counter grows by 1
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/order_corrections_test.go` `TestCorrectionWithoutLinesIsSkippedAndCounted`
+
+#### Scenario: Net order facts: A correction for an erased buyer keeps the pseudonym
+- **WHEN** a correction of an order arrives after its buyer was erased
+- **THEN** the row is stored with the pseudonym of the buyer and never with the user id
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/order_facts_net_test.go` `TestCorrectionForAnErasedBuyerKeepsThePseudonym`

@@ -6,15 +6,18 @@ import {
   Order,
   OrderReturn,
   OrderStatus,
+  ReturnKind,
   ReturnStatus,
   UndoMoneyState,
 } from "../generated/platform/order/v1/order_pb";
 import { PaymentMethod } from "../generated/platform/payment/v1/payment_pb";
 import {
   BUYER_CASH_TEXT,
+  RETURN_KIND_TEXT,
   SELLER_CASH_TEXT,
   STAFF_CASH_TEXT,
   getCashText,
+  getReturnKindText,
   getReturnStatusText,
   mapOrder,
   mapReturn,
@@ -217,6 +220,35 @@ describe("return view", () => {
       "Đã chấp nhận hoàn tiền",
       "Chưa xác định",
     ]);
+  });
+
+  it("names every kind of return", () => {
+    const kinds = Object.values(ReturnKind).filter(
+      (k): k is ReturnKind => typeof k === "number",
+    );
+    const named = kinds.filter(
+      (k): k is Exclude<ReturnKind, ReturnKind.UNSPECIFIED> =>
+        k !== ReturnKind.UNSPECIFIED,
+    );
+    expect(named.map((k) => RETURN_KIND_TEXT[k])).toEqual([
+      "Trả hàng",
+      "Hoàn tiền thiện chí",
+    ]);
+    for (const kind of named) {
+      expect(mapReturn(new OrderReturn({ kind })).kind).toBe(kind);
+    }
+    const unset = mapReturn(new OrderReturn()).kind;
+    expect(unset).toBe(ReturnKind.GOODS);
+    expect(RETURN_KIND_TEXT[unset]).toBe("Trả hàng");
+  });
+
+  it("reads a kind that this build does not know as unknown", () => {
+    const { kind } = mapReturn(new OrderReturn({ kind: 99 as ReturnKind }));
+    expect(getReturnKindText(kind)).toBe("Chưa xác định");
+    expect(getReturnKindText(ReturnKind.GOODS)).toBe("Trả hàng");
+    expect(getReturnKindText(ReturnKind.REFUND_ONLY)).toBe(
+      "Hoàn tiền thiện chí",
+    );
   });
 
   it("maps the refund deadline to ISO-8601, and an unset one to empty", () => {

@@ -22,5 +22,5 @@ def test_xu_that_wait_too_long_fire(tmp_path):
 
 
 def test_without_old_rows_nothing_fires(tmp_path):
-    series = {OWED % (kind, "a"): "0x60" for kind in ("order", "return")}
+    series = {OWED % (kind, "a"): "0x60" for kind in ("cancel", "return", "goodwill")}
     check(tmp_path, series, "XuReturnOwed", {"1h": []})

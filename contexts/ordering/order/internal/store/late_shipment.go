@@ -22,7 +22,7 @@ func WithShipReminderOutbox(b ShipReminderOutboxBuilder) OrderRepoOption {
 }
 
 func (r *PostgresOrderRepository) FindLateShipments(ctx context.Context, now time.Time, limit int) ([]Order, error) {
-	const q = `SELECT ` + orderColumns + ` FROM orders WHERE status IN (1, 2) AND ` + lateShipment + `
+	q := `SELECT ` + orderColumns + ` FROM orders WHERE status IN (1, 2) AND ` + lateShipment + `
 		ORDER BY ship_by, id LIMIT $5`
 	rows, err := r.pool.Query(ctx, q, now, int32(OrderStatusPaid), int32(OrderStatusPending), CodPaymentMethod, limit)
 	if err != nil {
@@ -46,7 +46,7 @@ func (r *PostgresOrderRepository) MarkShipReminderSent(ctx context.Context, id s
 		return Order{}, fmt.Errorf("begin tx: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	const q = `UPDATE orders SET ship_reminder_sent_at = $1 WHERE id = $5 AND ` + lateShipment + ` RETURNING ` + orderColumns
+	q := `UPDATE orders SET ship_reminder_sent_at = $1 WHERE id = $5 AND ` + lateShipment + ` RETURNING ` + orderColumns
 	var o Order
 	if err := scanOrder(tx.QueryRow(ctx, q, now, int32(OrderStatusPaid), int32(OrderStatusPending), CodPaymentMethod, id), &o); err != nil {
 		if !errors.Is(err, pgx.ErrNoRows) {

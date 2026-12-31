@@ -184,7 +184,7 @@ A SHIPPED order SHALL offer "Đã nhận được hàng" on the buyer detail and
 
 ### Requirement: Returns follow the return window
 
-The buyer SHALL be offered "Yêu cầu trả hàng" for a SHIPPED order and for a COMPLETED order while `now < return_window_ends_at`, and SHALL NOT be offered it for a PAID order or from the instant `return_window_ends_at` is reached. A COMPLETED order with a window SHALL show "Có thể trả hàng đến <date>" while open and "Đã hết thời hạn trả hàng" after. A server refusal with `ErrorInfo.reason` `RETURN_WINDOW_CLOSED` of domain `order` SHALL be shown as a fixed Vietnamese message.
+The buyer SHALL be offered "Yêu cầu trả hàng" for a SHIPPED order and for a COMPLETED order while `now < return_window_ends_at`, and SHALL NOT be offered it for a PAID order or from the instant `return_window_ends_at` is reached. A COMPLETED order with a window SHALL show "Có thể trả hàng đến <date>" while open and "Đã hết thời hạn trả hàng" after. A goodwill refund, of a cash order or of an order paid online, SHALL NOT take the offer away: the form starts at and allows no more than the order value less the order's `direct_refunded_amount`, with no offer when nothing is left. A cash order also lists a return row of kind `REFUND_ONLY` for it, and the offer is made again below those rows. A server refusal with `ErrorInfo.reason` `RETURN_WINDOW_CLOSED` of domain `order` SHALL be shown as a fixed Vietnamese message.
 
 #### Scenario: Order lifecycle: a return is offered for shipped orders and inside the window
 - **WHEN** `canReturn` is evaluated for a SHIPPED order and for a COMPLETED order whose `return_window_ends_at` is one day after now
@@ -225,6 +225,11 @@ The buyer SHALL be offered "Yêu cầu trả hàng" for a SHIPPED order and for 
 - **WHEN** the stack runs with the short return window of the lifecycle overlay and a buyer opens a completed order after that window
 - **THEN** the detail shows "Đã hết thời hạn trả hàng" and no "Yêu cầu trả hàng", and a `CreateReturnRequest` for it through the gateway is refused with `FAILED_PRECONDITION`
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/return_window_test.go` `TestCreateReturnRequestWindowClosedIsFailedPrecondition`
+
+#### Scenario: Order lifecycle: a goodwill refund keeps the return request
+- **WHEN** orders of 50000 inside their window have 20000 or 50000 given back as goodwill refunds, on a cash order with a return row and on an order paid online without one
+- **THEN** after 20000 "Yêu cầu trả hàng" is offered for 30000 in the header and in the returns tab, and after 50000 nothing is offered
+- **VERIFIED BY**: `apps/buyer/src/features/order/OrderActionButtons.test.tsx` `still offers a return for what a goodwill refund left`; `apps/buyer/src/features/order/OrderActionButtons.test.tsx` `offers no return when a goodwill refund left nothing`; `apps/buyer/src/features/order/ReturnRequestSection.test.tsx` `offers a return below goodwill refunds, limited to what is left`; `apps/buyer/src/features/order/OrderActionButtons.test.tsx` `limits an online order to what a goodwill refund left without a row`; `apps/buyer/src/features/order/OrderActionButtons.test.tsx` `offers no return on an online order given back in full`; `apps/buyer/src/features/order/ReturnRequestSection.test.tsx` `limits an online order to what a goodwill refund left without a row`; `apps/buyer/src/features/order/ReturnRequestSection.test.tsx` `offers no return on an online order given back in full`; `apps/buyer/src/features/order/OrderDetailView.test.tsx` `offers no return on a shipped order given back in full`
 
 ### Requirement: Lifecycle notifications open real pages
 

@@ -70,6 +70,16 @@ func complete(t testing.TB, r store.ReferralRepository, buyer, order string, rel
 	}
 }
 
+func closeOrder(t testing.TB, r store.ReferralRepository, order string, allUndone bool) {
+	t.Helper()
+	err := r.ApplyReturnsClosed(context.Background(), store.ReturnsClosedInput{
+		EventID: "rc-" + order, OrderID: order, ClosedAt: t0, AllGoodsUndone: allUndone, At: t0,
+	})
+	if err != nil {
+		t.Fatalf("ApplyReturnsClosed(%s): %v", order, err)
+	}
+}
+
 func releaseIn(at time.Time, daily, lifetime int) store.ReleaseInput {
 	loc, _ := time.LoadLocation("Asia/Ho_Chi_Minh")
 	return store.ReleaseInput{At: at, DailyCap: daily, LifetimeCap: lifetime, Location: loc}

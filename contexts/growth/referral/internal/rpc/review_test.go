@@ -70,6 +70,9 @@ func reviewHandler(t *testing.T, log *auditLog, held int) (*rpc.Handler, *fake.I
 		}); err != nil {
 			t.Fatal(err)
 		}
+		if err := repo.ApplyReturnsClosed(ctx, store.ReturnsClosedInput{EventID: "rc-" + order, OrderID: order, ClosedAt: at, At: at}); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if n, err := repo.ReleaseDue(ctx, store.ReleaseInput{At: t0.Add(1000 * time.Hour), DailyCap: 5, LifetimeCap: 50, Hold: store.HoldLimits{SameShopOrders: 50, SignupBurst: 50}}); err != nil || n != 0 {
 		t.Fatalf("sweep released %d, %v; want every reward held", n, err)
@@ -204,7 +207,7 @@ func TestAnInvalidDecisionIsRefused(t *testing.T) {
 			t.Errorf("%s = %v, want %v", name, err, tc.want)
 		}
 	}
-	if err := repo.ApplyReturnRequested(context.Background(), store.ReturnRequestedInput{EventID: "rr", OrderID: "o0", At: t0}); err != nil {
+	if err := repo.ApplyReturnsClosed(context.Background(), store.ReturnsClosedInput{EventID: "rc2-o0", OrderID: "o0", ClosedAt: t0, AllGoodsUndone: true, At: t0}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := h.ResolveHeldReward(adminCtx(), resolveReq(id, void, strings.Repeat("ê", 500))); status.Code(err) != codes.FailedPrecondition {

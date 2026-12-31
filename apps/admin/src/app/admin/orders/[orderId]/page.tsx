@@ -90,6 +90,7 @@ export default async function OrderPage({
       }
       canEdit={principal.scopes.includes("order.edit")}
       canForceCancel={principal.scopes.includes("order.force_cancel")}
+      canRefund={principal.scopes.includes("payment.refund")}
       linkPayment={principal.scopes.includes("payment.view")}
     />
   );

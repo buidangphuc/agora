@@ -1,11 +1,17 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { Timestamp } from "@bufbuild/protobuf";
 import {
   Order,
+  OrderReturn,
   OrderStatus,
+  ReturnKind,
+  ReturnStatus,
+  UndoMoneyState,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
-import { mapOrder } from "@fe-platform/contract/views/orders";
+import { mapOrder, mapReturn } from "@fe-platform/contract/views/orders";
+import { violations } from "@fe-platform/ui/testing/axe";
 
 import {
   getOrderSaga,
@@ -34,6 +40,10 @@ vi.mock("@/lib/gateway/orders", () => ({
   getOrderShipment: vi.fn(),
   getStaffOrder: vi.fn(),
   listReturnsOfOrder: vi.fn(),
+}));
+
+vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
+  useToast: () => ({ success: vi.fn(), error: vi.fn() }),
 }));
 
 const open = async () =>
@@ -98,5 +108,82 @@ describe("the page of one order", () => {
     expect(screen.getByRole("alert")).toBeInTheDocument();
     expect(getOrderShipment).not.toHaveBeenCalled();
     expect(getOrderSaga).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [OrderStatus.PAID, true, true],
+    [OrderStatus.SHIPPED, true, true],
+    [OrderStatus.COMPLETED, true, true],
+    [OrderStatus.COMPLETED, false, true],
+    [OrderStatus.SHIPPED, false, false],
+    [OrderStatus.PENDING, false, false],
+    [OrderStatus.CANCELLED, true, false],
+  ])(
+    "offers a goodwill refund for status %s paid online %s: %s",
+    async (status, paid, offered) => {
+      vi.mocked(getPrincipal).mockReturnValue({
+        id: "m",
+        name: "m",
+        scopes: ["order.view", "payment.refund"],
+      });
+      vi.mocked(getStaffOrder).mockResolvedValue({
+        status: "ok",
+        order: mapOrder(
+          new Order({
+            id: "o-1",
+            status,
+            paidAt: paid ? Timestamp.fromDate(new Date(0)) : undefined,
+          }),
+        ),
+      });
+      await open();
+      expect(screen.queryByRole("button", { name: "Hoàn tiền" }) !== null).toBe(
+        offered,
+      );
+    },
+  );
+
+  it("names the goodwill refunds and their sum", async () => {
+    vi.mocked(getPrincipal).mockReturnValue({
+      id: "m",
+      name: "m",
+      scopes: ["order.view", "return.view"],
+    });
+    vi.mocked(getStaffOrder).mockResolvedValue({
+      status: "ok",
+      order: mapOrder(
+        new Order({
+          id: "o-1",
+          buyerId: "u-1",
+          status: OrderStatus.COMPLETED,
+          directRefundedAmount: 20000n,
+        }),
+      ),
+    });
+    vi.mocked(listReturnsOfOrder).mockResolvedValue({
+      status: "ok",
+      returns: [
+        mapReturn(
+          new OrderReturn({
+            id: "r-1",
+            kind: ReturnKind.REFUND_ONLY,
+            status: ReturnStatus.REFUND_DECIDED,
+            refundAmount: 20000n,
+            cashPart: 20000n,
+            moneyState: UndoMoneyState.SELLER_OWES,
+          }),
+        ),
+      ],
+    });
+    const { container } = await open();
+    expect(screen.getByText("Đã hoàn thiện chí")).toBeInTheDocument();
+    expect(screen.getByRole("listitem")).toHaveTextContent(
+      "Hoàn tiền thiện chí",
+    );
+    expect(screen.getByRole("listitem")).toHaveTextContent("r-1");
+    expect(screen.getByRole("listitem")).toHaveTextContent(
+      "Người bán chưa trả",
+    );
+    expect(await violations(container)).toEqual([]);
   });
 });
