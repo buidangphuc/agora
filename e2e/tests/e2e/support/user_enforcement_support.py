@@ -45,6 +45,8 @@ _STATUS = {
     "banned": "USER_STATUS_BANNED",
 }
 
+_REASONS = frozenset({"policy_violation", "fraud", "counterfeit", "abuse", "scam", "spam", "other"})
+
 
 def _gw(path: str) -> str:
     return f"{get_settings().gateway_url.rstrip('/')}{path}"
@@ -169,6 +171,8 @@ def set_user_status(
 ) -> httpx.Response:
     """SetUserStatus through the gateway; `status` is active|restricted|suspended|banned.
     Uses the seeded admin unless `token` is given."""
+    if reason not in _REASONS:
+        raise ValueError(f"not a status reason a caller may name: {reason}")
     token = token if token is not None else admin_token(world)
     body: dict = {
         "userId": user_id,

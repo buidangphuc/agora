@@ -45,8 +45,8 @@
 - **VERIFIED BY**: `identity` `internal/identity` `TestSetUserStatusRestrictRevokesSessions`
 
 #### Scenario: User enforcement: Reinstating to active revokes nothing
-- **WHEN** an admin sets a restricted user with 1 active session to `active` with reason code `appeal_accepted`, and in a second case sets a suspended user with an `until` to `active`
-- **THEN** `sessions_revoked` is 0, the session stays active, and the user has status `active`, `status_reason` `appeal_accepted`, no `status_until` and `status_changed_at` updated
+- **WHEN** an admin sets a restricted user with 1 active session to `active` with reason code `other`, and in a second case sets a suspended user with an `until` to `active`
+- **THEN** `sessions_revoked` is 0, the session stays active, and the user has status `active`, `status_reason` `other`, no `status_until` and `status_changed_at` updated
 - **VERIFIED BY**: `identity` `internal/identity` `TestSetUserStatusActiveRevokesNothing`
 
 #### Scenario: User enforcement: Setting the same status updates reason and until
