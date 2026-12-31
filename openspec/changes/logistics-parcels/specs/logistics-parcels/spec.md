@@ -68,9 +68,14 @@ The service SHALL make one parcel to the buyer for each shipped order that carri
 - **VERIFIED BY**: `contexts/logistics/logistics/internal/store/store_test.go` `TestOneParcelPerOrder`
 
 #### Scenario: Logistics parcels: An event without parcel fields is skipped
-- **WHEN** an `OrderShipped` of today, or another event, is read
+- **WHEN** an `OrderShipped` with none of the parcel fields, or another event, is read
 - **THEN** no parcel is made and the record is acknowledged
 - **VERIFIED BY**: `contexts/logistics/logistics/internal/events/consumers_test.go` `TestAnEventOfTodayIsSkipped`
+
+#### Scenario: Logistics parcels: A half-filled event goes to the dead letters
+- **WHEN** an `OrderShipped` has some parcel fields but lacks the shop, a province or the currency
+- **THEN** no parcel is made and it is refused without retries
+- **VERIFIED BY**: `contexts/logistics/logistics/internal/events/consumers_test.go` `TestAHalfFilledShippedEventIsDeadLettered`
 
 #### Scenario: Logistics parcels: An unreadable event goes to the dead letters
 - **WHEN** a record cannot be read or has no tracking code
@@ -93,7 +98,7 @@ Every staff call SHALL need its permission, and a move SHALL be audited before a
 
 #### Scenario: Logistics parcels: A move is audited
 - **WHEN** an admin moves a parcel with a note
-- **THEN** the audit event names the admin, the parcel and the target state, and not the note
+- **THEN** the audit event names the admin, the parcel, the target state, the expected version and the request key, and not the note
 - **VERIFIED BY**: `contexts/logistics/logistics/internal/rpc/handler_test.go` `TestAMoveIsAuditedAndAnswersTheParcel`
 
 #### Scenario: Logistics parcels: Audit down moves nothing
@@ -132,10 +137,10 @@ The service SHALL list and count parcels for staff, and show the way of a parcel
 
 ### Requirement: Erasure
 
-The service SHALL replace the id of an erased user with its hash.
+The service SHALL replace the id of an erased user with its hash, as buyer, seller and actor of a move.
 
 #### Scenario: Logistics parcels: An erased user leaves only a hash
-- **WHEN** a buyer or seller is erased, and a parcel for them arrives later
+- **WHEN** a buyer, seller or staff member who moved a parcel is erased, and a parcel for the buyer arrives later
 - **THEN** no row holds the id
 - **VERIFIED BY**: `contexts/logistics/logistics/internal/store/store_test.go` `TestErasureHashesTheUserEverywhere`
 

@@ -60,6 +60,11 @@ func clean(values ...string) bool {
 	return true
 }
 
+func withoutParcelFields(ev *orderv1.OrderShipped) bool {
+	return ev.GetShopId() == "" && ev.GetFromProvince() == 0 && ev.GetToProvince() == 0 && ev.GetPaymentMethod() == 0 &&
+		ev.GetAmountToCollect() == 0 && ev.GetGoodsValue() == 0 && ev.GetCurrency() == "" && ev.GetPromisedAt() == nil
+}
+
 type OrderConsumer struct {
 	parcels ParcelCreator
 	logger  *slog.Logger
@@ -75,12 +80,12 @@ func (c *OrderConsumer) Handle(ctx context.Context, rec consume.Record) error {
 	if err != nil || !ok {
 		return err
 	}
-	if ev.GetShopId() == "" || ev.GetFromProvince() == 0 || ev.GetToProvince() == 0 || ev.GetCurrency() == "" {
+	if withoutParcelFields(&ev) {
 		c.logger.InfoContext(ctx, "shipped order skipped: no parcel fields", "order_id", ev.GetOrderId(), "event_id", eventID)
 		return nil
 	}
 	if !clean(ev.GetOrderId(), ev.GetBuyerId(), ev.GetSellerId(), ev.GetShopId(), ev.GetTrackingCode(), ev.GetCurrency()) ||
-		ev.GetAmountToCollect() < 0 || ev.GetGoodsValue() < 0 {
+		ev.GetFromProvince() == 0 || ev.GetToProvince() == 0 || ev.GetAmountToCollect() < 0 || ev.GetGoodsValue() < 0 {
 		return unreadable("missing or malformed OrderShipped fields")
 	}
 	p := parcel.Parcel{

@@ -2,7 +2,7 @@
 
 The parcels of Chuồn Chuồn: their states, moves and history (ADR-0028). `order` stays the only writer of an order and follows the parcel from `logistics.events`.
 
-Port 50069, database `logistics_db`, contract `platform.logistics.v1`. It calls only `audit`. The gateway does not route to it yet.
+Port 50069, database `logistics_db`, contract `platform.logistics.v1`. It calls only `audit`. The gateway routes all six calls and gates the five staff calls.
 
 ## Moves
 
@@ -15,11 +15,11 @@ Port 50069, database `logistics_db`, contract `platform.logistics.v1`. It calls 
 | `delivery_failed` | `out_for_delivery` (below 3 failed attempts), `returning`, `lost`, `damaged` |
 | `returning` | `returned`, `lost`, `damaged` |
 
-The other states are final. A move needs `shipment.edit`, writes the audit action `parcel.move` first and fails closed, then in one transaction changes the parcel, adds one `parcel_events` row and one outbox row, and at `delivered` with an amount to collect one `cod_cash` row. A repeated `request_key` answers the present parcel and changes nothing; the same key with another move is refused as `MOVE_NOT_ALLOWED`.
+The other states are final. A move needs `shipment.edit`, writes the audit action `parcel.move` (target state, reason, expected version and request key) first and fails closed, then in one transaction changes the parcel, adds one `parcel_events` row and one outbox row, and at `delivered` with an amount to collect one `cod_cash` row. A repeated `request_key` answers the present parcel and changes nothing; the same key with another move is refused as `MOVE_NOT_ALLOWED`.
 
 ## Events
 
-The group `logistics.orders` reads `OrderShipped` and makes one parcel to the buyer for each order; the parcel code is the tracking code of the event. An event without shop, provinces and currency is skipped, because `order` does not fill them yet. The group `logistics.erasure` reads `UserErased` and replaces buyer and seller ids with their SHA-256. `ParcelMoved` goes to `logistics.events`, keyed by order id.
+The group `logistics.orders` reads `OrderShipped` and makes one parcel to the buyer for each order; the parcel code is the tracking code of the event. An event with none of the parcel fields is skipped, because `order` does not fill them yet; one with only some of shop, provinces and currency goes to the dead letters. The group `logistics.erasure` reads `UserErased` and replaces buyer, seller and actor ids with their SHA-256. `ParcelMoved` goes to `logistics.events`, keyed by order id.
 
 ## Data
 

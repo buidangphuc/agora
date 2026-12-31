@@ -211,13 +211,31 @@ features:
   preconditions:
     login: guest
   acceptance:
-    - "When an OrderShipped of today, or another event, is read"
+    - "When an OrderShipped with none of the parcel fields, or another event, is read"
     - "Then no parcel is made and the record is acknowledged"
   tags: [logistics-parcels, unit]
   status: not-testable
   tests:
     unit:
       - "contexts/logistics/logistics/internal/events/consumers_test.go::TestAnEventOfTodayIsSkipped"
+  notes: "logistics-parcels: no user journey until the app exists and order fills the parcel fields; verified by the named test."
+- id: logistics.parcels-a-half-filled-event-goes-to-the-dead-letters
+  title: "Logistics parcels: A half-filled event goes to the dead letters"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change logistics-parcels.
+  entry_route: /
+  services: [logistics]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When an OrderShipped has some parcel fields but lacks the shop, a province or the currency"
+    - "Then no parcel is made and it is refused without retries"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/logistics/logistics/internal/events/consumers_test.go::TestAHalfFilledShippedEventIsDeadLettered"
   notes: "logistics-parcels: no user journey until the app exists and order fills the parcel fields; verified by the named test."
 - id: logistics.parcels-an-unreadable-event-goes-to-the-dead-letters
   title: "Logistics parcels: An unreadable event goes to the dead letters"
@@ -284,7 +302,7 @@ features:
     login: guest
   acceptance:
     - "When an admin moves a parcel with a note"
-    - "Then the audit event names the admin, the parcel and the target state, and not the note"
+    - "Then the audit event names the admin, the parcel, the target state, the expected version and the request key, and not the note"
   tags: [logistics-parcels, unit]
   status: not-testable
   tests:
@@ -409,7 +427,7 @@ features:
   preconditions:
     login: guest
   acceptance:
-    - "When a buyer or seller is erased, and a parcel for them arrives later"
+    - "When a buyer, seller or staff member who moved a parcel is erased, and a parcel for the buyer arrives later"
     - "Then no row holds the id"
   tags: [logistics-parcels, unit]
   status: not-testable

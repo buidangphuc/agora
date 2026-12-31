@@ -351,6 +351,9 @@ func (p *Postgres) Erase(ctx context.Context, eventID, userID string) error {
 		if _, err := tx.Exec(ctx, `UPDATE parcels SET seller_id = $2 WHERE seller_id = $1`, userID, hash); err != nil {
 			return fmt.Errorf("erase seller: %w", err)
 		}
+		if _, err := tx.Exec(ctx, `UPDATE parcel_events SET actor_id = $2 WHERE actor_id = $1`, userID, hash); err != nil {
+			return fmt.Errorf("erase actor: %w", err)
+		}
 		return nil
 	})
 }

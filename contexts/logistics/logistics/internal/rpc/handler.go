@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -179,7 +180,9 @@ func command(actorID string, req *logisticsv1.MoveParcelRequest) (store.MoveComm
 }
 
 func (h *Handler) audit(ctx context.Context, c store.MoveCommand) error {
-	metadata := map[string]string{"to_state": string(c.To)}
+	metadata := map[string]string{
+		"to_state": string(c.To), "expected_version": strconv.FormatInt(c.ExpectedVersion, 10), "request_key": c.RequestKey,
+	}
 	if c.Reason != parcel.NoReason {
 		metadata["reason"] = string(c.Reason)
 	}

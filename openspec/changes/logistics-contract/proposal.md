@@ -15,6 +15,9 @@
 ### New Capabilities
 - `logistics-contract`
 
+### Modified Capabilities
+- `audit-query-contract`: the scenario of the voucher deletion no longer names a number of actions.
+
 ## Impact
 
 `contracts` (additions only), `packages/go/pkg/staffperm` and `auditx`, `order` (`CancelOrder`), the admin app's labels.
