@@ -19,7 +19,7 @@ type kycAPI interface {
 
 func attempts(ctx context.Context, h kycAPI, id string) map[string]error {
 	_, s := h.SubmitKyc(ctx, &verificationv1.SubmitKycRequest{DocumentType: verificationv1.KycDocumentType_KYC_DOCUMENT_TYPE_NATIONAL_ID, DocRef: "r"})
-	_, r := h.ReviewKyc(ctx, &verificationv1.ReviewKycRequest{Id: id, Decision: "approve"})
+	_, r := h.ReviewKyc(ctx, &verificationv1.ReviewKycRequest{Id: id, ReviewDecision: verificationv1.KycDecision_KYC_DECISION_APPROVE})
 	_, g := h.GetVerificationStatus(ctx, &verificationv1.GetVerificationStatusRequest{UserId: "alice"})
 	return map[string]error{"SubmitKyc": s, "ReviewKyc": r, "GetVerificationStatus other user": g}
 }
@@ -83,7 +83,7 @@ func TestStatusOtherUserNeedsAdmin(t *testing.T) {
 func TestStatusAdminReadsOtherUser(t *testing.T) {
 	h := newHandler()
 	id := submit(buyer("alice"), t, h)
-	if _, err := h.ReviewKyc(admin("adm-1"), &verificationv1.ReviewKycRequest{Id: id, Decision: "approve"}); err != nil {
+	if _, err := h.ReviewKyc(admin("adm-1"), &verificationv1.ReviewKycRequest{Id: id, ReviewDecision: verificationv1.KycDecision_KYC_DECISION_APPROVE}); err != nil {
 		t.Fatalf("ReviewKyc: %v", err)
 	}
 	st, err := h.GetVerificationStatus(admin("adm-1"), &verificationv1.GetVerificationStatusRequest{UserId: "alice"})

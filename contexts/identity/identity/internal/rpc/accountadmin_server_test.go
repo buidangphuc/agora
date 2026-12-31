@@ -57,7 +57,7 @@ func TestAccountAdminServiceRegistered_NonAdminDenied(t *testing.T) {
 	if status.Code(err) != codes.PermissionDenied {
 		t.Fatalf("code = %v (%v), want PermissionDenied", status.Code(err), err)
 	}
-	_, err = c.SetUserStatus(ctx, &identityv1.SetUserStatusRequest{UserId: "u", Status: identityv1.UserStatus_USER_STATUS_BANNED, ReasonCode: "scam"})
+	_, err = c.SetUserStatus(ctx, &identityv1.SetUserStatusRequest{UserId: "u", Status: identityv1.UserStatus_USER_STATUS_BANNED, Reason: identityv1.UserStatusReason_USER_STATUS_REASON_SCAM})
 	if status.Code(err) != codes.PermissionDenied {
 		t.Fatalf("SetUserStatus code = %v (%v), want PermissionDenied", status.Code(err), err)
 	}

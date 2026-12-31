@@ -35,7 +35,7 @@ func TestEachKycCallNeedsItsPermission(t *testing.T) {
 			return err
 		}},
 		{"ReviewKyc", staffperm.KycDecide, func(e *kycEnv, ctx context.Context, id string) error {
-			_, err := e.h.ReviewKyc(ctx, &verificationv1.ReviewKycRequest{Id: id, Decision: "approve"})
+			_, err := e.h.ReviewKyc(ctx, &verificationv1.ReviewKycRequest{Id: id, ReviewDecision: verificationv1.KycDecision_KYC_DECISION_APPROVE})
 			return err
 		}},
 	}

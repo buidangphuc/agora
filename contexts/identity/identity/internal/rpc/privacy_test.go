@@ -184,7 +184,7 @@ func TestPrivacyRecordConsentBannerStoresOneRowPerPurpose(t *testing.T) {
 		t.Fatalf("granted flags wrong: %v", resp.GetRecords())
 	}
 	for _, r := range resp.GetRecords() {
-		if r.GetSource() != "banner" || r.GetRecordedAt() == nil {
+		if r.GetSource() != "banner" || r.GetConsentSource() != identityv1.ConsentSource_CONSENT_SOURCE_BANNER || r.GetRecordedAt() == nil {
 			t.Fatalf("record %v lacks source banner or recorded_at", r)
 		}
 	}
