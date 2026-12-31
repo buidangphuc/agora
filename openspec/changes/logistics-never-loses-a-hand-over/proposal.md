@@ -5,7 +5,8 @@ The consumer of `OrderShipped` in `logistics` gives up after 5 minutes and parks
 ## What Changes
 
 - The consumer of `OrderShipped` tries without end, one record at a time, as the erasure consumer does.
-- An error of the database of class 22 or 23 is permanent, so that one bad record does not stop the others.
+- An error of the database of class 22, 23 or 54 is permanent, so that one bad record does not stop the others.
+- The cluster Prometheus keeps 26 hours, so that the alert can look 24 hours back.
 - A counter of permanent refusals, the alert `ParcelNotCreated` and its section of the runbook.
 
 ## Capabilities
@@ -20,11 +21,11 @@ The consumer of `OrderShipped` in `logistics` gives up after 5 minutes and parks
 ## Non-goals
 
 - Changes of `order`, and a check that compares the two services.
-- An alert on the age of an event that waits.
+- An alert on the age of an event that waits, or on the lag of the consumer. It is a follow-up that is due before the parcel fields of `order` are released.
 
 ## Non-functional requirements
 
-- Availability: an outage of the database delays parcels and loses none; hand-over, checkout and payment do not wait for `logistics`.
+- Availability: an outage of the database delays parcels and loses none while Kafka still keeps the events (`order.events` has the retention of the broker default); hand-over, checkout and payment do not wait for `logistics`.
 - Ordering: one record at a time, so a waiting event holds the later ones of `order.events` back until it is stored.
 
 ## Data classification

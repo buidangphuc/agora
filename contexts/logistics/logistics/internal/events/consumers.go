@@ -70,7 +70,14 @@ func withoutParcelFields(ev *orderv1.OrderShipped) bool {
 
 func refusedByDatabase(err error) bool {
 	var pgErr *pgconn.PgError
-	return errors.As(err, &pgErr) && (strings.HasPrefix(pgErr.Code, "22") || strings.HasPrefix(pgErr.Code, "23"))
+	if !errors.As(err, &pgErr) || len(pgErr.Code) < 2 {
+		return false
+	}
+	switch pgErr.Code[:2] {
+	case "22", "23", "54":
+		return true
+	}
+	return false
 }
 
 type OrderConsumer struct {
@@ -98,6 +105,12 @@ func (c *OrderConsumer) refuse(ctx context.Context, err error) error {
 }
 
 func (c *OrderConsumer) Handle(ctx context.Context, rec consume.Record) error {
+	defer func() {
+		if v := recover(); v != nil {
+			c.refused.Add(ctx, 1)
+			panic(v)
+		}
+	}()
 	var ev orderv1.OrderShipped
 	eventID, ok, err := envelope(rec, orderShippedType, &ev)
 	if err != nil {
