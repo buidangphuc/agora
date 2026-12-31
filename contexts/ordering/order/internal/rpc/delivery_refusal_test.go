@@ -2,7 +2,6 @@ package rpc
 
 import (
 	"context"
-	"io"
 	"log/slog"
 	"testing"
 
@@ -14,7 +13,7 @@ import (
 )
 
 func TestAnOrderThatWasNotHandedOverHasItsReason(t *testing.T) {
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 	st := status.Convert(fail(context.Background(), logger, order.ErrNotHandedOver, notHandedOverRefusal))
 	if st.Code() != codes.FailedPrecondition {
 		t.Fatalf("code = %v, want FailedPrecondition", st.Code())
