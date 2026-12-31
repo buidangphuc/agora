@@ -8,6 +8,7 @@ from typing import Any, Final, Protocol
 
 from loguru import logger
 
+from app.core.arm_status import ArmStatus
 from app.core.redaction import RedactionPolicy
 from app.core.text import has_phrase, strip_accents
 from app.modules.ai.llm.langfuse import LLMTraceContext
@@ -26,7 +27,7 @@ from app.modules.business.ai_assistant.grounding import (
     amount_in_dong,
     join_million_amounts,
 )
-from app.modules.business.ai_assistant.guard import AnswerGuard
+from app.modules.business.ai_assistant.guard import AnswerGuard, GuardVerdict
 from app.modules.business.ai_assistant.schemas import (
     ProductCard,
     ShoppingAssistantRequest,
@@ -39,12 +40,13 @@ from app.modules.business.ai_assistant.untrusted import (
     tagged,
     with_data_rule,
 )
+from app.modules.platform.identity.schemas import PrincipalType
 
 MOCK_BACKEND: Final = "mock"
 LLM_BACKEND: Final = "llm_router"
 MODEL_NAME: Final = "assistant-v1"
 SYNTHETIC_PRINCIPAL_ID: Final = "service-eval-synth"
-SYNTHETIC_PRINCIPAL_TYPE: Final = "service"
+SYNTHETIC_PRINCIPAL_TYPE: Final = PrincipalType.SERVICE
 
 SEARCH_UNAVAILABLE_REPLY: Final = text(TextKey.SEARCH_UNAVAILABLE)
 
@@ -231,7 +233,7 @@ class ShoppingAssistantService:
         if self._arms is not None:
             assignment = await self._arms.assign(principal_id)
         else:
-            assignment = ArmAssignment("control", "none", "")
+            assignment = ArmAssignment("control", ArmStatus.NONE, "")
         overrides = assignment.overrides
         retrieval = overrides.get("retrieval", {})
         guard = self._guard
@@ -270,7 +272,7 @@ class ShoppingAssistantService:
         if "max_cards" in retrieval and len(grounded.cards) > retrieval["max_cards"]:
             grounded = replace(grounded, cards=grounded.cards[: retrieval["max_cards"]])
         feature = classify_feature(query, grounded)
-        guard_verdict = "none"
+        guard_verdict = GuardVerdict.NONE
         guard_tags: tuple[str, ...] = ()
         flag_task = None
         usages: list[TokenUsage | None] = []

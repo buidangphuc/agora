@@ -3,12 +3,17 @@ import hashlib
 import hmac
 import json
 from dataclasses import dataclass, field
-from typing import Any, Final, Literal
+from typing import Any, Final
 
 import httpx
 from loguru import logger
 
-from app.modules.business.ai_assistant.guard import DEFAULT_GUARD_CONFIG, FeatureGuard
+from app.core.arm_status import ArmStatus
+from app.modules.business.ai_assistant.guard import (
+    DEFAULT_GUARD_CONFIG,
+    FeatureGuard,
+    GuardMode,
+)
 
 CONTROL_ARM: Final = "control"
 _EVALUATE_PATH: Final = "/evaluate/v1/variant"
@@ -16,8 +21,6 @@ _NAMESPACE: Final = "default"
 _KEYS: Final = frozenset(
     {"prompt_version", "model_target", "guard_config", "retrieval"}
 )
-
-ArmStatus = Literal["assigned", "unassigned", "none"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,9 +43,9 @@ def _valid_guard_config(value: Any) -> bool:
             return False
         mode = rule.get("mode")
         safe = rule.get("safe_answer", "")
-        if mode not in ("hold", "flag") or not isinstance(safe, str):
+        if mode not in tuple(GuardMode) or not isinstance(safe, str):
             return False
-        if mode == "hold" and not safe.strip():
+        if mode == GuardMode.HOLD and not safe.strip():
             return False
     return True
 
@@ -80,7 +83,7 @@ def parse_overrides(raw: Any) -> dict[str, Any] | None:
 def guard_overrides(raw: dict[str, Any]) -> dict[str, FeatureGuard]:
     return {
         feature: FeatureGuard(
-            mode=rule["mode"], safe_answer=rule.get("safe_answer", "")
+            mode=GuardMode(rule["mode"]), safe_answer=rule.get("safe_answer", "")
         )
         for feature, rule in raw.items()
     }
@@ -105,7 +108,7 @@ class ArmAssigner:
 
     async def assign(self, principal_id: str) -> ArmAssignment:
         if not principal_id:
-            return self._result("none")
+            return self._result(ArmStatus.NONE)
         entity = hmac.new(self._key, principal_id.encode(), hashlib.sha256).hexdigest()
         try:
             response = await asyncio.wait_for(
@@ -122,22 +125,22 @@ class ArmAssigner:
             )
         except Exception as exc:
             logger.warning("assistant_arm.flipt_failed error={}", type(exc).__name__)
-            return self._result("unassigned")
+            return self._result(ArmStatus.UNASSIGNED)
         if response.status_code == 404:
-            return self._result("none")
+            return self._result(ArmStatus.NONE)
         if response.status_code != 200:
-            return self._result("unassigned")
+            return self._result(ArmStatus.UNASSIGNED)
         try:
             body = response.json()
         except ValueError:
-            return self._result("unassigned")
+            return self._result(ArmStatus.UNASSIGNED)
         if not isinstance(body, dict):
-            return self._result("unassigned")
+            return self._result(ArmStatus.UNASSIGNED)
         variant = body.get("variantKey")
         if not body.get("match") or not isinstance(variant, str) or not variant:
-            return self._result("none")
+            return self._result(ArmStatus.NONE)
         overrides = parse_overrides(body.get("variantAttachment"))
         if overrides is None:
             logger.warning("assistant_arm.attachment_rejected")
-            return self._result("unassigned")
-        return ArmAssignment(variant, "assigned", self._flag, overrides)
+            return self._result(ArmStatus.UNASSIGNED)
+        return ArmAssignment(variant, ArmStatus.ASSIGNED, self._flag, overrides)
