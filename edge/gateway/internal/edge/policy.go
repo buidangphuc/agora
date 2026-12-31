@@ -12,6 +12,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/gen/platform/eval/v1/evalv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1/identityv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1/listingv1connect"
+	"github.com/buidangphuc/agora/packages/go/gen/platform/logistics/v1/logisticsv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/order/v1/orderv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1/paymentv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1/promotionv1connect"
@@ -39,6 +40,11 @@ var adminProcedures = map[string]string{
 	auditv1connect.AuditServiceQueryAuditLogProcedure:                             staffperm.AuditView,
 	listingv1connect.ListingServiceModerateListingProcedure:                       staffperm.ModerationDecide,
 	listingv1connect.ListingServiceListModerationQueueProcedure:                   staffperm.ModerationView,
+	logisticsv1connect.LogisticsServiceListParcelsProcedure:                       staffperm.ShipmentView,
+	logisticsv1connect.LogisticsServiceGetParcelProcedure:                         staffperm.ShipmentView,
+	logisticsv1connect.LogisticsServiceGetParcelStatsProcedure:                    staffperm.ShipmentView,
+	logisticsv1connect.LogisticsServiceMoveParcelProcedure:                        staffperm.ShipmentEdit,
+	logisticsv1connect.LogisticsServiceMoveParcelsProcedure:                       staffperm.ShipmentEdit,
 	orderv1connect.OrderServiceForceFailSagaProcedure:                             staffperm.OrderForceCancel,
 	orderv1connect.OrderServiceListSellerCodFlagsProcedure:                        staffperm.CodFlagView,
 	orderv1connect.OrderServiceResolveSellerCodFlagProcedure:                      staffperm.CodFlagDecide,

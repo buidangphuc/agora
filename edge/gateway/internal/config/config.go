@@ -53,6 +53,7 @@ type Upstream struct {
 	AuditAddr        string  `env:"UPSTREAM_AUDIT_ADDR" default:"audit:50066" keepempty:"true"`
 	EvalAddr         string  `env:"UPSTREAM_EVAL_ADDR" keepempty:"true"`
 	ShopAddr         string  `env:"UPSTREAM_SHOP_ADDR" default:"shop:50068" keepempty:"true"`
+	LogisticsAddr    string  `env:"UPSTREAM_LOGISTICS_ADDR" default:"logistics:50069" keepempty:"true"`
 	DialTimeout      float64 `env:"DIAL_TIMEOUT_SECONDS" default:"2"`
 }
 
@@ -191,9 +192,10 @@ func (u Upstream) Validate() error {
 		"UPSTREAM_RECOMMENDATION_ADDR": u.RecAddr, "UPSTREAM_PROMOTION_ADDR": u.PromotionAddr,
 		"UPSTREAM_NOTIFICATION_ADDR": u.NotificationAddr, "UPSTREAM_ANALYTICS_ADDR": u.AnalyticsAddr,
 		"UPSTREAM_REFERRAL_ADDR": u.ReferralAddr, "UPSTREAM_VERIFICATION_ADDR": u.VerificationAddr,
-		"UPSTREAM_AUDIT_ADDR": u.AuditAddr,
-		"UPSTREAM_EVAL_ADDR":  u.EvalAddr,
-		"UPSTREAM_SHOP_ADDR":  u.ShopAddr,
+		"UPSTREAM_AUDIT_ADDR":     u.AuditAddr,
+		"UPSTREAM_EVAL_ADDR":      u.EvalAddr,
+		"UPSTREAM_SHOP_ADDR":      u.ShopAddr,
+		"UPSTREAM_LOGISTICS_ADDR": u.LogisticsAddr,
 	} {
 		if strings.TrimSpace(addr) == "" {
 			errs = append(errs, fmt.Errorf("%s is required", key))
