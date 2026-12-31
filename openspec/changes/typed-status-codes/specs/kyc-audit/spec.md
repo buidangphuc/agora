@@ -1,6 +1,14 @@
-## MODIFIED Requirements
+## REMOVED Requirements
 
 ### Requirement: KYC reviews are audited before they are applied
+
+**Reason**: the decision is an enum, so no alias exists to normalize.
+
+**Migration**: the added requirement below.
+
+## ADDED Requirements
+
+### Requirement: KYC reviews are audited with their typed decision before they are applied
 
 `VerificationService.ReviewKyc` SHALL, after the authentication check, the check of the staff permission `kyc.decide`, loading the submission, the self-review check, decision validation and the PENDING check, write exactly one `audit` event and only then apply the review. The step order is: authenticate, `kyc.decide`, empty-id check, load submission, self-review check, decision validation, PENDING check, audit write, apply. The event SHALL have `action=kyc.review`, `target_type=kyc_submission`, `target_id` equal to the submission id, `actor_id` equal to the reviewer's user id from the verified Principal (never from the request), and `metadata` keys `decision` (`approve` or `reject`, from `review_decision`) and `user_id` (the submission's owner). No other metadata key SHALL be written. A call refused before the audit write SHALL write no event.
 

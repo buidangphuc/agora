@@ -10,7 +10,6 @@ from playwright.sync_api import Locator
 
 from src.core.base_page import BasePage, wait_streamed
 
-
 _REASON_VALUES = {
     "policy_violation": "1",
     "fraud": "2",
