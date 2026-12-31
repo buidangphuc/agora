@@ -51,3 +51,5 @@ personal data: none. Amounts and quantities only.
 ## Rollout and rollback
 
 `payment` and `order` in any order. Nothing is in production; rows written before keep their amounts, and the next refund of such a payment closes the difference.
+A redelivered credit leaves a refund that is already booked as it is. Until the next refund the nightly reconciliation can report a payment partly
+refunded under half-up rounding as a wrong `refund_entry`; reset the dev payment data to avoid it.
