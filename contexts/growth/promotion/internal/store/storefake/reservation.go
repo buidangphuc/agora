@@ -172,18 +172,20 @@ func (r *InMemoryReservationRepository) Commit(ctx context.Context, reservationI
 	return true, nil
 }
 
-func (r *InMemoryReservationRepository) Release(_ context.Context, reservationID string) (bool, error) {
+func (r *InMemoryReservationRepository) Release(ctx context.Context, reservationID string) (bool, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	res, ok := r.reservations[reservationID]
 	if !ok {
 		return false, nil
 	}
-	switch res.Status {
-	case store.ReservationReleased:
+	if res.Status == store.ReservationReleased {
 		return true, nil
-	case store.ReservationCommitted:
-		return false, nil
+	}
+	if res.Status == store.ReservationCommitted && r.vouchers != nil {
+		if err := r.vouchers.IncrementUsed(ctx, res.VoucherID, -1); err != nil {
+			return false, err
+		}
 	}
 	res.Status = store.ReservationReleased
 	r.reservations[reservationID] = res

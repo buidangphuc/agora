@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/undocalc"
 )
 
@@ -42,7 +43,7 @@ func runUndoSeries(t *testing.T, seed uint64) {
 	credit := paidBreakdownRecord(t, "o", value-xu, goods(items, 0, platform), "s1")
 
 	var steps []func()
-	var seen, known, goodsDone, shipDone, returns, directs int64
+	var seen, known, goodsDone, shipDone, returns, directs, goodwills int64
 	voucherAt := func(done int64) int64 {
 		if goodsPaid == 0 {
 			return 0
@@ -55,6 +56,11 @@ func runUndoSeries(t *testing.T, seed uint64) {
 		goodsDone, shipDone, seen = goodsDone+goodsPart, shipDone+shipPart, seen+goodsPart+shipPart
 		known += goodsPart + shipPart
 		u.order, u.channel, u.value, u.shipping, u.asked = "o", byProvider, goodsPart+shipPart, shipPart, goodsPart+shipPart
+		if goodsPaid == 0 {
+			u.allGoods = u.kind == undoCancel || (u.kind == undoReturn && shipDone == shipPaid)
+		} else if u.kind != undoCancel {
+			u.allGoods = goodsDone == goodsPaid
+		}
 		u.xu = undocalc.Share(xu, seen, value) - undocalc.Share(xu, seen-u.value, value)
 		u.goodsPaid, u.goodsUndone, u.voucherUndone = goodsPaid, goodsDone, voucherAt(goodsDone)
 		u.voucher = u.voucherUndone - before
@@ -90,7 +96,16 @@ func runUndoSeries(t *testing.T, seed uint64) {
 		if rng.IntN(3) == 0 {
 			shipPart = upTo(shipPaid - shipDone)
 		}
-		if goodsPart+shipPart == 0 {
+		goodwill := rng.IntN(3) == 0
+		if goodwill && goodsPaid == 0 {
+			shipPart = min(shipPart, shipPaid-shipDone-1)
+		}
+		if goodsPart+shipPart <= 0 {
+			continue
+		}
+		if goodwill {
+			goodwills++
+			decide(undo{kind: orderv1.UndoKind_UNDO_KIND_GOODWILL, refundID: fmt.Sprintf("g%d", goodwills)}, goodsPart, shipPart)
 			continue
 		}
 		returns++

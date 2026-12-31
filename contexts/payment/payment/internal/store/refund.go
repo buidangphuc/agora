@@ -436,7 +436,7 @@ func bookRefund(ctx context.Context, tx pgx.Tx, t PaymentTransaction, r Refund) 
 func sumDirectRefunds(ctx context.Context, tx pgx.Tx, paymentID string) (int64, error) {
 	var sum int64
 	if err := tx.QueryRow(ctx, `SELECT COALESCE(SUM(amount + xu_amount), 0)::BIGINT FROM payment_refunds
-		WHERE payment_id = $1 AND source = $2`, paymentID, RefundSourceSellerOrAdmin).Scan(&sum); err != nil {
+		WHERE payment_id = $1 AND source = $2 AND undo_goods_paid IS NULL`, paymentID, RefundSourceSellerOrAdmin).Scan(&sum); err != nil {
 		return 0, fmt.Errorf("sum direct refunds: %w", err)
 	}
 	return sum, nil

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 
 	"go.opentelemetry.io/otel"
@@ -45,6 +46,7 @@ type Applier interface {
 	CreditSettlement(ctx context.Context, orderID, sellerID string, eventTotal int64) error
 	RefundCancelledOrder(ctx context.Context, orderID string) error
 	RefundReturn(ctx context.Context, orderID, returnID string, amount int64) error
+	BookUndo(ctx context.Context, u payment.Undo) error
 }
 
 type BreakdownApplier interface {
@@ -62,10 +64,6 @@ type FreeOrderSettler interface {
 type CodShareBooker interface {
 	CreditCodShare(ctx context.Context, sale store.CodSale) error
 	ReverseCodShare(ctx context.Context, reversal store.CodShareReversal) error
-}
-
-type UndoBooker interface {
-	BookUndo(ctx context.Context, u payment.Undo) error
 }
 
 type OrderReleaser interface {
@@ -207,14 +205,10 @@ func (h *Handler) handleUndoDecided(ctx context.Context, env *eventsv1.EventEnve
 	if err := proto.Unmarshal(env.GetPayload(), &ev); err != nil {
 		return permanent("unmarshal UndoDecided: %v", err)
 	}
-	booker, ok := h.apply.(UndoBooker)
-	if !ok {
-		return nil
-	}
 	if reason := impossibleUndo(&ev); reason != "" {
 		return permanent("UndoDecided %q: %s", ev.GetUndoId(), reason)
 	}
-	return classify(booker.BookUndo(ctx, payment.Undo{
+	return classify(h.apply.BookUndo(ctx, payment.Undo{
 		ID: ev.GetUndoId(), OrderID: ev.GetOrderId(), SellerID: ev.GetSellerId(), ReturnID: ev.GetReturnId(),
 		Kind: ev.GetKind(), Channel: ev.GetChannel(), Value: ev.GetValue(), Money: ev.GetMoney(), Xu: ev.GetXu(),
 		Voucher: ev.GetPlatformVoucher(), AskedValue: ev.GetAskedValue(),
@@ -258,8 +252,34 @@ func impossibleUndo(ev *orderv1.UndoDecided) string {
 		if channel == orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER || channel == orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH {
 			return ""
 		}
+	case orderv1.UndoKind_UNDO_KIND_GOODWILL:
+		if reason := impossibleGoodwill(ev); reason != "" {
+			return reason
+		}
+		if channel == orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER || channel == orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH {
+			return ""
+		}
 	}
 	return "a kind and channel that do not fit"
+}
+
+func impossibleGoodwill(ev *orderv1.UndoDecided) string {
+	refundID, prefixed := strings.CutPrefix(ev.GetUndoId(), "rpc:")
+	switch {
+	case !prefixed || !payment.ValidRefundID(refundID):
+		return "the id is not the one of a goodwill refund"
+	case ev.GetValue() == 0:
+		return "a goodwill refund of nothing"
+	case ev.GetValue() > ev.GetAskedValue():
+		return "a value above the asked amount"
+	case ev.GetBorneBy() == orderv1.UndoBearer_UNDO_BEARER_AGORA:
+		return "Agora can not pay a goodwill refund yet"
+	case ev.GetChannel() == orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH && ev.GetReturnId() == "":
+		return "a cash refund without a return id"
+	case ev.GetChannel() == orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER && ev.GetReturnId() != "":
+		return "a provider refund with a return id"
+	}
+	return ""
 }
 
 func (h *Handler) handleReturnRefunded(ctx context.Context, env *eventsv1.EventEnvelope) error {
@@ -359,7 +379,8 @@ func classify(err error, what string) error {
 	if err == nil {
 		return nil
 	}
-	if errors.Is(err, payment.ErrNotSettled) || errors.Is(err, payment.ErrInvalidAmount) {
+	if errors.Is(err, payment.ErrNotSettled) || errors.Is(err, payment.ErrInvalidAmount) ||
+		errors.Is(err, payment.ErrInvalidRefund) || errors.Is(err, store.ErrRefundIDConflict) {
 		return permanent("%s: %v", what, err)
 	}
 	return fmt.Errorf("%s: %w", what, err)

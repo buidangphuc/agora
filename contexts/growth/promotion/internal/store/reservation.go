@@ -322,25 +322,30 @@ func (r *PostgresReservationRepository) Commit(ctx context.Context, reservationI
 func (r *PostgresReservationRepository) Release(ctx context.Context, reservationID string) (bool, error) {
 	released := false
 	err := postgres.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
-		const upd = `UPDATE voucher_reservations SET status = $2, updated_at = now()
-			WHERE reservation_id = $1 AND status = $3 RETURNING voucher_id`
-		var voucherID string
-		err := tx.QueryRow(ctx, upd, reservationID, ReservationReleased, ReservationReserved).Scan(&voucherID)
-		if err == nil {
-			released = true
-			return nil
-		}
-		if !errors.Is(err, pgx.ErrNoRows) {
-			return fmt.Errorf("release reservation: %w", err)
-		}
-		var status string
-		if err := tx.QueryRow(ctx, `SELECT status FROM voucher_reservations WHERE reservation_id = $1`, reservationID).Scan(&status); err != nil {
+		var voucherID, status string
+		if err := tx.QueryRow(ctx, `SELECT voucher_id, status FROM voucher_reservations WHERE reservation_id = $1 FOR UPDATE`, reservationID).Scan(&voucherID, &status); err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return nil
 			}
 			return fmt.Errorf("get reservation %q: %w", reservationID, err)
 		}
-		released = status == ReservationReleased
+		released = true
+		if status == ReservationReleased {
+			return nil
+		}
+		if _, err := tx.Exec(ctx, `UPDATE voucher_reservations SET status = $2, updated_at = now() WHERE reservation_id = $1`, reservationID, ReservationReleased); err != nil {
+			return fmt.Errorf("release reservation: %w", err)
+		}
+		if status != ReservationCommitted {
+			return nil
+		}
+		ct, err := tx.Exec(ctx, `UPDATE vouchers SET used = used - 1, updated_at = now() WHERE id = $1`, voucherID)
+		if err != nil {
+			return fmt.Errorf("decrement voucher used: %w", err)
+		}
+		if ct.RowsAffected() == 0 {
+			return ErrVoucherNotFound
+		}
 		return nil
 	})
 	if err != nil {

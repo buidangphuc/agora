@@ -10296,7 +10296,7 @@ features:
     services: [promotion]
     acceptance:
       - "When `CommitReservation` and `ReleaseReservation` run concurrently for one reserved hold, repeated 50 times"
-      - "Then in every run the final status is `committed` with `used` 1, or `released` with `used` 0, and the call that lost returns `false`"
+      - "Then in every run the release returns `released=true`, the final status is `released` and `used` is 0, whether the commit returned true or false"
     tags: [promotion, unit]
     status: not-testable
     notes: "VERIFIED BY Postgres `contexts/growth/promotion/internal/voucher/voucher_concurrency_test.go` `TestCommitReleaseRaceHasOneWinner`. Service-level only, no e2e scenario."
@@ -10315,20 +10315,56 @@ features:
     status: not-testable
     notes: "VERIFIED BY unit `contexts/growth/promotion/internal/voucher` `TestCommitRollsBackWhenIncrementFails`. Service-level only, no e2e scenario."
 
-  - id: promotion.voucher-reservation-integrity.release-of-a-committed-hold-is-refused
-    title: "Release of a committed hold is refused"
+  - id: promotion.voucher-reservation-integrity.release-of-a-committed-hold-gives-its-use-back
+    title: "Release of a committed hold gives its use back"
     persona: seller
     priority: P1
-    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    summary: "Unit-verified scenario of change undo-executors."
     entry_route: /
     services: [promotion]
     acceptance:
-      - "When `ReleaseReservation` is called for a committed hold"
-      - "Then it returns `released=false` and the hold stays committed with `used` unchanged"
-    tags: [promotion, unit]
+      - "When `ReleaseReservation` is called twice for the committed hold of a voucher with a quota of 1 and a limit of 1 per buyer"
+      - "Then both return `released=true`, `used` falls once from 1 to 0, and the same buyer can reserve the voucher again"
+    tags: [promotion, unit, undo-executors]
     status: not-testable
-    notes: "VERIFIED BY unit `contexts/growth/promotion/internal/voucher` `TestReleaseFreesHold`. Service-level only, no e2e scenario."
-
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/voucher/voucher_test.go::TestReleaseGivesACommittedUseBack"
+      integration:
+        - "contexts/growth/promotion/internal/voucher/voucher_concurrency_test.go::TestReleasesAtOnceGiveOneUseBack"
+    notes: "VERIFIED BY the tests above. Service-level only, no e2e scenario."
+  - id: promotion.voucher-reservation-integrity.a-voucher-that-comes-back-can-be-of-no-use
+    title: "A voucher that comes back can be of no use"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change undo-executors."
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When the committed hold of a voucher that has ended, was stopped or was archived is released"
+      - "Then the release returns `released=true` with the use back, and a new reservation of the voucher is refused as before"
+    tags: [promotion, unit, undo-executors]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/voucher/voucher_test.go::TestAReturnedVoucherKeepsItsEndDate"
+    notes: "VERIFIED BY the tests above. Service-level only, no e2e scenario."
+  - id: promotion.voucher-reservation-integrity.a-failed-count-rolls-the-release-back
+    title: "A failed count rolls the release back"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change undo-executors."
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When the change of `used` fails inside `ReleaseReservation` of a committed hold"
+      - "Then the call returns an error, and the hold is still `committed`"
+    tags: [promotion, unit, undo-executors]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/promotion/internal/voucher/voucher_concurrency_test.go::TestAFailedReleaseLeavesTheHoldCommitted"
+    notes: "VERIFIED BY the tests above. Service-level only, no e2e scenario."
   - id: promotion.voucher-reservation-integrity.commit-of-a-released-or-unknown-hold-is-refused
     title: "Commit of a released or unknown hold is refused"
     persona: seller

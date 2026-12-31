@@ -97,6 +97,7 @@ cancelled order there.
 Every night at 02:30 Vietnam time one replica compares the last 3 days with the orders (`OrderService.ListOrderMoney`) by seven rules:
 `order_payment`, `payment_order`, `return_refund`, `settlement_entry`, `refund_entry`, `payout_entry`, `cod_share`. `refund_entry` covers money, xu, commission and voucher of each refund;
 `cod_share` covers the platform share of orders that were not paid online.
+`return_refund` looks for the refund under the undo id of each return and goodwill refund that the order lists.
 A difference is open when two runs at least 15 minutes apart saw it. The job reports and never repairs. `server reconcile -from <day> -to <day>`
 checks any period. Gauges `reconciliation.open_items` and `reconciliation.last_success`; see `docs/runbooks/reconciliation.md`.
 
@@ -145,17 +146,22 @@ reason. `refunded_amount` and `refunded_xu` are the sums of the applied parts. S
 | Source | Stored key (= `PaymentRefund.id` = deduction `reference_id`) | `source_id` | Mode |
 |---|---|---|---|
 | `RefundPayment` (seller/staff) | `rpc:<refund_id>` | `refund_id` | strict |
+| `UndoDecided` (`GOODWILL`, `PROVIDER`; reason `goodwill`) | `rpc:<refund_id>` (the undo id) | `refund_id` | clamp |
 | `ReturnRefunded` (RMA), `UndoDecided` (`RETURN`, `PROVIDER`) | `return:<return_id>` | `return_id` | clamp |
 | `OrderCancelled` from `PAID`, `UndoDecided` (`CANCEL`, `PROVIDER`) | `cancel:<order_id>` | `order_id` | remainder |
 
 The prefixes keep a seller-chosen `refund_id` from pre-empting a return's or a cancel's refund.
-RPC keys are global: reusing one on another payment is `AlreadyExists`.
+RPC keys are global: reusing one on another payment is `AlreadyExists`, and an undo with such a key is parked. A goodwill refund has the
+source `SELLER_OR_ADMIN`, so the RPC and `order` share the `rpc:` keys.
 
 `order` decides an undo and sends `UndoDecided` under the same key as the older event, so whichever comes second is a replay.
 A `CANCEL` with channel `NONE` voids the open payment; a `RETURN` with channel `SELLER_CASH` takes its xu and voucher part from the platform
-share. A clamp of an undo applies `min(value of the event, remaining)` and records the asked value as the requested amount. Money and xu follow
+share. A `GOODWILL` follows the same two channels. A clamp of an undo applies `min(value of the event, remaining)` and records the asked value as the requested amount. Money and xu follow
 the value chain of this service; a difference to the event is logged. An event without an id, order or seller, with a negative part, with parts
-that do not add up to its value, a return through the provider above its asked value or a kind and channel that do not fit is parked.
+that do not add up to its value, a return through the provider above its asked value or a kind and channel that do not fit is parked. So is a goodwill refund whose id is
+not `rpc:<refund_id>`, whose value is 0 or above its asked value, whose channel is `NONE`, whose `return_id` is missing for `SELLER_CASH`
+or set for `PROVIDER`, or that names Agora as the bearer. A refund key of another refund and a payment that can not be refunded are parked
+without a retry.
 
 `ApplyRefund` (`internal/store/refund.go`) runs in one transaction: lock the payment row
 (`SELECT ... FOR UPDATE`, the serialisation point of every refund path; lock order payment row,
@@ -165,7 +171,7 @@ mode against `remaining = value - refunded_amount - refunded_xu`:
 
 - **strict** (RPC): `PAID`/`PARTIALLY_REFUNDED` only (else `FailedPrecondition`); above
   `remaining` is refused and writes nothing.
-- **clamp** (return): applies `min(requested, remaining)` and records both. On a `REFUNDED`
+- **clamp** (return, goodwill): applies `min(requested, remaining)` and records both. On a `REFUNDED`
   payment it records an applied 0 with no deduction.
 - **remainder** (cancel): applies `remaining`; writes nothing when 0 remains or the payment is
   `REFUNDED`. For a payment with a value of 0 it writes one refund of 0, sets `REFUNDED`, and takes back the whole credit (as
@@ -174,10 +180,11 @@ mode against `remaining = value - refunded_amount - refunded_xu`:
 It writes the refund row, both refunded parts, the status and, when the payment was credited, one `REFUND_DEDUCTION` of the money and one
 `XU_CLAWBACK` of the xu, each referencing the refund key and none for a part of 0, for the credited seller. For a refund booked from
 `UndoDecided` (its sums are stored in the `undo_*` columns) the commission follows the goods undone and the voucher clawback is the sum the
-event names. A direct refund that `order` had not counted (`refunded - undo_value_undone`, at most the sum of the direct refunds) counts to
+event names. A direct refund that `order` had not counted (`refunded - undo_value_undone`, at most the sum of the direct refunds, which a goodwill refund of `order` is not one of) counts to
 the goods, and the voucher clawback is then at least the share of those goods. An order that paid no goods is the exception: the
-shipping part of its voucher follows at the next refund. For the others both follow the refunded value. A refund that completes the value of the payment takes back the rest of both, and
-each entry is the difference to what earlier refunds took back, never negative (`refundTargets` in `internal/store/clawback.go`). A refund
+shipping part of its voucher follows at the next refund. For the others both follow the refunded value. A refund that completes the value of the payment takes back the rest of both, unless
+vouchers paid all goods, its undo does not say that all goods are undone and no unseen direct refund is part of the refunded value: the buyer
+keeps them, and only the undo that closes them takes both back. Each entry is the difference to what earlier refunds took back, never negative (`refundTargets` in `internal/store/clawback.go`). A refund
 of value 0 books no entry unless it closes a free order; the next refund of a value closes the difference. Concurrent refunds never push a part above what was used.
 
 **Over-refund rule (returns).** Two caps. `order` refuses a return above the order's

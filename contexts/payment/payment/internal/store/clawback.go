@@ -46,7 +46,7 @@ func refundTargets(t PaymentTransaction, credit, commission, refunded, direct in
 	value := t.Value()
 	share := credit - value
 	switch {
-	case refunded >= value:
+	case refunded >= value && (r.Undo == nil || r.Undo.GoodsPaid > 0 || r.Undo.AllGoods || min(direct, refunded-r.Undo.ValueUndone) > 0):
 		return commission, share
 	case r.Undo == nil:
 		return undocalc.Share(commission, refunded, value), undocalc.Share(share, refunded, value)
@@ -66,7 +66,7 @@ func refundTargets(t PaymentTransaction, credit, commission, refunded, direct in
 
 func RefundEntries(t PaymentTransaction, credit LedgerEntry, commission int64, sofar RefundSums, r Refund) ([]LedgerEntry, RefundSums) {
 	sofar.Value += r.Value()
-	if r.Source == RefundSourceSellerOrAdmin {
+	if r.Source == RefundSourceSellerOrAdmin && r.Undo == nil {
 		sofar.Direct += r.Value()
 	}
 	commissionBack, voucherBack := refundTargets(t, credit.Amount, commission, sofar.Value, sofar.Direct, r)

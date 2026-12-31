@@ -247,7 +247,7 @@ func TestConsistentBooksGiveNoItem(t *testing.T) {
 	r.book.byID["returned"].Status = orderv1.OrderStatus_ORDER_STATUS_COMPLETED
 	r.mixedRefunds()
 	r.cashOrders()
-	r.book.byID["returned"].RefundedReturns = []*orderv1.RefundedReturn{{ReturnId: "r1", RefundAmount: 2000}}
+	r.book.byID["returned"].RefundedReturns = []*orderv1.RefundedReturn{{ReturnId: "r1", UndoId: "return:r1", RefundAmount: 2000}}
 	r.order("cancelled", orderv1.OrderStatus_ORDER_STATUS_CANCELLED, 700, 0, 0)
 	r.refund(r.paid("cancelled", 700, 0), "cancel:cancelled", store.RefundSourceOrderCancel, store.RefundRemainder, 0)
 	r.order("waiting", orderv1.OrderStatus_ORDER_STATUS_PENDING, 900, 0, 0)
@@ -296,8 +296,17 @@ func TestAPaymentWhoseOrderStayedBehindIsFound(t *testing.T) {
 func TestARefundedReturnWithoutARefundIsFound(t *testing.T) {
 	r := newMoneyRig(t)
 	r.credited("o1", 1000, 0, 0)
-	r.book.byID["o1"].RefundedReturns = []*orderv1.RefundedReturn{{ReturnId: "r1", RefundAmount: 100}}
+	r.book.byID["o1"].RefundedReturns = []*orderv1.RefundedReturn{{ReturnId: "r1", UndoId: "return:r1", RefundAmount: 100}}
 	r.want(subject(reconcile.RuleReturnRefund, "o1/r1"))
+}
+
+func TestAGoodwillRefundWithoutABookingIsFound(t *testing.T) {
+	r := newMoneyRig(t)
+	p := r.credited("o1", 1000, 0, 0)
+	r.book.byID["o1"].RefundedReturns = []*orderv1.RefundedReturn{{UndoId: "rpc:g1", RefundAmount: 100}}
+	r.want(subject(reconcile.RuleReturnRefund, "o1/g1"))
+	r.refund(p, "rpc:g1", store.RefundSourceSellerOrAdmin, store.RefundClamp, 100)
+	r.want()
 }
 
 func TestAWrongSettlementIsFound(t *testing.T) {
