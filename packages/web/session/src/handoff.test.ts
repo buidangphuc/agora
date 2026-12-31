@@ -594,6 +594,24 @@ describe("startHandoff", () => {
     ).toThrow();
   });
 
+  it("shipping preset cannot hand off", async () => {
+    const mint = vi.fn(async () => ({ code: "X" }));
+    await expect(
+      startHandoff(SESSION_PRESETS.shipping, "seller", "/seller", {
+        mint,
+        origins: targets,
+      }),
+    ).rejects.toThrow("hand-off is not available");
+    expect(mint).not.toHaveBeenCalled();
+    expect(() =>
+      createHandoffHandler(SESSION_PRESETS.shipping, {
+        origin: "https://shipping.example",
+        peek: gateway.peek,
+        redeem: gateway.redeem,
+      }),
+    ).toThrow("hand-off is not available");
+  });
+
   it("buyer and seller presets enable hand-off", () => {
     expect(() => seller()).not.toThrow();
     expect(() =>
