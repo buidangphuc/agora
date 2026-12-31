@@ -28,5 +28,5 @@ Needs `payment-answers-contract`. Runs beside `undo-reconciliation` and `order-r
 
 - [x] 6.1 `FEATURES.yaml` of `payment`, `seller` and `admin`: one entry per scenario; entries of the store rules that go, with the commit trailer `Counts-Fall`
 - [x] 6.2 README of `payment`: wallet, hold, payouts, fees
-- [ ] 6.3 `go vet ./contexts/payment/...`; the tests of this change green; `make check UNIT=payment` with no other red test than those that the design names; `npm run check` in the two apps
+- [x] 6.3 `go vet ./contexts/payment/...`; the tests of this change green; `make check UNIT=payment` with no other red test than those that the design names; `npm run check` in the two apps
 - [x] 6.4 `PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
