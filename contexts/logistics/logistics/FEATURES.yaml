@@ -183,6 +183,25 @@ features:
     unit:
       - "contexts/logistics/logistics/internal/events/consumers_test.go::TestAShippedOrderMakesAParcel"
   notes: "logistics-parcels: no user journey until the app exists and order fills the parcel fields; verified by the named test."
+- id: logistics.parcels-the-event-of-order-makes-a-parcel
+  title: "Logistics parcels: The event of order makes a parcel"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change parcel-hand-over.
+  entry_route: /
+  services: [order, logistics]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When the OrderShipped events that order produces are read"
+    - "Then each makes a parcel with the values of the event"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/logistics/logistics/internal/events/order_contract_test.go::TestOrderShippedOfOrderMakesAParcel"
+      - "contexts/ordering/order/internal/events/order_shipped_contract_test.go::TestTheHandOverMatchesTheGoldenFile"
+  notes: "parcel-hand-over: a contract of two units; no user journey of its own."
 - id: logistics.parcels-one-parcel-for-each-order
   title: "Logistics parcels: One parcel for each order"
   persona: admin
