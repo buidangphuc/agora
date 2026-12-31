@@ -87,7 +87,7 @@ type Listing struct {
 	Description string
 	Price       int64  // minor units (e.g. VND), integer to avoid float money
 	Currency    string // ISO 4217
-	Status      string // "draft" | "published" | "rejected"
+	Status      ListingStatus
 	SellerID    string // owner Principal id (server-assigned on create)
 	ShopID      string
 	ShipFrom    string
@@ -114,7 +114,7 @@ type Listing struct {
 	// LoadedUpdatedAt are the status/updated_at the caller read before deciding;
 	// when LoadedUpdatedAt is non-zero the write is conditional on both.
 	UpdatedAt       time.Time
-	LoadedStatus    string
+	LoadedStatus    ListingStatus
 	RequireSelling  bool
 	LoadedUpdatedAt time.Time
 }
@@ -125,7 +125,7 @@ var ErrStatusChanged = errors.New("listing changed, reload and retry")
 
 // ModerationUpdate is the admin decision persisted by ModerateTx.
 type ModerationUpdate struct {
-	ToStatus   string
+	ToStatus   ListingStatus
 	ReasonCode string
 	Note       string
 	DecidedAt  time.Time
@@ -147,7 +147,7 @@ type ListingRepository interface {
 	GetByIDs(ctx context.Context, ids []string) (map[string]Listing, error)
 	// List returns a page filtered by status (empty status = all), newest first.
 	// ErrInvalidCursor for a cursor that List did not issue.
-	List(ctx context.Context, cursor string, pageSize int32, status string) (Page, error)
+	List(ctx context.Context, cursor string, pageSize int32, status ListingStatus) (Page, error)
 	// ListByOwner returns a page of listings owned by ownerID.
 	ListByOwner(ctx context.Context, ownerID string, filter ListingFilter, cursor string, pageSize int32) (Page, error)
 	// Create inserts a new listing (id must be set by the caller).

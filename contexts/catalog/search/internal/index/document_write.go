@@ -43,7 +43,7 @@ const statusDeleted = "deleted"
 const writeScript = `
 Map s = ctx._source;
 boolean absent = ctx.op == 'create' || s.isEmpty();
-boolean tomb = !absent && 'deleted'.equals(s.status);
+boolean tomb = !absent && '` + statusDeleted + `'.equals(s.status);
 long v = ((Number) params.version).longValue();
 boolean hasCur = !absent && s.version != null;
 long cur = hasCur ? ((Number) s.version).longValue() : 0L;
@@ -55,7 +55,7 @@ if (params.kind == 'delete') {
     long nv = v > 0 ? v : cur;
     s.clear();
     s.id = params.id;
-    s.status = 'deleted';
+    s.status = '` + statusDeleted + `';
     s.version = nv;
     s.tombstoned_at = params.now;
   }

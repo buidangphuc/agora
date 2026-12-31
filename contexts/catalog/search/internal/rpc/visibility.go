@@ -11,12 +11,10 @@ import (
 )
 
 const (
-	filterStatus    = "status"
-	filterSellerID  = "seller_id"
-	filterShopID    = "shop_id"
-	filterInStock   = "in_stock"
-	statusPublished = "published"
-	statusDraft     = "draft"
+	filterStatus   = "status"
+	filterSellerID = "seller_id"
+	filterShopID   = "shop_id"
+	filterInStock  = "in_stock"
 )
 
 var filterKeys = []string{"category_id", "currency", filterInStock, filterSellerID, filterShopID, filterStatus}
@@ -49,15 +47,15 @@ func effectiveFilters(p auth.Principal, filters map[string]string) (map[string]s
 		return out, nil
 	}
 	switch st {
-	case statusPublished:
+	case index.StatusPublished:
 		return out, nil
-	case statusDraft:
+	case index.StatusDraft:
 		if err := requireDraftOwner(p, out[filterSellerID]); err != nil {
 			return nil, err
 		}
 		return out, nil
 	default:
-		return nil, status.Errorf(codes.InvalidArgument, "filters.status must be %q or %q", statusPublished, statusDraft)
+		return nil, status.Errorf(codes.InvalidArgument, "filters.status must be %q or %q", index.StatusPublished, index.StatusDraft)
 	}
 }
 

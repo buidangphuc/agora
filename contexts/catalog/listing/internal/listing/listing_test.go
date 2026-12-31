@@ -248,7 +248,7 @@ func TestWithEventNonAdminPathsMakeNoAuditCall(t *testing.T) {
 
 func ownershipSvc(stored string) (*listing.ListingService, *storetest.InMemoryListingRepository) {
 	repo := storetest.NewInMemoryListingRepository(store.Listing{
-		ID: "L-1", Title: "orig", Currency: "VND", Price: 100, Status: stored, SellerID: "seller-a", Stock: 1,
+		ID: "L-1", Title: "orig", Currency: "VND", Price: 100, Status: store.ListingStatus(stored), SellerID: "seller-a", Stock: 1,
 	})
 	return listing.NewListingServiceWithOutbox(repo, storetest.NewInMemoryTxWriter(repo)), repo
 }
@@ -275,7 +275,7 @@ func TestUpdateWithEventClientBannedIgnored(t *testing.T) {
 		t.Run(st, func(t *testing.T) {
 			svc, repo := ownershipSvc("published")
 			_, err := svc.UpdateWithEvent(context.Background(),
-				store.Listing{ID: "L-1", Title: "orig", Currency: "VND", Price: 100, Stock: 1, Status: st},
+				store.Listing{ID: "L-1", Title: "orig", Currency: "VND", Price: 100, Stock: 1, Status: store.ListingStatus(st)},
 				"seller-a", noEvent)
 			if err != nil {
 				t.Fatalf("UpdateWithEvent: %v", err)
@@ -300,7 +300,7 @@ func TestUpdateWithEventOmittedStatusKeepsStored(t *testing.T) {
 				t.Fatalf("UpdateWithEvent: %v", err)
 			}
 			got, _ := repo.Get(context.Background(), "L-1")
-			if got.Status != stored {
+			if string(got.Status) != stored {
 				t.Fatalf("stored status = %q, want %q", got.Status, stored)
 			}
 		})
@@ -313,7 +313,7 @@ func TestCreateWithEventServerOnlyStatusIgnored(t *testing.T) {
 		t.Run("status="+st, func(t *testing.T) {
 			svc, _ := ownershipSvc("draft")
 			got, err := svc.CreateWithEvent(context.Background(),
-				store.Listing{Title: "n", Currency: "VND", Price: 1, Stock: 1, Status: st}, "seller-a", noEvent)
+				store.Listing{Title: "n", Currency: "VND", Price: 1, Stock: 1, Status: store.ListingStatus(st)}, "seller-a", noEvent)
 			if err != nil {
 				t.Fatalf("CreateWithEvent: %v", err)
 			}
@@ -384,7 +384,7 @@ func newScreenFixture(t *testing.T, stored string, ai *fakeAI) *screenFixture {
 	t.Helper()
 	repo := storetest.NewInMemoryListingRepository(store.Listing{
 		ID: "L-1", Title: "orig", Description: "desc", CategoryID: "c1", Currency: "VND", Price: 100,
-		Status: stored, SellerID: "seller-a", Stock: 1,
+		Status: store.ListingStatus(stored), SellerID: "seller-a", Stock: 1,
 	})
 	txw := storetest.NewInMemoryTxWriter(repo)
 	svc := listing.NewListingServiceWithOutbox(repo, txw)
@@ -409,12 +409,12 @@ func (f *screenFixture) stored(t *testing.T) store.Listing {
 type capture struct{ statuses []string }
 
 func (c *capture) enqueue(l store.Listing) (store.OutboxRow, error) {
-	c.statuses = append(c.statuses, l.Status)
+	c.statuses = append(c.statuses, string(l.Status))
 	return store.OutboxRow{EventID: "e-" + l.ID, AggregateID: l.ID, EventType: "test"}, nil
 }
 
 func newListing(title string, status string) store.Listing {
-	return store.Listing{Title: title, Description: "desc", CategoryID: "c1", Currency: "VND", Price: 1, Stock: 1, Status: status}
+	return store.Listing{Title: title, Description: "desc", CategoryID: "c1", Currency: "VND", Price: 1, Stock: 1, Status: store.ListingStatus(status)}
 }
 
 // Scenario: Auto-screen: Clean listing publishes.
@@ -531,7 +531,7 @@ func TestCreateWithEventDraftNotScreened(t *testing.T) {
 }
 
 func fullUpdate(title, desc string, price int64, status string) store.Listing {
-	return store.Listing{ID: "L-1", Title: title, Description: desc, CategoryID: "c1", Currency: "VND", Price: price, Stock: 7, Status: status}
+	return store.Listing{ID: "L-1", Title: title, Description: desc, CategoryID: "c1", Currency: "VND", Price: price, Stock: 7, Status: store.ListingStatus(status)}
 }
 
 // Scenario: Auto-screen: Price and stock edits do not re-screen.
@@ -640,7 +640,7 @@ func TestUpdateWithEventLockedStatusRefused(t *testing.T) {
 				t.Fatalf("err = %v, want ErrStatusLocked", err)
 			}
 			got := f.stored(t)
-			if got.Status != st || got.Title != "orig" || len(f.txw.Rows()) != 0 {
+			if string(got.Status) != st || got.Title != "orig" || len(f.txw.Rows()) != 0 {
 				t.Fatalf("row changed: status=%q title=%q rows=%d", got.Status, got.Title, len(f.txw.Rows()))
 			}
 		})
@@ -656,7 +656,7 @@ func TestDeleteWithEventLockedStatusRefused(t *testing.T) {
 			if !errors.Is(err, listing.ErrStatusLocked) {
 				t.Fatalf("err = %v, want ErrStatusLocked", err)
 			}
-			if got := f.stored(t); got.Status != st || len(f.txw.Rows()) != 0 {
+			if got := f.stored(t); string(got.Status) != st || len(f.txw.Rows()) != 0 {
 				t.Fatalf("status=%q rows=%d, want unchanged and no outbox row", got.Status, len(f.txw.Rows()))
 			}
 		})
@@ -770,7 +770,7 @@ func TestListMineFilterPassesStatusesAndQuery(t *testing.T) {
 		t.Fatalf("create: %v", err)
 	}
 
-	page, err := svc.ListMine(ctx, "seller_a", store.ListingFilter{Statuses: []string{"draft"}, Query: "áo"}, "", 10)
+	page, err := svc.ListMine(ctx, "seller_a", store.ListingFilter{Statuses: []store.ListingStatus{"draft"}, Query: "áo"}, "", 10)
 	if err != nil {
 		t.Fatalf("ListMine: %v", err)
 	}

@@ -71,8 +71,8 @@ func updateListing(ctx context.Context, q DBTX, l Listing) (Listing, error) {
 	// read, so a racing moderation decision is never overwritten.
 	const sql = `UPDATE listings
 		SET title = $2, description = $3, price = $4, currency = $5, status = $6, seller_id = $7, image_keys = $8, category_id = $9,
-		    held_prior_status = CASE WHEN $6 = 'held' THEN held_prior_status END,
-		    moderation_reason_code = CASE WHEN status = 'held' AND $6 <> 'held' THEN '' ELSE moderation_reason_code END,
+		    held_prior_status = CASE WHEN $6 = $14 THEN held_prior_status END,
+		    moderation_reason_code = CASE WHEN status = $14 AND $6 <> $14 THEN '' ELSE moderation_reason_code END,
 		    screen_flags = COALESCE($10, screen_flags), submitted_at = COALESCE($11, submitted_at), updated_at = now()
 		WHERE id = $1 AND ($12::timestamptz IS NULL OR (status = $13 AND updated_at = $12))
 		RETURNING ` + listingColumns
@@ -86,7 +86,7 @@ func updateListing(ctx context.Context, q DBTX, l Listing) (Listing, error) {
 		flags = screenFlagTexts(l.ScreenFlags)
 	}
 	row := q.QueryRow(ctx, sql, l.ID, l.Title, l.Description, l.Price, l.Currency, l.Status, l.SellerID, imageKeys, l.CategoryID,
-		flags, nullTime(l.SubmittedAt), nullTime(l.LoadedUpdatedAt), l.LoadedStatus)
+		flags, nullTime(l.SubmittedAt), nullTime(l.LoadedUpdatedAt), l.LoadedStatus, StatusHeld)
 	if err := scanListing(row, &out); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			if !l.LoadedUpdatedAt.IsZero() {
@@ -129,10 +129,10 @@ func applyListingStockDelta(ctx context.Context, q DBTX, listingID string, delta
 	const upd = `UPDATE listings SET stock = (stock::bigint + $2::bigint)::int
 		WHERE id = $1 AND stock::bigint + $2::bigint BETWEEN 0 AND $3 - (
 			SELECT COALESCE(sum(quantity), 0) FROM reservations
-			WHERE listing_id = $1 AND variant_id = '' AND status <> 'released')
+			WHERE listing_id = $1 AND variant_id = '' AND status <> $4)
 		RETURNING stock`
 	var stock int32
-	err := q.QueryRow(ctx, upd, listingID, delta, maxStock).Scan(&stock)
+	err := q.QueryRow(ctx, upd, listingID, delta, maxStock, ReservationReleased).Scan(&stock)
 	if err == nil {
 		return stock, nil
 	}
@@ -153,8 +153,8 @@ func applyVariantStockDelta(ctx context.Context, q DBTX, listingID, variantID st
 	const upd = `UPDATE listing_variants SET stock = (stock::bigint + $3::bigint)::int, updated_at = clock_timestamp()
 		WHERE id = $1 AND listing_id = $2 AND stock::bigint + $3::bigint BETWEEN 0 AND $4 - (
 			SELECT COALESCE(sum(quantity), 0) FROM reservations
-			WHERE listing_id = $2 AND variant_id = $1 AND status <> 'released')`
-	tag, err := q.Exec(ctx, upd, variantID, listingID, delta, maxStock)
+			WHERE listing_id = $2 AND variant_id = $1 AND status <> $5)`
+	tag, err := q.Exec(ctx, upd, variantID, listingID, delta, maxStock, ReservationReleased)
 	if err != nil {
 		return fmt.Errorf("apply stock delta to variant %q: %w", variantID, err)
 	}
@@ -218,8 +218,8 @@ func syncVariants(ctx context.Context, q DBTX, l Listing) error {
 	}
 	if len(removed) > 0 {
 		var held bool
-		if err := q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM reservations WHERE listing_id = $1 AND variant_id = ANY($2) AND status = 'active')`,
-			l.ID, removed).Scan(&held); err != nil {
+		if err := q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM reservations WHERE listing_id = $1 AND variant_id = ANY($2) AND status = $3)`,
+			l.ID, removed, ReservationActive).Scan(&held); err != nil {
 			return fmt.Errorf("check reservations of removed variants of %q: %w", l.ID, err)
 		}
 		if held {
@@ -279,10 +279,10 @@ func deleteListing(ctx context.Context, q DBTX, id string) (Listing, error) {
 
 func deleteUnlockedListing(ctx context.Context, q DBTX, id string) (Listing, error) {
 	const sql = `DELETE FROM listings WHERE id = $1
-		AND status <> 'banned' AND NOT (status = 'held' AND moderation_reason_code <> $2)
+		AND status <> $3 AND NOT (status = $4 AND moderation_reason_code <> $2)
 		RETURNING ` + listingColumns
 	var out Listing
-	if err := scanListing(q.QueryRow(ctx, sql, id, ReasonShopNotActive), &out); err != nil {
+	if err := scanListing(q.QueryRow(ctx, sql, id, ReasonShopNotActive, StatusBanned, StatusHeld), &out); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return Listing{}, conditionalMiss(ctx, q, id)
 		}
@@ -343,7 +343,7 @@ func requireShop(ctx context.Context, q DBTX, l Listing) error {
 	if !found {
 		return ErrShopRequired
 	}
-	if l.RequireSelling || l.Status == "published" {
+	if l.RequireSelling || l.Status == StatusPublished {
 		return requireSelling(ctx, q, l.SellerID)
 	}
 	return nil

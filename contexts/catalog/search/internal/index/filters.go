@@ -12,7 +12,8 @@ func ratingClause(floor int32) map[string]any {
 const (
 	filterStatus    = "status"
 	filterInStock   = "in_stock"
-	statusPublished = "published"
+	StatusPublished = "published"
+	StatusDraft     = "draft"
 )
 
 func statusClause(v string) map[string]any {
@@ -31,7 +32,7 @@ func statusClause(v string) map[string]any {
 func buildFilterClauses(filters map[string]string, categoryID string, minPrice, maxPrice int64, minRating int32) []any {
 	clauses := make([]any, 0, len(filters)+4)
 	if _, has := filters[filterStatus]; !has {
-		clauses = append(clauses, statusClause(statusPublished))
+		clauses = append(clauses, statusClause(StatusPublished))
 	}
 	// tag.<group> / sku.<group> become facet clauses (attributes.go), never raw terms.
 	attrClauses, _, attrKeys := attrFilterClauses(filters)

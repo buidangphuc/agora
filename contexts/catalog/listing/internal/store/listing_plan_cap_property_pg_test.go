@@ -42,7 +42,7 @@ func TestProperty_CreateSucceedsExactlyWhileStoredListingsOfEveryStatusAreBelowT
 				limit := rapid.Int64Range(-1, 5).Draw(rt, "cap")
 				l := store.Listing{
 					ID: newID(), Title: "x", Currency: "VND", SellerID: seller,
-					Status: rapid.SampledFrom([]string{"draft", "published", "pending_review"}).Draw(rt, "status"),
+					Status: store.ListingStatus(rapid.SampledFrom([]string{"draft", "published", "pending_review"}).Draw(rt, "status")),
 				}
 				var want error
 				if l.Status == "published" && held[seller] {
@@ -74,7 +74,7 @@ func TestProperty_CreateSucceedsExactlyWhileStoredListingsOfEveryStatusAreBelowT
 					rt.Fatalf("get: %v", err)
 				}
 				decision := store.ModerationUpdate{
-					ToStatus:   rapid.SampledFrom([]string{"published", "rejected", "banned"}).Draw(rt, "decision"),
+					ToStatus:   store.ListingStatus(rapid.SampledFrom([]string{"published", "rejected", "banned"}).Draw(rt, "decision")),
 					ReasonCode: "other", DecidedAt: changedAt,
 				}
 				if _, err := writer.ModerateTx(ctx, id, l.Status, l.UpdatedAt, decision, modEv(id)); err != nil {

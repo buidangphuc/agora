@@ -50,7 +50,7 @@ func (r *PostgresListingRepository) SetFeatured(ctx context.Context, shopID, own
 
 func (r *PostgresListingRepository) FeaturedIDs(ctx context.Context, shopID string, publishedOnly bool) ([]string, error) {
 	rows, err := r.pool.Query(ctx, `SELECT f.listing_id FROM featured_listings f JOIN listings l ON l.id = f.listing_id
-		WHERE f.shop_id = $1 AND (NOT $2 OR l.status = 'published') ORDER BY f.position`, shopID, publishedOnly)
+		WHERE f.shop_id = $1 AND (NOT $2 OR l.status = $3) ORDER BY f.position`, shopID, publishedOnly, StatusPublished)
 	if err != nil {
 		return nil, fmt.Errorf("list featured listings: %w", err)
 	}

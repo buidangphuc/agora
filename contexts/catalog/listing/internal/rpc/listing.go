@@ -16,6 +16,7 @@ import (
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 	"github.com/buidangphuc/agora/packages/go/pkg/reqctx"
 	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 
@@ -140,11 +141,11 @@ func (h *ListingHandler) ListListings(
 	// An empty status means published. Any other status (draft, rejected) is a
 	// moderation view: moderator or internal service only. A seller's own drafts
 	// live on ListMyListings.
-	st := req.GetStatus()
+	st := store.ListingStatus(req.GetStatus())
 	if st == "" {
-		st = statusPublished
+		st = store.StatusPublished
 	}
-	if st != statusPublished && !seesModeration(ctx) {
+	if st != store.StatusPublished && !seesModeration(ctx) {
 		return nil, status.Error(codes.PermissionDenied, "permission denied")
 	}
 
@@ -174,15 +175,12 @@ func (h *ListingHandler) ListMyListings(
 	if utf8.RuneCountInString(query) > maxMyListingsQueryRunes {
 		return nil, status.Error(codes.InvalidArgument, "query is too long")
 	}
-	var statuses []string
+	var statuses []store.ListingStatus
 	for _, st := range req.GetStatuses() {
 		if st == listingv1.ListingStatus_LISTING_STATUS_UNSPECIFIED {
 			return nil, status.Error(codes.InvalidArgument, "status must be specified")
 		}
-		name := domainStatus(st)
-		if st == listingv1.ListingStatus_LISTING_STATUS_DELETED {
-			name = "deleted"
-		}
+		name := store.ListingStatus(enumtext.Of(st))
 		if name == "" {
 			return nil, status.Error(codes.InvalidArgument, "unknown status")
 		}
@@ -393,8 +391,6 @@ func (h *ListingHandler) enqueueListingChanged(ctx context.Context, change listi
 	}
 }
 
-const statusPublished = "published"
-
 func principalProto(ctx context.Context) *commonv1.Principal {
 	p, ok := auth.FromContext(ctx)
 	if !ok {
@@ -422,7 +418,7 @@ func isService(ctx context.Context) bool {
 
 // canSee is the read rule for one listing.
 func canSee(ctx context.Context, l store.Listing) bool {
-	return l.Status == statusPublished || canSeeNonPublished(ctx, l.SellerID)
+	return l.Status == store.StatusPublished || canSeeNonPublished(ctx, l.SellerID)
 }
 
 // canSeeNonPublished is the read rule for draft/rejected listings.

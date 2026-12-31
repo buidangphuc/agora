@@ -69,8 +69,9 @@ func (w *PgTxWriter) UpdateOffers(ctx context.Context, sellerID, key, listingID 
 }
 
 // lockOffers locks the listing before its variants, in the order of a reservation.
-func lockOffers(ctx context.Context, tx pgx.Tx, sellerID, listingID string) (string, string, map[string]offerRow, error) {
-	var status, reason string
+func lockOffers(ctx context.Context, tx pgx.Tx, sellerID, listingID string) (ListingStatus, string, map[string]offerRow, error) {
+	var status ListingStatus
+	var reason string
 	var base offerRow
 	err := tx.QueryRow(ctx, `SELECT status, moderation_reason_code, price, stock FROM listings WHERE id = $1 AND seller_id = $2 FOR UPDATE`, listingID, sellerID).
 		Scan(&status, &reason, &base.price, &base.stock)

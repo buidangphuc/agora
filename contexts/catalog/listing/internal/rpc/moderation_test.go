@@ -91,7 +91,7 @@ type mhTx struct {
 	beforeModerate func()
 }
 
-func (m *mhTx) ModerateTx(ctx context.Context, id, fromStatus string, loadedUpdatedAt time.Time, d store.ModerationUpdate, ev store.EnqueueFn) (store.Listing, error) {
+func (m *mhTx) ModerateTx(ctx context.Context, id string, fromStatus store.ListingStatus, loadedUpdatedAt time.Time, d store.ModerationUpdate, ev store.EnqueueFn) (store.Listing, error) {
 	if m.beforeModerate != nil {
 		m.beforeModerate()
 	}
@@ -120,7 +120,7 @@ type mhFixture struct {
 
 func mhListing(id, status string, submitted time.Time) store.Listing {
 	return store.Listing{
-		ID: id, Title: "t-" + id, Currency: "VND", Price: 100, Status: status, SellerID: "seller-a", Stock: 1,
+		ID: id, Title: "t-" + id, Currency: "VND", Price: 100, Status: store.ListingStatus(status), SellerID: "seller-a", Stock: 1,
 		UpdatedAt: modT1, SubmittedAt: submitted, ScreenFlags: []store.ScreenFlag{{Keyword: "replica"}},
 	}
 }
@@ -144,7 +144,7 @@ func modReq(id string, d listingv1.ModerationDecision, reason listingv1.Moderati
 func (f *mhFixture) assertUnchanged(ctx context.Context, t *testing.T, id, status string) {
 	t.Helper()
 	l, err := f.repo.Get(ctx, id)
-	if err != nil || l.Status != status {
+	if err != nil || string(l.Status) != status {
 		t.Fatalf("listing %s = %+v, %v; want status %q", id, l, err, status)
 	}
 	if n := len(f.txw.Rows()); n != 0 {

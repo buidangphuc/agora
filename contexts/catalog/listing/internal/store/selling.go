@@ -39,33 +39,40 @@ func (r *PostgresListingRepository) SellingBlock(ctx context.Context, sellerID s
 	return sellingBlock(ctx, r.pool, sellerID)
 }
 
-func IsLockedStatus(status, reason string) bool {
-	status = strings.ToLower(status)
-	return status == "banned" || (status == "held" && reason != ReasonShopNotActive)
+func IsLockedStatus(status ListingStatus, reason string) bool {
+	return status == StatusBanned || (status == StatusHeld && reason != ReasonShopNotActive)
 }
 
 type settleStep struct {
 	set, where string
 }
 
-func holdStep(reason, statuses string) settleStep {
+func quoted(statuses ...ListingStatus) string {
+	texts := make([]string, len(statuses))
+	for i, s := range statuses {
+		texts[i] = `'` + string(s) + `'`
+	}
+	return strings.Join(texts, ", ")
+}
+
+func holdStep(reason string, statuses ...ListingStatus) settleStep {
 	return settleStep{
-		set:   `held_prior_status = status, status = 'held', moderation_reason_code = '` + reason + `'`,
-		where: `status IN (` + statuses + `)`,
+		set:   `held_prior_status = status, status = ` + quoted(StatusHeld) + `, moderation_reason_code = '` + reason + `'`,
+		where: `status IN (` + quoted(statuses...) + `)`,
 	}
 }
 
-func rewriteStep(from, to, priors string) settleStep {
+func rewriteStep(from, to string, priors ...ListingStatus) settleStep {
 	return settleStep{
 		set:   `moderation_reason_code = '` + to + `'`,
-		where: `status = 'held' AND moderation_reason_code = '` + from + `' AND held_prior_status IN (` + priors + `)`,
+		where: `status = ` + quoted(StatusHeld) + ` AND moderation_reason_code = '` + from + `' AND held_prior_status IN (` + quoted(priors...) + `)`,
 	}
 }
 
 func releaseStep(where string) settleStep {
 	return settleStep{
 		set:   `status = held_prior_status, held_prior_status = NULL, moderation_reason_code = ''`,
-		where: `status = 'held' AND ` + where,
+		where: `status = ` + quoted(StatusHeld) + ` AND ` + where,
 	}
 }
 
@@ -73,17 +80,24 @@ func settleSteps(block string) []settleStep {
 	switch block {
 	case ReasonSellerEnforcement:
 		return []settleStep{
-			holdStep(ReasonSellerEnforcement, `'published', 'pending_review'`),
-			rewriteStep(ReasonShopNotActive, ReasonSellerEnforcement, `'published', 'pending_review'`),
+			holdStep(ReasonSellerEnforcement, StatusPublished, StatusPendingReview),
+			rewriteStep(ReasonShopNotActive, ReasonSellerEnforcement, StatusPublished, StatusPendingReview),
 		}
 	case ReasonShopNotActive:
 		return []settleStep{
-			holdStep(ReasonShopNotActive, `'published'`),
-			rewriteStep(ReasonSellerEnforcement, ReasonShopNotActive, `'published'`),
-			releaseStep(`held_prior_status = 'pending_review'`),
+			holdStep(ReasonShopNotActive, StatusPublished),
+			rewriteStep(ReasonSellerEnforcement, ReasonShopNotActive, StatusPublished),
+			releaseStep(`held_prior_status = ` + quoted(StatusPendingReview)),
 		}
 	}
 	return []settleStep{releaseStep(`held_prior_status IS NOT NULL`)}
+}
+
+func settleSQL(step settleStep) string {
+	return `UPDATE listings SET ` + step.set + `, updated_at = now()
+		WHERE id IN (SELECT id FROM listings WHERE seller_id = $1 AND ` + step.where + `
+			ORDER BY id LIMIT $2 FOR UPDATE)
+		RETURNING ` + listingColumns
 }
 
 func (w *PgTxWriter) settleSeller(ctx context.Context, tx pgx.Tx, sellerID string, enqueue EnqueueFn) (int, error) {
@@ -93,10 +107,7 @@ func (w *PgTxWriter) settleSeller(ctx context.Context, tx pgx.Tx, sellerID strin
 	}
 	total := 0
 	for _, step := range settleSteps(block) {
-		sql := `UPDATE listings SET ` + step.set + `, updated_at = now()
-			WHERE id IN (SELECT id FROM listings WHERE seller_id = $1 AND ` + step.where + `
-				ORDER BY id LIMIT $2 FOR UPDATE)
-			RETURNING ` + listingColumns
+		sql := settleSQL(step)
 		for {
 			batch, err := sellerBatch(ctx, tx, sql, sellerID)
 			if err != nil {

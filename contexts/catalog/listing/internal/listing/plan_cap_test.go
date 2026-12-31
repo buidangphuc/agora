@@ -45,7 +45,7 @@ func newCapEnv(seller string, statuses []string, maxListings int64) *capEnv {
 	seed := []store.Listing{{ID: "other-1", Title: "other", Currency: "VND", Status: "published", SellerID: "someone-else"}}
 	for i, st := range statuses {
 		seed = append(seed, store.Listing{
-			ID: fmt.Sprintf("%s-%d", seller, i), Title: "t", Currency: "VND", Status: st, SellerID: seller,
+			ID: fmt.Sprintf("%s-%d", seller, i), Title: "t", Currency: "VND", Status: store.ListingStatus(st), SellerID: seller,
 		})
 	}
 	repo := storetest.NewInMemoryListingRepository(seed...)

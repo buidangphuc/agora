@@ -66,11 +66,11 @@ func TestSharedListingEventsReachTheRightDocument(t *testing.T) {
 	}
 	want := map[string]string{
 		"created draft":          upsert("draft", `,"created_at":1700000000000`),
-		"submitted for review":   upsert("unspecified", ""),
+		"submitted for review":   upsert("pending_review", ""),
 		"approved":               upsert("published", ""),
 		"rejected":               upsert("rejected", ""),
-		"banned":                 upsert("unspecified", ""),
-		"held":                   upsert("unspecified", ""),
+		"banned":                 upsert("banned", ""),
+		"held":                   upsert("held", ""),
 		"deleted":                `delete "L-1" ` + version,
 		"base stock reserved":    `stock "L-1" 3 ` + version,
 		"variant stock reserved": `stock+variants "L-1" 5 ` + version + ` [{"id":"V-2","stock":0}]`,
