@@ -80,23 +80,6 @@ func (r *PostgresOrderRepository) UpdateOrderStatusFrom(ctx context.Context, id 
 	return o, nil
 }
 
-func (r *PostgresOrderRepository) ShipOrder(ctx context.Context, id string, allowedFrom []OrderStatus, s Shipment) (Order, Shipment, error) {
-	tx, err := r.pool.Begin(ctx)
-	if err != nil {
-		return Order{}, Shipment{}, fmt.Errorf("begin tx: %w", err)
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-
-	o, err := r.updateStatusTx(ctx, tx, id, OrderStatusShipped, allowedFrom, s.TrackingCode, newStatusConfig(nil), &s)
-	if err != nil {
-		return Order{}, Shipment{}, err
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return Order{}, Shipment{}, fmt.Errorf("commit tx: %w", err)
-	}
-	return o, s, nil
-}
-
 func (r *PostgresOrderRepository) updateStatusTx(ctx context.Context, tx pgx.Tx, id string, to OrderStatus, allowedFrom []OrderStatus, trackingNumber string, cfg statusConfig, ship *Shipment) (Order, error) {
 	// The status condition is decided by this UPDATE itself (row lock), never by
 	// an earlier read. paid_at is recorded by the move to Paid and nothing else.
@@ -227,29 +210,6 @@ func (r *PostgresOrderRepository) writeCompleted(ctx context.Context, tx pgx.Tx,
 	row, err := r.completedOutbox(o)
 	if err != nil {
 		return fmt.Errorf("build order completed outbox row: %w", err)
-	}
-	return r.outbox.EnqueueTx(ctx, tx, row)
-}
-
-func (r *PostgresOrderRepository) writeShipped(ctx context.Context, tx pgx.Tx, o Order, ship *Shipment) error {
-	s := Shipment{ID: o.ID, Status: ShipmentStatusPending, CreatedAt: time.Now(), TrackingCode: o.TrackingNumber}
-	if o.ShippedAt != nil {
-		s.CreatedAt = *o.ShippedAt
-	}
-	if ship != nil {
-		if err := insertShipmentTx(ctx, tx, ship); err != nil {
-			return err
-		}
-		ship.BuyerID, ship.SellerID = o.BuyerID, o.SellerID
-		s = *ship
-	}
-	s.OrderID, s.BuyerID, s.SellerID = o.ID, o.BuyerID, o.SellerID
-	if r.shippedOutbox == nil {
-		return nil
-	}
-	row, err := r.shippedOutbox(s)
-	if err != nil {
-		return fmt.Errorf("build order shipped outbox row: %w", err)
 	}
 	return r.outbox.EnqueueTx(ctx, tx, row)
 }

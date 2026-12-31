@@ -12,7 +12,6 @@ import (
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/upstream"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
-	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
 var (
@@ -174,61 +173,6 @@ func (s *OrderService) HasCompletedOrder(ctx context.Context, buyerID string) (b
 
 func (s *OrderService) ListSellerOrders(ctx context.Context, sellerID string, f store.SellerOrdersFilter) (store.SellerOrdersResult, error) {
 	return s.orderRepo.ListSellerOrders(ctx, sellerID, f)
-}
-
-// UpdateOrderStatus applies a status change requested through the
-// UpdateOrderStatus RPC by an actor class (the handler resolves it: the order's
-// seller, or an admin acting as seller). Cancelling is never possible here (it
-// goes through CancelOrder so stock is released). Shipping creates the shipment
-// like CreateShipment, with no carrier: the caller names none. A target the class may never
-// request is ErrActorForbidden; a permitted target from the wrong status is
-// ErrInvalidStatus, decided by the compare-and-set write itself.
-func (s *OrderService) UpdateOrderStatus(ctx context.Context, id string, actor Actor, to store.OrderStatus, trackingNumber string) (store.Order, error) {
-	if to == store.OrderStatusCancelled {
-		return store.Order{}, ErrActorForbidden
-	}
-	// Buyer and system rows exist for ConfirmReceipt and the sweep; this RPC
-	// resolves only the seller and admin classes.
-	if actor == ActorBuyer || actor == ActorSystem {
-		return store.Order{}, ErrActorForbidden
-	}
-	from := AllowedFrom(to, actor)
-	if len(from) == 0 {
-		return store.Order{}, ErrActorForbidden
-	}
-	var updated store.Order
-	var err error
-	if to == store.OrderStatusShipped {
-		updated, _, err = s.shipOrder(ctx, id, "", trackingNumber, from)
-	} else {
-		updated, err = s.orderRepo.UpdateOrderStatusFrom(ctx, id, to, from, trackingNumber,
-			store.WithCompletedBy(int32(orderv1.CompletedBy_COMPLETED_BY_SELLER)))
-	}
-	if errors.Is(err, store.ErrStatusConflict) {
-		return store.Order{}, fmt.Errorf("%w: order cannot move to %v from its current status", ErrInvalidStatus, to)
-	}
-	if err == nil && to == store.OrderStatusCompleted {
-		s.settleVoucherInline(ctx, updated)
-	}
-	return updated, err
-}
-
-// ConfirmReceipt completes a Shipped order on the buyer's behalf. The caller
-// (handler) has already checked the principal is the order's buyer. The
-// compare-and-set from Shipped is the single winner, so concurrent confirms emit
-// one OrderCompleted; every loser gets ErrInvalidStatus. An open return does not
-// block completion.
-func (s *OrderService) ConfirmReceipt(ctx context.Context, id string) (store.Order, error) {
-	updated, err := s.orderRepo.UpdateOrderStatusFrom(ctx, id, store.OrderStatusCompleted,
-		AllowedFrom(store.OrderStatusCompleted, ActorBuyer), "",
-		store.WithCompletedBy(int32(orderv1.CompletedBy_COMPLETED_BY_BUYER)))
-	if errors.Is(err, store.ErrStatusConflict) {
-		return store.Order{}, fmt.Errorf("%w: order is not shipped", ErrInvalidStatus)
-	}
-	if err == nil {
-		s.settleVoucherInline(ctx, updated)
-	}
-	return updated, err
 }
 
 type userObligationsStore interface {

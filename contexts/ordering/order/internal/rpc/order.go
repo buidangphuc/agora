@@ -204,32 +204,6 @@ func (h *OrderHandler) UpdateOrderStatus(ctx context.Context, req *orderv1.Updat
 	return &orderv1.UpdateOrderStatusResponse{Order: toWireOrder(updated)}, nil
 }
 
-// ConfirmReceipt lets the order's buyer (only) complete a Shipped order.
-func (h *OrderHandler) ConfirmReceipt(ctx context.Context, req *orderv1.ConfirmReceiptRequest) (*orderv1.ConfirmReceiptResponse, error) {
-	principal, err := auth.RequirePrincipal(ctx)
-	if err != nil {
-		return nil, err
-	}
-	if req.GetId() == "" {
-		return nil, status.Error(codes.InvalidArgument, "order id is required")
-	}
-	existing, err := h.svc.GetOrder(ctx, req.GetId())
-	if err != nil {
-		if errors.Is(err, store.ErrOrderNotFound) {
-			return nil, status.Error(codes.NotFound, "order not found")
-		}
-		return nil, h.fail(ctx, err)
-	}
-	if existing.BuyerID != principal.ID {
-		return nil, status.Error(codes.PermissionDenied, "only the buyer can confirm receipt")
-	}
-	done, err := h.svc.ConfirmReceipt(ctx, req.GetId())
-	if err != nil {
-		return nil, h.fail(ctx, err, statusRefusal("order is not shipped"))
-	}
-	return &orderv1.ConfirmReceiptResponse{Order: toWireOrder(done)}, nil
-}
-
 func (h *OrderHandler) CancelOrder(ctx context.Context, req *orderv1.CancelOrderRequest) (*orderv1.CancelOrderResponse, error) {
 	principal, err := auth.RequirePrincipal(ctx)
 	if err != nil {

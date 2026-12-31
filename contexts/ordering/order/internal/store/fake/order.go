@@ -217,22 +217,6 @@ func (r *InMemoryOrderRepository) UpdateOrderStatusFrom(_ context.Context, id st
 	return r.updateStatusLocked(id, to, allowedFrom, trackingNumber, store.ResolveStatusOptions(opts...))
 }
 
-func (r *InMemoryOrderRepository) ShipOrder(_ context.Context, id string, allowedFrom []store.OrderStatus, s store.Shipment) (store.Order, store.Shipment, error) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	r.ships.mu.Lock()
-	defer r.ships.mu.Unlock()
-	if r.ships.hasTrackingCodeLocked(s.TrackingCode) {
-		return store.Order{}, store.Shipment{}, store.ErrDuplicateTrackingCode
-	}
-	o, err := r.updateStatusLocked(id, store.OrderStatusShipped, allowedFrom, s.TrackingCode, store.ResolveStatusOptions())
-	if err != nil {
-		return store.Order{}, store.Shipment{}, err
-	}
-	s.OrderID, s.BuyerID, s.SellerID = o.ID, o.BuyerID, o.SellerID
-	return o, r.ships.insertLocked(s), nil
-}
-
 func (r *InMemoryOrderRepository) updateStatusLocked(id string, to store.OrderStatus, allowedFrom []store.OrderStatus, trackingNumber string, cfg store.StatusSettings) (store.Order, error) {
 	o, ok := r.orders[id]
 	if !ok {
