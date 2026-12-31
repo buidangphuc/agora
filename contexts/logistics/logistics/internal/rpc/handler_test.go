@@ -16,6 +16,7 @@ import (
 	logisticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/logistics/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/idempotency"
 	"github.com/buidangphuc/agora/packages/go/pkg/config"
 	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
 	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
@@ -200,8 +201,10 @@ func TestBadMovesAreRefusedBeforeTheAudit(t *testing.T) {
 	long.Note = strings.Repeat("ă", 201)
 	noKey := move(p, pickedUp, 1)
 	noKey.RequestKey = ""
+	longKey := move(p, pickedUp, 1)
+	longKey.RequestKey = strings.Repeat("k", idempotency.MaxLen+1)
 	for name, req := range map[string]*logisticsv1.MoveParcelRequest{
-		"long note": long, "no key": noKey, "no state": move(p, 0, 1), "unknown state": move(p, 99, 1),
+		"long key": longKey, "long note": long, "no key": noKey, "no state": move(p, 0, 1), "unknown state": move(p, 99, 1),
 	} {
 		if _, err := f.h.MoveParcel(admin(), req); code(err) != codes.InvalidArgument {
 			t.Errorf("%s: %v", name, err)

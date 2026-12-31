@@ -2,6 +2,8 @@ package store_test
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"slices"
@@ -289,6 +291,45 @@ func TestErasureHashesTheUserEverywhere(t *testing.T) {
 	}
 	if count(t, pool, "erased_users") != 0 || count(t, pool, "processed_events") != 0 {
 		t.Fatal("purge left rows")
+	}
+}
+
+func TestAMoveWaitsForTheErasureOfItsActor(t *testing.T) {
+	s, pool := open(t)
+	ctx := context.Background()
+	p := create(t, s)
+	move := command(p.Code, parcel.PickedUp, 1)
+	move.ActorID = "staff-erased-during-the-move"
+	erasure, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = erasure.Rollback(ctx) }()
+	sum := sha256.Sum256([]byte(move.ActorID))
+	if _, err := erasure.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, "logistics-user:"+move.ActorID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := erasure.Exec(ctx, `INSERT INTO erased_users (user_hash, erased_at) VALUES ($1, now())`, hex.EncodeToString(sum[:])); err != nil {
+		t.Fatal(err)
+	}
+	moved := make(chan error, 1)
+	go func() {
+		_, err := s.Move(ctx, move)
+		moved <- err
+	}()
+	select {
+	case err := <-moved:
+		t.Fatalf("Move did not wait for the erasure: %v", err)
+	case <-time.After(500 * time.Millisecond):
+	}
+	if err := erasure.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-moved; err != nil {
+		t.Fatal(err)
+	}
+	if count(t, pool, "parcel_events WHERE actor_id = $1", move.ActorID) != 0 {
+		t.Fatal("the id of an erased actor is stored")
 	}
 }
 
