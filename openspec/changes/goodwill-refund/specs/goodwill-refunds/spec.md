@@ -2,7 +2,7 @@
 
 ### Requirement: Order decides a goodwill refund like every other undo
 
-`order` SHALL decide a goodwill refund under the lock of the order row and write one undo `rpc:<refund_id>` of kind GOODWILL with `UndoDecided` in the same transaction. The caller names the goods and the shipping to give back; the parts SHALL come from `undocalc`. The goods and the shipping SHALL each be at most what is left of them without the amounts of the returns that are PENDING or APPROVED, and of an order without a paid time also of those that are REJECTED, else the call SHALL fail with `FAILED_PRECONDITION`, reason `REFUND_ABOVE_REST` and both rests. The buyer SHALL have paid: the order has a paid time and is PAID, SHIPPED or COMPLETED, or it has none and is COMPLETED, else the reason is `ORDER_NOT_REFUNDABLE`. A refund of a PAID order that would leave all its goods undone, or nothing of an order whose vouchers paid all goods, SHALL fail with the reason `CANCEL_ORDER_INSTEAD`. A goodwill refund SHALL leave all goods undone only when goods were paid and the goods undone reach them; then the sold count SHALL fall as after a return. When vouchers paid all goods, no goodwill refund SHALL set `all_goods_undone` or take the voucher part of the goods back, because the buyer keeps the goods. A goodwill refund SHALL have no time limit and SHALL give no voucher back.
+`order` SHALL decide a goodwill refund under the lock of the order row and write one undo `rpc:<refund_id>` of kind GOODWILL with `UndoDecided` in the same transaction. The caller names the goods and the shipping to give back; the parts SHALL come from `undocalc`. The goods and the shipping SHALL each be at most what is left of them without the amounts of the returns that are PENDING or APPROVED; of an order without a paid time each SHALL also be at most what is left without the largest return that is REJECTED, so that claims for the same goods are not reserved twice; else the call SHALL fail with `FAILED_PRECONDITION`, reason `REFUND_ABOVE_REST` and both rests. The buyer SHALL have paid: the order has a paid time and is PAID, SHIPPED or COMPLETED, or it has none and is COMPLETED, else the reason is `ORDER_NOT_REFUNDABLE`. A refund of a PAID order that would leave all its goods undone, or nothing of an order whose vouchers paid all goods, SHALL fail with the reason `CANCEL_ORDER_INSTEAD`. A goodwill refund SHALL leave all goods undone only when goods were paid and the goods undone reach them; then the sold count SHALL fall as after a return. When vouchers paid all goods, no goodwill refund SHALL set `all_goods_undone` or take the voucher part of the goods back, because the buyer keeps the goods. A goodwill refund SHALL have no time limit and SHALL give no voucher back.
 
 #### Scenario: Goodwill: A part of an order is given back
 
@@ -16,6 +16,12 @@
 - **WHEN** a return of 300000 of the untouched order waits for its answer, and staff refund 97001 of the goods, then 97000 with the shipping of 32000
 - **THEN** the first fails with `REFUND_ABOVE_REST`, `goods_left` 97000 and `shipping_left` 32000, the second succeeds, and the return can still be decided in full
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/goodwill_test.go` `TestAGoodwillRefundCannotTakeTheValueOfAnOpenReturn`
+
+#### Scenario: Goodwill: Claims of the same goods are reserved once
+
+- **WHEN** a completed cash order of 500000 has a claim of 300000 rejected and a second claim of 300000 rejected or still open, and the seller refunds 200001 and then 200000 of the goods
+- **THEN** the first fails with `REFUND_ABOVE_REST` and `goods_left` 200000 and the second succeeds
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/goodwill_test.go` `TestAClaimAskedAgainAfterARejectionIsReservedOnce`
 
 #### Scenario: Goodwill: A full refund before shipping is refused
 

@@ -220,13 +220,16 @@ func (w undoWriter) decideUndo(ctx context.Context, tx pgx.Tx, o Order, ask Undo
 }
 
 func reservedAmounts(ctx context.Context, tx pgx.Tx, orderID, exceptReturnID string, also ...ReturnStatus) (goods, shipping int64, err error) {
-	statuses := []int32{int32(ReturnStatusPending), int32(ReturnStatusApproved)}
+	open := []int32{int32(ReturnStatusPending), int32(ReturnStatusApproved)}
+	largest := []int32{}
 	for _, s := range also {
-		statuses = append(statuses, int32(s))
+		largest = append(largest, int32(s))
 	}
-	if err := tx.QueryRow(ctx, `SELECT COALESCE(SUM(goods_amount), 0)::BIGINT, COALESCE(SUM(shipping_amount), 0)::BIGINT
-		FROM order_returns WHERE order_id = $1 AND id <> $2 AND status = ANY($3)`,
-		orderID, exceptReturnID, statuses).Scan(&goods, &shipping); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT
+		GREATEST(COALESCE(SUM(goods_amount) FILTER (WHERE status = ANY($3)), 0), COALESCE(MAX(goods_amount) FILTER (WHERE status = ANY($4)), 0))::BIGINT,
+		GREATEST(COALESCE(SUM(shipping_amount) FILTER (WHERE status = ANY($3)), 0), COALESCE(MAX(shipping_amount) FILTER (WHERE status = ANY($4)), 0))::BIGINT
+		FROM order_returns WHERE order_id = $1 AND id <> $2`,
+		orderID, exceptReturnID, open, largest).Scan(&goods, &shipping); err != nil {
 		return 0, 0, fmt.Errorf("sum the open returns of order %q: %w", orderID, err)
 	}
 	return goods, shipping, nil

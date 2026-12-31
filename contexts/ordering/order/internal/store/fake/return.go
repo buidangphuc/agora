@@ -90,13 +90,19 @@ func (r *InMemoryReturnRepository) CreateReturnCapped(ctx context.Context, ret s
 }
 
 func (r *InMemoryReturnRepository) reserved(orderID, exceptID string, also ...store.ReturnStatus) (goods, shipping int64) {
+	var largestGoods, largestShipping int64
 	for _, other := range r.returns {
-		if other.OrderID == orderID && other.ID != exceptID &&
-			(other.Status == store.ReturnStatusPending || other.Status == store.ReturnStatusApproved || slices.Contains(also, other.Status)) {
+		if other.OrderID != orderID || other.ID == exceptID {
+			continue
+		}
+		switch {
+		case other.Status == store.ReturnStatusPending || other.Status == store.ReturnStatusApproved:
 			goods, shipping = goods+other.GoodsAmount, shipping+other.ShippingAmount
+		case slices.Contains(also, other.Status):
+			largestGoods, largestShipping = max(largestGoods, other.GoodsAmount), max(largestShipping, other.ShippingAmount)
 		}
 	}
-	return goods, shipping
+	return max(goods, largestGoods), max(shipping, largestShipping)
 }
 
 func (r *InMemoryReturnRepository) GetReturn(_ context.Context, id string) (store.OrderReturn, error) {

@@ -13609,6 +13609,23 @@ features:
         - "contexts/ordering/order/internal/store/goodwill_test.go::TestAGoodwillRefundCannotTakeTheValueOfAnOpenReturn"
     notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: order.goodwill-refunds.goodwill-claims-of-the-same-goods-are-reserved-once
+    title: "Goodwill: Claims of the same goods are reserved once"
+    persona: seller
+    priority: P1
+    summary: "Goodwill: Claims of the same goods are reserved once (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When a completed cash order of 500000 has a claim of 300000 rejected and a second claim of 300000 rejected or still open, and the seller refunds 200001 and then 200000 of the goods"
+      - "Then the first fails with `REFUND_ABOVE_REST` and `goods_left` 200000 and the second succeeds"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/goodwill_test.go::TestAClaimAskedAgainAfterARejectionIsReservedOnce"
+    notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
+
   - id: order.goodwill-refunds.goodwill-a-full-refund-before-shipping-is-refused
     title: "Goodwill: A full refund before shipping is refused"
     persona: seller
