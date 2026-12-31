@@ -326,6 +326,37 @@ func TestSellerAndStaffCannotComplete(t *testing.T) {
 	}
 }
 
+func TestReceiptNeedsADelivery(t *testing.T) {
+	r := newParcelRig(t)
+	o := r.onTheRoad(t, store.Order{SellerID: "s1", PaymentMethod: store.CodPaymentMethod})
+	if _, err := r.svc.ConfirmReceipt(t.Context(), o.ID); !errors.Is(err, store.ErrOrderNotDelivered) {
+		t.Fatalf("receipt on the road = %v, want ErrOrderNotDelivered", err)
+	}
+	deliver(t, r.orders, o.ID)
+	if got, err := r.svc.ConfirmReceipt(t.Context(), o.ID); err != nil || got.Status != store.OrderStatusCompleted {
+		t.Fatalf("receipt after the delivery = %v, %v", got.Status, err)
+	}
+	if _, err := r.svc.ConfirmReceipt(t.Context(), o.ID); !errors.Is(err, order.ErrInvalidStatus) {
+		t.Fatalf("second receipt = %v, want ErrInvalidStatus", err)
+	}
+}
+
+func TestAReturnNeedsADelivery(t *testing.T) {
+	r := newParcelRig(t)
+	o := r.onTheRoad(t, store.Order{SellerID: "s1", PaymentMethod: onlineMethod})
+	ask := func() error {
+		_, err := r.svc.CreateReturnRequest(t.Context(), o.BuyerID, o.ID, "broken", 1000, orderv1.ReturnReason_RETURN_REASON_UNSPECIFIED)
+		return err
+	}
+	if err := ask(); !errors.Is(err, store.ErrOrderNotDelivered) {
+		t.Fatalf("a return on the road = %v, want ErrOrderNotDelivered", err)
+	}
+	deliver(t, r.orders, o.ID)
+	if err := ask(); err != nil {
+		t.Fatalf("a return of a delivered order = %v", err)
+	}
+}
+
 func TestOneOfTwoRacingWritesWins(t *testing.T) {
 	r := newParcelRig(t)
 	race := func(a, b func()) {

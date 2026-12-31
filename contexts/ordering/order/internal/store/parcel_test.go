@@ -144,6 +144,86 @@ func TestOnlyAHandOverThatHangsIsForceCancelled(t *testing.T) {
 	}
 }
 
+func TestAReturnNeedsADelivery(t *testing.T) {
+	r := newUndoRig(t)
+	ctx := t.Context()
+	ask := func(returns store.ReturnRepository, o store.Order) error {
+		_, err := returns.CreateReturnCapped(ctx, store.OrderReturn{OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID, Reason: "x", RefundAmount: 100}, time.Now())
+		return err
+	}
+	o := r.ship(r.order(true))
+	if err := ask(r.returns, o); !errors.Is(err, store.ErrOrderNotDelivered) {
+		t.Errorf("a return on the road = %v, want ErrOrderNotDelivered", err)
+	}
+	deliver(t, r.orders, o.ID)
+	if err := ask(r.returns, o); err != nil {
+		t.Errorf("a return of a delivered order = %v", err)
+	}
+
+	orders, returns := sweepStores()
+	returns.SetOrderSource(orders)
+	mem, err := orders.CreateOrder(ctx, store.Order{BuyerID: "b", SellerID: "s", TotalAmount: 1000, Currency: "VND"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := ask(returns, mem); !errors.Is(err, store.ErrOrderNotReturnable) {
+		t.Errorf("a return of a placed order in memory = %v, want ErrOrderNotReturnable", err)
+	}
+	if mem, err = orders.UpdateOrderStatusFrom(ctx, mem.ID, store.OrderStatusShipped, []store.OrderStatus{store.OrderStatusPending}, "TRK-m"); err != nil {
+		t.Fatal(err)
+	}
+	if err := ask(returns, mem); !errors.Is(err, store.ErrOrderNotDelivered) {
+		t.Errorf("a return on the road in memory = %v, want ErrOrderNotDelivered", err)
+	}
+	deliver(t, orders, mem.ID)
+	if err := ask(returns, mem); err != nil {
+		t.Errorf("a return of a delivered order in memory = %v", err)
+	}
+}
+
+func TestACashGoodwillNeedsADelivery(t *testing.T) {
+	r := newUndoRig(t)
+	cod := func(o *store.Order) { o.PaymentMethod = store.CodPaymentMethod }
+	for name, tc := range map[string]struct {
+		status    store.OrderStatus
+		delivered bool
+		want      error
+	}{
+		"shipped":             {store.OrderStatusShipped, false, store.ErrOrderNotRefundable},
+		"shipped, delivered":  {store.OrderStatusShipped, true, nil},
+		"completed":           {store.OrderStatusCompleted, false, store.ErrOrderNotRefundable},
+		"completed delivered": {store.OrderStatusCompleted, true, nil},
+	} {
+		o := r.ship(r.order(false, cod))
+		if tc.delivered {
+			deliver(t, r.orders, o.ID)
+		}
+		if _, err := r.pool.Exec(t.Context(), `UPDATE orders SET status = $2 WHERE id = $1`, o.ID, int32(tc.status)); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := r.goodwill(o.ID, uid("k"), 100, 0); !errors.Is(err, tc.want) {
+			t.Errorf("%s: err = %v, want %v", name, err, tc.want)
+		}
+	}
+}
+
+func TestTheSweepAsksForTheDelivery(t *testing.T) {
+	r := newUndoRig(t)
+	o := r.ship(r.order(true))
+	if _, err := r.pool.Exec(t.Context(), `UPDATE orders SET auto_complete_at = now() - interval '1 day' WHERE id = $1`, o.ID); err != nil {
+		t.Fatal(err)
+	}
+	due, err := r.orders.ListAutoCompletable(t.Context(), time.Now(), 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, got := range due {
+		if got.ID == o.ID {
+			t.Fatal("an order on the road is due for completion")
+		}
+	}
+}
+
 type deliveries interface {
 	MarkDelivered(ctx context.Context, orderID, code string, at time.Time) (bool, error)
 }
