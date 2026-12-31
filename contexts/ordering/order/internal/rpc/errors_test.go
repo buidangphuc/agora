@@ -11,8 +11,8 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/buidangphuc/agora/contexts/ordering/order/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/order"
+	"github.com/buidangphuc/agora/contexts/ordering/order/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store/fake"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/upstream/upstreamtest"

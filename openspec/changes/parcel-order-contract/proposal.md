@@ -16,14 +16,15 @@ The order has to follow its parcel: it is delivered, fails, comes back or is los
 - `order-lifecycle-contract`: `auto_complete_at` counts from `delivered_at`.
 - `logistics-contract`: the codes and reasons of the notices.
 - `typed-app-values`: the words of the notices.
+- `order-service-runtime`: the refusal reasons of a hand-over and of an early receipt.
 
 ## Impact
 
-`contracts`, `packages/web/contract`, a test of `notification`.
+`contracts`, `packages/web/contract`, a test of `notification`, the refusal table of `order` and the three apps.
 
 ## Non-goals
 
-- No service sends the new codes or values yet.
+- No service sends the new codes, values or refusal reasons yet.
 
 ## Non-functional requirements
 
@@ -37,6 +38,7 @@ internal: codes, tracking codes and amounts. No personal data is added.
 
 | Asset | Threat (STRIDE) | Mitigation |
 |---|---|---|
+| Refusal reason | Information disclosure: a reason or its log carries user text | The three reasons are fixed names on errors without user input |
 | Words of a notice | Information disclosure: a notice carries typed or personal text | The new parameters are enums and a system tracking code |
 | Claim of a buyer | Tampering: a closed claim is disputed again | `RETURN_STATUS_CLOSED` is its own value and not REJECTED |
 

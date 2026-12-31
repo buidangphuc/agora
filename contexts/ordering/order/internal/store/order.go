@@ -24,6 +24,8 @@ var ErrOrderNotFound = errors.New("order not found")
 // is no longer in one of the allowed source statuses at the moment of the write.
 var ErrStatusConflict = errors.New("order status changed concurrently")
 
+var ErrOrderNotDelivered = errors.New("the order is not delivered yet")
+
 type OrderStatus int32
 
 const (

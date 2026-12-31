@@ -12548,11 +12548,25 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When a seller ships with a tracking code that is in use, or ships a cancelled order"
-      - "Then the calls fail with reasons `TRACKING_CODE_TAKEN` and `ORDER_STATUS_NOT_ALLOWED`"
+      - "When a seller ships a cancelled order"
+      - "Then the call fails with reason `ORDER_STATUS_NOT_ALLOWED`"
     tags: [order, unit]
     status: not-testable
     notes: "order-refusal-reasons (order-service-runtime): VERIFIED BY order `internal/rpc` `TestShipmentRefusalsCarryAReason`. Unit level; no e2e scenario."
+
+  - id: order-service-runtime.refusal-reasons-hand-over-and-receipt-refusals-name-their-cause
+    title: "Refusal reasons: hand-over and receipt refusals name their cause"
+    persona: seller
+    priority: P1
+    summary: "Refusal reasons: hand-over and receipt refusals name their cause (change parcel-order-contract)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a typed tracking code is refused, the place an order is sent from is not known, or a receipt is confirmed before the parcel is delivered"
+      - "Then the status carries `TRACKING_CODE_NOT_ACCEPTED`, `SHIP_FROM_UNKNOWN` or `ORDER_NOT_DELIVERED`"
+    tags: [order, unit]
+    status: not-testable
+    notes: "parcel-order-contract (order-service-runtime): VERIFIED BY order `internal/rpc` `TestHandOverAndReceiptRefusalsCarryAReason`. Unit level; no e2e scenario."
 
   - id: order-service-runtime.refusal-reasons-cart-refusals-name-their-cause
     title: "Refusal reasons: cart refusals name their cause"
