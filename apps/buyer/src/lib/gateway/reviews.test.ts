@@ -57,6 +57,18 @@ describe("reviews gateway wrapper", () => {
     expect(res).toMatchObject({ id: "r1", userName: "Người mua", rating: 5 });
   });
 
+  it("names an erased author as deleted", async () => {
+    stubEngagement({
+      createReview: vi
+        .fn()
+        .mockResolvedValue({
+          review: { ...protoReview, authorErased: true },
+        }),
+    });
+    const res = await createReview("l1", 5, "great");
+    expect(res.userName).toBe("Người dùng đã xóa");
+  });
+
   it("maps the reply of the shop, and none when there is none", async () => {
     stubEngagement({
       listReviews: vi.fn().mockResolvedValue({
