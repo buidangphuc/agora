@@ -11,7 +11,7 @@ import yaml
 from envlib import builds, compose, core, e2e, ports, seed, state
 from envlib.builds import gen_stubs  # noqa: F401
 from envlib.core import REPO, run, unit_map  # noqa: F401
-from envlib.cluster import kube, push_image  # noqa: F401
+from envlib.cluster import REGISTRY, image_exists, images_lock, kube, push_image, registry  # noqa: F401
 
 
 def cmd_plan(a, overlays=None):

@@ -10,6 +10,7 @@ import sys
 import tarfile
 import tempfile
 import time
+import urllib.error
 from pathlib import Path
 
 import yaml
@@ -589,6 +590,7 @@ def promote(env, names, root=ae.REPO, timeout=240):
         docs = {name: copy_of(root, trees[doc["commit"]], env, name, doc, built[name]) for name, doc in found.items()}
         for name, doc in docs.items():
             check_settings(trees[doc["commit"]], env, [s["name"] for s in doc["services"]], next_step(env, name, doc))
+        need_images(env, docs)
         need_contracts(root, env, docs)
         services = [s["name"] for doc in docs.values() for s in doc["services"]]
         on = need_stores(env, names, timeout)
@@ -602,6 +604,19 @@ def promote(env, names, root=ae.REPO, timeout=240):
     if not on:
         need_clean(root, env, services, False)
     finish(root, env, docs, f"promote {' '.join(docs)}", timeout, bases, e2e=True)
+
+
+def need_images(env, docs):
+    try:
+        for name, doc in docs.items():
+            for service in doc.get("services", []):
+                own, migration = f"{env}/agora-{service['name']}", f"{env}/agora-{name}-migrations"
+                for repos, tag in (((own,), service["tag"]), ((own, migration), service["migrateTag"])):
+                    if not any(ae.image_exists(repo, tag) for repo in repos):
+                        sys.exit(f"deploy: {repos[-1]}:{tag} is not in the registry, which keeps the running image, one older one and the newest build; nothing was released. "
+                                 "Release the newest build, or revert the change on main: the CI builds and releases it")
+    except urllib.error.URLError as e:
+        print(f"deploy: warning: the registry does not answer ({e}), so nobody looked whether the images are there", flush=True)
 
 
 def deploy(env, names, root=ae.REPO, timeout=240, may_switch=True, e2e=True):
@@ -621,6 +636,7 @@ def deploy(env, names, root=ae.REPO, timeout=240, may_switch=True, e2e=True):
     commit = gitea.run(["git", "rev-parse", "HEAD"], cwd=root).stdout.strip()
     bases = gitea.read(lambda tree: {name: next(healthy(history(tree, env, name)), None) for name in names})
     built = green(root, env, {name: found for name, found in plan.items() if found})
+    need_images(env, {name: {"services": [{"name": s, **built[s]} for s in found]} for name, found in plan.items()})
     add_secrets(root, env)
     gitea.publish(root)
     prepare(env, names, timeout, may_switch)
@@ -659,6 +675,7 @@ def rollback(env, names, root=ae.REPO, timeout=240):
 
     docs = gitea.read(find)
     services = [s["name"] for doc in docs.values() for s in doc.get("services", [])]
+    need_images(env, docs)
     need_contracts(root, env, docs, " --rollback")
     if on:
         need_clean(root, env, services, PLATFORM in names)
@@ -691,7 +708,8 @@ def main(argv=None):
     if args.running:
         switch(args.env, args.running == "on", timeout=args.timeout)
         return
-    (rollback if args.rollback else deploy)(args.env, names, timeout=args.timeout)
+    with ae.images_lock():
+        (rollback if args.rollback else deploy)(args.env, names, timeout=args.timeout)
 
 
 if __name__ == "__main__":

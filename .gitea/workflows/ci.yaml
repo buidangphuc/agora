@@ -164,3 +164,8 @@ jobs:
         run: |
           cd ~/"$CHECKOUT"
           uv run --no-project --with pyyaml python tools/devenv/pipeline.py auto dev
+      - name: keep one older image of every service
+        if: ${{ always() }}
+        run: |
+          cd ~/"$CHECKOUT"
+          uv run --no-project --with pyyaml python tools/devenv/old_images.py clean
