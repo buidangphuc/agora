@@ -12,7 +12,7 @@ Needs `transfer-answers` and `order-reads-answers`, merged. One after another.
 
 ## 3. Removal
 
-- [ ] 3.1 Migration `0009_old_books` up and down (integration, `store/schema_pg_test.go`); `LedgerEntryID` leaves the Go types
+- [ ] 3.1 Migration `0010_old_books` up and down (integration, `store/schema_pg_test.go`); `LedgerEntryID` leaves the Go types
 - [ ] 3.2 `order`: `store/order_money.go`, `rpc/order_money.go` without the two lists
 - [ ] 3.3 The contract as in the design; `make proto`; `buf breaking`; the descriptor tests that pin removed names; the apps without LEGACY
 - [ ] 3.4 `e2e`: no step reads or writes a removed table; `pytest --collect-only`

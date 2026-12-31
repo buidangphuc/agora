@@ -20,7 +20,7 @@ None.
 
 ## Impact
 
-`contexts/payment/payment/internal/store` (`LedgerEntryID`), `contexts/payment/migrations/payment/0009_old_books`, `contracts/platform/{order,payment}/v1`, `contracts/buf.yaml`, `contexts/ordering/order` (`store/order_money.go`, `rpc/order_money.go`), `packages/web/contract`, the three apps (the word of the source LEGACY), `docs`, `e2e`.
+`contexts/payment/payment/internal/store` (`LedgerEntryID`), `contexts/payment/migrations/payment/0010_old_books`, `contracts/platform/{order,payment}/v1`, `contracts/buf.yaml`, `contexts/ordering/order` (`store/order_money.go`, `rpc/order_money.go`), `packages/web/contract`, the three apps (the word of the source LEGACY), `docs`, `e2e`.
 
 ## Non-goals
 

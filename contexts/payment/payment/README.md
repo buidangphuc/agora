@@ -109,7 +109,7 @@ entries sum to 0: `books.Write` is the one writer, it stores a batch once under 
 (`sale:`, `undo:`, `payout:`, `fee:subscription:`, `<undo_id>:compensation…`), refuses the same key with other content, and a
 deferred trigger refuses a commit that leaves a batch with another sum. `payment_undos` keeps one row per undo. Migration
 `0007_books` also adds the column `provider_refunds.bank_reference`; `0008_refund_by_hand` requires it for a refund paid by hand
-(`NOT VALID`, so older rows stay).
+(`NOT VALID`, so older rows stay). `0009_claim_indexes` puts the state first in the indexes of the receipt and transfer claims.
 `internal/store/fake/books.go` is the same ledger in memory.
 
 ### Seller settlement credit (`internal/settlement`)
@@ -221,7 +221,7 @@ refusal names neither an amount nor a date. Release order: `payment` before `ord
 ## Data
 
 PostgreSQL database `payment_db` (compose: shared `postgres:5432`, role `payment_app`, which reads and writes rows only).
-The migrations `0001_init` to `0007_books` in `contexts/payment/migrations/payment` (golang-migrate) create the schema. Compose applies it
+The migrations `0001_init` to `0009_claim_indexes` in `contexts/payment/migrations/payment` (golang-migrate) create the schema. Compose applies it
 with the one-shot `payment-migrate` job (the image `agora-payment-migrations`), which the service depends on.
 The service never migrates at startup.
 

@@ -51,6 +51,10 @@ The booking of an undo writes its row by id, so it waits for a sweep that holds 
 | the provider confirms | version 3: PAID | the refund reads SUCCEEDED |
 | 392000 arrive once more | unchanged | goes back as money that fits no order |
 
+## Claim indexes
+
+The claims pass the open states as parameters, so an index with `WHERE status = ...` cannot serve a generic plan. Migration `0009_claim_indexes` replaces `provider_receipts_open_idx` with `(status, next_try_at)` and `provider_refunds_due_idx` with `(status, next_try_at, id)`. The claim of receipts updates by `ctid`, so that its outer read does not scan the table. `TestTheClaimsReadOnlyTheOpenRows` explains both claims.
+
 ## Gauge
 
 `payment.unmatched_refunds_failed` (`marketplace_payment_unmatched_refunds_failed`): FAILED transfers that no undo points to. The others are STUCK undos, which `order` counts. The alert rule is written by `order-reads-answers`.

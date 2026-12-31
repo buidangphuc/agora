@@ -4,7 +4,7 @@
 
 The migration also closes the open items of the two rules that no longer exist.
 
-## Migration `contexts/payment/migrations/payment/0009_old_books.up.sql`
+## Migration `contexts/payment/migrations/payment/0010_old_books.up.sql`
 
 ```sql
 UPDATE reconciliation_items SET resolved_at = now() WHERE resolved_at IS NULL AND rule IN ('return_refund', 'refund_entry');

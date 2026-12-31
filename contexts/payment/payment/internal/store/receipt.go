@@ -250,9 +250,9 @@ func insertUnmatched(ctx context.Context, tx pgx.Tx, u Unmatched) error {
 }
 
 func (s *PgAttemptStore) ClaimReceipts(ctx context.Context, now, next time.Time, limit int) ([]Receipt, error) {
-	rows, err := s.pool.Query(ctx, `UPDATE provider_receipts SET next_try_at = $2 WHERE (provider, provider_txn_id) IN (
-			SELECT provider, provider_txn_id FROM provider_receipts WHERE status = $4 AND next_try_at <= $1
-			ORDER BY next_try_at LIMIT $3 FOR UPDATE SKIP LOCKED)
+	rows, err := s.pool.Query(ctx, `UPDATE provider_receipts SET next_try_at = $2 WHERE ctid = ANY(ARRAY(
+			SELECT ctid FROM provider_receipts WHERE status = $4 AND next_try_at <= $1
+			ORDER BY next_try_at LIMIT $3 FOR UPDATE SKIP LOCKED))
 		RETURNING `+receiptColumns, now, next, limit, receiptReceived)
 	if err != nil {
 		return nil, fmt.Errorf("claim receipts: %w", err)
