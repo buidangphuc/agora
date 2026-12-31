@@ -8,6 +8,8 @@ import (
 	"sync/atomic"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/buidangphuc/agora/contexts/ai/eval/internal/code"
 )
 
 type Checker interface {
@@ -43,11 +45,11 @@ func (s *Sweeper) userHMAC(userID string) string {
 
 func (s *Sweeper) Stats() Stats { return Stats{Errors: s.errors.Load()} }
 
-const covertSources = `('buyer_thumb', 'behaviour')`
+var covertSources = []string{string(code.SourceBuyerThumb), string(code.SourceBehaviour)}
 
 func (s *Sweeper) SweepOnce(ctx context.Context) error {
-	rows, err := s.pool.Query(ctx, `SELECT labeler_id FROM eval_labels WHERE source IN `+covertSources+`
-UNION SELECT principal_id FROM eval_pending_feedback`)
+	rows, err := s.pool.Query(ctx, `SELECT labeler_id FROM eval_labels WHERE source = ANY($1)
+UNION SELECT principal_id FROM eval_pending_feedback`, covertSources)
 	if err != nil {
 		s.errors.Add(1)
 		return nil
@@ -90,7 +92,7 @@ func (s *Sweeper) withdraw(ctx context.Context, userID string) error {
 		return err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	if _, err := tx.Exec(ctx, `DELETE FROM eval_labels WHERE labeler_id = $1 AND source IN `+covertSources, userID); err != nil {
+	if _, err := tx.Exec(ctx, `DELETE FROM eval_labels WHERE labeler_id = $1 AND source = ANY($2)`, userID, covertSources); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM eval_pending_feedback WHERE principal_id = $1`, userID); err != nil {

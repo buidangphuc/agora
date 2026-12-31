@@ -8,6 +8,7 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 
+	errdetails "google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
@@ -37,11 +38,15 @@ func TestLoginRefusalLeaksNothing(t *testing.T) {
 		if !ok || st.Code() != codes.PermissionDenied {
 			t.Fatalf("%s: err = %v, want PermissionDenied", name, err)
 		}
-		if st.Message() != "tài khoản bị khóa" {
+		if st.Message() != "account locked" {
 			t.Fatalf("%s: message = %q", name, st.Message())
 		}
-		if len(st.Details()) != 0 {
-			t.Fatalf("%s: details = %v, want none", name, st.Details())
+		if len(st.Details()) != 1 {
+			t.Fatalf("%s: details = %v, want one", name, st.Details())
+		}
+		info, ok := st.Details()[0].(*errdetails.ErrorInfo)
+		if !ok || info.GetDomain() != "identity" || info.GetReason() != "ACCOUNT_LOCKED" || len(info.GetMetadata()) != 0 {
+			t.Fatalf("%s: detail = %v, want identity/ACCOUNT_LOCKED alone", name, st.Details()[0])
 		}
 		for _, leak := range []string{"scam", note, "2026", "10:", "suspend", "ban"} {
 			if strings.Contains(strings.ToLower(st.Message()), strings.ToLower(leak)) {

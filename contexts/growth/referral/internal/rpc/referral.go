@@ -22,6 +22,8 @@ type Handler struct {
 	errs   grpcx.ErrorTable
 }
 
+const reasonDomain = "referral"
+
 func NewHandler(svc *referral.Service, logger *slog.Logger) (*Handler, error) {
 	if svc == nil {
 		return nil, errors.New("rpc: service is required")
@@ -34,10 +36,10 @@ func NewHandler(svc *referral.Service, logger *slog.Logger) (*Handler, error) {
 		grpcx.Rule{Target: referral.ErrEmptyCode, Code: codes.InvalidArgument},
 		grpcx.Rule{Target: referral.ErrCodeNotFound, Code: codes.NotFound},
 		grpcx.Rule{Target: referral.ErrUserErased, Code: codes.NotFound, Message: "user not found"},
-		grpcx.Rule{Target: referral.ErrSelfReferral, Code: codes.FailedPrecondition, Message: "Bạn không thể dùng mã giới thiệu của chính mình"},
-		grpcx.Rule{Target: referral.ErrAlreadyRedeemed, Code: codes.FailedPrecondition, Message: "Bạn đã nhập mã giới thiệu trước đó"},
-		grpcx.Rule{Target: referral.ErrNotEligible, Code: codes.FailedPrecondition, Message: "Chỉ tài khoản mới chưa có đơn hàng hoàn tất mới được nhập mã giới thiệu"},
-		grpcx.Rule{Target: referral.ErrReferrerCapped, Code: codes.FailedPrecondition, Message: "Mã giới thiệu này đã đạt giới hạn phần thưởng"},
+		grpcx.Rule{Target: referral.ErrSelfReferral, Code: codes.FailedPrecondition, Message: referral.ErrSelfReferral.Error(), Reason: "SELF_REFERRAL", Domain: reasonDomain},
+		grpcx.Rule{Target: referral.ErrAlreadyRedeemed, Code: codes.FailedPrecondition, Message: referral.ErrAlreadyRedeemed.Error(), Reason: "ALREADY_REDEEMED", Domain: reasonDomain},
+		grpcx.Rule{Target: referral.ErrNotEligible, Code: codes.FailedPrecondition, Message: referral.ErrNotEligible.Error(), Reason: "NOT_ELIGIBLE", Domain: reasonDomain},
+		grpcx.Rule{Target: referral.ErrReferrerCapped, Code: codes.FailedPrecondition, Message: referral.ErrReferrerCapped.Error(), Reason: "REFERRER_CAPPED", Domain: reasonDomain},
 		grpcx.Rule{Target: referral.ErrEmptyRewardID, Code: codes.InvalidArgument},
 		grpcx.Rule{Target: referral.ErrInvalidStatus, Code: codes.InvalidArgument},
 		grpcx.Rule{Target: referral.ErrInvalidResolution, Code: codes.InvalidArgument},

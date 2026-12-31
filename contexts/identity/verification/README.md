@@ -27,12 +27,12 @@ Identity comes from gateway-forwarded metadata (`x-principal-id`, `x-principal-t
 | `ListKycSubmissions` | `status`, cursor, page size -> submissions (oldest first) | User with the staff permission `kyc.view` | `Unauthenticated`, `PermissionDenied`, `InvalidArgument` |
 | `GetKycDocumentUrl` | `submission_id`, `index` -> presigned GET (5 min) | User with the staff permission `kyc.open_document`; audited before the URL is issued | `Unauthenticated`, `PermissionDenied`, `NotFound`, `InvalidArgument`, `Unavailable`, `FailedPrecondition` with reason `DOCUMENT_CHANGED` |
 | `GetPublicBadges` | 1..50 `user_ids` -> badges | Any caller, including anonymous | `InvalidArgument` |
-| `ReviewKyc` | `id`, `decision`, `reject_reason` -> `status` | User with the staff permission `kyc.decide`, and a reviewer cannot review their own submission. | `Unauthenticated`, `PermissionDenied` (missing scope / own submission), `InvalidArgument` (empty id, bad decision, `reject_reason` missing or unknown on reject, or set on approve), `NotFound`, `FailedPrecondition` (already reviewed; on approve also reason `DOCUMENT_CHANGED`) |
+| `ReviewKyc` | `id`, `review_decision`, `reject_reason` -> `status` | User with the staff permission `kyc.decide`, and a reviewer cannot review their own submission. | `Unauthenticated`, `PermissionDenied` (missing scope / own submission), `InvalidArgument` (empty id, unset or unknown `review_decision`, `reject_reason` missing or unknown on reject, or set on approve), `NotFound`, `FailedPrecondition` (already reviewed; on approve also reason `DOCUMENT_CHANGED`) |
 
 Behavior notes:
 
-- `decision` accepts (case-insensitive) `approve|approved|verify|verified` -> `VERIFIED` and
-  `reject|rejected|deny|denied` -> `REJECTED`.
+- `review_decision` `APPROVE` -> `VERIFIED` and `REJECT` -> `REJECTED`; the text `decision` is not read.
+- A stored status that the service does not know is `INTERNAL`.
 - A review is final: only a `PENDING` submission can be updated (guarded in the SQL `UPDATE`).
 - A submission stores the ETag of each document. Opening a document and approving read the ETag from the storage again: a missing
   object or another ETag answers `DOCUMENT_CHANGED` (`ErrorInfo`, domain `verification`). An approval checks all documents before the

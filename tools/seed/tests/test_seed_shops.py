@@ -47,3 +47,25 @@ def test_the_full_seed_stops_when_a_shop_cannot_be_opened(answer):
     module = seed_module()
     with pytest.raises(SystemExit, match="could not open a shop"):
         module.MarketplaceSeeder(Platform(answer)).seed_sellers()
+
+
+def test_the_full_seed_approves_kyc_with_the_typed_decision(monkeypatch):
+    module = seed_module()
+    reviews = []
+
+    class Kyc:
+        dry_run = False
+
+        def post(self, path, payload, token=None):
+            method = path.rsplit("/", 1)[-1]
+            if method == "CreateKycUploadUrl":
+                return 200, {"uploadUrl": "http://objects.test/kyc/1", "docRef": "1"}
+            if method == "SubmitKyc":
+                return 200, {"id": "sub-1"}
+            if method == "ReviewKyc":
+                reviews.append(payload)
+            return 200, {}
+
+    monkeypatch.setattr(module, "requests", None)
+    module.MarketplaceSeeder(Kyc()).verify_seller("seller", "token", "KYC_DOCUMENT_TYPE_NATIONAL_ID")
+    assert reviews == [{"id": "sub-1", "reviewDecision": "KYC_DECISION_APPROVE"}]

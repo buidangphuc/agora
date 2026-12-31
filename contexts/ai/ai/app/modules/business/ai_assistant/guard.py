@@ -3,12 +3,16 @@ import json
 import time
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Final, Literal
+from enum import StrEnum
+from typing import TYPE_CHECKING, Any, Final
 
 from loguru import logger
 
+from app.core.guard_mode import GuardMode
 from app.modules.business.ai_assistant import metrics
 from app.modules.business.ai_assistant.schemas import ProductCard
+from app.modules.business.ai_assistant.texts.catalog import text
+from app.modules.business.ai_assistant.texts.keys import TextKey
 from app.modules.business.ai_assistant.untrusted import (
     listing_block,
     tagged,
@@ -31,37 +35,32 @@ _JUDGE_PROMPT: Final = (
 )
 
 
+class GuardVerdict(StrEnum):
+    PASS = "pass"
+    FAIL = "fail"
+    ERROR = "error"
+    NONE = "none"
+
+
 @dataclass(frozen=True, slots=True)
 class FeatureGuard:
-    mode: Literal["hold", "flag"]
+    mode: GuardMode
     safe_answer: str = ""
 
 
 DEFAULT_GUARD_CONFIG: Final[dict[str, FeatureGuard]] = {
-    "price": FeatureGuard(
-        "hold",
-        "Mình chưa chắc chắn về giá chính xác của sản phẩm này. Bạn vui lòng xem giá hiện tại trên trang sản phẩm nhé.",
-    ),
-    "stock": FeatureGuard(
-        "hold",
-        "Mình chưa xác nhận được tình trạng còn hàng. Bạn vui lòng kiểm tra trên trang sản phẩm hoặc nhắn người bán nhé.",
-    ),
-    "returns": FeatureGuard(
-        "hold",
-        "Để chắc chắn về điều kiện đổi trả, bạn vui lòng xem trang Chính sách đổi trả hoặc liên hệ người bán nhé.",
-    ),
-    "cod": FeatureGuard(
-        "hold",
-        "Để biết sản phẩm có hỗ trợ thanh toán khi nhận hàng (COD) không, bạn vui lòng xem ở bước thanh toán nhé.",
-    ),
-    "general": FeatureGuard("flag", ""),
+    "price": FeatureGuard(GuardMode.HOLD, text(TextKey.SAFE_PRICE)),
+    "stock": FeatureGuard(GuardMode.HOLD, text(TextKey.SAFE_STOCK)),
+    "returns": FeatureGuard(GuardMode.HOLD, text(TextKey.SAFE_RETURNS)),
+    "cod": FeatureGuard(GuardMode.HOLD, text(TextKey.SAFE_COD)),
+    "general": FeatureGuard(GuardMode.FLAG, ""),
 }
 
 
 @dataclass(frozen=True, slots=True)
 class GuardOutcome:
     reply: "AssistantReply"
-    verdict: Literal["pass", "fail", "error", "none"]
+    verdict: GuardVerdict
     tags: tuple[str, ...] = field(default_factory=tuple)
 
 
@@ -99,7 +98,7 @@ class AnswerGuard:
 
     def is_hold(self, feature: str) -> bool:
         rule = self._config.get(feature)
-        return self._enabled and rule is not None and rule.mode == "hold"
+        return self._enabled and rule is not None and rule.mode == GuardMode.HOLD
 
     async def hold(
         self,
@@ -111,38 +110,40 @@ class AnswerGuard:
         regenerate: Callable[[str], Awaitable["AssistantReply"]],
     ) -> GuardOutcome:
         if not self.is_hold(feature):
-            return GuardOutcome(reply, "none")
+            return GuardOutcome(reply, GuardVerdict.NONE)
         rule = self._config[feature]
         try:
             passed, critique = await self._check(
-                feature, "hold", question, reply, cards
+                feature, GuardMode.HOLD, question, reply, cards
             )
             if passed:
-                metrics.record_decision(feature, "hold", "pass")
-                return GuardOutcome(reply, "pass")
+                metrics.record_decision(feature, GuardMode.HOLD, GuardVerdict.PASS)
+                return GuardOutcome(reply, GuardVerdict.PASS)
             started = time.perf_counter()
             try:
                 second = await regenerate(critique)
             finally:
                 metrics.observe_regenerate(
-                    feature, "hold", time.perf_counter() - started
+                    feature, GuardMode.HOLD, time.perf_counter() - started
                 )
         except Exception as exc:
             logger.warning("assistant_guard.error error={}", type(exc).__name__)
-            metrics.record_decision(feature, "hold", "guard_error")
-            return GuardOutcome(reply, "error", (GUARD_ERROR_TAG,))
+            metrics.record_decision(feature, GuardMode.HOLD, "guard_error")
+            return GuardOutcome(reply, GuardVerdict.ERROR, (GUARD_ERROR_TAG,))
         try:
-            passed, _ = await self._check(feature, "hold", question, second, cards)
+            passed, _ = await self._check(
+                feature, GuardMode.HOLD, question, second, cards
+            )
         except Exception as exc:
             logger.warning("assistant_guard.error error={}", type(exc).__name__)
-            metrics.record_decision(feature, "hold", "guard_error")
-            return GuardOutcome(second, "error", (GUARD_ERROR_TAG,))
+            metrics.record_decision(feature, GuardMode.HOLD, "guard_error")
+            return GuardOutcome(second, GuardVerdict.ERROR, (GUARD_ERROR_TAG,))
         if passed:
-            metrics.record_decision(feature, "hold", "regenerated_pass")
-            return GuardOutcome(second, "pass")
-        metrics.record_decision(feature, "hold", "safe_answer")
+            metrics.record_decision(feature, GuardMode.HOLD, "regenerated_pass")
+            return GuardOutcome(second, GuardVerdict.PASS)
+        metrics.record_decision(feature, GuardMode.HOLD, "safe_answer")
         safe = type(second)(rule.safe_answer, second.backend)
-        return GuardOutcome(safe, "fail", (GUARD_FAIL_TAG,))
+        return GuardOutcome(safe, GuardVerdict.FAIL, (GUARD_FAIL_TAG,))
 
     async def flag(
         self,
@@ -153,7 +154,7 @@ class AnswerGuard:
         cards: list[ProductCard],
     ) -> "asyncio.Task[GuardOutcome] | None":
         rule = self._config.get(feature)
-        if not self._enabled or rule is None or rule.mode != "flag":
+        if not self._enabled or rule is None or rule.mode != GuardMode.FLAG:
             return None
         if len(self._pending) >= self._max_pending:
             metrics.record_skipped(feature)
@@ -171,21 +172,23 @@ class AnswerGuard:
         cards: list[ProductCard],
     ) -> GuardOutcome:
         try:
-            passed, _ = await self._check(feature, "flag", question, reply, cards)
+            passed, _ = await self._check(
+                feature, GuardMode.FLAG, question, reply, cards
+            )
         except Exception as exc:
             logger.warning("assistant_guard.error error={}", type(exc).__name__)
-            metrics.record_decision(feature, "flag", "guard_error")
-            return GuardOutcome(reply, "error", (GUARD_ERROR_TAG,))
+            metrics.record_decision(feature, GuardMode.FLAG, "guard_error")
+            return GuardOutcome(reply, GuardVerdict.ERROR, (GUARD_ERROR_TAG,))
         if passed:
-            metrics.record_decision(feature, "flag", "pass")
-            return GuardOutcome(reply, "pass")
-        metrics.record_decision(feature, "flag", "fail")
-        return GuardOutcome(reply, "fail", (GUARD_FAIL_TAG,))
+            metrics.record_decision(feature, GuardMode.FLAG, GuardVerdict.PASS)
+            return GuardOutcome(reply, GuardVerdict.PASS)
+        metrics.record_decision(feature, GuardMode.FLAG, GuardVerdict.FAIL)
+        return GuardOutcome(reply, GuardVerdict.FAIL, (GUARD_FAIL_TAG,))
 
     async def _check(
         self,
         feature: str,
-        mode: str,
+        mode: GuardMode,
         question: str,
         reply: "AssistantReply",
         cards: list[ProductCard],
@@ -212,7 +215,12 @@ class AnswerGuard:
             data = json.loads(str(result.content))
         except ValueError as exc:
             raise _JudgeError("malformed") from exc
-        if not isinstance(data, dict) or data.get("verdict") not in ("pass", "fail"):
+        if not isinstance(data, dict) or data.get("verdict") not in (
+            GuardVerdict.PASS,
+            GuardVerdict.FAIL,
+        ):
             raise _JudgeError("malformed")
         critique = data.get("critique")
-        return data["verdict"] == "pass", critique if isinstance(critique, str) else ""
+        return data["verdict"] == GuardVerdict.PASS, critique if isinstance(
+            critique, str
+        ) else ""

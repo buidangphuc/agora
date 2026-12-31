@@ -15,13 +15,11 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 )
 
-// Discount type / scope enum values (mirror platform.promotion.v1 without importing
-// the wire enum into the domain logic).
 const (
-	discountTypePercent int32 = 1
-	discountTypeFixed   int32 = 2
+	discountTypePercent = store.DiscountTypePercent
+	discountTypeFixed   = store.DiscountTypeFixed
 
-	voucherScopeShop int32 = 1
+	voucherScopeShop = store.VoucherScopeShop
 )
 
 const (

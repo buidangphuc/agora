@@ -1271,7 +1271,7 @@ class MarketplaceSeeder:
             {"identifier": ADMIN_EMAIL, "password": ADMIN_PASSWORD},
         )
         admin_token = admin_res.get("result", admin_res).get("token") if isinstance(admin_res, dict) else None
-        self.client.post(f"{svc}/ReviewKyc", {"id": sub_id, "decision": "approve"}, token=admin_token)
+        self.client.post(f"{svc}/ReviewKyc", {"id": sub_id, "reviewDecision": "KYC_DECISION_APPROVE"}, token=admin_token)
 
     def seed_buyers(self):
         print("\n👤 [2/6] Seeding 10 Buyer Accounts with Authentic Shipping Addresses...")

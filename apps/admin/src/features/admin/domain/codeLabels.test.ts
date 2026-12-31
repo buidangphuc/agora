@@ -1,3 +1,4 @@
+import { UserStatusReason } from "@fe-platform/contract/platform/identity/v1/identity_pb";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -9,20 +10,19 @@ import {
 
 describe("codes that staff read", () => {
   it.each([
-    ["policy_violation", "Vi phạm chính sách"],
-    ["fraud", "Gian lận"],
-    ["counterfeit", "Hàng giả"],
-    ["abuse", "Lạm dụng"],
-    ["scam", "Lừa đảo"],
-    ["spam", "Spam"],
-    ["other", "Khác"],
-    ["employment_ended", "Đã nghỉ việc"],
-    ["employment_restored", "Làm việc trở lại"],
-    ["", ""],
-    ["brand_new", "Không xác định"],
-    ["toString", "Không xác định"],
-  ])("account status reason %j", (code, text) => {
-    expect(statusReasonText(code)).toBe(text);
+    [UserStatusReason.POLICY_VIOLATION, "Vi phạm chính sách"],
+    [UserStatusReason.FRAUD, "Gian lận"],
+    [UserStatusReason.COUNTERFEIT, "Hàng giả"],
+    [UserStatusReason.ABUSE, "Lạm dụng"],
+    [UserStatusReason.SCAM, "Lừa đảo"],
+    [UserStatusReason.SPAM, "Spam"],
+    [UserStatusReason.OTHER, "Khác"],
+    [UserStatusReason.EMPLOYMENT_ENDED, "Đã nghỉ việc"],
+    [UserStatusReason.EMPLOYMENT_RESTORED, "Làm việc trở lại"],
+    [UserStatusReason.UNSPECIFIED, ""],
+    [99 as UserStatusReason, "Không xác định"],
+  ])("account status reason %j", (reason, text) => {
+    expect(statusReasonText(reason)).toBe(text);
   });
 
   it.each([

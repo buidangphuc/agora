@@ -7,16 +7,16 @@
 
 ### Requirement: Suspended and banned users cannot log in
 
-`AuthService.Login` SHALL, after the password verifies, refuse a user whose stored status is `suspended` (with `status_until` after now) or `banned` with `PermissionDenied` and the one generic message `tài khoản bị khóa` for both statuses, with no error details, SHALL create no session and SHALL record the attempt in login history as a failure. The session insert SHALL run in one transaction that re-reads the user's status under a row lock (`FOR SHARE`) and SHALL refuse the same way, inserting no row, when that status is `suspended` or `banned`; the token scopes and the `status` claim SHALL be derived from the status read in that transaction. A wrong password SHALL return the same invalid-credentials error for every status.
+`AuthService.Login` SHALL, after the password verifies, refuse a user whose stored status is `suspended` (with `status_until` after now) or `banned` with `PermissionDenied` and the one generic message `account locked` for both statuses, with the one reason `ACCOUNT_LOCKED` (domain `identity`) and no metadata, SHALL create no session and SHALL record the attempt in login history as a failure. The session insert SHALL run in one transaction that re-reads the user's status under a row lock (`FOR SHARE`) and SHALL refuse the same way, inserting no row, when that status is `suspended` or `banned`; the token scopes and the `status` claim SHALL be derived from the status read in that transaction. A wrong password SHALL return the same invalid-credentials error for every status.
 
 #### Scenario: Login enforcement: Banned user is refused after a correct password
 - **WHEN** a banned user logs in with the correct password
-- **THEN** the call returns `PermissionDenied` with message `tài khoản bị khóa`, no session row is created and login history holds one failed attempt
+- **THEN** the call returns `PermissionDenied` with message `account locked`, no session row is created and login history holds one failed attempt
 - **VERIFIED BY**: `identity` `internal/identity` `TestLoginBannedPermissionDenied`
 
 #### Scenario: Login enforcement: Suspended user is refused until the end time
 - **WHEN** a user suspended until now + 1 hour logs in with the correct password
-- **THEN** the call returns `PermissionDenied` with message `tài khoản bị khóa`, no session row is created and the stored status is still `suspended`
+- **THEN** the call returns `PermissionDenied` with message `account locked`, no session row is created and the stored status is still `suspended`
 - **VERIFIED BY**: `identity` `internal/identity` `TestLoginSuspendedPermissionDenied`
 
 #### Scenario: Login enforcement: Wrong password reveals no status
@@ -26,12 +26,12 @@
 
 #### Scenario: Login enforcement: Refusal does not leak the reason or note
 - **WHEN** a banned user with reason code `scam` and a note, and a suspended user with reason code `scam` and an `until`, are each refused at login
-- **THEN** both errors have the identical code `PermissionDenied`, the identical message `tài khoản bị khóa` and no details, and neither contains `scam`, the note or the `until` time
+- **THEN** both errors have the identical code `PermissionDenied`, the identical message `account locked` and the one reason `ACCOUNT_LOCKED`, and neither contains `scam`, the note or the `until` time
 - **VERIFIED BY**: `identity` `internal/rpc` `TestLoginRefusalLeaksNothing`
 
 #### Scenario: Login enforcement: Ban committed during login leaves no live session
 - **WHEN** an admin's ban of a user commits after that user's Login passed the status gate and before the session insert, and in a second case the session insert commits before the ban
-- **THEN** in the first case the session insert is refused, Login returns `PermissionDenied` with message `tài khoản bị khóa` and the user has 0 session rows; in the second case the ban returns `sessions_revoked` = 1 and the new session is revoked with 1 `SessionRevoked` row
+- **THEN** in the first case the session insert is refused, Login returns `PermissionDenied` with message `account locked` and the user has 0 session rows; in the second case the ban returns `sessions_revoked` = 1 and the new session is revoked with 1 `SessionRevoked` row
 - **VERIFIED BY**: `identity` `internal/store` `TestCreateSessionRechecksStatusUnderLockPG` and `identity` `internal/identity` `TestLoginBanRaceNoLiveSession`
 
 #### Scenario: Login enforcement: Restricted and active users log in
@@ -65,7 +65,7 @@ When a user whose status is `suspended` and whose `status_until` is at or before
 
 #### Scenario: Login enforcement: Ban racing the lift refuses the login
 - **WHEN** a user's suspension has expired and an admin bans the user after Login read the expired suspension and before the conditional lift runs
-- **THEN** the lift updates 0 rows, Login returns `PermissionDenied` with message `tài khoản bị khóa`, no session is created, the status is still `banned` and the outbox holds no `UserStatusChanged` with reason code `suspension_expired`
+- **THEN** the lift updates 0 rows, Login returns `PermissionDenied` with message `account locked`, no session is created, the status is still `banned` and the outbox holds no `UserStatusChanged` with reason code `suspension_expired`
 - **VERIFIED BY**: `identity` `internal/identity` `TestLoginLiftMissRereadsStatus`
 
 #### Scenario: Login enforcement: Failed lift fails the login closed
@@ -100,7 +100,7 @@ When a user whose status is `suspended` and whose `status_until` is at or before
 
 ### Requirement: RefreshSession refuses suspended and banned users
 
-`AuthService.RefreshSession` SHALL, after the token resolves to a session and the owning user loads, return `PermissionDenied` with the message `tài khoản bị khóa` when the user's stored status is `suspended` or `banned`, SHALL revoke that session with a `SessionRevoked` outbox row in the same transaction, and SHALL NOT lift a suspension. An unknown, expired or reused token SHALL still return the generic `Unauthenticated` before any status check.
+`AuthService.RefreshSession` SHALL, after the token resolves to a session and the owning user loads, return `PermissionDenied` with the message `account locked` when the user's stored status is `suspended` or `banned`, SHALL revoke that session with a `SessionRevoked` outbox row in the same transaction, and SHALL NOT lift a suspension. An unknown, expired or reused token SHALL still return the generic `Unauthenticated` before any status check.
 
 #### Scenario: Login enforcement: Surviving session of a banned user is refused and revoked
 - **WHEN** a user's status is set to `banned` directly in the store without session revokes and the user presents a valid refresh token

@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/buidangphuc/agora/contexts/ai/eval/internal/code"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/langfuse"
 )
 
@@ -34,7 +35,7 @@ type pending struct {
 	itemID    string
 	trace     string
 	criterion string
-	verdict   string
+	verdict   code.Verdict
 	critique  string
 	labeler   string
 	synthetic bool
@@ -46,9 +47,9 @@ SELECT w.writeback_id, l.label_id, l.item_id::text, w.trace_id, l.criterion, l.v
 FROM eval_writebacks w
 JOIN eval_labels l ON l.label_id = w.label_id
 JOIN eval_items i ON i.item_id = l.item_id
-WHERE w.status = 'pending' AND l.source = 'batch'
+WHERE w.status = $2 AND l.source = $3
 ORDER BY w.writeback_id
-LIMIT $1`, batchSize)
+LIMIT $1`, batchSize, code.WorkPending, code.SourceBatch)
 	if err != nil {
 		return err
 	}
@@ -70,7 +71,7 @@ LIMIT $1`, batchSize)
 			ID:       p.itemID + "-" + strconv.FormatInt(p.labelID, 10),
 			TraceID:  p.trace,
 			Name:     "human_" + p.criterion,
-			Value:    p.verdict,
+			Value:    string(p.verdict),
 			Metadata: map[string]string{"labeller": Pseudonym(w.cfg.PseudonymKey, p.labeler)},
 		}
 		if p.synthetic {
@@ -82,7 +83,7 @@ LIMIT $1`, batchSize)
 			}
 			continue
 		}
-		if _, err := w.cfg.Pool.Exec(ctx, `UPDATE eval_writebacks SET status = 'done', attempts = attempts + 1 WHERE writeback_id = $1`, p.id); err != nil {
+		if _, err := w.cfg.Pool.Exec(ctx, `UPDATE eval_writebacks SET status = $2, attempts = attempts + 1 WHERE writeback_id = $1`, p.id, code.WorkDone); err != nil {
 			return err
 		}
 	}

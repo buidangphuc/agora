@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { loginAction } from "@/features/auth/actions";
 import { saveListingAction } from "@/features/listing/actions";
 import { replyToReviewAction } from "@/features/reviews/actions";
 import {
@@ -11,6 +12,7 @@ import {
   updateShopAction,
 } from "@/features/seller/actions";
 import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
+import { makeClients } from "@/lib/gateway/client";
 import { createListing, setFeaturedListings } from "@/lib/gateway/listings";
 import { requestPayout } from "@/lib/gateway/payment";
 import { replyToReview } from "@/lib/gateway/reviews";
@@ -19,6 +21,11 @@ import { ErrorInfo } from "@fe-platform/contract/errors";
 
 import { sellerOrderError } from "./refusals";
 
+vi.mock("next/headers", () => ({
+  cookies: vi.fn(),
+  headers: () => new Headers(),
+}));
+vi.mock("@/lib/gateway/client", () => ({ makeClients: vi.fn() }));
 vi.mock("@/lib/gateway/ai", () => ({ magicListing: vi.fn() }));
 vi.mock("@/lib/gateway/listings", () => ({
   createListing: vi.fn(),
@@ -110,10 +117,21 @@ async function replyText(err: ConnectError) {
   return res.ok ? "" : res.error;
 }
 
+async function loginText(err: ConnectError) {
+  const login = vi.fn().mockRejectedValue(err);
+  vi.mocked(makeClients).mockReturnValue({ auth: { login } } as never);
+  const form = new FormData();
+  form.set("identifier", "shop");
+  form.set("password", "pw");
+  const res = await loginAction({ ok: false }, form);
+  return res.error ?? "";
+}
+
 type Show = (err: ConnectError) => string | Promise<string>;
 
 const shownBy: Record<string, Show> = {
   engagement: replyText,
+  "identity/ACCOUNT_LOCKED": loginText,
   order: sellerOrderError,
   payment: payoutText,
   "listing/PLAN_FEATURED_LIMIT": storefrontText,
@@ -125,16 +143,22 @@ const shownBy: Record<string, Show> = {
 beforeEach(() => vi.clearAllMocks());
 
 describe("refusal reasons the services send to a seller", () => {
-  it("cover engagement, order, payment and listing", () => {
+  it("cover engagement, identity, order, payment and listing", () => {
     expect(new Set(rows.map((row) => row.domain))).toEqual(
-      new Set(["engagement", "order", "payment", "listing"]),
+      new Set(["engagement", "identity", "order", "payment", "listing"]),
     );
   });
 
   it.each(rows)("$domain $reason has its own text", async (row) => {
     const show = shownBy[`${row.domain}/${row.reason}`] ?? shownBy[row.domain];
     const text = await show(refused(row));
-    const unknown = await show(refused({ ...row, reason: "SOMETHING_NEW" }));
+    const unknown = await show(
+      refused({
+        ...row,
+        reason: "SOMETHING_NEW",
+        code: row.reason === "ACCOUNT_LOCKED" ? "Internal" : row.code,
+      }),
+    );
     expect(text).not.toBe("");
     expect(text).not.toBe(GENERIC_ERROR_MESSAGE);
     expect(text).not.toBe(unknown);

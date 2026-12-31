@@ -9867,6 +9867,40 @@ features:
         - "contexts/growth/promotion/internal/rpc/flash_buyer_limit_test.go::TestTheSameKeyWithAnotherLimitIsAMismatch"
     notes: "flash-sale-buyer-limit (flash-sale-admin): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: promotion.adv-flash-refusal-typed
+    title: "Flash refusal: A refused reserve carries the value of the contract"
+    persona: seller
+    priority: P2
+    summary: "Flash refusal: A refused reserve carries the value of the contract (change typed-flash-refusal)"
+    entry_route: /checkout
+    services: [promotion]
+    acceptance:
+      - "When a reserve is refused because the campaign is unknown, the price differs or the stock is short"
+      - "Then the response has `refusal` NOT_ACTIVE, PRICE_CHANGED or INSUFFICIENT_STOCK"
+    tags: [typed-flash-refusal]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/flashsale_refusal_test.go::TestAReserveRefusalCarriesTheContractValue"
+    notes: "typed-flash-refusal (flash-stock-contract): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: promotion.adv-sponsored-typed-placement
+    title: "Flash refusal: The typed placement of sponsored slots wins"
+    persona: buyer
+    priority: P2
+    summary: "Flash refusal: The typed placement of sponsored slots wins (change typed-flash-refusal)"
+    entry_route: /checkout
+    services: [promotion]
+    acceptance:
+      - "When a caller lists sponsored slots with `ad_placement` set, with or without another `placement`"
+      - "Then the slots are those of `ad_placement`, and an unknown value is `INVALID_ARGUMENT`"
+    tags: [typed-flash-refusal]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/rpc/sponsored_placement_test.go::TestListSponsoredSlotsReadsTheTypedPlacement"
+    notes: "typed-flash-refusal (promotion-ads-serving): VERIFIED BY the tests above; no e2e scenario."
+
   - id: promotion.flash-sale-admin.flash-buyer-limit-the-admin-form-sends-the-limit
     title: "Flash buyer limit: The admin form sends the limit"
     persona: admin

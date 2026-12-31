@@ -16,6 +16,8 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/listing"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
+	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 )
 
 const defaultPageSize = 50
@@ -103,6 +105,11 @@ func (s *Service) CreateAdCampaign(ctx context.Context, p CreateAdCampaignParams
 
 const DefaultMinAdBid int64 = 500
 
+var (
+	placementSearch = enumtext.Of(promotionv1.AdPlacement_AD_PLACEMENT_SEARCH)
+	placementHome   = enumtext.Of(promotionv1.AdPlacement_AD_PLACEMENT_HOME)
+)
+
 const (
 	defaultSlotLimit = 2
 	maxSlotLimit     = 4
@@ -138,7 +145,7 @@ func (s *Service) ListSponsoredSlots(ctx context.Context, p SlotsParams) (SlotsR
 	switch p.Placement {
 	case "":
 		return s.legacySlots(ctx)
-	case "search", "home":
+	case placementSearch, placementHome:
 	default:
 		return SlotsResult{}, ErrInvalidAdCampaign
 	}
@@ -150,7 +157,7 @@ func (s *Service) ListSponsoredSlots(ctx context.Context, p SlotsParams) (SlotsR
 		limit = defaultSlotLimit
 	}
 	category := ""
-	if p.Placement == "search" {
+	if p.Placement == placementSearch {
 		category = strings.TrimSpace(p.CategoryID)
 		if category == "" {
 			return SlotsResult{}, nil

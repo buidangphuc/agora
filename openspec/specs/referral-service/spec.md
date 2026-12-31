@@ -162,7 +162,7 @@ A Postgres unique violation (SQLSTATE 23505) that reaches the handler SHALL map 
 
 ### Requirement: Referral codes are minted once per user and redeeming attributes the referee without crediting
 
-`CreateReferralCode` SHALL return the caller's code, minting `REF` followed by 8 characters of a UUID when none exists, and SHALL return the same code on every later call. `GetMyReferral` SHALL return the caller's code (minted on first read), `invited_count`, `pending_xu` (sum of the caller's `PENDING` rewards), `released_xu` (sum of the caller's `RELEASED` rewards) and `rewards_total` equal to `released_xu`. `RedeemReferral` SHALL attribute the caller as referee of the code's owner exactly as the `UserRegistered` consumer does (referral row with status `ATTRIBUTED`, outbox event `ReferralAttributed` in the same transaction) and SHALL NOT append any reward or credit anything. `RedeemReferral` SHALL return `InvalidArgument` for an empty code and `NotFound` for an unknown code, and SHALL return `FailedPrecondition` with a Vietnamese message when the code is the caller's own, when the caller already has a referral, when the code owner has reached the lifetime cap, or when the caller is not eligible: eligible means a stored registration time (from `UserRegistered`) younger than `REFERRAL_REDEEM_MAX_ACCOUNT_AGE` and no stored `OrderCompleted` for the caller. A failed redeem SHALL write no row.
+`CreateReferralCode` SHALL return the caller's code, minting `REF` followed by 8 characters of a UUID when none exists, and SHALL return the same code on every later call. `GetMyReferral` SHALL return the caller's code (minted on first read), `invited_count`, `pending_xu` (sum of the caller's `PENDING` rewards), `released_xu` (sum of the caller's `RELEASED` rewards) and `rewards_total` equal to `released_xu`. `RedeemReferral` SHALL attribute the caller as referee of the code's owner exactly as the `UserRegistered` consumer does (referral row with status `ATTRIBUTED`, outbox event `ReferralAttributed` in the same transaction) and SHALL NOT append any reward or credit anything. `RedeemReferral` SHALL return `InvalidArgument` for an empty code and `NotFound` for an unknown code, and SHALL return `FailedPrecondition` with an English message and the reason `SELF_REFERRAL`, `ALREADY_REDEEMED`, `NOT_ELIGIBLE` or `REFERRER_CAPPED` (domain `referral`) when the code is the caller's own, when the caller already has a referral, when the code owner has reached the lifetime cap, or when the caller is not eligible: eligible means a stored registration time (from `UserRegistered`) younger than `REFERRAL_REDEEM_MAX_ACCOUNT_AGE` and no stored `OrderCompleted` for the caller. A failed redeem SHALL write no row.
 
 #### Scenario: Creating a code twice returns the same code
 - **WHEN** a user calls `CreateReferralCode` twice
@@ -186,7 +186,7 @@ A Postgres unique violation (SQLSTATE 23505) that reaches the handler SHALL map 
 
 #### Scenario: Self-referral and a second redeem are refused
 - **WHEN** `alice` redeems her own code, and separately `bob` redeems `alice`'s code and then `carol`'s code
-- **THEN** the own-code call and the second call of `bob` return `FailedPrecondition` with a Vietnamese message, and `alice` has no reward and one referral
+- **THEN** the own-code call and the second call of `bob` return `FailedPrecondition` with their reasons, and `alice` has no reward and one referral
 - **VERIFIED BY**: `contexts/growth/referral/internal/referral` `TestRedeemRejectsSelfAndUnknown` and `TestRedeemRejectsSecondRedeem`
 
 #### Scenario: The second redeem is refused by the database too
@@ -206,7 +206,7 @@ A Postgres unique violation (SQLSTATE 23505) that reaches the handler SHALL map 
 
 #### Scenario: An account older than the limit cannot redeem
 - **WHEN** `dave`, whose stored registration is 169 hours old with `REFERRAL_REDEEM_MAX_ACCOUNT_AGE=168h`, redeems a valid code
-- **THEN** the call returns `FailedPrecondition` with a Vietnamese message and no row is written
+- **THEN** the call returns `FailedPrecondition` with the reason `NOT_ELIGIBLE` and no row is written
 - **VERIFIED BY**: `contexts/growth/referral/internal/referral` `TestRedeemRefusesOldAccount`
 
 #### Scenario: An account exactly at the age limit is refused and one just under is accepted
@@ -216,7 +216,7 @@ A Postgres unique violation (SQLSTATE 23505) that reaches the handler SHALL map 
 
 #### Scenario: An account with a completed order cannot redeem
 - **WHEN** `erin`, registered 1 hour ago, has a stored `OrderCompleted` and redeems a valid code
-- **THEN** the call returns `FailedPrecondition` with a Vietnamese message and no referral row is written
+- **THEN** the call returns `FailedPrecondition` with the reason `NOT_ELIGIBLE` and no referral row is written
 - **VERIFIED BY**: `contexts/growth/referral/internal/referral` `TestRedeemRefusesAfterCompletedOrder`
 
 #### Scenario: An account with no stored registration cannot redeem

@@ -34,6 +34,7 @@ from app.modules.business.chat.errors import (
     ChatModelUnavailable,
     ChatQuotaExhausted,
 )
+from app.modules.platform.identity.schemas import PrincipalType
 from app.modules.platform.quota.models import QuotaPolicy, QuotaReservation
 from app.modules.platform.quota.service import QuotaService
 
@@ -67,7 +68,7 @@ class LLMChatService:
         principal_id: str,
         request_id: str,
         deadline_seconds: float | None,
-        principal_type: str = "user",
+        principal_type: str = PrincipalType.USER,
     ) -> AsyncIterator[str]:
         message = self._redaction.redact_text(message)
         stateful = bool(principal_id and session_id)

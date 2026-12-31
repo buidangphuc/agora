@@ -9,7 +9,10 @@ import { Timestamp } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 
 import { errorReasons } from "@fe-platform/contract/errors";
-import { UserStatus as Pb } from "@fe-platform/contract/platform/identity/v1/identity_pb";
+import {
+  UserStatus as Pb,
+  UserStatusReason,
+} from "@fe-platform/contract/platform/identity/v1/identity_pb";
 
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
@@ -24,7 +27,7 @@ export interface AdminUserView {
   loginHint: string;
   roles: string[];
   status: AccountStatusName;
-  statusReason: string;
+  statusReason: UserStatusReason;
   /** ISO-8601 UTC, "" if none. */
   statusUntil: string;
 }
@@ -72,7 +75,7 @@ function toView(u: {
   loginHint: string;
   roles: string[];
   status: Pb;
-  statusReason?: string;
+  statusChangeReason?: UserStatusReason;
   statusUntil?: Timestamp;
 }): AdminUserView {
   return {
@@ -81,7 +84,7 @@ function toView(u: {
     loginHint: u.loginHint,
     roles: [...u.roles],
     status: FROM_PB[u.status] ?? "unknown",
-    statusReason: u.statusReason ?? "",
+    statusReason: u.statusChangeReason ?? UserStatusReason.UNSPECIFIED,
     statusUntil: u.statusUntil?.toDate().toISOString() ?? "",
   };
 }
@@ -119,7 +122,7 @@ export async function listUsers(
 export async function setUserStatus(input: {
   userId: string;
   status: UserStatusName;
-  reasonCode: string;
+  reason: UserStatusReason;
   note: string;
   until?: Date;
 }): Promise<SetUserStatusResult> {
@@ -129,7 +132,7 @@ export async function setUserStatus(input: {
       {
         userId: input.userId,
         status: TO_PB[input.status],
-        reasonCode: input.reasonCode,
+        reason: input.reason,
         note: input.note,
         until:
           input.status === "suspended" && input.until

@@ -93,6 +93,7 @@ async function deletionText(err: ConnectError) {
 }
 
 const shownBy: Record<string, (err: ConnectError) => Promise<string>> = {
+  ACCOUNT_LOCKED: loginText,
   CURRENT_PASSWORD_WRONG: emailText,
   DISPLAY_NAME_INVALID: registerText,
   EMAIL_INVALID: registerText,

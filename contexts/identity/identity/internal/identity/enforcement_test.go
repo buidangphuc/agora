@@ -473,7 +473,7 @@ func TestSetUserStatusActiveRevokesNothing(t *testing.T) { // User enforcement: 
 			e.fixture(uid, tc.status, "old", tc.until)
 			e.start()
 			// fixture ran before attach: the seeded session is still live.
-			res, err := e.svc.SetUserStatus(e.ctx, admin, uid, store.StatusActive, "appeal_accepted", "", nil)
+			res, err := e.svc.SetUserStatus(e.ctx, admin, uid, store.StatusActive, "other", "", nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -484,7 +484,7 @@ func TestSetUserStatusActiveRevokesNothing(t *testing.T) { // User enforcement: 
 				t.Fatal("session revoked on reinstatement")
 			}
 			u := e.stored(uid)
-			if u.Status != store.StatusActive || u.StatusReason != "appeal_accepted" || !u.StatusUntil.IsZero() || !u.StatusChangedAt.Equal(enfNow) {
+			if u.Status != store.StatusActive || u.StatusReason != "other" || !u.StatusUntil.IsZero() || !u.StatusChangedAt.Equal(enfNow) {
 				t.Fatalf("stored = %+v", u)
 			}
 			if len(e.rows(events.SessionRevokedEventType)) != 0 || len(e.statusEvents()) != 1 {

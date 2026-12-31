@@ -5,8 +5,8 @@ import (
 	"go/ast"
 	"maps"
 	"os"
+	"path/filepath"
 	"slices"
-	"strings"
 	"testing"
 )
 
@@ -20,7 +20,7 @@ type refusalRow struct {
 type refusal struct{ domain, reason, code string }
 
 type refusalHelper struct {
-	domain            string
+	domain, code      string
 	reasonArg, codeAt int
 }
 
@@ -130,9 +130,6 @@ func emittedRefusals(t *testing.T, root string) map[refusal]bool {
 	out := map[refusal]bool{}
 	helpers := map[string]refusalHelper{}
 	add := func(r refusal, where string) {
-		if strings.HasSuffix(r.domain, ".platform") {
-			return
-		}
 		if r.domain == "" || r.reason == "" || r.code == "" {
 			t.Errorf("%s: cannot read the refusal %+v", where, r)
 			return
@@ -186,6 +183,9 @@ func emittedRefusals(t *testing.T, root string) map[refusal]bool {
 					if at := parameterIndex(fn, reason); at >= 0 {
 						h := refusalHelper{domain: domainText, reasonArg: at, codeAt: parameterIndex(fn, code)}
 						if h.codeAt < 0 {
+							h.code = grpcCode(code)
+						}
+						if h.codeAt < 0 && h.code == "" {
 							t.Errorf("%s: the refusal helper takes no gRPC code", where)
 							return true
 						}
@@ -211,7 +211,11 @@ func emittedRefusals(t *testing.T, root string) map[refusal]bool {
 					return true
 				}
 				reason, _ := textOf(pkg, call.Args[h.reasonArg])
-				add(refusal{h.domain, reason, grpcCode(call.Args[h.codeAt])}, pkg.dir)
+				code := h.code
+				if h.codeAt >= 0 {
+					code = grpcCode(call.Args[h.codeAt])
+				}
+				add(refusal{h.domain, reason, code}, pkg.dir)
 				return true
 			})
 		}
@@ -220,20 +224,28 @@ func emittedRefusals(t *testing.T, root string) map[refusal]bool {
 }
 
 var refusingServices = map[string]string{
-	"engagement": "../contexts/community/engagement",
-	"identity":   "../contexts/identity/identity",
-	"listing":    "../contexts/catalog/listing",
-	"order":      "../contexts/ordering/order",
-	"payment":    "../contexts/payment/payment",
+	"engagement":         "../contexts/community/engagement",
+	"identity":           "../contexts/identity/identity",
+	"identity.platform":  "../contexts/identity/identity",
+	"listing":            "../contexts/catalog/listing",
+	"order":              "../contexts/ordering/order",
+	"payment":            "../contexts/payment/payment",
+	"promotion.platform": "../contexts/growth/promotion",
+	"referral":           "../contexts/growth/referral",
+	"verification":       "../contexts/identity/verification",
 }
 
 func TestEveryEmittedRefusalReasonIsInTheTableTheAppsRead(t *testing.T) {
 	rows := sharedRefusals(t)
+	roots := map[string][]string{}
 	for domain, root := range refusingServices {
-		t.Run(domain, func(t *testing.T) {
+		roots[root] = append(roots[root], domain)
+	}
+	for root, domains := range roots {
+		t.Run(filepath.Base(root), func(t *testing.T) {
 			table := map[refusal]bool{}
 			for _, row := range rows {
-				if row.Domain == domain {
+				if slices.Contains(domains, row.Domain) {
 					table[refusal{row.Domain, row.Reason, row.Code}] = true
 				}
 			}
@@ -263,6 +275,9 @@ func TestEveryRefusalRowNamesAnAppThatShowsIt(t *testing.T) {
 			t.Errorf("%s/%s names no app", row.Domain, row.Reason)
 		}
 		for _, app := range row.Audience {
+			if app == "none" && len(row.Audience) == 1 {
+				continue
+			}
 			if !slices.Contains(apps, app) {
 				t.Errorf("%s/%s names the unknown app %q", row.Domain, row.Reason, app)
 			}

@@ -14,6 +14,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 )
 
 var (
@@ -28,8 +29,6 @@ var (
 	// because the promotion service failed. Nothing is placed. -> UNAVAILABLE.
 	ErrPromotionUnavailable = errors.New("promotion service unavailable")
 )
-
-const reasonBuyerLimit = "buyer_limit"
 
 // FlashBuyerLimitError is an ErrFlashBuyerLimit. Allowed is what the buyer may
 // still buy; it is valid only when Known, a hold refused in a race tells no number.
@@ -266,8 +265,8 @@ func (s *OrderService) holdFlashLine(ctx context.Context, buyerID string, g *sel
 	}
 	if !resp.GetReserved() {
 		s.logger.WarnContext(ctx, "flash stock hold refused",
-			"listing_id", it.ListingID, "reason", resp.GetReason())
-		if resp.GetReason() == reasonBuyerLimit {
+			"listing_id", it.ListingID, "reason", enumtext.Of(resp.GetRefusal()))
+		if resp.GetRefusal() == promotionv1.FlashSaleRefusal_FLASH_SALE_REFUSAL_BUYER_LIMIT {
 			return &FlashBuyerLimitError{}
 		}
 		if uerr := s.cartRepo.UpdateItemPrice(ctx, buyerID, it.ID, fl.regular); uerr != nil {

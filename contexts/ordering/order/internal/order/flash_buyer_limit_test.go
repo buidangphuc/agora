@@ -67,7 +67,7 @@ func TestARaceAtTheHoldEndsInTheSameRefusal(t *testing.T) {
 	r.limitedSale("lst_1", 350000, 2)
 	r.addLine(t, "b1", "lst_1", 2, 350000)
 	r.flash.reserveFn = func(int, *promotionv1.ReserveFlashSaleStockRequest) (*promotionv1.ReserveFlashSaleStockResponse, error) {
-		return &promotionv1.ReserveFlashSaleStockResponse{Reason: "buyer_limit"}, nil
+		return &promotionv1.ReserveFlashSaleStockResponse{Refusal: promotionv1.FlashSaleRefusal_FLASH_SALE_REFUSAL_BUYER_LIMIT}, nil
 	}
 	_, err := r.checkout("b1", "")
 	wantBuyerLimit(t, err, 0)
