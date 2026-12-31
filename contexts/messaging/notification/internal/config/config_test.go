@@ -440,8 +440,13 @@ func TestBuyerAppURLRules(t *testing.T) {
 		strict bool
 		value  string
 	}{
-		{false, "/verify"}, {false, "shop.example"}, {false, "ftp://shop.example"}, {false, "https://shop.example?a=1"},
-		{false, "https://shop.example#x"}, {false, "https://"}, {true, "http://shop.example"},
+		{false, "/verify"},
+		{false, "shop.example"},
+		{false, "ftp://shop.example"},
+		{false, "https://shop.example?a=1"},
+		{false, "https://shop.example#x"},
+		{false, "https://"},
+		{true, "http://shop.example"},
 	} {
 		if err := load(bad.strict, bad.value); err == nil || !strings.Contains(err.Error(), "BUYER_APP_URL") {
 			t.Errorf("strict=%v %q: err = %v, want an error naming BUYER_APP_URL", bad.strict, bad.value, err)

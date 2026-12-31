@@ -103,12 +103,18 @@ func TestEveryOrderEventGivesTheNoticesOfTheTable(t *testing.T) {
 	refunded := func(body string) notice {
 		return notice{"B1", "Đơn hàng được chấp nhận hoàn tiền", body, order}
 	}
-	owed := notice{"B1", "Người bán cần trả bạn tiền mặt",
-		"Người bán cần trả bạn 50000 VND tiền mặt cho đơn O1. Nếu chưa nhận được, hãy khiếu nại sau 3 ngày.", returns}
-	owedWithXu := notice{"B1", "Người bán cần trả bạn tiền mặt",
-		"Người bán cần trả bạn 50000 VND tiền mặt cho đơn O1. 2000 xu được trả về tài khoản xu của bạn. Nếu chưa nhận được, hãy khiếu nại sau 3 ngày.", returns}
-	owes := notice{"S1", "Bạn cần trả tiền mặt cho người mua",
-		`Agora đã chấp nhận hoàn 50000 VND cho đơn O1. Trả tiền mặt cho người mua, rồi bấm "Đã trả".`, "/seller/orders/O1?tab=returns"}
+	owed := notice{
+		"B1", "Người bán cần trả bạn tiền mặt",
+		"Người bán cần trả bạn 50000 VND tiền mặt cho đơn O1. Nếu chưa nhận được, hãy khiếu nại sau 3 ngày.", returns,
+	}
+	owedWithXu := notice{
+		"B1", "Người bán cần trả bạn tiền mặt",
+		"Người bán cần trả bạn 50000 VND tiền mặt cho đơn O1. 2000 xu được trả về tài khoản xu của bạn. Nếu chưa nhận được, hãy khiếu nại sau 3 ngày.", returns,
+	}
+	owes := notice{
+		"S1", "Bạn cần trả tiền mặt cho người mua",
+		`Agora đã chấp nhận hoàn 50000 VND cho đơn O1. Trả tiền mặt cho người mua, rồi bấm "Đã trả".`, "/seller/orders/O1?tab=returns",
+	}
 	said := progressed(orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID)
 	said.Xu = 20000
 
