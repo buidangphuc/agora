@@ -6,6 +6,7 @@ import {
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import {
   STAFF_CASH_TEXT,
+  type ViewOrder,
   getCashText,
 } from "@fe-platform/contract/views/orders";
 
@@ -14,28 +15,51 @@ export type ReturnDecision = "approve" | "reject" | "refund";
 export {
   getReturnReasonText,
   getReturnStatusText,
+  orderStateText,
 } from "@fe-platform/contract/views/orders";
 
 export function staffCashText(state: UndoMoneyState, cash: number) {
   return getCashText(STAFF_CASH_TEXT, state, cash);
 }
 
-export function orderMoves(status: OrderStatus, method: PaymentMethod) {
+export const HANGS_AFTER_DAYS = 14;
+
+const HANGS_AFTER_MS = HANGS_AFTER_DAYS * 24 * 60 * 60 * 1000;
+
+export function orderMoves(
+  order: Pick<
+    ViewOrder,
+    "status" | "paymentMethod" | "shippedAt" | "deliveredAt"
+  >,
+  now = Date.now(),
+) {
+  const { status } = order;
   return {
     ship:
       status === OrderStatus.PAID ||
-      (status === OrderStatus.PENDING && method === PaymentMethod.COD),
-    complete: status === OrderStatus.SHIPPED,
-    cancel: status === OrderStatus.PENDING || status === OrderStatus.PAID,
+      (status === OrderStatus.PENDING &&
+        order.paymentMethod === PaymentMethod.COD),
+    cancel:
+      status === OrderStatus.PENDING ||
+      status === OrderStatus.PAID ||
+      (status === OrderStatus.SHIPPED &&
+        !order.deliveredAt &&
+        now - Date.parse(order.shippedAt) > HANGS_AFTER_MS),
   };
 }
 
-export function takesGoodwillRefund(status: OrderStatus, paidAt: string) {
-  return (
-    status === OrderStatus.COMPLETED ||
-    (paidAt !== "" &&
-      (status === OrderStatus.PAID || status === OrderStatus.SHIPPED))
-  );
+export function takesGoodwillRefund(
+  order: Pick<ViewOrder, "status" | "paidAt" | "deliveredAt">,
+) {
+  const onTheRoad =
+    order.status === OrderStatus.SHIPPED ||
+    order.status === OrderStatus.COMPLETED;
+  if (order.paidAt) return onTheRoad || order.status === OrderStatus.PAID;
+  return onTheRoad && Boolean(order.deliveredAt);
+}
+
+export function isShipped(status: OrderStatus) {
+  return status === OrderStatus.SHIPPED;
 }
 
 export function isCancelled(status: OrderStatus) {

@@ -15,7 +15,6 @@ import { violations } from "@fe-platform/ui/testing/axe";
 
 import {
   getOrderSaga,
-  getOrderShipment,
   getStaffOrder,
   listReturnsOfOrder,
 } from "@/lib/gateway/orders";
@@ -37,7 +36,6 @@ vi.mock("@fe-platform/session/guest-guard", () => ({
 }));
 vi.mock("@/lib/gateway/orders", () => ({
   getOrderSaga: vi.fn(),
-  getOrderShipment: vi.fn(),
   getStaffOrder: vi.fn(),
   listReturnsOfOrder: vi.fn(),
 }));
@@ -60,7 +58,6 @@ beforeEach(() => {
     status: "ok",
     order: mapOrder(new Order({ id: "o-1", status: OrderStatus.PAID })),
   });
-  vi.mocked(getOrderShipment).mockResolvedValue({ status: "not_found" });
   vi.mocked(getOrderSaga).mockResolvedValue({ status: "ok", steps: [] });
 });
 afterEach(cleanup);
@@ -106,7 +103,6 @@ describe("the page of one order", () => {
     vi.mocked(getStaffOrder).mockResolvedValue({ status: "unavailable" });
     await open();
     expect(screen.getByRole("alert")).toBeInTheDocument();
-    expect(getOrderShipment).not.toHaveBeenCalled();
     expect(getOrderSaga).not.toHaveBeenCalled();
   });
 
@@ -181,8 +177,8 @@ describe("the page of one order", () => {
 
   it("reads no shipment", async () => {
     await open();
-    expect(getOrderShipment).not.toHaveBeenCalled();
     expect(screen.queryByRole("heading", { name: "Vận chuyển" })).toBeNull();
+    expect(screen.queryByText("Chưa có vận đơn.")).toBeNull();
   });
 
   it("reads Đã giao after delivery", async () => {

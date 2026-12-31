@@ -8,10 +8,9 @@ import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import {
   type OrderErrorStatus,
   closeCashClaim,
-  completeOrder,
-  createShipment,
   decideReturn,
   forceCancelOrder,
+  handOverOrder,
 } from "@/lib/gateway/orders";
 import { requirePermission } from "@/lib/gateway/permission";
 
@@ -79,32 +78,15 @@ async function run<T extends { status: "ok" } | { status: OrderErrorStatus }>(
 const text = (v: unknown, max = 128): v is string =>
   typeof v === "string" && v.length > 0 && v.length <= max;
 
-export async function createShipmentAction(
-  orderId: string,
-  carrier: string,
-  trackingCode: string,
-): Promise<OrderActionResult> {
-  return run(
-    "order.edit",
-    orderHref(String(orderId)),
-    text(orderId) &&
-      text(carrier, 64) &&
-      typeof trackingCode === "string" &&
-      trackingCode.length <= 128,
-    () => createShipment(orderId, carrier, trackingCode.trim()),
-    () => "Đã tạo vận đơn.",
-  );
-}
-
-export async function completeOrderAction(
+export async function handOverOrderAction(
   orderId: string,
 ): Promise<OrderActionResult> {
   return run(
     "order.edit",
     orderHref(String(orderId)),
     text(orderId),
-    () => completeOrder(orderId),
-    () => "Đã đánh dấu hoàn thành.",
+    () => handOverOrder(orderId),
+    (r) => `Đã bàn giao. Mã vận đơn: ${r.trackingNumber}.`,
   );
 }
 
