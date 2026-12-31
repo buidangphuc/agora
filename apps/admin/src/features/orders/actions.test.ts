@@ -68,10 +68,12 @@ describe("order actions", () => {
   });
 
   it("asks for the permission of the call", async () => {
-    as("admin", "order.admin");
+    as("admin", "order.admin", "order.view");
     expect((await forceCancelAction("o-1")).ok).toBe(false);
     expect((await decideReturnAction("r-1", "approve")).ok).toBe(false);
     expect(forceCancelOrder).not.toHaveBeenCalled();
+    expect((await handOverOrderAction("o-1")).ok).toBe(false);
+    expect(handOverOrder).not.toHaveBeenCalled();
     expect((await closeCashClaimAction("r-1", "lý do")).ok).toBe(false);
     expect(decideReturn).not.toHaveBeenCalled();
     expect(closeCashClaim).not.toHaveBeenCalled();
