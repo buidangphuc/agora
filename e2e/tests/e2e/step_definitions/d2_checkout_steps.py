@@ -45,14 +45,14 @@ def top(locator) -> float:  # noqa: ANN001
 
 
 def track_actions(world: World) -> list:
-    """Collect every Next server-action POST the page sends from now on."""
+    """Collect the body of every Next server-action POST the page sends from now on."""
     posts: list = world.state.extra.setdefault("d2_posts", [])
     if not world.state.extra.get("d2_posts_hooked"):
         world.state.extra["d2_posts_hooked"] = True
 
         def on_request(req) -> None:  # noqa: ANN001
             if req.method == "POST" and "next-action" in req.headers:
-                posts.append(req.url)
+                posts.append(req.post_data or "")
 
         world.page.on("request", on_request)
     return posts
