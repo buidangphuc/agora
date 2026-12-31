@@ -164,9 +164,10 @@ func TestTheSweepUsesItsIndex(t *testing.T) {
 	orders := store.NewPostgresOrderRepository(pool, newOutbox(t, pool))
 	now := time.Now()
 	id := completedOrder(t, pool, orders, now.Add(-time.Minute))
-	if _, err := pool.Exec(t.Context(), `INSERT INTO orders
+	cols := writableColumns(t, pool, "orders")
+	if _, err := pool.Exec(t.Context(), `INSERT INTO orders (`+cols+`) SELECT `+cols+` FROM (
 		SELECT (jsonb_populate_record(o, jsonb_build_object('id', 'closed-' || g, 'returns_closed_at', now()))).*
-		FROM orders o, generate_series(1, 10000) g WHERE o.id = $1`, id); err != nil {
+		FROM orders o, generate_series(1, 10000) g WHERE o.id = $1) copy`, id); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := openPool(t, db.Owner).Exec(t.Context(), `ANALYZE orders`); err != nil {

@@ -1,11 +1,8 @@
 ALTER TABLE orders
-    ADD COLUMN goods_paid      BIGINT NOT NULL DEFAULT 0,
-    ADD COLUMN shipping_paid   BIGINT NOT NULL DEFAULT 0,
+    ADD COLUMN goods_paid      BIGINT NOT NULL GENERATED ALWAYS AS (total_amount + xu_amount - LEAST(shipping_fee, total_amount + xu_amount)) STORED,
+    ADD COLUMN shipping_paid   BIGINT NOT NULL GENERATED ALWAYS AS (LEAST(shipping_fee, total_amount + xu_amount)) STORED,
     ADD COLUMN undone_goods    BIGINT NOT NULL DEFAULT 0,
     ADD COLUMN undone_shipping BIGINT NOT NULL DEFAULT 0;
-UPDATE orders SET shipping_paid = LEAST(shipping_fee, total_amount + xu_amount),
-                  goods_paid    = total_amount + xu_amount - LEAST(shipping_fee, total_amount + xu_amount)
-WHERE goods_paid = 0 AND shipping_paid = 0;
 ALTER TABLE orders ADD CONSTRAINT orders_undone_check CHECK (
     undone_goods BETWEEN 0 AND goods_paid AND undone_shipping BETWEEN 0 AND shipping_paid);
 

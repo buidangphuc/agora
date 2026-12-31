@@ -97,11 +97,12 @@ func PlanUndo(o Order, ask UndoAsk, reservedGoods, reservedShipping int64) (Deci
 		u.ID, u.ReturnID, u.Kind = "return:"+ret.ID, ret.ID, orderv1.UndoKind_UNDO_KIND_RETURN
 		d.AskedValue, d.ReturnReason = ret.RefundAmount, ret.ReasonCode
 		goods := min(ret.GoodsAmount, max(0, o.GoodsPaid-o.UndoneGoods-reservedGoods))
-		shipping := min(ret.ShippingAmount, max(0, o.ShippingPaid-o.UndoneShipping-reservedShipping))
+		asked := ret.RefundAmount - goods
+		shipping := min(asked, max(0, o.ShippingPaid-o.UndoneShipping-reservedShipping))
 		u.AllGoodsUndone = o.GoodsPaid > 0 && o.UndoneGoods+goods == o.GoodsPaid ||
 			o.GoodsPaid == 0 && o.UndoneShipping+shipping == o.ShippingPaid
 		calcAsk = undocalc.Ask{
-			FreeGoods: ret.GoodsAmount, Shipping: ret.ShippingAmount,
+			FreeGoods: ret.GoodsAmount, Shipping: asked,
 			ReservedGoods: reservedGoods, ReservedShipping: reservedShipping,
 		}
 		if u.AllGoodsUndone {
