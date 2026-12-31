@@ -36,6 +36,7 @@ v1alpha) is served only when `GRPC_REFLECTION_ENABLED=true` (default off; accept
 | verification / audit | `verification` / `audit` (`UPSTREAM_*_ADDR`) |
 | eval `LabelingService`, `EvalAdminService`, `FeedbackService` | `eval` (`UPSTREAM_EVAL_ADDR`) |
 | shop `ShopService` (every RPC; `ListShopsForStaff` needs `shop.view` and `SetShopSuspension` `shop.suspend`; `GetShop`, `ListMyShops`, `BatchGetShops` and `ListShopsForStaff` are reads, changes are sent once) | `shop` (`UPSTREAM_SHOP_ADDR`) |
+| logistics `LogisticsService` (every RPC; `ListParcels`, `GetParcel` and `GetParcelStats` need `shipment.view`, `MoveParcel` and `MoveParcels` `shipment.edit`; `GetTracking` has no gate at the edge, the service admits the buyer, the seller or `shipment.view`; moves are sent once) | `logistics` (`UPSTREAM_LOGISTICS_ADDR`) |
 
 `PaymentService.GetOrderSettlement` (`internal/edge/payment.go:203`) and `SponsoredService.ListMyAdCampaigns`, `PauseAdCampaign` and `ResumeAdCampaign` reject an anonymous caller with `Unauthenticated` at the edge before forwarding (`internal/edge/promotion_sponsored.go:72`); upstream codes pass through. `SponsoredService.RecordAdClick` is forwarded without a session check (`internal/edge/promotion_sponsored.go:56`).
 
@@ -229,6 +230,7 @@ is not covered by that gate.
 | `UPSTREAM_VERIFICATION_ADDR` | `verification:50064` | |
 | `UPSTREAM_AUDIT_ADDR` | `audit:50066` | |
 | `UPSTREAM_SHOP_ADDR` | `shop:50068` | |
+| `UPSTREAM_LOGISTICS_ADDR` | `logistics:50069` | |
 | `UPSTREAM_EVAL_ADDR` | none, **required** | `eval`; empty fails startup (`.env.example` uses `eval:50067`, the root compose file `eval:50067`) |
 | `DIAL_TIMEOUT_SECONDS` | `2` | Cap of the upstream reconnect backoff and min connect timeout |
 | `TRACK_RATE_LIMIT_RPS` / `TRACK_RATE_LIMIT_BURST` | `5` / `20` | `/api/track` bucket per user or IP |

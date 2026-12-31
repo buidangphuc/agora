@@ -13,6 +13,11 @@ import (
 var xuBooked, _ = otel.Meter("promotion/xu").Int64Counter("promotion.xu_booked",
 	metric.WithDescription("Xu booked by kind of entry, always positive"))
 
+const staleXuHoldsSQL = `SELECT count(*) FROM xu_holds
+			WHERE state = '` + xuHeld + `' AND created_at < now() - interval '30 minutes'`
+
+func StaleXuHoldsSQL() string { return staleXuHoldsSQL }
+
 func countXu(ctx context.Context, kind XuKind, amount int64) {
 	xuBooked.Add(ctx, max(amount, -amount), metric.WithAttributes(attribute.String("kind", string(kind))))
 }
@@ -25,8 +30,7 @@ func RegisterXuMetrics(meter metric.Meter, pool *pgxpool.Pool) (metric.Registrat
 	}
 	return meter.RegisterCallback(func(ctx context.Context, o metric.Observer) error {
 		var holds int64
-		if err := pool.QueryRow(ctx, `SELECT count(*) FROM xu_holds
-			WHERE state = 'HELD' AND created_at < now() - interval '30 minutes'`).Scan(&holds); err != nil {
+		if err := pool.QueryRow(ctx, staleXuHoldsSQL).Scan(&holds); err != nil {
 			slog.WarnContext(ctx, "stale xu holds gauge skipped", "err", err)
 			return nil
 		}

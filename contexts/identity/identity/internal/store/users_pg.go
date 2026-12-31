@@ -173,7 +173,7 @@ func (r *PostgresUserRepository) UpdatePassword(ctx context.Context, userID, che
 
 func lockUser(ctx context.Context, tx pgx.Tx, userID string) error {
 	var id string
-	if err := tx.QueryRow(ctx, `SELECT id FROM users WHERE id = $1 AND status <> 'deleted' FOR UPDATE`, userID).Scan(&id); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT id FROM users WHERE id = $1 AND `+LiveUserSQL+` FOR UPDATE`, userID).Scan(&id); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNotFound
 		}
@@ -184,7 +184,7 @@ func lockUser(ctx context.Context, tx pgx.Tx, userID string) error {
 
 func lockUserWithPassword(ctx context.Context, tx pgx.Tx, userID, checkedHash string) error {
 	var current string
-	if err := tx.QueryRow(ctx, `SELECT password_hash FROM users WHERE id = $1 AND status <> 'deleted' FOR UPDATE`, userID).Scan(&current); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT password_hash FROM users WHERE id = $1 AND `+LiveUserSQL+` FOR UPDATE`, userID).Scan(&current); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNotFound
 		}
@@ -198,7 +198,7 @@ func lockUserWithPassword(ctx context.Context, tx pgx.Tx, userID, checkedHash st
 
 func shareUser(ctx context.Context, tx pgx.Tx, userID string) error {
 	var id string
-	if err := tx.QueryRow(ctx, `SELECT id FROM users WHERE id = $1 AND status <> 'deleted' FOR KEY SHARE`, userID).Scan(&id); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT id FROM users WHERE id = $1 AND `+LiveUserSQL+` FOR KEY SHARE`, userID).Scan(&id); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNotFound
 		}
@@ -449,9 +449,9 @@ func (r *PostgresUserRepository) LiftExpiredSuspension(ctx context.Context, user
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	const due = `SELECT id FROM users
-		WHERE id = $1 AND status = 'suspended' AND status_until IS NOT NULL AND status_until <= $2 FOR UPDATE`
+		WHERE id = $1 AND status = $3 AND status_until IS NOT NULL AND status_until <= $2 FOR UPDATE`
 	var id string
-	if err := tx.QueryRow(ctx, due, userID, now).Scan(&id); err != nil {
+	if err := tx.QueryRow(ctx, due, userID, now, StatusSuspended).Scan(&id); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return false, nil
 		}

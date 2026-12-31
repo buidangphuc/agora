@@ -82,7 +82,7 @@ func TestDeniedCallLogsCarryNoRequestBody(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	_, err := identityv1.NewAccountAdminServiceClient(r.conn).SetUserStatus(asUser(ctx, "seller-9", "listing.read", "listing.write"), &identityv1.SetUserStatusRequest{
-		UserId: "someone", Status: identityv1.UserStatus_USER_STATUS_BANNED, ReasonCode: "abuse", Note: noteMarker,
+		UserId: "someone", Status: identityv1.UserStatus_USER_STATUS_BANNED, Reason: identityv1.UserStatusReason_USER_STATUS_REASON_ABUSE, Note: noteMarker,
 	})
 	if status.Code(err) != codes.PermissionDenied {
 		t.Fatalf("SetUserStatus by a seller = %v, want PermissionDenied", err)
@@ -161,7 +161,7 @@ func TestSecretsNeverReachLogsOrSpans(t *testing.T) {
 	}
 
 	if _, err := identityv1.NewAccountAdminServiceClient(r.conn).SetUserStatus(asUser(ctx, "admin-1", "admin", "user.set_status"), &identityv1.SetUserStatusRequest{
-		UserId: userID, Status: identityv1.UserStatus_USER_STATUS_SUSPENDED, ReasonCode: "abuse", Note: noteMarker,
+		UserId: userID, Status: identityv1.UserStatus_USER_STATUS_SUSPENDED, Reason: identityv1.UserStatusReason_USER_STATUS_REASON_ABUSE, Note: noteMarker,
 		Until: timestamppb.New(time.Now().Add(time.Hour)),
 	}); err != nil {
 		t.Fatalf("SetUserStatus: %v", err)

@@ -6,6 +6,8 @@ import { type AudienceName, createBatch } from "@/lib/gateway/eval";
 import { requirePermission } from "@/lib/gateway/permission";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
+import { CRITERIA, FEATURES } from "./batchLists";
+
 export interface CreateBatchInput {
   size: number;
   criterion: string;
@@ -23,8 +25,8 @@ export type CreateBatchActionResult =
 const PATH = "/admin/eval/batches";
 const GENERAL_ERROR = "Không tạo được lô";
 const AUDIENCES = ["synthetic", "real", "both"];
-const CRITERIA = ["relevance", "groundedness", "safety_scope", "language_tone"];
-const FEATURES = ["price", "stock", "returns", "cod", "general"];
+const CRITERION_NAMES = CRITERIA.map(([value]) => value);
+const FEATURE_NAMES = FEATURES.map(([value]) => value);
 
 const isNum = (n: unknown): n is number =>
   typeof n === "number" && Number.isFinite(n);
@@ -47,7 +49,7 @@ function validate(input: CreateBatchInput): Record<string, string> {
   ) {
     errors.size = "Kích thước phải từ 1 đến 500";
   }
-  if (!CRITERIA.includes(input.criterion)) {
+  if (!CRITERION_NAMES.includes(input.criterion)) {
     errors.criterion = "Tiêu chí không hợp lệ";
   }
   if (!AUDIENCES.includes(input.audience)) {
@@ -56,7 +58,7 @@ function validate(input: CreateBatchInput): Record<string, string> {
   if (
     !Array.isArray(input.features) ||
     input.features.length === 0 ||
-    !input.features.every((f) => FEATURES.includes(f))
+    !input.features.every((f) => FEATURE_NAMES.includes(f))
   ) {
     errors.features = "Tính năng không hợp lệ";
   }

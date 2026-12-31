@@ -15,11 +15,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 )
 
-const (
-	voucherScopePlatform int32 = 2
-	discountTypeFixed    int32 = 2
-	codeRandomBytes            = 6
-)
+const codeRandomBytes = 6
 
 func newCode() (string, error) {
 	b := make([]byte, codeRandomBytes)
@@ -34,11 +30,11 @@ func issue(ctx context.Context, tx pgx.Tx, cfg Config, userID string, amount int
 	if err != nil {
 		return err
 	}
-	const ins = `INSERT INTO vouchers (id, code, scope, discount_type, discount_value, min_spend, quota, starts_at, ends_at,
+	ins := `INSERT INTO vouchers (id, code, scope, discount_type, discount_value, min_spend, quota, starts_at, ends_at,
 			owner_user_id, kind, per_user_limit, new_user_only)
 		VALUES ($1, $2, $3, $4, $5, $6, 1, $7, $8, $9, $10, 1, false)
-		ON CONFLICT (owner_user_id) WHERE kind = 2 DO NOTHING`
-	if _, err := tx.Exec(ctx, ins, store.NewID(), code, voucherScopePlatform, discountTypeFixed, amount, cfg.MinSpend,
+		` + store.NewUserConflictSQL()
+	if _, err := tx.Exec(ctx, ins, store.NewID(), code, store.VoucherScopePlatform, store.DiscountTypeFixed, amount, cfg.MinSpend,
 		now, now.Add(cfg.VoucherTTL), userID, store.VoucherKindNewUser); err != nil {
 		return fmt.Errorf("issue new-user voucher: %w", err)
 	}

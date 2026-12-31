@@ -31,6 +31,7 @@ from app.modules.business.tag_classifier.schemas import (
     TagItem,
 )
 from app.modules.business.tag_classifier.service import TagClassifierService
+from app.modules.platform.identity.schemas import PrincipalType
 from app.transport.grpc._pb.platform.ai.v1 import ai_pb2, ai_pb2_grpc
 from app.transport.grpc._pb.platform.listing.v1 import listing_pb2
 from app.transport.grpc.context import current_principal, ensure_scopes
@@ -216,7 +217,7 @@ class AIServicer(ai_pb2_grpc.AIServiceServicer):
     ) -> ai_pb2.ClassifyTagsResponse:
         principal = await ensure_scopes(context, *AI_SERVICE_SCOPES["ClassifyTags"])
         # Internal RPC: a user token that somehow carries the scope is still refused.
-        if principal.type != "service":
+        if principal.type != PrincipalType.SERVICE:
             await context.abort(
                 grpc.StatusCode.PERMISSION_DENIED,
                 "insufficient_scope: ClassifyTags is for service principals only",
@@ -284,7 +285,7 @@ class AIServicer(ai_pb2_grpc.AIServiceServicer):
     ) -> ai_pb2.ScreenListingResponse:
         principal = await ensure_scopes(context, *AI_SERVICE_SCOPES["ScreenListing"])
         # Internal RPC: a user token that somehow carries the scope is still refused.
-        if principal.type != "service":
+        if principal.type != PrincipalType.SERVICE:
             await context.abort(
                 grpc.StatusCode.PERMISSION_DENIED,
                 "insufficient_scope: ScreenListing is for service principals only",

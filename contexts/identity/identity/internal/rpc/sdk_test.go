@@ -112,7 +112,7 @@ func newBoundaryRPCs(t *testing.T) boundaryRPCs {
 				return err
 			}),
 			"SetUserStatus": wrap(func(ctx context.Context) error {
-				_, err := adm.SetUserStatus(ctx, &identityv1.SetUserStatusRequest{UserId: "nope", Status: identityv1.UserStatus_USER_STATUS_BANNED, ReasonCode: "scam"})
+				_, err := adm.SetUserStatus(ctx, &identityv1.SetUserStatusRequest{UserId: "nope", Status: identityv1.UserStatus_USER_STATUS_BANNED, Reason: identityv1.UserStatusReason_USER_STATUS_REASON_SCAM})
 				return err
 			}),
 			"GetAccountStats": wrap(func(ctx context.Context) error {
@@ -381,8 +381,8 @@ func TestLoginBannedKeepsLockedMessage(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err := rpc.NewAuthHandler(e.svc).Login(context.Background(), &identityv1.LoginRequest{Identifier: storetest.Phone("locked_user"), Password: "password123"})
-	if status.Code(err) != codes.PermissionDenied || status.Convert(err).Message() != "tài khoản bị khóa" {
-		t.Fatalf("got %v, want PermissionDenied %q", err, "tài khoản bị khóa")
+	if status.Code(err) != codes.PermissionDenied || status.Convert(err).Message() != "account locked" {
+		t.Fatalf("got %v, want PermissionDenied %q", err, "account locked")
 	}
 }
 

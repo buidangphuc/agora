@@ -90,7 +90,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/identity/verification/internal/rpc/verification_audit_test.go::TestReviewKycAuditDecisionNormalized"
+        - "contexts/identity/verification/internal/rpc/verification_audit_test.go::TestReviewKycAuditNamesTheDecision"
         - "contexts/identity/verification/internal/rpc/kyc_documents_test.go::TestGetVerificationStatusRejectedShowsReasonCode"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
@@ -156,24 +156,57 @@ features:
     status: not-testable
     notes: "kyc-audit: unit-verified: verification `internal/rpc` `TestReviewKycWritesAuditEvent`. Not producible end to end."
 
-  - id: verification.unit-decision-alias-is-normalized-in-the-event
-    title: "Decision alias is normalized in the event"
+  - id: verification.unit-the-event-names-the-typed-decision
+    title: "The event names the typed decision"
     persona: admin
     priority: P2
-    summary: "Decision alias is normalized in the event (unit-verified)"
+    summary: "The event names the typed decision (unit-verified)"
     entry_route: /
     services: [verification]
     preconditions:
       login: admin
     acceptance:
-      - "Decision alias is normalized in the event (unit-verified)"
+      - "The event names the typed decision (unit-verified)"
     tags: [verification, audit, unit]
     status: not-testable
     tests:
       unit:
-        - "contexts/identity/verification/internal/rpc/verification_audit_test.go::TestReviewKycAuditDecisionNormalized"
-        - "contexts/identity/verification/internal/verification/decision_test.go::TestEveryDecisionAliasMapsToItsOwnSide"
-    notes: "kyc-audit: unit-verified: verification `internal/rpc` `TestReviewKycAuditDecisionNormalized`. Not producible end to end."
+        - "contexts/identity/verification/internal/rpc/verification_audit_test.go::TestReviewKycAuditNamesTheDecision"
+    notes: "kyc-audit: unit-verified: verification `internal/rpc` `TestReviewKycAuditNamesTheDecision`. Not producible end to end."
+
+  - id: verification.status-codes-the-text-decision-is-not-read
+    title: "Status codes: The text decision is not read"
+    persona: admin
+    priority: P2
+    summary: "Status codes: The text decision is not read (change typed-status-codes)"
+    entry_route: /
+    services: [verification]
+    acceptance:
+      - "Status codes: The text decision is not read"
+      - "Then the call is INVALID_ARGUMENT and the submission stays pending"
+    tags: [typed-status-codes]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/verification/internal/rpc/verification_audit_test.go::TestReviewKycIgnoresTheTextDecision"
+    notes: "typed-status-codes (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: verification.status-codes-an-unknown-stored-kyc-status-is-an-error
+    title: "Status codes: An unknown stored KYC status is an error"
+    persona: admin
+    priority: P2
+    summary: "Status codes: An unknown stored KYC status is an error (change typed-status-codes)"
+    entry_route: /
+    services: [verification]
+    acceptance:
+      - "Status codes: An unknown stored KYC status is an error"
+      - "Then the call is INTERNAL and never PENDING"
+    tags: [typed-status-codes]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/verification/internal/rpc/verification_audit_test.go::TestAnUnknownStoredStatusIsAnErrorAndNeverPending"
+    notes: "typed-status-codes (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.unit-audit-is-written-before-the-review-is-applied
     title: "Audit is written before the review is applied"
@@ -2392,7 +2425,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/identity/verification/internal/rpc/verification_audit_test.go::TestReviewKycAuditDecisionNormalized"
+        - "contexts/identity/verification/internal/rpc/verification_audit_test.go::TestReviewKycAuditNamesTheDecision"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.kyc-user-rights-refused-approval

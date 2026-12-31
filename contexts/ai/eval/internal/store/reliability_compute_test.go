@@ -6,14 +6,15 @@ import (
 
 	"pgregory.net/rapid"
 
+	"github.com/buidangphuc/agora/contexts/ai/eval/internal/code"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/reliability"
 )
 
-func gold(labeler, item, verdict, expected string) answer {
+func gold(labeler, item string, verdict, expected code.Verdict) answer {
 	return answer{labeler: labeler, kind: "gold", item: item, verdict: verdict, expected: expected, hasExpected: expected != ""}
 }
 
-func given(labeler, kind, item, verdict string) answer {
+func given(labeler string, kind code.ItemKind, item string, verdict code.Verdict) answer {
 	return answer{labeler: labeler, kind: kind, item: item, verdict: verdict}
 }
 

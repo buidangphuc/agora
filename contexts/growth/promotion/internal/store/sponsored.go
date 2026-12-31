@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
 	"github.com/buidangphuc/agora/packages/go/pkg/vntime"
 )
@@ -18,14 +19,12 @@ import (
 // ErrAdCampaignNotFound is returned when an ad-campaign lookup misses.
 var ErrAdCampaignNotFound = errors.New("ad campaign not found")
 
-// AdCampaign status enum values (mirror platform.promotion.v1.AdCampaignStatus
-// without importing the wire enum into the persistence layer).
 const (
-	AdCampaignStatusActive int32 = 1
-	AdCampaignStatusPaused int32 = 2
-	AdCampaignStatusEnded  int32 = 3
+	AdCampaignStatusActive = int32(promotionv1.AdCampaignStatus_AD_CAMPAIGN_STATUS_ACTIVE)
+	AdCampaignStatusPaused = int32(promotionv1.AdCampaignStatus_AD_CAMPAIGN_STATUS_PAUSED)
+	AdCampaignStatusEnded  = int32(promotionv1.AdCampaignStatus_AD_CAMPAIGN_STATUS_ENDED)
 
-	AdCampaignStatusPausedBudget int32 = 4
+	AdCampaignStatusPausedBudget = int32(promotionv1.AdCampaignStatus_AD_CAMPAIGN_STATUS_PAUSED_BUDGET)
 )
 
 // AdCampaignCursor marks the last row of a page; the next page holds rows strictly
@@ -39,10 +38,10 @@ type AdCampaignCursor struct {
 // forbids the transition; the returned AdCampaign is the unchanged row.
 var ErrAdCampaignState = errors.New("ad campaign state forbids transition")
 
-func (r *PostgresAdCampaignRepository) transition(ctx context.Context, id, sellerID, set, guard string) (AdCampaign, error) {
-	q := `UPDATE ad_campaigns SET status = ` + set + ` WHERE id = $1 AND seller_id = $2 AND (` + guard + `) RETURNING ` + adCampaignColumns
+func (r *PostgresAdCampaignRepository) transition(ctx context.Context, id, sellerID, guard string, args ...any) (AdCampaign, error) {
+	q := `UPDATE ad_campaigns SET status = $3 WHERE id = $1 AND seller_id = $2 AND (` + guard + `) RETURNING ` + adCampaignColumns
 	var c AdCampaign
-	err := scanAdCampaign(r.pool.QueryRow(ctx, q, id, sellerID), &c)
+	err := scanAdCampaign(r.pool.QueryRow(ctx, q, append([]any{id, sellerID}, args...)...), &c)
 	if err == nil {
 		return c, nil
 	}
@@ -61,11 +60,13 @@ func (r *PostgresAdCampaignRepository) transition(ctx context.Context, id, selle
 }
 
 func (r *PostgresAdCampaignRepository) Pause(ctx context.Context, id, sellerID string) (AdCampaign, error) {
-	return r.transition(ctx, id, sellerID, "2", "status IN (1, 2, 4)")
+	return r.transition(ctx, id, sellerID, "status = ANY($4)", AdCampaignStatusPaused,
+		[]int32{AdCampaignStatusActive, AdCampaignStatusPaused, AdCampaignStatusPausedBudget})
 }
 
 func (r *PostgresAdCampaignRepository) Resume(ctx context.Context, id, sellerID string) (AdCampaign, error) {
-	return r.transition(ctx, id, sellerID, "1", "status = 1 OR (status = 2 AND budget - spent >= bid)")
+	return r.transition(ctx, id, sellerID, "status = $3 OR (status = $4 AND budget - spent >= bid)",
+		AdCampaignStatusActive, AdCampaignStatusPaused)
 }
 
 const ImpressionTTL = 30 * time.Minute

@@ -631,7 +631,7 @@ func TestCheckoutRefusedFlashHoldPriceChangedReleasesAll(t *testing.T) {
 	r.flash.reserveFn = func(n int, req *promotionv1.ReserveFlashSaleStockRequest) (*promotionv1.ReserveFlashSaleStockResponse, error) {
 		if n == 2 {
 			refused = req.GetListingId()
-			return &promotionv1.ReserveFlashSaleStockResponse{Reserved: false, Reason: "price_changed"}, nil
+			return &promotionv1.ReserveFlashSaleStockResponse{Reserved: false, Refusal: promotionv1.FlashSaleRefusal_FLASH_SALE_REFUSAL_PRICE_CHANGED}, nil
 		}
 		return &promotionv1.ReserveFlashSaleStockResponse{Reserved: true}, nil
 	}

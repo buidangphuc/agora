@@ -234,7 +234,7 @@ func TestShutdownDrainsHealthFirst(t *testing.T) {
 		c, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 		_, err := identityv1.NewAccountAdminServiceClient(r.conn).SetUserStatus(asUser(c, "admin-1", "admin", "user.set_status"), &identityv1.SetUserStatusRequest{
-			UserId: targetID, Status: identityv1.UserStatus_USER_STATUS_SUSPENDED, ReasonCode: "abuse",
+			UserId: targetID, Status: identityv1.UserStatus_USER_STATUS_SUSPENDED, Reason: identityv1.UserStatusReason_USER_STATUS_REASON_ABUSE,
 			Until: timestamppb.New(time.Now().Add(time.Hour)),
 		})
 		callDone <- err

@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 	"time"
-	"unicode"
 
+	errdetails "google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
@@ -70,7 +70,7 @@ func TestAnErasedInviterHasNoReferral(t *testing.T) {
 	}
 }
 
-func TestRedeemRefusalsAreFailedPreconditionWithVietnameseMessages(t *testing.T) {
+func TestRedeemRefusalsAreFailedPreconditionWithAReason(t *testing.T) {
 	repo := fake.NewInMemoryReferralRepo()
 	h := handlerFor(t, repo)
 	registerNow(t, repo, "alice", "bob", "carol")
@@ -89,13 +89,14 @@ func TestRedeemRefusalsAreFailedPreconditionWithVietnameseMessages(t *testing.T)
 	_, cases["self"] = h.RedeemReferral(userCtx("alice"), &referralv1.RedeemReferralRequest{Code: created.GetCode()})
 	_, cases["second"] = h.RedeemReferral(userCtx("bob"), &referralv1.RedeemReferralRequest{Code: "REFCCCC2222"})
 	_, cases["unregistered"] = h.RedeemReferral(userCtx("legacy"), &referralv1.RedeemReferralRequest{Code: created.GetCode()})
+	reasons := map[string]string{"self": "SELF_REFERRAL", "second": "ALREADY_REDEEMED", "unregistered": "NOT_ELIGIBLE"}
 	for name, err := range cases {
 		st, _ := status.FromError(err)
 		if st.Code() != codes.FailedPrecondition {
 			t.Errorf("%s: code = %v, want FailedPrecondition", name, st.Code())
 		}
-		if !hasVietnamese(st.Message()) {
-			t.Errorf("%s: message %q is not Vietnamese", name, st.Message())
+		if got := referralReason(st); got != reasons[name] {
+			t.Errorf("%s: reason = %q, want %q", name, got, reasons[name])
 		}
 	}
 
@@ -108,18 +109,18 @@ func TestRedeemRefusalsAreFailedPreconditionWithVietnameseMessages(t *testing.T)
 	registerNow(t, capped, "late")
 	_, err = hc.RedeemReferral(userCtx("late"), &referralv1.RedeemReferralRequest{Code: code})
 	st, _ := status.FromError(err)
-	if st.Code() != codes.FailedPrecondition || !hasVietnamese(st.Message()) {
-		t.Errorf("capped owner: %v %q", st.Code(), st.Message())
+	if st.Code() != codes.FailedPrecondition || referralReason(st) != "REFERRER_CAPPED" {
+		t.Errorf("capped owner: %v %q", st.Code(), referralReason(st))
 	}
 }
 
-func hasVietnamese(s string) bool {
-	for _, r := range s {
-		if r > unicode.MaxASCII {
-			return true
+func referralReason(st *status.Status) string {
+	for _, d := range st.Details() {
+		if info, ok := d.(*errdetails.ErrorInfo); ok && info.GetDomain() == "referral" {
+			return info.GetReason()
 		}
 	}
-	return false
+	return ""
 }
 
 func TestRPCLogsCarryNoRawIdentifiers(t *testing.T) {

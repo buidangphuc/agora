@@ -32,7 +32,7 @@ func TestEachAccountCallNeedsItsPermission(t *testing.T) {
 			return err
 		}},
 		{"SetUserStatus", staffperm.UserSetStatus, func(e *accEnv, ctx context.Context, target string) error {
-			_, err := e.h.SetUserStatus(ctx, &identityv1.SetUserStatusRequest{UserId: target, Status: identityv1.UserStatus_USER_STATUS_RESTRICTED, ReasonCode: "scam"})
+			_, err := e.h.SetUserStatus(ctx, &identityv1.SetUserStatusRequest{UserId: target, Status: identityv1.UserStatus_USER_STATUS_RESTRICTED, Reason: identityv1.UserStatusReason_USER_STATUS_REASON_SCAM})
 			return err
 		}},
 		{"GetAccountStats", staffperm.InsightView, func(e *accEnv, ctx context.Context, _ string) error {
@@ -83,7 +83,7 @@ func TestAMemberSetsNoStatusOfAWorkAccount(t *testing.T) {
 	}
 	ctx := accountUser("m-1", staffperm.UserView, staffperm.UserSetStatus)
 	for _, target := range []string{"staff-1", e.adminID, "m-1"} {
-		_, err := e.h.SetUserStatus(ctx, &identityv1.SetUserStatusRequest{UserId: target, Status: identityv1.UserStatus_USER_STATUS_BANNED, ReasonCode: "spam"})
+		_, err := e.h.SetUserStatus(ctx, &identityv1.SetUserStatusRequest{UserId: target, Status: identityv1.UserStatus_USER_STATUS_BANNED, Reason: identityv1.UserStatusReason_USER_STATUS_REASON_SPAM})
 		if code := status.Code(err); code != codes.FailedPrecondition && code != codes.NotFound {
 			t.Errorf("%s: %v, want a refusal", target, err)
 		}

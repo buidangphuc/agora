@@ -13,6 +13,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/gen/platform/eval/v1/evalv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1/identityv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1/listingv1connect"
+	"github.com/buidangphuc/agora/packages/go/gen/platform/logistics/v1/logisticsv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/order/v1/orderv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1/paymentv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1/promotionv1connect"
@@ -48,6 +49,11 @@ func TestAdminProceduresPinnedSet(t *testing.T) {
 		engagementv1connect.EngagementServiceListHiddenReviewsProcedure,
 		engagementv1connect.EngagementServiceListReportsProcedure,   // listing reports
 		engagementv1connect.EngagementServiceResolveReportProcedure, // listing reports
+		logisticsv1connect.LogisticsServiceListParcelsProcedure,
+		logisticsv1connect.LogisticsServiceGetParcelProcedure,
+		logisticsv1connect.LogisticsServiceGetParcelStatsProcedure,
+		logisticsv1connect.LogisticsServiceMoveParcelProcedure,
+		logisticsv1connect.LogisticsServiceMoveParcelsProcedure,
 		orderv1connect.OrderServiceForceFailSagaProcedure,
 		orderv1connect.OrderServiceListSellerCodFlagsProcedure,
 		orderv1connect.OrderServiceResolveSellerCodFlagProcedure,
@@ -138,7 +144,7 @@ func TestPolicy_GetSearchPerformanceAdminOnly(t *testing.T) {
 func TestRequireProcedureScope(t *testing.T) {
 	anon := resolvedPrincipal{id: "anonymous", ptype: "anonymous", scopes: []string{"listing.read"}}
 	buyer := resolvedPrincipal{id: "u-1", ptype: "user", scopes: []string{"listing.read", "engagement:write"}}
-	admin := resolvedPrincipal{id: "u-2", ptype: "user", scopes: []string{"listing.read", "referral.view", "referral.decide", "audit.view", "insight.view", "voucher.edit", "campaign.view", "campaign.edit", "staff.manage", "shop.view", "shop.suspend", "eval.label", "eval.admin", "ai:use", "order.view", "return.view", "return.decide", "order.force_cancel", "cod_flag.view", "cod_flag.decide", "kyc.view", "kyc.open_document", "kyc.decide", "user.view", "user.set_status", "payout.view", "payout.decide", "refund.view", "refund.decide", "xu.view", "moderation.view", "moderation.decide", "report.view", "report.decide", "review.view", "review.hide", "dispute.view", "dispute.decide"}}
+	admin := resolvedPrincipal{id: "u-2", ptype: "user", scopes: []string{"listing.read", "referral.view", "referral.decide", "audit.view", "insight.view", "voucher.edit", "campaign.view", "campaign.edit", "staff.manage", "shop.view", "shop.suspend", "eval.label", "eval.admin", "ai:use", "order.view", "return.view", "return.decide", "order.force_cancel", "cod_flag.view", "cod_flag.decide", "kyc.view", "kyc.open_document", "kyc.decide", "user.view", "user.set_status", "payout.view", "payout.decide", "refund.view", "refund.decide", "xu.view", "moderation.view", "moderation.decide", "report.view", "report.decide", "review.view", "review.hide", "dispute.view", "dispute.decide", "shipment.view", "shipment.edit"}}
 	service := resolvedPrincipal{id: "svc-order", ptype: "service", scopes: []string{"audit.write"}}
 
 	for proc := range adminProcedures {
@@ -234,6 +240,11 @@ func TestPromotionAndStaffPolicyEntries(t *testing.T) {
 		identityv1connect.StaffServiceRestoreStaffProcedure:                           staffperm.StaffManage,
 		identityv1connect.StaffServiceResetStaffPasswordProcedure:                     staffperm.StaffManage,
 		identityv1connect.StaffServiceSetOwnerProcedure:                               staffperm.StaffManage,
+		logisticsv1connect.LogisticsServiceListParcelsProcedure:                       staffperm.ShipmentView,
+		logisticsv1connect.LogisticsServiceGetParcelProcedure:                         staffperm.ShipmentView,
+		logisticsv1connect.LogisticsServiceGetParcelStatsProcedure:                    staffperm.ShipmentView,
+		logisticsv1connect.LogisticsServiceMoveParcelProcedure:                        staffperm.ShipmentEdit,
+		logisticsv1connect.LogisticsServiceMoveParcelsProcedure:                       staffperm.ShipmentEdit,
 		orderv1connect.OrderServiceListOrdersForStaffProcedure:                        staffperm.OrderView,
 		orderv1connect.OrderServiceListReturnsForStaffProcedure:                       staffperm.ReturnView,
 		orderv1connect.OrderServiceCloseCashClaimProcedure:                            staffperm.ReturnDecide,

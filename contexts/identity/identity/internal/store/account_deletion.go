@@ -11,7 +11,10 @@ import (
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/authz"
 )
 
-const StatusDeleted = "deleted"
+const (
+	StatusDeleted = "deleted"
+	LiveUserSQL   = "status <> '" + StatusDeleted + "'"
+)
 
 var (
 	ErrNoPendingDeletion = errors.New("no pending account deletion")
@@ -87,7 +90,7 @@ func (r *PostgresUserRepository) ScheduleDeletion(ctx context.Context, userID, c
 
 func (r *PostgresUserRepository) CancelDeletion(ctx context.Context, userID string) error {
 	tag, err := r.pool.Exec(ctx, `UPDATE users SET deletion_requested_at = NULL, erase_after = NULL
-		WHERE id = $1 AND erase_after IS NOT NULL AND status <> 'deleted'`, userID)
+		WHERE id = $1 AND erase_after IS NOT NULL AND `+LiveUserSQL+``, userID)
 	if err != nil {
 		return fmt.Errorf("cancel deletion: %w", err)
 	}
@@ -103,7 +106,7 @@ func (r *PostgresUserRepository) ListDueErasures(ctx context.Context, now time.T
 		afterAt = &after.EraseAfter
 	}
 	rows, err := r.pool.Query(ctx, `SELECT id, erase_after FROM users
-		WHERE erase_after IS NOT NULL AND erase_after <= $1 AND status <> 'deleted'
+		WHERE erase_after IS NOT NULL AND erase_after <= $1 AND `+LiveUserSQL+`
 		  AND ($2::timestamptz IS NULL OR (erase_after, id) > ($2::timestamptz, $3::text))
 		ORDER BY erase_after, id LIMIT $4`, now, afterAt, after.ID, limit)
 	if err != nil {
@@ -133,7 +136,7 @@ func (r *PostgresUserRepository) EraseOne(ctx context.Context, id string, now ti
 
 	var roles []string
 	err = tx.QueryRow(ctx, `SELECT roles FROM users u
-		WHERE id = $1 AND erase_after IS NOT NULL AND erase_after <= $2 AND status <> 'deleted'
+		WHERE id = $1 AND erase_after IS NOT NULL AND erase_after <= $2 AND `+LiveUserSQL+`
 		  AND (NOT ($3 = ANY(u.roles)) OR EXISTS (SELECT 1 FROM users o
 		    WHERE o.id <> u.id AND $3 = ANY(o.roles) AND o.status = $4 AND o.erase_after IS NULL))
 		FOR UPDATE SKIP LOCKED`, id, now, authz.RoleAdmin, StatusActive).Scan(&roles)
@@ -155,11 +158,11 @@ func (r *PostgresUserRepository) EraseOne(ctx context.Context, id string, now ti
 	}
 	if _, err := tx.Exec(ctx, `UPDATE users SET
 			phone = NULL, display_name = NULL,
-			password_hash = '', status = 'deleted', roles = '{}',
+			password_hash = '', status = $2, roles = '{}',
 			status_reason = NULL, status_until = NULL,
 			deletion_requested_at = NULL, erase_after = NULL,
 			email = NULL, email_verified_at = NULL, pending_email = NULL
-		WHERE id = $1`, id); err != nil {
+		WHERE id = $1`, id, StatusDeleted); err != nil {
 		return false, fmt.Errorf("anonymise user: %w", err)
 	}
 	row, err := enqueue(Erasure{UserID: id, Roles: roles, ErasedAt: now})

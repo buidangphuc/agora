@@ -1,7 +1,7 @@
 #!/bin/sh
 set -e
 
-SERVICES="identity listing search engagement order payment chat notification promotion audit referral verification eval shop"
+SERVICES="identity listing search engagement order payment chat notification promotion audit referral verification eval shop logistics"
 
 password() {
   case "$1" in

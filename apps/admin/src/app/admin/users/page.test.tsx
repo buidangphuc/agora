@@ -1,3 +1,4 @@
+import { UserStatusReason } from "@fe-platform/contract/platform/identity/v1/identity_pb";
 import { render, screen } from "@testing-library/react";
 import { redirect } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -41,7 +42,7 @@ const user = {
   loginHint: "",
   roles: ["buyer"],
   status: "active" as const,
-  statusReason: "",
+  statusReason: UserStatusReason.UNSPECIFIED,
   statusUntil: "",
 };
 

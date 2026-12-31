@@ -1,0 +1,509 @@
+# Feature manifest for logistics.
+# Schema: e2e/schemas/features.schema.json
+repo: logistics
+owner: logistics-team
+features:
+- id: logistics.parcels-only-the-listed-moves-happen
+  title: "Logistics parcels: Only the listed moves happen"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change logistics-parcels.
+  entry_route: /
+  services: [logistics]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When any move from any state to any state is asked"
+    - "Then it happens only when the table lists it, and every other one is refused"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/logistics/logistics/internal/parcel/moves_test.go::TestEveryPairOfStates"
+  notes: "logistics-parcels: no user journey until the app exists and order fills the parcel fields; verified by the named test."
+- id: logistics.parcels-another-province-goes-through-transit
+  title: "Logistics parcels: Another province goes through transit"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change logistics-parcels.
+  entry_route: /
+  services: [logistics]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When a picked up parcel for another province is asked to go out for delivery"
+    - "Then the move is not allowed"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/logistics/logistics/internal/parcel/moves_test.go::TestPickedUpGoesStraightOutOnlyInOneProvince"
+  notes: "logistics-parcels: no user journey until the app exists and order fills the parcel fields; verified by the named test."
+- id: logistics.parcels-a-failure-needs-a-reason
+  title: "Logistics parcels: A failure needs a reason"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change logistics-parcels.
+  entry_route: /
+  services: [logistics]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When a failed delivery or a cancel names no reason"
+    - "Then the move is refused with reason required"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/logistics/logistics/internal/parcel/moves_test.go::TestAFailedMoveNeedsAReason"
+  notes: "logistics-parcels: no user journey until the app exists and order fills the parcel fields; verified by the named test."
+- id: logistics.parcels-the-third-failed-attempt-ends-retries
+  title: "Logistics parcels: The third failed attempt ends retries"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change logistics-parcels.
+  entry_route: /
+  services: [logistics]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When a delivery failed for the third time"
+    - "Then only returning, lost and damaged are offered"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/logistics/logistics/internal/parcel/moves_test.go::TestTheThirdFailedAttemptEndsRetries"
+  notes: "logistics-parcels: no user journey until the app exists and order fills the parcel fields; verified by the named test."
+- id: logistics.parcels-two-moves-at-once
+  title: "Logistics parcels: Two moves at once"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change logistics-parcels.
+  entry_route: /
+  services: [logistics]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When two admins move one parcel from the same version"
+    - "Then one move happens and the other gets version changed"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/logistics/logistics/internal/store/store_test.go::TestTwoMovesAtOnceOneWins"
+  notes: "logistics-parcels: no user journey until the app exists and order fills the parcel fields; verified by the named test."
+- id: logistics.parcels-a-repeated-request-changes-nothing
+  title: "Logistics parcels: A repeated request changes nothing"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change logistics-parcels.
+  entry_route: /
+  services: [logistics]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When a move is sent again with its request key, then the key is used for another move"
+    - "Then the first repeat answers the parcel and the other move is refused"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/logistics/logistics/internal/store/store_test.go::TestARepeatedRequestKeyChangesNothing"
+  notes: "logistics-parcels: no user journey until the app exists and order fills the parcel fields; verified by the named test."
+- id: logistics.parcels-a-refused-move-writes-nothing
+  title: "Logistics parcels: A refused move writes nothing"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change logistics-parcels.
+  entry_route: /
+  services: [logistics]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When a move is missing its parcel, version, permission of the table or reason"
+    - "Then no event or outbox row is written"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/logistics/logistics/internal/store/store_test.go::TestARefusedMoveWritesNothing"
+  notes: "logistics-parcels: no user journey until the app exists and order fills the parcel fields; verified by the named test."
+- id: logistics.parcels-cash-is-recorded-at-delivery
+  title: "Logistics parcels: Cash is recorded at delivery"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change logistics-parcels.
+  entry_route: /
+  services: [logistics]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When a parcel with an amount to collect and one without are delivered"
+    - "Then only the first has a cash row, with that amount"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/logistics/logistics/internal/store/store_test.go::TestCashIsWrittenAtDelivery"
+  notes: "logistics-parcels: no user journey until the app exists and order fills the parcel fields; verified by the named test."
+- id: logistics.parcels-the-event-tells-what-happened
+  title: "Logistics parcels: The event tells what happened"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change logistics-parcels.
+  entry_route: /
+  services: [logistics]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When the event of a move is built twice"
+    - "Then it carries the version, state and reason, is keyed by order id and keeps one event id"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/logistics/logistics/internal/events/consumers_test.go::TestParcelMovedCarriesTheParcel"
+  notes: "logistics-parcels: no user journey until the app exists and order fills the parcel fields; verified by the named test."
+- id: logistics.parcels-a-shipped-order-makes-a-parcel
+  title: "Logistics parcels: A shipped order makes a parcel"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change logistics-parcels.
+  entry_route: /
+  services: [logistics]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When an OrderShipped with shop, provinces, amounts and currency is read"
+    - "Then a parcel to the buyer is made with the tracking code as its code"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/logistics/logistics/internal/events/consumers_test.go::TestAShippedOrderMakesAParcel"
+  notes: "logistics-parcels: no user journey until the app exists and order fills the parcel fields; verified by the named test."
+- id: logistics.parcels-one-parcel-for-each-order
+  title: "Logistics parcels: One parcel for each order"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change logistics-parcels.
+  entry_route: /
+  services: [logistics]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When the event arrives twice, or a second event names the same order"
+    - "Then there is one parcel, one history row and one outbox row"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/logistics/logistics/internal/store/store_test.go::TestOneParcelPerOrder"
+  notes: "logistics-parcels: no user journey until the app exists and order fills the parcel fields; verified by the named test."
+- id: logistics.parcels-an-event-without-parcel-fields-is-skipped
+  title: "Logistics parcels: An event without parcel fields is skipped"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change logistics-parcels.
+  entry_route: /
+  services: [logistics]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When an OrderShipped with none of the parcel fields, or another event, is read"
+    - "Then no parcel is made and the record is acknowledged"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/logistics/logistics/internal/events/consumers_test.go::TestAnEventOfTodayIsSkipped"
+  notes: "logistics-parcels: no user journey until the app exists and order fills the parcel fields; verified by the named test."
+- id: logistics.parcels-a-half-filled-event-goes-to-the-dead-letters
+  title: "Logistics parcels: A half-filled event goes to the dead letters"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change logistics-parcels.
+  entry_route: /
+  services: [logistics]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When an OrderShipped has some parcel fields but lacks the shop, a province or the currency"
+    - "Then no parcel is made and it is refused without retries"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/logistics/logistics/internal/events/consumers_test.go::TestAHalfFilledShippedEventIsDeadLettered"
+  notes: "logistics-parcels: no user journey until the app exists and order fills the parcel fields; verified by the named test."
+- id: logistics.parcels-an-unreadable-event-goes-to-the-dead-letters
+  title: "Logistics parcels: An unreadable event goes to the dead letters"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change logistics-parcels.
+  entry_route: /
+  services: [logistics]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When a record cannot be read or has no tracking code"
+    - "Then it is refused without retries"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/logistics/logistics/internal/events/consumers_test.go::TestAnUnreadableShippedEventIsDeadLettered"
+  notes: "logistics-parcels: no user journey until the app exists and order fills the parcel fields; verified by the named test."
+- id: logistics.parcels-the-new-parcel-is-announced
+  title: "Logistics parcels: The new parcel is announced"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change logistics-parcels.
+  entry_route: /
+  services: [logistics]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When the running service reads a shipped order"
+    - "Then one ParcelMoved reaches logistics.events"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/logistics/logistics/internal/app/app_test.go::TestAShippedOrderBecomesAParcelThatIsAnnounced"
+  notes: "logistics-parcels: no user journey until the app exists and order fills the parcel fields; verified by the named test."
+- id: logistics.parcels-a-call-without-the-permission-is-refused
+  title: "Logistics parcels: A call without the permission is refused"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change logistics-parcels.
+  entry_route: /
+  services: [logistics]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When a visitor, a buyer or a viewer calls a staff call that they have no right for"
+    - "Then it is UNAUTHENTICATED or PERMISSION_DENIED and nothing is audited"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/logistics/logistics/internal/rpc/handler_test.go::TestStaffRPCsNeedTheirPermission"
+  notes: "logistics-parcels: no user journey until the app exists and order fills the parcel fields; verified by the named test."
+- id: logistics.parcels-a-move-is-audited
+  title: "Logistics parcels: A move is audited"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change logistics-parcels.
+  entry_route: /
+  services: [logistics]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When an admin moves a parcel with a note"
+    - "Then the audit event names the admin, the parcel, the target state, the expected version and the request key, and not the note"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/logistics/logistics/internal/rpc/handler_test.go::TestAMoveIsAuditedAndAnswersTheParcel"
+  notes: "logistics-parcels: no user journey until the app exists and order fills the parcel fields; verified by the named test."
+- id: logistics.parcels-audit-down-moves-nothing
+  title: "Logistics parcels: Audit down moves nothing"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change logistics-parcels.
+  entry_route: /
+  services: [logistics]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When the audit trail cannot be written"
+    - "Then the call is UNAVAILABLE and no parcel changes"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/logistics/logistics/internal/rpc/handler_test.go::TestAuditDownMovesNothing"
+  notes: "logistics-parcels: no user journey until the app exists and order fills the parcel fields; verified by the named test."
+- id: logistics.parcels-each-move-of-many-has-its-result
+  title: "Logistics parcels: Each move of many has its result"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change logistics-parcels.
+  entry_route: /
+  services: [logistics]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When several moves are sent, some of them refused"
+    - "Then each has the parcel or its refusal"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/logistics/logistics/internal/rpc/handler_test.go::TestMovesAnswerARefusalEach"
+  notes: "logistics-parcels: no user journey until the app exists and order fills the parcel fields; verified by the named test."
+- id: logistics.parcels-a-bad-request-is-refused
+  title: "Logistics parcels: A bad request is refused"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change logistics-parcels.
+  entry_route: /
+  services: [logistics]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When a move has no key, a key over 255 bytes, an unknown state, a note over 200 characters, or there are over 50 moves"
+    - "Then it is INVALID_ARGUMENT before the audit"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/logistics/logistics/internal/rpc/handler_test.go::TestBadMovesAreRefusedBeforeTheAudit"
+  notes: "logistics-parcels: no user journey until the app exists and order fills the parcel fields; verified by the named test."
+- id: logistics.parcels-filters-and-counts
+  title: "Logistics parcels: Filters and counts"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change logistics-parcels.
+  entry_route: /
+  services: [logistics]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When staff filter by state, late, stuck, shop, province, date, code or order id"
+    - "Then only matching parcels are listed and the counts agree"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/logistics/logistics/internal/store/store_test.go::TestListFiltersAndStats"
+  notes: "logistics-parcels: no user journey until the app exists and order fills the parcel fields; verified by the named test."
+- id: logistics.parcels-pages-of-parcels
+  title: "Logistics parcels: Pages of parcels"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change logistics-parcels.
+  entry_route: /
+  services: [logistics]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When the list is read page by page, or with a bad token"
+    - "Then each parcel appears once, newest first, and a bad token is INVALID_ARGUMENT"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/logistics/logistics/internal/rpc/handler_test.go::TestListAndStats"
+  notes: "logistics-parcels: no user journey until the app exists and order fills the parcel fields; verified by the named test."
+- id: logistics.parcels-a-stranger-sees-nothing
+  title: "Logistics parcels: A stranger sees nothing"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change logistics-parcels.
+  entry_route: /
+  services: [logistics]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When another signed in user asks for the code or order of a parcel"
+    - "Then the call is NOT_FOUND, and the parties see the steps without note or actor"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/logistics/logistics/internal/rpc/handler_test.go::TestTrackingIsForThePartiesOnly"
+  notes: "logistics-parcels: no user journey until the app exists and order fills the parcel fields; verified by the named test."
+- id: logistics.parcels-an-erased-user-leaves-only-a-hash
+  title: "Logistics parcels: An erased user leaves only a hash"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change logistics-parcels.
+  entry_route: /
+  services: [logistics]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When a buyer, seller or staff member who moved a parcel is erased, and a parcel for the buyer arrives later"
+    - "Then no row holds the id"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/logistics/logistics/internal/store/store_test.go::TestErasureHashesTheUserEverywhere"
+  notes: "logistics-parcels: no user journey until the app exists and order fills the parcel fields; verified by the named test."
+- id: logistics.parcels-a-move-waits-for-the-erasure-of-its-actor
+  title: "Logistics parcels: A move waits for the erasure of its actor"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change logistics-parcels.
+  entry_route: /
+  services: [logistics]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When a staff member moves a parcel while that account is being erased"
+    - "Then the move waits, and its history row holds only the hash"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/logistics/logistics/internal/store/store_test.go::TestAMoveWaitsForTheErasureOfItsActor"
+  notes: "logistics-parcels: no user journey until the app exists and order fills the parcel fields; verified by the named test."
+- id: logistics.parcels-an-erasure-without-a-user-id-is-refused
+  title: "Logistics parcels: An erasure without a user id is refused"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change logistics-parcels.
+  entry_route: /
+  services: [logistics]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When UserErased names a user, or no user"
+    - "Then the first reaches the store and the second is refused"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/logistics/logistics/internal/events/consumers_test.go::TestAnErasedUserReachesTheStore"
+  notes: "logistics-parcels: no user journey until the app exists and order fills the parcel fields; verified by the named test."
+- id: logistics.parcels-staff-calls-need-their-permission-at-the-edge
+  title: "Logistics parcels: Staff calls need their permission at the edge"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change logistics-parcels.
+  entry_route: /
+  services: [gateway]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When an anonymous caller, a buyer or a service asks a staff call"
+    - "Then the gateway refuses it, and a user with the permission reaches the service"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "edge/gateway/internal/edge/policy_test.go::TestRequireProcedureScope"
+  notes: "logistics-parcels: no user journey until the app exists and order fills the parcel fields; verified by the named test."
+- id: logistics.parcels-a-move-is-sent-once
+  title: "Logistics parcels: A move is sent once"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change logistics-parcels.
+  entry_route: /
+  services: [gateway]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When the service is unavailable for a read and for a move"
+    - "Then the gateway retries the read and sends the move once"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "edge/gateway/internal/edge/write_once_test.go::TestOnlyRepeatableReadsAreRetriedOnUnavailable"
+  notes: "logistics-parcels: no user journey until the app exists and order fills the parcel fields; verified by the named test."

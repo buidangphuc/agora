@@ -224,10 +224,10 @@ func (r *PostgresXuRepository) ListEntries(ctx context.Context, userID string, a
 		at, id = &after.CreatedAt, after.ID
 	}
 	rows, err := r.pool.Query(ctx, `SELECT id, kind, amount, created_at,
-			CASE kind WHEN 'SPEND' THEN ref WHEN 'RETURN' THEN regexp_replace(ref, ':[0-9]+$', '') ELSE '' END
+			CASE kind WHEN $5 THEN ref WHEN $6 THEN regexp_replace(ref, ':[0-9]+$', '') ELSE '' END
 		FROM xu_entries
 		WHERE user_id = $1 AND ($2::timestamptz IS NULL OR (created_at, id) < ($2, $3))
-		ORDER BY created_at DESC, id DESC LIMIT $4`, userID, at, id, limit)
+		ORDER BY created_at DESC, id DESC LIMIT $4`, userID, at, id, limit, XuSpend, XuReturn)
 	if err != nil {
 		return nil, fmt.Errorf("list xu entries: %w", err)
 	}

@@ -22,6 +22,7 @@ import (
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 )
 
 var accNow = time.Date(2026, 10, 16, 12, 0, 0, 0, time.UTC)
@@ -141,7 +142,7 @@ func TestSetUserStatusAuditDownReturnsUnavailable(t *testing.T) {
 			e.audit.err = auditErr
 			until := timestamppb.New(accNow.Add(time.Hour))
 			_, err := e.h.SetUserStatus(adminCtx(e.adminID), &identityv1.SetUserStatusRequest{
-				UserId: uid, Status: identityv1.UserStatus_USER_STATUS_SUSPENDED, ReasonCode: "scam", Until: until,
+				UserId: uid, Status: identityv1.UserStatus_USER_STATUS_SUSPENDED, Reason: identityv1.UserStatusReason_USER_STATUS_REASON_SCAM, Until: until,
 			})
 			wantCode(t, err, codes.Unavailable)
 			if status.Convert(err).Message() != auditx.Message {
@@ -171,22 +172,18 @@ func TestSetUserStatusInvalidInput(t *testing.T) {
 	ok := identityv1.UserStatus_USER_STATUS_RESTRICTED
 	future := timestamppb.New(accNow.Add(time.Hour))
 	cases := map[string]*identityv1.SetUserStatusRequest{
-		"status unspecified":  {UserId: uid, Status: identityv1.UserStatus_USER_STATUS_UNSPECIFIED, ReasonCode: "scam"},
-		"empty reason":        {UserId: uid, Status: ok, ReasonCode: ""},
-		"reason 65 bytes":     {UserId: uid, Status: ok, ReasonCode: strings.Repeat("a", 65)},
-		"upper case":          {UserId: uid, Status: ok, ReasonCode: "Scam"},
-		"hyphen":              {UserId: uid, Status: ok, ReasonCode: "scam-x"},
-		"leading digit":       {UserId: uid, Status: ok, ReasonCode: "1scam"},
-		"trailing underscore": {UserId: uid, Status: ok, ReasonCode: "scam_"},
-		"leading underscore":  {UserId: uid, Status: ok, ReasonCode: "_scam"},
-		"double underscore":   {UserId: uid, Status: ok, ReasonCode: "scam__x"},
-		"space":               {UserId: uid, Status: ok, ReasonCode: "scam x"},
-		"note 501 chars":      {UserId: uid, Status: ok, ReasonCode: "scam", Note: strings.Repeat("ñ", 501)},
-		"empty user id":       {UserId: "", Status: ok, ReasonCode: "scam"},
-		"suspended no until":  {UserId: uid, Status: identityv1.UserStatus_USER_STATUS_SUSPENDED, ReasonCode: "scam"},
-		"suspended until now": {UserId: uid, Status: identityv1.UserStatus_USER_STATUS_SUSPENDED, ReasonCode: "scam", Until: timestamppb.New(accNow)},
-		"suspended past":      {UserId: uid, Status: identityv1.UserStatus_USER_STATUS_SUSPENDED, ReasonCode: "scam", Until: timestamppb.New(accNow.Add(-time.Minute))},
-		"banned with until":   {UserId: uid, Status: identityv1.UserStatus_USER_STATUS_BANNED, ReasonCode: "scam", Until: future},
+		"status unspecified":  {UserId: uid, Status: identityv1.UserStatus_USER_STATUS_UNSPECIFIED, Reason: identityv1.UserStatusReason_USER_STATUS_REASON_SCAM},
+		"empty reason":        {UserId: uid, Status: ok},
+		"unknown reason":      {UserId: uid, Status: ok, Reason: identityv1.UserStatusReason(99)},
+		"employment ended":    {UserId: uid, Status: ok, Reason: identityv1.UserStatusReason_USER_STATUS_REASON_EMPLOYMENT_ENDED},
+		"employment restored": {UserId: uid, Status: ok, Reason: identityv1.UserStatusReason_USER_STATUS_REASON_EMPLOYMENT_RESTORED},
+		"text reason only":    {UserId: uid, Status: ok, ReasonCode: "scam"}, //nolint:staticcheck
+		"note 501 chars":      {UserId: uid, Status: ok, Reason: identityv1.UserStatusReason_USER_STATUS_REASON_SCAM, Note: strings.Repeat("ñ", 501)},
+		"empty user id":       {UserId: "", Status: ok, Reason: identityv1.UserStatusReason_USER_STATUS_REASON_SCAM},
+		"suspended no until":  {UserId: uid, Status: identityv1.UserStatus_USER_STATUS_SUSPENDED, Reason: identityv1.UserStatusReason_USER_STATUS_REASON_SCAM},
+		"suspended until now": {UserId: uid, Status: identityv1.UserStatus_USER_STATUS_SUSPENDED, Reason: identityv1.UserStatusReason_USER_STATUS_REASON_SCAM, Until: timestamppb.New(accNow)},
+		"suspended past":      {UserId: uid, Status: identityv1.UserStatus_USER_STATUS_SUSPENDED, Reason: identityv1.UserStatusReason_USER_STATUS_REASON_SCAM, Until: timestamppb.New(accNow.Add(-time.Minute))},
+		"banned with until":   {UserId: uid, Status: identityv1.UserStatus_USER_STATUS_BANNED, Reason: identityv1.UserStatusReason_USER_STATUS_REASON_SCAM, Until: future},
 	}
 	for name, req := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -206,26 +203,29 @@ func TestSetUserStatusInvalidInput(t *testing.T) {
 func TestSetUserStatusInputBoundaries(t *testing.T) {
 	e := newAccEnv(t)
 	uid := e.seller("victim")
-	long64 := strings.Repeat("a", 64)
 	note500 := strings.Repeat("ñ", 500)
 	cases := []struct {
 		name   string
 		status identityv1.UserStatus
-		reason string
+		reason identityv1.UserStatusReason
 		note   string
 		until  *timestamppb.Timestamp
 	}{
-		{"reason 64 bytes", identityv1.UserStatus_USER_STATUS_RESTRICTED, long64, "", nil},
-		{"reason a", identityv1.UserStatus_USER_STATUS_RESTRICTED, "a", "", nil},
-		{"reason with digit", identityv1.UserStatus_USER_STATUS_RESTRICTED, "counterfeit_seller2", "", nil},
-		{"note 500 chars", identityv1.UserStatus_USER_STATUS_RESTRICTED, "scam", note500, nil},
-		{"until one second ahead", identityv1.UserStatus_USER_STATUS_SUSPENDED, "scam", "", timestamppb.New(accNow.Add(time.Second))},
+		{"policy_violation", identityv1.UserStatus_USER_STATUS_RESTRICTED, identityv1.UserStatusReason_USER_STATUS_REASON_POLICY_VIOLATION, "", nil},
+		{"fraud", identityv1.UserStatus_USER_STATUS_RESTRICTED, identityv1.UserStatusReason_USER_STATUS_REASON_FRAUD, "", nil},
+		{"counterfeit", identityv1.UserStatus_USER_STATUS_RESTRICTED, identityv1.UserStatusReason_USER_STATUS_REASON_COUNTERFEIT, "", nil},
+		{"abuse", identityv1.UserStatus_USER_STATUS_RESTRICTED, identityv1.UserStatusReason_USER_STATUS_REASON_ABUSE, "", nil},
+		{"scam", identityv1.UserStatus_USER_STATUS_RESTRICTED, identityv1.UserStatusReason_USER_STATUS_REASON_SCAM, "", nil},
+		{"spam", identityv1.UserStatus_USER_STATUS_RESTRICTED, identityv1.UserStatusReason_USER_STATUS_REASON_SPAM, "", nil},
+		{"other", identityv1.UserStatus_USER_STATUS_RESTRICTED, identityv1.UserStatusReason_USER_STATUS_REASON_OTHER, "", nil},
+		{"note 500 chars", identityv1.UserStatus_USER_STATUS_RESTRICTED, identityv1.UserStatusReason_USER_STATUS_REASON_SCAM, note500, nil},
+		{"until one second ahead", identityv1.UserStatus_USER_STATUS_SUSPENDED, identityv1.UserStatusReason_USER_STATUS_REASON_SCAM, "", timestamppb.New(accNow.Add(time.Second))},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			before := e.audit.count()
 			_, err := e.h.SetUserStatus(adminCtx(e.adminID), &identityv1.SetUserStatusRequest{
-				UserId: uid, Status: c.status, ReasonCode: c.reason, Note: c.note, Until: c.until,
+				UserId: uid, Status: c.status, Reason: c.reason, Note: c.note, Until: c.until,
 			})
 			if err != nil {
 				t.Fatalf("SetUserStatus: %v", err)
@@ -234,7 +234,7 @@ func TestSetUserStatusInputBoundaries(t *testing.T) {
 				t.Fatalf("audit calls = %d, want %d", e.audit.count(), before+1)
 			}
 			last := e.audit.calls[len(e.audit.calls)-1]
-			if last.note != c.note || last.reason != c.reason || last.user != uid || last.actor != e.adminID {
+			if last.note != c.note || last.reason != enumtext.Of(c.reason) || last.user != uid || last.actor != e.adminID {
 				t.Fatalf("audit event = %+v", last)
 			}
 		})
@@ -245,14 +245,14 @@ func TestSetUserStatusInputBoundaries(t *testing.T) {
 func TestSetUserStatusRequiresAdminScope(t *testing.T) {
 	e := newAccEnv(t)
 	uid := e.seller("victim")
-	req := &identityv1.SetUserStatusRequest{UserId: uid, Status: identityv1.UserStatus_USER_STATUS_BANNED, ReasonCode: "scam"}
+	req := &identityv1.SetUserStatusRequest{UserId: uid, Status: identityv1.UserStatus_USER_STATUS_BANNED, Reason: identityv1.UserStatusReason_USER_STATUS_REASON_SCAM}
 
 	_, err := e.h.SetUserStatus(sellerCtx(), req)
 	wantCode(t, err, codes.PermissionDenied)
 	_, err = e.h.SetUserStatus(context.Background(), req)
 	wantCode(t, err, codes.Unauthenticated)
 
-	invalid := &identityv1.SetUserStatusRequest{UserId: "", Status: identityv1.UserStatus_USER_STATUS_UNSPECIFIED, ReasonCode: "Bad Reason"}
+	invalid := &identityv1.SetUserStatusRequest{UserId: "", Status: identityv1.UserStatus_USER_STATUS_UNSPECIFIED, Reason: identityv1.UserStatusReason(99)}
 	_, err = e.h.SetUserStatus(sellerCtx(), invalid)
 	wantCode(t, err, codes.PermissionDenied)
 
@@ -272,7 +272,7 @@ func TestSetUserStatusBanMapsResponseAndErrors(t *testing.T) {
 	e := newAccEnv(t)
 	uid := e.seller("victim")
 	res, err := e.h.SetUserStatus(adminCtx(e.adminID), &identityv1.SetUserStatusRequest{
-		UserId: uid, Status: identityv1.UserStatus_USER_STATUS_BANNED, ReasonCode: "scam",
+		UserId: uid, Status: identityv1.UserStatus_USER_STATUS_BANNED, Reason: identityv1.UserStatusReason_USER_STATUS_REASON_SCAM,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -285,9 +285,9 @@ func TestSetUserStatusBanMapsResponseAndErrors(t *testing.T) {
 	}
 
 	// Error mapping: unknown user, self, admin target.
-	_, err = e.h.SetUserStatus(adminCtx(e.adminID), &identityv1.SetUserStatusRequest{UserId: "nope", Status: identityv1.UserStatus_USER_STATUS_BANNED, ReasonCode: "scam"})
+	_, err = e.h.SetUserStatus(adminCtx(e.adminID), &identityv1.SetUserStatusRequest{UserId: "nope", Status: identityv1.UserStatus_USER_STATUS_BANNED, Reason: identityv1.UserStatusReason_USER_STATUS_REASON_SCAM})
 	wantCode(t, err, codes.NotFound)
-	_, err = e.h.SetUserStatus(adminCtx(e.adminID), &identityv1.SetUserStatusRequest{UserId: e.adminID, Status: identityv1.UserStatus_USER_STATUS_BANNED, ReasonCode: "scam"})
+	_, err = e.h.SetUserStatus(adminCtx(e.adminID), &identityv1.SetUserStatusRequest{UserId: e.adminID, Status: identityv1.UserStatus_USER_STATUS_BANNED, Reason: identityv1.UserStatusReason_USER_STATUS_REASON_SCAM})
 	wantCode(t, err, codes.FailedPrecondition)
 }
 
@@ -297,14 +297,14 @@ func TestSetUserStatusNoteNeverLogged(t *testing.T) {
 	uid := e.seller("victim")
 	const marker = "NOTE-MARKER-7f3a9"
 	if _, err := e.h.SetUserStatus(adminCtx(e.adminID), &identityv1.SetUserStatusRequest{
-		UserId: uid, Status: identityv1.UserStatus_USER_STATUS_BANNED, ReasonCode: "scam", Note: marker,
+		UserId: uid, Status: identityv1.UserStatus_USER_STATUS_BANNED, Reason: identityv1.UserStatusReason_USER_STATUS_REASON_SCAM, Note: marker,
 	}); err != nil {
 		t.Fatal(err)
 	}
 	// Failure paths log too (audit down); the note must not appear there either.
 	e.audit.err = errors.New("down")
 	_, _ = e.h.SetUserStatus(adminCtx(e.adminID), &identityv1.SetUserStatusRequest{
-		UserId: uid, Status: identityv1.UserStatus_USER_STATUS_BANNED, ReasonCode: "scam", Note: marker,
+		UserId: uid, Status: identityv1.UserStatus_USER_STATUS_BANNED, Reason: identityv1.UserStatusReason_USER_STATUS_REASON_SCAM, Note: marker,
 	})
 	if strings.Contains(e.logs.String(), marker) {
 		t.Fatalf("note leaked into logs:\n%s", e.logs.String())
@@ -359,7 +359,7 @@ func TestListUsersStatusFilterAndPaging(t *testing.T) {
 	a := e.seller("u1")
 	e.seller("u2")
 	e.seller("u3")
-	if _, err := e.h.SetUserStatus(adminCtx(e.adminID), &identityv1.SetUserStatusRequest{UserId: a, Status: identityv1.UserStatus_USER_STATUS_BANNED, ReasonCode: "scam"}); err != nil {
+	if _, err := e.h.SetUserStatus(adminCtx(e.adminID), &identityv1.SetUserStatusRequest{UserId: a, Status: identityv1.UserStatus_USER_STATUS_BANNED, Reason: identityv1.UserStatusReason_USER_STATUS_REASON_SCAM}); err != nil {
 		t.Fatal(err)
 	}
 	res, err := e.h.ListUsers(adminCtx(e.adminID), &identityv1.ListUsersRequest{Status: identityv1.UserStatus_USER_STATUS_BANNED})

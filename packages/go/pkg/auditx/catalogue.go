@@ -18,6 +18,7 @@ const (
 	ActionOrderAdminStatusUpdate  = "order.admin_status_update"
 	ActionOrderForceFail          = "order.force_fail"
 	ActionOrderStaffView          = "order.staff_view"
+	ActionParcelMove              = "parcel.move"
 	ActionPaymentAdminRefund      = "payment.admin_refund"
 	ActionPaymentRefundResolve    = "payment.refund_resolve"
 	ActionPaymentResolvePayout    = "payment.resolve_payout"
@@ -54,6 +55,7 @@ const (
 	TargetKycSubmission  = "kyc_submission"
 	TargetListing        = "listing"
 	TargetOrder          = "order"
+	TargetParcel         = "parcel"
 	TargetPayment        = "payment"
 	TargetPayout         = "payout"
 	TargetReferralReward = "referral_reward"
@@ -82,6 +84,7 @@ var actions = []string{
 	ActionOrderAdminStatusUpdate,
 	ActionOrderForceFail,
 	ActionOrderStaffView,
+	ActionParcelMove,
 	ActionPaymentAdminRefund,
 	ActionPaymentRefundResolve,
 	ActionPaymentResolvePayout,
@@ -118,6 +121,7 @@ var targetTypes = []string{
 	TargetKycSubmission,
 	TargetListing,
 	TargetOrder,
+	TargetParcel,
 	TargetPayment,
 	TargetPayout,
 	TargetReferralReward,

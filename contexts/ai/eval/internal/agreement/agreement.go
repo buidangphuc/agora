@@ -3,17 +3,19 @@ package agreement
 import (
 	"sort"
 	"time"
+
+	"github.com/buidangphuc/agora/contexts/ai/eval/internal/code"
 )
 
 type Label struct {
-	Source  string
-	Verdict string
+	Source  code.LabelSource
+	Verdict code.Verdict
 	Weight  float64
 }
 
 type Item struct {
 	Judge     string
-	Verdict   string
+	Verdict   code.Verdict
 	TraceTime time.Time
 	Labels    []Label
 }
@@ -30,14 +32,14 @@ type tally struct {
 	compared, judgeFail, humanFail, both int
 }
 
-func consensus(ls []Label) (string, bool) {
+func consensus(ls []Label) (code.Verdict, bool) {
 	var total, fail float64
 	for _, l := range ls {
-		if l.Weight <= 0 || (l.Source != "batch" && l.Source != "moderator_review") {
+		if l.Weight <= 0 || (l.Source != code.SourceBatch && l.Source != code.SourceModeratorReview) {
 			continue
 		}
 		total += l.Weight
-		if l.Verdict == "fail" {
+		if l.Verdict == code.VerdictFail {
 			fail += l.Weight
 		}
 	}
@@ -45,9 +47,9 @@ func consensus(ls []Label) (string, bool) {
 		return "", false
 	}
 	if fail/total > 0.5 {
-		return "fail", true
+		return code.VerdictFail, true
 	}
-	return "pass", true
+	return code.VerdictPass, true
 }
 
 func Compute(items []Item) []Row {
@@ -65,7 +67,7 @@ func Compute(items []Item) []Row {
 			continue
 		}
 		t.compared++
-		jf, hf := it.Verdict == "fail", human == "fail"
+		jf, hf := it.Verdict == code.VerdictFail, human == code.VerdictFail
 		if jf {
 			t.judgeFail++
 		}

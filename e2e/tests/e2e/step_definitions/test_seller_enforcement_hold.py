@@ -113,7 +113,7 @@ def suspend(world: World, who: str) -> None:
 
 @when(parsers.parse("the admin sets the {who} enforcement-hold seller back to active"))
 def reinstate(world: World, who: str) -> None:
-    _set(world, who, "active", "appeal_accepted")
+    _set(world, who, "active", "other")
 
 
 # ── Thens ────────────────────────────────────────────────────────────────

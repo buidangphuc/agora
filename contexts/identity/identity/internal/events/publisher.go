@@ -12,6 +12,7 @@ import (
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 )
 
 // SessionRevokedEventType is the discriminator carried in EventEnvelope.Type (and
@@ -76,6 +77,7 @@ func BuildUserStatusChangedEnvelope(
 	if until != nil {
 		ev.Until = timestamppb.New(*until)
 	}
+	ev.Reason, _ = enumtext.Parse[identityv1.UserStatusReason](reasonCode)
 	payload, err := proto.Marshal(ev)
 	if err != nil {
 		return nil, fmt.Errorf("marshal UserStatusChanged: %w", err)

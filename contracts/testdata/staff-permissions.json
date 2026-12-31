@@ -33,6 +33,8 @@
     {"name": "return.view", "area": "order", "sensitive": false, "owner_only": false, "view": ""},
     {"name": "review.hide", "area": "moderation", "sensitive": false, "owner_only": false, "view": "review.view"},
     {"name": "review.view", "area": "moderation", "sensitive": false, "owner_only": false, "view": ""},
+    {"name": "shipment.edit", "area": "shipping", "sensitive": false, "owner_only": false, "view": "shipment.view"},
+    {"name": "shipment.view", "area": "shipping", "sensitive": false, "owner_only": false, "view": ""},
     {"name": "shop.suspend", "area": "shop", "sensitive": true, "owner_only": false, "view": "shop.view"},
     {"name": "shop.view", "area": "shop", "sensitive": false, "owner_only": false, "view": ""},
     {"name": "staff.manage", "area": "system", "sensitive": false, "owner_only": true, "view": ""},

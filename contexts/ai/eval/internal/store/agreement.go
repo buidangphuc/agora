@@ -3,17 +3,19 @@ package store
 import (
 	"context"
 	"time"
+
+	"github.com/buidangphuc/agora/contexts/ai/eval/internal/code"
 )
 
 type AgreementLabel struct {
 	Labeler string
-	Source  string
-	Verdict string
+	Source  code.LabelSource
+	Verdict code.Verdict
 }
 
 type AgreementItem struct {
 	Judge     string
-	Verdict   string
+	Verdict   code.Verdict
 	TraceTime time.Time
 	Labels    []AgreementLabel
 }

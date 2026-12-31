@@ -4,12 +4,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
 )
 
@@ -58,7 +60,12 @@ type Voucher struct {
 	Saved         bool
 }
 
-const voucherScopeShop int32 = 1
+const (
+	VoucherScopeShop     = int32(promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP)
+	VoucherScopePlatform = int32(promotionv1.VoucherScope_VOUCHER_SCOPE_PLATFORM)
+	DiscountTypePercent  = int32(promotionv1.DiscountType_DISCOUNT_TYPE_PERCENT)
+	DiscountTypeFixed    = int32(promotionv1.DiscountType_DISCOUNT_TYPE_FIXED)
+)
 
 func (v Voucher) Runs(now time.Time) bool {
 	return v.Active && (v.EndsAt.IsZero() || v.EndsAt.After(now))
@@ -68,15 +75,15 @@ func (v Voucher) CheckDeletable(now time.Time) error {
 	switch {
 	case !v.ArchivedAt.IsZero():
 		return ErrVoucherNotFound
-	case v.Scope == voucherScopeShop || v.SellerID != "" || v.OwnerUserID != "" || v.Runs(now):
+	case v.Scope == VoucherScopeShop || v.SellerID != "" || v.OwnerUserID != "" || v.Runs(now):
 		return ErrVoucherNotDeletable
 	}
 	return nil
 }
 
 const (
-	VoucherKindStandard int32 = 1
-	VoucherKindNewUser  int32 = 2
+	VoucherKindStandard = int32(promotionv1.VoucherKind_VOUCHER_KIND_STANDARD)
+	VoucherKindNewUser  = int32(promotionv1.VoucherKind_VOUCHER_KIND_NEW_USER)
 )
 
 type VoucherUpdate struct {
@@ -89,6 +96,10 @@ type VoucherUpdate struct {
 func (u VoucherUpdate) ChangesPerUser() bool {
 	return u.PerUserLimit != nil || u.NewUserOnly != nil
 }
+
+var newUserConflict = "ON CONFLICT (owner_user_id) WHERE kind = " + strconv.Itoa(int(VoucherKindNewUser)) + " DO NOTHING"
+
+func NewUserConflictSQL() string { return newUserConflict }
 
 type DeletionConfirm func(v Voucher, archive bool) error
 
@@ -230,8 +241,8 @@ func (r *PostgresVoucherRepository) List(ctx context.Context, sellerID string, l
 	if limit <= 0 {
 		limit = 50
 	}
-	const q = `SELECT ` + voucherColumns + ` FROM vouchers WHERE seller_id = $1 AND owner_user_id = '' AND archived_at IS NULL AND ($1 = '' OR scope <> 2) ORDER BY created_at DESC LIMIT $2 OFFSET $3`
-	rows, err := r.pool.Query(ctx, q, sellerID, limit, offset)
+	const q = `SELECT ` + voucherColumns + ` FROM vouchers WHERE seller_id = $1 AND owner_user_id = '' AND archived_at IS NULL AND ($1 = '' OR scope <> $4) ORDER BY created_at DESC LIMIT $2 OFFSET $3`
+	rows, err := r.pool.Query(ctx, q, sellerID, limit, offset, VoucherScopePlatform)
 	if err != nil {
 		return nil, fmt.Errorf("list vouchers: %w", err)
 	}

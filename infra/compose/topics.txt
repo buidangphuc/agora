@@ -15,6 +15,7 @@ identity.events.dlq
 identity.events.engagement.dlq
 identity.events.eval.dlq
 identity.events.listing.dlq
+identity.events.logistics.dlq
 identity.events.notification-mail.dlq
 identity.events.notification.dlq
 identity.events.order.dlq
@@ -31,8 +32,10 @@ identity.events.verification.dlq
 listing.events
 listing.events.analytics.dlq
 listing.events.dlq
+logistics.events
 order.events
 order.events.dlq
+order.events.logistics.dlq
 order.events.payment-settlement.dlq
 order.events.referral.dlq
 payment.events

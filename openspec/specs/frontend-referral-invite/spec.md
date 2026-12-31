@@ -159,9 +159,9 @@ The redeem form on `/account/referral` SHALL state the rule and SHALL surface a 
 
 #### Scenario: S23 Redeem refused (error)
 - **WHEN** `RedeemReferral` fails with `FAILED_PRECONDITION` (account older than 7 days, completed order, second redeem or own code)
-- **THEN** the system SHALL show the server's Vietnamese message in the error toast and under the field
-- **AND** when that message is empty the system SHALL show "Không thể nhập mã: tài khoản đã quá 7 ngày, đã có đơn hoàn thành, đã nhập mã hoặc mã là của chính bạn."
-- **VERIFIED BY**: `apps/buyer/src/features/account/referral/RedeemReferralForm.test.tsx` `S23 shows the refusal in the error toast and under the field`, `contexts/growth/referral/internal/rpc/summary_test.go` `TestRedeemRefusalsAreFailedPreconditionWithVietnameseMessages`
+- **THEN** the system SHALL show the Vietnamese text of the refusal reason in the error toast and under the field, never the server's message
+- **AND** when the refusal has no known reason the system SHALL show "Không thể nhập mã: tài khoản đã quá 7 ngày, đã có đơn hoàn thành, đã nhập mã hoặc mã là của chính bạn."
+- **VERIFIED BY**: `apps/buyer/src/features/account/referral/RedeemReferralForm.test.tsx` `S23 shows the refusal in the error toast and under the field`, `contexts/growth/referral/internal/rpc/summary_test.go` `TestRedeemRefusalsAreFailedPreconditionWithAReason`
 
 #### Scenario: S24 Redeem accepted
 - **WHEN** `RedeemReferral` succeeds

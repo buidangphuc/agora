@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/buidangphuc/agora/contexts/ai/eval/internal/code"
 )
 
 type Trace struct {
@@ -226,6 +228,13 @@ func (c *Client) ListTraces(ctx context.Context, q TracesQuery) (TracePage, erro
 	return out, nil
 }
 
+func verdictOf(passed bool) string {
+	if passed {
+		return string(code.VerdictPass)
+	}
+	return string(code.VerdictFail)
+}
+
 func (c *Client) ListScores(ctx context.Context, q ScoresQuery) (ScorePage, error) {
 	v := url.Values{}
 	if q.TraceID != "" {
@@ -262,9 +271,9 @@ func (c *Client) ListScores(ctx context.Context, q ScoresQuery) (ScorePage, erro
 		if val == "" {
 			switch x := s.Value.(type) {
 			case bool:
-				val = map[bool]string{true: "pass", false: "fail"}[x]
+				val = verdictOf(x)
 			case float64:
-				val = map[bool]string{true: "pass", false: "fail"}[x >= 1]
+				val = verdictOf(x >= 1)
 			}
 		}
 		out.Scores = append(out.Scores, Score{ID: s.ID, TraceID: s.TraceID, Name: s.Name, Value: val, Comment: s.Comment, Timestamp: s.Timestamp})
