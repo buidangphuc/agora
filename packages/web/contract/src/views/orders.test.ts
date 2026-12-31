@@ -7,9 +7,17 @@ import {
   OrderReturn,
   OrderStatus,
   ReturnStatus,
+  UndoMoneyState,
 } from "../generated/platform/order/v1/order_pb";
 import { PaymentMethod } from "../generated/platform/payment/v1/payment_pb";
-import { getReturnStatusText, mapOrder, mapReturn } from "./orders";
+import {
+  BUYER_CASH_TEXT,
+  getReturnStatusText,
+  mapOrder,
+  mapReturn,
+  SELLER_CASH_TEXT,
+  STAFF_CASH_TEXT,
+} from "./orders";
 
 const at = (sec: number) => new Timestamp({ seconds: BigInt(sec) });
 
@@ -242,6 +250,40 @@ describe("return view", () => {
     expect(ret(ReturnStatus.APPROVED, false)).toMatchObject({
       xuPart: 0,
       valuedAt: "",
+    });
+  });
+});
+
+describe("cash of a return", () => {
+  const texts = (table: Record<number, string>) =>
+    Object.fromEntries(
+      Object.entries(table).map(([state, text]) => [
+        UndoMoneyState[Number(state)],
+        text,
+      ]),
+    );
+
+  it("names every cash state for buyer, seller and staff", () => {
+    expect(texts(BUYER_CASH_TEXT)).toEqual({
+      SELLER_OWES: "Người bán cần trả bạn {tiền} tiền mặt",
+      SELLER_SAYS_PAID: "Người bán báo đã trả {tiền}",
+      SELLER_OWES_RULED: "Agora yêu cầu người bán trả bạn {tiền}",
+      CASH_DONE: "Đã xong khoản tiền mặt",
+      CASH_CLOSED: "Agora đã đóng khoản tiền mặt này",
+    });
+    expect(texts(SELLER_CASH_TEXT)).toEqual({
+      SELLER_OWES: 'Trả {tiền} tiền mặt cho người mua, rồi bấm "Đã trả"',
+      SELLER_SAYS_PAID: "Chờ người mua xác nhận",
+      SELLER_OWES_RULED: "Agora yêu cầu bạn trả {tiền} cho người mua",
+      CASH_DONE: "Đã xong khoản tiền mặt",
+      CASH_CLOSED: "Agora đã đóng khoản tiền mặt này",
+    });
+    expect(texts(STAFF_CASH_TEXT)).toEqual({
+      SELLER_OWES: "Người bán chưa trả",
+      SELLER_SAYS_PAID: "Người bán báo đã trả",
+      SELLER_OWES_RULED: "Phải trả theo phán quyết",
+      CASH_DONE: "Đã xong",
+      CASH_CLOSED: "Agora đã đóng",
     });
   });
 });
