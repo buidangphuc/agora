@@ -236,7 +236,7 @@ env/        .env.staging (committed), .env.local (gitignored)
   `AdminUsersPage.submit_status`) waits for it itself.
 - `--strict-markers`: unregistered tags error out.
 - `login_via_api` puts the raw gateway JWT in the `session`, `seller_session` and `admin_session` cookies
-  of the three apps, and `sign_in_shipping_app` the `shipping_session` cookie; if a frontend wraps it, switch the default to UI login.
+  of the buyer, seller and admin apps, and `sign_in_shipping_app` the `shipping_session` cookie; if a frontend wraps it, switch the default to UI login.
 - `docker run` / `docker stop` scenarios need the docker CLI and the stack on
   `agora_default`; those that stop a service are in the operations suite.
 

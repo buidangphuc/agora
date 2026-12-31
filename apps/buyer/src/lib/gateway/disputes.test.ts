@@ -20,9 +20,7 @@ vi.mock("./session.js", () => ({
 //   ViewDispute = { id, orderId, claimantId, defendantId, reason, resolution,
 //                   returnId: string; evidenceUrls: string[];
 //                   status: "OPEN"|"INVESTIGATING"|"RESOLVED"|"REJECTED";
-//                   statusText: string /* vi copy */;
 //                   ruling: ""|"BUYER_FAVOUR"|"SELLER_FAVOUR";
-//                   rulingText: string /* "" when no ruling */;
 //                   createdAt: string /* ISO-8601 UTC, "" if unset */ }
 //   createDispute({orderId, defendantId, returnId, reason}) =>
 //     {status:"ok", dispute} | {status: <lowercase ConnectError code name>}
