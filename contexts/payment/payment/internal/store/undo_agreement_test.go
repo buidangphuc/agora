@@ -17,11 +17,15 @@ import (
 type agreementSeries struct {
 	value, items, platform int64
 	xu                     int64
+	sale                   undocalc.Calc
 	refunds                []store.RefundRequest
+	real                   []undocalc.Done
+	counted                []undocalc.Done
 	creditAt               int
 }
 
-func randomSeries(seed uint64) agreementSeries {
+func randomSeries(t *testing.T, seed uint64) agreementSeries {
+	t.Helper()
 	rng := rand.New(rand.NewPCG(seed, 11))
 	upTo := func(n int64) int64 {
 		if n <= 0 {
@@ -31,46 +35,74 @@ func randomSeries(seed uint64) agreementSeries {
 	}
 	items, shipping := 1+rng.Int64N(500000), upTo(50000)
 	platform := upTo(items)
+	if rng.IntN(4) == 0 {
+		shipping = 1 + upTo(50000)
+		platform = items + upTo(shipping-1)
+	}
 	value := items + shipping - platform
 	if value == 0 {
 		value, shipping = 1, shipping+1
 	}
-	goodsPaid := value - min(shipping, value)
-	out := agreementSeries{value: value, items: items, platform: platform, xu: upTo(value)}
-	var goodsDone, valueDone int64
-	voucherAt := func(done int64) int64 {
-		if goodsPaid == 0 {
-			return 0
-		}
-		return undocalc.Share(platform, done, goodsPaid)
+	xu := upTo(value)
+	sale, err := undocalc.New(undocalc.Sale{
+		Lines: []undocalc.Line{{Quantity: 1, Net: items}}, ShippingFee: shipping, PlatformVoucher: platform, Xu: xu,
+	})
+	if err != nil {
+		t.Fatalf("seed %d: %v", seed, err)
+	}
+	goodsPaid, shippingPaid := sale.GoodsPaid(), sale.ShippingPaid()
+	out := agreementSeries{value: value, items: items, platform: platform, xu: xu, sale: sale}
+	var counted undocalc.Done
+	var real undocalc.Done
+	take := func(done *undocalc.Done, goods, ship int64) {
+		done.Goods = min(goodsPaid, done.Goods+goods)
+		done.Shipping = min(shippingPaid, done.Shipping+ship)
 	}
 	sums := func(all bool) *store.UndoSums {
-		return &store.UndoSums{GoodsPaid: goodsPaid, GoodsUndone: goodsDone, VoucherUndone: voucherAt(goodsDone), AllGoods: all, ValueUndone: valueDone}
+		counted.GoodsClosed, counted.ShippingClosed = all, all
+		return &store.UndoSums{
+			GoodsPaid: goodsPaid, GoodsUndone: counted.Goods, VoucherUndone: sale.Undone(counted).Voucher, AllGoods: all,
+			ValueUndone: counted.Goods + counted.Shipping,
+		}
+	}
+	add := func(req store.RefundRequest) {
+		out.refunds = append(out.refunds, req)
+		out.real = append(out.real, real)
+		out.counted = append(out.counted, counted)
 	}
 	for i := range rng.IntN(6) {
 		id := fmt.Sprint(i)
 		if rng.IntN(3) == 0 {
 			amount := 1 + upTo(value/2)
+			goods := min(amount, goodsPaid-real.Goods)
+			take(&real, goods, amount-goods)
 			if rng.IntN(2) == 0 {
-				goodsDone += min(amount, goodsPaid-goodsDone)
-				valueDone += amount
+				seen := min(amount, goodsPaid-counted.Goods)
+				take(&counted, seen, amount-seen)
 			}
-			out.refunds = append(out.refunds, store.RefundRequest{
+			add(store.RefundRequest{
 				Key: "rpc:" + id, Source: store.RefundSourceSellerOrAdmin, SourceID: id, Requested: amount, Mode: store.RefundStrict,
 			})
 			continue
 		}
-		part := upTo(goodsPaid - goodsDone)
-		goodsDone += part
-		valueDone += part
-		out.refunds = append(out.refunds, store.RefundRequest{
-			Key: "return:" + id, Source: store.RefundSourceReturn, SourceID: id, Requested: max(part, 1), Value: part,
-			Mode: store.RefundClamp, Undo: sums(false),
+		part := upTo(goodsPaid - counted.Goods)
+		ship := int64(0)
+		if rng.IntN(3) == 0 {
+			ship = upTo(shippingPaid - counted.Shipping)
+		}
+		take(&counted, part, ship)
+		take(&real, part, ship)
+		asked := sums(false)
+		add(store.RefundRequest{
+			Key: "return:" + id, Source: store.RefundSourceReturn, SourceID: id, Requested: max(part+ship, 1), Value: part + ship,
+			Mode: store.RefundClamp, Undo: asked,
 		})
 	}
-	goodsDone, valueDone = goodsPaid, value
-	out.refunds = append(out.refunds, store.RefundRequest{
-		Key: "cancel:o", Source: store.RefundSourceOrderCancel, SourceID: "o", Mode: store.RefundRemainder, Undo: sums(true),
+	counted = undocalc.Done{Goods: goodsPaid, Shipping: shippingPaid}
+	real = counted
+	last := sums(true)
+	add(store.RefundRequest{
+		Key: "cancel:o", Source: store.RefundSourceOrderCancel, SourceID: "o", Mode: store.RefundRemainder, Undo: last,
 	})
 	out.creditAt = rng.IntN(len(out.refunds) + 1)
 	return out
@@ -78,31 +110,34 @@ func randomSeries(seed uint64) agreementSeries {
 
 type takenBack struct {
 	refunded, commission, voucher int64
-	unseen                        int
+	unseen, shippingUnseen        int
 }
 
-func (w *takenBack) add(series agreementSeries, commission int64, r store.Refund) {
+func (w *takenBack) add(series agreementSeries, commission int64, step int, r store.Refund) {
 	w.refunded += r.Value()
 	toCommission, toVoucher := commission, series.platform
+	goodsPaid := series.sale.GoodsPaid()
+	real, counted := series.real[step], series.counted[step]
+	unseen := r.Undo != nil && real.Goods+real.Shipping > counted.Goods+counted.Shipping
 	switch {
 	case w.refunded >= series.value:
 	case r.Undo == nil:
 		toCommission = undocalc.Share(commission, w.refunded, series.value)
 		toVoucher = undocalc.Share(series.platform, w.refunded, series.value)
-	case r.Undo.GoodsPaid == 0:
+	case goodsPaid == 0:
+		toVoucher = series.sale.Undone(counted).Voucher
 		if !r.Undo.AllGoods {
 			toCommission = 0
 		}
-		toVoucher = min(r.Undo.VoucherUndone, series.platform)
-	default:
-		goods, voucher := r.Undo.GoodsUndone, r.Undo.VoucherUndone
-		if unseen := w.refunded - r.Undo.ValueUndone; unseen > 0 {
-			w.unseen++
-			goods = min(goods+unseen, r.Undo.GoodsPaid)
-			voucher = max(voucher, undocalc.Share(series.platform, goods, r.Undo.GoodsPaid))
+		if unseen && series.sale.Undone(real).Voucher > toVoucher {
+			w.shippingUnseen++
 		}
-		toCommission = undocalc.Share(commission, goods, r.Undo.GoodsPaid)
-		toVoucher = min(voucher, series.platform)
+	default:
+		if unseen {
+			w.unseen++
+		}
+		toCommission = undocalc.Share(commission, real.Goods, goodsPaid)
+		toVoucher = series.sale.Undone(real).Voucher
 	}
 	w.commission, w.voucher = max(w.commission, toCommission), max(w.voucher, toVoucher)
 }
@@ -138,9 +173,9 @@ func TestAnySeriesBooksTheSameInBothStoresAndReconciles(t *testing.T) {
 	pool := migratedPool(t)
 	pg, memory := commissionStores(pool), inMemoryStores(t)
 	books := store.NewReconcileBooks(pool)
-	unseen := 0
+	unseen, shippingUnseen := 0, 0
 	for seed := range uint64(150) {
-		series := randomSeries(seed)
+		series := randomSeries(t, seed)
 		order, seller := fmt.Sprintf("o-%d", seed), fmt.Sprintf("s-%d", seed)
 		both := []stores{memory, pg}
 		var ids [2]string
@@ -159,6 +194,7 @@ func TestAnySeriesBooksTheSameInBothStoresAndReconciles(t *testing.T) {
 		}
 		credited := false
 		var booked []store.Refund
+		var bookedAt []int
 		for step := 0; step <= len(series.refunds); step++ {
 			if step == series.creditAt {
 				for _, s := range both {
@@ -191,6 +227,7 @@ func TestAnySeriesBooksTheSameInBothStoresAndReconciles(t *testing.T) {
 				}
 				if added[1].Created {
 					booked = append(booked, added[1].Refund)
+					bookedAt = append(bookedAt, step)
 				}
 			}
 			got, want := entriesByRefund(t, pg, seller, ids[1]), entriesByRefund(t, memory, seller, ids[0])
@@ -201,13 +238,14 @@ func TestAnySeriesBooksTheSameInBothStoresAndReconciles(t *testing.T) {
 				totals := totalsByType(t, pg, seller)
 				commission := -totals[store.LedgerTypeCommission]
 				var expected takenBack
-				for _, r := range booked {
+				for i, r := range booked {
 					if r.Value() > 0 {
-						expected.add(series, commission, r)
+						expected.add(series, commission, bookedAt[i], r)
 					}
 				}
 				if step == len(series.refunds) {
 					unseen += expected.unseen
+					shippingUnseen += expected.shippingUnseen
 				}
 				gotBack := map[string]int64{
 					"commission": totals[store.LedgerTypeCommissionReversal], "voucher": -totals[store.LedgerTypePlatformVoucherClawback],
@@ -224,5 +262,8 @@ func TestAnySeriesBooksTheSameInBothStoresAndReconciles(t *testing.T) {
 	}
 	if unseen < 20 {
 		t.Fatalf("only %d undos after an unseen direct refund left a rest", unseen)
+	}
+	if shippingUnseen == 0 {
+		t.Fatal("no series left the voucher of an unseen shipping refund to the next refund")
 	}
 }

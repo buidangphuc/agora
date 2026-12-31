@@ -30,9 +30,20 @@ func TestRefundTargetsFollowTheGoods(t *testing.T) {
 		{"shipping only, an unseen direct refund", sale, 479000, 22350, 11000, &UndoSums{ValueUndone: 1000}, 0, 0},
 		{"shipping only, all goods", sale, 479000, 22350, 1000, &UndoSums{VoucherUndone: 60000, AllGoods: true, ValueUndone: 1000}, 22350, 50000},
 	} {
-		commission, voucher := refundTargets(c.tx, c.credit, c.commission, c.refunded, Refund{Undo: c.undo})
+		commission, voucher := refundTargets(c.tx, c.credit, c.commission, c.refunded, c.refunded, Refund{Undo: c.undo})
 		if commission != c.wantCommission || voucher != c.voucher {
 			t.Errorf("%s: commission %d and voucher %d, want %d and %d", c.name, commission, voucher, c.wantCommission, c.voucher)
+		}
+	}
+}
+
+func TestRefundTargetsCountNoMoreThanTheDirectRefundsAsUnseen(t *testing.T) {
+	sale := PaymentTransaction{Amount: 392000, XuAmount: 37000}
+	undo := &UndoSums{GoodsPaid: 397000, GoodsUndone: 50000, VoucherUndone: 6297, ValueUndone: 50000}
+	for _, c := range []struct{ direct, commission, voucher int64 }{{0, 2814, 6297}, {10000, 3377, 7556}, {200000, 10246, 22921}} {
+		commission, voucher := refundTargets(sale, 479000, 22350, 182000, c.direct, Refund{Undo: undo})
+		if commission != c.commission || voucher != c.voucher {
+			t.Errorf("%d direct: commission %d and voucher %d, want %d and %d", c.direct, commission, voucher, c.commission, c.voucher)
 		}
 	}
 }

@@ -282,6 +282,9 @@ func (s *InMemorySettlementLedger) ApplyRefund(_ context.Context, req store.Refu
 func (s *InMemorySettlementLedger) takenBackLocked(paymentID string, refunded int64) store.RefundSums {
 	sofar := store.RefundSums{Value: refunded}
 	for _, r := range s.refunds.list(paymentID) {
+		if r.Source == store.RefundSourceSellerOrAdmin {
+			sofar.Direct += r.Value()
+		}
 		if e, ok := s.ledger.byReferenceLocked(store.LedgerTypeCommissionReversal, r.ID); ok {
 			sofar.Commission += e.Amount
 		}

@@ -405,7 +405,13 @@ func bookRefund(ctx context.Context, tx pgx.Tx, t PaymentTransaction, r Refund) 
 	if err != nil {
 		return false, err
 	}
-	commissionBack, voucherBack := refundTargets(t, credit.Amount, commission, t.RefundedValue()+r.Value(), r)
+	var direct int64
+	if r.Undo != nil {
+		if direct, err = sumDirectRefunds(ctx, tx, t.ID); err != nil {
+			return false, err
+		}
+	}
+	commissionBack, voucherBack := refundTargets(t, credit.Amount, commission, t.RefundedValue()+r.Value(), direct, r)
 	if commission > 0 {
 		reversed, err := sumRefundEntries(ctx, tx, t.ID, LedgerTypeCommissionReversal, "commission reversals")
 		if err != nil {
@@ -425,6 +431,15 @@ func bookRefund(ctx context.Context, tx pgx.Tx, t PaymentTransaction, r Refund) 
 		}
 	}
 	return deducted, nil
+}
+
+func sumDirectRefunds(ctx context.Context, tx pgx.Tx, paymentID string) (int64, error) {
+	var sum int64
+	if err := tx.QueryRow(ctx, `SELECT COALESCE(SUM(amount + xu_amount), 0)::BIGINT FROM payment_refunds
+		WHERE payment_id = $1 AND source = $2`, paymentID, RefundSourceSellerOrAdmin).Scan(&sum); err != nil {
+		return 0, fmt.Errorf("sum direct refunds: %w", err)
+	}
+	return sum, nil
 }
 
 func sumRefundEntries(ctx context.Context, tx pgx.Tx, paymentID, typ, what string) (int64, error) {
