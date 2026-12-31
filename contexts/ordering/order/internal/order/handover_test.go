@@ -450,13 +450,20 @@ func TestAListingOutageIsNotAnUnknownOrigin(t *testing.T) {
 }
 
 func TestACancelledOrderKeepsItsRefusal(t *testing.T) {
-	o := unsentOrder()
-	o.Status = store.OrderStatusCancelled
-	domain := &answeringDomain{err: status.Error(codes.NotFound, "gone")}
-	if err := shipUnsent(t, domain, o); !errors.Is(err, order.ErrInvalidStatus) {
-		t.Fatalf("err = %v, want ErrInvalidStatus", err)
-	}
-	if domain.reads != 0 {
-		t.Fatalf("%d listing reads, want none", domain.reads)
+	cancelled := unsentOrder()
+	cancelled.Status = store.OrderStatusCancelled
+	unpaid := unsentOrder()
+	unpaid.Status = store.OrderStatusPending
+	unpaid.PaymentMethod = store.CodPaymentMethod + 1
+	for name, o := range map[string]store.Order{"cancelled": cancelled, "unpaid online": unpaid} {
+		t.Run(name, func(t *testing.T) {
+			domain := &answeringDomain{err: status.Error(codes.NotFound, "gone")}
+			if err := shipUnsent(t, domain, o); !errors.Is(err, order.ErrInvalidStatus) {
+				t.Fatalf("err = %v, want ErrInvalidStatus", err)
+			}
+			if domain.reads != 0 {
+				t.Fatalf("%d listing reads, want none", domain.reads)
+			}
+		})
 	}
 }
