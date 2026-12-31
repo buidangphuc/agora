@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"google.golang.org/grpc"
 	"google.golang.org/protobuf/proto"
@@ -26,6 +27,7 @@ func permanent(format string, args ...any) error {
 
 const (
 	paymentSettledType  = "platform.payment.v1.PaymentSettled"
+	undoMoneyType       = "platform.payment.v1.UndoMoneyChanged"
 	paymentConsumerName = "order.payment"
 )
 
@@ -40,6 +42,7 @@ type OrderStore interface {
 	GetOrder(ctx context.Context, id string) (store.Order, error)
 	UpdateOrderStatusFrom(ctx context.Context, id string, to store.OrderStatus, allowedFrom []store.OrderStatus, trackingNumber string, opts ...store.StatusOption) (store.Order, error)
 	ClearVoucherSettleState(ctx context.Context, id string, expected int32) (bool, error)
+	ApplyUndoAnswer(ctx context.Context, a store.UndoAnswer, now time.Time) (bool, error)
 }
 
 type VoucherCommitter interface {
@@ -79,6 +82,9 @@ func (h *PaymentHandler) Handle(ctx context.Context, rec consume.Record) error {
 	if err := proto.Unmarshal(rec.Value, &env); err != nil {
 		return permanent("unmarshal envelope: %v", err)
 	}
+	if env.GetType() == undoMoneyType {
+		return h.applyAnswer(ctx, env.GetPayload())
+	}
 	if env.GetType() != paymentSettledType {
 		return nil
 	}
@@ -99,6 +105,34 @@ func (h *PaymentHandler) Handle(ctx context.Context, rec consume.Record) error {
 		return err
 	}
 	return nil
+}
+
+func (h *PaymentHandler) applyAnswer(ctx context.Context, payload []byte) error {
+	var m paymentv1.UndoMoneyChanged
+	if err := proto.Unmarshal(payload, &m); err != nil {
+		return permanent("unmarshal UndoMoneyChanged: %v", err)
+	}
+	if m.GetUndoId() == "" || m.GetOrderId() == "" || m.GetVersion() <= 0 {
+		return permanent("UndoMoneyChanged without undo_id, order_id or version")
+	}
+	switch m.GetBookingState() {
+	case paymentv1.UndoBookingState_UNDO_BOOKING_STATE_BOOKED:
+	case paymentv1.UndoBookingState_UNDO_BOOKING_STATE_REFUSED:
+		if _, known := paymentv1.UndoRefusal_name[int32(m.GetCode())]; !known || m.GetCode() == paymentv1.UndoRefusal_UNDO_REFUSAL_UNSPECIFIED {
+			return permanent("refused undo %q without a known code", m.GetUndoId())
+		}
+	default:
+		return permanent("undo %q with booking state %d", m.GetUndoId(), int32(m.GetBookingState()))
+	}
+	_, err := h.orders.ApplyUndoAnswer(ctx, store.UndoAnswer{
+		UndoID: m.GetUndoId(), OrderID: m.GetOrderId(), Version: m.GetVersion(),
+		Booking: m.GetBookingState(), Code: m.GetCode(), Transfer: m.GetTransferState(),
+		CommissionBack: m.GetCommissionBack(), SellerNet: m.GetSellerNet(), LateMoney: m.GetLateMoney(), CashDone: m.GetCashDone(),
+	}, time.Now())
+	if errors.Is(err, store.ErrUndoNotFound) {
+		return permanent("undo %q not found", m.GetUndoId())
+	}
+	return err
 }
 
 func (h *PaymentHandler) applySettled(ctx context.Context, payload []byte) error {

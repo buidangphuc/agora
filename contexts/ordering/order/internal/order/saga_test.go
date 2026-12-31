@@ -339,3 +339,7 @@ func (*fakeOrderRepo) ListFlashReleaseOwed(context.Context, time.Time, store.Owe
 }
 
 func (*fakeOrderRepo) ClearFlashReleaseOwed(context.Context, string) error { return nil }
+
+func (*fakeOrderRepo) ApplyUndoAnswer(context.Context, store.UndoAnswer, time.Time) (bool, error) {
+	return false, nil
+}

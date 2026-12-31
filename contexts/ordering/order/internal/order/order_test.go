@@ -497,3 +497,7 @@ func (m *mockOrderServiceRepo) ListFlashReleaseOwed(context.Context, time.Time, 
 }
 
 func (m *mockOrderServiceRepo) ClearFlashReleaseOwed(context.Context, string) error { return nil }
+
+func (*mockOrderServiceRepo) ApplyUndoAnswer(context.Context, store.UndoAnswer, time.Time) (bool, error) {
+	return false, nil
+}

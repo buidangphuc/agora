@@ -71,7 +71,7 @@ func TestTheUndosMatchTheGoldenFilesThatReadersUse(t *testing.T) {
 				t.Fatal(err)
 			}
 			d.Undo.Seq, d.Undo.DecidedAt = 1, paidAt.Add(72*time.Hour)
-			row, err := events.BuildUndoDecidedOutboxRow(d)
+			row, _, err := events.BuildUndoDecidedOutboxRow(d)
 			if err != nil {
 				t.Fatal(err)
 			}

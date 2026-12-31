@@ -35,9 +35,9 @@ func newGoodwillRig(t *testing.T) *goodwillRig {
 	t.Helper()
 	r := &goodwillRig{audit: &fakeAudit{}, outbox: newPGOutbox(t.Context(), t), broken: &atomic.Bool{}, log: &bytes.Buffer{}}
 	r.orders = r.outbox.orders()
-	r.returns = r.outbox.returns(store.WithReturnUndoOutbox(func(d store.DecidedUndo) (outbox.Row, error) {
+	r.returns = r.outbox.returns(store.WithReturnUndoOutbox(func(d store.DecidedUndo) (outbox.Row, []byte, error) {
 		if r.broken.Load() {
-			return outbox.Row{}, errors.New("boom")
+			return outbox.Row{}, nil, errors.New("boom")
 		}
 		return events.BuildUndoDecidedOutboxRow(d)
 	}))

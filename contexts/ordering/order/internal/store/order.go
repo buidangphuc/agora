@@ -156,6 +156,7 @@ type OrderRepository interface {
 	ClearVoucherSettleState(ctx context.Context, id string, expected int32) (bool, error)
 	ListFlashReleaseOwed(ctx context.Context, cancelledBefore time.Time, after OwedReleaseCursor, limit int) ([]Order, error)
 	ClearFlashReleaseOwed(ctx context.Context, id string) error
+	ApplyUndoAnswer(ctx context.Context, a UndoAnswer, now time.Time) (bool, error)
 }
 
 func (o Order) GoodsAmount() int64 { return goodsAmount(o.Value(), o.ShippingFee) }

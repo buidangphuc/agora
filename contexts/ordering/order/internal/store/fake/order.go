@@ -26,6 +26,7 @@ type InMemoryOrderRepository struct {
 	orders       map[string]store.Order
 	flashOwed    map[string]bool
 	cancelUndos  map[string]store.Undo
+	answered     map[string]int32
 	noFlashHold  map[string]bool
 	bans         map[string]sellerBan
 	returnSource store.ReturnRepository
@@ -45,6 +46,7 @@ func NewInMemoryOrderRepositoryWith(ships *InMemoryShipmentRepository, opts ...s
 		orders:            make(map[string]store.Order),
 		flashOwed:         make(map[string]bool),
 		cancelUndos:       make(map[string]store.Undo),
+		answered:          make(map[string]int32),
 		noFlashHold:       make(map[string]bool),
 		bans:              make(map[string]sellerBan),
 		autoCompleteAfter: cfg.AutoCompleteAfter, returnWindow: cfg.ReturnWindow, shipByAfter: cfg.ShipByAfter,
@@ -297,6 +299,24 @@ func (r *InMemoryOrderRepository) updateStatusLocked(id string, to store.OrderSt
 		o.CancelUndo = &d.Undo
 	}
 	return o, nil
+}
+
+func (r *InMemoryOrderRepository) ApplyUndoAnswer(_ context.Context, a store.UndoAnswer, now time.Time) (bool, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	u, ok := r.cancelUndos[a.UndoID]
+	if !ok || u.OrderID != a.OrderID {
+		return false, store.ErrUndoNotFound
+	}
+	if a.Version <= r.answered[a.UndoID] {
+		return false, nil
+	}
+	r.answered[a.UndoID] = a.Version
+	if state := store.MoneyStateAfter(u.Channel, u.MoneyState, a.Transfer); state != u.MoneyState {
+		u.MoneyState, u.MoneyStateAt = state, now
+		r.cancelUndos[a.UndoID] = u
+	}
+	return true, nil
 }
 
 func (r *InMemoryOrderRepository) owedCancelUndos() []store.Undo {

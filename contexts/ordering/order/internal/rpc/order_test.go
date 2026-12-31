@@ -685,3 +685,7 @@ func (m *mockOrderServiceRepo) ShipOrder(ctx context.Context, id string, from []
 	o, err := m.UpdateOrderStatusFrom(ctx, id, store.OrderStatusShipped, from, s.TrackingCode)
 	return o, s, err
 }
+
+func (*mockOrderServiceRepo) ApplyUndoAnswer(context.Context, store.UndoAnswer, time.Time) (bool, error) {
+	return false, nil
+}

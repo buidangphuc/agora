@@ -30,17 +30,17 @@ type undoRig struct {
 func newUndoRig(t *testing.T) *undoRig {
 	t.Helper()
 	r := &undoRig{t: t, pool: pgPool(t)}
-	build := func(d store.DecidedUndo) (outbox.Row, error) {
+	build := func(d store.DecidedUndo) (outbox.Row, []byte, error) {
 		r.mu.Lock()
 		defer r.mu.Unlock()
 		if r.fail {
-			return outbox.Row{}, errors.New("boom")
+			return outbox.Row{}, nil, errors.New("boom")
 		}
 		r.decided = append(r.decided, d)
 		if r.emptyRow {
-			return outbox.Row{}, nil
+			return outbox.Row{}, []byte("x"), nil
 		}
-		return undoRow("UndoDecided", d.Undo.ID, d.Order.ID), nil
+		return undoRow("UndoDecided", d.Undo.ID, d.Order.ID), []byte("x"), nil
 	}
 	ob := newOutbox(t, r.pool)
 	r.orders = store.NewPostgresOrderRepository(r.pool, ob, store.WithUndoOutbox(build),

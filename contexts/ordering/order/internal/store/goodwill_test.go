@@ -339,8 +339,8 @@ func TestACashGoodwillIsAClaimOnTheCash(t *testing.T) {
 	o := r.codCompleted()
 	asked := 0
 	r.returns = store.NewPostgresReturnRepository(r.pool, newOutbox(t, r.pool),
-		store.WithReturnUndoOutbox(func(d store.DecidedUndo) (outbox.Row, error) {
-			return undoRow("UndoDecided", d.Undo.ID, d.Order.ID), nil
+		store.WithReturnUndoOutbox(func(d store.DecidedUndo) (outbox.Row, []byte, error) {
+			return undoRow("UndoDecided", d.Undo.ID, d.Order.ID), []byte("x"), nil
 		}),
 		store.WithReturnChangedOutbox(func(ret store.OrderReturn, previous store.ReturnStatus, _ orderv1.UndoActor) (outbox.Row, error) {
 			if previous == store.ReturnStatusUnspecified {
