@@ -41,10 +41,7 @@ func newUndoRig(t *testing.T) *undoRig {
 	}
 	ob := newOutbox(t, r.pool)
 	r.orders = store.NewPostgresOrderRepository(r.pool, ob, store.WithUndoOutbox(build),
-		store.WithCancelledOutbox(func(o store.Order) (outbox.Row, error) { return undoRow("OrderCancelled", o.ID, o.ID), nil }),
-		store.WithDirectRefundOutbox(func(f store.RecordedRefund) (outbox.Row, error) {
-			return undoRow("OrderRefundRecorded", f.Refund.RefundKey, f.Order.ID), nil
-		}))
+		store.WithCancelledOutbox(func(o store.Order) (outbox.Row, error) { return undoRow("OrderCancelled", o.ID, o.ID), nil }))
 	r.returns = store.NewPostgresReturnRepository(r.pool, ob, store.WithReturnUndoOutbox(build),
 		store.WithReturnOutbox(func(f store.ReturnRefund) (outbox.Row, error) {
 			return undoRow("ReturnRefunded", f.Return.ID, f.Return.OrderID), nil
@@ -138,13 +135,6 @@ func (r *undoRig) undone(orderID string) int64 {
 		r.t.Fatal(err)
 	}
 	return o.UndoneGoods + o.UndoneShipping
-}
-
-func (r *undoRig) refundDirectly(orderID, key string, amount int64) {
-	r.t.Helper()
-	if _, err := r.orders.RecordDirectRefund(r.t.Context(), store.DirectRefund{OrderID: orderID, RefundKey: key, Amount: amount, RefundedAt: time.Now()}); err != nil {
-		r.t.Fatal(err)
-	}
 }
 
 func TestAPaidCancelWritesOneUndoBeforeTheOlderEvent(t *testing.T) {
@@ -272,36 +262,49 @@ func TestDecisionsAtOnceWriteOneUndo(t *testing.T) {
 	}
 }
 
-func TestADirectRefundCountsAsUndone(t *testing.T) {
+func (r *undoRig) rejected(o store.Order, amount int64) store.OrderReturn {
+	r.t.Helper()
+	ret, err := requestOnShipped(r.t.Context(), r.pool, r.returns, store.OrderReturn{
+		OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID, Reason: "broken", RefundAmount: amount,
+	}, 0)
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	if ret, err = r.returns.TransitionReturn(r.t.Context(), ret.ID, store.ReturnStatusPending, store.ReturnStatusRejected); err != nil {
+		r.t.Fatal(err)
+	}
+	return ret
+}
+
+func (r *undoRig) rule(id string) store.Undo {
+	r.t.Helper()
+	ret, _, err := r.returns.RuleReturn(r.t.Context(), id)
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	return *ret.Undo
+}
+
+func TestAGoodwillRefundCountsAsUndone(t *testing.T) {
 	r := newUndoRig(t)
-	o := r.order(true)
-	r.refundDirectly(o.ID, "rpc:a", 100000)
+	o := r.ship(r.order(true))
+	r.mustGoodwill(o.ID, "R1", 100000, 0)
 	u := r.decide(r.approved(o, 82396).ID)
-	r.refundDirectly(o.ID, "rpc:a", 100000)
+	r.mustGoodwill(o.ID, "R1", 100000, 0)
 	if got := r.undone(o.ID); got != 182396 || u.Before != 100000 || u.Xu != 7107 || u.Money != 75289 {
 		t.Fatalf("%d undone, undo = %+v", got, u)
 	}
 }
 
-func TestADirectRefundAboveWhatIsLeftIsCut(t *testing.T) {
+func TestARulingGivesWhatAGoodwillRefundLeft(t *testing.T) {
 	r := newUndoRig(t)
-	o := r.order(true)
-	r.decide(r.approved(o, 300000).ID)
-	r.refundDirectly(o.ID, "rpc:a", 200000)
-	got, err := r.orders.GetOrder(t.Context(), o.ID)
-	if err != nil || r.undone(o.ID) != 429000 || got.DirectRefundedAmount != 200000 {
-		t.Fatalf("order = %+v, %v", got, err)
-	}
-}
-
-func TestAClaimGivesWhatADirectRefundLeft(t *testing.T) {
-	r := newUndoRig(t)
-	o := r.order(true, func(o *store.Order) {
+	o := r.ship(r.order(true, func(o *store.Order) {
 		o.TotalAmount, o.XuAmount, o.ShippingFee, o.DiscountAmount, o.PlatformDiscountAmount = 500000, 0, 0, 0, 0
-	})
-	ret := r.approved(o, 300000)
-	r.refundDirectly(o.ID, "rpc:a", 400000)
-	u := r.decide(ret.ID)
+	}))
+	ret := r.rejected(o, 300000)
+	r.mustGoodwill(o.ID, uid("k"), 400000, 0)
+	r.decided = nil
+	u := r.rule(ret.ID)
 	if u.Value != 100000 || r.decided[0].AskedValue != 300000 {
 		t.Fatalf("undo = %+v, asked %d", u, r.decided[0].AskedValue)
 	}
@@ -309,10 +312,10 @@ func TestAClaimGivesWhatADirectRefundLeft(t *testing.T) {
 
 func TestAClaimTakesFromShippingWhatItsGoodsNoLongerHave(t *testing.T) {
 	r := newUndoRig(t)
-	o := r.order(true)
-	ret := r.approved(o, 300000)
-	r.refundDirectly(o.ID, "rpc:a", 200000)
-	u := r.decide(ret.ID)
+	o := r.ship(r.order(true))
+	ret := r.rejected(o, 300000)
+	r.mustGoodwill(o.ID, uid("k"), 200000, 0)
+	u := r.rule(ret.ID)
 	if u.Value != 229000 || u.Goods != 197000 || u.Shipping != 32000 || !u.AllGoodsUndone || r.undone(o.ID) != 429000 {
 		t.Fatalf("undo = %+v", u)
 	}

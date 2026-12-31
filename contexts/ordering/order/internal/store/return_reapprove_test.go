@@ -3,6 +3,7 @@ package store_test
 import (
 	"context"
 	"errors"
+	"slices"
 	"sync"
 	"testing"
 
@@ -56,19 +57,33 @@ func runRuleContract(t *testing.T, f returnFixture) {
 		}
 	})
 
-	for name, other := range map[string]int64{"far over": 700000, "one over": 600001} {
-		t.Run("TestRuleReturnExceedsRemainderStaysRejected "+name+": Dispute refund: Rejected return that no longer fits stays rejected", func(t *testing.T) {
-			o := newReturnOrder(ctx, t, f, total)
-			target := rejectedReturn(ctx, t, f, o, 400000)
-			newReturn(ctx, t, f, o, other)
-			if _, err := rule(target.ID); !errors.Is(err, store.ErrReturnExceedsRemainder) {
-				t.Fatalf("want ErrReturnExceedsRemainder, got %v", err)
-			}
-			if status(target.ID) != store.ReturnStatusRejected {
-				t.Fatalf("must stay REJECTED, got %v", status(target.ID))
-			}
-		})
-	}
+	t.Run("TestRuleReturnIsCutToTheRemainder: Dispute refund: Rejected return that no longer fits gets the rest", func(t *testing.T) {
+		o := newReturnOrder(ctx, t, f, total)
+		target := rejectedReturn(ctx, t, f, o, 400000)
+		other := newReturn(ctx, t, f, o, 700000)
+		got, won, err := f.returns.RuleReturn(ctx, target.ID)
+		if err != nil || !won || got.Undo == nil || got.Undo.Value != 300000 {
+			t.Fatalf("got %+v %v %v", got.Undo, won, err)
+		}
+		if status(target.ID) != store.ReturnStatusRefundDecided {
+			t.Fatalf("status = %v", status(target.ID))
+		}
+		if _, err := refundReturn(ctx, f.returns, mustApprove(ctx, t, f, other.ID)); err != nil {
+			t.Fatal(err)
+		}
+	})
+
+	t.Run("a ruling with nothing left stays rejected", func(t *testing.T) {
+		o := newReturnOrder(ctx, t, f, total)
+		target := rejectedReturn(ctx, t, f, o, 400000)
+		newReturn(ctx, t, f, o, total)
+		if _, err := rule(target.ID); !errors.Is(err, store.ErrNoReturnableRemainder) {
+			t.Fatalf("want ErrNoReturnableRemainder, got %v", err)
+		}
+		if status(target.ID) != store.ReturnStatusRejected {
+			t.Fatalf("must stay REJECTED, got %v", status(target.ID))
+		}
+	})
 
 	t.Run("a rejected return does not reserve", func(t *testing.T) {
 		o := newReturnOrder(ctx, t, f, total)
@@ -92,29 +107,35 @@ func runRuleContract(t *testing.T, f returnFixture) {
 		newReturn(ctx, t, f, o, 300000)
 		var wg sync.WaitGroup
 		var mu sync.Mutex
-		ok, over := 0, 0
+		var values []int64
 		for _, id := range []string{a.ID, b.ID} {
 			wg.Add(1)
 			go func(id string) {
 				defer wg.Done()
-				_, err := rule(id)
+				got, _, err := f.returns.RuleReturn(ctx, id)
 				mu.Lock()
 				defer mu.Unlock()
-				switch {
-				case err == nil:
-					ok++
-				case errors.Is(err, store.ErrReturnExceedsRemainder):
-					over++
-				default:
-					t.Errorf("unexpected error: %v", err)
+				if err != nil || got.Undo == nil {
+					t.Errorf("unexpected: %v", err)
+					return
 				}
+				values = append(values, got.Undo.Value)
 			}(id)
 		}
 		wg.Wait()
-		if ok != 1 || over != 1 {
-			t.Fatalf("ok=%d over=%d", ok, over)
+		slices.Sort(values)
+		if !slices.Equal(values, []int64{300000, 400000}) {
+			t.Fatalf("values = %v", values)
 		}
 	})
+}
+
+func mustApprove(ctx context.Context, t *testing.T, f returnFixture, id string) string {
+	t.Helper()
+	if _, err := f.returns.TransitionReturn(ctx, id, store.ReturnStatusPending, store.ReturnStatusApproved); err != nil {
+		t.Fatal(err)
+	}
+	return id
 }
 
 func TestRuleReturn_Postgres(t *testing.T) {

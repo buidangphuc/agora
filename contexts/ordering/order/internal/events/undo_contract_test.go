@@ -49,7 +49,7 @@ func TestTheUndosMatchTheGoldenFilesThatReadersUse(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			d, err := store.PlanUndo(c.order, c.ask, 0, 0)
+			d, err := store.PlanUndo(c.order, c.ask, store.Before{})
 			if err != nil {
 				t.Fatal(err)
 			}

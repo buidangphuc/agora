@@ -8,6 +8,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"google.golang.org/protobuf/proto"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
@@ -504,7 +507,7 @@ func TestDisputeRefundMissingResolverPermanent(t *testing.T) {
 func TestDisputeRefundNoRemainderDeadLettered(t *testing.T) {
 	e := newDEnv(t)
 	e.order("o-1", true)
-	e.ret("r-other", "o-1", 700000, store.ReturnStatusApproved)
+	e.ret("r-other", "o-1", orderTotal, store.ReturnStatusApproved)
 	e.ret("r-1", "o-1", 400000, store.ReturnStatusRejected)
 
 	mustPermanent(t, e.handle(buyerFavour("evt-1", "r-1", "o-1")))
@@ -736,5 +739,49 @@ func TestDisputeCapsTheReturnAtTheOrderValue(t *testing.T) {
 	}
 	if rows := e.refundRows("r-1"); len(rows) != 1 || rows[0].GetGoodsAmount() != 500000 || rows[0].GetOrderXuAmount() != 400000 {
 		t.Fatalf("refund rows = %+v, want one with goods of 500000 and 400000 xu", rows)
+	}
+}
+
+// Scenario: Goodwill: A small refund does not stop a ruling
+func TestASmallGoodwillRefundDoesNotStopARuling(t *testing.T) {
+	e := newDEnv(t)
+	ctx := context.Background()
+	for _, paid := range []bool{true, false} {
+		id := map[bool]string{true: "o-online", false: "o-cash"}[paid]
+		o := store.Order{
+			ID: id, BuyerID: "buyer-1", SellerID: "seller-1", TotalAmount: 392000, XuAmount: 37000, ShippingFee: 32000,
+			DiscountAmount: 50000, PlatformDiscountAmount: 50000,
+		}
+		if !paid {
+			o.PaymentMethod = store.CodPaymentMethod
+		}
+		e.rig.createOrder(o)
+		from := store.OrderStatusPending
+		if paid {
+			e.rig.pay(id)
+			from = store.OrderStatusPaid
+		}
+		_, err := e.rig.orders.UpdateOrderStatusFrom(ctx, id, store.OrderStatusShipped, []store.OrderStatus{from}, "TRK-"+id)
+		require.NoError(t, err)
+		if !paid {
+			_, err = e.rig.orders.UpdateOrderStatusFrom(ctx, id, store.OrderStatusCompleted, []store.OrderStatus{store.OrderStatusShipped}, "")
+			require.NoError(t, err)
+		}
+		e.ret("r-"+id, id, 429000, store.ReturnStatusRejected)
+		_, err = e.returns.RefundGoodwill(ctx, id, orderv1.UndoActor_UNDO_ACTOR_SELLER,
+			store.Goodwill{RefundID: "g-" + id, Goods: 1, Note: "late"}, time.Now())
+		require.NoError(t, err)
+
+		mustOK(t, e.handle(buyerFavour("evt-"+id, "r-"+id, id)))
+
+		got, err := e.returns.GetReturn(ctx, "r-"+id)
+		require.NoError(t, err)
+		require.NotNil(t, got.Undo)
+		assert.Equal(t, int64(428999), got.Undo.Value)
+		assert.Equal(t, int64(391999), got.Undo.Money)
+		assert.Equal(t, int64(37000), got.Undo.Xu)
+		if !paid {
+			assert.Equal(t, orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED, got.Undo.MoneyState)
+		}
 	}
 }
