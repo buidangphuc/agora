@@ -41,10 +41,10 @@ the handler.
 | Event | To | Title | Body | Link |
 |---|---|---|---|---|
 | `UndoDecided` RETURN, PROVIDER | buyer | Yêu cầu trả hàng đã được chấp nhận hoàn | Đơn {mã} được chấp nhận hoàn {tiền và xu}. | order |
-| `UndoDecided` GOODWILL, PROVIDER | buyer | Đơn hàng được chấp nhận hoàn tiền | Đơn {mã} được chấp nhận hoàn {tiền và xu}. | order |
+| `UndoDecided` GOODWILL, PROVIDER, money above 0 | buyer | Đơn hàng được chấp nhận hoàn tiền | Đơn {mã} được chấp nhận hoàn {tiền và xu}. | order |
 | `UndoDecided` GOODWILL, SELLER_CASH, money above 0 | buyer | Người bán cần trả bạn tiền mặt | Người bán cần trả bạn {tiền} tiền mặt cho đơn {mã}. {xu text} Nếu chưa nhận được, hãy khiếu nại sau 3 ngày. | order, `?tab=returns` |
 | the same with actor STAFF | also the seller | Bạn cần trả tiền mặt cho người mua | Agora đã chấp nhận hoàn {tiền} cho đơn {mã}. Trả tiền mặt cho người mua, rồi bấm "Đã trả". | `/seller/orders/{mã}?tab=returns` |
-| `UndoDecided` GOODWILL, SELLER_CASH, money 0 | buyer | Đơn hàng được chấp nhận hoàn xu | Đơn {mã} được chấp nhận hoàn {xu} xu. | order |
+| `UndoDecided` GOODWILL, either channel, money 0 | buyer | Đơn hàng được chấp nhận hoàn xu | Đơn {mã} được chấp nhận hoàn {xu} xu. | order |
 | `UndoDecided` CANCEL, `PAYMENT_EXPIRED` | buyer | as today | as today | as today |
 | `UndoDecided` CANCEL, `SELLER_UNAVAILABLE` | buyer | as today | as today; with `sale_paid_at` and a value above 0 the parts that are left: `money` and `xu` of the undo | as today |
 | `UndoDecided` RETURN, SELLER_CASH; every other CANCEL | nobody | | the first is told with the report, as today | |

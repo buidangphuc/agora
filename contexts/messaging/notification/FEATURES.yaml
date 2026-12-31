@@ -1027,6 +1027,23 @@ features:
         - "contexts/messaging/notification/internal/events/order_test.go::TestAGoodwillRefundNotifiesTheBuyerOnce"
     notes: "direct-refund-event (notification-order-work): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: notification.direct-refund-a-refund-of-xu-alone-promises-no-money
+    title: "Direct refund: A refund of xu alone promises no money"
+    persona: buyer
+    priority: P2
+    summary: "Direct refund: A refund of xu alone promises no money (change undo-readers)"
+    entry_route: /
+    services: [notification]
+    acceptance:
+      - "When a goodwill refund of 0 VND and 50000 xu through the provider is consumed"
+      - "Then the title says that xu are given back and does not name money"
+    tags: [undo-readers]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/xu_refund_text_test.go::TestTheRefundMessagesNameMoneyAndXu"
+    notes: "undo-readers (notification-order-work): VERIFIED BY the test above; no e2e scenario."
+
   - id: notification.direct-refund-a-refund-without-a-buyer-notifies-nobody
     title: "Direct refund: A refund without a buyer notifies nobody"
     persona: seller

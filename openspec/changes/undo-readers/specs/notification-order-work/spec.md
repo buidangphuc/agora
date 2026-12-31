@@ -103,12 +103,17 @@
 
 ### Requirement: The parties are notified of a goodwill refund
 
-`notification` SHALL create one `NOTIFICATION_TYPE_ORDER` notification for `buyer_id` when it consumes an `UndoDecided` of kind GOODWILL, naming the order and the money and the xu of the undo. With channel PROVIDER it SHALL be titled "Đơn hàng được chấp nhận hoàn tiền" and link to `/account/orders/{order_id}`. With channel SELLER_CASH and money above 0 it SHALL be titled "Người bán cần trả bạn tiền mặt", say from when the buyer can complain, and link to `/account/orders/{order_id}?tab=returns`; when staff made the refund, the seller SHALL get one too, titled "Bạn cần trả tiền mặt cho người mua" and linking to `/seller/orders/{order_id}?tab=returns`. All notifications of one event SHALL be written in one transaction with its duplicate mark. An event without the id of a reader SHALL be acknowledged without a notification for him.
+`notification` SHALL create one `NOTIFICATION_TYPE_ORDER` notification for `buyer_id` when it consumes an `UndoDecided` of kind GOODWILL, naming the order and the money and the xu of the undo. When the money is 0 it SHALL be titled "Đơn hàng được chấp nhận hoàn xu" on either channel and link to `/account/orders/{order_id}`. With channel PROVIDER and money above 0 it SHALL be titled "Đơn hàng được chấp nhận hoàn tiền" and link to `/account/orders/{order_id}`. With channel SELLER_CASH and money above 0 it SHALL be titled "Người bán cần trả bạn tiền mặt", say from when the buyer can complain, and link to `/account/orders/{order_id}?tab=returns`; when staff made the refund, the seller SHALL get one too, titled "Bạn cần trả tiền mặt cho người mua" and linking to `/seller/orders/{order_id}?tab=returns`. All notifications of one event SHALL be written in one transaction with its duplicate mark. An event without the id of a reader SHALL be acknowledged without a notification for him.
 
 #### Scenario: Direct refund: The buyer hears of the refund once
 - **WHEN** a goodwill refund of 18276 VND and 1724 xu through the provider for buyer "B1" and order "O1" is delivered twice
 - **THEN** buyer "B1" has exactly one notification, whose body names the order, 18276 VND and 1724 xu and does not say that the money arrived
 - **VERIFIED BY**: `contexts/messaging/notification/internal/events/order_test.go` `TestAGoodwillRefundNotifiesTheBuyerOnce`
+
+#### Scenario: Direct refund: A refund of xu alone promises no money
+- **WHEN** a goodwill refund of 0 VND and 50000 xu through the provider is consumed
+- **THEN** the title says that xu are given back and does not name money
+- **VERIFIED BY**: `contexts/messaging/notification/internal/events/xu_refund_text_test.go` `TestTheRefundMessagesNameMoneyAndXu`
 
 #### Scenario: Direct refund: A refund without a buyer notifies nobody
 - **WHEN** a goodwill refund without a buyer id is consumed
