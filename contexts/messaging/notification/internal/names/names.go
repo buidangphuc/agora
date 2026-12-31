@@ -19,7 +19,6 @@ const (
 	principalID    = "service-notification"
 	lookupTimeout  = 2 * time.Second
 	lookupOverhead = 500 * time.Millisecond
-	fallbackIDLen  = 6
 )
 
 var principalScopes = []string{"shop.read", "identity.read"}
@@ -94,6 +93,5 @@ func (r *Resolver) shopName(ctx context.Context, ownerID string) string {
 			}
 		}
 	}
-	id := []rune(ownerID)
-	return "Shop #" + string(id[:min(fallbackIDLen, len(id))])
+	return ""
 }

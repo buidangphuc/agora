@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/consume"
 
@@ -16,9 +17,8 @@ import (
 )
 
 const (
-	chatMessageType    = "platform.chat.v1.ChatMessage"
-	chatBodyMaxRunes   = 120
-	neutralSenderLabel = "Người dùng"
+	chatMessageType  = "platform.chat.v1.ChatMessage"
+	chatBodyMaxRunes = 120
 )
 
 func NewChatHandler(pool TxBeginner, names SenderNames, logger *slog.Logger) consume.Handler {
@@ -49,8 +49,8 @@ func NewChatHandler(pool TxBeginner, names SenderNames, logger *slog.Logger) con
 			}
 			n := &notificationv1.Notification{
 				UserId:  recipient,
-				Title:   store.NeutralChatTitle,
-				Body:    store.NeutralChatBody,
+				Code:    notificationv1.NotificationCode_NOTIFICATION_CODE_CHAT_MESSAGE_RECIPIENT,
+				Params:  &notificationv1.NotificationParams{SenderErased: proto.Bool(true)},
 				Type:    notificationv1.NotificationType_NOTIFICATION_TYPE_CHAT,
 				LinkUrl: "/chat/" + m.GetThreadId(),
 			}
@@ -61,14 +61,12 @@ func NewChatHandler(pool TxBeginner, names SenderNames, logger *slog.Logger) con
 			if erased {
 				return notifyRespectingPrefs(ctx, tx, logger, n)
 			}
-			label := neutralSenderLabel
+			n.Params = &notificationv1.NotificationParams{MessageExcerpt: proto.String(truncateRunes(m.GetContent(), chatBodyMaxRunes))}
 			if names != nil {
 				if name := strings.TrimSpace(names.ResolveSenderName(ctx, m.GetSenderId(), m.GetSellerId())); name != "" {
-					label = name
+					n.Params.SenderName = &name
 				}
 			}
-			n.Title = "Tin nhắn mới từ " + label
-			n.Body = truncateRunes(m.GetContent(), chatBodyMaxRunes)
 			return notifyFromRespectingPrefs(ctx, tx, logger, n, m.GetSenderId())
 		})
 	}

@@ -117,7 +117,7 @@ message Notification {
   string link_url = 6;
   bool is_read = 7;
   google.protobuf.Timestamp created_at = 8;
-  // Not set yet: notification sets both.
+  // Unset for the notices of orders, which have title and body.
   NotificationCode code = 9;
   NotificationParams params = 10;
 }
