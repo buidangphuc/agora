@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
@@ -30,6 +31,10 @@ func chatNotice(t *testing.T, pool *pgxpool.Pool, id, recipient, sender string) 
 	n := &notificationv1.Notification{
 		Id: id, UserId: recipient, Title: "Tin nhắn mới từ " + sender, Body: "text of " + sender,
 		Type: notificationv1.NotificationType_NOTIFICATION_TYPE_CHAT, LinkUrl: "/chat/" + id,
+		Code: notificationv1.NotificationCode_NOTIFICATION_CODE_CHAT_MESSAGE_RECIPIENT,
+		Params: &notificationv1.NotificationParams{
+			SenderName: proto.String(sender), MessageExcerpt: proto.String("text of " + sender),
+		},
 	}
 	if _, err := store.NewNotifications(pool).CreateNotificationFrom(context.Background(), n, sender); err != nil {
 		t.Fatalf("seed chat notice: %v", err)
@@ -38,7 +43,7 @@ func chatNotice(t *testing.T, pool *pgxpool.Pool, id, recipient, sender string) 
 
 func noticeRows(t *testing.T, pool *pgxpool.Pool) []string {
 	t.Helper()
-	return eraseDump(t, pool, `SELECT concat_ws('|', id, user_id, title, body, link_url, coalesce(actor_id, '-')) FROM notifications ORDER BY id`)
+	return eraseDump(t, pool, `SELECT concat_ws('|', id, user_id, title, body, code, params::text, link_url, coalesce(actor_id, '-')) FROM notifications ORDER BY id`)
 }
 
 func erasedHashes(t *testing.T, pool *pgxpool.Pool) []string {
@@ -56,13 +61,17 @@ func TestErasingASenderNeutralisesTheNoticesOfOthers(t *testing.T) {
 	chatNotice(t, pool, "n1", "b", "a")
 	chatNotice(t, pool, "n2", "c", "a")
 	chatNotice(t, pool, "n3", "b", "d")
+	if _, err := store.NewNotifications(pool).CreateNotification(context.Background(), note("n4", "b", "order")); err != nil {
+		t.Fatalf("seed order notice: %v", err)
+	}
 
 	eraseOK(t, store.NewEraser(pool), "a")
 
 	want := []string{
-		"n1|b|" + neutralTitle + "|" + neutralBody + "|/chat/n1|-",
-		"n2|c|" + neutralTitle + "|" + neutralBody + "|/chat/n2|-",
-		"n3|b|Tin nhắn mới từ d|text of d|/chat/n3|d",
+		`n1|b|||20|{"senderErased": true}|/chat/n1|-`,
+		`n2|c|||20|{"senderErased": true}|/chat/n2|-`,
+		`n3|b|Tin nhắn mới từ d|text of d|20|{"senderName": "d", "messageExcerpt": "text of d"}|/chat/n3|d`,
+		"n4|b|order|b-order|0|{}|/x|-",
 	}
 	if got := noticeRows(t, pool); !reflect.DeepEqual(got, want) {
 		t.Fatalf("notices = %q, want %q", got, want)

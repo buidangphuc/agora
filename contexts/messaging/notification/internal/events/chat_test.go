@@ -4,12 +4,17 @@ import (
 	"strings"
 	"testing"
 
+	"google.golang.org/protobuf/proto"
+
 	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/events"
 	chatv1 "github.com/buidangphuc/agora/packages/go/gen/platform/chat/v1"
 	notificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/notification/v1"
 )
 
-const chatMessageType = "platform.chat.v1.ChatMessage"
+const (
+	chatMessageType = "platform.chat.v1.ChatMessage"
+	chatCode        = notificationv1.NotificationCode_NOTIFICATION_CODE_CHAT_MESSAGE_RECIPIENT
+)
 
 func sellerReply() *chatv1.ChatMessage {
 	return &chatv1.ChatMessage{
@@ -39,11 +44,12 @@ func TestChat_NotifiesRecipientOnly(t *testing.T) {
 	if n.GetLinkUrl() != "/chat/thread-1" {
 		t.Errorf("link = %q", n.GetLinkUrl())
 	}
-	if n.GetTitle() != "Tin nhắn mới từ Người dùng" {
-		t.Errorf("title = %q", n.GetTitle())
+	want := &notificationv1.NotificationParams{MessageExcerpt: proto.String("Dạ còn hàng bạn nhé")}
+	if n.GetCode() != chatCode || !proto.Equal(n.GetParams(), want) {
+		t.Errorf("code = %v params = %v, want %v %v", n.GetCode(), n.GetParams(), chatCode, want)
 	}
-	if n.GetBody() != "Dạ còn hàng bạn nhé" {
-		t.Errorf("body = %q", n.GetBody())
+	if n.GetTitle() != "" || n.GetBody() != "" {
+		t.Errorf("title = %q body = %q, want a coded notice", n.GetTitle(), n.GetBody())
 	}
 	if got := len(notificationsOf(t, pool, "seller-1")); got != 0 {
 		t.Errorf("the sender must not be notified, got %d", got)
@@ -106,8 +112,8 @@ func TestChat_BodyTruncatedToRunes(t *testing.T) {
 	m.Content = strings.Repeat("ả", 300)
 	mustDeliver(t, h, chatEnvelope(t, "evt-long", m))
 
-	if got := len([]rune(one(t, pool, "buyer-1").GetBody())); got != 120 {
-		t.Fatalf("body runes = %d, want 120", got)
+	if got := len([]rune(one(t, pool, "buyer-1").GetParams().GetMessageExcerpt())); got != 120 {
+		t.Fatalf("excerpt runes = %d, want 120", got)
 	}
 }
 
@@ -131,8 +137,8 @@ func TestChat_TitleUsesResolvedName(t *testing.T) {
 
 	mustDeliver(t, h, chatEnvelope(t, "evt-1", sellerReply()))
 
-	if got := one(t, pool, "buyer-1").GetTitle(); got != "Tin nhắn mới từ Nhà Sách An Nhiên" {
-		t.Fatalf("title = %q", got)
+	if got := one(t, pool, "buyer-1").GetParams().GetSenderName(); got != "Nhà Sách An Nhiên" {
+		t.Fatalf("sender name = %q", got)
 	}
 	if len(names.calls) != 1 || names.calls[0] != [2]string{"seller-1", "seller-1"} {
 		t.Fatalf("resolver calls = %v", names.calls)
@@ -144,8 +150,8 @@ func TestChat_LookupFailureStillNotifies(t *testing.T) {
 		pool := newDB(t)
 		h := events.NewChatHandler(pool, &fakeNames{name: name}, nil)
 		mustDeliver(t, h, chatEnvelope(t, "evt-1", sellerReply()))
-		if got := one(t, pool, "buyer-1").GetTitle(); got != "Tin nhắn mới từ Người dùng" {
-			t.Fatalf("name %q: title = %q", name, got)
+		if got := one(t, pool, "buyer-1"); got.GetCode() != chatCode || got.GetParams().SenderName != nil {
+			t.Fatalf("name %q: notice = %v, want no sender name", name, got)
 		}
 	}
 }

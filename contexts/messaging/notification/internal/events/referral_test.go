@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/events"
@@ -27,8 +28,10 @@ func TestAReleasedRewardNotifiesTheInviterOnce(t *testing.T) {
 	}
 	n := one(t, pool, "alice")
 	if n.GetType() != notificationv1.NotificationType_NOTIFICATION_TYPE_PROMOTION || n.GetIsRead() ||
-		n.GetLinkUrl() != "/account/referral" || !strings.Contains(n.GetTitle()+n.GetBody(), "10.000 xu") {
-		t.Errorf("notification = %v, want an unread one about 10.000 xu with a link to /account/referral", n)
+		n.GetLinkUrl() != "/account/referral" ||
+		n.GetCode() != notificationv1.NotificationCode_NOTIFICATION_CODE_REFERRAL_REWARD_RELEASED_REFERRER ||
+		!proto.Equal(n.GetParams(), &notificationv1.NotificationParams{Xu: proto.Int64(10000)}) {
+		t.Errorf("notification = %v, want an unread one about 10000 xu with a link to /account/referral", n)
 	}
 	if strings.Contains(n.String(), "bob-id") {
 		t.Errorf("notification %v names the invited account", n)

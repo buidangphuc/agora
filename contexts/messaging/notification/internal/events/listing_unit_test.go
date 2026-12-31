@@ -33,18 +33,23 @@ func requireAlert(t *testing.T, got, want *notificationv1.Notification) {
 	}
 }
 
-func priceAlert(body string) *notificationv1.Notification {
+func priceAlert(price, previous int64) *notificationv1.Notification {
 	return &notificationv1.Notification{
-		UserId: "price-fan", Title: "Giảm giá!", Body: body, LinkUrl: "/listing/listing_1",
+		UserId: "price-fan", LinkUrl: "/listing/listing_1",
 		Type: notificationv1.NotificationType_NOTIFICATION_TYPE_PRICE_DROP,
+		Code: notificationv1.NotificationCode_NOTIFICATION_CODE_LISTING_PRICE_DROPPED_SUBSCRIBER,
+		Params: &notificationv1.NotificationParams{
+			ListingId: proto.String("listing_1"), Amount: proto.Int64(price), PreviousAmount: proto.Int64(previous),
+		},
 	}
 }
 
 func restockAlert() *notificationv1.Notification {
 	return &notificationv1.Notification{
-		UserId: "stock-fan", Title: "Đã có hàng trở lại!", LinkUrl: "/listing/listing_1",
-		Body: "Sản phẩm bạn theo dõi đã có hàng trở lại. Nhanh tay đặt mua nhé!",
-		Type: notificationv1.NotificationType_NOTIFICATION_TYPE_BACK_IN_STOCK,
+		UserId: "stock-fan", LinkUrl: "/listing/listing_1",
+		Type:   notificationv1.NotificationType_NOTIFICATION_TYPE_BACK_IN_STOCK,
+		Code:   notificationv1.NotificationCode_NOTIFICATION_CODE_LISTING_BACK_IN_STOCK_SUBSCRIBER,
+		Params: &notificationv1.NotificationParams{ListingId: proto.String("listing_1")},
 	}
 }
 
@@ -95,13 +100,7 @@ func TestADeletedListingSendsNoAlertAndKeepsTheLastSeenValues(t *testing.T) {
 }
 
 func TestAPriceDropAlertStatesTheNewPriceThenTheOldAndLinksTheListing(t *testing.T) {
-	for _, tc := range []struct {
-		price int64
-		body  string
-	}{
-		{80, "Sản phẩm bạn theo dõi đã giảm giá còn 80 (trước đó 100)."},
-		{99, "Sản phẩm bạn theo dõi đã giảm giá còn 99 (trước đó 100)."},
-	} {
+	for _, tc := range []struct{ price int64 }{{80}, {99}} {
 		t.Run(strconv.FormatInt(tc.price, 10), func(t *testing.T) {
 			tx := lastSeen(100, 1)
 			if err := deliverListing(tx, listingChanged(t, "evt-1", "listing_1", tc.price, 1, listingv1.ChangeType_CHANGE_TYPE_UPDATED)); err != nil {
@@ -110,7 +109,7 @@ func TestAPriceDropAlertStatesTheNewPriceThenTheOldAndLinksTheListing(t *testing
 			if len(tx.created) != 1 {
 				t.Fatalf("alerts = %v, want one", tx.created)
 			}
-			requireAlert(t, tx.created[0], priceAlert(tc.body))
+			requireAlert(t, tx.created[0], priceAlert(tc.price, 100))
 		})
 	}
 }
@@ -134,6 +133,6 @@ func TestAPriceDropWithARestockSendsEachSubscriberOnlyTheirAlert(t *testing.T) {
 	if len(tx.created) != 2 {
 		t.Fatalf("alerts = %v, want two", tx.created)
 	}
-	requireAlert(t, tx.created[0], priceAlert("Sản phẩm bạn theo dõi đã giảm giá còn 80 (trước đó 100)."))
+	requireAlert(t, tx.created[0], priceAlert(80, 100))
 	requireAlert(t, tx.created[1], restockAlert())
 }

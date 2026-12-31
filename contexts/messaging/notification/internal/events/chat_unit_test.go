@@ -32,8 +32,8 @@ func TestAChatPreviewIsTheStartOfTheMessageCountedInCharacters(t *testing.T) {
 			m := sellerReply()
 			m.Content = tc.content
 			mustDeliver(t, events.NewChatHandler(&scriptedPool{tx: tx}, nil, nil), chatEnvelope(t, "evt-1", m))
-			if len(tx.created) != 1 || tx.created[0].GetBody() != tc.want {
-				t.Fatalf("notifications = %v, want one with the body %q", tx.created, tc.want)
+			if len(tx.created) != 1 || tx.created[0].GetParams().MessageExcerpt == nil || tx.created[0].GetParams().GetMessageExcerpt() != tc.want {
+				t.Fatalf("notifications = %v, want one with the excerpt %q", tx.created, tc.want)
 			}
 		})
 	}

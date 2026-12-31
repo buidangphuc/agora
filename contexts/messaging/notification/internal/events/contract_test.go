@@ -43,8 +43,8 @@ func TestTheGoldenEventOfChatNotifiesItsRecipient(t *testing.T) {
 
 	want := &notificationv1.Notification{
 		UserId:  "buyer-1",
-		Title:   "Tin nhắn mới từ Shop One",
-		Body:    "Dạ còn hàng bạn nhé",
+		Code:    chatCode,
+		Params:  &notificationv1.NotificationParams{SenderName: proto.String("Shop One"), MessageExcerpt: proto.String("Dạ còn hàng bạn nhé")},
 		Type:    notificationv1.NotificationType_NOTIFICATION_TYPE_CHAT,
 		LinkUrl: "/chat/t1",
 	}
