@@ -91,12 +91,16 @@ with `share = credit - t.Value()`:
 1. `refunded >= t.Value()`: `commission, share`. Covers the last refund of any series, the free order (value 0, `t.Closes(r)`) and an undo that met an unseen direct refund that leaves nothing.
 2. `r.Undo == nil`: `undocalc.Share(commission, refunded, value)`, `undocalc.Share(share, refunded, value)`, as today.
 3. `r.Undo.GoodsPaid == 0`: `commission` when `AllGoods`, else 0. Voucher: `min(VoucherUndone, share)`.
-4. else: `unseen = max(0, refunded - ValueUndone)` is what `payment` has refunded and `order` had not counted when it decided. `goods = min(GoodsPaid, GoodsUndone + unseen)`, because `order`
-   counts a direct refund to the goods first (`order/internal/store/direct_refund.go`, `countDirectRefund`). Commission: `undocalc.Share(commission, goods, GoodsPaid)`. Voucher: `min(share, VoucherUndone)` when `unseen = 0`,
-   else `min(share, max(VoucherUndone, undocalc.Share(share, goods, GoodsPaid)))`.
+4. else: `unseen = max(0, min(direct, refunded - ValueUndone))` is what `payment` has refunded and `order` had not counted when it decided. `direct` is the sum of the refunds up to this one that
+   `payment` decided itself (source `SELLER_OR_ADMIN`): only those can be unknown to `order`, and without the cap an undo booked after a later one would take the later one for a direct refund.
+   `goods = min(GoodsPaid, GoodsUndone + unseen)`, because `order` counts a direct refund to the goods first (`order/internal/store`, `countDirectRefund`). Commission:
+   `undocalc.Share(commission, goods, GoodsPaid)`. Voucher: `min(share, VoucherUndone)` when `unseen = 0`, else `min(share, max(VoucherUndone, undocalc.Share(share, goods, GoodsPaid)))`.
 
-Rule 3 ignores `unseen`: without goods paid, `order` counts every direct refund to the shipping, and the voucher sum and `AllGoods` of such an order follow the units and not the money.
-The event is the same whether `order` had seen the refund or not, so there is nothing to add.
+Rule 3 ignores `unseen`. Without goods paid, `order` counts every direct refund to the shipping. The commission follows `AllGoods` and is not affected. A platform voucher above the goods due has a part that is
+shared by the shipping undone (`undocalc`, `shipVoucher`), so `VoucherUndone` does depend on what `order` had seen. The event does not carry the split of the voucher into its goods and its shipping
+part, therefore `payment` cannot compute the missing amount and books the sum of the event. Known limit: the seller keeps at most about `shipVoucher * unseen / shipping paid` of the voucher until the next
+refund of the order, at the latest the one that completes the payment, takes it back. Example: items 100000, shop discount 20000, platform voucher 100000, shipping 30000 (value 10000, no goods
+paid). After a direct refund of 1000 that `order` had not seen, a return of 5000 names a voucher of 10000 and books none; an `order` that had seen it would name 12000.
 
 A refund of value 0 that does not close books no entry at all. If no refund of a value follows, the seller keeps that part of the voucher and
 is short that commission, and reconciliation does not report it. M3 or M4 closes this: `order` refunds the value or `payment_undos` books by
@@ -117,6 +121,8 @@ Its callers are `store/settlement.go:229` and `store/fake/settlement.go:216,273`
 | Undo before the seller's credit | row with its sums; the credit books the entries. No entry and no debt before |
 | Undo after a direct refund that `order` had recorded | the event counts it in its sums; the entry is target minus what the direct refund took |
 | Undo after a direct refund that `order` had not seen | value cut to what is left. The refund that `order` missed counts to the goods (rule 4), so commission and voucher end as if `order` had seen it. If the payment is empty, rule 1 gives everything back |
+| Undo booked after a later undo of the same order (parked and sent again) | without a direct refund the value above its sums is not taken as unseen, so it books no entry beyond what the later undo took. Known limit until M4: with a direct refund as well, up to the value of that direct refund of the later undo counts to the goods twice; the sums never pass the shares and are exact once the payment is refunded in full |
+| Undo that follows a parked one, after a direct refund that `order` had not seen | the parked value hides as much of the unseen refund in `refunded - ValueUndone`; the next refund closes the difference |
 | Direct refund after an undo | rule 2 can be below what is back already: entry 0. It catches up with the next refund, at the latest with rule 1 |
 | Undo and no settled payment | `ErrNotSettled`: parked, as `ReturnRefunded` today (`classify`, handler `:291`) |
 | Cash undo before or after completion | unchanged: `cod_share_reversals` waits for the credit (`store/cod_share.go:40-83`) |
@@ -145,6 +151,7 @@ By value the first return took a voucher of 9603 and gave a commission of 4292.
 
 ## Decisions
 
+- Only direct refunds can be unseen, so the live path, the credit path and reconciliation also sum them (`RefundSums.Direct`).
 - The value undone according to `order` is stored with the refund, because the credit path and reconciliation have to find the same unseen part as the live path.
 - Sums instead of the plain parts of the event. The plain parts leave a rest with the seller as soon as one direct refund was split by value; the difference to a sum closes itself and equals
   the plain part in every other case.

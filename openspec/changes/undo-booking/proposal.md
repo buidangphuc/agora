@@ -38,7 +38,7 @@ read them before `order` writes them. It is the first half of step M2 of `plans/
 
 - One transaction and the present lock order: payment row, then seller lock.
 - An `UndoDecided` that arrives twice, late or with the older event changes nothing more.
-- Without a direct refund the entries are exactly the parts of the event. With one, the sum after the undo is exactly the sum of the event.
+- Without a direct refund the entries are exactly the parts of the event. With one, the sum after the undo is exactly the sum of the event, unless `order` had not seen the direct refund; then the sums are the ones it would have named, except for the shipping part of a voucher above the goods due, which the next refund takes back.
 - Integer arithmetic only.
 
 ## Data classification

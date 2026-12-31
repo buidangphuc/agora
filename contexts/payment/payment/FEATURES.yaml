@@ -7783,6 +7783,40 @@ features:
         - "contexts/payment/payment/internal/settlement/undo_test.go::TestAnUnseenDirectRefundBooksWhatASeenOneBooks"
     notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
 
+  - id: payment.undo-booking-an-undo-booked-after-a-later-undo
+    title: "Undo booking: An undo booked after a later undo"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: An undo booked after a later undo (change undo-booking)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a parked return is booked after a later return of the same order"
+      - "Then the voucher share and commission taken back stay the ones of the later return"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/undo_test.go::TestAnUndoBookedAfterALaterUndoTakesNothingForTheLaterOne"
+    notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
+
+  - id: payment.undo-booking-the-voucher-of-unseen-shipping-follows-at-the-next-refund
+    title: "Undo booking: The voucher of unseen shipping follows at the next refund"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: The voucher of unseen shipping follows at the next refund (change undo-booking)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a return of an order without goods paid is booked after a direct refund that the order had not counted"
+      - "Then the voucher sum of the event is taken back and the rest follows at the next refund"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/undo_test.go::TestAnUnseenDirectRefundOfShippingLeavesItsVoucherToTheNextRefund"
+    notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
+
   - id: payment.undo-booking-an-order-that-vouchers-paid-closes-with-its-cancel
     title: "Undo booking: An order that vouchers paid closes with its cancel"
     persona: seller

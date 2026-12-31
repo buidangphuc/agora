@@ -16,6 +16,7 @@
 - [x] 3.2 The second read and the fold in `store/reconcile.go`
 
 - [x] 3.3 A direct refund that `order` had not seen counts to the goods: `undo_value_undone` in 0004, `refundTargets`, tests on both stores
+- [x] 3.4 Only direct refunds count as unseen (`RefundSums.Direct`), so an undo booked after a later one takes nothing for it; the unseen shipping voucher is a named limit
 
 ## 4. Proof and docs
 

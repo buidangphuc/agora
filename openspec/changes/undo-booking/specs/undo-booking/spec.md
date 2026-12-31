@@ -70,6 +70,20 @@ For a refund booked from `UndoDecided`, `payment` SHALL store the goods value of
 - **THEN** the voucher share and commission taken back are the ones of an `order` that had seen the refund: 50000 and 22350 with a balance of 32000 in the first case, 11316 and 5059 for the return in the second
 - **VERIFIED BY**: `contexts/payment/payment/internal/settlement/undo_test.go` `TestAnUndoCountsADirectRefundThatTheOrderHadNotSeen`, `TestAnUnseenDirectRefundBooksWhatASeenOneBooks`
 
+#### Scenario: Undo booking: An undo booked after a later undo
+
+- **GIVEN** the worked order, a parked return of 50000 and no direct refund
+- **WHEN** a later return of 132000 is booked and then the parked one, with the credit before or after
+- **THEN** the voucher share and commission taken back stay 18891 and 8444
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/undo_test.go` `TestAnUndoBookedAfterALaterUndoTakesNothingForTheLaterOne`
+
+#### Scenario: Undo booking: The voucher of unseen shipping follows at the next refund
+
+- **GIVEN** an order with a value of 10000, no goods paid and a platform voucher of 100000, and a direct refund of 1000 that `order` has not counted
+- **WHEN** a return of 5000 that names a voucher of 10000 is booked and then the cancel of the rest
+- **THEN** 10000 of the voucher is back after the return and 100000 after the cancel
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/undo_test.go` `TestAnUnseenDirectRefundOfShippingLeavesItsVoucherToTheNextRefund`
+
 #### Scenario: Undo booking: An order that vouchers paid closes with its cancel
 
 - **WHEN** an order of 100000 with shipping 30000 and a platform voucher of 130000 is credited and its cancel arrives as `UndoDecided` with value 0
