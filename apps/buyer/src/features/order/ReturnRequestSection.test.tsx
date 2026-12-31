@@ -96,6 +96,24 @@ async function openModal(user: ReturnType<typeof setupUser>) {
 }
 
 describe("ReturnRequestSection", () => {
+  it("offers a return below goodwill refunds, limited to what is left", async () => {
+    render(
+      escalable({
+        canRequest: true,
+        initialReturns: [
+          {
+            ...pendingReturn,
+            kind: ReturnKind.REFUND_ONLY,
+            refundAmount: 20000,
+            status: ReturnStatus.REFUND_DECIDED,
+          },
+        ],
+      }),
+    );
+    await openModal(setupUser());
+    expect(screen.getByTestId("return-amount")).toHaveValue(30000);
+  });
+
   it("names a goodwill refund and offers only its cash steps", async () => {
     const { container } = render(
       <ReturnRequestSection

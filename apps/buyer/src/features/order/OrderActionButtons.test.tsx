@@ -254,6 +254,63 @@ describe("OrderActions return", () => {
     ).toBeNull();
   });
 
+  const goodwill = (refundAmount: number) => ({
+    id: "g1",
+    orderId: "o1",
+    reason: "",
+    kind: ReturnKind.REFUND_ONLY as const,
+    refundAmount,
+    status: 4,
+    statusText: "Đã chấp nhận hoàn tiền",
+    canEscalate: false,
+    autoRefundAt: "",
+    cashPart: refundAmount,
+    xuPart: 0,
+    voucherPart: 0,
+    valuedAt: "",
+    moneyState: UndoMoneyState.UNSPECIFIED,
+  });
+
+  const renderWith = (refundAmount: number) =>
+    render(
+      <ReturnStateProvider initialReturns={[goodwill(refundAmount)]}>
+        <OrderActions
+          orderId="o1"
+          orderTotal={50000}
+          canCancel={false}
+          canReturn
+        />
+      </ReturnStateProvider>,
+    );
+
+  it("still offers a return for what a goodwill refund left", async () => {
+    vi.mocked(createReturnRequestAction).mockResolvedValue({
+      ok: false,
+      error: "x",
+    });
+    renderWith(20000);
+    const user = setupUser();
+    await user.click(screen.getByRole("button", { name: "Yêu cầu trả hàng" }));
+    expect(screen.getByTestId("return-amount")).toHaveValue(30000);
+    await user.selectOptions(screen.getByTestId("return-reason"), "defective");
+    await user.click(screen.getByTestId("return-submit"));
+    await waitFor(() =>
+      expect(createReturnRequestAction).toHaveBeenCalledWith(
+        "o1",
+        expect.any(String),
+        30000,
+        expect.anything(),
+      ),
+    );
+  });
+
+  it("offers no return when a goodwill refund left nothing", () => {
+    renderWith(50000);
+    expect(
+      screen.queryByRole("button", { name: "Yêu cầu trả hàng" }),
+    ).toBeNull();
+  });
+
   it("opens the request Modal, submits, and hides the trigger once a return exists", async () => {
     vi.mocked(createReturnRequestAction).mockResolvedValue({
       ok: true,
