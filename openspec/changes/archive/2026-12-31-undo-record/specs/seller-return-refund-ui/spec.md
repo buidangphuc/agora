@@ -86,6 +86,7 @@ returns and their actions. In that case each `REFUND_DECIDED` return of an order
   not be loaded
 - **AND** after `payment` is started again and the page is reloaded within the settle window, the return reads
   `Đã hoàn 200.000₫` and the payment summary reads 200.000₫ refunded of 500.000₫
+- **VERIFIED BY**: `apps/seller/src/features/seller/SellerReturns.test.tsx` `reads processing and says the payment is unavailable when it cannot be read`, `reads processing until the payment lists the refund`, `reads the applied amount once the payment lists the refund`
 
 #### Scenario: A return refunded only in part says how much was refunded
 
@@ -93,6 +94,7 @@ returns and their actions. In that case each `REFUND_DECIDED` return of an order
   approved return of 300000 from the returns tab
 - **THEN** after a reload within the settle window, the return reads `Chỉ hoàn được 100.000₫`
 - **AND** the payment summary reads 500.000₫ refunded of 500.000₫
+- **VERIFIED BY**: `apps/seller/src/features/seller/SellerReturns.test.tsx` `says how much was refunded when the applied amount is lower`; `contexts/payment/payment/internal/settlement/return_test.go` `TestReturnRefunded_ClampsAfterADirectRefund`
 
 ### Requirement: The buyer follows a return without a refund control
 
