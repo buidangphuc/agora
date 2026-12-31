@@ -417,7 +417,7 @@ func TestAutoApproveRacesSellerAnswerOneTransition(t *testing.T) {
 	wg.Add(2)
 	go func() {
 		defer wg.Done()
-		_, rejectErr = r.svc.UpdateReturnStatus(context.Background(), ret.ID, store.ReturnStatusRejected)
+		_, rejectErr = moveReturn(r.svc, context.Background(), ret.ID, store.ReturnStatusRejected)
 	}()
 	go func() { defer wg.Done(); swept, sweepErr = r.svc.AutoApproveReturns(context.Background(), now) }()
 	wg.Wait()

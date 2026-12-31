@@ -36,28 +36,9 @@ func PartsOfReturn(ret store.OrderReturn, o store.Order, all []store.OrderReturn
 	return store.ReturnParts{Cash: d.Undo.Money, Xu: d.Undo.Xu, Voucher: d.Undo.Voucher}
 }
 
-// ReportCashPaid records that the seller says he paid the cash of a return, and decides its refund first when it is only approved.
+// ReportCashPaid records that the seller says he paid the cash of a decided return.
 func (s *OrderService) ReportCashPaid(ctx context.Context, id string) (store.OrderReturn, error) {
-	ret, err := s.returnRepo.GetReturn(ctx, id)
-	if err != nil {
-		return store.OrderReturn{}, err
-	}
-	if ret.Status == store.ReturnStatusApproved {
-		o, err := s.orderRepo.GetOrder(ctx, ret.OrderID)
-		if err != nil {
-			return store.OrderReturn{}, fmt.Errorf("get order %s of return %s: %w", ret.OrderID, id, err)
-		}
-		if o.PaidAt != nil {
-			return store.OrderReturn{}, fmt.Errorf("%w: an order paid online is refunded in the system", ErrInvalidReturnStatus)
-		}
-		if _, err := s.returnRepo.RefundReturn(ctx, id, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil && !errors.Is(err, store.ErrReturnStatusConflict) {
-			return store.OrderReturn{}, err
-		}
-	}
-	reported, err := s.returnRepo.ReportCashPaid(ctx, id)
-	if errors.Is(err, store.ErrReturnStatusConflict) {
-		return store.OrderReturn{}, fmt.Errorf("%w: no cash is owed on this return", ErrInvalidReturnStatus)
-	}
+	reported, err := openCash(s.returnRepo.ReportCashPaid(ctx, id))
 	if err != nil {
 		return store.OrderReturn{}, err
 	}

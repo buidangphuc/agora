@@ -13,7 +13,9 @@ import (
 
 // ── RMA / Return Management ──
 
-func (s *OrderService) CreateReturnRequest(ctx context.Context, buyerID, orderID, reason string, refundAmount int64) (store.OrderReturn, error) {
+func (s *OrderService) CreateReturnRequest(
+	ctx context.Context, buyerID, orderID, reason string, refundAmount int64, reasonCode orderv1.ReturnReason,
+) (store.OrderReturn, error) {
 	if strings.TrimSpace(reason) == "" {
 		return store.OrderReturn{}, ErrInvalidReturnReason
 	}
@@ -43,6 +45,7 @@ func (s *OrderService) CreateReturnRequest(ctx context.Context, buyerID, orderID
 		BuyerID:      buyerID,
 		SellerID:     order.SellerID,
 		Reason:       reason,
+		ReasonCode:   reasonCode,
 		RefundAmount: refundAmount, // <= 0 means "the remainder"
 		Status:       store.ReturnStatusPending,
 	}
@@ -85,23 +88,32 @@ func (s *OrderService) GetReturnRequest(ctx context.Context, id string) (store.O
 	return s.returnRepo.GetReturn(ctx, id)
 }
 
-func (s *OrderService) UpdateReturnStatus(ctx context.Context, id string, newStatus store.ReturnStatus) (store.OrderReturn, error) {
+func (s *OrderService) DecideReturn(ctx context.Context, id string, decision orderv1.ReturnDecision, actor orderv1.UndoActor) (store.OrderReturn, error) {
 	existing, err := s.returnRepo.GetReturn(ctx, id)
 	if err != nil {
 		return store.OrderReturn{}, err
 	}
 
-	if err := CheckReturnTransition(existing.Status, newStatus, ActorSeller); err != nil {
+	var target store.ReturnStatus
+	switch decision {
+	case orderv1.ReturnDecision_RETURN_DECISION_APPROVE:
+		target = store.ReturnStatusApproved
+	case orderv1.ReturnDecision_RETURN_DECISION_REJECT:
+		target = store.ReturnStatusRejected
+	case orderv1.ReturnDecision_RETURN_DECISION_REFUND_NOW:
+		target = store.ReturnStatusRefundDecided
+	}
+	if err := CheckReturnTransition(existing.Status, target, ActorSeller); err != nil {
 		return store.OrderReturn{}, err
 	}
 
 	// A compare-and-set from the status read above: a concurrent transition that
 	// got there first makes this one lose (ErrInvalidReturnStatus).
 	var updated store.OrderReturn
-	if newStatus == store.ReturnStatusRefundDecided {
-		updated, err = s.returnRepo.RefundReturn(ctx, id, orderv1.UndoActor_UNDO_ACTOR_SELLER)
+	if target == store.ReturnStatusRefundDecided {
+		updated, err = s.returnRepo.RefundReturn(ctx, id, actor)
 	} else {
-		updated, err = s.returnRepo.TransitionReturn(ctx, id, existing.Status, newStatus)
+		updated, err = s.returnRepo.TransitionReturn(ctx, id, existing.Status, target)
 	}
 	if err != nil {
 		if errors.Is(err, store.ErrReturnStatusConflict) {
@@ -110,10 +122,10 @@ func (s *OrderService) UpdateReturnStatus(ctx context.Context, id string, newSta
 		return store.OrderReturn{}, err
 	}
 
-	s.logger.InfoContext(ctx, "updated return request status",
+	s.logger.InfoContext(ctx, "decided return request",
 		"return_id", id,
 		"old_status", int(existing.Status),
-		"new_status", int(newStatus),
+		"new_status", int(target),
 	)
 
 	s.returnXuInline(ctx, updated)

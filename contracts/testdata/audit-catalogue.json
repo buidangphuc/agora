@@ -21,6 +21,7 @@
     "referral.reward_resolve",
     "report.resolve",
     "return.admin_status_update",
+    "return.cash_close",
     "return.cod_flag_resolve",
     "return.dispute_refund",
     "review.hide",

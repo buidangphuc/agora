@@ -347,7 +347,7 @@ message ListReturnsForStaffRequest {
 
 message StaffReturnRow {
   OrderReturn return_request = 1;
-  // Decides how an approved return ends: REFUNDED when true, SETTLED_OUTSIDE when false.
+  // How the money of a decided return goes back: through the payment provider when true, in cash from the seller when false.
   bool paid_online = 2;
 }
 
@@ -585,8 +585,8 @@ message OrderReturn {
   google.protobuf.Timestamp updated_at = 9;
   // server-computed at read; may be escalated again while true. True when the return is
   // REJECTED and the order is SHIPPED or still inside its return window, or the rejection of a
-  // SHIPPED or COMPLETED order is less than 7 days old; when it is SETTLED_OUTSIDE for less than
-  // 7 days; and when it is APPROVED for 3 days or more and the order was never paid online.
+  // SHIPPED or COMPLETED order is less than 7 days old; when the seller reported the cash of the
+  // return as paid less than 7 days ago; and when he still owes it 3 days or more after the approval.
   bool can_escalate = 10;
   google.protobuf.Timestamp auto_refund_at = 11;
   // The parts of refund_amount for an order that was never paid online: the cash the seller gives back
@@ -598,7 +598,7 @@ message OrderReturn {
   int64 voucher_part = 14;
   // When the parts became final. The return can no longer be rejected after it.
   google.protobuf.Timestamp valued_at = 15;
-  // Not set yet: order sets it from the request. reason stays the note of the buyer.
+  // The reason code of the request. reason stays the note of the buyer.
   ReturnReason reason_code = 16;
   UndoMoneyState money_state = 17; // The cash of a decided return of an order never paid online; UNSPECIFIED otherwise.
 }
@@ -607,7 +607,7 @@ message CreateReturnRequestRequest {
   string order_id = 1;
   string reason = 2;
   int64 refund_amount = 3;
-  // Not read yet: order reads it. reason stays the note of the buyer.
+  // Optional; an unknown number is INVALID_ARGUMENT. reason stays the note of the buyer.
   ReturnReason reason_code = 4;
 }
 
@@ -1058,7 +1058,7 @@ message OrderRefundRecorded {
 }
 
 // ReturnSettledOutside is emitted (via the outbox, to order.events) in the same transaction as
-// the compare-and-set that moves a cash-on-delivery return from APPROVED to SETTLED_OUTSIDE. It
+// the seller's report that he paid the cash of a decided cash-on-delivery return. It
 // is the claim of the seller, not a refund: no money moves. The event id is stable per return.
 message ReturnSettledOutside {
   string return_id = 1;
@@ -1200,9 +1200,8 @@ message OrderCompleted {
 }
 
 // CodPlatformShareReversed is emitted once per return (via the outbox, to order.events) in the same
-// transaction that fixes the parts of a return of an order that was never paid online: when the seller
-// settles it outside the system, when it has been approved for 3 days, or when a ruling favours the
-// buyer. payment takes the sum back from the seller, before or after the order is completed.
+// transaction that decides the refund of a return of an order that was never paid online: by the seller
+// or staff, by the sweep after the refund deadline, or by a ruling for the buyer. payment takes the sum back from the seller, before or after the order is completed.
 message CodPlatformShareReversed {
   string return_id = 1;
   string order_id = 2;
