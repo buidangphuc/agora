@@ -45,7 +45,7 @@ An order counts as paid online when it has a `paid_at`, whatever its payment met
 `subject_id` is the payment. `ours` is what is stored, `theirs` what follows from the refunded value:
 - the refunded money and xu against the sum of `payment_refunds`, and the xu against `undocalc.Share` of `packages/go/pkg/undocalc`;
 - `wrong entries` names the refunds whose `REFUND_DEDUCTION` (money) or `XU_CLAWBACK` (xu) is missing or has another amount;
-- `commission back` and `voucher back` are the sums of `COMMISSION_REVERSAL` and `PLATFORM_VOUCHER_CLAWBACK`. What is expected follows the refunds of the payment in their order: by goods for a refund booked from `UndoDecided` (`undo_goods_undone` of `undo_goods_paid`, and `undo_voucher_undone`), by the refunded value for the others, and all of both once the payment is refunded in full. A refund of value 0 expects no entry unless it is the cancel of a free order.
+- `commission back` and `voucher back` are the sums of `COMMISSION_REVERSAL` and `PLATFORM_VOUCHER_CLAWBACK`. What is expected follows the refunds of the payment in their order: by goods for a refund booked from `UndoDecided` (`undo_goods_undone` of `undo_goods_paid`, and `undo_voucher_undone`; what is refunded above `undo_value_undone` counts to the goods, and the voucher is then at least the share of those goods), by the refunded value for the others, and all of both once the payment is refunded in full. A refund of value 0 expects no entry unless it is the cancel of a free order.
 
 All parts are written in one transaction, so this is a bug or a change by hand. Whether the xu came back to the buyer is not checked here: look for the refund key in the dead-letter topic `payment.events.promotion.dlq`.
 

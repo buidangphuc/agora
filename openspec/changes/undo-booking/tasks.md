@@ -15,6 +15,8 @@
 - [x] 3.1 Red: `TestRefundsByGoodsAndByValueAreBothRight` and undos in `TestConsistentBooksGiveNoItem` (integration, real store)
 - [x] 3.2 The second read and the fold in `store/reconcile.go`
 
+- [x] 3.3 A direct refund that `order` had not seen counts to the goods: `undo_value_undone` in 0004, `refundTargets`, tests on both stores
+
 ## 4. Proof and docs
 
 - [x] 4.1 `make check UNIT=payment` with no skipped test. It needs Docker: run it when the disk has room, and before the merge

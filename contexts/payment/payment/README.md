@@ -174,7 +174,8 @@ mode against `remaining = value - refunded_amount - refunded_xu`:
 It writes the refund row, both refunded parts, the status and, when the payment was credited, one `REFUND_DEDUCTION` of the money and one
 `XU_CLAWBACK` of the xu, each referencing the refund key and none for a part of 0, for the credited seller. For a refund booked from
 `UndoDecided` (its sums are stored in the `undo_*` columns) the commission follows the goods undone and the voucher clawback is the sum the
-event names; for the others both follow the refunded value. A refund that completes the value of the payment takes back the rest of both, and
+event names. A refunded value that `order` had not counted (`refunded - undo_value_undone`, a direct refund still on its way) counts to the
+goods, and the voucher clawback is then at least the share of those goods. For the others both follow the refunded value. A refund that completes the value of the payment takes back the rest of both, and
 each entry is the difference to what earlier refunds took back, never negative (`refundTargets` in `internal/store/clawback.go`). A refund
 of value 0 books no entry unless it closes a free order; the next refund of a value closes the difference. Concurrent refunds never push a part above what was used.
 

@@ -17,13 +17,14 @@ ALTER TABLE payment_refunds
     ADD COLUMN undo_goods_undone   BIGINT,
     ADD COLUMN undo_voucher_undone BIGINT,
     ADD COLUMN undo_all_goods      BOOLEAN,
+    ADD COLUMN undo_value_undone   BIGINT,
     ADD CONSTRAINT payment_refunds_undo_chk CHECK (
-        num_nonnulls(undo_goods_paid, undo_goods_undone, undo_voucher_undone, undo_all_goods) IN (0, 4)
-        AND (undo_goods_paid IS NULL OR (undo_goods_undone BETWEEN 0 AND undo_goods_paid AND undo_voucher_undone >= 0))
+        num_nonnulls(undo_goods_paid, undo_goods_undone, undo_voucher_undone, undo_all_goods, undo_value_undone) IN (0, 5)
+        AND (undo_goods_paid IS NULL OR (undo_goods_undone BETWEEN 0 AND undo_goods_paid AND undo_voucher_undone >= 0 AND undo_value_undone >= 0))
     );
 ```
 
-Down: drop the constraint and the four columns. All four are NULL for a direct refund and for a refund booked from an older event. `payment_undos` (M4) replaces the table.
+Down: drop the constraint and the five columns. All five are NULL for a direct refund and for a refund booked from an older event. `payment_undos` (M4) replaces the table.
 
 ## Interfaces
 
@@ -32,6 +33,7 @@ Down: drop the constraint and the four columns. All four are NULL for a direct r
 type UndoSums struct {
 	GoodsPaid, GoodsUndone, VoucherUndone int64
 	AllGoods                              bool
+	ValueUndone                           int64 // before_value + value: the value undone according to order
 }
 type RefundRequest struct { /* as today */ ; Value int64; Undo *UndoSums }  // Value is read only when Undo is set
 type Refund struct        { /* as today */ ; Undo *UndoSums }
@@ -86,10 +88,15 @@ func refundTargets(t PaymentTransaction, credit, commission, refunded int64, r R
 
 with `share = credit - t.Value()`:
 
-1. `refunded >= t.Value()`: `commission, share`. Covers the last refund of any series, the free order (value 0, `t.Closes(r)`) and an undo that met an unseen direct refund.
+1. `refunded >= t.Value()`: `commission, share`. Covers the last refund of any series, the free order (value 0, `t.Closes(r)`) and an undo that met an unseen direct refund that leaves nothing.
 2. `r.Undo == nil`: `undocalc.Share(commission, refunded, value)`, `undocalc.Share(share, refunded, value)`, as today.
 3. `r.Undo.GoodsPaid == 0`: `commission` when `AllGoods`, else 0. Voucher: `min(VoucherUndone, share)`.
-4. else: `undocalc.Share(commission, GoodsUndone, GoodsPaid)`, `min(VoucherUndone, share)`.
+4. else: `unseen = max(0, refunded - ValueUndone)` is what `payment` has refunded and `order` had not counted when it decided. `goods = min(GoodsPaid, GoodsUndone + unseen)`, because `order`
+   counts a direct refund to the goods first (`order/internal/store/direct_refund.go`, `countDirectRefund`). Commission: `undocalc.Share(commission, goods, GoodsPaid)`. Voucher: `min(share, VoucherUndone)` when `unseen = 0`,
+   else `min(share, max(VoucherUndone, undocalc.Share(share, goods, GoodsPaid)))`.
+
+Rule 3 ignores `unseen`: without goods paid, `order` counts every direct refund to the shipping, and the voucher sum and `AllGoods` of such an order follow the units and not the money.
+The event is the same whether `order` had seen the refund or not, so there is nothing to add.
 
 A refund of value 0 that does not close books no entry at all. If no refund of a value follows, the seller keeps that part of the voucher and
 is short that commission, and reconciliation does not report it. M3 or M4 closes this: `order` refunds the value or `payment_undos` books by
@@ -109,7 +116,7 @@ Its callers are `store/settlement.go:229` and `store/fake/settlement.go:216,273`
 | Old event, then the undo (the undo was parked and sent again) | the row of the old event stays, split by value. A later undo or the cancel closes the difference, because targets are sums |
 | Undo before the seller's credit | row with its sums; the credit books the entries. No entry and no debt before |
 | Undo after a direct refund that `order` had recorded | the event counts it in its sums; the entry is target minus what the direct refund took |
-| Undo after a direct refund that `order` had not seen | value cut to what is left. If that empties the payment, rule 1 gives everything back |
+| Undo after a direct refund that `order` had not seen | value cut to what is left. The refund that `order` missed counts to the goods (rule 4), so commission and voucher end as if `order` had seen it. If the payment is empty, rule 1 gives everything back |
 | Direct refund after an undo | rule 2 can be below what is back already: entry 0. It catches up with the next refund, at the latest with rule 1 |
 | Undo and no settled payment | `ErrNotSettled`: parked, as `ReturnRefunded` today (`classify`, handler `:291`) |
 | Cash undo before or after completion | unchanged: `cod_share_reversals` waits for the credit (`store/cod_share.go:40-83`) |
@@ -124,6 +131,8 @@ Worked example, order of plan section 7 (T 392000, X 37000, P 50000, A 397000, S
 | then return | 82396 | 75289 | 7107 | -11316 | +5059 | 182396, 22971 |
 | then cancel | 246604 | 225335 | 21269 | -27029 | +12082 | 397000, 50000 |
 
+The same direct refund of 100000 that `order` had not seen: the return names goods 82396 and voucher 10377 with 82396 of value undone, `payment` has refunded 182396, and the entries are again -11316 and +5059.
+
 By value the first return took a voucher of 9603 and gave a commission of 4292.
 
 ## Reconciliation
@@ -136,6 +145,7 @@ By value the first return took a voucher of 9603 and gave a commission of 4292.
 
 ## Decisions
 
+- The value undone according to `order` is stored with the refund, because the credit path and reconciliation have to find the same unseen part as the live path.
 - Sums instead of the plain parts of the event. The plain parts leave a rest with the seller as soon as one direct refund was split by value; the difference to a sum closes itself and equals
   the plain part in every other case.
 - `RefundedPart` (`store/commission.go:31`) stays for rule 2 and its tests.

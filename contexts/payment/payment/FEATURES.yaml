@@ -7765,6 +7765,24 @@ features:
         - "contexts/payment/payment/internal/settlement/undo_test.go::TestAnUndoNeverPassesWhatThePaymentHasLeft"
     notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
 
+  - id: payment.undo-booking-an-unseen-direct-refund-that-leaves-a-rest
+    title: "Undo booking: An unseen direct refund that leaves a rest"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: An unseen direct refund that leaves a rest (change undo-booking)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a return is booked after a direct refund that the order had not counted and money is left"
+      - "Then the voucher share and commission taken back are the ones of an order that had seen the refund"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_test.go::TestAnUndoCountsADirectRefundThatTheOrderHadNotSeen"
+        - "contexts/payment/payment/internal/settlement/undo_test.go::TestAnUnseenDirectRefundBooksWhatASeenOneBooks"
+    notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
+
   - id: payment.undo-booking-an-order-that-vouchers-paid-closes-with-its-cancel
     title: "Undo booking: An order that vouchers paid closes with its cancel"
     persona: seller
