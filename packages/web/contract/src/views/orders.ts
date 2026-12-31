@@ -246,12 +246,13 @@ export function getReturnStatusText(s: ReturnStatus): string {
   }
 }
 
-export type CashState =
-  | UndoMoneyState.SELLER_OWES
-  | UndoMoneyState.SELLER_SAYS_PAID
-  | UndoMoneyState.SELLER_OWES_RULED
-  | UndoMoneyState.CASH_DONE
-  | UndoMoneyState.CASH_CLOSED;
+export type CashState = Exclude<
+  UndoMoneyState,
+  | UndoMoneyState.UNSPECIFIED
+  | UndoMoneyState.NOTHING_TO_SEND
+  | UndoMoneyState.TO_SEND
+  | UndoMoneyState.NOT_COLLECTED
+>;
 
 export const BUYER_CASH_TEXT: Record<CashState, string> = {
   [UndoMoneyState.SELLER_OWES]: "Người bán cần trả bạn {tiền} tiền mặt",
