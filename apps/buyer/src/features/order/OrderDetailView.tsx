@@ -113,6 +113,8 @@ export function OrderDetailView({
     completed,
     cancellable,
     returnable,
+    receivable,
+    stateText,
     isOnlinePending,
     payable,
     confirming,
@@ -211,7 +213,7 @@ export function OrderDetailView({
                 </h1>
                 <OrderStatusBadge
                   status={order.status}
-                  label={order.statusText}
+                  label={stateText}
                   data-testid="order-status"
                 />
               </div>
@@ -265,7 +267,9 @@ export function OrderDetailView({
                   Thanh toán lại
                 </Link>
               )}
-              {shipped && <ConfirmReceiptButton orderId={order.id} size="md" />}
+              {receivable && (
+                <ConfirmReceiptButton orderId={order.id} size="md" />
+              )}
               <OrderActions
                 orderId={order.id}
                 orderTotal={order.orderValue}

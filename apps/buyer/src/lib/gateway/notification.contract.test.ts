@@ -1,8 +1,8 @@
 import { createRouterTransport } from "@connectrpc/connect";
 import { expect, it, vi } from "vitest";
 
-import { ParcelReason } from "@fe-platform/contract/platform/logistics/v1/logistics_pb";
 import { ModerationReason } from "@fe-platform/contract/platform/listing/v1/listing_pb";
+import { ParcelReason } from "@fe-platform/contract/platform/logistics/v1/logistics_pb";
 import { NotificationService } from "@fe-platform/contract/platform/notification/v1/notification_connect";
 import {
   AlertSubscription,

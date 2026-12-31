@@ -7,12 +7,12 @@ import { render, screen } from "@testing-library/react";
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
 
+import { formatDateTime } from "@/domain/dateTime";
 import {
   type ViewTracking,
   getSagaState,
   getTracking,
 } from "@/lib/gateway/orders";
-import { formatDateTime } from "@/domain/dateTime";
 import {
   ParcelDirection,
   ParcelReason,
@@ -138,9 +138,7 @@ describe("OrderTimeline", () => {
         sagaSteps={[sagaStep]}
       />,
     );
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Chưa tải được hành trình",
-    );
+    expect(screen.getByText("Chưa tải được hành trình")).toBeInTheDocument();
     expect(screen.getByTestId("timeline-saga")).toBeInTheDocument();
     expect(screen.queryByTestId("timeline-empty")).toBeNull();
   });

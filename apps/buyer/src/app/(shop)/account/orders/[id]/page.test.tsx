@@ -45,8 +45,8 @@ vi.mock("@/features/order/actions", () => ({
 vi.mock("@/features/review/ReviewModal", () => ({ ReviewModal: () => null }));
 // The async timeline loader cannot render in jsdom; the page only needs its props.
 vi.mock("@/features/order/OrderTimelineSection", () => ({
-  OrderTimelineSection: ({ orderId }: { orderId: string }) => (
-    <div data-testid="timeline-section">{orderId}</div>
+  OrderTimelineSection: ({ order }: { order: { id: string } }) => (
+    <div data-testid="timeline-section">{order.id}</div>
   ),
   OrderTimelineSkeleton: () => <div data-testid="timeline-skeleton" />,
 }));

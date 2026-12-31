@@ -35,9 +35,7 @@ describe("getTracking", () => {
     await expect(getTracking("o1")).resolves.toEqual({
       status: "unavailable",
     });
-    rpc.mockResolvedValueOnce(
-      new GetTrackingResponse({ parcels: [toShop] }),
-    );
+    rpc.mockResolvedValueOnce(new GetTrackingResponse({ parcels: [toShop] }));
     await expect(getTracking("o1")).resolves.toEqual({ status: "waiting" });
     rpc.mockResolvedValueOnce(
       new GetTrackingResponse({

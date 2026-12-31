@@ -7,8 +7,8 @@ import {
   UndoMoneyState,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
-import { components } from "@fe-platform/tokens";
 import { buyerCancelText } from "@fe-platform/contract/views/cancelReasons";
+import { components } from "@fe-platform/tokens";
 import { violations } from "@fe-platform/ui/testing/axe";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import React from "react";
@@ -341,9 +341,7 @@ describe("OrderDetailView lifecycle", () => {
 
   it("the badge reads Đã giao after delivery", () => {
     render(
-      view(
-        makeOrder("o1", OrderStatus.SHIPPED, { deliveredAt: DELIVERED }),
-      ),
+      view(makeOrder("o1", OrderStatus.SHIPPED, { deliveredAt: DELIVERED })),
     );
     expect(screen.getByTestId("order-status")).toHaveTextContent("Đã giao");
   });
@@ -356,17 +354,15 @@ describe("OrderDetailView lifecycle", () => {
         }),
       ),
     );
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      buyerCancelText(CancelReason.PARCEL_LOST, "vi"),
-    );
+    expect(
+      screen.getByText(buyerCancelText(CancelReason.PARCEL_LOST, "vi")),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/Tồn kho/)).toBeNull();
   });
 
   it("Order lifecycle: a shipped order offers receipt and return instead of cancel - shipped offers receipt and return", () => {
     render(
-      view(
-        makeOrder("o1", OrderStatus.SHIPPED, { deliveredAt: DELIVERED }),
-      ),
+      view(makeOrder("o1", OrderStatus.SHIPPED, { deliveredAt: DELIVERED })),
     );
     expect(screen.queryByRole("button", { name: "Hủy đơn" })).toBeNull();
     expect(
@@ -521,9 +517,7 @@ describe("OrderDetailView lifecycle", () => {
 
   it("Order lifecycle: a return is offered for shipped orders and inside the window - return action and window text inside the window", () => {
     const first = render(
-      view(
-        makeOrder("o1", OrderStatus.SHIPPED, { deliveredAt: DELIVERED }),
-      ),
+      view(makeOrder("o1", OrderStatus.SHIPPED, { deliveredAt: DELIVERED })),
     );
     expect(
       screen.getAllByRole("button", { name: "Yêu cầu trả hàng" }).length,

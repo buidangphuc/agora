@@ -37,8 +37,16 @@ export function canPayAgain(order: ViewOrder, now: Date): boolean {
   return due === null || now.getTime() < due;
 }
 
-/** Return action: shipped, or completed inside the window (no window = server decides). */
+/** Receipt action: a shipped order whose parcel was delivered. */
+export function canConfirmReceipt(
+  order: Pick<ViewOrder, "status" | "deliveredAt">,
+): boolean {
+  return order.status === OrderStatus.SHIPPED && Boolean(order.deliveredAt);
+}
+
+/** Return action: delivered and shipped, or completed inside the window (no window = server decides). */
 export function canReturn(order: ViewOrder, now: Date): boolean {
+  if (!order.deliveredAt) return false;
   if (order.status === OrderStatus.SHIPPED) return true;
   if (order.status !== OrderStatus.COMPLETED) return false;
   const end = instant(order.returnWindowEndsAt);
