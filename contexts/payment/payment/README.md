@@ -118,7 +118,7 @@ checks any period. Gauges `reconciliation.open_items` and `reconciliation.last_s
   and books a `COD_SHARE_REVERSAL`; under the seller lock the credit books reversals that came first, so both orders end the same.
 - In the same transaction as a payment credit it books one negative `COMMISSION` row, `COMMISSION_RATE_BPS` of the items subtotal less the
   shop discount, rounded half up. A refund of the payment writes a `COMMISSION_REVERSAL` in proportion to the refunded
-  value. An event without the four breakdown fields credits the money and the xu of the transaction, books no commission and
+  value, rounded down cumulatively (`undocalc.Share`). An event without the four breakdown fields credits the money and the xu of the transaction, books no commission and
   increments `payment_commission_skipped`; a negative or inconsistent breakdown goes to the DLQ.
 - At-least-once and idempotent: the unique `(type, reference_id)` index makes redelivery and
   replays no-ops (no dedupe table). The SDK `consume` loop retries DB errors with backoff for a 25 s budget per record (one record per poll), then the
@@ -136,7 +136,7 @@ checks any period. Gauges `reconciliation.open_items` and `reconciliation.last_s
 ### Refund model (`payment_refunds`)
 
 A payment can be refunded several times, up to its value: `amount` (money) plus `xu_amount`. Every requested amount is a part of that
-value, and each refund returns money and xu in the proportion used (`packages/go/pkg/refundsplit`): after a total refunded value T the
+value, and each refund returns money and xu in the proportion used (`packages/go/pkg/undocalc`): after a total refunded value T the
 xu are `floor(xu_amount * T / value)`, so the last refund closes both. Each refund is one `payment_refunds`
 row under a deterministic key, with its source, source id, requested and applied amount and
 reason. `refunded_amount` and `refunded_xu` are the sums of the applied parts. Status: `PAID` (nothing refunded),
@@ -234,7 +234,7 @@ calls this service to refund.
 
 A refund of a credited payment that carried a platform voucher writes one
 `PLATFORM_VOUCHER_CLAWBACK` ledger row (negative, `reference_id` the refund key) in the refund
-transaction: the refunded share of the platform voucher, rounded down cumulatively and capped at
+transaction: the refunded share of the platform voucher, rounded down cumulatively (`undocalc.Share`) and capped at
 the voucher share, so refunds never claw back more than the share and a full refund or a cancel of
 a paid order claws back exactly the share once, whoever asked for the refund. A payment without a
 platform voucher writes none. A refund recorded before the

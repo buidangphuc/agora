@@ -133,7 +133,7 @@ refund of the remainder keyed `cancel:<order_id>`) and a return refund SHALL bot
 - **WHEN** a payment of 310000 with a 14000 commission is refunded in 310 refunds of 1000
 - **THEN** the sum of `COMMISSION_REVERSAL` entries is exactly 14000 after the last refund
 - **AND** no prefix of the sequence has booked more than `round_half_up(14000 x refunded / 310000)`
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/commission_math_test.go` `TestReversalTarget_CumulativeNeverExceedsCommissionAndEndsExact`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/commission_math_test.go` `TestRefundedPart_CumulativeNeverExceedsCommissionAndEndsExact`
 
 #### Scenario: A tiny refund whose share rounds to zero books no reversal
 
