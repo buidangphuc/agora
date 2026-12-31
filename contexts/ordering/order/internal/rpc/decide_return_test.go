@@ -57,7 +57,6 @@ func TestDecideReturnIsOneCallForBothWaysOfPaying(t *testing.T) {
 		wantRefusal(t, e.decide(rmaSeller(), id, refundNow), codes.FailedPrecondition,
 			"invalid return status transition", "RETURN_STATUS_NOT_ALLOWED")
 	})
-
 }
 
 func TestADecisionOutOfOrderIsRefused(t *testing.T) {
