@@ -62,7 +62,7 @@ browser ─▶ buyer, seller, admin (Next.js SSR) ─▶ gateway (Connect edge) 
 | **referral** | Go | Referral codes, invite tracking and rewards; short share links (`SharingService`, ADR-0022) (owns its DB) | :50062 |
 | **verification** | Go | Seller/user KYC verification submissions (owns its DB) | :50064 |
 | **shop** | Go | The shop of a seller: name, slug, sending place, status (owns `shop_db`, ADR-0026) | :50068 |
-| **logistics** | Go | Parcels of Chuồn Chuồn: moves, history, collected cash, `logistics.events` (owns `logistics_db`, ADR-0028); not routed by the gateway yet | :50069 |
+| **logistics** | Go | Parcels of Chuồn Chuồn: moves, history, collected cash, `logistics.events` (owns `logistics_db`, ADR-0028) | :50069 |
 | **audit** | Go | Audit event log (owns its DB) | :50066 |
 | **eval** | Go | LLM eval labeling: Langfuse trace snapshots, blind labeling batches, labeler reliability, judge agreement and write-back, review items, buyer feedback, L1 run history; `eval_dash` read views for dashboards (owns `eval_db`) | :50067 (metrics HTTP 9467) |
 | **recsys** | Python | Offline trainer (ALS, GBDT ranker, Two-Tower) + candidate indexing (owns a Qdrant collection and the `recs:*` keys in Redis, no DB); two Kafka consumers: `recsys-nearline` and `recsys-erasure` | — |

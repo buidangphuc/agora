@@ -143,3 +143,17 @@ The service SHALL replace the id of an erased user with its hash.
 - **WHEN** `UserErased` names a user, or no user
 - **THEN** the first reaches the store and the second is refused
 - **VERIFIED BY**: `contexts/logistics/logistics/internal/events/consumers_test.go` `TestAnErasedUserReachesTheStore`
+
+### Requirement: The gateway gates the calls of staff
+
+The gateway SHALL route the six calls, SHALL refuse the five staff calls without their permission, and SHALL send a move once.
+
+#### Scenario: Logistics parcels: Staff calls need their permission at the edge
+- **WHEN** an anonymous caller, a buyer or a service asks a staff call
+- **THEN** the gateway refuses it, and a user with the permission reaches the service
+- **VERIFIED BY**: `edge/gateway/internal/edge/policy_test.go` `TestRequireProcedureScope`
+
+#### Scenario: Logistics parcels: A move is sent once
+- **WHEN** the service is unavailable for a read and for a move
+- **THEN** the gateway retries the read and sends the move once
+- **VERIFIED BY**: `edge/gateway/internal/edge/write_once_test.go` `TestOnlyRepeatableReadsAreRetriedOnUnavailable`

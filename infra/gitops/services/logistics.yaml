@@ -1,0 +1,25 @@
+name: logistics
+containerPort: 50069
+service:
+  port: 50069
+grpcPort: 50069
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 250m
+    memory: 256Mi
+env:
+  GRPC_PORT: "50069"
+  UPSTREAM_AUDIT_ADDR: "audit:50066"
+probes:
+  livenessService: liveness
+migrate:
+  enabled: true
+  image: agora-logistics-migrations
+secrets:
+  enabled: true
+  keys: [DATABASE_URL]
+networkPolicy:
+  allowFrom: [gateway]

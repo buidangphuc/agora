@@ -15,7 +15,7 @@ A parcel never moves today: the two calls that would move it have no caller, and
 
 ## Impact
 
-`contexts/logistics`, the compose stack, the topics, `units.yaml`. Gateway routes and the GitOps settings follow in the second part of the package.
+`contexts/logistics`, the compose stack, the topics, `units.yaml`. `edge/gateway` routes and gates the calls, and `infra/gitops` runs the service in dev and staging.
 
 ## Non-goals
 

@@ -326,7 +326,7 @@ units:
     subdomain: core
     port: 50069
     db: logistics_db
-    cluster: none
+    cluster: chart
     risk: []
     calls:
       audit: [UPSTREAM_AUDIT_ADDR]

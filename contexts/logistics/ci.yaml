@@ -1,2 +1,5 @@
 checks:
   go: default
+environments:
+  dev: { deploy: auto }
+  staging: { deploy: manual }

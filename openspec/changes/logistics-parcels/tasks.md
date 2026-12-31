@@ -6,9 +6,9 @@
 
 ## 2. Routes and clusters
 
-- [ ] 2.1 Gateway routes and policy for the six calls
-- [ ] 2.2 GitOps settings of dev and staging, `cluster: chart`
+- [x] 2.1 Gateway routes and policy for the six calls
+- [x] 2.2 GitOps settings of dev and staging, `cluster: chart`
 
 ## 3. Verification
 
-- [ ] 3.1 `make check UNIT=contexts/logistics/logistics`, `parts.py repo`
+- [x] 3.1 `make check UNIT=contexts/logistics/logistics`, `parts.py repo`
