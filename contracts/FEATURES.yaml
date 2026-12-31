@@ -4399,6 +4399,92 @@ features:
     status: not-testable
     notes: "Pure proto contract with no user journey; not producible end to end. Verified by: Go descriptor test `lifecycle_compat_test.go` (tasks 2.1)"
 
+  - id: undo-contract.the-event-has-fixed-names-and-numbers
+    title: "Undo contract: The event has fixed names and numbers"
+    persona: guest
+    priority: P2
+    summary: "Undo contract: The event has fixed names and numbers (change undo-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test reads UndoDecided and its enums"
+      - "Then every field and value has the name, number and type of the design"
+    tags: [undo-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/undo_contract_test.go::TestUndoDecidedHasFixedNamesAndNumbers"
+    notes: "undo-contract: contract only, no user journey yet; VERIFIED BY the tests above."
+
+  - id: undo-contract.the-event-does-not-carry-typed-text
+    title: "Undo contract: The event does not carry typed text"
+    persona: guest
+    priority: P2
+    summary: "Undo contract: The event does not carry typed text (change undo-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test looks for a note, address or phone field in UndoDecided"
+      - "Then there is none and the reasons are enums"
+    tags: [undo-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/undo_contract_test.go::TestUndoDecidedCarriesNoTypedText"
+    notes: "undo-contract: contract only, no user journey yet; VERIFIED BY the tests above."
+
+  - id: undo-contract.no-earlier-number-changes
+    title: "Undo contract: No earlier number changes"
+    persona: guest
+    priority: P2
+    summary: "Undo contract: No earlier number changes (change undo-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When buf breaking and the descriptor test read ReturnStatus and OrderReturn"
+      - "Then no earlier name, number or type changes and RETURN_STATUS_REFUND_DECIDED is 6"
+    tags: [undo-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/undo_contract_test.go::TestTheUndoContractChangesNoEarlierNumber"
+    notes: "undo-contract: contract only, no user journey yet; VERIFIED BY the tests above."
+
+  - id: undo-contract.a-decision-cannot-name-an-amount
+    title: "Undo contract: A decision cannot name an amount"
+    persona: guest
+    priority: P2
+    summary: "Undo contract: A decision cannot name an amount (change undo-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test reads the requests of the four RPCs"
+      - "Then they hold a return id, a decision or a note and no amount or status"
+    tags: [undo-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/undo_contract_test.go::TestADecisionNamesNoAmount"
+    notes: "undo-contract: contract only, no user journey yet; VERIFIED BY the tests above."
+
+  - id: undo-contract.a-value-of-the-contract-does-not-read-as-unknown
+    title: "Undo contract: A value of the contract does not read as unknown"
+    persona: guest
+    priority: P2
+    summary: "Undo contract: A value of the contract does not read as unknown (change undo-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the test walks every ReturnStatus and the five cash states of the three apps"
+      - "Then each has its own text and REFUND_DECIDED reads Đã chấp nhận hoàn tiền"
+    tags: [undo-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/enum-coverage.test.ts::has its own text for every value of the contract"
+        - "packages/web/contract/src/views/orders.test.ts::names every cash state for buyer, seller and staff"
+    notes: "undo-contract: contract only, no user journey yet; VERIFIED BY the tests above."
+
   - id: order-lifecycle-contract.order-with-lifecycle-fields-round-trips
     title: "Order lifecycle contract: Order with lifecycle fields round-trips"
     persona: guest
