@@ -2,8 +2,10 @@ import { formatPrice } from "@fe-platform/ui";
 import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
 import { Timeline } from "@fe-platform/ui/adapters/Timeline";
 
+import { Delivery } from "./Delivery";
 import { DetailMoves } from "./DetailMoves";
 import { Problem } from "./Problem";
+import type { DeliveryRow } from "./domain/delivery";
 import type { EventRow, ParcelRow } from "./domain/rows";
 import { directionText, reasonText, stateText } from "./domain/words";
 
@@ -34,11 +36,13 @@ function detail(event: EventRow): string {
 
 export function ParcelDetailView({
   parcel,
+  delivery,
   events,
   canEdit,
   problem,
 }: {
   parcel?: ParcelRow;
+  delivery?: DeliveryRow;
   events: EventRow[];
   canEdit: boolean;
   problem?: string;
@@ -57,6 +61,7 @@ export function ParcelDetailView({
       {shown ? (
         <>
           <Descriptions items={items(shown)} />
+          <Delivery delivery={delivery} />
           <Timeline
             emptyText="Chưa có lịch sử"
             items={events.map((event) => ({
