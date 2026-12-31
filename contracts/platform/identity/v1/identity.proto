@@ -855,13 +855,26 @@ message GetUserConsentResponse {
   bool granted = 1;
 }
 
+enum UserStatusReason {
+  USER_STATUS_REASON_UNSPECIFIED = 0;
+  USER_STATUS_REASON_POLICY_VIOLATION = 1;
+  USER_STATUS_REASON_FRAUD = 2;
+  USER_STATUS_REASON_COUNTERFEIT = 3;
+  USER_STATUS_REASON_ABUSE = 4;
+  USER_STATUS_REASON_SCAM = 5;
+  USER_STATUS_REASON_SPAM = 6;
+  USER_STATUS_REASON_OTHER = 7;
+  USER_STATUS_REASON_EMPLOYMENT_ENDED = 8;
+  USER_STATUS_REASON_EMPLOYMENT_RESTORED = 9;
+}
+
 message AdminUser {
   reserved 2;
   reserved "username";
   string id = 1;
   repeated string roles = 3;
   UserStatus status = 4;
-  string status_reason = 5;
+  string status_reason = 5 [deprecated = true];
   google.protobuf.Timestamp status_until = 6;
   google.protobuf.Timestamp created_at = 7;
   // Empty when the user has none.
@@ -869,6 +882,8 @@ message AdminUser {
   // Masked login: the last three digits of the phone number, or the first
   // character and the domain of the email address.
   string login_hint = 9;
+  // Not set yet: identity sets it.
+  UserStatusReason status_change_reason = 10;
 }
 
 message ListUsersRequest {
@@ -885,10 +900,12 @@ message ListUsersResponse {
 message SetUserStatusRequest {
   string user_id = 1;
   UserStatus status = 2;
-  string reason_code = 3;
+  string reason_code = 3 [deprecated = true];
   string note = 4;
   // Required for SUSPENDED; must be unset for every other status.
   google.protobuf.Timestamp until = 5;
+  // Not read yet: identity reads it.
+  UserStatusReason reason = 6;
 }
 
 message SetUserStatusResponse {
@@ -903,9 +920,11 @@ message UserStatusChanged {
   string user_id = 1;
   UserStatus status = 2;
   UserStatus previous_status = 3;
-  string reason_code = 4;
+  string reason_code = 4 [deprecated = true];
   google.protobuf.Timestamp until = 5;
   google.protobuf.Timestamp changed_at = 6;
+  // Not set yet: identity sets it.
+  UserStatusReason reason = 7;
 }
 
 // UserRegistered is an internal-only event (never exposed at the gateway)
@@ -946,12 +965,22 @@ enum ConsentPurpose {
   CONSENT_PURPOSE_SELLER_TERMS = 6;
 }
 
+enum ConsentSource {
+  CONSENT_SOURCE_UNSPECIFIED = 0;
+  CONSENT_SOURCE_BANNER = 1;
+  CONSENT_SOURCE_REGISTER = 2;
+  CONSENT_SOURCE_ACCOUNT = 3;
+  CONSENT_SOURCE_SELLER_ONBOARDING = 4;
+}
+
 message ConsentRecord {
   ConsentPurpose purpose = 1;
   bool granted = 2;
   string version = 3;
   google.protobuf.Timestamp recorded_at = 4;
-  string source = 5;
+  string source = 5 [deprecated = true];
+  // Not set or read yet: identity does both.
+  ConsentSource consent_source = 6;
 }
 
 message RecordConsentRequest {

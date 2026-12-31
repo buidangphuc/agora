@@ -3,6 +3,7 @@ syntax = "proto3";
 package platform.notification.v1;
 
 import "google/protobuf/timestamp.proto";
+import "platform/listing/v1/listing.proto";
 
 service NotificationService {
   rpc ListNotifications(ListNotificationsRequest) returns (ListNotificationsResponse);
@@ -35,6 +36,72 @@ enum AlertType {
   ALERT_TYPE_BACK_IN_STOCK = 2;
 }
 
+enum NotificationCode {
+  NOTIFICATION_CODE_UNSPECIFIED = 0;
+  // order_id, amount, currency, deadline (ship by).
+  NOTIFICATION_CODE_ORDER_PLACED_SELLER = 1;
+  // order_id, amount, currency, deadline (pay by).
+  NOTIFICATION_CODE_ORDER_PAYMENT_DUE_BUYER = 2;
+  // order_id, deadline (ship by).
+  NOTIFICATION_CODE_ORDER_SHIP_OVERDUE_SELLER = 3;
+  // order_id, carrier_name, tracking_code.
+  NOTIFICATION_CODE_ORDER_SHIPPED_BUYER = 4;
+  // order_id.
+  NOTIFICATION_CODE_ORDER_CANCELLED_PAYMENT_EXPIRED_BUYER = 5;
+  // order_id; amount and xu only when the order was paid.
+  NOTIFICATION_CODE_ORDER_CANCELLED_SELLER_UNAVAILABLE_BUYER = 6;
+  // order_id, deadline (end of the return window).
+  NOTIFICATION_CODE_ORDER_COMPLETED_BUYER = 7;
+  // order_id, amount, xu, currency.
+  NOTIFICATION_CODE_ORDER_REFUNDED_BUYER = 8;
+  // order_id.
+  NOTIFICATION_CODE_RETURN_REQUESTED_SELLER = 9;
+  // order_id, amount; money only.
+  NOTIFICATION_CODE_RETURN_REFUNDED_BUYER = 10;
+  // order_id, amount; the order was paid with xu only.
+  NOTIFICATION_CODE_RETURN_REFUNDED_XU_BUYER = 11;
+  // order_id, amount; the order was paid with money and xu.
+  NOTIFICATION_CODE_RETURN_REFUNDED_MONEY_AND_XU_BUYER = 12;
+  // order_id, xu.
+  NOTIFICATION_CODE_RETURN_SETTLED_OUTSIDE_BUYER = 13;
+  // listing_id, amount, previous_amount.
+  NOTIFICATION_CODE_LISTING_PRICE_DROPPED_SUBSCRIBER = 14;
+  // listing_id.
+  NOTIFICATION_CODE_LISTING_BACK_IN_STOCK_SUBSCRIBER = 15;
+  // listing_id, listing_title, stock.
+  NOTIFICATION_CODE_LISTING_LOW_STOCK_SELLER = 16;
+  // listing_id, listing_title.
+  NOTIFICATION_CODE_LISTING_APPROVED_SELLER = 17;
+  // listing_id, listing_title, moderation_reason.
+  NOTIFICATION_CODE_LISTING_REJECTED_SELLER = 18;
+  // listing_id, listing_title, moderation_reason.
+  NOTIFICATION_CODE_LISTING_BANNED_SELLER = 19;
+  // sender_name, unset when the sender is unknown or erased.
+  NOTIFICATION_CODE_CHAT_MESSAGE_RECIPIENT = 20;
+  // xu.
+  NOTIFICATION_CODE_REFERRAL_REWARD_RELEASED_REFERRER = 21;
+  // Numbers from 100 on are free for the notices of the money flows.
+}
+
+// The values a reader puts into the words of a NotificationCode. None of them is a sentence.
+message NotificationParams {
+  optional string order_id = 1;
+  optional string listing_id = 2;
+  optional string listing_title = 3;
+  optional string sender_name = 4;
+  optional string tracking_code = 5;
+  // The carrier as the seller typed it.
+  optional string carrier_name = 6;
+  // Integer VND.
+  optional int64 amount = 7;
+  optional int64 previous_amount = 8;
+  optional int64 xu = 9;
+  optional string currency = 10;
+  optional int32 stock = 11;
+  google.protobuf.Timestamp deadline = 12;
+  optional platform.listing.v1.ModerationReason moderation_reason = 13;
+}
+
 message Notification {
   string id = 1;
   string user_id = 2;
@@ -44,6 +111,9 @@ message Notification {
   string link_url = 6;
   bool is_read = 7;
   google.protobuf.Timestamp created_at = 8;
+  // Not set yet: notification sets both.
+  NotificationCode code = 9;
+  NotificationParams params = 10;
 }
 
 message ListNotificationsRequest {
