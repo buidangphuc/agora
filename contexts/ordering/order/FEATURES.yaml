@@ -13844,22 +13844,22 @@ features:
         - "contexts/ordering/order/internal/rpc/goodwill_test.go::TestAWrongGoodwillRequestIsRefused"
     notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
 
-  - id: order.goodwill-refunds.goodwill-agora-cannot-be-chosen-yet
-    title: "Goodwill: Agora cannot be chosen yet"
+  - id: order.goodwill-refunds.goodwill-staff-choose-who-bears-a-refund
+    title: "Goodwill: Staff choose who bears a refund"
     persona: seller
     priority: P1
-    summary: "Goodwill: Agora cannot be chosen yet (change goodwill-refund)"
+    summary: "Goodwill: Staff choose who bears a refund (change order-reads-answers)"
     entry_route: "/"
     services: [order]
     acceptance:
-      - "When a seller and a member of staff name AGORA as the bearer, and staff name nobody"
-      - "Then the seller gets `PERMISSION_DENIED`, the member `BEARER_NOT_AVAILABLE`, and the third refund is borne by the seller"
+      - "When a seller names AGORA, and staff name AGORA, SELLER and nobody for equal orders, paid online and in cash"
+      - "Then the seller gets `PERMISSION_DENIED` and nothing is written or audited; the refunds of staff have the same parts, the bearers AGORA, SELLER and SELLER in undo, event and audit entry"
     tags: [goodwill-refund]
     status: not-testable
     tests:
       unit:
-        - "contexts/ordering/order/internal/rpc/goodwill_test.go::TestAgoraCannotBearAGoodwillRefundYet"
-    notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
+        - "contexts/ordering/order/internal/rpc/goodwill_test.go::TestStaffChooseWhoBearsAGoodwillRefund"
+    notes: "order-reads-answers (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.goodwill-refunds.goodwill-the-note-stays-with-the-undo
     title: "Goodwill: The note stays with the undo"
