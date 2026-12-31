@@ -436,6 +436,30 @@ func TestAnUndoNeverPassesWhatThePaymentHasLeft(t *testing.T) {
 	})
 }
 
+func TestAnUndoOfValueZeroBooksNothing(t *testing.T) {
+	eachUndoRig(t, func(t *testing.T, r undoRig) {
+		r.t = t
+		tx, credit := r.workedSale()
+		r.handle(credit)
+		if _, _, _, err := r.svc.RefundPayment(context.Background(), tx.ID, "d", 397000, "goodwill"); err != nil {
+			t.Fatal(err)
+		}
+		r.wantBooked("rpc:d", booked(362760, 34240, 46270, 20682))
+		empty := undo{
+			order: "o", returnID: "r1", kind: undoReturn, channel: byProvider, asked: 82396,
+			goodsPaid: 397000, goodsUndone: 397000, voucherUndone: 50000, allGoods: true,
+		}
+		r.handle(empty.record(t))
+		r.wantBooked("return:r1", map[string]int64{})
+		cancel := undo{
+			order: "o", kind: undoCancel, channel: byProvider, value: 32000, shipping: 32000, xu: 2774,
+			goodsPaid: 397000, goodsUndone: 397000, voucherUndone: 50000, allGoods: true,
+		}
+		r.handle(cancel.record(t))
+		r.wantBalance(0)
+	})
+}
+
 func TestACancelOfAFreeOrderClosesTheVoucher(t *testing.T) {
 	eachUndoRig(t, func(t *testing.T, r undoRig) {
 		r.t = t

@@ -30,13 +30,13 @@
 
 #### Scenario: Undo booking: An impossible event is parked
 
-- **WHEN** an `UndoDecided` has no id, no order, no seller, a negative part, parts that do not add up to its value, or a kind and channel that do not fit
+- **WHEN** an `UndoDecided` has no id, no order, no seller, a negative part, parts that do not add up to its value, a return through the provider above its asked value, or a kind and channel that do not fit
 - **THEN** it is parked on `order.events.payment-settlement.dlq`, nothing is written, and the next record is handled
 - **VERIFIED BY**: `contexts/payment/payment/internal/settlement/undo_test.go` `TestAnImpossibleUndoIsParked`
 
 ### Requirement: Voucher and commission of an undo follow the goods
 
-For a refund booked from `UndoDecided`, `payment` SHALL store the goods value of the order, the goods and the voucher undone so far and whether all goods are undone with the refund. The commission that has gone back after it SHALL be `floor(commission x goods undone / goods paid)`, and the platform voucher share the sum named by the event. Each entry SHALL be the difference to what earlier refunds of the payment took back, and never negative. A refund that completes the value of the payment SHALL take back the rest of both.
+For a refund booked from `UndoDecided`, `payment` SHALL store the goods value of the order, the goods and the voucher undone so far and whether all goods are undone with the refund. The commission that has gone back after it SHALL be `floor(commission x goods undone / goods paid)`, and the platform voucher share the sum named by the event. Each entry SHALL be the difference to what earlier refunds of the payment took back, and never negative. A refund that completes the value of the payment SHALL take back the rest of both. A refund of value 0 is the exception: unless it is the cancel of an order with a value of 0, it SHALL book no entry, and the next refund of a value closes the difference.
 
 #### Scenario: Undo booking: A partial return follows the goods
 
@@ -69,8 +69,20 @@ For a refund booked from `UndoDecided`, `payment` SHALL store the goods value of
 - **THEN** the voucher clawback is -130000, the commission reversal +5000 and the balance of the seller 0
 - **VERIFIED BY**: `contexts/payment/payment/internal/settlement/undo_test.go` `TestACancelOfAFreeOrderClosesTheVoucher`
 
+#### Scenario: Undo booking: An undo of value 0 books nothing
+
+- **WHEN** 397000 of the worked order was refunded directly and a return with a value of 0 that names all goods undone is booked, followed by the cancel of the rest
+- **THEN** the return books no entry, and after the cancel the balance of the seller is 0
+- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/undo_test.go` `TestAnUndoOfValueZeroBooksNothing`
+
 #### Scenario: Undo booking: Any series of refunds ends at zero
 
 - **WHEN** a random order gets returns, direct refunds and a cancel in a random order, with the credit at a random place and every event twice
 - **THEN** no entry has the wrong sign, and after the last refund the balance of the seller is 0
 - **VERIFIED BY**: `contexts/payment/payment/internal/settlement/undo_property_test.go` `TestAnySeriesOfUndosAndDirectRefundsEndsAtZero`
+
+#### Scenario: Undo booking: Both stores and reconciliation agree
+
+- **WHEN** random series of direct refunds, returns and a cancel are booked in the in-memory store and in Postgres, with the credit at a random place
+- **THEN** after every step both have the same entries, what was taken back follows the rules above, and reconciliation reports nothing
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/undo_agreement_test.go` `TestAnySeriesBooksTheSameInBothStoresAndReconciles`

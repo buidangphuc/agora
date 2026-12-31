@@ -125,12 +125,12 @@ func totalsByType(t *testing.T, s stores, seller string) map[string]int64 {
 
 func TestAnySeriesBooksTheSameInBothStoresAndReconciles(t *testing.T) {
 	pool := migratedPool(t)
-	real, memory := commissionStores(pool), inMemoryStores(t)
+	pg, memory := commissionStores(pool), inMemoryStores(t)
 	books := store.NewReconcileBooks(pool)
 	for seed := range uint64(150) {
 		series := randomSeries(seed)
 		order, seller := fmt.Sprintf("o-%d", seed), fmt.Sprintf("s-%d", seed)
-		both := []stores{memory, real}
+		both := []stores{memory, pg}
 		var ids [2]string
 		for i, s := range both {
 			ctx := context.Background()
@@ -181,12 +181,12 @@ func TestAnySeriesBooksTheSameInBothStoresAndReconciles(t *testing.T) {
 					booked = append(booked, added[1].Refund)
 				}
 			}
-			got, want := entriesByRefund(t, real, seller, ids[1]), entriesByRefund(t, memory, seller, ids[0])
+			got, want := entriesByRefund(t, pg, seller, ids[1]), entriesByRefund(t, memory, seller, ids[0])
 			if !slices.Equal(got, want) {
 				t.Fatalf("seed %d step %d: postgres %v, memory %v", seed, step, got, want)
 			}
 			if credited {
-				totals := totalsByType(t, real, seller)
+				totals := totalsByType(t, pg, seller)
 				commission := -totals[store.LedgerTypeCommission]
 				var expected takenBack
 				for _, r := range booked {

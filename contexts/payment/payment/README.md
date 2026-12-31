@@ -155,7 +155,7 @@ RPC keys are global: reusing one on another payment is `AlreadyExists`.
 A `CANCEL` with channel `NONE` voids the open payment; a `RETURN` with channel `SELLER_CASH` takes its xu and voucher part from the platform
 share. A clamp of an undo applies `min(value of the event, remaining)` and records the asked value as the requested amount. Money and xu follow
 the value chain of this service; a difference to the event is logged. An event without an id, order or seller, with a negative part, with parts
-that do not add up to its value or with a kind and channel that do not fit is parked.
+that do not add up to its value, a return through the provider above its asked value or a kind and channel that do not fit is parked.
 
 `ApplyRefund` (`internal/store/refund.go`) runs in one transaction: lock the payment row
 (`SELECT ... FOR UPDATE`, the serialisation point of every refund path; lock order payment row,
@@ -175,7 +175,8 @@ It writes the refund row, both refunded parts, the status and, when the payment 
 `XU_CLAWBACK` of the xu, each referencing the refund key and none for a part of 0, for the credited seller. For a refund booked from
 `UndoDecided` (its sums are stored in the `undo_*` columns) the commission follows the goods undone and the voucher clawback is the sum the
 event names; for the others both follow the refunded value. A refund that completes the value of the payment takes back the rest of both, and
-each entry is the difference to what earlier refunds took back, never negative (`refundTargets` in `internal/store/clawback.go`). Concurrent refunds never push a part above what was used.
+each entry is the difference to what earlier refunds took back, never negative (`refundTargets` in `internal/store/clawback.go`). A refund
+of value 0 books no entry unless it closes a free order; the next refund of a value closes the difference. Concurrent refunds never push a part above what was used.
 
 **Over-refund rule (returns).** Two caps. `order` refuses a return above the order's
 returnable remainder at request time. At refund time the payment's remainder is authoritative,

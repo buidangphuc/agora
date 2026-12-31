@@ -7782,6 +7782,23 @@ features:
         - "contexts/payment/payment/internal/settlement/undo_test.go::TestACancelOfAFreeOrderClosesTheVoucher"
     notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
 
+  - id: payment.undo-booking-an-undo-of-value-0-books-nothing
+    title: "Undo booking: An undo of value 0 books nothing"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: An undo of value 0 books nothing (change undo-booking)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a return of value 0 is booked after a direct refund took all the goods"
+      - "Then it books no entry, and after the cancel of the rest the seller ends at 0"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/undo_test.go::TestAnUndoOfValueZeroBooksNothing"
+    notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
+
   - id: payment.undo-booking-any-series-of-refunds-ends-at-zero
     title: "Undo booking: Any series of refunds ends at zero"
     persona: seller
@@ -7797,6 +7814,23 @@ features:
     tests:
       unit:
         - "contexts/payment/payment/internal/settlement/undo_property_test.go::TestAnySeriesOfUndosAndDirectRefundsEndsAtZero"
+    notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
+
+  - id: payment.undo-booking-both-stores-and-reconciliation-agree
+    title: "Undo booking: Both stores and reconciliation agree"
+    persona: seller
+    priority: P1
+    summary: "Undo booking: Both stores and reconciliation agree (change undo-booking)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When random series of refunds are booked in memory and in Postgres"
+      - "Then both have the same entries and reconciliation reports nothing"
+    tags: [undo-booking]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/undo_agreement_test.go::TestAnySeriesBooksTheSameInBothStoresAndReconciles"
     notes: "Change undo-booking. order does not write the event yet; no e2e scenario."
 
   - id: payment.money-reconciliation-refunds-by-goods-and-by-value-are-both-right
