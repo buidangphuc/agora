@@ -66,7 +66,7 @@ Kafka refused an event of the service for good, for example because it is too la
 1. Read the reason in the header `dlq-error`: `rpk topic consume logistics.events.order.dlq -X brokers=redpanda:9092 -o start -f '%o %h{%k=%v; }\n'`, run where `rpk` reaches the broker (in compose, `exec redpanda`). Leave the value of the record unprinted: it holds account ids.
 2. Find the order by the `order_id` of the log line `parcel event refused`.
 3. Fix the cause. `unmarshal` or a missing field is a bug of `logistics` or a contract that `order` does not know yet. A database error of class 22, 23 or 54, or an order whose undo cannot be calculated, needs the row looked at.
-4. Count what would be sent: `KAFKA_BROKERS=<brokers> go run ./packages/go/cmd/dlq-redrive -dlq-topic logistics.events.order.dlq -dry-run`, then run it without `-dry-run`. It sends the records back to `logistics.events`, so every consumer of that topic reads them again, and the topic keeps a record for 7 days.
+4. Count what would be sent: `KAFKA_BROKERS=<brokers> go run ./packages/go/cmd/dlq-redrive -dlq-topic logistics.events.order.dlq -dry-run`, then run it without `-dry-run`. It sends the records back to `logistics.events`, so every consumer of that topic reads them again, and the topic keeps a record for 7 days. On a cluster it needs the right to produce to `logistics.events`, which only `logistics` has.
 5. A record that the table of `order` refuses (the state of the order does not fit the parcel) is refused again, so do not send it twice. The alert ends 24 h after the last refusal.
 
 ### The way out for a SHIPPED order without delivery
