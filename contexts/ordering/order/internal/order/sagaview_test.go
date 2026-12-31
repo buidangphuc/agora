@@ -90,17 +90,21 @@ func TestSagaViewShowsOnlyRecordedFacts(t *testing.T) {
 				held(store.ReservationStatusReleased, at(10, 1), at(11, 0)),
 			},
 			reserved: wantStep{success, at(10, 0)}, payment: wantStep{skipped, nil}, last: wantStep{pending, nil}, releasing: true},
-		{name: "lost parcel", status: store.OrderStatusCancelled, method: online, paidAt: at(10, 30),
+		{
+			name: "lost parcel", status: store.OrderStatusCancelled, method: online, paidAt: at(10, 30),
 			rows: []store.Reservation{
 				held(store.ReservationStatusWrittenOff, at(10, 0), at(11, 5)),
 				held(store.ReservationStatusReleased, at(10, 1), at(11, 0)),
 			},
 			reserved: wantStep{success, at(10, 0)}, payment: wantStep{success, at(10, 30)},
 			last: wantStep{orderv1.SagaStepStatus_SAGA_STEP_STATUS_COMPENSATED, at(11, 5)}, compensated: true,
-			detail: "Hàng mất hoặc hỏng trên đường, không hoàn tồn kho"},
-		{name: "cash order delivered", status: store.OrderStatusShipped, method: cash, deliveredAt: at(12, 0), rows: []store.Reservation{committed},
+			detail: "Hàng mất hoặc hỏng trên đường, không hoàn tồn kho",
+		},
+		{
+			name: "cash order delivered", status: store.OrderStatusShipped, method: cash, deliveredAt: at(12, 0), rows: []store.Reservation{committed},
 			reserved: wantStep{success, at(10, 0)}, payment: wantStep{success, nil}, last: wantStep{success, nil},
-			detail: "Đã thu tiền khi giao hàng (COD)"},
+			detail: "Đã thu tiền khi giao hàng (COD)",
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			svc := newSvc(t, nil, nil, nil, nil, nil, nil, nil, order.WithSagaRepository(recordedReservations{rows: tc.rows}))
