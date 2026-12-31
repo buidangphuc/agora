@@ -1,5 +1,6 @@
 import type { ViewOrder } from "@/lib/gateway/orders";
 import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { ORDER_STATUS_TEXT } from "@fe-platform/contract/views/orders";
 
 export const ORDERS_PAGE_SIZE = 10;
 
@@ -13,11 +14,11 @@ export type OrderStatusKey =
 
 export const ORDER_STATUS_TABS: { id: OrderStatusKey; label: string }[] = [
   { id: "all", label: "Tất cả" },
-  { id: "pending", label: "Chờ xử lý" },
-  { id: "paid", label: "Đã thanh toán" },
-  { id: "shipped", label: "Đang giao" },
-  { id: "completed", label: "Đã giao" },
-  { id: "cancelled", label: "Đã hủy" },
+  { id: "pending", label: ORDER_STATUS_TEXT[OrderStatus.PENDING] },
+  { id: "paid", label: ORDER_STATUS_TEXT[OrderStatus.PAID] },
+  { id: "shipped", label: ORDER_STATUS_TEXT[OrderStatus.SHIPPED] },
+  { id: "completed", label: ORDER_STATUS_TEXT[OrderStatus.COMPLETED] },
+  { id: "cancelled", label: ORDER_STATUS_TEXT[OrderStatus.CANCELLED] },
 ];
 
 const STATUS_OF: Record<Exclude<OrderStatusKey, "all">, OrderStatus> = {

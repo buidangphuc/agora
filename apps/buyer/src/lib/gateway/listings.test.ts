@@ -35,16 +35,15 @@ const protoListing = {
 beforeEach(() => vi.clearAllMocks());
 
 describe("listings gateway wrapper", () => {
-  it("listListings maps request paging + status and view-maps results", async () => {
+  it("listListings maps request paging and view-maps results", async () => {
     const listListingsRpc = vi.fn().mockResolvedValue({
       listings: [protoListing],
       page: { nextCursor: "next", total: 42n },
     });
     stub({ listing: { listListings: listListingsRpc } });
 
-    const page = await listListings({ status: "published", pageSize: 10 });
+    const page = await listListings({ pageSize: 10 });
     expect(listListingsRpc).toHaveBeenCalledWith({
-      status: "published",
       page: { cursor: "", pageSize: 10 },
     });
     expect(page.nextCursor).toBe("next");

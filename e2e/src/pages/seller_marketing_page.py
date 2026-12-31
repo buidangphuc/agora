@@ -16,7 +16,7 @@ from src.core.base_page import BasePage
 
 VOUCHER_TAB = "Voucher của shop"
 FLASH_TAB = "Flash sale"
-VOUCHER_STATES = ("Đang chạy", "Sắp diễn ra", "Đã kết thúc", "Đã tắt")
+VOUCHER_STATES = ("Đang chạy", "Chưa bắt đầu", "Đã kết thúc", "Hết lượt", "Đã ngừng")
 DUPLICATE_CODE = "Mã voucher đã tồn tại"
 STARTED_MEANWHILE = "Flash sale đã bắt đầu, không thể huỷ"
 PAGE_SIZE = 20

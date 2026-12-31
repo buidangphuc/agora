@@ -77,7 +77,7 @@ func TestListingHandler(t *testing.T) {
 func ownershipFixture(t *testing.T, stored string) (*rpc.ListingHandler, *storetest.InMemoryListingRepository, *storetest.InMemoryTxWriter) {
 	t.Helper()
 	repo := storetest.NewInMemoryListingRepository(store.Listing{
-		ID: "L-1", Title: "orig", Currency: "VND", Price: 100, Status: stored, SellerID: "seller-a", Stock: 1,
+		ID: "L-1", Title: "orig", Currency: "VND", Price: 100, Status: store.ListingStatus(stored), SellerID: "seller-a", Stock: 1,
 	})
 	txw := storetest.NewInMemoryTxWriter(repo)
 	svc := listing.NewListingServiceWithOutbox(repo, txw)
@@ -218,7 +218,7 @@ func TestDeleteListingBannedOrHeldFailedPrecondition(t *testing.T) {
 				t.Fatalf("code = %v, want FailedPrecondition (%v)", status.Code(err), err)
 			}
 			got, gerr := repo.Get(context.Background(), "L-1")
-			if gerr != nil || got.Status != st || len(txw.Rows()) != 0 {
+			if gerr != nil || string(got.Status) != st || len(txw.Rows()) != 0 {
 				t.Fatalf("row must remain unchanged with no outbox row: %+v err=%v rows=%d", got, gerr, len(txw.Rows()))
 			}
 		})

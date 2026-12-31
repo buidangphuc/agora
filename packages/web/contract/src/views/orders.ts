@@ -71,22 +71,14 @@ export function isoTs(ts?: { seconds: bigint }): string {
   return ts ? new Date(Number(ts.seconds) * 1000).toISOString() : "";
 }
 
-function getStatusText(s: OrderStatus): string {
-  switch (s) {
-    case OrderStatus.PENDING:
-      return "Chờ xử lý";
-    case OrderStatus.PAID:
-      return "Đã thanh toán";
-    case OrderStatus.SHIPPED:
-      return "Đang giao hàng";
-    case OrderStatus.COMPLETED:
-      return "Đã hoàn thành";
-    case OrderStatus.CANCELLED:
-      return "Đã hủy";
-    default:
-      return "Không xác định";
-  }
-}
+export const ORDER_STATUS_TEXT: Record<OrderStatus, string> = {
+  [OrderStatus.UNSPECIFIED]: "Không xác định",
+  [OrderStatus.PENDING]: "Chờ xử lý",
+  [OrderStatus.PAID]: "Đã thanh toán",
+  [OrderStatus.SHIPPED]: "Đang giao hàng",
+  [OrderStatus.COMPLETED]: "Đã hoàn thành",
+  [OrderStatus.CANCELLED]: "Đã hủy",
+};
 
 function mapOrderItem(it: OrderItem): ViewOrderItem {
   return {
@@ -127,7 +119,7 @@ export function mapOrder(o: Order): ViewOrder {
     buyerId: o.buyerId,
     sellerId: o.sellerId,
     status: o.status,
-    statusText: getStatusText(o.status),
+    statusText: ORDER_STATUS_TEXT[o.status] ?? "Không xác định",
     totalAmount: Number(o.totalAmount),
     xuAmount,
     orderValue: Number(o.totalAmount) + xuAmount,

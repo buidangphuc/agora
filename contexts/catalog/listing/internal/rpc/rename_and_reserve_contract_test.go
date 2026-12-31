@@ -45,7 +45,7 @@ func TestUpdateListingRenameIsListed(t *testing.T) {
 func TestReserveStockOfANonPublishedListingAnswersNotReservable(t *testing.T) {
 	for _, st := range []string{"draft", "rejected"} {
 		t.Run(st, func(t *testing.T) {
-			repo := storetest.NewInMemoryListingRepository(store.Listing{ID: "L-1", Title: "Phone", Status: st, SellerID: "seller-a", Stock: 5})
+			repo := storetest.NewInMemoryListingRepository(store.Listing{ID: "L-1", Title: "Phone", Status: store.ListingStatus(st), SellerID: "seller-a", Stock: 5})
 			client := startServer(t, repo)
 			ctx, cancel := principalCtxAs(t, "service-order", "service", "listing.read,listing.write")
 			defer cancel()

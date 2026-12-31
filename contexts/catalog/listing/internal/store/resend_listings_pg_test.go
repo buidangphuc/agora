@@ -55,7 +55,7 @@ func TestResendSendsEveryListing(t *testing.T) {
 	repo, pool := newPGRepo(t.Context(), t)
 	w := store.NewPgTxWriter(pool, newOutboxStore(t, pool))
 	storetest.SeedShops(t, pool, "seller-1")
-	statuses := []string{"draft", "published", "rejected", "banned", "pending_review", "held"}
+	statuses := []store.ListingStatus{"draft", "published", "rejected", "banned", "pending_review", "held"}
 	for i := range 205 {
 		if _, err := repo.Create(t.Context(), store.Listing{
 			ID: fmt.Sprintf("l-%03d", i), Title: "t", Currency: "VND", SellerID: "seller-1",

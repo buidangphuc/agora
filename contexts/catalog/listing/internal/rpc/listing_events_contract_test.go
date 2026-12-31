@@ -29,7 +29,7 @@ type sharedListingEvent struct {
 
 func contractListing(status string) store.Listing {
 	return store.Listing{
-		ID: "L-1", Title: "Rain jacket", Description: "Light and dry", Currency: "VND", Price: 250000, Status: status,
+		ID: "L-1", Title: "Rain jacket", Description: "Light and dry", Currency: "VND", Price: 250000, Status: store.ListingStatus(status),
 		SellerID: "seller-a", CategoryID: "cat-fashion", Stock: 5, ImageKeys: []string{"img-1"}, UpdatedAt: modT1, SubmittedAt: modT1,
 		Variants: []store.Variant{
 			{ID: "V-1", ListingID: "L-1", Name: "Đỏ / L", Options: []store.VariantOption{{Group: "color", Value: "do"}, {Group: "size", Value: "l"}}, SKU: "RJ-R", Price: 250000, Stock: 4, ImageURL: "img-r"},

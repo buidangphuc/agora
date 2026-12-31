@@ -253,6 +253,21 @@ message GetTrackingQualityReportRequest {
   uint32 window_hours = 1;  // trailing window in hours; 0 = 24
 }
 
+enum TrackingHealth {
+  TRACKING_HEALTH_UNSPECIFIED = 0;
+  TRACKING_HEALTH_OK = 1;
+  TRACKING_HEALTH_DEGRADED = 2;
+}
+
+enum TrackingIssue {
+  TRACKING_ISSUE_UNSPECIFIED = 0;
+  TRACKING_ISSUE_STALE = 1;
+  TRACKING_ISSUE_LAGGING = 2;
+  TRACKING_ISSUE_INCOMPLETE = 3;
+  TRACKING_ISSUE_GA4_MISSING = 4;
+  TRACKING_ISSUE_GA4_DIVERGENCE = 5;
+}
+
 message TrackingTypeQuality {
   string event_type = 1;
   int64 events = 2;                  // events of this type in the window
@@ -268,9 +283,12 @@ message GetTrackingQualityReportResponse {
   google.protobuf.Timestamp last_ingested_at = 4;   // unset when nothing was ingested
   int64 decode_failures = 5;                        // undecodable messages in the window
   int64 duplicates_skipped = 6;                     // events skipped as duplicates in the window
-  string status = 7;                                // overall health verdict
-  repeated string reasons = 8;                      // why the status is not healthy
+  string status = 7 [deprecated = true];            // overall health verdict
+  repeated string reasons = 8 [deprecated = true];  // why the status is not healthy
   uint32 window_hours = 9;                          // the effective window (0 resolved to 24)
+  // Not set yet: analytics sets both.
+  TrackingHealth health = 10;
+  repeated TrackingIssue issues = 11;
 }
 
 message GetRecommendationPerformanceRequest {

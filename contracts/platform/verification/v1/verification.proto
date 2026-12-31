@@ -95,12 +95,20 @@ message GetVerificationStatusResponse {
   KycRejectReason reject_reason = 4;
 }
 
+enum KycDecision {
+  KYC_DECISION_UNSPECIFIED = 0;
+  KYC_DECISION_APPROVE = 1;
+  KYC_DECISION_REJECT = 2;
+}
+
 message ReviewKycRequest {
   string id = 1;
-  string decision = 2; // "approve" | "reject"
+  string decision = 2 [deprecated = true];  // "approve" | "reject"
   // Never read: use reject_reason.
   string reason_code = 3 [deprecated = true];
   KycRejectReason reject_reason = 4;
+  // Not read yet: verification reads it.
+  KycDecision review_decision = 5;
 }
 
 message ReviewKycResponse {

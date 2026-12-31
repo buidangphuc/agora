@@ -15,7 +15,7 @@ func newService() *sharelink.Service {
 }
 
 // Create then Resolve returns the same target and UTM, and a non-empty short
-// code plus synthesized OG metadata.
+// code, with no preview text or image.
 func TestCreateResolveRoundtrip(t *testing.T) {
 	svc := newService()
 	ctx := context.Background()
@@ -39,8 +39,8 @@ func TestCreateResolveRoundtrip(t *testing.T) {
 	if got.UTM["utm_source"] != "zalo" || got.UTM["utm_medium"] != "social" {
 		t.Fatalf("utm mismatch: %+v", got.UTM)
 	}
-	if got.OgTitle == "" || got.OgDescription == "" || got.OgImageURL == "" {
-		t.Fatalf("expected OG meta to be populated: %+v", got)
+	if got.OgTitle != "" || got.OgDescription != "" || got.OgImageURL != "" {
+		t.Fatalf("expected an empty preview: %+v", got)
 	}
 }
 
@@ -240,8 +240,8 @@ func TestCreateAcceptsEveryAllowedTargetType(t *testing.T) {
 		if err != nil || got.TargetType != tt {
 			t.Fatalf("%s: resolved %+v err=%v", tt, got, err)
 		}
-		if preview := got.OgTitle + got.OgDescription; strings.Contains(preview, tt) {
-			t.Errorf("%s: the preview text %q holds the machine word", tt, preview)
+		if preview := got.OgTitle + got.OgDescription + got.OgImageURL; preview != "" {
+			t.Errorf("%s: a preview was stored: %q", tt, preview)
 		}
 	}
 }

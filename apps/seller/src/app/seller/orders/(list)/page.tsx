@@ -1,3 +1,5 @@
+import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { ORDER_STATUS_TEXT } from "@fe-platform/contract/views/orders";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 import { BulkShipBar } from "@/features/seller/BulkShipBar";
@@ -117,11 +119,19 @@ export default async function SellerOrdersPage(props: {
             hrefFor={(id) => buildListHref(BASE, { q: params.q, status: id })}
             items={[
               { id: "all", label: "Tất cả", badge: counts?.all },
-              { id: "pending", label: "Chờ xử lý", badge: counts?.pending },
-              { id: "shipped", label: "Đang giao", badge: counts?.shipped },
+              {
+                id: "pending",
+                label: ORDER_STATUS_TEXT[OrderStatus.PENDING],
+                badge: counts?.pending,
+              },
+              {
+                id: "shipped",
+                label: ORDER_STATUS_TEXT[OrderStatus.SHIPPED],
+                badge: counts?.shipped,
+              },
               {
                 id: "completed",
-                label: "Hoàn thành",
+                label: ORDER_STATUS_TEXT[OrderStatus.COMPLETED],
                 badge: counts?.completed,
               },
             ]}

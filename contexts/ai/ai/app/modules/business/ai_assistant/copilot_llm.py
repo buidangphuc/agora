@@ -4,7 +4,12 @@ from typing import Any, Final
 
 from loguru import logger
 
-from app.core.text import strip_accents
+from app.core.text import (
+    clauses,
+    has_typed_phrase,
+    strip_accents,
+    without_typed_phrases,
+)
 from app.modules.business.ai_assistant.adapters.listing import ListingFacts
 from app.modules.business.ai_assistant.claims import has_unverified_claim
 from app.modules.business.ai_assistant.untrusted import (
@@ -26,16 +31,16 @@ _SYSTEM_PROMPT: Final = (
 )
 
 _NEGATED_AVAILABILITY: Final = (
-    "het hang",
-    "khong con hang",
-    "khong con san",
-    "khong co san",
-    "chua co san",
-    "chua con hang",
-    "tam het",
-    "khong con",
+    "hết hàng",
+    "không còn hàng",
+    "không còn sẵn",
+    "không có sẵn",
+    "chưa có sẵn",
+    "chưa còn hàng",
+    "tạm hết",
+    "không còn",
 )
-_AVAILABILITY: Final = ("con hang", "con san", "co san", "con bang", "shop con ")
+_AVAILABILITY: Final = ("còn hàng", "còn sẵn", "có sẵn", "còn bảng", "shop còn")
 _OUT_OF_STOCK: Final = ("het hang", "khong con hang", "tam het")
 _DELIVERY_PROMISE: Final = re.compile(
     r"\d+\s*(?:-\s*\d+\s*)?(?:ngay|gio|tieng|h\b|phut)"
@@ -44,10 +49,12 @@ _DELIVERY_PROMISE: Final = re.compile(
 
 
 def claims_availability(draft: str) -> bool:
-    text = strip_accents(draft)
-    for neg in _NEGATED_AVAILABILITY:
-        text = text.replace(neg, " ")
-    return any(p in text for p in _AVAILABILITY)
+    return any(
+        has_typed_phrase(
+            without_typed_phrases(clause, _NEGATED_AVAILABILITY), _AVAILABILITY
+        )
+        for clause in clauses(draft)
+    )
 
 
 def says_out_of_stock(draft: str) -> bool:

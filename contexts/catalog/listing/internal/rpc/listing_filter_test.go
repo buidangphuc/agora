@@ -21,7 +21,7 @@ import (
 func filterFixture(t *testing.T) *rpc.ListingHandler {
 	t.Helper()
 	mk := func(id, title, st, seller string) store.Listing {
-		return store.Listing{ID: id, Title: title, Price: 1, Currency: "VND", Status: st, Stock: 1, SellerID: seller}
+		return store.Listing{ID: id, Title: title, Price: 1, Currency: "VND", Status: store.ListingStatus(st), Stock: 1, SellerID: seller}
 	}
 	repo := storetest.NewInMemoryListingRepository(
 		mk("p1", "Red Shirt", "published", "seller-a"),

@@ -23,7 +23,7 @@ type InMemoryTxWriter struct {
 	mu   sync.Mutex
 	rows []store.OutboxRow
 
-	heldPrior map[string]string
+	heldPrior map[string]store.ListingStatus
 }
 
 func NewInMemoryTxWriter(repo *InMemoryListingRepository) *InMemoryTxWriter {

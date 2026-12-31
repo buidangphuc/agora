@@ -2,6 +2,7 @@ import {
   OrderStatus,
   ReturnStatus,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { ORDER_STATUS_TEXT } from "@fe-platform/contract/views/orders";
 
 import { VN_OFFSET_MS } from "@/domain/dateTime";
 import type { OrderListFilters, ReturnListFilters } from "@/lib/gateway/orders";
@@ -13,11 +14,31 @@ const MAX_CURSOR = 512;
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 export const ORDER_STATUS_OPTIONS = [
-  { value: "pending", label: "Chờ xử lý", status: OrderStatus.PENDING },
-  { value: "paid", label: "Đã thanh toán", status: OrderStatus.PAID },
-  { value: "shipped", label: "Đang giao hàng", status: OrderStatus.SHIPPED },
-  { value: "completed", label: "Đã hoàn thành", status: OrderStatus.COMPLETED },
-  { value: "cancelled", label: "Đã hủy", status: OrderStatus.CANCELLED },
+  {
+    value: "pending",
+    label: ORDER_STATUS_TEXT[OrderStatus.PENDING],
+    status: OrderStatus.PENDING,
+  },
+  {
+    value: "paid",
+    label: ORDER_STATUS_TEXT[OrderStatus.PAID],
+    status: OrderStatus.PAID,
+  },
+  {
+    value: "shipped",
+    label: ORDER_STATUS_TEXT[OrderStatus.SHIPPED],
+    status: OrderStatus.SHIPPED,
+  },
+  {
+    value: "completed",
+    label: ORDER_STATUS_TEXT[OrderStatus.COMPLETED],
+    status: OrderStatus.COMPLETED,
+  },
+  {
+    value: "cancelled",
+    label: ORDER_STATUS_TEXT[OrderStatus.CANCELLED],
+    status: OrderStatus.CANCELLED,
+  },
 ] as const;
 
 export const RETURN_STATUS_TABS = [

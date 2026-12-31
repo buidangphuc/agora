@@ -24,7 +24,7 @@ func visFixture(t *testing.T) (h *rpc.ListingHandler, draftID, rejectedID, pubID
 	// Seeded directly: seller-supplied REJECTED is ignored on create (status ownership),
 	// so a rejected row can only come from the server side.
 	mk := func(id, st string) store.Listing {
-		return store.Listing{ID: id, Title: "t", Price: 1, Currency: "VND", Status: st, Stock: 1, SellerID: "seller-a"}
+		return store.Listing{ID: id, Title: "t", Price: 1, Currency: "VND", Status: store.ListingStatus(st), Stock: 1, SellerID: "seller-a"}
 	}
 	repo := storetest.NewInMemoryListingRepository(
 		mk("vis-draft", "draft"), mk("vis-rejected", "rejected"), mk("vis-pub", "published"))
@@ -81,10 +81,10 @@ func TestListListingsVisibility(t *testing.T) {
 	admin := typedCtx("admin-1", "user", "listing.read", "admin", "moderation.view")
 	svc := typedCtx("service-promotion", "service", "listing.read")
 
-	list := func(ctx context.Context, st string) (*listingv1.ListListingsResponse, error) {
-		return h.ListListings(ctx, &listingv1.ListListingsRequest{Status: st})
+	list := func(ctx context.Context, st listingv1.ListingStatus) (*listingv1.ListListingsResponse, error) {
+		return h.ListListings(ctx, &listingv1.ListListingsRequest{StatusFilter: st})
 	}
-	for _, st := range []string{"", "published"} {
+	for _, st := range []listingv1.ListingStatus{listingv1.ListingStatus_LISTING_STATUS_UNSPECIFIED, listingv1.ListingStatus_LISTING_STATUS_PUBLISHED} {
 		res, err := list(anon, st)
 		if err != nil {
 			t.Fatalf("anon status=%q: %v", st, err)
@@ -98,7 +98,7 @@ func TestListListingsVisibility(t *testing.T) {
 			t.Errorf("status=%q total=%d len=%d", st, res.Page.Total, len(res.Listings))
 		}
 	}
-	for _, st := range []string{"draft", "rejected"} {
+	for _, st := range []listingv1.ListingStatus{listingv1.ListingStatus_LISTING_STATUS_DRAFT, listingv1.ListingStatus_LISTING_STATUS_REJECTED} {
 		for name, ctx := range map[string]context.Context{"anonymous": anon, "buyer": buyer} {
 			if _, err := list(ctx, st); code(err) != codes.PermissionDenied {
 				t.Errorf("%s status=%s: want PermissionDenied got %v", name, st, err)
@@ -106,9 +106,12 @@ func TestListListingsVisibility(t *testing.T) {
 		}
 	}
 	for name, ctx := range map[string]context.Context{"admin": admin, "service": svc} {
-		res, err := list(ctx, "draft")
+		res, err := list(ctx, listingv1.ListingStatus_LISTING_STATUS_DRAFT)
 		if err != nil || len(res.Listings) != 1 {
 			t.Errorf("%s draft: err=%v n=%v", name, err, res)
+		}
+		if _, err := list(ctx, listingv1.ListingStatus(99)); code(err) != codes.InvalidArgument {
+			t.Errorf("%s status 99: want InvalidArgument got %v", name, err)
 		}
 	}
 }

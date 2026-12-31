@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thiết kế backend logistics</title>
+<meta name="claude:search" content="Backend system design of a logistics service in a marketplace: architecture, parcel state machine, sequence flows, database tables, events, gRPC API, failure handling. A reader reviews and approves it before the build. White page with blue and orange diagrams.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#101418,#eef1f5);--mut:light-dark(#55606d,#a9b4c0);--line:light-dark(#d5dae1,#333c47);--soft:light-dark(#f3f5f8,#181d25);--blue:light-dark(#0a4fe0,#7fabff);--blueb:light-dark(#e6eeff,#14254a);--org:light-dark(#b84300,#ffa15c);--orgb:light-dark(#ffeee2,#40210e);--red:light-dark(#c01818,#ff8f8f);--redb:light-dark(#fdeaea,#431717);--grn:light-dark(#08703f,#5fd69b);--grnb:light-dark(#e2f6eb,#0f3523)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+section,header{padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:1360px;margin:auto}
+section{border-top:1px solid var(--line)}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.08;margin:0 0 12px}h2{font-size:clamp(24px,3vw,32px);line-height:1.15;margin:0 0 8px}h3{font-size:18px;margin:28px 0 6px}
+p{max-width:70ch;margin:0 0 14px}.mut{color:var(--mut)}
+.scroll{overflow-x:auto}nav{display:flex;gap:6px;margin-top:18px}nav a{flex:none;padding:10px 14px;border:1px solid var(--line);border-radius:99px;color:var(--ink);text-decoration:none}nav a:hover{border-color:var(--blue)}
+a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+figure{margin:18px 0 0}figcaption{color:var(--mut);font-size:14px;margin-top:8px;max-width:80ch}
+svg{display:block;height:auto}svg text{font:13px Figtree,"Segoe UI",system-ui,sans-serif;fill:var(--ink)}svg .b{font-weight:700}svg .m{fill:var(--mut)}svg .c{font-family:ui-monospace,Menlo,monospace;font-size:12.5px}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:12px}th,td{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-bottom:1px solid var(--line)}th{color:var(--mut);font-weight:600}
+code{font:.9em ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+.dec{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;padding:0;list-style:none}.dec li{background:var(--orgb);padding:16px;border-radius:10px}.dec b{display:block}
+.k{display:inline-block;padding:0 7px;border-radius:5px;font-size:13px;background:var(--orgb);color:var(--org)}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td:first-child{font-weight:700}}
+</style></head><body>
+<header>
+<h1>Service logistics: kiện hàng quyết định đơn và tiền</h1>
+<p>Bản nháp để duyệt. <b>order</b> vẫn là nơi duy nhất ghi trạng thái đơn. <b>logistics</b> giữ kiện hàng và báo sang order bằng event. Tiền chỉ chạy khi kiện đã giao.</p>
+<nav class="scroll" aria-label="Mục"><a href="#arch">Kiến trúc</a><a href="#state">Trạng thái</a><a href="#flow">Flow</a><a href="#db">Database</a><a href="#enum">Enum</a><a href="#event">Event và API</a><a href="#fail">Khi có lỗi</a><a href="#approve">Cần duyệt</a></nav>
+<div id="arch"></div>
+<figure><div class="scroll"><svg id="a" viewBox="0 -20 1120 520" style="min-width:900px;width:100%" role="img" aria-label="Kiến trúc: gateway gọi logistics và order; order và logistics nói chuyện qua Kafka"></svg></div>
+<figcaption>Màu cam là phần mới. Nét liền là gRPC, nét đứt là event qua Kafka. logistics chỉ gọi audit và không service nào gọi sang nó, nên logistics sập thì đặt hàng và thanh toán vẫn chạy.</figcaption></figure>
+</header>
+<section id="state"><h2>Trạng thái kiện hàng</h2><p>Mỗi lần chuyển là một transaction: so khớp trạng thái và version, ghi lịch sử, ghi outbox. Hai admin bấm cùng lúc thì một người thắng, người kia nhận lỗi xung đột.</p>
+<figure><div class="scroll"><svg id="s" viewBox="0 0 1120 400" style="min-width:900px;width:100%" role="img" aria-label="Sơ đồ trạng thái kiện hàng và kết quả trên đơn"></svg></div>
+<figcaption>Giao lỗi tối đa 3 lần, sau đó chỉ còn hoàn về, mất hoặc hỏng. Trạng thái cuối không hoàn tác được.</figcaption></figure></section>
+<section id="flow"><h2>Các flow chính</h2><p>Đọc từ trên xuống. Mũi tên cam là bước mới so với hôm nay.</p><div id="f"></div></section>
+<section id="db"><h2>Database</h2><p>Service không đọc DB của nhau và không có khóa ngoại xuyên DB. logistics không lưu tên, số điện thoại hay địa chỉ: app đọc thẳng từ order và shop qua gateway, mỗi lần mở đều ghi audit.</p>
+<figure><div class="scroll"><svg id="d" viewBox="0 0 1180 890" style="min-width:1000px;width:100%" role="img" aria-label="Sơ đồ bảng của logistics_db và phần đổi ở order_db, payment_db, shop_db"></svg></div>
+<figcaption>Bảng cam là mới. PK là khóa chính, UQ là duy nhất, FK là khóa ngoại trong cùng DB. Số đợt nằm cạnh tên bảng. Mỗi DB còn có <code>outbox_events</code> và <code>processed_events</code> theo mẫu chung của repo.</figcaption></figure>
+<h3>Ràng buộc giữ dữ liệu đúng</h3>
+<table class="stack"><thead><tr><th>Ràng buộc</th><th>Chặn điều gì</th></tr></thead><tbody>
+<tr><td><code>parcels</code>: một kiện giao đi cho mỗi order_id</td><td>Event OrderShipped gửi lại không đẻ ra kiện thứ hai</td></tr>
+<tr><td><code>parcel_events</code>: UQ (parcel_code, version)</td><td>Hai lần chuyển cùng lúc từ một trạng thái</td></tr>
+<tr><td><code>parcel_events</code>: UQ (parcel_code, request_key)</td><td>Bấm hai lần hoặc mạng gửi lại</td></tr>
+<tr><td><code>orders</code>: parcel_version chỉ tăng</td><td>Event cũ đến muộn ghi đè event mới</td></tr>
+<tr><td><code>cod_cash</code>: PK là parcel_code, amount không đổi</td><td>Ghi tiền mặt hai lần cho một kiện</td></tr>
+</tbody></table></section>
+<section id="enum"><h2>Mã là enum, chữ là giá trị tra theo ngôn ngữ</h2><p>Proto là nơi duy nhất khai báo. DB lưu tên enum dạng chữ thường theo hàm chung <code>enumtext</code> của repo, ví dụ <code>out_for_delivery</code>, có CHECK chặn giá trị lạ. Event và API chỉ chở mã, không chở câu chữ. Đổi câu hay thêm ngôn ngữ thì chỉ sửa bảng chữ.</p>
+<table class="stack"><thead><tr><th>ParcelState</th><th>vi</th><th>en</th></tr></thead><tbody id="es"></tbody></table>
+<h3>ParcelReason</h3><table class="stack"><thead><tr><th>Mã</th><th>vi</th><th>en</th></tr></thead><tbody id="er"></tbody></table>
+<p style="margin-top:14px">Một test so bốn nơi: enum trong proto, hằng số Go, CHECK trong DB, và bảng chữ của mỗi ngôn ngữ. Thiếu một giá trị ở bất kỳ đâu thì CI đỏ. Ghi chú admin gõ tay (<code>note</code>) là dữ liệu tự do, không dùng để xử lý.</p></section>
+<section id="event"><h2>Event và API</h2>
+<table class="stack"><thead><tr><th>Event</th><th>Topic, khóa</th><th>Dữ liệu chính</th><th>Ai nghe</th></tr></thead><tbody>
+<tr><td><code>OrderShipped</code> <span class="k">đổi</span></td><td>order.events, order_id</td><td>thêm shop_id, tỉnh gửi, tỉnh nhận, cách trả tiền, tiền thu hộ, giá trị hàng, ngày hẹn; bỏ carrier</td><td>logistics, notification</td></tr>
+<tr><td><code>ParcelMoved</code> <span class="k">mới</span></td><td>logistics.events, order_id</td><td>parcel_code, chiều, trạng thái, version, lý do, lần thử, lúc xảy ra</td><td>order, notification</td></tr>
+<tr><td><code>HandoverCancelRequested</code> <span class="k">đợt 2</span></td><td>order.events, order_id</td><td>order_id, lý do. logistics quyết: chưa lấy hàng thì hủy kiện, đã lấy thì từ chối</td><td>logistics</td></tr>
+<tr><td><code>ReturnApproved</code> <span class="k">đợt 3</span></td><td>order.events, order_id</td><td>return_id, order_id, có cần gửi hàng về không</td><td>logistics</td></tr>
+<tr><td><code>CodReceived</code> <span class="k">đợt 3</span></td><td>logistics.events, order_id</td><td>parcel_code, seller_id, số tiền, batch_id</td><td>payment</td></tr>
+<tr><td><code>RatesPublished</code> <span class="k">đợt 4</span></td><td>logistics.events, version</td><td>toàn bộ bảng giá của version, ngày bắt đầu</td><td>order</td></tr>
+</tbody></table>
+<h3>LogisticsService, cổng 50069, và một RPC mới ở order</h3>
+<table class="stack"><thead><tr><th>RPC</th><th>Ai được gọi</th><th>Ghi chú</th></tr></thead><tbody>
+<tr><td><code>ListParcels</code>, <code>GetParcel</code>, <code>GetParcelStats</code></td><td>quyền <code>shipment.view</code></td><td>Không có dữ liệu cá nhân</td></tr>
+<tr><td><code>MoveParcel</code>, <code>MoveParcels</code></td><td>quyền <code>shipment.edit</code></td><td>Gửi kèm version đang thấy và request_key. Ghi audit trước, audit lỗi thì không đổi gì. Bản nhiều kiện trả kết quả từng kiện</td></tr>
+<tr><td><code>GetTracking</code></td><td>người mua, người bán của kiện, hoặc <code>shipment.view</code></td><td>So với buyer_id, seller_id lưu ở kiện</td></tr>
+<tr><td><code>OrderService.GetDeliveryDetails</code></td><td>quyền <code>shipment.view</code></td><td>Tên, điện thoại, địa chỉ nhận. Ghi audit trước khi trả</td></tr>
+<tr><td><code>CloseCashBatch</code> <span class="k">đợt 3</span></td><td>quyền <code>cod_cash.settle</code></td><td>Chốt các khoản tiền mặt đã nhận</td></tr>
+</tbody></table></section>
+<section id="fail"><h2>Khi có lỗi</h2>
+<table class="stack"><thead><tr><th>Tình huống</th><th>Hệ thống làm gì</th></tr></thead><tbody>
+<tr><td>logistics sập</td><td>Đặt hàng, trả tiền, bàn giao đều chạy; đơn đã giao vẫn xác nhận được. Tra hành trình báo tạm không có. Kiện được tạo khi service lên lại</td></tr>
+<tr><td>order sập</td><td>Vẫn chuyển được trạng thái kiện, event chờ trong Kafka. Không xem được địa chỉ và không in được nhãn</td></tr>
+<tr><td>audit sập</td><td>Không chuyển được trạng thái kiện, đúng luật của repo</td></tr>
+<tr><td>Event gửi trùng hoặc sai thứ tự</td><td>order bỏ qua version không lớn hơn version đã lưu</td></tr>
+<tr><td>Không ai cập nhật kiện</td><td>Đơn nằm ở SHIPPED, tiền không nhả. Sau 3 ngày kiện vào danh sách sự cố</td></tr>
+<tr><td>Người mua bấm nhận hàng hoặc trả hàng trước khi kiện tới</td><td>Bị từ chối cho đến khi có delivered_at. Nhờ vậy đơn không thể vừa hoàn tất vừa bị hoàn kiện</td></tr>
+<tr><td>Người mua tự gửi lý do hủy của kiện hàng</td><td>Bị từ chối. Chỉ event của logistics được hủy đơn đang SHIPPED</td></tr>
+<tr><td>Hàng mất hoặc hỏng</td><td>Đơn hủy và hoàn tiền nhưng không cộng lại tồn. Giữ chỗ tồn chuyển sang WRITTEN_OFF trong cùng transaction, để job quét và đối soát tồn bỏ qua</td></tr>
+</tbody></table></section>
+<section id="approve"><h2>Năm quy tắc tiền khác hôm nay</h2><p>Theo thiết kế luồng tiền (ADR-0029); bản đó có tiếng nói cuối cùng. COD vẫn không thu hoa hồng.</p>
+<ul class="dec"><li><b>Phí ship về Agora</b>Hôm nay phí ship cộng vào ví người bán.</li><li><b>Agora chịu freeship từ 500.000đ</b>Hôm nay người bán âm thầm chịu.</li><li><b>Agora đền hàng mất, hỏng</b>Trả người bán giá trị hàng trừ hoa hồng, như một đơn bán được. Trước đợt 3 người bán chưa được đền.</li><li><b>Voucher được trả lại</b>Khi đơn kết thúc trước lúc giao, dù đã trả bằng cách nào. Có từ đợt 1.</li><li><b>Hàng về mới hoàn tiền</b>Áp dụng cho hoàn tự động. Người bán, nhân viên và phán quyết khiếu nại vẫn hoàn ngay được.</li></ul></section>
+<script>{
+const $=i=>document.getElementById(i),e=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const defs=p=>`<defs>${[['i','--ink'],['o','--org'],['r','--red'],['g','--mut']].map(([k,c])=>`<marker id="${p}${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(${c})"/></marker>`).join('')}</defs>`;
+const col={i:'--ink',o:'--org',r:'--red',g:'--mut'};
+const box=(x,y,w,h,t,sub='',k='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="var(${k?'--'+k+'b':'--soft'})" stroke="var(${k?'--'+k:'--line'})" stroke-width="1.5"/><text class="b" x="${x+w/2}" y="${y+h/2+(sub?-3:5)}" text-anchor="middle">${e(t)}</text>${sub?`<text class="m" x="${x+w/2}" y="${y+h/2+15}" text-anchor="middle">${e(sub)}</text>`:''}`;
+const path=(p,d,k='i',dash=0)=>`<path d="${d}" fill="none" stroke="var(${col[k]})" stroke-width="1.7" ${dash?'stroke-dasharray="6 5"':''} marker-end="url(#${p}${k})"/>`;
+const lab=(x,y,t,a='middle',c='')=>`<text x="${x}" y="${y}" text-anchor="${a}" class="${c}">${e(t)}</text>`;
+
+$('a').innerHTML=defs('a')+
+ box(20,20,190,54,'buyer, seller, admin','web hiện có')+box(20,110,190,54,'shipping','web mới, cổng 3004','org')+
+ box(300,60,150,64,'gateway','kiểm JWT, chuyển tiếp')+
+ box(560,20,220,72,'order','trạng thái đơn, địa chỉ nhận','blue')+box(560,190,220,72,'logistics','kiện hàng, cổng 50069','org')+
+ box(900,20,200,54,'listing','tồn kho')+box(900,110,200,54,'shop','địa chỉ lấy hàng')+box(900,199,200,54,'audit','ghi trước khi đổi')+
+ `<rect x="60" y="330" width="1040" height="44" rx="8" fill="var(--soft)" stroke="var(--mut)" stroke-dasharray="6 5"/>`+
+ lab(110,357,'Kafka','start','b')+lab(500,357,'order.events','middle','b')+lab(790,357,'logistics.events','middle','b')+
+ box(140,430,200,50,'notification','báo người mua, người bán')+box(560,430,220,50,'payment','ví, giữ tiền, COD')+
+ path('a','M210 47H255V82H298')+path('a','M210 137H255V102H298','o')+
+ path('a','M450 82H505V56H558')+path('a','M450 102H505V226H558','o')+
+ path('a','M780 47H898')+lab(840,40,'trả tồn')+path('a','M375 60V6H1112V137H1102','o')+lab(390,-4,'đọc địa chỉ lấy hàng','start')+
+ path('a','M780 226H898','o')+
+ path('a','M590 92V160H530V328','g',1)+lab(520,300,'OrderShipped','end')+
+ path('a','M610 328V264','o',1)+lab(600,300,'','end')+
+ path('a','M740 262V328','o',1)+lab(730,300,'ParcelMoved','end')+
+ path('a','M860 328V290H820V70H782','o',1)+lab(870,312,'order nghe để đặt giờ hoặc hủy','start')+
+ path('a','M240 374V428','g',1)+path('a','M670 374V428','g',1)+lab(684,407,'OrderCompleted, UndoDecided','start');
+
+{const B=(x,y,t,k='org',w=138)=>box(x,y,w,48,t,'',k);
+$('s').innerHTML=defs('s')+
+ B(20,60,'Chờ lấy')+B(210,60,'Đã lấy')+B(400,60,'Đang chuyển')+B(590,60,'Đang giao')+B(800,60,'Đã giao','grn')+
+ B(590,180,'Giao lỗi')+B(400,180,'Đang hoàn về')+B(210,180,'Đã về shop','red')+B(20,180,'Đã hủy','red')+B(400,290,'Mất hoặc hỏng','red')+
+ [[158,208],[348,398],[538,588],[728,798]].map(([a,b])=>path('s',`M${a} 84H${b}`,'o')).join('')+
+ path('s','M89 108V178','r')+lab(98,146,'không lấy được','start')+
+ path('s','M279 60V28H659V58','g')+lab(469,20,'cùng tỉnh, bỏ qua trung chuyển')+
+ path('s','M640 108V178','r')+lab(630,148,'có lý do','end')+path('s','M690 180V110','o')+lab(700,148,'giao lại, tối đa 3 lần','start')+
+ path('s','M590 204H540','r')+path('s','M400 204H350','r')+
+ path('s','M469 228V288','r')+lab(480,264,'từ mọi bước sau khi lấy hàng','start')+
+ lab(960,72,'Đơn: đặt delivered_at,','start')+lab(960,90,'7 ngày sau tự hoàn tất;','start')+lab(960,108,'mở xác nhận và trả hàng','start')+
+ lab(20,254,'Đơn: hủy, hoàn tiền nếu đã trả online, trả tồn kho','start')+
+ lab(548,310,'Đơn: hủy, hoàn tiền nếu đã trả online,','start')+lab(548,328,'không trả tồn kho','start')+
+ lab(20,376,'Kiện trả hàng của người mua dùng chung sơ đồ này, chiều ngược lại; "Đã giao" nghĩa là shop đã nhận.','start','m');}
+
+const seq=(id,title,note,A,M)=>{const W=1120,n=A.length,cx=i=>90+i*((W-180)/(n-1)),H=70+M.length*46+10;
+ return `<h3>${title}</h3><p class="mut">${note}</p><div class="scroll"><svg viewBox="0 0 ${W} ${H}" style="min-width:900px;width:100%" role="img" aria-label="${title}">${defs(id)}`+
+ A.map((a,i)=>`<path d="M${cx(i)} 44V${H-4}" stroke="var(--line)" stroke-width="1.5"/>`+box(cx(i)-72,8,144,36,a,'',a==='logistics'?'org':a==='order'?'blue':'')).join('')+
+ M.map(([a,b,t,k='i',dash],j)=>{const y=84+j*46;if(a===b){const r=a<n-1;return `<circle cx="${cx(a)}" cy="${y}" r="5" fill="var(${col[k]})"/>`+lab(cx(a)+(r?12:-12),y+4,t,r?'start':'end')}
+  const x1=cx(a),x2=cx(b)+(b>a?-3:3);return path(id,`M${x1} ${y}H${x2}`,k,dash)+`<text x="${(x1+x2)/2}" y="${y-7}" text-anchor="middle" stroke="var(--bg)" stroke-width="5" paint-order="stroke">${e(t)}</text>`}).join('')+'</svg></div>'};
+$('f').innerHTML=
+ seq('f1','Giao thành công','Đợt 1. Đồng hồ hoàn tất chỉ bắt đầu khi kiện đã giao.',['Người bán','order','logistics','Admin','Người mua','payment'],[
+ [0,1,'Giao cho Chuồn Chuồn'],[1,1,'Một transaction: SHIPPED, mã kiện, OrderShipped; không hẹn giờ','o'],[1,2,'OrderShipped','o',1],[3,2,'đã lấy, chuyển, giao','o'],[3,2,'Đã giao','o'],[2,1,'ParcelMoved: DELIVERED','o',1],[1,1,'delivered_at = lúc giao; tự hoàn tất sau 7 ngày','o'],[4,1,'Đã nhận được hàng (chỉ sau khi đã giao), hoặc hết 7 ngày'],[1,5,'OrderCompleted','i',1],[1,5,'OrderReturnsClosed sau 15 ngày: nhả tiền cho người bán','i',1]])+
+ seq('f2','COD bị từ chối nhận','Đợt 1. Hôm nay đơn này thành đơn bán được; sau khi sửa thì kết thúc là hủy.',['Admin','logistics','order','listing','payment','Người mua'],[
+ [0,1,'Giao lỗi: từ chối nhận','o'],[1,5,'Báo giao không thành công (qua notification)','o',1],[0,1,'Hoàn về, rồi đã về shop','o'],[1,2,'ParcelMoved: RETURNED','o',1],[2,2,'SHIPPED sang CANCELLED, lý do giao không thành công','o'],[2,3,'Trả tồn kho','o'],[2,4,'UndoDecided: chưa thu nên không có tiền để hoàn','o',1]])+
+ seq('f3','Trả hàng đã trả tiền online','Đợt 3. Tiền hoàn chờ hàng về.',['Người mua','order','Người bán','logistics','Admin','payment'],[
+ [0,1,'Yêu cầu trả hàng'],[2,1,'Duyệt, hoặc im lặng 72 giờ'],[1,3,'ReturnApproved: tạo kiện chiều về','o',1],[4,3,'Lấy ở người mua, giao cho shop','o'],[3,1,'ParcelMoved: DELIVERED chiều về','o',1],[1,1,'Bắt đầu đếm 72 giờ để người bán kiểm hàng','o'],[1,5,'UndoDecided: hoàn tiền','o',1]])+
+ seq('f4','Tiền thu hộ COD','Ghi tiền đã thu từ đợt 1; chốt lô và cộng ví ở đợt 3.',['Admin','logistics','payment','order'],[
+ [0,1,'Đã giao, đã thu tiền','o'],[1,1,'cod_cash: đã thu','o'],[0,1,'Chốt lô tiền đã nhận','o'],[1,2,'CodReceived','o',1],[2,2,'Cộng ví người bán, đang giữ','o'],[3,2,'OrderReturnsClosed: nhả tiền','i',1]]);
+
+const row=a=>a.map(r=>`<tr>${r.map((c,i)=>`<td>${i?e(c):`<code>${e(c)}</code>`}</td>`).join('')}</tr>`).join('');
+$('es').innerHTML=row([['AWAITING_PICKUP','Chờ lấy hàng','Awaiting pickup'],['PICKED_UP','Đã lấy hàng','Picked up'],['IN_TRANSIT','Đang vận chuyển','In transit'],['OUT_FOR_DELIVERY','Đang giao','Out for delivery'],['DELIVERED','Đã giao','Delivered'],['DELIVERY_FAILED','Giao không thành công','Delivery failed'],['RETURNING','Đang hoàn về','Returning'],['RETURNED','Đã về nơi gửi','Returned'],['CANCELLED','Đã hủy','Cancelled'],['LOST','Thất lạc','Lost'],['DAMAGED','Hư hỏng','Damaged']]);
+$('er').innerHTML=row([['NO_ANSWER','Không liên lạc được','No answer'],['REFUSED','Người nhận từ chối','Refused by recipient'],['WRONG_ADDRESS','Sai địa chỉ','Wrong address'],['RESCHEDULED','Hẹn ngày khác','Rescheduled'],['PICKUP_FAILED','Không lấy được hàng','Pickup failed'],['OTHER','Lý do khác','Other']]);
+const T=[['parcels','1',30,50,'org',['parcel_code text PK','direction text, enum','order_id text','return_id text null','buyer_id, seller_id, shop_id text','state text, enum','version bigint','attempts smallint','from_province, to_province int','cod_amount, goods_value bigint','promised_at timestamptz null','last_moved_at timestamptz','delivered_at timestamptz null','UQ (order_id) khi chiều đi','UQ (return_id) khi chiều về']],
+['parcel_events','1',400,50,'org',['event_id text PK','parcel_code text FK','version bigint','state text, enum','reason text, enum; note text','actor_id text','request_key text','created_at timestamptz','UQ (parcel_code, version)','UQ (parcel_code, request_key)']],
+['cod_cash','1',400,350,'org',['parcel_code text PK, FK','amount bigint','collected_at timestamptz','batch_id text FK null']],
+['cash_batches','3',400,500,'org',['batch_id text PK','total bigint','received_at timestamptz','received_by text']],
+['rate_versions','4',30,480,'org',['version bigint PK','starts_at timestamptz','created_by text']],
+['rate_rows','4',30,620,'org',['version FK, zone, service, max_g PK','fee bigint','days smallint']],
+['orders','1',790,50,'blue',['id text PK','status int, giữ 5 giá trị','tracking_number: hệ thống tạo, thêm UQ','+ parcel_version bigint','+ delivered_at timestamptz null','auto_complete_at: đặt khi đã giao','cancel_reason: thêm 3 lý do','+ rate_version bigint (đợt 4)']],
+['order_returns','3',790,268,'blue',['id text PK','order_id text FK','+ reason_code text, enum','+ goods_received_at timestamptz null','decide_at: tính từ khi shop nhận','+ trạng thái CLOSED']],
+['order_reservations','1',790,440,'blue',['+ trạng thái WRITTEN_OFF']],['bỏ hẳn','1',790,514,'red',['shipments, shipment_checkpoints']],
+['ledger_entries','3',790,650,'',['bảng của thiết kế luồng tiền','+ COD_CASH, COMPENSATION','+ SHIPPING, SHIPPING_SUBSIDY']],
+['shops','2',400,770,'',['+ pickup_street text','+ pickup_name, pickup_phone text']]];
+const TW=330,h=t=>34+t[5].length*20+8;
+$('d').innerHTML=defs('d')+
+ `<rect x="10" y="10" width="740" height="740" rx="12" fill="none" stroke="var(--org)" stroke-dasharray="6 5"/>`+lab(30,34,'logistics_db','start','b')+
+ `<rect x="770" y="10" width="400" height="585" rx="12" fill="none" stroke="var(--blue)" stroke-dasharray="6 5"/>`+lab(790,34,'order_db','start','b')+
+ `<rect x="770" y="610" width="400" height="150" rx="12" fill="none" stroke="var(--mut)" stroke-dasharray="6 5"/>`+lab(790,634,'payment_db','start','b')+
+ lab(30,800,'shop_db','start','b')+lab(30,820,'thêm địa chỉ lấy hàng','start','m')+
+ T.map(t=>{const [n,w,x,y,k,r]=t;return `<rect x="${x}" y="${y}" width="${TW}" height="${h(t)}" rx="6" fill="var(--bg)" stroke="var(${k?'--'+k:'--mut'})" stroke-width="1.5"/><path d="M${x} ${y+28}H${x+TW}V${y+6}a6 6 0 0 0-6-6H${x+6}a6 6 0 0 0-6 6z" fill="var(${k?'--'+k+'b':'--soft'})"/>`+lab(x+12,y+19,n,'start','b')+lab(x+TW-12,y+19,'đợt '+w,'end','m')+r.map((c,i)=>lab(x+12,y+46+i*20,c,'start','c')).join('')}).join('')+
+ path('d','M400 98H362','o')+path('d','M400 398H380V98H362','o')+path('d','M565 472V498','o')+path('d','M195 620V584','o')+path('d','M790 316H780V98H788','i');
+}</script></body></html>

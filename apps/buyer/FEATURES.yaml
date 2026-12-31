@@ -6670,7 +6670,7 @@ features:
         order_card: "testid:order-card"
     acceptance:
       - Given a buyer with orders in several statuses opens /account/orders
-      - When the buyer selects the "Đã giao" tab
+      - When the buyer selects the "Đã hoàn thành" tab
       - Then the URL becomes /account/orders?status=completed, only completed orders are listed and page is reset to 1
       - And when the buyer opens /account/orders?status=paid&page=2 and reloads, the same tab and page are shown
       - And an unknown status or an out-of-range page falls back to the "all" tab and the last page without an error
@@ -6709,6 +6709,44 @@ features:
       unit:
         - "apps/buyer/src/app/(shop)/account/orders/(list)/page.test.tsx::renders tabs with counts, 10 rows and a 3-page pagination"
         - "apps/buyer/src/app/(shop)/account/orders/(list)/page.test.tsx::shows the last 3 orders on page 3"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ui-orders.selecting-a-status-tab
+    title: "Selecting a status tab updates the URL and the list"
+    persona: buyer
+    priority: P2
+    summary: "Change one-word-per-code."
+    entry_route: /account/orders
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a buyer selects the completed tab"
+      - "Then the URL holds status=completed, only completed orders are listed and page is reset to 1"
+    tags: [buyer, order]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/account/orders/(list)/page.test.tsx::filters by status and keeps the status in pagination links"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ui-orders.pagination-links-page-through
+    title: "Pagination links page through the filtered list"
+    persona: buyer
+    priority: P2
+    summary: "Change one-word-per-code."
+    entry_route: /account/orders
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a buyer with 23 orders opens the list"
+      - "Then 10 orders are shown with 3 pages and the third page shows the last 3"
+    tags: [buyer, order]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/account/orders/(list)/page.test.tsx::renders tabs with counts, 10 rows and a 3-page pagination"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: orders.list-empty-and-recovery
@@ -14823,7 +14861,7 @@ features:
         - "apps/buyer/src/app/(shop)/listing/[id]/metadata.test.ts::SEO-4 the served title is the listing title with one Agora suffix"
         - "apps/buyer/src/app/(shop)/listing/[id]/metadata.test.ts::SEO-4 builds title, canonical and Open Graph product tags"
         - "packages/web/contract/src/views/listings.test.ts::resolves the first image through the caller's resolver"
-        - "apps/buyer/src/lib/gateway/listings.test.ts::listListings maps request paging + status and view-maps results"
+        - "apps/buyer/src/lib/gateway/listings.test.ts::listListings maps request paging and view-maps results"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-seo.seo-5-a-missing-listing-answers-404-without-open-graph-tags

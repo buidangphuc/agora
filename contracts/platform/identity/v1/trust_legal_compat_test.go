@@ -50,7 +50,7 @@ func TestTrustLegal_PrivacyServiceHasSixRPCsAndFixedMessages(t *testing.T) {
 	})
 	tcShape(t, fd, "ConsentRecord", map[string]string{
 		"purpose": "1 enum:" + tlPriv + "ConsentPurpose", "granted": "2 bool", "version": "3 string",
-		"recorded_at": "4 " + idTS, "source": "5 string",
+		"recorded_at": "4 " + idTS, "source": "5 string", "consent_source": "6 enum:" + tlPriv + "ConsentSource",
 	})
 	tcShape(t, fd, "RecordConsentRequest", map[string]string{"records": "1 " + tlConsentList()})
 	tcShape(t, fd, "RecordConsentResponse", map[string]string{})
@@ -394,7 +394,7 @@ func TestTrustLegal_ExistingKycMessagesOnlyGainFields(t *testing.T) {
 	})
 	tcShape(t, fd, "ReviewKycRequest", map[string]string{
 		"id": "1 string", "decision": "2 string", "reason_code": "3 string",
-		"reject_reason": "4 enum:" + tlVer + "KycRejectReason",
+		"reject_reason": "4 enum:" + tlVer + "KycRejectReason", "review_decision": "5 enum:" + tlVer + "KycDecision",
 	})
 	tcShape(t, fd, "GetVerificationStatusResponse", map[string]string{
 		"status": "1 " + st, "badge": "2 bool", "reject_reason_code": "3 string",

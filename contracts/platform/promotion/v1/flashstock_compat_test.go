@@ -350,7 +350,7 @@ func TestFlashStock_MessageFieldsHaveFixedNamesAndNumbers(t *testing.T) {
 			"variant_id": "4 TYPE_STRING", "quantity": "5 TYPE_INT64", "expected_sale_price": "6 TYPE_INT64",
 			"buyer_id": "7 TYPE_STRING",
 		},
-		"ReserveFlashSaleStockResponse": {"reserved": "1 TYPE_BOOL", "reason": "2 TYPE_STRING"},
+		"ReserveFlashSaleStockResponse": {"reserved": "1 TYPE_BOOL", "reason": "2 TYPE_STRING", "refusal": "3 TYPE_ENUM"},
 		"CommitFlashSaleStockRequest":   {"reservation_id": "1 TYPE_STRING"},
 		"CommitFlashSaleStockResponse":  {"committed": "1 TYPE_BOOL"},
 		"ReleaseFlashSaleStockRequest":  {"reservation_id": "1 TYPE_STRING"},
@@ -427,7 +427,7 @@ func TestFlashStock_HoldMessagesRoundTrip(t *testing.T) {
 		t.Errorf("request round-trip = %v, want %v", got, in)
 	}
 	resp, _ := f.mustMessage(t, "ReserveFlashSaleStockResponse")
-	rin := map[string]any{"reserved": false, "reason": "insufficient_stock"}
+	rin := map[string]any{"reserved": false, "reason": "insufficient_stock", "refusal": int64(4)}
 	rgot := decode(t, resp.Field, encode(resp, rin))
 	if !reflect.DeepEqual(rgot, rin) {
 		t.Errorf("response round-trip = %v, want %v", rgot, rin)

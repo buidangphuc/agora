@@ -92,7 +92,7 @@ export function BulkShipModal({
         onClose={close}
         size="md"
         title="Gửi hàng loạt"
-        description="Các đơn sẽ chuyển sang trạng thái Đang giao."
+        description="Các đơn sẽ chuyển sang trạng thái Đang giao hàng."
         footer={
           <>
             <Button variant="outline" onClick={close} disabled={pending}>

@@ -44,7 +44,7 @@ func ownerOnlyFixture(seed ...store.Listing) (*rpc.ListingHandler, *storetest.In
 }
 
 func ownerOnlyListing(id, st, seller string) store.Listing {
-	return store.Listing{ID: id, Title: "orig", Currency: "VND", Price: 100, Status: st, SellerID: seller, Stock: 5}
+	return store.Listing{ID: id, Title: "orig", Currency: "VND", Price: 100, Status: store.ListingStatus(st), SellerID: seller, Stock: 5}
 }
 
 func ownerOnlyUpdate(id, title string, delta int32) *listingv1.UpdateListingRequest {

@@ -9,6 +9,11 @@ import {
   type FlashSaleCampaign,
   type Voucher,
 } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
+import {
+  VOUCHER_STATE_TEXT,
+  type VoucherState,
+  voucherState,
+} from "@fe-platform/contract/views/vouchers";
 
 import { promotion, tsMs, tsToIso } from "./promotion-shared.js";
 
@@ -60,7 +65,7 @@ export interface MarketingPageInput {
   pageSize?: number;
 }
 
-export type VoucherState = "active" | "scheduled" | "ended" | "deactivated";
+export type { VoucherState };
 
 export interface MyVoucherRow {
   id: string;
@@ -78,23 +83,15 @@ export interface MyVoucherRow {
   stateText: string;
 }
 
-const VOUCHER_STATE_TEXT: Record<VoucherState, string> = {
-  active: "Đang chạy",
-  scheduled: "Sắp diễn ra",
-  ended: "Đã kết thúc",
-  deactivated: "Đã tắt",
-};
-
-function voucherState(v: Voucher, now: Date): VoucherState {
-  if (!v.active) return "deactivated";
-  const t = now.getTime();
-  if (t < tsMs(v.startsAt)) return "scheduled";
-  if (t > tsMs(v.endsAt)) return "ended";
-  return "active";
-}
-
 function mapMyVoucher(v: Voucher, now: Date): MyVoucherRow {
-  const state = voucherState(v, now);
+  const window = {
+    active: v.active,
+    startsAt: tsToIso(v.startsAt),
+    endsAt: tsToIso(v.endsAt),
+    used: Number(v.used),
+    quota: Number(v.quota),
+  };
+  const state = voucherState(window, now);
   return {
     id: v.id,
     code: v.code,
@@ -102,11 +99,7 @@ function mapMyVoucher(v: Voucher, now: Date): MyVoucherRow {
     discountValue: Number(v.discountValue),
     minSpend: Number(v.minSpend),
     maxDiscount: Number(v.maxDiscount),
-    quota: Number(v.quota),
-    used: Number(v.used),
-    startsAt: tsToIso(v.startsAt),
-    endsAt: tsToIso(v.endsAt),
-    active: v.active,
+    ...window,
     state,
     stateText: VOUCHER_STATE_TEXT[state],
   };
