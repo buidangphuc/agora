@@ -20,6 +20,11 @@ func TestPaymentMethodAndDeliveryTierAreReadTypedWithTheTextAsFallback(t *testin
 		{"text of an event already on the topic", func(e *analyticsv1.TrackingEvent) {
 			e.PaymentType, e.ShippingTier = "COD", "FREE" //nolint:staticcheck
 		}, "COD", "FREE"},
+		{"unknown typed number with text", func(e *analyticsv1.TrackingEvent) {
+			e.PaymentMethod = paymentv1.PaymentMethod(99)
+			e.DeliveryTier = analyticsv1.ShippingTier(99)
+			e.PaymentType, e.ShippingTier = "NEW", "FAST" //nolint:staticcheck
+		}, "NEW", "FAST"},
 		{"neither", nil, "", ""},
 	}
 	for _, c := range cases {
