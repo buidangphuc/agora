@@ -14,12 +14,10 @@ The next free number is 0006 (0005 is `ship_from`). New sets are stored as `enum
 
 ```sql
 ALTER TABLE orders
-    ADD COLUMN goods_paid      BIGINT NOT NULL DEFAULT 0,
-    ADD COLUMN shipping_paid   BIGINT NOT NULL DEFAULT 0,
+    ADD COLUMN goods_paid      BIGINT NOT NULL GENERATED ALWAYS AS (total_amount + xu_amount - LEAST(shipping_fee, total_amount + xu_amount)) STORED,
+    ADD COLUMN shipping_paid   BIGINT NOT NULL GENERATED ALWAYS AS (LEAST(shipping_fee, total_amount + xu_amount)) STORED,
     ADD COLUMN undone_goods    BIGINT NOT NULL DEFAULT 0,
     ADD COLUMN undone_shipping BIGINT NOT NULL DEFAULT 0;
-UPDATE orders SET shipping_paid = LEAST(shipping_fee, total_amount + xu_amount),
-                  goods_paid    = total_amount + xu_amount - LEAST(shipping_fee, total_amount + xu_amount);
 ALTER TABLE orders ADD CONSTRAINT orders_undone_check CHECK (
     undone_goods BETWEEN 0 AND goods_paid AND undone_shipping BETWEEN 0 AND shipping_paid);
 
@@ -131,8 +129,7 @@ func (w undoWriter) decideUndo(ctx context.Context, tx pgx.Tx, o Order, ask Undo
 func PlanUndo(o Order, ask UndoAsk, reservedGoods, reservedShipping int64) (DecidedUndo, error)
 ```
 
-`Order` gets `GoodsPaid`, `ShippingPaid`, `UndoneGoods`, `UndoneShipping`, added to `orderColumns` (`store/order.go:289`) and `scanOrder`. `insertOrderTx` (`:340`) fills the first two from the
-order itself, so checkout and fixtures need no change. Options `WithUndoOutbox` (order repository) and `WithReturnUndoOutbox` (return repository) follow `WithListingSalesOutbox` and
+`Order` gets `GoodsPaid`, `ShippingPaid`, `UndoneGoods`, `UndoneShipping`, added to `orderColumns` (`store/order.go:289`) and `scanOrder`. The database derives the first two from `total_amount`, `xu_amount` and `shipping_fee`, which no statement changes after placement, so no writer can leave them empty. Options `WithUndoOutbox` (order repository) and `WithReturnUndoOutbox` (return repository) follow `WithListingSalesOutbox` and
 `WithReturnListingSalesOutbox` (`store/listing_sales.go:23-29`). `events/undo.go` has `BuildUndoDecidedOutboxRow`, event id `undo-decided:<undo_id>`, aggregate `Order` / order id.
 
 ### The sale and what is done
@@ -159,7 +156,9 @@ without value). `Decide` keeps its result; the property test checks that the sum
 | Case | `undocalc.Ask` |
 |---|---|
 | Cancel | `{Cancel: true}`: all that is left, reservations ignored |
-| Return | `{FreeGoods: ret.GoodsAmount, Shipping: ret.ShippingAmount, ReservedGoods, ReservedShipping, Units}`; reserved = sums over the *other* returns of the order that are PENDING or APPROVED |
+| Return | `{FreeGoods: ret.GoodsAmount, Shipping: ret.RefundAmount - goods, ReservedGoods, ReservedShipping, Units}`; reserved = sums over the *other* returns of the order that are PENDING or APPROVED |
+
+`goods` is `ret.GoodsAmount` cut to the goods left without the reservations. The goods of a claim that are no longer left, because a direct refund used them up, are asked as shipping, so the claim is still paid up to what is left. The cut numbers are not written back to `order_returns`.
 
 `Units` is `[]int64{1}` when the return takes the last of the goods, else nil. It does when, after both amounts are cut to what is left, `UndoneGoods + goods == GoodsPaid` for `GoodsPaid > 0`, or
 `UndoneShipping + shipping == ShippingPaid` for `GoodsPaid == 0`. The same condition, or a cancel, is `all_goods_undone`. `ShippingDue` is never set in M2: shipping comes back only as part of the

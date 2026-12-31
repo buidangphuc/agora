@@ -13307,6 +13307,40 @@ features:
         - "contexts/ordering/order/internal/store/undo_test.go::TestAClaimGivesWhatADirectRefundLeft"
     notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
 
+  - id: order.undo-record-goods-a-direct-refund-used-up-are-given-back-as-shipping
+    title: "Undo record: Goods a direct refund used up are given back as shipping"
+    persona: buyer
+    priority: P1
+    summary: "Undo record: Goods a direct refund used up are given back as shipping (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When 200000 of a paid order with goods 397000 and shipping 32000 is refunded directly while a return of 300000 of goods is approved, and the return is decided"
+      - "Then the undo has the value 229000, goods 197000 and shipping 32000"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/undo_test.go::TestAClaimTakesFromShippingWhatItsGoodsNoLongerHave"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record-open-claims-never-pass-what-was-paid
+    title: "Undo record: Open claims never pass what was paid"
+    persona: buyer
+    priority: P1
+    summary: "Undo record: Open claims never pass what was paid (change undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When random claims and direct refunds of one order are recorded and the claims are decided in a random order"
+      - "Then each decision takes its goods up to the goods left and the rest up to the shipping left, without the other claims, and what is undone never passes the goods or the shipping paid"
+    tags: [undo-record]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/undo_plan_test.go::TestOpenClaimsNeverPassWhatWasPaid"
+    notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
   - id: order.undo-record-any-series-closes-exactly
     title: "Undo record: Any series closes exactly"
     persona: admin

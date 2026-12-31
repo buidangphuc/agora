@@ -44,7 +44,7 @@ When an order is cancelled or the refund of a return is decided, `order` SHALL w
 
 ### Requirement: An order never gives back more than was paid
 
-`orders` SHALL hold the goods and the shipping that were paid, fixed at placement, and what is undone of each, and a CHECK SHALL keep the second at or below the first. A direct refund that `payment` announces SHALL count as undone, goods first and then shipping, and never above what is left. The amounts of a claim SHALL be reserved from its request until it is decided or rejected, and a decision SHALL take at most what is left without the reservations of other open claims.
+`orders` SHALL hold the goods and the shipping that were paid, fixed at placement, and what is undone of each, and a CHECK SHALL keep the second at or below the first. A direct refund that `payment` announces SHALL count as undone, goods first and then shipping, and never above what is left. The amounts of a claim SHALL be reserved from its request until it is decided or rejected, and a decision SHALL take at most what is left without the reservations of other open claims. The goods of a claim that are no longer left SHALL be asked as shipping: a decision takes the goods of the claim up to the goods left, then the rest of the claimed amount up to the shipping left, each without the reservations. The stored split of the claim SHALL NOT change.
 
 #### Scenario: Undo record: A direct refund counts as undone
 
@@ -63,6 +63,18 @@ When an order is cancelled or the refund of a return is decided, `order` SHALL w
 - **WHEN** 400000 of a paid order of 500000 is refunded directly while a return of 300000 is approved, and the return is decided
 - **THEN** the undo has the value 100000, and `UndoDecided` has `asked_value` 300000
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/undo_test.go` `TestAClaimGivesWhatADirectRefundLeft`
+
+#### Scenario: Undo record: Goods a direct refund used up are given back as shipping
+
+- **WHEN** 200000 of a paid order with goods 397000 and shipping 32000 is refunded directly while a return of 300000 of goods is approved, and the return is decided
+- **THEN** the undo has the value 229000, goods 197000 and shipping 32000
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/undo_test.go` `TestAClaimTakesFromShippingWhatItsGoodsNoLongerHave`
+
+#### Scenario: Undo record: Open claims never pass what was paid
+
+- **WHEN** random claims and direct refunds of one order are recorded and the claims are decided in a random order
+- **THEN** each decision takes its goods up to the goods left and the rest up to the shipping left, without the other claims, and what is undone never passes the goods or the shipping paid
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/undo_plan_test.go` `TestOpenClaimsNeverPassWhatWasPaid`
 
 #### Scenario: Undo record: Any series closes exactly
 

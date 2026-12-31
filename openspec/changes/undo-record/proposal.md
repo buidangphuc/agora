@@ -63,4 +63,5 @@ personal data: ids of buyer and seller, as today. New typed text: `cash_close_no
 1. `undo-contract` and `undo-booking` are released, `payment` runs. 2. `order` with migration 0006; the development data of `order_db` and `payment_db` is reset with it. 3. Gateway and the three apps. 4. The removal of
 the old contract as the last pull request.
 Between 2 and 3 the old apps still approve and reject through `UpdateReturnStatus`; a refund through it answers `RETURN_STATUS_NOT_ALLOWED` until 3.
-Rollback of `order` before 4: the down migration and the previous version. Undos that were written are lost, the money that `payment` booked stays right.
+`order` cannot be rolled back across this release: migration 0006 drops five columns of `order_returns`, so the `order` image of before this release cannot run on schema 0006, and `deploy.py --rollback` of `ordering` to
+it is therefore not possible. Down files are for tests only. A fault is fixed forward, in dev, with the data reset; staging is off.

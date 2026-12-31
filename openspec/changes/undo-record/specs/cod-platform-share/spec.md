@@ -1,5 +1,19 @@
 ## MODIFIED Requirements
 
+### Requirement: The seller of a completed cash-on-delivery order gets the platform share
+
+`OrderCompleted` SHALL carry the `xu_amount` and the `platform_discount_amount` of the order, always in full. For an order that was not paid online and has a sum above 0 `payment` SHALL write one `COD_PLATFORM_SHARE` entry of that sum for the seller, with the order id as reference, and no payment. It SHALL ignore the completion of every other order. An event without an order or a seller, or with a negative amount, SHALL be parked.
+
+#### Scenario: CPS-1 A redelivered completion credits the share once
+- **WHEN** the completion of a cash-on-delivery order with 40000 xu and a platform voucher of 10000 is delivered twice, and one each of an order without a share and of an order paid online
+- **THEN** the first seller has one entry of 50000, and the others have none and are not parked
+- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/cod_share_test.go` `TestACompletedCodOrderCreditsItsShareOnce`
+
+#### Scenario: CPS-2 The completion names the share
+- **WHEN** a cash-on-delivery order with 40000 xu and a platform voucher of 10000 is completed after a return was decided, and an order without either is completed
+- **THEN** the first event carries 40000 and 10000 in full, and the second carries 0 without a share
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/cod_share_test.go` `TestTheCompletionNamesTheFullShare`
+
 ### Requirement: A return of a cash-on-delivery order is valued once
 
 The refund of a return of an order that was never paid online SHALL be split into cash, xu and voucher share once, when it is decided: by the seller or staff, by the sweep at `auto_refund_at`, or by a ruling for the buyer. The parts SHALL be those of its undo (`undo-record`). `order` SHALL write `CodPlatformShareReversed` with the xu and the voucher share of the undo in the same transaction, after `UndoDecided`, when their sum is above 0. After the decision the return SHALL NOT be rejected.
