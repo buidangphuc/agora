@@ -19,11 +19,23 @@ const refundText = "hoàn lại"
 
 func buildOrder(t *testing.T, msg proto.Message) *notificationv1.Notification {
 	t.Helper()
-	n, err := events.BuildOrderNotification(context.Background(), slog.New(slog.DiscardHandler), msg)
+	notices := buildAll(t, msg)
+	if len(notices) > 1 {
+		t.Fatalf("build %T: %d notifications, want at most one", msg, len(notices))
+	}
+	if len(notices) == 0 {
+		return nil
+	}
+	return notices[0]
+}
+
+func buildAll(t *testing.T, msg proto.Message) []*notificationv1.Notification {
+	t.Helper()
+	notices, err := events.BuildOrderNotification(context.Background(), slog.New(slog.DiscardHandler), msg)
 	if err != nil {
 		t.Fatalf("build %T: %v", msg, err)
 	}
-	return n
+	return notices
 }
 
 func cancelled(reason orderv1.CancelReason, previous orderv1.OrderStatus) *orderv1.OrderCancelled {
@@ -92,7 +104,7 @@ func TestAnOrderEventWithoutItsRecipientIsSkippedWithOneWarning(t *testing.T) {
 		t.Run(tc.event, func(t *testing.T) {
 			var logs bytes.Buffer
 			n, err := events.BuildOrderNotification(context.Background(), slog.New(slog.NewTextHandler(&logs, nil)), tc.msg)
-			if err != nil || n != nil {
+			if err != nil || len(n) != 0 {
 				t.Fatalf("got notification %v and error %v, want neither", n, err)
 			}
 			out := logs.String()
@@ -114,7 +126,7 @@ func TestAShippedEventWithoutOrderOrBuyerIsPermanent(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			n, err := events.BuildOrderNotification(context.Background(), slog.New(slog.DiscardHandler), msg)
 			requirePermanent(t, err)
-			if n != nil {
+			if len(n) != 0 {
 				t.Fatalf("notification = %v, want none", n)
 			}
 		})

@@ -69,11 +69,16 @@ func NewOrderHandler(pool TxBeginner, logger *slog.Logger) consume.Handler {
 			if err := unmarshal(env.GetPayload(), msg); err != nil {
 				return err
 			}
-			n, err := buildOrderNotification(ctx, logger, msg)
-			if err != nil || n == nil {
+			notices, err := buildOrderNotification(ctx, logger, msg)
+			if err != nil {
 				return err
 			}
-			return notifyRespectingPrefs(ctx, tx, logger, n)
+			for _, n := range notices {
+				if err := notifyRespectingPrefs(ctx, tx, logger, n); err != nil {
+					return err
+				}
+			}
+			return nil
 		})
 	}
 }
@@ -88,11 +93,14 @@ func orderNotification(user, title, body, link string) *notificationv1.Notificat
 	}
 }
 
-// build maps a decoded order event to its notification; nil means nobody to notify.
-func buildOrderNotification(ctx context.Context, logger *slog.Logger, msg proto.Message) (*notificationv1.Notification, error) {
-	skip := func(what string) (*notificationv1.Notification, error) {
+// build maps a decoded order event to its notifications; none means nobody to notify.
+func buildOrderNotification(ctx context.Context, logger *slog.Logger, msg proto.Message) ([]*notificationv1.Notification, error) {
+	skip := func(what string) ([]*notificationv1.Notification, error) {
 		logger.WarnContext(ctx, "order event missing recipient; skipping", "event", what)
 		return nil, nil
+	}
+	one := func(user, title, body, link string) []*notificationv1.Notification {
+		return []*notificationv1.Notification{orderNotification(user, title, body, link)}
 	}
 	switch e := msg.(type) {
 	case *orderv1.OrderShipped:
@@ -107,7 +115,7 @@ func buildOrderNotification(ctx context.Context, logger *slog.Logger, msg proto.
 		if code := strings.TrimSpace(e.GetTrackingCode()); code != "" {
 			body = "Mã vận đơn: " + code
 		}
-		return orderNotification(e.GetBuyerId(), "Đơn hàng đã được giao cho "+carrier, body, "/account/orders/"+e.GetOrderId()), nil
+		return one(e.GetBuyerId(), "Đơn hàng đã được giao cho "+carrier, body, "/account/orders/"+e.GetOrderId()), nil
 	case *orderv1.OrderPlaced:
 		if e.GetPaymentMethod() != paymentv1.PaymentMethod_PAYMENT_METHOD_COD {
 			return nil, nil
@@ -115,17 +123,17 @@ func buildOrderNotification(ctx context.Context, logger *slog.Logger, msg proto.
 		if e.GetSellerId() == "" {
 			return skip("OrderPlaced")
 		}
-		return sellerNewOrder(e.GetSellerId(), e.GetOrderId(), e.GetTotalAmount()+e.GetXuAmount(), e.GetCurrency(), e.GetShipBy()), nil
+		return []*notificationv1.Notification{sellerNewOrder(e.GetSellerId(), e.GetOrderId(), e.GetTotalAmount()+e.GetXuAmount(), e.GetCurrency(), e.GetShipBy())}, nil
 	case *orderv1.OrderPaidEvent:
 		if e.GetSellerId() == "" {
 			return skip("OrderPaidEvent")
 		}
-		return sellerNewOrder(e.GetSellerId(), e.GetOrderId(), e.GetTotalAmount()+e.GetXuAmount(), e.GetCurrency(), e.GetShipBy()), nil
+		return []*notificationv1.Notification{sellerNewOrder(e.GetSellerId(), e.GetOrderId(), e.GetTotalAmount()+e.GetXuAmount(), e.GetCurrency(), e.GetShipBy())}, nil
 	case *orderv1.OrderPaymentReminder:
 		if e.GetBuyerId() == "" {
 			return skip("OrderPaymentReminder")
 		}
-		return orderNotification(e.GetBuyerId(), "Đơn hàng sắp hết hạn thanh toán",
+		return one(e.GetBuyerId(), "Đơn hàng sắp hết hạn thanh toán",
 			fmt.Sprintf("Đơn %s (%d %s) cần thanh toán trước %s", e.GetOrderId(), e.GetTotalAmount(), e.GetCurrency(),
 				formatVN(e.GetPaymentDueAt(), "15:04 02/01/2006")),
 			"/checkout/pay/"+e.GetOrderId()), nil
@@ -137,7 +145,7 @@ func buildOrderNotification(ctx context.Context, logger *slog.Logger, msg proto.
 		if e.GetShipBy() != nil {
 			body += ". Hạn gửi hàng: " + formatVN(e.GetShipBy(), "15:04 02/01/2006")
 		}
-		return orderNotification(e.GetSellerId(), "Đơn hàng đã quá hạn gửi", body, "/seller/orders/"+e.GetOrderId()), nil
+		return one(e.GetSellerId(), "Đơn hàng đã quá hạn gửi", body, "/seller/orders/"+e.GetOrderId()), nil
 	case *orderv1.OrderCancelled:
 		title, body := cancelText(e)
 		if title == "" {
@@ -146,12 +154,12 @@ func buildOrderNotification(ctx context.Context, logger *slog.Logger, msg proto.
 		if e.GetBuyerId() == "" {
 			return skip("OrderCancelled")
 		}
-		return orderNotification(e.GetBuyerId(), title, body, "/account/orders/"+e.GetOrderId()), nil
+		return one(e.GetBuyerId(), title, body, "/account/orders/"+e.GetOrderId()), nil
 	case *orderv1.OrderCompleted:
 		if e.GetBuyerId() == "" {
 			return skip("OrderCompleted")
 		}
-		return orderNotification(e.GetBuyerId(), "Đơn hàng đã hoàn tất",
+		return one(e.GetBuyerId(), "Đơn hàng đã hoàn tất",
 			fmt.Sprintf("Đơn %s đã hoàn tất. Hãy đánh giá sản phẩm; có thể trả hàng đến hết %s", e.GetOrderId(),
 				formatVN(e.GetReturnWindowEndsAt(), "02/01/2006")),
 			"/account/orders/"+e.GetOrderId()), nil
@@ -159,27 +167,27 @@ func buildOrderNotification(ctx context.Context, logger *slog.Logger, msg proto.
 		if e.GetSellerId() == "" {
 			return skip("ReturnRequested")
 		}
-		return orderNotification(e.GetSellerId(), "Yêu cầu trả hàng mới",
+		return one(e.GetSellerId(), "Yêu cầu trả hàng mới",
 			"Đơn "+e.GetOrderId()+" có yêu cầu trả hàng mới", "/seller/orders/"+e.GetOrderId()+"?tab=returns"), nil
 	case *orderv1.ReturnRefunded:
 		if e.GetBuyerId() == "" {
 			return skip("ReturnRefunded")
 		}
 		title, body := returnRefundText(e)
-		return orderNotification(e.GetBuyerId(), title, body,
+		return one(e.GetBuyerId(), title, body,
 			"/account/orders/"+e.GetOrderId()), nil
 	case *orderv1.ReturnSettledOutside:
 		if e.GetBuyerId() == "" {
 			return skip("ReturnSettledOutside")
 		}
-		return orderNotification(e.GetBuyerId(), "Người bán báo đã hoàn tiền",
+		return one(e.GetBuyerId(), "Người bán báo đã hoàn tiền",
 			"Người bán báo đã hoàn tiền cho đơn "+e.GetOrderId()+" ngoài hệ thống. "+returnedXuText(e.GetXuAmount())+"Nếu chưa nhận được tiền, hãy báo trong 7 ngày",
 			"/account/orders/"+e.GetOrderId()+"?tab=returns"), nil
 	case *orderv1.OrderRefundRecorded:
 		if e.GetBuyerId() == "" {
 			return skip("OrderRefundRecorded")
 		}
-		return orderNotification(e.GetBuyerId(), "Đơn hàng đã được hoàn tiền",
+		return one(e.GetBuyerId(), "Đơn hàng đã được hoàn tiền",
 			fmt.Sprintf("Đơn %s đã được hoàn %s", e.GetOrderId(), partsText(e.GetRefundAmount()-e.GetXuAmount(), e.GetXuAmount(), e.GetCurrency())),
 			"/account/orders/"+e.GetOrderId()), nil
 	}
@@ -247,7 +255,7 @@ func sellerNewOrder(seller, orderID string, amount int64, currency string, shipB
 	if shipBy != nil {
 		body += ". Hạn gửi hàng: " + formatVN(shipBy, "02/01/2006")
 	}
-	return orderNotification(seller, "Đơn hàng mới", body, "/seller/orders/"+orderID)
+	return one(seller, "Đơn hàng mới", body, "/seller/orders/"+orderID)
 }
 
 // Run consumes order.events until ctx is cancelled.
