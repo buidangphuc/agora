@@ -55,9 +55,13 @@ func refundTargets(t PaymentTransaction, credit, commission, refunded int64, r R
 			commission = 0
 		}
 		return commission, min(r.Undo.VoucherUndone, share)
-	default:
-		return undocalc.Share(commission, r.Undo.GoodsUndone, r.Undo.GoodsPaid), min(r.Undo.VoucherUndone, share)
 	}
+	goods, voucher := r.Undo.GoodsUndone, r.Undo.VoucherUndone
+	if unseen := refunded - r.Undo.ValueUndone; unseen > 0 {
+		goods = min(r.Undo.GoodsPaid, goods+unseen)
+		voucher = max(voucher, undocalc.Share(share, goods, r.Undo.GoodsPaid))
+	}
+	return undocalc.Share(commission, goods, r.Undo.GoodsPaid), min(voucher, share)
 }
 
 func RefundEntries(t PaymentTransaction, credit LedgerEntry, commission int64, sofar RefundSums, r Refund) ([]LedgerEntry, RefundSums) {

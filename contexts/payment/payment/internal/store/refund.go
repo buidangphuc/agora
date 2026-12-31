@@ -190,18 +190,18 @@ func RefundDeduction(sellerID, refundKey string, applied int64) LedgerEntry {
 
 const refundColumns = `payment_refunds.id, payment_id, source, source_id, requested_amount, payment_refunds.amount, reason, payment_refunds.created_at, payment_refunds.xu_amount,
 	COALESCE((SELECT p.status FROM provider_refunds p WHERE p.id = payment_refunds.id), ''),
-	undo_goods_paid, undo_goods_undone, undo_voucher_undone, undo_all_goods`
+	undo_goods_paid, undo_goods_undone, undo_voucher_undone, undo_all_goods, undo_value_undone`
 
 func scanRefund(row pgx.Row, r *Refund) error {
-	var goodsPaid, goodsUndone, voucherUndone *int64
+	var goodsPaid, goodsUndone, voucherUndone, valueUndone *int64
 	var allGoods *bool
 	if err := row.Scan(&r.ID, &r.PaymentID, &r.Source, &r.SourceID, &r.RequestedAmount, &r.Amount, &r.Reason, &r.CreatedAt, &r.XuAmount, &r.ProviderStatus,
-		&goodsPaid, &goodsUndone, &voucherUndone, &allGoods); err != nil {
+		&goodsPaid, &goodsUndone, &voucherUndone, &allGoods, &valueUndone); err != nil {
 		return err
 	}
 	r.Undo = nil
 	if goodsPaid != nil {
-		r.Undo = &UndoSums{GoodsPaid: *goodsPaid, GoodsUndone: *goodsUndone, VoucherUndone: *voucherUndone, AllGoods: *allGoods}
+		r.Undo = &UndoSums{GoodsPaid: *goodsPaid, GoodsUndone: *goodsUndone, VoucherUndone: *voucherUndone, AllGoods: *allGoods, ValueUndone: *valueUndone}
 	}
 	return nil
 }
@@ -347,16 +347,16 @@ func NewRefund(t PaymentTransaction, req RefundRequest, requested, applied int64
 }
 
 func recordRefund(ctx context.Context, tx pgx.Tx, r Refund, req RefundRequest) (Refund, bool, error) {
-	var goodsPaid, goodsUndone, voucherUndone *int64
+	var goodsPaid, goodsUndone, voucherUndone, valueUndone *int64
 	var allGoods *bool
 	if u := r.Undo; u != nil {
-		goodsPaid, goodsUndone, voucherUndone, allGoods = &u.GoodsPaid, &u.GoodsUndone, &u.VoucherUndone, &u.AllGoods
+		goodsPaid, goodsUndone, voucherUndone, allGoods, valueUndone = &u.GoodsPaid, &u.GoodsUndone, &u.VoucherUndone, &u.AllGoods, &u.ValueUndone
 	}
 	err := tx.QueryRow(ctx, `INSERT INTO payment_refunds (id, payment_id, source, source_id, requested_amount, amount, reason, xu_amount, created_at,
-			undo_goods_paid, undo_goods_undone, undo_voucher_undone, undo_all_goods)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, clock_timestamp(), $9, $10, $11, $12) ON CONFLICT (id) DO NOTHING RETURNING created_at`,
+			undo_goods_paid, undo_goods_undone, undo_voucher_undone, undo_all_goods, undo_value_undone)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, clock_timestamp(), $9, $10, $11, $12, $13) ON CONFLICT (id) DO NOTHING RETURNING created_at`,
 		r.ID, r.PaymentID, r.Source, r.SourceID, r.RequestedAmount, r.Amount, r.Reason, r.XuAmount,
-		goodsPaid, goodsUndone, voucherUndone, allGoods).Scan(&r.CreatedAt)
+		goodsPaid, goodsUndone, voucherUndone, allGoods, valueUndone).Scan(&r.CreatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		existing, ok, err := replayRefund(ctx, tx, req)
 		if err != nil {
