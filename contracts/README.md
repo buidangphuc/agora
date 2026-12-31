@@ -46,6 +46,12 @@ proto name of the payload), `occurred_at`, `principal`, `traceparent`, `request_
 `payload` (bytes). Topic and key conventions are in ADR-0002 and ADR-0005 (for example
 `listing.events`). It produces and consumes no events itself.
 
+## Fixed sets
+
+A value with a fixed set is a proto enum; services send the code and the reader writes the words. `fixed_sets_contract_test.go`
+fails on a live text field whose name says it holds such a set (`status`, `type`, `reason`, `source` and the like) unless its
+list names it with a reason. `typed_sets_contract_test.go` holds each deprecated text field to the typed field that replaced it.
+
 ## Shared lists
 
 A list that several languages need and that is not a proto enum lives once under `contracts/testdata`. Tests of each side compare
