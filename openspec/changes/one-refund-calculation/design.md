@@ -48,7 +48,4 @@ Section 7 of the plan, in its order. Details that the plan leaves open:
 ## Rounding in `payment` in this step
 
 `RefundedPart(part, refunded, value)` stays the one entry for commission and voucher share, and becomes `part` when `value == 0`, else `undocalc.Share`. `ReversalTarget` and `ClawbackTarget` go.
-A payment that was refunded in part under the old rule can have booked 1 VND more than the new target; then the next difference can be -1. The code books only positive differences today
-(`bookReversal`, `bookClawback`), so nothing is booked and the refund after it closes the rest.
-
 `Share` of `refundsplit` answers the whole part for a value of 0; `Share` of `undocalc` answers 0. Every caller that can meet a value of 0 keeps its present result with an explicit branch, proven by a test.

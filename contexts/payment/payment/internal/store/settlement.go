@@ -226,7 +226,7 @@ func bookEarlyRefunds(ctx context.Context, tx pgx.Tx, t PaymentTransaction, cred
 		if r.Value() <= 0 && !t.Closes(r) {
 			continue
 		}
-		deducted, err := bookEarlyRefund(ctx, tx, RefundEntries(t, credit, commission, refunded, r), len(r.partEntries(credit.SellerID)))
+		deducted, err := bookRefundEntries(ctx, tx, RefundEntries(t, credit, commission, refunded, r))
 		if err != nil {
 			return false, err
 		}
@@ -234,23 +234,6 @@ func bookEarlyRefunds(ctx context.Context, tx pgx.Tx, t PaymentTransaction, cred
 		refunded += r.Value()
 	}
 	return anyDeducted, nil
-}
-
-func bookEarlyRefund(ctx context.Context, tx pgx.Tx, entries []LedgerEntry, parts int) (bool, error) {
-	fresh, deducted := parts == 0, false
-	for _, e := range entries[:parts] {
-		_, created, err := insertLedgerOnce(ctx, tx, e)
-		if err != nil {
-			return false, err
-		}
-		fresh = fresh || created
-		deducted = deducted || (created && e.Type == LedgerTypeRefundDeduction)
-	}
-	if !fresh {
-		return false, nil
-	}
-	_, err := bookRefundEntries(ctx, tx, entries[parts:])
-	return deducted, err
 }
 
 var _ SettlementLedger = (*PostgresSettlementLedger)(nil)
