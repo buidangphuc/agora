@@ -100,12 +100,14 @@ func (s *OrderService) releaseVoucherHold(ctx context.Context, reservationID str
 func (s *OrderService) settleVouchers(ctx context.Context) {
 	after := s.voucherCursor()
 	defer func() { s.setVoucherCursor(after) }()
+	mayWrap := after != (store.VoucherSettleCursor{})
 	for ctx.Err() == nil {
 		page, err := s.orderRepo.ListVoucherUnsettled(ctx, after, lifecycleBatch)
-		if err == nil && len(page) == 0 && after != (store.VoucherSettleCursor{}) {
+		if err == nil && len(page) == 0 && mayWrap {
 			after = store.VoucherSettleCursor{}
 			page, err = s.orderRepo.ListVoucherUnsettled(ctx, after, lifecycleBatch)
 		}
+		mayWrap = false
 		if err != nil {
 			s.logger.ErrorContext(ctx, "find orders owing a voucher call", "error", err)
 			return
