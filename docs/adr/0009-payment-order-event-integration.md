@@ -64,14 +64,14 @@ Status: accepted. Change: `openspec/changes/archive/2026-10-08-port-payment-ledg
   longer be returned, which `order` says once with `OrderReturnsClosed`.
 - Delivery stays at-least-once: the consumer commits only after the ledger write or the
   DLQ produce, and redelivery is a no-op through the unique index (no dedupe table).
-- **`payment.events` stays single-type** (`PaymentSettled`, emitted only as `PAID`). The
+- **`payment.events` stays single-type** (`PaymentSettled`, emitted only as `PAID`; since [ADR-0029](0029-order-decides-every-undo.md) it also carries `UndoMoneyChanged`). The
   payment outbox claim can let a later row of one order overtake an earlier one; that
   is not observable today, but per-order ordering must be ported before a second event
   type (e.g. `PaymentRefunded`) joins `payment.events`.
 
 ## Addendum (2026-12): `PaymentRefunded` joins `payment.events`
 
-Replaced by [ADR-0029](0029-order-decides-every-undo.md): `PaymentRefunded` is gone and `payment.events` carries `PaymentSettled` only.
+Replaced by [ADR-0029](0029-order-decides-every-undo.md): `PaymentRefunded` is gone and `payment.events` carries `PaymentSettled` and `UndoMoneyChanged`.
 
 Status: accepted. Change: `direct-refund-event`.
 

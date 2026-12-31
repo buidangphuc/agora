@@ -221,18 +221,15 @@ refusal names neither an amount nor a date. Release order: `payment` before `ord
 ## Data
 
 PostgreSQL database `payment_db` (compose: shared `postgres:5432`, role `payment_app`, which reads and writes rows only).
-The migrations `0001_init` to `0009_claim_indexes` in `contexts/payment/migrations/payment` (golang-migrate) create the schema. Compose applies it
+The migrations `0001_init` to `0010_old_books` in `contexts/payment/migrations/payment` (golang-migrate) create the schema. Compose applies it
 with the one-shot `payment-migrate` job (the image `agora-payment-migrations`), which the service depends on.
 The service never migrates at startup.
 
 | Table | Holds | Used by |
 |---|---|---|
 | `payment_transactions` | status 1 PENDING, 2 PAID, 3 FAILED, 4 REFUNDED, 5 PARTIALLY_REFUNDED, 6 CANCELLED; `refunded_amount` and `refunded_xu`; `xu_amount`, the part the buyer paid with xu. Unique index on `order_id` where `status <> 6`; CHECKs tie status 4 and 5 to both refunded parts | payment RPCs, `CreatePayment` |
-| `payment_refunds` | old refunds; no longer read or written | none |
 | `cod_sales` | every completed cash-on-delivery order with its cash, xu and voucher part | settlement consumer, `ListPayouts` |
-| `cod_share_reversals` | no longer read or written | none |
-| `wallet_ledger` | single-entry signed rows of the old books: `type`, `amount`, `status`, `reference_id`, `commission_rate_bps`. Unique `(type, reference_id)`; type/sign, status and reference-required CHECKs. No longer read or written | none |
-| `payout_requests` | bank details, status, `ledger_entry_id`, `idempotency_key`, `resolution_reason`, `resolved_by`, `resolved_at`. Unique `(seller_id, idempotency_key)`; index `(status, created_at, id)` | `RequestPayout`, `ResolvePayout`, `ListPayouts`, `ListPayoutHistory` |
+| `payout_requests` | bank details, status, `idempotency_key`, `resolution_reason`, `resolved_by`, `resolved_at`. Unique `(seller_id, idempotency_key)`; index `(status, created_at, id)` | `RequestPayout`, `ResolvePayout`, `ListPayouts`, `ListPayoutHistory` |
 | `released_orders` | orders that can no longer be returned: order id, seller id, time | settlement consumer, hold-back |
 | `payment_account_status` | account status and the time of its change, per user | account-status consumer, `RequestPayout`, `ResolvePayout`, `ListPayouts` |
 | `payment_outbox_events` | outbox rows in the SDK shape (`seq`, `topic`, `traceparent`) | settle + relayer |
@@ -243,16 +240,13 @@ The service never migrates at startup.
 | `provider_refunds` | money that goes back through the provider: `REQUESTED`, `SENT`, `SUCCEEDED`, `FAILED`, the tries and the decision of a member of the staff | undos, receipts, sweep, staff RPCs |
 | `mock_provider_payments`, `mock_provider_refunds` | what was paid and refunded at the mock provider; written by the mock adapter only | mock adapter |
 | `ledger_batches`, `ledger_entries`, `payment_undos` | the balanced ledger and one row per undo (see Balanced ledger) | `GetSellerWallet`, `GetWalletBalance`, `ListLedgerEntries`, `GetOrderSettlement`, `RequestPayout`, `ResolvePayout`, `ListPayouts`, `ChargeSellerFee`, `GetPayoutObligations` |
-| `seller_wallets`, `wallet_transactions` | nothing; no longer read or written | none |
 
 The **balanced ledger is the single source of truth** for seller money (`ledger_batches`, `ledger_entries`; see Balanced
 ledger). No entry changes and none is deleted; balance is the sum of the entries of the account `seller`.
 
 - **`payout_requests`** records the bank details and the status of a payout, with the idempotency key and, once resolved,
   the reason, the resolver's fingerprint and the time. The row and the batch `payout:<payout_id>` are written in one store
-  transaction; `ledger_entry_id` is no longer set.
-- **Old books**: `wallet_ledger`, `payment_refunds`, `cod_share_reversals`, `seller_wallets` and `wallet_transactions` are no
-  longer read or written. The tables are still created.
+  transaction.
 
 ## Configuration
 

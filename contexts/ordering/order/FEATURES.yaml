@@ -304,7 +304,7 @@ features:
         - "contexts/ordering/order/internal/rpc/order_money_test.go::TestOnlyAServiceWithTheScopeReadsOrderMoney"
     notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
 
-  - id: one-decider-contract.a-refunded-return-names-its-undo
+e-decider-contract.a-refunded-return-names-its-undo
     title: "One decider contract: A refunded return names its undo"
     persona: guest
     priority: P2

@@ -69,7 +69,7 @@ order/listing/payment seam:
   caller-supplied `reservation_id` (retries never double-decrement), and reservations
   carry a TTL swept back to available stock if a checkout crashes.
 - **Payment↔order event integration** (`docs/adr/0009`): settle is event-carried —
-  `payment` emits `platform.payment.v1.PaymentSettled` on `payment.events` via its
+  `payment` emits `platform.payment.v1.PaymentSettled` and `UndoMoneyChanged` on `payment.events` via its
   transactional outbox; `order` consumes it idempotently to reach PAID (no
   fire-and-forget RPC dual-write). Consumers commit offsets only after the handler
   succeeds, retrying then routing poison records to a dead-letter topic of the consumer

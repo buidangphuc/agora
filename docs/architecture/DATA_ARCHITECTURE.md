@@ -60,9 +60,10 @@ the released order ids in `released_orders`. An older `payment` drops that event
 `payment` keeps the account status of each user in `payment_account_status`, from `UserStatusChanged` and `UserErased`,
 in a group that reads `identity.events` from the beginning. It refuses a payout of a banned seller until staff release it.
 
-`payment` books `UndoDecided` under the undo id, and keeps the goods paid, the goods and voucher undone and whether all
-goods are undone in the `undo_*` columns of `payment_refunds`. They are NULL for the refund of money that settled after an
-unpaid cancel.
+`payment` books `UndoDecided` under the undo id: one row of `payment_undos`, with the amounts of the undo, the goods paid
+and undone and whether all goods are undone, and the batches of the balanced ledger (`ledger_batches`, `ledger_entries`,
+every batch sums to 0). It answers with `UndoMoneyChanged` on `payment.events`, and `order` repeats a request for an
+answer with `UndoMoneyRepeated` on `order.events`.
 
 ---
 

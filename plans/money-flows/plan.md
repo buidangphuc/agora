@@ -163,6 +163,18 @@ What Agora earned and paid for sales, and what it holds for sellers, becomes a s
 **Held money without a list of types.** Held = for each order that is not released, the sum of its `SELLER` entries, never below 0, **plus the open `cash_debts` of the seller**. Today the query names the credit types (`ledger.go:283`), so each new type could be withdrawn at once.
 An adjustment about an order carries its `order_id`, so it is held and released with the order.
 
+**As built (M4).** `payment_undos`: `undo_id`, `order_id`, `seller_id`, `payment_id`, `transfer_id`, `return_id`, `seq`,
+`kind`, `channel`, `borne_by`, `before_value`, `asked_value`, `goods_value`, `shipping_value`, `money`, `xu`,
+`platform_voucher`, `platform_voucher_goods`, `order_value`, `goods_paid`, `goods_undone`, `all_goods_undone`, `state`,
+`code`, `transfer_state`, `cash_state`, `late_money`, `commission_back`, `seller_net`, `version`, `decided_at`,
+`created_at`, `updated_at`. `ledger_batches`: `batch_id`, `kind`, `seller_id`, `order_id`, `reference_id`,
+`commission_rate_bps`, `created_at`. `ledger_entries`: `batch_id`, `account` (`seller`, `buyer_money`, `bank`,
+`commission`, `xu_cost`, `voucher_cost`, `fee`, `compensation`), `owner_id`, `order_id`, `amount`.
+`provider_refunds` + `bank_reference`.
+
+**Open.** A release that got lost is sent again by hand. An undo that is wrong itself needs a release of `order` and a
+one-off command. Xu and stock are not compared yet.
+
 ### Elsewhere
 
 - `listing_db`: `reservation_returns (reservation_id, return_key) PK, quantity`; the sum never exceeds the reservation.
