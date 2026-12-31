@@ -31,8 +31,8 @@ The single source of truth of every message and RPC (rules: `docs/architecture/A
 | `eval` | `LabelingService`, `EvalAdminService`, `FeedbackService` (served by `eval`) |
 
 `OrderService` also declares `DecideReturn`, `ReportCashPaid`, `ConfirmCashReceived` and `CloseCashClaim`, and `order.proto`
-the event `UndoDecided` (topic `order.events`, event id `undo-decided:<undo_id>`). No unit serves or produces them yet: the
-four RPCs answer 501 at the gateway.
+the event `UndoDecided` (topic `order.events`, event id `undo-decided:<undo_id>`). `order` serves the four RPCs through the
+gateway and produces `UndoDecided`, and `payment` consumes it.
 
 Authorization is **not** declared in the proto. Each serving repo enforces scopes
 (`RequireScopes`) on the `Principal` forwarded as `x-principal-*` gRPC metadata
