@@ -333,10 +333,10 @@ describe("/seller/orders", () => {
       expect(h).not.toContain("page");
     }
     expect(
-      within(tabs).getByRole("link", { name: /Hoàn thành/ }),
+      within(tabs).getByRole("link", { name: /Đã hoàn thành/ }),
     ).toHaveAttribute("href", "/seller/orders?q=abc&status=completed");
     expect(
-      within(tabs).getByRole("link", { name: /Đang giao/ }),
+      within(tabs).getByRole("link", { name: /Đang giao hàng/ }),
     ).toHaveAttribute("href", "/seller/orders?q=abc&status=shipped");
   });
 

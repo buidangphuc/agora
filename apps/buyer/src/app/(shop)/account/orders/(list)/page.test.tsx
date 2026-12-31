@@ -65,7 +65,7 @@ describe("/account/orders page", () => {
     expect(
       screen.getByRole("heading", { name: "Đơn hàng của tôi" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Đã giao/ })).toHaveTextContent(
+    expect(screen.getByRole("link", { name: /Đã hoàn thành/ })).toHaveTextContent(
       "12",
     );
     expect(screen.getAllByTestId("order-card")).toHaveLength(10);

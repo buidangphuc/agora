@@ -20,7 +20,7 @@ describe("OrderStatusTabs", () => {
       "href",
       "/account/orders",
     );
-    expect(screen.getByRole("link", { name: /Đã giao/ })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Đã hoàn thành/ })).toHaveAttribute(
       "href",
       "/account/orders?status=completed",
     );
@@ -41,7 +41,7 @@ describe("OrderStatusTabs", () => {
 
   it("marks the active tab", () => {
     render(<OrderStatusTabs active="shipped" counts={counts} />);
-    expect(screen.getByRole("link", { name: /Đang giao/ })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Đang giao hàng/ })).toHaveAttribute(
       "aria-current",
       "page",
     );
