@@ -191,13 +191,12 @@ func undoNotices(ctx context.Context, logger *slog.Logger, e *orderv1.UndoDecide
 		}
 	case e.GetKind() == orderv1.UndoKind_UNDO_KIND_RETURN && e.GetChannel() == orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER:
 		add(e.GetBuyerId(), "Yêu cầu trả hàng đã được chấp nhận hoàn", accepted, order)
+	case e.GetKind() == orderv1.UndoKind_UNDO_KIND_GOODWILL && e.GetMoney() == 0 &&
+		(e.GetChannel() == orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER || e.GetChannel() == orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH):
+		add(e.GetBuyerId(), "Đơn hàng được chấp nhận hoàn xu", accepted, order)
 	case e.GetKind() == orderv1.UndoKind_UNDO_KIND_GOODWILL && e.GetChannel() == orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER:
 		add(e.GetBuyerId(), "Đơn hàng được chấp nhận hoàn tiền", accepted, order)
 	case e.GetKind() == orderv1.UndoKind_UNDO_KIND_GOODWILL && e.GetChannel() == orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH:
-		if e.GetMoney() == 0 {
-			add(e.GetBuyerId(), "Đơn hàng được chấp nhận hoàn xu", accepted, order)
-			break
-		}
 		cash := partsText(e.GetMoney(), 0, e.GetCurrency())
 		add(e.GetBuyerId(), "Người bán cần trả bạn tiền mặt",
 			"Người bán cần trả bạn "+cash+" tiền mặt cho đơn "+id+". "+returnedXuText(e.GetXu())+"Nếu chưa nhận được, hãy khiếu nại sau 3 ngày.",
