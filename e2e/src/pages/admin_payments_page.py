@@ -19,6 +19,7 @@ REASON_FIELD = "Lý do"
 CONFIRM_REFUND = "Xác nhận hoàn tiền"
 ACCEPTED = "Đã chấp nhận hoàn tiền."
 GOODWILL_REASON = "Hoàn tiền thiện chí"
+SELLER_BEARS = "Người bán"
 
 
 class AdminPaymentsPage(BasePage):
@@ -42,13 +43,14 @@ class AdminPaymentsPage(BasePage):
         self.page.get_by_label(ID_FIELD, exact=True).fill(order_id)
         self.look_up_button.click()
 
-    def refund(self, goods: int, reason: str) -> None:
+    def refund(self, goods: int, reason: str, bearer: str = SELLER_BEARS) -> None:
         opener = self.page.get_by_role("button", name=REFUND, exact=True)
         expect(opener).to_be_visible(timeout=timeouts.NAVIGATION)
         self.wait_until_interactive(opener)
         opener.click()
         self.page.get_by_label(GOODS_FIELD, exact=True).fill(str(goods))
         self.page.get_by_label(REASON_FIELD, exact=False).fill(reason)
+        self.page.get_by_role("dialog").get_by_role("radio", name=bearer, exact=True).check()
         self.page.get_by_role("button", name=REFUND, exact=True).last.click()
         confirm = self.page.get_by_role("button", name=CONFIRM_REFUND, exact=True)
         confirm.click()

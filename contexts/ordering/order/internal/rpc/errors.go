@@ -66,6 +66,8 @@ func errorRules() []grpcx.Rule {
 		{Target: store.ErrOrderNotFound, Code: codes.NotFound, Message: "order not found"},
 		{Target: store.ErrReturnNotFound, Code: codes.NotFound, Message: "return request not found"},
 		{Target: store.ErrShipmentNotFound, Code: codes.NotFound, Message: "shipment not found"},
+		{Target: store.ErrUndoNotFound, Code: codes.NotFound, Message: "undo not found"},
+		refusal(store.ErrUndoNotRepeatable, codes.FailedPrecondition, "", "UNDO_NOT_REPEATABLE"),
 		refusal(store.ErrDuplicateTrackingCode, codes.AlreadyExists, "", "TRACKING_CODE_TAKEN"),
 
 		refusal(errCheckoutDisabled, codes.FailedPrecondition, "", "CHECKOUT_DISABLED"),
@@ -97,13 +99,13 @@ func errorRules() []grpcx.Rule {
 		refusal(order.ErrNothingToReturn, codes.FailedPrecondition, "", "NOTHING_TO_RETURN"),
 		refusal(order.ErrInvalidRefundAmount, codes.InvalidArgument, "", "REFUND_AMOUNT_INVALID"),
 		refusal(order.ErrInvalidReturnStatus, codes.FailedPrecondition, "", "RETURN_STATUS_NOT_ALLOWED"),
+		refusal(store.ErrOrderCancelled, codes.FailedPrecondition, "", "RETURN_STATUS_NOT_ALLOWED"),
 		{Target: store.ErrCodFlagNotFound, Code: codes.NotFound, Message: "seller flag not found"},
 		refusal(store.ErrCodFlagNotOpen, codes.FailedPrecondition, "", "COD_FLAG_NOT_OPEN"),
 		{Target: order.ErrInvalidCodFlagCursor, Code: codes.InvalidArgument},
 		refusal(store.ErrOrderNotRefundable, codes.FailedPrecondition, "", "ORDER_NOT_REFUNDABLE"),
 		refusal(store.ErrCancelInstead, codes.FailedPrecondition, "", "CANCEL_ORDER_INSTEAD"),
 		refusal(store.ErrRefundIDTaken, codes.AlreadyExists, "", "REFUND_ID_TAKEN"),
-		refusal(errBearerNotAvailable, codes.FailedPrecondition, "", "BEARER_NOT_AVAILABLE"),
 	}
 }
 

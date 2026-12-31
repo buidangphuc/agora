@@ -6952,6 +6952,25 @@ features:
         - "contexts/payment/payment/internal/store/refund_test.go::TestApplyRefund_AfterThePayoutTakesTheBalanceNegative"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: identity.identity-account-deletion.an-open-refund-blocks-deletion
+    title: "An open refund blocks deletion"
+    persona: buyer
+    priority: P1
+    summary: "An open refund blocks deletion (change order-reads-answers)"
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When a user with `open_refunds = 1` and nothing else calls `RequestAccountDeletion` with the correct password"
+      - "Then the call fails `FAILED_PRECONDITION` with the reason `OPEN_REFUNDS`, nothing is scheduled, and the buyer app says \"còn khoản hoàn tiền chưa xong\""
+    tags: [order-reads-answers]
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/identity/identity/internal/rpc/privacy_deletion_test.go::TestRequestAccountDeletionOpenRefundBlocks"
+      unit:
+        - "apps/buyer/src/features/privacy/actions.test.ts::names an open refund as the reason"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: identity.typed-wrong-current-password
     title: "Typed values: A wrong current password is not a lost session"
     persona: admin

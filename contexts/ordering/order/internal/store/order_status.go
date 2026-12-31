@@ -15,7 +15,10 @@ import (
 // StatusOption tunes one UpdateOrderStatusFrom write.
 type StatusOption func(*statusConfig)
 
-type statusConfig struct{ cancelReason, completedBy int32 }
+type statusConfig struct {
+	cancelReason, completedBy int32
+	cancelBearer              orderv1.UndoBearer
+}
 
 // WithCompletedBy records who completed the order (an orderv1.CompletedBy) when the
 // write wins a move to Completed; it is ignored for every other move.
@@ -27,6 +30,12 @@ func WithCompletedBy(by int32) StatusOption {
 // Cancelled; it is ignored for every other move.
 func WithCancelReason(reason int32) StatusOption {
 	return func(c *statusConfig) { c.cancelReason = reason }
+}
+
+// WithCancelBearer says who bears the undo of the order when the write wins a move to
+// Cancelled; without it the seller does.
+func WithCancelBearer(b orderv1.UndoBearer) StatusOption {
+	return func(c *statusConfig) { c.cancelBearer = b }
 }
 
 func newStatusConfig(opts []StatusOption) statusConfig {
@@ -142,7 +151,7 @@ func (r *PostgresOrderRepository) writeStatusEffects(ctx context.Context, tx pgx
 	case OrderStatusPaid:
 		return r.writePaid(ctx, tx, *o)
 	case OrderStatusCancelled:
-		return r.writeCancelled(ctx, tx, o)
+		return r.writeCancelled(ctx, tx, o, cfg.cancelBearer)
 	case OrderStatusCompleted:
 		o.CompletedBy = cfg.completedBy
 		return r.writeCompleted(ctx, tx, *o)
@@ -171,10 +180,10 @@ func (r *PostgresOrderRepository) writePaid(ctx context.Context, tx pgx.Tx, o Or
 	return countOrderSales(ctx, tx, r.outbox, r.listingSalesOutbox, o.ID)
 }
 
-func (r *PostgresOrderRepository) writeCancelled(ctx context.Context, tx pgx.Tx, o *Order) error {
+func (r *PostgresOrderRepository) writeCancelled(ctx context.Context, tx pgx.Tx, o *Order, bearer orderv1.UndoBearer) error {
 	// Only the caller that won the claim reaches here, so an order is cancelled
 	// (and its undo and OrderCancelled fact written) at most once.
-	d, err := undoWriter{r.outbox, r.undoOutbox}.decideUndo(ctx, tx, *o, UndoAsk{Actor: cancelActor(o.CancelReason)})
+	d, err := undoWriter{r.outbox, r.undoOutbox}.decideUndo(ctx, tx, *o, UndoAsk{Actor: cancelActor(o.CancelReason), BorneBy: bearer})
 	if err != nil {
 		return err
 	}

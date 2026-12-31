@@ -12,6 +12,7 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
 type sellerBan struct {
@@ -26,6 +27,7 @@ type InMemoryOrderRepository struct {
 	orders       map[string]store.Order
 	flashOwed    map[string]bool
 	cancelUndos  map[string]store.Undo
+	answered     map[string]int32
 	noFlashHold  map[string]bool
 	bans         map[string]sellerBan
 	returnSource store.ReturnRepository
@@ -45,6 +47,7 @@ func NewInMemoryOrderRepositoryWith(ships *InMemoryShipmentRepository, opts ...s
 		orders:            make(map[string]store.Order),
 		flashOwed:         make(map[string]bool),
 		cancelUndos:       make(map[string]store.Undo),
+		answered:          make(map[string]int32),
 		noFlashHold:       make(map[string]bool),
 		bans:              make(map[string]sellerBan),
 		autoCompleteAfter: cfg.AutoCompleteAfter, returnWindow: cfg.ReturnWindow, shipByAfter: cfg.ShipByAfter,
@@ -289,7 +292,7 @@ func (r *InMemoryOrderRepository) updateStatusLocked(id string, to store.OrderSt
 	}
 	r.orders[id] = o
 	if to == store.OrderStatusCancelled && o.XuAmount > 0 {
-		d, err := store.PlanUndo(o, store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_BUYER}, store.Before{})
+		d, err := store.PlanUndo(o, store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_BUYER, BorneBy: cfg.CancelBearer}, store.Before{})
 		if err != nil {
 			return store.Order{}, err
 		}
@@ -297,6 +300,42 @@ func (r *InMemoryOrderRepository) updateStatusLocked(id string, to store.OrderSt
 		o.CancelUndo = &d.Undo
 	}
 	return o, nil
+}
+
+func (r *InMemoryOrderRepository) ApplyUndoAnswer(_ context.Context, a store.UndoAnswer, now time.Time) (bool, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	u, ok := r.cancelUndos[a.UndoID]
+	if !ok || u.OrderID != a.OrderID {
+		return false, store.ErrUndoNotFound
+	}
+	if a.Version <= r.answered[a.UndoID] {
+		return false, nil
+	}
+	r.answered[a.UndoID] = a.Version
+	if state := store.MoneyStateAfter(u.Channel, u.MoneyState, a.Transfer); state != u.MoneyState {
+		u.MoneyState, u.MoneyStateAt = state, now
+		r.cancelUndos[a.UndoID] = u
+	}
+	return true, nil
+}
+
+func (r *InMemoryOrderRepository) AskUndosAgain(context.Context, time.Time, int) (int, error) {
+	return 0, nil
+}
+
+func (r *InMemoryOrderRepository) GetUndoState(_ context.Context, undoID string) (store.UndoState, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	u, ok := r.cancelUndos[undoID]
+	if !ok {
+		return store.UndoState{}, store.ErrUndoNotFound
+	}
+	return store.UndoState{ID: u.ID, OrderID: u.OrderID, Booking: paymentv1.UndoBookingState_UNDO_BOOKING_STATE_WAITING}, nil
+}
+
+func (r *InMemoryOrderRepository) RetryUndo(context.Context, string, time.Time) (paymentv1.UndoBookingState, error) {
+	return paymentv1.UndoBookingState_UNDO_BOOKING_STATE_UNSPECIFIED, store.ErrUndoNotRepeatable
 }
 
 func (r *InMemoryOrderRepository) owedCancelUndos() []store.Undo {

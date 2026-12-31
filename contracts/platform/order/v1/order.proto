@@ -260,7 +260,7 @@ service OrderService {
   // CreateGoodwillRefund gives back a part of an order without a request of the buyer. Allowed for the seller of the order and
   // for a user with payment.refund, whose call is audited first. The caller chooses refund_id: a repeat with the same order, amounts and
   // bearer answers the stored refund, any other use of the id is ALREADY_EXISTS. FAILED_PRECONDITION with reason ORDER_NOT_REFUNDABLE,
-  // REFUND_ABOVE_REST (metadata goods_left, shipping_left), CANCEL_ORDER_INSTEAD or BEARER_NOT_AVAILABLE.
+  // REFUND_ABOVE_REST (metadata goods_left, shipping_left), CANCEL_ORDER_INSTEAD. Only a user with payment.refund may name AGORA as borne_by.
   rpc CreateGoodwillRefund(CreateGoodwillRefundRequest) returns (CreateGoodwillRefundResponse);
 
   // Shipment & Logistics Tracking

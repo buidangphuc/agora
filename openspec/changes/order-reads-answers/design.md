@@ -30,6 +30,7 @@ CREATE INDEX order_undos_unbooked_idx ON order_undos (order_id) WHERE booking_st
 CREATE INDEX order_undos_transfer_open_idx ON order_undos (money_state, money_state_at) WHERE money_state IN ('on_the_way', 'stuck');
 CREATE INDEX order_undos_updated_idx ON order_undos (updated_at, order_id);
 CREATE INDEX orders_cancelled_unreleased_idx ON orders (id) WHERE status = 5 AND returns_closed_at IS NULL;
+CREATE INDEX orders_released_idx ON orders (returns_closed_at, id) WHERE returns_closed_at IS NOT NULL;
 ```
 
 `borne_by` allows `agora` since 0008. Logistics adds `delivery` to `order_undos_actor_check` in its own migration.
@@ -154,7 +155,7 @@ with BOOKED, and ON_THE_WAY and STUCK. The cash states stay in `open_returns`. A
 
 ## `ListOrderMoney`
 
-`undos` from `order_undos` by seq, every kind and channel; `returns_closed_at`. `refunded_returns` and `valued_returns` are filled as today until `old-books-removal`. The window query gets a third branch, `SELECT order_id, updated_at FROM order_undos`, so an answer brings its order into the nightly run without a change of the order.
+`undos` from `order_undos` by seq, every kind and channel; `returns_closed_at`. `refunded_returns` and `valued_returns` are filled as today until `old-books-removal`. The window query gets a third branch, `SELECT order_id, updated_at FROM order_undos`, so an answer brings its order into the nightly run without a change of the order. A fourth branch, `SELECT id, returns_closed_at FROM orders`, does the same for a release, which comes days after the last change of a completed order.
 
 ## Gauges and alerts
 

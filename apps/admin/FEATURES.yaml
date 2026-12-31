@@ -7426,6 +7426,26 @@ features:
         - "apps/admin/src/features/finance/goodwillActions.test.ts::names what is left and when to cancel"
     notes: "goodwill-refund (admin-finance-lookup-ui): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: admin.admin-finance-lookup-ui.payment-lookup-who-bears-the-refund
+    title: "Payment lookup: Who bears the refund"
+    persona: admin
+    priority: P1
+    summary: "Payment lookup: Who bears the refund (change order-reads-answers)"
+    entry_route: /admin/payments
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member sends the form without a choice, and then with \"Agora\""
+      - "Then the first says that the choice is missing and no call is made; the second sends the bearer AGORA, and the answer says that Agora pays the amount back to the seller"
+    tags: [order-reads-answers]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/finance/GoodwillRefundForm.test.tsx::needs a choice of who bears the refund"
+        - "apps/admin/src/features/finance/goodwillActions.test.ts::sends who bears the refund"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: admin.finance-rights-wallet-lookup-balance-and-ledger
     title: "Wallet lookup: Balance and ledger"
     persona: admin

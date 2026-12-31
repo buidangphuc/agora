@@ -27,7 +27,6 @@ var internalRPCs = []string{
 	"platform.order.v1.OrderService/GetUserObligations",
 	"platform.order.v1.OrderService/HasCompletedOrder",
 	"platform.order.v1.OrderService/ListOrderMoney",
-	"platform.order.v1.OrderService/RetryUndoBooking",
 	"platform.payment.v1.PaymentService/ChargeSellerFee",
 	"platform.payment.v1.PaymentService/GetPayoutObligations",
 	"platform.payment.v1.PaymentService/HandleProviderCallback",

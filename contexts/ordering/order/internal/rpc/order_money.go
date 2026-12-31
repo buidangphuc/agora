@@ -10,6 +10,7 @@ import (
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
@@ -97,6 +98,17 @@ func orderMoneyToProto(orders []store.OrderMoney) []*orderv1.OrderMoney {
 			TotalAmount: m.TotalAmount, XuAmount: m.XuAmount, SellerId: m.SellerID, ItemsSubtotal: m.ItemsSubtotal,
 			ShopDiscountAmount: m.ShopDiscount, PlatformDiscountAmount: m.PlatformDiscount,
 			PaidOnline: m.PaidOnline,
+		}
+		if m.ReturnsClosedAt != nil {
+			out[i].ReturnsClosedAt = timestamppb.New(*m.ReturnsClosedAt)
+		}
+		for _, u := range m.Undos {
+			out[i].Undos = append(out[i].Undos, &orderv1.UndoMoney{
+				UndoId: u.ID, Seq: u.Seq, Kind: u.Kind, Channel: u.Channel, BorneBy: u.BorneBy, BeforeValue: u.Before,
+				GoodsValue: u.Goods, ShippingValue: u.Shipping, Money: u.Money, Xu: u.Xu, PlatformVoucher: u.Voucher,
+				PlatformVoucherGoods: u.VoucherGoods, AllGoodsUndone: u.AllGoodsUndone, BookingState: u.BookingState,
+				AnswerVersion: u.AnswerVersion, MoneyState: u.MoneyState, DecidedAt: timestamppb.New(u.DecidedAt),
+			})
 		}
 		for _, ret := range m.RefundedReturns {
 			out[i].RefundedReturns = append(out[i].RefundedReturns, &orderv1.RefundedReturn{ReturnId: ret.ID, UndoId: ret.UndoID, RefundAmount: ret.Amount})

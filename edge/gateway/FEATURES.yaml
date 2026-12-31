@@ -6269,3 +6269,20 @@ features:
       unit:
         - "edge/gateway/internal/edge/cockpit_test.go::TestCockpitAdminGate"
     notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: gateway.undo-follow-up.undo-follow-up-the-gateway-does-not-repeat-the-call
+    title: "Undo follow-up: The gateway does not repeat the call"
+    persona: admin
+    priority: P1
+    summary: "Undo follow-up: The gateway does not repeat the call (change order-reads-answers)"
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When `order` answers `UNAVAILABLE` to `RetryUndoBooking` through the gateway"
+      - "Then the gateway made one attempt and passes the error on"
+    tags: [order-reads-answers]
+    status: not-testable
+    tests:
+      contract:
+        - "edge/gateway/internal/edge/write_once_test.go::TestOnlyRepeatableReadsAreRetriedOnUnavailable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."

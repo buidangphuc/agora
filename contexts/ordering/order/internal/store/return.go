@@ -22,6 +22,7 @@ var (
 	// exists but is no longer in the expected source status at the moment of the
 	// write (a lost compare-and-set).
 	ErrReturnStatusConflict = errors.New("return status changed concurrently")
+	ErrOrderCancelled       = errors.New("the order of the return is cancelled")
 	// ErrReturnExceedsRemainder is returned by CreateReturnCapped when the
 	// requested amount is above the order's returnable remainder.
 	ErrReturnExceedsRemainder = errors.New("refund amount exceeds the order's returnable remainder")
@@ -79,6 +80,9 @@ type ReturnRepository interface {
 	// ErrReturnExceedsRemainder, ErrNoReturnableRemainder or ErrOrderNotFound.
 	CreateReturnCapped(ctx context.Context, ret OrderReturn, now time.Time) (OrderReturn, error)
 	ListClosableOrders(ctx context.Context, now time.Time, limit int) ([]string, error)
+	ListClosableCancelledOrders(ctx context.Context, limit int) ([]string, error)
+	// OrderCancelledOf tells whether the order of the return is cancelled.
+	OrderCancelledOf(ctx context.Context, returnID string) (bool, error)
 	CloseReturns(ctx context.Context, orderID string, now time.Time) (bool, error)
 	GetReturn(ctx context.Context, id string) (OrderReturn, error)
 	GetReturnByOrderID(ctx context.Context, orderID string) (OrderReturn, error)
@@ -377,6 +381,7 @@ func (r *PostgresReturnRepository) ListReturnsByOrder(ctx context.Context, order
 func (r *PostgresReturnRepository) ListAutoApprovable(ctx context.Context, now time.Time, limit int) ([]OrderReturn, error) {
 	const q = `SELECT ` + returnColumns + ` FROM order_returns
 		WHERE status = $1 AND auto_approve_at IS NOT NULL AND auto_approve_at <= $2
+		  AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.id = order_returns.order_id AND o.status = 5)
 		ORDER BY auto_approve_at, id LIMIT $3`
 	return r.listDue(ctx, q, ReturnStatusPending, now, limit, "auto-approvable")
 }
@@ -384,6 +389,7 @@ func (r *PostgresReturnRepository) ListAutoApprovable(ctx context.Context, now t
 func (r *PostgresReturnRepository) ListAutoRefundable(ctx context.Context, now time.Time, limit int) ([]OrderReturn, error) {
 	const q = `SELECT ` + returnColumns + ` FROM order_returns
 		WHERE status = $1 AND auto_refund_at IS NOT NULL AND auto_refund_at <= $2
+		  AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.id = order_returns.order_id AND o.status = 5)
 		ORDER BY auto_refund_at, id LIMIT $3`
 	return r.listDue(ctx, q, ReturnStatusApproved, now, limit, "auto-refundable")
 }
@@ -430,6 +436,11 @@ func (r *PostgresReturnRepository) TransitionReturn(ctx context.Context, id stri
 	// The status condition is decided by this UPDATE itself (row lock), never by
 	// an earlier read: of concurrent transitions of one return, one wins.
 	var ret OrderReturn
+	if to == ReturnStatusApproved {
+		if err := lockLiveOrder(ctx, tx, id); err != nil {
+			return OrderReturn{}, err
+		}
+	}
 	err = pgx.ErrNoRows
 	if allowed {
 		ret, err = r.moveReturn(ctx, tx, id, from, to)
@@ -454,6 +465,33 @@ func (r *PostgresReturnRepository) TransitionReturn(ctx context.Context, id stri
 		return OrderReturn{}, fmt.Errorf("commit tx: %w", err)
 	}
 	return ret, nil
+}
+
+func lockLiveOrder(ctx context.Context, tx pgx.Tx, returnID string) error {
+	var status OrderStatus
+	err := tx.QueryRow(ctx, `SELECT status FROM orders
+		WHERE id = (SELECT order_id FROM order_returns WHERE id = $1) FOR UPDATE`, returnID).Scan(&status)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return ErrReturnNotFound
+	case err != nil:
+		return fmt.Errorf("lock order of return %q: %w", returnID, err)
+	case status == OrderStatusCancelled:
+		return ErrOrderCancelled
+	}
+	return nil
+}
+
+func (r *PostgresReturnRepository) OrderCancelledOf(ctx context.Context, returnID string) (bool, error) {
+	var cancelled bool
+	err := r.pool.QueryRow(ctx, `SELECT o.status = 5 FROM order_returns r JOIN orders o ON o.id = r.order_id WHERE r.id = $1`, returnID).Scan(&cancelled)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, ErrReturnNotFound
+	}
+	if err != nil {
+		return false, fmt.Errorf("read the order of return %q: %w", returnID, err)
+	}
+	return cancelled, nil
 }
 
 func lockReturnOrder(ctx context.Context, tx pgx.Tx, returnID string) (Order, error) {
@@ -495,6 +533,9 @@ func (r *PostgresReturnRepository) RefundReturn(ctx context.Context, id string, 
 	if err != nil {
 		return OrderReturn{}, err
 	}
+	if o.Status == OrderStatusCancelled {
+		return OrderReturn{}, ErrOrderCancelled
+	}
 	ret, err := lockReturn(ctx, tx, id)
 	if err != nil {
 		return OrderReturn{}, err
@@ -526,10 +567,13 @@ func (r *PostgresReturnRepository) RuleReturn(ctx context.Context, id string) (O
 	if err != nil {
 		return OrderReturn{}, false, err
 	}
-	switch ret.Status {
-	case ReturnStatusRefundDecided:
+	if ret.Status == ReturnStatusRefundDecided {
 		return ret, false, nil
-	case ReturnStatusRejected:
+	}
+	if o.Status == OrderStatusCancelled {
+		return OrderReturn{}, false, ErrOrderCancelled
+	}
+	if ret.Status == ReturnStatusRejected {
 		reservedGoods, reservedShipping, err := reservedAmounts(ctx, tx, o.ID, id)
 		if err != nil {
 			return OrderReturn{}, false, err

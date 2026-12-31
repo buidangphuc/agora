@@ -12,6 +12,7 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
@@ -30,17 +31,17 @@ type undoRig struct {
 func newUndoRig(t *testing.T) *undoRig {
 	t.Helper()
 	r := &undoRig{t: t, pool: pgPool(t)}
-	build := func(d store.DecidedUndo) (outbox.Row, error) {
+	build := func(d store.DecidedUndo) (outbox.Row, []byte, error) {
 		r.mu.Lock()
 		defer r.mu.Unlock()
 		if r.fail {
-			return outbox.Row{}, errors.New("boom")
+			return outbox.Row{}, nil, errors.New("boom")
 		}
 		r.decided = append(r.decided, d)
 		if r.emptyRow {
-			return outbox.Row{}, nil
+			return outbox.Row{}, []byte("x"), nil
 		}
-		return undoRow("UndoDecided", d.Undo.ID, d.Order.ID), nil
+		return undoRow("UndoDecided", d.Undo.ID, d.Order.ID), []byte("x"), nil
 	}
 	ob := newOutbox(t, r.pool)
 	r.orders = store.NewPostgresOrderRepository(r.pool, ob, store.WithUndoOutbox(build),
@@ -336,5 +337,32 @@ func TestAnOrderInsertedWithoutThePaidColumnsCanBeUndone(t *testing.T) {
 	}
 	if got := r.undone("cancelled"); got != 1000 {
 		t.Fatalf("%d undone", got)
+	}
+}
+
+func TestACancelCanBeBorneByAgora(t *testing.T) {
+	r := newUndoRig(t)
+	cod := func(o *store.Order) { o.PaymentMethod = store.CodPaymentMethod }
+	agora := store.WithCancelBearer(orderv1.UndoBearer_UNDO_BEARER_AGORA)
+	for i, tc := range []struct {
+		order   store.Order
+		options []store.StatusOption
+		bearer  orderv1.UndoBearer
+		channel orderv1.UndoChannel
+	}{
+		{r.order(true), []store.StatusOption{agora}, orderv1.UndoBearer_UNDO_BEARER_AGORA, orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER},
+		{r.order(false, cod), []store.StatusOption{agora}, orderv1.UndoBearer_UNDO_BEARER_AGORA, orderv1.UndoChannel_UNDO_CHANNEL_NONE},
+		{r.order(true), nil, orderv1.UndoBearer_UNDO_BEARER_SELLER, orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER},
+	} {
+		if _, err := r.orders.UpdateOrderStatusFrom(t.Context(), tc.order.ID, store.OrderStatusCancelled, fromPendingPaid, "", tc.options...); err != nil {
+			t.Fatal(err)
+		}
+		u := r.decided[i].Undo
+		if u.BorneBy != tc.bearer || u.Channel != tc.channel || u.Goods != 397000 || u.Shipping != 32000 {
+			t.Fatalf("undo %d = %+v", i, u)
+		}
+		if n := countRows(t, r.pool, `SELECT count(*) FROM order_undos WHERE order_id = $1 AND borne_by = $2`, tc.order.ID, enumtext.Of(tc.bearer)); n != 1 {
+			t.Fatalf("undo %d: the row does not hold %v", i, tc.bearer)
+		}
 	}
 }

@@ -11,7 +11,9 @@ import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { formatPrice } from "@/components/ui/format";
 
 import {
+  REFUND_BEARERS,
   REFUND_REASON_MAX,
+  type RefundBearer,
   isRefundPart,
   refundReasonError,
 } from "./domain/financeParams";
@@ -28,6 +30,11 @@ const AMOUNTS = [
   ["shipping", "Phí vận chuyển (đồng)"],
 ] as const;
 
+const BEARERS: Record<RefundBearer, string> = {
+  seller: "Người bán",
+  agora: "Agora",
+};
+
 const amountOf = (text: string) =>
   /^\d+$/.test(text.trim()) ? Number(text.trim()) : Number.NaN;
 
@@ -36,6 +43,8 @@ export function GoodwillRefundForm({ orderId }: { orderId: string }) {
   const [confirming, setConfirming] = useState(false);
   const [amounts, setAmounts] = useState({ goods: "0", shipping: "0" });
   const [note, setNote] = useState("");
+  const [bearer, setBearer] = useState<RefundBearer | null>(null);
+  const [bearerError, setBearerError] = useState("");
   const [amountError, setAmountError] = useState("");
   const [noteError, setNoteError] = useState("");
   const [error, setError] = useState("");
@@ -50,6 +59,8 @@ export function GoodwillRefundForm({ orderId }: { orderId: string }) {
     setConfirming(false);
     setAmounts({ goods: "0", shipping: "0" });
     setNote("");
+    setBearer(null);
+    setBearerError("");
     setAmountError("");
     setNoteError("");
     setError("");
@@ -68,17 +79,26 @@ export function GoodwillRefundForm({ orderId }: { orderId: string }) {
     const wrongNote = refundReasonError(note) ?? "";
     setAmountError(wrongAmount);
     setNoteError(wrongNote);
-    if (!wrongAmount && !wrongNote) {
+    const wrongBearer = bearer ? "" : "Vui lòng chọn người chịu khoản hoàn.";
+    setBearerError(wrongBearer);
+    if (!wrongAmount && !wrongNote && !wrongBearer) {
       setError("");
       setConfirming(true);
     }
   }
 
   async function submit() {
-    if (pending || refundId === null) return;
+    if (pending || refundId === null || bearer === null) return;
     setError("");
     const result = await run(() =>
-      createGoodwillRefundAction(orderId, refundId, goods, shipping, note),
+      createGoodwillRefundAction(
+        orderId,
+        refundId,
+        goods,
+        shipping,
+        note,
+        bearer,
+      ),
     );
     if (!result.ok) {
       setError(NO_ANSWER);
@@ -102,7 +122,7 @@ export function GoodwillRefundForm({ orderId }: { orderId: string }) {
         onClose={close}
         size="sm"
         title="Hoàn tiền thiện chí"
-        description="Tiền hoàn do người bán chịu."
+        description="Hoàn tiền hàng và phí vận chuyển cho người mua."
         footer={
           confirming ? (
             <>
@@ -132,7 +152,8 @@ export function GoodwillRefundForm({ orderId }: { orderId: string }) {
             <p>
               Hoàn <strong>{formatPrice(goods)}</strong> tiền hàng và{" "}
               <strong>{formatPrice(shipping)}</strong> phí vận chuyển cho người
-              mua? Thao tác không hoàn tác được.
+              mua? Người chịu khoản hoàn: {bearer ? BEARERS[bearer] : ""}. Thao
+              tác không hoàn tác được.
             </p>
           ) : (
             <>
@@ -160,6 +181,32 @@ export function GoodwillRefundForm({ orderId }: { orderId: string }) {
               {amountError ? (
                 <p id={`${id}-amount-error`} className="text-sm text-danger">
                   {amountError}
+                </p>
+              ) : null}
+              <fieldset
+                className="flex gap-4 text-sm"
+                aria-describedby={
+                  bearerError ? `${id}-bearer-error` : undefined
+                }
+              >
+                <legend className="text-xs">Ai chịu khoản hoàn này?</legend>
+                {REFUND_BEARERS.map((value) => (
+                  <label key={value} className="flex items-center gap-1">
+                    <input
+                      type="radio"
+                      name={`${id}-bearer`}
+                      value={value}
+                      required
+                      checked={bearer === value}
+                      onChange={() => setBearer(value)}
+                    />
+                    {BEARERS[value]}
+                  </label>
+                ))}
+              </fieldset>
+              {bearerError ? (
+                <p id={`${id}-bearer-error`} className="text-sm text-danger">
+                  {bearerError}
                 </p>
               ) : null}
               <div className="flex flex-col gap-1">

@@ -26,7 +26,7 @@ This is the half of step M4 of `plans/money-flows/plan.md` that belongs to `orde
 - `order-dispute-refund`, `return-refund-settlement`: a cancelled order.
 - `order-user-obligations`, `identity-account-deletion`: open refunds.
 - `order-service-runtime`: the second event of the payment consumer.
-- `money-reconciliation`: `ListOrderMoney` names every undo.
+- `money-reconciliation`: `ListOrderMoney` names every undo and the release of an order, and both bring the order into the period.
 
 ## Impact
 

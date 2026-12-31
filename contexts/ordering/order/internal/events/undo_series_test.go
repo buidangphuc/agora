@@ -129,7 +129,7 @@ func (r *seriesRun) decide(ask store.UndoAsk) {
 	}
 	d.Undo.Seq = int32(len(r.undos) + 1)
 	d.Undo.DecidedAt = r.paidAt.Add(time.Duration(d.Undo.Seq) * 24 * time.Hour)
-	row, err := events.BuildUndoDecidedOutboxRow(d)
+	row, _, err := events.BuildUndoDecidedOutboxRow(d)
 	if err != nil {
 		r.t.Fatal(err)
 	}

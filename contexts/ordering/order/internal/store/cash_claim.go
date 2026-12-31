@@ -105,9 +105,10 @@ func (r *PostgresReturnRepository) moveCash(ctx context.Context, returnID string
 	u.MoneyState = move.to
 	if err := tx.QueryRow(ctx, `UPDATE order_undos SET money_state = $2, money_state_at = now(),
 			cash_reported_at = CASE WHEN $3 THEN now() ELSE cash_reported_at END,
-			cash_close_note = CASE WHEN $4 = '' THEN cash_close_note ELSE $4 END
+			cash_close_note = CASE WHEN $4 = '' THEN cash_close_note ELSE $4 END,
+			next_ask_at = CASE WHEN $2 = 'cash_done' AND booking_state = 'booked' AND borne_by = 'agora' THEN $5::timestamptz ELSE next_ask_at END
 		WHERE id = $1 RETURNING money_state_at, cash_reported_at`,
-		u.ID, enumtext.Of(u.MoneyState), move.reported, move.note).Scan(&u.MoneyStateAt, &u.CashReportedAt); err != nil {
+		u.ID, enumtext.Of(u.MoneyState), move.reported, move.note, time.Now().Add(askAgainAfter)).Scan(&u.MoneyStateAt, &u.CashReportedAt); err != nil {
 		return OrderReturn{}, fmt.Errorf("move the cash of return %q: %w", returnID, err)
 	}
 	if err := tx.QueryRow(ctx, `UPDATE order_returns SET updated_at = now() WHERE id = $1 RETURNING updated_at`, returnID).Scan(&ret.UpdatedAt); err != nil {

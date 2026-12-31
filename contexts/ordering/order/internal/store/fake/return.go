@@ -61,6 +61,28 @@ func (r *InMemoryReturnRepository) ListClosableOrders(context.Context, time.Time
 	return nil, nil
 }
 
+func (r *InMemoryReturnRepository) ListClosableCancelledOrders(context.Context, int) ([]string, error) {
+	return nil, nil
+}
+
+func (r *InMemoryReturnRepository) OrderCancelledOf(ctx context.Context, returnID string) (bool, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	ret, ok := r.returns[returnID]
+	if !ok {
+		return false, store.ErrReturnNotFound
+	}
+	return r.cancelled(ctx, ret.OrderID), nil
+}
+
+func (r *InMemoryReturnRepository) cancelled(ctx context.Context, orderID string) bool {
+	if r.orderSource == nil {
+		return false
+	}
+	o, err := r.orderSource.GetOrder(ctx, orderID)
+	return err == nil && o.Status == store.OrderStatusCancelled
+}
+
 func (r *InMemoryReturnRepository) CloseReturns(context.Context, string, time.Time) (bool, error) {
 	return false, nil
 }
@@ -159,13 +181,16 @@ func (r *InMemoryReturnRepository) ListReturnsByOrder(_ context.Context, orderID
 	return res, nil
 }
 
-func (r *InMemoryReturnRepository) TransitionReturn(_ context.Context, id string, from, to store.ReturnStatus, _ orderv1.UndoActor) (store.OrderReturn, error) {
+func (r *InMemoryReturnRepository) TransitionReturn(ctx context.Context, id string, from, to store.ReturnStatus, _ orderv1.UndoActor) (store.OrderReturn, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
 	ret, ok := r.returns[id]
 	if !ok {
 		return store.OrderReturn{}, store.ErrReturnNotFound
+	}
+	if to == store.ReturnStatusApproved && r.cancelled(ctx, ret.OrderID) {
+		return store.OrderReturn{}, store.ErrOrderCancelled
 	}
 	allowed := from == store.ReturnStatusPending && (to == store.ReturnStatusApproved || to == store.ReturnStatusRejected) ||
 		from == store.ReturnStatusApproved && to == store.ReturnStatusRejected
@@ -182,6 +207,9 @@ func (r *InMemoryReturnRepository) RefundReturn(ctx context.Context, id string, 
 	if !ok {
 		return store.OrderReturn{}, store.ErrReturnNotFound
 	}
+	if r.cancelled(ctx, ret.OrderID) {
+		return store.OrderReturn{}, store.ErrOrderCancelled
+	}
 	if ret.Status != store.ReturnStatusApproved {
 		return store.OrderReturn{}, store.ErrReturnStatusConflict
 	}
@@ -195,10 +223,13 @@ func (r *InMemoryReturnRepository) RuleReturn(ctx context.Context, id string) (s
 	if !ok {
 		return store.OrderReturn{}, false, store.ErrReturnNotFound
 	}
-	switch ret.Status {
-	case store.ReturnStatusRefundDecided:
+	if ret.Status == store.ReturnStatusRefundDecided {
 		return ret, false, nil
-	case store.ReturnStatusRejected:
+	}
+	if r.cancelled(ctx, ret.OrderID) {
+		return store.OrderReturn{}, false, store.ErrOrderCancelled
+	}
+	if ret.Status == store.ReturnStatusRejected {
 		if r.orderSource != nil {
 			o, err := r.orderSource.GetOrder(ctx, ret.OrderID)
 			if err != nil {
@@ -408,18 +439,18 @@ func (r *InMemoryReturnRepository) ClearXuOwed(_ context.Context, undoID string)
 }
 
 // ListAutoApprovable: PENDING returns with auto_approve_at <= now, oldest first.
-func (r *InMemoryReturnRepository) ListAutoApprovable(_ context.Context, now time.Time, limit int) ([]store.OrderReturn, error) {
-	return r.due(store.ReturnStatusPending, now, limit, func(ret store.OrderReturn) *time.Time { return ret.AutoApproveAt }), nil
+func (r *InMemoryReturnRepository) ListAutoApprovable(ctx context.Context, now time.Time, limit int) ([]store.OrderReturn, error) {
+	return r.due(ctx, store.ReturnStatusPending, now, limit, func(ret store.OrderReturn) *time.Time { return ret.AutoApproveAt }), nil
 }
 
-func (r *InMemoryReturnRepository) ListAutoRefundable(_ context.Context, now time.Time, limit int) ([]store.OrderReturn, error) {
-	return r.due(store.ReturnStatusApproved, now, limit, func(ret store.OrderReturn) *time.Time { return ret.AutoRefundAt }), nil
+func (r *InMemoryReturnRepository) ListAutoRefundable(ctx context.Context, now time.Time, limit int) ([]store.OrderReturn, error) {
+	return r.due(ctx, store.ReturnStatusApproved, now, limit, func(ret store.OrderReturn) *time.Time { return ret.AutoRefundAt }), nil
 }
 
-func (r *InMemoryReturnRepository) due(status store.ReturnStatus, now time.Time, limit int, deadline func(store.OrderReturn) *time.Time) []store.OrderReturn {
+func (r *InMemoryReturnRepository) due(ctx context.Context, status store.ReturnStatus, now time.Time, limit int, deadline func(store.OrderReturn) *time.Time) []store.OrderReturn {
 	res := r.filter(func(ret store.OrderReturn) bool {
 		at := deadline(ret)
-		return ret.Status == status && at != nil && !at.After(now)
+		return ret.Status == status && at != nil && !at.After(now) && !r.cancelled(ctx, ret.OrderID)
 	})
 	sort.Slice(res, func(i, j int) bool {
 		if a, b := deadline(res[i]), deadline(res[j]); !a.Equal(*b) {

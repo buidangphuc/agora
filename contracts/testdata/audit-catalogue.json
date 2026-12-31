@@ -16,6 +16,7 @@
     "order.force_fail",
     "order.goodwill_refund",
     "order.staff_view",
+    "order.undo_retry",
     "parcel.move",
     "payment.refund_resolve",
     "payment.resolve_payout",

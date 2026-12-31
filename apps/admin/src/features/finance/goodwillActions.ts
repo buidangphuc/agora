@@ -14,6 +14,8 @@ import { requirePermission } from "@/lib/gateway/permission";
 
 import {
   PAYMENTS_PATH,
+  type RefundBearer,
+  isRefundBearer,
   isRefundId,
   isRefundPart,
   refundReasonError,
@@ -26,6 +28,7 @@ export type GoodwillRefundActionResult =
 const PERM = "Bạn không có quyền thực hiện thao tác này.";
 const INVALID = "Dữ liệu không hợp lệ; chưa hoàn tiền.";
 const ACCEPTED = "Đã chấp nhận hoàn tiền.";
+const PAID_BY_AGORA = "Agora bù cho người bán số tiền này.";
 const BOOKED_LATER = "Khoản hoàn hiện ở đây khi hệ thống thanh toán ghi nhận.";
 
 function acceptedText(
@@ -52,7 +55,6 @@ const FAILED: Record<Failure, string> = {
   not_refundable: "Người mua chưa trả tiền cho đơn này, hoặc đơn đã hủy.",
   id_taken:
     "Yêu cầu này đã được ghi nhận với số tiền khác. Hãy đóng biểu mẫu và kiểm tra lại.",
-  bearer: "Chưa thể chọn Agora chịu khoản hoàn này.",
   refused: "Đơn hàng không còn hoàn được khoản này. Hãy kiểm tra lại đơn.",
   invalid: INVALID,
   not_found: "Không tìm thấy đơn hàng này.",
@@ -67,7 +69,6 @@ const STALE: readonly Failure[] = [
   "cancel_instead",
   "not_refundable",
   "id_taken",
-  "bearer",
   "refused",
 ];
 
@@ -77,6 +78,7 @@ export async function createGoodwillRefundAction(
   goods: number,
   shipping: number,
   note: string,
+  bearer: RefundBearer,
 ): Promise<GoodwillRefundActionResult> {
   const { principal, allowed } = requirePermission("payment.refund");
   const back =
@@ -91,7 +93,8 @@ export async function createGoodwillRefundAction(
     !isRefundPart(goods) ||
     !isRefundPart(shipping) ||
     goods + shipping === 0 ||
-    typeof note !== "string"
+    typeof note !== "string" ||
+    !isRefundBearer(bearer)
   ) {
     return { ok: false, error: INVALID };
   }
@@ -104,6 +107,7 @@ export async function createGoodwillRefundAction(
     goods,
     shipping,
     note.trim(),
+    bearer,
   );
   if (res.status === "unauthenticated") return redirectGuestToLogin(back);
   const reload = () => {
@@ -112,9 +116,13 @@ export async function createGoodwillRefundAction(
   };
   if (res.status === "ok") {
     reload();
+    const accepted = acceptedText(
+      principal.scopes.includes("return.view"),
+      res.cash,
+    );
     return {
       ok: true,
-      message: acceptedText(principal.scopes.includes("return.view"), res.cash),
+      message: bearer === "agora" ? `${accepted} ${PAID_BY_AGORA}` : accepted,
     };
   }
   if (res.status === "above_rest") {

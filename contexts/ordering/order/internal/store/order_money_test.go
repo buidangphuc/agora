@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
 func TestPagingLosesNoOrderWithAnEqualTime(t *testing.T) {
@@ -102,6 +103,48 @@ func TestOrderMoneyHasThePartsThatPaymentCompares(t *testing.T) {
 	if got, err = r.orders.OrderMoneyByIDs(r.ctx, []string{o.ID}); err != nil || !got[0].PaidOnline {
 		t.Errorf("a paid order = %+v, %v; want it paid online", got, err)
 	}
+
+	u := newUndoRig(t)
+	placed := u.order(true)
+	ret := u.approved(placed, 10000)
+	decided := u.decide(ret.ID)
+	u.pendingReturn(placed, 5000)
+	goodwill := u.mustGoodwill(placed.ID, uid("g"), 20000, 0)
+	if err := u.cancel(placed.ID); err != nil {
+		t.Fatal(err)
+	}
+	mustExec(t, u.pool, `UPDATE order_undos SET booking_state = 'booked', answer_version = 3 WHERE id = $1`, goodwill.ID)
+	read, err := u.orders.OrderMoneyByIDs(t.Context(), []string{placed.ID})
+	if err != nil || len(read) != 1 {
+		t.Fatalf("money = %v, %v", read, err)
+	}
+	undos := read[0].Undos
+	if len(undos) != 3 || undos[0].ID != decided.ID || undos[1].ID != goodwill.ID || undos[2].ID != "cancel:"+placed.ID || read[0].ReturnsClosedAt != nil {
+		t.Fatalf("undos = %+v, closed at %v", undos, read[0].ReturnsClosedAt)
+	}
+	for i, want := range []store.Undo{decided, goodwill} {
+		got := undos[i]
+		if got.Seq != want.Seq || got.Kind != want.Kind || got.Channel != want.Channel || got.BorneBy != want.BorneBy || got.Before != want.Before ||
+			got.Goods != want.Goods || got.Shipping != want.Shipping || got.Money != want.Money || got.Xu != want.Xu || got.Voucher != want.Voucher ||
+			got.VoucherGoods != want.VoucherGoods || got.AllGoodsUndone != want.AllGoodsUndone || got.MoneyState != want.MoneyState || got.DecidedAt.IsZero() {
+			t.Errorf("undo %d = %+v, want %+v", i, got, want)
+		}
+	}
+	if undos[0].BookingState != paymentv1.UndoBookingState_UNDO_BOOKING_STATE_WAITING || undos[0].AnswerVersion != 0 ||
+		undos[1].BookingState != bookedBooking || undos[1].AnswerVersion != 3 || !undos[2].AllGoodsUndone {
+		t.Errorf("states = %+v", undos)
+	}
+	var value int64
+	for _, got := range undos {
+		value += got.Goods + got.Shipping
+	}
+	if value != placed.Value() {
+		t.Errorf("undos take %d of %d", value, placed.Value())
+	}
+	mustExec(t, u.pool, `UPDATE orders SET returns_closed_at = now() WHERE id = $1`, placed.ID)
+	if read, err = u.orders.OrderMoneyByIDs(t.Context(), []string{placed.ID}); err != nil || read[0].ReturnsClosedAt == nil {
+		t.Fatalf("released order = %+v, %v", read, err)
+	}
 }
 
 func TestARefundedReturnNamesItsUndo(t *testing.T) {
@@ -188,5 +231,76 @@ func TestOrderMoneyListsTheGoodwillRefunds(t *testing.T) {
 	wantValued := []store.ValuedReturn{{ID: claim.ReturnID, Xu: claim.Xu, Voucher: claim.Voucher}}
 	if !slices.Equal(by[cash.ID].ValuedReturns, wantValued) || len(by[cash.ID].RefundedReturns) != 0 {
 		t.Fatalf("cash = %+v", by[cash.ID])
+	}
+}
+
+func TestAnAnswerBringsItsOrderIntoThePeriod(t *testing.T) {
+	r := newUndoRig(t)
+	o := r.order(true)
+	ret := r.approved(o, 10000)
+	u := r.decide(ret.ID)
+	now := time.Now().Truncate(time.Microsecond)
+	old := now.Add(-240 * time.Hour)
+	mustExec(t, r.pool, `UPDATE orders SET updated_at = $2 WHERE id = $1`, o.ID, old)
+	mustExec(t, r.pool, `UPDATE order_returns SET updated_at = $2 WHERE order_id = $1`, o.ID, old)
+	mustExec(t, r.pool, `UPDATE order_undos SET updated_at = $2 WHERE order_id = $1`, o.ID, old)
+	inPeriod := func() []string {
+		t.Helper()
+		page, err := r.orders.ListOrderMoney(t.Context(), now.Add(-time.Hour), now.Add(time.Hour), store.OrderMoneyCursor{}, 100)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var ids []string
+		for _, m := range page {
+			ids = append(ids, m.OrderID)
+		}
+		return ids
+	}
+	if got := inPeriod(); len(got) != 0 {
+		t.Fatalf("before the answer: %v", got)
+	}
+	r.answer(store.UndoAnswer{UndoID: u.ID, OrderID: o.ID, Version: 1, Booking: bookedBooking}, now)
+	if got := inPeriod(); !slices.Equal(got, []string{o.ID}) {
+		t.Fatalf("after the answer: %v", got)
+	}
+	var updated time.Time
+	if err := r.pool.QueryRow(t.Context(), `SELECT updated_at FROM orders WHERE id = $1`, o.ID).Scan(&updated); err != nil || !updated.Equal(old) {
+		t.Fatalf("orders.updated_at = %v, %v", updated, err)
+	}
+}
+
+func TestAReleaseBringsItsOrderIntoThePeriod(t *testing.T) {
+	r := newUndoRig(t)
+	o := r.codCompleted()
+	now := time.Now().Truncate(time.Microsecond)
+	old := now.Add(-240 * time.Hour)
+	mustExec(t, r.pool, `UPDATE orders SET updated_at = $2, return_window_ends_at = $2 WHERE id = $1`, o.ID, old)
+	inPeriod := func(from, to time.Time) []string {
+		t.Helper()
+		page, err := r.orders.ListOrderMoney(t.Context(), from, to, store.OrderMoneyCursor{}, 100)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var ids []string
+		for _, m := range page {
+			ids = append(ids, m.OrderID)
+		}
+		return ids
+	}
+	if got := inPeriod(now.Add(-time.Hour), now.Add(time.Hour)); len(got) != 0 {
+		t.Fatalf("before the release: %v", got)
+	}
+	if released, err := r.returns.CloseReturns(t.Context(), o.ID, now); err != nil || !released {
+		t.Fatalf("CloseReturns = %v, %v", released, err)
+	}
+	if got := inPeriod(now.Add(-time.Hour), now.Add(time.Hour)); !slices.Equal(got, []string{o.ID}) {
+		t.Fatalf("after the release: %v", got)
+	}
+	if got := inPeriod(old.Add(-time.Hour), now.Add(time.Hour)); !slices.Equal(got, []string{o.ID}) {
+		t.Fatalf("period of the change and the release: %v", got)
+	}
+	var updated time.Time
+	if err := r.pool.QueryRow(t.Context(), `SELECT updated_at FROM orders WHERE id = $1`, o.ID).Scan(&updated); err != nil || !updated.Equal(old) {
+		t.Fatalf("orders.updated_at = %v, %v", updated, err)
 	}
 }

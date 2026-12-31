@@ -43,6 +43,7 @@ type UndoAsk struct {
 	Actor    orderv1.UndoActor
 	Return   *OrderReturn
 	Goodwill *Goodwill
+	BorneBy  orderv1.UndoBearer
 }
 
 // Before is what stands in the way of an undo: the open returns, and whether an earlier undo closed the goods.
@@ -59,7 +60,7 @@ type DecidedUndo struct {
 	ReturnReason                               orderv1.ReturnReason
 }
 
-type UndoOutboxBuilder func(DecidedUndo) (outbox.Row, error)
+type UndoOutboxBuilder func(DecidedUndo) (outbox.Row, []byte, error)
 
 func WithUndoOutbox(b UndoOutboxBuilder) OrderRepoOption {
 	return func(c *orderRepoConfig) { c.undoOutbox = b }
@@ -96,7 +97,7 @@ func PlanUndo(o Order, ask UndoAsk, before Before) (DecidedUndo, error) {
 	u := Undo{
 		ID: "cancel:" + o.ID, OrderID: o.ID, Kind: orderv1.UndoKind_UNDO_KIND_CANCEL, Actor: ask.Actor,
 		Before: o.UndoneGoods + o.UndoneShipping, MoneyStateAt: now, DecidedAt: now,
-		BorneBy: orderv1.UndoBearer_UNDO_BEARER_SELLER,
+		BorneBy: bearerOrSeller(ask.BorneBy),
 	}
 	d := DecidedUndo{Order: o}
 	calcAsk := undocalc.Ask{Cancel: true}
@@ -161,6 +162,13 @@ func PlanUndo(o Order, ask UndoAsk, before Before) (DecidedUndo, error) {
 	return d, nil
 }
 
+func bearerOrSeller(b orderv1.UndoBearer) orderv1.UndoBearer {
+	if b == orderv1.UndoBearer_UNDO_BEARER_UNSPECIFIED {
+		return orderv1.UndoBearer_UNDO_BEARER_SELLER
+	}
+	return b
+}
+
 type undoWriter struct {
 	outbox *outbox.Store
 	build  UndoOutboxBuilder
@@ -200,19 +208,23 @@ func (w undoWriter) decideUndo(ctx context.Context, tx pgx.Tx, o Order, ask Undo
 		note = ask.Goodwill.Note
 	}
 	if err := tx.QueryRow(ctx, `INSERT INTO order_undos (id, order_id, seq, kind, return_id, actor, channel, before_value, value,
-			goods_value, shipping_value, money, xu, platform_voucher, all_goods_undone, money_state, money_state_at, dispute_from, xu_owed, decided_at, borne_by, note)
-		SELECT $1, $2, COALESCE(MAX(seq), 0) + 1, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21
+			goods_value, shipping_value, money, xu, platform_voucher, all_goods_undone, money_state, money_state_at, dispute_from, xu_owed, decided_at, borne_by, note, platform_voucher_goods, next_ask_at)
+		SELECT $1, $2, COALESCE(MAX(seq), 0) + 1, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23
 		FROM order_undos WHERE order_id = $2 RETURNING seq`,
 		u.ID, o.ID, enumtext.Of(u.Kind), returnID, enumtext.Of(u.Actor), enumtext.Of(u.Channel), u.Before, u.Value,
-		u.Goods, u.Shipping, u.Money, u.Xu, u.Voucher, u.AllGoodsUndone, enumtext.Of(u.MoneyState), u.MoneyStateAt, u.DisputeFrom, u.XuOwed, u.DecidedAt, enumtext.Of(u.BorneBy), note).Scan(&u.Seq); err != nil {
+		u.Goods, u.Shipping, u.Money, u.Xu, u.Voucher, u.AllGoodsUndone, enumtext.Of(u.MoneyState), u.MoneyStateAt, u.DisputeFrom, u.XuOwed, u.DecidedAt, enumtext.Of(u.BorneBy), note,
+		u.VoucherGoods, u.DecidedAt.Add(askAgainAfter)).Scan(&u.Seq); err != nil {
 		return DecidedUndo{}, fmt.Errorf("insert undo %q: %w", u.ID, err)
 	}
 	if w.build == nil {
 		return d, nil
 	}
-	row, err := w.build(d)
+	row, body, err := w.build(d)
 	if err != nil {
 		return DecidedUndo{}, fmt.Errorf("build undo decided outbox row: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `UPDATE order_undos SET decided_event = $2 WHERE id = $1`, u.ID, body); err != nil {
+		return DecidedUndo{}, fmt.Errorf("keep the event of undo %q: %w", u.ID, err)
 	}
 	if err := w.outbox.EnqueueTx(ctx, tx, row); err != nil {
 		return DecidedUndo{}, err

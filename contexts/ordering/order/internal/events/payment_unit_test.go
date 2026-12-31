@@ -245,3 +245,7 @@ func TestPaymentIsProcessedWhenOnlyTheVoucherStateClearFails(t *testing.T) {
 		t.Fatalf("processed events = %v, want evt-1", ledger.marked)
 	}
 }
+
+func (s *scriptedOrders) ApplyUndoAnswer(context.Context, store.UndoAnswer, time.Time) (bool, error) {
+	return false, nil
+}

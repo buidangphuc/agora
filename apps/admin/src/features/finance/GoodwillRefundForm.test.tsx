@@ -36,6 +36,9 @@ const fill = (goods: string, shipping: string, note: string) => {
   type(/Lý do/, note);
 };
 
+const choose = (name: string) =>
+  fireEvent.click(screen.getByRole("radio", { name, hidden: true }));
+
 const sentIds = () =>
   vi.mocked(createGoodwillRefundAction).mock.calls.map((c) => c[1]);
 
@@ -54,6 +57,7 @@ describe("GoodwillRefundForm", () => {
     expect(screen.getByLabelText(/Tiền hàng/)).toHaveValue("0");
     expect(screen.getByLabelText(/Phí vận chuyển/)).toHaveValue("0");
     fill("100000", "32000", "Hàng lỗi");
+    choose("Người bán");
     await press("Hoàn tiền");
     expect(screen.getByRole("dialog")).toHaveTextContent("₫100.000");
     expect(screen.getByRole("dialog")).toHaveTextContent("₫32.000");
@@ -71,6 +75,7 @@ describe("GoodwillRefundForm", () => {
 
     await press("Hoàn tiền");
     fill("100000", "0", "Hàng lỗi");
+    choose("Người bán");
     await press("Hoàn tiền");
     await press("Xác nhận hoàn tiền");
 
@@ -85,7 +90,55 @@ describe("GoodwillRefundForm", () => {
       100000,
       32000,
       "Hàng lỗi",
+      "seller",
     );
+  });
+
+  it("needs a choice of who bears the refund", async () => {
+    vi.mocked(createGoodwillRefundAction).mockResolvedValue({
+      ok: true,
+      message: ACCEPTED,
+    });
+    render(<GoodwillRefundForm orderId="o1" />);
+    await press("Hoàn tiền");
+    expect(
+      screen.getByRole("group", {
+        name: "Ai chịu khoản hoàn này?",
+        hidden: true,
+      }),
+    ).toBeTruthy();
+    for (const radio of screen.getAllByRole("radio", { hidden: true })) {
+      expect(radio).not.toBeChecked();
+    }
+    fill("1000", "0", "Hàng lỗi");
+    await press("Hoàn tiền");
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      "Vui lòng chọn người chịu khoản hoàn.",
+    );
+    expect(
+      screen.queryByRole("button", { name: "Xác nhận hoàn tiền" }),
+    ).toBeNull();
+    expect(createGoodwillRefundAction).not.toHaveBeenCalled();
+
+    choose("Agora");
+    await press("Hoàn tiền");
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      "Người chịu khoản hoàn: Agora.",
+    );
+    await press("Xác nhận hoàn tiền");
+    expect(createGoodwillRefundAction).toHaveBeenCalledWith(
+      "o1",
+      expect.any(String),
+      1000,
+      0,
+      "Hàng lỗi",
+      "agora",
+    );
+
+    await press("Hoàn tiền");
+    for (const radio of screen.getAllByRole("radio", { hidden: true })) {
+      expect(radio).not.toBeChecked();
+    }
   });
 
   it("refuses a wrong amount or an empty note", async () => {

@@ -17,6 +17,7 @@ import (
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/flags"
 	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
@@ -684,4 +685,20 @@ func (m *mockOrderServiceRepo) ClearFlashReleaseOwed(context.Context, string) er
 func (m *mockOrderServiceRepo) ShipOrder(ctx context.Context, id string, from []store.OrderStatus, s store.Shipment) (store.Order, store.Shipment, error) {
 	o, err := m.UpdateOrderStatusFrom(ctx, id, store.OrderStatusShipped, from, s.TrackingCode)
 	return o, s, err
+}
+
+func (*mockOrderServiceRepo) ApplyUndoAnswer(context.Context, store.UndoAnswer, time.Time) (bool, error) {
+	return false, nil
+}
+
+func (*mockOrderServiceRepo) AskUndosAgain(context.Context, time.Time, int) (int, error) {
+	return 0, nil
+}
+
+func (*mockOrderServiceRepo) GetUndoState(context.Context, string) (store.UndoState, error) {
+	return store.UndoState{}, store.ErrUndoNotFound
+}
+
+func (*mockOrderServiceRepo) RetryUndo(context.Context, string, time.Time) (paymentv1.UndoBookingState, error) {
+	return 0, store.ErrUndoNotFound
 }
