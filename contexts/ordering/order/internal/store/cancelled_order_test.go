@@ -65,8 +65,8 @@ func TestACancelledOrderTakesNoMoreReturns(t *testing.T) {
 	}
 	for _, ret := range []store.OrderReturn{pending, approved} {
 		from := r.returnStatus(ret.ID)
-		if _, err := r.returns.TransitionReturn(ctx, ret.ID, from, store.ReturnStatusRejected, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
-			t.Fatalf("reject from %v: %v", from, err)
+		if _, err := r.returns.TransitionReturn(ctx, ret.ID, from, store.ReturnStatusRejected, orderv1.UndoActor_UNDO_ACTOR_SELLER); !errors.Is(err, store.ErrReturnStatusConflict) {
+			t.Fatalf("reject from %v = %v, want ErrReturnStatusConflict", from, err)
 		}
 	}
 }

@@ -24,6 +24,14 @@ func TestRunSweepCompletesAShippedOrderLeftPastTheConfiguredWindow(t *testing.T)
 		&orderv1.UpdateOrderStatusRequest{Id: o.ID, Status: orderv1.OrderStatus_ORDER_STATUS_SHIPPED, TrackingNumber: "TRK-1"}); err != nil {
 		t.Fatalf("ship the order: %v", err)
 	}
+	orders := store.NewPostgresOrderRepository(seed.pool, nil, store.WithAutoCompleteAfter(time.Second))
+	shipped, err := orders.GetOrder(t.Context(), o.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if marked, err := orders.MarkDelivered(t.Context(), o.ID, shipped.TrackingNumber, time.Now()); err != nil || !marked {
+		t.Fatalf("deliver the order: %v, %v", marked, err)
+	}
 	testkit.Eventually(t, 10*time.Second, func() bool {
 		got, err := client.GetOrder(userContext(t, "b"), &orderv1.GetOrderRequest{Id: o.ID})
 		return err == nil && got.GetOrder().GetStatus() == orderv1.OrderStatus_ORDER_STATUS_COMPLETED

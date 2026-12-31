@@ -17,6 +17,7 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/order"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/rpc"
+	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store/fake"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
@@ -99,6 +100,12 @@ func principalCtx(t *testing.T, userID string) (context.Context, context.CancelF
 
 func setupServer(t *testing.T) (orderv1.CartServiceClient, orderv1.OrderServiceClient, *mockDomainClient) {
 	t.Helper()
+	cart, orders, domain, _ := setupServerWithStore(t)
+	return cart, orders, domain
+}
+
+func setupServerWithStore(t *testing.T) (orderv1.CartServiceClient, orderv1.OrderServiceClient, *mockDomainClient, store.OrderRepository) {
+	t.Helper()
 	logger := discardLogger()
 
 	cartRepo := fake.NewInMemoryCartRepository()
@@ -172,7 +179,7 @@ func setupServer(t *testing.T) (orderv1.CartServiceClient, orderv1.OrderServiceC
 	}
 	t.Cleanup(func() { _ = conn.Close() })
 
-	return orderv1.NewCartServiceClient(conn), orderv1.NewOrderServiceClient(conn), domain
+	return orderv1.NewCartServiceClient(conn), orderv1.NewOrderServiceClient(conn), domain, orderRepo
 }
 
 func TestCartAndCheckout_MultiVendor(t *testing.T) {
@@ -263,7 +270,7 @@ func TestCartAndCheckout_MultiVendor(t *testing.T) {
 }
 
 func TestShipmentAndRMA_E2E(t *testing.T) {
-	cartClient, orderClient, _ := setupServer(t)
+	cartClient, orderClient, _, orders := setupServerWithStore(t)
 
 	buyerCtx, buyerCancel := principalCtx(t, "buyer-1")
 	defer buyerCancel()
@@ -324,13 +331,10 @@ func TestShipmentAndRMA_E2E(t *testing.T) {
 		t.Fatalf("expected 1 checkpoint, got %d", len(trackResp.GetShipment().GetCheckpoints()))
 	}
 
-	// 4. Seller completes the order (buyers cannot drive status)
-	_, err = orderClient.UpdateOrderStatus(sellerCtx, &orderv1.UpdateOrderStatusRequest{
-		Id:     orderID,
-		Status: orderv1.OrderStatus_ORDER_STATUS_COMPLETED,
-	})
-	if err != nil {
-		t.Fatalf("UpdateOrderStatus to COMPLETED: %v", err)
+	// 4. The parcel arrives and the buyer confirms the receipt
+	deliver(t, orders, orderID)
+	if _, err = orderClient.ConfirmReceipt(buyerCtx, &orderv1.ConfirmReceiptRequest{Id: orderID}); err != nil {
+		t.Fatalf("ConfirmReceipt: %v", err)
 	}
 
 	// 5. Buyer requests return / refund (RMA)

@@ -144,6 +144,10 @@ func (r *settleRig) place(t *testing.T, st store.OrderStatus, method int32, mut 
 		TotalAmount: 5000, Currency: "VND", VoucherCode: "V", CheckoutID: "chk_1",
 		Items: []store.OrderItem{{ListingID: "lst_1", Quantity: 1, UnitPrice: 5000}},
 	}
+	if st == store.OrderStatusShipped {
+		delivered := time.Now()
+		o.DeliveredAt = &delivered
+	}
 	for _, m := range mut {
 		m(&o)
 	}
@@ -184,18 +188,6 @@ func TestConfirmReceiptCommitsCODVouchers(t *testing.T) {
 	}
 	if s := r.get(t, o.ID).VoucherSettleState; s != store.VoucherSettleNone {
 		t.Fatalf("state after a successful inline commit = %d, want 0", s)
-	}
-}
-
-func TestSellerCompletionCommitsCODVoucher(t *testing.T) {
-	r := newSettleRig(t)
-	o := r.place(t, store.OrderStatusShipped, store.CodPaymentMethod)
-
-	if _, err := r.svc.UpdateOrderStatus(context.Background(), o.ID, order.ActorSeller, store.OrderStatusCompleted, ""); err != nil {
-		t.Fatal(err)
-	}
-	if commits := r.promo.commits(); len(commits) != 1 || commits[0] != o.ID {
-		t.Fatalf("commits = %v, want [%s]", commits, o.ID)
 	}
 }
 

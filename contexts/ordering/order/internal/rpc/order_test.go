@@ -445,8 +445,9 @@ func TestOrderHandler_UpdateOrderStatus_Authz(t *testing.T) {
 		}
 	})
 	t.Run("admin completes shipped order", func(t *testing.T) {
-		if _, err := newHandler(store.OrderStatusShipped).UpdateOrderStatus(adminCtx, req(orderv1.OrderStatus_ORDER_STATUS_COMPLETED)); err != nil {
-			t.Fatalf("unexpected error: %v", err)
+		_, err := newHandler(store.OrderStatusShipped).UpdateOrderStatus(adminCtx, req(orderv1.OrderStatus_ORDER_STATUS_COMPLETED))
+		if status.Code(err) != codes.PermissionDenied {
+			t.Fatalf("want PermissionDenied, got %v", err)
 		}
 	})
 	t.Run("seller cannot set PAID", func(t *testing.T) {
@@ -469,8 +470,8 @@ func TestOrderHandler_UpdateOrderStatus_Authz(t *testing.T) {
 	})
 	t.Run("paid straight to completed is refused", func(t *testing.T) {
 		_, err := newHandler(store.OrderStatusPaid).UpdateOrderStatus(incomingPrincipalCtx("seller_1", "seller"), req(orderv1.OrderStatus_ORDER_STATUS_COMPLETED))
-		if status.Code(err) != codes.FailedPrecondition {
-			t.Fatalf("want FailedPrecondition, got %v", err)
+		if status.Code(err) != codes.PermissionDenied {
+			t.Fatalf("want PermissionDenied, got %v", err)
 		}
 	})
 	t.Run("seller cannot cancel through UpdateOrderStatus", func(t *testing.T) {
@@ -486,8 +487,8 @@ func TestOrderHandler_UpdateOrderStatus_Authz(t *testing.T) {
 	})
 	t.Run("invalid transition rejected", func(t *testing.T) {
 		_, err := newHandler(store.OrderStatusPending).UpdateOrderStatus(incomingPrincipalCtx("seller_1", "seller"), req(orderv1.OrderStatus_ORDER_STATUS_COMPLETED))
-		if status.Code(err) != codes.FailedPrecondition {
-			t.Fatalf("want FailedPrecondition, got %v", err)
+		if status.Code(err) != codes.PermissionDenied {
+			t.Fatalf("want PermissionDenied, got %v", err)
 		}
 	})
 }

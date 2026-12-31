@@ -58,7 +58,7 @@ func newReturnOrder(ctx context.Context, t *testing.T, f returnFixture, total in
 
 func shipped(ctx context.Context, t *testing.T, orders store.OrderRepository, o store.Order) store.Order {
 	t.Helper()
-	o, err := orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, fromPendingPaid, "")
+	o, err := orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, fromPendingPaid, "TRK-"+o.ID)
 	if err != nil {
 		t.Fatal(err)
 	}

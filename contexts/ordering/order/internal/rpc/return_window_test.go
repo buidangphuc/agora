@@ -53,6 +53,7 @@ func (e *windowEnv) order(t *testing.T, to store.OrderStatus) store.Order {
 		prev = st
 	}
 	if to == store.OrderStatusCompleted {
+		deliver(t, e.orders, o.ID)
 		if o, err = e.svc.ConfirmReceipt(ctx, o.ID); err != nil {
 			t.Fatal(err)
 		}

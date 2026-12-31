@@ -23,10 +23,9 @@ func legal(from, to store.OrderStatus, actor order.Actor) bool {
 		a        order.Actor
 	}
 	table := map[k]bool{
-		{store.OrderStatusPending, store.OrderStatusPaid, order.ActorSystem}:      true,
-		{store.OrderStatusPending, store.OrderStatusShipped, order.ActorSeller}:   true,
-		{store.OrderStatusPaid, store.OrderStatusShipped, order.ActorSeller}:      true,
-		{store.OrderStatusShipped, store.OrderStatusCompleted, order.ActorSeller}: true,
+		{store.OrderStatusPending, store.OrderStatusPaid, order.ActorSystem}:    true,
+		{store.OrderStatusPending, store.OrderStatusShipped, order.ActorSeller}: true,
+		{store.OrderStatusPaid, store.OrderStatusShipped, order.ActorSeller}:    true,
 		// Order receipt: buyer (ConfirmReceipt) and system (auto-complete sweep) complete from Shipped only
 		{store.OrderStatusShipped, store.OrderStatusCompleted, order.ActorBuyer}:  true,
 		{store.OrderStatusShipped, store.OrderStatusCompleted, order.ActorSystem}: true,
@@ -36,12 +35,16 @@ func legal(from, to store.OrderStatus, actor order.Actor) bool {
 		{store.OrderStatusPending, store.OrderStatusCancelled, order.ActorSystem}:      true,
 		{store.OrderStatusPending, store.OrderStatusCancelled, order.ActorEnforcement}: true,
 		{store.OrderStatusPaid, store.OrderStatusCancelled, order.ActorEnforcement}:    true,
+		{store.OrderStatusShipped, store.OrderStatusCancelled, order.ActorDelivery}:    true,
+		{store.OrderStatusShipped, store.OrderStatusCancelled, order.ActorStaff}:       true,
+		{store.OrderStatusPending, store.OrderStatusCancelled, order.ActorStaff}:       true,
+		{store.OrderStatusPaid, store.OrderStatusCancelled, order.ActorStaff}:          true,
 	}
 	return table[k{from, to, actor}]
 }
 
 func TestAllowedFrom_MatchesTheTableForEveryPair(t *testing.T) {
-	for _, actor := range []order.Actor{order.ActorNone, order.ActorBuyer, order.ActorSeller, order.ActorSystem, order.ActorEnforcement} {
+	for _, actor := range []order.Actor{order.ActorNone, order.ActorBuyer, order.ActorSeller, order.ActorSystem, order.ActorEnforcement, order.ActorDelivery, order.ActorStaff} {
 		for _, to := range allStatuses {
 			allowed := map[store.OrderStatus]bool{}
 			for _, f := range order.AllowedFrom(to, actor) {
@@ -100,7 +103,10 @@ func TestUpdateOrderStatus_EveryPairForTheSeller(t *testing.T) {
 // Scenario: Order receipt: The table allows buyer and system to complete only from shipped.
 func TestTransitionsCompletedActors(t *testing.T) {
 	shipped := []store.OrderStatus{store.OrderStatusShipped}
-	for _, actor := range []order.Actor{order.ActorBuyer, order.ActorSystem, order.ActorSeller} {
+	if got := order.AllowedFrom(store.OrderStatusCompleted, order.ActorSeller); len(got) != 0 {
+		t.Errorf("AllowedFrom(Completed, seller) = %v, want none", got)
+	}
+	for _, actor := range []order.Actor{order.ActorBuyer, order.ActorSystem} {
 		got := order.AllowedFrom(store.OrderStatusCompleted, actor)
 		if len(got) != 1 || got[0] != shipped[0] {
 			t.Errorf("AllowedFrom(Completed, %v) = %v, want exactly %v", actor, got, shipped)

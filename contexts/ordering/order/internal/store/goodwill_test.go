@@ -39,6 +39,7 @@ func (r *undoRig) codCompleted(change ...func(*store.Order)) store.Order {
 	r.t.Helper()
 	o := r.order(false, append([]func(*store.Order){func(o *store.Order) { o.PaymentMethod = store.CodPaymentMethod }}, change...)...)
 	o = r.ship(o)
+	deliver(r.t, r.orders, o.ID)
 	o, err := r.orders.UpdateOrderStatusFrom(r.t.Context(), o.ID, store.OrderStatusCompleted, []store.OrderStatus{store.OrderStatusShipped}, "")
 	if err != nil {
 		r.t.Fatal(err)
@@ -293,6 +294,7 @@ func TestGoodsGivenBackLeaveTheSoldCountOnce(t *testing.T) {
 	r := &undoRig{t: t, pool: s.pool, orders: s.orders, returns: s.returns}
 	o := s.paidOrderOf("L", 120, 20)
 	r.ship(o)
+	deliver(t, s.orders, o.ID)
 	if _, err := s.orders.UpdateOrderStatusFrom(s.ctx, o.ID, store.OrderStatusCompleted, []store.OrderStatus{store.OrderStatusShipped}, ""); err != nil {
 		t.Fatal(err)
 	}

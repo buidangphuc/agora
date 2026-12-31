@@ -61,8 +61,9 @@ func (r *rcRig) shipped(t *testing.T, paid bool) store.Order {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if o.AutoCompleteAt == nil {
-		t.Fatal("setup: shipping must stamp auto_complete_at")
+	deliver(t, r.orders, o.ID)
+	if o = r.order(t, o.ID); o.AutoCompleteAt == nil {
+		t.Fatal("setup: the delivery must stamp auto_complete_at")
 	}
 	return o
 }

@@ -51,6 +51,7 @@ func codShippedOrder(r *salesRig, lines ...line) store.Order {
 }
 
 func codComplete(r *salesRig, id string, by orderv1.CompletedBy) error {
+	deliver(r.t, r.orders, id)
 	_, err := r.orders.UpdateOrderStatusFrom(r.ctx, id, store.OrderStatusCompleted, codFromShipped, "",
 		store.WithCompletedBy(int32(by)))
 	return err
@@ -219,6 +220,7 @@ func TestCodSales_OutboxFailureRollsBackCompletion(t *testing.T) {
 	failing := store.NewPostgresOrderRepository(r.pool, newOutbox(t, r.pool),
 		store.WithListingSalesOutbox(failingListingSalesBuilder))
 	o := codShippedOrder(r, line{"L", 2})
+	deliver(t, r.orders, o.ID)
 	if _, err := failing.UpdateOrderStatusFrom(r.ctx, o.ID, store.OrderStatusCompleted, codFromShipped, "",
 		store.WithCompletedBy(int32(orderv1.CompletedBy_COMPLETED_BY_BUYER))); err == nil {
 		t.Fatal("completion must fail when the listing sales outbox row cannot be built")
@@ -381,6 +383,7 @@ func codBenchRound(b *testing.B, withSales bool, orders int) time.Duration {
 	}
 	lat := make([]time.Duration, orders)
 	for i, id := range ids {
+		deliver(b, repo, id)
 		t0 := time.Now()
 		if _, err := repo.UpdateOrderStatusFrom(ctx, id, store.OrderStatusCompleted, codFromShipped, "",
 			store.WithCompletedBy(int32(orderv1.CompletedBy_COMPLETED_BY_BUYER))); err != nil {

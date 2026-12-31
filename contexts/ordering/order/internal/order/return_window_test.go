@@ -64,6 +64,7 @@ func (r *returnRig) order(t *testing.T, to store.OrderStatus) store.Order {
 	case store.OrderStatusCompleted:
 		step(store.OrderStatusPaid, store.OrderStatusPending)
 		step(store.OrderStatusShipped, store.OrderStatusPaid)
+		deliver(t, r.orders, o.ID)
 		if o, err = r.svc.ConfirmReceipt(ctx, o.ID); err != nil {
 			t.Fatal(err)
 		}

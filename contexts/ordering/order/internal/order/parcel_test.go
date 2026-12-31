@@ -20,11 +20,24 @@ type deliveries interface {
 	MarkDelivered(ctx context.Context, orderID, code string, at time.Time) (bool, error)
 }
 
-func deliver(t *testing.T, orders deliveries, o store.Order) {
+type failer interface {
+	Helper()
+	Fatalf(format string, args ...any)
+}
+
+func deliver(t failer, orders store.OrderRepository, id string) {
 	t.Helper()
-	ok, err := orders.MarkDelivered(t.Context(), o.ID, o.TrackingNumber, time.Now())
-	if err != nil || !ok {
-		t.Fatalf("deliver order %s: %v, %v", o.ID, ok, err)
+	o, err := orders.GetOrder(context.Background(), id)
+	if err != nil {
+		t.Fatalf("read order %s: %v", id, err)
+		return
+	}
+	if o.DeliveredAt != nil || o.Status != store.OrderStatusShipped {
+		return
+	}
+	marked, err := orders.(deliveries).MarkDelivered(context.Background(), id, o.TrackingNumber, time.Now())
+	if err != nil || !marked {
+		t.Fatalf("deliver order %s: %v, %v", id, marked, err)
 	}
 }
 
@@ -139,7 +152,7 @@ func TestAnOrderOnTheRoadNeverCompletes(t *testing.T) {
 		t.Fatalf("status = %v, want SHIPPED", got.Status)
 	}
 
-	deliver(t, r.orders, o)
+	deliver(t, r.orders, o.ID)
 	r.svc.SweepLifecycle(t.Context(), time.Now().Add(rcAutoComplete-time.Hour))
 	if got := r.get(t, o.ID); got.Status != store.OrderStatusShipped {
 		t.Fatalf("status = %v before the window ends", got.Status)
@@ -276,7 +289,7 @@ func TestAParcelEndsOnlyItsOwnOrder(t *testing.T) {
 	if _, err := r.svc.CancelOrder(t.Context(), o.ID); !errors.Is(err, order.ErrInvalidStatus) {
 		t.Errorf("buyer cancel on the road = %v", err)
 	}
-	deliver(t, r.orders, o)
+	deliver(t, r.orders, o.ID)
 	if err := r.svc.EndByParcel(t.Context(), o.ID, o.TrackingNumber, returned); !errors.Is(err, order.ErrInvalidStatus) {
 		t.Errorf("a delivered order: err = %v", err)
 	}
@@ -291,7 +304,7 @@ func TestThePlatformVoucherWaitsForItsSiblings(t *testing.T) {
 	first, second := r.onTheRoad(t, sold), r.onTheRoad(t, sold)
 
 	r.end(t, first, lost)
-	deliver(t, r.orders, second)
+	deliver(t, r.orders, second.ID)
 	r.sweepAll(t)
 
 	if n := countOf(r.promo.releases(), "platform:c9"); n != 0 {
@@ -302,7 +315,7 @@ func TestThePlatformVoucherWaitsForItsSiblings(t *testing.T) {
 func TestSellerAndStaffCannotComplete(t *testing.T) {
 	r := newParcelRig(t)
 	o := r.onTheRoad(t, store.Order{SellerID: "s1", PaymentMethod: store.CodPaymentMethod})
-	deliver(t, r.orders, o)
+	deliver(t, r.orders, o.ID)
 	for _, actor := range []order.Actor{order.ActorSeller, order.ActorStaff, order.ActorDelivery} {
 		if from := order.AllowedFrom(store.OrderStatusCompleted, actor); len(from) != 0 {
 			t.Errorf("%v may complete from %v", actor, from)
@@ -347,7 +360,7 @@ func TestOneOfTwoRacingWritesWins(t *testing.T) {
 		}
 
 		o = fresh()
-		deliver(t, r.orders, o)
+		deliver(t, r.orders, o.ID)
 		race(func() {
 			if _, err := r.svc.AutoCompleteShipped(ctx, time.Now().Add(rcAutoComplete+time.Hour)); err != nil {
 				t.Error(err)

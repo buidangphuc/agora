@@ -32,7 +32,7 @@ func newTickRig(t *testing.T) *tickRig {
 		{ID: "expired", Status: store.OrderStatusPending, PaymentMethod: onlineMethod, PaymentDueAt: &past},
 		{ID: "reminder", Status: store.OrderStatusPending, TotalAmount: 5000, PaymentMethod: onlineMethod, PaymentDueAt: &soon},
 		{ID: "late", Status: store.OrderStatusPaid, PaymentMethod: onlineMethod, ShipBy: &past},
-		{ID: "complete", Status: store.OrderStatusShipped, AutoCompleteAt: &past},
+		{ID: "complete", Status: store.OrderStatusShipped, AutoCompleteAt: &past, DeliveredAt: &past},
 		{ID: "approve-order", Status: store.OrderStatusShipped},
 		{ID: "refund-order", Status: store.OrderStatusShipped, PaidAt: &past},
 		{ID: "banned", Status: store.OrderStatusPending, SellerID: "banned-seller"},

@@ -1,5 +1,77 @@
 package store
 
-import "time"
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+)
 
 const HangsAfter = 14 * 24 * time.Hour
+
+func GoodsAreGone(reason orderv1.CancelReason) bool {
+	return reason == orderv1.CancelReason_CANCEL_REASON_PARCEL_LOST || reason == orderv1.CancelReason_CANCEL_REASON_PARCEL_DAMAGED
+}
+
+func (r *PostgresOrderRepository) MarkDelivered(ctx context.Context, orderID, code string, at time.Time) (bool, error) {
+	tag, err := r.pool.Exec(ctx, `UPDATE orders SET delivered_at = $3, updated_at = now(),
+			auto_complete_at = CASE WHEN status = 3 THEN GREATEST($3::timestamptz, now()) + make_interval(secs => $4::float8) ELSE auto_complete_at END
+		WHERE id = $1 AND tracking_number = $2 AND $2 <> '' AND status IN (3, 4) AND delivered_at IS NULL`,
+		orderID, code, at, durSecs(r.autoCompleteAfter))
+	if err != nil {
+		return false, fmt.Errorf("mark order %q delivered: %w", orderID, err)
+	}
+	return tag.RowsAffected() == 1, nil
+}
+
+func (r *PostgresOrderRepository) closeClaims(ctx context.Context, tx pgx.Tx, o Order) error {
+	rows, err := tx.Query(ctx, `SELECT id, status FROM order_returns WHERE order_id = $1 AND status IN (1, 2) ORDER BY id FOR UPDATE`, o.ID)
+	if err != nil {
+		return fmt.Errorf("lock open claims of order %q: %w", o.ID, err)
+	}
+	type claim struct {
+		id     string
+		status ReturnStatus
+	}
+	var open []claim
+	for rows.Next() {
+		var c claim
+		if err := rows.Scan(&c.id, &c.status); err != nil {
+			rows.Close()
+			return fmt.Errorf("scan open claim of order %q: %w", o.ID, err)
+		}
+		open = append(open, c)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("read open claims of order %q: %w", o.ID, err)
+	}
+	for _, c := range open {
+		var ret OrderReturn
+		if err := scanReturn(tx.QueryRow(ctx, moveReturnSQL, c.id, int32(c.status), int32(ReturnStatusClosed), nil), &ret); err != nil {
+			return fmt.Errorf("close claim %q: %w", c.id, err)
+		}
+		if r.closedClaimOutbox == nil {
+			continue
+		}
+		row, err := r.closedClaimOutbox(ret, c.status, CancelActor(o.CancelReason))
+		if err != nil {
+			return fmt.Errorf("build return changed outbox row: %w", err)
+		}
+		if err := r.outbox.EnqueueTx(ctx, tx, row); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func writeOffStock(ctx context.Context, tx pgx.Tx, orderID string) error {
+	if _, err := tx.Exec(ctx, `UPDATE order_reservations SET status = $2, updated_at = now() WHERE order_id = $1 AND status IN ($3, $4)`,
+		orderID, int32(ReservationStatusWrittenOff), int32(ReservationStatusCommitted), int32(ReservationStatusReleaseFailed)); err != nil {
+		return fmt.Errorf("write off stock of order %q: %w", orderID, err)
+	}
+	return nil
+}

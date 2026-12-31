@@ -27,6 +27,8 @@ const (
 	ActorSystem
 	ActorDispute
 	ActorEnforcement
+	ActorDelivery
+	ActorStaff
 )
 
 func (a Actor) String() string {
@@ -41,6 +43,10 @@ func (a Actor) String() string {
 		return "dispute"
 	case ActorEnforcement:
 		return "enforcement"
+	case ActorDelivery:
+		return "delivery"
+	case ActorStaff:
+		return "staff"
 	}
 	return "none"
 }
@@ -56,18 +62,22 @@ type transition struct {
 //	Pending -> Paid       system (payment settlement only)
 //	Pending -> Shipped    seller (cash-on-delivery hand-over)
 //	Paid    -> Shipped    seller
-//	Shipped -> Completed  seller, buyer (receipt), system
-//	Pending, Paid -> Cancelled  buyer (CancelOrder; ForceFailSaga for admin)
+//	Shipped -> Completed  buyer (receipt), system
+//	Shipped -> Cancelled  delivery (the parcel never arrives), staff (it hangs)
+//	Pending, Paid -> Cancelled  buyer (CancelOrder), staff (ForceFailSaga)
 //	Pending -> Cancelled        system (payment-window expiry)
 //	Pending, Paid -> Cancelled  enforcement (the seller is banned)
 var orderTransitions = []transition{
 	{store.OrderStatusPending, store.OrderStatusPaid, []Actor{ActorSystem}},
 	{store.OrderStatusPending, store.OrderStatusShipped, []Actor{ActorSeller}},
 	{store.OrderStatusPaid, store.OrderStatusShipped, []Actor{ActorSeller}},
-	{store.OrderStatusShipped, store.OrderStatusCompleted, []Actor{ActorSeller, ActorBuyer, ActorSystem}},
+	{store.OrderStatusShipped, store.OrderStatusCompleted, []Actor{ActorBuyer, ActorSystem}},
 	{store.OrderStatusPending, store.OrderStatusCancelled, []Actor{ActorBuyer, ActorEnforcement}},
 	{store.OrderStatusPaid, store.OrderStatusCancelled, []Actor{ActorBuyer, ActorEnforcement}},
 	{store.OrderStatusPending, store.OrderStatusCancelled, []Actor{ActorSystem}},
+	{store.OrderStatusShipped, store.OrderStatusCancelled, []Actor{ActorDelivery, ActorStaff}},
+	{store.OrderStatusPending, store.OrderStatusCancelled, []Actor{ActorStaff}},
+	{store.OrderStatusPaid, store.OrderStatusCancelled, []Actor{ActorStaff}},
 }
 
 // AllowedFrom returns the statuses from which actor may move an order to `to`:
@@ -108,6 +118,7 @@ var returnStatusNames = map[store.ReturnStatus]string{
 	store.ReturnStatusApproved:      "approved",
 	store.ReturnStatusRejected:      "rejected",
 	store.ReturnStatusRefundDecided: "refund decided",
+	store.ReturnStatusClosed:        "closed",
 }
 
 func CheckReturnTransition(from, to store.ReturnStatus, actor Actor) error {
@@ -138,3 +149,7 @@ var cancelFrom = AllowedFrom(store.OrderStatusCancelled, ActorBuyer)
 var systemCancelFrom = AllowedFrom(store.OrderStatusCancelled, ActorSystem)
 
 var enforcementCancelFrom = AllowedFrom(store.OrderStatusCancelled, ActorEnforcement)
+
+var deliveryCancelFrom = AllowedFrom(store.OrderStatusCancelled, ActorDelivery)
+
+var staffCancelFrom = AllowedFrom(store.OrderStatusCancelled, ActorStaff)

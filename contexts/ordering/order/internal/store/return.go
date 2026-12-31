@@ -41,6 +41,7 @@ const (
 	ReturnStatusApproved      ReturnStatus = 2
 	ReturnStatusRejected      ReturnStatus = 3
 	ReturnStatusRefundDecided ReturnStatus = 6
+	ReturnStatusClosed        ReturnStatus = 7
 )
 
 const ReturnClaimWindow = 7 * 24 * time.Hour

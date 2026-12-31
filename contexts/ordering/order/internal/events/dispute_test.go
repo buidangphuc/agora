@@ -776,6 +776,7 @@ func TestASmallGoodwillRefundDoesNotStopARuling(t *testing.T) {
 		_, err := e.rig.orders.UpdateOrderStatusFrom(ctx, id, store.OrderStatusShipped, []store.OrderStatus{from}, "TRK-"+id)
 		require.NoError(t, err)
 		if !paid {
+			deliver(t, e.rig.orders, id)
 			_, err = e.rig.orders.UpdateOrderStatusFrom(ctx, id, store.OrderStatusCompleted, []store.OrderStatus{store.OrderStatusShipped}, "")
 			require.NoError(t, err)
 		}
@@ -810,6 +811,7 @@ func TestAGoodwillRefundCannotEmptyARulingOnACashOrder(t *testing.T) {
 	e.rig.createOrder(store.Order{ID: "o-1", BuyerID: "buyer-1", SellerID: "seller-1", TotalAmount: orderTotal, PaymentMethod: store.CodPaymentMethod})
 	_, err := e.rig.orders.UpdateOrderStatusFrom(ctx, "o-1", store.OrderStatusShipped, []store.OrderStatus{store.OrderStatusPending}, "TRK-1")
 	require.NoError(t, err)
+	deliver(t, e.rig.orders, "o-1")
 	_, err = e.rig.orders.UpdateOrderStatusFrom(ctx, "o-1", store.OrderStatusCompleted, []store.OrderStatus{store.OrderStatusShipped}, "")
 	require.NoError(t, err)
 	e.ret("r-1", "o-1", 400000, store.ReturnStatusRejected)
@@ -841,6 +843,7 @@ func TestTwoRejectedClaimsOfTheSameGoodsAreReservedOnce(t *testing.T) {
 	e.rig.createOrder(store.Order{ID: "o-1", BuyerID: "buyer-1", SellerID: "seller-1", TotalAmount: orderTotal, PaymentMethod: store.CodPaymentMethod})
 	_, err := e.rig.orders.UpdateOrderStatusFrom(ctx, "o-1", store.OrderStatusShipped, []store.OrderStatus{store.OrderStatusPending}, "TRK-1")
 	require.NoError(t, err)
+	deliver(t, e.rig.orders, "o-1")
 	_, err = e.rig.orders.UpdateOrderStatusFrom(ctx, "o-1", store.OrderStatusCompleted, []store.OrderStatus{store.OrderStatusShipped}, "")
 	require.NoError(t, err)
 	e.ret("r-1", "o-1", 600000, store.ReturnStatusRejected)

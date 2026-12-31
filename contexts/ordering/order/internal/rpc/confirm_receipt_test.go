@@ -50,6 +50,10 @@ func (e receiptEnv) order(t *testing.T, to store.OrderStatus) store.Order {
 	if o, err = e.orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, []store.OrderStatus{store.OrderStatusPaid}, "TRK-"+o.ID); err != nil {
 		t.Fatal(err)
 	}
+	deliver(t, e.orders, o.ID)
+	if o, err = e.orders.GetOrder(ctx, o.ID); err != nil {
+		t.Fatal(err)
+	}
 	return o
 }
 
@@ -240,11 +244,11 @@ func TestConfirmReceiptCompletedOrderCannotBeReopenedOrCancelled(t *testing.T) {
 func TestUpdateOrderStatusSellerCompletionEmitsSellerOrderCompleted(t *testing.T) {
 	e := newReceiptEnv(t)
 	o := e.order(t, store.OrderStatusShipped)
-	if _, err := e.h.UpdateOrderStatus(incomingPrincipalCtx("seller_1", "seller"), &orderv1.UpdateOrderStatusRequest{Id: o.ID, Status: orderv1.OrderStatus_ORDER_STATUS_COMPLETED}); err != nil {
-		t.Fatal(err)
+	if _, err := e.h.UpdateOrderStatus(incomingPrincipalCtx("seller_1", "seller"), &orderv1.UpdateOrderStatusRequest{Id: o.ID, Status: orderv1.OrderStatus_ORDER_STATUS_COMPLETED}); status.Code(err) != codes.PermissionDenied {
+		t.Fatalf("want PermissionDenied, got %v", err)
 	}
-	if n, by := e.completedCount(t, o.ID); n != 1 || by[0] != orderv1.CompletedBy_COMPLETED_BY_SELLER {
-		t.Fatalf("want one SELLER OrderCompleted, got %d %v", n, by)
+	if n, by := e.completedCount(t, o.ID); n != 0 {
+		t.Fatalf("a refused completion emitted %d %v", n, by)
 	}
 }
 
@@ -315,9 +319,17 @@ func TestGetOrder_LifecycleDeadlinesOnTheWire(t *testing.T) {
 
 		move(t, o.ID, store.OrderStatusShipped, store.OrderStatusPaid)
 		w = read(t, o.ID)
-		if w.GetShippedAt() == nil || w.GetAutoCompleteAt() == nil {
+		if w.GetShippedAt() == nil || w.GetAutoCompleteAt() != nil {
 			t.Fatalf("shipped_at=%v auto_complete_at=%v", w.GetShippedAt(), w.GetAutoCompleteAt())
 		}
-		near(t, "auto_complete_at", w.GetAutoCompleteAt().AsTime(), w.GetShippedAt().AsTime().Add(autoComplete))
+		deliver(t, orders, o.ID)
+		stored, err := orders.GetOrder(t.Context(), o.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		w = read(t, o.ID)
+		if d := w.GetAutoCompleteAt().AsTime().Sub(stored.DeliveredAt.Add(autoComplete)).Abs(); d > time.Second {
+			t.Fatalf("auto_complete_at = %v, want %v after the delivery", w.GetAutoCompleteAt().AsTime(), autoComplete)
+		}
 	})
 }
