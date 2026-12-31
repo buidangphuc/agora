@@ -22,13 +22,13 @@ Order: 1 to 4 in `order`, one after another; then 5, 6 and 7 can run side by sid
 
 ## 4. RPC
 
-- [ ] 4.1 Red: `rpc/decide_return_test.go`, `rpc/cash_claim_test.go` with the attack probes (unit)
-- [ ] 4.2 `DecideReturn`, `ReportCashPaid`, `ConfirmCashReceived`, `CloseCashClaim`; the audit action `return.cash_close` in the four places of the design; `reason_code`; the comments of `order.proto`
-- [ ] 4.3 `TestUpdateReturnStatus*` in `rpc/*_test.go` become `TestDecideReturn*`, with the assertions changed only where the specs changed; list each changed assertion in the report
+- [x] 4.1 Red: `rpc/decide_return_test.go`, `rpc/cash_claim_test.go` with the attack probes (unit)
+- [x] 4.2 `DecideReturn`, `ReportCashPaid`, `ConfirmCashReceived`, `CloseCashClaim`; the audit action `return.cash_close` in the four places of the design; `reason_code`; the comments of `order.proto`
+- [x] 4.3 `TestUpdateReturnStatus*` in `rpc/*_test.go` become `TestDecideReturn*`, with the assertions changed only where the specs changed; list each changed assertion in the report
 
 ## 5. Gateway
 
-- [ ] 5.1 Red: the four paths in `write_once_test.go`; then the forwarders (contract)
+- [x] 5.1 Red: the four paths in `write_once_test.go`; then the forwarders (contract)
 
 ## 6. Apps (component tests with an axe check of each changed screen)
 
