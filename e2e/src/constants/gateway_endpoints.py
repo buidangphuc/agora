@@ -70,8 +70,6 @@ ORDER_FORCE_FAIL_SAGA = "/platform.order.v1.OrderService/ForceFailSaga"
 ORDER_RETURN_CREATE = "/platform.order.v1.OrderService/CreateReturnRequest"
 ORDER_RETURN_GET = "/platform.order.v1.OrderService/GetReturnRequest"
 ORDER_RETURN_DECIDE = "/platform.order.v1.OrderService/DecideReturn"
-ORDER_SHIPMENT_CREATE = "/platform.order.v1.OrderService/CreateShipment"
-ORDER_SHIPMENT_TRACKING = "/platform.order.v1.OrderService/GetShipmentTracking"
 
 # platform.payment.v1
 PAYMENT_PROCESS_MOCK = "/platform.payment.v1.PaymentService/ProcessMockPayment"

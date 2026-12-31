@@ -161,12 +161,9 @@ def order_statuses(world: World) -> dict[str, str]:
     }
 
 
-def ship_order(shop: dict[str, Any], order_id: str, *, complete: bool = False) -> None:
-    """Ship (and optionally complete) an order as its seller."""
-    svc = OrderService(token=shop["token"])
-    svc.update_order_status(order_id, "ORDER_STATUS_SHIPPED")
-    if complete:
-        svc.update_order_status(order_id, "ORDER_STATUS_COMPLETED")
+def ship_order(shop: dict[str, Any], order_id: str) -> None:
+    """Ship an order as its seller."""
+    OrderService(token=shop["token"]).update_order_status(order_id, "ORDER_STATUS_SHIPPED")
 
 
 def seed_seller_session(

@@ -10,6 +10,6 @@ Feature: A sale is paid out only when its order can no longer be returned
     And the seller is verified through the KYC RPCs
     When the seller asks for a payout of 100000
     Then the payout is refused because the money is held
-    When the order of "L" is shipped and completed and its return window ends
+    When the order of "L" is shipped, delivered and completed and its return window ends
     And the seller asks for a payout of 100000
     Then the payout is accepted

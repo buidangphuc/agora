@@ -57,8 +57,6 @@ def buyer_one_order(world: World, kind: str) -> None:
     oid = d2.place_order(world, shop)
     if kind == "shipped":
         d2.ship_order(shop, oid)
-    elif kind == "completed":
-        d2.ship_order(shop, oid, complete=True)
     elif kind == "cancelled":
         d2.buyer_orders(world).cancel_order(oid, "e2e")
     elif kind == "payment-failed":

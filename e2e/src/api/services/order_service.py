@@ -22,7 +22,7 @@ class OrderService(BaseService):
         return self.post(ep.ORDER_LIST_BUYER, {})
 
     def update_order_status(self, order_id: str, status: str) -> dict[str, Any]:
-        """Drive an order to a status (e.g. ORDER_STATUS_COMPLETED); only the order's seller (or an admin) may, PENDING|PAID -> SHIPPED -> COMPLETED."""
+        """Drive an order to a status (e.g. ORDER_STATUS_COMPLETED); only the order's seller (or an admin) may, PENDING|PAID -> SHIPPED."""
         return self.post(ep.ORDER_UPDATE_STATUS, {"id": order_id, "status": status})
 
     def cancel_order(self, order_id: str, reason: str = "") -> dict[str, Any]:
@@ -51,18 +51,4 @@ class OrderService(BaseService):
         return self.post(
             ep.ORDER_RETURN_DECIDE,
             {"returnId": return_id, "decision": decision},
-        )
-
-    def create_shipment(
-        self, order_id: str, carrier: str = "SPX Express", tracking_code: str = ""
-    ) -> dict[str, Any]:
-        return self.post(
-            ep.ORDER_SHIPMENT_CREATE,
-            {"orderId": order_id, "carrier": carrier, "trackingCode": tracking_code},
-        )
-
-    def get_shipment_tracking(self, tracking_code: str) -> dict[str, Any]:
-        return self.post(
-            ep.ORDER_SHIPMENT_TRACKING,
-            {"trackingCode": tracking_code},
         )

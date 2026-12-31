@@ -33,7 +33,7 @@ def completed_cash_order(world: World) -> None:
     seller = p.seller_with_listing(w, 500_000, "L")
     buyer = p.buyer(w, "buyer")
     order_id = ol.place(w, buyer, "L", 1, COD)
-    p.ship_and_complete(w, seller, order_id)
+    p.ship_and_complete(w, seller, buyer, order_id)
     w.orders["order"] = order_id
 
 

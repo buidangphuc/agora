@@ -11,9 +11,7 @@ from .engagement_flow import submit_product_question_via_api, toggle_favorite_vi
 from .flipt_flow import set_checkout_flag
 from .kyc_flow import verify_seller
 from .order_flow import (
-    complete_order_as_seller,
     create_order_via_api,
-    create_shipment_via_api,
     pay_order_via_api,
 )
 from .seed_listing_flow import seed_listing, seed_seller_account
@@ -36,9 +34,7 @@ __all__ = [
     "seed_listing",
     "seed_seller_account",
     "create_order_via_api",
-    "complete_order_as_seller",
     "pay_order_via_api",
-    "create_shipment_via_api",
     "submit_product_question_via_api",
     "toggle_favorite_via_api",
     "verify_seller",

@@ -1,8 +1,8 @@
 """Shared review fixtures (engagement-review-integrity; the frontend slice imports from here).
 
 A review needs the caller's COMPLETED order, so API-level seeding goes through the real
-gateway: place a COD order, the listing's seller ships and completes it, then CreateReview with
-that order id.
+gateway: place a COD order, the listing's seller ships it, its parcel is delivered and the buyer
+confirms receipt, then CreateReview with that order id.
 
 `buyer` / `seller` are anything with a `.token` (src.models.User or oic Actor); `world` is only
 kept for call-site symmetry and is not read.
@@ -16,6 +16,7 @@ import httpx
 
 from config.settings import get_settings
 from src.api.services import address_units
+from tests.e2e.support import parcel_support
 
 ENGAGEMENT = "/platform.engagement.v1.EngagementService"
 ORDER = "/platform.order.v1.OrderService"
@@ -68,10 +69,10 @@ def pending_order_for(world: Any, buyer: Any, listing_id: str) -> str:
 
 
 def completed_order_for(world: Any, buyer: Any, seller: Any, listing_id: str) -> str:
-    """Order of `listing_id` for `buyer`, shipped then completed by the listing's seller."""
+    """Order of `listing_id` for `buyer`, shipped by the seller, delivered and received."""
     order_id = pending_order_for(world, buyer, listing_id)
-    for status in (SHIPPED, COMPLETED):
-        ok(post(seller.token, ORDER, "UpdateOrderStatus", {"id": order_id, "status": status}))
+    ok(post(seller.token, ORDER, "UpdateOrderStatus", {"id": order_id, "status": SHIPPED}))
+    parcel_support.receive((order_id, buyer.token))
     return order_id
 
 
