@@ -251,6 +251,10 @@ service OrderService {
   rpc UpdateReturnStatus(UpdateReturnStatusRequest) returns (UpdateReturnStatusResponse);
   // ListOrderReturns lists an order's returns (buyer, seller or admin of the order).
   rpc ListOrderReturns(ListOrderReturnsRequest) returns (ListOrderReturnsResponse);
+  rpc DecideReturn(DecideReturnRequest) returns (DecideReturnResponse);
+  rpc ReportCashPaid(ReportCashPaidRequest) returns (ReportCashPaidResponse);
+  rpc ConfirmCashReceived(ConfirmCashReceivedRequest) returns (ConfirmCashReceivedResponse);
+  rpc CloseCashClaim(CloseCashClaimRequest) returns (CloseCashClaimResponse);
 
   // Shipment & Logistics Tracking
   rpc CreateShipment(CreateShipmentRequest) returns (CreateShipmentResponse);
@@ -513,6 +517,49 @@ enum ReturnStatus {
   RETURN_STATUS_REJECTED = 3;    // Seller/System rejected return
   RETURN_STATUS_REFUNDED = 4;    // Refund completed
   RETURN_STATUS_SETTLED_OUTSIDE = 5;
+  RETURN_STATUS_REFUND_DECIDED = 6; // The refund is decided and its amounts are final. Whether the money arrived is on the undo.
+}
+
+enum ReturnDecision {
+  RETURN_DECISION_UNSPECIFIED = 0;
+  RETURN_DECISION_APPROVE = 1;
+  RETURN_DECISION_REJECT = 2;
+  RETURN_DECISION_REFUND_NOW = 3;
+}
+
+enum UndoKind {
+  UNDO_KIND_UNSPECIFIED = 0;
+  UNDO_KIND_CANCEL = 1;
+  UNDO_KIND_RETURN = 2;
+}
+
+enum UndoActor {
+  UNDO_ACTOR_UNSPECIFIED = 0;
+  UNDO_ACTOR_BUYER = 1;
+  UNDO_ACTOR_SELLER = 2;
+  UNDO_ACTOR_STAFF = 3;
+  UNDO_ACTOR_SYSTEM = 4;
+  UNDO_ACTOR_DISPUTE = 5;
+  UNDO_ACTOR_ENFORCEMENT = 6;
+}
+
+enum UndoChannel {
+  UNDO_CHANNEL_UNSPECIFIED = 0;
+  UNDO_CHANNEL_PROVIDER = 1;    // payment sends the money back
+  UNDO_CHANNEL_SELLER_CASH = 2; // the seller gives the buyer cash
+  UNDO_CHANNEL_NONE = 3;        // the money was never collected
+}
+
+enum UndoMoneyState {
+  UNDO_MONEY_STATE_UNSPECIFIED = 0;
+  UNDO_MONEY_STATE_NOTHING_TO_SEND = 1;
+  UNDO_MONEY_STATE_TO_SEND = 2;
+  UNDO_MONEY_STATE_NOT_COLLECTED = 3;
+  UNDO_MONEY_STATE_SELLER_OWES = 4;
+  UNDO_MONEY_STATE_SELLER_SAYS_PAID = 5;
+  UNDO_MONEY_STATE_SELLER_OWES_RULED = 6;
+  UNDO_MONEY_STATE_CASH_DONE = 7;
+  UNDO_MONEY_STATE_CASH_CLOSED = 8;
 }
 
 enum ShipmentStatus {
@@ -553,6 +600,7 @@ message OrderReturn {
   google.protobuf.Timestamp valued_at = 15;
   // Not set yet: order sets it from the request. reason stays the note of the buyer.
   ReturnReason reason_code = 16;
+  UndoMoneyState money_state = 17; // The cash of a decided return of an order never paid online; UNSPECIFIED otherwise.
 }
 
 message CreateReturnRequestRequest {
@@ -572,6 +620,40 @@ message GetReturnRequestRequest {
 }
 
 message GetReturnRequestResponse {
+  OrderReturn return_request = 1;
+}
+
+message DecideReturnRequest {
+  string return_id = 1;
+  ReturnDecision decision = 2;
+}
+
+message DecideReturnResponse {
+  OrderReturn return_request = 1;
+}
+
+message ReportCashPaidRequest {
+  string return_id = 1;
+}
+
+message ReportCashPaidResponse {
+  OrderReturn return_request = 1;
+}
+
+message ConfirmCashReceivedRequest {
+  string return_id = 1;
+}
+
+message ConfirmCashReceivedResponse {
+  OrderReturn return_request = 1;
+}
+
+message CloseCashClaimRequest {
+  string return_id = 1;
+  string note = 2; // 1 to 500 characters
+}
+
+message CloseCashClaimResponse {
   OrderReturn return_request = 1;
 }
 
@@ -1014,6 +1096,40 @@ message OrderCancelled {
   int64 refunded_amount = 12;
   // Xu used on the order; not part of total_amount.
   int64 xu_amount = 13;
+}
+
+// One decision that takes back a sale, whole or in part. Its amounts never change. Topic order.events, key order id,
+// event id "undo-decided:<undo_id>". value = money + xu = goods_value + shipping_value. Integer VND, 1 xu = 1 VND.
+message UndoDecided {
+  string undo_id = 1; // cancel:<order_id> or return:<return_id>: the refund key of payment
+  string order_id = 2;
+  string buyer_id = 3;
+  string seller_id = 4;
+  int32 seq = 5; // 1, 2, 3 per order
+  UndoKind kind = 6;
+  string return_id = 7; // set for RETURN
+  UndoActor actor = 8;
+  UndoChannel channel = 9;
+  CancelReason cancel_reason = 10; // set for CANCEL
+  ReturnReason return_reason = 11; // set for RETURN; UNSPECIFIED when the buyer sent none
+  int64 before_value = 12;         // value undone before this undo
+  int64 value = 13;
+  int64 goods_value = 14;
+  int64 shipping_value = 15;
+  int64 money = 16;
+  int64 xu = 17;
+  int64 platform_voucher = 18; // the part of the platform voucher that the seller gives back; not part of value
+  string currency = 19;
+  google.protobuf.Timestamp decided_at = 20;
+  int64 order_value = 21;             // money + xu of the whole order
+  int64 goods_paid = 22;              // the part of order_value that paid goods
+  int64 goods_undone = 23;            // sums over the order, this undo and earlier direct refunds included
+  int64 shipping_undone = 24;
+  int64 platform_voucher_undone = 25;
+  bool all_goods_undone = 26;
+  google.protobuf.Timestamp sale_paid_at = 27; // unset when the order was never paid online
+  int64 asked_value = 28;                      // what the claim asked for; 0 for CANCEL. value is lower after a direct refund
+  repeated OrderLineItemFact order_items = 29; // the lines of the whole order, as in OrderPaidEvent
 }
 
 // OrderShipped is emitted (via the outbox, to order.events) when a seller creates
