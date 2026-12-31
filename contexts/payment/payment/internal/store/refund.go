@@ -109,7 +109,7 @@ func ValidateRefundRequest(req RefundRequest) error {
 		if req.Requested <= 0 {
 			return ErrInvalidAmount
 		}
-		if req.Undo != nil && req.Value < 0 {
+		if req.Undo != nil && (req.Value < 0 || req.Value > req.Requested) {
 			return ErrInvalidAmount
 		}
 	case RefundRemainder:

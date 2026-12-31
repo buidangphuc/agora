@@ -136,7 +136,12 @@ type RefundedPayment struct {
 // RefundErrors checks the refunds of the payments updated in [from, to) and of
 // the named ones: their sums, their split and the entries of the seller.
 func (b *ReconcileBooks) RefundErrors(ctx context.Context, from, to time.Time, paymentIDs []string) ([]BookError, error) {
-	rows, err := b.pool.Query(ctx, `SELECT t.id, t.amount, t.xu_amount, t.refunded_amount, t.refunded_xu, t.status,
+	tx, err := b.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	if err != nil {
+		return nil, fmt.Errorf("begin refund bookings read: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	rows, err := tx.Query(ctx, `SELECT t.id, t.amount, t.xu_amount, t.refunded_amount, t.refunded_xu, t.status,
 			c.id IS NOT NULL, COALESCE(c.amount, 0), COALESCE(-m.amount, 0),
 			COALESCE(SUM(f.amount), 0)::BIGINT, COALESCE(SUM(f.xu_amount), 0)::BIGINT,
 			COALESCE(SUM(r.amount), 0)::BIGINT, COALESCE(-SUM(v.amount), 0)::BIGINT,
@@ -160,7 +165,7 @@ func (b *ReconcileBooks) RefundErrors(ctx context.Context, from, to time.Time, p
 	if err != nil {
 		return nil, fmt.Errorf("read refund bookings: %w", err)
 	}
-	refunds, err := b.refundsOf(ctx, payments)
+	refunds, err := refundsOf(ctx, tx, payments)
 	if err != nil {
 		return nil, err
 	}
@@ -174,12 +179,12 @@ func (b *ReconcileBooks) RefundErrors(ctx context.Context, from, to time.Time, p
 	return out, nil
 }
 
-func (b *ReconcileBooks) refundsOf(ctx context.Context, payments []RefundedPayment) (map[string][]Refund, error) {
+func refundsOf(ctx context.Context, q DBTX, payments []RefundedPayment) (map[string][]Refund, error) {
 	ids := make([]string, len(payments))
 	for i, p := range payments {
 		ids[i] = p.ID
 	}
-	rows, err := b.pool.Query(ctx, `SELECT `+refundColumns+` FROM payment_refunds
+	rows, err := q.Query(ctx, `SELECT `+refundColumns+` FROM payment_refunds
 		WHERE payment_id = ANY($1) ORDER BY payment_id, created_at, id`, ids)
 	if err != nil {
 		return nil, fmt.Errorf("read refunds: %w", err)

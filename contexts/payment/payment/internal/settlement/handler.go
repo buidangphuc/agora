@@ -237,6 +237,9 @@ func impossibleUndo(ev *orderv1.UndoDecided) string {
 		return "the parts do not add up to the value"
 	case ev.GetGoodsUndone() > ev.GetGoodsPaid():
 		return "more goods undone than paid"
+	case ev.GetKind() == orderv1.UndoKind_UNDO_KIND_RETURN && ev.GetChannel() == orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER &&
+		ev.GetValue() > ev.GetAskedValue():
+		return "a value above the asked amount"
 	}
 	channel := ev.GetChannel()
 	switch ev.GetKind() {
