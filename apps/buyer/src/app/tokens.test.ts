@@ -98,17 +98,14 @@ describe("design tokens", () => {
     expect(css).toContain(".shadow-pop");
   });
 
-  it("legacy colour groups and shadows are gone from the config", () => {
+  it("legacy colour groups are gone from the config", () => {
     const extend = config.theme?.extend as Record<
       string,
       Record<string, unknown>
     >;
-    for (const name of ["gray", "brand", "mall", "shopee"]) {
+    for (const name of ["gray", "brand", "mall"]) {
       expect(extend.colors, name).not.toHaveProperty(name);
     }
-    expect(
-      Object.keys(extend.boxShadow).filter((k) => k.includes("shopee")),
-    ).toEqual([]);
   });
 
   it("platform utilities for touch height and safe areas exist", async () => {

@@ -1025,7 +1025,7 @@ VOUCHERS_DATA = [
         "name": "Giảm 20% tối đa 200k cho đơn từ 500k",
     },
     {
-        "code": "SHOPEE10K",
+        "code": "AGORA10K",
         "scope": 2,
         "discount_type": 2,
         "discount_value": 10000,

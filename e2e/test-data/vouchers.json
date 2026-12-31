@@ -41,7 +41,7 @@
       "description": "Giảm 20% tối đa 200k cho đơn từ 500k"
     },
     {
-      "code": "SHOPEE10K",
+      "code": "AGORA10K",
       "scope": "VOUCHER_SCOPE_PLATFORM",
       "discount_type": "DISCOUNT_TYPE_FIXED",
       "discount_value": 10000,

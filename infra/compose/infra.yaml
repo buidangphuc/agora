@@ -301,7 +301,7 @@ services:
     image: provectuslabs/kafka-ui:v0.7.2@sha256:8f2ff02d64b0a7a2b71b6b3b3148b85f66d00ec20ad40c30bdcd415d46d31818
     ports: ["8088:8080"]
     environment:
-      KAFKA_CLUSTERS_0_NAME: shopee-local
+      KAFKA_CLUSTERS_0_NAME: agora-local
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: redpanda:9092
       DYNAMIC_CONFIG_ENABLED: "true"
     depends_on:
