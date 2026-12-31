@@ -179,7 +179,7 @@ func (h *Handler) SendMessage(ctx context.Context, req *chatv1.SendMessageReques
 	if senderName == "" {
 		senderName = "Người dùng"
 	}
-	msg, err := h.svc.SendRichMessage(ctx, req.GetThreadId(), p.ID, senderName, req.GetContent(), int32(req.GetMessageType()), req.GetListingId(), req.GetPayload())
+	msg, err := h.svc.SendRichMessage(ctx, req.GetThreadId(), p.ID, senderName, req.GetContent(), req.GetMessageType(), req.GetListingId(), req.GetPayload())
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
@@ -244,7 +244,7 @@ func toWireMessage(m store.ChatMessage) *chatv1.ChatMessage {
 		SenderName:  m.SenderName,
 		Content:     m.Content,
 		CreatedAt:   timestamppb.New(m.CreatedAt),
-		MessageType: chatv1.MessageType(m.MessageType),
+		MessageType: m.MessageType,
 		ListingId:   m.ListingID,
 		Payload:     m.Payload,
 	}

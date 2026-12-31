@@ -203,31 +203,9 @@ func toWireDispute(d store.Dispute) *engagementv1.Dispute {
 }
 
 func toDomainDisputeStatus(s engagementv1.DisputeStatus) store.DisputeStatus {
-	switch s {
-	case engagementv1.DisputeStatus_DISPUTE_STATUS_OPEN:
-		return store.DisputeStatusOpen
-	case engagementv1.DisputeStatus_DISPUTE_STATUS_INVESTIGATING:
-		return store.DisputeStatusInvestigating
-	case engagementv1.DisputeStatus_DISPUTE_STATUS_RESOLVED:
-		return store.DisputeStatusResolved
-	case engagementv1.DisputeStatus_DISPUTE_STATUS_REJECTED:
-		return store.DisputeStatusRejected
-	default:
-		return ""
-	}
+	return store.DisputeStatus(storedStatus(s))
 }
 
 func toProtoDisputeStatus(s store.DisputeStatus) engagementv1.DisputeStatus {
-	switch s {
-	case store.DisputeStatusOpen:
-		return engagementv1.DisputeStatus_DISPUTE_STATUS_OPEN
-	case store.DisputeStatusInvestigating:
-		return engagementv1.DisputeStatus_DISPUTE_STATUS_INVESTIGATING
-	case store.DisputeStatusResolved:
-		return engagementv1.DisputeStatus_DISPUTE_STATUS_RESOLVED
-	case store.DisputeStatusRejected:
-		return engagementv1.DisputeStatus_DISPUTE_STATUS_REJECTED
-	default:
-		return engagementv1.DisputeStatus_DISPUTE_STATUS_UNSPECIFIED
-	}
+	return wireStatus[engagementv1.DisputeStatus](string(s))
 }

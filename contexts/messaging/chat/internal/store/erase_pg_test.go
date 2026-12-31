@@ -12,6 +12,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
 	"github.com/buidangphuc/agora/contexts/messaging/chat/internal/store"
+	chatv1 "github.com/buidangphuc/agora/packages/go/gen/platform/chat/v1"
 )
 
 const (
@@ -33,7 +34,7 @@ type erasureFixture struct {
 	t4   store.ChatThread
 }
 
-func send(t *testing.T, repo *store.PostgresChatRepository, th string, sender, name, content string, mt int32, payload string) store.ChatMessage {
+func send(t *testing.T, repo *store.PostgresChatRepository, th string, sender, name, content string, mt chatv1.MessageType, payload string) store.ChatMessage {
 	t.Helper()
 	m, err := repo.SaveMessage(context.Background(), store.ChatMessage{
 		ThreadID: th, SenderID: sender, SenderName: name, Content: content, MessageType: mt, Payload: payload,

@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	chatv1 "github.com/buidangphuc/agora/packages/go/gen/platform/chat/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
@@ -41,7 +42,7 @@ type ChatMessage struct {
 	SenderName  string
 	Content     string
 	CreatedAt   time.Time
-	MessageType int32  // 0=TEXT, 1=LISTING_CARD, 2=QUICK_REPLY (mirrors chatv1.MessageType)
+	MessageType chatv1.MessageType
 	ListingID   string // set for LISTING_CARD messages
 	Payload     string // JSON blob for rich payloads (card/quick-reply data)
 
@@ -212,7 +213,7 @@ func (r *PostgresChatRepository) SaveMessage(ctx context.Context, msg ChatMessag
 
 	const insertMsg = `INSERT INTO chat_messages (id, thread_id, sender_id, sender_name, content, created_at, message_type, listing_id, payload)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`
-	if _, err := tx.Exec(ctx, insertMsg, msg.ID, msg.ThreadID, msg.SenderID, msg.SenderName, msg.Content, msg.CreatedAt, msg.MessageType, msg.ListingID, msg.Payload); err != nil {
+	if _, err := tx.Exec(ctx, insertMsg, msg.ID, msg.ThreadID, msg.SenderID, msg.SenderName, msg.Content, msg.CreatedAt, int32(msg.MessageType), msg.ListingID, msg.Payload); err != nil {
 		return ChatMessage{}, fmt.Errorf("insert message: %w", err)
 	}
 
@@ -260,14 +261,22 @@ func (r *PostgresChatRepository) GetThreadMessages(ctx context.Context, threadID
 
 	var messages []ChatMessage
 	for rows.Next() {
-		var m ChatMessage
-		if err := rows.Scan(&m.ID, &m.ThreadID, &m.SenderID, &m.SenderName, &m.Content, &m.CreatedAt, &m.MessageType, &m.ListingID, &m.Payload); err != nil {
+		m, err := scanMessage(rows)
+		if err != nil {
 			return nil, 0, err
 		}
 		messages = append(messages, m)
 	}
 	slices.Reverse(messages)
 	return messages, total, nil
+}
+
+func scanMessage(row pgx.Row) (ChatMessage, error) {
+	var m ChatMessage
+	var kind int32
+	err := row.Scan(&m.ID, &m.ThreadID, &m.SenderID, &m.SenderName, &m.Content, &m.CreatedAt, &kind, &m.ListingID, &m.Payload)
+	m.MessageType = chatv1.MessageType(kind)
+	return m, err
 }
 
 var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
@@ -293,8 +302,8 @@ func (r *PostgresChatRepository) SearchMessages(ctx context.Context, userID, que
 
 	var messages []ChatMessage
 	for rows.Next() {
-		var m ChatMessage
-		if err := rows.Scan(&m.ID, &m.ThreadID, &m.SenderID, &m.SenderName, &m.Content, &m.CreatedAt, &m.MessageType, &m.ListingID, &m.Payload); err != nil {
+		m, err := scanMessage(rows)
+		if err != nil {
 			return nil, 0, err
 		}
 		messages = append(messages, m)

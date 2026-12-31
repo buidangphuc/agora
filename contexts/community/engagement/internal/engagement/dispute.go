@@ -12,6 +12,7 @@ import (
 
 	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
 )
@@ -134,10 +135,10 @@ func allowedTransition(from, to store.DisputeStatus) bool {
 }
 
 func rulingLabel(r engagementv1.DisputeRuling) string {
-	if r == engagementv1.DisputeRuling_DISPUTE_RULING_UNSPECIFIED {
-		return ""
+	if label := enumtext.Of(r); label != "" || r == engagementv1.DisputeRuling_DISPUTE_RULING_UNSPECIFIED {
+		return label
 	}
-	return strings.ToLower(strings.TrimPrefix(r.String(), "DISPUTE_RULING_"))
+	return r.String()
 }
 
 func (s *DisputeService) ResolveDispute(
