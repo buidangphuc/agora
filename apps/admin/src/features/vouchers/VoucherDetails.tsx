@@ -1,12 +1,12 @@
 import { formatPrice } from "@/components/ui/format";
 import type { VoucherView } from "@/lib/gateway/vouchers";
-import { Badge, type BadgeVariant } from "@fe-platform/ui/adapters/Badge";
-import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
 import {
   VOUCHER_STATE_TEXT,
   type VoucherState,
   voucherState,
 } from "@fe-platform/contract/views/vouchers";
+import { Badge, type BadgeVariant } from "@fe-platform/ui/adapters/Badge";
+import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
 
 import {
   SCOPE_LABEL,

@@ -41,10 +41,9 @@ describe("OrderStatusTabs", () => {
 
   it("marks the active tab", () => {
     render(<OrderStatusTabs active="shipped" counts={counts} />);
-    expect(screen.getByRole("link", { name: /Đang giao hàng/ })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    expect(
+      screen.getByRole("link", { name: /Đang giao hàng/ }),
+    ).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: /Tất cả/ })).not.toHaveAttribute(
       "aria-current",
     );
