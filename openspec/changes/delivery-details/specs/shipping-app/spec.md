@@ -12,9 +12,9 @@ The page of one parcel SHALL show the receiver and the items from `order`, loade
 
 #### Scenario: Shipping app: The parcel works without the address
 
-- **WHEN** the delivery details cannot be read
-- **THEN** the page says Chưa tải được địa chỉ and the parcel and its moves still work
-- **VERIFIED BY**: `apps/shipping/src/app/parcelPage.test.tsx` `keeps the parcel when the call fails`, `apps/shipping/src/features/parcels/delivery.test.tsx` `keeps the parcel and its moves when the address does not load`
+- **WHEN** the delivery details cannot be read or are slow to answer
+- **THEN** the parcel and its moves are sent without waiting for the address, and after a failed read the page says Chưa tải được địa chỉ
+- **VERIFIED BY**: `apps/shipping/src/app/parcelPage.test.tsx` `keeps the parcel when the call fails`, `apps/shipping/src/app/parcelPage.test.tsx` `shows the parcel before the address arrives`, `apps/shipping/src/features/parcels/delivery.test.tsx` `keeps the parcel and its moves when the address does not load`
 
 #### Scenario: Shipping app: A receiver who deleted the account
 

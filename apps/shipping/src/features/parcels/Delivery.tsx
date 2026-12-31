@@ -15,6 +15,10 @@ function Receiver({ delivery }: { delivery: DeliveryRow }) {
   );
 }
 
+export function DeliveryLoading() {
+  return <p className="text-text-secondary">Đang tải địa chỉ</p>;
+}
+
 export function Delivery({ delivery }: { delivery?: DeliveryRow }) {
   if (!delivery) {
     return <p className="text-text-secondary">Chưa tải được địa chỉ</p>;

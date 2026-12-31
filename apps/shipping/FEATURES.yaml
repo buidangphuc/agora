@@ -235,6 +235,7 @@ features:
     tests:
       unit:
         - "apps/shipping/src/app/parcelPage.test.tsx::keeps the parcel when the call fails"
+        - "apps/shipping/src/app/parcelPage.test.tsx::shows the parcel before the address arrives"
         - "apps/shipping/src/features/parcels/delivery.test.tsx::keeps the parcel and its moves when the address does not load"
     notes: "delivery-details: VERIFIED BY the tests above; no e2e scenario."
 

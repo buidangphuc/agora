@@ -9,6 +9,7 @@ vi.mock("./actions", () => ({
 }));
 
 import { makeClients } from "@/lib/clients";
+import { Delivery } from "./Delivery";
 import { ParcelDetailView } from "./ParcelDetailView";
 import { type DeliveryRow, toDeliveryRow } from "./domain/delivery";
 
@@ -45,7 +46,7 @@ const page = (delivery?: DeliveryRow) =>
   render(
     <ParcelDetailView
       parcel={parcel}
-      delivery={delivery}
+      delivery={<Delivery delivery={delivery} />}
       events={[]}
       canEdit
     />,
