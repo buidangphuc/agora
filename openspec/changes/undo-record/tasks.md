@@ -16,9 +16,9 @@ Order: 1 to 4 in `order`, one after another; then 5, 6 and 7 can run side by sid
 
 ## 3. The cash
 
-- [ ] 3.1 Red: `store/cash_claim_test.go`, `order/cash_claim_test.go` with the silent seller of a cash return, `order/can_escalate_test.go` (unit, integration)
-- [ ] 3.2 `store/cash_claim.go`, the sweep, the release rule, `CanEscalate`, the seller flag, the owed xu and its gauge
-- [ ] 3.3 Red then green: account deletion and masking (`store/user_erasure_test.go`), `ListOrderMoney` (`store/order_money_test.go`) (integration)
+- [x] 3.1 Red: `store/cash_claim_test.go`, `order/cash_claim_test.go` with the silent seller of a cash return, `order/can_escalate_test.go` (unit, integration)
+- [x] 3.2 `store/cash_claim.go`, the sweep, the release rule, `CanEscalate`, the seller flag, the owed xu and its gauge
+- [x] 3.3 Red then green: account deletion and masking (`store/user_erasure_test.go`), `ListOrderMoney` (`store/order_money_test.go`) (integration)
 
 ## 4. RPC
 
