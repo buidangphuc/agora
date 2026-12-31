@@ -7,6 +7,9 @@ import (
 	"log/slog"
 	"strings"
 
+	"github.com/jackc/pgx/v5/pgconn"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/metric"
 	"google.golang.org/protobuf/proto"
 
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
@@ -65,20 +68,56 @@ func withoutParcelFields(ev *orderv1.OrderShipped) bool {
 		ev.GetAmountToCollect() == 0 && ev.GetGoodsValue() == 0 && ev.GetCurrency() == "" && ev.GetPromisedAt() == nil
 }
 
+func refusedByDatabase(err error) bool {
+	var pgErr *pgconn.PgError
+	if !errors.As(err, &pgErr) || len(pgErr.Code) < 2 {
+		return false
+	}
+	switch pgErr.Code[:2] {
+	case "22", "23", "54":
+		return true
+	}
+	return false
+}
+
 type OrderConsumer struct {
 	parcels ParcelCreator
 	logger  *slog.Logger
+	refused metric.Int64Counter
 }
 
 func NewOrderConsumer(parcels ParcelCreator, logger *slog.Logger) *OrderConsumer {
-	return &OrderConsumer{parcels: parcels, logger: logger}
+	refused, err := otel.Meter("logistics/events").Int64Counter("logistics.parcel_events_refused",
+		metric.WithDescription("Shipped orders that were refused for good and have no parcel"))
+	if err != nil {
+		otel.Handle(err)
+	}
+	return &OrderConsumer{parcels: parcels, logger: logger, refused: refused}
+}
+
+func (c *OrderConsumer) ReportRefusals(ctx context.Context) {
+	c.refused.Add(ctx, 0)
+}
+
+func (c *OrderConsumer) refuse(ctx context.Context, err error) error {
+	c.refused.Add(ctx, 1)
+	return consume.Permanent(err)
 }
 
 func (c *OrderConsumer) Handle(ctx context.Context, rec consume.Record) error {
+	defer func() {
+		if v := recover(); v != nil {
+			c.refused.Add(ctx, 1)
+			panic(v)
+		}
+	}()
 	var ev orderv1.OrderShipped
 	eventID, ok, err := envelope(rec, orderShippedType, &ev)
-	if err != nil || !ok {
-		return err
+	if err != nil {
+		return c.refuse(ctx, err)
+	}
+	if !ok {
+		return nil
 	}
 	if withoutParcelFields(&ev) {
 		c.logger.InfoContext(ctx, "shipped order skipped: no parcel fields", "order_id", ev.GetOrderId(), "event_id", eventID)
@@ -86,7 +125,7 @@ func (c *OrderConsumer) Handle(ctx context.Context, rec consume.Record) error {
 	}
 	if !clean(ev.GetOrderId(), ev.GetBuyerId(), ev.GetSellerId(), ev.GetShopId(), ev.GetTrackingCode(), ev.GetCurrency()) ||
 		ev.GetFromProvince() == 0 || ev.GetToProvince() == 0 || ev.GetAmountToCollect() < 0 || ev.GetGoodsValue() < 0 {
-		return unreadable("missing or malformed OrderShipped fields")
+		return c.refuse(ctx, unreadable("missing or malformed OrderShipped fields"))
 	}
 	p := parcel.Parcel{
 		Code: ev.GetTrackingCode(), Direction: parcel.ToBuyer, OrderID: ev.GetOrderId(),
@@ -99,8 +138,8 @@ func (c *OrderConsumer) Handle(ctx context.Context, rec consume.Record) error {
 		p.PromisedAt = &at
 	}
 	_, err = c.parcels.Create(ctx, eventID, p)
-	if errors.Is(err, parcel.ErrCodeTaken) {
-		return consume.Permanent(err)
+	if errors.Is(err, parcel.ErrCodeTaken) || refusedByDatabase(err) {
+		return c.refuse(ctx, err)
 	}
 	return err
 }

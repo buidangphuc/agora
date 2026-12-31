@@ -46,6 +46,16 @@ groups:
         annotations:
           summary: "{{ $labels.exported_job }} has {{ $value }} parked outbox row(s); later events of the same items wait"
           runbook: docs/runbooks/alerts.md
+      - alert: ParcelNotCreated
+        expr: >-
+          max by (exported_job) (increase(marketplace_logistics_parcel_events_refused_total[24h]) > 0
+          or (marketplace_logistics_parcel_events_refused_total > 0
+          unless marketplace_logistics_parcel_events_refused_total offset 24h))
+        for: 1m
+        labels: { severity: warning, service: "{{ $labels.exported_job }}" }
+        annotations:
+          summary: "{{ $labels.exported_job }} refused a shipped order; it has no parcel"
+          runbook: docs/runbooks/alerts.md
   - name: marketplace-reconciliation
     rules:
       - alert: ReconciliationOpenItems

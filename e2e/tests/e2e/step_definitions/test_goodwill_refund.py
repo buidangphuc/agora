@@ -5,7 +5,7 @@ from __future__ import annotations
 from playwright.sync_api import expect
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from src.constants import timeouts
+from src.constants import PageName, timeouts
 from src.pages.admin_payments_page import AdminPaymentsPage
 from tests.e2e.flows.auth_flow import admin_url, sign_in_admin_app
 from tests.e2e.step_definitions.dispute_cases_steps import open_order_as_buyer, world_of
@@ -37,10 +37,10 @@ def completed_cash_order(world: World) -> None:
     w.orders["order"] = order_id
 
 
-@given("a staff member with order.view and payment.refund")
+@given("a staff member with order.view, payment.view and payment.refund")
 def staff_member(world: World) -> None:
     st.bag(world)["refunder"] = st.create_member_through_gateway(
-        aud.admin_token(world), ["order.view", "payment.refund"]
+        aud.admin_token(world), ["order.view", "payment.view", "payment.refund"]
     )
 
 
@@ -72,10 +72,11 @@ def seller_reports(world: World) -> None:
 @when("the buyer confirms in the browser that the cash arrived")
 def buyer_confirms(world: World) -> None:
     open_order_as_buyer(world)
-    world.page.get_by_test_id("return-cash-received").click()
-    confirm = world.page.get_by_test_id("return-cash-received-confirm")
-    confirm.click()
-    expect(confirm).to_have_count(0, timeout=timeouts.NAVIGATION)
+    page = world.get_page(PageName.ORDER_DETAIL)
+    expect(page.return_cash_state).to_contain_text(
+        "Người bán báo đã trả", timeout=timeouts.NAVIGATION
+    )
+    page.confirm_cash_received()
 
 
 @then("the claim of the goodwill refund is done")

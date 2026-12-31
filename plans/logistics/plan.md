@@ -142,7 +142,7 @@ They hold when the owner approves the money design, which has the last word. The
 
 1. The seller no longer receives the shipping fee; Agora delivers and keeps it (wave 3).
 2. Agora, not the seller, bears free shipping from 500,000 VND (wave 3).
-3. Agora pays the seller goods minus commission for a parcel that it loses or damages (wave 3; until then the seller gets nothing and the buyer is refunded).
+3. Agora pays the seller goods minus commission for a parcel that it loses or damages (from wave 1 on, because step M4 of the money design books it from the start; agreed 2026-12-31).
 4. An automatic refund waits for the goods (wave 3). The seller, staff and a dispute ruling can still refund at once.
 5. A used voucher comes back when an order ends before delivery, however it was paid (wave 1).
 6. COD stays without commission. A COD refund stays between seller and buyer, but a ruling for the buyer has an effect.

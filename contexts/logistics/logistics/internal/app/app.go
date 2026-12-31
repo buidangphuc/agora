@@ -86,8 +86,10 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	parcels := store.NewPostgres(pool)
 
 	cfg := s.Logistics
+	shipped := events.NewOrderConsumer(parcels, logger)
+	shipped.ReportRefusals(ctx)
 	orders, err := consumer(s.Kafka, &stack, producer, cfg.OrderGroup, cfg.OrderTopic,
-		events.NewOrderConsumer(parcels, logger).Handle, consume.Options{DLQTopic: cfg.OrderDLQTopic, Logger: logger})
+		shipped.Handle, orderOptions(cfg, logger))
 	if err != nil {
 		return err
 	}
@@ -129,6 +131,10 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		Closers:       []func(context.Context) error{stack.Close},
 		Logger:        logger,
 	}, health, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), relayer, purge, orders, erasures))
+}
+
+func orderOptions(cfg config.Logistics, logger *slog.Logger) consume.Options {
+	return consume.Options{DLQTopic: cfg.OrderDLQTopic, Logger: logger, RetryBudget: untilStored, MaxPollRecords: 1}
 }
 
 func erasureOptions(cfg config.Logistics, logger *slog.Logger) consume.Options {
