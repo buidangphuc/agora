@@ -107,7 +107,11 @@ func (h *OrderHandler) UpdateReturnStatus(ctx context.Context, req *orderv1.Upda
 		Metadata: map[string]string{"order_id": existing.OrderID, "to_status": req.GetStatus().String()},
 	}, func(ctx context.Context) error {
 		var uerr error
-		updated, uerr = h.svc.UpdateReturnStatus(ctx, req.GetId(), store.ReturnStatus(req.GetStatus()))
+		if req.GetStatus() == orderv1.ReturnStatus_RETURN_STATUS_SETTLED_OUTSIDE {
+			updated, uerr = h.svc.ReportCashPaid(ctx, req.GetId())
+			return uerr
+		}
+		updated, uerr = h.svc.UpdateReturnStatus(ctx, req.GetId(), returnTarget(req.GetStatus()))
 		return uerr
 	})
 	if err != nil {
@@ -117,6 +121,14 @@ func (h *OrderHandler) UpdateReturnStatus(ctx context.Context, req *orderv1.Upda
 	return &orderv1.UpdateReturnStatusResponse{
 		ReturnRequest: h.wireReturn(ctx, updated),
 	}, nil
+}
+
+func returnTarget(s orderv1.ReturnStatus) store.ReturnStatus {
+	switch s {
+	case orderv1.ReturnStatus_RETURN_STATUS_REFUNDED:
+		return store.ReturnStatusRefundDecided
+	}
+	return store.ReturnStatus(s)
 }
 
 // ListOrderReturns lists an order's returns, newest first, to the order's buyer,
@@ -187,8 +199,8 @@ func toWireOrderReturn(r store.OrderReturn) *orderv1.OrderReturn {
 	if r.Status == store.ReturnStatusApproved && r.AutoRefundAt != nil {
 		w.AutoRefundAt = timestamppb.New(*r.AutoRefundAt)
 	}
-	if r.ValuedAt != nil {
-		w.ValuedAt = timestamppb.New(*r.ValuedAt)
+	if r.Undo != nil && r.Undo.Channel == orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH {
+		w.ValuedAt = timestamppb.New(r.Undo.DecidedAt)
 	}
 	return w
 }

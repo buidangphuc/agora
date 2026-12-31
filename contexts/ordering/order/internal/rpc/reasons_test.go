@@ -171,7 +171,7 @@ func TestOrderAndReturnRefusalsCarryAReason(t *testing.T) {
 	returns := fake.NewInMemoryReturnRepository()
 	for _, r := range []store.OrderReturn{
 		{ID: "ret_all", OrderID: "returned", BuyerID: "buyer_1", SellerID: "seller_1", RefundAmount: 1000, Status: store.ReturnStatusApproved},
-		{ID: "ret_done", OrderID: "returned", BuyerID: "buyer_1", SellerID: "seller_1", Status: store.ReturnStatusRefunded},
+		{ID: "ret_done", OrderID: "returned", BuyerID: "buyer_1", SellerID: "seller_1", Status: store.ReturnStatusRefundDecided},
 	} {
 		if _, err := returns.CreateReturn(context.Background(), r); err != nil {
 			t.Fatal(err)
@@ -206,7 +206,6 @@ func TestOrderAndReturnRefusalsCarryAReason(t *testing.T) {
 		{"nothing left", askReturn("returned", 0), codes.FailedPrecondition, "order has no returnable amount left", "NOTHING_TO_RETURN"},
 		{"refund too high", askReturn("shipped", 5000), codes.InvalidArgument, "invalid refund amount", "REFUND_AMOUNT_INVALID"},
 		{"return transition", moveReturn("ret_done", orderv1.ReturnStatus_RETURN_STATUS_APPROVED), codes.FailedPrecondition, "invalid return status transition", "RETURN_STATUS_NOT_ALLOWED"},
-		{"refund of a cash order", moveReturn("ret_all", orderv1.ReturnStatus_RETURN_STATUS_REFUNDED), codes.FailedPrecondition, order.ErrNotPaidOnline.Error(), "ORDER_NOT_PAID_ONLINE"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			wantRefusal(t, tc.err, tc.code, tc.message, tc.reason)

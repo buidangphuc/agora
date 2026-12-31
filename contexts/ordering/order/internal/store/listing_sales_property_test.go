@@ -111,7 +111,7 @@ func (r *salesRig) moveSoldOrder(t *rapid.T, o *soldOrder, to store.OrderStatus)
 
 func (r *salesRig) giveBack(t *rapid.T, o *soldOrder) {
 	left := o.total - o.returned
-	if left == 0 || !o.paid && o.status != store.OrderStatusShipped && o.status != store.OrderStatusCompleted {
+	if left == 0 || o.status == store.OrderStatusCancelled || !o.paid && o.status != store.OrderStatusShipped && o.status != store.OrderStatusCompleted {
 		return
 	}
 	amounts := []*rapid.Generator[int64]{rapid.Just(left), rapid.Int64Range(1, left)}
@@ -119,15 +119,15 @@ func (r *salesRig) giveBack(t *rapid.T, o *soldOrder) {
 		amounts = append(amounts, rapid.Just(o.goods-o.returned))
 	}
 	amount := rapid.OneOf(amounts...).Draw(t, "amount")
-	ending := store.ReturnStatusSettledOutside
+	end := settleCash
 	if o.paid {
-		ending = store.ReturnStatusRefunded
+		end = refundReturn
 	}
 	id := r.approvedReturn(store.Order{ID: o.id, TotalAmount: o.total}, amount)
-	if _, err := r.returns.TransitionReturn(r.ctx, id, store.ReturnStatusApproved, ending); err != nil {
+	if _, err := end(r.ctx, r.returns, id); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := r.returns.TransitionReturn(r.ctx, id, store.ReturnStatusApproved, ending); !errors.Is(err, store.ErrReturnStatusConflict) {
+	if _, err := refundReturn(r.ctx, r.returns, id); !errors.Is(err, store.ErrReturnStatusConflict) {
 		t.Fatalf("a repeated return ending: %v, want ErrReturnStatusConflict", err)
 	}
 	o.returned += amount

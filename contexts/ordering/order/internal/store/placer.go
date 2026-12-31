@@ -41,6 +41,7 @@ const bindReservationsSQL = `UPDATE order_reservations
 const completeSagaSQL = `UPDATE order_sagas SET status = $2, updated_at = now() WHERE id = $1 AND status = $3`
 
 func PrepareOrder(o *Order, now time.Time, deadline, shipBy time.Duration) {
+	o.FillPaid()
 	if o.ID == "" {
 		o.ID = uuid.NewString()
 	}

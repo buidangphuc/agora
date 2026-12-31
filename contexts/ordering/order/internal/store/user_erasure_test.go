@@ -49,8 +49,16 @@ func (r *erasureRig) addOrder(id, buyer, seller string, status store.OrderStatus
 
 func (r *erasureRig) addReturn(id, orderID, buyer, seller string, status store.ReturnStatus) {
 	r.t.Helper()
-	r.exec(`INSERT INTO order_returns (id, order_id, buyer_id, seller_id, reason, refund_amount, status) VALUES ($1,$2,$3,$4,'Hàng bị vỡ',100000,$5)`,
+	r.exec(`INSERT INTO order_returns (id, order_id, buyer_id, seller_id, reason, refund_amount, goods_amount, status) VALUES ($1,$2,$3,$4,'Hàng bị vỡ',100000,100000,$5)`,
 		id, orderID, buyer, seller, int32(status))
+}
+
+func (r *erasureRig) addCashUndo(returnID, orderID, state string) {
+	r.t.Helper()
+	r.exec(`INSERT INTO order_undos (id, order_id, seq, kind, return_id, actor, channel, before_value, value, goods_value, shipping_value,
+			money, xu, platform_voucher, all_goods_undone, money_state, money_state_at, decided_at)
+		VALUES ('return:' || $1::text, $2, 1, 'return', $1::text, 'seller', 'seller_cash', 0, 1000, 1000, 0, 1000, 0, 0, false, $3, now(), now())`,
+		returnID, orderID, state)
 }
 
 func (r *erasureRig) addCart(id, user, listing string) {
@@ -314,8 +322,8 @@ func TestUserObligationsCounts(t *testing.T) {
 		r.addOrder("o-3", "b-1", "u-1", store.OrderStatusCompleted, 1)
 		r.addOrder("o-4", "b-1", "u-1", store.OrderStatusCancelled, 1)
 		r.addReturn("ret-1", "o-1", "u-1", "s-1", store.ReturnStatusRejected)
-		r.addReturn("ret-2", "o-2", "u-1", "s-1", store.ReturnStatusRefunded)
-		r.addReturn("ret-3", "o-1", "u-1", "s-1", store.ReturnStatusSettledOutside)
+		r.addReturn("ret-2", "o-2", "u-1", "s-1", store.ReturnStatusRefundDecided)
+		r.addReturn("ret-3", "o-1", "u-1", "s-1", store.ReturnStatusRefundDecided)
 		got, err := r.repo.UserObligations(t.Context(), "u-1")
 		if err != nil {
 			t.Fatalf("UserObligations: %v", err)

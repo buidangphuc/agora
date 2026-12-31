@@ -40,7 +40,7 @@ func (r *obligationsRig) order(id, buyer, seller string, status int) {
 func (r *obligationsRig) ret(id, orderID, buyer, seller string, status int) {
 	r.t.Helper()
 	if _, err := r.p.pool.Exec(context.Background(),
-		`INSERT INTO order_returns (id, order_id, buyer_id, seller_id, reason, refund_amount, status) VALUES ($1,$2,$3,$4,'x',1,$5)`,
+		`INSERT INTO order_returns (id, order_id, buyer_id, seller_id, reason, refund_amount, goods_amount, status) VALUES ($1,$2,$3,$4,'x',1,1,$5)`,
 		id, orderID, buyer, seller, status); err != nil {
 		r.t.Fatalf("seed return: %v", err)
 	}

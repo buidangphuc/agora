@@ -36,7 +36,7 @@ func (r *salesRig) approvedReturn(o store.Order, amount int64) string {
 }
 
 func (r *salesRig) settle(returnID string) error {
-	_, err := r.returns.TransitionReturn(r.ctx, returnID, store.ReturnStatusApproved, store.ReturnStatusRefunded)
+	_, err := refundReturn(r.ctx, r.returns, returnID)
 	return err
 }
 

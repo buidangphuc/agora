@@ -22,7 +22,7 @@ func TestAFreshSettlementOutsideCanBeDisputed(t *testing.T) {
 		}
 	}
 	check(true)
-	if _, err := e.outbox.pool.Exec(t.Context(), `UPDATE order_returns SET status_changed_at = $1`, time.Now().Add(-8*24*time.Hour)); err != nil {
+	if _, err := e.outbox.pool.Exec(t.Context(), `UPDATE order_undos SET money_state_at = $1`, time.Now().Add(-8*24*time.Hour)); err != nil {
 		t.Fatal(err)
 	}
 	check(false)

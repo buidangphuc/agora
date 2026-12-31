@@ -88,6 +88,9 @@ func newSvc(
 	if returns == nil {
 		returns = fake.NewInMemoryReturnRepository()
 	}
+	if f, ok := returns.(interface{ SetOrderSource(store.OrderRepository) }); ok && orders != nil {
+		f.SetOrderSource(orders)
+	}
 	if ships == nil {
 		ships = fake.NewInMemoryShipmentRepository()
 	}

@@ -266,7 +266,7 @@ func TestCodSales_ReturnRequestDoesNotChangeCount(t *testing.T) {
 
 func codSettle(r *salesRig, returnID string) {
 	r.t.Helper()
-	if _, err := r.returns.TransitionReturn(r.ctx, returnID, store.ReturnStatusApproved, store.ReturnStatusSettledOutside); err != nil {
+	if _, err := settleCash(r.ctx, r.returns, returnID); err != nil {
 		r.t.Fatalf("settle: %v", err)
 	}
 }
@@ -321,7 +321,7 @@ func TestCodSales_SettlementRacingCompletionEndsAtZero(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			<-start
-			_, errs[0] = r.returns.TransitionReturn(r.ctx, id, store.ReturnStatusApproved, store.ReturnStatusSettledOutside)
+			_, errs[0] = settleCash(r.ctx, r.returns, id)
 		}()
 		go func() {
 			defer wg.Done()

@@ -11,7 +11,6 @@ const SELLER_REFUSALS: ReadonlyMap<string, string> = new Map([
     "Yêu cầu trả hàng đã đổi trạng thái, không thể thực hiện thao tác này.",
   ],
   [
-    "ORDER_NOT_PAID_ONLINE",
     "Đơn thanh toán khi nhận hàng (COD): việc hoàn tiền được xử lý ngoài hệ thống.",
   ],
 ]);

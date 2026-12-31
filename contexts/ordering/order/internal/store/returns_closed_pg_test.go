@@ -104,7 +104,7 @@ func TestAReturnAndTheSweepNeverBothWin(t *testing.T) {
 		wg.Go(func() {
 			_, err := returns.CreateReturnCapped(t.Context(), store.OrderReturn{
 				OrderID: id, BuyerID: "buyer_p", SellerID: "s1", Reason: "r", RefundAmount: 1000,
-			}, 3000, end.Add(-time.Millisecond))
+			}, end.Add(-time.Millisecond))
 			if err != nil && !errors.Is(err, store.ErrReturnWindowClosed) {
 				t.Error(err)
 			}
@@ -134,7 +134,7 @@ func TestAReturnIsCheckedAgainUnderTheLock(t *testing.T) {
 	request := func(id string, at time.Time) error {
 		_, err := returns.CreateReturnCapped(t.Context(), store.OrderReturn{
 			OrderID: id, BuyerID: "buyer_p", SellerID: "s1", Reason: "r", RefundAmount: 1000,
-		}, 3000, at)
+		}, at)
 		return err
 	}
 
@@ -173,7 +173,7 @@ func TestTheSweepUsesItsIndex(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	rows, err := pool.Query(t.Context(), "EXPLAIN "+store.ClosableOrdersSQL, now, now.Add(-store.ReturnClaimWindow), 100)
+	rows, err := pool.Query(t.Context(), "EXPLAIN "+store.ClosableOrdersSQL, now, now.Add(-store.ReturnClaimWindow), 100, []string{"seller_owes"})
 	if err != nil {
 		t.Fatal(err)
 	}

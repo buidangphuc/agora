@@ -187,7 +187,7 @@ func TestRunSweepRefundsAnApprovedReturnLeftPastTheDeadline(t *testing.T) {
 	}
 	testkit.Eventually(t, 10*time.Second, func() bool {
 		got, err := client.GetReturnRequest(userContext(t, "b"), &orderv1.GetReturnRequestRequest{Id: id})
-		return err == nil && got.GetReturnRequest().GetStatus() == orderv1.ReturnStatus_RETURN_STATUS_REFUNDED
+		return err == nil && got.GetReturnRequest().GetStatus() == orderv1.ReturnStatus_RETURN_STATUS_REFUND_DECIDED
 	})
 	if n := len(seed.outboxPayloads(t, o.ID, "ReturnRefunded")); n != 1 {
 		t.Fatalf("ReturnRefunded rows = %d, want 1", n)

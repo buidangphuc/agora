@@ -54,7 +54,7 @@ func TestSweepLifecycleRefundsAnApprovedOnlineReturnPastItsDeadline(t *testing.T
 	r.svc.SweepLifecycle(context.Background(), pastDeadline())
 
 	got := r.ret(t, ret.ID)
-	if got.Status != store.ReturnStatusRefunded || got.AutoRefundAt != nil {
+	if got.Status != store.ReturnStatusRefundDecided || got.AutoRefundAt != nil {
 		t.Fatalf("return = %+v, want REFUNDED without a deadline", got)
 	}
 	facts := r.refundFacts(t, ret.ID)
@@ -76,17 +76,14 @@ func TestAutoRefundBeforeDeadlineNoOp(t *testing.T) {
 	}
 }
 
-func TestAutoRefundNeverTouchesACashReturn(t *testing.T) {
+func TestAutoRefundDecidesACashReturn(t *testing.T) {
 	r := newAutoRefundRig(t)
 	ret := r.newReturn(t, r.shipped(t, false).ID, store.ReturnStatusApproved)
-	if _, err := r.outbox.pool.Exec(t.Context(), `UPDATE order_returns SET auto_refund_at = now() WHERE id = $1`, ret.ID); err != nil {
-		t.Fatal(err)
-	}
 
 	r.svc.SweepLifecycle(context.Background(), pastDeadline())
 
-	if got := r.ret(t, ret.ID); got.Status != store.ReturnStatusApproved || len(r.refundFacts(t, ret.ID)) != 0 {
-		t.Fatalf("cash return = %+v, want APPROVED and no fact", got)
+	if got := r.ret(t, ret.ID); got.Status != store.ReturnStatusRefundDecided || len(r.refundFacts(t, ret.ID)) != 0 {
+		t.Fatalf("cash return = %+v, want REFUND_DECIDED and no fact", got)
 	}
 }
 
@@ -108,7 +105,7 @@ func TestAutoRefundRacesLeaveOneEnding(t *testing.T) {
 				swept[i], sweepErrs[i] = r.svc.AutoRefundReturns(context.Background(), now)
 			}()
 		}
-		for i, to := range []store.ReturnStatus{store.ReturnStatusRefunded, store.ReturnStatusRejected} {
+		for i, to := range []store.ReturnStatus{store.ReturnStatusRefundDecided, store.ReturnStatusRejected} {
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
@@ -136,7 +133,7 @@ func TestAutoRefundRacesLeaveOneEnding(t *testing.T) {
 		if wins != 1 {
 			t.Fatalf("round %d: %d callers moved the return, want 1", round, wins)
 		}
-		want := map[store.ReturnStatus]int{store.ReturnStatusRefunded: 1, store.ReturnStatusRejected: 0}
+		want := map[store.ReturnStatus]int{store.ReturnStatusRefundDecided: 1, store.ReturnStatusRejected: 0}
 		got := r.ret(t, ret.ID).Status
 		facts, known := want[got]
 		if n := len(r.refundFacts(t, ret.ID)); !known || n != facts {

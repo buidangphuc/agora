@@ -91,7 +91,6 @@ func errorRules() []grpcx.Rule {
 		{Target: store.ErrCodFlagNotFound, Code: codes.NotFound, Message: "seller flag not found"},
 		refusal(store.ErrCodFlagNotOpen, codes.FailedPrecondition, "", "COD_FLAG_NOT_OPEN"),
 		{Target: order.ErrInvalidCodFlagCursor, Code: codes.InvalidArgument},
-		refusal(order.ErrNotPaidOnline, codes.FailedPrecondition, "", "ORDER_NOT_PAID_ONLINE"),
 	}
 }
 

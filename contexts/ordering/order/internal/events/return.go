@@ -16,8 +16,7 @@ import (
 )
 
 // returnRefundedNamespace seeds deterministic ReturnRefunded event ids. A return
-// reaches REFUNDED at most once (a compare-and-set out of APPROVED into a terminal
-// status), so one id per return is stable across rebuilds and redelivery.
+// reaches REFUNDED at most once (a decided refund is final), so one id per return is stable across rebuilds and redelivery.
 var returnRefundedNamespace = uuid.NewSHA1(uuid.NameSpaceURL, []byte("agora/order/order.events/ReturnRefunded"))
 
 // ReturnRefundedEventID is the stable EventEnvelope.event_id for a return's REFUNDED fact.
@@ -121,7 +120,10 @@ func ReturnSettledOutsideEventID(returnID string) string {
 }
 
 func BuildReturnSettledOutsideOutboxRow(ret store.OrderReturn, _ string) (outbox.Row, error) {
-	settledAt := timestamppb.New(ret.StatusChangedAt.UTC())
+	if ret.Undo == nil || ret.Undo.CashReportedAt == nil {
+		return outbox.Row{}, fmt.Errorf("return %q has no reported cash", ret.ID)
+	}
+	settledAt := timestamppb.New(ret.Undo.CashReportedAt.UTC())
 	eventID := ReturnSettledOutsideEventID(ret.ID)
 	payload, err := proto.Marshal(&orderv1.ReturnSettledOutside{
 		ReturnId:     ret.ID,
@@ -130,7 +132,7 @@ func BuildReturnSettledOutsideOutboxRow(ret store.OrderReturn, _ string) (outbox
 		SellerId:     ret.SellerID,
 		RefundAmount: ret.RefundAmount,
 		SettledAt:    settledAt,
-		XuAmount:     ret.XuPart,
+		XuAmount:     ret.Undo.Xu,
 	})
 	if err != nil {
 		return outbox.Row{}, fmt.Errorf("marshal ReturnSettledOutside: %w", err)

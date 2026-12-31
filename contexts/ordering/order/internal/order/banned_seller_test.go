@@ -463,12 +463,9 @@ func TestABanDoesNotDisturbReturnsOfShippedOrders(t *testing.T) {
 
 	r.svc.SweepLifecycle(ctx, pastDeadline())
 	r.svc.SweepLifecycle(ctx, pastDeadline())
-	want("past the deadlines", approved, store.ReturnStatusRefunded)
-	want("past the deadlines", unanswered, store.ReturnStatusRefunded)
-	want("past the deadlines", cashReturn, store.ReturnStatusApproved)
-	if _, err := r.svc.UpdateReturnStatus(ctx, cashReturn, store.ReturnStatusSettledOutside); err != nil {
-		t.Fatalf("close the cash return: %v", err)
-	}
+	want("past the deadlines", approved, store.ReturnStatusRefundDecided)
+	want("past the deadlines", unanswered, store.ReturnStatusRefundDecided)
+	want("past the deadlines", cashReturn, store.ReturnStatusRefundDecided)
 	for _, id := range []string{online, silent, cash} {
 		if o := r.get(t, id); o.Status == store.OrderStatusCancelled || len(r.facts(t, id)) != 0 {
 			t.Fatalf("shipped order %s was cancelled: %+v", id, o)

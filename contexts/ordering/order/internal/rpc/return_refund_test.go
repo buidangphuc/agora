@@ -104,7 +104,7 @@ func TestReturnRefund_Handler(t *testing.T) {
 			t.Fatal(err)
 		}
 		got, err := e.h.GetReturnRequest(seller, &orderv1.GetReturnRequestRequest{Id: id})
-		if err != nil || got.GetReturnRequest().GetStatus() != orderv1.ReturnStatus_RETURN_STATUS_REFUNDED {
+		if err != nil || got.GetReturnRequest().GetStatus() != orderv1.ReturnStatus_RETURN_STATUS_REFUND_DECIDED {
 			t.Fatalf("status: %v %v", got, err)
 		}
 		if e.refundRows(seller) != 1 {
@@ -163,28 +163,23 @@ func TestReturnRefund_Handler(t *testing.T) {
 		}
 	})
 
-	t.Run("a COD order's approved return is refused with the spec message", func(t *testing.T) {
+	t.Run("a COD order's approved return is decided like one paid online", func(t *testing.T) {
 		e := newRMAEnv(seller, t)
 		o := e.order(seller, t, false)
 		id := e.createReturn(seller, t, o.ID, 200000)
-		if err := e.setStatus(seller, id, orderv1.ReturnStatus_RETURN_STATUS_APPROVED); err != nil {
-			t.Fatalf("approve on COD: %v", err)
-		}
-		err := e.setStatus(seller, id, orderv1.ReturnStatus_RETURN_STATUS_REFUNDED)
-		wantCode(t, err, codes.FailedPrecondition)
-		if msg := status.Convert(err).Message(); msg != "order was not paid online; cash-on-delivery refunds are handled outside the system" {
-			t.Fatalf("message %q", msg)
+		for _, st := range []orderv1.ReturnStatus{orderv1.ReturnStatus_RETURN_STATUS_APPROVED, orderv1.ReturnStatus_RETURN_STATUS_REFUNDED} {
+			if err := e.setStatus(seller, id, st); err != nil {
+				t.Fatalf("%v on COD: %v", st, err)
+			}
 		}
 		got, _ := e.h.GetReturnRequest(seller, &orderv1.GetReturnRequestRequest{Id: id})
-		if got.GetReturnRequest().GetStatus() != orderv1.ReturnStatus_RETURN_STATUS_APPROVED {
+		if got.GetReturnRequest().GetStatus() != orderv1.ReturnStatus_RETURN_STATUS_REFUND_DECIDED {
 			t.Fatalf("status %v", got.GetReturnRequest().GetStatus())
 		}
 		if n := len(e.outbox.EnqueuedRows(seller)); n != 0 {
 			t.Fatalf("COD refund wrote %d rows", n)
 		}
-		if err := e.setStatus(seller, id, orderv1.ReturnStatus_RETURN_STATUS_REJECTED); err != nil {
-			t.Fatalf("reject on COD: %v", err)
-		}
+		wantCode(t, e.setStatus(seller, id, orderv1.ReturnStatus_RETURN_STATUS_REJECTED), codes.FailedPrecondition)
 	})
 
 	t.Run("the return cap codes", func(t *testing.T) {

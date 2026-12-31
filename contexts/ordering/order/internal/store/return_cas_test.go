@@ -63,7 +63,7 @@ func shipped(ctx context.Context, t *testing.T, orders store.OrderRepository, o 
 	return o
 }
 
-func requestOnShipped(ctx context.Context, pool *pgxpool.Pool, returns store.ReturnRepository, ret store.OrderReturn, total int64) (store.OrderReturn, error) {
+func requestOnShipped(ctx context.Context, pool *pgxpool.Pool, returns store.ReturnRepository, ret store.OrderReturn, _ int64) (store.OrderReturn, error) {
 	var was int32
 	if err := pool.QueryRow(ctx, `SELECT status FROM orders WHERE id = $1`, ret.OrderID).Scan(&was); err != nil {
 		return store.OrderReturn{}, err
@@ -71,7 +71,7 @@ func requestOnShipped(ctx context.Context, pool *pgxpool.Pool, returns store.Ret
 	if _, err := pool.Exec(ctx, `UPDATE orders SET status = 3 WHERE id = $1`, ret.OrderID); err != nil {
 		return store.OrderReturn{}, err
 	}
-	created, err := returns.CreateReturnCapped(ctx, ret, total, time.Now())
+	created, err := returns.CreateReturnCapped(ctx, ret, time.Now())
 	if _, rerr := pool.Exec(ctx, `UPDATE orders SET status = $2 WHERE id = $1`, ret.OrderID, was); rerr != nil {
 		return store.OrderReturn{}, rerr
 	}
@@ -83,7 +83,7 @@ func newReturn(ctx context.Context, t *testing.T, f returnFixture, o store.Order
 	r, err := f.returns.CreateReturnCapped(ctx, store.OrderReturn{
 		OrderID: o.ID, BuyerID: o.BuyerID,
 		SellerID: o.SellerID, Reason: "broken", RefundAmount: amount,
-	}, o.TotalAmount, time.Now())
+	}, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,7 +92,7 @@ func newReturn(ctx context.Context, t *testing.T, f returnFixture, o store.Order
 
 func runReturnRepoContract(t *testing.T, f returnFixture) {
 	ctx := context.Background()
-	P, A, J, R := store.ReturnStatusPending, store.ReturnStatusApproved, store.ReturnStatusRejected, store.ReturnStatusRefunded
+	P, A, J, R := store.ReturnStatusPending, store.ReturnStatusApproved, store.ReturnStatusRejected, store.ReturnStatusRefundDecided
 
 	t.Run("won approved to refunded writes one outbox row", func(t *testing.T) {
 		o := newReturnOrder(ctx, t, f, 500000)
@@ -103,7 +103,7 @@ func runReturnRepoContract(t *testing.T, f returnFixture) {
 		if n := f.rows(t, o.ID, r.ID); n != 0 {
 			t.Fatalf("approve must write no row, got %d", n)
 		}
-		got, err := f.returns.TransitionReturn(ctx, r.ID, A, R)
+		got, err := refundReturn(ctx, f.returns, r.ID)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -114,7 +114,7 @@ func runReturnRepoContract(t *testing.T, f returnFixture) {
 			t.Fatalf("want 1 row, got %d", n)
 		}
 		// A replay of the same transition loses the CAS and writes nothing more.
-		if _, err := f.returns.TransitionReturn(ctx, r.ID, A, R); !errors.Is(err, store.ErrReturnStatusConflict) {
+		if _, err := refundReturn(ctx, f.returns, r.ID); !errors.Is(err, store.ErrReturnStatusConflict) {
 			t.Fatalf("want ErrReturnStatusConflict, got %v", err)
 		}
 		if n := f.rows(t, o.ID, r.ID); n != 1 {
@@ -126,7 +126,7 @@ func runReturnRepoContract(t *testing.T, f returnFixture) {
 		o := newReturnOrder(ctx, t, f, 500000)
 		r := newReturn(ctx, t, f, o, 100000)
 		// Pending -> Refunded via a wrong `from` loses the CAS.
-		if _, err := f.returns.TransitionReturn(ctx, r.ID, A, R); !errors.Is(err, store.ErrReturnStatusConflict) {
+		if _, err := refundReturn(ctx, f.returns, r.ID); !errors.Is(err, store.ErrReturnStatusConflict) {
 			t.Fatalf("want conflict, got %v", err)
 		}
 		if got, _ := f.returns.GetReturn(ctx, r.ID); got.Status != P {
@@ -159,7 +159,7 @@ func runReturnRepoContract(t *testing.T, f returnFixture) {
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
-				_, err := f.returns.TransitionReturn(ctx, r.ID, A, R)
+				_, err := refundReturn(ctx, f.returns, r.ID)
 				mu.Lock()
 				defer mu.Unlock()
 				switch {
@@ -193,7 +193,7 @@ func runReturnRepoContract(t *testing.T, f returnFixture) {
 				_, err := f.returns.CreateReturnCapped(ctx, store.OrderReturn{
 					OrderID: o.ID, BuyerID: o.BuyerID,
 					SellerID: o.SellerID, Reason: "r", RefundAmount: 100000,
-				}, o.TotalAmount, time.Now())
+				}, time.Now())
 				mu.Lock()
 				defer mu.Unlock()
 				switch {
@@ -229,7 +229,7 @@ func runReturnRepoContract(t *testing.T, f returnFixture) {
 		if _, err := f.returns.CreateReturnCapped(ctx, store.OrderReturn{
 			OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID,
 			Reason: "r", RefundAmount: 300000,
-		}, o.TotalAmount, time.Now()); !errors.Is(err, store.ErrReturnExceedsRemainder) {
+		}, time.Now()); !errors.Is(err, store.ErrReturnExceedsRemainder) {
 			t.Fatalf("want ErrReturnExceedsRemainder, got %v", err)
 		}
 		// No amount defaults to the remainder.
@@ -240,13 +240,13 @@ func runReturnRepoContract(t *testing.T, f returnFixture) {
 		if _, err := f.returns.CreateReturnCapped(ctx, store.OrderReturn{
 			OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID,
 			Reason: "r",
-		}, o.TotalAmount, time.Now()); !errors.Is(err, store.ErrNoReturnableRemainder) {
+		}, time.Now()); !errors.Is(err, store.ErrNoReturnableRemainder) {
 			t.Fatalf("want ErrNoReturnableRemainder, got %v", err)
 		}
 		if _, err := f.returns.CreateReturnCapped(ctx, store.OrderReturn{
 			OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID,
 			Reason: "r", RefundAmount: 1,
-		}, o.TotalAmount, time.Now()); !errors.Is(err, store.ErrReturnExceedsRemainder) {
+		}, time.Now()); !errors.Is(err, store.ErrReturnExceedsRemainder) {
 			t.Fatalf("a positive amount with nothing left: want ErrReturnExceedsRemainder, got %v", err)
 		}
 		if _, err := f.returns.TransitionReturn(ctx, first.ID, P, J); err != nil {
@@ -302,7 +302,7 @@ func TestReturnRepoContract_Postgres(t *testing.T) {
 	if _, err := failing.TransitionReturn(ctx, r.ID, store.ReturnStatusPending, store.ReturnStatusApproved); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := failing.TransitionReturn(ctx, r.ID, store.ReturnStatusApproved, store.ReturnStatusRefunded); err == nil {
+	if _, err := refundReturn(ctx, failing, r.ID); err == nil {
 		t.Fatal("expected error from failing return outbox builder")
 	}
 	if got, _ := failing.GetReturn(ctx, r.ID); got.Status != store.ReturnStatusApproved {
@@ -317,7 +317,7 @@ func TestReturnRepoContract_Postgres(t *testing.T) {
 	if _, err := returns.TransitionReturn(ctx, ok.ID, store.ReturnStatusPending, store.ReturnStatusApproved); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := returns.TransitionReturn(ctx, ok.ID, store.ReturnStatusApproved, store.ReturnStatusRefunded); err != nil {
+	if _, err := refundReturn(ctx, returns, ok.ID); err != nil {
 		t.Fatal(err)
 	}
 	if err := pool.QueryRow(ctx, `SELECT payload FROM order_outbox_events WHERE event_id = $1`, "rr-"+ok.ID).Scan(&payload); err != nil {
@@ -341,7 +341,7 @@ func TestReturnRefundedOutbox_Postgres(t *testing.T) {
 	if _, err := returns.TransitionReturn(ctx, r.ID, store.ReturnStatusPending, store.ReturnStatusApproved); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := returns.TransitionReturn(ctx, r.ID, store.ReturnStatusApproved, store.ReturnStatusRefunded); err != nil {
+	if _, err := refundReturn(ctx, returns, r.ID); err != nil {
 		t.Fatal(err)
 	}
 	var eventID, eventType string

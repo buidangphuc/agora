@@ -19,6 +19,8 @@ const (
 	settledSt  = orderv1.ReturnStatus_RETURN_STATUS_SETTLED_OUTSIDE
 )
 
+const decidedSt = orderv1.ReturnStatus_RETURN_STATUS_REFUND_DECIDED
+
 func newEndingsEnv(t *testing.T, w *fakeAudit) rmaEnv {
 	t.Helper()
 	outbox := newPGOutbox(t.Context(), t)
@@ -55,11 +57,14 @@ func TestSettledOutside_Handler(t *testing.T) {
 		if err := e.setStatus(rmaSeller(), id, settledSt); err != nil {
 			t.Fatal(err)
 		}
-		for _, st := range []orderv1.ReturnStatus{approvedSt, rejectedSt, refundedSt, settledSt} {
+		if err := e.setStatus(rmaSeller(), id, settledSt); err != nil {
+			t.Fatalf("a repeated report: %v", err)
+		}
+		for _, st := range []orderv1.ReturnStatus{approvedSt, rejectedSt, refundedSt} {
 			wantCode(t, e.setStatus(rmaSeller(), id, st), codes.FailedPrecondition)
 		}
-		if got := e.read(t, rmaSeller(), id); got.GetStatus() != settledSt || !got.GetCanEscalate() {
-			t.Fatalf("return = %v, want SETTLED_OUTSIDE that the buyer can still dispute", got)
+		if got := e.read(t, rmaSeller(), id); got.GetStatus() != decidedSt || !got.GetCanEscalate() {
+			t.Fatalf("return = %v, want REFUND_DECIDED that the buyer can still dispute", got)
 		}
 		if n := len(e.outbox.EnqueuedRows(t.Context())); n != 0 {
 			t.Fatalf("outbox rows = %d, want 0", n)
@@ -109,7 +114,7 @@ func TestAdminSettledOutsideIsAuditedOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := e.read(t, rmaSeller(), id)
-	if got.GetStatus() != settledSt || seen != approvedSt {
+	if got.GetStatus() != decidedSt || seen != approvedSt {
 		t.Fatalf("return = %v, %v at audit time; want SETTLED_OUTSIDE audited while APPROVED", got.GetStatus(), seen)
 	}
 	wantAudit(t, w, auditCall{
@@ -128,8 +133,8 @@ func TestAutoRefundDateOnTheWire(t *testing.T) {
 		if want := got.GetUpdatedAt().AsTime().Add(72 * time.Hour); got.GetAutoRefundAt() == nil || !got.GetAutoRefundAt().AsTime().Equal(want) {
 			t.Fatalf("%s reads auto_refund_at %v, want %v", name, got.GetAutoRefundAt(), want)
 		}
-		if at := e.read(t, ctx, cash).GetAutoRefundAt(); at != nil {
-			t.Fatalf("%s reads auto_refund_at %v on a cash return", name, at)
+		if at := e.read(t, ctx, cash).GetAutoRefundAt(); at == nil {
+			t.Fatalf("%s reads no auto_refund_at on a cash return", name)
 		}
 	}
 	listed, err := e.h.ListOrderReturns(buyerCtxForRMA(), &orderv1.ListOrderReturnsRequest{OrderId: e.read(t, rmaSeller(), online).GetOrderId()})

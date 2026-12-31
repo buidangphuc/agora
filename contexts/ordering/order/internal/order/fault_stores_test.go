@@ -3,6 +3,7 @@ package order_test
 import (
 	"context"
 	"errors"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"slices"
 	"strings"
 	"time"
@@ -122,6 +123,13 @@ func (f *faultyReturns) TransitionReturn(ctx context.Context, id string, from, t
 		return store.OrderReturn{}, err
 	}
 	return f.InMemoryReturnRepository.TransitionReturn(ctx, id, from, to)
+}
+
+func (f *faultyReturns) RefundReturn(ctx context.Context, id string, actor orderv1.UndoActor) (store.OrderReturn, error) {
+	if err := f.moveErr[id]; err != nil {
+		return store.OrderReturn{}, err
+	}
+	return f.InMemoryReturnRepository.RefundReturn(ctx, id, actor)
 }
 
 type faultySagas struct {

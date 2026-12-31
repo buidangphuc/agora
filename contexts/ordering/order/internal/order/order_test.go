@@ -318,11 +318,11 @@ func TestOrderService_ReturnRequest(t *testing.T) {
 		}
 
 		// Approved -> Refunded
-		refunded, err := s.UpdateReturnStatus(ctx, ret.ID, store.ReturnStatusRefunded)
+		refunded, err := s.UpdateReturnStatus(ctx, ret.ID, store.ReturnStatusRefundDecided)
 		if err != nil {
 			t.Fatalf("Update to Refunded failed: %v", err)
 		}
-		if refunded.Status != store.ReturnStatusRefunded {
+		if refunded.Status != store.ReturnStatusRefundDecided {
 			t.Errorf("expected REFUNDED, got %d", refunded.Status)
 		}
 

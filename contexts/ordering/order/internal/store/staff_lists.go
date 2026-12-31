@@ -212,6 +212,9 @@ func (r *PostgresReturnRepository) ListStaffReturns(ctx context.Context, f Staff
 	if err := rows.Err(); err != nil {
 		return nil, nil, err
 	}
+	if err := attachUndos(ctx, r.pool, out); err != nil {
+		return nil, nil, err
+	}
 	if len(out) <= f.Size {
 		return out, nil, nil
 	}
@@ -234,5 +237,8 @@ func (r *PostgresReturnRepository) ListReturnsByOrders(ctx context.Context, orde
 		}
 		out = append(out, ret)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, attachUndos(ctx, r.pool, out)
 }

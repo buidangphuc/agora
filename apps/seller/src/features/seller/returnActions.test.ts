@@ -81,10 +81,6 @@ describe("seller return actions", () => {
       "RETURN_STATUS_NOT_ALLOWED",
       "Yêu cầu trả hàng đã đổi trạng thái, không thể thực hiện thao tác này.",
     ],
-    [
-      "ORDER_NOT_PAID_ONLINE",
-      "Đơn thanh toán khi nhận hàng (COD): việc hoàn tiền được xử lý ngoài hệ thống.",
-    ],
   ])("a return refused with %s shows its own text", async (reason, error) => {
     vi.mocked(updateReturnStatus).mockRejectedValue(
       refusal(reason, Code.FailedPrecondition),

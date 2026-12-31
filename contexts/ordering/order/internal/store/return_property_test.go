@@ -67,17 +67,23 @@ func (s returnStep) onModel(m returnModel) error {
 			m.returns[s.id] = modelReturn{s.amount, store.ReturnStatusPending}
 		}
 		return nil
-	case "reapprove":
-		s.from, s.to = store.ReturnStatusRejected, store.ReturnStatusApproved
+	case "rule":
+		switch {
+		case !known:
+			return store.ErrReturnNotFound
+		case r.status == store.ReturnStatusRefundDecided:
+			return store.ErrReturnStatusConflict
+		case r.status == store.ReturnStatusRejected && r.amount > left:
+			return store.ErrReturnExceedsRemainder
+		}
+		m.returns[s.id] = modelReturn{r.amount, store.ReturnStatusRefundDecided}
+		return nil
 	}
 	if !known {
 		return store.ErrReturnNotFound
 	}
 	if r.status != s.from {
 		return store.ErrReturnStatusConflict
-	}
-	if s.name == "reapprove" && r.amount > left {
-		return store.ErrReturnExceedsRemainder
 	}
 	m.returns[s.id] = modelReturn{r.amount, s.to}
 	return nil
@@ -89,9 +95,18 @@ func (s returnStep) onStore(ctx context.Context, returns *store.PostgresReturnRe
 	case "request":
 		_, err = returns.CreateReturnCapped(ctx, store.OrderReturn{
 			ID: s.id, OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID, Reason: "broken", RefundAmount: s.amount,
-		}, o.TotalAmount, time.Now())
-	case "reapprove":
-		_, err = returns.ReapproveReturn(ctx, s.id, o.TotalAmount)
+		}, time.Now())
+	case "rule":
+		var won bool
+		if _, won, err = returns.RuleReturn(ctx, s.id); err == nil && !won {
+			err = store.ErrReturnStatusConflict
+		}
+	case "refund", "sweep":
+		if s.to == store.ReturnStatusRefundDecided {
+			_, err = refundReturn(ctx, returns, s.id)
+			break
+		}
+		_, err = returns.TransitionReturn(ctx, s.id, s.from, s.to)
 	default:
 		_, err = returns.TransitionReturn(ctx, s.id, s.from, s.to)
 	}
@@ -103,12 +118,12 @@ func drawRequestedAmount(t *rapid.T, total int64) int64 {
 }
 
 func drawReturnStep(t *rapid.T, m returnModel, ids []string) returnStep {
-	P, A, J, R := store.ReturnStatusPending, store.ReturnStatusApproved, store.ReturnStatusRejected, store.ReturnStatusRefunded
+	P, A, J, R := store.ReturnStatusPending, store.ReturnStatusApproved, store.ReturnStatusRejected, store.ReturnStatusRefundDecided
 	kinds := []returnStep{
 		{name: "request"},
 		{name: "approve", from: P, to: A},
 		{name: "reject", from: P, to: J},
-		{name: "reapprove"},
+		{name: "rule"},
 		{name: "refund", from: A, to: R},
 	}
 	s := rapid.SampledFrom(kinds).Draw(t, "step")
@@ -171,7 +186,7 @@ func requireReturnsMatch(ctx context.Context, t *rapid.T, pool *pgxpool.Pool, re
 	}
 	want := map[string]int64{}
 	for id, r := range m.returns {
-		if r.status == store.ReturnStatusRefunded {
+		if r.status == store.ReturnStatusRefundDecided {
 			want[id] = r.amount
 		}
 	}
@@ -204,7 +219,7 @@ func TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach(t *testing.T) {
 			t.Fatal(err)
 		}
 		next := map[store.ReturnStatus]store.ReturnStatus{
-			store.ReturnStatusPending: store.ReturnStatusApproved, store.ReturnStatusApproved: store.ReturnStatusRefunded,
+			store.ReturnStatusPending: store.ReturnStatusApproved, store.ReturnStatusApproved: store.ReturnStatusRefundDecided,
 		}
 		want := map[string]store.ReturnStatus{}
 		for id, r := range m.returns {

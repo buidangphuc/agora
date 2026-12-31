@@ -2,51 +2,70 @@ package order
 
 import (
 	"context"
+	"errors"
 	"fmt"
-	"time"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 )
 
+// PartsOfReturn gives the cash, the xu and the voucher of a return of an order that was never paid online: the decided
+// parts, else a preview.
 func PartsOfReturn(ret store.OrderReturn, o store.Order, all []store.OrderReturn) store.ReturnParts {
-	if ret.ValuedAt != nil {
-		return store.ReturnParts{Cash: ret.CashPart, Xu: ret.XuPart, Voucher: ret.VoucherPart}
+	if u := ret.Undo; u != nil {
+		if u.Channel != orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH {
+			return store.ReturnParts{}
+		}
+		return store.ReturnParts{Cash: u.Money, Xu: u.Xu, Voucher: u.Voucher}
 	}
 	if o.PaidAt != nil {
 		return store.ReturnParts{}
 	}
-	var before int64
+	var reservedGoods, reservedShipping int64
 	for _, other := range all {
-		if other.ValuedAt != nil {
-			before += other.RefundAmount
+		if other.ID != ret.ID && (other.Status == store.ReturnStatusPending || other.Status == store.ReturnStatusApproved) {
+			reservedGoods, reservedShipping = reservedGoods+other.GoodsAmount, reservedShipping+other.ShippingAmount
 		}
 	}
-	return o.PartsOf(before, ret.RefundAmount)
+	d, err := store.PlanUndo(o, store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_SELLER, Return: &ret}, reservedGoods, reservedShipping)
+	if err != nil {
+		return store.ReturnParts{}
+	}
+	return store.ReturnParts{Cash: d.Undo.Money, Xu: d.Undo.Xu, Voucher: d.Undo.Voucher}
 }
 
-func (s *OrderService) ValueCodReturns(ctx context.Context, now time.Time) (int, error) {
-	due, err := s.returnRepo.ListValuable(ctx, now.Add(-approvedCashGrace), lifecycleBatch)
+// ReportCashPaid records that the seller says he paid the cash of a return, and decides its refund first when it is only approved.
+func (s *OrderService) ReportCashPaid(ctx context.Context, id string) (store.OrderReturn, error) {
+	ret, err := s.returnRepo.GetReturn(ctx, id)
 	if err != nil {
-		return 0, err
+		return store.OrderReturn{}, err
 	}
-	done := 0
-	for _, ret := range due {
-		valued, err := s.returnRepo.ValueReturn(ctx, ret.ID)
+	if ret.Status == store.ReturnStatusApproved {
+		o, err := s.orderRepo.GetOrder(ctx, ret.OrderID)
 		if err != nil {
-			s.logger.ErrorContext(ctx, "value return", "return_id", ret.ID, "error", err)
-			continue
+			return store.OrderReturn{}, fmt.Errorf("get order %s of return %s: %w", ret.OrderID, id, err)
 		}
-		if valued.ValuedAt != nil {
-			done++
+		if o.PaidAt != nil {
+			return store.OrderReturn{}, fmt.Errorf("%w: an order paid online is refunded in the system", ErrInvalidReturnStatus)
 		}
-		s.returnXuInline(ctx, valued)
+		if _, err := s.returnRepo.RefundReturn(ctx, id, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil && !errors.Is(err, store.ErrReturnStatusConflict) {
+			return store.OrderReturn{}, err
+		}
 	}
-	return done, nil
+	reported, err := s.returnRepo.ReportCashPaid(ctx, id)
+	if errors.Is(err, store.ErrReturnStatusConflict) {
+		return store.OrderReturn{}, fmt.Errorf("%w: no cash is owed on this return", ErrInvalidReturnStatus)
+	}
+	if err != nil {
+		return store.OrderReturn{}, err
+	}
+	s.returnXuInline(ctx, reported)
+	return reported, nil
 }
 
 func (s *OrderService) returnXuInline(ctx context.Context, ret store.OrderReturn) {
-	if ret.XuReturnOwed {
+	if ret.Undo != nil && ret.Undo.XuOwed {
 		_ = s.returnXu(ctx, ret)
 	}
 }
@@ -54,7 +73,7 @@ func (s *OrderService) returnXuInline(ctx context.Context, ret store.OrderReturn
 func (s *OrderService) returnXu(ctx context.Context, ret store.OrderReturn) error {
 	ctx, cancel := context.WithTimeout(ctx, s.releaseCfg.timeout)
 	defer cancel()
-	if _, err := s.xu.ReturnXu(ctx, &promotionv1.ReturnXuRequest{OrderId: ret.OrderID, RefundKey: "return:" + ret.ID, AmountXu: ret.XuPart}); err != nil {
+	if _, err := s.xu.ReturnXu(ctx, &promotionv1.ReturnXuRequest{OrderId: ret.OrderID, RefundKey: "return:" + ret.ID, AmountXu: ret.Undo.Xu}); err != nil {
 		s.logger.WarnContext(ctx, "the xu of a return were not given back; the sweep retries it", "return_id", ret.ID, "err", err)
 		return err
 	}

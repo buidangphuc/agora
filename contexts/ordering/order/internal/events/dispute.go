@@ -25,31 +25,24 @@ const (
 
 type DisputeReturnStore interface {
 	GetReturn(ctx context.Context, id string) (store.OrderReturn, error)
-	TransitionReturn(ctx context.Context, id string, from, to store.ReturnStatus) (store.OrderReturn, error)
-	ReapproveReturn(ctx context.Context, id string, orderTotal int64) (store.OrderReturn, error)
-	ValueReturn(ctx context.Context, id string) (store.OrderReturn, error)
-}
-
-type DisputeOrderStore interface {
-	GetOrder(ctx context.Context, id string) (store.Order, error)
+	RuleReturn(ctx context.Context, id string) (store.OrderReturn, bool, error)
 }
 
 type DisputeHandler struct {
-	orders  DisputeOrderStore
 	returns DisputeReturnStore
 	gate    *auditx.Gate
 	db      DB
 	logger  *slog.Logger
 }
 
-func NewDisputeHandler(orders DisputeOrderStore, returns DisputeReturnStore, gate *auditx.Gate, db DB, logger *slog.Logger) (*DisputeHandler, error) {
+func NewDisputeHandler(returns DisputeReturnStore, gate *auditx.Gate, db DB, logger *slog.Logger) (*DisputeHandler, error) {
 	if gate == nil {
 		return nil, errors.New("dispute handler: audit gate is required")
 	}
 	if logger == nil {
 		logger = slog.Default()
 	}
-	return &DisputeHandler{orders: orders, returns: returns, gate: gate, db: db, logger: logger}, nil
+	return &DisputeHandler{returns: returns, gate: gate, db: db, logger: logger}, nil
 }
 
 func (h *DisputeHandler) Handle(ctx context.Context, rec consume.Record) error {
@@ -105,18 +98,7 @@ func (h *DisputeHandler) apply(ctx context.Context, ev *engagementv1.DisputeReso
 	if ret.OrderID != ev.GetOrderId() {
 		return permanent("return %q belongs to order %q, not %q", id, ret.OrderID, ev.GetOrderId())
 	}
-	if ret.Status == store.ReturnStatusRefunded || ret.Status == store.ReturnStatusSettledOutside {
-		return nil
-	}
-	o, err := h.orders.GetOrder(ctx, ret.OrderID)
-	if errors.Is(err, store.ErrOrderNotFound) {
-		return permanent("order %q not found", ret.OrderID)
-	}
-	if err != nil {
-		return fmt.Errorf("get order %q: %w", ret.OrderID, err)
-	}
-	online := o.PaidAt != nil
-	if ret.Status == store.ReturnStatusApproved && !online && (ret.ValuedAt != nil || !o.HasPlatformShare()) {
+	if ret.Status == store.ReturnStatusRefundDecided {
 		return nil
 	}
 
@@ -132,41 +114,19 @@ func (h *DisputeHandler) apply(ctx context.Context, ev *engagementv1.DisputeReso
 			"from_status": orderv1.ReturnStatus(ret.Status).String(),
 		},
 	}, func(ctx context.Context) error {
-		return h.change(ctx, id, ret.Status, o)
+		return h.change(ctx, id)
 	})
 }
 
-func (h *DisputeHandler) change(ctx context.Context, id string, status store.ReturnStatus, o store.Order) error {
-	switch status {
-	case store.ReturnStatusPending:
-		_, err := h.returns.TransitionReturn(ctx, id, store.ReturnStatusPending, store.ReturnStatusApproved)
-		if err != nil && !errors.Is(err, store.ErrReturnStatusConflict) {
-			return fmt.Errorf("approve return %q: %w", id, err)
-		}
-	case store.ReturnStatusRejected:
-		_, err := h.returns.ReapproveReturn(ctx, id, o.Value())
-		switch {
-		case err == nil, errors.Is(err, store.ErrReturnStatusConflict):
-		case errors.Is(err, store.ErrReturnExceedsRemainder), errors.Is(err, store.ErrNoReturnableRemainder):
-			return permanent("return %q does not fit the order remainder: %v", id, err)
-		case errors.Is(err, store.ErrReturnNotFound):
-			return permanent("return %q not found", id)
-		default:
-			return fmt.Errorf("reapprove return %q: %w", id, err)
-		}
-	}
-	if o.PaidAt == nil {
-		if !o.HasPlatformShare() {
-			return nil
-		}
-		if _, err := h.returns.ValueReturn(ctx, id); err != nil {
-			return fmt.Errorf("value return %q: %w", id, err)
-		}
+func (h *DisputeHandler) change(ctx context.Context, id string) error {
+	_, _, err := h.returns.RuleReturn(ctx, id)
+	switch {
+	case err == nil:
 		return nil
+	case errors.Is(err, store.ErrReturnExceedsRemainder), errors.Is(err, store.ErrNoReturnableRemainder):
+		return permanent("return %q does not fit the order remainder: %v", id, err)
+	case errors.Is(err, store.ErrReturnNotFound):
+		return permanent("return %q not found", id)
 	}
-	_, err := h.returns.TransitionReturn(ctx, id, store.ReturnStatusApproved, store.ReturnStatusRefunded)
-	if err != nil && !errors.Is(err, store.ErrReturnStatusConflict) {
-		return fmt.Errorf("refund return %q: %w", id, err)
-	}
-	return nil
+	return fmt.Errorf("decide return %q: %w", id, err)
 }
