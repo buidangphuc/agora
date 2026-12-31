@@ -16,7 +16,7 @@ export interface HomeFeed {
  */
 export const loadFeed = cache(async (): Promise<HomeFeed> => {
   try {
-    const page = await listListings({ status: "published", pageSize: 24 });
+    const page = await listListings({ pageSize: 24 });
     return { items: page.items, failed: false };
   } catch (err) {
     console.warn("home feed failed", err);

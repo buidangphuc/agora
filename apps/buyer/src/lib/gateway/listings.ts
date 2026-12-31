@@ -42,12 +42,11 @@ function toListing(l: Listing): ViewListing {
   return mapListing(l, getImageUrl);
 }
 
-/** Consumer browse: full listings, filtered by status, keyset-paginated. */
+/** Consumer browse: published listings, keyset-paginated. */
 export async function listListings(
-  opts: { status?: string; cursor?: string; pageSize?: number } = {},
+  opts: { cursor?: string; pageSize?: number } = {},
 ): Promise<ListingPage> {
   const res = await publicGateway().listing.listListings({
-    status: opts.status ?? "",
     page: { cursor: opts.cursor ?? "", pageSize: opts.pageSize ?? 12 },
   });
   return {

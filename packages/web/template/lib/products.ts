@@ -77,7 +77,6 @@ export async function loadProductPage(
   try {
     if (!q) {
       const res = await clients.listing.listListings({
-        status: "published",
         page,
       });
       return {
