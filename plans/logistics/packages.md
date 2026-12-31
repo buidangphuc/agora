@@ -46,3 +46,10 @@ Only additions.
 **Proof.** Table test of every pair of states; two moves at once on one version: one wins, the other gets VERSION_CHANGED (real store); a redelivered event makes one parcel; audit down: nothing moves; a buyer cannot read the parcel of another one. `make check UNIT=contexts/logistics/logistics` with stores, nothing skipped; `parts.py repo` and
 the GitOps tests green.
 **Lens for the review.** Races, a move without audit, a second way to change a state, personal data in rows, events or logs, a forgotten form of the new context.
+
+## Agreed with the money design, for L3
+
+- Migration in `contexts/ordering`: number 0007 or later; 0006 belongs to money step M2.
+- `UndoActor`: DELIVERY takes the value 7. The cancel path of M2 writes the undo in `updateStatusTx` (`store/order_status.go`) and takes the actor from the cancel reason, so each of the four parcel reasons needs its row there.
+- Because the reason decides the actor, `CancelOrder` accepts only the reasons a buyer may give, by an allow list, so that a reason added later is refused. This lands with L1, before the branch is merged.
+- M2 replaces `UpdateReturnStatus` by `DecideReturn` and deletes two values of `ReturnStatus`; the return screens and e2e helpers change there and not here.
