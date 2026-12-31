@@ -3,19 +3,20 @@ package store
 import (
 	"context"
 
+	"github.com/buidangphuc/agora/contexts/ai/eval/internal/code"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/queue"
 )
 
 type HandGold struct {
 	TraceID  string
-	Expected string
+	Expected code.Verdict
 }
 
 func (s *Store) HandGold(ctx context.Context, criterion string) ([]HandGold, error) {
 	rows, err := s.pool.Query(ctx, `
 SELECT trace_id, lower(gold_verdict) FROM eval_trace_snapshots
-WHERE 'synthetic' = ANY(tags) AND lower(gold_verdict) IN ('pass', 'fail') AND gold_criterion = $1
-ORDER BY trace_id`, criterion)
+WHERE 'synthetic' = ANY(tags) AND lower(gold_verdict) = ANY($2) AND gold_criterion = $1
+ORDER BY trace_id`, criterion, []string{string(code.VerdictPass), string(code.VerdictFail)})
 	if err != nil {
 		return nil, err
 	}
@@ -35,7 +36,8 @@ func (s *Store) ConsensusGold(ctx context.Context, criterion string, weight func
 	rows, err := s.pool.Query(ctx, `
 SELECT l.item_id::text, l.labeler_id, l.mode, l.criterion, l.verdict
 FROM eval_labels l JOIN eval_items i ON i.item_id = l.item_id
-WHERE l.source = 'batch' AND l.mode = 'blind' AND l.criterion = $1 AND i.synthetic AND i.kind = 'ordinary'`, criterion)
+WHERE l.source = $2 AND l.mode = $3 AND l.criterion = $1 AND i.synthetic AND i.kind = $4`,
+		criterion, code.SourceBatch, code.ModeBlind, code.ItemOrdinary)
 	if err != nil {
 		return nil, err
 	}
@@ -63,7 +65,7 @@ WHERE l.source = 'batch' AND l.mode = 'blind' AND l.criterion = $1 AND i.synthet
 	if len(pool) == 0 {
 		return nil, nil
 	}
-	expected := make(map[string]string, len(pool))
+	expected := make(map[string]code.Verdict, len(pool))
 	ids := make([]string, 0, len(pool))
 	for _, g := range pool {
 		expected[g.ItemID] = g.Expected
@@ -80,7 +82,7 @@ WHERE item_id = ANY($1::uuid[]) ORDER BY trace_id, item_id`, ids)
 	traces := map[string]bool{}
 	for trows.Next() {
 		var id string
-		it := NewItem{Kind: "gold", Synthetic: true}
+		it := NewItem{Kind: code.ItemGold, Synthetic: true}
 		if err := trows.Scan(&id, &it.TraceID, &it.Question, &it.Answer, &it.Cards, &it.Context); err != nil {
 			return nil, err
 		}

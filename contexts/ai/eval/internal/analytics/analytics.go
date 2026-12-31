@@ -8,6 +8,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/buidangphuc/agora/contexts/ai/eval/internal/code"
 )
 
 type Event struct {
@@ -78,7 +80,8 @@ type consentedReply struct {
 }
 
 type label struct {
-	labeler, verdict string
+	labeler string
+	verdict code.Verdict
 }
 
 type armDay struct {
@@ -194,9 +197,9 @@ func behaviourLabels(replies []consentedReply) map[string]label {
 	for _, r := range replies {
 		switch {
 		case r.impression.click || r.impression.cart:
-			labels[r.snapshot.traceID] = label{r.impression.principal, "pass"}
+			labels[r.snapshot.traceID] = label{r.impression.principal, code.VerdictPass}
 		case r.snapshot.repeat:
-			labels[r.snapshot.traceID] = label{r.impression.principal, "fail"}
+			labels[r.snapshot.traceID] = label{r.impression.principal, code.VerdictFail}
 		}
 	}
 	return labels
@@ -240,9 +243,10 @@ func (p *Puller) store(ctx context.Context, labels map[string]label, counts map[
 	for trace, l := range labels {
 		if _, err := tx.Exec(ctx, `
 INSERT INTO eval_labels (labeler_id, trace_id, criterion, verdict, mode, source)
-VALUES ($1, $2, 'helpful', $3, 'covert', 'behaviour')
-ON CONFLICT (trace_id) WHERE source = 'behaviour'
-DO UPDATE SET verdict = EXCLUDED.verdict, labeler_id = EXCLUDED.labeler_id`, l.labeler, trace, l.verdict); err != nil {
+VALUES ($1, $2, $4, $3, $5, $6)
+ON CONFLICT (trace_id) WHERE source = '`+string(code.SourceBehaviour)+`'
+DO UPDATE SET verdict = EXCLUDED.verdict, labeler_id = EXCLUDED.labeler_id`,
+			l.labeler, trace, l.verdict, code.CriterionHelpful, code.ModeCovert, code.SourceBehaviour); err != nil {
 			return err
 		}
 	}
