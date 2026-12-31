@@ -4502,6 +4502,23 @@ features:
         - "contracts/platform/payment/v1/undo_money_contract_test.go::TestTheFieldsOfTheNewBooksHaveFixedNumbers"
     notes: "payment-answers-contract: no user journey yet; VERIFIED BY the tests above."
 
+  - id: answer-contract.the-answers-match-what-order-reads
+    title: "Answer contract: The answers match what order reads"
+    persona: guest
+    priority: P2
+    summary: "Answer contract: The answers match what order reads (change payment-answers-contract)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the producer test builds a booked, a refused, a cash and a late answer"
+      - "Then each equals its golden file"
+    tags: [undo-contract, contract]
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/payment/payment/internal/events/undo_money_test.go::TestTheAnswersMatchTheGoldenFiles"
+    notes: "payment-answers-contract: no user journey yet; VERIFIED BY the tests above."
+
   - id: answer-contract.the-question-holds-the-first-event
     title: "Answer contract: The question holds the first event"
     persona: guest

@@ -12,16 +12,16 @@
 
 ## 3. Books of `payment`
 
-- [ ] 3.1 Red: `books/books_test.go` with the worked numbers, `books/books_property_test.go` with random orders whose undos are booked in any order, `books/write_pg_test.go` with the trigger, the conflict and the keys (unit, property, integration)
-- [ ] 3.2 Migration `0007_books` up and down (integration, `store/schema_pg_test.go`)
-- [ ] 3.3 Package `books`; the source test `store/ledger_writers_test.go`
-- [ ] 3.4 The moves of the design in one commit without another change; `make check UNIT=payment` green
+- [x] 3.1 Red: `books/books_test.go` with the worked numbers, `books/books_property_test.go` with random orders whose undos are booked in any order, `books/write_pg_test.go` with the trigger, the conflict and the keys (unit, property, integration)
+- [x] 3.2 Migration `0007_books` up and down (integration, `store/schema_pg_test.go`)
+- [x] 3.3 Package `books`; the source test `store/ledger_writers_test.go`
+- [x] 3.4 The moves of the design in one commit without another change; `make check UNIT=payment` green
 
-- [ ] 3.5 Red then green: `store/fake/books.go` with `TestTheBooksInMemoryFollowTheRulesOfTheStore` (integration)
+- [x] 3.5 Red then green: `store/fake/books.go` with `TestTheBooksInMemoryFollowTheRulesOfTheStore` (integration)
 
 ## 4. What the lanes share
 
-- [ ] 4.1 Red then green: `P/events/undo_money.go` with its four golden files (`TestTheAnswersMatchTheGoldenFiles`) (contract)
+- [x] 4.1 Red then green: `P/events/undo_money.go` with its four golden files (`TestTheAnswersMatchTheGoldenFiles`) (contract)
 - [x] 4.2 Red then green: `O/events/undo_series_test.go` and `contracts/testdata/undo-series.json` (`TestTheSeriesAreWhatOrderDecides`, `TestASeriesThatOrderDidNotDecideIsRefused`) (contract, property)
 
 ## 5. Web contract
@@ -30,5 +30,5 @@
 
 ## 6. Proof and docs
 
-- [ ] 6.1 Entries in `contracts/FEATURES.yaml` and in the `FEATURES.yaml` of `payment` and `order`, one per scenario; `contracts/README.md`
-- [ ] 6.2 `make check` of `payment` and `order`; `PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
+- [x] 6.1 Entries in `contracts/FEATURES.yaml` and in the `FEATURES.yaml` of `payment` and `order`, one per scenario; `contracts/README.md`
+- [x] 6.2 `make check` of `payment` and `order`; `PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`

@@ -99,6 +99,16 @@ Every night at 02:30 Vietnam time one replica compares the last 3 days with the 
 A difference is open when two runs at least 15 minutes apart saw it. The job reports and never repairs. `server reconcile -from <day> -to <day>`
 checks any period. Gauges `reconciliation.open_items` and `reconciliation.last_success`; see `docs/runbooks/reconciliation.md`.
 
+### Balanced ledger (`internal/books`)
+
+The new books beside `wallet_ledger`; nothing writes or reads them yet, and `UndoMoneyChanged` (built by
+`BuildUndoMoneyChanged` in `internal/events`) is not produced yet. `ledger_batches` and `ledger_entries` hold batches whose
+entries sum to 0: `books.Write` is the one writer, it stores a batch once under a key that follows from what it is about
+(`sale:`, `undo:`, `payout:`, `fee:subscription:`, `<undo_id>:compensation…`), refuses the same key with other content, and a
+deferred trigger refuses a commit that leaves a batch with another sum. `payment_undos` keeps one row per undo. Migration
+`0007_books` also adds `provider_refunds.bank_reference` and requires it for a refund paid by hand (`NOT VALID`, so old rows stay).
+`internal/store/fake/books.go` is the same ledger in memory.
+
 ### Seller settlement credit (`internal/settlement`)
 
 - `order` writes `OrderPaidEvent` once, in the same transaction as the only `Pending -> Paid`
@@ -249,7 +259,7 @@ refusal names neither an amount nor a date. Release order: `payment` before `ord
 ## Data
 
 PostgreSQL database `payment_db` (compose: shared `postgres:5432`, role `payment_app`, which reads and writes rows only).
-The migrations `0001_init`, `0002_released_orders` and `0003_account_status` in `contexts/payment/migrations/payment` (golang-migrate) creates the schema. Compose applies it
+The migrations `0001_init` to `0007_books` in `contexts/payment/migrations/payment` (golang-migrate) create the schema. Compose applies it
 with the one-shot `payment-migrate` job (the image `agora-payment-migrations`), which the service depends on.
 The service never migrates at startup.
 

@@ -249,6 +249,142 @@ features:
         - "contexts/payment/payment/internal/store/schema_pg_test.go::TestTheLedgerKeepsOnlyKnownStatuses"
     notes: "typed-value-sets (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: payment.balanced-ledger-the-worked-order-in-batches
+    title: "Balanced ledger: The worked order in batches"
+    persona: seller
+    priority: P2
+    summary: "Balanced ledger: The worked order in batches (change payment-answers-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When the batches of the worked order and its three undos are built"
+      - "Then each batch and each account sum to 0"
+    tags: [balanced-ledger]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/books/books_test.go::TestTheWorkedOrderInBatches"
+    notes: "balanced-ledger: nothing calls the books yet; VERIFIED BY the tests above."
+
+  - id: payment.balanced-ledger-any-order-ends-at-zero
+    title: "Balanced ledger: Any order ends at zero"
+    persona: seller
+    priority: P2
+    summary: "Balanced ledger: Any order ends at zero (change payment-answers-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When random orders are undone and their batches are built in a random order"
+      - "Then every account of the order ends at 0"
+    tags: [balanced-ledger]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/books/books_property_test.go::TestAnyOrderThatIsUndoneEndsAtZero"
+    notes: "balanced-ledger: nothing calls the books yet; VERIFIED BY the tests above."
+
+  - id: payment.balanced-ledger-the-database-refuses-a-batch-that-does-not-balance
+    title: "Balanced ledger: The database refuses a batch that does not balance"
+    persona: seller
+    priority: P2
+    summary: "Balanced ledger: The database refuses a batch that does not balance (change payment-answers-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a transaction leaves a batch with a sum other than 0"
+      - "Then the commit fails with a check violation"
+    tags: [balanced-ledger]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/books/write_pg_test.go::TestTheDatabaseRefusesAnUnbalancedBatch"
+    notes: "balanced-ledger: nothing calls the books yet; VERIFIED BY the tests above."
+
+  - id: payment.balanced-ledger-rows-that-cannot-be-are-refused
+    title: "Balanced ledger: Rows that cannot be are refused"
+    persona: seller
+    priority: P2
+    summary: "Balanced ledger: Rows that cannot be are refused (change payment-answers-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When rows that cannot be are inserted directly"
+      - "Then each insert fails with a check violation"
+    tags: [balanced-ledger]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/schema_pg_test.go::TestTheBooksRefuseRowsThatCannotBe"
+    notes: "balanced-ledger: nothing calls the books yet; VERIFIED BY the tests above."
+
+  - id: payment.balanced-ledger-one-place-writes
+    title: "Balanced ledger: One place writes"
+    persona: seller
+    priority: P2
+    summary: "Balanced ledger: One place writes (change payment-answers-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When the test reads the Go sources of payment"
+      - "Then only the package books inserts into the ledger and nothing changes its rows"
+    tags: [balanced-ledger]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/ledger_writers_test.go::TestOnlyBooksWritesTheLedger"
+    notes: "balanced-ledger: nothing calls the books yet; VERIFIED BY the tests above."
+
+  - id: payment.balanced-ledger-a-repeat-writes-nothing
+    title: "Balanced ledger: A repeat writes nothing"
+    persona: seller
+    priority: P2
+    summary: "Balanced ledger: A repeat writes nothing (change payment-answers-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When one batch is written twice and eight times at once"
+      - "Then one batch exists and one call says that it wrote it"
+    tags: [balanced-ledger]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/books/write_pg_test.go::TestABatchIsWrittenOnce"
+    notes: "balanced-ledger: nothing calls the books yet; VERIFIED BY the tests above."
+
+  - id: payment.balanced-ledger-a-used-key-with-other-content-is-refused
+    title: "Balanced ledger: A used key with other content is refused"
+    persona: seller
+    priority: P2
+    summary: "Balanced ledger: A used key with other content is refused (change payment-answers-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a batch comes with a stored key and other content"
+      - "Then the call fails with the conflict error"
+    tags: [balanced-ledger]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/books/write_pg_test.go::TestAUsedKeyWithOtherContentIsRefused"
+    notes: "balanced-ledger: nothing calls the books yet; VERIFIED BY the tests above."
+
+  - id: payment.balanced-ledger-a-refund-id-cannot-take-the-key-of-another-batch
+    title: "Balanced ledger: A refund id cannot take the key of another batch"
+    persona: seller
+    priority: P2
+    summary: "Balanced ledger: A refund id cannot take the key of another batch (change payment-answers-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When the keys of the batches of look-alike refund ids are built"
+      - "Then all keys are different"
+    tags: [balanced-ledger]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/books/books_test.go::TestNoTwoBatchesShareAKey"
+    notes: "balanced-ledger: nothing calls the books yet; VERIFIED BY the tests above."
+
   - id: payment.finance-rights-team-refunds-a-part
     title: "Payment lookup: Refund in the browser"
     persona: admin
