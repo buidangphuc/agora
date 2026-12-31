@@ -260,8 +260,10 @@ const insertReturnSQL = `INSERT INTO order_returns (` + returnColumns + `)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`
 
 func insertReturnArgs(ret OrderReturn) []any {
-	return []any{ret.ID, ret.OrderID, ret.BuyerID, ret.SellerID, ret.Reason, ret.RefundAmount, int32(ret.Status), ret.CreatedAt, ret.UpdatedAt,
-		ret.AutoApproveAt, ret.AutoRefundAt, ret.StatusChangedAt, enumtext.Of(ret.ReasonCode), ret.GoodsAmount, ret.ShippingAmount}
+	return []any{
+		ret.ID, ret.OrderID, ret.BuyerID, ret.SellerID, ret.Reason, ret.RefundAmount, int32(ret.Status), ret.CreatedAt, ret.UpdatedAt,
+		ret.AutoApproveAt, ret.AutoRefundAt, ret.StatusChangedAt, enumtext.Of(ret.ReasonCode), ret.GoodsAmount, ret.ShippingAmount,
+	}
 }
 
 func (r *PostgresReturnRepository) CreateReturn(ctx context.Context, ret OrderReturn) (OrderReturn, error) {

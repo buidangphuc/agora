@@ -3,9 +3,10 @@ package store_test
 import (
 	"context"
 	"errors"
-	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"sync"
 	"testing"
+
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 
 	"pgregory.net/rapid"
 

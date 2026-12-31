@@ -63,8 +63,10 @@ func (o Order) sale() undocalc.Sale {
 	shop := max(0, o.DiscountAmount-o.PlatformDiscountAmount)
 	paid := o.Value() + o.PlatformDiscountAmount + shop
 	fee := min(o.ShippingFee, paid)
-	return undocalc.Sale{Lines: []undocalc.Line{{Quantity: 1, Net: paid - fee}}, ShopDiscount: shop,
-		ShippingFee: fee, PlatformVoucher: o.PlatformDiscountAmount, Xu: o.XuAmount}
+	return undocalc.Sale{
+		Lines: []undocalc.Line{{Quantity: 1, Net: paid - fee}}, ShopDiscount: shop,
+		ShippingFee: fee, PlatformVoucher: o.PlatformDiscountAmount, Xu: o.XuAmount,
+	}
 }
 
 // FillPaid fixes the goods and the shipping that the buyer paid, once, at placement.
@@ -79,11 +81,15 @@ func PlanUndo(o Order, ask UndoAsk, reservedGoods, reservedShipping int64) (Deci
 	if err != nil {
 		return DecidedUndo{}, fmt.Errorf("undo of order %q: %w", o.ID, err)
 	}
-	done := undocalc.Done{Goods: o.UndoneGoods, Shipping: o.UndoneShipping,
-		GoodsClosed: o.GoodsPaid == 0 && o.ShippingPaid > 0 && o.UndoneShipping == o.ShippingPaid}
+	done := undocalc.Done{
+		Goods: o.UndoneGoods, Shipping: o.UndoneShipping,
+		GoodsClosed: o.GoodsPaid == 0 && o.ShippingPaid > 0 && o.UndoneShipping == o.ShippingPaid,
+	}
 	now := time.Now().UTC()
-	u := Undo{ID: "cancel:" + o.ID, OrderID: o.ID, Kind: orderv1.UndoKind_UNDO_KIND_CANCEL, Actor: ask.Actor,
-		Before: o.UndoneGoods + o.UndoneShipping, MoneyStateAt: now, DecidedAt: now}
+	u := Undo{
+		ID: "cancel:" + o.ID, OrderID: o.ID, Kind: orderv1.UndoKind_UNDO_KIND_CANCEL, Actor: ask.Actor,
+		Before: o.UndoneGoods + o.UndoneShipping, MoneyStateAt: now, DecidedAt: now,
+	}
 	d := DecidedUndo{Order: o}
 	calcAsk := undocalc.Ask{Cancel: true}
 	u.AllGoodsUndone = true
@@ -94,8 +100,10 @@ func PlanUndo(o Order, ask UndoAsk, reservedGoods, reservedShipping int64) (Deci
 		shipping := min(ret.ShippingAmount, max(0, o.ShippingPaid-o.UndoneShipping-reservedShipping))
 		u.AllGoodsUndone = o.GoodsPaid > 0 && o.UndoneGoods+goods == o.GoodsPaid ||
 			o.GoodsPaid == 0 && o.UndoneShipping+shipping == o.ShippingPaid
-		calcAsk = undocalc.Ask{FreeGoods: ret.GoodsAmount, Shipping: ret.ShippingAmount,
-			ReservedGoods: reservedGoods, ReservedShipping: reservedShipping}
+		calcAsk = undocalc.Ask{
+			FreeGoods: ret.GoodsAmount, Shipping: ret.ShippingAmount,
+			ReservedGoods: reservedGoods, ReservedShipping: reservedShipping,
+		}
 		if u.AllGoodsUndone {
 			calcAsk.Units = []int64{1}
 		}

@@ -6,13 +6,13 @@ Order: 1 to 4 in `order`, one after another; then 5, 6 and 7 can run side by sid
 
 ## 2. The decision (store)
 
-- [ ] 2.1 Red: `Undone` in `packages/go/pkg/undocalc`, in the property test (unit, property); then the function
-- [ ] 2.2 Red: table test of `PlanUndo`: the worked order, each row of "What special cases hold", all goods undone with and without a goods part (unit, `store/undo_plan_test.go`); then `PlanUndo` and `Order.sale`
-- [ ] 2.3 Migration `0006_order_undos` up and down, the columns of `Order` and `OrderReturn` (integration, `migration_test.go`)
-- [ ] 2.4 Red: `store/undo_test.go`, `events/undo_test.go` (envelope against the descriptor) and `store/undo_property_test.go` (integration with a real store, property)
-- [ ] 2.5 `decideUndo`, `undoWriter`, `BuildUndoDecidedOutboxRow`; the cancel path; `RefundReturn`; `CreateReturnCapped`; `RecordDirectRefund`; sold count; wiring in `app/app.go:166-187`
-- [ ] 2.6 Red: `RuleReturn` in `store/return_reapprove_test.go` and `events/dispute_test.go`; then the consumer (integration)
-- [ ] 2.7 The in-memory repository in `store/fake/return.go` through `PlanUndo`; `ValueReturn` and the other deleted names of the design go
+- [x] 2.1 Red: `Undone` in `packages/go/pkg/undocalc`, in the property test (unit, property); then the function
+- [x] 2.2 Red: table test of `PlanUndo`: the worked order, each row of "What special cases hold", all goods undone with and without a goods part (unit, `store/undo_plan_test.go`); then `PlanUndo` and `Order.sale`
+- [x] 2.3 Migration `0006_order_undos` up and down, the columns of `Order` and `OrderReturn` (integration, `migration_test.go`)
+- [x] 2.4 Red: `store/undo_test.go`, `events/undo_test.go` (envelope against the descriptor) and `store/undo_property_test.go` (integration with a real store, property)
+- [x] 2.5 `decideUndo`, `undoWriter`, `BuildUndoDecidedOutboxRow`; the cancel path; `RefundReturn`; `CreateReturnCapped`; `RecordDirectRefund`; sold count; wiring in `app/app.go:166-187`
+- [x] 2.6 Red: `RuleReturn` in `store/return_reapprove_test.go` and `events/dispute_test.go`; then the consumer (integration)
+- [x] 2.7 The in-memory repository in `store/fake/return.go` through `PlanUndo`; `ValueReturn` and the other deleted names of the design go
 
 ## 3. The cash
 

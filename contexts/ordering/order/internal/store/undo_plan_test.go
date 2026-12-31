@@ -74,34 +74,62 @@ func TestPlanUndo(t *testing.T) {
 		reservedGoods, reservedShipping int64
 		want                            wantUndo
 	}{
-		"a paid cancel": {order: workedOrder(), actor: buyer,
-			want: wantUndo{goods: 397000, shipping: 32000, money: 392000, xu: 37000, voucher: 50000, channel: provider, state: toSend, allGoods: true}},
-		"an unpaid cancel": {order: unpaid(workedOrder()), actor: buyer,
-			want: wantUndo{goods: 397000, shipping: 32000, money: 392000, xu: 37000, voucher: 50000, channel: none, state: notCollected, allGoods: true}},
-		"a cancel ignores reservations": {order: workedOrder(), actor: buyer, reservedGoods: 397000, reservedShipping: 32000,
-			want: wantUndo{goods: 397000, shipping: 32000, money: 392000, xu: 37000, voucher: 50000, channel: provider, state: toSend, allGoods: true}},
-		"bought with xu only": {order: xuOnly(), actor: buyer,
-			want: wantUndo{goods: 80000, shipping: 20000, xu: 100000, channel: provider, state: nothing, allGoods: true}},
-		"vouchers paid all": {order: vouchers(), actor: buyer,
-			want: wantUndo{voucher: 130000, channel: provider, state: nothing, allGoods: true}},
-		"vouchers paid all, never paid online": {order: unpaid(vouchers()), actor: buyer,
-			want: wantUndo{voucher: 130000, channel: none, state: nothing, allGoods: true}},
-		"a return paid online": {order: workedOrder(), actor: seller, ret: ret(82396, 0),
-			want: wantUndo{goods: 82396, money: 75290, xu: 7106, voucher: 10377, channel: provider, state: toSend}},
-		"a cash return": {order: unpaid(workedOrder()), actor: seller, ret: ret(82396, 0),
-			want: wantUndo{goods: 82396, money: 75290, xu: 7106, voucher: 10377, channel: cash, state: owes, xuOwed: true}},
-		"a cash return by ruling": {order: unpaid(workedOrder()), actor: dispute, ret: ret(82396, 0),
-			want: wantUndo{goods: 82396, money: 75290, xu: 7106, voucher: 10377, channel: cash, state: ruled, xuOwed: true}},
-		"after direct refunds took everything": {order: after(workedOrder(), 397000, 32000), actor: seller, ret: ret(82396, 0),
-			want: wantUndo{channel: provider, state: nothing, allGoods: true}},
-		"a cut to what other claims leave": {order: workedOrder(), actor: seller, ret: ret(397000, 0), reservedGoods: 97000,
-			want: wantUndo{goods: 300000, money: 274126, xu: 25874, voucher: 37783, channel: provider, state: toSend}},
-		"all goods by amount": {order: workedOrder(), actor: seller, ret: ret(397000, 0),
-			want: wantUndo{goods: 397000, money: 362760, xu: 34240, voucher: 50000, channel: provider, state: toSend, allGoods: true}},
-		"all goods of an order without a goods part": {order: shippingOnly(), actor: seller, ret: ret(0, 30000),
-			want: wantUndo{shipping: 30000, money: 30000, voucher: 100000, channel: provider, state: toSend, allGoods: true}},
-		"a part of the shipping of an order without a goods part": {order: shippingOnly(), actor: seller, ret: ret(0, 10000),
-			want: wantUndo{shipping: 10000, money: 10000, channel: provider, state: toSend}},
+		"a paid cancel": {
+			order: workedOrder(), actor: buyer,
+			want: wantUndo{goods: 397000, shipping: 32000, money: 392000, xu: 37000, voucher: 50000, channel: provider, state: toSend, allGoods: true},
+		},
+		"an unpaid cancel": {
+			order: unpaid(workedOrder()), actor: buyer,
+			want: wantUndo{goods: 397000, shipping: 32000, money: 392000, xu: 37000, voucher: 50000, channel: none, state: notCollected, allGoods: true},
+		},
+		"a cancel ignores reservations": {
+			order: workedOrder(), actor: buyer, reservedGoods: 397000, reservedShipping: 32000,
+			want: wantUndo{goods: 397000, shipping: 32000, money: 392000, xu: 37000, voucher: 50000, channel: provider, state: toSend, allGoods: true},
+		},
+		"bought with xu only": {
+			order: xuOnly(), actor: buyer,
+			want: wantUndo{goods: 80000, shipping: 20000, xu: 100000, channel: provider, state: nothing, allGoods: true},
+		},
+		"vouchers paid all": {
+			order: vouchers(), actor: buyer,
+			want: wantUndo{voucher: 130000, channel: provider, state: nothing, allGoods: true},
+		},
+		"vouchers paid all, never paid online": {
+			order: unpaid(vouchers()), actor: buyer,
+			want: wantUndo{voucher: 130000, channel: none, state: nothing, allGoods: true},
+		},
+		"a return paid online": {
+			order: workedOrder(), actor: seller, ret: ret(82396, 0),
+			want: wantUndo{goods: 82396, money: 75290, xu: 7106, voucher: 10377, channel: provider, state: toSend},
+		},
+		"a cash return": {
+			order: unpaid(workedOrder()), actor: seller, ret: ret(82396, 0),
+			want: wantUndo{goods: 82396, money: 75290, xu: 7106, voucher: 10377, channel: cash, state: owes, xuOwed: true},
+		},
+		"a cash return by ruling": {
+			order: unpaid(workedOrder()), actor: dispute, ret: ret(82396, 0),
+			want: wantUndo{goods: 82396, money: 75290, xu: 7106, voucher: 10377, channel: cash, state: ruled, xuOwed: true},
+		},
+		"after direct refunds took everything": {
+			order: after(workedOrder(), 397000, 32000), actor: seller, ret: ret(82396, 0),
+			want: wantUndo{channel: provider, state: nothing, allGoods: true},
+		},
+		"a cut to what other claims leave": {
+			order: workedOrder(), actor: seller, ret: ret(397000, 0), reservedGoods: 97000,
+			want: wantUndo{goods: 300000, money: 274126, xu: 25874, voucher: 37783, channel: provider, state: toSend},
+		},
+		"all goods by amount": {
+			order: workedOrder(), actor: seller, ret: ret(397000, 0),
+			want: wantUndo{goods: 397000, money: 362760, xu: 34240, voucher: 50000, channel: provider, state: toSend, allGoods: true},
+		},
+		"all goods of an order without a goods part": {
+			order: shippingOnly(), actor: seller, ret: ret(0, 30000),
+			want: wantUndo{shipping: 30000, money: 30000, voucher: 100000, channel: provider, state: toSend, allGoods: true},
+		},
+		"a part of the shipping of an order without a goods part": {
+			order: shippingOnly(), actor: seller, ret: ret(0, 10000),
+			want: wantUndo{shipping: 10000, money: 10000, channel: provider, state: toSend},
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			got, err := store.PlanUndo(tc.order, store.UndoAsk{Actor: tc.actor, Return: tc.ret}, tc.reservedGoods, tc.reservedShipping)
@@ -109,8 +137,10 @@ func TestPlanUndo(t *testing.T) {
 				t.Fatal(err)
 			}
 			u := got.Undo
-			have := wantUndo{goods: u.Goods, shipping: u.Shipping, money: u.Money, xu: u.Xu, voucher: u.Voucher,
-				channel: u.Channel, state: u.MoneyState, allGoods: u.AllGoodsUndone, xuOwed: u.XuOwed}
+			have := wantUndo{
+				goods: u.Goods, shipping: u.Shipping, money: u.Money, xu: u.Xu, voucher: u.Voucher,
+				channel: u.Channel, state: u.MoneyState, allGoods: u.AllGoodsUndone, xuOwed: u.XuOwed,
+			}
 			if have != tc.want {
 				t.Fatalf("got %+v, want %+v", have, tc.want)
 			}

@@ -3,10 +3,11 @@ package order_test
 import (
 	"context"
 	"errors"
-	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"slices"
 	"strings"
 	"time"
+
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store/fake"

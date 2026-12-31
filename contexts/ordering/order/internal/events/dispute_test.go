@@ -365,8 +365,10 @@ func TestARulingForTheSellerChangesNothing(t *testing.T) {
 		},
 		"no return": func(ev *engagementv1.DisputeResolved) { ev.ReturnId = "" },
 	} {
-		ev := &engagementv1.DisputeResolved{DisputeId: "d-1", OrderId: "o-1", ReturnId: "r-1", ResolverId: "admin-1",
-			Status: engagementv1.DisputeStatus_DISPUTE_STATUS_RESOLVED, Ruling: engagementv1.DisputeRuling_DISPUTE_RULING_BUYER_FAVOUR}
+		ev := &engagementv1.DisputeResolved{
+			DisputeId: "d-1", OrderId: "o-1", ReturnId: "r-1", ResolverId: "admin-1",
+			Status: engagementv1.DisputeStatus_DISPUTE_STATUS_RESOLVED, Ruling: engagementv1.DisputeRuling_DISPUTE_RULING_BUYER_FAVOUR,
+		}
 		change(ev)
 		payload, err := proto.Marshal(ev)
 		if err != nil {
@@ -386,7 +388,7 @@ func TestDisputeBuyerFavourAlreadyRefundedNoop(t *testing.T) {
 	e := newDEnv(t)
 	e.order("o-1", true)
 	e.ret("r-1", "o-1", 400000, store.ReturnStatusApproved)
-	if _, err := e.returns.PostgresReturnRepository.RefundReturn(context.Background(), "r-1", orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
+	if _, err := e.returns.RefundReturn(context.Background(), "r-1", orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
 		t.Fatal(err)
 	}
 
@@ -407,7 +409,7 @@ func TestDisputeBuyerFavourDecidedCashNoop(t *testing.T) {
 	e := newDEnv(t)
 	e.order("o-1", false)
 	e.ret("r-1", "o-1", 400000, store.ReturnStatusApproved)
-	if _, err := e.returns.PostgresReturnRepository.RefundReturn(context.Background(), "r-1", orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
+	if _, err := e.returns.RefundReturn(context.Background(), "r-1", orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
 		t.Fatal(err)
 	}
 
