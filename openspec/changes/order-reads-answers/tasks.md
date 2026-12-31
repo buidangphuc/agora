@@ -38,5 +38,5 @@ Needs `payment-answers-contract`, which also has the golden files `undo_money_*`
 
 - [x] 7.1 `FEATURES.yaml` of `order`, `gateway`, `identity`, `admin`, `buyer`: one entry per scenario; `contracts/event_types_contract_test.go`: `order` reads `UndoMoneyChanged`
 - [x] 7.2 README of `order` (tables, events, release, sweeps) and of the gateway; `plans/logistics/packages.md:213`: 0010 or later
-- [ ] 7.3 `make check` of `order`, `gateway`, `identity`, `referral`; `npm run check` in the apps
-- [ ] 7.4 `PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
+- [x] 7.3 `make check` of `order`, `gateway`, `identity`, `referral`; `npm run check` in the apps
+- [x] 7.4 `PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
