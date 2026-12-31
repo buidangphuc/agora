@@ -21,6 +21,11 @@ The edge collector SHALL set `payment_method` and `delivery_tier` from the beaco
 `shipping_tier`. A word that names no value SHALL leave both forms empty.
 
 #### Scenario: Typed codes: The beacon is sent typed beside the text
-- **WHEN** a purchase beacon names a payment method and a delivery tier, or names a word that is no value
-- **THEN** the event carries both forms of each known word, and neither form of an unknown one
+- **WHEN** a purchase beacon names a payment method and a delivery tier
+- **THEN** the event carries both forms of each word
+- **VERIFIED BY**: `edge/gateway/internal/edge/collector_typed_test.go` `TestTrackSendsThePaymentMethodAndDeliveryTierTypedBesideTheText`
+
+#### Scenario: Typed codes: An invalid word is sent in neither form
+- **WHEN** a beacon names a payment method or a delivery tier that is not a value
+- **THEN** the event does not carry it, neither typed nor as text
 - **VERIFIED BY**: `edge/gateway/internal/edge/collector_typed_test.go` `TestTrackSendsThePaymentMethodAndDeliveryTierTypedBesideTheText`

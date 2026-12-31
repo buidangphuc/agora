@@ -924,8 +924,25 @@ features:
     entry_route: /
     services: [gateway]
     acceptance:
-      - "When a purchase beacon names a payment method and a delivery tier, or names a word that is no value"
-      - "Then the event carries both forms of each known word, and neither form of an unknown one"
+      - "When a purchase beacon names a payment method and a delivery tier"
+      - "Then the event carries both forms of each word"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/collector_typed_test.go::TestTrackSendsThePaymentMethodAndDeliveryTierTypedBesideTheText"
+    notes: "typed-tracking-codes: VERIFIED BY the test above; no e2e scenario."
+
+  - id: tracking.typed-invalid-word
+    title: "Typed codes: An invalid word is sent in neither form"
+    persona: guest
+    priority: P2
+    summary: "Typed codes: An invalid word is sent in neither form (change typed-tracking-codes)"
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When a beacon names a payment method or a delivery tier that is not a value"
+      - "Then the event does not carry it, neither typed nor as text"
     tags: [typed-values]
     status: not-testable
     tests:
