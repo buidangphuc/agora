@@ -30,7 +30,7 @@ func TestTheSaleAndTheCancelThatOrderProducesBecomeOppositeFacts(t *testing.T) {
 			{"listing-1", "seller-1", "buyer-1", "PAID", 2, 200000},
 			{"listing-2", "seller-1", "buyer-1", "PAID", 1, 100000},
 		}},
-		"order_cancelled_paid": {&orderv1.OrderCancelled{}, []fact{
+		"undo_decided_cancel_provider": {&orderv1.UndoDecided{}, []fact{
 			{"listing-1", "seller-1", "buyer-1", "CANCELLED", -2, -200000},
 			{"listing-2", "seller-1", "buyer-1", "CANCELLED", -1, -100000},
 		}},
