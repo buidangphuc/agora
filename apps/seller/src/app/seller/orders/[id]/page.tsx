@@ -8,7 +8,7 @@ import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
 import { SellerReturns } from "@/features/seller/SellerReturns";
 import { ShipOrderButton } from "@/features/seller/ShipOrderButton";
 import { isShippable } from "@/features/seller/domain/orderStatus";
-import { getShipmentTracking, listOrderReturns } from "@/lib/gateway/orders";
+import { getTracking, listOrderReturns } from "@/lib/gateway/orders";
 import { getOrderSettlement, getPayment } from "@/lib/gateway/payment";
 import { getPrincipal } from "@/lib/gateway/session";
 import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
@@ -38,20 +38,23 @@ export default async function SellerOrderDetailPage(props: {
       return { settlement: null, failed: true };
     }
   })();
-  const shipment = await getShipmentTracking(order.id);
   const tab =
     searchParams.tab === "shipment" || searchParams.tab === "returns"
       ? searchParams.tab
       : "items";
   // Returns come from the order service, the refund each one got from the
   // payment; both through the gateway. An unreadable payment is passed as null.
-  const [returns, payment] =
+  const [tracking, [returns, payment]] = await Promise.all([
+    tab === "shipment" && order.trackingNumber !== ""
+      ? getTracking(order.id)
+      : null,
     tab === "returns"
-      ? await Promise.all([
+      ? Promise.all([
           listOrderReturns(order.id),
           getPayment(undefined, order.id),
         ])
-      : [[], null];
+      : ([[], null] as [[], null]),
+  ]);
   const { settlement, failed } = await settlementRead;
   const base = `/seller/orders/${order.id}`;
 
@@ -68,7 +71,6 @@ export default async function SellerOrderDetailPage(props: {
             {isShippable(order.status) && (
               <ShipOrderButton
                 orderId={order.id}
-                label="Bàn giao vận chuyển"
                 variant="primary"
                 size="md"
                 withConfirm
@@ -86,7 +88,7 @@ export default async function SellerOrderDetailPage(props: {
       </div>
       <OrderDetailView
         order={order}
-        shipment={shipment}
+        tracking={tracking}
         tab={tab}
         tabHref={(id) => (id === "items" ? base : `${base}?tab=${id}`)}
         returnsPanel={

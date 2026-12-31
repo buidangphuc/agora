@@ -424,7 +424,7 @@ describe("/seller/orders/[id]", () => {
     // Nothing from the old hard-coded sample order.
     expect(screen.queryByText(/iPhone 15 Pro Max/)).toBeNull();
     expect(screen.queryByText(/Nguyễn Văn An/)).toBeNull();
-    expect(screen.queryByText(/SPX-VN-88492019/)).toBeNull();
+    expect(screen.queryByText(/VN-88492019/)).toBeNull();
   });
 
   it("marks the current Stepper step", async () => {

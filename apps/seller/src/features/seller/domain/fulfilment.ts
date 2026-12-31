@@ -1,25 +1,77 @@
+import { formatDateTime } from "@/domain/dateTime";
+import type { ViewOrder } from "@/lib/gateway/orders";
+import { ParcelReason } from "@fe-platform/contract/platform/logistics/v1/logistics_pb";
 import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
-import { ORDER_STATUS_TEXT } from "@fe-platform/contract/views/orders";
+import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import { sellerCancelNote } from "@fe-platform/contract/views/cancelReasons";
+import {
+  ORDER_STATUS_TEXT,
+  orderStateText,
+} from "@fe-platform/contract/views/orders";
+import {
+  SHIPPING_BRAND,
+  type ViewTracking,
+  parcelReasonText,
+  parcelStateText,
+} from "@fe-platform/contract/views/parcels";
 import type { StepItem } from "@fe-platform/ui/adapters/Stepper";
 
-const FLOW = [
-  OrderStatus.PENDING,
-  OrderStatus.PAID,
-  OrderStatus.SHIPPED,
-  OrderStatus.COMPLETED,
-];
-
 /** Fulfilment steps for the Stepper; `aria-current="step"` marks the current one. */
-export function fulfilmentSteps(status: OrderStatus): StepItem[] {
-  const at = FLOW.indexOf(status);
-  return FLOW.map((s, i) => ({
-    id: s,
-    title: ORDER_STATUS_TEXT[s],
+export function fulfilmentSteps(order: ViewOrder): StepItem[] {
+  const cash =
+    order.paymentMethod === PaymentMethod.COD ||
+    order.paymentMethod === PaymentMethod.UNSPECIFIED;
+  const completed = order.status === OrderStatus.COMPLETED;
+  const delivered = completed || Boolean(order.deliveredAt);
+  const paid = {
+    title: ORDER_STATUS_TEXT[OrderStatus.PAID],
+    reached: Boolean(order.paidAt) || (cash && delivered),
+  };
+  const road = [
+    {
+      title: ORDER_STATUS_TEXT[OrderStatus.SHIPPED],
+      reached: completed || order.status === OrderStatus.SHIPPED,
+    },
+    { title: "Đã giao", reached: delivered },
+  ];
+  const steps = [
+    { title: ORDER_STATUS_TEXT[OrderStatus.PENDING], reached: true },
+    ...(cash ? [...road, paid] : [paid, ...road]),
+    { title: ORDER_STATUS_TEXT[OrderStatus.COMPLETED], reached: completed },
+  ];
+  const last = steps.map((s) => s.reached).lastIndexOf(true);
+  return steps.map((s, i) => ({
+    id: i + 1,
+    title: s.title,
     status:
-      status === OrderStatus.COMPLETED || i < at
+      completed || (s.reached && i < last)
         ? "complete"
-        : i === at
+        : i === last
           ? "current"
           : "upcoming",
   }));
+}
+
+export function orderTexts(order: ViewOrder) {
+  return {
+    state: orderStateText(order),
+    cancelNote: sellerCancelNote(order),
+    awaitsParcel: order.status === OrderStatus.SHIPPED && !order.deliveredAt,
+  };
+}
+
+export function parcelTexts(parcel: ViewTracking) {
+  return {
+    carrier: SHIPPING_BRAND.vi,
+    code: parcel.code,
+    state: parcelStateText(parcel.state, "vi"),
+    steps: parcel.steps.map((s) => ({
+      title: parcelStateText(s.state, "vi"),
+      description:
+        s.reason === ParcelReason.UNSPECIFIED
+          ? undefined
+          : parcelReasonText(s.reason, "vi"),
+      time: s.occurredAt ? formatDateTime(s.occurredAt) : "",
+    })),
+  };
 }

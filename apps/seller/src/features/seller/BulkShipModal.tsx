@@ -6,7 +6,6 @@ import { useState } from "react";
 import { bulkShipOrdersAction } from "@/features/order/actions";
 import type { ViewOrder } from "@/lib/gateway/orders";
 import { Button } from "@fe-platform/ui/adapters/Button";
-import { Input } from "@fe-platform/ui/adapters/Input";
 import { Modal } from "@fe-platform/ui/adapters/Modal";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { useBulkShipSelection } from "./BulkShipSelection";
@@ -27,7 +26,6 @@ export function BulkShipModal({
   onClose: () => void;
 }) {
   const { selected, setSelected } = useBulkShipSelection();
-  const [tracking, setTracking] = useState<Record<string, string>>({});
   const [results, setResults] = useState<Row[] | null>(null);
   const [error, setError] = useState("");
   const { isRunning: pending, run } = useAsyncAction();
@@ -37,11 +35,7 @@ export function BulkShipModal({
 
   async function submit() {
     setError("");
-    const payload = chosen.map((o) => {
-      const t = (tracking[o.id] ?? "").trim();
-      return t ? { orderId: o.id, trackingNumber: t } : { orderId: o.id };
-    });
-    const ran = await run(() => bulkShipOrdersAction(payload));
+    const ran = await run(() => bulkShipOrdersAction(chosen.map((o) => o.id)));
     if (!ran.ok) return;
     const res = ran.value;
     if (!res.ok) {
@@ -55,14 +49,12 @@ export function BulkShipModal({
     const failed = rows.filter((r) => !r.ok).length;
     if (failed === 0) toast.success("Đã bàn giao vận chuyển");
     else toast.error(`${failed} đơn chưa gửi được`);
-    setTracking({});
     onClose();
   }
 
   function close() {
     if (pending) return;
     setError("");
-    setTracking({});
     onClose();
   }
 
@@ -109,17 +101,13 @@ export function BulkShipModal({
         }
       >
         <div className="space-y-3">
-          {chosen.map((o) => (
-            <Input
-              key={o.id}
-              label={`Mã vận đơn #${o.id.slice(0, 8)}`}
-              value={tracking[o.id] ?? ""}
-              onChange={(e) =>
-                setTracking((cur) => ({ ...cur, [o.id]: e.target.value }))
-              }
-              disabled={pending}
-            />
-          ))}
+          <ul aria-label="Các đơn sẽ gửi" className="space-y-1 text-sm">
+            {chosen.map((o) => (
+              <li key={o.id}>
+                #{o.id.slice(0, 8)} · {o.recipientName}
+              </li>
+            ))}
+          </ul>
           {error && <p className="text-sm text-danger">{error}</p>}
         </div>
       </Modal>
