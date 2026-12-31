@@ -1,8 +1,3 @@
-## RENAMED Requirements
-
-- FROM: `### Requirement: A buyer is notified of a direct refund`
-- TO: `### Requirement: The parties are notified of a goodwill refund`
-
 ## MODIFIED Requirements
 
 ### Requirement: A buyer is notified of the payment reminder and the expiry cancel
@@ -104,6 +99,8 @@
 - **THEN** buyer "B1" has exactly one notification, which names the 7 days and links to the returns of the order
 - **VERIFIED BY**: `contexts/messaging/notification/internal/events/order_test.go` `TestAReportedCashAsksTheBuyerOnce`
 
+## ADDED Requirements
+
 ### Requirement: The parties are notified of a goodwill refund
 
 `notification` SHALL create one `NOTIFICATION_TYPE_ORDER` notification for `buyer_id` when it consumes an `UndoDecided` of kind GOODWILL, naming the order and the money and the xu of the undo. With channel PROVIDER it SHALL be titled "Đơn hàng được chấp nhận hoàn tiền" and link to `/account/orders/{order_id}`. With channel SELLER_CASH and money above 0 it SHALL be titled "Người bán cần trả bạn tiền mặt", say from when the buyer can complain, and link to `/account/orders/{order_id}?tab=returns`; when staff made the refund, the seller SHALL get one too, titled "Bạn cần trả tiền mặt cho người mua" and linking to `/seller/orders/{order_id}?tab=returns`. All notifications of one event SHALL be written in one transaction with its duplicate mark. An event without the id of a reader SHALL be acknowledged without a notification for him.
@@ -127,3 +124,11 @@
 - **WHEN** creating the second of the two notifications fails and the event is delivered again
 - **THEN** the first delivery stored none and is retried, and in the end each party has one
 - **VERIFIED BY**: `contexts/messaging/notification/internal/events/order_test.go` `TestThePairOfNoticesIsWrittenTogether`
+
+## REMOVED Requirements
+
+### Requirement: A buyer is notified of a direct refund
+
+**Reason**: `notification` no longer reads `OrderRefundRecorded`; a goodwill refund arrives as `UndoDecided`, with cash parties too.
+
+**Migration**: "The parties are notified of a goodwill refund" of this capability.
