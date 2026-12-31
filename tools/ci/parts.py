@@ -17,6 +17,8 @@ GITEA = "http://agora-gitea:3000/api/v1/repos/ci/agora"
 KINDS = ("go", "python", "web")
 CHECK = re.compile(r"^ci / (plan|repo|tools|go|python|web) \(push\)$")
 LOOK_BACK = 20
+CI_CACHE = Path("/cache")
+GO_CACHE_LIMIT = 5 * 10**9
 DOCS = re.compile(r"(^|/)(README|AGENTS|CLAUDE|CHANGELOG)\.md$|(^|/)docs/.*\.md$|(^|/)FEATURES\.yaml$")
 TOOLED = re.compile(r"^(tools|infra|e2e|\.gitea|\.claude)/|^(units|compose|asdlc\.config)\.yaml$|^Makefile$|(^|/)(ci\.yaml|[\w.]*Dockerfile[\w.]*|package-lock\.json|uv\.lock|go\.sum)$")
 SHARED_FILES = {"go.mod": "packages/go", "go.sum": "packages/go", "package.json": "packages/web", "package-lock.json": "packages/web"}
@@ -171,6 +173,20 @@ def whole(kind, base):
 WHOLE = {"repo": repo_checks, "tools": tools_checks}
 
 
+def trim_go_cache(folder, limit):
+    files = sorted(((s.st_mtime, s.st_size, f) for f in folder.glob("*/*-[ad]") for s in [f.stat()]), reverse=True)
+    kept, gone = 0, 0
+    for _, size, file in files:
+        if kept + size <= limit:
+            kept += size
+        else:
+            limit = kept
+            gone += size
+            file.unlink()
+    if gone:
+        print(f"ci: the Go cache lost {gone / 1e9:.1f} GB that was not used for the longest time, {kept / 1e9:.1f} GB stay", flush=True)
+
+
 def run(kind, folders, base, compile_all):
     known, red = checks(), []
     base = git("merge-base", base, "HEAD")
@@ -189,6 +205,8 @@ def run(kind, folders, base, compile_all):
         print(f"\n=== {folder}: compiles", flush=True)
         if not all(shell(c, folder) for c in commands):
             red.append(f"{folder} (compile)")
+    if kind == "go" and CI_CACHE in (cache := Path(os.environ.get("GOCACHE", "."))).parents:
+        trim_go_cache(cache, GO_CACHE_LIMIT)
     print(f"\n{kind}: {'red: ' + ', '.join(red) if red else 'green'}", flush=True)
     return 1 if red else 0
 
