@@ -24,3 +24,4 @@ CREATE INDEX order_undos_unbooked_idx ON order_undos (order_id) WHERE booking_st
 CREATE INDEX order_undos_transfer_open_idx ON order_undos (money_state, money_state_at) WHERE money_state IN ('on_the_way', 'stuck');
 CREATE INDEX order_undos_updated_idx ON order_undos (updated_at, order_id);
 CREATE INDEX orders_cancelled_unreleased_idx ON orders (id) WHERE status = 5 AND returns_closed_at IS NULL;
+CREATE INDEX orders_released_idx ON orders (returns_closed_at, id) WHERE returns_closed_at IS NOT NULL;

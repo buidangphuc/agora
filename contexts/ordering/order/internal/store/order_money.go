@@ -78,8 +78,8 @@ func (m OrderMoney) Cursor() OrderMoneyCursor {
 const orderMoneyColumns = `id, status, payment_method, total_amount, xu_amount, seller_id, items_subtotal,
 	discount_amount - platform_discount_amount, platform_discount_amount, paid_at IS NOT NULL, returns_closed_at, `
 
-// ListOrderMoney returns the orders that changed, or whose returns changed, in
-// [from, to) after the cursor, oldest change first. UpdatedAt is that change.
+// ListOrderMoney returns the orders that changed or were released, or whose
+// returns or undos changed, in [from, to) after the cursor, oldest change first. UpdatedAt is that change.
 func (r *PostgresOrderRepository) ListOrderMoney(ctx context.Context, from, to time.Time, after OrderMoneyCursor, limit int) ([]OrderMoney, error) {
 	return r.orderMoney(ctx, `SELECT `+orderMoneyColumns+`changed_at FROM (
 			SELECT id AS changed_id, MAX(at) AS changed_at FROM (
@@ -88,6 +88,8 @@ func (r *PostgresOrderRepository) ListOrderMoney(ctx context.Context, from, to t
 				SELECT order_id, updated_at FROM order_returns WHERE updated_at >= $1 AND updated_at < $2
 				UNION ALL
 				SELECT order_id, updated_at FROM order_undos WHERE updated_at >= $1 AND updated_at < $2
+				UNION ALL
+				SELECT id, returns_closed_at FROM orders WHERE returns_closed_at >= $1 AND returns_closed_at < $2
 			) c GROUP BY id
 		) l JOIN orders ON id = changed_id
 		WHERE (changed_at, id) > ($3, $4) ORDER BY changed_at, id LIMIT $5`, from, to, after.UpdatedAt, after.ID, limit)

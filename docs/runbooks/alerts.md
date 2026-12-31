@@ -72,7 +72,7 @@ WHERE booking_state <> 'booked' OR money_state IN ('stuck', 'on_the_way')
 ## UndoNotBooked
 An undo has waited for more than 15 minutes, or Agora owes the seller the cash that he paid out and `payment` has not confirmed that it knows.
 1. Is `payment` running and reading `order.events`? Look for `consume: handler failed` in its log and for records in its dead-letter topic.
-2. Is the `OrderUndoDecided` of the undo still in `order_outbox_events`? A parked row has its own alert, `OutboxRowsParked`.
+2. Is the decision of the undo (event type `platform.order.v1.UndoDecided`, event id `undo-decided:<undo_id>`), or a later question (`undo-money-repeated:<undo_id>:<ask>`), still in `order_outbox_events`? A parked row has its own alert, `OutboxRowsParked`.
 3. Fix the cause, then call `RetryUndoBooking` or wait for the next question.
 
 ## UndoRefused

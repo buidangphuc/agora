@@ -1,3 +1,4 @@
+DROP INDEX orders_released_idx;
 DROP INDEX orders_cancelled_unreleased_idx;
 DROP INDEX order_undos_updated_idx;
 DROP INDEX order_undos_transfer_open_idx;

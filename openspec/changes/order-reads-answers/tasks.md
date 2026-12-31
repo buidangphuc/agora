@@ -17,7 +17,7 @@ Needs `payment-answers-contract`, which also has the golden files `undo_money_*`
 
 - [x] 3.1 Red: `order/returns_closed_test.go`, `store/returns_closed_pg_test.go`: an unbooked undo, a cancelled order from PENDING, PAID and SHIPPED, open claims and open cash on it, both indexes (integration)
 - [x] 3.2 The two statements for a cancelled order, `CloseReturnWindows` with two lists; a test in `contexts/growth/referral` for the event of an order that was never completed
-- [x] 3.3 Red then green: `store/cancelled_order_test.go`, `events/dispute_test.go`: refund, approve, both sweeps with 101 rows, ruling (integration)
+- [x] 3.3 Red then green: `store/cancelled_order_test.go`, `order/cancelled_sweep_test.go`, `events/dispute_test.go`: refund, approve, both sweeps with 101 rows, ruling (integration)
 
 ## 4. Bearer and obligations
 

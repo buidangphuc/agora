@@ -458,6 +458,23 @@ features:
         - "contexts/ordering/order/internal/store/order_money_test.go::TestAnAnswerBringsItsOrderIntoThePeriod"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: order.money-reconciliation.money-reconciliation-a-release-brings-its-order-into-the-per
+    title: "Money reconciliation: A release brings its order into the period"
+    persona: admin
+    priority: P1
+    summary: "Money reconciliation: A release brings its order into the period (change order-reads-answers)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a completed order is released long after its last change"
+      - "Then the order is in the period of the release, once, and `orders.updated_at` is unchanged"
+    tags: [order-reads-answers]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/order_money_test.go::TestAReleaseBringsItsOrderIntoThePeriod"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: order.stock-reconciliation-matching-reservations-give-no-item
     title: "Stock reconciliation: Matching reservations give no item"
     persona: admin
@@ -13390,13 +13407,13 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When 101 due returns of cancelled orders, of which some are PENDING and some APPROVED, are older than one due return of each kind of other orders, and the sweep runs once"
+      - "When 101 due PENDING and 101 due APPROVED returns of cancelled orders are older than one due return of each kind of other orders, and the sweep runs once"
       - "Then the two returns of the other orders are approved and refunded, and those of the cancelled ones are unchanged"
     tags: [order-reads-answers]
     status: not-testable
     tests:
       integration:
-        - "contexts/ordering/order/internal/store/cancelled_order_test.go::TestReturnsOfCancelledOrdersDoNotStarveTheSweep"
+        - "contexts/ordering/order/internal/order/cancelled_sweep_test.go::TestReturnsOfCancelledOrdersDoNotStarveTheSweep"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.a-return-refund-and-a-cancel-of-the-same-paid-order-refund-the-payment-once-in-total

@@ -73,6 +73,6 @@ SHALL give a caller the system actor.
 
 #### Scenario: Return endings: Returns of cancelled orders do not starve the sweep
 
-- **WHEN** 101 due returns of cancelled orders, of which some are PENDING and some APPROVED, are older than one due return of each kind of other orders, and the sweep runs once
+- **WHEN** 101 due PENDING and 101 due APPROVED returns of cancelled orders are older than one due return of each kind of other orders, and the sweep runs once
 - **THEN** the two returns of the other orders are approved and refunded, and those of the cancelled ones are unchanged
-- **VERIFIED BY**: `contexts/ordering/order/internal/store/cancelled_order_test.go` `TestReturnsOfCancelledOrdersDoNotStarveTheSweep`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/cancelled_sweep_test.go` `TestReturnsOfCancelledOrdersDoNotStarveTheSweep`
