@@ -114,8 +114,10 @@ func TestTheWorkedOrderInBatches(t *testing.T) {
 	paid := books.Sale{OrderID: "v", SellerID: "s", Voucher: 130000, Commission: 5000}
 	b, ok = paid.Batch()
 	want(t, "the sale that a voucher paid", amounts(t, b, ok), row{books.Seller: 125000, books.Commission: 5000, books.VoucherCost: -130000})
-	cancel := books.Undo{ID: "cancel:v", OrderID: "v", SellerID: "s", Kind: undoCancel, Channel: byProvider, BorneBy: bySeller,
-		Voucher: 130000, VoucherGoods: 100000, AllGoodsUndone: true}
+	cancel := books.Undo{
+		ID: "cancel:v", OrderID: "v", SellerID: "s", Kind: undoCancel, Channel: byProvider, BorneBy: bySeller,
+		Voucher: 130000, VoucherGoods: 100000, AllGoodsUndone: true,
+	}
 	b, ok = cancel.Batch(5000)
 	want(t, "its cancel", amounts(t, b, ok), row{books.Seller: -125000, books.Commission: -5000, books.VoucherCost: 130000})
 

@@ -189,8 +189,10 @@ func TestEveryKindAndAccountIsStored(t *testing.T) {
 	comp, _ := u.Compensation(1)
 	compCash, _ := u.CompensationCash()
 	compBack, _ := u.CompensationBack(1)
-	all := []books.Batch{online, cod, undo, codUndo, comp, compCash, compBack,
-		books.PayoutBatch("p", "s", 1), books.PayoutBackBatch("p", "s", 1), books.FeeBatch("s", "r", 1)}
+	all := []books.Batch{
+		online, cod, undo, codUndo, comp, compCash, compBack,
+		books.PayoutBatch("p", "s", 1), books.PayoutBackBatch("p", "s", 1), books.FeeBatch("s", "r", 1),
+	}
 	kinds := map[books.Kind]bool{}
 	for _, b := range all {
 		if created, err := write(p, b); err != nil || !created {
