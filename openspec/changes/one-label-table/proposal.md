@@ -8,20 +8,25 @@
 - A table per language, `views/labels/vi.ts` and `en.ts`, read through `labelOf`, with Vietnamese as default.
 - The tables of the views of the contract package move there. Their functions take an optional language.
 - A test walks the enum of every table in both languages.
+- The tables of the apps move to the same place and mappers return codes, so some screens change words: flash sale,
+  KYC, shop, xu source and dispute filter words.
+- A value that a build does not know reads as unknown and offers no action.
 
 ## Capabilities
 
 ### Modified Capabilities
 - `typed-app-values`
+- `seller-marketing-hub`
+- `seller-listing-status-ui`
 
 ## Impact
 
-`packages/web/contract`, and the callers of the voucher state words and of the screen flag text in `apps/admin` and `apps/seller`. No contract, SQL, event or configuration change.
+`packages/web/contract`, `apps/admin`, `apps/seller` and `apps/buyer`. No contract, SQL, event or configuration change.
 
 ## Non-goals
 
 - No language switch on screen.
-- No change to the words a screen shows.
+- No change to form copy: the discount type options of the two voucher forms keep their own words.
 - No change to order, shipment, return, payment and wallet words.
 - Parcel states stay in `views/parcels`.
 
