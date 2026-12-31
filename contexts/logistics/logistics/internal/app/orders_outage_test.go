@@ -129,9 +129,9 @@ func (r orderRig) waitForParcel(t *testing.T, orderID string) {
 	})
 }
 
-func (r orderRig) parked(t *testing.T) []*kgo.Record {
+func (r orderRig) parked(t *testing.T, n int) []*kgo.Record {
 	t.Helper()
-	return testkit.ReadAll(t, r.brokers, r.dlq, 1, 30*time.Second)
+	return testkit.ReadAll(t, r.brokers, r.dlq, n, 30*time.Second)
 }
 
 func TestAShippedOrderWaitsOutALongOutage(t *testing.T) {
@@ -154,7 +154,7 @@ func TestAShippedOrderWaitsOutALongOutage(t *testing.T) {
 	})
 
 	rig.waitForParcel(t, "o-late")
-	if parked := rig.parked(t); len(parked) != 1 || string(parked[0].Value) != string(shippedRecord(t, "o-half", "CC0000000001", "")) {
+	if parked := rig.parked(t, 1); len(parked) != 1 || string(parked[0].Value) != string(shippedRecord(t, "o-half", "CC0000000001", "")) {
 		t.Fatalf("dead letters = %d records, want only the half-filled event", len(parked))
 	}
 }
@@ -166,14 +166,27 @@ func TestABadShippedOrderDoesNotStopTheNextOne(t *testing.T) {
 			return &pgconn.PgError{Code: "22008", Message: "date/time field value out of range"}
 		case "o-constraint":
 			return &pgconn.PgError{Code: "23514", Message: "check constraint violated"}
+		case "o-size":
+			return &pgconn.PgError{Code: "54000", Message: "index row size exceeds btree maximum"}
 		}
 		return nil
 	}
 	rig := startOrderConsumer(t, poison, func(send func([]byte)) {
 		send(shippedRecord(t, "o-data", "CC0000000001", "sh-1"))
 		send(shippedRecord(t, "o-constraint", "CC0000000002", "sh-1"))
-		send(shippedRecord(t, "o-good", "CC0000000003", "sh-1"))
+		send(shippedRecord(t, "o-size", "CC0000000003", "sh-1"))
+		send(shippedRecord(t, "o-good", "CC0000000004", "sh-1"))
 	})
 
 	rig.waitForParcel(t, "o-good")
+	parked := rig.parked(t, 3)
+	for i, want := range [][]byte{
+		shippedRecord(t, "o-data", "CC0000000001", "sh-1"),
+		shippedRecord(t, "o-constraint", "CC0000000002", "sh-1"),
+		shippedRecord(t, "o-size", "CC0000000003", "sh-1"),
+	} {
+		if string(parked[i].Value) != string(want) {
+			t.Fatalf("dead letter %d is not the refused event", i)
+		}
+	}
 }

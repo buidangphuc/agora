@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"testing"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"go.opentelemetry.io/otel"
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 	"go.opentelemetry.io/otel/sdk/metric/metricdata"
@@ -16,6 +17,10 @@ import (
 	"github.com/buidangphuc/agora/contexts/logistics/logistics/internal/events"
 	"github.com/buidangphuc/agora/contexts/logistics/logistics/internal/parcel"
 )
+
+type panicking struct{}
+
+func (panicking) Create(context.Context, string, parcel.Parcel) (bool, error) { panic("boom") }
 
 type answering struct{ err error }
 
@@ -64,7 +69,21 @@ func TestARefusedShippedOrderIsCounted(t *testing.T) {
 	handle(answering{}, record(t, shippedType, half))
 	handle(answering{}, consume.Record{Value: []byte("\xff\xff")})
 	handle(answering{err: parcel.ErrCodeTaken}, record(t, shippedType, shipped()))
-	if n := refusedCount(t, reader); n != 3 {
-		t.Fatalf("refused = %d, want 3", n)
+	handle(answering{err: &pgconn.PgError{Code: "23514"}}, record(t, shippedType, shipped()))
+	handle(answering{err: &pgconn.PgError{Code: "54000"}}, record(t, shippedType, shipped()))
+	if n := refusedCount(t, reader); n != 5 {
+		t.Fatalf("refused = %d, want 5", n)
+	}
+
+	func() {
+		defer func() {
+			if v := recover(); v != "boom" {
+				t.Fatalf("recovered %v, want the panic of the store", v)
+			}
+		}()
+		handle(panicking{}, record(t, shippedType, shipped()))
+	}()
+	if n := refusedCount(t, reader); n != 6 {
+		t.Fatalf("refused = %d after a panic, want 6", n)
 	}
 }
