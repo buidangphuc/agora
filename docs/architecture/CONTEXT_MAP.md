@@ -1,6 +1,6 @@
 # Context map
 
-The marketplace has eleven bounded contexts. A context is one language and one data boundary; it can hold more than one
+The marketplace has twelve bounded contexts. A context is one language and one data boundary; it can hold more than one
 deployable unit. Decision and the rule for creating or merging a service: [ADR-0020](../adr/0020-bounded-contexts-and-service-boundaries.md).
 [ADR-0026](../adr/0026-split-by-responsibility.md) amends it: a service may also be split by responsibility.
 
@@ -28,6 +28,7 @@ seen.
 | Identity & Trust | `identity` (generic), `verification` (supporting) | `identity_db`: users, sessions, consents, addresses, login history, handoff codes. `verification_db`: KYC submissions, documents and upload grants, plus the encrypted KYC bucket |
 | Catalog & Discovery | `listing`, `search` (core) | `listing_db`: listings, variants, categories, featured products, bundles, stock reservations. `search_db`: saved searches, plus the OpenSearch read model |
 | Ordering | `order` (core) | `order_db`: carts, orders, sagas, shipments, returns, listing sales |
+| Logistics | `logistics` (core) | `logistics_db`: parcels, their history, collected cash, erased users |
 | Payment | `payment` (supporting; money, so held to the core standard) | `payment_db`: transactions, refunds, seller wallets, wallet ledger, payout requests |
 | Promotion & Growth | `promotion`, `referral` (core) | `promotion_db`: vouchers, flash sales, ad campaigns, seller subscriptions, xu accounts with check-ins. `referral_db`: codes, referrals, rewards, share links |
 | Shop | `shop` (core) | `shop_db`: shops, erased owners, open image deletions |
@@ -53,6 +54,7 @@ shared `analytics_data` volume and builds the datasets `recsys` trains on.
 | listing | promotion (seller entitlements), ai (listing screening), shop (shop of the seller), audit |
 | referral | audit |
 | shop | audit |
+| logistics | audit |
 | payment | order (order), verification (KYC gate on payouts), audit |
 | identity | order and payment (open obligations before account deletion), audit |
 | engagement | order (order, return request), identity (display name of a reviewer), audit |
@@ -71,7 +73,7 @@ setting is supplied.
 
 Two facts follow:
 
-- 29 calls between services cross a context boundary while they serve users or consume events. The only declared calls inside
+- 30 calls between services cross a context boundary while they serve users or consume events. The only declared calls inside
   a context are in AI: ai to eval, langfuse-setup to ai. Merging the services inside any other context would remove
   none of the calls.
 - Identity & Trust, Catalog & Discovery, Ordering, Payment and Promotion & Growth call each other in a cycle, so they
@@ -83,13 +85,14 @@ Two facts follow:
 | Topic | Producer | Consumers |
 |---|---|---|
 | `listing.events` | listing | search, engagement, notification, analytics |
-| `order.events` | order | payment, notification, referral, search, analytics |
+| `order.events` | order | payment, notification, referral, search, analytics, logistics |
+| `logistics.events` | logistics | none yet |
 | `payment.events` | payment | order (`PaymentSettled`; `PaymentRefunded` of a seller or an admin), promotion (`PaymentRefunded` with xu) |
 | `engagement.events` | engagement | order, search, analytics |
 | `referral.events` | referral | `ReferralAttributed`, `ReferralRejected`: promotion. `ReferralRewardReleased`: notification, promotion |
 | `shop.events` | shop | listing, promotion |
 | `chat.events` | chat | notification, gateway (live rooms) |
-| `identity.events` | identity | `UserErased`: ai, analytics, chat, listing, engagement, eval, notification, order, payment, promotion, referral, search, shop, verification and recsys. `UserRegistered`: promotion, referral. `UserStatusChanged`: listing, order, payment, promotion. `SessionRevoked`: gateway. `AccountMailRequested`: notification |
+| `identity.events` | identity | `UserErased`: ai, analytics, chat, listing, engagement, eval, logistics, notification, order, payment, promotion, referral, search, shop, verification and recsys. `UserRegistered`: promotion, referral. `UserStatusChanged`: listing, order, payment, promotion. `SessionRevoked`: gateway. `AccountMailRequested`: notification |
 | `analytics.events` | gateway | analytics, recsys (nearline) |
 
 ## Relationships
@@ -105,10 +108,11 @@ Two facts follow:
 | Identity & Trust (KYC) | Payment | Customer/supplier: payout gate |
 | Ordering, Community | Catalog & Discovery (search) | Conformist read model fed by events |
 | Catalog & Discovery, Ordering, Promotion & Growth | Messaging | Conformist consumer |
+| Ordering | Logistics | Customer/supplier: a parcel is made from `OrderShipped` |
 | Ordering | Community | Customer/supplier; `DisputeResolved` flows back |
 | Shop | Catalog & Discovery, Messaging, Promotion & Growth | Published language (`shop.events`) and open host service; all fall back when it is down |
 | AI | Catalog & Discovery | Customer/supplier for screening, tags and embeddings; the assistant reads the catalog back |
-| Audit | order, promotion, referral, listing, payment, identity, engagement, verification, shop | Open host service; the caller fails closed |
+| Audit | order, promotion, referral, listing, payment, identity, engagement, verification, shop, logistics | Open host service; the caller fails closed |
 | all | Analytics | Conformist consumer |
 | Analytics | AI | Customer/supplier through the Parquet export that `featurestore` reads |
 

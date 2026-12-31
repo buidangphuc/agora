@@ -4,7 +4,7 @@ The single source of truth of every message and RPC (rules: `docs/architecture/A
 
 ## Contract
 
-`contracts/` defines the RPCs: 20 `.proto` files under
+`contracts/` defines the RPCs: 25 `.proto` files under
 `contracts/platform/<domain>/v1/`.
 
 | Proto package | Services defined |
@@ -28,6 +28,7 @@ The single source of truth of every message and RPC (rules: `docs/architecture/A
 | `ai` | `AIService` |
 | `analytics` | `AnalyticsQueryService` |
 | `recommendation` | `RecommendationService` |
+| `logistics` | `LogisticsService` (served by `logistics`) |
 | `eval` | `LabelingService`, `EvalAdminService`, `FeedbackService` (served by `eval`) |
 
 Authorization is **not** declared in the proto. Each serving repo enforces scopes

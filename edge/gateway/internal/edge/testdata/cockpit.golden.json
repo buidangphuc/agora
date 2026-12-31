@@ -159,6 +159,15 @@
         "port": 50068,
         "rps": 0,
         "status": "NO_DATA"
+      },
+      {
+        "error_rate": null,
+        "name": "logistics",
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "port": 50069,
+        "rps": 0,
+        "status": "NO_DATA"
       }
     ],
     "recent_orders": [
@@ -358,6 +367,15 @@
         "p95_latency_ms": null,
         "p99_latency_ms": null,
         "port": 50068,
+        "rps": 0,
+        "status": "UNKNOWN"
+      },
+      {
+        "error_rate": null,
+        "name": "logistics",
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "port": 50069,
         "rps": 0,
         "status": "UNKNOWN"
       }

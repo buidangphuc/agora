@@ -30,13 +30,14 @@ flowchart LR
   M --> AI
 ```
 
-The code is split into eleven bounded contexts. A context is one language and one data boundary.
+The code is split into twelve bounded contexts. A context is one language and one data boundary.
 
 | Context | Units |
 |---|---|
 | Identity & Trust | `identity`, `verification` |
 | Catalog & Discovery | `listing`, `search` |
 | Shop | `shop` |
+| Logistics | `logistics` |
 | Ordering | `order` |
 | Payment | `payment` |
 | Promotion & Growth | `promotion`, `referral` |

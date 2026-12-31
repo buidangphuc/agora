@@ -38,6 +38,8 @@ const (
 	ReturnView       = "return.view"
 	ReviewHide       = "review.hide"
 	ReviewView       = "review.view"
+	ShipmentEdit     = "shipment.edit"
+	ShipmentView     = "shipment.view"
 	ShopSuspend      = "shop.suspend"
 	ShopView         = "shop.view"
 	StaffManage      = "staff.manage"
@@ -58,6 +60,7 @@ const (
 	AreaOrder      = "order"
 	AreaPlan       = "plan"
 	AreaPromotion  = "promotion"
+	AreaShipping   = "shipping"
 	AreaShop       = "shop"
 	AreaSupport    = "support"
 	AreaSystem     = "system"
@@ -107,6 +110,8 @@ var catalogue = []Permission{
 	{Name: ReturnView, Area: AreaOrder},
 	{Name: ReviewHide, Area: AreaModeration, View: ReviewView},
 	{Name: ReviewView, Area: AreaModeration},
+	{Name: ShipmentEdit, Area: AreaShipping, View: ShipmentView},
+	{Name: ShipmentView, Area: AreaShipping},
 	{Name: ShopSuspend, Area: AreaShop, Sensitive: true, View: ShopView},
 	{Name: ShopView, Area: AreaShop},
 	{Name: StaffManage, Area: AreaSystem, OwnerOnly: true},

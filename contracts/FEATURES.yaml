@@ -11738,7 +11738,7 @@ features:
     services: [contracts]
     acceptance:
       - "When the catalogue tests compare the comment, the shared list and the constants"
-      - "Then the header reads \"Action catalogue (42)\" and all of them hold `voucher.delete`, and a comment without one of the actions is rejected"
+      - "Then the header states the number of actions and all of them hold `voucher.delete`, and a comment without one of the actions is rejected"
     tags: [platform-voucher-delete]
     status: not-testable
     tests:
@@ -15338,6 +15338,132 @@ features:
       unit:
         - "tools/asdlc/tests/test_sql_check.py::test_an_edited_or_out_of_order_file_is_refused"
     notes: "migrations-leave-the-service: no user journey; verified by the named tests."
+
+  - id: contracts.logistics-contract-the-service-has-the-six-calls
+    title: "Logistics contract: The service has the six calls"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [contracts]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When A reader looks up platform.logistics.v1.LogisticsService"
+      - "Then it has ListParcels, GetParcel, GetParcelStats, MoveParcel, MoveParcels and GetTracking"
+    tags: [logistics-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/logistics_contract_test.go::TestLogisticsServiceHasTheSixCalls"
+    notes: "logistics-contract: no user journey; verified by the named test."
+
+  - id: contracts.logistics-contract-the-fixed-sets-of-a-parcel-are-enums
+    title: "Logistics contract: The fixed sets of a parcel are enums"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [contracts]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When A reader looks up the state, direction, reason and refusal of a parcel and CancelReason"
+      - "Then each is an enum with the values of the plan"
+    tags: [logistics-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/logistics_contract_test.go::TestLogisticsFixedSets"
+    notes: "logistics-contract: no user journey; verified by the named test."
+
+  - id: contracts.logistics-contract-a-parcel-carries-no-personal-text
+    title: "Logistics contract: A parcel carries no personal text"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [contracts]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When A reader looks up the messages of a parcel, its event and its tracking"
+      - "Then a name, phone or street is not in them, and tracking does not have the note or the actor"
+    tags: [logistics-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/logistics_contract_test.go::TestParcelAndItsEventsCarryNoPersonalText"
+    notes: "logistics-contract: no user journey; verified by the named test."
+
+  - id: contracts.logistics-contract-the-order-carries-what-a-parcel-needs
+    title: "Logistics contract: The order carries what a parcel needs"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [contracts]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When A reader looks up OrderShipped and Order"
+      - "Then the shipped event has shop, provinces, payment method, amounts, currency and promised time, and the order has delivered_at"
+    tags: [logistics-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/logistics_contract_test.go::TestOrderCarriesWhatTheParcelNeeds"
+    notes: "logistics-contract: no user journey; verified by the named test."
+
+  - id: contracts.logistics-contract-the-shipping-permissions-are-in-the-catalogue
+    title: "Logistics contract: The shipping permissions are in the catalogue"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [contracts]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When The staff catalogue of Go is compared with the shared list"
+      - "Then shipment.view and shipment.edit of area shipping are in both, and shipment.edit needs shipment.view"
+    tags: [logistics-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/staffperm/catalogue_test.go::TestCatalogueEqualsTheContractFile"
+    notes: "logistics-contract: no user journey; verified by the named test."
+
+  - id: contracts.logistics-contract-a-parcel-move-is-in-the-audit-catalogue
+    title: "Logistics contract: A parcel move is in the audit catalogue"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [contracts]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When The audit catalogue of Go is compared with the shared list"
+      - "Then both hold the action parcel.move and the target type parcel"
+    tags: [logistics-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/auditx/catalogue_test.go::TestTheCatalogueIsTheSharedList"
+    notes: "logistics-contract: no user journey; verified by the named test."
+
+  - id: contracts.logistics-contract-an-unknown-audit-name-is-not-accepted
+    title: "Logistics contract: An unknown audit name is not accepted"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [contracts]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a name that the audit catalogue does not hold is looked up"
+      - "Then it is not known as an action or a target type"
+    tags: [logistics-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/auditx/catalogue_test.go::TestAnUnknownNameIsNotInTheCatalogue"
+    notes: "logistics-contract: no user journey; verified by the named test."
 
   - id: contracts.remaining-rights-contract-and-constants-agree
     title: "Remaining rights: Contract and constants agree"

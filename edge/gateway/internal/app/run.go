@@ -214,5 +214,6 @@ func upstreamAddrs(u config.Upstream) []upstream.Addr {
 		{Name: "audit", Address: u.AuditAddr},
 		{Name: "eval", Address: u.EvalAddr},
 		{Name: "shop", Address: u.ShopAddr},
+		{Name: "logistics", Address: u.LogisticsAddr},
 	}
 }

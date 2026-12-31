@@ -45,7 +45,7 @@ correctness — not general logic or style.
    `kyc.decide`; `identity` accounts: `user.set_status`; `payment`: `payout.decide`,
    `refund.decide`, `payment.refund`, where a service with `payment:write` also resolves a payout; `listing`:
    `moderation.decide`; `engagement`: `report.decide`, `review.hide`, `dispute.decide`; `referral`:
-   `referral.decide`), that
+   `referral.decide`; `logistics`: `shipment.edit`), that
    does not write an `audit` event (`AuditService.WriteAuditEvent`) first, or that
    proceeds when the audit write fails (it must return `Unavailable` and make no
    change). Every such call is audited, including a holder of the right who owns the resource.

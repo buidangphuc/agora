@@ -202,6 +202,18 @@ services:
     environment:
       DATABASE_URL: postgres://shop_migrator:shop_migrator_pass@postgres:5432/shop_db?sslmode=disable
 
+  logistics-migrate:
+    <<: *migrate
+    build:
+      context: .
+      dockerfile: infra/docker/migrations.Dockerfile
+      args:
+        UNIT: contexts/logistics/migrations
+    image: agora-logistics-migrations:local
+    command: ["logistics"]
+    environment:
+      DATABASE_URL: postgres://logistics_migrator:logistics_migrator_pass@postgres:5432/logistics_db?sslmode=disable
+
   audit-migrate:
     <<: *migrate
     build:
@@ -638,6 +650,7 @@ services:
       - UPSTREAM_ANALYTICS_ADDR=analytics:50059
       - UPSTREAM_REFERRAL_ADDR=referral:50062
       - UPSTREAM_SHOP_ADDR=shop:50068
+      - UPSTREAM_LOGISTICS_ADDR=logistics:50069
       - UPSTREAM_VERIFICATION_ADDR=verification:50064
       - UPSTREAM_AUDIT_ADDR=audit:50066
       - UPSTREAM_EVAL_ADDR=eval:50067
@@ -1029,6 +1042,25 @@ services:
       STORAGE_SECRET_KEY: minioadmin
       STORAGE_PUBLIC_ENDPOINT: http://localhost:9000
       GRPC_PORT: "50068"
+
+  logistics:
+    build:
+      context: .
+      dockerfile: infra/docker/go.Dockerfile
+      args:
+        UNIT: contexts/logistics/logistics
+    image: agora-logistics:local
+    restart: on-failure:5
+    depends_on:
+      logistics-migrate:
+        condition: service_completed_successfully
+      redpanda-init:
+        condition: service_completed_successfully
+    environment:
+      <<: [*go-kafka-env, *otel-env]
+      UPSTREAM_AUDIT_ADDR: audit:50066
+      DATABASE_URL: postgres://logistics_app:logistics_app_pass@postgres:5432/logistics_db?sslmode=disable
+      GRPC_PORT: "50069"
 
 volumes:
   analytics_data:

@@ -21,6 +21,7 @@ import (
 	evalv1 "github.com/buidangphuc/agora/packages/go/gen/platform/eval/v1"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
+	logisticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/logistics/v1"
 	notificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/notification/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
@@ -91,6 +92,7 @@ type Clients struct {
 	EvalAdmin    evalv1.EvalAdminServiceClient
 	Feedback     evalv1.FeedbackServiceClient
 	Shop         shopv1.ShopServiceClient
+	Logistics    logisticsv1.LogisticsServiceClient
 }
 
 // connectParams bounds the reconnect backoff by the dial timeout. grpc-go's
@@ -177,6 +179,7 @@ func Dial(dialTimeout time.Duration, addrs []Addr) (*Clients, error) {
 	auditConn := conn("audit")
 	evalConn := conn("eval")
 	shopConn := conn("shop")
+	logisticsConn := conn("logistics")
 	if err != nil {
 		c.Close()
 		return nil, err
@@ -213,6 +216,7 @@ func Dial(dialTimeout time.Duration, addrs []Addr) (*Clients, error) {
 	c.EvalAdmin = evalv1.NewEvalAdminServiceClient(evalConn)
 	c.Feedback = evalv1.NewFeedbackServiceClient(evalConn)
 	c.Shop = shopv1.NewShopServiceClient(shopConn)
+	c.Logistics = logisticsv1.NewLogisticsServiceClient(logisticsConn)
 	return c, nil
 }
 
