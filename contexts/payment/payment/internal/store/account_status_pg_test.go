@@ -69,7 +69,7 @@ func TestABanAndADecisionDoNotOverlap(t *testing.T) {
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	for _, q := range []string{
-		`SELECT pg_advisory_xact_lock(hashtextextended('wallet_ledger:held', 0))`,
+		`SELECT pg_advisory_xact_lock(hashtextextended('seller_ledger:held', 0))`,
 		`INSERT INTO payment_account_status (user_id, status, changed_at) VALUES ('held', 'banned', now())`,
 	} {
 		if _, err := tx.Exec(ctx, q); err != nil {
@@ -98,7 +98,7 @@ func TestABanAndADecisionDoNotOverlap(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = other.Rollback(ctx) }()
-	if _, err := other.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('wallet_ledger:busy', 0))`); err != nil {
+	if _, err := other.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('seller_ledger:busy', 0))`); err != nil {
 		t.Fatal(err)
 	}
 	go func() {

@@ -322,32 +322,3 @@ func TestConcurrentCreditAndRefund(t *testing.T) {
 		}
 	})
 }
-
-// The store itself refuses the invalid rows of the seller-settlement-credit store
-// scenarios, through the repository's own insert path.
-func TestLedgerStoreRejectsInvalidRows_Postgres(t *testing.T) {
-	pool := migratedPool(t)
-	insert := func(id, typ string, amount int64, reference any) error {
-		_, err := pool.Exec(context.Background(), `INSERT INTO wallet_ledger (id, seller_id, type, amount, status, reference_id)
-			VALUES ($1, 'seller', $2, $3, $4, $5)`, id, typ, amount, store.LedgerStatusCompleted, reference)
-		return err
-	}
-	if err := insert("first", store.LedgerTypeOrderSettlement, 500, "tx"); err != nil {
-		t.Fatal(err)
-	}
-	for name, c := range map[string]struct {
-		err  error
-		code string
-	}{
-		"second settlement for one payment":  {insert("a", store.LedgerTypeOrderSettlement, 500, "tx"), "23505"},
-		"settlement that is not positive":    {insert("b", store.LedgerTypeOrderSettlement, -1, "fresh-ref"), "23514"},
-		"refund deduction without reference": {insert("c", store.LedgerTypeRefundDeduction, -1, nil), "23514"},
-	} {
-		if pgCode(c.err) != c.code {
-			t.Errorf("%s: want SQLSTATE %s, got %v", name, c.code, c.err)
-		}
-	}
-	if bal := scalar[int64](t, pool, `SELECT COALESCE(SUM(amount), 0)::BIGINT FROM wallet_ledger WHERE seller_id = 'seller'`); bal != 500 {
-		t.Fatalf("balance %d, want 500 (unchanged)", bal)
-	}
-}

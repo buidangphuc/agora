@@ -18,7 +18,6 @@ func snapshotMoney(t *testing.T, pool *pgxpool.Pool) string {
 	var s string
 	err := pool.QueryRow(context.Background(), `SELECT COALESCE(string_agg(x, '|' ORDER BY x), '') FROM (
 		SELECT row_to_json(p)::text AS x FROM payout_requests p
-		UNION ALL SELECT row_to_json(l)::text FROM wallet_ledger l
 		UNION ALL SELECT row_to_json(e)::text FROM ledger_entries e
 		UNION ALL SELECT row_to_json(t)::text FROM payment_transactions t) q`).Scan(&s)
 	if err != nil {
@@ -72,7 +71,7 @@ func TestEraseSellerPayouts(t *testing.T) {
 			if a.AccountNumber != mask || a.AccountName != mask {
 				t.Errorf("PER-1 %s not masked: %q / %q", a.ID, a.AccountNumber, a.AccountName)
 			}
-			if a.BankCode != b.BankCode || a.Amount != b.Amount || a.Status != b.Status || a.LedgerEntryID != b.LedgerEntryID || a.SellerID != b.SellerID {
+			if a.BankCode != b.BankCode || a.Amount != b.Amount || a.Status != b.Status || a.SellerID != b.SellerID {
 				t.Errorf("PER-1 %s money fields changed: %+v -> %+v", a.ID, b, a)
 			}
 		}

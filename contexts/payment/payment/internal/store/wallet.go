@@ -31,7 +31,7 @@ const (
 var openPayouts = []int32{int32(PayoutStatusPending), int32(PayoutStatusProcessing)}
 
 // SellerWallet is a read model: Balance is always the sum of the seller's entries in
-// the ledger. The legacy seller_wallets table is no longer read or written.
+// the ledger.
 type SellerWallet struct {
 	ID        string
 	SellerID  string
@@ -48,7 +48,6 @@ type PayoutRequest struct {
 	AccountNumber    string
 	AccountName      string
 	Status           PayoutStatus
-	LedgerEntryID    string
 	CreatedAt        time.Time
 	IdempotencyKey   string
 	ResolutionReason string
@@ -87,12 +86,12 @@ func NewPostgresWalletRepository(pool *pgxpool.Pool) *PostgresWalletRepository {
 	return &PostgresWalletRepository{pool: pool}
 }
 
-const payoutColumns = `id, seller_id, amount, bank_code, account_number, account_name, status, COALESCE(ledger_entry_id, ''), created_at, COALESCE(idempotency_key, ''), COALESCE(resolution_reason, ''), COALESCE(resolved_by, ''), resolved_at`
+const payoutColumns = `id, seller_id, amount, bank_code, account_number, account_name, status, created_at, COALESCE(idempotency_key, ''), COALESCE(resolution_reason, ''), COALESCE(resolved_by, ''), resolved_at`
 
 func scanPayout(row pgx.Row, p *PayoutRequest) error {
 	var statusInt int32
 	var resolvedAt *time.Time
-	if err := row.Scan(&p.ID, &p.SellerID, &p.Amount, &p.BankCode, &p.AccountNumber, &p.AccountName, &statusInt, &p.LedgerEntryID, &p.CreatedAt, &p.IdempotencyKey, &p.ResolutionReason, &p.ResolvedBy, &resolvedAt); err != nil {
+	if err := row.Scan(&p.ID, &p.SellerID, &p.Amount, &p.BankCode, &p.AccountNumber, &p.AccountName, &statusInt, &p.CreatedAt, &p.IdempotencyKey, &p.ResolutionReason, &p.ResolvedBy, &resolvedAt); err != nil {
 		return err
 	}
 	p.Status = PayoutStatus(statusInt)

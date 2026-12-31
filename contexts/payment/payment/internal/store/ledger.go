@@ -39,8 +39,8 @@ type LedgerEntry struct {
 	Amount   int64
 	Status   string
 	// ReferenceID is what the entry is about: the payment transaction id for an
-	// ORDER_SETTLEMENT, the refund key (payment_refunds.id) for a REFUND_DEDUCTION
-	// ("" = NULL, e.g. payouts and legacy credits). The store keeps (Type, ReferenceID)
+	// ORDER_SETTLEMENT, the refund key (payment_undos.undo_id) for a REFUND_DEDUCTION
+	// ("" = NULL, e.g. payouts). The store keeps (Type, ReferenceID)
 	// unique when set: one credit per payment, one deduction per refund.
 	ReferenceID string
 	CreatedAt   time.Time
@@ -156,7 +156,7 @@ func (r *PostgresLedgerRepository) ChargeFee(ctx context.Context, sellerID strin
 // lockSeller takes the per-seller transaction-scoped advisory lock that serialises every
 // write which reads or changes a seller's balance (payouts, credits, deductions).
 func lockSeller(ctx context.Context, q DBTX, sellerID string) error {
-	if _, err := q.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('wallet_ledger:' || $1, 0))`, sellerID); err != nil {
+	if _, err := q.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('seller_ledger:' || $1, 0))`, sellerID); err != nil {
 		return fmt.Errorf("lock seller ledger: %w", err)
 	}
 	return nil

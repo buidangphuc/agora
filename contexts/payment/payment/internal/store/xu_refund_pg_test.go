@@ -111,11 +111,4 @@ func TestTheStoreRefusesMoreXuBackThanWereUsed(t *testing.T) {
 	wantCode(t, pool, "23514", "REFUNDED with xu left", `UPDATE payment_transactions SET status = 4, refunded_amount = 60000`)
 	wantCode(t, pool, "23514", "PARTIALLY_REFUNDED without a refund", `UPDATE payment_transactions SET status = 5`)
 	wantCode(t, pool, "", "PARTIALLY_REFUNDED with xu only", `UPDATE payment_transactions SET status = 5, refunded_xu = 1`)
-	const insert = `INSERT INTO payment_refunds (id, payment_id, source, source_id, requested_amount, amount, xu_amount) VALUES ($1, 'p1', 'SELLER_OR_ADMIN', 'x', 100, $2, $3)`
-	wantCode(t, pool, "23514", "more than asked", insert, "a", 60, 41)
-	wantCode(t, pool, "23514", "negative xu", insert, "b", 60, -1)
-	wantCode(t, pool, "23514", "nothing", `INSERT INTO payment_refunds (id, payment_id, source, source_id, requested_amount, amount, xu_amount) VALUES ($1, 'p1', 'ORDER_CANCEL', 'x', 100, $2, $3)`, "c", 0, 0)
-	wantCode(t, pool, "", "xu alone", insert, "d", 0, 100)
-	wantCode(t, pool, "23514", "an xu clawback that pays the seller", `INSERT INTO wallet_ledger (id, seller_id, type, amount, reference_id) VALUES ('e', 's', 'XU_CLAWBACK', 1, 'r')`)
-	wantCode(t, pool, "23514", "an xu clawback without its refund", `INSERT INTO wallet_ledger (id, seller_id, type, amount) VALUES ('f', 's', 'XU_CLAWBACK', -1)`)
 }

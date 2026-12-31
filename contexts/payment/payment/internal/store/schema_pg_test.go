@@ -7,13 +7,11 @@ import (
 	"io/fs"
 	"os"
 	"slices"
-	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
@@ -43,14 +41,6 @@ func scalar[T any](t *testing.T, pool *pgxpool.Pool, sql string, args ...any) T 
 	return v
 }
 
-const insertLedgerSQL = `INSERT INTO wallet_ledger (id, seller_id, type, amount, status, reference_id)
-	VALUES ($1, $2, $3, $4, $5, $6)`
-
-func tryInsert(pool *pgxpool.Pool, id, typ string, amount int64, status string, ref any) error {
-	_, err := pool.Exec(context.Background(), insertLedgerSQL, id, "seller-fee", typ, amount, status, ref)
-	return err
-}
-
 func TestMigrationFolder(t *testing.T) {
 	testkit.CheckMigrations(t)
 }
@@ -74,8 +64,8 @@ func TestMigrationsApplyUpDownUp(t *testing.T) {
 			AND tablename = 'payout_requests' AND indexdef LIKE '%(status, created_at, id)'`)
 	}
 	want := tables()
-	if want != 23 || queueIndexes() != 1 {
-		t.Fatalf("after up: tables = %d queue indexes = %d, want 23 and 1", want, queueIndexes())
+	if want != 18 || queueIndexes() != 1 {
+		t.Fatalf("after up: tables = %d queue indexes = %d, want 18 and 1", want, queueIndexes())
 	}
 	for _, name := range downs {
 		mustExec(t, pool, migrationSQL(t, name))
@@ -133,19 +123,6 @@ func TestTheOlderBooksAreGone(t *testing.T) {
 	}
 }
 
-func TestTheLedgerKeepsOnlyKnownStatuses(t *testing.T) {
-	pool := migratedPool(t)
-	const insert = `INSERT INTO wallet_ledger (id, seller_id, type, amount, status) VALUES ($1, 's', 'PAYOUT', -1, $2)`
-	for _, st := range []string{"", "completed", "DONE"} {
-		if _, err := pool.Exec(t.Context(), insert, "bad", st); err == nil {
-			t.Errorf("status %q was stored", st)
-		}
-	}
-	for _, st := range []string{store.LedgerStatusPending, store.LedgerStatusCompleted, store.LedgerStatusRejected} {
-		mustExec(t, pool, insert, "ok-"+st, st)
-	}
-}
-
 func columnsOf(t *testing.T, pool *pgxpool.Pool, table string) string {
 	t.Helper()
 	var cols string
@@ -182,141 +159,18 @@ func TestOutboxTableMatchesSDKSchema(t *testing.T) {
 	}
 }
 
-func TestStoreKeepsSettlementRefundAndPayoutRules(t *testing.T) {
-	pool := migratedPool(t)
-	mustExec(t, pool, `INSERT INTO payment_transactions (id, order_id, buyer_id, amount, status) VALUES ('tx-1', 'o-1', 'b', 500, 2)`)
-	if v := scalar[int64](t, pool, `SELECT refunded_amount FROM payment_transactions WHERE id = 'tx-1'`); v != 0 {
-		t.Fatalf("refunded_amount = %d, want 0", v)
-	}
-	mustExec(t, pool, insertLedgerSQL, "c1", "s", "ORDER_SETTLEMENT", int64(500), "COMPLETED", "tx-1")
-	mustExec(t, pool, insertLedgerSQL, "c9", "s", "PAYOUT", int64(10), "REJECTED", nil)
-	mustExec(t, pool, insertLedgerSQL, "c10", "s", "REFUND_DEDUCTION", int64(-100), "COMPLETED", "tx-1")
-	mustExec(t, pool, insertLedgerSQL, "c11", "s", "PAYOUT", int64(-200), "PENDING", nil)
-	mustExec(t, pool, insertLedgerSQL, "c12", "s", "REFUND_DEDUCTION", int64(-1), "COMPLETED", "rpc:"+strings.Repeat("x", 64))
-	for _, c := range []struct {
-		code, what, id, typ string
-		amount              int64
-		status              string
-		ref                 any
-	}{
-		{"23505", "second settlement for one payment", "c2", "ORDER_SETTLEMENT", 500, "COMPLETED", "tx-1"},
-		{"23514", "non-positive settlement", "c3", "ORDER_SETTLEMENT", -1, "COMPLETED", "tx-fresh"},
-		{"23514", "refund deduction without reference", "c4", "REFUND_DEDUCTION", -1, "COMPLETED", nil},
-		{"23514", "settlement without reference", "c5", "ORDER_SETTLEMENT", 1, "COMPLETED", nil},
-		{"23514", "non-negative refund deduction", "c6", "REFUND_DEDUCTION", 1, "COMPLETED", "tx-fresh"},
-		{"23514", "positive non-rejected payout", "c7", "PAYOUT", 1, "PENDING", nil},
-		{"23514", "unknown type", "c8", "BONUS", 1, "COMPLETED", nil},
-	} {
-		wantCode(t, pool, c.code, c.what, insertLedgerSQL, c.id, "s", c.typ, c.amount, c.status, c.ref)
-	}
-	wantCode(t, pool, "23514", "refunded_amount above amount", `UPDATE payment_transactions SET refunded_amount = 501 WHERE id = 'tx-1'`)
-	wantCode(t, pool, "23514", "negative refunded_amount", `UPDATE payment_transactions SET refunded_amount = -1 WHERE id = 'tx-1'`)
-}
-
 func TestStoreKeepsRefundStatusAndAmountRules(t *testing.T) {
 	pool := migratedPool(t)
 	const insertPayment = `INSERT INTO payment_transactions (id, order_id, buyer_id, amount, status, refunded_amount) VALUES ($1, $1, 'b', 500, $2, $3)`
-	const insertRefund = `INSERT INTO payment_refunds (id, payment_id, source, source_id, requested_amount, amount) VALUES ($1, 'tx-paid', $2, 'z', $3, $4)`
 	mustExec(t, pool, insertPayment, "tx-paid", 2, 0)
 	wantCode(t, pool, "23514", "REFUNDED with a partial amount", insertPayment, "n1", 4, 200)
 	wantCode(t, pool, "23514", "PARTIALLY_REFUNDED with refunded 0", insertPayment, "n2", 5, 0)
 	wantCode(t, pool, "23514", "PARTIALLY_REFUNDED with refunded = amount", insertPayment, "n3", 5, 500)
 	wantCode(t, pool, "23514", "a PAID payment moved to REFUNDED partially", `UPDATE payment_transactions SET status = 4, refunded_amount = 50 WHERE id = 'tx-paid'`)
+	wantCode(t, pool, "23514", "refunded_amount above amount", `UPDATE payment_transactions SET refunded_amount = 501 WHERE id = 'tx-paid'`)
+	wantCode(t, pool, "23514", "negative refunded_amount", `UPDATE payment_transactions SET refunded_amount = -1 WHERE id = 'tx-paid'`)
+	wantCode(t, pool, "23514", "negative xu_amount", `UPDATE payment_transactions SET xu_amount = -1 WHERE id = 'tx-paid'`)
 	mustExec(t, pool, insertPayment, "n4", 4, 500)
-	wantCode(t, pool, "23514", "applied 0 of a paid cancel", insertRefund, "cancel:z", "ORDER_CANCEL", 10, 0)
-	wantCode(t, pool, "23514", "applied 0 of a legacy refund", insertRefund, "legacy:z", "LEGACY", 10, 0)
-	mustExec(t, pool, insertRefund, "rpc:zero", "SELLER_OR_ADMIN", 10, 0)
-	wantCode(t, pool, "23514", "applied above requested", insertRefund, "return:z", "RETURN", 10, 11)
-	mustExec(t, pool, insertRefund, "return:zero", "RETURN", 10, 0)
-	mustExec(t, pool, insertRefund, "rpc:one", "SELLER_OR_ADMIN", 10, 10)
-	wantCode(t, pool, "23505", "duplicate refund key", insertRefund, "rpc:one", "SELLER_OR_ADMIN", 10, 10)
-}
-
-func TestStoreRefusesSecondCommissionForOnePayment(t *testing.T) {
-	// scenario: The store refuses a second commission for one payment
-	pool := migratedPool(t)
-	if err := tryInsert(pool, "c1", "COMMISSION", -14000, "COMPLETED", "pay-1"); err != nil {
-		t.Fatalf("valid commission refused: %v", err)
-	}
-	mustExec(t, pool, insertLedgerSQL, "o1", "seller-fee", "ORDER_SETTLEMENT", int64(310000), "COMPLETED", "pay-1")
-	before := scalar[int64](t, pool, `SELECT COALESCE(SUM(amount),0) FROM wallet_ledger WHERE seller_id='seller-fee'`)
-	wantCode(t, pool, "23505", "second commission for one payment", insertLedgerSQL, "c2", "seller-fee", "COMMISSION", int64(-100), "COMPLETED", "pay-1")
-	if after := scalar[int64](t, pool, `SELECT COALESCE(SUM(amount),0) FROM wallet_ledger WHERE seller_id='seller-fee'`); after != before {
-		t.Fatalf("balance changed from %d to %d", before, after)
-	}
-}
-
-func TestStoreRefusesSecondReversalForOneRefund(t *testing.T) {
-	// scenario: The store refuses a second commission for one payment
-	pool := migratedPool(t)
-	if err := tryInsert(pool, "v1", "COMMISSION_REVERSAL", 5600, "COMPLETED", "rpc:r1"); err != nil {
-		t.Fatalf("valid reversal refused: %v", err)
-	}
-	wantCode(t, pool, "23505", "second reversal for one refund", insertLedgerSQL, "v2", "seller-fee", "COMMISSION_REVERSAL", int64(100), "COMPLETED", "rpc:r1")
-}
-
-func TestStoreRefusesCommissionThatIsNotNegative(t *testing.T) {
-	// scenario: The store refuses a commission that is not negative
-	pool := migratedPool(t)
-	wantCode(t, pool, "23514", "positive commission", insertLedgerSQL, "c-pos", "seller-fee", "COMMISSION", int64(1), "COMPLETED", "fresh-1")
-	wantCode(t, pool, "23514", "zero commission", insertLedgerSQL, "c-zero", "seller-fee", "COMMISSION", int64(0), "COMPLETED", "fresh-2")
-}
-
-func TestStoreRefusesReversalThatIsNotPositive(t *testing.T) {
-	// scenario: The store refuses a reversal that is not positive
-	pool := migratedPool(t)
-	wantCode(t, pool, "23514", "negative reversal", insertLedgerSQL, "v-neg", "seller-fee", "COMMISSION_REVERSAL", int64(-1), "COMPLETED", "fresh-1")
-	wantCode(t, pool, "23514", "zero reversal", insertLedgerSQL, "v-zero", "seller-fee", "COMMISSION_REVERSAL", int64(0), "COMPLETED", "fresh-2")
-}
-
-func TestStoreRefusesCommissionWithoutReference(t *testing.T) {
-	// scenario: The store refuses a commission without a reference
-	pool := migratedPool(t)
-	wantCode(t, pool, "23514", "commission without reference", insertLedgerSQL, "c-noref", "seller-fee", "COMMISSION", int64(-1), "COMPLETED", nil)
-	wantCode(t, pool, "23514", "reversal without reference", insertLedgerSQL, "v-noref", "seller-fee", "COMMISSION_REVERSAL", int64(1), "COMPLETED", nil)
-}
-
-func TestCommissionRateColumnIsNullable(t *testing.T) {
-	pool := migratedPool(t)
-	mustExec(t, pool, `INSERT INTO wallet_ledger (id, seller_id, type, amount, status, reference_id, commission_rate_bps)
-		VALUES ('c-rate', 's', 'COMMISSION', -14000, 'COMPLETED', 'pay-rate', 500)`)
-	mustExec(t, pool, insertLedgerSQL, "o-no-rate", "s", "ORDER_SETTLEMENT", int64(1), "COMPLETED", "pay-x")
-	if n := scalar[int](t, pool, `SELECT count(*) FROM wallet_ledger WHERE commission_rate_bps IS NULL AND type = 'ORDER_SETTLEMENT'`); n != 1 {
-		t.Fatalf("ORDER_SETTLEMENT rows with a null rate = %d, want 1", n)
-	}
-	if err := tryInsert(pool, "fee-after", "SUBSCRIPTION_FEE", -500, "COMPLETED", "sub-after"); err != nil {
-		t.Fatalf("SUBSCRIPTION_FEE arm lost: %v", err)
-	}
-	if err := tryInsert(pool, "fee-pos", "SUBSCRIPTION_FEE", 500, "COMPLETED", "sub-pos"); err == nil {
-		t.Fatal("positive SUBSCRIPTION_FEE accepted")
-	}
-	if err := tryInsert(pool, "ad-1", "AD_SPEND", -100, "COMPLETED", "ad-ref"); err == nil {
-		t.Fatal("AD_SPEND accepted")
-	}
-}
-
-func TestStoreRefusesSecondClawbackForOneRefund(t *testing.T) {
-	pool := migratedPool(t)
-	if err := tryInsert(pool, "k1", "PLATFORM_VOUCHER_CLAWBACK", -4000, "COMPLETED", "rpc:r1"); err != nil {
-		t.Fatalf("valid clawback refused: %v", err)
-	}
-	mustExec(t, pool, insertLedgerSQL, "o1", "seller-fee", "ORDER_SETTLEMENT", int64(330000), "COMPLETED", "pay-1")
-	before := scalar[int64](t, pool, `SELECT COALESCE(SUM(amount),0) FROM wallet_ledger WHERE seller_id='seller-fee'`)
-	wantCode(t, pool, "23505", "second clawback for one refund", insertLedgerSQL, "k2", "seller-fee", "PLATFORM_VOUCHER_CLAWBACK", int64(-100), "COMPLETED", "rpc:r1")
-	if after := scalar[int64](t, pool, `SELECT COALESCE(SUM(amount),0) FROM wallet_ledger WHERE seller_id='seller-fee'`); after != before {
-		t.Fatalf("balance changed from %d to %d", before, after)
-	}
-}
-
-func TestStoreRefusesClawbackThatIsNotNegative(t *testing.T) {
-	pool := migratedPool(t)
-	wantCode(t, pool, "23514", "positive clawback", insertLedgerSQL, "k-pos", "seller-fee", "PLATFORM_VOUCHER_CLAWBACK", int64(1), "COMPLETED", "fresh-1")
-	wantCode(t, pool, "23514", "zero clawback", insertLedgerSQL, "k-zero", "seller-fee", "PLATFORM_VOUCHER_CLAWBACK", int64(0), "COMPLETED", "fresh-2")
-}
-
-func TestStoreRefusesClawbackWithoutReference(t *testing.T) {
-	pool := migratedPool(t)
-	wantCode(t, pool, "23514", "clawback without reference", insertLedgerSQL, "k-noref", "seller-fee", "PLATFORM_VOUCHER_CLAWBACK", int64(-1), "COMPLETED", nil)
 }
 
 func insertTx(pool *pgxpool.Pool, id, orderID string, status int) error {

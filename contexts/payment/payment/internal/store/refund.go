@@ -18,7 +18,6 @@ const (
 	RefundSourceSellerOrAdmin = "SELLER_OR_ADMIN"
 	RefundSourceReturn        = "RETURN"
 	RefundSourceOrderCancel   = "ORDER_CANCEL"
-	RefundSourceLegacy        = "LEGACY"
 )
 
 // Refund is what a buyer reads about one booked undo that sends money of a payment back.

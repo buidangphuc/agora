@@ -243,7 +243,7 @@ func TestAPayoutAndAnUndoOfOneSellerAtOnce(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer func() { _ = holder.Rollback(ctx) }()
-			if _, err := holder.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('wallet_ledger:' || $1, 0))`, "s1"); err != nil {
+			if _, err := holder.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('seller_ledger:' || $1, 0))`, "s1"); err != nil {
 				t.Fatal(err)
 			}
 			var payoutErr error
