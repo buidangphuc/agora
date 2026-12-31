@@ -56,7 +56,7 @@ describe("PaymentOptionsGrid", () => {
 
     const radios = screen.getAllByRole("radio") as HTMLInputElement[];
     expect(radios.filter((r) => r.checked)).toHaveLength(1);
-    expect(screen.getByRole("radio", { name: /MoMo/ })).toBeChecked();
+    expect(screen.getByRole("radio", { name: /Ví điện tử/ })).toBeChecked();
     expect(nav.replace).toHaveBeenLastCalledWith(
       `/checkout?step=payment&addr=a1&pay=${PaymentMethod.MOCK_MOMO}`,
     );

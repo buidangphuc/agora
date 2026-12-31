@@ -43,7 +43,7 @@ export function getPaymentMethodText(method: PaymentMethod): string {
     case PaymentMethod.COD:
       return "Thanh toán khi nhận hàng (COD)";
     case PaymentMethod.MOCK_MOMO:
-      return "Ví điện tử MoMo (Demo)";
+      return "Ví điện tử (Demo)";
     case PaymentMethod.MOCK_BANK:
       return "Chuyển khoản Ngân hàng (Demo)";
     case PaymentMethod.MOCK_CARD:

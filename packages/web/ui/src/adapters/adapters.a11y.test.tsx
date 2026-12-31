@@ -22,7 +22,7 @@ import { ToastProvider, toast } from "./ToastProvider";
 const noop = vi.fn();
 const options = [
   { value: "cod", label: "Thanh toán khi nhận hàng" },
-  { value: "card", label: "Thẻ", description: "Visa, Mastercard" },
+  { value: "card", label: "Thẻ", description: "Thẻ quốc tế" },
   { value: "bank", label: "Chuyển khoản", disabled: true },
 ];
 const columns = [

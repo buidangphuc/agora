@@ -29,7 +29,7 @@ function order(id: string, over: Partial<ViewOrder>): ViewOrder {
     itemsSubtotal: 100000,
     shippingFee: 0,
     paymentMethod: PaymentMethod.MOCK_MOMO,
-    paymentMethodText: "MoMo",
+    paymentMethodText: "Ví điện tử",
     currency: "VND",
     discountAmount: 0,
     voucherCode: "",
