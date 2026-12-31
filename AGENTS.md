@@ -19,7 +19,7 @@ means the directory of a unit.
 | Directory | What |
 |---|---|
 | `contexts/<context>/<unit>`, `edge/` | services and jobs, in **twelve bounded contexts**; the gateway is the edge |
-| `apps/`, `packages/` | the three web apps; the shared web, Go and Python packages |
+| `apps/`, `packages/` | the four web apps; the shared web, Go and Python packages |
 | `contracts` | the gRPC contract, the only place for `.proto` files |
 | `e2e` | the e2e platform |
 | `compose.yaml`, `infra/` | the local stack (`infra/compose`), dashboards (`infra/observability`), the cluster (`infra/gitops`, `infra/cluster`) |
@@ -31,7 +31,7 @@ units. Services talk **gRPC**. Browsers reach services only through one edge (`g
 **Kafka** events; a separate read-side service consumes them (CQRS).
 
 ```
-browser ─▶ buyer, seller, admin (Next.js SSR) ─▶ gateway (Connect edge) ─gRPC─▶ services
+browser ─▶ buyer, seller, admin, shipping (Next.js SSR) ─▶ gateway (Connect edge) ─gRPC─▶ services
 
    listing ──(Kafka: listing.events)──▶ search (OpenSearch read-model)
 ```
@@ -42,7 +42,7 @@ browser ─▶ buyer, seller, admin (Next.js SSR) ─▶ gateway (Connect edge) 
 |---|---|---|---|
 | **contracts** | — | The gRPC contract: `.proto` files, `buf.yaml`, the one Go codegen template, compatibility tests | — |
 | **gitops** | — | Desired state of the cluster (`infra/gitops`): one chart, one settings file per service, raw manifests | — |
-| **e2e** | Python | pytest-bdd + Playwright E2E platform (POM, per-scenario World, tag-driven API seeding); drives buyer :3000, seller :3001 and admin :3002 via the gateway :8080 | — |
+| **e2e** | Python | pytest-bdd + Playwright E2E platform (POM, per-scenario World, tag-driven API seeding); drives buyer :3000, seller :3001, admin :3002 and shipping :3004 via the gateway :8080 | — |
 | **identity** | Go | Register/login, issues RS256 JWT + serves JWKS (:50063), role→scopes, password reset | :50053 |
 | **listing** | Go | Listing write-model + owner enforcement, emits Kafka events | :50051 |
 | **search** | Go | Consumes `listing.events`, `order.events` and `engagement.events` → OpenSearch; search/suggest (read-model), saved searches | :50052 |
@@ -55,7 +55,8 @@ browser ─▶ buyer, seller, admin (Next.js SSR) ─▶ gateway (Connect edge) 
 | **buyer** | TS | Next.js 15 App Router SSR; buyer app: consumer home, shopping, account + auth; `session`/`agora_refresh` cookies; no `/seller` or `/admin` route and no link to admin; "Kênh Người Bán" opens the seller app at `/login?next=/seller` | :3000 |
 | **seller** | TS | Next.js 15 seller app: `/seller` centre, `/sell`, seller login (`?next=`) with its own `seller_session`/`seller_refresh` session, seller onboarding for a signed-in account without `listing.write`, an access-denied page for a restricted one, logout clears only `seller_*` (FE-0006) | :3001 |
 | **admin** | TS | Next.js 15 admin app on its own host (FE-0006): moderation, held referral rewards, users, audit, cockpit, platform vouchers, flash-sale campaigns, seller plans (read only); login (`?next=`) without registration, `admin_session`/`admin_refresh` (sameSite strict, short TTL), "Không có quyền" on a page whose permission the person lacks, a `/label` page for the `labeler` role, logout clears only `admin_*`, noindex; neither the buyer nor the seller app routes or links to it | :3002 |
-| **web** | TS | AI-ready frontend platform (config, tokens, ui, contract, gateway-server, session, analytics, checks, Next.js app template). Member, with the three apps, of the one npm workspace at the repo root (`docs/frontend/adr/FE-0009-one-npm-workspace.md`) | — |
+| **shipping** | TS | Next.js 15 app of the carrier Chuồn Chuồn on its own host (ADR-0028): parcels per state, list and detail, moves of one or many parcels, incidents; login without registration, `shipping_session`/`shipping_refresh` (sameSite strict, short TTL), needs `shipment.view` to read and `shipment.edit` to move, noindex | :3004 |
+| **web** | TS | AI-ready frontend platform (config, tokens, ui, contract, gateway-server, session, analytics, checks, Next.js app template). Member, with the four apps, of the one npm workspace at the repo root (`docs/frontend/adr/FE-0009-one-npm-workspace.md`) | — |
 | **ai** | Python | FastAPI + gRPC AI service (AIService, ChatService, RecommendationService; :50060 gRPC) | :8000 |
 | **analytics** | Go | Consumes `analytics.events`, `order.events`, `listing.events` and `engagement.events` (and `identity.events` for erasure) into the analytics warehouse (DuckDB) and serves the read-only `AnalyticsQueryService` (seller funnel, revenue, forecast, admin reports); `ga4-relay` worker sends purchases to GA4 | :50059 |
 | **promotion** | Go | Shop/platform vouchers + flash-sale campaigns; checkout redemption (reserve→commit/release) | :50061 |
@@ -141,7 +142,7 @@ Shared library (not a service): **`packages/python/modelregistry`** (package
   deterministic fake (`tei-fake`). See `contexts/catalog/search/README.md`.
 - **Proto distribution (ADR-0021).** `.proto` files live only in `contracts`.
   All Go units share `packages/go/gen`, which `make proto` writes from `contracts/buf.gen.yaml` for the whole contract.
-  Every other consumer reads them there, lists the packages it uses, and generates **in its own tree**: the three apps
+  Every other consumer reads them there, lists the packages it uses, and generates **in its own tree**: the four apps
   share `packages/web/contract` (`paths` in its `buf.gen.yaml`), `ai` runs `scripts/gen_proto.py` (`PACKAGES`). Generated code is gitignored.
   `tools/asdlc/repo_doctor.py` fails on a second copy.
 
@@ -166,12 +167,13 @@ docker compose up -d --build <unit id>
 cd apps/buyer && npm run dev      # http://localhost:3000
 cd apps/seller && npm run dev     # http://localhost:3001
 cd apps/admin && npm run dev      # http://localhost:3002
+cd apps/shipping && npm run dev   # http://localhost:3004
 
 # 4. seed demo data through the gateway
 tools/seed/seed-marketplace.sh
 ```
 
-Ports: gateway `:8080`, buyer app `:3000`, seller app `:3001`, admin app `:3002`, listing `:50051`, search `:50052`,
+Ports: gateway `:8080`, buyer app `:3000`, seller app `:3001`, admin app `:3002`, shipping app `:3004`, listing `:50051`, search `:50052`,
 identity `:50053`, engagement `:50054`, order `:50055`, payment `:50056`, chat `:50057`, notification `:50058`, analytics `:50059`,
 ai `:50060` (gRPC; HTTP `:8000`, host port 8001), promotion `:50061`, referral `:50062`, verification `:50064`, audit `:50066`, eval `:50067`, shop `:50068`, logistics `:50069`. Modelserve router: `:8100`.
 Of the services only the gateway, the apps and `ai` have a host port. Infra: postgres `5432`, redis `6379`, minio `9000/9001`, flipt `8083`, qdrant `6333/6334`, redpanda `19092` (host),
@@ -220,7 +222,7 @@ a verify-only party that holds no signing material; it fetches identity's JWKS.)
    `contexts/<context>/migrations/<unit>` if a new column/table is needed.
 4. Route it in `gateway` (add a forwarder method) + surface it in the app that owns the
    route: `apps/buyer`, `apps/seller` (`/seller`, `/sell`) or
-   `apps/admin` (`/admin`). The e2e entry goes in that app's `FEATURES.yaml`.
+   `apps/admin` (`/admin`); the shipping app has its own, `apps/shipping`. The e2e entry goes in that app's `FEATURES.yaml`.
 
 **b) New capability in an existing context** → a package in a service of that
 context, with its own tables if it needs them. No new service.
@@ -264,14 +266,14 @@ make proto   # generate for every Go unit and app (output is gitignored)
 - **Go dependency pins** (the root `go.mod`, `go 1.26`, one version for every unit; do not bump without checking): franz-go
   `v1.22.1`, opensearch-go/v2 `v2.3.0`, golang-jwt/v5 `v5.2.2`, rs/cors `v1.11.0`,
   golang.org/x/time `v0.15.0`.
-- **Frontend**: three Next.js 15 App Router apps (`buyer` :3000, `seller` :3001,
-  `admin` :3002; `docs/frontend/adr/FE-0006-three-apps-on-the-platform.md`). Each has Tailwind, Connect-ES v1, a server-only gateway module
+- **Frontend**: four Next.js 15 App Router apps (`buyer` :3000, `seller` :3001,
+  `admin` :3002, `shipping` :3004; `docs/frontend/adr/FE-0006-three-apps-on-the-platform.md`). Each has Tailwind, Connect-ES v1, a server-only gateway module
   and per-request clients built with the caller's token from its own httpOnly cookie
-  (`session`, `seller_session`, `admin_session`). Apps never import each other's
+  (`session`, `seller_session`, `admin_session`, `shipping_session`). Apps never import each other's
   code; shared UI, tokens, client and session come from the `@fe-platform/*`
   packages of the one npm workspace at the repo root (`npm ci` there, one
   `package-lock.json`; `docs/frontend/adr/FE-0009-one-npm-workspace.md`). A change to a
-  shared package must keep all three apps green.
+  shared package must keep all four apps green.
   Gate per app: `npm run check` (biome + tsc + token lint + import boundaries + vitest) and `npm run build`.
 - **Financially sensitive** (payments / wallet / boost): **mock/placeholder only**
   — never implement real money movement.

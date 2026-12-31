@@ -5,6 +5,7 @@ Status: accepted, 2026-10-30 (chosen by the user; supersedes the P0 decision "no
 ## Decision
 
 - The storefront is split into three Next apps with their own Docker image, host and deploy: `buyer` (keeps `(shop)`), `seller` (`seller/*`, `sell`) and `admin` (`admin/*`). Ports locally: 3000, 3001, 3002.
+- ADR-0028 adds a fourth app, `shipping` (port 3004), under the same rules.
 - `packages/web` holds only what is shared and important: `tokens`, the core `ui` components (more only when two apps use them), `api-client`, and a `session` package (cookie handling, refresh, guards, scope checks). Business features (`features/*`), single-app components and pages stay in the apps. Apps never import each other's code.
 - Package delivery is vendored tarballs. `npm run vendor` in `packages/web` packs `tokens`, `ui`, `api-client` and `session` into each app's `vendor/` under stable names and the apps depend on `file:./vendor/*.tgz`. The tarballs are committed. `npm run vendor:check` fails the platform gate when a tarball differs from a fresh pack of the sources.
 - Sessions are per app. Each app keeps its own httpOnly cookies, never sets `Domain`, and uses distinct names: the buyer app keeps `session` and `agora_refresh`; seller uses `seller_session` and `seller_refresh`; admin uses `admin_session` and `admin_refresh`. Over HTTPS the `__Host-` prefix applies. Admin cookies are `sameSite=strict` with a short lifetime. Each app checks the scopes it needs after sign-in; the gateway stays the real authority.

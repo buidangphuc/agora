@@ -6,9 +6,9 @@
 
 ## 2. Wiring
 
-- [ ] 2.1 Unit map, compose, gateway origin, GitOps and pipelines
-- [ ] 2.2 Delta on `context-releases` for the addresses of the fourth app
-- [ ] 2.3 Seed account and the e2e sign-in scenario
+- [x] 2.1 Unit map, compose, gateway origin, GitOps and pipelines
+- [x] 2.2 Delta on `context-releases` for the addresses of the fourth app
+- [x] 2.3 Seed account and the e2e sign-in scenario
 
 ## 3. Verification
 

@@ -68,7 +68,7 @@ their own policy. The compose stack has none.
 2. **Rate limit in `ai`.** Per principal, 60 requests per 60 s, on HTTP and, over gRPC, on `ChatService.StreamChat` only, counted in Redis (`RATE_LIMIT_PRINCIPAL_PER_MINUTE`,
    `RATE_LIMIT_WINDOW_SECONDS`). On gRPC, if Redis fails the call passes.
 3. **Login.** There is no limit or lockout for failed logins of its own; only the gateway limit applies.
-4. **CORS.** The gateway allows the origins of `CORS_ORIGINS` (default `http://localhost:3000`; compose lists the three apps),
+4. **CORS.** The gateway allows the origins of `CORS_ORIGINS` (default `http://localhost:3000`; compose lists the four apps),
    with credentials.
 5. **Cookies.** Each app keeps its token in its own `httpOnly` cookies (`packages/web/session/src/config.ts`):
 
@@ -77,9 +77,10 @@ their own policy. The compose stack has none.
    | buyer | `session`, `agora_refresh` | Lax | 1 h / 30 days |
    | seller | `seller_session`, `seller_refresh` | Lax | 1 h / 30 days |
    | admin | `admin_session`, `admin_refresh` | Strict | 30 min / 8 h |
+   | shipping | `shipping_session`, `shipping_refresh` | Strict | 30 min / 8 h |
 
-   The `Secure` flag is set when `COOKIE_SECURE=true` or when the request came over HTTPS (`X-Forwarded-Proto`). The seller and
-   admin cookies then also get the `__Host-` prefix. `SameSite` is the protection against cross-site requests; there is no
+   The `Secure` flag is set when `COOKIE_SECURE=true` or when the request came over HTTPS (`X-Forwarded-Proto`). The seller,
+   admin and shipping cookies then also get the `__Host-` prefix. `SameSite` is the protection against cross-site requests; there is no
    separate CSRF token.
 
 ---
