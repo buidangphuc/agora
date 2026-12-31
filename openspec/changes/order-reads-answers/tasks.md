@@ -15,15 +15,15 @@ Needs `payment-answers-contract`, which also has the golden files `undo_money_*`
 
 ## 3. Release and cancelled orders
 
-- [ ] 3.1 Red: `order/returns_closed_test.go`, `store/returns_closed_pg_test.go`: an unbooked undo, a cancelled order from PENDING, PAID and SHIPPED, open claims and open cash on it, both indexes (integration)
-- [ ] 3.2 The two statements for a cancelled order, `CloseReturnWindows` with two lists; a test in `contexts/growth/referral` for the event of an order that was never completed
-- [ ] 3.3 Red then green: `store/cancelled_order_test.go`, `events/dispute_test.go`: refund, approve, both sweeps with 101 rows, ruling (integration)
+- [x] 3.1 Red: `order/returns_closed_test.go`, `store/returns_closed_pg_test.go`: an unbooked undo, a cancelled order from PENDING, PAID and SHIPPED, open claims and open cash on it, both indexes (integration)
+- [x] 3.2 The two statements for a cancelled order, `CloseReturnWindows` with two lists; a test in `contexts/growth/referral` for the event of an order that was never completed
+- [x] 3.3 Red then green: `store/cancelled_order_test.go`, `events/dispute_test.go`: refund, approve, both sweeps with 101 rows, ruling (integration)
 
 ## 4. Bearer and obligations
 
-- [ ] 4.1 Red then green: `rpc/goodwill_test.go`, `rpc/goodwill_audit_test.go`, `store/undo_plan_test.go`: AGORA by staff, by a seller, on a cancel
-- [ ] 4.2 Red then green: `store/user_erasure_test.go`, `rpc/user_obligations_test.go`, `identity` `privacy_deletion_test.go`, buyer `actions.test.ts`
-- [ ] 4.3 Red then green: `ListOrderMoney` with every undo and the window by `order_undos.updated_at` (`store/order_money_test.go`, `rpc/order_money_test.go`)
+- [x] 4.1 Red then green: `rpc/goodwill_test.go`, `rpc/goodwill_audit_test.go`, `store/undo_plan_test.go`: AGORA by staff, by a seller, on a cancel
+- [x] 4.2 Red then green: `store/user_erasure_test.go`, `rpc/user_obligations_test.go`, `identity` `privacy_deletion_test.go`, buyer `actions.test.ts`
+- [x] 4.3 Red then green: `ListOrderMoney` with every undo and the window by `order_undos.updated_at` (`store/order_money_test.go`, `rpc/order_money_test.go`)
 
 ## 5. Admin form
 
