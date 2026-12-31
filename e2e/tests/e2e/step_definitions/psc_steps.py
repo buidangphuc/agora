@@ -29,16 +29,13 @@ from tests.e2e.step_definitions.plp_steps import (
 from tests.e2e.step_definitions.prm_pay_steps import *  # noqa: F401,F403
 from tests.e2e.support import multishop_support as ms
 from tests.e2e.support import oic_order_support as o
-from tests.e2e.support import plp_stack as stack
 from tests.e2e.support import plp_support as p
 
 
 @pytest.fixture
 def plp(msw):
-    msw.data.update(paid=[], credited=[], inserted=[])
-    yield msw
-    for row_id in msw.data.get("inserted", []):
-        stack.psql(f"DELETE FROM wallet_ledger WHERE id = {stack.sql_lit(row_id)}", check=False)
+    msw.data.update(paid=[], credited=[])
+    return msw
 
 
 def _facts(w: o.OicWorld) -> dict:
