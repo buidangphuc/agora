@@ -2,8 +2,7 @@
 
 Black box through the gateway: orders are placed with real shop and platform vouchers and paid
 online, the seller's ledger is read with `ListLedgerEntries`, the breakdown with
-`GetOrderSettlement`, the store constraints through psql into payment_db, replays through the
-real `order.events` topic. Built on the multishop checkout steps (vouchers, cart, placing) and the
+`GetOrderSettlement`, replays through the real `order.events` topic. Built on the multishop checkout steps (vouchers, cart, placing) and the
 payment-ledger steps (`plp_steps`): one world serves both, `plp` is an alias of `msw`.
 Amounts the spec states for a 30000 shipping fee follow the stack's quoted fee (20000) here: the
 commission base excludes shipping, so commissions match the spec; payments and credits are

@@ -45,20 +45,6 @@ def docker(*args: str, check: bool = True, timeout: int = _DOCKER_TIMEOUT_S):
     )
 
 
-# ── payment_db through psql ──────────────────────────────────────────────
-def psql(sql: str, check: bool = True) -> subprocess.CompletedProcess[str]:
-    """Run one statement in payment_db as the superuser (rows as `a|b|c`, no headers)."""
-    return docker(
-        "exec", postgres_container(), "psql", "-U", "postgres", "-d", "payment_db",
-        "-v", "ON_ERROR_STOP=1", "-At", "-c", sql,
-        check=check,
-    )  # fmt: skip
-
-
-def sql_lit(value: str) -> str:
-    return "'" + value.replace("'", "''") + "'"
-
-
 # ── rpk on the redpanda container ────────────────────────────────────────
 def rpk(*args: str, check: bool = True, timeout: int = 60) -> subprocess.CompletedProcess[str]:
     return docker("exec", redpanda_container(), "rpk", *args, check=check, timeout=timeout)
