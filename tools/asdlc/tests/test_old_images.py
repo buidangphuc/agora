@@ -228,3 +228,11 @@ def test_a_registry_that_does_not_answer_stops_no_rollback(world, monkeypatch, c
     monkeypatch.setattr(ae, "image_exists", down)
     deploy.need_images("dev", {"audit": doc("a")})
     assert "the registry does not answer" in capsys.readouterr().out
+
+
+def test_a_service_without_a_database_can_go_back(world, monkeypatch):
+    there = {("dev/agora-shipping", "a"), ("dev/agora-shipping", "b")}
+    monkeypatch.setattr(ae, "image_exists", lambda repo, tag: (repo, tag) in there)
+    deploy.need_images("dev", {"shipping": doc("a", migrate="b", context="shipping", service="shipping")})
+    with pytest.raises(SystemExit, match="dev/agora-shipping-migrations:z is not in the registry"):
+        deploy.need_images("dev", {"shipping": doc("a", migrate="z", context="shipping", service="shipping")})

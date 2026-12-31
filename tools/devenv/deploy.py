@@ -611,9 +611,9 @@ def need_images(env, docs):
         for name, doc in docs.items():
             for service in doc.get("services", []):
                 own, migration = f"{env}/agora-{service['name']}", f"{env}/agora-{name}-migrations"
-                for repo, tag in ((own, service["tag"]), (own if service["migrateTag"] == service["tag"] else migration, service["migrateTag"])):
-                    if not ae.image_exists(repo, tag):
-                        sys.exit(f"deploy: {repo}:{tag} is not in the registry, which keeps the running image, one older one and the newest build; nothing was released. "
+                for repos, tag in (((own,), service["tag"]), ((own, migration), service["migrateTag"])):
+                    if not any(ae.image_exists(repo, tag) for repo in repos):
+                        sys.exit(f"deploy: {repos[-1]}:{tag} is not in the registry, which keeps the running image, one older one and the newest build; nothing was released. "
                                  "Release the newest build, or revert the change on main: the CI builds and releases it")
     except urllib.error.URLError as e:
         print(f"deploy: warning: the registry does not answer ({e}), so nobody looked whether the images are there", flush=True)
