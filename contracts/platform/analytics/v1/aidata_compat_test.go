@@ -121,7 +121,7 @@ var aiNewMessages = map[string]map[string]string{
 	"GetAiSurfaceReportRequest":    {"from": "1 " + aiTSKind, "to": "2 " + aiTSKind},
 	"AiSurfaceRow": {
 		"surface": "1 string", "model_version": "2 string", "shown": "3 int64", "accepted": "4 int64",
-		"edited": "5 int64", "dismissed": "6 int64",
+		"edited": "5 int64", "dismissed": "6 int64", "ai_surface": "7 enum:platform.analytics.v1.AiSurface",
 	},
 	"GetAiSurfaceReportResponse": {"rows": "1 repeated " + aiMsgPfx + "AiSurfaceRow"},
 }
