@@ -221,6 +221,7 @@ func (h *Handler) handleUndoDecided(ctx context.Context, env *eventsv1.EventEnve
 		Sums: store.UndoSums{
 			GoodsPaid: ev.GetGoodsPaid(), GoodsUndone: ev.GetGoodsUndone(),
 			VoucherUndone: ev.GetPlatformVoucherUndone(), AllGoods: ev.GetAllGoodsUndone(),
+			ValueUndone: ev.GetBeforeValue() + ev.GetValue(),
 		},
 	}), "book undo "+ev.GetUndoId())
 }

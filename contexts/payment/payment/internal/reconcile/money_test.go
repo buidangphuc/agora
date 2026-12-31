@@ -193,9 +193,17 @@ func subject(rule, id string) job.Subject { return job.Subject{Rule: rule, ID: i
 
 func (r *moneyRig) undo(t store.PaymentTransaction, key string, value, goodsPaid, goodsUndone, voucherUndone int64, all bool) {
 	r.t.Helper()
+	earlier, err := r.settle.ListRefunds(r.t.Context(), t.ID)
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	valueUndone := value
+	for _, e := range earlier {
+		valueUndone += e.Value()
+	}
 	req := store.RefundRequest{
 		PaymentID: t.ID, Key: key, Source: store.RefundSourceReturn, SourceID: key, Requested: value, Value: value, Mode: store.RefundClamp,
-		Undo: &store.UndoSums{GoodsPaid: goodsPaid, GoodsUndone: goodsUndone, VoucherUndone: voucherUndone, AllGoods: all},
+		Undo: &store.UndoSums{GoodsPaid: goodsPaid, GoodsUndone: goodsUndone, VoucherUndone: voucherUndone, AllGoods: all, ValueUndone: valueUndone},
 	}
 	if _, err := r.settle.ApplyRefund(r.t.Context(), req); err != nil {
 		r.t.Fatal(err)
