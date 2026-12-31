@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"pgregory.net/rapid"
+
+	"github.com/buidangphuc/agora/contexts/ai/eval/internal/code"
 )
 
 func TestOnlySeenImpressionsCountInTheArmRates(t *testing.T) {
@@ -16,7 +18,7 @@ func TestOnlySeenImpressionsCountInTheArmRates(t *testing.T) {
 	on := func(id string, actions ...string) []Event {
 		var out []Event
 		for _, a := range actions {
-			out = append(out, Event{Action: a, PrincipalID: "u1", ImpressionID: id})
+			out = append(out, Event{Action: code.EventAction(a), PrincipalID: "u1", ImpressionID: id})
 		}
 		return out
 	}

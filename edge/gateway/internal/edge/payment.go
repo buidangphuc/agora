@@ -222,7 +222,7 @@ func (f *PaymentForwarder) GetOrderSettlement(
 	ctx context.Context,
 	req *connect.Request[paymentv1.GetOrderSettlementRequest],
 ) (*connect.Response[paymentv1.GetOrderSettlementResponse], error) {
-	if p, ok := principalFrom(ctx); !ok || p.ptype == "anonymous" || p.id == "" {
+	if p, ok := principalFrom(ctx); !ok || p.unidentified() {
 		return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("authentication required"))
 	}
 	var out *paymentv1.GetOrderSettlementResponse

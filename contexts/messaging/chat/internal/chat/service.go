@@ -11,17 +11,12 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/messaging/chat/internal/store"
 	"github.com/buidangphuc/agora/contexts/messaging/chat/internal/upstream"
+	chatv1 "github.com/buidangphuc/agora/packages/go/gen/platform/chat/v1"
 )
 
 const (
 	maxContentRunes = 4000
 	maxPayloadBytes = 4096
-)
-
-const (
-	messageText int32 = iota
-	messageListingCard
-	messageQuickReply
 )
 
 var (
@@ -149,7 +144,7 @@ func (s *Service) SendMessage(
 	ctx context.Context,
 	threadID, senderID, senderName, content string,
 ) (store.ChatMessage, error) {
-	return s.SendRichMessage(ctx, threadID, senderID, senderName, content, 0, "", "")
+	return s.SendRichMessage(ctx, threadID, senderID, senderName, content, chatv1.MessageType_MESSAGE_TYPE_TEXT, "", "")
 }
 
 // SendRichMessage persists a message that may carry a rich type (LISTING_CARD /
@@ -158,7 +153,7 @@ func (s *Service) SendMessage(
 func (s *Service) SendRichMessage(
 	ctx context.Context,
 	threadID, senderID, senderName, content string,
-	messageType int32, listingID, payload string,
+	messageType chatv1.MessageType, listingID, payload string,
 ) (store.ChatMessage, error) {
 	if threadID == "" {
 		return store.ChatMessage{}, ErrEmptyThreadID
@@ -205,10 +200,10 @@ func (s *Service) SendRichMessage(
 	return saved, nil
 }
 
-func checkRich(messageType int32, listingID, payload string) error {
+func checkRich(messageType chatv1.MessageType, listingID, payload string) error {
 	switch messageType {
-	case messageText, messageQuickReply:
-	case messageListingCard:
+	case chatv1.MessageType_MESSAGE_TYPE_TEXT, chatv1.MessageType_MESSAGE_TYPE_QUICK_REPLY:
+	case chatv1.MessageType_MESSAGE_TYPE_LISTING_CARD:
 		if listingID == "" {
 			return ErrEmptyListing
 		}

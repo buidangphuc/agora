@@ -50,19 +50,19 @@ func foldRow(row serviceRow, snap promSnapshot) ServiceHealth {
 	}
 	switch {
 	case !seen:
-		sh.Status = "NO_DATA" // the series has never been scraped for this row
+		sh.Status = stateNoData // the series has never been scraped for this row
 	case sh.RPS > 0:
 		// An absent error-rate series with traffic means zero errors (the
 		// numerator vector is empty), so 0 is a real value here.
 		er := errWeighted / sh.RPS
 		sh.ErrorRate = &er
 		if er >= degradedThresholdErrRate {
-			sh.Status = "DEGRADED"
+			sh.Status = stateDegraded
 		} else {
-			sh.Status = "HEALTHY"
+			sh.Status = stateHealthy
 		}
 	default:
-		sh.Status = "IDLE" // reachable but no traffic in the window → error-rate undefined (null)
+		sh.Status = stateIdle // reachable but no traffic in the window → error-rate undefined (null)
 	}
 	return sh
 }

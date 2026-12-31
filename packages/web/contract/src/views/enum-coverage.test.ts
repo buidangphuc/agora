@@ -24,6 +24,7 @@ import {
   PaymentTransaction,
 } from "../generated/platform/payment/v1/payment_pb";
 import { mapDispute } from "./disputes";
+import { labelOf } from "./labels";
 import { mapListing } from "./listings";
 import { mapOrder, mapReturn, mapShipment } from "./orders";
 import { mapTransaction } from "./payment";
@@ -84,7 +85,8 @@ const screens: Record<string, Screen> = {
   },
   dispute: {
     type: proto3.getEnumType(DisputeStatus),
-    show: (status) => mapDispute(new Dispute({ status })).statusText,
+    show: (status) =>
+      labelOf("disputeStatus", mapDispute(new Dispute({ status })).status),
     texts: {
       OPEN: "Đang chờ xử lý",
       INVESTIGATING: "Đang điều tra",
@@ -107,7 +109,7 @@ const screens: Record<string, Screen> = {
       PENDING_REVIEW: "pending_review",
       BANNED: "banned",
       HELD: "held",
-      DELETED: "unspecified",
+      DELETED: "deleted",
     },
   },
 };

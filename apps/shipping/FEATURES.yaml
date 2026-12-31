@@ -1,0 +1,479 @@
+repo: shipping
+owner: frontend-team
+
+features:
+  - id: shipping-app.sign-in-keeps-cookies-of-the-app
+    title: "Shipping app: Sign in keeps cookies of the app"
+    persona: admin
+    priority: P2
+    summary: "Change shipping-app."
+    entry_route: "/login"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff with shipment.view signs in"
+      - "Then the shipping cookies are set and the overview opens"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/features/auth/actions.test.ts::keeps its own cookies and opens the overview"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: shipping-app.new-password-comes-first
+    title: "Shipping app: New password comes first"
+    persona: admin
+    priority: P2
+    summary: "Change shipping-app."
+    entry_route: "/change-password"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a new account with no scope opens a page"
+      - "Then it is sent to the forced password change, not to the refusal"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/lib/session.test.ts::asks for the new password before it asks for shipment.view"
+        - "apps/shipping/src/features/auth/actions.test.ts::works with no scope, clears the flag and opens the overview"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: shipping-app.no-permission-is-refused
+    title: "Shipping app: No permission is refused"
+    persona: admin
+    priority: P2
+    summary: "Change shipping-app."
+    entry_route: "/forbidden"
+    services: [shipping, identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When an account without shipment.view opens a page"
+      - "Then it reads Kh\u00f4ng c\u00f3 quy\u1ec1n"
+    tags: [shipping]
+    status: automated
+    covered_by: "admin/shipping_app.feature::Shipping app: Only an account that may see parcels gets in"
+    tests:
+      unit:
+        - "apps/shipping/src/lib/session.test.ts::turns away an account without shipment.view"
+        - "apps/shipping/src/features/auth/actions.test.ts::turns away an account without shipment.view"
+    notes: "VERIFIED BY the scenario and the tests above."
+
+  - id: shipping-app.cookies-of-another-app-are-not-read
+    title: "Shipping app: Cookies of another app are not read"
+    persona: admin
+    priority: P2
+    summary: "Change shipping-app."
+    entry_route: "/overview"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a browser holds only the cookie of the admin app"
+      - "Then the shipping app treats it as a guest"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/lib/session.test.ts::does not read the cookie of the admin app"
+        - "packages/web/session/src/cross-app.test.ts::keeps eight distinct cookies when all four apps sign in on localhost"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: shipping-app.no-hand-off
+    title: "Shipping app: No hand off"
+    persona: admin
+    priority: P2
+    summary: "Change shipping-app."
+    entry_route: "/login"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a hand-off is started or received for the shipping session"
+      - "Then it is refused"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/session/src/handoff.test.ts::shipping preset cannot hand off"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: shipping-app.a-revoked-session-can-sign-in-again
+    title: "Shipping app: A revoked session can sign in again"
+    persona: admin
+    priority: P2
+    summary: "Change shipping-app."
+    entry_route: "/login"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the server refuses a session whose cookie is still usable"
+      - "Then the sign-in form is shown and the browser is not sent back to the page"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/app/login/revoked.test.ts::shows the sign-in form instead of going back to the page"
+        - "apps/shipping/src/app/login/revoked.test.ts::shows the sign-in form although a password change is pending"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: shipping-app.a-password-change-that-loses-the-session
+    title: "Shipping app: A password change that loses the session"
+    persona: admin
+    priority: P2
+    summary: "Change shipping-app."
+    entry_route: "/change-password"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the session cannot be kept during a forced password change"
+      - "Then the cookies are cleared and the sign-in form is shown"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/features/auth/actions.test.ts::shows the form when %s"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: shipping-app.overview-counts-per-state
+    title: "Shipping app: Overview counts per state"
+    persona: admin
+    priority: P2
+    summary: "Change shipping-app."
+    entry_route: "/overview"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When staff open T\u1ed5ng quan"
+      - "Then every state has a number, 0 when the answer has none, and each number opens the filtered list"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/features/parcels/screens.test.tsx::shows a number per state, 0 for a state that is not answered"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: shipping-app.list-filters-and-pages
+    title: "Shipping app: List filters and pages"
+    persona: admin
+    priority: P2
+    summary: "Change shipping-app."
+    entry_route: "/parcels"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When staff filter the list by state, province, shop, day or code and open the next page"
+      - "Then the request holds the filters with whole days of Viet Nam and the link keeps them"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/features/parcels/domain/filters.test.ts::asks for whole days of Viet Nam, the last one included"
+        - "apps/shipping/src/features/parcels/screens.test.tsx::links to the next page"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: shipping-app.one-parcel-with-its-history
+    title: "Shipping app: One parcel with its history"
+    persona: admin
+    priority: P2
+    summary: "Change shipping-app."
+    entry_route: "/parcels/{code}"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When staff open one parcel"
+      - "Then it shows its amounts, provinces and each step with reason, note and actor"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/features/parcels/screens.test.tsx::shows the history and one button per allowed move"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: shipping-app.incidents
+    title: "Shipping app: Incidents"
+    persona: admin
+    priority: P2
+    summary: "Change shipping-app."
+    entry_route: "/incidents"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When staff open S\u1ef1 c\u1ed1"
+      - "Then failed parcels offer only a new delivery or a return, beside stuck, lost and damaged parcels"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/features/parcels/screens.test.tsx::offers a new delivery and a return for failed parcels only"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: shipping-app.a-service-that-does-not-answer
+    title: "Shipping app: A service that does not answer"
+    persona: admin
+    priority: P2
+    summary: "Change shipping-app."
+    entry_route: "/overview"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the service refuses or does not answer a read"
+      - "Then the screen says so and shows no data, and an open move dialog stays"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/features/parcels/screens.test.tsx::shows the %s state"
+        - "apps/shipping/src/features/parcels/screens.test.tsx::stays on %s when the read fails"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: shipping-app.only-moves-that-every-selected-parcel-has
+    title: "Shipping app: Only moves that every selected parcel has"
+    persona: admin
+    priority: P2
+    summary: "Change shipping-app."
+    entry_route: "/parcels"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When staff select parcels in different states"
+      - "Then only the moves that all of them have are offered"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/features/parcels/screens.test.tsx::lists the parcels and offers only the moves that all selected have"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: shipping-app.a-final-move-asks-first
+    title: "Shipping app: A final move asks first"
+    persona: admin
+    priority: P2
+    summary: "Change shipping-app."
+    entry_route: "/parcels/{code}"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When staff choose a final state"
+      - "Then a dialog says that it cannot be undone and nothing is sent before the confirmation"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/features/parcels/MoveDialog.test.tsx::asks before a final move and sends nothing until confirmed"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: shipping-app.a-retry-sends-the-same-request
+    title: "Shipping app: A retry sends the same request"
+    persona: admin
+    priority: P2
+    summary: "Change shipping-app."
+    entry_route: "/parcels"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a move got no answer and staff try again, also after the page loaded a newer version"
+      - "Then the key, state, version, reason and note are those of the first send"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/features/parcels/MoveDialog.test.tsx::sends the same payload again after a call without an answer"
+        - "apps/shipping/src/features/parcels/MoveDialog.test.tsx::keeps the version of the opening when the page reloads"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: shipping-app.an-edited-request-has-a-new-key
+    title: "Shipping app: An edited request has a new key"
+    persona: admin
+    priority: P2
+    summary: "Change shipping-app."
+    entry_route: "/parcels/{code}"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When staff edit the note or the reason after a send"
+      - "Then the next send has a new request key"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/features/parcels/MoveDialog.test.tsx::makes a new key when the note is edited after a send"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: shipping-app.a-failed-delivery-has-a-reason
+    title: "Shipping app: A failed delivery has a reason"
+    persona: admin
+    priority: P2
+    summary: "Change shipping-app."
+    entry_route: "/parcels/{code}"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When staff mark a delivery failed without a reason"
+      - "Then nothing is sent until a reason is chosen"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/features/parcels/MoveDialog.test.tsx::wants a reason for a failed delivery"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: shipping-app.a-result-per-parcel
+    title: "Shipping app: A result per parcel"
+    persona: admin
+    priority: P2
+    summary: "Change shipping-app."
+    entry_route: "/parcels"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When one of the moved parcels is refused"
+      - "Then each parcel reads moved or its refusal"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/features/parcels/MoveDialog.test.tsx::shows a result for each parcel and offers no second send"
+        - "apps/shipping/src/features/parcels/actions.test.ts::answers one result for each parcel, a refusal included"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: shipping-app.a-failed-bulk-move
+    title: "Shipping app: A failed bulk move"
+    persona: admin
+    priority: P2
+    summary: "Change shipping-app."
+    entry_route: "/parcels"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the whole bulk call fails"
+      - "Then the screen says that one or some parcels may have moved, also when the call ran out of time, or only to try again when the service is down"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/features/parcels/actions.test.ts::says that some may have moved when the whole call fails"
+        - "apps/shipping/src/features/parcels/actions.test.ts::says that the service is down without claiming more"
+        - "apps/shipping/src/features/parcels/actions.test.ts::says that some may have moved when the call runs out of time"
+        - "apps/shipping/src/features/parcels/MoveDialog.test.tsx::says that some parcels may have moved"
+        - "apps/shipping/src/features/parcels/actions.test.ts::says that one parcel may have moved when the call runs out of time"
+        - "apps/shipping/src/features/parcels/MoveDialog.test.tsx::says that one parcel may have moved when no answer came"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: shipping-app.without-shipment-edit
+    title: "Shipping app: Without shipment edit"
+    persona: admin
+    priority: P2
+    summary: "Change shipping-app."
+    entry_route: "/parcels"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of staff has only shipment.view"
+      - "Then no control for a move is drawn and the action refuses one"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/features/parcels/screens.test.tsx::has no control without shipment.edit"
+        - "apps/shipping/src/features/parcels/actions.test.ts::needs shipment.edit"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: shipping-app.every-value-has-its-words
+    title: "Shipping app: Every value has its words"
+    persona: admin
+    priority: P2
+    summary: "Change shipping-app."
+    entry_route: "/parcels"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a value of a parcel enum is shown"
+      - "Then it has its own words in Vietnamese and English, and a value of a newer contract reads as unknown"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/parcels.test.ts::has its own %s text for every value of the contract"
+        - "packages/web/contract/src/views/parcels.test.ts::reads an unknown value in %s"
+        - "apps/shipping/src/features/parcels/screens.test.tsx::reads a state of a newer contract as unknown"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: shipping-app.no-code-or-search-in-a-log
+    title: "Shipping app: No code or search in a log"
+    persona: admin
+    priority: P2
+    summary: "Change shipping-app."
+    entry_route: "/parcels/{code}"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a page of one parcel or a search is requested"
+      - "Then the access log holds neither the code nor the query"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/lib/access-log.test.ts::never writes a parcel code"
+        - "apps/shipping/src/lib/access-log.test.ts::never writes the query, which holds the search"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: shipping-app.no-search-in-the-return-path
+    title: "Shipping app: No search in the return path"
+    persona: admin
+    priority: P2
+    summary: "Change shipping-app."
+    entry_route: "/parcels"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a guest opens a search link"
+      - "Then the sign-in return path does not hold the search"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/features/parcels/domain/filters.test.ts::leaves the search out of a return path"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: shipping-app.no-index-and-no-referrer
+    title: "Shipping app: No index and no referrer"
+    persona: admin
+    priority: P2
+    summary: "Change shipping-app."
+    entry_route: "/login"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a page of the app is served"
+      - "Then it denies indexing and sends no referrer"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/app/titleSuffix.test.ts::root layout denies indexing (SEO-43)"
+        - "apps/shipping/src/app/referrerMetadata.test.ts::every page with a screen and the root declare no-referrer"
+        - "apps/shipping/next.config.test.ts::sends X-Robots-Tag noindex, nofollow on every route"
+    notes: "VERIFIED BY the tests above; no e2e scenario."

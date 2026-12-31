@@ -8,7 +8,19 @@ import (
 	"time"
 
 	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
+)
+
+// ServiceState is the health word of one cockpit row.
+type ServiceState string
+
+const (
+	stateHealthy  ServiceState = "HEALTHY"
+	stateDegraded ServiceState = "DEGRADED"
+	stateIdle     ServiceState = "IDLE"
+	stateNoData   ServiceState = "NO_DATA"
+	stateUnknown  ServiceState = "UNKNOWN"
 )
 
 // ServiceHealth is one cockpit row. RPS is a plain number (an absent rate series
@@ -18,13 +30,13 @@ import (
 // (reachable, no traffic), NO_DATA (no gateway-side series for this row) or
 // UNKNOWN (Prometheus unreachable).
 type ServiceHealth struct {
-	Name       string   `json:"name"`
-	Port       int      `json:"port"`
-	Status     string   `json:"status"`
-	RPS        float64  `json:"rps"`
-	P95Latency *float64 `json:"p95_latency_ms"`
-	P99Latency *float64 `json:"p99_latency_ms"`
-	ErrorRate  *float64 `json:"error_rate"`
+	Name       string       `json:"name"`
+	Port       int          `json:"port"`
+	Status     ServiceState `json:"status"`
+	RPS        float64      `json:"rps"`
+	P95Latency *float64     `json:"p95_latency_ms"`
+	P99Latency *float64     `json:"p99_latency_ms"`
+	ErrorRate  *float64     `json:"error_rate"`
 }
 
 // CockpitMetricsResponse is the shaped cockpit payload. PrometheusAvailable is
@@ -155,7 +167,7 @@ func (h *CockpitHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writeCockpitError(w, http.StatusUnauthorized, "invalid or expired bearer token")
 		return
 	}
-	if p.ptype == "anonymous" {
+	if p.anonymous() {
 		w.Header().Set("WWW-Authenticate", "Bearer")
 		writeCockpitError(w, http.StatusUnauthorized, "authentication required")
 		return
@@ -173,7 +185,7 @@ func (h *CockpitHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func readsInsights(p resolvedPrincipal) bool {
-	return p.ptype == "user" && hasScope(p.scopes, staffperm.InsightView)
+	return p.ptype == auth.TypeUser && hasScope(p.scopes, staffperm.InsightView)
 }
 
 func writeCockpitError(w http.ResponseWriter, code int, msg string) {
@@ -222,12 +234,12 @@ func (h *CockpitHandler) buildResponse(ctx context.Context, header http.Header) 
 	var totalRPS, sumP95 float64
 	var active int
 	for _, row := range cockpitRoster {
-		sh := ServiceHealth{Name: row.name, Port: row.port, Status: "UNKNOWN"}
+		sh := ServiceHealth{Name: row.name, Port: row.port, Status: stateUnknown}
 		if ok {
 			if len(row.rpcServices) == 0 {
 				// No gateway-client series for this row (the edge itself, or a
 				// service it does not dial): honestly "no data", not idle.
-				sh.Status = "NO_DATA"
+				sh.Status = stateNoData
 			} else {
 				sh = foldRow(row, snap)
 				if sh.RPS > 0 {
@@ -251,7 +263,7 @@ func (h *CockpitHandler) buildResponse(ctx context.Context, header http.Header) 
 			avg := sumP95 / float64(active)
 			services[0].P95Latency = &avg
 		}
-		services[0].Status = "HEALTHY"
+		services[0].Status = stateHealthy
 	}
 
 	resp.Services = services

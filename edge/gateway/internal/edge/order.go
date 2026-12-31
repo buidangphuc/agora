@@ -336,7 +336,7 @@ func (f *OrderForwarder) ConfirmReceipt(
 	ctx context.Context,
 	req *connect.Request[orderv1.ConfirmReceiptRequest],
 ) (*connect.Response[orderv1.ConfirmReceiptResponse], error) {
-	if p, ok := principalFrom(ctx); !ok || p.ptype == "anonymous" || p.id == "" {
+	if p, ok := principalFrom(ctx); !ok || p.unidentified() {
 		return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("authentication required"))
 	}
 	var out *orderv1.ConfirmReceiptResponse

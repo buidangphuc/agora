@@ -1,14 +1,8 @@
 import { formatPrice } from "@/components/ui/format";
-import type { PlanTierName, PlanView } from "@/lib/gateway/campaigns";
+import { labelOf } from "@/domain/labels";
+import type { PlanView } from "@/lib/gateway/campaigns";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Table } from "@fe-platform/ui/adapters/Table";
-
-const TIER_LABEL: Record<PlanTierName, string> = {
-  free: "Miễn phí",
-  pro: "Pro",
-  premium: "Premium",
-  unspecified: "Không rõ",
-};
 
 export function PlansView({
   plans,
@@ -42,7 +36,7 @@ export function PlansView({
           {
             key: "tier",
             title: "Gói",
-            render: (p) => TIER_LABEL[p.tier],
+            render: (p) => labelOf("planTier", p.tier),
           },
           {
             key: "price",

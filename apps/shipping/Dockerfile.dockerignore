@@ -1,0 +1,13 @@
+*
+!package.json
+!package-lock.json
+!packages/web
+!contracts/admin-units
+packages/web/template
+packages/web/scripts/*
+!packages/web/scripts/patch-*.mjs
+!apps/shipping
+**/node_modules
+**/.next
+**/.env*
+**/*.tsbuildinfo

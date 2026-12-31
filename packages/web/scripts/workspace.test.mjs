@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { members, repo } from "./lib.mjs";
 
-const APPS = ["apps/buyer", "apps/seller", "apps/admin"];
+const APPS = ["apps/buyer", "apps/seller", "apps/admin", "apps/shipping"];
 const json = (path) => JSON.parse(readFileSync(join(repo, path), "utf8"));
 const lock = json("package-lock.json").packages;
 
@@ -17,7 +17,7 @@ function versionsOf(name) {
 }
 
 describe("npm workspace", () => {
-  it("lists the three apps, packages/web and its packages and templates", () => {
+  it("lists the four apps, packages/web and its packages and templates", () => {
     expect(json("package.json").workspaces).toEqual([
       ...APPS,
       "packages/web",

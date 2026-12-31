@@ -1,5 +1,6 @@
 "use client";
 
+import { labelOf } from "@fe-platform/contract/views/labels";
 import { useEffect, useState } from "react";
 
 import {
@@ -15,17 +16,17 @@ const CHANGE_EVENT = "agora:consent:change";
 const GROUPS: { key: keyof ConsentGroups; label: string; hint: string }[] = [
   {
     key: "analytics",
-    label: "Phân tích",
+    label: labelOf("consentPurpose", "ANALYTICS"),
     hint: "Giúp chúng tôi hiểu cách trang web được sử dụng.",
   },
   {
     key: "marketing",
-    label: "Tiếp thị",
+    label: labelOf("consentPurpose", "MARKETING"),
     hint: "Giúp chúng tôi đo lường và cải thiện quảng cáo.",
   },
   {
     key: "personalization",
-    label: "Cá nhân hóa",
+    label: labelOf("consentPurpose", "PERSONALIZATION"),
     hint: "Điều chỉnh gợi ý theo hoạt động của bạn.",
   },
 ];

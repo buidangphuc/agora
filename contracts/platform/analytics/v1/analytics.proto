@@ -11,6 +11,7 @@ package platform.analytics.v1;
 
 import "google/protobuf/duration.proto";
 import "google/protobuf/timestamp.proto";
+import "platform/payment/v1/payment.proto";
 
 // AnalyticsQueryService serves aggregated read-model queries over the warehouse
 // (DuckDB) for seller dashboards. It never writes; the
@@ -211,13 +212,34 @@ message GetAiSurfaceReportRequest {
   google.protobuf.Timestamp to = 2;
 }
 
+// The AI surface that showed a suggestion.
+enum AiSurface {
+  AI_SURFACE_UNSPECIFIED = 0;
+  AI_SURFACE_ASSISTANT = 1;
+  AI_SURFACE_CHAT_COPILOT = 2;
+  AI_SURFACE_MAGIC_LISTING = 3;
+  AI_SURFACE_REVIEW_SUMMARY = 4;
+}
+
+// What the visitor did with an AI suggestion: the property "action" of an
+// ai_interaction event, sent as the value name without the prefix in lower case.
+enum AiAction {
+  AI_ACTION_UNSPECIFIED = 0;
+  AI_ACTION_SHOWN = 1;
+  AI_ACTION_ACCEPTED = 2;
+  AI_ACTION_EDITED = 3;
+  AI_ACTION_DISMISSED = 4;
+}
+
 message AiSurfaceRow {
-  string surface = 1;
+  string surface = 1 [deprecated = true];
   string model_version = 2;
   int64 shown = 3;
   int64 accepted = 4;
   int64 edited = 5;
   int64 dismissed = 6;
+  // Unspecified when the stored surface is outside the enum; surface keeps its text.
+  AiSurface ai_surface = 7;
 }
 
 message GetAiSurfaceReportResponse {
@@ -269,11 +291,13 @@ enum TrackingIssue {
 }
 
 message TrackingTypeQuality {
-  string event_type = 1;
+  string event_type = 1 [deprecated = true];
   int64 events = 2;                  // events of this type in the window
   int64 visitors = 3;                // distinct visitors of this type in the window
   double missing_listing_ratio = 4;  // share of events lacking a listing id, 0..1
   bool listing_scoped = 5;           // true when this type is expected to carry a listing id
+  // Unspecified when the stored type is outside the enum; event_type keeps its text.
+  EventType tracked_type = 6;
 }
 
 message GetTrackingQualityReportResponse {
@@ -286,7 +310,6 @@ message GetTrackingQualityReportResponse {
   string status = 7 [deprecated = true];            // overall health verdict
   repeated string reasons = 8 [deprecated = true];  // why the status is not healthy
   uint32 window_hours = 9;                          // the effective window (0 resolved to 24)
-  // Not set yet: analytics sets both.
   TrackingHealth health = 10;
   repeated TrackingIssue issues = 11;
 }
@@ -445,10 +468,10 @@ message TrackingEvent {
   // Correlation ID grouping flat fan-out item rows originating from the same logical multi-item event.
   string event_group_id = 22;
   // Name of a ShippingTier value without its prefix ("FREE", "STANDARD"); empty when unset or unknown.
-  string shipping_tier = 23;
+  string shipping_tier = 23 [deprecated = true];
   // Name of a platform.payment.v1.PaymentMethod value without its prefix (e.g. "COD", "MOCK_MOMO");
   // empty when unset or unknown.
-  string payment_type = 24;
+  string payment_type = 24 [deprecated = true];
   // GA4 client id (the _ga cookie value) without the GA1.1. prefix, e.g. "123.456".
   // Empty without analytics consent: blanked by consumers when consent.analytics is false.
   // The event is kept; only the id is blanked.
@@ -456,4 +479,6 @@ message TrackingEvent {
   // Visitor consent. Stamped by the edge from the agora_consent cookie and never
   // from the request body.
   ConsentState consent = 26;
+  platform.payment.v1.PaymentMethod payment_method = 27;
+  ShippingTier delivery_tier = 28;
 }

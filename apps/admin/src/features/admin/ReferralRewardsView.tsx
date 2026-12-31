@@ -1,5 +1,6 @@
 import { formatPrice } from "@/components/ui/format";
 import { formatVnMinutes } from "@/domain/dateTime";
+import { labelOf } from "@/domain/labels";
 import type {
   HeldRewardRow,
   HeldRewardStatus,
@@ -9,11 +10,7 @@ import { Link } from "@fe-platform/ui/adapters/Link";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
 import { ReferralRewardControls } from "./ReferralRewardControls";
-import {
-  HOLD_SIGNAL_TEXT,
-  REWARD_FILTERS,
-  rewardsHref,
-} from "./domain/referralRewardParams";
+import { REWARD_FILTERS, rewardsHref } from "./domain/referralRewardParams";
 
 const xu = new Intl.NumberFormat("vi-VN");
 
@@ -85,7 +82,7 @@ const COLUMNS: TableColumn<HeldRewardRow>[] = [
     render: (r) => (
       <ul className="list-disc space-y-1 pl-4 text-sm">
         {r.signals.map((s) => (
-          <li key={s}>{HOLD_SIGNAL_TEXT[s]}</li>
+          <li key={s}>{labelOf("referralHoldSignal", s)}</li>
         ))}
       </ul>
     ),

@@ -18,6 +18,8 @@ import (
 	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 )
 
 // maxBeaconBytes caps the request body a browser beacon may send. Telemetry is
@@ -61,44 +63,19 @@ type trackBeacon struct {
 
 // beaconEventTypes maps the beacon's lowercase action name to its EventType.
 // An unknown/empty type is rejected (nothing is produced).
-var beaconEventTypes = map[string]analyticsv1.EventType{
-	"view":              analyticsv1.EventType_EVENT_TYPE_VIEW,
-	"click":             analyticsv1.EventType_EVENT_TYPE_CLICK,
-	"add_to_cart":       analyticsv1.EventType_EVENT_TYPE_ADD_TO_CART,
-	"impression":        analyticsv1.EventType_EVENT_TYPE_IMPRESSION,
-	"remove_from_cart":  analyticsv1.EventType_EVENT_TYPE_REMOVE_FROM_CART,
-	"begin_checkout":    analyticsv1.EventType_EVENT_TYPE_BEGIN_CHECKOUT,
-	"apply_promotion":   analyticsv1.EventType_EVENT_TYPE_APPLY_PROMOTION,
-	"search_filter":     analyticsv1.EventType_EVENT_TYPE_SEARCH_FILTER,
-	"favorite":          analyticsv1.EventType_EVENT_TYPE_FAVORITE,
-	"share":             analyticsv1.EventType_EVENT_TYPE_SHARE,
-	"view_cart":         analyticsv1.EventType_EVENT_TYPE_VIEW_CART,
-	"add_shipping_info": analyticsv1.EventType_EVENT_TYPE_ADD_SHIPPING_INFO,
-	"add_payment_info":  analyticsv1.EventType_EVENT_TYPE_ADD_PAYMENT_INFO,
-	"purchase":          analyticsv1.EventType_EVENT_TYPE_PURCHASE,
-
-	// Activation and loop events.
-	"sign_up":         analyticsv1.EventType_EVENT_TYPE_SIGN_UP,
-	"login":           analyticsv1.EventType_EVENT_TYPE_LOGIN,
-	"follow_seller":   analyticsv1.EventType_EVENT_TYPE_FOLLOW_SELLER,
-	"referral_redeem": analyticsv1.EventType_EVENT_TYPE_REFERRAL_REDEEM,
-	"daily_check_in":  analyticsv1.EventType_EVENT_TYPE_DAILY_CHECK_IN,
-	"alert_subscribe": analyticsv1.EventType_EVENT_TYPE_ALERT_SUBSCRIBE,
-	"ai_interaction":  analyticsv1.EventType_EVENT_TYPE_AI_INTERACTION,
-
-	"experiment_exposure": analyticsv1.EventType_EVENT_TYPE_EXPERIMENT_EXPOSURE,
-
-	// GA4 Standard Event Aliases
-	"view_item":      analyticsv1.EventType_EVENT_TYPE_VIEW,
-	"select_item":    analyticsv1.EventType_EVENT_TYPE_CLICK,
-	"view_item_list": analyticsv1.EventType_EVENT_TYPE_IMPRESSION,
-}
-
-// ai_interaction properties: exactly {surface, action}, each from a closed set.
-var (
-	aiSurfaces = map[string]bool{"assistant": true, "chat_copilot": true, "magic_listing": true, "review_summary": true}
-	aiActions  = map[string]bool{"shown": true, "accepted": true, "edited": true, "dismissed": true}
-)
+var beaconEventTypes = func() map[string]analyticsv1.EventType {
+	types := map[string]analyticsv1.EventType{
+		"view_item":      analyticsv1.EventType_EVENT_TYPE_VIEW,
+		"select_item":    analyticsv1.EventType_EVENT_TYPE_CLICK,
+		"view_item_list": analyticsv1.EventType_EVENT_TYPE_IMPRESSION,
+	}
+	for number := range analyticsv1.EventType_name {
+		if t := analyticsv1.EventType(number); t != analyticsv1.EventType_EVENT_TYPE_UNSPECIFIED {
+			types[enumtext.Of(t)] = t
+		}
+	}
+	return types
+}()
 
 var reExposureValue = regexp.MustCompile(`^[a-z0-9][a-z0-9_.-]{0,63}$`)
 
@@ -153,6 +130,11 @@ func scrubReferrer(ref string) string {
 	return u.Scheme + "://" + u.Host + u.Path
 }
 
+func known[E enumtext.Enum](text string) bool {
+	_, ok := enumtext.Parse[E](text)
+	return ok
+}
+
 // validateBeacon applies the per-event type and bounds rules.
 func validateBeacon(b *trackBeacon) error {
 	et, ok := beaconEventTypes[strings.ToLower(strings.TrimSpace(b.Type))]
@@ -160,7 +142,7 @@ func validateBeacon(b *trackBeacon) error {
 		return jsonError("unknown event type")
 	}
 	if et == analyticsv1.EventType_EVENT_TYPE_AI_INTERACTION {
-		if len(b.Properties) != 2 || !aiSurfaces[b.Properties["surface"]] || !aiActions[b.Properties["action"]] {
+		if len(b.Properties) != 2 || !known[analyticsv1.AiSurface](b.Properties["surface"]) || !known[analyticsv1.AiAction](b.Properties["action"]) {
 			return jsonError("invalid ai_interaction properties")
 		}
 	}
@@ -307,22 +289,32 @@ func toTrackingEvent(b *trackBeacon, consent *analyticsv1.ConsentState) *analyti
 		ItemListId:    cleanText(b.ItemListID, maxFreeTextChars),
 		ItemListName:  cleanText(b.ItemListName, maxFreeTextChars),
 		EventGroupId:  b.EventGroupID,
-		ShippingTier:  shippingTierName(b.ShippingTier),
-		PaymentType:   paymentTypeName(b.PaymentType),
+		ShippingTier:  shippingTierName(b.ShippingTier), //nolint:staticcheck
+		PaymentType:   paymentTypeName(b.PaymentType),   //nolint:staticcheck
+		DeliveryTier:  deliveryTier(b.ShippingTier),
+		PaymentMethod: paymentMethod(b.PaymentType),
 		GaClientId:    consentedClientID(b.GaClientID, consent),
 		Consent:       consent,
 	}
 }
 
+func deliveryTier(name string) analyticsv1.ShippingTier {
+	return analyticsv1.ShippingTier(analyticsv1.ShippingTier_value["SHIPPING_TIER_"+name])
+}
+
+func paymentMethod(name string) paymentv1.PaymentMethod {
+	return paymentv1.PaymentMethod(paymentv1.PaymentMethod_value["PAYMENT_METHOD_"+name])
+}
+
 func shippingTierName(name string) string {
-	if analyticsv1.ShippingTier_value["SHIPPING_TIER_"+name] == 0 {
+	if deliveryTier(name) == analyticsv1.ShippingTier_SHIPPING_TIER_UNSPECIFIED {
 		return ""
 	}
 	return name
 }
 
 func paymentTypeName(name string) string {
-	if paymentv1.PaymentMethod_value["PAYMENT_METHOD_"+name] == 0 {
+	if paymentMethod(name) == paymentv1.PaymentMethod_PAYMENT_METHOD_UNSPECIFIED {
 		return ""
 	}
 	return name
@@ -408,7 +400,7 @@ func jsonError(msg string) error { return beaconParseError(msg) }
 // yields the anonymous principal with the configured public scopes.
 func (e *Edge) beaconPrincipal(r *http.Request) *commonv1.Principal {
 	p := &commonv1.Principal{
-		Id:     "anonymous",
+		Id:     anonymousID,
 		Type:   commonv1.PrincipalType_PRINCIPAL_TYPE_ANONYMOUS,
 		Scopes: e.publicScopes,
 	}
@@ -438,10 +430,10 @@ func (e *Edge) beaconPrincipal(r *http.Request) *commonv1.Principal {
 const sessionCookie = "session"
 
 func principalType(t string) commonv1.PrincipalType {
-	switch strings.ToLower(strings.TrimSpace(t)) {
-	case "user":
+	switch auth.PrincipalType(strings.ToLower(strings.TrimSpace(t))) {
+	case auth.TypeUser:
 		return commonv1.PrincipalType_PRINCIPAL_TYPE_USER
-	case "service":
+	case auth.TypeService:
 		return commonv1.PrincipalType_PRINCIPAL_TYPE_SERVICE
 	default:
 		return commonv1.PrincipalType_PRINCIPAL_TYPE_ANONYMOUS

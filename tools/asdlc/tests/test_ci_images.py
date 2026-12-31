@@ -88,7 +88,7 @@ def test_an_optional_value_is_used_when_it_is_given(monkeypatch, tmp_path):
     assert settings(monkeypatch, tmp_path, "buyer", given)() == {"buyer": given}
 
 
-@pytest.mark.parametrize("dockerfile", ["contexts/ai/ai/Dockerfile", "contexts/analytics/analytics/Dockerfile", "apps/buyer/Dockerfile", "apps/seller/Dockerfile"])
+@pytest.mark.parametrize("dockerfile", ["contexts/ai/ai/Dockerfile", "contexts/analytics/analytics/Dockerfile", "apps/buyer/Dockerfile", "apps/seller/Dockerfile", "apps/shipping/Dockerfile"])
 def test_an_image_does_not_run_as_root(dockerfile):
     users = re.findall(r"(?m)^USER (\S+)", (ROOT / dockerfile).read_text().split("\nFROM ")[-1])
     assert users and users[-1].split(":")[0] not in ("root", "0")

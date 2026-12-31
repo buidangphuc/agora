@@ -8,6 +8,7 @@ import (
 
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1/identityv1connect"
+	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 )
 
 // AuthForwarder exposes the identity AuthService at the edge. Register, Login, RefreshSession,
@@ -75,7 +76,7 @@ func (f *AuthForwarder) CreateHandoffCode(
 	ctx context.Context,
 	req *connect.Request[identityv1.CreateHandoffCodeRequest],
 ) (*connect.Response[identityv1.CreateHandoffCodeResponse], error) {
-	if p, ok := principalFrom(ctx); !ok || p.ptype == "anonymous" || p.id == "" {
+	if p, ok := principalFrom(ctx); !ok || p.unidentified() {
 		return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("authentication required"))
 	}
 	var out *identityv1.CreateHandoffCodeResponse
@@ -94,7 +95,7 @@ func (f *AuthForwarder) ChangePassword(
 	ctx context.Context,
 	req *connect.Request[identityv1.ChangePasswordRequest],
 ) (*connect.Response[identityv1.ChangePasswordResponse], error) {
-	if p, ok := principalFrom(ctx); !ok || p.ptype == "anonymous" || p.id == "" {
+	if p, ok := principalFrom(ctx); !ok || p.unidentified() {
 		return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("authentication required"))
 	}
 	var out *identityv1.ChangePasswordResponse
@@ -146,10 +147,10 @@ func (f *AuthForwarder) BecomeSeller(
 	req *connect.Request[identityv1.BecomeSellerRequest],
 ) (*connect.Response[identityv1.BecomeSellerResponse], error) {
 	p, ok := principalFrom(ctx)
-	if !ok || p.ptype == "anonymous" || p.id == "" || p.id == "anonymous" {
+	if !ok || p.unidentified() || p.id == anonymousID {
 		return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("authentication required"))
 	}
-	if p.ptype != "user" {
+	if p.ptype != auth.TypeUser {
 		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("user principal required"))
 	}
 	var out *identityv1.BecomeSellerResponse
@@ -169,7 +170,7 @@ func (f *AuthForwarder) GetMyAccount(
 	req *connect.Request[identityv1.GetMyAccountRequest],
 ) (*connect.Response[identityv1.GetMyAccountResponse], error) {
 	p, ok := principalFrom(ctx)
-	if !ok || p.ptype == "anonymous" || p.id == "" || p.id == "anonymous" {
+	if !ok || p.unidentified() || p.id == anonymousID {
 		return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("authentication required"))
 	}
 	var out *identityv1.GetMyAccountResponse
@@ -189,7 +190,7 @@ func (f *AuthForwarder) SetMyEmail(
 	req *connect.Request[identityv1.SetMyEmailRequest],
 ) (*connect.Response[identityv1.SetMyEmailResponse], error) {
 	p, ok := principalFrom(ctx)
-	if !ok || p.ptype == "anonymous" || p.id == "" || p.id == "anonymous" {
+	if !ok || p.unidentified() || p.id == anonymousID {
 		return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("authentication required"))
 	}
 	var out *identityv1.SetMyEmailResponse
@@ -209,7 +210,7 @@ func (f *AuthForwarder) ResendEmailVerification(
 	req *connect.Request[identityv1.ResendEmailVerificationRequest],
 ) (*connect.Response[identityv1.ResendEmailVerificationResponse], error) {
 	p, ok := principalFrom(ctx)
-	if !ok || p.ptype == "anonymous" || p.id == "" || p.id == "anonymous" {
+	if !ok || p.unidentified() || p.id == anonymousID {
 		return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("authentication required"))
 	}
 	var out *identityv1.ResendEmailVerificationResponse
@@ -229,7 +230,7 @@ func (f *AuthForwarder) UpdateMyProfile(
 	req *connect.Request[identityv1.UpdateMyProfileRequest],
 ) (*connect.Response[identityv1.UpdateMyProfileResponse], error) {
 	p, ok := principalFrom(ctx)
-	if !ok || p.ptype == "anonymous" || p.id == "" || p.id == "anonymous" {
+	if !ok || p.unidentified() || p.id == anonymousID {
 		return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("authentication required"))
 	}
 	var out *identityv1.UpdateMyProfileResponse

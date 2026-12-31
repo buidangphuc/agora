@@ -1,3 +1,4 @@
+import { labelOf } from "@fe-platform/contract/views/labels";
 import { FormItem } from "@fe-platform/ui/adapters/FormItem";
 import { RadioGroup } from "@fe-platform/ui/adapters/Radio";
 import { Section } from "./Section";
@@ -6,7 +7,7 @@ import type { ListingFormState } from "./useListingForm";
 const STATUS_OPTIONS = [
   {
     value: "published",
-    label: "Đang bán",
+    label: labelOf("listingStatus", "PUBLISHED"),
     description: "Hiển thị công khai cho người mua",
   },
   {

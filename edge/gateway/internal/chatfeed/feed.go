@@ -13,6 +13,7 @@ import (
 	"github.com/twmb/franz-go/pkg/kgo"
 	"google.golang.org/protobuf/proto"
 
+	liverooms "github.com/buidangphuc/agora/edge/gateway/internal/rooms"
 	chatv1 "github.com/buidangphuc/agora/packages/go/gen/platform/chat/v1"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/config"
@@ -124,7 +125,7 @@ func apply(rooms Broadcaster, value []byte) error {
 	if message.GetThreadId() == "" || message.GetId() == "" {
 		return errors.New("a ChatMessage without a thread id or a message id")
 	}
-	rooms.Broadcast("chat:"+message.GetThreadId(), hintEvent, map[string]string{"message_id": message.GetId()})
+	rooms.Broadcast(liverooms.Chat.Of(message.GetThreadId()), hintEvent, map[string]string{"message_id": message.GetId()})
 	return nil
 }
 

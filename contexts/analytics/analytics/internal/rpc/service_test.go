@@ -186,7 +186,7 @@ func memFunnelRepo(t *testing.T, evs []funnelEv) query.Repository {
 	d := time.Date(2026, 9, 1, 10, 0, 0, 0, time.UTC)
 	var out []querytest.Event
 	for _, e := range evs {
-		ev := querytest.Event{SellerID: "seller-1", EventType: e.typ, OccurredAt: d}
+		ev := querytest.Event{SellerID: "seller-1", EventType: warehouse.EventType(e.typ), OccurredAt: d}
 		if e.txn != "" {
 			f := reflect.ValueOf(&ev).Elem().FieldByName("TransactionID")
 			if !f.IsValid() {
@@ -211,7 +211,7 @@ func duckFunnelRepo(t *testing.T, evs []funnelEv) query.Repository {
 	var recs []*warehouse.TrackingRecord
 	for i, e := range evs {
 		recs = append(recs, &warehouse.TrackingRecord{
-			EventID: fmt.Sprintf("e%d", i), EventType: e.typ, OccurredAt: d,
+			EventID: fmt.Sprintf("e%d", i), EventType: warehouse.EventType(e.typ), OccurredAt: d,
 			ListingID: "lst-a", TransactionID: e.txn,
 		})
 	}

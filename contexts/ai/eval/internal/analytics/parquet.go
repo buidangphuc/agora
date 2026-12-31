@@ -12,6 +12,10 @@ import (
 	"github.com/apache/arrow-go/v18/arrow/memory"
 	"github.com/apache/arrow-go/v18/parquet/file"
 	"github.com/apache/arrow-go/v18/parquet/pqarrow"
+
+	"github.com/buidangphuc/agora/contexts/ai/eval/internal/code"
+	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 )
 
 type ParquetDir string
@@ -76,14 +80,14 @@ func readFile(ctx context.Context, path string) ([]Event, error) {
 	return out, nil
 }
 
-func actionOf(eventType, placement string) string {
+func actionOf(eventType, placement string) code.EventAction {
 	switch {
-	case eventType == "impression" && placement == assistantPlacement:
-		return "impression"
-	case eventType == "click" && placement == assistantPlacement:
-		return "card_click"
-	case eventType == "add_to_cart":
-		return "add_to_cart"
+	case eventType == enumtext.Of(analyticsv1.EventType_EVENT_TYPE_IMPRESSION) && placement == assistantPlacement:
+		return code.ActionImpression
+	case eventType == enumtext.Of(analyticsv1.EventType_EVENT_TYPE_CLICK) && placement == assistantPlacement:
+		return code.ActionCardClick
+	case eventType == enumtext.Of(analyticsv1.EventType_EVENT_TYPE_ADD_TO_CART):
+		return code.ActionAddToCart
 	default:
 		return ""
 	}

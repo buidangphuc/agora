@@ -3,6 +3,7 @@
 import { formatPrice } from "@/components/ui/format";
 import type { ViewAdCampaign } from "@/lib/gateway/promotion";
 import { AdCampaignStatus } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
+import { labelOf } from "@fe-platform/contract/views/labels";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 import { Tag, type TagColor } from "@fe-platform/ui/adapters/Tag";
@@ -59,7 +60,7 @@ export function AdCampaignTable({
 
   const rows = campaigns.map((c) => {
     const o = overrides[c.id];
-    return o ? { ...c, status: o.status, statusText: o.statusText } : c;
+    return o ? { ...c, status: o.status } : c;
   });
 
   const columns: TableColumn<AdCampaignRow>[] = [
@@ -108,7 +109,9 @@ export function AdCampaignTable({
       key: "status",
       title: "Trạng thái",
       render: (c) => (
-        <Tag color={COLORS[c.status] ?? "neutral"}>{c.statusText}</Tag>
+        <Tag color={COLORS[c.status] ?? "neutral"}>
+          {labelOf("adCampaignStatus", AdCampaignStatus[c.status])}
+        </Tag>
       ),
     },
     {

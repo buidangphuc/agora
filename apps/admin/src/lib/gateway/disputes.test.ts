@@ -25,9 +25,7 @@ vi.mock("./session.js", () => ({
 //   ViewDispute = { id, orderId, claimantId, defendantId, reason, resolution,
 //                   returnId: string; evidenceUrls: string[];
 //                   status: "OPEN"|"INVESTIGATING"|"RESOLVED"|"REJECTED";
-//                   statusText: string /* vi copy */;
 //                   ruling: ""|"BUYER_FAVOUR"|"SELLER_FAVOUR";
-//                   rulingText: string /* "" when no ruling */;
 //                   createdAt: string /* ISO-8601 UTC, "" if unset */ }
 //   createDispute({orderId, defendantId, returnId, reason}) =>
 //     {status:"ok", dispute} | {status: <lowercase ConnectError code name>}
@@ -147,16 +145,12 @@ describe("listDisputes", () => {
       returnId: "r-1",
       evidenceUrls: ["https://x.test/a.jpg"],
       status: "OPEN",
-      statusText: "Đang chờ xử lý",
       ruling: "",
-      rulingText: "",
       createdAt: "2026-10-05T17:00:00.000Z",
     });
     expect(res.disputes[1]).toMatchObject({
       status: "RESOLVED",
-      statusText: "Đã giải quyết",
       ruling: "BUYER_FAVOUR",
-      rulingText: "Người mua thắng",
       resolution: "ok",
     });
   });

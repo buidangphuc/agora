@@ -155,7 +155,7 @@ func (r *PostgresReviewRepository) CreateReview(ctx context.Context, review Revi
 				return fmt.Errorf("lookup listing seller: %w", err)
 			}
 		}
-		if err := enqueueFact(ctx, r.outbox, tx, "Listing", review.ListingID, &engagementv1.ReviewCreated{
+		if err := enqueueFact(ctx, r.outbox, tx, aggregateListing, review.ListingID, &engagementv1.ReviewCreated{
 			ReviewId: review.ID, UserId: review.UserID, ListingId: review.ListingID,
 			SellerId: sellerID, Rating: review.Rating,
 		}); err != nil {
@@ -258,7 +258,7 @@ func (r *PostgresReviewRepository) enqueueRatingChanged(ctx context.Context, tx 
 	if err != nil {
 		return err
 	}
-	return enqueuePrincipalessFact(ctx, r.outbox, tx, "Listing", listingID, &engagementv1.ListingRatingChanged{
+	return enqueuePrincipalessFact(ctx, r.outbox, tx, aggregateListing, listingID, &engagementv1.ListingRatingChanged{
 		ListingId: listingID, AverageRating: sum.AverageRating, ReviewCount: sum.ReviewCount,
 		ChangedAt: timestamppb.Now(),
 	})
@@ -375,7 +375,7 @@ func (r *PostgresReviewRepository) moderate(ctx context.Context, id string, chan
 			return fmt.Errorf("moderate review: %w", err)
 		}
 		changed = true
-		if err := enqueueFact(ctx, r.outbox, tx, "Listing", listingID, fact); err != nil {
+		if err := enqueueFact(ctx, r.outbox, tx, aggregateListing, listingID, fact); err != nil {
 			return err
 		}
 		return r.enqueueRatingChanged(ctx, tx, listingID)

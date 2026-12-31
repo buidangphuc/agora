@@ -26,7 +26,7 @@ export interface KycSubmissionView {
   id: string;
   userId: string;
   documentType: KycDocumentType;
-  status: KycStatusName;
+  status: KycStatusName | "UNKNOWN";
   documentCount: number;
   rejectReason: KycRejectReason;
   createdAt: string;
@@ -58,10 +58,11 @@ const STATUS_ENUM: Record<KycStatusName, VerificationStatus> = {
   REJECTED: VerificationStatus.REJECTED,
 };
 
-function statusName(s: VerificationStatus): KycStatusName {
+function statusName(s: VerificationStatus): KycSubmissionView["status"] {
   if (s === VerificationStatus.VERIFIED) return "VERIFIED";
   if (s === VerificationStatus.REJECTED) return "REJECTED";
-  return "PENDING";
+  if (s === VerificationStatus.PENDING) return "PENDING";
+  return "UNKNOWN";
 }
 
 function failure(err: unknown): KycFailure {

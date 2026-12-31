@@ -1,5 +1,6 @@
 "use client";
 
+import { labelOf } from "@fe-platform/contract/views/labels";
 import { useAsyncAction } from "@fe-platform/ui";
 import { useEffect, useState } from "react";
 
@@ -19,17 +20,17 @@ type Values = Record<Purpose, boolean>;
 const ROWS: { purpose: Purpose; label: string; hint: string }[] = [
   {
     purpose: "ANALYTICS",
-    label: "Phân tích",
+    label: labelOf("consentPurpose", "ANALYTICS"),
     hint: "Giúp chúng tôi hiểu cách bạn dùng Agora để cải thiện dịch vụ.",
   },
   {
     purpose: "MARKETING",
-    label: "Tiếp thị",
+    label: labelOf("consentPurpose", "MARKETING"),
     hint: "Cho phép đo lường và hiển thị quảng cáo phù hợp.",
   },
   {
     purpose: "PERSONALIZATION",
-    label: "Cá nhân hóa",
+    label: labelOf("consentPurpose", "PERSONALIZATION"),
     hint: "Gợi ý sản phẩm dựa trên hoạt động của bạn.",
   },
 ];

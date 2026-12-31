@@ -1,5 +1,7 @@
 import { Timestamp } from "@bufbuild/protobuf";
 import { Code, ConnectError, createPromiseClient } from "@connectrpc/connect";
+import { labelOf } from "@fe-platform/contract/views/labels";
+import { voucherStateText } from "@fe-platform/contract/views/vouchers";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { formatPeriodEnd } from "@/features/seller/domain/periodEnd";
@@ -13,7 +15,6 @@ import {
 } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 
 import {
-  adCampaignStatusText,
   cancelMyCampaign,
   cancelSubscription,
   createCampaign,
@@ -148,7 +149,6 @@ describe("subscribe", () => {
       subscription: {
         planId: "p-pro",
         tier: PlanTier.PRO,
-        tierText: "Pro",
         active: true,
         currentPeriodEnd: "2026-12-13T06:00:00.000Z",
         autoRenew: true,
@@ -235,17 +235,18 @@ function protoCampaign(over: Record<string, unknown> = {}) {
   };
 }
 
-describe("adCampaignStatusText", () => {
+describe("ad campaign status words", () => {
+  const text = (status: AdCampaignStatus) =>
+    labelOf("adCampaignStatus", AdCampaignStatus[status]);
+
   it("Budget-exhausted campaign cannot resume: PAUSED_BUDGET reads Hết ngân sách", () => {
-    expect(adCampaignStatusText(AdCampaignStatus.PAUSED_BUDGET)).toBe(
-      "Hết ngân sách",
-    );
+    expect(text(AdCampaignStatus.PAUSED_BUDGET)).toBe("Hết ngân sách");
   });
 
   it("Campaigns persist after reload: existing statuses keep their labels", () => {
-    expect(adCampaignStatusText(AdCampaignStatus.ACTIVE)).toBe("Đang chạy");
-    expect(adCampaignStatusText(AdCampaignStatus.PAUSED)).toBe("Tạm dừng");
-    expect(adCampaignStatusText(AdCampaignStatus.ENDED)).toBe("Đã kết thúc");
+    expect(text(AdCampaignStatus.ACTIVE)).toBe("Đang chạy");
+    expect(text(AdCampaignStatus.PAUSED)).toBe("Tạm dừng");
+    expect(text(AdCampaignStatus.ENDED)).toBe("Đã kết thúc");
   });
 });
 
@@ -268,7 +269,6 @@ describe("listMyAdCampaigns", () => {
       clicks: 0,
       unbilledClicks: 0,
       status: AdCampaignStatus.ACTIVE,
-      statusText: "Đang chạy",
     });
   });
 
@@ -311,7 +311,7 @@ describe("listMyAdCampaigns", () => {
     });
     const res = await listMyAdCampaigns();
     if (!res.ok) throw new Error("expected ok");
-    expect(res.campaigns[0].statusText).toBe("Hết ngân sách");
+    expect(res.campaigns[0].status).toBe(AdCampaignStatus.PAUSED_BUDGET);
     expect(res.campaigns[0].spent).toBe(4600);
   });
 
@@ -360,7 +360,6 @@ describe("pauseAdCampaign and resumeAdCampaign", () => {
       { timeoutMs: 2000 },
     );
     expect(view.status).toBe(AdCampaignStatus.PAUSED);
-    expect(view.statusText).toBe("Tạm dừng");
     expect(view.spent).toBe(2000);
   });
 
@@ -373,7 +372,7 @@ describe("pauseAdCampaign and resumeAdCampaign", () => {
       { campaignId: "c1" },
       { timeoutMs: 2000 },
     );
-    expect(view.statusText).toBe("Đang chạy");
+    expect(view.status).toBe(AdCampaignStatus.ACTIVE);
   });
 
   it("Another seller's campaign is not found: NOT_FOUND propagates as a ConnectError", async () => {
@@ -469,7 +468,7 @@ describe("listMyShopVouchers", () => {
     const res = await listMyShopVouchers({}, NOW);
     expect(res.ok).toBe(true);
     if (!res.ok) return;
-    expect(res.items.map((r) => r.stateText)).toEqual([
+    expect(res.items.map((r) => voucherStateText(r.state))).toEqual([
       "Đang chạy",
       "Chưa bắt đầu",
       "Đã kết thúc",
@@ -529,7 +528,7 @@ describe("listMyShopVouchers", () => {
     });
     const res = await listMyShopVouchers({}, NOW);
     if (!res.ok) throw new Error("expected ok");
-    expect(res.items[0].stateText).toBe("Hết lượt");
+    expect(voucherStateText(res.items[0].state)).toBe("Hết lượt");
   });
 
   it("voucher state at now == starts_at is active", async () => {
@@ -538,7 +537,7 @@ describe("listMyShopVouchers", () => {
     });
     const res = await listMyShopVouchers({}, NOW);
     if (!res.ok) throw new Error("expected ok");
-    expect(res.items[0].stateText).toBe("Đang chạy");
+    expect(voucherStateText(res.items[0].state)).toBe("Đang chạy");
   });
 
   it("voucher state at now == ends_at is ended", async () => {
@@ -547,7 +546,7 @@ describe("listMyShopVouchers", () => {
     });
     const res = await listMyShopVouchers({}, NOW);
     if (!res.ok) throw new Error("expected ok");
-    expect(res.items[0].stateText).toBe("Đã kết thúc");
+    expect(voucherStateText(res.items[0].state)).toBe("Đã kết thúc");
   });
 
   it("voucher state one second outside the window is scheduled / ended", async () => {
@@ -559,7 +558,7 @@ describe("listMyShopVouchers", () => {
     });
     const res = await listMyShopVouchers({}, NOW);
     if (!res.ok) throw new Error("expected ok");
-    expect(res.items.map((r) => r.stateText)).toEqual([
+    expect(res.items.map((r) => voucherStateText(r.state))).toEqual([
       "Chưa bắt đầu",
       "Đã kết thúc",
     ]);
@@ -582,7 +581,10 @@ describe("listMyShopVouchers", () => {
     });
     const res = await listMyShopVouchers({}, NOW);
     if (!res.ok) throw new Error("expected ok");
-    expect(res.items.map((r) => r.stateText)).toEqual(["Đã ngừng", "Đã ngừng"]);
+    expect(res.items.map((r) => voucherStateText(r.state))).toEqual([
+      "Đã ngừng",
+      "Đã ngừng",
+    ]);
   });
 
   it.each([
@@ -657,9 +659,15 @@ describe("listMyCampaigns", () => {
     });
     const res = await listMyCampaigns({});
     if (!res.ok) throw new Error("expected ok");
-    expect(res.items.map((r) => [r.id, r.statusText, r.soldText])).toEqual([
-      ["s", "Sắp diễn ra", "0/10"],
-      ["a", "Đang diễn ra", "5/20"],
+    expect(
+      res.items.map((r) => [
+        r.id,
+        labelOf("campaignStatus", CampaignStatus[r.status]),
+        r.soldText,
+      ]),
+    ).toEqual([
+      ["s", "Sắp chạy", "0/10"],
+      ["a", "Đang chạy", "5/20"],
       ["e", "Đã kết thúc", "0/10"],
       ["x", "Đã huỷ", "0/10"],
     ]);
@@ -774,6 +782,6 @@ describe("cancelMyCampaign", () => {
     });
     const res = await cancelMyCampaign("c1");
     if (!res.ok) throw new Error("expected ok");
-    expect(res.campaign.statusText).toBe("Đã huỷ");
+    expect(res.campaign.status).toBe(CampaignStatus.CANCELLED);
   });
 });

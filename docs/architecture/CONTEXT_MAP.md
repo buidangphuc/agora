@@ -38,7 +38,7 @@ seen.
 | Analytics | `analytics`, `forecast` (supporting) | Warehouse, Parquet exports, forecasts in Redis DB 3 |
 | Audit | `audit` (generic) | `audit_db`: audit events |
 
-Outside the contexts: `gateway` (edge), the three apps in `apps/` (delivery), and `contracts`,
+Outside the contexts: `gateway` (edge), the four apps in `apps/` (delivery), and `contracts`,
 `gitops`, `e2e`, `packages/web` (shared contract and tooling).
 
 No service call or event connects Engagement with Messaging, or Analytics with AI, so they are separate contexts. Analytics

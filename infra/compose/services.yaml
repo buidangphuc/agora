@@ -623,7 +623,7 @@ services:
       - UPSTREAM_AI_ADDR=ai:50060
       - UPSTREAM_RECOMMENDATION_ADDR=ai:50060
       - JWKS_URL=http://identity:50063/.well-known/jwks.json
-      - CORS_ORIGINS=http://localhost:3000,http://buyer:3000,http://127.0.0.1:3000,http://localhost:3001,http://seller:3001,http://localhost:3002,http://admin:3002
+      - CORS_ORIGINS=http://localhost:3000,http://buyer:3000,http://127.0.0.1:3000,http://localhost:3001,http://seller:3001,http://localhost:3002,http://admin:3002,http://localhost:3004,http://shipping:3004
       - RATE_LIMIT_RPS=1000
       - RATE_LIMIT_BURST=2000
       # Every e2e browser shares the docker host IP, so the per-IP collector limit is raised
@@ -635,7 +635,7 @@ services:
       # the gateway's peer for browser traffic, so ONLY it (by service name,
       # re-resolved) may supply X-Forwarded-For. Everything else (e.g. the e2e
       # runner on the same network) is untrusted: its XFF is ignored.
-      - TRUSTED_PROXIES=buyer,seller,admin
+      - TRUSTED_PROXIES=buyer,seller,admin,shipping
       - OTEL_ENABLED=${OTEL_ENABLED:-false}
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
       - OTEL_SERVICE_NAME=gateway
@@ -1017,6 +1017,19 @@ services:
       - GATEWAY_URL=http://gateway:8080
     ports:
       - "3002:3002"
+
+  shipping:
+    build:
+      context: .
+      dockerfile: apps/shipping/Dockerfile
+    image: agora-shipping:local
+    restart: on-failure:5
+    environment:
+      - NODE_ENV=production
+      - PORT=3004
+      - GATEWAY_URL=http://gateway:8080
+    ports:
+      - "3004:3004"
 
   shop:
     build:

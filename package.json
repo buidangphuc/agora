@@ -9,6 +9,7 @@
     "apps/buyer",
     "apps/seller",
     "apps/admin",
+    "apps/shipping",
     "packages/web",
     "packages/web/*"
   ],

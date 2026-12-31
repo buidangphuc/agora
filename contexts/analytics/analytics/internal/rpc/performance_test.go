@@ -44,7 +44,7 @@ func TestDuckDBRecommendationPerformance(t *testing.T) {
 	now := time.Date(2026, 9, 1, 12, 0, 0, 0, time.UTC)
 	ev := func(id, typ, listing, user, imp, placement, model string, ago time.Duration) *warehouse.TrackingRecord {
 		return &warehouse.TrackingRecord{
-			EventID: id, EventType: typ, ListingID: listing, AnonymousID: "anon-" + user,
+			EventID: id, EventType: warehouse.EventType(typ), ListingID: listing, AnonymousID: "anon-" + user,
 			PrincipalID: user, PrincipalType: "user", ImpressionID: imp, PlacementID: placement,
 			ModelVersion: model, OccurredAt: now.Add(-ago),
 		}
@@ -135,7 +135,7 @@ func TestDuckDBRecommendationPerformance_OutsideAttributionWindow(t *testing.T) 
 	now := time.Date(2026, 9, 1, 12, 0, 0, 0, time.UTC)
 	ev := func(id, typ, imp, placement, model string, ago time.Duration) *warehouse.TrackingRecord {
 		return &warehouse.TrackingRecord{
-			EventID: id, EventType: typ, ListingID: "l1", AnonymousID: "a", PrincipalID: "u", PrincipalType: "user",
+			EventID: id, EventType: warehouse.EventType(typ), ListingID: "l1", AnonymousID: "a", PrincipalID: "u", PrincipalType: "user",
 			ImpressionID: imp, PlacementID: placement, ModelVersion: model, OccurredAt: now.Add(-ago),
 		}
 	}
@@ -159,7 +159,7 @@ func TestDuckDBRecommendationPerformance_NoCrossCreditOnEmptyAnonymousID(t *test
 	now := time.Date(2026, 9, 1, 12, 0, 0, 0, time.UTC)
 	anon := func(id, typ, imp, placement, model string, ago time.Duration) *warehouse.TrackingRecord {
 		return &warehouse.TrackingRecord{
-			EventID: id, EventType: typ, ListingID: "l1", PrincipalType: "anonymous",
+			EventID: id, EventType: warehouse.EventType(typ), ListingID: "l1", PrincipalType: "anonymous",
 			ImpressionID: imp, PlacementID: placement, ModelVersion: model, OccurredAt: now.Add(-ago),
 		}
 	}
@@ -270,7 +270,7 @@ func perfRow(t *testing.T, repo *query.DuckDBRepository, now time.Time) map[stri
 
 func tr(id, typ, listing, imp, placement, model string, at time.Time) *warehouse.TrackingRecord {
 	return &warehouse.TrackingRecord{
-		EventID: id, EventType: typ, ListingID: listing, AnonymousID: "a", PrincipalID: "u",
+		EventID: id, EventType: warehouse.EventType(typ), ListingID: listing, AnonymousID: "a", PrincipalID: "u",
 		PrincipalType: "user", ImpressionID: imp, PlacementID: placement, ModelVersion: model, OccurredAt: at,
 	}
 }

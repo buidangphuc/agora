@@ -56,10 +56,9 @@ it("listMyAdCampaigns reads a generated ListMyAdCampaignsResponse", async () => 
         clicks: 1,
         unbilledClicks: 7,
         status: AdCampaignStatus.ACTIVE,
-        statusText: "Đang chạy",
         createdAt: "14/10/2026",
       },
-      { id: "c2", statusText: "Hết ngân sách" },
+      { id: "c2", status: AdCampaignStatus.PAUSED_BUDGET },
     ],
   });
 });

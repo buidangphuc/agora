@@ -6,12 +6,15 @@ import (
 	"time"
 
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse"
+	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 	"github.com/buidangphuc/agora/packages/go/pkg/vntime"
 )
 
 const (
 	retentionRepeatDays = 30
 	maxWeeklyBuckets    = 64
+	unassignedVariant   = "unassigned"
 )
 
 func (r *DuckDBRepository) RetentionCohorts(ctx context.Context, from time.Time, weeks int, now time.Time) ([]RetentionCohortRow, error) {
@@ -24,7 +27,7 @@ func (r *DuckDBRepository) RetentionCohorts(ctx context.Context, from time.Time,
 WITH su AS (
   SELECT user_key, min(occurred_at) AS first_at
   FROM %[1]s
-  WHERE event_type = 'sign_up' AND user_key NOT LIKE 'anon:%%'
+  WHERE event_type = '%[6]s' AND user_key NOT LIKE '%[7]s%%'
   GROUP BY user_key
 ),
 co AS (
@@ -72,7 +75,7 @@ SELECT CAST(dn.cw AS VARCHAR), dn.size, dn.d1a, dn.d1e, dn.d7a, dn.d7e, dn.d30a,
        COALESCE(rep.rb, 0), COALESCE(rep.re, 0)
 FROM dn LEFT JOIN rep USING (cw)
 ORDER BY dn.cw`, warehouse.ResolvedViewName, warehouse.OrderFactsNetViewName, retentionRepeatDays,
-		vietnamTime("first_at"), vietnamTime("e.occurred_at"))
+		vietnamTime("first_at"), vietnamTime("e.occurred_at"), warehouse.EventSignUp, warehouse.AnonUserKeyPrefix)
 	rows, err := r.db.QueryContext(ctx, q, start, end,
 		vietnamNow, vietnamNow, vietnamNow, vietnamNow, vietnamNow, vietnamNow, now, now)
 	if err != nil {
@@ -102,7 +105,7 @@ ORDER BY dn.cw`, warehouse.ResolvedViewName, warehouse.OrderFactsNetViewName, re
 WITH co AS (
   SELECT user_key, CAST(date_trunc('week', %[2]s) AS DATE) AS cw
   FROM %[1]s
-  WHERE event_type = 'sign_up' AND user_key NOT LIKE 'anon:%%'
+  WHERE event_type = '%[4]s' AND user_key NOT LIKE '%[5]s%%'
   GROUP BY user_key
 ),
 co_in AS (
@@ -112,7 +115,8 @@ SELECT CAST(c.cw AS VARCHAR), CAST(date_diff('day', c.cw, CAST(%[3]s AS DATE)) /
        count(DISTINCT e.user_key)
 FROM %[1]s e JOIN co_in c ON e.user_key = c.user_key
 WHERE CAST(%[3]s AS DATE) >= c.cw
-GROUP BY 1, 2`, warehouse.ResolvedViewName, vietnamTime("min(occurred_at)"), vietnamTime("e.occurred_at"))
+GROUP BY 1, 2`, warehouse.ResolvedViewName, vietnamTime("min(occurred_at)"), vietnamTime("e.occurred_at"),
+		warehouse.EventSignUp, warehouse.AnonUserKeyPrefix)
 	wrows, err := r.db.QueryContext(ctx, wq, start, end)
 	if err != nil {
 		return nil, fmt.Errorf("retention weekly query: %w", err)
@@ -154,7 +158,7 @@ func (r *DuckDBRepository) ExperimentReadout(ctx context.Context, flag string, f
 WITH first_exp AS (
   SELECT user_key, json_extract_string(properties, '$.variant') AS variant, occurred_at AS fe
   FROM %[1]s
-  WHERE event_type = 'experiment_exposure'
+  WHERE event_type = '%[3]s'
     AND json_extract_string(properties, '$.flag') = ?
     AND occurred_at >= ? AND occurred_at <= ?
   QUALIFY row_number() OVER (PARTITION BY user_key ORDER BY occurred_at, event_id) = 1
@@ -165,9 +169,10 @@ SELECT f.variant, count(*) AS exposed,
          WHERE o.buyer_id = f.user_key
            AND o.occurred_at >= f.fe AND o.occurred_at <= f.fe + to_days(CAST(? AS INTEGER)))) AS converted
 FROM first_exp f
-WHERE f.variant IS NOT NULL AND f.variant <> 'unassigned'
+WHERE f.variant IS NOT NULL AND f.variant <> '%[4]s'
 GROUP BY f.variant
-ORDER BY f.variant`, warehouse.ResolvedViewName, warehouse.OrderFactsNetViewName)
+ORDER BY f.variant`, warehouse.ResolvedViewName, warehouse.OrderFactsNetViewName,
+		warehouse.EventExperimentExposure, unassignedVariant)
 	rows, err := r.db.QueryContext(ctx, q, flag, from.UTC(), to.UTC(), windowDays)
 	if err != nil {
 		return nil, fmt.Errorf("experiment readout query: %w", err)
@@ -191,16 +196,18 @@ func (r *DuckDBRepository) AiSurfaceReport(ctx context.Context, from, to time.Ti
 	//nolint:gosec // only fixed identifiers are interpolated
 	q := fmt.Sprintf(`
 SELECT json_extract_string(properties, '$.surface') AS surface, COALESCE(model_version, '') AS mv,
-  count(*) FILTER (WHERE json_extract_string(properties, '$.action') = 'shown'),
-  count(*) FILTER (WHERE json_extract_string(properties, '$.action') = 'accepted'),
-  count(*) FILTER (WHERE json_extract_string(properties, '$.action') = 'edited'),
-  count(*) FILTER (WHERE json_extract_string(properties, '$.action') = 'dismissed')
-FROM %s
-WHERE event_type = 'ai_interaction' AND occurred_at >= ? AND occurred_at <= ?
-  AND json_extract_string(properties, '$.action') IN ('shown','accepted','edited','dismissed')
+  count(*) FILTER (WHERE json_extract_string(properties, '$.action') = '%[3]s'),
+  count(*) FILTER (WHERE json_extract_string(properties, '$.action') = '%[4]s'),
+  count(*) FILTER (WHERE json_extract_string(properties, '$.action') = '%[5]s'),
+  count(*) FILTER (WHERE json_extract_string(properties, '$.action') = '%[6]s')
+FROM %[1]s
+WHERE event_type = '%[2]s' AND occurred_at >= ? AND occurred_at <= ?
+  AND json_extract_string(properties, '$.action') IN ('%[3]s','%[4]s','%[5]s','%[6]s')
   AND COALESCE(json_extract_string(properties, '$.surface'), '') <> ''
 GROUP BY 1, 2
-ORDER BY 1, 2`, warehouse.ResolvedViewName)
+ORDER BY 1, 2`, warehouse.ResolvedViewName, warehouse.EventAiInteraction,
+		enumtext.Of(analyticsv1.AiAction_AI_ACTION_SHOWN), enumtext.Of(analyticsv1.AiAction_AI_ACTION_ACCEPTED),
+		enumtext.Of(analyticsv1.AiAction_AI_ACTION_EDITED), enumtext.Of(analyticsv1.AiAction_AI_ACTION_DISMISSED))
 	rows, err := r.db.QueryContext(ctx, q, from.UTC(), to.UTC())
 	if err != nil {
 		return nil, fmt.Errorf("ai surface report query: %w", err)

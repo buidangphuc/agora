@@ -184,7 +184,7 @@ func TestReconcile_DuckDBCountsSameUTCDayAndExcludesPurchase(t *testing.T) {
 	var recs []*warehouse.TrackingRecord
 	add := func(typ string, n int, at time.Time) {
 		for i := 0; i < n; i++ {
-			recs = append(recs, &warehouse.TrackingRecord{EventID: typ + at.Format("150405") + string(rune('a'+i)) + string(rune('A'+n)), EventType: typ, AnonymousID: "a", OccurredAt: at})
+			recs = append(recs, &warehouse.TrackingRecord{EventID: typ + at.Format("150405") + string(rune('a'+i)) + string(rune('A'+n)), EventType: warehouse.EventType(typ), AnonymousID: "a", OccurredAt: at})
 		}
 	}
 	add("view", 4, day.Add(23*time.Hour+59*time.Minute))

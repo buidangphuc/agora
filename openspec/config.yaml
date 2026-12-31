@@ -9,11 +9,12 @@ context: |
   Units (owner of a capability = where its FEATURES.yaml lives; bounded contexts and allowed
   calls: units.yaml; full table with ports: AGENTS.md section 2):
     contracts       — the gRPC contract (proto)
-    e2e    — Python pytest-bdd + Playwright E2E platform (drives the three apps via gateway :8080)
+    e2e    — Python pytest-bdd + Playwright E2E platform (drives the four apps via gateway :8080)
     gateway         — Connect edge :8080 (JWT verify once, rate-limit/CORS; NO business logic)
     apps/buyer      — Next.js 15 SSR buyer app :3000 (UI shell only; talks ONLY to the gateway)
     apps/seller     — Next.js 15 seller app :3001 (same rule, own session)
     apps/admin      — Next.js 15 admin app :3002 (same rule, own session)
+    apps/shipping   — Next.js 15 shipping app :3004 (same rule, own session)
     packages/web    — shared frontend packages (tokens, ui, contract, gateway-server, session, checks) + app template
     identity        — auth (issues RS256 JWT, serves JWKS :50063, scopes), addresses, consent, erasure :50053
     listing         — listing write-model + stock holds, emits Kafka :50051

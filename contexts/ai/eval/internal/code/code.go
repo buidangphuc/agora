@@ -57,3 +57,38 @@ const (
 	CriterionHelpful    = "helpful"
 	CriterionModeration = "moderation"
 )
+
+// Audience says whose traces a batch draws.
+type Audience string
+
+// The audiences.
+const (
+	AudienceSynthetic Audience = "synthetic"
+	AudienceReal      Audience = "real"
+	AudienceBoth      Audience = "both"
+)
+
+// The trace tags and tag prefixes.
+const (
+	TagAssistant  = "assistant"
+	TagSynthetic  = "synthetic"
+	TagGuardFail  = "guard_fail"
+	TagGuardError = "guard_error"
+
+	TagPrefixArm      = "arm:"
+	TagPrefixFeature  = "feature:"
+	TagPrefixScenario = "scenario:"
+)
+
+// GuardVerdictNone is stored for a trace without a guard verdict.
+const GuardVerdictNone = "none"
+
+// EventAction is what a buyer did with an assistant suggestion.
+type EventAction string
+
+// The event actions.
+const (
+	ActionImpression EventAction = "impression"
+	ActionCardClick  EventAction = "card_click"
+	ActionAddToCart  EventAction = "add_to_cart"
+)

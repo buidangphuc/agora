@@ -166,7 +166,7 @@ func TestHandleTrackEcommerceBatchAndGA4Aliases(t *testing.T) {
 	if ev2.GetEventType() != analyticsv1.EventType_EVENT_TYPE_PURCHASE {
 		t.Errorf("expected EVENT_TYPE_PURCHASE, got %v", ev2.GetEventType())
 	}
-	if ev2.GetTransactionId() != "order-999" || ev2.GetShippingTier() != "FREE" || ev2.GetPaymentType() != "MOCK_MOMO" {
+	if ev2.GetTransactionId() != "order-999" || ev2.GetShippingTier() != "FREE" || ev2.GetPaymentType() != "MOCK_MOMO" { //nolint:staticcheck
 		t.Errorf("mismatched ecommerce fields on ev2: %+v", ev2)
 	}
 	if ev2.GetEventGroupId() != "group-abc" || ev2.GetCurrency() != "VND" || ev2.GetPrice() != 100000 {
