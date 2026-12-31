@@ -171,7 +171,7 @@ func (w undoWriter) decideUndo(ctx context.Context, tx pgx.Tx, o Order, ask Undo
 	var err error
 	switch {
 	case ask.Goodwill != nil:
-		before.ReservedGoods, before.ReservedShipping, err = reservedAmounts(ctx, tx, o.ID, "")
+		before.ReservedGoods, before.ReservedShipping, err = reservedAmounts(ctx, tx, o.ID, "", goodwillReserves(o)...)
 	case ask.Return != nil:
 		before.ReservedGoods, before.ReservedShipping, err = reservedAmounts(ctx, tx, o.ID, ask.Return.ID)
 	}
@@ -219,10 +219,14 @@ func (w undoWriter) decideUndo(ctx context.Context, tx pgx.Tx, o Order, ask Undo
 	return d, nil
 }
 
-func reservedAmounts(ctx context.Context, tx pgx.Tx, orderID, exceptReturnID string) (goods, shipping int64, err error) {
+func reservedAmounts(ctx context.Context, tx pgx.Tx, orderID, exceptReturnID string, also ...ReturnStatus) (goods, shipping int64, err error) {
+	statuses := []int32{int32(ReturnStatusPending), int32(ReturnStatusApproved)}
+	for _, s := range also {
+		statuses = append(statuses, int32(s))
+	}
 	if err := tx.QueryRow(ctx, `SELECT COALESCE(SUM(goods_amount), 0)::BIGINT, COALESCE(SUM(shipping_amount), 0)::BIGINT
 		FROM order_returns WHERE order_id = $1 AND id <> $2 AND status = ANY($3)`,
-		orderID, exceptReturnID, []int32{int32(ReturnStatusPending), int32(ReturnStatusApproved)}).Scan(&goods, &shipping); err != nil {
+		orderID, exceptReturnID, statuses).Scan(&goods, &shipping); err != nil {
 		return 0, 0, fmt.Errorf("sum the open returns of order %q: %w", orderID, err)
 	}
 	return goods, shipping, nil

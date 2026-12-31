@@ -35,11 +35,11 @@ type Failure = Exclude<
 
 const FAILED: Record<Failure, string> = {
   cancel_instead:
-    "Khoản này sẽ hoàn toàn bộ đơn chưa gửi. Hãy hủy đơn thay vì hoàn tiền.",
+    "Đơn chưa gửi và sẽ không còn gì. Hãy hủy đơn.",
   not_refundable:
-    "Đơn này không hoàn tiền được vì người mua chưa trả tiền hoặc đơn đã hủy.",
+    "Người mua chưa trả tiền cho đơn này, hoặc đơn đã hủy.",
   id_taken:
-    "Yêu cầu này đã được ghi nhận với số tiền khác. Hãy đóng biểu mẫu và kiểm tra lại các lần hoàn tiền.",
+    "Yêu cầu này đã được ghi nhận với số tiền khác. Hãy đóng biểu mẫu và kiểm tra lại.",
   bearer: "Chưa thể chọn Agora chịu khoản hoàn này.",
   refused: "Đơn hàng không còn hoàn được khoản này. Hãy kiểm tra lại đơn.",
   invalid: INVALID,
@@ -107,7 +107,7 @@ export async function createGoodwillRefundAction(
     return {
       ok: false,
       stale: true,
-      error: `Số tiền vượt quá phần còn lại: còn ${formatPrice(res.goodsLeft)} tiền hàng và ${formatPrice(res.shippingLeft)} phí vận chuyển.`,
+      error: `Chỉ còn hoàn được ${formatPrice(res.goodsLeft)} tiền hàng và ${formatPrice(res.shippingLeft)} phí vận chuyển. Phần đang có yêu cầu trả hàng không tính vào đây.`,
     };
   }
   if (STALE.includes(res.status)) {

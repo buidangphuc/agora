@@ -44,6 +44,15 @@ func (g Goodwill) Repeats(u Undo, orderID string) bool {
 	return u.OrderID == orderID && u.Goods == g.Goods && u.Shipping == g.Shipping && u.BorneBy == g.Bearer()
 }
 
+// goodwillReserves adds to the open returns those that a goodwill refund of o may not take from either: a ruling can
+// still make the seller owe the cash of a rejected return, and order does not know which of them are disputed.
+func goodwillReserves(o Order) []ReturnStatus {
+	if o.PaidAt == nil {
+		return []ReturnStatus{ReturnStatusRejected}
+	}
+	return nil
+}
+
 // GoodwillLeft refuses a goodwill refund above what is left without the open returns.
 type GoodwillLeft struct{ Goods, Shipping int64 }
 
@@ -110,7 +119,7 @@ func (r *PostgresReturnRepository) RefundGoodwill(ctx context.Context, orderID s
 		return Undo{}, fmt.Errorf("read undo %q: %w", g.UndoID(), err)
 	}
 
-	reservedGoods, reservedShipping, err := reservedAmounts(ctx, tx, o.ID, "")
+	reservedGoods, reservedShipping, err := reservedAmounts(ctx, tx, o.ID, "", goodwillReserves(o)...)
 	if err != nil {
 		return Undo{}, err
 	}

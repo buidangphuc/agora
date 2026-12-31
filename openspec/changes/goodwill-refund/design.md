@@ -79,7 +79,7 @@ func PlanUndo(o Order, ask UndoAsk, before Before) (DecidedUndo, error)
 
 `PlanUndo` gets the third form. With `ask.Goodwill`: id `rpc:<refund_id>`, kind GOODWILL, `asked_value = Goods + Shipping`,
 `undocalc.Ask{FreeGoods: Goods, Shipping: Shipping, ReservedGoods, ReservedShipping, Units}`. `Return` alone still means a return. The channel follows `paid_at`: PROVIDER, else SELLER_CASH.
-`DisputeFrom = now + ApprovedCashGrace` for SELLER_CASH, since there was no approval. `BorneBy` is SELLER for every other kind. `reservedAmounts` runs with an empty exception for a goodwill, so every open return counts.
+`DisputeFrom = now + ApprovedCashGrace` for SELLER_CASH, since there was no approval. `BorneBy` is SELLER for every other kind. `reservedAmounts` runs with an empty exception for a goodwill, so every open return counts, and without `paid_at` every rejected one.
 
 **When the goods are undone.** `AllGoodsUndone`, and with it `Units`, is true for a goodwill refund only when `goods_paid > 0` and the undone goods reach it. When vouchers paid all goods (`goods_paid = 0`), the buyer keeps them after a refund of the shipping, so
 no goodwill refund closes them; only a cancel does, or a return that takes the rest of the shipping (plan section 7). `PlanUndo` no longer reads `GoodsClosed` from "all shipping is undone", which a goodwill refund can now cause. `decideUndo` reads it with the
@@ -92,7 +92,7 @@ reserved amounts: `EXISTS (SELECT 1 FROM order_undos WHERE order_id = $1 AND all
 | 1 | Order row `FOR UPDATE` with its items; unknown: `ErrOrderNotFound` |
 | 2 | `order_undos` by `rpc:<refund_id>`. Found with the same order, goods, shipping and bearer: return it, write nothing. Found otherwise: `ErrRefundIDTaken`. This comes before every other check, so a repeat of the refund that emptied the order still succeeds. The note is not compared |
 | 3 | The buyer has paid: `paid_at` is set and the status is PAID, SHIPPED or COMPLETED, or `paid_at` is empty and the status is COMPLETED. Else `ErrOrderNotRefundable` |
-| 4 | `goods <= goods_paid - undone_goods - reserved goods` and `shipping <= shipping_paid - undone_shipping - reserved shipping`, else `*GoodwillLeft` with both rests, never below 0 |
+| 4 | `goods <= goods_paid - undone_goods - reserved goods` and `shipping <= shipping_paid - undone_shipping - reserved shipping`, reserved being the PENDING and APPROVED returns and, without `paid_at`, the REJECTED ones, else `*GoodwillLeft` with both rests, never below 0 |
 | 5 | `paid_at` empty: insert the claim. `order_returns` with a new id, `kind = refund_only`, status 6, `refund_amount`, `goods_amount`, `shipping_amount` as asked, `reason = ''`, no `auto_approve_at` and no `auto_refund_at`. No `ReturnChanged`: nobody asked for a return |
 | 6 | `decideUndo`, which also writes `UndoDecided` with the return id of step 5 |
 | 7 | Status PAID and either `AllGoodsUndone`, or `goods_paid = 0` and all shipping undone: `ErrCancelInstead`, and the transaction rolls back |
@@ -111,7 +111,8 @@ After the commit the xu go back as for every undo.
 
 A rejected return is not reserved, so a goodwill refund can take a part of what it asked for. Today `RuleReturn` (`store/return.go:556`) then refuses the whole ruling, the event is parked, and a seller could stop a ruling with a refund of 1 dong. The branch for
 REJECTED now cuts: it calls `ReturnRemainder(0, left, reserved)`, which fails only with `ErrNoReturnableRemainder`, then splits the stored `refund_amount` with `SplitClaim`. `PlanUndo` takes goods and shipping up to what is left, as for an open claim, and
-`asked_value` keeps the claim. `ErrReturnExceedsRemainder` leaves the case in `events/dispute.go:126`. With nothing left the buyer has everything already, or an open return holds it, and the event is parked as today.
+`asked_value` keeps the claim. `ErrReturnExceedsRemainder` leaves the case in `events/dispute.go:126`. With nothing left the buyer has everything already, or an open return holds it, and the event is parked as today. That is true only if no unpaid cash counts as given back, so for an order without `paid_at` a goodwill refund also
+reserves every REJECTED return (step 4): a goodwill claim counts as undone before the seller has handed any cash over. `order` has no dispute hold until M7 and cannot tell which rejected returns are disputed, so the age of the rejection does not free them.
 
 ## Xu of every undo
 
@@ -136,7 +137,7 @@ REJECTED now cuts: it calls `ReturnRemainder(0, left, reserved)`, which fails on
 - `releasePlatformVoucherIfCheckoutCancelled` (`order/cancel.go:93`) loses the test on `PaidAt`: it releases when every order of the checkout is Cancelled. It keeps reading the siblings after its own commit. When two cancels run at once, the later reader
   sees both, and two releases of `platform:<checkout_id>` are one. Asking inside the transaction would let each side see the other alive, and nobody would release.
 - The mark stays on the order and not on the undo: a voucher follows the end of an order or of a checkout, not an amount. A return or a goodwill refund never gives one back.
-- `settleVoucher` returns its error, and `settleVouchers` stops its pass when `isPromotionDown`, as `SweepOwedReleases` does. D1 adds every paid cancel to this list, and each row can wait 2 seconds.
+- `settleVoucher` returns its error, and `settleVouchers` stops its pass when `isPromotionDown` and keeps its cursor past the failed row, as `SweepOwedReleases` does, so that one row cannot stop the others. D1 adds every paid cancel to this list, and each row can wait 2 seconds.
 - `events/payment.go:181` still commits after a settlement. On an order that was cancelled meanwhile the hold is released already and the commit answers false.
 
 ## Events
@@ -188,6 +189,7 @@ All five go into `contracts/testdata/refusal-reasons.json` with the audience `ad
 
 - After a goodwill refund of the whole shipping of an order whose vouchers paid all goods, nothing is left that a return could ask for by amount. Lines (M6) bring that back. A cancel out of SHIPPED comes with logistics wave 1; it must then book an undo of
   value 0 that closes the goods.
+- Until M7, the value of a rejected return of a cash order can never be given back as a goodwill refund, also when no dispute is open or can be opened any more.
 - A goodwill refund has no time limit, as today. After `OrderReturnsClosed` the money of the order is released already, so the wallet of the seller can go below 0, and the cash of a COD order holds nothing until M7.
 - The payment page reads the refund only after `payment` booked it. The text after the click says "Đã chấp nhận hoàn tiền", not "Đã hoàn tiền".
 - Until M4 a goodwill undo that `payment` parked is seen only in the dead-letter topic, which has no alert, and by the nightly rule `return_refund`, which has one.
@@ -211,7 +213,7 @@ All five go into `contracts/testdata/refusal-reasons.json` with the audience `ad
 | Goodwill against a new request of the buyer | whoever takes the order row first; the request sees what is undone, the goodwill what is reserved |
 | Goodwill against shipping | the order row. Shipping first: the refund may take everything. Refund first: something is left to ship |
 | Goodwill against a cancel | the order row. Cancel first: `ORDER_NOT_REFUNDABLE`. Goodwill first: the cancel takes the rest |
-| Goodwill against a ruling on a rejected return | the order row. Goodwill first: the ruling gives what is left. Ruling first: the goodwill sees less, `REFUND_ABOVE_REST` |
+| Goodwill against a ruling on a rejected return | the order row. Goodwill first: the ruling gives what is left, and on a cash order the goodwill cannot take from the return. Ruling first: the goodwill sees less, `REFUND_ABOVE_REST` |
 | Goodwill against `CloseReturns` | the order row. A cash claim written first holds the order; written later it finds the order closed |
 | The same refund id twice on one order | the order row; the second reads the first |
 | The same refund id on two orders | the primary key of `order_undos` |

@@ -12244,12 +12244,29 @@ features:
     services: [order]
     acceptance:
       - "When 150 orders owe a voucher call and `promotion` does not answer"
-      - "Then the pass ends after the first call, and the next tick starts again"
+      - "Then the pass ends after the first call, and the next tick continues after the failed row"
     tags: [goodwill-refund]
     status: not-testable
     tests:
       unit:
         - "contexts/ordering/order/internal/order/voucher_settle_test.go::TestTheVoucherPassStopsWhilePromotionIsDown"
+    notes: "goodwill-refund (order-lifecycle-guards): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-lifecycle-guards.fulfilment-a-hold-that-always-times-out-does-not-stop-the-others
+    title: "Fulfilment: A hold that always times out does not stop the others"
+    persona: seller
+    priority: P1
+    summary: "Fulfilment: A hold that always times out does not stop the others (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When three orders owe a voucher commit and the call for the oldest one always ends with `DEADLINE_EXCEEDED`"
+      - "Then within a few ticks the other two are settled"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/voucher_settle_test.go::TestAHoldThatAlwaysTimesOutDoesNotStopTheOthers"
     notes: "goodwill-refund (order-lifecycle-guards): VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.order-lifecycle-guards.fulfilment-cancelling-a-paid-order-gives-its-used-voucher-back
@@ -13042,6 +13059,23 @@ features:
     tests:
       unit:
         - "contexts/ordering/order/internal/events/dispute_test.go::TestASmallGoodwillRefundDoesNotStopARuling"
+    notes: "goodwill-refund (order-dispute-refund): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-dispute-refund.goodwill-a-cash-goodwill-refund-cannot-empty-a-ruling
+    title: "Goodwill: A cash goodwill refund cannot empty a ruling"
+    persona: buyer
+    priority: P1
+    summary: "Goodwill: A cash goodwill refund cannot empty a ruling (change goodwill-refund)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When the seller of a cash order with a rejected and disputed return refunds the whole order, then the rest, and staff rule for the buyer"
+      - "Then the first refund is refused and the ruling gives the value of the return in cash owed by ruling"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/events/dispute_test.go::TestAGoodwillRefundCannotEmptyARulingOnACashOrder"
     notes: "goodwill-refund (order-dispute-refund): VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.order-dispute-refund.dispute-refund-a-ruling-with-nothing-left-is-dead-lettered-for-c

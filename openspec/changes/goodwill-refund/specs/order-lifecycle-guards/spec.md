@@ -41,8 +41,13 @@ When an order that holds a shop or platform voucher reaches `Paid`, reaches `Com
 
 #### Scenario: Fulfilment: The pass stops while promotion is down
 - **WHEN** 150 orders owe a voucher call and `promotion` does not answer
-- **THEN** the pass ends after the first call, and the next tick starts again
+- **THEN** the pass ends after the first call, and the next tick continues after the failed row
 - **VERIFIED BY**: `contexts/ordering/order/internal/order/voucher_settle_test.go` `TestTheVoucherPassStopsWhilePromotionIsDown`
+
+#### Scenario: Fulfilment: A hold that always times out does not stop the others
+- **WHEN** three orders owe a voucher commit and the call for the oldest one always ends with `DEADLINE_EXCEEDED`
+- **THEN** within a few ticks the other two are settled, and the oldest one still owes its commit
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/voucher_settle_test.go` `TestAHoldThatAlwaysTimesOutDoesNotStopTheOthers`
 
 ## MODIFIED Requirements
 

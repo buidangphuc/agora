@@ -16,9 +16,15 @@ A ruling for the buyer on a REJECTED return SHALL be decided in a transaction th
 
 #### Scenario: Goodwill: A small refund does not stop a ruling
 - **GIVEN** an online order and a completed cash order, each of 392000 dong and 37000 xu, whose returns of 429000 were rejected and disputed
-- **WHEN** the seller gives 1 of the goods of each back and staff then rule for the buyer
-- **THEN** each ruling gives 428999 with 391999 dong and 37000 xu, the cash of the second is owed by ruling, and no record goes to the DLQ
+- **WHEN** the seller asks to give 1 of the goods of each back and staff then rule for the buyer
+- **THEN** the online refund is accepted and its ruling gives 428999 with 391999 dong, the cash refund fails with `REFUND_ABOVE_REST` and its ruling gives 429000 with 392000 dong owed by ruling, both give 37000 xu, and no record goes to the DLQ
 - **VERIFIED BY**: `contexts/ordering/order/internal/events/dispute_test.go` `TestASmallGoodwillRefundDoesNotStopARuling`
+
+#### Scenario: Goodwill: A cash goodwill refund cannot empty a ruling
+- **GIVEN** a completed cash order of 1000000 whose return of 400000 was rejected and disputed
+- **WHEN** the seller refunds the whole order, then 600000, and staff rule for the buyer
+- **THEN** the first fails with `REFUND_ABOVE_REST` and `goods_left` 600000, the ruling gives 400000 in cash owed by ruling, and the seller cannot report it as paid
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/dispute_test.go` `TestAGoodwillRefundCannotEmptyARulingOnACashOrder`
 
 #### Scenario: Dispute refund: A ruling with nothing left is dead-lettered for CS
 - **WHEN** a BUYER_FAVOUR event names a REJECTED return of an order whose other returns hold all of its value

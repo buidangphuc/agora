@@ -98,24 +98,42 @@ func (s *OrderService) releaseVoucherHold(ctx context.Context, reservationID str
 }
 
 func (s *OrderService) settleVouchers(ctx context.Context) {
-	var after store.VoucherSettleCursor
+	after := s.voucherCursor()
+	defer func() { s.setVoucherCursor(after) }()
 	for ctx.Err() == nil {
 		page, err := s.orderRepo.ListVoucherUnsettled(ctx, after, lifecycleBatch)
+		if err == nil && len(page) == 0 && after != (store.VoucherSettleCursor{}) {
+			after = store.VoucherSettleCursor{}
+			page, err = s.orderRepo.ListVoucherUnsettled(ctx, after, lifecycleBatch)
+		}
 		if err != nil {
 			s.logger.ErrorContext(ctx, "find orders owing a voucher call", "error", err)
 			return
 		}
 		for _, o := range page {
-			if isPromotionDown(s.settleVoucher(ctx, o)) {
+			err := s.settleVoucher(ctx, o)
+			after = store.VoucherSettleCursor{UpdatedAt: o.UpdatedAt, ID: o.ID}
+			if isPromotionDown(err) {
 				return
 			}
 		}
 		if len(page) < lifecycleBatch {
+			after = store.VoucherSettleCursor{}
 			return
 		}
-		last := page[len(page)-1]
-		after = store.VoucherSettleCursor{UpdatedAt: last.UpdatedAt, ID: last.ID}
 	}
+}
+
+func (s *OrderService) voucherCursor() store.VoucherSettleCursor {
+	s.voucherMu.Lock()
+	defer s.voucherMu.Unlock()
+	return s.owedVoucherAfter
+}
+
+func (s *OrderService) setVoucherCursor(c store.VoucherSettleCursor) {
+	s.voucherMu.Lock()
+	defer s.voucherMu.Unlock()
+	s.owedVoucherAfter = c
 }
 
 func (s *OrderService) releaseRecordedHolds(ctx context.Context, sagaID string, holds []string, stopOn func(error) bool) error {

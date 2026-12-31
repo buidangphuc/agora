@@ -89,10 +89,10 @@ func (r *InMemoryReturnRepository) CreateReturnCapped(ctx context.Context, ret s
 	return ret, nil
 }
 
-func (r *InMemoryReturnRepository) reserved(orderID, exceptID string) (goods, shipping int64) {
+func (r *InMemoryReturnRepository) reserved(orderID, exceptID string, also ...store.ReturnStatus) (goods, shipping int64) {
 	for _, other := range r.returns {
 		if other.OrderID == orderID && other.ID != exceptID &&
-			(other.Status == store.ReturnStatusPending || other.Status == store.ReturnStatusApproved) {
+			(other.Status == store.ReturnStatusPending || other.Status == store.ReturnStatusApproved || slices.Contains(also, other.Status)) {
 			goods, shipping = goods+other.GoodsAmount, shipping+other.ShippingAmount
 		}
 	}
@@ -265,7 +265,11 @@ func (r *InMemoryReturnRepository) RefundGoodwill(ctx context.Context, orderID s
 		}
 		return store.Undo{}, store.ErrRefundIDTaken
 	}
-	reservedGoods, reservedShipping := r.reserved(o.ID, "")
+	var rejected []store.ReturnStatus
+	if o.PaidAt == nil {
+		rejected = []store.ReturnStatus{store.ReturnStatusRejected}
+	}
+	reservedGoods, reservedShipping := r.reserved(o.ID, "", rejected...)
 	if err := store.CheckGoodwill(o, g, reservedGoods, reservedShipping); err != nil {
 		return store.Undo{}, err
 	}
