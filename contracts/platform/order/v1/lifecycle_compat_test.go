@@ -562,6 +562,7 @@ func TestLifecycleContract_ReturnAndEventAdditionsAreFixed(t *testing.T) {
 		ts("auto_refund_at", 11), i64("cash_part", 12), i64("xu_part", 13), i64("voucher_part", 14), ts("valued_at", 15),
 		enm("reason_code", 16, orderPkg+"ReturnReason"),
 		enm("money_state", 17, orderPkg+"UndoMoneyState"),
+		enm("kind", 18, orderPkg+"ReturnKind"),
 	}, 0)
 	can, _ := f.message(t, "OrderCancelled")
 	requireFields(t, can, []wf{
