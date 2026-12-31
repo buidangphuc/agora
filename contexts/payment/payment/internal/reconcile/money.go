@@ -524,7 +524,7 @@ func (v orderView) batchesOf(u store.ReconciledUndo, commission int64, credited,
 			want = append(want, b)
 		}
 	}
-	main, hasMain := u.Undo.Batch(commission)
+	main, hasMain := u.Batch(commission)
 	if credited {
 		add(main, hasMain)
 	}
