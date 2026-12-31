@@ -34,7 +34,7 @@ One commit per step, each green.
 1. `order.proto`: `UNDO_ACTOR_DELIVERY = 7;` after :577. CHANGED: also `RETURN_STATUS_CLOSED = 7;` after :547 (decision on open claims), comment "The order was cancelled because its parcel did not arrive; nothing is refunded by this claim. Not REJECTED: the buyer cannot dispute it." M4 kept both numbers free (`undo_answer_contract_test.go:36`).
 2. Comments of `order.proto`, nothing else changes:
    - :230-233 `ConfirmReceipt`: add "FAILED_PRECONDITION with the reason ORDER_NOT_DELIVERED before delivered_at". Keep every existing word, `lifecycle_compat_test.go` reads them.
-   - :247 `ForceFailSaga`: OWNER: open. May also cancel a SHIPPED order that is not delivered 14 days after its hand-over; an earlier one is refused with ORDER_STATUS_NOT_ALLOWED. Staff use it only when no parcel exists, or it is RETURNED or CANCELLED.
+   - :247 `ForceFailSaga`: May also cancel a SHIPPED order that is not delivered 14 days after its hand-over; an earlier one is refused with ORDER_STATUS_NOT_ALLOWED. Staff use it only when no parcel exists, or it is RETURNED or CANCELLED.
    - :745, :755 carrier: no real carrier name. `Shipment.carrier`: empty for orders handed over since parcels exist. `CreateShipmentRequest.carrier`: ignored.
    - :756 `tracking_code` and :1024 `tracking_number`: refused with TRACKING_CODE_NOT_ACCEPTED when set.
    - :894 `auto_complete_at`: "delivered_at + 7 days: ..." ("7 days" is asserted at `lifecycle_compat_test.go:886`).

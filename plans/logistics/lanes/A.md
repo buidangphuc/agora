@@ -43,7 +43,7 @@ Staff hand an order over with one button, cannot complete an order, see code and
    ```
 
    - `ship` as today. `complete` goes.
-   - `cancel`: PENDING, PAID, or SHIPPED without `deliveredAt` whose `shippedAt` is more than 14 days ago. **OWNER: open.** This is the rule of `ForceFailSaga` after F (`store.HangsAfter`), and this button is its only place in an app. The server decides under its lock; a refusal shows the text of `refused`. An order without `shippedAt` is not offered.
+   - `cancel`: PENDING, PAID, or SHIPPED without `deliveredAt` whose `shippedAt` is more than 14 days ago. This is the rule of `ForceFailSaga` after F (`store.HangsAfter`), and this button is its only place in an app. The server decides under its lock; a refusal shows the text of `refused`. An order without `shippedAt` is not offered.
    - `takesGoodwillRefund`: with `paidAt`: PAID, SHIPPED, COMPLETED. Without `paidAt`: SHIPPED or COMPLETED, and only with `deliveredAt`. This is the rule of the server after F (`O/store/goodwill.go:72-73`).
 6. `features/orders/OrderControls.tsx`: `CARRIERS` (19), the states `carrier` and `tracking` (32-33), `Select`, `Input` and their imports go. `canShip` draws one button "Bàn giao vận chuyển" (the label stays, `e2e/src/pages/admin_orders_page.py:11` uses it) that sends `handOverOrderAction(orderId)`. `canComplete` and its button (79-88) go. New prop `shipped: boolean`; the description of "Buộc hủy đơn" for a shipped order is "Chỉ hủy khi đơn không có kiện, hoặc kiện đã hoàn về shop hoặc đã hủy. Kiện thất lạc, hư hỏng hoặc đã giao: không hủy tại đây, hãy báo kỹ thuật. Đơn sẽ bị hủy và không thể hoàn tác.", else as today.
 7. `features/orders/OrderDetailView.tsx`:

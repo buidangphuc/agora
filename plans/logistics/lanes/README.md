@@ -9,7 +9,7 @@ One brief per lane: P base, W words, F the order after the hand-over, H hand-ove
 P, W, F, H, (D is done: `GetDeliveryDetails` is on `main` since L3b), N, E, then B, S, A, T, then L6.
 
 - P is merged before any other lane starts. W starts after P; B, S and A start after W.
-- F, H, N and E are written side by side. The first commit of F (`ErrUndoImpossible`, `HangsAfter`) is taken by E before its step 3; the wiring of E waits for the whole of F.
+- F, H, N and E are written side by side. Step 1 of F (`ErrUndoImpossible`, `HangsAfter`) is already on the integration branch; the wiring of E waits for the whole of F.
 - T is merged last, because its scenarios need every lane.
 
 ## Shared files, owner per phase
@@ -45,6 +45,6 @@ P, W, F, H, (D is done: `GetDeliveryDetails` is on `main` since L3b), N, E, then
 - `payment` can answer REFUSED; the money stays held and `UndoRefused` fires.
 - Lines of the branch `chore/generic-payment-names` are not ours: the block THANH TOÁN of `ConsumerShell.tsx`, the payment options, checkout and `views/payment.ts`, and one fixture word in three seller tests. B, S, W and T name them.
 
-## Open for the owner
+## Decided by the owner on 2027-01-01
 
-The way out for staff (F step 13, A step 5, E step 10, comment of P): a SHIPPED order without delivery can be force cancelled only 14 days after its hand-over. A dead letter lives 7 days, so a lost or delivered parcel that is found by the 14-day count can no longer be sent again; the alert has to be handled first.
+The way out for staff (F step 13, A step 5, E step 10, comment of P): a SHIPPED order without delivery can be force cancelled only 14 days after its hand-over, and never when its parcel is lost, damaged or delivered: there the cause is fixed and the dead letter sent again. A dead letter lives 7 days, so a lost or delivered parcel that is found by the 14-day count can no longer be sent again; the alert has to be handled first.
