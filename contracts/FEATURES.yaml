@@ -15802,7 +15802,7 @@ features:
       login: guest
     acceptance:
       - "When the descriptor test reads NotificationParams"
-      - "Then parcel_reason is 16 and cancel_reason is 17, both optional enums"
+      - "Then parcel_reason is 16 and cancel_reason is 17, both optional enums and not text"
     tags: [logistics-contract, unit]
     status: not-testable
     tests:

@@ -13,7 +13,7 @@
 #### Scenario: Logistics contract: The reasons of a notice are enums
 
 - **WHEN** the descriptor test reads `NotificationParams`
-- **THEN** `parcel_reason` is 16 of type `ParcelReason` and `cancel_reason` is 17 of type `CancelReason`, both optional
+- **THEN** `parcel_reason` is 16 of type `ParcelReason` and `cancel_reason` is 17 of type `CancelReason`, both optional, and a reason is not sent as text
 - **VERIFIED BY**: `contracts/texts_as_codes_contract_test.go` `TestTextsLeaveTheServicesAsFields`
 
 #### Scenario: Logistics contract: A stored notice keeps the reasons
