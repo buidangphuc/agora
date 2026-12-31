@@ -9,12 +9,12 @@
 
 ## 2. Promotion
 
-- [ ] 2.1 Red: `voucher/voucher_test.go` and `voucher/voucher_concurrency_test.go` with the tests of the `VERIFIED BY` lines; `TestCommitReleaseRaceHasOneWinner` expects one end state (unit, integration)
-- [ ] 2.2 Migration `0004_voucher_used_check` up and down; `Release` in `store/reservation.go` and in the in-memory store; the comments in `voucher/voucher_reserve.go` and `promotion.proto`. `TestNoSQLOfTheServiceTypesACodeValue` stays green
+- [x] 2.1 Red: `voucher/voucher_test.go` and `voucher/voucher_concurrency_test.go` with the tests of the `VERIFIED BY` lines; `TestCommitReleaseRaceHasOneWinner` expects one end state (unit, integration)
+- [x] 2.2 Migration `0004_voucher_used_check` up and down; `Release` in `store/reservation.go` and in the in-memory store; the comments in `voucher/voucher_reserve.go` and `promotion.proto`. `TestNoSQLOfTheServiceTypesACodeValue` stays green
 
 ## 3. Proof and docs
 
-- [ ] 3.1 `make check UNIT=payment` and `make check UNIT=promotion` with no skipped test
-- [ ] 3.2 `FEATURES.yaml` of both units: one entry per new scenario, `status: not-testable`, tag `undo-executors`; the text of the changed ones
-- [ ] 3.3 README of `promotion` (redemption) and of `payment` (table of refund keys)
-- [ ] 3.4 `PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
+- [x] 3.1 `make check UNIT=payment` and `make check UNIT=promotion` with no skipped test
+- [x] 3.2 `FEATURES.yaml` of both units: one entry per new scenario, `status: not-testable`, tag `undo-executors`; the text of the changed ones
+- [x] 3.3 README of `promotion` (redemption) and of `payment` (table of refund keys)
+- [x] 3.4 `PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
