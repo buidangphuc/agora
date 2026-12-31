@@ -101,7 +101,7 @@ func (r *PostgresUserRepository) GetByLogin(ctx context.Context, login LoginID) 
 }
 
 func (r *PostgresUserRepository) SetDisplayName(ctx context.Context, userID, name string) error {
-	tag, err := r.pool.Exec(ctx, `UPDATE users SET display_name = NULLIF($2, '') WHERE id = $1 AND status <> 'deleted'`, userID, name)
+	tag, err := r.pool.Exec(ctx, `UPDATE users SET display_name = NULLIF($2, '') WHERE id = $1 AND `+LiveUserSQL+``, userID, name)
 	if err != nil {
 		return fmt.Errorf("set display name: %w", err)
 	}
@@ -167,11 +167,15 @@ func (r *PostgresUserRepository) PurgeLoginThrottle(ctx context.Context, before 
 	return int(tag.RowsAffected()), nil
 }
 
-func (r *PostgresUserRepository) ListExpiredSuspensions(ctx context.Context, now time.Time, after DueSuspension, limit int) ([]DueSuspension, error) {
-	rows, err := r.pool.Query(ctx, `SELECT id, status_until FROM users
-		WHERE status = 'suspended' AND status_until <= $1
+const expiredSuspensionsSQL = `SELECT id, status_until FROM users
+		WHERE status = '` + StatusSuspended + `' AND status_until <= $1
 		  AND ($2::timestamptz IS NULL OR (status_until, id) > ($2::timestamptz, $3::text))
-		ORDER BY status_until, id LIMIT $4`, now, nullTime(after.Until), after.ID, limit)
+		ORDER BY status_until, id LIMIT $4`
+
+func ExpiredSuspensionsSQL() string { return expiredSuspensionsSQL }
+
+func (r *PostgresUserRepository) ListExpiredSuspensions(ctx context.Context, now time.Time, after DueSuspension, limit int) ([]DueSuspension, error) {
+	rows, err := r.pool.Query(ctx, expiredSuspensionsSQL, now, nullTime(after.Until), after.ID, limit)
 	if err != nil {
 		return nil, fmt.Errorf("list expired suspensions: %w", err)
 	}

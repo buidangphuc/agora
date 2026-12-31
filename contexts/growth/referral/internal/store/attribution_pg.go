@@ -41,7 +41,7 @@ func lockOwner(ctx context.Context, tx pgx.Tx, code string) (string, error) {
 
 func countLive(ctx context.Context, tx pgx.Tx, userID string) (int, error) {
 	var n int
-	err := tx.QueryRow(ctx, `SELECT count(*) FROM referral_rewards WHERE user_id = $1 AND status <> 'VOID'`, userID).Scan(&n)
+	err := tx.QueryRow(ctx, `SELECT count(*) FROM referral_rewards WHERE user_id = $1 AND status <> $2`, userID, RewardVoid).Scan(&n)
 	return n, err
 }
 
@@ -54,8 +54,8 @@ func hasReferral(ctx context.Context, tx pgx.Tx, refereeID string) (bool, error)
 func insertReferral(ctx context.Context, tx pgx.Tx, referrerID, refereeID, code string, at time.Time) (bool, error) {
 	tag, err := tx.Exec(ctx, `
 		INSERT INTO referrals (referrer_id, referee_id, code, created_at, status, attributed_at)
-		VALUES ($1, $2, $3, $4, 'ATTRIBUTED', $4)
-		ON CONFLICT (referee_id) DO NOTHING`, referrerID, refereeID, code, at)
+		VALUES ($1, $2, $3, $4, $5, $4)
+		ON CONFLICT (referee_id) DO NOTHING`, referrerID, refereeID, code, at, StatusAttributed)
 	if err != nil {
 		return false, err
 	}
@@ -225,18 +225,18 @@ func (r *PostgresReferralRepo) ApplyOrderCompleted(ctx context.Context, in Order
 			return err
 		}
 		if n >= in.LifetimeCap {
-			_, err := tx.Exec(ctx, `UPDATE referrals SET status = 'CAPPED' WHERE referee_id = $1`, in.BuyerID)
+			_, err := tx.Exec(ctx, `UPDATE referrals SET status = $2 WHERE referee_id = $1`, in.BuyerID, StatusCapped)
 			return err
 		}
 		tag, err := tx.Exec(ctx, `
 			INSERT INTO referral_rewards (id, user_id, amount, reason, created_at, status, release_at, order_id, referee_id, seller_id, order_total)
-			VALUES ($1, $2, $3, $4, $5, 'PENDING', $6, $7, $8, $9, $10)
+			VALUES ($1, $2, $3, $4, $5, $11, $6, $7, $8, $9, $10)
 			ON CONFLICT (order_id) WHERE order_id IS NOT NULL DO NOTHING`,
-			NewRewardID(), referrer, in.RewardXU, ReasonFirstOrder, in.At, in.ReleaseAt, in.OrderID, in.BuyerID, seller, in.OrderTotal)
+			NewRewardID(), referrer, in.RewardXU, ReasonFirstOrder, in.At, in.ReleaseAt, in.OrderID, in.BuyerID, seller, in.OrderTotal, RewardPending)
 		if err != nil || tag.RowsAffected() == 0 {
 			return err
 		}
-		_, err = tx.Exec(ctx, `UPDATE referrals SET status = 'QUALIFIED' WHERE referee_id = $1`, in.BuyerID)
+		_, err = tx.Exec(ctx, `UPDATE referrals SET status = $2 WHERE referee_id = $1`, in.BuyerID, StatusQualified)
 		return err
 	})
 }
@@ -276,9 +276,9 @@ func (r *PostgresReferralRepo) ApplyReturnRequested(ctx context.Context, in Retu
 		}
 		var referee *string
 		err = tx.QueryRow(ctx, `
-			UPDATE referral_rewards SET status = 'VOID'
-			WHERE order_id = $1 AND status IN ('PENDING', 'HELD')
-			RETURNING referee_id`, in.OrderID).Scan(&referee)
+			UPDATE referral_rewards SET status = $2
+			WHERE order_id = $1 AND status = ANY($3::text[])
+			RETURNING referee_id`, in.OrderID, RewardVoid, unreleasedRewards).Scan(&referee)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
@@ -288,7 +288,7 @@ func (r *PostgresReferralRepo) ApplyReturnRequested(ctx context.Context, in Retu
 		if referee == nil {
 			return nil
 		}
-		_, err = tx.Exec(ctx, `UPDATE referrals SET status = 'ATTRIBUTED' WHERE referee_id = $1 AND status = 'QUALIFIED'`, *referee)
+		_, err = tx.Exec(ctx, `UPDATE referrals SET status = $2 WHERE referee_id = $1 AND status = $3`, *referee, StatusAttributed, StatusQualified)
 		return err
 	})
 }
@@ -300,9 +300,9 @@ type dueReward struct {
 func (r *PostgresReferralRepo) ReleaseDue(ctx context.Context, in ReleaseInput) (int, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT id, user_id FROM referral_rewards
-		WHERE status = 'PENDING'
+		WHERE status = $2
 		  AND (release_at <= $1 OR NOT EXISTS (SELECT 1 FROM referral_codes c WHERE c.user_id = referral_rewards.user_id))
-		ORDER BY release_at, id`, in.At)
+		ORDER BY release_at, id`, in.At, RewardPending)
 	if err != nil {
 		return 0, err
 	}
@@ -337,7 +337,7 @@ func (r *PostgresReferralRepo) ReleaseDue(ctx context.Context, in ReleaseInput) 
 func (r *PostgresReferralRepo) releaseOne(ctx context.Context, d dueReward, in ReleaseInput) (released bool, err error) {
 	err = r.inTx(ctx, func(tx pgx.Tx) error {
 		if err := lockCode(ctx, tx, d.referrer); errors.Is(err, ErrCodeNotFound) {
-			_, err := tx.Exec(ctx, `UPDATE referral_rewards SET status = 'VOID' WHERE id = $1 AND status = 'PENDING'`, d.id)
+			_, err := tx.Exec(ctx, `UPDATE referral_rewards SET status = $2 WHERE id = $1 AND status = $3`, d.id, RewardVoid, RewardPending)
 			return err
 		} else if err != nil {
 			return err
@@ -348,7 +348,7 @@ func (r *PostgresReferralRepo) releaseOne(ctx context.Context, d dueReward, in R
 		var resolution string
 		err := tx.QueryRow(ctx, `
 			SELECT referee_id, amount, seller_id, order_total, resolution FROM referral_rewards
-			WHERE id = $1 AND status = 'PENDING' FOR UPDATE`, d.id).Scan(&referee, &amount, &seller, &orderTotal, &resolution)
+			WHERE id = $1 AND status = $2 FOR UPDATE`, d.id, RewardPending).Scan(&referee, &amount, &seller, &orderTotal, &resolution)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
@@ -369,19 +369,19 @@ func (r *PostgresReferralRepo) releaseOne(ctx context.Context, d dueReward, in R
 		var today, total int
 		if err := tx.QueryRow(ctx, `
 			SELECT count(*) FILTER (WHERE released_at >= $2 AND released_at < $3), count(*)
-			FROM referral_rewards WHERE user_id = $1 AND status = 'RELEASED'`, d.referrer, start, end).Scan(&today, &total); err != nil {
+			FROM referral_rewards WHERE user_id = $1 AND status = $4`, d.referrer, start, end, RewardReleased).Scan(&today, &total); err != nil {
 			return err
 		}
 		if today >= in.DailyCap || total >= in.LifetimeCap {
 			return nil
 		}
-		if _, err := tx.Exec(ctx, `UPDATE referral_rewards SET status = 'RELEASED', released_at = $2 WHERE id = $1 AND status = 'PENDING'`, d.id, in.At); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE referral_rewards SET status = $3, released_at = $2 WHERE id = $1 AND status = $4`, d.id, in.At, RewardReleased, RewardPending); err != nil {
 			return err
 		}
 		refereeID := ""
 		if referee != nil {
 			refereeID = *referee
-			if _, err := tx.Exec(ctx, `UPDATE referrals SET status = 'REWARDED' WHERE referee_id = $1`, refereeID); err != nil {
+			if _, err := tx.Exec(ctx, `UPDATE referrals SET status = $2 WHERE referee_id = $1`, refereeID, StatusRewarded); err != nil {
 				return err
 			}
 		}

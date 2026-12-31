@@ -248,7 +248,7 @@ func (h *FlashSaleHandler) ReserveFlashSaleStock(ctx context.Context, req *promo
 		return nil, fail(ctx, h.logger, err)
 	}
 	refusal, _ := enumtext.Parse[promotionv1.FlashSaleRefusal](reason)
-	return &promotionv1.ReserveFlashSaleStockResponse{Reserved: reserved, Reason: reason, Refusal: refusal}, nil
+	return &promotionv1.ReserveFlashSaleStockResponse{Reserved: reserved, Reason: reason, Refusal: refusal}, nil //nolint:staticcheck
 }
 
 func (h *FlashSaleHandler) CommitFlashSaleStock(ctx context.Context, req *promotionv1.CommitFlashSaleStockRequest) (*promotionv1.CommitFlashSaleStockResponse, error) {

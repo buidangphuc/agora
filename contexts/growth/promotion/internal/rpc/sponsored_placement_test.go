@@ -20,12 +20,12 @@ func TestListSponsoredSlotsReadsTheTypedPlacement(t *testing.T) {
 		t.Fatalf("home = %+v, %v; want one slot", resp, err)
 	}
 	resp, err = r.ads.ListSponsoredSlots(anonCtx(t), &promotionv1.ListSponsoredSlotsRequest{
-		AdPlacement: promotionv1.AdPlacement_AD_PLACEMENT_SEARCH, Placement: "home", Limit: 2,
+		AdPlacement: promotionv1.AdPlacement_AD_PLACEMENT_SEARCH, Placement: "home", Limit: 2, //nolint:staticcheck
 	})
 	if err != nil || len(resp.GetSlots()) != 0 {
 		t.Fatalf("search without a category = %+v, %v; want no slot", resp, err)
 	}
-	_, err = r.ads.ListSponsoredSlots(anonCtx(t), &promotionv1.ListSponsoredSlotsRequest{AdPlacement: 99, Placement: "home"})
+	_, err = r.ads.ListSponsoredSlots(anonCtx(t), &promotionv1.ListSponsoredSlotsRequest{AdPlacement: 99, Placement: "home"}) //nolint:staticcheck
 	if code(err) != codes.InvalidArgument {
 		t.Fatalf("unknown ad_placement: %v, want InvalidArgument", err)
 	}

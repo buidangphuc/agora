@@ -89,7 +89,7 @@ func (r *PostgresUserRepository) CreateResetMail(ctx context.Context, login Logi
 	return r.inTx(ctx, func(tx pgx.Tx) error {
 		var userID string
 		err := tx.QueryRow(ctx, `SELECT id FROM users
-			WHERE `+where+` AND status <> 'deleted' AND email IS NOT NULL FOR UPDATE`, value).Scan(&userID)
+			WHERE `+where+` AND `+LiveUserSQL+` AND email IS NOT NULL FOR UPDATE`, value).Scan(&userID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNotFound
 		}
@@ -224,7 +224,7 @@ func (r *PostgresUserRepository) inTx(ctx context.Context, run func(pgx.Tx) erro
 
 func lockAddress(ctx context.Context, tx pgx.Tx, userID, column string) (string, error) {
 	var address string
-	err := tx.QueryRow(ctx, `SELECT COALESCE(`+column+`, '') FROM users WHERE id = $1 AND status <> 'deleted' FOR UPDATE`, userID).Scan(&address)
+	err := tx.QueryRow(ctx, `SELECT COALESCE(`+column+`, '') FROM users WHERE id = $1 AND `+LiveUserSQL+` FOR UPDATE`, userID).Scan(&address)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", ErrNotFound
 	}

@@ -125,7 +125,7 @@ func (r *PostgresShareLinkRepo) ListByCreator(ctx context.Context, userID string
 func (r *PostgresShareLinkRepo) Delete(ctx context.Context, userID, shortCode string) error {
 	tag, err := r.pool.Exec(ctx, `
 		DELETE FROM share_links
-		WHERE short_code = $1 AND created_by = $2 AND created_by <> '' AND target_type <> 'referral'`, shortCode, userID)
+		WHERE short_code = $1 AND created_by = $2 AND created_by <> '' AND target_type <> $3`, shortCode, userID, inviteShareTarget)
 	if err != nil || tag.RowsAffected() == 1 {
 		return err
 	}
@@ -143,6 +143,6 @@ func (r *PostgresShareLinkRepo) Delete(ctx context.Context, userID, shortCode st
 
 func (r *PostgresShareLinkRepo) PurgeUnused(ctx context.Context, before time.Time) (int64, error) {
 	tag, err := r.pool.Exec(ctx, `
-		DELETE FROM share_links WHERE created_by = '' AND target_type <> 'referral' AND last_used_at < $1`, before)
+		DELETE FROM share_links WHERE created_by = '' AND target_type <> $2 AND last_used_at < $1`, before, inviteShareTarget)
 	return tag.RowsAffected(), err
 }

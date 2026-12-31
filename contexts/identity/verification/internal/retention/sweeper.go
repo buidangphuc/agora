@@ -120,9 +120,9 @@ func (s *Sweeper) due(ctx context.Context, cutoff time.Time) ([]string, error) {
 		FROM kyc_documents d
 		JOIN kyc_submissions s ON s.id = d.submission_id
 		WHERE d.deleted_at IS NULL
-		  AND ((s.status = 'REJECTED' AND s.reviewed_at <= $1) OR s.superseded_at <= $1)
+		  AND ((s.status = $3 AND s.reviewed_at <= $1) OR s.superseded_at <= $1)
 		ORDER BY d.object_key
-		LIMIT $2`, cutoff, s.cfg.BatchSize)
+		LIMIT $2`, cutoff, s.cfg.BatchSize, store.StatusRejected)
 	if err != nil {
 		return nil, err
 	}

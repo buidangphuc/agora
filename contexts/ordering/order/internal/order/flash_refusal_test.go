@@ -18,7 +18,7 @@ func TestTheHoldRefusalIsDecidedByTheContractValue(t *testing.T) {
 			Refusal: promotionv1.FlashSaleRefusal_FLASH_SALE_REFUSAL_BUYER_LIMIT,
 		}, order.ErrFlashBuyerLimit, 350000},
 		"the old text decides nothing": {&promotionv1.ReserveFlashSaleStockResponse{
-			Refusal: promotionv1.FlashSaleRefusal_FLASH_SALE_REFUSAL_PRICE_CHANGED, Reason: "buyer_limit",
+			Refusal: promotionv1.FlashSaleRefusal_FLASH_SALE_REFUSAL_PRICE_CHANGED, Reason: "buyer_limit", //nolint:staticcheck
 		}, order.ErrPriceChanged, 500000},
 	} {
 		t.Run(name, func(t *testing.T) {

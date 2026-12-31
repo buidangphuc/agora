@@ -47,7 +47,7 @@ func (h *SponsoredHandler) CreateAdCampaign(ctx context.Context, req *promotionv
 }
 
 func (h *SponsoredHandler) ListSponsoredSlots(ctx context.Context, req *promotionv1.ListSponsoredSlotsRequest) (*promotionv1.ListSponsoredSlotsResponse, error) {
-	placement := req.GetPlacement()
+	placement := req.GetPlacement() //nolint:staticcheck
 	if typed := req.GetAdPlacement(); typed != promotionv1.AdPlacement_AD_PLACEMENT_UNSPECIFIED {
 		if placement = enumtext.Of(typed); placement == "" {
 			return nil, fail(ctx, h.logger, sponsored.ErrInvalidAdCampaign)
