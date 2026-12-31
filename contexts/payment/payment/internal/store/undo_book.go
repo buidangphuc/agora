@@ -129,6 +129,30 @@ func emit(tx UndoTx, r UndoRow) (UndoAnswer, error) {
 	return a, tx.Answer(a)
 }
 
+type oneBooking struct {
+	UndoTx
+	sale           SaleRecord
+	read, credited bool
+	written        []books.Batch
+}
+
+func (b *oneBooking) Sale(orderID string) (SaleRecord, bool, error) {
+	if b.read {
+		return b.sale, b.credited, nil
+	}
+	sale, credited, err := b.UndoTx.Sale(orderID)
+	b.sale, b.credited, b.read = sale, credited, err == nil
+	return sale, credited, err
+}
+
+func (b *oneBooking) Write(batch books.Batch) (bool, error) {
+	written, err := b.UndoTx.Write(batch)
+	if written {
+		b.written = append(b.written, batch)
+	}
+	return written, err
+}
+
 // BookUndoIn books or refuses one undo and answers it.
 func BookUndoIn(tx UndoTx, in UndoAsked, now time.Time) (UndoAnswer, error) {
 	u := in.Undo
@@ -165,15 +189,16 @@ func BookUndoIn(tx UndoTx, in UndoAsked, now time.Time) (UndoAnswer, error) {
 	if next.CashState == 0 && finalCash(in.CashState) {
 		next.CashState = in.CashState
 	}
+	booking := &oneBooking{UndoTx: tx}
 	code := paymentv1.UndoRefusal_UNDO_REFUSAL_INVALID_UNDO
 	if !in.Invalid {
-		if code, err = moveMoney(tx, &next); err != nil {
+		if code, err = moveMoney(booking, &next); err != nil {
 			return UndoAnswer{}, err
 		}
 	}
 	if code != refusalNone {
 		next = UndoRow{Undo: u, Version: next.Version, State: undoRefused, Code: code, CashState: next.CashState, ChangedAt: now}
-	} else if err := bookLines(tx, &next); err != nil {
+	} else if err := bookLines(booking, &next); err != nil {
 		return UndoAnswer{}, err
 	}
 	if err := tx.SaveUndo(next); err != nil {
@@ -182,7 +207,7 @@ func BookUndoIn(tx UndoTx, in UndoAsked, now time.Time) (UndoAnswer, error) {
 	return emit(tx, next)
 }
 
-func bookLines(tx UndoTx, r *UndoRow) error {
+func bookLines(tx *oneBooking, r *UndoRow) error {
 	u := r.Undo.Undo
 	var commission int64
 	credited := false
@@ -226,11 +251,7 @@ func bookLines(tx UndoTx, r *UndoRow) error {
 			r.CommissionBack = u.CommissionBack(commission)
 		}
 	}
-	batches, err := tx.OrderBatches(u.OrderID)
-	if err != nil {
-		return err
-	}
-	r.SellerNet = sellerNet(batches, u.ID)
+	r.SellerNet = sellerNet(tx.written, u.ID)
 	return nil
 }
 

@@ -19,10 +19,12 @@ type fakeTransfer struct {
 	amount int64
 }
 
-// memoryUndoTx runs under the mutexes of the settlement ledger and of the ledger; a failed run restores what it changed.
+// memoryUndoTx runs under the settling mutex and the mutexes of the settlement ledger and of the ledger; a failed run restores what it changed.
 type memoryUndoTx struct{ s *InMemorySettlementLedger }
 
 func (s *InMemorySettlementLedger) inUndoTx(run func(store.UndoTx) error) error {
+	s.payments.settling.Lock()
+	defer s.payments.settling.Unlock()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.ledger.mu.Lock()

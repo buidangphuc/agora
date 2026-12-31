@@ -195,6 +195,7 @@ func (s *InMemoryAttemptStore) SettleReceipt(ctx context.Context, in store.Recei
 		if _, err := s.writer.SettleTx(ctx, it.TransactionID, store.PaymentStatusPaid, r.ProviderTxnID, in.Event); err != nil {
 			return err
 		}
+		s.payments.LinkReceipt(it.TransactionID, r.Provider, r.ProviderTxnID, r.Amount)
 	}
 	for _, it := range plan.Void {
 		if _, err := s.payments.UpdateTransactionStatus(ctx, it.TransactionID, store.PaymentStatusCancelled, ""); err != nil && !errors.Is(err, store.ErrNotSettleable) {

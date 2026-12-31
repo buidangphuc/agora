@@ -42,7 +42,7 @@ None.
 
 - One undo is one transaction: payment row, transfer, undo, batches, answer. A crash leaves all or nothing.
 - The amounts of an undo do not depend on which other undos are booked, nor on the order of arrival.
-- An undo costs at most 12 statements and stays under 50 ms at p95 on the local database.
+- A return by provider of a credited order costs 14 statements (`TestOneUndoStaysWithinItsStatements`); a bearer of Agora and an undo that ends the order add the statements of their batches. It stays under 50 ms at p95 on the local database.
 - No answer, log line or metric holds a buyer id. A refusal is one ERROR line with undo id and code.
 
 ## Data classification

@@ -119,7 +119,7 @@ deferred trigger refuses a commit that leaves a batch with another sum. `payment
   line items' single `seller_id`, of the amount of this service's own `PAID`/`PARTIALLY_REFUNDED`/`REFUNDED` transaction
   for the order plus its `xu_amount` plus the platform voucher share of the event (a mismatch of the transaction with `total_amount` is
   logged; the transaction wins), with
-  `reference_id` = the transaction id. A late payment for an order `order` already cancelled
+  batch id `sale:<order_id>` and the order as its `reference_id`. A late payment for an order `order` already cancelled
   produces no `OrderPaidEvent`, so it never credits. The credit appears a few seconds after the
   payment (two outbox hops); the credit needs Kafka and `order`.
 - An order of 0 dong (`PAYMENT_METHOD_NOT_NEEDED`) is settled by its `OrderPlaced`: one `PAID` transaction of 0 with the xu of the order and

@@ -20,8 +20,8 @@ If the order's transaction is PAID when the `UndoDecided` of a cancel with chann
 - **VERIFIED BY**: `payment` `internal/payment` `TestVoidLosingToSettleRefunds`
 
 #### Scenario: Concurrent settle and cancel converge
-- **WHEN** a success `ProcessMockPayment` and the cancel consumer run concurrently on a PENDING transaction, repeated 50 times
-- **THEN** every run ends either CANCELLED with 0 refunds, or REFUNDED with exactly 1 refund of the full amount; never PAID, and never 2 refunds
+- **WHEN** a success `ProcessMockPayment` and the undo of the unpaid cancel run concurrently on a PENDING transaction, repeated 50 times
+- **THEN** every run ends either CANCELLED with 0 refunds (or, when the money arrived after the void, 1 refund of the full amount as late money), or REFUNDED with exactly 1 refund of the full amount; never PAID, and never 2 refunds
 - **VERIFIED BY**: `payment` `internal/payment` `TestSettleAndCancelRaceConverges` (Postgres integration)
 
 #### Scenario: Already refunded payment gets no second refund
