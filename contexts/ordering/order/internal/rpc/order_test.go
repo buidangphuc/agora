@@ -2,6 +2,7 @@ package rpc_test
 
 import (
 	"context"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"testing"
 	"time"
 
@@ -688,4 +689,16 @@ func (m *mockOrderServiceRepo) ShipOrder(ctx context.Context, id string, from []
 
 func (*mockOrderServiceRepo) ApplyUndoAnswer(context.Context, store.UndoAnswer, time.Time) (bool, error) {
 	return false, nil
+}
+
+func (*mockOrderServiceRepo) AskUndosAgain(context.Context, time.Time, int) (int, error) {
+	return 0, nil
+}
+
+func (*mockOrderServiceRepo) GetUndoState(context.Context, string) (store.UndoState, error) {
+	return store.UndoState{}, store.ErrUndoNotFound
+}
+
+func (*mockOrderServiceRepo) RetryUndo(context.Context, string, time.Time) (paymentv1.UndoBookingState, error) {
+	return 0, store.ErrUndoNotFound
 }

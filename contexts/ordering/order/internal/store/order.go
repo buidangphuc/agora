@@ -157,6 +157,9 @@ type OrderRepository interface {
 	ListFlashReleaseOwed(ctx context.Context, cancelledBefore time.Time, after OwedReleaseCursor, limit int) ([]Order, error)
 	ClearFlashReleaseOwed(ctx context.Context, id string) error
 	ApplyUndoAnswer(ctx context.Context, a UndoAnswer, now time.Time) (bool, error)
+	AskUndosAgain(ctx context.Context, now time.Time, limit int) (int, error)
+	GetUndoState(ctx context.Context, undoID string) (UndoState, error)
+	RetryUndo(ctx context.Context, undoID string, now time.Time) (paymentv1.UndoBookingState, error)
 }
 
 func (o Order) GoodsAmount() int64 { return goodsAmount(o.Value(), o.ShippingFee) }
@@ -242,6 +245,7 @@ type orderRepoConfig struct {
 	paidOutbox         PaidOutboxBuilder
 	cancelledOutbox    CancelledOutboxBuilder
 	undoOutbox         UndoOutboxBuilder
+	undoRepeatOutbox   UndoRepeatOutboxBuilder
 	placedOutbox       PlacedOutboxBuilder
 	reminderOutbox     ReminderOutboxBuilder
 	shipReminderOutbox ShipReminderOutboxBuilder
@@ -284,6 +288,7 @@ type PostgresOrderRepository struct {
 	paidOutbox         PaidOutboxBuilder
 	cancelledOutbox    CancelledOutboxBuilder
 	undoOutbox         UndoOutboxBuilder
+	undoRepeatOutbox   UndoRepeatOutboxBuilder
 	placedOutbox       PlacedOutboxBuilder
 	reminderOutbox     ReminderOutboxBuilder
 	shipReminderOutbox ShipReminderOutboxBuilder
@@ -297,7 +302,7 @@ type PostgresOrderRepository struct {
 func NewPostgresOrderRepository(pool *pgxpool.Pool, ob *outbox.Store, opts ...OrderRepoOption) *PostgresOrderRepository {
 	cfg := newOrderRepoConfig(opts)
 	return &PostgresOrderRepository{
-		pool: pool, outbox: ob, paidOutbox: cfg.paidOutbox, cancelledOutbox: cfg.cancelledOutbox, undoOutbox: cfg.undoOutbox, placedOutbox: cfg.placedOutbox, reminderOutbox: cfg.reminderOutbox, shipReminderOutbox: cfg.shipReminderOutbox,
+		pool: pool, outbox: ob, paidOutbox: cfg.paidOutbox, cancelledOutbox: cfg.cancelledOutbox, undoOutbox: cfg.undoOutbox, undoRepeatOutbox: cfg.undoRepeatOutbox, placedOutbox: cfg.placedOutbox, reminderOutbox: cfg.reminderOutbox, shipReminderOutbox: cfg.shipReminderOutbox,
 		completedOutbox: cfg.completedOutbox, listingSalesOutbox: cfg.listingSalesOutbox, shippedOutbox: cfg.shippedOutbox, autoCompleteAfter: cfg.autoCompleteAfter, returnWindow: cfg.returnWindow, shipByAfter: cfg.shipByAfter,
 	}
 }

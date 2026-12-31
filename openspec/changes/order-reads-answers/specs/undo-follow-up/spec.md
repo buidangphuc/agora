@@ -82,7 +82,7 @@ Every undo SHALL start as WAITING. On `UndoMoneyChanged` `order` SHALL store on 
 
 - **WHEN** a visitor, the buyer, the seller of the order, a member with `refund.view` and `payment.refund`, and a service with every permission name call it
 - **THEN** the visitor gets `UNAUTHENTICATED`, the others `PERMISSION_DENIED`, and no audit entry and no question exist
-- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/undo_retry_test.go` `TestNobodyElseAsksAgain`, `edge/gateway/internal/edge/policy_test.go` `TestAdminProceduresExactSet`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/undo_retry_test.go` `TestNobodyElseAsksAgain`, `edge/gateway/internal/edge/policy_test.go` `TestAdminProceduresPinnedSet`
 
 #### Scenario: Undo follow-up: What cannot be asked
 

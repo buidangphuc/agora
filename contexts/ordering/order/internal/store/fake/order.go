@@ -12,6 +12,7 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
 type sellerBan struct {
@@ -317,6 +318,24 @@ func (r *InMemoryOrderRepository) ApplyUndoAnswer(_ context.Context, a store.Und
 		r.cancelUndos[a.UndoID] = u
 	}
 	return true, nil
+}
+
+func (r *InMemoryOrderRepository) AskUndosAgain(context.Context, time.Time, int) (int, error) {
+	return 0, nil
+}
+
+func (r *InMemoryOrderRepository) GetUndoState(_ context.Context, undoID string) (store.UndoState, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	u, ok := r.cancelUndos[undoID]
+	if !ok {
+		return store.UndoState{}, store.ErrUndoNotFound
+	}
+	return store.UndoState{ID: u.ID, OrderID: u.OrderID, Booking: paymentv1.UndoBookingState_UNDO_BOOKING_STATE_WAITING}, nil
+}
+
+func (r *InMemoryOrderRepository) RetryUndo(context.Context, string, time.Time) (paymentv1.UndoBookingState, error) {
+	return paymentv1.UndoBookingState_UNDO_BOOKING_STATE_UNSPECIFIED, store.ErrUndoNotRepeatable
 }
 
 func (r *InMemoryOrderRepository) owedCancelUndos() []store.Undo {

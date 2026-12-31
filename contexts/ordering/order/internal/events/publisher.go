@@ -31,4 +31,6 @@ const UndoDecidedEventType = "platform.order.v1.UndoDecided"
 const ReturnChangedEventType = "platform.order.v1.ReturnChanged"
 
 // UndoProgressedEventType is the EventEnvelope.type for a move of the cash of an undo.
+const UndoMoneyRepeatedEventType = "platform.order.v1.UndoMoneyRepeated"
+
 const UndoProgressedEventType = "platform.order.v1.UndoProgressed"

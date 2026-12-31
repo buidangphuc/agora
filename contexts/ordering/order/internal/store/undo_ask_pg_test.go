@@ -55,7 +55,7 @@ func TestTheQuestionHoldsTheFirstBody(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := r.orders.UpdateOrderStatusFrom(t.Context(), o.ID, store.OrderStatusCancelled,
-		[]store.OrderStatus{store.OrderStatusShipped}, ""); err != nil {
+		[]store.OrderStatus{store.OrderStatusPaid}, ""); err != nil {
 		t.Fatal(err)
 	}
 	mustExec(t, r.pool, `UPDATE order_undos SET money_state = 'on_the_way' WHERE kind = 'goodwill'`)

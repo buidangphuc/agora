@@ -2,16 +2,16 @@ Needs `payment-answers-contract`, which also has the golden files `undo_money_*`
 
 ## 1. The answer
 
-- [ ] 1.1 Red: `store/undo_answer_test.go`, `events/undo_money_test.go` (every value of both enums, old and equal versions, unknown undo) (unit, integration)
-- [ ] 1.2 Migration `0009_undo_answers` up and down (integration, `store/migration_test.go`)
-- [ ] 1.3 `ApplyUndoAnswer`, `moneyStateAfter`, the second type in `events/payment.go`, `decided_event` and `next_ask_at` in `decideUndo`; the fake
+- [x] 1.1 Red: `store/undo_answer_test.go`, `events/undo_money_test.go` (every value of both enums, old and equal versions, unknown undo) (unit, integration)
+- [x] 1.2 Migration `0009_undo_answers` up and down (integration, `store/migration_test.go`)
+- [x] 1.3 `ApplyUndoAnswer`, `moneyStateAfter`, the second type in `events/payment.go`, `decided_event` and `next_ask_at` in `decideUndo`; the fake
 
 ## 2. Asking again
 
-- [ ] 2.1 Red: `order/undo_ask_test.go`, `store/undo_ask_pg_test.go` (times, two replicas, the body equal to the golden files, a CASH_DONE that `payment` never confirmed) (integration)
-- [ ] 2.2 `AskUndosAgain` in `SweepLifecycle`, `next_ask_at` in `moveCash`, `events/undo_repeated.go`
-- [ ] 2.3 Red: `rpc/undo_retry_test.go` with the attack probes; then the RPC, the audit action in its four places, `UNDO_NOT_REPEATABLE`
-- [ ] 2.4 Gateway: red `write_once_test.go`, `policy_test.go`, `rpc_classification_test.go`; then the forwarder (contract)
+- [x] 2.1 Red: `order/undo_ask_test.go`, `store/undo_ask_pg_test.go` (times, two replicas, the body equal to the golden files, a CASH_DONE that `payment` never confirmed) (integration)
+- [x] 2.2 `AskUndosAgain` in `SweepLifecycle`, `next_ask_at` in `moveCash`, `events/undo_repeated.go`
+- [x] 2.3 Red: `rpc/undo_retry_test.go` with the attack probes; then the RPC, the audit action in its four places, `UNDO_NOT_REPEATABLE`
+- [x] 2.4 Gateway: red `write_once_test.go`, `policy_test.go`, `rpc_classification_test.go`; then the forwarder (contract)
 
 ## 3. Release and cancelled orders
 

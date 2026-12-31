@@ -49,6 +49,9 @@ func (s *OrderService) SweepLifecycle(ctx context.Context, now time.Time) {
 		s.logger.ErrorContext(ctx, "cancel orders of banned sellers", "error", err)
 	}
 	s.settleVouchers(ctx)
+	if _, err := s.AskUndosAgain(ctx, now); err != nil {
+		s.logger.ErrorContext(ctx, "ask payment about undos again", "error", err)
+	}
 }
 
 // AutoCompleteShipped completes up to one batch of SHIPPED orders whose

@@ -261,6 +261,7 @@ func TestPromotionAndStaffPolicyEntries(t *testing.T) {
 		engagementv1connect.EngagementServiceListHiddenReviewsProcedure:               staffperm.ReviewView,
 		engagementv1connect.EngagementServiceHideReviewProcedure:                      staffperm.ReviewHide,
 		engagementv1connect.EngagementServiceUnhideReviewProcedure:                    staffperm.ReviewHide,
+		orderv1connect.OrderServiceRetryUndoBookingProcedure:                          staffperm.RefundDecide,
 	}
 	for proc, scope := range adminProcedures {
 		expected, ok := want[proc]

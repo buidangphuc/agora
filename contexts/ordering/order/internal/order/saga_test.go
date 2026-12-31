@@ -3,6 +3,7 @@ package order_test
 import (
 	"context"
 	"errors"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"sync"
 	"testing"
 	"time"
@@ -342,4 +343,16 @@ func (*fakeOrderRepo) ClearFlashReleaseOwed(context.Context, string) error { ret
 
 func (*fakeOrderRepo) ApplyUndoAnswer(context.Context, store.UndoAnswer, time.Time) (bool, error) {
 	return false, nil
+}
+
+func (*fakeOrderRepo) AskUndosAgain(context.Context, time.Time, int) (int, error) {
+	return 0, nil
+}
+
+func (*fakeOrderRepo) GetUndoState(context.Context, string) (store.UndoState, error) {
+	return store.UndoState{}, store.ErrUndoNotFound
+}
+
+func (*fakeOrderRepo) RetryUndo(context.Context, string, time.Time) (paymentv1.UndoBookingState, error) {
+	return 0, store.ErrUndoNotFound
 }
