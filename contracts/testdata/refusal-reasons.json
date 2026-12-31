@@ -1,6 +1,6 @@
 [
   {"domain": "engagement", "reason": "REVIEW_TEXT_REFUSED", "code": "InvalidArgument", "audience": ["buyer", "seller"]},
-  {"domain": "identity", "reason": "ACCOUNT_LOCKED", "code": "PermissionDenied", "audience": ["buyer"]},
+  {"domain": "identity", "reason": "ACCOUNT_LOCKED", "code": "PermissionDenied", "audience": ["admin", "buyer", "seller"]},
   {"domain": "identity", "reason": "CURRENT_PASSWORD_WRONG", "code": "PermissionDenied", "audience": ["admin", "buyer"]},
   {"domain": "identity", "reason": "DISPLAY_NAME_INVALID", "code": "InvalidArgument", "audience": ["buyer"]},
   {"domain": "identity", "reason": "EMAIL_INVALID", "code": "InvalidArgument", "audience": ["buyer"]},

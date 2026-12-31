@@ -8,6 +8,7 @@ import { makeClients } from "@/lib/gateway/client";
 import { ErrorInfo } from "@fe-platform/contract/errors";
 import { UserStatusReason } from "@fe-platform/contract/platform/identity/v1/identity_pb";
 
+import { loginAction } from "@/features/auth/actions";
 import { changePasswordAction } from "@/features/auth/changePasswordActions";
 import { createCampaignAction } from "@/features/campaigns/actions";
 import { deleteVoucherAction } from "@/features/vouchers/actions";
@@ -19,6 +20,10 @@ import { retryRefundAction } from "./refundActions";
 import { setUserStatusAction } from "./userActions";
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/headers", () => ({
+  cookies: vi.fn(),
+  headers: () => new Headers(),
+}));
 vi.mock("@/lib/gateway/client", () => ({ makeClients: vi.fn() }));
 vi.mock("@/lib/gateway/session", () => ({
   getPrincipal: () => ({
@@ -109,6 +114,16 @@ async function kycText(err: ConnectError) {
   return res.ok ? "" : res.error;
 }
 
+async function loginText(err: ConnectError) {
+  const login = vi.fn().mockRejectedValue(err);
+  vi.mocked(makeClients).mockReturnValue({ auth: { login } } as never);
+  const form = new FormData();
+  form.set("identifier", "root");
+  form.set("password", "pw");
+  const res = await loginAction({ ok: false }, form);
+  return res.error ?? "";
+}
+
 async function statusText(err: ConnectError) {
   const setUserStatus = vi.fn().mockRejectedValue(err);
   vi.mocked(makeClients).mockReturnValue({
@@ -155,6 +170,7 @@ const shownBy: Record<string, (err: ConnectError) => Promise<string>> = {
   payment: payoutText,
   order: flagText,
   identity: passwordText,
+  "identity/ACCOUNT_LOCKED": loginText,
   "identity.platform": statusText,
   verification: kycText,
   "promotion.platform": voucherText,
@@ -182,7 +198,13 @@ describe("refusal reasons the services send to an admin", () => {
       ? refundText
       : (shownBy[`${row.domain}/${row.reason}`] ?? shownBy[row.domain]);
     const text = await shown(refused(row));
-    const unknown = await shown(refused({ ...row, reason: "NEW" }));
+    const unknown = await shown(
+      refused({
+        ...row,
+        reason: "NEW",
+        code: row.reason === "ACCOUNT_LOCKED" ? "Internal" : row.code,
+      }),
+    );
     expect(text).not.toBe("");
     expect(text).not.toBe(unknown);
     expect(text).not.toContain("raw server text");
