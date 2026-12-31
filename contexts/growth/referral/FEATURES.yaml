@@ -1739,6 +1739,21 @@ features:
   - referral-service
   status: automated
   covered_by: "referral/referral_reward.feature::A return before release voids the reward and the next order qualifies"
+- id: referral.the-order-returned-in-full-in-the-browser-stack
+  title: "Referral: The order returned in full in the browser stack"
+  persona: buyer
+  priority: P1
+  summary: "An order returned in full voids the reward and the next order qualifies (change undo-readers)."
+  entry_route: /account/referral
+  services:
+  - referral
+  - order
+  acceptance:
+  - "Referral: The order returned in full in the browser stack"
+  tags:
+  - referral-service
+  status: automated
+  covered_by: "referral/referral_reward.feature::A return before release voids the reward and the next order qualifies"
 - id: referral.manual-redeem-is-accepted-for-a-new-account-and-credits-nothing
   title: Manual redeem is accepted for a new account and credits nothing
   persona: buyer
