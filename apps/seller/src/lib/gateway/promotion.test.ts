@@ -541,13 +541,13 @@ describe("listMyShopVouchers", () => {
     expect(res.items[0].stateText).toBe("Đang chạy");
   });
 
-  it("voucher state at now == ends_at is active", async () => {
+  it("voucher state at now == ends_at is ended", async () => {
     voucherRpc.listMyShopVouchers.mockResolvedValue({
       vouchers: [voucher({ startsAt: ts(at(-DAY)), endsAt: ts(NOW) })],
     });
     const res = await listMyShopVouchers({}, NOW);
     if (!res.ok) throw new Error("expected ok");
-    expect(res.items[0].stateText).toBe("Đang chạy");
+    expect(res.items[0].stateText).toBe("Đã kết thúc");
   });
 
   it("voucher state one second outside the window is scheduled / ended", async () => {

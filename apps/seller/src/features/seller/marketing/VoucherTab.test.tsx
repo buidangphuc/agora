@@ -33,8 +33,8 @@ describe("VoucherTab", () => {
           voucherRow({
             id: "s",
             code: "SCH",
-            state: "scheduled",
-            stateText: "Sắp diễn ra",
+            state: "upcoming",
+            stateText: "Chưa bắt đầu",
             used: 0,
             quota: 50,
           }),
@@ -50,8 +50,8 @@ describe("VoucherTab", () => {
             id: "d",
             code: "OFF",
             active: false,
-            state: "deactivated",
-            stateText: "Đã tắt",
+            state: "stopped",
+            stateText: "Đã ngừng",
             used: 1,
             quota: 9,
           }),
@@ -61,9 +61,9 @@ describe("VoucherTab", () => {
     expect(screen.getAllByTestId("voucher-row")).toHaveLength(4);
     expect(within(rowFor("ACT")).getByText("Đang chạy")).toBeInTheDocument();
     expect(within(rowFor("ACT")).getByText("3/100")).toBeInTheDocument();
-    expect(within(rowFor("SCH")).getByText("Sắp diễn ra")).toBeInTheDocument();
+    expect(within(rowFor("SCH")).getByText("Chưa bắt đầu")).toBeInTheDocument();
     expect(within(rowFor("END")).getByText("Đã kết thúc")).toBeInTheDocument();
-    expect(within(rowFor("OFF")).getByText("Đã tắt")).toBeInTheDocument();
+    expect(within(rowFor("OFF")).getByText("Đã ngừng")).toBeInTheDocument();
     expect(within(rowFor("OFF")).getByText("1/9")).toBeInTheDocument();
   });
 
@@ -96,8 +96,8 @@ describe("VoucherTab", () => {
             id: "d",
             code: "OFF",
             active: false,
-            state: "deactivated",
-            stateText: "Đã tắt",
+            state: "stopped",
+            stateText: "Đã ngừng",
           }),
         ]}
       />,
