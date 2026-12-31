@@ -225,3 +225,21 @@ func TestTheStateOfTheSellerNeverRefusesAnUndo(t *testing.T) {
 		})
 	}
 }
+
+func TestAnUndoIDOfAnotherOrderIsParked(t *testing.T) {
+	eachUndoRig(t, func(t *testing.T, r undoRig) {
+		r.t = t
+		refused := partialReturn()
+		refused.order, refused.returnID = "first", "shared"
+		other := refused
+		other.order, other.channel = "second", byCash
+		r.handle(refused.record(t))
+		o := feedHandler(t, r.h, other.record(t))
+		if got := o.parked(); len(got) != 1 {
+			t.Fatalf("parked %v", got)
+		}
+		if got := r.answers(); len(got) != 1 {
+			t.Fatalf("answers %+v, want only the one of the first order", got)
+		}
+	})
+}

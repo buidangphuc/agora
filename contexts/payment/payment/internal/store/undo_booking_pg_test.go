@@ -392,3 +392,53 @@ func TestCashDoneAtOnceWithWhatMovesTheSameOrder(t *testing.T) {
 		})
 	}
 }
+
+func cashReturnOf(order string) store.UndoAsked {
+	in := returnAsked("r1", 1000, 0, 400)
+	in.Undo.OrderID, in.Undo.Channel = order, orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH
+	return in
+}
+
+func TestOneUndoIDOnTwoOrdersAtOnceKeepsTheFirstRow(t *testing.T) {
+	ctx := context.Background()
+	pool := migratedPool(t)
+	ledger := storetest.PostgresLedger(pool)
+	first, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = first.Rollback(ctx) }()
+	if _, err := first.Exec(ctx, `INSERT INTO payment_undos (undo_id, order_id, seller_id, return_id, seq, kind, channel, borne_by,
+			before_value, asked_value, goods_value, shipping_value, money, xu, platform_voucher, platform_voucher_goods, order_value,
+			goods_paid, goods_undone, all_goods_undone, state, code, transfer_state, cash_state, late_money, commission_back,
+			seller_net, version, decided_at, updated_at)
+		VALUES ('return:r1', 'first', 's1', 'r1', 0, 'return', 'seller_cash', 'seller', 0, 400, 400, 0, 400, 0, 0, 0, 1000,
+			1000, 400, false, 'booked', '', '', '', 0, 0, 0, 1, now(), now())`); err != nil {
+		t.Fatal(err)
+	}
+	var second error
+	var wg sync.WaitGroup
+	wg.Go(func() { _, second = ledger.BookUndo(ctx, cashReturnOf("second")) })
+	for waiting := 0; waiting == 0; time.Sleep(10 * time.Millisecond) {
+		if err := pool.QueryRow(ctx, `SELECT count(*) FROM pg_stat_activity
+			WHERE datname = current_database() AND wait_event_type = 'Lock'`).Scan(&waiting); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := first.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	wg.Wait()
+	if !errors.Is(second, store.ErrUndoDiffers) {
+		t.Fatalf("second booking: %v, want ErrUndoDiffers", second)
+	}
+	var order string
+	var answers int
+	if err := pool.QueryRow(ctx, `SELECT order_id, (SELECT count(*) FROM payment_outbox_events)
+		FROM payment_undos WHERE undo_id = 'return:r1'`).Scan(&order, &answers); err != nil {
+		t.Fatal(err)
+	}
+	if order != "first" || answers != 0 {
+		t.Fatalf("row of order %q with %d answers, want the first one untouched", order, answers)
+	}
+}
