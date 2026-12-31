@@ -17,6 +17,7 @@ const (
 	ActionListingModerate         = "listing.moderate"
 	ActionOrderAdminStatusUpdate  = "order.admin_status_update"
 	ActionOrderForceFail          = "order.force_fail"
+	ActionOrderGoodwillRefund     = "order.goodwill_refund"
 	ActionOrderStaffView          = "order.staff_view"
 	ActionParcelMove              = "parcel.move"
 	ActionPaymentAdminRefund      = "payment.admin_refund"
@@ -83,6 +84,7 @@ var actions = []string{
 	ActionListingModerate,
 	ActionOrderAdminStatusUpdate,
 	ActionOrderForceFail,
+	ActionOrderGoodwillRefund,
 	ActionOrderStaffView,
 	ActionParcelMove,
 	ActionPaymentAdminRefund,

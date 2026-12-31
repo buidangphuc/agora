@@ -47,11 +47,15 @@ func (g Goodwill) Repeats(u Undo, orderID string) bool {
 // GoodwillLeft refuses a goodwill refund above what is left without the open returns.
 type GoodwillLeft struct{ Goods, Shipping int64 }
 
+// Unwrap makes every GoodwillLeft match ErrRefundAboveRest.
+func (e *GoodwillLeft) Unwrap() error { return ErrRefundAboveRest }
+
 func (e *GoodwillLeft) Error() string {
 	return fmt.Sprintf("goodwill refund above what is left: %d goods and %d shipping", e.Goods, e.Shipping)
 }
 
 var (
+	ErrRefundAboveRest    = errors.New("the refund is above what is left of the order")
 	ErrRefundIDTaken      = errors.New("refund id already used for another refund")
 	ErrOrderNotRefundable = errors.New("the buyer has not paid this order")
 	ErrCancelInstead      = errors.New("nothing of the order would be left; cancel it")
