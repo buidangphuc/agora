@@ -166,7 +166,6 @@ var moneyAndStockWrites = []string{
 	"platform.order.v1.OrderService/ReportCashPaid",
 	"platform.payment.v1.PaymentService/CreatePayment",
 	"platform.payment.v1.PaymentService/ProcessMockPayment",
-	"platform.payment.v1.PaymentService/RefundPayment",
 	"platform.payment.v1.PaymentService/RequestPayout",
 	"platform.promotion.v1.SponsoredService/CreateAdCampaign",
 	"platform.promotion.v1.SponsoredService/RecordAdClick",

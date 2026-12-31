@@ -54,13 +54,8 @@ func TestAnUndoWithoutAnOnlineSaleCorrectsNothing(t *testing.T) {
 }
 
 func TestOnlyTheUndoCorrectsASale(t *testing.T) {
-	refunded := cRefunded("r1", cLines(), 500000, 500000, 500000)
 	for typ, payload := range map[string][]byte{
 		cCancelledType: hMarshal(t, cCancelled(orderv1.OrderStatus_ORDER_STATUS_PAID)),
-		cRefundedType:  hMarshal(t, refunded),
-		cDirectType: hMarshal(t, &orderv1.OrderRefundRecorded{
-			RefundKey: "k", OrderId: "order-1", Items: cLines(), PaidAt: refunded.GetPaidAt(), GoodsAmount: 500000, RefundAmount: 100, CumulativeRefundedAmount: 100,
-		}),
 	} {
 		rows, ok, err := events.OrderFactsFromEnvelope(hEnvelope(t, "evt", typ, payload))
 		require.NoError(t, err, typ)

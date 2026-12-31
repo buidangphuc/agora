@@ -23,8 +23,6 @@ import (
 
 const (
 	cCancelledType = "platform.order.v1.OrderCancelled"
-	cRefundedType  = "platform.order.v1.ReturnRefunded"
-	cDirectType    = "platform.order.v1.OrderRefundRecorded"
 	cUndoType      = "platform.order.v1.UndoDecided"
 )
 
@@ -46,14 +44,6 @@ func cCancelled(previous orderv1.OrderStatus) *orderv1.OrderCancelled {
 		ev.PaidAt = timestamppb.New(cSaleAt)
 	}
 	return ev
-}
-
-func cRefunded(id string, lines []*orderv1.OrderLineItemFact, goods, amount, cumulative int64) *orderv1.ReturnRefunded {
-	return &orderv1.ReturnRefunded{
-		ReturnId: id, OrderId: "order-1", BuyerId: "buyer-1", SellerId: "seller-1", RefundAmount: amount,
-		Currency: "VND", RefundedAt: timestamppb.New(hAt), Items: lines, PaidAt: timestamppb.New(cSaleAt),
-		GoodsAmount: goods, CumulativeRefundedAmount: cumulative,
-	}
 }
 
 func cUndo(id string, kind orderv1.UndoKind, lines []*orderv1.OrderLineItemFact, goodsPaid, goods, undone int64) *orderv1.UndoDecided {

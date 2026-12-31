@@ -24,13 +24,13 @@ import (
 var t0 = time.Date(2026, 11, 6, 3, 0, 0, 0, time.UTC)
 
 const (
-	typeUserRegistered  = "platform.identity.v1.UserRegistered"
-	typeOrderCompleted  = "platform.order.v1.OrderCompleted"
-	typeReturnRequested = "platform.order.v1.ReturnRequested"
-	typeReturnsClosed   = "platform.order.v1.OrderReturnsClosed"
-	typeAttributed      = "platform.referral.v1.ReferralAttributed"
-	typeRejected        = "platform.referral.v1.ReferralRejected"
-	typeReleased        = "platform.referral.v1.ReferralRewardReleased"
+	typeUserRegistered = "platform.identity.v1.UserRegistered"
+	typeOrderCompleted = "platform.order.v1.OrderCompleted"
+	typeReturnChanged  = "platform.order.v1.ReturnChanged"
+	typeReturnsClosed  = "platform.order.v1.OrderReturnsClosed"
+	typeAttributed     = "platform.referral.v1.ReferralAttributed"
+	typeRejected       = "platform.referral.v1.ReferralRejected"
+	typeReleased       = "platform.referral.v1.ReferralRewardReleased"
 )
 
 type env struct {
@@ -113,7 +113,9 @@ func (e *env) mustComplete(t testing.TB, order, buyer string, windowEnd time.Tim
 func (e *env) requested(t testing.TB, eventID, order string) error {
 	return e.order(context.Background(), consume.Record{
 		Topic: "order.events", Key: []byte(order),
-		Value: envelope(t, eventID, typeReturnRequested, &orderv1.ReturnRequested{ReturnId: "ret-" + eventID, OrderId: order, BuyerId: "x", RequestedAt: timestamppb.New(t0)}),
+		Value: envelope(t, eventID, typeReturnChanged, &orderv1.ReturnChanged{
+			ReturnId: "ret-" + eventID, OrderId: order, BuyerId: "x", Status: orderv1.ReturnStatus_RETURN_STATUS_PENDING, ChangedAt: timestamppb.New(t0),
+		}),
 	})
 }
 

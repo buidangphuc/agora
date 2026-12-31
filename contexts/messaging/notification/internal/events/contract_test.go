@@ -12,6 +12,8 @@ import (
 	chatv1 "github.com/buidangphuc/agora/packages/go/gen/platform/chat/v1"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	notificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/notification/v1"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
 func TestTheGoldenEventOfChatNotifiesItsRecipient(t *testing.T) {
@@ -53,5 +55,17 @@ func TestTheGoldenEventOfChatNotifiesItsRecipient(t *testing.T) {
 	}
 	if len(names.calls) != 1 || names.calls[0] != [2]string{"seller-1", "seller-1"} {
 		t.Fatalf("resolved names = %v, want the sender and the seller of the event", names.calls)
+	}
+}
+
+func TestTheGoldenReturnUndoOfOrderNotifiesTheBuyer(t *testing.T) {
+	value := testkit.GoldenEvent(t, "../../../../ordering/order/internal/events/testdata/undo_decided_return_provider.golden.json",
+		&eventsv1.EventEnvelope{}, &orderv1.UndoDecided{})
+	pool := newDB(t)
+
+	mustDeliver(t, events.NewOrderHandler(pool, nil), value)
+
+	if n := one(t, pool, "buyer-1"); n.GetLinkUrl() != "/account/orders/order-3" {
+		t.Errorf("link = %q", n.GetLinkUrl())
 	}
 }

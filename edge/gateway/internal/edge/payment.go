@@ -86,22 +86,6 @@ func (f *PaymentForwarder) ProcessMockPayment(
 	return connect.NewResponse(out), nil
 }
 
-func (f *PaymentForwarder) RefundPayment(
-	ctx context.Context,
-	req *connect.Request[paymentv1.RefundPaymentRequest],
-) (*connect.Response[paymentv1.RefundPaymentResponse], error) {
-	var out *paymentv1.RefundPaymentResponse
-	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
-		var e error
-		out, e = f.client.RefundPayment(c, req.Msg)
-		return e
-	})
-	if err != nil {
-		return nil, toConnectErr(err)
-	}
-	return connect.NewResponse(out), nil
-}
-
 // ── Seller Wallet & Bank Payouts ──
 
 func (f *PaymentForwarder) GetSellerWallet(
