@@ -7,7 +7,7 @@ Keeps the number of units sold per listing and publishes each change as an absol
 
 ### Requirement: Sold count is paid minus cancelled-from-PAID or refunded
 
-The system SHALL keep, per listing, a `sold_count` equal to the total quantity of that listing in paid orders, minus the quantity of orders cancelled from PAID and of orders whose goods were refunded. An order's goods count as refunded once the sum of its REFUNDED and SETTLED_OUTSIDE returns reaches what the buyer paid for them: `total_amount` minus `shipping_fee`, or `total_amount` when that difference is not positive. A smaller, partial refund SHALL leave the count unchanged. The sum SHALL be read under the order row lock, so refunds settling at the same time are counted together. When a cash-on-delivery order's goods are refunded outside the system before the order is counted, its later completion SHALL NOT count it. The count SHALL never go below 0, and each order SHALL be added at most once and subtracted at most once per listing.
+The system SHALL keep, per listing, a `sold_count` equal to the total quantity of that listing in paid orders, minus the quantity of orders cancelled from PAID and of orders whose goods were refunded. An order's goods count as refunded once an undo or a direct refund leaves all goods undone: the goods undone reach the goods paid, or the shipping undone reaches the shipping paid when vouchers paid all goods. A smaller, partial refund SHALL leave the count unchanged. Both SHALL be read under the order row lock, so refunds decided at the same time are counted together. When the refund of all goods of a cash-on-delivery order is decided before the order is counted, its later completion SHALL NOT count it. The count SHALL never go below 0, and each order SHALL be added at most once and subtracted at most once per listing.
 
 #### Scenario: Payment adds the order quantity
 
@@ -26,7 +26,7 @@ The system SHALL keep, per listing, a `sold_count` equal to the total quantity o
 #### Scenario: Refunded return subtracts the order quantity
 
 - **GIVEN** a PAID order O with 2 units of L, `sold_count` 5, and an APPROVED return of O for the value of its goods
-- **WHEN** the return moves to REFUNDED
+- **WHEN** the return moves to REFUND_DECIDED
 - **THEN** `sold_count` for L is 3
 - **VERIFIED BY**: `contexts/ordering/order/internal/app/wiring_test.go` `TestRunRefundingAReturnPublishesTheReducedSoldCount`, `contexts/ordering/order/internal/store/listing_sales_test.go` `TestListingSales_RefundedReturnSubtractsOrderQuantity`
 
@@ -81,42 +81,42 @@ The system SHALL keep, per listing, a `sold_count` equal to the total quantity o
 #### Scenario: A partial refund keeps the sold count
 
 - **GIVEN** a PAID order O with 2 units of L, total 120 with 20 shipping, and two APPROVED returns of 60 and 40
-- **WHEN** the return of 60 moves to REFUNDED, and then the return of 40
+- **WHEN** the return of 60 moves to REFUND_DECIDED, and then the return of 40
 - **THEN** `sold_count` for L is unchanged and no `ListingSalesChanged` row is written after the first, and it drops by 2 after the second
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/listing_sales_partial_refund_test.go` `TestListingSales_PartialRefundKeepsTheCountUntilTheGoodsAreRefunded`
 
 #### Scenario: Concurrent partial refunds subtract once
 
 - **GIVEN** a PAID order O with 2 units of L whose two APPROVED returns together cover its goods
-- **WHEN** both returns move to REFUNDED at the same time
+- **WHEN** both returns move to REFUND_DECIDED at the same time
 - **THEN** `sold_count` for L drops by 2 exactly once
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/listing_sales_partial_refund_test.go` `TestListingSales_ConcurrentPartialRefundsReverseTheCountOnce`
 
 #### Scenario: Return endings: Settling a counted cash-on-delivery return subtracts the order quantity
 
 - **GIVEN** a COMPLETED cash-on-delivery order O with 2 units of L, counted, and an APPROVED return of O for the value of its goods
-- **WHEN** the return moves to SETTLED_OUTSIDE
+- **WHEN** the return moves to REFUND_DECIDED
 - **THEN** `sold_count` for L drops by 2
-- **VERIFIED BY**: `contexts/ordering/order/internal/store/cod_sales_test.go` `TestCodSales_SettledOutsideAfterCompletionIsReversed`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/cod_sales_test.go` `TestCodSales_DecidedAfterCompletionIsReversed`
 
 #### Scenario: Return endings: A return settled before completion is never counted
 
 - **GIVEN** a SHIPPED cash-on-delivery order O with 2 units of L and `sold_count` 0, whose APPROVED return covers its goods
-- **WHEN** the return moves to SETTLED_OUTSIDE and O is then completed
+- **WHEN** the return moves to REFUND_DECIDED and O is then completed
 - **THEN** `sold_count` for L stays 0 and no `ListingSalesChanged` row is written
-- **VERIFIED BY**: `contexts/ordering/order/internal/store/cod_sales_test.go` `TestCodSales_SettledOutsideBeforeCompletionIsNeverCounted`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/cod_sales_test.go` `TestCodSales_DecidedBeforeCompletionIsNeverCounted`
 
 #### Scenario: Return endings: A partial settlement keeps the sold count
 
-- **WHEN** a return below the value of the goods moves to SETTLED_OUTSIDE, before or after O is completed
+- **WHEN** a return below the value of the goods moves to REFUND_DECIDED, before or after O is completed
 - **THEN** O still counts its 2 units of L once completed
-- **VERIFIED BY**: `contexts/ordering/order/internal/store/cod_sales_test.go` `TestCodSales_PartialSettlementKeepsTheCount`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/cod_sales_test.go` `TestCodSales_PartialRefundKeepsTheCount`
 
 #### Scenario: Return endings: Settling and completing at the same time never leaves a count
 
-- **WHEN** the settlement of the whole return and the completion of O run at the same time
+- **WHEN** the decision of the whole return and the completion of O run at the same time
 - **THEN** `sold_count` for L ends at 0
-- **VERIFIED BY**: `contexts/ordering/order/internal/store/cod_sales_test.go` `TestCodSales_SettlementRacingCompletionEndsAtZero`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/cod_sales_test.go` `TestCodSales_DecisionRacingCompletionEndsAtZero`
 
 ### Requirement: Sales changes are published as absolute values
 

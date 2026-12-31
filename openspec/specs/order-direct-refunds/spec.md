@@ -8,7 +8,7 @@ Defines how `order` records a refund that a seller or an admin made directly on 
 ### Requirement: A direct refund is recorded on the order once
 
 `order` SHALL consume `PaymentRefunded` with source `SELLER_OR_ADMIN` and, under the order row lock and in one transaction, store the refund key, add the amount to
-`orders.direct_refunded_amount` and write one `OrderRefundRecorded` to `order.events`. A refund key that is stored already SHALL change
+`orders.direct_refunded_amount`, count it as undone (`undo-record`) and write one `OrderRefundRecorded` to `order.events`. A refund key that is stored already SHALL change
 nothing. Refunds with another source SHALL be acknowledged without a change, because the order service started them. A refund without an order id, a
 refund key or a positive amount, and a refund of an unknown order, SHALL be parked.
 

@@ -55,6 +55,6 @@ Order: 1 to 4 in `order`, one after another; then 5, 6 and 7 can run side by sid
 
 ## 9. Proof
 
-- [ ] 9.1 `make check UNIT=order` and `make check UNIT=payment` with no skipped test. They need Docker: run them when the disk has room, and before the merge
+- [x] 9.1 `make check UNIT=contexts/ordering/order` and `make check UNIT=contexts/payment/payment` with no skipped test
 - [x] 9.2 `npm run check` in the three apps and `packages/web`; `PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
 - [ ] 9.3 On `dev`: the six features of the table "e2e" and `payment/xu_refunds.feature`, `order/direct_refund.feature`, `payment/psc_commission.feature`, `payment/plp_refund_deduction.feature`
