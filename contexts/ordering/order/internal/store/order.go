@@ -12,7 +12,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
@@ -108,13 +110,14 @@ type Order struct {
 	FlashReleaseOwed       bool
 	XuAmount               int64
 	XuReleaseOwed          bool
-	DirectRefundedAmount   int64
-	GoodsPaid              int64
-	ShippingPaid           int64
-	UndoneGoods            int64
-	UndoneShipping         int64
-	ShipFromProvince       int32
-	EstimatedDeliveryAt    *time.Time
+	// DirectRefundedAmount is the sum of the goodwill refunds of the order, for display only.
+	DirectRefundedAmount int64
+	GoodsPaid            int64
+	ShippingPaid         int64
+	UndoneGoods          int64
+	UndoneShipping       int64
+	ShipFromProvince     int32
+	EstimatedDeliveryAt  *time.Time
 	// CompletedBy is the orderv1.CompletedBy of the write that won the move to
 	// Completed; it is set on the row that write returns and is not persisted.
 	CompletedBy int32
@@ -155,6 +158,17 @@ type OrderRepository interface {
 	ClearFlashReleaseOwed(ctx context.Context, id string) error
 	ListXuReleaseOwed(ctx context.Context, cancelledBefore time.Time, after OwedReleaseCursor, limit int) ([]Order, error)
 	ClearXuReleaseOwed(ctx context.Context, id string) error
+}
+
+func (o Order) GoodsAmount() int64 { return goodsAmount(o.Value(), o.ShippingFee) }
+
+func (o Order) Value() int64 { return o.TotalAmount + o.XuAmount }
+
+func goodsAmount(value, shipping int64) int64 {
+	if value > shipping {
+		return value - shipping
+	}
+	return value
 }
 
 // ReminderOutboxBuilder turns an order that has just been stamped as reminded
@@ -235,7 +249,6 @@ type orderRepoConfig struct {
 	completedOutbox    CompletedOutboxBuilder
 	listingSalesOutbox ListingSalesOutboxBuilder
 	shippedOutbox      ShipmentOutboxBuilder
-	directRefundOutbox DirectRefundOutboxBuilder
 
 	autoCompleteAfter, returnWindow, shipByAfter time.Duration
 }
@@ -278,7 +291,6 @@ type PostgresOrderRepository struct {
 	completedOutbox    CompletedOutboxBuilder
 	listingSalesOutbox ListingSalesOutboxBuilder
 	shippedOutbox      ShipmentOutboxBuilder
-	directRefundOutbox DirectRefundOutboxBuilder
 
 	autoCompleteAfter, returnWindow, shipByAfter time.Duration
 }
@@ -287,14 +299,14 @@ func NewPostgresOrderRepository(pool *pgxpool.Pool, ob *outbox.Store, opts ...Or
 	cfg := newOrderRepoConfig(opts)
 	return &PostgresOrderRepository{
 		pool: pool, outbox: ob, paidOutbox: cfg.paidOutbox, cancelledOutbox: cfg.cancelledOutbox, undoOutbox: cfg.undoOutbox, placedOutbox: cfg.placedOutbox, reminderOutbox: cfg.reminderOutbox, shipReminderOutbox: cfg.shipReminderOutbox,
-		completedOutbox: cfg.completedOutbox, listingSalesOutbox: cfg.listingSalesOutbox, shippedOutbox: cfg.shippedOutbox, directRefundOutbox: cfg.directRefundOutbox, autoCompleteAfter: cfg.autoCompleteAfter, returnWindow: cfg.returnWindow, shipByAfter: cfg.shipByAfter,
+		completedOutbox: cfg.completedOutbox, listingSalesOutbox: cfg.listingSalesOutbox, shippedOutbox: cfg.shippedOutbox, autoCompleteAfter: cfg.autoCompleteAfter, returnWindow: cfg.returnWindow, shipByAfter: cfg.shipByAfter,
 	}
 }
 
-const (
-	orderColumns     = `id, buyer_id, seller_id, status, total_amount, currency, shipping_address, tracking_number, created_at, updated_at, shipping_fee, items_subtotal, payment_method, voucher_code, discount_amount, paid_at, payment_due_at, cancel_reason, payment_reminder_sent_at, shipped_at, auto_complete_at, completed_at, return_window_ends_at, ship_by, checkout_id, platform_voucher_code, platform_discount_amount, voucher_settle_state, flash_release_owed, ship_reminder_sent_at, xu_amount, xu_release_owed, direct_refunded_amount, shop_id, ship_from_province, estimated_delivery_at, goods_paid, shipping_paid, undone_goods, undone_shipping`
-	orderItemColumns = `id, order_id, listing_id, variant_id, title, variant_name, quantity, unit_price, image_url, bundle_id, bundle_discount`
-)
+const orderItemColumns = `id, order_id, listing_id, variant_id, title, variant_name, quantity, unit_price, image_url, bundle_id, bundle_discount`
+
+var orderColumns = `id, buyer_id, seller_id, status, total_amount, currency, shipping_address, tracking_number, created_at, updated_at, shipping_fee, items_subtotal, payment_method, voucher_code, discount_amount, paid_at, payment_due_at, cancel_reason, payment_reminder_sent_at, shipped_at, auto_complete_at, completed_at, return_window_ends_at, ship_by, checkout_id, platform_voucher_code, platform_discount_amount, voucher_settle_state, flash_release_owed, ship_reminder_sent_at, xu_amount, xu_release_owed, (SELECT COALESCE(SUM(u.value), 0)::BIGINT FROM order_undos u WHERE u.order_id = orders.id AND u.kind = '` +
+	enumtext.Of(orderv1.UndoKind_UNDO_KIND_GOODWILL) + `'), shop_id, ship_from_province, estimated_delivery_at, goods_paid, shipping_paid, undone_goods, undone_shipping`
 
 func scanOrder(row pgx.Row, o *Order) error {
 	var addrRaw []byte
@@ -398,7 +410,7 @@ func loadOrderItems(ctx context.Context, q rowQuerier, orderID string) ([]OrderI
 }
 
 func (r *PostgresOrderRepository) GetOrder(ctx context.Context, id string) (Order, error) {
-	const q = `SELECT ` + orderColumns + ` FROM orders WHERE id = $1`
+	q := `SELECT ` + orderColumns + ` FROM orders WHERE id = $1`
 	var o Order
 	if err := scanOrder(r.pool.QueryRow(ctx, q, id), &o); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) || errors.Is(err, sql.ErrNoRows) {
@@ -457,7 +469,7 @@ func (r *PostgresOrderRepository) ListOrdersByCheckout(ctx context.Context, chec
 	if checkoutID == "" {
 		return nil, nil
 	}
-	const q = `SELECT ` + orderColumns + ` FROM orders WHERE checkout_id = $1 ORDER BY created_at, id`
+	q := `SELECT ` + orderColumns + ` FROM orders WHERE checkout_id = $1 ORDER BY created_at, id`
 	rows, err := r.pool.Query(ctx, q, checkoutID)
 	if err != nil {
 		return nil, fmt.Errorf("list orders by checkout: %w", err)

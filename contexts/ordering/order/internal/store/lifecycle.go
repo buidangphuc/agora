@@ -22,7 +22,7 @@ type VoucherSettleCursor struct {
 }
 
 func (r *PostgresOrderRepository) ListVoucherUnsettled(ctx context.Context, after VoucherSettleCursor, limit int) ([]Order, error) {
-	const q = `SELECT ` + orderColumns + ` FROM orders
+	q := `SELECT ` + orderColumns + ` FROM orders
 		WHERE voucher_settle_state <> 0 AND (updated_at, id) > ($1, $2)
 		ORDER BY updated_at, id LIMIT $3`
 	rows, err := r.pool.Query(ctx, q, after.UpdatedAt, after.ID, limit)
@@ -103,11 +103,11 @@ func (r *PostgresOrderRepository) clearOwed(ctx context.Context, column, id stri
 }
 
 func (r *PostgresOrderRepository) ListAutoCompletable(ctx context.Context, now time.Time, limit int) ([]Order, error) {
-	const q = `SELECT ` + orderColumns + ` FROM orders o
-		WHERE o.status = $1 AND o.auto_complete_at IS NOT NULL AND o.auto_complete_at <= $2
-		  AND NOT EXISTS (SELECT 1 FROM order_returns r WHERE r.order_id = o.id
-		                  AND (r.status = $3 OR (r.status = $4 AND o.paid_at IS NOT NULL)))
-		ORDER BY o.auto_complete_at, o.id LIMIT $5`
+	q := `SELECT ` + orderColumns + ` FROM orders
+		WHERE status = $1 AND auto_complete_at IS NOT NULL AND auto_complete_at <= $2
+		  AND NOT EXISTS (SELECT 1 FROM order_returns r WHERE r.order_id = orders.id
+		                  AND (r.status = $3 OR (r.status = $4 AND orders.paid_at IS NOT NULL)))
+		ORDER BY auto_complete_at, id LIMIT $5`
 	rows, err := r.pool.Query(ctx, q, int32(OrderStatusShipped), now, int32(ReturnStatusPending), int32(ReturnStatusApproved), limit)
 	if err != nil {
 		return nil, fmt.Errorf("list auto-completable orders: %w", err)
@@ -125,7 +125,7 @@ func (r *PostgresOrderRepository) ListAutoCompletable(ctx context.Context, now t
 }
 
 func (r *PostgresOrderRepository) FindReminderDue(ctx context.Context, now time.Time, before time.Duration, limit int) ([]Order, error) {
-	const q = `SELECT ` + orderColumns + ` FROM orders
+	q := `SELECT ` + orderColumns + ` FROM orders
 		WHERE status = $1 AND payment_method <> $2 AND total_amount > 0 AND payment_due_at IS NOT NULL
 		  AND payment_reminder_sent_at IS NULL
 		  AND payment_due_at - make_interval(secs => $3) <= $4 AND payment_due_at > $4
@@ -148,7 +148,7 @@ func (r *PostgresOrderRepository) FindReminderDue(ctx context.Context, now time.
 }
 
 func (r *PostgresOrderRepository) FindExpired(ctx context.Context, now time.Time, limit int) ([]Order, error) {
-	const q = `SELECT ` + orderColumns + ` FROM orders
+	q := `SELECT ` + orderColumns + ` FROM orders
 		WHERE status = $1 AND payment_method <> $2 AND payment_due_at IS NOT NULL AND payment_due_at < $3
 		ORDER BY payment_due_at, id LIMIT $4`
 	rows, err := r.pool.Query(ctx, q, int32(OrderStatusPending), CodPaymentMethod, now, limit)
@@ -173,7 +173,7 @@ func (r *PostgresOrderRepository) MarkReminderSent(ctx context.Context, id strin
 		return Order{}, fmt.Errorf("begin tx: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	const q = `UPDATE orders SET payment_reminder_sent_at = $2
+	q := `UPDATE orders SET payment_reminder_sent_at = $2
 		WHERE id = $1 AND status = $3 AND payment_reminder_sent_at IS NULL
 		RETURNING ` + orderColumns
 	var o Order

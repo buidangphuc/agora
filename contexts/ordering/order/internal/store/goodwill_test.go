@@ -115,8 +115,8 @@ func TestAFullRefundBeforeShippingIsRefused(t *testing.T) {
 	if _, err := r.goodwill(o.ID, "rest", 97000, 0); !errors.Is(err, store.ErrCancelInstead) {
 		t.Fatalf("the last goods: %v", err)
 	}
-	if r.undone(o.ID) != 300000 || len(r.decided) != 1 {
-		t.Fatalf("%d undone, %d events", r.undone(o.ID), len(r.decided))
+	if n := countRows(t, r.pool, `SELECT count(*) FROM order_outbox_events WHERE event_type = 'UndoDecided'`); n != 1 || r.undone(o.ID) != 300000 {
+		t.Fatalf("%d undone, %d events", r.undone(o.ID), n)
 	}
 	r.mustGoodwill(o.ID, "fee", 0, 32000)
 	r.ship(o)
@@ -319,14 +319,13 @@ func TestAFailedGoodwillRefundLeavesTheOrderUnchanged(t *testing.T) {
 		r.wantNothingUndone(o.ID)
 	}
 	r.fail = false
-	mustExec(t, r.pool, `ALTER TABLE order_outbox_events RENAME TO order_outbox_events_gone`)
+	r.emptyRow = true
 	for _, o := range []store.Order{online, cash} {
 		if _, err := r.goodwill(o.ID, uid("k"), 1000, 0); err == nil {
 			t.Fatal("a refund without its enqueue succeeded")
 		}
 		r.wantNothingUndone(o.ID)
 	}
-	mustExec(t, r.pool, `ALTER TABLE order_outbox_events_gone RENAME TO order_outbox_events`)
 	if n := countRows(t, r.pool, `SELECT count(*) FROM order_returns`); n != 0 {
 		t.Fatalf("%d claims", n)
 	}

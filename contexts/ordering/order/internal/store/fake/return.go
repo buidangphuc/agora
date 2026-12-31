@@ -18,11 +18,13 @@ type InMemoryReturnRepository struct {
 	autoApproveAfter time.Duration
 	autoRefundAfter  time.Duration
 	orderSource      store.OrderRepository
+	goodwill         map[string]store.Undo
 }
 
 func NewInMemoryReturnRepository(opts ...store.ReturnRepoOption) *InMemoryReturnRepository {
 	return &InMemoryReturnRepository{
 		returns:          make(map[string]store.OrderReturn),
+		goodwill:         make(map[string]store.Undo),
 		autoApproveAfter: store.ResolveReturnAutoApproveAfter(opts...),
 		autoRefundAfter:  store.ResolveReturnAutoRefundAfter(opts...),
 	}
@@ -198,7 +200,7 @@ func (r *InMemoryReturnRepository) RuleReturn(ctx context.Context, id string) (s
 			o.FillPaid()
 			reservedGoods, reservedShipping := r.reserved(ret.OrderID, id)
 			goodsLeft := o.GoodsPaid - o.UndoneGoods
-			if _, err := store.ReturnRemainder(ret.RefundAmount, goodsLeft+o.ShippingPaid-o.UndoneShipping, reservedGoods+reservedShipping); err != nil {
+			if _, err := store.ReturnRemainder(0, goodsLeft+o.ShippingPaid-o.UndoneShipping, reservedGoods+reservedShipping); err != nil {
 				return store.OrderReturn{}, false, err
 			}
 			ret.GoodsAmount, ret.ShippingAmount = store.SplitClaim(ret.RefundAmount, goodsLeft-reservedGoods)
@@ -217,7 +219,8 @@ func (r *InMemoryReturnRepository) decide(ctx context.Context, before store.Orde
 		}
 		o.FillPaid()
 		reservedGoods, reservedShipping := r.reserved(before.OrderID, before.ID)
-		d, err := store.PlanUndo(o, store.UndoAsk{Actor: actor, Return: &before}, reservedGoods, reservedShipping)
+		d, err := store.PlanUndo(o, store.UndoAsk{Actor: actor, Return: &before},
+			store.Before{ReservedGoods: reservedGoods, ReservedShipping: reservedShipping, GoodsClosed: r.goodsClosed(o.ID)})
 		if err != nil {
 			return store.OrderReturn{}, err
 		}
@@ -228,6 +231,66 @@ func (r *InMemoryReturnRepository) decide(ctx context.Context, before store.Orde
 	}
 	before.Undo = undo
 	return r.move(before, store.ReturnStatusRefundDecided), nil
+}
+
+func (r *InMemoryReturnRepository) goodsClosed(orderID string) bool {
+	for _, u := range r.goodwill {
+		if u.OrderID == orderID && u.AllGoodsUndone {
+			return true
+		}
+	}
+	for _, ret := range r.returns {
+		if ret.OrderID == orderID && ret.Undo != nil && ret.Undo.AllGoodsUndone {
+			return true
+		}
+	}
+	return false
+}
+
+func (r *InMemoryReturnRepository) RefundGoodwill(ctx context.Context, orderID string, actor orderv1.UndoActor, g store.Goodwill, _ time.Time) (store.Undo, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.orderSource == nil {
+		return store.Undo{}, store.ErrOrderNotFound
+	}
+	o, err := r.orderSource.GetOrder(ctx, orderID)
+	if err != nil {
+		return store.Undo{}, err
+	}
+	o.FillPaid()
+	if applied, ok := r.goodwill[g.UndoID()]; ok {
+		if g.Repeats(applied, o.ID) {
+			return applied, nil
+		}
+		return store.Undo{}, store.ErrRefundIDTaken
+	}
+	reservedGoods, reservedShipping := r.reserved(o.ID, "")
+	if err := store.CheckGoodwill(o, g, reservedGoods, reservedShipping); err != nil {
+		return store.Undo{}, err
+	}
+	ask := store.UndoAsk{Actor: actor, Goodwill: &g}
+	if o.PaidAt == nil {
+		claim := g.Claim(o)
+		ask.Return = &claim
+	}
+	d, err := store.PlanUndo(o, ask, store.Before{ReservedGoods: reservedGoods, ReservedShipping: reservedShipping, GoodsClosed: r.goodsClosed(o.ID)})
+	if err != nil {
+		return store.Undo{}, err
+	}
+	if store.LeavesNothingToShip(o, d) {
+		return store.Undo{}, store.ErrCancelInstead
+	}
+	u := d.Undo
+	if ask.Return != nil {
+		claim := *ask.Return
+		claim.Undo = &u
+		r.returns[claim.ID] = claim
+	}
+	r.goodwill[u.ID] = u
+	if src, ok := r.orderSource.(interface{ AddUndone(string, int64, int64) }); ok {
+		src.AddUndone(o.ID, u.Goods, u.Shipping)
+	}
+	return u, nil
 }
 
 func (r *InMemoryReturnRepository) ReportCashPaid(_ context.Context, id string) (store.OrderReturn, error) {

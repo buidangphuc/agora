@@ -64,6 +64,7 @@ type OrderReturn struct {
 	GoodsAmount    int64
 	ShippingAmount int64
 	Undo           *Undo
+	Kind           orderv1.ReturnKind
 }
 
 type ReturnRepository interface {
@@ -91,6 +92,9 @@ type ReturnRepository interface {
 	TransitionReturn(ctx context.Context, id string, from, to ReturnStatus) (OrderReturn, error)
 	// RefundReturn decides the refund of an APPROVED return, with its undo and events.
 	RefundReturn(ctx context.Context, id string, actor orderv1.UndoActor) (OrderReturn, error)
+	// RefundGoodwill gives money of an order back without a request, as one undo under the lock of the order row. A
+	// repeated refund id answers the stored undo.
+	RefundGoodwill(ctx context.Context, orderID string, actor orderv1.UndoActor, g Goodwill, now time.Time) (Undo, error)
 	// RuleReturn decides the refund of a PENDING, APPROVED or REJECTED return for a ruling.
 	// It returns false for a return whose refund is decided already.
 	RuleReturn(ctx context.Context, id string) (OrderReturn, bool, error)
@@ -102,8 +106,8 @@ type ReturnRepository interface {
 // ReturnRefund is a return whose refund was just decided, with the sale it
 // refunds. Return is the row the compare-and-set returned (its RefundAmount is the
 // stored amount and its UpdatedAt the transition time). GoodsAmount is what the buyer
-// paid in money and xu without shipping; CumulativeRefunded sums the order's refunded returns, this
-// one included, and its direct refunds.
+// paid in money and xu without shipping; CumulativeRefunded is what is undone of the order, this
+// return included.
 type ReturnRefund struct {
 	Return             OrderReturn
 	Currency           string
@@ -225,18 +229,19 @@ func NewPostgresReturnRepository(pool *pgxpool.Pool, ob *outbox.Store, opts ...R
 }
 
 const (
-	returnColumns = `id, order_id, buyer_id, seller_id, reason, refund_amount, status, created_at, updated_at, auto_approve_at, auto_refund_at, status_changed_at, reason_code, goods_amount, shipping_amount`
+	returnColumns = `id, order_id, buyer_id, seller_id, reason, refund_amount, status, created_at, updated_at, auto_approve_at, auto_refund_at, status_changed_at, reason_code, goods_amount, shipping_amount, kind`
 )
 
 func scanReturn(row pgx.Row, r *OrderReturn) error {
 	var statusInt int32
-	var code string
+	var code, kind string
 	if err := row.Scan(&r.ID, &r.OrderID, &r.BuyerID, &r.SellerID, &r.Reason, &r.RefundAmount, &statusInt, &r.CreatedAt, &r.UpdatedAt, &r.AutoApproveAt, &r.AutoRefundAt, &r.StatusChangedAt,
-		&code, &r.GoodsAmount, &r.ShippingAmount); err != nil {
+		&code, &r.GoodsAmount, &r.ShippingAmount, &kind); err != nil {
 		return err
 	}
 	r.ReasonCode, _ = enumtext.Parse[orderv1.ReturnReason](code)
 	r.Status = ReturnStatus(statusInt)
+	r.Kind, _ = enumtext.Parse[orderv1.ReturnKind](kind)
 	return nil
 }
 
@@ -246,6 +251,9 @@ func PrepareReturn(ret *OrderReturn, autoApproveAfter time.Duration) {
 	}
 	if ret.Status == 0 {
 		ret.Status = ReturnStatusPending
+	}
+	if ret.Kind == orderv1.ReturnKind_RETURN_KIND_UNSPECIFIED {
+		ret.Kind = orderv1.ReturnKind_RETURN_KIND_GOODS
 	}
 	ret.CreatedAt = time.Now()
 	ret.UpdatedAt = ret.CreatedAt
@@ -257,12 +265,12 @@ func PrepareReturn(ret *OrderReturn, autoApproveAfter time.Duration) {
 }
 
 const insertReturnSQL = `INSERT INTO order_returns (` + returnColumns + `)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`
 
 func insertReturnArgs(ret OrderReturn) []any {
 	return []any{
 		ret.ID, ret.OrderID, ret.BuyerID, ret.SellerID, ret.Reason, ret.RefundAmount, int32(ret.Status), ret.CreatedAt, ret.UpdatedAt,
-		ret.AutoApproveAt, ret.AutoRefundAt, ret.StatusChangedAt, enumtext.Of(ret.ReasonCode), ret.GoodsAmount, ret.ShippingAmount,
+		ret.AutoApproveAt, ret.AutoRefundAt, ret.StatusChangedAt, enumtext.Of(ret.ReasonCode), ret.GoodsAmount, ret.ShippingAmount, enumtext.Of(ret.Kind),
 	}
 }
 
@@ -556,7 +564,7 @@ func (r *PostgresReturnRepository) RuleReturn(ctx context.Context, id string) (O
 		}
 		goodsLeft := o.GoodsPaid - o.UndoneGoods
 		left := goodsLeft + o.ShippingPaid - o.UndoneShipping
-		if _, err := ReturnRemainder(ret.RefundAmount, left, reservedGoods+reservedShipping); err != nil {
+		if _, err := ReturnRemainder(0, left, reservedGoods+reservedShipping); err != nil {
 			return OrderReturn{}, false, err
 		}
 		ret.GoodsAmount, ret.ShippingAmount = SplitClaim(ret.RefundAmount, goodsLeft-reservedGoods)
@@ -597,25 +605,26 @@ func (r *PostgresReturnRepository) decideRefund(ctx context.Context, tx pgx.Tx, 
 		}
 	}
 	if r.listingSalesOutbox != nil && d.Undo.AllGoodsUndone {
-		if o.PaidAt == nil {
-			if err := excludeUncountedSales(ctx, tx, o.ID); err != nil {
-				return OrderReturn{}, err
-			}
-		}
-		if err := reverseOrderSales(ctx, tx, r.outbox, r.listingSalesOutbox, o.ID); err != nil {
+		if err := r.reverseSales(ctx, tx, o); err != nil {
 			return OrderReturn{}, err
 		}
 	}
 	return ret, nil
 }
 
+// reverseSales takes the sales of an order whose goods are all undone off the sold count.
+func (r *PostgresReturnRepository) reverseSales(ctx context.Context, tx pgx.Tx, o Order) error {
+	if o.PaidAt == nil {
+		if err := excludeUncountedSales(ctx, tx, o.ID); err != nil {
+			return err
+		}
+	}
+	return reverseOrderSales(ctx, tx, r.outbox, r.listingSalesOutbox, o.ID)
+}
+
 func (r *PostgresReturnRepository) enqueueRefunded(ctx context.Context, tx pgx.Tx, o Order, ret OrderReturn) error {
 	if r.refundedOutbox == nil || o.PaidAt == nil {
 		return nil
-	}
-	returned, err := settledReturns(ctx, tx, o.ID)
-	if err != nil {
-		return err
 	}
 	row, err := r.refundedOutbox(ReturnRefund{
 		Return:             ret,
@@ -623,7 +632,7 @@ func (r *PostgresReturnRepository) enqueueRefunded(ctx context.Context, tx pgx.T
 		PaidAt:             *o.PaidAt,
 		Items:              o.Items,
 		GoodsAmount:        o.GoodsAmount(),
-		CumulativeRefunded: returned + o.DirectRefundedAmount,
+		CumulativeRefunded: o.UndoneGoods + o.UndoneShipping + ret.Undo.Value,
 		OrderTotal:         o.TotalAmount,
 		OrderXu:            o.XuAmount,
 	})

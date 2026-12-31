@@ -244,3 +244,40 @@ func TestTheUndoMigrationFillsWhatWasPaidAndReverses(t *testing.T) {
 		t.Fatal("the return of a cash order is not settled outside again")
 	}
 }
+
+func TestTheGoodwillMigrationChecksItsRowsAndReverses(t *testing.T) {
+	url := testkit.EmptyDB(t).Owner
+	pool := openPool(t, url)
+	dir := testkit.UnitMigrations(t)
+	if err := migrate.Up(t.Context(), url, os.DirFS(dir)); err != nil {
+		t.Fatalf("migrate up: %v", err)
+	}
+	insertPlainOrder(t, pool, "o1")
+	insert := func(id, note, channel, state string) error {
+		_, err := pool.Exec(t.Context(), `INSERT INTO order_undos (id, order_id, seq, kind, actor, channel, before_value, value, goods_value,
+			shipping_value, money, xu, platform_voucher, all_goods_undone, money_state, money_state_at, decided_at, note)
+			VALUES ($1, 'o1', 1, 'goodwill', 'seller', $3, 0, 1, 1, 0, 1, 0, 0, false, $4, now(), now(), $2)`, id, note, channel, state)
+		return err
+	}
+	for name, err := range map[string]error{
+		"no note":               insert("rpc:a", "", "provider", "to_send"),
+		"no refund id":          insert("rpc:", "late", "provider", "to_send"),
+		"cash without a claim":  insert("rpc:a", "late", "seller_cash", "seller_owes"),
+		"never collected money": insert("rpc:a", "late", "none", "not_collected"),
+	} {
+		if err == nil {
+			t.Errorf("%s was accepted", name)
+		}
+	}
+	if err := insert("rpc:a", "late", "provider", "to_send"); err != nil {
+		t.Fatal(err)
+	}
+	down, err := os.ReadFile(filepath.Join(dir, "0008_goodwill_refunds.down.sql"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustExec(t, pool, string(down))
+	if n := countRows(t, pool, `SELECT count(*) FROM orders WHERE direct_refunded_amount = 0`); n != 1 {
+		t.Fatal("the direct refunds of an order are not back")
+	}
+}

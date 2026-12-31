@@ -20,9 +20,11 @@ import (
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
+// amount is the stored claim; given is what counts against the order, less than amount after a cut ruling.
 type modelReturn struct {
 	amount int64
 	status store.ReturnStatus
+	given  int64
 }
 
 type returnModel struct {
@@ -38,7 +40,7 @@ func (m returnModel) claimed() int64 {
 	var sum int64
 	for _, r := range m.returns {
 		if r.status != store.ReturnStatusRejected {
-			sum += r.amount
+			sum += r.given
 		}
 	}
 	return sum
@@ -62,9 +64,9 @@ func (s returnStep) onModel(m returnModel) error {
 		case s.amount == 0 && left == 0:
 			return store.ErrNoReturnableRemainder
 		case s.amount == 0:
-			m.returns[s.id] = modelReturn{left, store.ReturnStatusPending}
+			m.returns[s.id] = modelReturn{left, store.ReturnStatusPending, left}
 		default:
-			m.returns[s.id] = modelReturn{s.amount, store.ReturnStatusPending}
+			m.returns[s.id] = modelReturn{s.amount, store.ReturnStatusPending, s.amount}
 		}
 		return nil
 	case "rule":
@@ -73,10 +75,14 @@ func (s returnStep) onModel(m returnModel) error {
 			return store.ErrReturnNotFound
 		case r.status == store.ReturnStatusRefundDecided:
 			return store.ErrReturnStatusConflict
-		case r.status == store.ReturnStatusRejected && r.amount > left:
-			return store.ErrReturnExceedsRemainder
+		case r.status == store.ReturnStatusRejected && left == 0:
+			return store.ErrNoReturnableRemainder
 		}
-		m.returns[s.id] = modelReturn{r.amount, store.ReturnStatusRefundDecided}
+		given := r.given
+		if r.status == store.ReturnStatusRejected {
+			given = min(r.amount, left)
+		}
+		m.returns[s.id] = modelReturn{r.amount, store.ReturnStatusRefundDecided, given}
 		return nil
 	}
 	if !known {
@@ -85,7 +91,7 @@ func (s returnStep) onModel(m returnModel) error {
 	if r.status != s.from {
 		return store.ErrReturnStatusConflict
 	}
-	m.returns[s.id] = modelReturn{r.amount, s.to}
+	m.returns[s.id] = modelReturn{r.amount, s.to, r.given}
 	return nil
 }
 
@@ -148,7 +154,11 @@ func storedReturns(ctx context.Context, t *rapid.T, returns *store.PostgresRetur
 	}
 	got := map[string]modelReturn{}
 	for _, r := range list {
-		got[r.ID] = modelReturn{r.RefundAmount, r.Status}
+		given := r.RefundAmount
+		if r.Undo != nil {
+			given = r.Undo.Value
+		}
+		got[r.ID] = modelReturn{r.RefundAmount, r.Status, given}
 	}
 	return got
 }

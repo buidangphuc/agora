@@ -35,6 +35,4 @@ const ReturnSettledOutsideEventType = "platform.order.v1.ReturnSettledOutside"
 
 const CodPlatformShareReversedEventType = "platform.order.v1.CodPlatformShareReversed"
 
-const OrderRefundRecordedEventType = "platform.order.v1.OrderRefundRecorded"
-
 const UndoDecidedEventType = "platform.order.v1.UndoDecided"

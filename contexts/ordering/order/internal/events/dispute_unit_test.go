@@ -64,7 +64,7 @@ func TestDisputeRulingIsAcknowledgedParkedOrRetried(t *testing.T) {
 		},
 		{
 			name: "a rejected return that no longer fits is parked", eventID: "evt-1", status: store.ReturnStatusRejected,
-			returns: scriptedReturns{ruleErr: store.ErrReturnExceedsRemainder},
+			returns: scriptedReturns{ruleErr: store.ErrNoReturnableRemainder},
 			want:    parked, returnReads: 1, audits: 1, moves: []string{"rule"},
 		},
 		{

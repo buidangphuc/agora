@@ -6,7 +6,6 @@ import (
 	"slices"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -22,9 +21,10 @@ type undoRig struct {
 	orders  *store.PostgresOrderRepository
 	returns *store.PostgresReturnRepository
 
-	mu      sync.Mutex
-	decided []store.DecidedUndo
-	fail    bool
+	mu       sync.Mutex
+	decided  []store.DecidedUndo
+	fail     bool
+	emptyRow bool
 }
 
 func newUndoRig(t *testing.T) *undoRig {
@@ -37,6 +37,9 @@ func newUndoRig(t *testing.T) *undoRig {
 			return outbox.Row{}, errors.New("boom")
 		}
 		r.decided = append(r.decided, d)
+		if r.emptyRow {
+			return outbox.Row{}, nil
+		}
 		return undoRow("UndoDecided", d.Undo.ID, d.Order.ID), nil
 	}
 	ob := newOutbox(t, r.pool)

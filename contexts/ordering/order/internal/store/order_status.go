@@ -91,7 +91,7 @@ func (r *PostgresOrderRepository) ShipOrder(ctx context.Context, id string, allo
 func (r *PostgresOrderRepository) updateStatusTx(ctx context.Context, tx pgx.Tx, id string, to OrderStatus, allowedFrom []OrderStatus, trackingNumber string, cfg statusConfig, ship *Shipment) (Order, error) {
 	// The status condition is decided by this UPDATE itself (row lock), never by
 	// an earlier read. paid_at is recorded by the move to Paid and nothing else.
-	const q = `UPDATE orders SET status = $2, updated_at = now(),
+	q := `UPDATE orders SET status = $2, updated_at = now(),
 			tracking_number = CASE WHEN $4 <> '' THEN $4 ELSE tracking_number END,
 			paid_at = CASE WHEN $2 = 2 THEN now() ELSE paid_at END,
 			cancel_reason = CASE WHEN $2 = 5 THEN $5::int ELSE cancel_reason END,

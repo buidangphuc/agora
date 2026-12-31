@@ -57,9 +57,6 @@ func BuildCancelledOutboxRow(order store.Order) (outbox.Row, error) {
 		PaidAt:         paidAt,
 		XuAmount:       order.XuAmount,
 	}
-	if order.DirectRefundedAmount > 0 {
-		event.GoodsAmount, event.RefundedAmount = order.GoodsAmount(), order.DirectRefundedAmount
-	}
 	payload, err := proto.Marshal(event)
 	if err != nil {
 		return outbox.Row{}, fmt.Errorf("marshal OrderCancelled: %w", err)

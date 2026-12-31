@@ -23,13 +23,16 @@ func PartsOfReturn(ret store.OrderReturn, o store.Order, all []store.OrderReturn
 	if o.PaidAt != nil {
 		return store.ReturnParts{}
 	}
-	var reservedGoods, reservedShipping int64
+	var before store.Before
 	for _, other := range all {
+		if other.Undo != nil && other.Undo.AllGoodsUndone {
+			before.GoodsClosed = true
+		}
 		if other.ID != ret.ID && (other.Status == store.ReturnStatusPending || other.Status == store.ReturnStatusApproved) {
-			reservedGoods, reservedShipping = reservedGoods+other.GoodsAmount, reservedShipping+other.ShippingAmount
+			before.ReservedGoods, before.ReservedShipping = before.ReservedGoods+other.GoodsAmount, before.ReservedShipping+other.ShippingAmount
 		}
 	}
-	d, err := store.PlanUndo(o, store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_SELLER, Return: &ret}, reservedGoods, reservedShipping)
+	d, err := store.PlanUndo(o, store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_SELLER, Return: &ret}, before)
 	if err != nil {
 		return store.ReturnParts{}
 	}
