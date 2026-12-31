@@ -24,7 +24,6 @@ var internalRPCs = []string{
 	"platform.listing.v1.ListingService/CommitReservation",
 	"platform.listing.v1.ListingService/ReleaseStock",
 	"platform.listing.v1.ListingService/ReserveStock",
-	"platform.order.v1.OrderService/CreateGoodwillRefund",
 	"platform.order.v1.OrderService/GetUserObligations",
 	"platform.order.v1.OrderService/HasCompletedOrder",
 	"platform.order.v1.OrderService/ListOrderMoney",

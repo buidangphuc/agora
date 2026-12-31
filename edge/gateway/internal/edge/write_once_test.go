@@ -159,6 +159,7 @@ var moneyAndStockWrites = []string{
 	"platform.order.v1.OrderService/CloseCashClaim",
 	"platform.order.v1.OrderService/ConfirmCashReceived",
 	"platform.order.v1.OrderService/ConfirmReceipt",
+	"platform.order.v1.OrderService/CreateGoodwillRefund",
 	"platform.order.v1.OrderService/CreateOrder",
 	"platform.order.v1.OrderService/CreateReturnRequest",
 	"platform.order.v1.OrderService/DecideReturn",
