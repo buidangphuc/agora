@@ -30,6 +30,15 @@ enum MessageType {
   MESSAGE_TYPE_QUICK_REPLY = 2;
 }
 
+// A built-in quick-reply suggestion; the reader has its words.
+enum QuickReply {
+  QUICK_REPLY_UNSPECIFIED = 0;
+  QUICK_REPLY_IN_STOCK = 1;
+  QUICK_REPLY_MORE_PHOTOS = 2;
+  QUICK_REPLY_VIEW_IN_PERSON = 3;
+  QUICK_REPLY_LEAVE_PHONE = 4;
+}
+
 message ChatThread {
   string id = 1;
   string buyer_id = 2;
@@ -43,6 +52,8 @@ message ChatThread {
   int32 unread_count_seller = 10;
   google.protobuf.Timestamp created_at = 11;
   google.protobuf.Timestamp updated_at = 12;
+  // Not set yet: chat sets it. The last message was erased, so last_message_text is empty.
+  bool last_message_erased = 13;
 }
 
 message ChatMessage {
@@ -63,6 +74,8 @@ message ChatMessage {
   // chat.events payload so consumers can tell whether the sender is the shop
   // (and name it) without a call back to chat; empty on RPC responses.
   string seller_id = 11;
+  // Not set yet: chat sets it. The sender was erased, so sender_name, content and payload are empty.
+  bool erased = 12;
 }
 
 message GetOrCreateThreadRequest {
@@ -111,6 +124,8 @@ message ListQuickRepliesRequest {
 
 message ListQuickRepliesResponse {
   repeated string quick_replies = 1;
+  // Not set yet: chat sets it.
+  repeated QuickReply replies = 2;
 }
 
 message MarkThreadReadRequest {

@@ -252,6 +252,8 @@ message Plan {
   int64 price = 3;
   repeated string features = 4; // human-readable feature bullets
   int32 term_days = 5;
+  // Not set yet: promotion sets it. The app writes the bullets of the plan from it.
+  PlanLimits limits = 6;
 }
 
 message SellerSubscription {
