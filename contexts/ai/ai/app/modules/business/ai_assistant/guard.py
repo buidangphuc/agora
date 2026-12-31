@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any, Final
 
 from loguru import logger
 
+from app.core.guard_mode import GuardMode
 from app.modules.business.ai_assistant import metrics
 from app.modules.business.ai_assistant.schemas import ProductCard
 from app.modules.business.ai_assistant.texts.catalog import text
@@ -32,11 +33,6 @@ _JUDGE_PROMPT: Final = (
     "và critique nêu rõ khẳng định không kiểm chứng được. "
     'Trả lời duy nhất một JSON: {"verdict": "pass" | "fail", "critique": "<lý do ngắn>"}.'
 )
-
-
-class GuardMode(StrEnum):
-    HOLD = "hold"
-    FLAG = "flag"
 
 
 class GuardVerdict(StrEnum):

@@ -9,10 +9,10 @@ import httpx
 from loguru import logger
 
 from app.core.arm_status import ArmStatus
+from app.core.guard_mode import GuardMode
 from app.modules.business.ai_assistant.guard import (
     DEFAULT_GUARD_CONFIG,
     FeatureGuard,
-    GuardMode,
 )
 
 CONTROL_ARM: Final = "control"
