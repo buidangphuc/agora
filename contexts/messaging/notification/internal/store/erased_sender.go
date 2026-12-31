@@ -8,11 +8,7 @@ import (
 	"time"
 )
 
-const (
-	NeutralChatTitle      = "Tin nhắn mới"
-	NeutralChatBody       = "Nội dung đã bị xoá"
-	ErasedSenderRetention = 14 * 24 * time.Hour
-)
+const ErasedSenderRetention = 14 * 24 * time.Hour
 
 func senderHash(userID string) string {
 	sum := sha256.Sum256([]byte(userID))

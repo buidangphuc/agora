@@ -2,10 +2,10 @@ package events_test
 
 import (
 	"context"
-	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/events"
 	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/store"
@@ -17,7 +17,7 @@ import (
 const (
 	listingChangedType      = "platform.listing.v1.ListingChanged"
 	listingStockChangedType = "platform.listing.v1.ListingStockChanged"
-	lowStockTitle           = "Sắp hết hàng"
+	lowStockCode            = notificationv1.NotificationCode_NOTIFICATION_CODE_LISTING_LOW_STOCK_SELLER
 	lowStockListingTitle    = "Giày chạy bộ"
 	defaultThreshold        = int32(5)
 )
@@ -62,7 +62,7 @@ func lowNotifications(t *testing.T, pool *pgxpool.Pool, user string) []*notifica
 	t.Helper()
 	var out []*notificationv1.Notification
 	for _, n := range notificationsOf(t, pool, user) {
-		if n.GetTitle() == lowStockTitle {
+		if n.GetCode() == lowStockCode {
 			out = append(out, n)
 		}
 	}
@@ -289,8 +289,9 @@ func TestLowStockCrossingNotifiesSeller(t *testing.T) {
 	if n.GetType() != notificationv1.NotificationType_NOTIFICATION_TYPE_SYSTEM {
 		t.Errorf("type = %v, want SYSTEM", n.GetType())
 	}
-	if b := n.GetBody(); !strings.Contains(b, lowStockListingTitle) || !strings.Contains(b, "5") {
-		t.Errorf("body %q must name the title and the stock 5", b)
+	want := &notificationv1.NotificationParams{ListingId: proto.String("L1"), ListingTitle: proto.String(lowStockListingTitle), Stock: proto.Int32(5)}
+	if !proto.Equal(n.GetParams(), want) {
+		t.Errorf("params = %v, want %v", n.GetParams(), want)
 	}
 }
 

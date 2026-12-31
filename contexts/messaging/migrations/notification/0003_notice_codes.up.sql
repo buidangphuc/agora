@@ -1,0 +1,3 @@
+ALTER TABLE notifications
+    ADD COLUMN code INT NOT NULL DEFAULT 0,
+    ADD COLUMN params JSONB NOT NULL DEFAULT '{}'::jsonb;

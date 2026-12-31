@@ -26,6 +26,54 @@ features:
         - "apps/buyer/src/app/(shop)/notifications/page.test.tsx::keeps data-testid and data-type on notification and alert rows"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: notification.typed-values.a-notice-keeps-its-code-and-every-parameter
+    title: "Typed values: A notice keeps its code and every parameter"
+    persona: buyer
+    priority: P2
+    summary: "Typed values: A notice keeps its code and every parameter (change notices-as-codes)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "Then the code and the parameters read back unchanged"
+    tags: [notification]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/store/notice_code_pg_test.go::TestANoticeKeepsItsCodeAndEveryParameter"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: notification.typed-values.an-order-notice-has-no-code-and-no-parameters
+    title: "Typed values: An order notice has no code and no parameters"
+    persona: buyer
+    priority: P2
+    summary: "Typed values: An order notice has no code and no parameters (change notices-as-codes)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "Then its code is unspecified, it has no params and its texts are unchanged"
+    tags: [notification]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/store/notice_code_pg_test.go::TestAnOrderNoticeReadsBackWithoutParameters"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: notification.typed-values.parameters-of-a-newer-version-are-read
+    title: "Typed values: Parameters of a newer version are read"
+    persona: buyer
+    priority: P2
+    summary: "Typed values: Parameters of a newer version are read (change notices-as-codes)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "Then the known parameters are listed and an unreadable value is an error"
+    tags: [notification]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/store/notice_code_pg_test.go::TestStoredParametersOfANewerVersionAreRead"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
   - id: notification.alerts
     title: Price-drop / back-in-stock alert subscriptions
     persona: buyer
@@ -148,6 +196,22 @@ features:
         - "contexts/messaging/notification/internal/app/run_test.go::TestChatEventBecomesNotificationWithin30s"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: notification.chat.seller-reply-notifies-the-buyer
+    title: "Seller reply notifies the buyer"
+    persona: buyer
+    priority: P1
+    summary: "Seller reply notifies the buyer (change notices-as-codes)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "Then the buyer has one CHAT notification linking to the thread, and the seller has none for their own reply"
+    tags: [notification]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/chat_test.go::TestChat_NotifiesRecipientOnly"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
   - id: notification.chat-preferences
     title: Chat notifications respect preferences
     persona: buyer
@@ -209,7 +273,7 @@ features:
     title: Chat notifications name the sender
     persona: buyer
     priority: P1
-    summary: A seller's reply notifies the buyer with the shop display name in the title; when the lookup fails the notification still arrives with a neutral label.
+    summary: A seller's reply notifies the buyer with the shop display name as sender name; when the lookup fails the notification still arrives without one.
     entry_route: /notifications
     related_routes: ["/chat/{thread_id}"]
     services: [notification, chat, shop, identity]
@@ -221,12 +285,12 @@ features:
     acceptance:
       - Given a seller whose shop is named "Nhà Sách An Nhiên"
       - When the seller replies in a chat thread
-      - Then the buyer's chat notification title contains the shop name
+      - Then the buyer's chat notification carries the shop name
     tags: [buyer, seller]
     status: not-testable
     tests:
       unit:
-        - "contexts/messaging/notification/internal/names/fallback_test.go::TestAnUnusableShopNameFallsBackToTheShopLabel"
+        - "contexts/messaging/notification/internal/names/fallback_test.go::TestAnUnusableShopNameGivesNoName"
       contract:
         - "contexts/messaging/notification/internal/names/names_test.go::TestResolve_SellerGetsShopName"
         - "contexts/messaging/notification/internal/names/names_test.go::TestASellerIsNamedByTheShop"
@@ -335,7 +399,7 @@ features:
     title: A chat notification is still created when the sender-name lookup fails
     persona: buyer
     priority: P1
-    summary: With identity unreachable the seller's chat notification is created with the neutral sender label.
+    summary: With identity unreachable the seller's chat notification is created without a sender name.
     entry_route: /notifications
     services: [notification, chat, identity]
     preconditions:
@@ -346,7 +410,7 @@ features:
     acceptance:
       - Given the sender-name lookup is unavailable
       - When the buyer messages the seller
-      - Then the seller's chat notification is created with the neutral label
+      - Then the seller's chat notification is created without a sender name
     tags: [buyer, seller, destructive]
     status: not-testable
     tests:
@@ -1103,12 +1167,12 @@ features:
     kind: async_event
     persona: seller
     priority: P1
-    summary: "the seller gets the notice of that decision, a rejection or a ban names the reason in Vietnamese, and an unknown reason code is shown as it is"
+    summary: "the seller gets the code of that decision, and a rejection or a ban carries the reason of the event, also an unspecified or unknown one"
     entry_route: /seller
     services: [notification, listing]
     acceptance:
       - "When a ListingChanged with status PUBLISHED, REJECTED or BANNED and a first decided_at is consumed, for every reason code of the moderation"
-      - "Then the seller gets the notice of that decision, a rejection or a ban names the reason in Vietnamese, and an unknown reason code is shown as it is"
+      - "Then the seller gets the code of that decision, and a rejection or a ban carries the reason of the event, also an unspecified or unknown one"
     tags: [unit]
     status: not-testable
     tests:
@@ -2052,7 +2116,7 @@ features:
     services: [notification]
     acceptance:
       - "When `shop` does not answer for 10 s"
-      - "Then the resolver returns \"Shop #\" with the id within 2.5 s"
+      - "Then the resolver returns an empty name within 2.5 s"
     tags: [notification, unit]
     status: not-testable
     notes: "VERIFIED BY `contexts/messaging/notification/internal/names` `TestResolverBoundedToTwoSeconds`. Not producible end to end through the gateway (unit, database, log or boot level)."
@@ -2194,8 +2258,8 @@ features:
     entry_route: /notifications
     services: [notification]
     acceptance:
-      - "When A sent chat messages to B and C, D sent one to B, and A is erased"
-      - "Then no notice of B or C holds the name or text of A, their number and links are unchanged, and the notice from D is unchanged"
+      - "When A sent chat messages to B and C, D sent one to B, B has an order notice, and A is erased"
+      - "Then no notice of B or C holds the name or text of A in title, body or params, their number and links are unchanged, and the notice from D and the order notice are unchanged"
     tags: [user-erasure, notification]
     status: not-testable
     tests:
@@ -2213,7 +2277,7 @@ features:
     services: [notification]
     acceptance:
       - "When the chat event of A arrives after the `UserErased` of A"
-      - "Then B gets one notice with the neutral title and body and no `actor_id`"
+      - "Then B gets one notice whose params hold only `sender_erased`, with no `actor_id`"
     tags: [user-erasure, notification]
     status: not-testable
     tests:
@@ -2915,7 +2979,7 @@ features:
     services: [notification]
     acceptance:
       - "When a `ReferralRewardReleased` of 10000 xu is delivered twice"
-      - "Then the inviter has one unread notification that names `10.000 xu`, links to `/account/referral` and does not name the invited account"
+      - "Then the inviter has one unread notification with `params.xu` 10000, a link to `/account/referral` and no trace of the invited account"
     tags: [buyer-notifications]
     status: not-testable
     tests:
@@ -2983,7 +3047,7 @@ features:
     services: [notification]
     acceptance:
       - "When a seller whose shop is named \"Nhà Sách An Nhiên\" replies in a thread"
-      - "Then the buyer's chat notification title contains \"Nhà Sách An Nhiên\""
+      - "Then the buyer's chat notification has the sender name \"Nhà Sách An Nhiên\""
     tags: [shop-on-listings]
     status: not-testable
     tests:
@@ -3003,7 +3067,7 @@ features:
     services: [notification]
     acceptance:
       - "When the name lookup fails"
-      - "Then the chat notification is created with \"Shop #\" and the id for a seller and with the neutral label for a buyer"
+      - "Then the chat notification is created without `sender_name`"
     tags: [shop-on-listings]
     status: not-testable
     tests:
@@ -3021,7 +3085,7 @@ features:
     services: [notification]
     acceptance:
       - "When the sender is the thread's seller and `shop` returns the name \"Nhà Sách An Nhiên\""
-      - "Then the chat notification title contains \"Nhà Sách An Nhiên\""
+      - "Then the chat notification has the sender name \"Nhà Sách An Nhiên\""
     tags: [shop-on-listings]
     status: not-testable
     notes: "VERIFIED BY `notification` `internal/names` `TestResolve_SellerGetsShopName`"
@@ -3035,7 +3099,7 @@ features:
     services: [notification]
     acceptance:
       - "When both upstream calls return an error"
-      - "Then the resolver returns \"Shop #\" with the id for the seller and an empty name for a buyer, and the chat notification of a buyer is created with the label `Người dùng`"
+      - "Then the resolver returns an empty name for a seller and for a buyer, and the chat notification of a buyer is created without `sender_name`"
     tags: [shop-on-listings]
     status: not-testable
     notes: "VERIFIED BY `notification` `internal/names` `TestResolve_LookupFailureYieldsNoPersonalName`; `notification` `internal/events` `TestChat_LookupFailureStillNotifies`"

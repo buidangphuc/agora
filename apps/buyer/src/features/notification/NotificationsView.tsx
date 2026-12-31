@@ -24,6 +24,7 @@ import {
   groupOf,
   typeSlug,
 } from "./domain/categories";
+import { noticeText } from "./domain/noticeText";
 
 function hrefFor(tab: NotificationTab, page: number): string {
   const params = new URLSearchParams();
@@ -93,39 +94,44 @@ export function NotificationsView({
           <Empty description="Chưa có thông báo nào trong mục này." />
         ) : (
           <ul className="divide-y divide-border-subtle">
-            {rows.map((n) => (
-              <li key={n.id}>
-                <NotificationRowLink
-                  id={n.id}
-                  href={notificationHref(n.linkUrl)}
-                  isRead={n.isRead}
-                  type={typeSlug(n.type)}
-                  className={`flex items-start gap-3 p-4 transition duration-150 hover:bg-surface-muted ${focusRing} ${
-                    n.isRead ? "" : "bg-primary-50"
-                  }`}
-                >
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-sm font-semibold text-text-primary">
-                        {n.title}
-                      </h3>
-                      <Tag>{groupLabel(groupOf(n.type))}</Tag>
+            {rows.map((n) => {
+              const text = noticeText(n);
+              return (
+                <li key={n.id}>
+                  <NotificationRowLink
+                    id={n.id}
+                    href={notificationHref(n.linkUrl)}
+                    isRead={n.isRead}
+                    type={typeSlug(n.type)}
+                    className={`flex items-start gap-3 p-4 transition duration-150 hover:bg-surface-muted ${focusRing} ${
+                      n.isRead ? "" : "bg-primary-50"
+                    }`}
+                  >
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-sm font-semibold text-text-primary">
+                          {text.title}
+                        </h3>
+                        <Tag>{groupLabel(groupOf(n.type))}</Tag>
+                      </div>
+                      <p className="text-sm text-text-secondary">{text.body}</p>
+                      <p className="text-xs text-text-disabled">
+                        {n.createdAt}
+                      </p>
                     </div>
-                    <p className="text-sm text-text-secondary">{n.body}</p>
-                    <p className="text-xs text-text-disabled">{n.createdAt}</p>
-                  </div>
-                  {!n.isRead && (
-                    <>
-                      <span
-                        aria-hidden="true"
-                        className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-action-primary"
-                      />
-                      <span className="sr-only">Chưa đọc</span>
-                    </>
-                  )}
-                </NotificationRowLink>
-              </li>
-            ))}
+                    {!n.isRead && (
+                      <>
+                        <span
+                          aria-hidden="true"
+                          className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-action-primary"
+                        />
+                        <span className="sr-only">Chưa đọc</span>
+                      </>
+                    )}
+                  </NotificationRowLink>
+                </li>
+              );
+            })}
           </ul>
         )}
       </Card>

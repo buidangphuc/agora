@@ -149,10 +149,10 @@ func TestASellerIsNamedByTheShop(t *testing.T) {
 		sender string
 		want   string
 	}{
-		"seller without a shop": {&shopFake{}, seller, "Shop #9f2c41"},
+		"seller without a shop": {&shopFake{}, seller, ""},
 		"seller with a shop":    {&shopFake{shops: []*shopv1.ShopSummary{{OwnerId: seller, Name: "Tiệm Lá"}}}, seller, "Tiệm Lá"},
 		"buyer":                 {&shopFake{}, "buyer-1", "an.nguyen"},
-		"shop is down":          {&shopFake{err: errors.New("unavailable")}, seller, "Shop #9f2c41"},
+		"shop is down":          {&shopFake{err: errors.New("unavailable")}, seller, ""},
 	} {
 		t.Run(name, func(t *testing.T) {
 			pf := &identityFake{profiles: profiles}
@@ -171,8 +171,8 @@ func TestResolve_LookupFailureYieldsNoPersonalName(t *testing.T) {
 	boom := errors.New("unavailable")
 	r := newResolver(t, &shopFake{err: boom}, &identityFake{err: boom})
 
-	if got := r.ResolveSenderName(context.Background(), "seller-1", "seller-1"); got != "Shop #seller" {
-		t.Fatalf("name = %q, want the label of the shop", got)
+	if got := r.ResolveSenderName(context.Background(), "seller-1", "seller-1"); got != "" {
+		t.Fatalf("name = %q, want none", got)
 	}
 	if got := r.ResolveSenderName(context.Background(), "buyer-1", "seller-1"); got != "" {
 		t.Fatalf("profile failure must yield empty, got %q", got)
@@ -194,7 +194,7 @@ func TestResolve_UnreachableUpstream(t *testing.T) {
 		t.Fatalf("dialing is lazy, names.New must not fail: %v", err)
 	}
 	t.Cleanup(r.Close)
-	if got := r.ResolveSenderName(context.Background(), "seller-1", "seller-1"); got != "Shop #seller" {
+	if got := r.ResolveSenderName(context.Background(), "seller-1", "seller-1"); got != "" {
 		t.Fatalf("got %q", got)
 	}
 	if got := r.ResolveSenderName(context.Background(), "buyer-1", "seller-1"); got != "" {
@@ -209,7 +209,7 @@ func TestResolverSendsReadOnlyServicePrincipal(t *testing.T) {
 
 	ctx := auth.WithPrincipal(context.Background(), auth.Principal{ID: "user-77", Type: "user", Scopes: []string{"order.write", "admin"}})
 	ctx = metadata.NewOutgoingContext(ctx, metadata.Pairs("x-principal-id", "user-77", "x-principal-type", "user", "x-principal-scopes", "admin"))
-	if got := r.ResolveSenderName(ctx, "seller-1", "seller-1"); got != "Shop #seller" {
+	if got := r.ResolveSenderName(ctx, "seller-1", "seller-1"); got != "" {
 		t.Fatalf("name = %q", got)
 	}
 
@@ -240,8 +240,8 @@ func TestResolverBoundedToTwoSeconds(t *testing.T) {
 	start := time.Now()
 	got := r.ResolveSenderName(context.Background(), "seller-1", "seller-1")
 	elapsed := time.Since(start)
-	if got != "Shop #seller" {
-		t.Fatalf("a timed-out shop lookup must yield the label, got %q", got)
+	if got != "" {
+		t.Fatalf("a timed-out shop lookup must yield no name, got %q", got)
 	}
 	if elapsed > 2500*time.Millisecond {
 		t.Fatalf("resolver took %v, want within 2.5s", elapsed)

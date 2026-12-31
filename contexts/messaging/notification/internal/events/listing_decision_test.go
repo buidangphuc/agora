@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	"slices"
 	"testing"
 	"time"
 
@@ -31,6 +32,10 @@ const (
 	misleading     = listingv1.ModerationReason_MODERATION_REASON_MISLEADING
 	duplicated     = listingv1.ModerationReason_MODERATION_REASON_DUPLICATE
 	enforcement    = listingv1.ModerationReason_MODERATION_REASON_SELLER_ENFORCEMENT
+
+	approvedCode = notificationv1.NotificationCode_NOTIFICATION_CODE_LISTING_APPROVED_SELLER
+	rejectedCode = notificationv1.NotificationCode_NOTIFICATION_CODE_LISTING_REJECTED_SELLER
+	bannedCode   = notificationv1.NotificationCode_NOTIFICATION_CODE_LISTING_BANNED_SELLER
 )
 
 var decidedAt = time.Date(2026, 12, 1, 9, 0, 0, 123456789, time.UTC)
@@ -58,31 +63,24 @@ func seenDecisions(t *testing.T, pool *pgxpool.Pool) int {
 
 func TestEachDecisionSendsTheSellerOneNotice(t *testing.T) {
 	unknown := listingv1.ModerationReason(99)
-	labels := map[listingv1.ModerationReason]string{
-		unspecified:    "Khác",
-		prohibitedItem: "Hàng cấm",
-		counterfeit:    "Hàng giả",
-		listingv1.ModerationReason_MODERATION_REASON_SCAM: "Lừa đảo",
-		misleading: "Thông tin gây hiểu lầm",
-		listingv1.ModerationReason_MODERATION_REASON_INAPPROPRIATE: "Nội dung không phù hợp",
-		duplicated: "Tin đăng trùng lặp",
-		listingv1.ModerationReason_MODERATION_REASON_OTHER: "Khác",
-		unknown: "Khác",
-	}
 	reasons := []listingv1.ModerationReason{unknown}
 	for number := range listingv1.ModerationReason_name {
 		if reason := listingv1.ModerationReason(number); reason != enforcement && reason != shopNotActive {
 			reasons = append(reasons, reason)
 		}
 	}
-	check := func(name string, status listingv1.ListingStatus, reason listingv1.ModerationReason, title, body string) {
+	check := func(name string, status listingv1.ListingStatus, reason listingv1.ModerationReason, code notificationv1.NotificationCode, withReason bool) {
 		t.Run(name, func(t *testing.T) {
 			pool := newDB(t)
 			mustDeliver(t, newListing(pool), moderated(t, "evt_1", status, reason, decidedAt, 100))
 
 			got := one(t, pool, "seller_a")
+			params := &notificationv1.NotificationParams{ListingId: proto.String("listing_1"), ListingTitle: proto.String("Giày chạy bộ")}
+			if withReason {
+				params.ModerationReason = reason.Enum()
+			}
 			want := &notificationv1.Notification{
-				Id: got.GetId(), CreatedAt: got.GetCreatedAt(), UserId: "seller_a", Title: title, Body: body,
+				Id: got.GetId(), CreatedAt: got.GetCreatedAt(), UserId: "seller_a", Code: code, Params: params,
 				Type: notificationv1.NotificationType_NOTIFICATION_TYPE_SYSTEM, LinkUrl: "/seller/listing_1/edit",
 			}
 			if !proto.Equal(got, want) {
@@ -90,15 +88,10 @@ func TestEachDecisionSendsTheSellerOneNotice(t *testing.T) {
 			}
 		})
 	}
-	check("approved", published, unspecified, "Sản phẩm đã được duyệt", `Sản phẩm "Giày chạy bộ" đã được duyệt và đang bán.`)
+	check("approved", published, unspecified, approvedCode, false)
 	for _, reason := range reasons {
-		label, known := labels[reason]
-		if !known {
-			t.Fatalf("no expected label for %v", reason)
-		}
-		check("rejected "+reason.String(), rejected, reason, "Sản phẩm bị từ chối",
-			`Sản phẩm "Giày chạy bộ" bị từ chối. Lý do: `+label+`. Bạn có thể sửa và gửi lại.`)
-		check("banned "+reason.String(), banned, reason, "Sản phẩm bị khóa", `Sản phẩm "Giày chạy bộ" bị khóa. Lý do: `+label+`.`)
+		check("rejected "+reason.String(), rejected, reason, rejectedCode, true)
+		check("banned "+reason.String(), banned, reason, bannedCode, true)
 	}
 }
 
@@ -124,13 +117,13 @@ func TestEveryNewerDecisionIsTold(t *testing.T) {
 	mustDeliver(t, h, moderated(t, "evt_5", published, unspecified, decidedAt.Add(time.Hour), 80))
 	mustDeliver(t, h, moderated(t, "evt_6", banned, counterfeit, decidedAt.Add(2*time.Hour), 80))
 
-	var titles []string
+	var told []notificationv1.NotificationCode
 	for _, n := range notificationsOf(t, pool, "seller_a") {
-		titles = append([]string{n.GetTitle()}, titles...)
+		told = append([]notificationv1.NotificationCode{n.GetCode()}, told...)
 	}
-	want := []string{"Sản phẩm bị từ chối", "Sản phẩm đã được duyệt", "Sản phẩm bị khóa"}
-	if len(titles) != len(want) || titles[0] != want[0] || titles[1] != want[1] || titles[2] != want[2] {
-		t.Fatalf("notices = %q, want %q", titles, want)
+	want := []notificationv1.NotificationCode{rejectedCode, approvedCode, bannedCode}
+	if !slices.Equal(told, want) {
+		t.Fatalf("notices = %v, want %v", told, want)
 	}
 }
 
@@ -215,7 +208,7 @@ func TestOnlyDecisionsOfTheSharedListingEventsSendANotice(t *testing.T) {
 	if err := json.Unmarshal(raw, &shared); err != nil {
 		t.Fatal(err)
 	}
-	titles := map[string]string{"approved": "Sản phẩm đã được duyệt", "rejected": "Sản phẩm bị từ chối", "banned": "Sản phẩm bị khóa"}
+	codes := map[string]notificationv1.NotificationCode{"approved": approvedCode, "rejected": rejectedCode, "banned": bannedCode}
 	told := 0
 	for _, e := range shared {
 		if e.Type != listingChangedType {
@@ -228,7 +221,7 @@ func TestOnlyDecisionsOfTheSharedListingEventsSendANotice(t *testing.T) {
 			}
 			pool := newDB(t)
 			mustDeliver(t, newListing(pool), envelopeOf(t, "evt_1", e.Type, &changed))
-			title, decision := titles[e.Name]
+			code, decision := codes[e.Name]
 			if !decision {
 				if got := totalNotifications(t, pool); got != 0 {
 					t.Fatalf("notifications = %d, want none", got)
@@ -236,12 +229,12 @@ func TestOnlyDecisionsOfTheSharedListingEventsSendANotice(t *testing.T) {
 				return
 			}
 			told++
-			if got := one(t, pool, "seller-a").GetTitle(); got != title {
-				t.Fatalf("title = %q, want %q", got, title)
+			if got := one(t, pool, "seller-a").GetCode(); got != code {
+				t.Fatalf("code = %v, want %v", got, code)
 			}
 		})
 	}
-	if told != len(titles) {
-		t.Fatalf("decisions among the shared events = %d, want %d", told, len(titles))
+	if told != len(codes) {
+		t.Fatalf("decisions among the shared events = %d, want %d", told, len(codes))
 	}
 }

@@ -7,6 +7,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/proto"
 
 	notificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/notification/v1"
 )
@@ -56,7 +58,17 @@ func (s *scriptedTx) Exec(_ context.Context, sql string, args ...any) (pgconn.Co
 			return pgconn.NewCommandTag("INSERT 0 0"), nil
 		}
 	case strings.HasPrefix(sql, "INSERT INTO notifications "):
+		params := &notificationv1.NotificationParams{}
+		if err := protojson.Unmarshal(args[10].([]byte), params); err != nil {
+			return pgconn.CommandTag{}, err
+		}
+		code := notificationv1.NotificationCode(args[9].(int))
+		if code == notificationv1.NotificationCode_NOTIFICATION_CODE_UNSPECIFIED && proto.Size(params) == 0 {
+			params = nil
+		}
 		s.created = append(s.created, &notificationv1.Notification{
+			Code:    code,
+			Params:  params,
 			UserId:  args[1].(string),
 			Title:   args[2].(string),
 			Body:    args[3].(string),

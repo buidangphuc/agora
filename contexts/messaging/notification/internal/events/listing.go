@@ -68,8 +68,8 @@ func handleListingChanged(ctx context.Context, tx pgx.Tx, threshold int32, logge
 	if priceKnown && curPrice < prevPrice {
 		if err := notifySubscribers(ctx, tx, logger, listingID, notificationv1.AlertType_ALERT_TYPE_PRICE_DROP,
 			notificationv1.NotificationType_NOTIFICATION_TYPE_PRICE_DROP,
-			"Giảm giá!",
-			fmt.Sprintf("Sản phẩm bạn theo dõi đã giảm giá còn %d (trước đó %d).", curPrice, prevPrice),
+			notificationv1.NotificationCode_NOTIFICATION_CODE_LISTING_PRICE_DROPPED_SUBSCRIBER,
+			&notificationv1.NotificationParams{ListingId: &listingID, Amount: &curPrice, PreviousAmount: &prevPrice},
 		); err != nil {
 			return err
 		}
@@ -87,8 +87,8 @@ func handleListingChanged(ctx context.Context, tx pgx.Tx, threshold int32, logge
 	if stockKnown && prevStock == 0 && curStock > 0 {
 		if err := notifySubscribers(ctx, tx, logger, listingID, notificationv1.AlertType_ALERT_TYPE_BACK_IN_STOCK,
 			notificationv1.NotificationType_NOTIFICATION_TYPE_BACK_IN_STOCK,
-			"Đã có hàng trở lại!",
-			"Sản phẩm bạn theo dõi đã có hàng trở lại. Nhanh tay đặt mua nhé!",
+			notificationv1.NotificationCode_NOTIFICATION_CODE_LISTING_BACK_IN_STOCK_SUBSCRIBER,
+			&notificationv1.NotificationParams{ListingId: &listingID},
 		); err != nil {
 			return err
 		}
@@ -124,8 +124,8 @@ func handleStockChanged(ctx context.Context, tx pgx.Tx, threshold int32, payload
 	case stock <= threshold && !isLow:
 		n := &notificationv1.Notification{
 			UserId:  seller,
-			Title:   "Sắp hết hàng",
-			Body:    fmt.Sprintf("Sản phẩm %q chỉ còn %d trong kho.", title, stock),
+			Code:    notificationv1.NotificationCode_NOTIFICATION_CODE_LISTING_LOW_STOCK_SELLER,
+			Params:  &notificationv1.NotificationParams{ListingId: &id, ListingTitle: &title, Stock: &stock},
 			Type:    notificationv1.NotificationType_NOTIFICATION_TYPE_SYSTEM,
 			LinkUrl: "/seller/" + id + "/edit",
 		}
@@ -139,7 +139,7 @@ func handleStockChanged(ctx context.Context, tx pgx.Tx, threshold int32, payload
 	return nil
 }
 
-func notifySubscribers(ctx context.Context, tx pgx.Tx, logger *slog.Logger, listingID string, alertType notificationv1.AlertType, notiType notificationv1.NotificationType, title, body string) error {
+func notifySubscribers(ctx context.Context, tx pgx.Tx, logger *slog.Logger, listingID string, alertType notificationv1.AlertType, notiType notificationv1.NotificationType, code notificationv1.NotificationCode, params *notificationv1.NotificationParams) error {
 	subs, err := store.NewAlerts(tx).ListByListingAndType(ctx, listingID, alertType)
 	if err != nil {
 		return fmt.Errorf("list subscriptions for %q: %w", listingID, err)
@@ -148,8 +148,8 @@ func notifySubscribers(ctx context.Context, tx pgx.Tx, logger *slog.Logger, list
 	for _, sub := range subs {
 		n := &notificationv1.Notification{
 			UserId:  sub.GetUserId(),
-			Title:   title,
-			Body:    body,
+			Code:    code,
+			Params:  params,
 			Type:    notiType,
 			LinkUrl: "/listing/" + listingID,
 		}
