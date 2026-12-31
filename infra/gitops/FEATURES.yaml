@@ -1340,6 +1340,111 @@ features:
         - "tools/asdlc/tests/test_deploy.py::test_a_rollback_keeps_the_newest_migrations"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: gitops.crel-old-images-keep
+    title: "The running image and one older one stay"
+    persona: admin
+    priority: P1
+    summary: "The running image and one older one stay"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked host commands."
+    acceptance:
+      - "When a service had four healthy releases and the images are cleaned"
+      - "Then the images of the newest two stay in the registry and the older ones go"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_old_images.py::test_the_running_image_and_one_older_one_stay"
+        - "tools/asdlc/tests/test_old_images.py::test_only_old_images_of_this_repository_go"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.crel-old-images-newest-build
+    title: "The newest build waits for its release"
+    persona: admin
+    priority: P1
+    summary: "The newest build waits for its release"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked host commands."
+    acceptance:
+      - "When the CI built a service again and nobody released it yet"
+      - "Then its image stays beside the running one and the older one"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_old_images.py::test_the_newest_build_waits_for_its_release"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.crel-old-images-promotion
+    title: "A cleaned registry can still promote"
+    persona: admin
+    priority: P1
+    summary: "A cleaned registry can still promote"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked host commands."
+    acceptance:
+      - "When a release is healthy in dev and staging never ran it"
+      - "Then the images that the same build made for staging stay"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_old_images.py::test_a_release_of_dev_can_still_be_promoted"
+        - "tools/asdlc/tests/test_old_images.py::test_a_migration_image_from_a_build_that_was_never_healthy_can_be_promoted"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.crel-old-images-not-now
+    title: "Nothing is cleaned beside a build or without an answer"
+    persona: admin
+    priority: P1
+    summary: "Nothing is cleaned beside a build or without an answer"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked host commands."
+    acceptance:
+      - "When a build or a release runs, the cluster does not answer, or no release is found"
+      - "Then no image is deleted"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_old_images.py::test_nothing_is_deleted_while_the_ci_builds"
+        - "tools/asdlc/tests/test_old_images.py::test_a_cluster_that_does_not_answer_deletes_nothing"
+        - "tools/asdlc/tests/test_old_images.py::test_without_releases_nothing_is_deleted"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.crel-old-images-gone
+    title: "A release to a deleted image changes nothing"
+    persona: admin
+    priority: P1
+    summary: "A release to a deleted image changes nothing"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked host commands."
+    acceptance:
+      - "When a release or a rollback needs an image that is not in the registry"
+      - "Then the command fails, names the image, and no release file changes"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_old_images.py::test_a_release_whose_image_is_gone_is_refused"
+        - "tools/asdlc/tests/test_old_images.py::test_a_rollback_to_a_deleted_image_changes_nothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-rollback-none
     title: "A rollback without an earlier release changes nothing"
     persona: admin

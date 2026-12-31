@@ -9,6 +9,7 @@ e2e/.venv/bin/python tools/devenv/deploy.py dev <context> --rollback
 Or the form `rollback` at `http://localhost:3030/ci/agora/actions`. Both return to the healthy release before the current one, images and settings, and wait until it runs.
 
 - The migration image stays the newest, because the schema never goes back.
+- Only the running image and one older one are kept (`tools/devenv/old_images.py`). To go back further, revert the change on `main`: the CI builds and releases it. A rollback whose image is gone stops and changes nothing.
 - When only the SQL differs from the release before, the command stops and changes nothing: a rollback does not undo SQL. Release a fix.
 - After a rollback the form `deploy` releases the newest green build again. An `auto` context is left alone until a later merge changes it.
 - A release that does not get healthy needs no rollback: `deploy.py` writes the last healthy release back by itself and fails. The same holds for a promotion to `staging` whose e2e is red (`docs/asdlc/release.md`, "Reading the end of a run").
