@@ -32,7 +32,7 @@ export function describeDiscount(
   if (v.discountType === "fixed") {
     return `Giảm ${formatPrice(v.discountValue)}`;
   }
-  return "Không xác định";
+  return labelOf("discountType", v.discountType);
 }
 
 export function describeMinSpend(minSpend: number): string {

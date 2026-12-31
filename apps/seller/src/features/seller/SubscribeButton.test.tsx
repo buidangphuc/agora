@@ -24,7 +24,11 @@ vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
 
 const PERIOD_END = "2026-12-12T18:30:00.000Z";
 
-const activated = (planId: string, tier: string, active = true) => ({
+const activated = (
+  planId: string,
+  tier: "FREE" | "PRO" | "PREMIUM",
+  active = true,
+) => ({
   ok: true as const,
   data: {
     planId,
@@ -143,7 +147,9 @@ describe("SubscribeButton", () => {
   });
 
   it("downgrade of a lapsed plan says the seller is on the free plan", async () => {
-    vi.mocked(subscribeAction).mockResolvedValue(activated("pro", "PRO", false));
+    vi.mocked(subscribeAction).mockResolvedValue(
+      activated("pro", "PRO", false),
+    );
     render(downgrade());
     fireEvent.click(screen.getByRole("button", { name: "Hạ gói" }));
     fireEvent.click(confirm());
@@ -156,7 +162,9 @@ describe("SubscribeButton", () => {
   });
 
   it("another activated plan warns with its name", async () => {
-    vi.mocked(subscribeAction).mockResolvedValue(activated("premium", "PREMIUM"));
+    vi.mocked(subscribeAction).mockResolvedValue(
+      activated("premium", "PREMIUM"),
+    );
     openUpgrade();
     fireEvent.click(confirm());
     await waitFor(() =>

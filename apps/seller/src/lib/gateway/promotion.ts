@@ -46,6 +46,7 @@ export {
 export {
   type ViewEntitlements,
   type ViewPlan,
+  type ActivatedSubscription,
   type ViewSubscription,
   cancelSubscription,
   getEntitlements,

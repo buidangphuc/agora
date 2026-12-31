@@ -29,6 +29,10 @@ export interface ViewSubscription {
   autoRenew: boolean;
 }
 
+export type ActivatedSubscription = Omit<ViewSubscription, "tier"> & {
+  tier: keyof typeof PlanTier;
+};
+
 export interface ViewAllowance {
   unlimited: boolean;
   count: number;

@@ -13,10 +13,10 @@ export type CampaignFilter = "all" | CampaignFilterStatus;
 
 const FILTERS: { key: CampaignFilter; label: string }[] = [
   { key: "all", label: "Tất cả" },
-  { key: "scheduled", label: "Sắp chạy" },
-  { key: "active", label: "Đang chạy" },
-  { key: "ended", label: "Đã kết thúc" },
-  { key: "cancelled", label: "Đã huỷ" },
+  { key: "scheduled", label: labelOf("campaignStatus", "scheduled") },
+  { key: "active", label: labelOf("campaignStatus", "active") },
+  { key: "ended", label: labelOf("campaignStatus", "ended") },
+  { key: "cancelled", label: labelOf("campaignStatus", "cancelled") },
 ];
 
 function href(filter: CampaignFilter, cursor: string): string {
