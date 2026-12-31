@@ -512,6 +512,13 @@ After M5 one can stop with true amounts, one process for online and COD and one 
 | D8 | Balanced ledger with Agora's own accounts? | Yes, in M4, because that step rewrites the table anyway and logistics wave 3 brings three more accounts | seller entries only; Agora's income stays a query |
 | D9 | Order of work with logistics | M1 to M4, then logistics wave 1, then M5 to M8, then its waves 2 to 4 | logistics waves 1 and 2 first |
 
+Settled by the owner on 2026-12-31 for M3:
+
+- A goodwill refund by staff is borne by the seller until M4 can book it for Agora. Then staff choose each time (D5).
+- Staff may refund a completed cash-on-delivery order from the admin order page. The seller is told that he owes the cash.
+- After a full return, only an order that the invitee completes after the return window of the first one earns the referral reward.
+- A goodwill refund has no time limit. The wallet of the seller can go below 0.
+
 D1, D3, D4 and D9 were shown to the owner in short form in the logistics session on 2026-12-31 ("theo bên họ hết"). Later that day the owner said to build. D2 and D3 touch people outside: legal should confirm D2, and D3 needs a line in the terms for sellers before a launch.
 
 ## 14. Left out
