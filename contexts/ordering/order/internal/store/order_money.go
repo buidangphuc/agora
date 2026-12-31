@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 )
 
@@ -26,6 +27,29 @@ type OrderMoney struct {
 	PaidOnline       bool
 	RefundedReturns  []RefundedReturn
 	ValuedReturns    []ValuedReturn
+	Undos            []UndoMoney
+	ReturnsClosedAt  *time.Time
+}
+
+// UndoMoney is one undo as payment compares it.
+type UndoMoney struct {
+	ID             string
+	Seq            int32
+	Kind           orderv1.UndoKind
+	Channel        orderv1.UndoChannel
+	BorneBy        orderv1.UndoBearer
+	Before         int64
+	Goods          int64
+	Shipping       int64
+	Money          int64
+	Xu             int64
+	Voucher        int64
+	VoucherGoods   int64
+	AllGoodsUndone bool
+	BookingState   paymentv1.UndoBookingState
+	AnswerVersion  int32
+	MoneyState     orderv1.UndoMoneyState
+	DecidedAt      time.Time
 }
 
 type RefundedReturn struct {
@@ -52,7 +76,7 @@ func (m OrderMoney) Cursor() OrderMoneyCursor {
 }
 
 const orderMoneyColumns = `id, status, payment_method, total_amount, xu_amount, seller_id, items_subtotal,
-	discount_amount - platform_discount_amount, platform_discount_amount, paid_at IS NOT NULL, `
+	discount_amount - platform_discount_amount, platform_discount_amount, paid_at IS NOT NULL, returns_closed_at, `
 
 // ListOrderMoney returns the orders that changed, or whose returns changed, in
 // [from, to) after the cursor, oldest change first. UpdatedAt is that change.
@@ -62,6 +86,8 @@ func (r *PostgresOrderRepository) ListOrderMoney(ctx context.Context, from, to t
 				SELECT id, updated_at AS at FROM orders WHERE updated_at >= $1 AND updated_at < $2
 				UNION ALL
 				SELECT order_id, updated_at FROM order_returns WHERE updated_at >= $1 AND updated_at < $2
+				UNION ALL
+				SELECT order_id, updated_at FROM order_undos WHERE updated_at >= $1 AND updated_at < $2
 			) c GROUP BY id
 		) l JOIN orders ON id = changed_id
 		WHERE (changed_at, id) > ($3, $4) ORDER BY changed_at, id LIMIT $5`, from, to, after.UpdatedAt, after.ID, limit)
@@ -80,7 +106,7 @@ func (r *PostgresOrderRepository) orderMoney(ctx context.Context, sql string, ar
 	orders, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (OrderMoney, error) {
 		var m OrderMoney
 		err := row.Scan(&m.OrderID, &m.Status, &m.PaymentMethod, &m.TotalAmount, &m.XuAmount, &m.SellerID, &m.ItemsSubtotal,
-			&m.ShopDiscount, &m.PlatformDiscount, &m.PaidOnline, &m.UpdatedAt)
+			&m.ShopDiscount, &m.PlatformDiscount, &m.PaidOnline, &m.ReturnsClosedAt, &m.UpdatedAt)
 		return m, err
 	})
 	if err != nil {
@@ -112,5 +138,32 @@ func (r *PostgresOrderRepository) orderMoney(ctx context.Context, sql string, ar
 	}); err != nil {
 		return nil, fmt.Errorf("read returns: %w", err)
 	}
+	if err := r.attachUndoMoney(ctx, orders, at, ids); err != nil {
+		return nil, err
+	}
 	return orders, nil
+}
+
+func (r *PostgresOrderRepository) attachUndoMoney(ctx context.Context, orders []OrderMoney, at map[string]int, ids []string) error {
+	rows, err := r.pool.Query(ctx, `SELECT order_id, id, seq, kind, channel, borne_by, before_value, goods_value, shipping_value, money, xu,
+			platform_voucher, platform_voucher_goods, all_goods_undone, booking_state, answer_version, money_state, decided_at
+		FROM order_undos WHERE order_id = ANY($1) ORDER BY order_id, seq`, ids)
+	if err != nil {
+		return fmt.Errorf("list undos: %w", err)
+	}
+	var orderID, kind, channel, bearer, booking, state string
+	var u UndoMoney
+	if _, err := pgx.ForEachRow(rows, []any{&orderID, &u.ID, &u.Seq, &kind, &channel, &bearer, &u.Before, &u.Goods, &u.Shipping, &u.Money, &u.Xu,
+		&u.Voucher, &u.VoucherGoods, &u.AllGoodsUndone, &booking, &u.AnswerVersion, &state, &u.DecidedAt}, func() error {
+		u.Kind, _ = enumtext.Parse[orderv1.UndoKind](kind)
+		u.Channel, _ = enumtext.Parse[orderv1.UndoChannel](channel)
+		u.BorneBy, _ = enumtext.Parse[orderv1.UndoBearer](bearer)
+		u.BookingState, _ = enumtext.Parse[paymentv1.UndoBookingState](booking)
+		u.MoneyState, _ = enumtext.Parse[orderv1.UndoMoneyState](state)
+		orders[at[orderID]].Undos = append(orders[at[orderID]].Undos, u)
+		return nil
+	}); err != nil {
+		return fmt.Errorf("read undos: %w", err)
+	}
+	return nil
 }
