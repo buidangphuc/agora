@@ -60,6 +60,7 @@ func TestAdminProceduresPinnedSet(t *testing.T) {
 		orderv1connect.OrderServiceListOrdersForStaffProcedure,  // order-team-rights
 		orderv1connect.OrderServiceListReturnsForStaffProcedure, // order-team-rights
 		orderv1connect.OrderServiceCloseCashClaimProcedure,
+		orderv1connect.OrderServiceGetDeliveryDetailsProcedure,
 		paymentv1connect.PaymentServiceListPayoutsProcedure,
 		paymentv1connect.PaymentServiceResolvePayoutProcedure,
 		paymentv1connect.PaymentServiceListProviderRefundsProcedure,

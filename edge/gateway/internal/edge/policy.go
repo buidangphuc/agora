@@ -47,6 +47,7 @@ var adminProcedures = map[string]string{
 	logisticsv1connect.LogisticsServiceMoveParcelProcedure:                        staffperm.ShipmentEdit,
 	logisticsv1connect.LogisticsServiceMoveParcelsProcedure:                       staffperm.ShipmentEdit,
 	orderv1connect.OrderServiceForceFailSagaProcedure:                             staffperm.OrderForceCancel,
+	orderv1connect.OrderServiceGetDeliveryDetailsProcedure:                        staffperm.ShipmentView,
 	orderv1connect.OrderServiceListSellerCodFlagsProcedure:                        staffperm.CodFlagView,
 	orderv1connect.OrderServiceResolveSellerCodFlagProcedure:                      staffperm.CodFlagDecide,
 	orderv1connect.OrderServiceListOrdersForStaffProcedure:                        staffperm.OrderView,

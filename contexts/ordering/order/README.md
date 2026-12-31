@@ -57,7 +57,7 @@ A refusal that a user can hit carries a `google.rpc.ErrorInfo` detail with domai
 |---|---|
 | Checkout | `PRICE_CHANGED`, `FLASH_BUYER_LIMIT` (metadata `allowed` when the number is known), `ADDRESS_CHANGED`, `ADDRESS_NOT_FOUND`, `ADDRESS_UNAVAILABLE`, `CART_EMPTY`, `OWN_LISTING`, `OUT_OF_STOCK`, `RESERVATION_LOST`, `VOUCHER_REJECTED`, `VOUCHER_COMBINATION_INVALID`, `PROMOTION_UNAVAILABLE`, `CHECKOUT_DISABLED`, `CHECKOUT_IN_PROGRESS` |
 | Cart | `LISTING_NOT_FOUND` (also at checkout), `CART_ITEM_NOT_FOUND`, `BUNDLE_NOT_FOUND`, `BUNDLE_UNAVAILABLE` |
-| Order and shipment | `ORDER_STATUS_NOT_ALLOWED`, `TRACKING_CODE_TAKEN` |
+| Order and shipment | `ORDER_STATUS_NOT_ALLOWED`, `TRACKING_CODE_TAKEN`, `ORDER_NOT_HANDED_OVER` |
 | Returns | `RETURN_WINDOW_CLOSED`, `ORDER_NOT_RETURNABLE`, `NOTHING_TO_RETURN`, `REFUND_AMOUNT_INVALID`, `RETURN_STATUS_NOT_ALLOWED` |
 
 The SDK logs the full error behind a reason at Info, so never format a user id, contact data or user-written text into it.

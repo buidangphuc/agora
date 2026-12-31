@@ -7222,6 +7222,25 @@ features:
         - "contexts/ordering/order/internal/events/dispute_test.go::TestDisputeSellerFavourNoop"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: order.delivery-details-an-order-that-was-not-handed-over-has-a-fixed-reason
+    title: "Delivery details: An order that was not handed over has a fixed reason"
+    persona: admin
+    priority: P1
+    summary: "Delivery details: An order that was not handed over has a fixed reason (change delivery-details)"
+    entry_route: /
+    services: [order]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When order refuses with ErrNotHandedOver"
+      - "Then the status is FailedPrecondition with the reason ORDER_NOT_HANDED_OVER of the domain order"
+    tags: [delivery-details, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/delivery_refusal_test.go::TestAnOrderThatWasNotHandedOverHasItsReason"
+    notes: "delivery-details: no user journey; verified by the named test."
+
   - id: order.dispute-refund-redelivered-event-refunds-once
     title: "Dispute refund: Redelivered event refunds once"
     kind: async_event

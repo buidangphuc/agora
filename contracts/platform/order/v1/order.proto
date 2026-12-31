@@ -258,6 +258,12 @@ service OrderService {
   // Shipment & Logistics Tracking
   rpc CreateShipment(CreateShipmentRequest) returns (CreateShipmentResponse);
   rpc GetShipmentTracking(GetShipmentTrackingRequest) returns (GetShipmentTrackingResponse);
+  // Name, phone and street of the recipient, and what is in the parcel. Only a user with shipment.view
+  // may call it: buyer, seller, order.view and services get PERMISSION_DENIED. An address can be read only
+  // while the order is SHIPPED, else FAILED_PRECONDITION with the reason ORDER_NOT_HANDED_OVER. Every call
+  // that answers is audited first as order.delivery_view and answers UNAVAILABLE when audit is down. The
+  // response is never logged or cached.
+  rpc GetDeliveryDetails(GetDeliveryDetailsRequest) returns (GetDeliveryDetailsResponse);
   // The RPC is internal, service-to-service only. The only caller is
   // promotion, for new_user_only eligibility; referral does NOT call
   // it (referral decides "no completed order" for RedeemReferral from the
@@ -692,6 +698,27 @@ message CreateShipmentRequest {
 
 message CreateShipmentResponse {
   Shipment shipment = 1;
+}
+
+message GetDeliveryDetailsRequest {
+  string order_id = 1;
+}
+
+message DeliveryItem {
+  string title = 1;
+  string variant_name = 2;
+  int32 quantity = 3;
+}
+
+message GetDeliveryDetailsResponse {
+  string recipient_name = 1;
+  string phone = 2;
+  string street = 3;
+  string ward_name = 4;
+  platform.identity.v1.Province province = 5;
+  // The buyer deleted the account: every text above is empty.
+  bool erased = 6;
+  repeated DeliveryItem items = 7;
 }
 
 message GetShipmentTrackingRequest {

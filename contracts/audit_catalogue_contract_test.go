@@ -9,7 +9,9 @@ import (
 	"testing"
 )
 
-var auditNamesWithoutAWriter = map[string]string{}
+var auditNamesWithoutAWriter = map[string]string{
+	"order.delivery_view": "the handler of GetDeliveryDetails in order writes it",
+}
 
 type auditCatalogue struct {
 	Actions     []string `json:"actions"`
