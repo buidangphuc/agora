@@ -12,6 +12,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/fake"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
@@ -229,10 +230,9 @@ func TestPaymentHandler_SellerWalletAndPayout(t *testing.T) {
 
 	t.Run("RequestPayout and ListPayoutHistory", func(t *testing.T) {
 		// Settlement credit on the ledger
-		_, _ = ledger.AppendReleased(ctx, store.LedgerEntry{
-			SellerID: "seller-1", Type: store.LedgerTypeOrderSettlement,
-			Amount: 1000000, Status: store.LedgerStatusCompleted,
-		})
+		if err := storetest.MemoryReleased(ledger, "seller-1", 1000000); err != nil {
+			t.Fatal(err)
+		}
 
 		// Request Payout
 		payoutRes, err := h.RequestPayout(ctx, &paymentv1.RequestPayoutRequest{

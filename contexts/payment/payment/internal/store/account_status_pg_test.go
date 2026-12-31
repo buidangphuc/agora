@@ -6,7 +6,9 @@ import (
 	"testing"
 	"time"
 
+	ledgerbooks "github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 )
 
 func TestAnOlderStatusChangesNothing(t *testing.T) {
@@ -45,9 +47,10 @@ func TestABanAndADecisionDoNotOverlap(t *testing.T) {
 		settle:   store.NewPostgresSettlementLedger(pool),
 		ledger:   store.NewPostgresLedgerRepository(pool),
 		payments: store.NewPostgresPaymentRepository(pool),
+		book:     func(b ledgerbooks.Batch) error { return storetest.Write(ctx, pool, b) },
 	}
 	payout := func(seller string) string {
-		releasedCredit(t, books, seller, "o-"+seller, 400000)
+		releasedSaleOf(t, books, seller, "o-"+seller, 400000)
 		p, err := w.RequestPayoutTx(ctx, store.PayoutRequest{SellerID: seller, Amount: 1000, BankCode: "VCB",
 			AccountNumber: "1", AccountName: "A", IdempotencyKey: "k-" + seller})
 		if err != nil {

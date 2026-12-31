@@ -349,6 +349,7 @@ func (s *InMemorySettlementLedger) ReverseCodShare(_ context.Context, reversal s
 
 func (s *InMemorySettlementLedger) ReleaseOrder(_ context.Context, orderID, _ string, _ time.Time) error {
 	s.refunds.release(orderID)
+	s.ledger.Release(orderID)
 	return nil
 }
 

@@ -2,6 +2,7 @@ package fake
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
 )
@@ -10,11 +11,12 @@ import (
 type memoryBooks struct {
 	batches  map[string]books.Batch
 	order    []string
+	at       map[string]time.Time
 	released map[string]bool
 }
 
 func newMemoryBooks() *memoryBooks {
-	return &memoryBooks{batches: map[string]books.Batch{}, released: map[string]bool{}}
+	return &memoryBooks{batches: map[string]books.Batch{}, released: map[string]bool{}, at: map[string]time.Time{}}
 }
 
 func (m *memoryBooks) write(b books.Batch) (created bool, err error) {
@@ -31,6 +33,7 @@ func (m *memoryBooks) write(b books.Batch) (created bool, err error) {
 		return false, nil
 	}
 	m.batches[b.ID] = b
+	m.at[b.ID] = time.Now()
 	m.order = append(m.order, b.ID)
 	return true, nil
 }
@@ -51,4 +54,18 @@ func (m *memoryBooks) where(keep func(books.Batch) bool) []books.Batch {
 		}
 	}
 	return out
+}
+
+// Book writes b into the in-memory books, with the rules of books.Write.
+func (r *InMemoryLedgerRepository) Book(b books.Batch) (created bool, err error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.books.write(b)
+}
+
+// Release ends the hold of an order.
+func (r *InMemoryLedgerRepository) Release(orderID string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.books.released[orderID] = true
 }

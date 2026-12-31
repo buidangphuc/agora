@@ -7,6 +7,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/fake"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
@@ -17,12 +18,17 @@ type stores struct {
 	settle   store.SettlementLedger
 	ledger   store.LedgerRepository
 	payments store.PaymentRepository
+	wallets  store.WalletRepository
+	book     func(books.Batch) error
 }
 
 func inMemoryStores(*testing.T) stores {
 	p := fake.NewInMemoryPaymentRepository()
 	l := fake.NewInMemoryLedgerRepository()
-	return stores{settle: fake.NewInMemorySettlementLedger(p, l), ledger: l, payments: p}
+	return stores{
+		settle: fake.NewInMemorySettlementLedger(p, l), ledger: l, payments: p, wallets: fake.NewInMemoryWalletRepository(l),
+		book: func(b books.Batch) error { _, err := l.Book(b); return err },
+	}
 }
 
 func postgresStores(t *testing.T) stores {
@@ -31,6 +37,8 @@ func postgresStores(t *testing.T) stores {
 		settle:   store.NewPostgresSettlementLedger(pool),
 		ledger:   store.NewPostgresLedgerRepository(pool),
 		payments: store.NewPostgresPaymentRepository(pool),
+		wallets:  store.NewPostgresWalletRepository(pool),
+		book:     func(b books.Batch) error { return storetest.Write(context.Background(), pool, b) },
 	}
 }
 

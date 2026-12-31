@@ -3,14 +3,16 @@ package store_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sync"
 	"sync/atomic"
 	"testing"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 )
 
-// Concurrent AppendDebit calls for one seller must serialize on the advisory lock:
+// Concurrent payout requests for one seller must serialize on the advisory lock:
 // with a 1000 balance and 20 racing debits of 100 exactly 10 succeed and the sum
 // never goes negative (a read-then-insert would let more than 10 through).
 // against the SDK testkit Postgres.
@@ -20,13 +22,9 @@ func TestAppendDebitConcurrent_Postgres(t *testing.T) {
 	const seller = "seller-debit-race"
 
 	repo := store.NewPostgresLedgerRepository(pool)
-	if _, err := repo.AppendEntry(ctx, store.LedgerEntry{
-		SellerID: seller, Type: store.LedgerTypeOrderSettlement, Amount: 1000, Status: store.LedgerStatusCompleted, ReferenceID: "tx-seed",
-	}); err != nil {
-		t.Fatalf("seed credit: %v", err)
+	if err := storetest.Released(ctx, pool, "o-seed", seller, 1000); err != nil {
+		t.Fatalf("seed: %v", err)
 	}
-	mustExec(t, pool, `INSERT INTO payment_transactions (id, order_id, buyer_id, amount) VALUES ('tx-seed', 'o-seed', 'buyer', 1000)`)
-	mustExec(t, pool, `INSERT INTO released_orders (order_id, seller_id, released_at) VALUES ('o-seed', $1, now())`, seller)
 
 	const workers = 20
 	var ok, insufficient atomic.Int32
@@ -37,9 +35,7 @@ func TestAppendDebitConcurrent_Postgres(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			<-start
-			_, err := repo.AppendDebit(ctx, store.LedgerEntry{
-				SellerID: seller, Type: store.LedgerTypePayout, Amount: -100, Status: store.LedgerStatusPending,
-			})
+			_, err := requestPayout(pool, payoutReq(seller, fmt.Sprintf("race-%d", i), 100))
 			switch {
 			case err == nil:
 				ok.Add(1)

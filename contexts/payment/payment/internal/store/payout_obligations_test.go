@@ -2,13 +2,13 @@ package store_test
 
 import (
 	"context"
-	"fmt"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 )
 
 const (
@@ -18,28 +18,30 @@ const (
 	payoutRejected   = 4
 )
 
-func ledgerRow(t *testing.T, pool *pgxpool.Pool, id, seller, typ string, amount int64, status, ref string, age time.Duration) {
+func writeBooks(t *testing.T, pool *pgxpool.Pool, batches ...books.Batch) {
 	t.Helper()
-	mustExec(t, pool,
-		`INSERT INTO wallet_ledger (id, seller_id, type, amount, status, reference_id, created_at)
-		 VALUES ($1, $2, $3, $4, $5, NULLIF($6, ''), now() - $7::interval)`,
-		id, seller, typ, amount, status, ref, fmt.Sprintf("%d seconds", int(age.Seconds())))
+	if err := storetest.Write(context.Background(), pool, batches...); err != nil {
+		t.Fatal(err)
+	}
 }
 
-func payoutRow(t *testing.T, pool *pgxpool.Pool, id, seller string, amount int64, ledgerStatus string, payoutStatus int) {
+func payoutRow(t *testing.T, pool *pgxpool.Pool, id, seller string, amount int64, payoutStatus int) {
 	t.Helper()
-	ledgerRow(t, pool, "l-"+id, seller, store.LedgerTypePayout, -amount, ledgerStatus, "", time.Hour)
+	writeBooks(t, pool, books.PayoutBatch(id, seller, amount))
+	if payoutStatus == payoutRejected {
+		writeBooks(t, pool, books.PayoutBackBatch(id, seller, amount))
+	}
 	mustExec(t, pool,
-		`INSERT INTO payout_requests (id, seller_id, amount, bank_code, account_number, account_name, status, ledger_entry_id)
-		 VALUES ($1, $2, $3, 'VCB', '0123456789', 'NGUYEN VAN A', $4, $5)`,
-		id, seller, amount, payoutStatus, "l-"+id)
+		`INSERT INTO payout_requests (id, seller_id, amount, bank_code, account_number, account_name, status)
+		 VALUES ($1, $2, $3, 'VCB', '0123456789', 'NGUYEN VAN A', $4)`,
+		id, seller, amount, payoutStatus)
 }
 
 func releasedSale(t *testing.T, pool *pgxpool.Pool, id, seller string, amount int64) {
 	t.Helper()
-	ledgerRow(t, pool, id, seller, store.LedgerTypeOrderSettlement, amount, store.LedgerStatusCompleted, "tx-"+id, 30*24*time.Hour)
-	mustExec(t, pool, `INSERT INTO payment_transactions (id, order_id, buyer_id, amount) VALUES ($1, $2, 'buyer', $3)`, "tx-"+id, "o-"+id, amount)
-	mustExec(t, pool, `INSERT INTO released_orders (order_id, seller_id, released_at) VALUES ($1, $2, now())`, "o-"+id, seller)
+	if err := storetest.Released(context.Background(), pool, "o-"+id, seller, amount); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func obligations(t *testing.T, pool *pgxpool.Pool, user string) store.PayoutObligations {
@@ -55,9 +57,9 @@ func TestPayoutObligationsBalances(t *testing.T) {
 	t.Run("PAY-1 balance, hold and pending payouts are reported", func(t *testing.T) {
 		pool := migratedPool(t)
 		releasedSale(t, pool, "c-old", "S", 300000)
-		ledgerRow(t, pool, "c-new", "S", store.LedgerTypeOrderSettlement, 200000, store.LedgerStatusCompleted, "pay-new", time.Hour)
-		payoutRow(t, pool, "p-1", "S", 50000, store.LedgerStatusPending, payoutPending)
-		payoutRow(t, pool, "p-2", "S", 50000, store.LedgerStatusPending, payoutPending)
+		writeBooks(t, pool, storetest.Sale("o-new", "S", 200000))
+		payoutRow(t, pool, "p-1", "S", 50000, payoutPending)
+		payoutRow(t, pool, "p-2", "S", 50000, payoutPending)
 		got := obligations(t, pool, "S")
 		if got.Available != 200000 || got.Held != 200000 || got.Pending != 2 || got.Debt != 0 {
 			t.Fatalf("PAY-1 got %+v, want available 200000 held 200000 pending 2 debt 0", got)
@@ -75,8 +77,8 @@ func TestPayoutObligationsBalances(t *testing.T) {
 	t.Run("PAY-3 completed and rejected payouts are not pending", func(t *testing.T) {
 		pool := migratedPool(t)
 		releasedSale(t, pool, "c-1", "S", 500000)
-		payoutRow(t, pool, "p-1", "S", 50000, store.LedgerStatusCompleted, payoutCompleted)
-		payoutRow(t, pool, "p-2", "S", 50000, store.LedgerStatusRejected, payoutRejected)
+		payoutRow(t, pool, "p-1", "S", 50000, payoutCompleted)
+		payoutRow(t, pool, "p-2", "S", 50000, payoutRejected)
 		if got := obligations(t, pool, "S"); got.Pending != 0 {
 			t.Fatalf("PAY-3 pending = %d, want 0", got.Pending)
 		}
@@ -84,7 +86,7 @@ func TestPayoutObligationsBalances(t *testing.T) {
 
 	t.Run("PAY-4 a negative balance reads as no available money", func(t *testing.T) {
 		pool := migratedPool(t)
-		ledgerRow(t, pool, "d-1", "S", store.LedgerTypeRefundDeduction, -50000, store.LedgerStatusCompleted, "rf-1", time.Hour)
+		writeBooks(t, pool, batchOf(t)(goodsUndo("rpc:rf-1", "o-d", "S", 50000).Batch(0)))
 		got := obligations(t, pool, "S")
 		if got.Available != 0 || got.Held != 0 || got.Debt != 50000 {
 			t.Fatalf("PAY-4 got %+v, want available 0 held 0 debt 50000", got)
@@ -94,8 +96,8 @@ func TestPayoutObligationsBalances(t *testing.T) {
 	t.Run("PAY-5 another seller's money is not included", func(t *testing.T) {
 		pool := migratedPool(t)
 		releasedSale(t, pool, "c-s", "S", 100000)
-		ledgerRow(t, pool, "c-t", "T", store.LedgerTypeOrderSettlement, 900000, store.LedgerStatusCompleted, "pay-t", time.Hour)
-		payoutRow(t, pool, "p-t", "T", 50000, store.LedgerStatusPending, payoutPending)
+		writeBooks(t, pool, storetest.Sale("o-t", "T", 900000))
+		payoutRow(t, pool, "p-t", "T", 50000, payoutPending)
 		got := obligations(t, pool, "S")
 		if got.Available != 100000 || got.Held != 0 || got.Pending != 0 {
 			t.Fatalf("PAY-5 got %+v, want available 100000 held 0 pending 0", got)
@@ -105,7 +107,7 @@ func TestPayoutObligationsBalances(t *testing.T) {
 	t.Run("PAY-6 a processing payout still counts as pending", func(t *testing.T) {
 		pool := migratedPool(t)
 		releasedSale(t, pool, "c-1", "S", 500000)
-		payoutRow(t, pool, "p-1", "S", 50000, store.LedgerStatusPending, payoutProcessing)
+		payoutRow(t, pool, "p-1", "S", 50000, payoutProcessing)
 		if got := obligations(t, pool, "S"); got.Pending != 1 {
 			t.Fatalf("PAY-6 pending = %d, want 1", got.Pending)
 		}
@@ -114,8 +116,8 @@ func TestPayoutObligationsBalances(t *testing.T) {
 	t.Run("PAY-12 money that is all held is not a debt", func(t *testing.T) {
 		pool := migratedPool(t)
 		releasedSale(t, pool, "c-old", "S", 100000)
-		ledgerRow(t, pool, "c-new", "S", store.LedgerTypeOrderSettlement, 200000, store.LedgerStatusCompleted, "pay-new", time.Hour)
-		payoutRow(t, pool, "p-1", "S", 150000, store.LedgerStatusCompleted, payoutCompleted)
+		writeBooks(t, pool, storetest.Sale("o-new", "S", 200000))
+		payoutRow(t, pool, "p-1", "S", 150000, payoutCompleted)
 		if got := obligations(t, pool, "S"); got.Available != 0 || got.Held != 150000 || got.Debt != 0 {
 			t.Fatalf("PAY-12 got %+v, want available 0 held 150000 debt 0", got)
 		}

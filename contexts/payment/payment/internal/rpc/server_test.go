@@ -11,6 +11,7 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/fake"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
@@ -182,10 +183,7 @@ func TestSellerWallet_FullFlow(t *testing.T) {
 	}
 
 	// 2. Simulate order settlement: credit the wallet ledger directly
-	_, err = ledgerRepo.(*fake.InMemoryLedgerRepository).AppendReleased(ctx, store.LedgerEntry{
-		SellerID: "seller-99", Type: store.LedgerTypeOrderSettlement,
-		Amount: 1500000, Status: store.LedgerStatusCompleted,
-	})
+	err = storetest.MemoryReleased(ledgerRepo.(*fake.InMemoryLedgerRepository), "seller-99", 1500000)
 	if err != nil {
 		t.Fatalf("credit ledger: %v", err)
 	}

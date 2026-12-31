@@ -2,11 +2,16 @@ package events_test
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"testing"
+	"time"
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/events"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 )
 
@@ -57,5 +62,42 @@ func TestAccountStatusRejectsMalformedEvents(t *testing.T) {
 	}
 	if err := h.Handle(context.Background(), userErased(t, "e", "")); err == nil {
 		t.Fatal("UserErased without a user was accepted")
+	}
+}
+
+func TestOnlyTheBannedStatusHoldsAPayout(t *testing.T) {
+	r := newRig(t)
+	h := events.NewAccountStatusHandler(r.w, quietLogger())
+	ctx := context.Background()
+	payout := func(user, key string) error {
+		_, err := r.w.RequestPayoutTx(ctx, store.PayoutRequest{
+			SellerID: user, Amount: 1, BankCode: "VCB", AccountNumber: "1", AccountName: "A", IdempotencyKey: key,
+		})
+		return err
+	}
+	send := func(user string, status identityv1.UserStatus, at time.Time) {
+		t.Helper()
+		if err := h.Handle(ctx, envelope(t, "e-"+user, statusChangedType, &identityv1.UserStatusChanged{
+			UserId: user, Status: status, ChangedAt: timestamppb.New(at),
+		})); err != nil {
+			t.Fatal(err)
+		}
+	}
+	at := time.Now()
+	for number := range identityv1.UserStatus_name {
+		status := identityv1.UserStatus(number)
+		user := fmt.Sprintf("u-%d", number)
+		if err := storetest.Released(ctx, r.pool, "o-"+user, user, 10); err != nil {
+			t.Fatal(err)
+		}
+		send(user, status, at)
+		want := status == identityv1.UserStatus_USER_STATUS_BANNED
+		if err := payout(user, "k-"+user); errors.Is(err, store.ErrSellerBanned) != want || (!want && err != nil) {
+			t.Errorf("after %s the payout = %v", status, err)
+		}
+		send(user, identityv1.UserStatus(99), at.Add(time.Hour))
+		if err := payout(user, "k2-"+user); errors.Is(err, store.ErrSellerBanned) != want || (!want && err != nil) {
+			t.Errorf("after %s and an unknown status the payout = %v", status, err)
+		}
 	}
 }

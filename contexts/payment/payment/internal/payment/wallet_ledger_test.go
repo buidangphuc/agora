@@ -13,6 +13,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/payment"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/fake"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 )
 
 func newLedgerService() (*payment.Service, *fake.InMemoryLedgerRepository) {
@@ -25,12 +26,12 @@ func newLedgerService() (*payment.Service, *fake.InMemoryLedgerRepository) {
 // Test 1: credit then balance = sum of ledger.
 func TestWalletService_CreditThenBalance(t *testing.T) {
 	ctx := context.Background()
-	svc, _ := newLedgerService()
+	svc, ledger := newLedgerService()
 
-	if _, err := svc.CreditWallet(ctx, "seller-1", 500000, store.LedgerTypeOrderSettlement); err != nil {
+	if err := storetest.MemoryReleased(ledger, "seller-1", 500000); err != nil {
 		t.Fatalf("CreditWallet failed: %v", err)
 	}
-	if _, err := svc.CreditWallet(ctx, "seller-1", 300000, store.LedgerTypeOrderSettlement); err != nil {
+	if err := storetest.MemoryReleased(ledger, "seller-1", 300000); err != nil {
 		t.Fatalf("CreditWallet 2 failed: %v", err)
 	}
 
@@ -55,16 +56,16 @@ func TestWalletService_CreditThenBalance(t *testing.T) {
 // Test 2: list pagination + cross-seller isolation.
 func TestWalletService_ListLedger_PaginationAndIsolation(t *testing.T) {
 	ctx := context.Background()
-	svc, _ := newLedgerService()
+	svc, ledger := newLedgerService()
 
 	// seller-1 gets 5 entries, seller-2 gets 2 (isolation guard).
 	for i := 0; i < 5; i++ {
-		if _, err := svc.CreditWallet(ctx, "seller-1", int64(1000*(i+1)), store.LedgerTypeOrderSettlement); err != nil {
+		if err := storetest.MemoryReleased(ledger, "seller-1", int64(1000*(i+1))); err != nil {
 			t.Fatalf("seed seller-1 failed: %v", err)
 		}
 	}
 	for i := 0; i < 2; i++ {
-		if _, err := svc.CreditWallet(ctx, "seller-2", 5000, store.LedgerTypeOrderSettlement); err != nil {
+		if err := storetest.MemoryReleased(ledger, "seller-2", 5000); err != nil {
 			t.Fatalf("seed seller-2 failed: %v", err)
 		}
 	}
@@ -149,7 +150,7 @@ func TestWalletService_ConcurrentPayoutsDoNotOverdraw(t *testing.T) {
 	logger := slog.New(slog.DiscardHandler)
 	ledger := slowBalanceLedger{fake.NewInMemoryLedgerRepository()}
 	svc := newSvc(nil, fake.NewInMemoryWalletRepository(ledger.InMemoryLedgerRepository), nil, logger, withLedger(ledger))
-	if _, err := ledger.AppendReleased(ctx, store.LedgerEntry{SellerID: "seller-1", Type: store.LedgerTypeOrderSettlement, Amount: 1000}); err != nil {
+	if err := storetest.MemoryReleased(ledger.InMemoryLedgerRepository, "seller-1", 1000); err != nil {
 		t.Fatalf("seed credit: %v", err)
 	}
 

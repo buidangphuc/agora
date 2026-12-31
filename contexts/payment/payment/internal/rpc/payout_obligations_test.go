@@ -2,9 +2,7 @@ package rpc_test
 
 import (
 	"context"
-	"fmt"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc/codes"
@@ -15,9 +13,11 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/payment"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
@@ -61,32 +61,32 @@ func (r *obligationsRig) exec(sql string, args ...any) {
 	}
 }
 
-func (r *obligationsRig) ledger(id, seller, typ string, amount int64, status, ref string, age time.Duration) {
+func (r *obligationsRig) write(batches ...books.Batch) {
 	r.t.Helper()
-	r.exec(`INSERT INTO wallet_ledger (id, seller_id, type, amount, status, reference_id, created_at)
-		VALUES ($1,$2,$3,$4,$5,NULLIF($6,''), now() - $7::interval)`,
-		id, seller, typ, amount, status, ref, fmt.Sprintf("%d seconds", int(age.Seconds())))
+	if err := storetest.Write(context.Background(), r.pool, batches...); err != nil {
+		r.t.Fatal(err)
+	}
 }
 
-func (r *obligationsRig) payout(id, seller string, amount int64, ledgerStatus string, payoutStatus int) {
+func (r *obligationsRig) payout(id, seller string, amount int64, payoutStatus int) {
 	r.t.Helper()
-	r.ledger("l-"+id, seller, store.LedgerTypePayout, -amount, ledgerStatus, "", time.Hour)
-	r.exec(`INSERT INTO payout_requests (id, seller_id, amount, bank_code, account_number, account_name, status, ledger_entry_id)
-		VALUES ($1,$2,$3,'VCB','0123456789','NGUYEN VAN A',$4,$5)`, id, seller, amount, payoutStatus, "l-"+id)
+	r.write(books.PayoutBatch(id, seller, amount))
+	r.exec(`INSERT INTO payout_requests (id, seller_id, amount, bank_code, account_number, account_name, status)
+		VALUES ($1,$2,$3,'VCB','0123456789','NGUYEN VAN A',$4)`, id, seller, amount, payoutStatus)
 }
 
 func (r *obligationsRig) released(id, seller string, amount int64) {
 	r.t.Helper()
-	r.ledger(id, seller, store.LedgerTypeOrderSettlement, amount, store.LedgerStatusCompleted, "tx-"+id, 30*24*time.Hour)
-	r.exec(`INSERT INTO payment_transactions (id, order_id, buyer_id, amount) VALUES ($1, $2, 'buyer', $3)`, "tx-"+id, "o-"+id, amount)
-	r.exec(`INSERT INTO released_orders (order_id, seller_id, released_at) VALUES ($1, $2, now())`, "o-"+id, seller)
+	if err := storetest.Released(context.Background(), r.pool, "o-"+id, seller, amount); err != nil {
+		r.t.Fatal(err)
+	}
 }
 
 func (r *obligationsRig) seedPAY1() {
 	r.released("c-old", "S", 300000)
-	r.ledger("c-new", "S", store.LedgerTypeOrderSettlement, 200000, store.LedgerStatusCompleted, "pay-new", time.Hour)
-	r.payout("p-1", "S", 50000, store.LedgerStatusPending, 1)
-	r.payout("p-2", "S", 50000, store.LedgerStatusPending, 1)
+	r.write(storetest.Sale("o-new", "S", 200000))
+	r.payout("p-1", "S", 50000, 1)
+	r.payout("p-2", "S", 50000, 1)
 }
 
 func serviceCtx(scopes ...string) context.Context {
@@ -126,7 +126,7 @@ func TestGetPayoutObligationsOtherSellerNotIncluded(t *testing.T) {
 	// PAY-5
 	r := newObligationsRig(t)
 	r.released("c-s", "S", 100000)
-	r.ledger("c-t", "T", store.LedgerTypeOrderSettlement, 900000, store.LedgerStatusCompleted, "pay-t", time.Hour)
+	r.write(storetest.Sale("o-t", "T", 900000))
 	res, err := r.call(serviceCtx(internalScope), "S")
 	if err != nil {
 		t.Fatal(err)

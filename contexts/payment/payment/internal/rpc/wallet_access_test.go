@@ -7,7 +7,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
@@ -20,10 +20,7 @@ func TestWalletRPCAccess(t *testing.T) {
 	st := newStores()
 	ledger := st.ledger
 	h := newHandler(t, st.service(t, nil), permissiveAudit)
-	if _, err := ledger.AppendReleased(context.Background(), store.LedgerEntry{
-		SellerID: "seller-1", Type: store.LedgerTypeOrderSettlement,
-		Amount: 1_000_000, Status: store.LedgerStatusCompleted,
-	}); err != nil {
+	if err := storetest.MemoryReleased(ledger, "seller-1", 1_000_000); err != nil {
 		t.Fatalf("seed: %v", err)
 	}
 
@@ -92,9 +89,7 @@ func TestPayoutRequiresListingWrite(t *testing.T) {
 	st := newStores()
 	ledger := st.ledger
 	h := newHandler(t, st.service(t, nil), permissiveAudit)
-	if _, err := ledger.AppendReleased(context.Background(), store.LedgerEntry{
-		SellerID: "buyer-1", Type: store.LedgerTypeOrderSettlement, Amount: 1_000_000, Status: store.LedgerStatusCompleted,
-	}); err != nil {
+	if err := storetest.MemoryReleased(ledger, "buyer-1", 1_000_000); err != nil {
 		t.Fatal(err)
 	}
 	user := auth.TypeUser

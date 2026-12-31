@@ -10,6 +10,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 )
@@ -31,9 +32,7 @@ func newKycFixture(t *testing.T, sellers ...string) kycFixture {
 	svc := st.service(t, nil)
 	h := newHandlerGated(t, svc, permissiveAudit, discardLogger(), gate)
 	for _, s := range sellers {
-		if _, err := st.ledger.AppendReleased(context.Background(), store.LedgerEntry{
-			SellerID: s, Type: store.LedgerTypeOrderSettlement, Amount: 1_000_000, Status: store.LedgerStatusCompleted,
-		}); err != nil {
+		if err := storetest.MemoryReleased(st.ledger, s, 1_000_000); err != nil {
 			t.Fatalf("seed: %v", err)
 		}
 	}

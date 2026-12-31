@@ -11,6 +11,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
@@ -154,9 +155,7 @@ func auditedPayoutFixture(t *testing.T, sink *auditSink) (kycFixture, string) {
 	st := newStores()
 	svc := st.service(t, nil)
 	h := newHandlerGated(t, svc, sink, discardLogger(), &recordingGate{})
-	if _, err := st.ledger.AppendReleased(context.Background(), store.LedgerEntry{
-		SellerID: "seller-1", Type: store.LedgerTypeOrderSettlement, Amount: 1_000_000, Status: store.LedgerStatusCompleted,
-	}); err != nil {
+	if err := storetest.MemoryReleased(st.ledger, "seller-1", 1_000_000); err != nil {
 		t.Fatal(err)
 	}
 	f := kycFixture{h: h, st: st, gate: &recordingGate{}}

@@ -19,6 +19,7 @@ func snapshotMoney(t *testing.T, pool *pgxpool.Pool) string {
 	err := pool.QueryRow(context.Background(), `SELECT COALESCE(string_agg(x, '|' ORDER BY x), '') FROM (
 		SELECT row_to_json(p)::text AS x FROM payout_requests p
 		UNION ALL SELECT row_to_json(l)::text FROM wallet_ledger l
+		UNION ALL SELECT row_to_json(e)::text FROM ledger_entries e
 		UNION ALL SELECT row_to_json(t)::text FROM payment_transactions t) q`).Scan(&s)
 	if err != nil {
 		t.Fatal(err)
@@ -29,9 +30,9 @@ func snapshotMoney(t *testing.T, pool *pgxpool.Pool) string {
 func seedSeller(t *testing.T, pool *pgxpool.Pool, seller string) {
 	t.Helper()
 	releasedSale(t, pool, "c-"+seller, seller, 500000)
-	payoutRow(t, pool, "p-"+seller+"-1", seller, 50000, store.LedgerStatusPending, payoutPending)
-	payoutRow(t, pool, "p-"+seller+"-2", seller, 30000, store.LedgerStatusCompleted, payoutCompleted)
-	payoutRow(t, pool, "p-"+seller+"-3", seller, 20000, store.LedgerStatusRejected, payoutRejected)
+	payoutRow(t, pool, "p-"+seller+"-1", seller, 50000, payoutPending)
+	payoutRow(t, pool, "p-"+seller+"-2", seller, 30000, payoutCompleted)
+	payoutRow(t, pool, "p-"+seller+"-3", seller, 20000, payoutRejected)
 }
 
 func masked(t *testing.T, pool *pgxpool.Pool, seller string) int {
