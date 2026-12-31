@@ -67,6 +67,9 @@ func (w *InMemoryTxWriter) CreatePaidTx(ctx context.Context, t store.PaymentTran
 		t.ID = uuid.NewString()
 	}
 	t.Status = store.PaymentStatusPaid
+	if check := w.repo.cancelledUnpaid; check != nil && check(t.OrderID) {
+		return false, nil
+	}
 	row, err := ev(t)
 	if err != nil {
 		return false, err

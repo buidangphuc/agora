@@ -8,6 +8,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
 var (
@@ -16,18 +18,20 @@ var (
 	ErrInvalidAmount       = errors.New("amount must be positive")
 )
 
-type PayoutStatus int32
+type PayoutStatus = paymentv1.PayoutStatus
 
 const (
-	PayoutStatusUnspecified PayoutStatus = 0
-	PayoutStatusPending     PayoutStatus = 1
-	PayoutStatusProcessing  PayoutStatus = 2
-	PayoutStatusCompleted   PayoutStatus = 3
-	PayoutStatusRejected    PayoutStatus = 4
+	PayoutStatusUnspecified = paymentv1.PayoutStatus_PAYOUT_STATUS_UNSPECIFIED
+	PayoutStatusPending     = paymentv1.PayoutStatus_PAYOUT_STATUS_PENDING
+	PayoutStatusProcessing  = paymentv1.PayoutStatus_PAYOUT_STATUS_PROCESSING
+	PayoutStatusCompleted   = paymentv1.PayoutStatus_PAYOUT_STATUS_COMPLETED
+	PayoutStatusRejected    = paymentv1.PayoutStatus_PAYOUT_STATUS_REJECTED
 )
 
-// SellerWallet is a read model: Balance is always SUM(wallet_ledger.amount) for the
-// seller. The legacy seller_wallets table is no longer read or written.
+var openPayouts = []int32{int32(PayoutStatusPending), int32(PayoutStatusProcessing)}
+
+// SellerWallet is a read model: Balance is always the sum of the seller's entries in
+// the ledger.
 type SellerWallet struct {
 	ID        string
 	SellerID  string
@@ -37,15 +41,13 @@ type SellerWallet struct {
 }
 
 type PayoutRequest struct {
-	ID            string
-	SellerID      string
-	Amount        int64
-	BankCode      string
-	AccountNumber string
-	AccountName   string
-	Status        PayoutStatus
-	// LedgerEntryID links the request to the wallet_ledger debit that funded it.
-	LedgerEntryID    string
+	ID               string
+	SellerID         string
+	Amount           int64
+	BankCode         string
+	AccountNumber    string
+	AccountName      string
+	Status           PayoutStatus
 	CreatedAt        time.Time
 	IdempotencyKey   string
 	ResolutionReason string
@@ -84,12 +86,12 @@ func NewPostgresWalletRepository(pool *pgxpool.Pool) *PostgresWalletRepository {
 	return &PostgresWalletRepository{pool: pool}
 }
 
-const payoutColumns = `id, seller_id, amount, bank_code, account_number, account_name, status, COALESCE(ledger_entry_id, ''), created_at, COALESCE(idempotency_key, ''), COALESCE(resolution_reason, ''), COALESCE(resolved_by, ''), resolved_at`
+const payoutColumns = `id, seller_id, amount, bank_code, account_number, account_name, status, created_at, COALESCE(idempotency_key, ''), COALESCE(resolution_reason, ''), COALESCE(resolved_by, ''), resolved_at`
 
 func scanPayout(row pgx.Row, p *PayoutRequest) error {
 	var statusInt int32
 	var resolvedAt *time.Time
-	if err := row.Scan(&p.ID, &p.SellerID, &p.Amount, &p.BankCode, &p.AccountNumber, &p.AccountName, &statusInt, &p.LedgerEntryID, &p.CreatedAt, &p.IdempotencyKey, &p.ResolutionReason, &p.ResolvedBy, &resolvedAt); err != nil {
+	if err := row.Scan(&p.ID, &p.SellerID, &p.Amount, &p.BankCode, &p.AccountNumber, &p.AccountName, &statusInt, &p.CreatedAt, &p.IdempotencyKey, &p.ResolutionReason, &p.ResolvedBy, &resolvedAt); err != nil {
 		return err
 	}
 	p.Status = PayoutStatus(statusInt)

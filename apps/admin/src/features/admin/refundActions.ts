@@ -10,7 +10,7 @@ import {
 } from "@/lib/gateway/providerRefunds";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
-import { refundNoteError } from "./domain/refundParams";
+import { bankReferenceError, refundNoteError } from "./domain/refundParams";
 
 export type ResolveRefundActionResult =
   | { ok: true; message: string }
@@ -44,12 +44,18 @@ async function resolve(
   id: string,
   resolution: RefundResolutionName,
   note: string,
+  bankReference: string,
 ): Promise<ResolveRefundActionResult> {
   const { principal, allowed } = requirePermission("refund.decide");
   if (!principal) return redirectGuestToLogin(PATH);
   if (!allowed) return { ok: false, error: PERM };
   if (typeof id !== "string" || !id) return { ok: false, error: REFUSED };
-  const status = await resolveProviderRefund(id, resolution, note);
+  const status = await resolveProviderRefund(
+    id,
+    resolution,
+    note,
+    bankReference,
+  );
   if (status === "unauthenticated") return redirectGuestToLogin(PATH);
   if (status === "ok" || status === "handled" || status === "already_paid") {
     revalidatePath(PATH);
@@ -63,14 +69,18 @@ async function resolve(
 export async function retryRefundAction(
   id: string,
 ): Promise<ResolveRefundActionResult> {
-  return resolve(id, "RETRY", "");
+  return resolve(id, "RETRY", "", "");
 }
 
 export async function refundPaidByHandAction(
   id: string,
   note: string,
+  bankReference: string,
 ): Promise<ResolveRefundActionResult> {
-  const invalid = typeof note === "string" ? refundNoteError(note) : REFUSED;
+  const invalid =
+    typeof note === "string" && typeof bankReference === "string"
+      ? (refundNoteError(note) ?? bankReferenceError(bankReference))
+      : REFUSED;
   if (invalid) return { ok: false, error: invalid };
-  return resolve(id, "PAID_BY_HAND", note.trim());
+  return resolve(id, "PAID_BY_HAND", note.trim(), bankReference.trim());
 }

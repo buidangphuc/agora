@@ -2,6 +2,7 @@ package rpc
 
 import (
 	"context"
+	"math"
 	"strconv"
 	"strings"
 
@@ -9,6 +10,7 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/payment"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
@@ -18,36 +20,13 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
-var providerStatusToWire = map[store.ProviderRefundStatus]paymentv1.ProviderRefundStatus{
-	store.ProviderRefundRequested: paymentv1.ProviderRefundStatus_PROVIDER_REFUND_STATUS_REQUESTED,
-	store.ProviderRefundSent:      paymentv1.ProviderRefundStatus_PROVIDER_REFUND_STATUS_SENT,
-	store.ProviderRefundSucceeded: paymentv1.ProviderRefundStatus_PROVIDER_REFUND_STATUS_SUCCEEDED,
-	store.ProviderRefundFailed:    paymentv1.ProviderRefundStatus_PROVIDER_REFUND_STATUS_FAILED,
-}
-
-var unmatchedReasonToWire = map[store.UnmatchedReason]paymentv1.UnmatchedMoneyReason{
-	store.UnmatchedOrderCancelled:   paymentv1.UnmatchedMoneyReason_UNMATCHED_MONEY_REASON_ORDER_CANCELLED,
-	store.UnmatchedOrderNotPending:  paymentv1.UnmatchedMoneyReason_UNMATCHED_MONEY_REASON_ORDER_NOT_PENDING,
-	store.UnmatchedAlreadyPaid:      paymentv1.UnmatchedMoneyReason_UNMATCHED_MONEY_REASON_ALREADY_PAID,
-	store.UnmatchedWrongAmount:      paymentv1.UnmatchedMoneyReason_UNMATCHED_MONEY_REASON_WRONG_AMOUNT,
-	store.UnmatchedDuplicatePayment: paymentv1.UnmatchedMoneyReason_UNMATCHED_MONEY_REASON_DUPLICATE_PAYMENT,
-	store.UnmatchedUnknownAttempt:   paymentv1.UnmatchedMoneyReason_UNMATCHED_MONEY_REASON_UNKNOWN_ATTEMPT,
-}
-
 func (h *Handler) ListProviderRefunds(ctx context.Context, req *paymentv1.ListProviderRefundsRequest) (*paymentv1.ListProviderRefundsResponse, error) {
 	if _, err := requireStaff(ctx, staffperm.RefundView); err != nil {
 		return nil, err
 	}
-	var wanted store.ProviderRefundStatus
-	if req.GetStatus() != paymentv1.ProviderRefundStatus_PROVIDER_REFUND_STATUS_UNSPECIFIED {
-		for name, wire := range providerStatusToWire {
-			if wire == req.GetStatus() {
-				wanted = name
-			}
-		}
-		if wanted == "" {
-			return nil, status.Error(codes.InvalidArgument, "unknown status")
-		}
+	wanted := req.GetStatus()
+	if _, known := paymentv1.ProviderRefundStatus_name[int32(wanted)]; !known {
+		return nil, status.Error(codes.InvalidArgument, "unknown status")
 	}
 	rows, next, total, err := h.svc.ListProviderRefunds(ctx, wanted, req.GetUnmatchedOnly(), req.GetPage().GetCursor(),
 		pagination.Clamp(int(req.GetPage().GetPageSize()), 20, 100))
@@ -70,6 +49,7 @@ func (h *Handler) ResolveProviderRefund(ctx context.Context, req *paymentv1.Reso
 		return nil, status.Error(codes.InvalidArgument, "id is required")
 	}
 	var decide func(ctx context.Context, id, note, adminFP string) (store.ProviderRefund, error)
+	byHand := false
 	switch req.GetResolution() {
 	case paymentv1.ProviderRefundResolution_PROVIDER_REFUND_RESOLUTION_RETRY:
 		decide = h.svc.RetryProviderRefund
@@ -77,7 +57,14 @@ func (h *Handler) ResolveProviderRefund(ctx context.Context, req *paymentv1.Reso
 		if strings.TrimSpace(req.GetNote()) == "" {
 			return nil, status.Error(codes.InvalidArgument, "note is required to record a payment by hand")
 		}
-		decide = h.svc.RecordRefundPaidByHand
+		reference, err := payment.BankReference(req.GetBankReference())
+		if err != nil {
+			return nil, status.Error(codes.InvalidArgument, err.Error())
+		}
+		byHand = true
+		decide = func(ctx context.Context, id, note, adminFP string) (store.ProviderRefund, error) {
+			return h.svc.RecordRefundPaidByHand(ctx, id, note, reference, adminFP)
+		}
 	default:
 		return nil, status.Error(codes.InvalidArgument, "resolution must be RETRY or PAID_BY_HAND")
 	}
@@ -97,6 +84,9 @@ func (h *Handler) ResolveProviderRefund(ctx context.Context, req *paymentv1.Reso
 			"amount":     strconv.FormatInt(target.Amount, 10),
 			"order_id":   target.OrderID,
 		},
+	}
+	if byHand {
+		ev.Metadata["has_bank_reference"] = "true"
 	}
 	err = h.gate.Do(ctx, ev, func(ctx context.Context) error {
 		var derr error
@@ -121,8 +111,8 @@ func refundAuditTarget(r store.ProviderRefund) string {
 func toWireProviderRefund(r store.ProviderRefund) *paymentv1.ProviderRefund {
 	return &paymentv1.ProviderRefund{
 		Id: r.ID, Provider: r.Provider, ProviderTxnId: r.ProviderTxnID, Amount: r.Amount,
-		Status: providerStatusToWire[r.Status], OrderId: r.OrderID, UnmatchedReason: unmatchedReasonToWire[r.UnmatchedReason],
-		Tries: int32(r.Tries), LastErrorCode: r.LastErrorCode, PaidByHand: r.PaidByHand, Note: r.Note,
+		Status: r.Status, OrderId: r.OrderID, UnmatchedReason: r.UnmatchedReason,
+		Tries: int32(max(0, min(r.Tries, math.MaxInt32))), LastErrorCode: r.LastErrorCode, PaidByHand: r.PaidByHand, Note: r.Note, BankReference: r.BankReference,
 		CreatedAt: timestamppb.New(r.CreatedAt),
 	}
 }

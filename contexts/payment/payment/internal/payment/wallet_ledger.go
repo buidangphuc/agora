@@ -79,35 +79,6 @@ func (s *Service) ListLedgerEntries(
 	return entries, next, total, nil
 }
 
-// CreditWallet records an unreferenced COMPLETED credit ledger entry for a seller.
-// Test seeding only: the settlement credit is CreditSettlement (referenced, idempotent),
-// and the Postgres store refuses an unreferenced ORDER_SETTLEMENT.
-func (s *Service) CreditWallet(
-	ctx context.Context,
-	sellerID string,
-	amount int64,
-	entryType string,
-) (store.LedgerEntry, error) {
-	if sellerID == "" {
-		return store.LedgerEntry{}, errors.New("seller id is required")
-	}
-	if amount <= 0 {
-		return store.LedgerEntry{}, store.ErrInvalidAmount
-	}
-	if s.ledgerRepo == nil {
-		return store.LedgerEntry{}, ErrLedgerNotConfigured
-	}
-	if entryType == "" {
-		entryType = store.LedgerTypeOrderSettlement
-	}
-	return s.ledgerRepo.AppendEntry(ctx, store.LedgerEntry{
-		SellerID: sellerID,
-		Type:     entryType,
-		Amount:   amount, // credit
-		Status:   store.LedgerStatusCompleted,
-	})
-}
-
 // ── Opaque offset cursor ─────────────────────────────────────────────
 
 func encodeCursor(offset int) string {

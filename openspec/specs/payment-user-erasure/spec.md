@@ -16,7 +16,7 @@ idempotent by user id, and SHALL ignore every other event type on the topic.
 #### Scenario: PER-1 Bank details are masked and money records are kept
 - **GIVEN** seller S has 3 payout requests (PENDING, COMPLETED, REJECTED) with account number "0123456789" and account name "NGUYEN VAN A", and ledger entries summing to 400000
 - **WHEN** a `UserErased` event for S is consumed
-- **THEN** the 3 payout requests read `account_number` and `account_name` "Đã xóa", and their ids, `bank_code`, `amount`, `status`, `ledger_entry_id` and S's ledger sum of 400000 are unchanged
+- **THEN** the 3 payout requests read `account_number` and `account_name` "Đã xóa", and their ids, `bank_code`, `amount`, `status` and S's ledger sum of 400000 are unchanged
 - **VERIFIED BY**: `contexts/payment/payment/internal/events/user_erased_contract_test.go` `TestTheErasureThatIdentityProducesErasesThePayoutsOfThatUser`; `contexts/payment/payment/internal/store/payout_erasure_test.go` `TestEraseSellerPayouts`
 
 #### Scenario: PER-2 Another seller's payouts are untouched

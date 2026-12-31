@@ -28,17 +28,17 @@ principal, id `anonymous` and type ANONYMOUS are rejected with `Unauthenticated`
 | `CompleteMockPayment` | The attempt's buyer only | Mock provider only (`FailedPrecondition` without it). Outcomes: paid, refused, paid with a lost callback, paid with a wrong amount. Returns the signed callback query |
 | `ProcessMockPayment` | Authenticated; the transaction's buyer only (`requireBuyer`, no seller read) | Served by the `payment-provider` adapter chosen with `MOCK_DATA`: without `MOCK_DATA=payment-provider` it returns `FailedPrecondition` `mock payments are disabled`. With it, `simulate_success=true` settles to PAID, `false` sets FAILED. Already PAID returns success without re-settling. A settle requires the re-read order to be `PENDING`; a cancelled order voids the transaction (`CANCELLED`) and returns `FailedPrecondition`; any other status that is not pending is `FailedPrecondition` and the transaction is left as it is. Writes no ledger entry (the seller is credited from `OrderPaidEvent`, see Events). |
 | `ListProviderRefunds` | A user with `refund.view` | Money on its way back through the provider, oldest first, by status or only money that fits no order |
-| `ResolveProviderRefund` | A user with `refund.decide`; audited first as `payment.refund_resolve` (target `payment/<payment id>`, or the provider transaction for money without a payment; metadata `refund_id`, `resolution`, `amount`, `order_id`) | Only a FAILED refund (`REFUND_NOT_FAILED`). RETRY sends it again under the same id. PAID_BY_HAND needs a note and asks the provider first: `REFUND_ALREADY_PAID` when it paid or is paying, `Unavailable` when it does not answer |
-| `GetSellerWallet` | `sellerAccess`; another seller needs `wallet.view` | Balance = `SUM(wallet_ledger.amount)`, currency VND. Same data as `GetWalletBalance`. |
-| `RequestPayout` | `sellerAccess`, owner only, with scope `listing.write` (`requirePayoutScope`, else `PermissionDenied`); the seller must be VERIFIED | After authz and validation, fails `FAILED_PRECONDITION` `seller verification required` (`ErrorInfo` reason `SELLER_VERIFICATION_REQUIRED`) while `GetVerificationStatus` is not VERIFIED, and `UNAVAILABLE` `verification unavailable` on any verification error (fail closed, see Consumes). Requires `bank_code`, `account_number`, `account_name`; a `bank_code` outside `contracts/testdata/payout-banks.json` (`internal/payment/bank.go`) is `InvalidArgument` before the verification gate and the debit. `idempotency_key` is required (1-64 of `[A-Za-z0-9._:-]`, else `InvalidArgument` before the verification gate or any read). One store transaction under the per-seller advisory lock checks balance and held money, debits the ledger (reference derived from seller and key) and inserts the `payout_requests` row linked by `ledger_entry_id`; a refused or failed request writes nothing and there is no compensating credit. A repeat of the same key and amount by the same seller returns the first payout and debits nothing, whatever the repeat's bank details, also for a banned seller; a new request of a banned seller is `FailedPrecondition` `seller account is banned` (reason `SELLER_BANNED`, see Banned sellers below the events table); the same key with another amount is `AlreadyExists` and writes nothing; the same key from another seller is that seller's own payout. Above the balance: `FailedPrecondition` `insufficient wallet balance` (`ErrorInfo` reason `INSUFFICIENT_BALANCE`); within the balance but above the withdrawable amount: `FailedPrecondition` `amount is held while its orders can be returned` (reason `FUNDS_ON_HOLD`, see Payout hold-back). Every reason has `ErrorInfo` domain `payment` (`internal/rpcerr`). |
+| `ResolveProviderRefund` | A user with `refund.decide`; audited first as `payment.refund_resolve` (target `payment/<payment id>`, or the provider transaction for money without a payment; metadata `refund_id`, `resolution`, `amount`, `order_id`, and `has_bank_reference` for PAID_BY_HAND) | Only a FAILED refund (`REFUND_NOT_FAILED`). RETRY sends it again under the same id. PAID_BY_HAND needs a note and a `bank_reference` of 1 to 64 characters and asks the provider first: `REFUND_ALREADY_PAID` when it paid or is paying, `Unavailable` when it does not answer |
+| `GetSellerWallet` | `sellerAccess`; another seller needs `wallet.view` | Balance = the sum of the seller's entries in the balanced ledger, currency VND. Same data as `GetWalletBalance`. |
+| `RequestPayout` | `sellerAccess`, owner only, with scope `listing.write` (`requirePayoutScope`, else `PermissionDenied`); the seller must be VERIFIED | After authz and validation, fails `FAILED_PRECONDITION` `seller verification required` (`ErrorInfo` reason `SELLER_VERIFICATION_REQUIRED`) while `GetVerificationStatus` is not VERIFIED, and `UNAVAILABLE` `verification unavailable` on any verification error (fail closed, see Consumes). Requires `bank_code`, `account_number`, `account_name`; a `bank_code` outside `contracts/testdata/payout-banks.json` (`internal/payment/bank.go`) is `InvalidArgument` before the verification gate and the debit. `idempotency_key` is required (1-64 of `[A-Za-z0-9._:-]`, else `InvalidArgument` before the verification gate or any read). One store transaction under the per-seller advisory lock checks balance and held money, inserts the `payout_requests` row and writes the batch `payout:<payout_id>`, which takes the amount from the wallet; a refused or failed request writes nothing and there is no compensating credit. A repeat of the same key and amount by the same seller returns the first payout and debits nothing, whatever the repeat's bank details, also for a banned seller; a new request of a banned seller is `FailedPrecondition` `seller account is banned` (reason `SELLER_BANNED`, see Banned sellers below the events table); the same key with another amount is `AlreadyExists` and writes nothing; the same key from another seller is that seller's own payout. Above the balance: `FailedPrecondition` `insufficient wallet balance` (`ErrorInfo` reason `INSUFFICIENT_BALANCE`); within the balance but above the withdrawable amount: `FailedPrecondition` `amount is held while its orders can be returned` (reason `FUNDS_ON_HOLD`, see Payout hold-back). Every reason has `ErrorInfo` domain `payment` (`internal/rpcerr`). |
 | `ListPayoutHistory` | `sellerAccess`; another seller needs `payout.view` | Reads `payout_requests`, newest first; staff read the account number of a decided payout masked. A resolved payout carries `resolution_reason`, which the seller reads, and `resolved_at`. |
 | `ListPayouts` | A user with `payout.view` (`internal/rpc/payout_queue.go`); any other principal gets `PermissionDenied`, no principal `Unauthenticated` | Payouts of one `status` (required, else `InvalidArgument`), oldest first, page size default 20 and max 100. The cursor names the last row seen (request time and id), so a payout resolved between two pages moves no other row; a malformed cursor is `InvalidArgument`. Each row has the payout, the seller's ledger balance and `can_complete` (PENDING, and `ResolvePayout` would accept `COMPLETED` now); one query reads the money of all payouts of a page (`PayoutFunds`), counting for each the plan fees booked after its request. `xu_income` is what the platform paid the seller for xu in the last 30 days, `xu_share_bps` its share of the seller's sales, `needs_review` that both limits of `PAYOUT_XU_REVIEW_*` are reached; the mark blocks nothing. `seller_banned` says that the account is banned (one query per page); `can_complete` speaks of the money only. The account number is complete only for a `PENDING` payout; otherwise all but the last 4 characters are masked. |
-| `GetWalletBalance` | `sellerAccess`; another seller needs `wallet.view` | `balance` = `SUM(wallet_ledger.amount)`, `withdrawable` = balance less held, never below 0, `held` = held money, at most the balance and never below 0. |
-| `ListLedgerEntries` | `sellerAccess`; another seller needs `wallet.view` | Ledger model, newest first, with `entry_type` and `entry_status` as enums (the text fields `type` and `status` are never set), opaque offset cursor (`o:<offset>`, base64; the page size is clamped by `pagination.Clamp`), page size default 20 and max 100. `reference_id`: the payment id for an `ORDER_SETTLEMENT` or a `COMMISSION`, the refund key (`rpc:`/`return:`/`cancel:`) for a `REFUND_DEDUCTION` or a `COMMISSION_REVERSAL`, the caller's reference for a `SUBSCRIPTION_FEE`, and a hash of seller and idempotency key (`payout:`), or `payout-reject:<payout_id>`, for a `PAYOUT`. A platform voucher clawback is listed as `WALLET_TRANSACTION_TYPE_PLATFORM_VOUCHER_CLAWBACK` with the refund key as `reference_id`. |
-| `ResolvePayout` | A user with `payout.decide` (needed for `release_banned`), or a service principal with scope `payment:write`; a seller or buyer gets `PermissionDenied`, no principal `Unauthenticated`. The gateway routes it for `payout.decide` only | `payout_id` required (`InvalidArgument`), `outcome` `COMPLETED` or `REJECTED` (else `InvalidArgument`), `reason` up to 200 characters (counted in characters, not bytes), required for `REJECTED`; unknown payout `NotFound`. Only a `PENDING` payout resolves (`PROCESSING`, or a payout already resolved with the other outcome, is `FailedPrecondition` with reason `PAYOUT_NOT_PENDING`). `COMPLETED` is `FailedPrecondition` with reason `SELLER_BALANCE_SHORT` while the ledger balance plus the plan fees booked after the request is below the held money: a refund after the request has used that money, and only `REJECTED` can end the payout until the debt is covered. For a banned seller `COMPLETED` is also `FailedPrecondition` with reason `SELLER_BANNED` unless `release_banned` is set; `REJECTED` works as before. `release_banned` is accepted only from a principal of type user with scope `admin` (else `PermissionDenied`) and only with `COMPLETED` (else `InvalidArgument`). One transaction under the seller lock sets the payout status, `resolution_reason`, `resolved_by` (keyed fingerprint of the resolver, never the raw principal id) and `resolved_at` and moves its `PAYOUT` ledger entry out of `PENDING`; `REJECTED` moves exactly one `PENDING` `PAYOUT` entry linked to the payout, else `FailedPrecondition` `payout has no pending ledger entry` and nothing is written, and appends a positive `PAYOUT` entry (status `REJECTED`, reference `payout-reject:<payout_id>`) of the full amount, so the balance returns. The same outcome again is a no-op success with `already_resolved` true, checked before the balance. The answer masks the account number. Runs through the audit gate: a `payment.resolve_payout` event (target `payout/<id>`, metadata `outcome`, and `release_banned` `true` when set) is written first, and an audit failure returns `UNAVAILABLE` with the payout untouched. |
-| `GetPayoutObligations` | Service principal holding scope `payment.internal.read` only (`auth.RequireService`); a user principal or a service without the scope gets `PermissionDenied`, no principal `Unauthenticated`. Not routed at the gateway | Internal, for `identity`'s erasure check. Empty `user_id` is `InvalidArgument`. Returns `available_balance` (withdrawable: balance minus held, never below 0), `held_balance` (proceeds of orders that can still be returned, at most the balance) and `pending_payouts` (payout requests PENDING or PROCESSING; a payout resolved by `ResolvePayout` leaves the count in the same transaction as its ledger entry) and `debt_balance` (how far the ledger sum is below 0, as a positive amount, `internal/store/wallet_debt.go`). A user with no wallet reads zeros. |
-| `GetOrderSettlement` | Authenticated; the order's seller (user principal whose id is the settled seller) or a user with `wallet.view`; anyone else gets `NotFound` "settlement not found" (`GetOrderSettlement` in `internal/rpc/wallet_ledger.go`) | Read-only breakdown of a settled order: `credited`, `commission`, `commission_reversed`, `refund_deducted`, `platform_voucher_clawback` (positive VND, 0 without a platform voucher), `net` (credited, less commission, plus commission reversed, less refund deducted, less both clawbacks), `xu_credited` and `xu_clawback` (the xu part, positive VND) and `commission_rate_bps`. Empty `order_id` is `InvalidArgument`; an order with no settled payment or credit yet is `NotFound`. |
-| `ChargeSellerFee` | Service principal with scope `payment:write` only (`internal/rpc/seller_fee.go`); a user or admin is `PermissionDenied`; not exposed by `gateway` | Appends one negative COMPLETED `SUBSCRIPTION_FEE` row per `reference_id` (1-64 chars, `InvalidArgument` otherwise; `seller_id` required; `amount` > 0; `kind` must be `SELLER_FEE_KIND_SUBSCRIPTION`). Balance check and debit are one atomic step under the seller lock (`AppendDebitOnce` in `internal/store/ledger.go`): a fee may use held money; above the balance `FailedPrecondition` `insufficient wallet balance`. A replay of the same reference and amount returns the existing entry with `created=false` (even after the balance dropped); the same reference with another amount is `AlreadyExists`, checked before the balance: `promotion` sends an amount no wallet can hold to learn whether a reference is booked. |
+| `GetWalletBalance` | `sellerAccess`; another seller needs `wallet.view` | `balance` = the sum of the seller's entries in the balanced ledger, `withdrawable` = balance less held, never below 0, `held` = held money, at most the balance and never below 0. |
+| `ListLedgerEntries` | `sellerAccess`; another seller needs `wallet.view` | One line per account of Agora that a batch touches, seen from the seller, so with the sign turned (`internal/store/ledger_lines.go`); the lines add up to the balance. Newest first, `entry_type` and `entry_status` as enums (the text fields `type` and `status` are never set), `id` is `<batch_id>/<TYPE>`, opaque offset cursor (`o:<offset>`, base64; the page size is clamped by `pagination.Clamp`), page size default 20 and max 100. A sale is `ORDER_SETTLEMENT` and `COMMISSION`, a cash sale `COD_PLATFORM_SHARE`, an undo `REFUND_DEDUCTION`, `XU_CLAWBACK`, `PLATFORM_VOUCHER_CLAWBACK` and `COMMISSION_REVERSAL`, a cash undo `COD_SHARE_REVERSAL`, a compensation and its return `COMPENSATION`, a payout and its return `PAYOUT`, a plan fee `SUBSCRIPTION_FEE`. `reference_id`: the order for a sale, the undo for an undo and its compensations, the payout, or the reference of the fee. A payout line has the status of its payout, every other line is `COMPLETED`. |
+| `ResolvePayout` | A user with `payout.decide` (needed for `release_banned`), or a service principal with scope `payment:write`; a seller or buyer gets `PermissionDenied`, no principal `Unauthenticated`. The gateway routes it for `payout.decide` only | `payout_id` required (`InvalidArgument`), `outcome` `COMPLETED` or `REJECTED` (else `InvalidArgument`), `reason` up to 200 characters (counted in characters, not bytes), required for `REJECTED`; unknown payout `NotFound`. Only a `PENDING` payout resolves (`PROCESSING`, or a payout already resolved with the other outcome, is `FailedPrecondition` with reason `PAYOUT_NOT_PENDING`). `COMPLETED` is `FailedPrecondition` with reason `SELLER_BALANCE_SHORT` while the ledger balance plus the plan fees booked after the request is below the held money: a refund after the request has used that money, and only `REJECTED` can end the payout until the debt is covered. For a banned seller `COMPLETED` is also `FailedPrecondition` with reason `SELLER_BANNED` unless `release_banned` is set; `REJECTED` works as before. `release_banned` is accepted only from a principal of type user with scope `admin` (else `PermissionDenied`) and only with `COMPLETED` (else `InvalidArgument`). One transaction under the seller lock sets the payout status, `resolution_reason`, `resolved_by` (keyed fingerprint of the resolver, never the raw principal id) and `resolved_at` ; `COMPLETED` writes nothing to the ledger, `REJECTED` writes the batch `payout:<payout_id>:back` of the full amount, so the balance returns, and is `FailedPrecondition` `payout has no ledger batch` with nothing written when the batch of the request does not exist. The same outcome again is a no-op success with `already_resolved` true, checked before the balance. The answer masks the account number. Runs through the audit gate: a `payment.resolve_payout` event (target `payout/<id>`, metadata `outcome`, and `release_banned` `true` when set) is written first, and an audit failure returns `UNAVAILABLE` with the payout untouched. |
+| `GetPayoutObligations` | Service principal holding scope `payment.internal.read` only (`auth.RequireService`); a user principal or a service without the scope gets `PermissionDenied`, no principal `Unauthenticated`. Not routed at the gateway | Internal, for `identity`'s erasure check. Empty `user_id` is `InvalidArgument`. Returns `available_balance` (withdrawable: balance minus held, never below 0), `held_balance` (proceeds of orders that can still be returned, at most the balance) and `pending_payouts` (payout requests PENDING or PROCESSING; a payout resolved by `ResolvePayout` leaves the count in the same transaction as its batch) and `debt_balance` (how far the ledger sum is below 0, as a positive amount, `internal/store/wallet_debt.go`). A user with no wallet reads zeros. |
+| `GetOrderSettlement` | Authenticated; the order's seller (user principal whose id is the seller of the sale) or a user with `wallet.view`; anyone else gets `NotFound` "settlement not found" (`GetOrderSettlement` in `internal/rpc/order_settlement.go`) | Read-only breakdown built from the batches of an order: `credited`, `commission`, `commission_reversed`, `refund_deducted`, `platform_voucher_clawback` (positive VND, 0 without a platform voucher), `compensation` (what Agora paid the seller back, less what it took back), `net` (the sum of the seller's entries of the order), `xu_credited`, `xu_clawback` and `commission_rate_bps`. Empty `order_id` is `InvalidArgument`; an order without a batch of kind `sale`, also a cash order, is `NotFound`. |
+| `ChargeSellerFee` | Service principal with scope `payment:write` only (`internal/rpc/seller_fee.go`); a user or admin is `PermissionDenied`; not exposed by `gateway` | Writes one batch `fee:subscription:<reference_id>` per `reference_id`, whose id is `entry_id`, (1-64 chars, `InvalidArgument` otherwise; `seller_id` required; `amount` > 0; `kind` must be `SELLER_FEE_KIND_SUBSCRIPTION`). Balance check and debit are one atomic step under the seller lock (`ChargeFee` in `internal/store/ledger.go`): a fee may use held money; above the balance `FailedPrecondition` `insufficient wallet balance`. A replay of the same reference and amount returns the stored batch with `created=false` (even after the balance dropped); the same reference with another amount or seller is `AlreadyExists`, checked before the balance: `promotion` sends an amount no wallet can hold to learn whether a reference is booked. |
 
 `sellerAccess` (`internal/rpc/wallet_ledger.go`) never trusts the request `seller_id` alone:
 
@@ -59,7 +59,8 @@ the own transaction. The
 | Direction | Topic | Type | Key | Notes |
 |---|---|---|---|---|
 | Produces | `payment.events` | `platform.payment.v1.PaymentSettled` in an `EventEnvelope` | `order_id` | Emitted only when a payment is settled PAID. A failed payment emits nothing. |
-| Consumes | `order.events` | `platform.order.v1.OrderPaidEvent`, `platform.order.v1.OrderPlaced` (only `PAYMENT_METHOD_NOT_NEEDED`), `platform.order.v1.OrderCompleted` (only with a platform share and not paid online), `platform.order.v1.OrderReturnsClosed`, `platform.order.v1.UndoDecided` (others ignored) | `order_id` | Group `payment.settlement`; poison records go to `order.events.payment-settlement.dlq`. Credits the seller; books a decided undo; releases the held money of an order. |
+| Produces | `payment.events` | `platform.payment.v1.UndoMoneyChanged` in an `EventEnvelope` | `order_id` | The answer to an undo, with a version and a new `event_id` each time (see Undos). |
+| Consumes | `order.events` | `platform.order.v1.OrderPaidEvent`, `platform.order.v1.OrderPlaced` (only `PAYMENT_METHOD_NOT_NEEDED`), `platform.order.v1.OrderCompleted` (only with a platform share and not paid online), `platform.order.v1.OrderReturnsClosed`, `platform.order.v1.UndoDecided`, `platform.order.v1.UndoMoneyRepeated`, `platform.order.v1.UndoProgressed` (others ignored) | `order_id` | Group `payment.settlement`; poison records go to `order.events.payment-settlement.dlq`. Credits the seller; books or refuses a decided or repeated undo and answers it; stores the end of its cash; releases the held money of an order. |
 | Consumes | `identity.events` | `platform.identity.v1.UserErased` (others ignored) | `user_id` | Group `payment.erasure`; poison records (no `user_id`, undecodable) go to `identity.events.payment.dlq`. Masks `account_number` and `account_name` of every `payout_requests` row of the seller with `Đã xóa`; amounts, status and ledger rows are kept. Idempotent; logs the event id only. |
 | Consumes | `identity.events` | `platform.identity.v1.UserStatusChanged`, `UserErased` (others ignored) | `user_id` | Banned sellers: group `payment.account-status`, which starts at the beginning of the topic, so a ban sent before the first start applies while the topic holds it. Stores status and `changed_at` per account in `payment_account_status`; an older event changes nothing, `UserErased` deletes the row. Both writes take the per-seller advisory lock. Poison records go to `identity.events.payment-status.dlq`. |
 
@@ -92,12 +93,24 @@ cancelled order there.
 
 ### Nightly comparison (`internal/reconcile`)
 
-Every night at 02:30 Vietnam time one replica compares the last 3 days with the orders (`OrderService.ListOrderMoney`) by seven rules:
-`order_payment`, `payment_order`, `return_refund`, `settlement_entry`, `refund_entry`, `payout_entry`, `cod_share`. `refund_entry` covers money, xu, commission and voucher of each refund;
-`cod_share` covers the platform share of orders that were not paid online.
-`return_refund` looks for the refund under the undo id of each return and goodwill refund that the order lists.
+Every night at 02:30 Vietnam time one replica compares the last 3 days with the orders (`OrderService.ListOrderMoney`) by eleven rules:
+`order_payment`, `payment_order`, `settlement_entry`, `cod_share`, `undo_booking`, `undo_transfer`, `undo_batch`, `order_zero`,
+`ledger_batch`, `released_order`, `payout_entry`. They read the balanced ledger (`ledger_batches`, `ledger_entries`) and `payment_undos`: every
+undo of an order against its booking, transfer and batch, the whole order by its sum, and the releases of both services. `cod_share` covers the
+sale of orders that were not paid online.
 A difference is open when two runs at least 15 minutes apart saw it. The job reports and never repairs. `server reconcile -from <day> -to <day>`
 checks any period. Gauges `reconciliation.open_items` and `reconciliation.last_success`; see `docs/runbooks/reconciliation.md`.
+
+### Balanced ledger (`internal/books`)
+
+The wallet reads these books: balance, held money, payouts, plan fees, lists, the settlement of an order and the xu income.
+Sales, undos, compensations, payouts and fees write them. `ledger_batches` and `ledger_entries` hold batches whose
+entries sum to 0: `books.Write` is the one writer, it stores a batch once under a key that follows from what it is about
+(`sale:`, `undo:`, `payout:`, `fee:subscription:`, `<undo_id>:compensation…`), refuses the same key with other content, and a
+deferred trigger refuses a commit that leaves a batch with another sum. `payment_undos` keeps one row per undo. Migration
+`0007_books` also adds the column `provider_refunds.bank_reference`; `0008_refund_by_hand` requires it for a refund paid by hand
+(`NOT VALID`, so older rows stay). `0009_claim_indexes` puts the state first in the indexes of the receipt and transfer claims.
+`internal/store/fake/books.go` is the same ledger in memory.
 
 ### Seller settlement credit (`internal/settlement`)
 
@@ -106,90 +119,77 @@ checks any period. Gauges `reconciliation.open_items` and `reconciliation.last_s
   line items' single `seller_id`, of the amount of this service's own `PAID`/`PARTIALLY_REFUNDED`/`REFUNDED` transaction
   for the order plus its `xu_amount` plus the platform voucher share of the event (a mismatch of the transaction with `total_amount` is
   logged; the transaction wins), with
-  `reference_id` = the transaction id. A late payment for an order `order` already cancelled
+  batch id `sale:<order_id>` and the order as its `reference_id`. A late payment for an order `order` already cancelled
   produces no `OrderPaidEvent`, so it never credits. The credit appears a few seconds after the
   payment (two outbox hops); the credit needs Kafka and `order`.
 - An order of 0 dong (`PAYMENT_METHOD_NOT_NEEDED`) is settled by its `OrderPlaced`: one `PAID` transaction of 0 with the xu of the order and
   its `PaymentSettled` row in one transaction (`SettleFreeOrder`), only when the order has none. Its seller is credited like any other. A sum
   of 0 (a shop voucher covers the order) writes no entry.
-- A completed cash-on-delivery order has no payment here. For its xu and its platform voucher share the seller gets one `COD_PLATFORM_SHARE`
-  entry with the order id as reference, without a commission (`internal/store/cod_share.go`). `UndoDecided` (channel `SELLER_CASH`) is stored once per return
-  and books a `COD_SHARE_REVERSAL`; under the seller lock the credit books reversals that came first, so both orders end the same.
-- In the same transaction as a payment credit it books one negative `COMMISSION` row, `COMMISSION_RATE_BPS` of the items subtotal less the
-  shop discount, rounded half up. A refund of the payment writes a `COMMISSION_REVERSAL` in proportion to the refunded
-  value, or to the goods undone for a refund booked from `UndoDecided`, rounded down cumulatively (`undocalc.Share`). An event without the four breakdown fields credits the money and the xu of the transaction, books no commission and
-  increments `payment_commission_skipped`; a negative or inconsistent breakdown goes to the DLQ.
-- At-least-once and idempotent: the unique `(type, reference_id)` index makes redelivery and
+- A completed cash-on-delivery order has no payment here. For its xu and its platform voucher share the seller gets the batch
+  `sale:<order_id>` of kind `cod_sale`, without a commission (`internal/store/cod_share.go`).
+- A payment credit is one batch: the value of the payment plus the platform voucher of the event, less `COMMISSION_RATE_BPS` of the items
+  subtotal less the shop discount, rounded half up. The undos booked before the credit get their batches in the same transaction. A
+  repeated `OrderPaidEvent` finds the batch and computes nothing, so a changed rate changes nothing. An event without the breakdown is parked.
+- At-least-once and idempotent: the batch keys and the undo rows make redelivery and
   replays no-ops (no dedupe table). The SDK `consume` loop retries DB errors with backoff for a 25 s budget per record (one record per poll), then the
   DLQ; malformed envelopes/payloads, missing ids, no or mixed seller and an order with no
   settled (`PAID`/`PARTIALLY_REFUNDED`/`REFUNDED`) transaction go straight to the DLQ. An offset is committed only after the
   write or a successful DLQ produce; if the DLQ produce fails the same record is retried and
   nothing later on the partition is committed. A DLQ'd record is replayed by producing it again.
 - The consumer logs keys as `key_fp` (HMAC with `LOG_KEY_FP_SECRET`), never raw ids.
-- **First deploy:** a new group starts at the **latest** offset, because credits written by the
-  old inline binary carry no reference and re-consuming their `OrderPaidEvent`s would credit
-  them again. In the seconds-wide deploy window an order credited inline by the old binary whose
-  event is consumed after the group exists is credited twice; and a paid order credited by the
-  old binary (unreferenced) is not deducted when it is later refunded. Local/e2e stacks are rebuilt.
 
-### Refund model (`payment_refunds`)
+### Undos (`internal/store/undo_book.go`)
 
-A payment can be refunded several times, up to its value: `amount` (money) plus `xu_amount`. Every requested amount is a part of that
-value, and each refund returns money and xu in the proportion used (`packages/go/pkg/undocalc`): after a total refunded value T the
-xu are `floor(xu_amount * T / value)`, so the last refund closes both. Each refund is one `payment_refunds`
-row under a deterministic key, with its source, source id, requested and applied amount and
-reason. `refunded_amount` and `refunded_xu` are the sums of the applied parts. Status: `PAID` (nothing refunded),
-`PARTIALLY_REFUNDED` (5: some of the value), `REFUNDED` (4: both parts fully refunded).
+`order` decides every undo (cancel, return, goodwill refund) and announces it as `UndoDecided`; `UndoMoneyRepeated` asks again.
+`payment` books it whole or refuses it whole, in one transaction, and answers with `UndoMoneyChanged`. Nothing is cut to fit.
+Lock order: order (advisory lock), payment rows, receipt, transfer, undo rows, seller.
 
-| Source | Stored key (= `PaymentRefund.id` = deduction `reference_id`) | `source_id` | Mode |
-|---|---|---|---|
-| `UndoDecided` (`GOODWILL`, `PROVIDER`; reason `goodwill`) | `rpc:<refund_id>` (the undo id) | `refund_id` | clamp |
-| `UndoDecided` (`RETURN`, `PROVIDER`; reason `return_refunded`) | `return:<return_id>` | `return_id` | clamp |
-| `UndoDecided` (`CANCEL`, `PROVIDER`; reason `order_cancelled`) | `cancel:<order_id>` | `order_id` | remainder |
+| Channel | What happens |
+|---|---|
+| `PROVIDER` | money and xu are added to the refunded parts of the settled payment; money goes back through the provider under the undo id |
+| `SELLER_CASH` | no payment and no transfer; the seller gives back the xu and voucher part |
+| `NONE` | the open payment is voided; money that settled meanwhile goes back in full |
 
-The prefixes keep a seller-chosen `refund_id` from pre-empting a return's or a cancel's refund.
-Refund keys are global: an undo with a key of another payment is parked. A goodwill refund has the source `SELLER_OR_ADMIN`, and
-its `rpc:` key is the goodwill refund id of `order`.
+A refusal writes the row `REFUSED` with one code, books nothing and logs one ERROR line with the undo id and the code:
 
-`order` decides every undo and announces it once as `UndoDecided`; a repeated record is a replay. Money that settles after an unpaid cancel goes back in full as `cancel:<order_id>`.
-A `CANCEL` with channel `NONE` voids the open payment; a `RETURN` with channel `SELLER_CASH` takes its xu and voucher part from the platform
-share. A `GOODWILL` follows the same two channels. A clamp of an undo applies `min(value of the event, remaining)` and records the asked value as the requested amount. Money and xu follow
-the value chain of this service; a difference to the event is logged. An event without an id, order or seller, with a negative part, with parts
-that do not add up to its value, a return through the provider above its asked value or a kind and channel that do not fit is parked. So is a goodwill refund whose id is
-not `rpc:<refund_id>`, whose value is 0 or above its asked value, whose channel is `NONE`, whose `return_id` is missing for `SELLER_CASH`
-or set for `PROVIDER`, or that names Agora as the bearer. A refund key of another refund and a payment that can not be refunded are parked
-without a retry.
+| Code | When |
+|---|---|
+| `INVALID_UNDO` | ids, kind, channel, bearer or parts do not fit together |
+| `NO_SETTLED_PAYMENT` | paid online, but no settled payment here |
+| `SALE_MISMATCH` | the value of the order or its seller differs |
+| `ABOVE_PAYMENT` | more money or xu than the payment has left |
+| `ABOVE_RECEIPT` | the money received does not cover the transfer |
 
-`ApplyRefund` (`internal/store/refund.go`) runs in one transaction: lock the payment row
-(`SELECT ... FOR UPDATE`, the serialisation point of every refund path; lock order payment row,
-then seller lock); an existing key with the same payment and requested amount is a replay that
-returns the current state (any amount for the remainder mode), otherwise `AlreadyExists`; then the
-mode against `remaining = value - refunded_amount - refunded_xu`:
+A booked undo that comes again with the same parts is only answered; with other parts it is parked (`ErrUndoDiffers`). An undo id that
+has a row of another order, booked or refused, is parked the same way and the row stays. A refused one is
+booked by the next body of its order under the same id. An undo borne by Agora also books a compensation of the seller, in cash once
+`UndoProgressed` says `CASH_DONE`. A free order that is placed after its booked unpaid cancel gets no payment.
 
-- **clamp** (return, goodwill): applies `min(requested, remaining)` and records both. On a `REFUNDED`
-  payment it records an applied 0 with no deduction.
-- **remainder** (cancel): applies `remaining`; writes nothing when 0 remains or the payment is
-  `REFUNDED`. For a payment with a value of 0 it writes one refund of 0, sets `REFUNDED`, and takes back the whole credit (as
-  `PLATFORM_VOUCHER_CLAWBACK`) and the whole commission.
-
-It writes the refund row, both refunded parts, the status and, when the payment was credited, one `REFUND_DEDUCTION` of the money and one
-`XU_CLAWBACK` of the xu, each referencing the refund key and none for a part of 0, for the credited seller. For a refund booked from
-`UndoDecided` (its sums are stored in the `undo_*` columns) the commission follows the goods undone and the voucher clawback is the sum the
-event names. An order that paid no goods is the exception: the commission and the rest of the voucher follow only an undo that says all goods are undone. A refund that completes the value of the payment takes back the rest of both, unless vouchers paid all goods and neither its undo nor an earlier one of the payment says that all goods are undone: the buyer keeps them. An earlier undo counts also when its value was 0, so a parked undo that is booked late takes the rest back. Each entry is the difference to what earlier refunds took back, never negative (`refundTargets` in `internal/store/clawback.go`). A refund
-of value 0 books no entry unless it closes a free order; the next refund of a value closes the difference. Concurrent refunds never push a part above what was used.
-
-**Over-refund rule (returns).** Two caps. `order` refuses a return above the order's
-returnable remainder at request time. At refund time the payment's remainder is authoritative,
-because goodwill refunds and cancels take from the same payment: an undo of a return refunds
-`min(value of the event, remaining)`, records requested vs applied, and with nothing left records an
-applied 0. Such a fact is never dead-lettered.
+`GetPayment.refunds` lists the booked undos that have a payment, oldest first: id the undo id, source `ORDER_CANCEL`, `RETURN` or
+`SELLER_OR_ADMIN` (goodwill), reason `order_cancelled`, `return_refunded` or `goodwill`.
 
 ### Refunds through the provider (`provider_refunds`)
 
-A refund of a payment that a receipt settled writes one `provider_refunds` row in the transaction of `ApplyRefund`, with the refund key as its
-id. Every row of `unmatched_money` gets one too (`unmatched:<id>`), without a `payment_refunds` row and without a seller entry. Under the lock of
+An undo of a payment that a receipt settled writes one `provider_refunds` row in its transaction, with the undo id as its
+id. Every row of `unmatched_money` gets one too (`unmatched:<id>`), without a seller entry. Under the lock of
 the receipt the refunds never exceed the received amount. The seller is charged when the refund is decided; a failed transfer undoes neither the
 order nor the return.
+
+The state of the transfer, the undo and its answer change in one transaction:
+
+| Transfer | `transfer_state` of the undo |
+|---|---|
+| `REQUESTED`, `SENT` | `ON_THE_WAY` |
+| `SUCCEEDED` | `PAID`, or `PAID_BY_HAND` |
+| `FAILED` | `STUCK` |
+
+A try that will be repeated changes nothing and sends no message. Money that settles for an order whose cancel had the channel `NONE`
+goes back as money that fits no order, and the undo names the first of it (`late_money`, its payment and transfer), whichever of the money and
+the cancel comes first. The payment stays `CANCELLED` with nothing refunded, and `GetPayment` lists the refund through the undo.
+
+Recording a payment by hand needs a note and the reference of the bank transfer (1 to 64 characters). Staff with `refund.view` read the
+reference; it is in no event, log line or audit entry (the audit entry has `has_bank_reference`). The gauge
+`payment.unmatched_refunds_failed` counts `FAILED` transfers that no undo points to; those of an undo read `STUCK`.
 
 A sweep of its own (`SweepRefunds` in `internal/payment/provider_refund.go`) sends one due row at a time, so that a slow provider never delays received
 money:
@@ -199,49 +199,21 @@ money:
 - Waits double from `PAYMENT_SWEEP_INTERVAL` to `PAYMENT_REFUND_MAX_WAIT`. After 10 failed tries the row is `FAILED` and waits for a user with `refund.decide`.
 - Mock provider: an amount that ends in `911` is refused the first 10 times; one that ends in `917` is paid, but the first answer is a timeout.
 
-### Refund deduction
-
-Credit and refunds serialise on the payment row, then take the seller lock payouts use. A refund
-writes its `REFUND_DEDUCTION` and `XU_CLAWBACK` only when a credit for that payment exists. If refunds land first,
-the credit path writes one deduction per refund row with a positive applied amount together with
-the credit. Either order ends with one credit and one deduction per positive refund, and a
-never-credited payment is never deducted.
-
-### Automatic refund of a cancelled paid order
-
-`order` writes `UndoDecided` through its outbox in the same transaction as the cancel. For kind `CANCEL` with channel `PROVIDER`
-the consumer refunds whatever is still refundable on the order's payment as one refund `cancel:<order_id>` (reason
-`order_cancelled`), so after the cancel the payment reads `REFUNDED`. A `REFUNDED` payment and a redelivered record (its key
-exists) write nothing; an order with no settled transaction goes to the DLQ. A cancel published while `payment` is down is
-applied when it restarts (committed offsets). `payment` ignores `OrderCancelled`, so sending that record again books nothing.
-
 ### Unpaid cancel
 
-For an `UndoDecided` of kind `CANCEL` with channel `NONE` the consumer voids the order's `PENDING` and `FAILED` transactions by
-setting them to `CANCELLED` (status 6). A `PAID` payment is never voided here; a late settle of a cancelled order is refunded
-with `cancel:<order_id>`. `ProcessMockPayment` refuses a `CANCELLED` transaction with `FailedPrecondition`, and returns
-`Unavailable` when `order` is unreachable to confirm the order state. Before settling, it re-reads the order status and fails
-closed. A settle that still lands after the cancel is refunded once, keyed `cancel:<order_id>`.
+For an `UndoDecided` of kind `CANCEL` with channel `NONE` (undo id `cancel:<order_id>`) the consumer voids the order's `PENDING` and
+`FAILED` transactions by setting them to `CANCELLED` (status 6). Money that settled meanwhile goes back in full under the same id.
 
-### Platform voucher clawback
-
-A refund of a credited payment that carried a platform voucher writes one
-`PLATFORM_VOUCHER_CLAWBACK` ledger row (negative, `reference_id` the refund key) in the refund
-transaction: the refunded share of the platform voucher, rounded down cumulatively (`undocalc.Share`) and capped at
-the voucher share, so refunds never claw back more than the share and a full refund or a cancel of
-a paid order claws back exactly the share once, whoever asked for the refund. A payment without a
-platform voucher writes none. A refund recorded before the
-credit gets its clawback from the credit path. A replayed refund writes no second row (unique per
-type and reference). Held amounts and the `GetOrderSettlement` net include it.
+`ProcessMockPayment` refuses a `CANCELLED` transaction with `FailedPrecondition`, and returns `Unavailable` when `order` is
+unreachable to confirm the order state. A buyer call on an order that `order` calls cancelled only voids the open payment; the undo
+on its way sends settled money back.
 
 ### Payout hold-back
 
-Withdrawable = `max(0, balance - held)`; `held` is the unrefunded part (credit less its commission, plus the
-deductions, commission reversals and voucher clawbacks of every refund of that payment, joined through `payment_refunds`, never below 0) of
-every `COMPLETED` `ORDER_SETTLEMENT` and every `COD_PLATFORM_SHARE` (less its reversals) whose order has no row in
-`released_orders`. The row is written from `OrderReturnsClosed`, by order id, also before the credit exists. A
-refund of a held sale consumes its held amount; a refund of a released sale lowers the balance.
-Computed in the payout's seller-locked transaction. `GetWalletBalance` returns the split;
+Withdrawable = `max(0, balance - held)`; `held` is, for each order without a row in `released_orders`, the sum of all
+entries of the seller for that order, never below 0 for one order, and then the sum over the orders. No kind of entry is
+named, and payouts and plan fees belong to no order. The row is written from `OrderReturnsClosed`, by order id, also
+before a sale exists. Computed in the payout's seller-locked transaction. `GetWalletBalance` returns the split;
 `GetSellerWallet` and `ListLedgerEntries` show the full ledger sum. No setting shortens the hold, and the
 refusal names neither an amount nor a date. Release order: `payment` before `ordering`, because an older
 `payment` drops the event.
@@ -249,17 +221,15 @@ refusal names neither an amount nor a date. Release order: `payment` before `ord
 ## Data
 
 PostgreSQL database `payment_db` (compose: shared `postgres:5432`, role `payment_app`, which reads and writes rows only).
-The migrations `0001_init`, `0002_released_orders` and `0003_account_status` in `contexts/payment/migrations/payment` (golang-migrate) creates the schema. Compose applies it
+The migrations `0001_init` to `0010_old_books` in `contexts/payment/migrations/payment` (golang-migrate) create the schema. Compose applies it
 with the one-shot `payment-migrate` job (the image `agora-payment-migrations`), which the service depends on.
 The service never migrates at startup.
 
 | Table | Holds | Used by |
 |---|---|---|
 | `payment_transactions` | status 1 PENDING, 2 PAID, 3 FAILED, 4 REFUNDED, 5 PARTIALLY_REFUNDED, 6 CANCELLED; `refunded_amount` and `refunded_xu`; `xu_amount`, the part the buyer paid with xu. Unique index on `order_id` where `status <> 6`; CHECKs tie status 4 and 5 to both refunded parts | payment RPCs, `CreatePayment` |
-| `payment_refunds` | one row per refund, keyed by its stored refund key | refunds, refund deduction, hold-back |
-| `cod_sales`, `cod_share_reversals` | every completed cash-on-delivery order with its cash, xu and voucher part, and what each return takes back of the last two | settlement consumer, hold-back, `ListPayouts` |
-| `wallet_ledger` | single-entry signed rows: `type`, `amount`, `status`, `reference_id`, `commission_rate_bps`. Unique `(type, reference_id)`; type/sign, status and reference-required CHECKs | `GetSellerWallet`, `GetWalletBalance`, `ListLedgerEntries`, `RequestPayout`, `ResolvePayout`, `ListPayouts`, `ChargeSellerFee`, settlement credit, `ApplyRefund` |
-| `payout_requests` | bank details, status, `ledger_entry_id`, `idempotency_key`, `resolution_reason`, `resolved_by`, `resolved_at`. Unique `(seller_id, idempotency_key)`; index `(status, created_at, id)` | `RequestPayout`, `ResolvePayout`, `ListPayouts`, `ListPayoutHistory` |
+| `cod_sales` | every completed cash-on-delivery order with its cash, xu and voucher part | settlement consumer, `ListPayouts` |
+| `payout_requests` | bank details, status, `idempotency_key`, `resolution_reason`, `resolved_by`, `resolved_at`. Unique `(seller_id, idempotency_key)`; index `(status, created_at, id)` | `RequestPayout`, `ResolvePayout`, `ListPayouts`, `ListPayoutHistory` |
 | `released_orders` | orders that can no longer be returned: order id, seller id, time | settlement consumer, hold-back |
 | `payment_account_status` | account status and the time of its change, per user | account-status consumer, `RequestPayout`, `ResolvePayout`, `ListPayouts` |
 | `payment_outbox_events` | outbox rows in the SDK shape (`seq`, `topic`, `traceparent`) | settle + relayer |
@@ -267,26 +237,16 @@ The service never migrates at startup.
 | `provider_receipts` | received money, primary key `(provider, provider_txn_id)`, `RECEIVED` until it is applied, then `DONE`. `payment_transactions.settled_provider*` names the receipt that paid an order | callbacks, sweep |
 | `unmatched_money` | received money that settled no order, with its reason | callbacks, sweep |
 | `reconciliation_items`, `reconciliation_runs` | differences of the nightly comparison with first and last sighting, and the successful runs | nightly job, `server reconcile` |
-| `provider_refunds` | money that goes back through the provider: `REQUESTED`, `SENT`, `SUCCEEDED`, `FAILED`, the tries and the decision of a member of the staff | `ApplyRefund`, receipts, sweep, staff RPCs |
+| `provider_refunds` | money that goes back through the provider: `REQUESTED`, `SENT`, `SUCCEEDED`, `FAILED`, the tries and the decision of a member of the staff | undos, receipts, sweep, staff RPCs |
 | `mock_provider_payments`, `mock_provider_refunds` | what was paid and refunded at the mock provider; written by the mock adapter only | mock adapter |
-| `seller_wallets`, `wallet_transactions` | nothing; no longer read or written | none |
+| `ledger_batches`, `ledger_entries`, `payment_undos` | the balanced ledger and one row per undo (see Balanced ledger) | `GetSellerWallet`, `GetWalletBalance`, `ListLedgerEntries`, `GetOrderSettlement`, `RequestPayout`, `ResolvePayout`, `ListPayouts`, `ChargeSellerFee`, `GetPayoutObligations` |
 
-The **wallet ledger is the single source of truth** for seller money:
+The **balanced ledger is the single source of truth** for seller money (`ledger_batches`, `ledger_entries`; see Balanced
+ledger). No entry changes and none is deleted; balance is the sum of the entries of the account `seller`.
 
-- **Ledger** (`wallet_ledger`): single-entry signed rows, never deleted or amended, except that a `PAYOUT` row's status moves from `PENDING` to `COMPLETED` or `REJECTED` when `ResolvePayout` resolves it (not double-entry, no bank
-  fields). Balance is computed as `SUM(amount)`. Entry types: `ORDER_SETTLEMENT`, `PAYOUT`,
-  `REFUND_DEDUCTION`, `SUBSCRIPTION_FEE` (written by `ChargeSellerFee`), `COMMISSION` and `COMMISSION_REVERSAL` (written by settlement and refund) and `PLATFORM_VOUCHER_CLAWBACK` (written by refund); statuses `PENDING`, `COMPLETED`, `REJECTED`.
-  The proto enum also defines `AD_SPEND` (`contracts/platform/payment/v1/payment.proto:57`); contract only, nothing writes it.
-- **`payout_requests`** only records bank details and status for a payout, linked to the ledger
-  debit that funded it (`ledger_entry_id`), with the idempotency key and, once resolved, the
-  reason, the resolver's fingerprint and the time. The debit and the row are written in one store transaction; there is no
-  compensating credit.
-- **Legacy** `seller_wallets` and `wallet_transactions` are no longer read, written or seeded.
-  The tables are still created.
-
-The ledger store enforces: one entry per `(type, reference_id)`; `ORDER_SETTLEMENT > 0`,
-`REFUND_DEDUCTION < 0`, `SUBSCRIPTION_FEE < 0`, `COMMISSION < 0`, `COMMISSION_REVERSAL > 0`, `PLATFORM_VOUCHER_CLAWBACK < 0`, `PAYOUT < 0` except the positive `REJECTED` entry that `ResolvePayout` appends when it rejects a payout; a reference
-on every settlement/refund/fee row. A seller has no balance until a paid order is credited.
+- **`payout_requests`** records the bank details and the status of a payout, with the idempotency key and, once resolved,
+  the reason, the resolver's fingerprint and the time. The row and the batch `payout:<payout_id>` are written in one store
+  transaction.
 
 ## Configuration
 
@@ -430,7 +390,6 @@ Docker build: `infra/docker/go.Dockerfile` with `UNIT=contexts/payment/payment` 
 ## Known gaps
 
 - A provider refund that waits for a slow provider (`RefundPending`) is asked about only every `PAYMENT_REFUND_MAX_WAIT`.
-- A refund gives no xu back to the buyer, and the xu part of the seller's deduction is booked as `PLATFORM_VOUCHER_CLAWBACK`.
 - The outbox payload carries ids and status only, not the amount.
 
 ## Links

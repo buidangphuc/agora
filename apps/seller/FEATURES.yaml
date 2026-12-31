@@ -3187,6 +3187,23 @@ features:
         - "contexts/payment/payment/internal/store/commission_settlement_test.go::TestReversal_PartialRefundReturnsProportionOfCommission"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: seller.balanced-ledger.the-rows-add-up-to-the-net
+    title: "Balanced ledger: The rows add up to the net"
+    persona: seller
+    priority: P1
+    summary: "The settlement card adds up."
+    entry_route: /seller/orders/{id}
+    services: [seller, gateway, payment]
+    acceptance:
+      - "When the seller opens an order with a platform voucher after a goodwill refund that Agora bears"
+      - "Then the card names the voucher part and the compensation, and all rows add up to the net"
+    tags: [fintech, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/OrderSettlementCard.test.tsx::adds up to the net with a voucher part and a compensation"
+    notes: "balanced-ledger: VERIFIED BY the test above; no e2e scenario."
+
   - id: seller-fee-breakdown-ui.unsettled-order-shows-the-not-settled-state
     title: "Unsettled order shows the not-settled state"
     persona: seller

@@ -39,12 +39,15 @@ describe("refund actions", () => {
 
   it("sends the decision and reloads the list", async () => {
     expect((await retryRefundAction("r1")).ok).toBe(true);
-    expect(resolveProviderRefund).toHaveBeenCalledWith("r1", "RETRY", "");
-    expect((await refundPaidByHandAction("r1", " CK 1 ")).ok).toBe(true);
+    expect(resolveProviderRefund).toHaveBeenCalledWith("r1", "RETRY", "", "");
+    expect((await refundPaidByHandAction("r1", " CK 1 ", " FT1 ")).ok).toBe(
+      true,
+    );
     expect(resolveProviderRefund).toHaveBeenLastCalledWith(
       "r1",
       "PAID_BY_HAND",
       "CK 1",
+      "FT1",
     );
     expect(revalidatePath).toHaveBeenCalledWith("/admin/payouts/refunds");
   });
@@ -52,7 +55,17 @@ describe("refund actions", () => {
   it.each(["", "  ", "a".repeat(201)])(
     "needs a valid note to record a payment by hand",
     async (note) => {
-      expect((await refundPaidByHandAction("r1", note)).ok).toBe(false);
+      expect((await refundPaidByHandAction("r1", note, "FT1")).ok).toBe(false);
+      expect(resolveProviderRefund).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["", "  ", "a".repeat(65)])(
+    "needs a bank reference to record a payment by hand",
+    async (reference) => {
+      expect((await refundPaidByHandAction("r1", "CK 1", reference)).ok).toBe(
+        false,
+      );
       expect(resolveProviderRefund).not.toHaveBeenCalled();
     },
   );
@@ -73,7 +86,7 @@ describe("refund actions", () => {
     "reloads the list when the refund is %s",
     async (status) => {
       vi.mocked(resolveProviderRefund).mockResolvedValue(status);
-      expect(await refundPaidByHandAction("r1", "CK 1")).toMatchObject({
+      expect(await refundPaidByHandAction("r1", "CK 1", "FT1")).toMatchObject({
         ok: false,
         handled: true,
       });

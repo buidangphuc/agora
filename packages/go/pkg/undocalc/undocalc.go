@@ -35,7 +35,7 @@ type Sale struct {
 
 // Parts is what one undo gives back.
 type Parts struct {
-	Goods, Shipping, Money, Xu, Voucher, Commission int64
+	Goods, Shipping, Money, Xu, Voucher, GoodsVoucher, Commission int64
 }
 
 // Done is what the earlier undos of a sale have undone. The zero value is a sale without an undo.
@@ -122,11 +122,12 @@ func (c Calc) ShippingPaid() int64 { return c.shipping }
 func (c Calc) Undone(d Done) Parts {
 	value := d.Goods + d.Shipping
 	xu := Share(c.xu, value, c.goods+c.shipping)
+	goodsVoucher := back(c.goodsVoucher, 0, d.Goods, c.goods, d.GoodsClosed)
 	return Parts{
 		Goods: d.Goods, Shipping: d.Shipping, Money: value - xu, Xu: xu,
-		Voucher: back(c.goodsVoucher, 0, d.Goods, c.goods, d.GoodsClosed) +
-			back(c.shipVoucher, 0, d.Shipping, c.shipping, d.ShippingClosed),
-		Commission: back(c.commission, 0, d.Goods, c.goods, d.GoodsClosed),
+		GoodsVoucher: goodsVoucher,
+		Voucher:      goodsVoucher + back(c.shipVoucher, 0, d.Shipping, c.shipping, d.ShippingClosed),
+		Commission:   back(c.commission, 0, d.Goods, c.goods, d.GoodsClosed),
 	}
 }
 
@@ -182,8 +183,8 @@ func (c Calc) Decide(done Done, ask Ask) (Parts, Done, error) {
 	p.Xu = Share(c.xu, valueBefore+value, valueWhole) - Share(c.xu, valueBefore, valueWhole)
 	p.Money = value - p.Xu
 	closedGoods, closedShipping := next.GoodsClosed && !done.GoodsClosed, next.ShippingClosed && !done.ShippingClosed
-	p.Voucher = back(c.goodsVoucher, done.Goods, next.Goods, c.goods, closedGoods) +
-		back(c.shipVoucher, done.Shipping, next.Shipping, c.shipping, closedShipping)
+	p.GoodsVoucher = back(c.goodsVoucher, done.Goods, next.Goods, c.goods, closedGoods)
+	p.Voucher = p.GoodsVoucher + back(c.shipVoucher, done.Shipping, next.Shipping, c.shipping, closedShipping)
 	p.Commission = back(c.commission, done.Goods, next.Goods, c.goods, closedGoods)
 	return p, next, nil
 }

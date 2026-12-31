@@ -112,6 +112,9 @@ func TestASilentSellerCanBeDisputedAndIsNotPaidOut(t *testing.T) {
 	if n := r.closedEvents(t, o.ID); n != 0 {
 		t.Fatalf("OrderReturnsClosed = %d while the cash is owed, want 0", n)
 	}
+	if _, err := r.outbox.pool.Exec(ctx, `UPDATE order_undos SET booking_state = 'booked' WHERE order_id = $1`, o.ID); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := r.svc.ConfirmCashReceived(ctx, ret.ID); err != nil {
 		t.Fatal(err)
 	}

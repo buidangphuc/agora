@@ -22,10 +22,7 @@ type Goodwill struct {
 func (g Goodwill) UndoID() string { return "rpc:" + g.RefundID }
 
 func (g Goodwill) Bearer() orderv1.UndoBearer {
-	if g.BorneBy == orderv1.UndoBearer_UNDO_BEARER_UNSPECIFIED {
-		return orderv1.UndoBearer_UNDO_BEARER_SELLER
-	}
-	return g.BorneBy
+	return bearerOrSeller(g.BorneBy)
 }
 
 // Claim is the return that carries the cash of a goodwill refund of an order that was never paid online.

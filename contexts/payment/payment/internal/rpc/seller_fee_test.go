@@ -13,9 +13,11 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/payment"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
@@ -30,6 +32,7 @@ type feeEnv struct {
 	ledger store.LedgerRepository
 	settle store.SettlementLedger
 	seq    int
+	book   func(books.Batch) error
 }
 
 func feePool(ctx context.Context, t *testing.T) *pgxpool.Pool {
@@ -48,10 +51,12 @@ func newFeeEnv(ctx context.Context, t *testing.T, backend string) *feeEnv {
 	var ledger store.LedgerRepository = st.ledger
 	var wallets store.WalletRepository = st.wallets
 	settle := st.settlement
+	book := func(b books.Batch) error { _, err := st.ledger.Book(b); return err }
 	if backend == "postgres" {
 		pool := feePool(ctx, t)
 		ledger, wallets = store.NewPostgresLedgerRepository(pool), store.NewPostgresWalletRepository(pool)
-		settle = store.NewPostgresSettlementLedger(pool)
+		settle = storetest.PostgresLedger(pool)
+		book = func(b books.Batch) error { return storetest.Write(ctx, pool, b) }
 	}
 	orders := &mockOrderClient{orders: map[string]*orderv1.Order{}}
 	svc, err := payment.NewService(st.payRepo, wallets, orders, discardLogger(), st.writer, st.attempts, ledger, settle,
@@ -59,17 +64,14 @@ func newFeeEnv(ctx context.Context, t *testing.T, backend string) *feeEnv {
 	if err != nil {
 		t.Fatalf("NewService: %v", err)
 	}
-	return &feeEnv{h: newHandler(t, svc, permissiveAudit), ledger: ledger, settle: settle}
+	return &feeEnv{h: newHandler(t, svc, permissiveAudit), ledger: ledger, settle: settle, book: book}
 }
 
 func (e *feeEnv) seedHeld(ctx context.Context, t *testing.T, amount int64) string {
 	t.Helper()
 	e.seq++
 	order := fmt.Sprintf("seed-order-%d", e.seq)
-	if _, err := e.ledger.AppendEntry(ctx, store.LedgerEntry{
-		SellerID: feeSeller, Type: store.LedgerTypeCodPlatformShare, Amount: amount,
-		Status: store.LedgerStatusCompleted, ReferenceID: order,
-	}); err != nil {
+	if err := e.book(storetest.Sale(order, feeSeller, amount)); err != nil {
 		t.Fatalf("seed: %v", err)
 	}
 	return order
@@ -146,7 +148,7 @@ func TestChargeSellerFee(t *testing.T) {
 				}
 				fees := e.feeEntries(base, t)
 				if len(fees) != 1 || fees[0].GetAmount() != -199000 || fees[0].GetEntryStatus() != paymentv1.WalletEntryStatus_WALLET_ENTRY_STATUS_COMPLETED ||
-					fees[0].GetId() != res.GetEntryId() || fees[0].GetReferenceId() != "sub:a:1" {
+					fees[0].GetId() != res.GetEntryId()+"/SUBSCRIPTION_FEE" || fees[0].GetReferenceId() != "sub:a:1" {
 					t.Fatalf("fee entries: %+v", fees)
 				}
 				if got := e.balance(base, t); got != 301000 {
@@ -506,9 +508,7 @@ func TestChargeSellerFeeReferenceBookedForAnotherSellerIsAConflict(t *testing.T)
 			ctx := t.Context()
 			e := newFeeEnv(ctx, t, backend)
 			e.seed(ctx, t, 500000)
-			if _, err := e.ledger.AppendEntry(ctx, store.LedgerEntry{
-				SellerID: other, Type: store.LedgerTypeOrderSettlement, Amount: 500000, ReferenceID: "seed-other",
-			}); err != nil {
+			if err := e.book(storetest.Sale("seed-other", other, 500000)); err != nil {
 				t.Fatal(err)
 			}
 			if _, err := e.h.ChargeSellerFee(svcCtx(ctx), feeReq(199000, "sub:a:1")); err != nil {

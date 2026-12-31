@@ -14,12 +14,8 @@ func TestInMemoryWalletRepository_PayoutRequests(t *testing.T) {
 	ctx := context.Background()
 	ledger := fake.NewInMemoryLedgerRepository()
 	repo := fake.NewInMemoryWalletRepository(ledger)
-	settle := fake.NewInMemorySettlementLedger(fake.NewInMemoryPaymentRepository(), ledger)
 	for _, seller := range []string{"seller-1", "seller-2"} {
-		if _, err := ledger.AppendEntry(ctx, store.LedgerEntry{SellerID: seller, Type: store.LedgerTypeCodPlatformShare, Amount: 1_000_000, Status: store.LedgerStatusCompleted, ReferenceID: "o-" + seller}); err != nil {
-			t.Fatal(err)
-		}
-		if err := settle.ReleaseOrder(ctx, "o-"+seller, seller, time.Now()); err != nil {
+		if err := ledger.BookReleased(seller, 1_000_000); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -49,7 +45,7 @@ func TestInMemoryWalletRepository_PayoutRequests(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetPayoutRequest failed: %v", err)
 	}
-	if got.Amount != 100000 || got.BankCode != "VCB" || got.LedgerEntryID == "" {
+	if got.Amount != 100000 || got.BankCode != "VCB" {
 		t.Errorf("mismatched payout data: %+v", got)
 	}
 

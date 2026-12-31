@@ -6,13 +6,16 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
@@ -33,22 +36,23 @@ func newQueueFixture(t *testing.T) queueFixture {
 
 func (f queueFixture) credit(t *testing.T, seller string, amount int64, released bool) {
 	t.Helper()
-	book := f.st.ledger.AppendEntry
-	if released {
-		book = f.st.ledger.AppendReleased
-	}
-	if _, err := book(context.Background(), store.LedgerEntry{
-		SellerID: seller, Type: store.LedgerTypeOrderSettlement, Amount: amount, Status: store.LedgerStatusCompleted,
-	}); err != nil {
+	order := uuid.NewString()
+	sale, _ := books.Sale{OrderID: order, SellerID: seller, Money: amount}.Batch()
+	if _, err := f.st.ledger.Book(sale); err != nil {
 		t.Fatal(err)
+	}
+	if released {
+		f.st.ledger.Release(order)
 	}
 }
 
 func (f queueFixture) deduct(t *testing.T, seller string, amount int64) {
 	t.Helper()
-	if _, err := f.st.ledger.AppendEntry(context.Background(), store.LedgerEntry{
-		SellerID: seller, Type: store.LedgerTypeRefundDeduction, Amount: -amount, Status: store.LedgerStatusCompleted,
-	}); err != nil {
+	undo, _ := books.Undo{
+		ID: "rpc:" + uuid.NewString(), OrderID: uuid.NewString(), SellerID: seller,
+		Channel: orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER, Money: amount,
+	}.Batch(0)
+	if _, err := f.st.ledger.Book(undo); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -301,13 +305,9 @@ func TestRequestedPayoutIsQueuedWithItsLedgerEntry(t *testing.T) {
 	if rows := f.list(t, paymentv1.PayoutStatus_PAYOUT_STATUS_PENDING); len(rows) != 1 || rows[0].GetPayout().GetId() != id {
 		t.Fatalf("queue = %v, want the payout %s", rows, id)
 	}
-	stored, err := f.st.wallets.GetPayoutRequest(context.Background(), id)
-	if err != nil {
-		t.Fatal(err)
-	}
 	entries, _, err := f.st.ledger.ListEntries(context.Background(), "seller-a", 0, 10)
-	if err != nil || entries[0].ID != stored.LedgerEntryID || entries[0].Type != store.LedgerTypePayout || entries[0].Amount != -100 {
-		t.Fatalf("newest entry = %+v err=%v, want the PAYOUT debit %s", entries, err, stored.LedgerEntryID)
+	if err != nil || entries[0].ReferenceID != id || entries[0].Type != store.LedgerTypePayout || entries[0].Amount != -100 {
+		t.Fatalf("newest entry = %+v err=%v, want the PAYOUT debit of %s", entries, err, id)
 	}
 }
 

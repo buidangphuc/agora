@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"strings"
 	"sync/atomic"
@@ -12,11 +13,13 @@ import (
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/events"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
@@ -35,9 +38,9 @@ func newGoodwillRig(t *testing.T) *goodwillRig {
 	t.Helper()
 	r := &goodwillRig{audit: &fakeAudit{}, outbox: newPGOutbox(t.Context(), t), broken: &atomic.Bool{}, log: &bytes.Buffer{}}
 	r.orders = r.outbox.orders()
-	r.returns = r.outbox.returns(store.WithReturnUndoOutbox(func(d store.DecidedUndo) (outbox.Row, error) {
+	r.returns = r.outbox.returns(store.WithReturnUndoOutbox(func(d store.DecidedUndo) (outbox.Row, []byte, error) {
 		if r.broken.Load() {
-			return outbox.Row{}, errors.New("boom")
+			return outbox.Row{}, nil, errors.New("boom")
 		}
 		return events.BuildUndoDecidedOutboxRow(d)
 	}))
@@ -188,21 +191,52 @@ func TestAWrongGoodwillRequestIsRefused(t *testing.T) {
 	}
 }
 
-func TestAgoraCannotBearAGoodwillRefundYet(t *testing.T) {
+func TestStaffChooseWhoBearsAGoodwillRefund(t *testing.T) {
 	r := newGoodwillRig(t)
-	o := r.shipped(t)
-	req := goodwillReq(o.ID, "a", 100)
-	req.BorneBy = orderv1.UndoBearer_UNDO_BEARER_AGORA
-	_, err := r.h.CreateGoodwillRefund(scopedUser("seller_1"), req)
-	wantCode(t, err, codes.PermissionDenied)
-	_, err = r.h.CreateGoodwillRefund(staffRefunder("adm-1"), req)
-	wantReason(t, err, codes.FailedPrecondition, "BEARER_NOT_AVAILABLE")
-	req.BorneBy = orderv1.UndoBearer_UNDO_BEARER_UNSPECIFIED
-	if _, err := r.h.CreateGoodwillRefund(staffRefunder("adm-1"), req); err != nil {
-		t.Fatal(err)
-	}
-	if n := r.count(t, `SELECT count(*) FROM order_undos WHERE borne_by = 'seller'`); n != 1 || r.undos(t) != 1 {
-		t.Fatalf("%d of the seller", n)
+	seller := scopedUser("seller_1")
+	for _, paid := range []bool{true, false} {
+		status := store.OrderStatusShipped
+		if !paid {
+			status = store.OrderStatusCompleted
+		}
+		for i, tc := range []struct{ asked, want orderv1.UndoBearer }{
+			{orderv1.UndoBearer_UNDO_BEARER_AGORA, orderv1.UndoBearer_UNDO_BEARER_AGORA},
+			{orderv1.UndoBearer_UNDO_BEARER_SELLER, orderv1.UndoBearer_UNDO_BEARER_SELLER},
+			{orderv1.UndoBearer_UNDO_BEARER_UNSPECIFIED, orderv1.UndoBearer_UNDO_BEARER_SELLER},
+		} {
+			o := r.order(t, status, paid)
+			id := fmt.Sprintf("%t-%d", paid, i)
+			req := goodwillReq(o.ID, id, 100)
+			req.BorneBy = tc.asked
+			before := r.audit.n()
+			if tc.asked == orderv1.UndoBearer_UNDO_BEARER_AGORA {
+				_, err := r.h.CreateGoodwillRefund(seller, req)
+				wantCode(t, err, codes.PermissionDenied)
+				if r.audit.n() != before || r.count(t, `SELECT count(*) FROM order_undos WHERE order_id = $1`, o.ID) != 0 {
+					t.Fatalf("%s: the refusal of the seller wrote something", id)
+				}
+			}
+			if _, err := r.h.CreateGoodwillRefund(staffRefunder("adm-1"), req); err != nil {
+				t.Fatalf("%s: %v", id, err)
+			}
+			if got := r.audit.calls[before].Meta["borne_by"]; got != tc.want.String() {
+				t.Fatalf("%s: audit borne_by = %s", id, got)
+			}
+			var bearer string
+			var goods int64
+			var body []byte
+			if err := r.outbox.pool.QueryRow(t.Context(), `SELECT borne_by, goods_value, decided_event FROM order_undos WHERE order_id = $1`, o.ID).
+				Scan(&bearer, &goods, &body); err != nil {
+				t.Fatal(err)
+			}
+			var ev orderv1.UndoDecided
+			if err := proto.Unmarshal(body, &ev); err != nil {
+				t.Fatal(err)
+			}
+			if bearer != enumtext.Of(tc.want) || ev.GetBorneBy() != tc.want || goods != 100 || ev.GetMoney() != 100 {
+				t.Fatalf("%s: bearer %s, event %v, goods %d, money %d", id, bearer, ev.GetBorneBy(), goods, ev.GetMoney())
+			}
+		}
 	}
 }
 

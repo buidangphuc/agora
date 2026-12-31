@@ -2,15 +2,18 @@ package rpc_test
 
 import (
 	"context"
+	"maps"
+	"strings"
 	"testing"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/rpc"
-	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/fake"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 )
@@ -29,11 +32,8 @@ func TestPaymentHandler_WalletLedger(t *testing.T) {
 	h, ledger := setupLedgerHandler(t)
 	ctx := authCtx("seller-1")
 
-	// Seed a credit directly via the repo, then defaulting seller_id to the principal.
-	if _, err := ledger.AppendReleased(ctx, store.LedgerEntry{
-		SellerID: "seller-1", Type: store.LedgerTypeOrderSettlement,
-		Amount: 1000000, Status: store.LedgerStatusCompleted,
-	}); err != nil {
+	// Seed a sale in the books, then defaulting seller_id to the principal.
+	if err := ledger.BookReleased("seller-1", 1000000); err != nil {
 		t.Fatalf("seed failed: %v", err)
 	}
 
@@ -93,8 +93,11 @@ func TestPaymentHandler_WalletLedger_CrossSellerIsolation(t *testing.T) {
 	h, ledger := setupLedgerHandler(t)
 	ctx := authCtx("seller-1")
 
-	_, _ = ledger.AppendReleased(ctx, store.LedgerEntry{SellerID: "seller-1", Type: store.LedgerTypeOrderSettlement, Amount: 100, Status: store.LedgerStatusCompleted})
-	_, _ = ledger.AppendReleased(ctx, store.LedgerEntry{SellerID: "seller-2", Type: store.LedgerTypeOrderSettlement, Amount: 999, Status: store.LedgerStatusCompleted})
+	for seller, amount := range map[string]int64{"seller-1": 100, "seller-2": 999} {
+		if err := ledger.BookReleased(seller, amount); err != nil {
+			t.Fatal(err)
+		}
+	}
 
 	// Explicit seller_id scopes the query; seller-1 never sees seller-2's entries.
 	resp, err := h.ListLedgerEntries(ctx, &paymentv1.ListLedgerEntriesRequest{
@@ -114,59 +117,94 @@ func TestPaymentHandler_WalletLedger_CrossSellerIsolation(t *testing.T) {
 	}
 }
 
-func TestEveryStoredLedgerTextHasItsContractValue(t *testing.T) {
-	h, ledger := setupLedgerHandler(t)
-	types := map[string]paymentv1.WalletTransactionType{
-		store.LedgerTypeOrderSettlement:         paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_ORDER_SETTLEMENT,
-		store.LedgerTypePayout:                  paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_PAYOUT,
-		store.LedgerTypeRefundDeduction:         paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_REFUND_DEDUCTION,
-		store.LedgerTypeSubscriptionFee:         paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_SUBSCRIPTION_FEE,
-		store.LedgerTypeCommission:              paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_COMMISSION,
-		store.LedgerTypeCommissionReversal:      paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_COMMISSION_REVERSAL,
-		store.LedgerTypePlatformVoucherClawback: paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_PLATFORM_VOUCHER_CLAWBACK,
+func book(t *testing.T, ledger *fake.InMemoryLedgerRepository, b books.Batch, ok bool) {
+	t.Helper()
+	if !ok {
+		t.Fatal("nothing to write")
 	}
-	statuses := map[string]paymentv1.WalletEntryStatus{
-		store.LedgerStatusPending:   paymentv1.WalletEntryStatus_WALLET_ENTRY_STATUS_PENDING,
-		store.LedgerStatusCompleted: paymentv1.WalletEntryStatus_WALLET_ENTRY_STATUS_COMPLETED,
-		store.LedgerStatusRejected:  paymentv1.WalletEntryStatus_WALLET_ENTRY_STATUS_REJECTED,
-	}
-	for typ, wantType := range types {
-		for st, wantStatus := range statuses {
-			seller := "seller-" + typ + st
-			if _, err := ledger.AppendEntry(t.Context(), store.LedgerEntry{SellerID: seller, Type: typ, Amount: 1, Status: st}); err != nil {
-				t.Fatal(err)
-			}
-			res, err := h.ListLedgerEntries(authCtx(seller), &paymentv1.ListLedgerEntriesRequest{})
-			if err != nil || len(res.GetEntries()) != 1 {
-				t.Fatalf("%s %s: %v, %v", typ, st, res, err)
-			}
-			if e := res.GetEntries()[0]; e.GetEntryType() != wantType || e.GetEntryStatus() != wantStatus {
-				t.Errorf("%s %s is sent as %s %s", typ, st, e.GetEntryType(), e.GetEntryStatus())
-			}
-		}
+	if _, err := ledger.Book(b); err != nil {
+		t.Fatal(err)
 	}
 }
 
-func TestAnUnknownLedgerTextIsAnErrorNotAnEntry(t *testing.T) {
-	for _, bad := range []store.LedgerEntry{
-		{Type: "BONUS", Status: store.LedgerStatusCompleted},
-		{Type: store.LedgerTypePayout, Status: "DONE"},
+func TestEveryLineOfTheLedgerHasItsContractValue(t *testing.T) {
+	h, ledger := setupLedgerHandler(t)
+	undo := books.Undo{
+		ID: "rpc:u", OrderID: "o-u", SellerID: "s", Money: 1000, Xu: 100, Voucher: 100, Goods: 1100, GoodsPaid: 1100, GoodsUndone: 1100,
+		Channel: orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER,
+	}
+	cash := undo
+	cash.ID, cash.Channel = "rpc:c", orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH
+	type written struct {
+		b  books.Batch
+		ok bool
+	}
+	of := func(b books.Batch, ok bool) written { return written{b, ok} }
+	for _, w := range []written{
+		of(books.Sale{OrderID: "o-s", SellerID: "s", Money: 1000, Commission: 50}.Batch()),
+		of(books.Sale{OrderID: "o-c", SellerID: "s", Xu: 10, Cash: true}.Batch()),
+		of(undo.Batch(50)),
+		of(cash.Batch(0)),
+		of(undo.Compensation(30)),
+		of(undo.CompensationCash()),
+		of(undo.CompensationBack(30)),
+		of(books.PayoutBatch("p", "s", 5), true),
+		of(books.PayoutBackBatch("p", "s", 5), true),
+		of(books.FeeBatch("s", "f", 5), true),
 	} {
-		h, ledger := setupLedgerHandler(t)
-		bad.SellerID, bad.Amount = "seller-1", -1
-		if _, err := ledger.AppendEntry(t.Context(), bad); err != nil {
-			t.Fatal(err)
+		book(t, ledger, w.b, w.ok)
+	}
+	res, err := h.ListLedgerEntries(authCtx("s"), &paymentv1.ListLedgerEntriesRequest{Page: &commonv1.PageRequest{PageSize: 100}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	types := map[paymentv1.WalletTransactionType]bool{}
+	for _, e := range res.GetEntries() {
+		if e.GetEntryType() == paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_UNSPECIFIED ||
+			e.GetEntryStatus() == paymentv1.WalletEntryStatus_WALLET_ENTRY_STATUS_UNSPECIFIED || e.GetId() == "" || e.GetCreatedAt() == nil {
+			t.Errorf("line %v has no value of the contract", e)
 		}
-		if res, err := h.ListLedgerEntries(authCtx("seller-1"), &paymentv1.ListLedgerEntriesRequest{}); status.Code(err) != codes.Internal {
-			t.Errorf("%s %s: %v, %v, want Internal", bad.Type, bad.Status, res, err)
+		types[e.GetEntryType()] = true
+	}
+	if len(types) != 11 {
+		t.Errorf("%d types listed, want 11: %v", len(types), types)
+	}
+}
+
+func TestTheLinesOfAnOrder(t *testing.T) {
+	h, ledger := setupLedgerHandler(t)
+	sale, ok := books.Sale{OrderID: "o1", SellerID: "seller-S", Money: 392000, Xu: 37000, Voucher: 50000, Commission: 22350, RateBps: 500}.Batch()
+	book(t, ledger, sale, ok)
+	undo, ok := books.Undo{
+		ID: "return:r1", OrderID: "o1", SellerID: "seller-S", Channel: orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER,
+		Money: 75290, Xu: 7106, Voucher: 10377, Goods: 82396, GoodsPaid: 397000, GoodsUndone: 82396,
+	}.Batch(22350)
+	book(t, ledger, undo, ok)
+	res, err := h.ListLedgerEntries(userCtx("seller-S"), &paymentv1.ListLedgerEntriesRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]int64{}
+	for _, e := range res.GetEntries() {
+		got[e.GetReferenceId()+" "+strings.TrimPrefix(e.GetEntryType().String(), "WALLET_TRANSACTION_TYPE_")] += e.GetAmount()
+		if e.GetEntryStatus() != paymentv1.WalletEntryStatus_WALLET_ENTRY_STATUS_COMPLETED {
+			t.Errorf("line %v is not completed", e)
 		}
+	}
+	want := map[string]int64{
+		"o1 ORDER_SETTLEMENT": 479000, "o1 COMMISSION": -22350,
+		"return:r1 REFUND_DEDUCTION": -75290, "return:r1 XU_CLAWBACK": -7106,
+		"return:r1 PLATFORM_VOUCHER_CLAWBACK": -10377, "return:r1 COMMISSION_REVERSAL": 4638,
+	}
+	if !maps.Equal(got, want) || len(res.GetEntries()) != len(want) {
+		t.Errorf("lines = %v, want %v", got, want)
 	}
 }
 
 func TestListLedgerEntriesReportsClawbackType(t *testing.T) {
 	f := newSettlementFixture(t)
-	tx := f.voucherSale(t, "order-V")
-	f.refund(t, tx.ID, "R1", 128000)
+	f.voucherSale(t, "order-V")
+	f.undo(t, "order-V", "R1", 128000, 0, 4000)
 	resp, err := f.h.ListLedgerEntries(userCtx("seller-S"), &paymentv1.ListLedgerEntriesRequest{})
 	if err != nil {
 		t.Fatalf("list: %v", err)
@@ -177,15 +215,14 @@ func TestListLedgerEntriesReportsClawbackType(t *testing.T) {
 			claws = append(claws, e)
 		}
 	}
-	if len(claws) != 1 || claws[0].GetAmount() != -4000 || claws[0].GetReferenceId() != "R1" {
-		t.Fatalf("clawback entries %v, want one of -4000 ref R1", claws)
+	if len(claws) != 1 || claws[0].GetAmount() != -4000 || claws[0].GetReferenceId() != "rpc:R1" {
+		t.Fatalf("clawback entries %v, want one of -4000 ref rpc:R1", claws)
 	}
 }
 
 func TestListLedgerEntriesOtherSellerDenied(t *testing.T) {
 	f := newSettlementFixture(t)
-	tx := f.voucherSale(t, "order-V")
-	f.refund(t, tx.ID, "R1", 128000)
+	f.voucherSale(t, "order-V")
 	_, err := f.h.ListLedgerEntries(userCtx("seller-X"), &paymentv1.ListLedgerEntriesRequest{SellerId: "seller-S"})
 	if status.Code(err) != codes.PermissionDenied {
 		t.Fatalf("want PermissionDenied, got %v", err)

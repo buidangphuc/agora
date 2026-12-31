@@ -13,6 +13,7 @@ type UserObligations struct {
 	OpenBuyerOrders  int32
 	OpenSellerOrders int32
 	OpenReturns      int32
+	OpenRefunds      int32
 }
 
 type PayoutObligations struct {
@@ -39,7 +40,7 @@ func (o *Obligations) UserObligations(ctx context.Context, userID string) (UserO
 	if err != nil {
 		return UserObligations{}, err
 	}
-	return UserObligations{OpenBuyerOrders: r.GetOpenBuyerOrders(), OpenSellerOrders: r.GetOpenSellerOrders(), OpenReturns: r.GetOpenReturns()}, nil
+	return UserObligations{OpenBuyerOrders: r.GetOpenBuyerOrders(), OpenSellerOrders: r.GetOpenSellerOrders(), OpenReturns: r.GetOpenReturns(), OpenRefunds: r.GetOpenRefunds()}, nil
 }
 
 func (o *Obligations) PayoutObligations(ctx context.Context, userID string) (PayoutObligations, error) {

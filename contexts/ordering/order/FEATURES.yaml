@@ -304,24 +304,6 @@ features:
         - "contexts/ordering/order/internal/rpc/order_money_test.go::TestOnlyAServiceWithTheScopeReadsOrderMoney"
     notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
 
-  - id: one-decider-contract.a-refunded-return-names-its-undo
-    title: "One decider contract: A refunded return names its undo"
-    persona: guest
-    priority: P2
-    summary: "One decider contract: A refunded return names its undo (change one-decider-contract)"
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "When ListOrderMoney lists an online order with two decided returns"
-      - "Then each refunded return carries its return id and the undo id return:<return_id>"
-    tags: [one-decider-contract, unit]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/ordering/order/internal/store/order_money_test.go::TestARefundedReturnNamesItsUndo"
-        - "contexts/ordering/order/internal/rpc/order_money_test.go::TestARefundedReturnNamesItsUndoOnTheWire"
-    notes: "one-decider-contract: contract only, no user journey yet; VERIFIED BY the tests above."
-
   - id: one-decider-contract.the-golden-undos-match-what-the-order-writes
     title: "One decider contract: The golden undos match what the order writes"
     persona: guest
@@ -338,6 +320,40 @@ features:
       unit:
         - "contexts/ordering/order/internal/events/undo_contract_test.go::TestTheUndosMatchTheGoldenFilesThatReadersUse"
     notes: "one-decider-contract: contract only, no user journey yet; VERIFIED BY the tests above."
+
+  - id: answer-contract.the-series-are-what-order-decides
+    title: "Answer contract: The series are what order decides"
+    persona: guest
+    priority: P2
+    summary: "Answer contract: The series are what order decides (change payment-answers-contract)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the producer test plans the random orders again and builds the events"
+      - "Then they equal the file and each kind of order has at least 5 series"
+    tags: [undo-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/events/undo_series_test.go::TestTheSeriesAreWhatOrderDecides"
+    notes: "payment-answers-contract: no user journey yet; VERIFIED BY the tests above."
+
+  - id: answer-contract.a-file-that-order-did-not-write-is-refused
+    title: "Answer contract: A file that order did not write is refused"
+    persona: guest
+    priority: P2
+    summary: "Answer contract: A file that order did not write is refused (change payment-answers-contract)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When an amount of a series is changed or a kind has fewer than 5 series"
+      - "Then the check fails and names the series or the kind"
+    tags: [undo-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/events/undo_series_test.go::TestASeriesThatOrderDidNotDecideIsRefused"
+    notes: "payment-answers-contract: no user journey yet; VERIFIED BY the tests above."
 
   - id: order.money-reconciliation-paging-loses-no-order-with-an-equal-time
     title: "Money reconciliation: Paging loses no order with an equal time"
@@ -364,8 +380,8 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When an order with a shop discount, a platform discount, xu and a decided and an open return is read by its id"
-      - "Then it has its status, method, money, xu, seller and discounts, and only the decided return, with the value of its undo"
+      - "When an order with a shop discount, a platform discount, xu, a decided and an open return, a goodwill refund and a cancel is read by its id"
+      - "Then it has its status, method, money, xu, seller and discounts, and its three undos with their parts and states, and nothing of the open return"
     tags: [money-reconciliation]
     status: not-testable
     tests:
@@ -406,6 +422,40 @@ features:
       unit:
         - "contexts/ordering/order/internal/rpc/order_money_test.go::TestABadPeriodIsRefused"
     notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.money-reconciliation.money-reconciliation-an-answer-brings-its-order-into-the-per
+    title: "Money reconciliation: An answer brings its order into the period"
+    persona: buyer
+    priority: P1
+    summary: "Money reconciliation: An answer brings its order into the period (change order-reads-answers)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When an undo is answered long after the last change of its order and of its return"
+      - "Then the order is in the period of the answer, once, and `orders.updated_at` is unchanged"
+    tags: [order-reads-answers]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/order_money_test.go::TestAnAnswerBringsItsOrderIntoThePeriod"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.money-reconciliation.money-reconciliation-a-release-brings-its-order-into-the-per
+    title: "Money reconciliation: A release brings its order into the period"
+    persona: admin
+    priority: P1
+    summary: "Money reconciliation: A release brings its order into the period (change order-reads-answers)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a completed order is released long after its last change"
+      - "Then the order is in the period of the release, once, and `orders.updated_at` is unchanged"
+    tags: [order-reads-answers]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/order_money_test.go::TestAReleaseBringsItsOrderIntoThePeriod"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.stock-reconciliation-matching-reservations-give-no-item
     title: "Stock reconciliation: Matching reservations give no item"
@@ -838,7 +888,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/settlement/undo_test.go::TestAnUndoNeverPassesWhatThePaymentHasLeft"
+        - "contexts/payment/payment/internal/store/undo_test.go::TestUndosAtOnceNeverPassThePayment"
     notes: "goodwill-refund (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.return-refund-settlement.goodwill-a-return-can-ask-only-for-what-a-goodwill-refund-left
@@ -7345,6 +7395,74 @@ features:
         - "contexts/ordering/order/internal/store/returns_closed_pg_test.go::TestTheClosingSaysWhetherAllGoodsWereUndone"
     notes: "goodwill-refund (order-receipt-completion): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: order.order-receipt-completion.returns-closed-an-undo-that-is-not-booked-holds-the-money
+    title: "Returns closed: An undo that is not booked holds the money"
+    persona: buyer
+    priority: P1
+    summary: "Returns closed: An undo that is not booked holds the money (change order-reads-answers)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the window of three completed orders has ended, with an undo that waits, one that is refused, and one that is booked with its money stuck"
+      - "Then only the third gets the event, and the others get it with the first run after their undo was booked"
+    tags: [order-reads-answers]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/returns_closed_test.go::TestAnUndoThatIsNotBookedHoldsTheOrder"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-receipt-completion.returns-closed-a-cancelled-order
+    title: "Returns closed: A cancelled order"
+    persona: buyer
+    priority: P1
+    summary: "Returns closed: A cancelled order (change order-reads-answers)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When orders are cancelled from PENDING, PAID and SHIPPED, online and cash on delivery, one with an open return and one with cash that is owed, and their undos are booked one after another"
+      - "Then each gets one event with `all_goods_undone` after its undo was booked and none before"
+    tags: [order-reads-answers]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/returns_closed_test.go::TestACancelledOrderIsReleasedWhenItsUndoIsBooked"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-receipt-completion.returns-closed-an-index-serves-the-cancelled-orders
+    title: "Returns closed: An index serves the cancelled orders"
+    persona: buyer
+    priority: P1
+    summary: "Returns closed: An index serves the cancelled orders (change order-reads-answers)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the query for cancelled orders is explained with 10000 released ones"
+      - "Then it uses `orders_cancelled_unreleased_idx`"
+    tags: [order-reads-answers]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/returns_closed_pg_test.go::TestTheSweepOfCancelledOrdersUsesItsIndex"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-receipt-completion.returns-closed-no-reward-follows-a-cancelled-order
+    title: "Returns closed: No reward follows a cancelled order"
+    persona: buyer
+    priority: P1
+    summary: "Returns closed: No reward follows a cancelled order (change order-reads-answers)"
+    entry_route: /
+    services: [referral]
+    acceptance:
+      - "When `referral` reads `OrderReturnsClosed` of an order that was cancelled and never completed"
+      - "Then the closing is stored, and no reward is created, released or voided"
+    tags: [order-reads-answers]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/growth/referral/internal/store/attribution_pg_test.go::TestTheClosingOfACancelledOrderChangesNoReward"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: order.gosdk-a-nil-promotion-client-is-refused-at-construction
     title: "A nil promotion client is refused at construction"
     persona: admin
@@ -12534,7 +12652,7 @@ features:
     acceptance:
       - "When a return of 200000 on an online-paid order is `APPROVED`, nobody answers, its `auto_refund_at` passes and the sweep runs"
       - "Then the return reads `REFUND_DECIDED` without `auto_refund_at`"
-      - "And the outbox holds exactly one `UndoDecided` for it with `refund_amount` 200000"
+      - "And the outbox holds exactly one `UndoDecided` for it with the value 200000"
     tags: [order, unit]
     status: not-testable
     tests:
@@ -12712,6 +12830,22 @@ features:
         - "contexts/ordering/order/internal/store/cod_claims_test.go::TestOpenCashIsAnObligationOfTheSeller"
     notes: "cod-refund-abuse (order-user-obligations): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: order.order-user-obligations.obl-12-open-refunds-are-counted
+    title: "OBL-12 Open refunds are counted"
+    persona: buyer
+    priority: P1
+    summary: "OBL-12 Open refunds are counted (change order-reads-answers)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When an order of buyer U and seller V has an undo that waits, one that is refused, one that is on its way, one that is stuck and one that is paid"
+      - "Then `open_refunds` is 4 for U and 2 for V, and `open_returns` is 0 for both"
+    tags: [order-reads-answers]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/user_erasure_test.go::TestUserObligationsCountOpenRefunds"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.cash-refund-the-seller-reports-and-the-buyer-confirms
     title: "Cash refund: The seller reports and the buyer confirms"
@@ -12929,7 +13063,7 @@ features:
     services: [order]
     acceptance:
       - "When a BUYER_FAVOUR event names a PENDING, an APPROVED and a REJECTED return of an order with no `paid_at`"
-      - "Then each return ends REFUND_DECIDED with `money_state` SELLER_OWES_RULED, never in SELLER_OWES, and zero `UndoDecided` outbox rows exist for it"
+      - "Then each return ends REFUND_DECIDED with `money_state` SELLER_OWES_RULED, never in SELLER_OWES, and one `UndoDecided` with the channel SELLER_CASH exists for it"
     tags: [undo-record]
     status: not-testable
     tests:
@@ -12953,6 +13087,23 @@ features:
       unit:
         - "contexts/ordering/order/internal/events/dispute_test.go::TestARulingForTheSellerChangesNothing"
     notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-dispute-refund.dispute-refund-a-ruling-on-a-cancelled-order-changes-nothing
+    title: "Dispute refund: A ruling on a cancelled order changes nothing"
+    persona: buyer
+    priority: P1
+    summary: "Dispute refund: A ruling on a cancelled order changes nothing (change order-reads-answers)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When BUYER_FAVOUR events name a PENDING, an APPROVED and a REJECTED return of cancelled orders, followed by one of a completed order"
+      - "Then the first three are acknowledged and recorded as processed without an audit call, an undo or a dead letter, and the fourth is refunded"
+    tags: [order-reads-answers]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/events/dispute_test.go::TestARulingOnACancelledOrderChangesNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.dispute-refund-rejected-return-that-still-fits-is-refunded
     title: "Dispute refund: Rejected return that still fits is refunded"
@@ -13205,7 +13356,7 @@ features:
     services: [order]
     acceptance:
       - "When an approved return of 200000 of a cash-on-delivery order passes its `auto_refund_at` and the sweep runs"
-      - "Then the return reads `REFUND_DECIDED` with `money_state` SELLER_OWES, and no `UndoDecided` exists"
+      - "Then the return reads `REFUND_DECIDED` with `money_state` SELLER_OWES, and one `UndoDecided` with the actor SYSTEM exists"
     tags: [undo-record]
     status: not-testable
     tests:
@@ -13229,6 +13380,23 @@ features:
       unit:
         - "contexts/ordering/order/internal/rpc/decide_return_test.go::TestOnlyTheSellerAndStaffDecideAReturn"
     notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.return-refund-settlement.return-endings-returns-of-cancelled-orders-do-not-starve-the
+    title: "Return endings: Returns of cancelled orders do not starve the sweep"
+    persona: buyer
+    priority: P1
+    summary: "Return endings: Returns of cancelled orders do not starve the sweep (change order-reads-answers)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When 101 due PENDING and 101 due APPROVED returns of cancelled orders are older than one due return of each kind of other orders, and the sweep runs once"
+      - "Then the two returns of the other orders are approved and refunded, and those of the cancelled ones are unchanged"
+    tags: [order-reads-answers]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/cancelled_sweep_test.go::TestReturnsOfCancelledOrdersDoNotStarveTheSweep"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.a-return-refund-and-a-cancel-of-the-same-paid-order-refund-the-payment-once-in-total
     title: "A return refund and a cancel of the same paid order refund the payment once in total"
@@ -13294,7 +13462,7 @@ features:
     acceptance:
       - "When 82396 and then the rest of the same paid order are returned and decided"
       - "Then the undos have goods 82396 and 314604, shipping 0 and 32000, and only the second has `all_goods_undone`"
-      - "And the outbox holds `UndoDecided` before `UndoDecided` for each"
+      - "And the outbox holds `UndoDecided` before `ReturnChanged` for each"
     tags: [undo-record]
     status: not-testable
     tests:
@@ -13311,7 +13479,7 @@ features:
     services: [order]
     acceptance:
       - "When a return of 82396 of the same order, bought cash on delivery, is decided"
-      - "Then the undo has the channel SELLER_CASH, the same parts and the state SELLER_OWES, and `UndoDecided` and `UndoDecided` carry 7106 xu and 10377 voucher"
+      - "Then the undo has the channel SELLER_CASH, the same parts and the state SELLER_OWES, and `UndoDecided` carries 7106 xu and 10377 voucher"
     tags: [undo-record]
     status: not-testable
     tests:
@@ -13437,6 +13605,384 @@ features:
       unit:
         - "contexts/ordering/order/internal/rpc/decide_return_test.go::TestOnlyTheSellerAndStaffDecideAReturn"
     notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record.undo-record-a-cancel-can-be-borne-by-agora
+    title: "Undo record: A cancel can be borne by Agora"
+    persona: buyer
+    priority: P1
+    summary: "Undo record: A cancel can be borne by Agora (change order-reads-answers)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the write of a cancel names the bearer AGORA, for an order paid online, for one bought cash on delivery, and once names none"
+      - "Then the first two undos and their events have the bearer AGORA with the channels PROVIDER and NONE and the same parts as without a bearer, and the third has the bearer SELLER"
+    tags: [order-reads-answers]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/undo_test.go::TestACancelCanBeBorneByAgora"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record.undo-record-a-cancelled-order-takes-no-more-returns
+    title: "Undo record: A cancelled order takes no more returns"
+    persona: buyer
+    priority: P1
+    summary: "Undo record: A cancelled order takes no more returns (change order-reads-answers)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When an order with a PENDING and an APPROVED return is CANCELLED, and the seller and staff approve the first, refund the second and reject both"
+      - "Then approving and refunding fail with `RETURN_STATUS_NOT_ALLOWED`, no undo is written, and the rejections succeed"
+    tags: [order-reads-answers]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/cancelled_order_test.go::TestACancelledOrderTakesNoMoreReturns"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record.undo-record-a-cancel-and-a-decision-at-once
+    title: "Undo record: A cancel and a decision at once"
+    persona: buyer
+    priority: P1
+    summary: "Undo record: A cancel and a decision at once (change order-reads-answers)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the cancel of an order and the refund of its approved return run at the same time, 20 times"
+      - "Then the undos of each order take its value once, and no call fails with an internal error"
+    tags: [order-reads-answers]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/cancelled_order_test.go::TestACancelAndADecisionAtOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-follow-up.undo-follow-up-an-answer-is-kept
+    title: "Undo follow-up: An answer is kept"
+    persona: buyer
+    priority: P1
+    summary: "Undo follow-up: An answer is kept (change order-reads-answers)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the golden answers of `payment` arrive for an undo through the provider: BOOKED and on its way with commission back 4638 and seller net -88135, then PAID"
+      - "Then the undo reads booked and on_the_way with both amounts, then paid, the versions are 1 and 2, and `orders.updated_at` is unchanged"
+    tags: [order-reads-answers]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/events/undo_money_test.go::TestAnAnswerIsKeptOnTheUndo"
+      integration:
+        - "contexts/ordering/order/internal/store/undo_answer_test.go::TestAnAnswerNeverTouchesTheOrder"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-follow-up.undo-follow-up-only-a-newer-answer-counts
+    title: "Undo follow-up: Only a newer answer counts"
+    persona: buyer
+    priority: P1
+    summary: "Undo follow-up: Only a newer answer counts (change order-reads-answers)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the versions 3, 1, 2 and 3 arrive in this order, and eight answers with different versions at once"
+      - "Then the undo has the content of the highest version, and every record is acknowledged"
+    tags: [order-reads-answers]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/undo_answer_test.go::TestOnlyANewerAnswerCounts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-follow-up.undo-follow-up-each-state-of-a-transfer-has-its-state-on-the
+    title: "Undo follow-up: Each state of a transfer has its state on the undo"
+    persona: buyer
+    priority: P1
+    summary: "Undo follow-up: Each state of a transfer has its state on the undo (change order-reads-answers)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the table is walked with every channel, every money state and every `UndoTransferState`"
+      - "Then PROVIDER and NONE take over the states of a transfer, a cash state never changes, and a value that the build does not know changes nothing"
+    tags: [order-reads-answers]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/undo_answer_test.go::TestEachTransferStateHasItsMoneyState"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-follow-up.undo-follow-up-late-money-moves-an-unpaid-cancel
+    title: "Undo follow-up: Late money moves an unpaid cancel"
+    persona: buyer
+    priority: P1
+    summary: "Undo follow-up: Late money moves an unpaid cancel (change order-reads-answers)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When an undo with the channel NONE is answered BOOKED with NOT_COLLECTED, and later ON_THE_WAY with 392000 of late money"
+      - "Then it first stays not_collected and then reads on_the_way with the late money"
+    tags: [order-reads-answers]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/undo_answer_test.go::TestLateMoneyMovesAnUnpaidCancel"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-follow-up.undo-follow-up-an-answer-that-fits-no-undo-is-parked
+    title: "Undo follow-up: An answer that fits no undo is parked"
+    persona: buyer
+    priority: P1
+    summary: "Undo follow-up: An answer that fits no undo is parked (change order-reads-answers)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When an answer has no undo id, no version, an unknown undo, or the id of an undo of another order"
+      - "Then each goes to `payment.events.dlq` after one attempt, nothing is written, and the next `PaymentSettled` is handled"
+    tags: [order-reads-answers]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/events/undo_money_test.go::TestAnAnswerWithoutAnUndoIsParked"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-follow-up.undo-follow-up-when-it-asks
+    title: "Undo follow-up: When it asks"
+    persona: buyer
+    priority: P1
+    summary: "Undo follow-up: When it asks (change order-reads-answers)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the sweep runs every minute for two days over an undo that is never answered, one that is booked after an hour and stays on its way, one that is refused, one that is paid and one of cash"
+      - "Then the first is asked about after 10 minutes and then every hour, the second after 10 minutes and then every 24 hours from its answer, and the others at most once before their answer"
+    tags: [order-reads-answers]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/undo_ask_test.go::TestWhenAnUndoIsAskedAbout"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-follow-up.undo-follow-up-the-end-of-the-cash-is-asked-for-until-it-is
+    title: "Undo follow-up: The end of the cash is asked for until it is known"
+    persona: buyer
+    priority: P1
+    summary: "Undo follow-up: The end of the cash is asked for until it is known (change order-reads-answers)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the buyer confirms the cash of two booked refunds borne by AGORA and of one borne by the seller, `payment` answers the first with `cash_done` at once, and the `UndoProgressed` of the second is lost together with the first question"
+      - "Then no question goes out for the first and the third, two go out for the second, 10 and 70 minutes after the confirmation and with CASH_DONE, and none after the answer with `cash_done`"
+    tags: [order-reads-answers]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/undo_ask_test.go::TestTheEndOfTheCashIsAskedForUntilItIsKnown"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-follow-up.undo-follow-up-an-answer-that-crosses-the-cash-does-not-stop
+    title: "Undo follow-up: An answer that crosses the cash does not stop the question"
+    persona: buyer
+    priority: P1
+    summary: "Undo follow-up: An answer that crosses the cash does not stop the question (change order-reads-answers)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the cash becomes CASH_DONE while an answer without `cash_done` is on its way, in both orders of arrival"
+      - "Then the next question is due 10 minutes later in both cases"
+    tags: [order-reads-answers]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/undo_answer_test.go::TestAnAnswerBeforeTheCashKeepsTheQuestion"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-follow-up.undo-follow-up-the-body-does-not-change
+    title: "Undo follow-up: The body does not change"
+    persona: buyer
+    priority: P1
+    summary: "Undo follow-up: The body does not change (change order-reads-answers)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a return is decided, then a goodwill refund and a cancel of the same order, and each undo is asked about"
+      - "Then the `UndoDecided` in each question equals the first event byte for byte, and the money state is the present one"
+    tags: [order-reads-answers]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/undo_ask_pg_test.go::TestTheQuestionHoldsTheFirstBody"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-follow-up.undo-follow-up-two-replicas-ask-once
+    title: "Undo follow-up: Two replicas ask once"
+    persona: buyer
+    priority: P1
+    summary: "Undo follow-up: Two replicas ask once (change order-reads-answers)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When two sweeps run at the same time over 50 undos that are due"
+      - "Then the outbox holds 50 questions with different ids"
+    tags: [order-reads-answers]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/undo_ask_pg_test.go::TestTwoReplicasAskOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-follow-up.undo-follow-up-a-refused-undo-is-tried-again
+    title: "Undo follow-up: A refused undo is tried again"
+    persona: buyer
+    priority: P1
+    summary: "Undo follow-up: A refused undo is tried again (change order-reads-answers)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a member with `refund.decide` calls it for a refused undo, and `payment` then answers BOOKED with the next version"
+      - "Then the undo reads waiting and then booked, one question was sent, and the old answer that arrives once more changes nothing"
+    tags: [order-reads-answers]
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/ordering/order/internal/rpc/undo_retry_test.go::TestARefusedUndoIsTriedAgain"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-follow-up.undo-follow-up-nobody-else-asks
+    title: "Undo follow-up: Nobody else asks"
+    persona: buyer
+    priority: P1
+    summary: "Undo follow-up: Nobody else asks (change order-reads-answers)"
+    entry_route: /
+    services: [order, gateway]
+    acceptance:
+      - "When a visitor, the buyer, the seller of the order, a member with `refund.view` and `payment.refund`, and a service with every permission name call it"
+      - "Then the visitor gets `UNAUTHENTICATED`, the others `PERMISSION_DENIED`, and no audit entry and no question exist"
+    tags: [order-reads-answers]
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/ordering/order/internal/rpc/undo_retry_test.go::TestNobodyElseAsksAgain"
+        - "edge/gateway/internal/edge/policy_test.go::TestAdminProceduresPinnedSet"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-follow-up.undo-follow-up-what-cannot-be-asked
+    title: "Undo follow-up: What cannot be asked"
+    persona: buyer
+    priority: P1
+    summary: "Undo follow-up: What cannot be asked (change order-reads-answers)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a call names no undo, an unknown one, and one without a stored body"
+      - "Then they fail with `INVALID_ARGUMENT`, `NOT_FOUND` and `FAILED_PRECONDITION` with the reason `UNDO_NOT_REPEATABLE`, and nothing is written"
+    tags: [order-reads-answers]
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/ordering/order/internal/rpc/undo_retry_test.go::TestWhatCannotBeAskedAgain"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-follow-up.undo-follow-up-the-call-is-audited-first
+    title: "Undo follow-up: The call is audited first"
+    persona: buyer
+    priority: P1
+    summary: "Undo follow-up: The call is audited first (change order-reads-answers)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the audit service is down and a member calls it"
+      - "Then the call is `UNAVAILABLE`, the undo stays refused and no question is sent"
+    tags: [order-reads-answers]
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/ordering/order/internal/rpc/undo_retry_test.go::TestAskingAgainIsAuditedFirst"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-follow-up.undo-follow-up-the-gauge-counts-each-state
+    title: "Undo follow-up: The gauge counts each state"
+    persona: buyer
+    priority: P1
+    summary: "Undo follow-up: The gauge counts each state (change order-reads-answers)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the metrics are read with an undo that waits for 14 minutes, one for 16, one refused, one stuck, one on its way for 2 days, one for 4, one of cash that is owed, and two borne by AGORA whose cash is done for 20 minutes, one of them confirmed"
+      - "Then waiting is 2, and refused, stuck and on_the_way are 1 each"
+    tags: [order-reads-answers]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/undo_metrics_test.go::TestTheGaugeCountsEachOpenState"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-follow-up.undo-follow-up-the-gauge-does-not-read-the-table
+    title: "Undo follow-up: The gauge does not read the table"
+    persona: buyer
+    priority: P1
+    summary: "Undo follow-up: The gauge does not read the table (change order-reads-answers)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the statement of the gauge is explained with 10000 booked undos that need nothing"
+      - "Then it uses `order_undos_unbooked_idx`, `order_undos_next_ask_idx` and `order_undos_transfer_open_idx` and no sequential scan of `order_undos`"
+    tags: [order-reads-answers]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/undo_metrics_test.go::TestTheGaugeReadsOnlyItsIndexes"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-follow-up.undo-follow-up-each-alert-fires-alone
+    title: "Undo follow-up: Each alert fires alone"
+    persona: buyer
+    priority: P1
+    summary: "Undo follow-up: Each alert fires alone (change order-reads-answers)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When one of the five series is 1 for 10 minutes and the others are 0, and then all are 0"
+      - "Then only its alert fires, with the number in its summary and the runbook, and then none does"
+    tags: [order-reads-answers]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/observability/tests/test_undo_alerts.py::test_each_alert_fires_alone"
+        - "infra/observability/tests/test_undo_alerts.py::test_without_open_undos_nothing_fires"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-contract.one-decider-contract-the-request-and-the-response-have-fixed
+    title: "One decider contract: The request and the response have fixed names and numbers"
+    persona: buyer
+    priority: P1
+    summary: "One decider contract: The request and the response have fixed names and numbers (change order-reads-answers)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the descriptor test reads `CreateGoodwillRefundRequest`, `CreateGoodwillRefundResponse` and `UndoBearer`"
+      - "Then every field and value has the name, number and type of the design of change `one-decider-contract`"
+    tags: [order-reads-answers]
+    status: not-testable
+    tests:
+      contract:
+        - "contracts/platform/order/v1/goodwill_contract_test.go::TestTheGoodwillRefundHasFixedNamesAndNumbers"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-contract.one-decider-contract-the-answer-does-not-hold-the-order
+    title: "One decider contract: The answer does not hold the order"
+    persona: buyer
+    priority: P1
+    summary: "One decider contract: The answer does not hold the order (change order-reads-answers)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the descriptor test walks every message that `CreateGoodwillRefundResponse` can reach"
+      - "Then none is `Order` or `Address`, and there is no field for a note"
+    tags: [order-reads-answers]
+    status: not-testable
+    tests:
+      contract:
+        - "contracts/platform/order/v1/goodwill_contract_test.go::TestTheGoodwillAnswerHoldsNoOrder"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.undo-record.undo-record-a-return-tells-its-way
     title: "Undo record: A return tells its way"
@@ -13810,22 +14356,39 @@ features:
         - "contexts/ordering/order/internal/rpc/goodwill_test.go::TestAWrongGoodwillRequestIsRefused"
     notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
 
-  - id: order.goodwill-refunds.goodwill-agora-cannot-be-chosen-yet
-    title: "Goodwill: Agora cannot be chosen yet"
+  - id: order.goodwill-refunds.goodwill-staff-choose-who-bears-a-refund
+    title: "Goodwill: Staff choose who bears a refund"
     persona: seller
     priority: P1
-    summary: "Goodwill: Agora cannot be chosen yet (change goodwill-refund)"
+    summary: "Goodwill: Staff choose who bears a refund (change order-reads-answers)"
     entry_route: "/"
     services: [order]
     acceptance:
-      - "When a seller and a member of staff name AGORA as the bearer, and staff name nobody"
-      - "Then the seller gets `PERMISSION_DENIED`, the member `BEARER_NOT_AVAILABLE`, and the third refund is borne by the seller"
+      - "When a seller names AGORA, and staff name AGORA, SELLER and nobody for equal orders, paid online and in cash"
+      - "Then the seller gets `PERMISSION_DENIED` and nothing is written or audited; the refunds of staff have the same parts, the bearers AGORA, SELLER and SELLER in undo, event and audit entry"
     tags: [goodwill-refund]
     status: not-testable
     tests:
       unit:
-        - "contexts/ordering/order/internal/rpc/goodwill_test.go::TestAgoraCannotBearAGoodwillRefundYet"
-    notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
+        - "contexts/ordering/order/internal/rpc/goodwill_test.go::TestStaffChooseWhoBearsAGoodwillRefund"
+    notes: "order-reads-answers (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goodwill-refunds.goodwill-a-repeat-with-another-bearer-is-another-refund
+    title: "Goodwill: A repeat with another bearer is another refund"
+    persona: buyer
+    priority: P1
+    summary: "Goodwill: A repeat with another bearer is another refund (change order-reads-answers)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When an applied refund id of a refund borne by the seller is sent again with AGORA"
+      - "Then the call fails with `REFUND_ID_TAKEN` and nothing is written"
+    tags: [order-reads-answers]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/goodwill_test.go::TestARepeatWithAnotherBearerIsRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.goodwill-refunds.goodwill-the-note-stays-with-the-undo
     title: "Goodwill: The note stays with the undo"

@@ -1,6 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { violations } from "@fe-platform/ui/testing/axe";
+
 import { formatPrice } from "@/components/ui/format";
 import type { ViewOrderSettlement } from "@/lib/gateway/payment";
 
@@ -16,6 +18,8 @@ function settled(over: Partial<ViewOrderSettlement> = {}): ViewOrderSettlement {
     commissionReversed: 0,
     refundDeducted: 0,
     xuClawback: 0,
+    platformVoucherClawback: 0,
+    compensation: 0,
     net: 296000,
     ...over,
   };
@@ -63,6 +67,35 @@ describe("OrderSettlementCard", () => {
     );
     expect(screen.getByText("Thu hồi phần trả bằng xu")).toBeInTheDocument();
     expect(screen.getByText(formatPrice(20000))).toBeInTheDocument();
+  });
+
+  it("adds up to the net with a voucher part and a compensation", async () => {
+    const { container } = render(
+      <OrderSettlementCard
+        settlement={settled({
+          credited: 479000,
+          commission: 22350,
+          commissionReversed: 1125,
+          refundDeducted: 18276,
+          xuClawback: 1724,
+          platformVoucherClawback: 2518,
+          compensation: 21393,
+          net: 456650,
+        })}
+        retryHref={retryHref}
+      />,
+    );
+    expect(
+      screen.getByText("Thu hồi hỗ trợ mã giảm giá sàn"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Agora bù khoản hoàn")).toBeInTheDocument();
+    for (const amount of [
+      479000, 1125, 18276, 1724, 2518, 21393, 456650,
+    ] as const) {
+      expect(screen.getByText(formatPrice(amount))).toBeInTheDocument();
+    }
+    expect(479000 - 22350 + 1125 - 18276 - 1724 - 2518 + 21393).toBe(456650);
+    expect(await violations(container)).toEqual([]);
   });
 
   it("Zero commission is shown, not hidden: renders 0% and a zero amount", () => {

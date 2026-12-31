@@ -26,6 +26,7 @@ const (
 type DisputeReturnStore interface {
 	GetReturn(ctx context.Context, id string) (store.OrderReturn, error)
 	RuleReturn(ctx context.Context, id string) (store.OrderReturn, bool, error)
+	OrderCancelledOf(ctx context.Context, returnID string) (bool, error)
 }
 
 type DisputeHandler struct {
@@ -101,6 +102,14 @@ func (h *DisputeHandler) apply(ctx context.Context, ev *engagementv1.DisputeReso
 	if ret.Status == store.ReturnStatusRefundDecided {
 		return nil
 	}
+	cancelled, err := h.returns.OrderCancelledOf(ctx, id)
+	if err != nil {
+		return fmt.Errorf("read the order of return %q: %w", id, err)
+	}
+	if cancelled {
+		h.warnCancelled(ctx, id)
+		return nil
+	}
 
 	return h.gate.Do(ctx, auditx.Event{
 		ActorID:    ev.GetResolverId(),
@@ -123,10 +132,17 @@ func (h *DisputeHandler) change(ctx context.Context, id string) error {
 	switch {
 	case err == nil:
 		return nil
+	case errors.Is(err, store.ErrOrderCancelled):
+		h.warnCancelled(ctx, id)
+		return nil
 	case errors.Is(err, store.ErrNoReturnableRemainder):
 		return permanent("return %q does not fit the order remainder: %v", id, err)
 	case errors.Is(err, store.ErrReturnNotFound):
 		return permanent("return %q not found", id)
 	}
 	return fmt.Errorf("decide return %q: %w", id, err)
+}
+
+func (h *DisputeHandler) warnCancelled(ctx context.Context, id string) {
+	h.logger.WarnContext(ctx, "ruling on a return of a cancelled order has no effect", "return_id", id)
 }

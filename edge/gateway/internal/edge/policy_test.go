@@ -60,6 +60,7 @@ func TestAdminProceduresPinnedSet(t *testing.T) {
 		orderv1connect.OrderServiceListOrdersForStaffProcedure,  // order-team-rights
 		orderv1connect.OrderServiceListReturnsForStaffProcedure, // order-team-rights
 		orderv1connect.OrderServiceCloseCashClaimProcedure,
+		orderv1connect.OrderServiceRetryUndoBookingProcedure,
 		paymentv1connect.PaymentServiceListPayoutsProcedure,
 		paymentv1connect.PaymentServiceResolvePayoutProcedure,
 		paymentv1connect.PaymentServiceListProviderRefundsProcedure,
@@ -260,6 +261,7 @@ func TestPromotionAndStaffPolicyEntries(t *testing.T) {
 		engagementv1connect.EngagementServiceListHiddenReviewsProcedure:               staffperm.ReviewView,
 		engagementv1connect.EngagementServiceHideReviewProcedure:                      staffperm.ReviewHide,
 		engagementv1connect.EngagementServiceUnhideReviewProcedure:                    staffperm.ReviewHide,
+		orderv1connect.OrderServiceRetryUndoBookingProcedure:                          staffperm.RefundDecide,
 	}
 	for proc, scope := range adminProcedures {
 		expected, ok := want[proc]

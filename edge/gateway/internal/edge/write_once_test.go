@@ -164,6 +164,7 @@ var moneyAndStockWrites = []string{
 	"platform.order.v1.OrderService/CreateReturnRequest",
 	"platform.order.v1.OrderService/DecideReturn",
 	"platform.order.v1.OrderService/ReportCashPaid",
+	"platform.order.v1.OrderService/RetryUndoBooking",
 	"platform.payment.v1.PaymentService/CreatePayment",
 	"platform.payment.v1.PaymentService/ProcessMockPayment",
 	"platform.payment.v1.PaymentService/RequestPayout",

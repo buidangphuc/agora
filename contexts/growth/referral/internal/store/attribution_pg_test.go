@@ -467,3 +467,33 @@ func TestALaterSignupEventDoesNotMakeTheAccountYounger(t *testing.T) {
 		})
 	}
 }
+
+func TestTheClosingOfACancelledOrderChangesNoReward(t *testing.T) {
+	ctx := context.Background()
+	pool := schemaPool(t)
+	r := store.NewPostgresReferralRepo(pool)
+	dueReward(t, r, "alice", "REFAAAA1111", "bob", "o-completed")
+	mustCode(t, r, "dave", "REFBBBB2222")
+	signup(t, r, "carol", "REFBBBB2222", t0)
+	events := count(t, pool, `SELECT count(*) FROM referral_outbox_events`)
+
+	closeOrder(t, r, "o-cancelled", true)
+
+	if n := count(t, pool, `SELECT count(*) FROM referral_closed_orders WHERE order_id = 'o-cancelled' AND all_goods_undone`); n != 1 {
+		t.Fatalf("%d closings stored", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM referral_rewards`); n != 1 {
+		t.Fatalf("%d rewards, want the one of the completed order", n)
+	}
+	rw, err := r.GetRewardByOrder(ctx, "o-completed")
+	if err != nil || rw.Status != store.RewardPending || rw.ReturnsClosedAt != nil {
+		t.Fatalf("reward of the other order = %+v, %v", rw, err)
+	}
+	ref, err := r.GetReferral(ctx, "carol")
+	if err != nil || ref.Status != store.StatusAttributed {
+		t.Fatalf("referral of carol = %s, %v", ref.Status, err)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM referral_outbox_events`); n != events {
+		t.Fatalf("%d outbox rows, want %d", n, events)
+	}
+}

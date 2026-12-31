@@ -31,9 +31,7 @@ func newKycFixture(t *testing.T, sellers ...string) kycFixture {
 	svc := st.service(t, nil)
 	h := newHandlerGated(t, svc, permissiveAudit, discardLogger(), gate)
 	for _, s := range sellers {
-		if _, err := st.ledger.AppendReleased(context.Background(), store.LedgerEntry{
-			SellerID: s, Type: store.LedgerTypeOrderSettlement, Amount: 1_000_000, Status: store.LedgerStatusCompleted,
-		}); err != nil {
+		if err := st.ledger.BookReleased(s, 1_000_000); err != nil {
 			t.Fatalf("seed: %v", err)
 		}
 	}

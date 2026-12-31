@@ -5,6 +5,9 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
+
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 )
 
@@ -12,9 +15,13 @@ func coverStores(t *testing.T) (stores, store.WalletRepository) {
 	t.Helper()
 	pool := migratedPool(t)
 	return stores{
-		settle:   store.NewPostgresSettlementLedger(pool),
+		settle:   storetest.PostgresLedger(pool),
 		ledger:   store.NewPostgresLedgerRepository(pool),
 		payments: store.NewPostgresPaymentRepository(pool),
+		book:     func(b books.Batch) error { return storetest.Write(context.Background(), pool, b) },
+		receive: func(tx store.PaymentTransaction) error {
+			return storetest.Receipt(context.Background(), pool, tx)
+		},
 	}, store.NewPostgresWalletRepository(pool)
 }
 
@@ -36,9 +43,7 @@ func TestAFeeAfterTheRequestDoesNotBlockThePayout(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := s.ledger.AppendDebitOnce(ctx, store.LedgerEntry{
-		SellerID: payoutSeller, Type: store.LedgerTypeSubscriptionFee, Amount: -199000, ReferenceID: "sub:1",
-	}); err != nil {
+	if _, _, err := s.ledger.ChargeFee(ctx, payoutSeller, 199000, "sub:1"); err != nil {
 		t.Fatal(err)
 	}
 	if !canComplete(t, s, p) {

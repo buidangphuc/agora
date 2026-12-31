@@ -12,6 +12,7 @@ export const REFUND_FILTERS = [
 export type RefundFilter = (typeof REFUND_FILTERS)[number]["name"];
 
 export const REFUND_NOTE_MAX = 200;
+export const BANK_REFERENCE_MAX = 64;
 const MAX_CURSOR = 1024;
 
 type Raw = Record<string, string | string[] | undefined>;
@@ -78,5 +79,13 @@ export function refundNoteError(note: string): string | null {
   if (length === 0) return "Vui lòng nhập ghi chú, ví dụ mã giao dịch.";
   return length > REFUND_NOTE_MAX
     ? `Ghi chú tối đa ${REFUND_NOTE_MAX} ký tự.`
+    : null;
+}
+
+export function bankReferenceError(reference: string): string | null {
+  const length = [...reference.trim()].length;
+  if (length === 0) return "Vui lòng nhập mã giao dịch ngân hàng.";
+  return length > BANK_REFERENCE_MAX
+    ? `Mã giao dịch ngân hàng tối đa ${BANK_REFERENCE_MAX} ký tự.`
     : null;
 }

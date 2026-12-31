@@ -10,15 +10,14 @@ import (
 )
 
 func TestTheBreakdownCreditNeedsAllFourConsistentFields(t *testing.T) {
-	const plainCredit = "credit o1 s1 1000"
 	cases := map[string]struct {
 		fields breakdown
 		call   string
 	}{
-		"items absent":    {breakdown{shipping: amt(30), shop: amt(20), platform: amt(10)}, plainCredit},
-		"shipping absent": {breakdown{items: amt(100), shop: amt(20), platform: amt(10)}, plainCredit},
-		"shop absent":     {breakdown{items: amt(100), shipping: amt(30), platform: amt(10)}, plainCredit},
-		"platform absent": {breakdown{items: amt(100), shipping: amt(30), shop: amt(20)}, plainCredit},
+		"items absent":    {fields: breakdown{shipping: amt(30), shop: amt(20), platform: amt(10)}},
+		"shipping absent": {fields: breakdown{items: amt(100), shop: amt(20), platform: amt(10)}},
+		"shop absent":     {fields: breakdown{items: amt(100), shipping: amt(30), platform: amt(10)}},
+		"platform absent": {fields: breakdown{items: amt(100), shipping: amt(30), shop: amt(20)}},
 		"all present": {
 			breakdown{items: amt(100), shipping: amt(30), shop: amt(20), platform: amt(10)},
 			"breakdown o1 s1 1000 items=100 shipping=30 shop=20 platform=10",
@@ -91,7 +90,7 @@ func TestSeveralLinesOfOneSellerAreOneCredit(t *testing.T) {
 	if err := settlement.NewHandler(a, quiet).Handle(context.Background(), toRecord(paidRecord(t, "o1", 1000, "s1", "s1"))); err != nil {
 		t.Fatal(err)
 	}
-	wantCalls(t, a, "credit o1 s1 1000")
+	wantCalls(t, a, "breakdown o1 s1 1000 items=1000 shipping=0 shop=0 platform=0")
 }
 
 func TestOtherOrderEventsAndCancelOriginsAreIgnored(t *testing.T) {

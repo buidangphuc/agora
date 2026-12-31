@@ -68,6 +68,7 @@ const settlement = {
   platformVoucherClawback: 0,
   xuCredited: 20000,
   xuClawback: 0,
+  compensation: 0,
   net: 380000,
   commissionRatePercent: 5,
 };
@@ -111,6 +112,9 @@ describe("PaymentsPage", () => {
     fireEvent.change(screen.getByLabelText(/Lý do/), {
       target: { value: "Hàng lỗi" },
     });
+    fireEvent.click(
+      screen.getByRole("radio", { name: "Người bán", hidden: true }),
+    );
     await press("Hoàn tiền");
     await press("Xác nhận hoàn tiền");
     expect(createGoodwillRefundAction).toHaveBeenCalledWith(
@@ -119,6 +123,7 @@ describe("PaymentsPage", () => {
       1000,
       0,
       "Hàng lỗi",
+      "seller",
     );
   });
 

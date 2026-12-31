@@ -207,6 +207,8 @@ describe("getOrderSettlement", () => {
       commissionReversed: 0,
       refundDeducted: 0,
       xuClawback: 0,
+      platformVoucherClawback: 0,
+      compensation: 0,
       net: 296000,
     });
   });
@@ -234,6 +236,19 @@ describe("getOrderSettlement", () => {
       commissionRatePercent: 0,
       net: 310000,
     });
+  });
+
+  it("maps the voucher part taken back and the compensation", async () => {
+    stubPayment({
+      getOrderSettlement: vi.fn().mockResolvedValue({
+        ...resp,
+        platformVoucherClawback: 2518n,
+        compensation: 21393n,
+      }),
+    });
+    const res = await getOrderSettlement("o1");
+    expect(res?.platformVoucherClawback).toBe(2518);
+    expect(res?.compensation).toBe(21393);
   });
 
   it("maps int64 settlement amounts without rounding", async () => {

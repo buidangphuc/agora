@@ -1,38 +1,34 @@
 package store_test
 
 import (
-	"strings"
+	"context"
 	"testing"
-
-	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 )
 
 func TestPayoutLedgerReferencesAreStableAndDistinctPerSellerAndKey(t *testing.T) {
-	requests := [][2]string{
-		{"seller-a", "k-1"}, {"seller-b", "k-1"}, {"seller-a", "k-2"}, {"ab", "c"}, {"a", "bc"},
-	}
-	seen := map[string][2]string{store.PayoutReversalReference("p-1"): {"reversal", "p-1"}}
-	for _, r := range requests {
-		ref := store.PayoutDebitReference(r[0], r[1])
-		if again := store.PayoutDebitReference(r[0], r[1]); again != ref {
-			t.Errorf("%v: reference changed from %q to %q", r, ref, again)
+	eachBackend(t, func(t *testing.T, s stores) {
+		ctx := context.Background()
+		releasedSaleOf(t, s, "seller-a", "o-a", 1000)
+		releasedSaleOf(t, s, "seller-b", "o-b", 1000)
+		seen := map[string]bool{}
+		for _, r := range [][2]string{{"seller-a", "k-1"}, {"seller-b", "k-1"}, {"seller-a", "k-2"}} {
+			p, err := s.wallets.RequestPayoutTx(ctx, payoutReq(r[0], r[1], 10))
+			if err != nil {
+				t.Fatal(err)
+			}
+			again, err := s.wallets.RequestPayoutTx(ctx, payoutReq(r[0], r[1], 10))
+			if err != nil || again.ID != p.ID {
+				t.Fatalf("%v: replay = %q, %v, want %q", r, again.ID, err, p.ID)
+			}
+			if seen[p.ID] {
+				t.Fatalf("%v shares a payout", r)
+			}
+			seen[p.ID] = true
 		}
-		if other, taken := seen[ref]; taken {
-			t.Errorf("%v and %v share the reference %q", r, other, ref)
+		for seller, want := range map[string]int64{"seller-a": 980, "seller-b": 990} {
+			if got, err := s.ledger.Balance(ctx, seller); err != nil || got != want {
+				t.Errorf("balance of %s = %d, %v, want %d", seller, got, err, want)
+			}
 		}
-		seen[ref] = r
-	}
-}
-
-func TestPayoutLedgerReferencesNameTheirKindAndHideTheSeller(t *testing.T) {
-	ref := store.PayoutDebitReference("seller-a", "k-1")
-	if !strings.HasPrefix(ref, "payout:") {
-		t.Errorf("debit reference %q has no payout: prefix", ref)
-	}
-	if strings.Contains(ref, "seller-a") || strings.Contains(ref, "k-1") {
-		t.Errorf("debit reference %q shows the seller or the key", ref)
-	}
-	if got := store.PayoutReversalReference("p-1"); got != "payout-reject:p-1" {
-		t.Errorf("reversal reference %q, want payout-reject:p-1", got)
-	}
+	})
 }

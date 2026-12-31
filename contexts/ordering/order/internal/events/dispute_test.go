@@ -3,6 +3,7 @@ package events_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"sync"
 	"testing"
@@ -854,4 +855,33 @@ func TestTwoRejectedClaimsOfTheSameGoodsAreReservedOnce(t *testing.T) {
 	require.ErrorAs(t, refund("g-over", orderTotal-600000+1), &left)
 	assert.Equal(t, int64(orderTotal-600000), left.Goods)
 	require.NoError(t, refund("g-rest", orderTotal-600000))
+}
+
+func TestARulingOnACancelledOrderChangesNothing(t *testing.T) {
+	e := newDEnv(t)
+	for i, st := range []store.ReturnStatus{store.ReturnStatusPending, store.ReturnStatusApproved, store.ReturnStatusRejected} {
+		id := fmt.Sprintf("c%d", i)
+		e.order("o-"+id, true)
+		e.ret("r-"+id, "o-"+id, 1000, st)
+		if _, err := e.rig.pool.Exec(t.Context(), `UPDATE orders SET status = $2 WHERE id = $1`, "o-"+id, int32(store.OrderStatusCancelled)); err != nil {
+			t.Fatal(err)
+		}
+		mustOK(t, e.handle(buyerFavour("evt-"+id, "r-"+id, "o-"+id)))
+		if !e.processed("evt-" + id) {
+			t.Fatalf("event %d is not recorded", i)
+		}
+		if got := e.status("r-" + id); got != st {
+			t.Fatalf("return %d = %v, want %v", i, got, st)
+		}
+	}
+	if e.audit.n() != 0 || e.returns.rulings != 0 || e.rig.count(`SELECT count(*) FROM order_undos`) != 0 {
+		t.Fatalf("%d audit events, %d rulings", e.audit.n(), e.returns.rulings)
+	}
+
+	e.order("o-live", true)
+	e.ret("r-live", "o-live", 1000, store.ReturnStatusRejected)
+	mustOK(t, e.handle(buyerFavour("evt-live", "r-live", "o-live")))
+	if got := e.status("r-live"); got != store.ReturnStatusRefundDecided {
+		t.Fatalf("live return = %v", got)
+	}
 }

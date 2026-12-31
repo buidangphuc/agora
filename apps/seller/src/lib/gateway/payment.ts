@@ -169,6 +169,8 @@ export interface ViewOrderSettlement {
   commissionReversed: number;
   refundDeducted: number;
   xuClawback: number;
+  platformVoucherClawback: number;
+  compensation: number;
   net: number;
 }
 
@@ -188,6 +190,8 @@ export async function getOrderSettlement(
       commissionReversed: Number(res.commissionReversed),
       refundDeducted: Number(res.refundDeducted),
       xuClawback: Number(res.xuClawback) || 0,
+      platformVoucherClawback: Number(res.platformVoucherClawback) || 0,
+      compensation: Number(res.compensation) || 0,
       net: Number(res.net),
     };
   } catch (err) {

@@ -1,0 +1,17 @@
+{
+  "envelope": {
+    "eventId": "event-booked",
+    "type": "platform.payment.v1.UndoMoneyChanged",
+    "occurredAt": "2026-12-01T09:30:00Z"
+  },
+  "payload": {
+    "undoId": "return:r1",
+    "orderId": "order-1",
+    "version": 1,
+    "bookingState": "UNDO_BOOKING_STATE_BOOKED",
+    "transferState": "UNDO_TRANSFER_STATE_ON_THE_WAY",
+    "commissionBack": "4638",
+    "sellerNet": "-88135",
+    "changedAt": "2026-12-01T09:30:00Z"
+  }
+}

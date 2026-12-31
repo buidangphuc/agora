@@ -49,6 +49,7 @@ export interface SettlementView {
   platformVoucherClawback: number;
   xuCredited: number;
   xuClawback: number;
+  compensation: number;
   net: number;
   commissionRatePercent: number;
 }
@@ -70,7 +71,6 @@ const SOURCES: Record<PaymentRefundSource, string> = {
   [PaymentRefundSource.SELLER_OR_ADMIN]: "Người bán hoặc nhân viên",
   [PaymentRefundSource.RETURN]: "Trả hàng",
   [PaymentRefundSource.ORDER_CANCEL]: "Hủy đơn",
-  [PaymentRefundSource.LEGACY]: "Dữ liệu cũ",
 };
 
 const REASONS: Record<string, string> = {
@@ -161,6 +161,7 @@ export async function getSettlement(
         platformVoucherClawback: Number(res.platformVoucherClawback),
         xuCredited: Number(res.xuCredited),
         xuClawback: Number(res.xuClawback),
+        compensation: Number(res.compensation),
         net: Number(res.net),
         commissionRatePercent: res.commissionRateBps / 100,
       },

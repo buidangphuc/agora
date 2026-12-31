@@ -7,7 +7,7 @@ Says how `order` decides every cancel and return as one record with fixed amount
 
 ### Requirement: A return is decided through DecideReturn
 
-`OrderService.DecideReturn` SHALL let the seller of the return and a member of staff with `return.decide` approve a PENDING return, reject a PENDING or APPROVED one and refund an APPROVED one now, however the order was paid. It SHALL replace `UpdateReturnStatus`, which SHALL no longer exist. A decision that the status does not allow SHALL fail with `FAILED_PRECONDITION` and reason `RETURN_STATUS_NOT_ALLOWED`. A decided refund SHALL be final.
+`OrderService.DecideReturn` SHALL let the seller of the return and a member of staff with `return.decide` approve a PENDING return, reject a PENDING or APPROVED one and refund an APPROVED one now, however the order was paid. It SHALL replace `UpdateReturnStatus`, which SHALL no longer exist. A decision that the status does not allow SHALL fail with `FAILED_PRECONDITION` and reason `RETURN_STATUS_NOT_ALLOWED`. A decided refund SHALL be final. A return of a CANCELLED order SHALL NOT be approved or refunded, with the same reason, because the cancel gave everything back; it can still be rejected.
 
 #### Scenario: Undo record: One call for both ways of paying
 
@@ -26,6 +26,18 @@ Says how `order` decides every cancel and return as one record with fixed amount
 - **WHEN** a visitor, the buyer, another seller, a member of staff without `return.decide` and a service call `DecideReturn`
 - **THEN** the visitor gets `UNAUTHENTICATED`, the others `PERMISSION_DENIED`, and the return keeps its status
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/decide_return_test.go` `TestOnlyTheSellerAndStaffDecideAReturn`
+
+#### Scenario: Undo record: A cancelled order takes no more returns
+
+- **WHEN** an order with a PENDING and an APPROVED return is CANCELLED, and the seller and staff approve the first, refund the second and reject both
+- **THEN** approving and refunding fail with `RETURN_STATUS_NOT_ALLOWED`, no undo is written, and the rejections succeed
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/cancelled_order_test.go` `TestACancelledOrderTakesNoMoreReturns`
+
+#### Scenario: Undo record: A cancel and a decision at once
+
+- **WHEN** the cancel of an order and the refund of its approved return run at the same time, 20 times
+- **THEN** the undos of each order take its value once, and no call fails with an internal error
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/cancelled_order_test.go` `TestACancelAndADecisionAtOnce`
 
 ### Requirement: Every change of a claim and of its cash is said once
 
@@ -67,7 +79,7 @@ Says how `order` decides every cancel and return as one record with fixed amount
 
 ### Requirement: Every undo is one row, written with the change that caused it
 
-When an order is cancelled, the refund of a return is decided or a goodwill refund is made, `order` SHALL write one row in `order_undos` in the same transaction as the status, under the lock of the order row, and enqueue `UndoDecided` before every other event of the same decision. The id SHALL be `cancel:<order_id>`, `return:<return_id>` or `rpc:<refund_id>`, and `seq` SHALL count the undos of the order from 1. The parts SHALL come from `undocalc` and SHALL never change. The channel SHALL be PROVIDER when the order was paid online, SELLER_CASH for a return and a goodwill refund of any other order, and NONE for a cancel of any other order.
+When an order is cancelled, the refund of a return is decided or a goodwill refund is made, `order` SHALL write one row in `order_undos` in the same transaction as the status, under the lock of the order row, and enqueue `UndoDecided` before every other event of the same decision. The id SHALL be `cancel:<order_id>`, `return:<return_id>` or `rpc:<refund_id>`, and `seq` SHALL count the undos of the order from 1. The parts SHALL come from `undocalc` and SHALL never change. The undo SHALL start WAITING for its booking (`undo-follow-up`). Its bearer SHALL be the one that the caller of the decision names, and the seller when none is named; a cancel can name one too. The channel SHALL be PROVIDER when the order was paid online, SELLER_CASH for a return and a goodwill refund of any other order, and NONE for a cancel of any other order.
 
 #### Scenario: Undo record: A paid cancel writes one undo before the fact of the order
 
@@ -106,3 +118,9 @@ When an order is cancelled, the refund of a return is decided or a goodwill refu
 - **WHEN** the seller, the sweep and a ruling decide one approved return at the same time, eight calls in all
 - **THEN** one undo and one `UndoDecided` exist, and no call fails with an internal error
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/undo_test.go` `TestDecisionsAtOnceWriteOneUndo`
+
+#### Scenario: Undo record: A cancel can be borne by Agora
+
+- **WHEN** the write of a cancel names the bearer AGORA, for an order paid online, for one bought cash on delivery, and once names none
+- **THEN** the first two undos and their events have the bearer AGORA with the channels PROVIDER and NONE and the same parts as without a bearer, and the third has the bearer SELLER
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/undo_test.go` `TestACancelCanBeBorneByAgora`

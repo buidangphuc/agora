@@ -39,7 +39,7 @@ func TestACompletedCodOrderCreditsItsShareOnce(t *testing.T) {
 	if n := r.count(`SELECT count(*) FROM cod_sales WHERE cash_amount IN (50000, 100000)`); n != 2 {
 		t.Errorf("%d cash sales are stored, want 2", n)
 	}
-	if n := r.count(`SELECT count(*) FROM wallet_ledger WHERE reference_id = 'cod'`); n != 1 {
+	if n := r.count(`SELECT count(*) FROM ledger_batches WHERE order_id = 'cod'`); n != 1 {
 		t.Errorf("%d entries refer to the order, want 1", n)
 	}
 	if n := r.count(`SELECT count(*) FROM payment_transactions`); n != 0 {
@@ -48,7 +48,6 @@ func TestACompletedCodOrderCreditsItsShareOnce(t *testing.T) {
 	for name, bad := range map[string]rec{
 		"no order":          completedRecord(t, "", false, 0, 1, 0),
 		"negative xu":       completedRecord(t, "bad", false, 0, -1, 5),
-		"no return":         reversedRecord(t, "cod", "", 1, 0),
 		"reversal of an id": reversedRecord(t, "", "r", 1, 0),
 	} {
 		if err := r.h.Handle(context.Background(), toRecord(bad)); !isPermanent(err) {
@@ -74,7 +73,7 @@ func TestCompletionAndReversalsCommute(t *testing.T) {
 	}
 	r.handle(reversedRecord(t, "open", "open-1", 16000, 4000))
 	r.wantSums("seller-open", nil)
-	if n := r.count(`SELECT count(*) FROM cod_share_reversals WHERE order_id = 'open'`); n != 1 {
+	if n := r.count(`SELECT count(*) FROM payment_undos WHERE order_id = 'open'`); n != 1 {
 		t.Errorf("%d reversals are stored for an open order, want 1", n)
 	}
 }
@@ -92,8 +91,7 @@ func TestAPlatformShareIsHeldUntilTheReturnsAreClosed(t *testing.T) {
 	if got := funds(); got.Balance != 30000 || got.Held != 30000 || got.Withdrawable != 0 {
 		t.Errorf("before the release: %+v, want 30000 held", got)
 	}
-	debit := store.LedgerEntry{SellerID: "seller-cod", Type: store.LedgerTypePayout, Amount: -1, Status: store.LedgerStatusPending}
-	if _, err := r.ledger.AppendDebit(context.Background(), debit); !errors.Is(err, store.ErrFundsOnHold) {
+	if _, err := r.svc.RequestPayout(context.Background(), "seller-cod", 1, "VCB", "1", "A", "k-held"); !errors.Is(err, store.ErrFundsOnHold) {
 		t.Errorf("a payout of held money: %v, want ErrFundsOnHold", err)
 	}
 	r.handle(returnsClosedRecord(t, "cod", "seller-cod"))

@@ -1,0 +1,16 @@
+{
+  "envelope": {
+    "eventId": "event-late",
+    "type": "platform.payment.v1.UndoMoneyChanged",
+    "occurredAt": "2026-12-01T09:30:00Z"
+  },
+  "payload": {
+    "undoId": "cancel:order-4",
+    "orderId": "order-4",
+    "version": 2,
+    "bookingState": "UNDO_BOOKING_STATE_BOOKED",
+    "transferState": "UNDO_TRANSFER_STATE_ON_THE_WAY",
+    "lateMoney": "392000",
+    "changedAt": "2026-12-01T09:30:00Z"
+  }
+}

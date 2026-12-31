@@ -71,6 +71,7 @@ function Settlement({ result }: { result: GetSettlementResult }) {
     ["refunded", "Trừ do hoàn tiền", s.refundDeducted],
     ["voucher", "Thu hồi hỗ trợ mã giảm giá sàn", s.platformVoucherClawback],
     ["xuBack", "Thu hồi phần trả bằng xu", s.xuClawback],
+    ["compensation", "Agora bù khoản hoàn", s.compensation],
     ["net", "Người bán thực nhận", s.net],
   ];
   return (

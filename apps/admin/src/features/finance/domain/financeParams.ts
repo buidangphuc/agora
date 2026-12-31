@@ -59,6 +59,14 @@ export function parseWalletParams(sp: Raw): {
   };
 }
 
+export const REFUND_BEARERS = ["seller", "agora"] as const;
+
+export type RefundBearer = (typeof REFUND_BEARERS)[number];
+
+export function isRefundBearer(value: unknown): value is RefundBearer {
+  return (REFUND_BEARERS as readonly unknown[]).includes(value);
+}
+
 export function isRefundId(id: string): boolean {
   return REFUND_ID.test(id);
 }

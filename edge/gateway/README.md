@@ -54,7 +54,7 @@ The moderation procedures need a staff permission too, and `admin` opens none of
 
 `PaymentService.ListPayouts` (read, `payout.view`), `ResolvePayout` (write, one attempt, `payout.decide`), `ListProviderRefunds` (read, `refund.view`) and `ResolveProviderRefund` (write, one attempt, `refund.decide`) need a staff permission (`internal/edge/policy.go`); `payment` checks it again. The `OrderService` procedures of staff need a staff permission instead: `ListOrdersForStaff` `order.view` (read), `ListReturnsForStaff` `return.view` (read), `ForceFailSaga` `order.force_cancel`, `ListSellerCodFlags` `cod_flag.view` (read), `ResolveSellerCodFlag` `cod_flag.decide` and `CloseCashClaim` `return.decide`; changes are sent once, `admin` opens none of them and `order` checks again.
 
-`OrderService.CreateGoodwillRefund` is a write that is sent once, without an edge scope gate: the seller of the order may call it, and `order` checks him or `payment.refund`.
+`OrderService.CreateGoodwillRefund` is a write that is sent once, without an edge scope gate: the seller of the order may call it, and `order` checks him or `payment.refund`. `OrderService.RetryUndoBooking` needs `refund.decide`, is a write that is sent once, and `order` checks it again.
 
 `SharingService.ListMyShareLinks` (read) and `DeleteShareLink` (write, one attempt) are forwarded with the verified principal and no edge scope gate; `referral` checks the owner.
 

@@ -154,6 +154,7 @@ func (h *OrderHandler) GetUserObligations(ctx context.Context, req *orderv1.GetU
 		OpenBuyerOrders:  o.OpenBuyerOrders,
 		OpenSellerOrders: o.OpenSellerOrders,
 		OpenReturns:      o.OpenReturns,
+		OpenRefunds:      o.OpenRefunds,
 	}, nil
 }
 

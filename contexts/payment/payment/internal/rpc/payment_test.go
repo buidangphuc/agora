@@ -229,10 +229,9 @@ func TestPaymentHandler_SellerWalletAndPayout(t *testing.T) {
 
 	t.Run("RequestPayout and ListPayoutHistory", func(t *testing.T) {
 		// Settlement credit on the ledger
-		_, _ = ledger.AppendReleased(ctx, store.LedgerEntry{
-			SellerID: "seller-1", Type: store.LedgerTypeOrderSettlement,
-			Amount: 1000000, Status: store.LedgerStatusCompleted,
-		})
+		if err := ledger.BookReleased("seller-1", 1000000); err != nil {
+			t.Fatal(err)
+		}
 
 		// Request Payout
 		payoutRes, err := h.RequestPayout(ctx, &paymentv1.RequestPayoutRequest{

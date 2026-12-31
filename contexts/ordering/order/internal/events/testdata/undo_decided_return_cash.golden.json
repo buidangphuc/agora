@@ -19,6 +19,7 @@
     "goodsValue": "120000",
     "money": "120000",
     "platformVoucher": "4444",
+    "platformVoucherGoods": "4444",
     "currency": "VND",
     "decidedAt": "2026-12-04T09:30:00Z",
     "orderValue": "300000",

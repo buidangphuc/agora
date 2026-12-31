@@ -10,7 +10,9 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/fake"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
@@ -61,6 +63,21 @@ func TestAPaymentListsItsRefundsWithFixedReasons(t *testing.T) {
 	}
 }
 
+func TestARefusedUndoIsNotListedAsARefund(t *testing.T) {
+	f := newLedgerFixture(t, true)
+	tx := f.payAndCredit(t)
+	if _, err := storetest.Decided(context.Background(), f.svc, tx.GetId(), "R1", 600000); err != nil {
+		t.Fatal(err)
+	}
+	res, err := f.h.GetPayment(userCtx("buyer-L"), &paymentv1.GetPaymentRequest{OrderId: "order-L"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p := res.GetTransaction(); len(p.GetRefunds()) != 0 || p.GetRefundedAmount() != 0 {
+		t.Fatalf("payment %v, want no refund", p)
+	}
+}
+
 type failingOrderClient struct{}
 
 func (failingOrderClient) GetOrder(context.Context, *orderv1.GetOrderRequest, ...grpc.CallOption) (*orderv1.GetOrderResponse, error) {
@@ -102,9 +119,9 @@ func TestListLedgerEntries_References(t *testing.T) {
 		refs[e.GetReferenceId()] = e.GetEntryType()
 	}
 	want := map[string]paymentv1.WalletTransactionType{
-		tx.GetId(): paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_ORDER_SETTLEMENT,
-		"rpc:R1":   paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_REFUND_DEDUCTION,
-		"rpc:R2":   paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_REFUND_DEDUCTION,
+		tx.GetOrderId(): paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_ORDER_SETTLEMENT,
+		"rpc:R1":        paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_REFUND_DEDUCTION,
+		"rpc:R2":        paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_REFUND_DEDUCTION,
 	}
 	if len(refs) != len(want) {
 		t.Fatalf("references %v, want %v", refs, want)
@@ -113,5 +130,50 @@ func TestListLedgerEntries_References(t *testing.T) {
 		if refs[k] != v {
 			t.Fatalf("references %v, want %v", refs, want)
 		}
+	}
+}
+
+func TestAnUnpaidCancelListsARefundOnlyForLateMoney(t *testing.T) {
+	ctx := context.Background()
+	st := newStores()
+	orders := &mockOrderClient{orders: map[string]*orderv1.Order{"o1": {
+		Id: "o1", BuyerId: "buyer-1", SellerId: "seller-1", TotalAmount: 50000, Currency: "VND", CheckoutId: "c1",
+		Status: orderv1.OrderStatus_ORDER_STATUS_PENDING, PaymentMethod: paymentv1.PaymentMethod_PAYMENT_METHOD_MOCK_MOMO,
+	}}}
+	f := &refundFlow{t: t, svc: st.service(t, orders)}
+	f.h = newHandler(t, f.svc, permissiveAudit)
+	f.id = startAttempt(t, f.h, "o1").GetAttempt().GetId()
+	orders.orders["o1"].Status = orderv1.OrderStatus_ORDER_STATUS_CANCELLED
+	if _, err := st.settlement.BookUndo(ctx, store.UndoAsked{Undo: store.Undo{Undo: books.Undo{
+		ID: "cancel:o1", OrderID: "o1", SellerID: "seller-1", Kind: orderv1.UndoKind_UNDO_KIND_CANCEL,
+		Channel: orderv1.UndoChannel_UNDO_CHANNEL_NONE, BorneBy: orderv1.UndoBearer_UNDO_BEARER_SELLER, OrderValue: 50000,
+		Goods: 50000, Money: 50000, GoodsPaid: 50000, GoodsUndone: 50000, AllGoodsUndone: true,
+	}, Asked: 50000}}); err != nil {
+		t.Fatal(err)
+	}
+	buyer := principalCtx("buyer-1", auth.TypeUser)
+	read := func() *paymentv1.PaymentTransaction {
+		res, err := f.h.GetPayment(buyer, &paymentv1.GetPaymentRequest{OrderId: "o1"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res.GetTransaction()
+	}
+	if p := read(); p.GetStatus() != paymentv1.PaymentStatus_PAYMENT_STATUS_CANCELLED || len(p.GetRefunds()) != 0 {
+		t.Fatalf("payment %v, want cancelled without a refund", p)
+	}
+	f.pay()
+	p := read()
+	if p.GetRefundedAmount() != 0 || len(p.GetRefunds()) != 1 || p.GetRefunds()[0].GetAmount() != 50000 ||
+		p.GetRefunds()[0].GetProviderStatus() != paymentv1.ProviderRefundStatus_PROVIDER_REFUND_STATUS_REQUESTED {
+		t.Fatalf("payment %v, want one refund of the late money", p)
+	}
+	f.sweep()
+	if got := read().GetRefunds()[0].GetProviderStatus(); got != paymentv1.ProviderRefundStatus_PROVIDER_REFUND_STATUS_SUCCEEDED {
+		t.Fatalf("status %v, want SUCCEEDED", got)
+	}
+	answers := st.settlement.(*fake.InMemorySettlementLedger).Answers()
+	if last := answers[len(answers)-1]; last.Transfer != paymentv1.UndoTransferState_UNDO_TRANSFER_STATE_PAID || last.Late != 50000 || last.Version != 3 {
+		t.Fatalf("answers %+v", answers)
 	}
 }

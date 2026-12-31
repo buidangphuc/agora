@@ -8,6 +8,7 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
 func (f fixture) status(t *testing.T, txID string) store.PaymentTransaction {
@@ -19,6 +20,11 @@ func (f fixture) status(t *testing.T, txID string) store.PaymentTransaction {
 	return tx
 }
 
+func (f fixture) orderOf(t *testing.T, txID string) string {
+	t.Helper()
+	return f.status(t, txID).OrderID
+}
+
 // wantLedger asserts the seller's settlement credit for one payment and its refund
 // deductions, by refund key.
 func (f fixture) wantLedger(t *testing.T, seller, txID string, credit int64, deductions map[string]int64) {
@@ -26,7 +32,7 @@ func (f fixture) wantLedger(t *testing.T, seller, txID string, credit int64, ded
 	got := f.entries(t, seller)
 	var n int
 	for _, e := range got[store.LedgerTypeOrderSettlement] {
-		if e.ReferenceID == txID {
+		if e.ReferenceID == f.orderOf(t, txID) {
 			n++
 			if e.Amount != credit {
 				t.Fatalf("credit amount %d, want %d", e.Amount, credit)
@@ -60,8 +66,7 @@ func TestCancel_AfterCreditRefundsAndDeductsFullAmount(t *testing.T) {
 	eachBackend(t, func(t *testing.T, f fixture) {
 		tx := f.paid(t, "o1", 500000)
 		dlq := feed(t, f, paidRecord(t, "o1", 500000, "s1"), cancelledRecord(t, "o1", orderv1.OrderStatus_ORDER_STATUS_PAID, 500000))
-		if got := f.status(t, tx.ID); got.Status != store.PaymentStatusRefunded || got.RefundedAmount != 500000 ||
-			got.ProviderReference != "REFUND:order_cancelled" {
+		if got := f.status(t, tx.ID); got.Status != store.PaymentStatusRefunded || got.RefundedAmount != 500000 {
 			t.Fatalf("payment: %+v", got)
 		}
 		f.wantLedger(t, "s1", tx.ID, 500000, map[string]int64{"cancel:o1": -500000})
@@ -101,8 +106,7 @@ func TestCancel_AfterSellerPartialRefundRefundsTheRemainder(t *testing.T) {
 		if _, err := storetest.Decided(context.Background(), f.svc, tx.ID, "R1", 200000); err != nil {
 			t.Fatal(err)
 		}
-		feed(t, f, cancelledRecord(t, "o1", orderv1.OrderStatus_ORDER_STATUS_PAID, 500000))
-		// The cancel refunds the remainder (payment-refund-model D4).
+		feed(t, f, cancelledRecord(t, "o1", orderv1.OrderStatus_ORDER_STATUS_PAID, 300000))
 		if got := f.status(t, tx.ID); got.Status != store.PaymentStatusRefunded || got.RefundedAmount != 500000 {
 			t.Fatalf("payment: %+v", got)
 		}
@@ -111,31 +115,39 @@ func TestCancel_AfterSellerPartialRefundRefundsTheRemainder(t *testing.T) {
 }
 
 func TestCancel_AfterSellerFullRefundDeductsNothingMore(t *testing.T) {
-	eachBackend(t, func(t *testing.T, f fixture) {
+	eachUndoRig(t, func(t *testing.T, r undoRig) {
+		r.t = t
+		f := r.fixture
 		tx := f.paid(t, "o1", 500000)
 		feed(t, f, paidRecord(t, "o1", 500000, "s1"))
 		if _, err := storetest.Decided(context.Background(), f.svc, tx.ID, "R1", 500000); err != nil {
 			t.Fatal(err)
 		}
-		dlq := feed(t, f, cancelledRecord(t, "o1", orderv1.OrderStatus_ORDER_STATUS_PAID, 500000))
+		dlq := feed(t, f, cancelledRecord(t, "o1", orderv1.OrderStatus_ORDER_STATUS_PAID, 0))
 		if got := f.status(t, tx.ID); got.Status != store.PaymentStatusRefunded || got.RefundedAmount != 500000 {
 			t.Fatalf("payment: %+v", got)
-		}
-		if refunds := f.refunds(t, tx.ID); len(refunds) != 1 || refunds[0].ID != "rpc:R1" {
-			t.Fatalf("refunds: %+v", refunds)
 		}
 		f.wantLedger(t, "s1", tx.ID, 500000, map[string]int64{"rpc:R1": -500000})
 		if len(dlq.parked()) != 0 {
 			t.Fatalf("dlq %v", dlq.parked())
 		}
+		if got := r.last("cancel:o1"); got.state != booking || got.transfer != nothingToSend {
+			t.Fatalf("answer %+v", got)
+		}
 	})
 }
 
-func TestCancel_WithoutSettledTransactionIsDeadLettered(t *testing.T) {
-	eachBackend(t, func(t *testing.T, f fixture) {
+func TestCancel_WithoutSettledTransactionIsRefused(t *testing.T) {
+	eachUndoRig(t, func(t *testing.T, r undoRig) {
+		r.t = t
+		f := r.fixture
 		dlq := feed(t, f, cancelledRecord(t, "o-unknown", orderv1.OrderStatus_ORDER_STATUS_PAID, 1))
-		if got := dlq.parked(); len(got) != 1 || got[0] != "o-unknown-cancel" {
-			t.Fatalf("dlq %v", got)
+		wantNoDLQ(t, dlq)
+		if got := f.entries(t, "s1"); len(got) != 0 {
+			t.Fatalf("entries %+v", got)
+		}
+		if got := r.last("cancel:o-unknown"); got.state != refusing || got.code != paymentv1.UndoRefusal_UNDO_REFUSAL_NO_SETTLED_PAYMENT {
+			t.Fatalf("answer %+v", got)
 		}
 	})
 }

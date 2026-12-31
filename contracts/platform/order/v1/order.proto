@@ -254,10 +254,13 @@ service OrderService {
   rpc ReportCashPaid(ReportCashPaidRequest) returns (ReportCashPaidResponse);
   rpc ConfirmCashReceived(ConfirmCashReceivedRequest) returns (ConfirmCashReceivedResponse);
   rpc CloseCashClaim(CloseCashClaimRequest) returns (CloseCashClaimResponse);
+  // RetryUndoBooking asks payment about an undo again. For a user with refund.decide, audited first as order.undo_retry. A REFUSED undo
+  // goes back to WAITING; every other one keeps its state and is asked about too. Never books anything itself. NOT_FOUND for an unknown undo.
+  rpc RetryUndoBooking(RetryUndoBookingRequest) returns (RetryUndoBookingResponse);
   // CreateGoodwillRefund gives back a part of an order without a request of the buyer. Allowed for the seller of the order and
   // for a user with payment.refund, whose call is audited first. The caller chooses refund_id: a repeat with the same order, amounts and
   // bearer answers the stored refund, any other use of the id is ALREADY_EXISTS. FAILED_PRECONDITION with reason ORDER_NOT_REFUNDABLE,
-  // REFUND_ABOVE_REST (metadata goods_left, shipping_left), CANCEL_ORDER_INSTEAD or BEARER_NOT_AVAILABLE.
+  // REFUND_ABOVE_REST (metadata goods_left, shipping_left), CANCEL_ORDER_INSTEAD. Only a user with payment.refund may name AGORA as borne_by.
   rpc CreateGoodwillRefund(CreateGoodwillRefundRequest) returns (CreateGoodwillRefundResponse);
 
   // Shipment & Logistics Tracking
@@ -441,26 +444,32 @@ message OrderMoney {
   int64 items_subtotal = 7;
   int64 shop_discount_amount = 8;
   int64 platform_discount_amount = 9;
-  // Returns in RETURN_STATUS_REFUND_DECIDED.
-  repeated RefundedReturn refunded_returns = 10;
+  reserved 10, 12;
+  reserved "refunded_returns", "valued_returns";
   // The order was paid through the system, whatever its payment_method.
   bool paid_online = 11;
-  // Valued returns of an order that was not paid online.
-  repeated ValuedReturn valued_returns = 12;
+  repeated UndoMoney undos = 13; // every undo, cancels included, by seq
+  google.protobuf.Timestamp returns_closed_at = 14; // when OrderReturnsClosed was written
 }
 
-// What a return of an order that was not paid online takes back of the
-// platform share.
-message ValuedReturn {
-  string return_id = 1;
-  int64 xu_amount = 2;
-  int64 platform_discount_amount = 3;
-}
-
-message RefundedReturn {
-  string return_id = 1;
-  int64 refund_amount = 2;
-  string undo_id = 3; // the refund key. return_id is empty for a goodwill refund
+message UndoMoney {
+  string undo_id = 1;
+  int32 seq = 2;
+  UndoKind kind = 3;
+  UndoChannel channel = 4;
+  UndoBearer borne_by = 5;
+  int64 before_value = 6;
+  int64 goods_value = 7;
+  int64 shipping_value = 8;
+  int64 money = 9;
+  int64 xu = 10;
+  int64 platform_voucher = 11;
+  int64 platform_voucher_goods = 12;
+  bool all_goods_undone = 13;
+  platform.payment.v1.UndoBookingState booking_state = 14;
+  int32 answer_version = 15;
+  UndoMoneyState money_state = 16;
+  google.protobuf.Timestamp decided_at = 17;
 }
 
 message GetUserObligationsRequest {
@@ -471,6 +480,7 @@ message GetUserObligationsResponse {
   int32 open_buyer_orders = 1;
   int32 open_seller_orders = 2;
   int32 open_returns = 3;
+  int32 open_refunds = 4; // undos that payment has not booked, and for the buyer those whose money is on its way or stuck
 }
 
 message HasCompletedOrderRequest {
@@ -571,7 +581,7 @@ enum UndoChannel {
 enum UndoBearer {
   UNDO_BEARER_UNSPECIFIED = 0;
   UNDO_BEARER_SELLER = 1;
-  UNDO_BEARER_AGORA = 2;     // refused until payment can compensate the seller
+  UNDO_BEARER_AGORA = 2;     // payment compensates the seller
 }
 
 enum UndoMoneyState {
@@ -584,6 +594,10 @@ enum UndoMoneyState {
   UNDO_MONEY_STATE_SELLER_OWES_RULED = 6;
   UNDO_MONEY_STATE_CASH_DONE = 7;
   UNDO_MONEY_STATE_CASH_CLOSED = 8;
+  UNDO_MONEY_STATE_ON_THE_WAY = 9;
+  UNDO_MONEY_STATE_PAID = 10;
+  UNDO_MONEY_STATE_STUCK = 11;
+  UNDO_MONEY_STATE_PAID_BY_HAND = 12;
 }
 
 enum ShipmentStatus {
@@ -680,6 +694,15 @@ message CloseCashClaimRequest {
 
 message CloseCashClaimResponse {
   OrderReturn return_request = 1;
+}
+
+message RetryUndoBookingRequest {
+  string undo_id = 1;
+}
+
+message RetryUndoBookingResponse {
+  string undo_id = 1;
+  platform.payment.v1.UndoBookingState booking_state = 2; // after the call
 }
 
 message CreateGoodwillRefundRequest {
@@ -1100,6 +1123,15 @@ message UndoDecided {
   int64 asked_value = 28;                      // what the claim asked for; 0 for CANCEL, equal to value for GOODWILL. value is lower when an earlier undo took a part
   repeated OrderLineItemFact order_items = 29; // the lines of the whole order, as in OrderPaidEvent
   UndoBearer borne_by = 30;
+  int64 platform_voucher_goods = 31; // the part of platform_voucher that paid goods; the rest paid shipping
+}
+
+// The same undo again, for payment only, when no answer came or money is still on its way.
+// Topic order.events, key order id, event id "undo-money-repeated:<undo_id>:<ask>".
+message UndoMoneyRepeated {
+  UndoDecided undo = 1;           // the body of the first event, byte for byte
+  int32 ask = 2;                  // 1, 2, 3 per undo
+  UndoMoneyState money_state = 3; // as order has it now; payment reads CASH_DONE and CASH_CLOSED from it
 }
 
 // OrderShipped is emitted (via the outbox, to order.events) when a seller creates
@@ -1182,7 +1214,7 @@ message OrderCompleted {
 
 // OrderReturnsClosed is emitted once per order (via the outbox, to order.events) by the
 // lifecycle sweep, when the order is completed, its return window has ended and no return
-// is open. payment holds the proceeds of the order until it arrives.
+// is open, or cancelled and every undo of it is booked. payment holds the proceeds of the order until it arrives.
 message OrderReturnsClosed {
   string order_id = 1;
   string seller_id = 2;

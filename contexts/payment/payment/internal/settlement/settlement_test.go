@@ -19,10 +19,10 @@ import (
 
 func TestConsumer_CreditsOnceAndRedeliveryIsNoop(t *testing.T) {
 	f := newFixture(t)
-	tx := f.paid(t, "o1", 500000)
+	f.paid(t, "o1", 500000)
 	dlq := feed(t, f, paidRecord(t, "o1", 500000, "s1", "s1"), paidRecord(t, "o1", 500000, "s1", "s1"))
 	got := f.entries(t, "s1")[store.LedgerTypeOrderSettlement]
-	if len(got) != 1 || got[0].Amount != 500000 || got[0].ReferenceID != tx.ID || got[0].Status != store.LedgerStatusCompleted {
+	if len(got) != 1 || got[0].Amount != 500000 || got[0].ReferenceID != "o1" || got[0].Status != store.LedgerStatusCompleted {
 		t.Fatalf("credits: %+v", got)
 	}
 	if bal, err := f.ledger.Balance(context.Background(), "s1"); err != nil || bal != 500000 {
@@ -132,12 +132,17 @@ func TestConsumer_PoisonRecordsGoToDLQAfterOneAttempt(t *testing.T) {
 
 type failingApplier struct{ calls atomic.Int32 }
 
-func (a *failingApplier) CreditSettlement(context.Context, string, string, int64) error {
+func (a *failingApplier) MoveUndoCash(context.Context, string, orderv1.UndoMoneyState) error {
 	a.calls.Add(1)
 	return errors.New("connection refused")
 }
 
-func (a *failingApplier) BookUndo(context.Context, payment.Undo) error {
+func (a *failingApplier) CreditSettlementWithBreakdown(context.Context, string, string, int64, payment.Breakdown) error {
+	a.calls.Add(1)
+	return errors.New("connection refused")
+}
+
+func (a *failingApplier) BookUndo(context.Context, store.UndoAsked) error {
 	a.calls.Add(1)
 	return errors.New("connection refused")
 }

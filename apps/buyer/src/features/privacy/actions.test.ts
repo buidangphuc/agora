@@ -186,6 +186,14 @@ describe("requestDeletionAction", () => {
     },
   );
 
+  it("names an open refund as the reason", async () => {
+    vi.mocked(requestDeletion).mockRejectedValue(blocked("OPEN_REFUNDS"));
+    await expect(requestDeletionAction("pw")).resolves.toEqual({
+      ok: false,
+      error: "Chưa thể xóa tài khoản: còn khoản hoàn tiền chưa xong.",
+    });
+  });
+
   it("[PV20 Obligation service outage fails closed] maps Unavailable on request deletion", async () => {
     vi.mocked(requestDeletion).mockRejectedValue(
       new ConnectError("commerce down", Code.Unavailable),

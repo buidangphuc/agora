@@ -120,12 +120,12 @@ def deduction_references_cancel(plp):
     assert got == [want], f"deduction references {got}, want {[want]}"
 
 
-@any_step("the seller's ledger shows the ORDER_SETTLEMENT referencing the payment id")
-def settlement_references_payment(plp):
+@any_step("the seller's ledger shows the ORDER_SETTLEMENT referencing the order id")
+def settlement_references_order(plp):
     credits = p.rows(plp, _seller(plp), p.SETTLEMENT)
-    tx_id = _paid(plp)["tx"]
+    order_id = _paid(plp)["order"]
     got = [r.reference_of(e) for e in credits]
-    assert tx_id in got, f"ORDER_SETTLEMENT references {got}, want the payment id {tx_id}"
+    assert order_id in got, f"ORDER_SETTLEMENT references {got}, want the order id {order_id}"
 
 
 @any_step("the seller's balance is back to its value before the payment")

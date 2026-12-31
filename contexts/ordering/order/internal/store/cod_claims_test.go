@@ -73,6 +73,7 @@ func TestOpenCashIsAnObligationOfTheSeller(t *testing.T) {
 	r.addOrder("o-1", "u-1", "s-1", store.OrderStatusCompleted, 100000)
 	r.addReturn("ret-1", "o-1", "u-1", "s-1", store.ReturnStatusRefundDecided)
 	r.addCashUndo("ret-1", "o-1", "seller_says_paid")
+	r.exec(`UPDATE order_undos SET booking_state = 'booked'`)
 	for state, seller := range map[string]int32{"seller_owes": 1, "seller_says_paid": 1, "seller_owes_ruled": 1, "cash_done": 0, "cash_closed": 0} {
 		r.exec(`UPDATE order_undos SET money_state = $1`, state)
 		for user, want := range map[string]int32{"s-1": seller, "u-1": 0} {

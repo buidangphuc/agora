@@ -19,7 +19,7 @@ Feature: A payment is refunded in several parts, each identified by its refund i
     And the seller refunds 300000 of the payment with refund id "R2"
     Then the payment read by "b1" reads REFUNDED with a refunded amount of 500000
     And the payment read by "b1" lists 2 refunds with source SELLER_OR_ADMIN, source ids "R1" and "R2" and requested and applied amounts of 200000 and 300000
-    And the seller's ledger shows the ORDER_SETTLEMENT referencing the payment id
+    And the seller's ledger shows the ORDER_SETTLEMENT referencing the order id
     And the seller's REFUND_DEDUCTION entries are -200000 and -300000
     And each REFUND_DEDUCTION entry references the refund it deducts
     And the seller's balance is 0

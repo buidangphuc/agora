@@ -11,7 +11,7 @@ Reports the open orders and returns of a user, so that an account with obligatio
 buyer in status PENDING, PAID or SHIPPED), `open_seller_orders` (the same statuses with that seller) and
 `open_returns` (returns of status PENDING or APPROVED where the user is buyer or seller). An APPROVED return of an order that
 was never paid online SHALL count for the seller only, because its buyer has nothing left to do. A REFUND_DECIDED return SHALL count for the seller while its cash is in
-SELLER_OWES, SELLER_SAYS_PAID or SELLER_OWES_RULED, and never for the buyer. Every other REFUND_DECIDED return and a REJECTED one SHALL count for neither. An open
+SELLER_OWES, SELLER_SAYS_PAID or SELLER_OWES_RULED, and never for the buyer. Every other REFUND_DECIDED return, a REJECTED one and a return of a CANCELLED order SHALL count for neither. `open_refunds` SHALL count the undos of orders of the user, as buyer or seller, that are not BOOKED, and those that are ON_THE_WAY or STUCK for the buyer only, whatever caused them. An open
 dispute or an open seller flag SHALL NOT count. It SHALL accept only a
 SERVICE principal with scope `order.internal.read` and SHALL NOT be routed at the gateway.
 
@@ -92,3 +92,9 @@ SERVICE principal with scope `order.internal.read` and SHALL NOT be routed at th
 - **WHEN** the cash of a decided return is in SELLER_OWES, SELLER_SAYS_PAID and SELLER_OWES_RULED, each for 30 days
 - **THEN** `open_returns` of the seller is 1 each time, and the buyer reads 0
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/cod_claims_test.go` `TestOpenCashIsAnObligationOfTheSeller`
+
+#### Scenario: OBL-12 Open refunds are counted
+
+- **WHEN** an order of buyer U and seller V has an undo that waits, one that is refused, one that is on its way, one that is stuck and one that is paid
+- **THEN** `open_refunds` is 4 for U and 2 for V, and `open_returns` is 0 for both
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/user_erasure_test.go` `TestUserObligationsCountOpenRefunds`

@@ -39,23 +39,40 @@ func (r xuRig) open(id string, s sale) {
 
 func (r xuRig) pay(id string) {
 	r.t.Helper()
-	if tx := r.paymentOf(id); tx.Status == store.PaymentStatusPending {
-		if _, err := r.payments.UpdateTransactionStatus(context.Background(), tx.ID, store.PaymentStatusPaid, "MOCK"); err != nil {
-			r.t.Fatal(err)
-		}
+	tx := r.paymentOf(id)
+	if tx.Status != store.PaymentStatusPending {
+		return
 	}
+	if _, err := r.payments.UpdateTransactionStatus(context.Background(), tx.ID, store.PaymentStatusPaid, "MOCK"); err != nil {
+		r.t.Fatal(err)
+	}
+	r.receive(r.t, tx)
 }
 
 func (r xuRig) credit(id string, s sale) rec {
 	return paidBreakdownRecord(r.t, id, s.money, goods(s.goods(), 0, s.platform), "seller-"+id)
 }
 
-func (r xuRig) returned(id, returnID string, s sale, undone, amount int64) rec {
+// part is an undo of amount of the value of a sale after before of it was undone.
+func (r xuRig) part(kind orderv1.UndoKind, channel orderv1.UndoChannel, id, returnID string, s sale, before, amount int64) rec {
+	r.t.Helper()
 	value := s.money + s.xu
-	return undoOf(r.t, orderv1.UndoKind_UNDO_KIND_RETURN, orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER, &orderv1.UndoDecided{
-		OrderId: id, ReturnId: returnID, SellerId: "seller-" + id, Value: amount, GoodsValue: amount, Money: amount, AskedValue: amount,
-		GoodsPaid: value, GoodsUndone: undone, PlatformVoucherUndone: undocalc.Share(s.platform, undone, value),
+	xu := undocalc.Share(s.xu, before+amount, value) - undocalc.Share(s.xu, before, value)
+	voucher := undocalc.Share(s.platform, before+amount, value) - undocalc.Share(s.platform, before, value)
+	return undoOf(r.t, kind, channel, &orderv1.UndoDecided{
+		OrderId: id, ReturnId: returnID, SellerId: "seller-" + id, BeforeValue: before, OrderValue: value, Value: amount, GoodsValue: amount,
+		Money: amount - xu, Xu: xu, PlatformVoucher: voucher, PlatformVoucherGoods: voucher, AskedValue: amount, GoodsPaid: value,
+		GoodsUndone: before + amount, PlatformVoucherUndone: undocalc.Share(s.platform, before+amount, value),
+		AllGoodsUndone: before+amount == value,
 	})
+}
+
+func (r xuRig) returned(id, returnID string, s sale, before, amount int64) rec {
+	return r.part(orderv1.UndoKind_UNDO_KIND_RETURN, orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER, id, returnID, s, before, amount)
+}
+
+func (r xuRig) cancelled(id string, channel orderv1.UndoChannel, s sale, before int64) rec {
+	return r.part(orderv1.UndoKind_UNDO_KIND_CANCEL, channel, id, "", s, before, s.money+s.xu-before)
 }
 
 func (r xuRig) directly(id string, amount int64) {
@@ -85,7 +102,7 @@ func TestAFullRefundLeavesTheSellerNothing(t *testing.T) {
 				r.open("o", s)
 				r.pay("o")
 				credit := r.credit("o", s)
-				first, second := returnRecord(t, "o", "r1", 33333), returnRecord(t, "o", "r2", s.money+s.xu-33333)
+				first, second := r.returned("o", "r1", s, 0, 33333), r.returned("o", "r2", s, 33333, s.money+s.xu-33333)
 				if refundsFirst {
 					r.handle(first, second, credit, first, credit)
 				} else {
@@ -108,7 +125,7 @@ func TestARefundedXuSaleIsNotHeld(t *testing.T) {
 	s := sales["mixed"]
 	r.open("o", s)
 	r.pay("o")
-	r.handle(r.credit("o", s), r.returned("o", "r1", s, 50000, 50000))
+	r.handle(r.credit("o", s), r.returned("o", "r1", s, 0, 50000))
 	held := func() int64 {
 		funds, err := r.ledger.SellerFunds(context.Background(), []string{"seller-o"})
 		if err != nil {
@@ -119,32 +136,31 @@ func TestARefundedXuSaleIsNotHeld(t *testing.T) {
 	if got := held(); got != 47500 {
 		t.Errorf("held after half of it is refunded = %d, want 47500", got)
 	}
-	r.handle(r.returned("o", "r2", s, 100000, 50000))
+	r.handle(r.returned("o", "r2", s, 50000, 50000))
 	if got := held(); got != 0 {
 		t.Errorf("held after the full refund = %d, want 0", got)
 	}
 }
 
 func TestEveryOnlineEndingGivesBothPartsBack(t *testing.T) {
-	paid, pending := orderv1.OrderStatus_ORDER_STATUS_PAID, orderv1.OrderStatus_ORDER_STATUS_PENDING
 	endings := map[string]func(r xuRig, id string, s sale){
 		"cancelled before the settle": func(r xuRig, id string, s sale) {
 			r.pay(id)
-			r.handle(cancelledRecord(r.t, id, pending, s.money))
+			r.handle(r.cancelled(id, byNothing, s, 0))
 		},
 		"cancelled after the settle": func(r xuRig, id string, s sale) {
 			r.pay(id)
-			r.handle(r.credit(id, s), cancelledRecord(r.t, id, paid, s.money))
+			r.handle(r.credit(id, s), r.cancelled(id, byProvider, s, 0))
 		},
 		"two returns": func(r xuRig, id string, s sale) {
 			r.pay(id)
-			r.handle(r.credit(id, s), returnRecord(r.t, id, "r1-"+id, 12345), returnRecord(r.t, id, "r2-"+id, s.money+s.xu-12345))
+			r.handle(r.credit(id, s), r.returned(id, "r1-"+id, s, 0, 12345), r.returned(id, "r2-"+id, s, 12345, s.money+s.xu-12345))
 		},
 		"a direct refund and a cancel": func(r xuRig, id string, s sale) {
 			r.pay(id)
 			r.handle(r.credit(id, s))
 			r.directly(id, 54321)
-			r.handle(cancelledRecord(r.t, id, paid, s.money))
+			r.handle(r.cancelled(id, byProvider, s, 54321))
 		},
 	}
 	r := newXuRig(t)
@@ -162,7 +178,7 @@ func TestEveryOnlineEndingGivesBothPartsBack(t *testing.T) {
 			if got.Status != store.PaymentStatusRefunded || got.RefundedAmount != s.money || got.RefundedXu != s.xu {
 				t.Errorf("%s, %s: %d dong and %d xu are back, status %d, want %d, %d and REFUNDED", name, ending, got.RefundedAmount, got.RefundedXu, got.Status, s.money, s.xu)
 			}
-			if sum := r.count(`SELECT COALESCE(sum(xu_amount), 0) FROM payment_refunds WHERE payment_id = $1`, got.ID); int64(sum) != s.xu {
+			if sum := r.count(`SELECT COALESCE(sum(xu), 0) FROM payment_undos WHERE payment_id = $1 AND state = 'booked'`, got.ID); int64(sum) != s.xu {
 				t.Errorf("%s, %s: the refunds sum to %d xu, want %d", name, ending, sum, s.xu)
 			}
 			if net := r.net("seller-" + id); net != 0 {
@@ -172,7 +188,7 @@ func TestEveryOnlineEndingGivesBothPartsBack(t *testing.T) {
 	}
 	id := "unpaid"
 	r.open(id, sales["mixed"])
-	r.handle(cancelledRecord(t, id, pending, 60000))
+	r.handle(r.cancelled(id, byNothing, sales["mixed"], 0))
 	if got := r.paymentOf(id); got.Status != store.PaymentStatusCancelled || got.RefundedXu != 0 {
 		t.Errorf("an unpaid order: %+v, want a cancelled payment without a refund", got)
 	}

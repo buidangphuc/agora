@@ -119,11 +119,11 @@ The payment store SHALL refuse a second payment transaction for an order while a
 
 ### Requirement: An unpaid cancel voids the payment
 
-When `payment` consumes the `UndoDecided` of a cancel with channel NONE, the system SHALL set the order's payment transaction to `PAYMENT_STATUS_CANCELLED` if it is PENDING or FAILED, emit no `PaymentSettled` event for it, and leave an absent or already CANCELLED transaction unchanged.
+When `payment` consumes the `UndoDecided` of a cancel with channel NONE, the system SHALL set the order's payment transaction to `PAYMENT_STATUS_CANCELLED` if it is PENDING or FAILED, emit no `PaymentSettled` event for it, and leave an absent or already CANCELLED transaction unchanged. The undo SHALL be booked in each case and answered with NOT_COLLECTED, with NOTHING_TO_SEND when it names no money, and with the late money and the state of its transfer when money of the cancelled transaction was already found (`undo-booking`). A call of the buyer that finds his order cancelled SHALL void an open transaction and refund nothing by itself.
 
 #### Scenario: Pending transaction is voided on unpaid cancel
 - **WHEN** the undo of a cancel with channel NONE and reason `PAYMENT_EXPIRED` arrives for order "O-1" whose transaction "P-1" is PENDING
-- **THEN** "P-1" reads `PAYMENT_STATUS_CANCELLED` through GetPayment, no refund row exists and no `PaymentSettled` outbox row is written
+- **THEN** "P-1" reads `PAYMENT_STATUS_CANCELLED` through GetPayment, no refund row exists, `GetPayment` lists no refund, and no `PaymentSettled` outbox row is written
 - **VERIFIED BY**: `payment` `internal/settlement` `TestCancelledPendingVoidsPendingTransaction`
 
 #### Scenario: Failed transaction is voided on unpaid cancel
@@ -148,12 +148,12 @@ When `payment` consumes the `UndoDecided` of a cancel with channel NONE, the sys
 
 #### Scenario: Malformed cancel is parked
 - **WHEN** the undo of a cancel with an empty order_id arrives
-- **THEN** the record goes to the DLQ as a permanent error and the offset is committed
+- **THEN** the record cannot be answered, goes to the DLQ as a permanent error and the offset is committed
 - **VERIFIED BY**: `payment` `internal/settlement` `TestCancelledMissingOrderIDIsPermanent`
 
 ### Requirement: Money that settles after an unpaid cancel goes back once
 
-If the order's transaction is PAID when the `UndoDecided` of a cancel with channel NONE is applied (the settle won the race, or the void lost its compare-and-set), the system SHALL refund the transaction's full remainder exactly once under key `cancel:<order_id>`, write no seller credit and no seller deduction, and leave the transaction REFUNDED. `payment` SHALL make no call and send no event for the xu of it: `order` returned them with the undo (`xu-refunds`).
+If the order's transaction is PAID when the `UndoDecided` of a cancel with channel NONE is applied (the settle won the race, or the void lost its compare-and-set), the system SHALL refund the transaction in full exactly once under key `cancel:<order_id>`, tell it as late money on the undo (`undo-booking`), write no seller credit and no seller deduction, and leave the transaction REFUNDED. `payment` SHALL make no call and send no event for the xu of it: `order` returned them with the undo (`xu-refunds`).
 
 #### Scenario: Late payment is refunded in full
 - **WHEN** order "O-3" (amount 500000) is settled PAID, then the undo of its cancel with channel NONE and reason `PAYMENT_EXPIRED` is applied
@@ -171,8 +171,8 @@ If the order's transaction is PAID when the `UndoDecided` of a cancel with chann
 - **VERIFIED BY**: `payment` `internal/payment` `TestVoidLosingToSettleRefunds`
 
 #### Scenario: Concurrent settle and cancel converge
-- **WHEN** a success `ProcessMockPayment` and the cancel consumer run concurrently on a PENDING transaction, repeated 50 times
-- **THEN** every run ends either CANCELLED with 0 refunds, or REFUNDED with exactly 1 refund of the full amount; never PAID, and never 2 refunds
+- **WHEN** a success `ProcessMockPayment` and the undo of the unpaid cancel run concurrently on a PENDING transaction, repeated 50 times
+- **THEN** every run ends either CANCELLED with 0 refunds (or, when the money arrived after the void, 1 refund of the full amount as late money), or REFUNDED with exactly 1 refund of the full amount; never PAID, and never 2 refunds
 - **VERIFIED BY**: `payment` `internal/payment` `TestSettleAndCancelRaceConverges` (Postgres integration)
 
 #### Scenario: Already refunded payment gets no second refund

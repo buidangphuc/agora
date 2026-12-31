@@ -14,13 +14,7 @@ func TestHeldNet_HeldSaleIsHeldNetOfItsCommission(t *testing.T) {
 	// scenario: A held sale is held net of its commission
 	eachCommissionBackend(t, func(t *testing.T, s stores, _ *pgxpool.Pool) {
 		releasedCredit(t, s, "s", "o-old", 300000)
-		tx := creditOf(t, s, "s", "o-new", 310000)
-		if _, created, err := s.ledger.AppendEntryOnce(context.Background(), store.LedgerEntry{
-			SellerID: "s", Type: store.LedgerTypeCommission, Amount: -14000,
-			Status: store.LedgerStatusCompleted, ReferenceID: tx.ID,
-		}); err != nil || !created {
-			t.Fatalf("commission entry: %v %v", created, err)
-		}
+		settle(t, s, "o-new", "s", 310000, withBreakdown(280000, 0, 500))
 		if err := payout(s, "s", 300000); err != nil {
 			t.Fatalf("first payout: %v", err)
 		}

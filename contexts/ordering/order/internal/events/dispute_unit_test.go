@@ -30,6 +30,10 @@ func (s *scriptedReturns) RuleReturn(context.Context, string) (store.OrderReturn
 	return s.ret, s.ruleErr == nil, s.ruleErr
 }
 
+func (s *scriptedReturns) OrderCancelledOf(context.Context, string) (bool, error) {
+	return false, nil
+}
+
 func TestDisputeRulingIsAcknowledgedParkedOrRetried(t *testing.T) {
 	for _, tc := range []struct {
 		name    string
@@ -56,6 +60,11 @@ func TestDisputeRulingIsAcknowledgedParkedOrRetried(t *testing.T) {
 			name: "an unreadable return is retried", eventID: "evt-1",
 			returns: scriptedReturns{getErr: errStoreDown},
 			want:    retried, returnReads: 1,
+		},
+		{
+			name: "a cancel that wins after the audit entry is acknowledged", eventID: "evt-1", status: store.ReturnStatusRejected,
+			returns: scriptedReturns{ruleErr: store.ErrOrderCancelled},
+			want:    acknowledged, marked: true, returnReads: 1, audits: 1, moves: []string{"rule"},
 		},
 		{
 			name: "a rejected return that vanished is parked", eventID: "evt-1", status: store.ReturnStatusRejected,

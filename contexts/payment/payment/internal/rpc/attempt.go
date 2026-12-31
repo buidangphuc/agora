@@ -113,18 +113,10 @@ func (h *Handler) CompleteMockPayment(ctx context.Context, req *paymentv1.Comple
 	return &paymentv1.CompleteMockPaymentResponse{Attempt: toWireAttempt(a), CallbackQuery: query}, nil
 }
 
-var attemptStatusToWire = map[store.AttemptStatus]paymentv1.PaymentAttemptStatus{
-	store.AttemptStarted:    paymentv1.PaymentAttemptStatus_PAYMENT_ATTEMPT_STATUS_STARTED,
-	store.AttemptSuperseded: paymentv1.PaymentAttemptStatus_PAYMENT_ATTEMPT_STATUS_SUPERSEDED,
-	store.AttemptFailed:     paymentv1.PaymentAttemptStatus_PAYMENT_ATTEMPT_STATUS_FAILED,
-	store.AttemptExpired:    paymentv1.PaymentAttemptStatus_PAYMENT_ATTEMPT_STATUS_EXPIRED,
-	store.AttemptSettled:    paymentv1.PaymentAttemptStatus_PAYMENT_ATTEMPT_STATUS_SETTLED,
-}
-
 func toWireAttempt(a store.Attempt) *paymentv1.PaymentAttempt {
 	wire := &paymentv1.PaymentAttempt{
 		Id: a.ID, Method: paymentv1.PaymentMethod(a.Method), Amount: a.Amount, Currency: a.Currency,
-		Status: attemptStatusToWire[a.Status], Confirming: a.Confirming,
+		Status: a.Status, Confirming: a.Confirming,
 		ExpiresAt: timestamppb.New(a.ExpiresAt), CreatedAt: timestamppb.New(a.CreatedAt),
 	}
 	for _, it := range a.Items {

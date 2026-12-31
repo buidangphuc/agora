@@ -58,15 +58,13 @@ func TestListPayoutsByStatusPagesOldestFirst(t *testing.T) {
 func TestSellerFundsMatchesTheResolveRule(t *testing.T) {
 	eachBackend(t, func(t *testing.T, s stores) {
 		ctx := context.Background()
-		releasedCredit(t, s, "covered", "o-1", 500)
-		refunded := releasedCredit(t, s, "held", "o-2", 100)
+		releasedSaleOf(t, s, "covered", "o-1", 500)
+		releasedSaleOf(t, s, "held", "o-2", 100)
 		if err := payout(s, "held", 100); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := rpcRefund(ctx, s, refunded.ID, "r-1", 100); err != nil {
-			t.Fatal(err)
-		}
-		creditOf(t, s, "held", "o-3", 200)
+		book(t, s, batchOf(t)(goodsUndo("rpc:r-1", "o-2", "held", 100).Batch(0)))
+		saleOf(t, s, "held", "o-3", 200)
 
 		funds, err := s.ledger.SellerFunds(ctx, []string{"covered", "held", "unknown"})
 		if err != nil {

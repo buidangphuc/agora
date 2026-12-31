@@ -31,14 +31,11 @@ var (
 	ErrPayoutEntryMissing      = store.ErrPayoutEntryMissing
 	ErrSellerBalanceShort      = store.ErrSellerBalanceShort
 	ErrSellerBanned            = store.ErrSellerBanned
-	ErrInvalidRefund           = errors.New("cannot refund unpaid or already refunded transaction")
 	// ErrPaymentRefunded: a (partially) refunded payment can never be paid again;
 	// re-settling it would reopen it to further refunds of money already returned.
 	ErrPaymentRefunded = errors.New("payment has been refunded; it cannot be paid again")
 	// ErrPaymentCancelled: the transaction's order was cancelled unpaid; it cannot be paid.
 	ErrPaymentCancelled = errors.New("payment cancelled")
-	// ErrRefundIDConflict: the refund id was already used for another payment or amount.
-	ErrRefundIDConflict = store.ErrRefundIDConflict
 	// ErrNotSettled: the order has no PAID/REFUNDED payment to credit or refund.
 	ErrNotSettled = store.ErrNotSettled
 	// ErrFundsOnHold: the payout is within the balance but its orders can still be returned.

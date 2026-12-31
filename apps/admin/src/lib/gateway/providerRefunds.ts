@@ -29,6 +29,7 @@ export interface ProviderRefundRow {
   lastErrorCode: string;
   paidByHand: boolean;
   note: string;
+  bankReference: string;
   createdAt: string;
 }
 
@@ -101,6 +102,7 @@ export async function listProviderRefunds(
         lastErrorCode: r.lastErrorCode,
         paidByHand: r.paidByHand,
         note: r.note,
+        bankReference: r.bankReference,
         createdAt: r.createdAt?.toDate().toISOString() ?? "",
       })),
     };
@@ -119,10 +121,16 @@ export async function resolveProviderRefund(
   id: string,
   resolution: RefundResolutionName,
   note: string,
+  bankReference: string,
 ): Promise<ResolveRefundStatus> {
   try {
     await makeClients(getToken()).payment.resolveProviderRefund(
-      { id, resolution: ProviderRefundResolution[resolution], note },
+      {
+        id,
+        resolution: ProviderRefundResolution[resolution],
+        note,
+        bankReference,
+      },
       { timeoutMs: RESOLVE_TIMEOUT_MS },
     );
     return "ok";

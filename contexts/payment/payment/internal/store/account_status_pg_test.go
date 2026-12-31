@@ -6,7 +6,10 @@ import (
 	"testing"
 	"time"
 
+	ledgerbooks "github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
+	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 )
 
 func TestAnOlderStatusChangesNothing(t *testing.T) {
@@ -21,17 +24,17 @@ func TestAnOlderStatusChangesNothing(t *testing.T) {
 		}
 		return got["s-1"]
 	}
-	apply := func(status string, changedAt time.Time) {
+	apply := func(status identityv1.UserStatus, changedAt time.Time) {
 		if err := w.ApplyAccountStatus(ctx, "s-1", status, changedAt); err != nil {
 			t.Fatal(err)
 		}
 	}
-	apply(store.AccountStatusBanned, at)
-	apply("active", at.Add(-time.Hour))
+	apply(identityv1.UserStatus_USER_STATUS_BANNED, at)
+	apply(identityv1.UserStatus_USER_STATUS_ACTIVE, at.Add(-time.Hour))
 	if !banned() {
 		t.Fatal("an older status lifted the ban")
 	}
-	apply("active", at.Add(time.Hour))
+	apply(identityv1.UserStatus_USER_STATUS_ACTIVE, at.Add(time.Hour))
 	if banned() {
 		t.Fatal("a newer status did not lift the ban")
 	}
@@ -42,14 +45,17 @@ func TestABanAndADecisionDoNotOverlap(t *testing.T) {
 	w := store.NewPostgresWalletRepository(pool)
 	ctx := context.Background()
 	books := stores{
-		settle:   store.NewPostgresSettlementLedger(pool),
+		settle:   storetest.PostgresLedger(pool),
 		ledger:   store.NewPostgresLedgerRepository(pool),
 		payments: store.NewPostgresPaymentRepository(pool),
+		book:     func(b ledgerbooks.Batch) error { return storetest.Write(ctx, pool, b) },
 	}
 	payout := func(seller string) string {
-		releasedCredit(t, books, seller, "o-"+seller, 400000)
-		p, err := w.RequestPayoutTx(ctx, store.PayoutRequest{SellerID: seller, Amount: 1000, BankCode: "VCB",
-			AccountNumber: "1", AccountName: "A", IdempotencyKey: "k-" + seller})
+		releasedSaleOf(t, books, seller, "o-"+seller, 400000)
+		p, err := w.RequestPayoutTx(ctx, store.PayoutRequest{
+			SellerID: seller, Amount: 1000, BankCode: "VCB",
+			AccountNumber: "1", AccountName: "A", IdempotencyKey: "k-" + seller,
+		})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -63,7 +69,7 @@ func TestABanAndADecisionDoNotOverlap(t *testing.T) {
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	for _, q := range []string{
-		`SELECT pg_advisory_xact_lock(hashtextextended('wallet_ledger:held', 0))`,
+		`SELECT pg_advisory_xact_lock(hashtextextended('seller_ledger:held', 0))`,
 		`INSERT INTO payment_account_status (user_id, status, changed_at) VALUES ('held', 'banned', now())`,
 	} {
 		if _, err := tx.Exec(ctx, q); err != nil {
@@ -92,11 +98,11 @@ func TestABanAndADecisionDoNotOverlap(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = other.Rollback(ctx) }()
-	if _, err := other.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('wallet_ledger:busy', 0))`); err != nil {
+	if _, err := other.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('seller_ledger:busy', 0))`); err != nil {
 		t.Fatal(err)
 	}
 	go func() {
-		done <- w.ApplyAccountStatus(ctx, "busy", store.AccountStatusBanned, time.Now())
+		done <- w.ApplyAccountStatus(ctx, "busy", identityv1.UserStatus_USER_STATUS_BANNED, time.Now())
 	}()
 	select {
 	case err := <-done:

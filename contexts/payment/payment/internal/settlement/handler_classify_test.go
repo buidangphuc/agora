@@ -8,6 +8,9 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/payment"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/settlement"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
@@ -24,8 +27,8 @@ func (a *scriptedApplier) record(format string, args ...any) error {
 	return a.err
 }
 
-func (a *scriptedApplier) CreditSettlement(_ context.Context, orderID, sellerID string, total int64) error {
-	return a.record("credit %s %s %d", orderID, sellerID, total)
+func (a *scriptedApplier) MoveUndoCash(_ context.Context, undoID string, state orderv1.UndoMoneyState) error {
+	return a.record("cash %s %s", undoID, state)
 }
 
 func (a *scriptedApplier) CreditSettlementWithBreakdown(_ context.Context, orderID, sellerID string, total int64, b payment.Breakdown) error {
@@ -33,8 +36,8 @@ func (a *scriptedApplier) CreditSettlementWithBreakdown(_ context.Context, order
 		orderID, sellerID, total, b.ItemsSubtotal, b.ShippingFee, b.ShopDiscount, b.PlatformDiscount)
 }
 
-func (a *scriptedApplier) BookUndo(_ context.Context, u payment.Undo) error {
-	return a.record("undo %s", u.ID)
+func (a *scriptedApplier) BookUndo(_ context.Context, in store.UndoAsked) error {
+	return a.record("undo %s", in.Undo.ID)
 }
 
 func wantCalls(t *testing.T, a *scriptedApplier, want ...string) {
@@ -64,7 +67,6 @@ func TestAnApplierFailureReachesTheConsumeLoopWithItsRetryClass(t *testing.T) {
 		"cancel of a paid order":    {cancelledRecord(t, "o1", stPaid, 1000), "undo cancel:o1"},
 		"return":                    {returnRecord(t, "o1", "r1", 400), "undo return:r1"},
 		"undo":                      {partialReturn().record(t), "undo return:r1"},
-		"paid without a breakdown":  {paidRecord(t, "o1", 1000, "s1"), "credit o1 s1 1000"},
 		"paid with a breakdown": {
 			paidBreakdownRecord(t, "o1", 1000, breakdown{items: amt(1000), shipping: amt(0), shop: amt(0), platform: amt(0)}, "s1"),
 			"breakdown o1 s1 1000 items=1000 shipping=0 shop=0 platform=0",
@@ -74,12 +76,12 @@ func TestAnApplierFailureReachesTheConsumeLoopWithItsRetryClass(t *testing.T) {
 		err       error
 		permanent bool
 	}{
-		"no failure":         {},
-		"store failure":      {err: fmt.Errorf("begin: %w", refused)},
-		"not settled":        {err: fmt.Errorf("load: %w", payment.ErrNotSettled), permanent: true},
-		"invalid amount":     {err: fmt.Errorf("load: %w", payment.ErrInvalidAmount), permanent: true},
-		"refund id conflict": {err: fmt.Errorf("apply: %w", store.ErrRefundIDConflict), permanent: true},
-		"invalid refund":     {err: fmt.Errorf("apply: %w", payment.ErrInvalidRefund), permanent: true},
+		"no failure":     {},
+		"store failure":  {err: fmt.Errorf("begin: %w", refused)},
+		"not settled":    {err: fmt.Errorf("load: %w", payment.ErrNotSettled), permanent: true},
+		"invalid amount": {err: fmt.Errorf("load: %w", payment.ErrInvalidAmount), permanent: true},
+		"undo differs":   {err: fmt.Errorf("apply: %w", store.ErrUndoDiffers), permanent: true},
+		"batch conflict": {err: fmt.Errorf("apply: %w", books.ErrBatchConflict), permanent: true},
 	}
 	for eventName, event := range events {
 		for failureName, failure := range failures {

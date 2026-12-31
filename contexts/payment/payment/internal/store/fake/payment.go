@@ -14,6 +14,13 @@ type InMemoryPaymentRepository struct {
 	mu       sync.RWMutex
 	settling sync.Mutex
 	data     map[string]store.PaymentTransaction
+
+	cancelledUnpaid func(orderID string) bool
+	receipts        map[string]int64
+
+	late          map[string]lateMoney
+	lateArrived   func(orderID string, u store.Unmatched)
+	transferMoved func(id string, status store.ProviderRefundStatus, byHand bool)
 }
 
 func NewInMemoryPaymentRepository() *InMemoryPaymentRepository {
@@ -153,4 +160,72 @@ func (r *InMemoryPaymentRepository) OrderTransactions(orderID string) []store.Pa
 		}
 	}
 	return out
+}
+
+// LinkReceipt records that a receipt of amount settled the payment. Test seeding only.
+func (r *InMemoryPaymentRepository) LinkReceipt(id, provider, txnID string, amount int64) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	t := r.data[id]
+	t.SettledProvider, t.SettledTxnID = provider, txnID
+	r.data[id] = t
+	if r.receipts == nil {
+		r.receipts = map[string]int64{}
+	}
+	r.receipts[txnID] = amount
+}
+
+func (r *InMemoryPaymentRepository) received(txnID string) (int64, bool) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	amount, ok := r.receipts[txnID]
+	return amount, ok
+}
+
+type lateMoney struct {
+	store.LateTransfer
+	status store.ProviderRefundStatus
+}
+
+func (r *InMemoryPaymentRepository) arrivedLate(orderID string, u store.Unmatched) {
+	r.mu.Lock()
+	if r.late == nil {
+		r.late = map[string]lateMoney{}
+	}
+	if _, ok := r.late[u.TransactionID]; !ok {
+		r.late[u.TransactionID] = lateMoney{
+			LateTransfer: store.LateTransfer{
+				ID: store.UnmatchedRefundID(u.ID), Amount: u.Amount,
+				State: store.TransferStateOf(store.ProviderRefundRequested, false),
+			},
+			status: store.ProviderRefundRequested,
+		}
+	}
+	hook := r.lateArrived
+	r.mu.Unlock()
+	if hook != nil {
+		hook(orderID, u)
+	}
+}
+
+func (r *InMemoryPaymentRepository) movedTransfer(id string, status store.ProviderRefundStatus, byHand bool) {
+	r.mu.Lock()
+	for paymentID, l := range r.late {
+		if l.ID == id {
+			l.status, l.State = status, store.TransferStateOf(status, byHand)
+			r.late[paymentID] = l
+		}
+	}
+	hook := r.transferMoved
+	r.mu.Unlock()
+	if hook != nil {
+		hook(id, status, byHand)
+	}
+}
+
+func (r *InMemoryPaymentRepository) lateOf(paymentID string) (lateMoney, bool) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	l, ok := r.late[paymentID]
+	return l, ok
 }

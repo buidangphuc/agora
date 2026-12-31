@@ -7,17 +7,21 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 )
 
-const AccountStatusBanned = "banned"
+// AccountStatusBanned is the stored word of a banned account.
+var AccountStatusBanned = enumtext.Of(identityv1.UserStatus_USER_STATUS_BANNED)
 
 var ErrSellerBanned = errors.New("seller account is banned")
 
-func (r *PostgresWalletRepository) ApplyAccountStatus(ctx context.Context, userID, status string, changedAt time.Time) error {
+func (r *PostgresWalletRepository) ApplyAccountStatus(ctx context.Context, userID string, status identityv1.UserStatus, changedAt time.Time) error {
 	return r.underSellerLock(ctx, userID, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `INSERT INTO payment_account_status (user_id, status, changed_at) VALUES ($1, $2, $3)
 			ON CONFLICT (user_id) DO UPDATE SET status = EXCLUDED.status, changed_at = EXCLUDED.changed_at
-			WHERE payment_account_status.changed_at < EXCLUDED.changed_at`, userID, status, changedAt); err != nil {
+			WHERE payment_account_status.changed_at < EXCLUDED.changed_at`, userID, enumtext.Of(status), changedAt); err != nil {
 			return fmt.Errorf("store account status: %w", err)
 		}
 		return nil

@@ -37,12 +37,13 @@ type vector struct {
 			ReservedShipping int64   `json:"reserved_shipping"`
 		} `json:"ask"`
 		Want struct {
-			Goods      int64 `json:"goods"`
-			Shipping   int64 `json:"shipping"`
-			Money      int64 `json:"money"`
-			Xu         int64 `json:"xu"`
-			Voucher    int64 `json:"voucher"`
-			Commission int64 `json:"commission"`
+			Goods        int64 `json:"goods"`
+			Shipping     int64 `json:"shipping"`
+			Money        int64 `json:"money"`
+			Xu           int64 `json:"xu"`
+			Voucher      int64 `json:"voucher"`
+			GoodsVoucher int64 `json:"goods_voucher"`
+			Commission   int64 `json:"commission"`
 		} `json:"want"`
 	} `json:"steps"`
 }
@@ -153,7 +154,7 @@ func TestAnySeriesOfUndosClosesTheOrder(t *testing.T) {
 			if err != nil {
 				t.Fatalf("%+v after %+v: %v", ask, done, err)
 			}
-			for _, part := range []int64{got.Goods, got.Shipping, got.Money, got.Xu, got.Voucher, got.Commission} {
+			for _, part := range []int64{got.Goods, got.Shipping, got.Money, got.Xu, got.Voucher, got.GoodsVoucher, got.Commission} {
 				if part < 0 {
 					t.Fatalf("%+v gives a negative part: %+v", ask, got)
 				}
@@ -171,6 +172,7 @@ func TestAnySeriesOfUndosClosesTheOrder(t *testing.T) {
 			sum.Money += got.Money
 			sum.Xu += got.Xu
 			sum.Voucher += got.Voucher
+			sum.GoodsVoucher += got.GoodsVoucher
 			sum.Commission += got.Commission
 			if undone := calc.Undone(done); undone != sum {
 				t.Fatalf("undone is %+v, the undos give %+v after %+v", undone, sum, done)
@@ -178,10 +180,55 @@ func TestAnySeriesOfUndosClosesTheOrder(t *testing.T) {
 		}
 		want := undocalc.Parts{
 			Goods: calc.GoodsPaid(), Shipping: calc.ShippingPaid(), Money: money, Xu: s.Xu,
-			Voucher: s.PlatformVoucher, Commission: s.Commission,
+			Voucher: s.PlatformVoucher, GoodsVoucher: min(s.PlatformVoucher, goods-s.ShopDiscount), Commission: s.Commission,
 		}
 		if sum != want {
 			t.Fatalf("all undos of %+v give %+v, want %+v", s, sum, want)
+		}
+	})
+}
+
+func TestGoodsAndTheirVoucherAddUpToTheGoodsSold(t *testing.T) {
+	rapid.Check(t, func(t *rapid.T) {
+		s := anySale(t)
+		calc, err := undocalc.New(s)
+		if err != nil {
+			t.Fatalf("%+v: %v", s, err)
+		}
+		var lines int64
+		for _, l := range s.Lines {
+			lines += l.Net
+		}
+		var done undocalc.Done
+		var sum int64
+		for step, steps := 0, rapid.IntRange(0, 10).Draw(t, "steps"); step <= steps; step++ {
+			ask := undocalc.Ask{Cancel: step == steps}
+			if !ask.Cancel {
+				if rapid.Bool().Draw(t, "goodwill") {
+					ask.FreeGoods = rapid.Int64Range(0, calc.GoodsPaid()).Draw(t, "free goods")
+				} else {
+					ask.Units = make([]int64, len(s.Lines))
+					for i, l := range s.Lines {
+						left := l.Quantity
+						if done.Units != nil {
+							left -= done.Units[i]
+						}
+						ask.Units[i] = rapid.Int64Range(0, left).Draw(t, "units")
+					}
+				}
+			}
+			got, next, err := calc.Decide(done, ask)
+			if err != nil {
+				t.Fatalf("%+v after %+v: %v", ask, done, err)
+			}
+			if got.Goods < 0 || got.GoodsVoucher < 0 || got.GoodsVoucher > got.Voucher {
+				t.Fatalf("%+v gives %+v", ask, got)
+			}
+			done = next
+			sum += got.Goods + got.GoodsVoucher
+		}
+		if want := lines - s.ShopDiscount; sum != want {
+			t.Fatalf("the goods and their voucher of %+v give %d, want %d", s, sum, want)
 		}
 	})
 }

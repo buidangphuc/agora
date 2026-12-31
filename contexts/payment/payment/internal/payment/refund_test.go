@@ -2,7 +2,6 @@ package payment_test
 
 import (
 	"context"
-	"errors"
 	"log/slog"
 	"strings"
 	"testing"
@@ -33,6 +32,7 @@ func newRefundFixture(ctx context.Context, t *testing.T) (refundFixture, store.P
 	if err != nil {
 		t.Fatal(err)
 	}
+	p.LinkReceipt(tx.ID, "mock", "txn-1", 500000)
 	if err := f.svc.CreditSettlement(ctx, "o1", "s1", 500000); err != nil {
 		t.Fatal(err)
 	}
@@ -87,7 +87,7 @@ func TestRefundCancelledOrder_RemainderMode(t *testing.T) {
 		if _, err := storetest.Decided(ctx, f.svc, tx.ID, "R1", 200000); err != nil {
 			t.Fatal(err)
 		}
-		if err := f.svc.RefundCancelledOrder(ctx, "o1"); err != nil {
+		if err := storetest.Cancelled(ctx, f.svc, "o1"); err != nil {
 			t.Fatal(err)
 		}
 		p := f.payment(ctx, t)
@@ -98,7 +98,7 @@ func TestRefundCancelledOrder_RemainderMode(t *testing.T) {
 			t.Fatalf("cancel refund: %+v", c)
 		}
 		// Redelivered: a no-op.
-		if err := f.svc.RefundCancelledOrder(ctx, "o1"); err != nil {
+		if err := storetest.Cancelled(ctx, f.svc, "o1"); err != nil {
 			t.Fatal(err)
 		}
 		if d := f.deductions(ctx, t); len(d) != 2 || d["rpc:R1"] != -200000 || d["cancel:o1"] != -300000 {
@@ -110,20 +110,15 @@ func TestRefundCancelledOrder_RemainderMode(t *testing.T) {
 		if _, err := storetest.Decided(ctx, f.svc, tx.ID, "R1", 500000); err != nil {
 			t.Fatal(err)
 		}
-		if err := f.svc.RefundCancelledOrder(ctx, "o1"); err != nil {
+		if err := storetest.Cancelled(ctx, f.svc, "o1"); err != nil {
 			t.Fatal(err)
 		}
-		if p := f.payment(ctx, t); p.Status != store.PaymentStatusRefunded || len(p.Refunds) != 1 {
+		p := f.payment(ctx, t)
+		if p.Status != store.PaymentStatusRefunded || len(p.Refunds) != 2 || p.Refunds[1].Amount != 0 {
 			t.Fatalf("payment: %+v", p)
 		}
 		if d := f.deductions(ctx, t); len(d) != 1 || d["rpc:R1"] != -500000 {
 			t.Fatalf("deductions %v", d)
-		}
-	})
-	t.Run("without a settled payment", func(t *testing.T) {
-		f, _ := newRefundFixture(ctx, t)
-		if err := f.svc.RefundCancelledOrder(ctx, "o-none"); !errors.Is(err, payment.ErrNotSettled) {
-			t.Fatalf("want ErrNotSettled, got %v", err)
 		}
 	})
 }
@@ -148,51 +143,22 @@ func TestReturnUndo_ClampMode(t *testing.T) {
 			t.Fatalf("deductions %v", d)
 		}
 	})
-	t.Run("clamps to what a direct refund left", func(t *testing.T) {
-		f, tx := newRefundFixture(ctx, t)
-		if _, err := storetest.Decided(ctx, f.svc, tx.ID, "D", 400000); err != nil {
-			t.Fatal(err)
-		}
-		if err := storetest.Returned(ctx, f.svc, "o1", "ret-1", 300000); err != nil {
-			t.Fatal(err)
-		}
-		p := f.payment(ctx, t)
-		if p.Status != store.PaymentStatusRefunded || p.RefundedAmount != 500000 {
-			t.Fatalf("payment: %+v", p)
-		}
-		if r := p.Refunds[1]; r.RequestedAmount != 300000 || r.Amount != 100000 {
-			t.Fatalf("return refund: %+v", r)
-		}
-	})
-	t.Run("after a full refund records an applied 0", func(t *testing.T) {
-		f, tx := newRefundFixture(ctx, t)
-		if _, err := storetest.Decided(ctx, f.svc, tx.ID, "D", 500000); err != nil {
-			t.Fatal(err)
-		}
-		if err := storetest.Returned(ctx, f.svc, "o1", "ret-1", 200000); err != nil {
-			t.Fatalf("an applied 0 is not an error: %v", err)
-		}
-		p := f.payment(ctx, t)
-		if p.Status != store.PaymentStatusRefunded || p.RefundedAmount != 500000 || len(p.Refunds) != 2 {
-			t.Fatalf("payment: %+v", p)
-		}
-		if r := p.Refunds[1]; r.RequestedAmount != 200000 || r.Amount != 0 {
-			t.Fatalf("return refund: %+v", r)
-		}
-		if d := f.deductions(ctx, t); len(d) != 1 {
-			t.Fatalf("an applied 0 must not deduct: %v", d)
-		}
-	})
-	t.Run("invalid or unsettled", func(t *testing.T) {
-		f, _ := newRefundFixture(ctx, t)
-		if err := storetest.Returned(ctx, f.svc, "o-none", "ret", 1); !errors.Is(err, payment.ErrNotSettled) {
-			t.Fatalf("no payment: want ErrNotSettled, got %v", err)
-		}
-		if err := storetest.Returned(ctx, f.svc, "o1", "ret", 0); !errors.Is(err, payment.ErrInvalidAmount) {
-			t.Fatalf("zero amount: want ErrInvalidAmount, got %v", err)
-		}
-		if err := storetest.Returned(ctx, f.svc, "o1", "", 1); err == nil {
-			t.Fatal("missing return id accepted")
-		}
-	})
+	for name, direct := range map[string]int64{"above what a direct refund left is refused": 400000, "after a full refund is refused": 500000} {
+		t.Run(name, func(t *testing.T) {
+			f, tx := newRefundFixture(ctx, t)
+			if _, err := storetest.Decided(ctx, f.svc, tx.ID, "D", direct); err != nil {
+				t.Fatal(err)
+			}
+			if err := storetest.Returned(ctx, f.svc, "o1", "ret-1", 300000); err != nil {
+				t.Fatalf("a refusal is not an error: %v", err)
+			}
+			p := f.payment(ctx, t)
+			if p.RefundedAmount != direct || len(p.Refunds) != 1 {
+				t.Fatalf("payment: %+v", p)
+			}
+			if d := f.deductions(ctx, t); len(d) != 1 {
+				t.Fatalf("a refused undo must not deduct: %v", d)
+			}
+		})
+	}
 }

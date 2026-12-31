@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 )
 
 type reconOrder struct {
@@ -54,6 +55,7 @@ func TestReconcile_LedgerReconcilesAfterAnyOrderOfEvents(t *testing.T) {
 				events = append(events, base[:len(base)/2]...)
 				rng.Shuffle(len(events), func(i, j int) { events[i], events[j] = events[j], events[i] })
 
+				asked := map[string]store.UndoAsked{}
 				for _, ev := range events {
 					o := orders[ev.order]
 					if ev.refund < 0 {
@@ -66,7 +68,15 @@ func TestReconcile_LedgerReconcilesAfterAnyOrderOfEvents(t *testing.T) {
 						}
 						continue
 					}
-					if _, err := rpcRefund(ctx, s, txs[ev.order].ID, fmt.Sprintf("%s-%d", o.id, ev.refund), o.refunds[ev.refund]); err != nil {
+					id := fmt.Sprintf("%s-%d", o.id, ev.refund)
+					if asked[id].Undo.ID == "" {
+						tx, err := s.payments.GetTransaction(ctx, txs[ev.order].ID)
+						if err != nil {
+							t.Fatal(err)
+						}
+						asked[id] = storetest.Undo(tx, id, o.refunds[ev.refund], "seller", o.platform)
+					}
+					if _, err := s.settle.BookUndo(ctx, asked[id]); err != nil {
 						t.Fatalf("refund %s/%d: %v", o.id, ev.refund, err)
 					}
 				}
@@ -85,7 +95,7 @@ func TestReconcile_LedgerReconcilesAfterAnyOrderOfEvents(t *testing.T) {
 
 				refKeys := map[string]string{}
 				for i, o := range orders {
-					refKeys[txs[i].ID] = o.id
+					refKeys[txs[i].OrderID] = o.id
 					for k := range o.refunds {
 						refKeys[fmt.Sprintf("rpc:%s-%d", o.id, k)] = o.id
 					}

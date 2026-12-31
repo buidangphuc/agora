@@ -56,8 +56,11 @@ func (r *rig) exec(sql string, args ...any) {
 
 func (r *rig) seedPayouts(seller string) {
 	r.t.Helper()
-	r.exec(`INSERT INTO wallet_ledger (id, seller_id, type, amount, status, reference_id) VALUES ($1,$2,'ORDER_SETTLEMENT',400000,'COMPLETED',$3)`,
-		"c-"+seller, seller, "pay-"+seller)
+	r.exec(`WITH b AS (INSERT INTO ledger_batches (batch_id, kind, seller_id, order_id, reference_id)
+			VALUES ('sale:' || $1, 'sale', $1, 'o-' || $1, 'pay-' || $1) RETURNING batch_id)
+		INSERT INTO ledger_entries (batch_id, account, owner_id, order_id, amount)
+		SELECT batch_id, a.account, a.owner, 'o-' || $1, a.amount FROM b,
+			(VALUES ('seller', $1, 400000), ('buyer_money', '', -400000)) AS a (account, owner, amount)`, seller)
 	for i, st := range []int{1, 3, 4} {
 		r.exec(`INSERT INTO payout_requests (id, seller_id, amount, bank_code, account_number, account_name, status)
 			VALUES ($1,$2,1000,'VCB',$3,$4,$5)`, "p-"+seller+string(rune('1'+i)), seller, rawNumber, rawName, st)
@@ -69,7 +72,7 @@ func (r *rig) snapshot() string {
 	var s string
 	err := r.pool.QueryRow(context.Background(), `SELECT COALESCE(string_agg(x, '|' ORDER BY x), '') FROM (
 		SELECT row_to_json(p)::text AS x FROM payout_requests p
-		UNION ALL SELECT row_to_json(l)::text FROM wallet_ledger l
+		UNION ALL SELECT row_to_json(e)::text FROM ledger_entries e
 		UNION ALL SELECT row_to_json(t)::text FROM payment_transactions t) q`).Scan(&s)
 	if err != nil {
 		r.t.Fatal(err)

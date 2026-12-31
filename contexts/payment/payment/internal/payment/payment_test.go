@@ -75,9 +75,7 @@ func setupWalletService() (*payment.Service, *fake.InMemoryWalletRepository, *fa
 
 func credit(ctx context.Context, t *testing.T, ledger *fake.InMemoryLedgerRepository, seller string, amount int64) {
 	t.Helper()
-	if _, err := ledger.AppendReleased(ctx, store.LedgerEntry{
-		SellerID: seller, Type: store.LedgerTypeOrderSettlement, Amount: amount, Status: store.LedgerStatusCompleted,
-	}); err != nil {
+	if err := ledger.BookReleased(seller, amount); err != nil {
 		t.Fatalf("credit: %v", err)
 	}
 }
@@ -407,12 +405,12 @@ func TestService_RequestPayout(t *testing.T) {
 		if debit == nil || debit.Type != store.LedgerTypePayout || debit.Status != store.LedgerStatusPending {
 			t.Fatalf("missing PENDING payout debit: %+v", entries)
 		}
-		if payout.LedgerEntryID != debit.ID {
-			t.Errorf("payout.LedgerEntryID = %q, want %q", payout.LedgerEntryID, debit.ID)
+		if debit.ReferenceID != payout.ID {
+			t.Errorf("debit reference = %q, want the payout %q", debit.ReferenceID, payout.ID)
 		}
 		stored, err := walletRepo.GetPayoutRequest(ctx, payout.ID)
-		if err != nil || stored.LedgerEntryID != debit.ID || stored.BankCode != "VCB" {
-			t.Errorf("stored payout not linked: %+v err=%v", stored, err)
+		if err != nil || stored.BankCode != "VCB" {
+			t.Errorf("stored payout: %+v err=%v", stored, err)
 		}
 	})
 
@@ -547,6 +545,7 @@ func TestService_ProcessMockPayment_RefusesRefundedPayments(t *testing.T) {
 			tx, _ := paymentRepo.CreateTransaction(ctx, store.PaymentTransaction{
 				ID: "tx-" + c.name, OrderID: "order-" + c.name, Amount: 500000, Status: store.PaymentStatusPaid,
 			})
+			paymentRepo.LinkReceipt(tx.ID, "mock", "txn-"+tx.ID, tx.Amount)
 			if _, err := storetest.Decided(ctx, svc, tx.ID, "r1", c.refund); err != nil {
 				t.Fatalf("refund: %v", err)
 			}
@@ -650,7 +649,7 @@ func TestCreatePaymentConcurrentCallsLeaveOneTransaction(t *testing.T) {
 	svc := newSvc(lookupBarrierRepo{store.NewPostgresPaymentRepository(pool), &arrived}, store.NewPostgresWalletRepository(pool), oc, nil,
 		withWriter(store.NewPgTxWriter(pool, outboxStore(t, pool))),
 		withLedger(store.NewPostgresLedgerRepository(pool)),
-		withSettlement(store.NewPostgresSettlementLedger(pool)))
+		withSettlement(storetest.PostgresLedger(pool)))
 
 	ids := make([]string, workers)
 	errs := make([]error, workers)

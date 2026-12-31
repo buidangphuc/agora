@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/proto"
 
@@ -177,7 +178,7 @@ func TestTheSweepUsesItsIndex(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	rows, err := pool.Query(t.Context(), "EXPLAIN "+store.ClosableOrdersSQL, now, now.Add(-store.ReturnClaimWindow), 100, []string{"seller_owes"})
+	rows, err := pool.Query(t.Context(), "EXPLAIN "+store.ClosableOrdersSQL, now, now.Add(-store.ReturnClaimWindow), 100, []string{"seller_owes"}, "booked")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -227,6 +228,7 @@ func TestTheClosingSaysWhetherAllGoodsWereUndone(t *testing.T) {
 		store.Goodwill{RefundID: uid("g"), Goods: 2000, Note: "n"}, now); err != nil {
 		t.Fatal(err)
 	}
+	mustExec(t, pool, `UPDATE order_undos SET booking_state = 'booked'`)
 	if err := closeAll(t.Context(), returns, now.Add(2*time.Hour)); err != nil {
 		t.Fatal(err)
 	}
@@ -247,5 +249,34 @@ func TestTheClosingSaysWhetherAllGoodsWereUndone(t *testing.T) {
 		if ev.GetAllGoodsUndone() != want {
 			t.Errorf("order %s: all_goods_undone = %v, want %v", id, ev.GetAllGoodsUndone(), want)
 		}
+	}
+}
+
+func TestTheSweepOfCancelledOrdersUsesItsIndex(t *testing.T) {
+	db := testkit.MigratedDB(t)
+	pool := openPool(t, db.App)
+	orders := store.NewPostgresOrderRepository(pool, newOutbox(t, pool))
+	id := completedOrder(t, pool, orders, time.Now())
+	mustExec(t, pool, `UPDATE orders SET status = 5 WHERE id = $1`, id)
+	cols := writableColumns(t, pool, "orders")
+	if _, err := pool.Exec(t.Context(), `INSERT INTO orders (`+cols+`) SELECT `+cols+` FROM (
+		SELECT (jsonb_populate_record(o, jsonb_build_object('id', 'released-' || g, 'returns_closed_at', now()))).*
+		FROM orders o, generate_series(1, 10000) g WHERE o.id = $1) copy`, id); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := openPool(t, db.Owner).Exec(t.Context(), `ANALYZE orders`); err != nil {
+		t.Fatal(err)
+	}
+
+	rows, err := pool.Query(t.Context(), "EXPLAIN "+store.ClosableCancelledSQL, "booked", 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(strings.Join(plan, "\n"), "orders_cancelled_unreleased_idx") {
+		t.Fatalf("plan does not use the index:\n%s", strings.Join(plan, "\n"))
 	}
 }

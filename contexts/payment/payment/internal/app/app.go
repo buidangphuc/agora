@@ -135,9 +135,9 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		orderClient,
 		logger,
 		store.NewPgTxWriter(pool, outStore),
-		store.NewPgAttemptStore(pool, outStore),
+		store.NewPgAttemptStore(pool, outStore, events.UndoAnswerRow),
 		store.NewPostgresLedgerRepository(pool),
-		store.NewPostgresSettlementLedger(pool),
+		store.NewPostgresSettlementLedger(pool, outStore, events.UndoAnswerRow),
 		payment.WithXuReview(s.XuReview.Percent, s.XuReview.Min),
 		payment.WithCommissionRate(s.Commission.RateBps),
 		payment.WithProvider(provider),
@@ -191,6 +191,11 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		return fmt.Errorf("reconciliation gauges: %w", err)
 	}
 	stack.Push(func(context.Context) error { return gauges.Unregister() })
+	refundGauges, err := store.RegisterRefundMetrics(otel.Meter("payment/refunds"), pool)
+	if err != nil {
+		return fmt.Errorf("refund gauges: %w", err)
+	}
+	stack.Push(func(context.Context) error { return refundGauges.Unregister() })
 	nightly, err := lifecycle.Every(reconcile.TickInterval, reconciliation.Tick, lifecycle.RunAtStart(), lifecycle.WithLogger(logger))
 	if err != nil {
 		return err

@@ -5,7 +5,7 @@ import (
 	"math/big"
 	"testing"
 
-	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
 )
 
 func bigCommission(base, bps int64) int64 {
@@ -46,7 +46,7 @@ func TestCommissionAmount_RoundsHalfUpToWholeVND(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := store.CommissionAmount(tc.base, tc.bps); got != tc.want {
+			if got := books.CommissionAmount(tc.base, tc.bps); got != tc.want {
 				t.Fatalf("CommissionAmount(%d, %d) = %d, want %d", tc.base, tc.bps, got, tc.want)
 			}
 		})
@@ -57,7 +57,7 @@ func TestCommissionAmount_DoesNotOverflow(t *testing.T) {
 	// scenario: Commission rounds half up to whole VND
 	for _, base := range []int64{math.MaxInt64, math.MaxInt64 / 2, 1 << 62, 1_000_000_000_000_000_000} {
 		for _, bps := range []int64{1, 500, 3000} {
-			if got, want := store.CommissionAmount(base, bps), bigCommission(base, bps); got != want {
+			if got, want := books.CommissionAmount(base, bps), bigCommission(base, bps); got != want {
 				t.Fatalf("CommissionAmount(%d, %d) = %d, want %d", base, bps, got, want)
 			}
 		}

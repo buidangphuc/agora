@@ -8,6 +8,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
 func paidWithXu(t *testing.T, s stores, orderID string, money, xu int64) store.PaymentTransaction {
@@ -18,6 +20,14 @@ func paidWithXu(t *testing.T, s stores, orderID string, money, xu int64) store.P
 	}
 	if tx, err = s.payments.UpdateTransactionStatus(context.Background(), tx.ID, store.PaymentStatusPaid, "MOCK-REF"); err != nil {
 		t.Fatal(err)
+	}
+	if money > 0 {
+		if err := s.receive(tx); err != nil {
+			t.Fatal(err)
+		}
+		if tx, err = s.payments.GetTransaction(context.Background(), tx.ID); err != nil {
+			t.Fatal(err)
+		}
 	}
 	return tx
 }
@@ -39,16 +49,15 @@ func TestTwoRefundsAtOnceReturnBothParts(t *testing.T) {
 		var wg sync.WaitGroup
 		for _, id := range []string{"a", "b"} {
 			wg.Go(func() {
-				res, err := rpcRefund(context.Background(), s, tx.ID, id, 50000)
-				if err != nil || res.Refund.Amount != 30000 || res.Refund.XuAmount != 20000 {
-					t.Errorf("refund %s = %+v, %v, want 30000 dong and 20000 xu", id, res.Refund, err)
+				if _, err := s.settle.BookUndo(context.Background(), storetest.Undo(tx, id, 50000, "seller", 0)); err != nil {
+					t.Errorf("refund %s: %v", id, err)
 				}
 			})
 		}
 		wg.Wait()
 		wantParts(t, s, tx.ID, 60000, 40000, store.PaymentStatusRefunded)
-		if res, err := rpcRefund(context.Background(), s, tx.ID, "c", 1); err != nil || res.Refund.Value() != 0 {
-			t.Errorf("a refund of a refunded payment: %+v %v, want an applied 0", res.Refund, err)
+		if res, err := rpcRefund(context.Background(), s, tx.ID, "c", 1); err == nil || res.Answer.Code != paymentv1.UndoRefusal_UNDO_REFUSAL_ABOVE_PAYMENT {
+			t.Errorf("a refund of a refunded payment: %+v %v, want a refusal", res, err)
 		}
 	})
 }
@@ -61,9 +70,12 @@ func TestAPaymentOfXuAloneIsRefunded(t *testing.T) {
 		}
 		wantParts(t, s, tx.ID, 0, 30000, store.PaymentStatusPartiallyRefunded)
 		for range 2 {
-			res, err := cancelRefund(context.Background(), s, tx.ID, "o")
-			if err != nil || res.Refund.Amount != 0 || res.Refund.XuAmount != 70000 || res.Refund.RequestedAmount != 70000 {
-				t.Errorf("cancel = %+v, %v, want 70000 xu", res.Refund, err)
+			if _, err := rpcRefund(context.Background(), s, tx.ID, "cancel:o", 70000); err != nil {
+				t.Fatal(err)
+			}
+			refunds, err := s.settle.ListRefunds(context.Background(), tx.ID)
+			if err != nil || len(refunds) != 2 || refunds[1].Amount != 0 || refunds[1].XuAmount != 70000 || refunds[1].RequestedAmount != 70000 {
+				t.Errorf("refunds = %+v, %v, want a cancel of 70000 xu", refunds, err)
 			}
 		}
 		wantParts(t, s, tx.ID, 0, 100000, store.PaymentStatusRefunded)
@@ -75,8 +87,7 @@ func TestARefundOfXuAloneAsksTheProviderForNothing(t *testing.T) {
 		mustExec(t, pool, `INSERT INTO provider_receipts (provider, provider_txn_id, attempt_id, amount, received_at, next_try_at) VALUES ('mock', 'txn', 'a', 60000, now(), now())`)
 		for order, parts := range map[string][2]int64{"all-xu": {0, 100000}, "mixed": {60000, 40000}} {
 			tx := paidWithXu(t, s, order, parts[0], parts[1])
-			mustExec(t, pool, `UPDATE payment_transactions SET settled_provider = 'mock', settled_provider_txn_id = 'txn' WHERE id = $1`, tx.ID)
-			if _, err := cancelRefund(context.Background(), s, tx.ID, order); err != nil {
+			if _, err := rpcRefund(context.Background(), s, tx.ID, "cancel:"+order, tx.Value()); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -87,7 +98,7 @@ func TestARefundOfXuAloneAsksTheProviderForNothing(t *testing.T) {
 			t.Errorf("%d provider refunds, want 1", n)
 		}
 		free := paidWithXu(t, s, "free", 0, 0)
-		if _, err := cancelRefund(context.Background(), s, free.ID, "free"); err != nil {
+		if _, err := rpcRefund(context.Background(), s, free.ID, "cancel:free", 0); err != nil {
 			t.Fatal(err)
 		}
 	})
@@ -100,11 +111,4 @@ func TestTheStoreRefusesMoreXuBackThanWereUsed(t *testing.T) {
 	wantCode(t, pool, "23514", "REFUNDED with xu left", `UPDATE payment_transactions SET status = 4, refunded_amount = 60000`)
 	wantCode(t, pool, "23514", "PARTIALLY_REFUNDED without a refund", `UPDATE payment_transactions SET status = 5`)
 	wantCode(t, pool, "", "PARTIALLY_REFUNDED with xu only", `UPDATE payment_transactions SET status = 5, refunded_xu = 1`)
-	const insert = `INSERT INTO payment_refunds (id, payment_id, source, source_id, requested_amount, amount, xu_amount) VALUES ($1, 'p1', 'SELLER_OR_ADMIN', 'x', 100, $2, $3)`
-	wantCode(t, pool, "23514", "more than asked", insert, "a", 60, 41)
-	wantCode(t, pool, "23514", "negative xu", insert, "b", 60, -1)
-	wantCode(t, pool, "23514", "nothing", `INSERT INTO payment_refunds (id, payment_id, source, source_id, requested_amount, amount, xu_amount) VALUES ($1, 'p1', 'ORDER_CANCEL', 'x', 100, $2, $3)`, "c", 0, 0)
-	wantCode(t, pool, "", "xu alone", insert, "d", 0, 100)
-	wantCode(t, pool, "23514", "an xu clawback that pays the seller", `INSERT INTO wallet_ledger (id, seller_id, type, amount, reference_id) VALUES ('e', 's', 'XU_CLAWBACK', 1, 'r')`)
-	wantCode(t, pool, "23514", "an xu clawback without its refund", `INSERT INTO wallet_ledger (id, seller_id, type, amount) VALUES ('f', 's', 'XU_CLAWBACK', -1)`)
 }

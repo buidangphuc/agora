@@ -21,7 +21,7 @@ import (
 // returnRowsFn counts the outbox rows written for one return.
 type returnRowsFn func(t *testing.T, orderID, returnID string) int
 
-func fakeReturnOutbox(d store.DecidedUndo) (outbox.Row, error) {
+func fakeReturnOutbox(d store.DecidedUndo) (outbox.Row, []byte, error) {
 	prefix := "rr-"
 	if d.Undo.Channel == orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH {
 		prefix = "cash-"
@@ -32,7 +32,7 @@ func fakeReturnOutbox(d store.DecidedUndo) (outbox.Row, error) {
 		AggregateID:   d.Order.ID,
 		EventType:     "test.UndoDecided",
 		Payload:       []byte(d.Undo.ReturnID + "|" + d.Order.Currency),
-	}, nil
+	}, []byte("x"), nil
 }
 
 type returnFixture struct {
@@ -295,8 +295,8 @@ func TestReturnRepoContract_Postgres(t *testing.T) {
 
 	// Rollback: a failing builder undoes the transition, and nothing is written.
 	failing := store.NewPostgresReturnRepository(pool, newOutbox(t, pool), store.WithReturnUndoOutbox(
-		func(store.DecidedUndo) (outbox.Row, error) {
-			return outbox.Row{}, errors.New("boom")
+		func(store.DecidedUndo) (outbox.Row, []byte, error) {
+			return outbox.Row{}, nil, errors.New("boom")
 		}))
 	f := returnFixture{orders: orders, returns: failing, rows: rows}
 	o := newReturnOrder(ctx, t, f, 500000)

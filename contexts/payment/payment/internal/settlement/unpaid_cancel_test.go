@@ -4,8 +4,6 @@ import (
 	"context"
 	"testing"
 
-	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
-
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
@@ -167,34 +165,6 @@ func TestCancelledPendingLateRefundRedeliveryIsNoop(t *testing.T) {
 			t.Fatalf("payment: %+v", got)
 		}
 		f.wantRefund(t, tx.ID, "cancel:O-3", 500000)
-		wantNoDLQ(t, dlq)
-	})
-}
-
-// Scenario: Partially refunded late payment is refunded the remainder once
-func TestCancelledPendingPartiallyRefundedRefundsRemainderOnce(t *testing.T) {
-	eachBackend(t, func(t *testing.T, f fixture) {
-		tx := f.paid(t, "O-6", 500000)
-		if _, err := storetest.Decided(context.Background(), f.svc, tx.ID, "R1", 200000); err != nil {
-			t.Fatal(err)
-		}
-		c := cancelledRecord(t, "O-6", stPending, 500000)
-		dlq := feed(t, f, c, c)
-		if got := f.status(t, tx.ID); got.Status != store.PaymentStatusRefunded || got.RefundedAmount != 500000 {
-			t.Fatalf("payment: %+v", got)
-		}
-		var n int
-		for _, r := range f.refundRows(t, tx.ID) {
-			if r.ID == "cancel:O-6" {
-				n++
-				if r.Amount != 300000 {
-					t.Fatalf("remainder refund %d", r.Amount)
-				}
-			}
-		}
-		if n != 1 {
-			t.Fatalf("%d cancel refund rows", n)
-		}
 		wantNoDLQ(t, dlq)
 	})
 }
