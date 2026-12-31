@@ -38,3 +38,27 @@ A refusal that a buyer or seller can cause or hit in cart, checkout, order statu
 - **WHEN** a checkout is refused for stock on a listing whose title holds a phone number, and another because promotion is down for a voucher code that is a phone number
 - **THEN** each refusal is logged once with its reason, and no log record contains the phone number or the buyer id
 - **VERIFIED BY**: `order` `internal/rpc` `TestRefusalLogHasTheReasonAndNoPersonalData`
+
+## ADDED Requirements
+
+### Requirement: Orders from before the parcels count as delivered at their hand-over
+
+`Order` SHALL carry `delivered_at`, unset until the order is delivered. Migration `0010_parcel` SHALL set it for every SHIPPED and COMPLETED order at its hand-over, empty the typed tracking numbers and make a non-empty tracking number unique, and its down step SHALL turn the new actor, reservation status, cancel reasons and claim status into values the version before knows. `scripts/repair_release_window.sql` SHALL do the same for the orders an old pod handed over after the migration, without touching an order whose tracking number is a system code.
+
+#### Scenario: Parcel migration: old orders are delivered at their hand-over and the step reverses
+
+- **WHEN** `0010_parcel` runs on two shipped orders with one typed code and a pending order, and then its down step runs on rows with the new values
+- **THEN** both shipped orders are delivered at their hand-over with an empty code, the pending one is untouched, a second use of a code is refused, and down leaves only the earlier values
+- **VERIFIED BY**: `order` `internal/store` `TestTheParcelMigrationMarksOldOrdersAndReverses`
+
+#### Scenario: Parcel migration: an order reads when it was delivered
+
+- **WHEN** `GetOrder` reads an order with and without `delivered_at`
+- **THEN** the field carries the stored time, or is unset
+- **VERIFIED BY**: `order` `internal/rpc` `TestOrderHandler_GetOrder_DeliveredAt`
+
+#### Scenario: Parcel migration: the repair leaves an order on the road untouched
+
+- **WHEN** the repair script runs twice on orders handed over by an old pod and on an order with a system tracking code
+- **THEN** the first run marks only the SHIPPED and COMPLETED orders with a typed or empty code and no `delivered_at`, gives a SHIPPED one without a timer 7 days, and the second run changes no row
+- **VERIFIED BY**: `order` `internal/store` `TestTheRepairLeavesAnOrderOnTheRoadUntouched`

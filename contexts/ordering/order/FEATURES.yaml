@@ -12568,6 +12568,48 @@ features:
     status: not-testable
     notes: "parcel-order-contract (order-service-runtime): VERIFIED BY order `internal/rpc` `TestHandOverAndReceiptRefusalsCarryAReason`. Unit level; no e2e scenario."
 
+  - id: order-service-runtime.parcel-migration-old-orders-are-delivered-at-their-hand-over-and-the-step-reverses
+    title: "Parcel migration: old orders are delivered at their hand-over and the step reverses"
+    persona: admin
+    priority: P1
+    summary: "Parcel migration: old orders are delivered at their hand-over and the step reverses (change parcel-order-contract)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When `0010_parcel` runs on two shipped orders with one typed code and a pending order, and then its down step runs on rows with the new values"
+      - "Then both shipped orders are delivered at their hand-over with an empty code, the pending one is untouched, a second use of a code is refused, and down leaves only the earlier values"
+    tags: [order, unit]
+    status: not-testable
+    notes: "parcel-order-contract (order-service-runtime): VERIFIED BY order `internal/store` `TestTheParcelMigrationMarksOldOrdersAndReverses`. Unit level; no e2e scenario."
+
+  - id: order-service-runtime.parcel-migration-an-order-reads-when-it-was-delivered
+    title: "Parcel migration: an order reads when it was delivered"
+    persona: buyer
+    priority: P1
+    summary: "Parcel migration: an order reads when it was delivered (change parcel-order-contract)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When `GetOrder` reads an order with and without `delivered_at`"
+      - "Then the field carries the stored time, or is unset"
+    tags: [order, unit]
+    status: not-testable
+    notes: "parcel-order-contract (order-service-runtime): VERIFIED BY order `internal/rpc` `TestOrderHandler_GetOrder_DeliveredAt`. Unit level; no e2e scenario."
+
+  - id: order-service-runtime.parcel-migration-the-repair-leaves-an-order-on-the-road-untouched
+    title: "Parcel migration: the repair leaves an order on the road untouched"
+    persona: admin
+    priority: P1
+    summary: "Parcel migration: the repair leaves an order on the road untouched (change parcel-order-contract)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the repair script runs twice on orders handed over by an old pod and on an order with a system tracking code"
+      - "Then the first run marks only the SHIPPED and COMPLETED orders with a typed or empty code and no `delivered_at`, gives a SHIPPED one without a timer 7 days, and the second run changes no row"
+    tags: [order, unit]
+    status: not-testable
+    notes: "parcel-order-contract (order-service-runtime): VERIFIED BY order `internal/store` `TestTheRepairLeavesAnOrderOnTheRoadUntouched`. Unit level; no e2e scenario."
+
   - id: order-service-runtime.refusal-reasons-cart-refusals-name-their-cause
     title: "Refusal reasons: cart refusals name their cause"
     persona: buyer
