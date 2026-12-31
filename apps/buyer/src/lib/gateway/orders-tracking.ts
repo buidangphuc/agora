@@ -44,7 +44,6 @@ export type TrackingResult =
   | { status: "waiting" }
   | { status: "unavailable" };
 
-/** The parcel on its way to the buyer; "waiting" when there is none yet. */
 export async function getTracking(orderId: string): Promise<TrackingResult> {
   try {
     const res = await gateway().logistics.getTracking({

@@ -12429,6 +12429,22 @@ features:
     status: not-testable
     notes: "VERIFIED BY `apps/buyer/src/features/order/domain/lifecycle.test.ts` `return window closes at its end instant`; `apps/buyer/src/features/order/OrderDetailView.test.tsx` `window closed text replaces the return action`. Not producible end to end through the browser (unit level)."
 
+  - id: frontend.olc-a-completed-order-that-is-not-delivered-is-not-called-closed
+    title: "Order lifecycle: a completed order that is not delivered is not called closed"
+    persona: buyer
+    priority: P2
+    summary: "Unit-verified scenario of change parcel-in-the-apps."
+    entry_route: "/account/orders/{order_id}"
+    services: [buyer]
+    acceptance:
+      - "Order lifecycle: a completed order that is not delivered is not called closed"
+    tags: [buyer, order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/OrderDetailView.test.tsx::no closed text while the window is open"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: frontend.olc-a-completed-order-without-a-window-leaves-the-decision-to-the-server
     title: "Order lifecycle: a completed order without a window leaves the decision to the server"
     persona: buyer

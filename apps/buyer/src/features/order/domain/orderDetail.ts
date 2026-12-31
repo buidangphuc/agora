@@ -9,6 +9,7 @@ import {
   canConfirmReceipt,
   canPayAgain,
   canReturn,
+  returnWindowClosed,
 } from "./lifecycle";
 
 /** Cancel on the detail is offered while the order is pending or paid. */
@@ -21,7 +22,6 @@ const PAID_LAST: readonly PaymentMethod[] = [
   PaymentMethod.COD,
 ];
 
-/** Five steps; a cash order is paid at the door, so its payment comes last. */
 export function orderSteps(order: ViewOrder): StepItem[] {
   const paidLast = PAID_LAST.includes(order.paymentMethod);
   const delivered =
@@ -57,6 +57,7 @@ export interface OrderDetailState {
   cancellable: boolean;
   returnable: boolean;
   receivable: boolean;
+  returnClosed: boolean;
   stateText: string;
   isOnlinePending: boolean;
   payable: boolean;
@@ -79,6 +80,7 @@ export function orderDetailState(
     cancellable: canCancelFromDetail(order.status),
     returnable: canReturn(order, now),
     receivable: canConfirmReceipt(order),
+    returnClosed: returnWindowClosed(order, now),
     stateText: orderStateText(order),
     isOnlinePending,
     payable: isOnlinePending && canPayAgain(order, now),

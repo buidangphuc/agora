@@ -114,6 +114,7 @@ export function OrderDetailView({
     cancellable,
     returnable,
     receivable,
+    returnClosed,
     stateText,
     isOnlinePending,
     payable,
@@ -240,18 +241,16 @@ export function OrderDetailView({
                   Tự động hoàn thành vào {formatDateTime(order.autoCompleteAt)}
                 </p>
               )}
-              {completed &&
-                order.returnWindowEndsAt !== "" &&
-                (returnable ? (
-                  <p className="text-sm text-text-secondary">
-                    Có thể trả hàng đến{" "}
-                    {formatDateTime(order.returnWindowEndsAt)}
-                  </p>
-                ) : (
-                  <p className="text-sm text-text-secondary">
-                    Đã hết thời hạn trả hàng
-                  </p>
-                ))}
+              {completed && returnable && order.returnWindowEndsAt !== "" && (
+                <p className="text-sm text-text-secondary">
+                  Có thể trả hàng đến {formatDateTime(order.returnWindowEndsAt)}
+                </p>
+              )}
+              {completed && returnClosed && (
+                <p className="text-sm text-text-secondary">
+                  Đã hết thời hạn trả hàng
+                </p>
+              )}
               <div className="pt-2">
                 <PriceTag price={order.totalAmount} size="xl" />
               </div>

@@ -107,10 +107,10 @@ A SHIPPED order with a delivery time SHALL offer "Đã nhận được hàng" on
 
 ### Requirement: Returns follow the return window
 
-The buyer SHALL be offered "Yêu cầu trả hàng" for a delivered SHIPPED order and for a COMPLETED order while `now < return_window_ends_at`, and SHALL NOT be offered it for a PAID order or from the instant `return_window_ends_at` is reached. A COMPLETED order with a window SHALL show "Có thể trả hàng đến <date>" while open and "Đã hết thời hạn trả hàng" after. A goodwill refund, of a cash order or of an order paid online, SHALL NOT take the offer away: the form starts at and allows no more than the order value less the order's `direct_refunded_amount`, with no offer when nothing is left. A cash order also lists a return row of kind `REFUND_ONLY` for it, and the offer is made again below those rows. A server refusal with `ErrorInfo.reason` `RETURN_WINDOW_CLOSED` of domain `order` SHALL be shown as a fixed Vietnamese message.
+The buyer SHALL be offered "Yêu cầu trả hàng" for a delivered SHIPPED order and for a delivered COMPLETED order while `now < return_window_ends_at`, SHALL NOT be offered it before delivery, and SHALL NOT be offered it for a PAID order or from the instant `return_window_ends_at` is reached. A COMPLETED order with a window SHALL show "Có thể trả hàng đến <date>" while a return is offered and "Đã hết thời hạn trả hàng" only once the window has ended. A goodwill refund, of a cash order or of an order paid online, SHALL NOT take the offer away: the form starts at and allows no more than the order value less the order's `direct_refunded_amount`, with no offer when nothing is left. A cash order also lists a return row of kind `REFUND_ONLY` for it, and the offer is made again below those rows. A server refusal with `ErrorInfo.reason` `RETURN_WINDOW_CLOSED` of domain `order` SHALL be shown as a fixed Vietnamese message.
 
 #### Scenario: Order lifecycle: a return is offered for shipped orders and inside the window
-- **WHEN** `canReturn` is evaluated for a delivered SHIPPED order and for a COMPLETED order whose `return_window_ends_at` is one day after now
+- **WHEN** `canReturn` is evaluated for a delivered SHIPPED order and for a delivered COMPLETED order whose `return_window_ends_at` is one day after now
 - **THEN** it is true for both and the detail shows "Yêu cầu trả hàng" and, for the completed one, "Có thể trả hàng đến"
 - **VERIFIED BY**: `apps/buyer/src/features/order/domain/lifecycle.test.ts` `return offered when shipped or inside the window`; `apps/buyer/src/features/order/OrderDetailView.test.tsx` `return action and window text inside the window`
 
@@ -125,9 +125,15 @@ The buyer SHALL be offered "Yêu cầu trả hàng" for a delivered SHIPPED orde
 - **VERIFIED BY**: `apps/buyer/src/features/order/domain/lifecycle.test.ts` `return window closes at its end instant`; `apps/buyer/src/features/order/OrderDetailView.test.tsx` `window closed text replaces the return action`
 
 #### Scenario: Order lifecycle: a completed order without a window leaves the decision to the server
-- **WHEN** `canReturn` is evaluated for a COMPLETED order with no `return_window_ends_at`
+- **WHEN** `canReturn` is evaluated for a delivered COMPLETED order with no `return_window_ends_at`
 - **THEN** it is true and no "Có thể trả hàng đến" text is shown
 - **VERIFIED BY**: `apps/buyer/src/features/order/domain/lifecycle.test.ts` `completed order without window is offered`; `apps/buyer/src/features/order/OrderDetailView.test.tsx` `completed order without window shows no return deadline`
+
+#### Scenario: Order lifecycle: a completed order that is not delivered is not called closed
+
+- **WHEN** the detail is rendered for a COMPLETED order without a delivery time whose `return_window_ends_at` is after now
+- **THEN** it shows neither "Yêu cầu trả hàng", "Có thể trả hàng đến" nor "Đã hết thời hạn trả hàng"
+- **VERIFIED BY**: `apps/buyer/src/features/order/OrderDetailView.test.tsx` `no closed text while the window is open`
 
 #### Scenario: Order lifecycle: a window-closed refusal is explained
 - **WHEN** `createReturnRequestAction` gets a refusal with `ErrorInfo.reason` `RETURN_WINDOW_CLOSED` of domain `order`
