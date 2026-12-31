@@ -7,8 +7,10 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const moveParcelAction = vi.fn();
-const moveParcelsAction = vi.fn();
+const { moveParcelAction, moveParcelsAction } = vi.hoisted(() => ({
+  moveParcelAction: vi.fn(),
+  moveParcelsAction: vi.fn(),
+}));
 
 vi.mock("./actions", () => ({ moveParcelAction, moveParcelsAction }));
 

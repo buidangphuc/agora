@@ -3,10 +3,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeJar, notFound, redirect, token } from "@/test/next";
 
 const jar = new FakeJar();
-const login = vi.fn();
-const changePassword = vi.fn(async () => ({}));
-const refreshSession = vi.fn();
-const revokeOwnSession = vi.fn();
+const { login, changePassword, refreshSession, revokeOwnSession } = vi.hoisted(
+  () => ({
+    login: vi.fn(),
+    changePassword: vi.fn(async () => ({})),
+    refreshSession: vi.fn(),
+    revokeOwnSession: vi.fn(),
+  }),
+);
 
 vi.mock("next/headers", () => ({
   cookies: async () => jar,
