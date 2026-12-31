@@ -5,6 +5,7 @@ import {
   type OrderItem,
   type OrderReturn,
   OrderStatus,
+  ReturnKind,
   ReturnStatus,
   type Shipment,
   type ShipmentCheckpoint,
@@ -217,6 +218,7 @@ export interface ViewOrderReturn {
   refundAmount: number;
   status: ReturnStatus;
   statusText: string;
+  kind: Exclude<ReturnKind, ReturnKind.UNSPECIFIED>;
   canEscalate: boolean;
   autoRefundAt: string;
   /** The parts of a return of an order never paid online; 0 for one paid online. */
@@ -243,6 +245,14 @@ export function getReturnStatusText(s: ReturnStatus): string {
       return "Chưa xác định";
   }
 }
+
+export const RETURN_KIND_TEXT: Record<
+  Exclude<ReturnKind, ReturnKind.UNSPECIFIED>,
+  string
+> = {
+  [ReturnKind.GOODS]: "Trả hàng",
+  [ReturnKind.REFUND_ONLY]: "Hoàn tiền thiện chí",
+};
 
 export type CashState = Exclude<
   UndoMoneyState,
@@ -299,6 +309,7 @@ export function mapReturn(r: OrderReturn): ViewOrderReturn {
     refundAmount: Number(r.refundAmount),
     status: r.status,
     statusText: getReturnStatusText(r.status),
+    kind: r.kind || ReturnKind.GOODS,
     canEscalate: r.canEscalate,
     autoRefundAt: isoTs(r.autoRefundAt),
     cashPart: Number(r.cashPart) || 0,
