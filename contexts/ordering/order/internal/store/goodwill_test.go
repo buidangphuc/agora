@@ -439,3 +439,17 @@ func TestAClaimAskedAgainAfterARejectionIsReservedOnce(t *testing.T) {
 	wantLeft(t, err, 200000, 0)
 	r.mustGoodwill(open.ID, uid("k"), 200000, 0)
 }
+
+func TestARepeatWithAnotherBearerIsRefused(t *testing.T) {
+	r := newUndoRig(t)
+	o := r.order(true)
+	r.mustGoodwill(o.ID, "R1", 20000, 0)
+	_, err := r.returns.RefundGoodwill(t.Context(), o.ID, bySeller,
+		store.Goodwill{RefundID: "R1", Goods: 20000, Note: "late", BorneBy: orderv1.UndoBearer_UNDO_BEARER_AGORA}, time.Now())
+	if !errors.Is(err, store.ErrRefundIDTaken) {
+		t.Fatalf("repeat with another bearer = %v", err)
+	}
+	if n := countRows(t, r.pool, `SELECT count(*) FROM order_undos WHERE order_id = $1`, o.ID); n != 1 || len(r.decided) != 1 {
+		t.Fatalf("%d undos, %d events", n, len(r.decided))
+	}
+}

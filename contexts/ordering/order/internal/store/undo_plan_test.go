@@ -297,3 +297,18 @@ func TestOpenClaimsNeverPassWhatWasPaid(t *testing.T) {
 		}
 	}
 }
+
+func TestPlanUndoTakesTheBearerOfACancel(t *testing.T) {
+	for named, want := range map[orderv1.UndoBearer]orderv1.UndoBearer{
+		orderv1.UndoBearer_UNDO_BEARER_UNSPECIFIED: orderv1.UndoBearer_UNDO_BEARER_SELLER,
+		orderv1.UndoBearer_UNDO_BEARER_AGORA:       orderv1.UndoBearer_UNDO_BEARER_AGORA,
+	} {
+		got, err := store.PlanUndo(workedOrder(), store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_BUYER, BorneBy: named}, store.Before{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.Undo.BorneBy != want {
+			t.Fatalf("named %v: borne by %v", named, got.Undo.BorneBy)
+		}
+	}
+}
