@@ -14,11 +14,11 @@ PRIVACY_VERSION="${PRIVACY_POLICY_VERSION:-2026-11}"
 SHOPS=("0900000131|Shop Thanh Lý" "0900000132|Shop Điện Máy" "0900000133|Shop Thời Trang")
 
 # Product name pools by loose category.
-declare -a PHONES=("iPhone 13" "iPhone 14 Pro" "Samsung Galaxy S23" "Xiaomi Redmi Note 12" "Oppo Reno8" "Vivo Y36" "Realme C55")
-declare -a LAPTOPS=("MacBook Pro M2" "MacBook Air M1" "Dell XPS 13" "Asus ROG Strix" "Lenovo ThinkPad X1" "HP Pavilion 15" "Acer Nitro 5")
-declare -a VEHICLES=("Honda Wave Alpha" "Yamaha Exciter 155" "Honda SH Mode" "Xe đạp thể thao Giant" "Vespa Sprint")
-declare -a FASHION=("Áo khoác dù nam" "Giày Nike Air Force" "Túi xách nữ da" "Đồng hồ Casio" "Balo laptop chống sốc")
-declare -a HOME=("Nồi chiên không dầu Lock&Lock" "Máy lọc nước Kangaroo" "Quạt điều hòa Sunhouse" "Robot hút bụi Xiaomi" "Bếp từ đôi")
+declare -a PHONES=("Điện thoại Cua Đồng C13" "Điện thoại Cua Đồng C14 Pro" "Điện thoại Tắc Kè T23" "Điện thoại Tắc Kè T12" "Điện thoại Ốc Sên R8" "Điện thoại Ốc Sên Y36" "Điện thoại Dế Mèn C55")
+declare -a LAPTOPS=("Laptop Cua Đồng Book P2" "Laptop Cua Đồng Book Nhẹ" "Laptop Ốc Sên X13" "Laptop Tắc Kè Chiến" "Laptop Ốc Sên Văn Phòng" "Laptop Bồ Nông 15" "Laptop Dế Mèn 5")
+declare -a VEHICLES=("Xe máy số 110cc" "Xe máy côn tay 155cc" "Xe tay ga 125cc" "Xe đạp thể thao Dê Núi" "Xe tay ga cổ điển")
+declare -a FASHION=("Áo khoác dù nam" "Giày Sải Bước Cổ Điển" "Túi xách nữ da" "Đồng hồ điện tử" "Balo laptop chống sốc")
+declare -a HOME=("Nồi chiên không dầu Nhà Gạo" "Máy lọc nước Bồ Nông" "Quạt điều hòa Cò Trắng" "Robot hút bụi Sóc Nâu" "Bếp từ đôi")
 declare -a CONDITIONS=("mới 100%" "likenew 99%" "đã qua sử dụng" "chính hãng còn bảo hành" "fullbox")
 
 ALL=("${PHONES[@]}" "${LAPTOPS[@]}" "${VEHICLES[@]}" "${FASHION[@]}" "${HOME[@]}")

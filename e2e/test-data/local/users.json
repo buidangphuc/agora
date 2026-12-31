@@ -1,39 +1,39 @@
 {
   "users": [
     {
-      "id": "seller-dmx",
+      "id": "seller-bonmua",
       "identifier": "0900000101",
       "password": "pass123",
       "role": "seller",
-      "shop_name": "Điện Máy Xanh Official Store"
+      "shop_name": "Điện Máy Bốn Mùa"
     },
     {
-      "id": "seller-coolmate",
+      "id": "seller-aomoc",
       "identifier": "0900000102",
       "password": "pass123",
       "role": "seller",
-      "shop_name": "Coolmate Official Store"
+      "shop_name": "Áo Mộc"
     },
     {
-      "id": "seller-anker",
+      "id": "seller-domdom",
       "identifier": "0900000103",
       "password": "pass123",
       "role": "seller",
-      "shop_name": "Anker Flagship Store VN"
+      "shop_name": "Sạc Đom Đóm"
     },
     {
-      "id": "seller-locknlock",
+      "id": "seller-nhagao",
       "identifier": "0900000104",
       "password": "pass123",
       "role": "seller",
-      "shop_name": "Lock&Lock Vietnam Official"
+      "shop_name": "Bếp Nhà Gạo"
     },
     {
-      "id": "seller-nike",
+      "id": "seller-saibuoc",
       "identifier": "0900000105",
       "password": "pass123",
       "role": "seller",
-      "shop_name": "Nike Vietnam Store"
+      "shop_name": "Giày Sải Bước"
     },
     {
       "id": "buyer-nguyen-van-a",
