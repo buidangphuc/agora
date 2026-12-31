@@ -58,6 +58,6 @@ message SHALL NOT be found by the message search. The apps SHALL write the words
 - **VERIFIED BY**: `apps/buyer/src/features/chat/ChatView.test.tsx` `says an erased preview was deleted, not that the chat has not started`, `apps/buyer/src/features/chat/ChatView.test.tsx` `shows an erased listing card as a plain deleted bubble`
 
 #### Scenario: The copilot is off when nothing readable is left
-- **WHEN** every message of the other person in the open thread is erased
-- **THEN** the copilot button is disabled
-- **VERIFIED BY**: `apps/buyer/src/features/chat/Chat.test.tsx` `disables the copilot when the other person has no readable message`
+- **WHEN** no readable message of the other person is loaded in the open thread, because all are erased or there is none
+- **THEN** the copilot button is disabled and no suggestion is asked for, and an older readable message is used when a newer one is erased
+- **VERIFIED BY**: `apps/buyer/src/features/chat/Chat.test.tsx` `disables the copilot when the other person has no readable message`, `apps/buyer/src/features/chat/Chat.test.tsx` `is disabled with no message and an empty preview`, `apps/buyer/src/features/chat/Chat.test.tsx` `is disabled with only the seller's own messages`, `apps/buyer/src/features/chat/Chat.test.tsx` `uses the older readable message when the newest one is erased`

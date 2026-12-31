@@ -3,13 +3,14 @@
 ### Requirement: Reviews and Q&A keep their content and lose their author
 
 On `identity.events/UserErased` `engagement` SHALL keep the rating and text of the user's reviews, questions and
-answers, SHALL store an empty author name and answer `author_erased` for them, from which the apps write "Người dùng đã xóa", SHALL clear `hide_reason` on the user's reviews, and SHALL clear
+answers, and their rows SHALL no longer carry the user id. For reviews it SHALL store an empty author name and answer
+`author_erased`, from which the apps write "Người dùng đã xóa". It SHALL clear `hide_reason` on the user's reviews, and SHALL clear
 `hidden_by` where it equals the user.
 
 #### Scenario: A review keeps rating and text under an anonymised author
 
 - **WHEN** a `UserErased` event for a user with a 4-star review "Giao nhanh" is consumed
-- **THEN** the review is still returned by `ListReviews` with rating 4 and comment "Giao nhanh" an empty author name and the erased author mark
+- **THEN** the review is still returned by `ListReviews` with rating 4 and comment "Giao nhanh", an empty author name and the erased author mark
 - **VERIFIED BY**: `contexts/community/engagement/internal/store/erase_pg_test.go` `TestEraseReviewKeepsRatingAndTextUnderAnonymisedAuthor`; `contexts/community/engagement/internal/app/app_test.go` `TestErasureIsReachableOnlyThroughTheIdentityTopic`
 
 #### Scenario: A question and its answers keep their text under an anonymised author
