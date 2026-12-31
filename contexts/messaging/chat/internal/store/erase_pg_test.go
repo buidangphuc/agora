@@ -16,8 +16,6 @@ import (
 )
 
 const (
-	erasedText = "Tin nhắn đã bị xóa"
-	erasedName = "Người dùng đã xóa"
 	victim     = "user-erase-victim"
 	seller     = "user-erase-seller"
 	bystander  = "user-erase-bystander"
@@ -138,8 +136,8 @@ func TestEraseReplacesUserMessagesAndKeepsThread(t *testing.T) {
 	}
 	for i, m := range after {
 		if before[i].SenderID == victim {
-			if m.Content != erasedText || m.SenderName != erasedName {
-				t.Errorf("victim message %d = %q/%q, want %q/%q", i, m.Content, m.SenderName, erasedText, erasedName)
+			if !m.Erased || m.Content != "" || m.SenderName != "" {
+				t.Errorf("victim message %d = erased %v %q/%q, want erased and empty", i, m.Erased, m.Content, m.SenderName)
 			}
 			if m.SenderID != victim {
 				t.Errorf("victim message %d lost its sender id %q", i, m.SenderID)
@@ -168,10 +166,10 @@ func TestEraseReplacesMessagesSentAsSeller(t *testing.T) {
 		t.Fatalf("thread t3 has %d messages, want 2", len(msgs))
 	}
 	for _, m := range msgs {
-		if m.SenderID == victim && (m.Content != erasedText || m.SenderName != erasedName) {
+		if m.SenderID == victim && (!m.Erased || m.Content != "" || m.SenderName != "") {
 			t.Errorf("seller-side message not replaced: %+v", m)
 		}
-		if m.SenderID == "buyer-three" && (m.Content != "hello shop" || m.SenderName != "Buyer Three") {
+		if m.SenderID == "buyer-three" && (m.Erased || m.Content != "hello shop" || m.SenderName != "Buyer Three") {
 			t.Errorf("counterparty message changed: %+v", m)
 		}
 	}
@@ -189,7 +187,7 @@ func TestEraseEmptiesRichPayload(t *testing.T) {
 			if m.Payload != "" {
 				t.Errorf("victim message %s kept payload %q", m.ID, m.Payload)
 			}
-			if m.Content != erasedText {
+			if !m.Erased || m.Content != "" {
 				t.Errorf("victim message %s text = %q", m.ID, m.Content)
 			}
 		}
@@ -223,14 +221,14 @@ func TestEraseReplacesThreadPreviewOnlyWhereUserSentLast(t *testing.T) {
 		}
 		return th
 	}
-	if got := get(f.t1.ID).LastMessageText; got != erasedText {
-		t.Errorf("t1 last_message_text = %q, want %q", got, erasedText)
+	if got := get(f.t1.ID); !got.LastMessageErased || got.LastMessageText != "" {
+		t.Errorf("t1 preview = erased %v %q, want erased and empty", got.LastMessageErased, got.LastMessageText)
 	}
-	if got := get(f.t3.ID).LastMessageText; got != erasedText {
-		t.Errorf("t3 (user as seller) last_message_text = %q, want %q", got, erasedText)
+	if got := get(f.t3.ID); !got.LastMessageErased || got.LastMessageText != "" {
+		t.Errorf("t3 (user as seller) preview = erased %v %q, want erased and empty", got.LastMessageErased, got.LastMessageText)
 	}
-	if got := get(f.t2.ID).LastMessageText; got != "counterparty last" {
-		t.Errorf("t2 last_message_text = %q, want unchanged counterparty text", got)
+	if got := get(f.t2.ID); got.LastMessageErased || got.LastMessageText != "counterparty last" {
+		t.Errorf("t2 last_message_text = %q, want unchanged counterparty text", got.LastMessageText)
 	}
 	for _, id := range []string{f.t1.ID, f.t2.ID, f.t3.ID} {
 		for _, s := range []string{"secret", "ask price", "victim seller last"} {
@@ -354,7 +352,30 @@ func TestEraseRollsBackOnFailure(t *testing.T) {
 	exec(`DROP TRIGGER fail_erase_threads ON chat_threads`)
 	eraseOK(t, f.repo, victim)
 	var left int
-	if err := f.pool.QueryRow(ctx, fmt.Sprintf(`SELECT count(*) FROM chat_messages WHERE sender_id = $1 AND content <> '%s'`, erasedText), victim).Scan(&left); err != nil || left != 0 {
+	if err := f.pool.QueryRow(ctx, `SELECT count(*) FROM chat_messages WHERE sender_id = $1 AND (NOT erased OR content <> '')`, victim).Scan(&left); err != nil || left != 0 {
 		t.Fatalf("retry after recovery left %d unreplaced messages (err %v)", left, err)
+	}
+}
+
+// Scenario: A new message after the erasure is shown again in the thread preview
+func TestSaveMessageAfterErasureClearsThePreviewFlag(t *testing.T) {
+	f := seedErasure(t)
+	eraseOK(t, f.repo, victim)
+	send(t, f.repo, f.t1.ID, seller, "Shop", "are you there", 0, "")
+	got, err := f.repo.GetThreadByID(context.Background(), f.t1.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.LastMessageErased || got.LastMessageText != "are you there" {
+		t.Errorf("preview = erased %v %q, want the new message", got.LastMessageErased, got.LastMessageText)
+	}
+}
+
+// Scenario: A second erasure of the same user changes nothing
+func TestEraseTwiceReplacesNoMessageAgain(t *testing.T) {
+	f := seedErasure(t)
+	eraseOK(t, f.repo, victim)
+	if n := eraseOK(t, f.repo, victim); n != 0 {
+		t.Fatalf("second Erase returned %d, want 0", n)
 	}
 }

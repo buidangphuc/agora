@@ -294,3 +294,16 @@ func (r *fakeRepo) MarkThreadRead(_ context.Context, threadID, userID string) er
 	}
 	return nil
 }
+
+func (r *fakeRepo) markErased(threadID string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for i := range r.messages[threadID] {
+		r.messages[threadID][i].Erased = true
+	}
+	for i := range r.threads {
+		if r.threads[i].ID == threadID {
+			r.threads[i].LastMessageErased = true
+		}
+	}
+}

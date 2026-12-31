@@ -15,7 +15,6 @@ import (
 )
 
 const (
-	erasedName = "Người dùng đã xóa"
 	victim     = "user-erase-victim"
 	other      = "user-erase-other"
 )
@@ -147,8 +146,11 @@ func TestEraseReviewKeepsRatingAndTextUnderAnonymisedAuthor(t *testing.T) {
 		t.Fatalf("ListReviews = %v total=%d err=%v", got, total, err)
 	}
 	r := got[0]
-	if r.Rating != 4 || r.Comment != "Giao nhanh" || r.UserName != erasedName {
+	if r.Rating != 4 || r.Comment != "Giao nhanh" || r.UserName != "" {
 		t.Fatalf("review = rating %d comment %q name %q", r.Rating, r.Comment, r.UserName)
+	}
+	if !store.IsErasedAuthor(r.UserID) {
+		t.Fatalf("author %q is not marked erased", r.UserID)
 	}
 	if r.UserID == victim {
 		t.Fatal("review still carries the erased user id")

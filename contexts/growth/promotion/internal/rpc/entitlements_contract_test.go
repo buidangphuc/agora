@@ -40,3 +40,24 @@ func TestEntitlementsOfEveryPlanCarryTheLimitsTheListingServiceReads(t *testing.
 		})
 	}
 }
+
+func TestListPlansSendsTheLimitsOfEveryPlan(t *testing.T) {
+	r := startRig(t, rigOpts{})
+	resp, err := r.sub.ListPlans(t.Context(), &promotionv1.ListPlansRequest{})
+	if err != nil {
+		t.Fatalf("ListPlans: %v", err)
+	}
+	if len(resp.GetPlans()) != 3 {
+		t.Fatalf("plans = %v, want 3", resp.GetPlans())
+	}
+	want := []*promotionv1.PlanLimits{
+		{MaxListings: &promotionv1.PlanAllowance{Count: 10}, FeaturedListings: &promotionv1.PlanAllowance{}, Analytics: promotionv1.PlanAnalytics_PLAN_ANALYTICS_BASIC},
+		{MaxListings: &promotionv1.PlanAllowance{Count: 100}, FeaturedListings: &promotionv1.PlanAllowance{Count: 5}, Analytics: promotionv1.PlanAnalytics_PLAN_ANALYTICS_ADVANCED},
+		{MaxListings: &promotionv1.PlanAllowance{Unlimited: true}, FeaturedListings: &promotionv1.PlanAllowance{Count: 50}, Analytics: promotionv1.PlanAnalytics_PLAN_ANALYTICS_ADVANCED, PrioritySupport: true},
+	}
+	for i, p := range resp.GetPlans() {
+		if !proto.Equal(p.GetLimits(), want[i]) {
+			t.Errorf("limits of %s = %v, want %v", p.GetId(), p.GetLimits(), want[i])
+		}
+	}
+}
