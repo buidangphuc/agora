@@ -58,10 +58,11 @@ const (
 	kindCashShares   = "cash with xu and voucher"
 	kindUnpaidCancel = "unpaid cancel"
 	kindClaimCut     = "a claim cut by a goodwill refund"
+	kindEndedTwice   = "cancelled after it was fully undone"
 )
 
 var seriesKinds = []string{
-	kindMixed, kindVoucherGoods, kindVoucherAll, kindXuOnly, kindCashBare, kindCashShares, kindUnpaidCancel, kindClaimCut,
+	kindMixed, kindVoucherGoods, kindVoucherAll, kindXuOnly, kindCashBare, kindCashShares, kindUnpaidCancel, kindClaimCut, kindEndedTwice,
 }
 
 func kindsOf(s series) []string {
@@ -79,19 +80,22 @@ func kindsOf(s series) []string {
 	add(sale.Xu > 0 && sale.Money == 0 && sale.PlatformVoucher == 0, kindXuOnly)
 	add(!sale.PaidOnline && sale.Xu == 0 && sale.PlatformVoucher == 0, kindCashBare)
 	add(!sale.PaidOnline && sale.Xu > 0 && sale.PlatformVoucher > 0, kindCashShares)
-	var cancelled, goodwill, cut bool
+	var cancelled, goodwill, byAgora, cut, endedTwice bool
 	for _, u := range s.Undos {
 		switch u.Kind {
 		case orderv1.UndoKind_UNDO_KIND_CANCEL:
 			cancelled = true
+			endedTwice = endedTwice || byAgora && u.Value == 0 && u.BeforeValue > 0
 		case orderv1.UndoKind_UNDO_KIND_GOODWILL:
 			goodwill = true
+			byAgora = byAgora || u.BorneBy == orderv1.UndoBearer_UNDO_BEARER_AGORA
 		case orderv1.UndoKind_UNDO_KIND_RETURN:
 			cut = cut || goodwill && u.Value < u.AskedValue
 		}
 	}
 	add(!sale.PaidOnline && cancelled, kindUnpaidCancel)
 	add(cut, kindClaimCut)
+	add(endedTwice, kindEndedTwice)
 	return kinds
 }
 
@@ -157,6 +161,10 @@ func (r *seriesRun) refund(goods, shipping int64) {
 	if r.rng.IntN(3) == 0 {
 		g.BorneBy = orderv1.UndoBearer_UNDO_BEARER_AGORA
 	}
+	r.goodwill(g)
+}
+
+func (r *seriesRun) goodwill(g *store.Goodwill) {
 	ask := store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_STAFF, Goodwill: g}
 	if r.order.PaidAt == nil {
 		claim := g.Claim(r.order)
@@ -208,6 +216,12 @@ func (r *seriesRun) cutClaim() {
 	r.decide(store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_DISPUTE, Return: claim})
 }
 
+func (r *seriesRun) endedTwice() {
+	r.goodwill(&store.Goodwill{RefundID: r.order.ID + "-refund-1", Goods: r.some(r.goodsLeft() - 1), BorneBy: orderv1.UndoBearer_UNDO_BEARER_AGORA})
+	r.decide(store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_SELLER, Return: r.claim(r.goodsLeft()+r.shippingLeft(), orderv1.ReturnReason_RETURN_REASON_WRONG_ITEM)})
+	r.cancel()
+}
+
 func decidedSeries(t *testing.T, n int) []series {
 	t.Helper()
 	out := make([]series, 0, n)
@@ -257,6 +271,8 @@ func decidedSeries(t *testing.T, n int) []series {
 			r.cancel()
 		case kindClaimCut:
 			r.cutClaim()
+		case kindEndedTwice:
+			r.endedTwice()
 		default:
 			r.steps()
 		}
