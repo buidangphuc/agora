@@ -8,7 +8,7 @@ from contextvars import ContextVar, Token
 
 import grpc
 
-from app.modules.platform.identity.schemas import Principal
+from app.modules.platform.identity.schemas import Principal, PrincipalType
 
 _principal: ContextVar[Principal | None] = ContextVar("grpc_principal", default=None)
 # The client IP the gateway observed (``x-client-ip``). It keys anonymous callers so
@@ -47,7 +47,7 @@ def current_client_ip() -> str:
 
 def caller_key(principal: Principal) -> str:
     """Rate-limit key: the principal, or the client IP for anonymous callers."""
-    if principal.type == "anonymous":
+    if principal.type == PrincipalType.ANONYMOUS:
         ip = current_client_ip()
         return f"anonymous:ip:{ip}" if ip else "anonymous:anonymous"
     return f"{principal.type}:{principal.id}"

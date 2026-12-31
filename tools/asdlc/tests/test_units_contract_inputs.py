@@ -46,3 +46,8 @@ def test_the_files_scanned_for_the_serving_half_select_finetune(path):
 ])
 def test_the_files_scanned_for_the_erasure_topics_select_recsys(path):
     assert "recsys" in selected(REAL.expand(path))
+
+
+@pytest.mark.parametrize("name", ["assistant-features.json", "judge-criteria.json"])
+def test_a_shared_list_selects_langfuse_setup_whose_test_reads_it(name):
+    assert "langfuse-setup" in selected(REAL.expand(f"{{contracts}}/testdata/{name}"))

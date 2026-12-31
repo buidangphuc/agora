@@ -11,6 +11,7 @@ import (
 
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
+	"github.com/buidangphuc/agora/contexts/ai/eval/internal/code"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/store"
 )
 
@@ -41,7 +42,7 @@ func readOnly(t *testing.T, pool *pgxpool.Pool) *pgx.Conn {
 	return c
 }
 
-func mkItems(n int, kind, prefix string, synthetic bool, expected string) []store.NewItem {
+func mkItems(n int, kind code.ItemKind, prefix string, synthetic bool, expected code.Verdict) []store.NewItem {
 	out := make([]store.NewItem, 0, n)
 	for i := 0; i < n; i++ {
 		out = append(out, store.NewItem{

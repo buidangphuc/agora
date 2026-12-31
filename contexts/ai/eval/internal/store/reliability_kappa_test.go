@@ -4,13 +4,15 @@ import (
 	"fmt"
 	"math"
 	"testing"
+
+	"github.com/buidangphuc/agora/contexts/ai/eval/internal/code"
 )
 
 func TestKappaIsLowestPairwiseNotPooled_EC09(t *testing.T) {
 	var all []answer
-	a := []string{"pass", "fail", "pass", "fail", "pass"}
-	b := []string{"pass", "fail", "pass", "fail", "pass"}
-	c := []string{"fail", "pass", "fail", "pass", "fail"}
+	a := []code.Verdict{"pass", "fail", "pass", "fail", "pass"}
+	b := []code.Verdict{"pass", "fail", "pass", "fail", "pass"}
+	c := []code.Verdict{"fail", "pass", "fail", "pass", "fail"}
 	for i := range a {
 		withB, withC := fmt.Sprintf("ib-%d", i), fmt.Sprintf("ic-%d", i)
 		all = append(all,

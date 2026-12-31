@@ -1,6 +1,8 @@
 from collections.abc import AsyncIterator
 from typing import Protocol
 
+from app.modules.platform.identity.schemas import PrincipalType
+
 
 class ChatService(Protocol):
     def stream(
@@ -11,7 +13,7 @@ class ChatService(Protocol):
         principal_id: str,
         request_id: str,
         deadline_seconds: float | None,
-        principal_type: str = "user",
+        principal_type: str = PrincipalType.USER,
     ) -> AsyncIterator[str]:
         """Yield text deltas of one reply; raises ``ChatError`` subclasses.
 

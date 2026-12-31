@@ -11,7 +11,7 @@ from app.bootstrap.state import get_app_resources, get_app_settings
 from app.core.config import Settings
 from app.core.config.platform import ApiKey
 from app.core.errors import ForbiddenError, RateLimitError, UnauthorizedError
-from app.modules.platform.identity.schemas import Principal
+from app.modules.platform.identity.schemas import Principal, PrincipalType
 
 
 async def authenticate_bearer_token(
@@ -40,7 +40,9 @@ async def authenticate_bearer_token(
     if matched is None:
         raise UnauthorizedError("Invalid bearer token")
 
-    return Principal(id=matched.subject, type="service", scopes=matched.scopes)
+    return Principal(
+        id=matched.subject, type=PrincipalType.SERVICE, scopes=matched.scopes
+    )
 
 
 async def _enforce_rate_limit(request: Request, principal: Principal) -> None:

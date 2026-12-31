@@ -16,6 +16,7 @@ import (
 
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 
+	"github.com/buidangphuc/agora/contexts/ai/eval/internal/code"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/store"
 	evalv1 "github.com/buidangphuc/agora/packages/go/gen/platform/eval/v1"
 )
@@ -100,12 +101,12 @@ func (s *AdminService) ResolveReviewItem(ctx context.Context, r *evalv1.ResolveR
 	if err != nil {
 		return nil, err
 	}
-	var verdict string
+	var verdict code.Verdict
 	switch r.GetVerdict() {
 	case evalv1.Verdict_VERDICT_PASS:
-		verdict = "pass"
+		verdict = code.VerdictPass
 	case evalv1.Verdict_VERDICT_FAIL:
-		verdict = "fail"
+		verdict = code.VerdictFail
 		if r.GetReason() == "" {
 			return nil, status.Error(codes.InvalidArgument, "reason required on fail")
 		}

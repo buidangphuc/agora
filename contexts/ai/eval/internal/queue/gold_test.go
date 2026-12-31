@@ -4,10 +4,11 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/buidangphuc/agora/contexts/ai/eval/internal/code"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/queue"
 )
 
-func lab(item, who string, w float64, verdict string) queue.Label {
+func lab(item, who string, w float64, verdict code.Verdict) queue.Label {
 	return queue.Label{ItemID: item, Labeler: who, Weight: w, Mode: "blind", Criterion: "groundedness", Verdict: verdict}
 }
 

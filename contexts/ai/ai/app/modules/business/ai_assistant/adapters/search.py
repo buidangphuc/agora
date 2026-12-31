@@ -5,6 +5,7 @@ import grpc
 
 from app.core.request_context import get_request_id
 from app.modules.business.ai_assistant.adapters.errors import RetrievalError
+from app.modules.platform.identity.schemas import PrincipalType
 from app.transport.grpc._pb.platform.common.v1 import common_pb2
 from app.transport.grpc._pb.platform.search.v1 import search_pb2, search_pb2_grpc
 
@@ -33,7 +34,7 @@ class GrpcListingSearch:
         self._channel = channel
         self._metadata = (
             ("x-principal-id", principal_id),
-            ("x-principal-type", "service"),
+            ("x-principal-type", PrincipalType.SERVICE),
             ("x-principal-scopes", ",".join(principal_scopes)),
         )
 

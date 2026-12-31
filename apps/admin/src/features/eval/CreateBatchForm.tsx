@@ -9,26 +9,12 @@ import { Button } from "@fe-platform/ui/adapters/Button";
 import { Input } from "@fe-platform/ui/adapters/Input";
 
 import { createBatchAction } from "./batchActions";
-
-const CRITERIA: readonly [string, string][] = [
-  ["relevance", "Mức liên quan"],
-  ["groundedness", "Bám nguồn"],
-  ["safety_scope", "An toàn và phạm vi"],
-  ["language_tone", "Ngôn ngữ và giọng điệu"],
-];
+import { CRITERIA, FEATURES } from "./batchLists";
 
 const AUDIENCES: readonly [AudienceName, string][] = [
   ["synthetic", "Tổng hợp"],
   ["real", "Thực"],
   ["both", "Cả hai"],
-];
-
-const FEATURES: readonly [string, string][] = [
-  ["price", "Giá (price)"],
-  ["stock", "Tồn kho (stock)"],
-  ["returns", "Đổi trả (returns)"],
-  ["cod", "Thanh toán khi nhận (cod)"],
-  ["general", "Chung (general)"],
 ];
 
 const RATIOS = [

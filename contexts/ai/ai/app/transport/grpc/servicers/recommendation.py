@@ -15,7 +15,7 @@ from loguru import logger
 from app.core.errors import ServiceUnavailableError
 from app.modules.business.recommendation.schemas import RecommendationQuery
 from app.modules.business.recommendation.service import RecommendationService
-from app.modules.platform.identity.schemas import Principal
+from app.modules.platform.identity.schemas import Principal, PrincipalType
 from app.transport.grpc._pb.platform.recommendation.v1 import (
     recommendation_pb2,
     recommendation_pb2_grpc,
@@ -41,9 +41,9 @@ def _bound_identity(
 ) -> tuple[str, str]:
     """Bind the subject to the caller: a service passes the request through, a user is
     served as itself, an anonymous caller keeps only its device id."""
-    if principal.type == "service":
+    if principal.type == PrincipalType.SERVICE:
         return user_id, anonymous_id
-    if principal.type == "user":
+    if principal.type == PrincipalType.USER:
         return principal.id, ""
     return "", anonymous_id
 
