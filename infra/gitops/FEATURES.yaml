@@ -1320,6 +1320,46 @@ features:
         - "tools/asdlc/tests/test_deploy.py::test_a_restore_keeps_new_migrations_only_when_they_ran"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: gitops.ci-go-cache-limit
+    title: "The Go cache stays below its limit"
+    persona: admin
+    priority: P2
+    summary: "The Go cache stays below its limit"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch files and faked commands."
+    acceptance:
+      - "When the build results take more than the limit after a job"
+      - "Then those that were not used for the longest time go, the others stay, and the log says how much went"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_parts.py::test_the_go_cache_loses_what_was_not_used_for_the_longest_time"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.ci-go-cache-own
+    title: "The cache of a person is not touched"
+    persona: admin
+    priority: P2
+    summary: "The cache of a person is not touched"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch files and faked commands."
+    acceptance:
+      - "When the checks of Go run outside a container of the CI"
+      - "Then no build result is deleted"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_ci_parts.py::test_only_the_cache_of_the_ci_is_trimmed_also_after_a_red_part"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: gitops.crel-rollback
     title: "A rollback keeps the newest migrations"
     persona: admin
