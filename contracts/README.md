@@ -71,6 +71,7 @@ their own copy with it.
 | `ga4-event-names.json` | `analytics` (view `ga4_events`), `packages/web/analytics` |
 | `assistant-features.json` | `ai` (guard, classifier and its two scripts), `eval`, `langfuse-setup`, the admin app |
 | `judge-criteria.json` | `eval`, `langfuse-setup`, the admin app |
+| `undo-vectors.json` | `packages/go/pkg/undocalc` |
 
 `contracts/admin-units` holds the provinces and wards of Vietnam, those of today and those before 2025-07-01 (its README names the
 sources). Go units read it through the Go package in that folder, the apps through `@fe-platform/contract/admin-units`. The enum

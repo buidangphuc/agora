@@ -32,38 +32,31 @@ func TestCommissionIsTheNearestShareOfTheBaseAndGrowsWithIt(t *testing.T) {
 	})
 }
 
-func TestAnySplitOfRefundsReturnsTheNearestShareAndEndsAtTheTotal(t *testing.T) {
-	for name, target := range map[string]func(total, refunded, paid int64) int64{
-		"commission reversal": store.ReversalTarget,
-		"voucher clawback":    store.ClawbackTarget,
-	} {
-		t.Run(name, func(t *testing.T) {
-			limitRapid(t, 2000, 30)
-			rapid.Check(t, func(t *rapid.T) {
-				total := anyVND(0).Draw(t, "total")
-				paid := anyVND(1).Draw(t, "paid")
-				splits := rapid.IntRange(0, 6).Draw(t, "partial refunds")
-				var refunded, returned int64
-				for i := 0; i <= splits && refunded < paid; i++ {
-					refund := paid - refunded
-					if i < splits {
-						refund = rapid.Int64Range(1, refund).Draw(t, "refund")
-					}
-					before := target(total, refunded, paid)
-					refunded += refund
-					after := target(total, refunded, paid)
-					if want := nearestHalfUp(total, refunded, paid); after != want {
-						t.Fatalf("target of %d after refunding %d of %d = %d, want %d", total, refunded, paid, after, want)
-					}
-					if after < before || after > total {
-						t.Fatalf("target moves from %d to %d, outside a growing share of %d", before, after, total)
-					}
-					returned += after - before
-				}
-				if returned != total {
-					t.Fatalf("a full refund of %d returns %d, want %d", paid, returned, total)
-				}
-			})
-		})
-	}
+func TestAnySplitOfRefundsReturnsTheRoundedDownShareAndEndsAtTheTotal(t *testing.T) {
+	limitRapid(t, 2000, 30)
+	rapid.Check(t, func(t *rapid.T) {
+		total := anyVND(0).Draw(t, "total")
+		paid := anyVND(1).Draw(t, "paid")
+		splits := rapid.IntRange(0, 6).Draw(t, "partial refunds")
+		var refunded, returned int64
+		for i := 0; i <= splits && refunded < paid; i++ {
+			refund := paid - refunded
+			if i < splits {
+				refund = rapid.Int64Range(1, refund).Draw(t, "refund")
+			}
+			before := store.RefundedPart(total, refunded, paid)
+			refunded += refund
+			after := store.RefundedPart(total, refunded, paid)
+			if want := floorShare(total, refunded, paid); after != want {
+				t.Fatalf("share of %d after refunding %d of %d = %d, want %d", total, refunded, paid, after, want)
+			}
+			if after < before || after > total {
+				t.Fatalf("share moves from %d to %d, outside a growing share of %d", before, after, total)
+			}
+			returned += after - before
+		}
+		if returned != total {
+			t.Fatalf("a full refund of %d returns %d, want %d", paid, returned, total)
+		}
+	})
 }

@@ -3,6 +3,8 @@ package store
 import (
 	"math"
 	"math/big"
+
+	"github.com/buidangphuc/agora/packages/go/pkg/undocalc"
 )
 
 type Commissionable struct {
@@ -26,22 +28,11 @@ func CommissionAmount(base int64, rateBps int64) int64 {
 	return n.Div(n, big.NewInt(10000)).Int64()
 }
 
-func ReversalTarget(commission, refunded, paid int64) int64 {
-	if commission <= 0 || refunded <= 0 || paid <= 0 {
-		return 0
-	}
-	num := new(big.Int).Mul(big.NewInt(commission), big.NewInt(refunded))
-	num.Mul(num, big.NewInt(2))
-	num.Add(num, big.NewInt(paid))
-	got := num.Div(num, new(big.Int).Mul(big.NewInt(2), big.NewInt(paid))).Int64()
-	return min(got, commission)
-}
-
 func RefundedPart(part, refunded, value int64) int64 {
 	if value == 0 {
 		return part
 	}
-	return ReversalTarget(part, refunded, value)
+	return undocalc.Share(part, refunded, value)
 }
 
 func (t PaymentTransaction) Closes(r Refund) bool {
