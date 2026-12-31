@@ -20,7 +20,7 @@ func TestParcelCodeIsCCNineRandomDigitsAndALuhnDigit(t *testing.T) {
 		{"lowest number", []byte{0x00, 0x00, 0x00, 0x00}, "CC0000000000"},
 		{"leading zeros are kept", []byte{0x00, 0x00, 0x00, 0x2a}, "CC0000000422"},
 		{"every digit differs", []byte{0x07, 0x5b, 0xcd, 0x15}, "CC1234567897"},
-		{"highest number", []byte{0x3b, 0x9a, 0xc9, 0xff}, "CC9999999995"},
+		{"highest number", []byte{0x3b, 0x9a, 0xc9, 0xff}, "CC9999999999"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

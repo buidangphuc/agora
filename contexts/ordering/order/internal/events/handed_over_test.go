@@ -55,36 +55,54 @@ func TestBuildHandedOverOutboxRowFillsTheParcelFields(t *testing.T) {
 		want   func(*orderv1.OrderShipped)
 	}{
 		{"cash on delivery collects the total", func(*store.Order) {}, func(*orderv1.OrderShipped) {}},
-		{"an order without a method is cash on delivery",
-			func(o *store.Order) { o.PaymentMethod = 0 }, func(*orderv1.OrderShipped) {}},
-		{"cash already paid is not collected again",
+		{
+			"an order without a method is cash on delivery",
+			func(o *store.Order) { o.PaymentMethod = 0 }, func(*orderv1.OrderShipped) {},
+		},
+		{
+			"cash already paid is not collected again",
 			func(o *store.Order) { o.PaidAt = &paidAt },
-			func(e *orderv1.OrderShipped) { e.AmountToCollect = 0 }},
-		{"paid online collects nothing",
+			func(e *orderv1.OrderShipped) { e.AmountToCollect = 0 },
+		},
+		{
+			"paid online collects nothing",
 			func(o *store.Order) { o.PaymentMethod, o.PaidAt = int32(online), &paidAt },
-			func(e *orderv1.OrderShipped) { e.PaymentMethod, e.AmountToCollect = online, 0 }},
-		{"a total of zero collects nothing",
+			func(e *orderv1.OrderShipped) { e.PaymentMethod, e.AmountToCollect = online, 0 },
+		},
+		{
+			"a total of zero collects nothing",
 			func(o *store.Order) {
 				o.PaymentMethod, o.TotalAmount = int32(paymentv1.PaymentMethod_PAYMENT_METHOD_NOT_NEEDED), 0
 			},
 			func(e *orderv1.OrderShipped) {
 				e.PaymentMethod, e.AmountToCollect = paymentv1.PaymentMethod_PAYMENT_METHOD_NOT_NEEDED, 0
-			}},
-		{"the voucher of the shop lowers the goods value",
+			},
+		},
+		{
+			"the voucher of the shop lowers the goods value",
 			func(o *store.Order) { o.DiscountAmount = 40000 },
-			func(e *orderv1.OrderShipped) { e.GoodsValue = 460000 }},
-		{"the voucher of the platform does not lower the goods value",
+			func(e *orderv1.OrderShipped) { e.GoodsValue = 460000 },
+		},
+		{
+			"the voucher of the platform does not lower the goods value",
 			func(o *store.Order) { o.DiscountAmount, o.PlatformDiscountAmount, o.XuAmount = 100000, 60000, 20000 },
-			func(e *orderv1.OrderShipped) { e.GoodsValue = 460000 }},
-		{"a platform share above the discount adds nothing to the goods value",
+			func(e *orderv1.OrderShipped) { e.GoodsValue = 460000 },
+		},
+		{
+			"a platform share above the discount adds nothing to the goods value",
 			func(o *store.Order) { o.DiscountAmount, o.PlatformDiscountAmount = 10000, 60000 },
-			func(*orderv1.OrderShipped) {}},
-		{"the goods value is never negative",
+			func(*orderv1.OrderShipped) {},
+		},
+		{
+			"the goods value is never negative",
 			func(o *store.Order) { o.DiscountAmount = 900000 },
-			func(e *orderv1.OrderShipped) { e.GoodsValue = 0 }},
-		{"no promised time",
+			func(e *orderv1.OrderShipped) { e.GoodsValue = 0 },
+		},
+		{
+			"no promised time",
 			func(o *store.Order) { o.EstimatedDeliveryAt = nil },
-			func(e *orderv1.OrderShipped) { e.PromisedAt = nil }},
+			func(e *orderv1.OrderShipped) { e.PromisedAt = nil },
+		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
