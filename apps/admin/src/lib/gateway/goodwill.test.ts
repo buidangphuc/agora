@@ -2,7 +2,10 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ErrorInfo } from "@fe-platform/contract/errors";
-import { UndoBearer, UndoChannel } from "@fe-platform/contract/platform/order/v1/order_pb";
+import {
+  UndoBearer,
+  UndoChannel,
+} from "@fe-platform/contract/platform/order/v1/order_pb";
 
 import { makeClients } from "./client";
 import { createGoodwillRefund } from "./orders";

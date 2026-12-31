@@ -24,7 +24,8 @@ beforeEach(() => {
   vi.mocked(createGoodwillRefund).mockResolvedValue({ status: "ok" });
 });
 
-const ask = () => createGoodwillRefundAction("o1", "id-1", 1000, 0, "x", "seller");
+const ask = () =>
+  createGoodwillRefundAction("o1", "id-1", 1000, 0, "x", "seller");
 
 describe("goodwill refund actions", () => {
   it("asks for payment.refund", async () => {

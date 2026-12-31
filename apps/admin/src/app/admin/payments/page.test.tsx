@@ -111,7 +111,9 @@ describe("PaymentsPage", () => {
     fireEvent.change(screen.getByLabelText(/Lý do/), {
       target: { value: "Hàng lỗi" },
     });
-    fireEvent.click(screen.getByRole("radio", { name: "Người bán", hidden: true }));
+    fireEvent.click(
+      screen.getByRole("radio", { name: "Người bán", hidden: true }),
+    );
     await press("Hoàn tiền");
     await press("Xác nhận hoàn tiền");
     expect(createGoodwillRefundAction).toHaveBeenCalledWith(

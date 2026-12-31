@@ -10,6 +10,7 @@ import {
   ReturnStatus,
   type SagaStepKind,
   type SagaStepStatus,
+  UndoBearer,
   UndoChannel,
   type UndoMoneyState,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
@@ -25,6 +26,8 @@ import {
   mapShipment,
 } from "@fe-platform/contract/views/orders";
 import { getPaymentMethodText } from "@fe-platform/contract/views/payment";
+
+import type { RefundBearer } from "@/features/finance/domain/financeParams";
 
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
@@ -349,6 +352,7 @@ export async function createGoodwillRefund(
   goods: number,
   shipping: number,
   note: string,
+  bearer: RefundBearer,
 ): Promise<GoodwillRefundResult> {
   try {
     const res = await makeClients(getToken()).order.createGoodwillRefund(
@@ -358,6 +362,7 @@ export async function createGoodwillRefund(
         goodsAmount: BigInt(goods),
         shippingAmount: BigInt(shipping),
         note,
+        borneBy: bearer === "agora" ? UndoBearer.AGORA : UndoBearer.SELLER,
       },
       { timeoutMs: REFUND_TIMEOUT_MS },
     );
