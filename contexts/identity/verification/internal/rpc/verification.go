@@ -3,6 +3,7 @@ package rpc
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"strconv"
 	"time"
@@ -112,7 +113,11 @@ func (h *Handler) SubmitKyc(ctx context.Context, req *verificationv1.SubmitKycRe
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
-	return &verificationv1.SubmitKycResponse{Id: sub.ID, Status: toProtoStatus(sub.Status)}, nil
+	state, err := toProtoStatus(sub.Status)
+	if err != nil {
+		return nil, h.fail(ctx, err)
+	}
+	return &verificationv1.SubmitKycResponse{Id: sub.ID, Status: state}, nil
 }
 
 func (h *Handler) GetVerificationStatus(ctx context.Context, req *verificationv1.GetVerificationStatusRequest) (*verificationv1.GetVerificationStatusResponse, error) {
@@ -142,7 +147,11 @@ func (h *Handler) GetVerificationStatus(ctx context.Context, req *verificationv1
 	if sub == nil {
 		return &verificationv1.GetVerificationStatusResponse{Status: verificationv1.VerificationStatus_VERIFICATION_STATUS_NOT_SUBMITTED}, nil
 	}
-	resp := &verificationv1.GetVerificationStatusResponse{Status: toProtoStatus(sub.Status), Badge: sub.Status == store.StatusVerified}
+	state, err := toProtoStatus(sub.Status)
+	if err != nil {
+		return nil, h.fail(ctx, err)
+	}
+	resp := &verificationv1.GetVerificationStatusResponse{Status: state, Badge: sub.Status == store.StatusVerified}
 	if showReason && sub.Status == store.StatusRejected {
 		resp.RejectReason, _ = enumtext.Parse[verificationv1.KycRejectReason](sub.ReasonCode)
 	}
@@ -191,8 +200,12 @@ func (h *Handler) ListKycSubmissions(ctx context.Context, req *verificationv1.Li
 	for _, s := range page.Submissions {
 		docType, _ := enumtext.Parse[verificationv1.KycDocumentType](s.DocType)
 		reason, _ := enumtext.Parse[verificationv1.KycRejectReason](s.ReasonCode)
+		state, err := toProtoStatus(s.Status)
+		if err != nil {
+			return nil, h.fail(ctx, err)
+		}
 		m := &verificationv1.KycSubmission{
-			Id: s.ID, UserId: s.UserID, DocumentType: docType, Status: toProtoStatus(s.Status),
+			Id: s.ID, UserId: s.UserID, DocumentType: docType, Status: state,
 			DocumentCount: int32(s.DocumentCount), //nolint:gosec // bounded by per-submission document cap
 			RejectReason:  reason, CreatedAt: timestamppb.New(s.CreatedAt),
 		}
@@ -266,9 +279,9 @@ func (h *Handler) ReviewKyc(ctx context.Context, req *verificationv1.ReviewKycRe
 	if sub.UserID == p.ID {
 		return nil, status.Error(codes.PermissionDenied, "reviewers cannot review their own submission")
 	}
-	decision, err := verification.NormalizeDecision(req.GetDecision())
-	if err != nil {
-		return nil, h.fail(ctx, err)
+	decision := req.GetReviewDecision()
+	if enumtext.Of(decision) == "" {
+		return nil, h.fail(ctx, verification.ErrInvalidReview)
 	}
 	if sub.Status != store.StatusPending {
 		return nil, h.fail(ctx, store.ErrAlreadyReviewed)
@@ -276,7 +289,7 @@ func (h *Handler) ReviewKyc(ctx context.Context, req *verificationv1.ReviewKycRe
 	if err := verification.ValidateReason(decision, req.GetRejectReason()); err != nil {
 		return nil, h.fail(ctx, err)
 	}
-	if decision == "approve" {
+	if decision == verificationv1.KycDecision_KYC_DECISION_APPROVE {
 		if err := h.svc.CheckDocuments(ctx, sub.ID); err != nil {
 			return nil, h.fail(ctx, err)
 		}
@@ -286,7 +299,7 @@ func (h *Handler) ReviewKyc(ctx context.Context, req *verificationv1.ReviewKycRe
 		Action:     auditx.ActionKycReview,
 		TargetType: auditx.TargetKycSubmission,
 		TargetID:   sub.ID,
-		Metadata:   map[string]string{"user_id": sub.UserID, "decision": decision, "reason_code": enumtext.Of(req.GetRejectReason())},
+		Metadata:   map[string]string{"user_id": sub.UserID, "decision": enumtext.Of(decision), "reason_code": enumtext.Of(req.GetRejectReason())},
 	}
 	var st store.Status
 	err = h.gate.Do(ctx, ev, func(ctx context.Context) error {
@@ -297,18 +310,22 @@ func (h *Handler) ReviewKyc(ctx context.Context, req *verificationv1.ReviewKycRe
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
-	return &verificationv1.ReviewKycResponse{Status: toProtoStatus(st)}, nil
+	state, err := toProtoStatus(st)
+	if err != nil {
+		return nil, h.fail(ctx, err)
+	}
+	return &verificationv1.ReviewKycResponse{Status: state}, nil
 }
 
-func toProtoStatus(s store.Status) verificationv1.VerificationStatus {
+func toProtoStatus(s store.Status) (verificationv1.VerificationStatus, error) {
 	switch s {
 	case store.StatusVerified:
-		return verificationv1.VerificationStatus_VERIFICATION_STATUS_VERIFIED
+		return verificationv1.VerificationStatus_VERIFICATION_STATUS_VERIFIED, nil
 	case store.StatusRejected:
-		return verificationv1.VerificationStatus_VERIFICATION_STATUS_REJECTED
+		return verificationv1.VerificationStatus_VERIFICATION_STATUS_REJECTED, nil
 	case store.StatusPending:
-		return verificationv1.VerificationStatus_VERIFICATION_STATUS_PENDING
+		return verificationv1.VerificationStatus_VERIFICATION_STATUS_PENDING, nil
 	default:
-		return verificationv1.VerificationStatus_VERIFICATION_STATUS_PENDING
+		return verificationv1.VerificationStatus_VERIFICATION_STATUS_UNSPECIFIED, fmt.Errorf("unknown KYC status %q", s)
 	}
 }

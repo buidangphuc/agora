@@ -17,7 +17,7 @@ const (
 )
 
 var errTable = mustTable(
-	grpcx.Rule{Target: identity.ErrAccountLocked, Code: codes.PermissionDenied, Message: "tài khoản bị khóa"},
+	grpcx.Rule{Target: identity.ErrAccountLocked, Code: codes.PermissionDenied, Message: "account locked", Reason: "ACCOUNT_LOCKED", Domain: reasonDomain},
 	grpcx.Rule{Target: identity.ErrInvalidCredentials, Code: codes.Unauthenticated, Message: "invalid credentials"},
 	grpcx.Rule{Target: identity.ErrLoginBackoff, Code: codes.ResourceExhausted, Message: "too many failed logins, try again later", Reason: "LOGIN_BACKOFF", Domain: reasonDomain},
 	grpcx.Rule{Target: store.ErrConflict, Code: codes.AlreadyExists, Message: "phone number already registered", Reason: "PHONE_TAKEN", Domain: reasonDomain},
