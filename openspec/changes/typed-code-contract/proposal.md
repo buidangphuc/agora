@@ -29,6 +29,10 @@
 
 - No runtime cost: nothing sends the new fields yet. The contract test reads descriptors only.
 
+## Data classification
+
+Nothing new is collected or stored: no service fills or reads the new fields yet. Of the values that `NotificationParams` will carry, `sender_name` is personal data and falls under the erase rules. The order id, the tracking code and the listing title are in the notification texts today.
+
 ## Threat model
 
 - No new RPC, caller or permission. The new request fields are not read, so they change no decision.
