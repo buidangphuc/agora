@@ -24,7 +24,7 @@ comment that contract fields of this repo use, saying who fills it.
 6. `notification.proto`: enum `NotificationCode` with one value for each different message that `contexts/messaging/notification/internal/events/*.go` builds today, named after the fact and the reader (for example ORDER_PLACED_SELLER, ORDER_SHIPPED_BUYER,
    ORDER_CANCELLED_PAYMENT_EXPIRED_BUYER). Message `NotificationParams` with typed optional fields and never a sentence: order id, listing id and title, sender name, tracking code, amount, previous amount, xu, currency, stock, deadline (timestamp), moderation reason (enum).
    `Notification` gets `code` and `params`; `title` and `body` stay without deprecation until C5. The money design adds its stages to this enum in M5, so leave the numbers from 100 on free and say so in a comment.
-7. `listing.proto`: `repeated ListingStatus status_filter` on `ListListingsRequest`; `status` deprecated.
+7. `listing.proto`: `ListingStatus status_filter` on `ListListingsRequest`, read by `listing`; `status` deprecated and not read any more.
 8. Test, new file `contracts/fixed_sets_contract_test.go`: walk every field of every message of `platform.*`. A live `string` or `repeated string` field whose name is or ends in `status`, `state`, `type`, `kind`, `reason`, `reasons`, `reason_code`, `role`, `roles`,
    `decision`, `source`, `placement`, `step`, `surface`, `action` or `carrier` fails, unless an allow list in the test names it with a reason of one line. An entry of the list whose field is gone, deprecated or typed fails too. Fields of `payment.proto` and
    the order fields that later packages type are entries that name the package that removes them.
