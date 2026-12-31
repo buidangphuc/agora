@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
@@ -34,13 +35,13 @@ type SettlementLedger interface {
 	// SettledTransaction returns the order's PAID, PARTIALLY_REFUNDED or REFUNDED
 	// transaction (ErrNotSettled when none).
 	SettledTransaction(ctx context.Context, orderID string) (PaymentTransaction, error)
-	// CreditSettlement appends one ORDER_SETTLEMENT for sellerID of the money, the xu and the
-	// platform voucher share of the order's settled transaction, referencing it (no-op when it
-	// exists or when the sum is 0), then one
-	// REFUND_DEDUCTION per refund of the payment with a positive applied amount, each
-	// referencing its refund (no-op when it exists), and the XU_CLAWBACK of its xu. ErrNotSettled when there is no such
-	// transaction, ErrInvalidAmount for a negative amount.
+	// CreditSettlement writes the sale of the order's settled payment once, with the batches of the undos booked before it.
+	// ErrNotSettled when there is no such payment, ErrInvalidAmount for a negative amount.
 	CreditSettlement(ctx context.Context, orderID, sellerID string, c Commissionable) (CreditResult, error)
+	// BookUndo books or refuses one undo and answers it, in one transaction.
+	BookUndo(ctx context.Context, in UndoAsked) (UndoAnswer, error)
+	// MoveUndoCash stores that the cash of an undo is done or closed.
+	MoveUndoCash(ctx context.Context, undoID string, state orderv1.UndoMoneyState) error
 	// ApplyRefund applies one refund of a payment in one transaction (design D1): lock the
 	// payment row; replay an existing key (same payment and requested amount, or any
 	// amount in remainder mode) or refuse it (ErrRefundIDConflict); apply the mode; write
@@ -72,16 +73,11 @@ type SettlementLedger interface {
 type PostgresSettlementLedger struct {
 	pool   *pgxpool.Pool
 	outbox *outbox.Store
+	answer AnswerFn
 }
 
-type SettlementLedgerOption func(*PostgresSettlementLedger)
-
-func NewPostgresSettlementLedger(pool *pgxpool.Pool, opts ...SettlementLedgerOption) *PostgresSettlementLedger {
-	s := &PostgresSettlementLedger{pool: pool}
-	for _, opt := range opts {
-		opt(s)
-	}
-	return s
+func NewPostgresSettlementLedger(pool *pgxpool.Pool, ob *outbox.Store, answer AnswerFn) *PostgresSettlementLedger {
+	return &PostgresSettlementLedger{pool: pool, outbox: ob, answer: answer}
 }
 
 const settledTxSQL = `SELECT ` + txColumns + ` FROM payment_transactions
@@ -114,103 +110,16 @@ func (s *PostgresSettlementLedger) CreditSettlement(ctx context.Context, orderID
 	if sellerID == "" {
 		return CreditResult{}, errors.New("seller id is required")
 	}
-	tx, err := s.pool.Begin(ctx)
-	if err != nil {
-		return CreditResult{}, fmt.Errorf("begin credit tx: %w", err)
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-
-	// The payment row lock orders this credit against a concurrent refund of the same
-	// payment (lock order: payment row, then seller lock).
-	t, err := lockSettledPayment(ctx, tx, orderID)
+	var res CreditResult
+	err := s.inUndoTx(ctx, func(tx UndoTx) error {
+		var err error
+		res, err = CreditSaleIn(tx, orderID, sellerID, c, time.Now().UTC())
+		return err
+	})
 	if err != nil {
 		return CreditResult{}, err
-	}
-	if t.Amount < 0 {
-		return CreditResult{}, ErrInvalidAmount
-	}
-	if c.CreditAmount(t.Value()) == 0 {
-		return CreditResult{Transaction: t}, nil
-	}
-	if err := lockSeller(ctx, tx, sellerID); err != nil {
-		return CreditResult{}, err
-	}
-	credit, credited, err := bookCredit(ctx, tx, t, sellerID, c)
-	if err != nil {
-		return CreditResult{}, err
-	}
-	res := CreditResult{Transaction: t, Credit: credit, Credited: credited}
-	// Refunds that landed before the credit: the credit path books their deductions, for
-	// the seller the credit belongs to (one per refund, design D3).
-	if res.Deducted, err = bookEarlyRefunds(ctx, tx, t, credit, sellerID); err != nil {
-		return CreditResult{}, err
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return CreditResult{}, fmt.Errorf("commit credit: %w", err)
 	}
 	return res, nil
-}
-
-func lockSettledPayment(ctx context.Context, tx pgx.Tx, orderID string) (PaymentTransaction, error) {
-	var t PaymentTransaction
-	if err := scanTransaction(tx.QueryRow(ctx, settledTxSQL+` FOR UPDATE`, orderID), &t); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return PaymentTransaction{}, ErrNotSettled
-		}
-		return PaymentTransaction{}, fmt.Errorf("lock settled payment tx: %w", err)
-	}
-	return t, nil
-}
-
-func bookCredit(ctx context.Context, tx pgx.Tx, t PaymentTransaction, sellerID string, c Commissionable) (LedgerEntry, bool, error) {
-	credit, credited, err := insertLedgerOnce(ctx, tx, LedgerEntry{
-		SellerID:    sellerID,
-		Type:        LedgerTypeOrderSettlement,
-		Amount:      c.CreditAmount(t.Value()),
-		Status:      LedgerStatusCompleted,
-		ReferenceID: t.ID,
-	})
-	if err != nil || !credited {
-		return credit, false, err
-	}
-	if entry, ok := c.CommissionEntry(sellerID, t.ID); ok {
-		if _, _, err := insertLedgerOnce(ctx, tx, entry); err != nil {
-			return LedgerEntry{}, false, err
-		}
-	}
-	return credit, true, nil
-}
-
-func bookEarlyRefunds(ctx context.Context, tx pgx.Tx, t PaymentTransaction, credit LedgerEntry, lockedSeller string) (bool, error) {
-	commission, err := commissionOf(ctx, tx, t.ID)
-	if err != nil {
-		return false, err
-	}
-	refunds, err := listRefunds(ctx, tx, t.ID)
-	if err != nil {
-		return false, err
-	}
-	if credit.SellerID != lockedSeller && len(refunds) > 0 {
-		if err := lockSeller(ctx, tx, credit.SellerID); err != nil {
-			return false, err
-		}
-	}
-	var anyDeducted bool
-	var sofar RefundSums
-	for _, r := range refunds {
-		if r.Value() <= 0 && !t.Closes(r) {
-			sofar.Note(r)
-			continue
-		}
-		var entries []LedgerEntry
-		entries, sofar = RefundEntries(t, credit, commission, sofar, r)
-		deducted, err := bookRefundEntries(ctx, tx, entries)
-		if err != nil {
-			return false, err
-		}
-		anyDeducted = anyDeducted || deducted
-	}
-	return anyDeducted, nil
 }
 
 var _ SettlementLedger = (*PostgresSettlementLedger)(nil)

@@ -98,23 +98,14 @@ type unpaidCanceller interface {
 	CancelUnpaid(ctx context.Context, orderID string) (store.CancelUnpaidOutcome, error)
 }
 
-// VoidCancelledOrder applies the order service's OrderCancelled for an order cancelled unpaid:
-// a PENDING/FAILED transaction is voided (compare-and-set to CANCELLED, no money moves).
-// Absent and already-CANCELLED are no-ops. When the compare-and-set finds the payment
-// settled meanwhile, it falls back to the refund keyed cancel:<order_id>.
+// VoidCancelledOrder voids an open payment of an order that order calls cancelled. Money that settled goes back with the undo.
 func (s *Service) VoidCancelledOrder(ctx context.Context, orderID string) error {
 	canceller, ok := s.paymentRepo.(unpaidCanceller)
 	if !ok {
 		return errors.New("payment repository cannot void unpaid transactions")
 	}
-	outcome, err := canceller.CancelUnpaid(ctx, orderID)
-	if err != nil {
-		return err
-	}
-	if outcome != store.CancelOtherStatus {
-		return nil
-	}
-	return s.RefundCancelledOrder(ctx, orderID)
+	_, err := canceller.CancelUnpaid(ctx, orderID)
+	return err
 }
 
 func (s *Service) ReleaseOrder(ctx context.Context, orderID, sellerID string, at time.Time) error {

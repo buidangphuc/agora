@@ -2,7 +2,6 @@ package fake
 
 import (
 	"context"
-	"errors"
 	"slices"
 	"sync"
 	"time"
@@ -91,6 +90,11 @@ type InMemorySettlementLedger struct {
 	refunds  *refundIndex
 
 	codReversals []store.CodShareReversal
+
+	undos     map[string]store.UndoRow
+	cashSales map[string]store.CodSale
+	transfers map[string]fakeTransfer
+	answers   []store.UndoAnswer
 }
 
 func NewInMemorySettlementLedger(payments *InMemoryPaymentRepository, ledger *InMemoryLedgerRepository) *InMemorySettlementLedger {
@@ -103,11 +107,16 @@ func NewInMemorySettlementLedger(payments *InMemoryPaymentRepository, ledger *In
 		return payments.data[id].OrderID
 	}
 	ledger.mu.Unlock()
-	return &InMemorySettlementLedger{payments: payments, ledger: ledger, refunds: ix}
+	s := &InMemorySettlementLedger{
+		payments: payments, ledger: ledger, refunds: ix,
+		undos: map[string]store.UndoRow{}, cashSales: map[string]store.CodSale{}, transfers: map[string]fakeTransfer{},
+	}
+	payments.cancelledUnpaid = s.cancelledUnpaid
+	return s
 }
 
 func settledStatus(st store.PaymentStatus) bool {
-	return st == store.PaymentStatusPaid || st == store.PaymentStatusPartiallyRefunded || st == store.PaymentStatusRefunded
+	return store.IsSettled(st)
 }
 
 func (s *InMemorySettlementLedger) settledLocked(orderID string) (store.PaymentTransaction, bool) {
@@ -144,57 +153,6 @@ func (s *InMemorySettlementLedger) OrderSettlement(_ context.Context, orderID st
 	s.ledger.mu.RLock()
 	defer s.ledger.mu.RUnlock()
 	return store.SettlementOf(s.ledger.books.ofOrder(orderID))
-}
-
-func (s *InMemorySettlementLedger) CreditSettlement(_ context.Context, orderID, sellerID string, c store.Commissionable) (store.CreditResult, error) {
-	if sellerID == "" {
-		return store.CreditResult{}, errors.New("seller id is required")
-	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	t, ok := s.settledLocked(orderID)
-	if !ok {
-		return store.CreditResult{}, store.ErrNotSettled
-	}
-	if t.Amount < 0 {
-		return store.CreditResult{}, store.ErrInvalidAmount
-	}
-	if c.CreditAmount(t.Value()) == 0 {
-		return store.CreditResult{Transaction: t}, nil
-	}
-	s.ledger.mu.Lock()
-	defer s.ledger.mu.Unlock()
-	credit, credited, err := s.ledger.appendOnceLocked(store.LedgerEntry{
-		SellerID: sellerID, Type: store.LedgerTypeOrderSettlement, Amount: c.CreditAmount(t.Value()),
-		Status: store.LedgerStatusCompleted, ReferenceID: t.ID,
-	})
-	if err != nil {
-		return store.CreditResult{}, err
-	}
-	if credited {
-		if entry, ok := c.CommissionEntry(sellerID, t.ID); ok {
-			if _, _, err := s.ledger.appendOnceLocked(entry); err != nil {
-				return store.CreditResult{}, err
-			}
-		}
-	}
-	commission := s.commissionLocked(t.ID)
-	res := store.CreditResult{Transaction: t, Credit: credit, Credited: credited}
-	var sofar store.RefundSums
-	for _, r := range s.refunds.list(t.ID) {
-		if r.Value() <= 0 && !t.Closes(r) {
-			sofar.Note(r)
-			continue
-		}
-		var entries []store.LedgerEntry
-		entries, sofar = store.RefundEntries(t, credit, commission, sofar, r)
-		deducted, err := s.bookLocked(entries)
-		if err != nil {
-			return store.CreditResult{}, err
-		}
-		res.Deducted = res.Deducted || deducted
-	}
-	return res, nil
 }
 
 func (s *InMemorySettlementLedger) ApplyRefund(_ context.Context, req store.RefundRequest) (store.RefundResult, error) {
@@ -282,24 +240,6 @@ func (s *InMemorySettlementLedger) commissionLocked(paymentID string) int64 {
 		return -e.Amount
 	}
 	return 0
-}
-
-func (s *InMemorySettlementLedger) CreditCodShare(_ context.Context, sale store.CodSale) error {
-	if sale.Xu+sale.Voucher == 0 {
-		return nil
-	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.ledger.mu.Lock()
-	defer s.ledger.mu.Unlock()
-	entries := []store.LedgerEntry{sale.Entry()}
-	for _, r := range s.codReversals {
-		if r.OrderID == sale.OrderID {
-			entries = append(entries, r.Entry())
-		}
-	}
-	_, err := s.bookLocked(entries)
-	return err
 }
 
 func (s *InMemorySettlementLedger) ReverseCodShare(_ context.Context, reversal store.CodShareReversal) error {

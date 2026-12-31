@@ -14,6 +14,9 @@ type InMemoryPaymentRepository struct {
 	mu       sync.RWMutex
 	settling sync.Mutex
 	data     map[string]store.PaymentTransaction
+
+	cancelledUnpaid func(orderID string) bool
+	receipts        map[string]int64
 }
 
 func NewInMemoryPaymentRepository() *InMemoryPaymentRepository {
@@ -153,4 +156,24 @@ func (r *InMemoryPaymentRepository) OrderTransactions(orderID string) []store.Pa
 		}
 	}
 	return out
+}
+
+// LinkReceipt records that a receipt of amount settled the payment. Test seeding only.
+func (r *InMemoryPaymentRepository) LinkReceipt(id, provider, txnID string, amount int64) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	t := r.data[id]
+	t.SettledProvider, t.SettledTxnID = provider, txnID
+	r.data[id] = t
+	if r.receipts == nil {
+		r.receipts = map[string]int64{}
+	}
+	r.receipts[txnID] = amount
+}
+
+func (r *InMemoryPaymentRepository) received(txnID string) (int64, bool) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	amount, ok := r.receipts[txnID]
+	return amount, ok
 }

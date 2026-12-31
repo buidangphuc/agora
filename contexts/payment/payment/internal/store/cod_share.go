@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -38,28 +39,7 @@ func (r CodShareReversal) Entry() LedgerEntry {
 }
 
 func (s *PostgresSettlementLedger) CreditCodShare(ctx context.Context, sale CodSale) error {
-	return s.withSeller(ctx, sale.SellerID, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `INSERT INTO cod_sales (order_id, seller_id, cash_amount, xu_amount, voucher_amount)
-			VALUES ($1, $2, $3, $4, $5) ON CONFLICT (order_id) DO NOTHING`, sale.OrderID, sale.SellerID, sale.Cash, sale.Xu, sale.Voucher); err != nil {
-			return fmt.Errorf("store cod sale: %w", err)
-		}
-		if sale.Xu+sale.Voucher == 0 {
-			return nil
-		}
-		if _, _, err := insertLedgerOnce(ctx, tx, sale.Entry()); err != nil {
-			return err
-		}
-		reversals, err := codReversalsOf(ctx, tx, sale.OrderID)
-		if err != nil {
-			return err
-		}
-		for _, r := range reversals {
-			if _, _, err := insertLedgerOnce(ctx, tx, r.Entry()); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
+	return s.inUndoTx(ctx, func(tx UndoTx) error { return CreditCashIn(tx, sale, time.Now().UTC()) })
 }
 
 func (s *PostgresSettlementLedger) ReverseCodShare(ctx context.Context, reversal CodShareReversal) error {
@@ -88,18 +68,5 @@ func (s *PostgresSettlementLedger) withSeller(ctx context.Context, sellerID stri
 			return err
 		}
 		return run(tx)
-	})
-}
-
-func codReversalsOf(ctx context.Context, tx pgx.Tx, orderID string) ([]CodShareReversal, error) {
-	rows, err := tx.Query(ctx, `SELECT return_id, order_id, seller_id, xu_amount, voucher_amount FROM cod_share_reversals
-		WHERE order_id = $1 ORDER BY created_at, return_id`, orderID)
-	if err != nil {
-		return nil, fmt.Errorf("list cod share reversals: %w", err)
-	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (CodShareReversal, error) {
-		var r CodShareReversal
-		err := row.Scan(&r.ReturnID, &r.OrderID, &r.SellerID, &r.Xu, &r.Voucher)
-		return r, err
 	})
 }

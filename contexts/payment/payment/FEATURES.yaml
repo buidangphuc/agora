@@ -1710,6 +1710,22 @@ features:
         - "contexts/payment/payment/internal/reconcile/money_test.go::TestAnOrderWithAWaitingUndoIsNotHeldToAFullRefund"
     notes: "money-reconciliation (money-reconciliation): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: payment.undo-answers-agora-bears-a-refund-and-the-seller-keeps-his-money
+    title: "Undo answers: Agora bears a refund and the seller keeps his money"
+    persona: admin
+    priority: P1
+    summary: "Staff give goods money back with Agora as the bearer, and the wallet of the seller shows the deduction and the compensation (change undo-answers)"
+    entry_route: /
+    services: [payment, order, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When staff give 200000 of the goods of a credited order back with Agora as the bearer"
+      - "Then the buyer sees the refund, the wallet of the seller shows the deduction and the compensation, and the balance is what it was"
+    tags: [undo-booking]
+    status: automated
+    covered_by: "payment/undo_answers.feature::Undo answers: Agora bears a refund and the seller keeps his money"
+
   - id: payment.money-reconciliation-an-undo-that-payment-does-not-have-is-found
     title: "Money reconciliation: An undo that payment does not have is found"
     persona: admin
