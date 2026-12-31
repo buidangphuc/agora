@@ -347,6 +347,7 @@ units:
       engagement: [UPSTREAM_ENGAGEMENT_ADDR]
       eval: [UPSTREAM_EVAL_ADDR]
       identity: [UPSTREAM_IDENTITY_ADDR, JWKS_URL]
+      logistics: [UPSTREAM_LOGISTICS_ADDR]
       notification: [UPSTREAM_NOTIFICATION_ADDR]
       order: [UPSTREAM_ORDER_ADDR]
       payment: [UPSTREAM_PAYMENT_ADDR]
