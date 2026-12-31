@@ -67,6 +67,7 @@ type Refund struct {
 type UndoSums struct {
 	GoodsPaid, GoodsUndone, VoucherUndone int64
 	AllGoods                              bool
+	ValueUndone                           int64
 }
 
 func (r Refund) Value() int64 { return r.Amount + r.XuAmount }

@@ -39,10 +39,10 @@ func apply(t *testing.T, s stores, req store.RefundRequest) {
 	}
 }
 
-func undoReturnRequest(paymentID, key string, value, goodsUndone, voucherUndone int64, all bool) store.RefundRequest {
+func undoReturnRequest(paymentID, key string, value, valueUndone, goodsUndone, voucherUndone int64, all bool) store.RefundRequest {
 	return store.RefundRequest{
 		PaymentID: paymentID, Key: key, Source: store.RefundSourceReturn, SourceID: key, Requested: value, Value: value, Mode: store.RefundClamp,
-		Undo: &store.UndoSums{GoodsPaid: 397000, GoodsUndone: goodsUndone, VoucherUndone: voucherUndone, AllGoods: all},
+		Undo: &store.UndoSums{GoodsPaid: 397000, GoodsUndone: goodsUndone, VoucherUndone: voucherUndone, AllGoods: all, ValueUndone: valueUndone},
 	}
 }
 
@@ -70,8 +70,8 @@ func TestUndoRefundsOfTheWorkedExample(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			eachCommissionBackend(t, func(t *testing.T, s stores, _ *pgxpool.Pool) {
 				tx, credit := workedPayment(t, s, creditFirst)
-				apply(t, s, undoReturnRequest(tx.ID, "return:r1", 82396, 82396, 10377, false))
-				apply(t, s, undoReturnRequest(tx.ID, "return:r2", 346604, 397000, 50000, true))
+				apply(t, s, undoReturnRequest(tx.ID, "return:r1", 82396, 82396, 82396, 10377, false))
+				apply(t, s, undoReturnRequest(tx.ID, "return:r2", 346604, 429000, 397000, 50000, true))
 				if !creditFirst {
 					credit()
 				}
@@ -93,10 +93,10 @@ func TestUndoRefundsAfterADirectRefundOfTheWorkedExample(t *testing.T) {
 				if _, err := rpcRefund(context.Background(), s, tx.ID, "d", 100000); err != nil {
 					t.Fatal(err)
 				}
-				apply(t, s, undoReturnRequest(tx.ID, "return:r1", 82396, 182396, 22971, false))
+				apply(t, s, undoReturnRequest(tx.ID, "return:r1", 82396, 182396, 182396, 22971, false))
 				apply(t, s, store.RefundRequest{
 					PaymentID: tx.ID, Key: "cancel:o", Source: store.RefundSourceOrderCancel, SourceID: "o", Mode: store.RefundRemainder,
-					Undo: &store.UndoSums{GoodsPaid: 397000, GoodsUndone: 397000, VoucherUndone: 50000, AllGoods: true},
+					Undo: &store.UndoSums{GoodsPaid: 397000, GoodsUndone: 397000, VoucherUndone: 50000, AllGoods: true, ValueUndone: 429000},
 				})
 				if !creditFirst {
 					credit()
@@ -115,15 +115,16 @@ func TestUndoRefundsAfterADirectRefundOfTheWorkedExample(t *testing.T) {
 func TestUndoColumnsAreKeptAndGuarded(t *testing.T) {
 	s, pool := commissionPostgres(t)
 	tx, _ := workedPayment(t, s, false)
-	apply(t, s, undoReturnRequest(tx.ID, "return:r1", 82396, 82396, 10377, false))
+	apply(t, s, undoReturnRequest(tx.ID, "return:r1", 82396, 82396, 82396, 10377, false))
 	got, err := s.settle.ListRefunds(context.Background(), tx.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got) != 1 || got[0].Undo == nil || *got[0].Undo != (store.UndoSums{GoodsPaid: 397000, GoodsUndone: 82396, VoucherUndone: 10377}) {
+	if len(got) != 1 || got[0].Undo == nil || *got[0].Undo != (store.UndoSums{GoodsPaid: 397000, GoodsUndone: 82396, VoucherUndone: 10377, ValueUndone: 82396}) {
 		t.Fatalf("refunds %+v", got)
 	}
 	wantCode(t, pool, "23514", "a part of the sums", `UPDATE payment_refunds SET undo_goods_paid = NULL WHERE id = 'return:r1'`)
 	wantCode(t, pool, "23514", "more goods undone than paid", `UPDATE payment_refunds SET undo_goods_undone = 397001 WHERE id = 'return:r1'`)
 	wantCode(t, pool, "23514", "a negative voucher", `UPDATE payment_refunds SET undo_voucher_undone = -1 WHERE id = 'return:r1'`)
+	wantCode(t, pool, "23514", "a negative value undone", `UPDATE payment_refunds SET undo_value_undone = -1 WHERE id = 'return:r1'`)
 }

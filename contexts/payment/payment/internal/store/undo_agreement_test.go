@@ -37,7 +37,7 @@ func randomSeries(seed uint64) agreementSeries {
 	}
 	goodsPaid := value - min(shipping, value)
 	out := agreementSeries{value: value, items: items, platform: platform, xu: upTo(value)}
-	var goodsDone int64
+	var goodsDone, valueDone int64
 	voucherAt := func(done int64) int64 {
 		if goodsPaid == 0 {
 			return 0
@@ -45,7 +45,7 @@ func randomSeries(seed uint64) agreementSeries {
 		return undocalc.Share(platform, done, goodsPaid)
 	}
 	sums := func(all bool) *store.UndoSums {
-		return &store.UndoSums{GoodsPaid: goodsPaid, GoodsUndone: goodsDone, VoucherUndone: voucherAt(goodsDone), AllGoods: all}
+		return &store.UndoSums{GoodsPaid: goodsPaid, GoodsUndone: goodsDone, VoucherUndone: voucherAt(goodsDone), AllGoods: all, ValueUndone: valueDone}
 	}
 	for i := range rng.IntN(6) {
 		id := fmt.Sprint(i)
@@ -53,6 +53,7 @@ func randomSeries(seed uint64) agreementSeries {
 			amount := 1 + upTo(value/2)
 			if rng.IntN(2) == 0 {
 				goodsDone += min(amount, goodsPaid-goodsDone)
+				valueDone += amount
 			}
 			out.refunds = append(out.refunds, store.RefundRequest{
 				Key: "rpc:" + id, Source: store.RefundSourceSellerOrAdmin, SourceID: id, Requested: amount, Mode: store.RefundStrict,
@@ -61,12 +62,13 @@ func randomSeries(seed uint64) agreementSeries {
 		}
 		part := upTo(goodsPaid - goodsDone)
 		goodsDone += part
+		valueDone += part
 		out.refunds = append(out.refunds, store.RefundRequest{
 			Key: "return:" + id, Source: store.RefundSourceReturn, SourceID: id, Requested: max(part, 1), Value: part,
 			Mode: store.RefundClamp, Undo: sums(false),
 		})
 	}
-	goodsDone = goodsPaid
+	goodsDone, valueDone = goodsPaid, value
 	out.refunds = append(out.refunds, store.RefundRequest{
 		Key: "cancel:o", Source: store.RefundSourceOrderCancel, SourceID: "o", Mode: store.RefundRemainder, Undo: sums(true),
 	})
@@ -74,7 +76,10 @@ func randomSeries(seed uint64) agreementSeries {
 	return out
 }
 
-type takenBack struct{ refunded, commission, voucher int64 }
+type takenBack struct {
+	refunded, commission, voucher int64
+	unseen                        int
+}
 
 func (w *takenBack) add(series agreementSeries, commission int64, r store.Refund) {
 	w.refunded += r.Value()
@@ -90,8 +95,14 @@ func (w *takenBack) add(series agreementSeries, commission int64, r store.Refund
 		}
 		toVoucher = min(r.Undo.VoucherUndone, series.platform)
 	default:
-		toCommission = undocalc.Share(commission, r.Undo.GoodsUndone, r.Undo.GoodsPaid)
-		toVoucher = min(r.Undo.VoucherUndone, series.platform)
+		goods, voucher := r.Undo.GoodsUndone, r.Undo.VoucherUndone
+		if unseen := w.refunded - r.Undo.ValueUndone; unseen > 0 {
+			w.unseen++
+			goods = min(goods+unseen, r.Undo.GoodsPaid)
+			voucher = max(voucher, undocalc.Share(series.platform, goods, r.Undo.GoodsPaid))
+		}
+		toCommission = undocalc.Share(commission, goods, r.Undo.GoodsPaid)
+		toVoucher = min(voucher, series.platform)
 	}
 	w.commission, w.voucher = max(w.commission, toCommission), max(w.voucher, toVoucher)
 }
@@ -127,6 +138,7 @@ func TestAnySeriesBooksTheSameInBothStoresAndReconciles(t *testing.T) {
 	pool := migratedPool(t)
 	pg, memory := commissionStores(pool), inMemoryStores(t)
 	books := store.NewReconcileBooks(pool)
+	unseen := 0
 	for seed := range uint64(150) {
 		series := randomSeries(seed)
 		order, seller := fmt.Sprintf("o-%d", seed), fmt.Sprintf("s-%d", seed)
@@ -194,6 +206,9 @@ func TestAnySeriesBooksTheSameInBothStoresAndReconciles(t *testing.T) {
 						expected.add(series, commission, r)
 					}
 				}
+				if step == len(series.refunds) {
+					unseen += expected.unseen
+				}
 				gotBack := map[string]int64{
 					"commission": totals[store.LedgerTypeCommissionReversal], "voucher": -totals[store.LedgerTypePlatformVoucherClawback],
 				}
@@ -206,5 +221,8 @@ func TestAnySeriesBooksTheSameInBothStoresAndReconciles(t *testing.T) {
 				t.Fatalf("seed %d step %d: reconciliation %+v, %v", seed, step, wrong, err)
 			}
 		}
+	}
+	if unseen < 20 {
+		t.Fatalf("only %d undos after an unseen direct refund left a rest", unseen)
 	}
 }
