@@ -47,7 +47,7 @@ func (r *rig) approvedReturn(o store.Order, amount int64) string {
 	ctx := context.Background()
 	var was int32
 	require.NoError(r.t, r.pool.QueryRow(ctx, `SELECT status FROM orders WHERE id = $1`, o.ID).Scan(&was))
-	_, err := r.pool.Exec(ctx, `UPDATE orders SET status = 3 WHERE id = $1`, o.ID)
+	_, err := r.pool.Exec(ctx, `UPDATE orders SET status = 3, delivered_at = now() WHERE id = $1`, o.ID)
 	require.NoError(r.t, err)
 	ret, err := r.returns.CreateReturnCapped(ctx, store.OrderReturn{
 		OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID, Reason: "damaged", RefundAmount: amount,

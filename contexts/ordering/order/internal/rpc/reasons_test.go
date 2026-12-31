@@ -164,9 +164,9 @@ func TestOrderAndReturnRefusalsCarryAReason(t *testing.T) {
 	closed := time.Now().Add(-time.Hour)
 	repo := &mockOrderServiceRepo{orders: map[string]store.Order{
 		"cancelled": {ID: "cancelled", BuyerID: "buyer_1", SellerID: "seller_1", Status: store.OrderStatusCancelled, TotalAmount: 1000},
-		"shipped":   {ID: "shipped", BuyerID: "buyer_1", SellerID: "seller_1", Status: store.OrderStatusShipped, TotalAmount: 1000},
-		"returned":  {ID: "returned", BuyerID: "buyer_1", SellerID: "seller_1", Status: store.OrderStatusShipped, TotalAmount: 1000},
-		"late":      {ID: "late", BuyerID: "buyer_1", SellerID: "seller_1", Status: store.OrderStatusCompleted, TotalAmount: 1000, ReturnWindowEndsAt: &closed},
+		"shipped":   {ID: "shipped", BuyerID: "buyer_1", SellerID: "seller_1", Status: store.OrderStatusShipped, TotalAmount: 1000, DeliveredAt: &closed},
+		"returned":  {ID: "returned", BuyerID: "buyer_1", SellerID: "seller_1", Status: store.OrderStatusShipped, TotalAmount: 1000, DeliveredAt: &closed},
+		"late":      {ID: "late", BuyerID: "buyer_1", SellerID: "seller_1", Status: store.OrderStatusCompleted, TotalAmount: 1000, DeliveredAt: &closed, ReturnWindowEndsAt: &closed},
 	}}
 	returns := fake.NewInMemoryReturnRepository()
 	for _, r := range []store.OrderReturn{

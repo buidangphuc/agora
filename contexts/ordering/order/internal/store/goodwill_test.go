@@ -184,6 +184,7 @@ func TestAGoodwillRefundNeedsAPaidOrder(t *testing.T) {
 func TestGoodwillAndReturnsAtOnceKeepTheCaps(t *testing.T) {
 	r := newUndoRig(t)
 	o := r.ship(r.order(true))
+	deliver(t, r.orders, o.ID)
 	first, second := r.approved(o, 100000), r.approved(o, 100000)
 	var wg sync.WaitGroup
 	start := make(chan struct{})
@@ -383,6 +384,7 @@ func TestAReturnCanAskOnlyForWhatAGoodwillRefundLeft(t *testing.T) {
 		return r.returns.CreateReturnCapped(t.Context(), store.OrderReturn{OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID, Reason: "r", RefundAmount: amount}, time.Now())
 	}
 	o := r.ship(r.order(true, plain))
+	deliver(t, r.orders, o.ID)
 	r.mustGoodwill(o.ID, uid("k"), 100000, 0)
 	if _, err := ask(o, 500000); !errors.Is(err, store.ErrReturnExceedsRemainder) {
 		t.Fatalf("the whole order: %v", err)
@@ -392,6 +394,7 @@ func TestAReturnCanAskOnlyForWhatAGoodwillRefundLeft(t *testing.T) {
 	}
 
 	rejected := r.ship(r.order(true, plain))
+	deliver(t, r.orders, rejected.ID)
 	ret, err := ask(rejected, 500000)
 	if err != nil {
 		t.Fatal(err)

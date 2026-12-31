@@ -12,7 +12,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 )
 
-// ConfirmReceipt lets the order's buyer (only) complete a Shipped order.
+// ConfirmReceipt lets the order's buyer (only) complete a Shipped order whose parcel was delivered.
 func (h *OrderHandler) ConfirmReceipt(ctx context.Context, req *orderv1.ConfirmReceiptRequest) (*orderv1.ConfirmReceiptResponse, error) {
 	principal, err := auth.RequirePrincipal(ctx)
 	if err != nil {

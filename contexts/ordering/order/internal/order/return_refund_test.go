@@ -40,6 +40,10 @@ func (e returnEnv) paidOrder(t *testing.T, total int64) store.Order {
 	if o, err = e.orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, []store.OrderStatus{store.OrderStatusPaid}, "TRK-"+o.ID); err != nil {
 		t.Fatal(err)
 	}
+	deliver(t, e.orders, o.ID)
+	if o, err = e.orders.GetOrder(ctx, o.ID); err != nil {
+		t.Fatal(err)
+	}
 	return o
 }
 
@@ -52,6 +56,10 @@ func (e returnEnv) codOrder(t *testing.T, total int64) store.Order {
 		t.Fatal(err)
 	}
 	if o, err = e.orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, []store.OrderStatus{store.OrderStatusPending}, "TRK-"+o.ID); err != nil {
+		t.Fatal(err)
+	}
+	deliver(t, e.orders, o.ID)
+	if o, err = e.orders.GetOrder(ctx, o.ID); err != nil {
 		t.Fatal(err)
 	}
 	if o.PaidAt != nil {

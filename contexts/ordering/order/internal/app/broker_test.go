@@ -144,7 +144,7 @@ func TestRunRefundsAReturnOnceAfterTheAuditWhenTheBuyerWinsTheDispute(t *testing
 	ctx := context.Background()
 
 	rejected := func() store.OrderReturn {
-		o := seed.order(t, 1, store.OrderStatusPaid, store.OrderStatusShipped)
+		o := seed.deliveredOrder(t, 1, store.OrderStatusPaid, store.OrderStatusShipped)
 		ret, err := seed.returns.CreateReturn(ctx, store.OrderReturn{
 			OrderID: o.ID, BuyerID: "b", SellerID: "s", Reason: "damaged", RefundAmount: 200000,
 		})

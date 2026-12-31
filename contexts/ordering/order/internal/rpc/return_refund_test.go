@@ -49,6 +49,10 @@ func (e rmaEnv) order(ctx context.Context, t *testing.T, paidOnline bool) store.
 	if o, err = e.orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, []store.OrderStatus{from}, "TRK-"+o.ID); err != nil {
 		t.Fatal(err)
 	}
+	deliver(t, e.orders, o.ID)
+	if o, err = e.orders.GetOrder(ctx, o.ID); err != nil {
+		t.Fatal(err)
+	}
 	return o
 }
 

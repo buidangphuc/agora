@@ -694,6 +694,7 @@ func TestBundleReturnRefundsOrderTotal(t *testing.T) {
 	if _, err := r.orders.UpdateOrderStatusFrom(ctx, id, store.OrderStatusShipped, []store.OrderStatus{store.OrderStatusPaid}, "TRK-"+id); err != nil {
 		t.Fatal(err)
 	}
+	deliver(t, r.orders, id)
 	total := orders[0].TotalAmount
 	if total != 120000+orders[0].ShippingFee {
 		t.Fatalf("order total = %d, want bundle price plus shipping", total)

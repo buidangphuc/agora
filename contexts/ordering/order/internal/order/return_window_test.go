@@ -61,6 +61,10 @@ func (r *returnRig) order(t *testing.T, to store.OrderStatus) store.Order {
 	case store.OrderStatusShipped:
 		step(store.OrderStatusPaid, store.OrderStatusPending)
 		step(to, store.OrderStatusPaid)
+		deliver(t, r.orders, o.ID)
+		if o, err = r.orders.GetOrder(ctx, o.ID); err != nil {
+			t.Fatal(err)
+		}
 	case store.OrderStatusCompleted:
 		step(store.OrderStatusPaid, store.OrderStatusPending)
 		step(store.OrderStatusShipped, store.OrderStatusPaid)

@@ -59,7 +59,7 @@ func (r *goodwillRig) order(t *testing.T, st store.OrderStatus, paid bool) store
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := r.outbox.pool.Exec(t.Context(), `UPDATE orders SET status = $2, paid_at = CASE WHEN $3 THEN now() END WHERE id = $1`,
+	if _, err := r.outbox.pool.Exec(t.Context(), `UPDATE orders SET status = $2, paid_at = CASE WHEN $3 THEN now() END, delivered_at = CASE WHEN $2 = 4 THEN now() END WHERE id = $1`,
 		o.ID, int32(st), paid); err != nil {
 		t.Fatal(err)
 	}

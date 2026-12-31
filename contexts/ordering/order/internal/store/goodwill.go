@@ -70,7 +70,7 @@ var (
 // CheckGoodwill refuses a goodwill refund that the order does not allow before it is planned.
 func CheckGoodwill(o Order, g Goodwill, reservedGoods, reservedShipping int64) error {
 	paid := o.PaidAt != nil && (o.Status == OrderStatusPaid || o.Status == OrderStatusShipped || o.Status == OrderStatusCompleted) ||
-		o.PaidAt == nil && o.Status == OrderStatusCompleted
+		o.PaidAt == nil && o.DeliveredAt != nil && (o.Status == OrderStatusShipped || o.Status == OrderStatusCompleted)
 	if !paid {
 		return ErrOrderNotRefundable
 	}

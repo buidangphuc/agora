@@ -19,6 +19,13 @@ func (s *OrderService) ConfirmReceipt(ctx context.Context, id string) (store.Ord
 		AllowedFrom(store.OrderStatusCompleted, ActorBuyer), "",
 		store.WithCompletedBy(int32(orderv1.CompletedBy_COMPLETED_BY_BUYER)))
 	if errors.Is(err, store.ErrStatusConflict) {
+		current, readErr := s.orderRepo.GetOrder(ctx, id)
+		if readErr != nil {
+			return store.Order{}, readErr
+		}
+		if current.Status == store.OrderStatusShipped && current.DeliveredAt == nil {
+			return store.Order{}, store.ErrOrderNotDelivered
+		}
 		return store.Order{}, fmt.Errorf("%w: order is not shipped", ErrInvalidStatus)
 	}
 	if err == nil {

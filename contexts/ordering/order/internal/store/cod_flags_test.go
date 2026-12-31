@@ -35,8 +35,8 @@ func (r *flagRig) cashOrder(seller string, status store.OrderStatus) string {
 		at := time.Now().Add(-time.Hour)
 		completed = &at
 	}
-	mustExec(r.t, r.pool, `INSERT INTO orders (id, buyer_id, seller_id, status, total_amount, payment_method, completed_at)
-		VALUES ($1, 'b', $2, $3, 100000, $4, $5)`, id, seller, int32(status), r.next%2, completed)
+	mustExec(r.t, r.pool, `INSERT INTO orders (id, buyer_id, seller_id, status, total_amount, payment_method, completed_at, delivered_at)
+		VALUES ($1, 'b', $2, $3, 100000, $4, $5, $5)`, id, seller, int32(status), r.next%2, completed)
 	return id
 }
 

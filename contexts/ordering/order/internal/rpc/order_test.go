@@ -282,6 +282,7 @@ func TestOrderHandler_RMA(t *testing.T) {
 				SellerID:    "seller_1",
 				TotalAmount: 300000,
 				Status:      store.OrderStatusCompleted,
+				DeliveredAt: new(time.Time),
 			},
 		},
 	}

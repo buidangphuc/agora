@@ -431,13 +431,13 @@ func (r *InMemoryOrderRepository) SetReturnSource(src store.ReturnRepository) {
 	r.returnSource = src
 }
 
-// ListAutoCompletable: SHIPPED orders with auto_complete_at <= now and no blocking
+// ListAutoCompletable: delivered SHIPPED orders with auto_complete_at <= now and no blocking
 // return (PENDING, or APPROVED when the order has paid_at), oldest deadline first.
 func (r *InMemoryOrderRepository) ListAutoCompletable(ctx context.Context, now time.Time, limit int) ([]store.Order, error) {
 	r.mu.RLock()
 	var due []store.Order
 	for _, o := range r.orders {
-		if o.Status == store.OrderStatusShipped && o.AutoCompleteAt != nil && !o.AutoCompleteAt.After(now) {
+		if o.Status == store.OrderStatusShipped && o.DeliveredAt != nil && o.AutoCompleteAt != nil && !o.AutoCompleteAt.After(now) {
 			due = append(due, o)
 		}
 	}
