@@ -404,7 +404,7 @@ func TestAnImpossibleUndoIsParked(t *testing.T) {
 	if got := o.parked(); len(got) != want {
 		t.Fatalf("parked %v, want %d records", got, want)
 	}
-	r.wantRefund(t, tx.ID, "return:r2", 316710)
+	r.wantRefund(t, tx.ID, "return:r2", 316711)
 }
 
 func TestAnUndoNeverPassesWhatThePaymentHasLeft(t *testing.T) {

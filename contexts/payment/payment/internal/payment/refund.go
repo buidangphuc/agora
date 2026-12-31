@@ -80,23 +80,31 @@ func (s *Service) RefundPayment(
 // refund runs one ApplyRefund (design D1), maps its refusals and returns the payment
 // with its refunds. Never blocked by the seller's balance or hold.
 func (s *Service) refund(ctx context.Context, req store.RefundRequest) (store.PaymentTransaction, error) {
+	res, err := s.applyRefund(ctx, req)
+	if err != nil {
+		return store.PaymentTransaction{}, err
+	}
+	return s.withRefunds(ctx, res.Transaction)
+}
+
+func (s *Service) applyRefund(ctx context.Context, req store.RefundRequest) (store.RefundResult, error) {
 	if s.settle == nil {
-		return store.PaymentTransaction{}, ErrSettlementNotConfigured
+		return store.RefundResult{}, ErrSettlementNotConfigured
 	}
 	res, err := s.settle.ApplyRefund(ctx, req)
 	switch {
 	case errors.Is(err, store.ErrNotRefundable):
-		return store.PaymentTransaction{}, ErrInvalidRefund
+		return store.RefundResult{}, ErrInvalidRefund
 	case errors.Is(err, store.ErrExceedsRemainder), errors.Is(err, store.ErrRefundIDConflict),
 		errors.Is(err, store.ErrTransactionNotFound), errors.Is(err, store.ErrInvalidAmount):
-		return store.PaymentTransaction{}, err
+		return store.RefundResult{}, err
 	case err != nil:
-		return store.PaymentTransaction{}, fmt.Errorf("refund payment: %w", err)
+		return store.RefundResult{}, fmt.Errorf("refund payment: %w", err)
 	}
 	s.logger.InfoContext(ctx, "payment refund applied",
 		"payment_id", req.PaymentID, "order_id", res.Transaction.OrderID,
 		"refund_id", req.Key, "requested", res.Refund.RequestedAmount,
 		"applied", res.Refund.Amount, "created", res.Created,
 		"seller_deducted", res.Deducted)
-	return s.withRefunds(ctx, res.Transaction)
+	return res, nil
 }
