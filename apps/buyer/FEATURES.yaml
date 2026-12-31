@@ -6670,7 +6670,7 @@ features:
         order_card: "testid:order-card"
     acceptance:
       - Given a buyer with orders in several statuses opens /account/orders
-      - When the buyer selects the "Đã giao" tab
+      - When the buyer selects the "Đã hoàn thành" tab
       - Then the URL becomes /account/orders?status=completed, only completed orders are listed and page is reset to 1
       - And when the buyer opens /account/orders?status=paid&page=2 and reloads, the same tab and page are shown
       - And an unknown status or an out-of-range page falls back to the "all" tab and the last page without an error
