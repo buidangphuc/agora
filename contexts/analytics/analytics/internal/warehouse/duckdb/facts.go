@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse"
+	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 )
 
 var insertEngagementFactsSQL = buildIdempotentInsert(warehouse.EngagementFactsTableName,
@@ -53,7 +54,7 @@ func (w *Writer) WriteEngagementFacts(ctx context.Context, batch []*warehouse.En
 			reviewID = nullIfEmpty(r.ReviewID)
 		}
 		if _, err := stmt.ExecContext(ctx,
-			r.EventID, r.Fact, userID, r.ListingID, r.SellerID, rating,
+			r.EventID, string(r.Fact), userID, r.ListingID, r.SellerID, rating,
 			r.OccurredAt.UTC(), ingestedAt, reviewID,
 			r.EventID, // NOT EXISTS dedupe key
 		); err != nil {
@@ -127,7 +128,7 @@ func (w *Writer) WriteOrderFacts(ctx context.Context, batch []*warehouse.OrderFa
 			r.UnitPrice,
 			r.Currency,
 			r.OccurredAt,
-			r.Status,
+			string(r.Status),
 			nullIfEmpty(buyer),
 			r.LineAmount,
 			r.RecordedAt,
@@ -149,7 +150,8 @@ var upsertListingSellerSQL = fmt.Sprintf(
 ON CONFLICT (listing_id) DO UPDATE SET seller_id = excluded.seller_id, updated_at = excluded.updated_at,
   category_id = excluded.category_id, price = excluded.price, status = excluded.status
 WHERE excluded.updated_at >= %[1]s.updated_at
-  AND (%[1]s.status IS DISTINCT FROM 'LISTING_STATUS_DELETED' OR excluded.status = 'LISTING_STATUS_DELETED')`, warehouse.ListingSellersTableName)
+  AND (%[1]s.status IS DISTINCT FROM '%[2]s' OR excluded.status = '%[2]s')`,
+	warehouse.ListingSellersTableName, listingv1.ListingStatus_LISTING_STATUS_DELETED.String())
 
 // UpsertListingSellers idempotently upserts listing -> seller mappings in one
 // transaction (all-or-nothing, so the caller can commit offsets after nil).

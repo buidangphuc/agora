@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/query"
+	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
 )
 
 // RatioGauge receives the per-type divergence ratio.
@@ -19,8 +20,8 @@ func WithGA4Reconcile(maxDiffRatio float64, gauge RatioGauge) Option {
 	}
 }
 
-// reconcileReasons returns extra report reasons; read errors add none.
-func (s *Handler) reconcileReasons(ctx context.Context, now time.Time) []string {
+// reconcileIssues returns extra report issues; read errors add none.
+func (s *Handler) reconcileIssues(ctx context.Context, now time.Time) []analyticsv1.TrackingIssue {
 	if !s.reconcileOn {
 		return nil
 	}
@@ -34,7 +35,7 @@ func (s *Handler) reconcileReasons(ctx context.Context, now time.Time) []string 
 		return nil
 	}
 	if !rec.ImportRun {
-		return []string{"ga4_missing"}
+		return []analyticsv1.TrackingIssue{analyticsv1.TrackingIssue_TRACKING_ISSUE_GA4_MISSING}
 	}
 	diverged := false
 	for _, t := range rec.Types {
@@ -56,7 +57,7 @@ func (s *Handler) reconcileReasons(ctx context.Context, now time.Time) []string 
 		}
 	}
 	if diverged {
-		return []string{"ga4_divergence"}
+		return []analyticsv1.TrackingIssue{analyticsv1.TrackingIssue_TRACKING_ISSUE_GA4_DIVERGENCE}
 	}
 	return nil
 }

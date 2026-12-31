@@ -64,7 +64,7 @@ func paidFacts(env *eventsv1.EventEnvelope) ([]*warehouse.OrderFactRecord, error
 	occurredAt := eventTime(env, ope.GetPaidAt())
 	sale := warehouse.OrderFactRecord{
 		OrderID: ope.GetOrderId(), BuyerID: ope.GetBuyerId(), Currency: ope.GetCurrency(),
-		Status: "PAID", OccurredAt: occurredAt, RecordedAt: occurredAt,
+		Status: warehouse.OrderFactPaid, OccurredAt: occurredAt, RecordedAt: occurredAt,
 	}
 	return lineFacts(env, sale, ope.GetItems(), func(it *orderv1.OrderLineItemFact) (int32, int64) {
 		return it.GetQuantity(), lineValue(it)
@@ -88,7 +88,7 @@ func cancelledFacts(env *eventsv1.EventEnvelope) ([]*warehouse.OrderFactRecord, 
 	}
 	correction := warehouse.OrderFactRecord{
 		OrderID: ev.GetOrderId(), BuyerID: ev.GetBuyerId(), Currency: ev.GetCurrency(),
-		Status: "CANCELLED", OccurredAt: ev.GetPaidAt().AsTime().UTC(), RecordedAt: eventTime(env, ev.GetCancelledAt()),
+		Status: warehouse.OrderFactCancelled, OccurredAt: ev.GetPaidAt().AsTime().UTC(), RecordedAt: eventTime(env, ev.GetCancelledAt()),
 	}
 	return lineFacts(env, correction, ev.GetItems(), func(it *orderv1.OrderLineItemFact) (int32, int64) {
 		if refunded <= 0 {
@@ -145,7 +145,7 @@ func refundFacts(env *eventsv1.EventEnvelope, name string, ev refundEvent) ([]*w
 	before := after - ev.GetRefundAmount()
 	correction := warehouse.OrderFactRecord{
 		OrderID: ev.GetOrderId(), BuyerID: ev.GetBuyerId(), Currency: ev.GetCurrency(),
-		Status: "REFUNDED", OccurredAt: ev.GetPaidAt().AsTime().UTC(), RecordedAt: eventTime(env, ev.GetRefundedAt()),
+		Status: warehouse.OrderFactRefunded, OccurredAt: ev.GetPaidAt().AsTime().UTC(), RecordedAt: eventTime(env, ev.GetRefundedAt()),
 	}
 	return lineFacts(env, correction, ev.GetItems(), func(it *orderv1.OrderLineItemFact) (int32, int64) {
 		value := lineValue(it)

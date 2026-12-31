@@ -25,7 +25,7 @@ func ev(id, typ, user string, at time.Time) *warehouse.TrackingRecord {
 }
 
 func anonEv(id, typ, anon string, at time.Time, props map[string]string) *warehouse.TrackingRecord {
-	return &warehouse.TrackingRecord{EventID: id, EventType: typ, AnonymousID: anon, OccurredAt: at, Properties: props}
+	return &warehouse.TrackingRecord{EventID: id, EventType: warehouse.EventType(typ), AnonymousID: anon, OccurredAt: at, Properties: props}
 }
 
 func retention(t *testing.T, repo *query.DuckDBRepository, from time.Time, weeks int, now time.Time) []query.RetentionCohortRow {

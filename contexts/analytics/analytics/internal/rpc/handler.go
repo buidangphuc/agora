@@ -134,9 +134,6 @@ const (
 	defaultPerformanceWindowHours       = 168
 	defaultSearchPerformanceWindowHours = 24
 	maxSearchPerformanceWindowHours     = 168
-
-	statusOK       = "OK"
-	statusDegraded = "DEGRADED"
 )
 
 // window converts the optional request timestamps into a concrete [from, to]

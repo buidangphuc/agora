@@ -116,13 +116,13 @@ func (w *Writer) eraseTx(ctx context.Context, tx *sql.Tx, userID string) (wareho
 
 	const tr = warehouse.TableName
 	if err := run(tr, `UPDATE `+tr+` SET anonymous_id = ?, ga_client_id = NULL
-WHERE COALESCE(principal_type, '') <> 'user' AND anonymous_id IN (
-  SELECT DISTINCT anonymous_id FROM `+tr+` WHERE principal_type = 'user' AND principal_id = ? AND anonymous_id <> '')`,
-		pseudo, userID); err != nil {
+WHERE COALESCE(principal_type, '') <> ? AND anonymous_id IN (
+  SELECT DISTINCT anonymous_id FROM `+tr+` WHERE principal_type = ? AND principal_id = ? AND anonymous_id <> '')`,
+		pseudo, string(warehouse.PrincipalUser), string(warehouse.PrincipalUser), userID); err != nil {
 		return nil, err
 	}
 	if err := run(tr, `UPDATE `+tr+` SET principal_id = ?, session_id = ?, anonymous_id = ?, ga_client_id = NULL, properties = NULL
-WHERE principal_type = 'user' AND principal_id = ?`, pseudo, pseudo, pseudo, userID); err != nil {
+WHERE principal_type = ? AND principal_id = ?`, pseudo, pseudo, pseudo, string(warehouse.PrincipalUser), userID); err != nil {
 		return nil, err
 	}
 
@@ -135,7 +135,8 @@ WHERE buyer_id = ? OR seller_id = ?`, userID, pseudo, userID, pseudo, userID, us
 
 	const ef = warehouse.EngagementFactsTableName
 	if err := run(ef, `DELETE FROM `+ef+` WHERE user_id = ? AND fact IN (?, ?, ?, ?)`, userID,
-		warehouse.FactFavoriteAdded, warehouse.FactFavoriteRemoved, warehouse.FactSellerFollowed, warehouse.FactSellerUnfollowed); err != nil {
+		string(warehouse.FactFavoriteAdded), string(warehouse.FactFavoriteRemoved),
+		string(warehouse.FactSellerFollowed), string(warehouse.FactSellerUnfollowed)); err != nil {
 		return nil, err
 	}
 	if err := run(ef, `UPDATE `+ef+` SET user_id = CASE WHEN user_id = ? THEN ? ELSE user_id END,

@@ -35,9 +35,30 @@ func Backoff(retry int) time.Duration {
 	return d
 }
 
+// FailReason says why an event could not be relayed.
+type FailReason string
+
+// The fail reasons.
+const (
+	FailRejected  FailReason = "4xx"
+	FailExhausted FailReason = "exhausted"
+	FailStore     FailReason = "store"
+	FailInvalid   FailReason = "invalid"
+)
+
+// SkipReason says why an event was left out on purpose.
+type SkipReason string
+
+// The skip reasons.
+const (
+	SkipNoClientID SkipReason = "no_client_id"
+	SkipClaimed    SkipReason = "claimed"
+	SkipNoConsent  SkipReason = "no_consent"
+)
+
 // SendError is returned when a payload could not be delivered.
 type SendError struct {
-	Reason   string // "4xx" | "exhausted"
+	Reason   FailReason
 	Status   int
 	Attempts int
 }
@@ -108,7 +129,7 @@ func (c *Client) Send(ctx context.Context, body []byte) error {
 		}
 		if status >= 400 && status < 500 && status != http.StatusTooManyRequests {
 			c.cfg.Logger.WarnContext(ctx, "ga4 send rejected", "status", status, "attempt", attempt)
-			return &SendError{Reason: "4xx", Status: status, Attempts: attempt}
+			return &SendError{Reason: FailRejected, Status: status, Attempts: attempt}
 		}
 		c.cfg.Logger.WarnContext(ctx, "ga4 send attempt failed", "status", status, "attempt", attempt)
 		if attempt == maxAttempts {
@@ -118,7 +139,7 @@ func (c *Client) Send(ctx context.Context, body []byte) error {
 			return err
 		}
 	}
-	return &SendError{Reason: "exhausted", Status: status, Attempts: maxAttempts}
+	return &SendError{Reason: FailExhausted, Status: status, Attempts: maxAttempts}
 }
 
 // once performs a single attempt; returns the HTTP status or 0 on network error/timeout.

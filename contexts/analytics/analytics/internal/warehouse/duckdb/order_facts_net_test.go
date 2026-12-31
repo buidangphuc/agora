@@ -28,7 +28,7 @@ type netRow struct {
 func netFact(id, order, listing, status string, quantity int32, amount int64) *warehouse.OrderFactRecord {
 	return &warehouse.OrderFactRecord{
 		EventID: id, OrderID: order, ListingID: listing, VariantID: "v-1", SellerID: "seller-1", BuyerID: "buyer-1",
-		Quantity: quantity, UnitPrice: 200000, Currency: "VND", OccurredAt: erAt, RecordedAt: erAt, Status: status, LineAmount: amount,
+		Quantity: quantity, UnitPrice: 200000, Currency: "VND", OccurredAt: erAt, RecordedAt: erAt, Status: warehouse.OrderFactStatus(status), LineAmount: amount,
 	}
 }
 

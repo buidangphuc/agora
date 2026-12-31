@@ -18,7 +18,7 @@ func TestPaymentMethodAndDeliveryTierAreReadTypedWithTheTextAsFallback(t *testin
 			e.DeliveryTier = analyticsv1.ShippingTier_SHIPPING_TIER_STANDARD
 		}, "COD", "STANDARD"},
 		{"text of an event already on the topic", func(e *analyticsv1.TrackingEvent) {
-			e.PaymentType, e.ShippingTier = "COD", "FREE"
+			e.PaymentType, e.ShippingTier = "COD", "FREE" //nolint:staticcheck
 		}, "COD", "FREE"},
 		{"neither", nil, "", ""},
 	}

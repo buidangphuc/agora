@@ -22,7 +22,7 @@ func TestTheSharedGA4NamesCoverEveryEventType(t *testing.T) {
 	var stored []string
 	for number := range analyticsv1.EventType_name {
 		if number != 0 {
-			stored = append(stored, recordForType(t, analyticsv1.EventType(number), nil).EventType)
+			stored = append(stored, string(recordForType(t, analyticsv1.EventType(number), nil).EventType))
 		}
 	}
 	slices.Sort(stored)

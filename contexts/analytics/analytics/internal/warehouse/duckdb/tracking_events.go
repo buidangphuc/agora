@@ -63,7 +63,7 @@ func (w *Writer) Write(ctx context.Context, batch []*warehouse.TrackingRecord) e
 
 	var userIDs []string
 	for _, r := range batch {
-		if r.PrincipalType == "user" {
+		if r.PrincipalType == warehouse.PrincipalUser {
 			userIDs = append(userIDs, r.PrincipalID)
 		}
 	}
@@ -88,13 +88,13 @@ func (w *Writer) Write(ctx context.Context, batch []*warehouse.TrackingRecord) e
 		}
 		var propsArg, gaClient any = props, r.GaClientID
 		principalID, sessionID, anonymousID := r.PrincipalID, r.SessionID, r.AnonymousID
-		if pseudo, ok := erased[r.PrincipalID]; ok && r.PrincipalType == "user" {
+		if pseudo, ok := erased[r.PrincipalID]; ok && r.PrincipalType == warehouse.PrincipalUser {
 			principalID, sessionID, anonymousID = pseudo, pseudo, pseudo
 			propsArg, gaClient = nil, nil
 		}
 		if _, err := stmt.ExecContext(ctx,
 			r.EventID,
-			r.EventType,
+			string(r.EventType),
 			r.ListingID,
 			sessionID,
 			anonymousID,
@@ -104,7 +104,7 @@ func (w *Writer) Write(ctx context.Context, batch []*warehouse.TrackingRecord) e
 			r.SearchQuery,
 			r.OccurredAt,
 			principalID,
-			r.PrincipalType,
+			string(r.PrincipalType),
 			propsArg,
 			r.PlacementID,
 			r.ImpressionID,

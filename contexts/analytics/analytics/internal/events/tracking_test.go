@@ -201,7 +201,7 @@ func TestNewLoopEventTypesMapToNames(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.want, func(t *testing.T) {
 			rec := recordForType(t, c.et, nil)
-			if rec.EventType != c.want {
+			if string(rec.EventType) != c.want {
 				t.Errorf("EventType = %q, want %q", rec.EventType, c.want)
 			}
 			if rec.EventType == "unspecified" {
@@ -247,7 +247,7 @@ func TestExistingEventTypeNamesUnchanged(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.want, func(t *testing.T) {
-			if got := recordForType(t, c.et, nil).EventType; got != c.want {
+			if got := recordForType(t, c.et, nil).EventType; string(got) != c.want {
 				t.Errorf("EventType = %q, want %q", got, c.want)
 			}
 		})
@@ -296,7 +296,7 @@ func TestNewLoopEventsPreservePropertiesAndPrincipal(t *testing.T) {
 			if err != nil || !ok || rec == nil {
 				t.Fatalf("rec=%v ok=%v err=%v", rec, ok, err)
 			}
-			if rec.EventType != c.want {
+			if string(rec.EventType) != c.want {
 				t.Errorf("EventType = %q, want %q", rec.EventType, c.want)
 			}
 			if len(rec.Properties) != len(c.props) {

@@ -76,7 +76,7 @@ func TestEngagementFactFromEnvelopeReviewHidden(t *testing.T) {
 			EventID: "evt-h", Fact: "review_hidden", ReviewID: "r1", ListingID: "l1", OccurredAt: hiddenAt,
 		}, *got)
 		assert.Empty(t, got.UserID, "a hidden fact carries no user id")
-		assert.Equal(t, "review_hidden", warehouse.FactReviewHidden)
+		assert.Equal(t, "review_hidden", string(warehouse.FactReviewHidden))
 	})
 
 	t.Run("Analytics review hidden: a corrupt payload is dead-lettered", func(t *testing.T) {
@@ -127,7 +127,7 @@ func TestReviewHiddenOccurredAtFallback(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, engAt, got.OccurredAt)
 	assert.Equal(t, "r2", got.ReviewID)
-	assert.Equal(t, "review_hidden", got.Fact)
+	assert.Equal(t, "review_hidden", string(got.Fact))
 }
 
 func TestEngagementFactFromEnvelopeRejects(t *testing.T) {

@@ -169,7 +169,7 @@ func TestGetSearchPerformanceRowsArePlacementSearchResults(t *testing.T) {
 	h := time.Hour
 	tracking := func(id, typ, listing, imp, placement, model string, ago time.Duration) *warehouse.TrackingRecord {
 		return &warehouse.TrackingRecord{
-			EventID: id, EventType: typ, ListingID: listing, AnonymousID: "a", PrincipalID: "u",
+			EventID: id, EventType: warehouse.EventType(typ), ListingID: listing, AnonymousID: "a", PrincipalID: "u",
 			PrincipalType: "user", ImpressionID: imp, PlacementID: placement, ModelVersion: model, OccurredAt: now.Add(-ago),
 		}
 	}

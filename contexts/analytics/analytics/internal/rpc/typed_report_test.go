@@ -29,15 +29,19 @@ func TestTrackingQualityReportAnswersWithEnums(t *testing.T) {
 		tracked analyticsv1.EventType
 		text    string
 	}{
-		{"ok", ok, analyticsv1.TrackingHealth_TRACKING_HEALTH_OK, nil,
-			analyticsv1.EventType_EVENT_TYPE_ADD_TO_CART, "add_to_cart"},
-		{"degraded in the order of the words", bad, analyticsv1.TrackingHealth_TRACKING_HEALTH_DEGRADED,
+		{
+			"ok", ok, analyticsv1.TrackingHealth_TRACKING_HEALTH_OK, nil,
+			analyticsv1.EventType_EVENT_TYPE_ADD_TO_CART, "add_to_cart",
+		},
+		{
+			"degraded in the order of the words", bad, analyticsv1.TrackingHealth_TRACKING_HEALTH_DEGRADED,
 			[]analyticsv1.TrackingIssue{
 				analyticsv1.TrackingIssue_TRACKING_ISSUE_INCOMPLETE,
 				analyticsv1.TrackingIssue_TRACKING_ISSUE_LAGGING,
 				analyticsv1.TrackingIssue_TRACKING_ISSUE_STALE,
 			},
-			analyticsv1.EventType_EVENT_TYPE_UNSPECIFIED, "unspecified"},
+			analyticsv1.EventType_EVENT_TYPE_UNSPECIFIED, "unspecified",
+		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -50,8 +54,8 @@ func TestTrackingQualityReportAnswersWithEnums(t *testing.T) {
 				t.Errorf("health/issues = %v/%v, want %v/%v", resp.GetHealth(), resp.GetIssues(), c.health, c.issues)
 			}
 			got := resp.GetTypes()[0]
-			if got.GetTrackedType() != c.tracked || got.GetEventType() != c.text {
-				t.Errorf("tracked_type/event_type = %v/%q, want %v/%q", got.GetTrackedType(), got.GetEventType(), c.tracked, c.text)
+			if got.GetTrackedType() != c.tracked || got.GetEventType() != c.text { //nolint:staticcheck
+				t.Errorf("tracked_type/event_type = %v/%q, want %v/%q", got.GetTrackedType(), got.GetEventType(), c.tracked, c.text) //nolint:staticcheck
 			}
 		})
 	}
@@ -65,8 +69,8 @@ func TestAiSurfaceReportNamesTheSurface(t *testing.T) {
 	}
 	want := []analyticsv1.AiSurface{analyticsv1.AiSurface_AI_SURFACE_CHAT_COPILOT, analyticsv1.AiSurface_AI_SURFACE_UNSPECIFIED}
 	for i, row := range resp.GetRows() {
-		if row.GetAiSurface() != want[i] || row.GetSurface() != repo.ai[i].Surface {
-			t.Errorf("row %d = %v/%q, want %v/%q", i, row.GetAiSurface(), row.GetSurface(), want[i], repo.ai[i].Surface)
+		if row.GetAiSurface() != want[i] || row.GetSurface() != repo.ai[i].Surface { //nolint:staticcheck
+			t.Errorf("row %d = %v/%q, want %v/%q", i, row.GetAiSurface(), row.GetSurface(), want[i], repo.ai[i].Surface) //nolint:staticcheck
 		}
 	}
 }
@@ -78,10 +82,16 @@ func TestReconciliationIssuesAreEnumsAndAMissingImportKeepsHealthOK(t *testing.T
 		health analyticsv1.TrackingHealth
 		issue  analyticsv1.TrackingIssue
 	}{
-		{"missing import", query.GA4Reconcile{}, analyticsv1.TrackingHealth_TRACKING_HEALTH_OK,
-			analyticsv1.TrackingIssue_TRACKING_ISSUE_GA4_MISSING},
-		{"divergence", rcOne("view", 10, 100), analyticsv1.TrackingHealth_TRACKING_HEALTH_DEGRADED,
-			analyticsv1.TrackingIssue_TRACKING_ISSUE_GA4_DIVERGENCE},
+		{
+			"missing import",
+			query.GA4Reconcile{},
+			analyticsv1.TrackingHealth_TRACKING_HEALTH_OK,
+			analyticsv1.TrackingIssue_TRACKING_ISSUE_GA4_MISSING,
+		},
+		{
+			"divergence", rcOne("view", 10, 100), analyticsv1.TrackingHealth_TRACKING_HEALTH_DEGRADED,
+			analyticsv1.TrackingIssue_TRACKING_ISSUE_GA4_DIVERGENCE,
+		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

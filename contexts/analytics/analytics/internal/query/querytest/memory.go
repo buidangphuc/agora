@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/query"
+	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse"
 	"github.com/buidangphuc/agora/packages/go/pkg/vntime"
 )
 
@@ -15,7 +16,7 @@ import (
 // queries read, letting unit tests build fixtures without a live warehouse.
 type Event struct {
 	SellerID      string
-	EventType     string // "impression" | "view" | "add_to_cart" | "click"
+	EventType     warehouse.EventType
 	TransactionID string // GA4 transaction_id; distinct non-empty ids are counted once
 	OrderID       string // non-empty marks a purchase/order
 	Revenue       int64  // minor units (0 when not an order line)
@@ -85,15 +86,15 @@ func (m *MemoryRepository) SellerFunnel(_ context.Context, sellerID string, from
 			continue
 		}
 		switch e.EventType {
-		case "impression":
+		case warehouse.EventImpression:
 			f.Impressions++
-		case "view":
+		case warehouse.EventView:
 			f.Views++
-		case "add_to_cart":
+		case warehouse.EventAddToCart:
 			f.Adds++
-		case "begin_checkout":
+		case warehouse.EventBeginCheckout:
 			countDistinct(&f.BeginCheckouts, checkoutTx, e.TransactionID)
-		case "purchase":
+		case warehouse.EventPurchase:
 			countDistinct(&f.Purchases, purchaseTx, e.TransactionID)
 		}
 		if e.OrderID != "" {
