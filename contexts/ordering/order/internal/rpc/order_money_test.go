@@ -2,6 +2,7 @@ package rpc_test
 
 import (
 	"context"
+	"slices"
 	"testing"
 	"time"
 
@@ -94,5 +95,23 @@ func TestABadPeriodIsRefused(t *testing.T) {
 	}
 	if got := books.after[1]; got.ID != "last" || !got.UpdatedAt.Equal(at) {
 		t.Errorf("the second page starts after %+v, want the last order of the first", got)
+	}
+}
+
+func TestARefundedReturnNamesItsUndoOnTheWire(t *testing.T) {
+	books := &moneyBooks{pages: [][]store.OrderMoney{{{OrderID: "o1", RefundedReturns: []store.RefundedReturn{
+		{ID: "r1", UndoID: "return:r1", Amount: 5}, {ID: "r2", UndoID: "return:r2", Amount: 7},
+	}}}}}
+	now := time.Now()
+	resp, err := moneyHandler(t, books).ListOrderMoney(serviceCtx("order.internal.read"), period(now.Add(-time.Hour), now))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, ret := range resp.GetOrders()[0].GetRefundedReturns() {
+		got = append(got, ret.GetReturnId()+" "+ret.GetUndoId())
+	}
+	if want := []string{"r1 return:r1", "r2 return:r2"}; !slices.Equal(got, want) {
+		t.Errorf("returns = %v, want %v", got, want)
 	}
 }

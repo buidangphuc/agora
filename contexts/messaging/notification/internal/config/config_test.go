@@ -377,7 +377,7 @@ func TestTask5ReadmeDocumentsOrderWorkEventsAndLowStockThreshold(t *testing.T) {
 	readme := string(b)
 	for _, want := range []string{
 		"LOW_STOCK_THRESHOLD", "OrderPlaced", "OrderPaidEvent", "OrderPaymentReminder",
-		"OrderCancelled", "OrderCompleted", "ReturnRequested", "ReturnRefunded",
+		"UndoDecided", "OrderCompleted", "ReturnChanged", "UndoProgressed",
 	} {
 		if !strings.Contains(readme, want) {
 			t.Errorf("README.md does not mention %s", want)

@@ -9,6 +9,7 @@ import { ReturnStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 import {
   SELLER_CASH_TEXT,
   getCashText,
+  getReturnReasonText,
 } from "@fe-platform/contract/views/orders";
 import { useAsyncAction } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
@@ -190,7 +191,11 @@ export function SellerReturns({
                 }
                 column={1}
                 items={[
-                  { key: "reason", label: "Lý do", children: ret.reason },
+                  {
+                    key: "reason",
+                    label: "Lý do",
+                    children: getReturnReasonText(ret),
+                  },
                   {
                     key: "amount",
                     label: "Số tiền hoàn",

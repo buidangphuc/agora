@@ -16,15 +16,17 @@ import (
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
-func returnRefunded(t *testing.T, orderID, returnID string, amount int64) []byte {
+func returnUndo(t *testing.T, orderID, returnID string, amount int64) []byte {
 	t.Helper()
-	payload, err := proto.Marshal(&orderv1.ReturnRefunded{
-		ReturnId: returnID, OrderId: orderID, BuyerId: "buyer-1", SellerId: "seller-1", RefundAmount: amount, Currency: "VND",
+	payload, err := proto.Marshal(&orderv1.UndoDecided{
+		UndoId: "return:" + returnID, ReturnId: returnID, OrderId: orderID, BuyerId: "buyer-1", SellerId: "seller-1",
+		Kind: orderv1.UndoKind_UNDO_KIND_RETURN, Channel: orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER, Value: amount, GoodsValue: amount,
+		Money: amount, AskedValue: amount, GoodsPaid: amount, GoodsUndone: amount, Currency: "VND",
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	raw, err := proto.Marshal(&eventsv1.EventEnvelope{EventId: "evt-" + returnID, Type: settlement.ReturnRefundedEventType, Payload: payload})
+	raw, err := proto.Marshal(&eventsv1.EventEnvelope{EventId: "evt-" + returnID, Type: settlement.UndoDecidedEventType, Payload: payload})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -61,7 +63,7 @@ func TestAReturnRefundedWhileTheServiceIsStoppedIsAppliedOnceAfterItStartsAgain(
 		t.Fatal("app did not stop")
 	}
 
-	testkit.Produce(t, brokers, first.Events.OrderTopic, "order-1", returnRefunded(t, "order-1", "ret-1", 200000))
+	testkit.Produce(t, brokers, first.Events.OrderTopic, "order-1", returnUndo(t, "order-1", "ret-1", 200000))
 	testkit.Produce(t, brokers, first.Events.OrderTopic, "order-2", orderPaidWithBreakdown(t, "order-2", "seller-1"))
 
 	r = start(t, paySettings(testkit.FreePort(t), url, brokers))

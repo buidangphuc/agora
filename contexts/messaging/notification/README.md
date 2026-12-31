@@ -66,8 +66,11 @@ title and body; the reader writes the words. The order notices below, `OrderShip
 
 Order-work notifications. In addition to `OrderShipped`, the `order.events` consumer turns these envelope
 types (`platform.order.v1.*`) into `ORDER` notifications: `OrderPlaced` (COD orders), `OrderPaidEvent`,
-`OrderPaymentReminder`, `OrderShipReminder` (to the seller, when the ship-by date passed), `OrderCancelled` (unpaid-order expiry, and an order whose seller was banned, in neutral words), `OrderCompleted`, `ReturnRequested` and
-`ReturnRefunded`, `ReturnSettledOutside` (asks the buyer whether the money came), `OrderRefundRecorded` (a refund outside a return, to the buyer). Low-stock state is kept durably per listing and compared with `LOW_STOCK_THRESHOLD`.
+`OrderPaymentReminder`, `OrderShipReminder` (to the seller, when the ship-by date passed), `OrderCompleted`, `ReturnChanged`
+(to the seller for a new return request), `UndoDecided` and `UndoProgressed` (asks the buyer whether the reported cash came).
+From `UndoDecided` the buyer hears of an accepted return or goodwill refund through the payment provider, of an expired or
+seller-unavailable cancel, and of cash that the seller owes him after a goodwill refund; the seller hears of that cash too when
+staff made the refund. The amounts are the money and the xu of the undo. Low-stock state is kept durably per listing and compared with `LOW_STOCK_THRESHOLD`.
 The payment deadline, the return deadline and the ship-by date of a new or late order in these bodies are formatted in `Asia/Ho_Chi_Minh`; the zone
 database is embedded in the binary (`time/tzdata`).
 

@@ -20,7 +20,7 @@ check() { # lang, symbol, path-pattern
     echo "FAIL $lang: $sym missing in $pat (${#files[@]} files matched)"; fail=1
   fi
 }
-order_syms="ConfirmReceipt CancelReason CompletedBy OrderPlaced OrderPaymentReminder OrderCompleted ReturnRequested"
+order_syms="ConfirmReceipt CancelReason CompletedBy OrderPlaced OrderPaymentReminder OrderCompleted"
 for lang_pat in "go:*/order/v1/*.go" "python:*/order/v1/*.py*" "jvm:*/order/v1/*" "ts:*/order/v1/*"; do
   lang="${lang_pat%%:*}"; pat="${lang_pat#*:}"
   for s in $order_syms; do check "$lang" "$s" "$pat"; done

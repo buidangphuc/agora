@@ -4,6 +4,8 @@ import (
 	"context"
 	"testing"
 
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
+
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
@@ -43,17 +45,6 @@ func (f settlementFixture) commissioned(t *testing.T, orderID string) store.Paym
 		t.Fatal(err)
 	}
 	return tx
-}
-
-func (f settlementFixture) refund(t *testing.T, paymentID, key string, amount int64) {
-	t.Helper()
-	_, err := f.st.settlement.ApplyRefund(context.Background(), store.RefundRequest{
-		PaymentID: paymentID, Key: key, Source: store.RefundSourceSellerOrAdmin, SourceID: key,
-		Requested: amount, Reason: "r", Mode: store.RefundStrict,
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
 }
 
 func getSettlement(ctx context.Context, f settlementFixture, orderID string) (*paymentv1.GetOrderSettlementResponse, error) {
@@ -311,5 +302,23 @@ func TestTheSettlementNamesTheXuTakenBack(t *testing.T) {
 	wantBreakdown(t, got, 100000, 5000, 2500, 30000, 47500, 500)
 	if got.GetXuClawback() != 20000 {
 		t.Errorf("xu_clawback = %d, want 20000", got.GetXuClawback())
+	}
+}
+
+func (f settlementFixture) refund(t *testing.T, paymentID, key string, amount int64) {
+	t.Helper()
+	ctx := context.Background()
+	tx, err := f.st.payments.GetTransaction(ctx, paymentID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	view, err := f.st.settlement.OrderSettlement(ctx, tx.OrderID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := storetest.Request(key, amount)
+	req.PaymentID, req.Key, req.Undo = paymentID, key, storetest.Sums(tx.Value(), tx.RefundedValue()+amount, view.Credited-tx.Value())
+	if _, err := f.st.settlement.ApplyRefund(ctx, req); err != nil {
+		t.Fatal(err)
 	}
 }

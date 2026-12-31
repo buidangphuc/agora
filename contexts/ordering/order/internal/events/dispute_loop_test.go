@@ -63,7 +63,7 @@ func TestDisputeRefundNoRemainderParkedByConsumer(t *testing.T) {
 	e := newLoopEnv(t)
 	d := newDEnv(t)
 	d.order("o-1", true)
-	d.ret("r-other", "o-1", 700000, store.ReturnStatusApproved)
+	d.ret("r-other", "o-1", orderTotal, store.ReturnStatusApproved)
 	d.ret("r-1", "o-1", 400000, store.ReturnStatusRejected)
 	value := buyerFavour("evt-1", "r-1", "o-1").raw(t)
 	testkit.Produce(t, e.brokers, e.s.Events.EngagementTopic, "d-1", value)

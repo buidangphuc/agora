@@ -67,11 +67,13 @@ a per-voucher advisory lock and is refused with `VOUCHER_REFUSAL_QUOTA_EXHAUSTED
 is at least `quota` (live = `reserved` and either order-bound or unexpired); `quota = 0` is unlimited and
 takes no quota lock. `BindReservation` makes a hold order-bound: it stops expiring by time and counts
 toward quota and the per-user limit until committed or released. `CommitReservation` and
-`ReleaseReservation` are each one transaction with a conditional `UPDATE ... WHERE status = 'reserved'`;
-`vouchers.used` moves by 1 only when commit changed a row (a repeat commit is `committed=true` with no
-second increment, commit of a released or unknown hold is `false`, commit accepts a bound hold at any age
-and refuses an unbound hold past `expires_at`, release works in both states and a committed hold is not
-releasable). Discount: percent =
+`ReleaseReservation` are each one transaction. `vouchers.used` rises by 1 only when a commit changed a
+row (a repeat commit is `committed=true` with no second increment, commit of a released or unknown hold is
+`false`, commit accepts a bound hold at any age and refuses an unbound hold past `expires_at`). A release
+locks the hold and frees it whether it was reserved or committed; a committed hold also lowers `used` by 1,
+which the database keeps at 0 or more. A release does not read the end date or the state of the voucher, so
+a voucher that comes back keeps its own end date and may be of no use. A repeat release is `released=true`
+and changes nothing, an unknown id is `released=false`. Discount: percent =
 `subtotal*value/100` capped by `max_discount` (when > 0); fixed = `value`; always clamped to
 `[0, subtotal]`.
 
@@ -116,9 +118,8 @@ nothing more; other shares are `AlreadyExists`.
   one `RETURN` lot of 30 days; xu of an expired `RETURN` lot are not renewed, and the history shows the return and the expiry.
 - Metrics: `promotion.xu_booked{kind}` counts every booked entry as a positive amount, `promotion.xu_stale_holds` the holds of open checkouts older
   than 30 minutes. Neither carries an id.
-- A refund of a paid order returns its xu part: `PaymentRefunded` on `payment.events` (group `promotion.payment`, dead letters on
-  `payment.events.promotion.dlq`). `store.Return` books each refund key once and never more than the hold still has, so a release and a
-  refund of one order pay once. `order` calls `ReturnXu` for the returns of cash orders, which `payment` does not know. An order without a hold is parked; a hold of an erased buyer is acknowledged without a booking.
+- `order` calls `ReturnXu` for the xu of every undo. `store.Return` books each refund key once and never more than the hold still has, so a release and a
+  refund of one order pay once. An order without a hold is refused; a hold of an erased buyer books nothing.
 - The erasure empties `user_id` in the holds and deletes their lots. A later release returns 0 and creates no account.
 - Closed holds are kept.
 

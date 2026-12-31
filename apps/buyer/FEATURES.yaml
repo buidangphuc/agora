@@ -10944,6 +10944,25 @@ features:
         - "edge/gateway/internal/edge/collector_contract_test.go::TestTrackAcceptsEveryBrowserBeaconWithEveryField"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: buyer.goodwill-refunds.goodwill-staff-cannot-answer-a-claim-that-nobody-asked-for
+    title: "Goodwill: Staff cannot answer a claim that nobody asked for"
+    persona: buyer
+    priority: P1
+    summary: "Goodwill: Staff cannot answer a claim that nobody asked for (change goodwill-refund)"
+    entry_route: "/account/orders"
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a row of kind REFUND_ONLY is shown to the buyer, the seller and staff"
+      - "Then each reads \"Hoàn tiền thiện chí\", and no app offers to approve or to reject it"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/ReturnRequestSection.test.tsx::names a goodwill refund and offers only its cash steps"
+    notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
+
   - id: frontend-ai-interaction-events.a-reply-with-product-cards-reports-shown-once
     title: "A reply with product cards reports shown once"
     persona: buyer
@@ -12128,6 +12147,30 @@ features:
     tags: [buyer, order, unit]
     status: not-testable
     notes: "VERIFIED BY `apps/buyer/src/features/order/domain/lifecycle.test.ts` `return offered when shipped or inside the window`; `apps/buyer/src/features/order/OrderDetailView.test.tsx` `return action and window text inside the window`. Not producible end to end through the browser (unit level)."
+
+  - id: frontend.olc-a-goodwill-refund-keeps-the-return-request
+    title: "Order lifecycle: a goodwill refund keeps the return request"
+    persona: buyer
+    priority: P1
+    summary: "Order lifecycle: a goodwill refund keeps the return request (change goodwill-refund)"
+    entry_route: "/account/orders/{id}"
+    services: [buyer]
+    acceptance:
+      - "When orders of 50000 inside their window have 20000 or 50000 given back as goodwill refunds, on a cash order with a return row and on an order paid online without one"
+      - "Then after 20000 \"Yêu cầu trả hàng\" is offered for 30000 in the header and in the returns tab, and after 50000 nothing is offered"
+    tags: [goodwill-refund]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/OrderActionButtons.test.tsx::still offers a return for what a goodwill refund left"
+        - "apps/buyer/src/features/order/OrderActionButtons.test.tsx::offers no return when a goodwill refund left nothing"
+        - "apps/buyer/src/features/order/ReturnRequestSection.test.tsx::offers a return below goodwill refunds, limited to what is left"
+        - "apps/buyer/src/features/order/OrderActionButtons.test.tsx::limits an online order to what a goodwill refund left without a row"
+        - "apps/buyer/src/features/order/OrderActionButtons.test.tsx::offers no return on an online order given back in full"
+        - "apps/buyer/src/features/order/ReturnRequestSection.test.tsx::limits an online order to what a goodwill refund left without a row"
+        - "apps/buyer/src/features/order/ReturnRequestSection.test.tsx::offers no return on an online order given back in full"
+        - "apps/buyer/src/features/order/OrderDetailView.test.tsx::offers no return on a shipped order given back in full"
+    notes: "goodwill-refund (order-lifecycle-ui): VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.olc-a-return-is-not-offered-on-a-paid-order
     title: "Order lifecycle: a return is not offered on a paid order"

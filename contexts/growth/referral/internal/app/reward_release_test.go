@@ -72,6 +72,11 @@ func TestAppReleasesADueRewardWithinTwiceTheInterval(t *testing.T) {
 			&orderv1.OrderCompleted{OrderId: order, BuyerId: buyer, SellerId: "s1", TotalAmount: 500000, CompletedAt: timestamppb.Now(), ReturnWindowEndsAt: timestamppb.New(windowEnd)}))
 	}
 
+	closed := func(order string) {
+		testkit.Produce(t, brokers, "order.events", order, envelopeBytes(t, "rc-"+order, "platform.order.v1.OrderReturnsClosed",
+			&orderv1.OrderReturnsClosed{OrderId: order, SellerId: "s1", ClosedAt: timestamppb.Now()}))
+	}
+
 	register("bob")
 	due := time.Now().Add(8 * time.Second)
 	complete("o1", "bob", due)
@@ -80,7 +85,14 @@ func TestAppReleasesADueRewardWithinTwiceTheInterval(t *testing.T) {
 		t.Fatalf("released = %d xu inside the return window, want 0", got.GetReleasedXu())
 	}
 
-	testkit.Eventually(t, time.Until(due)+5*interval, func() bool { return summary().GetReleasedXu() == 10000 })
+	time.Sleep(time.Until(due) + interval)
+	if got := summary(); got.GetReleasedXu() != 0 {
+		t.Fatalf("released = %d xu of an order that is not closed, want 0", got.GetReleasedXu())
+	}
+	closedAt := time.Now()
+	closed("o1")
+
+	testkit.Eventually(t, 30*time.Second, func() bool { return summary().GetReleasedXu() == 10000 })
 	if got := summary(); got.GetPendingXu() != 0 || got.GetRewardsTotal() != 10000 {
 		t.Errorf("summary = %v, want 0 pending and 10000 in total", got)
 	}
@@ -94,6 +106,7 @@ func TestAppReleasesADueRewardWithinTwiceTheInterval(t *testing.T) {
 
 	register("carol")
 	complete("o2", "carol", time.Now())
+	closed("o2")
 	testkit.Eventually(t, 30*time.Second, func() bool { return summary().GetReleasedXu() == 20000 })
 	got := releasedRewards(t, brokers, 4)
 	if len(got["bob"]) != 1 {
@@ -103,7 +116,7 @@ func TestAppReleasesADueRewardWithinTwiceTheInterval(t *testing.T) {
 	if ev.GetReferrerId() != "alice" || ev.GetAmountXu() != 10000 || ev.GetRewardId() != list.GetRewards()[0].GetId() {
 		t.Errorf("event = %v, want the 10000 xu reward of alice", ev)
 	}
-	if late := ev.GetReleasedAt().AsTime().Sub(due); late < 0 || late > 2*interval {
-		t.Errorf("released %v after the window, want between 0 and %v", late, 2*interval)
+	if late := ev.GetReleasedAt().AsTime().Sub(closedAt); late < 0 || late > 2*interval {
+		t.Errorf("released %v after the closing, want between 0 and %v", late, 2*interval)
 	}
 }

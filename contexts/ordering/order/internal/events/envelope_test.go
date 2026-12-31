@@ -350,79 +350,6 @@ func TestPaymentReminderEventIDIsDeterministicPerOrder(t *testing.T) {
 }
 
 // Scenario: The event envelope contract is unchanged
-func TestBuildReturnRefundedOutboxRow(t *testing.T) {
-	at := time.Date(2026, 10, 8, 9, 30, 0, 0, time.FixedZone("ICT", 7*3600))
-	ret := store.OrderReturn{
-		ID: "ret-1", OrderID: "ord-1", BuyerID: "buyer-1", SellerID: "seller-1",
-		Reason: "broken", RefundAmount: 200000, Status: store.ReturnStatusRefundDecided, UpdatedAt: at,
-	}
-	refund := store.ReturnRefund{Return: ret, Currency: "VND"}
-
-	row, err := events.BuildReturnRefundedOutboxRow(refund)
-	require.NoError(t, err)
-	assert.Equal(t, events.ReturnRefundedEventID("ret-1"), row.EventID)
-	assert.Equal(t, "Order", row.AggregateType)
-	assert.Equal(t, "ord-1", row.AggregateID, "key = order id")
-	assert.Equal(t, events.ReturnRefundedEventType, row.EventType)
-
-	var ev orderv1.ReturnRefunded
-	env := decodeEnvelope(t, row.Payload, &ev)
-	assert.Equal(t, "platform.order.v1.ReturnRefunded", env.GetType())
-	assert.Equal(t, row.EventID, env.GetEventId())
-	assert.True(t, env.GetOccurredAt().AsTime().Equal(at))
-	assert.Equal(t, "ret-1", ev.GetReturnId())
-	assert.Equal(t, "ord-1", ev.GetOrderId())
-	assert.Equal(t, "buyer-1", ev.GetBuyerId())
-	assert.Equal(t, "seller-1", ev.GetSellerId())
-	assert.Equal(t, int64(200000), ev.GetRefundAmount())
-	assert.Equal(t, "VND", ev.GetCurrency())
-	assert.True(t, ev.GetRefundedAt().AsTime().Equal(at))
-
-	again, err := events.BuildReturnRefundedOutboxRow(refund)
-	require.NoError(t, err)
-	assert.Equal(t, row.EventID, again.EventID)
-	other, err := events.BuildReturnRefundedOutboxRow(store.ReturnRefund{Return: store.OrderReturn{ID: "ret-2", OrderID: "ord-1"}, Currency: "VND"})
-	require.NoError(t, err)
-	assert.NotEqual(t, row.EventID, other.EventID)
-	assert.NotEqual(t, events.OrderCancelledEventID("ret-1"), row.EventID)
-	assert.NotEqual(t, events.OrderShippedEventID("ret-1"), row.EventID)
-}
-
-// Scenario: Order receipt: Return on a shipped order is accepted and announced
-func TestBuildReturnRequestedOutboxRow(t *testing.T) {
-	at := time.Date(2026, 10, 8, 9, 30, 0, 0, time.FixedZone("ICT", 7*3600))
-	ret := store.OrderReturn{
-		ID: "ret-1", OrderID: "ord-1", BuyerID: "buyer-1", SellerID: "seller-1",
-		Reason: "broken", RefundAmount: 200000, Status: store.ReturnStatusPending, CreatedAt: at,
-	}
-
-	row, err := events.BuildReturnRequestedOutboxRow(ret, "VND")
-	require.NoError(t, err)
-	assert.Equal(t, "return-requested:ret-1", events.ReturnRequestedEventID("ret-1"))
-	assert.Equal(t, events.ReturnRequestedEventID("ret-1"), row.EventID)
-	assert.Equal(t, "platform.order.v1.ReturnRequested", events.ReturnRequestedEventType)
-	assert.Equal(t, events.ReturnRequestedEventType, row.EventType)
-	assert.Equal(t, "Order", row.AggregateType)
-	assert.Equal(t, "ord-1", row.AggregateID, "key = order id")
-
-	var ev orderv1.ReturnRequested
-	env := decodeEnvelope(t, row.Payload, &ev)
-	assert.Equal(t, events.ReturnRequestedEventType, env.GetType())
-	assert.Equal(t, row.EventID, env.GetEventId())
-	assert.Equal(t, "ret-1", ev.GetReturnId())
-	assert.Equal(t, "ord-1", ev.GetOrderId())
-	assert.Equal(t, "buyer-1", ev.GetBuyerId())
-	assert.Equal(t, "seller-1", ev.GetSellerId())
-	assert.Equal(t, int64(200000), ev.GetRefundAmount())
-	assert.Equal(t, "VND", ev.GetCurrency())
-	assert.True(t, ev.GetRequestedAt().AsTime().Equal(at))
-
-	other, err := events.BuildReturnRequestedOutboxRow(store.OrderReturn{ID: "ret-2", OrderID: "ord-1"}, "VND")
-	require.NoError(t, err)
-	assert.NotEqual(t, row.EventID, other.EventID)
-}
-
-// Scenario: The event envelope contract is unchanged
 func TestBuildShippedOutboxRow(t *testing.T) {
 	at := time.Date(2026, 10, 8, 9, 30, 0, 0, time.UTC)
 	row, err := events.BuildShippedOutboxRow(store.Shipment{
@@ -445,25 +372,4 @@ func TestBuildShippedOutboxRow(t *testing.T) {
 	assert.Equal(t, "GHN", ev.GetCarrier())
 	assert.Equal(t, "GHN-123", ev.GetTrackingCode())
 	assert.True(t, at.Equal(ev.GetShippedAt().AsTime()))
-}
-
-func TestSettledOutsideEnvelopeMatchesContract(t *testing.T) {
-	settledAt := time.Date(2026, 12, 25, 8, 0, 0, 0, time.UTC)
-	row, err := events.BuildReturnSettledOutsideOutboxRow(store.OrderReturn{
-		ID: "ret-1", OrderID: "ord-1", BuyerID: "b-1", SellerID: "s-1", Reason: "hỏng", RefundAmount: 120000,
-		Status: store.ReturnStatusRefundDecided, Undo: &store.Undo{CashReportedAt: &settledAt},
-	}, "VND")
-	require.NoError(t, err)
-	var ev orderv1.ReturnSettledOutside
-	env := decodeEnvelope(t, row.Payload, &ev)
-	assert.Equal(t, "platform.order.v1.ReturnSettledOutside", env.GetType())
-	assert.Equal(t, events.ReturnSettledOutsideEventID("ret-1"), env.GetEventId(), "event id is stable per return")
-	assert.Equal(t, "ord-1", row.AggregateID)
-	assert.Equal(t, "ret-1", ev.GetReturnId())
-	assert.Equal(t, "ord-1", ev.GetOrderId())
-	assert.Equal(t, "b-1", ev.GetBuyerId())
-	assert.Equal(t, "s-1", ev.GetSellerId())
-	assert.Equal(t, int64(120000), ev.GetRefundAmount())
-	assert.True(t, settledAt.Equal(ev.GetSettledAt().AsTime()))
-	assert.True(t, settledAt.Equal(env.GetOccurredAt().AsTime()))
 }

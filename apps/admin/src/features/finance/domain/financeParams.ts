@@ -63,14 +63,14 @@ export function isRefundId(id: string): boolean {
   return REFUND_ID.test(id);
 }
 
-export function isRefundAmount(amount: number): boolean {
-  return Number.isSafeInteger(amount) && amount > 0;
-}
-
 export function refundReasonError(reason: string): string | null {
   const length = [...reason.trim()].length;
   if (length === 0) return "Vui lòng nhập lý do hoàn tiền.";
   return length > REFUND_REASON_MAX
     ? `Lý do hoàn tiền tối đa ${REFUND_REASON_MAX} ký tự.`
     : null;
+}
+
+export function isRefundPart(amount: number): boolean {
+  return Number.isSafeInteger(amount) && amount >= 0;
 }

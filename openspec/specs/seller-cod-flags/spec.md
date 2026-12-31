@@ -9,7 +9,7 @@ When a seller with an unusual share of cash-on-delivery refunds gets a flag, and
 
 When a seller reports the cash of a return as paid (`ReportCashPaid`), `order` SHALL count, in the same transaction, the seller's settled and delivered orders since the start of the
 window. The window SHALL start at the later of now minus `COD_REFUND_FLAG_WINDOW` and the seller's last resolved flag. Settled orders are the distinct
-orders with an undo whose cash was reported as paid after that start. Delivered orders are the distinct cash-on-delivery orders completed after it, plus the
+orders with the undo of a return, or of a goodwill refund that the seller decided, whose cash was reported as paid after that start. A goodwill refund that staff decided SHALL NOT count. Delivered orders are the distinct cash-on-delivery orders completed after it, plus the
 settled orders not among them. With at least `COD_REFUND_FLAG_MIN` settled orders and a share above `COD_REFUND_FLAG_PERCENT` percent it SHALL create the
 seller's OPEN flag, or refresh the counts of the one that exists. A seller SHALL have at most one OPEN flag. Settlements of one seller SHALL be
 serialised. No penalty SHALL be automatic, and an online refund SHALL NOT count.
@@ -43,6 +43,16 @@ serialised. No penalty SHALL be automatic, and an online refund SHALL NOT count.
 - **WHEN** an admin dismissed the flag and the seller settles one more order
 - **THEN** no new flag exists
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/cod_flags_test.go` `TestAResolvedFlagRestartsTheCount`
+
+#### Scenario: Goodwill: A goodwill refund by staff does not raise the flag
+- **WHEN** a seller reports the cash of five goodwill refunds that staff decided for five delivered cash orders
+- **THEN** no flag exists, and none of them is listed with a flag that is raised later
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/cod_flags_test.go` `TestAGoodwillRefundByStaffDoesNotRaiseTheFlag`
+
+#### Scenario: Goodwill: Goodwill refunds of the seller raise the flag
+- **WHEN** a seller decides goodwill refunds for the whole of five delivered cash orders himself and reports their cash
+- **THEN** one OPEN flag with the counts 5 and 5 exists and lists the five
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/cod_flags_test.go` `TestGoodwillRefundsOfTheSellerRaiseTheFlag`
 
 ### Requirement: Only an admin reads and resolves the flags
 

@@ -1,0 +1,49 @@
+{
+  "envelope": {
+    "eventId": "undo-decided:cancel:order-2",
+    "type": "platform.order.v1.UndoDecided",
+    "occurredAt": "2026-12-04T09:30:00Z"
+  },
+  "payload": {
+    "undoId": "cancel:order-2",
+    "orderId": "order-2",
+    "buyerId": "buyer-1",
+    "sellerId": "seller-1",
+    "seq": 1,
+    "kind": "UNDO_KIND_CANCEL",
+    "actor": "UNDO_ACTOR_SYSTEM",
+    "channel": "UNDO_CHANNEL_NONE",
+    "cancelReason": "CANCEL_REASON_PAYMENT_EXPIRED",
+    "value": "300000",
+    "goodsValue": "270000",
+    "shippingValue": "30000",
+    "money": "300000",
+    "platformVoucher": "10000",
+    "currency": "VND",
+    "decidedAt": "2026-12-04T09:30:00Z",
+    "orderValue": "300000",
+    "goodsPaid": "270000",
+    "goodsUndone": "270000",
+    "shippingUndone": "30000",
+    "platformVoucherUndone": "10000",
+    "allGoodsUndone": true,
+    "borneBy": "UNDO_BEARER_SELLER",
+    "orderItems": [
+      {
+        "listingId": "listing-1",
+        "variantId": "variant-1",
+        "sellerId": "seller-1",
+        "quantity": 2,
+        "unitPrice": "100000",
+        "currency": "VND"
+      },
+      {
+        "listingId": "listing-2",
+        "sellerId": "seller-1",
+        "quantity": 1,
+        "unitPrice": "100000",
+        "currency": "VND"
+      }
+    ]
+  }
+}

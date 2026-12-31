@@ -9,7 +9,8 @@ import (
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/store"
 )
 
-func TestThePurgeOfShareLinksCanUseItsPartialIndexInAGenericPlan(t *testing.T) {
+func requireIndexInGenericPlan(t *testing.T, sql, index string) {
+	t.Helper()
 	ctx := t.Context()
 	conn, err := pgx.Connect(ctx, migratedURL(t))
 	if err != nil {
@@ -19,7 +20,7 @@ func TestThePurgeOfShareLinksCanUseItsPartialIndexInAGenericPlan(t *testing.T) {
 	if _, err := conn.Exec(ctx, "SET enable_seqscan = off"); err != nil {
 		t.Fatalf("disable seqscan: %v", err)
 	}
-	results, err := conn.PgConn().Exec(ctx, "EXPLAIN (GENERIC_PLAN) "+store.PurgeUnusedShareLinksSQL()).ReadAll()
+	results, err := conn.PgConn().Exec(ctx, "EXPLAIN (GENERIC_PLAN) "+sql).ReadAll()
 	if err != nil {
 		t.Fatalf("explain: %v", err)
 	}
@@ -28,7 +29,15 @@ func TestThePurgeOfShareLinksCanUseItsPartialIndexInAGenericPlan(t *testing.T) {
 		plan.Write(row[0])
 		plan.WriteByte('\n')
 	}
-	if !strings.Contains(plan.String(), "idx_share_links_unowned") {
-		t.Errorf("the purge does not use idx_share_links_unowned:\n%s", plan.String())
+	if !strings.Contains(plan.String(), index) {
+		t.Errorf("the statement does not use %s:\n%s", index, plan.String())
 	}
+}
+
+func TestThePurgeOfShareLinksCanUseItsPartialIndexInAGenericPlan(t *testing.T) {
+	requireIndexInGenericPlan(t, store.PurgeUnusedShareLinksSQL(), "idx_share_links_unowned")
+}
+
+func TestTheReleaseSweepCanUseItsIndexInAGenericPlan(t *testing.T) {
+	requireIndexInGenericPlan(t, store.ReleaseDueSQL(), "idx_referral_rewards_status_closed")
 }

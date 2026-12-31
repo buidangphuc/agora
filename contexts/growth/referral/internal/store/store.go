@@ -62,6 +62,8 @@ type Reward struct {
 	CreatedAt  time.Time
 	ReleaseAt  time.Time
 	ReleasedAt *time.Time
+
+	ReturnsClosedAt *time.Time
 }
 
 type HeldReward struct {
@@ -116,10 +118,12 @@ type OrderCompletedInput struct {
 	LifetimeCap int
 }
 
-type ReturnRequestedInput struct {
-	EventID string
-	OrderID string
-	At      time.Time
+type ReturnsClosedInput struct {
+	EventID        string
+	OrderID        string
+	ClosedAt       time.Time
+	AllGoodsUndone bool
+	At             time.Time
 }
 
 type ReleaseInput struct {
@@ -151,7 +155,7 @@ type ReferralRepository interface {
 	GetRewardByOrder(ctx context.Context, orderID string) (Reward, error)
 	ApplyUserRegistered(ctx context.Context, in UserRegisteredInput) error
 	ApplyOrderCompleted(ctx context.Context, in OrderCompletedInput) error
-	ApplyReturnRequested(ctx context.Context, in ReturnRequestedInput) error
+	ApplyReturnsClosed(ctx context.Context, in ReturnsClosedInput) error
 	Redeem(ctx context.Context, in RedeemInput) error
 	ReleaseDue(ctx context.Context, in ReleaseInput) (int, error)
 	ListHeldRewards(ctx context.Context, status string, limit, offset int) ([]HeldReward, int64, error)

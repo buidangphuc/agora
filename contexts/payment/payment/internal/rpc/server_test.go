@@ -124,31 +124,6 @@ func TestPaymentFlow_Success(t *testing.T) {
 	if mockOrder.orders["order-123"].Status != orderv1.OrderStatus_ORDER_STATUS_PENDING {
 		t.Fatalf("want order to remain PENDING (no sync call), got %v", mockOrder.orders["order-123"].Status)
 	}
-
-	// 5. Refund Payment: a seller/admin action, so the buyer is refused and the
-	// order's seller succeeds.
-	if _, err := client.RefundPayment(ctx, &paymentv1.RefundPaymentRequest{
-		PaymentId: tx.GetId(), RefundId: "buyer-R1", Amount: 250000, Reason: "buyer self-refund",
-	}); status.Code(err) != codes.PermissionDenied {
-		t.Fatalf("buyer refund: want PermissionDenied, got %v", err)
-	}
-	sellerCtx, sellerCancel := clientCtx(t, "seller-1")
-	defer sellerCancel()
-	refundResp, err := client.RefundPayment(sellerCtx, &paymentv1.RefundPaymentRequest{
-		PaymentId: tx.GetId(),
-		RefundId:  "R1",
-		Amount:    250000,
-		Reason:    "Product returned",
-	})
-	if err != nil {
-		t.Fatalf("RefundPayment: %v", err)
-	}
-	if !refundResp.GetSuccess() {
-		t.Fatalf("expected refund success true")
-	}
-	if refundResp.GetTransaction().GetStatus() != paymentv1.PaymentStatus_PAYMENT_STATUS_REFUNDED {
-		t.Fatalf("want status REFUNDED, got %v", refundResp.GetTransaction().GetStatus())
-	}
 }
 
 func TestPaymentFlow_SimulateFailure(t *testing.T) {
@@ -362,9 +337,6 @@ func TestServerRejectsGatewayAnonymous(t *testing.T) {
 		"no principal": {},
 	} {
 		ctx := metadata.NewOutgoingContext(context.Background(), md)
-		if _, err := client.RefundPayment(ctx, &paymentv1.RefundPaymentRequest{PaymentId: "p", RefundId: "r", Amount: 1}); status.Code(err) != codes.Unauthenticated {
-			t.Fatalf("%s: RefundPayment: %v", name, err)
-		}
 		if _, err := client.GetSellerWallet(ctx, &paymentv1.GetSellerWalletRequest{}); status.Code(err) != codes.Unauthenticated {
 			t.Fatalf("%s: GetSellerWallet: %v", name, err)
 		}

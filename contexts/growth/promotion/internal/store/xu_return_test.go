@@ -103,3 +103,22 @@ func TestARefundBringsExpiredXuBackOnceForThirtyDays(t *testing.T) {
 	requireXuBalance(t, repo, "u1", later.AddDate(0, 0, 32), 0)
 	requireXuBooksBalanced(t, pool)
 }
+
+func TestAReturnGivesItsXuOnce(t *testing.T) {
+	pool := newTestPool(t)
+	repo := newXu(pool)
+	mustBookXu(t, pool, "u1", "rw-1", 40000, xuNow)
+	boundXu(t, repo, "o1", 40000)
+	for _, key := range []string{"return:r1", "return:r2"} {
+		for _, want := range []int64{20000, 0} {
+			if got := mustReturnXu(t, repo, "o1", key, 20000, xuNow); got != want {
+				t.Errorf("%s returned %d xu, want %d", key, got, want)
+			}
+		}
+	}
+	requireXuBalance(t, repo, "u1", xuNow, 40000)
+	if n := xuNumber(t, pool, `SELECT count(*) FROM xu_returns WHERE order_id = 'o1'`); n != 2 {
+		t.Errorf("%d return entries, want one per key", n)
+	}
+	requireXuBooksBalanced(t, pool)
+}

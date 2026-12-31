@@ -254,6 +254,11 @@ service OrderService {
   rpc ReportCashPaid(ReportCashPaidRequest) returns (ReportCashPaidResponse);
   rpc ConfirmCashReceived(ConfirmCashReceivedRequest) returns (ConfirmCashReceivedResponse);
   rpc CloseCashClaim(CloseCashClaimRequest) returns (CloseCashClaimResponse);
+  // CreateGoodwillRefund gives back a part of an order without a request of the buyer. Allowed for the seller of the order and
+  // for a user with payment.refund, whose call is audited first. The caller chooses refund_id: a repeat with the same order, amounts and
+  // bearer answers the stored refund, any other use of the id is ALREADY_EXISTS. FAILED_PRECONDITION with reason ORDER_NOT_REFUNDABLE,
+  // REFUND_ABOVE_REST (metadata goods_left, shipping_left), CANCEL_ORDER_INSTEAD or BEARER_NOT_AVAILABLE.
+  rpc CreateGoodwillRefund(CreateGoodwillRefundRequest) returns (CreateGoodwillRefundResponse);
 
   // Shipment & Logistics Tracking
   rpc CreateShipment(CreateShipmentRequest) returns (CreateShipmentResponse);
@@ -455,6 +460,7 @@ message ValuedReturn {
 message RefundedReturn {
   string return_id = 1;
   int64 refund_amount = 2;
+  string undo_id = 3; // the refund key. return_id is empty for a goodwill refund
 }
 
 message GetUserObligationsRequest {
@@ -532,10 +538,17 @@ enum ReturnDecision {
   RETURN_DECISION_REFUND_NOW = 3;
 }
 
+enum ReturnKind {
+  RETURN_KIND_UNSPECIFIED = 0;
+  RETURN_KIND_GOODS = 1;       // the buyer sends goods back
+  RETURN_KIND_REFUND_ONLY = 2; // money without goods; until buyers can ask for it, only a goodwill refund of a cash order writes one
+}
+
 enum UndoKind {
   UNDO_KIND_UNSPECIFIED = 0;
   UNDO_KIND_CANCEL = 1;
   UNDO_KIND_RETURN = 2;
+  UNDO_KIND_GOODWILL = 3;    // the seller or staff gave money back without a request
 }
 
 enum UndoActor {
@@ -553,6 +566,12 @@ enum UndoChannel {
   UNDO_CHANNEL_PROVIDER = 1;    // payment sends the money back
   UNDO_CHANNEL_SELLER_CASH = 2; // the seller gives the buyer cash
   UNDO_CHANNEL_NONE = 3;        // the money was never collected
+}
+
+enum UndoBearer {
+  UNDO_BEARER_UNSPECIFIED = 0;
+  UNDO_BEARER_SELLER = 1;
+  UNDO_BEARER_AGORA = 2;     // refused until payment can compensate the seller
 }
 
 enum UndoMoneyState {
@@ -606,6 +625,7 @@ message OrderReturn {
   // The reason code of the request. reason stays the note of the buyer.
   ReturnReason reason_code = 16;
   UndoMoneyState money_state = 17; // The cash of a decided return of an order never paid online; UNSPECIFIED otherwise.
+  ReturnKind kind = 18; // what the return is about; REFUND_ONLY has no goods
 }
 
 message CreateReturnRequestRequest {
@@ -660,6 +680,23 @@ message CloseCashClaimRequest {
 
 message CloseCashClaimResponse {
   OrderReturn return_request = 1;
+}
+
+message CreateGoodwillRefundRequest {
+  string order_id = 1;
+  string refund_id = 2;       // 1 to 64 characters of [A-Za-z0-9._:-]
+  int64 goods_amount = 3;     // order value: money plus xu; integer VND
+  int64 shipping_amount = 4;  // the sum of both is above 0, neither is negative
+  string note = 5;            // 1 to 200 characters, kept with the refund
+  UndoBearer borne_by = 6;    // UNSPECIFIED means SELLER
+}
+
+message CreateGoodwillRefundResponse {
+  string undo_id = 1;         // rpc:<refund_id>
+  int64 money = 2;
+  int64 xu = 3;
+  UndoChannel channel = 4;
+  string return_id = 5;       // set when the seller owes the money in cash
 }
 
 // ── Shipment Tracking Model ──
@@ -814,7 +851,7 @@ message Order {
   int64 platform_discount_amount = 27;
   // Xu used on this order, 1 xu for 1 dong; not part of discount_amount.
   int64 xu_amount = 28;
-  // Order value (money plus xu) refunded by the seller or an admin outside a return or a cancel.
+  // The value of the goodwill refunds of the order.
   int64 direct_refunded_amount = 29;
   string shop_id = 30;
   // Province the order was sent from; unset on orders placed before it was stored.
@@ -1005,71 +1042,6 @@ message OrderPaidEvent {
   int64 xu_amount = 13;
 }
 
-// ReturnRefunded is emitted (via the outbox, to order.events) in the same transaction
-// as the compare-and-set that moves a return from APPROVED to REFUND_DECIDED; only orders
-// paid online can get there. refund_amount is the server-side return amount, in order value (money plus xu).
-// payment refunds it once, keyed by return_id. The event id is stable per return.
-message ReturnRefunded {
-  string return_id = 1;
-  string order_id = 2;
-  string buyer_id = 3;
-  string seller_id = 4;
-  int64 refund_amount = 5;
-  string currency = 6;
-  google.protobuf.Timestamp refunded_at = 7;
-  // items are the lines of the whole order, as in OrderPaidEvent; a return names no line.
-  repeated OrderLineItemFact items = 8;
-  // paid_at is the time of the sale.
-  google.protobuf.Timestamp paid_at = 9;
-  // goods_amount is what the buyer paid for the goods in money and xu, without shipping.
-  int64 goods_amount = 10;
-  // cumulative_refunded_amount is the sum of the refunded returns of the order, this one included, and its direct refunds.
-  int64 cumulative_refunded_amount = 11;
-  // The money and the xu of the whole order. payment splits the refund in this proportion.
-  int64 order_total_amount = 12;
-  int64 order_xu_amount = 13;
-}
-
-// OrderRefundRecorded is emitted (via the outbox, to order.events) in the same transaction that
-// records on the order a refund made by a seller or an admin directly on the payment, outside a
-// return or a cancel. The event id is stable per refund_key.
-message OrderRefundRecorded {
-  string refund_key = 1;
-  string order_id = 2;
-  string buyer_id = 3;
-  string seller_id = 4;
-  // refund_amount is the refunded order value: money plus xu.
-  int64 refund_amount = 5;
-  string currency = 6;
-  google.protobuf.Timestamp refunded_at = 7;
-  // items are the lines of the whole order, as in OrderPaidEvent; a refund names no line.
-  repeated OrderLineItemFact items = 8;
-  // paid_at is the time of the sale. Unset when the order was never recorded as paid.
-  google.protobuf.Timestamp paid_at = 9;
-  // goods_amount is what the buyer paid for the goods in money and xu, without shipping.
-  int64 goods_amount = 10;
-  // cumulative_refunded_amount is the sum of the settled returns and the direct refunds of the order, this one included.
-  int64 cumulative_refunded_amount = 11;
-  // no_sale is true when the order is cancelled or was never recorded as paid: the refund corrects no sale figure.
-  bool no_sale = 12;
-  // xu_amount is the part of refund_amount that went back as xu.
-  int64 xu_amount = 13;
-}
-
-// ReturnSettledOutside is emitted (via the outbox, to order.events) in the same transaction as
-// the seller's report that he paid the cash of a decided cash-on-delivery return. It
-// is the claim of the seller, not a refund: no money moves. The event id is stable per return.
-message ReturnSettledOutside {
-  string return_id = 1;
-  string order_id = 2;
-  string buyer_id = 3;
-  string seller_id = 4;
-  int64 refund_amount = 5;
-  google.protobuf.Timestamp settled_at = 6;
-  // The xu that Agora returns to the buyer for this return.
-  int64 xu_amount = 7;
-}
-
 // OrderCancelled is emitted (via the outbox, to order.events) in the same
 // transaction as the compare-and-set that cancels an order, so only a cancel that
 // won the claim produces it (CancelOrder and ForceFailSaga). previous_status is
@@ -1089,10 +1061,8 @@ message OrderCancelled {
   repeated OrderLineItemFact items = 9;
   // paid_at is the time of the sale. Unset when the order was never paid.
   google.protobuf.Timestamp paid_at = 10;
-  // goods_amount and refunded_amount are set only when something was refunded before the cancel: what the
-  // buyer paid for the goods in money and xu, without shipping, and what was refunded of both. The cancel then reverses only the rest of the sale.
-  int64 goods_amount = 11;
-  int64 refunded_amount = 12;
+  reserved 11, 12;
+  reserved "goods_amount", "refunded_amount";
   // Xu used on the order; not part of total_amount.
   int64 xu_amount = 13;
 }
@@ -1100,13 +1070,13 @@ message OrderCancelled {
 // One decision that takes back a sale, whole or in part. Its amounts never change. Topic order.events, key order id,
 // event id "undo-decided:<undo_id>". value = money + xu = goods_value + shipping_value. Integer VND, 1 xu = 1 VND.
 message UndoDecided {
-  string undo_id = 1; // cancel:<order_id> or return:<return_id>: the refund key of payment
+  string undo_id = 1; // cancel:<order_id>, return:<return_id> or rpc:<refund_id>
   string order_id = 2;
   string buyer_id = 3;
   string seller_id = 4;
   int32 seq = 5; // 1, 2, 3 per order
   UndoKind kind = 6;
-  string return_id = 7; // set for RETURN
+  string return_id = 7; // set for RETURN, and for GOODWILL with channel SELLER_CASH
   UndoActor actor = 8;
   UndoChannel channel = 9;
   CancelReason cancel_reason = 10; // set for CANCEL
@@ -1122,13 +1092,14 @@ message UndoDecided {
   google.protobuf.Timestamp decided_at = 20;
   int64 order_value = 21;             // money + xu of the whole order
   int64 goods_paid = 22;              // the part of order_value that paid goods
-  int64 goods_undone = 23;            // sums over the order, this undo and earlier direct refunds included
+  int64 goods_undone = 23;            // sums over the order, this undo and earlier goodwill refunds included
   int64 shipping_undone = 24;
   int64 platform_voucher_undone = 25;
-  bool all_goods_undone = 26;
+  bool all_goods_undone = 26; // false for a goodwill refund when vouchers paid all goods: the buyer keeps them
   google.protobuf.Timestamp sale_paid_at = 27; // unset when the order was never paid online
-  int64 asked_value = 28;                      // what the claim asked for; 0 for CANCEL. value is lower after a direct refund
+  int64 asked_value = 28;                      // what the claim asked for; 0 for CANCEL, equal to value for GOODWILL. value is lower when an earlier undo took a part
   repeated OrderLineItemFact order_items = 29; // the lines of the whole order, as in OrderPaidEvent
+  UndoBearer borne_by = 30;
 }
 
 // OrderShipped is emitted (via the outbox, to order.events) when a seller creates
@@ -1209,18 +1180,6 @@ message OrderCompleted {
   int64 platform_discount_amount = 11;
 }
 
-// CodPlatformShareReversed is emitted once per return (via the outbox, to order.events) in the same
-// transaction that decides the refund of a return of an order that was never paid online: by the seller
-// or staff, by the sweep after the refund deadline, or by a ruling for the buyer. payment takes the sum back from the seller, before or after the order is completed.
-message CodPlatformShareReversed {
-  string return_id = 1;
-  string order_id = 2;
-  string seller_id = 3;
-  int64 xu_amount = 4;
-  int64 platform_discount_amount = 5;
-  google.protobuf.Timestamp reversed_at = 6;
-}
-
 // OrderReturnsClosed is emitted once per order (via the outbox, to order.events) by the
 // lifecycle sweep, when the order is completed, its return window has ended and no return
 // is open. payment holds the proceeds of the order until it arrives.
@@ -1228,18 +1187,39 @@ message OrderReturnsClosed {
   string order_id = 1;
   string seller_id = 2;
   google.protobuf.Timestamp closed_at = 3;
+  bool all_goods_undone = 4; // an undo of the order took back all its goods. Never derived from amounts: vouchers may have paid all goods
 }
 
-// ReturnRequested is emitted once per created return (via the outbox, to order.events);
-// the consumer dispatches on EventEnvelope.type.
-message ReturnRequested {
+// A return got a status, its first one included. Topic order.events, key order id, event id "return-changed:<return_id>:<status>",
+// where <status> is the lower-case word of the value. A return never gets a status twice.
+message ReturnChanged {
   string return_id = 1;
   string order_id = 2;
   string buyer_id = 3;
   string seller_id = 4;
-  int64 refund_amount = 5;
-  string currency = 6;
-  google.protobuf.Timestamp requested_at = 7;
+  ReturnStatus status = 5;
+  ReturnStatus previous_status = 6; // UNSPECIFIED for a new return
+  ReturnKind kind = 7;
+  UndoActor actor = 8;
+  ReturnReason reason_code = 9;     // UNSPECIFIED when the buyer sent none
+  int64 refund_amount = 10;         // what was asked for, in order value: money plus xu
+  int64 goods_amount = 11;
+  int64 shipping_amount = 12;
+  google.protobuf.Timestamp changed_at = 13;
+}
+
+// The cash of an undo moved. Topic order.events, key order id, event id "undo-progressed:<undo_id>:<money_state>".
+message UndoProgressed {
+  string undo_id = 1;
+  string order_id = 2;
+  string buyer_id = 3;
+  string seller_id = 4;
+  string return_id = 5;
+  UndoMoneyState money_state = 6;
+  UndoMoneyState previous_money_state = 7;
+  int64 money = 8;                  // the cash the seller owes or owed
+  int64 xu = 9;                     // the xu that Agora returned with the decision
+  google.protobuf.Timestamp changed_at = 10;
 }
 
 // A listing's sold count changed. Published on `order.events` (key = listing_id) as the

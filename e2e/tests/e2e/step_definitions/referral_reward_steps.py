@@ -4,12 +4,13 @@ import time
 
 from pytest_bdd import given, parsers, then, when
 
+from config.settings import get_settings
 from tests.e2e.support import oic_order_support as s
 from tests.e2e.support import order_lifecycle_support as ol
 from tests.e2e.support import prm_rma_support as rma
 from tests.e2e.support import referral_support as rf
 
-CONSUME_WAIT_S = 15.0
+CONSUME_WAIT_S = 60.0
 SELLER = "refseller"
 LISTING = "REFL"
 PRICE = 600000
@@ -76,13 +77,25 @@ def when_complete(oic, name: str) -> None:
     _complete_order(oic, name)
 
 
-@when(parsers.parse('"{name}" requests a return on that order'))
-def when_return(oic, name: str) -> None:
-    order_id = oic.data["ref_orders"][name][-1]
-    oic.data["ref_return"] = rma.request_return(
-        oic, oic.actors[name], order_id, None, "e2e referral return"
+@when(
+    parsers.parse(
+        '"{name}" returns that whole order, the shop refunds it in cash and "{same}" confirms the cash'
     )
-    s.ok(oic.data["ref_return"])
+)
+def when_return(oic, name: str, same: str) -> None:
+    window = get_settings().return_window_s
+    assert window < CONSUME_WAIT_S, (
+        f"RETURN_WINDOW is {window:.0f}s, not below the {CONSUME_WAIT_S:.0f}s this scenario waits: "
+        "the reward is voided only after it"
+    )
+    buyer, seller = oic.actors[name], oic.actors[SELLER]
+    order_id = oic.data["ref_orders"][name][-1]
+    asked = s.ok(rma.request_return(oic, buyer, order_id, None, "e2e referral return"))
+    return_id = asked["returnRequest"]["id"]
+    rma.approve(oic, seller, return_id)
+    s.ok(rma.decide_return(oic, seller, return_id, rma.REFUND_NOW))
+    s.ok(rma.report_cash_paid(oic, seller, return_id))
+    s.ok(rma.confirm_cash_received(oic, oic.actors[same], return_id))
 
 
 @given(parsers.parse('"{name}" shows pending_xu {pending:d} and released_xu {released:d}'))

@@ -73,8 +73,8 @@ written or the record is parked on the dead-letter topic `order.events.payment-s
 committed is processed after a restart. A redelivered or replayed `OrderPaidEvent` SHALL leave the ledger unchanged.
 A record that can never be applied SHALL be parked on the dead-letter topic without blocking later records. The
 consumer SHALL ignore every event type on `order.events` other than `OrderPaidEvent`, `OrderPlaced` of an order that
-needs no payment (see `xu-settlement`), `OrderCancelled` (see `seller-refund-deduction`) and `ReturnRefunded` (see
-`return-refund-settlement`).
+needs no payment (see `xu-settlement`), `OrderCompleted` (see `cod-platform-share`), `OrderReturnsClosed` (see
+`seller-payout-holdback`) and `UndoDecided` (see `undo-booking`).
 
 #### Scenario: Replaying a paid-order event does not credit again
 

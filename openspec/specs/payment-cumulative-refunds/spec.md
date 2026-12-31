@@ -7,51 +7,6 @@ admins what was refunded and by which refund.
 
 ## Requirements
 
-### Requirement: A payment can be refunded several times up to its amount
-
-`RefundPayment` SHALL accept a refund of a payment whose status is `PAID` or `PARTIALLY_REFUNDED` when the requested
-amount is positive and at most the refundable remainder (the payment amount minus its cumulative refunded amount).
-After an accepted refund, the payment's refunded amount SHALL grow by the refund's amount. Its status SHALL be
-`PARTIALLY_REFUNDED` while the refunded amount is below the payment amount and `REFUNDED` once they are equal.
-
-A refund of a `REFUNDED` payment, or one above the remainder, SHALL fail with `FAILED_PRECONDITION` and write nothing.
-The message for an amount above the remainder SHALL be `refund amount exceeds the refundable remainder`. The
-refunded amount SHALL never exceed the payment amount, including under concurrent refunds by any path (seller or
-staff calls, returns, cancellation).
-
-#### Scenario: Two partial refunds leave the payment partially refunded and then refunded
-
-- **WHEN** the seller of a paid order of 500000 refunds 200000 and then 300000 through the gateway, each with its own
-  refund id
-- **THEN** after the first refund the payment reads `PARTIALLY_REFUNDED` with a refunded amount of 200000
-- **AND** after the second it reads `REFUNDED` with a refunded amount of 500000
-
-#### Scenario: A refund above the remainder is refused and writes nothing
-
-- **WHEN** 200000 of a paid order of 500000 has been refunded and the seller refunds 300001 with a fresh refund id
-- **THEN** the call fails with `FAILED_PRECONDITION` and message `refund amount exceeds the refundable remainder`
-- **AND** the payment still reads `PARTIALLY_REFUNDED` with a refunded amount of 200000 and one refund
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/refund_test.go` `TestApplyRefund_AboveRemainderWritesNothing`
-
-#### Scenario: Two partial refunds racing near the cap cannot over-refund
-
-- **WHEN** 300000 of a credited payment of 500000 has been refunded and the seller sends two concurrent refunds of
-  150000 with different refund ids
-- **THEN** exactly one succeeds and the other fails with `FAILED_PRECONDITION`
-- **AND** the payment reads `PARTIALLY_REFUNDED` with a refunded amount of 450000
-- **AND** the seller has exactly two `REFUND_DEDUCTION` entries for the payment, -300000 and -150000
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/refund_test.go` `TestApplyRefund_ConcurrentNearTheCap`
-
-#### Scenario: Concurrent refunds with their own ids refund at most the payment amount
-
-- **WHEN** the seller of a credited payment of 500000 sends eight concurrent refunds of 125000, each with its own
-  refund id
-- **THEN** exactly four succeed and the other four fail with `FAILED_PRECONDITION`
-- **AND** the payment reads `REFUNDED` with a refunded amount of 500000 and four refunds
-- **AND** the seller has exactly four `REFUND_DEDUCTION` entries of -125000, each referencing one of the successful
-  refunds
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/refund_test.go` `TestApplyRefund_ConcurrentDistinctKeysCapAtAmount`
-
 ### Requirement: A refunded payment can never be paid again
 
 A payment that is `PARTIALLY_REFUNDED` or `REFUNDED` SHALL NOT be settled again by `ProcessMockPayment`, whether
@@ -67,56 +22,16 @@ unchanged. (Re-settling would reopen it to further refunds of money already retu
   again`
 - **AND** the payment still reads `PARTIALLY_REFUNDED` with a refunded amount of 200000
 
-### Requirement: Each refund is identified by its refund id and applied once
-
-`RefundPayment` SHALL require a `refund_id` of 1 to 64 characters drawn from letters, digits, `.`, `_`, `:` and `-`. A
-missing or invalid id SHALL fail with `INVALID_ARGUMENT` and write nothing.
-
-The refund id SHALL be the refund's idempotency key. A call that repeats a refund id already applied to the same
-payment with the same amount SHALL succeed, return the payment's current state and write nothing more. A refund id
-already used for a different payment or a different amount SHALL fail with `ALREADY_EXISTS` and write nothing.
-Concurrent calls with the same refund id SHALL apply the refund once.
-
-Refunds that `payment` applies on its own SHALL use ids derived from their source, so a redelivered fact maps to
-the same refund:
-
-- `return:<return_id>` for a return.
-- `cancel:<order_id>` for a cancellation.
-
-#### Scenario: Retrying a refund with the same refund id refunds once
-
-- **WHEN** the seller of a credited paid order of 500000 refunds 200000 with refund id R and then sends the same call
-  again
-- **THEN** both calls succeed
-- **AND** the payment reads `PARTIALLY_REFUNDED` with a refunded amount of 200000 and one refund
-- **AND** the seller has exactly one `REFUND_DEDUCTION` of -200000
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/refund_test.go` `TestApplyRefund_ReplayAndConflict`
-
-#### Scenario: Reusing a refund id for a different amount is refused
-
-- **WHEN** a refund of 200000 with refund id R was applied and the seller refunds 100000 of the same payment with
-  refund id R
-- **THEN** the call fails with `ALREADY_EXISTS`
-- **AND** the payment's refunded amount stays 200000
-- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/refund_rpc_test.go` `TestRefundPayment_ErrorCodes`
-
-#### Scenario: A refund without a refund id is refused
-
-- **WHEN** the seller of a paid order refunds 100000 without a refund id
-- **THEN** the call fails with `INVALID_ARGUMENT`
-- **AND** the payment reads `PAID` with no refund
-- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/refund_rpc_test.go` `TestRefundPayment_ErrorCodes`
-
 ### Requirement: The payment reports what was refunded and by which refund
 
-Every `PaymentTransaction` returned by `GetPayment` and `RefundPayment` SHALL carry its cumulative `refunded_amount`
+Every `PaymentTransaction` returned by `GetPayment` SHALL carry its cumulative `refunded_amount`
 and its refunds, oldest first. Each refund SHALL carry:
 
 - its id;
 - its source (`SELLER_OR_ADMIN`, `RETURN`, `ORDER_CANCEL` or `LEGACY`);
-- its source id: the refund id given by the caller, the return id, the order id, or the payment id;
+- its source id: the refund id of a goodwill refund, the return id, the order id, or the payment id;
 - the requested amount and the applied amount;
-- its reason;
+- its reason, one of the fixed words `goodwill`, `return_refunded` and `order_cancelled`;
 - its creation time.
 
 `ListLedgerEntries` SHALL carry each entry's reference: the payment id for an `ORDER_SETTLEMENT`, the refund id for a
@@ -124,12 +39,13 @@ and its refunds, oldest first. Each refund SHALL carry:
 
 #### Scenario: A partially refunded payment lists its refunds through the gateway
 
-- **WHEN** the seller of a paid order of 500000 refunds 200000 with refund id R1 and reason `damaged`, and 100000
+- **WHEN** the seller of a paid order of 500000 gives back 200000 with refund id R1, and 100000
   with refund id R2
 - **THEN** the buyer's `GetPayment` through the gateway reads `PARTIALLY_REFUNDED` with a refunded amount of 300000
 - **AND** it lists two refunds in that order, each with source `SELLER_OR_ADMIN`, source ids R1 and R2, and requested
   and applied amounts of 200000 and 100000
-- **AND** the first refund has reason `damaged`
+- **AND** each has the reason `goodwill`, and no note of a person is in the answer
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/payment_refunds_test.go` `TestAPaymentListsItsRefundsWithFixedReasons`
 
 #### Scenario: The seller's ledger entries name the refund each deduction belongs to
 
@@ -151,13 +67,13 @@ Every other caller SHALL get `PERMISSION_DENIED`.
 
 - **WHEN** the seller of a paid order calls `GetPayment` with the order id through the gateway
 - **THEN** the call returns the order's payment with its status, refunded amount and refunds
-- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/refund_rpc_test.go` `TestGetPayment_ReadersAndWireRefunds`
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/payment_refunds_test.go` `TestAPaymentListsItsRefundsWithFixedReasons`
 
 #### Scenario: Another seller cannot read the payment of an order
 
 - **WHEN** a seller who does not sell the order calls `GetPayment` with that order's id through the gateway
 - **THEN** the call fails with `PERMISSION_DENIED`
-- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/refund_rpc_test.go` `TestGetPayment_ReadersAndWireRefunds`
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/payment_refunds_test.go` `TestAPaymentListsItsRefundsWithFixedReasons`
 
 ### Requirement: A refund goes back through the provider that took the money
 
@@ -221,34 +137,55 @@ Only a FAILED refund SHALL be decided. Recording a payment by hand SHALL need a 
 - **THEN** the call fails with `UNAVAILABLE` and the refund stays FAILED
 - **VERIFIED BY**: `contexts/payment/payment/internal/payment/provider_refund_test.go` `TestPayingByHandWaitsForAnAnswerOfTheProvider`
 
-### Requirement: Every applied refund is announced once
+### Requirement: A payment takes several undos up to its value
 
-`payment` SHALL write one `PaymentRefunded` (payment id, order id, refund key, source, requested amount, applied amount, refunded total of the payment, time) to
-its outbox for `payment.events` in the transaction that applies a refund of more than 0, whatever its source. The row SHALL have the
-aggregate of `PaymentSettled`, the order id, so both leave in the order they were written. A replay of a refund and a refund with an applied amount of 0 SHALL
-write none. The event SHALL carry no buyer id and no reason.
+`payment` SHALL book several undos on one payment whose status is `PAID` or `PARTIALLY_REFUNDED`. After each, the payment's refunded amount SHALL grow by what was applied. Its status SHALL be
+`PARTIALLY_REFUNDED` while the refunded value is below the value of the payment and `REFUNDED` once they are equal.
 
-#### Scenario: Direct refund: A refund and its replay are announced once
-- **WHEN** a paid payment of 500000 is refunded 200000 and the same refund id is sent again
-- **THEN** the outbox holds one `PaymentRefunded` with amount 200000, refunded total 200000, source `SELLER_OR_ADMIN` and the order id as its key
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/refund_outbox_pg_test.go` `TestARefundAndItsReplayAreAnnouncedOnce`
+`payment` SHALL offer no call that decides a refund: what goes back is decided in `order` (`undo-record`, `goodwill-refunds`). The only refund that `payment` starts itself is that of money that settled after an
+unpaid cancel (`unpaid-order-payment`). The refunded value SHALL never exceed the value of the payment, including under concurrent undos of any kind.
 
-#### Scenario: Direct refund: A refund that cannot be announced is not applied
-- **WHEN** the outbox row of a refund cannot be written
-- **THEN** the call fails, and no refund, no deduction and no outbox row exist
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/refund_outbox_pg_test.go` `TestARefundThatCannotBeAnnouncedIsNotApplied`
+#### Scenario: Two partial refunds leave the payment partially refunded and then refunded
 
-#### Scenario: Direct refund: A return refund that finds nothing left is not announced
-- **WHEN** a return asks for 100000 of a payment that is fully refunded
-- **THEN** its refund is recorded with 0 and no `PaymentRefunded` is written for it
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/refund_outbox_pg_test.go` `TestARefundOfNothingIsNotAnnounced`
+- **WHEN** the seller of a shipped order of 500000 gives back 200000 and then 300000 through the gateway, each with its own
+  refund id
+- **THEN** within the settle window the payment reads `PARTIALLY_REFUNDED` with a refunded amount of 200000 after the first
+- **AND** `REFUNDED` with a refunded amount of 500000 after the second
+- **VERIFIED BY**: `e2e/tests/e2e/features/payment/cumulative_refunds.feature` `Two partial refunds leave the payment partially refunded and then refunded`
 
-#### Scenario: Direct refund: The settlement leaves before the refund
-- **WHEN** a payment is settled and refunded before the relayer runs
-- **THEN** `payment.events` receives `PaymentSettled` and then `PaymentRefunded`, both with the order id as key
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/refund_outbox_pg_test.go` `TestTheSettlementLeavesBeforeTheRefund`
+#### Scenario: Concurrent refunds with their own ids refund at most the payment amount
 
-#### Scenario: Direct refund: The running service announces refunds
-- **WHEN** the started `payment` service refunds a payment
-- **THEN** its outbox holds the `PaymentRefunded` of that refund
-- **VERIFIED BY**: `contexts/payment/payment/internal/app/refund_wiring_test.go` `TestTheRunningServiceAnnouncesARefund`
+- **WHEN** eight undos of 125000 of a credited payment of 500000, each with its own key, are booked at the same time
+- **THEN** the payment reads `REFUNDED` with a refunded amount of 500000, four undos are applied in full and four with 0
+- **AND** the seller has exactly four `REFUND_DEDUCTION` entries of -125000
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/refund_test.go` `TestUndosAtOnceNeverPassThePayment`
+
+#### Scenario: Payment offers no refund call
+
+- **WHEN** the descriptor test reads the calls of `PaymentService`, and a caller sends the path of the former `RefundPayment` to the gateway
+- **THEN** no call of the service takes a refund amount, the gateway does not forward the request, and no payment is refunded
+- **VERIFIED BY**: `contracts/platform/order/v1/one_decider_contract_test.go` `TestTheOldWayToRefundIsGone`
+
+### Requirement: Each refund is identified by its undo and applied once
+
+The key of a refund SHALL be the id of its undo, so a redelivered or repeated event maps to the same refund:
+
+- `return:<return_id>` for a return.
+- `cancel:<order_id>` for a cancellation, also for money that settled after an unpaid one.
+- `rpc:<refund_id>` for a goodwill refund, with the refund id of the caller.
+
+An event that repeats a key already applied to the same payment with the same asked value SHALL write nothing more. A key already used for a different payment or asked value SHALL be parked and write nothing.
+Concurrent deliveries of one key SHALL apply the refund once.
+
+#### Scenario: Retrying a refund with the same refund id refunds once
+
+- **WHEN** the `UndoDecided` of a goodwill refund of 200000 of a credited order of 500000 is delivered twice, and eight times at once
+- **THEN** the payment reads `PARTIALLY_REFUNDED` with a refunded amount of 200000 and one refund
+- **AND** the seller has exactly one `REFUND_DEDUCTION` of -200000
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/refund_test.go` `TestApplyRefund_ReplayAndConflict`
+
+#### Scenario: Reusing a refund id for a different amount is refused
+
+- **WHEN** a refund of 200000 with the key K was applied and an event with the key K and an asked value of 100000 arrives
+- **THEN** it is parked after one attempt and the refunded amount of the payment stays 200000
+- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/goodwill_test.go` `TestAnImpossibleGoodwillRefundIsParked`

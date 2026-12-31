@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { decideReturn, reportCashPaid } from "@/lib/gateway/orders";
 import {
   ReturnDecision,
+  ReturnKind,
   ReturnStatus,
   UndoMoneyState,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
@@ -32,6 +33,7 @@ const view = {
   id: "r1",
   orderId: "o1",
   reason: "x",
+  kind: ReturnKind.GOODS as const,
   refundAmount: 1,
   status: ReturnStatus.REFUND_DECIDED,
   statusText: "Đã chấp nhận hoàn tiền",

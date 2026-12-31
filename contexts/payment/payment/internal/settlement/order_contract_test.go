@@ -59,23 +59,23 @@ func TestTheEventsThatOrderProducesMoveTheRightMoney(t *testing.T) {
 	handle("order_paid", &orderv1.OrderPaidEvent{})
 	ledger(map[string]int64{store.LedgerTypeOrderSettlement: 310000, store.LedgerTypeCommission: -14000})
 
-	handle("return_refunded", &orderv1.ReturnRefunded{})
-	wantPayment(sold.ID, store.PaymentStatusPartiallyRefunded, 120000)
-	afterReturn := map[string]int64{
-		store.LedgerTypeOrderSettlement: 310000, store.LedgerTypeCommission: -14000, store.LedgerTypeRefundDeduction: -120000,
-		store.LedgerTypeCommissionReversal: 5600, store.LedgerTypePlatformVoucherClawback: -4000,
-	}
-	ledger(afterReturn)
-
-	open, err := p.CreateTransaction(context.Background(), store.PaymentTransaction{OrderID: "order-2", BuyerID: "buyer-1", Amount: 300000})
+	voided, err := p.CreateTransaction(context.Background(), store.PaymentTransaction{OrderID: "order-2", BuyerID: "buyer-1", Amount: 300000})
 	if err != nil {
 		t.Fatal(err)
 	}
-	handle("order_cancelled_unpaid", &orderv1.OrderCancelled{})
-	wantPayment(open.ID, store.PaymentStatusCancelled, 0)
+	handle("undo_decided_cancel_none", &orderv1.UndoDecided{})
+	wantPayment(voided.ID, store.PaymentStatusCancelled, 0)
 
-	cancelled := f.paid(t, "order-3", 300000)
-	handle("order_cancelled_paid", &orderv1.OrderCancelled{})
-	wantPayment(cancelled.ID, store.PaymentStatusRefunded, 300000)
-	ledger(afterReturn)
+	returned := f.paid(t, "order-3", 300000)
+	before := map[string]int64{store.LedgerTypeOrderSettlement: 310000, store.LedgerTypeCommission: -14000}
+	handle("undo_decided_return_provider", &orderv1.UndoDecided{})
+	wantPayment(returned.ID, store.PaymentStatusPartiallyRefunded, 120000)
+	ledger(before)
+
+	handle("undo_decided_cancel_provider", &orderv1.UndoDecided{})
+	wantPayment(sold.ID, store.PaymentStatusRefunded, 300000)
+	ledger(map[string]int64{
+		store.LedgerTypeOrderSettlement: 310000, store.LedgerTypeCommission: -14000, store.LedgerTypeRefundDeduction: -300000,
+		store.LedgerTypeCommissionReversal: 14000, store.LedgerTypePlatformVoucherClawback: -10000,
+	})
 }

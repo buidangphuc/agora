@@ -682,7 +682,7 @@ features:
     status: not-testable
     tests:
       integration:
-        - "contexts/messaging/notification/internal/events/order_test.go::TestReturnRequestedNotifiesSeller"
+        - "contexts/messaging/notification/internal/events/order_test.go::TestAReturnRequestNotifiesTheSeller"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.order-work.completed-buyer
@@ -888,7 +888,7 @@ features:
     entry_route: /
     services: [notification]
     acceptance:
-      - "When `OrderCancelled` with `CANCEL_REASON_SELLER_UNAVAILABLE` is delivered twice, from `PAID` and in another case from `PENDING`"
+      - "When the undo of a cancel with `CANCEL_REASON_SELLER_UNAVAILABLE` is delivered twice, for a paid order and in another case for an unpaid one"
       - "Then the buyer has exactly one notification that names the order and links to `/account/orders/{order_id}`, and the seller has none"
       - "And only the text of the paid order mentions the refund, and neither text mentions the ban"
     tags: [notification, unit]
@@ -979,7 +979,7 @@ features:
       - "Order work: A return request notifies the seller with the returns link"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY notification internal/events TestReturnRequestedNotifiesSeller. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY notification internal/events TestAReturnRequestNotifiesTheSeller. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-a-refunded-return-notifies-the-buyer
     title: "Order work: A refunded return notifies the buyer"
     persona: seller
@@ -991,7 +991,24 @@ features:
       - "Order work: A refunded return notifies the buyer"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY notification internal/events TestReturnRefundedNotifiesBuyer. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY notification internal/events TestADecidedReturnNamesWhatGoesBack. Not producible end to end through the gateway (unit level)."
+
+  - id: notification.ow-a-decided-cash-return-does-not-say-that-money-comes
+    title: "Order work: A decided cash return does not say that money comes"
+    persona: buyer
+    priority: P1
+    summary: "Order work: A decided cash return does not say that money comes (change undo-readers)"
+    entry_route: /
+    services: [notification]
+    acceptance:
+      - "When an `UndoDecided` of a return with channel SELLER_CASH is consumed"
+      - "Then no notification is created"
+    tags: [undo-readers]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/order_test.go::TestADecidedCashReturnNotifiesNobody"
+    notes: "undo-readers (notification-order-work): VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.direct-refund-the-buyer-hears-of-the-refund-once
     title: "Direct refund: The buyer hears of the refund once"
@@ -1001,14 +1018,31 @@ features:
     entry_route: /
     services: [notification]
     acceptance:
-      - "When an `OrderRefundRecorded` of 200000 VND for buyer \"B1\" and order \"O1\" is delivered twice"
-      - "Then buyer \"B1\" has exactly one notification, whose body names the order and 200000 VND"
+      - "When a goodwill refund of 18276 VND and 1724 xu through the provider for buyer \"B1\" and order \"O1\" is delivered twice"
+      - "Then buyer \"B1\" has exactly one notification, whose body names the order, 18276 VND and 1724 xu and does not say that the money arrived"
     tags: [direct-refund-event]
     status: not-testable
     tests:
       integration:
-        - "contexts/messaging/notification/internal/events/order_test.go::TestDirectRefundNotifiesTheBuyerOnce"
+        - "contexts/messaging/notification/internal/events/order_test.go::TestAGoodwillRefundNotifiesTheBuyerOnce"
     notes: "direct-refund-event (notification-order-work): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.direct-refund-a-refund-of-xu-alone-promises-no-money
+    title: "Direct refund: A refund of xu alone promises no money"
+    persona: buyer
+    priority: P2
+    summary: "Direct refund: A refund of xu alone promises no money (change undo-readers)"
+    entry_route: /
+    services: [notification]
+    acceptance:
+      - "When a goodwill refund of 0 VND and 50000 xu through the provider is consumed"
+      - "Then the title says that xu are given back and does not name money"
+    tags: [undo-readers]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/xu_refund_text_test.go::TestTheRefundMessagesNameMoneyAndXu"
+    notes: "undo-readers (notification-order-work): VERIFIED BY the test above; no e2e scenario."
 
   - id: notification.direct-refund-a-refund-without-a-buyer-notifies-nobody
     title: "Direct refund: A refund without a buyer notifies nobody"
@@ -1018,14 +1052,65 @@ features:
     entry_route: /
     services: [notification]
     acceptance:
-      - "When an `OrderRefundRecorded` without a buyer id is consumed"
+      - "When a goodwill refund without a buyer id is consumed"
       - "Then it is acknowledged and no notification is created"
     tags: [direct-refund-event]
     status: not-testable
     tests:
       integration:
-        - "contexts/messaging/notification/internal/events/order_test.go::TestDirectRefundWithoutABuyerNotifiesNobody"
+        - "contexts/messaging/notification/internal/events/order_test.go::TestAGoodwillRefundWithoutABuyerNotifiesNobody"
     notes: "direct-refund-event (notification-order-work): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.goodwill-the-cancel-notice-names-what-is-left
+    title: "Goodwill: The cancel notice names what is left"
+    persona: buyer
+    priority: P1
+    summary: "Goodwill: The cancel notice names what is left (change undo-readers)"
+    entry_route: /
+    services: [notification]
+    acceptance:
+      - "When 20000 of a paid order of 392000 dong and 37000 xu was given back and the order is then cancelled because its seller is banned"
+      - "Then the notice names 373724 dong and 35276 xu, not the amounts of the whole order"
+    tags: [undo-readers]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/order_test.go::TestTheCancelNoticeNamesWhatIsLeft"
+    notes: "undo-readers (notification-order-work): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.goodwill-both-parties-hear-of-cash-that-staff-decided
+    title: "Goodwill: Both parties hear of cash that staff decided"
+    persona: seller
+    priority: P1
+    summary: "Goodwill: Both parties hear of cash that staff decided (change undo-readers)"
+    entry_route: /
+    services: [notification]
+    acceptance:
+      - "When a goodwill refund with channel SELLER_CASH is consumed, once with the actor STAFF and once with the actor SELLER"
+      - "Then the buyer has one notification for each that names the seller as the one who owes the cash, and the seller has one for the first only"
+    tags: [undo-readers]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/order_test.go::TestACashGoodwillNotifiesWhoOwesAndWhoWaits"
+    notes: "undo-readers (notification-order-work): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.goodwill-a-failed-write-leaves-no-notice-of-the-pair
+    title: "Goodwill: A failed write leaves no notice of the pair"
+    persona: seller
+    priority: P1
+    summary: "Goodwill: A failed write leaves no notice of the pair (change undo-readers)"
+    entry_route: /
+    services: [notification]
+    acceptance:
+      - "When creating the second of the two notifications fails and the event is delivered again"
+      - "Then the first delivery stored none and is retried, and in the end each party has one"
+    tags: [undo-readers]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/order_test.go::TestThePairOfNoticesIsWrittenTogether"
+    notes: "undo-readers (notification-order-work): VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.ow-a-redelivered-return-request-does-not-notify-twice
     title: "Order work: A redelivered return request does not notify twice"
@@ -1038,7 +1123,7 @@ features:
       - "Order work: A redelivered return request does not notify twice"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY notification internal/events TestReturnRequestedRedeliveryNotifiesOnce. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY notification internal/events TestAReturnRequestNotifiesTheSellerOnce. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-a-notification-failure-leaves-the-event-unrecorded
     title: "Order work: A notification failure leaves the event unrecorded"
     persona: seller
@@ -2915,13 +3000,13 @@ features:
     entry_route: /account/orders
     services: [notification]
     acceptance:
-      - "When a `ReturnSettledOutside` event for buyer \"B1\" and order \"O1\" is delivered twice"
+      - "When an `UndoProgressed` event with the state SELLER_SAYS_PAID for buyer \"B1\" and order \"O1\" is delivered twice, and one with CASH_DONE follows"
       - "Then buyer \"B1\" has exactly one notification, which names the 7 days and links to the returns of the order"
     tags: [cod-refund-claims]
     status: not-testable
     tests:
       unit:
-        - "contexts/messaging/notification/internal/events/order_test.go::TestReturnSettledOutsideAsksTheBuyerOnce"
+        - "contexts/messaging/notification/internal/events/order_test.go::TestAReportedCashAsksTheBuyerOnce"
     notes: "cod-refund-abuse (notification-order-work): VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification-order-work.order-work-the-zone-of-the-host-is-not-used-for-a-deadline

@@ -111,7 +111,7 @@ func TestDeadlinesAreShownInVietnamTime(t *testing.T) {
 }
 
 func TestARefundNamesTheOrderAndTheRefundedAmount(t *testing.T) {
-	n := buildOrder(t, &orderv1.ReturnRefunded{OrderId: "O1", BuyerId: "B1", SellerId: "S1", RefundAmount: 120000})
+	n := buildOrder(t, returnDecided(120000, 0))
 	requireOrderText(t, n, "B1", "/account/orders/O1", "O1", "120000")
 }
 

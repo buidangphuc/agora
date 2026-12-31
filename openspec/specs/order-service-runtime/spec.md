@@ -355,7 +355,7 @@ The `engagement.events` dispute consumer SHALL run on `consume.Consumer` with `M
 - **VERIFIED BY**: `order` `internal/events` `TestDisputeRunRetriesTransientWithoutDLQ`
 
 #### Scenario: A return that no longer fits the order is parked at once
-- **WHEN** a BUYER_FAVOUR event names a REJECTED return whose refund would exceed the order remainder
+- **WHEN** a BUYER_FAVOUR event names a REJECTED return of an order that has nothing left to give back
 - **THEN** the handler runs once, the return stays REJECTED, and the DLQ receives the record
 - **VERIFIED BY**: `order` `internal/events` `TestDisputeRefundNoRemainderDeadLettered`
 
@@ -366,7 +366,7 @@ The `engagement.events` dispute consumer SHALL run on `consume.Consumer` with `M
 
 #### Scenario: A redelivered dispute event refunds once
 - **WHEN** the same BUYER_FAVOUR event id is delivered twice for an APPROVED return of a paid order
-- **THEN** the return reads REFUND_DECIDED, exactly one `ReturnRefunded` outbox row exists and one `processed_events` row exists for consumer `order.dispute`
+- **THEN** the return reads REFUND_DECIDED, exactly one `UndoDecided` outbox row exists and one `processed_events` row exists for consumer `order.dispute`
 - **VERIFIED BY**: `order` `internal/events` `TestDisputeRedeliveryRefundsOnce`
 
 #### Scenario: The dispute audit event names the resolving admin

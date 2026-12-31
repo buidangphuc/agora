@@ -57,11 +57,9 @@ func newRig(t *testing.T) *rig {
 		ob:   ob,
 		orders: store.NewPostgresOrderRepository(pool, ob,
 			store.WithPaidOutbox(events.BuildPaidOutboxRow),
-			store.WithCancelledOutbox(events.BuildCancelledOutboxRow),
-			store.WithDirectRefundOutbox(events.BuildOrderRefundRecordedOutboxRow)),
+			store.WithCancelledOutbox(events.BuildCancelledOutboxRow)),
 		returns: store.NewPostgresReturnRepository(pool, ob,
-			store.WithReturnOutbox(events.BuildReturnRefundedOutboxRow),
-			store.WithCodShareReversedOutbox(events.BuildCodPlatformShareReversedOutboxRow)),
+			store.WithReturnUndoOutbox(events.BuildUndoDecidedOutboxRow)),
 	}
 }
 

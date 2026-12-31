@@ -71,13 +71,16 @@ Status: accepted. Change: `openspec/changes/archive/2026-10-08-port-payment-ledg
 
 ## Addendum (2026-12): `PaymentRefunded` joins `payment.events`
 
+Replaced by [ADR-0029](0029-order-decides-every-undo.md): `PaymentRefunded` is gone and `payment.events` carries `PaymentSettled` only.
+
 Status: accepted. Change: `direct-refund-event`.
 
 - **`payment.events` carries a second type.** Every refund with applied money or xu writes one `PaymentRefunded` in its own
   transaction, whatever its source.
 - **The warning above about per-order ordering is outdated.** The shared outbox (`packages/go/pkg/outbox/claim.go`) claims only the oldest
   unpublished row of an aggregate. Both types use the aggregate `Payment` with the order id, so `PaymentSettled` leaves first.
-- **`order` acts only on refunds of a seller or an admin.** It started the refunds of returns and cancels itself. It records the refund on
-  the order and writes `OrderRefundRecorded` to `order.events`, which `analytics` and `notification` read. They do not read `payment.events`,
-  because only `order` knows the lines of the sale.
+- **`order` acts on no `PaymentRefunded`.** It decides every refund itself, a goodwill refund of the seller or staff included, and
+  announces each one with `UndoDecided` on `order.events`, which `payment`, `analytics` and `notification` read
+  ([ADR-0029](0029-order-decides-every-undo.md)). `analytics` does not read `payment.events`, because only `order` knows the lines
+  of the sale.
 - **A direct refund does not cancel the order.** The seller sees a warning on the order.

@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
 type sellerBan struct {
@@ -24,6 +25,7 @@ type InMemoryOrderRepository struct {
 	mu           sync.RWMutex
 	orders       map[string]store.Order
 	flashOwed    map[string]bool
+	cancelUndos  map[string]store.Undo
 	noFlashHold  map[string]bool
 	bans         map[string]sellerBan
 	returnSource store.ReturnRepository
@@ -42,6 +44,7 @@ func NewInMemoryOrderRepositoryWith(ships *InMemoryShipmentRepository, opts ...s
 		ships:             ships,
 		orders:            make(map[string]store.Order),
 		flashOwed:         make(map[string]bool),
+		cancelUndos:       make(map[string]store.Undo),
 		noFlashHold:       make(map[string]bool),
 		bans:              make(map[string]sellerBan),
 		autoCompleteAfter: cfg.AutoCompleteAfter, returnWindow: cfg.ReturnWindow, shipByAfter: cfg.ShipByAfter,
@@ -245,7 +248,6 @@ func (r *InMemoryOrderRepository) updateStatusLocked(id string, to store.OrderSt
 	if to == store.OrderStatusShipped && o.Status == store.OrderStatusPending && o.PaymentMethod != store.CodPaymentMethod && o.PaymentMethod != 0 {
 		return store.Order{}, store.ErrStatusConflict
 	}
-	priorPaidAt := o.PaidAt
 	o.Status = to
 	if trackingNumber != "" {
 		o.TrackingNumber = trackingNumber
@@ -257,7 +259,6 @@ func (r *InMemoryOrderRepository) updateStatusLocked(id string, to store.OrderSt
 			r.flashOwed[id] = true
 			o.FlashReleaseOwed = true
 		}
-		o.XuReleaseOwed = o.XuReleaseOwed || (o.XuAmount > 0 && priorPaidAt == nil)
 	}
 	if to == store.OrderStatusPaid {
 		paidAt := o.UpdatedAt
@@ -282,12 +283,41 @@ func (r *InMemoryOrderRepository) updateStatusLocked(id string, to store.OrderSt
 			o.VoucherSettleState = store.VoucherSettleCommit
 		case to == store.OrderStatusCompleted && (o.PaymentMethod == store.CodPaymentMethod || o.PaymentMethod == 0):
 			o.VoucherSettleState = store.VoucherSettleCommit
-		case to == store.OrderStatusCancelled && priorPaidAt == nil:
+		case to == store.OrderStatusCancelled:
 			o.VoucherSettleState = store.VoucherSettleRelease
 		}
 	}
 	r.orders[id] = o
+	if to == store.OrderStatusCancelled && o.XuAmount > 0 {
+		d, err := store.PlanUndo(o, store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_BUYER}, store.Before{})
+		if err != nil {
+			return store.Order{}, err
+		}
+		r.cancelUndos[d.Undo.ID] = d.Undo
+		o.CancelUndo = &d.Undo
+	}
 	return o, nil
+}
+
+func (r *InMemoryOrderRepository) owedCancelUndos() []store.Undo {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	var res []store.Undo
+	for _, u := range r.cancelUndos {
+		if u.XuOwed {
+			res = append(res, u)
+		}
+	}
+	return res
+}
+
+func (r *InMemoryOrderRepository) clearCancelXuOwed(undoID string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if u, ok := r.cancelUndos[undoID]; ok {
+		u.XuOwed = false
+		r.cancelUndos[undoID] = u
+	}
 }
 
 func (r *InMemoryOrderRepository) ListVoucherUnsettled(_ context.Context, after store.VoucherSettleCursor, limit int) ([]store.Order, error) {
@@ -329,20 +359,6 @@ func (r *InMemoryOrderRepository) ClearVoucherSettleState(_ context.Context, id 
 
 func (r *InMemoryOrderRepository) ListFlashReleaseOwed(_ context.Context, cancelledBefore time.Time, after store.OwedReleaseCursor, limit int) ([]store.Order, error) {
 	return r.listOwed(func(o store.Order) bool { return r.flashOwed[o.ID] }, cancelledBefore, after, limit), nil
-}
-
-func (r *InMemoryOrderRepository) ListXuReleaseOwed(_ context.Context, cancelledBefore time.Time, after store.OwedReleaseCursor, limit int) ([]store.Order, error) {
-	return r.listOwed(func(o store.Order) bool { return o.XuReleaseOwed }, cancelledBefore, after, limit), nil
-}
-
-func (r *InMemoryOrderRepository) ClearXuReleaseOwed(_ context.Context, id string) error {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	if o, ok := r.orders[id]; ok {
-		o.XuReleaseOwed = false
-		r.orders[id] = o
-	}
-	return nil
 }
 
 func (r *InMemoryOrderRepository) listOwed(owes func(store.Order) bool, cancelledBefore time.Time, after store.OwedReleaseCursor, limit int) []store.Order {

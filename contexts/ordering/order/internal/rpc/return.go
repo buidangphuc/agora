@@ -289,6 +289,7 @@ func toWireOrderReturn(r store.OrderReturn) *orderv1.OrderReturn {
 		BuyerId:      r.BuyerID,
 		SellerId:     r.SellerID,
 		Reason:       r.Reason,
+		Kind:         r.Kind,
 		ReasonCode:   r.ReasonCode,
 		RefundAmount: r.RefundAmount,
 		Status:       orderv1.ReturnStatus(r.Status),

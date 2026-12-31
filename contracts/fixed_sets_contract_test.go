@@ -52,7 +52,6 @@ var textFieldsOfFixedSetNames = map[string]string{
 	"payment.v1.HandleProviderCallbackResponse.content_type": "money design (M-steps), which owns payment.proto: MIME type",
 	"payment.v1.PaymentRefund.reason":                        "money design (M-steps), which owns payment.proto: refund reason",
 	"payment.v1.PayoutRequest.resolution_reason":             "money design (M-steps), which owns payment.proto: staff note on a payout",
-	"payment.v1.RefundPaymentRequest.reason":                 "money design (M-steps), which owns payment.proto: refund reason",
 	"payment.v1.ResolvePayoutRequest.reason":                 "money design (M-steps), which owns payment.proto: staff note on a payout",
 	"shop.v1.GetShopImageUploadUrlRequest.content_type":      "MIME type, an open standard set",
 	"shop.v1.SetShopSuspensionRequest.reason":                "note the staff member typed",

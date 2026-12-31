@@ -6,14 +6,13 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { makeClients } from "./client";
-import { getPayment, getSettlement, refundPayment } from "./payments";
+import { getPayment, getSettlement } from "./payments";
 
 vi.mock("./client", () => ({ makeClients: vi.fn() }));
 vi.mock("./session", () => ({ getToken: () => "t" }));
 
 const payment = vi.fn();
 const settle = vi.fn();
-const refund = vi.fn();
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -21,7 +20,6 @@ beforeEach(() => {
     payment: {
       getPayment: payment,
       getOrderSettlement: settle,
-      refundPayment: refund,
     },
   } as never);
 });
@@ -71,21 +69,21 @@ describe("the payment calls of the admin app", () => {
     expect(await getSettlement("o-1")).toEqual({ status: "unavailable" });
   });
 
-  it.each([
-    [Code.FailedPrecondition, "refused"],
-    [Code.AlreadyExists, "conflict"],
-    [Code.InvalidArgument, "invalid"],
-    [Code.NotFound, "not_found"],
-    [Code.PermissionDenied, "forbidden"],
-    [Code.Unauthenticated, "unauthenticated"],
-    [Code.Unavailable, "unavailable"],
-    [Code.DeadlineExceeded, "unknown"],
-  ])("maps a refund failure %s", async (code, status) => {
-    refund.mockRejectedValue(fails(code));
-    expect(await refundPayment("p-1", "id-1", 10, "r")).toBe(status);
-    expect(refund).toHaveBeenLastCalledWith(
-      { paymentId: "p-1", refundId: "id-1", amount: 10n, reason: "r" },
-      expect.anything(),
-    );
+  it("names the reason of each refund in words", async () => {
+    payment.mockResolvedValue({
+      transaction: new PaymentTransaction({
+        id: "p-1",
+        refunds: [
+          "goodwill",
+          "return_refunded",
+          "order_cancelled",
+          "Hàng lỗi",
+        ].map((reason, i) => ({ id: `r-${i}`, reason })),
+      }),
+    });
+    const found = await getPayment("payment", "p-1");
+    expect(
+      found.status === "ok" ? found.payment.refunds.map((r) => r.reason) : [],
+    ).toEqual(["Hoàn tiền thiện chí", "Trả hàng", "Hủy đơn", "Hàng lỗi"]);
   });
 });

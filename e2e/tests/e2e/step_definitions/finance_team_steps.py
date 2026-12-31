@@ -11,6 +11,7 @@ from pytest_bdd import given, parsers, then, when
 
 from src.constants import timeouts
 from src.core.base_page import goto_streamed
+from src.pages import admin_payments_page as ui_payments
 from src.pages import admin_payouts_page as ui
 from src.pages.admin_payments_page import AdminPaymentsPage
 from src.pages.admin_payouts_page import AdminPayoutsPage
@@ -25,7 +26,7 @@ from tests.e2e.support import user_enforcement_support as ue
 from tests.e2e.support.world import World
 
 LIST_PAYOUTS = "/platform.payment.v1.PaymentService/ListPayouts"
-REFUND_ACTION = "payment.admin_refund"
+REFUND_ACTION = "order.goodwill_refund"
 
 
 @given("a payout team member and a voucher team member created through the gateway")
@@ -122,10 +123,16 @@ def refund_in_browser(world: World, plp, amount: int, reason: str) -> None:
     page.refund(amount, reason)
 
 
-@then(parsers.parse('the payment page lists the refund with the reason "{reason}"'))
-def refund_listed(world: World, reason: str) -> None:
+@then("the payment page lists the goodwill refund of the order after a reload")
+def refund_listed(world: World, plp) -> None:
+    order_id = _paid(plp)["order"]
+    p.wait_payment_status(plp, _actor(plp, "b1"), order_id, p.PARTIALLY_REFUNDED)
     page = AdminPaymentsPage(world.page)
-    expect(page.page.get_by_text(reason).first).to_be_visible(timeout=timeouts.NAVIGATION)
+    page.open()
+    page.look_up_order(order_id)
+    expect(page.page.get_by_text(ui_payments.GOODWILL_REASON).first).to_be_visible(
+        timeout=timeouts.NAVIGATION
+    )
 
 
 @then(parsers.parse("the buyer reads the payment as partially refunded by {amount:d}"))
@@ -136,15 +143,15 @@ def partially_refunded(plp, amount: int) -> None:
 
 @then(parsers.parse("audit names the payment team member for the refund of {amount:d}"))
 def refund_audited(world: World, plp, amount: int) -> None:
-    tx_id = _paid(plp)["tx"]
+    order_id = _paid(plp)["order"]
     assert ue.wait_until(
-        lambda: aud.events_for(world, "payment", tx_id, action=REFUND_ACTION), 20
+        lambda: aud.events_for(world, "order", order_id, action=REFUND_ACTION), 20
     ), "no audit event"
     aud.assert_one_event(
         world,
-        target_type="payment",
-        target_id=tx_id,
+        target_type="order",
+        target_id=order_id,
         action=REFUND_ACTION,
         actor_id=st.bag(world)["refunder"]["user_id"],
-        metadata={"order_id": _paid(plp)["order"], "amount": str(amount)},
+        metadata={"goods_amount": str(amount), "shipping_amount": "0"},
     )

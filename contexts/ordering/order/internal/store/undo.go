@@ -33,12 +33,21 @@ type Undo struct {
 	CashReportedAt        *time.Time
 	XuOwed                bool
 	DecidedAt             time.Time
+	BorneBy               orderv1.UndoBearer
 }
 
-// UndoAsk is one decision. Return is nil for a cancel, else the return as it was before the decision.
+// UndoAsk is one decision. Return is the claim of a return as it was before the decision, or the claim written with a
+// goodwill refund in cash. Goodwill is nil for a cancel and a return.
 type UndoAsk struct {
-	Actor  orderv1.UndoActor
-	Return *OrderReturn
+	Actor    orderv1.UndoActor
+	Return   *OrderReturn
+	Goodwill *Goodwill
+}
+
+// Before is what stands in the way of an undo: the open returns, and whether an earlier undo closed the goods.
+type Before struct {
+	ReservedGoods, ReservedShipping int64
+	GoodsClosed                     bool
 }
 
 type DecidedUndo struct {
@@ -75,39 +84,49 @@ func (o *Order) FillPaid() {
 	o.GoodsPaid = o.Value() - o.ShippingPaid
 }
 
-// PlanUndo is the calculation of an undo without a store. reservedGoods and reservedShipping belong to the other open returns.
-func PlanUndo(o Order, ask UndoAsk, reservedGoods, reservedShipping int64) (DecidedUndo, error) {
+// PlanUndo is the calculation of an undo without a store.
+func PlanUndo(o Order, ask UndoAsk, before Before) (DecidedUndo, error) {
 	calc, err := undocalc.New(o.sale())
 	if err != nil {
 		return DecidedUndo{}, fmt.Errorf("undo of order %q: %w", o.ID, err)
 	}
-	done := undocalc.Done{
-		Goods: o.UndoneGoods, Shipping: o.UndoneShipping,
-		GoodsClosed: o.GoodsPaid == 0 && o.ShippingPaid > 0 && o.UndoneShipping == o.ShippingPaid,
-	}
+	done := undocalc.Done{Goods: o.UndoneGoods, Shipping: o.UndoneShipping, GoodsClosed: before.GoodsClosed}
 	now := time.Now().UTC()
 	u := Undo{
 		ID: "cancel:" + o.ID, OrderID: o.ID, Kind: orderv1.UndoKind_UNDO_KIND_CANCEL, Actor: ask.Actor,
 		Before: o.UndoneGoods + o.UndoneShipping, MoneyStateAt: now, DecidedAt: now,
+		BorneBy: orderv1.UndoBearer_UNDO_BEARER_SELLER,
 	}
 	d := DecidedUndo{Order: o}
 	calcAsk := undocalc.Ask{Cancel: true}
 	u.AllGoodsUndone = true
-	if ret := ask.Return; ret != nil {
+	switch ret, g := ask.Return, ask.Goodwill; {
+	case g != nil:
+		u.ID, u.Kind, u.BorneBy = g.UndoID(), orderv1.UndoKind_UNDO_KIND_GOODWILL, g.Bearer()
+		if ret != nil {
+			u.ReturnID = ret.ID
+		}
+		d.AskedValue = g.Goods + g.Shipping
+		u.AllGoodsUndone = o.GoodsPaid > 0 && o.UndoneGoods+g.Goods == o.GoodsPaid
+		calcAsk = undocalc.Ask{
+			FreeGoods: g.Goods, Shipping: g.Shipping,
+			ReservedGoods: before.ReservedGoods, ReservedShipping: before.ReservedShipping,
+		}
+	case ret != nil:
 		u.ID, u.ReturnID, u.Kind = "return:"+ret.ID, ret.ID, orderv1.UndoKind_UNDO_KIND_RETURN
 		d.AskedValue, d.ReturnReason = ret.RefundAmount, ret.ReasonCode
-		goods := min(ret.GoodsAmount, max(0, o.GoodsPaid-o.UndoneGoods-reservedGoods))
+		goods := min(ret.GoodsAmount, max(0, o.GoodsPaid-o.UndoneGoods-before.ReservedGoods))
 		asked := ret.RefundAmount - goods
-		shipping := min(asked, max(0, o.ShippingPaid-o.UndoneShipping-reservedShipping))
+		shipping := min(asked, max(0, o.ShippingPaid-o.UndoneShipping-before.ReservedShipping))
 		u.AllGoodsUndone = o.GoodsPaid > 0 && o.UndoneGoods+goods == o.GoodsPaid ||
 			o.GoodsPaid == 0 && o.UndoneShipping+shipping == o.ShippingPaid
 		calcAsk = undocalc.Ask{
 			FreeGoods: ret.GoodsAmount, Shipping: asked,
-			ReservedGoods: reservedGoods, ReservedShipping: reservedShipping,
+			ReservedGoods: before.ReservedGoods, ReservedShipping: before.ReservedShipping,
 		}
-		if u.AllGoodsUndone {
-			calcAsk.Units = []int64{1}
-		}
+	}
+	if !calcAsk.Cancel && u.AllGoodsUndone {
+		calcAsk.Units = []int64{1}
 	}
 	parts, next, err := calc.Decide(done, calcAsk)
 	if err != nil {
@@ -122,10 +141,13 @@ func PlanUndo(o Order, ask UndoAsk, reservedGoods, reservedShipping int64) (Deci
 		u.Channel, u.MoneyState = orderv1.UndoChannel_UNDO_CHANNEL_NONE, orderv1.UndoMoneyState_UNDO_MONEY_STATE_NOT_COLLECTED
 	default:
 		u.Channel, u.MoneyState = orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH, orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES
-		u.XuOwed = u.Xu > 0
-		if ask.Actor == orderv1.UndoActor_UNDO_ACTOR_DISPUTE {
+		switch {
+		case ask.Actor == orderv1.UndoActor_UNDO_ACTOR_DISPUTE:
 			u.MoneyState = orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED
-		} else {
+		case ask.Goodwill != nil:
+			from := now.Add(ApprovedCashGrace)
+			u.DisputeFrom = &from
+		default:
 			from := ask.Return.StatusChangedAt.Add(ApprovedCashGrace)
 			u.DisputeFrom = &from
 		}
@@ -133,6 +155,7 @@ func PlanUndo(o Order, ask UndoAsk, reservedGoods, reservedShipping int64) (Deci
 	if u.Money == 0 {
 		u.MoneyState = orderv1.UndoMoneyState_UNDO_MONEY_STATE_NOTHING_TO_SEND
 	}
+	u.XuOwed = u.Xu > 0
 	d.Undo, d.GoodsUndone, d.ShippingUndone, d.VoucherUndone = u, next.Goods, next.Shipping, calc.Undone(next).Voucher
 	return d, nil
 }
@@ -144,14 +167,21 @@ type undoWriter struct {
 
 // decideUndo writes the undo of o. The caller holds the row lock of o and read o after taking it.
 func (w undoWriter) decideUndo(ctx context.Context, tx pgx.Tx, o Order, ask UndoAsk) (DecidedUndo, error) {
-	var reservedGoods, reservedShipping int64
-	if ask.Return != nil {
-		var err error
-		if reservedGoods, reservedShipping, err = reservedAmounts(ctx, tx, o.ID, ask.Return.ID); err != nil {
-			return DecidedUndo{}, err
-		}
+	var before Before
+	var err error
+	switch {
+	case ask.Goodwill != nil:
+		before.ReservedGoods, before.ReservedShipping, err = reservedAmounts(ctx, tx, o.ID, "", goodwillReserves(o)...)
+	case ask.Return != nil:
+		before.ReservedGoods, before.ReservedShipping, err = reservedAmounts(ctx, tx, o.ID, ask.Return.ID)
 	}
-	d, err := PlanUndo(o, ask, reservedGoods, reservedShipping)
+	if err != nil {
+		return DecidedUndo{}, err
+	}
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM order_undos WHERE order_id = $1 AND all_goods_undone)`, o.ID).Scan(&before.GoodsClosed); err != nil {
+		return DecidedUndo{}, fmt.Errorf("read the closed goods of order %q: %w", o.ID, err)
+	}
+	d, err := PlanUndo(o, ask, before)
 	if err != nil {
 		return DecidedUndo{}, err
 	}
@@ -164,12 +194,16 @@ func (w undoWriter) decideUndo(ctx context.Context, tx pgx.Tx, o Order, ask Undo
 	if u.ReturnID != "" {
 		returnID = &u.ReturnID
 	}
+	var note string
+	if ask.Goodwill != nil {
+		note = ask.Goodwill.Note
+	}
 	if err := tx.QueryRow(ctx, `INSERT INTO order_undos (id, order_id, seq, kind, return_id, actor, channel, before_value, value,
-			goods_value, shipping_value, money, xu, platform_voucher, all_goods_undone, money_state, money_state_at, dispute_from, xu_owed, decided_at)
-		SELECT $1, $2, COALESCE(MAX(seq), 0) + 1, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19
+			goods_value, shipping_value, money, xu, platform_voucher, all_goods_undone, money_state, money_state_at, dispute_from, xu_owed, decided_at, borne_by, note)
+		SELECT $1, $2, COALESCE(MAX(seq), 0) + 1, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21
 		FROM order_undos WHERE order_id = $2 RETURNING seq`,
 		u.ID, o.ID, enumtext.Of(u.Kind), returnID, enumtext.Of(u.Actor), enumtext.Of(u.Channel), u.Before, u.Value,
-		u.Goods, u.Shipping, u.Money, u.Xu, u.Voucher, u.AllGoodsUndone, enumtext.Of(u.MoneyState), u.MoneyStateAt, u.DisputeFrom, u.XuOwed, u.DecidedAt).Scan(&u.Seq); err != nil {
+		u.Goods, u.Shipping, u.Money, u.Xu, u.Voucher, u.AllGoodsUndone, enumtext.Of(u.MoneyState), u.MoneyStateAt, u.DisputeFrom, u.XuOwed, u.DecidedAt, enumtext.Of(u.BorneBy), note).Scan(&u.Seq); err != nil {
 		return DecidedUndo{}, fmt.Errorf("insert undo %q: %w", u.ID, err)
 	}
 	if w.build == nil {
@@ -185,28 +219,36 @@ func (w undoWriter) decideUndo(ctx context.Context, tx pgx.Tx, o Order, ask Undo
 	return d, nil
 }
 
-func reservedAmounts(ctx context.Context, tx pgx.Tx, orderID, exceptReturnID string) (goods, shipping int64, err error) {
-	if err := tx.QueryRow(ctx, `SELECT COALESCE(SUM(goods_amount), 0)::BIGINT, COALESCE(SUM(shipping_amount), 0)::BIGINT
-		FROM order_returns WHERE order_id = $1 AND id <> $2 AND status = ANY($3)`,
-		orderID, exceptReturnID, []int32{int32(ReturnStatusPending), int32(ReturnStatusApproved)}).Scan(&goods, &shipping); err != nil {
+func reservedAmounts(ctx context.Context, tx pgx.Tx, orderID, exceptReturnID string, also ...ReturnStatus) (goods, shipping int64, err error) {
+	open := []int32{int32(ReturnStatusPending), int32(ReturnStatusApproved)}
+	largest := []int32{}
+	for _, s := range also {
+		largest = append(largest, int32(s))
+	}
+	if err := tx.QueryRow(ctx, `SELECT
+		GREATEST(COALESCE(SUM(goods_amount) FILTER (WHERE status = ANY($3)), 0), COALESCE(MAX(goods_amount) FILTER (WHERE status = ANY($4)), 0))::BIGINT,
+		GREATEST(COALESCE(SUM(shipping_amount) FILTER (WHERE status = ANY($3)), 0), COALESCE(MAX(shipping_amount) FILTER (WHERE status = ANY($4)), 0))::BIGINT
+		FROM order_returns WHERE order_id = $1 AND id <> $2`,
+		orderID, exceptReturnID, open, largest).Scan(&goods, &shipping); err != nil {
 		return 0, 0, fmt.Errorf("sum the open returns of order %q: %w", orderID, err)
 	}
 	return goods, shipping, nil
 }
 
 const undoColumns = `id, order_id, COALESCE(return_id, ''), seq, kind, actor, channel, before_value, value, goods_value, shipping_value,
-	money, xu, platform_voucher, all_goods_undone, money_state, money_state_at, dispute_from, cash_reported_at, xu_owed, decided_at`
+	money, xu, platform_voucher, all_goods_undone, money_state, money_state_at, dispute_from, cash_reported_at, xu_owed, decided_at, borne_by`
 
 func scanUndo(row pgx.Row, u *Undo) error {
-	var kind, actor, channel, state string
+	var kind, actor, channel, state, bearer string
 	if err := row.Scan(&u.ID, &u.OrderID, &u.ReturnID, &u.Seq, &kind, &actor, &channel, &u.Before, &u.Value, &u.Goods, &u.Shipping,
-		&u.Money, &u.Xu, &u.Voucher, &u.AllGoodsUndone, &state, &u.MoneyStateAt, &u.DisputeFrom, &u.CashReportedAt, &u.XuOwed, &u.DecidedAt); err != nil {
+		&u.Money, &u.Xu, &u.Voucher, &u.AllGoodsUndone, &state, &u.MoneyStateAt, &u.DisputeFrom, &u.CashReportedAt, &u.XuOwed, &u.DecidedAt, &bearer); err != nil {
 		return err
 	}
 	u.Kind, _ = enumtext.Parse[orderv1.UndoKind](kind)
 	u.Actor, _ = enumtext.Parse[orderv1.UndoActor](actor)
 	u.Channel, _ = enumtext.Parse[orderv1.UndoChannel](channel)
 	u.MoneyState, _ = enumtext.Parse[orderv1.UndoMoneyState](state)
+	u.BorneBy, _ = enumtext.Parse[orderv1.UndoBearer](bearer)
 	return nil
 }
 

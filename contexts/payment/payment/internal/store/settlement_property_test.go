@@ -10,6 +10,7 @@ import (
 	"pgregory.net/rapid"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 )
 
 type settledSale struct {
@@ -64,10 +65,11 @@ func (r *settlementRun) refund(t *rapid.T) {
 	req.Requested = max(1, rapid.OneOf(
 		rapid.Int64Range(1, 3), rapid.Int64Range(1, x.paid), rapid.Int64Range(max(1, left-1), left+1),
 	).Draw(t, "requested"))
-	req.Mode = rapid.SampledFrom([]store.RefundMode{store.RefundStrict, store.RefundClamp, store.RefundRemainder}).Draw(t, "mode")
-	req.Source = map[store.RefundMode]string{
-		store.RefundStrict: store.RefundSourceSellerOrAdmin, store.RefundClamp: store.RefundSourceReturn, store.RefundRemainder: store.RefundSourceOrderCancel,
-	}[req.Mode]
+	req.Mode = rapid.SampledFrom([]store.RefundMode{store.RefundClamp, store.RefundRemainder}).Draw(t, "mode")
+	req.Source = map[store.RefundMode]string{store.RefundClamp: store.RefundSourceReturn, store.RefundRemainder: store.RefundSourceOrderCancel}[req.Mode]
+	if req.Mode == store.RefundClamp {
+		req.Value, req.Undo = req.Requested, storetest.Sums(x.paid, x.refunded+req.Requested, x.share)
+	}
 	req.Key = r.name + "-r" + req.SourceID
 	r.calls = append(r.calls, req)
 	r.apply(t, req)
@@ -103,17 +105,10 @@ func (r *settlementRun) expect(req store.RefundRequest) (x *settledSale, applied
 		}
 	}
 	left := x.paid - x.refunded
-	switch {
-	case req.Mode == store.RefundRemainder:
+	if req.Mode == store.RefundRemainder {
 		return x, left, left > 0, nil
-	case req.Mode == store.RefundClamp:
-		return x, min(left, req.Requested), true, nil
-	case left == 0:
-		return nil, 0, false, store.ErrNotRefundable
-	case req.Requested > left:
-		return nil, 0, false, store.ErrExceedsRemainder
 	}
-	return x, req.Requested, true, nil
+	return x, min(left, req.Requested), true, nil
 }
 
 func (r *settlementRun) apply(t *rapid.T, req store.RefundRequest) {

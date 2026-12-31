@@ -14,6 +14,7 @@ import { useReturnState } from "./ReturnState";
 import { cancelOrderAction, reorderAction } from "./actions";
 import { CANCEL_REASONS } from "./domain/cancelReasons";
 import { refundPartsText } from "./domain/refundParts";
+import { returnLimit } from "./domain/returnLimit";
 
 /** Re-adds the order's items to the cart, then goes to /cart. */
 function useReorder(orderId: string) {
@@ -85,6 +86,7 @@ export interface OrderActionsProps {
   orderId: string;
   /** The order value, money and xu: the limit of a return. */
   orderTotal: number;
+  directRefunded?: number;
   money?: number;
   xu?: number;
   /** Money comes back only for an order that was paid. */
@@ -103,6 +105,7 @@ export interface OrderActionsProps {
 export function OrderActions({
   orderId,
   orderTotal,
+  directRefunded,
   money = orderTotal,
   xu = 0,
   paid = false,
@@ -119,6 +122,7 @@ export function OrderActions({
   const [returns, addReturn] = useReturnState();
 
   const busy = reorder.pending || cancelling;
+  const limit = returnLimit(orderTotal, returns, directRefunded);
   const cancelBack = refundPartsText({ money: paid ? money : 0, xu });
 
   function closeCancel() {
@@ -151,7 +155,7 @@ export function OrderActions({
         Mua lại
       </Button>
 
-      {canReturn && returns.length === 0 && (
+      {canReturn && limit > 0 && (
         <Button
           variant="outline"
           size={primaryReorder ? "md" : "sm"}
@@ -218,6 +222,7 @@ export function OrderActions({
         onClose={() => setReturnOpen(false)}
         orderId={orderId}
         orderTotal={orderTotal}
+        limit={limit}
         money={money}
         xu={xu}
         onCreated={addReturn}

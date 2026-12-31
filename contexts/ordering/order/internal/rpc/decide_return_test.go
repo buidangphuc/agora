@@ -7,6 +7,7 @@ import (
 
 	"google.golang.org/grpc/codes"
 
+	"github.com/buidangphuc/agora/contexts/ordering/order/internal/events"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
@@ -42,7 +43,7 @@ func TestDecideReturnIsOneCallForBothWaysOfPaying(t *testing.T) {
 				t.Fatalf("return = %v, want REFUND_DECIDED with money_state %v", got, wantState)
 			}
 			if n := e.refundRows(t.Context()); n != wantRows {
-				t.Fatalf("ReturnRefunded rows = %d, want %d", n, wantRows)
+				t.Fatalf("UndoDecided rows = %d, want %d", n, wantRows)
 			}
 		})
 	}
@@ -83,7 +84,7 @@ func TestADecisionOutOfOrderIsRefused(t *testing.T) {
 	}
 	wantCode(t, e.decide(rmaSeller(), pending, orderv1.ReturnDecision_RETURN_DECISION_UNSPECIFIED), codes.InvalidArgument)
 	if n := e.refundRows(t.Context()); n != rows {
-		t.Fatalf("ReturnRefunded rows = %d, want %d", n, rows)
+		t.Fatalf("UndoDecided rows = %d, want %d", n, rows)
 	}
 }
 
@@ -92,7 +93,7 @@ func TestOnlyTheSellerAndStaffDecideAReturn(t *testing.T) {
 	audit := &fakeAudit{}
 	pg := newPGOutbox(ctx, t)
 	orders := pg.orders()
-	returns := pg.returns(store.WithReturnOutbox(BuildReturnRefundedOutboxRow), store.WithReturnAutoRefundAfter(72*time.Hour))
+	returns := pg.returns(store.WithReturnUndoOutbox(events.BuildUndoDecidedOutboxRow), store.WithReturnAutoRefundAfter(72*time.Hour))
 	env := rmaEnv{
 		h:      newHandler(t, newSvc(t, orders, nil, returns, nil, nil, nil, nil), nil, nil, withAudit(audit)),
 		orders: orders, outbox: pg,
@@ -103,7 +104,7 @@ func TestOnlyTheSellerAndStaffDecideAReturn(t *testing.T) {
 		o := env.order(ctx, t, paidOnline)
 		pending := env.createReturn(ctx, t, o.ID, 100000)
 		approved := env.createReturn(ctx, t, o.ID, 100000)
-		if _, err := returns.TransitionReturn(ctx, approved, store.ReturnStatusPending, store.ReturnStatusApproved); err != nil {
+		if _, err := returns.TransitionReturn(ctx, approved, store.ReturnStatusPending, store.ReturnStatusApproved, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
 			t.Fatal(err)
 		}
 		sources[pending], sources[approved] = store.ReturnStatusPending, store.ReturnStatusApproved

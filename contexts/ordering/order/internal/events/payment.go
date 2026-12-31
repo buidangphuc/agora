@@ -26,7 +26,6 @@ func permanent(format string, args ...any) error {
 
 const (
 	paymentSettledType  = "platform.payment.v1.PaymentSettled"
-	paymentRefundedType = "platform.payment.v1.PaymentRefunded"
 	paymentConsumerName = "order.payment"
 )
 
@@ -41,7 +40,6 @@ type OrderStore interface {
 	GetOrder(ctx context.Context, id string) (store.Order, error)
 	UpdateOrderStatusFrom(ctx context.Context, id string, to store.OrderStatus, allowedFrom []store.OrderStatus, trackingNumber string, opts ...store.StatusOption) (store.Order, error)
 	ClearVoucherSettleState(ctx context.Context, id string, expected int32) (bool, error)
-	RecordDirectRefund(ctx context.Context, refund store.DirectRefund) (bool, error)
 }
 
 type VoucherCommitter interface {
@@ -81,12 +79,7 @@ func (h *PaymentHandler) Handle(ctx context.Context, rec consume.Record) error {
 	if err := proto.Unmarshal(rec.Value, &env); err != nil {
 		return permanent("unmarshal envelope: %v", err)
 	}
-	apply := h.applySettled
-	switch env.GetType() {
-	case paymentSettledType:
-	case paymentRefundedType:
-		apply = h.applyRefunded
-	default:
+	if env.GetType() != paymentSettledType {
 		return nil
 	}
 	if env.GetEventId() == "" {
@@ -99,7 +92,7 @@ func (h *PaymentHandler) Handle(ctx context.Context, rec consume.Record) error {
 	if already {
 		return nil
 	}
-	if err := apply(ctx, env.GetPayload()); err != nil {
+	if err := h.applySettled(ctx, env.GetPayload()); err != nil {
 		return err
 	}
 	if _, err := dedupe.Seen(ctx, h.db, paymentConsumerName, env.GetEventId()); err != nil {
@@ -117,31 +110,6 @@ func (h *PaymentHandler) applySettled(ctx context.Context, payload []byte) error
 		return permanent("PaymentSettled missing order_id")
 	}
 	return h.settle(ctx, &settled)
-}
-
-func (h *PaymentHandler) applyRefunded(ctx context.Context, payload []byte) error {
-	var refunded paymentv1.PaymentRefunded
-	if err := proto.Unmarshal(payload, &refunded); err != nil {
-		return permanent("unmarshal PaymentRefunded: %v", err)
-	}
-	if refunded.GetSource() != paymentv1.PaymentRefundSource_PAYMENT_REFUND_SOURCE_SELLER_OR_ADMIN {
-		return nil
-	}
-	if refunded.GetOrderId() == "" || refunded.GetRefundKey() == "" || refunded.GetAmount() < 0 || refunded.GetXuAmount() < 0 || refunded.GetAmount()+refunded.GetXuAmount() == 0 {
-		return permanent("PaymentRefunded without an order id, a refund key or a positive amount")
-	}
-	recorded, err := h.orders.RecordDirectRefund(ctx, store.DirectRefund{
-		OrderID: refunded.GetOrderId(), RefundKey: refunded.GetRefundKey(),
-		Amount: refunded.GetAmount() + refunded.GetXuAmount(), XuAmount: refunded.GetXuAmount(), RefundedAt: refunded.GetRefundedAt().AsTime(),
-	})
-	if errors.Is(err, store.ErrOrderNotFound) {
-		return permanent("order %q not found for a direct refund", refunded.GetOrderId())
-	}
-	if err != nil {
-		return fmt.Errorf("record direct refund of order %q: %w", refunded.GetOrderId(), err)
-	}
-	h.logger.InfoContext(ctx, "direct refund handled", "order_id", refunded.GetOrderId(), "recorded", recorded)
-	return nil
 }
 
 func (h *PaymentHandler) settle(ctx context.Context, settled *paymentv1.PaymentSettled) error {

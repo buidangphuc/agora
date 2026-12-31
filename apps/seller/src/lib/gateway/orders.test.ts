@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   OrderStatus,
+  ReturnKind,
   ReturnStatus,
   UndoMoneyState,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
@@ -126,6 +127,7 @@ describe("orders gateway wrapper", () => {
         id: "r1",
         orderId: "o1",
         reason: "hỏng",
+        kind: ReturnKind.GOODS,
         refundAmount: 200000,
         status: ReturnStatus.REFUND_DECIDED,
         statusText: "Đã chấp nhận hoàn tiền",

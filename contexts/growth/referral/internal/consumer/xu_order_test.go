@@ -31,6 +31,7 @@ func TestAFirstOrderBoughtWithXuHoldsTheReward(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			e.mustClose(t, "o1", false)
 			if _, err := e.repo.ReleaseDue(context.Background(), store.ReleaseInput{At: windowEnd.Add(time.Hour), DailyCap: 5, LifetimeCap: 50, Location: time.UTC}); err != nil {
 				t.Fatal(err)
 			}

@@ -87,7 +87,7 @@ Two facts follow:
 | `listing.events` | listing | search, engagement, notification, analytics |
 | `order.events` | order | payment, notification, referral, search, analytics, logistics |
 | `logistics.events` | logistics | none yet |
-| `payment.events` | payment | order (`PaymentSettled`; `PaymentRefunded` of a seller or an admin), promotion (`PaymentRefunded` with xu) |
+| `payment.events` | payment | order (`PaymentSettled`) |
 | `engagement.events` | engagement | order, search, analytics |
 | `referral.events` | referral | `ReferralAttributed`, `ReferralRejected`: promotion. `ReferralRewardReleased`: notification, promotion |
 | `shop.events` | shop | listing, promotion |

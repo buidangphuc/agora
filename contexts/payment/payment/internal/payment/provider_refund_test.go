@@ -11,6 +11,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/payment"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/fake"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
@@ -53,7 +54,7 @@ func TestARefundOfAnOnlinePaymentGoesBackThroughTheProvider(t *testing.T) {
 	r.order("o1", 300000)
 	r.pay("o1")
 	for range 2 {
-		if err := r.svc.RefundReturn(ctx, "o1", "ret-1", 120000); err != nil {
+		if err := storetest.Returned(ctx, r.svc, "o1", "ret-1", 120000); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -130,7 +131,7 @@ func TestRefundsOfOneReceiptStayWithinTheReceivedAmount(t *testing.T) {
 	for i := range 12 {
 		order := []string{"o1", "o2"}[i%2]
 		wg.Go(func() {
-			if err := r.twin.RefundReturn(ctx, order, fmt.Sprintf("ret-%d", i), 900); err != nil {
+			if err := storetest.Returned(ctx, r.twin, order, fmt.Sprintf("ret-%d", i), 900); err != nil {
 				t.Error(err)
 			}
 		})
@@ -146,7 +147,7 @@ func TestRefundsOfOneReceiptStayWithinTheReceivedAmount(t *testing.T) {
 	if _, err := r.pool.Exec(ctx, `UPDATE payment_transactions SET amount = amount + 500, status = 5 WHERE order_id = 'o1'`); err != nil {
 		t.Fatal(err)
 	}
-	if err := r.svc.RefundReturn(ctx, "o1", "too-much", 500); !errors.Is(err, store.ErrRefundAboveReceipt) {
+	if err := storetest.Returned(ctx, r.svc, "o1", "too-much", 500); !errors.Is(err, store.ErrRefundAboveReceipt) {
 		t.Fatalf("got %v, want ErrRefundAboveReceipt", err)
 	}
 	if tx, err := r.svc.GetPayment(ctx, "", "o1"); err != nil || tx.RefundedAmount != 3000 {
@@ -241,7 +242,7 @@ func TestASellerRefundThatTheProviderRefusesFailsAfterTenTriesAndSucceedsAfterAR
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, _, err := r.svc.RefundPayment(ctx, tx.ID, "R", 911, "damaged"); err != nil {
+	if _, err := storetest.Decided(ctx, r.svc, tx.ID, "R", 911); err != nil {
 		t.Fatal(err)
 	}
 	for range 10 {

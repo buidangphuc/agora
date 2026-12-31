@@ -86,14 +86,14 @@ func TestPostgresOrderCompletedForErasedReferrerIsNoOp(t *testing.T) {
 	}
 }
 
-func TestPostgresReturnRequestedForErasedReferrerIsNoOp(t *testing.T) {
+func TestPostgresClosingForAnErasedReferrerIsNoOp(t *testing.T) {
 	ctx := context.Background()
 	r, snap := legacyErasedReferrer(t, time.Hour)
 	before := snap(`SELECT row_to_json(w)::text FROM referral_rewards w`)
 
-	err := r.ApplyReturnRequested(ctx, store.ReturnRequestedInput{EventID: "rr-1", OrderID: "o1", At: t0.Add(time.Minute)})
+	err := r.ApplyReturnsClosed(ctx, store.ReturnsClosedInput{EventID: "rc-1", OrderID: "o1", ClosedAt: t0, AllGoodsUndone: true, At: t0.Add(time.Minute)})
 	if err != nil {
-		t.Fatalf("ApplyReturnRequested = %v, want success", err)
+		t.Fatalf("ApplyReturnsClosed = %v, want success", err)
 	}
 	if got := snap(`SELECT row_to_json(w)::text FROM referral_rewards w`); got != before {
 		t.Fatalf("reward changed:\nbefore %s\nafter  %s", before, got)

@@ -269,6 +269,7 @@ export function OrderDetailView({
               <OrderActions
                 orderId={order.id}
                 orderTotal={order.orderValue}
+                directRefunded={order.directRefundedAmount}
                 money={order.totalAmount}
                 xu={order.xuAmount}
                 paid={order.paidAt !== ""}
@@ -334,6 +335,7 @@ export function OrderDetailView({
           <ReturnRequestSection
             orderId={order.id}
             orderTotal={order.orderValue}
+            directRefunded={order.directRefundedAmount}
             money={order.totalAmount}
             xu={order.xuAmount}
             canRequest={returnable}

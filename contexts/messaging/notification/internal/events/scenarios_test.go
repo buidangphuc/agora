@@ -116,10 +116,10 @@ func TestFailedWriteRollsBackLedgerAndRetryNotifies_Postgres(t *testing.T) {
 func TestOrder_TransientFailureDoesNotRecordEvent(t *testing.T) {
 	pool, owner := newDBWithOwner(t)
 	h := events.NewOrderHandler(pool, nil)
-	mustDeliver(t, h, envelopeOf(t, "e-0", returnRefType, &orderv1.ReturnRefunded{ReturnId: "R0", OrderId: "O0", BuyerId: "B0", RefundAmount: 1}))
+	mustDeliver(t, h, envelopeOf(t, "e-0", undoDecidedType, returnDecided(1, 0)))
 	failInserts(t, owner)
 
-	requireTransient(t, deliver(h, envelopeOf(t, "e-x", returnRefType, &orderv1.ReturnRefunded{ReturnId: "R1", OrderId: "O1", BuyerId: "B1", RefundAmount: 1})))
+	requireTransient(t, deliver(h, envelopeOf(t, "e-x", undoDecidedType, returnDecided(1, 0))))
 
 	if got := ledgerRows(t, pool, "e-x"); got != 0 {
 		t.Fatalf("ledger rows = %d, want 0", got)
@@ -148,10 +148,10 @@ func TestEventsNeverCreateRowsForOtherUsers(t *testing.T) {
 			return envelopeOf(t, "e1", orderDoneType, completed("O1", orderv1.CompletedBy_COMPLETED_BY_BUYER))
 		}, "B1"},
 		{"return requested", order, func(t *testing.T) []byte {
-			return envelopeOf(t, "e1", returnReqType, &orderv1.ReturnRequested{ReturnId: "R1", OrderId: "O1", BuyerId: "B1", SellerId: "S1"})
+			return envelopeOf(t, "e1", returnChangedType, returnChanged(orderv1.ReturnStatus_RETURN_STATUS_PENDING))
 		}, "S1"},
 		{"return refunded", order, func(t *testing.T) []byte {
-			return envelopeOf(t, "e1", returnRefType, &orderv1.ReturnRefunded{ReturnId: "R1", OrderId: "O1", BuyerId: "B1", SellerId: "S1"})
+			return envelopeOf(t, "e1", undoDecidedType, returnDecided(1, 0))
 		}, "B1"},
 	}
 	for _, c := range cases {

@@ -90,16 +90,11 @@ func (v OrderSettlementView) Net() int64 {
 // ── Postgres Implementation ──────────────────────────────────────────
 
 type PostgresSettlementLedger struct {
-	pool         *pgxpool.Pool
-	outbox       *outbox.Store
-	refundOutbox RefundOutboxBuilder
+	pool   *pgxpool.Pool
+	outbox *outbox.Store
 }
 
 type SettlementLedgerOption func(*PostgresSettlementLedger)
-
-func WithRefundOutbox(ob *outbox.Store, b RefundOutboxBuilder) SettlementLedgerOption {
-	return func(s *PostgresSettlementLedger) { s.outbox, s.refundOutbox = ob, b }
-}
 
 func NewPostgresSettlementLedger(pool *pgxpool.Pool, opts ...SettlementLedgerOption) *PostgresSettlementLedger {
 	s := &PostgresSettlementLedger{pool: pool}
@@ -224,6 +219,7 @@ func bookEarlyRefunds(ctx context.Context, tx pgx.Tx, t PaymentTransaction, cred
 	var sofar RefundSums
 	for _, r := range refunds {
 		if r.Value() <= 0 && !t.Closes(r) {
+			sofar.Note(r)
 			continue
 		}
 		var entries []LedgerEntry

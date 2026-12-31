@@ -30,7 +30,7 @@ func TestRefundErrorsReadsSumsAndRefundsOfOneMoment(t *testing.T) {
 	db := testkit.MigratedDB(t)
 	s := commissionStores(openPool(t, db.App))
 	tx, _ := workedPayment(t, s, true)
-	apply(t, s, undoReturnRequest(tx.ID, "return:r1", 82396, 82396, 82396, 10377, false))
+	apply(t, s, undoReturnRequest(tx.ID, "return:r1", 82396, 82396, 10377, false))
 
 	cfg, err := pgxpool.ParseConfig(db.App)
 	if err != nil {
@@ -46,7 +46,7 @@ func TestRefundErrorsReadsSumsAndRefundsOfOneMoment(t *testing.T) {
 	ran := false
 	trace.run = func() {
 		ran = true
-		apply(t, s, undoReturnRequest(tx.ID, "return:r2", 346604, 429000, 397000, 50000, true))
+		apply(t, s, undoReturnRequest(tx.ID, "return:r2", 346604, 397000, 50000, true))
 	}
 
 	got, err := store.NewReconcileBooks(pool).RefundErrors(ctx, time.Now().Add(-time.Hour), time.Now().Add(time.Hour), nil)

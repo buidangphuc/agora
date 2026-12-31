@@ -5,45 +5,6 @@
 
 ## Requirements
 
-### Requirement: A cancelled unpaid order's payment is voided
-
-When `payment` consumes `OrderCancelled` with `previous_status` PENDING, the system SHALL set the order's payment transaction to `PAYMENT_STATUS_CANCELLED` if it is PENDING or FAILED, emit no `PaymentSettled` event for it, and leave an absent or already CANCELLED transaction unchanged.
-
-#### Scenario: Pending transaction is voided on unpaid cancel
-- **WHEN** `OrderCancelled` with previous_status PENDING and reason `PAYMENT_EXPIRED` arrives for order "O-1" whose transaction "P-1" is PENDING
-- **THEN** "P-1" reads `PAYMENT_STATUS_CANCELLED` through GetPayment, no refund row exists and no `PaymentSettled` outbox row is written
-- **VERIFIED BY**: `payment` `internal/settlement` `TestCancelledPendingVoidsPendingTransaction`
-
-#### Scenario: Failed transaction is voided on unpaid cancel
-- **WHEN** `OrderCancelled` with previous_status PENDING arrives for order "O-2" whose transaction is FAILED
-- **THEN** the transaction reads `PAYMENT_STATUS_CANCELLED`
-- **VERIFIED BY**: `payment` `internal/settlement` `TestCancelledPendingVoidsFailedTransaction`
-
-#### Scenario: Order without a transaction is a no-op
-- **WHEN** `OrderCancelled` with previous_status PENDING arrives for an order that has no transaction (for example a COD order)
-- **THEN** the record is committed, no transaction or refund row is created and nothing is parked in the DLQ
-- **VERIFIED BY**: `payment` `internal/settlement` `TestCancelledPendingWithoutTransactionIsNoop`
-
-#### Scenario: Redelivered cancel leaves one end state
-- **WHEN** the same `OrderCancelled` (previous_status PENDING) is delivered twice for an order whose transaction was PENDING
-- **THEN** the transaction reads CANCELLED, there are 0 refund rows, and the second delivery returns no error
-- **VERIFIED BY**: `payment` `internal/settlement` `TestCancelledPendingRedeliveryIsIdempotent`
-
-#### Scenario: Shipped-order cancel changes no transaction
-- **WHEN** `OrderCancelled` with previous_status SHIPPED arrives for an order whose transaction is PAID
-- **THEN** the transaction still reads PAID, no refund row is added and the record is committed without error
-- **VERIFIED BY**: `payment` `internal/settlement` `TestCancelledShippedLeavesTransactionUnchanged`
-
-#### Scenario: Paid-order cancel still refunds without voiding
-- **WHEN** `OrderCancelled` with previous_status PAID arrives for order "O-5" (amount 300000) whose transaction is PAID
-- **THEN** exactly one refund row with key `cancel:O-5` and applied amount 300000 exists, the transaction reads REFUNDED and never CANCELLED
-- **VERIFIED BY**: `payment` `internal/settlement` `TestCancelledPaidStillRefundsWithoutVoid`
-
-#### Scenario: Malformed cancel is parked
-- **WHEN** an `OrderCancelled` with an empty order_id arrives
-- **THEN** the record goes to the DLQ as a permanent error and the offset is committed
-- **VERIFIED BY**: `payment` `internal/settlement` `TestCancelledMissingOrderIDIsPermanent`
-
 ### Requirement: A cancelled payment cannot be settled
 
 `ProcessMockPayment` SHALL refuse a CANCELLED transaction, for both success and failure simulation, with `FAILED_PRECONDITION`, leaving the status CANCELLED, and SHALL keep checking first that the caller is the buyer. Before a success settle it SHALL re-read the order from `order` (`GetOrder`): a CANCELLED order refuses the settle with `FAILED_PRECONDITION` "payment cancelled" and voids the PENDING or FAILED transaction to CANCELLED, and an unreachable `order` refuses with `UNAVAILABLE` without settling. The settle SHALL proceed only when the re-read order is PENDING; any other status (PAID, SHIPPED, COMPLETED, RETURNED, or any status other than PENDING and CANCELLED) refuses with `FAILED_PRECONDITION` `order is not awaiting payment`, writes no `PaymentSettled` outbox row and leaves the transaction exactly as it was (the stray transaction is not voided). This precondition applies to every settle path that reaches the settle step (mock and any real-provider path), not only `ProcessMockPayment`.
@@ -103,45 +64,6 @@ When `payment` consumes `OrderCancelled` with `previous_status` PENDING, the sys
 - **THEN** the transaction reads PAID and exactly one `PaymentSettled` outbox row is written
 - **VERIFIED BY**: `payment` `internal/payment` `TestProcessMockPaymentSettlesPendingOrder`
 
-### Requirement: A payment that settles after the cancel is refunded once
-
-If the order's transaction is PAID when an `OrderCancelled` with `previous_status` PENDING is applied (the settle won the race, or the void lost its compare-and-set), the system SHALL refund the transaction's full remainder exactly once under key `cancel:<order_id>`, write no seller credit and no seller deduction, and leave the transaction REFUNDED.
-
-#### Scenario: Late payment is refunded in full
-- **WHEN** order "O-3" (amount 500000) is settled PAID, then `OrderCancelled` with previous_status PENDING and reason `PAYMENT_EXPIRED` is applied
-- **THEN** the transaction reads REFUNDED with refunded amount 500000, exactly one refund row with key `cancel:O-3` and applied amount 500000 exists, and the seller's ledger has 0 ORDER_SETTLEMENT and 0 REFUND_DEDUCTION entries
-- **VERIFIED BY**: `payment` `internal/settlement` `TestCancelledPendingRefundsLateSettledPayment`
-
-#### Scenario: Redelivery after a late-payment refund moves no money again
-- **WHEN** the same cancel is delivered again after the refund of "O-3"
-- **THEN** the refunded amount stays 500000 and the refund rows stay 1
-- **VERIFIED BY**: `payment` `internal/settlement` `TestCancelledPendingLateRefundRedeliveryIsNoop`
-
-#### Scenario: Void that loses the compare-and-set falls back to the refund
-- **WHEN** the void finds 0 rows to update because the transaction became PAID between the consumer's read and its write
-- **THEN** the consumer re-reads, refunds the full remainder once and ends with the transaction REFUNDED
-- **VERIFIED BY**: `payment` `internal/payment` `TestVoidLosingToSettleRefunds`
-
-#### Scenario: Concurrent settle and cancel converge
-- **WHEN** a success `ProcessMockPayment` and the cancel consumer run concurrently on a PENDING transaction, repeated 50 times
-- **THEN** every run ends either CANCELLED with 0 refunds, or REFUNDED with exactly 1 refund of the full amount; never PAID, and never 2 refunds
-- **VERIFIED BY**: `payment` `internal/payment` `TestSettleAndCancelRaceConverges` (Postgres integration)
-
-#### Scenario: Already refunded payment gets no second refund
-- **WHEN** the transaction is already REFUNDED (full) when the PENDING-cancel is applied
-- **THEN** no refund row is added and no error is returned
-- **VERIFIED BY**: `payment` `internal/payment` `TestVoidCancelledOrderOnRefundedPayments`
-
-#### Scenario: Partially refunded late payment is refunded the remainder once
-- **WHEN** order "O-6" (amount 500000) was settled PAID and partially refunded 200000, then `OrderCancelled` with previous_status PENDING is applied, and then delivered again
-- **THEN** exactly one refund row with key `cancel:O-6` and applied amount 300000 exists, the refunded amount reads 500000 and the transaction reads REFUNDED after both deliveries
-- **VERIFIED BY**: `payment` `internal/settlement` `TestCancelledPendingPartiallyRefundedRefundsRemainderOnce`
-
-#### Scenario: Buyer cannot trigger the late-payment refund by RPC
-- **WHEN** a buyer who is not the order's seller and holds no `payment.refund` calls RefundPayment on the late-settled payment of a cancelled order
-- **THEN** the call returns `PERMISSION_DENIED` and the refunded amount is unchanged
-- **VERIFIED BY**: `payment` `internal/rpc` `TestRefundPaymentBuyerDeniedOnCancelledOrderPayment`
-
 ### Requirement: An expired order cannot be paid end to end
 
 An online-pay order cancelled by the system for non-payment SHALL show a CANCELLED payment and refuse any later pay attempt through the gateway.
@@ -194,3 +116,66 @@ The payment store SHALL refuse a second payment transaction for an order while a
 - **WHEN** a user other than the order's buyer calls CreatePayment for a PENDING order
 - **THEN** the call fails with `PERMISSION_DENIED` and the store holds 0 rows for the order
 - **VERIFIED BY**: `payment` `internal/payment` `TestCreatePaymentNotOrderBuyerDeniedWritesNothing`
+
+### Requirement: An unpaid cancel voids the payment
+
+When `payment` consumes the `UndoDecided` of a cancel with channel NONE, the system SHALL set the order's payment transaction to `PAYMENT_STATUS_CANCELLED` if it is PENDING or FAILED, emit no `PaymentSettled` event for it, and leave an absent or already CANCELLED transaction unchanged.
+
+#### Scenario: Pending transaction is voided on unpaid cancel
+- **WHEN** the undo of a cancel with channel NONE and reason `PAYMENT_EXPIRED` arrives for order "O-1" whose transaction "P-1" is PENDING
+- **THEN** "P-1" reads `PAYMENT_STATUS_CANCELLED` through GetPayment, no refund row exists and no `PaymentSettled` outbox row is written
+- **VERIFIED BY**: `payment` `internal/settlement` `TestCancelledPendingVoidsPendingTransaction`
+
+#### Scenario: Failed transaction is voided on unpaid cancel
+- **WHEN** the undo of a cancel with channel NONE arrives for order "O-2" whose transaction is FAILED
+- **THEN** the transaction reads `PAYMENT_STATUS_CANCELLED`
+- **VERIFIED BY**: `payment` `internal/settlement` `TestCancelledPendingVoidsFailedTransaction`
+
+#### Scenario: Order without a transaction is a no-op
+- **WHEN** the undo of a cancel with channel NONE arrives for an order that has no transaction (for example a COD order)
+- **THEN** the record is committed, no transaction or refund row is created and nothing is parked in the DLQ
+- **VERIFIED BY**: `payment` `internal/settlement` `TestCancelledPendingWithoutTransactionIsNoop`
+
+#### Scenario: Redelivered cancel leaves one end state
+- **WHEN** the same undo with channel NONE is delivered twice for an order whose transaction was PENDING
+- **THEN** the transaction reads CANCELLED, there are 0 refund rows, and the second delivery returns no error
+- **VERIFIED BY**: `payment` `internal/settlement` `TestCancelledPendingRedeliveryIsIdempotent`
+
+#### Scenario: Paid-order cancel still refunds without voiding
+- **WHEN** the undo of a cancel with channel PROVIDER arrives for order "O-5" (amount 300000) whose transaction is PAID
+- **THEN** exactly one refund row with key `cancel:O-5` and applied amount 300000 exists, the transaction reads REFUNDED and never CANCELLED
+- **VERIFIED BY**: `payment` `internal/settlement` `TestCancelledPaidStillRefundsWithoutVoid`
+
+#### Scenario: Malformed cancel is parked
+- **WHEN** the undo of a cancel with an empty order_id arrives
+- **THEN** the record goes to the DLQ as a permanent error and the offset is committed
+- **VERIFIED BY**: `payment` `internal/settlement` `TestCancelledMissingOrderIDIsPermanent`
+
+### Requirement: Money that settles after an unpaid cancel goes back once
+
+If the order's transaction is PAID when the `UndoDecided` of a cancel with channel NONE is applied (the settle won the race, or the void lost its compare-and-set), the system SHALL refund the transaction's full remainder exactly once under key `cancel:<order_id>`, write no seller credit and no seller deduction, and leave the transaction REFUNDED. `payment` SHALL make no call and send no event for the xu of it: `order` returned them with the undo (`xu-refunds`).
+
+#### Scenario: Late payment is refunded in full
+- **WHEN** order "O-3" (amount 500000) is settled PAID, then the undo of its cancel with channel NONE and reason `PAYMENT_EXPIRED` is applied
+- **THEN** the transaction reads REFUNDED with refunded amount 500000, exactly one refund row with key `cancel:O-3` and applied amount 500000 exists, and the seller's ledger has 0 ORDER_SETTLEMENT and 0 REFUND_DEDUCTION entries
+- **VERIFIED BY**: `payment` `internal/settlement` `TestCancelledPendingRefundsLateSettledPayment`
+
+#### Scenario: Redelivery after a late-payment refund moves no money again
+- **WHEN** the same cancel is delivered again after the refund of "O-3"
+- **THEN** the refunded amount stays 500000 and the refund rows stay 1
+- **VERIFIED BY**: `payment` `internal/settlement` `TestCancelledPendingLateRefundRedeliveryIsNoop`
+
+#### Scenario: Void that loses the compare-and-set falls back to the refund
+- **WHEN** the void finds 0 rows to update because the transaction became PAID between the consumer's read and its write
+- **THEN** the consumer re-reads, refunds the full remainder once and ends with the transaction REFUNDED
+- **VERIFIED BY**: `payment` `internal/payment` `TestVoidLosingToSettleRefunds`
+
+#### Scenario: Concurrent settle and cancel converge
+- **WHEN** a success `ProcessMockPayment` and the cancel consumer run concurrently on a PENDING transaction, repeated 50 times
+- **THEN** every run ends either CANCELLED with 0 refunds, or REFUNDED with exactly 1 refund of the full amount; never PAID, and never 2 refunds
+- **VERIFIED BY**: `payment` `internal/payment` `TestSettleAndCancelRaceConverges` (Postgres integration)
+
+#### Scenario: Already refunded payment gets no second refund
+- **WHEN** the transaction is already REFUNDED (full) when the undo of the unpaid cancel is applied
+- **THEN** no refund row is added and no error is returned
+- **VERIFIED BY**: `payment` `internal/payment` `TestVoidCancelledOrderOnRefundedPayments`

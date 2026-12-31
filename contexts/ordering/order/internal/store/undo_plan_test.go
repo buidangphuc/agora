@@ -63,6 +63,10 @@ func TestPlanUndo(t *testing.T) {
 	ret := func(goods, shipping int64) *store.OrderReturn {
 		return &store.OrderReturn{ID: "r1", OrderID: "o1", RefundAmount: goods + shipping, GoodsAmount: goods, ShippingAmount: shipping}
 	}
+	gw := func(goods, shipping int64) *store.Goodwill {
+		return &store.Goodwill{RefundID: "g1", Goods: goods, Shipping: shipping, Note: "late"}
+	}
+	claim := ret
 	after := func(o store.Order, goods, shipping int64) store.Order {
 		o.UndoneGoods, o.UndoneShipping = goods, shipping
 		return o
@@ -73,23 +77,25 @@ func TestPlanUndo(t *testing.T) {
 		actor                           orderv1.UndoActor
 		ret                             *store.OrderReturn
 		reservedGoods, reservedShipping int64
+		goodwill                        *store.Goodwill
+		closed                          bool
 		want                            wantUndo
 	}{
 		"a paid cancel": {
 			order: workedOrder(), actor: buyer,
-			want: wantUndo{goods: 397000, shipping: 32000, money: 392000, xu: 37000, voucher: 50000, channel: provider, state: toSend, allGoods: true},
+			want: wantUndo{goods: 397000, shipping: 32000, money: 392000, xu: 37000, voucher: 50000, channel: provider, state: toSend, allGoods: true, xuOwed: true},
 		},
 		"an unpaid cancel": {
 			order: unpaid(workedOrder()), actor: buyer,
-			want: wantUndo{goods: 397000, shipping: 32000, money: 392000, xu: 37000, voucher: 50000, channel: none, state: notCollected, allGoods: true},
+			want: wantUndo{goods: 397000, shipping: 32000, money: 392000, xu: 37000, voucher: 50000, channel: none, state: notCollected, allGoods: true, xuOwed: true},
 		},
 		"a cancel ignores reservations": {
 			order: workedOrder(), actor: buyer, reservedGoods: 397000, reservedShipping: 32000,
-			want: wantUndo{goods: 397000, shipping: 32000, money: 392000, xu: 37000, voucher: 50000, channel: provider, state: toSend, allGoods: true},
+			want: wantUndo{goods: 397000, shipping: 32000, money: 392000, xu: 37000, voucher: 50000, channel: provider, state: toSend, allGoods: true, xuOwed: true},
 		},
 		"bought with xu only": {
 			order: xuOnly(), actor: buyer,
-			want: wantUndo{goods: 80000, shipping: 20000, xu: 100000, channel: provider, state: nothing, allGoods: true},
+			want: wantUndo{goods: 80000, shipping: 20000, xu: 100000, channel: provider, state: nothing, allGoods: true, xuOwed: true},
 		},
 		"vouchers paid all": {
 			order: vouchers(), actor: buyer,
@@ -101,7 +107,7 @@ func TestPlanUndo(t *testing.T) {
 		},
 		"a return paid online": {
 			order: workedOrder(), actor: seller, ret: ret(82396, 0),
-			want: wantUndo{goods: 82396, money: 75290, xu: 7106, voucher: 10377, channel: provider, state: toSend},
+			want: wantUndo{goods: 82396, money: 75290, xu: 7106, voucher: 10377, channel: provider, state: toSend, xuOwed: true},
 		},
 		"a cash return": {
 			order: unpaid(workedOrder()), actor: seller, ret: ret(82396, 0),
@@ -111,21 +117,21 @@ func TestPlanUndo(t *testing.T) {
 			order: unpaid(workedOrder()), actor: dispute, ret: ret(82396, 0),
 			want: wantUndo{goods: 82396, money: 75290, xu: 7106, voucher: 10377, channel: cash, state: ruled, xuOwed: true},
 		},
-		"after direct refunds took everything": {
+		"after goodwill refunds took everything": {
 			order: after(workedOrder(), 397000, 32000), actor: seller, ret: ret(82396, 0),
 			want: wantUndo{channel: provider, state: nothing, allGoods: true},
 		},
 		"a cut to what other claims leave": {
 			order: workedOrder(), actor: seller, ret: ret(397000, 0), reservedGoods: 97000,
-			want: wantUndo{goods: 300000, shipping: 32000, money: 303366, xu: 28634, voucher: 37783, channel: provider, state: toSend},
+			want: wantUndo{goods: 300000, shipping: 32000, money: 303366, xu: 28634, voucher: 37783, channel: provider, state: toSend, xuOwed: true},
 		},
-		"goods a direct refund used up move to shipping": {
+		"goods a goodwill refund used up move to shipping": {
 			order: after(workedOrder(), 200000, 0), actor: seller, ret: ret(300000, 0),
-			want: wantUndo{goods: 197000, shipping: 32000, money: 209249, xu: 19751, voucher: 24812, channel: provider, state: toSend, allGoods: true},
+			want: wantUndo{goods: 197000, shipping: 32000, money: 209249, xu: 19751, voucher: 24812, channel: provider, state: toSend, allGoods: true, xuOwed: true},
 		},
 		"all goods by amount": {
 			order: workedOrder(), actor: seller, ret: ret(397000, 0),
-			want: wantUndo{goods: 397000, money: 362760, xu: 34240, voucher: 50000, channel: provider, state: toSend, allGoods: true},
+			want: wantUndo{goods: 397000, money: 362760, xu: 34240, voucher: 50000, channel: provider, state: toSend, allGoods: true, xuOwed: true},
 		},
 		"all goods of an order without a goods part": {
 			order: shippingOnly(), actor: seller, ret: ret(0, 30000),
@@ -135,9 +141,58 @@ func TestPlanUndo(t *testing.T) {
 			order: shippingOnly(), actor: seller, ret: ret(0, 10000),
 			want: wantUndo{shipping: 10000, money: 10000, channel: provider, state: toSend},
 		},
+		"goodwill after a return": {
+			order: after(workedOrder(), 82396, 0), actor: seller, goodwill: gw(20000, 0),
+			want: wantUndo{goods: 20000, money: 18275, xu: 1725, voucher: 2519, channel: provider, state: toSend, xuOwed: true},
+		},
+		"goodwill of a completed cash order": {
+			order: unpaid(workedOrder()), actor: seller, goodwill: gw(20000, 0), ret: claim(20000, 0),
+			want: wantUndo{goods: 20000, money: 18276, xu: 1724, voucher: 2518, channel: cash, state: owes, xuOwed: true},
+		},
+		"goodwill beside an open return": {
+			order: workedOrder(), actor: seller, goodwill: gw(97000, 32000), reservedGoods: 300000,
+			want: wantUndo{goods: 97000, shipping: 32000, money: 117875, xu: 11125, voucher: 12216, channel: provider, state: toSend, xuOwed: true},
+		},
+		"goodwill of the shipping alone": {
+			order: workedOrder(), actor: seller, goodwill: gw(0, 32000),
+			want: wantUndo{shipping: 32000, money: 29241, xu: 2759, channel: provider, state: toSend, xuOwed: true},
+		},
+		"goodwill of all goods": {
+			order: workedOrder(), actor: seller, goodwill: gw(397000, 0),
+			want: wantUndo{goods: 397000, money: 362760, xu: 34240, voucher: 50000, channel: provider, state: toSend, allGoods: true, xuOwed: true},
+		},
+		"a cancel after goodwill": {
+			order: after(workedOrder(), 20000, 0), actor: buyer,
+			want: wantUndo{goods: 377000, shipping: 32000, money: 373724, xu: 35276, voucher: 47482, channel: provider, state: toSend, allGoods: true, xuOwed: true},
+		},
+		"a goodwill of one dong": {
+			order: workedOrder(), actor: seller, goodwill: gw(1, 0),
+			want: wantUndo{goods: 1, money: 1, channel: provider, state: toSend},
+		},
+		"a ruling after a goodwill of one dong": {
+			order: after(workedOrder(), 1, 0), actor: dispute, ret: ret(397000, 32000),
+			want: wantUndo{goods: 396999, shipping: 32000, money: 391999, xu: 37000, voucher: 50000, channel: provider, state: toSend, allGoods: true, xuOwed: true},
+		},
+		"goodwill of the shipping of goods that vouchers paid": {
+			order: shippingOnly(), actor: seller, goodwill: gw(0, 30000),
+			want: wantUndo{shipping: 30000, money: 30000, channel: provider, state: toSend},
+		},
+		"a return of the rest after goodwill on goods that vouchers paid": {
+			order: after(shippingOnly(), 0, 10000), actor: seller, ret: ret(0, 20000),
+			want: wantUndo{shipping: 20000, money: 20000, voucher: 100000, channel: provider, state: toSend, allGoods: true},
+		},
+		"a cancel after goodwill on goods that vouchers paid": {
+			order: after(shippingOnly(), 0, 29999), actor: buyer,
+			want: wantUndo{shipping: 1, money: 1, voucher: 100000, channel: provider, state: toSend, allGoods: true},
+		},
+		"a cancel after the goods were closed": {
+			order: after(shippingOnly(), 0, 30000), actor: buyer, closed: true,
+			want: wantUndo{channel: provider, state: nothing, allGoods: true},
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			got, err := store.PlanUndo(tc.order, store.UndoAsk{Actor: tc.actor, Return: tc.ret}, tc.reservedGoods, tc.reservedShipping)
+			got, err := store.PlanUndo(tc.order, store.UndoAsk{Actor: tc.actor, Return: tc.ret, Goodwill: tc.goodwill},
+				store.Before{ReservedGoods: tc.reservedGoods, ReservedShipping: tc.reservedShipping, GoodsClosed: tc.closed})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -154,8 +209,15 @@ func TestPlanUndo(t *testing.T) {
 			}
 			id, kind := "cancel:o1", orderv1.UndoKind_UNDO_KIND_CANCEL
 			var asked int64
-			if tc.ret != nil {
+			bearer := orderv1.UndoBearer_UNDO_BEARER_SELLER
+			switch {
+			case tc.goodwill != nil:
+				id, kind, asked = "rpc:g1", orderv1.UndoKind_UNDO_KIND_GOODWILL, tc.goodwill.Goods+tc.goodwill.Shipping
+			case tc.ret != nil:
 				id, kind, asked = "return:r1", orderv1.UndoKind_UNDO_KIND_RETURN, tc.ret.RefundAmount
+			}
+			if u.BorneBy != bearer || (tc.goodwill != nil && tc.ret != nil) != (tc.goodwill != nil && u.ReturnID == "r1") {
+				t.Fatalf("got %+v", u)
 			}
 			if u.ID != id || u.Kind != kind || u.Actor != tc.actor || got.AskedValue != asked ||
 				got.GoodsUndone != tc.order.UndoneGoods+u.Goods || got.ShippingUndone != tc.order.UndoneShipping+u.Shipping {
@@ -173,7 +235,7 @@ func TestPlanUndoStartsTheDisputeClockAtTheApproval(t *testing.T) {
 		orderv1.UndoActor_UNDO_ACTOR_SELLER:  ptrTime(approved.Add(3 * 24 * time.Hour)),
 		orderv1.UndoActor_UNDO_ACTOR_DISPUTE: nil,
 	} {
-		got, err := store.PlanUndo(o, store.UndoAsk{Actor: actor, Return: &store.OrderReturn{ID: "r1", RefundAmount: 1000, GoodsAmount: 1000, Status: store.ReturnStatusApproved, StatusChangedAt: approved}}, 0, 0)
+		got, err := store.PlanUndo(o, store.UndoAsk{Actor: actor, Return: &store.OrderReturn{ID: "r1", RefundAmount: 1000, GoodsAmount: 1000, Status: store.ReturnStatusApproved, StatusChangedAt: approved}}, store.Before{})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -218,7 +280,7 @@ func TestOpenClaimsNeverPassWhatWasPaid(t *testing.T) {
 			c := open[0]
 			open = open[1:]
 			rg, rs := reserved()
-			got, err := store.PlanUndo(o, store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_SELLER, Return: &store.OrderReturn{ID: "r1", OrderID: "o1", RefundAmount: c.goods + c.shipping, GoodsAmount: c.goods, ShippingAmount: c.shipping}}, rg, rs)
+			got, err := store.PlanUndo(o, store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_SELLER, Return: &store.OrderReturn{ID: "r1", OrderID: "o1", RefundAmount: c.goods + c.shipping, GoodsAmount: c.goods, ShippingAmount: c.shipping}}, store.Before{ReservedGoods: rg, ReservedShipping: rs})
 			if err != nil {
 				t.Fatal(err)
 			}
