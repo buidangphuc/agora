@@ -58,6 +58,28 @@ describe("goodwill refund actions", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/admin/orders/o1");
   });
 
+  it("says who pays the cash of a cash order", async () => {
+    vi.mocked(createGoodwillRefund).mockResolvedValue({
+      status: "ok",
+      cash: { returnId: "r-9", money: 20000 },
+    });
+    expect(await ask()).toEqual({
+      ok: true,
+      message:
+        "Đã chấp nhận hoàn tiền. Người bán cần trả ₫20.000 tiền mặt cho người mua; theo dõi ở yêu cầu r-9 trên trang đơn hàng.",
+    });
+
+    vi.mocked(createGoodwillRefund).mockResolvedValue({
+      status: "ok",
+      cash: { returnId: "r-9", money: 0 },
+    });
+    expect(await ask()).toEqual({
+      ok: true,
+      message:
+        "Đã chấp nhận hoàn tiền. Người mua nhận lại bằng xu, không có tiền mặt phải trả.",
+    });
+  });
+
   it("checks the values before a call", async () => {
     const bad: unknown[][] = [
       ["", "id-1", 1000, 0, "x"],
@@ -95,7 +117,7 @@ describe("goodwill refund actions", () => {
     expect(above.ok ? "" : above.error).toContain("₫97.000 tiền hàng");
     expect(above.ok ? "" : above.error).toContain("₫32.000 phí vận chuyển");
     expect(above.ok ? "" : above.error).toContain(
-      "Phần đang có yêu cầu trả hàng không tính vào đây.",
+      "Phần đang có yêu cầu trả hàng (đơn tiền mặt: cả yêu cầu đã từ chối) không tính vào đây.",
     );
 
     vi.mocked(createGoodwillRefund).mockResolvedValue({

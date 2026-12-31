@@ -48,6 +48,24 @@ describe("the goodwill refund call of the admin app", () => {
     );
   });
 
+  it("names the claim of a refund that the seller owes in cash", async () => {
+    refund.mockResolvedValue({
+      channel: UndoChannel.SELLER_CASH,
+      returnId: "r-9",
+      money: 20n,
+    });
+    expect(await ask()).toEqual({
+      status: "ok",
+      cash: { returnId: "r-9", money: 20 },
+    });
+    refund.mockResolvedValue({
+      channel: UndoChannel.PROVIDER,
+      returnId: "",
+      money: 20n,
+    });
+    expect(await ask()).toEqual({ status: "ok" });
+  });
+
   it("reads what is left from the refusal", async () => {
     refund.mockRejectedValue(
       fails(Code.FailedPrecondition, "REFUND_ABOVE_REST", {
