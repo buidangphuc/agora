@@ -1443,6 +1443,7 @@ features:
       unit:
         - "tools/asdlc/tests/test_old_images.py::test_a_release_whose_image_is_gone_is_refused"
         - "tools/asdlc/tests/test_old_images.py::test_a_rollback_to_a_deleted_image_changes_nothing"
+        - "tools/asdlc/tests/test_old_images.py::test_a_service_without_a_database_can_go_back"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gitops.crel-rollback-none

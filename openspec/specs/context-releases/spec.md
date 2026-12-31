@@ -1170,4 +1170,4 @@ After every automatic release the registry and the cluster SHALL keep, for each 
 
 - **WHEN** a release or a rollback needs an image that is not in the registry
 - **THEN** the command fails, names the image, and no release file changes
-- **VERIFIED BY**: `tools/asdlc/tests/test_old_images.py` `test_a_release_whose_image_is_gone_is_refused`, `tools/asdlc/tests/test_old_images.py` `test_a_rollback_to_a_deleted_image_changes_nothing`
+- **VERIFIED BY**: `tools/asdlc/tests/test_old_images.py` `test_a_release_whose_image_is_gone_is_refused`, `tools/asdlc/tests/test_old_images.py` `test_a_rollback_to_a_deleted_image_changes_nothing`, `tools/asdlc/tests/test_old_images.py` `test_a_service_without_a_database_can_go_back`

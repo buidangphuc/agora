@@ -34,4 +34,4 @@ The drills of 2026-10-11 used the canary of the old staging, which is deleted; t
 
 | Date | Operator | Context | From | To | Time | Result |
 |---|---|---|---|---|---|---|
-| | | | | | | |
+| 2026-12-31 | Claude | shipping | sha-a256cd8b2946 | sha-807bf80373c5, then forward again | not measured | Healthy both times. The first try was refused because of a bug in the look at the registry, fixed the same day |
