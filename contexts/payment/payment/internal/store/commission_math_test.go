@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	"github.com/buidangphuc/agora/packages/go/pkg/undocalc"
 )
 
 func bigCommission(base, bps int64) int64 {
@@ -14,12 +15,12 @@ func bigCommission(base, bps int64) int64 {
 	return n.Div(n, big.NewInt(10000)).Int64()
 }
 
-func bigTarget(commission, refunded, paid int64) int64 {
-	num := new(big.Int).Mul(big.NewInt(commission), big.NewInt(refunded))
-	num.Mul(num, big.NewInt(2))
-	num.Add(num, big.NewInt(paid))
-	den := new(big.Int).Mul(big.NewInt(2), big.NewInt(paid))
-	return num.Div(num, den).Int64()
+func floorShare(part, refunded, paid int64) int64 {
+	if refunded >= paid {
+		return part
+	}
+	num := new(big.Int).Mul(big.NewInt(part), big.NewInt(refunded))
+	return num.Div(num, big.NewInt(paid)).Int64()
 }
 
 func TestCommissionAmount_RoundsHalfUpToWholeVND(t *testing.T) {
@@ -64,7 +65,7 @@ func TestCommissionAmount_DoesNotOverflow(t *testing.T) {
 	}
 }
 
-func TestReversalTarget_ProportionalHalfUp(t *testing.T) {
+func TestRefundedPart_RoundsDown(t *testing.T) {
 	// scenario: Cumulative rounding never exceeds the commission
 	cases := []struct {
 		name                       string
@@ -77,25 +78,27 @@ func TestReversalTarget_ProportionalHalfUp(t *testing.T) {
 		{"nothing refunded", 14000, 0, 310000, 0},
 		{"no commission", 0, 124000, 310000, 0},
 		{"just under half", 1, 154999, 310000, 0},
-		{"exactly half rounds up", 1, 155000, 310000, 1},
+		{"exactly half rounds down", 1, 155000, 310000, 0},
+		{"all but one dong rounds down", 1, 309999, 310000, 0},
+		{"a partial refund rounds down", 1, 2, 3, 0},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := store.ReversalTarget(tc.commission, tc.refunded, tc.paid); got != tc.want {
-				t.Fatalf("ReversalTarget(%d, %d, %d) = %d, want %d", tc.commission, tc.refunded, tc.paid, got, tc.want)
+			if got := store.RefundedPart(tc.commission, tc.refunded, tc.paid); got != tc.want {
+				t.Fatalf("RefundedPart(%d, %d, %d) = %d, want %d", tc.commission, tc.refunded, tc.paid, got, tc.want)
 			}
 		})
 	}
 }
 
-func TestReversalTarget_CumulativeNeverExceedsCommissionAndEndsExact(t *testing.T) {
+func TestRefundedPart_CumulativeNeverExceedsCommissionAndEndsExact(t *testing.T) {
 	// scenario: Cumulative rounding never exceeds the commission
 	const commission, paid = 14000, 310000
 	var prev int64
 	for refunded := int64(1000); refunded <= paid; refunded += 1000 {
-		got := store.ReversalTarget(commission, refunded, paid)
-		if got != bigTarget(commission, refunded, paid) {
-			t.Fatalf("ReversalTarget(%d, %d, %d) = %d, want %d", commission, refunded, paid, got, bigTarget(commission, refunded, paid))
+		got := store.RefundedPart(commission, refunded, paid)
+		if got != floorShare(commission, refunded, paid) {
+			t.Fatalf("RefundedPart(%d, %d, %d) = %d, want %d", commission, refunded, paid, got, floorShare(commission, refunded, paid))
 		}
 		if got < prev || got > commission {
 			t.Fatalf("target %d after refunding %d is not monotonic within [0, %d] (prev %d)", got, refunded, commission, prev)
@@ -107,7 +110,7 @@ func TestReversalTarget_CumulativeNeverExceedsCommissionAndEndsExact(t *testing.
 	}
 }
 
-func TestReversalTarget_DoesNotOverflow(t *testing.T) {
+func TestRefundedPart_DoesNotOverflow(t *testing.T) {
 	// scenario: Cumulative rounding never exceeds the commission
 	cases := [][3]int64{
 		{math.MaxInt64 / 2, math.MaxInt64 / 3, math.MaxInt64 / 2},
@@ -115,15 +118,36 @@ func TestReversalTarget_DoesNotOverflow(t *testing.T) {
 		{math.MaxInt64 / 4, math.MaxInt64, math.MaxInt64},
 	}
 	for _, c := range cases {
-		if got, want := store.ReversalTarget(c[0], c[1], c[2]), bigTarget(c[0], c[1], c[2]); got != want {
-			t.Fatalf("ReversalTarget(%d, %d, %d) = %d, want %d", c[0], c[1], c[2], got, want)
+		if got, want := store.RefundedPart(c[0], c[1], c[2]), floorShare(c[0], c[1], c[2]); got != want {
+			t.Fatalf("RefundedPart(%d, %d, %d) = %d, want %d", c[0], c[1], c[2], got, want)
 		}
 	}
 }
 
-func TestReversalTarget_NonPositivePaidIsZero(t *testing.T) {
+func TestRefundedPart_ValueZeroIsTheWholePart(t *testing.T) {
 	// scenario: A zero commission writes no row
-	if got := store.ReversalTarget(14000, 100, 0); got != 0 {
-		t.Fatalf("ReversalTarget with paid 0 = %d, want 0", got)
+	for _, c := range []struct{ part, refunded, value, want int64 }{
+		{14000, 100, 0, 14000},
+		{14000, 0, 0, 14000},
+		{0, 0, 0, 0},
+		{14000, 100, -1, 0},
+	} {
+		if got := store.RefundedPart(c.part, c.refunded, c.value); got != c.want {
+			t.Fatalf("RefundedPart(%d, %d, %d) = %d, want %d", c.part, c.refunded, c.value, got, c.want)
+		}
+	}
+}
+
+func TestRefundedPart_EqualsTheShareOfACodReturn(t *testing.T) {
+	// scenario: The same partial return takes the same voucher share online and by cash on delivery
+	const share, value = 1, 3
+	var before int64
+	for _, c := range []struct{ amount, want int64 }{{2, 0}, {1, 1}} {
+		online := store.RefundedPart(share, before+c.amount, value) - store.RefundedPart(share, before, value)
+		cod := undocalc.Share(share, before+c.amount, value) - undocalc.Share(share, before, value)
+		if online != c.want || cod != c.want {
+			t.Fatalf("%d returned after %d takes %d online and %d by cash, want %d", c.amount, before, online, cod, c.want)
+		}
+		before += c.amount
 	}
 }

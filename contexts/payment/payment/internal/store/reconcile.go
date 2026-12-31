@@ -8,7 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/refundsplit"
+	"github.com/buidangphuc/agora/packages/go/pkg/undocalc"
 )
 
 // ReconcileBooks reads the books of payment for the nightly comparison.
@@ -181,7 +181,7 @@ func (p RefundedPayment) check() (BookError, bool) {
 	}
 	xu := p.RefundedXu
 	if value > 0 {
-		xu = refundsplit.Share(p.XuAmount, refunded, value)
+		xu = undocalc.Share(p.XuAmount, refunded, value)
 	}
 	if p.RefundSum == p.Refunded && p.RefundXuSum == p.RefundedXu && xu == p.RefundedXu &&
 		p.CommissionSum == commission && p.VoucherSum == voucher && p.Missing == "" {

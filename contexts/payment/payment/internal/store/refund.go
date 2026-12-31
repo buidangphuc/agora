@@ -9,7 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
-	"github.com/buidangphuc/agora/packages/go/pkg/refundsplit"
+	"github.com/buidangphuc/agora/packages/go/pkg/undocalc"
 )
 
 var (
@@ -312,7 +312,9 @@ func NewRefund(t PaymentTransaction, req RefundRequest, requested, applied int64
 		ID: req.Key, PaymentID: req.PaymentID, Source: req.Source, SourceID: req.SourceID,
 		RequestedAmount: requested, Reason: req.Reason,
 	}
-	r.Amount, r.XuAmount = refundsplit.Split(t.Amount, t.XuAmount, t.RefundedValue(), applied)
+	value, before := t.Value(), t.RefundedValue()
+	r.XuAmount = undocalc.Share(t.XuAmount, before+applied, value) - undocalc.Share(t.XuAmount, before, value)
+	r.Amount = applied - r.XuAmount
 	return r
 }
 

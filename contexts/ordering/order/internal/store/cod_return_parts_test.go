@@ -184,3 +184,12 @@ func TestAReturnWithoutAShareIsNeverValued(t *testing.T) {
 		t.Errorf("a settled cash return = %+v, want no parts", got)
 	}
 }
+
+func TestAnOrderThatVouchersPaidGivesNoCashPart(t *testing.T) {
+	o := store.Order{PlatformDiscountAmount: 130000}
+	for _, c := range []struct{ before, amount int64 }{{0, 0}, {0, 1}, {1, 1}} {
+		if got := o.PartsOf(c.before, c.amount); got.Xu != 0 || got.Voucher != 0 || got.Cash != c.amount {
+			t.Errorf("parts of %d after %d = %+v", c.amount, c.before, got)
+		}
+	}
+}

@@ -10,7 +10,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/settlement"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
-	"github.com/buidangphuc/agora/packages/go/pkg/refundsplit"
+	"github.com/buidangphuc/agora/packages/go/pkg/undocalc"
 )
 
 func completedRecord(t *testing.T, orderID string, online bool, cash, xu, platform int64) rec {
@@ -105,9 +105,9 @@ func TestAPlatformShareIsHeldUntilTheReturnsAreClosed(t *testing.T) {
 func TestEveryCodEndingGivesTheSellerTheRightShare(t *testing.T) {
 	r := newXuRig(t)
 	reversal := func(id, returnID string, s sale, before, amount int64) rec {
-		_, xu := refundsplit.Split(s.money, s.xu, before, amount)
 		value := s.money + s.xu
-		platform := refundsplit.Share(s.platform, before+amount, value) - refundsplit.Share(s.platform, before, value)
+		xu := undocalc.Share(s.xu, before+amount, value) - undocalc.Share(s.xu, before, value)
+		platform := undocalc.Share(s.platform, before+amount, value) - undocalc.Share(s.platform, before, value)
 		return reversedRecord(t, id, returnID, xu, platform)
 	}
 	kinds := map[string]sale{"cash": {money: 100000}, "xu": {money: 60000, xu: 40000}, "both": {money: 53001, xu: 36998, platform: 10001}}

@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/refundsplit"
+	"github.com/buidangphuc/agora/packages/go/pkg/undocalc"
 )
 
 type CodReturnRepository interface {
@@ -36,9 +36,11 @@ func (o Order) PartsOf(before, amount int64) ReturnParts {
 
 func splitReturn(sale returnedSale, before, amount int64) ReturnParts {
 	value := sale.total + sale.xu
-	p := ReturnParts{Voucher: refundsplit.Share(sale.platform, before+amount, value) - refundsplit.Share(sale.platform, before, value)}
-	p.Cash, p.Xu = refundsplit.Split(sale.total, sale.xu, before, amount)
-	return p
+	delta := func(part int64) int64 {
+		return undocalc.Share(part, before+amount, value) - undocalc.Share(part, before, value)
+	}
+	xu := delta(sale.xu)
+	return ReturnParts{Cash: amount - xu, Xu: xu, Voucher: delta(sale.platform)}
 }
 
 func (r *PostgresReturnRepository) valueReturn(ctx context.Context, tx pgx.Tx, ret OrderReturn, sale returnedSale) (OrderReturn, error) {
