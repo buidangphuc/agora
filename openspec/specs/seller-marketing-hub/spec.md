@@ -132,12 +132,12 @@ with only the voucher id and then shows the row as Đã ngừng.
 ### Requirement: Seller lists own flash sales
 
 The "Flash sale" tab SHALL list only the caller's campaigns through `FlashSaleService.ListMyCampaigns`, one cursor page
-(default 20) at a time, with a status filter (Tất cả, Sắp diễn ra, Đang diễn ra, Đã kết thúc, Đã huỷ) sent as `statuses`,
+(default 20) at a time, with a status filter (Tất cả, Sắp chạy, Đang chạy, Đã kết thúc, Đã huỷ) sent as `statuses`,
 each row showing listing title, sale price, status and sold/cap.
 
 #### Scenario: Campaigns are listed with status and sold over cap
 - **WHEN** a seller with a SCHEDULED campaign (cap 10) and an ACTIVE campaign (cap 20, sold 5) opens the tab
-- **THEN** two rows show Sắp diễn ra with `0/10` and Đang diễn ra with `5/20`
+- **THEN** two rows show Sắp chạy with `0/10` and Đang chạy with `5/20`
 - **VERIFIED BY**: `apps/seller/src/lib/gateway/promotion.test.ts` `maps campaign status and sold over cap`
 
 #### Scenario: Hub status filter narrows the list
@@ -148,6 +148,7 @@ each row showing listing title, sale price, status and sold/cap.
 #### Scenario: Other sellers' campaigns are never shown
 - **WHEN** seller A opens the tab while seller B owns a campaign
 - **THEN** no row for seller B's campaign is shown
+- **VERIFIED BY**: `apps/seller/src/lib/gateway/promotion.test.ts` `Other sellers' campaigns are never shown: request has statuses and paging only, no seller id`, `contexts/growth/promotion/internal/rpc/campaign_seller_test.go` `TestListMyCampaignsOwn_SellerSeesOnlyTheirOwnCampaignsWithStatus`
 
 #### Scenario: Principal without listing.write gets no campaigns
 - **WHEN** a principal without scope `listing.write` requests the flash sale tab data
@@ -221,12 +222,13 @@ with only the campaign id and then shows the row as Đã huỷ.
 
 #### Scenario: Cancelling a campaign that started meanwhile is refused
 - **WHEN** a seller confirms "Huỷ" on a row that became ACTIVE since the page loaded and the RPC answers FAILED_PRECONDITION
-- **THEN** the message "Flash sale đã bắt đầu, không thể huỷ" is shown and the row refreshes to Đang diễn ra
+- **THEN** the message "Flash sale đã bắt đầu, không thể huỷ" is shown and the row refreshes to Đang chạy
 - **VERIFIED BY**: `apps/seller/src/features/seller/actions.test.ts` `Cancelling a campaign that started meanwhile is refused: shows Flash sale đã bắt đầu, không thể huỷ and still revalidates`, `contexts/growth/promotion/internal/flashsale/flashsale_seller_test.go` `TestCancelMyCampaignRefusals_ActiveForeignAndUnknown`
 
 #### Scenario: Another seller's campaign id is denied
 - **WHEN** a seller posts the cancel action with a campaign id owned by another seller
 - **THEN** the RPC answers PERMISSION_DENIED, the message "Không có quyền hoặc flash sale không tồn tại" is shown, and the campaign is unchanged
+- **VERIFIED BY**: `apps/seller/src/features/seller/actions.test.ts` `Another seller's campaign id is denied: message shown and nothing revalidated`; `contexts/growth/promotion/internal/rpc/campaign_seller_test.go` `TestCancelMyCampaignForeign_DeniedLikeAnUnknownId`
 
 ### Requirement: Buyer voucher page has no create form
 

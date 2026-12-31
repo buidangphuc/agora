@@ -16,7 +16,7 @@ The seller listing views SHALL map `PENDING_REVIEW`, `BANNED` and `HELD` to the 
 
 #### Scenario: Moderation UI: Unknown status stays neutral
 - **WHEN** a listing has a status label the UI does not know
-- **THEN** the tag reads "Chưa xác định" and nothing throws
+- **THEN** the tag reads "Không xác định" and nothing throws
 - **VERIFIED BY**: `apps/seller/src/features/seller/StatusTag.test.tsx` `falls back for an unknown status`
 
 #### Scenario: Moderation UI: Rejected listing shows reason and note

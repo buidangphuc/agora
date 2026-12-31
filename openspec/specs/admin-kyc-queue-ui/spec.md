@@ -35,7 +35,7 @@ text and reason code. A "Trang sau" link carrying the next cursor SHALL appear o
 
 #### Scenario: KYC queue: Decided submissions are reachable through the filter
 - **WHEN** a member with `kyc.view` opens `/admin/kyc?status=REJECTED` while one submission was rejected with reason code `document_unreadable`
-- **THEN** the row shows status "Đã từ chối", the reason code and no "Duyệt" or "Từ chối" buttons
+- **THEN** the row shows status "Bị từ chối", the reason code and no "Duyệt" or "Từ chối" buttons
 - **VERIFIED BY**: `apps/admin/src/features/admin/KycQueueView.test.tsx` `shows decided rows with status, reason code and no action buttons (KYC queue: Decided submissions are reachable through the filter)`; `apps/admin/src/app/admin/kyc/page.test.tsx` `kyc page: forwards status and cursor (KYC queue: Decided submissions are reachable through the filter)`
 
 #### Scenario: KYC queue: List failure shows a retry message

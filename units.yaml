@@ -405,7 +405,7 @@ units:
     risk: []
     calls:
       gateway: [GATEWAY_URL]
-    specs: []
+    specs: [shipping-app]
   contracts:
     path: contracts
     kind: contract

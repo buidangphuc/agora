@@ -955,8 +955,8 @@ address that its browser code calls. Every other path of that host SHALL stay wi
 
 #### Scenario: Every address is the https host of its environment
 
-- **WHEN** the build addresses of the three apps are read
-- **THEN** the browser code of `buyer` calls the host of `buyer`, and that of `seller` and `admin` the host of `gateway`
+- **WHEN** the build addresses of the four apps are read
+- **THEN** the browser code of `buyer` calls the host of `buyer`, and that of `seller`, `admin` and `shipping` the host of `gateway`
 - **VERIFIED BY**: `infra/gitops/tests/test_frontend_cookie_secure_manifests.py` `test_every_address_is_the_https_host_of_its_environment`
 
 ### Requirement: Staging is the environment before production

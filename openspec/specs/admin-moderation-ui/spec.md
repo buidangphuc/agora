@@ -211,7 +211,7 @@ A report row SHALL offer "Xử lý tin đăng" (the reject / ban dialog of the q
 - **VERIFIED BY**: `apps/admin/src/features/admin/reportActions.test.ts` `validates note length 1 to 500`
 
 #### Scenario: Moderation UI: Dismiss a report
-- **WHEN** a moderator closes a report with outcome "Bác bỏ" and a note
+- **WHEN** a moderator closes a report with outcome "Đã bác bỏ" and a note
 - **THEN** one `ResolveReport` call with status DISMISSED is sent and the report appears under the "Đã bác bỏ" filter
 - **VERIFIED BY**: `apps/admin/src/features/admin/reportActions.test.ts` `dismiss sends DISMISSED`
 
@@ -236,7 +236,7 @@ A report row SHALL offer "Xử lý tin đăng" (the reject / ban dialog of the q
 - **VERIFIED BY**: `e2e/tests/e2e/features/frontend/admin_cases_ui.feature` `Moderation UI: Admin bans a reported listing and closes the report`
 
 #### Scenario: Moderation UI: Admin dismisses a report
-- **WHEN** a moderator closes an open report as "Bác bỏ" with a note
+- **WHEN** a moderator closes an open report as "Đã bác bỏ" with a note
 - **THEN** the report moves from "Đang mở" to "Đã bác bỏ" and the listing stays visible to an anonymous visitor
 - **VERIFIED BY**: `apps/admin/src/features/admin/CloseReportDialog.test.tsx` `dismiss outcome is sent as dismissed (Moderation UI: Dismiss a report)`, `contexts/community/engagement/internal/rpc/reports_test.go` `TestResolveReportDismissed`
 
