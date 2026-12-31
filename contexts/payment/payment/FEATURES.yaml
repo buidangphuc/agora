@@ -8021,6 +8021,23 @@ features:
         - "contexts/payment/payment/internal/settlement/goodwill_test.go::TestAGoodwillRefundLeavesTheVoucherOfKeptGoods"
     notes: "Change undo-executors. order does not decide a goodwill refund yet; no e2e scenario."
 
+  - id: payment.goodwill-booking-an-unseen-direct-refund-completes-goods-that-vouchers-paid
+    title: "Goodwill booking: An unseen direct refund completes goods that vouchers paid"
+    persona: seller
+    priority: P1
+    summary: "Goodwill booking: An unseen direct refund completes goods that vouchers paid (change undo-executors)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a direct refund that the order had not counted helps to complete a payment of goods that vouchers paid"
+      - "Then the voucher and the commission are taken back and the seller ends at 0"
+    tags: [undo-executors]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/goodwill_test.go::TestAnUnseenDirectRefundThatCompletesGoodsThatVouchersPaidTakesBothBack"
+    notes: "Change undo-executors. order does not decide a goodwill refund yet; no e2e scenario."
+
   - id: payment.money-reconciliation-refunds-by-goods-and-by-value-are-both-right
     title: "Money reconciliation: Refunds by goods and by value are both right"
     persona: seller

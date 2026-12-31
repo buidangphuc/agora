@@ -45,10 +45,10 @@ acknowledging every undo.
 seller the voucher of goods that the buyer keeps. The first rule becomes
 
 ```go
-case refunded >= value && (r.Undo == nil || r.Undo.GoodsPaid > 0 || r.Undo.AllGoods):
+case refunded >= value && (r.Undo == nil || r.Undo.GoodsPaid > 0 || r.Undo.AllGoods || min(direct, refunded-r.Undo.ValueUndone) > 0):
 ```
 
-and the rule for `GoodsPaid == 0` already gives no commission and the voucher sum of the event. `RefundEntries`, which the credit path and the reconciliation use, calls the same function, and the copy of the rule in `store/undo_agreement_test.go` follows. With
+A payment that a direct refund unseen by `order` helped to complete is still closed with both: it reads REFUNDED, so no later undo writes an entry. Otherwise the rule for `GoodsPaid == 0` already gives no commission and the voucher sum of the event. `RefundEntries`, which the credit path and the reconciliation use, calls the same function, and the copy of the rule in `store/undo_agreement_test.go` follows. With
 `goods_paid > 0` nothing changes: `RefundPayment` can still refund beside `order` until `one-decider-removal`.
 
 **A goodwill refund is not a direct refund.** It has the source `SELLER_OR_ADMIN`, but `order` counted it. The sum that bounds what `order` had not seen (`sumDirectRefunds`, `RefundEntries`, the in-memory `takenBackLocked`)

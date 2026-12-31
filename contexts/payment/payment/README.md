@@ -183,8 +183,8 @@ It writes the refund row, both refunded parts, the status and, when the payment 
 event names. A direct refund that `order` had not counted (`refunded - undo_value_undone`, at most the sum of the direct refunds, which a goodwill refund of `order` is not one of) counts to
 the goods, and the voucher clawback is then at least the share of those goods. An order that paid no goods is the exception: the
 shipping part of its voucher follows at the next refund. For the others both follow the refunded value. A refund that completes the value of the payment takes back the rest of both, unless
-vouchers paid all goods and its undo does not say that all goods are undone: the buyer keeps them, and only the undo that closes them takes
-both back. Each entry is the difference to what earlier refunds took back, never negative (`refundTargets` in `internal/store/clawback.go`). A refund
+vouchers paid all goods, its undo does not say that all goods are undone and no unseen direct refund is part of the refunded value: the buyer
+keeps them, and only the undo that closes them takes both back. Each entry is the difference to what earlier refunds took back, never negative (`refundTargets` in `internal/store/clawback.go`). A refund
 of value 0 books no entry unless it closes a free order; the next refund of a value closes the difference. Concurrent refunds never push a part above what was used.
 
 **Over-refund rule (returns).** Two caps. `order` refuses a return above the order's

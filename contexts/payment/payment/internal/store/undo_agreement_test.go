@@ -124,7 +124,7 @@ func (w *takenBack) add(series agreementSeries, commission int64, step int, r st
 	actual, counted := series.actual[step], series.counted[step]
 	unseen := r.Undo != nil && actual.Goods+actual.Shipping > counted.Goods+counted.Shipping
 	switch {
-	case w.refunded >= series.value && (r.Undo == nil || goodsPaid > 0 || r.Undo.AllGoods):
+	case w.refunded >= series.value && (r.Undo == nil || goodsPaid > 0 || r.Undo.AllGoods || unseen):
 	case r.Undo == nil:
 		toCommission = undocalc.Share(commission, w.refunded, series.value)
 		toVoucher = undocalc.Share(series.platform, w.refunded, series.value)
