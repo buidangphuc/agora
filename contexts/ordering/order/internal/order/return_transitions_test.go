@@ -53,7 +53,7 @@ func TestDecideReturnEveryPair(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			_, err = moveReturn(newSvc(t, orders, nil, returns, nil, nil, nil, nil), ctx, ret.ID, to)
+			_, err = moveReturn(ctx, newSvc(t, orders, nil, returns, nil, nil, nil, nil), ret.ID, to)
 			want := from
 			if allowed[[2]store.ReturnStatus{from, to}] {
 				want = to

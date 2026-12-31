@@ -66,7 +66,7 @@ func TestTheXuOfAReturnFollowOnce(t *testing.T) {
 	r := newXuRig(t)
 	id := r.codReturn(t, store.Order{XuAmount: 5000}, 4000, store.OrderStatusShipped)
 	r.bank.refuse["return"] = status.Error(codes.Unavailable, "down")
-	updated, err := moveReturn(r.svc, context.Background(), id, store.ReturnStatusRefundDecided)
+	updated, err := moveReturn(context.Background(), r.svc, id, store.ReturnStatusRefundDecided)
 	if err != nil || updated.Status != store.ReturnStatusRefundDecided || updated.Undo.Xu != 2000 {
 		t.Fatalf("decide = %+v, %v, want it done without promotion", updated, err)
 	}

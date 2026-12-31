@@ -8,7 +8,7 @@ import (
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
-func moveReturn(s *order.OrderService, ctx context.Context, id string, to store.ReturnStatus) (store.OrderReturn, error) {
+func moveReturn(ctx context.Context, s *order.OrderService, id string, to store.ReturnStatus) (store.OrderReturn, error) {
 	decision := map[store.ReturnStatus]orderv1.ReturnDecision{
 		store.ReturnStatusApproved:      orderv1.ReturnDecision_RETURN_DECISION_APPROVE,
 		store.ReturnStatusRejected:      orderv1.ReturnDecision_RETURN_DECISION_REJECT,

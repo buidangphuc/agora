@@ -91,7 +91,7 @@ func TestCreateReturnRequest_Cap(t *testing.T) {
 		t.Fatalf("remainder 0 with amount: want ErrInvalidRefundAmount, got %v", err)
 	}
 	// A rejected return frees its amount.
-	if _, err := moveReturn(e.svc, ctx, rest.ID, store.ReturnStatusRejected); err != nil {
+	if _, err := moveReturn(ctx, e.svc, rest.ID, store.ReturnStatusRejected); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := e.svc.CreateReturnRequest(ctx, "buyer", o.ID, "r", 200000, 0); err != nil {
@@ -108,13 +108,13 @@ func TestDecideReturn_RefundWritesOneFact(t *testing.T) {
 		t.Fatal(err)
 	}
 	// PENDING -> REFUNDED is refused and writes nothing.
-	if _, err := moveReturn(e.svc, ctx, r.ID, store.ReturnStatusRefundDecided); !errors.Is(err, order.ErrInvalidReturnStatus) {
+	if _, err := moveReturn(ctx, e.svc, r.ID, store.ReturnStatusRefundDecided); !errors.Is(err, order.ErrInvalidReturnStatus) {
 		t.Fatalf("want ErrInvalidReturnStatus, got %v", err)
 	}
 	if got, _ := e.svc.GetReturnRequest(ctx, r.ID); got.Status != store.ReturnStatusPending {
 		t.Fatalf("status %v", got.Status)
 	}
-	if _, err := moveReturn(e.svc, ctx, r.ID, store.ReturnStatusApproved); err != nil {
+	if _, err := moveReturn(ctx, e.svc, r.ID, store.ReturnStatusApproved); err != nil {
 		t.Fatal(err)
 	}
 	if n := e.refundRows(t.Context(), r.ID); n != 0 {
@@ -128,7 +128,7 @@ func TestDecideReturn_RefundWritesOneFact(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			_, err := moveReturn(e.svc, ctx, r.ID, store.ReturnStatusRefundDecided)
+			_, err := moveReturn(ctx, e.svc, r.ID, store.ReturnStatusRefundDecided)
 			mu.Lock()
 			defer mu.Unlock()
 			if err == nil {
@@ -159,10 +159,10 @@ func TestARefundOfACashReturnWritesNoReturnRefunded(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := moveReturn(e.svc, ctx, r.ID, store.ReturnStatusApproved); err != nil {
+	if _, err := moveReturn(ctx, e.svc, r.ID, store.ReturnStatusApproved); err != nil {
 		t.Fatalf("approve on COD: %v", err)
 	}
-	got, err := moveReturn(e.svc, ctx, r.ID, store.ReturnStatusRefundDecided)
+	got, err := moveReturn(ctx, e.svc, r.ID, store.ReturnStatusRefundDecided)
 	if err != nil || got.Status != store.ReturnStatusRefundDecided {
 		t.Fatalf("refund on COD = %v, %v", got.Status, err)
 	}
@@ -172,7 +172,7 @@ func TestARefundOfACashReturnWritesNoReturnRefunded(t *testing.T) {
 	if n := len(e.outbox.EnqueuedRows(ctx)); n != 0 {
 		t.Fatalf("COD refund wrote %d outbox rows", n)
 	}
-	if _, err := moveReturn(e.svc, ctx, r.ID, store.ReturnStatusRejected); !errors.Is(err, order.ErrInvalidReturnStatus) {
+	if _, err := moveReturn(ctx, e.svc, r.ID, store.ReturnStatusRejected); !errors.Is(err, order.ErrInvalidReturnStatus) {
 		t.Fatalf("a decided refund was rejected: %v", err)
 	}
 }
