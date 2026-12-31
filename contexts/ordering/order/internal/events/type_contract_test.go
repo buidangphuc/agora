@@ -31,6 +31,9 @@ func TestEveryOrderEventIsTypedAsItsPayloadMessage(t *testing.T) {
 			return events.BuildShippedOutboxRow(store.Shipment{ID: "shp-1", OrderID: "ord-1", BuyerID: "b", SellerID: "s", CreatedAt: at})
 		}},
 		{&orderv1.OrderCompleted{}, func() (outbox.Row, error) { return events.BuildCompletedOutboxRow(o) }},
+		{&orderv1.UndoMoneyRepeated{}, func() (outbox.Row, error) {
+			return events.BuildUndoMoneyRepeatedOutboxRow(store.UndoQuestion{UndoID: "cancel:ord-1", OrderID: "ord-1", Ask: 1, AskedAt: at})
+		}},
 		{&orderv1.OrderCancelled{}, func() (outbox.Row, error) { return events.BuildCancelledOutboxRow(o) }},
 		{&orderv1.OrderReturnsClosed{}, func() (outbox.Row, error) { return events.BuildReturnsClosedOutboxRow("ord-1", "s", true, at) }},
 		{&orderv1.ListingSalesChanged{}, func() (outbox.Row, error) {

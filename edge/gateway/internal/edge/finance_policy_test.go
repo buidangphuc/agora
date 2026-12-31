@@ -8,6 +8,7 @@ import (
 )
 
 var financeProcedures = map[string]string{
+	"platform.order.v1.OrderService/RetryUndoBooking":          staffperm.RefundDecide,
 	"platform.payment.v1.PaymentService/ListPayouts":           staffperm.PayoutView,
 	"platform.payment.v1.PaymentService/ResolvePayout":         staffperm.PayoutDecide,
 	"platform.payment.v1.PaymentService/ListProviderRefunds":   staffperm.RefundView,

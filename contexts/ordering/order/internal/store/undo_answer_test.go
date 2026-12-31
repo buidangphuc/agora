@@ -210,3 +210,42 @@ func TestADecisionWaitsForItsAnswerFromTheStart(t *testing.T) {
 		t.Fatalf("voucher goods = %d", voucherGoods)
 	}
 }
+
+func (r *undoRig) cashRefundByAgora() (store.Order, store.Undo) {
+	r.t.Helper()
+	o := r.order(false, func(o *store.Order) { o.XuAmount, o.DiscountAmount, o.PlatformDiscountAmount = 0, 0, 0 })
+	mustExec(r.t, r.pool, `UPDATE orders SET status = $2 WHERE id = $1`, o.ID, int32(store.OrderStatusCompleted))
+	u, err := r.returns.RefundGoodwill(r.t.Context(), o.ID, orderv1.UndoActor_UNDO_ACTOR_STAFF,
+		store.Goodwill{RefundID: uid("g"), Goods: 10000, Note: "late", BorneBy: orderv1.UndoBearer_UNDO_BEARER_AGORA}, time.Now())
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	return o, u
+}
+
+func TestAnAnswerBeforeTheCashKeepsTheQuestion(t *testing.T) {
+	for _, cashFirst := range []bool{false, true} {
+		r := newUndoRig(t)
+		o, u := r.cashRefundByAgora()
+		answer := func() {
+			r.answer(store.UndoAnswer{UndoID: u.ID, OrderID: o.ID, Version: 1, Booking: bookedBooking}, time.Now())
+		}
+		confirm := func() {
+			if _, err := r.returns.ConfirmCash(t.Context(), u.ReturnID); err != nil {
+				t.Fatal(err)
+			}
+		}
+		before := time.Now()
+		if cashFirst {
+			confirm()
+			answer()
+		} else {
+			answer()
+			confirm()
+		}
+		k := readKept(t, r.pool, u.ID)
+		if k.NextAsk == nil || k.NextAsk.Before(before.Add(10*time.Minute-time.Second)) || k.NextAsk.After(time.Now().Add(10*time.Minute)) {
+			t.Fatalf("cash first %v: kept = %+v", cashFirst, k)
+		}
+	}
+}
