@@ -74,6 +74,40 @@ features:
         - "apps/buyer/src/lib/gateway/ai.test.ts::chatCopilot returns quick replies with the response provenance"
     covered_by: "ai/chat_copilot.feature::Copilot does not claim stock for an out-of-stock listing"
 
+  - id: ai.copilot-word-inside-another-question
+    title: "A word inside another question does not pick the reply"
+    persona: seller
+    priority: P2
+    summary: "A word inside another question does not pick the reply (change copilot-phrases-share-preview)"
+    entry_route: "/chat/{thread_id}"
+    services: [ai]
+    acceptance:
+      - "When a seller asks the copilot about features, other products or the price of a size"
+      - "Then the drafts are not those on size, stock or wholesale price that a substring would pick"
+    tags: [chat, ai]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/business/ai_assistant/test_copilot_intent.py::test_reply_follows_whole_phrases"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.copilot-naming-a-product-is-no-stock-claim
+    title: "Naming a product is not a stock claim"
+    persona: seller
+    priority: P2
+    summary: "Naming a product is not a stock claim (change copilot-phrases-share-preview)"
+    entry_route: "/chat/{thread_id}"
+    services: [ai]
+    acceptance:
+      - "When a draft says that the shop has other products"
+      - "Then it is not treated as a claim that the item is in stock"
+    tags: [chat, ai]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/business/ai_assistant/test_copilot_intent.py::test_availability_claim_needs_whole_phrase"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: ai.tag-classifier-taxonomy
     title: Product & SKU tag classification and filter enrichment
     persona: seller
