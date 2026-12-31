@@ -23,7 +23,7 @@ type movingShopDomain struct {
 }
 
 func (d *movingShopDomain) GetListing(_ context.Context, in *listingv1.GetListingRequest, _ ...grpc.CallOption) (*listingv1.GetListingResponse, error) {
-	return &listingv1.GetListingResponse{Listing: &listingv1.Listing{Id: in.GetId(), SellerId: "seller_1", Price: 1000, Stock: 10, Status: listingv1.ListingStatus_LISTING_STATUS_PUBLISHED, ShipFromProvince: d.from}}, nil
+	return &listingv1.GetListingResponse{Listing: &listingv1.Listing{Id: in.GetId(), SellerId: "seller_1", Price: 1000, Stock: 10, Status: listingv1.ListingStatus_LISTING_STATUS_PUBLISHED, ShopId: "shop_1", ShipFromProvince: d.from}}, nil
 }
 
 func TestAnOrderReturnsItsOriginAndPromisedDay(t *testing.T) {

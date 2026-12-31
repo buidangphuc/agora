@@ -32,7 +32,7 @@ type pricedDomain struct {
 }
 
 func (d *pricedDomain) GetListing(_ context.Context, req *listingv1.GetListingRequest, _ ...grpc.CallOption) (*listingv1.GetListingResponse, error) {
-	return &listingv1.GetListingResponse{Listing: &listingv1.Listing{Id: req.GetId(), Price: 500000, SellerId: "s1", Stock: 10}}, nil
+	return &listingv1.GetListingResponse{Listing: &listingv1.Listing{Id: req.GetId(), Price: 500000, SellerId: "s1", Stock: 10, ShopId: "shop_s1", ShipFromProvince: identityv1.Province_PROVINCE_HA_NOI}}, nil
 }
 
 // downFlash fails every promotion call like an unreachable promotion service.

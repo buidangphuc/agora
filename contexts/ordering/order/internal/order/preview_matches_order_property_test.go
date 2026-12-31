@@ -150,9 +150,14 @@ func TestPreviewShowsThePriceTheOrdersArePlacedAt(t *testing.T) {
 		refused := slices.ContainsFunc(preview.GetVouchers(), func(v *orderv1.VoucherQuote) bool { return !v.GetValid() })
 		placed, err := c.svc.CreateOrdersFromCart(ctx, "buyer_1", store.Address{Province: int32(c.province)}, nil, 2, "", opts...)
 
-		if refused {
-			if !errors.Is(err, order.ErrVoucherRejected) || len(placed) != 0 {
-				rt.Fatalf("the preview refuses a voucher, but the checkout answers %v with %d orders", err, len(placed))
+		unknownOrigin := slices.ContainsFunc(c.sellers, func(seller string) bool { return c.origins[seller] == identityv1.Province_PROVINCE_UNSPECIFIED })
+		if unknownOrigin || refused {
+			want := order.ErrVoucherRejected
+			if unknownOrigin {
+				want = order.ErrShipFromUnknown
+			}
+			if !errors.Is(err, want) || len(placed) != 0 {
+				rt.Fatalf("the checkout answers %v with %d orders, want %v", err, len(placed), want)
 			}
 			for id, want := range c.stock {
 				if got := c.domain.Stock(id); got != want {

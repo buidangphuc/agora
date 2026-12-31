@@ -47,7 +47,7 @@ func newFakeDomain() *fakeDomainClient {
 }
 
 func (f *fakeDomainClient) GetListing(_ context.Context, req *listingv1.GetListingRequest, _ ...grpc.CallOption) (*listingv1.GetListingResponse, error) {
-	return &listingv1.GetListingResponse{Listing: &listingv1.Listing{Id: req.GetId(), Price: f.prices[req.GetId()], SellerId: "s1", Stock: 100, ShipFromProvince: identityv1.Province_PROVINCE_HA_NOI}}, nil
+	return &listingv1.GetListingResponse{Listing: &listingv1.Listing{Id: req.GetId(), Price: f.prices[req.GetId()], SellerId: "s1", Stock: 100, ShopId: "shop-1", ShipFromProvince: identityv1.Province_PROVINCE_HA_NOI}}, nil
 }
 
 func (f *fakeDomainClient) ReserveStock(_ context.Context, req *listingv1.ReserveStockRequest, _ ...grpc.CallOption) (*listingv1.ReserveStockResponse, error) {

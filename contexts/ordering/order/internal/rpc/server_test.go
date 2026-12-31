@@ -10,6 +10,7 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/test/bufconn"
+	"google.golang.org/protobuf/proto"
 
 	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
 	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
@@ -33,7 +34,9 @@ func (m *mockDomainClient) GetListing(_ context.Context, req *listingv1.GetListi
 	if !ok {
 		return &listingv1.GetListingResponse{Listing: nil}, nil
 	}
-	return &listingv1.GetListingResponse{Listing: l}, nil
+	cp := proto.Clone(l).(*listingv1.Listing)
+	cp.ShopId, cp.ShipFromProvince = "shop_"+cp.SellerId, identityv1.Province_PROVINCE_HA_NOI
+	return &listingv1.GetListingResponse{Listing: cp}, nil
 }
 
 func (m *mockDomainClient) ReserveStock(_ context.Context, req *listingv1.ReserveStockRequest, _ ...grpc.CallOption) (*listingv1.ReserveStockResponse, error) {

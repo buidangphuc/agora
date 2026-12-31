@@ -25,7 +25,8 @@ func (d *shopDomain) GetListing(_ context.Context, req *listingv1.GetListingRequ
 	l := d.listings[req.GetId()]
 	return &listingv1.GetListingResponse{Listing: &listingv1.Listing{
 		Id: l.GetId(), SellerId: l.GetSellerId(), ShopId: l.GetShopId(), Title: l.GetId(), Price: 1000, Stock: 10,
-		Status: listingv1.ListingStatus_LISTING_STATUS_PUBLISHED,
+		Status:           listingv1.ListingStatus_LISTING_STATUS_PUBLISHED,
+		ShipFromProvince: identityv1.Province_PROVINCE_HA_NOI,
 	}}, nil
 }
 
