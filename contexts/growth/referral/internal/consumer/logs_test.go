@@ -34,6 +34,9 @@ func TestLogsContainNoRawIdentifiers(t *testing.T) {
 	if err := e.completed(t, "oc-1", order, invitee, t0.Add(time.Hour)); err != nil {
 		t.Fatal(err)
 	}
+	if err := e.closed(t, "rc-1", order, false); err != nil {
+		t.Fatal(err)
+	}
 	sweeper := referral.NewSweeper(repo,
 		referral.WithConfig(referral.Config{RewardXU: 10000, DailyCap: 5, LifetimeCap: 50, RedeemMaxAccountAge: 168 * time.Hour, SweepInterval: time.Minute, CapLocation: time.UTC}),
 		referral.WithClock(func() time.Time { return t0.Add(2 * time.Hour) }),

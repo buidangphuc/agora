@@ -16,6 +16,7 @@ func dueRewards(t *testing.T, r store.ReferralRepository, n int, at time.Time) {
 		referee := fmt.Sprintf("ref%d", i)
 		signup(t, r, referee, "REFAAAA1111", at)
 		complete(t, r, referee, fmt.Sprintf("o%d", i), at.Add(time.Duration(i)*time.Second), at, 50)
+		closeOrder(t, r, fmt.Sprintf("o%d", i), false)
 	}
 }
 
