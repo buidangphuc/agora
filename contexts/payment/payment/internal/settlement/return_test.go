@@ -86,7 +86,7 @@ func TestReturnUndo_ClampsAfterADirectRefund(t *testing.T) {
 }
 
 // A return refund and a cancel refund the payment once in total.
-func TestReturnUndo_ThenCancelRefundsTheRemainder(t *testing.T) {
+func TestReturnUndo_ThenTheRestRefundsTheRemainder(t *testing.T) {
 	eachBackend(t, func(t *testing.T, f fixture) {
 		tx := f.paid(t, "o1", 500000)
 		feed(t, f, paidRecord(t, "o1", 500000, "s1"), returnRecord(t, "o1", "ret-1", 200000),

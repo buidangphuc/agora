@@ -110,7 +110,7 @@ func TestApplyRefund_ReplayAndConflict(t *testing.T) {
 }
 
 // Eight concurrent refunds of 125000 on 500000, each with its own key: exactly four win.
-func TestApplyRefund_ConcurrentDistinctKeysCapAtAmount(t *testing.T) {
+func TestUndosAtOnceNeverPassThePayment(t *testing.T) {
 	eachBackend(t, func(t *testing.T, s stores) {
 		ctx := context.Background()
 		tx := credited(t, s, "o-8x", 500000)

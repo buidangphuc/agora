@@ -172,3 +172,51 @@ func TestXuHistoryNamesSpendingAndReturns(t *testing.T) {
 		t.Errorf("second entry = %v, want a spending of 50", e)
 	}
 }
+
+func TestAReturnForAnErasedBuyerBooksNothing(t *testing.T) {
+	pool := newPostgres(t)
+	now := sept(4, 3, 0)
+	h := rpc.NewXuHandler(store.NewPostgresXuRepository(pool), xuPerCheckIn, slog.New(slog.DiscardHandler)).
+		WithClock(func() time.Time { return now })
+	c := promotionv1.NewXuServiceClient(startRig(t, rigOpts{xu: h}).conn)
+	order := principalCtx(t, "service-order", "service", "promotion.reserve")
+	if _, err := c.CheckIn(buyerCtx(t), &promotionv1.CheckInRequest{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.HoldXu(order, holdReq("c1", xuShare("o1", 50))); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.BindXu(order, &promotionv1.BindXuRequest{CheckoutId: "c1"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.NewPostgresErasureRepository(pool).WithTombstoneSecret("secret").EraseUser(t.Context(), "buyer-1", now); err != nil {
+		t.Fatal(err)
+	}
+	got, err := c.ReturnXu(order, &promotionv1.ReturnXuRequest{OrderId: "o1", RefundKey: "cancel:o1", AmountXu: 50})
+	if err != nil || got.GetReturnedXu() != 0 {
+		t.Fatalf("return of an erased buyer = %d, %v, want 0 and no error", got.GetReturnedXu(), err)
+	}
+	var booked int
+	if err := pool.QueryRow(t.Context(), `SELECT count(*) FROM xu_returns`).Scan(&booked); err != nil || booked != 0 {
+		t.Fatalf("%d returns booked, %v", booked, err)
+	}
+	_, err = c.ReturnXu(order, &promotionv1.ReturnXuRequest{OrderId: "none", RefundKey: "cancel:none", AmountXu: 50})
+	if code(err) != codes.NotFound {
+		t.Fatalf("return of an order without a hold = %v, want NotFound", err)
+	}
+}
+
+func TestOnlyAServiceWithTheRightReturnsXu(t *testing.T) {
+	now := sept(4, 3, 0)
+	c := startXu(t, &now)
+	for who, ctx := range map[string]context.Context{
+		"buyer":                     buyerCtx(t),
+		"staff":                     adminCtx(t),
+		"service without the scope": principalCtx(t, "service-x", "service", "listing.read"),
+	} {
+		_, err := c.ReturnXu(ctx, &promotionv1.ReturnXuRequest{OrderId: "o1", RefundKey: "cancel:o1", AmountXu: 50})
+		if code(err) != codes.PermissionDenied {
+			t.Errorf("ReturnXu of a %s = %v, want PermissionDenied", who, err)
+		}
+	}
+}

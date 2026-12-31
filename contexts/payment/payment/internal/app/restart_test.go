@@ -33,7 +33,7 @@ func returnUndo(t *testing.T, orderID, returnID string, amount int64) []byte {
 	return raw
 }
 
-func TestAReturnUndoWhileTheServiceIsStoppedIsAppliedOnceAfterItStartsAgain(t *testing.T) {
+func TestAReturnRefundedWhileTheServiceIsStoppedIsAppliedOnceAfterItStartsAgain(t *testing.T) {
 	url := migratedURL(t)
 	brokers := testkit.Redpanda(t)
 	db := dial(t, url)

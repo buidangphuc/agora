@@ -71,6 +71,8 @@ Status: accepted. Change: `openspec/changes/archive/2026-10-08-port-payment-ledg
 
 ## Addendum (2026-12): `PaymentRefunded` joins `payment.events`
 
+Replaced by [ADR-0029](0029-order-decides-every-undo.md): `PaymentRefunded` is gone and `payment.events` carries `PaymentSettled` only.
+
 Status: accepted. Change: `direct-refund-event`.
 
 - **`payment.events` carries a second type.** Every refund with applied money or xu writes one `PaymentRefunded` in its own

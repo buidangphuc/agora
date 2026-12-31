@@ -3,6 +3,7 @@ package settlement_test
 import (
 	"context"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
+	"sync"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -429,6 +430,38 @@ func TestACancelOfAFreeOrderClosesTheVoucher(t *testing.T) {
 		r.wantBalance(0)
 		if got := r.status(t, tx.ID); got.Status != store.PaymentStatusRefunded {
 			t.Fatalf("payment %+v, want REFUNDED", got)
+		}
+	})
+}
+
+func TestAnUndoIsBookedOnce(t *testing.T) {
+	eachUndoRig(t, func(t *testing.T, r undoRig) {
+		r.t = t
+		tx, credit := r.workedSale()
+		if r.pool != nil {
+			r.receipt()
+		}
+		record := partialReturn().record(t)
+		other := orderCancelledRecord(t, "other", orderv1.OrderStatus_ORDER_STATUS_PAID, 1000)
+		r.handle(credit, record, record, other)
+		var wg sync.WaitGroup
+		for range 8 {
+			wg.Go(func() {
+				if err := r.h.Handle(context.Background(), toRecord(record)); err != nil {
+					t.Error(err)
+				}
+			})
+		}
+		wg.Wait()
+		rows := r.refundRows(t, tx.ID)
+		if len(rows) != 1 || rows[0].ID != "return:r1" || rows[0].Value() != 82396 {
+			t.Fatalf("refunds %+v, want one return:r1 of 82396", rows)
+		}
+		if r.pool != nil {
+			var n int
+			if err := r.pool.QueryRow(context.Background(), `SELECT count(*) FROM provider_refunds`).Scan(&n); err != nil || n != 1 {
+				t.Fatalf("%d transfers, %v, want 1", n, err)
+			}
 		}
 	})
 }

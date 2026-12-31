@@ -199,10 +199,10 @@ features:
       stops payment (@destructive, serial lane).
 
   - id: order.rrs-refunding-an-approved-return-emits-one-returnrefunded-with-t
-    title: Refunding an approved return emits one ReturnRefunded with the stored amount
+    title: Refunding an approved return emits one UndoDecided with the stored amount
     persona: seller
     priority: P1
-    summary: Refunding an approved return emits one ReturnRefunded with the stored amount
+    summary: Refunding an approved return emits one UndoDecided with the stored amount
     entry_route: "/seller/orders/{order_id}"
     services: [order, payment, gateway]
     preconditions:
@@ -210,12 +210,12 @@ features:
     acceptance:
       - "When a buyer's return of 200000 on a paid order of 500000 is approved by the seller and then moved to"
       - "Then the return reads `REFUND_DECIDED`"
-      - "And `order.events` carries exactly one `ReturnRefunded` record for that return, keyed by the order id, with"
+      - "And `order.events` carries exactly one `UndoDecided` record for that return, keyed by the order id, with"
     tags: [order, fintech]
     status: not-testable
     tests:
       integration:
-        - "contexts/ordering/order/internal/store/return_cas_test.go::TestReturnRefundedOutbox_Postgres"
+        - "contexts/ordering/order/internal/store/return_cas_test.go::TestADecidedReturnWritesOneUndoDecided_Postgres"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.net-facts-a-cancelled-paid-order-names-its-sale
@@ -522,7 +522,7 @@ features:
     acceptance:
       - "When the seller moves a `PENDING` return straight to `REFUND_DECIDED`"
       - "Then the call fails with `FAILED_PRECONDITION` and the return stays `PENDING`"
-      - "And `order.events` carries no `ReturnRefunded` record for it"
+      - "And `order.events` carries no `UndoDecided` record for it"
     tags: [order, fintech]
     status: not-testable
     tests:
@@ -542,7 +542,7 @@ features:
     acceptance:
       - "When the seller sends eight concurrent `DecideReturn` calls moving one `APPROVED` return to `REFUND_DECIDED`"
       - "Then exactly one succeeds and the others fail with `FAILED_PRECONDITION`"
-      - "And `order.events` carries exactly one `ReturnRefunded` record for that return"
+      - "And `order.events` carries exactly one `UndoDecided` record for that return"
     tags: [order, fintech]
     status: not-testable
     tests:
@@ -562,7 +562,7 @@ features:
       login: seller
     acceptance:
       - "When the buyer of an order moves its `APPROVED` return to `REFUND_DECIDED` through the gateway"
-      - "Then the call fails with permission denied (`PERMISSION_DENIED`), the return stays `APPROVED`, and no `ReturnRefunded` record is"
+      - "Then the call fails with permission denied (`PERMISSION_DENIED`), the return stays `APPROVED`, and no `UndoDecided` record is"
     tags: [order, fintech]
     status: not-testable
     tests:
@@ -615,10 +615,10 @@ features:
     notes: VERIFIED BY the tests above. order refunds a return without a call to payment, and payment reads the fact when it runs again.
 
   - id: order.rrs-a-redelivered-returnrefunded-does-not-refund-again
-    title: A redelivered ReturnRefunded does not refund again
+    title: A redelivered UndoDecided does not refund again
     persona: seller
     priority: P1
-    summary: A redelivered ReturnRefunded does not refund again
+    summary: A redelivered UndoDecided does not refund again
     entry_route: "/seller/orders/{order_id}"
     services: [order, payment, gateway]
     preconditions:
@@ -630,7 +630,7 @@ features:
       - And the seller approves the return "R1"
       - And the seller decides the refund of the return "R1"
       - And within the settle window the payment read by "b1" is PARTIALLY_REFUNDED with 200000 refunded
-      - When the ReturnRefunded record of the return "R1" is produced to order.events again, byte for byte
+      - When the UndoDecided record of the return "R1" is produced to order.events again, byte for byte
       - And a sentinel order of the seller is credited
       - Then the payment read by "b1" lists 1 RETURN refund and has 200000 refunded
       - And the seller has exactly 1 REFUND_DEDUCTION referencing the return "R1"
@@ -638,7 +638,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnRefunded_RefundsOnceAndRedeliveryIsNoop"
+        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnUndo_RefundsOnceAndRedeliveryIsNoop"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.rrs-two-returns-on-one-order-refund-cumulatively
@@ -669,7 +669,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnRefunded_TwoReturnsRefundCumulatively"
+        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnUndo_TwoReturnsRefundCumulatively"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.rrs-a-return-refund-and-a-seller-refund-of-the-same-paid-order-refund-t
@@ -695,10 +695,10 @@ features:
     status: not-testable
     tests:
       integration:
-        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnRefunded_ClampsAfterADirectRefund"
+        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnUndo_ClampsAfterADirectRefund"
         - "contexts/payment/payment/internal/store/refund_test.go::TestApplyRefund_TwoPartialRefunds"
-        - "contexts/payment/payment/internal/store/refund_test.go::TestApplyRefund_ConcurrentDistinctKeysCapAtAmount"
-        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnRefunded_RefundsOnceAndRedeliveryIsNoop"
+        - "contexts/payment/payment/internal/store/refund_test.go::TestUndosAtOnceNeverPassThePayment"
+        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnUndo_RefundsOnceAndRedeliveryIsNoop"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.rrs-a-return-above-the-order-s-remaining-returnable-amount-is-re
@@ -774,10 +774,10 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.rrs-a-returnrefunded-for-an-order-without-a-paid-payment-is-dead
-    title: A ReturnRefunded for an order without a paid payment is dead-lettered
+    title: A UndoDecided for an order without a paid payment is dead-lettered
     persona: seller
     priority: P1
-    summary: A ReturnRefunded for an order without a paid payment is dead-lettered
+    summary: A UndoDecided for an order without a paid payment is dead-lettered
     entry_route: "/seller/orders/{order_id}"
     services: [order, payment, gateway]
     preconditions:
@@ -785,16 +785,16 @@ features:
     acceptance:
       - Given a seller with a listing whose order pays 500000
       - And "b1" has an unpaid order of the listing
-      - When a well-formed ReturnRefunded record for that unpaid order is produced to order.events
+      - When a well-formed UndoDecided record for that unpaid order is produced to order.events
       - And "b2" pays a new order of the listing
-      - Then the ReturnRefunded record appears on the settlement dead-letter topic
+      - Then the UndoDecided record appears on the settlement dead-letter topic
       - And the seller has no REFUND_DEDUCTION
       - And within the settle window the seller is credited exactly 1 time of 500000
     tags: [order, fintech]
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnRefunded_UnapplicableFactsAreDeadLettered"
+        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnUndo_UnapplicableFactsAreDeadLettered"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.rrs-the-seller-lists-the-returns-of-their-order
@@ -4314,7 +4314,7 @@ features:
     services: [order]
     acceptance:
       - "When a banned seller has shipped orders with an approved and an unanswered online return and an approved cash-on-delivery return, and their deadlines pass"
-      - "Then both online returns read `REFUND_DECIDED` with one `ReturnRefunded` each, and the refund of the cash return can still be decided"
+      - "Then both online returns read `REFUND_DECIDED` with one `UndoDecided` each, and the refund of the cash return can still be decided"
       - "And no shipped order is cancelled"
     tags: [order, unit]
     status: not-testable
@@ -5027,7 +5027,6 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/ordering/order/internal/events/envelope_test.go::TestBuildReturnRequestedOutboxRow"
       integration:
         - "contexts/ordering/order/internal/order/return_window_test.go::TestCreateReturnOnShippedOrderAcceptedAndAnnounced"
     notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -12555,7 +12554,7 @@ features:
     acceptance:
       - "When a return of 200000 on an online-paid order is `APPROVED`, nobody answers, its `auto_refund_at` passes and the sweep runs"
       - "Then the return reads `REFUND_DECIDED` without `auto_refund_at`"
-      - "And the outbox holds exactly one `ReturnRefunded` for it with `refund_amount` 200000"
+      - "And the outbox holds exactly one `UndoDecided` for it with `refund_amount` 200000"
     tags: [order, unit]
     status: not-testable
     tests:
@@ -12573,7 +12572,7 @@ features:
     services: [order]
     acceptance:
       - "When the sweep runs while the `auto_refund_at` of an `APPROVED` return is in the future"
-      - "Then the return stays `APPROVED` and no `ReturnRefunded` exists for it"
+      - "Then the return stays `APPROVED` and no `UndoDecided` exists for it"
     tags: [order, unit]
     status: not-testable
     tests:
@@ -12591,7 +12590,7 @@ features:
     acceptance:
       - "When eight sweeps, a seller refund and a seller rejection reach one `APPROVED` return past its deadline at the same time"
       - "Then exactly one of them moves the return and no sweep fails"
-      - "And exactly one `ReturnRefunded` row exists when the return ends `REFUND_DECIDED`, and none when it ends `REJECTED`"
+      - "And exactly one `UndoDecided` row exists when the return ends `REFUND_DECIDED`, and none when it ends `REJECTED`"
     tags: [order, unit]
     status: not-testable
     tests:
@@ -12658,7 +12657,7 @@ features:
     tests:
       integration:
         - "contexts/ordering/order/internal/app/wiring_test.go::TestRunSweepRefundsAnApprovedReturnLeftPastTheDeadline"
-        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnRefunded_RefundsOnceAndRedeliveryIsNoop"
+        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnUndo_RefundsOnceAndRedeliveryIsNoop"
         - "contexts/messaging/notification/internal/events/order_test.go::TestReturnRefundedNotifiesBuyer"
         - "contexts/messaging/notification/internal/events/scenarios_test.go::TestRedeliveredEventNotifiesOnce_Postgres"
     notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -12743,7 +12742,7 @@ features:
     services: [order]
     acceptance:
       - "When the seller of a decided cash return reports the cash as paid and the buyer confirms it"
-      - "Then the return reads SELLER_SAYS_PAID and then CASH_DONE, and one `ReturnSettledOutside` with the xu of the undo exists, written with the report"
+      - "Then the return reads SELLER_SAYS_PAID and then CASH_DONE, and one `UndoProgressed` with the xu of the undo exists, written with the report"
     tags: [undo-record]
     status: not-testable
     tests:
@@ -12794,7 +12793,7 @@ features:
     services: [order]
     acceptance:
       - "When the seller reports twice and the buyer confirms twice, each at the same time"
-      - "Then every call succeeds, and one `ReturnSettledOutside` exists"
+      - "Then every call succeeds, and one `UndoProgressed` exists"
     tags: [undo-record]
     status: not-testable
     tests:
@@ -12950,7 +12949,7 @@ features:
     services: [order]
     acceptance:
       - "When a BUYER_FAVOUR event names a PENDING, an APPROVED and a REJECTED return of an order with no `paid_at`"
-      - "Then each return ends REFUND_DECIDED with `money_state` SELLER_OWES_RULED, never in SELLER_OWES, and zero `ReturnRefunded` outbox rows exist for it"
+      - "Then each return ends REFUND_DECIDED with `money_state` SELLER_OWES_RULED, never in SELLER_OWES, and zero `UndoDecided` outbox rows exist for it"
     tags: [undo-record]
     status: not-testable
     tests:
@@ -13183,21 +13182,21 @@ features:
     notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.refunding-a-return-on-an-order-never-paid-online-writes-no-returnrefunded
-    title: "Refunding a return on an order never paid online writes no ReturnRefunded"
+    title: "Refunding a return on an order never paid online writes no UndoDecided"
     persona: buyer
     priority: P1
-    summary: "Refunding a return on an order never paid online writes no ReturnRefunded (change undo-record)"
+    summary: "Refunding a return on an order never paid online writes no UndoDecided (change undo-record)"
     entry_route: /
     services: [order]
     acceptance:
       - "When a cash-on-delivery order handed over by its seller without an online payment has an `APPROVED` return of"
       - "Then the return reads `REFUND_DECIDED` with `money_state` SELLER_OWES"
-      - "And `order.events` carries `UndoDecided` and no `ReturnRefunded` record for it, and `order.events.payment-settlement.dlq` has no"
+      - "And `order.events` carries `UndoDecided` and no `UndoDecided` record for it, and `order.events.payment-settlement.dlq` has no"
     tags: [undo-record]
     status: not-testable
     tests:
       unit:
-        - "contexts/ordering/order/internal/order/return_refund_test.go::TestARefundOfACashReturnWritesNoReturnRefunded"
+        - "contexts/ordering/order/internal/order/return_refund_test.go::TestARefundOfACashReturnLeavesTheCashToTheSeller"
     notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.return-endings-the-way-of-paying-decides-the-channel
@@ -13209,7 +13208,7 @@ features:
     services: [order]
     acceptance:
       - "When the approved returns of an order paid online and of a cash-on-delivery order are decided through the store"
-      - "Then the first undo has the channel PROVIDER and one `ReturnRefunded` row, the second the channel SELLER_CASH and none"
+      - "Then the first undo has the channel PROVIDER and one `UndoDecided` row, the second the channel SELLER_CASH and none"
     tags: [undo-record]
     status: not-testable
     tests:
@@ -13226,7 +13225,7 @@ features:
     services: [order]
     acceptance:
       - "When an approved return of 200000 of a cash-on-delivery order passes its `auto_refund_at` and the sweep runs"
-      - "Then the return reads `REFUND_DECIDED` with `money_state` SELLER_OWES, and no `ReturnRefunded` exists"
+      - "Then the return reads `REFUND_DECIDED` with `money_state` SELLER_OWES, and no `UndoDecided` exists"
     tags: [undo-record]
     status: not-testable
     tests:
@@ -13267,7 +13266,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnRefunded_ThenCancelRefundsTheRemainder"
+        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnUndo_ThenTheRestRefundsTheRemainder"
     notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.undo-record-a-paid-cancel-writes-one-undo-before-the-older-event
@@ -13315,7 +13314,7 @@ features:
     acceptance:
       - "When 82396 and then the rest of the same paid order are returned and decided"
       - "Then the undos have goods 82396 and 314604, shipping 0 and 32000, and only the second has `all_goods_undone`"
-      - "And the outbox holds `UndoDecided` before `ReturnRefunded` for each"
+      - "And the outbox holds `UndoDecided` before `UndoDecided` for each"
     tags: [undo-record]
     status: not-testable
     tests:
@@ -13332,7 +13331,7 @@ features:
     services: [order]
     acceptance:
       - "When a return of 82396 of the same order, bought cash on delivery, is decided"
-      - "Then the undo has the channel SELLER_CASH, the same parts and the state SELLER_OWES, and `UndoDecided` and `CodPlatformShareReversed` carry 7106 xu and 10377 voucher"
+      - "Then the undo has the channel SELLER_CASH, the same parts and the state SELLER_OWES, and `UndoDecided` and `UndoDecided` carry 7106 xu and 10377 voucher"
     tags: [undo-record]
     status: not-testable
     tests:
@@ -14502,7 +14501,7 @@ features:
     services: [order]
     acceptance:
       - "When the seller decides an approved return while the sweep and a ruling decide it"
-      - "Then it has one undo and one `CodPlatformShareReversed`"
+      - "Then it has one undo and one `UndoDecided`"
     tags: [cod-platform-share]
     status: not-testable
     tests:
@@ -14534,7 +14533,7 @@ features:
     services: [order]
     acceptance:
       - "When the sweep runs over approved cash returns before and after their deadline, with and without a platform share"
-      - "Then only those after their deadline are decided, and only the one with a share writes `CodPlatformShareReversed`"
+      - "Then only those after their deadline are decided, and only the one with a share writes `UndoDecided`"
     tags: [cod-platform-share]
     status: not-testable
     tests:

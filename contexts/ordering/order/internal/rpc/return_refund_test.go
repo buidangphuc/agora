@@ -182,8 +182,9 @@ func TestReturnRefund_Handler(t *testing.T) {
 		if got.GetReturnRequest().GetStatus() != orderv1.ReturnStatus_RETURN_STATUS_REFUND_DECIDED {
 			t.Fatalf("status %v", got.GetReturnRequest().GetStatus())
 		}
-		if n := len(e.outbox.EnqueuedRows(seller)); n != 0 {
-			t.Fatalf("COD refund wrote %d rows", n)
+		rows := e.outbox.EnqueuedRows(seller)
+		if len(rows) != 1 || rows[0].EventID != events.UndoDecidedEventID("return:"+id) || providerUndo(t, rows[0].Payload) {
+			t.Fatalf("COD refund wrote %d rows, want one cash undo", len(rows))
 		}
 		wantCode(t, e.setStatus(seller, id, orderv1.ReturnStatus_RETURN_STATUS_REJECTED), codes.FailedPrecondition)
 	})

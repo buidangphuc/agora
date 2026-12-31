@@ -118,9 +118,8 @@ nothing more; other shares are `AlreadyExists`.
   one `RETURN` lot of 30 days; xu of an expired `RETURN` lot are not renewed, and the history shows the return and the expiry.
 - Metrics: `promotion.xu_booked{kind}` counts every booked entry as a positive amount, `promotion.xu_stale_holds` the holds of open checkouts older
   than 30 minutes. Neither carries an id.
-- A refund of a paid order returns its xu part: `PaymentRefunded` on `payment.events` (group `promotion.payment`, dead letters on
-  `payment.events.promotion.dlq`). `store.Return` books each refund key once and never more than the hold still has, so a release and a
-  refund of one order pay once. `order` calls `ReturnXu` for the returns of cash orders, which `payment` does not know. An order without a hold is parked; a hold of an erased buyer is acknowledged without a booking.
+- `order` calls `ReturnXu` for the xu of every undo. `store.Return` books each refund key once and never more than the hold still has, so a release and a
+  refund of one order pay once. An order without a hold is refused; a hold of an erased buyer books nothing.
 - The erasure empties `user_id` in the holds and deletes their lots. A later release returns 0 and creates no account.
 - Closed holds are kept.
 

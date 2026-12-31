@@ -43,7 +43,7 @@ the cluster. The value of every record is an `EventEnvelope`.
 |---|---|---|
 | `listing.events` | `listing` | `search.indexer` (`search-indexer.listing.events.dlq`), `engagement.feed` and `notification.listing` (both `listing.events.dlq`), `analytics.listing-attrs` (`listing.events.analytics.dlq`) |
 | `order.events` | `order` | `payment.settlement` (`order.events.payment-settlement.dlq`), `notification.order` (`order.events.dlq`), `referral.order` (`order.events.referral.dlq`), `search.indexer` (`search-indexer.order.events.dlq`), `logistics.orders` (`order.events.logistics.dlq`), `analytics.tracking` (`analytics.events.dlq`), `analytics.ga4-relay` (`analytics.ga4-relay.dlq`) |
-| `payment.events` | `payment` | `order.payment` (`payment.events.dlq`), `promotion.payment` (`payment.events.promotion.dlq`) |
+| `payment.events` | `payment` | `order.payment` (`payment.events.dlq`) |
 | `engagement.events` | `engagement` | `order.dispute` (`engagement.events.order.dlq`), `search.indexer` (`search-indexer.engagement.events.dlq`), `analytics.engagement` (`engagement.events.analytics.dlq`) |
 | `shop.events` | `shop` | `listing.shop` (`shop.events.listing.dlq`), `promotion.shop` (`shop.events.promotion.dlq`) |
 | `logistics.events` | `logistics` | none yet |
@@ -60,9 +60,9 @@ the released order ids in `released_orders`. An older `payment` drops that event
 `payment` keeps the account status of each user in `payment_account_status`, from `UserStatusChanged` and `UserErased`,
 in a group that reads `identity.events` from the beginning. It refuses a payout of a banned seller until staff release it.
 
-`payment` books `UndoDecided` under the refund key of the older event of the same decision, and keeps the goods paid, the
-goods, voucher and value undone and whether all goods are undone in the `undo_*` columns of `payment_refunds`. They are NULL for
-a direct refund and for a refund booked from an older event.
+`payment` books `UndoDecided` under the undo id, and keeps the goods paid, the goods and voucher undone and whether all
+goods are undone in the `undo_*` columns of `payment_refunds`. They are NULL for the refund of money that settled after an
+unpaid cancel.
 
 ---
 

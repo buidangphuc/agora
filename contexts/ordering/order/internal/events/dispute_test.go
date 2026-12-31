@@ -748,7 +748,7 @@ func TestDisputeCapsTheReturnAtTheOrderValue(t *testing.T) {
 	if got := e.status("r-1"); got != store.ReturnStatusRefundDecided {
 		t.Fatalf("status = %d, want REFUNDED", got)
 	}
-	if rows := e.refundRows("r-1"); len(rows) != 1 || rows[0].GetGoodsValue() != 500000 || rows[0].GetXu() != 400000 {
+	if rows := e.refundRows("r-1"); len(rows) != 1 || rows[0].GetGoodsPaid() != 500000 || rows[0].GetOrderValue() != 500000 || rows[0].GetXu() != 320000 {
 		t.Fatalf("refund rows = %+v, want one with goods of 500000 and 400000 xu", rows)
 	}
 }

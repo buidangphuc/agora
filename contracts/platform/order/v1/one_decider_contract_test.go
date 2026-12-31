@@ -10,7 +10,7 @@ import (
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
-func TestOneDeciderLeavesNoSecondDoor(t *testing.T) {
+func TestTheOldWayToRefundIsGone(t *testing.T) {
 	gone := map[protoreflect.FileDescriptor][]protoreflect.Name{
 		orderv1.File_platform_order_v1_order_proto: {
 			"ReturnRefunded", "ReturnRequested", "ReturnSettledOutside", "CodPlatformShareReversed", "OrderRefundRecorded",

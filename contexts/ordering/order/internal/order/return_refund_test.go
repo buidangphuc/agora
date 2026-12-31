@@ -150,9 +150,7 @@ func TestDecideReturn_RefundWritesOneFact(t *testing.T) {
 	}
 }
 
-// A return on an order never paid online is decided like one paid online: the
-// cash is owed by the seller and no ReturnRefunded is written.
-func TestARefundOfACashReturnWritesNoReturnRefunded(t *testing.T) {
+func TestARefundOfACashReturnLeavesTheCashToTheSeller(t *testing.T) {
 	ctx := context.Background()
 	e := newReturnEnv(t)
 	o := e.codOrder(t, 500000)
@@ -170,8 +168,9 @@ func TestARefundOfACashReturnWritesNoReturnRefunded(t *testing.T) {
 	if got.Undo == nil || got.Undo.MoneyState != orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES {
 		t.Fatalf("undo = %+v, want the cash owed", got.Undo)
 	}
-	if n := len(e.outbox.EnqueuedRows(ctx)); n != 0 {
-		t.Fatalf("COD refund wrote %d outbox rows", n)
+	rows := e.outbox.EnqueuedRows(ctx)
+	if len(rows) != 1 || rows[0].EventID != events.UndoDecidedEventID("return:"+r.ID) || undoChannel(t, rows[0].Payload) != orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH {
+		t.Fatalf("COD refund wrote %d outbox rows, want one cash undo", len(rows))
 	}
 	if _, err := moveReturn(ctx, e.svc, r.ID, store.ReturnStatusRejected); !errors.Is(err, order.ErrInvalidReturnStatus) {
 		t.Fatalf("a decided refund was rejected: %v", err)

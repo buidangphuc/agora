@@ -15169,8 +15169,8 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When the descriptor test reads `OrderCancelled` and `ReturnRefunded`"
-      - "Then each message has exactly its earlier fields and the new fields `items`, `paid_at`, `goods_amount` and `cumulative_refunded_amount` with fixed numbers and types"
+      - "When the descriptor test reads `OrderCancelled`"
+      - "Then the message has exactly its earlier fields and the new fields `items`, `paid_at` and `xu_amount` with fixed numbers and types"
     tags: [order, unit]
     status: not-testable
     tests:
@@ -15187,8 +15187,8 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When a reader opens the comments of the sale time, the goods value and the refunded sum"
-      - "Then they say when each is unset and what it counts"
+      - "When a reader opens the comment of the sale time"
+      - "Then it says when the time is unset"
     tags: [order, unit]
     status: not-testable
     tests:
@@ -15204,8 +15204,8 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When an `OrderCancelled` and a `ReturnRefunded` written without the new fields are parsed with the new schema"
-      - "Then both parse, `items` is empty, `paid_at` is unset and the two amounts are 0"
+      - "When an `OrderCancelled` written without the new fields is parsed with the new schema"
+      - "Then it parses, `items` is empty and `paid_at` is unset"
     tags: [order, unit]
     status: not-testable
     tests:

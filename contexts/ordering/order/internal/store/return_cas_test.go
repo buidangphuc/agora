@@ -22,8 +22,12 @@ import (
 type returnRowsFn func(t *testing.T, orderID, returnID string) int
 
 func fakeReturnOutbox(d store.DecidedUndo) (outbox.Row, error) {
+	prefix := "rr-"
+	if d.Undo.Channel == orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH {
+		prefix = "cash-"
+	}
 	return outbox.Row{
-		EventID:       "rr-" + d.Undo.ReturnID,
+		EventID:       prefix + d.Undo.ReturnID,
 		AggregateType: "Order",
 		AggregateID:   d.Order.ID,
 		EventType:     "test.UndoDecided",
@@ -328,7 +332,7 @@ func TestReturnRepoContract_Postgres(t *testing.T) {
 
 // With the real builder, the stored row carries the stable id, the type, the
 // order key, the stored amount and the order currency.
-func TestReturnUndoOutbox_Postgres(t *testing.T) {
+func TestADecidedReturnWritesOneUndoDecided_Postgres(t *testing.T) {
 	pool := pgPool(t)
 	ctx := context.Background()
 	orders := store.NewPostgresOrderRepository(pool, newOutbox(t, pool))
@@ -360,7 +364,7 @@ func TestReturnUndoOutbox_Postgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	if ev.GetReturnId() != r.ID || ev.GetOrderId() != o.ID || ev.GetBuyerId() != o.BuyerID || ev.GetSellerId() != o.SellerID ||
-		ev.GetValue() != 200000 || ev.GetCurrency() != "VND" || ev.GetDecidedAt() == nil {
+		ev.GetValue() != 200000 || ev.GetAskedValue() != 200000 || ev.GetCurrency() != "VND" || ev.GetDecidedAt() == nil {
 		t.Fatalf("fact: %+v", &ev)
 	}
 }

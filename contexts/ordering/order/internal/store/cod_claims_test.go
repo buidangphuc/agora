@@ -56,8 +56,8 @@ func TestASettlementOutsideIsAnnouncedOnce(t *testing.T) {
 			events.UndoProgressedEventID("return:"+id, orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID))
 	}
 	rows := reported(ret.ID)
-	if wins != 1 || rows != 1 || r.refundRows(ret.ID) != 1 {
-		t.Fatalf("wins = %d, report rows = %d, refund rows = %d, want 1, 1 and 1", wins, rows, r.refundRows(ret.ID))
+	if wins != 1 || rows != 1 || r.refundRows(ret.ID) != 0 {
+		t.Fatalf("wins = %d, report rows = %d, refund rows = %d, want 1, 1 and 0", wins, rows, r.refundRows(ret.ID))
 	}
 
 	online := r.pending(r.order(true), 200000)

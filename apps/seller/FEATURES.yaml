@@ -2082,7 +2082,7 @@ features:
         - "apps/seller/src/features/seller/SellerReturns.test.tsx::reads processing until the payment lists the refund"
         - "apps/seller/src/features/seller/SellerReturns.test.tsx::reads the applied amount once the payment lists the refund"
       integration:
-        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnRefunded_RefundsOnceAndRedeliveryIsNoop"
+        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnUndo_RefundsOnceAndRedeliveryIsNoop"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.srru-a-return-refunded-only-in-part-says-how-much-was-refunded
@@ -2111,7 +2111,7 @@ features:
         - "apps/seller/src/features/seller/SellerReturns.test.tsx::says how much was refunded when the applied amount is lower"
         - "apps/seller/src/lib/gateway/payment.test.ts::getPayment maps the refunded amount and the refunds"
       integration:
-        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnRefunded_ClampsAfterADirectRefund"
+        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnUndo_ClampsAfterADirectRefund"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.srru-the-buyer-sees-the-return-status-without-a-refund-button

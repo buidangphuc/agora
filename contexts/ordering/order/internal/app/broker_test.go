@@ -182,8 +182,8 @@ func TestRunRefundsAReturnOnceAfterTheAuditWhenTheBuyerWinsTheDispute(t *testing
 		if got.Status != store.ReturnStatusRefundDecided || got.RefundAmount != 200000 {
 			t.Errorf("return = status %v amount %d, want REFUNDED with 200000", got.Status, got.RefundAmount)
 		}
-		if n := len(seed.outboxPayloads(t, ret.OrderID, "ReturnRefunded")); n != 1 {
-			t.Errorf("ReturnRefunded rows = %d, want 1", n)
+		if n := len(seed.outboxPayloads(t, ret.OrderID, "UndoDecided")); n != 1 {
+			t.Errorf("UndoDecided rows = %d, want 1", n)
 		}
 		want := []auditedReturn{{action: "return.dispute_refund", returnID: ret.ID, statusAtAudit: store.ReturnStatusRejected}}
 		if calls := audit.of(ret.ID); !slices.Equal(calls, want) {

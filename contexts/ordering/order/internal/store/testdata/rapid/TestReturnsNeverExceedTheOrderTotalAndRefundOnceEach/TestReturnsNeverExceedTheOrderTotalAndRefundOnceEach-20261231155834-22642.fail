@@ -1,0 +1,175 @@
+# 2026/12/31 15:58:34.582681 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw orderTotal: 130
+# 2026/12/31 15:58:34.585185 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw steps: 16
+# 2026/12/31 15:58:34.585190 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw kind: "one"
+# 2026/12/31 15:58:34.585192 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw step: store_test.returnStep{name:"approve", id:"", amount:0, from:1, to:2}
+# 2026/12/31 15:58:34.585208 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw amount: 0
+# 2026/12/31 15:58:34.586656 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw kind: "one"
+# 2026/12/31 15:58:34.586657 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw step: store_test.returnStep{name:"reject", id:"", amount:0, from:1, to:3}
+# 2026/12/31 15:58:34.586659 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw return: "ret-b03ffdc5-baf2-4340-905d-4835252a7416"
+# 2026/12/31 15:58:34.587628 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw kind: "one"
+# 2026/12/31 15:58:34.587629 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw step: store_test.returnStep{name:"approve", id:"", amount:0, from:1, to:2}
+# 2026/12/31 15:58:34.587631 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw return: "ret-b03ffdc5-baf2-4340-905d-4835252a7416"
+# 2026/12/31 15:58:34.588685 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw kind: "one"
+# 2026/12/31 15:58:34.588686 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw step: store_test.returnStep{name:"approve", id:"", amount:0, from:1, to:2}
+# 2026/12/31 15:58:34.588687 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw return: "ret-b03ffdc5-baf2-4340-905d-4835252a7416"
+# 2026/12/31 15:58:34.589666 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw kind: "one"
+# 2026/12/31 15:58:34.589668 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw step: store_test.returnStep{name:"reject", id:"", amount:0, from:1, to:3}
+# 2026/12/31 15:58:34.589669 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw return: "ret-b03ffdc5-baf2-4340-905d-4835252a7416"
+# 2026/12/31 15:58:34.590675 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw kind: "one"
+# 2026/12/31 15:58:34.590679 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw step: store_test.returnStep{name:"request", id:"", amount:0, from:0, to:0}
+# 2026/12/31 15:58:34.590684 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw amount: 119
+# 2026/12/31 15:58:34.591903 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw kind: "one"
+# 2026/12/31 15:58:34.591904 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw step: store_test.returnStep{name:"approve", id:"", amount:0, from:1, to:2}
+# 2026/12/31 15:58:34.591905 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw return: "ret-c4ce475a-8c2f-43d8-8ef5-b269ee9e8fe7"
+# 2026/12/31 15:58:34.592783 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw kind: "one"
+# 2026/12/31 15:58:34.592784 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw step: store_test.returnStep{name:"request", id:"", amount:0, from:0, to:0}
+# 2026/12/31 15:58:34.592787 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw amount: 65
+# 2026/12/31 15:58:34.593877 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw kind: "one"
+# 2026/12/31 15:58:34.593878 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw step: store_test.returnStep{name:"approve", id:"", amount:0, from:1, to:2}
+# 2026/12/31 15:58:34.593879 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw return: "ret-c4ce475a-8c2f-43d8-8ef5-b269ee9e8fe7"
+# 2026/12/31 15:58:34.595034 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw kind: "one"
+# 2026/12/31 15:58:34.595035 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw step: store_test.returnStep{name:"rule", id:"", amount:0, from:0, to:0}
+# 2026/12/31 15:58:34.595038 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw return: "ret-c4ce475a-8c2f-43d8-8ef5-b269ee9e8fe7"
+# 2026/12/31 15:58:34.601414 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw kind: "sweep"
+# 2026/12/31 15:58:34.602542 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw kind: "pair"
+# 2026/12/31 15:58:34.602544 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw step: store_test.returnStep{name:"reject", id:"", amount:0, from:1, to:3}
+# 2026/12/31 15:58:34.602546 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw return: "ret-b03ffdc5-baf2-4340-905d-4835252a7416"
+# 2026/12/31 15:58:34.602547 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw step: store_test.returnStep{name:"request", id:"", amount:0, from:0, to:0}
+# 2026/12/31 15:58:34.602551 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw amount: 67
+# 2026/12/31 15:58:34.604087 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw kind: "one"
+# 2026/12/31 15:58:34.604089 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw step: store_test.returnStep{name:"approve", id:"", amount:0, from:1, to:2}
+# 2026/12/31 15:58:34.604090 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw return: "ret-c4ce475a-8c2f-43d8-8ef5-b269ee9e8fe7"
+# 2026/12/31 15:58:34.605364 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw kind: "sweep"
+# 2026/12/31 15:58:34.606578 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw kind: "one"
+# 2026/12/31 15:58:34.606580 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw step: store_test.returnStep{name:"rule", id:"", amount:0, from:0, to:0}
+# 2026/12/31 15:58:34.606582 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] [rapid] draw return: "ret-b03ffdc5-baf2-4340-905d-4835252a7416"
+# 2026/12/31 15:58:34.609461 [TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach] 2 provider undo facts map[ret-b03ffdc5-baf2-4340-905d-4835252a7416:11 ret-c4ce475a-8c2f-43d8-8ef5-b269ee9e8fe7:119], want one per refunded return map[ret-b03ffdc5-baf2-4340-905d-4835252a7416:130 ret-c4ce475a-8c2f-43d8-8ef5-b269ee9e8fe7:119]
+# 
+v0.4.8#6071876498127273230
+0xb6af01b1d94fc
+0x18ba0c8b6a6649
+0x81
+0x165fa38cdcc592
+0xbcc6e16a1b214
+0xf
+0xfb7fd85d099a6
+0x7
+0x6
+0x0
+0x48a45f4d9d61a
+0x1
+0x6b5512e076915
+0x0
+0x195107c142ede4
+0x0
+0x1ecc0f709d0f45
+0x1
+0x182f76e0266183
+0x2
+0x120fcf70507206
+0x0
+0x160a97b93ea0f6
+0x6
+0x7
+0x2
+0x601c3a741706e
+0x1
+0x411d399af2aa1
+0x0
+0x64b0fcb73a613
+0x2
+0x1e73cdabcd66c5
+0x6
+0x7
+0x6
+0x5
+0x6
+0x1
+0xe6faac0991ae5
+0x0
+0x904e0daf93c7a
+0x1
+0x1f1251bd2891c5
+0x2
+0x1a230c1bd2a9f2
+0x0
+0x29861e7e290a7
+0x1
+0xd8d16954c5b83
+0x0
+0x527b765cd102
+0x1
+0x17b04176c6fa4b
+0x1114028cedc435
+0x76
+0x1560b5a9bbd10c
+0x5
+0x0
+0x7fb904f1d98c2
+0x7
+0x5
+0x6
+0x1
+0x507d7ce0308d9
+0x1
+0x421daf4e7f11b
+0x2
+0xd26923ff00abd
+0x5
+0x0
+0xe9d179b8462fb
+0x3
+0x3
+0x2
+0x7bd3f78a72bf0
+0x1e98a8e6a5a25b
+0x0
+0x1214f4ab54c335
+0x7
+0x1
+0x1425aa3d5dec7d
+0x1
+0xd6b07ef5ab6ab
+0x1
+0xbe97405063d63
+0x6
+0x0
+0x595bf1bd4d2d8
+0x3
+0x155d3e6fcf4764
+0x1
+0x134325052de4ca
+0x4
+0x4bc022735bbbe
+0x3
+0xe9b5270cdfac8
+0x2
+0xdb359ca22460e
+0x0
+0xc0d94cad6a2e2
+0x5
+0x0
+0x1d946c37eb94c3
+0x2
+0x139422bfc43ffd
+0x4f696445c1be3
+0x2
+0x1c255d23ec6560
+0x7
+0x7
+0x2
+0x17bda291c012a0
+0x5
+0x6
+0x1
+0x1e93b71c0a9d49
+0x1
+0x1735a4dc2ef01b
+0x4
+0xfa405cf051288
+0x0
+0xf6a891b8d72d8
+0x7
+0x3
+0x109caecd05a2d2
+0x0

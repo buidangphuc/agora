@@ -22,4 +22,4 @@
 - [x] 4.1 The blocks of the three units in `contracts/event_types_contract_test.go` (contract). Green with `goodwill-refund` merged
 - [x] 4.2 `FEATURES.yaml` of the three units: new entries, changed text and tests of `order-facts`, `notification-order-work` and `referral-service`; entries that go with the commit trailer `Counts-Fall`
 - [x] 4.3 README of `analytics` (lines 43-46, 229), `notification` (66-68), `referral` (74, 79, 154)
-- [ ] 4.4 `make check UNIT=analytics`, `UNIT=notification`, `UNIT=referral` with no skipped test; `PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
+- [x] 4.4 `make check UNIT=analytics`, `UNIT=notification`, `UNIT=referral` with no skipped test; `PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`

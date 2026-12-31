@@ -7,7 +7,7 @@
 #### Scenario: Order receipt: Return on a shipped order is accepted and announced
 - **WHEN** the buyer creates a return of 200000 on their SHIPPED order
 - **THEN** the return reads PENDING and `order.events` carries exactly one `ReturnChanged` with the status PENDING for it with the buyer, the seller and `refund_amount` 200000
-- **VERIFIED BY**: `contexts/ordering/order/internal/events/envelope_test.go` `TestBuildReturnChangedOutboxRow`; `contexts/ordering/order/internal/order/return_window_test.go` `TestCreateReturnOnShippedOrderAcceptedAndAnnounced`
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/return_changed_test.go` `TestBuildReturnChangedOutboxRow`; `contexts/ordering/order/internal/order/return_window_test.go` `TestCreateReturnOnShippedOrderAcceptedAndAnnounced`
 
 #### Scenario: Order receipt: Return inside the window after completion is accepted
 - **WHEN** the buyer creates a return on a COMPLETED order before its `return_window_ends_at`

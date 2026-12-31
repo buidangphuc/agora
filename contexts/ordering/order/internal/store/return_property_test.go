@@ -206,7 +206,7 @@ func requireReturnsMatch(ctx context.Context, t *rapid.T, pool *pgxpool.Pool, re
 	facts := refundFacts(ctx, t, pool, orderID)
 	refunded := map[string]int64{}
 	for _, f := range facts {
-		refunded[f.GetReturnId()] = f.GetValue()
+		refunded[f.GetReturnId()] = f.GetAskedValue()
 	}
 	if len(facts) != len(want) || !maps.Equal(refunded, want) {
 		t.Fatalf("%d provider undo facts %v, want one per refunded return %v", len(facts), refunded, want)

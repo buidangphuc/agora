@@ -211,3 +211,25 @@ func TestAGoodwillRefundLeavesTheVoucherOfKeptGoods(t *testing.T) {
 		})
 	}
 }
+
+func TestAGoodwillRefundBeforeAReturnLeavesNoRest(t *testing.T) {
+	eachUndoRig(t, func(t *testing.T, r undoRig) {
+		r.t = t
+		_, credit := r.workedSale()
+		goodwill := undo{
+			order: "o", kind: orderv1.UndoKind_UNDO_KIND_GOODWILL, refundID: "g1", channel: byProvider, value: 100000, xu: 8624, voucher: 12594,
+			asked: 100000, goodsPaid: 397000, goodsUndone: 100000, voucherUndone: 12594,
+		}
+		returned := partialReturn()
+		returned.before, returned.goodsUndone, returned.voucherUndone, returned.xu = 100000, 182396, 22971, 7107
+		cancel := undo{
+			order: "o", kind: undoCancel, channel: byProvider, value: 246604, shipping: 32000, xu: 21269, voucher: 27029, before: 182396,
+			goodsPaid: 397000, goodsUndone: 397000, voucherUndone: 50000, allGoods: true,
+		}
+		r.handle(credit, goodwill.record(t), returned.record(t), cancel.record(t))
+		r.wantBooked("rpc:g1", booked(91376, 8624, 12594, 5629))
+		r.wantBooked("return:r1", booked(75289, 7107, 10377, 4639))
+		r.wantBooked("cancel:o", booked(225335, 21269, 27029, 12082))
+		r.wantBalance(0)
+	})
+}

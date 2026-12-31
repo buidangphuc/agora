@@ -19,7 +19,7 @@ func adminCtx() context.Context {
 	return principalCtx("admin-1", auth.TypeUser, financePermissions...)
 }
 
-func TestGetPayment_ReadersAndWireRefunds(t *testing.T) {
+func TestAPaymentListsItsRefundsWithFixedReasons(t *testing.T) {
 	f := newLedgerFixture(t, true)
 	tx := f.payAndCredit(t)
 	seller := userCtx("seller-L")
