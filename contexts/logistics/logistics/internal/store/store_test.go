@@ -103,7 +103,7 @@ func TestOneParcelPerOrder(t *testing.T) {
 	}
 	other := newParcel()
 	other.Code = p.Code
-	if _, err := s.Create(context.Background(), "e3", other); !errors.Is(err, store.ErrCodeTaken) {
+	if _, err := s.Create(context.Background(), "e3", other); !errors.Is(err, parcel.ErrCodeTaken) {
 		t.Fatalf("a second order with the same code: %v", err)
 	}
 }

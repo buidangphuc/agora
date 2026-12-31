@@ -2,11 +2,24 @@ package events
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"log/slog"
+	"strings"
 
+	"google.golang.org/protobuf/proto"
+
+	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
+	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/consume"
 
 	"github.com/buidangphuc/agora/contexts/logistics/logistics/internal/parcel"
+)
+
+const (
+	orderShippedType = "platform.order.v1.OrderShipped"
+	userErasedType   = "platform.identity.v1.UserErased"
 )
 
 type ParcelCreator interface {
@@ -17,14 +30,88 @@ type Eraser interface {
 	Erase(ctx context.Context, eventID, userID string) error
 }
 
-type OrderConsumer struct{}
+func unreadable(format string, args ...any) error {
+	return consume.Permanent(fmt.Errorf("logistics: "+format, args...))
+}
 
-func NewOrderConsumer(ParcelCreator, *slog.Logger) *OrderConsumer { return &OrderConsumer{} }
+func envelope(rec consume.Record, want string, payload proto.Message) (string, bool, error) {
+	var env eventsv1.EventEnvelope
+	if err := proto.Unmarshal(rec.Value, &env); err != nil {
+		return "", false, unreadable("unmarshal envelope: %w", err)
+	}
+	if env.GetType() != want {
+		return "", false, nil
+	}
+	if err := proto.Unmarshal(env.GetPayload(), payload); err != nil {
+		return "", false, unreadable("unmarshal %s: %w", want, err)
+	}
+	if env.GetEventId() == "" || strings.ContainsRune(env.GetEventId(), 0) {
+		return "", false, unreadable("missing or malformed event id")
+	}
+	return env.GetEventId(), true, nil
+}
 
-func (c *OrderConsumer) Handle(context.Context, consume.Record) error { return nil }
+func clean(values ...string) bool {
+	for _, v := range values {
+		if v == "" || strings.ContainsRune(v, 0) {
+			return false
+		}
+	}
+	return true
+}
 
-type ErasureConsumer struct{}
+type OrderConsumer struct {
+	parcels ParcelCreator
+	logger  *slog.Logger
+}
 
-func NewErasureConsumer(Eraser) *ErasureConsumer { return &ErasureConsumer{} }
+func NewOrderConsumer(parcels ParcelCreator, logger *slog.Logger) *OrderConsumer {
+	return &OrderConsumer{parcels: parcels, logger: logger}
+}
 
-func (c *ErasureConsumer) Handle(context.Context, consume.Record) error { return nil }
+func (c *OrderConsumer) Handle(ctx context.Context, rec consume.Record) error {
+	var ev orderv1.OrderShipped
+	eventID, ok, err := envelope(rec, orderShippedType, &ev)
+	if err != nil || !ok {
+		return err
+	}
+	if ev.GetShopId() == "" || ev.GetFromProvince() == 0 || ev.GetToProvince() == 0 || ev.GetCurrency() == "" {
+		c.logger.InfoContext(ctx, "shipped order skipped: no parcel fields", "order_id", ev.GetOrderId(), "event_id", eventID)
+		return nil
+	}
+	if !clean(ev.GetOrderId(), ev.GetBuyerId(), ev.GetSellerId(), ev.GetShopId(), ev.GetTrackingCode(), ev.GetCurrency()) ||
+		ev.GetAmountToCollect() < 0 || ev.GetGoodsValue() < 0 {
+		return unreadable("missing or malformed OrderShipped fields")
+	}
+	p := parcel.Parcel{
+		Code: ev.GetTrackingCode(), Direction: parcel.ToBuyer, OrderID: ev.GetOrderId(),
+		BuyerID: ev.GetBuyerId(), SellerID: ev.GetSellerId(), ShopID: ev.GetShopId(),
+		FromProvince: int32(ev.GetFromProvince()), ToProvince: int32(ev.GetToProvince()),
+		AmountToCollect: ev.GetAmountToCollect(), GoodsValue: ev.GetGoodsValue(), Currency: ev.GetCurrency(),
+	}
+	if ev.GetPromisedAt() != nil {
+		at := ev.GetPromisedAt().AsTime()
+		p.PromisedAt = &at
+	}
+	_, err = c.parcels.Create(ctx, eventID, p)
+	if errors.Is(err, parcel.ErrCodeTaken) {
+		return consume.Permanent(err)
+	}
+	return err
+}
+
+type ErasureConsumer struct{ store Eraser }
+
+func NewErasureConsumer(store Eraser) *ErasureConsumer { return &ErasureConsumer{store: store} }
+
+func (c *ErasureConsumer) Handle(ctx context.Context, rec consume.Record) error {
+	var ev identityv1.UserErased
+	eventID, ok, err := envelope(rec, userErasedType, &ev)
+	if err != nil || !ok {
+		return err
+	}
+	if !clean(ev.GetUserId()) {
+		return unreadable("missing or malformed user id")
+	}
+	return c.store.Erase(ctx, eventID, ev.GetUserId())
+}

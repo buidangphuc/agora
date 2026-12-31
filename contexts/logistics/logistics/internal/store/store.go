@@ -24,10 +24,6 @@ import (
 
 const OutboxTable = "outbox_events"
 
-var (
-	ErrCodeTaken = errors.New("parcel code is taken")
-)
-
 type MoveCommand struct {
 	Code, RequestKey, ActorID, Note string
 	To                              parcel.State
@@ -149,7 +145,7 @@ func (p *Postgres) Create(ctx context.Context, eventID string, n parcel.Parcel) 
 			n.FromProvince, n.ToProvince, n.AmountToCollect, n.GoodsValue, n.Currency, n.PromisedAt, n.LastMovedAt, n.DeliveredAt, n.CreatedAt)
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == uniqueViolation {
-			return ErrCodeTaken
+			return parcel.ErrCodeTaken
 		}
 		if err != nil {
 			return fmt.Errorf("store parcel: %w", err)

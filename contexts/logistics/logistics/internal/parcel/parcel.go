@@ -55,6 +55,7 @@ const (
 
 var (
 	ErrNotFound       = errors.New("parcel not found")
+	ErrCodeTaken      = errors.New("parcel code is taken")
 	ErrVersionChanged = errors.New("parcel was moved in the meantime")
 	ErrMoveNotAllowed = errors.New("move not allowed")
 	ErrReasonRequired = errors.New("reason required")
