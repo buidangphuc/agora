@@ -35,3 +35,32 @@ func TestTheVoucherPassStopsWhilePromotionIsDown(t *testing.T) {
 		}
 	}
 }
+
+func TestAHoldThatAlwaysTimesOutDoesNotStopTheOthers(t *testing.T) {
+	orders, promo := fake.NewInMemoryOrderRepository(), newFulPromo()
+	promo.commitFailFor = map[string]error{"o0": status.Error(codes.DeadlineExceeded, "row locked")}
+	svc := newSvc(t, orders, nil, nil, nil, nil, nil, nil, order.WithPromotionClient(promo))
+	ctx := context.Background()
+	for i := range 3 {
+		id := fmt.Sprintf("o%d", i)
+		if _, err := orders.CreateOrder(ctx, store.Order{ID: id, PaymentMethod: onlineMethod, VoucherCode: "SHOP"}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := orders.UpdateOrderStatusFrom(ctx, id, store.OrderStatusPaid, []store.OrderStatus{store.OrderStatusPending}, ""); err != nil {
+			t.Fatal(err)
+		}
+		time.Sleep(time.Millisecond)
+	}
+	for range 3 {
+		svc.SweepLifecycle(ctx, time.Now())
+	}
+	for id, want := range map[string]any{"o0": store.VoucherSettleCommit, "o1": store.VoucherSettleNone, "o2": store.VoucherSettleNone} {
+		o, err := orders.GetOrder(ctx, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if any(o.VoucherSettleState) != want {
+			t.Errorf("%s has state %d, want %d", id, o.VoucherSettleState, want)
+		}
+	}
+}

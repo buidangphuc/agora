@@ -770,18 +770,55 @@ func TestASmallGoodwillRefundDoesNotStopARuling(t *testing.T) {
 		e.ret("r-"+id, id, 429000, store.ReturnStatusRejected)
 		_, err = e.returns.RefundGoodwill(ctx, id, orderv1.UndoActor_UNDO_ACTOR_SELLER,
 			store.Goodwill{RefundID: "g-" + id, Goods: 1, Note: "late"}, time.Now())
-		require.NoError(t, err)
+		value, money := int64(428999), int64(391999)
+		if paid {
+			require.NoError(t, err)
+		} else {
+			require.ErrorIs(t, err, store.ErrRefundAboveRest)
+			value, money = 429000, 392000
+		}
 
 		mustOK(t, e.handle(buyerFavour("evt-"+id, "r-"+id, id)))
 
 		got, err := e.returns.GetReturn(ctx, "r-"+id)
 		require.NoError(t, err)
 		require.NotNil(t, got.Undo)
-		assert.Equal(t, int64(428999), got.Undo.Value)
-		assert.Equal(t, int64(391999), got.Undo.Money)
+		assert.Equal(t, value, got.Undo.Value)
+		assert.Equal(t, money, got.Undo.Money)
 		assert.Equal(t, int64(37000), got.Undo.Xu)
 		if !paid {
 			assert.Equal(t, orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED, got.Undo.MoneyState)
 		}
 	}
+}
+
+func TestAGoodwillRefundCannotEmptyARulingOnACashOrder(t *testing.T) {
+	e := newDEnv(t)
+	ctx := context.Background()
+	e.rig.createOrder(store.Order{ID: "o-1", BuyerID: "buyer-1", SellerID: "seller-1", TotalAmount: orderTotal, PaymentMethod: store.CodPaymentMethod})
+	_, err := e.rig.orders.UpdateOrderStatusFrom(ctx, "o-1", store.OrderStatusShipped, []store.OrderStatus{store.OrderStatusPending}, "TRK-1")
+	require.NoError(t, err)
+	_, err = e.rig.orders.UpdateOrderStatusFrom(ctx, "o-1", store.OrderStatusCompleted, []store.OrderStatus{store.OrderStatusShipped}, "")
+	require.NoError(t, err)
+	e.ret("r-1", "o-1", 400000, store.ReturnStatusRejected)
+	refund := func(id string, goods int64) error {
+		_, err := e.returns.RefundGoodwill(ctx, "o-1", orderv1.UndoActor_UNDO_ACTOR_SELLER,
+			store.Goodwill{RefundID: id, Goods: goods, Note: "late"}, time.Now())
+		return err
+	}
+
+	var left *store.GoodwillLeft
+	require.ErrorAs(t, refund("g-all", orderTotal), &left)
+	assert.Equal(t, int64(600000), left.Goods)
+	require.NoError(t, refund("g-rest", 600000))
+
+	mustOK(t, e.handle(buyerFavour("evt-1", "r-1", "o-1")))
+
+	got, err := e.returns.GetReturn(ctx, "r-1")
+	require.NoError(t, err)
+	require.NotNil(t, got.Undo)
+	assert.Equal(t, int64(400000), got.Undo.Money)
+	assert.Equal(t, orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED, got.Undo.MoneyState)
+	_, err = e.returns.ReportCashPaid(ctx, "r-1")
+	assert.ErrorIs(t, err, store.ErrReturnStatusConflict)
 }

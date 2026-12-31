@@ -94,12 +94,17 @@ describe("goodwill refund actions", () => {
     expect(above).toMatchObject({ ok: false, stale: true });
     expect(above.ok ? "" : above.error).toContain("₫97.000 tiền hàng");
     expect(above.ok ? "" : above.error).toContain("₫32.000 phí vận chuyển");
+    expect(above.ok ? "" : above.error).toContain(
+      "Phần đang có yêu cầu trả hàng không tính vào đây.",
+    );
 
     vi.mocked(createGoodwillRefund).mockResolvedValue({
       status: "cancel_instead",
     });
     const cancel = await ask();
-    expect(cancel.ok ? "" : cancel.error).toContain("Hãy hủy đơn");
+    expect(cancel.ok ? "" : cancel.error).toBe(
+      "Đơn chưa gửi và sẽ không còn gì. Hãy hủy đơn.",
+    );
   });
 
   it.each([
