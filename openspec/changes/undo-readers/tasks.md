@@ -2,9 +2,9 @@
 
 ## 1. analytics
 
-- [ ] 1.1 Red: `internal/events/undo_facts_test.go` with the worked numbers, the order whose vouchers paid all goods with a goodwill refund of its whole shipping, the cash undo, and the older events that give no row; the generator of `TestAnySplitOfRefundsSumsToTheLineValue` builds `UndoDecided` (unit)
-- [ ] 1.2 `undoFacts`; the three old handlers with `direct_refund_test.go` go; `order_contract_test.go` reads `undo_decided_cancel_provider.golden.json`, which `one-decider-contract` added, in the place of `order_cancelled_paid` (contract)
-- [ ] 1.3 `order_facts_net_test.go` with redelivery and an erased buyer (integration)
+- [x] 1.1 Red: `internal/events/undo_facts_test.go` with the worked numbers, the order whose vouchers paid all goods with a goodwill refund of its whole shipping, the cash undo, and the older events that give no row; the generator of `TestAnySplitOfRefundsSumsToTheLineValue` builds `UndoDecided` (unit)
+- [x] 1.2 `undoFacts`; the three old handlers with `direct_refund_test.go` go; `order_contract_test.go` reads `undo_decided_cancel_provider.golden.json`, which `one-decider-contract` added, in the place of `order_cancelled_paid` (contract)
+- [x] 1.3 `order_facts_net_test.go` with redelivery and an erased buyer (integration)
 
 ## 2. notification
 
