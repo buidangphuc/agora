@@ -255,3 +255,19 @@ describe("unhideReview", () => {
     expect(await unhideReview("r1", "x")).toBe("not_found");
   });
 });
+
+describe("erased review author", () => {
+  it("is named as deleted", async () => {
+    vi.mocked(makeClients).mockReturnValue({
+      engagement: {
+        listReviews: vi.fn().mockResolvedValue({
+          reviews: [review({ userName: "", authorErased: true })],
+          page: { total: 1n },
+        }),
+      },
+    } as never);
+    expect(await listReviews("l-1", 0, 1)).toMatchObject({
+      items: [{ author: "Người dùng đã xóa" }],
+    });
+  });
+});

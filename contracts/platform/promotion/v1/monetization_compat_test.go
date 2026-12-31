@@ -30,7 +30,7 @@ const (
 )
 
 var monPromoBaselineMessages = map[string]map[string]string{
-	"Plan":                          {"id": "1 string", "name": "2 enum:platform.promotion.v1.PlanTier", "price": "3 int64", "features": "4 repeated string"},
+	"Plan":                          {"id": "1 string", "name": "2 enum:platform.promotion.v1.PlanTier", "price": "3 int64"},
 	"SellerSubscription":            {"id": "1 string", "seller_id": "2 string", "plan_id": "3 string", "tier": "4 enum:platform.promotion.v1.PlanTier", "status": "5 enum:platform.promotion.v1.SubscriptionStatus", "starts_at": "6 message:google.protobuf.Timestamp", "ends_at": "7 message:google.protobuf.Timestamp"},
 	"ListPlansRequest":              {},
 	"ListPlansResponse":             {"plans": "1 repeated message:platform.promotion.v1.Plan"},

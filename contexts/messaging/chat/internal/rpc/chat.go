@@ -176,9 +176,6 @@ func (h *Handler) SendMessage(ctx context.Context, req *chatv1.SendMessageReques
 		return nil, status.Error(codes.InvalidArgument, "content is required")
 	}
 	senderName := h.names.DisplayName(ctx, p.ID)
-	if senderName == "" {
-		senderName = "Người dùng"
-	}
 	msg, err := h.svc.SendRichMessage(ctx, req.GetThreadId(), p.ID, senderName, req.GetContent(), req.GetMessageType(), req.GetListingId(), req.GetPayload())
 	if err != nil {
 		return nil, h.fail(ctx, err)
@@ -204,7 +201,7 @@ func (h *Handler) ListQuickReplies(ctx context.Context, _ *chatv1.ListQuickRepli
 	if _, err := auth.RequirePrincipal(ctx); err != nil {
 		return nil, err
 	}
-	return &chatv1.ListQuickRepliesResponse{QuickReplies: h.svc.QuickReplies()}, nil
+	return &chatv1.ListQuickRepliesResponse{Replies: h.svc.QuickReplies()}, nil
 }
 
 func toWireMessages(msgs []store.ChatMessage) []*chatv1.ChatMessage {
@@ -228,6 +225,7 @@ func toWireThread(t store.ChatThread) *chatv1.ChatThread {
 		ListingTitle:      t.ListingTitle,
 		ListingImageUrl:   t.ListingImageURL,
 		LastMessageText:   t.LastMessageText,
+		LastMessageErased: t.LastMessageErased,
 		LastMessageAt:     last,
 		UnreadCountBuyer:  t.UnreadCountBuyer,
 		UnreadCountSeller: t.UnreadCountSeller,
@@ -247,5 +245,6 @@ func toWireMessage(m store.ChatMessage) *chatv1.ChatMessage {
 		MessageType: m.MessageType,
 		ListingId:   m.ListingID,
 		Payload:     m.Payload,
+		Erased:      m.Erased,
 	}
 }

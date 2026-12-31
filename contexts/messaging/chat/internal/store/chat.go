@@ -28,6 +28,7 @@ type ChatThread struct {
 	ListingTitle      string
 	ListingImageURL   string
 	LastMessageText   string
+	LastMessageErased bool
 	LastMessageAt     *time.Time
 	UnreadCountBuyer  int32
 	UnreadCountSeller int32
@@ -45,6 +46,7 @@ type ChatMessage struct {
 	MessageType chatv1.MessageType
 	ListingID   string // set for LISTING_CARD messages
 	Payload     string // JSON blob for rich payloads (card/quick-reply data)
+	Erased      bool
 
 	// RecipientID is the thread participant who did not send the message. It is
 	// carried into the outbox event so consumers need no call back here; it is not
@@ -106,7 +108,7 @@ func NewPostgresChatRepository(pool *pgxpool.Pool, opts ...ChatRepoOption) *Post
 	return &PostgresChatRepository{pool: pool, outbox: st, messageOutbox: cfg.messageOutbox}
 }
 
-const threadColumns = `id, buyer_id, seller_id, listing_id, listing_title, listing_image_url, last_message_text, last_message_at, unread_count_buyer, unread_count_seller, created_at, updated_at`
+const threadColumns = `id, buyer_id, seller_id, listing_id, listing_title, listing_image_url, last_message_text, last_message_erased, last_message_at, unread_count_buyer, unread_count_seller, created_at, updated_at`
 
 func scanThread(row pgx.Row) (ChatThread, error) {
 	var t ChatThread
@@ -118,6 +120,7 @@ func scanThread(row pgx.Row) (ChatThread, error) {
 		&t.ListingTitle,
 		&t.ListingImageURL,
 		&t.LastMessageText,
+		&t.LastMessageErased,
 		&t.LastMessageAt,
 		&t.UnreadCountBuyer,
 		&t.UnreadCountSeller,
@@ -220,6 +223,7 @@ func (r *PostgresChatRepository) SaveMessage(ctx context.Context, msg ChatMessag
 	// Update thread last_message and increment other party's unread_count
 	const updateThread = `UPDATE chat_threads SET
 		last_message_text = $1,
+		last_message_erased = FALSE,
 		last_message_at = $2,
 		updated_at = $2,
 		unread_count_buyer = CASE WHEN buyer_id != $3 THEN unread_count_buyer + 1 ELSE unread_count_buyer END,
@@ -251,7 +255,7 @@ func (r *PostgresChatRepository) GetThreadMessages(ctx context.Context, threadID
 	var total int64
 	_ = r.pool.QueryRow(ctx, countQ, threadID).Scan(&total)
 
-	const listQ = `SELECT id, thread_id, sender_id, sender_name, content, created_at, message_type, listing_id, payload
+	const listQ = `SELECT id, thread_id, sender_id, sender_name, content, created_at, message_type, listing_id, payload, erased
 		FROM chat_messages WHERE thread_id = $1 ORDER BY created_at DESC, id DESC LIMIT $2 OFFSET $3`
 	rows, err := r.pool.Query(ctx, listQ, threadID, limit, offset)
 	if err != nil {
@@ -274,7 +278,7 @@ func (r *PostgresChatRepository) GetThreadMessages(ctx context.Context, threadID
 func scanMessage(row pgx.Row) (ChatMessage, error) {
 	var m ChatMessage
 	var kind int32
-	err := row.Scan(&m.ID, &m.ThreadID, &m.SenderID, &m.SenderName, &m.Content, &m.CreatedAt, &kind, &m.ListingID, &m.Payload)
+	err := row.Scan(&m.ID, &m.ThreadID, &m.SenderID, &m.SenderName, &m.Content, &m.CreatedAt, &kind, &m.ListingID, &m.Payload, &m.Erased)
 	m.MessageType = chatv1.MessageType(kind)
 	return m, err
 }
@@ -290,7 +294,7 @@ func (r *PostgresChatRepository) SearchMessages(ctx context.Context, userID, que
 	var total int64
 	_ = r.pool.QueryRow(ctx, countQ, userID, query).Scan(&total)
 
-	const listQ = `SELECT m.id, m.thread_id, m.sender_id, m.sender_name, m.content, m.created_at, m.message_type, m.listing_id, m.payload
+	const listQ = `SELECT m.id, m.thread_id, m.sender_id, m.sender_name, m.content, m.created_at, m.message_type, m.listing_id, m.payload, m.erased
 		FROM chat_messages m JOIN chat_threads t ON m.thread_id = t.id
 		WHERE (t.buyer_id = $1 OR t.seller_id = $1) AND m.content ILIKE '%' || $2 || '%'
 		ORDER BY m.created_at DESC LIMIT $3 OFFSET $4`

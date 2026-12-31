@@ -11104,6 +11104,44 @@ features:
         - "apps/buyer/src/features/chat/Chat.test.tsx::buyer quick replies emit nothing"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: chat.tac-buyer-erased-content
+    title: "The buyer app writes erased content, not a fallback"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change texts-as-codes."
+    entry_route: /chat
+    services: [buyer]
+    acceptance:
+      - "When the chat shows a thread with an erased preview, and an erased listing card"
+      - "Then the preview reads \"Tin nhắn đã bị xóa\" and not \"Bắt đầu cuộc trò chuyện...\", and the card is a plain bubble with the same words"
+    tags: [texts-as-codes]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/ChatView.test.tsx::says an erased preview was deleted, not that the chat has not started"
+        - "apps/buyer/src/features/chat/ChatView.test.tsx::shows an erased listing card as a plain deleted bubble"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.tac-copilot-off
+    title: "The copilot is off when nothing readable is left"
+    persona: seller
+    priority: P2
+    summary: "Scenario of change texts-as-codes."
+    entry_route: /chat
+    services: [buyer]
+    acceptance:
+      - "When no readable message of the other person is loaded in the open thread, because all are erased or there is none"
+      - "Then the copilot button is disabled and no suggestion is asked for, and an older readable message is used when a newer one is erased"
+    tags: [texts-as-codes]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/Chat.test.tsx::disables the copilot when the other person has no readable message"
+        - "apps/buyer/src/features/chat/Chat.test.tsx::is disabled with no message and an empty preview"
+        - "apps/buyer/src/features/chat/Chat.test.tsx::is disabled with only the seller's own messages"
+        - "apps/buyer/src/features/chat/Chat.test.tsx::uses the older readable message when the newest one is erased"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: frontend-ai-interaction-events.the-summary-card-reports-shown-once
     title: "The summary card reports shown once"
     persona: buyer

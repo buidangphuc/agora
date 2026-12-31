@@ -641,20 +641,37 @@ func TestChatHandler_ListQuickReplies(t *testing.T) {
 	_, err := h.ListQuickReplies(context.Background(), &chatv1.ListQuickRepliesRequest{SellerId: "seller-1"})
 	wantCode(t, "anonymous", err, codes.Unauthenticated)
 
-	want := []string{
-		"Chào bạn, sản phẩm vẫn còn hàng nhé!",
-		"Bạn muốn xem thêm hình ảnh không ạ?",
-		"Shop hỗ trợ xem nhà/sản phẩm trực tiếp.",
-		"Bạn để lại số điện thoại, shop sẽ liên hệ ngay.",
+	want := []chatv1.QuickReply{
+		chatv1.QuickReply_QUICK_REPLY_IN_STOCK,
+		chatv1.QuickReply_QUICK_REPLY_MORE_PHOTOS,
+		chatv1.QuickReply_QUICK_REPLY_VIEW_IN_PERSON,
+		chatv1.QuickReply_QUICK_REPLY_LEAVE_PHONE,
 	}
 	for caller, sellerID := range map[string]string{"seller-1": "", "buyer-1": "seller-2"} {
 		res, err := h.ListQuickReplies(userCtx(caller), &chatv1.ListQuickRepliesRequest{SellerId: sellerID})
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !slices.Equal(res.GetQuickReplies(), want) {
-			t.Errorf("%s asking for %q got %q, want the built-in replies", caller, sellerID, res.GetQuickReplies())
+		if !slices.Equal(res.GetReplies(), want) {
+			t.Errorf("%s asking for %q got %v, want the built-in replies", caller, sellerID, res.GetReplies())
 		}
+	}
+}
+
+func TestChatHandlerSendsTheErasedFlags(t *testing.T) {
+	h, repo := setup(t)
+	id := newThread(t, h, "buyer-1", "seller-1", "l-1")
+	if _, err := h.SendMessage(userCtx("buyer-1"), &chatv1.SendMessageRequest{ThreadId: id, Content: "hi"}); err != nil {
+		t.Fatal(err)
+	}
+	repo.markErased(id)
+	msgs, err := h.GetThreadMessages(userCtx("seller-1"), &chatv1.GetThreadMessagesRequest{ThreadId: id})
+	if err != nil || len(msgs.GetMessages()) != 1 || !msgs.GetMessages()[0].GetErased() {
+		t.Fatalf("messages = %v, %v, want one erased message", msgs.GetMessages(), err)
+	}
+	threads, err := h.ListThreads(userCtx("seller-1"), &chatv1.ListThreadsRequest{})
+	if err != nil || len(threads.GetThreads()) != 1 || !threads.GetThreads()[0].GetLastMessageErased() {
+		t.Fatalf("threads = %v, %v, want an erased preview", threads.GetThreads(), err)
 	}
 }
 

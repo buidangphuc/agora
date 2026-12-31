@@ -52,7 +52,7 @@ message ChatThread {
   int32 unread_count_seller = 10;
   google.protobuf.Timestamp created_at = 11;
   google.protobuf.Timestamp updated_at = 12;
-  // Not set yet: chat sets it. The last message was erased, so last_message_text is empty.
+  // The last message was erased, so last_message_text is empty.
   bool last_message_erased = 13;
 }
 
@@ -74,7 +74,7 @@ message ChatMessage {
   // chat.events payload so consumers can tell whether the sender is the shop
   // (and name it) without a call back to chat; empty on RPC responses.
   string seller_id = 11;
-  // Not set yet: chat sets it. The sender was erased, so sender_name, content and payload are empty.
+  // The sender was erased, so sender_name, content and payload are empty.
   bool erased = 12;
 }
 
@@ -123,8 +123,8 @@ message ListQuickRepliesRequest {
 }
 
 message ListQuickRepliesResponse {
-  repeated string quick_replies = 1;
-  // Not set yet: chat sets it.
+  reserved 1;
+  reserved "quick_replies";
   repeated QuickReply replies = 2;
 }
 

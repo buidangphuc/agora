@@ -11142,7 +11142,7 @@ features:
     services: [identity, engagement, chat, gateway]
     acceptance:
       - "When a buyer sets a name on the account page, writes a review and a chat message, and a buyer without a name does the same"
-      - "Then the review and the message show the name of the first buyer and the neutral labels for the second"
+      - "Then the review and the message carry the name of the first buyer and no name for the second"
     tags: [phone-email-login, auth]
     status: automated
     covered_by: "identity/display_name.feature::Display name: A buyer sets a name that others see"

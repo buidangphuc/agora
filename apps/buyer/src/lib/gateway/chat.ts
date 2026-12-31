@@ -6,7 +6,9 @@ import {
   type ChatThread,
   type GetThreadMessagesResponse,
   MessageType,
+  QuickReply,
 } from "@fe-platform/contract/platform/chat/v1/chat_pb";
+import { labelOf } from "@fe-platform/contract/views/labels";
 import { getImageUrl } from "../media.js";
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
@@ -25,6 +27,7 @@ export interface ViewChatThread {
   listingTitle: string;
   listingImageUrl: string;
   lastMessageText: string;
+  lastMessageErased?: boolean;
   lastMessageAt: string;
   unreadCountBuyer: number;
   unreadCountSeller: number;
@@ -42,6 +45,7 @@ export interface ViewChatMessage {
   messageType: MessageType;
   listingId: string;
   payload: string;
+  erased?: boolean;
   unsynced?: boolean;
 }
 
@@ -72,6 +76,7 @@ function mapThread(t: ChatThread): ViewChatThread {
     listingTitle: t.listingTitle,
     listingImageUrl: getImageUrl(t.listingImageUrl),
     lastMessageText: t.lastMessageText,
+    lastMessageErased: t.lastMessageErased,
     lastMessageAt,
     unreadCountBuyer: t.unreadCountBuyer,
     unreadCountSeller: t.unreadCountSeller,
@@ -89,12 +94,15 @@ function mapMessage(m: ChatMessage): ViewChatMessage {
     id: m.id,
     threadId: m.threadId,
     senderId: m.senderId,
-    senderName: m.senderName || "Người dùng",
+    senderName: m.erased
+      ? labelOf("erasedText", "PERSON")
+      : m.senderName || "Người dùng",
     content: m.content,
     createdAt,
     messageType: m.messageType,
     listingId: m.listingId,
     payload: m.payload,
+    erased: m.erased,
   };
 }
 
@@ -184,7 +192,11 @@ export async function markThreadRead(threadId: string): Promise<void> {
 export async function listQuickReplies(sellerId: string): Promise<string[]> {
   try {
     const res = await gateway().chat.listQuickReplies({ sellerId });
-    return res.quickReplies;
+    return res.replies.flatMap((reply) =>
+      reply !== QuickReply.UNSPECIFIED && QuickReply[reply]
+        ? [QuickReply[reply]]
+        : [],
+    );
   } catch {
     return [];
   }
