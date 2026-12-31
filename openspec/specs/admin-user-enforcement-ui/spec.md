@@ -105,11 +105,11 @@ The page SHALL call `AccountAdminService.ListUsers` once per render with `query`
 
 ### Requirement: Admin changes a user's status
 
-The row action form SHALL be drawn only with `user.set_status` and SHALL send `AccountAdminService.SetUserStatus` with `user_id`, the chosen `status`, a non-empty `reason_code`, the optional `note` (at most 500 characters) and, only for SUSPENDED, `until` read as UTC+07:00. The server action SHALL re-check the session and `user.set_status` before any gateway call, SHALL refuse locally (no gateway call) when the reason is empty, when SUSPENDED has no end time or an end time not in the future, or when the note is over 500 characters, and SHALL NOT send `until` for another status. On success it SHALL show "Đã cập nhật trạng thái; đã đăng xuất N phiên." with N = `sessions_revoked` and refresh the row. The page SHALL render no action form on the signed-in admin's own row or on a row whose roles include `admin`.
+The row action form SHALL be drawn only with `user.set_status` and SHALL send `AccountAdminService.SetUserStatus` with `user_id`, the chosen `status`, a `reason` of the seven that a caller may name, the optional `note` (at most 500 characters) and, only for SUSPENDED, `until` read as UTC+07:00. The server action SHALL re-check the session and `user.set_status` before any gateway call, SHALL refuse locally (no gateway call) when the reason is empty, when SUSPENDED has no end time or an end time not in the future, or when the note is over 500 characters, and SHALL NOT send `until` for another status. On success it SHALL show "Đã cập nhật trạng thái; đã đăng xuất N phiên." with N = `sessions_revoked` and refresh the row. The page SHALL render no action form on the signed-in admin's own row or on a row whose roles include `admin`.
 
 #### Scenario: Users UI: Suspend with an end time
 - **WHEN** an admin submits SUSPENDED, reason `fraud`, note "bán hàng giả", end time 2026-10-20 17:00 for a buyer
-- **THEN** `SetUserStatus` is called once with `status = USER_STATUS_SUSPENDED`, `reason_code = "fraud"`, `until = 2026-10-20T10:00:00Z`, and `revalidatePath("/admin/users")` is called once
+- **THEN** `SetUserStatus` is called once with `status = USER_STATUS_SUSPENDED`, `reason = USER_STATUS_REASON_FRAUD`, `until = 2026-10-20T10:00:00Z`, and `revalidatePath("/admin/users")` is called once
 - **VERIFIED BY**: `apps/admin/src/features/admin/userActions.test.ts` `suspend sends until in UTC+7`
 
 #### Scenario: Users UI: Ban and restrict send no end time
