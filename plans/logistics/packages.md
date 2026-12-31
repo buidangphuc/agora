@@ -291,6 +291,8 @@ OpenSpec changes, one per lane so that deltas do not meet: `parcel-order-contrac
 
 ## L3. The order follows its parcel
 
+The lane briefs in [lanes/](lanes/README.md) are newer than this section and win over it.
+
 **Goal.** An order completes only after its parcel was delivered, and ends as cancelled with its money, xu, voucher and stock back when the parcel does not arrive. Nobody types a code.
 
 **Fixed.** `order` is the only writer. `UndoActor` DELIVERY = 7. `CancelReason` 9 to 12, `Order.delivered_at` = 34 and `OrderShipped` 7 to 14 exist. Status stays SHIPPED after delivery. `order` never calls `logistics`.
@@ -465,6 +467,8 @@ Files: `O/rpc/delivery_details.go`, `O/order/delivery_details.go`, `O/store/deli
 - **`messaging` back by one version:** notices of parcels come late, after rolling forward. **An app back by one version:** notices with a new code read "unknown", nothing breaks. **`logistics` back:** nothing changes, it already makes parcels from these fields.
 
 ## L5. Buyer and seller see the parcel
+
+The lane briefs in [lanes/](lanes/README.md) are newer than this section and win over it.
 
 **Goal.** Buyer and seller read where the parcel is, are told when it moves or the order ends, and no screen says "paid" or "delivered" before it is true. Existing components only.
 
