@@ -790,7 +790,7 @@ features:
     api:
       exercised: [payment.v1.ProcessMockPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
     acceptance:
-      - "When a buyer pays an order of 500000 and its seller refunds 500000 immediately after the payment call returns, before the credit is observed"
+      - "When a buyer pays an order of 500000, and its seller ships it and gives the 500000 back as a goodwill refund before the credit is observed"
       - "Then once the order's credit is written, the seller has exactly one `ORDER_SETTLEMENT` entry of +500000 and one `REFUND_DEDUCTION` entry of -500000 for it, and the balance contribution of that order is 0"
     tags: [fintech]
     status: not-testable
@@ -956,11 +956,11 @@ features:
         - "contexts/payment/payment/internal/payment/refund_test.go::TestRefundCancelledOrder_RemainderMode"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: payment.plp-refund-cancelling-an-order-its-seller-already-refunded
-    title: "Cancelling an order its seller already refunded deducts nothing more"
+  - id: payment.plp-refund-a-cancel-for-a-refunded-payment-deducts-nothing-mo
+    title: "A cancel for a refunded payment deducts nothing more"
     persona: seller
     priority: P1
-    summary: "Cancelling an order its seller already refunded deducts nothing more"
+    summary: "A cancel for a refunded payment deducts nothing more"
     entry_route: /seller/analytics
     services: [payment, order, gateway]
     preconditions:
@@ -969,8 +969,8 @@ features:
     api:
       exercised: [payment.v1.ProcessMockPayment, payment.v1.GetPayment, payment.v1.ListLedgerEntries, payment.v1.GetWalletBalance]
     acceptance:
-      - "When the seller of a credited paid order of 500000 refunds 500000, and the buyer then cancels the order"
-      - "Then the payment stays `REFUNDED` with one refund, and after a sentinel order of the same seller is credited the seller has exactly one `REFUND_DEDUCTION` of -500000 for the order"
+      - "When `payment` receives the cancel of an order whose credited payment of 500000 is already `REFUNDED`"
+      - "Then the payment stays `REFUNDED` with one refund, and the seller has exactly one `REFUND_DEDUCTION` of -500000 for the order"
     tags: [fintech]
     status: not-testable
     tests:
@@ -8084,8 +8084,8 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "When a payment of 0 dong and 100000 xu gets a refund of 30000, one of 80000 and a cancel"
-      - "Then the first applies 30000 xu and no money, the second is refused, and the cancel applies the other 70000 xu"
+      - "When a payment of 0 dong and 100000 xu gets a refund of 30000 and a cancel"
+      - "Then the first applies 30000 xu and no money, and the cancel applies the other 70000 xu"
     tags: [xu-refunds]
     status: not-testable
     tests:

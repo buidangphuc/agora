@@ -148,8 +148,8 @@ reason. `refunded_amount` and `refunded_xu` are the sums of the applied parts. S
 | `UndoDecided` (`CANCEL`, `PROVIDER`; reason `order_cancelled`) | `cancel:<order_id>` | `order_id` | remainder |
 
 The prefixes keep a seller-chosen `refund_id` from pre-empting a return's or a cancel's refund.
-RPC keys are global: reusing one on another payment is `AlreadyExists`, and an undo with such a key is parked. A goodwill refund has the
-source `SELLER_OR_ADMIN`, so the RPC and `order` share the `rpc:` keys.
+Refund keys are global: an undo with a key of another payment is parked. A goodwill refund has the source `SELLER_OR_ADMIN`, and
+its `rpc:` key is the goodwill refund id of `order`.
 
 `order` decides every undo and announces it once as `UndoDecided`; a repeated record is a replay. Money that settles after an unpaid cancel goes back in full as `cancel:<order_id>`.
 A `CANCEL` with channel `NONE` voids the open payment; a `RETURN` with channel `SELLER_CASH` takes its xu and voucher part from the platform
@@ -166,8 +166,6 @@ then seller lock); an existing key with the same payment and requested amount is
 returns the current state (any amount for the remainder mode), otherwise `AlreadyExists`; then the
 mode against `remaining = value - refunded_amount - refunded_xu`:
 
-- **strict** (RPC): `PAID`/`PARTIALLY_REFUNDED` only (else `FailedPrecondition`); above
-  `remaining` is refused and writes nothing.
 - **clamp** (return, goodwill): applies `min(requested, remaining)` and records both. On a `REFUNDED`
   payment it records an applied 0 with no deduction.
 - **remainder** (cancel): applies `remaining`; writes nothing when 0 remains or the payment is
@@ -211,23 +209,19 @@ never-credited payment is never deducted.
 
 ### Automatic refund of a cancelled paid order
 
-`order` writes `OrderCancelled` (with `previous_status`) through its outbox in the same
-transaction as the cancel claim. The same consumer, when `previous_status` is `PAID`, refunds
-whatever is still refundable on the order's payment as one refund `cancel:<order_id>` (reason
-`order_cancelled`), so after the cancel the payment reads `REFUNDED`. A `REFUNDED` payment, a
-redelivered cancel (its key exists) and a cancel from `PENDING` write nothing; an order with no
-settled transaction goes to the DLQ. A cancel published while `payment` is down is applied
-when it restarts (committed offsets).
+`order` writes `UndoDecided` through its outbox in the same transaction as the cancel. For kind `CANCEL` with channel `PROVIDER`
+the consumer refunds whatever is still refundable on the order's payment as one refund `cancel:<order_id>` (reason
+`order_cancelled`), so after the cancel the payment reads `REFUNDED`. A `REFUNDED` payment and a redelivered record (its key
+exists) write nothing; an order with no settled transaction goes to the DLQ. A cancel published while `payment` is down is
+applied when it restarts (committed offsets). `payment` ignores `OrderCancelled`, so sending that record again books nothing.
 
-### Unpaid cancel (`CANCELLED`)
+### Unpaid cancel
 
-When `OrderCancelled` arrives with `previous_status` `PENDING`, the consumer voids the order's
-`PENDING` and `FAILED` transactions by setting them to `CANCELLED` (status 6). A `PAID` payment is
-never voided here; a late settle of a cancelled order is refunded with `cancel:<order_id>`.
-`ProcessMockPayment` refuses a `CANCELLED` transaction with `FailedPrecondition`, and returns
-`Unavailable` when `order` is unreachable to confirm the order state. Before settling, it re-reads
-the order status and fails closed. A settle that still lands after the cancel is refunded once, keyed
-`cancel:<order_id>`.
+For an `UndoDecided` of kind `CANCEL` with channel `NONE` the consumer voids the order's `PENDING` and `FAILED` transactions by
+setting them to `CANCELLED` (status 6). A `PAID` payment is never voided here; a late settle of a cancelled order is refunded
+with `cancel:<order_id>`. `ProcessMockPayment` refuses a `CANCELLED` transaction with `FailedPrecondition`, and returns
+`Unavailable` when `order` is unreachable to confirm the order state. Before settling, it re-reads the order status and fails
+closed. A settle that still lands after the cancel is refunded once, keyed `cancel:<order_id>`.
 
 ### Platform voucher clawback
 

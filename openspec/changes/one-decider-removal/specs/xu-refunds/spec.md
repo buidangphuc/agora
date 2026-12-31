@@ -26,6 +26,44 @@
 
 ## MODIFIED Requirements
 
+### Requirement: A refund returns money and xu in the proportion used
+
+The value of a payment SHALL be its `amount` plus its `xu_amount`, and every requested refund amount SHALL be a part of that value. After refunds with a total value T the refunded xu SHALL be `floor(xu_amount * T / value)` and the refunded money T minus these xu; one refund SHALL apply the difference to the refunds before it. `payment` SHALL compute the split under the lock of the payment row. The remainder SHALL be the value minus both refunded parts, and the payment SHALL read `REFUNDED` when both parts are fully refunded and `PARTIALLY_REFUNDED` before that. A payment without xu SHALL be refunded as before.
+
+#### Scenario: XUR-1 Any split of refunds closes both parts
+- **WHEN** a payment of any money and xu is refunded in any number of parts until nothing is left
+- **THEN** the parts sum to its money and its xu, and no single part is negative
+- **VERIFIED BY**: `packages/go/pkg/undocalc/undocalc_test.go` `TestAnySplitClosesBothParts`
+
+#### Scenario: XUR-2 Two refunds of a mixed payment return both parts
+- **WHEN** a payment of 60000 dong and 40000 xu is refunded 50000 twice at the same time
+- **THEN** each refund applies 30000 dong and 20000 xu, and the payment reads `REFUNDED` with 60000 dong and 40000 xu refunded
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/xu_refund_pg_test.go` `TestTwoRefundsAtOnceReturnBothParts`
+
+#### Scenario: XUR-3 A payment of xu alone is refunded
+- **WHEN** a payment of 0 dong and 100000 xu gets a refund of 30000 and a cancel
+- **THEN** the first applies 30000 xu and no money, and the cancel applies the other 70000 xu
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/xu_refund_pg_test.go` `TestAPaymentOfXuAloneIsRefunded`
+
+### Requirement: The seller gives back what the platform and the buyer paid
+
+For a credited payment each refund SHALL book `REFUND_DEDUCTION` for its money and `XU_CLAWBACK` for its xu, both with the refund key as reference and none for a part of 0. The commission reversal SHALL follow the goods undone and the platform voucher clawback the sum that `UndoDecided` names (`undo-booking`). The entries SHALL be the same when the refunds come before the credit. An `XU_CLAWBACK` SHALL lower the held funds like a deduction, and `GetOrderSettlement` SHALL name it as `xu_clawback` and include it in `net`.
+
+#### Scenario: XUR-4 A full refund leaves the seller nothing
+- **WHEN** orders paid with money, with both and with xu alone, each with a platform voucher, are refunded in two parts, before and after the credit
+- **THEN** each seller has a net of 0, with the money as deductions, the xu as xu clawbacks and the voucher share as a voucher clawback
+- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/xu_refund_test.go` `TestAFullRefundLeavesTheSellerNothing`
+
+#### Scenario: XUR-5 A refunded sale is no longer held
+- **WHEN** a sale of 60000 dong and 40000 xu inside the hold window is refunded in full
+- **THEN** nothing of it is held
+- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/xu_refund_test.go` `TestARefundedXuSaleIsNotHeld`
+
+#### Scenario: XUR-6 The settlement view adds up
+- **WHEN** the seller reads the settlement of a sale of 60000 dong and 40000 xu after a refund of 50000
+- **THEN** `refund_deducted` is 30000, `xu_clawback` is 20000 and `net` is the balance that the sale gave
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/get_order_settlement_test.go` `TestTheSettlementNamesTheXuTakenBack`
+
 ### Requirement: Every online ending gives both parts back
 
 Whatever ends an order that was paid in the system, the buyer SHALL have both parts back once and the net of its seller SHALL be 0 after the full value is refunded.

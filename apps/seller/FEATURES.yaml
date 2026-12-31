@@ -2100,11 +2100,11 @@ features:
       - Given a seller with a listing whose order pays 500000
       - And "b1" has paid an order of the listing and the seller is credited
       - And "b1" requests the return "R1" of 300000
-      - And the seller approves the return "R1"
-      - And the seller refunds 400000 of the payment directly
+      - And the seller rejects the return "R1"
+      - And the seller gives 400000 back as a goodwill refund
+      - And staff rule for the buyer on "R1" with 100000
       - And the seller opens the returns tab of the order
-      - When the seller clicks "Hoàn tiền" on the return "R1" and confirms
-      - And the page is reloaded until the return "R1" shows the refund state "Chỉ hoàn được 100.000₫"
+      - When the page is reloaded until the return "R1" shows the refund state "Chỉ hoàn được 100.000₫"
       - Then the payment summary reads "500.000₫" refunded of "500.000₫"
     tags: [seller]
     status: not-testable

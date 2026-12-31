@@ -1,5 +1,36 @@
 ## MODIFIED Requirements
 
+### Requirement: The seller sees the refund the payment actually applied
+
+The seller's order page SHALL show the order payment's status and its refunded amount out of the payment amount,
+read through the gateway with `GetPayment`. Each `REFUND_DECIDED` return of an order paid online SHALL show one of three states:
+
+- `Đang xử lý hoàn tiền` (processing), until the payment lists a `RETURN` refund for that return;
+- `Đã hoàn <applied amount>` once the payment lists that refund;
+- `Chỉ hoàn được <applied amount>` once the payment lists that refund with an applied amount below its requested
+  amount.
+
+When the payment cannot be read, the page SHALL say so in place of the payment summary and SHALL still list the
+returns and their actions. In that case each `REFUND_DECIDED` return of an order paid online SHALL read `Đang xử lý hoàn tiền`.
+
+#### Scenario: A refunded return shows processing until the payment applies it
+
+- **WHEN** `payment` is stopped and the seller refunds an approved return of 200000 on a credited paid order of
+  500000 from the returns tab
+- **THEN** the return reads `Đã chấp nhận hoàn tiền` and `Đang xử lý hoàn tiền`, and the payment summary says the payment could
+  not be loaded
+- **AND** after `payment` is started again and the page is reloaded within the settle window, the return reads
+  `Đã hoàn 200.000₫` and the payment summary reads 200.000₫ refunded of 500.000₫
+- **VERIFIED BY**: `apps/seller/src/features/seller/SellerReturns.test.tsx` `reads processing and says the payment is unavailable when it cannot be read`, `reads processing until the payment lists the refund`, `reads the applied amount once the payment lists the refund`
+
+#### Scenario: A return refunded only in part says how much was refunded
+
+- **WHEN** the seller rejected a return of 300000 on a credited paid order of 500000, then gave 400000 back as a goodwill
+  refund, and staff then rule for the buyer with 100000
+- **THEN** after a reload within the settle window, the return reads `Chỉ hoàn được 100.000₫`
+- **AND** the payment summary reads 500.000₫ refunded of 500.000₫
+- **VERIFIED BY**: `apps/seller/src/features/seller/SellerReturns.test.tsx` `says how much was refunded when the applied amount is lower`; `contexts/payment/payment/internal/settlement/return_test.go` `TestReturnUndo_ClampsAfterADirectRefund`
+
 ### Requirement: The seller handles an order's returns from the order page
 
 The seller's order page (`/seller/orders/{id}?tab=returns`) SHALL list the order's returns, read through the gateway

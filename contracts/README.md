@@ -35,10 +35,9 @@ The single source of truth of every message and RPC (rules: `docs/architecture/A
 the event `UndoDecided` (topic `order.events`, event id `undo-decided:<undo_id>`). `order` serves the four RPCs through the
 gateway and produces `UndoDecided`, and `payment` consumes it.
 
-`OrderService.CreateGoodwillRefund` and the events `ReturnChanged` and `UndoProgressed` are declared and not yet built: the
-RPC answers `UNIMPLEMENTED` and nothing writes the events (change `one-decider-contract`). `OrderReturn.kind`,
-`OrderReturnsClosed.all_goods_undone` and `UndoDecided.borne_by` are not written yet either; `ListOrderMoney` does fill
-`RefundedReturn.undo_id`.
+`order` serves `OrderService.CreateGoodwillRefund` through the gateway and produces the events `ReturnChanged` and
+`UndoProgressed`, which `notification` consumes. It fills `OrderReturn.kind`, `UndoDecided.borne_by`,
+`RefundedReturn.undo_id` and `OrderReturnsClosed.all_goods_undone`, which `referral` reads.
 
 Authorization is **not** declared in the proto. Each serving repo enforces scopes
 (`RequireScopes`) on the `Principal` forwarded as `x-principal-*` gRPC metadata
