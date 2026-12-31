@@ -52,6 +52,7 @@ TOWARDS_DOOR = (
     "PARCEL_STATE_IN_TRANSIT",
     "PARCEL_STATE_PICKED_UP",
 )
+ORDER_COMPLETED = "ORDER_STATUS_COMPLETED"
 MAX_MOVES = 50
 PARCEL_WAIT_S = 45.0
 
@@ -1564,7 +1565,7 @@ class MarketplaceSeeder:
             if code == 200:
                 continue
             order = self._must(f"{ORDER_SVC}/GetOrder", {"id": order_id}, buyer_token, order_id)
-            if order.get("order", {}).get("status") != "ORDER_STATUS_COMPLETED":
+            if order.get("order", {}).get("status") != ORDER_COMPLETED:
                 raise SystemExit(f"order {order_id}: ConfirmReceipt HTTP {code} {res}")
 
     def _deliver(self, ids: List[str], parcels: List[Dict[str, Any]], staff: str):
@@ -1696,7 +1697,7 @@ class MarketplaceSeeder:
                     status = "ORDER_STATUS_PENDING"
                     if s_token and order_payload["payment_method"] == 1:
                         shipments.append((placed_order.get("id"), s_token, b_token))
-                        status = "ORDER_STATUS_COMPLETED"
+                        status = ORDER_COMPLETED
                     else:
                         unpaid += 1
                     for item in items:
@@ -1717,7 +1718,7 @@ class MarketplaceSeeder:
                         "unit_price": it["price"],
                         "currency": "VND",
                         "occurred_at": order_date.strftime("%Y-%m-%dT%H:%M:%SZ"),
-                        "status": status_by_listing.get(it["id"], "ORDER_STATUS_COMPLETED"),
+                        "status": status_by_listing.get(it["id"], ORDER_COMPLETED),
                     })
 
         self.complete_orders(shipments)

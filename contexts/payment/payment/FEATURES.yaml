@@ -200,7 +200,7 @@ features:
     priority: P1
     summary: "A sale is paid out only when its order can no longer be returned (change payout-after-returns)"
     entry_route: /seller/wallet
-    services: [payment, order]
+    services: [payment, order, logistics]
     preconditions:
       login: seller
       data: Registers its own seller, buyer and listing through the gateway; needs compose/standing.yaml (RETURN_WINDOW 20s).
@@ -8936,7 +8936,7 @@ features:
     persona: seller
     priority: P1
     entry_route: /
-    services: [payment, order, promotion]
+    services: [payment, order, promotion, logistics]
     acceptance:
       - "When a buyer returns an order paid with money and 10000 xu in two parts, and cancels a paid order bought with xu alone"
       - "Then the first return gives its share of the xu back and the second one the rest, the payment reads `REFUNDED`, the cancel gives all its xu back, and both sellers have a balance of 0"
@@ -9014,7 +9014,7 @@ features:
     persona: seller
     priority: P1
     entry_route: "/seller/wallet"
-    services: [payment, order, promotion]
+    services: [payment, order, promotion, logistics]
     acceptance:
       - "When a cash-on-delivery order with 10000 xu is completed and a return of 50000 is refunded and the shop reports the cash"
       - "Then the seller first has 10000 and then less by the xu of the return, and the buyer has these xu back without a word of the seller"
