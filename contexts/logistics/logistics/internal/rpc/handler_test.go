@@ -3,7 +3,6 @@ package rpc_test
 import (
 	"context"
 	"errors"
-	"io"
 	"log/slog"
 	"strings"
 	"testing"
@@ -55,7 +54,7 @@ func setup(t *testing.T) fixture {
 	t.Cleanup(func() { closePool(pool) })
 	s := store.NewPostgres(pool)
 	a := &audit{}
-	return fixture{h: rpc.NewHandler(s, a, 72*time.Hour, slog.New(slog.NewTextHandler(io.Discard, nil))), s: s, audit: a}
+	return fixture{h: rpc.NewHandler(s, a, 72*time.Hour, slog.New(slog.DiscardHandler)), s: s, audit: a}
 }
 
 func closePool(p *pgxpool.Pool) { p.Close() }

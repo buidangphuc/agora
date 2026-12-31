@@ -12,6 +12,7 @@ contexts:
   ai: AI
   analytics: Analytics
   audit: Audit
+  logistics: Logistics
 
 outside: [apps, contracts, e2e, edge, infra, packages]
 
@@ -318,6 +319,18 @@ units:
     calls: {}
     specs:
       - audit-access-control
+  logistics:
+    path: contexts/logistics/logistics
+    name: logistics
+    kind: go
+    subdomain: core
+    port: 50069
+    db: logistics_db
+    cluster: none
+    risk: []
+    calls:
+      audit: [UPSTREAM_AUDIT_ADDR]
+    specs: []
   gateway:
     path: edge/gateway
     name: gateway

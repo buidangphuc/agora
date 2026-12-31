@@ -1,0 +1,55 @@
+# logistics
+
+The parcels of Chuồn Chuồn: their states, moves and history (ADR-0028). `order` stays the only writer of an order and follows the parcel from `logistics.events`.
+
+Port 50069, database `logistics_db`, contract `platform.logistics.v1`. It calls only `audit`. The gateway does not route to it yet.
+
+## Moves
+
+| From | To |
+|---|---|
+| `awaiting_pickup` | `picked_up`, `cancelled` (needs a reason) |
+| `picked_up` | `in_transit`, `out_for_delivery` (same province only), `lost`, `damaged` |
+| `in_transit` | `out_for_delivery`, `lost`, `damaged` |
+| `out_for_delivery` | `delivered`, `delivery_failed` (needs a reason), `lost`, `damaged` |
+| `delivery_failed` | `out_for_delivery` (below 3 failed attempts), `returning`, `lost`, `damaged` |
+| `returning` | `returned`, `lost`, `damaged` |
+
+The other states are final. A move needs `shipment.edit`, writes the audit action `parcel.move` first and fails closed, then in one transaction changes the parcel, adds one `parcel_events` row and one outbox row, and at `delivered` with an amount to collect one `cod_cash` row. A repeated `request_key` answers the present parcel and changes nothing; the same key with another move is refused as `MOVE_NOT_ALLOWED`.
+
+## Events
+
+The group `logistics.orders` reads `OrderShipped` and makes one parcel to the buyer for each order; the parcel code is the tracking code of the event. An event without shop, provinces and currency is skipped, because `order` does not fill them yet. The group `logistics.erasure` reads `UserErased` and replaces buyer and seller ids with their SHA-256. `ParcelMoved` goes to `logistics.events`, keyed by order id.
+
+## Data
+
+| Table | Holds |
+|---|---|
+| `parcels` | One row per parcel, one to the buyer per order; no name, phone or street |
+| `parcel_events` | One row per version; the note of staff is at most 200 characters |
+| `cod_cash` | Cash collected, one row per parcel, never changed |
+| `erased_users` | SHA-256 of an erased user id |
+| `processed_events` | Events already applied |
+| `outbox_events` | `ParcelMoved`; a sent one is deleted after 7 days |
+
+`erased_users` and `processed_events` rows are deleted after 14 days.
+
+## Settings
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DATABASE_URL` | required | `logistics_db`, login `logistics_app` |
+| `KAFKA_BROKERS` | local default | Required in `staging` and `prod` |
+| `UPSTREAM_AUDIT_ADDR` | required | Audit service |
+| `LOGISTICS_EVENTS_TOPIC` | `logistics.events` | Topic of the outbox |
+| `ORDER_EVENTS_TOPIC` | `order.events` | Source of `OrderShipped` |
+| `LOGISTICS_ORDER_CONSUMER_GROUP` | `logistics.orders` | |
+| `LOGISTICS_ORDER_DLQ_TOPIC` | `order.events.logistics.dlq` | |
+| `IDENTITY_EVENTS_TOPIC` | `identity.events` | Source of `UserErased` |
+| `LOGISTICS_ERASURE_CONSUMER_GROUP` | `logistics.erasure` | |
+| `LOGISTICS_ERASURE_DLQ_TOPIC` | `identity.events.logistics.dlq` | |
+| `PARCEL_STUCK_AFTER` | `72h` | A parcel that is not final and was not moved for this long is stuck |
+
+## Test
+
+`go test ./contexts/logistics/logistics/...` needs Docker.

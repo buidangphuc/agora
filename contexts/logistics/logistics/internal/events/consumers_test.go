@@ -2,7 +2,6 @@ package events_test
 
 import (
 	"context"
-	"io"
 	"log/slog"
 	"testing"
 
@@ -59,7 +58,7 @@ const shippedType = "platform.order.v1.OrderShipped"
 
 func TestAShippedOrderMakesAParcel(t *testing.T) {
 	r := &recording{}
-	c := events.NewOrderConsumer(r, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	c := events.NewOrderConsumer(r, slog.New(slog.DiscardHandler))
 	if err := c.Handle(context.Background(), record(t, shippedType, shipped())); err != nil {
 		t.Fatal(err)
 	}
@@ -75,7 +74,7 @@ func TestAShippedOrderMakesAParcel(t *testing.T) {
 
 func TestAnEventOfTodayIsSkipped(t *testing.T) {
 	r := &recording{}
-	c := events.NewOrderConsumer(r, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	c := events.NewOrderConsumer(r, slog.New(slog.DiscardHandler))
 	old := &orderv1.OrderShipped{OrderId: "o-1", BuyerId: "b-1", SellerId: "s-1", Carrier: "x", TrackingCode: "typed"}
 	for _, rec := range []consume.Record{
 		record(t, shippedType, old),
@@ -91,7 +90,7 @@ func TestAnEventOfTodayIsSkipped(t *testing.T) {
 }
 
 func TestAnUnreadableShippedEventIsDeadLettered(t *testing.T) {
-	c := events.NewOrderConsumer(&recording{}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	c := events.NewOrderConsumer(&recording{}, slog.New(slog.DiscardHandler))
 	noCode := shipped()
 	noCode.TrackingCode = ""
 	for _, rec := range []consume.Record{{Value: []byte("\xff\xff")}, record(t, shippedType, noCode)} {

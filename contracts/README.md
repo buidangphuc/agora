@@ -28,7 +28,7 @@ The single source of truth of every message and RPC (rules: `docs/architecture/A
 | `ai` | `AIService` |
 | `analytics` | `AnalyticsQueryService` |
 | `recommendation` | `RecommendationService` |
-| `logistics` | `LogisticsService` (served by `logistics`, which does not exist yet) |
+| `logistics` | `LogisticsService` (served by `logistics`) |
 | `eval` | `LabelingService`, `EvalAdminService`, `FeedbackService` (served by `eval`) |
 
 Authorization is **not** declared in the proto. Each serving repo enforces scopes

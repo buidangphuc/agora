@@ -9,10 +9,7 @@ import (
 	"testing"
 )
 
-var auditNamesWithoutAWriter = map[string]string{
-	"parcel.move": "written by logistics, plans/logistics package L2",
-	"parcel":      "written by logistics, plans/logistics package L2",
-}
+var auditNamesWithoutAWriter = map[string]string{}
 
 type auditCatalogue struct {
 	Actions     []string `json:"actions"`

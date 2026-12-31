@@ -2,6 +2,8 @@ package config_test
 
 import (
 	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -67,5 +69,15 @@ func TestRequiredSettings(t *testing.T) {
 		if _, err := config.Load(); err == nil || !strings.Contains(err.Error(), key) {
 			t.Errorf("without %s: %v", key, err)
 		}
+	}
+}
+
+func TestEnvExampleInSync(t *testing.T) {
+	_, file, _, ok := runtime.Caller(0)
+	if !ok {
+		t.Fatal("cannot locate test file")
+	}
+	if err := sdkconfig.CheckEnvExample(filepath.Join(filepath.Dir(file), "..", "..", ".env.example"), config.Settings{}); err != nil {
+		t.Fatal(err)
 	}
 }

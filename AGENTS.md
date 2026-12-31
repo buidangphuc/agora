@@ -18,7 +18,7 @@ means the directory of a unit.
 
 | Directory | What |
 |---|---|
-| `contexts/<context>/<unit>`, `edge/` | services and jobs, in **eleven bounded contexts**; the gateway is the edge |
+| `contexts/<context>/<unit>`, `edge/` | services and jobs, in **twelve bounded contexts**; the gateway is the edge |
 | `apps/`, `packages/` | the three web apps; the shared web, Go and Python packages |
 | `contracts` | the gRPC contract, the only place for `.proto` files |
 | `e2e` | the e2e platform |
@@ -62,6 +62,7 @@ browser ─▶ buyer, seller, admin (Next.js SSR) ─▶ gateway (Connect edge) 
 | **referral** | Go | Referral codes, invite tracking and rewards; short share links (`SharingService`, ADR-0022) (owns its DB) | :50062 |
 | **verification** | Go | Seller/user KYC verification submissions (owns its DB) | :50064 |
 | **shop** | Go | The shop of a seller: name, slug, sending place, status (owns `shop_db`, ADR-0026) | :50068 |
+| **logistics** | Go | Parcels of Chuồn Chuồn: moves, history, collected cash, `logistics.events` (owns `logistics_db`, ADR-0028); not routed by the gateway yet | :50069 |
 | **audit** | Go | Audit event log (owns its DB) | :50066 |
 | **eval** | Go | LLM eval labeling: Langfuse trace snapshots, blind labeling batches, labeler reliability, judge agreement and write-back, review items, buyer feedback, L1 run history; `eval_dash` read views for dashboards (owns `eval_db`) | :50067 (metrics HTTP 9467) |
 | **recsys** | Python | Offline trainer (ALS, GBDT ranker, Two-Tower) + candidate indexing (owns a Qdrant collection and the `recs:*` keys in Redis, no DB); two Kafka consumers: `recsys-nearline` and `recsys-erasure` | — |
@@ -107,7 +108,7 @@ Shared library (not a service): **`packages/python/modelregistry`** (package
    `voucher.edit`, `campaign.edit`; `identity` staff: `staff.manage`; order:
    `order.edit`, `order.force_cancel`, `return.decide`, `cod_flag.decide`; `verification`: `kyc.open_document`,
    `kyc.decide`; `identity` accounts: `user.set_status`; `listing`:
-   `moderation.decide`; `engagement`: `report.decide`, `review.hide`, `dispute.decide`; `referral`: `referral.decide`), to a
+   `moderation.decide`; `engagement`: `report.decide`, `review.hide`, `dispute.decide`; `referral`: `referral.decide`; `logistics`: `shipment.edit`), to a
    catalogued admin mutation RPC writes an `audit` event first (`AuditService.WriteAuditEvent`, action
    `<entity>.<verb>`, catalogue in `audit.proto`), including an admin who owns
    the resource. The write goes via the service's own service principal holding
@@ -172,7 +173,7 @@ tools/seed/seed-marketplace.sh
 
 Ports: gateway `:8080`, buyer app `:3000`, seller app `:3001`, admin app `:3002`, listing `:50051`, search `:50052`,
 identity `:50053`, engagement `:50054`, order `:50055`, payment `:50056`, chat `:50057`, notification `:50058`, analytics `:50059`,
-ai `:50060` (gRPC; HTTP `:8000`, host port 8001), promotion `:50061`, referral `:50062`, verification `:50064`, audit `:50066`, eval `:50067`, shop `:50068`. Modelserve router: `:8100`.
+ai `:50060` (gRPC; HTTP `:8000`, host port 8001), promotion `:50061`, referral `:50062`, verification `:50064`, audit `:50066`, eval `:50067`, shop `:50068`, logistics `:50069`. Modelserve router: `:8100`.
 Of the services only the gateway, the apps and `ai` have a host port. Infra: postgres `5432`, redis `6379`, minio `9000/9001`, flipt `8083`, qdrant `6333/6334`, redpanda `19092` (host),
 opensearch `9200`, otel-collector `4317` and Grafana `3003` (compose profile `observability`, off by default), MLflow `5050` (backed by `postgres-mlflow`, which has
 no host port — reach it only from the compose network), Langfuse `3030` (compose profile `langfuse`, off by default).

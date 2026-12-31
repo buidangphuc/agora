@@ -98,6 +98,10 @@ var consumedOverKafka = map[string][]string{
 	"contexts/identity/verification": {
 		"platform.identity.v1.UserErased",
 	},
+	"contexts/logistics/logistics": {
+		"platform.identity.v1.UserErased",
+		"platform.order.v1.OrderShipped",
+	},
 	"contexts/messaging/chat": {
 		"platform.identity.v1.UserErased",
 	},
