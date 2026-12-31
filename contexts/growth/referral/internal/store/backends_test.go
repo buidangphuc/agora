@@ -80,7 +80,7 @@ func postgresBackend(t *testing.T) *backend {
 		reset: func(t failer) {
 			t.Helper()
 			if _, err := owner.Exec(context.Background(), `TRUNCATE referral_codes, referrals, referral_rewards, referral_accounts,
-				referral_buyer_orders, referral_processed_events, referral_outbox_events`); err != nil {
+				referral_buyer_orders, referral_processed_events, referral_outbox_events, referral_closed_orders`); err != nil {
 				t.Fatalf("reset tables: %v", err)
 			}
 		},

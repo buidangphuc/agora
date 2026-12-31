@@ -49,6 +49,7 @@ func TestSweepReleasesDueReward(t *testing.T) {
 	f := newFixture()
 	code, _ := f.svc.CreateCode(context.Background(), "alice")
 	f.invitee(t, "alice", code, "bob", "o1", t0.Add(-10*time.Second))
+	f.close(t, t0.Add(-10*time.Second), "o1")
 
 	if n := f.sweep(t, t0); n != 1 {
 		t.Fatalf("Sweep released %d, want 1", n)
@@ -90,20 +91,38 @@ func TestSweepReleasesDueReward(t *testing.T) {
 	}
 }
 
-func TestSweepKeepsFutureReward(t *testing.T) {
+func TestSweepKeepsTheRewardOfAnOpenOrder(t *testing.T) {
 	f := newFixture()
 	code, _ := f.svc.CreateCode(context.Background(), "alice")
 	f.invitee(t, "alice", code, "bob", "o1", t0.Add(time.Hour))
+	f.invitee(t, "alice", code, "carol", "o2", t0.Add(-time.Hour))
 	before := len(f.repo.OutboxRows())
 
 	if n := f.sweep(t, t0); n != 0 {
 		t.Fatalf("Sweep released %d, want 0", n)
 	}
-	if got := f.status(t, "o1"); got != store.RewardPending {
-		t.Fatalf("reward = %s, want PENDING", got)
+	for _, order := range []string{"o1", "o2"} {
+		if got := f.status(t, order); got != store.RewardPending {
+			t.Fatalf("%s = %s, want PENDING", order, got)
+		}
 	}
 	if n := len(f.repo.OutboxRows()); n != before {
 		t.Fatalf("outbox grew from %d to %d", before, n)
+	}
+
+	f.close(t, t0, "o1", "o2")
+	if n := f.sweep(t, t0); n != 2 {
+		t.Fatalf("Sweep after the closing released %d, want 2", n)
+	}
+}
+
+func (f *fixture) close(t *testing.T, at time.Time, orders ...string) {
+	t.Helper()
+	for i, order := range orders {
+		err := f.repo.ApplyReturnsClosed(context.Background(), store.ReturnsClosedInput{EventID: "rc-" + order, OrderID: order, ClosedAt: at.Add(time.Duration(i) * time.Second), At: t0})
+		if err != nil {
+			t.Fatalf("close %s: %v", order, err)
+		}
 	}
 }
 
@@ -112,6 +131,7 @@ func sixDue(t *testing.T, f *fixture, first, step time.Duration) {
 	code, _ := f.svc.CreateCode(context.Background(), "alice")
 	for i := 1; i <= 6; i++ {
 		f.invitee(t, "alice", code, fmt.Sprintf("ref%d", i), fmt.Sprintf("o%d", i), t0.Add(first+time.Duration(i)*step))
+		f.close(t, t0.Add(first+time.Duration(i)*step), fmt.Sprintf("o%d", i))
 	}
 }
 
@@ -151,8 +171,10 @@ func TestDailyCapUsesConfiguredTimezone(t *testing.T) {
 			f.invitee(t, "alice", code, fmt.Sprintf("ref%d", i), fmt.Sprintf("o%d", i), due)
 		}
 		f.invitee(t, "alice", code, "ref6", "o6", time.Date(2026, 11, 6, 17, 0, 0, 0, time.UTC))
+		f.close(t, due, "o1", "o2", "o3", "o4", "o5")
 	}
 	before := time.Date(2026, 11, 6, 16, 59, 0, 0, time.UTC)
+	closing := func(f *fixture) { f.close(t, time.Date(2026, 11, 6, 17, 0, 0, 0, time.UTC), "o6") }
 	after := time.Date(2026, 11, 6, 17, 1, 0, 0, time.UTC)
 
 	t.Run("Asia/Ho_Chi_Minh", func(t *testing.T) {
@@ -161,6 +183,7 @@ func TestDailyCapUsesConfiguredTimezone(t *testing.T) {
 		if n := f.sweep(t, before); n != 5 {
 			t.Fatalf("23:59 sweep released %d, want 5", n)
 		}
+		closing(f)
 		if n := f.sweep(t, after); n != 1 {
 			t.Fatalf("00:01 sweep released %d, want 1 (new calendar day in Asia/Ho_Chi_Minh)", n)
 		}
@@ -171,6 +194,7 @@ func TestDailyCapUsesConfiguredTimezone(t *testing.T) {
 		if n := f.sweep(t, before); n != 5 {
 			t.Fatalf("16:59 sweep released %d, want 5", n)
 		}
+		closing(f)
 		if n := f.sweep(t, after); n != 0 {
 			t.Fatalf("17:01 UTC sweep released %d, want 0 (same UTC day)", n)
 		}
@@ -183,12 +207,14 @@ func TestSweepLifetimeCap(t *testing.T) {
 	for i := 1; i <= 3; i++ {
 		f.invitee(t, "alice", code, fmt.Sprintf("ref%d", i), fmt.Sprintf("o%d", i), t0.Add(-time.Hour))
 	}
+	f.close(t, t0.Add(-time.Hour), "o1", "o2", "o3")
 	f.invitee(t, "alice", code, "ref4", "o4", t0.Add(time.Hour))
 	if n := f.sweep(t, t0); n != 3 {
 		t.Fatalf("setup sweep released %d, want 3", n)
 	}
 
 	f.cfg.LifetimeCap = 3
+	f.close(t, t0, "o4")
 	if n := f.sweep(t, t0.Add(2*time.Hour)); n != 0 {
 		t.Fatalf("sweep with lifetime cap 3 released %d, want 0", n)
 	}
@@ -203,6 +229,7 @@ func TestSummarySplitsPendingAndReleased(t *testing.T) {
 	f.invitee(t, "alice", code, "ref1", "o1", t0.Add(-2*time.Hour))
 	f.invitee(t, "alice", code, "ref2", "o2", t0.Add(-time.Hour))
 	f.invitee(t, "alice", code, "ref3", "o3", t0.Add(48*time.Hour))
+	f.close(t, t0.Add(-time.Hour), "o1", "o2")
 	f.sweep(t, t0)
 
 	my, err := f.svc.GetMyReferral(context.Background(), "alice")
@@ -220,9 +247,10 @@ func TestListRewardsOmitsVoid(t *testing.T) {
 	f.invitee(t, "alice", code, "ref-void", "o-void", t0.Add(48*time.Hour))
 	f.invitee(t, "alice", code, "ref-pending", "o-pending", t0.Add(48*time.Hour))
 	f.invitee(t, "alice", code, "ref-released", "o-released", t0.Add(-time.Hour))
-	if err := f.repo.ApplyReturnRequested(context.Background(), store.ReturnRequestedInput{EventID: "rr1", OrderID: "o-void", At: t0}); err != nil {
+	if err := f.repo.ApplyReturnsClosed(context.Background(), store.ReturnsClosedInput{EventID: "rc-void", OrderID: "o-void", ClosedAt: t0, AllGoodsUndone: true, At: t0}); err != nil {
 		t.Fatal(err)
 	}
+	f.close(t, t0, "o-released")
 	f.sweep(t, t0)
 
 	rows, _, err := f.svc.ListRewards(context.Background(), "alice", &referralv1.ListReferralRewardsRequest{})
@@ -279,6 +307,7 @@ func TestSweepVoidsRewardOfErasedReferrer(t *testing.T) {
 	f.invitee(t, "alice", erasedCode, "bob", "o1", t0.Add(-10*time.Second))
 	liveCode, _ := f.svc.CreateCode(ctx, "carol")
 	f.invitee(t, "carol", liveCode, "dave", "o2", t0.Add(-10*time.Second))
+	f.close(t, t0.Add(-10*time.Second), "o2")
 	f.repo.RemoveCodeRow("alice")
 
 	if n := f.sweep(t, t0); n != 1 {

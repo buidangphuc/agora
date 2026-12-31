@@ -116,31 +116,18 @@ func TestOrderCompletedAtLifetimeCap(t *testing.T) {
 	}
 }
 
-func TestReturnRequestedVoidsPendingReward(t *testing.T) {
-	e := newEnv(t)
-	invitedPair(t, e)
-	e.mustComplete(t, "o1", "bob", windowEnd)
-
-	if err := e.returned(t, "rr-1", "o1"); err != nil {
-		t.Fatal(err)
-	}
-	rw, _ := e.repo.GetRewardByOrder(context.Background(), "o1")
-	ref, _ := e.repo.GetReferral(context.Background(), "bob")
-	tot, _ := e.repo.RewardTotals(context.Background(), "alice")
-	if rw.Status != store.RewardVoid || ref.Status != store.StatusAttributed || tot.PendingXU != 0 {
-		t.Fatalf("reward=%s referral=%s pending=%d", rw.Status, ref.Status, tot.PendingXU)
-	}
-}
-
 func TestRequalifyAfterVoid(t *testing.T) {
 	e := newEnv(t)
 	invitedPair(t, e)
 	e.mustComplete(t, "o1", "bob", windowEnd)
-	if err := e.returned(t, "rr-1", "o1"); err != nil {
-		t.Fatal(err)
-	}
+	e.mustComplete(t, "o2", "bob", windowEnd)
+	e.mustClose(t, "o1", true)
 
 	e.mustComplete(t, "o3", "bob", windowEnd)
+
+	if _, err := e.repo.GetRewardByOrder(context.Background(), "o2"); err == nil {
+		t.Fatal("the order completed before the void earned a reward")
+	}
 
 	rw, err := e.repo.GetRewardByOrder(context.Background(), "o3")
 	if err != nil || rw.Status != store.RewardPending {
@@ -148,42 +135,6 @@ func TestRequalifyAfterVoid(t *testing.T) {
 	}
 	if ref, _ := e.repo.GetReferral(context.Background(), "bob"); ref.Status != store.StatusQualified {
 		t.Fatalf("referral = %s, want QUALIFIED", ref.Status)
-	}
-}
-
-func TestReturnAfterReleaseIgnored(t *testing.T) {
-	e := newEnv(t)
-	invitedPair(t, e)
-	e.mustComplete(t, "o1", "bob", t0.Add(time.Hour))
-	n, err := e.repo.ReleaseDue(context.Background(), store.ReleaseInput{At: t0.Add(2 * time.Hour), DailyCap: 5, LifetimeCap: 50, Location: time.UTC})
-	if err != nil || n != 1 {
-		t.Fatalf("release = %d, %v", n, err)
-	}
-
-	if err := e.returned(t, "rr-1", "o1"); err != nil {
-		t.Fatal(err)
-	}
-	rw, _ := e.repo.GetRewardByOrder(context.Background(), "o1")
-	tot, _ := e.repo.RewardTotals(context.Background(), "alice")
-	if rw.Status != store.RewardReleased || tot.ReleasedXU != 10000 {
-		t.Fatalf("reward=%s released=%d", rw.Status, tot.ReleasedXU)
-	}
-}
-
-func TestReturnRequestedUnknownOrder(t *testing.T) {
-	e := newEnv(t)
-	invitedPair(t, e)
-	e.mustComplete(t, "o1", "bob", windowEnd)
-	before := len(e.rows())
-
-	if err := e.returned(t, "rr-9", "o-unrelated"); err != nil {
-		t.Fatal(err)
-	}
-	if rw, _ := e.repo.GetRewardByOrder(context.Background(), "o1"); rw.Status != store.RewardPending {
-		t.Fatalf("unrelated return changed the reward: %s", rw.Status)
-	}
-	if n := len(e.rows()); n != before {
-		t.Fatalf("outbox changed from %d to %d", before, n)
 	}
 }
 
@@ -206,24 +157,5 @@ func TestOrderCompletedForErasedReferrerIsNoOp(t *testing.T) {
 	}
 	if has, _ := e.repo.HasCompletedOrder(context.Background(), "bob"); !has {
 		t.Fatal("the buyer's completed-order fact was not stored")
-	}
-}
-
-func TestReturnRequestedForErasedReferrerIsNoOp(t *testing.T) {
-	e := newEnv(t)
-	invitedPair(t, e)
-	e.mustComplete(t, "o1", "bob", t0.Add(time.Hour))
-	if n, err := e.repo.ReleaseDue(context.Background(), store.ReleaseInput{At: t0.Add(2 * time.Hour), DailyCap: 5, LifetimeCap: 50, Location: time.UTC}); err != nil || n != 1 {
-		t.Fatalf("release = %d, %v", n, err)
-	}
-	if err := e.repo.EraseUser(context.Background(), "alice"); err != nil {
-		t.Fatal(err)
-	}
-
-	if err := e.returned(t, "rr-1", "o1"); err != nil {
-		t.Fatalf("ReturnRequested for an erased referrer = %v, want success", err)
-	}
-	if rw, _ := e.repo.GetRewardByOrder(context.Background(), "o1"); rw.Status != store.RewardReleased {
-		t.Fatalf("reward = %s, want RELEASED", rw.Status)
 	}
 }

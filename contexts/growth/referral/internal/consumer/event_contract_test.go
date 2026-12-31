@@ -60,6 +60,9 @@ func TestTheCompletedOrderThatOrderProducesIsHeldInTheInvitersOwnShop(t *testing
 	if rw, err := e.repo.GetRewardByOrder(t.Context(), "order-1"); err != nil || rw.Status != store.RewardPending {
 		t.Fatalf("reward inside the return window = %+v, %v, want PENDING", rw, err)
 	}
+	if err := e.closed(t, "rc-order-1", "order-1", false); err != nil {
+		t.Fatal(err)
+	}
 	sweep(windowEnd.Add(time.Second))
 	held, _, err := e.repo.ListHeldRewards(t.Context(), store.RewardHeld, 10, 0)
 	if err != nil || len(held) != 1 {

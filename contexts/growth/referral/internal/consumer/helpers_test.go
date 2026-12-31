@@ -27,6 +27,7 @@ const (
 	typeUserRegistered  = "platform.identity.v1.UserRegistered"
 	typeOrderCompleted  = "platform.order.v1.OrderCompleted"
 	typeReturnRequested = "platform.order.v1.ReturnRequested"
+	typeReturnsClosed   = "platform.order.v1.OrderReturnsClosed"
 	typeAttributed      = "platform.referral.v1.ReferralAttributed"
 	typeRejected        = "platform.referral.v1.ReferralRejected"
 	typeReleased        = "platform.referral.v1.ReferralRewardReleased"
@@ -109,11 +110,25 @@ func (e *env) mustComplete(t testing.TB, order, buyer string, windowEnd time.Tim
 	}
 }
 
-func (e *env) returned(t testing.TB, eventID, order string) error {
+func (e *env) requested(t testing.TB, eventID, order string) error {
 	return e.order(context.Background(), consume.Record{
 		Topic: "order.events", Key: []byte(order),
 		Value: envelope(t, eventID, typeReturnRequested, &orderv1.ReturnRequested{ReturnId: "ret-" + eventID, OrderId: order, BuyerId: "x", RequestedAt: timestamppb.New(t0)}),
 	})
+}
+
+func (e *env) closed(t testing.TB, eventID, order string, allUndone bool) error {
+	return e.order(context.Background(), consume.Record{
+		Topic: "order.events", Key: []byte(order),
+		Value: envelope(t, eventID, typeReturnsClosed, &orderv1.OrderReturnsClosed{OrderId: order, SellerId: "seller", ClosedAt: timestamppb.New(t0), AllGoodsUndone: allUndone}),
+	})
+}
+
+func (e *env) mustClose(t testing.TB, order string, allUndone bool) {
+	t.Helper()
+	if err := e.closed(t, "rc-"+order, order, allUndone); err != nil {
+		t.Fatalf("OrderReturnsClosed(%s): %v", order, err)
+	}
 }
 
 func (e *env) rows() []outbox.Row { return e.repo.OutboxRows() }

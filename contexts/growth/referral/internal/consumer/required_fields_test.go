@@ -42,8 +42,9 @@ func TestEventWithoutRequiredFieldIsPermanentAndWritesNothing(t *testing.T) {
 		})},
 		"completed with garbage payload": {typ: typeOrderCompleted, eventID: "bad", raw: garbage},
 		"completed without event_id":     {typ: typeOrderCompleted, payload: completedOrder(nil)},
-		"returned without order_id":      {typ: typeReturnRequested, eventID: "bad", payload: &orderv1.ReturnRequested{ReturnId: "ret"}},
-		"returned without event_id":      {typ: typeReturnRequested, payload: &orderv1.ReturnRequested{ReturnId: "ret", OrderId: "o-pending"}},
+		"closed without order_id":        {typ: typeReturnsClosed, eventID: "bad", payload: &orderv1.OrderReturnsClosed{ClosedAt: timestamppb.New(t0)}},
+		"closed without closed_at":       {typ: typeReturnsClosed, eventID: "bad", payload: &orderv1.OrderReturnsClosed{OrderId: "o-pending"}},
+		"closed without event_id":        {typ: typeReturnsClosed, payload: &orderv1.OrderReturnsClosed{OrderId: "o-pending", ClosedAt: timestamppb.New(t0)}},
 		"registered without user_id":     {typ: typeUserRegistered, eventID: "bad", payload: &identityv1.UserRegistered{ReferralCode: "CODE-INVITER"}},
 		"registered without event_id":    {typ: typeUserRegistered, payload: &identityv1.UserRegistered{UserId: "newcomer", ReferralCode: "CODE-INVITER"}},
 		"erased without event_id":        {typ: typeUserErased, payload: &identityv1.UserErased{UserId: "inviter"}},
@@ -62,7 +63,7 @@ func TestEventWithoutRequiredFieldIsPermanentAndWritesNothing(t *testing.T) {
 				value = envelope(t, tc.eventID, tc.typ, tc.payload)
 			}
 			handler := map[string]consume.Handler{
-				typeOrderCompleted: e.order, typeReturnRequested: e.order, typeUserRegistered: e.identity, typeUserErased: e.erasure(),
+				typeOrderCompleted: e.order, typeReturnsClosed: e.order, typeUserRegistered: e.identity, typeUserErased: e.erasure(),
 			}[tc.typ]
 			if err := handler(ctx, consume.Record{Topic: "events", Key: []byte("k"), Value: value}); err == nil || !isPermanent(err) {
 				t.Errorf("err = %v, want a permanent error", err)
