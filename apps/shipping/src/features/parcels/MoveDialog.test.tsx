@@ -92,6 +92,16 @@ describe("move dialog", () => {
     );
   });
 
+  it("says that one parcel may have moved when no answer came", async () => {
+    const user = userEvent.setup();
+    moveParcelAction.mockRejectedValue(new Error("network"));
+    open(ParcelState.PICKED_UP);
+    await user.click(confirm());
+    expect(screen.getByRole("alert").textContent).toContain(
+      "Kiện có thể đã được chuyển",
+    );
+  });
+
   it("makes a new key when the note is edited after a send", async () => {
     const user = userEvent.setup();
     moveParcelAction.mockResolvedValue({ ok: false, problem: "unavailable" });

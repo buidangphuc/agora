@@ -111,6 +111,16 @@ describe("moving parcels", () => {
     });
   });
 
+  it("says that one parcel may have moved when the call runs out of time", async () => {
+    moveParcel.mockRejectedValue(
+      new ConnectError("late", Code.DeadlineExceeded),
+    );
+    await expect(moveParcelAction(move("CC1"))).resolves.toEqual({
+      ok: false,
+      problem: "uncertain",
+    });
+  });
+
   it("says that some may have moved when the whole call fails", async () => {
     moveParcels.mockRejectedValue(new ConnectError("boom", Code.Internal));
     await expect(moveParcelsAction([move("CC1")])).resolves.toEqual({
