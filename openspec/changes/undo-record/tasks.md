@@ -2,7 +2,7 @@ Order: 1 to 4 in `order`, one after another; then 5, 6 and 7 can run side by sid
 
 ## 1. e2e track
 
-- [ ] 1.1 Red: `features/order/cash_refund.feature` with its steps; the edits of the table "e2e" in the design; `pytest --collect-only`
+- [x] 1.1 Red: `features/order/cash_refund.feature` with its steps; the edits of the table "e2e" in the design; `pytest --collect-only`
 
 ## 2. The decision (store)
 
@@ -38,23 +38,23 @@ Order: 1 to 4 in `order`, one after another; then 5, 6 and 7 can run side by sid
 
 ## 7. Manifests and docs
 
-- [ ] 7.1 `FEATURES.yaml` of `order`: entries for every scenario of `undo-record` and `cash-refund-claims`, next to `order.cod-claims-*`. `order.cod-claims-a-settlement-outside-is-announced-once` moves to the report. Entries that go, with the
+- [x] 7.1 `FEATURES.yaml` of `order`: entries for every scenario of `undo-record` and `cash-refund-claims`, next to `order.cod-claims-*`. `order.cod-claims-a-settlement-outside-is-announced-once` moves to the report. Entries that go, with the
   commit trailer `Counts-Fall`: `order.rrs-refunding-a-return-on-an-order-never-paid-online-is-refused`, `order.return-endings-a-cash-on-delivery-approval-gets-no-refund-deadline`,
   `order.return-endings-the-seller-closes-an-approved-cash-on-delivery-return`, `-a-return-paid-online-cannot-be-closed-as-refunded-outside`, `-only-an-approved-return-can-be-closed-as-refunded-outside`,
   `-the-buyer-cannot-close-their-own-return`, `-an-admin-closing-a-return-is-audited-once`, `order.dispute-refund-cash-on-delivery-return-stops-at-approved`. Changed text and tests: `order.dispute-refund-re*`, `order.cod-platform-share.cps-6` to
   `cps-13`, `order.ols-*` and `order.return-endings-*` of the sold count, `order.obl-2*`, `order.oaa-*`, `order.receipt-*` that name a status, `order.cod-claims-*`
-- [ ] 7.2 `FEATURES.yaml` of the apps: `frontend.srru-*`, `frontend.return-endings-the-buyer-sees-the-refund-date-and-the-outside-refund`, `uior.return-endings-a-return-settled-outside-has-its-own-badge`,
+- [x] 7.2 `FEATURES.yaml` of the apps: `frontend.srru-*`, `frontend.return-endings-the-buyer-sees-the-refund-date-and-the-outside-refund`, `uior.return-endings-a-return-settled-outside-has-its-own-badge`,
   `frontend.cod-claims-the-button-names-the-missing-money`, `frontend-quality.action-errors-a-seller-sees-the-text-of-the-refusal-reason`; new ones for the cash; `contracts.return-endings-the-new-status-and-field-keep-fixed-numbers`,
   `engagement.return-read.unit-rr-the-service-principal-cannot-change-a-return`, `payment.cod-claims-a-settlement-outside-moves-no-money` (text only)
-- [ ] 7.3 README of `order` (lines 40, 59, 87, 150, 184-207), `gateway`; `docs/architecture` (tables and events), `docs/runbooks/{alerts,reconciliation}.md`
+- [x] 7.3 README of `order` (lines 40, 59, 87, 150, 184-207), `gateway`; `docs/architecture` (tables and events), `docs/runbooks/{alerts,reconciliation}.md`
 
 ## 8. Removal of the old contract
 
-- [ ] 8.1 Search `UpdateReturnStatus`, `RETURN_STATUS_REFUNDED`, `SETTLED_OUTSIDE` in `apps`, `edge`, `contexts`, `packages`, `e2e`: only the contract is left
-- [ ] 8.2 The deletion as in the design; `buf breaking` with the three named exceptions; `go test ./contracts/...` (contract)
+- [x] 8.1 Search `UpdateReturnStatus`, `RETURN_STATUS_REFUNDED`, `SETTLED_OUTSIDE` in `apps`, `edge`, `contexts`, `packages`, `e2e`: only the contract is left
+- [x] 8.2 The deletion as in the design; `buf breaking` with the three named exceptions; `go test ./contracts/...` (contract)
 
 ## 9. Proof
 
 - [ ] 9.1 `make check UNIT=order` and `make check UNIT=payment` with no skipped test. They need Docker: run them when the disk has room, and before the merge
-- [ ] 9.2 `npm run check` in the three apps and `packages/web`; `PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
+- [x] 9.2 `npm run check` in the three apps and `packages/web`; `PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
 - [ ] 9.3 On `dev`: the six features of the table "e2e" and `payment/xu_refunds.feature`, `order/direct_refund.feature`, `payment/psc_commission.feature`, `payment/plp_refund_deduction.feature`
