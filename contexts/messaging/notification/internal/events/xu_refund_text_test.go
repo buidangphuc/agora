@@ -35,7 +35,7 @@ func TestTheRefundMessagesNameMoneyAndXu(t *testing.T) {
 		if n.GetBody() != tc.body {
 			t.Errorf("%s: body %q, want %q", name, n.GetBody(), tc.body)
 		}
-		if strings.Contains(name, "return, xu") && strings.Contains(n.GetTitle(), "tiền") {
+		if (strings.Contains(name, "return, xu") || name == "direct refund, xu") && strings.Contains(n.GetTitle(), "tiền") {
 			t.Errorf("%s: title %q promises money", name, n.GetTitle())
 		}
 	}
