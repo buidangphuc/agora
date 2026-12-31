@@ -12,14 +12,14 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/buidangphuc/agora/contexts/ai/eval/internal/code"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/langfuse"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/store"
 )
 
 const (
-	assistantTag = "assistant"
-	humanPrefix  = "human"
-	defaultPage  = 50
+	humanPrefix = "human"
+	defaultPage = 50
 )
 
 type Config struct {
@@ -72,7 +72,7 @@ func (p *Poller) poll(ctx context.Context) error {
 		from = time.Now().Add(-p.cfg.Lookback)
 	}
 	for page := 1; ; page++ {
-		res, err := p.cfg.Langfuse.ListTraces(ctx, langfuse.TracesQuery{Tag: assistantTag, From: from, Page: page, Limit: p.cfg.PageSize})
+		res, err := p.cfg.Langfuse.ListTraces(ctx, langfuse.TracesQuery{Tag: code.TagAssistant, From: from, Page: page, Limit: p.cfg.PageSize})
 		if err != nil {
 			return err
 		}
@@ -118,18 +118,18 @@ func (p *Poller) store(ctx context.Context, tr langfuse.Trace) (bool, error) {
 		return false, err
 	}
 	var arm *string
-	if a := tagValue(tr.Tags, "arm:"); a != "" {
+	if a := tagValue(tr.Tags, code.TagPrefixArm); a != "" {
 		arm = &a
 	}
 	guard := tr.GuardVerdict
 	if guard == "" {
-		guard = "none"
+		guard = code.GuardVerdictNone
 	}
 	if _, err := tx.Exec(ctx, `
 INSERT INTO eval_trace_snapshots (trace_id, request_id, user_hmac, tags, feature, arm, guard_verdict, latency_ms, token_cost, question_hash, trace_ts, gold_verdict, gold_criterion)
 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,NULLIF($12, ''),NULLIF($13, ''))
 ON CONFLICT DO NOTHING`,
-		tr.ID, tr.RequestID, tr.UserID, tr.Tags, tagValue(tr.Tags, "feature:"), arm, guard,
+		tr.ID, tr.RequestID, tr.UserID, tr.Tags, tagValue(tr.Tags, code.TagPrefixFeature), arm, guard,
 		tr.LatencyMS, tr.TokenCost, p.QuestionHash(tr.Question), tr.Timestamp, tr.GoldVerdict, tr.GoldCriterion); err != nil {
 		return false, err
 	}

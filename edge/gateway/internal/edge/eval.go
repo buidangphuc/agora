@@ -19,7 +19,7 @@ const (
 
 func requireScope(ctx context.Context, scope string) error {
 	p, ok := principalFrom(ctx)
-	if !ok || p.ptype == "anonymous" || p.id == "" {
+	if !ok || p.unidentified() {
 		return connect.NewError(connect.CodeUnauthenticated, errors.New("authentication required"))
 	}
 	if !hasScope(p.scopes, scope) {

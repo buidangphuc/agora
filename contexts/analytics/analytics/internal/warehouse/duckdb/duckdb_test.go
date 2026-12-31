@@ -294,7 +294,7 @@ func TestRecordDecodeFailuresAccumulates(t *testing.T) {
 	}
 }
 
-func engRec(id, fact, user, listing, seller string, at time.Time) *warehouse.EngagementFactRecord {
+func engRec(id string, fact warehouse.EngagementFact, user, listing, seller string, at time.Time) *warehouse.EngagementFactRecord {
 	return &warehouse.EngagementFactRecord{EventID: id, Fact: fact, UserID: user, ListingID: listing, SellerID: seller, OccurredAt: at}
 }
 

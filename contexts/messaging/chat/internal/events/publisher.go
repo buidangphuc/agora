@@ -51,7 +51,7 @@ func BuildMessageOutboxRow(ctx context.Context, msg store.ChatMessage) (outbox.R
 		SenderName:  msg.SenderName,
 		Content:     msg.Content,
 		CreatedAt:   timestamppb.New(occurredAt),
-		MessageType: chatv1.MessageType(msg.MessageType),
+		MessageType: msg.MessageType,
 		ListingId:   msg.ListingID,
 		Payload:     msg.Payload,
 		RecipientId: msg.RecipientID,
@@ -78,13 +78,15 @@ func BuildMessageOutboxRow(ctx context.Context, msg store.ChatMessage) (outbox.R
 	}
 	return outbox.Row{
 		EventID:       eventID,
-		AggregateType: "ChatThread",
+		AggregateType: aggregateChatThread,
 		AggregateID:   msg.ThreadID,
 		EventType:     ChatMessageSentType,
 		Payload:       value,
 		RequestID:     reqID,
 	}, nil
 }
+
+const aggregateChatThread = "ChatThread"
 
 func principalType(t auth.PrincipalType) commonv1.PrincipalType {
 	switch t {

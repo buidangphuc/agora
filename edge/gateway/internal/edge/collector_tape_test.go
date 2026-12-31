@@ -18,6 +18,7 @@ import (
 
 	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
 type tapePublish struct {
@@ -83,8 +84,10 @@ func tapeFullEvent() *analyticsv1.TrackingEvent {
 		ItemListId:    "il [email]",
 		ItemListName:  "in [email]",
 		EventGroupId:  "eg a@b.co",
-		ShippingTier:  "STANDARD",
-		PaymentType:   "COD",
+		ShippingTier:  "STANDARD", //nolint:staticcheck
+		PaymentType:   "COD",      //nolint:staticcheck
+		PaymentMethod: paymentv1.PaymentMethod_PAYMENT_METHOD_COD,
+		DeliveryTier:  analyticsv1.ShippingTier_SHIPPING_TIER_STANDARD,
 		GaClientId:    "ga a@b.co",
 		Consent:       &analyticsv1.ConsentState{Analytics: true, Personalization: true, Version: 1},
 	}

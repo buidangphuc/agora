@@ -10,15 +10,13 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/buidangphuc/agora/contexts/ai/eval/internal/code"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/langfuse"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/store"
 )
 
 const (
-	assistantTag = "assistant"
-	guardFailTag = "guard_fail"
-	syntheticTag = "synthetic"
-	defaultPage  = 50
+	defaultPage = 50
 )
 
 type Config struct {
@@ -70,15 +68,15 @@ func (w *Worker) poll(ctx context.Context) error {
 		cutoff = time.Now().Add(-time.Duration(w.cfg.RetentionDays) * 24 * time.Hour)
 	}
 	for page := 1; ; page++ {
-		res, err := w.cfg.Langfuse.ListTraces(ctx, langfuse.TracesQuery{Tag: assistantTag, From: cutoff, Page: page, Limit: w.cfg.PageSize})
+		res, err := w.cfg.Langfuse.ListTraces(ctx, langfuse.TracesQuery{Tag: code.TagAssistant, From: cutoff, Page: page, Limit: w.cfg.PageSize})
 		if err != nil {
 			return err
 		}
 		for _, tr := range res.Traces {
-			if slices.Contains(tr.Tags, syntheticTag) || tr.Timestamp.Before(cutoff) {
+			if slices.Contains(tr.Tags, code.TagSynthetic) || tr.Timestamp.Before(cutoff) {
 				continue
 			}
-			if slices.Contains(tr.Tags, guardFailTag) || w.sampled(tr.ID) {
+			if slices.Contains(tr.Tags, code.TagGuardFail) || w.sampled(tr.ID) {
 				picked = append(picked, tr)
 			}
 		}

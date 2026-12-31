@@ -33,7 +33,7 @@ func searchRepo(t *testing.T, recs []*warehouse.TrackingRecord, orders ...*wareh
 
 func sev(id, typ, user, listing, imp, placement, model string, at time.Time) *warehouse.TrackingRecord {
 	return &warehouse.TrackingRecord{
-		EventID: id, EventType: typ, ListingID: listing, AnonymousID: "anon-" + user,
+		EventID: id, EventType: warehouse.EventType(typ), ListingID: listing, AnonymousID: "anon-" + user,
 		PrincipalID: user, PrincipalType: "user", ImpressionID: imp, PlacementID: placement,
 		ModelVersion: model, OccurredAt: at,
 	}

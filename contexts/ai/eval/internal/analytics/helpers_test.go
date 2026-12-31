@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/buidangphuc/agora/contexts/ai/eval/internal/code"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/analytics"
@@ -120,7 +121,7 @@ VALUES ($1,$2,$3,$4,'price',$5,'none',$6,$7,$8,$9)`,
 }
 
 func ev(action, principal, impression string) analytics.Event {
-	return analytics.Event{Action: action, PrincipalID: principal, ImpressionID: impression}
+	return analytics.Event{Action: code.EventAction(action), PrincipalID: principal, ImpressionID: impression}
 }
 
 func puller(pool *pgxpool.Pool, c analytics.Checker, src analytics.Source) *analytics.Puller {

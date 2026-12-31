@@ -34,22 +34,22 @@ type MappingStore interface {
 type MappingHandler struct {
 	store   MappingStore
 	mu      sync.Mutex
-	skipped map[string]int64
+	skipped map[SkipReason]int64
 }
 
 // NewMappingHandler returns a handler writing to store.
 func NewMappingHandler(store MappingStore) *MappingHandler {
-	return &MappingHandler{store: store, skipped: map[string]int64{}}
+	return &MappingHandler{store: store, skipped: map[SkipReason]int64{}}
 }
 
-func (h *MappingHandler) skip(reason string) {
+func (h *MappingHandler) skip(reason SkipReason) {
 	h.mu.Lock()
 	h.skipped[reason]++
 	h.mu.Unlock()
 }
 
 // SkippedCount returns the skipped-event count for reason.
-func (h *MappingHandler) SkippedCount(reason string) int64 {
+func (h *MappingHandler) SkippedCount(reason SkipReason) int64 {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	return h.skipped[reason]
@@ -75,7 +75,7 @@ func (h *MappingHandler) Handle(ctx context.Context, rec consume.Record) error {
 		return nil
 	}
 	if !te.GetConsent().GetAnalytics() {
-		h.skip("no_consent")
+		h.skip(SkipNoConsent)
 		return h.store.Delete(ctx, principalID)
 	}
 	if te.GetGaClientId() == "" {

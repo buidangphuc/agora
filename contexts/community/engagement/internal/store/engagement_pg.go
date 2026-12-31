@@ -43,7 +43,7 @@ func (r *PostgresRepository) AddFavorite(ctx context.Context, userID, listingID 
 			listingID); err != nil {
 			return fmt.Errorf("bump favorite_count: %w", err)
 		}
-		if err := enqueueFact(ctx, r.outbox, tx, "Listing", listingID, &engagementv1.FavoriteAdded{UserId: userID, ListingId: listingID}); err != nil {
+		if err := enqueueFact(ctx, r.outbox, tx, aggregateListing, listingID, &engagementv1.FavoriteAdded{UserId: userID, ListingId: listingID}); err != nil {
 			return err
 		}
 		added = true
@@ -70,7 +70,7 @@ func (r *PostgresRepository) RemoveFavorite(ctx context.Context, userID, listing
 			listingID); err != nil {
 			return fmt.Errorf("drop favorite_count: %w", err)
 		}
-		if err := enqueueFact(ctx, r.outbox, tx, "Listing", listingID, &engagementv1.FavoriteRemoved{UserId: userID, ListingId: listingID}); err != nil {
+		if err := enqueueFact(ctx, r.outbox, tx, aggregateListing, listingID, &engagementv1.FavoriteRemoved{UserId: userID, ListingId: listingID}); err != nil {
 			return err
 		}
 		removed = true

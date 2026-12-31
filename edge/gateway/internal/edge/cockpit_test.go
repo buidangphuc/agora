@@ -496,11 +496,13 @@ func TestCockpitTrackingQuality(t *testing.T) {
 		summary: &analyticsv1.GetPlatformOrderSummaryResponse{},
 		recent:  &analyticsv1.ListRecentOrdersResponse{},
 		quality: &analyticsv1.GetTrackingQualityReportResponse{
-			Status: "DEGRADED", Reasons: []string{"lagging", "incomplete"},
+			Status: "DEGRADED", Reasons: []string{"lagging", "incomplete"}, //nolint:staticcheck
+			Health:         analyticsv1.TrackingHealth_TRACKING_HEALTH_DEGRADED,
+			Issues:         []analyticsv1.TrackingIssue{analyticsv1.TrackingIssue_TRACKING_ISSUE_LAGGING, analyticsv1.TrackingIssue_TRACKING_ISSUE_INCOMPLETE},
 			LastIngestedAt: timestamppb.New(ingested),
 			LagP50Seconds:  1.5, LagP95Seconds: 400, DecodeFailures: 3, DuplicatesSkipped: 9,
 			Types: []*analyticsv1.TrackingTypeQuality{
-				{EventType: "listing_view", Events: 12, Visitors: 4, MissingListingRatio: 0.25, ListingScoped: true},
+				{EventType: "view", TrackedType: analyticsv1.EventType_EVENT_TYPE_VIEW, Events: 12, Visitors: 4, MissingListingRatio: 0.25, ListingScoped: true},
 				{EventType: "search", Events: 5, Visitors: 2},
 			},
 		},
@@ -527,7 +529,7 @@ func TestCockpitTrackingQuality(t *testing.T) {
 		t.Fatalf("types = %v", tq["types"])
 	}
 	first, _ := types[0].(map[string]any)
-	if first["event_type"] != "listing_view" || first["events"] != 12.0 || first["visitors"] != 4.0 ||
+	if first["event_type"] != "view" || first["events"] != 12.0 || first["visitors"] != 4.0 ||
 		first["missing_listing_ratio"] != 0.25 || first["listing_scoped"] != true {
 		t.Errorf("types[0] = %v", first)
 	}
@@ -550,7 +552,7 @@ func TestCockpitTrackingQualityNull(t *testing.T) {
 		t.Errorf("tracking_quality = %s, want null", raw["tracking_quality"])
 	}
 	// A report with no ingest yet: last_ingested_at is null, not a zero time.
-	fa = &fakeAnalytics{quality: &analyticsv1.GetTrackingQualityReportResponse{Status: "DEGRADED", Reasons: []string{"stale"}}}
+	fa = &fakeAnalytics{quality: &analyticsv1.GetTrackingQualityReportResponse{Status: "DEGRADED", Reasons: []string{"stale"}, Health: analyticsv1.TrackingHealth_TRACKING_HEALTH_DEGRADED, Issues: []analyticsv1.TrackingIssue{analyticsv1.TrackingIssue_TRACKING_ISSUE_STALE}}} //nolint:staticcheck
 	body := decodeCockpit(t, f, f.handler(edge.CockpitConfig{}, fa))
 	if body.TrackingQuality == nil || body.TrackingQuality.LastIngestedAt != nil {
 		t.Errorf("tracking_quality = %+v, want section with null last_ingested_at", body.TrackingQuality)

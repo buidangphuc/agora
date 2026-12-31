@@ -49,7 +49,7 @@ func cfEvents(client, typ string, n int, tx string) []*warehouse.TrackingRecord 
 	for i := 0; i < n; i++ {
 		id := fmt.Sprintf("%s-%s-%d", client, typ, i)
 		r := &warehouse.TrackingRecord{
-			EventID: id, EventType: typ, ListingID: "l1", AnonymousID: "a-" + client,
+			EventID: id, EventType: warehouse.EventType(typ), ListingID: "l1", AnonymousID: "a-" + client,
 			GaClientID: client, OccurredAt: cfDay.Add(10*time.Hour + time.Duration(i)*time.Minute),
 		}
 		if tx != "" {

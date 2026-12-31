@@ -14,8 +14,10 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/buidangphuc/agora/edge/gateway/internal/rooms"
 	chatv1 "github.com/buidangphuc/agora/packages/go/gen/platform/chat/v1"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 )
 
 // RealtimeBroker multiplexes live events to connected browser SSE clients by room.
@@ -113,10 +115,11 @@ func NewSSEHandler(e *Edge, b *RealtimeBroker, chat chatv1.ChatServiceClient, lo
 // the verified principal when the room required a credential (nil for public rooms).
 func (h *SSEHandler) authorizeRoom(r *http.Request, room string) (int, string, *resolvedPrincipal) {
 	prefix, rest, _ := strings.Cut(room, ":")
-	if room == "global" || (prefix == "listing" && rest != "") {
+	kind := rooms.Kind(prefix)
+	if room == string(rooms.Global) || (kind == rooms.Listing && rest != "") {
 		return 0, "", nil
 	}
-	if prefix != "user" && prefix != "chat" && prefix != "ops" || rest == "" {
+	if kind != rooms.User && kind != rooms.Chat && kind != rooms.Ops || rest == "" {
 		return http.StatusForbidden, "unknown room", nil
 	}
 
@@ -129,19 +132,19 @@ func (h *SSEHandler) authorizeRoom(r *http.Request, room string) (int, string, *
 	if err != nil {
 		return http.StatusUnauthorized, "invalid or expired bearer token", nil
 	}
-	if p.ptype == "anonymous" {
+	if p.anonymous() {
 		return http.StatusUnauthorized, "authentication required", nil
 	}
-	switch prefix {
-	case "user":
-		if p.ptype != "user" || p.id != rest {
+	switch kind {
+	case rooms.User:
+		if p.ptype != auth.TypeUser || p.id != rest {
 			return http.StatusForbidden, "forbidden room", nil
 		}
-	case "ops":
+	case rooms.Ops:
 		if !readsInsights(p) {
 			return http.StatusForbidden, "insufficient_scope: insight.view required", nil
 		}
-	case "chat":
+	case rooms.Chat:
 		if code, msg := h.authorizeThread(r, p, rest); code != 0 {
 			return code, msg, nil
 		}
@@ -182,7 +185,7 @@ func (h *SSEHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	room := r.URL.Query().Get("room")
 	if room == "" {
-		room = "global"
+		room = string(rooms.Global)
 	}
 	code, msg, principal := h.authorizeRoom(r, room) //nolint:contextcheck
 	if code != 0 {

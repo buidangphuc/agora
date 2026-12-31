@@ -916,6 +916,74 @@ features:
         - "packages/web/analytics/src/wire.contract.test.ts::every event of the browser has the wire shape that the gateway test posts"
     notes: "add-ga4-gtm-datalayer: unit-verified: edge/gateway/internal/edge/collector_test.go. Not producible end to end."
 
+  - id: tracking.typed-payment-and-tier
+    title: "Typed codes: The beacon is sent typed beside the text"
+    persona: guest
+    priority: P2
+    summary: "Typed codes: The beacon is sent typed beside the text (change typed-tracking-codes)"
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When a purchase beacon names a payment method and a delivery tier"
+      - "Then the event carries both forms of each word"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/collector_typed_test.go::TestTrackSendsThePaymentMethodAndDeliveryTierTypedBesideTheText"
+    notes: "typed-tracking-codes: VERIFIED BY the test above; no e2e scenario."
+
+  - id: tracking.typed-invalid-word
+    title: "Typed codes: An invalid word is sent in neither form"
+    persona: guest
+    priority: P2
+    summary: "Typed codes: An invalid word is sent in neither form (change typed-tracking-codes)"
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When a beacon names a payment method or a delivery tier that is not a value"
+      - "Then the event does not carry it, neither typed nor as text"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/collector_typed_test.go::TestTrackSendsThePaymentMethodAndDeliveryTierTypedBesideTheText"
+    notes: "typed-tracking-codes: VERIFIED BY the test above; no e2e scenario."
+
+  - id: gateway.typed-cockpit-words
+    title: "Typed codes: The cockpit writes the words of the typed report"
+    persona: admin
+    priority: P2
+    summary: "Typed codes: The cockpit writes the words of the typed report (change typed-tracking-codes)"
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When the report carries only the typed fields"
+      - "Then status, reasons and event_type hold their words"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/cockpit_typed_test.go::TestCockpitTrackingQualityIsWrittenFromTheTypedFields"
+    notes: "typed-tracking-codes: VERIFIED BY the test above; no e2e scenario."
+
+  - id: gateway.typed-unknown-health
+    title: "Typed codes: An unknown health never reads OK"
+    persona: admin
+    priority: P2
+    summary: "Typed codes: An unknown health never reads OK (change typed-tracking-codes)"
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When the health of the report is unspecified or not a value of the enum"
+      - "Then the cockpit shows UNSPECIFIED"
+    tags: [typed-values]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/cockpit_typed_test.go::TestCockpitUnknownTrackingHealthNeverReadsOK"
+    notes: "typed-tracking-codes: VERIFIED BY the test above; no e2e scenario."
+
   - id: tracking.unit-batch-of-101-rejected
     title: "Batch of 101 rejected"
     persona: guest

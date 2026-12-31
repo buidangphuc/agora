@@ -88,7 +88,7 @@ func (s *ReportService) CreateReport(ctx context.Context, reporterID, targetID, 
 		return store.Report{}, ErrReportCapReached
 	}
 	got, err := s.repo.CreateReport(ctx, store.Report{
-		TargetType: "LISTING", TargetID: targetID, ReasonCode: reasonCode, Note: note, ReporterID: reporterID,
+		TargetType: store.ReportTargetListing, TargetID: targetID, ReasonCode: reasonCode, Note: note, ReporterID: reporterID,
 	})
 	if err != nil {
 		return store.Report{}, fmt.Errorf("create report: %w", err)

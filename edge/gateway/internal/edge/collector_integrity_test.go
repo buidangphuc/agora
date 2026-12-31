@@ -231,8 +231,8 @@ func TestTrackTruncatesFreeTextFields(t *testing.T) {
 			t.Errorf("%s has %d characters, want 128", name, n)
 		}
 	}
-	if ev.GetShippingTier() != "" || ev.GetPaymentType() != "" {
-		t.Errorf("shippingTier = %q, paymentType = %q, want both blank", ev.GetShippingTier(), ev.GetPaymentType())
+	if ev.GetShippingTier() != "" || ev.GetPaymentType() != "" { //nolint:staticcheck
+		t.Errorf("shippingTier = %q, paymentType = %q, want both blank", ev.GetShippingTier(), ev.GetPaymentType()) //nolint:staticcheck
 	}
 	if n := len([]rune(ev.GetCurrency())); n != 8 {
 		t.Errorf("currency has %d characters, want 8", n)
@@ -244,7 +244,7 @@ func TestTrackScrubsRemainingFreeTextFields(t *testing.T) {
 	txt := "buyer a@example.com phone 0912345678"
 	postTrack(t, &Edge{}, pub, `{"type":"purchase","itemListName":"`+txt+`","coupon":"`+txt+`","paymentType":"`+txt+`","itemCategory":"`+txt+`","itemListId":"`+txt+`","shippingTier":"`+txt+`"}`)
 	ev := pub.events[0]
-	for name, got := range map[string]string{"coupon": ev.GetCoupon(), "itemCategory": ev.GetItemCategory(), "itemListId": ev.GetItemListId(), "itemListName": ev.GetItemListName(), "shippingTier": ev.GetShippingTier(), "paymentType": ev.GetPaymentType()} {
+	for name, got := range map[string]string{"coupon": ev.GetCoupon(), "itemCategory": ev.GetItemCategory(), "itemListId": ev.GetItemListId(), "itemListName": ev.GetItemListName(), "shippingTier": ev.GetShippingTier(), "paymentType": ev.GetPaymentType()} { //nolint:staticcheck
 		if strings.Contains(got, "a@example.com") || strings.Contains(got, "0912345678") {
 			t.Errorf("%s not scrubbed: %q", name, got)
 		}
