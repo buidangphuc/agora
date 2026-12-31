@@ -128,3 +128,68 @@ func TestUndoColumnsAreKeptAndGuarded(t *testing.T) {
 	wantCode(t, pool, "23514", "a negative voucher", `UPDATE payment_refunds SET undo_voucher_undone = -1 WHERE id = 'return:r1'`)
 	wantCode(t, pool, "23514", "a negative value undone", `UPDATE payment_refunds SET undo_value_undone = -1 WHERE id = 'return:r1'`)
 }
+
+func TestAnUndoBookedAfterALaterUndoTakesNothingForTheLaterOne(t *testing.T) {
+	for name, creditFirst := range map[string]bool{"credit first": true, "undos first": false} {
+		t.Run(name, func(t *testing.T) {
+			eachCommissionBackend(t, func(t *testing.T, s stores, _ *pgxpool.Pool) {
+				tx, credit := workedPayment(t, s, creditFirst)
+				apply(t, s, undoReturnRequest(tx.ID, "return:r2", 132000, 182000, 150000, 18891, false))
+				apply(t, s, undoReturnRequest(tx.ID, "return:r1", 50000, 50000, 50000, 6297, false))
+				if !creditFirst {
+					credit()
+				}
+				totals := totalsByType(t, s, "seller")
+				commission, voucher := totals[store.LedgerTypeCommissionReversal], -totals[store.LedgerTypePlatformVoucherClawback]
+				if commission != 8444 || voucher != 18891 {
+					t.Fatalf("commission %d and voucher %d back, want 8444 and 18891", commission, voucher)
+				}
+			})
+		})
+	}
+}
+
+func TestAnUnseenDirectRefundOfShippingLeavesItsVoucherToTheNextRefund(t *testing.T) {
+	for name, creditFirst := range map[string]bool{"credit first": true, "undos first": false} {
+		t.Run(name, func(t *testing.T) {
+			eachCommissionBackend(t, func(t *testing.T, s stores, _ *pgxpool.Pool) {
+				ctx := context.Background()
+				tx, err := s.payments.CreateTransaction(ctx, store.PaymentTransaction{OrderID: "o", BuyerID: "buyer", Amount: 10000})
+				if err != nil {
+					t.Fatal(err)
+				}
+				if tx, err = s.payments.UpdateTransactionStatus(ctx, tx.ID, store.PaymentStatusPaid, "MOCK"); err != nil {
+					t.Fatal(err)
+				}
+				credit := func() {
+					if _, err := s.settle.CreditSettlement(ctx, "o", "seller", withBreakdown(80000, 100000, 500)); err != nil {
+						t.Fatal(err)
+					}
+				}
+				if creditFirst {
+					credit()
+				}
+				if _, err := rpcRefund(ctx, s, tx.ID, "d", 1000); err != nil {
+					t.Fatal(err)
+				}
+				apply(t, s, store.RefundRequest{
+					PaymentID: tx.ID, Key: "return:r1", Source: store.RefundSourceReturn, SourceID: "r1", Requested: 5000, Value: 5000, Mode: store.RefundClamp,
+					Undo: &store.UndoSums{VoucherUndone: 10000, ValueUndone: 5000},
+				})
+				if !creditFirst {
+					credit()
+				}
+				if got := -totalsByType(t, s, "seller")[store.LedgerTypePlatformVoucherClawback]; got != 10000 {
+					t.Fatalf("voucher back %d, want 10000", got)
+				}
+				apply(t, s, store.RefundRequest{
+					PaymentID: tx.ID, Key: "cancel:o", Source: store.RefundSourceOrderCancel, SourceID: "o", Mode: store.RefundRemainder,
+					Undo: &store.UndoSums{VoucherUndone: 100000, AllGoods: true, ValueUndone: 10000},
+				})
+				if got := -totalsByType(t, s, "seller")[store.LedgerTypePlatformVoucherClawback]; got != 100000 {
+					t.Fatalf("voucher back %d, want 100000", got)
+				}
+			})
+		})
+	}
+}
