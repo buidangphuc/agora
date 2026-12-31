@@ -6,6 +6,7 @@ import {
   closeCashClaim,
   decideReturn,
   forceCancelOrder,
+  handOverOrder,
 } from "@/lib/gateway/orders";
 import { getPrincipal } from "@/lib/gateway/session";
 
@@ -13,12 +14,12 @@ import {
   closeCashClaimAction,
   decideReturnAction,
   forceCancelAction,
+  handOverOrderAction,
 } from "./actions";
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/gateway/orders", () => ({
-  completeOrder: vi.fn(),
-  createShipment: vi.fn(),
+  handOverOrder: vi.fn(),
   forceCancelOrder: vi.fn(),
   decideReturn: vi.fn(),
   closeCashClaim: vi.fn(),
@@ -51,6 +52,19 @@ describe("order actions", () => {
       },
     });
     expect(revalidatePath).toHaveBeenCalledWith("/admin/orders/o-1");
+  });
+
+  it("names the tracking code of a hand-over", async () => {
+    as("order.edit");
+    vi.mocked(handOverOrder).mockResolvedValue({
+      status: "ok",
+      trackingNumber: "AGR1",
+    });
+    expect(await handOverOrderAction("o-1")).toEqual({
+      ok: true,
+      data: { message: "Đã bàn giao. Mã vận đơn: AGR1." },
+    });
+    expect(handOverOrder).toHaveBeenCalledWith("o-1");
   });
 
   it("asks for the permission of the call", async () => {
