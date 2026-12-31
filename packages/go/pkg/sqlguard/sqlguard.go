@@ -14,8 +14,18 @@ import (
 	"testing"
 )
 
-var typed = regexp.MustCompile(`(?i)\b\w*(?:status|state|kind|type|source|scope|reason|method)\w*` +
-	`(?:\s*(?:=|<>|!=|<=|>=|<|>)|\s+(?:not\s+)?in\b)\s*\(?\s*(?:'[a-z0-9_][^']*'|[0-9]+)`)
+const (
+	column   = `\b\w*(?:status|state|kind|type|source|scope|reason|method)\w*(?:\s*::\s*\w+)?`
+	coalesce = `(?:\bcoalesce\s*\(\s*(?:\w+\.)?` + column + `\s*,\s*(?:'[^']*'|\$[0-9]+)\s*\)|` + column + `)`
+	value    = `(?:'\{?"?[a-z0-9_][^']*'|[0-9]+)`
+	earlier  = `(?:(?:\$[0-9]+(?:::\w+)?|''|[a-z_][\w.]*)\s*,\s*)*`
+	operator = `(?:\s*(?:=|<>|!=|<=|>=|<|>)|\s+(?:not\s+)?in\b|\s+is\s+(?:not\s+)?distinct\s+from\b)`
+	list     = `\s*(?:(?:any|all|some)\b\s*)?(?:\(\s*)?(?:array\s*\[\s*)?` + earlier
+)
+
+var typed = regexp.MustCompile(`(?i)(?:` +
+	`\bcase\s+(?:coalesce\s*\(\s*)?(?:\w+\.)?` + column + `(?:\s*,\s*'[^']*'\s*\))?\s+when\s+` + value +
+	`|` + coalesce + operator + list + value + `)`)
 
 // Allow is one finding that stays, named by its file under the checked directory and its text.
 type Allow struct {
