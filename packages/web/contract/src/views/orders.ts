@@ -274,6 +274,10 @@ export type CashState = Exclude<
   | UndoMoneyState.NOTHING_TO_SEND
   | UndoMoneyState.TO_SEND
   | UndoMoneyState.NOT_COLLECTED
+  | UndoMoneyState.ON_THE_WAY
+  | UndoMoneyState.PAID
+  | UndoMoneyState.STUCK
+  | UndoMoneyState.PAID_BY_HAND
 >;
 
 export const BUYER_CASH_TEXT: Record<CashState, string> = {
