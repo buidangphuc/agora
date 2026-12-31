@@ -133,6 +133,19 @@ describe("SellerPlansPage", () => {
     );
   });
 
+  it("lists the benefits of each plan on its own card", async () => {
+    vi.mocked(listPlans).mockResolvedValue(
+      PLANS.map((p) => ({ ...p, features: [`Quyền lợi ${p.id}`] })) as never,
+    );
+    await renderPage();
+    const items = screen.getAllByRole("listitem");
+    expect(items.map((i) => i.textContent).slice(-3)).toEqual([
+      "✓Quyền lợi p-free",
+      "✓Quyền lợi p-pro",
+      "✓Quyền lợi p-prem",
+    ]);
+  });
+
   it("a scheduled downgrade is announced against the current plan", async () => {
     vi.mocked(getMySubscription).mockResolvedValue(sub(2, true));
     vi.mocked(subscribeAction).mockResolvedValue({

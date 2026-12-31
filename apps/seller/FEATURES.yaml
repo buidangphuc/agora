@@ -3401,6 +3401,43 @@ features:
     status: not-testable
     notes: "VERIFIED BY `apps/seller/src/app/seller/plans/page.test.tsx` `renders prices per term in whole VND`"
 
+  - id: uisl.tac-plan-benefits-from-limits
+    title: "Typed values: The apps write the plan benefits from the limits"
+    persona: seller
+    priority: P2
+    summary: "Scenario of change texts-as-codes."
+    entry_route: /seller/plans
+    services: [seller, admin]
+    acceptance:
+      - "When the seller or admin app shows a plan"
+      - "Then it lists the listings, the featured listings (none for a count of 0), the analytics level and priority support, and no row for a missing limit or an unknown level"
+    tags: [texts-as-codes]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/plans.test.ts::writes the free plan without a featured row"
+        - "packages/web/contract/src/views/plans.test.ts::gives no row for missing limits or an unknown analytics level"
+        - "apps/seller/src/lib/gateway/promotion.test.ts::Paid plan prices show as whole VND per term: termDays is mapped"
+        - "apps/admin/src/lib/gateway/campaigns.test.ts::maps tiers, prices and features"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uisl.tac-each-card-own-benefits
+    title: "Each card shows the benefits of its own plan"
+    persona: seller
+    priority: P2
+    summary: "Scenario of change texts-as-codes."
+    entry_route: /seller/plans
+    services: [seller]
+    acceptance:
+      - "When a seller opens `/seller/plans`"
+      - "Then each card lists the benefits of its own plan"
+    tags: [texts-as-codes]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/plans/page.test.tsx::lists the benefits of each plan on its own card"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: uisl.seller-plan-ui-active-pro-seller-sees-period-end-and-renewal-state
     title: "Active PRO seller sees period end and renewal state"
     persona: seller

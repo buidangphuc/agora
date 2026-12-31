@@ -98,7 +98,7 @@ def both_write(world: World) -> None:
     _x(world)["written"] = [
         (
             ros.seed_verified_review(world, buyer, seller, shop["listing_id"], 5, "ok").get(
-                "userName"
+                "userName", ""
             ),
             _message_name(shop, buyer),
         )
@@ -111,6 +111,6 @@ def name_is_shown(world: World) -> None:
     assert _x(world)["written"][0] == (_x(world)["name"], _x(world)["name"])
 
 
-@then("the review and the message of the second buyer show the neutral labels")
-def labels_are_shown(world: World) -> None:
-    assert _x(world)["written"][1] == ("Người mua", "Người dùng")
+@then("the review and the message of the second buyer carry no name")
+def no_name_is_stored(world: World) -> None:
+    assert _x(world)["written"][1] == ("", "")
