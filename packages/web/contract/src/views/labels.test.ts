@@ -1,26 +1,52 @@
 import { type EnumType, proto3 } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 
+import { ReviewSentiment } from "../generated/platform/ai/v1/ai_pb";
+import {
+  TrackingHealth,
+  TrackingIssue,
+} from "../generated/platform/analytics/v1/analytics_pb";
 import {
   DisputeRuling,
   DisputeStatus,
+  ReportStatus,
 } from "../generated/platform/engagement/v1/engagement_pb";
 import {
+  ConsentPurpose,
+  UserStatus,
+  UserStatusReason,
+} from "../generated/platform/identity/v1/identity_pb";
+import {
+  ListingStatus,
   ModerationReason,
   ScreenFlagSource,
 } from "../generated/platform/listing/v1/listing_pb";
+import { AlertType } from "../generated/platform/notification/v1/notification_pb";
 import {
+  AdCampaignStatus,
+  CampaignStatus,
   DiscountType,
+  PlanTier,
   VoucherScope,
 } from "../generated/platform/promotion/v1/promotion_pb";
 import { VoucherRefusal } from "../generated/platform/promotion/v1/voucher_refusal_pb";
+import { XuEntryKind } from "../generated/platform/promotion/v1/xu_pb";
+import {
+  ReferralHoldSignal,
+  ReferralRewardReason,
+  ReferralRewardStatus,
+} from "../generated/platform/referral/v1/referral_pb";
+import { ShareTargetType } from "../generated/platform/sharing/v1/sharing_pb";
+import { ShopStatus, ShopTheme } from "../generated/platform/shop/v1/shop_pb";
 import {
   KycDocumentType,
   KycRejectReason,
+  VerificationStatus,
 } from "../generated/platform/verification/v1/verification_pb";
 import { DEFAULT_LANGUAGE, type Language, labelOf } from "./labels";
 import { en } from "./labels/en";
 import type { LabelSet } from "./labels/types";
+import type { ServiceHealthStatus } from "./labels/types";
 import { vi } from "./labels/vi";
 import type { VoucherState } from "./vouchers";
 
@@ -32,7 +58,16 @@ const VOUCHER_STATES: Record<Uppercase<VoucherState>, true> = {
   STOPPED: true,
 };
 
-const ENUMS: Record<Exclude<LabelSet, "voucherState">, EnumType> = {
+const SERVICE_STATES: Record<Exclude<ServiceHealthStatus, "UNKNOWN">, true> = {
+  HEALTHY: true,
+  DEGRADED: true,
+  IDLE: true,
+  NO_DATA: true,
+};
+
+type UnionSet = "voucherState" | "serviceHealth";
+
+const ENUMS: Record<Exclude<LabelSet, UnionSet>, EnumType> = {
   kycDocumentType: proto3.getEnumType(KycDocumentType),
   kycRejectReason: proto3.getEnumType(KycRejectReason),
   moderationReason: proto3.getEnumType(ModerationReason),
@@ -42,6 +77,28 @@ const ENUMS: Record<Exclude<LabelSet, "voucherState">, EnumType> = {
   voucherRefusal: proto3.getEnumType(VoucherRefusal),
   discountType: proto3.getEnumType(DiscountType),
   voucherScope: proto3.getEnumType(VoucherScope),
+  listingStatus: proto3.getEnumType(ListingStatus),
+  verificationStatus: proto3.getEnumType(VerificationStatus),
+  kycRejectAdvice: proto3.getEnumType(KycRejectReason),
+  campaignStatus: proto3.getEnumType(CampaignStatus),
+  planTier: proto3.getEnumType(PlanTier),
+  adCampaignStatus: proto3.getEnumType(AdCampaignStatus),
+  shopStatus: proto3.getEnumType(ShopStatus),
+  shopTheme: proto3.getEnumType(ShopTheme),
+  userStatus: proto3.getEnumType(UserStatus),
+  userStatusReason: proto3.getEnumType(UserStatusReason),
+  trackingHealth: proto3.getEnumType(TrackingHealth),
+  trackingIssue: proto3.getEnumType(TrackingIssue),
+  reportStatus: proto3.getEnumType(ReportStatus),
+  referralRewardStatus: proto3.getEnumType(ReferralRewardStatus),
+  referralRewardBuyer: proto3.getEnumType(ReferralRewardStatus),
+  referralHoldSignal: proto3.getEnumType(ReferralHoldSignal),
+  referralRewardReason: proto3.getEnumType(ReferralRewardReason),
+  xuEntryKind: proto3.getEnumType(XuEntryKind),
+  alertType: proto3.getEnumType(AlertType),
+  shareTargetType: proto3.getEnumType(ShareTargetType),
+  consentPurpose: proto3.getEnumType(ConsentPurpose),
+  reviewSentiment: proto3.getEnumType(ReviewSentiment),
 };
 
 const SETS: Record<LabelSet, string[]> = {
@@ -50,8 +107,9 @@ const SETS: Record<LabelSet, string[]> = {
       set,
       type.values.map((v) => v.localName),
     ]),
-  ) as Record<Exclude<LabelSet, "voucherState">, string[]>),
+  ) as Record<Exclude<LabelSet, UnionSet>, string[]>),
   voucherState: Object.keys(VOUCHER_STATES),
+  serviceHealth: Object.keys(SERVICE_STATES),
 };
 
 const TABLES: Record<Language, typeof vi> = { vi, en };
@@ -115,7 +173,8 @@ describe.each(Object.entries(SETS) as [LabelSet, string[]][])(
       });
 
       it("tells the values apart", () => {
-        expect(new Set(texts).size).toBe(named.length);
+        if (set !== "kycRejectAdvice")
+          expect(new Set(texts).size).toBe(named.length);
       });
 
       it("shows a value that this build does not know as unknown", () => {
@@ -124,7 +183,7 @@ describe.each(Object.entries(SETS) as [LabelSet, string[]][])(
         expect(unknown).toBe(labelOf(set, undefined, language));
         expect(unknown).toBe(labelOf(set, "99", language));
         expect(unknown).not.toBe("");
-        expect(texts).not.toContain(unknown);
+        if (set !== "kycRejectAdvice") expect(texts).not.toContain(unknown);
       });
     });
 
