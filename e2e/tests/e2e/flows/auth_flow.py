@@ -15,6 +15,7 @@ from src.models import User
 SESSION_COOKIE = "session"
 SELLER_SESSION_COOKIE = "seller_session"
 ADMIN_SESSION_COOKIE = "admin_session"
+SHIPPING_SESSION_COOKIE = "shipping_session"
 
 
 def host_cookie(base_url: str, name: str) -> str:
@@ -41,6 +42,17 @@ def sign_in_admin_app(world, token: str) -> None:
     base_url = world.settings.admin_base_url
     world.context.add_cookies(
         [{"name": host_cookie(base_url, ADMIN_SESSION_COOKIE), "value": token, "url": base_url}]
+    )
+
+
+def shipping_url(world, path: str = "") -> str:
+    return f"{world.settings.shipping_base_url.rstrip('/')}{path}"
+
+
+def sign_in_shipping_app(world, token: str) -> None:
+    base_url = world.settings.shipping_base_url
+    world.context.add_cookies(
+        [{"name": host_cookie(base_url, SHIPPING_SESSION_COOKIE), "value": token, "url": base_url}]
     )
 
 
