@@ -68,6 +68,10 @@ def report_cash_paid(w: OicWorld, seller: Actor, return_id: str) -> httpx.Respon
     return post(w, seller, ORDER, "ReportCashPaid", {"returnId": return_id})
 
 
+def confirm_cash_received(w: OicWorld, buyer: Actor, return_id: str) -> httpx.Response:
+    return post(w, buyer, ORDER, "ConfirmCashReceived", {"returnId": return_id})
+
+
 def get_return(w: OicWorld, actor: Actor, return_id: str) -> dict:
     return ok(post(w, actor, ORDER, "GetReturnRequest", {"id": return_id})).get("returnRequest", {})
 

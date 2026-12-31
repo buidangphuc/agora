@@ -91,7 +91,7 @@ var consumedOverKafka = map[string][]string{
 		"platform.identity.v1.UserErased",
 		"platform.identity.v1.UserRegistered",
 		"platform.order.v1.OrderCompleted",
-		"platform.order.v1.ReturnRequested",
+		"platform.order.v1.OrderReturnsClosed",
 	},
 	"contexts/identity/verification": {
 		"platform.identity.v1.UserErased",
