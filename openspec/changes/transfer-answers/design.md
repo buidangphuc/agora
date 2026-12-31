@@ -21,7 +21,7 @@
 RETRY moves FAILED to SENT: ON_THE_WAY. A refused PAID_BY_HAND (`REFUND_ALREADY_PAID`) also moves FAILED to SENT, and commits that with its answer before it returns the error. A try that fails below the tenth changes nothing for the undo.
 `SettleReceipt` writes late money of a cancelled order as today, and in the same transaction, for each such row: the undo `cancel:<order_id>` `FOR UPDATE`; when it is BOOKED, has the channel NONE and no transfer yet, it gets `payment_id` (the transaction of the row), `transfer_id`, `late_money`, ON_THE_WAY, the next version and an answer. A second receipt has no undo and stays money that fits no order.
 
-PAID_BY_HAND needs `bank_reference`: 1 to 64 characters after trimming, else `INVALID_ARGUMENT`. Audit `payment.refund_resolve` gets the metadata `has_bank_reference`. The admin dialog has the field "Mã giao dịch ngân hàng", required for this choice, and the list shows it.
+PAID_BY_HAND needs `bank_reference`: 1 to 64 characters after trimming, else `INVALID_ARGUMENT`. Audit `payment.refund_resolve` gets the metadata `has_bank_reference`. The admin dialog has the field "Mã giao dịch ngân hàng", required for this choice, and the list shows it. A new migration of this change, with up and down, adds `CONSTRAINT provider_refunds_by_hand_check CHECK (NOT paid_by_hand OR bank_reference <> '') NOT VALID` to `provider_refunds`; it is `NOT VALID` because `dev` may hold refunds that were paid by hand without a reference.
 
 The payment stays CANCELLED with a refunded amount of 0: this money goes back as money that fits no order, not as a refund of the payment. `GetPayment` lists it through the undo.
 

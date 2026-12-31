@@ -28,9 +28,11 @@ CREATE INDEX ledger_entries_seller_idx ON ledger_entries (owner_id, order_id) IN
 
 CREATE FUNCTION ledger_batch_is_balanced() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
-    id TEXT := COALESCE(NEW.batch_id, OLD.batch_id);
+    id TEXT;
 BEGIN
-    IF (SELECT SUM(amount) FROM ledger_entries WHERE batch_id = id) <> 0 THEN
+    SELECT batch_id INTO id FROM ledger_entries WHERE batch_id IN (OLD.batch_id, NEW.batch_id)
+        GROUP BY batch_id HAVING SUM(amount) <> 0 LIMIT 1;
+    IF FOUND THEN
         RAISE EXCEPTION 'ledger batch % does not sum to 0', id USING ERRCODE = 'check_violation', CONSTRAINT = 'ledger_entries_balance_check';
     END IF;
     RETURN NULL;
@@ -93,5 +95,4 @@ CREATE INDEX payment_undos_payment_idx ON payment_undos (payment_id) WHERE payme
 CREATE UNIQUE INDEX payment_undos_transfer_idx ON payment_undos (transfer_id) WHERE transfer_id IS NOT NULL;
 
 ALTER TABLE provider_refunds
-    ADD COLUMN bank_reference VARCHAR(64) NOT NULL DEFAULT '',
-    ADD CONSTRAINT provider_refunds_by_hand_check CHECK (NOT paid_by_hand OR bank_reference <> '') NOT VALID;
+    ADD COLUMN bank_reference VARCHAR(64) NOT NULL DEFAULT '';

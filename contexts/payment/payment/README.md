@@ -106,7 +106,7 @@ The new books beside `wallet_ledger`; nothing writes or reads them yet, and `Und
 entries sum to 0: `books.Write` is the one writer, it stores a batch once under a key that follows from what it is about
 (`sale:`, `undo:`, `payout:`, `fee:subscription:`, `<undo_id>:compensation…`), refuses the same key with other content, and a
 deferred trigger refuses a commit that leaves a batch with another sum. `payment_undos` keeps one row per undo. Migration
-`0007_books` also adds `provider_refunds.bank_reference` and requires it for a refund paid by hand (`NOT VALID`, so old rows stay).
+`0007_books` also adds the column `provider_refunds.bank_reference`, which nothing writes yet.
 `internal/store/fake/books.go` is the same ledger in memory.
 
 ### Seller settlement credit (`internal/settlement`)

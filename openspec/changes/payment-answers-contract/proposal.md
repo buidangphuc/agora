@@ -39,7 +39,7 @@ It goes first, so that they can be built side by side.
 ## Non-functional requirements
 
 - `buf breaking` against `main` passes without a new exception.
-- The migration adds tables only and works with the running version of `payment`.
+- The migration only adds tables and one column with a default, and works with the running version of `payment`.
 - A batch of at most 8 entries costs at most 3 statements.
 - No number of the change is in use on `origin/main` or on a branch of logistics.
 

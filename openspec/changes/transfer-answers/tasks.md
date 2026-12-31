@@ -10,6 +10,7 @@ Needs `undo-answers`. Runs beside `order-reads-answers`. Group 3 can run beside 
 ## 2. The bank reference and the codes
 
 - [ ] 2.1 Red then green: `rpc/provider_refund_test.go`: `bank_reference` in the RPC, the list and the audit entry
+- [ ] 2.1a The migration that adds `provider_refunds_by_hand_check`, up and down, with `store/schema_pg_test.go` (integration)
 - [ ] 2.2 `store/words.go`, the enums and sets of the files of this change; `store/sql_words_test.go` over the whole unit (unit)
 
 ## 3. Admin

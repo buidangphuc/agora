@@ -113,7 +113,7 @@ A payment of money needs no such look: `StartPayment` asks `order` for the statu
 1. `u.Batch(C)` with C = the COMMISSION entry of the sale, 0 for cash. `commission_back` is `u.CommissionBack(C)`.
 2. AGORA: `u.Compensation(-SELLER entry of step 1)`, unless a goodwill refund whose order has `ended`.
 3. AGORA, SELLER_CASH, `cash_state` CASH_DONE: `u.CompensationCash()`, with the same exception.
-4. `u.EndsOrder()`: `paid` = -(sum of COMPENSATION over the goodwill undos of the order); when it is above 0, `u.CompensationBack(paid)`.
+4. `u.EndsOrder()` and not `ended(u)`, because a cancel of an order that is already fully undone ends it a second time: `paid` = -(sum of COMPENSATION over the goodwill undos of the order); when it is above 0, `u.CompensationBack(paid)`.
 5. `seller_net` of an undo = the sum of the SELLER entries of the batches with `reference_id = undo_id`.
 
 **The order of booking does not matter.** Steps 1 and 5 use the event of the undo only. If the undo that ended the order is booked before a goodwill refund of Agora, steps 2 and 3 pay nothing; if after, step 4 takes the sum back. Both leave the seller the same.
