@@ -66,8 +66,8 @@ func TestMigrationsApplyUpDownUp(t *testing.T) {
 			AND tablename = 'payout_requests' AND indexdef LIKE '%(status, created_at, id)'`)
 	}
 	want := tables()
-	if want != 20 || queueIndexes() != 1 {
-		t.Fatalf("after up: tables = %d queue indexes = %d, want 20 and 1", want, queueIndexes())
+	if want != 23 || queueIndexes() != 1 {
+		t.Fatalf("after up: tables = %d queue indexes = %d, want 23 and 1", want, queueIndexes())
 	}
 	for _, name := range downs {
 		mustExec(t, pool, migrationSQL(t, name))
@@ -325,4 +325,19 @@ func TestStorePayoutKeyIsUniquePerSeller(t *testing.T) {
 			t.Fatalf("row %s without a key refused: %v", id, err)
 		}
 	}
+}
+
+func TestTheBooksRefuseRowsThatCannotBe(t *testing.T) {
+	pool := migratedPool(t)
+	mustExec(t, pool, `WITH b AS (INSERT INTO ledger_batches (batch_id, kind, seller_id, order_id, reference_id) VALUES ('b', 'sale', 's', 'o', 'o'))
+		INSERT INTO ledger_entries (batch_id, account, owner_id, order_id, amount) VALUES ('b', 'seller', 's', 'o', 1), ('b', 'bank', '', 'o', -1)`)
+	const entry = `INSERT INTO ledger_entries (batch_id, account, owner_id, order_id, amount) VALUES ('b', $1, $2, 'o', $3)`
+	const batch = `INSERT INTO ledger_batches (batch_id, kind, seller_id, order_id, reference_id) VALUES ($1, $2, 's', $3, 'r')`
+	wantCode(t, pool, "23514", "an entry of 0", entry, "fee", "", int64(0))
+	wantCode(t, pool, "23514", "a seller without an owner", entry, "seller", "", int64(1))
+	wantCode(t, pool, "23514", "a commission with an owner", entry, "commission", "s", int64(1))
+	wantCode(t, pool, "23514", "an unknown account", entry, "other", "", int64(1))
+	wantCode(t, pool, "23514", "an unknown kind", batch, "k", "bonus", "o")
+	wantCode(t, pool, "23514", "a sale without an order", batch, "n", "sale", "")
+	wantCode(t, pool, "23514", "a payout with an order", batch, "p", "payout", "o")
 }
