@@ -5,133 +5,6 @@ Defines how `payment` books a commission against the seller when an order settle
 
 ## Requirements
 
-### Requirement: Settlement books a commission against the seller
-
-When `payment` settles an order from an `OrderPaidEvent` that carries the price breakdown, it SHALL append, in the
-same database transaction as the `ORDER_SETTLEMENT` credit, exactly one `COMMISSION` ledger entry with status
-`COMPLETED` for the credited seller, referencing the payment transaction, of the amount
-`-floor((base x rate_bps + 5000) / 10000)` in integer VND, where `base = items_subtotal - shop_discount_amount` and
-`rate_bps` is the configured rate. Shipping and `platform_discount_amount` SHALL NOT be part of the base. The commission
-SHALL be computed once per order on the full base. No `COMMISSION` entry SHALL be written when the amount is 0 or when
-the event carries no price breakdown; the latter SHALL increment the metric
-`payment_commission_skipped_total{reason="no_breakdown"}`. A redelivered or replayed event SHALL NOT write a second
-commission. An event whose breakdown is inconsistent (a negative value, or `shop_discount_amount` above
-`items_subtotal`) SHALL be parked on the dead-letter topic with nothing written. The commission entry SHALL record the
-rate applied.
-
-#### Scenario: A paid order books 5% on subtotal minus shop voucher
-
-- **WHEN** an order with items_subtotal 300000, shipping_fee 30000, shop_discount_amount 20000 and
-  platform_discount_amount 0 (payment 310000) is settled at the default rate of 500 bps
-- **THEN** the seller's ledger has one `ORDER_SETTLEMENT` of +310000 and one `COMMISSION` of -14000 referencing the
-  same payment, written in one transaction
-- **AND** the seller's balance grew by 296000
-- **VERIFIED BY**: `contexts/ordering/order/internal/events/paid_breakdown_test.go` `TestPaidEventCarriesBreakdownShopVoucher`; `contexts/payment/payment/internal/store/commission_settlement_test.go` `TestCommissionSettlement_BooksFivePercentOnSubtotalMinusShopVoucher`; `contexts/payment/payment/internal/settlement/breakdown_test.go` `TestConsumer_PlatformVoucherIsCreditedToTheSellerOnTopOfThePaidAmount`
-
-#### Scenario: The platform voucher and shipping are outside the base
-
-- **WHEN** an order with items_subtotal 300000, shipping_fee 30000, shop_discount_amount 0 and
-  platform_discount_amount 10000 is settled at 500 bps
-- **THEN** the `COMMISSION` entry is -15000
-- **AND** the `ORDER_SETTLEMENT` entry is +330000
-- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/breakdown_test.go` `TestConsumer_CommissionBaseExcludesShippingAndThePlatformVoucher`, `contexts/payment/payment/internal/store/commission_settlement_test.go` `TestCommissionSettlement_PlatformVoucherAndShippingOutsideBase`
-
-#### Scenario: Commission rounds half up to whole VND
-
-- **WHEN** an order with items_subtotal 100010 and shop_discount_amount 0 is settled at 500 bps, and another with
-  items_subtotal 100001 at 500 bps
-- **THEN** the first books a `COMMISSION` of -5001 and the second one of -5000
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/commission_math_test.go` `TestCommissionAmount_RoundsHalfUpToWholeVND`
-
-#### Scenario: A redelivered paid event books no second commission
-
-- **WHEN** the `OrderPaidEvent` of an already settled order is produced to `order.events` again, byte for byte
-- **THEN** after a sentinel order of the same seller is settled, the seller has exactly one `COMMISSION` entry for the
-  replayed order
-- **AND** the balance equals the sum of the two orders' credits minus their commissions
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/commission_settlement_test.go` `TestCommissionSettlement_RedeliveredEventBooksNoSecondCommission`
-
-#### Scenario: Concurrent settlements of one order book one commission
-
-- **WHEN** the same `OrderPaidEvent` is handled by eight concurrent consumers
-- **THEN** the ledger has exactly one `ORDER_SETTLEMENT` and one `COMMISSION` for that payment
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/commission_settlement_test.go` `TestCommissionSettlement_ConcurrentSettlementsBookOneCommission`
-
-#### Scenario: An event without the breakdown books no commission
-
-- **WHEN** an `OrderPaidEvent` with fields 9-12 absent is consumed
-- **THEN** the seller is credited the paid amount and the ledger has no `COMMISSION` entry for that payment
-- **AND** `payment_commission_skipped_total{reason="no_breakdown"}` increased by 1
-- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/breakdown_test.go` `TestConsumer_EventWithoutTheBreakdownBooksNoCommission`
-
-#### Scenario: A zero commission writes no row
-
-- **WHEN** an order with items_subtotal 5 and shop_discount_amount 0 is settled at 500 bps, or any order at 0 bps
-- **THEN** the ledger has no `COMMISSION` entry for it and the settlement credit is written
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/commission_settlement_test.go` `TestCommissionSettlement_ZeroCommissionWritesNoRow`
-
-#### Scenario: An inconsistent breakdown is parked and writes nothing
-
-- **WHEN** an `OrderPaidEvent` with shop_discount_amount 400000 above items_subtotal 300000 is produced to
-  `order.events`
-- **THEN** the record appears on `order.events.payment-settlement.dlq`
-- **AND** the ledger has no entry for that order, and a later paid order of the same seller is settled normally
-- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/breakdown_test.go` `TestConsumer_InconsistentBreakdownIsParkedAndWritesNothing`
-
-#### Scenario: A failed commission insert rolls back the credit
-
-- **WHEN** the `COMMISSION` insert fails inside the settlement transaction
-- **THEN** no `ORDER_SETTLEMENT` entry exists for that payment either
-- **AND** the record is retried and, once the failure clears, both entries are written once
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/commission_settlement_test.go` `TestCommissionSettlement_FailedCommissionInsertRollsBackTheCredit`
-
-#### Scenario: A client cannot set or forge a commission
-
-- **WHEN** a seller or an admin calls any `PaymentService` method through the gateway
-- **THEN** no request message carries a commission amount or rate, and a `COMMISSION` entry exists only for payments
-  settled from `order.events`
-- **AND** a direct call to `ChargeSellerFee` with a seller token is denied by `gateway` as not routed
-- **VERIFIED BY**: `edge/gateway/internal/edge/payment_settlement_test.go` `TestChargeSellerFeeIsNotRoutedAtTheGateway`
-
-#### Scenario: Commission adds at most 5 ms p95 to settlement
-
-- **WHEN** 200 settlements with a breakdown and 200 without are run on the same local database in one run, median of
-  3 runs
-- **THEN** the p95 of `CreditSettlement` with commission exceeds the p95 without it by at most 5 ms
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/commission_perf_test.go` `TestCommissionOverheadAtMostFiveMsP95`
-
-### Requirement: The ledger store keeps commission rows unique and sign-consistent
-
-The `payment` ledger store SHALL refuse a second `COMMISSION` entry for one payment reference, a second
-`COMMISSION_REVERSAL` entry for one refund reference, a `COMMISSION` entry that is not negative, a
-`COMMISSION_REVERSAL` entry that is not positive, and any `COMMISSION` or `COMMISSION_REVERSAL` entry without a
-reference. Entries of the other types SHALL keep their rules.
-
-#### Scenario: The store refuses a second commission for one payment
-
-- **WHEN** a second `COMMISSION` row with the reference of an already charged payment is inserted directly into
-  `payment`'s database
-- **THEN** the insert fails with a unique violation and the seller's balance is unchanged
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/schema_pg_test.go` `TestStoreRefusesSecondCommissionForOnePayment`
-
-#### Scenario: The store refuses a commission that is not negative
-
-- **WHEN** a `COMMISSION` row of +1 with a fresh reference is inserted directly
-- **THEN** the insert fails with a check violation
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/schema_pg_test.go` `TestStoreRefusesCommissionThatIsNotNegative`
-
-#### Scenario: The store refuses a reversal that is not positive
-
-- **WHEN** a `COMMISSION_REVERSAL` row of -1 with a fresh reference is inserted directly
-- **THEN** the insert fails with a check violation
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/schema_pg_test.go` `TestStoreRefusesReversalThatIsNotPositive`
-
-#### Scenario: The store refuses a commission without a reference
-
-- **WHEN** a `COMMISSION` row of -1 without a reference is inserted directly
-- **THEN** the insert fails with a check violation
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/schema_pg_test.go` `TestStoreRefusesCommissionWithoutReference`
-
 ### Requirement: The commission rate is configured and validated at startup
 
 `payment` SHALL read the commission rate from `COMMISSION_RATE_BPS` (integer basis points, default 500, valid
@@ -161,10 +34,7 @@ only orders settled afterwards.
 
 ### Requirement: A seller reads gross, commission and net of a settled order
 
-`PaymentService.GetOrderSettlement` SHALL return, for an order whose `ORDER_SETTLEMENT` credit exists: `credited`,
-`commission` (positive VND, 0 when none), `commission_reversed`, `refund_deducted` (positive VND), `net = credited -
-commission + commission_reversed - refund_deducted - platform_voucher_clawed_back`, where the clawback is the sum of the payment's `PLATFORM_VOUCHER_CLAWBACK` entries (see `seller-refund-deduction`) and is returned as `platform_voucher_clawback` (positive VND, 0 when none), and `commission_rate_bps` (the rate recorded on the commission
-entry, 0 when none). It SHALL be callable by the seller the credit belongs to and by a user with `wallet.view`. It SHALL return
+`PaymentService.GetOrderSettlement` SHALL return, for an order whose sale is in the ledger: `credited`, `commission` (positive VND, 0 when none), `commission_reversed`, `refund_deducted`, `platform_voucher_clawback` and `xu_clawback` (each a positive sum over the undos of the order, 0 when none), `compensation` (what Agora paid the seller back for undos that it bears, less what it took back), `commission_rate_bps` (the rate kept with the sale) and `net = credited - commission + commission_reversed - refund_deducted - platform_voucher_clawback - xu_clawback + compensation`. The net SHALL be the sum of the entries of the seller for the order. It SHALL be callable by the seller the credit belongs to and by a user with `wallet.view`. It SHALL return
 `NOT_FOUND` for any other caller, for an unknown order, and for an order that is not settled (unpaid, cancelled before
 payment, or paid but not yet credited). An empty `order_id` SHALL return `INVALID_ARGUMENT`. `gateway` SHALL
 forward it with the caller's credentials and reject an unauthenticated call with `UNAUTHENTICATED`. The call SHALL
@@ -186,7 +56,7 @@ write nothing.
 
 #### Scenario: An order settled without commission reports zero commission
 
-- **WHEN** the seller calls it for an order credited from an event without the breakdown, paid 320000
+- **WHEN** the seller calls it for an order of 320000 that was settled at a rate of 0 bps
 - **THEN** credited is 320000, commission 0, commission_rate_bps 0 and net 320000
 - **VERIFIED BY**: `contexts/payment/payment/internal/rpc/get_order_settlement_test.go` `TestGetOrderSettlement_OrderSettledWithoutCommissionReportsZeroCommission`
 
@@ -242,19 +112,15 @@ write nothing.
 - **THEN** `platform_voucher_clawback` is 0
 - **VERIFIED BY**: `payment` `internal/rpc` `TestGetOrderSettlement_NoVoucherReportsZeroClawback`
 
+#### Scenario: A compensation counts in the net
+
+- **WHEN** the seller of the worked order reads it after a goodwill refund of 20000 that Agora bears
+- **THEN** `refund_deducted` is 18276, `xu_clawback` 1724, `platform_voucher_clawback` 2518, `commission_reversed` 1125, `compensation` 21393 and `net` 456650
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/get_order_settlement_test.go` `TestTheSettlementNamesTheCompensation`
+
 ### Requirement: Commission goes back with the goods of an undo
 
-When a refund of a payment that was credited and charged a commission is applied, `payment` SHALL append, in the
-same database transaction as the refund's `REFUND_DEDUCTION`, one `COMMISSION_REVERSAL` ledger entry (positive, status
-`COMPLETED`, for the credited seller) referencing the refund key, of the amount `target - already_reversed`, where
-`target = floor(commission x goods undone / goods paid)` with the sums that `UndoDecided` names (`undo-booking`), and the whole commission once the
-payment is refunded in full, except by a goodwill refund of an order whose vouchers paid all goods (`undo-booking`); `already_reversed` is the sum of the payment's earlier reversals. A
-negative difference SHALL write nothing. The
-computation SHALL use integer arithmetic only. The sum of reversals SHALL never exceed the commission and a full
-refund SHALL return exactly the commission. No entry SHALL be written when the amount is 0, when the payment has no
-`COMMISSION` entry, or on a replay of the same refund key. Refunds recorded before the credit SHALL get their
-reversals from the credit path in refund order, with the same cumulative rule. Cancellation of a paid order (a
-refund of the remainder keyed `cancel:<order_id>`) and a return refund SHALL both follow this rule.
+For every booked undo of an order whose sale was credited with a commission, `payment` SHALL give back the commission that belongs to the goods of that undo, in the same batch as the rest of the undo, shown as one `COMMISSION_REVERSAL` with the undo id as reference. The amount SHALL be the difference of two cumulative shares, by the sums that `UndoDecided` names (`undo-booking`), so it SHALL NOT depend on which undos were booked before. The computation SHALL use integer arithmetic only. The sum over all undos SHALL never exceed the commission and SHALL be exactly the commission once all goods are undone. No line SHALL be shown when the amount is 0, when the sale has no commission, or on a replay. An undo booked before the credit SHALL get its commission from the credit path.
 
 #### Scenario: A 40% partial refund returns 40% of the commission
 
@@ -306,7 +172,7 @@ refund of the remainder keyed `cancel:<order_id>`) and a return refund SHALL bot
 
 #### Scenario: A payment without commission is refunded without a reversal
 
-- **WHEN** a payment credited from an event without the price breakdown is refunded in part
+- **WHEN** a payment that was credited at a rate of 0 bps is refunded in part
 - **THEN** a `REFUND_DEDUCTION` is booked and no `COMMISSION_REVERSAL` entry exists for it
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/commission_settlement_test.go` `TestReversal_PaymentWithoutCommissionIsRefundedWithoutReversal`
 
@@ -324,3 +190,96 @@ refund of the remainder keyed `cancel:<order_id>`) and a return refund SHALL bot
 - **THEN** each seller's balance equals the sum of their ledger entries and equals, per order, the
   `net` reported by `GetOrderSettlement`
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/commission_reconcile_test.go` `TestReconcile_LedgerReconcilesAfterAnyOrderOfEvents`
+
+### Requirement: The sale of an order takes a commission from the seller
+
+When `payment` settles an order from an `OrderPaidEvent` that carries the price breakdown, it SHALL book, in the
+same batch as the credit, exactly one `COMMISSION` line
+for the credited seller, referencing the order, of the amount
+`-floor((base x rate_bps + 5000) / 10000)` in integer VND, where `base = items_subtotal - shop_discount_amount` and
+`rate_bps` is the configured rate. Shipping and `platform_discount_amount` SHALL NOT be part of the base. The commission
+SHALL be computed once per order on the full base. No `COMMISSION` entry SHALL be written when the amount is 0.
+An event that carries no price breakdown SHALL be parked on the dead-letter topic with nothing written, because an undo could not be booked exactly against such a credit. A redelivered or replayed event SHALL NOT write a second
+commission. An event whose breakdown is inconsistent (a negative value, or `shop_discount_amount` above
+`items_subtotal`) SHALL be parked on the dead-letter topic with nothing written. The batch of the sale SHALL record the
+rate applied.
+
+#### Scenario: A paid order books 5% on subtotal minus shop voucher
+
+- **WHEN** an order with items_subtotal 300000, shipping_fee 30000, shop_discount_amount 20000 and
+  platform_discount_amount 0 (payment 310000) is settled at the default rate of 500 bps
+- **THEN** the seller's ledger has one `ORDER_SETTLEMENT` of +310000 and one `COMMISSION` of -14000 referencing the
+  same order, written in one batch
+- **AND** the seller's balance grew by 296000
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/paid_breakdown_test.go` `TestPaidEventCarriesBreakdownShopVoucher`; `contexts/payment/payment/internal/store/commission_settlement_test.go` `TestCommissionSettlement_BooksFivePercentOnSubtotalMinusShopVoucher`; `contexts/payment/payment/internal/settlement/breakdown_test.go` `TestConsumer_PlatformVoucherIsCreditedToTheSellerOnTopOfThePaidAmount`
+
+#### Scenario: The platform voucher and shipping are outside the base
+
+- **WHEN** an order with items_subtotal 300000, shipping_fee 30000, shop_discount_amount 0 and
+  platform_discount_amount 10000 is settled at 500 bps
+- **THEN** the `COMMISSION` entry is -15000
+- **AND** the `ORDER_SETTLEMENT` entry is +330000
+- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/breakdown_test.go` `TestConsumer_CommissionBaseExcludesShippingAndThePlatformVoucher`, `contexts/payment/payment/internal/store/commission_settlement_test.go` `TestCommissionSettlement_PlatformVoucherAndShippingOutsideBase`
+
+#### Scenario: Commission rounds half up to whole VND
+
+- **WHEN** an order with items_subtotal 100010 and shop_discount_amount 0 is settled at 500 bps, and another with
+  items_subtotal 100001 at 500 bps
+- **THEN** the first books a `COMMISSION` of -5001 and the second one of -5000
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/commission_math_test.go` `TestCommissionAmount_RoundsHalfUpToWholeVND`
+
+#### Scenario: A redelivered paid event books no second commission
+
+- **WHEN** the `OrderPaidEvent` of an already settled order is produced to `order.events` again, byte for byte
+- **THEN** after a sentinel order of the same seller is settled, the seller has exactly one `COMMISSION` entry for the
+  replayed order
+- **AND** the balance equals the sum of the two orders' credits minus their commissions
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/commission_settlement_test.go` `TestCommissionSettlement_RedeliveredEventBooksNoSecondCommission`
+
+#### Scenario: Concurrent settlements of one order book one commission
+
+- **WHEN** the same `OrderPaidEvent` is handled by eight concurrent consumers
+- **THEN** the ledger has exactly one `ORDER_SETTLEMENT` and one `COMMISSION` for that payment
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/commission_settlement_test.go` `TestCommissionSettlement_ConcurrentSettlementsBookOneCommission`
+
+#### Scenario: An event without the breakdown is parked
+
+- **WHEN** an `OrderPaidEvent` with fields 9-12 absent is consumed, followed by one with them
+- **THEN** the first is on `order.events.payment-settlement.dlq` after one attempt and its seller has no entry, and the second is credited
+- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/breakdown_test.go` `TestAnEventWithoutTheBreakdownIsParked`
+
+#### Scenario: A zero commission writes no row
+
+- **WHEN** an order with items_subtotal 5 and shop_discount_amount 0 is settled at 500 bps, or any order at 0 bps
+- **THEN** the ledger has no `COMMISSION` entry for it and the settlement credit is written
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/commission_settlement_test.go` `TestCommissionSettlement_ZeroCommissionWritesNoRow`
+
+#### Scenario: An inconsistent breakdown is parked and writes nothing
+
+- **WHEN** an `OrderPaidEvent` with shop_discount_amount 400000 above items_subtotal 300000 is produced to
+  `order.events`
+- **THEN** the record appears on `order.events.payment-settlement.dlq`
+- **AND** the ledger has no entry for that order, and a later paid order of the same seller is settled normally
+- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/breakdown_test.go` `TestConsumer_InconsistentBreakdownIsParkedAndWritesNothing`
+
+#### Scenario: A failed commission insert rolls back the credit
+
+- **WHEN** the insert of the entries fails inside the settlement transaction
+- **THEN** no `ORDER_SETTLEMENT` entry exists for that payment either
+- **AND** the record is retried and, once the failure clears, both entries are written once
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/commission_settlement_test.go` `TestCommissionSettlement_FailedCommissionInsertRollsBackTheCredit`
+
+#### Scenario: A client cannot set or forge a commission
+
+- **WHEN** a seller or an admin calls any `PaymentService` method through the gateway
+- **THEN** no request message carries a commission amount or rate, and a `COMMISSION` entry exists only for payments
+  settled from `order.events`
+- **AND** a direct call to `ChargeSellerFee` with a seller token is denied by `gateway` as not routed
+- **VERIFIED BY**: `edge/gateway/internal/edge/payment_settlement_test.go` `TestChargeSellerFeeIsNotRoutedAtTheGateway`
+
+#### Scenario: Commission adds at most 5 ms p95 to settlement
+
+- **WHEN** 200 settlements with a breakdown and 200 without are run on the same local database in one run, median of
+  3 runs
+- **THEN** the p95 of `CreditSettlement` with commission exceeds the p95 without it by at most 5 ms
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/commission_perf_test.go` `TestCommissionOverheadAtMostFiveMsP95`

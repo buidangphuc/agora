@@ -60,7 +60,7 @@ fail like a wrong password, and SHALL schedule nothing and revoke no session, al
 
 The system SHALL call `OrderService.GetUserObligations` and `PaymentService.GetPayoutObligations` with its service
 principal before scheduling, and SHALL fail with `FAILED_PRECONDITION` naming the blocker category when
-`open_buyer_orders`, `open_seller_orders`, `open_returns`, `available_balance`, `held_balance`, `pending_payouts` or
+`open_buyer_orders`, `open_seller_orders`, `open_returns`, `open_refunds`, `available_balance`, `held_balance`, `pending_payouts` or
 `debt_balance` is non-zero. The system SHALL fail closed with `UNAVAILABLE` when either call errors or exceeds 2 s.
 
 #### Scenario: Open order blocks deletion
@@ -108,6 +108,12 @@ principal before scheduling, and SHALL fail with `FAILED_PRECONDITION` naming th
 - **WHEN** a seller whose sale was paid out and then refunded, so that `debt_balance` is above 0, calls `RequestAccountDeletion` with the correct password
 - **THEN** the call fails `FAILED_PRECONDITION` with the reason `WALLET_DEBT` and a message naming the wallet debt without an amount, and nothing is scheduled
 - **VERIFIED BY**: `contexts/identity/identity/internal/rpc/privacy_deletion_test.go` `TestRequestAccountDeletionWalletDebtBlocks`
+
+#### Scenario: An open refund blocks deletion
+
+- **WHEN** a user with `open_refunds = 1` and nothing else calls `RequestAccountDeletion` with the correct password
+- **THEN** the call fails `FAILED_PRECONDITION` with the reason `OPEN_REFUNDS`, nothing is scheduled, and the buyer app says "còn khoản hoàn tiền chưa xong"
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/privacy_deletion_test.go` `TestRequestAccountDeletionOpenRefundBlocks`, `apps/buyer/src/features/privacy/actions.test.ts` `names an open refund as the reason`
 
 ### Requirement: Scheduling revokes other sessions
 

@@ -46,7 +46,7 @@ its `auto_refund_at` to the time of that write plus `RETURN_AUTO_REFUND_AFTER`, 
 The lifecycle sweep SHALL decide the refund of every `APPROVED` return whose `auto_refund_at` is at or before now
 as the system, at most 100 per run, oldest deadline first, through the same write as a seller refund. That write
 commits the undo, its events and the sales reversal. The seller's balance SHALL NOT delay the refund. A return that
-another caller moved first SHALL be skipped, so one return is refunded at most once.
+another caller moved first SHALL be skipped, so one return is refunded at most once. The returns of a CANCELLED order SHALL neither be approved nor refunded by a sweep, and SHALL NOT take a place in its batch.
 
 `OrderReturn.auto_refund_at` SHALL be set on reads only while the return is `APPROVED`. No RPC
 SHALL give a caller the system actor.
@@ -109,55 +109,11 @@ SHALL give a caller the system actor.
 - **THEN** the call fails with permission denied (`PERMISSION_DENIED`) and the return stays `APPROVED` with its `auto_refund_at`
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/decide_return_test.go` `TestOnlyTheSellerAndStaffDecideAReturn`
 
-### Requirement: A return never refunds more than the order still allows
+#### Scenario: Return endings: Returns of cancelled orders do not starve the sweep
 
-`order` SHALL refuse a `CreateReturnRequest` with `INVALID_ARGUMENT` when its refund amount exceeds the order's
-returnable remainder: the value of the order minus what is undone of it (`undo-record`) and minus the amounts of its returns that are
-`PENDING` or `APPROVED`. A ruling on a rejected return SHALL give at most the same remainder, and SHALL be refused only when it is 0 (`order-dispute-refund`).
-
-- A request without an amount SHALL default to the remainder. A remainder of 0 SHALL refuse the request with
-  `FAILED_PRECONDITION`.
-- The check SHALL be serialised per order, so concurrent requests never exceed the order value.
-- A rejected return SHALL free its amount for later returns.
-
-When a decided return asks for more than the payment's refundable remainder at the time it is applied (because the event of an earlier undo was
-parked and sent again after it), `payment` SHALL refund only the remainder and record
-the refund with the return's amount as requested and the remainder as applied. When nothing remains, the refund SHALL
-be recorded with an applied amount of 0 and no deduction. Such a fact SHALL NOT be dead-lettered.
-
-#### Scenario: A return above the order's remaining returnable amount is refused
-
-- **WHEN** a paid order of 500000 has an open return of 300000 and the buyer requests a second return of 300000
-- **THEN** the call fails with `INVALID_ARGUMENT`
-- **AND** a second return of 200000 is accepted
-- **VERIFIED BY**: `contexts/ordering/order/internal/order/return_refund_test.go` `TestCreateReturnRequest_Cap`
-
-#### Scenario: A rejected return frees its amount for a new return
-
-- **WHEN** a paid order of 500000 has a return of 500000 that the seller rejects, and the buyer then requests a return
-  of 500000
-- **THEN** the new return is accepted as `PENDING`
-- **VERIFIED BY**: `contexts/ordering/order/internal/order/return_refund_test.go` `TestCreateReturnRequest_Cap`
-
-#### Scenario: Concurrent return requests cannot exceed the order total
-
-- **WHEN** the buyer of a paid order of 500000 sends eight concurrent return requests of 100000
-- **THEN** exactly five are accepted and three fail with `INVALID_ARGUMENT`
-- **AND** `ListOrderReturns` lists five returns totalling 500000
-- **VERIFIED BY**: `contexts/ordering/order/internal/store/return_cas_test.go` `TestReturnRepoContract_Postgres`
-
-#### Scenario: A return that finds less in the payment is cut and not parked
-
-- **WHEN** the undo of a return of 300000 was parked, the cancel of the rest of its order refunded all that was left of the payment, and the undo is sent again
-- **THEN** the payment stays `REFUNDED`, the refund of the return lists requested 300000 and applied 0, and the seller has no `REFUND_DEDUCTION` for it
-- **AND** `order.events.payment-settlement.dlq` has no new record for it
-- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/undo_test.go` `TestAnUndoNeverPassesWhatThePaymentHasLeft`
-
-#### Scenario: Goodwill: A return can ask only for what a goodwill refund left
-
-- **WHEN** 100000 of a shipped order of 500000 was given back and the buyer requests a return
-- **THEN** a return of 500000 is refused, one without an amount asks for 400000, and a ruling on a return of 500000 that was rejected before the refund gives 400000
-- **VERIFIED BY**: `contexts/ordering/order/internal/store/goodwill_test.go` `TestAReturnCanAskOnlyForWhatAGoodwillRefundLeft`
+- **WHEN** 101 due PENDING and 101 due APPROVED returns of cancelled orders are older than one due return of each kind of other orders, and the sweep runs once
+- **THEN** the two returns of the other orders are approved and refunded, and those of the cancelled ones are unchanged
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/cancelled_sweep_test.go` `TestReturnsOfCancelledOrdersDoNotStarveTheSweep`
 
 ### Requirement: Deciding the refund of a return writes its undo in the same transaction
 
@@ -275,16 +231,42 @@ the credited seller exactly as `seller-refund-deduction` requires. This SHALL ho
 - **AND** the seller's `REFUND_DEDUCTION` entries for the order sum to -500000
 - **VERIFIED BY**: `contexts/payment/payment/internal/settlement/return_test.go` `TestReturnUndo_ThenTheRestRefundsTheRemainder`
 
-### Requirement: The undo of a return that cannot be applied is parked
+### Requirement: A return asks for at most what the order still allows
 
-`order` never decides a return with channel PROVIDER for an order that was not paid online, so this is a defensive fallback.
-An `UndoDecided` of a return that is well-formed but whose order has no `PAID`, `PARTIALLY_REFUNDED` or `REFUNDED` payment SHALL
-be parked on `order.events.payment-settlement.dlq` and write nothing. The same SHALL apply to one that lacks a return id or an order id. Later records SHALL still be applied.
+`order` SHALL refuse a `CreateReturnRequest` with `INVALID_ARGUMENT` when its refund amount exceeds the order's
+returnable remainder: the value of the order minus what is undone of it (`undo-record`) and minus the amounts of its returns that are
+`PENDING` or `APPROVED`. A ruling on a rejected return SHALL give at most the same remainder, and SHALL be refused only when it is 0 (`order-dispute-refund`).
 
-#### Scenario: The undo of a return for an order without a paid payment is dead-lettered
+- A request without an amount SHALL default to the remainder. A remainder of 0 SHALL refuse the request with
+  `FAILED_PRECONDITION`.
+- The check SHALL be serialised per order, so concurrent requests never exceed the order value.
+- A rejected return SHALL free its amount for later returns.
 
-- **WHEN** a well-formed `UndoDecided` record of a return for an order that has no paid payment is produced to `order.events`,
-  followed by a paid order
-- **THEN** the record appears on `order.events.payment-settlement.dlq` and no refund is written
-- **AND** the paid order's seller is credited once
-- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/return_test.go` `TestReturnUndo_UnapplicableFactsAreDeadLettered`
+`payment` SHALL book the undo of a return with exactly the value that `order` decided, whatever other undos of the order are booked, or refuse it with a code (`undo-booking`). It SHALL NOT cut it.
+
+#### Scenario: A return above the order's remaining returnable amount is refused
+
+- **WHEN** a paid order of 500000 has an open return of 300000 and the buyer requests a second return of 300000
+- **THEN** the call fails with `INVALID_ARGUMENT`
+- **AND** a second return of 200000 is accepted
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/return_refund_test.go` `TestCreateReturnRequest_Cap`
+
+#### Scenario: A rejected return frees its amount for a new return
+
+- **WHEN** a paid order of 500000 has a return of 500000 that the seller rejects, and the buyer then requests a return
+  of 500000
+- **THEN** the new return is accepted as `PENDING`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/return_refund_test.go` `TestCreateReturnRequest_Cap`
+
+#### Scenario: Concurrent return requests cannot exceed the order total
+
+- **WHEN** the buyer of a paid order of 500000 sends eight concurrent return requests of 100000
+- **THEN** exactly five are accepted and three fail with `INVALID_ARGUMENT`
+- **AND** `ListOrderReturns` lists five returns totalling 500000
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/return_cas_test.go` `TestReturnRepoContract_Postgres`
+
+#### Scenario: Goodwill: A return can ask only for what a goodwill refund left
+
+- **WHEN** 100000 of a shipped order of 500000 was given back and the buyer requests a return
+- **THEN** a return of 500000 is refused, one without an amount asks for 400000, and a ruling on a return of 500000 that was rejected before the refund gives 400000
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/goodwill_test.go` `TestAReturnCanAskOnlyForWhatAGoodwillRefundLeft`

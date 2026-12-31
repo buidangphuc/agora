@@ -21,7 +21,7 @@ Defines what the platform pays the seller of a cash-on-delivery order that was b
 
 ### Requirement: A return takes the platform share back
 
-`payment` SHALL store the reversal of a return, or of a goodwill refund in cash, once, from `UndoDecided` with channel SELLER_CASH, and write a `COD_SHARE_REVERSAL` entry of its xu plus its voucher share, with the return id as reference, when the share was credited; the credit SHALL write the reversals that came first. A reversal of an order that was never completed SHALL book nothing. Both entry types SHALL need a reference, the share SHALL be positive and the reversal negative. Inside the hold window the share minus its reversals SHALL be held.
+`payment` SHALL book a return, or a goodwill refund in cash, once, from `UndoDecided` with channel SELLER_CASH, and take its xu plus its voucher share back in the batch of the undo, shown as one `COD_SHARE_REVERSAL` with the undo id as reference, when the order was completed; the completion SHALL write the batches of the undos that came first. A reversal of an order that was never completed SHALL book nothing. Inside the hold window the share minus its reversals SHALL be held.
 
 #### Scenario: CPS-3 Every order of events ends with the same balance
 - **WHEN** a sale with a share of 50000 is completed and two returns take 20000 and 30000 back, in every order of the three events and each twice

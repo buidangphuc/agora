@@ -128,7 +128,7 @@ The consumer SHALL record each processed `event_id` in `processed_events` under 
 
 ### Requirement: A ruling for the buyer decides the refund of the return
 
-The `order` dispute consumer SHALL, on a `DisputeResolved` event with `status=RESOLVED`, `ruling=BUYER_FAVOUR` and a non-empty `return_id`, decide the refund of a PENDING, APPROVED or REJECTED return in one transaction: status `REFUND_DECIDED`, the undo with actor DISPUTE, and the events of `undo-record`. For an order without `paid_at` (cash on delivery) the cash SHALL start in SELLER_OWES_RULED. A return whose refund is decided already is closed: the consumer SHALL acknowledge the event without an audit call and without a change. The refund amount SHALL be the return's stored `refund_amount`, cut to what is left; no amount is read from the event.
+The `order` dispute consumer SHALL, on a `DisputeResolved` event with `status=RESOLVED`, `ruling=BUYER_FAVOUR` and a non-empty `return_id`, decide the refund of a PENDING, APPROVED or REJECTED return in one transaction: status `REFUND_DECIDED`, the undo with actor DISPUTE, and the events of `undo-record`. For an order without `paid_at` (cash on delivery) the cash SHALL start in SELLER_OWES_RULED. A return of a CANCELLED order SHALL NOT be refunded, because the cancel gave everything back; the consumer SHALL acknowledge the event with one WARN line, without an audit call and without a change. A return whose refund is decided already is closed: the consumer SHALL acknowledge the event without an audit call and without a change. The refund amount SHALL be the return's stored `refund_amount`, cut to what is left; no amount is read from the event.
 
 #### Scenario: Dispute refund: Rejected return of an online-paid order is refunded
 - **WHEN** a `DisputeResolved` event (RESOLVED, BUYER_FAVOUR) names a REJECTED return of a Paid-online order whose remaining returnable amount covers the return
@@ -169,6 +169,12 @@ The `order` dispute consumer SHALL, on a `DisputeResolved` event with `status=RE
 - **WHEN** a `DisputeResolved` event with SELLER_FAVOUR, one that is not RESOLVED, and one without a `return_id` arrive
 - **THEN** each is acknowledged, no permission of a user is involved, and no return, undo or audit entry is written
 - **VERIFIED BY**: `contexts/ordering/order/internal/events/dispute_test.go` `TestARulingForTheSellerChangesNothing`
+
+#### Scenario: Dispute refund: A ruling on a cancelled order changes nothing
+
+- **WHEN** BUYER_FAVOUR events name a PENDING, an APPROVED and a REJECTED return of cancelled orders, followed by one of a completed order
+- **THEN** the first three are acknowledged and recorded as processed without an audit call, an undo or a dead letter, and the fourth is refunded
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/dispute_test.go` `TestARulingOnACancelledOrderChangesNothing`
 
 ### Requirement: A ruling on a rejected return gives what is left
 

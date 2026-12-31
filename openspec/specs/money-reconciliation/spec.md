@@ -5,83 +5,9 @@ The nightly comparison of what buyers paid with orders, ledger, xu and payouts: 
 
 ## Requirements
 
-### Requirement: The money of an order is compared across order and payment
-
-`payment` SHALL compare the orders and payments that changed in the period, and every item that is still open, by the rules below. A payment is settled when it is `PAID`, `PARTIALLY_REFUNDED` or `REFUNDED`. An order counts as paid online when it was paid in the system, whatever its payment method. The value of a payment is its money plus its xu. An order SHALL count as changed when it or one of its returns changed.
-
-| Rule | Subject | Holds when |
-|---|---|---|
-| `order_payment` | order | an order paid online that is `PAID`, `SHIPPED` or `COMPLETED` has a settled payment with the same money and the same xu |
-| `payment_order` | order | the order of a settled payment exists, was paid online and is not `PENDING`; if it is `CANCELLED`, the payment is refunded in full, money and xu |
-| `return_refund` | order/return, or order/refund id | a return or a goodwill refund that the order lists as refunded has the row of its undo id in `payment_refunds` |
-| `settlement_entry` | payment | a settled payment that is not refunded in full has one `ORDER_SETTLEMENT` of money plus xu plus the platform discount for the seller of the order, and its `COMMISSION` is the stored rate of the goods after the shop discount |
-| `refund_entry` | payment | the refunds of a payment add up to its refunded money and xu; the refunded xu are the share that `undocalc.Share` gives for the refunded value; once the seller was credited, each refund has a `REFUND_DEDUCTION` of its money and an `XU_CLAWBACK` of its xu, and the `COMMISSION_REVERSAL` and `PLATFORM_VOUCHER_CLAWBACK` entries add up to what the refunds in their order give: by the goods of each undo, and all of both when the payment is refunded in full, except for a goodwill refund of an order whose vouchers paid all goods |
-| `cod_share` | order, or order/return | an order that was not paid online and is `COMPLETED` has one `cod_sales` row with its cash, xu and voucher share and, for a sum of xu and voucher above 0, one `COD_PLATFORM_SHARE` of it for the seller; no other order has either; each cash return that the order lists with xu or a voucher share has its `cod_share_reversals` row and, once the share was credited, its `COD_SHARE_REVERSAL` |
-| `payout_entry` | payout | a payout has one debit of its amount, and a rejected one also its reversal |
-
-#### Scenario: Money reconciliation: Consistent books give no item
-- **WHEN** orders were paid with money, with both, with xu only and with a voucher only, refunded in parts before and after the credit, returned and cancelled after payment, and cash-on-delivery orders were completed, returned before and after that and cancelled, all booked through the service, and the check runs
-- **THEN** it finds nothing
-- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestConsistentBooksGiveNoItem`
-
-#### Scenario: Money reconciliation: An order without its money is found
-- **WHEN** a paid order has no settled payment, another has a payment with another amount, and a third has one with another xu amount
-- **THEN** `order_payment` names each of the three orders with both sides
-- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestAnOrderWithoutItsMoneyIsFound`
-
-#### Scenario: Money reconciliation: A payment whose order stayed behind is found
-- **WHEN** a payment settled in the period belongs to an order that is still `PENDING`, to a cancelled order without a full refund, or to an order that does not exist, and none of these orders changed in the period
-- **THEN** `payment_order` names each of them
-- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestAPaymentWhoseOrderStayedBehindIsFound`
-
-#### Scenario: Money reconciliation: A refunded return without a refund is found
-- **WHEN** an order lists a refunded return and `payment_refunds` has no row for it
-- **THEN** `return_refund` names the order and the return
-- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestARefundedReturnWithoutARefundIsFound`
-
-#### Scenario: Money reconciliation: A wrong settlement is found
-- **WHEN** a settled payment has no credit, one with another amount, one for another seller, or a commission that is not its rate
-- **THEN** `settlement_entry` names each payment
-- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestAWrongSettlementIsFound`
-
-#### Scenario: Money reconciliation: A wrong refund booking is found
-- **WHEN** the refunds of a payment do not add up to its refunded money or xu, the parts are not the split of the refunded value, or a refund of a credited payment lacks its deduction, its xu clawback, its commission reversal or its voucher clawback
-- **THEN** `refund_entry` names the payment
-- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestAWrongRefundBookingIsFound`
-
-#### Scenario: Money reconciliation: A wrong payout booking is found
-- **WHEN** a payout has no debit, or a rejected payout has no reversal
-- **THEN** `payout_entry` names the payout
-- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestAWrongPayoutBookingIsFound`
-
-#### Scenario: Money reconciliation: A wrong platform share of a cash order is found
-- **WHEN** a completed cash-on-delivery order has no `cod_sales` row or a wrong share entry, a cancelled one has a share, or a valued return has no reversal row or no reversal entry
-- **THEN** `cod_share` names each order or return
-- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestAWrongPlatformShareOfACashOrderIsFound`
-
-#### Scenario: Money reconciliation: A cash order needs no payment
-- **WHEN** an order with an online method was handed over and completed without a payment, and one with cash on delivery was paid online
-- **THEN** the first is held to `cod_share`, the second to the rules of a paid order
-- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestHowAnOrderWasPaidDecidesTheRules`
-
-#### Scenario: Money reconciliation: The check needs no more than row rights
-- **WHEN** the command runs with a login that can only read and write rows
-- **THEN** it stores what it found
-- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestTheCheckNeedsNoMoreThanRowRights`
-
-#### Scenario: Money reconciliation: Refunds by goods and by value are both right
-- **WHEN** a payment has a goodwill refund, then two returns booked from `UndoDecided`, and one of them lacks 1 dong of its commission reversal
-- **THEN** `refund_entry` names the payment, and finds nothing once the entry is right
-- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestRefundsByGoodsAndByValueAreBothRight`
-
-#### Scenario: Money reconciliation: A goodwill refund without a booking is found
-- **WHEN** an order lists a goodwill refund and `payment_refunds` has no row with its undo id
-- **THEN** `return_refund` names the order and the refund id, and finds nothing once the row exists
-- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestAGoodwillRefundWithoutABookingIsFound`
-
 ### Requirement: Only the payment service reads the money of orders
 
-`OrderService.ListOrderMoney` SHALL answer only a service principal with scope `order.internal.read`, and SHALL carry no buyer and no address. It SHALL list the undos of returns and of goodwill refunds: those paid through the provider with their undo id and value, those in cash with their xu and voucher part.
+`OrderService.ListOrderMoney` SHALL answer only a service principal with scope `order.internal.read`, and SHALL carry no buyer and no address. It SHALL list every undo of an order in the order of their decision, cancels and undos without money included, with all parts, the bearer, the channel, the booking state, the version of the last answer and the state of the money, and the time of the release of the order. An answer of `payment` SHALL bring the order of its undo into the period, and the release of an order SHALL bring that order into the period, both without a change of the order.
 
 #### Scenario: Money reconciliation: Everybody else is refused
 - **WHEN** a visitor, a buyer, an admin and a service without the scope call `ListOrderMoney`
@@ -94,8 +20,9 @@ The nightly comparison of what buyers paid with orders, ledger, xu and payouts: 
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/order_money_test.go` `TestPagingLosesNoOrderWithAnEqualTime`
 
 #### Scenario: Money reconciliation: The answer has the parts that payment compares
-- **WHEN** an order with a shop discount, a platform discount, xu and a decided and an open return is read by its id
-- **THEN** it has its status, method, money, xu, seller and discounts, and only the decided return, with the value of its undo
+
+- **WHEN** an order with a shop discount, a platform discount, xu, a decided and an open return, a goodwill refund and a cancel is read by its id
+- **THEN** it has its status, method, money, xu, seller and discounts, and its three undos with their parts and states, and nothing of the open return
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/order_money_test.go` `TestOrderMoneyHasThePartsThatPaymentCompares`
 
 #### Scenario: Money reconciliation: A return brings its order into the period
@@ -107,6 +34,18 @@ The nightly comparison of what buyers paid with orders, ledger, xu and payouts: 
 - **WHEN** the call has no period and no ids, both, a reversed period, more than 200 ids, or a cursor it did not give out
 - **THEN** it returns `INVALID_ARGUMENT`
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/order_money_test.go` `TestABadPeriodIsRefused`
+
+#### Scenario: Money reconciliation: An answer brings its order into the period
+
+- **WHEN** an undo is answered long after the last change of its order and of its return
+- **THEN** the order is in the period of the answer, once, and `orders.updated_at` is unchanged
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/order_money_test.go` `TestAnAnswerBringsItsOrderIntoThePeriod`
+
+#### Scenario: Money reconciliation: A release brings its order into the period
+
+- **WHEN** a completed order is released long after its last change
+- **THEN** the order is in the period of the release, once, and `orders.updated_at` is unchanged
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/order_money_test.go` `TestAReleaseBringsItsOrderIntoThePeriod`
 
 ### Requirement: A difference counts when two runs saw it
 
@@ -156,3 +95,107 @@ The job SHALL run once a day after 02:30 Vietnam time over the last 3 days. A di
 - **WHEN** a buyer paid an order online, the order falls back to `PENDING` in its database, the command runs, the order is put right, and the command runs again
 - **THEN** the first run lists the order under `payment_order` and the second does not
 - **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestAPaymentWhoseOrderStayedBehindIsFound`; `contexts/payment/payment/internal/app/reconcile_test.go` `TestReconcileRunsWithTheLoginOfTheService`; `contexts/ordering/order/internal/app/rpc_wiring_test.go` `TestRunAnswersTheMoneyOfAPendingOrderToPayment`
+
+### Requirement: The money of an order is compared undo by undo
+
+`payment` SHALL compare the orders, undos and payments that changed in the period, and every item that is still open, by the rules below. The subject of a rule about an undo is `<order>/<undo>`. A payment is settled when it is `PAID`, `PARTIALLY_REFUNDED` or `REFUNDED`. An order counts as paid online when it was paid in the system, whatever its payment method. The value of a payment is its money plus its xu. An order SHALL count as changed when it, one of its returns or one of its undos changed. The check SHALL report and SHALL NOT repair.
+
+| Rule | Subject | Holds when |
+|---|---|---|
+| `order_payment` | order | an order paid online that is `PAID`, `SHIPPED` or `COMPLETED` has a settled payment with the same money and the same xu |
+| `payment_order` | order | the order of a settled payment exists, was paid online and is not `PENDING`; if it is `CANCELLED` and all its undos are BOOKED, the payment is refunded in full, money and xu |
+| `settlement_entry` | order | an order paid online that is not cancelled has one sale in the ledger for its seller, with the money and the xu of its payment, its platform discount, and as commission the rate kept with the sale on the goods after the shop discount |
+| `cod_share` | order | an order that was not paid online and is `COMPLETED` has one `cod_sales` row with its cash, xu and voucher share and, for a sum of xu and voucher above 0, one sale in the ledger of it for the seller; no other order has either |
+| `undo_booking` | undo | each undo of the order is BOOKED in `payment` with the same parts, channel and bearer, and `order` has the version of `payment`; the value before each undo is the sum of the undos before it; `payment` has no undo that the order does not name; and the refunded money and xu of a settled payment are the sums of the undos that gave them back. A cancel that only closed an open payment names no payment |
+| `undo_transfer` | undo | the money of a booked undo through the provider, or its late money, is the amount of its transfer, and the state of the undo is the one of the transfer |
+| `undo_batch` | undo | once the order was credited, which for a cash order is its row in `cod_sales` and not a batch, the batch of the undo has its parts and the commission that follows from the sale, and no batch exists before; an undo borne by AGORA has a compensation of what it cost the seller, or of the goods for a cash parcel that was never credited, and the cash part when its cash is done; when an undo that the seller bears ended the order, the compensations of its goodwill refunds sum to 0 |
+| `order_zero` | order | when the booked undos of a credited order take its whole value and its whole platform voucher, the entries of the seller are exactly what Agora paid him as compensation and did not take back, so 0 without one, and every other account of the order sums to 0 |
+| `ledger_batch` | batch | each batch of the period has an entry, and its entries sum to 0 |
+| `released_order` | order | `order` has written the release of the order exactly when `payment` has it |
+| `payout_entry` | payout | a payout has its batch of its amount, and the batch that returns it exactly when it is rejected |
+
+#### Scenario: Money reconciliation: Consistent books give no item
+
+- **WHEN** orders were paid with money, with both, with xu only and with a voucher only, undone in parts before and after the credit, borne by the seller and by Agora, returned and cancelled after payment, and cash-on-delivery orders were completed, returned before and after that, cancelled and lost, a cash order without xu and voucher had a refund by Agora with its cash done and was then returned as a whole, an unpaid order was cancelled, and another one got its money after the cancel, and the check runs
+- **THEN** it finds nothing
+- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestConsistentBooksGiveNoItem`
+
+#### Scenario: Money reconciliation: An order without its money is found
+- **WHEN** a paid order has no settled payment, another has a payment with another amount, and a third has one with another xu amount
+- **THEN** `order_payment` names each of the three orders with both sides
+- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestAnOrderWithoutItsMoneyIsFound`
+
+#### Scenario: Money reconciliation: A payment whose order stayed behind is found
+- **WHEN** a payment settled in the period belongs to an order that is still `PENDING`, to a cancelled order without a full refund, or to an order that does not exist, and none of these orders changed in the period
+- **THEN** `payment_order` names each of them
+- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestAPaymentWhoseOrderStayedBehindIsFound`, `TestAnOrderWithAWaitingUndoIsNotHeldToAFullRefund`
+
+#### Scenario: Money reconciliation: A wrong settlement is found
+
+- **WHEN** an order that was paid has no sale, one with another amount, one for another seller, or a commission that is not its rate
+- **THEN** `settlement_entry` names each order
+- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestAWrongSettlementIsFound`
+
+#### Scenario: Money reconciliation: A wrong payout booking is found
+
+- **WHEN** a payout has no batch, a rejected payout has no returning batch, or a completed one has one
+- **THEN** `payout_entry` names each payout
+- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestAWrongPayoutBookingIsFound`
+
+#### Scenario: Money reconciliation: A wrong platform share of a cash order is found
+
+- **WHEN** a completed cash-on-delivery order has no `cod_sales` row or a wrong share, or a cancelled one has a share
+- **THEN** `cod_share` names each order
+- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestAWrongPlatformShareOfACashOrderIsFound`
+
+#### Scenario: Money reconciliation: A cash order needs no payment
+- **WHEN** an order with an online method was handed over and completed without a payment, and one with cash on delivery was paid online
+- **THEN** the first is held to `cod_share`, the second to the rules of a paid order
+- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestHowAnOrderWasPaidDecidesTheRules`
+
+#### Scenario: Money reconciliation: The check needs no more than row rights
+- **WHEN** the command runs with a login that can only read and write rows
+- **THEN** it stores what it found
+- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestTheCheckNeedsNoMoreThanRowRights`
+
+#### Scenario: Money reconciliation: An undo that payment does not have is found
+
+- **WHEN** a return, a goodwill refund, a cash return and an unpaid cancel of four orders have no booking, a fifth is refused, a sixth has 1 xu more in `payment` than in `order`, and a seventh was answered with a version that `order` does not have
+- **THEN** `undo_booking` names the seven undos, and finds nothing once each is booked, equal and answered
+- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestAnUndoWithoutItsBookingIsFound`, `TestAnUndoBookedAndAnsweredGivesNoItem`, `TestAnUndoUpdatedInThePeriodBringsItsOrder`
+
+#### Scenario: Money reconciliation: A gap between the undos is found
+
+- **WHEN** the second of three undos of an order is missing in `order`, and an undo of another order exists in `payment` only
+- **THEN** `undo_booking` names the third undo of the first order and the undo of the second
+- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestAGapBetweenTheUndosIsFound`
+
+#### Scenario: Money reconciliation: A wrong transfer is found
+
+- **WHEN** a booked undo has no transfer, one with another amount, or reads PAID while its transfer has failed
+- **THEN** `undo_transfer` names each undo
+- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestAWrongTransferIsFound`
+
+#### Scenario: Money reconciliation: A wrong batch of an undo is found
+
+- **WHEN** an undo of a credited order has no batch, or one with 1 dong too little commission, or an undo borne by AGORA has no compensation, or a cash part before its cash is done, or, on a cash order without xu and voucher, no cash part after it
+- **THEN** `undo_batch` names each undo
+- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestAWrongBatchOfAnUndoIsFound`
+
+#### Scenario: Money reconciliation: A seller who does not end at zero is found
+
+- **WHEN** an order was undone as a whole and its seller has 1 dong of it left, another one has the compensation of a lost parcel, and a third the shipping fee that was not given back
+- **THEN** `order_zero` names the first order only
+- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestASellerWhoDoesNotEndAtZeroIsFound`
+
+#### Scenario: Money reconciliation: A batch that does not balance is found
+
+- **WHEN** a batch of the period has entries that do not sum to 0, and another has no entry
+- **THEN** `ledger_batch` names both
+- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestAnUnbalancedBatchIsFound`
+
+#### Scenario: Money reconciliation: A release on one side is found
+
+- **WHEN** an order is released in `order` only, and another in `payment` only
+- **THEN** `released_order` names both
+- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestAReleaseOnOneSideIsFound`

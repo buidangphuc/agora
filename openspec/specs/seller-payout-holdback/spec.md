@@ -26,16 +26,16 @@ withdrawable money; a refund of a released sale SHALL reduce the withdrawable am
 
 ### Requirement: A bank payout request is one store transaction
 
-`RequestPayout` SHALL take the per-seller lock, check the balance and the hold, append the `PAYOUT` ledger debit and insert the `payout_requests` row in one database transaction. A failure at any step SHALL roll the whole transaction back: no ledger entry and no payout request remain. The service SHALL NOT write a compensating `REJECTED` ledger row; the compensation path that reversed a debit after a failed payout insert is removed.
+`RequestPayout` SHALL take the per-seller lock, check the balance and the hold, insert the `payout_requests` row and write the batch `payout:<payout_id>`, which takes the amount from the wallet, in one database transaction. A failure at any step SHALL roll the whole transaction back: no batch and no payout request remain.
 
 #### Scenario: A failed payout row insert leaves no debit and no compensating row
-- **WHEN** the payout-request insert step of `RequestPayout` fails after the ledger debit statement ran
-- **THEN** the call returns an error, the seller's ledger has 0 `PAYOUT` entries (no debit, no `REJECTED` reversal) and `payout_requests` has 0 rows for the seller
+- **WHEN** the payout-request insert step of `RequestPayout` or the write of the batch fails
+- **THEN** the call returns an error, the seller's ledger has 0 `PAYOUT` entries (no debit, no return) and `payout_requests` has 0 rows for the seller
 - **VERIFIED BY**: `payment` `internal/store` `TestRequestPayoutTxRollsBackDebitWhenInsertFails` (Postgres integration)
 
 #### Scenario: A successful request writes the debit and the row together
 - **WHEN** a VERIFIED seller with 500000 withdrawable requests a bank payout of 200000
-- **THEN** the ledger has exactly one PENDING `PAYOUT` entry of -200000, `payout_requests` has one PENDING row of 200000 linked to it by `ledger_entry_id`, and the balance is 300000
+- **THEN** the ledger has exactly one PENDING `PAYOUT` entry of -200000, `payout_requests` has one PENDING row of 200000 whose id is the reference of the entry, and the balance is 300000
 - **VERIFIED BY**: `payment` `internal/payment` `TestService_RequestPayout`
 
 #### Scenario: A refused payout writes nothing
@@ -89,16 +89,16 @@ withdrawable money; a refund of a released sale SHALL reduce the withdrawable am
 
 ### Requirement: An administrator or service resolves a pending payout
 
-`PaymentService.ResolvePayout(payout_id, outcome, reason)` SHALL accept only a principal of type user holding `payout.decide` or a SERVICE principal holding scope `payment:write`; a seller or buyer principal SHALL get `PERMISSION_DENIED` and no principal `UNAUTHENTICATED`. `outcome` SHALL be COMPLETED or REJECTED (any other value is `INVALID_ARGUMENT`); `reason` is at most 200 characters and SHALL NOT be blank for REJECTED (`INVALID_ARGUMENT` before the audit write), because the seller reads it. Only a PENDING payout SHALL be resolvable (PROCESSING, and a payout resolved with the other outcome, is `FAILED_PRECONDITION`); an unknown payout SHALL be `NOT_FOUND`. Resolving in one transaction under the seller lock SHALL set the payout row status, record the reason and the resolve time, and move the payout's `PAYOUT` ledger entry out of PENDING: COMPLETED sets the entry COMPLETED; REJECTED sets the entry REJECTED and appends one positive `PAYOUT` entry with status REJECTED and reference `payout-reject:<payout_id>` of the full amount, so the balance is restored. A second resolve with the same outcome SHALL be a no-op success returning the resolved payout with `already_resolved` true and writing nothing to the payout or the ledger; the first resolver and reason are kept. The resolve that moves the payout SHALL answer `already_resolved` false. The REJECTED path SHALL move exactly one PENDING `PAYOUT` entry linked to the payout and SHALL refuse with `FAILED_PRECONDITION`, writing nothing, when no such entry exists. The resolve SHALL run through the audit gate as the staff refund does, recording an audit event with the outcome, and the payout row SHALL store the resolver's fingerprint (never the raw principal id). A refusal because the payout is not PENDING SHALL carry `ErrorInfo` reason `PAYOUT_NOT_PENDING`. The answer SHALL mask the account number of the resolved payout. `ListPayoutHistory` SHALL return `resolution_reason` and `resolved_at` of a resolved payout. The gateway routes the RPC for `payout.decide` (see `edge-route-policy`).
+`PaymentService.ResolvePayout(payout_id, outcome, reason)` SHALL accept only a principal of type user holding `payout.decide` or a SERVICE principal holding scope `payment:write`; a seller or buyer principal SHALL get `PERMISSION_DENIED` and no principal `UNAUTHENTICATED`. `outcome` SHALL be COMPLETED or REJECTED (any other value is `INVALID_ARGUMENT`); `reason` is at most 200 characters and SHALL NOT be blank for REJECTED (`INVALID_ARGUMENT` before the audit write), because the seller reads it. Only a PENDING payout SHALL be resolvable (PROCESSING, and a payout resolved with the other outcome, is `FAILED_PRECONDITION`); an unknown payout SHALL be `NOT_FOUND`. Resolving in one transaction under the seller lock SHALL set the payout row status, record the reason and the resolve time, and for REJECTED write the batch `payout:<payout_id>:back` of the full amount, so the balance is restored. A second resolve with the same outcome SHALL be a no-op success returning the resolved payout with `already_resolved` true and writing nothing to the payout or the ledger; the first resolver and reason are kept. The resolve that moves the payout SHALL answer `already_resolved` false. The REJECTED path SHALL refuse with `FAILED_PRECONDITION`, writing nothing, when the batch `payout:<payout_id>` of the request does not exist. The resolve SHALL run through the audit gate as the staff refund does, recording an audit event with the outcome, and the payout row SHALL store the resolver's fingerprint (never the raw principal id). A refusal because the payout is not PENDING SHALL carry `ErrorInfo` reason `PAYOUT_NOT_PENDING`. The answer SHALL mask the account number of the resolved payout. `ListPayoutHistory` SHALL return `resolution_reason` and `resolved_at` of a resolved payout. The gateway routes the RPC for `payout.decide` (see `edge-route-policy`).
 
 #### Scenario: Completing a payout moves the row and the ledger entry out of PENDING
 - **WHEN** a member with `payout.decide` resolves a PENDING payout of 200000 with outcome COMPLETED
-- **THEN** the payout reads COMPLETED, its `PAYOUT` ledger entry reads COMPLETED, the balance is unchanged and `GetPayoutObligations.pending_payouts` for the seller drops by 1
+- **THEN** the payout reads COMPLETED, its `PAYOUT` line reads COMPLETED, the balance is unchanged and `GetPayoutObligations.pending_payouts` for the seller drops by 1
 - **VERIFIED BY**: `payment` `internal/store` `TestResolvePayoutCompletedMovesRowAndLedgerEntry`
 
 #### Scenario: Rejecting a payout returns the amount in the same transaction
 - **WHEN** a service principal resolves a PENDING payout of 200000 with outcome REJECTED and a reason
-- **THEN** the payout reads REJECTED, the original `PAYOUT` entry reads REJECTED, exactly one `PAYOUT` entry of +200000 with status REJECTED and reference `payout-reject:<payout_id>` exists, and the balance is back to its value before the request
+- **THEN** the payout reads REJECTED, its `PAYOUT` line reads REJECTED, exactly one line of +200000 with status REJECTED and the payout as its reference exists, and the balance is back to its value before the request
 - **VERIFIED BY**: `payment` `internal/store` `TestResolvePayoutRejectedReturnsAmountAtomically`
 
 #### Scenario: A failure while returning the amount leaves the payout PENDING
@@ -147,7 +147,7 @@ withdrawable money; a refund of a released sale SHALL reduce the withdrawable am
 - **VERIFIED BY**: `payment` `internal/store` `TestResolvePayoutProcessingIsRefused`
 
 #### Scenario: Rejecting a payout without a pending ledger entry is refused
-- **WHEN** a PENDING payout whose `ledger_entry_id` is empty or points at no PENDING `PAYOUT` entry is resolved REJECTED
+- **WHEN** a PENDING payout whose batch `payout:<payout_id>` does not exist is resolved REJECTED
 - **THEN** the call fails with `FAILED_PRECONDITION`, no reversal entry exists and the payout still reads PENDING
 - **VERIFIED BY**: `payment` `internal/store` `TestResolvePayoutRejectedWithoutPendingEntryIsRefused`
 
@@ -260,7 +260,7 @@ withdrawable money; a refund of a released sale SHALL reduce the withdrawable am
 
 ### Requirement: Proceeds are held until the order can no longer be returned
 
-The withdrawable amount SHALL be `max(0, balance - held)`. `balance` SHALL be the ledger sum. `held` SHALL be the sum over the `ORDER_SETTLEMENT` and `COD_PLATFORM_SHARE` credits of the seller whose order has no stored `OrderReturnsClosed`, each net of the deductions, commissions, reversals and clawbacks of its order and never below 0. `RequestPayout` SHALL refuse an amount above the withdrawable amount and write nothing, decided in the transaction and under the seller lock that write the payout. No setting SHALL shorten or switch off the hold. The release SHALL be stored by order id, also when no credit of the order exists yet, and a repeated event SHALL change nothing.
+The withdrawable amount SHALL be `max(0, balance - held)`. `balance` SHALL be the ledger sum. `held` SHALL be, for each order without a stored `OrderReturnsClosed`, the sum of all entries of the seller for that order, never below 0 for one order, and then the sum over the orders. It SHALL NOT depend on the kind of an entry, so a compensation is held like a sale, and the debt of one order SHALL NOT free the held money of another. Payouts and plan fees belong to no order and SHALL NOT count. `RequestPayout` SHALL refuse an amount above the withdrawable amount and write nothing, decided in the transaction and under the seller lock that write the payout. No setting SHALL shorten or switch off the hold. The release SHALL be stored by order id, also when no credit of the order exists yet, and a repeated event SHALL change nothing.
 
 #### Scenario: Payout hold: An order on its way or in its window adds nothing
 - **WHEN** a seller has one paid order, one shipped order and one completed order without `OrderReturnsClosed`, and asks for a payout of 1
@@ -296,6 +296,18 @@ The withdrawable amount SHALL be `max(0, balance - held)`. `balance` SHALL be th
 - **WHEN** a buyer pays an order of a new seller, the seller asks for a payout, the order is shipped, completed and its window ends
 - **THEN** the first request is refused as held, and a request after the window is accepted
 - **VERIFIED BY**: `e2e/tests/e2e/features/seller/payout_hold.feature` `Payout hold: From the sale to the payout`
+
+#### Scenario: Payout hold: Any kind of entry of an open order is held
+
+- **WHEN** a batch of every kind that belongs to an order is written for an order that is not released, and then `OrderReturnsClosed` of it arrives
+- **THEN** the whole sum of the order is held before the event and withdrawable after it
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/holdback_test.go` `TestAnyKindOfEntryOfAnOpenOrderIsHeld`
+
+#### Scenario: Payout hold: The debt of one order frees nothing
+
+- **WHEN** a seller has a held sale of 500000 and another order that stands at -5000
+- **THEN** 500000 are held, the balance is 495000 and nothing can be withdrawn
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/holdback_test.go` `TestTheDebtOfOneOrderFreesNothing`
 
 ### Requirement: A payout refusal says why without amounts
 

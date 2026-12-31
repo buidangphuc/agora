@@ -53,7 +53,7 @@ The money part of an undo with channel SELLER_CASH SHALL start in SELLER_OWES, o
 
 ### Requirement: Open cash keeps the money of the order and the right to dispute
 
-While an undo of an order is in SELLER_OWES, SELLER_SAYS_PAID or SELLER_OWES_RULED, `order` SHALL NOT write `OrderReturnsClosed` for it. The buyer SHALL be able to dispute the return from 3 days after the approval in SELLER_OWES, and for 7 days after the report in SELLER_SAYS_PAID.
+While an undo of an order is in SELLER_OWES, SELLER_SAYS_PAID or SELLER_OWES_RULED, `order` SHALL NOT write `OrderReturnsClosed` for it while the order is COMPLETED. A CANCELLED order is released without regard to it (`order-receipt-completion`). The buyer SHALL be able to dispute the return from 3 days after the approval in SELLER_OWES, and for 7 days after the report in SELLER_SAYS_PAID.
 
 #### Scenario: Cash refund: A silent seller can be disputed and is not paid out
 

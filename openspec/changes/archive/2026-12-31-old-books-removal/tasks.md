@@ -26,5 +26,5 @@ Needs `transfer-answers` and `order-reads-answers`, merged. One after another.
 
 - [x] 5.1 `make check` of `payment`, `order`, `gateway`, `identity` and `referral` with no skipped test; `go test ./contracts/... ./packages/go/...`; `npm run check` in the apps
 - [x] 5.2 `PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
-- [ ] 5.3 A review of the merged branch by lens, with a second reader who tries to refute each finding (lesson of wave 2)
+- [x] 5.3 A review of the merged branch by lens, with a second reader who tries to refute each finding (lesson of wave 2)
 - [ ] 5.4 After the merge, on `dev`, with the data of `order` and `payment` reset: `payment/{undo_answers,plp_settlement_credit,plp_refund_deduction,psc_commission,cumulative_refunds,provider_refund,cod_platform_share,xu_refunds,xu_settlement,admin_refund_audit}`, `order/{goodwill_refund,direct_refund,cash_refund,cod_refund_claims,return_refund_settlement,dispute_refund,banned_seller_orders}`, `seller/{payout_hold,return_refund_ui,seller_plans}`, `admin/{payout_queue,finance_team}`, `referral/referral_reward`, `frontend/account_privacy_ui`
