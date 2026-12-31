@@ -144,6 +144,36 @@ describe("/notifications", () => {
     expect(rows[1]).toHaveTextContent("Sản phẩm gone");
   });
 
+  it("writes the words of a coded notice", async () => {
+    vi.mocked(listNotifications).mockResolvedValue({
+      notifications: [
+        {
+          ...note(1, NotificationType.CHAT),
+          title: "",
+          body: "",
+          code: "CHAT_MESSAGE_RECIPIENT",
+          params: { senderName: "Shop An", messageExcerpt: "Còn hàng không?" },
+        },
+        {
+          ...note(2, NotificationType.SYSTEM),
+          title: "",
+          body: "",
+          code: "LISTING_APPROVED_SELLER",
+          params: { listingTitle: "Áo thun" },
+        },
+      ],
+      totalUnread: 0,
+    });
+    render(await NotificationsPage({}));
+    const items = screen.getAllByTestId("notification-item");
+    expect(items[0]).toHaveTextContent("Tin nhắn mới từ Shop An");
+    expect(items[0]).toHaveTextContent("Còn hàng không?");
+    expect(items[1]).toHaveTextContent("Sản phẩm đã được duyệt");
+    expect(items[1]).toHaveTextContent(
+      'Sản phẩm "Áo thun" đã được duyệt và đang bán.',
+    );
+  });
+
   it("selects the tab from ?tab= and lists only that group", async () => {
     render(
       await NotificationsPage({
