@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { confirmCashReceived, createReturnRequest } from "@/lib/gateway/orders";
 import {
+  ReturnKind,
   ReturnReason,
   ReturnStatus,
   UndoMoneyState,
@@ -63,6 +64,7 @@ describe("createReturnRequestAction", () => {
       id: "r1",
       orderId: "o1",
       reason: "hỏng",
+      kind: ReturnKind.GOODS as const,
       refundAmount: 1000,
       status: ReturnStatus.PENDING,
       statusText: "Chờ duyệt",

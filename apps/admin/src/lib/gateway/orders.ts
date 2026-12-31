@@ -2,9 +2,11 @@ import "server-only";
 
 import { Timestamp } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
+import { errorMetadata, errorReason } from "@fe-platform/contract/errors";
 import {
   OrderStatus,
   type ReturnDecision,
+  ReturnKind,
   ReturnStatus,
   type SagaStepKind,
   type SagaStepStatus,
@@ -27,6 +29,7 @@ import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
 
 const TIMEOUT_MS = 5000;
+const REFUND_TIMEOUT_MS = 10_000;
 const PAGE_SIZE = 20;
 const CALL = { timeoutMs: TIMEOUT_MS };
 
@@ -57,6 +60,7 @@ export interface StaffReturnRow {
   buyerId: string;
   sellerId: string;
   reason: string;
+  kind: ViewOrderReturn["kind"];
   refundAmount: number;
   status: ReturnStatus;
   createdAt: string;
@@ -175,6 +179,7 @@ export function listStaffReturns(filters: ReturnListFilters, cursor: string) {
                 buyerId: r.buyerId,
                 sellerId: r.sellerId,
                 reason: r.reason,
+                kind: r.kind || ReturnKind.GOODS,
                 refundAmount: Number(r.refundAmount),
                 status: r.status,
                 createdAt: isoTs(r.createdAt),
@@ -283,4 +288,83 @@ export function closeCashClaim(returnId: string, note: string) {
     await order.closeCashClaim({ returnId, note }, CALL);
     return { status: "ok" as const };
   });
+}
+
+export type GoodwillRefundResult =
+  | { status: "above_rest"; goodsLeft: number; shippingLeft: number }
+  | {
+      status:
+        | "ok"
+        | "cancel_instead"
+        | "not_refundable"
+        | "id_taken"
+        | "bearer"
+        | "refused"
+        | "invalid"
+        | "not_found"
+        | "unauthenticated"
+        | "forbidden"
+        | "unavailable"
+        | "unknown";
+    };
+
+function goodwillFailure(err: unknown): GoodwillRefundResult {
+  switch (errorReason(err, "order")) {
+    case "REFUND_ABOVE_REST": {
+      const left = errorMetadata(err, "order");
+      return {
+        status: "above_rest",
+        goodsLeft: Number(left.goods_left) || 0,
+        shippingLeft: Number(left.shipping_left) || 0,
+      };
+    }
+    case "CANCEL_ORDER_INSTEAD":
+      return { status: "cancel_instead" };
+    case "ORDER_NOT_REFUNDABLE":
+      return { status: "not_refundable" };
+    case "REFUND_ID_TAKEN":
+      return { status: "id_taken" };
+    case "BEARER_NOT_AVAILABLE":
+      return { status: "bearer" };
+  }
+  switch (err instanceof ConnectError ? err.code : undefined) {
+    case Code.FailedPrecondition:
+      return { status: "refused" };
+    case Code.InvalidArgument:
+      return { status: "invalid" };
+    case Code.NotFound:
+      return { status: "not_found" };
+    case Code.Unauthenticated:
+      return { status: "unauthenticated" };
+    case Code.PermissionDenied:
+      return { status: "forbidden" };
+    case Code.Unavailable:
+      return { status: "unavailable" };
+    default:
+      return { status: "unknown" };
+  }
+}
+
+export async function createGoodwillRefund(
+  orderId: string,
+  refundId: string,
+  goods: number,
+  shipping: number,
+  note: string,
+): Promise<GoodwillRefundResult> {
+  try {
+    await makeClients(getToken()).order.createGoodwillRefund(
+      {
+        orderId,
+        refundId,
+        goodsAmount: BigInt(goods),
+        shippingAmount: BigInt(shipping),
+        note,
+      },
+      { timeoutMs: REFUND_TIMEOUT_MS },
+    );
+    return { status: "ok" };
+  } catch (err) {
+    return goodwillFailure(err);
+  }
 }

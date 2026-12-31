@@ -134,7 +134,7 @@ function ItemsPanel({ order }: { order: ViewOrder }) {
             ? [
                 {
                   key: "directRefund",
-                  label: "Đã hoàn trực tiếp",
+                  label: "Đã hoàn thiện chí",
                   children: (
                     <PriceTag price={order.directRefundedAmount} size="sm" />
                   ),
@@ -292,7 +292,7 @@ export function OrderDetailView({
         {order.directRefundedAmount ? (
           <Alert
             type="warning"
-            description={`Người mua đã được hoàn trực tiếp ${formatPrice(order.directRefundedAmount)}. Kiểm tra trước khi gửi hàng.`}
+            description={`Bạn hoặc Agora đã hoàn ${formatPrice(order.directRefundedAmount)} cho đơn này. Kiểm tra trước khi gửi hàng.`}
           />
         ) : null}
         {cancelled ? (

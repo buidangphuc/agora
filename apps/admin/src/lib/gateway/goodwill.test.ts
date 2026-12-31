@@ -27,9 +27,7 @@ const fails = (
     "raw upstream",
     code,
     undefined,
-    reason
-      ? [new ErrorInfo({ reason, domain: "order", metadata })]
-      : undefined,
+    reason ? [new ErrorInfo({ reason, domain: "order", metadata })] : undefined,
   );
 
 const ask = () => createGoodwillRefund("o-1", "id-1", 10, 20, "n");

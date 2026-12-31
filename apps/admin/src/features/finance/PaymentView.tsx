@@ -11,7 +11,7 @@ import type {
   PaymentRefundRow,
 } from "@/lib/gateway/payments";
 
-import { RefundPaymentForm } from "./RefundPaymentForm";
+import { GoodwillRefundForm } from "./GoodwillRefundForm";
 
 const columns: TableColumn<PaymentRefundRow>[] = [
   { key: "source", title: "Nguồn", render: (r) => r.sourceText },
@@ -100,11 +100,7 @@ export function PaymentView({
   return (
     <div className="space-y-4">
       {canRefund && payment.refundable && payment.remainder > 0 ? (
-        <RefundPaymentForm
-          key={payment.id}
-          paymentId={payment.id}
-          remainder={payment.remainder}
-        />
+        <GoodwillRefundForm key={payment.id} orderId={payment.orderId} />
       ) : null}
       <Card>
         <Descriptions

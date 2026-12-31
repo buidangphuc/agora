@@ -10,6 +10,7 @@ import { isOpenDispute } from "@/features/dispute/domain/allowedActions";
 import type { ViewDispute } from "@/lib/gateway/disputes";
 import type { ViewOrderReturn } from "@/lib/gateway/orders";
 import { ReturnStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { getReturnReasonText } from "@fe-platform/contract/views/orders";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
@@ -87,7 +88,11 @@ export function ReturnRequestSection({
               }
               column={1}
               items={[
-                { key: "reason", label: "Lý do", children: ret.reason },
+                {
+                  key: "reason",
+                  label: "Lý do",
+                  children: getReturnReasonText(ret),
+                },
                 {
                   key: "amount",
                   label: "Số tiền hoàn",

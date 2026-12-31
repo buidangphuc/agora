@@ -260,6 +260,14 @@ export function getReturnKindText(kind: ViewOrderReturn["kind"]): string {
     : "Chưa xác định";
 }
 
+export function getReturnReasonText(
+  r: Pick<ViewOrderReturn, "kind" | "reason">,
+): string {
+  return r.kind === ReturnKind.REFUND_ONLY
+    ? getReturnKindText(r.kind)
+    : r.reason;
+}
+
 export type CashState = Exclude<
   UndoMoneyState,
   | UndoMoneyState.UNSPECIFIED

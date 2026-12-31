@@ -17,6 +17,7 @@ import {
 } from "./domain/orderFilters";
 import {
   canCloseCash,
+  getReturnReasonText,
   getReturnStatusText,
   returnDecisions,
   staffCashText,
@@ -99,7 +100,11 @@ export function ReturnQueueView({
                   );
                 },
               },
-              { key: "reason", title: "Lý do", render: (r) => r.reason },
+              {
+                key: "reason",
+                title: "Lý do",
+                render: (r) => getReturnReasonText(r),
+              },
               {
                 key: "amount",
                 title: "Số tiền",

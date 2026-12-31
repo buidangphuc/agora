@@ -12,10 +12,10 @@ import { formatPrice } from "@/components/ui/format";
 
 import {
   REFUND_REASON_MAX,
-  isRefundAmount,
+  isRefundPart,
   refundReasonError,
 } from "./domain/financeParams";
-import { refundPaymentAction } from "./paymentActions";
+import { createGoodwillRefundAction } from "./goodwillActions";
 
 const fieldClass =
   "w-full rounded-md border border-border-strong bg-surface-card px-3 py-1.5 text-sm text-text-primary";
@@ -23,32 +23,35 @@ const fieldClass =
 const NO_ANSWER =
   "Chưa nhận được kết quả. Vui lòng thử lại ngay trên biểu mẫu này để không hoàn tiền hai lần. Nếu đã đóng, hãy tải lại trang và kiểm tra các lần hoàn tiền trước.";
 
-export function RefundPaymentForm({
-  paymentId,
-  remainder,
-}: {
-  paymentId: string;
-  remainder: number;
-}) {
+const AMOUNTS = [
+  ["goods", "Tiền hàng (đồng)"],
+  ["shipping", "Phí vận chuyển (đồng)"],
+] as const;
+
+const amountOf = (text: string) =>
+  /^\d+$/.test(text.trim()) ? Number(text.trim()) : Number.NaN;
+
+export function GoodwillRefundForm({ orderId }: { orderId: string }) {
   const [refundId, setRefundId] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
-  const [amount, setAmount] = useState("");
-  const [reason, setReason] = useState("");
+  const [amounts, setAmounts] = useState({ goods: "0", shipping: "0" });
+  const [note, setNote] = useState("");
   const [amountError, setAmountError] = useState("");
-  const [reasonError, setReasonError] = useState("");
+  const [noteError, setNoteError] = useState("");
   const [error, setError] = useState("");
   const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
-  const id = `refund-payment-${paymentId}`;
-  const value = /^\d+$/.test(amount.trim()) ? Number(amount.trim()) : 0;
+  const id = `goodwill-refund-${orderId}`;
+  const goods = amountOf(amounts.goods);
+  const shipping = amountOf(amounts.shipping);
 
   function open() {
     setRefundId(globalThis.crypto.randomUUID());
     setConfirming(false);
-    setAmount("");
-    setReason("");
+    setAmounts({ goods: "0", shipping: "0" });
+    setNote("");
     setAmountError("");
-    setReasonError("");
+    setNoteError("");
     setError("");
   }
 
@@ -57,14 +60,15 @@ export function RefundPaymentForm({
   }
 
   function review() {
-    const wrongAmount =
-      isRefundAmount(value) && value <= remainder
-        ? ""
-        : `Số tiền là số đồng nguyên từ ${formatPrice(1)} đến ${formatPrice(remainder)}.`;
-    const wrongReason = refundReasonError(reason) ?? "";
+    const wrongAmount = !(isRefundPart(goods) && isRefundPart(shipping))
+      ? "Số tiền là số đồng nguyên, từ 0 trở lên."
+      : goods + shipping === 0
+        ? "Nhập tiền hàng hoặc phí vận chuyển cần hoàn."
+        : "";
+    const wrongNote = refundReasonError(note) ?? "";
     setAmountError(wrongAmount);
-    setReasonError(wrongReason);
-    if (!wrongAmount && !wrongReason) {
+    setNoteError(wrongNote);
+    if (!wrongAmount && !wrongNote) {
       setError("");
       setConfirming(true);
     }
@@ -74,7 +78,7 @@ export function RefundPaymentForm({
     if (pending || refundId === null) return;
     setError("");
     const result = await run(() =>
-      refundPaymentAction(paymentId, refundId, value, reason),
+      createGoodwillRefundAction(orderId, refundId, goods, shipping, note),
     );
     if (!result.ok) {
       setError(NO_ANSWER);
@@ -97,8 +101,8 @@ export function RefundPaymentForm({
         isOpen={refundId !== null}
         onClose={close}
         size="sm"
-        title="Hoàn tiền thanh toán"
-        description={`Còn hoàn được tối đa ${formatPrice(remainder)}.`}
+        title="Hoàn tiền thiện chí"
+        description="Tiền hoàn do người bán chịu."
         footer={
           confirming ? (
             <>
@@ -126,52 +130,55 @@ export function RefundPaymentForm({
         <div className="space-y-3">
           {confirming ? (
             <p>
-              Hoàn <strong>{formatPrice(value)}</strong> cho người mua? Thao tác
-              không hoàn tác được.
+              Hoàn <strong>{formatPrice(goods)}</strong> tiền hàng và{" "}
+              <strong>{formatPrice(shipping)}</strong> phí vận chuyển cho người
+              mua? Thao tác không hoàn tác được.
             </p>
           ) : (
             <>
+              {AMOUNTS.map(([key, label]) => (
+                <div key={key} className="flex flex-col gap-1">
+                  <label htmlFor={`${id}-${key}`} className="text-xs">
+                    {label}
+                  </label>
+                  <input
+                    id={`${id}-${key}`}
+                    inputMode="numeric"
+                    value={amounts[key]}
+                    required
+                    aria-invalid={amountError ? true : undefined}
+                    aria-describedby={
+                      amountError ? `${id}-amount-error` : undefined
+                    }
+                    onChange={(e) =>
+                      setAmounts({ ...amounts, [key]: e.target.value })
+                    }
+                    className={fieldClass}
+                  />
+                </div>
+              ))}
+              {amountError ? (
+                <p id={`${id}-amount-error`} className="text-sm text-danger">
+                  {amountError}
+                </p>
+              ) : null}
               <div className="flex flex-col gap-1">
-                <label htmlFor={`${id}-amount`} className="text-xs">
-                  Số tiền (đồng)
-                </label>
-                <input
-                  id={`${id}-amount`}
-                  inputMode="numeric"
-                  value={amount}
-                  required
-                  aria-invalid={amountError ? true : undefined}
-                  aria-describedby={
-                    amountError ? `${id}-amount-error` : undefined
-                  }
-                  onChange={(e) => setAmount(e.target.value)}
-                  className={fieldClass}
-                />
-                {amountError ? (
-                  <p id={`${id}-amount-error`} className="text-sm text-danger">
-                    {amountError}
-                  </p>
-                ) : null}
-              </div>
-              <div className="flex flex-col gap-1">
-                <label htmlFor={`${id}-reason`} className="text-xs">
+                <label htmlFor={`${id}-note`} className="text-xs">
                   Lý do
                 </label>
                 <textarea
-                  id={`${id}-reason`}
-                  value={reason}
+                  id={`${id}-note`}
+                  value={note}
                   maxLength={REFUND_REASON_MAX}
                   required
-                  aria-invalid={reasonError ? true : undefined}
-                  aria-describedby={
-                    reasonError ? `${id}-reason-error` : undefined
-                  }
-                  onChange={(e) => setReason(e.target.value)}
+                  aria-invalid={noteError ? true : undefined}
+                  aria-describedby={noteError ? `${id}-note-error` : undefined}
+                  onChange={(e) => setNote(e.target.value)}
                   className={fieldClass}
                 />
-                {reasonError ? (
-                  <p id={`${id}-reason-error`} className="text-sm text-danger">
-                    {reasonError}
+                {noteError ? (
+                  <p id={`${id}-note-error`} className="text-sm text-danger">
+                    {noteError}
                   </p>
                 ) : null}
               </div>

@@ -136,9 +136,9 @@ describe("the page of one order", () => {
         ),
       });
       await open();
-      expect(
-        screen.queryByRole("button", { name: "Hoàn tiền" }) !== null,
-      ).toBe(offered);
+      expect(screen.queryByRole("button", { name: "Hoàn tiền" }) !== null).toBe(
+        offered,
+      );
     },
   );
 
@@ -153,6 +153,7 @@ describe("the page of one order", () => {
       order: mapOrder(
         new Order({
           id: "o-1",
+          buyerId: "u-1",
           status: OrderStatus.COMPLETED,
           directRefundedAmount: 20000n,
         }),

@@ -1,5 +1,6 @@
 import { createDisputeAction } from "@/features/dispute/actions";
 import type { ViewDispute } from "@/lib/gateway/disputes";
+import type { ViewOrderReturn } from "@/lib/gateway/orders";
 import { setupUser } from "@/test/user";
 import {
   ReturnKind,
@@ -37,7 +38,7 @@ const pendingReturn = {
   id: "r1",
   orderId: "o1",
   reason: "hỏng",
-  kind: ReturnKind.GOODS,
+  kind: ReturnKind.GOODS as ViewOrderReturn["kind"],
   refundAmount: 50000,
   status: ReturnStatus.PENDING,
   statusText: "Chờ duyệt",

@@ -2,6 +2,7 @@ import { setupUser } from "@/test/user";
 import {
   CancelReason,
   OrderStatus,
+  ReturnKind,
   ReturnStatus,
   UndoMoneyState,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
@@ -483,6 +484,7 @@ describe("OrderDetailView lifecycle", () => {
               id: "r1",
               orderId: "o1",
               reason: "lỗi",
+              kind: ReturnKind.GOODS as const,
               refundAmount: 1000,
               status,
               statusText: "x",

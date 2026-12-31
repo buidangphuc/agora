@@ -1,4 +1,7 @@
-import { UndoMoneyState } from "@fe-platform/contract/platform/order/v1/order_pb";
+import {
+  ReturnKind,
+  UndoMoneyState,
+} from "@fe-platform/contract/platform/order/v1/order_pb";
 import { render, screen, waitFor } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -258,6 +261,7 @@ describe("OrderActions return", () => {
         id: "r1",
         orderId: "o1",
         reason: "x",
+        kind: ReturnKind.GOODS as const,
         refundAmount: 50000,
         status: 1,
         statusText: "Chờ duyệt",

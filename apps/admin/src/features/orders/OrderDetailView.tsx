@@ -10,6 +10,7 @@ import { Link } from "@fe-platform/ui/adapters/Link";
 import { formatPrice } from "@/components/ui/format";
 import { customerHref } from "@/domain/customer";
 import { formatNumericDate } from "@/domain/dateTime";
+import { GoodwillRefundForm } from "@/features/finance/GoodwillRefundForm";
 import { paymentsHref } from "@/features/finance/domain/financeParams";
 import type { OrderSagaStep } from "@/lib/gateway/orders";
 
@@ -19,7 +20,12 @@ import {
   SAGA_STEP_TITLES,
   orderStatusLabel,
 } from "./domain/orderLabels";
-import { isCancelled, orderMoves } from "./domain/orderRules";
+import {
+  getReturnReasonText,
+  isCancelled,
+  orderMoves,
+  takesGoodwillRefund,
+} from "./domain/orderRules";
 
 export type Section<T> = T | "unavailable";
 
@@ -42,6 +48,7 @@ export function OrderDetailView({
   returns,
   canEdit,
   canForceCancel,
+  canRefund,
   linkPayment,
 }: {
   order: ViewOrder;
@@ -50,6 +57,7 @@ export function OrderDetailView({
   returns: Section<ViewOrderReturn[]> | null;
   canEdit: boolean;
   canForceCancel: boolean;
+  canRefund: boolean;
   linkPayment: boolean;
 }) {
   const { status } = order;
@@ -68,6 +76,9 @@ export function OrderDetailView({
           canComplete={canEdit && moves.complete}
           canCancel={canForceCancel && moves.cancel}
         />
+      ) : null}
+      {canRefund && takesGoodwillRefund(status, order.paidAt) ? (
+        <GoodwillRefundForm key={order.id} orderId={order.id} />
       ) : null}
       {linkPayment ? (
         <Link
@@ -133,7 +144,7 @@ export function OrderDetailView({
             },
             {
               key: "refunded",
-              label: "Đã hoàn trực tiếp",
+              label: "Đã hoàn thiện chí",
               children: formatPrice(order.directRefundedAmount ?? 0),
             },
             {
@@ -209,7 +220,8 @@ export function OrderDetailView({
             <ul className="space-y-1 text-sm">
               {returns.map((r) => (
                 <li key={r.id}>
-                  {r.statusText} · {formatPrice(r.refundAmount)} · {r.reason}
+                  {r.statusText} · {formatPrice(r.refundAmount)} ·{" "}
+                  {getReturnReasonText(r)}
                 </li>
               ))}
             </ul>
