@@ -13,6 +13,8 @@ import { changePasswordAction } from "@/features/auth/changePasswordActions";
 import { createCampaignAction } from "@/features/campaigns/actions";
 import { deleteVoucherAction } from "@/features/vouchers/actions";
 
+import { createGoodwillRefundAction } from "@/features/finance/goodwillActions";
+
 import { resolveCodFlagAction } from "./codFlagActions";
 import { reviewKycAction } from "./kycActions";
 import { completePayoutAction } from "./payoutActions";
@@ -30,6 +32,7 @@ vi.mock("@/lib/gateway/session", () => ({
     id: "a1",
     name: "root",
     scopes: [
+      "payment.refund",
       "payout.decide",
       "refund.decide",
       "cod_flag.decide",
@@ -86,6 +89,15 @@ async function flagText(err: ConnectError) {
     order: { resolveSellerCodFlag },
   } as never);
   const res = await resolveCodFlagAction("f1", "DISMISSED", "ghi chú");
+  return res.ok ? "" : res.error;
+}
+
+async function goodwillText(err: ConnectError) {
+  const createGoodwillRefund = vi.fn().mockRejectedValue(err);
+  vi.mocked(makeClients).mockReturnValue({
+    order: { createGoodwillRefund },
+  } as never);
+  const res = await createGoodwillRefundAction("o1", "id-1", 1000, 0, "x");
   return res.ok ? "" : res.error;
 }
 
@@ -169,6 +181,11 @@ async function campaignText(err: ConnectError) {
 const shownBy: Record<string, (err: ConnectError) => Promise<string>> = {
   payment: payoutText,
   order: flagText,
+  "order/BEARER_NOT_AVAILABLE": goodwillText,
+  "order/CANCEL_ORDER_INSTEAD": goodwillText,
+  "order/ORDER_NOT_REFUNDABLE": goodwillText,
+  "order/REFUND_ABOVE_REST": goodwillText,
+  "order/REFUND_ID_TAKEN": goodwillText,
   identity: passwordText,
   "identity/ACCOUNT_LOCKED": loginText,
   "identity.platform": statusText,
@@ -194,9 +211,9 @@ describe("refusal reasons the services send to an admin", () => {
   });
 
   it.each(rows)("$reason has its own text", async (row) => {
-    const shown = row.reason.startsWith("REFUND_")
-      ? refundText
-      : (shownBy[`${row.domain}/${row.reason}`] ?? shownBy[row.domain]);
+    const shown =
+      shownBy[`${row.domain}/${row.reason}`] ??
+      (row.reason.startsWith("REFUND_") ? refundText : shownBy[row.domain]);
     const text = await shown(refused(row));
     const unknown = await shown(
       refused({

@@ -1,0 +1,128 @@
+import { revalidatePath } from "next/cache";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { createGoodwillRefund } from "@/lib/gateway/orders";
+import { getPrincipal } from "@/lib/gateway/session";
+
+import { createGoodwillRefundAction } from "./goodwillActions";
+
+vi.mock("@/lib/gateway/orders", () => ({ createGoodwillRefund: vi.fn() }));
+vi.mock("@/lib/gateway/session", () => ({ getPrincipal: vi.fn() }));
+vi.mock("@fe-platform/session/guest-guard", () => ({
+  redirectGuestToLogin: vi.fn(() => {
+    throw new Error("NEXT_REDIRECT");
+  }),
+}));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.mocked(getPrincipal).mockReturnValue({
+    id: "m",
+    name: "m",
+    scopes: ["payment.refund"],
+  });
+  vi.mocked(createGoodwillRefund).mockResolvedValue({ status: "ok" });
+});
+
+const ask = () => createGoodwillRefundAction("o1", "id-1", 1000, 0, "x");
+
+describe("goodwill refund actions", () => {
+  it("asks for payment.refund", async () => {
+    vi.mocked(getPrincipal).mockReturnValueOnce({
+      id: "m",
+      name: "m",
+      scopes: ["payment.view", "admin"],
+    });
+    expect((await ask()).ok).toBe(false);
+    vi.mocked(getPrincipal).mockReturnValueOnce(null);
+    await expect(ask()).rejects.toThrow("NEXT_REDIRECT");
+    expect(createGoodwillRefund).not.toHaveBeenCalled();
+  });
+
+  it("refunds with the trimmed note and reloads both pages", async () => {
+    expect(
+      await createGoodwillRefundAction("o1", "id-1", 0, 32000, " Lỗi "),
+    ).toEqual({
+      ok: true,
+      message:
+        "Đã chấp nhận hoàn tiền. Khoản hoàn hiện ở đây khi hệ thống thanh toán ghi nhận.",
+    });
+    expect(createGoodwillRefund).toHaveBeenCalledWith(
+      "o1",
+      "id-1",
+      0,
+      32000,
+      "Lỗi",
+    );
+    expect(revalidatePath).toHaveBeenCalledWith("/admin/payments");
+    expect(revalidatePath).toHaveBeenCalledWith("/admin/orders/o1");
+  });
+
+  it("checks the values before a call", async () => {
+    const bad: unknown[][] = [
+      ["", "id-1", 1000, 0, "x"],
+      ["o1", "", 1000, 0, "x"],
+      ["o1", "a b", 1000, 0, "x"],
+      ["o1", "i".repeat(65), 1000, 0, "x"],
+      ["o1", "id-1", 0, 0, "x"],
+      ["o1", "id-1", -1, 1000, "x"],
+      ["o1", "id-1", 1000, -1, "x"],
+      ["o1", "id-1", 1.5, 0, "x"],
+      ["o1", "id-1", 0, Number.NaN, "x"],
+      ["o1", "id-1", "1000", 0, "x"],
+      ["o1", "id-1", 1000, "0", "x"],
+      ["o1", "id-1", 1000, 0, "  "],
+      ["o1", "id-1", 1000, 0, "a".repeat(201)],
+      ["o1", "id-1", 1000, 0, null],
+    ];
+    for (const args of bad) {
+      const res = await createGoodwillRefundAction(
+        ...(args as [string, string, number, number, string]),
+      );
+      expect(res.ok).toBe(false);
+    }
+    expect(createGoodwillRefund).not.toHaveBeenCalled();
+  });
+
+  it("names what is left and when to cancel", async () => {
+    vi.mocked(createGoodwillRefund).mockResolvedValue({
+      status: "above_rest",
+      goodsLeft: 97000,
+      shippingLeft: 32000,
+    });
+    const above = await ask();
+    expect(above).toMatchObject({ ok: false, stale: true });
+    expect(above.ok ? "" : above.error).toContain("₫97.000 tiền hàng");
+    expect(above.ok ? "" : above.error).toContain("₫32.000 phí vận chuyển");
+
+    vi.mocked(createGoodwillRefund).mockResolvedValue({
+      status: "cancel_instead",
+    });
+    const cancel = await ask();
+    expect(cancel.ok ? "" : cancel.error).toContain("Hãy hủy đơn");
+  });
+
+  it.each([
+    ["not_refundable", true],
+    ["id_taken", true],
+    ["bearer", true],
+    ["refused", true],
+    ["invalid", false],
+    ["not_found", false],
+    ["forbidden", false],
+    ["unavailable", true],
+    ["unknown", true],
+  ] as const)("explains the answer %s", async (status, reloads) => {
+    vi.mocked(createGoodwillRefund).mockResolvedValue({ status });
+    const res = await ask();
+    expect(res).toMatchObject({ ok: false, error: expect.any(String) });
+    expect(revalidatePath).toHaveBeenCalledTimes(reloads ? 2 : 0);
+  });
+
+  it("sends an expired session to the login", async () => {
+    vi.mocked(createGoodwillRefund).mockResolvedValue({
+      status: "unauthenticated",
+    });
+    await expect(ask()).rejects.toThrow("NEXT_REDIRECT");
+  });
+});

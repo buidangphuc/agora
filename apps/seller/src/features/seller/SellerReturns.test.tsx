@@ -2,6 +2,7 @@ import type { ViewOrderReturn } from "@/lib/gateway/orders";
 import type { ViewPaymentTransaction } from "@/lib/gateway/payment";
 import { setupUser } from "@/test/user";
 import {
+  ReturnKind,
   ReturnStatus,
   UndoMoneyState,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
@@ -48,6 +49,7 @@ function ret(status: ReturnStatus, over: Partial<ViewOrderReturn> = {}) {
     id: "r1",
     orderId: "o1",
     reason: "hỏng",
+    kind: ReturnKind.GOODS,
     refundAmount: 200000,
     status,
     statusText: TEXT[status],
@@ -98,6 +100,23 @@ const names = () =>
 beforeEach(() => vi.clearAllMocks());
 
 describe("SellerReturns actions per status", () => {
+  it("names a goodwill refund and offers only its cash steps", async () => {
+    const { container } = renderReturns(
+      [
+        ret(ReturnStatus.REFUND_DECIDED, {
+          kind: ReturnKind.REFUND_ONLY,
+          reason: "",
+          moneyState: UndoMoneyState.SELLER_OWES,
+          cashPart: 18276,
+        }),
+      ],
+      { paidOnline: false, payment: null },
+    );
+    expect(screen.getByText("Hoàn tiền thiện chí")).toBeInTheDocument();
+    expect(names()).toEqual([PAID]);
+    expect(await violations(container)).toEqual([]);
+  });
+
   it.each([
     [ReturnStatus.PENDING, ["Duyệt", "Từ chối"]],
     [ReturnStatus.APPROVED, ["Hoàn tiền", "Từ chối"]],

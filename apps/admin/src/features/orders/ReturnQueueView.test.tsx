@@ -9,6 +9,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  ReturnKind,
   ReturnStatus,
   UndoMoneyState,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
@@ -33,6 +34,7 @@ const row = (orderId: string, paidOnline: boolean): StaffReturnRow => ({
   buyerId: "b-1",
   sellerId: "s-1",
   reason: "Hàng lỗi",
+  kind: ReturnKind.GOODS,
   refundAmount: 10000,
   status: ReturnStatus.APPROVED,
   createdAt: "2026-12-25T00:00:00.000Z",
@@ -66,6 +68,26 @@ const decided = (moneyState: UndoMoneyState): StaffReturnRow => ({
 });
 
 describe("ReturnQueueView", () => {
+  it("names a goodwill refund and offers only its cash steps", async () => {
+    const { container } = render(
+      queue(
+        [
+          {
+            ...decided(UndoMoneyState.SELLER_OWES),
+            kind: ReturnKind.REFUND_ONLY,
+            reason: "",
+          },
+        ],
+        "refund_decided",
+      ),
+    );
+    expect(screen.getByRole("row", { name: /cash/ })).toHaveTextContent(
+      "Hoàn tiền thiện chí",
+    );
+    expect(buttons("cash")).toEqual([CLOSE]);
+    expect(await violations(container)).toEqual([]);
+  });
+
   it("offers the ending that fits the payment", () => {
     render(queue([row("online", true), row("cash", false)]));
     expect(buttons("online")).toEqual(["Từ chối", "Hoàn tiền"]);

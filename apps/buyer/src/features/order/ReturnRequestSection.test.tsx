@@ -2,6 +2,7 @@ import { createDisputeAction } from "@/features/dispute/actions";
 import type { ViewDispute } from "@/lib/gateway/disputes";
 import { setupUser } from "@/test/user";
 import {
+  ReturnKind,
   ReturnReason,
   ReturnStatus,
   UndoMoneyState,
@@ -36,6 +37,7 @@ const pendingReturn = {
   id: "r1",
   orderId: "o1",
   reason: "hỏng",
+  kind: ReturnKind.GOODS,
   refundAmount: 50000,
   status: ReturnStatus.PENDING,
   statusText: "Chờ duyệt",
@@ -93,6 +95,31 @@ async function openModal(user: ReturnType<typeof setupUser>) {
 }
 
 describe("ReturnRequestSection", () => {
+  it("names a goodwill refund and offers only its cash steps", async () => {
+    const { container } = render(
+      <ReturnRequestSection
+        orderId="o1"
+        orderTotal={392000}
+        initialReturns={[
+          {
+            ...pendingReturn,
+            kind: ReturnKind.REFUND_ONLY,
+            reason: "",
+            status: ReturnStatus.REFUND_DECIDED,
+            statusText: "Đã chấp nhận hoàn tiền",
+            moneyState: UndoMoneyState.SELLER_OWES,
+            cashPart: 18276,
+          },
+        ]}
+      />,
+    );
+    expect(screen.getByText("Hoàn tiền thiện chí")).toBeInTheDocument();
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "Đã nhận tiền",
+    ]);
+    expect(await violations(container)).toEqual([]);
+  });
+
   it("shows Empty without a request action when the order is not eligible", () => {
     render(<ReturnRequestSection orderId="o1" orderTotal={50000} />);
     expect(screen.getByTestId("return-section")).toBeInTheDocument();
