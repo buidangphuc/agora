@@ -12,12 +12,12 @@
 
 ## 3. Seller app (lane S)
 
-- [ ] 3.1 Red: hand-over without a code, row refusals, parcel tab, order steps
-- [ ] 3.2 `shipOrder`, buttons and bulk dialog, parcel tab, cancel text, badge
-- [ ] 3.3 Deltas of `ui-seller` and `seller-bulk-ship`, README, `FEATURES.yaml`
+- [x] 3.1 Red: hand-over without a code, row refusals, parcel tab, order steps
+- [x] 3.2 `shipOrder`, buttons and bulk dialog, parcel tab, cancel text, badge
+- [x] 3.3 Deltas of `ui-seller` and `seller-bulk-ship`, README, `FEATURES.yaml`
 
 ## 4. Admin app (lane A)
 
-- [ ] 4.1 Red: hand-over call, one button, order rules, code and time of delivery
-- [ ] 4.2 `handOverOrder`, controls, rules and detail page
-- [ ] 4.3 Delta of `order-staff-access`, README, `FEATURES.yaml`
+- [x] 4.1 Red: hand-over call, one button, order rules, code and time of delivery
+- [x] 4.2 `handOverOrder`, controls, rules and detail page
+- [x] 4.3 Delta of `order-staff-access`, README, `FEATURES.yaml`
