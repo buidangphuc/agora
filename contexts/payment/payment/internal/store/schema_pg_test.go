@@ -91,6 +91,48 @@ func TestMigrationsApplyUpDownUp(t *testing.T) {
 	}
 }
 
+func TestTheOlderBooksAreGone(t *testing.T) {
+	pool := openPool(t, testkit.MigratedDB(t).Owner)
+	files, err := fs.Glob(os.DirFS(testkit.UnitMigrations(t)), "*.up.sql")
+	if err != nil || len(files) == 0 {
+		t.Fatalf("migrations = %v, %v", files, err)
+	}
+	downs, err := fs.Glob(os.DirFS(testkit.UnitMigrations(t)), "*.down.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	slices.Reverse(downs)
+	for _, name := range downs {
+		mustExec(t, pool, migrationSQL(t, name))
+	}
+	for _, name := range files {
+		if name == "0010_old_books.up.sql" {
+			mustExec(t, pool, `INSERT INTO seller_wallets (id, seller_id, balance) VALUES ('w', 's', 5)`)
+			mustExec(t, pool, `INSERT INTO wallet_ledger (id, seller_id, type, amount, status, reference_id) VALUES ('l', 's', 'ORDER_SETTLEMENT', 5, 'COMPLETED', 'p')`)
+			mustExec(t, pool, `INSERT INTO payout_requests (id, seller_id, amount, bank_code, account_number, account_name, ledger_entry_id) VALUES ('p', 's', 5, 'VCB', '1', 'A', 'l')`)
+			for _, rule := range []string{"return_refund", "refund_entry", "cod_share"} {
+				mustExec(t, pool, `INSERT INTO reconciliation_items (rule, subject_id, ours, theirs, first_seen, last_seen) VALUES ($1, 'x', 'a', 'b', now(), now())`, rule)
+			}
+		}
+		mustExec(t, pool, migrationSQL(t, name))
+	}
+	gone := []string{"payment_refunds", "cod_share_reversals", "wallet_ledger", "seller_wallets", "wallet_transactions"}
+	if n := scalar[int](t, pool, `SELECT count(*) FROM pg_tables WHERE schemaname = current_schema() AND tablename = ANY($1)`, gone); n != 0 {
+		t.Errorf("older tables left = %d, want 0", n)
+	}
+	if n := scalar[int](t, pool, `SELECT count(*) FROM information_schema.columns WHERE table_schema = current_schema()
+		AND table_name = 'payout_requests' AND column_name = 'ledger_entry_id'`); n != 0 {
+		t.Errorf("payout_requests still has ledger_entry_id")
+	}
+	if n := scalar[int](t, pool, `SELECT count(*) FROM payout_requests WHERE id = 'p'`); n != 1 {
+		t.Errorf("payout rows = %d, want 1", n)
+	}
+	closed := scalar[string](t, pool, `SELECT string_agg(rule, ',' ORDER BY rule) FROM reconciliation_items WHERE resolved_at IS NOT NULL`)
+	if closed != "refund_entry,return_refund" {
+		t.Errorf("closed items = %q, want those of the rules that went", closed)
+	}
+}
+
 func TestTheLedgerKeepsOnlyKnownStatuses(t *testing.T) {
 	pool := migratedPool(t)
 	const insert = `INSERT INTO wallet_ledger (id, seller_id, type, amount, status) VALUES ($1, 's', 'PAYOUT', -1, $2)`
