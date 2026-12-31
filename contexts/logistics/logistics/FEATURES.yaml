@@ -255,6 +255,78 @@ features:
     unit:
       - "contexts/logistics/logistics/internal/events/consumers_test.go::TestAnUnreadableShippedEventIsDeadLettered"
   notes: "logistics-parcels: no user journey until the app exists and order fills the parcel fields; verified by the named test."
+- id: logistics.parcels-a-long-outage-parks-nothing
+  title: "Logistics parcels: A long outage parks nothing"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change logistics-never-loses-a-hand-over.
+  entry_route: /
+  services: [logistics]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When an OrderShipped arrives while the database is down for longer than the retry budget of other consumers"
+    - "Then the event is not parked and the parcel appears when the database is back"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/logistics/logistics/internal/app/orders_outage_test.go::TestAShippedOrderWaitsOutALongOutage"
+  notes: "logistics-never-loses-a-hand-over: a fault inside the service that no user journey can cause; verified by the named test."
+- id: logistics.parcels-a-bad-record-does-not-stop-the-next-one
+  title: "Logistics parcels: A bad record does not stop the next one"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change logistics-never-loses-a-hand-over.
+  entry_route: /
+  services: [logistics]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When the database refuses the data of one OrderShipped and another one follows"
+    - "Then the first is parked and the second becomes a parcel"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/logistics/logistics/internal/app/orders_outage_test.go::TestABadShippedOrderDoesNotStopTheNextOne"
+  notes: "logistics-never-loses-a-hand-over: a fault inside the service that no user journey can cause; verified by the named test."
+- id: logistics.parcels-a-refused-shipped-order-is-counted
+  title: "Logistics parcels: A refused shipped order is counted"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change logistics-never-loses-a-hand-over.
+  entry_route: /
+  services: [logistics]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When an OrderShipped is refused for good"
+    - "Then the counter of refused events grows, and a parcel, another event or an outage leave it alone"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/logistics/logistics/internal/events/refused_test.go::TestARefusedShippedOrderIsCounted"
+  notes: "logistics-never-loses-a-hand-over: a fault inside the service that no user journey can cause; verified by the named test."
+- id: logistics.parcels-a-refused-shipped-order-raises-an-alert
+  title: "Logistics parcels: A refused shipped order raises an alert"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change logistics-never-loses-a-hand-over.
+  entry_route: /
+  services: [logistics]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When the counter of refused events grows"
+    - "Then ParcelNotCreated fires and names the runbook"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "infra/observability/tests/test_parcel_alert.py::test_a_refused_shipped_order_fires"
+  notes: "logistics-never-loses-a-hand-over: a fault inside the service that no user journey can cause; verified by the named test."
 - id: logistics.parcels-the-new-parcel-is-announced
   title: "Logistics parcels: The new parcel is announced"
   persona: admin
