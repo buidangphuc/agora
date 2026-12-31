@@ -77,6 +77,11 @@ def build(root, targets, commit, addresses):
 
 
 def run(root, name, services, again=False):
+    with ae.images_lock():
+        return build_and_keep(root, name, services, again)
+
+
+def build_and_keep(root, name, services, again):
     if gitea.run(["git", "status", "--porcelain"], cwd=root).stdout:
         sys.exit("ci: uncommitted changes; a build names the commit it was made from")
     commit = gitea.run(["git", "rev-parse", "HEAD"], cwd=root).stdout.strip()
