@@ -113,9 +113,14 @@ Gives every search response a request id and a model version, so that clicks and
 - **THEN** `model_version` ends with `@v1`
 - **VERIFIED BY**: `contexts/catalog/search/internal/config/ranker_version_test.go` `TestSearchRankerVersionDefaultsToV1`
 
+#### Scenario: A saved search run reports the mode that ran
+- **WHEN** the owner calls `RunSavedSearch` for a saved query, with hybrid enabled and the embedding client configured
+- **THEN** `model_version` equals `hybrid@v1`
+- **VERIFIED BY**: `contexts/catalog/search/internal/rpc/attribution_test.go` `TestSearchAttributionSavedSearchRunReportsTheModeThatRan`
+
 #### Scenario: A saved search run reports lexical
-- **WHEN** the owner calls `RunSavedSearch`
-- **THEN** `model_version` equals `lexical@v1`, because the run uses the lexical index search
+- **WHEN** the handler has no retrieval engine and the owner calls `RunSavedSearch`
+- **THEN** `model_version` equals `lexical@v1`
 - **VERIFIED BY**: `contexts/catalog/search/internal/rpc/attribution_test.go` `TestSearchAttributionSavedSearchRunReportsLexicalAndFreshRequestID`
 
 #### Scenario: The engine is not configured
@@ -243,3 +248,25 @@ The `/search` page SHALL pass `SearchListingsResponse.request_id` of the respons
 - **WHEN** a caller with no principal calls the search performance RPC
 - **THEN** the call fails with `UNAUTHENTICATED`
 - **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/search_performance_test.go` `TestGetSearchPerformance_AdminOnlyGateRunsBeforeTheRepository`, `edge/gateway/internal/edge/policy_test.go` `TestAdminProceduresPinnedSet`
+
+### Requirement: A saved search runs the search of the search page
+
+`RunSavedSearch` SHALL return the hits, total and facets that `SearchListings` returns for the stored query, filters,
+price range and rating floor, with no search mode, no sort and the first page. The owner check, the validation of the
+stored filters and the visibility rules SHALL apply before the search runs.
+
+#### Scenario: A saved search returns the listings of the search page
+- **GIVEN** a saved search with a query, a filter, a price range and `min_rating`, and hybrid enabled
+- **WHEN** the owner calls `RunSavedSearch`, and `SearchListings` with the same values
+- **THEN** both return the same listing ids in the same order, the same total and the same `model_version`
+- **VERIFIED BY**: `contexts/catalog/search/internal/rpc/attribution_test.go` `TestRunSavedSearchReturnsTheListingsOfTheSearchPage`
+
+#### Scenario: A failed search of a saved search returns an error
+- **WHEN** the index is unavailable and the owner calls `RunSavedSearch`
+- **THEN** the call returns the error status and no response body
+- **VERIFIED BY**: `contexts/catalog/search/internal/rpc/attribution_test.go` `TestRunSavedSearchFailedSearchReturnsNoResponse`
+
+#### Scenario: Another user cannot run the saved search
+- **WHEN** a user calls `RunSavedSearch` for a saved search owned by another user
+- **THEN** the call fails with `NOT_FOUND` and no search runs
+- **VERIFIED BY**: `contexts/catalog/search/internal/rpc/attribution_test.go` `TestSearchAttributionSavedSearchOfAnotherUserReturnsNoRequestID`

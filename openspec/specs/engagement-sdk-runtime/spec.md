@@ -340,7 +340,7 @@ The initial migration `0001_init` SHALL create `engagement_outbox_events` with t
 
 ### Requirement: The follow feed lists published listings of followed sellers
 
-`seller_listings` SHALL be kept in step with `KAFKA_LISTING_TOPIC` by the `ListingEventHandler`, and `ListFollowedListings` SHALL return from it, for the caller only, the listings of the sellers the caller follows. A `ListingChanged` event whose listing is `PUBLISHED` (created or updated) SHALL upsert the row `(seller_id, listing_id)` with the event's `occurred_at` as `created_at`; the first `created_at` and a single owner per listing SHALL be kept on redelivery and on later updates. A `ListingChanged` with change type `DELETED`, or with any status other than `PUBLISHED`, SHALL remove the row; removing an unknown listing SHALL be a no-op. Any other event type SHALL be ignored with a nil result. An event with no listing id, or a published listing with no seller id, SHALL make the handler return an error (the consumer retries it and then parks it). The feed SHALL be ordered newest first (`created_at` descending, listing id descending on ties) with keyset paging that a new head row does not shift, the caller never sees a seller the caller does not follow, and a caller who follows nobody gets an empty feed with total 0. The behaviour and its tests exist on the branch and are moved, not rewritten, to the new packages.
+`seller_listings` SHALL be kept in step with `KAFKA_LISTING_TOPIC` by the `ListingEventHandler`, and `ListFollowedListings` SHALL return from it, for the caller only, the listings of the sellers the caller follows. A `ListingChanged` event whose listing is `PUBLISHED` (created or updated) SHALL upsert the row `(seller_id, listing_id)` with the event's `occurred_at` as `created_at`; the first `created_at` and a single owner per listing SHALL be kept on redelivery and on later updates. A `ListingChanged` with change type `DELETED`, or with any status other than `PUBLISHED`, SHALL remove the row; removing an unknown listing SHALL be a no-op. Events older than the last applied event of the listing are left out ("An old listing event does not change the follow feed"). Any other event type SHALL be ignored with a nil result. An event with no listing id, or a published listing with no seller id, SHALL make the handler return an error (the consumer retries it and then parks it). The feed SHALL be ordered newest first (`created_at` descending, listing id descending on ties) with keyset paging that a new head row does not shift, the caller never sees a seller the caller does not follow, and a caller who follows nobody gets an empty feed with total 0.
 
 #### Scenario: Engagement SDK: Published listing appears in the follower's feed
 - **WHEN** buyer `buyer` follows seller `seller`, a `ListingChanged` for published listing `l1` of `seller` is consumed, and then one for published listing `lx` of a seller `buyer` does not follow
@@ -590,3 +590,31 @@ The service SHALL consume `KAFKA_LISTING_TOPIC` with group `KAFKA_CONSUMER_GROUP
 - **WHEN** `app.Run` starts against a database on which no migration was applied
 - **THEN** no table of the service and no `schema_migrations` row exists after `app.Run` returned
 - **VERIFIED BY**: `engagement` `internal/app` `TestRunDoesNotMigrate`
+
+### Requirement: An old listing event does not change the follow feed
+`seller_listing_events` SHALL hold the `occurred_at` of the last applied event of every listing, also of a removed one. An upsert or a removal SHALL store its time and change `seller_listings` in one transaction, and SHALL change nothing when a later time is stored. An event of the same time SHALL be applied, so a redelivery ends in the same state. An event without `occurred_at` SHALL be applied only while no time is stored for the listing. The rows are never purged.
+
+#### Scenario: Follow feed order: A replayed publish does not bring a deleted listing back
+- **WHEN** a listing is published at T1 and deleted at T2, and the event of T1 is delivered again
+- **THEN** the feed stays empty, and a publish at T3 shows the listing with the time T3
+- **VERIFIED BY**: `contexts/community/engagement/internal/store/feed_order_test.go` `TestAReplayedPublishDoesNotBringAListingBack`, `contexts/community/engagement/internal/events/listing_order_test.go` `TestReplayAfterDeleteKeepsTheFeedEmpty`
+
+#### Scenario: Follow feed order: An old removal does not hide a live listing
+- **WHEN** a listing is published at T2, and a change to draft or a deletion of T1 arrives
+- **THEN** the listing stays in the feed
+- **VERIFIED BY**: `contexts/community/engagement/internal/events/listing_order_test.go` `TestOldRemovalKeepsTheListing`
+
+#### Scenario: Follow feed order: Parallel events end with the later one
+- **WHEN** a publish of T1 and a removal of T2 of one listing are applied at the same time, many times
+- **THEN** the feed never holds the listing at the end
+- **VERIFIED BY**: `contexts/community/engagement/internal/store/feed_order_test.go` `TestParallelEventsEndWithTheLaterOne`
+
+#### Scenario: Follow feed order: An event without a time yields to a stored time
+- **WHEN** an event without `occurred_at` arrives for a listing with a stored time, and for a new listing
+- **THEN** the first changes nothing, and the second is applied and stores no time
+- **VERIFIED BY**: `contexts/community/engagement/internal/store/feed_order_test.go` `TestAnEventWithoutATimeYields`, `contexts/community/engagement/internal/events/listing_order_test.go` `TestEventWithoutATime`
+
+#### Scenario: Follow feed order: A failed change stores no time
+- **WHEN** the change of `seller_listings` fails
+- **THEN** the call returns an error and the time is not stored, so the retry is applied
+- **VERIFIED BY**: `contexts/community/engagement/internal/store/feed_order_test.go` `TestAFailedChangeStoresNoTime`

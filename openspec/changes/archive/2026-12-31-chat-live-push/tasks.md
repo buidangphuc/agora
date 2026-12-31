@@ -1,6 +1,6 @@
 ## 1. E2e track
 
-- [ ] 1.1 `chat/chat_live_push.feature`: the seller's message shows in the open conversation of the buyer (e2e); written, green against a stack
+- [x] 1.1 `chat/chat_live_push.feature`: the seller's message shows in the open conversation of the buyer (e2e); written, green against a stack
 - [x] 1.2 FEATURES.yaml of `chat` and `gateway` for every scenario
 
 ## 2. Code track (gateway)
@@ -19,4 +19,4 @@
 
 - [x] 4.1 Go tests of `gateway` and the chat tests, `tsc` and lint of `buyer`
 - [x] 4.2 Gate jobs `specs features repo tdd`
-- [ ] 4.3 e2e run: new scenario, and by hand two gateway replicas with one browser on each
+- [x] 4.3 e2e run: new scenario, and by hand two gateway replicas with one browser on each

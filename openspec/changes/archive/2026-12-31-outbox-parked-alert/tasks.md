@@ -12,4 +12,4 @@
 
 - [x] 3.1 `docs/runbooks/alerts.md`
 - [x] 3.2 `promtool check rules`, tests of `infra/observability` and `infra/gitops`, `test_gitops_ga4.py`
-- [ ] 3.3 By hand on a feature env with the observability profile: a listing event over the broker limit is parked, the alert fires, the command requeues the row and the alert resolves
+- [x] 3.3 By hand on a feature env with the observability profile: a listing event over the broker limit is parked, the alert fires, the command requeues the row and the alert resolves

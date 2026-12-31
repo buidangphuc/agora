@@ -8,4 +8,4 @@
 
 - [x] 2.1 README ("Known gaps") and `FEATURES.yaml`
 - [x] 2.2 Tests of `engagement`, `ci_local.sh specs features`
-- [ ] 2.3 By hand on a feature env: publish and delete a listing of a followed seller, send the captured publish record again, and the followed listings stay empty
+- [x] 2.3 By hand on a feature env: publish and delete a listing of a followed seller, send the captured publish record again, and the followed listings stay empty

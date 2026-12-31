@@ -13,6 +13,7 @@ another thread SHALL be dropped.
 #### Scenario: A seller's message appears in the open conversation of the buyer
 - **WHEN** a buyer has a conversation open in the buyer app with its live stream connected, and the seller sends a message
 - **THEN** the message shows in the browser of the buyer within 10 seconds, without a reload and before the 30-second poll
+- **VERIFIED BY**: e2e `e2e/tests/e2e/features/chat/chat_live_push.feature` `A seller's message appears in the open conversation of the buyer`
 
 #### Scenario: A hint reads the newest page once
 - **WHEN** the stream opens, and then one hint arrives
