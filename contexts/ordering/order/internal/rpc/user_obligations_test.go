@@ -179,3 +179,20 @@ func TestGetOrderAfterBuyerErasure(t *testing.T) {
 		t.Fatalf("ORD-9 total = %d, want 1000", got)
 	}
 }
+
+func TestGetUserObligationsAnswersOpenRefunds(t *testing.T) {
+	r := newObligationsRig(t)
+	r.order("o-1", "u-1", "s-1", 4)
+	if _, err := r.p.pool.Exec(t.Context(), `INSERT INTO order_undos (id, order_id, seq, kind, actor, channel, before_value, value, goods_value,
+			shipping_value, money, xu, platform_voucher, all_goods_undone, money_state, money_state_at, decided_at, note)
+		VALUES ('rpc:1', 'o-1', 1, 'goodwill', 'staff', 'provider', 0, 1, 1, 0, 1, 0, 0, false, 'to_send', now(), now(), 'n')`); err != nil {
+		t.Fatal(err)
+	}
+	res, err := r.h.GetUserObligations(serviceCtx("order.internal.read"), &orderv1.GetUserObligationsRequest{UserId: "u-1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.GetOpenRefunds() != 1 || res.GetOpenReturns() != 0 {
+		t.Fatalf("got %v, want one open refund", res)
+	}
+}
