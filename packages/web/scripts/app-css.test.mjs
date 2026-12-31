@@ -5,7 +5,7 @@ import tailwindcss from "tailwindcss";
 import { describe, expect, it } from "vitest";
 import { repo } from "./lib.mjs";
 
-const APPS = ["apps/buyer", "apps/seller", "apps/admin"];
+const APPS = ["apps/buyer", "apps/seller", "apps/admin", "apps/shipping"];
 
 function classesOf(node) {
   if (typeof node === "string") return node.split(/\s+/).filter(Boolean);

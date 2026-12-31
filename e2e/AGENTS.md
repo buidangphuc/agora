@@ -44,7 +44,7 @@ Architecture is ported from `bds-qa-e2e-web`; this file is the local contract.
 
 ## What belongs in e2e
 
-- A scenario runs against a deployed environment, over its public hosts: the three apps and the gateway.
+- A scenario runs against a deployed environment, over its public hosts: the four apps and the gateway.
 - No docker, SQL, Kafka, container name or direct service port in a scenario or its helpers (the operations suite is the exception).
 - What proves the behaviour of one unit goes to a lower test: unit, component, store, contract or app wiring.
   e2e keeps what needs several deployed units or a real browser.

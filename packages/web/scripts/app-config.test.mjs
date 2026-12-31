@@ -10,6 +10,7 @@ const APPS = [
   { app: "apps/buyer", source: SHOP_ROUTES, shop: true },
   { app: "apps/seller", source: SHOP_ROUTES, shop: true },
   { app: "apps/admin", source: "/:path*", shop: false },
+  { app: "apps/shipping", source: "/:path*", shop: false },
 ];
 
 const PRINT = `

@@ -5,7 +5,7 @@ directory, database and image. Services talk over **gRPC**, defined once in `con
 bounded contexts: [CONTEXT_MAP.md](CONTEXT_MAP.md), ADR-0020.
 
 ```
-browser ─▶ apps/buyer, apps/seller, apps/admin ─┐
+browser ─▶ apps/{buyer,seller,admin,shipping} ──┐
            (Next.js SSR)                        ├─▶ gateway (Go) ─gRPC─▶ services
 native app (not built) ─────────────────────────┘      (edge)            (Go, ai in Python)
 ```

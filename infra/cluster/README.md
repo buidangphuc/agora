@@ -101,7 +101,7 @@ which exists only in Gitea: the commit of the code, the image tags of each servi
 make -C infra/cluster cluster-up
 e2e/.venv/bin/python tools/devenv/pipeline.py ci
 e2e/.venv/bin/python tools/devenv/deploy.py dev platform
-e2e/.venv/bin/python tools/devenv/deploy.py dev audit identity shop logistics growth catalog ordering payment community messaging ai analytics edge buyer seller admin
+e2e/.venv/bin/python tools/devenv/deploy.py dev audit identity shop logistics growth catalog ordering payment community messaging ai analytics edge buyer seller admin shipping
 curl --cacert ~/.config/agora/tls/ca.crt https://api.dev.localtest.me/healthz
 ```
 
@@ -131,7 +131,7 @@ Every host is https only. `cluster-up` calls `ingress-cert.sh`, which makes a ce
 
 | Host | Serves |
 |---|---|
-| `<env>.localtest.me`, `seller.<env>.localtest.me`, `admin.<env>.localtest.me` | the three apps |
+| `<env>.localtest.me`, `seller.<env>.localtest.me`, `admin.<env>.localtest.me`, `shipping.<env>.localtest.me` | the four apps |
 | `api.<env>.localtest.me` | the gateway |
 | `storage.<env>.localtest.me` | MinIO: images of listings and shop banners, and signed addresses for uploads (up to 12 MB). KYC documents are private and encrypted |
 
@@ -170,7 +170,7 @@ mock provider, because the strict mode refuses it and no real provider exists. F
 
 ```bash
 e2e/.venv/bin/python tools/devenv/deploy.py staging platform
-e2e/.venv/bin/python tools/devenv/deploy.py staging audit identity shop logistics growth catalog ordering payment community messaging ai analytics edge buyer seller admin
+e2e/.venv/bin/python tools/devenv/deploy.py staging audit identity shop logistics growth catalog ordering payment community messaging ai analytics edge buyer seller admin shipping
 ```
 
 - **A deploy of contexts to `staging` is a promotion.** It writes the newest healthy release of `dev`, with the same commit and `configRevision`, and the images that the CI built for `staging` in the same build. It builds nothing. The image is there before the context ran in `dev`, but it cannot be released before that. `PROMOTED_FROM` in `deploy.py` says which environment gets
@@ -214,7 +214,7 @@ name them in one call: deploy.py staging edge growth
 In `http://localhost:3030/ci/agora/actions` as user `ci`: `ci` with a context to build again, `deploy` and `rollback`, each with a context, an environment and a text `further` for more contexts of the same call, and `switch` with an environment and `on` or `off`.
 `deploy`, `rollback` and `switch` work on `main`, run in the order they were started, and do not wait for a build, because they have a runner of their own.
 
-- `ci.yaml` beside the code of a context (`contexts/<context>/ci.yaml`, `edge/gateway/ci.yaml`, `apps/admin/ci.yaml`) says `auto` or `manual`. Each says `auto` for `dev` and `manual` for `staging`; `platform` is `manual`, in `pipeline.py`.
+- `ci.yaml` beside the code of a context (`contexts/<context>/ci.yaml`, `edge/gateway/ci.yaml`, `apps/admin/ci.yaml`, `apps/shipping/ci.yaml`) says `auto` or `manual`. Each says `auto` for `dev` and `manual` for `staging`; `platform` is `manual`, in `pipeline.py`.
 - After the build, the job `automatic` of the workflow `ci` (`pipeline.py auto dev`) releases each `auto` context whose code or settings changed since the newest commit that was tried, and then runs one e2e for all of them. If the cluster or `dev` is off it does nothing. For `manual` contexts it only prints which ones wait.
 - An `auto` context that failed to get healthy stays as it is until a commit changes it; after a rollback, until a commit that is merged later changes it. The form `deploy` releases it at once.
 - A form that is cancelled leaves the release it was writing `pending`: start it again. An automatic run does that by itself for an `auto` context, but it does not repeat a rollback or a restore.

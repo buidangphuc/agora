@@ -85,6 +85,7 @@ def test_an_environment_that_does_not_answer_is_red(runs, monkeypatch):
 def test_the_settings_come_from_the_environment_folder():
     given = release_e2e.settings(ROOT, "staging")
     assert given["GATEWAY_URL"] == "https://api.staging.localtest.me" and given["ADMIN_BASE_URL"] == "https://admin.staging.localtest.me"
+    assert given["SHIPPING_BASE_URL"] == "https://shipping.staging.localtest.me"
     assert (given["ACCOUNT_DELETION_CANCEL_WINDOW"], given["ACCOUNT_ERASURE_SWEEP_INTERVAL"]) == ("60s", "10s")
     assert given["SSL_CERT_FILE"].endswith(".config/agora/tls/ca.crt")
     dev = release_e2e.settings(ROOT, "dev")

@@ -25,7 +25,7 @@ READY_SECONDS = 180
 WORKERS = 4
 NO_TESTS = 5
 STAGES = {"parallel": ("not destructive", WORKERS), "serial": ("destructive", 0)}
-HOSTS = {"BASE_URL": "buyer", "SELLER_BASE_URL": "seller", "ADMIN_BASE_URL": "admin", "GATEWAY_URL": "gateway"}
+HOSTS = {"BASE_URL": "buyer", "SELLER_BASE_URL": "seller", "ADMIN_BASE_URL": "admin", "SHIPPING_BASE_URL": "shipping", "GATEWAY_URL": "gateway"}
 
 
 def settings(root, env):
