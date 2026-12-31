@@ -2,6 +2,10 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  ParcelDirection,
+  ParcelState,
+} from "@fe-platform/contract/platform/logistics/v1/logistics_pb";
+import {
   OrderStatus,
   ReturnKind,
   ReturnStatus,
@@ -12,10 +16,11 @@ import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment
 import { makeClients } from "./client.js";
 import {
   getOrder,
+  getTracking,
   listOrderReturns,
   listSellerOrders,
   listSellerOrdersPage,
-  updateOrderStatus,
+  shipOrder,
 } from "./orders.js";
 
 vi.mock("./client.js", () => ({ makeClients: vi.fn() }));
@@ -33,6 +38,13 @@ function stubOrder(rpcs: Record<string, ReturnType<typeof vi.fn>>) {
   };
   vi.mocked(makeClients).mockReturnValue({ order } as never);
   return order;
+}
+
+function stubTracking(getTrackingRpc: ReturnType<typeof vi.fn>) {
+  vi.mocked(makeClients).mockReturnValue({
+    logistics: { getTracking: getTrackingRpc },
+  } as never);
+  return getTrackingRpc;
 }
 
 const protoOrder = {
@@ -99,11 +111,64 @@ describe("orders gateway wrapper", () => {
     expect(res?.items[0]).toMatchObject({ id: "it1", unitPrice: 50000 });
   });
 
-  it("updateOrderStatus throws when the gateway returns no order", async () => {
+  it("shipOrder asks for SHIPPED without a code", async () => {
+    const order = stubOrder({
+      updateOrderStatus: vi.fn().mockResolvedValue({ order: protoOrder }),
+    });
+    await expect(shipOrder("o1")).resolves.toMatchObject({
+      trackingNumber: "TRK1",
+    });
+    expect(order.updateOrderStatus).toHaveBeenCalledWith({
+      id: "o1",
+      status: OrderStatus.SHIPPED,
+    });
+  });
+
+  it("shipOrder throws when the gateway returns no order", async () => {
     stubOrder({ updateOrderStatus: vi.fn().mockResolvedValue({}) });
-    await expect(
-      updateOrderStatus("o1", OrderStatus.SHIPPED, "TRK9"),
-    ).rejects.toThrow("update order status failed");
+    await expect(shipOrder("o1")).rejects.toThrow("update order status failed");
+  });
+
+  it("tells a missing parcel from an outage", async () => {
+    const parcel = (direction: ParcelDirection, code: string) => ({
+      code,
+      direction,
+      state: ParcelState.IN_TRANSIT,
+      attempts: 0,
+      steps: [],
+    });
+    const rpc = stubTracking(
+      vi.fn().mockResolvedValue({
+        parcels: [
+          parcel(ParcelDirection.TO_SHOP, "BACK"),
+          parcel(ParcelDirection.TO_BUYER, "CC1"),
+        ],
+      }),
+    );
+    await expect(getTracking("o1")).resolves.toMatchObject({
+      status: "ok",
+      parcel: { code: "CC1" },
+    });
+    expect(rpc).toHaveBeenCalledWith({
+      by: { case: "orderId", value: "o1" },
+    });
+
+    stubTracking(
+      vi.fn().mockResolvedValue({
+        parcels: [parcel(ParcelDirection.TO_SHOP, "BACK")],
+      }),
+    );
+    await expect(getTracking("o1")).resolves.toEqual({ status: "waiting" });
+
+    stubTracking(
+      vi.fn().mockRejectedValue(new ConnectError("none", Code.NotFound)),
+    );
+    await expect(getTracking("o1")).resolves.toEqual({ status: "waiting" });
+
+    stubTracking(
+      vi.fn().mockRejectedValue(new ConnectError("down", Code.Unavailable)),
+    );
+    await expect(getTracking("o1")).resolves.toEqual({ status: "unavailable" });
   });
 
   it("listOrderReturns maps the returns through the gateway", async () => {

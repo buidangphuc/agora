@@ -8,7 +8,7 @@ import { BulkShipSelectionProvider } from "./BulkShipSelection";
 import { SellerOrdersTable } from "./SellerOrdersTable";
 
 vi.mock("@/features/order/actions", () => ({
-  updateOrderStatusAction: vi.fn(),
+  shipOrderAction: vi.fn(),
   bulkShipOrdersAction: vi.fn(),
 }));
 vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({

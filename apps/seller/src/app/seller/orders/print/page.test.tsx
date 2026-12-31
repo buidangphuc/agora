@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { formatPrice } from "@/components/ui/format";
-import { getOrder } from "@/lib/gateway/orders";
+import { getOrder, getTracking } from "@/lib/gateway/orders";
 import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 
 const state = vi.hoisted(() => ({
@@ -36,7 +36,7 @@ vi.mock("@/lib/gateway/session", () => ({
 }));
 vi.mock("@/lib/gateway/orders", () => ({
   getOrder: vi.fn(),
-  getShipmentTracking: vi.fn(),
+  getTracking: vi.fn(),
   listSellerOrders: vi.fn(),
 }));
 vi.mock("@/features/seller/actions", () => ({ shipOrderAction: vi.fn() }));
@@ -117,6 +117,7 @@ describe("Bulk ship: three selected orders print three slips", () => {
       expect(s.getByText(new RegExp(`TRK-${id}`))).toBeTruthy();
     });
     expect(getOrder).toHaveBeenCalledTimes(3);
+    expect(getTracking).not.toHaveBeenCalled();
   });
 });
 
