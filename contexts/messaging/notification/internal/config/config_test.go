@@ -26,6 +26,7 @@ var managedKeys = []string{
 	"LISTING_EVENTS_TOPIC", "LISTING_EVENTS_DLQ_TOPIC", "NOTIFICATION_LISTING_CONSUMER_GROUP",
 	"CHAT_EVENTS_TOPIC", "CHAT_EVENTS_DLQ_TOPIC", "NOTIFICATION_CHAT_CONSUMER_GROUP",
 	"ORDER_EVENTS_TOPIC", "ORDER_EVENTS_DLQ_TOPIC", "NOTIFICATION_ORDER_CONSUMER_GROUP",
+	"LOGISTICS_EVENTS_TOPIC", "LOGISTICS_EVENTS_DLQ_TOPIC", "NOTIFICATION_PARCEL_CONSUMER_GROUP",
 	"IDENTITY_EVENTS_TOPIC", "KAFKA_ERASURE_CONSUMER_GROUP", "KAFKA_ACCOUNT_MAIL_CONSUMER_GROUP", "BUYER_APP_URL",
 }
 
@@ -327,6 +328,9 @@ func TestConsumerSettingsDefaults(t *testing.T) {
 		"ORDER_EVENTS_TOPIC":                  "order.events",
 		"ORDER_EVENTS_DLQ_TOPIC":              "order.events.dlq",
 		"NOTIFICATION_ORDER_CONSUMER_GROUP":   "notification.order",
+		"LOGISTICS_EVENTS_TOPIC":              "logistics.events",
+		"LOGISTICS_EVENTS_DLQ_TOPIC":          "logistics.events.notification.dlq",
+		"NOTIFICATION_PARCEL_CONSUMER_GROUP":  "notification.parcel",
 	}
 	keys := make([]string, 0, len(want))
 	for k := range want {

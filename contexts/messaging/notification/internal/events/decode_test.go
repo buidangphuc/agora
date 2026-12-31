@@ -27,6 +27,10 @@ func TestIgnoredAndBrokenRecordsOpenNoTransaction(t *testing.T) {
 			func(p events.TxBeginner) consume.Handler { return events.NewOrderHandler(p, nil) },
 			[]string{orderShippedType, orderPlacedType, orderPaidType}, []string{listingChangedType, chatMessageType},
 		},
+		"parcel": {
+			func(p events.TxBeginner) consume.Handler { return events.NewParcelHandler(p, nil) },
+			[]string{parcelMovedType}, []string{orderShippedType},
+		},
 	} {
 		settle := func(t *testing.T, raw []byte) error {
 			t.Helper()
