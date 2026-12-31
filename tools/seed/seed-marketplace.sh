@@ -54,7 +54,7 @@ verify_seller() { # token -> KYC verified through the real RPC sequence, idempot
     -d "{\"documentType\":\"KYC_DOCUMENT_TYPE_NATIONAL_ID\",\"docRef\":\"$ref\"}" | json_field id)"
   [ -z "$sub" ] && { echo "! SubmitKyc failed"; return 1; }
   curl -s -o /dev/null "$VSVC/ReviewKyc" -H 'Content-Type: application/json' -H "Authorization: bearer $ADMIN_TOKEN" \
-    -d "{\"id\":\"$sub\",\"decision\":\"approve\"}"
+    -d "{\"id\":\"$sub\",\"reviewDecision\":\"KYC_DECISION_APPROVE\"}"
 }
 
 open_shop() { # token, name -> a shop with that name exists; the answer is printed when it does not

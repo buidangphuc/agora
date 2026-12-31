@@ -142,10 +142,10 @@ func (r *PostgresShareLinkRepo) Delete(ctx context.Context, userID, shortCode st
 }
 
 func (r *PostgresShareLinkRepo) PurgeUnused(ctx context.Context, before time.Time) (int64, error) {
-	tag, err := r.pool.Exec(ctx, PurgeUnusedShareLinksSQL(), before, inviteShareTarget)
+	tag, err := r.pool.Exec(ctx, PurgeUnusedShareLinksSQL(), before)
 	return tag.RowsAffected(), err
 }
 
 func PurgeUnusedShareLinksSQL() string {
-	return `DELETE FROM share_links WHERE created_by = '' AND target_type <> $2 AND last_used_at < $1`
+	return `DELETE FROM share_links WHERE created_by = '' AND target_type <> '` + inviteShareTarget + `' AND last_used_at < $1`
 }
