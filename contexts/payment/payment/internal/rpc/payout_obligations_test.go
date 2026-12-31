@@ -14,6 +14,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/events"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/payment"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
@@ -45,7 +46,7 @@ func newObligationsRig(t *testing.T) *obligationsRig {
 	}
 	svc, err := payment.NewService(
 		store.NewPostgresPaymentRepository(pool), store.NewPostgresWalletRepository(pool),
-		&mockOrderClient{}, discardLogger(), store.NewPgTxWriter(pool, ob), store.NewPgAttemptStore(pool, ob),
+		&mockOrderClient{}, discardLogger(), store.NewPgTxWriter(pool, ob), store.NewPgAttemptStore(pool, ob, events.UndoAnswerRow),
 		store.NewPostgresLedgerRepository(pool), storetest.PostgresLedger(pool),
 		payment.WithProvider(fixtureProvider()))
 	if err != nil {

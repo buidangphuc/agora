@@ -119,10 +119,10 @@ func updatePaymentStatusTx(ctx context.Context, q DBTX, id string, status Paymen
 	// compare-and-set: only a PENDING (1) or FAILED (3) payment is settled or failed,
 	// so a racing call can never reopen a paid or refunded payment
 	const sql = `UPDATE payment_transactions SET status = $1, provider_reference = $2, updated_at = NOW()
-		WHERE id = $3 AND status IN (1, 3)
+		WHERE id = $3 AND status = ANY($4)
 		RETURNING ` + txColumns
 	var t PaymentTransaction
-	if err := scanTransaction(q.QueryRow(ctx, sql, int32(status), providerRef, id), &t); err != nil {
+	if err := scanTransaction(q.QueryRow(ctx, sql, int32(status), providerRef, id, voidablePayments), &t); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			var exists bool
 			if qerr := q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM payment_transactions WHERE id = $1)`, id).Scan(&exists); qerr != nil {

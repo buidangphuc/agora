@@ -66,7 +66,7 @@ func (s *PostgresSettlementLedger) ListRefunds(ctx context.Context, paymentID st
 		var r UndoRow
 		var kind, channel string
 		var createdAt time.Time
-		var status ProviderRefundStatus
+		var status string
 		u := &r.Undo
 		if err := row.Scan(&u.ID, &u.OrderID, &r.PaymentID, &u.ReturnID, &kind, &channel, &u.Asked, &u.Money, &u.Xu, &r.LateMoney,
 			&createdAt, &status); err != nil {
@@ -74,7 +74,7 @@ func (s *PostgresSettlementLedger) ListRefunds(ctx context.Context, paymentID st
 		}
 		u.Kind, _ = enumtext.Parse[orderv1.UndoKind](kind)
 		u.Channel, _ = enumtext.Parse[orderv1.UndoChannel](channel)
-		return RefundOf(r, createdAt, status), nil
+		return RefundOf(r, createdAt, parseWord[ProviderRefundStatus](status)), nil
 	})
 	if err != nil {
 		return nil, fmt.Errorf("list refunds: %w", err)

@@ -86,6 +86,7 @@ type UndoTx interface {
 	LateMoney(paymentID string) (LateTransfer, bool, error)
 	RequestTransfer(t PaymentTransaction, id string, amount int64) error
 	UndoRow(undoID string) (UndoRow, bool, error)
+	LockUndoRow(undoID string) (UndoRow, bool, error)
 	OrderUndos(orderID string) ([]UndoRow, error)
 	SaveUndo(r UndoRow) error
 	Sale(orderID string) (SaleRecord, bool, error)
@@ -139,6 +140,9 @@ func BookUndoIn(tx UndoTx, in UndoAsked, now time.Time) (UndoAnswer, error) {
 		return UndoAnswer{}, err
 	}
 	if found && row.Booked() {
+		if row, _, err = tx.LockUndoRow(u.ID); err != nil {
+			return UndoAnswer{}, err
+		}
 		if !sameParts(row.Undo, u) {
 			return UndoAnswer{}, fmt.Errorf("%w: %s", ErrUndoDiffers, u.ID)
 		}
@@ -372,7 +376,11 @@ func MoveCashIn(tx UndoTx, undoID string, state orderv1.UndoMoneyState, now time
 	if err := tx.LockOrder(row.Undo.OrderID); err != nil {
 		return err
 	}
-	if row, _, err = tx.UndoRow(undoID); err != nil {
+	lock := tx.UndoRow
+	if row.Booked() {
+		lock = tx.LockUndoRow
+	}
+	if row, _, err = lock(undoID); err != nil {
 		return err
 	}
 	changed, err := storeCash(tx, &row, state, now)

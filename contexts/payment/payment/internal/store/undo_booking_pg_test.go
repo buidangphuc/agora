@@ -153,9 +153,9 @@ func TestASweepAndABookingAtOnceEndPaid(t *testing.T) {
 		mustExec(t, pool, `INSERT INTO provider_receipts (provider, provider_txn_id, attempt_id, amount, received_at, next_try_at)
 			VALUES ('mock', $1, 'a', 1000, now(), now())`, order)
 		mustExec(t, pool, `INSERT INTO unmatched_money (id, provider, provider_txn_id, transaction_id, amount, reason)
-			VALUES ($1, 'mock', $1, $2, 1000, $3)`, order, tx.ID, "ORDER_CANCELLED")
+			VALUES ($1, 'mock', $2, $3, 1000, $4)`, order, order, tx.ID, "ORDER_CANCELLED")
 		mustExec(t, pool, `INSERT INTO provider_refunds (id, provider, provider_txn_id, unmatched_id, amount, next_try_at)
-			VALUES ($1, 'mock', $2, $2, 1000, now())`, "unmatched:"+order, order)
+			VALUES ($1, 'mock', $2, $3, 1000, now())`, "unmatched:"+order, order, order)
 		cancel := store.UndoAsked{Undo: store.Undo{Undo: books.Undo{
 			ID: "cancel:" + order, OrderID: order, SellerID: "s1", Kind: orderv1.UndoKind_UNDO_KIND_CANCEL,
 			Channel: orderv1.UndoChannel_UNDO_CHANNEL_NONE, BorneBy: orderv1.UndoBearer_UNDO_BEARER_SELLER, OrderValue: 1000,

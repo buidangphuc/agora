@@ -1,0 +1,63 @@
+package store
+
+import (
+	"context"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
+
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+)
+
+// WithTransfer is the row after its transfer moved; false when nothing changed.
+func (r UndoRow) WithTransfer(status ProviderRefundStatus, byHand bool, now time.Time) (UndoRow, bool) {
+	state := TransferStateOf(status, byHand)
+	if state == r.Transfer {
+		return r, false
+	}
+	r.Transfer, r.Version, r.ChangedAt = state, r.Version+1, now
+	return r, true
+}
+
+// WithLateMoney is the row of an unpaid cancel after money arrived for it; false when it does not take that money.
+func (r UndoRow) WithLateMoney(u Unmatched, now time.Time) (UndoRow, bool) {
+	if !r.Booked() || r.Undo.Channel != orderv1.UndoChannel_UNDO_CHANNEL_NONE || r.TransferID != "" {
+		return r, false
+	}
+	r.PaymentID, r.TransferID, r.LateMoney, r.Transfer = u.TransactionID, UnmatchedRefundID(u.ID), u.Amount, transferOnItsWay
+	r.Version, r.ChangedAt = r.Version+1, now
+	return r, true
+}
+
+func tellTransfer(ctx context.Context, tx pgx.Tx, ob *outbox.Store, answer AnswerFn, transferID string, status ProviderRefundStatus, byHand bool) error {
+	p := &pgUndoTx{ctx: ctx, tx: tx, outbox: ob, answer: answer}
+	rows, err := p.undos(`WHERE transfer_id = $1 FOR UPDATE`, transferID)
+	if err != nil || len(rows) == 0 {
+		return err
+	}
+	r, changed := rows[0].WithTransfer(status, byHand, time.Now().UTC())
+	return p.saveAndAnswer(r, changed)
+}
+
+func tellLateMoney(ctx context.Context, tx pgx.Tx, ob *outbox.Store, answer AnswerFn, orderID string, u Unmatched) error {
+	p := &pgUndoTx{ctx: ctx, tx: tx, outbox: ob, answer: answer}
+	rows, err := p.undos(`WHERE undo_id = $1 FOR UPDATE`, "cancel:"+orderID)
+	if err != nil || len(rows) == 0 {
+		return err
+	}
+	r, changed := rows[0].WithLateMoney(u, time.Now().UTC())
+	return p.saveAndAnswer(r, changed)
+}
+
+func (p *pgUndoTx) saveAndAnswer(r UndoRow, changed bool) error {
+	if !changed {
+		return nil
+	}
+	if err := p.SaveUndo(r); err != nil {
+		return err
+	}
+	_, err := emit(p, r)
+	return err
+}

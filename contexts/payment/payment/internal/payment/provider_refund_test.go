@@ -41,7 +41,7 @@ func (r *attemptRig) wantRefund(id string, status store.ProviderRefundStatus, am
 
 func (r *attemptRig) allRefunds() []store.ProviderRefund {
 	r.t.Helper()
-	rows, _, _, err := r.svc.ListProviderRefunds(context.Background(), "", false, "", 100)
+	rows, _, _, err := r.svc.ListProviderRefunds(context.Background(), 0, false, "", 100)
 	if err != nil {
 		r.t.Fatal(err)
 	}
@@ -61,7 +61,7 @@ func TestARefundOfAnOnlinePaymentGoesBackThroughTheProvider(t *testing.T) {
 	r.wantRefund("return:ret-1", store.ProviderRefundRequested, 120000, 0)
 	r.sweep()
 	done := r.wantRefund("return:ret-1", store.ProviderRefundSucceeded, 120000, 1)
-	if done.OrderID != "o1" || done.ProviderRef == "" || done.UnmatchedReason != "" {
+	if done.OrderID != "o1" || done.ProviderRef == "" || done.UnmatchedReason != 0 {
 		t.Fatalf("refund %+v, want the order and the reference of the provider", done)
 	}
 	if err := storetest.Cancelled(ctx, r.svc, "o1"); err != nil {
@@ -75,7 +75,7 @@ func TestARefundOfAnOnlinePaymentGoesBackThroughTheProvider(t *testing.T) {
 	}
 	for _, f := range tx.Refunds {
 		if f.ProviderStatus != store.ProviderRefundSucceeded {
-			t.Errorf("refund %s reads %q on the payment", f.ID, f.ProviderStatus)
+			t.Errorf("refund %s reads %v on the payment", f.ID, f.ProviderStatus)
 		}
 	}
 	if n := len(r.allRefunds()); n != 2 {
@@ -339,11 +339,11 @@ func TestTheRefundListIsPagedAndFiltered(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	first, next, total, err := r.svc.ListProviderRefunds(ctx, "", false, "", 2)
+	first, next, total, err := r.svc.ListProviderRefunds(ctx, 0, false, "", 2)
 	if err != nil || len(first) != 2 || next == "" || total != 3 {
 		t.Fatalf("%d rows, next %q, total %d, %v", len(first), next, total, err)
 	}
-	second, end, _, err := r.svc.ListProviderRefunds(ctx, "", false, next, 2)
+	second, end, _, err := r.svc.ListProviderRefunds(ctx, 0, false, next, 2)
 	if err != nil || len(second) != 1 || end != "" || second[0].ID != "cancel:o2" {
 		t.Fatalf("second page %+v, next %q, %v", second, end, err)
 	}
@@ -354,7 +354,7 @@ func TestTheRefundListIsPagedAndFiltered(t *testing.T) {
 	if rows, _, _, err := r.svc.ListProviderRefunds(ctx, store.ProviderRefundFailed, false, "", 10); err != nil || len(rows) != 0 {
 		t.Fatalf("failed %+v, %v, want none", rows, err)
 	}
-	if _, _, _, err := r.svc.ListProviderRefunds(ctx, "", false, "bad", 10); !errors.Is(err, payment.ErrInvalidPageToken) {
+	if _, _, _, err := r.svc.ListProviderRefunds(ctx, 0, false, "bad", 10); !errors.Is(err, payment.ErrInvalidPageToken) {
 		t.Fatalf("got %v, want ErrInvalidPageToken", err)
 	}
 }

@@ -28,7 +28,7 @@ principal, id `anonymous` and type ANONYMOUS are rejected with `Unauthenticated`
 | `CompleteMockPayment` | The attempt's buyer only | Mock provider only (`FailedPrecondition` without it). Outcomes: paid, refused, paid with a lost callback, paid with a wrong amount. Returns the signed callback query |
 | `ProcessMockPayment` | Authenticated; the transaction's buyer only (`requireBuyer`, no seller read) | Served by the `payment-provider` adapter chosen with `MOCK_DATA`: without `MOCK_DATA=payment-provider` it returns `FailedPrecondition` `mock payments are disabled`. With it, `simulate_success=true` settles to PAID, `false` sets FAILED. Already PAID returns success without re-settling. A settle requires the re-read order to be `PENDING`; a cancelled order voids the transaction (`CANCELLED`) and returns `FailedPrecondition`; any other status that is not pending is `FailedPrecondition` and the transaction is left as it is. Writes no ledger entry (the seller is credited from `OrderPaidEvent`, see Events). |
 | `ListProviderRefunds` | A user with `refund.view` | Money on its way back through the provider, oldest first, by status or only money that fits no order |
-| `ResolveProviderRefund` | A user with `refund.decide`; audited first as `payment.refund_resolve` (target `payment/<payment id>`, or the provider transaction for money without a payment; metadata `refund_id`, `resolution`, `amount`, `order_id`) | Only a FAILED refund (`REFUND_NOT_FAILED`). RETRY sends it again under the same id. PAID_BY_HAND needs a note and asks the provider first: `REFUND_ALREADY_PAID` when it paid or is paying, `Unavailable` when it does not answer |
+| `ResolveProviderRefund` | A user with `refund.decide`; audited first as `payment.refund_resolve` (target `payment/<payment id>`, or the provider transaction for money without a payment; metadata `refund_id`, `resolution`, `amount`, `order_id`, and `has_bank_reference` for PAID_BY_HAND) | Only a FAILED refund (`REFUND_NOT_FAILED`). RETRY sends it again under the same id. PAID_BY_HAND needs a note and a `bank_reference` of 1 to 64 characters and asks the provider first: `REFUND_ALREADY_PAID` when it paid or is paying, `Unavailable` when it does not answer |
 | `GetSellerWallet` | `sellerAccess`; another seller needs `wallet.view` | Balance = the sum of the seller's entries in the balanced ledger, currency VND. Same data as `GetWalletBalance`. |
 | `RequestPayout` | `sellerAccess`, owner only, with scope `listing.write` (`requirePayoutScope`, else `PermissionDenied`); the seller must be VERIFIED | After authz and validation, fails `FAILED_PRECONDITION` `seller verification required` (`ErrorInfo` reason `SELLER_VERIFICATION_REQUIRED`) while `GetVerificationStatus` is not VERIFIED, and `UNAVAILABLE` `verification unavailable` on any verification error (fail closed, see Consumes). Requires `bank_code`, `account_number`, `account_name`; a `bank_code` outside `contracts/testdata/payout-banks.json` (`internal/payment/bank.go`) is `InvalidArgument` before the verification gate and the debit. `idempotency_key` is required (1-64 of `[A-Za-z0-9._:-]`, else `InvalidArgument` before the verification gate or any read). One store transaction under the per-seller advisory lock checks balance and held money, inserts the `payout_requests` row and writes the batch `payout:<payout_id>`, which takes the amount from the wallet; a refused or failed request writes nothing and there is no compensating credit. A repeat of the same key and amount by the same seller returns the first payout and debits nothing, whatever the repeat's bank details, also for a banned seller; a new request of a banned seller is `FailedPrecondition` `seller account is banned` (reason `SELLER_BANNED`, see Banned sellers below the events table); the same key with another amount is `AlreadyExists` and writes nothing; the same key from another seller is that seller's own payout. Above the balance: `FailedPrecondition` `insufficient wallet balance` (`ErrorInfo` reason `INSUFFICIENT_BALANCE`); within the balance but above the withdrawable amount: `FailedPrecondition` `amount is held while its orders can be returned` (reason `FUNDS_ON_HOLD`, see Payout hold-back). Every reason has `ErrorInfo` domain `payment` (`internal/rpcerr`). |
 | `ListPayoutHistory` | `sellerAccess`; another seller needs `payout.view` | Reads `payout_requests`, newest first; staff read the account number of a decided payout masked. A resolved payout carries `resolution_reason`, which the seller reads, and `resolved_at`. |
@@ -108,7 +108,8 @@ Sales, undos, compensations, payouts and fees write them. `ledger_batches` and `
 entries sum to 0: `books.Write` is the one writer, it stores a batch once under a key that follows from what it is about
 (`sale:`, `undo:`, `payout:`, `fee:subscription:`, `<undo_id>:compensation…`), refuses the same key with other content, and a
 deferred trigger refuses a commit that leaves a batch with another sum. `payment_undos` keeps one row per undo. Migration
-`0007_books` also adds the column `provider_refunds.bank_reference`, which nothing writes yet.
+`0007_books` also adds the column `provider_refunds.bank_reference`; `0008_refund_by_hand` requires it for a refund paid by hand
+(`NOT VALID`, so older rows stay).
 `internal/store/fake/books.go` is the same ledger in memory.
 
 ### Seller settlement credit (`internal/settlement`)
@@ -172,6 +173,22 @@ An undo of a payment that a receipt settled writes one `provider_refunds` row in
 id. Every row of `unmatched_money` gets one too (`unmatched:<id>`), without a seller entry. Under the lock of
 the receipt the refunds never exceed the received amount. The seller is charged when the refund is decided; a failed transfer undoes neither the
 order nor the return.
+
+The state of the transfer, the undo and its answer change in one transaction:
+
+| Transfer | `transfer_state` of the undo |
+|---|---|
+| `REQUESTED`, `SENT` | `ON_THE_WAY` |
+| `SUCCEEDED` | `PAID`, or `PAID_BY_HAND` |
+| `FAILED` | `STUCK` |
+
+A try that will be repeated changes nothing and sends no message. Money that settles for an order whose cancel had the channel `NONE`
+goes back as money that fits no order, and the undo names the first of it (`late_money`, its payment and transfer), whichever of the money and
+the cancel comes first. The payment stays `CANCELLED` with nothing refunded, and `GetPayment` lists the refund through the undo.
+
+Recording a payment by hand needs a note and the reference of the bank transfer (1 to 64 characters). Staff with `refund.view` read the
+reference; it is in no event, log line or audit entry (the audit entry has `has_bank_reference`). The gauge
+`payment.unmatched_refunds_failed` counts `FAILED` transfers that no undo points to; those of an undo read `STUCK`.
 
 A sweep of its own (`SweepRefunds` in `internal/payment/provider_refund.go`) sends one due row at a time, so that a slow provider never delays received
 money:

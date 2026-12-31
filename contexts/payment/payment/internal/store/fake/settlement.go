@@ -30,6 +30,7 @@ func NewInMemorySettlementLedger(payments *InMemoryPaymentRepository, ledger *In
 		undos: map[string]store.UndoRow{}, cashSales: map[string]store.CodSale{}, transfers: map[string]fakeTransfer{},
 	}
 	payments.cancelledUnpaid = s.cancelledUnpaid
+	payments.lateArrived, payments.transferMoved = s.lateArrived, s.transferMoved
 	return s
 }
 
@@ -75,6 +76,9 @@ func (s *InMemorySettlementLedger) ListRefunds(_ context.Context, paymentID stri
 		var status store.ProviderRefundStatus
 		if r.TransferID != "" {
 			status = store.ProviderRefundRequested
+			if late, ok := s.payments.lateOf(paymentID); ok && late.ID == r.TransferID {
+				status = late.status
+			}
 		}
 		out = append(out, store.RefundOf(r, s.createdAt[id], status))
 	}

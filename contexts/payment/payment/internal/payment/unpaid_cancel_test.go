@@ -11,6 +11,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/events"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/payment"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/fake"
@@ -340,7 +341,7 @@ func TestSettleAndCancelRaceConverges(t *testing.T) {
 	svc := newSvc(payments, store.NewPostgresWalletRepository(pool), oc,
 		slog.New(slog.DiscardHandler),
 		withWriter(store.NewPgTxWriter(pool, outboxStore(t, pool))),
-		withAttempts(store.NewPgAttemptStore(pool, outboxStore(t, pool))),
+		withAttempts(store.NewPgAttemptStore(pool, outboxStore(t, pool), events.UndoAnswerRow)),
 		withLedger(store.NewPostgresLedgerRepository(pool)),
 		withSettlement(storetest.PostgresLedger(pool)))
 	settleAndCancelRace(t, svc, payments, func(id, orderID string) {

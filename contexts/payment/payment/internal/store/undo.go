@@ -100,14 +100,14 @@ func (p *pgUndoTx) LateMoney(paymentID string) (LateTransfer, bool, error) {
 	err := p.tx.QueryRow(p.ctx, `SELECT r.id, r.amount, r.status, r.paid_by_hand FROM unmatched_money u
 		JOIN provider_refunds r ON r.unmatched_id = u.id
 		WHERE u.transaction_id = $1 AND u.reason = $2 ORDER BY u.created_at, u.id LIMIT 1 FOR UPDATE OF r`,
-		paymentID, UnmatchedOrderCancelled).Scan(&id, &out.Amount, &status, &byHand)
+		paymentID, wordOf(UnmatchedOrderCancelled)).Scan(&id, &out.Amount, &status, &byHand)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return LateTransfer{}, false, nil
 	}
 	if err != nil {
 		return LateTransfer{}, false, fmt.Errorf("read late money: %w", err)
 	}
-	out.ID, out.State = id, TransferStateOf(ProviderRefundStatus(status), byHand)
+	out.ID, out.State = id, TransferStateOf(parseWord[ProviderRefundStatus](status), byHand)
 	return out, true, nil
 }
 
@@ -171,6 +171,14 @@ func (p *pgUndoTx) undos(sql string, arg string) ([]UndoRow, error) {
 
 func (p *pgUndoTx) UndoRow(undoID string) (UndoRow, bool, error) {
 	out, err := p.undos(`WHERE undo_id = $1`, undoID)
+	if err != nil || len(out) == 0 {
+		return UndoRow{}, false, err
+	}
+	return out[0], true, nil
+}
+
+func (p *pgUndoTx) LockUndoRow(undoID string) (UndoRow, bool, error) {
+	out, err := p.undos(`WHERE undo_id = $1 FOR UPDATE`, undoID)
 	if err != nil || len(out) == 0 {
 		return UndoRow{}, false, err
 	}

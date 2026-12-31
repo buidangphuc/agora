@@ -127,6 +127,6 @@ describe("resolveProviderRefund", () => {
     [new Error("socket closed"), "unknown"],
   ])("maps %s to %s", async (err, status) => {
     stub({ resolveProviderRefund: vi.fn().mockRejectedValue(err) });
-    expect(await resolveProviderRefund("r1", "RETRY", "")).toBe(status);
+    expect(await resolveProviderRefund("r1", "RETRY", "", "")).toBe(status);
   });
 });

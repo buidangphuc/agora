@@ -697,7 +697,7 @@ func TestAWrongTransferIsFound(t *testing.T) {
 	r.exec(`UPDATE provider_refunds SET status = 'FAILED' WHERE id = 'tr-return:3'`)
 	undone("hand", "return:4")
 	r.exec(`UPDATE payment_undos SET transfer_state = 'paid_by_hand' WHERE undo_id = 'return:4'`)
-	r.exec(`UPDATE provider_refunds SET status = 'SUCCEEDED', paid_by_hand = true WHERE id = 'tr-return:4'`)
+	r.exec(`UPDATE provider_refunds SET status = 'SUCCEEDED', paid_by_hand = true, bank_reference = 'FT1' WHERE id = 'tr-return:4'`)
 	undone("stuck", "return:5")
 	r.exec(`UPDATE payment_undos SET transfer_state = 'stuck' WHERE undo_id = 'return:5'`)
 	r.exec(`UPDATE provider_refunds SET status = 'FAILED' WHERE id = 'tr-return:5'`)

@@ -7943,6 +7943,119 @@ features:
         - "contexts/payment/payment/internal/payment/provider_refund_test.go::TestASellerRefundThatTheProviderRefusesFailsAfterTenTriesAndSucceedsAfterARetry"
     notes: "Change provider-refunds. VERIFIED BY the tests above; no e2e scenario."
 
+  - id: payment.undo-answers.a-stuck-transfer-and-its-ways-out
+    title: "Undo answers: A stuck transfer and its ways out"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/orders"
+    services: [payment]
+    acceptance:
+      - "When a refund is refused ten times, sent again, refused ten times more and recorded as paid by hand"
+      - "Then the answers read ON_THE_WAY, STUCK, ON_THE_WAY, STUCK and PAID_BY_HAND with the versions 1 to 5"
+    tags: [transfer-answers]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/provider_refund_test.go::TestAStuckTransferAndItsWaysOut"
+    notes: "Change transfer-answers. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers.the-provider-paid-after-all
+    title: "Undo answers: The provider paid after all"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/orders"
+    services: [payment]
+    acceptance:
+      - "When a FAILED refund is recorded as paid by hand while the provider is paying it"
+      - "Then the call fails with `REFUND_ALREADY_PAID`, the undo is ON_THE_WAY again and PAID follows"
+    tags: [transfer-answers]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/provider_refund_test.go::TestARefundThatTheProviderPaysIsOnItsWayAgain"
+    notes: "Change transfer-answers. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers.late-money-is-told-on-the-undo
+    title: "Undo answers: Late money is told on the undo"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/orders"
+    services: [payment]
+    acceptance:
+      - "When money arrives for a cancelled unpaid order, before or after its undo"
+      - "Then the undo names it once, the payment lists one refund and no seller has an entry"
+    tags: [transfer-answers]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/late_money_test.go::TestLateMoneyIsToldOnTheUndo"
+        - "contexts/payment/payment/internal/rpc/payment_refunds_test.go::TestAnUnpaidCancelListsARefundOnlyForLateMoney"
+    notes: "Change transfer-answers. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers.late-money-and-the-cancel-at-once
+    title: "Undo answers: Late money and the cancel at once"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/orders"
+    services: [payment]
+    acceptance:
+      - "When a receipt and the undo of the cancel are handled at the same time, 50 times"
+      - "Then every run ends with one transfer and an undo that names it"
+    tags: [transfer-answers]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/late_money_test.go::TestLateMoneyAndTheCancelAtOnce"
+    notes: "Change transfer-answers. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers.a-sweep-and-a-booking-at-once
+    title: "Undo answers: A sweep and a booking at once"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/orders"
+    services: [payment]
+    acceptance:
+      - "When the sweep finishes the transfer of late money while its undo is being booked, 50 times"
+      - "Then no run fails and the undo ends PAID"
+    tags: [transfer-answers]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/undo_booking_pg_test.go::TestASweepAndABookingAtOnceEndPaid"
+    notes: "Change transfer-answers. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.undo-answers.failed-money-without-an-undo-is-counted
+    title: "Undo answers: Failed money without an undo is counted"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/orders"
+    services: [payment]
+    acceptance:
+      - "When a transfer of money without an order and one of an undo have failed"
+      - "Then the gauge payment.unmatched_refunds_failed is 1"
+    tags: [transfer-answers]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/refund_metrics_test.go::TestOnlyFailedMoneyWithoutAnUndoIsCounted"
+    notes: "Change transfer-answers. VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.provider-refund.paying-by-hand-needs-a-bank-reference
+    title: "Provider refund: paying by hand needs a bank reference"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/orders"
+    services: [payment]
+    acceptance:
+      - "When a refund is recorded as paid by hand without a reference, with 65 characters and with a valid one"
+      - "Then the first two are refused before the audit entry and the third is listed with its reference"
+    tags: [transfer-answers]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/provider_refund_test.go::TestPayingByHandNeedsABankReference"
+    notes: "Change transfer-answers. VERIFIED BY the tests above; no e2e scenario."
+
   - id: payment.provider-refund.a-refund-paid-by-hand-is-never-sent-again
     title: "Provider refund: a refund paid by hand is never sent again"
     persona: buyer
@@ -7950,7 +8063,7 @@ features:
     entry_route: "/account/orders"
     services: [payment]
     acceptance:
-      - "When an admin records a FAILED refund as paid by hand with a note"
+      - "When an admin records a FAILED refund as paid by hand with a note and a bank reference"
       - "Then it reads SUCCEEDED and paid by hand, and later sweeps send nothing"
     tags: [provider-refunds]
     status: not-testable

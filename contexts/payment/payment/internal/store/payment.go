@@ -166,9 +166,9 @@ func (r *PostgresPaymentRepository) GetTransaction(ctx context.Context, id strin
 }
 
 func (r *PostgresPaymentRepository) GetTransactionByOrderID(ctx context.Context, orderID string) (PaymentTransaction, error) {
-	const q = `SELECT ` + txColumns + ` FROM payment_transactions WHERE order_id = $1 ORDER BY (status = 6), created_at DESC LIMIT 1`
+	const q = `SELECT ` + txColumns + ` FROM payment_transactions WHERE order_id = $1 ORDER BY (status = $2), created_at DESC LIMIT 1`
 	var t PaymentTransaction
-	if err := scanTransaction(r.pool.QueryRow(ctx, q, orderID), &t); err != nil {
+	if err := scanTransaction(r.pool.QueryRow(ctx, q, orderID, PaymentStatusCancelled), &t); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return PaymentTransaction{}, ErrTransactionNotFound
 		}
@@ -188,9 +188,9 @@ func (r *PostgresPaymentRepository) UpdateTransactionStatus(ctx context.Context,
 // CancelUnpaid voids the order's transaction: compare-and-set PENDING|FAILED ->
 // CANCELLED. It writes no outbox row. On 0 rows it re-reads to report why.
 func (r *PostgresPaymentRepository) CancelUnpaid(ctx context.Context, orderID string) (CancelUnpaidOutcome, error) {
-	const upd = `UPDATE payment_transactions SET status = 6, updated_at = NOW()
-		WHERE order_id = $1 AND status IN (1, 3)`
-	tag, err := r.pool.Exec(ctx, upd, orderID)
+	const upd = `UPDATE payment_transactions SET status = $2, updated_at = NOW()
+		WHERE order_id = $1 AND status = ANY($3)`
+	tag, err := r.pool.Exec(ctx, upd, orderID, PaymentStatusCancelled, voidablePayments)
 	if err != nil {
 		return CancelAbsent, fmt.Errorf("cancel unpaid payment: %w", err)
 	}

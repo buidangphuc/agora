@@ -39,7 +39,7 @@ describe("refund actions", () => {
 
   it("sends the decision and reloads the list", async () => {
     expect((await retryRefundAction("r1")).ok).toBe(true);
-    expect(resolveProviderRefund).toHaveBeenCalledWith("r1", "RETRY", "");
+    expect(resolveProviderRefund).toHaveBeenCalledWith("r1", "RETRY", "", "");
     expect((await refundPaidByHandAction("r1", " CK 1 ", " FT1 ")).ok).toBe(
       true,
     );

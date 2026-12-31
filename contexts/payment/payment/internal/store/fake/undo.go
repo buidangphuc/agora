@@ -92,6 +92,31 @@ func (s *InMemorySettlementLedger) Answers() []store.UndoAnswer {
 	return slices.Clone(s.answers)
 }
 
+func (s *InMemorySettlementLedger) lateArrived(orderID string, u store.Unmatched) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if r, ok := s.undos["cancel:"+orderID]; ok {
+		s.saveAndAnswerLocked(r.WithLateMoney(u, time.Now().UTC()))
+	}
+}
+
+func (s *InMemorySettlementLedger) transferMoved(id string, status store.ProviderRefundStatus, byHand bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, r := range s.undos {
+		if r.TransferID == id {
+			s.saveAndAnswerLocked(r.WithTransfer(status, byHand, time.Now().UTC()))
+		}
+	}
+}
+
+func (s *InMemorySettlementLedger) saveAndAnswerLocked(r store.UndoRow, changed bool) {
+	if changed {
+		s.undos[r.Undo.ID] = r
+		s.answers = append(s.answers, r.Answer())
+	}
+}
+
 func (s *InMemorySettlementLedger) cancelledUnpaid(orderID string) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -138,8 +163,9 @@ func (t memoryUndoTx) SavePayment(p store.PaymentTransaction) error {
 	return nil
 }
 
-func (t memoryUndoTx) LateMoney(string) (store.LateTransfer, bool, error) {
-	return store.LateTransfer{}, false, nil
+func (t memoryUndoTx) LateMoney(paymentID string) (store.LateTransfer, bool, error) {
+	late, ok := t.s.payments.lateOf(paymentID)
+	return late.LateTransfer, ok, nil
 }
 
 func (t memoryUndoTx) RequestTransfer(p store.PaymentTransaction, id string, amount int64) error {
@@ -159,6 +185,10 @@ func (t memoryUndoTx) RequestTransfer(p store.PaymentTransaction, id string, amo
 func (t memoryUndoTx) UndoRow(undoID string) (store.UndoRow, bool, error) {
 	r, ok := t.s.undos[undoID]
 	return r, ok, nil
+}
+
+func (t memoryUndoTx) LockUndoRow(undoID string) (store.UndoRow, bool, error) {
+	return t.UndoRow(undoID)
 }
 
 func (t memoryUndoTx) OrderUndos(orderID string) ([]store.UndoRow, error) {

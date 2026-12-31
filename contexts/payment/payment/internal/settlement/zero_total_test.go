@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/events"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/payment"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/settlement"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
@@ -35,7 +36,7 @@ func newXuRig(t *testing.T) xuRig {
 	}
 	p, l := store.NewPostgresPaymentRepository(pool), store.NewPostgresLedgerRepository(pool)
 	svc, err := payment.NewService(p, store.NewPostgresWalletRepository(pool), noOrders{}, quiet, store.NewPgTxWriter(pool, ob),
-		store.NewPgAttemptStore(pool, ob), l, storetest.PostgresLedger(pool), payment.WithCommissionRate(500))
+		store.NewPgAttemptStore(pool, ob, events.UndoAnswerRow), l, storetest.PostgresLedger(pool), payment.WithCommissionRate(500))
 	if err != nil {
 		t.Fatal(err)
 	}

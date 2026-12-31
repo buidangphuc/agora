@@ -68,6 +68,11 @@ const columns: TableColumn<ProviderRefundRow>[] = [
             {r.tries} lần thử, lỗi {r.lastErrorCode}
           </p>
         ) : null}
+        {r.bankReference ? (
+          <p className="break-all text-xs text-text-secondary">
+            Mã giao dịch ngân hàng: {r.bankReference}
+          </p>
+        ) : null}
         {r.note ? (
           <p className="text-xs text-text-secondary">{r.note}</p>
         ) : null}

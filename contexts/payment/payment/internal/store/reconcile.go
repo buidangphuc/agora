@@ -235,7 +235,7 @@ func undosOf(ctx context.Context, q DBTX, orderIDs []string) (map[string][]Recon
 		}
 		u.Kind, u.Channel, u.BorneBy = undoKindWords[kind], undoChannelWords[channel], undoBearerWords[bearer]
 		if amount != nil {
-			u.Transfer = &ReconciledTransfer{Amount: *amount, State: transferStateOf(ProviderRefundStatus(*status), *byHand)}
+			u.Transfer = &ReconciledTransfer{Amount: *amount, State: transferStateOf(parseWord[ProviderRefundStatus](*status), *byHand)}
 		}
 		out[u.OrderID] = append(out[u.OrderID], u)
 	}

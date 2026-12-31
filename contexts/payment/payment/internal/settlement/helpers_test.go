@@ -25,6 +25,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/events"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/payment"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/settlement"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
@@ -269,7 +270,7 @@ func newPGFixture(t *testing.T) fixture {
 	p := store.NewPostgresPaymentRepository(pool)
 	l := store.NewPostgresLedgerRepository(pool)
 	svc, err := payment.NewService(p, store.NewPostgresWalletRepository(pool), noOrders{}, quiet,
-		store.NewPgTxWriter(pool, ob), store.NewPgAttemptStore(pool, ob), l, storetest.PostgresLedger(pool), payment.WithCommissionRate(0))
+		store.NewPgTxWriter(pool, ob), store.NewPgAttemptStore(pool, ob, events.UndoAnswerRow), l, storetest.PostgresLedger(pool), payment.WithCommissionRate(0))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -4,9 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
 type Receipt struct {
@@ -18,15 +21,15 @@ type Receipt struct {
 	ReceivedAt    time.Time
 }
 
-type UnmatchedReason string
+type UnmatchedReason = paymentv1.UnmatchedMoneyReason
 
 const (
-	UnmatchedOrderCancelled   UnmatchedReason = "ORDER_CANCELLED"
-	UnmatchedOrderNotPending  UnmatchedReason = "ORDER_NOT_PENDING"
-	UnmatchedAlreadyPaid      UnmatchedReason = "ALREADY_PAID"
-	UnmatchedWrongAmount      UnmatchedReason = "WRONG_AMOUNT"
-	UnmatchedDuplicatePayment UnmatchedReason = "DUPLICATE_PAYMENT"
-	UnmatchedUnknownAttempt   UnmatchedReason = "UNKNOWN_ATTEMPT"
+	UnmatchedOrderCancelled   = paymentv1.UnmatchedMoneyReason_UNMATCHED_MONEY_REASON_ORDER_CANCELLED
+	UnmatchedOrderNotPending  = paymentv1.UnmatchedMoneyReason_UNMATCHED_MONEY_REASON_ORDER_NOT_PENDING
+	UnmatchedAlreadyPaid      = paymentv1.UnmatchedMoneyReason_UNMATCHED_MONEY_REASON_ALREADY_PAID
+	UnmatchedWrongAmount      = paymentv1.UnmatchedMoneyReason_UNMATCHED_MONEY_REASON_WRONG_AMOUNT
+	UnmatchedDuplicatePayment = paymentv1.UnmatchedMoneyReason_UNMATCHED_MONEY_REASON_DUPLICATE_PAYMENT
+	UnmatchedUnknownAttempt   = paymentv1.UnmatchedMoneyReason_UNMATCHED_MONEY_REASON_UNKNOWN_ATTEMPT
 )
 
 type Unmatched struct {
@@ -113,7 +116,7 @@ func PlanReceipt(r Receipt, a *Attempt, orders map[string]OrderState) (ReceiptPl
 	return p, nil
 }
 
-const receiptColumns = `provider, provider_txn_id, attempt_id, amount, status = 'DONE', received_at`
+const receiptColumns = `provider, provider_txn_id, attempt_id, amount, done_at IS NOT NULL, received_at`
 
 func (s *PgAttemptStore) RecordReceipt(ctx context.Context, r Receipt, retryAt time.Time) (Receipt, error) {
 	if _, err := s.pool.Exec(ctx, `INSERT INTO provider_receipts (provider, provider_txn_id, attempt_id, amount, received_at, next_try_at)
@@ -167,8 +170,8 @@ func (s *PgAttemptStore) SettleReceipt(ctx context.Context, in ReceiptSettlement
 		}
 	}
 	if len(plan.Void) > 0 {
-		if _, err := tx.Exec(ctx, `UPDATE payment_transactions SET status = 6, updated_at = now()
-			WHERE id = ANY($1) AND status IN (1, 3)`, itemTransactions(plan.Void)); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE payment_transactions SET status = $2, updated_at = now()
+			WHERE id = ANY($1) AND status = ANY($3)`, itemTransactions(plan.Void), PaymentStatusCancelled, voidablePayments); err != nil {
 			return fmt.Errorf("void cancelled payments: %w", err)
 		}
 	}
@@ -176,15 +179,22 @@ func (s *PgAttemptStore) SettleReceipt(ctx context.Context, in ReceiptSettlement
 		if err := insertUnmatched(ctx, tx, u); err != nil {
 			return err
 		}
+		if u.Reason != UnmatchedOrderCancelled {
+			continue
+		}
+		i := slices.IndexFunc(a.Items, func(it AttemptItem) bool { return it.TransactionID == u.TransactionID })
+		if err := tellLateMoney(ctx, tx, s.outbox, s.answer, a.Items[i].OrderID, u); err != nil {
+			return err
+		}
 	}
 	if plan.Settled {
-		if _, err := tx.Exec(ctx, `UPDATE payment_attempts SET status = 'SETTLED', next_check_at = $2, updated_at = now() WHERE id = $1`,
-			a.ID, in.LastCheckAt(a.ExpiresAt)); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE payment_attempts SET status = $3, next_check_at = $2, updated_at = now() WHERE id = $1`,
+			a.ID, in.LastCheckAt(a.ExpiresAt), wordOf(AttemptSettled)); err != nil {
 			return fmt.Errorf("settle attempt: %w", err)
 		}
 	}
-	if _, err := tx.Exec(ctx, `UPDATE provider_receipts SET status = 'DONE', done_at = now()
-		WHERE provider = $1 AND provider_txn_id = $2`, r.Provider, r.ProviderTxnID); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE provider_receipts SET status = $3, done_at = now()
+		WHERE provider = $1 AND provider_txn_id = $2`, r.Provider, r.ProviderTxnID, receiptDone); err != nil {
 		return fmt.Errorf("finish receipt: %w", err)
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -233,7 +243,7 @@ func (s *PgAttemptStore) settleItem(ctx context.Context, tx pgx.Tx, r Receipt, i
 
 func insertUnmatched(ctx context.Context, tx pgx.Tx, u Unmatched) error {
 	if _, err := tx.Exec(ctx, `INSERT INTO unmatched_money (id, provider, provider_txn_id, transaction_id, amount, reason)
-		VALUES ($1, $2, $3, $4, $5, $6)`, u.ID, u.Provider, u.ProviderTxnID, nullIfEmpty(u.TransactionID), u.Amount, u.Reason); err != nil {
+		VALUES ($1, $2, $3, $4, $5, $6)`, u.ID, u.Provider, u.ProviderTxnID, nullIfEmpty(u.TransactionID), u.Amount, wordOf(u.Reason)); err != nil {
 		return fmt.Errorf("insert unmatched money: %w", err)
 	}
 	return requestProviderRefund(ctx, tx, u.Provider, u.ProviderTxnID, UnmatchedRefundID(u.ID), &u.ID, u.Amount)
@@ -241,9 +251,9 @@ func insertUnmatched(ctx context.Context, tx pgx.Tx, u Unmatched) error {
 
 func (s *PgAttemptStore) ClaimReceipts(ctx context.Context, now, next time.Time, limit int) ([]Receipt, error) {
 	rows, err := s.pool.Query(ctx, `UPDATE provider_receipts SET next_try_at = $2 WHERE (provider, provider_txn_id) IN (
-			SELECT provider, provider_txn_id FROM provider_receipts WHERE status = 'RECEIVED' AND next_try_at <= $1
+			SELECT provider, provider_txn_id FROM provider_receipts WHERE status = $4 AND next_try_at <= $1
 			ORDER BY next_try_at LIMIT $3 FOR UPDATE SKIP LOCKED)
-		RETURNING `+receiptColumns, now, next, limit)
+		RETURNING `+receiptColumns, now, next, limit, receiptReceived)
 	if err != nil {
 		return nil, fmt.Errorf("claim receipts: %w", err)
 	}
@@ -261,7 +271,13 @@ func (s *PgAttemptStore) UnmatchedMoney(ctx context.Context, attemptID string) (
 	if err != nil {
 		return nil, fmt.Errorf("list unmatched money: %w", err)
 	}
-	out, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Unmatched])
+	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Unmatched, error) {
+		var u Unmatched
+		var reason string
+		err := row.Scan(&u.ID, &u.Provider, &u.ProviderTxnID, &u.TransactionID, &u.Amount, &reason, &u.CreatedAt)
+		u.Reason = parseWord[UnmatchedReason](reason)
+		return u, err
+	})
 	if err != nil {
 		return nil, fmt.Errorf("scan unmatched money: %w", err)
 	}

@@ -209,6 +209,11 @@ func (s *InMemoryAttemptStore) SettleReceipt(ctx context.Context, in store.Recei
 			ID: id, Provider: u.Provider, ProviderTxnID: u.ProviderTxnID, Amount: u.Amount,
 			Status: store.ProviderRefundRequested, UnmatchedReason: u.Reason, CreatedAt: u.CreatedAt,
 		}
+		if u.Reason != store.UnmatchedOrderCancelled {
+			continue
+		}
+		i := slices.IndexFunc(attempt.Items, func(it store.AttemptItem) bool { return it.TransactionID == u.TransactionID })
+		s.payments.arrivedLate(attempt.Items[i].OrderID, u)
 	}
 	if plan.Settled {
 		row.Status = store.AttemptSettled
@@ -286,6 +291,7 @@ func (s *InMemoryAttemptStore) SaveRefundTry(_ context.Context, id string, t sto
 		if t.ProviderRef != "" {
 			p.ProviderRef = t.ProviderRef
 		}
+		s.payments.movedTransfer(id, p.Status, false)
 	}
 	return nil
 }
@@ -306,7 +312,7 @@ func (s *InMemoryAttemptStore) ListProviderRefunds(_ context.Context, f store.Pr
 	var out []store.ProviderRefund
 	var total int64
 	for _, p := range s.refunds {
-		if (f.Status != "" && p.Status != f.Status) || (f.UnmatchedOnly && p.UnmatchedReason == "") {
+		if (f.Status != 0 && p.Status != f.Status) || (f.UnmatchedOnly && p.UnmatchedReason == 0) {
 			continue
 		}
 		total++
@@ -334,6 +340,8 @@ func (s *InMemoryAttemptStore) DecideProviderRefund(_ context.Context, id string
 		return store.ProviderRefund{}, store.ErrRefundNotFailed
 	}
 	p.Status, p.PaidByHand, p.Note, p.NextTryAt, p.Tries = d.Status, d.PaidByHand, d.Note, d.NextTryAt, 0
+	p.BankReference = d.BankReference
+	s.payments.movedTransfer(id, p.Status, p.PaidByHand)
 	return *p, nil
 }
 
