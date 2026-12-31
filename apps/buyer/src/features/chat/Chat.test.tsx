@@ -703,4 +703,47 @@ describe("ChatView copilot and erased messages", () => {
     );
     expect(screen.getByRole("button", { name: /Gợi ý AI/ })).toBeDisabled();
   });
+
+  it("uses the older readable message when the newest one is erased", async () => {
+    render(
+      <Chat
+        threads={[thread]}
+        activeThread={thread}
+        initialMessages={[
+          ...messages,
+          { ...messages[0], id: "m2", content: "", erased: true },
+        ]}
+        currentUserId={SELLER}
+      />,
+    );
+    await loadSuggestions();
+    expect(chatCopilotAction).toHaveBeenCalledWith(
+      SELLER,
+      "Còn hàng không?",
+      "lst_7",
+    );
+  });
+
+  it.each([
+    ["no message and an empty preview", [], ""],
+    [
+      "only the seller's own messages",
+      [{ ...messages[0], senderId: SELLER }],
+      "Còn hàng không?",
+    ],
+  ])("is disabled with %s", (_name, initialMessages, lastMessageText) => {
+    const open = { ...thread, lastMessageText };
+    render(
+      <Chat
+        threads={[open]}
+        activeThread={open}
+        initialMessages={initialMessages}
+        currentUserId={SELLER}
+      />,
+    );
+    const button = screen.getByRole("button", { name: /Gợi ý AI/ });
+    expect(button).toBeDisabled();
+    fireEvent.click(button);
+    expect(chatCopilotAction).not.toHaveBeenCalled();
+  });
 });

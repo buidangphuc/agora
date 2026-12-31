@@ -3,9 +3,11 @@ package events_test
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -28,7 +30,6 @@ const (
 	userStatusChangedType = "platform.identity.v1.UserStatusChanged"
 	erasedUser            = "user-0a1b2c3d-raw-id"
 	erasureSecret         = "chat-test-secret"
-	erasedText            = "Tin nhắn đã bị xóa"
 )
 
 var erasureT0 = time.Date(2026, 10, 1, 12, 0, 0, 0, time.UTC)
@@ -151,8 +152,16 @@ func TestIdentityErasureLogsNoRawUserIDOrText(t *testing.T) {
 	if strings.Contains(out, erasedUser) {
 		t.Fatalf("raw user id leaked in log: %s", out)
 	}
-	if strings.Contains(out, erasedText) {
-		t.Fatalf("message text leaked in log: %s", out)
+	for _, line := range strings.Split(strings.TrimSpace(out), "\n") {
+		var rec map[string]any
+		if err := json.Unmarshal([]byte(line), &rec); err != nil {
+			t.Fatalf("log line is not JSON: %v", err)
+		}
+		for key := range rec {
+			if !slices.Contains([]string{"time", "level", "msg", "rows", "user_fp"}, key) {
+				t.Fatalf("unexpected log attribute %q: %s", key, out)
+			}
+		}
 	}
 	if !strings.Contains(out, fp.Of([]byte(erasedUser))) {
 		t.Fatalf("log lacks the hashed id %s: %s", fp.Of([]byte(erasedUser)), out)
