@@ -17817,6 +17817,7 @@ features:
     tests:
       unit:
         - "packages/web/contract/src/views/cancelReasons.test.ts::names money only when the order was paid or used xu"
+        - "packages/web/contract/src/views/cancelReasons.test.ts::names only the rest after a goodwill refund"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.typed-saga-steps-in-vietnamese

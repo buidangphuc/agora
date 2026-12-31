@@ -122,7 +122,11 @@ const MONEY_BACK: readonly CancelReason[] = [
 export function buyerCancelNote(
   order: Pick<
     ViewOrder,
-    "cancelReason" | "paidAt" | "totalAmount" | "xuAmount"
+    | "cancelReason"
+    | "paidAt"
+    | "totalAmount"
+    | "xuAmount"
+    | "directRefundedAmount"
   >,
 ): string {
   const note = buyerCancelText(order.cancelReason, "vi");
@@ -133,6 +137,8 @@ export function buyerCancelNote(
   ]
     .filter(Boolean)
     .join(" và ");
+  if (back && order.directRefundedAmount)
+    return `${note} Phần còn lại của ${back} (nếu còn) sẽ được hoàn lại.`;
   return back
     ? `${note} ${back.charAt(0).toUpperCase()}${back.slice(1)} sẽ được hoàn lại.`
     : note;

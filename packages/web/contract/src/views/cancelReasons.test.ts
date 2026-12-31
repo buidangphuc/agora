@@ -118,4 +118,17 @@ describe("cancel reason words", () => {
       buyerCancelNote({ ...paid, cancelReason: CancelReason.PAYMENT_EXPIRED }),
     ).toBe("Đơn hàng đã hết hạn thanh toán và được hệ thống hủy tự động.");
   });
+
+  it("names only the rest after a goodwill refund", () => {
+    const note = buyerCancelNote({
+      cancelReason: CancelReason.PARCEL_LOST,
+      paidAt: "2026-10-01T00:00:00.000Z",
+      totalAmount: 100000,
+      xuAmount: 500,
+      directRefundedAmount: 40000,
+    });
+    expect(note).toContain(
+      "Phần còn lại của số tiền đã thanh toán và số xu đã dùng (nếu còn) sẽ được hoàn lại.",
+    );
+  });
 });

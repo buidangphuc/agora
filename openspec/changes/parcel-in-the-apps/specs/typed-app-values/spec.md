@@ -13,7 +13,7 @@ The web contract SHALL hold one text for every `CancelReason`, per reader and pe
 | seller unavailable | the seller cannot deliver | the shop cannot deliver |
 | parcel returned, lost, damaged, pickup failed | the `deliveryEndBuyer` words of the notice | the `deliveryEndSeller` words of the notice |
 
-No text SHALL say that stock was added back for a lost or damaged parcel, a forced cancel or an unspecified reason. The note on the buyer screen SHALL add that money or xu are returned only for a cancel by the seller being unavailable or by a parcel reason, and only for what the order had: money when it was paid and its total is above zero, xu when it used xu.
+No text SHALL say that stock was added back for a lost or damaged parcel, a forced cancel or an unspecified reason. The note on the buyer screen SHALL add that money or xu are returned only for a cancel by the seller being unavailable or by a parcel reason, and only for what the order had: money when it was paid and its total is above zero, xu when it used xu. After a goodwill refund the note SHALL speak only of the rest.
 
 #### Scenario: Cancel words: every reason has its text
 - **WHEN** an app asks for the text of any cancel reason in Vietnamese or English
@@ -36,6 +36,6 @@ No text SHALL say that stock was added back for a lost or damaged parcel, a forc
 - **VERIFIED BY**: `packages/web/contract/src/views/cancelReasons.test.ts` `a parcel reason reads as its notice in %s`
 
 #### Scenario: Cancel words: money is named only when the order had it
-- **WHEN** a parcel reason cancels a paid order, a cash order, a cash order with xu and a paid order with xu
-- **THEN** the buyer note names the paid money, nothing, the xu, and both
-- **VERIFIED BY**: `packages/web/contract/src/views/cancelReasons.test.ts` `names money only when the order was paid or used xu`
+- **WHEN** a parcel reason cancels a paid order, a cash order, a cash order with xu, a paid order with xu, and a paid order with a goodwill refund
+- **THEN** the buyer note names the paid money, nothing, the xu, both, and only what is left
+- **VERIFIED BY**: `packages/web/contract/src/views/cancelReasons.test.ts` `names money only when the order was paid or used xu`, `names only the rest after a goodwill refund`
