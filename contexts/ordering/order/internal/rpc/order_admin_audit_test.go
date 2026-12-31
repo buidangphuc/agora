@@ -435,7 +435,7 @@ func TestDecideReturnAuditDownUnavailableNoChange(t *testing.T) {
 		t.Fatalf("return = %v, want Approved", got)
 	}
 	if r.refundRows(t.Context()) != 0 {
-		t.Fatalf("ReturnRefunded rows = %d, want 0", r.refundRows(t.Context()))
+		t.Fatalf("UndoDecided rows = %d, want 0", r.refundRows(t.Context()))
 	}
 }
 

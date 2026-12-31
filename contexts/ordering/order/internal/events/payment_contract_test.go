@@ -5,10 +5,11 @@ import (
 	"testing"
 	"time"
 
+	"google.golang.org/protobuf/proto"
+
 	"github.com/buidangphuc/agora/packages/go/pkg/consume"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
-	"google.golang.org/protobuf/proto"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/events"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"

@@ -2,8 +2,9 @@ package settlement_test
 
 import (
 	"context"
-	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 	"testing"
+
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"

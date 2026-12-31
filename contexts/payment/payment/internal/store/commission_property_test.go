@@ -1,9 +1,10 @@
 package store_test
 
 import (
-	"github.com/buidangphuc/agora/packages/go/pkg/undocalc"
 	"math"
 	"testing"
+
+	"github.com/buidangphuc/agora/packages/go/pkg/undocalc"
 
 	"pgregory.net/rapid"
 

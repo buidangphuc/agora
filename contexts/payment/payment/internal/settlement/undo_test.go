@@ -2,9 +2,10 @@ package settlement_test
 
 import (
 	"context"
-	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 	"sync"
 	"testing"
+
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/types/known/timestamppb"

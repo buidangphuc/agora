@@ -2,8 +2,9 @@ package settlement_test
 
 import (
 	"context"
-	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 	"testing"
+
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/settlement"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"

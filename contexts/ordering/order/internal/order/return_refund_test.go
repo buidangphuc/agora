@@ -146,7 +146,7 @@ func TestDecideReturn_RefundWritesOneFact(t *testing.T) {
 		t.Fatalf("wins=%d refused=%d", wins, refused)
 	}
 	if n := e.refundRows(t.Context(), r.ID); n != 1 {
-		t.Fatalf("want 1 ReturnRefunded row, got %d", n)
+		t.Fatalf("want 1 UndoDecided row, got %d", n)
 	}
 }
 

@@ -1,11 +1,13 @@
 package store_test
 
 import (
+	"testing"
+
+	"google.golang.org/protobuf/proto"
+
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/events"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
-	"google.golang.org/protobuf/proto"
-	"testing"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"

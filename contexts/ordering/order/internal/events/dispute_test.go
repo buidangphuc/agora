@@ -597,7 +597,7 @@ func TestDisputeRedeliveryRefundsOnce(t *testing.T) {
 		t.Fatalf("status = %d, want REFUNDED", got)
 	}
 	if rows := e.refundRows("r-1"); len(rows) != 1 {
-		t.Fatalf("ReturnRefunded outbox rows = %d, want exactly 1", len(rows))
+		t.Fatalf("UndoDecided outbox rows = %d, want exactly 1", len(rows))
 	}
 	if n := e.rig.processedRows(disputeConsumerName, "evt-1"); n != 1 {
 		t.Fatalf("processed_events rows for %s = %d, want exactly 1", disputeConsumerName, n)

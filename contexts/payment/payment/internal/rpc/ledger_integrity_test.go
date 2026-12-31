@@ -2,9 +2,10 @@ package rpc_test
 
 import (
 	"context"
-	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 	"testing"
 	"time"
+
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"

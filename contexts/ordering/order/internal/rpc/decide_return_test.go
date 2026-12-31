@@ -43,7 +43,7 @@ func TestDecideReturnIsOneCallForBothWaysOfPaying(t *testing.T) {
 				t.Fatalf("return = %v, want REFUND_DECIDED with money_state %v", got, wantState)
 			}
 			if n := e.refundRows(t.Context()); n != wantRows {
-				t.Fatalf("ReturnRefunded rows = %d, want %d", n, wantRows)
+				t.Fatalf("UndoDecided rows = %d, want %d", n, wantRows)
 			}
 		})
 	}
@@ -84,7 +84,7 @@ func TestADecisionOutOfOrderIsRefused(t *testing.T) {
 	}
 	wantCode(t, e.decide(rmaSeller(), pending, orderv1.ReturnDecision_RETURN_DECISION_UNSPECIFIED), codes.InvalidArgument)
 	if n := e.refundRows(t.Context()); n != rows {
-		t.Fatalf("ReturnRefunded rows = %d, want %d", n, rows)
+		t.Fatalf("UndoDecided rows = %d, want %d", n, rows)
 	}
 }
 

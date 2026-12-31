@@ -236,7 +236,8 @@ func TestHandlerLogsCarryNoRawSellerOrUserID(t *testing.T) {
 		return rec{Key: "o1", Value: envelope(t, settlement.OrderPaidEventType, "paid-o1", ev)}
 	}
 	cancelled := undoOf(t, orderv1.UndoKind_UNDO_KIND_CANCEL, orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER, &orderv1.UndoDecided{
-		OrderId: "o1", SellerId: seller, Value: 100, GoodsValue: 100, Money: 100, GoodsPaid: 100, GoodsUndone: 100, AllGoodsUndone: true})
+		OrderId: "o1", SellerId: seller, Value: 100, GoodsValue: 100, Money: 100, GoodsPaid: 100, GoodsUndone: 100, AllGoodsUndone: true,
+	})
 	returned := returnRecord(t, "o1", "r1", 100)
 	cases := map[string]rec{
 		"transient credit":  paid(seller),

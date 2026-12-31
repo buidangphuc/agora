@@ -143,7 +143,7 @@ func TestCreateReturnInsideWindowAfterCompletionAccepted(t *testing.T) {
 		t.Fatalf("want PENDING, got %v", ret.Status)
 	}
 	if n := len(r.requested(t)); n != 1 {
-		t.Fatalf("want one ReturnRequested, got %d", n)
+		t.Fatalf("want one ReturnChanged, got %d", n)
 	}
 }
 
@@ -157,7 +157,7 @@ func TestCreateReturnAfterWindowClosedRefused(t *testing.T) {
 		t.Fatalf("want ErrReturnWindowClosed, got %v", err)
 	}
 	if len(r.returnsOf(t, o.ID)) != 0 || len(r.requested(t)) != 0 {
-		t.Fatal("a refused return must leave no return and no ReturnRequested")
+		t.Fatal("a refused return must leave no return and no ReturnChanged")
 	}
 }
 
@@ -171,7 +171,7 @@ func TestCreateReturnAtWindowEndRefused(t *testing.T) {
 		t.Fatalf("want ErrReturnWindowClosed at the exact end, got %v", err)
 	}
 	if len(r.requested(t)) != 0 {
-		t.Fatal("no ReturnRequested expected")
+		t.Fatal("no ReturnChanged expected")
 	}
 }
 
@@ -187,7 +187,7 @@ func TestCreateReturnOnPaidUnshippedRefused(t *testing.T) {
 		t.Fatal("a PAID order is a status refusal, not a window refusal")
 	}
 	if len(r.returnsOf(t, o.ID)) != 0 || len(r.requested(t)) != 0 {
-		t.Fatal("a refused return must leave no return and no ReturnRequested")
+		t.Fatal("a refused return must leave no return and no ReturnChanged")
 	}
 }
 
@@ -215,7 +215,7 @@ func TestCreateReturnOtherBuyerDenied(t *testing.T) {
 		t.Fatalf("want ErrUnauthorizedReturn, got %v", err)
 	}
 	if len(r.returnsOf(t, o.ID)) != 0 || len(r.requested(t)) != 0 {
-		t.Fatal("a denied return must leave no return and no ReturnRequested")
+		t.Fatal("a denied return must leave no return and no ReturnChanged")
 	}
 }
 
