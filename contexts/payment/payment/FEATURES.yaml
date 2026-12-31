@@ -956,11 +956,11 @@ features:
         - "contexts/payment/payment/internal/payment/refund_test.go::TestRefundCancelledOrder_RemainderMode"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: payment.plp-refund-a-cancel-for-a-refunded-payment-deducts-nothing-mo
-    title: "A cancel for a refunded payment deducts nothing more"
+  - id: payment.plp-refund-cancelling-an-order-its-seller-already-refunded
+    title: "Cancelling an order its seller already refunded deducts nothing more"
     persona: seller
     priority: P1
-    summary: "A cancel for a refunded payment deducts nothing more"
+    summary: "Cancelling an order its seller already refunded deducts nothing more"
     entry_route: /seller/analytics
     services: [payment, order, gateway]
     preconditions:

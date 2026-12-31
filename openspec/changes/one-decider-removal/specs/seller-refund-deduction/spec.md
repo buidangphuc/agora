@@ -173,6 +173,7 @@ cancelled from `Pending` SHALL trigger no refund.
   started again
 - **THEN** the buyer's payment reads `REFUNDED`
 - **AND** the seller has exactly one `REFUND_DEDUCTION` of minus the payment amount
+- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/cancel_test.go` `TestCancel_AfterCreditRefundsAndDeductsFullAmount`, `contexts/payment/payment/internal/settlement/cancel_test.go` `TestCancel_RedeliveredIsNoop`
 
 #### Scenario: A redelivered cancellation does not refund or deduct again
 
@@ -191,7 +192,7 @@ cancelled from `Pending` SHALL trigger no refund.
 - **AND** the seller has exactly two `REFUND_DEDUCTION` entries for the order, -200000 and -300000
 - **VERIFIED BY**: `contexts/payment/payment/internal/settlement/cancel_test.go` `TestCancel_AfterSellerPartialRefundRefundsTheRemainder`, `contexts/payment/payment/internal/payment/refund_test.go` `TestRefundCancelledOrder_RemainderMode`
 
-#### Scenario: A cancel for a refunded payment deducts nothing more
+#### Scenario: Cancelling an order its seller already refunded deducts nothing more
 
 - **WHEN** `payment` receives the cancel of an order whose credited payment of 500000 is already `REFUNDED`
 - **THEN** the payment stays `REFUNDED` with one refund
