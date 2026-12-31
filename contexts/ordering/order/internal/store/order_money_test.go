@@ -164,3 +164,29 @@ func TestAReturnBringsItsOrderIntoThePeriod(t *testing.T) {
 		t.Fatalf("orders = %v, want %v once each", got, want)
 	}
 }
+
+func TestOrderMoneyListsTheGoodwillRefunds(t *testing.T) {
+	r := newUndoRig(t)
+	paid := r.order(true)
+	r.ship(paid)
+	online := r.mustGoodwill(paid.ID, uid("g"), 20000, 0)
+	cash := r.codCompleted()
+	claim := r.mustGoodwill(cash.ID, uid("g"), 20000, 0)
+
+	got, err := r.orders.OrderMoneyByIDs(t.Context(), []string{paid.ID, cash.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	by := map[string]store.OrderMoney{}
+	for _, m := range got {
+		by[m.OrderID] = m
+	}
+	wantRefunded := []store.RefundedReturn{{UndoID: online.ID, Amount: online.Value}}
+	if !slices.Equal(by[paid.ID].RefundedReturns, wantRefunded) || len(by[paid.ID].ValuedReturns) != 0 {
+		t.Fatalf("online = %+v", by[paid.ID])
+	}
+	wantValued := []store.ValuedReturn{{ID: claim.ReturnID, Xu: claim.Xu, Voucher: claim.Voucher}}
+	if !slices.Equal(by[cash.ID].ValuedReturns, wantValued) || len(by[cash.ID].RefundedReturns) != 0 {
+		t.Fatalf("cash = %+v", by[cash.ID])
+	}
+}
