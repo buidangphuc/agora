@@ -109,7 +109,7 @@ the undo and not by the refunded value.
 An entry is `max(0, target - already)`. `already` is the sum of the entries of the earlier refunds of the payment: live from the ledger (`sumRefundEntries`, `:395`), in the credit
 path a running maximum over the refunds in `(created_at, id)` order. Both give the same numbers, because refunds are booked under the payment row lock with `clock_timestamp()`.
 `RefundEntries(t, credit, commission, before, r)` becomes
-`RefundEntries(t PaymentTransaction, credit LedgerEntry, commission int64, sofar RefundSums, r Refund) ([]LedgerEntry, RefundSums)` with `type RefundSums struct { Value, Commission, Voucher int64 }`.
+`RefundEntries(t PaymentTransaction, credit LedgerEntry, commission int64, sofar RefundSums, r Refund) ([]LedgerEntry, RefundSums)` with `type RefundSums struct { Value, Direct, Commission, Voucher int64 }`.
 Its callers are `store/settlement.go:229` and `store/fake/settlement.go:216,273`. `bookEarlyRefunds` still skips refunds of value 0 that do not close (`:226`).
 
 ## Order of events

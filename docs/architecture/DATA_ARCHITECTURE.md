@@ -61,7 +61,7 @@ the released order ids in `released_orders`. An older `payment` drops that event
 in a group that reads `identity.events` from the beginning. It refuses a payout of a banned seller until staff release it.
 
 `payment` books `UndoDecided` under the refund key of the older event of the same decision, and keeps the goods paid, the
-goods and voucher undone and whether all goods are undone in the `undo_*` columns of `payment_refunds`. They are NULL for
+goods, voucher and value undone and whether all goods are undone in the `undo_*` columns of `payment_refunds`. They are NULL for
 a direct refund and for a refund booked from an older event.
 
 ---

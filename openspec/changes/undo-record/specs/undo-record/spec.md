@@ -44,7 +44,7 @@ When an order is cancelled or the refund of a return is decided, `order` SHALL w
 
 ### Requirement: An order never gives back more than was paid
 
-`orders` SHALL hold the goods and the shipping that were paid, fixed at placement, and what is undone of each, and a CHECK SHALL keep the second at or below the first. A direct refund that `payment` announces SHALL count as undone, goods first and then shipping, and never above what is left. The amounts of a claim SHALL be reserved from its request until it is decided or rejected, and a decision SHALL take at most what is left without the reservations of other open claims. The goods of a claim that are no longer left SHALL be asked as shipping: a decision takes the goods of the claim up to the goods left, then the rest of the claimed amount up to the shipping left, each without the reservations. The stored split of the claim SHALL NOT change.
+`orders` SHALL hold the goods and the shipping that were paid, fixed at placement, and what is undone of each, and a CHECK SHALL keep the second at or below the first. A direct refund that `payment` announces SHALL count as undone, goods first and then shipping, and never above what is left. The amounts of a claim SHALL be reserved from its request until it is decided or rejected, and a decision SHALL take at most what is left without the reservations of other open claims. The goods of a claim that are no longer left SHALL be asked as shipping: a decision takes the goods of the claim up to the goods left, then the rest of the claimed amount up to the shipping left, each without the reservations. The cut SHALL NOT be written back to the claim; only a ruling on a rejected claim splits it again.
 
 #### Scenario: Undo record: A direct refund counts as undone
 
