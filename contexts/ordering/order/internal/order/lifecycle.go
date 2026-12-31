@@ -130,7 +130,7 @@ func (s *OrderService) CloseReturnWindows(ctx context.Context, now time.Time) (i
 func (s *OrderService) moveDueReturns(ctx context.Context, due []store.OrderReturn, from, to store.ReturnStatus, what string) int {
 	done := 0
 	for _, ret := range due {
-		_, err := s.returnRepo.TransitionReturn(ctx, ret.ID, from, to)
+		_, err := s.returnRepo.TransitionReturn(ctx, ret.ID, from, to, orderv1.UndoActor_UNDO_ACTOR_SYSTEM)
 		switch {
 		case err == nil:
 			done++

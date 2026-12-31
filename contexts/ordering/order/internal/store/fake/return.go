@@ -153,7 +153,7 @@ func (r *InMemoryReturnRepository) ListReturnsByOrder(_ context.Context, orderID
 	return res, nil
 }
 
-func (r *InMemoryReturnRepository) TransitionReturn(_ context.Context, id string, from, to store.ReturnStatus) (store.OrderReturn, error) {
+func (r *InMemoryReturnRepository) TransitionReturn(_ context.Context, id string, from, to store.ReturnStatus, _ orderv1.UndoActor) (store.OrderReturn, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 

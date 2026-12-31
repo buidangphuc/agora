@@ -36,3 +36,9 @@ const ReturnSettledOutsideEventType = "platform.order.v1.ReturnSettledOutside"
 const CodPlatformShareReversedEventType = "platform.order.v1.CodPlatformShareReversed"
 
 const UndoDecidedEventType = "platform.order.v1.UndoDecided"
+
+// ReturnChangedEventType is the EventEnvelope.type for a return that got a status.
+const ReturnChangedEventType = "platform.order.v1.ReturnChanged"
+
+// UndoProgressedEventType is the EventEnvelope.type for a move of the cash of an undo.
+const UndoProgressedEventType = "platform.order.v1.UndoProgressed"

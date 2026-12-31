@@ -138,8 +138,9 @@ func TestEachMoveOfTheCashIsToldOnce(t *testing.T) {
 	r, first := newCashRig(t)
 	r.returns = store.NewPostgresReturnRepository(r.pool, newOutbox(t, r.pool), store.WithUndoProgressedOutbox(events.BuildUndoProgressedOutboxRow))
 	another := func() store.OrderReturn {
-		_, ret := newCashRig(t)
-		return ret
+		ret := r.pending(r.order(false), 1000)
+		r.move(ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved)
+		return r.move(ret.ID, store.ReturnStatusApproved, store.ReturnStatusRefundDecided)
 	}
 	second, third := another(), another()
 	for range 2 {

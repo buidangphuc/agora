@@ -89,7 +89,7 @@ type ReturnRepository interface {
 	// TransitionReturn approves or rejects: a compare-and-set that moves the return
 	// from `from` to `to` only if its status at the moment of the write is `from`. It
 	// returns ErrReturnNotFound or ErrReturnStatusConflict otherwise.
-	TransitionReturn(ctx context.Context, id string, from, to ReturnStatus) (OrderReturn, error)
+	TransitionReturn(ctx context.Context, id string, from, to ReturnStatus, actor orderv1.UndoActor) (OrderReturn, error)
 	// RefundReturn decides the refund of an APPROVED return, with its undo and events.
 	RefundReturn(ctx context.Context, id string, actor orderv1.UndoActor) (OrderReturn, error)
 	// RefundGoodwill gives money of an order back without a request, as one undo under the lock of the order row. A
@@ -128,6 +128,22 @@ type RefundOutboxBuilder func(refund ReturnRefund) (outbox.Row, error)
 // currency is the order's currency.
 type ReturnOutboxBuilder func(ret OrderReturn, currency string) (outbox.Row, error)
 
+// ReturnChangedOutboxBuilder turns a return that got a status into the outbox row to persist with it.
+type ReturnChangedOutboxBuilder func(ret OrderReturn, previous ReturnStatus, actor orderv1.UndoActor) (outbox.Row, error)
+
+// UndoProgressedOutboxBuilder turns a moved cash of an undo into the outbox row to persist with it.
+type UndoProgressedOutboxBuilder func(u Undo, ret OrderReturn, previous orderv1.UndoMoneyState) (outbox.Row, error)
+
+// WithReturnChangedOutbox makes every status that a return gets write the row built by b in the same transaction.
+func WithReturnChangedOutbox(b ReturnChangedOutboxBuilder) ReturnRepoOption {
+	return func(c *returnRepoConfig) { c.changedOutbox = b }
+}
+
+// WithUndoProgressedOutbox makes every move of the cash of an undo write the row built by b in the same transaction.
+func WithUndoProgressedOutbox(b UndoProgressedOutboxBuilder) ReturnRepoOption {
+	return func(c *returnRepoConfig) { c.progressedOutbox = b }
+}
+
 // ReturnRepoOption customizes a return repository.
 type ReturnRepoOption func(*returnRepoConfig)
 
@@ -139,6 +155,8 @@ type returnRepoConfig struct {
 	reversedOutbox     ReturnOutboxBuilder
 	listingSalesOutbox ListingSalesOutboxBuilder
 	undoOutbox         UndoOutboxBuilder
+	changedOutbox      ReturnChangedOutboxBuilder
+	progressedOutbox   UndoProgressedOutboxBuilder
 	autoApproveAfter   time.Duration
 	autoRefundAfter    time.Duration
 	codFlagRule        CodFlagRule
@@ -328,6 +346,9 @@ func (r *PostgresReturnRepository) CreateReturnCapped(ctx context.Context, ret O
 			return OrderReturn{}, err
 		}
 	}
+	if err := r.enqueueChanged(ctx, tx, ret, ReturnStatusUnspecified, orderv1.UndoActor_UNDO_ACTOR_BUYER); err != nil {
+		return OrderReturn{}, err
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return OrderReturn{}, fmt.Errorf("commit tx: %w", err)
 	}
@@ -449,7 +470,7 @@ func (r *PostgresReturnRepository) moveReturn(ctx context.Context, tx pgx.Tx, id
 	return ret, err
 }
 
-func (r *PostgresReturnRepository) TransitionReturn(ctx context.Context, id string, from, to ReturnStatus) (OrderReturn, error) {
+func (r *PostgresReturnRepository) TransitionReturn(ctx context.Context, id string, from, to ReturnStatus, actor orderv1.UndoActor) (OrderReturn, error) {
 	allowed := from == ReturnStatusPending && (to == ReturnStatusApproved || to == ReturnStatusRejected) ||
 		from == ReturnStatusApproved && to == ReturnStatusRejected
 	tx, err := r.pool.Begin(ctx)
@@ -477,6 +498,9 @@ func (r *PostgresReturnRepository) TransitionReturn(ctx context.Context, id stri
 			return OrderReturn{}, ErrReturnStatusConflict
 		}
 		return OrderReturn{}, fmt.Errorf("transition return %q: %w", id, err)
+	}
+	if err := r.enqueueChanged(ctx, tx, ret, from, actor); err != nil {
+		return OrderReturn{}, err
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return OrderReturn{}, fmt.Errorf("commit tx: %w", err)
@@ -609,7 +633,21 @@ func (r *PostgresReturnRepository) decideRefund(ctx context.Context, tx pgx.Tx, 
 			return OrderReturn{}, err
 		}
 	}
+	if err := r.enqueueChanged(ctx, tx, ret, before.Status, actor); err != nil {
+		return OrderReturn{}, err
+	}
 	return ret, nil
+}
+
+func (r *PostgresReturnRepository) enqueueChanged(ctx context.Context, tx pgx.Tx, ret OrderReturn, previous ReturnStatus, actor orderv1.UndoActor) error {
+	if r.changedOutbox == nil {
+		return nil
+	}
+	row, err := r.changedOutbox(ret, previous, actor)
+	if err != nil {
+		return fmt.Errorf("build return changed outbox row: %w", err)
+	}
+	return r.outbox.EnqueueTx(ctx, tx, row)
 }
 
 // reverseSales takes the sales of an order whose goods are all undone off the sold count.

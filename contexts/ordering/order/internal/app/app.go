@@ -178,6 +178,8 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	returnRepo := store.NewPostgresReturnRepository(pool, outStore,
 		store.WithReturnOutbox(events.BuildReturnRefundedOutboxRow),
 		store.WithReturnUndoOutbox(events.BuildUndoDecidedOutboxRow),
+		store.WithReturnChangedOutbox(events.BuildReturnChangedOutboxRow),
+		store.WithUndoProgressedOutbox(events.BuildUndoProgressedOutboxRow),
 		store.WithReturnRequestedOutbox(events.BuildReturnRequestedOutboxRow),
 		store.WithReturnsClosedOutbox(events.BuildReturnsClosedOutboxRow),
 		store.WithReturnSettledOutbox(events.BuildReturnSettledOutsideOutboxRow),

@@ -45,6 +45,7 @@ func BuildUndoDecidedOutboxRow(d store.DecidedUndo) (outbox.Row, error) {
 		PlatformVoucherUndone: d.VoucherUndone,
 		AllGoodsUndone:        u.AllGoodsUndone,
 		AskedValue:            d.AskedValue,
+		BorneBy:               u.BorneBy,
 		OrderItems:            lineItemFacts(o.Items, o.SellerID, o.Currency),
 	}
 	if u.Kind == orderv1.UndoKind_UNDO_KIND_CANCEL {

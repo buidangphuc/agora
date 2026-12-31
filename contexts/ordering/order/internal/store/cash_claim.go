@@ -102,6 +102,7 @@ func (r *PostgresReturnRepository) moveCash(ctx context.Context, returnID string
 	if !slices.Contains(move.from, u.MoneyState) {
 		return OrderReturn{}, ErrReturnStatusConflict
 	}
+	previous := u.MoneyState
 	u.MoneyState = move.to
 	if err := tx.QueryRow(ctx, `UPDATE order_undos SET money_state = $2, money_state_at = now(),
 			cash_reported_at = CASE WHEN $3 THEN now() ELSE cash_reported_at END,
@@ -117,6 +118,15 @@ func (r *PostgresReturnRepository) moveCash(ctx context.Context, returnID string
 		row, err := r.settledOutbox(ret, o.Currency)
 		if err != nil {
 			return OrderReturn{}, fmt.Errorf("build return settled outbox row: %w", err)
+		}
+		if err := r.outbox.EnqueueTx(ctx, tx, row); err != nil {
+			return OrderReturn{}, err
+		}
+	}
+	if r.progressedOutbox != nil {
+		row, err := r.progressedOutbox(u, ret, previous)
+		if err != nil {
+			return OrderReturn{}, fmt.Errorf("build undo progressed outbox row: %w", err)
 		}
 		if err := r.outbox.EnqueueTx(ctx, tx, row); err != nil {
 			return OrderReturn{}, err

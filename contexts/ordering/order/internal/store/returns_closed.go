@@ -13,7 +13,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
-type ReturnsClosedOutboxBuilder func(orderID, sellerID string, closedAt time.Time) (outbox.Row, error)
+type ReturnsClosedOutboxBuilder func(orderID, sellerID string, allGoodsUndone bool, closedAt time.Time) (outbox.Row, error)
 
 func WithReturnsClosedOutbox(b ReturnsClosedOutboxBuilder) ReturnRepoOption {
 	return func(c *returnRepoConfig) { c.closedOutbox = b }
@@ -38,7 +38,7 @@ const closableOrdersSQL = `SELECT o.id FROM orders o
 const markReturnsClosedSQL = `UPDATE orders o SET returns_closed_at = $1
 	WHERE o.id = $3 AND o.status = 4 AND o.returns_closed_at IS NULL AND o.return_window_ends_at <= $1
 	  AND ` + noOpenReturnSQL + `
-	RETURNING o.seller_id`
+	RETURNING o.seller_id, EXISTS (SELECT 1 FROM order_undos u WHERE u.order_id = o.id AND u.all_goods_undone)`
 
 func (r *PostgresReturnRepository) ListClosableOrders(ctx context.Context, now time.Time, limit int) ([]string, error) {
 	rows, err := r.pool.Query(ctx, closableOrdersSQL, now, now.Add(-ReturnClaimWindow), limit, openCashStates)
@@ -68,7 +68,8 @@ func (r *PostgresReturnRepository) CloseReturns(ctx context.Context, orderID str
 		return false, fmt.Errorf("lock order %q: %w", orderID, err)
 	}
 	var sellerID string
-	err = tx.QueryRow(ctx, markReturnsClosedSQL, now, now.Add(-ReturnClaimWindow), orderID, openCashStates).Scan(&sellerID)
+	var allGoodsUndone bool
+	err = tx.QueryRow(ctx, markReturnsClosedSQL, now, now.Add(-ReturnClaimWindow), orderID, openCashStates).Scan(&sellerID, &allGoodsUndone)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}
@@ -76,7 +77,7 @@ func (r *PostgresReturnRepository) CloseReturns(ctx context.Context, orderID str
 		return false, fmt.Errorf("close returns of order %q: %w", orderID, err)
 	}
 	if r.closedOutbox != nil {
-		row, err := r.closedOutbox(orderID, sellerID, now)
+		row, err := r.closedOutbox(orderID, sellerID, allGoodsUndone, now)
 		if err != nil {
 			return false, fmt.Errorf("build returns closed outbox row: %w", err)
 		}
