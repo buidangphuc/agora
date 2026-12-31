@@ -7,27 +7,29 @@ from app.modules.business.ai_assistant.schemas import (
     SummarizeReviewsRequest,
     SummarizeReviewsResponse,
 )
+from app.modules.business.ai_assistant.texts.catalog import text
+from app.modules.business.ai_assistant.texts.keys import TextKey
 
-REVIEW_ASPECTS: list[tuple[str, tuple[str, ...]]] = [
+REVIEW_ASPECTS: list[tuple[TextKey, tuple[str, ...]]] = [
     (
-        "Chất lượng sản phẩm",
+        TextKey.ASPECT_QUALITY,
         ("chất lượng", "bền", "chắc chắn", "xịn", "tốt", "tệ", "kém", "hỏng", "lỗi"),
     ),
     (
-        "Giao hàng & đóng gói",
+        TextKey.ASPECT_DELIVERY,
         ("giao", "ship", "vận chuyển", "đóng gói", "gói", "nhanh", "chậm", "lâu"),
     ),
-    ("Giá cả", ("giá", "rẻ", "đắt", "hợp lý", "đáng tiền")),
+    (TextKey.ASPECT_PRICE, ("giá", "rẻ", "đắt", "hợp lý", "đáng tiền")),
     (
-        "Dịch vụ & hỗ trợ",
+        TextKey.ASPECT_SERVICE,
         ("dịch vụ", "shop", "tư vấn", "nhiệt tình", "phản hồi", "chăm sóc", "thái độ"),
     ),
     (
-        "Mẫu mã & thiết kế",
+        TextKey.ASPECT_DESIGN,
         ("mẫu mã", "đẹp", "màu sắc", "thiết kế", "form", "kiểu dáng", "xấu"),
     ),
     (
-        "Đúng mô tả",
+        TextKey.ASPECT_AS_DESCRIBED,
         (
             "đúng mô tả",
             "giống hình",
@@ -53,7 +55,7 @@ class ReviewSummarizer:
 
         if not reviews:
             return SummarizeReviewsResponse(
-                summary="Chưa có đánh giá nào cho sản phẩm này.",
+                summary=text(TextKey.REVIEWS_NONE),
                 pros=[],
                 cons=[],
                 sentiment=ReviewSentiment.UNKNOWN,
@@ -67,9 +69,9 @@ class ReviewSummarizer:
         pros = _extract_review_aspects(reviews, positive=True)
         cons = _extract_review_aspects(reviews, positive=False)
         if has_pos and not pros:
-            pros = ["Được khách hàng đánh giá tích cực"]
+            pros = [text(TextKey.REVIEWS_SOME_PRAISE)]
         if has_neg and not cons:
-            cons = ["Một số khách hàng chưa hài lòng"]
+            cons = [text(TextKey.REVIEWS_SOME_COMPLAINT)]
 
         sentiment = _review_sentiment(avg, has_pos=has_pos, has_neg=has_neg)
         summary = _build_review_summary(len(reviews), avg, sentiment, pros, cons)
@@ -84,7 +86,7 @@ class ReviewSummarizer:
 
 def _extract_review_aspects(reviews: list[ReviewItem], *, positive: bool) -> list[str]:
     # Positive aspects come from >=4 star reviews, negatives from <=2 star.
-    matched: set[str] = set()
+    matched: set[TextKey] = set()
     for review in reviews:
         if positive and review.rating < 4:
             continue
@@ -94,7 +96,7 @@ def _extract_review_aspects(reviews: list[ReviewItem], *, positive: bool) -> lis
             if has_phrase(review.comment, keywords, accented_only=_ACCENTED_ONLY):
                 matched.add(label)
     # Preserve the stable REVIEW_ASPECTS order for deterministic output.
-    return [label for label, _ in REVIEW_ASPECTS if label in matched]
+    return [text(label) for label, _ in REVIEW_ASPECTS if label in matched]
 
 
 def _review_sentiment(avg: float, *, has_pos: bool, has_neg: bool) -> ReviewSentiment:
@@ -115,18 +117,23 @@ def _build_review_summary(
     cons: list[str],
 ) -> str:
     verdicts = {
-        ReviewSentiment.UNKNOWN: "chưa được chấm điểm",
-        ReviewSentiment.POSITIVE: "được đánh giá rất tích cực",
-        ReviewSentiment.NEGATIVE: "nhận nhiều phản hồi chưa hài lòng",
-        ReviewSentiment.MIXED: "nhận ý kiến trái chiều",
-        ReviewSentiment.NEUTRAL: "được đánh giá ở mức trung bình",
+        ReviewSentiment.UNKNOWN: TextKey.REVIEWS_UNRATED,
+        ReviewSentiment.POSITIVE: TextKey.REVIEWS_POSITIVE,
+        ReviewSentiment.NEGATIVE: TextKey.REVIEWS_NEGATIVE,
+        ReviewSentiment.MIXED: TextKey.REVIEWS_MIXED,
+        ReviewSentiment.NEUTRAL: TextKey.REVIEWS_NEUTRAL,
     }
 
     parts = [
-        f"Dựa trên {count} đánh giá (điểm trung bình {avg:.1f}/5), sản phẩm {verdicts[sentiment]}."
+        text(
+            TextKey.REVIEWS_SUMMARY,
+            count=count,
+            average=avg,
+            verdict=text(verdicts[sentiment]),
+        )
     ]
     if pros:
-        parts.append(f"Điểm được khen nhiều nhất: {pros[0]}.")
+        parts.append(text(TextKey.REVIEWS_TOP_PRAISE, aspect=pros[0]))
     if cons:
-        parts.append(f"Điểm cần cải thiện: {cons[0]}.")
+        parts.append(text(TextKey.REVIEWS_TOP_COMPLAINT, aspect=cons[0]))
     return " ".join(parts)

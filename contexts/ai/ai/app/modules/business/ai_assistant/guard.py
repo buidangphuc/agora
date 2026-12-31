@@ -9,6 +9,8 @@ from loguru import logger
 
 from app.modules.business.ai_assistant import metrics
 from app.modules.business.ai_assistant.schemas import ProductCard
+from app.modules.business.ai_assistant.texts.catalog import text
+from app.modules.business.ai_assistant.texts.keys import TextKey
 from app.modules.business.ai_assistant.untrusted import (
     listing_block,
     tagged,
@@ -38,22 +40,10 @@ class FeatureGuard:
 
 
 DEFAULT_GUARD_CONFIG: Final[dict[str, FeatureGuard]] = {
-    "price": FeatureGuard(
-        "hold",
-        "Mình chưa chắc chắn về giá chính xác của sản phẩm này. Bạn vui lòng xem giá hiện tại trên trang sản phẩm nhé.",
-    ),
-    "stock": FeatureGuard(
-        "hold",
-        "Mình chưa xác nhận được tình trạng còn hàng. Bạn vui lòng kiểm tra trên trang sản phẩm hoặc nhắn người bán nhé.",
-    ),
-    "returns": FeatureGuard(
-        "hold",
-        "Để chắc chắn về điều kiện đổi trả, bạn vui lòng xem trang Chính sách đổi trả hoặc liên hệ người bán nhé.",
-    ),
-    "cod": FeatureGuard(
-        "hold",
-        "Để biết sản phẩm có hỗ trợ thanh toán khi nhận hàng (COD) không, bạn vui lòng xem ở bước thanh toán nhé.",
-    ),
+    "price": FeatureGuard("hold", text(TextKey.SAFE_PRICE)),
+    "stock": FeatureGuard("hold", text(TextKey.SAFE_STOCK)),
+    "returns": FeatureGuard("hold", text(TextKey.SAFE_RETURNS)),
+    "cod": FeatureGuard("hold", text(TextKey.SAFE_COD)),
     "general": FeatureGuard("flag", ""),
 }
 

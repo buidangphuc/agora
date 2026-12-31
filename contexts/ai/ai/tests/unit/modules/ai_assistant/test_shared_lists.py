@@ -7,7 +7,9 @@ from app.modules.business.ai_assistant.guard import DEFAULT_GUARD_CONFIG
 from app.modules.business.ai_assistant.schemas import ProductCard
 from scripts import generate_cases, run_eval
 
-SHARED = Path(__file__).parents[7] / "contracts" / "testdata" / "assistant-features.json"
+SHARED = (
+    Path(__file__).parents[7] / "contracts" / "testdata" / "assistant-features.json"
+)
 
 
 def _features() -> list[str]:
