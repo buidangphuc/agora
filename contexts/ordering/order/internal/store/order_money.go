@@ -30,6 +30,7 @@ type OrderMoney struct {
 
 type RefundedReturn struct {
 	ID     string
+	UndoID string
 	Amount int64
 }
 
@@ -90,19 +91,19 @@ func (r *PostgresOrderRepository) orderMoney(ctx context.Context, sql string, ar
 	for i, m := range orders {
 		at[m.OrderID], ids[i] = i, m.OrderID
 	}
-	rows, err = r.pool.Query(ctx, `SELECT order_id, return_id, channel, value, xu, platform_voucher
+	rows, err = r.pool.Query(ctx, `SELECT order_id, id, return_id, channel, value, xu, platform_voucher
 		FROM order_undos WHERE order_id = ANY($1) AND kind = $2 ORDER BY return_id`,
 		ids, enumtext.Of(orderv1.UndoKind_UNDO_KIND_RETURN))
 	if err != nil {
 		return nil, fmt.Errorf("list returns: %w", err)
 	}
-	var orderID, channel string
+	var orderID, undoID, channel string
 	var ret ValuedReturn
 	var value int64
-	if _, err := pgx.ForEachRow(rows, []any{&orderID, &ret.ID, &channel, &value, &ret.Xu, &ret.Voucher}, func() error {
+	if _, err := pgx.ForEachRow(rows, []any{&orderID, &undoID, &ret.ID, &channel, &value, &ret.Xu, &ret.Voucher}, func() error {
 		m := &orders[at[orderID]]
 		if channel == enumtext.Of(orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER) {
-			m.RefundedReturns = append(m.RefundedReturns, RefundedReturn{ID: ret.ID, Amount: value})
+			m.RefundedReturns = append(m.RefundedReturns, RefundedReturn{ID: ret.ID, UndoID: undoID, Amount: value})
 		} else {
 			m.ValuedReturns = append(m.ValuedReturns, ret)
 		}

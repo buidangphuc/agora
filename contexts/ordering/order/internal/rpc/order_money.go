@@ -99,7 +99,7 @@ func orderMoneyToProto(orders []store.OrderMoney) []*orderv1.OrderMoney {
 			PaidOnline: m.PaidOnline,
 		}
 		for _, ret := range m.RefundedReturns {
-			out[i].RefundedReturns = append(out[i].RefundedReturns, &orderv1.RefundedReturn{ReturnId: ret.ID, RefundAmount: ret.Amount})
+			out[i].RefundedReturns = append(out[i].RefundedReturns, &orderv1.RefundedReturn{ReturnId: ret.ID, UndoId: ret.UndoID, RefundAmount: ret.Amount})
 		}
 		for _, ret := range m.ValuedReturns {
 			out[i].ValuedReturns = append(out[i].ValuedReturns, &orderv1.ValuedReturn{ReturnId: ret.ID, XuAmount: ret.Xu, PlatformDiscountAmount: ret.Voucher})
