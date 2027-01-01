@@ -9,7 +9,6 @@ import {
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { violations } from "@fe-platform/ui/testing/axe";
 
-import { formatPrice } from "@/components/ui/format";
 import type { PaymentDetail } from "@/lib/gateway/payments";
 
 import { PaymentView } from "./PaymentView";
@@ -37,33 +36,10 @@ const payment: PaymentDetail = {
 };
 
 describe("PaymentView", () => {
-  it("shows the voucher part taken back and the compensation of a settlement", async () => {
+  it("shows a payment without a violation", async () => {
     const { container } = render(
-      <PaymentView
-        payment={payment}
-        settlement={{
-          status: "ok",
-          settlement: {
-            credited: 479000,
-            commission: 22350,
-            commissionReversed: 1125,
-            refundDeducted: 18276,
-            platformVoucherClawback: 2518,
-            xuCredited: 37000,
-            xuClawback: 1724,
-            compensation: 21393,
-            net: 456650,
-            commissionRatePercent: 5,
-          },
-        }}
-        linkBuyer={false}
-        refund="none"
-      />,
+      <PaymentView payment={payment} linkBuyer={false} refund="none" />,
     );
-    expect(screen.getByText("Agora bù khoản hoàn")).toBeInTheDocument();
-    for (const amount of [2518, 21393, 456650]) {
-      expect(screen.getByText(formatPrice(amount))).toBeInTheDocument();
-    }
     expect(await violations(container)).toEqual([]);
   });
 
@@ -71,7 +47,6 @@ describe("PaymentView", () => {
     render(
       <PaymentView
         payment={payment}
-        settlement={null}
         linkBuyer={false}
         refund="none"
       />,
@@ -97,7 +72,6 @@ describe("PaymentView", () => {
             },
           ],
         }}
-        settlement={null}
         linkBuyer={false}
         refund="none"
       />,
