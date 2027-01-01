@@ -467,6 +467,11 @@ func TestConsistentBooksGiveNoItem(t *testing.T) {
 	r.want()
 }
 
+func (r *moneyRig) funded() {
+	r.t.Helper()
+	r.write(books.Sale{OrderID: "funds", SellerID: "s", Money: 1000}.Batch())
+}
+
 func (r *moneyRig) corrected() {
 	r.t.Helper()
 	r.online("corrected", orderCompleted, simple(1000)).SellerId = "s"
@@ -552,6 +557,7 @@ func TestAWrongSettlementIsFound(t *testing.T) {
 
 func TestAWrongPayoutBookingIsFound(t *testing.T) {
 	r := newMoneyRig(t)
+	r.funded()
 	r.payout("none", store.PayoutStatusPending)
 	r.drop("payout:none")
 	r.payout("kept", store.PayoutStatusRejected)
@@ -576,6 +582,7 @@ func TestAnUnbalancedBatchIsFound(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = owner.Close(context.Background()) })
+	r.funded()
 	r.payout("sum", store.PayoutStatusPending)
 	if _, err := owner.Exec(t.Context(), `ALTER TABLE ledger_entries DISABLE TRIGGER ledger_entries_balance_check`); err != nil {
 		t.Fatal(err)

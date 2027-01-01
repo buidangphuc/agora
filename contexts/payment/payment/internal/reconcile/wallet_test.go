@@ -224,11 +224,11 @@ func TestTheSellerKeepsTheShippingThatWasNotUndone(t *testing.T) {
 	r.booked(kept, noFee("return:k", 392000))
 
 	given := r.sell("goodwill", "s-goodwill", planOrder)
-	r.write(r.booked(given, goodwill.named("rpc:g1").agora()).Compensation(21393))
-	r.booked(given, part{
-		id: "return:g2", kind: kindReturn, channel: viaProvider, bearer: bySeller, goods: 377000, money: 341725, xu: 35275,
-		voucher: 47481, voucherGoods: 47481, allGoods: true,
-	})
+	r.booked(given, firstReturn.named("return:g1"))
+	r.write(r.booked(given, goodwill.named("rpc:g2").agora()).Compensation(21393))
+	rest := restReturn.named("return:g3")
+	rest.shipping, rest.money = 0, rest.money-32000
+	r.booked(given, rest)
 
 	cash := r.cashOrder("cash", orderCompleted, planOrder)
 	cash.SellerId = "s-cash"
@@ -323,18 +323,17 @@ func TestADebtThatDoesNotFitIsFound(t *testing.T) {
 	r.write(books.Sale{OrderID: "over", SellerID: "over", Money: 10000}.Batch())
 	debt("fits", "fits", took("fits", 5000), 5000)
 
-	want := []job.Subject{
-		subject(reconcile.RuleSellerDebt, bare), subject(reconcile.RuleSellerDebt, "low"), subject(reconcile.RuleSellerDebt, "over"),
-	}
+	without, low := subject(reconcile.RuleSellerDebt, bare), subject(reconcile.RuleSellerDebt, "low")
+	want := []job.Subject{without, low, subject(reconcile.RuleSellerDebt, "over")}
 	first := r.run()
 	r.reports(first, want)
 	r.write(books.Sale{OrderID: "bare", SellerID: "bare", Money: 5000}.Batch())
 	second := r.run()
 	r.reports(second, want)
-	if d := difference(t, second, want[0]); d.Ours != "balance of -5000" || d.Theirs != "no open debt" {
+	if d := difference(t, second, without); d.Ours != "balance of -5000" || d.Theirs != "no open debt" {
 		t.Errorf("without a debt: %q, %q", d.Ours, d.Theirs)
 	}
-	if d := difference(t, second, want[1]); d.Theirs != "open debt with a peak of 4000" {
+	if d := difference(t, second, low); d.Theirs != "open debt with a peak of 4000" {
 		t.Errorf("a low peak: %q, %q", d.Ours, d.Theirs)
 	}
 }
@@ -550,7 +549,7 @@ func (r *walletRig) compensatedUndo(order, seller string) (job.Subject, string, 
 	r.t.Helper()
 	o := r.sell(order, seller, planOrder)
 	u := r.booked(o, goodwill.named("rpc:"+order).agora())
-	back, ok := u.Compensation(21393)
+	back, ok := u.Compensation(21394)
 	r.write(back, ok)
 	return batchOf(order, "rpc:"+order), "undo:rpc:" + order, back.ID
 }
