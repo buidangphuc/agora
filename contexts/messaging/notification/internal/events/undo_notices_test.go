@@ -104,8 +104,7 @@ func requireTold(t *testing.T, msg proto.Message, want ...told) {
 			audience = toSeller
 		}
 		if n.GetUserId() != w.user || n.GetCode() != w.code || n.GetLinkUrl() != w.link || !proto.Equal(n.GetParams(), w.params) ||
-			n.GetType() != notificationv1.NotificationType_NOTIFICATION_TYPE_MONEY || n.GetAudience() != audience ||
-			n.GetTitle() != "" || n.GetBody() != "" {
+			n.GetType() != notificationv1.NotificationType_NOTIFICATION_TYPE_MONEY || n.GetAudience() != audience {
 			t.Errorf("%v: notice %d = %v, want %s %v %v %s", msg, i, n, w.user, w.code, w.params, w.link)
 		}
 	}

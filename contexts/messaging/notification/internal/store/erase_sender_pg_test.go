@@ -29,8 +29,7 @@ const (
 func chatNotice(t *testing.T, pool *pgxpool.Pool, id, recipient, sender string) {
 	t.Helper()
 	n := &notificationv1.Notification{
-		Id: id, UserId: recipient, Title: "Tin nhắn mới từ " + sender, Body: "text of " + sender,
-		Type: notificationv1.NotificationType_NOTIFICATION_TYPE_CHAT, LinkUrl: "/chat/" + id,
+		Id: id, UserId: recipient, Type: notificationv1.NotificationType_NOTIFICATION_TYPE_CHAT, LinkUrl: "/chat/" + id,
 		Audience: notificationv1.NotificationAudience_NOTIFICATION_AUDIENCE_BUYER,
 		Code:     notificationv1.NotificationCode_NOTIFICATION_CODE_CHAT_MESSAGE_RECIPIENT,
 		Params: &notificationv1.NotificationParams{
@@ -44,7 +43,7 @@ func chatNotice(t *testing.T, pool *pgxpool.Pool, id, recipient, sender string) 
 
 func noticeRows(t *testing.T, pool *pgxpool.Pool) []string {
 	t.Helper()
-	return eraseDump(t, pool, `SELECT concat_ws('|', id, user_id, title, body, code, params::text, link_url, coalesce(actor_id, '-')) FROM notifications ORDER BY id`)
+	return eraseDump(t, pool, `SELECT concat_ws('|', id, user_id, code, params::text, link_url, coalesce(actor_id, '-')) FROM notifications ORDER BY id`)
 }
 
 func erasedHashes(t *testing.T, pool *pgxpool.Pool) []string {
@@ -69,10 +68,10 @@ func TestErasingASenderNeutralisesTheNoticesOfOthers(t *testing.T) {
 	eraseOK(t, store.NewEraser(pool), "a")
 
 	want := []string{
-		`n1|b|||20|{"senderErased": true}|/chat/n1|-`,
-		`n2|c|||20|{"senderErased": true}|/chat/n2|-`,
-		`n3|b|Tin nhắn mới từ d|text of d|20|{"senderName": "d", "messageExcerpt": "text of d"}|/chat/n3|d`,
-		"n4|b|order|b-order|0|{}|/x|-",
+		`n1|b|20|{"senderErased": true}|/chat/n1|-`,
+		`n2|c|20|{"senderErased": true}|/chat/n2|-`,
+		`n3|b|20|{"senderName": "d", "messageExcerpt": "text of d"}|/chat/n3|d`,
+		"n4|b|0|{}|/order|-",
 	}
 	if got := noticeRows(t, pool); !reflect.DeepEqual(got, want) {
 		t.Fatalf("notices = %q, want %q", got, want)

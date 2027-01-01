@@ -117,7 +117,7 @@ func TestEveryNoticeOfAnOrderIsACode(t *testing.T) {
 			}
 			for _, n := range notices {
 				if n.GetCode() == notificationv1.NotificationCode_NOTIFICATION_CODE_UNSPECIFIED ||
-					n.GetParams().GetOrderId() == "" || n.GetTitle() != "" || n.GetBody() != "" {
+					n.GetParams().GetOrderId() == "" {
 					t.Errorf("notice = %v, want a code with parameters and no sentence", n)
 				}
 			}

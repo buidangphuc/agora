@@ -28,9 +28,9 @@ func (r *Notifications) CreateNotificationFrom(ctx context.Context, n *notificat
 	}
 	now := time.Now()
 	_, err = r.q.Exec(ctx, `
-		INSERT INTO notifications (id, user_id, title, body, type, link_url, is_read, created_at, actor_id, code, params, audience)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NULLIF($9, ''), $10, $11, $12)
-	`, n.Id, n.UserId, n.Title, n.Body, int(n.Type), n.LinkUrl, n.IsRead, now, actorID, int(n.Code), params, int(n.Audience))
+		INSERT INTO notifications (id, user_id, type, link_url, is_read, created_at, actor_id, code, params, audience)
+		VALUES ($1, $2, $3, $4, $5, $6, NULLIF($7, ''), $8, $9, $10)
+	`, n.Id, n.UserId, int(n.Type), n.LinkUrl, n.IsRead, now, actorID, int(n.Code), params, int(n.Audience))
 	if err != nil {
 		return nil, err
 	}
@@ -38,7 +38,7 @@ func (r *Notifications) CreateNotificationFrom(ctx context.Context, n *notificat
 	return n, nil
 }
 
-const noticeColumns = `SELECT id, user_id, title, body, type, link_url, is_read, created_at, code, params, audience FROM notifications`
+const noticeColumns = `SELECT id, user_id, type, link_url, is_read, created_at, code, params, audience FROM notifications`
 
 const (
 	listAll = noticeColumns + `
@@ -76,7 +76,7 @@ func (r *Notifications) ListNotifications(ctx context.Context, userID string, au
 		var t, code, to int32
 		var params []byte
 		var createdAt time.Time
-		if err := rows.Scan(&n.Id, &n.UserId, &n.Title, &n.Body, &t, &n.LinkUrl, &n.IsRead, &createdAt, &code, &params, &to); err != nil {
+		if err := rows.Scan(&n.Id, &n.UserId, &t, &n.LinkUrl, &n.IsRead, &createdAt, &code, &params, &to); err != nil {
 			return nil, 0, err
 		}
 		n.Type = notificationv1.NotificationType(t)

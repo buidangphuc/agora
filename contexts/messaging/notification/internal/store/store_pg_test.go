@@ -52,7 +52,7 @@ func TestMigrationFolder(t *testing.T) {
 }
 
 func note(id, user, title string) *notificationv1.Notification {
-	return &notificationv1.Notification{Id: id, UserId: user, Title: title, Body: "b-" + title, Type: notificationv1.NotificationType_NOTIFICATION_TYPE_ORDER, LinkUrl: "/x", Audience: notificationv1.NotificationAudience_NOTIFICATION_AUDIENCE_BUYER}
+	return &notificationv1.Notification{Id: id, UserId: user, Type: notificationv1.NotificationType_NOTIFICATION_TYPE_ORDER, LinkUrl: "/" + title, Audience: notificationv1.NotificationAudience_NOTIFICATION_AUDIENCE_BUYER}
 }
 
 func TestLegacyRepositoryAndMigrationsDirsAreGone(t *testing.T) {
@@ -390,8 +390,8 @@ func TestInboxQueriesP95At10kRows(t *testing.T) {
 	pool, owner := notifDBWithOwner(t)
 	ctx := context.Background()
 	if _, err := pool.Exec(ctx, `
-		INSERT INTO notifications (id, user_id, title, body, type, link_url, is_read, created_at, audience)
-		SELECT 'perf-' || g, 'heavy', 't' || g, 'b', 1, '', false, now() - (g || ' seconds')::interval, 1
+		INSERT INTO notifications (id, user_id, type, link_url, is_read, created_at, audience)
+		SELECT 'perf-' || g, 'heavy', 1, '', false, now() - (g || ' seconds')::interval, 1
 		FROM generate_series(1, 10000) g`); err != nil {
 		t.Fatalf("seed 10k rows: %v", err)
 	}
@@ -489,7 +489,7 @@ func TestCreateNotificationDuplicateIdRefused(t *testing.T) {
 		t.Fatalf("duplicate id error = %v, want 23505", err)
 	}
 	rows, _, err := repo.ListNotifications(ctx, "alice", 0, 10, 0)
-	if err != nil || len(rows) != 1 || rows[0].Title != "first" {
+	if err != nil || len(rows) != 1 || rows[0].LinkUrl != "/first" {
 		t.Fatalf("stored = %v err=%v, want the first row unchanged", rows, err)
 	}
 }

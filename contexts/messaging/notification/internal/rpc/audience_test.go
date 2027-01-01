@@ -40,7 +40,7 @@ func storedHandler(t *testing.T) (*rpc.Handler, func(user string, audience notif
 		t.Helper()
 		for i := range n {
 			if _, err := repo.CreateNotification(context.Background(), &notificationv1.Notification{
-				UserId: user, Audience: audience, Title: fmt.Sprintf("%v-%d", audience, i),
+				UserId: user, Audience: audience, LinkUrl: fmt.Sprintf("%v-%d", audience, i),
 			}); err != nil {
 				t.Fatal(err)
 			}

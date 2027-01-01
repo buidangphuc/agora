@@ -299,6 +299,6 @@ func dial(t *testing.T, h *rpc.Handler) notificationv1.NotificationServiceClient
 
 func seed(f *fakeInbox, user string, ids ...string) {
 	for _, id := range ids {
-		_, _ = f.CreateNotification(context.Background(), &notificationv1.Notification{Id: id, UserId: user, Title: "t " + id})
+		_, _ = f.CreateNotification(context.Background(), &notificationv1.Notification{Id: id, UserId: user})
 	}
 }

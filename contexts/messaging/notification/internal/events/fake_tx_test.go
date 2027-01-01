@@ -59,10 +59,10 @@ func (s *scriptedTx) Exec(_ context.Context, sql string, args ...any) (pgconn.Co
 		}
 	case strings.HasPrefix(sql, "INSERT INTO notifications "):
 		params := &notificationv1.NotificationParams{}
-		if err := protojson.Unmarshal(args[10].([]byte), params); err != nil {
+		if err := protojson.Unmarshal(args[8].([]byte), params); err != nil {
 			return pgconn.CommandTag{}, err
 		}
-		code := notificationv1.NotificationCode(args[9].(int))
+		code := notificationv1.NotificationCode(args[7].(int))
 		if code == notificationv1.NotificationCode_NOTIFICATION_CODE_UNSPECIFIED && proto.Size(params) == 0 {
 			params = nil
 		}
@@ -70,12 +70,10 @@ func (s *scriptedTx) Exec(_ context.Context, sql string, args ...any) (pgconn.Co
 			Code:    code,
 			Params:  params,
 			UserId:  args[1].(string),
-			Title:   args[2].(string),
-			Body:    args[3].(string),
-			Type:    notificationv1.NotificationType(args[4].(int)),
-			LinkUrl: args[5].(string),
+			Type:    notificationv1.NotificationType(args[2].(int)),
+			LinkUrl: args[3].(string),
 
-			Audience: notificationv1.NotificationAudience(args[11].(int)),
+			Audience: notificationv1.NotificationAudience(args[9].(int)),
 		})
 		if s.onInsert != nil {
 			s.onInsert()

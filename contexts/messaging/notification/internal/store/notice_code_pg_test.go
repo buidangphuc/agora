@@ -66,8 +66,8 @@ func TestAnOrderNoticeReadsBackWithoutParameters(t *testing.T) {
 
 	got := listOne(t, repo, "alice")
 
-	if got.GetCode() != 0 || got.Params != nil || got.GetTitle() != "order" || got.GetBody() != "b-order" {
-		t.Fatalf("notice = %v, want its texts without code and params", got)
+	if got.GetCode() != 0 || got.Params != nil || got.GetLinkUrl() != "/order" {
+		t.Fatalf("notice = %v, want it without code and params", got)
 	}
 }
 
@@ -75,7 +75,7 @@ func TestStoredParametersOfANewerVersionAreRead(t *testing.T) {
 	pool := notifDB(t)
 	insert := func(id, user, params string) {
 		t.Helper()
-		if _, err := pool.Exec(context.Background(), `INSERT INTO notifications (id, user_id, title, body, type, code, params, audience) VALUES ($1, $2, '', '', 1, 15, $3, 1)`, id, user, params); err != nil {
+		if _, err := pool.Exec(context.Background(), `INSERT INTO notifications (id, user_id, type, code, params, audience) VALUES ($1, $2, 1, 15, $3, 1)`, id, user, params); err != nil {
 			t.Fatal(err)
 		}
 	}

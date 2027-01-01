@@ -116,9 +116,6 @@ func requireOrderNotice(t *testing.T, n *notificationv1.Notification, user, link
 		t.Errorf("notification = %v, want an ORDER one for %s that links %s", n, user, link)
 	}
 	requireCoded(t, n, code, params)
-	if n.GetTitle() != "" || n.GetBody() != "" {
-		t.Errorf("a coded notice carries text %q / %q", n.GetTitle(), n.GetBody())
-	}
 }
 
 func assertSellerNew(t *testing.T, n *notificationv1.Notification) {

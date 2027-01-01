@@ -67,8 +67,8 @@ func TestOneInboxStaysFast(t *testing.T) {
 	pool, owner := notifDBWithOwner(t)
 	ctx := context.Background()
 	if _, err := pool.Exec(ctx, `
-		INSERT INTO notifications (id, user_id, title, body, type, link_url, is_read, created_at, audience)
-		SELECT 'perf-' || g, CASE WHEN g <= 10000 THEN 'heavy' ELSE 'other-' || (g % 500) END, '', '', 1, '', false,
+		INSERT INTO notifications (id, user_id, type, link_url, is_read, created_at, audience)
+		SELECT 'perf-' || g, CASE WHEN g <= 10000 THEN 'heavy' ELSE 'other-' || (g % 500) END, 1, '', false,
 		       now() - (g || ' seconds')::interval, 1 + g % 2
 		FROM generate_series(1, 50000) g`); err != nil {
 		t.Fatalf("seed: %v", err)

@@ -62,7 +62,7 @@ Consumed only (it produces no events except dead-letter records). Each record va
 | `logistics.events` (`LOGISTICS_EVENTS_TOPIC`) | `platform.logistics.v1.ParcelMoved` | Only parcels to the buyer. `OUT_FOR_DELIVERY`, `DELIVERED` and `DELIVERY_FAILED` tell the buyer (codes `PARCEL_OUT_FOR_DELIVERY_BUYER`, `PARCEL_DELIVERED_BUYER`, `PARCEL_DELIVERY_FAILED_BUYER`, the last with `parcel_reason`); `RETURNING` tells the buyer and the seller (`PARCEL_RETURNING_BUYER`, `PARCEL_RETURNING_SELLER`). `params` holds `order_id` and `tracking_code`. Every other state, and every other type, is ignored. Group `NOTIFICATION_PARCEL_CONSUMER_GROUP`. | `logistics.events.notification.dlq` (`LOGISTICS_EVENTS_DLQ_TOPIC`) |
 | `referral.events` | `platform.referral.v1.ReferralRewardReleased` | One `PROMOTION` notification to the inviter (`referrer_id`) with `params.xu`, never the invited account. Link `/account/referral`. Other types are ignored. Topic, group `notification.referral` and DLQ are fixed. | `referral.events.notification.dlq` |
 
-Every notice is a `NotificationCode` with `NotificationParams` and an empty title and body; the reader writes the words and the
+Every notice is a `NotificationCode` with `NotificationParams` and no sentence of its own; the reader writes the words and the
 dates. The Go code of `internal/events` holds no Vietnamese text (`no_sentence_test.go`).
 
 Order-work notifications. In addition to `OrderShipped`, the `order.events` consumer writes these `ORDER` notices:
@@ -107,7 +107,7 @@ The `notification-migrate` job in `infra/compose/services.yaml` runs before the 
 
 | Table | Notes |
 |---|---|
-| `notifications` | `id`, `user_id`, `title`, `body`, `type` (int), `link_url`, `is_read`, `created_at`, `actor_id` (sender of a chat notice, nullable), `code` (int, 0 for a notice with title and body), `params` (JSONB of `NotificationParams`), `audience` (1 buyer, 2 seller, required); indexes `(user_id, created_at DESC, id DESC)`, `(user_id, audience, created_at DESC, id DESC)` and `actor_id`. |
+| `notifications` | `id`, `user_id`, `type` (int), `link_url`, `is_read`, `created_at`, `actor_id` (sender of a chat notice, nullable), `code` (int), `params` (JSONB of `NotificationParams`), `audience` (1 buyer, 2 seller, required); indexes `(user_id, created_at DESC, id DESC)`, `(user_id, audience, created_at DESC, id DESC)` and `actor_id`. |
 | `notification_erased_users` | SHA-256 of an erased user id and `erased_at`. A late chat event of that sender stores a notice with only `sender_erased`, and no order or parcel notice is stored for that reader. Deleted after 14 days (at start and hourly). |
 | `alert_subscriptions` | Unique `(user_id, listing_id, type)`; index `(listing_id, type)` used by the listing consumer. |
 | `notification_prefs` | One row per user: `prefs` JSONB and `updated_at`. |
