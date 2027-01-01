@@ -22,14 +22,22 @@ var payoutStates = []struct {
 	path  func() []store.PayoutDecision
 	cells [5]any
 }{
-	{"PENDING", func() []store.PayoutDecision { return nil },
-		[5]any{does, does, errChanged, errChanged, errChanged}},
-	{"PROCESSING", func() []store.PayoutDecision { return []store.PayoutDecision{approves()} },
-		[5]any{repeat, errChanged, does, does, errChanged}},
-	{"COMPLETED", func() []store.PayoutDecision { return []store.PayoutDecision{approves(), completes()} },
-		[5]any{errChanged, errChanged, repeat, errChanged, does}},
-	{"REJECTED", func() []store.PayoutDecision { return []store.PayoutDecision{rejects()} },
-		[5]any{errChanged, repeat, errChanged, errChanged, errChanged}},
+	{
+		"PENDING", func() []store.PayoutDecision { return nil },
+		[5]any{does, does, errChanged, errChanged, errChanged},
+	},
+	{
+		"PROCESSING", func() []store.PayoutDecision { return []store.PayoutDecision{approves()} },
+		[5]any{repeat, errChanged, does, does, errChanged},
+	},
+	{
+		"COMPLETED", func() []store.PayoutDecision { return []store.PayoutDecision{approves(), completes()} },
+		[5]any{errChanged, errChanged, repeat, errChanged, does},
+	},
+	{
+		"REJECTED", func() []store.PayoutDecision { return []store.PayoutDecision{rejects()} },
+		[5]any{errChanged, repeat, errChanged, errChanged, errChanged},
+	},
 	{"FAILED NOT_SENT", func() []store.PayoutDecision {
 		return []store.PayoutDecision{approves(), fails(paymentv1.PayoutFailure_PAYOUT_FAILURE_NOT_SENT)}
 	}, [5]any{errChanged, errChanged, errBack, repeat, repeat}},
