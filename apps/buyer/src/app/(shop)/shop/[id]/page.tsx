@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 
 import { parseSort } from "@/features/listing/domain/pdp";
 import { BundleCard } from "@/features/shop/BundleCard";
@@ -88,9 +87,6 @@ export default async function ShopPage(props: {
     );
   }
   const profile = found.kind === "found" ? found.shop : null;
-  if (profile && profile.shopId !== params.id) {
-    redirect(withQuery(`/shop/${profile.shopId}`, searchParams));
-  }
   const ownerId = profile?.ownerId ?? params.id;
   if (profile && isInactive(profile.status)) {
     return (
