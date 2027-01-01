@@ -99,18 +99,8 @@ func AllowedFrom(to store.OrderStatus, actor Actor) []store.OrderStatus {
 	return out
 }
 
-type returnTransition struct {
-	from, to store.ReturnStatus
-	actors   []Actor
-}
-
-var returnTransitions = []returnTransition{
-	{store.ReturnStatusPending, store.ReturnStatusApproved, []Actor{ActorSeller, ActorSystem, ActorDispute}},
-	{store.ReturnStatusPending, store.ReturnStatusRejected, []Actor{ActorSeller}},
-	{store.ReturnStatusApproved, store.ReturnStatusRefundDecided, []Actor{ActorSeller, ActorDispute, ActorSystem}},
-	{store.ReturnStatusApproved, store.ReturnStatusRejected, []Actor{ActorSeller}},
-	{store.ReturnStatusPending, store.ReturnStatusRefundDecided, []Actor{ActorDispute}},
-	{store.ReturnStatusRejected, store.ReturnStatusRefundDecided, []Actor{ActorDispute}},
+var returnMovers = map[Actor]store.ReturnMover{
+	ActorSeller: store.MoverSeller, ActorSystem: store.MoverSystem, ActorDispute: store.MoverDispute,
 }
 
 var returnStatusNames = map[store.ReturnStatus]string{
@@ -122,15 +112,16 @@ var returnStatusNames = map[store.ReturnStatus]string{
 }
 
 func CheckReturnTransition(from, to store.ReturnStatus, actor Actor) error {
+	mover := returnMovers[actor]
 	var targets []string
-	for _, t := range returnTransitions {
-		if t.from != from || !slices.Contains(t.actors, actor) {
+	for _, t := range store.ReturnTransitions {
+		if t.From != from || !slices.Contains(t.Movers, mover) {
 			continue
 		}
-		if t.to == to {
+		if t.To == to {
 			return nil
 		}
-		targets = append(targets, returnStatusNames[t.to])
+		targets = append(targets, returnStatusNames[t.To])
 	}
 	name, known := returnStatusNames[from]
 	switch {

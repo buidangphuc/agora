@@ -54,7 +54,7 @@ func TestCanEscalateOnDecideReturnResponse(t *testing.T) {
 	o := e.order(t, store.OrderStatusShipped)
 	id := e.newReturn(t, o.ID)
 	resp, err := e.h.DecideReturn(incomingPrincipalCtx("seller_1", "seller"),
-		&orderv1.DecideReturnRequest{ReturnId: id, Decision: reject})
+		decision(id, reject))
 	if err != nil {
 		t.Fatal(err)
 	}

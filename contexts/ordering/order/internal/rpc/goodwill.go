@@ -93,7 +93,7 @@ func (h *OrderHandler) CreateGoodwillRefund(ctx context.Context, req *orderv1.Cr
 		},
 	}, func(ctx context.Context) error {
 		var rerr error
-		u, rerr = h.svc.CreateGoodwillRefund(ctx, o.ID, actor, g)
+		u, rerr = h.svc.CreateGoodwillRefund(ctx, o.ID, store.By{Role: actor, ID: principal.ID}, g)
 		return rerr
 	})
 	if err != nil {

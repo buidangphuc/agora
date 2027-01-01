@@ -14,5 +14,5 @@ func moveReturn(ctx context.Context, s *order.OrderService, id string, to store.
 		store.ReturnStatusRejected:      orderv1.ReturnDecision_RETURN_DECISION_REJECT,
 		store.ReturnStatusRefundDecided: orderv1.ReturnDecision_RETURN_DECISION_REFUND_NOW,
 	}[to]
-	return s.DecideReturn(ctx, id, decision, orderv1.UndoActor_UNDO_ACTOR_SELLER)
+	return s.DecideReturn(ctx, id, decision, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER})
 }

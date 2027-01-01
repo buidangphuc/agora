@@ -7,8 +7,6 @@ import (
 	"strings"
 	"time"
 
-	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
-
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store/fake"
 )
@@ -119,18 +117,18 @@ func (f *faultyReturns) ListAutoRefundable(ctx context.Context, now time.Time, l
 	return f.InMemoryReturnRepository.ListAutoRefundable(ctx, now, limit)
 }
 
-func (f *faultyReturns) TransitionReturn(ctx context.Context, id string, from, to store.ReturnStatus, actor orderv1.UndoActor) (store.OrderReturn, error) {
+func (f *faultyReturns) TransitionReturn(ctx context.Context, id string, from, to store.ReturnStatus, by store.By, opts ...store.TransitionOption) (store.OrderReturn, error) {
 	if err := f.moveErr[id]; err != nil {
 		return store.OrderReturn{}, err
 	}
-	return f.InMemoryReturnRepository.TransitionReturn(ctx, id, from, to, actor)
+	return f.InMemoryReturnRepository.TransitionReturn(ctx, id, from, to, by, opts...)
 }
 
-func (f *faultyReturns) RefundReturn(ctx context.Context, id string, actor orderv1.UndoActor) (store.OrderReturn, error) {
+func (f *faultyReturns) RefundReturn(ctx context.Context, id string, by store.By) (store.OrderReturn, error) {
 	if err := f.moveErr[id]; err != nil {
 		return store.OrderReturn{}, err
 	}
-	return f.InMemoryReturnRepository.RefundReturn(ctx, id, actor)
+	return f.InMemoryReturnRepository.RefundReturn(ctx, id, by)
 }
 
 type faultySagas struct {

@@ -56,17 +56,13 @@ func (s *OrderService) CreateReturnRequest(
 	// exceed the order value.
 	created, err := s.returnRepo.CreateReturnCapped(ctx, req, s.now())
 	if err != nil {
-		switch {
-		case errors.Is(err, store.ErrReturnExceedsRemainder):
-			return store.OrderReturn{}, fmt.Errorf("%w: %w", ErrInvalidRefundAmount, err)
-		case errors.Is(err, store.ErrNoReturnableRemainder):
-			return store.OrderReturn{}, ErrNothingToReturn
-		case errors.Is(err, store.ErrOrderNotReturnable):
-			return store.OrderReturn{}, ErrOrderCannotBeReturned
-		case errors.Is(err, store.ErrReturnWindowClosed):
-			return store.OrderReturn{}, ErrReturnWindowClosed
-		case errors.Is(err, store.ErrOrderNotFound), errors.Is(err, store.ErrOrderNotDelivered):
-			return store.OrderReturn{}, err
+		for _, known := range []error{
+			store.ErrReturnExceedsRemainder, store.ErrNoReturnableRemainder, store.ErrOrderNotReturnable,
+			store.ErrReturnWindowClosed, store.ErrOrderNotFound, store.ErrOrderNotDelivered,
+		} {
+			if errors.Is(err, known) {
+				return store.OrderReturn{}, claimError(err)
+			}
 		}
 		return store.OrderReturn{}, fmt.Errorf("create return in repo: %w", err)
 	}
@@ -89,7 +85,7 @@ func (s *OrderService) GetReturnRequest(ctx context.Context, id string) (store.O
 	return s.returnRepo.GetReturn(ctx, id)
 }
 
-func (s *OrderService) DecideReturn(ctx context.Context, id string, decision orderv1.ReturnDecision, actor orderv1.UndoActor) (store.OrderReturn, error) {
+func (s *OrderService) DecideReturn(ctx context.Context, id string, decision orderv1.ReturnDecision, by store.By, opts ...store.TransitionOption) (store.OrderReturn, error) {
 	existing, err := s.returnRepo.GetReturn(ctx, id)
 	if err != nil {
 		return store.OrderReturn{}, err
@@ -112,9 +108,9 @@ func (s *OrderService) DecideReturn(ctx context.Context, id string, decision ord
 	// got there first makes this one lose (ErrInvalidReturnStatus).
 	var updated store.OrderReturn
 	if target == store.ReturnStatusRefundDecided {
-		updated, err = s.returnRepo.RefundReturn(ctx, id, actor)
+		updated, err = s.returnRepo.RefundReturn(ctx, id, by)
 	} else {
-		updated, err = s.returnRepo.TransitionReturn(ctx, id, existing.Status, target, actor)
+		updated, err = s.returnRepo.TransitionReturn(ctx, id, existing.Status, target, by, opts...)
 	}
 	if err != nil {
 		if errors.Is(err, store.ErrReturnStatusConflict) {
@@ -133,31 +129,9 @@ func (s *OrderService) DecideReturn(ctx context.Context, id string, decision ord
 	return updated, nil
 }
 
-// cashAnswerWindow is how long the buyer has to dispute a report that the cash was paid.
-const cashAnswerWindow = 7 * 24 * time.Hour
-
-// CanEscalate reports whether the buyer can dispute a return: a rejection while the order is
-// shipped, inside the return window or fresh; cash that the seller still owes after his grace
-// time; and a fresh report that the cash was paid.
+// CanEscalate reports whether the buyer can dispute a return.
 func CanEscalate(ret store.OrderReturn, o store.Order, now time.Time) bool {
-	if u := ret.Undo; u != nil {
-		switch u.MoneyState {
-		case orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES:
-			return u.DisputeFrom != nil && !now.Before(*u.DisputeFrom)
-		case orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID:
-			return now.Before(u.MoneyStateAt.Add(cashAnswerWindow))
-		}
-		return false
-	}
-	if ret.Status == store.ReturnStatusRejected {
-		switch o.Status {
-		case store.OrderStatusShipped:
-			return true
-		case store.OrderStatusCompleted:
-			return now.Before(ret.StatusChangedAt.Add(store.ReturnClaimWindow)) || (o.ReturnWindowEndsAt != nil && now.Before(*o.ReturnWindowEndsAt))
-		}
-	}
-	return false
+	return store.CanEscalate(ret, o, now)
 }
 
 // CanEscalate evaluates CanEscalate against the service clock.

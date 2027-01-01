@@ -327,3 +327,44 @@ func TestAnUndoThatCannotBeCalculatedIsNamed(t *testing.T) {
 		t.Errorf("an order hangs after %v, want 14 days", store.HangsAfter)
 	}
 }
+
+func TestOneUndoClosesTheGoods(t *testing.T) {
+	seller := orderv1.UndoActor_UNDO_ACTOR_SELLER
+	vouchered := workedOrder()
+	vouchered.TotalAmount, vouchered.XuAmount, vouchered.ShippingFee, vouchered.DiscountAmount, vouchered.PlatformDiscountAmount = 30000, 0, 30000, 500000, 0
+	vouchered.GoodsPaid, vouchered.ShippingPaid = 0, 30000
+	type step struct {
+		ask    store.UndoAsk
+		closes bool
+	}
+	cancel := store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_BUYER}
+	goodwill := func(goods, shipping int64) store.UndoAsk {
+		return store.UndoAsk{Actor: seller, Goodwill: &store.Goodwill{RefundID: "g", Goods: goods, Shipping: shipping, Note: "n"}}
+	}
+	full := func(o store.Order) store.UndoAsk {
+		value := o.GoodsPaid + o.ShippingPaid
+		return store.UndoAsk{Actor: seller, Return: &store.OrderReturn{ID: "r", RefundAmount: value, GoodsAmount: o.GoodsPaid, ShippingAmount: o.ShippingPaid}}
+	}
+	for name, c := range map[string]struct {
+		order store.Order
+		steps []step
+	}{
+		"goods of a shop voucher": {vouchered, []step{{goodwill(0, 30000), false}, {cancel, true}}},
+		"a full return":           {workedOrder(), []step{{full(workedOrder()), true}, {cancel, false}}},
+		"a partial goodwill":      {workedOrder(), []step{{goodwill(20000, 0), false}, {cancel, true}}},
+	} {
+		o, before := c.order, store.Before{}
+		for i, s := range c.steps {
+			d, err := store.PlanUndo(o, s.ask, before)
+			if err != nil {
+				t.Fatalf("%s: %v", name, err)
+			}
+			if d.ClosesGoods != s.closes {
+				t.Errorf("%s: step %d closes the goods = %v, want %v", name, i, d.ClosesGoods, s.closes)
+			}
+			o.UndoneGoods += d.Undo.Goods
+			o.UndoneShipping += d.Undo.Shipping
+			before.GoodsClosed = before.GoodsClosed || d.Undo.AllGoodsUndone
+		}
+	}
+}

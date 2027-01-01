@@ -56,3 +56,15 @@ func TestUndoDecidedEnvelopeMatchesContract(t *testing.T) {
 	assert.True(t, at.Equal(got.GetSalePaidAt().AsTime()))
 	assert.Len(t, got.GetOrderItems(), 1)
 }
+
+func TestTheEventSaysWhichUndoClosesTheGoods(t *testing.T) {
+	for _, closes := range []bool{true, false} {
+		_, body, err := events.BuildUndoDecidedOutboxRow(store.DecidedUndo{
+			Undo: store.Undo{ID: "cancel:o", OrderID: "o", DecidedAt: time.Now()}, Order: store.Order{ID: "o"}, ClosesGoods: closes,
+		})
+		require.NoError(t, err)
+		var got orderv1.UndoDecided
+		require.NoError(t, proto.Unmarshal(body, &got))
+		assert.Equal(t, closes, got.GetClosesGoods())
+	}
+}

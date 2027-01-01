@@ -176,7 +176,7 @@ func TestRunRefundsAReturnOnceAfterTheAuditWhenTheBuyerWinsTheDispute(t *testing
 		if err != nil {
 			t.Fatal(err)
 		}
-		if ret, err = seed.returns.TransitionReturn(ctx, ret.ID, store.ReturnStatusPending, store.ReturnStatusRejected, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
+		if ret, err = seed.returns.TransitionReturn(ctx, ret.ID, store.ReturnStatusPending, store.ReturnStatusRejected, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER}); err != nil {
 			t.Fatal(err)
 		}
 		return ret

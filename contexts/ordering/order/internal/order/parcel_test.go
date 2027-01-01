@@ -409,7 +409,7 @@ func TestOneOfTwoRacingWritesWins(t *testing.T) {
 
 		o = fresh()
 		race(func() {
-			_, _ = r.svc.CreateGoodwillRefund(ctx, o.ID, orderv1.UndoActor_UNDO_ACTOR_SELLER, store.Goodwill{RefundID: "g-" + o.ID, Goods: 2000, Note: "late"})
+			_, _ = r.svc.CreateGoodwillRefund(ctx, o.ID, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER}, store.Goodwill{RefundID: "g-" + o.ID, Goods: 2000, Note: "late"})
 		}, cancel(o))
 		var sum int64
 		for _, u := range r.undos(t, o.ID) {
@@ -425,7 +425,7 @@ func TestOneOfTwoRacingWritesWins(t *testing.T) {
 			t.Fatal(err)
 		}
 		race(func() {
-			_, err := r.returns.TransitionReturn(ctx, claim.ID, store.ReturnStatusPending, store.ReturnStatusRejected, orderv1.UndoActor_UNDO_ACTOR_SELLER)
+			_, err := r.returns.TransitionReturn(ctx, claim.ID, store.ReturnStatusPending, store.ReturnStatusRejected, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER})
 			if err != nil && !errors.Is(err, store.ErrReturnStatusConflict) {
 				t.Error(err)
 			}

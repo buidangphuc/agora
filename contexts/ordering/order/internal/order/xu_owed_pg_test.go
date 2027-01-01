@@ -87,7 +87,7 @@ func (r *xuRig) cancel(t *testing.T, id string) {
 
 func (r *xuRig) goodwill(t *testing.T, orderID string, goods int64) store.Undo {
 	t.Helper()
-	u, err := r.svc.CreateGoodwillRefund(context.Background(), orderID, orderv1.UndoActor_UNDO_ACTOR_SELLER,
+	u, err := r.svc.CreateGoodwillRefund(context.Background(), orderID, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER},
 		store.Goodwill{RefundID: "g-" + orderID, Goods: goods, Note: "late"})
 	if err != nil {
 		t.Fatal(err)
@@ -107,7 +107,7 @@ func (r *xuRig) approvedReturn(t *testing.T, orderID string, amount int64) strin
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := r.returns.TransitionReturn(t.Context(), ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
+	if _, err := r.returns.TransitionReturn(t.Context(), ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER}); err != nil {
 		t.Fatal(err)
 	}
 	return ret.ID

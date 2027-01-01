@@ -43,6 +43,7 @@
         "unitPrice": "100000",
         "currency": "VND"
       }
-    ]
+    ],
+    "stage": "UNDO_STAGE_REFUND_BOOKING"
   }
 }

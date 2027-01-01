@@ -59,7 +59,7 @@ func TestTheGaugeCountsOldOwedXuPerKind(t *testing.T) {
 	r.refund(returned)
 	paid := r.codOrder(60000, 40000, 0)
 	mustExec(t, r.pool, `UPDATE orders SET status = 4, paid_at = now() WHERE id = $1`, paid.ID)
-	given, err := r.returns.RefundGoodwill(t.Context(), paid.ID, orderv1.UndoActor_UNDO_ACTOR_SELLER,
+	given, err := r.returns.RefundGoodwill(t.Context(), paid.ID, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER},
 		store.Goodwill{RefundID: uid("g"), Goods: 50000, Note: "late"}, time.Now())
 	if err != nil {
 		t.Fatal(err)

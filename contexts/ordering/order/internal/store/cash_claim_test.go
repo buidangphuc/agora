@@ -41,7 +41,7 @@ func (r *endingRig) wantCash(id string, want orderv1.UndoMoneyState) {
 
 func (r *endingRig) settledEvents(returnID string) []*orderv1.UndoProgressed {
 	r.t.Helper()
-	rows, err := r.pool.Query(r.t.Context(), `SELECT payload FROM order_outbox_events WHERE event_id = $1`, events.UndoProgressedEventID("return:"+returnID, orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID))
+	rows, err := r.pool.Query(r.t.Context(), `SELECT payload FROM order_outbox_events WHERE event_id = $1`, events.UndoProgressedEventID("return:"+returnID, 2))
 	if err != nil {
 		r.t.Fatal(err)
 	}
@@ -73,12 +73,12 @@ func TestTheSellerReportsAndTheBuyerConfirms(t *testing.T) {
 	if ret.Undo == nil || ret.Undo.Xu == 0 {
 		t.Fatalf("setup: undo = %+v, want one with xu", ret.Undo)
 	}
-	reported, err := r.returns.ReportCashPaid(t.Context(), ret.ID)
+	reported, err := r.returns.ReportCashPaid(t.Context(), ret.ID, store.By{})
 	if err != nil || reported.Undo.MoneyState != orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID {
 		t.Fatalf("report = %+v, %v", reported.Undo, err)
 	}
 	r.wantCash(ret.ID, orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID)
-	confirmed, err := r.returns.ConfirmCash(t.Context(), ret.ID)
+	confirmed, err := r.returns.ConfirmCash(t.Context(), ret.ID, store.By{})
 	if err != nil || confirmed.Undo.MoneyState != orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE {
 		t.Fatalf("confirm = %+v, %v", confirmed.Undo, err)
 	}
@@ -109,8 +109,8 @@ func TestASecondClickChangesNothing(t *testing.T) {
 			}
 		}
 	}
-	twice(func() (store.OrderReturn, error) { return r.returns.ReportCashPaid(t.Context(), ret.ID) })
-	twice(func() (store.OrderReturn, error) { return r.returns.ConfirmCash(t.Context(), ret.ID) })
+	twice(func() (store.OrderReturn, error) { return r.returns.ReportCashPaid(t.Context(), ret.ID, store.By{}) })
+	twice(func() (store.OrderReturn, error) { return r.returns.ConfirmCash(t.Context(), ret.ID, store.By{}) })
 	r.wantCash(ret.ID, orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE)
 	if n := len(r.settledEvents(ret.ID)); n != 1 {
 		t.Fatalf("UndoProgressed rows = %d, want 1", n)
@@ -120,7 +120,7 @@ func TestASecondClickChangesNothing(t *testing.T) {
 func TestACloseKeepsItsFirstNote(t *testing.T) {
 	r, ret := newCashRig(t)
 	for _, note := range []string{"the seller is gone", "a second note"} {
-		if _, err := r.returns.CloseCash(t.Context(), ret.ID, note); err != nil {
+		if _, err := r.returns.CloseCash(t.Context(), ret.ID, note, store.By{}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -144,25 +144,25 @@ func TestEachMoveOfTheCashIsToldOnce(t *testing.T) {
 	}
 	second, third := another(), another()
 	for range 2 {
-		if _, err := r.returns.ReportCashPaid(t.Context(), first.ID); err != nil {
+		if _, err := r.returns.ReportCashPaid(t.Context(), first.ID, store.By{}); err != nil {
 			t.Fatal(err)
 		}
 	}
 	for range 2 {
-		if _, err := r.returns.ConfirmCash(t.Context(), first.ID); err != nil {
+		if _, err := r.returns.ConfirmCash(t.Context(), first.ID, store.By{}); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if _, err := r.returns.ReportCashPaid(t.Context(), first.ID); err == nil {
+	if _, err := r.returns.ReportCashPaid(t.Context(), first.ID, store.By{}); err == nil {
 		t.Fatal("a report of a done cash was accepted")
 	}
-	if _, err := r.returns.ReportCashPaid(t.Context(), second.ID); err != nil {
+	if _, err := r.returns.ReportCashPaid(t.Context(), second.ID, store.By{}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := r.returns.FinishReportedCash(t.Context(), second.ID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := r.returns.CloseCash(t.Context(), third.ID, "n"); err != nil {
+	if _, err := r.returns.CloseCash(t.Context(), third.ID, "n", store.By{}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -185,7 +185,7 @@ func TestEachMoveOfTheCashIsToldOnce(t *testing.T) {
 		}
 		for i, ev := range got {
 			if ev.GetPreviousMoneyState() != c.moves[i] || ev.GetMoneyState() != c.moves[i+1] ||
-				ev.GetMoney() != c.ret.Undo.Money || ev.GetXu() != c.ret.Undo.Xu || ev.GetReturnId() != c.ret.ID {
+				ev.GetMoney() != c.ret.Undo.Money || ev.GetVersion() != int32(i+2) || ev.GetXu() != c.ret.Undo.Xu || ev.GetReturnId() != c.ret.ID {
 				t.Fatalf("event %d = %v", i, ev)
 			}
 		}

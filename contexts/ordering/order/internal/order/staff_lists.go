@@ -14,6 +14,7 @@ type StaffReturn struct {
 	Parts       store.ReturnParts
 	CanEscalate bool
 	PaidOnline  bool
+	Undo        *UndoView
 }
 
 func (s *OrderService) ListStaffOrders(ctx context.Context, f store.StaffOrdersFilter) ([]store.StaffOrderRow, *store.StaffCursor, error) {
@@ -56,6 +57,12 @@ func (s *OrderService) ListStaffReturns(ctx context.Context, f store.StaffReturn
 	for _, r := range all {
 		returnsByOrder[r.OrderID] = append(returnsByOrder[r.OrderID], r)
 	}
+	var views map[string]UndoView
+	if r, ok := s.orderRepo.(store.UndoWorkReader); ok {
+		if views, err = s.undoViews(ctx, r, ids); err != nil {
+			return nil, nil, err
+		}
+	}
 	out := make([]StaffReturn, len(page))
 	for i, r := range page {
 		o, found := orderByID[r.OrderID]
@@ -67,6 +74,9 @@ func (s *OrderService) ListStaffReturns(ctx context.Context, f store.StaffReturn
 			Parts:       PartsOfReturn(r, o, returnsByOrder[r.OrderID]),
 			CanEscalate: s.CanEscalate(r, o),
 			PaidOnline:  o.PaidAt != nil,
+		}
+		if view, ok := views[r.ID]; ok {
+			out[i].Undo = &view
 		}
 	}
 	return out, next, nil

@@ -9,4 +9,9 @@ var (
 
 const ClosableCancelledSQL = closableCancelledSQL
 
-const OpenUndosSQL = openUndosSQL
+var OpenUndosSQL = openUndosSQL
+
+var (
+	UndoWorkSQL  = undoWorkSQL
+	UndoCountSQL = undoCountSQL
+)

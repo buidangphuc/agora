@@ -45,11 +45,11 @@ func TestACancelledOrderTakesNoMoreReturns(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, err := r.returns.TransitionReturn(ctx, pending.ID, store.ReturnStatusPending, store.ReturnStatusApproved, orderv1.UndoActor_UNDO_ACTOR_SELLER)
+	_, err := r.returns.TransitionReturn(ctx, pending.ID, store.ReturnStatusPending, store.ReturnStatusApproved, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER})
 	if !errors.Is(err, store.ErrOrderCancelled) {
 		t.Fatalf("approve = %v", err)
 	}
-	if _, err := r.returns.RefundReturn(ctx, approved.ID, orderv1.UndoActor_UNDO_ACTOR_STAFF); !errors.Is(err, store.ErrOrderCancelled) {
+	if _, err := r.returns.RefundReturn(ctx, approved.ID, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_STAFF}); !errors.Is(err, store.ErrOrderCancelled) {
 		t.Fatalf("refund = %v", err)
 	}
 	for _, id := range []string{pending.ID, approved.ID} {
@@ -65,7 +65,7 @@ func TestACancelledOrderTakesNoMoreReturns(t *testing.T) {
 	}
 	for _, ret := range []store.OrderReturn{pending, approved} {
 		from := r.returnStatus(ret.ID)
-		if _, err := r.returns.TransitionReturn(ctx, ret.ID, from, store.ReturnStatusRejected, orderv1.UndoActor_UNDO_ACTOR_SELLER); !errors.Is(err, store.ErrReturnStatusConflict) {
+		if _, err := r.returns.TransitionReturn(ctx, ret.ID, from, store.ReturnStatusRejected, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER}); !errors.Is(err, store.ErrReturnStatusConflict) {
 			t.Fatalf("reject from %v = %v, want ErrReturnStatusConflict", from, err)
 		}
 	}
@@ -84,7 +84,7 @@ func TestACancelAndADecisionAtOnce(t *testing.T) {
 			}
 		})
 		wg.Go(func() {
-			if _, err := r.returns.RefundReturn(ctx, ret.ID, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil && !errors.Is(err, store.ErrOrderCancelled) {
+			if _, err := r.returns.RefundReturn(ctx, ret.ID, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER}); err != nil && !errors.Is(err, store.ErrOrderCancelled) {
 				t.Error(err)
 			}
 		})

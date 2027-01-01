@@ -46,7 +46,7 @@ func TestAnySeriesOfUndosKeepsTheCaps(t *testing.T) {
 				}, 0)
 				switch {
 				case err == nil:
-					_, err := r.returns.TransitionReturn(ctx, ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved, orderv1.UndoActor_UNDO_ACTOR_SELLER)
+					_, err := r.returns.TransitionReturn(ctx, ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER})
 					if cancelled {
 						if !errors.Is(err, store.ErrOrderCancelled) {
 							rt.Fatalf("approve on a cancelled order = %v", err)
@@ -70,7 +70,7 @@ func TestAnySeriesOfUndosKeepsTheCaps(t *testing.T) {
 				var err error
 				rejected := rapid.Bool().Draw(rt, "rejected")
 				if rejected {
-					_, err = r.returns.TransitionReturn(ctx, id, store.ReturnStatusApproved, store.ReturnStatusRejected, orderv1.UndoActor_UNDO_ACTOR_SELLER)
+					_, err = r.returns.TransitionReturn(ctx, id, store.ReturnStatusApproved, store.ReturnStatusRejected, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER})
 				} else {
 					_, err = refundReturn(ctx, r.returns, id)
 				}

@@ -282,7 +282,7 @@ func (r *InMemoryOrderRepository) updateStatusLocked(id string, to store.OrderSt
 	}
 	r.orders[id] = o
 	if to == store.OrderStatusCancelled {
-		d, err := store.PlanUndo(o, store.UndoAsk{Actor: store.CancelActor(o.CancelReason), BorneBy: cfg.CancelBearer}, store.Before{})
+		d, err := store.PlanUndo(o, store.UndoAsk{Actor: store.CancelActor(o.CancelReason), ByID: cfg.CancelBy, BorneBy: cfg.CancelBearer}, store.Before{})
 		if err != nil {
 			return store.Order{}, err
 		}
@@ -324,7 +324,7 @@ func (r *InMemoryOrderRepository) GetUndoState(_ context.Context, undoID string)
 	return store.UndoState{ID: u.ID, OrderID: u.OrderID, Booking: paymentv1.UndoBookingState_UNDO_BOOKING_STATE_WAITING}, nil
 }
 
-func (r *InMemoryOrderRepository) RetryUndo(context.Context, string, time.Time) (paymentv1.UndoBookingState, error) {
+func (r *InMemoryOrderRepository) RetryUndo(context.Context, string, store.By, time.Time) (paymentv1.UndoBookingState, error) {
 	return paymentv1.UndoBookingState_UNDO_BOOKING_STATE_UNSPECIFIED, store.ErrUndoNotRepeatable
 }
 

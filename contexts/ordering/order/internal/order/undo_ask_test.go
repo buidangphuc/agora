@@ -60,7 +60,7 @@ func (r *askRig) cancelledPaid() (string, string) {
 func (r *askRig) cashRefund(refundID string, bearer orderv1.UndoBearer) (string, store.Undo) {
 	r.t.Helper()
 	o := r.placed(store.OrderStatusCompleted, false)
-	u, err := r.returns.RefundGoodwill(r.t.Context(), o.ID, orderv1.UndoActor_UNDO_ACTOR_STAFF,
+	u, err := r.returns.RefundGoodwill(r.t.Context(), o.ID, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_STAFF},
 		store.Goodwill{RefundID: refundID, Goods: 10000, Note: "late", BorneBy: bearer}, time.Now())
 	if err != nil {
 		r.t.Fatal(err)
@@ -155,7 +155,7 @@ func TestTheEndOfTheCashIsAskedForUntilItIsKnown(t *testing.T) {
 	r.answer(lost, lostUndo.ID, 1, time.Now(), nil)
 	r.answer(seller, sellerUndo.ID, 1, time.Now(), nil)
 	for _, u := range []store.Undo{knownUndo, lostUndo, sellerUndo} {
-		if _, err := r.returns.ConfirmCash(t.Context(), u.ReturnID); err != nil {
+		if _, err := r.returns.ConfirmCash(t.Context(), u.ReturnID, store.By{}); err != nil {
 			t.Fatal(err)
 		}
 	}

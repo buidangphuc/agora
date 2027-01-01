@@ -64,7 +64,7 @@ func TestInMemoryReturnRepository(t *testing.T) {
 	}
 
 	// 5. Update Status
-	updated, err := repo.TransitionReturn(ctx, created.ID, store.ReturnStatusPending, store.ReturnStatusApproved, orderv1.UndoActor_UNDO_ACTOR_SELLER)
+	updated, err := repo.TransitionReturn(ctx, created.ID, store.ReturnStatusPending, store.ReturnStatusApproved, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER})
 	if err != nil {
 		t.Fatalf("TransitionReturn failed: %v", err)
 	}

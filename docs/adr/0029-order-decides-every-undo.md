@@ -18,6 +18,8 @@ The design is in [plans/money-flows/plan.md](../../plans/money-flows/plan.md).
 6. **Disputes stay outside `order`** (ADR-0026, service `cases`). `order` keeps only a hold, written before the dispute is stored, and applies the ruling.
 7. `payment` reads `UndoDecided` instead of the money meaning of `OrderCancelled`, and `notification` reads `payment.events` for payouts and balances. Both amend ADR-0009.
 
+As built (point 3): the stage is not stored. `order/internal/store/stage.go` gives it from the claim and the undo, the three events and the reads carry it, and `undo-progressed:<undo_id>:<version>` counts its changes.
+
 ## Transactions that change
 
 | One transaction today | After | What replaces it |

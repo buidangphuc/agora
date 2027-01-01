@@ -6,8 +6,6 @@ import (
 	"testing"
 	"time"
 
-	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
-
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/order"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store/fake"
@@ -119,9 +117,9 @@ type movingReturns struct {
 	moves [][2]store.ReturnStatus
 }
 
-func (r *movingReturns) TransitionReturn(ctx context.Context, id string, from, to store.ReturnStatus, actor orderv1.UndoActor) (store.OrderReturn, error) {
+func (r *movingReturns) TransitionReturn(ctx context.Context, id string, from, to store.ReturnStatus, by store.By, opts ...store.TransitionOption) (store.OrderReturn, error) {
 	r.moves = append(r.moves, [2]store.ReturnStatus{from, to})
-	return r.InMemoryReturnRepository.TransitionReturn(ctx, id, from, to, actor)
+	return r.InMemoryReturnRepository.TransitionReturn(ctx, id, from, to, by, opts...)
 }
 
 func TestAutoApproveMovesAreInTheReturnTable(t *testing.T) {
@@ -139,7 +137,7 @@ func TestAutoApproveMovesAreInTheReturnTable(t *testing.T) {
 	}
 }
 
-func (r *movingReturns) RefundReturn(ctx context.Context, id string, actor orderv1.UndoActor) (store.OrderReturn, error) {
+func (r *movingReturns) RefundReturn(ctx context.Context, id string, by store.By) (store.OrderReturn, error) {
 	r.moves = append(r.moves, [2]store.ReturnStatus{store.ReturnStatusApproved, store.ReturnStatusRefundDecided})
-	return r.InMemoryReturnRepository.RefundReturn(ctx, id, actor)
+	return r.InMemoryReturnRepository.RefundReturn(ctx, id, by)
 }

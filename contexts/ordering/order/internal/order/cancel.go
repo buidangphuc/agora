@@ -31,8 +31,8 @@ func (s *OrderService) CancelOrder(ctx context.Context, id string) (CancelResult
 
 // CancelOrderWithReason is CancelOrder storing reason on the claimed row (and so on
 // the OrderCancelled fact).
-func (s *OrderService) CancelOrderWithReason(ctx context.Context, id string, reason orderv1.CancelReason) (CancelResult, error) {
-	return s.cancel(ctx, id, reason)
+func (s *OrderService) CancelOrderWithReason(ctx context.Context, id string, reason orderv1.CancelReason, opts ...store.StatusOption) (CancelResult, error) {
+	return s.cancel(ctx, id, reason, opts...)
 }
 
 func (s *OrderService) cancel(ctx context.Context, id string, reason orderv1.CancelReason, opts ...store.StatusOption) (CancelResult, error) {

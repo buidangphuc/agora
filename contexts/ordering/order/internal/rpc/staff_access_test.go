@@ -75,7 +75,7 @@ func newStaffRig(t *testing.T, outbox *pgOutbox) staffRig {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := returns.RefundReturn(t.Context(), "ret_cash", orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
+	if _, err := returns.RefundReturn(t.Context(), "ret_cash", store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER}); err != nil {
 		t.Fatal(err)
 	}
 	flags := store.NewPostgresCodFlagRepository(outbox.pool)

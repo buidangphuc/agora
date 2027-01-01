@@ -19,6 +19,7 @@ type statusConfig struct {
 	cancelReason, completedBy int32
 	cancelBearer              orderv1.UndoBearer
 	parcelCode                string
+	cancelBy                  string
 }
 
 // WithCompletedBy records who completed the order (an orderv1.CompletedBy) when the
@@ -31,6 +32,10 @@ func WithCompletedBy(by int32) StatusOption {
 // Cancelled; it is ignored for every other move.
 func WithCancelReason(reason int32) StatusOption {
 	return func(c *statusConfig) { c.cancelReason = reason }
+}
+
+func WithCancelBy(id string) StatusOption {
+	return func(c *statusConfig) { c.cancelBy = id }
 }
 
 // WithCancelBearer says who bears the undo of the order when the write wins a move to
@@ -143,7 +148,7 @@ func (r *PostgresOrderRepository) writeStatusEffects(ctx context.Context, tx pgx
 	case OrderStatusPaid:
 		return r.writePaid(ctx, tx, *o)
 	case OrderStatusCancelled:
-		return r.writeCancelled(ctx, tx, o, cfg.cancelBearer)
+		return r.writeCancelled(ctx, tx, o, cfg)
 	case OrderStatusCompleted:
 		o.CompletedBy = cfg.completedBy
 		return r.writeCompleted(ctx, tx, *o)
@@ -172,13 +177,14 @@ func (r *PostgresOrderRepository) writePaid(ctx context.Context, tx pgx.Tx, o Or
 	return countOrderSales(ctx, tx, r.outbox, r.listingSalesOutbox, o.ID)
 }
 
-func (r *PostgresOrderRepository) writeCancelled(ctx context.Context, tx pgx.Tx, o *Order, bearer orderv1.UndoBearer) error {
+func (r *PostgresOrderRepository) writeCancelled(ctx context.Context, tx pgx.Tx, o *Order, cfg statusConfig) error {
 	// Only the caller that won the claim reaches here, so an order is cancelled
 	// (and its undo and OrderCancelled fact written) at most once.
-	if err := r.closeClaims(ctx, tx, *o); err != nil {
+	by := By{Role: CancelActor(o.CancelReason), ID: cfg.cancelBy}
+	if err := r.closeClaims(ctx, tx, *o, by); err != nil {
 		return err
 	}
-	d, err := undoWriter{r.outbox, r.undoOutbox}.decideUndo(ctx, tx, *o, UndoAsk{Actor: CancelActor(o.CancelReason), BorneBy: bearer})
+	d, err := undoWriter{r.outbox, r.undoOutbox}.decideUndo(ctx, tx, *o, UndoAsk{Actor: by.Role, ByID: by.ID, BorneBy: cfg.cancelBearer})
 	if err != nil {
 		return err
 	}

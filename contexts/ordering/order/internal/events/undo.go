@@ -11,6 +11,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
 func UndoDecidedEventID(undoID string) string { return "undo-decided:" + undoID }
@@ -48,7 +49,15 @@ func BuildUndoDecidedOutboxRow(d store.DecidedUndo) (outbox.Row, []byte, error) 
 		AskedValue:            d.AskedValue,
 		BorneBy:               u.BorneBy,
 		OrderItems:            lineItemFacts(o.Items, o.SellerID, o.Currency),
+		Stage:                 store.StageOfUndo(u),
+		PaymentMethod:         paymentv1.PaymentMethod(o.PaymentMethod),
+		ActorIsBuyer:          d.By.IsBuyer(o),
+		ActorIsSeller:         d.By.IsSeller(o),
+		BuyerErased:           o.BuyerErased,
+		SellerErased:          o.SellerErased,
+		ClosesGoods:           d.ClosesGoods,
 	}
+	event.DeadlineAt = timestampOf(store.StageDeadline(event.Stage, nil, &u, o))
 	if u.Kind == orderv1.UndoKind_UNDO_KIND_CANCEL {
 		event.CancelReason = orderv1.CancelReason(o.CancelReason)
 	}

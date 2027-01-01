@@ -141,6 +141,12 @@
 - **THEN** exactly the second of the first two and the second transfer are late, the one asked again is not, and the gauge counts the same ones as the page
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/undo_work_pg_test.go` `TestPageAndAlertUseTheSameLimits`
 
+#### Scenario: Undo queues: A repeat starts the wait again
+
+- **WHEN** an undo has waited for `payment` for 16 minutes and staff repeat it
+- **THEN** it stays in NOT_BOOKED with the time of the repeat, is not late, offers no RETRY_BOOKING, the gauge does not count it, and no `UndoProgressed` is written
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/undo_work_pg_test.go` `TestARepeatStartsTheWaitAgain`
+
 #### Scenario: Undo queues: One claim does not close the page
 
 - **WHEN** a claim that cannot be calculated is the oldest of 25 that wait, and staff read WAITING_SELLER and the queue of returns page by page

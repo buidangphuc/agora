@@ -240,7 +240,7 @@ func (h *OrderHandler) CancelOrder(ctx context.Context, req *orderv1.CancelOrder
 		return nil, status.Error(codes.PermissionDenied, "reason code is reserved for system use")
 	}
 
-	cancelled, err := h.svc.CancelOrderWithReason(ctx, req.GetId(), req.GetReasonCode())
+	cancelled, err := h.svc.CancelOrderWithReason(ctx, req.GetId(), req.GetReasonCode(), store.WithCancelBy(principal.ID))
 	if err != nil {
 		return nil, h.fail(ctx, err, statusRefusal("order cannot be cancelled in its current status"))
 	}
