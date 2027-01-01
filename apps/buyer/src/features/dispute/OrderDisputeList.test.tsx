@@ -3,11 +3,6 @@ import React from "react";
 import { describe, expect, it } from "vitest";
 
 import type { ViewDispute } from "@/lib/gateway/disputes";
-import {
-  ReturnStatus,
-  UndoMoneyState,
-} from "@fe-platform/contract/platform/order/v1/order_pb";
-
 import { OrderDisputeList } from "./OrderDisputeList";
 
 // Contract under test (implementer creates OrderDisputeList.tsx):
@@ -87,63 +82,14 @@ describe("OrderDisputeList", () => {
     expect(container.querySelector("img")).toBeNull();
   });
 
-  const NO_CASH =
-    "Agora không giữ tiền của đơn COD nên không thể hoàn thay người bán";
-  const won = {
-    ...base,
-    status: "RESOLVED" as const,
-    ruling: "BUYER_FAVOUR" as const,
-  };
-
-  it("says that the xu of a won cash return came back", () => {
-    render(
-      <OrderDisputeList
-        disputes={[won]}
-        returns={[
-          {
-            id: "r1",
-            status: ReturnStatus.REFUND_DECIDED,
-            moneyState: UndoMoneyState.SELLER_OWES_RULED,
-            xuPart: 20000,
-            valuedAt: "2026-12-25T03:00:00.000Z",
-          },
-        ]}
-      />,
-    );
-    expect(screen.getByText(NO_CASH)).toBeInTheDocument();
-    expect(
-      screen.getByText("Phần trả bằng xu đã được trả về tài khoản xu của bạn"),
-    ).toBeInTheDocument();
+  it("says nothing about money", () => {
+    const won = {
+      ...base,
+      status: "RESOLVED" as const,
+      ruling: "BUYER_FAVOUR" as const,
+    };
+    render(<OrderDisputeList disputes={[won, { ...won, id: "d2" }]} />);
+    const text = screen.getByRole("region", { name: "Khiếu nại" }).textContent;
+    expect(text).not.toMatch(/xu|tiền|COD/);
   });
-
-  const owed = UndoMoneyState.SELLER_SAYS_PAID;
-  const none = UndoMoneyState.UNSPECIFIED;
-
-  it.each([
-    ["cash that is owed", won, owed, true],
-    ["cash that is done", won, UndoMoneyState.CASH_DONE, true],
-    ["a return without a cash state", won, none, false],
-    [
-      "a decided return with no cash to send",
-      won,
-      UndoMoneyState.NOTHING_TO_SEND,
-      false,
-    ],
-    ["an open claim", base, owed, false],
-    ["a lost claim", { ...won, ruling: "SELLER_FAVOUR" as const }, owed, false],
-    ["a claim on another return", { ...won, returnId: "r9" }, owed, false],
-  ])(
-    "says that Agora holds no cash only for a won claim on a cash return: %s",
-    (_name, dispute, moneyState, shown) => {
-      render(
-        <OrderDisputeList
-          disputes={[dispute]}
-          returns={[
-            { id: "r1", status: ReturnStatus.REFUND_DECIDED, moneyState },
-          ]}
-        />,
-      );
-      expect(screen.queryAllByText(NO_CASH)).toHaveLength(shown ? 1 : 0);
-    },
-  );
 });

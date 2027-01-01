@@ -219,27 +219,45 @@ describe("/notifications", () => {
     expect(screen.getAllByText("Chưa đọc")).toHaveLength(1);
   });
 
-  it("[Order lifecycle: the new-order notification opens the seller order] a /seller link opens on the seller app, buyer links stay relative", async () => {
-    vi.stubEnv("NEXT_PUBLIC_SELLER_APP_URL", "");
+  it("renders the link of a notice unchanged", async () => {
     vi.mocked(listNotifications).mockResolvedValue({
       notifications: [
-        { ...note(1, NotificationType.ORDER), linkUrl: "/seller/orders/o1" },
+        { ...note(1, NotificationType.ORDER), linkUrl: "/sellers/x" },
         { ...note(2, NotificationType.ORDER), linkUrl: "/checkout/pay/o2" },
-        { ...note(3, NotificationType.ORDER), linkUrl: "/sellers/x" },
+        { ...note(3, NotificationType.ORDER), linkUrl: "/seller/orders/o1" },
         { ...note(4, NotificationType.ORDER), linkUrl: "" },
       ],
       totalUnread: 0,
     });
     render(await NotificationsPage({}));
-    const items = screen.getAllByTestId("notification-item");
-    expect(items[0]).toHaveAttribute(
-      "href",
-      "http://localhost:3001/seller/orders/o1",
+    expect(
+      screen
+        .getAllByTestId("notification-item")
+        .map((item) => item.getAttribute("href")),
+    ).toEqual(["/sellers/x", "/checkout/pay/o2", "/seller/orders/o1", "#"]);
+  });
+
+  it("notices about money stand with the orders", async () => {
+    vi.mocked(listNotifications).mockResolvedValue({
+      notifications: [note(1, NotificationType.MONEY, false)],
+      totalUnread: 1,
+    });
+    vi.mocked(markAllNotificationsReadAction).mockResolvedValue({ ok: true });
+    render(
+      await NotificationsPage({
+        searchParams: Promise.resolve({ tab: "order" }),
+      }),
     );
-    expect(items[1]).toHaveAttribute("href", "/checkout/pay/o2");
-    expect(items[2]).toHaveAttribute("href", "/sellers/x");
-    expect(items[3]).toHaveAttribute("href", "#");
-    vi.unstubAllEnvs();
+    const item = screen.getByTestId("notification-item");
+    expect(item).toHaveAttribute("data-type", "money");
+    expect(item).toHaveTextContent("Đơn hàng");
+    expect(
+      screen.getByText("Thông báo về tiền, hoàn và trả luôn được gửi."),
+    ).toBeInTheDocument();
+    const group = screen.getByRole("group", { name: "Loại thông báo" });
+    expect(within(group).getAllByRole("checkbox")).toHaveLength(2);
+    await setupUser().click(screen.getByRole("button", { name: MARK_ALL }));
+    expect(markAllNotificationsReadAction).toHaveBeenCalledTimes(1);
   });
 
   it("clicking an unread row marks that notification as read and opens it", async () => {

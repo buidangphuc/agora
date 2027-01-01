@@ -477,14 +477,14 @@ describe("cancelOrderAction", () => {
     const res = await cancelOrderAction("o2", "changed_mind");
     expect(res.ok).toBe(false);
     if (!res.ok) expect(res.error).toBe(GENERIC);
-    expect(revalidatePath).not.toHaveBeenCalled();
+    expect(revalidatePath).toHaveBeenCalledWith("/account/orders/o2");
   });
 
-  it("returns the error shape without throwing or revalidating (Order lifecycle: cancelling an order that is not the buyer's is refused)", async () => {
+  it("returns the error shape without throwing and reads the order again (Order lifecycle: cancelling an order that is not the buyer's is refused)", async () => {
     vi.mocked(cancelOrder).mockRejectedValue(new Error("invalid status"));
     const res = await cancelOrderAction("o1", "changed_mind");
     expect(res).toEqual({ ok: false, error: GENERIC });
-    expect(revalidatePath).not.toHaveBeenCalled();
+    expect(revalidatePath).toHaveBeenCalledWith("/account/orders/o1");
   });
 });
 

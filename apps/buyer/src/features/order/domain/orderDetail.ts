@@ -8,14 +8,8 @@ import {
   awaitsPayment,
   canConfirmReceipt,
   canPayAgain,
-  canReturn,
   returnWindowClosed,
 } from "./lifecycle";
-
-/** Cancel on the detail is offered while the order is pending or paid. */
-export function canCancelFromDetail(status: OrderStatus): boolean {
-  return status === OrderStatus.PENDING || status === OrderStatus.PAID;
-}
 
 const PAID_LAST: readonly PaymentMethod[] = [
   PaymentMethod.UNSPECIFIED,
@@ -54,8 +48,6 @@ export interface OrderDetailState {
   cancelled: boolean;
   shipped: boolean;
   completed: boolean;
-  cancellable: boolean;
-  returnable: boolean;
   receivable: boolean;
   returnClosed: boolean;
   stateText: string;
@@ -77,10 +69,8 @@ export function orderDetailState(
     cancelled,
     shipped: order.status === OrderStatus.SHIPPED,
     completed: order.status === OrderStatus.COMPLETED,
-    cancellable: canCancelFromDetail(order.status),
-    returnable: canReturn(order, now),
     receivable: canConfirmReceipt(order),
-    returnClosed: returnWindowClosed(order, now),
+    returnClosed: Boolean(order.deliveredAt) && returnWindowClosed(order, now),
     stateText: orderStateText(order),
     isOnlinePending,
     payable: isOnlinePending && canPayAgain(order, now),

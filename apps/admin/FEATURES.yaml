@@ -4142,8 +4142,8 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/features/order/ReturnRequestSection.test.tsx::[Button is shown on an escalable return] shows the escalate button when canEscalate and no open dispute"
-        - "apps/buyer/src/features/order/ReturnRequestSection.test.tsx::[Escalation creates a dispute] shows the created dispute as Đang chờ xử lý and hides the button"
+        - "apps/buyer/src/features/order/UndoSection.test.tsx::[Button is shown on an escalable return] shows the escalate button when DISPUTE is allowed and no dispute is open"
+        - "apps/buyer/src/features/order/UndoSection.test.tsx::[Escalation creates a dispute] shows the created dispute as Đang chờ xử lý and hides the button"
         - "apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx::[Escalation creates a dispute] sends the trimmed reason with order, seller and return ids once"
       contract:
         - "contexts/community/engagement/internal/rpc/disputes_escalation_test.go::TestCreateDisputeEscalatesRejectedReturn"
@@ -4424,7 +4424,7 @@ features:
       - "Button is shown on an escalable return"
     tags: [unit-verified]
     status: not-testable
-    notes: "Verified by Vitest: apps/buyer/src/features/order/ReturnRequestSection.test.tsx > shows the escalate button when canEscalate and no open dispute"
+    notes: "Verified by Vitest: apps/buyer/src/features/order/UndoSection.test.tsx > shows the escalate button when DISPUTE is allowed and no dispute is open"
 
   - id: frontend.dce-unit-button-is-hidden-when-the-return-cannot-be-escalated
     title: "Button is hidden when the return cannot be escalated"
@@ -4437,7 +4437,7 @@ features:
       - "Button is hidden when the return cannot be escalated"
     tags: [unit-verified]
     status: not-testable
-    notes: "Verified by Vitest: apps/buyer/src/features/order/ReturnRequestSection.test.tsx > hides the escalate button when canEscalate is false"
+    notes: "Verified by Vitest: apps/buyer/src/features/order/UndoSection.test.tsx > hides the escalate button when DISPUTE is not allowed"
 
   - id: frontend.dce-unit-button-is-hidden-while-a-dispute-is-open-for-the-return
     title: "Button is hidden while a dispute is open for the return"
@@ -4450,7 +4450,7 @@ features:
       - "Button is hidden while a dispute is open for the return"
     tags: [unit-verified]
     status: not-testable
-    notes: "Verified by Vitest: apps/buyer/src/features/order/ReturnRequestSection.test.tsx > hides the escalate button while a dispute is open"
+    notes: "Verified by Vitest: apps/buyer/src/features/order/UndoSection.test.tsx > hides the escalate button while a dispute is open"
 
   - id: frontend.dce-unit-a-closed-dispute-does-not-hide-the-button-forever
     title: "A closed dispute does not hide the button forever"
@@ -4463,7 +4463,7 @@ features:
       - "A closed dispute does not hide the button forever"
     tags: [unit-verified]
     status: not-testable
-    notes: "Verified by Vitest: apps/buyer/src/features/order/ReturnRequestSection.test.tsx > shows the escalate button after a closed dispute"
+    notes: "Verified by Vitest: apps/buyer/src/features/order/UndoSection.test.tsx > shows the escalate button after a closed dispute"
 
   - id: frontend.dce-unit-escalation-creates-a-dispute
     title: "Escalation creates a dispute"
@@ -4476,7 +4476,7 @@ features:
       - "Escalation creates a dispute"
     tags: [unit-verified]
     status: not-testable
-    notes: "Verified by Vitest: apps/buyer/src/features/dispute/actions.test.ts > createDisputeAction sends order, seller and return ids; apps/buyer/src/features/order/ReturnRequestSection.test.tsx > shows the created dispute as Đang chờ xử lý"
+    notes: "Verified by Vitest: apps/buyer/src/features/dispute/actions.test.ts > createDisputeAction sends order, seller and return ids; apps/buyer/src/features/order/UndoSection.test.tsx > shows the created dispute as Đang chờ xử lý"
 
   - id: frontend.dce-unit-blank-reason-is-refused-locally
     title: "Blank reason is refused locally"

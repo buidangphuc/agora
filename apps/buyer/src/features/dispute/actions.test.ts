@@ -150,4 +150,22 @@ describe("createDisputeAction", () => {
     expect(res).toEqual({ ok: false, error: MSG.outage });
     expect(JSON.stringify(res)).not.toContain("secret-internal");
   });
+
+  it.each([
+    "failed_precondition",
+    "permission_denied",
+    "not_found",
+    "invalid_argument",
+    "unavailable",
+  ] as const)("revalidates the order after %s", async (status) => {
+    vi.mocked(createDispute).mockResolvedValue({ status });
+    await createDisputeAction(CREATE_INPUT);
+    expect(revalidatedOrderPage()).toBe(true);
+  });
+
+  it("revalidates the order when the call throws", async () => {
+    vi.mocked(createDispute).mockRejectedValue(new Error("down"));
+    await createDisputeAction(CREATE_INPUT);
+    expect(revalidatedOrderPage()).toBe(true);
+  });
 });

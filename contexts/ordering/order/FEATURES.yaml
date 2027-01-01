@@ -13799,7 +13799,7 @@ features:
     tests:
       unit:
         - "apps/seller/src/features/seller/SellerReturns.test.tsx::offers to report the cash only while it is owed"
-        - "apps/buyer/src/features/order/ReturnRequestSection.test.tsx::offers to confirm the cash while it is open"
+        - "apps/buyer/src/features/order/UndoSection.test.tsx::offers to confirm the cash while it is open"
         - "apps/admin/src/features/orders/ReturnQueueView.test.tsx::offers to close the cash only while it is owed"
     notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
 

@@ -14,13 +14,11 @@ import {
   type ConfirmedAddressInput,
   type ShopVoucherInput,
   type ViewOrder,
-  type ViewOrderReturn,
   cancelOrder,
-  confirmCashReceived,
   confirmReceipt,
   createOrder,
-  createReturnRequest,
 } from "@/lib/gateway/orders";
+import { confirmCashReceived, createReturnRequest } from "@/lib/gateway/undos";
 import { orderErrorReason } from "@fe-platform/contract/order-errors";
 import type { ReturnReason } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
@@ -140,10 +138,11 @@ export async function cancelOrderAction(
   if (!choice) return fail("Lý do hủy không hợp lệ.");
   try {
     await cancelOrder(orderId, choice.label, choice.code);
-    revalidateBuyerOrder(orderId);
     return ok();
   } catch (err: unknown) {
     return fail(buyerOrderError(err));
+  } finally {
+    revalidateBuyerOrder(orderId);
   }
 }
 
@@ -190,7 +189,7 @@ export async function createReturnRequestAction(
   reason: string,
   refundAmount: number,
   reasonCode: ReturnReason,
-): Promise<ActionResult<ViewOrderReturn>> {
+): Promise<ActionResult> {
   if (!reason.trim()) {
     return fail("Vui lòng nhập lý do trả hàng.");
   }
@@ -198,25 +197,22 @@ export async function createReturnRequestAction(
     return fail("Số tiền hoàn phải lớn hơn 0.");
   }
   try {
-    const returnRequest = await createReturnRequest(
-      orderId,
-      reason.trim(),
-      refundAmount,
-      reasonCode,
-    );
-    revalidateBuyerOrder(orderId);
-    return ok(returnRequest);
+    await createReturnRequest(orderId, reason.trim(), refundAmount, reasonCode);
+    return ok();
   } catch (err: unknown) {
     return fail(buyerOrderError(err));
+  } finally {
+    revalidateBuyerOrder(orderId);
   }
 }
 
 export async function confirmCashReceivedAction(
   orderId: string,
   returnId: string,
-): Promise<ActionResult<ViewOrderReturn>> {
+): Promise<ActionResult> {
   try {
-    return ok(await confirmCashReceived(returnId));
+    await confirmCashReceived(returnId);
+    return ok();
   } catch (err: unknown) {
     if (err instanceof ConnectError && err.code === Code.PermissionDenied) {
       return fail("Bạn không có quyền thực hiện thao tác này.");

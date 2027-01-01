@@ -3,8 +3,7 @@ import { render, screen } from "@testing-library/react";
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { OrderDetailView } from "./OrderDetailView";
-import { ReturnStateProvider } from "./ReturnState";
-import { makeOrder } from "./domain/orderFixtures";
+import { makeOrder, makeUndoList } from "./domain/orderFixtures";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("./actions", () => ({
@@ -13,6 +12,7 @@ vi.mock("./actions", () => ({
   createReturnRequestAction: vi.fn(),
   confirmReceiptAction: vi.fn(),
 }));
+vi.mock("./undoActions", () => ({ quoteUndoAction: vi.fn() }));
 vi.mock("@/features/review/ReviewModal", () => ({ ReviewModal: () => null }));
 vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }),
@@ -25,9 +25,7 @@ const origin = {
 
 function view(order: ReturnType<typeof makeOrder>) {
   return render(
-    <ReturnStateProvider>
-      <OrderDetailView order={order} timeline={null} />
-    </ReturnStateProvider>,
+    <OrderDetailView order={order} undos={makeUndoList()} timeline={null} />,
   );
 }
 
