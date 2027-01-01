@@ -17,10 +17,12 @@ func TestStaffCancelAnOrderThatHangs(t *testing.T) {
 		age       time.Duration
 		delivered bool
 		hangs     bool
+		auditErr  error
 	}{
-		"15 days":            {15 * day, false, true},
-		"13 days":            {13 * day, false, false},
-		"15 days, delivered": {15 * day, true, false},
+		"15 days":             {15 * day, false, true, nil},
+		"13 days":             {13 * day, false, false, nil},
+		"15 days, delivered":  {15 * day, true, false, nil},
+		"15 days, audit down": {15 * day, false, true, errAuditDown},
 	} {
 		t.Run(name, func(t *testing.T) {
 			r := newSagaRig(t)
@@ -40,12 +42,18 @@ func TestStaffCancelAnOrderThatHangs(t *testing.T) {
 			if _, err := r.orders.CreateOrder(ctx, o); err != nil {
 				t.Fatal(err)
 			}
-			audit := &fakeAudit{}
+			audit := &fakeAudit{err: tc.auditErr}
 			h := newHandler(t, r.svc, nil, nil, withAudit(audit))
 			_, err = h.ForceFailSaga(adminCtx(), &orderv1.ForceFailSagaRequest{OrderId: o.ID})
 			got, gerr := r.orders.GetOrder(ctx, o.ID)
 			if gerr != nil || audit.n() != 1 {
 				t.Fatalf("read %v, %d audit rows", gerr, audit.n())
+			}
+			if tc.auditErr != nil {
+				if err == nil || got.Status != store.OrderStatusShipped || r.domain.Stock("lst_1") != 8 {
+					t.Fatalf("without an audit row: %v, %v, stock %d", err, got.Status, r.domain.Stock("lst_1"))
+				}
+				return
 			}
 			if !tc.hangs {
 				wantReason(t, err, codes.FailedPrecondition, "ORDER_STATUS_NOT_ALLOWED")

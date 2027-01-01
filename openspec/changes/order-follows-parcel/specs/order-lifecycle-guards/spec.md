@@ -2,7 +2,7 @@
 
 ### Requirement: A delivery that fails ends the order
 
-`order` SHALL cancel a `Shipped` order whose parcel failed, through the one cancel path, for the reasons `PARCEL_RETURNED`, `PARCEL_LOST`, `PARCEL_DAMAGED` and `PICKUP_FAILED` only, with the actor `DELIVERY` in the undo. The request SHALL name the tracking code of the order. The compare-and-set SHALL refuse it when the code differs, when the order is delivered or when the order is not `Shipped`, `Pending` or `Paid`. An open return claim of a cancelled order SHALL be closed in the same transaction, before the undo is decided.
+`order` SHALL cancel a `Shipped` order whose parcel failed, through the one cancel path, for the reasons `PARCEL_RETURNED`, `PARCEL_LOST`, `PARCEL_DAMAGED` and `PICKUP_FAILED` only, with the actor `DELIVERY` in the undo. The request SHALL name the tracking code of the order. The compare-and-set SHALL refuse it when the code differs, when the order is delivered or when the order is not `Shipped`. An open return claim of a cancelled order SHALL be closed in the same transaction, before the undo is decided.
 
 #### Scenario: Order follows parcel: Three failed attempts end a cash order and bring the stock back
 

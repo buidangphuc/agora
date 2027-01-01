@@ -138,8 +138,12 @@ func TestOnlyAHandOverThatHangsIsForceCancelled(t *testing.T) {
 		r.wantNothingUndone(id)
 	}
 	for _, column := range []string{"shipped_at", "updated_at"} {
-		if err := force(handedOver(column, 15*24*time.Hour)); err != nil {
+		id := handedOver(column, 15*24*time.Hour)
+		if err := force(id); err != nil {
 			t.Errorf("force cancel by %s = %v", column, err)
+		}
+		if n := countRows(t, r.pool, `SELECT count(*) FROM order_undos WHERE order_id = $1 AND actor = 'staff' AND borne_by = 'seller'`, id); n != 1 {
+			t.Errorf("%s: %d undos by staff borne by the seller, want 1", column, n)
 		}
 	}
 }

@@ -420,17 +420,25 @@ func TestOneOfTwoRacingWritesWins(t *testing.T) {
 		}
 
 		o = fresh()
-		race(func() {
-			_, _ = r.returns.CreateReturnCapped(ctx, store.OrderReturn{OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID, Reason: "x", RefundAmount: 1000}, time.Now())
-		}, cancel(o))
-		claims, err := r.returns.ListReturnsByOrder(ctx, o.ID)
+		claim, err := r.returns.CreateReturn(ctx, store.OrderReturn{OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID, Reason: "x", RefundAmount: 1000})
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, c := range claims {
-			if got := r.get(t, o.ID); got.Status == store.OrderStatusCancelled && c.Status != store.ReturnStatusClosed {
-				t.Fatalf("an open claim %v on a cancelled order", c.Status)
+		race(func() {
+			_, err := r.returns.TransitionReturn(ctx, claim.ID, store.ReturnStatusPending, store.ReturnStatusRejected, orderv1.UndoActor_UNDO_ACTOR_SELLER)
+			if err != nil && !errors.Is(err, store.ErrReturnStatusConflict) {
+				t.Error(err)
 			}
+		}, cancel(o))
+		claims, err := r.returns.ListReturnsByOrder(ctx, o.ID)
+		if err != nil || len(claims) != 1 {
+			t.Fatalf("claims = %v, %v", claims, err)
+		}
+		if s := claims[0].Status; s != store.ReturnStatusRejected && s != store.ReturnStatusClosed {
+			t.Fatalf("a claim %v after a reject and a cancel", s)
+		}
+		if got := r.get(t, o.ID); got.Status != store.OrderStatusCancelled {
+			t.Fatalf("reject and cancel: status %v", got.Status)
 		}
 	}
 }
