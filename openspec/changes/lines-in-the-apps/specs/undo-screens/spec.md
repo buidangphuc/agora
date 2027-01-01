@@ -69,7 +69,7 @@ The order page of the buyer, of the seller and of staff SHALL show every cancel,
 
 ### Requirement: A form shows the quote and computes nothing
 
-The forms for a return, a cancel and a goodwill refund and the confirmation of a refund SHALL show the money, the xu and the limit of `QuoteUndo`. They SHALL ask when they open and after a change of what is asked for: the kind, the reason, the units or the amount of a return, the amounts of a goodwill refund. They SHALL ignore an answer that belongs to an older content, and SHALL send only while the quote shown is the one for the content of the form. While something is missing, a press of the button SHALL name it at its field and call nothing. The units that can still be returned, the highest amount without goods and whether a return of goods is blocked SHALL come from an ask for what is left, which SHALL be repeated after every refusal. The form of a return SHALL say why the shipping fee is not in the amount when one is left. It SHALL say beside the choice without goods, before anything is sent, that the fee is not part of it and that no return of goods can be requested after it. When a return of goods is blocked, that choice SHALL be off with a sentence that says why, and the other SHALL be chosen. A refused quote SHALL show its reason. A quote that fails SHALL say "Chưa tính được số tiền hoàn." and SHALL NOT be replaced by an amount of the app.
+The forms for a return, a cancel and a goodwill refund and the confirmation of a refund SHALL show the money, the xu and the limit of `QuoteUndo`. They SHALL ask when they open and after a change of what is asked for: the kind, the reason, the units or the amount of a return, the amounts of a goodwill refund. They SHALL ignore an answer that belongs to an older content, and SHALL send only while the quote shown is the one for the content of the form, except the unchanged content of a lost answer, which goes with its key. While something is missing, a press of the button SHALL name it at its field and call nothing. The units that can still be returned, the highest amount without goods and whether a return of goods is blocked SHALL come from an ask for what is left, which SHALL be repeated after every refusal. The form of a return SHALL say why the shipping fee is not in the amount when one is left. It SHALL say beside the choice without goods, before anything is sent, that the fee is not part of it and that no return of goods can be requested after it. When a return of goods is blocked, that choice SHALL be off with a sentence that says why, and the other SHALL be chosen. A refused quote SHALL show its reason. A quote that fails SHALL say "Chưa tính được số tiền hoàn." and SHALL NOT be replaced by an amount of the app.
 
 #### Scenario: Undo forms: The quote follows the amount
 
@@ -106,7 +106,7 @@ The forms for a return, a cancel and a goodwill refund and the confirmation of a
 
 - **WHEN** the form opens for an order with a pending claim without goods, for one whose claim was rejected and for one with a goodwill refund
 - **THEN** the first has the choice of a return off, reads "Đơn này đã có yêu cầu hoàn tiền không trả hàng, nên bạn không thể gửi thêm yêu cầu trả hàng.", has the other kind chosen with its limit and no list of quantities, and the other two offer both kinds
-- **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestModal.test.tsx` `a blocked return is explained`
+- **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestModal.test.tsx` `a blocked return is explained`; `apps/buyer/src/app/(shop)/account/orders/[id]/page.test.tsx` `offers both kinds after`
 
 #### Scenario: Return lines: The card says what a claim without goods excludes
 
@@ -150,9 +150,9 @@ The return form SHALL send one request key for one content, until the request is
 
 #### Scenario: Return lines: Another content is another request
 
-- **WHEN** the buyer changes the units after a lost answer, and in another case closes the form, opens it again and enters the same content
-- **THEN** the first call after the change has a new key, and the second case sends the key of the lost one
-- **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestModal.test.tsx` `one content has one key`
+- **WHEN** the buyer changes the units after a lost answer, and in another case closes the form, opens it again and sends what it still shows, also when what is left already counts the lost request
+- **THEN** the first call after the change has a new key; the reopened form keeps kind, reason, units, amount, note and the message that the result is not known, and sends the key of the lost one
+- **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestModal.test.tsx` `one content has one key`, `a lost request that is already counted can be sent again`
 
 #### Scenario: Return lines: A request that arrived is not sent again
 

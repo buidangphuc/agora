@@ -2,6 +2,7 @@ import type { ViewQuote } from "@/lib/gateway/undos";
 import { setupUser } from "@/test/user";
 import {
   CancelReason,
+  ReturnKind,
   ReturnReason,
   ReturnRejectReason,
   UndoAction,
@@ -10,6 +11,7 @@ import {
   UndoChannel,
   UndoKind,
   UndoStage,
+  UndoStockState,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 import {
   PaymentMethod,
@@ -80,6 +82,10 @@ function undo(over: Partial<ViewUndo> = {}): ViewUndo {
     bookingState: UndoBookingState.UNSPECIFIED,
     refusal: UndoRefusal.UNSPECIFIED,
     actions: [APPROVE, REJECT],
+    returnKind: ReturnKind.GOODS,
+    lines: [],
+    stockState: UndoStockState.NONE,
+    shipping: 0,
     ...over,
   };
 }

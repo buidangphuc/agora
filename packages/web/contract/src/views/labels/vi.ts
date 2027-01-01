@@ -273,9 +273,9 @@ export const vi: Labels = {
     ORDER_CANCELLED_UNPAID_BUYER: "Đơn hàng đã bị hủy",
     ORDER_CANCELLED_REFUND_BUYER: "Đơn hàng đã bị hủy và sẽ được hoàn",
     ORDER_CANCELLED_SELLER: "Một đơn của shop đã bị hủy",
-    REFUND_SCHEDULED_BUYER: "Yêu cầu trả hàng đã được chấp nhận",
-    REFUND_SCHEDULED_SELLER: "Yêu cầu trả hàng đã được duyệt thay bạn",
-    RETURN_REJECTED_BUYER: "Yêu cầu trả hàng bị từ chối",
+    REFUND_SCHEDULED_BUYER: "Yêu cầu của bạn đã được chấp nhận",
+    REFUND_SCHEDULED_SELLER: "Một yêu cầu hoàn đã được duyệt thay bạn",
+    RETURN_REJECTED_BUYER: "Yêu cầu của bạn bị từ chối",
     REFUND_DECIDED_BUYER: "Khoản hoàn đã được chấp nhận",
     REFUND_DECIDED_SELLER: "Đơn của shop có khoản hoàn",
     SELLER_OWES_CASH_BUYER: "Người bán cần trả bạn tiền mặt",
@@ -289,6 +289,8 @@ export const vi: Labels = {
     ORDER_CANCELLED_ALREADY_REFUNDED_BUYER: "Đơn hàng đã bị hủy",
     REFUND_PAID_BY_HAND_BUYER: "Tiền hoàn đã được chuyển khoản",
     ORDER_CANCELLED_BEFORE_PAYMENT_BUYER: "Đơn hàng đã bị hủy",
+    REFUND_REQUESTED_SELLER: "Yêu cầu hoàn tiền mới",
+    REFUND_NOTHING_DUE_BUYER: "Yêu cầu của bạn đã được chấp nhận",
   },
   notificationBody: {
     ORDER_SHIPPED_BUYER:
@@ -326,7 +328,7 @@ export const vi: Labels = {
     ORDER_COMPLETED_BUYER:
       "Đơn {orderId} đã hoàn tất. Hãy đánh giá sản phẩm.{returnUntil}",
     RETURN_REQUESTED_SELLER:
-      "Đơn {orderId} có yêu cầu trả hàng {amount}. Hãy trả lời{before}.",
+      "Đơn {orderId} có yêu cầu trả hàng{ofUnits}, hoàn {amount}. Hãy trả lời{before}.",
     ORDER_CANCELLED_UNPAID_BUYER:
       "Đơn {orderId}: {cancelReason} {notCharged}{xuBack}",
     ORDER_CANCELLED_REFUND_BUYER:
@@ -340,11 +342,11 @@ export const vi: Labels = {
     RETURN_REJECTED_BUYER: "Đơn {orderId}: {rejectReason}.{disputeBefore}",
     REFUND_DECIDED_BUYER: "Đơn {orderId} được chấp nhận hoàn {parts}.",
     REFUND_DECIDED_SELLER:
-      "Đơn {orderId} được chấp nhận hoàn {amount} cho người mua: {undoReason}.",
+      "Đơn {orderId} được chấp nhận hoàn {amount} cho người mua: {undoReason}.{goodsBack}",
     SELLER_OWES_CASH_BUYER:
       "Đơn {orderId}: người bán cần trả bạn {amount} tiền mặt.{disputeFrom}{xuBack}",
     SELLER_OWES_CASH_SELLER:
-      'Đơn {orderId}: trả {amount} cho người mua, rồi bấm "Đã trả".',
+      'Đơn {orderId}: trả {amount} cho người mua, rồi bấm "Đã trả".{goodsBack}',
     SELLER_SAYS_PAID_BUYER:
       "Đơn {orderId}: người bán báo đã trả {amount}.{objectBefore}",
     REFUND_DELAYED_BUYER:
@@ -362,6 +364,10 @@ export const vi: Labels = {
       "Đơn {orderId}: Agora đã chuyển khoản {amount} cho bạn.",
     ORDER_CANCELLED_BEFORE_PAYMENT_BUYER:
       "Đơn {orderId}: {cancelReason} {maybeCharged}{xuBack}",
+    REFUND_REQUESTED_SELLER:
+      "Đơn {orderId} có yêu cầu hoàn {amount} và không trả hàng: {undoReason}. Hãy trả lời{before}.",
+    REFUND_NOTHING_DUE_BUYER:
+      "Đơn {orderId}: yêu cầu được chấp nhận. Không có thêm khoản tiền nào được hoàn.",
   },
   deliveryEndBuyer: {
     PARCEL_RETURNED: "Không giao được kiện hàng nên đơn đã bị hủy.",
@@ -482,6 +488,58 @@ export const vi: Labels = {
     SETTLED_WITH_BUYER: "hai bên đã thỏa thuận cách khác",
     OTHER: "lý do khác",
   },
+  returnKind: {
+    UNSPECIFIED: "Trả hàng",
+    GOODS: "Trả hàng",
+    REFUND_ONLY: "Hoàn tiền, không trả hàng",
+  },
+  returnKindChoice: {
+    GOODS: "Trả hàng và nhận lại tiền",
+    REFUND_ONLY: "Chỉ nhận lại tiền hàng, không trả hàng",
+  },
+  returnKindNote: {
+    REFUND_ONLY:
+      "Không gồm phí vận chuyển. Sau khi gửi, bạn không thể gửi thêm yêu cầu trả hàng cho đơn này, trừ khi yêu cầu này bị từ chối.",
+    REFUND_ONLY_BLOCKED: "Không gồm phí vận chuyển.",
+    GOODS_BLOCKED:
+      "Đơn này đã có yêu cầu hoàn tiền không trả hàng, nên bạn không thể gửi thêm yêu cầu trả hàng.",
+  },
+  returnReasonChoice: {
+    CHANGED_MIND: "Tôi đổi ý, không muốn nhận hàng nữa",
+    DEFECTIVE: "Sản phẩm bị lỗi",
+    WRONG_ITEM: "Giao sai sản phẩm hoặc phân loại",
+    NOT_RECEIVED: "Tôi chưa nhận được hàng",
+    DAMAGED: "Sản phẩm bị hư hỏng khi nhận",
+    OTHER: "Lý do khác",
+  },
+  quoteLine: {
+    PARTS: "Bạn nhận lại {parts}, dự kiến.",
+    SHIPPING: "Trong đó có {shipping} phí vận chuyển.",
+    NO_SHIPPING:
+      "Chưa gồm phí vận chuyển. Phí này chỉ được hoàn khi bạn trả hết hàng của đơn và lý do là sản phẩm lỗi, hư hỏng hoặc giao sai.",
+    CASH: "Người bán trả bạn {money} tiền mặt.",
+    LESS: "Một phần giá trị của đơn đã nằm trong khoản hoàn khác nên số tiền thấp hơn.",
+    NOTHING: "Voucher đã trả hết tiền hàng nên không có tiền hoàn lại.",
+  },
+  returnAmount: {
+    MAX: "Tối đa {limit}",
+    EMPTY: "Vui lòng nhập số tiền muốn hoàn.",
+    INVALID: "Số tiền hoàn phải là số nguyên lớn hơn 0.",
+    ABOVE: "Chỉ có thể hoàn tối đa {limit}.",
+    NOTHING_LEFT: "Không còn tiền hàng nào có thể hoàn.",
+  },
+  noMoney: {
+    RETURN_REQUESTED_SELLER:
+      "Đơn {orderId} có yêu cầu trả hàng{ofUnits}, không có tiền hoàn. Hãy trả lời{before}.",
+    REFUND_SCHEDULED_SELLER:
+      "Đơn {orderId}: yêu cầu đã được duyệt thay bạn, không có tiền hoàn.",
+    REFUND_DECIDED_SELLER:
+      "Đơn {orderId}: yêu cầu được chấp nhận, không có tiền hoàn: {undoReason}.{goodsBack}",
+    BUYER_REFUND_SCHEDULED: "Yêu cầu đã được chấp nhận và được chốt{latest}.",
+    BUYER_REFUND_BOOKING: "Yêu cầu đã được chấp nhận.",
+    SELLER_REFUND_BOOKING: "Yêu cầu đã được chấp nhận. Đang ghi sổ.",
+    STAFF_REFUND_BOOKING: "Đang chờ thanh toán ghi sổ.",
+  },
   undoRefusal: {
     UNSPECIFIED: "chưa rõ lý do",
     INVALID_UNDO: "phiếu hoàn không hợp lệ, hãy báo kỹ thuật",
@@ -512,6 +570,7 @@ export const vi: Labels = {
     RETRY_BOOKING: "Ghi sổ lại",
     REQUEST_RETURN: "Yêu cầu trả hàng",
     CANCEL_ORDER: "Hủy đơn",
+    RECORD_GOODS_BACK: "Nhập lại kho",
   },
   refundDestination: {
     MOCK_MOMO: "ví điện tử của bạn",
@@ -531,6 +590,22 @@ export const vi: Labels = {
     PARTS_UNKNOWN: "Chưa tính được số tiền hoàn.",
     BOOKING_REFUSED: "Thanh toán từ chối ghi sổ: {refusal}.",
     BOOKING_WAITING: "Đang chờ thanh toán ghi sổ.",
+    SHIPPING: "Trong đó có {shipping} phí vận chuyển.",
+    NOTHING_DUE: "Voucher đã trả hết tiền hàng nên không có tiền hoàn lại.",
+    NOTHING_MORE:
+      "Giá trị của đơn đã nằm trong khoản hoàn khác nên yêu cầu này không có thêm tiền.",
+    WITHOUT_GOODS_BUYER:
+      "Không gồm phí vận chuyển. Bạn không thể gửi thêm yêu cầu trả hàng cho đơn này.",
+    WITHOUT_GOODS_SELLER:
+      "Không gồm phí vận chuyển. Người mua không thể gửi thêm yêu cầu trả hàng cho đơn này.",
+    WITHOUT_GOODS_STAFF:
+      "Không gồm phí vận chuyển. Phí này chỉ được hoàn bằng hoàn tiền thiện chí. Người mua không thể gửi thêm yêu cầu trả hàng cho đơn này.",
+    GOODS_BACK_ASKED:
+      "Khi nhận lại hàng, hãy báo bao nhiêu sản phẩm bán lại được.",
+    GOODS_BACK_AWAITED: "Người bán chưa báo bao nhiêu sản phẩm bán lại được.",
+    STOCK_OWED: "{units} sản phẩm đang được đưa lại vào kho.",
+    STOCK_RETURNED: "{units} sản phẩm đã được ghi nhận để bán lại.",
+    STOCK_WRITTEN_OFF: "Không có sản phẩm nào bán lại được.",
   },
   phrase: {
     BEFORE: " trước {deadline}",
@@ -555,6 +630,10 @@ export const vi: Labels = {
     ORDER_DELIVERED: "Đã giao",
     PAID_BY_HAND: "Đã trả thủ công",
     ORDER_REFUND: "Hoàn tiền của đơn hàng",
+    UNITS: "{units} sản phẩm",
+    OF_UNITS: " ({units} sản phẩm)",
+    GOODS_BACK:
+      " Khi nhận lại {units} sản phẩm, hãy báo bao nhiêu sản phẩm bán lại được.",
   },
   chatNotice: {
     UNNAMED: "Tin nhắn mới",

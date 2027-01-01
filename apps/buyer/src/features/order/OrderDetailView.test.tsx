@@ -633,7 +633,9 @@ describe("OrderDetailView lifecycle", () => {
     expect(
       screen.getAllByRole("button", { name: "Yêu cầu trả hàng" }).length,
     ).toBeGreaterThan(0);
-    expect(screen.getByText(/Có thể trả hàng đến.*2026/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Có thể gửi yêu cầu trả hàng \/ hoàn tiền đến.*2026/),
+    ).toBeInTheDocument();
   });
 
   it("Order lifecycle: the return window closes at its end instant - window closed text replaces the return action", () => {
@@ -661,7 +663,7 @@ describe("OrderDetailView lifecycle", () => {
         RETURN,
       ),
     );
-    expect(screen.queryByText(/Có thể trả hàng đến/)).toBeNull();
+    expect(screen.queryByText(/Có thể gửi yêu cầu/)).toBeNull();
     expect(screen.queryByText(/Đã hết thời hạn trả hàng/)).toBeNull();
     expect(
       screen.getAllByRole("button", { name: "Yêu cầu trả hàng" }).length,
@@ -678,7 +680,7 @@ describe("OrderDetailView lifecycle", () => {
       ),
     );
     expect(screen.queryByText(/Đã hết thời hạn trả hàng/)).toBeNull();
-    expect(screen.queryByText(/Có thể trả hàng đến/)).toBeNull();
+    expect(screen.queryByText(/Có thể gửi yêu cầu/)).toBeNull();
     expect(
       screen.queryAllByRole("button", { name: "Yêu cầu trả hàng" }),
     ).toHaveLength(0);

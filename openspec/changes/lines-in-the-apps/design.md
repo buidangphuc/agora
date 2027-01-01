@@ -21,13 +21,13 @@ Lanes and files: each app lane owns its app, lane E the rest (`return-lines-cont
 | lines of the order | the page; the form keeps the last ones it got | Server | `revalidatePath` after each act |
 | units left, limit, blocked return | the quote of what is left | Local | its own ask, without reason, units and amount: when the form opens, after a refused quote of the content and after a refused request |
 | money, xu, shipping | the quote of the content | Local | asked after each change of kind, reason, units or amount, when nothing is missing |
-| kind, reason, units, amount, note | the form | Local | reset when it opens, kept after a refusal and after a lost answer |
+| kind, reason, units, amount, note | the form | Local | reset when it opens unless a lost answer is open; kept after a refusal and after a lost answer |
 | request key with the content it was made for | the form | Local | a new one when kind, reason, units or amount differ from it; dropped after any accepted answer, and when a read of the page shows a claim that was not there before the lost call |
 | numbers of the seller's answer | the dialog | Local | empty when it opens |
 
 **The form lives above the branches of the page.** `ReturnRequestForm` in `B/features/order/ReturnRequestModal.tsx` is a provider around the content of `/account/orders/[id]`, with the button apart (`ReturnRequestButton`), as `GoodwillRefundForm` is in the admin app. The page renders it with the same key for a read order and for one that could not be read. Today the action reads the page again in `finally`, and when that read fails the page drops the modal; with a key inside, a repeat would then make a second claim.
 
-**How a lost answer ends.** The provider keeps the return ids that the page showed before the call. When a later read shows a new one, the request has arrived: the form closes with "Đã gửi yêu cầu." and the key goes, so that the next request is a new one. While no read has shown it, content and key stay, also when the form is closed and opened. When the repeat is accepted and answers a claim that is no longer PENDING, the toast is "Yêu cầu này đã được gửi trước đó và đã có kết quả.", the form closes and the key goes.
+**How a lost answer ends.** The provider keeps the return ids that the page showed before the call. When a later read shows a new one, the request has arrived: the form closes with "Đã gửi yêu cầu." and the key goes, so that the next request is a new one. While no read has shown it, content and key stay, also when the form is closed and opened. The unchanged content can then be sent again with its key, also when what is left or the quote now counts that very request. When the repeat is accepted and answers a claim that is no longer PENDING, the toast is "Yêu cầu này đã được gửi trước đó và đã có kết quả.", the form closes and the key goes.
 
 ## 3. Contracts
 
@@ -78,11 +78,11 @@ recordGoodsBackAction(returnId: string, orderId: string, lines: { orderItemId: s
 |---|---|---|
 | kind | `RadioGroup`, `testId` `return-kind-goods` and `return-kind-refund-only` | the two choices of `returnKindChoice`; GOODS at first. With `goodsBlocked` GOODS is `disabled` and REFUND_ONLY chosen. Below them, at full contrast and read with the group by `aria-describedby`, the sentences of `kindNote` (`return-kind-note`) |
 | reason | `Select`, `return-reason` | the pairs of `RETURN_ASKS` for the kind, in the words of `returnReasonChoice`; the value of an option is the name of the enum, for example `DEFECTIVE`; emptied when the kind no longer has it |
-| lines, only GOODS | `LineQuantityList`, `return-lines` | picture, title, variant, "Combo" for a line of a bundle, the picker from 0 to the units left, "Còn trả được {n}". All start at 0, except when one unit is left in all: it starts at 1. No price |
+| lines, only GOODS | `LineQuantityList`, `return-lines` | picture, title, variant, "Combo" for a line of a bundle, the picker from 0 to the units left, "Còn trả được {n}". All start at 0, except when one unit is left in all: it starts at 1; only the first answer after opening sets that. No price |
 | amount, only REFUND_ONLY | `Input`, `return-amount` | empty at first; help, error and whether the field stands come from `amountAsk(typed, claimLimit)`. The limit is the same for every reason, 397.000đ for the worked order of 429.000đ |
 | note | textarea, `return-reason-detail` | "Mô tả thêm", required for OTHER, at most 500 characters |
 | quote | text, `aria-live="polite"`, `return-quote` | before a reason and a unit or an amount: "Chọn lý do và sản phẩm để xem số tiền hoàn." or "Chọn lý do và nhập số tiền để xem số tiền hoàn."; while it runs "Đang tính số tiền hoàn…"; then `quoteLines` |
-| send | `Button`, `return-submit` | "Gửi yêu cầu". While something is missing it is on, and a click shows the errors at the fields and calls nothing. When nothing is missing it is off until the quote shown is the one for this content, and after a refused or failed quote |
+| send | `Button`, `return-submit` | "Gửi yêu cầu". While something is missing it is on, and a click shows the errors at the fields and calls nothing. When nothing is missing it is off until the quote shown is the one for this content, and after a refused or failed quote, except the unchanged content of a lost answer, which goes with its key |
 
 Success: toast "Đã gửi yêu cầu." and the returns tab. The header keeps "Yêu cầu trả hàng", offered as REQUEST_RETURN says. The line beside it becomes "Có thể gửi yêu cầu trả hàng / hoàn tiền đến {date}", because the action is also offered when only a claim without goods is possible. One part of a bundle can be returned alone; the remaining part keeps its price.
 
@@ -134,6 +134,6 @@ Lane E searches the whole suite for every text that this step changes (the title
 
 **`V/no-own-rules.test.ts`** gets three patterns over the three apps: `stockState` or `UndoStockState`; a sum or comparison of `goodsLeft`, `shippingLeft` or `claimLimit` (an app passes them to `amountAsk` and `quoteLines` and draws the answer); `unitPrice` multiplied in a file whose name has Return, Undo or GoodsBack. The admin goodwill form compares nothing today and stays.
 
-- INV-1: no form sends a claim whose quote is not shown. Test: `ReturnRequestModal.test.tsx`.
+- INV-1: no form sends a claim whose quote is not shown, except the unchanged content of a lost answer, which goes with its key. Test: `ReturnRequestModal.test.tsx`.
 - INV-2: one content has one key until the request is known to have arrived. Test: `ReturnRequestModal.test.tsx`, the page test.
 - INV-3: every action that `order` offers the seller has a button. Test: `SellerReturns.test.tsx`.

@@ -4640,7 +4640,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/components/ui/QuantityPicker.test.tsx::respects its bounds: increment disabled at max, typing clamps, decrement stays enabled"
+        - "packages/web/ui/src/adapters/QuantityPicker.test.tsx::respects its bounds: increment disabled at max, typing clamps, decrement stays enabled"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ui.pagination-links
@@ -6651,7 +6651,7 @@ features:
     entry_route: "/account/orders/{order_id}"
     services: [buyer]
     acceptance:
-      - "When a buyer types an amount and then another before the first answer came"
+      - "When a buyer chooses one unit and then two before the first answer came"
       - "Then the form shows the parts of the last one, and the button is off until they came"
     tags: [undo-forms]
     status: not-testable
@@ -6704,8 +6704,8 @@ features:
     entry_route: "/account/orders/{order_id}"
     services: [buyer]
     acceptance:
-      - "When the call is refused although its quote was accepted"
-      - "Then the form stays open with the text of the reason and a new quote, and one call was made"
+      - "When the call is refused although its quote was accepted, because units were claimed or a claim without goods was made in another window"
+      - "Then the form stays open with the text of the reason, asks again what is left and shows the new limit, and one call was made"
     tags: [undo-forms]
     status: not-testable
     tests:
@@ -7127,7 +7127,7 @@ features:
     preconditions:
       login: buyer
     acceptance:
-      - "When a buyer opens \"Yêu cầu trả hàng\", chooses a reason, keeps the default amount and submits"
+      - "When a buyer opens \"Yêu cầu trả hàng\", chooses a reason and one unit, waits for the quote and submits"
       - "Then the submit button shows a pending state, then the Modal closes, a success toast shows, and the section shows the return with the badge \"Chờ người bán trả lời\""
     tags: [buyer]
     status: automated
@@ -7148,8 +7148,8 @@ features:
     preconditions:
       login: buyer
     acceptance:
-      - "When a buyer submits with no reason, or with an amount greater than what the quote leaves"
-      - "Then the corresponding `FormItem` shows an inline error, no action is called, and the Modal stays open"
+      - "When a buyer submits without a reason, a unit, a note for another reason or an amount, or with an amount greater than what the quote leaves"
+      - "Then each missing or wrong field shows an inline error, the first has the focus, no action is called, and the Modal stays open"
     tags: [buyer]
     status: not-testable
     tests:
@@ -7405,7 +7405,7 @@ features:
       login: buyer
     acceptance:
       - "When the component tests for `OrderTimeline`, `UndoSection` and `ReturnRequestModal` are run against the rebuilt components"
-      - "Then they pass with the selectors `order-timeline`, `timeline-checkpoint`, `timeline-saga`, `timeline-saga-step`, `timeline-empty`, `return-section`, `return-reason`, `return-amount`, `return-submit`, `undo-badge`, `undo-sentence`"
+      - "Then they pass with the selectors `order-timeline`, `timeline-checkpoint`, `timeline-saga`, `timeline-saga-step`, `timeline-empty`, `return-section`, `return-reason`, `return-reason-detail`, `return-kind-goods`, `return-kind-refund-only`, `return-kind-note`, `return-lines`, `return-amount`, `return-quote`, `return-submit`, `undo-badge`, `undo-sentence`"
     tags: [buyer]
     status: not-testable
     tests:
@@ -20213,7 +20213,7 @@ features:
     services: [buyer]
     acceptance:
       - "When the buyer opens the list, the page, the cancel dialog and the return form of orders with money and xu, with xu alone and without xu"
-      - "Then each names only the parts that the order has, an unpaid order promises no money back, and an order of 0 dong can be returned up to its value"
+      - "Then each names only the parts that the order has, an unpaid order promises no money back, and a claim without goods is limited by what is left"
     tags: [checkout-xu-ui]
     status: not-testable
     tests:
@@ -20222,7 +20222,7 @@ features:
         - "apps/buyer/src/features/order/OrderActionButtons.test.tsx::names the money and the xu that a cancel gives back"
         - "apps/buyer/src/features/order/OrderActionButtons.test.tsx::limits a return by the order value and names both parts"
         - "apps/buyer/src/features/order/CancelDialog.test.tsx::names what comes back"
-        - "apps/buyer/src/features/order/ReturnRequestModal.test.tsx::opens with all that is left and names what comes back"
+        - "apps/buyer/src/features/order/ReturnRequestModal.test.tsx::names cash and what comes back"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: buyer.checkout-xu-ui.cxu-10-the-history-leads-to-the-order
@@ -20480,3 +20480,371 @@ features:
     tags: [shipping]
     status: automated
     covered_by: "order/shipping_from_shop.feature::The order pages name the sending province and the promised day"
+
+  - id: undo-words.return-lines-a-claim-without-goods-is-not-called-a-return-of-goods
+    title: "Return words: A claim without goods is not called a return of goods"
+    persona: buyer
+    priority: P2
+    summary: "Return words: A claim without goods is not called a return of goods (change return-lines-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a claim of kind REFUND_ONLY, one of kind GOODS and a goodwill refund in cash are written as the title of a card and as the notices 9, 120, 103, 104 and 105"
+      - "Then the first reads \"Hoàn tiền, không trả hàng\" and gives 120 and never 9, the second \"Trả hàng\" and gives 9 with its units, the third \"Hoàn tiền thiện chí\", and the texts of 103 to 105 do not name goods"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/undos.test.ts::names a claim by what comes back"
+        - "packages/web/contract/src/views/notifications.test.ts::a claim without goods is not called a return"
+    notes: "return-lines-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-words.return-lines-the-stock-is-back-only-when-it-is
+    title: "Return words: The stock is back only when it is"
+    persona: buyer
+    priority: P2
+    summary: "Return words: The stock is back only when it is (change return-lines-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a return is written for each reader in each state of the stock, with 2 returned units of which 1 can be sold"
+      - "Then the seller is asked, told that 1 is on its way, and told that 1 is recorded for sale, in this order; staff read the same states, the buyer never any of them, and a state that the build does not know gives no text"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/undos.test.ts::says that units are recorded only when they are"
+    notes: "return-lines-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-words.return-lines-a-return-of-0-says-why
+    title: "Return words: A return of 0 says why"
+    persona: buyer
+    priority: P2
+    summary: "Return words: A return of 0 says why (change return-lines-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a return of goods that vouchers paid is written as estimated, decided and rejected, a return worth 82396 for which other refunds left nothing as estimated and decided, a refund whose parts are unknown, and the notices 9, 104, 107 and 121 with the amount 0, for buyer, seller and staff"
+      - "Then the first two say that vouchers paid the goods, the fourth and fifth that other refunds took the value, the rejected and the unknown one neither, and no sentence, fact or notice of them names \"0đ\" as money that comes back, apart from the line that compares 82396 with what was accepted"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/undos.test.ts::a return of nothing says why"
+        - "packages/web/contract/src/views/notifications.test.ts::writes every code with its parameters in %s"
+    notes: "return-lines-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-words.return-lines-the-shipping-fee-is-explained-when-there-is-one
+    title: "Return words: The shipping fee is explained when there is one"
+    persona: buyer
+    priority: P2
+    summary: "Return words: The shipping fee is explained when there is one (change return-lines-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the sentences of a quote are written for every pair of kind and reason, with a shipping fee in the answer, with one that is left and not in it, and with none left because delivery was free or the fee is back already"
+      - "Then the first names the fee; the second says for GOODS that all goods have to come back and for which reasons, and nothing for REFUND_ONLY, whose kind says it; the third says nothing about shipping"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/returnForm.test.ts::explains the shipping fee only when one is left"
+    notes: "return-lines-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-words.return-lines-a-claim-without-goods-says-what-it-excludes
+    title: "Return words: A claim without goods says what it excludes"
+    persona: buyer
+    priority: P2
+    summary: "Return words: A claim without goods says what it excludes (change return-lines-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the notes of both kinds are written with and without a blocked return, and the card of a claim without goods is written as pending, approved, decided, rejected and closed for buyer, seller and staff, beside a return of goods and a goodwill refund in cash"
+      - "Then the kind without goods reads that the shipping fee is not part of it and that no return can be requested after it unless it is rejected, the blocked return names the earlier claim; the first three cards say to each reader that the fee is not part of it and that no further return can be requested, without a condition, staff also read that a goodwill refund gives the fee, and the rejected, the closed and the other two cards say nothing of it"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/returnForm.test.ts::says what a claim without goods excludes"
+        - "packages/web/contract/src/views/undos.test.ts::says what a claim without goods excludes"
+    notes: "return-lines-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-words.return-lines-the-amount-is-checked-in-one-place
+    title: "Return words: The amount is checked in one place"
+    persona: buyer
+    priority: P2
+    summary: "Return words: The amount is checked in one place (change return-lines-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When nothing, \"0\", \"1.5\", the limit, the limit plus 1 and any amount with a limit of 0 and with an unknown limit are typed"
+      - "Then the first three ask for a whole amount, the limit is right, one more names the limit, a limit of 0 takes the field away and says that nothing is left, and with an unknown limit no amount passes"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/returnForm.test.ts::checks the amount against the limit"
+    notes: "return-lines-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-words.return-lines-the-card-names-the-shipping-fee
+    title: "Return words: The card names the shipping fee"
+    persona: buyer
+    priority: P2
+    summary: "Return words: The card names the shipping fee (change return-lines-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the card of an estimated, a decided and a rejected return of goods of 429000 with 32000 shipping, and of one without shipping, is drawn for buyer, seller and staff"
+      - "Then the first two say \"Trong đó có 32.000đ phí vận chuyển.\" for each reader, and the others do not"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/UndoCard.test.tsx::names the shipping fee"
+    notes: "return-lines-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-words.return-lines-an-empty-number-is-not-0
+    title: "Return words: An empty number is not 0"
+    persona: buyer
+    priority: P2
+    summary: "Return words: An empty number is not 0 (change return-lines-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a row without a value is drawn, 0 is typed into it, and in two more rows the first step goes up and down"
+      - "Then the field is empty and has no current value for a screen reader, and the changes 0, 1 and 0 are reported"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/LineQuantityList.test.tsx::tells an empty row from 0"
+        - "packages/web/ui/src/adapters/QuantityPicker.test.tsx::reports the first number"
+    notes: "return-lines-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-words.return-lines-the-form-offers-what-the-server-takes
+    title: "Return words: The form offers what the server takes"
+    persona: buyer
+    priority: P2
+    summary: "Return words: The form offers what the server takes (change return-lines-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the test compares the pairs of `views/returnForm.ts` with `contracts/testdata/return-asks.json`"
+      - "Then both are equal, every pair has words for the buyer, and a pair that is missing on one side fails the test"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/returnForm.test.ts::offers what the server takes"
+    notes: "return-lines-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-words.return-lines-each-row-of-a-list-has-its-own-names
+    title: "Return words: Each row of a list has its own names"
+    persona: buyer
+    priority: P2
+    summary: "Return words: Each row of a list has its own names (change return-lines-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a list with two variants of one product and one line of which no unit is left is drawn, and the quantity of the second is raised by keyboard"
+      - "Then no two buttons have the same name, the limit of each row is read with its field, the last row has no field, and the change names the second line only"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/LineQuantityList.test.tsx::names each row and its limit"
+    notes: "return-lines-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: buyer.return-lines.every-line-can-be-reached
+    title: "Return lines: Every line can be reached and told apart"
+    persona: buyer
+    priority: P1
+    summary: "Change lines-in-the-apps."
+    entry_route: "/account/orders/{order_id}"
+    services: [buyer]
+    acceptance:
+      - "When an order of 20 lines with two variants of one product, a bundle line and a line of which nothing is left is used by keyboard at 375 px"
+      - "Then each picker is named by its product and variant, the line without units has none, the bundle line is marked, the button is reached and axe finds nothing"
+    tags: [return-lines]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/ReturnRequestModal.test.tsx::every line can be reached and told apart"
+    notes: "Vitest only; no e2e scenario."
+
+  - id: buyer.return-lines.the-same-request-is-sent-again
+    title: "Return lines: The same request is sent again"
+    persona: buyer
+    priority: P1
+    summary: "Change lines-in-the-apps."
+    entry_route: "/account/orders/{order_id}"
+    services: [buyer]
+    acceptance:
+      - "When the first answer is lost, the read of the page fails for the order and then for its refunds, and the buyer sends again"
+      - "Then the form is still open with its units, every call carries the same key and the form closes with the success"
+    tags: [return-lines]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/account/orders/[id]/page.test.tsx::keeps the open return form and its key"
+    notes: "Vitest only; no e2e scenario."
+
+  - id: buyer.return-lines.another-content-is-another-request
+    title: "Return lines: Another content is another request"
+    persona: buyer
+    priority: P1
+    summary: "Change lines-in-the-apps."
+    entry_route: "/account/orders/{order_id}"
+    services: [buyer]
+    acceptance:
+      - "When the buyer changes the units after a lost answer, and in another case closes the form, opens it again and sends what it still shows, also when what is left already counts the lost request"
+      - "Then the changed content has a new key, and the reopened form keeps its content and its message and sends the key of the lost one"
+    tags: [return-lines]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/ReturnRequestModal.test.tsx::one content has one key"
+        - "apps/buyer/src/features/order/ReturnRequestModal.test.tsx::a lost request that is already counted can be sent again"
+    notes: "Vitest only; no e2e scenario."
+
+  - id: buyer.return-lines.a-request-that-arrived-is-not-sent-again
+    title: "Return lines: A request that arrived is not sent again"
+    persona: buyer
+    priority: P1
+    summary: "Change lines-in-the-apps."
+    entry_route: "/account/orders/{order_id}"
+    services: [buyer]
+    acceptance:
+      - "When the answer is lost and the next read shows the claim, and in another case the repeat is answered with a claim that has a result"
+      - "Then the form closes, says that it was sent or was sent before, and the next request has a new key"
+    tags: [return-lines]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/ReturnRequestModal.test.tsx::a request that arrived is not sent again"
+    notes: "Vitest only; no e2e scenario."
+
+  - id: buyer.return-lines.no-answer-is-not-a-failure
+    title: "Return lines: No answer is not a failure"
+    persona: buyer
+    priority: P1
+    summary: "Change lines-in-the-apps."
+    entry_route: "/account/orders/{order_id}"
+    services: [buyer]
+    acceptance:
+      - "When the call ends with unavailable, a timeout or an exception, and then with a refusal"
+      - "Then the first say that the result is not known and keep the form, the last shows the text of its reason"
+    tags: [return-lines]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/ReturnRequestModal.test.tsx::no answer is not a failure"
+        - "apps/buyer/src/features/order/returns.actions.test.ts::does not know the result after"
+    notes: "Vitest only; no e2e scenario."
+
+  - id: buyer.return-lines.the-reason-changes-the-amount
+    title: "Return lines: The reason changes the amount"
+    persona: buyer
+    priority: P1
+    summary: "Change lines-in-the-apps."
+    entry_route: "/account/orders/{order_id}"
+    services: [buyer]
+    acceptance:
+      - "When a buyer chooses all units as defective, then out of a change of mind, then the kind without goods"
+      - "Then each quote was asked with the content of the form, the fee is named as it is, and the claim without goods has the same limit for every reason with its sentences below the choice"
+    tags: [return-lines]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/ReturnRequestModal.test.tsx::the reason changes the amount"
+    notes: "Vitest only; no e2e scenario."
+
+  - id: buyer.return-lines.a-blocked-return-is-explained
+    title: "Return lines: A blocked return is explained"
+    persona: buyer
+    priority: P1
+    summary: "Change lines-in-the-apps."
+    entry_route: "/account/orders/{order_id}"
+    services: [buyer]
+    acceptance:
+      - "When the form opens for an order with a pending claim without goods, for one whose claim was rejected and for one with a goodwill refund"
+      - "Then the first has the return of goods off with its sentence, the other kind chosen with its limit and no list of quantities, and the other two offer both kinds"
+    tags: [return-lines]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/ReturnRequestModal.test.tsx::a blocked return is explained"
+        - "apps/buyer/src/app/(shop)/account/orders/[id]/page.test.tsx::offers both kinds after"
+    notes: "Vitest only; no e2e scenario."
+
+  - id: buyer.return-lines.the-card-shows-what-comes-back
+    title: "Return lines: The card shows what comes back"
+    persona: buyer
+    priority: P1
+    summary: "Change lines-in-the-apps."
+    entry_route: "/account/orders/{order_id}"
+    services: [buyer]
+    acceptance:
+      - "When the order page lists an open return, a decided one, a claim without goods and a goodwill refund"
+      - "Then the returns name product, variant and units, the decided one also its values, and the other two have their own title without a line"
+    tags: [return-lines]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/UndoSection.test.tsx::shows what comes back"
+        - "apps/buyer/src/features/order/UndoSection.test.tsx::names a goodwill refund and offers only its cash steps"
+    notes: "Vitest only; no e2e scenario."
+
+  - id: buyer.return-lines.the-card-names-the-fee
+    title: "Return lines: The card names the fee"
+    persona: buyer
+    priority: P1
+    summary: "Change lines-in-the-apps."
+    entry_route: "/account/orders/{order_id}"
+    services: [buyer]
+    acceptance:
+      - "When the order page shows a claim whose amount holds the shipping fee"
+      - "Then the card says how much of the amount is the fee"
+    tags: [return-lines]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/UndoSection.test.tsx::names the fee"
+    notes: "Vitest only; no e2e scenario."
+
+  - id: buyer.return-lines.the-card-says-what-a-claim-without-goods-excludes
+    title: "Return lines: The card says what a claim without goods excludes"
+    persona: buyer
+    priority: P1
+    summary: "Change lines-in-the-apps."
+    entry_route: "/account/orders/{order_id}"
+    services: [buyer]
+    acceptance:
+      - "When the order page shows a pending claim without goods"
+      - "Then the card says that the fee is not part of it and that no further return of goods can be requested"
+    tags: [return-lines]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/UndoSection.test.tsx::says what a claim without goods excludes"
+    notes: "Vitest only; no e2e scenario."

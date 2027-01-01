@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 
-import { QuantityPicker } from "@/components/ui/QuantityPicker";
 import { Button } from "@fe-platform/ui/adapters/Button";
+import { QuantityPicker } from "@fe-platform/ui/adapters/QuantityPicker";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { removeFromCartAction, updateCartItemAction } from "./actions";
 
