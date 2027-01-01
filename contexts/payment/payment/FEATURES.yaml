@@ -67,7 +67,7 @@ features:
     priority: P2
     summary: A seller withdraws wallet balance and sees it in payout history.
     entry_route: /seller/analytics
-    services: [payment, buyer]
+    services: [payment, buyer, seller, admin, audit, notification, gateway]
     preconditions:
       login: seller
       data: The seller is VERIFIED through the real KYC RPCs (payment-payout-kyc-gate); an unverified seller is refused FAILED_PRECONDITION.
@@ -81,6 +81,150 @@ features:
     status: automated
     covered_by: "admin/payout_queue.feature::Payout queue: An admin completes one payout and rejects the other"
     notes: Sale proceeds are held until the order can no longer be returned (seller-payout-holdback), so the step ships and completes the order and waits; needs compose/standing.yaml (RETURN_WINDOW 20s) or it fails fast naming it.
+
+  - id: payment.seller-money-journeys.a-payout-is-approved-and-paid
+    title: "Seller money journeys: A payout is approved and paid, another is rejected"
+    persona: admin
+    priority: P1
+    summary: "A payout is approved and paid, another is rejected (change seller-money-e2e-and-removals)"
+    entry_route: /admin/payouts
+    services: [payment, admin, seller, audit, notification, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a seller requests two payouts, and an admin approves and pays the first and rejects the second"
+      - "Then the first is COMPLETED, the second rejected, and the seller reads the transfer code and the reason"
+    tags: [staff, fintech, destructive]
+    status: automated
+    covered_by: "admin/payout_queue.feature::Payout queue: An admin completes one payout and rejects the other"
+
+  - id: payment.seller-money-journeys.the-bank-returns-a-paid-payout
+    title: "Seller money journeys: The bank returns a paid payout"
+    persona: admin
+    priority: P1
+    summary: "The bank returns a paid payout (change seller-money-e2e-and-removals)"
+    entry_route: /admin/payouts
+    services: [payment, admin, notification, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When an admin records that the bank returned a paid payout, and the same call is sent again"
+      - "Then the money is back in the wallet once and the seller is told once"
+    tags: [staff, fintech, destructive]
+    status: automated
+    covered_by: "admin/payout_queue.feature::Payout queue: The bank returns a payout that was paid"
+
+  - id: payment.seller-money-journeys.a-transfer-recorded-too-late-keeps-its-dialog
+    title: "Seller money journeys: A transfer recorded too late keeps its dialog"
+    persona: admin
+    priority: P1
+    summary: "A transfer recorded too late keeps its dialog (change seller-money-e2e-and-removals)"
+    entry_route: /admin/payouts
+    services: [payment, admin, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When an admin confirms a transfer that a colleague has recorded as not sent"
+      - "Then the dialog stays open with the transfer code and says that the money is back"
+    tags: [staff, fintech, destructive]
+    status: automated
+    covered_by: "admin/payout_queue.feature::Payout queue: An admin completes one payout and rejects the other"
+
+  - id: payment.seller-money-journeys.a-banned-seller-is-released-at-the-approval
+    title: "Seller money journeys: A banned seller is released at the approval"
+    persona: admin
+    priority: P1
+    summary: "A banned seller is released at the approval (change seller-money-e2e-and-removals)"
+    entry_route: /admin/payouts
+    services: [payment, identity, admin, audit, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When an admin approves the payout of a banned seller with the release and records the transfer"
+      - "Then the payout is COMPLETED and only the audit entry of the approval holds the release"
+    tags: [staff, fintech, destructive]
+    status: automated
+    covered_by: "admin/payout_queue.feature::Payout queue: The money of a banned seller"
+
+  - id: payment.seller-money-journeys.another-team-cannot-decide
+    title: "Seller money journeys: Another team cannot decide"
+    persona: admin
+    priority: P1
+    summary: "Another team cannot decide (change seller-money-e2e-and-removals)"
+    entry_route: /admin/payouts
+    services: [payment, identity, admin, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of the voucher team opens the page and calls ListPayouts and ResolvePayout with APPROVED"
+      - "Then the page refuses and both calls answer HTTP 403"
+    tags: [staff, destructive]
+    status: automated
+    covered_by: "admin/finance_team.feature::Finance team: Rejects a payout"
+
+  - id: payment.seller-money-journeys.a-correction-opens-a-debt-and-a-write-off-closes-it
+    title: "Seller money journeys: A correction opens a debt and a write-off closes it"
+    persona: admin
+    priority: P1
+    summary: "A correction opens a debt and a write-off closes it (change seller-money-e2e-and-removals)"
+    entry_route: /admin/wallets
+    services: [payment, admin, seller, notification, audit, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member corrects a sale by more than the wallet holds, and then writes off the debt"
+      - "Then the seller reads the debt and then none, and is told once of each"
+    tags: [staff, fintech]
+    status: automated
+    covered_by: "admin/wallet_corrections.feature::Wallet corrections: A correction opens a debt and a write-off closes it"
+
+  - id: payment.seller-money-journeys.a-member-who-only-reads-wallets-corrects-nothing
+    title: "Seller money journeys: A member who only reads wallets corrects nothing"
+    persona: admin
+    priority: P1
+    summary: "A member who only reads wallets corrects nothing (change seller-money-e2e-and-removals)"
+    entry_route: /admin/wallets
+    services: [payment, identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with wallet.view and without wallet.adjust calls CreateAdjustment"
+      - "Then the call fails with HTTP 403 and the balance stays"
+    tags: [staff, fintech]
+    status: automated
+    covered_by: "admin/wallet_corrections.feature::Wallet corrections: A correction opens a debt and a write-off closes it"
+
+  - id: payment.seller-money-journeys.a-cash-order-says-what-the-seller-has-in-hand
+    title: "Seller money journeys: A cash order says what the seller has in hand"
+    persona: seller
+    priority: P1
+    summary: "A cash order says what the seller has in hand (change seller-money-e2e-and-removals)"
+    entry_route: "/seller/orders/{order_id}"
+    services: [payment, order, seller, admin, gateway]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the seller, a member with payment.view and the buyer ask for the statement of a completed cash order"
+      - "Then the seller and the member read the cash and no entry, and the buyer gets HTTP 404"
+    tags: [seller, fintech]
+    status: automated
+    covered_by: "seller/order_statement.feature::Order statement: A cash order says what the seller has in hand"
+
+  - id: payment.seller-money-journeys.the-statement-adds-up-to-the-wallet
+    title: "Seller money journeys: The statement adds up to the wallet"
+    persona: seller
+    priority: P1
+    summary: "The statement adds up to the wallet (change seller-money-e2e-and-removals)"
+    entry_route: /seller/wallet
+    services: [payment, order, gateway]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a part of a credited order is refunded and the seller reads its statement"
+      - "Then the totals name commission, reversal and deduction and the net is what the balance grew by"
+    tags: [fintech]
+    status: automated
+    covered_by: "payment/psc_commission.feature::A 40% partial refund returns 40% of the commission"
 
   - id: payment.finance-rights-team-rejects-a-payout
     title: "Finance rights: The team works, another team cannot"
@@ -5845,7 +5989,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
     api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
+      exercised: [payment.v1.GetOrderStatement, payment.v1.ListLedgerEntries]
     acceptance:
       - "A 40% partial refund returns 40% of the commission"
     tags: [fintech, monetization]
