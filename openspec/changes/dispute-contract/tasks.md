@@ -3,12 +3,12 @@ Its own scenarios are contract and word tests. The e2e scenarios of the step are
 
 ## 1. Contract
 
-- [ ] 1.1 Compare numbers, lines and every block of the deltas with `main`, and with M6 and M8 when one of them is merged; copy a changed block again
-- [ ] 1.2 Red: `contracts/platform/order/v1/dispute_hold_contract_test.go` (new: both RPCs, their comments, `OrderUndo` 45 to 50, `ReturnChanged` 45 and 46); the value 20 of `UndoStage`, `UndoAction` and `UndoQueue` and the comments in `undo_stage_contract_test.go`; the whole shape of `ReturnChanged` in `goodwill_contract_test.go` (contract)
-- [ ] 1.3 Red: `contracts/platform/engagement/v1/dispute_changed_contract_test.go` (new); the shapes and comments of `Dispute`, `ResolveDisputeRequest`, `CreateDispute`, `ResolveDispute`, `GetDispute` and `ListOrderDisputes` in `trust_compat_test.go`, without the words "OPEN to RESOLVED is also allowed" (contract)
-- [ ] 1.4 Red: `contracts/platform/notification/v1/dispute_notice_contract_test.go` (new); `money_notice_contract_test.go` lets the codes 130 to 149 to it. `contracts/platform/payment/v1/dispute_wallet_contract_test.go` (new: field 4 and its comment) (contract)
-- [ ] 1.5 `order.proto`, `engagement.proto`, `events.proto`, `notification.proto`, `payment.proto` as in the design; `make proto`; `buf lint`; `buf breaking` without a new exception (contract)
-- [ ] 1.6 Red then green: `return.dispute_hold_close` in `audit-catalogue.json`, `auditx`, the comment of `audit.proto` with its count, and `auditCatalogue.ts` (contract, `TestTheCatalogueIsTheSharedList`)
+- [x] 1.1 Compare numbers, lines and every block of the deltas with `main`, and with M6 and M8 when one of them is merged; copy a changed block again
+- [x] 1.2 Red: `contracts/platform/order/v1/dispute_hold_contract_test.go` (new: both RPCs, their comments, `OrderUndo` 45 to 50, `ReturnChanged` 45 and 46); the value 20 of `UndoStage`, `UndoAction` and `UndoQueue` and the comments in `undo_stage_contract_test.go`; the whole shape of `ReturnChanged` in `goodwill_contract_test.go` (contract)
+- [x] 1.3 Red: `contracts/platform/engagement/v1/dispute_changed_contract_test.go` (new); the shapes and comments of `Dispute`, `ResolveDisputeRequest`, `CreateDispute`, `ResolveDispute`, `GetDispute` and `ListOrderDisputes` in `trust_compat_test.go`, without the words "OPEN to RESOLVED is also allowed" (contract)
+- [x] 1.4 Red: `contracts/platform/notification/v1/dispute_notice_contract_test.go` (new); `money_notice_contract_test.go` lets the codes 130 to 149 to it. `contracts/platform/payment/v1/dispute_wallet_contract_test.go` (new: field 4 and its comment) (contract)
+- [x] 1.5 `order.proto`, `engagement.proto`, `events.proto`, `notification.proto`, `payment.proto` as in the design; `make proto`; `buf lint`; `buf breaking` without a new exception (contract)
+- [x] 1.6 Red then green: `return.dispute_hold_close` in `audit-catalogue.json`, `auditx`, the comment of `audit.proto` with its count, and `auditCatalogue.ts` (contract, `TestTheCatalogueIsTheSharedList`)
 
 ## 2. What keeps the other units green
 

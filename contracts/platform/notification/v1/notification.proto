@@ -140,6 +140,22 @@ enum NotificationCode {
   NOTIFICATION_CODE_REFUND_PAID_BY_HAND_BUYER = 117;
   // order_id, cancel_reason, xu?.
   NOTIFICATION_CODE_ORDER_CANCELLED_BEFORE_PAYMENT_BUYER = 118;
+  // order_id, amount (what is disputed), order_money_held?.
+  NOTIFICATION_CODE_DISPUTE_OPENED_SELLER = 130;
+  // order_id, amount? (money), xu?; at least one of the two.
+  NOTIFICATION_CODE_RULED_REFUND_BUYER = 131;
+  // order_id, amount (money and xu).
+  NOTIFICATION_CODE_RULED_REFUND_SELLER = 132;
+  // order_id, amount (cash), xu?.
+  NOTIFICATION_CODE_SELLER_OWES_RULED_BUYER = 133;
+  // order_id, amount (cash).
+  NOTIFICATION_CODE_SELLER_OWES_RULED_SELLER = 134;
+  // order_id; amount? and cash_state? together: SELLER_OWES, SELLER_SAYS_PAID (then also deadline) or CASH_CLOSED.
+  NOTIFICATION_CODE_DISPUTE_NOT_UPHELD_BUYER = 135;
+  // order_id; amount? and cash_state? together: SELLER_OWES, SELLER_SAYS_PAID or CASH_CLOSED.
+  NOTIFICATION_CODE_DISPUTE_NOT_UPHELD_SELLER = 136;
+  // order_id, amount (cash).
+  NOTIFICATION_CODE_DISPUTE_ENDED_BY_BUYER_SELLER = 137;
 }
 
 // The values a reader puts into the words of a NotificationCode. None of them is a sentence of the service;
@@ -170,6 +186,8 @@ message NotificationParams {
   optional platform.order.v1.ReturnReason return_reason = 19;
   optional platform.order.v1.ReturnRejectReason reject_reason = 20;
   optional platform.payment.v1.PaymentMethod payment_method = 21;
+  optional bool order_money_held = 25; // the order was paid online and is not released, so its money waits for the ruling
+  optional platform.order.v1.UndoMoneyState cash_state = 26; // what became of the cash when a dispute ended
 }
 
 message Notification {

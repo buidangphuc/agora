@@ -25,6 +25,7 @@ export const AUDIT_ACTIONS: ReadonlyMap<string, string> = new Map([
   ["return.admin_status_update", "Đổi trạng thái trả hàng"],
   ["return.cash_close", "Đóng khoản tiền mặt của đơn COD"],
   ["return.cod_flag_resolve", "Xử lý cảnh báo hoàn tiền COD"],
+  ["return.dispute_hold_close", "Đóng khoản giữ của khiếu nại"],
   ["return.dispute_refund", "Hoàn tiền theo khiếu nại"],
   ["review.hide", "Ẩn đánh giá"],
   ["review.unhide", "Hiện lại đánh giá"],

@@ -487,9 +487,11 @@ message GetWalletBalanceResponse {
   int64 balance = 1; // minor units; may be negative after a refund
   // What a payout may take now: the balance less the held money, never below 0.
   int64 withdrawable = 2;
-  // Proceeds of orders that can still be returned, at most the balance. A plan fee may
+  // Proceeds of orders that can still be returned or disputed, and held_for_rulings; at most the balance. A plan fee may
   // use it, a payout may not.
   int64 held = 3;
+  // The part of held that waits for cash that a ruling told the seller to pay. Contained in held, not added to it.
+  int64 held_for_rulings = 4;
 }
 
 message ListLedgerEntriesRequest {

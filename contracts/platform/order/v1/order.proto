@@ -259,16 +259,26 @@ service OrderService {
   // goes back to WAITING; every other one keeps its state and is asked about too. Never books anything itself. NOT_FOUND for an unknown undo.
   rpc RetryUndoBooking(RetryUndoBookingRequest) returns (RetryUndoBookingResponse);
   // ListOrderUndos lists what takes back a part of an order: each claim with its refund once decided, each cancel and each goodwill refund, newest
-  // first. For the buyer, the seller and a user with return.view or refund.view; everybody else gets PERMISSION_DENIED. A read that fails
+  // first. For the buyer, the seller and a user with return.view, refund.view or dispute.view; everybody else gets PERMISSION_DENIED. A read that fails
   // fails the call. A claim whose refund cannot be calculated is a row with parts_unknown.
   rpc ListOrderUndos(ListOrderUndosRequest) returns (ListOrderUndosResponse);
   // QuoteUndo says what a refund would give back now, with the calculation of the decision. It writes nothing and holds nothing: the decision
   // can differ when something else is decided in between. It fails with the reasons of the call that it previews. new_return and cancel: the buyer.
   // return_id: the seller and a user with return.decide. goodwill: the seller and a user with payment.refund.
   rpc QuoteUndo(QuoteUndoRequest) returns (QuoteUndoResponse);
-  // ListUndoWork is what staff have to look at, oldest first. The queues WAITING_SELLER, SELLER_OWES and OWES_RULED need return.view, the others
-  // refund.view. counts names only the queues that the caller may open.
+  // ListUndoWork is what staff have to look at, oldest first. The queues WAITING_SELLER, SELLER_OWES and OWES_RULED need return.view, IN_DISPUTE
+  // dispute.view, the others refund.view. counts names only the queues that the caller may open.
   rpc ListUndoWork(ListUndoWorkRequest) returns (ListUndoWorkResponse);
+  // OpenDisputeHold holds the money of an order for a dispute that the caller is about to store. Internal: requires a service principal with the
+  // scope order.dispute_hold; every other principal gets PERMISSION_DENIED. NOT routed at the gateway. It checks and holds in one transaction.
+  // A hold that no DisputeChanged has confirmed is taken over by the new dispute_id, also when the time to dispute has passed since.
+  // INVALID_ARGUMENT for an empty field. NOT_FOUND for an unknown return, another order or a buyer who did not place it. ALREADY_EXISTS with reason
+  // DISPUTE_OPEN when a confirmed hold is open. FAILED_PRECONDITION with reason DISPUTE_NOT_ALLOWED when the return cannot be disputed now.
+  rpc OpenDisputeHold(OpenDisputeHoldRequest) returns (OpenDisputeHoldResponse);
+  // CloseDisputeHold ends a hold for which no dispute was ever announced. For a user with dispute.decide, audited first as return.dispute_hold_close.
+  // Only 24 hours after the hold was opened and only without a confirmation, else FAILED_PRECONDITION with reason DISPUTE_HOLD_NOT_CLOSABLE: a dispute
+  // that exists ends by its ruling. INVALID_ARGUMENT for a note that is blank or over 500 characters. NOT_FOUND for an unknown return.
+  rpc CloseDisputeHold(CloseDisputeHoldRequest) returns (CloseDisputeHoldResponse);
   // CreateGoodwillRefund gives back a part of an order without a request of the buyer. Allowed for the seller of the order and
   // for a user with payment.refund, whose call is audited first. The caller chooses refund_id: a repeat with the same order, amounts and
   // bearer answers the stored refund, any other use of the id is ALREADY_EXISTS. FAILED_PRECONDITION with reason ORDER_NOT_REFUNDABLE,
@@ -494,7 +504,7 @@ message GetUserObligationsRequest {
 message GetUserObligationsResponse {
   int32 open_buyer_orders = 1;
   int32 open_seller_orders = 2;
-  int32 open_returns = 3;
+  int32 open_returns = 3; // also a return whose money a dispute holds, for both sides
   int32 open_refunds = 4; // undos that payment has not booked, and for the buyer those whose money is on its way or stuck
 }
 
@@ -619,7 +629,7 @@ enum UndoMoneyState {
 }
 
 // Where a claim, a refund or a cancel is. order computes it at read and puts it into its events; no other code derives it.
-// A dispute that is open (M7) and goods on their way back (logistics wave 3) get their own values with those steps.
+// A dispute has its value since M7. Goods on their way back (logistics wave 3) get theirs with that step.
 enum UndoStage {
   UNDO_STAGE_UNSPECIFIED = 0;
   UNDO_STAGE_RETURN_WAITING_SELLER = 1;
@@ -638,6 +648,7 @@ enum UndoStage {
   UNDO_STAGE_CANCELLED_NOT_COLLECTED = 14;
   UNDO_STAGE_UNDO_DONE = 15;              // nothing is left to do about its money
   UNDO_STAGE_CANCELLED_ALREADY_REFUNDED = 16; // a cancel after earlier refunds took everything; those have their own stages
+  UNDO_STAGE_IN_DISPUTE = 20; // the buyer disputes a rejection or the cash, and Agora has not ruled yet
 }
 
 // What the caller of a read may do next. The calls themselves decide again.
@@ -648,11 +659,12 @@ enum UndoAction {
   UNDO_ACTION_REFUND_NOW = 3;
   UNDO_ACTION_REPORT_CASH_PAID = 4;
   UNDO_ACTION_CONFIRM_CASH = 5;
-  UNDO_ACTION_DISPUTE = 6;        // order allows it; whether a dispute is open already is known to engagement (until M7)
+  UNDO_ACTION_DISPUTE = 6;        // the calls of engagement ask order again
   UNDO_ACTION_CLOSE_CASH = 7;
   UNDO_ACTION_RETRY_BOOKING = 8;
   UNDO_ACTION_REQUEST_RETURN = 9; // of the order, not of one undo
   UNDO_ACTION_CANCEL_ORDER = 10;  // of the order, for its buyer
+  UNDO_ACTION_CLOSE_DISPUTE_HOLD = 20;
 }
 
 enum ReturnRejectReason {
@@ -673,7 +685,28 @@ enum UndoQueue {
   UNDO_QUEUE_ON_THE_WAY = 5;
   UNDO_QUEUE_SELLER_OWES = 6;
   UNDO_QUEUE_OWES_RULED = 7;
+  UNDO_QUEUE_IN_DISPUTE = 20;
 }
+
+message OpenDisputeHoldRequest {
+  string return_id = 1;
+  string order_id = 2;
+  string dispute_id = 3; // chosen by the caller before the call
+  string buyer_id = 4;
+}
+
+message OpenDisputeHoldResponse {
+  string seller_id = 1;
+  int64 award_limit = 2; // the most that a ruling for the buyer can give now: money plus xu of a claim, or the cash that the seller owes; at least 1
+  bool award_fixed = 3;  // the refund is decided already: a ruling gives all of award_limit or nothing
+}
+
+message CloseDisputeHoldRequest {
+  string return_id = 1;
+  string note = 2; // 1 to 500 characters
+}
+
+message CloseDisputeHoldResponse {}
 
 message ListOrderUndosRequest {
   string order_id = 1;
@@ -717,6 +750,15 @@ message OrderUndo {
   // For all readers.
   bool paid_by_hand = 27;  // MONEY_PAID by a bank transfer of staff, not through the payment method of the order
   bool parts_unknown = 28; // not decided, and the refund cannot be calculated: money and xu are 0 and mean nothing
+  // For all readers.
+  bool cash_reported = 45;  // IN_DISPUTE only: the seller says that he paid the cash
+  int64 awarded_value = 46; // what a ruling awarded with this refund, money plus xu; 0 without one
+  // For staff. Only while a dispute holds the money.
+  string dispute_id = 47;
+  google.protobuf.Timestamp dispute_opened_at = 48;
+  bool dispute_unconfirmed = 49; // no DisputeChanged has arrived for the hold yet; a dispute may be stored all the same
+  // For the seller and staff.
+  bool order_money_held = 50; // IN_DISPUTE only: the order was paid online and is not released, so its money waits for the ruling
 }
 
 message QuoteUndoRequest {
@@ -1257,7 +1299,7 @@ message UndoDecided {
   repeated OrderLineItemFact order_items = 29; // the lines of the whole order, as in OrderPaidEvent
   UndoBearer borne_by = 30;
   int64 platform_voucher_goods = 31; // the part of platform_voucher that paid goods; the rest paid shipping
-  UndoStage stage = 32;
+  UndoStage stage = 32; // payment opens a cash debt from SELLER_OWES_RULED
   google.protobuf.Timestamp deadline_at = 33; // its meaning is fixed by the stage; unset when nothing ends or begins
   platform.payment.v1.PaymentMethod payment_method = 34; // of the order
   // Whether the person who acted is a party of the order, in whatever role.
@@ -1376,7 +1418,9 @@ message OrderReturnsClosed {
 }
 
 // A return got a status, its first one included. Topic order.events, key order id, event id "return-changed:<return_id>:<status>",
-// where <status> is the lower-case word of the value. A return never gets a status twice.
+// where <status> is the lower-case word of the value. A return never gets a status twice. A dispute that opens or ends without a new status is
+// told with the status unchanged and the event id return-disputed:<return_id>:<dispute_id>:<opened or closed>; a reader that follows the
+// status compares it with previous_status.
 message ReturnChanged {
   string return_id = 1;
   string order_id = 2;
@@ -1403,9 +1447,12 @@ message ReturnChanged {
   // The account of the party is erased: nobody may be told in that name.
   bool buyer_erased = 21;
   bool seller_erased = 22;
+  UndoStage previous_stage = 45; // UNSPECIFIED for a new return
+  bool order_money_held = 46; // stage IN_DISPUTE only, as in OrderUndo
 }
 
 // The stage of an undo changed after its decision. Topic order.events, key order id, event id "undo-progressed:<undo_id>:<version>".
+// IN_DISPUTE and the stage after it are told here too; money_state is the true state of the cash also then.
 message UndoProgressed {
   string undo_id = 1;
   string order_id = 2;

@@ -87,3 +87,19 @@ message DisputeResolved {
   string resolver_id = 6;
   google.protobuf.Timestamp resolved_at = 7;
 }
+
+// A dispute was opened or its status changed. Topic engagement.events, key = order id, event id "dispute-changed:<dispute_id>:<version>",
+// envelope type "platform.engagement.v1.DisputeChanged". A new note alone is no change. No free text and no party; resolver_id is the user of staff.
+message DisputeChanged {
+  string dispute_id = 1;
+  string order_id = 2;
+  string return_id = 3;
+  DisputeStatus status = 4;
+  DisputeStatus previous_status = 5; // UNSPECIFIED for OPEN
+  DisputeRuling ruling = 6;          // set for RESOLVED
+  int64 awarded_value = 7;           // above 0 exactly with BUYER_FAVOUR
+  int32 version = 8;
+  string resolver_id = 9;            // empty for OPEN
+  google.protobuf.Timestamp changed_at = 10;
+  bool whole_award = 11;             // awarded_value is award_limit: order gives all that the claim can get when it applies the ruling
+}

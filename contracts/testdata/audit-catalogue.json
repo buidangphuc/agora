@@ -26,6 +26,7 @@
     "return.admin_status_update",
     "return.cash_close",
     "return.cod_flag_resolve",
+    "return.dispute_hold_close",
     "return.dispute_refund",
     "review.hide",
     "review.unhide",
