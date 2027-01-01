@@ -25,8 +25,10 @@ class Platform:
     dry_run = False
     base_url = "http://gateway.test"
 
-    def __init__(self, refused=""):
+    def __init__(self, refused="", refuses=None, sweeps=False):
         self.refused = refused
+        self.refuses = refuses
+        self.sweeps = sweeps
         self.calls = []
         self.orders = {}
         self.parcels = {}
@@ -39,6 +41,8 @@ class Platform:
         if method == "Login":
             return 200, {"result": {"token": "staff"}}
         if method == "CreateOrder":
+            if self.refuses and self.refuses(payload):
+                return 400, {"code": "failed_precondition"}
             order_id = f"o{len(self.orders) + 1}"
             self.orders[order_id] = {"method": payload["payment_method"], "status": "ORDER_STATUS_PENDING"}
             return 200, {"orders": [{"id": order_id, "items": [{"listingId": "l1"}]}]}
@@ -54,6 +58,8 @@ class Platform:
                 self.parcels[move["code"]]["state"] = move["toState"]
             return 200, {"results": [{"parcel": self.parcel(m["code"])} for m in payload["moves"]]}
         if method == "GetOrder":
+            if self.sweeps and self.orders[payload["id"]]["method"] == 2:
+                self.orders[payload["id"]]["status"] = "ORDER_STATUS_CANCELLED"
             return 200, {"order": {**self.orders[payload["id"]], "deliveredAt": "2027-01-01T00:00:00Z"}}
         if method == "ConfirmReceipt":
             self.orders[payload["id"]]["status"] = "ORDER_STATUS_COMPLETED"
@@ -117,3 +123,34 @@ def test_the_full_seed_leaves_an_unpaid_online_order_alone(monkeypatch):
     assert unpaid
     assert not unpaid & {p["id"] for p in platform.sent("UpdateOrderStatus")}
     assert {row["status"] for row in seeder.created_orders} == {"ORDER_STATUS_PENDING"}
+
+
+def test_the_full_seed_stops_when_a_review_order_is_not_placed(monkeypatch):
+    with pytest.raises(SystemExit, match="CreateOrder HTTP 400 .*failed_precondition"):
+        history(monkeypatch, Platform("CreateOrder"))
+
+
+def test_the_full_seed_stops_when_no_history_checkout_is_placed(monkeypatch):
+    with pytest.raises(SystemExit, match="CreateOrder HTTP 400 .*failed_precondition"):
+        history(monkeypatch, Platform(refuses=lambda payload: "voucher_code" in payload))
+
+
+def test_the_full_seed_counts_the_refused_checkouts(monkeypatch, capsys):
+    asked = []
+
+    def every_second(payload):
+        if "voucher_code" not in payload:
+            return False
+        asked.append(payload)
+        return len(asked) % 2 == 0
+
+    seeder = history(monkeypatch, Platform(refuses=every_second))
+    assert seeder.refused_checkouts == len(asked) // 2 > 0
+    out = capsys.readouterr().out
+    assert f"refused checkouts: {seeder.refused_checkouts}." in out
+    assert "Added 1 verified reviews" in out
+
+
+def test_the_full_seed_exports_the_status_an_unpaid_order_has_now(monkeypatch):
+    seeder = history(monkeypatch, Platform(sweeps=True), payment_method=2)
+    assert {row["status"] for row in seeder.created_orders} == {"ORDER_STATUS_CANCELLED"}

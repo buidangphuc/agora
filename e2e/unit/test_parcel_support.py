@@ -156,6 +156,7 @@ def test_a_return_delivers_a_shipped_order_first(monkeypatch, status, delivers):
         return httpx.Response(200, json={"order": {"id": "a", "status": status}})
 
     monkeypatch.setattr(rma, "post", post)
+    monkeypatch.setattr(rma.o, "post", post)
     monkeypatch.setattr(rma, "ship_if_paid", lambda *a: None)
     monkeypatch.setattr(ps, "deliver", lambda *orders: seen.append("deliver"))
     rma.request_return(OicWorld(), Actor("b", "t", "buyer"), "a", 1000)
@@ -163,3 +164,13 @@ def test_a_return_delivers_a_shipped_order_first(monkeypatch, status, delivers):
     assert seen[-1] == "CreateReturnRequest"
     if delivers:
         assert seen.index("deliver") < seen.index("CreateReturnRequest")
+
+
+def test_a_return_stops_when_the_order_cannot_be_read(monkeypatch):
+    def post(w, actor, service, method, body=None, headers=None):
+        return httpx.Response(500, json={"code": "internal"})
+
+    monkeypatch.setattr(rma.o, "post", post)
+    monkeypatch.setattr(rma, "ship_if_paid", lambda *a: None)
+    with pytest.raises(AssertionError, match="HTTP 500"):
+        rma.request_return(OicWorld(), Actor("b", "t", "buyer"), "a", 1000)
