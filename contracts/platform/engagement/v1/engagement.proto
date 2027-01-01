@@ -67,7 +67,7 @@ service EngagementService {
 
   // ── Disputes ──
   // CreateDispute opens a dispute on an order. The claimant must be the order's
-  // buyer and the defendant is the order's seller, whom order names; defendant_id is not read. return_id is required. INVALID_ARGUMENT for
+  // buyer and the defendant is the order's seller, whom order names. return_id is required. INVALID_ARGUMENT for
   // missing fields; NOT_FOUND for an unknown order or return; FAILED_PRECONDITION with reason DISPUTE_NOT_ALLOWED when order does not
   // allow a dispute of the return now. ALREADY_EXISTS with reason DISPUTE_OPEN while another dispute on the return is OPEN or
   // INVESTIGATING. UNAVAILABLE when order cannot be reached, and a repeat is safe then.
@@ -450,8 +450,9 @@ enum DisputeRuling {
 }
 
 message CreateDisputeRequest {
+  reserved 2;
+  reserved "defendant_id";
   string order_id = 1;
-  string defendant_id = 2;
   string reason = 3;
   repeated string evidence_urls = 4;
   string return_id = 5;

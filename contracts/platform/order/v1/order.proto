@@ -865,6 +865,8 @@ message ListUndoWorkResponse {
 // ── RMA / Return Model ──
 
 message OrderReturn {
+  reserved 10;
+  reserved "can_escalate";
   string id = 1;
   string order_id = 2;
   string buyer_id = 3;
@@ -874,11 +876,6 @@ message OrderReturn {
   ReturnStatus status = 7;
   google.protobuf.Timestamp created_at = 8;
   google.protobuf.Timestamp updated_at = 9;
-  // server-computed at read; may be escalated again while true. True when the return is
-  // REJECTED and the order is SHIPPED or still inside its return window, or the rejection of a
-  // SHIPPED or COMPLETED order is less than 7 days old; when the seller reported the cash of the
-  // return as paid less than 7 days ago; and when he still owes it 3 days or more after the approval.
-  bool can_escalate = 10;
   // The reason code of the request. reason stays the note of the buyer.
   ReturnReason reason_code = 16;
   ReturnKind kind = 18; // what the return is about; REFUND_ONLY has no goods

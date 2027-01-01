@@ -75,19 +75,6 @@ message ListingRatingChanged {
   google.protobuf.Timestamp changed_at = 4;
 }
 
-// A dispute was closed (RESOLVED or REJECTED). Published on `engagement.events` (key = dispute id)
-// as the payload of an EventEnvelope with type "platform.engagement.v1.DisputeResolved".
-// By design this carries no free text: only ids, status and ruling.
-message DisputeResolved {
-  string dispute_id = 1;
-  string order_id = 2;
-  string return_id = 3;
-  DisputeStatus status = 4;
-  DisputeRuling ruling = 5;
-  string resolver_id = 6;
-  google.protobuf.Timestamp resolved_at = 7;
-}
-
 // A dispute was opened or its status changed. Topic engagement.events, key = order id, event id "dispute-changed:<dispute_id>:<version>",
 // envelope type "platform.engagement.v1.DisputeChanged". A new note alone is no change. No free text and no party; resolver_id is the user of staff.
 message DisputeChanged {

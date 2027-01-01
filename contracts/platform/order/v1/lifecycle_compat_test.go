@@ -554,7 +554,7 @@ func TestLifecycleContract_ReturnAndEventAdditionsAreFixed(t *testing.T) {
 	requireFields(t, ret, []wf{
 		str("id", 1), str("order_id", 2), str("buyer_id", 3), str("seller_id", 4), str("reason", 5),
 		i64("refund_amount", 6), enm("status", 7, orderPkg+"ReturnStatus"),
-		ts("created_at", 8), ts("updated_at", 9), boolean("can_escalate", 10),
+		ts("created_at", 8), ts("updated_at", 9),
 		enm("reason_code", 16, orderPkg+"ReturnReason"),
 		enm("kind", 18, orderPkg+"ReturnKind"),
 	}, 0)
@@ -883,7 +883,6 @@ func TestLifecycleContract_DerivationRulesAreDocumented(t *testing.T) {
 		{"Order", "ship_by", []string{"2 days"}},
 		{"Order", "return_window_ends_at", []string{"15 days"}},
 		{"Order", "auto_complete_at", []string{"delivered_at", "7 days"}},
-		{"OrderReturn", "can_escalate", []string{"server-computed", "REJECTED", "SHIPPED", "cash", "approval", "7 days", "3 days"}},
 	}
 	for _, c := range cases {
 		t.Run(c.msg+"."+c.field, func(t *testing.T) {

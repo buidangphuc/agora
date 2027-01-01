@@ -150,7 +150,7 @@ func TestTheUndoContractChangesNoEarlierNumber(t *testing.T) {
 	assertShape(t, "OrderReturn", messageFields(t, "OrderReturn"), map[int]string{
 		1: "string id", 2: "string order_id", 3: "string buyer_id", 4: "string seller_id", 5: "string reason",
 		6: "int64 refund_amount", 7: "ReturnStatus status", 8: "Timestamp created_at", 9: "Timestamp updated_at",
-		10: "bool can_escalate", 16: "ReturnReason reason_code", 18: "ReturnKind kind",
+		16: "ReturnReason reason_code", 18: "ReturnKind kind",
 	})
 }
 

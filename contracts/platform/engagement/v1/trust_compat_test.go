@@ -1,6 +1,6 @@
 package engagementv1_test
 
-// Contract tests for change q6-trust-contract (capability trust-contract): reports, dispute rulings, DisputeResolved.
+// Contract tests for change q6-trust-contract (capability trust-contract): reports, dispute rulings.
 
 import (
 	"bytes"
@@ -185,7 +185,7 @@ func TestTrustContract_DisputeFieldsHaveFixedNumbers(t *testing.T) {
 		"award_fixed": "15 bool", "version": "16 int32",
 	})
 	tcShape(t, fd, "CreateDisputeRequest", map[string]string{
-		"order_id": "1 string", "defendant_id": "2 string", "reason": "3 string",
+		"order_id": "1 string", "reason": "3 string",
 		"evidence_urls": "4 repeated string", "return_id": "5 string",
 	})
 	tcShape(t, fd, "ResolveDisputeRequest", map[string]string{
@@ -238,30 +238,12 @@ func TestTrustContract_OldReadersSkipTheDisputeAdditions(t *testing.T) {
 	}
 }
 
-// Scenario: Trust contract: DisputeResolved message is fixed
-func TestTrustContract_DisputeResolvedMessageIsFixed(t *testing.T) {
-	fd, _ := tcFile(t, evProto)
-	tcShape(t, fd, "DisputeResolved", map[string]string{
-		"dispute_id": "1 string", "order_id": "2 string", "return_id": "3 string",
-		"status": "4 " + dspStatus, "ruling": "5 " + dspRuling, "resolver_id": "6 string", "resolved_at": "7 " + engTS,
-	})
-	for _, name := range []string{"FavoriteAdded", "FavoriteRemoved", "SellerFollowed", "SellerUnfollowed", "ReviewCreated"} {
-		if fd.Messages().ByName(protoreflect.Name(name)) == nil {
-			t.Errorf("existing event message %s missing", name)
-		}
-	}
-	dr := tcMsg(t, fd, "DisputeResolved")
-	m := tcNew(t, dr, "dispute_id", "d-1", "order_id", "o-1", "return_id", "ret-1", "status", 3, "ruling", 1,
-		"resolver_id", "admin-1", "resolved_at", tcTS(tcFld(t, dr, "resolved_at"), 1760000000))
-	tcRoundEqual(t, m)
-}
-
 // Scenario: Trust contract: Dispute escalation errors are documented
 func TestTrustContract_DisputeEscalationErrorsAreDocumented(t *testing.T) {
 	fd, _ := tcFile(t, engProto)
 	c := tcRPCComment(t, fd, "EngagementService", "CreateDispute")
 	tcCheck(t, "CreateDispute", c, "return_id is required", "claimant must be the order's buyer", "defendant is the order's seller",
-		"defendant_id is not read", "INVALID_ARGUMENT", "FAILED_PRECONDITION", "DISPUTE_NOT_ALLOWED", "ALREADY_EXISTS",
+		"INVALID_ARGUMENT", "FAILED_PRECONDITION", "DISPUTE_NOT_ALLOWED", "ALREADY_EXISTS",
 		"DISPUTE_OPEN", "OPEN or INVESTIGATING", "NOT_FOUND", "UNAVAILABLE", "order", "a repeat is safe")
 }
 
@@ -300,13 +282,6 @@ func TestTrustContract_NonPartyCallersAreDeniedDisputeReads(t *testing.T) {
 	all := tcRPCComment(t, fd, "EngagementService", "ListDisputes")
 	tcCheck(t, "ListOrderDisputes", one, "neither the order's buyer, the order's seller nor a holder of dispute.view gets PERMISSION_DENIED")
 	tcCheck(t, "ListDisputes", all, "a caller without dispute.view gets PERMISSION_DENIED")
-}
-
-// Scenario: Trust contract: DisputeResolved delivery is documented
-func TestTrustContract_DisputeResolvedDeliveryIsDocumented(t *testing.T) {
-	fd, _ := tcFile(t, evProto)
-	tcCheck(t, "DisputeResolved", tcComment(fd, tcMsg(t, fd, "DisputeResolved")),
-		"engagement.events", "key = dispute id", "platform.engagement.v1.DisputeResolved", "no free text")
 }
 
 // ---- shared helpers (prefix tc; descriptors come from `buf build`, no generated code) ----
