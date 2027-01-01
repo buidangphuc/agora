@@ -273,7 +273,7 @@ features:
     priority: P1
     summary: "Order work: A shipped order reaches the buyer feed once with its parcel code (change parcel-notices)"
     entry_route: /notifications
-    services: [notification]
+    services: [order, notification]
     acceptance:
       - "When an OrderShipped event with a tracking code is consumed"
       - "Then the buyer has one coded notice with the order and the tracking code and no title or body"
