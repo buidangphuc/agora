@@ -60,6 +60,7 @@ ORDERS = pa.schema(
         ("occurred_at", pa.timestamp("us")),
         ("status", pa.string()),
         ("buyer_id", pa.string()),
+        ("ordered_at", pa.timestamp("us")),
     ]
 )
 LISTINGS = pa.schema(
@@ -143,6 +144,7 @@ def write_inputs(d: Path, events=(), facts=(), orders=(), listings=None):
             "occurred_at": o["at"],
             "status": o.get("status", "PAID"),
             "buyer_id": o.get("buyer"),
+            "ordered_at": o.get("ordered_at"),
         }
         for o in orders
     ]

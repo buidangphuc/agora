@@ -81,7 +81,7 @@ def test_missing_listing_export_gives_empty_views_and_a_warning(dirs, env, redis
     for view in ("item_attributes/v1", "user_preferences/v2"):
         (snap,) = (dirs[1] / view).glob("as_of=*.parquet")
         assert pq.read_table(snap).num_rows == 0
-    assert redis.get("fs:user_activity:v3:u1")  # the other views are unaffected
+    assert redis.get("fs:user_activity:v4:u1")  # the other views are unaffected
 
 
 @pytest.mark.parametrize("column", ["category_id", "price"])
