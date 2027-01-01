@@ -1,0 +1,240 @@
+## ADDED Requirements
+
+### Requirement: A dispute that the buyer loses ends what it held
+
+On a `DisputeChanged` event with SELLER_FAVOUR, and on one with the status REJECTED, the consumer SHALL close the hold of the return in one transaction, without an audit call. A REJECTED return SHALL keep its status and its value SHALL be free again. Cash in SELLER_SAYS_PAID SHALL become CASH_DONE. Cash in SELLER_OWES SHALL become CASH_CLOSED after a ruling for the seller, and SHALL stay owed after a rejected dispute. Every other return SHALL stay as it is. When the stage changes, one event with the actor DISPUTE SHALL say so; a hold that was never confirmed SHALL end without an event for a rejected return. An event without a `return_id` SHALL be a permanent error; one of another type SHALL be acknowledged without a trace.
+
+#### Scenario: Dispute ruling: A ruling for the seller ends the hold
+
+- **WHEN** staff rule for the seller on a disputed rejection, a reported cash and an owed cash
+- **THEN** the return stays REJECTED, the cash becomes CASH_DONE and CASH_CLOSED, the holds are closed, and one event for each names the stage before IN_DISPUTE and the actor DISPUTE
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/dispute_ruling_pg_test.go` `TestARulingForTheSellerEndsTheHold`
+
+#### Scenario: Dispute refund: Seller-favour ruling moves no return and no money
+
+- **WHEN** a `DisputeChanged` event (RESOLVED, SELLER_FAVOUR) names a REJECTED return
+- **THEN** the event is acknowledged, the return stays REJECTED, and zero audit calls and zero undos are written
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/dispute_test.go` `TestDisputeSellerFavourNoop`
+
+#### Scenario: Dispute refund: Rejected dispute moves no return and no money
+
+- **WHEN** a `DisputeChanged` event with `status=REJECTED` names a rejected return, a reported cash and an owed cash
+- **THEN** the return stays REJECTED, the reported cash is CASH_DONE, the owed cash stays SELLER_OWES, no undo is written and nothing is audited
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/dispute_test.go` `TestDisputeRejectedStatusNoop`
+
+#### Scenario: Dispute refund: Dispute without a return is ignored
+
+- **WHEN** an event arrives with an empty `return_id`
+- **THEN** the handler returns an error wrapping `ErrPermanent`, and nothing is audited, held or changed
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/dispute_test.go` `TestDisputeNoReturnIdNoop`
+
+#### Scenario: Dispute refund: Other event types are ignored
+
+- **WHEN** envelopes of the types `platform.engagement.v1.ReviewCreated` and `platform.engagement.v1.DisputeResolved` reach the consumer
+- **THEN** it returns nil and writes no dedupe row
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/dispute_test.go` `TestDisputeConsumerIgnoresOtherTypes`
+
+#### Scenario: Dispute refund: Seller-favour ruling leaves the return untouched end to end
+
+- **WHEN** the golden `DisputeChanged` of `engagement` for a ruling for the seller reaches the consumer of a REJECTED return
+- **THEN** the return is still REJECTED, its hold is closed, and no `return.dispute_refund` was audited
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/dispute_contract_test.go` `TestTheEventsOfEngagementAreRead`
+
+#### Scenario: Dispute ruling: A seller who bears nothing is still compensated
+
+- **GIVEN** reported cash of a goodwill refund borne by AGORA
+- **WHEN** staff rule for the seller
+- **THEN** the cash is CASH_DONE and `payment` is asked about it as after a confirmation of the buyer
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/dispute_ruling_pg_test.go` `TestALostDisputeStillAsksForTheCompensation`
+
+## MODIFIED Requirements
+
+### Requirement: The dispute refund is audited before any change
+
+For every ruling for the buyer (`DisputeChanged` with RESOLVED and BUYER_FAVOUR) that would change a return or its cash, the consumer SHALL write one `audit` event before the first change, with `action=return.dispute_refund`, `target_type=return_request`, `target_id` equal to the return id, `actor_id` equal to the event's `resolver_id`, and `metadata` keys `order_id`, `dispute_id`, `ruling`, `from_status` (the return status name read before the change) and `awarded_value`. Every other outcome SHALL need no audit here, because `engagement` audited it as `dispute.resolve`. If the audit write errors or times out, the consumer SHALL return a transient error and SHALL NOT change the return or emit any event. The consume loop SHALL retry a transient error for the same record until it succeeds, with a per-attempt delay capped at `MaxBackoff` (default 5 s), SHALL NOT commit the record's offset meanwhile and SHALL NOT route it to the DLQ; only an error wrapping `ErrPermanent` goes to the DLQ.
+
+#### Scenario: Dispute refund: Audit event names the resolving admin
+- **WHEN** a BUYER_FAVOUR event with `resolver_id`="admin-1", `dispute_id`="d-1" and an award of 300000 names a REJECTED return "r-1" of order "o-1"
+- **THEN** exactly one audit call is made before the first return change, with action `return.dispute_refund`, target `return_request`/"r-1", actor "admin-1" and metadata `order_id`="o-1", `dispute_id`="d-1", `ruling`="DISPUTE_RULING_BUYER_FAVOUR", `from_status`="RETURN_STATUS_REJECTED", `awarded_value`="300000"
+- **VERIFIED BY**: `order` `internal/events` `TestDisputeRefundWritesAuditBeforeChange`
+
+#### Scenario: Dispute refund: Audit unavailable leaves the return unchanged
+- **WHEN** a BUYER_FAVOUR event arrives while the audit writer returns an error
+- **THEN** the handler returns a non-permanent error, the return keeps its status, no `UndoDecided` outbox row is written and the event id is not marked processed
+- **VERIFIED BY**: `order` `internal/events` `TestDisputeRefundAuditDownNoChangeRetried`
+
+#### Scenario: Dispute refund: Missing audit client refuses the change
+- **WHEN** the dispute handler is built without an audit gate
+- **THEN** the constructor returns an error that names the gate and no handler, so no dispute event can change a return without an audit
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/dispute_test.go` `TestNewDisputeHandlerRefusesNilGate`
+
+#### Scenario: Dispute refund: Recovery after audit comes back
+- **WHEN** `audit` is stopped, an admin resolves a BUYER_FAVOUR dispute on a REJECTED return of a Paid-online order, 20 s later the return is read as still REJECTED, then `audit` is started
+- **THEN** within 30 s of `audit` starting the return is REFUND_DECIDED, exactly one `return.dispute_refund` event exists for it with the admin's id as actor, and the `engagement.events.order.dlq` topic holds no record for the dispute
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/dispute_loop_test.go` `TestDisputeRunRetriesTransientWithoutDLQ` (tag `@destructive`)
+
+#### Scenario: Dispute refund: Audit outage longer than the retry window is not dead-lettered
+- **WHEN** `Run` handles a BUYER_FAVOUR record and the audit writer returns an error on the first 20 attempts, then succeeds
+- **THEN** zero records are produced to the DLQ, the offset is not committed before the successful attempt and is committed exactly once after it, every retry delay is at most `MaxBackoff` (5 s by default), and the return ends REFUND_DECIDED
+- **VERIFIED BY**: `order` `internal/events` `TestDisputeRunRetriesTransientWithoutDLQ`
+
+#### Scenario: Dispute refund: Event without resolver is a permanent error
+- **WHEN** a BUYER_FAVOUR event arrives with an empty `resolver_id`, and another with an award of 0
+- **THEN** the handler returns an error wrapping `ErrPermanent` for each, zero audit calls are made, and the return and its hold are unchanged
+- **VERIFIED BY**: `order` `internal/events` `TestDisputeRefundMissingResolverPermanent`
+
+### Requirement: The dispute refund is idempotent and race-safe
+
+The consumer SHALL record each processed `event_id` in `processed_events` under consumer name `order.dispute` only after its effect is applied, SHALL treat a redelivered event id as a no-op, and SHALL keep the version of the last applied event with the hold of the dispute, in the transaction of the change, so that an event with that or an older version changes nothing. Every change SHALL be decided from the state read under the locks of the order row, the return and the undo, so that one return is refunded at most once however many events, retries or seller actions reach it.
+
+#### Scenario: Dispute refund: Redelivered event refunds once
+- **WHEN** the same BUYER_FAVOUR envelope (same event id) is delivered twice, and once more after its row in `processed_events` was lost
+- **THEN** the return is REFUND_DECIDED, exactly one `UndoDecided` outbox row and exactly one audit call exist
+- **VERIFIED BY**: `order` `internal/events` `TestDisputeRedeliveryRefundsOnce`
+
+#### Scenario: Dispute refund: Second ruling event on a refunded return is acknowledged
+- **WHEN** two BUYER_FAVOUR events with different event ids name the same return
+- **THEN** the return has exactly one `UndoDecided` outbox row and the second event is acknowledged with no audit call
+- **VERIFIED BY**: `order` `internal/events` `TestDisputeSecondEventSameReturnRefundsOnce`
+
+#### Scenario: Dispute refund: Auto-approve winning the race does not fail the event
+- **WHEN** a BUYER_FAVOUR event names a PENDING return that the sweep approves at the same time
+- **THEN** the ruling reads the status under the lock, and the return ends REFUND_DECIDED with one `UndoDecided` row
+- **VERIFIED BY**: `order` `internal/events` `TestDisputePendingCASLostContinues`
+
+#### Scenario: Dispute refund: Seller refund winning the race is acknowledged
+- **WHEN** a seller decides an APPROVED return between the consumer's read and its transaction
+- **THEN** the consumer acknowledges the event, and exactly one `UndoDecided` outbox row exists for the return
+- **VERIFIED BY**: `order` `internal/events` `TestDisputeRefundCASLostAcknowledged`
+
+#### Scenario: Dispute refund: Unknown return is a permanent error
+- **WHEN** a BUYER_FAVOUR event names a return id that does not exist
+- **THEN** the handler returns an error wrapping `ErrPermanent`, zero audit calls are made and the record goes to the DLQ
+- **VERIFIED BY**: `order` `internal/events` `TestDisputeUnknownReturnPermanent`
+
+#### Scenario: Dispute refund: Malformed envelope is dead-lettered
+- **WHEN** a record that is not a valid `EventEnvelope`, or whose payload is not a `DisputeChanged`, reaches the handler
+- **THEN** the handler returns an error wrapping `ErrPermanent` and nothing is audited or changed
+- **VERIFIED BY**: `order` `internal/events` `TestDisputeMalformedRecordPermanent`
+
+### Requirement: A ruling for the buyer decides the refund of the return
+
+The `order` dispute consumer SHALL, on a `DisputeChanged` event with `status=RESOLVED` and `ruling=BUYER_FAVOUR`, apply the ruling in one transaction, with or without a hold, and close the hold of the return in it. For a PENDING, APPROVED or REJECTED return it SHALL decide the refund: status `REFUND_DECIDED`, the undo with actor DISPUTE, and the events of `undo-record`. For an order without `paid_at` (cash on delivery) the cash SHALL start in SELLER_OWES_RULED. For a return whose cash is in SELLER_OWES or SELLER_SAYS_PAID it SHALL move the cash to SELLER_OWES_RULED, whatever its age; the amounts of the undo SHALL stay as they are. Every other decided return SHALL stay as it is, without an audit call. A return of a CANCELLED order SHALL NOT be refunded, because the cancel gave everything back; the consumer SHALL acknowledge the event with one WARN line and without an audit call.
+The refund SHALL be the `awarded_value` of the event, goods first, up to what a ruling can give at that moment. The undo SHALL keep the award and the amount that the buyer asked for. When the award is below what a ruling could give, `all_goods_undone` and `closes_goods` SHALL be false and the sold count SHALL stay, also when the amount reaches the goods of the order. An undo that cannot be calculated SHALL be a permanent error that changes nothing: the hold stays open and the record goes to the DLQ once, so that the events behind it are handled.
+
+#### Scenario: Dispute refund: Rejected return of an online-paid order is refunded
+- **WHEN** a `DisputeResolved` event (RESOLVED, BUYER_FAVOUR) names a REJECTED return of a Paid-online order whose remaining returnable amount covers the return
+- **THEN** the return ends REFUND_DECIDED and exactly one `UndoDecided` outbox row exists for it with the return's stored refund amount as its asked value and the award of the event as its value
+- **VERIFIED BY**: `order` `internal/events` `TestDisputeBuyerFavourRejectedReturnRefunded`
+
+#### Scenario: Dispute refund: Pending escalated return of an online-paid order is refunded
+- **WHEN** a BUYER_FAVOUR event names a PENDING return of a Paid-online order
+- **THEN** the return ends REFUND_DECIDED and exactly one `UndoDecided` outbox row exists for it
+- **VERIFIED BY**: `order` `internal/events` `TestDisputeBuyerFavourPendingReturnRefunded`
+
+#### Scenario: Dispute refund: Already approved return is refunded without a second approval
+- **WHEN** a BUYER_FAVOUR event names an APPROVED return of a Paid-online order
+- **THEN** the return ends REFUND_DECIDED with one `UndoDecided` outbox row and no PENDING or REJECTED transition is attempted
+- **VERIFIED BY**: `order` `internal/events` `TestDisputeBuyerFavourApprovedReturnRefunded`
+
+#### Scenario: Dispute refund: The cash of a ruled return is owed by ruling
+- **WHEN** a BUYER_FAVOUR event names a PENDING, an APPROVED and a REJECTED return of an order with no `paid_at`
+- **THEN** each return ends REFUND_DECIDED with its undo in SELLER_OWES_RULED, never in SELLER_OWES, and one `UndoDecided` with the channel SELLER_CASH exists for it
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/dispute_test.go` `TestDisputeBuyerFavourCashIsOwedByRuling`
+
+#### Scenario: Dispute refund: Return already refunded is left unchanged
+- **WHEN** a BUYER_FAVOUR event names a return that is already REFUND_DECIDED and paid online, and one whose cash is in SELLER_OWES_RULED, CASH_DONE or CASH_CLOSED
+- **THEN** the event is acknowledged, its hold is closed, the return stays REFUND_DECIDED, the outbox still holds exactly one `UndoDecided` row and zero audit calls are made
+- **VERIFIED BY**: `order` `internal/events` `TestDisputeBuyerFavourAlreadyRefundedNoop`
+
+#### Scenario: Dispute refund: Ruling reaches the refund end to end
+- **WHEN** an admin resolves a dispute linked to a REJECTED return of a Paid-online order with ruling BUYER_FAVOUR through the gateway
+- **THEN** within 15 s the buyer's `GetReturnRequest` shows REFUND_DECIDED and the order's payment shows one refund of the return amount
+- **VERIFIED BY**: e2e `features/order/dispute_refund.feature` "Dispute refund: Ruling reaches the refund end to end"
+
+#### Scenario: Dispute ruling: A ruling after day 7 still changes the cash
+
+- **GIVEN** a completed cash order whose seller reported the cash of a return as paid
+- **WHEN** the buyer disputes on day 6, the sweep runs on day 8, and staff rule for the buyer on day 9
+- **THEN** the cash is SELLER_SAYS_PAID until the ruling and SELLER_OWES_RULED after it, its amounts have not changed, one `UndoProgressed` has the actor DISPUTE and the stage before IN_DISPUTE, and the seller cannot report it again
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/dispute_hold_pg_test.go` `TestARulingAfterDaySevenStillChangesTheCash`
+
+#### Scenario: Dispute ruling: A part is awarded
+
+- **GIVEN** a rejected return of 429000 of an order of 392000 dong and 37000 xu, paid online and disputed
+- **WHEN** staff award 100000
+- **THEN** the undo has the value 100000 with 91376 dong, 8624 xu and a voucher part of 12594, it asked for 429000 and was awarded 100000, and the rest can be asked for again
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/dispute_ruling_pg_test.go` `TestAPartIsAwarded`
+
+#### Scenario: Dispute ruling: An award that equals the goods does not end the sale
+
+- **GIVEN** the same return
+- **WHEN** staff award 397000, which is all that was paid for goods
+- **THEN** `all_goods_undone` and `closes_goods` are false and the sold count stays, and with an award of 429000 on an equal order both are true and it falls
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/dispute_ruling_pg_test.go` `TestAnAwardThatEqualsTheGoodsDoesNotEndTheSale`
+
+#### Scenario: Dispute ruling: Every state has its row
+
+- **WHEN** rulings for the buyer, for the seller and a rejected dispute reach a return in every status and every state of its cash, online and cash, with an open hold, with an unconfirmed one and without one
+- **THEN** claim, cash, hold and events are those of the table of the design
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/dispute_ruling_pg_test.go` `TestEveryRulingHasItsRow`
+
+#### Scenario: Dispute ruling: One broken order does not stop the others
+
+- **WHEN** a ruling names a return whose undo cannot be calculated, and a ruling about another order follows
+- **THEN** the first goes to the DLQ after one attempt and its hold stays open, and the second is applied
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/dispute_loop_test.go` `TestARulingThatCannotBeCalculatedIsParked`
+
+#### Scenario: Dispute refund: A ruling on a cancelled order changes nothing
+
+- **WHEN** BUYER_FAVOUR events name a PENDING, an APPROVED and a REJECTED return of cancelled orders, followed by one of a completed order
+- **THEN** the first three are acknowledged and recorded as processed without an audit call, an undo, an open hold or a dead letter, and the fourth is refunded
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/dispute_test.go` `TestARulingOnACancelledOrderChangesNothing`
+
+### Requirement: A ruling on a rejected return gives what is left
+
+A ruling for the buyer on a REJECTED return SHALL be decided in a transaction that locks the order row. It SHALL give the award, at most the stored `refund_amount` of the return cut to the remainder of the order (`return-refund-settlement`), goods first, and the undo SHALL keep the stored amount as its asked value. It SHALL be refused only when the remainder is 0. The return SHALL then stay REJECTED, its hold SHALL be closed, and the consumer SHALL fail the event with `ErrPermanent`, log return id, dispute id and reason, and route the record to the DLQ.
+
+#### Scenario: Dispute refund: Rejected return that still fits is refunded
+- **WHEN** `RuleReturn` runs for a REJECTED return of 400000 VND on an order of 1000000 VND whose other non-rejected returns total 600000 VND
+- **THEN** the return becomes REFUND_DECIDED with one undo of 400000
+- **VERIFIED BY**: `order` `internal/store` `TestRuleReturnFitsBoundary`
+
+#### Scenario: Dispute refund: Rejected return that no longer fits gets the rest
+- **WHEN** `RuleReturn` runs for a REJECTED return of 400000 VND on an order of 1000000 VND whose other non-rejected returns total 700000 VND
+- **THEN** the return becomes REFUND_DECIDED with one undo of the value 300000 and the asked value 400000, and the other returns can still be decided in full
+- **VERIFIED BY**: `order` `internal/store` `TestRuleReturnIsCutToTheRemainder`
+
+#### Scenario: Goodwill: A small refund does not stop a ruling
+- **GIVEN** an online order and a completed cash order, each of 392000 dong and 37000 xu, whose returns of 429000 were rejected and are not disputed yet
+- **WHEN** the seller asks to give 1 of the goods of each back, and the returns are then disputed and ruled for the buyer
+- **THEN** the online refund is accepted and its ruling gives 428999 with 391999 dong, the cash refund fails with `REFUND_ABOVE_REST` and its ruling gives 429000 with 392000 dong owed by ruling, both give 37000 xu, and no record goes to the DLQ
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/dispute_test.go` `TestASmallGoodwillRefundDoesNotStopARuling`
+
+#### Scenario: Goodwill: A cash goodwill refund cannot empty a ruling
+- **GIVEN** a completed cash order of 1000000 whose return of 400000 was rejected and disputed
+- **WHEN** the seller refunds the whole order, then 600000, and staff rule for the buyer
+- **THEN** the first fails with `REFUND_ABOVE_REST` and `goods_left` 600000, the ruling gives 400000 in cash owed by ruling, and the seller cannot report it as paid
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/dispute_test.go` `TestAGoodwillRefundCannotEmptyARulingOnACashOrder`
+
+#### Scenario: Dispute refund: A ruling with nothing left is dead-lettered for CS
+- **WHEN** a BUYER_FAVOUR event names a REJECTED return of an order whose other returns hold all of its value
+- **THEN** the handler returns an error wrapping `ErrPermanent`, the return stays REJECTED, its hold is closed, no undo and no event is written, and `Run` produces the record to the DLQ topic once
+- **VERIFIED BY**: `order` `internal/events` `TestDisputeRefundNoRemainderDeadLettered`
+
+#### Scenario: Dispute refund: A rejection cannot be undone by a decision
+- **WHEN** a seller or a `return.decide` caller calls `DecideReturn` to approve a REJECTED return
+- **THEN** the call returns `FailedPrecondition` and the return stays REJECTED
+- **VERIFIED BY**: `order` `internal/rpc` `TestDecideReturnRejectedStaysTerminal`
+
+#### Scenario: Dispute refund: Two rulings cannot pass the total
+- **WHEN** two `RuleReturn` calls for two REJECTED returns of 400000 VND run concurrently on an order of 1000000 VND with an open return of 300000 VND
+- **THEN** both succeed, and their undos have the values 400000 and 300000
+- **VERIFIED BY**: `order` `internal/store` `TestRuleReturnConcurrentSerialised` (Postgres)
+
+## REMOVED Requirements
+
+### Requirement: Rulings that do not favour the buyer move nothing
+
+**Reason**: a ruling for the seller and a rejected dispute now end the hold of the return and settle its reported cash.
+**Migration**: the requirement "A dispute that the buyer loses ends what it held" replaces it and keeps its scenarios.

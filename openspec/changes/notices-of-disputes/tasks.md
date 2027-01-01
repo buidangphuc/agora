@@ -1,0 +1,23 @@
+Needs `dispute-contract`. Runs beside `dispute-holds-in-order`, `disputes-hold-first`, `cash-debts` and the app lanes, in its own worktree. Owns `contexts/messaging/**` and nothing else.
+
+## 1. Before the code
+
+- [ ] 1.1 Compare the delta block and the lines of the design with `main`, and with M6 when it is merged; copy a changed block again
+
+## 2. Red
+
+- [ ] 2.1 `events/dispute_notices_test.go` (new): `TestEveryDisputeEventGivesTheNoticesOfTheTable` over every stage, previous stage, actor and payment method and the flags of acted and erased; `TestARulingReplacesTheNoticeOfARefund`; `TestTheEndOfADisputeRepeatsNoEarlierNotice`; `TestHeldMoneyIsNamedOnlyForAnOrderPaidOnline` (unit)
+- [ ] 2.2 `events/dispute_notices_pg_test.go` (new): `TestADisputeIsToldOnceFromOpeningToEnd` for the seven courses of the design, each event twice; `TestBothReadersOfARulingOrNone`; `TestARulingTellsNoErasedPerson` (integration)
+- [ ] 2.3 `events/order_golden_test.go`: `ruled_provider` and `ruled_cash` in the table of `TestTheGoldenUndosOfOrderReachTheirReaders`; `TestTheGoldenDisputesOfOrderReachTheirReaders` for the golden files `return_changed_*` and `undo_progressed_*` of `order` (contract)
+- [ ] 2.4 `events/audience_test.go`: delete the list `notYetWritten`; `events/undo_notices_test.go`: IN_DISPUTE and SELLER_OWES_RULED in `progressTable` (unit)
+
+## 3. Green
+
+- [ ] 3.1 `events/dispute_notices.go` with the three functions, and one call in each of `returnNotices`, `undoNotices` and `progressNotices`
+
+## 4. Docs and proof
+
+- [ ] 4.1 `README.md`: the paragraph "Notices about money" names the codes 130 to 137, the design of `dispute-contract` and that no event of `engagement` is read; the count of features
+- [ ] 4.2 `FEATURES.yaml`: one entry per new scenario in one block at the end
+- [ ] 4.3 `make check UNIT=contexts/messaging/notification`; `go test ./contracts/...`; `INCLUDE_UNTRACKED=1 PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
+- [ ] 4.4 e2e belongs to `disputes-in-apps`: `e2e/tests/e2e/features/order/dispute_holds.feature` reads 130, 131 and 132 in "Disputes: A rejected return is disputed and a part is awarded", 133 and 134 in "Disputes: A ruling on reported cash holds the wallet until the buyer confirms", and 135 and 136 in "Disputes: A lost dispute ends the cash and cannot be repeated". 137 is proven by 2.2 only
