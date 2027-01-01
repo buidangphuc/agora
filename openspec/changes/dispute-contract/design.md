@@ -342,6 +342,7 @@ When two rejected returns want the same goods, the first dispute holds them and 
 The limit is also 0 while open claims and earlier holds leave no goods although goods that were paid are not undone, also when some of the shipping fee is left. A ruling would use up the return for the fee alone. So the buyer disputes again when the open claim is rejected, and row 6 gives him the time for it.
 **7 more days after the buyer's own claim (Q9).** While a claim without goods holds all the goods, the limit of a rejected return is 0 and its 7 days run on. So the 7 days count from the later of the rejection and the end of the last claim that held all the goods.
 The transaction that ends a claim without writing an undo decides it, under the lock of the order: for each other REJECTED return of the order that row 5 does not refuse, when `AwardLimit` was 0 with the claim and is at least 1 without it, `dispute_again_until` = now + 7 days. Each later claim sets it again. A claim that ends with a refund sets nothing: the goods are undone then.
+Staff closing a hold without a dispute does the same for each other such return, when `AwardLimit` was 0 with the hold and is at least 1 without it. A rejected dispute and a ruling for the seller give the other returns no time.
 `StageDeadline` of RETURN_REJECTED is the latest of the times that row 6 reads, and the release waits for `dispute_again_until`. While the claim is open the order is held by the claim, and `ShownDeadline` shows no date that is past. There is no event and no notice of its own: the notice of the rejected claim reaches the buyer at that moment.
 
 **The seven days stand still.** When staff close an unconfirmed hold: `held` = now minus the later of `opened_at` and the start of the state.
@@ -484,7 +485,7 @@ Then `dispute_until` of every row of the return is emptied, and set again only o
 
 | Stage | `deadline_at` | Buyer | Seller | Staff |
 |---|---|---|---|---|
-| RETURN_REJECTED | as today, or `dispute_until` when later; none when this rejection was disputed and lost | DISPUTE while `MayDispute` | - | - |
+| RETURN_REJECTED | as today, or `dispute_until` when later; none when this rejection was disputed and lost, and none when nothing would be left for it even without open claims and other holds. The list also shows none while `MayDispute` says no; `ReturnChanged` of the rejection keeps the date then, because the notice is sent once | DISPUTE while `MayDispute` | - | - |
 | IN_DISPUTE, rejected claim | none | - | - | - |
 | IN_DISPUTE, cash owed | none | CONFIRM_CASH | REPORT_CASH_PAID | - |
 | IN_DISPUTE, cash reported | none | CONFIRM_CASH | - | - |

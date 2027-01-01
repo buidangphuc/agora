@@ -51,13 +51,17 @@ func (r *InMemoryReturnRepository) extendDisputes(ctx context.Context, orderID, 
 	if err != nil {
 		return err
 	}
+	r.disputeAgain(ids)
+	return nil
+}
+
+func (r *InMemoryReturnRepository) disputeAgain(ids []string) {
 	until := time.Now().Add(store.ReturnClaimWindow)
 	for _, id := range ids {
 		ret := r.returns[id]
 		ret.DisputeAgainUntil = &until
 		r.returns[id] = ret
 	}
-	return nil
 }
 
 func (r *InMemoryReturnRepository) OpenDisputeHold(ctx context.Context, ask store.HoldAsk, now time.Time) (store.HoldAnswer, error) {
@@ -112,7 +116,12 @@ func (r *InMemoryReturnRepository) CloseDisputeHold(ctx context.Context, returnI
 	if err != nil {
 		return err
 	}
+	ids, err := store.ExtendedDisputesByClose(in, w)
+	if err != nil {
+		return err
+	}
 	r.putHold(w)
+	r.disputeAgain(ids)
 	return nil
 }
 

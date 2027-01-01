@@ -157,10 +157,17 @@ The seller of a return said that units can be sold again, and `order` could not 
 1. Open the work page of the admin app, queue "Đang khiếu nại", and take the oldest row and its dispute.
 2. The dispute is open: staff rule or reject it.
 3. The dispute is closed but the row stays: the ruling was not applied. Read the lag of the group `order.dispute`, then the header `dlq-error` in `engagement.events.order.dlq`. Leave the value of the record unprinted.
-4. The reason says that the ruling waits: open claims or earlier disputes of the same order have what is left, and nothing is broken. Open the order and end the open claim or the earlier dispute. Then send the record again: `KAFKA_BROKERS=<brokers> go run ./packages/go/cmd/dlq-redrive -dlq-topic engagement.events.order.dlq -dry-run`, and then the same command without `-dry-run`. It sends every waiting record of that topic back to `engagement.events`; what was applied already changes nothing. The ruling then gives what is left and the row goes. Too early does no harm, the record comes back to the dead letters. They keep it for 7 days, so send it again before that.
-5. Any other reason: fix the cause and send the record again in the same way. A ruling that cannot be calculated is a bug of `order` and is corrected by a release. Do not change rows by SQL, and do not close the hold: the server refuses it for a dispute that was announced.
+4. The reason says that the ruling waits: open claims or earlier disputes of the same order have what is left, and nothing is broken. Open the order and end the open claim or the earlier dispute. Then send the record again: `KAFKA_BROKERS=<brokers> go run ./packages/go/cmd/dlq-redrive -dlq-topic engagement.events.order.dlq -dry-run`, and then the same command without `-dry-run`. It sends every waiting record of that topic back to `engagement.events`; what was applied already changes nothing. The ruling then gives what is left and the row goes. Too early does no harm, the record comes back to the dead letters. They keep it for 7 days. Each redrive that is refused writes a new record and the 7 days start again, so run it every few days while the claim or the dispute is still open.
+5. Any other reason: fix the cause and send the record again in the same way. A ruling that cannot be calculated is a bug of `order` and is corrected by a release. When the release takes longer, redrive every few days to keep the record.
+6. The record is gone: no command sends the ruling again and the row stays. Stop and ask the owner; it needs a release of `order` or `engagement` that sends the `DisputeChanged` again. Do not change rows by SQL, and do not close the hold: the server refuses it for a dispute that was announced.
 
 The open holds, read only, for a day without the app: `SELECT dispute_id, return_id, order_id, opened_at, confirmed_at FROM order_dispute_holds WHERE closed_at IS NULL ORDER BY opened_at;`
+
+## A ruling that finds nothing left
+No alert. `order` logs `dispute event refused` at ERROR with `return_id`, `dispute_id` and the reason `order has no returnable amount left`, and the record goes to `engagement.events.order.dlq` with that reason in `dlq-error`.
+1. The hold is closed as ruled for the buyer and the return stays REJECTED. No money was moved and no event was written.
+2. Do not send the record again: it changes nothing.
+3. Open the order and read its earlier refunds. When the buyer is still owed something, settle it by hand; no SQL.
 
 ## DisputeHoldUnconfirmed
 `order` holds money for a return, and no dispute was announced for 24 hours.

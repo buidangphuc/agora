@@ -122,7 +122,7 @@ func (h *OrderHandler) undoFor(reader undoReader, o store.Order, row order.UndoR
 	}
 	w.Lines = undoLines(reader, o, row)
 	disputeFields(w, reader, o, ret, row.Undo)
-	if deadline := h.svc.ShownDeadline(w.Stage, ret, row.Undo, o); deadline != nil {
+	if deadline := h.svc.ShownDeadline(w.Stage, row, o); deadline != nil {
 		w.DeadlineAt = timestamppb.New(*deadline)
 	}
 	w.AllowedActions = h.svc.Actions(reader.caller, row, o)

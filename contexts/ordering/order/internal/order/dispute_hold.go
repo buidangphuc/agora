@@ -2,6 +2,7 @@ package order
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
@@ -16,8 +17,12 @@ func (s *OrderService) CloseDisputeHold(ctx context.Context, returnID, note stri
 	return s.returnRepo.CloseDisputeHold(ctx, returnID, note, s.now())
 }
 
-func (s *OrderService) ShownDeadline(stage orderv1.UndoStage, ret *store.OrderReturn, u *store.Undo, o store.Order) *time.Time {
-	return store.ShownDeadline(stage, ret, u, o, s.now())
+func (s *OrderService) ShownDeadline(stage orderv1.UndoStage, row UndoRow, o store.Order) *time.Time {
+	if stage == orderv1.UndoStage_UNDO_STAGE_RETURN_REJECTED && row.Claim != nil &&
+		errors.Is(store.MayDispute(row.Input, *row.Claim, s.now()), store.ErrDisputeNotAllowed) {
+		return nil
+	}
+	return store.ShownDeadline(stage, row.Claim, row.Undo, o, s.now())
 }
 
 func mayDisputeNow(row UndoRow, now time.Time) bool {

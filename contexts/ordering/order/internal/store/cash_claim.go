@@ -136,7 +136,7 @@ func (r *PostgresReturnRepository) moveCash(ctx context.Context, returnID string
 	}
 	u.setHolds(holds)
 	before := u
-	if holds, err = endHolds(ctx, tx, returnID, holds, move.To, time.Now()); err != nil {
+	if holds, err = endHolds(ctx, tx, o.ID, returnID, holds, move.To, time.Now()); err != nil {
 		return OrderReturn{}, err
 	}
 	u.MoneyState = move.To
@@ -184,13 +184,13 @@ func CashEndedHolds(h Holds, to orderv1.UndoMoneyState, now time.Time) Holds {
 const EndCashHoldsSQL = `UPDATE order_dispute_holds SET dispute_until = NULL,
 			closed_at = CASE WHEN closed_at IS NULL AND $3 THEN $2::timestamptz ELSE closed_at END,
 			close_reason = CASE WHEN closed_at IS NULL AND $3 THEN $4 ELSE close_reason END
-		WHERE return_id = $1`
+		WHERE order_id = $5 AND return_id = $1`
 
-func endHolds(ctx context.Context, tx pgx.Tx, returnID string, h Holds, to orderv1.UndoMoneyState, now time.Time) (Holds, error) {
+func endHolds(ctx context.Context, tx pgx.Tx, orderID, returnID string, h Holds, to orderv1.UndoMoneyState, now time.Time) (Holds, error) {
 	if len(h) == 0 {
 		return h, nil
 	}
-	if _, err := tx.Exec(ctx, EndCashHoldsSQL, returnID, now, to == orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE, string(HoldCashConfirmed)); err != nil {
+	if _, err := tx.Exec(ctx, EndCashHoldsSQL, returnID, now, to == orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE, string(HoldCashConfirmed), orderID); err != nil {
 		return nil, fmt.Errorf("end the holds of return %q: %w", returnID, err)
 	}
 	return CashEndedHolds(h, to, now), nil

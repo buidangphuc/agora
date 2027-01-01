@@ -70,7 +70,7 @@ func BuildReturnChangedOutboxRow(c store.ReturnChange) (outbox.Row, error) {
 	if stage == orderv1.UndoStage_UNDO_STAGE_IN_DISPUTE {
 		event.OrderMoneyHeld = o.MoneyHeld()
 	}
-	if c.WasDisputed && stage == orderv1.UndoStage_UNDO_STAGE_RETURN_REJECTED {
+	if (c.WasDisputed || c.NothingLeft) && stage == orderv1.UndoStage_UNDO_STAGE_RETURN_REJECTED {
 		event.DeadlineAt = nil
 	}
 	if c.Refund != nil {

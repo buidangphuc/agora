@@ -418,6 +418,37 @@ func ExtendedDisputes(in UndoInput, ended string) ([]string, error) {
 			without.Claims[i].Status = ReturnStatusRejected
 		}
 	}
+	return extended(in, without, ended)
+}
+
+func ExtendedDisputesByClose(in UndoInput, w HoldWrite) ([]string, error) {
+	without := in
+	without.Claims = slices.Clone(in.Claims)
+	for i := range without.Claims {
+		if without.Claims[i].ID == w.Hold.ReturnID {
+			without.Claims[i].Holds = w.Apply(without.Claims[i].Holds)
+		}
+	}
+	return extended(in, without, w.Hold.ReturnID)
+}
+
+func NothingLeftToDispute(in UndoInput, returnID string) (bool, error) {
+	ret := in.Claim(returnID)
+	if ret == nil {
+		return false, ErrReturnNotFound
+	}
+	claim := *ret
+	claim.Status, claim.Holds = ReturnStatusRejected, nil
+	alone := in
+	alone.Claims = []OrderReturn{claim}
+	award, err := AwardLimit(alone, claim)
+	if errors.Is(err, ErrUndoImpossible) {
+		return true, nil
+	}
+	return err == nil && award.Limit < 1, err
+}
+
+func extended(with, without UndoInput, ended string) ([]string, error) {
 	limit := func(in UndoInput, ret OrderReturn) (int64, error) {
 		award, err := AwardLimit(in, ret)
 		if errors.Is(err, ErrUndoImpossible) {
@@ -426,15 +457,15 @@ func ExtendedDisputes(in UndoInput, ended string) ([]string, error) {
 		return award.Limit, err
 	}
 	var out []string
-	for _, ret := range in.Claims {
+	for _, ret := range with.Claims {
 		if ret.ID == ended || ret.Status != ReturnStatusRejected || ret.Undo != nil || ret.Holds.SettledSince(ret.StatusChangedAt) {
 			continue
 		}
-		with, err := limit(in, ret)
+		held, err := limit(with, ret)
 		if err != nil {
 			return nil, err
 		}
-		if with > 0 {
+		if held > 0 {
 			continue
 		}
 		after, err := limit(without, ret)
@@ -450,8 +481,15 @@ func ExtendedDisputes(in UndoInput, ended string) ([]string, error) {
 
 func extendDisputes(ctx context.Context, tx pgx.Tx, in UndoInput, ended string) error {
 	ids, err := ExtendedDisputes(in, ended)
-	if err != nil || len(ids) == 0 {
+	if err != nil {
 		return err
+	}
+	return disputeAgain(ctx, tx, ids)
+}
+
+func disputeAgain(ctx context.Context, tx pgx.Tx, ids []string) error {
+	if len(ids) == 0 {
+		return nil
 	}
 	if _, err := tx.Exec(ctx, `UPDATE order_returns SET dispute_again_until = now() + make_interval(secs => $2), updated_at = now() WHERE id = ANY($1)`,
 		ids, ReturnClaimWindow.Seconds()); err != nil {
@@ -604,7 +642,14 @@ func (r *PostgresReturnRepository) CloseDisputeHold(ctx context.Context, returnI
 	if err != nil {
 		return err
 	}
+	ids, err := ExtendedDisputesByClose(in, w)
+	if err != nil {
+		return err
+	}
 	if err := writeHold(ctx, tx, w, note); err != nil {
+		return err
+	}
+	if err := disputeAgain(ctx, tx, ids); err != nil {
 		return err
 	}
 	if err := tx.Commit(ctx); err != nil {

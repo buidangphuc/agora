@@ -58,7 +58,7 @@
 
 ### Requirement: A rejection and a report can each be disputed once
 
-One function SHALL say whether the buyer can dispute a return. The offer in `ListOrderUndos` and the check of `OpenDisputeHold` SHALL both use it. It SHALL say no while a confirmed hold is open, for a released and for a cancelled order, and when a dispute about the present rejection or the present report of paid cash already ended by a ruling or by a rejection of the dispute. Else it SHALL say yes for a rejection on a SHIPPED order, or on a COMPLETED one for 7 days and while the return window is open; for owed cash from 3 days after the approval, and after a rejected dispute again from 3 days after its end; and for reported cash for 7 days. For a return without an undo it SHALL say yes only when the limit of `OpenDisputeHold` is at least 1. When a claim without goods held all the goods of the order and ends without a refund, the 7 days of a rejection SHALL count from that end. When staff closed a hold without a dispute, the time that it took SHALL be added, until the state of the return changes. When the seller reported the cash after the last try and staff reject the dispute, the buyer SHALL have 7 days from then to dispute the report. An unconfirmed hold SHALL NOT take the right away: DISPUTE SHALL be offered again 1 minute after the last try, and the call SHALL be accepted at once.
+One function SHALL say whether the buyer can dispute a return. The offer in `ListOrderUndos` and the check of `OpenDisputeHold` SHALL both use it. It SHALL say no while a confirmed hold is open, for a released and for a cancelled order, and when a dispute about the present rejection or the present report of paid cash already ended by a ruling or by a rejection of the dispute. Else it SHALL say yes for a rejection on a SHIPPED order, or on a COMPLETED one for 7 days and while the return window is open; for owed cash from 3 days after the approval, and after a rejected dispute again from 3 days after its end; and for reported cash for 7 days. For a return without an undo it SHALL say yes only when the limit of `OpenDisputeHold` is at least 1. When a claim without goods held all the goods of the order and ends without a refund, the 7 days of a rejection SHALL count from that end. When staff closed a hold without a dispute, the time that it took SHALL be added, until the state of the return changes. When that hold held all the goods, each other rejected return that it blocked SHALL have 7 days from the close. When the seller reported the cash after the last try and staff reject the dispute, the buyer SHALL have 7 days from then to dispute the report. An unconfirmed hold SHALL NOT take the right away: DISPUTE SHALL be offered again 1 minute after the last try, and the call SHALL be accepted at once.
 
 #### Scenario: Dispute right: Every state has its answer
 
@@ -73,6 +73,18 @@ One function SHALL say whether the buyer can dispute a return. The offer in `Lis
 - **THEN** DISPUTE is not offered for the return and a hold is refused until then, both work until day 16 and not after it, and the order is released with the first run after day 16
 - **AND** a return whose dispute was lost before gets no more time
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/dispute_units_pg_test.go` `TestAClaimThatHeldAllGoodsGivesSevenMoreDays`
+
+#### Scenario: Dispute right: A closed hold that held all goods gives seven more days
+
+- **WHEN** staff close a hold without a dispute that held all the goods of the order, and in another case one that held a part
+- **THEN** the other rejected return has 7 days from the close in the first case, and its time stays as it was in the second
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/dispute_hold_contract_test.go` `TestHoldContract_Postgres`
+
+#### Scenario: Dispute right: A rejection that cannot be disputed names no date
+
+- **WHEN** a return is rejected for which nothing would be left even alone, and another is rejected while a hold of a different return has all the goods
+- **THEN** the first has no deadline in the list and in `ReturnChanged`, and the second has none in the list and keeps it in the event
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/dispute_date_pg_test.go` `TestARejectionThatCannotBeDisputedNamesNoDate`
 
 #### Scenario: Dispute right: A claim that held a part gives no time
 

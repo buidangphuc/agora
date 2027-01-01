@@ -126,6 +126,7 @@ type ReturnChange struct {
 	Refund   *Undo
 
 	WasDisputed bool
+	NothingLeft bool
 	DisputeID   string
 	At          time.Time
 }
@@ -477,12 +478,16 @@ func (r *PostgresReturnRepository) TransitionReturn(ctx context.Context, id stri
 			return OrderReturn{}, ErrOrderCancelled
 		}
 	}
+	nothingLeft := false
 	if allowed && to == ReturnStatusRejected {
 		in, err := readUndoInput(ctx, tx, o)
 		if err != nil {
 			return OrderReturn{}, err
 		}
 		if err := extendDisputes(ctx, tx, in, id); err != nil {
+			return OrderReturn{}, err
+		}
+		if nothingLeft, err = NothingLeftToDispute(in, id); err != nil {
 			return OrderReturn{}, err
 		}
 	}
@@ -503,7 +508,7 @@ func (r *PostgresReturnRepository) TransitionReturn(ctx context.Context, id stri
 		}
 		return OrderReturn{}, fmt.Errorf("transition return %q: %w", id, err)
 	}
-	change := ReturnChange{Return: ret, Previous: from, Order: o, By: by}
+	change := ReturnChange{Return: ret, Previous: from, Order: o, By: by, NothingLeft: nothingLeft}
 	if to == ReturnStatusApproved {
 		if change.Refund, err = plannedRefund(ctx, tx, o, ret); err != nil {
 			return OrderReturn{}, err
