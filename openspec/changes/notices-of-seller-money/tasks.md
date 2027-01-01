@@ -18,7 +18,7 @@ Owns `contexts/messaging/**`, `contracts/event_types_contract_test.go`, `infra/c
 ## 3. Consumer and topic
 
 - [x] 3.1 Red: `TestConsumerSettingsDefaults` (`config/config_test.go`), `TestAPayoutReachesTheInbox` (`app/broker_test.go`, with `app/helpers_test.go`) (unit, integration)
-- [ ] 3.2 Settings in `config/config.go` and `.env.example`; the row in `app/app.go`
+- [x] 3.2 Settings in `config/config.go` and `.env.example`; the row in `app/app.go`
 - [x] 3.3 Red: the topic in `test_compose_go_services.py` and `test_deploy_go_sdk_v1_manifests.py`; then `topics.txt` and `redpanda.yaml` with loop, access list and overview (unit)
 
 ## 4. Docs and proof
