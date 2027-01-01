@@ -231,8 +231,9 @@ describe("Wallet ledger type labels", () => {
       ]),
     );
     await renderPage();
-    const [, sale, payout, refund, correction, repayment] =
-      within(ledger()).getAllByRole("row");
+    const [, sale, payout, refund, correction, repayment] = within(
+      ledger(),
+    ).getAllByRole("row");
     for (const [row, orderId] of [
       [sale, "ord12345-3456"],
       [refund, "refund12-3456"],

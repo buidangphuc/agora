@@ -27,7 +27,7 @@ export function OrderStatementCardSkeleton() {
 
 function totalRows(statement: ViewStatement) {
   const { totals, commissionRatePercent } = statement;
-  const commission = `${ledgerTypeLabel(WalletTransactionType.COMMISSION)} (${commissionRatePercent}%)`;
+  const commission = `${ledgerTypeLabel(WalletTransactionType.COMMISSION)} (${commissionRatePercent.toLocaleString("vi-VN")}%)`;
   const charged = totals.some(
     (t) => t.type === WalletTransactionType.COMMISSION,
   );
@@ -76,7 +76,10 @@ function Statement({ statement }: { statement: ViewStatement }) {
         />
       )}
       {xuCredited > 0 && (
-        <p>Trong đó {formatPrice(xuCredited)} là phần người mua trả bằng xu.</p>
+        <p>
+          Khi bán, người mua đã trả {formatPrice(xuCredited)} của đơn này bằng
+          xu.
+        </p>
       )}
       {net > 0 && (
         <p>

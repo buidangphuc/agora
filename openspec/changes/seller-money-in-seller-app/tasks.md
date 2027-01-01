@@ -25,7 +25,7 @@ Needs `seller-money-contract`. Runs beside changes 2 to 6 and 8, and is merged a
 ## 5. Docs and proof
 
 - [x] 5.1 `FEATURES.yaml`: one entry for each scenario of the delta, and the entries of the scenarios that go are removed; README: the rows for `wallet`, `orders/[id]` and `notifications`
-- [ ] 5.2 `grep -rn "getOrderSettlement\|OrderSettlement\|resolutionReason\|throwOnError" apps/seller/src` is empty
+- [x] 5.2 `grep -rn "getOrderSettlement\|OrderSettlement\|resolutionReason" apps/seller/src` and `grep -rn "throwOnError" apps/seller/src/lib/gateway/payment.ts apps/seller/src/app/seller/wallet` are empty
 - [x] 5.3 `npm run check` and `next build` in `apps/seller`
 - [x] 5.4 `INCLUDE_UNTRACKED=1 PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
 

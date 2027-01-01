@@ -123,9 +123,9 @@ PROCESSING reads "Đang xử lý". Nothing on the page says that money was trans
 |---|---|---|
 | cash | `cash` is set | "Bạn đã nhận {received} tiền mặt của đơn này. Khoản này không đi qua ví." |
 | cash back | `givenBack` above 0 | "Bạn đã trả lại người mua {givenBack} tiền mặt." |
-| totals | there are entries | one row for each total in the order of the server: `walletTransactionType` and the amount with its sign. COMMISSION reads "Phí hoa hồng ({rate}%)". After ORDER_SETTLEMENT without a COMMISSION the row stands with "₫0", as today |
+| totals | there are entries | one row for each total in the order of the server: `walletTransactionType` and the amount with its sign. COMMISSION reads "Phí hoa hồng ({rate}%)", the rate in Vietnamese notation ("2,5"). After ORDER_SETTLEMENT without a COMMISSION the row stands with "₫0", as today |
 | net | there are entries | "Thực nhận qua ví" |
-| xu | `xuCredited` above 0 | "Trong đó {amount} là phần người mua trả bằng xu." |
+| xu | `xuCredited` above 0 | "Khi bán, người mua đã trả {amount} của đơn này bằng xu." It speaks of the sale, because a refund does not lower `xuCredited` |
 | hold | `net` above 0 | with `releasedAt` "Tiền của đơn này không còn bị giữ từ {ngày}.", else "Tiền của đơn này trong ví còn đang bị giữ." |
 | entries | there are entries | the table "Bút toán của đơn": "Loại", "Số tiền", "Trạng thái", "Ngày"; oldest first, as sent |
 | no entries | none | "Đơn này không có bút toán nào qua ví." |
