@@ -92,18 +92,26 @@ func returnNotices(e *orderv1.ReturnChanged) (buyer, seller *notice) {
 	switch e.GetStage() {
 	case orderv1.UndoStage_UNDO_STAGE_RETURN_WAITING_SELLER:
 		amount := e.GetRefundAmount()
-		seller = &notice{notificationv1.NotificationCode_NOTIFICATION_CODE_RETURN_REQUESTED_SELLER,
-			&notificationv1.NotificationParams{OrderId: &order, Amount: &amount, Deadline: e.GetDeadlineAt()}}
+		seller = &notice{
+			notificationv1.NotificationCode_NOTIFICATION_CODE_RETURN_REQUESTED_SELLER,
+			&notificationv1.NotificationParams{OrderId: &order, Amount: &amount, Deadline: e.GetDeadlineAt()},
+		}
 	case orderv1.UndoStage_UNDO_STAGE_REFUND_SCHEDULED:
 		total := e.GetMoney() + e.GetXu()
-		buyer = &notice{notificationv1.NotificationCode_NOTIFICATION_CODE_REFUND_SCHEDULED_BUYER,
-			&notificationv1.NotificationParams{OrderId: &order, Amount: positive(e.GetMoney()), Xu: positive(e.GetXu()), Deadline: e.GetDeadlineAt()}}
-		seller = &notice{notificationv1.NotificationCode_NOTIFICATION_CODE_REFUND_SCHEDULED_SELLER,
-			&notificationv1.NotificationParams{OrderId: &order, Amount: &total, Deadline: e.GetDeadlineAt()}}
+		buyer = &notice{
+			notificationv1.NotificationCode_NOTIFICATION_CODE_REFUND_SCHEDULED_BUYER,
+			&notificationv1.NotificationParams{OrderId: &order, Amount: positive(e.GetMoney()), Xu: positive(e.GetXu()), Deadline: e.GetDeadlineAt()},
+		}
+		seller = &notice{
+			notificationv1.NotificationCode_NOTIFICATION_CODE_REFUND_SCHEDULED_SELLER,
+			&notificationv1.NotificationParams{OrderId: &order, Amount: &total, Deadline: e.GetDeadlineAt()},
+		}
 	case orderv1.UndoStage_UNDO_STAGE_RETURN_REJECTED:
 		reason := e.GetRejectReason()
-		buyer = &notice{notificationv1.NotificationCode_NOTIFICATION_CODE_RETURN_REJECTED_BUYER,
-			&notificationv1.NotificationParams{OrderId: &order, RejectReason: &reason, Deadline: e.GetDeadlineAt()}}
+		buyer = &notice{
+			notificationv1.NotificationCode_NOTIFICATION_CODE_RETURN_REJECTED_BUYER,
+			&notificationv1.NotificationParams{OrderId: &order, RejectReason: &reason, Deadline: e.GetDeadlineAt()},
+		}
 	}
 	return buyer, seller
 }
@@ -139,15 +147,23 @@ func undoNotices(e *orderv1.UndoDecided) (buyer, seller *notice) {
 	switch e.GetStage() {
 	case orderv1.UndoStage_UNDO_STAGE_REFUND_BOOKING:
 		total, kind, why := e.GetMoney()+e.GetXu(), e.GetKind(), e.GetReturnReason()
-		buyer = &notice{notificationv1.NotificationCode_NOTIFICATION_CODE_REFUND_DECIDED_BUYER,
-			&notificationv1.NotificationParams{OrderId: &order, Amount: positive(e.GetMoney()), Xu: positive(e.GetXu())}}
-		seller = &notice{notificationv1.NotificationCode_NOTIFICATION_CODE_REFUND_DECIDED_SELLER,
-			&notificationv1.NotificationParams{OrderId: &order, Amount: &total, UndoKind: &kind, ReturnReason: &why}}
+		buyer = &notice{
+			notificationv1.NotificationCode_NOTIFICATION_CODE_REFUND_DECIDED_BUYER,
+			&notificationv1.NotificationParams{OrderId: &order, Amount: positive(e.GetMoney()), Xu: positive(e.GetXu())},
+		}
+		seller = &notice{
+			notificationv1.NotificationCode_NOTIFICATION_CODE_REFUND_DECIDED_SELLER,
+			&notificationv1.NotificationParams{OrderId: &order, Amount: &total, UndoKind: &kind, ReturnReason: &why},
+		}
 	case orderv1.UndoStage_UNDO_STAGE_SELLER_OWES_CASH:
-		buyer = &notice{notificationv1.NotificationCode_NOTIFICATION_CODE_SELLER_OWES_CASH_BUYER,
-			&notificationv1.NotificationParams{OrderId: &order, Amount: &cash, Xu: positive(e.GetXu()), Deadline: e.GetDeadlineAt()}}
-		seller = &notice{notificationv1.NotificationCode_NOTIFICATION_CODE_SELLER_OWES_CASH_SELLER,
-			&notificationv1.NotificationParams{OrderId: &order, Amount: &cash}}
+		buyer = &notice{
+			notificationv1.NotificationCode_NOTIFICATION_CODE_SELLER_OWES_CASH_BUYER,
+			&notificationv1.NotificationParams{OrderId: &order, Amount: &cash, Xu: positive(e.GetXu()), Deadline: e.GetDeadlineAt()},
+		}
+		seller = &notice{
+			notificationv1.NotificationCode_NOTIFICATION_CODE_SELLER_OWES_CASH_SELLER,
+			&notificationv1.NotificationParams{OrderId: &order, Amount: &cash},
+		}
 	}
 	return buyer, seller
 }
