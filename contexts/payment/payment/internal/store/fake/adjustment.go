@@ -201,6 +201,14 @@ func (c *InMemoryCorrections) PutUndo(orderID, undoID, sellerID string, booked b
 	c.settlement.undos[undoID] = r
 }
 
+// PutPayoutStatus stores a status that no call of the store reaches.
+func (c *InMemoryCorrections) PutPayoutStatus(id string, status store.PayoutStatus) {
+	defer c.lock()()
+	p := c.wallet.payouts[id]
+	p.Status = status
+	c.wallet.payouts[id] = p
+}
+
 func (c *InMemoryCorrections) TargetExists(_ context.Context, in store.AdjustmentAsked) (bool, error) {
 	defer c.lock()()
 	if in.CorrectsBatchID != "" {

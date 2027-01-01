@@ -215,6 +215,7 @@ features:
       unit:
         - "contexts/payment/payment/internal/store/adjustment_test.go::TestEveryReasonHasItsKind"
       integration:
+        - "contexts/payment/payment/internal/store/adjustment_cases_pg_test.go::TestEachReasonHasItsAccounts"
         - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestACorrectionIsOneBalancedBatch"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
@@ -334,6 +335,9 @@ features:
     status: not-testable
     tests:
       integration:
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestTwoCorrectionsAtOnce"
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestWhatACorrectionSettles"
+        - "contexts/payment/payment/internal/store/adjustment_cases_pg_test.go::TestARepeatedWriteOffBooksNothing"
         - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestACorrectionIsBookedOnce"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
@@ -473,6 +477,7 @@ features:
     status: not-testable
     tests:
       integration:
+        - "contexts/payment/payment/internal/store/adjustment_cases_pg_test.go::TestAWriteOffWaitsForThePayouts"
         - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestTheBalanceThatStaffSawIsTheLastCheck"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
@@ -524,6 +529,7 @@ features:
     status: not-testable
     tests:
       integration:
+        - "contexts/payment/payment/internal/store/adjustment_cases_pg_test.go::TestAChangedBalanceStopsEveryReason"
         - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestTheBalanceThatStaffSawIsTheLastCheck"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
@@ -869,6 +875,7 @@ features:
     status: not-testable
     tests:
       integration:
+        - "contexts/payment/payment/internal/store/debts_pg_test.go::TestAFaultyDebtDoesNotEndTheList"
         - "contexts/payment/payment/internal/store/debts_pg_test.go::TestTheOpenDebtsOldestFirst"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
@@ -971,6 +978,7 @@ features:
     status: not-testable
     tests:
       integration:
+        - "contexts/payment/payment/internal/store/undo_debt_pg_test.go::TestARefundAfterThePayout"
         - "contexts/payment/payment/internal/store/undo_debt_pg_test.go::TestAnUndoBelowZeroOpensADebt"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
@@ -988,6 +996,7 @@ features:
     status: not-testable
     tests:
       integration:
+        - "contexts/payment/payment/internal/store/released_order_pg_test.go::TestAReleaseBeforeItsCreditAndTheSilentOnes"
         - "contexts/payment/payment/internal/store/released_order_pg_test.go::TestAReleaseTellsOnceWithTheEntriesOfItsSeller"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 

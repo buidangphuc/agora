@@ -33,6 +33,10 @@ type correctionRig struct {
 	balance func(t *testing.T, sellerID string) int64
 	debts   func(t *testing.T, sellerID string) []store.SellerDebt
 	told    func() []store.BalanceChange
+
+	releaseOrder func(t *testing.T, orderID, sellerID string)
+	payoutStatus func(t *testing.T, id string, status store.PayoutStatus)
+	payoutBack   func(t *testing.T, id string)
 }
 
 func memoryCorrections(*testing.T) correctionRig {
@@ -41,8 +45,16 @@ func memoryCorrections(*testing.T) correctionRig {
 	wallet := fake.NewInMemoryWalletRepository(ledger)
 	corrections := fake.NewInMemoryCorrections(settlement, wallet)
 	return correctionRig{
-		item:    func(_ *testing.T, it fake.Item) { corrections.PutItem(it) },
-		codSale: func(_ *testing.T, orderID, sellerID string) { corrections.PutCashSale(orderID, sellerID) },
+		releaseOrder: func(t *testing.T, orderID, sellerID string) {
+			t.Helper()
+			if err := settlement.ReleaseOrder(t.Context(), orderID, sellerID, time.Now()); err != nil {
+				t.Fatal(err)
+			}
+		},
+		payoutStatus: func(_ *testing.T, id string, status store.PayoutStatus) { corrections.PutPayoutStatus(id, status) },
+		payoutBack:   func(t *testing.T, id string) { t.Helper(); rejectPayout(t, wallet, id) },
+		item:         func(_ *testing.T, it fake.Item) { corrections.PutItem(it) },
+		codSale:      func(_ *testing.T, orderID, sellerID string) { corrections.PutCashSale(orderID, sellerID) },
 		undo: func(_ *testing.T, orderID, undoID, sellerID string, booked bool) {
 			corrections.PutUndo(orderID, undoID, sellerID, booked)
 		},
@@ -87,6 +99,21 @@ func postgresCorrections(t *testing.T) correctionRig {
 	return correctionRig{
 		CorrectionStore: store.NewPostgresCorrections(pool, told.money(t, pool)),
 		pool:            pool,
+		releaseOrder: func(t *testing.T, orderID, sellerID string) {
+			t.Helper()
+			ledger := store.NewPostgresSettlementLedger(pool, newOutbox(t, pool), nil, told.money(t, pool))
+			if err := ledger.ReleaseOrder(t.Context(), orderID, sellerID, time.Now()); err != nil {
+				t.Fatal(err)
+			}
+		},
+		payoutStatus: func(t *testing.T, id string, status store.PayoutStatus) {
+			t.Helper()
+			mustExec(t, pool, `UPDATE payout_requests SET status = $1 WHERE id = $2`, int32(status), id)
+		},
+		payoutBack: func(t *testing.T, id string) {
+			t.Helper()
+			rejectPayout(t, store.NewPostgresWalletRepository(pool, storetest.Money(pool)), id)
+		},
 		item: func(t *testing.T, it fake.Item) {
 			t.Helper()
 			var resolved *time.Time
@@ -251,6 +278,17 @@ func askPayout(t *testing.T, wallet payoutRequester, sellerID string, amount int
 		t.Fatal(err)
 	}
 	return p.ID
+}
+
+type payoutResolver interface {
+	ResolvePayoutTx(ctx context.Context, id string, outcome store.PayoutStatus, reason, resolver string, releaseBanned bool) (store.PayoutResolution, error)
+}
+
+func rejectPayout(t *testing.T, wallet payoutResolver, id string) {
+	t.Helper()
+	if _, err := wallet.ResolvePayoutTx(context.Background(), id, store.PayoutStatusRejected, "returned", "fp", false); err != nil {
+		t.Fatal(err)
+	}
 }
 
 const (
