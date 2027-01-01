@@ -49,6 +49,11 @@ and `OrderService.RetryUndoBooking`, which the gateway forwards. `order` fills `
 `UndoDecided`, `ReturnChanged` and `UndoProgressed` carry the stage. `notification.proto` declares the type
 `MONEY`, `NotificationAudience` and the codes 100 to 118, which `notification` writes.
 
+`payment.proto` declares the calls `CreateAdjustment`, `ListAdjustments`, `ListReconciliationItems`, `ListSellerDebts` and
+`GetOrderStatement`, which answer `UNIMPLEMENTED` and are not routed until their changes build them, and the events
+`PayoutChanged`, `SellerBalanceChanged` and `UnmatchedMoneyChanged` (topic `payment.events`). `notification.proto` has their
+codes 150 to 158 and 160 to 163.
+
 Authorization is **not** declared in the proto. Each serving repo enforces scopes
 (`RequireScopes`) on the `Principal` forwarded as `x-principal-*` gRPC metadata
 (ADR-0003, ADR-0006). Consumers are all other units; each generates its own code from `contracts` (ADR-0021).

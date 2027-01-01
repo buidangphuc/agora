@@ -47,6 +47,7 @@ const (
 	UserView         = "user.view"
 	VoucherEdit      = "voucher.edit"
 	VoucherView      = "voucher.view"
+	WalletAdjust     = "wallet.adjust"
 	WalletView       = "wallet.view"
 	XuView           = "xu.view"
 )
@@ -119,6 +120,7 @@ var catalogue = []Permission{
 	{Name: UserView, Area: AreaUser},
 	{Name: VoucherEdit, Area: AreaPromotion, View: VoucherView},
 	{Name: VoucherView, Area: AreaPromotion},
+	{Name: WalletAdjust, Area: AreaFinance, Sensitive: true, View: WalletView},
 	{Name: WalletView, Area: AreaFinance},
 	{Name: XuView, Area: AreaFinance},
 }

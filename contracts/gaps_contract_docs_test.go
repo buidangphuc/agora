@@ -265,8 +265,8 @@ func TestTrustLegalContract_AuditCatalogueCounts26(t *testing.T) {
 			t.Error(p)
 		}
 		c, _ := leadingComment(audit, "message", "WriteAuditEventRequest")
-		if !strings.Contains(c, "Action catalogue (46)") {
-			t.Error("header does not read 'Action catalogue (46)'")
+		if !strings.Contains(c, "Action catalogue (47)") {
+			t.Error("header does not read 'Action catalogue (47)'")
 		}
 	})
 	t.Run("stale_header_is_rejected", func(t *testing.T) {

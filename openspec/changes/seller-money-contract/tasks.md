@@ -2,13 +2,13 @@ Stands on `main` at `0b4efec27`. First of the step: every other change of `desig
 
 ## 1. Contract
 
-- [ ] 1.1 Compare every number of the design, and the blocks of the deltas, with `origin/main` and with the notes of M6 and M7; take the next free migration number
-- [ ] 1.2 Red: `contracts/platform/payment/v1/seller_money_contract_test.go`, `contracts/platform/notification/v1/seller_money_notice_contract_test.go`; the changed shapes in `payout_queue_contract_test.go`, whose words for `ResolvePayout` lose `PAYOUT_NOT_PENDING` and `payment:write`, `monetization_compat_test.go` (16 wallet types) and `contracts/platform/identity/v1/trust_legal_compat_test.go` (25 RPCs) (contract)
-- [ ] 1.3 `payment.proto`, `notification.proto` as in the design; the comment of `ResolvePayout` is written again, without `PAYOUT_NOT_PENDING`; `make proto`; `buf lint`; `buf breaking` without a new exception (contract)
-- [ ] 1.4 The check of taken codes in `money_notice_contract_test.go` becomes a list of blocks (`{1,28}`, `{100,118}`, `{150,163}`), one line for each step; `notice_code_pg_test.go` compares the number of set fields with the descriptor and sets the five new parameters
-- [ ] 1.5 `codesWithoutAWriter` in `contexts/messaging/notification/internal/events/audience_test.go` holds the 13 codes; a code that is written and still listed fails (red first with one code left out)
-- [ ] 1.6 The five RPCs in `internalRPCs` of `edge/gateway/internal/edge/rpc_classification_test.go`
-- [ ] 1.7 Red then green: `wallet.adjust` in `contracts/testdata/staff-permissions.json`, `staffperm/catalogue.go` and `apps/admin/src/domain/staffPermissions.ts`; `payment.wallet_adjust` in `audit-catalogue.json`, `auditx/catalogue.go`, the comment of `audit.proto`, the count in `contracts/gaps_contract_docs_test.go`, `apps/admin/src/features/admin/domain/auditCatalogue.ts`, and in `auditNamesWithoutAWriter` until `wallet-corrections` (contract, unit)
+- [x] 1.1 Compare every number of the design, and the blocks of the deltas, with `origin/main` and with the notes of M6 and M7; take the next free migration number
+- [x] 1.2 Red: `contracts/platform/payment/v1/seller_money_contract_test.go`, `contracts/platform/notification/v1/seller_money_notice_contract_test.go`; the changed shapes in `payout_queue_contract_test.go`, whose words for `ResolvePayout` lose `PAYOUT_NOT_PENDING` and `payment:write`, `monetization_compat_test.go` (16 wallet types) and `contracts/platform/identity/v1/trust_legal_compat_test.go` (25 RPCs) (contract)
+- [x] 1.3 `payment.proto`, `notification.proto` as in the design; the comment of `ResolvePayout` is written again, without `PAYOUT_NOT_PENDING`; `make proto`; `buf lint`; `buf breaking` without a new exception (contract)
+- [x] 1.4 The check of taken codes in `money_notice_contract_test.go` becomes a list of blocks (`{1,28}`, `{100,118}`, `{150,163}`), one line for each step; `notice_code_pg_test.go` compares the number of set fields with the descriptor and sets the five new parameters
+- [x] 1.5 `codesWithoutAWriter` in `contexts/messaging/notification/internal/events/audience_test.go` holds the 13 codes; a code that is written and still listed fails (red first with one code left out)
+- [x] 1.6 The five RPCs in `internalRPCs` of `edge/gateway/internal/edge/rpc_classification_test.go`
+- [x] 1.7 Red then green: `wallet.adjust` in `contracts/testdata/staff-permissions.json`, `staffperm/catalogue.go` and `apps/admin/src/domain/staffPermissions.ts`; `payment.wallet_adjust` in `audit-catalogue.json`, `auditx/catalogue.go`, the comment of `audit.proto`, the count in `contracts/gaps_contract_docs_test.go`, `apps/admin/src/features/admin/domain/auditCatalogue.ts`, and in `auditNamesWithoutAWriter` until `wallet-corrections` (contract, unit)
 - [ ] 1.8 Check of this package: `go test ./contracts/... ./packages/go/pkg/{staffperm,auditx}/... ./edge/gateway/... ./contexts/messaging/notification/...`, `npm run check` of `apps/admin`
 
 ## 2. Words

@@ -24,6 +24,7 @@ const (
 	ActionParcelMove              = "parcel.move"
 	ActionPaymentRefundResolve    = "payment.refund_resolve"
 	ActionPaymentResolvePayout    = "payment.resolve_payout"
+	ActionPaymentWalletAdjust     = "payment.wallet_adjust"
 	ActionReferralRewardResolve   = "referral.reward_resolve"
 	ActionReportResolve           = "report.resolve"
 	ActionReturnAdminStatusUpdate = "return.admin_status_update"
@@ -92,6 +93,7 @@ var actions = []string{
 	ActionParcelMove,
 	ActionPaymentRefundResolve,
 	ActionPaymentResolvePayout,
+	ActionPaymentWalletAdjust,
 	ActionReferralRewardResolve,
 	ActionReportResolve,
 	ActionReturnAdminStatusUpdate,

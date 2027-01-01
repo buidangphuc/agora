@@ -140,6 +140,33 @@ enum NotificationCode {
   NOTIFICATION_CODE_REFUND_PAID_BY_HAND_BUYER = 117;
   // order_id, cancel_reason, xu?.
   NOTIFICATION_CODE_ORDER_CANCELLED_BEFORE_PAYMENT_BUYER = 118;
+  // The notices of the money of a seller and of money that fits no order.
+  // amount.
+  NOTIFICATION_CODE_PAYOUT_APPROVED_SELLER = 150;
+  // amount.
+  NOTIFICATION_CODE_PAYOUT_PAID_SELLER = 151;
+  // amount, payout_failure.
+  NOTIFICATION_CODE_PAYOUT_FAILED_SELLER = 152;
+  // amount, payout_reject_reason.
+  NOTIFICATION_CODE_PAYOUT_REJECTED_SELLER = 153;
+  // order_id, amount.
+  NOTIFICATION_CODE_MONEY_RELEASED_SELLER = 154;
+  // amount, debt_cause, order_id?.
+  NOTIFICATION_CODE_DEBT_OPENED_SELLER = 155;
+  // amount (the peak), adjustment_reason?.
+  NOTIFICATION_CODE_DEBT_CLOSED_SELLER = 156;
+  // amount, adjustment_reason, order_id?.
+  NOTIFICATION_CODE_WALLET_CREDITED_SELLER = 157;
+  // amount (above 0), adjustment_reason, order_id?.
+  NOTIFICATION_CODE_WALLET_DEBITED_SELLER = 158;
+  // amount, unmatched_reason, order_id?.
+  NOTIFICATION_CODE_UNMATCHED_MONEY_BUYER = 160;
+  // amount, payment_method, order_id?.
+  NOTIFICATION_CODE_UNMATCHED_MONEY_ARRIVED_BUYER = 161;
+  // amount, order_id?.
+  NOTIFICATION_CODE_UNMATCHED_MONEY_BY_HAND_BUYER = 162;
+  // amount, order_id?.
+  NOTIFICATION_CODE_UNMATCHED_MONEY_DELAYED_BUYER = 163;
 }
 
 // The values a reader puts into the words of a NotificationCode. None of them is a sentence of the service;
@@ -170,6 +197,11 @@ message NotificationParams {
   optional platform.order.v1.ReturnReason return_reason = 19;
   optional platform.order.v1.ReturnRejectReason reject_reason = 20;
   optional platform.payment.v1.PaymentMethod payment_method = 21;
+  optional platform.payment.v1.PayoutFailure payout_failure = 30;
+  optional platform.payment.v1.PayoutRejectReason payout_reject_reason = 31;
+  optional platform.payment.v1.SellerDebtCause debt_cause = 32;
+  optional platform.payment.v1.AdjustmentReason adjustment_reason = 33;
+  optional platform.payment.v1.UnmatchedMoneyReason unmatched_reason = 34;
 }
 
 message Notification {
