@@ -516,6 +516,18 @@ describe("ReturnRequestModal", () => {
     expect(await violations(document.body)).toEqual([]);
   });
 
+  it.each(["a rejected claim", "a goodwill refund"])(
+    "offers both kinds after %s",
+    async () => {
+      render(tree(["r1"]));
+      await setupUser().click(opener());
+      await loaded();
+      expect(goodsChoice()).toBeEnabled();
+      expect(moneyChoice()).toBeEnabled();
+      expect(dialog()).not.toHaveTextContent(BLOCKED_TEXT);
+    },
+  );
+
   it("every line can be reached and told apart", async () => {
     window.innerWidth = 375;
     const lines = Array.from({ length: 20 }, (_, i) =>
@@ -571,14 +583,95 @@ describe("ReturnRequestModal", () => {
     );
     await user.click(opener());
     await loaded();
-    expect(count()).toHaveValue("0");
-    await user.selectOptions(reason(), "DEFECTIVE");
-    await user.click(plus());
-    await user.click(plus());
+    expect(count()).toHaveValue("2");
+    expect(reason()).toHaveValue("DEFECTIVE");
+    expect(note()).toHaveValue("thêm");
+    expect(dialog()).toHaveTextContent(UNKNOWN_TEXT);
     await quoted();
     await user.click(submit());
     await waitFor(() => expect(calls()).toHaveLength(4));
     expect(keys()[3]).toBe(keys()[2]);
+  });
+
+  it("a lost request that is already counted can be sent again", async () => {
+    vi.mocked(quoteUndoAction).mockImplementation(async (ask) => {
+      if (ask.ask !== "newReturn") return ok();
+      const { claim } = ask;
+      const over =
+        claim.kind === "GOODS"
+          ? claim.lines.some((l) => l.quantity > (world.left[l.orderItemId] ?? 0))
+          : claim.amount > world.claimLimit;
+      return over ? { status: "refused", error: "đã giữ hết" } : priced(ask);
+    });
+    const arrive = (next: Partial<World>) => async () => {
+      world = { ...world, ...next };
+      throw new Error("offline");
+    };
+    const reopen = async (user: ReturnType<typeof setupUser>) => {
+      await user.click(
+        within(dialog())
+          .getAllByRole("button", { name: "Đóng" })
+          .at(-1) as Element,
+      );
+      await user.click(opener());
+    };
+    const repeat = async (user: ReturnType<typeof setupUser>, n: number) => {
+      await waitFor(() => expect(submit()).toBeEnabled());
+      expect(dialog()).toHaveTextContent(UNKNOWN_TEXT);
+      await user.click(submit());
+      await waitFor(() => expect(calls()).toHaveLength(n));
+      expect(calls()[n - 1]?.[1]).toEqual(calls()[n - 2]?.[1]);
+      expect(keys()[n - 1]).toBe(keys()[n - 2]);
+    };
+
+    world.left = { i1: 1, i2: 0 };
+    vi.mocked(createReturnRequestAction).mockImplementationOnce(
+      arrive({ left: { i1: 0, i2: 0 } }),
+    );
+    const { user, unmount } = await open();
+    await loaded();
+    await user.selectOptions(reason(), "DEFECTIVE");
+    await quoted();
+    await user.click(submit());
+    await waitFor(() => expect(dialog()).toHaveTextContent(UNKNOWN_TEXT));
+    await reopen(user);
+    await waitFor(() => expect(dialog()).toHaveTextContent("đã giữ hết"));
+    await repeat(user, 2);
+    unmount();
+
+    world = { left: { i1: 2, i2: 2 }, claimLimit: 397000, goodsBlocked: false };
+    vi.mocked(createReturnRequestAction).mockImplementationOnce(
+      arrive({ claimLimit: 0 }),
+    );
+    const second = await open();
+    await loaded();
+    await second.user.click(moneyChoice());
+    await second.user.selectOptions(reason(), "NOT_RECEIVED");
+    await second.user.type(amount(), "397000");
+    await quoted();
+    await second.user.click(submit());
+    await waitFor(() => expect(dialog()).toHaveTextContent(UNKNOWN_TEXT));
+    await reopen(second.user);
+    await waitFor(() =>
+      expect(dialog()).toHaveTextContent("Không còn tiền hàng nào có thể hoàn."),
+    );
+    await repeat(second.user, 4);
+  });
+
+  it("a later answer chooses no unit by itself", async () => {
+    world.left = { i1: 1, i2: 1 };
+    vi.mocked(createReturnRequestAction).mockImplementation(async () => {
+      world.left = { i1: 0, i2: 1 };
+      return { ok: false, error: "đã có người giữ" };
+    });
+    const { user } = await open();
+    await fill(user);
+    await user.click(submit());
+    await waitFor(() => expect(leftAsks()).toHaveLength(2));
+    await waitFor(() =>
+      expect(count()).toHaveAttribute("aria-invalid", "true"),
+    );
+    expect(count("Áo thun (Xanh)")).toHaveValue("0");
   });
 
   it("a request that arrived is not sent again", async () => {
