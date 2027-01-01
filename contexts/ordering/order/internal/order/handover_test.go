@@ -54,7 +54,7 @@ func newCartOfOne(t *testing.T, change func(*listingv1.Listing)) cartOfOneRig {
 	sagas := fake.NewInMemorySagaRepository()
 	sagas.BindOrders(r.orders)
 	r.sagas = &recordingSagaRepo{SagaRepository: sagas}
-	r.svc = newSvc(t, r.orders, cart, nil, nil, r.domain, &pvAddr{addrs: []*identityv1.Address{pvOther()}}, slog.New(slog.DiscardHandler),
+	r.svc = newSvc(t, r.orders, cart, nil, r.domain, &pvAddr{addrs: []*identityv1.Address{pvOther()}}, slog.New(slog.DiscardHandler),
 		order.WithSagaRepository(r.sagas),
 		order.WithOrderPlacer(fake.NewInMemoryOrderPlacer(r.orders, sagas)),
 		order.WithPromotionClient(r.promo))
@@ -111,15 +111,14 @@ func TestAPreviewWithoutAnOriginStillAnswers(t *testing.T) {
 type handOverRig struct {
 	svc    *order.OrderService
 	orders *store.PostgresOrderRepository
-	ships  *store.PostgresShipmentRepository
 	pg     *pgOutbox
 }
 
 func newHandOverRig(t *testing.T, domain upstream.DomainClient, opts ...order.OrderServiceOption) handOverRig {
 	t.Helper()
 	pg := newPGOutbox(t.Context(), t)
-	r := handOverRig{orders: pg.orders(store.WithShippedOutbox(events.BuildShippedOutboxRow)), ships: pg.shipments(), pg: pg}
-	r.svc = newSvc(t, r.orders, nil, nil, r.ships, domain, nil, slog.New(slog.DiscardHandler), opts...)
+	r := handOverRig{orders: pg.orders(store.WithShippedOutbox(events.BuildShippedOutboxRow)), pg: pg}
+	r.svc = newSvc(t, r.orders, nil, nil, domain, nil, slog.New(slog.DiscardHandler), opts...)
 	return r
 }
 
@@ -190,7 +189,7 @@ func TestEveryHandOverMakesOneCode(t *testing.T) {
 	r := newHandOverRig(t, nil)
 	r.add(t, sendable(store.Order{ID: "ord_shipment"}))
 	r.add(t, sendable(store.Order{ID: "ord_status"}))
-	if _, err := r.svc.CreateShipment(ctx, "ord_shipment"); err != nil {
+	if _, err := r.svc.UpdateOrderStatus(ctx, "ord_shipment", order.ActorSeller, store.OrderStatusShipped); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := r.svc.UpdateOrderStatus(ctx, "ord_status", order.ActorSeller, store.OrderStatusShipped); err != nil {
@@ -202,30 +201,22 @@ func TestEveryHandOverMakesOneCode(t *testing.T) {
 		if !form.MatchString(code) || !luhnValid(code[2:]) {
 			t.Fatalf("%s: code %q", id, code)
 		}
-		sh, err := r.ships.GetShipmentByOrderID(ctx, id)
-		if err != nil || sh.TrackingCode != code {
-			t.Fatalf("%s: shipment %v %+v, want code %s", id, err, sh, code)
-		}
 		if ev := r.shipped(t, id); len(ev) != 1 || ev[0].GetTrackingCode() != code {
 			t.Fatalf("%s: events %v, want one with code %s", id, ev, code)
 		}
 	}
 }
 
-func TestAHandOverHasNoCarrierAndNoCheckpoint(t *testing.T) {
+func TestAHandOverWritesOneEventWithTheCode(t *testing.T) {
 	ctx := context.Background()
 	r := newHandOverRig(t, nil)
 	r.add(t, sendable(store.Order{ID: "ord_s"}))
-	created, err := r.svc.CreateShipment(ctx, "ord_s")
+	shipped, err := r.svc.UpdateOrderStatus(ctx, "ord_s", order.ActorSeller, store.OrderStatusShipped)
 	if err != nil {
 		t.Fatal(err)
 	}
-	sh, err := r.ships.GetShipmentByOrderID(ctx, "ord_s")
-	if err != nil || created.Carrier != "" || sh.Carrier != "" || len(sh.Checkpoints) != 0 {
-		t.Fatalf("shipment %v %+v", err, sh)
-	}
-	if ev := r.shipped(t, "ord_s"); len(ev) != 1 || ev[0].GetCarrier() != "" {
-		t.Fatalf("events %v", ev)
+	if ev := r.shipped(t, "ord_s"); len(ev) != 1 || ev[0].GetTrackingCode() != shipped.TrackingNumber || shipped.TrackingNumber == "" {
+		t.Fatalf("events %v, want one with code %q", ev, shipped.TrackingNumber)
 	}
 }
 
@@ -235,19 +226,13 @@ func TestATakenCodeIsMadeAgain(t *testing.T) {
 		"orders_tracking_number_key": func(t *testing.T, r handOverRig) {
 			r.add(t, sendable(store.Order{ID: "ord_other", TrackingNumber: taken}))
 		},
-		"shipments_tracking_code_key": func(t *testing.T, r handOverRig) {
-			r.add(t, sendable(store.Order{ID: "ord_other"}))
-			if _, err := r.ships.CreateShipment(context.Background(), store.Shipment{OrderID: "ord_other", TrackingCode: taken}); err != nil {
-				t.Fatal(err)
-			}
-		},
 	} {
 		t.Run(constraint, func(t *testing.T) {
 			next, calls := codesInTurn(taken, taken, free)
 			r := newHandOverRig(t, nil, next)
 			occupy(t, r)
 			r.add(t, sendable(store.Order{ID: "ord_s"}))
-			if _, err := r.svc.CreateShipment(context.Background(), "ord_s"); err != nil {
+			if _, err := r.svc.UpdateOrderStatus(context.Background(), "ord_s", order.ActorSeller, store.OrderStatusShipped); err != nil {
 				t.Fatal(err)
 			}
 			if *calls != 3 {
@@ -256,12 +241,8 @@ func TestATakenCodeIsMadeAgain(t *testing.T) {
 			if got := r.order(t, "ord_s").TrackingNumber; got != free {
 				t.Fatalf("code %q, want %s", got, free)
 			}
-			var shipments int
-			if err := r.pg.pool.QueryRow(t.Context(), `SELECT count(*) FROM shipments WHERE order_id = 'ord_s'`).Scan(&shipments); err != nil {
-				t.Fatal(err)
-			}
-			if shipments != 1 || len(r.shipped(t, "ord_s")) != 1 {
-				t.Fatalf("%d shipments and %d events, want one each", shipments, len(r.shipped(t, "ord_s")))
+			if len(r.shipped(t, "ord_s")) != 1 {
+				t.Fatalf("%d events, want one", len(r.shipped(t, "ord_s")))
 			}
 		})
 	}
@@ -274,7 +255,7 @@ func TestFiveTakenCodesGiveUp(t *testing.T) {
 	r.add(t, sendable(store.Order{ID: "ord_other", TrackingNumber: taken}))
 	r.add(t, sendable(store.Order{ID: "ord_s"}))
 
-	_, err := r.svc.CreateShipment(context.Background(), "ord_s")
+	_, err := r.svc.UpdateOrderStatus(context.Background(), "ord_s", order.ActorSeller, store.OrderStatusShipped)
 
 	if err == nil || errors.Is(err, store.ErrDuplicateTrackingCode) || !strings.Contains(err.Error(), "no free parcel code after 5 tries") {
 		t.Fatalf("err = %v", err)
@@ -285,9 +266,6 @@ func TestFiveTakenCodesGiveUp(t *testing.T) {
 	if o := r.order(t, "ord_s"); o.Status != store.OrderStatusPaid || o.TrackingNumber != "" {
 		t.Fatalf("order %+v", o)
 	}
-	if _, err := r.ships.GetShipmentByOrderID(context.Background(), "ord_s"); !errors.Is(err, store.ErrShipmentNotFound) {
-		t.Fatalf("shipment: %v", err)
-	}
 	if ev := r.shipped(t, "ord_s"); len(ev) != 0 {
 		t.Fatalf("events %v", ev)
 	}
@@ -295,9 +273,9 @@ func TestFiveTakenCodesGiveUp(t *testing.T) {
 
 type conflictingShipper struct{ calls int }
 
-func (c *conflictingShipper) ShipOrder(context.Context, string, []store.OrderStatus, store.Shipment) (store.Order, store.Shipment, error) {
+func (c *conflictingShipper) ShipOrder(context.Context, string, []store.OrderStatus, store.Shipment) (store.Order, error) {
 	c.calls++
-	return store.Order{}, store.Shipment{}, store.ErrStatusConflict
+	return store.Order{}, store.ErrStatusConflict
 }
 
 func TestALostClaimIsNotRepeated(t *testing.T) {
@@ -306,8 +284,8 @@ func TestALostClaimIsNotRepeated(t *testing.T) {
 		t.Fatal(err)
 	}
 	shipper := &conflictingShipper{}
-	svc := newSvc(t, orders, nil, nil, nil, nil, nil, nil, order.WithOrderShipper(shipper))
-	if _, err := svc.CreateShipment(context.Background(), "ord_s"); !errors.Is(err, order.ErrInvalidStatus) {
+	svc := newSvc(t, orders, nil, nil, nil, nil, nil, order.WithOrderShipper(shipper))
+	if _, err := svc.UpdateOrderStatus(context.Background(), "ord_s", order.ActorSeller, store.OrderStatusShipped); !errors.Is(err, order.ErrInvalidStatus) {
 		t.Fatalf("err = %v, want ErrInvalidStatus", err)
 	}
 	if shipper.calls != 1 {
@@ -355,7 +333,7 @@ func TestTheOriginIsReadOnceFromListing(t *testing.T) {
 	r.add(t, store.Order{ID: "ord_s", ShippingAddress: store.Address{Province: 2}, Items: []store.OrderItem{{ListingID: "lst_1", Quantity: 1}}})
 	staff := sdkauth.WithPrincipal(context.Background(), sdkauth.Principal{ID: "staff_1", Type: sdkauth.TypeUser, Scopes: []string{"order.edit"}})
 
-	if _, err := r.svc.CreateShipment(staff, "ord_s"); err != nil {
+	if _, err := r.svc.UpdateOrderStatus(staff, "ord_s", order.ActorSeller, store.OrderStatusShipped); err != nil {
 		t.Fatal(err)
 	}
 
@@ -395,18 +373,14 @@ func unsentOrder() store.Order {
 
 func shipUnsent(t *testing.T, domain *answeringDomain, o store.Order) error {
 	t.Helper()
-	ships := fake.NewInMemoryShipmentRepository()
-	orders := fake.NewInMemoryOrderRepositoryWith(ships)
+	orders := fake.NewInMemoryOrderRepository()
 	if _, err := orders.CreateOrder(context.Background(), o); err != nil {
 		t.Fatal(err)
 	}
-	svc := newSvc(t, orders, nil, nil, ships, domain, nil, slog.New(slog.DiscardHandler))
-	_, err := svc.CreateShipment(context.Background(), o.ID)
+	svc := newSvc(t, orders, nil, nil, domain, nil, slog.New(slog.DiscardHandler))
+	_, err := svc.UpdateOrderStatus(context.Background(), o.ID, order.ActorSeller, store.OrderStatusShipped)
 	if got, gerr := orders.GetOrder(context.Background(), o.ID); gerr != nil || got.Status != o.Status || got.TrackingNumber != "" {
 		t.Fatalf("the order changed: %v %+v", gerr, got)
-	}
-	if _, serr := ships.GetShipmentByOrderID(context.Background(), o.ID); !errors.Is(serr, store.ErrShipmentNotFound) {
-		t.Fatalf("a shipment exists: %v", serr)
 	}
 	return err
 }

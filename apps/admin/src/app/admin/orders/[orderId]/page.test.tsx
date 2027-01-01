@@ -14,6 +14,8 @@ import {
   Order,
   OrderStatus,
   OrderUndo,
+  SagaStepKind,
+  SagaStepStatus,
   UndoAction,
   UndoBearer,
   UndoKind,
@@ -397,6 +399,24 @@ describe("the page of one order", () => {
     await open();
     expect(screen.queryByRole("heading", { name: "Vận chuyển" })).toBeNull();
     expect(screen.queryByText("Chưa có vận đơn.")).toBeNull();
+  });
+
+  it("shows an unknown step of an order as unknown", async () => {
+    vi.mocked(getOrderSaga).mockResolvedValue({
+      status: "ok",
+      steps: [
+        {
+          kind: 99 as SagaStepKind,
+          status: 99 as SagaStepStatus,
+          at: "",
+          detail: "",
+        },
+      ],
+    });
+    await open();
+    expect(
+      screen.getByText("Bước không xác định · Không xác định"),
+    ).toBeInTheDocument();
   });
 
   it("reads Đã giao after delivery", async () => {

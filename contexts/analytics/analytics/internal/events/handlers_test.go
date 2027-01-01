@@ -57,8 +57,9 @@ func (w *hCounterWriter) RecordDecodeFailures(_ context.Context, _ time.Time, n 
 }
 
 type hListingWriter struct {
-	rows []*warehouse.ListingSellerRecord
-	err  error
+	rows  []*warehouse.ListingSellerRecord
+	stock []*warehouse.StockFactRecord
+	err   error
 }
 
 func (w *hListingWriter) UpsertListingSellers(_ context.Context, b []*warehouse.ListingSellerRecord) error {
@@ -66,6 +67,14 @@ func (w *hListingWriter) UpsertListingSellers(_ context.Context, b []*warehouse.
 		return w.err
 	}
 	w.rows = append(w.rows, b...)
+	return nil
+}
+
+func (w *hListingWriter) WriteStockFacts(_ context.Context, b []*warehouse.StockFactRecord) error {
+	if w.err != nil {
+		return w.err
+	}
+	w.stock = append(w.stock, b...)
 	return nil
 }
 

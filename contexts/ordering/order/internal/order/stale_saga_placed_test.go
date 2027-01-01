@@ -25,7 +25,7 @@ func newStaleSagaRig(t *testing.T) *staleSagaRig {
 		domain: upstreamtest.NewDomain(map[string]int32{"lst_1": 10}),
 		sagas:  newFaultySagas(), promo: newMsPromo(nil), flash: &holdFake{},
 	}
-	r.svc = newSvc(t, fake.NewInMemoryOrderRepository(), nil, nil, nil, r.domain, nil, nil,
+	r.svc = newSvc(t, fake.NewInMemoryOrderRepository(), nil, nil, r.domain, nil, nil,
 		order.WithSagaRepository(r.sagas), order.WithPromotionClient(r.promo), order.WithOrderFlashSaleClient(r.flash),
 		order.WithReservationTTL(testTTL), order.WithReleaseRetry(time.Second, 1, time.Millisecond))
 	return r

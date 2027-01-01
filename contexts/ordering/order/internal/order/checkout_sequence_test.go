@@ -341,7 +341,7 @@ func (c sequenceCase) run(t *testing.T, mode string, failAt int) sequenceRun {
 		logs = io.Discard
 	}
 	logger := slog.New(slog.NewJSONHandler(logs, nil))
-	svc := newSvc(t, tapedOrders{orders, tp}, tapedCart{cart, tp}, nil, nil, tapedDomain{domain, tp},
+	svc := newSvc(t, tapedOrders{orders, tp}, tapedCart{cart, tp}, nil, tapedDomain{domain, tp},
 		tapedAddresses{&pvAddr{addrs: []*identityv1.Address{pvHome()}}, tp}, logger,
 		order.WithSagaRepository(tapedSagas{recorded, tp}),
 		order.WithOrderPlacer(tapedPlacer{fake.NewInMemoryOrderPlacer(orders, sagas), tp, orders, c.placement}),

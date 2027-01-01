@@ -1270,7 +1270,7 @@
     {
       "name": "Timeline",
       "kind": "component",
-      "purpose": "Vertical event history (shipment checkpoints, order steps) with a toned dot per event; the latest event carries `aria-current=\"step\"`.",
+      "purpose": "Vertical event history (moves of a parcel, order steps) with a toned dot per event; the latest event carries `aria-current=\"step\"`.",
       "client": false,
       "platforms": [
         "web",

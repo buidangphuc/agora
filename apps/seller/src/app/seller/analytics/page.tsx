@@ -13,7 +13,9 @@ import {
   getDemandForecast,
   getRevenueBreakdown,
   getSellerFunnel,
+  getStockReport,
 } from "@/lib/gateway/analytics";
+import { type ViewListing, getListings } from "@/lib/gateway/listings";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
 import { Tabs } from "@fe-platform/ui/adapters/Tabs";
 
@@ -33,11 +35,29 @@ export default async function SellerAnalyticsPage(props: {
   if (!hasScope("listing.write")) return null;
 
   const range = parseRange(searchParams.range);
-  const [funnel, revenue, scoped] = await Promise.allSettled([
-    getSellerFunnel(me.id, { throwOnError: true }),
-    getRevenueBreakdown(me.id, { throwOnError: true }),
-    getRevenueBreakdown(me.id, { throwOnError: true, ...rangeWindow(range) }),
-  ]);
+  const [funnel, revenue, scoped, stockReport, unsoldReport] =
+    await Promise.allSettled([
+      getSellerFunnel(me.id, { throwOnError: true }),
+      getRevenueBreakdown(me.id, { throwOnError: true }),
+      getRevenueBreakdown(me.id, { throwOnError: true, ...rangeWindow(range) }),
+      getStockReport(me.id),
+      getStockReport(me.id, "unsold"),
+    ]);
+
+  const stockRows =
+    stockReport.status === "fulfilled" ? stockReport.value.rows : [];
+  const unsoldRows =
+    unsoldReport.status === "fulfilled" ? unsoldReport.value.rows : null;
+  const namedRows =
+    stockReport.status === "fulfilled"
+      ? [...stockRows, ...(unsoldRows ?? [])]
+      : [];
+  const pendingNames =
+    namedRows.length > 0
+      ? getListings(new Set(namedRows.map((r) => r.listingId))).catch(
+          () => new Map<string, ViewListing>(),
+        )
+      : new Map<string, ViewListing>();
 
   let forecastItems: ForecastItem[] | null = null;
   if (scoped.status === "fulfilled") {
@@ -54,6 +74,25 @@ export default async function SellerAnalyticsPage(props: {
       result: results[i],
     }));
   }
+
+  const names = await pendingNames;
+  const named = (r: (typeof stockRows)[number]) => {
+    const listing = names.get(r.listingId);
+    return {
+      ...r,
+      title: listing?.title ?? r.listingId,
+      variantName:
+        listing?.variants.find((v) => v.id === r.variantId)?.name ?? "",
+    };
+  };
+  const stock =
+    stockReport.status === "fulfilled"
+      ? {
+          ...stockReport.value,
+          items: stockRows.map(named),
+          unsold: unsoldRows?.map(named) ?? null,
+        }
+      : null;
 
   return (
     <>
@@ -72,6 +111,7 @@ export default async function SellerAnalyticsPage(props: {
         range={range}
         retryHref={href(range)}
         forecastItems={forecastItems}
+        stock={stock}
       />
     </>
   );

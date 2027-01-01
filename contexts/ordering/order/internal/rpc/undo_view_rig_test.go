@@ -33,7 +33,7 @@ func newUndoViewRig(t *testing.T) *undoViewRig {
 		store.WithUndoRepeatOutbox(events.BuildUndoMoneyRepeatedOutboxRow))
 	r.returns = r.outbox.returns(store.WithReturnUndoOutbox(events.BuildUndoDecidedOutboxRow),
 		store.WithReturnAutoApproveAfter(time.Hour), store.WithReturnAutoRefundAfter(time.Hour))
-	r.h = newHandler(t, newSvc(t, r.orders, nil, r.returns, nil, nil, nil, nil), nil, nil, withAudit(r.audit))
+	r.h = newHandler(t, newSvc(t, r.orders, nil, r.returns, nil, nil, nil), nil, nil, withAudit(r.audit))
 	return r
 }
 

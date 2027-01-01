@@ -16,8 +16,6 @@ import {
   OrderReturn,
   OrderStatus,
   ReturnStatus,
-  Shipment,
-  ShipmentStatus,
 } from "../generated/platform/order/v1/order_pb";
 import {
   PaymentStatus,
@@ -26,7 +24,7 @@ import {
 import { mapDispute } from "./disputes";
 import { labelOf } from "./labels";
 import { mapListing } from "./listings";
-import { mapOrder, mapReturn, mapShipment } from "./orders";
+import { mapOrder, mapReturn } from "./orders";
 import { mapTransaction } from "./payment";
 import { mapReport } from "./reports";
 
@@ -39,7 +37,11 @@ interface Screen {
 const screens: Record<string, Screen> = {
   order: {
     type: proto3.getEnumType(OrderStatus),
-    show: (status) => mapOrder(new Order({ status })).statusText,
+    show: (status) =>
+      labelOf(
+        "orderStatus",
+        OrderStatus[mapOrder(new Order({ status })).status],
+      ),
     texts: {
       PENDING: "Chờ xử lý",
       PAID: "Đã thanh toán",
@@ -48,20 +50,13 @@ const screens: Record<string, Screen> = {
       CANCELLED: "Đã hủy",
     },
   },
-  shipment: {
-    type: proto3.getEnumType(ShipmentStatus),
-    show: (status) => mapShipment(new Shipment({ status })).statusText,
-    texts: {
-      PENDING: "Chờ lấy hàng",
-      PICKED_UP: "Đã lấy hàng",
-      IN_TRANSIT: "Đang vận chuyển",
-      DELIVERED: "Đã giao hàng",
-      FAILED: "Giao hàng thất bại",
-    },
-  },
   return: {
     type: proto3.getEnumType(ReturnStatus),
-    show: (status) => mapReturn(new OrderReturn({ status })).statusText,
+    show: (status) =>
+      labelOf(
+        "returnStatus",
+        ReturnStatus[mapReturn(new OrderReturn({ status })).status],
+      ),
     texts: {
       PENDING: "Chờ duyệt",
       APPROVED: "Đã duyệt",
@@ -73,7 +68,12 @@ const screens: Record<string, Screen> = {
   payment: {
     type: proto3.getEnumType(PaymentStatus),
     show: (status) =>
-      mapTransaction(new PaymentTransaction({ status })).statusText,
+      labelOf(
+        "paymentStatus",
+        PaymentStatus[
+          mapTransaction(new PaymentTransaction({ status })).status
+        ],
+      ),
     texts: {
       PENDING: "Chờ thanh toán",
       PAID: "Đã thanh toán",
@@ -124,7 +124,7 @@ describe.each(Object.entries(screens))("%s status", (_name, screen) => {
   });
 });
 
-it.each(["order", "shipment", "return", "payment", "dispute", "report"])(
+it.each(["order", "return", "payment", "dispute", "report"])(
   "%s: a status that this build does not know is not shown as a normal one",
   (name) => {
     const { show, texts } = screens[name];

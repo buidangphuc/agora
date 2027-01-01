@@ -65,7 +65,7 @@ func newTagRig(t *testing.T) *tagRig {
 			getErr: map[string]error{},
 		},
 	}
-	r.svc = newSvc(t, r.orders, r.cart, nil, nil, r.domain, nil, nil)
+	r.svc = newSvc(t, r.orders, r.cart, nil, r.domain, nil, nil)
 	r.tag(t, "ab", "a", "b")
 	return r
 }

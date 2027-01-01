@@ -70,7 +70,7 @@ func TestReserveNotReservableIsADecline(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	svc := newSvc(t, orders, carts, nil, nil, dialListing(t, listing), nil, nil, order.WithSagaRepository(sagas))
+	svc := newSvc(t, orders, carts, nil, dialListing(t, listing), nil, nil, order.WithSagaRepository(sagas))
 	h := newHandler(t, svc, &fakeAddrClient{addrs: []*identityv1.Address{addrA()}}, nil)
 
 	_, err := h.CreateOrder(incomingPrincipalCtx("buyer_1", "buyer"), &orderv1.CreateOrderRequest{})

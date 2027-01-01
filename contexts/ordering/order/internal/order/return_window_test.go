@@ -35,7 +35,7 @@ func newReturnRig(t *testing.T) *returnRig {
 	r.returns = r.outbox.returns(
 		store.WithReturnUndoOutbox(events.BuildUndoDecidedOutboxRow),
 		store.WithReturnChangedOutbox(events.BuildReturnChangedOutboxRow))
-	r.svc = newSvc(t, r.orders, nil, r.returns, nil, nil, nil, nil,
+	r.svc = newSvc(t, r.orders, nil, r.returns, nil, nil, nil,
 		order.WithClock(func() time.Time { return r.now }))
 	return r
 }

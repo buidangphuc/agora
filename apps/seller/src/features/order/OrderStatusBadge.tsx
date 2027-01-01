@@ -12,7 +12,6 @@ const orderTone: Partial<Record<OrderStatus, TagColor>> = {
 
 export interface OrderStatusBadgeProps {
   status: OrderStatus;
-  /** The status text from the view model (`statusText`). */
   label: string;
   "data-testid"?: string;
 }

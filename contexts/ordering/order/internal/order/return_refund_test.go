@@ -23,7 +23,7 @@ func newReturnEnv(t *testing.T) returnEnv {
 	outbox := newPGOutbox(t.Context(), t)
 	orders := outbox.orders()
 	returns := outbox.returns(store.WithReturnUndoOutbox(events.BuildUndoDecidedOutboxRow))
-	return returnEnv{svc: newSvc(t, orders, nil, returns, nil, nil, nil, nil), orders: orders, outbox: outbox}
+	return returnEnv{svc: newSvc(t, orders, nil, returns, nil, nil, nil), orders: orders, outbox: outbox}
 }
 
 // paidOrder is an order paid online (Pending -> Paid records paid_at) and shipped.

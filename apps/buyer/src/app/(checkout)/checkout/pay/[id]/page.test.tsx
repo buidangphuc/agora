@@ -60,7 +60,6 @@ function order(status: OrderStatus, extra: Partial<ViewOrder> = {}): ViewOrder {
     xuAmount: 0,
     orderValue: 330000,
     paymentMethod: PaymentMethod.MOCK_MOMO,
-    paymentMethodText: "Ví điện tử (Demo)",
     paymentDueAt: FUTURE,
     cancelReason: CancelReason.UNSPECIFIED,
     ...extra,
@@ -87,7 +86,6 @@ function tx(status: PaymentStatus): ViewPaymentTransaction {
     amount: 330000,
     currency: "VND",
     method: PaymentMethod.MOCK_MOMO,
-    methodText: "Ví điện tử (Demo)",
     status,
   } as ViewPaymentTransaction;
 }
@@ -190,7 +188,6 @@ describe("/checkout/pay/[id]", () => {
     vi.mocked(getOrder).mockResolvedValue(
       order(OrderStatus.PENDING, {
         paymentMethod: PaymentMethod.COD,
-        paymentMethodText: "Thanh toán khi nhận hàng (COD)",
       }),
     );
     await outcome();

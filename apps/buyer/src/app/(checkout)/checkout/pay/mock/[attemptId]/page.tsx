@@ -1,3 +1,4 @@
+import { getPaymentMethodText } from "@fe-platform/contract/views/payment";
 import { notFound, redirect } from "next/navigation";
 
 import { PaymentSimulator } from "@/features/payment/PaymentSimulator";
@@ -49,7 +50,7 @@ export default async function MockProviderPage({
               {
                 key: "method",
                 label: "Phương thức",
-                children: attempt.methodText,
+                children: getPaymentMethodText(attempt.method),
               },
             ]}
           />

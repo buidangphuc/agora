@@ -12,6 +12,7 @@ import {
   PaymentStatus,
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { buyerCancelNote } from "@fe-platform/contract/views/cancelReasons";
+import { getPaymentMethodText } from "@fe-platform/contract/views/payment";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import {
@@ -171,7 +172,7 @@ export default async function PayPage(props: {
               {
                 key: "method",
                 label: "Phương thức",
-                children: order.paymentMethodText,
+                children: getPaymentMethodText(order.paymentMethod),
               },
             ]}
           />

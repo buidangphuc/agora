@@ -84,9 +84,12 @@ describe("the payment calls of the admin app", () => {
     });
     const found = await getPayment("payment", "p-1");
     expect(
-      found.status === "ok"
-        ? found.payment.refunds.map((r) => r.sourceText)
-        : [],
-    ).toEqual(["Hoàn tiền thiện chí", "Trả hàng", "Hủy đơn", "Chưa xác định"]);
+      found.status === "ok" ? found.payment.refunds.map((r) => r.source) : [],
+    ).toEqual([
+      PaymentRefundSource.SELLER_OR_ADMIN,
+      PaymentRefundSource.RETURN,
+      PaymentRefundSource.ORDER_CANCEL,
+      PaymentRefundSource.UNSPECIFIED,
+    ]);
   });
 });

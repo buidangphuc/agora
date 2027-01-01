@@ -60,7 +60,7 @@ func newParcelRig(t *testing.T) parcelRig {
 		store.WithClosedClaimOutbox(events.BuildReturnChangedOutboxRow),
 		store.WithAutoCompleteAfter(rcAutoComplete))
 	r := &xuRig{banRig: ban, bank: newXuBank(0)}
-	r.svc = newSvc(t, r.orders, nil, r.returns, r.pg.shipments(), r.domain, nil, nil,
+	r.svc = newSvc(t, r.orders, nil, r.returns, r.domain, nil, nil,
 		order.WithSagaRepository(r.sagas), order.WithOrderFlashSaleClient(r.flash), order.WithPromotionClient(r.promo), order.WithXuClient(r.bank),
 		order.WithReleaseRetry(time.Second, 1, time.Millisecond))
 	return parcelRig{r}

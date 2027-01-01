@@ -37,6 +37,7 @@
     "listing_id": "VARCHAR",
     "occurred_at": "TIMESTAMP",
     "order_id": "VARCHAR",
+    "ordered_at": "TIMESTAMP",
     "quantity": "INTEGER",
     "recorded_at": "TIMESTAMP",
     "seller_id": "VARCHAR",

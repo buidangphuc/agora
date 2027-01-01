@@ -264,8 +264,8 @@ func TestTrustLegal_GetUserObligationsExistsWithFixedMessages(t *testing.T) {
 	tcRPCs(t, fd, "OrderService", tlRPCMap(
 		"CreateOrder", "GetOrder", "ListBuyerOrders", "ListSellerOrders", "UpdateOrderStatus", "CancelOrder",
 		"ConfirmReceipt", "CalculateShippingFee", "PreviewCheckout", "GetSagaState", "ForceFailSaga",
-		"CreateReturnRequest", "GetReturnRequest", "CreateShipment",
-		"GetShipmentTracking", "HasCompletedOrder", "GetUserObligations", "ListOrderMoney",
+		"CreateReturnRequest", "GetReturnRequest",
+		"HasCompletedOrder", "GetUserObligations", "ListOrderMoney",
 		"ListSellerCodFlags", "ResolveSellerCodFlag", "ListOrdersForStaff", "ListReturnsForStaff",
 		"DecideReturn", "ReportCashPaid", "ConfirmCashReceived", "CloseCashClaim", "CreateGoodwillRefund", "RetryUndoBooking", "GetDeliveryDetails", "ListOrderUndos", "QuoteUndo", "ListUndoWork"))
 	tcShape(t, fd, "GetUserObligationsRequest", map[string]string{"user_id": "1 string"})

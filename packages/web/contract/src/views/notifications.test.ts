@@ -450,7 +450,6 @@ describe("noticeText", () => {
       listingTitle: "Áo",
       senderName: "an",
       trackingCode: "CC1",
-      carrierName: "Chuồn Chuồn",
       amount: 5n,
       previousAmount: 6n,
       xu: 7n,

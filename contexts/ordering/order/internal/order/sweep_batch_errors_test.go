@@ -32,7 +32,7 @@ func newBatchRig(t *testing.T, shape func(*store.Order, time.Time)) *batchRig {
 		domain: upstreamtest.NewDomain(map[string]int32{"lst_1": 3}),
 		logs:   &syncBuf{}, now: time.Now().Add(time.Hour),
 	}
-	r.svc = newSvc(t, r.orders, nil, r.returns, nil, r.domain, nil,
+	r.svc = newSvc(t, r.orders, nil, r.returns, r.domain, nil,
 		slog.New(slog.NewTextHandler(r.logs, nil)),
 		order.WithSagaRepository(sagas),
 		order.WithReleaseRetry(time.Second, 2, time.Millisecond))

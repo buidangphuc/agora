@@ -43,6 +43,7 @@ design is wrong or a simpler way exists, keep the owner decisions, do the right 
 - Start no compose stack and no image build. Remove only the containers that you started.
 - Go tests with real stores: `make check UNIT=<unit>`, which fails when one is skipped. A skipped store test proves nothing.
 - After a `.proto` edit run `make proto`.
+- Run the tests of `contracts` with `go test -count=1`: they read the `.proto` files at run time, and the Go cache answers green after an edit, also of a comment.
 - Keep logs and scratch files in a directory from `mktemp -d`. Put greps with globs into a bash script, because zsh expands them.
 - In zsh `"$DIR:ro"` and `"$REF:tools"` lose their first letter to a modifier. Write `"${DIR}:ro"`, or run the command through bash.
 - A container that misses its start limit (60 s) and the 200 ms test `TestNextTaskP95_EB11` of `eval` point to a loaded machine. Rerun that test alone before you read the code.

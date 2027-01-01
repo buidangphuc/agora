@@ -187,13 +187,12 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		store.WithReturnListingSalesOutbox(events.BuildListingSalesChangedOutboxRow),
 		store.WithReturnAutoApproveAfter(s.ReturnAutoApproveAfter()),
 		store.WithReturnAutoRefundAfter(s.ReturnAutoRefundAfter()))
-	shipmentRepo := store.NewPostgresShipmentRepository(pool, outStore)
 
 	cartSvc, err := order.NewCartService(cartRepo, orderRepo, clients.Listing, logger, order.WithFlashSaleClient(clients.Flash))
 	if err != nil {
 		return err
 	}
-	orderSvc, err := order.NewOrderService(orderRepo, cartRepo, returnRepo, shipmentRepo, clients.Listing, clients.Address, logger,
+	orderSvc, err := order.NewOrderService(orderRepo, cartRepo, returnRepo, clients.Listing, clients.Address, logger,
 		order.WithReservationTTL(reservationTTL),
 		order.WithPaymentDeadline(paymentDeadline),
 		order.WithPaymentReminderBefore(reminderBefore),

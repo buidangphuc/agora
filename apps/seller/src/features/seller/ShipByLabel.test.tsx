@@ -22,14 +22,12 @@ function order(id: string, over: Partial<ViewOrder>): ViewOrder {
     buyerId: "b1",
     sellerId: "s1",
     status: OrderStatus.PAID,
-    statusText: "Đã thanh toán",
     totalAmount: 100000,
     xuAmount: 0,
     orderValue: 100000,
     itemsSubtotal: 100000,
     shippingFee: 0,
     paymentMethod: PaymentMethod.MOCK_MOMO,
-    paymentMethodText: "Ví điện tử",
     currency: "VND",
     discountAmount: 0,
     voucherCode: "",
@@ -57,7 +55,6 @@ const overdue = order("overdue-111", { shipBy: PAST });
 const onTime = order("ontime-2222", { shipBy: FUTURE });
 const online = order("online-3333", {
   status: OrderStatus.PENDING,
-  statusText: "Chờ xử lý",
   shipBy: "",
 });
 
@@ -94,7 +91,6 @@ describe("[Order lifecycle: seller orders show the ship-by deadline] list", () =
   it("does not tag a shipped order past ship-by as overdue", () => {
     const shipped = order("shipped-444", {
       status: OrderStatus.SHIPPED,
-      statusText: "Đang giao hàng",
       shipBy: PAST,
     });
     render(<SellerOrdersTable orders={[shipped]} />);

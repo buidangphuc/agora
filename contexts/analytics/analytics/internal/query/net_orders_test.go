@@ -214,3 +214,53 @@ func TestNoReportReadsTheRawOrderFacts(t *testing.T) {
 		t.Fatal("no query source was scanned")
 	}
 }
+
+func cashPaid(id, buyer, listing string, placed, completed time.Time) *warehouse.OrderFactRecord {
+	row := spaid(id, buyer, listing, completed)
+	row.OrderedAt = placed
+	return row
+}
+
+func TestACashOrderIsCreditedToTheClickBeforeItWasPlaced(t *testing.T) {
+	monday, thursday := sep(7, 9), sep(10, 9)
+	recs := []*warehouse.TrackingRecord{
+		sev("i1", "impression", "u1", "A", "I1", searchPlacement, "m1", monday),
+		sev("c1", "click", "u1", "A", "I1", "", "", monday.Add(time.Minute)),
+		sev("i2", "impression", "u1", "A", "I2", searchPlacement, "m2", thursday),
+		sev("c2", "click", "u1", "A", "I2", "", "", thursday.Add(time.Minute)),
+	}
+	completed := thursday.Add(2 * time.Hour)
+	repo := searchRepo(t, recs, cashPaid("p1", "u1", "A", monday.Add(time.Hour), completed))
+	since := sep(6, 0)
+
+	after := searchByModel(t, repo, since, completed.Add(time.Hour), 24)
+	if after["m1"].Purchases != 1 || after["m2"].Purchases != 0 {
+		t.Errorf("after the receipt: %+v, want the purchase on the first click", after)
+	}
+	before := searchByModel(t, repo, since, completed.Add(-time.Minute), 24)
+	if before["m1"].Purchases != 0 || before["m2"].Purchases != 0 {
+		t.Errorf("before the receipt: %+v, want no purchase", before)
+	}
+}
+
+func TestAnOnlineOrderIsStillJudgedByItsPayment(t *testing.T) {
+	click := expT.Add(time.Hour)
+	recs := []*warehouse.TrackingRecord{
+		exp("e1", "u1", "F", "a", expT),
+		exp("e2", "u2", "F", "b", expT),
+		sev("i1", "impression", "u1", "A", "I1", searchPlacement, "m", expT),
+		sev("c1", "click", "u1", "A", "I1", "", "", click),
+		sev("i2", "impression", "u2", "B", "I2", searchPlacement, "m", expT),
+		sev("c2", "click", "u2", "B", "I2", "", "", click),
+	}
+	repo := searchRepo(t, recs, spaid("p1", "u1", "A", click.Add(time.Hour)), spaid("p2", "u2", "B", expT.Add(-time.Hour)))
+
+	if n := searchByModel(t, repo, sep(1, 0), sep(20, 0), 24)["m"].Purchases; n != 1 {
+		t.Errorf("purchases = %d, want 1", n)
+	}
+	from, to := expWindow()
+	by := readout(t, repo, "F", from, to)
+	if by["a"].Converted != 1 || by["b"].Converted != 0 {
+		t.Errorf("got %+v, want only a converted", by)
+	}
+}

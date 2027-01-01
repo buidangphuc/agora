@@ -56,7 +56,7 @@ func addressCheckout(t *testing.T, ac identityv1.AddressServiceClient, opts ...o
 	}); err != nil {
 		t.Fatal(err)
 	}
-	svc := newSvc(t, orders, carts, nil, nil, domain, ac, nil, opts...)
+	svc := newSvc(t, orders, carts, nil, domain, ac, nil, opts...)
 	return newHandler(t, svc, ac, nil), domain, carts, orders
 }
 
@@ -245,7 +245,7 @@ func TestCreateOrderAddressRefusalLogsIDOnly(t *testing.T) {
 	if _, err := carts.AddItem(context.Background(), store.CartItem{UserID: "buyer_1", ListingID: "lst_1", Quantity: 2, UnitPrice: 1000, SellerID: "s1", Title: "item"}); err != nil {
 		t.Fatal(err)
 	}
-	svc := newSvc(t, orders, carts, nil, nil, domain, nil, nil)
+	svc := newSvc(t, orders, carts, nil, domain, nil, nil)
 	h := newHandler(t, svc, &fakeAddrClient{addrs: []*identityv1.Address{addrA(), addrB()}}, logger)
 	c := confirmedOf(addrB())
 	c.Province = identityv1.Province_PROVINCE_HA_NOI

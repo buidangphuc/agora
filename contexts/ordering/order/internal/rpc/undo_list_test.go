@@ -224,7 +224,7 @@ func TestAFailedReadIsNotAnEmptyList(t *testing.T) {
 	}
 	t.Cleanup(pool.Close)
 	orders := store.NewPostgresOrderRepository(pool, nil)
-	h := newHandler(t, newSvc(t, orders, nil, nil, nil, nil, nil, nil), nil, nil)
+	h := newHandler(t, newSvc(t, orders, nil, nil, nil, nil, nil), nil, nil)
 	o, err := orders.CreateOrder(t.Context(), store.Order{BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 1000, Currency: "VND"})
 	if err != nil {
 		t.Fatal(err)

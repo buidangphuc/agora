@@ -36,7 +36,7 @@ func (*dbErrRepo) ListBuyerOrders(context.Context, string, int32) ([]store.Order
 
 // Scenario: An unexpected error does not leak its cause
 func TestHandlerInternalErrorsAreGenericAndDoNotLeakCause(t *testing.T) {
-	svc := newSvc(t, &dbErrRepo{}, nil, nil, nil, nil, nil, nil)
+	svc := newSvc(t, &dbErrRepo{}, nil, nil, nil, nil, nil)
 	h := newHandler(t, svc, nil, nil)
 	ctx := incomingPrincipalCtx("buyer_1", "buyer")
 
@@ -68,7 +68,7 @@ func TestHandlerMappedErrorsUseStableMessages(t *testing.T) {
 	repo := &mockOrderServiceRepo{orders: map[string]store.Order{
 		"o1": {ID: "o1", BuyerID: "buyer_1", SellerID: "seller_1", Status: store.OrderStatusCancelled},
 	}}
-	svc := newSvc(t, repo, nil, nil, nil, nil, nil, nil)
+	svc := newSvc(t, repo, nil, nil, nil, nil, nil)
 	h := newHandler(t, svc, nil, nil)
 
 	// Cancelling an already-cancelled order is a client error, not INTERNAL, and
@@ -104,7 +104,7 @@ func (r *failingGetRepo) GetOrder(context.Context, string) (store.Order, error) 
 
 func getOrderErr(t *testing.T, cause error) error {
 	t.Helper()
-	h := newHandler(t, newSvc(t, &failingGetRepo{err: cause}, nil, nil, nil, nil, nil, nil), nil, nil)
+	h := newHandler(t, newSvc(t, &failingGetRepo{err: cause}, nil, nil, nil, nil, nil), nil, nil)
 	_, err := h.GetOrder(incomingPrincipalCtx("buyer_1", "buyer"), &orderv1.GetOrderRequest{Id: "o1"})
 	return err
 }
@@ -139,7 +139,7 @@ func TestAnonymousPrincipalUnauthenticated(t *testing.T) {
 	carts := fake.NewInMemoryCartRepository()
 	orders := fake.NewInMemoryOrderRepository()
 	cart := rpc.NewCartHandler(newCart(t, carts, orders, upstreamtest.NewDomain(map[string]int32{}), nil), nil)
-	h := newHandler(t, newSvc(t, orders, carts, nil, nil, nil, nil, nil), nil, nil)
+	h := newHandler(t, newSvc(t, orders, carts, nil, nil, nil, nil), nil, nil)
 	anon := withPrincipal(context.Background(), &commonv1.Principal{Id: "anonymous", Type: commonv1.PrincipalType_PRINCIPAL_TYPE_ANONYMOUS})
 
 	_, err := cart.GetCart(anon, &orderv1.GetCartRequest{})
@@ -157,7 +157,7 @@ func TestGetOrderStrangerPermissionDenied(t *testing.T) {
 	repo := &mockOrderServiceRepo{orders: map[string]store.Order{
 		"ord_1": {ID: "ord_1", BuyerID: "buyer_A", SellerID: "seller_S"},
 	}}
-	h := newHandler(t, newSvc(t, repo, nil, nil, nil, nil, nil, nil), nil, nil)
+	h := newHandler(t, newSvc(t, repo, nil, nil, nil, nil, nil), nil, nil)
 	_, err := h.GetOrder(incomingPrincipalCtx("buyer_B", "buyer"), &orderv1.GetOrderRequest{Id: "ord_1"})
 	if status.Code(err) != codes.PermissionDenied {
 		t.Fatalf("want PermissionDenied, got %v", err)
@@ -168,7 +168,7 @@ func TestGetOrderStrangerPermissionDenied(t *testing.T) {
 // Scenario: A nil audit gate is refused at construction
 func TestNewOrderHandlerRefusesNilDependencies(t *testing.T) {
 	logger := discardLogger()
-	svc := newSvc(t, fake.NewInMemoryOrderRepository(), fake.NewInMemoryCartRepository(), nil, nil, nil, nil, nil)
+	svc := newSvc(t, fake.NewInMemoryOrderRepository(), fake.NewInMemoryCartRepository(), nil, nil, nil, nil)
 	gate := auditx.NewGate(&fakeAudit{}, logger)
 	for _, tc := range []struct {
 		name string
@@ -241,7 +241,6 @@ func TestHandOverAndReceiptRefusalsCarryAReason(t *testing.T) {
 		code   codes.Code
 		reason string
 	}{
-		{order.ErrTrackingCodeNotAccepted, codes.InvalidArgument, "TRACKING_CODE_NOT_ACCEPTED"},
 		{order.ErrShipFromUnknown, codes.FailedPrecondition, "SHIP_FROM_UNKNOWN"},
 		{store.ErrOrderNotDelivered, codes.FailedPrecondition, "ORDER_NOT_DELIVERED"},
 	} {

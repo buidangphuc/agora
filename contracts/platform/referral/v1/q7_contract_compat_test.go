@@ -1026,8 +1026,8 @@ func TestQ7_MissingServerOwnedNoteIsCaught(t *testing.T) {
 var orderExisting = []string{
 	"CreateOrder", "GetOrder", "ListBuyerOrders", "ListSellerOrders", "UpdateOrderStatus",
 	"CancelOrder", "ConfirmReceipt", "CalculateShippingFee", "PreviewCheckout", "GetSagaState", "ForceFailSaga",
-	"CreateReturnRequest", "GetReturnRequest", "CreateShipment",
-	"GetShipmentTracking", "GetUserObligations", "ListOrderMoney", "ListSellerCodFlags", "ResolveSellerCodFlag",
+	"CreateReturnRequest", "GetReturnRequest",
+	"GetUserObligations", "ListOrderMoney", "ListSellerCodFlags", "ResolveSellerCodFlag",
 	"ListOrdersForStaff", "ListReturnsForStaff",
 	"DecideReturn", "ReportCashPaid", "ConfirmCashReceived", "CloseCashClaim", "CreateGoodwillRefund", "RetryUndoBooking", "GetDeliveryDetails", "ListOrderUndos", "QuoteUndo", "ListUndoWork",
 }

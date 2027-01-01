@@ -1,4 +1,5 @@
 import { formatVnMinutes } from "@/domain/dateTime";
+import { labelOf } from "@/domain/labels";
 import { formatMoney } from "@/features/finance/domain/amounts";
 import type { CodFlagRow } from "@/lib/gateway/codFlags";
 import { Card } from "@fe-platform/ui/adapters/Card";
@@ -12,12 +13,6 @@ import {
   codFlagShare,
   codFlagsHref,
 } from "./domain/codFlagParams";
-
-const OUTCOME_LABELS: Record<CodFlagRow["outcome"], string> = {
-  "": "Không xác định",
-  DISMISSED: "Đã bỏ qua",
-  ACTIONED: "Đã xử lý",
-};
 
 const sellerColumn = (link: boolean): TableColumn<CodFlagRow> => ({
   key: "seller",
@@ -88,7 +83,7 @@ const DECISION: TableColumn<CodFlagRow> = {
   title: "Quyết định",
   render: (f) => (
     <span className="text-sm">
-      {OUTCOME_LABELS[f.outcome]}
+      {labelOf("sellerCodFlagOutcome", f.outcome)}
       <span className="block text-text-secondary">{f.note}</span>
     </span>
   ),

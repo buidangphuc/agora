@@ -275,7 +275,7 @@ features:
     title: Shipping the order notifies the buyer
     persona: buyer
     priority: P1
-    summary: When the seller creates a shipment, the buyer gets one ORDER notification, a code with the order and the tracking code, linking to the order.
+    summary: When the seller hands the order over, the buyer gets one ORDER notification, a code with the order and the tracking code, linking to the order.
     entry_route: /notifications
     related_routes: ["/account/orders/{order_id}"]
     services: [notification, order]
@@ -283,17 +283,17 @@ features:
       login: buyer
       seed_tag: needsOrder
     api:
-      exercised: [order.v1.CreateShipment, notification.v1.ListNotifications]
+      exercised: [order.v1.UpdateOrderStatus, notification.v1.ListNotifications]
     acceptance:
       - Given a buyer with an order awaiting fulfillment
-      - When the seller creates a shipment with a tracking code
+      - When the seller hands the order over
       - Then within 30 s the buyer has one ORDER notification linking to the order and containing the tracking code
     tags: [buyer, seller]
     status: not-testable
     kind: async_event
     tests:
       unit:
-        - "contexts/ordering/order/internal/order/shipment_guard_test.go::TestCreateShipment_PaidOrderShips"
+        - "contexts/ordering/order/internal/order/shipment_guard_test.go::TestAnOrderShipsOnce"
         - "contexts/ordering/order/internal/events/envelope_test.go::TestBuildShippedOutboxRow"
       integration:
         - "contexts/ordering/order/internal/events/relayer_test.go::TestRelayerKeepsPerOrderSequence"
@@ -1049,25 +1049,25 @@ features:
     title: The shipment event is written with the shipment
     persona: buyer
     priority: P1
-    summary: A CreateShipment the service rejects stores no shipment and notifies no one (the mid-transaction rollback is covered by order's Postgres test).
+    summary: A hand-over the service rejects changes nothing and notifies no one (the mid-transaction rollback is covered by order's Postgres test).
     entry_route: /notifications
     services: [order, notification]
     preconditions:
       login: buyer
       seed_tag: needsOrder
     api:
-      exercised: [order.v1.CreateShipment, order.v1.GetShipmentTracking, notification.v1.ListNotifications]
+      exercised: [order.v1.UpdateOrderStatus, order.v1.GetOrder, notification.v1.ListNotifications]
     acceptance:
       - Given a buyer with an order awaiting fulfillment
-      - When a seller who does not own the order creates a shipment
-      - Then the shipment is rejected, the order is not shipped and the buyer gets no ORDER notification
+      - When a seller who does not own the order hands it over
+      - Then the call is rejected, the order is not shipped and the buyer gets no ORDER notification
     tags: [buyer, seller, security]
     status: not-testable
     tests:
       unit:
-        - "contexts/ordering/order/internal/rpc/shipment_guard_test.go::TestCreateShipmentStrangerDenied"
+        - "contexts/ordering/order/internal/rpc/shipment_guard_test.go::TestAStrangerCannotShip"
       integration:
-        - "contexts/ordering/order/internal/order/shipment_guard_test.go::TestCreateShipment_OutboxSameTransaction_Postgres"
+        - "contexts/ordering/order/internal/order/shipment_guard_test.go::TestTheHandOverCommitsWithItsEvent"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.order-analytics-ignores-shipped
@@ -1081,10 +1081,10 @@ features:
       login: buyer
       seed_tag: needsOrder
     api:
-      exercised: [order.v1.CreateShipment]
+      exercised: [order.v1.UpdateOrderStatus]
     acceptance:
       - Given the order.events end offset is noted
-      - When the seller creates a shipment (OrderShipped is published)
+      - When the seller hands the order over (OrderShipped is published)
       - Then within 30 s analytics' consumer group has committed past it and is still running
     tags: [seller, analytics]
     status: not-testable

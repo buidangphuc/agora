@@ -155,9 +155,9 @@ func pvNew(t *testing.T, o pvOpts) *pvRig {
 	}
 	ac := &pvAddr{addrs: o.addrs, err: o.addrErr}
 	if o.listings != nil {
-		r.svc = newSvc(t, r.orders, r.cart, nil, nil, &pricedDomain{Domain: r.domain, listings: o.listings}, ac, nil, opts...)
+		r.svc = newSvc(t, r.orders, r.cart, nil, &pricedDomain{Domain: r.domain, listings: o.listings}, ac, nil, opts...)
 	} else {
-		r.svc = newSvc(t, r.orders, r.cart, nil, nil, r.domain, ac, nil, opts...)
+		r.svc = newSvc(t, r.orders, r.cart, nil, r.domain, ac, nil, opts...)
 	}
 	return r
 }

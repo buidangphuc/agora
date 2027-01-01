@@ -39,9 +39,9 @@ func countOrderSales(ctx context.Context, tx pgx.Tx, ob *outbox.Store, build Lis
 
 func countOrderSalesAs(ctx context.Context, tx pgx.Tx, ob *outbox.Store, build ListingSalesOutboxBuilder, orderID, stage string) error {
 	rows, err := tx.Query(ctx, `INSERT INTO listing_sales_orders (order_id, listing_id, quantity, state)
-		SELECT order_id, listing_id, SUM(quantity), 'counted' FROM order_items WHERE order_id = $1 GROUP BY order_id, listing_id
+		SELECT order_id, listing_id, SUM(quantity), $2::text FROM order_items WHERE order_id = $1 GROUP BY order_id, listing_id
 		ON CONFLICT (order_id, listing_id) DO NOTHING
-		RETURNING listing_id, quantity`, orderID)
+		RETURNING listing_id, quantity`, orderID, salesCounted)
 	if err != nil {
 		return fmt.Errorf("count order %q in listing sales: %w", orderID, err)
 	}
@@ -53,9 +53,9 @@ func countOrderSalesAs(ctx context.Context, tx pgx.Tx, ob *outbox.Store, build L
 }
 
 func reverseOrderSales(ctx context.Context, tx pgx.Tx, ob *outbox.Store, build ListingSalesOutboxBuilder, orderID string) error {
-	rows, err := tx.Query(ctx, `UPDATE listing_sales_orders SET state = 'reversed'
-		WHERE order_id = $1 AND state = 'counted'
-		RETURNING listing_id, quantity`, orderID)
+	rows, err := tx.Query(ctx, `UPDATE listing_sales_orders SET state = $2
+		WHERE order_id = $1 AND state = $3
+		RETURNING listing_id, quantity`, orderID, salesReversed, salesCounted)
 	if err != nil {
 		return fmt.Errorf("reverse order %q in listing sales: %w", orderID, err)
 	}
@@ -68,8 +68,8 @@ func reverseOrderSales(ctx context.Context, tx pgx.Tx, ob *outbox.Store, build L
 
 func excludeUncountedSales(ctx context.Context, tx pgx.Tx, orderID string) error {
 	if _, err := tx.Exec(ctx, `INSERT INTO listing_sales_orders (order_id, listing_id, quantity, state)
-		SELECT order_id, listing_id, SUM(quantity), 'reversed' FROM order_items WHERE order_id = $1 GROUP BY order_id, listing_id
-		ON CONFLICT (order_id, listing_id) DO NOTHING`, orderID); err != nil {
+		SELECT order_id, listing_id, SUM(quantity), $2::text FROM order_items WHERE order_id = $1 GROUP BY order_id, listing_id
+		ON CONFLICT (order_id, listing_id) DO NOTHING`, orderID, salesReversed); err != nil {
 		return fmt.Errorf("exclude order %q from listing sales: %w", orderID, err)
 	}
 	return nil

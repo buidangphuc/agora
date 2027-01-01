@@ -43,7 +43,7 @@ func newCancelRigWithRetry(t *testing.T, voucher string, releaseTimeout time.Dur
 	if _, err := carts.AddItem(context.Background(), store.CartItem{UserID: "buyer_1", ListingID: "lst_1", Quantity: 2, UnitPrice: 1000, SellerID: "s1"}); err != nil {
 		t.Fatal(err)
 	}
-	r.svc = newSvc(t, r.orders, carts, nil, nil, r.domain, nil, nil,
+	r.svc = newSvc(t, r.orders, carts, nil, r.domain, nil, nil,
 		order.WithSagaRepository(r.sagas), order.WithPromotionClient(r.promo),
 		order.WithReleaseRetry(releaseTimeout, 2, time.Millisecond))
 	placed, err := r.svc.CreateOrdersFromCart(context.Background(), "buyer_1", addr(), nil, 1, voucher)

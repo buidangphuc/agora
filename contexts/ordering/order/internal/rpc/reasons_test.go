@@ -104,7 +104,7 @@ func TestCheckoutRefusalsCarryAReason(t *testing.T) {
 		}, codes.FailedPrecondition, "cart is empty", "CART_EMPTY"},
 		{"own listing", func(t *testing.T) error {
 			carts := cartOf(t, store.CartItem{UserID: "buyer_1", ListingID: "lst_1", Quantity: 1, UnitPrice: 1000, SellerID: "buyer_1", Title: "item"})
-			svc := newSvc(t, fake.NewInMemoryOrderRepository(), carts, nil, nil, upstreamtest.NewDomain(map[string]int32{"lst_1": 10}), nil, nil)
+			svc := newSvc(t, fake.NewInMemoryOrderRepository(), carts, nil, upstreamtest.NewDomain(map[string]int32{"lst_1": 10}), nil, nil)
 			return create(newHandler(t, svc, &fakeAddrClient{addrs: []*identityv1.Address{addrA()}}, nil), &orderv1.CreateOrderRequest{})
 		}, codes.FailedPrecondition, "cannot buy your own listing", "OWN_LISTING"},
 		{"out of stock", func(t *testing.T) error {
@@ -130,7 +130,7 @@ func TestCheckoutRefusalsCarryAReason(t *testing.T) {
 			return preview(h, &orderv1.PreviewCheckoutRequest{ShopVouchers: []*orderv1.ShopVoucher{{SellerId: "s1", Code: "A"}, {SellerId: "s1", Code: "B"}}})
 		}, codes.InvalidArgument, "only one shop voucher per seller", "VOUCHER_COMBINATION_INVALID"},
 		{"checkout switched off", func(t *testing.T) error {
-			svc := newSvc(t, fake.NewInMemoryOrderRepository(), fake.NewInMemoryCartRepository(), nil, nil, nil, nil, nil)
+			svc := newSvc(t, fake.NewInMemoryOrderRepository(), fake.NewInMemoryCartRepository(), nil, nil, nil, nil)
 			return create(newHandler(t, svc, nil, nil, withFlags(fakeFlags{enabled: false})), &orderv1.CreateOrderRequest{})
 		}, codes.FailedPrecondition, "checkout is temporarily unavailable", "CHECKOUT_DISABLED"},
 	} {
@@ -177,7 +177,7 @@ func TestOrderAndReturnRefusalsCarryAReason(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	h := newHandler(t, newSvc(t, repo, nil, returns, nil, nil, nil, nil), nil, nil)
+	h := newHandler(t, newSvc(t, repo, nil, returns, nil, nil, nil), nil, nil)
 	buyer, seller := incomingPrincipalCtx("buyer_1", "buyer"), incomingPrincipalCtx("seller_1", "seller")
 	askReturn := func(orderID string, amount int64) error {
 		_, err := h.CreateReturnRequest(buyer, &orderv1.CreateReturnRequestRequest{OrderId: orderID, Reason: "broken", RefundAmount: amount})
@@ -218,8 +218,8 @@ func TestOrderAndReturnRefusalsCarryAReason(t *testing.T) {
 func TestShipmentRefusalsCarryAReason(t *testing.T) {
 	r := newOrderRig(t, &fakeAudit{})
 	r.add(t, "ord_gone", store.OrderStatusCancelled)
-	_, err := r.h.CreateShipment(sellerUser(), &orderv1.CreateShipmentRequest{OrderId: "ord_gone", Carrier: "Chuồn Chuồn"})
-	wantRefusal(t, err, codes.FailedPrecondition, "order cannot be shipped in its current status", "ORDER_STATUS_NOT_ALLOWED")
+	_, err := r.h.UpdateOrderStatus(sellerUser(), ship("ord_gone"))
+	wantRefusal(t, err, codes.FailedPrecondition, "invalid order status transition", "ORDER_STATUS_NOT_ALLOWED")
 }
 
 func TestCartRefusalsCarryAReason(t *testing.T) {
@@ -248,7 +248,7 @@ func TestRefusalLogHasTheReasonAndNoPersonalData(t *testing.T) {
 	}{
 		{"out of stock", "OUT_OF_STOCK", func(t *testing.T, logger *slog.Logger) error {
 			carts := cartOf(t, store.CartItem{UserID: "buyer_secret", ListingID: "lst_1", Quantity: 2, UnitPrice: 1000, SellerID: "s1", Title: "call " + contact})
-			svc := newSvc(t, fake.NewInMemoryOrderRepository(), carts, nil, nil, upstreamtest.NewDomain(map[string]int32{"lst_1": 1}), nil, logger)
+			svc := newSvc(t, fake.NewInMemoryOrderRepository(), carts, nil, upstreamtest.NewDomain(map[string]int32{"lst_1": 1}), nil, logger)
 			h := newHandler(t, svc, &fakeAddrClient{addrs: []*identityv1.Address{addrA()}}, logger)
 			_, err := h.CreateOrder(incomingPrincipalCtx("buyer_secret", "buyer"), &orderv1.CreateOrderRequest{})
 			return err
@@ -256,7 +256,7 @@ func TestRefusalLogHasTheReasonAndNoPersonalData(t *testing.T) {
 		{"promotion down", "PROMOTION_UNAVAILABLE", func(t *testing.T, logger *slog.Logger) error {
 			carts := cartOf(t, store.CartItem{UserID: "buyer_secret", ListingID: "lst_1", Quantity: 1, UnitPrice: 1000, SellerID: "s1", Title: "item"})
 			promo := &scopedPromotion{lostReply: true, held: map[string]bool{}}
-			svc := newSvc(t, fake.NewInMemoryOrderRepository(), carts, nil, nil, upstreamtest.NewDomain(map[string]int32{"lst_1": 5}), nil, logger, order.WithPromotionClient(promo))
+			svc := newSvc(t, fake.NewInMemoryOrderRepository(), carts, nil, upstreamtest.NewDomain(map[string]int32{"lst_1": 5}), nil, logger, order.WithPromotionClient(promo))
 			h := newHandler(t, svc, &fakeAddrClient{addrs: []*identityv1.Address{addrA()}}, logger)
 			_, err := h.CreateOrder(incomingPrincipalCtx("buyer_secret", "buyer"), &orderv1.CreateOrderRequest{PlatformVoucherCode: contact})
 			return err

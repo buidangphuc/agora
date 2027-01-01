@@ -302,7 +302,7 @@ def test_each_definition_has_one_locked_version():
         "item_attributes@v2",
         "item_popularity@v3",
         "rank_training@v2",
-        "user_activity@v3",
+        "user_activity@v4",
         "user_preferences@v2",
     ]
     assert len(list((reg / "sql").glob("*.sql"))) == len(keys)

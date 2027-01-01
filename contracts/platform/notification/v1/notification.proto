@@ -150,8 +150,8 @@ message NotificationParams {
   optional string listing_title = 3;
   optional string sender_name = 4;
   optional string tracking_code = 5;
-  // Not filled any more.
-  optional string carrier_name = 6;
+  reserved 6;
+  reserved "carrier_name";
   // Integer VND; the comment of the code says whether it counts xu.
   optional int64 amount = 7;
   optional int64 previous_amount = 8;

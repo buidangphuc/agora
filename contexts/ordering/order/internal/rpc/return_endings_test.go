@@ -23,7 +23,7 @@ func newEndingsEnv(t *testing.T, w *fakeAudit) rmaEnv {
 	outbox := newPGOutbox(t.Context(), t)
 	orders := outbox.orders()
 	returns := outbox.returns(store.WithReturnUndoOutbox(events.BuildUndoDecidedOutboxRow), store.WithReturnAutoRefundAfter(72*time.Hour))
-	h := newHandler(t, newSvc(t, orders, nil, returns, nil, nil, nil, nil), nil, nil, withAudit(w))
+	h := newHandler(t, newSvc(t, orders, nil, returns, nil, nil, nil), nil, nil, withAudit(w))
 	return rmaEnv{h: h, orders: orders, outbox: outbox}
 }
 

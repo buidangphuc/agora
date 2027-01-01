@@ -38,7 +38,7 @@ func newSagaRig(t *testing.T) *sagaRig {
 	if _, err := carts.AddItem(context.Background(), store.CartItem{UserID: "buyer_1", ListingID: "lst_1", Quantity: 2, UnitPrice: 1000, SellerID: "seller_1"}); err != nil {
 		t.Fatal(err)
 	}
-	r.svc = newSvc(t, r.orders, carts, nil, nil, r.domain, nil, nil,
+	r.svc = newSvc(t, r.orders, carts, nil, r.domain, nil, nil,
 		order.WithReleaseRetry(time.Second, 1, time.Millisecond))
 	r.h = newHandler(t, r.svc, nil, nil, withAudit(&fakeAudit{}))
 	placed, err := r.svc.CreateOrdersFromCart(context.Background(), "buyer_1", store.Address{}, nil, 2, "")
@@ -236,7 +236,7 @@ func TestForceFailSaga_EmitsCancelledFactThroughTheClaim(t *testing.T) {
 	if _, err := carts.AddItem(context.Background(), store.CartItem{UserID: "buyer_1", ListingID: "lst_1", Quantity: 2, UnitPrice: 1000, SellerID: "seller_1"}); err != nil {
 		t.Fatal(err)
 	}
-	svc := newSvc(t, orders, carts, nil, nil, upstreamtest.NewDomain(map[string]int32{"lst_1": 10}), nil, nil,
+	svc := newSvc(t, orders, carts, nil, upstreamtest.NewDomain(map[string]int32{"lst_1": 10}), nil, nil,
 		order.WithSagaRepository(outbox.sagas()), order.WithReleaseRetry(time.Second, 1, time.Millisecond))
 	h := newHandler(t, svc, nil, nil, withAudit(&fakeAudit{}))
 	placed, err := svc.CreateOrdersFromCart(context.Background(), "buyer_1", store.Address{}, nil, 2, "")

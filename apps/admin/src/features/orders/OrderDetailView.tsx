@@ -1,4 +1,9 @@
+import { getPaymentMethodText } from "@/domain/labels";
 import { formatMoney } from "@/features/finance/domain/amounts";
+import {
+  sagaStepState,
+  sagaStepTitle,
+} from "@/features/orders/domain/orderRules";
 import type { ViewOrder } from "@fe-platform/contract/views/orders";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
@@ -16,7 +21,6 @@ import type { OrderSagaStep } from "@/lib/gateway/orders";
 import type { UndoList } from "@/lib/gateway/undos";
 
 import { OrderControls } from "./OrderControls";
-import { SAGA_STEP_STATES, SAGA_STEP_TITLES } from "./domain/orderLabels";
 import {
   isCancelled,
   isShipped,
@@ -128,7 +132,7 @@ export function OrderDetailView({
             {
               key: "method",
               label: "Phương thức thanh toán",
-              children: order.paymentMethodText,
+              children: getPaymentMethodText(order.paymentMethod),
             },
             {
               key: "paid",
@@ -201,7 +205,7 @@ export function OrderDetailView({
         <ol className="space-y-1 text-sm">
           {steps.map((s) => (
             <li key={`${s.kind}-${s.at}`}>
-              {SAGA_STEP_TITLES[s.kind]} · {SAGA_STEP_STATES[s.status]}
+              {sagaStepTitle(s.kind)} · {sagaStepState(s.status)}
               {s.at ? ` · ${s.at}` : ""}
               {s.detail ? ` · ${s.detail}` : ""}
             </li>

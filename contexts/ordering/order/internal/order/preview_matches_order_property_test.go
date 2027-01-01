@@ -108,7 +108,7 @@ func drawPricedCheckout(t *rapid.T, tb testing.TB) *pricedCheckout {
 	sagas := fake.NewInMemorySagaRepository()
 	sagas.BindOrders(c.orders)
 	address := &identityv1.Address{Id: "addr", UserId: "buyer_1", Province: c.province, WardCode: "00004", IsDefault: true}
-	c.svc = newSvc(tb, c.orders, cart, nil, nil, c.domain, &pvAddr{addrs: []*identityv1.Address{address}}, slog.New(slog.DiscardHandler),
+	c.svc = newSvc(tb, c.orders, cart, nil, c.domain, &pvAddr{addrs: []*identityv1.Address{address}}, slog.New(slog.DiscardHandler),
 		order.WithSagaRepository(sagas),
 		order.WithOrderPlacer(fake.NewInMemoryOrderPlacer(c.orders, sagas)),
 		order.WithPromotionClient(percentVouchers{c.vouchers}),

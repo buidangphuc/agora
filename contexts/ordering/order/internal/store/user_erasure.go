@@ -20,15 +20,14 @@ func (r *PostgresOrderRepository) UserObligations(ctx context.Context, userID st
 		(SELECT count(*) FROM orders WHERE buyer_id = $1 AND status = ANY($2)),
 		(SELECT count(*) FROM orders WHERE seller_id = $1 AND status = ANY($2)),
 		(SELECT count(*) FROM order_returns r JOIN orders o ON o.id = r.order_id
-			WHERE (r.buyer_id = $1 OR r.seller_id = $1) AND o.status <> 5
+			WHERE (r.buyer_id = $1 OR r.seller_id = $1) AND o.status <> $8
 			  AND (r.status = $3 OR (r.status = $4 AND (r.seller_id = $1 OR o.paid_at IS NOT NULL))
 				OR (r.seller_id = $1 AND EXISTS (SELECT 1 FROM order_undos u WHERE u.return_id = r.id AND u.money_state = ANY($5))))),
 		(SELECT count(*) FROM order_undos u JOIN orders o ON o.id = u.order_id
 			WHERE (o.buyer_id = $1 OR o.seller_id = $1) AND (u.booking_state <> $6 OR (o.buyer_id = $1 AND u.money_state = ANY($7))))`
-	openOrders := []int32{int32(OrderStatusPending), int32(OrderStatusPaid), int32(OrderStatusShipped)}
 	var out UserObligations
-	if err := r.pool.QueryRow(ctx, q, userID, openOrders, int32(ReturnStatusPending), int32(ReturnStatusApproved),
-		openCashStates, bookedState, openTransferStates).Scan(&out.OpenBuyerOrders, &out.OpenSellerOrders, &out.OpenReturns, &out.OpenRefunds); err != nil {
+	if err := r.pool.QueryRow(ctx, q, userID, codeInts(openOrderStatuses), int32(ReturnStatusPending), int32(ReturnStatusApproved),
+		openCashStates, bookedState, openTransferStates, int32(OrderStatusCancelled)).Scan(&out.OpenBuyerOrders, &out.OpenSellerOrders, &out.OpenReturns, &out.OpenRefunds); err != nil {
 		return UserObligations{}, fmt.Errorf("user obligations: %w", err)
 	}
 	return out, nil

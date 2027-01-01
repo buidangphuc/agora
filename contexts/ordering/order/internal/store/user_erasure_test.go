@@ -44,7 +44,6 @@ func (r *erasureRig) addOrder(id, buyer, seller string, status store.OrderStatus
 	r.exec(`INSERT INTO orders (id, buyer_id, seller_id, status, total_amount, shipping_address) VALUES ($1,$2,$3,$4,$5,$6::jsonb)`,
 		id, buyer, seller, int32(status), total, string(addr))
 	r.exec(`INSERT INTO order_items (id, order_id, listing_id, title, quantity, unit_price) VALUES ($1,$2,'l-1','Áo thun',2,50000)`, "it-"+id, id)
-	r.exec(`INSERT INTO shipments (id, order_id, carrier, tracking_code) VALUES ($1,$2,'Chuồn Chuồn',$3)`, "sh-"+id, id, "trk-"+id)
 }
 
 func (r *erasureRig) addReturn(id, orderID, buyer, seller string, status store.ReturnStatus) {
@@ -93,7 +92,6 @@ func (r *erasureRig) keptSnapshot() string {
 		SELECT concat_ws(',', o.id, o.buyer_id, o.seller_id, o.status, o.total_amount, o.currency, o.tracking_number,
 			(o.shipping_address - 'recipient_name' - 'phone' - 'street' - 'ward_code' - 'ward_name' - 'province_code' - 'province_name')::text) AS x FROM orders o
 		UNION ALL SELECT concat_ws(',', i.id, i.order_id, i.listing_id, i.title, i.quantity, i.unit_price) FROM order_items i
-		UNION ALL SELECT concat_ws(',', s.id, s.order_id, s.tracking_code, s.status) FROM shipments s
 		UNION ALL SELECT concat_ws(',', t.id, t.order_id, t.buyer_id, t.seller_id, t.refund_amount, t.status) FROM order_returns t
 	) q`)
 }

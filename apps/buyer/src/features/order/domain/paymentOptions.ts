@@ -1,5 +1,6 @@
 import type { PaymentType } from "@fe-platform/analytics";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import { getPaymentMethodText } from "@fe-platform/contract/views/payment";
 
 export const PAYMENT_TYPES: Record<PaymentMethod, PaymentType | undefined> = {
   [PaymentMethod.UNSPECIFIED]: undefined,
@@ -21,25 +22,25 @@ export interface PaymentOption {
 export const PAYMENT_OPTIONS: readonly PaymentOption[] = [
   {
     method: PaymentMethod.COD,
-    title: "Thanh toán khi nhận hàng (COD)",
+    title: getPaymentMethodText(PaymentMethod.COD),
     desc: "Thanh toán bằng tiền mặt khi shipper giao hàng tận nơi.",
     slot: "COD",
   },
   {
     method: PaymentMethod.MOCK_MOMO,
-    title: "Ví điện tử (Demo)",
+    title: getPaymentMethodText(PaymentMethod.MOCK_MOMO),
     desc: "Mô phỏng quét mã QR của ví để thanh toán tự động.",
     slot: "Ví",
   },
   {
     method: PaymentMethod.MOCK_BANK,
-    title: "Chuyển khoản Ngân hàng (Demo)",
+    title: getPaymentMethodText(PaymentMethod.MOCK_BANK),
     desc: "Mô phỏng chuyển khoản nhanh 24/7.",
     slot: "Bank",
   },
   {
     method: PaymentMethod.MOCK_CARD,
-    title: "Thẻ quốc tế (Demo)",
+    title: getPaymentMethodText(PaymentMethod.MOCK_CARD),
     desc: "Mô phỏng thanh toán thẻ quốc tế an toàn.",
     slot: "Thẻ",
   },

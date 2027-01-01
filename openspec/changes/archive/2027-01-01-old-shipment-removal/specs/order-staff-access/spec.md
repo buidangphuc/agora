@@ -1,0 +1,25 @@
+## MODIFIED Requirements
+
+### Requirement: Each order RPC asks for its own staff permission
+
+A principal of type user SHALL reach an order that is not its own only with the permission of the call: `GetOrder` and `GetSagaState` with `order.view`; `UpdateOrderStatus` with `order.edit`; `ForceFailSaga` with `order.force_cancel`; `GetReturnRequest` with `return.view`; `ListOrderUndos` with `return.view` or `refund.view`; `QuoteUndo` and `ListUndoWork` with the permission of the case and of the queue (`undo-stages`); `DecideReturn` and `CloseCashClaim` with `return.decide`; `CreateGoodwillRefund` with `payment.refund`; `ListSellerCodFlags` with `cod_flag.view`; `ResolveSellerCodFlag` with `cod_flag.decide`. The scopes `admin` and `order.admin` SHALL open none of them. A permission in the token of a service SHALL count for nothing. The access of the buyer, the seller and a service with `order.read` SHALL stay as it is.
+
+#### Scenario: Order rights: One permission opens its calls only
+- **WHEN** every RPC above is called on a foreign order by a visitor, a stranger, a caller with `admin` and `order.admin`, a service with all eight names, and by eight members with one permission each
+- **THEN** exactly the calls of the held permission succeed, the visitor gets `UNAUTHENTICATED` and all others `PERMISSION_DENIED`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/staff_access_test.go` `TestEachPermissionOpensItsOwnCalls`
+
+#### Scenario: Order rights: Buyer and seller
+- **WHEN** the buyer and the seller of an order without any permission make the calls they may make today
+- **THEN** the answers are unchanged and nothing is audited
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/staff_access_test.go` `TestTheOwnersOfAnOrderNeedNoPermission`
+
+#### Scenario: Order rights: The owner of the marketplace
+- **WHEN** a token with the whole catalogue makes each call
+- **THEN** each succeeds
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/staff_access_test.go` `TestTheOwnerOfTheMarketplaceMayDoAll`
+
+#### Scenario: Order rights: The cash steps of the parties are not open to staff
+- **WHEN** a member with every order permission calls `ReportCashPaid` and `ConfirmCashReceived` on a foreign return
+- **THEN** both calls fail with `PERMISSION_DENIED`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/cash_claim_test.go` `TestNobodyMovesTheCashOfSomebodyElse`

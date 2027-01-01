@@ -22,7 +22,7 @@ func newTickRig(t *testing.T) *tickRig {
 	r := &tickRig{orders: newFaultyOrders(), returns: newFaultyReturns(), promo: newFulPromo(), now: time.Now().Add(time.Minute)}
 	r.orders.SetReturnSource(r.returns)
 	r.returns.SetOrderSource(r.orders)
-	r.svc = newSvc(t, r.orders, nil, r.returns, nil, nil, nil, nil,
+	r.svc = newSvc(t, r.orders, nil, r.returns, nil, nil, nil,
 		order.WithPromotionClient(r.promo),
 		order.WithPaymentReminderBefore(2*time.Hour),
 		order.WithReleaseRetry(time.Second, 2, time.Millisecond))

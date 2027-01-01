@@ -27,7 +27,7 @@ func deliveryHandler(t *testing.T, status store.OrderStatus, addr store.Address)
 		t.Fatalf("CreateOrder: %v", err)
 	}
 	w := &fakeAudit{}
-	svc := newSvc(t, orders, fake.NewInMemoryCartRepository(), nil, nil, nil, nil, discardLogger())
+	svc := newSvc(t, orders, fake.NewInMemoryCartRepository(), nil, nil, nil, discardLogger())
 	return newHandler(t, svc, idleAddress{}, discardLogger(), opts(w)...), w, o.ID
 }
 

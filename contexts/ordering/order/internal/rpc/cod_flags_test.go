@@ -32,7 +32,7 @@ func newFlagEnv(t *testing.T) flagEnv {
 	outbox := newPGOutbox(t.Context(), t)
 	orders := outbox.orders()
 	returns := outbox.returns(store.WithCodFlagRule(store.CodFlagRule{Window: 720 * time.Hour, MinOrders: 1, Percent: 20}))
-	svc := newSvc(t, orders, nil, returns, nil, nil, nil, nil, order.WithCodFlags(store.NewPostgresCodFlagRepository(outbox.pool)))
+	svc := newSvc(t, orders, nil, returns, nil, nil, nil, order.WithCodFlags(store.NewPostgresCodFlagRepository(outbox.pool)))
 	return flagEnv{rmaEnv: rmaEnv{h: newHandler(t, svc, nil, nil, withAudit(w)), orders: orders, outbox: outbox}, audit: w}
 }
 

@@ -3,14 +3,11 @@ import "server-only";
 import { Code, ConnectError } from "@connectrpc/connect";
 import {
   type ViewPaymentTransaction,
-  getPaymentMethodText,
   mapTransaction,
 } from "@fe-platform/contract/views/payment";
-export {
-  type ViewPaymentRefund,
-  type ViewPaymentTransaction,
-  getPaymentMethodText,
-  getPaymentStatusText,
+export type {
+  ViewPaymentRefund,
+  ViewPaymentTransaction,
 } from "@fe-platform/contract/views/payment";
 
 import type {
@@ -60,7 +57,7 @@ export interface ViewAttemptItem {
 export interface ViewPaymentAttempt {
   id: string;
   status: PaymentAttemptStatus;
-  methodText: string;
+  method: PaymentMethod;
   amount: number;
   confirming: boolean;
   items: ViewAttemptItem[];
@@ -70,7 +67,7 @@ function mapAttempt(a: PaymentAttempt): ViewPaymentAttempt {
   return {
     id: a.id,
     status: a.status,
-    methodText: getPaymentMethodText(a.method),
+    method: a.method,
     amount: Number(a.amount),
     confirming: a.confirming,
     items: a.items.map((it) => ({

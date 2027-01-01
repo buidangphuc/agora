@@ -21,7 +21,7 @@ type siblingRig struct {
 func newSiblingRig(t *testing.T) *siblingRig {
 	t.Helper()
 	r := &siblingRig{orders: newFaultyOrders(), promo: &platPromo{}}
-	r.svc = newSvc(t, r.orders, nil, nil, nil, nil, nil, nil,
+	r.svc = newSvc(t, r.orders, nil, nil, nil, nil, nil,
 		order.WithPromotionClient(r.promo),
 		order.WithReleaseRetry(time.Second, 2, time.Millisecond))
 	for _, id := range []string{"a", "b"} {
@@ -123,7 +123,7 @@ func TestAUsedPlatformVoucherComesBackWithTheLastCancel(t *testing.T) {
 func TestTwoCancelsAtOnceReleaseThePlatformVoucher(t *testing.T) {
 	pg := newPGOutbox(t.Context(), t)
 	orders, promo := pg.orders(), &platPromo{}
-	svc := newSvc(t, orders, nil, pg.returns(), pg.shipments(), nil, nil, nil,
+	svc := newSvc(t, orders, nil, pg.returns(), nil, nil, nil,
 		order.WithPromotionClient(promo), order.WithSagaRepository(pg.sagas()),
 		order.WithReleaseRetry(time.Second, 1, time.Millisecond))
 	for run := range 50 {

@@ -4947,6 +4947,47 @@ features:
         - "packages/web/contract/src/views/orders.test.ts::names an order status it does not know"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: typed-app-values.words-money-and-order-values-read-from-the-one-table
+    title: "Words: Money and order values read from the one table"
+    persona: seller
+    priority: P2
+    summary: "Words: Money and order values read from the one table (change money-words-in-one-table)"
+    entry_route: /seller/orders
+    services: [seller, buyer, admin]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a person reads an order, a return, a payment, a refund, a payout, a wallet entry or a cash flag in an app"
+      - "Then its words come from the one table in the language of the app, and a payment option has the words of the order page"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/labels.test.ts::has a text for every value of the contract and no other"
+        - "apps/buyer/src/features/order/domain/paymentOptions.test.ts::titles a method with the words of the order page"
+        - "packages/web/contract/src/views/orders.test.ts::reads the state of an order in English"
+        - "packages/web/template/domain/views.test.ts::labels every known status and no code for an unknown one"
+    notes: "money-words-in-one-table (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: typed-app-values.words-no-text-names-a-real-wallet-or-card-brand
+    title: "Words: No text names a real wallet or card brand"
+    persona: seller
+    priority: P2
+    summary: "Words: No text names a real wallet or card brand (change money-words-in-one-table)"
+    entry_route: /seller/orders
+    services: [seller, buyer, admin]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When every text of both languages of the table is read"
+      - "Then none names a real wallet or card brand"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/labels.test.ts::names no real wallet or card brand"
+    notes: "money-words-in-one-table (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
   - id: seller-marketing-hub.other-sellers-vouchers-are-never-shown
     title: "Other sellers' vouchers are never shown"
     persona: seller
@@ -7199,6 +7240,195 @@ features:
         - "contexts/analytics/analytics/internal/rpc/forecast_test.go::TestGetDemandForecastDeniedWithoutRedisRead"
         - "apps/seller/src/lib/gateway/analytics.contract.test.ts::getDemandForecast reads a generated GetDemandForecastResponse"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.stock-report-a-product-that-sells-out-appears-on-the-card
+    title: "Stock report: A product that sells out appears on the card"
+    persona: seller
+    priority: P1
+    summary: "Stock report: A product that sells out appears on the card (change seller-stock-report)"
+    entry_route: /seller/analytics
+    services: [listing, order, analytics, gateway, seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "Given a seller with a published listing of stock 1"
+      - "When a buyer checks out that unit and the seller opens `/seller/analytics`"
+      - "Then the card lists the listing first with stock 0 and a time under \"Hết hàng từ\""
+    tags: [seller, stock]
+    status: automated
+    covered_by: "seller/stock_report.feature::Stock report: A product that sells out appears on the card"
+    notes: "A lower test would miss the way from the checkout over listing.events and the warehouse to the page."
+
+  - id: seller.stock-report-the-card-shows-what-the-service-sent
+    title: "Stock report: The card shows what the service sent"
+    persona: seller
+    priority: P2
+    summary: "Stock report: The card shows what the service sent (change seller-stock-report)"
+    entry_route: /seller/analytics
+    services: [seller, gateway, analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the report has a unit sold out for 84 hours in the window and one known since 20/12/2026 with 5 hours"
+      - "Then the card shows \"3 ngày 12 giờ\" and \"5 giờ (từ 20/12/2026)\", and the line \"2 trên 2 mặt hàng đang hết hàng\""
+    tags: [seller, stock]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/StockCard.test.tsx::shows the time out of stock and since when a unit is known"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller.stock-report-a-failed-report-leaves-the-page-standing
+    title: "Stock report: A failed report leaves the page standing"
+    persona: seller
+    priority: P2
+    summary: "Stock report: A failed report leaves the page standing (change seller-stock-report)"
+    entry_route: /seller/analytics
+    services: [seller, gateway, analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When `GetStockReport` fails"
+      - "Then the card shows \"Không tải được dữ liệu tồn kho.\" with the link \"Thử lại\", no number, and the other cards render"
+    tags: [seller, stock]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/analytics/analytics.test.tsx::a failed stock report leaves the other cards"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller.stock-report-names-that-cannot-be-read-fall-back-to-the-id
+    title: "Stock report: Names that cannot be read fall back to the id"
+    persona: seller
+    priority: P2
+    summary: "Stock report: Names that cannot be read fall back to the id (change seller-stock-report)"
+    entry_route: /seller/analytics
+    services: [seller, gateway, analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the report comes and the call for the names fails"
+      - "Then the rows show the listing id with their numbers"
+    tags: [seller, stock]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/analytics/analytics.test.tsx::stock rows show the listing id when the names fail"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller.stock-report-a-shop-without-products-sees-an-empty-card
+    title: "Stock report: A shop without products sees an empty card"
+    persona: seller
+    priority: P2
+    summary: "Stock report: A shop without products sees an empty card (change seller-stock-report)"
+    entry_route: /seller/analytics
+    services: [seller, gateway, analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the report has no units"
+      - "Then the card shows \"Chưa có sản phẩm đang bán\" and no table"
+    tags: [seller, stock]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/StockCard.test.tsx::says that nothing is on sale"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller.stock-report-the-seller-of-the-session-is-asked-for
+    title: "Stock report: The seller of the session is asked for"
+    persona: seller
+    priority: P2
+    summary: "Stock report: The seller of the session is asked for (change seller-stock-report)"
+    entry_route: /seller/analytics
+    services: [seller, gateway, analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the page is opened with `?seller_id=other`"
+      - "Then the request carries the id of the session and not `other`"
+    tags: [seller, stock]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/analytics/analytics.test.tsx::asks for the stock of the session's seller only"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller.stock-sales-the-card-shows-the-days-that-the-stock-lasts
+    title: "Stock sales: The card shows the days that the stock lasts"
+    persona: seller
+    priority: P2
+    summary: "Stock sales: The card shows the days that the stock lasts (change seller-stock-sales)"
+    entry_route: /seller/analytics
+    services: [seller, gateway, analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the report has the days of cover 12.8, 0.4 and none"
+      - "Then the card shows \"khoảng 12 ngày\", \"dưới 1 ngày\" and \"–\""
+    tags: [seller, stock]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/StockCard.test.tsx::shows the days that the stock lasts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.stock-sales-the-card-says-when-a-cash-order-counts
+    title: "Stock sales: The card says when a cash order counts"
+    persona: seller
+    priority: P2
+    summary: "Stock sales: The card says when a cash order counts (change seller-stock-sales)"
+    entry_route: /seller/analytics
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the card shows a report with units, and in another case a failed report"
+      - "Then the first has the line \"Đơn COD được tính khi hoàn tất.\", and the second does not"
+    tags: [seller, stock]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/StockCard.test.tsx::says when a cash order counts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.stock-sales-one-failed-table-leaves-the-other
+    title: "Stock sales: One failed table leaves the other"
+    persona: seller
+    priority: P2
+    summary: "Stock sales: One failed table leaves the other (change seller-stock-sales)"
+    entry_route: /seller/analytics
+    services: [seller, gateway, analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the call for the unsold goods fails and the first one answers"
+      - "Then the first table stands, and the second shows its error with \"Thử lại\" and no number"
+    tags: [seller, stock]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/analytics/analytics.test.tsx::a failed list of unsold goods leaves the stock table"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.stock-report-a-unit-first-seen-without-stock-sold-out-earlier
+    title: "Stock report: A unit first seen without stock sold out earlier"
+    persona: seller
+    priority: P2
+    summary: "Stock report: A unit first seen without stock sold out earlier (change seller-stock-report)"
+    entry_route: /seller/analytics
+    services: [seller, gateway, analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When `out_of_stock_since` of a unit equals its `known_since`"
+      - "Then the cell \"Hết hàng từ\" starts with \"trước\", and that of a unit which was seen in stock does not"
+    tags: [seller, stock]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/StockCard.test.tsx::a unit first seen without stock sold out earlier"
+    notes: "VERIFIED BY the test above; no e2e scenario."
 
   - id: seller.forecast-card.values-are-rendered-exactly-as-served
     title: "Values are rendered exactly as served"

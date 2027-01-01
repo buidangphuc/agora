@@ -139,24 +139,6 @@ func TestNewOrderAndSagaOweNothing(t *testing.T) {
 	}
 }
 
-// Scenario (order-lifecycle-guards): The tracking code is optional and unique when present.
-func TestShipmentTrackingCodeIsOptionalAndUnique(t *testing.T) {
-	pool := pgPool(t)
-	insertPlainOrder(t, pool, "o1")
-	insert := func(id, code string) error {
-		_, err := pool.Exec(t.Context(), `INSERT INTO shipments (id, order_id, carrier, tracking_code) VALUES ($1, 'o1', 'Chuồn Chuồn', NULLIF($2, ''))`, id, code)
-		return err
-	}
-	for _, s := range [][2]string{{"s-1", "TRK"}, {"s-2", ""}, {"s-3", ""}} {
-		if err := insert(s[0], s[1]); err != nil {
-			t.Fatalf("shipment %s with tracking code %q: %v", s[0], s[1], err)
-		}
-	}
-	if err := insert("s-dup", "TRK"); err == nil {
-		t.Fatal("a present tracking code must stay unique")
-	}
-}
-
 // Scenario (order-bundle-checkout): Rows written without bundle data are plain lines.
 func TestBundleLinesDefaultToPlain(t *testing.T) {
 	pool := pgPool(t)
@@ -373,5 +355,59 @@ func TestUndoAnswersHaveTheirIndexesAndStates(t *testing.T) {
 	}
 	for _, state := range []string{"on_the_way", "paid", "stuck", "paid_by_hand"} {
 		mustExec(t, pool, `UPDATE order_undos SET money_state = $1`, state)
+	}
+}
+
+const shipmentSchema = `SELECT COALESCE(string_agg(line, E'\n' ORDER BY line), '') FROM (
+	SELECT concat_ws(' ', 'table', c.relname, c.relowner::regrole, c.relacl::text) AS line FROM pg_class c
+		WHERE c.relnamespace = current_schema()::regnamespace AND c.relname IN ('shipments', 'shipment_checkpoints')
+	UNION ALL SELECT concat_ws(' ', 'column', table_name, ordinal_position, column_name, data_type, is_nullable, column_default)
+		FROM information_schema.columns WHERE table_schema = current_schema() AND table_name IN ('shipments', 'shipment_checkpoints')
+	UNION ALL SELECT concat_ws(' ', 'constraint', c.relname, k.conname, pg_get_constraintdef(k.oid)) FROM pg_constraint k
+		JOIN pg_class c ON c.oid = k.conrelid
+		WHERE c.relnamespace = current_schema()::regnamespace AND c.relname IN ('shipments', 'shipment_checkpoints')
+	UNION ALL SELECT concat_ws(' ', 'index', indexname, indexdef) FROM pg_indexes
+		WHERE schemaname = current_schema() AND tablename IN ('shipments', 'shipment_checkpoints')
+) lines`
+
+func TestTheShipmentTablesGoAndComeBack(t *testing.T) {
+	dir, url := testkit.UnitMigrations(t), testkit.EmptyDB(t).Owner
+	pool := openPool(t, url)
+	schema := func() string {
+		t.Helper()
+		var s string
+		if err := pool.QueryRow(t.Context(), shipmentSchema).Scan(&s); err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	run := func(file string) {
+		t.Helper()
+		data, err := os.ReadFile(filepath.Join(dir, file))
+		if err != nil {
+			t.Fatal(err)
+		}
+		mustExec(t, pool, string(data))
+	}
+	if err := migrate.Up(t.Context(), url, upTo(t, dir, "0011")); err != nil {
+		t.Fatalf("migrate to 0011: %v", err)
+	}
+	before := schema()
+	if before == "" {
+		t.Fatal("0011 has no shipment tables")
+	}
+	if err := migrate.Up(t.Context(), url, upTo(t, dir, "0012")); err != nil {
+		t.Fatalf("migrate to 0012: %v", err)
+	}
+	if left := schema(); left != "" {
+		t.Fatalf("after up:\n%s", left)
+	}
+	run("0012_drop_shipments.down.sql")
+	if after := schema(); after != before {
+		t.Fatalf("after down:\n%s\nwant:\n%s", after, before)
+	}
+	run("0012_drop_shipments.up.sql")
+	if left := schema(); left != "" {
+		t.Fatalf("after up again:\n%s", left)
 	}
 }

@@ -1,6 +1,8 @@
+import { labelOf } from "@fe-platform/contract/views/labels";
+
 export const COD_FLAG_FILTERS = [
-  { status: "OPEN", label: "Đang chờ" },
-  { status: "RESOLVED", label: "Đã đóng" },
+  { status: "OPEN", label: labelOf("sellerCodFlagStatus", "OPEN") },
+  { status: "RESOLVED", label: labelOf("sellerCodFlagStatus", "RESOLVED") },
 ] as const;
 
 export type CodFlagFilter = (typeof COD_FLAG_FILTERS)[number]["status"];

@@ -43,7 +43,7 @@ reason of every `ErrorInfo` and SHALL drop its metadata. The apps SHALL compare 
 
 The actions and target types of an audit event SHALL be constants of `packages/go/pkg/auditx` that equal
 `contracts/testdata/audit-catalogue.json`. `WriteAuditEvent` SHALL refuse any other action or target type, an empty one included,
-with `INVALID_ARGUMENT` and store nothing. The services SHALL use the constants. `/admin/audit` SHALL offer both filters as
+with `INVALID_ARGUMENT` and store nothing. The services SHALL use the constants. A name that no service writes any more and that only rows of older versions carry SHALL stay in the list, named in the contract test with that reason. `/admin/audit` SHALL offer both filters as
 selects over the same lists with Vietnamese labels, and SHALL show the Vietnamese name beside the code in the table.
 
 #### Scenario: Typed values: An unknown audit name is refused
@@ -57,7 +57,7 @@ selects over the same lists with Vietnamese labels, and SHALL show the Vietnames
 - **VERIFIED BY**: `contexts/audit/audit/internal/rpc/catalogue_test.go` `TestWriteAuditEventAcceptsEveryNameOfTheCatalogue`, `packages/go/pkg/auditx/catalogue_test.go` `TestTheCatalogueIsTheSharedList`
 
 #### Scenario: Typed values: No service writes a literal audit name
-- **WHEN** a service builds an audit event with a literal, or the shared list holds a name that no service writes
+- **WHEN** a service builds an audit event with a literal, or the shared list holds a name that no service writes and that is not listed with a reason
 - **THEN** the contract test fails
 - **VERIFIED BY**: `contracts/audit_catalogue_contract_test.go` `TestEveryAuditEventUsesTheCatalogueConstants`
 
@@ -165,7 +165,7 @@ The banks of a payout SHALL be `contracts/testdata/payout-banks.json`. `RequestP
 
 ### Requirement: The apps do not guess
 
-A user, payout, dispute, report, shop, KYC or referral reward status, a dispute ruling, a discount type, an xu entry kind, a consent purpose or an alert type that an app does not know SHALL be shown as "Không xác định" and SHALL offer no action that depends on that value. A screen
+A user, payout, dispute, report, shop, KYC or referral reward status, a dispute ruling, a discount type, an xu entry kind, a consent purpose, an alert type, an order, return, payment or provider refund status, an unmatched money reason or the state of a saga step that an app does not know SHALL be shown as "Không xác định" and SHALL offer no action that depends on that value. A saga step of a kind that an app does not know SHALL read "Bước không xác định". A screen
 that reacts to the result of an action SHALL compare a code of the result and not its message.
 
 #### Scenario: Typed values: An unknown status is not a normal one
@@ -187,6 +187,11 @@ that reacts to the result of an action SHALL compare a code of the result and no
 - **WHEN** a screen shows a shop, KYC case, discount type, consent purpose or alert type that this build does not know
 - **THEN** it reads "Không xác định" and offers no action that depends on it
 - **VERIFIED BY**: `apps/admin/src/features/shops/ShopsView.unknown.test.tsx` `shows an unknown shop status as unknown and offers no action`, `apps/seller/src/features/seller/unknownValues.test.tsx` `shows an unknown KYC status as unknown with no upload form`, `apps/seller/src/features/seller/unknownValues.test.tsx` `offers neither close nor reopen for an unknown shop status`, `apps/seller/src/features/seller/unknownValues.test.tsx` `shows an unknown discount type as unknown and not as money`, `apps/buyer/src/features/privacy/unknownValues.test.tsx` `shows an unknown consent purpose as unknown and not as its code`, `apps/buyer/src/features/privacy/unknownValues.test.tsx` `shows an unknown alert type as unknown`
+
+#### Scenario: Typed values: An unknown refund or order step reads as unknown
+- **WHEN** a screen shows a refund, a payment, a return or an order step with a value that this build does not know
+- **THEN** it reads "Không xác định", and an unknown step reads "Bước không xác định"
+- **VERIFIED BY**: `apps/admin/src/features/admin/RefundsView.test.tsx` `shows an unknown reason and status of a refund as unknown`, `apps/admin/src/app/admin/orders/[orderId]/page.test.tsx` `shows an unknown step of an order as unknown`, `packages/web/contract/src/views/payment.test.ts` `reads an unknown method and status as unknown`, `packages/web/contract/src/views/orders.test.ts` `names every return status`
 
 ### Requirement: A closed value travels as an enum
 
@@ -351,7 +356,9 @@ The state of a voucher SHALL be derived by one function of the shared contract p
 "Đã thanh toán", "Đang giao hàng", "Đã hoàn thành" or "Đã hủy" in badges, tabs, filters and steppers of all three apps, from one
 table. A status that the table does not know SHALL NOT show its code and SHALL read "Không xác định". A listing, KYC, campaign,
 plan, ad campaign, shop, account, report, dispute, referral, xu, alert, share target, consent and review sentiment value
-SHALL read from the one label table in every app: a flash sale reads "Sắp chạy" or "Đang chạy", a shop "Đang bán",
+SHALL read from the one label table in every app, and so SHALL every order, return, saga step, payment method, payment,
+refund source, provider refund, unmatched money reason, payout, wallet entry, wallet transaction and cash flag value. A text of
+the table SHALL NOT name a real wallet or card brand. For example, a flash sale reads "Sắp chạy" or "Đang chạy", a shop "Đang bán",
 "Đã đóng" or "Tạm dừng", and a KYC case reads for staff as it reads for the seller.
 
 #### Scenario: Words: A voucher with no use left
@@ -373,6 +380,16 @@ SHALL read from the one label table in every app: a flash sale reads "Sắp ch�
 - **WHEN** staff or a seller reads a flash sale status or a KYC status
 - **THEN** both read the words of the table
 - **VERIFIED BY**: `apps/seller/src/lib/gateway/promotion.test.ts` `maps campaign status and sold over cap`, `apps/admin/src/features/admin/KycQueueView.test.tsx` `shows decided rows with status, reason code and no action buttons`, `packages/web/contract/src/views/labels.test.ts` `has a text for every value of the contract and no other`
+
+#### Scenario: Words: Money and order values read from the one table
+- **WHEN** a person reads an order, a return, a payment, a refund, a payout, a wallet entry or a cash flag in an app
+- **THEN** its words come from the one table in the language of the app, and a payment option has the words of the order page
+- **VERIFIED BY**: `packages/web/contract/src/views/labels.test.ts` `has a text for every value of the contract and no other`, `apps/buyer/src/features/order/domain/paymentOptions.test.ts` `titles a method with the words of the order page`, `packages/web/contract/src/views/orders.test.ts` `reads the state of an order in English`, `packages/web/template/domain/views.test.ts` `labels every known status and no code for an unknown one`
+
+#### Scenario: Words: No text names a real wallet or card brand
+- **WHEN** every text of both languages of the table is read
+- **THEN** none names a real wallet or card brand
+- **VERIFIED BY**: `packages/web/contract/src/views/labels.test.ts` `names no real wallet or card brand`
 
 ### Requirement: Staff read words, not codes
 
@@ -524,3 +541,22 @@ No text SHALL say that stock was added back for a lost or damaged parcel, a forc
 - **WHEN** each event of an order that tells somebody is consumed
 - **THEN** the notice has a code and parameters, and no sentence
 - **VERIFIED BY**: `contexts/messaging/notification/internal/events/order_build_test.go` `TestEveryNoticeOfAnOrderIsACode`
+
+### Requirement: The SQL of a service types no code value
+
+The SQL in the Go sources of `order`, `audit`, `shop` and `notification` SHALL NOT compare or set a status, type, kind, state, reason or method with a number or word typed there, also where a query parameter stands left of it with `=`, `<>`, `!=` or `IN`. A statement that a partial index serves SHALL keep its literal, built from the constant.
+
+#### Scenario: Typed values: The guard reads the SQL of order, audit, shop and notification
+- **WHEN** the guard reads the SQL in the Go sources of `order`, `audit`, `shop` and `notification`
+- **THEN** it finds no typed code value
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/sqlguard_test.go` `TestNoSQLOfTheServiceTypesACodeValue`; `contexts/audit/audit/internal/store/sqlguard_test.go` `TestNoSQLOfTheServiceTypesACodeValue`; `contexts/shop/shop/internal/store/sqlguard_test.go` `TestNoSQLOfTheServiceTypesACodeValue`; `contexts/messaging/notification/internal/store/sqlguard_test.go` `TestNoSQLOfTheServiceTypesACodeValue`
+
+#### Scenario: Typed values: A typed value beside a parameter is refused
+- **WHEN** a statement compares a parameter with a typed number or word
+- **THEN** the guard reports it
+- **VERIFIED BY**: `packages/go/pkg/sqlguard/sqlguard_test.go` `TestACodeColumnComparedWithATypedValueIsFound`
+
+#### Scenario: Typed values: A sweep keeps its partial index
+- **WHEN** the statements of the sweeps are planned without values for their parameters
+- **THEN** each plan names its partial index
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/index_plan_pg_test.go` `TestTheSweepsWithALiteralUseTheirPartialIndex`; `contexts/ordering/order/internal/store/returns_closed_pg_test.go` `TestTheSweepUsesItsIndex`, `TestTheSweepOfCancelledOrdersUsesItsIndex`

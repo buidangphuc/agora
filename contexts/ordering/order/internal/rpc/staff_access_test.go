@@ -33,7 +33,6 @@ type staffRig struct {
 	h       *rpc.OrderHandler
 	audit   *fakeAudit
 	orders  *fake.InMemoryOrderRepository
-	ships   *fake.InMemoryShipmentRepository
 	returns *fake.InMemoryReturnRepository
 	flags   *store.PostgresCodFlagRepository
 	flagID  string
@@ -41,8 +40,7 @@ type staffRig struct {
 
 func newStaffRig(t *testing.T, outbox *pgOutbox) staffRig {
 	t.Helper()
-	ships := fake.NewInMemoryShipmentRepository()
-	orders := fake.NewInMemoryOrderRepositoryWith(ships)
+	orders := fake.NewInMemoryOrderRepository()
 	returns := fake.NewInMemoryReturnRepository()
 	returns.SetOrderSource(orders)
 	paid := time.Now().Add(-time.Hour)
@@ -54,9 +52,6 @@ func newStaffRig(t *testing.T, outbox *pgOutbox) staffRig {
 		})); err != nil {
 			t.Fatal(err)
 		}
-	}
-	if _, err := ships.CreateShipment(t.Context(), store.Shipment{ID: "shp_1", OrderID: "ord_done", Carrier: "Chuồn Chuồn", TrackingCode: "T1"}); err != nil {
-		t.Fatal(err)
 	}
 	if _, err := returns.CreateReturn(t.Context(), store.OrderReturn{
 		ID: "ret_1", OrderID: "ord_done", BuyerID: "buyer_1", SellerID: "seller_1",
@@ -86,10 +81,10 @@ func newStaffRig(t *testing.T, outbox *pgOutbox) staffRig {
 		t.Fatal(err)
 	}
 	w := &fakeAudit{}
-	svc := newSvc(t, undoReading{orders, returns}, nil, returns, ships, nil, nil, nil, order.WithCodFlags(flags))
+	svc := newSvc(t, undoReading{orders, returns}, nil, returns, nil, nil, nil, order.WithCodFlags(flags))
 	return staffRig{
 		h: newHandler(t, svc, nil, nil, withAudit(w)), audit: w,
-		orders: orders, ships: ships, returns: returns, flags: flags, flagID: flagID,
+		orders: orders, returns: returns, flags: flags, flagID: flagID,
 	}
 }
 
@@ -132,20 +127,12 @@ var staffCalls = []staffCall{
 		_, err := r.h.GetOrder(ctx, &orderv1.GetOrderRequest{Id: "ord_paid"})
 		return err
 	}},
-	{"GetShipmentTracking", staffperm.OrderView, func(ctx context.Context, r staffRig) error {
-		_, err := r.h.GetShipmentTracking(ctx, &orderv1.GetShipmentTrackingRequest{OrderId: "ord_done"})
-		return err
-	}},
 	{"GetSagaState", staffperm.OrderView, func(ctx context.Context, r staffRig) error {
 		_, err := r.h.GetSagaState(ctx, &orderv1.GetSagaStateRequest{OrderId: "ord_paid"})
 		return err
 	}},
 	{"UpdateOrderStatus", staffperm.OrderEdit, func(ctx context.Context, r staffRig) error {
 		_, err := r.h.UpdateOrderStatus(ctx, ship("ord_paid"))
-		return err
-	}},
-	{"CreateShipment", staffperm.OrderEdit, func(ctx context.Context, r staffRig) error {
-		_, err := r.h.CreateShipment(ctx, shipReq("ord_paid", "Chuồn Chuồn"))
 		return err
 	}},
 	{"ForceFailSaga", staffperm.OrderForceCancel, func(ctx context.Context, r staffRig) error {
@@ -226,8 +213,8 @@ func TestEachPermissionOpensItsOwnCalls(t *testing.T) {
 func TestTheOwnersOfAnOrderNeedNoPermission(t *testing.T) {
 	outbox := newPGOutbox(t.Context(), t)
 	allowed := map[string][]string{
-		"buyer_1":  {"GetOrder", "GetShipmentTracking", "GetSagaState", "GetReturnRequest"},
-		"seller_1": {"GetOrder", "GetShipmentTracking", "UpdateOrderStatus", "CreateShipment", "GetReturnRequest", "DecideReturn", "CreateGoodwillRefund"},
+		"buyer_1":  {"GetOrder", "GetSagaState", "GetReturnRequest"},
+		"seller_1": {"GetOrder", "UpdateOrderStatus", "GetReturnRequest", "DecideReturn", "CreateGoodwillRefund"},
 	}
 	for user, names := range allowed {
 		for _, rc := range staffCalls {
@@ -289,12 +276,6 @@ func TestEveryStaffChangeIsAuditedFirst(t *testing.T) {
 			},
 			func(staffRig) auditCall {
 				return auditCall{"member_1", "order.goodwill_refund", "order", "ord_done", map[string]string{"refund_id": "a", "goods_amount": "1000", "shipping_amount": "0", "borne_by": "UNDO_BEARER_SELLER"}}
-			},
-		},
-		"CreateShipment": {
-			func(r staffRig) string { return orderStatus(r, "ord_paid") },
-			func(staffRig) auditCall {
-				return auditCall{"member_1", "shipment.admin_create", "order", "ord_paid", nil}
 			},
 		},
 		"CloseCashClaim": {

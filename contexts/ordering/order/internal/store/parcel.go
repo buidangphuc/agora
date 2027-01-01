@@ -18,9 +18,9 @@ func GoodsAreGone(reason orderv1.CancelReason) bool {
 
 func (r *PostgresOrderRepository) MarkDelivered(ctx context.Context, orderID, code string, at time.Time) (bool, error) {
 	tag, err := r.pool.Exec(ctx, `UPDATE orders SET delivered_at = $3, updated_at = now(),
-			auto_complete_at = CASE WHEN status = 3 THEN GREATEST($3::timestamptz, now()) + make_interval(secs => $4::float8) ELSE auto_complete_at END
-		WHERE id = $1 AND tracking_number = $2 AND $2 <> '' AND status IN (3, 4) AND delivered_at IS NULL`,
-		orderID, code, at, durSecs(r.autoCompleteAfter))
+			auto_complete_at = CASE WHEN status = $5 THEN GREATEST($3::timestamptz, now()) + make_interval(secs => $4::float8) ELSE auto_complete_at END
+		WHERE id = $1 AND tracking_number = $2 AND $2 <> '' AND status = ANY($6) AND delivered_at IS NULL`,
+		orderID, code, at, durSecs(r.autoCompleteAfter), int32(OrderStatusShipped), codeInts(handedOverStatuses))
 	if err != nil {
 		return false, fmt.Errorf("mark order %q delivered: %w", orderID, err)
 	}
@@ -28,7 +28,7 @@ func (r *PostgresOrderRepository) MarkDelivered(ctx context.Context, orderID, co
 }
 
 func (r *PostgresOrderRepository) closeClaims(ctx context.Context, tx pgx.Tx, o Order, by By) error {
-	rows, err := tx.Query(ctx, `SELECT id, status FROM order_returns WHERE order_id = $1 AND status IN (1, 2) ORDER BY id FOR UPDATE`, o.ID)
+	rows, err := tx.Query(ctx, `SELECT id, status FROM order_returns WHERE order_id = $1 AND status = ANY($2) ORDER BY id FOR UPDATE`, o.ID, codeInts(openClaimStatuses))
 	if err != nil {
 		return fmt.Errorf("lock open claims of order %q: %w", o.ID, err)
 	}

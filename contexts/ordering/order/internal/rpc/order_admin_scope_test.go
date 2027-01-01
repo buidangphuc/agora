@@ -26,7 +26,7 @@ func newAdminScopeHandler(t testing.TB) (*rpc.OrderHandler, *mockOrderServiceRep
 	repo := &mockOrderServiceRepo{orders: map[string]store.Order{
 		"ord_1": {ID: "ord_1", BuyerID: "buyer_1", SellerID: "seller_1", Status: store.OrderStatusPending},
 	}}
-	return newHandler(t, newSvc(t, repo, nil, nil, nil, nil, nil, nil), nil, nil, withAudit(&fakeAudit{})), repo
+	return newHandler(t, newSvc(t, repo, nil, nil, nil, nil, nil), nil, nil, withAudit(&fakeAudit{})), repo
 }
 
 func TestForceFailSaga_NeedsAdminAndOrderAdmin(t *testing.T) {

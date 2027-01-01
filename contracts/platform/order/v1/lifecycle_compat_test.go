@@ -296,6 +296,8 @@ var orderCompletedF = []wf{
 	str("currency", 5), enm("completed_by", 6, completedByT), ts("completed_at", 7),
 	ts("return_window_ends_at", 8), boolean("paid_online", 9),
 	i64("xu_amount", 10), i64("platform_discount_amount", 11),
+	msg("items", 12, orderPkg+"OrderLineItemFact"), i64("goods_paid", 13), i64("goods_undone", 14), boolean("goods_closed", 15),
+	ts("placed_at", 16),
 }
 
 // ---- minimal schema-driven proto3 wire codec -------------------------------
@@ -457,7 +459,6 @@ var existingOrderRPCs = []string{
 	"CreateOrder", "GetOrder", "ListBuyerOrders", "ListSellerOrders", "UpdateOrderStatus",
 	"CancelOrder", "CalculateShippingFee", "GetSagaState", "ForceFailSaga",
 	"CreateReturnRequest", "GetReturnRequest",
-	"CreateShipment", "GetShipmentTracking",
 }
 
 func TestLifecycleContract_ConfirmReceiptRPCExists(t *testing.T) {

@@ -52,7 +52,6 @@
   {"domain": "order", "reason": "RETURN_STATUS_NOT_ALLOWED", "code": "FailedPrecondition", "audience": ["buyer", "seller"]},
   {"domain": "order", "reason": "RETURN_WINDOW_CLOSED", "code": "FailedPrecondition", "audience": ["buyer"]},
   {"domain": "order", "reason": "SHIP_FROM_UNKNOWN", "code": "FailedPrecondition", "audience": ["admin", "buyer", "seller"]},
-  {"domain": "order", "reason": "TRACKING_CODE_NOT_ACCEPTED", "code": "InvalidArgument", "audience": ["admin", "seller"]},
   {"domain": "order", "reason": "UNDO_NOT_REPEATABLE", "code": "FailedPrecondition", "audience": ["admin"]},
   {"domain": "order", "reason": "VOUCHER_COMBINATION_INVALID", "code": "InvalidArgument", "audience": ["buyer"]},
   {"domain": "order", "reason": "VOUCHER_REJECTED", "code": "FailedPrecondition", "audience": ["buyer"]},
