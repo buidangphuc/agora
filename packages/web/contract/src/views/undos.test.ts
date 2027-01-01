@@ -594,6 +594,21 @@ describe("words of an undo", () => {
     }
   });
 
+  it("names the shipping fee right after the sentence with the whole refund", () => {
+    expect(
+      undoFacts(undo({ shipping: 32000, xuReturned: true }), "buyer"),
+    ).toEqual([
+      "Trong đó có 32.000đ phí vận chuyển.",
+      "7.106 xu đã được trả vào tài khoản xu của bạn.",
+    ]);
+    expect(
+      undoFacts(undo({ shipping: 32000, sellerNet: -82396 }), "seller"),
+    ).toEqual([
+      "Trong đó có 32.000đ phí vận chuyển.",
+      "Ví bị trừ 82.396đ.",
+    ]);
+  });
+
   it("a return of nothing says why", () => {
     const vouchers = "Voucher đã trả hết tiền hàng nên không có tiền hoàn lại.";
     const others =

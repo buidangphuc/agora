@@ -245,6 +245,13 @@ export function undoFacts(
   const stock = (state: UndoStockState) => !buyer && u.stockState === state;
   const facts: [keyof Labels["undoFact"], boolean][] = [
     [
+      "SHIPPING",
+      open &&
+        u.shipping > 0 &&
+        total >= u.shipping &&
+        u.stage !== UndoStage.CANCELLED_NOT_COLLECTED,
+    ],
+    [
       "XU_COMING",
       buyer &&
         u.xu > 0 &&
@@ -273,13 +280,6 @@ export function undoFacts(
     [
       "BOOKING_WAITING",
       booking(UndoBookingState.WAITING, UndoStage.REFUND_BOOKING),
-    ],
-    [
-      "SHIPPING",
-      open &&
-        u.shipping > 0 &&
-        total >= u.shipping &&
-        u.stage !== UndoStage.CANCELLED_NOT_COLLECTED,
     ],
     ["NOTHING_DUE", nothing && u.asked === 0],
     ["NOTHING_MORE", nothing && u.asked > 0 && !decided],
