@@ -4778,6 +4778,19 @@ features:
     status: not-testable
     notes: "Verified by Vitest: apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx > refuses a blank reason without a call"
 
+  - id: frontend.dce-unit-server-refuses-the-input
+    title: "Server refuses the input"
+    persona: buyer
+    priority: P2
+    summary: "Unit-verified scenario of change disputes-in-apps."
+    entry_route: /
+    services: [admin]
+    acceptance:
+      - "Server refuses the input"
+    tags: [unit-verified]
+    status: not-testable
+    notes: "Verified by Vitest: apps/buyer/src/features/dispute/actions.test.ts > maps INVALID_ARGUMENT to the reload message"
+
   - id: frontend.dce-unit-reason-at-the-length-limit
     title: "Reason at the length limit"
     persona: buyer
