@@ -104,6 +104,9 @@ function warningsOf(step: PayoutStep, payout: PayoutRow): string[] {
   return warnings;
 }
 
+const erasedOr = (payout: PayoutRow, text: string) =>
+  payout.accountErased ? labelOf("erasedText", "ACCOUNT") : text;
+
 function detailsOf(step: PayoutStep, payout: PayoutRow) {
   const amount = {
     key: "amount",
@@ -145,9 +148,13 @@ function detailsOf(step: PayoutStep, payout: PayoutRow) {
     {
       key: "number",
       label: "Số tài khoản",
-      children: payout.accountNumber,
+      children: erasedOr(payout, payout.accountNumber),
     },
-    { key: "name", label: "Chủ tài khoản", children: payout.accountName },
+    {
+      key: "name",
+      label: "Chủ tài khoản",
+      children: erasedOr(payout, payout.accountName),
+    },
   ];
 }
 

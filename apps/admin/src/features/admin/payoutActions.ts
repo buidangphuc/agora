@@ -20,12 +20,20 @@ import { transferCodeError } from "@/domain/moneyIds";
 
 export type PayoutActionResult =
   | { ok: true; message: string }
-  | { ok: false; error: string; handled?: true; stale?: true };
+  | {
+      ok: false;
+      error: string;
+      handled?: true;
+      stale?: true;
+      reread?: true;
+    };
 
 export interface PayoutSearchState {
   code: string;
   rows: PayoutRow[] | null;
   error: string;
+  typed?: string;
+  codeError?: string;
 }
 
 const PATH = "/admin/payouts";
@@ -119,8 +127,9 @@ async function resolve(
     revalidatePath(PATH);
     return { ok: false, handled: true, error };
   }
-  return status === "money_is_back"
-    ? { ok: false, stale: true, error }
+  if (status === "money_is_back") return { ok: false, stale: true, error };
+  return status === "balance_short"
+    ? { ok: false, reread: true, error }
     : { ok: false, error };
 }
 
@@ -163,7 +172,9 @@ export async function findPayoutAction(
   const typed = String(form.get("code") ?? "").trim();
   if (!allowed) return { code: "", rows: null, error: PERM };
   const invalid = transferCodeError(typed);
-  if (invalid) return { code: "", rows: null, error: invalid };
+  if (invalid) {
+    return { code: "", rows: null, error: "", typed, codeError: invalid };
+  }
   const code = typed.toUpperCase();
   const result = await findPayout(code);
   if (result.status === "unauthenticated") return redirectGuestToLogin(PATH);

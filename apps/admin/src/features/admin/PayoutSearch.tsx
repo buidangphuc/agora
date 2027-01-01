@@ -37,6 +37,8 @@ export function PayoutSearch({
           id="payout-code"
           name="code"
           autoComplete="off"
+          defaultValue={state.typed ?? state.code}
+          error={state.codeError}
         />
         <Button type="submit" variant="outline" disabled={pending}>
           Tìm

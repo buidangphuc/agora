@@ -48,6 +48,7 @@ export function PayoutRowControls({
   const [reasonError, setReasonError] = useState("");
   const [error, setError] = useState("");
   const [stale, setStale] = useState(false);
+  const [reread, setReread] = useState(false);
   const { isRunning: pending, error: thrown, run, reset } = useAsyncAction();
   const router = useRouter();
   const toast = useToast();
@@ -62,6 +63,7 @@ export function PayoutRowControls({
     setReason("");
     setReasonError("");
     setStale(false);
+    setReread(false);
     setStep(next);
   }
 
@@ -71,6 +73,9 @@ export function PayoutRowControls({
     if (stale) {
       setStale(false);
       router.refresh();
+      onDone?.();
+    } else if (reread) {
+      setReread(false);
       onDone?.();
     }
   }
@@ -92,6 +97,7 @@ export function PayoutRowControls({
     } else {
       setError(res.error);
       setStale(res.stale === true);
+      setReread(res.reread === true);
     }
   }
 

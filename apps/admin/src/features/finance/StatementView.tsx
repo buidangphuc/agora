@@ -4,6 +4,7 @@ import { Link } from "@fe-platform/ui/adapters/Link";
 import { Table } from "@fe-platform/ui/adapters/Table";
 
 import { formatPrice } from "@/components/ui/format";
+import { walletMoney } from "@/components/walletMoney";
 import { formatVnMinutes } from "@/domain/dateTime";
 import type {
   GetStatementResult,
@@ -34,7 +35,7 @@ const itemsOf = (s: StatementDetail, linkSellers: boolean) => [
   ...s.totals.map((t) => ({
     key: `total-${t.type}`,
     label: ledgerTypeLabel(t.type),
-    children: formatPrice(t.amount),
+    children: walletMoney(t.amount),
   })),
   ...(s.commissionRatePercent > 0
     ? [
@@ -50,11 +51,11 @@ const itemsOf = (s: StatementDetail, linkSellers: boolean) => [
         {
           key: "xu",
           label: "Trong đó trả bằng xu",
-          children: formatPrice(s.xuCredited),
+          children: walletMoney(s.xuCredited),
         },
       ]
     : []),
-  { key: "net", label: "Người bán thực nhận", children: formatPrice(s.net) },
+  { key: "net", label: "Người bán thực nhận", children: walletMoney(s.net) },
   ...(s.entries.length > 0
     ? [
         {

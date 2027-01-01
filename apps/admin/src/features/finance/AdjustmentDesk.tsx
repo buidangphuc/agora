@@ -234,6 +234,7 @@ function CorrectionDialog({
   const items = useAsyncAction();
   const toast = useToast();
   const started = useRef(false);
+  const confirmation = useRef<HTMLParagraphElement>(null);
   const amount = amountOf(typed);
 
   async function readWallet() {
@@ -269,6 +270,10 @@ function CorrectionDialog({
     if (target.balance === null) void readWallet();
     if (furtherWanted) void readFurther();
   });
+
+  useEffect(() => {
+    if (step === "confirm") confirmation.current?.focus();
+  }, [step]);
 
   function close() {
     if (!booking.isRunning) onClose();
@@ -354,10 +359,13 @@ function CorrectionDialog({
 
   const footer =
     step === "settled" ? (
-      <Button onClick={onClose}>Đóng</Button>
+      <Button key="done" onClick={onClose}>
+        Đóng
+      </Button>
     ) : step === "confirm" ? (
       <>
         <Button
+          key="back"
           variant="outline"
           onClick={unanswered ? close : () => setStep("fields")}
           disabled={booking.isRunning}
@@ -365,7 +373,10 @@ function CorrectionDialog({
           {unanswered ? "Đóng" : "Quay lại"}
         </Button>
         <Button
-          onClick={submit}
+          key="confirm"
+          onClick={(event) => {
+            if (event.detail <= 1) void submit();
+          }}
           isLoading={booking.isRunning}
           disabled={booking.isRunning}
         >
@@ -374,10 +385,10 @@ function CorrectionDialog({
       </>
     ) : (
       <>
-        <Button variant="outline" onClick={close}>
+        <Button key="cancel" variant="outline" onClick={close}>
           Huỷ
         </Button>
-        <Button onClick={review} disabled={balance === null}>
+        <Button key="review" onClick={review} disabled={balance === null}>
           Tiếp tục
         </Button>
       </>
@@ -402,7 +413,9 @@ function CorrectionDialog({
           </>
         ) : step === "confirm" ? (
           <>
-            <p className="break-all">{sentence()}</p>
+            <p ref={confirmation} tabIndex={-1} className="break-all">
+              {sentence()}
+            </p>
             {target.kind === "line" ? (
               <p>
                 Nếu đối soát đang báo sai lệch của bút toán này, sai lệch đó

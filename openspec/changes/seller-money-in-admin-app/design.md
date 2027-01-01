@@ -74,12 +74,12 @@ export function findPayout(transferCode: string): Promise<ListPayoutsResult>;   
 export function resolvePayout(payoutId: string, decision: PayoutDecision): Promise<ResolvePayoutStatus>;
 
 // features/admin/payoutActions.ts
-export type PayoutActionResult = { ok: true; message: string } | { ok: false; error: string; handled?: true; stale?: true };
+export type PayoutActionResult = { ok: true; message: string } | { ok: false; error: string; handled?: true; stale?: true; reread?: true };
 export function approvePayoutAction(payoutId: string, releaseBanned?: boolean): Promise<PayoutActionResult>;
 export function payPayoutAction(payoutId: string): Promise<PayoutActionResult>;
 export function failPayoutAction(payoutId: string, failure: PayoutFailure): Promise<PayoutActionResult>;
 export function rejectPayoutAction(payoutId: string, reason: PayoutRejectReason): Promise<PayoutActionResult>;
-export interface PayoutSearchState { code: string; rows: PayoutRow[] | null; error: string }
+export interface PayoutSearchState { code: string; rows: PayoutRow[] | null; error: string; typed?: string; codeError?: string }
 export function findPayoutAction(previous: PayoutSearchState, form: FormData): Promise<PayoutSearchState>;
 
 // lib/gateway/wallets.ts
@@ -272,7 +272,7 @@ When such a form opens, `furtherItemsAction` reads the open items of this seller
 
 The action also checks the key (`[A-Za-z0-9._:-]{1,64}`), the seller id, that the expected balance is a whole number, batch and subjects with `bookingIdError`, the rules, that no further item stands twice or is the target, that there are none without an order of the target, that reason and target fit, that the two debt reasons have no further items, and that amount is above 0 for the two debt reasons. A wrong value: "Dữ liệu không hợp lệ; ví không thay đổi."
 
-"Tiếp tục" leads to the confirmation, "Quay lại" back. Nothing is sent before it.
+"Tiếp tục" leads to the confirmation, "Quay lại" back. Nothing is sent before it. The focus goes to the confirmation sentence and the second click of a double click is ignored, so that one double activation of "Tiếp tục" books nothing.
 
 | Target | Title | Confirmation | Button |
 |---|---|---|---|
@@ -351,7 +351,7 @@ The refund button and its desk do not change.
 | not found | "Đơn chưa được quyết toán." |
 | failed | "Chưa tải được quyết toán. Vui lòng thử lại sau." |
 
-Amounts keep `formatPrice`, the notation of all wallet rows (`undo-words`).
+Amounts of the statement are written as the wallet rows are (`walletMoney`, with the minus before the sign of the currency).
 
 ## 9. Areas
 
