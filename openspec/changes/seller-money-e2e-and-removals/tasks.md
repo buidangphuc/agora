@@ -2,9 +2,9 @@ Needs all other changes of the step in the branch. Sections 1, 2, 4 and 5.1 to 5
 
 ## 1. Before the work
 
-- [ ] 1.1 Compare the texts of the pages in `design.md` with the merged apps, and the blocks of the deltas with `openspec/specs` as it is then
-- [ ] 1.2 Search again for what goes, by the list in `design.md`; a caller that another part left is reported to that part
-- [ ] 1.3 Read the changes of M6 and M7 in `plan.md` and in the shared e2e files, and keep both sides
+- [x] 1.1 Compare the texts of the pages in `design.md` with the merged apps, and the blocks of the deltas with `openspec/specs` as it is then
+- [x] 1.2 Search again for what goes, by the list in `design.md`; a caller that another part left is reported to that part
+- [x] 1.3 Read the changes of M6 and M7 in `plan.md` and in the shared e2e files, and keep both sides
 
 ## 2. e2e, in the PR of changes 1 to 8
 
@@ -29,11 +29,11 @@ Needs all other changes of the step in the branch. Sections 1, 2, 4 and 5.1 to 5
 
 - [ ] 4.1 `plans/money-flows/plan.md` and `plans/money-flows/run/wave-8.md`; the last PR adds the run on `dev` and the removals
 - [x] 4.2 `docs/adr/0029`
-- [ ] 4.3 `docs/legal/cau-hoi-dpo-phap-che.md` and its check table
+- [x] 4.3 `docs/legal/cau-hoi-dpo-phap-che.md` and its check table
 
 ## 5. Proof
 
-- [ ] 5.1 First PR: `make check UNIT=payment` and `npm run check` of `apps/admin`, whose `FEATURES.yaml` entries name the scenarios; `pytest --collect-only` in `e2e`
+- [x] 5.1 First PR: `make check UNIT=payment` and `npm run check` of `apps/admin`, whose `FEATURES.yaml` entries name the scenarios; `pytest --collect-only` in `e2e`
 - [ ] 5.2 Each PR: `INCLUDE_UNTRACKED=1 PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
 - [ ] 5.3 After the first PR is on `dev`: `admin/{payout_queue,finance_team,staff_groups,wallet_corrections}`, `seller/{order_statement,payout_hold}`, `payment/{psc_commission,cod_platform_share,xu_settlement,xu_refunds}` (e2e)
 - [ ] 5.4 Last PR: `make check UNIT=payment`, `make check UNIT=gateway`, `go test ./contracts/...`, `npm run check` of `packages/web`, `apps/seller` and `apps/admin`

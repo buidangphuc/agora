@@ -17,7 +17,7 @@ Needs `seller-money-contract`. Runs beside the other lanes and is merged at any 
 ## 3. Proof
 
 - [x] 3.1 `make check UNIT=gateway`; `go test ./contexts/identity/identity/internal/app/...` for the test that reads the README
-- [ ] 3.2 Before the archive: each test that `finance-staff-access` names exists in `payment` and is green, `TestNobodyDecidesTheOwnPayout` and `TestNoServiceResolvesAPayout` among them
+- [x] 3.2 Before the archive: each test that `finance-staff-access` names exists in `payment` and is green, `TestNobodyDecidesTheOwnPayout` and `TestNoServiceResolvesAPayout` among them
 - [x] 3.3 `INCLUDE_UNTRACKED=1 PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
 
 No e2e scenario of its own: `seller-money-e2e-and-removals` goes through the edge with `CreateAdjustment`, `ListSellerDebts` and `GetOrderStatement` (a correction that opens a debt, the write-off that closes it, the statement of a cash order) and keeps `Finance team: Rejects a payout`.

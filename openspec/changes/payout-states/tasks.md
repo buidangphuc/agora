@@ -26,18 +26,18 @@ Needs `seller-money-contract`. Runs beside the other lanes. Merges after `seller
 - [x] 3.3 `payment.CheckPayoutDecision`, `rpc/payout_resolve.go`, `rpc/payout_errors.go`, the constants of `rpcerr`, the rows `PAYOUT_*` of `refusal-reasons.json` (three new ones, `PAYOUT_NOT_PENDING` goes); `go test ./contracts/...`. Then `grep -rnE 'PAYOUT_NOT_PENDING|ReasonPayoutNotPending|ErrPayoutNotResolvable' contexts/payment contracts` finds nothing: the Go tests that name them today are `rpc/payout_queue_test.go`, `store/{payout_tx,wallet_property}_test.go` and `readme_test.go`
 - [x] 3.4 Red then green: `rpc/payout_queue_test.go`: number in full in two states, masked in three; exactly one filter; balance and ban in a row of each state and in the search by code; `TestAnApprovedPayoutThatIsNoLongerCoveredIsMarked`; `TestListPayoutsReturnsBalanceAndCanApprove` in place of `…CanComplete`; `rpc/payout.go`: the history with transfer codes, reasons and times
 - [x] 3.5 The other tests that complete a payout in one step take two: `payment/{payout,payout_balance,payout_resolve_hold,xu_review}_test.go`, `store/{payout_tx,payout_cover,payout_obligations,account_status_pg,wallet_property,ledger_lines}_test.go`, `rpc/{error_table,refusal_reasons,payout_kyc_gate}_test.go`. `TestResolvePayoutProcessingIsRefused` goes: `TestTheTableOfAPayout` covers it. `TestResolvePayoutAdminAndPaymentWriteServiceAreAllowed` becomes `TestAMemberWithPayoutDecideTakesAPayoutThroughItsStates`, without the service. The other names that the specs cite stay
-- [ ] 3.6 Merge with M6 and M7: take `main` in, then the list of the design, "Merge with M6 and M7": `TestAPendingPayoutMustCoverTheCashDebt` at APPROVED with `can_approve`, `money` in the constructors of their new tests, `money_short` after a ruling; `make check UNIT=payment`. Not needed while neither is on `main`; then the second to merge does it (integration)
+- [x] 3.6 Merge with M6 and M7: take `main` in, then the list of the design, "Merge with M6 and M7": `TestAPendingPayoutMustCoverTheCashDebt` at APPROVED with `can_approve`, `money` in the constructors of their new tests, `money_short` after a ruling; `make check UNIT=payment`. Not needed while neither is on `main`; then the second to merge does it (integration) Neither was on `main` at the archive; `plans/money-flows/run/wave-8.md` lists this work for the second to merge.
 
 ## 4. Docs and proof
 
 - [x] 4.1 README of `payment`: the rows of `ResolvePayout`, `ListPayouts`, `ListPayoutHistory`, the event table, refusals, `payout_requests`, `erased_accounts`; `readme_test.go` asks for `erased_accounts` instead of "Đã xóa"
 - [x] 4.2 One entry per scenario in `FEATURES.yaml` of `payment`, in an own block; the entries of the scenarios that go are removed. The present entries "Finance rights: …" get the texts of the delta of `finance-staff-access` in `seller-money-access` (nine permissions, the service path with `TestNoServiceResolvesAPayout`, five states, the texts of view and audit), and "Finance rights: Nobody decides about the own payout" is new
-- [ ] 4.3 `make check UNIT=payment` green with no skipped test; the contract test of refusals in `apps/admin` green after `seller-money-in-admin-app` is in
+- [x] 4.3 `make check UNIT=payment` green with no skipped test; the contract test of refusals in `apps/admin` green after `seller-money-in-admin-app` is in
 - [x] 4.4 `INCLUDE_UNTRACKED=1 PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
 
 ## 5. e2e, written by `seller-money-e2e-and-removals`
 
 Listed here so that nothing is lost; no file of `e2e` is changed in this lane.
 
-- [ ] 5.1 `admin/payout_queue.feature`: approve, pay with the code of the system, the bank returns it, the money is back once; a banned seller is released at the approval; a transfer for a payout that was recorded as not sent keeps the dialog open
-- [ ] 5.2 `admin/finance_team.feature`, `admin/staff_groups.feature`: a rejection by code, the outcomes of the contract
+- [x] 5.1 `admin/payout_queue.feature`: approve, pay with the code of the system, the bank returns it, the money is back once; a banned seller is released at the approval; a transfer for a payout that was recorded as not sent keeps the dialog open Written in `seller-money-e2e-and-removals`; runs on `dev` after the merge.
+- [x] 5.2 `admin/finance_team.feature`, `admin/staff_groups.feature`: a rejection by code, the outcomes of the contract Written in `seller-money-e2e-and-removals`; runs on `dev` after the merge.

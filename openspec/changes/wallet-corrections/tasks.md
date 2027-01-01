@@ -26,8 +26,8 @@ Needs `seller-money-contract`. Runs beside the other lanes. Order of the merges:
 - [x] 4.1 Red: `reconcile/wallet_test.go`: a settled item stays away, comes back with another text, two faults of one undo, a second fault of the order that stays, an order whose goods are undone and its shipping is not, online, after a goodwill refund, in cash and with a correction, a corrected order with a missing compensation and with a wrong commission, an old order that a correction made wrong, a correction through `order_zero` that is taken back, a line corrected before the first run with the right amount and with another one, one fault under `undo_batch` and `order_zero`, a sale for the wrong seller, the amount of each of the five rules and of a second fault, the three rules, no seller in a text (integration)
 - [x] 4.2 `store/reconcile_wallet.go`; `Rules`, joining, settled texts, the amounts and `SaveAmounts`, `batchText`, `compareZero` in `reconcile/money.go`; `TestConsistentBooksGiveNoItem` with a correction, a repayment and a write-off; the helper `payout` of `reconcile/money_test.go` belongs to `payout-states`
 - [x] 4.3 On top of `payout-states`: `TestACorrectedPayoutMovesOn` (integration)
-- [ ] 4.4 Before the merge and before the archive: when `cash-debts` of M7 is on `main`, copy the block "The money of an order is compared undo by undo" from `main` again and add only the rows, sentences and scenarios of this change; the rule `cash_debt` stays
-- [ ] 4.5 Merge with M6 and M7: take `main` in, then the list of the design, "Merge with M6 and M7": what `payout-states` 3.6 left of their new tests, the number of `TestOneUndoStaysWithinItsStatements`, the list of the writers; `make check UNIT=payment`. Not needed while neither is on `main`; then the second to merge does it (integration)
+- [x] 4.4 Before the merge and before the archive: when `cash-debts` of M7 is on `main`, copy the block "The money of an order is compared undo by undo" from `main` again and add only the rows, sentences and scenarios of this change; the rule `cash_debt` stays Neither was on `main` at the archive; `plans/money-flows/run/wave-8.md` lists this work for the second to merge.
+- [x] 4.5 Merge with M6 and M7: take `main` in, then the list of the design, "Merge with M6 and M7": what `payout-states` 3.6 left of their new tests, the number of `TestOneUndoStaysWithinItsStatements`, the list of the writers; `make check UNIT=payment`. Not needed while neither is on `main`; then the second to merge does it (integration) Neither was on `main` at the archive; `plans/money-flows/run/wave-8.md` lists this work for the second to merge.
 
 ## 5. Docs and proof
 
@@ -40,4 +40,4 @@ Needs `seller-money-contract`. Runs beside the other lanes. Order of the merges:
 
 Listed here so that nothing is lost; no file of `e2e` is changed in this lane.
 
-- [ ] 6.1 `admin/wallet_corrections.feature`: `Wallet corrections: A correction opens a debt and a write-off closes it`
+- [x] 6.1 `admin/wallet_corrections.feature`: `Wallet corrections: A correction opens a debt and a write-off closes it` Written in `seller-money-e2e-and-removals`; runs on `dev` after the merge.

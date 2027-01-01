@@ -9,7 +9,7 @@ Stands on `main` at `0b4efec27`. First of the step: every other change of `desig
 - [x] 1.5 `codesWithoutAWriter` in `contexts/messaging/notification/internal/events/audience_test.go` holds the 13 codes; a code that is written and still listed fails (red first with one code left out)
 - [x] 1.6 The five RPCs in `internalRPCs` of `edge/gateway/internal/edge/rpc_classification_test.go`
 - [x] 1.7 Red then green: `wallet.adjust` in `contracts/testdata/staff-permissions.json`, `staffperm/catalogue.go` and `apps/admin/src/domain/staffPermissions.ts`; `payment.wallet_adjust` in `audit-catalogue.json`, `auditx/catalogue.go`, the comment of `audit.proto`, the count in `contracts/gaps_contract_docs_test.go`, `apps/admin/src/features/admin/domain/auditCatalogue.ts`, and in `auditNamesWithoutAWriter` until `wallet-corrections` (contract, unit)
-- [ ] 1.8 Check of this package: `go test ./contracts/... ./packages/go/pkg/{staffperm,auditx}/... ./edge/gateway/... ./contexts/messaging/notification/...`, `npm run check` of `apps/admin`
+- [x] 1.8 Check of this package: `go test ./contracts/... ./packages/go/pkg/{staffperm,auditx}/... ./edge/gateway/... ./contexts/messaging/notification/...`, `npm run check` of `apps/admin`
 
 ## 2. Words
 
@@ -34,7 +34,7 @@ Stands on `main` at `0b4efec27`. First of the step: every other change of `desig
 ## 4. Proof and docs
 
 - [x] 4.1 One entry per scenario in `contracts/FEATURES.yaml` and the `FEATURES.yaml` of `payment`; `contracts/README.md`; the table of accounts and keys in the README of `payment`
-- [ ] 4.2 With the three packages together: the checks of 1.8, 2.5 and 3.9 again
-- [ ] 4.3 `INCLUDE_UNTRACKED=1 PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
+- [x] 4.2 With the three packages together: the checks of 1.8, 2.5 and 3.9 again
+- [x] 4.3 `INCLUDE_UNTRACKED=1 PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
 
 No e2e scenario: nothing that a person sees changes before the other changes. `seller-money-e2e-and-removals` has the scenarios of the step.

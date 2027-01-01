@@ -13,7 +13,7 @@ Owns `contexts/messaging/**`, `contracts/event_types_contract_test.go`, `infra/c
 - [x] 2.3 Red: `events/payment_notices_pg_test.go` (new): `TestAPaymentEventIsToldOnce`, `TestAFailedNoticeOfAPayoutIsRetried`, `TestAnErasedReaderOfPaymentGetsNoNotice` (integration)
 - [x] 2.4 `events/payment_notices.go`, then `events/payment.go` with the consumer name in `events.go`
 - [x] 2.5 Red then green: a payout in `TestAStoredSwitchDoesNotStopMoney` (`events/prefs_gate_test.go`); one event of each type in `TestEveryNoticeHasAnAudience`; delete `codesWithoutAWriter` (`events/audience_test.go`) (integration, unit)
-- [ ] 2.6 Red then green: the three types at `notification` in `consumedOverKafka` of `contracts/event_types_contract_test.go` (contract)
+- [x] 2.6 Red then green: the three types at `notification` in `consumedOverKafka` of `contracts/event_types_contract_test.go` (contract)
 
 ## 3. Consumer and topic
 
@@ -25,7 +25,7 @@ Owns `contexts/messaging/**`, `contracts/event_types_contract_test.go`, `infra/c
 
 - [x] 4.1 The documents of the design
 - [x] 4.2 `FEATURES.yaml` of `notification`: one entry per new scenario in one block at the end; the changed texts of older entries, also in `infra/gitops/FEATURES.yaml`
-- [ ] 4.3 `make check UNIT=contexts/messaging/notification`; `go test ./contracts/...`; `python -m pytest tools/asdlc/tests/test_compose_go_services.py tools/asdlc/tests/test_compose_lint.py infra/gitops/tests`
+- [x] 4.3 `make check UNIT=contexts/messaging/notification`; `go test ./contracts/...`; `python -m pytest tools/asdlc/tests/test_compose_go_services.py tools/asdlc/tests/test_compose_lint.py infra/gitops/tests`
 - [x] 4.4 `INCLUDE_UNTRACKED=1 PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
 
 E2e belongs to section 2 of `seller-money-e2e-and-removals`, in the same PR as this change: the payout that is approved, paid and returned by the bank is read by its seller as 150, 151 and 152, and the correction that opens a debt and the write-off that closes it as 155 and 156. 153, 154, 157, 158 and 160 to 163 are proven by 2.1 to 2.3.

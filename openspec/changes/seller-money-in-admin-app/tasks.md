@@ -21,7 +21,7 @@ Needs `seller-money-contract`. Runs beside changes 2 to 7. Merges directly after
 - [x] 3.3 Red: `wallets/page.test.tsx`, `debts/page.test.tsx`, `adjustments/page.test.tsx`; each of the three draws the page again with a failed read while the form is open (component, axe)
 - [x] 3.4 Desk, action, the two pages, the wallet
 - [x] 3.5 Red then green: `domain/areas.test.ts`, `middleware.areas.test.ts`, `AdminShell.test.tsx`, `PermissionFields.test.tsx` with `wallet.adjust`; `each finance member sees one page` becomes `each finance member sees the pages of one permission`
-- [ ] 3.6 When `dispute-contract` of M7 is on `main`: red then green, `wallets/page.test.tsx` `names the part that waits for a ruling`, with `held_for_rulings` above 0, 0 and a failed balance; then the line below "Đang giữ". When it is not, M7 does this task as the second to merge (component, axe)
+- [x] 3.6 When `dispute-contract` of M7 is on `main`: red then green, `wallets/page.test.tsx` `names the part that waits for a ruling`, with `held_for_rulings` above 0, 0 and a failed balance; then the line below "Đang giữ". When it is not, M7 does this task as the second to merge (component, axe) Neither was on `main` at the archive; `plans/money-flows/run/wave-8.md` lists this work for the second to merge.
 
 ## 4. Statement
 
