@@ -19,7 +19,7 @@ Needs `dispute-contract`. Runs beside `dispute-holds-in-order`, `disputes-hold-f
 
 - [x] 4.1 `README.md`: the paragraph "Notices about money" names the codes 130 to 137, the design of `dispute-contract` and that no event of `engagement` is read; the count of features
 - [x] 4.2 `FEATURES.yaml`: one entry per new scenario in one block at the end
-- [ ] 4.3 `make check UNIT=contexts/messaging/notification`; `go test ./contracts/...`; `INCLUDE_UNTRACKED=1 PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
+- [x] 4.3 `make check UNIT=contexts/messaging/notification`; `go test ./contracts/...`; `INCLUDE_UNTRACKED=1 PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
 - [ ] 4.4 e2e belongs to `disputes-in-apps`: `e2e/tests/e2e/features/order/dispute_holds.feature` reads 130, 131 and 132 in "Disputes: A rejected return is disputed and a part is awarded", 133 and 134 in "Disputes: A ruling on reported cash holds the wallet until the buyer confirms", and 135 and 136 in "Disputes: A lost dispute ends the cash and cannot be repeated". 137 is proven by 2.2 only
 
 ## 5. At the merge with M6
