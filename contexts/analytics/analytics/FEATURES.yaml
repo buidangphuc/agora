@@ -6678,6 +6678,25 @@ features:
         - "contexts/analytics/analytics/internal/query/stock_sales_test.go::TestANewUnitIsJudgedByItsOwnDays"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: analytics.stock-sales-sales-before-the-stock-was-known-do-not-raise-the-pace
+    title: "Stock sales: Sales before the stock was known do not raise the pace"
+    persona: seller
+    priority: P2
+    summary: "Stock sales: Sales before the stock was known do not raise the pace (change seller-stock-sales)"
+    entry_route: /seller/analytics
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a unit is known for 10 days with stock all the time, sold 20 units in them and 40 in the 20 days before, and has stock 30"
+      - "Then `units_30d` is 60 and `days_of_cover` is 15"
+    tags: [seller, stock]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/analytics/analytics/internal/query/stock_sales_test.go::TestSalesBeforeTheStockWasKnownDoNotRaiseThePace"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: analytics.stock-sales-too-little-time-gives-no-days-of-cover
     title: "Stock sales: Too little time gives no days of cover"
     persona: seller

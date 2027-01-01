@@ -7332,6 +7332,25 @@ features:
         - "apps/seller/src/features/seller/StockCard.test.tsx::shows the days that the stock lasts"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: seller.stock-sales-the-card-says-when-a-cash-order-counts
+    title: "Stock sales: The card says when a cash order counts"
+    persona: seller
+    priority: P2
+    summary: "Stock sales: The card says when a cash order counts (change seller-stock-sales)"
+    entry_route: /seller/analytics
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the card shows a report with units, and in another case a failed report"
+      - "Then the first has the line \"Đơn COD được tính khi hoàn tất.\", and the second does not"
+    tags: [seller, stock]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/StockCard.test.tsx::says when a cash order counts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: seller.stock-sales-one-failed-table-leaves-the-other
     title: "Stock sales: One failed table leaves the other"
     persona: seller

@@ -111,6 +111,9 @@ export function StockCard({
             <p className="text-sm text-text-primary">
               {`${report.outOfStockCount} trên ${report.unitCount} mặt hàng đang hết hàng`}
             </p>
+            <p className="text-sm text-text-primary">
+              Đơn COD được tính khi hoàn tất.
+            </p>
             <Table
               caption="Tồn kho"
               columns={columns}

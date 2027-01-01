@@ -234,6 +234,21 @@ describe("StockCard", () => {
     expect(screen.getByTestId("stock-card").textContent).not.toMatch(/\d/);
   });
 
+  it("says when a cash order counts", () => {
+    const line = "Đơn COD được tính khi hoàn tất.";
+    const withUnits = show([soldOut]);
+    expect(screen.getAllByText(line)).toHaveLength(1);
+    expect(
+      screen.getByText("1 trên 1 mặt hàng đang hết hàng").nextElementSibling,
+    ).toHaveTextContent(line);
+    withUnits.unmount();
+    const empty = show([]);
+    expect(screen.queryByText(line)).toBeNull();
+    empty.unmount();
+    render(<StockCard report={null} retryHref={retryHref} />);
+    expect(screen.queryByText(line)).toBeNull();
+  });
+
   it("has no axe violations", async () => {
     vi.useRealTimers();
     const { container } = show([soldOut, young], 3, [
