@@ -192,6 +192,10 @@ func decidedTable(p paidBy, e *orderv1.UndoDecided) []told {
 	if e.Money > 0 {
 		amount = money(e.Money)
 	}
+	var xu *int64
+	if e.Xu > 0 {
+		xu = money(e.Xu)
+	}
 	reason := e.CancelReason.Enum()
 	stage := e.Stage
 	if stage == 0 || orderv1.UndoStage_name[int32(stage)] == "" {
@@ -229,7 +233,7 @@ func decidedTable(p paidBy, e *orderv1.UndoDecided) []told {
 		return []told{seller}
 	case (e.Kind == kindReturn || e.Kind == kindGoodwill) && stage == stageOwes:
 		return []told{
-			forBuyer(codeOwesBuyer, buyerReturns, &set{Amount: money(e.Money), Xu: money(e.Xu), Deadline: decideBy}),
+			forBuyer(codeOwesBuyer, buyerReturns, &set{Amount: money(e.Money), Xu: xu, Deadline: decideBy}),
 			forSeller(codeOwesSeller, sellerReturns, &set{Amount: money(e.Money), Units: unitsIn(e)}),
 		}
 	}

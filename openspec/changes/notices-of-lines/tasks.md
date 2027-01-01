@@ -2,9 +2,9 @@ Needs `return-lines-contract`; task 2.1 also lane O of `returns-name-their-lines
 
 ## 1. Notices
 
-- [ ] 1.1 Red: kind, units and the value 0 in `undo_notices_test.go`; 120 and 121 out of the skipped names in `audience_test.go` (unit)
-- [ ] 1.2 `undo_notices.go` as in the design
-- [ ] 1.3 Red then green: one notice 121 for a return of value 0 from request to decision, each event twice (Postgres, `undo_notices_pg_test.go`)
+- [x] 1.1 Red: kind, units and the value 0 in `undo_notices_test.go`; 120 and 121 out of the skipped names in `audience_test.go` (unit)
+- [x] 1.2 `undo_notices.go` as in the design
+- [x] 1.3 Red then green: one notice 121 for a return of value 0 from request to decision, each event twice (Postgres, `undo_notices_pg_test.go`)
 
 ## 2. Proof and docs
 
