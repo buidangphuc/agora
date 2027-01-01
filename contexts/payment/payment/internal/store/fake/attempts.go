@@ -313,7 +313,7 @@ func (s *InMemoryAttemptStore) ListProviderRefunds(_ context.Context, f store.Pr
 	var out []store.ProviderRefund
 	var total int64
 	for _, p := range s.refunds {
-		if (f.Status != 0 && p.Status != f.Status) || (f.UnmatchedOnly && p.UnmatchedReason == 0) {
+		if (f.Status != 0 && p.Status != f.Status) || (f.UnmatchedOnly && p.UnmatchedReason == 0) || (f.OrderID != "" && p.OrderID != f.OrderID) {
 			continue
 		}
 		total++

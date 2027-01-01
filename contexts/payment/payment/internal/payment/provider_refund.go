@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
 const (
@@ -35,6 +36,19 @@ var (
 	ErrRefundNoteTooLong      = errors.New("note must be at most 200 characters")
 	ErrBankReference          = errors.New("bank_reference must be 1 to 64 characters to record a payment by hand")
 )
+
+// RefundError is the fixed-set word for the code of a failed try; the code of a provider stays inside.
+func RefundError(code string) paymentv1.ProviderRefundError {
+	switch code {
+	case "":
+		return paymentv1.ProviderRefundError_PROVIDER_REFUND_ERROR_UNSPECIFIED
+	case refundCodeNoAnswer:
+		return paymentv1.ProviderRefundError_PROVIDER_REFUND_ERROR_NO_ANSWER
+	case refundCodeNoProvider:
+		return paymentv1.ProviderRefundError_PROVIDER_REFUND_ERROR_NO_PROVIDER
+	}
+	return paymentv1.ProviderRefundError_PROVIDER_REFUND_ERROR_REFUSED
+}
 
 func (s *Service) SweepRefunds(ctx context.Context) error {
 	now := s.now()
@@ -204,8 +218,8 @@ func BankReference(reference string) (string, error) {
 
 const refundCursorPrefix = "r:"
 
-func (s *Service) ListProviderRefunds(ctx context.Context, status store.ProviderRefundStatus, unmatchedOnly bool, cursor string, pageSize int) ([]store.ProviderRefund, string, int64, error) {
-	f := store.ProviderRefundFilter{Status: status, UnmatchedOnly: unmatchedOnly}
+func (s *Service) ListProviderRefunds(ctx context.Context, status store.ProviderRefundStatus, unmatchedOnly bool, orderID, cursor string, pageSize int) ([]store.ProviderRefund, string, int64, error) {
+	f := store.ProviderRefundFilter{Status: status, UnmatchedOnly: unmatchedOnly, OrderID: orderID}
 	if cursor != "" {
 		raw, err := base64.RawURLEncoding.DecodeString(cursor)
 		rest, ok := strings.CutPrefix(string(raw), refundCursorPrefix)

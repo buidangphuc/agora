@@ -41,7 +41,7 @@ func (r *attemptRig) wantRefund(id string, status store.ProviderRefundStatus, am
 
 func (r *attemptRig) allRefunds() []store.ProviderRefund {
 	r.t.Helper()
-	rows, _, _, err := r.svc.ListProviderRefunds(context.Background(), 0, false, "", 100)
+	rows, _, _, err := r.svc.ListProviderRefunds(context.Background(), 0, false, "", "", 100)
 	if err != nil {
 		r.t.Fatal(err)
 	}
@@ -339,22 +339,22 @@ func TestTheRefundListIsPagedAndFiltered(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	first, next, total, err := r.svc.ListProviderRefunds(ctx, 0, false, "", 2)
+	first, next, total, err := r.svc.ListProviderRefunds(ctx, 0, false, "", "", 2)
 	if err != nil || len(first) != 2 || next == "" || total != 3 {
 		t.Fatalf("%d rows, next %q, total %d, %v", len(first), next, total, err)
 	}
-	second, end, _, err := r.svc.ListProviderRefunds(ctx, 0, false, next, 2)
+	second, end, _, err := r.svc.ListProviderRefunds(ctx, 0, false, "", next, 2)
 	if err != nil || len(second) != 1 || end != "" || second[0].ID != "cancel:o2" {
 		t.Fatalf("second page %+v, next %q, %v", second, end, err)
 	}
-	unmatched, _, total, err := r.svc.ListProviderRefunds(ctx, store.ProviderRefundRequested, true, "", 10)
+	unmatched, _, total, err := r.svc.ListProviderRefunds(ctx, store.ProviderRefundRequested, true, "", "", 10)
 	if err != nil || len(unmatched) != 2 || total != 2 {
 		t.Fatalf("unmatched %+v, total %d, %v", unmatched, total, err)
 	}
-	if rows, _, _, err := r.svc.ListProviderRefunds(ctx, store.ProviderRefundFailed, false, "", 10); err != nil || len(rows) != 0 {
+	if rows, _, _, err := r.svc.ListProviderRefunds(ctx, store.ProviderRefundFailed, false, "", "", 10); err != nil || len(rows) != 0 {
 		t.Fatalf("failed %+v, %v, want none", rows, err)
 	}
-	if _, _, _, err := r.svc.ListProviderRefunds(ctx, 0, false, "bad", 10); !errors.Is(err, payment.ErrInvalidPageToken) {
+	if _, _, _, err := r.svc.ListProviderRefunds(ctx, 0, false, "", "bad", 10); !errors.Is(err, payment.ErrInvalidPageToken) {
 		t.Fatalf("got %v, want ErrInvalidPageToken", err)
 	}
 }

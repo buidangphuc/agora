@@ -65,6 +65,7 @@ type RefundDecision struct {
 type ProviderRefundFilter struct {
 	Status        ProviderRefundStatus
 	UnmatchedOnly bool
+	OrderID       string
 	AfterCreated  time.Time
 	AfterID       string
 }
@@ -183,13 +184,14 @@ func (s *PgAttemptStore) GetProviderRefund(ctx context.Context, id string) (Prov
 }
 
 func (s *PgAttemptStore) ListProviderRefunds(ctx context.Context, f ProviderRefundFilter, limit int) ([]ProviderRefund, int64, error) {
-	const wanted = `WHERE ($1 = '' OR p.status = $1) AND (NOT $2 OR p.unmatched_id IS NOT NULL)`
+	const wanted = `WHERE ($1 = '' OR p.status = $1) AND (NOT $2 OR p.unmatched_id IS NOT NULL)
+		AND ($3 = '' OR p.id IN (SELECT transfer_id FROM payment_undos WHERE order_id = $3))`
 	var total int64
-	if err := s.pool.QueryRow(ctx, `SELECT COUNT(*) FROM provider_refunds p `+wanted, wordOf(f.Status), f.UnmatchedOnly).Scan(&total); err != nil {
+	if err := s.pool.QueryRow(ctx, `SELECT COUNT(*) FROM provider_refunds p `+wanted, wordOf(f.Status), f.UnmatchedOnly, f.OrderID).Scan(&total); err != nil {
 		return nil, 0, fmt.Errorf("count provider refunds: %w", err)
 	}
-	out, err := loadProviderRefunds(ctx, s.pool, wanted+` AND (p.created_at, p.id) > ($3, $4) ORDER BY p.created_at, p.id LIMIT $5`,
-		wordOf(f.Status), f.UnmatchedOnly, f.AfterCreated, f.AfterID, limit)
+	out, err := loadProviderRefunds(ctx, s.pool, wanted+` AND (p.created_at, p.id) > ($4, $5) ORDER BY p.created_at, p.id LIMIT $6`,
+		wordOf(f.Status), f.UnmatchedOnly, f.OrderID, f.AfterCreated, f.AfterID, limit)
 	return out, total, err
 }
 
