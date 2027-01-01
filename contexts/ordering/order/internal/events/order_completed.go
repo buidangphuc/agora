@@ -47,6 +47,12 @@ func BuildCompletedOutboxRow(order store.Order) (outbox.Row, error) {
 	if order.ReturnWindowEndsAt != nil {
 		ev.ReturnWindowEndsAt = timestamppb.New(order.ReturnWindowEndsAt.UTC())
 	}
+	if order.PaidAt == nil {
+		ev.Items = lineItemFacts(order.Items, order.SellerID, order.Currency)
+		ev.GoodsPaid = order.GoodsPaid
+		ev.GoodsUndone = order.UndoneGoods
+		ev.GoodsClosed = order.GoodsClosed
+	}
 	eventID := OrderCompletedEventID(order.ID)
 	payload, err := proto.Marshal(ev)
 	if err != nil {

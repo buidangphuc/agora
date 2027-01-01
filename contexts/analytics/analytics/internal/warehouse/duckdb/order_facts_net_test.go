@@ -170,3 +170,39 @@ func TestCorrectionForAnErasedBuyerKeepsThePseudonym(t *testing.T) {
 	}
 	erRequireNoTrace(t, w, "buyer-1")
 }
+
+const netCompletedType = "platform.order.v1.OrderCompleted"
+
+func netCompletion(order string) *orderv1.OrderCompleted {
+	return &orderv1.OrderCompleted{
+		OrderId: order, BuyerId: "buyer-1", SellerId: "seller-1", Currency: "VND", CompletedAt: timestamppb.New(erAt),
+		GoodsPaid: 500000, GoodsUndone: 200000, Items: netUndo(order, orderv1.UndoKind_UNDO_KIND_RETURN, 0).GetOrderItems(),
+	}
+}
+
+func TestARedeliveredCashSaleAddsNothing(t *testing.T) {
+	w := erOpen(t, erSecret)
+	record := netRecord(t, "evt-d", netCompletedType, netCompletion("o-1"))
+	for range 2 {
+		netConsume(t, w, record)
+		if n := count(t, w, warehouse.OrderFactsTableName); n != 4 {
+			t.Fatalf("order_facts rows = %d, want 4", n)
+		}
+		if n := erScalar(t, w, `SELECT sum(line_amount)::INTEGER FROM order_facts`); n != 300000 {
+			t.Fatalf("net amount = %d, want 300000", n)
+		}
+	}
+}
+
+func TestACashSaleOfAnErasedBuyerKeepsThePseudonym(t *testing.T) {
+	w := erOpen(t, erSecret)
+	erErase(t, w, "buyer-1")
+	pseudo := erPseudonym(t, w, "buyer-1")
+
+	netConsume(t, w, netRecord(t, "evt-d", netCompletedType, netCompletion("o-1")))
+
+	if n := erScalar(t, w, `SELECT count(*) FROM order_facts WHERE buyer_id = ?`, pseudo); n != 4 {
+		t.Errorf("cash rows with the pseudonym = %d, want 4", n)
+	}
+	erRequireNoTrace(t, w, "buyer-1")
+}

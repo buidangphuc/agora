@@ -13,6 +13,11 @@
     "completedBy": "COMPLETED_BY_BUYER",
     "completedAt": "2026-12-01T09:30:00Z",
     "returnWindowEndsAt": "2026-12-16T09:30:00Z",
-    "platformDiscountAmount": "10000"
+    "platformDiscountAmount": "10000",
+    "items": [
+      {"listingId": "listing-1", "variantId": "variant-1", "sellerId": "seller-1", "quantity": 2, "unitPrice": "100000", "currency": "VND"},
+      {"listingId": "listing-2", "sellerId": "seller-1", "quantity": 1, "unitPrice": "100000", "currency": "VND"}
+    ],
+    "goodsPaid": "270000"
   }
 }
