@@ -2121,7 +2121,7 @@ features:
     preconditions:
       login: admin
     acceptance:
-      - "When the policy is read, and a principal with only admin and promotion.admin calls each of the five"
+      - "When the policy is read, and a principal with only admin and promotion.admin calls each of the nine"
       - "Then the set is exactly as listed and each call is refused without a call to the service"
     tags: [staff]
     status: not-testable
@@ -2258,6 +2258,93 @@ features:
         - "edge/gateway/internal/edge/audit_test.go::TestQueryAuditLogPagesForAnAdminAndRefusesABuyer"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: gateway.finance-rights-reading-wallets
+    title: "Finance edge: Reading wallets does not open corrections"
+    persona: admin
+    priority: P0
+    summary: "Finance edge: Reading wallets does not open corrections (change seller-money-access)"
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When a visitor, a member with only wallet.view, one with only wallet.adjust and a service with the name of a staff permission call the procedures of their and of the other permission"
+      - "Then each permission opens its own calls only, the visitor gets 401, every other refusal is 403 and no refused call reaches the service"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/finance_policy_test.go::TestFinanceCallsNeedTheirPermission"
+        - "edge/gateway/internal/edge/old_scopes_test.go::TestAServiceWithAStaffNameIsRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gateway.seller-money-correction-sent-once
+    title: "Seller money edge: A correction is sent once"
+    persona: admin
+    priority: P0
+    summary: "Seller money edge: A correction is sent once (change seller-money-access)"
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When a member with wallet.adjust sends a correction, payment answers it, and answers the next one unavailable while the gateway may retry 2 times"
+      - "Then payment gets each request once, unchanged and with the principal of the member, and the member gets the answer and then 503"
+    tags: [unit]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/seller_money_test.go::TestACorrectionReachesPaymentUnchangedAndOnce"
+        - "edge/gateway/internal/edge/write_once_test.go::TestOnlyRepeatableReadsAreRetriedOnUnavailable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gateway.seller-money-statement-with-caller
+    title: "Seller money edge: The statement reaches payment with the caller"
+    persona: admin
+    priority: P0
+    summary: "Seller money edge: The statement reaches payment with the caller (change seller-money-access)"
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When a visitor, a buyer, a seller and a member with payment.view ask for the statement of an order, and payment answers, answers NOT_FOUND or answers UNAUTHENTICATED"
+      - "Then payment gets each call with the principal of the caller, and each answer and code reaches the caller unchanged"
+    tags: [unit]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/seller_money_test.go::TestTheStatementReachesPaymentWithTheCaller"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gateway.seller-money-no-call-forgotten
+    title: "Seller money edge: No call of the contract is forgotten"
+    persona: admin
+    priority: P0
+    summary: "Seller money edge: No call of the contract is forgotten (change seller-money-access)"
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When every call of the contracts is made through the gateway by a member with every permission"
+      - "Then the five calls reach payment and none of them is listed as internal"
+    tags: [unit]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/rpc_classification_test.go::TestEveryContractRPCIsEitherRoutedOrInternal"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gateway.seller-money-no-value-in-log
+    title: "Seller money edge: The log holds no value of a correction"
+    persona: admin
+    priority: P0
+    summary: "Seller money edge: The log holds no value of a correction (change seller-money-access)"
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When a repayment succeeds, is refused with ADJUSTMENT_BALANCE_CHANGED, and fails because payment is down"
+      - "Then each call has one request line with its method and code, and no line holds the amount, the expected balance, the seller id or the id of the member"
+    tags: [unit]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/seller_money_test.go::TestACorrectionLeavesNoValueInTheLog"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: payout-queue-edge.anonymous-and-seller-callers-are-refused
     title: "Payout queue edge: Anonymous and seller callers are refused"
     persona: admin
@@ -2266,8 +2353,8 @@ features:
     entry_route: /
     services: [gateway]
     acceptance:
-      - "When an anonymous caller and a seller call ListPayouts and ResolvePayout"
-      - "Then the gateway answers 401 and 403 and payment gets no call"
+      - "When a request without a token and a logged-in seller each call ListPayouts and ResolvePayout"
+      - "Then the gateway answers 401 to the first and 403 to the second for both, and payment gets no call"
     tags: [payout-queue, unit]
     status: not-testable
     tests:
@@ -2283,8 +2370,8 @@ features:
     entry_route: /
     services: [gateway]
     acceptance:
-      - "When an admin calls ListPayouts and ResolvePayout"
-      - "Then payment gets each request unchanged with the principal of the admin"
+      - "When a member with payout.view and payout.decide calls ListPayouts and ResolvePayout"
+      - "Then payment gets each request unchanged, the decision with its outcome and reason, with the principal of the member, and the answer passes through"
     tags: [payout-queue, unit]
     status: not-testable
     tests:
@@ -2300,8 +2387,8 @@ features:
     entry_route: /
     services: [gateway]
     acceptance:
-      - "When payment answers unavailable to ResolvePayout"
-      - "Then payment got exactly 1 call and the caller gets 503"
+      - "When payment answers unavailable to ResolvePayout and, in another call, to ListPayouts"
+      - "Then payment got exactly 1 ResolvePayout call and the caller gets 503"
     tags: [payout-queue, unit]
     status: not-testable
     tests:
@@ -2318,7 +2405,7 @@ features:
     services: [gateway]
     acceptance:
       - "When the admin procedure set is compared with the pinned list"
-      - "Then it contains ListPayouts and ResolvePayout with the permissions payout.view and payout.decide"
+      - "Then it contains ListPayouts and ResolvePayout with the scopes payout.view and payout.decide"
     tags: [payout-queue, unit]
     status: not-testable
     tests:

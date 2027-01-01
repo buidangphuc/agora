@@ -368,3 +368,83 @@ func HandlePaymentCallback(e *Edge, client paymentv1.PaymentServiceClient) http.
 		_, _ = w.Write(out.GetBody())
 	})
 }
+
+func (f *PaymentForwarder) CreateAdjustment(
+	ctx context.Context,
+	req *connect.Request[paymentv1.CreateAdjustmentRequest],
+) (*connect.Response[paymentv1.CreateAdjustmentResponse], error) {
+	var out *paymentv1.CreateAdjustmentResponse
+	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.CreateAdjustment(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
+func (f *PaymentForwarder) ListAdjustments(
+	ctx context.Context,
+	req *connect.Request[paymentv1.ListAdjustmentsRequest],
+) (*connect.Response[paymentv1.ListAdjustmentsResponse], error) {
+	var out *paymentv1.ListAdjustmentsResponse
+	err := f.edge.callRead(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.ListAdjustments(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
+func (f *PaymentForwarder) ListReconciliationItems(
+	ctx context.Context,
+	req *connect.Request[paymentv1.ListReconciliationItemsRequest],
+) (*connect.Response[paymentv1.ListReconciliationItemsResponse], error) {
+	var out *paymentv1.ListReconciliationItemsResponse
+	err := f.edge.callRead(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.ListReconciliationItems(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
+func (f *PaymentForwarder) ListSellerDebts(
+	ctx context.Context,
+	req *connect.Request[paymentv1.ListSellerDebtsRequest],
+) (*connect.Response[paymentv1.ListSellerDebtsResponse], error) {
+	var out *paymentv1.ListSellerDebtsResponse
+	err := f.edge.callRead(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.ListSellerDebts(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
+func (f *PaymentForwarder) GetOrderStatement(
+	ctx context.Context,
+	req *connect.Request[paymentv1.GetOrderStatementRequest],
+) (*connect.Response[paymentv1.GetOrderStatementResponse], error) {
+	var out *paymentv1.GetOrderStatementResponse
+	err := f.edge.callRead(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.GetOrderStatement(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
