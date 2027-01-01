@@ -6358,3 +6358,38 @@ features:
       contract:
         - "edge/gateway/internal/edge/write_once_test.go::TestOnlyRepeatableReadsAreRetriedOnUnavailable"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gateway.goods-back-the-call-reaches-order-once
+    title: "Goods back: The call reaches order once"
+    persona: seller
+    priority: P1
+    summary: "The word of the seller about returned goods is routed to order as a write with one attempt (change returns-name-their-lines)"
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When a visitor, a buyer and a seller call RecordGoodsBack through the gateway, and `order` answers `UNAVAILABLE` to the last one"
+      - "Then `order` gets each call with the principal of the caller, its `PERMISSION_DENIED` reaches the caller unchanged, and the unavailable call was made once"
+    tags: [security, undo]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/order_undo_test.go::TestGoodsBackReachesOrderOnce"
+        - "edge/gateway/internal/edge/write_once_test.go::TestOnlyRepeatableReadsAreRetriedOnUnavailable"
+    notes: "returns-name-their-lines (edge-route-policy): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gateway.goods-back-nobody-returns-stock-through-the-edge
+    title: "Goods back: Nobody returns stock through the edge"
+    persona: seller
+    priority: P1
+    summary: "ListingService/ReturnStock is service-only and not routed (change returns-name-their-lines)"
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When a visitor and a logged-in seller call `ListingService/ReturnStock` through the gateway"
+      - "Then each call answers HTTP 501 with code `unimplemented` and `listing` is not called"
+    tags: [security, undo]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/unrouted_test.go::TestInternalRPCsAreNotRoutedAtTheEdge"
+    notes: "returns-name-their-lines (edge-route-policy): VERIFIED BY the tests above; no e2e scenario."
