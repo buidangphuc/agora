@@ -46,13 +46,14 @@ enum AlertType {
   ALERT_TYPE_BACK_IN_STOCK = 2;
 }
 
+// The comment of a code names its parameters. A parameter with ? is optional: the text is whole without it.
 enum NotificationCode {
   NOTIFICATION_CODE_UNSPECIFIED = 0;
-  // order_id, amount, currency, deadline (ship by); amount is the total of money and xu.
+  // order_id, amount, currency, deadline? (ship by); amount is the total of money and xu.
   NOTIFICATION_CODE_ORDER_PLACED_SELLER = 1;
-  // order_id, amount, currency, deadline (pay by); amount is the money part, without xu.
+  // order_id, amount, currency, deadline? (pay by); amount is the money part, without xu.
   NOTIFICATION_CODE_ORDER_PAYMENT_DUE_BUYER = 2;
-  // order_id, deadline (ship by).
+  // order_id, deadline? (ship by).
   NOTIFICATION_CODE_ORDER_SHIP_OVERDUE_SELLER = 3;
   // order_id, tracking_code.
   NOTIFICATION_CODE_ORDER_SHIPPED_BUYER = 4;
@@ -60,7 +61,7 @@ enum NotificationCode {
   NOTIFICATION_CODE_ORDER_CANCELLED_PAYMENT_EXPIRED_BUYER = 5;
   // order_id; amount and xu only when the order was paid; amount is the money part, without xu.
   NOTIFICATION_CODE_ORDER_CANCELLED_SELLER_UNAVAILABLE_BUYER = 6;
-  // order_id, deadline (end of the return window).
+  // order_id, deadline? (end of the return window).
   NOTIFICATION_CODE_ORDER_COMPLETED_BUYER = 7;
   // order_id, amount, xu, currency; amount is the money part, without xu.
   NOTIFICATION_CODE_ORDER_REFUNDED_BUYER = 8;
@@ -105,8 +106,7 @@ enum NotificationCode {
   NOTIFICATION_CODE_ORDER_ENDED_BY_DELIVERY_BUYER = 27;
   // order_id, cancel_reason.
   NOTIFICATION_CODE_ORDER_ENDED_BY_DELIVERY_SELLER = 28;
-  // The notices of the money flows. A parameter with ? is optional: the text is whole without it. Of amount? and xu? in 101, 103 and 106
-  // at least one is there.
+  // The notices of the money flows. Of amount? and xu? in 101, 103 and 106 at least one is there.
   // order_id, cancel_reason, xu?.
   NOTIFICATION_CODE_ORDER_CANCELLED_UNPAID_BUYER = 100;
   // order_id, cancel_reason, amount? (money), xu?.
