@@ -444,12 +444,12 @@ func TestDisputeBuyerFavourAlreadyRefundedNoop(t *testing.T) {
 }
 
 func TestDisputeBuyerFavourDecidedCashNoop(t *testing.T) {
-	for _, state := range []orderv1.UndoMoneyState{
-		orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED,
-		orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE,
-		orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_CLOSED,
+	for stored, state := range map[string]orderv1.UndoMoneyState{
+		"seller_owes_ruled": orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED,
+		"cash_done":         orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE,
+		"cash_closed":       orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_CLOSED,
 	} {
-		t.Run(state.String(), func(t *testing.T) {
+		t.Run(stored, func(t *testing.T) {
 			e := newDEnv(t)
 			ctx := context.Background()
 			e.order("o-1", false)
@@ -457,7 +457,7 @@ func TestDisputeBuyerFavourDecidedCashNoop(t *testing.T) {
 			_, err := e.returns.RefundReturn(ctx, "r-1", store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER})
 			require.NoError(t, err)
 			mustOK(t, e.handle(announced("evt-open", "r-1", "o-1")))
-			_, err = e.rig.pool.Exec(ctx, `UPDATE order_undos SET money_state = $1 WHERE return_id = 'r-1'`, int32(state))
+			_, err = e.rig.pool.Exec(ctx, `UPDATE order_undos SET money_state = $1 WHERE return_id = 'r-1'`, stored)
 			require.NoError(t, err)
 			before := e.rig.count(`SELECT count(*) FROM order_outbox_events`)
 			ruled := buyerFavour("evt-1", "r-1", "o-1")

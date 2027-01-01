@@ -474,6 +474,18 @@ func lockHoldInput(ctx context.Context, tx pgx.Tx, returnID string) (UndoInput, 
 	return readUndoInput(ctx, tx, o)
 }
 
+func checkDisputeID(ctx context.Context, tx pgx.Tx, disputeID, returnID string) error {
+	var taken bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM order_dispute_holds WHERE dispute_id = $1 AND return_id <> $2)`,
+		disputeID, returnID).Scan(&taken); err != nil {
+		return fmt.Errorf("read hold %q: %w", disputeID, err)
+	}
+	if taken {
+		return ErrDisputeIDTaken
+	}
+	return nil
+}
+
 func writeHold(ctx context.Context, tx pgx.Tx, w HoldWrite, note string) error {
 	if w.Drop != "" {
 		if _, err := tx.Exec(ctx, `DELETE FROM order_dispute_holds WHERE dispute_id = $1`, w.Drop); err != nil {
@@ -540,6 +552,9 @@ func (r *PostgresReturnRepository) ConfirmDispute(ctx context.Context, n Dispute
 
 	in, err := lockHoldInput(ctx, tx, n.ReturnID)
 	if err != nil {
+		return err
+	}
+	if err := checkDisputeID(ctx, tx, n.DisputeID, n.ReturnID); err != nil {
 		return err
 	}
 	w, err := PlanConfirm(in, n, now)

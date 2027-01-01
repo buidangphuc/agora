@@ -17006,6 +17006,118 @@ features:
         - "contexts/ordering/order/internal/events/dispute_test.go::TestARejectedClaimWithoutGoodsGetsWhatAReturnLeft"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: order.dispute-units-held-units-are-not-free
+    title: "Dispute units: Held units are not free"
+    persona: buyer
+    priority: P1
+    summary: "Dispute units: Held units are not free (change dispute-holds-in-order, capability order-dispute-refund)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Dispute units: Held units are not free"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/dispute_units_pg_test.go::TestHeldUnitsAreNotFree"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-units-the-units-of-a-part-are-taken-and-not-undone
+    title: "Dispute units: The units of a part are taken and not undone"
+    persona: buyer
+    priority: P1
+    summary: "Dispute units: The units of a part are taken and not undone (change dispute-holds-in-order, capability order-dispute-refund)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Dispute units: The units of a part are taken and not undone"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/dispute_units_pg_test.go::TestTheUnitsOfAPartAreTakenAndNotUndone"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-units-the-limit-holds-the-shipping-of-a-ruling
+    title: "Dispute units: The limit holds the shipping of a ruling"
+    persona: buyer
+    priority: P1
+    summary: "Dispute units: The limit holds the shipping of a ruling (change dispute-holds-in-order, capability order-dispute-refund)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Dispute units: The limit holds the shipping of a ruling"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/dispute_units_pg_test.go::TestTheLimitHoldsTheShippingOfARuling"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-units-a-disputed-claim-without-goods-gives-goods-only
+    title: "Dispute units: A disputed claim without goods gives goods only"
+    persona: buyer
+    priority: P1
+    summary: "Dispute units: A disputed claim without goods gives goods only (change dispute-holds-in-order, capability order-dispute-refund)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Dispute units: A disputed claim without goods gives goods only"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/dispute_units_pg_test.go::TestADisputedClaimWithoutGoodsGivesGoodsOnly"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-units-a-disputed-claim-without-goods-blocks-a-return
+    title: "Dispute units: A disputed claim without goods blocks a return"
+    persona: buyer
+    priority: P1
+    summary: "Dispute units: A disputed claim without goods blocks a return (change dispute-holds-in-order, capability order-dispute-refund)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Dispute units: A disputed claim without goods blocks a return"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/dispute_units_pg_test.go::TestADisputedClaimWithoutGoodsBlocksAReturn"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-units-a-dispute-that-could-give-only-the-fee-is-refused
+    title: "Dispute units: A dispute that could give only the fee is refused"
+    persona: buyer
+    priority: P1
+    summary: "Dispute units: A dispute that could give only the fee is refused (change dispute-holds-in-order, capability order-dispute-refund)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Dispute units: A dispute that could give only the fee is refused"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/dispute_units_pg_test.go::TestADisputeThatCouldGiveOnlyTheFeeIsRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-units-a-ruling-with-a-hold-waits-for-open-claims
+    title: "Dispute units: A ruling with a hold waits for open claims"
+    persona: buyer
+    priority: P1
+    summary: "Dispute units: A ruling with a hold waits for open claims (change dispute-holds-in-order, capability order-dispute-refund)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Dispute units: A ruling with a hold waits for open claims"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/dispute_units_pg_test.go::TestARulingWithAHoldWaitsForOpenClaims"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: order.dispute-right-a-claim-that-held-all-goods-gives-seven-more-days
     title: "Dispute right: A claim that held all goods gives seven more days"
     persona: buyer

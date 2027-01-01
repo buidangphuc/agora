@@ -165,6 +165,9 @@ func (r *PostgresReturnRepository) RuleReturn(ctx context.Context, ruling Ruling
 	if err != nil {
 		return OrderReturn{}, false, err
 	}
+	if err := checkDisputeID(ctx, tx, ruling.DisputeID, ruling.ReturnID); err != nil {
+		return OrderReturn{}, false, err
+	}
 	plan, err := PlanDisputeRuling(in, ruling, now)
 	if err != nil {
 		return OrderReturn{}, false, err

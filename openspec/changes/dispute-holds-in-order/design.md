@@ -350,7 +350,7 @@ FROM order_dispute_holds WHERE closed_at IS NULL
 | Event | What the handler does |
 |---|---|
 | another type, `DisputeResolved` included | nil, no row |
-| no event id, no `return_id`, no `dispute_id`, a version below 1, an unknown status | permanent |
+| no event id, no `return_id`, no `dispute_id`, a version below 1, no `changed_at`, an unknown status | permanent |
 | OPEN, INVESTIGATING | `ConfirmDispute` |
 | RESOLVED with BUYER_FAVOUR | needs `resolver_id` and an award above 0, else permanent. `whole_award` becomes `Ruling.Whole`. Reads the return; when the ruling would change it, `gate.Do` with `RuleReturn`, else `RuleReturn` alone |
 | RESOLVED with SELLER_FAVOUR; REJECTED | `RuleReturn` without an audit |
@@ -360,7 +360,7 @@ FROM order_dispute_holds WHERE closed_at IS NULL
 
 | Error | Answer |
 |---|---|
-| `ErrReturnNotFound`, another order, `ErrNoReturnableRemainder`, `ErrRulingWaits`, `ErrUndoImpossible`, `ErrDisputeOther` | permanent, ERROR with return id, dispute id and the reason |
+| `ErrReturnNotFound`, another order, `ErrNoReturnableRemainder`, `ErrRulingWaits`, `ErrUndoImpossible`, `ErrDisputeOther`, `ErrDisputeIDTaken` (the dispute id stands for a hold of another return) | permanent, ERROR with return id, dispute id and the reason |
 | `ErrOrderCancelled` | acknowledged, WARN with the return id |
 | every other | retried as today |
 

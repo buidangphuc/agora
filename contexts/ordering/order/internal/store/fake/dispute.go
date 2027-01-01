@@ -33,6 +33,15 @@ func (r *InMemoryReturnRepository) putHold(w store.HoldWrite) {
 	r.returns[id] = ret
 }
 
+func (r *InMemoryReturnRepository) checkDisputeID(disputeID, returnID string) error {
+	for id, holds := range r.holds {
+		if id != returnID && slices.ContainsFunc(holds, func(h store.DisputeHold) bool { return h.DisputeID == disputeID }) {
+			return store.ErrDisputeIDTaken
+		}
+	}
+	return nil
+}
+
 func (r *InMemoryReturnRepository) extendDisputes(ctx context.Context, orderID, ended string) error {
 	in, err := r.input(ctx, orderID)
 	if err != nil {
@@ -81,6 +90,9 @@ func (r *InMemoryReturnRepository) ConfirmDispute(ctx context.Context, n store.D
 	if err != nil {
 		return err
 	}
+	if err := r.checkDisputeID(n.DisputeID, n.ReturnID); err != nil {
+		return err
+	}
 	w, err := store.PlanConfirm(in, n, now)
 	if err != nil || w == nil {
 		return err
@@ -109,6 +121,9 @@ func (r *InMemoryReturnRepository) RuleReturn(ctx context.Context, ruling store.
 	defer r.mu.Unlock()
 	in, err := r.holdInput(ctx, ruling.ReturnID)
 	if err != nil {
+		return store.OrderReturn{}, false, err
+	}
+	if err := r.checkDisputeID(ruling.DisputeID, ruling.ReturnID); err != nil {
 		return store.OrderReturn{}, false, err
 	}
 	plan, err := store.PlanDisputeRuling(in, ruling, now)

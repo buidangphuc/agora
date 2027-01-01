@@ -101,7 +101,9 @@ func TestARulingThatCannotBeCalculatedIsParked(t *testing.T) {
 	if _, err := d.rig.pool.Exec(t.Context(), `UPDATE orders SET platform_discount_amount = -1 WHERE id = 'o-1'`); err != nil {
 		t.Fatal(err)
 	}
-	testkit.Produce(t, e.brokers, e.s.Events.EngagementTopic, "d-1", buyerFavour("evt-1", "r-1", "o-1").raw(t))
+	broken := buyerFavour("evt-1", "r-1", "o-1")
+	broken.version = 2
+	testkit.Produce(t, e.brokers, e.s.Events.EngagementTopic, "d-1", broken.raw(t))
 	testkit.Produce(t, e.brokers, e.s.Events.EngagementTopic, "d-1", buyerFavour("evt-2", "r-2", "o-2").raw(t))
 	dlq := testkit.NewRecorder()
 
