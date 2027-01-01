@@ -1,8 +1,3 @@
-import {
-  ReturnKind,
-  ReturnStatus,
-  UndoMoneyState,
-} from "@fe-platform/contract/platform/order/v1/order_pb";
 import { render, screen } from "@testing-library/react";
 import React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -10,7 +5,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { setupUser } from "@/test/user";
 
 import { OrderDetailTabs } from "./OrderDetailTabs";
-import { ReturnStateProvider, useReturnState } from "./ReturnState";
 import { parseDetailTab } from "./domain/detailTab";
 
 afterEach(() => vi.restoreAllMocks());
@@ -59,47 +53,18 @@ describe("OrderDetailTabs", () => {
     );
   });
 
-  it("brings the returns panel forward when a return is requested", async () => {
-    function RequestButton() {
-      const [, setRet] = useReturnState();
-      return (
-        <button
-          type="button"
-          onClick={() =>
-            setRet({
-              id: "r1",
-              orderId: "o1",
-              reason: "changed_mind",
-              kind: ReturnKind.GOODS as const,
-              refundAmount: 1000,
-              status: ReturnStatus.PENDING,
-              statusText: "Chờ duyệt",
-              canEscalate: false,
-              autoRefundAt: "",
-              cashPart: 0,
-              xuPart: 0,
-              voucherPart: 0,
-              valuedAt: "",
-              moneyState: UndoMoneyState.UNSPECIFIED,
-            })
-          }
-        >
-          request
-        </button>
-      );
-    }
-    render(
-      <ReturnStateProvider>
-        <RequestButton />
-        <OrderDetailTabs
-          initialTab="timeline"
-          timeline={<p>timeline body</p>}
-          returns={<p>returns body</p>}
-        />
-      </ReturnStateProvider>,
+  it("brings the returns panel forward when a return is requested", () => {
+    const tabs = (undoCount: number) => (
+      <OrderDetailTabs
+        initialTab="timeline"
+        undoCount={undoCount}
+        timeline={<p>timeline body</p>}
+        returns={<p>returns body</p>}
+      />
     );
+    const { rerender } = render(tabs(0));
     expect(screen.getByText("returns body")).not.toBeVisible();
-    await setupUser().click(screen.getByRole("button", { name: "request" }));
+    rerender(tabs(1));
     expect(
       screen.getByRole("tab", { name: "Trả hàng / Hoàn tiền" }),
     ).toHaveAttribute("aria-selected", "true");

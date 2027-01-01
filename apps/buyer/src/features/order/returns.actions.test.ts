@@ -3,13 +3,8 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { confirmCashReceived, createReturnRequest } from "@/lib/gateway/orders";
-import {
-  ReturnKind,
-  ReturnReason,
-  ReturnStatus,
-  UndoMoneyState,
-} from "@fe-platform/contract/platform/order/v1/order_pb";
+import { confirmCashReceived, createReturnRequest } from "@/lib/gateway/undos";
+import { ReturnReason } from "@fe-platform/contract/platform/order/v1/order_pb";
 
 import {
   confirmCashReceivedAction,
@@ -17,7 +12,7 @@ import {
 } from "./actions";
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/lib/gateway/orders", () => ({
+vi.mock("@/lib/gateway/undos", () => ({
   createReturnRequest: vi.fn(),
   confirmCashReceived: vi.fn(),
 }));
@@ -59,23 +54,8 @@ describe("createReturnRequestAction", () => {
     expect(createReturnRequest).not.toHaveBeenCalled();
   });
 
-  it("creates the return request and returns its view", async () => {
-    vi.mocked(createReturnRequest).mockResolvedValue({
-      id: "r1",
-      orderId: "o1",
-      reason: "hỏng",
-      kind: ReturnKind.GOODS as const,
-      refundAmount: 1000,
-      status: ReturnStatus.PENDING,
-      statusText: "Chờ duyệt",
-      canEscalate: false,
-      autoRefundAt: "",
-      cashPart: 0,
-      xuPart: 0,
-      voucherPart: 0,
-      valuedAt: "",
-      moneyState: UndoMoneyState.UNSPECIFIED,
-    });
+  it("creates the return request and reads the order again", async () => {
+    vi.mocked(createReturnRequest).mockResolvedValue();
     const res = await createReturnRequestAction(
       "o1",
       " hỏng ",
@@ -89,7 +69,6 @@ describe("createReturnRequestAction", () => {
       ReturnReason.DEFECTIVE,
     );
     expect(res.ok).toBe(true);
-    expect(res.ok && res.data?.id).toBe("r1");
     expect(revalidatePath).toHaveBeenCalledWith("/account/orders");
     expect(revalidatePath).toHaveBeenCalledWith("/account/orders/o1");
   });
@@ -182,16 +161,16 @@ describe("createReturnRequestAction refusals", () => {
     );
     expect(res.ok).toBe(false);
     if (!res.ok) expect(res.error).toBe(GENERIC);
-    expect(revalidatePath).not.toHaveBeenCalled();
+    expect(revalidatePath).toHaveBeenCalledWith("/account/orders/o2");
   });
 });
 
 describe("confirmCashReceivedAction", () => {
   it("confirms the cash and revalidates the order", async () => {
-    vi.mocked(confirmCashReceived).mockResolvedValue({ id: "r1" } as never);
+    vi.mocked(confirmCashReceived).mockResolvedValue();
     const res = await confirmCashReceivedAction("o1", "r1");
     expect(confirmCashReceived).toHaveBeenCalledWith("r1");
-    expect(res.ok && res.data?.id).toBe("r1");
+    expect(res.ok).toBe(true);
     expect(revalidatePath).toHaveBeenCalledWith("/account/orders/o1");
   });
 

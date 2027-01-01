@@ -6,19 +6,20 @@ import { redirect } from "next/navigation";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { makeOrder } from "@/features/order/domain/orderFixtures";
+import {
+  makeOrder,
+  makeUndo,
+  makeUndoList,
+} from "@/features/order/domain/orderFixtures";
+import { listOrderDisputes } from "@/lib/gateway/disputes";
 import {
   getOrderResult,
   getSagaState,
   getTracking,
-  listOrderReturns,
 } from "@/lib/gateway/orders";
 import { getPrincipal } from "@/lib/gateway/session";
-import {
-  ReturnKind,
-  ReturnStatus,
-  UndoMoneyState,
-} from "@fe-platform/contract/platform/order/v1/order_pb";
+import { listOrderUndos } from "@/lib/gateway/undos";
+import { UndoStage } from "@fe-platform/contract/platform/order/v1/order_pb";
 
 import OrderNotFound from "../not-found";
 import BuyerOrderDetailPage from "./page";
@@ -27,8 +28,10 @@ vi.mock("@/lib/gateway/orders", () => ({
   getOrderResult: vi.fn(),
   getTracking: vi.fn(),
   getSagaState: vi.fn(),
-  listOrderReturns: vi.fn(),
 }));
+vi.mock("@/lib/gateway/undos", () => ({ listOrderUndos: vi.fn() }));
+vi.mock("@/lib/gateway/disputes", () => ({ listOrderDisputes: vi.fn() }));
+vi.mock("@/features/order/undoActions", () => ({ quoteUndoAction: vi.fn() }));
 vi.mock("@/lib/gateway/session", () => ({ getPrincipal: vi.fn() }));
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({
@@ -64,7 +67,11 @@ beforeEach(() => {
   refresh.mockClear();
   vi.clearAllMocks();
   vi.mocked(getPrincipal).mockReturnValue({ id: "b1" } as never);
-  vi.mocked(listOrderReturns).mockResolvedValue([]);
+  vi.mocked(listOrderUndos).mockResolvedValue(makeUndoList());
+  vi.mocked(listOrderDisputes).mockResolvedValue({
+    status: "ok",
+    disputes: [],
+  });
 });
 
 describe("/account/orders/[id] page", () => {
@@ -85,30 +92,36 @@ describe("/account/orders/[id] page", () => {
       kind: "ok",
       order: makeOrder("o1"),
     });
-    vi.mocked(listOrderReturns).mockResolvedValue([
-      {
-        id: "r1",
-        orderId: "o1",
-        reason: "hỏng",
-        kind: ReturnKind.GOODS as const,
-        refundAmount: 50000,
-        status: ReturnStatus.REFUND_DECIDED,
-        statusText: "Đã chấp nhận hoàn tiền",
-        canEscalate: false,
-        autoRefundAt: "",
-        cashPart: 0,
-        xuPart: 0,
-        voucherPart: 0,
-        valuedAt: "",
-        moneyState: UndoMoneyState.UNSPECIFIED,
-      },
-    ]);
+    vi.mocked(listOrderUndos).mockResolvedValue(
+      makeUndoList([makeUndo({ stage: UndoStage.REFUND_BOOKING })]),
+    );
     await renderPage("o1", "returns");
-    expect(listOrderReturns).toHaveBeenCalledWith("o1");
-    expect(screen.getByTestId("return-status")).toHaveTextContent(
-      "Đã chấp nhận hoàn tiền",
+    expect(listOrderUndos).toHaveBeenCalledTimes(1);
+    expect(listOrderUndos).toHaveBeenCalledWith("o1");
+    expect(screen.getByTestId("undo-badge")).toHaveTextContent(
+      "Đã chấp nhận hoàn",
     );
     expect(screen.queryByRole("button", { name: /Hoàn tiền/ })).toBeNull();
+  });
+
+  it("a failed read of the undos offers nothing", async () => {
+    vi.mocked(getOrderResult).mockResolvedValue({
+      kind: "ok",
+      order: makeOrder("o1"),
+    });
+    vi.mocked(listOrderUndos).mockResolvedValue({ status: "unavailable" });
+    await renderPage("o1", "returns");
+    expect(
+      screen.getByText("Chưa tải được phần hoàn và trả."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Thử lại" })).toBeInTheDocument();
+    expect(screen.queryByText(/Chưa có yêu cầu/)).toBeNull();
+    for (const name of ["Yêu cầu trả hàng", "Hủy đơn"]) {
+      expect(screen.queryByRole("button", { name })).toBeNull();
+    }
+    expect(screen.getByText("Áo thun")).toBeInTheDocument();
+    expect(screen.getByText("1 Main, HCM")).toBeInTheDocument();
+    expect(screen.getByTestId("timeline-section")).toBeInTheDocument();
   });
 
   it("opens the returns tab from ?tab=returns", async () => {

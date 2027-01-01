@@ -1,7 +1,4 @@
-import {
-  ReturnKind,
-  UndoMoneyState,
-} from "@fe-platform/contract/platform/order/v1/order_pb";
+import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { render, screen, waitFor } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,17 +6,27 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { setupUser } from "@/test/user";
 
 import { OrderActions, ReorderButton } from "./OrderActionButtons";
-import { ReturnStateProvider } from "./ReturnState";
-import {
-  cancelOrderAction,
-  createReturnRequestAction,
-  reorderAction,
-} from "./actions";
+import { cancelOrderAction, reorderAction } from "./actions";
 
 vi.mock("./actions", () => ({
   cancelOrderAction: vi.fn(),
   reorderAction: vi.fn(),
   createReturnRequestAction: vi.fn(),
+}));
+vi.mock("./undoActions", () => ({
+  quoteUndoAction: vi.fn(async () => ({
+    status: "ok",
+    quote: {
+      asked: 50000,
+      money: 50000,
+      xu: 0,
+      goods: 50000,
+      shipping: 0,
+      channel: 1,
+      goodsLeft: 50000,
+      shippingLeft: 0,
+    },
+  })),
 }));
 
 const push = vi.fn();
@@ -44,15 +51,13 @@ function renderActions(
   props: Partial<React.ComponentProps<typeof OrderActions>> = {},
 ) {
   return render(
-    <ReturnStateProvider>
-      <OrderActions
-        orderId="o1"
-        orderTotal={50000}
-        canCancel
-        canReturn={false}
-        {...props}
-      />
-    </ReturnStateProvider>,
+    <OrderActions
+      orderId="o1"
+      method={PaymentMethod.COD}
+      canCancel
+      canReturn={false}
+      {...props}
+    />,
   );
 }
 
@@ -97,63 +102,12 @@ describe("OrderActions reorder", () => {
   });
 });
 
-describe("OrderActions with xu", () => {
-  it.each([
-    [
-      { money: 64800, xu: 35200, paid: true },
-      "Bạn nhận lại 64.800đ và 35.200 xu.",
-    ],
-    [{ money: 0, xu: 90000, paid: true }, "Bạn nhận lại 90.000 xu."],
-    [{ money: 64800, xu: 0, paid: true }, "Bạn nhận lại 64.800đ."],
-    [{ money: 64800, xu: 35200, paid: false }, "Bạn nhận lại 35.200 xu."],
-  ])(
-    "names the money and the xu that a cancel gives back: %j",
-    async (parts, text) => {
-      renderActions(parts);
-      await setupUser().click(screen.getByRole("button", { name: "Hủy đơn" }));
-      expect(screen.getByRole("dialog")).toHaveTextContent(text);
-    },
-  );
-
-  it("promises nothing back for an unpaid order without xu", async () => {
-    renderActions({ money: 64800, xu: 0, paid: false });
-    await setupUser().click(screen.getByRole("button", { name: "Hủy đơn" }));
-    expect(screen.getByRole("dialog")).not.toHaveTextContent("Bạn nhận lại");
-  });
-
-  it("limits a return by the order value and names both parts", async () => {
-    vi.mocked(createReturnRequestAction).mockResolvedValue({
-      ok: false,
-      error: "x",
-    });
-    renderActions({
-      canCancel: false,
-      canReturn: true,
-      orderTotal: 100000,
-      money: 60000,
-      xu: 40000,
-      paid: true,
-    });
-    const user = setupUser();
-    await user.click(screen.getByRole("button", { name: "Yêu cầu trả hàng" }));
-    const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveTextContent("Tối đa 100.000₫");
-    expect(dialog).toHaveTextContent("Bạn nhận lại 60.000đ và 40.000 xu.");
-    const amount = screen.getByTestId("return-amount");
-    await user.clear(amount);
-    await user.type(amount, "50000");
-    expect(dialog).toHaveTextContent("Bạn nhận lại 30.000đ và 20.000 xu.");
-    await user.selectOptions(screen.getByTestId("return-reason"), "defective");
-    await user.clear(amount);
-    await user.type(amount, "100001");
-    await user.click(screen.getByTestId("return-submit"));
-    expect(createReturnRequestAction).not.toHaveBeenCalled();
-  });
-});
-
 describe("OrderActions cancel", () => {
   async function openCancel(user: ReturnType<typeof setupUser>) {
     await user.click(screen.getByRole("button", { name: "Hủy đơn" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("cancel-confirm")).toBeEnabled(),
+    );
   }
 
   it("calls cancelOrderAction once, with a pending state, then closes and toasts", async () => {
@@ -247,119 +201,15 @@ describe("OrderActions cancel", () => {
 });
 
 describe("OrderActions return", () => {
-  it("is hidden unless the order is eligible", () => {
+  it("offers a return exactly when it is told to", async () => {
     renderActions({ canReturn: false });
     expect(
       screen.queryByRole("button", { name: "Yêu cầu trả hàng" }),
     ).toBeNull();
-  });
-
-  const goodwill = (refundAmount: number) => ({
-    id: "g1",
-    orderId: "o1",
-    reason: "",
-    kind: ReturnKind.REFUND_ONLY as const,
-    refundAmount,
-    status: 4,
-    statusText: "Đã chấp nhận hoàn tiền",
-    canEscalate: false,
-    autoRefundAt: "",
-    cashPart: refundAmount,
-    xuPart: 0,
-    voucherPart: 0,
-    valuedAt: "",
-    moneyState: UndoMoneyState.UNSPECIFIED,
-  });
-
-  const renderWith = (refundAmount: number) =>
-    render(
-      <ReturnStateProvider initialReturns={[goodwill(refundAmount)]}>
-        <OrderActions
-          orderId="o1"
-          orderTotal={50000}
-          directRefunded={refundAmount}
-          canCancel={false}
-          canReturn
-        />
-      </ReturnStateProvider>,
-    );
-
-  it("still offers a return for what a goodwill refund left", async () => {
-    vi.mocked(createReturnRequestAction).mockResolvedValue({
-      ok: false,
-      error: "x",
-    });
-    renderWith(20000);
-    const user = setupUser();
-    await user.click(screen.getByRole("button", { name: "Yêu cầu trả hàng" }));
-    expect(screen.getByTestId("return-amount")).toHaveValue(30000);
-    await user.selectOptions(screen.getByTestId("return-reason"), "defective");
-    await user.click(screen.getByTestId("return-submit"));
-    await waitFor(() =>
-      expect(createReturnRequestAction).toHaveBeenCalledWith(
-        "o1",
-        expect.any(String),
-        30000,
-        expect.anything(),
-      ),
-    );
-  });
-
-  it("offers no return when a goodwill refund left nothing", () => {
-    renderWith(50000);
-    expect(
-      screen.queryByRole("button", { name: "Yêu cầu trả hàng" }),
-    ).toBeNull();
-  });
-
-  it("limits an online order to what a goodwill refund left without a row", async () => {
-    renderActions({ canReturn: true, directRefunded: 20000 });
+    renderActions({ canReturn: true });
     await setupUser().click(
       screen.getByRole("button", { name: "Yêu cầu trả hàng" }),
     );
-    expect(screen.getByTestId("return-amount")).toHaveValue(30000);
-    expect(screen.getByRole("dialog")).toHaveTextContent("Tối đa 30.000₫");
-  });
-
-  it("offers no return on an online order given back in full", () => {
-    renderActions({ canReturn: true, directRefunded: 50000 });
-    expect(
-      screen.queryByRole("button", { name: "Yêu cầu trả hàng" }),
-    ).toBeNull();
-  });
-
-  it("opens the request Modal, submits, and hides the trigger once a return exists", async () => {
-    vi.mocked(createReturnRequestAction).mockResolvedValue({
-      ok: true,
-      data: {
-        id: "r1",
-        orderId: "o1",
-        reason: "x",
-        kind: ReturnKind.GOODS as const,
-        refundAmount: 50000,
-        status: 1,
-        statusText: "Chờ duyệt",
-        canEscalate: false,
-        autoRefundAt: "",
-        cashPart: 0,
-        xuPart: 0,
-        voucherPart: 0,
-        valuedAt: "",
-        moneyState: UndoMoneyState.UNSPECIFIED,
-      },
-    });
-    renderActions({ canReturn: true });
-    const user = setupUser();
-    await user.click(screen.getByRole("button", { name: "Yêu cầu trả hàng" }));
-    await user.selectOptions(screen.getByTestId("return-reason"), "defective");
-    await user.click(screen.getByTestId("return-submit"));
-
-    await waitFor(() => expect(createReturnRequestAction).toHaveBeenCalled());
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("button", { name: "Yêu cầu trả hàng" }),
-      ).toBeNull(),
-    );
-    expect(toast.success).toHaveBeenCalled();
+    expect(screen.getByTestId("return-submit")).toBeInTheDocument();
   });
 });
