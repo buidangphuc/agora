@@ -2,7 +2,7 @@ import { NotificationAudience } from "@fe-platform/contract/platform/notificatio
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { makeClients } from "./client.js";
-import { getUnreadCount } from "./notification.js";
+import { getUnreadCount, markNotificationRead } from "./notification.js";
 
 vi.mock("./client.js", () => ({ makeClients: vi.fn() }));
 vi.mock("./session.js", () => ({ getToken: vi.fn(() => "test-token") }));
@@ -12,7 +12,7 @@ const rpc = vi.fn();
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(makeClients).mockReturnValue({
-    notification: { getUnreadCount: rpc },
+    notification: { getUnreadCount: rpc, markAsRead: rpc },
   } as never);
 });
 
@@ -24,5 +24,13 @@ describe("getUnreadCount", () => {
       { audience: NotificationAudience.SELLER },
       { timeoutMs: 2000 },
     );
+  });
+});
+
+describe("markNotificationRead", () => {
+  it("does not hold the link for a service that hangs", async () => {
+    rpc.mockResolvedValue({});
+    await markNotificationRead("n1");
+    expect(rpc).toHaveBeenCalledWith({ id: "n1" }, { timeoutMs: 2000 });
   });
 });
