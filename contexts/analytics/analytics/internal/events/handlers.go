@@ -120,13 +120,15 @@ func NewBatchHandler(w warehouse.WarehouseWriter, fp *kafkax.Fingerprinter, logg
 	}
 }
 
-func NewListingHandler(w warehouse.ListingSellerWriter, fp *kafkax.Fingerprinter, logger *slog.Logger) consume.BatchHandler {
+func NewListingHandler(w warehouse.ListingEventWriter, fp *kafkax.Fingerprinter, logger *slog.Logger) consume.BatchHandler {
 	return func(ctx context.Context, records []consume.Record) error {
 		var batch []*warehouse.ListingSellerRecord
+		var stock []*warehouse.StockFactRecord
 		var bad consume.PartialError
 		for i, rec := range records {
-			m, ok, err := ListingSellerFromEnvelope(rec.Value)
-			if err != nil {
+			m, ok, errSeller := ListingSellerFromEnvelope(rec.Value)
+			facts, _, errStock := StockFactsFromEnvelope(rec.Value)
+			if err := errors.Join(errSeller, errStock); err != nil {
 				bad = append(bad, consume.RecordError{Index: i, Err: err})
 				logger.WarnContext(ctx, "decode listing record failed", "key_fp", fp.Of(rec.Key), "err", err)
 				continue
@@ -134,10 +136,16 @@ func NewListingHandler(w warehouse.ListingSellerWriter, fp *kafkax.Fingerprinter
 			if ok {
 				batch = append(batch, m)
 			}
+			stock = append(stock, facts...)
 		}
 		if len(batch) > 0 {
 			if err := w.UpsertListingSellers(ctx, batch); err != nil {
 				return fmt.Errorf("upsert listing sellers: %w", err)
+			}
+		}
+		if len(stock) > 0 {
+			if err := w.WriteStockFacts(ctx, stock); err != nil {
+				return fmt.Errorf("write stock facts: %w", err)
 			}
 		}
 		if len(bad) > 0 {

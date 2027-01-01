@@ -11,6 +11,10 @@ type spyRepo struct {
 	calls      int
 	lastSeller string
 	funnel     query.Funnel
+	stock      query.StockReport
+	lastNow    time.Time
+	lastLimit  int
+	lastView   query.StockView
 	err        error
 	onCall     func(ctx context.Context) error
 }
@@ -45,6 +49,11 @@ func (s *spyRepo) PlatformOrderSummary(ctx context.Context, _ time.Time) (query.
 
 func (s *spyRepo) RecentOrders(ctx context.Context, _ int) ([]query.RecentOrder, error) {
 	return nil, s.enter(ctx, "")
+}
+
+func (s *spyRepo) StockReport(ctx context.Context, seller string, now time.Time, view query.StockView, limit int) (query.StockReport, error) {
+	s.lastNow, s.lastView, s.lastLimit = now, view, limit
+	return s.stock, s.enter(ctx, seller)
 }
 
 type capRepo struct {

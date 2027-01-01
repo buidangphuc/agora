@@ -4,7 +4,7 @@ Open points that no active plan covers. Planned work is in `plans/<id>/` and `op
 
 - One line per point. A point that is done or no longer wanted is deleted; git history keeps it.
 - A point waits until its trigger happens. Then it becomes an OpenSpec change.
-- Ids are labels. `P`, `S`, `X` and `C` ids come from the review of 2026-12-23, `N` ids are newer. The next free one is N-50.
+- Ids are labels. `P`, `S`, `X` and `C` ids come from the review of 2026-12-23, `N` ids are newer. The next free one is N-53.
 - The first product review is at the local git tag `archive/pm-review-2026-10`.
 
 ## Points
@@ -42,6 +42,9 @@ Every other point is planned in `plans/after-track-d/backlog.md` since 2026-12-2
 | N-47 | Finer staff rights: by category, region or amount, end dates of a membership, group leads who add members, an audit log that shows a team only its own area. | Owner | Two groups need a difference that the present permissions cannot make. |
 | N-48 | `staging` is off since 2026-12-29 and holds an older release. Its listings have no shop, so a migration of `listing` fails there: reset its data before the next release. | Owner | The owner wants `staging` back. |
 | N-49 | The CI tests `ai` only when a file of `ai` changes, so a change of `contracts/` can break its stubs or a test unseen. It happened with the shipping fee (PR 211). | Owner | The next change of a `.proto` that `ai` uses. |
+| N-50 | Compare the warehouse with its sources every night: orders and stock of `order` and `listing` against `order_facts_net` and `stock_current`. The shared job needs Postgres, which `analytics` has not, so it belongs to `order`. Today a lost event is not noticed. | Owner | The owner starts it, or a figure of a seller does not match his orders. |
+| N-51 | The demand forecast leaves out the days on which a product was sold out. It takes them as days without demand, so goods that often sell out are forecast too low. `stock_spells` has the days since 2027-01. | Owner | The warehouse has about two months of stock history. |
+| N-52 | A longer window for cash orders in the reports of recommendations and search. An order that the timer completes, 7 days after the delivery, is never credited there, because the longest window is 168 hours. | Owner | The owner compares recommendation models by their sales. |
 
 ## Questions for the DPO and legal
 

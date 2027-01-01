@@ -25,5 +25,9 @@ class SellerAnalyticsPage(BasePage):
     def revenue_table(self) -> Locator:
         return self.page.get_by_role("table", name="Doanh thu theo ngày")
 
+    @property
+    def stock_table(self) -> Locator:
+        return self.page.get_by_role("table", name="Tồn kho")
+
     def is_displayed(self) -> bool:
         return "/seller/analytics" in self.page.url

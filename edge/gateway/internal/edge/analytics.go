@@ -69,6 +69,22 @@ func (f *AnalyticsQueryForwarder) GetDemandForecast(
 	return connect.NewResponse(out), nil
 }
 
+func (f *AnalyticsQueryForwarder) GetStockReport(
+	ctx context.Context,
+	req *connect.Request[analyticsv1.GetStockReportRequest],
+) (*connect.Response[analyticsv1.GetStockReportResponse], error) {
+	var out *analyticsv1.GetStockReportResponse
+	err := f.edge.callRead(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.GetStockReport(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
 func (f *AnalyticsQueryForwarder) GetTrackingQualityReport(
 	ctx context.Context,
 	req *connect.Request[analyticsv1.GetTrackingQualityReportRequest],

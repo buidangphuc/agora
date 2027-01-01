@@ -21,12 +21,12 @@ SHALL be replaced atomically, so a reader never sees a partial file.
 ### Requirement: Features are materialised from a versioned registry, as of a point in time
 
 `python -m featurestore materialize` SHALL compute every feature view declared in the registry as of `AS_OF` (default:
-now). The registry SHALL declare `user_activity@v3` and `item_popularity@v3`.
-- `user_activity@v3`, per `user_key`, from consented activity only (capability `recommendations`):
+now). The registry SHALL declare `user_activity@v4` and `item_popularity@v3`.
+- `user_activity@v4`, per `user_key`, from consented activity only (capability `recommendations`):
   - views, clicks and add-to-carts in the 7 days before `AS_OF`;
   - current favourites;
   - current follows;
-  - `paid_orders_30d`: the number of distinct paid orders whose `buyer_id` is the user, with `occurred_at` in the 30 days
+  - `paid_orders_30d`: the number of distinct sales (paid online, or a completed cash order) whose `buyer_id` is the user, with `occurred_at` in the 30 days
     before `AS_OF` (after `AS_OF` minus 30 days, up to and including `AS_OF`), 0 when there are none. An order line without a `buyer_id` SHALL count for no user.
 - `item_popularity@v3`, per listing:
   - views, clicks and add-to-carts in the 7 days before `AS_OF`;
@@ -44,20 +44,20 @@ facts: `occurred_at` at or before `AS_OF`). The buyers in the scenarios agreed t
 
 - **WHEN** a new buyer views a listing three times and favourites it, the export cycle completes, and the
   materialisation job runs
-- **THEN** the online features of that buyer under `user_activity@v3` have 3 views in the last 7 days and 1 current
+- **THEN** the online features of that buyer under `user_activity@v4` have 3 views in the last 7 days and 1 current
   favourite, and the listing's `item_popularity@v3` features have at least 3 views and at least 1 current favourite
 - **VERIFIED BY**: `contexts/ai/featurestore/tests/test_materialize.py` `test_user_activity_features_and_windows`; `contexts/ai/featurestore/tests/test_materialize.py` `test_item_popularity_features`; `contexts/ai/featurestore/tests/test_materialize.py` `test_snapshot_manifest_and_online`; `contexts/analytics/analytics/internal/export/schema_contract_test.go` `TestExportSchemasMatchTheGolden`; `contexts/ai/featurestore/tests/test_export_contract.py` `test_fixture_schemas_equal_the_analytics_golden`
 
 #### Scenario: Events after AS_OF are not used
 
 - **WHEN** the job runs with `AS_OF` set to a time just before a new buyer's first event
-- **THEN** that buyer has no `user_activity@v3` row in the offline snapshot of that run
+- **THEN** that buyer has no `user_activity@v4` row in the offline snapshot of that run
 - **VERIFIED BY**: `contexts/ai/featurestore/tests/test_materialize.py` `test_as_of_excludes_later_rows`
 
 #### Scenario: A paid order becomes a user feature
 
 - **WHEN** a new buyer who agreed to personalisation views a listing and pays one order, the export cycle completes, and the materialisation job runs
-- **THEN** the online `paid_orders_30d` of that buyer under `user_activity@v3` is 1
+- **THEN** the online `paid_orders_30d` of that buyer under `user_activity@v4` is 1
 - **VERIFIED BY**: `contexts/ai/featurestore/tests/test_export_contract.py` `test_materialize_reads_files_in_the_exported_schema`; `contexts/ai/featurestore/tests/test_materialize.py` `test_paid_orders_30d_counts_distinct_orders_not_lines`; `contexts/ai/featurestore/tests/test_consent_filter.py` `test_denied_buyer_has_no_user_feature_row`
 
 #### Scenario: Only orders in the 30 days before AS_OF count
@@ -75,7 +75,7 @@ facts: `occurred_at` at or before `AS_OF`). The buyers in the scenarios agreed t
 #### Scenario: An order without a buyer counts for nobody
 
 - **WHEN** the order facts hold a paid order line with no `buyer_id`, and the job runs
-- **THEN** no `user_activity@v3` row has a `paid_orders_30d` that includes that order
+- **THEN** no `user_activity@v4` row has a `paid_orders_30d` that includes that order
 - **VERIFIED BY**: `contexts/ai/featurestore/tests/test_materialize.py` `test_order_without_buyer_counts_for_nobody`
 
 #### Scenario: A replaced definition is gone
@@ -83,6 +83,11 @@ facts: `occurred_at` at or before `AS_OF`). The buyers in the scenarios agreed t
 - **WHEN** the registry and its lock file are read
 - **THEN** each name has one version, except `item_attributes` with versions 1 and 2, and the lock file names no missing definition
 - **VERIFIED BY**: `contexts/ai/featurestore/tests/test_hidden_review_exclusion.py` `test_each_definition_has_one_locked_version`
+
+#### Scenario: Cash sales: A completed cash order becomes a user feature
+- **WHEN** `order_facts.parquet` holds a cash sale of a buyer, completed 3 days ago and placed 8 days ago, and in another run has no column `ordered_at`
+- **THEN** `paid_orders_30d` is 1 in both runs
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_materialize.py` `test_a_completed_cash_order_counts_as_a_paid_order`
 
 ### Requirement: Each run writes an offline snapshot and a manifest
 
@@ -123,14 +128,14 @@ against that run's offline snapshot, and SHALL exit non-zero, naming the mismatc
 
 #### Scenario: A tampered online value fails the parity check
 
-- **WHEN** after a run, one buyer's `user_activity@v3` online view count is overwritten with a different value, and
+- **WHEN** after a run, one buyer's `user_activity@v4` online view count is overwritten with a different value, and
   `python -m featurestore parity` runs
 - **THEN** the command exits non-zero and its output names that buyer
 - **VERIFIED BY**: `contexts/ai/featurestore/tests/test_materialize.py` `test_parity_ok_then_tampered_exits_3`
 
 #### Scenario: A tampered order count fails the parity check
 
-- **WHEN** after a run, one buyer's `user_activity@v3` online `paid_orders_30d` is overwritten with a different value,
+- **WHEN** after a run, one buyer's `user_activity@v4` online `paid_orders_30d` is overwritten with a different value,
   and `python -m featurestore parity` runs
 - **THEN** the command exits non-zero and its output names that buyer and `paid_orders_30d`
 - **VERIFIED BY**: `contexts/ai/featurestore/tests/test_materialize.py` `test_tampered_paid_orders_fails_parity`
@@ -227,7 +232,7 @@ The previous manifest is the one with the greatest `as_of` before the checked ru
 #### Scenario: A user view that becomes empty is reported
 
 - **WHEN** one run has per-user rows for 10 users, the next export has no consent columns or no user keys but the same item rows, and the job runs again
-- **THEN** the second run exits 0, deletes the online keys of those users, and prints to stderr that `user_activity@v3` and `user_preferences@v2` have no rows and had 10
+- **THEN** the second run exits 0, deletes the online keys of those users, and prints to stderr that `user_activity@v4` and `user_preferences@v2` have no rows and had 10
 - **VERIFIED BY**: `contexts/ai/featurestore/tests/test_row_counts.py` `test_a_user_view_that_becomes_empty_is_accepted_with_a_warning`
 
 ### Requirement: Corrections of a sale are not purchases

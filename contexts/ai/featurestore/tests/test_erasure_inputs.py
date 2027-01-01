@@ -34,7 +34,7 @@ def _seed(dirs):
 def test_pseudonymised_rows_excluded_from_views_and_dataset_AUE_25(dirs, env, settings, redis):
     _seed(dirs)
     out = run(settings, redis)
-    activity = rows_by_id(out["user_activity@v3"])
+    activity = rows_by_id(out["user_activity@v4"])
     assert ERASED not in activity
     assert activity["u-ok"]["paid_orders_30d"] == 1
     assert activity["u-ok"]["views_7d"] == 1
@@ -57,14 +57,14 @@ def test_pseudonymised_rows_excluded_from_views_and_dataset_AUE_25(dirs, env, se
 
 def test_erased_buyer_counts_for_nobody_in_paid_orders_AUE_25(dirs, settings, redis):
     write_inputs(dirs[0], [ev("e1", "view", "u-ok", "L1", h(1))], [], [order("ox", ERASED, h(3))])
-    rows = rows_by_id(run(settings, redis)["user_activity@v3"])
+    rows = rows_by_id(run(settings, redis)["user_activity@v4"])
     assert set(rows) == {"u-ok"} and rows["u-ok"]["paid_orders_30d"] == 0
 
 
 def test_erased_prefix_is_exact_not_a_substring_AUE_25(dirs, settings, redis):
     keys = ["erasedfoo", "u-erased:x", "user:erased"]
     write_inputs(dirs[0], [ev(f"k{i}", "view", k, "L1", h(1)) for i, k in enumerate(keys)])
-    assert set(rows_by_id(run(settings, redis)["user_activity@v3"])) == set(keys)
+    assert set(rows_by_id(run(settings, redis)["user_activity@v4"])) == set(keys)
 
 
 def test_item_views_and_registry_hashes_unchanged_AUE_26(dirs, env, redis):

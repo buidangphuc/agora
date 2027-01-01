@@ -17,6 +17,7 @@ from src.core.base_page import wait_streamed
 from src.pages.seller_analytics_page import SellerAnalyticsPage
 from tests.e2e.flows.auth_flow import session_cookies
 from tests.e2e.support import oic_order_support as o
+from tests.e2e.support import parcel_support
 from tests.e2e.support import plp_support as p
 from tests.e2e.support import prm_rma_support as r
 from tests.e2e.support.apps import app_url
@@ -69,6 +70,33 @@ def cancels(nof, b):
     order_id = nof.orders[b]
     ok(post(nof, nof.actors[b], o.ORDER, "CancelOrder", {"id": order_id, "reason": "e2e"}))
     nof.data["cancelled"].append(order_id)
+
+
+@given(parsers.re(r'"(?P<b>\w+)" places a cash order of (?P<qty>\d+) units? of "(?P<name>\w+)"'))
+def places_a_cash_order(nof, b, qty, name):
+    nof.orders[b] = nof.data["last"] = o.place_order(nof, p.buyer(nof, b), name, int(qty))
+
+
+@when("that cash order is delivered")
+def cash_order_delivered(nof):
+    seller, order_id = nof.actors["seller"], nof.data["last"]
+    ok(post(nof, seller, o.ORDER, "UpdateOrderStatus", {"id": order_id, "status": o.SHIPPED}))
+    parcel_support.deliver((order_id, seller.token))
+
+
+@then(parsers.parse("the seller's figures stay at 0 for {seconds:d} seconds"))
+def figures_stay_at_zero(nof, seconds):
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        assert _figures(nof) == (0, 0, 0)
+        time.sleep(1)
+
+
+@when(parsers.parse('"{b}" confirms the receipt of that cash order'))
+def confirms_the_receipt(nof, b):
+    nof.data.setdefault("sale_day", vietnam_today())
+    ok(post(nof, nof.actors[b], o.ORDER, "ConfirmReceipt", {"id": nof.orders[b]}))
+    nof.data["last_sale_day"] = vietnam_today()
 
 
 @when(parsers.parse("a return of {amount:d} of that order is refunded"))

@@ -127,6 +127,9 @@ type Order struct {
 	// CompletedBy is the orderv1.CompletedBy of the write that won the move to
 	// Completed; it is set on the row that write returns and is not persisted.
 	CompletedBy int32
+	// GoodsClosed tells that an earlier undo closed the goods; the completion of an order that was not paid online
+	// sets it on the row it hands to its outbox builder and it is not persisted.
+	GoodsClosed bool
 }
 
 type OrderRepository interface {

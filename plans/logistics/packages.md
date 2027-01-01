@@ -547,7 +547,7 @@ The lane briefs in [lanes/](lanes/README.md) are newer than this section and win
 4. `order`: `order/shipment.go`, `rpc/shipment.go`, `store/shipment.go`, `store/fake/shipment.go`, the insert in `store/handover.go`, the wiring in `app.go`, their tests. The audit action `shipment.admin_create` stays in the catalogue, because old rows carry it.
 5. Specs `order-read-access` ("Shipment tracking is readable only by the order's parties"), `order-admin-audit`, `order-lifecycle-guards`; README, `CONTEXT_MAP.md`, `docs/frontend/agents/catalog.json`.
 
-**R2, tables,** one release later: a migration drops `shipment_checkpoints` and `shipments`. In R1 it would break a rollback, because the version before R1 inserts into `shipments` at every hand-over.
+**R2, tables.** R2 done on 2027-01-01 (`drop-shipment-tables`): migration `0012_drop_shipments` drops `shipment_checkpoints` and `shipments`, and its down file creates them again, empty, for a rollback to the version before R1.
 
 **Done when.** `git grep -nE "CreateShipment|GetShipmentTracking|shipment_checkpoints"` finds only migrations, archives and plans; `buf breaking` is green with the one exception, which R2 removes; `make check UNIT=contexts/ordering/order`.
 **Rollback.** R1 back by one: orders handed over in between have no `shipments` row, and no app reads it. R2 back by one: R1 does not use the tables.

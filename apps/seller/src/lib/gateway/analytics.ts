@@ -11,6 +11,10 @@ import { Timestamp } from "@bufbuild/protobuf";
 import { createPromiseClient } from "@connectrpc/connect";
 
 import { AnalyticsQueryService } from "@fe-platform/contract/platform/analytics/v1/analytics_connect";
+import {
+  AbcClass,
+  StockReportView,
+} from "@fe-platform/contract/platform/analytics/v1/analytics_pb";
 
 import { gatewayTransport } from "@fe-platform/gateway-server";
 import { getToken } from "./session.js";
@@ -142,5 +146,63 @@ export async function getDemandForecast(
             Math.floor(res.generatedAt.nanos / 1e6),
         ).toISOString()
       : null,
+  };
+}
+
+export interface ViewStockRow {
+  listingId: string;
+  variantId: string;
+  stock: number;
+  outOfStockSince: string | null;
+  outOfStockHours: number;
+  knownSince: string;
+  units30d: number;
+  revenue30d: number;
+  daysOfCover: number | null;
+  abcClass: "A" | "B" | "C" | null;
+}
+
+export interface ViewStockReport {
+  rows: ViewStockRow[];
+  unitCount: number;
+  outOfStockCount: number;
+  unsoldCount: number;
+}
+
+const ABC_CLASS = {
+  [AbcClass.UNSPECIFIED]: null,
+  [AbcClass.A]: "A",
+  [AbcClass.B]: "B",
+  [AbcClass.C]: "C",
+} as const;
+
+/** Always throws on failure: stock is never replaced by zeros. */
+export async function getStockReport(
+  sellerId: string,
+  view: "urgent" | "unsold" = "urgent",
+): Promise<ViewStockReport> {
+  const res = await analytics().getStockReport({
+    sellerId,
+    ...(view === "unsold" ? { view: StockReportView.UNSOLD } : {}),
+  });
+  return {
+    rows: res.rows.map((r) => ({
+      listingId: r.listingId,
+      variantId: r.variantId,
+      stock: r.stock,
+      outOfStockSince: r.outOfStockSince?.toDate().toISOString() ?? null,
+      outOfStockHours:
+        (Number(r.outOfStockTime?.seconds ?? 0) +
+          (r.outOfStockTime?.nanos ?? 0) / 1e9) /
+        3600,
+      knownSince: r.knownSince?.toDate().toISOString() ?? "",
+      units30d: Number(r.units30d),
+      revenue30d: Number(r.revenue30d),
+      daysOfCover: r.daysOfCover ?? null,
+      abcClass: ABC_CLASS[r.abcClass],
+    })),
+    unitCount: res.unitCount,
+    outOfStockCount: res.outOfStockCount,
+    unsoldCount: res.unsoldCount,
   };
 }
