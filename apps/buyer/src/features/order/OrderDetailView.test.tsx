@@ -461,7 +461,6 @@ describe("OrderDetailView lifecycle", () => {
   it("Seller ban: the order detail names a neutral reason - seller unavailable cancel", () => {
     const reason =
       "Người bán không thể giao đơn hàng này nên hệ thống đã hủy đơn.";
-    const refund = "Số tiền đã thanh toán sẽ được hoàn lại.";
     const cancelled = (paidAt: string) =>
       view(
         makeOrder("o1", OrderStatus.CANCELLED, {
@@ -470,7 +469,8 @@ describe("OrderDetailView lifecycle", () => {
         }),
       );
     const first = render(cancelled("24/12/2026 09:00"));
-    expect(screen.getByText(`${reason} ${refund}`)).toBeInTheDocument();
+    expect(screen.getByText(reason)).toBeInTheDocument();
+    expect(screen.queryByText(/hoàn lại/)).toBeNull();
     first.unmount();
 
     render(cancelled(""));

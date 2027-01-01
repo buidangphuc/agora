@@ -15,6 +15,7 @@ import { getPrincipal } from "@/lib/gateway/session";
 import { setupUser } from "@/test/user";
 import {
   AlertType,
+  NotificationAudience,
   NotificationType,
 } from "@fe-platform/contract/platform/notification/v1/notification_pb";
 import { violations } from "@fe-platform/ui/testing/axe";
@@ -66,6 +67,7 @@ function note(
     title: `Thông báo ${i}`,
     body: `Nội dung ${i}`,
     type,
+    audience: NotificationAudience.BUYER,
     linkUrl: `/x/${i}`,
     isRead,
     createdAt: "04/10/2026",
