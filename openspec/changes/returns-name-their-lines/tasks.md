@@ -18,7 +18,7 @@ Needs `return-lines-contract`. Three lanes, as in "Order of the work" of the des
 - [ ] 2.4 `PlanUndo` on the stored lines; `TestPlanUndo` keeps its amounts. `TestPlanUndo` also plans an award of 397,000 goods and 3,000 shipping with `ShippingDue` false, and the undo has exactly these parts. Merge A: `make check UNIT=order` green, apart from 1.1 in a skipped state with the name of task 3.2
 
 ## 3. Claim and decision
-- [ ] 3.0 The helpers `claimAmount`, `claimUnits` and `claimAll`, and every test that asks for a return goes through them; no behaviour changes, all tests green, one commit of its own
+- [x] 3.0 The helpers `claimAmount`, `claimUnits` and `claimAll`, and every test that asks for a return goes through them; no behaviour changes, all tests green, one commit of its own
 
 - [ ] 3.1 Red: `claim_table_test.go` over the whole product of the tables, `undo_property_test.go` with units in random order and with two open claims of every kind in both orders, each decided or rejected (equal parts, except returns with different faults that take the last units), `TestAClaimWithoutGoodsBlocksAReturn`, `TestARequestIsMadeOnce`, `TestAKeyStandsForItsClaim` (unit, property, Postgres)
 - [ ] 3.2 `ClaimAsk` with its two checks, `PlanClaim`, `Free`, `ClaimLimit`, `ClaimedWithoutGoods`, `FullAward`, `reserved` by line, `CreateReturnCapped` with the key; 1.1 turns green and its skip goes

@@ -44,7 +44,7 @@ func TestTheListNeedsAFixedNumberOfQueries(t *testing.T) {
 			if _, err := returns.RefundGoodwill(t.Context(), id, byStaff, store.Goodwill{RefundID: uid("g"), Goods: 1, Note: "n"}, time.Now()); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := returns.CreateReturnCapped(t.Context(), store.OrderReturn{OrderID: id, Reason: "r", RefundAmount: 1}, time.Now()); err != nil {
+			if _, err := claimAmount(t.Context(), returns, store.OrderReturn{OrderID: id, Reason: "r", RefundAmount: 1}, time.Now()); err != nil {
 				t.Fatal(err)
 			}
 		}

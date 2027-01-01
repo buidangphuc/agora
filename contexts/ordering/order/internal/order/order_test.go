@@ -260,7 +260,7 @@ func TestOrderService_ReturnRequest(t *testing.T) {
 	ctx := context.Background()
 
 	t.Run("Create Return - Success", func(t *testing.T) {
-		ret, err := s.CreateReturnRequest(ctx, "buyer_1", "ord_delivered", "Hàng bị lỗi rách bao bì", 500000, 0)
+		ret, err := claimAmount(ctx, s, "buyer_1", "ord_delivered", "Hàng bị lỗi rách bao bì", 500000)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -285,28 +285,28 @@ func TestOrderService_ReturnRequest(t *testing.T) {
 	})
 
 	t.Run("Create Return - Unauthorized Buyer", func(t *testing.T) {
-		_, err := s.CreateReturnRequest(ctx, "other_buyer", "ord_delivered", "Reason", 100000, 0)
+		_, err := claimAmount(ctx, s, "other_buyer", "ord_delivered", "Reason", 100000)
 		if !errors.Is(err, order.ErrUnauthorizedReturn) {
 			t.Errorf("expected ErrUnauthorizedReturn, got %v", err)
 		}
 	})
 
 	t.Run("Create Return - Invalid Order Status", func(t *testing.T) {
-		_, err := s.CreateReturnRequest(ctx, "buyer_1", "ord_pending", "Reason", 100000, 0)
+		_, err := claimAmount(ctx, s, "buyer_1", "ord_pending", "Reason", 100000)
 		if err == nil {
 			t.Errorf("expected error for returning pending order, got nil")
 		}
 	})
 
 	t.Run("Create Return - Refund Exceeds Total", func(t *testing.T) {
-		_, err := s.CreateReturnRequest(ctx, "buyer_1", "ord_delivered", "Reason", 900000, 0)
+		_, err := claimAmount(ctx, s, "buyer_1", "ord_delivered", "Reason", 900000)
 		if err == nil {
 			t.Errorf("expected refund amount error, got nil")
 		}
 	})
 
 	t.Run("Update Return Status - Valid Transitions", func(t *testing.T) {
-		ret, err := s.CreateReturnRequest(ctx, "buyer_1", "ord_paid_online", "Đổi trả hàng", 200000, 0)
+		ret, err := claimAmount(ctx, s, "buyer_1", "ord_paid_online", "Đổi trả hàng", 200000)
 		if err != nil {
 			t.Fatalf("create return failed: %v", err)
 		}

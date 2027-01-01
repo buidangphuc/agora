@@ -152,7 +152,7 @@ func TestAReturnNeedsADelivery(t *testing.T) {
 	r := newUndoRig(t)
 	ctx := t.Context()
 	ask := func(returns store.ReturnRepository, o store.Order) error {
-		_, err := returns.CreateReturnCapped(ctx, store.OrderReturn{OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID, Reason: "x", RefundAmount: 100}, time.Now())
+		_, err := claimAmount(ctx, returns, store.OrderReturn{OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID, Reason: "x", RefundAmount: 100}, time.Now())
 		return err
 	}
 	o := r.ship(r.order(true))

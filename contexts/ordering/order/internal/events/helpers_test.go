@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/proto"
@@ -163,4 +164,8 @@ func paymentRecord(t *testing.T, eventID string, settled *paymentv1.PaymentSettl
 
 func oneLine(price int64) []store.OrderItem {
 	return []store.OrderItem{{ListingID: "lst_line", Quantity: 1, UnitPrice: price}}
+}
+
+func claimAmount(ctx context.Context, returns store.ReturnRepository, ret store.OrderReturn, now time.Time) (store.OrderReturn, error) {
+	return returns.CreateReturnCapped(ctx, ret, now)
 }

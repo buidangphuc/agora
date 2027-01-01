@@ -295,11 +295,7 @@ func TestOrderHandler_RMA(t *testing.T) {
 	sellerCtx := incomingPrincipalCtx("seller_1", "seller")
 
 	// 1. Create Return Request
-	createResp, err := h.CreateReturnRequest(buyerCtx, &orderv1.CreateReturnRequestRequest{
-		OrderId:      "ord_comp",
-		Reason:       "Hàng nhận được không đúng mẫu",
-		RefundAmount: 300000,
-	})
+	createResp, err := h.CreateReturnRequest(buyerCtx, claimAmount("ord_comp", "Hàng nhận được không đúng mẫu", 300000))
 	if err != nil {
 		t.Fatalf("CreateReturnRequest failed: %v", err)
 	}

@@ -111,7 +111,7 @@ func (r *returnRig) returnsOf(t *testing.T, orderID string) []store.OrderReturn 
 func TestCreateReturnOnShippedOrderAcceptedAndAnnounced(t *testing.T) {
 	r := newReturnRig(t)
 	o := r.order(t, store.OrderStatusShipped)
-	ret, err := r.svc.CreateReturnRequest(context.Background(), "buyer_1", o.ID, "broken", 200000, 0)
+	ret, err := claimAmount(context.Background(), r.svc, "buyer_1", o.ID, "broken", 200000)
 	if err != nil {
 		t.Fatalf("create return: %v", err)
 	}
@@ -140,7 +140,7 @@ func TestCreateReturnInsideWindowAfterCompletionAccepted(t *testing.T) {
 	r := newReturnRig(t)
 	o := r.order(t, store.OrderStatusCompleted)
 	r.now = o.ReturnWindowEndsAt.Add(-time.Second)
-	ret, err := r.svc.CreateReturnRequest(context.Background(), "buyer_1", o.ID, "broken", 100000, 0)
+	ret, err := claimAmount(context.Background(), r.svc, "buyer_1", o.ID, "broken", 100000)
 	if err != nil {
 		t.Fatalf("create return: %v", err)
 	}
@@ -157,7 +157,7 @@ func TestCreateReturnAfterWindowClosedRefused(t *testing.T) {
 	r := newReturnRig(t)
 	o := r.order(t, store.OrderStatusCompleted)
 	r.now = o.ReturnWindowEndsAt.Add(time.Second)
-	_, err := r.svc.CreateReturnRequest(context.Background(), "buyer_1", o.ID, "broken", 100000, 0)
+	_, err := claimAmount(context.Background(), r.svc, "buyer_1", o.ID, "broken", 100000)
 	if !errors.Is(err, order.ErrReturnWindowClosed) {
 		t.Fatalf("want ErrReturnWindowClosed, got %v", err)
 	}
@@ -171,7 +171,7 @@ func TestCreateReturnAtWindowEndRefused(t *testing.T) {
 	r := newReturnRig(t)
 	o := r.order(t, store.OrderStatusCompleted)
 	r.now = *o.ReturnWindowEndsAt
-	_, err := r.svc.CreateReturnRequest(context.Background(), "buyer_1", o.ID, "broken", 100000, 0)
+	_, err := claimAmount(context.Background(), r.svc, "buyer_1", o.ID, "broken", 100000)
 	if !errors.Is(err, order.ErrReturnWindowClosed) {
 		t.Fatalf("want ErrReturnWindowClosed at the exact end, got %v", err)
 	}
@@ -184,7 +184,7 @@ func TestCreateReturnAtWindowEndRefused(t *testing.T) {
 func TestCreateReturnOnPaidUnshippedRefused(t *testing.T) {
 	r := newReturnRig(t)
 	o := r.order(t, store.OrderStatusPaid)
-	_, err := r.svc.CreateReturnRequest(context.Background(), "buyer_1", o.ID, "broken", 100000, 0)
+	_, err := claimAmount(context.Background(), r.svc, "buyer_1", o.ID, "broken", 100000)
 	if !errors.Is(err, order.ErrOrderCannotBeReturned) {
 		t.Fatalf("want ErrOrderCannotBeReturned, got %v", err)
 	}
@@ -201,7 +201,7 @@ func TestCreateReturnPendingOrCancelledRefused(t *testing.T) {
 	for _, st := range []store.OrderStatus{store.OrderStatusPending, store.OrderStatusCancelled} {
 		r := newReturnRig(t)
 		o := r.order(t, st)
-		_, err := r.svc.CreateReturnRequest(context.Background(), "buyer_1", o.ID, "broken", 100000, 0)
+		_, err := claimAmount(context.Background(), r.svc, "buyer_1", o.ID, "broken", 100000)
 		if !errors.Is(err, order.ErrOrderCannotBeReturned) {
 			t.Fatalf("status %v: want ErrOrderCannotBeReturned, got %v", st, err)
 		}
@@ -215,7 +215,7 @@ func TestCreateReturnPendingOrCancelledRefused(t *testing.T) {
 func TestCreateReturnOtherBuyerDenied(t *testing.T) {
 	r := newReturnRig(t)
 	o := r.order(t, store.OrderStatusShipped)
-	_, err := r.svc.CreateReturnRequest(context.Background(), "buyer_2", o.ID, "broken", 100000, 0)
+	_, err := claimAmount(context.Background(), r.svc, "buyer_2", o.ID, "broken", 100000)
 	if !errors.Is(err, order.ErrUnauthorizedReturn) {
 		t.Fatalf("want ErrUnauthorizedReturn, got %v", err)
 	}
@@ -229,10 +229,10 @@ func TestCreateReturnCapStillEnforced(t *testing.T) {
 	r := newReturnRig(t)
 	o := r.order(t, store.OrderStatusShipped)
 	ctx := context.Background()
-	if _, err := r.svc.CreateReturnRequest(ctx, "buyer_1", o.ID, "first", 400000, 0); err != nil {
+	if _, err := claimAmount(ctx, r.svc, "buyer_1", o.ID, "first", 400000); err != nil {
 		t.Fatalf("first return: %v", err)
 	}
-	_, err := r.svc.CreateReturnRequest(ctx, "buyer_1", o.ID, "second", 200000, 0)
+	_, err := claimAmount(ctx, r.svc, "buyer_1", o.ID, "second", 200000)
 	if !errors.Is(err, order.ErrInvalidRefundAmount) {
 		t.Fatalf("want ErrInvalidRefundAmount, got %v", err)
 	}

@@ -6,6 +6,8 @@ import (
 	"log/slog"
 	"testing"
 
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/order"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
@@ -206,4 +208,21 @@ func (idleXu) ReleaseXu(context.Context, *promotionv1.ReleaseXuRequest, ...grpc.
 
 func oneLine(price int64) []store.OrderItem {
 	return []store.OrderItem{{ListingID: "lst_line", Quantity: 1, UnitPrice: price}}
+}
+
+func claimAmount(orderID, reason string, amount int64) *orderv1.CreateReturnRequestRequest {
+	return &orderv1.CreateReturnRequestRequest{OrderId: orderID, Reason: reason, RefundAmount: amount}
+}
+
+func claimUnits(orderID, reason string, amount int64) *orderv1.CreateReturnRequestRequest {
+	return &orderv1.CreateReturnRequestRequest{OrderId: orderID, Reason: reason, RefundAmount: amount}
+}
+
+func claimAll(orderID, reason string) *orderv1.CreateReturnRequestRequest {
+	return &orderv1.CreateReturnRequestRequest{OrderId: orderID, Reason: reason}
+}
+
+func claimFor(req *orderv1.CreateReturnRequestRequest, code orderv1.ReturnReason) *orderv1.CreateReturnRequestRequest {
+	req.ReasonCode = code
+	return req
 }

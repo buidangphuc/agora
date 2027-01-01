@@ -26,7 +26,7 @@ func TestAUnitCannotBeReturnedTwice(t *testing.T) {
 			shipped(t.Context(), t, r.orders, o)
 			deliver(t, r.orders, o.ID)
 			claimTheFirstUnit := func(ctx context.Context) error {
-				_, err := r.returns.CreateReturnCapped(ctx, store.OrderReturn{
+				_, err := claimUnits(ctx, r.returns, store.OrderReturn{
 					OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID, Reason: "r", RefundAmount: unit,
 				}, time.Now())
 				return err

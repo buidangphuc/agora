@@ -1,7 +1,9 @@
 package store_test
 
 import (
+	"context"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -51,4 +53,16 @@ func writableColumns(t *testing.T, pool *pgxpool.Pool, table string) string {
 
 func oneLine(price int64) []store.OrderItem {
 	return []store.OrderItem{{ListingID: "lst_line", Quantity: 1, UnitPrice: price}}
+}
+
+func claimAmount(ctx context.Context, returns store.ReturnRepository, ret store.OrderReturn, now time.Time) (store.OrderReturn, error) {
+	return returns.CreateReturnCapped(ctx, ret, now)
+}
+
+func claimUnits(ctx context.Context, returns store.ReturnRepository, ret store.OrderReturn, now time.Time) (store.OrderReturn, error) {
+	return returns.CreateReturnCapped(ctx, ret, now)
+}
+
+func claimAll(ctx context.Context, returns store.ReturnRepository, ret store.OrderReturn, now time.Time) (store.OrderReturn, error) {
+	return returns.CreateReturnCapped(ctx, ret, now)
 }

@@ -57,9 +57,7 @@ func (e rmaEnv) order(ctx context.Context, t *testing.T, paidOnline bool) store.
 
 func (e rmaEnv) createReturn(ctx context.Context, t *testing.T, orderID string, amount int64) string {
 	t.Helper()
-	resp, err := e.h.CreateReturnRequest(incomingPrincipalCtxFrom(ctx, "buyer_1"), &orderv1.CreateReturnRequestRequest{
-		OrderId: orderID, Reason: "broken", RefundAmount: amount,
-	})
+	resp, err := e.h.CreateReturnRequest(incomingPrincipalCtxFrom(ctx, "buyer_1"), claimAmount(orderID, "broken", amount))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -197,12 +195,12 @@ func TestReturnRefund_Handler(t *testing.T) {
 		e := newRMAEnv(seller, t)
 		o := e.order(seller, t, true)
 		e.createReturn(seller, t, o.ID, 300000)
-		_, err := e.h.CreateReturnRequest(buyer, &orderv1.CreateReturnRequestRequest{OrderId: o.ID, Reason: "r", RefundAmount: 300000})
+		_, err := e.h.CreateReturnRequest(buyer, claimAmount(o.ID, "r", 300000))
 		wantCode(t, err, codes.InvalidArgument)
 		e.createReturn(seller, t, o.ID, 200000)
-		_, err = e.h.CreateReturnRequest(buyer, &orderv1.CreateReturnRequestRequest{OrderId: o.ID, Reason: "r"})
+		_, err = e.h.CreateReturnRequest(buyer, claimAll(o.ID, "r"))
 		wantCode(t, err, codes.FailedPrecondition)
-		_, err = e.h.CreateReturnRequest(buyer, &orderv1.CreateReturnRequestRequest{OrderId: o.ID, Reason: "r", RefundAmount: 100000})
+		_, err = e.h.CreateReturnRequest(buyer, claimAmount(o.ID, "r", 100000))
 		wantCode(t, err, codes.InvalidArgument)
 	})
 }

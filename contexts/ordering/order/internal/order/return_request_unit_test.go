@@ -62,7 +62,7 @@ func TestReturnRequestIsAcceptedOnlyForTheBuyerInTime(t *testing.T) {
 				reason = tc.reason
 			}
 
-			got, err := svc.CreateReturnRequest(ctx, buyer, orderID, reason, 0, 0)
+			got, err := claimAll(ctx, svc, buyer, orderID, reason)
 
 			if !errors.Is(err, tc.want) {
 				t.Fatalf("err = %v, want %v", err, tc.want)

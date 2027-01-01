@@ -65,7 +65,7 @@ func TestTheDecisionGivesWhatTheQuoteSaid(t *testing.T) {
 			case "claim":
 				asked := rapid.Int64Range(0, value).Draw(rt, "claim")
 				claim, quoteErr := store.PlanClaim(read(), asked, time.Now())
-				made, callErr := r.returns.CreateReturnCapped(ctx, store.OrderReturn{
+				made, callErr := claimAmount(ctx, r.returns, store.OrderReturn{
 					OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID, Reason: "r", RefundAmount: asked,
 				}, time.Now())
 				if sameRefusal(rt, "claim", quoteErr, callErr) {
