@@ -2,6 +2,7 @@ import { Timestamp } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ErrorInfo } from "@fe-platform/contract/errors";
 import {
   DisputeRuling,
   DisputeStatus,
@@ -329,4 +330,41 @@ describe("resolveDispute", () => {
       expect(res).toEqual({ status: want });
     },
   );
+});
+
+describe("resolveDispute with an award", () => {
+  const ask = {
+    disputeId: "d-1",
+    status: "RESOLVED",
+    resolution: "x",
+    ruling: "BUYER_FAVOUR",
+    awardedValue: 120000,
+  } as const;
+
+  it("sends the awarded value", async () => {
+    const m = stub({
+      resolveDispute: vi.fn().mockResolvedValue({ dispute: pbDispute({}) }),
+    });
+    await resolveDispute(ask);
+    expect(m.resolveDispute.mock.calls[0][0].awardedValue).toBe(120000n);
+  });
+
+  it("reads the limit of a refused award", async () => {
+    stub({
+      resolveDispute: vi.fn().mockRejectedValue(
+        new ConnectError("raw", Code.InvalidArgument, undefined, [
+          new ErrorInfo({
+            reason: "AWARD_INVALID",
+            domain: "engagement",
+            metadata: { award_limit: "150000", award_fixed: "true" },
+          }),
+        ]),
+      ),
+    });
+    expect(await resolveDispute(ask)).toEqual({
+      status: "award_invalid",
+      limit: 150000,
+      fixed: true,
+    });
+  });
 });
