@@ -60,8 +60,10 @@ WITH span AS (
 ), sale AS (
   SELECT s.listing_id, COALESCE(s.variant_id, '') AS variant_id,
     CAST(sum(s.quantity) AS BIGINT) AS units,
-    CAST(sum(s.line_amount) AS BIGINT) AS revenue
+    CAST(sum(s.line_amount) AS BIGINT) AS revenue,
+    CAST(sum(s.quantity) FILTER (WHERE s.occurred_at >= a.known_since) AS BIGINT) AS paced_units
   FROM %[5]s s
+  JOIN age a ON a.listing_id = s.listing_id AND a.variant_id = COALESCE(s.variant_id, '')
   CROSS JOIN span
   WHERE s.seller_id = ? AND s.occurred_at >= span.window_start AND s.occurred_at <= span.window_end
   GROUP BY 1, 2
@@ -71,6 +73,7 @@ WITH span AS (
     a.out_us, a.known_since,
     COALESCE(s.units, 0) AS units_30d,
     COALESCE(s.revenue, 0) AS revenue_30d,
+    COALESCE(s.paced_units, 0) AS paced_units,
     a.stocked_us,
     u.stock > 0 AND a.known_since <= span.window_start AND COALESCE(s.units, 0) = 0 AS unsold_30d
   FROM unit u
@@ -90,8 +93,8 @@ WITH span AS (
   FROM sold
 )
 SELECT listing_id, variant_id, stock, out_since, out_us, known_since, units_30d, revenue_30d,
-  CASE WHEN stock > 0 AND units_30d > 0 AND stocked_us >= %[6]d
-    THEN CAST(stock AS DOUBLE) * stocked_us / %[7]d / units_30d END AS days_of_cover,
+  CASE WHEN stock > 0 AND paced_units > 0 AND stocked_us >= %[6]d
+    THEN CAST(stock AS DOUBLE) * stocked_us / %[7]d / paced_units END AS days_of_cover,
   CASE
     WHEN revenue_30d <= 0 THEN ''
     WHEN revenue_before * 100 < revenue_total * 80 THEN 'A'
