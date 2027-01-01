@@ -52,8 +52,8 @@ type UndeliveredOrder struct {
 
 func (r *PostgresSagaRepository) UndeliveredOrders(ctx context.Context) ([]UndeliveredOrder, error) {
 	rows, err := r.pool.Query(ctx, `SELECT id, COALESCE(shipped_at, updated_at) FROM orders
-		WHERE status = 3 AND delivered_at IS NULL AND COALESCE(shipped_at, updated_at) < now() - make_interval(secs => $1::float8)
-		ORDER BY 2, id`, HangsAfter.Seconds())
+		WHERE status = $2 AND delivered_at IS NULL AND COALESCE(shipped_at, updated_at) < now() - make_interval(secs => $1::float8)
+		ORDER BY 2, id`, HangsAfter.Seconds(), int32(OrderStatusShipped))
 	if err != nil {
 		return nil, fmt.Errorf("list undelivered orders: %w", err)
 	}

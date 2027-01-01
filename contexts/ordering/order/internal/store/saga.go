@@ -219,9 +219,9 @@ func (r *PostgresSagaRepository) UpdateSagaStatus(ctx context.Context, id string
 	// COMPENSATED / FAILED free the idempotency key in the same statement, so the
 	// client's next request with that key runs a fresh checkout.
 	const q = `UPDATE order_sagas SET status = $2, updated_at = now(),
-		idempotency_key = CASE WHEN $2 IN (3, 4) THEN NULL ELSE idempotency_key END
+		idempotency_key = CASE WHEN $2::int = ANY($3::int[]) THEN NULL ELSE idempotency_key END
 		WHERE id = $1`
-	if _, err := r.pool.Exec(ctx, q, id, int32(status)); err != nil {
+	if _, err := r.pool.Exec(ctx, q, id, int32(status), codeInts(endedSagaStatuses)); err != nil {
 		return fmt.Errorf("update saga status: %w", err)
 	}
 	return nil
