@@ -7614,6 +7614,26 @@ features:
         - "apps/admin/src/features/finance/GoodwillRefundForm.test.tsx::keeps the refund id until it succeeded"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: admin.feedback-in-apps.payment-lookup-open-form-survives-the-read
+    title: "Payment lookup: The open form survives the read"
+    persona: admin
+    priority: P1
+    summary: "Payment lookup: The open form survives the read (change feedback-in-apps)"
+    entry_route: /admin/payments
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a refund ends without an answer and the page cannot read the quote, the payment or the order again"
+      - "Then the form stays open and the repeat carries the same refund id"
+    tags: [finance]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/payments/page.test.tsx::keeps the open goodwill form and its id"
+        - "apps/admin/src/app/admin/orders/[orderId]/page.test.tsx::keeps the open goodwill form and its id"
+    notes: "feedback-in-apps: VERIFIED BY the tests above; no e2e scenario."
+
   - id: admin.finance-rights-payment-lookup-wrong-amounts
     title: "Payment lookup: Wrong amounts"
     persona: admin

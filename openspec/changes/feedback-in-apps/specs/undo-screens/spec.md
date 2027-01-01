@@ -102,7 +102,7 @@ The admin app SHALL offer `/admin/undos` "Việc cần xử lý" with `return.vi
 #### Scenario: Undo work: Queues, counts and age
 
 - **WHEN** a member with both rights opens the page with 3 refused undos, one of them since 3 days, 1000 claims that wait and an empty queue
-- **THEN** the tabs read the counts 3, "1000+" and 0, the refused ones are listed oldest first with "3 ngày" and "Quá hạn", and a page without open work says so
+- **THEN** the tabs read the counts 3, "1000+" and 0 with the oldest age of each queue that has work, the refused ones are listed oldest first with "3 ngày" and "Quá hạn", and a page without open work says so
 - **VERIFIED BY**: `apps/admin/src/features/undos/UndoWorkView.test.tsx` `shows queues with count and age`
 
 #### Scenario: Undo work: Asking payment again
