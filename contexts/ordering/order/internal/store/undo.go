@@ -67,12 +67,26 @@ type UndoAsk struct {
 	Goodwill *Goodwill
 	BorneBy  orderv1.UndoBearer
 	ByID     string
+	Award    *ClaimAward
+}
+
+type AwardLine struct {
+	ItemID         string
+	Quantity       int32
+	CountsAsUndone bool
+}
+
+type ClaimAward struct {
+	Goods, Shipping int64
+	ShippingDue     bool
+	Lines           []AwardLine
 }
 
 // Before is what stands in the way of an undo: the open returns, and whether an earlier undo closed the goods.
 type Before struct {
 	ReservedGoods, ReservedShipping int64
 	GoodsClosed                     bool
+	Units, NotCounted               []int64
 }
 
 type DecidedUndo struct {
