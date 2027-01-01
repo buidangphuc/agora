@@ -12337,7 +12337,7 @@ features:
       unit:
         - "apps/buyer/src/features/order/OrderDetailView.test.tsx::a shipped order offers receipt and return only after delivery"
         - "apps/buyer/src/features/order/OrderList.test.tsx::a row offers receipt only after delivery"
-        - "apps/buyer/src/features/order/domain/lifecycle.test.ts::no receipt before delivery"
+        - "apps/buyer/src/features/order/domain/lifecycle.test.ts::no return and no receipt before delivery"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.olc-cancel-sends-the-reason-code-with-the-label
@@ -20186,6 +20186,8 @@ features:
     tests:
       unit:
         - "apps/buyer/src/features/order/OrderList.test.tsx::names the xu used on an order"
+        - "apps/buyer/src/features/order/OrderActionButtons.test.tsx::names the money and the xu that a cancel gives back"
+        - "apps/buyer/src/features/order/OrderActionButtons.test.tsx::limits a return by the order value and names both parts"
         - "apps/buyer/src/features/order/CancelDialog.test.tsx::names what comes back"
         - "apps/buyer/src/features/order/ReturnRequestModal.test.tsx::opens with all that is left and names what comes back"
     notes: "VERIFIED BY the tests above; no e2e scenario."

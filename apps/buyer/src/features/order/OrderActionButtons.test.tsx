@@ -1,3 +1,4 @@
+import { UndoChannel } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { render, screen, waitFor } from "@testing-library/react";
 import React from "react";
@@ -7,6 +8,7 @@ import { setupUser } from "@/test/user";
 
 import { OrderActions, ReorderButton } from "./OrderActionButtons";
 import { cancelOrderAction, reorderAction } from "./actions";
+import { quoteUndoAction } from "./undoActions";
 
 vi.mock("./actions", () => ({
   cancelOrderAction: vi.fn(),
@@ -99,6 +101,44 @@ describe("OrderActions reorder", () => {
     const user = setupUser();
     await user.click(screen.getByRole("button", { name: "Mua lại" }));
     await waitFor(() => expect(reorderAction).toHaveBeenCalledWith("o9"));
+  });
+});
+
+describe("OrderActions with xu", () => {
+  const quote = {
+    status: "ok" as const,
+    quote: {
+      asked: 100000,
+      money: 64800,
+      xu: 35200,
+      goods: 80000,
+      shipping: 20000,
+      channel: UndoChannel.PROVIDER,
+      goodsLeft: 80000,
+      shippingLeft: 20000,
+    },
+  };
+
+  it("names the money and the xu that a cancel gives back", async () => {
+    vi.mocked(quoteUndoAction).mockResolvedValueOnce(quote);
+    renderActions();
+    await setupUser().click(screen.getByRole("button", { name: "Hủy đơn" }));
+    await waitFor(() =>
+      expect(screen.getByRole("dialog")).toHaveTextContent(
+        "Bạn nhận lại 64.800đ và 35.200 xu.",
+      ),
+    );
+  });
+
+  it("limits a return by the order value and names both parts", async () => {
+    vi.mocked(quoteUndoAction).mockResolvedValueOnce(quote);
+    renderActions({ canCancel: false, canReturn: true });
+    await setupUser().click(
+      screen.getByRole("button", { name: "Yêu cầu trả hàng" }),
+    );
+    const dialog = screen.getByRole("dialog");
+    await waitFor(() => expect(dialog).toHaveTextContent("Tối đa 100.000đ"));
+    expect(dialog).toHaveTextContent("Bạn nhận lại 64.800đ và 35.200 xu.");
   });
 });
 

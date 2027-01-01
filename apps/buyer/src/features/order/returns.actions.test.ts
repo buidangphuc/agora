@@ -54,7 +54,7 @@ describe("createReturnRequestAction", () => {
     expect(createReturnRequest).not.toHaveBeenCalled();
   });
 
-  it("creates the return request and reads the order again", async () => {
+  it("creates the return request and returns its view", async () => {
     vi.mocked(createReturnRequest).mockResolvedValue();
     const res = await createReturnRequestAction(
       "o1",

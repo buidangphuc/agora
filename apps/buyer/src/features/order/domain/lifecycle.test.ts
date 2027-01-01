@@ -64,9 +64,12 @@ describe("lifecycle rules (pure, explicit now)", () => {
     });
   });
 
-  it("no receipt before delivery", () => {
+  it("no return and no receipt before delivery", () => {
     const onTheRoad = makeOrder("o8", OrderStatus.SHIPPED);
     expect(canConfirmReceipt(onTheRoad)).toBe(false);
+    const state = orderDetailState(onTheRoad, new Date(dueMs));
+    expect(state).toMatchObject({ receivable: false, returnClosed: false });
+    expect(state).not.toHaveProperty("returnable");
     const delivered = makeOrder("o8", OrderStatus.SHIPPED, {
       deliveredAt: "2026-10-16T00:00:00.000Z",
     });
