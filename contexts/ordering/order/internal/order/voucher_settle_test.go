@@ -21,7 +21,7 @@ func TestTheVoucherPassStopsWhilePromotionIsDown(t *testing.T) {
 	ctx := context.Background()
 	for i := range 150 {
 		id := fmt.Sprintf("o%03d", i)
-		if _, err := orders.CreateOrder(ctx, store.Order{ID: id, PaymentMethod: onlineMethod, VoucherCode: "SHOP"}); err != nil {
+		if _, err := orders.CreateOrder(ctx, store.Order{Items: oneLine(1), ID: id, PaymentMethod: onlineMethod, VoucherCode: "SHOP"}); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := orders.UpdateOrderStatusFrom(ctx, id, store.OrderStatusPaid, []store.OrderStatus{store.OrderStatusPending}, ""); err != nil {
@@ -43,7 +43,7 @@ func TestAHoldThatAlwaysTimesOutDoesNotStopTheOthers(t *testing.T) {
 	ctx := context.Background()
 	for i := range 3 {
 		id := fmt.Sprintf("o%d", i)
-		if _, err := orders.CreateOrder(ctx, store.Order{ID: id, PaymentMethod: onlineMethod, VoucherCode: "SHOP"}); err != nil {
+		if _, err := orders.CreateOrder(ctx, store.Order{Items: oneLine(1), ID: id, PaymentMethod: onlineMethod, VoucherCode: "SHOP"}); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := orders.UpdateOrderStatusFrom(ctx, id, store.OrderStatusPaid, []store.OrderStatus{store.OrderStatusPending}, ""); err != nil {

@@ -160,3 +160,7 @@ func paymentRecord(t *testing.T, eventID string, settled *paymentv1.PaymentSettl
 	t.Helper()
 	return consume.Record{Topic: "payment.events", Key: []byte(settled.GetOrderId()), Value: settledEnvelope(t, eventID, settled)}
 }
+
+func oneLine(price int64) []store.OrderItem {
+	return []store.OrderItem{{ListingID: "lst_line", Quantity: 1, UnitPrice: price}}
+}

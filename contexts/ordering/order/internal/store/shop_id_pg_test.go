@@ -32,7 +32,7 @@ func TestShopIDOfCartLinesAndOrders(t *testing.T) {
 	}
 
 	orders := store.NewPostgresOrderRepository(pool, newOutbox(t, pool))
-	created, err := orders.CreateOrder(ctx, store.Order{BuyerID: "u1", SellerID: "s1", ShopID: "shop-1", TotalAmount: 500})
+	created, err := orders.CreateOrder(ctx, store.Order{Items: oneLine(500), BuyerID: "u1", SellerID: "s1", ShopID: "shop-1", TotalAmount: 500})
 	if err != nil {
 		t.Fatal(err)
 	}

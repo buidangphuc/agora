@@ -13,7 +13,7 @@ import (
 func workedOrder() store.Order {
 	paid := time.Date(2026, 5, 1, 0, 0, 0, 0, time.UTC)
 	return store.Order{
-		ID: "o1", TotalAmount: 392000, XuAmount: 37000, ShippingFee: 32000,
+		ID: "o1", Items: []store.OrderItem{{ID: "i1", Quantity: 1, UnitPrice: 447000}}, TotalAmount: 392000, XuAmount: 37000, ShippingFee: 32000,
 		DiscountAmount: 50000, PlatformDiscountAmount: 50000, PaidAt: &paid,
 		GoodsPaid: 397000, ShippingPaid: 32000,
 	}

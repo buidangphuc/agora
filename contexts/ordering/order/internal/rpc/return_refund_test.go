@@ -34,7 +34,7 @@ func newRMAEnv(ctx context.Context, t testing.TB) rmaEnv {
 
 func (e rmaEnv) order(ctx context.Context, t *testing.T, paidOnline bool) store.Order {
 	t.Helper()
-	o, err := e.orders.CreateOrder(ctx, store.Order{BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 500000})
+	o, err := e.orders.CreateOrder(ctx, store.Order{Items: oneLine(500000), BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 500000})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -36,7 +36,7 @@ func newWindowEnv(t testing.TB) *windowEnv {
 func (e *windowEnv) order(t *testing.T, to store.OrderStatus) store.Order {
 	t.Helper()
 	ctx := context.Background()
-	o, err := e.orders.CreateOrder(ctx, store.Order{BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 500000, Currency: "VND"})
+	o, err := e.orders.CreateOrder(ctx, store.Order{Items: oneLine(500000), BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 500000, Currency: "VND"})
 	if err != nil {
 		t.Fatal(err)
 	}

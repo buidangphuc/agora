@@ -47,7 +47,7 @@ func newStaffRig(t *testing.T, outbox *pgOutbox) staffRig {
 	for id, st := range map[string]store.OrderStatus{
 		"ord_paid": store.OrderStatusPaid, "ord_done": store.OrderStatusShipped, "ord_open": store.OrderStatusPending,
 	} {
-		if _, err := orders.CreateOrder(t.Context(), sendable(store.Order{
+		if _, err := orders.CreateOrder(t.Context(), sendable(store.Order{Items: oneLine(500000),
 			ID: id, BuyerID: "buyer_1", SellerID: "seller_1", Status: st, TotalAmount: 500000, PaidAt: &paid,
 		})); err != nil {
 			t.Fatal(err)
@@ -59,7 +59,7 @@ func newStaffRig(t *testing.T, outbox *pgOutbox) staffRig {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := orders.CreateOrder(t.Context(), store.Order{
+	if _, err := orders.CreateOrder(t.Context(), store.Order{Items: oneLine(500000),
 		ID: "ord_cash", BuyerID: "buyer_1", SellerID: "seller_1", Status: store.OrderStatusShipped, TotalAmount: 500000,
 	}); err != nil {
 		t.Fatal(err)

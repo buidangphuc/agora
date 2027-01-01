@@ -12,7 +12,7 @@ func TestAnOrderKeepsItsOriginAndPromisedDay(t *testing.T) {
 	ctx := t.Context()
 	orders := store.NewPostgresOrderRepository(pool, newOutbox(t, pool))
 	due := time.Date(2026, 10, 19, 5, 0, 0, 0, time.UTC)
-	created, err := orders.CreateOrder(ctx, store.Order{BuyerID: "u1", SellerID: "s1", TotalAmount: 500, ShippingFee: 30000, ShipFromProvince: 1, EstimatedDeliveryAt: &due})
+	created, err := orders.CreateOrder(ctx, store.Order{Items: oneLine(500), BuyerID: "u1", SellerID: "s1", TotalAmount: 500, ShippingFee: 30000, ShipFromProvince: 1, EstimatedDeliveryAt: &due})
 	if err != nil {
 		t.Fatal(err)
 	}

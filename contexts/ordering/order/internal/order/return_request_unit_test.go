@@ -41,7 +41,7 @@ func TestReturnRequestIsAcceptedOnlyForTheBuyerInTime(t *testing.T) {
 			ctx, at := context.Background(), time.Now()
 			orders, returns := fake.NewInMemoryOrderRepository(), fake.NewInMemoryReturnRepository()
 			svc := newSvc(t, orders, nil, returns, nil, nil, nil, order.WithClock(func() time.Time { return tc.now }))
-			if _, err := orders.CreateOrder(ctx, store.Order{
+			if _, err := orders.CreateOrder(ctx, store.Order{Items: oneLine(5000),
 				ID: "o-1", BuyerID: "buyer_1", SellerID: "seller_1", Status: tc.status, TotalAmount: 5000, ReturnWindowEndsAt: tc.window, DeliveredAt: &at,
 			}); err != nil {
 				t.Fatal(err)

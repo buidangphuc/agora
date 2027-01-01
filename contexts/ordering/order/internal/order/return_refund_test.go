@@ -30,7 +30,7 @@ func newReturnEnv(t *testing.T) returnEnv {
 func (e returnEnv) paidOrder(t *testing.T, total int64) store.Order {
 	t.Helper()
 	ctx := context.Background()
-	o, err := e.orders.CreateOrder(ctx, store.Order{BuyerID: "buyer", SellerID: "seller", TotalAmount: total})
+	o, err := e.orders.CreateOrder(ctx, store.Order{Items: oneLine(total), BuyerID: "buyer", SellerID: "seller", TotalAmount: total})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +51,7 @@ func (e returnEnv) paidOrder(t *testing.T, total int64) store.Order {
 func (e returnEnv) codOrder(t *testing.T, total int64) store.Order {
 	t.Helper()
 	ctx := context.Background()
-	o, err := e.orders.CreateOrder(ctx, store.Order{BuyerID: "buyer", SellerID: "seller", TotalAmount: total})
+	o, err := e.orders.CreateOrder(ctx, store.Order{Items: oneLine(total), BuyerID: "buyer", SellerID: "seller", TotalAmount: total})
 	if err != nil {
 		t.Fatal(err)
 	}

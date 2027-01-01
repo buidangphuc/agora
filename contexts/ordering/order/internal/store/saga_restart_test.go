@@ -108,7 +108,7 @@ func TestReturnsPersistAcrossRestart_Postgres(t *testing.T) {
 
 	// Seed an order to satisfy the FK on returns.
 	orderRepo := store.NewPostgresOrderRepository(pool, newOutbox(t, pool))
-	order, err := orderRepo.CreateOrder(ctx, store.Order{
+	order, err := orderRepo.CreateOrder(ctx, store.Order{Items: oneLine(100000),
 		BuyerID: "buyer_m8", SellerID: "seller_m8", Status: store.OrderStatusCompleted,
 		TotalAmount: 100000, Currency: "VND",
 	})

@@ -199,3 +199,7 @@ func (idleXu) ReturnXu(context.Context, *promotionv1.ReturnXuRequest, ...grpc.Ca
 func (idleXu) ReleaseXu(context.Context, *promotionv1.ReleaseXuRequest, ...grpc.CallOption) (*promotionv1.ReleaseXuResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "idle xu fake")
 }
+
+func oneLine(price int64) []store.OrderItem {
+	return []store.OrderItem{{ListingID: "lst_line", Quantity: 1, UnitPrice: price}}
+}

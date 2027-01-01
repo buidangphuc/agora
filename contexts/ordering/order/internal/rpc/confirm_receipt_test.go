@@ -34,7 +34,7 @@ func newReceiptEnv(t testing.TB) receiptEnv {
 func (e receiptEnv) order(t *testing.T, to store.OrderStatus) store.Order {
 	t.Helper()
 	ctx := context.Background()
-	o, err := e.orders.CreateOrder(ctx, store.Order{BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 5000, Currency: "VND"})
+	o, err := e.orders.CreateOrder(ctx, store.Order{Items: oneLine(5000), BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 5000, Currency: "VND"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -267,7 +267,7 @@ func TestGetOrder_LifecycleDeadlinesOnTheWire(t *testing.T) {
 	}
 	place := func(t *testing.T) store.Order {
 		t.Helper()
-		o, err := orders.CreateOrder(t.Context(), store.Order{
+		o, err := orders.CreateOrder(t.Context(), store.Order{Items: oneLine(5000),
 			BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 5000, Currency: "VND",
 			PaymentMethod: int32(paymentv1.PaymentMethod_PAYMENT_METHOD_MOCK_MOMO),
 		})
@@ -294,7 +294,7 @@ func TestGetOrder_LifecycleDeadlinesOnTheWire(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		placed, err := orders.PlaceOrders(t.Context(), saga.ID, []store.PlacedOrder{{Order: store.Order{
+		placed, err := orders.PlaceOrders(t.Context(), saga.ID, []store.PlacedOrder{{Order: store.Order{Items: oneLine(5000),
 			BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 5000,
 			PaymentMethod: int32(paymentv1.PaymentMethod_PAYMENT_METHOD_COD),
 		}}})

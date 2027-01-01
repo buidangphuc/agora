@@ -20,7 +20,7 @@ func sweepStores() (*fake.InMemoryOrderRepository, *fake.InMemoryReturnRepositor
 func shipOrder(t *testing.T, orders *fake.InMemoryOrderRepository, paid bool) store.Order {
 	t.Helper()
 	ctx := context.Background()
-	o, err := orders.CreateOrder(ctx, store.Order{BuyerID: "b", SellerID: "s", TotalAmount: 100, Currency: "VND"})
+	o, err := orders.CreateOrder(ctx, store.Order{Items: oneLine(100), BuyerID: "b", SellerID: "s", TotalAmount: 100, Currency: "VND"})
 	if err != nil {
 		t.Fatal(err)
 	}

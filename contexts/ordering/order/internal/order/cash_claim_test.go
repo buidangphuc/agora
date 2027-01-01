@@ -89,7 +89,7 @@ func TestARuledCashIsEndedOnlyByTheBuyerOrStaff(t *testing.T) {
 func TestASilentSellerCanBeDisputedAndIsNotPaidOut(t *testing.T) {
 	ctx := context.Background()
 	r := newCashSweepRig(t)
-	o, err := r.orders.CreateOrder(ctx, store.Order{BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 4000, XuAmount: 1000, Currency: "VND"})
+	o, err := r.orders.CreateOrder(ctx, store.Order{Items: oneLine(4000), BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 4000, XuAmount: 1000, Currency: "VND"})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -348,7 +348,7 @@ func TestTheHandOverEventNamesItsParties(t *testing.T) {
 			return outboxsdk.Row{EventID: "e1", AggregateType: "Order", AggregateID: o.ID, EventType: "platform.order.v1.OrderShipped", Payload: []byte("x")}, nil
 		}),
 	)
-	if _, err := orderRepo.CreateOrder(context.Background(), sendable(store.Order{ID: "ord_parties", BuyerID: "buyer_9", SellerID: "seller_9", Status: store.OrderStatusPaid})); err != nil {
+	if _, err := orderRepo.CreateOrder(context.Background(), sendable(store.Order{Items: oneLine(1), ID: "ord_parties", BuyerID: "buyer_9", SellerID: "seller_9", Status: store.OrderStatusPaid})); err != nil {
 		t.Fatal(err)
 	}
 	s := newSvc(t, orderRepo, nil, nil, nil, nil, nil)

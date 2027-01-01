@@ -43,7 +43,7 @@ func newReturnRig(t *testing.T) *returnRig {
 func (r *returnRig) order(t *testing.T, to store.OrderStatus) store.Order {
 	t.Helper()
 	ctx := context.Background()
-	o, err := r.orders.CreateOrder(ctx, store.Order{BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 500000, Currency: "VND"})
+	o, err := r.orders.CreateOrder(ctx, store.Order{Items: oneLine(500000), BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 500000, Currency: "VND"})
 	if err != nil {
 		t.Fatal(err)
 	}

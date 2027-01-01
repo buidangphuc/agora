@@ -46,7 +46,7 @@ func newRCRig(t *testing.T) *rcRig {
 func (r *rcRig) shipped(t *testing.T, paid bool) store.Order {
 	t.Helper()
 	ctx := context.Background()
-	o, err := r.orders.CreateOrder(ctx, store.Order{BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 5000, Currency: "VND"})
+	o, err := r.orders.CreateOrder(ctx, store.Order{Items: oneLine(5000), BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 5000, Currency: "VND"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -480,7 +480,7 @@ func TestAutoApproveBatchBound(t *testing.T) {
 func TestPassedShipByDoesNotChangeOrder(t *testing.T) {
 	r := newRCRig(t)
 	ctx := context.Background()
-	o, err := r.orders.CreateOrder(ctx, store.Order{BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 5000, Currency: "VND"})
+	o, err := r.orders.CreateOrder(ctx, store.Order{Items: oneLine(5000), BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 5000, Currency: "VND"})
 	if err != nil {
 		t.Fatal(err)
 	}

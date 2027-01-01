@@ -61,7 +61,7 @@ func TestAnOrderReturnsItsOriginAndPromisedDay(t *testing.T) {
 		t.Errorf("delivery %v, want %v", o.GetEstimatedDeliveryAt(), want)
 	}
 
-	old, err := orders.CreateOrder(ctx, store.Order{BuyerID: "buyer_1", SellerID: "seller_1"})
+	old, err := orders.CreateOrder(ctx, store.Order{Items: oneLine(1), BuyerID: "buyer_1", SellerID: "seller_1"})
 	if err != nil {
 		t.Fatal(err)
 	}

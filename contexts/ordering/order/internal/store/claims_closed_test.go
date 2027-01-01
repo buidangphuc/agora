@@ -21,7 +21,7 @@ func TestACancelClosesTheOpenClaims(t *testing.T) {
 	returns := store.NewPostgresReturnRepository(pool, ob, store.WithReturnUndoOutbox(events.BuildUndoDecidedOutboxRow),
 		store.WithReturnAutoApproveAfter(time.Hour), store.WithReturnAutoRefundAfter(time.Hour))
 
-	o, err := orders.CreateOrder(ctx, store.Order{BuyerID: uid("b"), SellerID: uid("s"), TotalAmount: 5000, Currency: "VND"})
+	o, err := orders.CreateOrder(ctx, store.Order{Items: oneLine(5000), BuyerID: uid("b"), SellerID: uid("s"), TotalAmount: 5000, Currency: "VND"})
 	if err != nil {
 		t.Fatal(err)
 	}

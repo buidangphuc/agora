@@ -16,7 +16,7 @@ func TestCancellingAPaidOrderReleasesItsUsedVoucher(t *testing.T) {
 		order.WithPromotionClient(promo), order.WithReleaseRetry(time.Second, 1, time.Millisecond))
 	ctx := context.Background()
 	for id, committed := range map[string]bool{"committed": true, "owed": false} {
-		if _, err := orders.CreateOrder(ctx, store.Order{ID: id, PaymentMethod: onlineMethod, VoucherCode: "SHOP"}); err != nil {
+		if _, err := orders.CreateOrder(ctx, store.Order{Items: oneLine(1), ID: id, PaymentMethod: onlineMethod, VoucherCode: "SHOP"}); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := orders.UpdateOrderStatusFrom(ctx, id, store.OrderStatusPaid, []store.OrderStatus{store.OrderStatusPending}, ""); err != nil {

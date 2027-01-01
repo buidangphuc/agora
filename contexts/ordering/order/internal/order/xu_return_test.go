@@ -12,7 +12,7 @@ import (
 func TestAnOrderOfZeroCanBeReturnedForItsValue(t *testing.T) {
 	ctx := context.Background()
 	e := newReturnEnv(t)
-	o, err := e.orders.CreateOrder(ctx, store.Order{BuyerID: "buyer", SellerID: "seller", XuAmount: 100000})
+	o, err := e.orders.CreateOrder(ctx, store.Order{Items: oneLine(1), BuyerID: "buyer", SellerID: "seller", XuAmount: 100000})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -37,7 +37,7 @@ func newAskRig(t *testing.T) *askRig {
 
 func (r *askRig) placed(status store.OrderStatus, paid bool) store.Order {
 	r.t.Helper()
-	o, err := r.orders.CreateOrder(r.t.Context(), store.Order{BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 500000, Currency: "VND"})
+	o, err := r.orders.CreateOrder(r.t.Context(), store.Order{Items: oneLine(500000), BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 500000, Currency: "VND"})
 	if err != nil {
 		r.t.Fatal(err)
 	}
