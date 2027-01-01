@@ -40,6 +40,10 @@ describe("order filters", () => {
       "Đã duyệt",
       "Đã từ chối",
       "Đã chấp nhận hoàn",
+      "Đã đóng",
     ]);
+    expect(parseReturnFilters({ status: "closed" }).filters.status).toBe(
+      ReturnStatus.CLOSED,
+    );
   });
 });

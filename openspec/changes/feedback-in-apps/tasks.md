@@ -20,9 +20,9 @@ Needs `undo-feedback-contract`. Lanes 2, 3 and 4 run side by side and beside the
 
 ## 4. Admin
 
-- [ ] 4.1 Red: `areas.test.ts`, `middleware.areas.test.ts`, `UndoWorkView.test.tsx`, `undos/page.test.tsx`, `undos/actions.test.ts` (component, axe)
-- [ ] 4.2 Area, work page, "Ghi sổ lại"; `UNDO_NOT_REPEATABLE` gets the audience `admin` in `contracts/testdata/refusal-reasons.json`, its text and its row in `refusals.contract.test.ts`
-- [ ] 4.3 Red then green: the queue of returns, the section on the order page, the goodwill form with its quote, xu written as xu, "Đã chấp nhận hoàn thiện chí"
+- [x] 4.1 Red: `areas.test.ts`, `middleware.areas.test.ts`, `UndoWorkView.test.tsx`, `undos/page.test.tsx`, `undos/actions.test.ts` (component, axe). Done 2027-01-01 at `03355621a`
+- [x] 4.2 Area, work page, "Ghi sổ lại"; `UNDO_NOT_REPEATABLE` gets the audience `admin` in `contracts/testdata/refusal-reasons.json`, its text and its row in `refusals.contract.test.ts`. Done 2027-01-01 at `03355621a`
+- [x] 4.3 Red then green: the queue of returns, the section on the order page, the goodwill form with its quote, xu written as xu, "Đã chấp nhận hoàn thiện chí". Done 2027-01-01 at `03355621a`
 
 ## 5. After the app lanes: the source test and e2e
 

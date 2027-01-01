@@ -15,6 +15,7 @@ import { deleteVoucherAction } from "@/features/vouchers/actions";
 
 import { createGoodwillRefundAction } from "@/features/finance/goodwillActions";
 import { handOverOrderAction } from "@/features/orders/actions";
+import { retryUndoBookingAction } from "@/features/undos/actions";
 
 import { resolveCodFlagAction } from "./codFlagActions";
 import { reviewKycAction } from "./kycActions";
@@ -107,6 +108,15 @@ async function goodwillText(err: ConnectError) {
     "x",
     "seller",
   );
+  return res.ok ? "" : res.error;
+}
+
+async function retryText(err: ConnectError) {
+  const retryUndoBooking = vi.fn().mockRejectedValue(err);
+  vi.mocked(makeClients).mockReturnValue({
+    order: { retryUndoBooking },
+  } as never);
+  const res = await retryUndoBookingAction("u1");
   return res.ok ? "" : res.error;
 }
 
@@ -205,6 +215,7 @@ const shownBy: Record<string, (err: ConnectError) => Promise<string>> = {
   "order/REFUND_ID_TAKEN": goodwillText,
   "order/SHIP_FROM_UNKNOWN": handOverText,
   "order/TRACKING_CODE_NOT_ACCEPTED": handOverText,
+  "order/UNDO_NOT_REPEATABLE": retryText,
   identity: passwordText,
   "identity/ACCOUNT_LOCKED": loginText,
   "identity.platform": statusText,

@@ -23,10 +23,11 @@ const view = (value: ReturnType<typeof order>) =>
     <OrderDetailView
       order={value}
       steps={[]}
-      returns={null}
+      undos={null}
       canEdit={false}
       canForceCancel={false}
-      canRefund={false}
+      canDecide={false}
+      canRetry={false}
       linkPayment={false}
     />,
   );

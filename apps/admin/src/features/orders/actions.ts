@@ -2,7 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 
-import { ReturnDecision as Decision } from "@fe-platform/contract/platform/order/v1/order_pb";
+import {
+  ReturnDecision as Decision,
+  type ReturnRejectReason,
+} from "@fe-platform/contract/platform/order/v1/order_pb";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 import {
@@ -15,7 +18,11 @@ import {
 import { requirePermission } from "@/lib/gateway/permission";
 
 import { orderHref } from "./domain/orderFilters";
-import { type ReturnDecision, cashNoteError } from "./domain/orderRules";
+import {
+  REJECT_REASONS,
+  type ReturnDecision,
+  cashNoteError,
+} from "./domain/orderRules";
 
 export type OrderActionResult =
   | { ok: true; data: { message: string } }
@@ -50,6 +57,12 @@ const DECISIONS: Record<
   },
 };
 
+function reloadReturns() {
+  revalidatePath(QUEUE);
+  revalidatePath("/admin/undos");
+  revalidatePath("/admin/orders/[orderId]", "page");
+}
+
 async function run<T extends { status: "ok" } | { status: OrderErrorStatus }>(
   permission: string,
   path: string,
@@ -65,10 +78,11 @@ async function run<T extends { status: "ok" } | { status: OrderErrorStatus }>(
   if (result.status === "unauthenticated")
     return redirectGuestToLogin(path, {});
   if (result.status !== "ok") {
-    if (path === QUEUE) revalidatePath(path);
+    if (path === QUEUE) reloadReturns();
     return { ok: false, error: FAILED[result.status] };
   }
-  revalidatePath(path);
+  if (path === QUEUE) reloadReturns();
+  else revalidatePath(path);
   return {
     ok: true,
     data: { message: message(result as Extract<T, { status: "ok" }>) },
@@ -108,6 +122,7 @@ export async function forceCancelAction(
 export async function decideReturnAction(
   returnId: string,
   decision: ReturnDecision,
+  rejectReason?: ReturnRejectReason,
 ): Promise<OrderActionResult> {
   const chosen = Object.hasOwn(DECISIONS, decision)
     ? DECISIONS[decision]
@@ -115,8 +130,14 @@ export async function decideReturnAction(
   return run(
     "return.decide",
     QUEUE,
-    text(returnId) && chosen !== undefined,
-    () => decideReturn(returnId, chosen?.decision ?? Decision.UNSPECIFIED),
+    text(returnId) &&
+      chosen !== undefined &&
+      (decision !== "reject" ||
+        REJECT_REASONS.includes(rejectReason as ReturnRejectReason)),
+    () =>
+      decision === "reject"
+        ? decideReturn(returnId, Decision.REJECT, rejectReason)
+        : decideReturn(returnId, chosen?.decision ?? Decision.UNSPECIFIED),
     () => chosen?.message ?? "",
   );
 }

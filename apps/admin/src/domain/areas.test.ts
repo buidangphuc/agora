@@ -80,11 +80,19 @@ describe("the areas of the admin app", () => {
   it("an order member sees the pages of the permissions held", () => {
     const returns = [...VISITOR, "return.view"];
     const orders = [...VISITOR, "order.view", "cod_flag.view"];
-    expect(hrefs(returns)).toEqual(["/admin/returns"]);
-    expect(startPageFor(returns)).toBe("/admin/returns");
+    expect(hrefs(returns)).toEqual(["/admin/undos", "/admin/returns"]);
+    expect(startPageFor(returns)).toBe("/admin/undos");
+    expect(menuFor(returns).map((a) => a.area)).toEqual(["Hoàn và trả"]);
+    expect(menuFor(returns)[0]?.pages.map((p) => p.label)).toEqual([
+      "Việc cần xử lý",
+      "Yêu cầu trả hàng",
+    ]);
     expect(hrefs(orders)).toEqual(["/admin/orders", "/admin/cod-flags"]);
     expect(startPageFor(orders)).toBe("/admin/orders");
-    expect(menuFor(orders).map((a) => a.area)).toEqual(["Đơn hàng"]);
+    expect(menuFor(orders).map((a) => a.area)).toEqual([
+      "Đơn hàng",
+      "Hoàn và trả",
+    ]);
   });
 
   it("a shop member starts on the shops", () => {
@@ -120,10 +128,13 @@ describe("the areas of the admin app", () => {
     ] as const;
     for (const [permission, path, label] of pages) {
       const member = [...VISITOR, permission];
-      expect(hrefs(member)).toEqual([path]);
-      expect(startPageFor(member)).toBe(path);
-      expect(menuFor(member)[0]?.area).toBe("Tài chính");
-      expect(menuFor(member)[0]?.pages[0]?.label).toBe(label);
+      const refunds = permission === "refund.view";
+      expect(hrefs(member)).toEqual(refunds ? ["/admin/undos", path] : [path]);
+      expect(startPageFor(member)).toBe(refunds ? "/admin/undos" : path);
+      expect(menuFor(member)[0]?.area).toBe(
+        refunds ? "Hoàn và trả" : "Tài chính",
+      );
+      expect(menuFor(member)[0]?.pages.at(-1)?.label).toBe(label);
       expect(guardPath(path, member)).toBe("allow");
       for (const [, other] of pages) {
         if (other !== path) expect(guardPath(other, member)).toBe("deny");
@@ -165,6 +176,7 @@ describe("the areas of the admin app", () => {
         "/admin/referrals",
         "/admin/eval/batches",
         "/admin/orders",
+        "/admin/undos",
         "/admin/returns",
         "/admin/cod-flags",
         "/admin/payouts",

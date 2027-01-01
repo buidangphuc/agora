@@ -5,13 +5,15 @@ import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
 import { formatPrice } from "@/components/ui/format";
 import { formatVnMinutes } from "@/domain/dateTime";
+import { formatXu } from "@/features/finance/domain/amounts";
+import { orderHref } from "@/features/orders/domain/orderFilters";
 import type {
   GetSettlementResult,
   PaymentDetail,
   PaymentRefundRow,
 } from "@/lib/gateway/payments";
 
-import { GoodwillRefundForm } from "./GoodwillRefundForm";
+import { GoodwillRefundButton } from "./GoodwillRefundForm";
 
 const columns: TableColumn<PaymentRefundRow>[] = [
   { key: "source", title: "Lý do", render: (r) => r.sourceText },
@@ -31,7 +33,7 @@ const columns: TableColumn<PaymentRefundRow>[] = [
     align: "right",
     render: (r) => (
       <span className="whitespace-nowrap tabular-nums">
-        {formatPrice(r.xuAmount)}
+        {formatXu(r.xuAmount)}
       </span>
     ),
   },
@@ -90,18 +92,22 @@ export function PaymentView({
   payment,
   settlement,
   linkBuyer,
-  canRefund,
+  refund,
 }: {
   payment: PaymentDetail;
   settlement: GetSettlementResult | null;
   linkBuyer: boolean;
-  canRefund: boolean;
+  refund: "form" | "link" | "none" | "unavailable";
 }) {
   return (
     <div className="space-y-4">
-      {canRefund && payment.refundable && payment.remainder > 0 ? (
-        <GoodwillRefundForm key={payment.id} orderId={payment.orderId} />
-      ) : null}
+      {refund === "link" ? (
+        <Link href={orderHref(payment.orderId)} variant="primary" size="sm">
+          Hoàn tiền
+        </Link>
+      ) : (
+        <GoodwillRefundButton />
+      )}
       <Card>
         <Descriptions
           items={[
@@ -140,7 +146,7 @@ export function PaymentView({
             {
               key: "xu",
               label: "Xu",
-              children: formatPrice(payment.xuAmount),
+              children: formatXu(payment.xuAmount),
             },
             {
               key: "refunded",
@@ -150,7 +156,7 @@ export function PaymentView({
             {
               key: "refundedXu",
               label: "Đã ghi hoàn bằng xu",
-              children: formatPrice(payment.refundedXu),
+              children: formatXu(payment.refundedXu),
             },
           ]}
         />
