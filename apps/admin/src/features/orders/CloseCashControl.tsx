@@ -43,6 +43,7 @@ export function CloseCashControl({ returnId }: { returnId: string }) {
     const res = ran.value;
     if (!res.ok) {
       setError(res.error);
+      toast.error(res.error);
       return;
     }
     setOpen(false);

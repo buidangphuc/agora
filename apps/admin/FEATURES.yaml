@@ -4459,6 +4459,7 @@ features:
     tests:
       unit:
         - "apps/admin/src/features/undos/UndoWorkView.test.tsx::asks payment again once"
+        - "apps/admin/src/features/undos/UndoWorkView.test.tsx::keeps the text of a refused act when its row goes"
         - "apps/admin/src/features/undos/actions.test.ts::claims nothing when the answer is"
     notes: "feedback-in-apps: VERIFIED BY the tests above; no e2e scenario of its own."
 

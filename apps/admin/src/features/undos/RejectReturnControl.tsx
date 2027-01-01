@@ -7,6 +7,7 @@ import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Modal } from "@fe-platform/ui/adapters/Modal";
 import { Select } from "@fe-platform/ui/adapters/Select";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { useState } from "react";
 
 import { decideReturnAction } from "@/features/orders/actions";
@@ -32,6 +33,7 @@ export function RejectReturnControl({
   const [fieldError, setFieldError] = useState("");
   const [error, setError] = useState("");
   const { isRunning: pending, run } = useAsyncAction();
+  const toast = useToast();
 
   function show() {
     setReason("");
@@ -55,6 +57,7 @@ export function RejectReturnControl({
     if (!ran.ok) return;
     if (!ran.value.ok) {
       setError(ran.value.error);
+      toast.error(ran.value.error);
       return;
     }
     setOpen(false);

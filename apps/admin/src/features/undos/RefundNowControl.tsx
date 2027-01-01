@@ -5,6 +5,7 @@ import { useAsyncAction } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Modal } from "@fe-platform/ui/adapters/Modal";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { useState } from "react";
 
 import { decideReturnAction } from "@/features/orders/actions";
@@ -24,6 +25,7 @@ export function RefundNowControl({
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
   const { isRunning: pending, run } = useAsyncAction();
+  const toast = useToast();
   const { result, again } = useQuote(orderId, open ? { returnId } : null);
   const quote = result?.status === "ok" ? result.quote : null;
 
@@ -44,6 +46,7 @@ export function RefundNowControl({
     if (!ran.ok) return;
     if (!ran.value.ok) {
       setError(ran.value.error);
+      toast.error(ran.value.error);
       again();
       return;
     }

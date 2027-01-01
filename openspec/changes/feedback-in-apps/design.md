@@ -69,7 +69,7 @@ export interface UndoCardProps { undo: ViewUndo; reader: UndoReader; method: Pay
 | read of the undos fails, any code | "Chưa tải được phần hoàn và trả." with "Thử lại". No empty text, no button of an undo, no "Yêu cầu trả hàng" and no "Hủy đơn" | the rest of the page stays |
 | quote refused (`failed_precondition`, `invalid_argument` with a reason) | the text of the reason at the amount; for a goodwill refund the rest of goods and shipping | the submit button is off |
 | quote fails otherwise | "Chưa tính được số tiền hoàn." with "Thử lại" | the submit button is off; nothing is computed instead |
-| act refused | the text of its reason in the dialog, as today | list and quote are read again |
+| act refused | the text of its reason in the dialog, as today; in the admin app also as a toast, which stays when the row goes | list and quote are read again |
 | `unavailable`, timeout of an act | the texts of today; nothing is claimed | list is read again |
 | double submit | one call | `useAsyncAction` |
 | quote arrives after the amount changed or the dialog closed | nothing | dropped by its number |
@@ -120,7 +120,7 @@ export interface UndoCardProps { undo: ViewUndo; reader: UndoReader; method: Pay
 | | "Cờ COD" `/admin/cod-flags` | `cod_flag.view` |
 
 - The area stands after "Đơn hàng" in the menu. Paths stay, so links, runbooks and bookmarks work. "Tài chính" keeps the payouts; `PayoutTabs` stays.
-- `/admin/undos`: tabs of the queues that came with a count, in the order of `UndoQueue`, each "Bị từ chối ghi sổ (3)"; the first tab with a count above 0 is open. Without open work: "Không có việc nào đang chờ.". Table: order (link with `order.view`), kind, sentence for staff, "Hoàn", "Chờ từ" with the age ("3 ngày") and `Tag` "Quá hạn" when late, actions. 20 rows, "Trang đầu" and "Trang sau".
+- `/admin/undos`: tabs of the queues that came with a count, in the order of `UndoQueue`, each "Bị từ chối ghi sổ (3, lâu nhất 3 ngày)", or "(0)" without work; the first tab with a count above 0 is open. Without open work: "Không có việc nào đang chờ.". Table: order (link with `order.view`), kind, sentence for staff, "Hoàn", "Chờ từ" with the age ("3 ngày") and `Tag` "Quá hạn" when late, actions. 20 rows, "Trang đầu" and "Trang sau".
 - Actions: "Ghi sổ lại" with a confirmation ("Gửi lại khoản hoàn này sang thanh toán. Không có gì được ghi hai lần."), "Đóng khoản tiền mặt" as today, "Duyệt", "Từ chối" with a reason, "Hoàn tiền". STUCK and ON_THE_WAY link to `/admin/payouts/refunds?order=<id>` (`payment-plain-answers`).
 - `/admin/returns`: the table draws `StaffReturnRow.undo` with badge, sentence and allowed actions. The tabs by status get "Đã đóng".
 - `/admin/orders/[orderId]`: the section "Hoàn và trả" with the cards, only with `return.view` or `refund.view`.

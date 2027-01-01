@@ -108,8 +108,8 @@ The admin app SHALL offer `/admin/undos` "Việc cần xử lý" with `return.vi
 #### Scenario: Undo work: Asking payment again
 
 - **WHEN** a member with `refund.decide` confirms "Ghi sổ lại", clicks twice, and the next time the call is refused with `UNDO_NOT_REPEATABLE` or the audit is down
-- **THEN** one call was made and the list is read again; the refusals show their text and claim nothing
-- **VERIFIED BY**: `apps/admin/src/features/undos/UndoWorkView.test.tsx` `asks payment again once`, `apps/admin/src/features/undos/actions.test.ts` `claims nothing when the answer is`
+- **THEN** one call was made and the list is read again; the refusals show their text and claim nothing, also when the row of the act is gone when the refusal arrives
+- **VERIFIED BY**: `apps/admin/src/features/undos/UndoWorkView.test.tsx` `asks payment again once`, `apps/admin/src/features/undos/UndoWorkView.test.tsx` `keeps the text of a refused act when its row goes`, `apps/admin/src/features/undos/actions.test.ts` `claims nothing when the answer is`
 
 #### Scenario: Undo work: Each right sees its part
 

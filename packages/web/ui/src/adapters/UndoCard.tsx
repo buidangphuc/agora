@@ -44,7 +44,7 @@ const tones: Partial<Record<UndoStage, TagColor>> = {
   [UndoStage.UNDO_DONE]: "success",
 };
 
-function toneOf(stage: UndoStage, reader: UndoReader): TagColor {
+export function toneOf(stage: UndoStage, reader: UndoReader): TagColor {
   if (stage === UndoStage.MONEY_STUCK && reader === "staff") return "danger";
   return tones[stage] ?? "neutral";
 }
