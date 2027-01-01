@@ -1,6 +1,8 @@
 import {
   OrderStatus,
   ReturnRejectReason,
+  SagaStepKind,
+  SagaStepStatus,
   UndoChannel,
   UndoKind,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
@@ -11,10 +13,13 @@ import type { ViewUndo } from "@fe-platform/contract/views/undos";
 
 export type ReturnDecision = "approve" | "reject" | "refund";
 
-export {
-  getReturnStatusText,
-  orderStateText,
-} from "@fe-platform/contract/views/orders";
+export { orderStateText } from "@fe-platform/contract/views/orders";
+
+export const sagaStepTitle = (kind: SagaStepKind) =>
+  labelOf("sagaStepKind", SagaStepKind[kind]);
+
+export const sagaStepState = (status: SagaStepStatus) =>
+  labelOf("sagaStepStatus", SagaStepStatus[status]);
 
 export const HANGS_AFTER_DAYS = 14;
 

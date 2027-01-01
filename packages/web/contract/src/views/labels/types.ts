@@ -77,12 +77,19 @@ import type {
 import type { VoucherState } from "../vouchers";
 
 export type ServiceHealthStatus =
-  "HEALTHY" | "DEGRADED" | "IDLE" | "NO_DATA" | "UNKNOWN";
+  | "HEALTHY"
+  | "DEGRADED"
+  | "IDLE"
+  | "NO_DATA"
+  | "UNKNOWN";
 
 type NoticeCode = keyof typeof NotificationCode;
 
 type DeliveryEnd =
-  "PARCEL_RETURNED" | "PARCEL_LOST" | "PARCEL_DAMAGED" | "PICKUP_FAILED";
+  | "PARCEL_RETURNED"
+  | "PARCEL_LOST"
+  | "PARCEL_DAMAGED"
+  | "PICKUP_FAILED";
 
 export interface Labels {
   kycDocumentType: Record<keyof typeof KycDocumentType, string>;

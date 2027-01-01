@@ -1,8 +1,12 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { PaymentStatus } from "@fe-platform/contract/platform/payment/v1/payment_pb";
-import { getPaymentStatusText } from "@fe-platform/contract/views/payment";
+import {
+  PaymentMethod,
+  PaymentRefundSource,
+  PaymentStatus,
+  ProviderRefundStatus,
+} from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { violations } from "@fe-platform/ui/testing/axe";
 
 import { formatPrice } from "@/components/ui/format";
@@ -21,8 +25,8 @@ const payment: PaymentDetail = {
   id: "p-1",
   orderId: "o-1",
   buyerId: "buyer-1",
-  methodText: "Ví",
-  statusText: "Đã chấp nhận hoàn một phần",
+  method: PaymentMethod.MOCK_MOMO,
+  status: PaymentStatus.PARTIALLY_REFUNDED,
   amount: 392000,
   xuAmount: 37000,
   refundedAmount: 18276,
@@ -81,15 +85,15 @@ describe("PaymentView", () => {
       <PaymentView
         payment={{
           ...payment,
-          statusText: getPaymentStatusText(PaymentStatus.PARTIALLY_REFUNDED),
+          status: PaymentStatus.PARTIALLY_REFUNDED,
           refunds: [
             {
               id: "r-1",
-              sourceText: "Trả hàng",
+              source: PaymentRefundSource.RETURN,
               amount: 18276,
               xuAmount: 0,
               createdAt: "",
-              providerText: "Thất bại",
+              providerStatus: ProviderRefundStatus.FAILED,
             },
           ],
         }}

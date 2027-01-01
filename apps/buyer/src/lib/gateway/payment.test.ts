@@ -73,7 +73,7 @@ describe("payment gateway wrapper", () => {
     expect(tx).toMatchObject({
       refundedAmount: 100000,
       refundedXu: 20000,
-      statusText: "Đã chấp nhận hoàn một phần",
+      status: PaymentStatus.PARTIALLY_REFUNDED,
     });
     expect(tx?.refunds).toEqual([
       {
@@ -136,7 +136,7 @@ describe("payment gateway wrapper", () => {
       attempt: {
         id: "a1",
         status: PaymentAttemptStatus.STARTED,
-        methodText: "Ví điện tử (Demo)",
+        method: PaymentMethod.MOCK_MOMO,
         amount: 420000,
         confirming: false,
         items: [

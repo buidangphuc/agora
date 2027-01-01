@@ -2,7 +2,10 @@ import {
   OrderStatus,
   ReturnStatus,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
-import { ORDER_STATUS_TEXT } from "@fe-platform/contract/views/orders";
+import {
+  getReturnStatusText,
+  orderStatusText,
+} from "@fe-platform/contract/views/orders";
 
 import { VN_OFFSET_MS } from "@/domain/dateTime";
 import type { OrderListFilters, ReturnListFilters } from "@/lib/gateway/orders";
@@ -16,41 +19,57 @@ const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 export const ORDER_STATUS_OPTIONS = [
   {
     value: "pending",
-    label: ORDER_STATUS_TEXT[OrderStatus.PENDING],
+    label: orderStatusText(OrderStatus.PENDING),
     status: OrderStatus.PENDING,
   },
   {
     value: "paid",
-    label: ORDER_STATUS_TEXT[OrderStatus.PAID],
+    label: orderStatusText(OrderStatus.PAID),
     status: OrderStatus.PAID,
   },
   {
     value: "shipped",
-    label: ORDER_STATUS_TEXT[OrderStatus.SHIPPED],
+    label: orderStatusText(OrderStatus.SHIPPED),
     status: OrderStatus.SHIPPED,
   },
   {
     value: "completed",
-    label: ORDER_STATUS_TEXT[OrderStatus.COMPLETED],
+    label: orderStatusText(OrderStatus.COMPLETED),
     status: OrderStatus.COMPLETED,
   },
   {
     value: "cancelled",
-    label: ORDER_STATUS_TEXT[OrderStatus.CANCELLED],
+    label: orderStatusText(OrderStatus.CANCELLED),
     status: OrderStatus.CANCELLED,
   },
 ] as const;
 
 export const RETURN_STATUS_TABS = [
-  { value: "pending", label: "Chờ duyệt", status: ReturnStatus.PENDING },
-  { value: "approved", label: "Đã duyệt", status: ReturnStatus.APPROVED },
-  { value: "rejected", label: "Đã từ chối", status: ReturnStatus.REJECTED },
+  {
+    value: "pending",
+    label: getReturnStatusText(ReturnStatus.PENDING),
+    status: ReturnStatus.PENDING,
+  },
+  {
+    value: "approved",
+    label: getReturnStatusText(ReturnStatus.APPROVED),
+    status: ReturnStatus.APPROVED,
+  },
+  {
+    value: "rejected",
+    label: getReturnStatusText(ReturnStatus.REJECTED),
+    status: ReturnStatus.REJECTED,
+  },
   {
     value: "decided",
-    label: "Đã chấp nhận hoàn",
+    label: getReturnStatusText(ReturnStatus.REFUND_DECIDED),
     status: ReturnStatus.REFUND_DECIDED,
   },
-  { value: "closed", label: "Đã đóng", status: ReturnStatus.CLOSED },
+  {
+    value: "closed",
+    label: getReturnStatusText(ReturnStatus.CLOSED),
+    status: ReturnStatus.CLOSED,
+  },
 ] as const;
 
 export type OrderFilterError = "date" | "period" | "status";
