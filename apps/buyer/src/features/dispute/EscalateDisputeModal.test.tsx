@@ -1,3 +1,4 @@
+import { violations } from "@fe-platform/ui/testing/axe";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -90,6 +91,7 @@ describe("EscalateDisputeModal", () => {
         screen.getByText("Vui lòng nhập lý do khiếu nại."),
       ).toBeInTheDocument();
       expect(createDisputeAction).not.toHaveBeenCalled();
+      expect(await violations(document.body)).toEqual([]);
     },
   );
 
@@ -127,10 +129,12 @@ describe("EscalateDisputeModal", () => {
         error: message,
       });
       const { onClose } = setup();
+      expect(await violations(document.body)).toEqual([]);
       typeReason("Người bán từ chối vô lý");
       await setupUser().click(screen.getByTestId("dispute-submit"));
 
       expect(await screen.findByText(message)).toBeInTheDocument();
+      expect(await violations(document.body)).toEqual([]);
       expect(screen.getByTestId("dispute-reason")).toHaveValue(
         "Người bán từ chối vô lý",
       );
