@@ -46,6 +46,7 @@ func (r *InMemoryWalletRepository) RequestPayoutTx(_ context.Context, p store.Pa
 	}
 	p.Status = store.PayoutStatusPending
 	p.CreatedAt = time.Now()
+	p.Version, p.UpdatedAt = 1, p.CreatedAt
 	if _, err := l.books.write(books.PayoutBatch(p.ID, p.SellerID, p.Amount)); err != nil {
 		return store.PayoutRequest{}, err
 	}

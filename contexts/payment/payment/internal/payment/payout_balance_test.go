@@ -29,7 +29,7 @@ func newPayoutRig(t *testing.T) payoutRig {
 	pool := migratedPool(t)
 	r := payoutRig{
 		payments: store.NewPostgresPaymentRepository(pool),
-		wallets:  store.NewPostgresWalletRepository(pool),
+		wallets:  store.NewPostgresWalletRepository(pool, storetest.Money(pool)),
 		ledger:   store.NewPostgresLedgerRepository(pool),
 		settle:   storetest.PostgresLedger(pool),
 		pool:     pool,

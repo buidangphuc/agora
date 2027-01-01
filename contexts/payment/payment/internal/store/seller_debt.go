@@ -78,8 +78,10 @@ func NextDebt(open *SellerDebt, balance int64, e Entered, cause books.Batch, now
 		if cause.Kind == books.KindAdjustment {
 			why = paymentv1.SellerDebtCause_SELLER_DEBT_CAUSE_CORRECTION
 		}
-		row := &SellerDebt{ID: uuid.NewString(), SellerID: e.SellerID, Cause: why, CauseBatchID: cause.ID, OrderID: cause.OrderID,
-			PeakAmount: -balance, OpenedAt: now}
+		row := &SellerDebt{
+			ID: uuid.NewString(), SellerID: e.SellerID, Cause: why, CauseBatchID: cause.ID, OrderID: cause.OrderID,
+			PeakAmount: -balance, OpenedAt: now,
+		}
 		return row, change(row.ID, paymentv1.SellerBalanceChange_SELLER_BALANCE_CHANGE_DEBT_OPENED, -balance, row.OrderID, why)
 	}
 	row := *open
@@ -204,8 +206,10 @@ func CreditsSale(b books.Batch, sellerID string) bool {
 }
 
 func ReleaseOf(orderID, sellerID string, amount int64, at time.Time) BalanceChange {
-	return BalanceChange{ID: orderID, SellerID: sellerID, Change: paymentv1.SellerBalanceChange_SELLER_BALANCE_CHANGE_ORDER_RELEASED,
-		Amount: amount, OrderID: orderID, At: at}
+	return BalanceChange{
+		ID: orderID, SellerID: sellerID, Change: paymentv1.SellerBalanceChange_SELLER_BALANCE_CHANGE_ORDER_RELEASED,
+		Amount: amount, OrderID: orderID, At: at,
+	}
 }
 
 // OpenDebtRow is the open row, stored first when the seller is below 0 without one, and the balance.

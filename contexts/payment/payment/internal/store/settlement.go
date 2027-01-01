@@ -59,13 +59,14 @@ type SettlementLedger interface {
 // ── Postgres Implementation ──────────────────────────────────────────
 
 type PostgresSettlementLedger struct {
+	money  *SellerMoney
 	pool   *pgxpool.Pool
 	outbox *outbox.Store
 	answer AnswerFn
 }
 
-func NewPostgresSettlementLedger(pool *pgxpool.Pool, ob *outbox.Store, answer AnswerFn) *PostgresSettlementLedger {
-	return &PostgresSettlementLedger{pool: pool, outbox: ob, answer: answer}
+func NewPostgresSettlementLedger(pool *pgxpool.Pool, ob *outbox.Store, answer AnswerFn, money *SellerMoney) *PostgresSettlementLedger {
+	return &PostgresSettlementLedger{money: money, pool: pool, outbox: ob, answer: answer}
 }
 
 const settledTxSQL = `SELECT ` + txColumns + ` FROM payment_transactions

@@ -122,6 +122,8 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		return err
 	}
 
+	money := store.NewSellerMoney(outStore, events.SellerMoneyRows())
+
 	provider, err := payment.NewProvider(mocks, payment.MockProviderOptions{
 		Secret: s.Provider.MockSecret, Store: store.NewPgMockProviderStore(pool),
 	})
@@ -131,13 +133,13 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 
 	svc, err := payment.NewService(
 		store.NewPostgresPaymentRepository(pool),
-		store.NewPostgresWalletRepository(pool),
+		store.NewPostgresWalletRepository(pool, money),
 		orderClient,
 		logger,
 		store.NewPgTxWriter(pool, outStore),
-		store.NewPgAttemptStore(pool, outStore, events.UndoAnswerRow),
+		store.NewPgAttemptStore(pool, outStore, events.UndoAnswerRow, money),
 		store.NewPostgresLedgerRepository(pool),
-		store.NewPostgresSettlementLedger(pool, outStore, events.UndoAnswerRow),
+		store.NewPostgresSettlementLedger(pool, outStore, events.UndoAnswerRow, money),
 		payment.WithXuReview(s.XuReview.Percent, s.XuReview.Min),
 		payment.WithCommissionRate(s.Commission.RateBps),
 		payment.WithProvider(provider),
@@ -231,7 +233,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		return fmt.Errorf("kafka: %w", err)
 	}
 	stack.Push(kafkax.Closer(erasureClient))
-	erasureConsumer, err := consume.NewConsumer(erasureClient, events.NewErasureConsumer(store.NewPostgresWalletRepository(pool), logger).Handle, producer,
+	erasureConsumer, err := consume.NewConsumer(erasureClient, events.NewErasureConsumer(store.NewPostgresWalletRepository(pool, money), logger).Handle, producer,
 		consumerOptions(erasureDLQ, logger, fp))
 	if err != nil {
 		return fmt.Errorf("consumer %s: %w", erasureGroup, err)
@@ -242,7 +244,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		return fmt.Errorf("kafka: %w", err)
 	}
 	stack.Push(kafkax.Closer(statusClient))
-	statusConsumer, err := consume.NewConsumer(statusClient, events.NewAccountStatusHandler(store.NewPostgresWalletRepository(pool), logger).Handle, producer,
+	statusConsumer, err := consume.NewConsumer(statusClient, events.NewAccountStatusHandler(store.NewPostgresWalletRepository(pool, money), logger).Handle, producer,
 		consumerOptions(events.AccountStatusDLQ, logger, fp))
 	if err != nil {
 		return fmt.Errorf("consumer %s: %w", events.AccountStatusGroup, err)

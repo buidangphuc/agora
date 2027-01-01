@@ -22,7 +22,7 @@ func coverStores(t *testing.T) (stores, store.WalletRepository) {
 		receive: func(tx store.PaymentTransaction) error {
 			return storetest.Receipt(context.Background(), pool, tx)
 		},
-	}, store.NewPostgresWalletRepository(pool)
+	}, store.NewPostgresWalletRepository(pool, storetest.Money(pool))
 }
 
 func canComplete(t *testing.T, s stores, p store.PayoutRequest) bool {

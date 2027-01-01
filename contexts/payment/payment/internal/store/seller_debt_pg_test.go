@@ -175,8 +175,10 @@ func postgresDebtBooks(t *testing.T) debtBooks {
 var bothDebtBooks = map[string]func(*testing.T) debtBooks{"memory": inMemoryDebtBooks, "postgres": postgresDebtBooks}
 
 func took(id, sellerID, orderID string, amount int64) books.Batch {
-	return books.Batch{ID: "undo:" + id, Kind: books.KindUndo, SellerID: sellerID, OrderID: orderID, ReferenceID: id,
-		Lines: []books.Line{{Account: books.Seller, Amount: -amount}, {Account: books.BuyerMoney, Amount: amount}}}
+	return books.Batch{
+		ID: "undo:" + id, Kind: books.KindUndo, SellerID: sellerID, OrderID: orderID, ReferenceID: id,
+		Lines: []books.Line{{Account: books.Seller, Amount: -amount}, {Account: books.BuyerMoney, Amount: amount}},
+	}
 }
 
 func entered(sellerID string, batches ...books.Batch) store.Entered {
@@ -238,8 +240,10 @@ func TestABalancedTransactionOpensNoDebt(t *testing.T) {
 	for name, open := range bothDebtBooks {
 		t.Run(name, func(t *testing.T) {
 			b := open(t)
-			compensation := books.Batch{ID: "u:compensation", Kind: books.KindCompensation, SellerID: "S", OrderID: "o1", ReferenceID: "u",
-				Lines: []books.Line{{Account: books.Seller, Amount: 88135}, {Account: books.Compensation, Amount: -88135}}}
+			compensation := books.Batch{
+				ID: "u:compensation", Kind: books.KindCompensation, SellerID: "S", OrderID: "o1", ReferenceID: "u",
+				Lines: []books.Line{{Account: books.Seller, Amount: 88135}, {Account: books.Compensation, Amount: -88135}},
+			}
 			b.book(t, entered("S", took("u", "S", "o1", 88135), compensation))
 			if rows, told := b.rows(t, "S"), b.told(); len(rows) != 0 || len(told) != 0 {
 				t.Errorf("rows %+v events %+v", rows, told)
@@ -284,11 +288,15 @@ func TestOnlyTheLateCreditTellsTheRelease(t *testing.T) {
 				told[0].SellerID != "S" || told[0].At.IsZero() {
 				t.Fatalf("events = %+v", told)
 			}
-			compensation := books.Batch{ID: "u:compensation", Kind: books.KindCompensation, SellerID: "S", OrderID: "o1", ReferenceID: "u",
-				Lines: []books.Line{{Account: books.Seller, Amount: 700}, {Account: books.Compensation, Amount: -700}}}
+			compensation := books.Batch{
+				ID: "u:compensation", Kind: books.KindCompensation, SellerID: "S", OrderID: "o1", ReferenceID: "u",
+				Lines: []books.Line{{Account: books.Seller, Amount: 700}, {Account: books.Compensation, Amount: -700}},
+			}
 			b.book(t, entered("S", compensation))
-			b.book(t, store.Entered{SellerID: "S", Reason: wrongBooking,
-				Batches: []books.Batch{books.CorrectionBatch(books.KindAdjustment, "adj", "S", "o1", 1000)}})
+			b.book(t, store.Entered{
+				SellerID: "S", Reason: wrongBooking,
+				Batches: []books.Batch{books.CorrectionBatch(books.KindAdjustment, "adj", "S", "o1", 1000)},
+			})
 			if got := kinds(b.told()); !slices.Equal(got, []paymentv1.SellerBalanceChange{released, corrected}) {
 				t.Errorf("events = %v", got)
 			}

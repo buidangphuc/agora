@@ -11,8 +11,10 @@ func TestTheTwinForgetsAFailedRun(t *testing.T) {
 	l := NewInMemoryLedgerRepository()
 	take := func(id, sellerID string, amount int64) {
 		t.Helper()
-		b := books.Batch{ID: "undo:" + id, Kind: books.KindUndo, SellerID: sellerID, OrderID: "o", ReferenceID: id,
-			Lines: []books.Line{{Account: books.Seller, Amount: -amount}, {Account: books.BuyerMoney, Amount: amount}}}
+		b := books.Batch{
+			ID: "undo:" + id, Kind: books.KindUndo, SellerID: sellerID, OrderID: "o", ReferenceID: id,
+			Lines: []books.Line{{Account: books.Seller, Amount: -amount}, {Account: books.BuyerMoney, Amount: amount}},
+		}
 		if _, err := l.Book(b); err != nil {
 			t.Fatal(err)
 		}

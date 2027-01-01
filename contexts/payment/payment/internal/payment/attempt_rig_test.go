@@ -94,7 +94,7 @@ func postgresAttemptRig(t *testing.T) *attemptRig {
 	pool := migratedPool(t)
 	ob := outboxStore(t, pool)
 	repo := store.NewPostgresPaymentRepository(pool)
-	r := &attemptRig{t: t, payments: repo, attempts: store.NewPgAttemptStore(pool, ob, events.UndoAnswerRow), events: func(orderID string) int {
+	r := &attemptRig{t: t, payments: repo, attempts: store.NewPgAttemptStore(pool, ob, events.UndoAnswerRow, storetest.Money(pool)), events: func(orderID string) int {
 		var n int
 		if err := pool.QueryRow(context.Background(), `SELECT count(*) FROM payment_outbox_events WHERE aggregate_id = $1`, orderID).Scan(&n); err != nil {
 			t.Fatal(err)
@@ -104,7 +104,7 @@ func postgresAttemptRig(t *testing.T) *attemptRig {
 	r.pool, r.mock = pool, store.NewPgMockProviderStore(pool)
 	provider := mustProvider(mockSet(t), r.mock)
 	r.build(func(opts ...payment.Option) *payment.Service {
-		return newSvc(repo, store.NewPostgresWalletRepository(pool), r.orders, slog.New(slog.DiscardHandler),
+		return newSvc(repo, store.NewPostgresWalletRepository(pool, storetest.Money(pool)), r.orders, slog.New(slog.DiscardHandler),
 			withWriter(store.NewPgTxWriter(pool, ob)), withAttempts(r.attempts),
 			withLedger(store.NewPostgresLedgerRepository(pool)), withSettlement(storetest.PostgresLedger(pool)),
 			withOptions(append(opts, payment.WithProvider(provider))...))

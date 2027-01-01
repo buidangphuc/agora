@@ -50,16 +50,20 @@ func TestTheEventsOfTheSellersMoneyMatchTheGoldenFiles(t *testing.T) {
 		check(name, eventID, "SellerMoney", "seller-1", "SellerBalanceChanged", row, err, &paymentv1.SellerBalanceChanged{})
 	}
 	balance("order_released", "seller-balance:order_released:order-1", store.BalanceChange{
-		ID: "order-1", Change: paymentv1.SellerBalanceChange_SELLER_BALANCE_CHANGE_ORDER_RELEASED, Amount: 392000, OrderID: "order-1"})
+		ID: "order-1", Change: paymentv1.SellerBalanceChange_SELLER_BALANCE_CHANGE_ORDER_RELEASED, Amount: 392000, OrderID: "order-1",
+	})
 	balance("debt_opened", "seller-balance:debt_opened:debt-1", store.BalanceChange{
 		ID: "debt-1", Change: paymentv1.SellerBalanceChange_SELLER_BALANCE_CHANGE_DEBT_OPENED, Amount: 88135, OrderID: "order-2",
-		DebtCause: paymentv1.SellerDebtCause_SELLER_DEBT_CAUSE_REFUND})
+		DebtCause: paymentv1.SellerDebtCause_SELLER_DEBT_CAUSE_REFUND,
+	})
 	balance("debt_closed", "seller-balance:debt_closed:debt-1", store.BalanceChange{
 		ID: "debt-1", Change: paymentv1.SellerBalanceChange_SELLER_BALANCE_CHANGE_DEBT_CLOSED, Amount: 88135, OrderID: "order-2",
-		DebtCause: paymentv1.SellerDebtCause_SELLER_DEBT_CAUSE_REFUND})
+		DebtCause: paymentv1.SellerDebtCause_SELLER_DEBT_CAUSE_REFUND,
+	})
 	balance("balance_corrected", "seller-balance:corrected:adjustment-1", store.BalanceChange{
 		ID: "adjustment-1", Change: paymentv1.SellerBalanceChange_SELLER_BALANCE_CHANGE_CORRECTED, Amount: -4638, OrderID: "order-3",
-		Reason: paymentv1.AdjustmentReason_ADJUSTMENT_REASON_WRONG_BOOKING})
+		Reason: paymentv1.AdjustmentReason_ADJUSTMENT_REASON_WRONG_BOOKING,
+	})
 
 	loose := func(name, eventID string, version int32, state paymentv1.UndoTransferState) {
 		row, err := rows.Unmatched(store.UnmatchedChange{

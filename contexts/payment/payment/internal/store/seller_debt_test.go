@@ -24,8 +24,10 @@ const (
 func TestTheTableOfADebt(t *testing.T) {
 	now := time.Date(2027, 1, 2, 3, 4, 5, 0, time.UTC)
 	opened := now.Add(-time.Hour)
-	undo := books.Batch{ID: "undo:u", Kind: books.KindUndo, SellerID: "S", OrderID: "o1", ReferenceID: "u",
-		Lines: []books.Line{{Account: books.Seller, Amount: -300}, {Account: books.BuyerMoney, Amount: 300}}}
+	undo := books.Batch{
+		ID: "undo:u", Kind: books.KindUndo, SellerID: "S", OrderID: "o1", ReferenceID: "u",
+		Lines: []books.Line{{Account: books.Seller, Amount: -300}, {Account: books.BuyerMoney, Amount: 300}},
+	}
 	correction := books.CorrectionBatch(books.KindAdjustment, "adj", "S", "o2", -300)
 
 	for _, balance := range []int64{100, 0, -100, -250} {

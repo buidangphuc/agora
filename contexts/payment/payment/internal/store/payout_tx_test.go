@@ -12,6 +12,7 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 )
 
 const payoutSeller = "S"
@@ -31,11 +32,11 @@ func payoutReq(seller, key string, amount int64) store.PayoutRequest {
 }
 
 func requestPayout(pool *pgxpool.Pool, p store.PayoutRequest) (store.PayoutRequest, error) {
-	return store.NewPostgresWalletRepository(pool).RequestPayoutTx(context.Background(), p)
+	return store.NewPostgresWalletRepository(pool, storetest.Money(pool)).RequestPayoutTx(context.Background(), p)
 }
 
 func resolvePayout(pool *pgxpool.Pool, id string, outcome store.PayoutStatus) (store.PayoutResolution, error) {
-	return store.NewPostgresWalletRepository(pool).ResolvePayoutTx(context.Background(), id, outcome, "reviewed", "resolver-fp", false)
+	return store.NewPostgresWalletRepository(pool, storetest.Money(pool)).ResolvePayoutTx(context.Background(), id, outcome, "reviewed", "resolver-fp", false)
 }
 
 func mustRequestPayout(t *testing.T, pool *pgxpool.Pool, key string, amount int64) store.PayoutRequest {

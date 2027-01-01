@@ -43,7 +43,7 @@ func postgresStores(t *testing.T) stores {
 		settle:   storetest.PostgresLedger(pool),
 		ledger:   store.NewPostgresLedgerRepository(pool),
 		payments: store.NewPostgresPaymentRepository(pool),
-		wallets:  store.NewPostgresWalletRepository(pool),
+		wallets:  store.NewPostgresWalletRepository(pool, storetest.Money(pool)),
 		book:     func(b books.Batch) error { return storetest.Write(context.Background(), pool, b) },
 		receive: func(tx store.PaymentTransaction) error {
 			return storetest.Receipt(context.Background(), pool, tx)

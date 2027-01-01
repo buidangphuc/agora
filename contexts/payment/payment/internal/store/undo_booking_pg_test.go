@@ -141,7 +141,7 @@ func TestASweepAndABookingAtOnceEndPaid(t *testing.T) {
 	ctx := context.Background()
 	pool := migratedPool(t)
 	ledger := storetest.PostgresLedger(pool)
-	attempts := store.NewPgAttemptStore(pool, newOutbox(t, pool), events.UndoAnswerRow)
+	attempts := store.NewPgAttemptStore(pool, newOutbox(t, pool), events.UndoAnswerRow, storetest.Money(pool))
 	payments := store.NewPostgresPaymentRepository(pool)
 	for i := range 50 {
 		order := fmt.Sprintf("o%d", i)
@@ -237,7 +237,7 @@ func TestAPayoutAndAnUndoOfOneSellerAtOnce(t *testing.T) {
 			if err := ledger.ReleaseOrder(ctx, "o", "s1", time.Now()); err != nil {
 				t.Fatal(err)
 			}
-			wallets := store.NewPostgresWalletRepository(pool)
+			wallets := store.NewPostgresWalletRepository(pool, storetest.Money(pool))
 			holder, err := pool.Begin(ctx)
 			if err != nil {
 				t.Fatal(err)

@@ -10,13 +10,22 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
+// Money is what the stores of the service tell the seller with.
+func Money(pool *pgxpool.Pool) *store.SellerMoney {
+	ob, err := outbox.NewStore(pool, store.OutboxTable)
+	if err != nil {
+		panic(err)
+	}
+	return store.NewSellerMoney(ob, events.SellerMoneyRows())
+}
+
 // PostgresLedger is the settlement ledger of the service on pool.
 func PostgresLedger(pool *pgxpool.Pool) *store.PostgresSettlementLedger {
 	ob, err := outbox.NewStore(pool, store.OutboxTable)
 	if err != nil {
 		panic(err)
 	}
-	return store.NewPostgresSettlementLedger(pool, ob, events.UndoAnswerRow)
+	return store.NewPostgresSettlementLedger(pool, ob, events.UndoAnswerRow, Money(pool))
 }
 
 // Receipt records that the money of a paid payment was received, as settling an attempt does.

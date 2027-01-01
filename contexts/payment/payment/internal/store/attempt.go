@@ -87,13 +87,14 @@ type AttemptStore interface {
 }
 
 type PgAttemptStore struct {
+	money  *SellerMoney
 	pool   *pgxpool.Pool
 	outbox *outbox.Store
 	answer AnswerFn
 }
 
-func NewPgAttemptStore(pool *pgxpool.Pool, ob *outbox.Store, answer AnswerFn) *PgAttemptStore {
-	return &PgAttemptStore{pool: pool, outbox: ob, answer: answer}
+func NewPgAttemptStore(pool *pgxpool.Pool, ob *outbox.Store, answer AnswerFn, money *SellerMoney) *PgAttemptStore {
+	return &PgAttemptStore{money: money, pool: pool, outbox: ob, answer: answer}
 }
 
 const attemptSelect = `SELECT a.id, a.buyer_id, a.method, a.amount, a.currency, a.status, a.provider, a.provider_ref,

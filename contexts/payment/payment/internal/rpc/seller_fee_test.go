@@ -54,7 +54,7 @@ func newFeeEnv(ctx context.Context, t *testing.T, backend string) *feeEnv {
 	book := func(b books.Batch) error { _, err := st.ledger.Book(b); return err }
 	if backend == "postgres" {
 		pool := feePool(ctx, t)
-		ledger, wallets = store.NewPostgresLedgerRepository(pool), store.NewPostgresWalletRepository(pool)
+		ledger, wallets = store.NewPostgresLedgerRepository(pool), store.NewPostgresWalletRepository(pool, storetest.Money(pool))
 		settle = storetest.PostgresLedger(pool)
 		book = func(b books.Batch) error { return storetest.Write(ctx, pool, b) }
 	}
