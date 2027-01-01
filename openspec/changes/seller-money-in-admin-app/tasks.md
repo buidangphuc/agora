@@ -4,7 +4,7 @@ Needs `seller-money-contract`. Runs beside changes 2 to 7. Merges directly after
 
 - [x] 1.1 Red: `lib/gateway/payouts.test.ts`: one call with a status, with `unclaimed` and with a code; the mapping of every new field; the four decisions; `names every refusal of a payout` over the contract's table, which does not wait for the rows of `refusal-reasons.json` (unit)
 - [x] 1.2 `lib/gateway/payouts.ts`
-- [ ] 1.3 Red then green: `lib/gateway/{adjustments,debts,reconciliationItems}.test.ts`, the further items and the list of settled items, the debt, the two ids and the batch amount of a line in `lib/gateway/wallets.test.ts` (new), `getOrderStatement` with the other sellers in `payments.test.ts`; `getSettlement` goes (unit)
+- [x] 1.3 Red then green: `lib/gateway/{adjustments,debts,reconciliationItems}.test.ts`, the further items and the list of settled items, the debt, the two ids and the batch amount of a line in `lib/gateway/wallets.test.ts` (new), `getOrderStatement` with the other sellers in `payments.test.ts`; `getSettlement` goes (unit)
 - [x] 1.4 Red then green: `domain/moneyIds.test.ts` and `domain/moneyIds.ts`: length, trimming, each allowed sign, a space, a letter with an accent, a line break; the form of a transfer code, in small letters too (unit)
 
 ## 2. Payouts
@@ -25,16 +25,16 @@ Needs `seller-money-contract`. Runs beside changes 2 to 7. Merges directly after
 
 ## 4. Statement
 
-- [ ] 4.1 Red: `StatementView.test.tsx`, `payments/page.test.tsx` with the five rows of section 8; the other sellers with and without `wallet.view`; the two settlement cases of `PaymentView.test.tsx` move (component, axe)
-- [ ] 4.2 `StatementView.tsx`, the page; the goodwill tests of the page stay green without a change
+- [x] 4.1 Red: `StatementView.test.tsx`, `payments/page.test.tsx` with the five rows of section 8; the other sellers with and without `wallet.view`; the two settlement cases of `PaymentView.test.tsx` move (component, axe)
+- [x] 4.2 `StatementView.tsx`, the page; the goodwill tests of the page stay green without a change
 
 ## 5. Refusals, docs and proof
 
-- [ ] 5.1 `refusals.contract.test.ts`: `payoutText` sends an approval; a sender `adjustmentText` for every reason that starts with `ADJUSTMENT_`; `wallet.adjust` in the scopes. Checked once with the rows of changes 2 and 3 added by hand, and not committed with them
-- [ ] 5.2 `FEATURES.yaml`: one entry for each scenario of the deltas, the entries of the scenarios that go are removed, and the entry of CXU-12 reads "both can be approved"; README rows of `/admin/payouts`, `/admin/payments`, `/admin/wallets` and the two new pages
-- [ ] 5.3 `grep -rn "getOrderSettlement\|canComplete\|resolutionReason" apps/admin/src` is empty, fixtures of tests included
-- [ ] 5.4 `npm run check` and `next build` in `apps/admin`
-- [ ] 5.5 `INCLUDE_UNTRACKED=1 PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
+- [x] 5.1 `refusals.contract.test.ts`: `payoutText` sends an approval; a sender `adjustmentText` for every reason that starts with `ADJUSTMENT_`; `wallet.adjust` in the scopes. Checked once with the rows of changes 2 and 3 added by hand, and not committed with them
+- [x] 5.2 `FEATURES.yaml`: one entry for each scenario of the deltas, the entries of the scenarios that go are removed, and the entry of CXU-12 reads "both can be approved"; README rows of `/admin/payouts`, `/admin/payments`, `/admin/wallets` and the two new pages
+- [x] 5.3 `grep -rn "getOrderSettlement\|canComplete\|resolutionReason" apps/admin/src` is empty, fixtures of tests included
+- [x] 5.4 `npm run check` and `next build` in `apps/admin`
+- [x] 5.5 `INCLUDE_UNTRACKED=1 PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
 
 ## 6. For `seller-money-e2e-and-removals`
 
