@@ -27,7 +27,18 @@ import {
   NotificationCode,
   NotificationParams,
 } from "../generated/platform/notification/v1/notification_pb";
-import { ProviderRefundError } from "../generated/platform/payment/v1/payment_pb";
+import {
+  ReturnReason,
+  ReturnRejectReason,
+  UndoAction,
+  UndoKind,
+  UndoQueue,
+  UndoStage,
+} from "../generated/platform/order/v1/order_pb";
+import {
+  ProviderRefundError,
+  UndoRefusal,
+} from "../generated/platform/payment/v1/payment_pb";
 import {
   AdCampaignStatus,
   CampaignStatus,
@@ -88,10 +99,45 @@ const DELIVERY_ENDS: Record<keyof Labels["deliveryEndBuyer"], true> = {
   PICKUP_FAILED: true,
 };
 
-const NOTICE_MONEY: Record<keyof Labels["noticeMoney"], true> = {
-  MONEY: true,
-  XU: true,
-  MONEY_AND_XU: true,
+const REFUND_DESTINATIONS: Record<keyof Labels["refundDestination"], true> = {
+  MOCK_MOMO: true,
+  MOCK_BANK: true,
+  MOCK_CARD: true,
+  OTHER: true,
+};
+
+const UNDO_FACTS: Record<keyof Labels["undoFact"], true> = {
+  XU_COMING: true,
+  XU_RETURNED: true,
+  LESS_THAN_ASKED: true,
+  LATE_MONEY: true,
+  BORNE_BY_AGORA: true,
+  WALLET: true,
+  WALLET_ADDED: true,
+  PARTS_UNKNOWN: true,
+  BOOKING_REFUSED: true,
+  BOOKING_WAITING: true,
+};
+
+const PHRASES: Record<keyof Labels["phrase"], true> = {
+  BEFORE: true,
+  AT: true,
+  AT_NONE: true,
+  LATEST: true,
+  DISPUTE_BEFORE: true,
+  DISPUTE_FROM: true,
+  OBJECT_BEFORE: true,
+  EXPECTED: true,
+  OF_AMOUNT: true,
+  XU_BACK: true,
+  SHIP_BY: true,
+  RETURN_UNTIL: true,
+  REFUND_BACK: true,
+  PARTS_BOTH: true,
+  CHARGE_MAYBE_PAID: true,
+  CHARGE_NOT_TAKEN: true,
+  ARRIVAL_BY_HAND: true,
+  ARRIVAL_TO: true,
 };
 
 const PLAN_BENEFITS: Record<keyof Labels["planBenefit"], true> = {
@@ -128,7 +174,9 @@ type UnionSet =
   | "chatNotice"
   | "deliveryEndBuyer"
   | "deliveryEndSeller"
-  | "noticeMoney"
+  | "refundDestination"
+  | "undoFact"
+  | "phrase"
   | "planBenefit"
   | "erasedText";
 
@@ -169,6 +217,16 @@ const ENUMS: Record<Exclude<LabelSet, UnionSet>, EnumType> = {
   quickReply: proto3.getEnumType(QuickReply),
   providerRefundError: proto3.getEnumType(ProviderRefundError),
   planAnalytics: proto3.getEnumType(PlanAnalytics),
+  undoStage: proto3.getEnumType(UndoStage),
+  undoStageBuyer: proto3.getEnumType(UndoStage),
+  undoStageSeller: proto3.getEnumType(UndoStage),
+  undoStageStaff: proto3.getEnumType(UndoStage),
+  undoKind: proto3.getEnumType(UndoKind),
+  returnReason: proto3.getEnumType(ReturnReason),
+  returnRejectReason: proto3.getEnumType(ReturnRejectReason),
+  undoRefusal: proto3.getEnumType(UndoRefusal),
+  undoQueue: proto3.getEnumType(UndoQueue),
+  undoAction: proto3.getEnumType(UndoAction),
 };
 
 const EXCLUDED: Partial<Record<LabelSet, string[]>> = {
@@ -190,7 +248,9 @@ const SETS: Record<LabelSet, string[]> = {
   chatNotice: Object.keys(CHAT_NOTICES),
   deliveryEndBuyer: Object.keys(DELIVERY_ENDS),
   deliveryEndSeller: Object.keys(DELIVERY_ENDS),
-  noticeMoney: Object.keys(NOTICE_MONEY),
+  refundDestination: Object.keys(REFUND_DESTINATIONS),
+  undoFact: Object.keys(UNDO_FACTS),
+  phrase: Object.keys(PHRASES),
   planBenefit: Object.keys(PLAN_BENEFITS),
   erasedText: Object.keys(ERASED_TEXTS),
 };
@@ -252,6 +312,21 @@ describe("notice texts", () => {
     ...NotificationParams.fields.list().map((f) => f.localName),
     "reason",
     "brand",
+    "parts",
+    "shipBy",
+    "before",
+    "returnUntil",
+    "refundBack",
+    "xuBack",
+    "latest",
+    "disputeBefore",
+    "disputeFrom",
+    "objectBefore",
+    "ofAmount",
+    "destination",
+    "undoReason",
+    "notCharged",
+    "maybeCharged",
   ];
   const placeholders = (text: string) =>
     [...text.matchAll(/\{([^{}]*)\}/g)].map((m) => m[1]).sort();
@@ -308,12 +383,14 @@ describe.each(Object.entries(SETS) as [LabelSet, string[]][])(
       });
 
       it("tells the values apart", () => {
-        const compared =
-          set === "notificationBody"
-            ? texts.filter(
-                (_, i) => named[i] !== "ORDER_ENDED_BY_DELIVERY_SELLER",
-              )
-            : texts;
+        const same: Partial<Record<LabelSet, string[]>> = {
+          notificationBody: ["ORDER_ENDED_BY_DELIVERY_SELLER"],
+          notificationTitle: [
+            "ORDER_CANCELLED_ALREADY_REFUNDED_BUYER",
+            "ORDER_CANCELLED_BEFORE_PAYMENT_BUYER",
+          ],
+        };
+        const compared = texts.filter((_, i) => !same[set]?.includes(named[i]));
         if (set !== "kycRejectAdvice")
           expect(new Set(compared).size).toBe(compared.length);
       });
