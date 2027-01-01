@@ -32,7 +32,7 @@
 
 ### Requirement: A notice of a claim says what comes back
 
-The seller SHALL be told of a new return of goods with the number of its units, and of a claim without goods with a code of its own that says so. The notices to the seller about a decided return of goods SHALL name its units. A notice SHALL name no product. When a return gives back neither money nor xu, the buyer SHALL be told once that it is accepted and that nothing is paid back, and SHALL get no notice that lacks its amount. An event without lines and without a kind SHALL give the notice of a return without a number.
+The seller SHALL be told of a new return of goods with the number of its units, and of a claim without goods with a code of its own that says so. The notices to the seller about a decided return of goods SHALL name its units. A notice SHALL name no product. When a claim gives back neither money nor xu, the buyer SHALL be told that it is accepted and that nothing more is paid back, once for a return of goods that vouchers paid, and again at the decision when the approval had named an amount. He SHALL get no notice that lacks its amount. An event without lines and without a kind SHALL give the notice of a return without a number.
 
 #### Scenario: Return notices: The seller knows whether goods come
 
@@ -45,6 +45,12 @@ The seller SHALL be told of a new return of goods with the number of its units, 
 - **WHEN** a return of goods that vouchers paid is asked for, approved by the timer and decided, every event twice, and another one is decided by a ruling without an approval
 - **THEN** each buyer has one notice 121 and none of 103 and 106, and no notice is stored without an amount that its text needs
 - **VERIFIED BY**: `contexts/messaging/notification/internal/events/undo_notices_pg_test.go` `TestAReturnThatGivesNothingIsToldOnce`
+
+#### Scenario: Return notices: An amount that is gone is told
+
+- **WHEN** a claim of 100000 is approved with its amount, another return takes all of the order, and the claim is then decided with the value 0 and the asked value 100000
+- **THEN** the buyer has 103 with 100000 and then 121, and the seller 107 with the amount 0
+- **VERIFIED BY**: `contexts/messaging/notification/internal/events/undo_notices_test.go` `TestAnAmountThatIsGoneIsTold`
 
 #### Scenario: Return notices: The units stand with the decision
 

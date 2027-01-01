@@ -50,3 +50,9 @@
 - **WHEN** a return reads RETURNED with 1 unit and `listing` has none, one and two units back, and another one is OWED while `listing` has its unit already
 - **THEN** `returned_stock` names the first and the third case, and neither the second nor the owed one; a partial return breaks no other rule
 - **VERIFIED BY**: `contexts/ordering/order/internal/reconcile/stock_test.go` `TestUnitsThatCameBackAreCompared`
+
+#### Scenario: Stock reconciliation: The units of a page are read by key
+
+- **WHEN** the two reads of reservations are explained with a generic plan, on 100000 orders with returned units
+- **THEN** neither scans `order_undos`, `order_undo_lines` or `order_items` as a whole, and an order with two returns of one line has both in its sums
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/order_stock_pg_test.go` `TestTheReturnedUnitsAreReadByKey`

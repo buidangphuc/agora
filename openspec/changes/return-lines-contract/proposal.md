@@ -11,7 +11,7 @@ initiative: money-flows
 - `QuoteUndo` takes the same kind, reason, lines and amount, and answers per line how many units can still be returned.
 - `RecordGoodsBack`: the seller says for each returned line how many units can be sold again. It answers `UNIMPLEMENTED` until `returns-name-their-lines`.
 - `ReturnStock` of `listing`: a part of a committed reservation goes back once. It answers `UNIMPLEMENTED` until `stock-comes-back-by-part`.
-- `OrderUndo` carries the kind of the claim, its lines and the state of the stock; `UndoDecided` and `ReturnChanged` carry the lines.
+- `OrderUndo` carries the kind of the claim, its lines, the state of the stock and its part for shipping; `UndoDecided` and `ReturnChanged` carry the lines.
 - The notice codes 120 and 121 and the parameter `units`.
 - The words of all of it in `packages/web/contract`, the table of reasons that fit a kind, and one list with a quantity for each line in `packages/web/ui`.
 
@@ -42,7 +42,7 @@ No service changes its behaviour.
 ## Non-functional requirements
 
 - `buf breaking` against `main` passes without a new exception.
-- No number of this change is in use on `origin/main`, on `feat/cash-sales` or in the blocks of M7 and M8.
+- No number of this change is in use on `origin/main` or in the blocks of M7 and M8.
 - `packages/web/contract` stays free of react, next and `packages/web/ui`.
 
 ## Data classification

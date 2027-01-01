@@ -66,7 +66,7 @@ refund deadline of the return has passed, SHALL be able to decide it. `order` SH
 A `CreateReturnRequest` of kind GOODS SHALL name units and no amount, and `order` SHALL compute its amount (`undo-record`). One of kind REFUND_ONLY
 SHALL name an amount and no units, and `order` SHALL refuse it with `INVALID_ARGUMENT` and reason `REFUND_AMOUNT_INVALID` when the amount exceeds the order's
 returnable remainder: the goods of the order that are not undone (`undo-record`) and not reserved by its returns that are
-`PENDING` or `APPROVED`, and the shipping in the same way when its reason allows it. A ruling on a rejected return SHALL give at most what is left, and SHALL be refused only when nothing is (`order-dispute-refund`).
+`PENDING` or `APPROVED`, and the shipping in the same way when its reason and the units that are left allow it. A return of goods SHALL NOT be refused or cut because such a claim is open. A ruling on a rejected return SHALL give at most what is left, and SHALL be refused only when nothing is (`order-dispute-refund`).
 
 - A request SHALL name a kind, a reason that fits it by `contracts/testdata/return-asks.json` and a request key; one that does not, or that
   names an amount with GOODS or units with REFUND_ONLY, SHALL fail with `INVALID_ARGUMENT`.
@@ -134,8 +134,14 @@ returnable remainder: the goods of the order that are not undone (`undo-record`)
 - **THEN** both are accepted with the value 0, the second undo takes the voucher of 100000 back and no shipping, and both wait for the seller's word about the stock
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/return_lines_pg_test.go` `TestGoodsThatVouchersPaidCanComeBack`
 
-#### Scenario: Return lines: A cut refund leaves its rest to ask for
+#### Scenario: Return lines: A claim that finds nothing left still ends
 
-- **WHEN** a claim without goods of 100000 and a return of all goods of the worked order are open, the return is decided and the other claim is then rejected
-- **THEN** the return gives 297000 goods and closes the goods, the buyer can claim the other 100000 without goods, and the commission and the voucher of the order then close exactly
-- **VERIFIED BY**: `contexts/ordering/order/internal/store/return_lines_pg_test.go` `TestACutRefundLeavesItsRest`
+- **WHEN** a claim of 100000 for damage is approved on the worked order, all units are then returned and decided, and the timer decides the first claim
+- **THEN** the return gives 397000 goods and its shipping by the reason, the claim is REFUND_DECIDED with an undo of the value 0, the asked value 100000 and the state NOTHING_TO_SEND, `payment` books it without a transfer, and the order is not held open by it
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/return_lines_pg_test.go` `TestAClaimThatFindsNothingStillEnds`
+
+#### Scenario: Return lines: The goods are refunded and the fee is not
+
+- **WHEN** the seller gave 100000 of goodwill for an order of one unit of 100000 with 30000 shipping, and the buyer returns the unit out of a change of mind, and then as defective
+- **THEN** the first fails with `NOTHING_TO_RETURN` although the unit is free, and the second is accepted with 0 goods and 30000 shipping
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/return_lines_pg_test.go` `TestTheGoodsAreRefundedAndTheFeeIsNot`

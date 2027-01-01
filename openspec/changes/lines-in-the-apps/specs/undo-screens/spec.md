@@ -2,7 +2,7 @@
 
 ### Requirement: One list shows everything that takes back an order
 
-The order page of the buyer, of the seller and of staff SHALL show every cancel, return and goodwill refund of the order with one card, read with one `ListOrderUndos`, whether the order was paid online or in cash. The card SHALL show the kind, for a return whether goods come back and, when they do, each line with its product, its variant and its units, the word and the sentence of the stage for its reader, the reasons, the money and the xu in one format, and a button for exactly the actions that the answer allows. No app SHALL derive a stage, an amount, a deadline or a right to act from other fields, or join `payment` for it.
+The order page of the buyer, of the seller and of staff SHALL show every cancel, return and goodwill refund of the order with one card, read with one `ListOrderUndos`, whether the order was paid online or in cash. The card SHALL show the kind, for a return whether goods come back and, when they do, each line with its product, its variant and its units, the word and the sentence of the stage for its reader, the reasons, the money and the xu in one format, the shipping fee when it is part of them, and a button for exactly the actions that the answer allows. No app SHALL derive a stage, an amount, a deadline or a right to act from other fields, or join `payment` for it.
 
 #### Scenario: Undo screens: Every stage is drawn for its reader
 
@@ -31,7 +31,7 @@ The order page of the buyer, of the seller and of staff SHALL show every cancel,
 #### Scenario: Undo feedback: One refund reads the same online and in cash
 
 - **GIVEN** two orders of one listing, one paid online and one in cash, both delivered
-- **WHEN** the buyer returns the same part of both, the seller approves and refunds both, and in cash pays and the buyer confirms
+- **WHEN** the buyer returns one of five units of both, the seller approves and refunds both, and in cash pays and the buyer confirms
 - **THEN** both pages show "Trả hàng" with the same amounts and "Đã duyệt" on the way, and end in "Tiền đã về" for the first and "Đã xong" for the second, for the buyer and for the seller
 - **VERIFIED BY**: `e2e/tests/e2e/features/order/undo_feedback.feature` `Undo feedback: One refund reads the same online and in cash`
 
@@ -41,11 +41,23 @@ The order page of the buyer, of the seller and of staff SHALL show every cancel,
 - **THEN** the first two name product, variant and units, the decided one also its values, the third reads "Hoàn tiền, không trả hàng" without a line, the last "Hoàn tiền thiện chí", and the member reads the number of units and no product
 - **VERIFIED BY**: `apps/buyer/src/features/order/UndoSection.test.tsx` `shows what comes back`, `apps/seller/src/features/seller/SellerReturns.test.tsx` `shows what comes back`, `apps/admin/src/features/undos/UndoWorkView.test.tsx` `shows what comes back`
 
+#### Scenario: Return lines: The fee is read before the answer
+
+- **WHEN** the seller opens a pending claim of 429000 as defective of which 32000 is the fee, and staff the same claim in the queue, on the work page and on the order page, each also at 375 px
+- **THEN** each reads the reason, whether goods come back, the lines, the amount and "Trong đó có 32.000đ phí vận chuyển." in the same row or card as the button that approves, before it is pressed, and the buyer reads the fee on his card
+- **VERIFIED BY**: `apps/seller/src/features/seller/SellerReturns.test.tsx` `names the fee before the answer`, `apps/admin/src/features/undos/UndoWorkView.test.tsx` `names the claim and the fee at every width`, `apps/admin/src/features/orders/ReturnQueueView.test.tsx` `names the claim and the fee at every width`, `apps/buyer/src/features/order/UndoSection.test.tsx` `names the fee`
+
+#### Scenario: Return lines: A claim without goods is never called a return
+
+- **WHEN** the seller and staff approve and reject a claim without goods, and act on one that has changed meanwhile
+- **THEN** no toast, title, question or error of them says "trả hàng"
+- **VERIFIED BY**: `apps/seller/src/features/seller/SellerReturns.test.tsx` `calls a claim without goods a request`, `apps/admin/src/features/undos/UndoWorkView.test.tsx` `calls a claim without goods a request`
+
 #### Scenario: Return lines: One of two units comes back and is on sale again
 
 - **GIVEN** a delivered order of two units of one product, paid online
 - **WHEN** the buyer claims one unit as defective in the browser, the seller approves and refunds it and says that 1 can be sold again
-- **THEN** the stock of the product is one higher than after the sale, both pages name the product with 1 unit, and a second claim offers at most 1 unit
+- **THEN** the stock of the product is one higher than after the sale, and both pages name the product with 1 unit
 - **VERIFIED BY**: `e2e/tests/e2e/features/order/return_lines.feature` `Return lines: One of two units comes back and is on sale again`
 
 #### Scenario: Return lines: A parcel that never came is refunded without goods
@@ -57,7 +69,7 @@ The order page of the buyer, of the seller and of staff SHALL show every cancel,
 
 ### Requirement: A form shows the quote and computes nothing
 
-The forms for a return, a cancel and a goodwill refund and the confirmation of a refund SHALL show the money, the xu and the limit of `QuoteUndo`. They SHALL ask when they open and after a change of what is asked for: the kind, the reason, the units or the amount of a return, the amounts of a goodwill refund. They SHALL ignore an answer that belongs to an older content, and SHALL let the person send only while the quote shown is the one for the content of the form. The units that can still be returned and the highest amount SHALL come from the quote. A refused quote SHALL show its reason. A quote that fails SHALL say "Chưa tính được số tiền hoàn." and SHALL NOT be replaced by an amount of the app.
+The forms for a return, a cancel and a goodwill refund and the confirmation of a refund SHALL show the money, the xu and the limit of `QuoteUndo`. They SHALL ask when they open and after a change of what is asked for: the kind, the reason, the units or the amount of a return, the amounts of a goodwill refund. They SHALL ignore an answer that belongs to an older content, and SHALL send only while the quote shown is the one for the content of the form. While something is missing, a press of the button SHALL name it at its field and call nothing. The units that can still be returned and the highest amount for the chosen reason SHALL come from an ask for what is left, which SHALL be repeated after every refusal. A form SHALL say why the shipping fee is not in the amount when one is left. A refused quote SHALL show its reason. A quote that fails SHALL say "Chưa tính được số tiền hoàn." and SHALL NOT be replaced by an amount of the app.
 
 #### Scenario: Undo forms: The quote follows the amount
 
@@ -80,13 +92,14 @@ The forms for a return, a cancel and a goodwill refund and the confirmation of a
 #### Scenario: Undo forms: The world changed in between
 
 - **WHEN** the call is refused with `RETURN_UNITS_TAKEN`, `REFUND_AMOUNT_INVALID` or `REFUND_ABOVE_REST` although its quote was accepted
-- **THEN** the form stays open with the text of the reason and a new quote, and one call was made
+- **THEN** the form stays open with the text of the reason, asks again what is left, and shows the new limit, for a return of which one of two units was claimed in another window "Còn trả được 1"; one call was made
 - **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestModal.test.tsx` `asks again when the call is refused`, `apps/admin/src/features/finance/GoodwillRefundForm.test.tsx` `asks again when the call is refused`
 
 #### Scenario: Return lines: The reason changes the amount
 
 - **WHEN** a buyer chooses all units as defective, then out of a change of mind, and then the kind without goods
 - **THEN** the first quote names the shipping fee in the amount, the second says when the fee comes back, the third empties the reason and the units and asks for an amount, and each quote was asked with the content that the form shows
+- **AND** without goods the limit reads 429000 before a reason and as not received, and 397000 as OTHER with the sentence that this reason does not give the shipping fee
 - **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestModal.test.tsx` `the reason changes the amount`
 
 ### Requirement: A return is offered when the server allows it
@@ -115,7 +128,7 @@ The buyer app SHALL offer "Yêu cầu trả hàng" exactly when `ListOrderUndos`
 
 ### Requirement: A lost answer does not make a second request
 
-The return form SHALL send one request key for one content, until the request succeeded, and a new one for another content. Form, content and key SHALL outlive a failed read of the order or of its refunds. When no answer arrives, the form SHALL say that the result is not known and that sending again makes no second request, and SHALL NOT say that the request failed or succeeded.
+The return form SHALL send one request key for one content, until the request is known to have arrived, and a new one for another content. Form, content and key SHALL outlive a failed read of the order or of its refunds. When no answer arrives, the form SHALL say that the result is not known and that sending again makes no second request, and SHALL NOT say that the request failed or succeeded. When a later read shows a claim that was not there before, the form SHALL close as after a success and drop the key. When a repeat is answered with a claim that has been decided or rejected already, the form SHALL say that it was sent before and has a result, and SHALL NOT say that it was sent now.
 
 #### Scenario: Return lines: The same request is sent again
 
@@ -128,6 +141,12 @@ The return form SHALL send one request key for one content, until the request su
 - **WHEN** the buyer changes the units after a lost answer, and in another case closes the form, opens it again and enters the same content
 - **THEN** the first call after the change has a new key, and the second case sends the key of the lost one
 - **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestModal.test.tsx` `one content has one key`
+
+#### Scenario: Return lines: A request that arrived is not sent again
+
+- **WHEN** the answer is lost, the next read of the page shows the claim, the seller rejects it, and the buyer opens the form and sends the same units with a better note; and in another case no read succeeds before he sends again, and the seller has rejected the claim meanwhile
+- **THEN** the first form has closed and the later request has a new key and makes a new claim; the second says that the request was sent before and has a result, closes, and the next request has a new key
+- **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestModal.test.tsx` `a request that arrived is not sent again`
 
 #### Scenario: Return lines: No answer is not a failure
 

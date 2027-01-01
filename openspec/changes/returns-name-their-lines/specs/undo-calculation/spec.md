@@ -2,7 +2,7 @@
 
 ### Requirement: The value of a line is fixed once
 
-`undocalc` SHALL spread what was paid for goods over the lines of a sale by cumulative shares of their net prices, and SHALL compute an undo from stored line values without spreading again. It SHALL refuse stored values whose sum is not what was paid for goods. It SHALL spread the goods of an undo over its lines by what their units are worth, so that the parts sum to the goods of the undo. Units that are used up but do not count as undone SHALL NOT be available again and SHALL NOT let a part close.
+`undocalc` SHALL spread what was paid for goods over the lines of a sale by cumulative shares of their net prices, and SHALL compute an undo from stored line values without spreading again. It SHALL refuse stored values whose sum is not what was paid for goods. It SHALL spread the goods of an undo over its lines by what their units are worth, so that the parts sum to the goods of the undo. Goods SHALL be closed by units or, when goods were paid, by amount, and shipping that is due SHALL follow that one answer. An undo that is marked as a part of its claim SHALL close nothing, whatever its amounts are, and its units SHALL NOT be available again and SHALL NOT count as undone later.
 
 #### Scenario: Return lines: The plan's example by lines
 
@@ -16,8 +16,14 @@
 - **THEN** the calculation returns an error and no parts
 - **VERIFIED BY**: `packages/go/pkg/undocalc/undocalc_test.go` `TestStoredValuesThatDoNotFitAreRefused`
 
-#### Scenario: Return lines: Units that do not count close nothing
+#### Scenario: Return lines: A part of a claim closes nothing
 
-- **WHEN** the last unit of an order is undone with a limit below its value and does not count, with shipping due
-- **THEN** it gives the limit and no shipping, the goods are not closed, and the same unit cannot be undone again
-- **VERIFIED BY**: `packages/go/pkg/undocalc/undocalc_test.go` `TestUnitsThatDoNotCountCloseNothing`
+- **WHEN** an order of one unit with 100000 goods and 30000 shipping gets an undo marked as a part: of the unit with 60000, of the unit with 100000, and of 100000 without units, each with shipping due
+- **THEN** each gives its amount and no shipping, the goods are not closed, and the unit of the first two cannot be undone again; a later undo of the 40000 that are left in the first case closes the goods by amount
+- **VERIFIED BY**: `packages/go/pkg/undocalc/undocalc_test.go` `TestAPartOfAClaimClosesNothing`
+
+#### Scenario: Return lines: Shipping follows the goods that are closed
+
+- **WHEN** one of two units is undone with shipping due after 100000 of 200000 goods were undone by amount, and in another case after 99999
+- **THEN** the first gives the other 100000 and all the shipping, the second the 100000 and no shipping
+- **VERIFIED BY**: `packages/go/pkg/undocalc/undocalc_test.go` `TestShippingFollowsTheClosedGoods`

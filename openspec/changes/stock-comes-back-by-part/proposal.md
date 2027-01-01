@@ -23,10 +23,11 @@ None.
 - `inventory-reservations`: units of a committed reservation can come back in parts; the release and the events follow.
 - `listing-stock-edits`: the room for reserved units.
 - `stock-reconciliation`: the read of reservations names the returned units.
+- `domain-go-sdk`: who may call `ReturnStock`.
 
 ## Impact
 
-`contexts/catalog/listing`, migration `0006_reservation_returns` of `listing_db`. `search` and `notification` read the same event `ListingStockChanged` as today and need no change.
+`contexts/catalog/listing`, migration `0006_reservation_returns` of `listing_db`. `search`, `notification` and `analytics` (its history of stock) read the same event `ListingStockChanged` as today and need no change.
 
 ## Non-goals
 

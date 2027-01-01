@@ -7,7 +7,7 @@ The return request form SHALL open in a `Modal` from the button "Yêu cầu tr�
 (`RadioGroup`), the reason (`Select`, required, only the reasons that fit the kind), and a note (required for OTHER). With goods it SHALL list each line of the order with
 its product, its variant and a quantity from 0 to what the quote leaves; without goods it SHALL have a refund amount (`Input` number, greater than 0
 and at most what the quote leaves).
-Submitting SHALL call `createReturnRequestAction` with the kind, the reason as `ReturnReason`, the units or the amount, the note and the request key and, while pending, show `isLoading` on the submit
+While a field is missing or wrong, submitting SHALL show an error at each such field, move the focus to the first and call nothing; with a complete form the button SHALL be disabled until its quote is shown. Submitting SHALL call `createReturnRequestAction` with the kind, the reason as `ReturnReason`, the units or the amount, the note and the request key and, while pending, show `isLoading` on the submit
 button, disable the fields and prevent dismissing the Modal. Success SHALL close the Modal, show a success
 toast and refresh the section from revalidated data; failure SHALL keep the Modal open and show an error toast.
 The buyer's section SHALL NOT offer any refund control: refunding is an act of the seller. The testids `return-section`, `return-reason`,
@@ -22,8 +22,8 @@ The buyer's section SHALL NOT offer any refund control: refunding is an act of t
 
 #### Scenario: Validation blocks an invalid form
 
-- **WHEN** a buyer has chosen no reason, no unit, OTHER without a note, or an amount greater than what the quote leaves
-- **THEN** the form says what is missing or wrong, no action is called, and the Modal stays open
+- **WHEN** a buyer submits without a reason, without a unit, with OTHER without a note, without an amount, and with an amount greater than what the quote leaves
+- **THEN** each missing or wrong field has its error, the first has the focus, no action is called, and the Modal stays open
 - **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestModal.test.tsx` `blocks an invalid form with inline errors and calls no action`
 
 #### Scenario: A failed submission keeps the Modal open

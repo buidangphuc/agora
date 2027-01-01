@@ -1,8 +1,8 @@
-Stands on `main` at `3b676138f`. First of the step: every other change of M6 needs it. One lane, W. Files: design, "Who owns which files".
+Stands on `main` at `d87e2b595`. First of the step: every other change of M6 needs it. One lane, W. Files: design, "Who owns which files".
 
 ## 1. Contract
 
-- [ ] 1.1 Compare the numbers of the last table of the design with `origin/main`, `feat/cash-sales` and the notes of M7 and M8. Again only when `main` moved in `contracts/platform/{order,listing,notification}`
+- [ ] 1.1 Compare the numbers of the last table of the design with `origin/main` and the notes of M7 and M8. Again only when `main` moved in `contracts/platform/{order,listing,notification}`
 - [ ] 1.2 Red: `contracts/platform/order/v1/return_lines_contract_test.go`, `contracts/platform/listing/v1/return_stock_contract_test.go`, the codes 120 and 121 and parameter 22 in `contracts/platform/notification/v1/money_notice_contract_test.go`; the walk over strings in `undo_contract_test.go`, `goodwill_contract_test.go` and `undo_stage_contract_test.go` goes into nested messages (contract)
 - [ ] 1.3 `order.proto`, `listing.proto`, `notification.proto` as in the design, with the changed comments of `ReturnKind`, `reason`, `refund_amount`, `reason_code` and `asked_value`; `contracts/testdata/return-asks.json`; `make proto`; `buf lint`; `buf breaking` without a new exception (contract)
 - [ ] 1.4 The one-commit edits in files of other lanes: `notice_code_pg_test.go` sets and counts 21 parameters, `audience_test.go` skips 120 and 121 by name, `rpc_classification_test.go` lists `ReturnStock` and `RecordGoodsBack`; `go test ./contracts/... ./edge/gateway/... ./contexts/messaging/notification/...` green
@@ -10,13 +10,13 @@ Stands on `main` at `3b676138f`. First of the step: every other change of M6 nee
 ## 2. Words
 
 - [ ] 2.1 Red: `views/undos.test.ts`, `views/returnForm.test.ts`, the new sets in `views/labels.test.ts`, 120, 121 and `units` in `views/notifications.test.ts` (unit, vitest)
-- [ ] 2.2 The label sets in Vietnamese and English, `mapUndo` with lines, kind and stock, `undoTitle`, `lineText`, the new facts, `views/returnForm.ts` with `quoteLines`, the parameter and the two phrases in `views/notifications.ts`
+- [ ] 2.2 The label sets in Vietnamese and English, `mapUndo` with lines, kind and stock, `undoTitle`, `lineText`, the new facts, the sentences for an amount of 0, `views/returnForm.ts` with `quoteLines` and `amountAsk`, the parameter and the two phrases in `views/notifications.ts`
 - [ ] 2.3 The two seller tests that write a whole `ViewUndo` get the new fields
 
 ## 3. Components
 
-- [ ] 3.1 `QuantityPicker` moves with its test from `apps/buyer/src/components/ui` to `packages/web/ui/src/adapters`, with `itemName`; its importers and its path in `apps/buyer/FEATURES.yaml` follow in the same commit
-- [ ] 3.2 Red then green: `LineQuantityList` (component, axe, 375 px), the row "Sản phẩm" and the title in `UndoCard`
+- [ ] 3.1 `QuantityPicker` moves with its test from `apps/buyer/src/components/ui` to `packages/web/ui/src/adapters`, with `itemName`, `describedBy` and the empty state (`value` null: red first with a typed 0 and the first step in both directions); `RadioOption.testId` in `Radio.tsx` with its test; its importers and its path in `apps/buyer/FEATURES.yaml` follow in the same commit
+- [ ] 3.2 Red then green: `LineQuantityList` (component, axe, 375 px), the row "Sản phẩm", the title and the shipping fee in `UndoCard`
 
 ## 4. Proof and docs
 

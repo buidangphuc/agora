@@ -11,6 +11,8 @@ actions that the answer allows: `Duyệt`, `Từ chối`, `Hoàn tiền`, `Đã 
 
 The time at which the system decides SHALL be the deadline of the answer, shown in Vietnam time. The page SHALL compute no date of its own.
 
+Before `Duyệt` the row SHALL name the shipping fee when it is part of the amount.
+
 `Nhập lại kho` SHALL ask for the number of units of each line that can be sold again, SHALL suggest none, and SHALL be sent only when every line has one.
 
 Each action SHALL call only `DecideReturn`, `ReportCashPaid` or `RecordGoodsBack` through the gateway. The storefront SHALL NOT call `CreateGoodwillRefund`
@@ -67,7 +69,7 @@ page SHALL show the error and the stage as the gateway reports it.
 
 #### Scenario: Goods back: The seller says what can be sold again
 
-- **WHEN** the seller opens `Nhập lại kho` for a return of two lines, fills in one line, then the other, and confirms twice
+- **WHEN** the seller opens `Nhập lại kho` for a return of two lines, types 1 into one line, then 0 into the other, and confirms twice
 - **THEN** the button is off until both lines have a number, one call with both numbers is made, the page is read again and the row reads what `order` answers about the stock
 - **VERIFIED BY**: `apps/seller/src/features/seller/GoodsBackDialog.test.tsx` `asks for every line and sends once`
 

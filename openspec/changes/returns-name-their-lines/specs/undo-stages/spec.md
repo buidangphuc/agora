@@ -2,7 +2,7 @@
 
 ### Requirement: The parties and staff read one list per order
 
-`OrderService.ListOrderUndos` SHALL answer the buyer, the seller and a user with `return.view` or `refund.view` every claim of the order with its refund and every cancel and goodwill refund without a claim, newest first, each with its stage, deadline, money and xu, and a return with its kind and its lines: those of the claim, and once it is decided those of the undo with their value. For a claim that is not decided the money and the xu SHALL be what the refund would give now, marked as estimated. For an order that was never paid the money SHALL be what came late, else 0. The list SHALL come from one snapshot, and a failure of any read SHALL fail the call. A claim whose refund cannot be calculated SHALL stay in the list, marked and without an amount, with only the actions that need no calculation. The buyer SHALL NOT get the bearer, the voucher part, the net of the seller or a note of staff, and the seller no booking state, no refusal and no note of staff. The seller and staff SHALL get the state of the stock and the units that can be sold again, and the buyer SHALL NOT. The titles of the lines SHALL go to the parties and to staff with `return.view` only. The note that staff get SHALL be the reason of the close of a cash, and without one the note of the goodwill refund.
+`OrderService.ListOrderUndos` SHALL answer the buyer, the seller and a user with `return.view` or `refund.view` every claim of the order with its refund and every cancel and goodwill refund without a claim, newest first, each with its stage, deadline, money and xu, with the part that is the shipping fee, and a return with its kind and its lines: those of the claim, and once it is decided those of the undo with their value. For a claim that is not decided the money, the xu and the shipping fee SHALL be what the refund would give now, marked as estimated. For an order that was never paid the money SHALL be what came late, else 0. The list SHALL come from one snapshot, and a failure of any read SHALL fail the call. A claim whose refund cannot be calculated SHALL stay in the list, marked and without an amount, with only the actions that need no calculation. The buyer SHALL NOT get the bearer, the voucher part, the net of the seller or a note of staff, and the seller no booking state, no refusal and no note of staff. The seller and staff SHALL get the state of the stock and the units that can be sold again, and the buyer SHALL NOT. The titles of the lines SHALL go to the parties and to staff with `return.view` only. The note that staff get SHALL be the reason of the close of a cash, and without one the note of the goodwill refund.
 
 #### Scenario: Undo list: Online and cash orders read the same
 
@@ -54,6 +54,12 @@
 - **THEN** both make the same number of queries
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/undo_input_pg_test.go` `TestTheListNeedsAFixedNumberOfQueries`
 
+#### Scenario: Return lines: The seller reads the fee before he answers
+
+- **WHEN** the seller and the buyer list an order whose units are all in one pending claim as defective, one with the same claim out of a change of mind, and one whose first claim was decided and whose second one closes the goods
+- **THEN** the first row has 32000 as shipping fee, the second 0, and in the third the decided row keeps its 0 and the pending one names the fee, with money and xu that hold it
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/undo_list_test.go` `TestTheShippingFeeStandsBesideTheAmount`
+
 #### Scenario: Return lines: Each reader gets the lines that concern him
 
 - **WHEN** the buyer, the seller, a member with `return.view` and one with `refund.view` list an order with a claim of two lines, a decided return whose stock went back and a claim without goods
@@ -72,17 +78,17 @@
 
 #### Scenario: Undo actions: A buyer can ask for what is left
 
-- **WHEN** a buyer lists a delivered order with a rejected return, one with a refund of a part, one that was given back in full, one whose goods all came back out of a change of mind, one whose units are all in an open claim, one after its return window, and one on the road
+- **WHEN** a buyer lists a delivered order with a rejected return, one with a refund of a part, one that was given back in full, one whose goods all came back out of a change of mind, one of three units worth 100000 in three open claims of one unit each, one after its return window, and one on the road
 - **THEN** REQUEST_RETURN is offered for the first two and not for the others
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/undo_actions_pg_test.go` `TestABuyerCanAskForWhatIsLeft`
 
 ### Requirement: A quote is the decision without the write
 
-`OrderService.QuoteUndo` SHALL answer a new return and a cancel to the buyer, the refund of a claim to the seller and staff with `return.decide`, and a goodwill refund to the seller and staff with `payment.refund`. A new return SHALL be quoted by the same kind, reason, units and amount as it is requested, and the answer SHALL name for each line of the order the units that are left and for a claim without goods the highest amount. An ask for a new return that names neither units nor an amount SHALL answer only what is left. It SHALL read the order, its lines, its claims and its undos in one snapshot and pass them to the same functions as the decision. It SHALL write nothing, lock nothing and audit nothing, and SHALL refuse with the reasons of the call that it previews. The voucher part SHALL be 0 for the buyer, and the money 0 when nothing was collected.
+`OrderService.QuoteUndo` SHALL answer a new return and a cancel to the buyer, the refund of a claim to the seller and staff with `return.decide`, and a goodwill refund to the seller and staff with `payment.refund`. A new return SHALL be quoted by the same kind, reason, units and amount as it is requested, and the answer SHALL name for each line of the order the units that are left and for a claim without goods the highest amount. The quote SHALL NOT ask for the note or the request key. An ask for a new return that names neither units nor an amount SHALL answer only what is left, with the highest amount for its reason. It SHALL read the order, its lines, its claims and its undos in one snapshot and pass them to the same functions as the decision. It SHALL write nothing, lock nothing and audit nothing, and SHALL refuse with the reasons of the call that it previews. The voucher part SHALL be 0 for the buyer, and the money 0 when nothing was collected.
 
 #### Scenario: Undo quote: The decision gives what the quote said
 
-- **WHEN** random orders with random claims, rejections, refunds and rulings get a quote of each kind, and then the call with the same amounts
+- **WHEN** random orders with random claims, rejections, refunds and rulings get a quote of each kind, for a new return of both kinds with every reason that fits, OTHER without its note too, and then the call with the same content
 - **THEN** goods, shipping, money, xu, channel and voucher are equal, and where the quote was refused the call is refused with the same reason
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/undo_quote_property_test.go` `TestTheDecisionGivesWhatTheQuoteSaid`
 
@@ -106,6 +112,6 @@
 
 #### Scenario: Return lines: The quote names what is left
 
-- **WHEN** an order of three units of one line and one of another has one unit returned, one in an open claim and a rejected claim for the last item, and the buyer quotes without units and without a reason
-- **THEN** the first line has 1 unit left and the second 1, the highest amount is what the order holds without the open claim, the parts are 0, and nothing is written
+- **WHEN** an order of three units of one line and one of another has one unit returned, one in an open claim and a rejected claim for the last item, and the buyer quotes without units, once without a reason, once as not received and once as OTHER
+- **THEN** the first line has 1 unit left and the second 1, the highest amount is what the order holds without the open claim, with the shipping for the first two and without it for OTHER, the parts are 0, and nothing is written
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/undo_quote_test.go` `TestTheQuoteNamesWhatIsLeft`

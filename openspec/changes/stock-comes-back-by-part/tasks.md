@@ -9,7 +9,7 @@ Needs `return-lines-contract`. One lane, L. Files: `contexts/catalog/listing/**`
 
 ## 2. What depends on it
 
-- [ ] 2.1 Red then green: the release after a part came back; the room for reserved units; `returned_quantity`
+- [ ] 2.1 Red then green: the release after a part came back, also one that waited for the return; the room for reserved units; `returned_quantity`
 - [ ] 2.2 Red then green: the events of a return over two lines of one listing and over two listings; none for a repeat, a refusal and a deleted listing
 - [ ] 2.3 Red then green: every refusal, and who may call (`return_stock_test.go` in `rpc`)
 

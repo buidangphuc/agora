@@ -42,6 +42,12 @@ and a release of an unknown id SHALL succeed without changing stock. A release w
 - **THEN** the stock rises by 2 with the first release and not with the second
 - **VERIFIED BY**: `contexts/catalog/listing/internal/store/return_stock_pg_test.go` `TestAReleaseRestoresOnlyTheRest_Postgres`
 
+#### Scenario: Stock return: A release that waited counts the units that came back
+
+- **WHEN** a return of 1 of 3 units holds the reservation and is not committed yet, a release of it starts and waits, and the return then commits
+- **THEN** the release restores 2 units and the stock has the 3 units once
+- **VERIFIED BY**: `contexts/catalog/listing/internal/store/return_stock_pg_test.go` `TestAReleaseThatWaitedCountsTheReturnedUnits_Postgres`
+
 ### Requirement: Stock changes are announced in the same transaction
 
 Every reserve, release, return of units and TTL sweep that changes stock SHALL write one `ListingStockChanged` event per affected listing

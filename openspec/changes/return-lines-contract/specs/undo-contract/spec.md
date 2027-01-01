@@ -25,7 +25,7 @@
 #### Scenario: Return lines contract: The event names the returned lines
 
 - **WHEN** the descriptor test reads the fields 41 and 42 of `UndoDecided` and `UndoLineFact`
-- **THEN** they have the names, numbers and types of the design of change `return-lines-contract`, the field 40 is free or holds `cash_sale_at`, and the only strings of a line are ids
+- **THEN** they have the names, numbers and types of the design of change `return-lines-contract`, the field 40 is still `cash_sale_at`, and the only strings of a line are ids
 - **VERIFIED BY**: `contracts/platform/order/v1/return_lines_contract_test.go` `TestTheEventsNameTheReturnedLines`
 
 ### Requirement: A claim and its cash travel in two events
@@ -92,16 +92,16 @@
 
 ### Requirement: Goods that came back are reported by line
 
-`OrderService.RecordGoodsBack` SHALL take a return and the units of each of its lines that can be sold again, and SHALL answer an `UndoStockState`. `OrderUndo` SHALL carry the kind of the claim, its lines and that state. The comment of the RPC SHALL say who may call it, how often, and with which reasons it fails; the comments of `OrderUndo` and `UndoLine` SHALL name the fields that not every reader gets. `ListingService.ReturnStock` SHALL take a key and the units of each reservation, and its comment SHALL say that only a service may call it and when it is refused.
+`OrderService.RecordGoodsBack` SHALL take a return and the units of each of its lines that can be sold again, and SHALL answer an `UndoStockState`. `OrderUndo` SHALL carry the kind of the claim, its lines, that state and the part that is the shipping fee. The comment of the RPC SHALL say who may call it, how often, and with which reasons it fails; the comments of `OrderUndo` and `UndoLine` SHALL name the fields that not every reader gets. `ListingService.ReturnStock` SHALL take a key and the units of each reservation, and its comment SHALL say that only a service may call it and when it is refused.
 
 #### Scenario: Return lines contract: The stock has fixed names and numbers
 
-- **WHEN** the descriptor test reads `UndoStockState`, the value 11 of `UndoAction`, `RecordGoodsBack`, `ReturnStock`, their messages, `UndoLine`, the fields 40 to 42 of `OrderUndo` and the field 4 of `ReservationState`
+- **WHEN** the descriptor test reads `UndoStockState`, the value 11 of `UndoAction`, `RecordGoodsBack`, `ReturnStock`, their messages, `UndoLine`, the fields 40 to 43 of `OrderUndo` and the field 4 of `ReservationState`
 - **THEN** each has the name, number and type of the design
 - **VERIFIED BY**: `contracts/platform/order/v1/return_lines_contract_test.go` `TestTheStockOfAReturnHasFixedNames`, `contracts/platform/listing/v1/return_stock_contract_test.go` `TestReturnStockHasFixedNames`
 
 #### Scenario: Return lines contract: No number of another branch is taken
 
-- **WHEN** `buf breaking` compares the contract with `main`, and the descriptor test reads `UndoStage`, `UndoQueue`, and the fields from 43 on of `OrderUndo`, `UndoDecided` and `ReturnChanged`
-- **THEN** nothing earlier is changed or missing, the stages 17 to 19 do not exist, and no field from 43 to 44 is taken
+- **WHEN** `buf breaking` compares the contract with `main`, and the descriptor test reads `UndoStage`, `UndoQueue`, the fields from 43 on of `UndoDecided` and `ReturnChanged`, and the field 44 of `OrderUndo`
+- **THEN** nothing earlier is changed or missing, the stages 17 to 19 do not exist, and none of these fields is taken
 - **VERIFIED BY**: `contracts/platform/order/v1/return_lines_contract_test.go` `TestTheNumbersOfTheNextStepsStayFree`

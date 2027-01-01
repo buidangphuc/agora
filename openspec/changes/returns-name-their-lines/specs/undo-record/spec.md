@@ -2,7 +2,7 @@
 
 ### Requirement: What an order gives back never passes what was paid
 
-`orders` SHALL hold the goods and the shipping that were paid, fixed at placement, and what is undone of each, and a CHECK SHALL keep the second at or below the first. A goodwill refund (`goodwill-refunds`) SHALL count as undone with the goods and the shipping it names. The amounts of a claim SHALL be reserved from its request until it is decided or rejected, and a decision or a goodwill refund SHALL take at most what is left without the reservations of other open claims. A return of goods SHALL be computed at its decision from its units and what is undone by then; it SHALL reserve the smaller of its stored goods and the rounded-down share of its units, and SHALL never get less than it reserves. Of a claim without goods, what is no longer left as goods SHALL be asked as shipping: a decision takes its goods up to the goods left, then the rest of the claimed amount up to the shipping left, each without the reservations. The stored amounts of a claim SHALL NOT change with its decision.
+`orders` SHALL hold the goods and the shipping that were paid, fixed at placement, and what is undone of each, and a CHECK SHALL keep the second at or below the first. A goodwill refund (`goodwill-refunds`) SHALL count as undone with the goods and the shipping it names. An open claim SHALL reserve from its request until it is decided or rejected: one without goods its stored amounts, a return of goods what its units take from the value of each line together with the units of the other open returns, and its stored shipping. A new claim without goods, a goodwill refund and a ruling on a rejected claim without goods SHALL take at most what is left without these reserves. A return of goods, and the decision of any open claim, SHALL take what is not undone at that moment, so that together they give the same in every order and never pass what was paid. Of a claim without goods that a ruling decides after its rejection, what is no longer left as goods SHALL be asked as shipping. A claim that finds nothing left SHALL be decided with the value 0. The stored amounts of an open claim SHALL NOT change with its decision.
 
 #### Scenario: Undo record: A goodwill refund counts as undone
 
@@ -13,7 +13,7 @@
 #### Scenario: Undo record: Open claims never pass what was paid
 
 - **WHEN** random claims and goodwill refunds of one order are recorded and the claims are decided in a random order
-- **THEN** each decision takes its goods up to the goods left and the rest up to the shipping left, without the other claims, and what is undone never passes the goods or the shipping paid
+- **THEN** each new claim and each goodwill refund takes at most what the open claims leave, each decision at most what is not undone, and what is undone never passes the goods or the shipping paid
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/undo_plan_test.go` `TestOpenClaimsNeverPassWhatWasPaid`
 
 #### Scenario: Undo record: Any series closes exactly
@@ -22,11 +22,23 @@
 - **THEN** no cap is passed, `before_value` of each undo is the sum of what was undone before it, and what is undone in the end is at most the value of the order
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/undo_property_test.go` `TestAnySeriesOfUndosKeepsTheCaps`
 
-#### Scenario: Return lines: No open claim is starved by rounding
+#### Scenario: Return lines: No open return is starved by rounding
 
-- **WHEN** several claims of one unit each are open on a line whose value does not divide by its units, and they are decided in every order
-- **THEN** each gets at least what it reserved, and the units together give exactly the value of the line
-- **VERIFIED BY**: `contexts/ordering/order/internal/store/undo_property_test.go` `TestOpenClaimsOnOneLineAreNotStarved`
+- **WHEN** several returns of one unit each are open on a line whose value does not divide by its units, all units among them, and they are decided in every order
+- **THEN** before the decisions nothing of the line is left for a claim without goods or a goodwill refund, and the units together give exactly the value of the line
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/undo_property_test.go` `TestOpenReturnsOfOneLineGiveItsValue`
+
+#### Scenario: Return lines: The order of two decisions does not change the sum
+
+- **WHEN** a claim of 100000 for damage without goods is open on the worked order of 397000 goods and 32000 shipping, all units are then returned as defective, and the two are decided in both orders, and with the first one rejected before and after the decision of the return
+- **THEN** 397000 goods and 32000 shipping are undone in all four cases, the claim that is decided last in the first two takes 297000 or 0 goods, and no further claim is needed
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/return_lines_pg_test.go` `TestTheOrderOfDecisionsDoesNotChangeTheSum`, `contexts/ordering/order/internal/store/undo_property_test.go` `TestTwoDecisionsGiveTheSameInBothOrders`
+
+#### Scenario: Return lines: A rejected return holds only what a ruling could give
+
+- **WHEN** the return of the item worth 149812 of a cash order is rejected, the same unit is claimed again and that claim decided, and the seller then gives the other 247188 as goodwill; and on an equal order the unit is not claimed again
+- **THEN** the first goodwill refund succeeds, and the second fails with `REFUND_ABOVE_REST` and `goods_left` 247188 when 247189 are asked
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/goodwill_test.go` `TestARejectedReturnHoldsOnlyItsFreeUnits`
 
 ### Requirement: Every undo is one row, written with the change that caused it
 
@@ -84,7 +96,7 @@ When an order is cancelled, the refund of a return is decided or a goodwill refu
 
 ### Requirement: One undo closes the goods of an order
 
-`order` SHALL set `UndoDecided.closes_goods` for the undo that closes the goods of an order that were open before it: a cancel, a return after which every unit of the order counts as undone, and, when goods were paid, a return or a goodwill refund with which the undone goods reach what was paid for them. `all_goods_undone` SHALL follow the same rule and SHALL stay true for later undos, except that a goodwill refund never has it when vouchers paid all goods. Shipping that is given back SHALL never close the goods. A goodwill refund of the shipping alone SHALL NOT set it, and a later undo of goods that are closed SHALL NOT set it again.
+`order` SHALL set `UndoDecided.closes_goods` for the undo that closes the goods of an order that were open before it: a cancel, a return after which every unit of the order counts as undone, when goods were paid a return or a goodwill refund with which the undone goods reach what was paid for them, and, when vouchers paid all goods, a claim without goods for a parcel that was not received once all the shipping is undone. `all_goods_undone` SHALL follow the same rule and SHALL stay true for later undos, except that a goodwill refund never has it when vouchers paid all goods. Shipping that is given back for any other reason SHALL NOT close the goods. A goodwill refund of the shipping alone SHALL NOT set it, and a later undo of goods that are closed SHALL NOT set it again.
 
 #### Scenario: Undo record: The goods are closed once
 
@@ -94,9 +106,15 @@ When an order is cancelled, the refund of a return is decided or a goodwill refu
 
 #### Scenario: Return lines: The last unit closes the goods and not the shipping
 
-- **WHEN** an order with 30000 shipping whose goods a platform voucher paid wholly gets a claim without goods of 30000 and then a return of each of its two units, and another paid order has all units returned out of a change of mind
+- **WHEN** an order with 30000 shipping whose goods a platform voucher paid wholly gets a claim without goods of 30000 as damaged and then a return of each of its two units, and another paid order has all units returned out of a change of mind
 - **THEN** only the last unit closes the goods of each, with the voucher of the goods for the first, the sold count falls once for each, and the claim of the shipping closes nothing
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/undo_lines_pg_test.go` `TestTheLastUnitClosesTheGoods`
+
+#### Scenario: Return lines: A parcel that never came gives the voucher back
+
+- **WHEN** the buyer of a delivered order with 30000 shipping, whose goods a platform voucher of 100000 paid, claims 30000 as not received without goods, and on equal orders 20000 and then 10000 with that reason, and 30000 as damaged
+- **THEN** the first undo and the later one of the second order close the goods, take the voucher of 100000 back and lower the sold count once, the third order keeps its voucher and its count, and the undo of 30000 costs the seller the 125000 that he was credited
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/undo_lines_pg_test.go` `TestAParcelThatNeverCameGivesTheVoucherBack`
 
 ## ADDED Requirements
 
@@ -142,7 +160,7 @@ A return of goods SHALL name lines of its order and units. Under the lock of the
 
 ### Requirement: The shipping fee follows the fault
 
-A return of goods SHALL give back what is left of the shipping when after it every unit of the order counts as undone and either the reason is not the buyer's fault or a ruling decides it, and nothing of it else. CHANGED_MIND and OTHER SHALL be the buyer's fault, every other reason SHALL NOT. The reason of the return that completes the units SHALL decide. A claim without goods SHALL get shipping only after all goods that are left, only for a reason that is not the buyer's fault, only while the goods are not closed and no other claim is open.
+A return of goods SHALL give back what is left of the shipping when the goods of the order are closed after it, because every unit counts as undone or because the undone goods reach what was paid for them, and either the reason is not the buyer's fault or a ruling decides it, and nothing of it else. CHANGED_MIND and OTHER SHALL be the buyer's fault, every other reason SHALL NOT. The reason of the return that closes the goods SHALL decide. A claim without goods SHALL be able to ask for shipping only after all goods that are left, only for a reason that is not the buyer's fault, and only while at least one unit of the order is neither undone nor in an open claim.
 
 #### Scenario: Return lines: A change of mind pays for the delivery
 
@@ -155,6 +173,18 @@ A return of goods SHALL give back what is left of the shipping when after it eve
 - **WHEN** two claims of one unit each, both defective, are open and are decided one after the other
 - **THEN** the first gives no shipping and the second all of it, also when the one that was asked first is decided last
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/return_lines_pg_test.go` `TestTheShippingFollowsTheLastUnit`
+
+#### Scenario: Return lines: A missing and a broken unit
+
+- **WHEN** one of two units of 100000 never came and the other is broken, shipping was 30000, and the buyer claims 100000 as not received and then returns the broken unit, or returns the broken unit and then claims 130000 as not received
+- **THEN** both orders give back 200000 goods and 30000 shipping, and no claim names a unit that never came
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/return_lines_pg_test.go` `TestAMissingAndABrokenUnit`
+
+#### Scenario: Return lines: The fee can follow the goods
+
+- **WHEN** 397000 of the worked order were refunded as not received without goods, and the buyer claims the other 32000 with the same reason, and in another case as OTHER
+- **THEN** the first claim is accepted and the payment of the order is given back in full, and the second fails with `NOTHING_TO_RETURN`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/return_lines_pg_test.go` `TestTheFeeCanFollowTheGoods`
 
 #### Scenario: Return lines: Every kind, reason, payment and state
 
