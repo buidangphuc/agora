@@ -127,7 +127,7 @@ Tell the two kinds apart by comparing the parts of the undo with the order and i
 - The amounts are wrong, and always for `invalid_undo`: a repeat sends the same wrong body. It is a bug of `order` and is corrected by a release that brings a one-off command for the undos it names. Do not change the rows by SQL, the stored body is a protobuf message. When the order has a later undo, correct nothing without the owner.
 
 ## RefundStuck
-Every try to send the money to the buyer failed. Find the failed refund of the order in the refund list of the admin app, repair the cause and choose to retry, or pay by hand with the bank reference. `payment` then answers by itself; use "Ghi sổ lại" if `order` still reads `stuck`.
+Every try to send the money to the buyer failed. Find the failed refund of the order in the refund list of the admin app, repair the cause and choose to retry, or pay by hand with the bank reference. `payment` then answers by itself, and `order` also asks it again every 24 hours while the transfer is stuck. The button "Ghi sổ lại" is not offered for a stuck transfer; if `order` still reads `stuck` and you cannot wait, call `OrderService.RetryUndoBooking` with the `undo_id`.
 
 ## RefundOnTheWayTooLong
 The provider has had the refund for more than 3 days. Ask the provider about it. When it is done and `order` still reads `on_the_way`, use "Ghi sổ lại".
