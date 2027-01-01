@@ -58,3 +58,44 @@ def test_the_cluster_prometheus_keeps_what_the_rules_look_back_on():
         r"--storage\.tsdb\.retention\.time=(\d+)([smhd])", CLUSTER_PROMETHEUS.read_text()
     ).groups()
     assert int(number) * SECONDS[unit] > max(looked_back)
+
+
+WAITING = {
+    "exp_labels": ALERT["exp_labels"],
+    "exp_annotations": {
+        "summary": "logistics has not made the parcel of a shipped order for 1200 seconds; all later ones wait",
+        "runbook": "docs/runbooks/alerts.md",
+    },
+}
+
+
+@pytest.mark.parametrize(
+    ("values", "expected"),
+    [
+        ("1200x10 0x10", {"4m": [], "6m": [WAITING], "12m": []}),
+        ("0x10 900x10", {"8m": [], "19m": []}),
+    ],
+    ids=["waiting-then-stored", "young-or-none"],
+)
+def test_a_waiting_hand_over_fires(tmp_path, values, expected):
+    case = {
+        "rule_files": [str(RULES)],
+        "evaluation_interval": "1m",
+        "tests": [
+            {
+                "interval": "1m",
+                "input_series": [
+                    {
+                        "series": 'marketplace_logistics_parcel_event_age_seconds{exported_job="logistics",instance="collector-1"}',
+                        "values": values,
+                    }
+                ],
+                "alert_rule_test": [
+                    {"eval_time": at, "alertname": "ParcelHandOverWaiting", "exp_alerts": alerts}
+                    for at, alerts in expected.items()
+                ],
+            }
+        ],
+    }
+    (tmp_path / "case.yml").write_text(yaml.safe_dump(case))
+    promtool("test", "rules", "case.yml", cwd=tmp_path)
