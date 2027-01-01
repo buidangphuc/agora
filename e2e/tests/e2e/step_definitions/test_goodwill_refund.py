@@ -24,7 +24,7 @@ COD = "PAYMENT_METHOD_COD"
 
 def _claims(w) -> list[dict]:
     body = {"orderId": w.orders["order"]}
-    return ok(post(w, w.actors["buyer"], ORDER, "ListOrderReturns", body)).get("returns", [])
+    return ok(post(w, w.actors["buyer"], ORDER, "ListOrderUndos", body)).get("undos", [])
 
 
 @given("a completed cash order of a buyer")
@@ -65,8 +65,8 @@ def buyer_reads_the_claim(world: World, text: str) -> None:
 def seller_reports(world: World) -> None:
     w = world_of(world)
     claims = _claims(w)
-    assert [c.get("kind") for c in claims] == ["RETURN_KIND_REFUND_ONLY"], claims
-    ok(r.report_cash_paid(w, w.actors["seller"], claims[0]["id"]))
+    assert [c.get("kind") for c in claims] == ["UNDO_KIND_GOODWILL"], claims
+    ok(r.report_cash_paid(w, w.actors["seller"], claims[0]["returnId"]))
 
 
 @when("the buyer confirms in the browser that the cash arrived")
@@ -82,4 +82,4 @@ def buyer_confirms(world: World) -> None:
 @then("the claim of the goodwill refund is done")
 def claim_is_done(world: World) -> None:
     claims = _claims(world_of(world))
-    assert [c.get("moneyState") for c in claims] == ["UNDO_MONEY_STATE_CASH_DONE"], claims
+    assert [c.get("stage") for c in claims] == ["UNDO_STAGE_UNDO_DONE"], claims
