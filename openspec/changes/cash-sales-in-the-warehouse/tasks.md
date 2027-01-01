@@ -1,6 +1,6 @@
 ## 1. After `order-tells-the-stage` of M5 is on `main`
 
-- [ ] 1.1 Take `origin/main` into the branch. Compare the MODIFIED block with `openspec/specs/order-facts` and with the archived delta of M5; copy the newer text and put the two changed lines on it again. Check that `UndoDecided` 40 and `OrderCompleted` 12 to 15 are free, and that package R1 of logistics has no open branch on `order.proto`
+- [ ] 1.1 Take `origin/main` into the branch. Compare the MODIFIED block with `openspec/specs/order-facts` and with the archived delta of M5; copy the newer text and put the two changed lines on it again. Check that `UndoDecided` 40 and `OrderCompleted` 12 to 16 are free, and that package R1 of logistics has no open branch on `order.proto`
 - [ ] 1.2 Red: the new fields in `lifecycle_compat_test.go` and `undo_contract_test.go` (contract)
 - [ ] 1.3 `order.proto`, `make proto`, `buf lint`, `buf breaking`; the tests that read `contracts/testdata/undo-series.json` stay green without a change
 
@@ -14,6 +14,9 @@
 - [ ] 3.1 Red: `events/cash_facts_test.go` with the property over splits (unit, property); two cases in `warehouse/duckdb/order_facts_net_test.go` (integration)
 - [ ] 3.2 The completion in `OrderFactsFromEnvelope`, the sale time in `undoFacts`
 - [ ] 3.3 Red then green: the days of `GetRevenueBreakdown`, its best sellers and `GetPlatformOrderSummary` add up to the same sum over online and cash sales (`internal/query/revenue_property_test.go`); more than ten units need a `topN` that covers them
+
+- [ ] 3.4 Red then green: `placed_at` in the contract, `order` and `analytics`; the column, the view, the export schema; attribution and experiments by `ordered_at`
+- [ ] 3.5 Red then green: `user_activity@v4` with its lock entry, the missing column, the consent cut; the name in `recsys`
 
 ## 4. e2e
 

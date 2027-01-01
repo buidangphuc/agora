@@ -2,7 +2,7 @@
 
 ### Requirement: The stock report tells the sales of each unit
 
-`GetStockReport` SHALL give for each unit the net units and the net revenue of the last 720 hours, online and cash sales together, and the days that its stock lasts at the pace of the days on which it had stock. It SHALL leave the days of cover unset when the stock or the units sold are 0, or when the unit had stock for less than 7 days in the window.
+`GetStockReport` SHALL give for each unit the net units and the net revenue of the last 720 hours, online and cash sales together, and the days that its stock lasts at the pace of the days on which it had stock. For this pace only sales since the unit is known SHALL count. It SHALL leave the days of cover unset when the stock or the units sold are 0, or when the unit had stock for less than 7 days in the window.
 
 #### Scenario: Stock sales: Days without stock do not slow the pace
 - **WHEN** a unit has stock 20, sold 40 units in the window and was sold out for 10 of the 30 days
@@ -13,6 +13,11 @@
 - **WHEN** a unit is known for 10 days, had stock all the time, sold 20 units and has stock 30
 - **THEN** `days_of_cover` is 15
 - **VERIFIED BY**: `contexts/analytics/analytics/internal/query/stock_sales_test.go` `TestANewUnitIsJudgedByItsOwnDays`
+
+#### Scenario: Stock sales: Sales before the stock was known do not raise the pace
+- **WHEN** a unit is known for 10 days with stock all the time, sold 20 units in them and 40 in the 20 days before, and has stock 30
+- **THEN** `units_30d` is 60 and `days_of_cover` is 15
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/query/stock_sales_test.go` `TestSalesBeforeTheStockWasKnownDoNotRaiseThePace`
 
 #### Scenario: Stock sales: Too little time gives no days of cover
 - **WHEN** a unit had stock for 6 days, or sold nothing, or has stock 0
@@ -54,12 +59,17 @@ A unit SHALL be unsold when it has stock, is known for at least 30 days and has 
 
 ### Requirement: The stock card shows what sells and what does not
 
-The card "Tồn kho" SHALL show the units sold in 30 days, the days that the stock lasts and the class of the revenue beside the stock, and a second table with the unsold goods. A value that the service did not set SHALL be shown as "–".
+The card "Tồn kho" SHALL show the units sold in 30 days, the days that the stock lasts and the class of the revenue beside the stock, and a second table with the unsold goods. A value that the service did not set SHALL be shown as "–". The card SHALL say that a cash order counts when it is completed.
 
 #### Scenario: Stock sales: The card shows the days that the stock lasts
 - **WHEN** the report has the days of cover 12.8, 0.4 and none
 - **THEN** the card shows "khoảng 12 ngày", "dưới 1 ngày" and "–"
 - **VERIFIED BY**: `apps/seller/src/features/seller/StockCard.test.tsx` `shows the days that the stock lasts`
+
+#### Scenario: Stock sales: The card says when a cash order counts
+- **WHEN** the card shows a report with units, and in another case a failed report
+- **THEN** the first has the line "Đơn COD được tính khi hoàn tất.", and the second does not
+- **VERIFIED BY**: `apps/seller/src/features/seller/StockCard.test.tsx` `says when a cash order counts`
 
 #### Scenario: Stock sales: One failed table leaves the other
 - **WHEN** the call for the unsold goods fails and the first one answers

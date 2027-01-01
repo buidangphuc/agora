@@ -22,7 +22,7 @@ Alternative: write the early undo and let the sale follow. Rejected: the correct
 
 | Message | Field |
 |---|---|
-| `OrderCompleted` | `repeated OrderLineItemFact items = 12` (only when `paid_online` is false), `int64 goods_paid = 13`, `int64 goods_undone = 14`, `bool goods_closed = 15` (an undo before the completion closed the goods) |
+| `OrderCompleted` | `repeated OrderLineItemFact items = 12` (only when `paid_online` is false), `int64 goods_paid = 13`, `int64 goods_undone = 14`, `bool goods_closed = 15` (an undo before the completion closed the goods), `google.protobuf.Timestamp placed_at = 16` |
 | `UndoDecided` | `google.protobuf.Timestamp cash_sale_at = 40`: the completion of an order that was not paid online; unset before it and for an online order |
 
 M5 takes `UndoDecided` 32 to 39. `goods_closed` is true when an earlier undo of the order had `closes_goods`; `goods_paid` and `goods_undone` cannot say it when vouchers paid all goods.
@@ -42,11 +42,26 @@ M5 takes `UndoDecided` 32 to 39. `goods_closed` is true when an earlier undo of 
 
 **D7. Order of the locks.** The completion is an UPDATE of the order row and returns the sums, so an undo is before it (in `goods_undone`, without `cash_sale_at`) or after it (not in `goods_undone`, with `cash_sale_at`), never both and never neither.
 
+**D8. Two times of a cash order.** Decision of the owner (2027-01-01), after the review: the sale counts on the completion, but what led to the order, and the consent, are judged by its placement. Else a click after the order would get the purchase, an order before an experiment would convert, and an order placed while the buyer refused personalisation would enter his features.
+`OrderCompleted.placed_at` = 16, the column `ordered_at` of `order_facts` (last, NULL but on the PAID rows of a cash sale) and `ordered_at` of `order_facts_net` = COALESCE(min(ordered_at), min(occurred_at)).
+
+| Reader | Time |
+|---|---|
+| revenue by day, best sellers, platform summary, recent orders, stock report, forecast, repeat purchase of cohorts | `occurred_at`, as before |
+| recommendation and search performance | order after the click: `ordered_at`; known at the end of the report: `occurred_at` |
+| experiment readout | `ordered_at` |
+| `user_activity` of the feature store | 30 days and `AS_OF`: `occurred_at`; after the last refusal: COALESCE(`ordered_at`, `occurred_at`) |
+
+A cash order is completed days after the click, so a report that ends before the completion does not show it yet, and the conversion of recent clicks is too low for it.
+The SQL of `user_activity` changes, so it becomes version 4 and version 3 goes, as the registry asks. An export without the column is read as NULL.
+
 ## Files
 
 - `[MOD]` `contracts/platform/order/v1/order.proto`, `lifecycle_compat_test.go` (`orderCompletedF`), `undo_contract_test.go`
 - `[MOD]` `O/events/order_completed.go`, one line in `O/events/undo.go`, `O/store/order_status.go` (`goods_closed` before the builder)
 - `[MOD]` `W/events/order.go`; `[NEW]` `W/events/cash_facts_test.go`
+- `[MOD]` `W/warehouse/{warehouse.go,duckdb/schema.go,duckdb/facts.go}`, `W/query/{duckdb,reports}.go`, `W/export/testdata/export_schemas.json`
+- `[MOD]` `contexts/ai/featurestore` (`user_activity@v4`), the name of the view in `contexts/ai/recsys`
 - `[MOD]` `e2e/tests/e2e/features/analytics/net_order_facts.feature`, READMEs, `FEATURES.yaml`
 
 ## Risks / Trade-offs
@@ -62,4 +77,4 @@ No migration. Release `analytics`, then `ordering`; the proposal says what happe
 
 ## Open Questions
 
-- For the owner, found by the privacy review: the feature store leaves out what a buyer bought before his last refusal of personalisation, by the time of the sale. A cash order is dated on its completion. A buyer who orders while he refuses and agrees again before the completion has that order in his features; an online order of the same moment is left out. Accepted until the owner says otherwise; the other way is to carry the time of the order.
+None.

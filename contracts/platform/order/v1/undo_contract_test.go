@@ -159,7 +159,7 @@ func TestADecisionNamesNoAmount(t *testing.T) {
 
 func TestTheEventsCarryTheCashSale(t *testing.T) {
 	assertFields(t, "OrderCompleted", map[int]string{
-		9: "bool paid_online", 12: "repeated OrderLineItemFact items", 13: "int64 goods_paid", 14: "int64 goods_undone", 15: "bool goods_closed",
+		9: "bool paid_online", 12: "repeated OrderLineItemFact items", 13: "int64 goods_paid", 14: "int64 goods_undone", 15: "bool goods_closed", 16: "Timestamp placed_at",
 	})
 	assertFields(t, "UndoDecided", map[int]string{27: "Timestamp sale_paid_at", 40: "Timestamp cash_sale_at"})
 }

@@ -75,6 +75,20 @@ correction row SHALL carry the sale time as `occurred_at`, the buyer and seller 
 - **THEN** the row is stored with the pseudonym of the buyer and never with the user id
 - **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/order_facts_net_test.go` `TestCorrectionForAnErasedBuyerKeepsThePseudonym`
 
+### Requirement: Order facts record the buyer
+
+Each `order_facts` row SHALL carry `buyer_id`, the `buyer_id` of the event the row came from (`OrderPaidEvent`, `OrderCompleted` or `UndoDecided`), which is the
+buyer's user id. All rows of one order SHALL carry the same `buyer_id`. An event with an empty `buyer_id` SHALL be stored
+with a NULL `buyer_id`; rows ingested before the column existed SHALL stay in the table with a NULL `buyer_id`. The
+Parquet export `order_facts.parquet` SHALL contain the `buyer_id` column.
+
+#### Scenario: A paid order's lines carry the buyer
+
+- **WHEN** a buyer pays an order with two lines of different listings and the next export cycle completes
+- **THEN** `order_facts.parquet` on the analytics volume has two rows for that order, each with `buyer_id` equal to
+  that buyer's user id
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/envelope_test.go` `TestPaidEnvelopeMatchesContract`; `contexts/analytics/analytics/internal/events/order_test.go` `TestOrderFactsFromEnvelope`; `contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go` `TestOrderFactsParquetExportHasBuyerColumn`
+
 ## ADDED Requirements
 
 ### Requirement: A cash order is a sale when it is completed
@@ -136,3 +150,17 @@ correction row SHALL carry the sale time as `occurred_at`, the buyer and seller 
 - **WHEN** a cash order is completed after its buyer was erased in the warehouse
 - **THEN** its rows carry the pseudonym and never the user id
 - **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/order_facts_net_test.go` `TestACashSaleOfAnErasedBuyerKeepsThePseudonym`
+
+### Requirement: The warehouse knows when a cash order was placed
+
+`OrderCompleted` of an order that was not paid online SHALL carry `placed_at`, the time at which the buyer placed it. `analytics` SHALL store it as `ordered_at` on the PAID rows of a cash sale and leave `ordered_at` NULL on every other row. The view `order_facts_net` SHALL give `ordered_at` for each group: the placement of a cash order, else the time of the sale. Revenue, units and orders SHALL count on the day of the sale; only what led to an order, and the consent of the buyer, SHALL be judged by `ordered_at`. The Parquet export `order_facts.parquet` SHALL contain the column.
+
+#### Scenario: Cash sales: The time of the order is kept beside the time of the sale
+- **WHEN** a cash order placed on 2026-12-15 is completed on 2026-12-20, and another order is placed and paid online on 2026-12-18
+- **THEN** `order_facts_net` has `occurred_at` 2026-12-20 and `ordered_at` 2026-12-15 for the first, and 2026-12-18 in both for the second
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/order_facts_net_test.go` `TestTheOrderTimeOfACashSaleIsItsPlacement`
+
+#### Scenario: Cash sales: A completion without the time of the order still counts
+- **WHEN** `analytics` reads a cash completion that has lines and no `placed_at`
+- **THEN** the sale is stored, and `ordered_at` of the view is the time of the sale
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/cash_facts_test.go` `TestACashCompletionWithoutAPlacementIsStored`

@@ -40,8 +40,8 @@ The window is the 720 hours of the report. Rules for a unit:
 | Value | Rule |
 |---|---|
 | `units_30d`, `revenue_30d` | sums of `order_facts_net` by the time of the sale; 0 without a row |
-| time with stock | the part of the window since the unit is known, less `out_of_stock_time` |
-| `days_of_cover` | stock / (`units_30d` / days with stock). Unset when the stock or the units are 0, or the time with stock is below 7 days |
+| time with stock | the sum of the spells with stock above 0 inside the window |
+| `days_of_cover` | stock / (net units since the unit is known, within the window / days with stock). Unset when the stock or the units are 0, or the time with stock is below 7 days |
 | `unsold_30d` | stock above 0, known for at least 30 days and `units_30d` 0 |
 | `abc_class` | units of the seller by falling revenue, ties by `listing_id`, `variant_id`. A while the units before it have less than 80 percent of the revenue, B below 95, else C. Unset without revenue |
 

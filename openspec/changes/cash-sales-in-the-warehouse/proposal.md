@@ -8,6 +8,7 @@ initiative: warehouse-stock
 
 - `OrderCompleted` of a cash order carries its lines, what was paid for goods and what was undone before.
 - `UndoDecided` says when a cash order was completed, so that an undo after it can be dated on the sale.
+- `OrderCompleted` also says when the order was placed: clicks, experiments and the consent of the buyer are judged by that time.
 - `analytics` writes the sale of a cash order on the day it is completed, less what was undone before, and corrects it with every later undo.
 
 ## Capabilities
@@ -17,12 +18,15 @@ initiative: warehouse-stock
 None.
 
 ### Modified Capabilities
-- `order-facts`: cash orders are sales, and their undos correct them.
+- `order-facts`: cash orders are sales, and their undos correct them; the time of the order is kept beside that of the sale.
+- `recsys-online-evaluation`, `analytics-experiment-reports`: a cash order is credited by its placement.
+- `feature-materialization`, `recommendations`: `user_activity@v4`; the consent cut uses the placement.
+- `ops-cockpit`: what a sale is.
 
 ## Impact
 
 `contracts/platform/order/v1`, `contexts/ordering/order` (no migration), `contexts/analytics/analytics`. It stands on the change `order-tells-the-stage` of step M5 of `plans/money-flows`, which rewrites the same function and the same block of the spec.
-The reports, the forecast, the feature store and the recommendations read `order_facts` and get the cash sales without a change of their own.
+`contexts/ai/featurestore` and `contexts/ai/recsys` (the version of one view). The other reports and the forecast get the cash sales without a change of their own.
 
 ## Non-goals
 
@@ -30,7 +34,7 @@ The reports, the forecast, the feature store and the recommendations read `order
 - The GA4 relay. It keeps sending online purchases only.
 - The sold count of a listing. It counts cash orders at completion already.
 - The time of delivery as the day of the sale. The owner chose the completion.
-- A change of the attribution window. A cash order is completed days after the click, so it is credited to a recommendation or a search only within the present window.
+- A change of the attribution window. A cash order appears in the reports of recommendations and search only when it is completed.
 
 ## Non-functional requirements
 

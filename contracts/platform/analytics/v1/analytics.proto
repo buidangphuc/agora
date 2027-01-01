@@ -28,12 +28,13 @@ service AnalyticsQueryService {
   // the others, then the lowest stock. A unit is in the report from the first stock that
   // the warehouse reads for it. Access as for GetSellerFunnel.
   rpc GetStockReport(GetStockReportRequest) returns (GetStockReportResponse);
-  // Platform-wide paid-order count and GMV over a trailing window, from order_facts,
+  // Platform-wide count and GMV of the sales over a trailing window, from order_facts
+  // (paid online in it, or a cash order completed in it),
   // net of cancelled and refunded sales.
   // Admin-only (permission `insight.view`): it spans every seller, unlike the
   // seller-scoped RPCs above.
   rpc GetPlatformOrderSummary(GetPlatformOrderSummaryRequest) returns (GetPlatformOrderSummaryResponse);
-  // Latest paid orders across the platform, newest first, from order_facts,
+  // Latest sales across the platform, newest first, from order_facts,
   // net of cancelled and refunded sales. Admin-only (permission `insight.view`);
   // carries no buyer PII.
   rpc ListRecentOrders(ListRecentOrdersRequest) returns (ListRecentOrdersResponse);
@@ -258,7 +259,8 @@ message ExperimentVariantRow {
 
 message GetExperimentReadoutResponse {
   repeated ExperimentVariantRow variants = 1;
-  // Conversion window: a paid order within 7 days after the first exposure.
+  // Conversion window: an order within 7 days after the first exposure, by the payment of
+  // an online order and the placement of a completed cash order.
   uint32 window_days = 2;
 }
 
@@ -307,7 +309,7 @@ message GetPlatformOrderSummaryRequest {
 }
 
 message GetPlatformOrderSummaryResponse {
-  int64 order_count = 1;   // distinct paid orders in the window
+  int64 order_count = 1;   // distinct sales in the window
   int64 gmv = 2;           // SUM(quantity * unit_price), minor units
 }
 

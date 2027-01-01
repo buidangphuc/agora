@@ -1414,6 +1414,7 @@ message OrderCompleted {
   int64 goods_paid = 13;                 // as in UndoDecided
   int64 goods_undone = 14;               // by the undos before the completion
   bool goods_closed = 15;                // an undo before the completion closed the goods
+  google.protobuf.Timestamp placed_at = 16; // when the buyer placed the order
 }
 
 // OrderReturnsClosed is emitted once per order (via the outbox, to order.events) by the
