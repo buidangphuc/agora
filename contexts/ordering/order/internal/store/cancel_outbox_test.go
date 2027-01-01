@@ -130,6 +130,7 @@ func runCancelledOutboxContract(t *testing.T, repo store.OrderRepository, rows c
 		if _, err := repo.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusCancelled, fromPendingPaid, ""); !errors.Is(err, store.ErrStatusConflict) {
 			t.Fatalf("a shipped order cannot be cancelled: %v", err)
 		}
+		deliver(t, repo, o.ID)
 		if _, err := repo.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusCompleted, []store.OrderStatus{store.OrderStatusShipped}, ""); err != nil {
 			t.Fatal(err)
 		}

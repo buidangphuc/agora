@@ -234,6 +234,7 @@ func TestOrderService_ReturnRequest(t *testing.T) {
 				BuyerID:     "buyer_1",
 				SellerID:    "seller_1",
 				TotalAmount: 500000,
+				DeliveredAt: &paidAt,
 				Status:      store.OrderStatusCompleted,
 				PaidAt:      &paidAt,
 			},
@@ -242,6 +243,7 @@ func TestOrderService_ReturnRequest(t *testing.T) {
 				BuyerID:     "buyer_1",
 				SellerID:    "seller_1",
 				TotalAmount: 500000,
+				DeliveredAt: &paidAt,
 				Status:      store.OrderStatusCompleted,
 			},
 			"ord_pending": {

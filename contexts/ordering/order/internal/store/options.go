@@ -21,11 +21,12 @@ type StatusSettings struct {
 	CancelReason int32
 	CompletedBy  int32
 	CancelBearer orderv1.UndoBearer
+	ParcelCode   string
 }
 
 func ResolveStatusOptions(opts ...StatusOption) StatusSettings {
 	c := newStatusConfig(opts)
-	return StatusSettings{CancelReason: c.cancelReason, CompletedBy: c.completedBy, CancelBearer: c.cancelBearer}
+	return StatusSettings{CancelReason: c.cancelReason, CompletedBy: c.completedBy, CancelBearer: c.cancelBearer, ParcelCode: c.parcelCode}
 }
 
 func ResolveReturnAutoApproveAfter(opts ...ReturnRepoOption) time.Duration {

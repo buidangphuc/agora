@@ -339,7 +339,7 @@ func TestUpdateOrderStatusAdminInvalidTransitionAfterAudit(t *testing.T) {
 	w := &fakeAudit{}
 	r := newOrderRig(t, w)
 	_, err := r.h.UpdateOrderStatus(adminUser(), &orderv1.UpdateOrderStatusRequest{Id: "ord_p", Status: orderv1.OrderStatus_ORDER_STATUS_COMPLETED})
-	wantCode(t, err, codes.FailedPrecondition)
+	wantCode(t, err, codes.PermissionDenied)
 	if w.n() != 1 {
 		t.Fatalf("audit calls = %d, want 1", w.n())
 	}

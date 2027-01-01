@@ -64,10 +64,23 @@ func (s appSeed) order(t *testing.T, qty int32, path ...store.OrderStatus) store
 	}
 	from := store.OrderStatusPending
 	for _, to := range path {
-		if o, err = s.orders.UpdateOrderStatusFrom(ctx, o.ID, to, []store.OrderStatus{from}, ""); err != nil {
+		code := ""
+		if to == store.OrderStatusShipped {
+			code = "TRK-" + o.ID
+		}
+		if o, err = s.orders.UpdateOrderStatusFrom(ctx, o.ID, to, []store.OrderStatus{from}, code); err != nil {
 			t.Fatalf("move to %v: %v", to, err)
 		}
 		from = to
+	}
+	return o
+}
+
+func (s appSeed) deliveredOrder(t *testing.T, qty int32, path ...store.OrderStatus) store.Order {
+	t.Helper()
+	o := s.order(t, qty, path...)
+	if marked, err := s.orders.MarkDelivered(context.Background(), o.ID, o.TrackingNumber, time.Now()); err != nil || !marked {
+		t.Fatalf("deliver order %s: %v, %v", o.ID, marked, err)
 	}
 	return o
 }
@@ -153,7 +166,7 @@ func TestRunRefundingAReturnPublishesTheReducedSoldCount(t *testing.T) {
 
 func TestRunSweepApprovesAReturnLeftUnansweredPastTheWindow(t *testing.T) {
 	seed := newAppSeed(t)
-	o := seed.order(t, 1, store.OrderStatusPaid, store.OrderStatusShipped)
+	o := seed.deliveredOrder(t, 1, store.OrderStatusPaid, store.OrderStatusShipped)
 	r := startSweeping(t, seed.url, func(s *config.Settings) { s.Lifecycle.ReturnAutoApproveAfter = "1s" })
 	client := orderv1.NewOrderServiceClient(r.conn)
 
@@ -171,7 +184,7 @@ func TestRunSweepApprovesAReturnLeftUnansweredPastTheWindow(t *testing.T) {
 
 func TestRunSweepRefundsAnApprovedReturnLeftPastTheDeadline(t *testing.T) {
 	seed := newAppSeed(t)
-	o := seed.order(t, 1, store.OrderStatusPaid, store.OrderStatusShipped)
+	o := seed.deliveredOrder(t, 1, store.OrderStatusPaid, store.OrderStatusShipped)
 	r := startSweeping(t, seed.url, func(s *config.Settings) { s.Lifecycle.ReturnAutoRefundAfter = "1s" })
 	client := orderv1.NewOrderServiceClient(r.conn)
 

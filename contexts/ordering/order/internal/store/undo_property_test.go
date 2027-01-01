@@ -30,7 +30,11 @@ func TestAnySeriesOfUndosKeepsTheCaps(t *testing.T) {
 		var open []string
 		var cancelled bool
 		if !paid && rapid.Bool().Draw(rt, "completed") {
-			if _, err := r.orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusCompleted, fromPending, ""); err != nil {
+			if _, err := r.orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, fromPending, "TRK-"+o.ID); err != nil {
+				rt.Fatal(err)
+			}
+			deliver(rt, r.orders, o.ID)
+			if _, err := r.orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusCompleted, []store.OrderStatus{store.OrderStatusShipped}, ""); err != nil {
 				rt.Fatal(err)
 			}
 		}
@@ -70,7 +74,11 @@ func TestAnySeriesOfUndosKeepsTheCaps(t *testing.T) {
 				} else {
 					_, err = refundReturn(ctx, r.returns, id)
 				}
-				if cancelled && !rejected {
+				if cancelled && rejected {
+					if !errors.Is(err, store.ErrReturnStatusConflict) {
+						rt.Fatalf("reject of a closed claim = %v", err)
+					}
+				} else if cancelled {
 					if !errors.Is(err, store.ErrOrderCancelled) {
 						rt.Fatalf("refund on a cancelled order = %v", err)
 					}

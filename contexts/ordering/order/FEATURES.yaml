@@ -1469,12 +1469,28 @@ features:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder]
     acceptance:
       - "When the seller calls `UpdateOrderStatus` to `Completed` on their `Paid` order"
-      - "Then the call fails with `failed_precondition` and the order is still `Paid`"
+      - "Then the call fails with `permission_denied` and the order is still `Paid`"
     tags: [order]
     status: not-testable
     tests:
       unit:
-        - "contexts/ordering/order/internal/order/transitions_test.go::TestUpdateOrderStatus_EveryPairForTheSeller"
+        - "contexts/ordering/order/internal/rpc/order_admin_audit_test.go::TestUpdateOrderStatusAdminInvalidTransitionAfterAudit"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.follows-parcel-a-seller-cannot-complete
+    title: "Order follows parcel: A seller cannot complete an order"
+    persona: seller
+    priority: P1
+    summary: "Order follows parcel: A seller cannot complete an order (change order-follows-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the seller of a delivered `Shipped` order calls `UpdateOrderStatus` to `Completed`"
+      - "Then the call fails with `permission_denied` and the order is still `Shipped`"
+    tags: [order]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/parcel_test.go::TestSellerAndStaffCannotComplete"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.oic-lifecycle-the-seller-ships-a-paid-order
     title: "The seller ships a paid order"
@@ -1490,12 +1506,12 @@ features:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder]
     acceptance:
       - "When the seller calls `UpdateOrderStatus` to `Shipped` on their `Paid` order"
-      - "Then the order is `Shipped`"
+      - "Then the order is `Shipped`, one `OrderShipped` row exists and a later `CreateShipment` is refused"
     tags: [order]
     status: not-testable
     tests:
       unit:
-        - "contexts/ordering/order/internal/rpc/order_test.go::TestOrderHandler_UpdateOrderStatus_Authz"
+        - "contexts/ordering/order/internal/order/shipment_guard_test.go::TestCreateShipmentAfterUpdateOrderStatusShippedRefused"
       integration:
         - "contexts/ordering/order/internal/store/status_cas_test.go::TestUpdateOrderStatusShippedWritesOutboxRowNoShipment_Postgres"
     notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -1897,13 +1913,109 @@ features:
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder]
     acceptance:
-      - "When the admin calls `ForceFailSaga` on a buyer's `Shipped` order"
+      - "When the admin calls `ForceFailSaga` on a buyer's `Shipped` order handed over less than 14 days ago, or delivered"
       - "Then the call fails with `failed_precondition` and the order is still `Shipped`"
     tags: [order]
     status: not-testable
     tests:
       unit:
         - "contexts/ordering/order/internal/rpc/saga_view_test.go::TestForceFailSaga_ShippedOrderRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.follows-parcel-staff-cancel-a-hand-over-that-hangs
+    title: "Order follows parcel: Staff cancel a hand-over that hangs"
+    persona: admin
+    priority: P1
+    summary: "Order follows parcel: Staff cancel a hand-over that hangs (change order-follows-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When staff force cancel an order that was handed over 15 days ago without a delivery"
+      - "Then the audit row is written first and the order is `Cancelled` by the actor STAFF with its stock back"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/parcel_test.go::TestStaffCancelAnOrderThatHangs"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.follows-parcel-a-refused-cash-parcel-ends-the-order
+    title: "Order follows parcel: Three failed attempts end a cash order and bring the stock back"
+    persona: buyer
+    priority: P1
+    summary: "Order follows parcel: Three failed attempts end a cash order and bring the stock back (change order-follows-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the parcel of a shipped cash order with xu, a voucher and a flash unit comes back"
+      - "Then the order is `Cancelled`, one undo of the actor DELIVERY moves no money, the xu, voucher, flash unit and stock come back and no `OrderCompleted` is written"
+    tags: [order]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/parcel_test.go::TestARefusedCashParcelEndsTheOrder"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.follows-parcel-a-returned-paid-parcel
+    title: "Order follows parcel: A returned paid parcel gives the rest back"
+    persona: buyer
+    priority: P1
+    summary: "Order follows parcel: A returned paid parcel gives the rest back (change order-follows-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the parcel of a paid order comes back, with and without an earlier goodwill refund"
+      - "Then all undos of the order add up to what was paid"
+    tags: [order]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/parcel_test.go::TestAReturnedPaidParcelGivesTheRestBack"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.follows-parcel-a-parcel-ends-only-its-own-order
+    title: "Order follows parcel: A parcel ends only its own order"
+    persona: buyer
+    priority: P1
+    summary: "Order follows parcel: A parcel ends only its own order (change order-follows-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a parcel names a wrong or an empty code, another reason, an unknown order or a delivered one"
+      - "Then nothing is cancelled"
+    tags: [order]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/parcel_test.go::TestAParcelEndsOnlyItsOwnOrder"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.follows-parcel-lost-goods-are-written-off
+    title: "Order follows parcel: Lost goods are written off"
+    persona: buyer
+    priority: P1
+    summary: "Order follows parcel: Lost goods are written off (change order-follows-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the parcel of a paid order is lost or damaged and the sweeps run"
+      - "Then the reservations are written off, no stock is released and the one undo is borne by Agora"
+    tags: [order]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/parcel_test.go::TestALostParcelIsWrittenOff"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.follows-parcel-only-a-shipped-order-is-borne-by-agora
+    title: "Order follows parcel: Only a shipped order is borne by Agora"
+    persona: buyer
+    priority: P1
+    summary: "Order follows parcel: Only a shipped order is borne by Agora (change order-follows-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a `Pending` or a `Paid` order is ended as lost"
+      - "Then the call is refused and no undo is written"
+    tags: [order]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/parcel_test.go::TestOnlyAShippedOrderIsBorneByAgora"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   # ---- port-order-inventory-correctness / order-upstream-principals (written from the spec; planned until the code lands).
@@ -2493,7 +2605,7 @@ features:
       - "Order audit: Invalid transition by an admin keeps the audit row"
     tags: [security, audit, unit]
     status: not-testable
-    notes: "VERIFIED BY order internal/rpc TestUpdateOrderStatusAdminInvalidTransitionAfterAudit. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY order internal/rpc TestUpdateOrderStatusAdminInvalidTransitionAfterAudit. The call is `PermissionDenied`. Not producible end to end through the gateway (unit level)."
   - id: order.oaa-admin-approves-a-return
     title: "Order audit: Admin approves a return"
     persona: admin
@@ -4665,6 +4777,22 @@ features:
       integration:
         - "contexts/ordering/order/internal/order/confirm_receipt_test.go::TestConfirmReceipt_BuyerConfirmsShippedOrder"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.follows-parcel-receipt-needs-a-delivery
+    title: "Order receipt: An order that is not delivered cannot be confirmed"
+    persona: buyer
+    priority: P1
+    summary: "Order receipt: An order that is not delivered cannot be confirmed (change order-follows-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the buyer calls `ConfirmReceipt` before and after the delivery"
+      - "Then the first call is refused as not delivered and the second completes the order"
+    tags: [order]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/parcel_test.go::TestReceiptNeedsADelivery"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.receipt-another-user-cannot-confirm-receipt
     title: "Order receipt: Another user cannot confirm receipt"
@@ -4756,7 +4884,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.receipt-shipping-stamps-the-auto-complete-deadline
-    title: "Order receipt: Shipping stamps the auto-complete deadline"
+    title: "Order receipt: The delivery stamps the auto-complete deadline"
     persona: buyer
     priority: P1
     summary: "End-to-end scenario of change order-receipt-completion (initiative q10-order-lifecycle)."
@@ -4768,7 +4896,7 @@ features:
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.DecideReturn]
     acceptance:
-      - "Order receipt: Shipping stamps the auto-complete deadline"
+      - "Order receipt: The delivery stamps the auto-complete deadline"
     tags: [buyer, order, lifecycle]
     status: not-testable
     tests:
@@ -4797,6 +4925,22 @@ features:
         - "contexts/ordering/order/internal/order/sweep_receipt_test.go::TestSweepCompletesUnconfirmedShippedOrder"
         - "contexts/ordering/order/internal/order/sweep_receipt_test.go::TestSweepAutoCompleteIdempotent"
         - "contexts/ordering/order/internal/app/auto_complete_window_test.go::TestRunSweepCompletesAShippedOrderLeftPastTheConfiguredWindow"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.follows-parcel-completes-by-the-timer
+    title: "Order follows parcel: A delivered order shows its delivery and completes by the timer"
+    persona: buyer
+    priority: P1
+    summary: "Order follows parcel: A delivered order shows its delivery and completes by the timer (change order-follows-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the sweep runs while a shipped order is on the road, then after its delivery inside and past the window"
+      - "Then the order stays `Shipped` on the road and inside the window, and reads `Completed` past it"
+    tags: [order]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/parcel_test.go::TestAnOrderOnTheRoadNeverCompletes"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.receipt-a-shipped-order-inside-its-window-is-not-completed
@@ -4862,14 +5006,14 @@ features:
     notes: "VERIFIED BY order `internal/order` `TestSweepCompletesCODOrderWithApprovedReturn`. Not producible end to end through the gateway (unit level)."
 
   - id: order.receipt-seller-completion-clears-the-auto-complete-deadline
-    title: "Order receipt: Seller completion clears the auto-complete deadline"
+    title: "Order receipt: Completion clears the auto-complete deadline"
     persona: buyer
     priority: P2
     summary: "Unit-verified scenario of change order-receipt-completion."
     entry_route: /
     services: [order]
     acceptance:
-      - "Order receipt: Seller completion clears the auto-complete deadline"
+      - "Order receipt: Completion clears the auto-complete deadline"
     tags: [buyer, order, unit]
     status: not-testable
     notes: "VERIFIED BY order `internal/store` `TestCompletionClearsAutoCompleteAt`. Not producible end to end through the gateway (unit level)."
@@ -4952,7 +5096,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.receipt-seller-completion-still-works-and-emits-ordercompleted
-    title: "Order receipt: Seller completion still works and emits OrderCompleted"
+    title: "Order receipt: A seller completion is refused and emits nothing"
     persona: buyer
     priority: P1
     summary: "End-to-end scenario of change order-receipt-completion (initiative q10-order-lifecycle)."
@@ -4964,7 +5108,7 @@ features:
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.DecideReturn]
     acceptance:
-      - "Order receipt: Seller completion still works and emits OrderCompleted"
+      - "Order receipt: A seller completion is refused and emits nothing"
     tags: [buyer, order, lifecycle]
     status: not-testable
     tests:
@@ -5059,6 +5203,22 @@ features:
     tests:
       integration:
         - "contexts/ordering/order/internal/order/return_window_test.go::TestCreateReturnOnShippedOrderAcceptedAndAnnounced"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.follows-parcel-a-return-needs-a-delivery
+    title: "Order receipt: A return needs a delivery"
+    persona: buyer
+    priority: P1
+    summary: "Order receipt: A return needs a delivery (change order-follows-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the buyer asks for a return of a shipped order before its delivery, then after it"
+      - "Then the first request is refused as not delivered and the second is accepted"
+    tags: [order]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/parcel_test.go::TestAReturnNeedsADelivery"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.receipt-return-inside-the-window-after-completion-is-accepted
@@ -11157,19 +11317,6 @@ features:
     status: automated
     covered_by: "order/fulfilment_integrity.feature::Fulfilment: The buyer confirming a COD order commits its voucher"
     notes: "VERIFIED BY order `internal/order` `TestConfirmReceiptCommitsCODVouchers`."
-  - id: order.ofi-the-seller-completing-a-cod-order-commits-its-vo
-    title: "Fulfilment: The seller completing a COD order commits its voucher"
-    persona: seller
-    priority: P1
-    summary: "Unit-verified scenario of change order-fulfilment-integrity."
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "When the seller calls `UpdateOrderStatus` to `Completed` on a `Shipped` COD order that holds a shop voucher"
-      - "Then `CommitReservation` is called once with the order id"
-    tags: [order, unit]
-    status: not-testable
-    notes: "VERIFIED BY order `internal/order` `TestSellerCompletionCommitsCODVoucher`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
   - id: order.ofi-the-auto-complete-sweep-commits-a-cod-order-s-vo
     title: "Fulfilment: The auto-complete sweep commits a COD order's voucher"
     persona: buyer
@@ -13803,12 +13950,28 @@ features:
     services: [order]
     acceptance:
       - "When an order with a PENDING and an APPROVED return is CANCELLED, and the seller and staff approve the first, refund the second and reject both"
-      - "Then approving and refunding fail with `RETURN_STATUS_NOT_ALLOWED`, no undo is written, and the rejections succeed"
+      - "Then approving, refunding and rejecting fail with `RETURN_STATUS_NOT_ALLOWED` and no undo is written for a claim"
     tags: [order-reads-answers]
     status: not-testable
     tests:
       integration:
         - "contexts/ordering/order/internal/store/cancelled_order_test.go::TestACancelledOrderTakesNoMoreReturns"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.follows-parcel-a-cancel-closes-the-open-claims
+    title: "Undo record: A cancel closes the open claims"
+    persona: buyer
+    priority: P1
+    summary: "Undo record: A cancel closes the open claims (change order-follows-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When an order with a pending, an approved, a rejected and a decided claim is cancelled"
+      - "Then the two open claims read CLOSED with one `ReturnChanged` each before the undo and nothing changes them afterwards"
+    tags: [order]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/claims_closed_test.go::TestACancelClosesTheOpenClaims"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.undo-record.undo-record-a-cancel-and-a-decision-at-once
@@ -14365,7 +14528,7 @@ features:
     entry_route: "/"
     services: [order]
     acceptance:
-      - "When a refund is asked for an unpaid online order, a cash order that is placed or shipped, and a cancelled order that was paid"
+      - "When a refund is asked for an unpaid online order, a cash order that is placed or on the road, and a cancelled order that was paid"
       - "Then each fails with `ORDER_NOT_REFUNDABLE` and writes nothing"
     tags: [goodwill-refund]
     status: not-testable
@@ -14373,6 +14536,22 @@ features:
       integration:
         - "contexts/ordering/order/internal/store/goodwill_test.go::TestAGoodwillRefundNeedsAPaidOrder"
     notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
+  - id: order.follows-parcel-a-cash-order-is-refundable-once-delivered
+    title: "Goodwill: A cash order is refundable once delivered"
+    persona: seller
+    priority: P1
+    summary: "Goodwill: A cash order is refundable once delivered (change order-follows-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a shipped and a completed cash order, each with and without a delivery, get a refund"
+      - "Then only the delivered ones are accepted"
+    tags: [order]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/parcel_test.go::TestACashGoodwillNeedsADelivery"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.goodwill-refunds.goodwill-refunds-and-returns-at-once-keep-the-caps
     title: "Goodwill: Refunds and returns at once keep the caps"

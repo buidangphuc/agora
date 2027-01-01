@@ -32,7 +32,11 @@ func (s *OrderService) CancelOrder(ctx context.Context, id string) (CancelResult
 // CancelOrderWithReason is CancelOrder storing reason on the claimed row (and so on
 // the OrderCancelled fact).
 func (s *OrderService) CancelOrderWithReason(ctx context.Context, id string, reason orderv1.CancelReason) (CancelResult, error) {
-	claimed, err := s.claimCancel(ctx, id, reason)
+	return s.cancel(ctx, id, reason)
+}
+
+func (s *OrderService) cancel(ctx context.Context, id string, reason orderv1.CancelReason, opts ...store.StatusOption) (CancelResult, error) {
+	claimed, err := s.claimCancel(ctx, id, reason, opts...)
 	if err != nil {
 		return CancelResult{}, err
 	}
@@ -44,7 +48,10 @@ func (s *OrderService) CancelOrderWithReason(ctx context.Context, id string, rea
 	bg, cancel := context.WithTimeout(context.WithoutCancel(ctx), s.releaseCfg.inlineTimeout)
 	defer cancel()
 
-	pending := s.returnStock(bg, claimed)
+	var pending bool
+	if !store.GoodsAreGone(reason) {
+		pending = s.returnStock(bg, claimed)
+	}
 	_ = s.settleVoucher(bg, claimed)
 	if u := claimed.CancelUndo; u != nil && u.XuOwed {
 		_ = s.returnXu(bg, *u)
@@ -55,16 +62,24 @@ func (s *OrderService) CancelOrderWithReason(ctx context.Context, id string, rea
 	return CancelResult{Order: claimed, ReleasePending: pending}, nil
 }
 
-func (s *OrderService) claimCancel(ctx context.Context, id string, reason orderv1.CancelReason) (store.Order, error) {
+func (s *OrderService) claimCancel(ctx context.Context, id string, reason orderv1.CancelReason, opts ...store.StatusOption) (store.Order, error) {
 	from := cancelFrom
 	switch reason {
 	case orderv1.CancelReason_CANCEL_REASON_PAYMENT_EXPIRED:
 		from = systemCancelFrom
 	case orderv1.CancelReason_CANCEL_REASON_SELLER_UNAVAILABLE:
 		from = enforcementCancelFrom
+	case orderv1.CancelReason_CANCEL_REASON_ADMIN_FORCE_FAIL:
+		from = staffCancelFrom
+	}
+	if isParcelReason(reason) {
+		from = deliveryCancelFrom
+	}
+	if store.GoodsAreGone(reason) {
+		opts = append(opts, store.WithCancelBearer(orderv1.UndoBearer_UNDO_BEARER_AGORA))
 	}
 	claimed, err := s.orderRepo.UpdateOrderStatusFrom(ctx, id, store.OrderStatusCancelled, from, "",
-		store.WithCancelReason(int32(reason)))
+		append(opts, store.WithCancelReason(int32(reason)))...)
 	if err != nil {
 		if errors.Is(err, store.ErrStatusConflict) {
 			msg := "order is not in a cancellable status"

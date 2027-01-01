@@ -41,7 +41,7 @@ func (r *askRig) placed(status store.OrderStatus, paid bool) store.Order {
 	if err != nil {
 		r.t.Fatal(err)
 	}
-	if _, err := r.outbox.pool.Exec(r.t.Context(), `UPDATE orders SET status = $2, paid_at = CASE WHEN $3 THEN now() END WHERE id = $1`,
+	if _, err := r.outbox.pool.Exec(r.t.Context(), `UPDATE orders SET status = $2, paid_at = CASE WHEN $3 THEN now() END, delivered_at = CASE WHEN $2 = 4 THEN now() END WHERE id = $1`,
 		o.ID, int32(status), paid); err != nil {
 		r.t.Fatal(err)
 	}

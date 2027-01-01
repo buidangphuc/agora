@@ -214,7 +214,7 @@ func TestADecisionWaitsForItsAnswerFromTheStart(t *testing.T) {
 func (r *undoRig) cashRefundByAgora() (store.Order, store.Undo) {
 	r.t.Helper()
 	o := r.order(false, func(o *store.Order) { o.XuAmount, o.DiscountAmount, o.PlatformDiscountAmount = 0, 0, 0 })
-	mustExec(r.t, r.pool, `UPDATE orders SET status = $2 WHERE id = $1`, o.ID, int32(store.OrderStatusCompleted))
+	mustExec(r.t, r.pool, `UPDATE orders SET status = $2, delivered_at = now() WHERE id = $1`, o.ID, int32(store.OrderStatusCompleted))
 	u, err := r.returns.RefundGoodwill(r.t.Context(), o.ID, orderv1.UndoActor_UNDO_ACTOR_STAFF,
 		store.Goodwill{RefundID: uid("g"), Goods: 10000, Note: "late", BorneBy: orderv1.UndoBearer_UNDO_BEARER_AGORA}, time.Now())
 	if err != nil {

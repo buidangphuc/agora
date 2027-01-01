@@ -53,12 +53,14 @@ func newReturnOrder(ctx context.Context, t *testing.T, f returnFixture, total in
 	if o, err = f.orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusPaid, fromPending, ""); err != nil {
 		t.Fatal(err)
 	}
-	return shipped(ctx, t, f.orders, o)
+	o = shipped(ctx, t, f.orders, o)
+	deliver(t, f.orders, o.ID)
+	return o
 }
 
 func shipped(ctx context.Context, t *testing.T, orders store.OrderRepository, o store.Order) store.Order {
 	t.Helper()
-	o, err := orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, fromPendingPaid, "")
+	o, err := orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, fromPendingPaid, "TRK-"+o.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,14 +69,15 @@ func shipped(ctx context.Context, t *testing.T, orders store.OrderRepository, o 
 
 func requestOnShipped(ctx context.Context, pool *pgxpool.Pool, returns store.ReturnRepository, ret store.OrderReturn, _ int64) (store.OrderReturn, error) {
 	var was int32
-	if err := pool.QueryRow(ctx, `SELECT status FROM orders WHERE id = $1`, ret.OrderID).Scan(&was); err != nil {
+	var delivered *time.Time
+	if err := pool.QueryRow(ctx, `SELECT status, delivered_at FROM orders WHERE id = $1`, ret.OrderID).Scan(&was, &delivered); err != nil {
 		return store.OrderReturn{}, err
 	}
-	if _, err := pool.Exec(ctx, `UPDATE orders SET status = 3 WHERE id = $1`, ret.OrderID); err != nil {
+	if _, err := pool.Exec(ctx, `UPDATE orders SET status = 3, delivered_at = now() WHERE id = $1`, ret.OrderID); err != nil {
 		return store.OrderReturn{}, err
 	}
 	created, err := returns.CreateReturnCapped(ctx, ret, time.Now())
-	if _, rerr := pool.Exec(ctx, `UPDATE orders SET status = $2 WHERE id = $1`, ret.OrderID, was); rerr != nil {
+	if _, rerr := pool.Exec(ctx, `UPDATE orders SET status = $2, delivered_at = $3 WHERE id = $1`, ret.OrderID, was, delivered); rerr != nil {
 		return store.OrderReturn{}, rerr
 	}
 	return created, err

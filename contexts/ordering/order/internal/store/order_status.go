@@ -18,6 +18,7 @@ type StatusOption func(*statusConfig)
 type statusConfig struct {
 	cancelReason, completedBy int32
 	cancelBearer              orderv1.UndoBearer
+	parcelCode                string
 }
 
 // WithCompletedBy records who completed the order (an orderv1.CompletedBy) when the
@@ -36,6 +37,10 @@ func WithCancelReason(reason int32) StatusOption {
 // Cancelled; without it the seller does.
 func WithCancelBearer(b orderv1.UndoBearer) StatusOption {
 	return func(c *statusConfig) { c.cancelBearer = b }
+}
+
+func WithParcelCode(code string) StatusOption {
+	return func(c *statusConfig) { c.parcelCode = code }
 }
 
 func newStatusConfig(opts []StatusOption) statusConfig {
@@ -89,22 +94,26 @@ func (r *PostgresOrderRepository) updateStatusTx(ctx context.Context, tx pgx.Tx,
 			cancel_reason = CASE WHEN $2 = 5 THEN $5::int ELSE cancel_reason END,
 			ship_by = CASE WHEN $2 = 2 THEN now() + make_interval(secs => $6::float8) ELSE ship_by END,
 			shipped_at = CASE WHEN $2 = 3 THEN now() ELSE shipped_at END,
-			auto_complete_at = CASE WHEN $2 = 3 THEN now() + make_interval(secs => $7::float8)
-			                        WHEN $2 = 4 THEN NULL ELSE auto_complete_at END,
+			auto_complete_at = CASE WHEN $2 IN (3, 4) THEN NULL ELSE auto_complete_at END,
 			completed_at = CASE WHEN $2 = 4 THEN now() ELSE completed_at END,
-			return_window_ends_at = CASE WHEN $2 = 4 THEN now() + make_interval(secs => $8::float8) ELSE return_window_ends_at END,
+			return_window_ends_at = CASE WHEN $2 = 4 THEN now() + make_interval(secs => $7::float8) ELSE return_window_ends_at END,
 			voucher_settle_state = CASE
 				WHEN COALESCE(voucher_code, '') = '' AND COALESCE(platform_voucher_code, '') = '' THEN voucher_settle_state
 				WHEN $2 = 2 THEN 1
-				WHEN $2 = 4 AND payment_method IN ($9::int, 0) THEN 1
+				WHEN $2 = 4 AND payment_method IN ($8::int, 0) THEN 1
 				WHEN $2 = 5 THEN 2
 				ELSE voucher_settle_state END,
 			flash_release_owed = flash_release_owed OR ($2 = 5 AND flash_held IS DISTINCT FROM false)
 		WHERE id = $1 AND status = ANY($3)
-		  AND NOT ($2 = 3 AND status = 1 AND payment_method NOT IN ($9::int, 0))
+		  AND NOT ($2 = 3 AND status = 1 AND payment_method NOT IN ($8::int, 0))
+		  AND NOT ($2 = 4 AND delivered_at IS NULL)
+		  AND NOT ($2 = 5 AND status = 3 AND delivered_at IS NOT NULL)
+		  AND ($9::text = '' OR tracking_number = $9)
+		  AND NOT ($2 = 5 AND $5::int = 7 AND status = 3
+		           AND COALESCE(shipped_at, updated_at) >= now() - make_interval(secs => $10::float8))
 		RETURNING ` + orderColumns
 	var o Order
-	if err := scanOrder(tx.QueryRow(ctx, q, id, int32(to), statusInts(allowedFrom), trackingNumber, cfg.cancelReason, durSecs(r.shipByAfter), durSecs(r.autoCompleteAfter), durSecs(r.returnWindow), CodPaymentMethod), &o); err != nil {
+	if err := scanOrder(tx.QueryRow(ctx, q, id, int32(to), statusInts(allowedFrom), trackingNumber, cfg.cancelReason, durSecs(r.shipByAfter), durSecs(r.returnWindow), CodPaymentMethod, cfg.parcelCode, HangsAfter.Seconds()), &o); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) || errors.Is(err, sql.ErrNoRows) {
 			var exists bool
 			if qerr := r.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM orders WHERE id = $1)`, id).Scan(&exists); qerr != nil {
@@ -166,11 +175,19 @@ func (r *PostgresOrderRepository) writePaid(ctx context.Context, tx pgx.Tx, o Or
 func (r *PostgresOrderRepository) writeCancelled(ctx context.Context, tx pgx.Tx, o *Order, bearer orderv1.UndoBearer) error {
 	// Only the caller that won the claim reaches here, so an order is cancelled
 	// (and its undo and OrderCancelled fact written) at most once.
-	d, err := undoWriter{r.outbox, r.undoOutbox}.decideUndo(ctx, tx, *o, UndoAsk{Actor: cancelActor(o.CancelReason), BorneBy: bearer})
+	if err := r.closeClaims(ctx, tx, *o); err != nil {
+		return err
+	}
+	d, err := undoWriter{r.outbox, r.undoOutbox}.decideUndo(ctx, tx, *o, UndoAsk{Actor: CancelActor(o.CancelReason), BorneBy: bearer})
 	if err != nil {
 		return err
 	}
 	o.CancelUndo = &d.Undo
+	if GoodsAreGone(orderv1.CancelReason(o.CancelReason)) {
+		if err := writeOffStock(ctx, tx, o.ID); err != nil {
+			return err
+		}
+	}
 	if r.cancelledOutbox != nil {
 		row, err := r.cancelledOutbox(*o)
 		if err != nil {
@@ -186,7 +203,7 @@ func (r *PostgresOrderRepository) writeCancelled(ctx context.Context, tx pgx.Tx,
 	return reverseOrderSales(ctx, tx, r.outbox, r.listingSalesOutbox, o.ID)
 }
 
-func cancelActor(reason int32) orderv1.UndoActor {
+func CancelActor(reason int32) orderv1.UndoActor {
 	switch orderv1.CancelReason(reason) {
 	case orderv1.CancelReason_CANCEL_REASON_PAYMENT_EXPIRED:
 		return orderv1.UndoActor_UNDO_ACTOR_SYSTEM
@@ -194,6 +211,9 @@ func cancelActor(reason int32) orderv1.UndoActor {
 		return orderv1.UndoActor_UNDO_ACTOR_STAFF
 	case orderv1.CancelReason_CANCEL_REASON_SELLER_UNAVAILABLE:
 		return orderv1.UndoActor_UNDO_ACTOR_ENFORCEMENT
+	case orderv1.CancelReason_CANCEL_REASON_PARCEL_RETURNED, orderv1.CancelReason_CANCEL_REASON_PARCEL_LOST,
+		orderv1.CancelReason_CANCEL_REASON_PARCEL_DAMAGED, orderv1.CancelReason_CANCEL_REASON_PICKUP_FAILED:
+		return orderv1.UndoActor_UNDO_ACTOR_DELIVERY
 	}
 	return orderv1.UndoActor_UNDO_ACTOR_BUYER
 }

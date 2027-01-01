@@ -22,6 +22,7 @@ func TestAnOrderOfZeroCanBeReturnedForItsValue(t *testing.T) {
 	if _, err := e.orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, []store.OrderStatus{store.OrderStatusPaid}, "TRK-"+o.ID); err != nil {
 		t.Fatal(err)
 	}
+	deliver(t, e.orders, o.ID)
 	ret, err := e.svc.CreateReturnRequest(ctx, "buyer", o.ID, "damaged", 0, 0)
 	if err != nil || ret.RefundAmount != 100000 {
 		t.Fatalf("return = %d, %v, want 100000", ret.RefundAmount, err)

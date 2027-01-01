@@ -41,6 +41,7 @@ const (
 	ReturnStatusApproved      ReturnStatus = 2
 	ReturnStatusRejected      ReturnStatus = 3
 	ReturnStatusRefundDecided ReturnStatus = 6
+	ReturnStatusClosed        ReturnStatus = 7
 )
 
 const ReturnClaimWindow = 7 * 24 * time.Hour
@@ -162,18 +163,22 @@ func newReturnRepoConfig(opts []ReturnRepoOption) returnRepoConfig {
 	return c
 }
 
-func checkReturnable(status OrderStatus, windowEndsAt, closedAt *time.Time, now time.Time) error {
+func checkReturnable(status OrderStatus, windowEndsAt, closedAt, deliveredAt *time.Time, now time.Time) error {
 	switch {
 	case closedAt != nil:
 		return ErrReturnWindowClosed
-	case status == OrderStatusShipped:
-		return nil
-	case status != OrderStatusCompleted:
+	case status != OrderStatusShipped && status != OrderStatusCompleted:
 		return ErrOrderNotReturnable
-	case windowEndsAt != nil && !now.Before(*windowEndsAt):
+	case deliveredAt == nil:
+		return ErrOrderNotDelivered
+	case status == OrderStatusCompleted && windowEndsAt != nil && !now.Before(*windowEndsAt):
 		return ErrReturnWindowClosed
 	}
 	return nil
+}
+
+func CheckReturnable(o Order, now time.Time) error {
+	return checkReturnable(o.Status, o.ReturnWindowEndsAt, nil, o.DeliveredAt, now)
 }
 
 // ReturnRemainder applies the cap rule to the sum of the order's non-rejected
@@ -273,16 +278,16 @@ func (r *PostgresReturnRepository) CreateReturnCapped(ctx context.Context, ret O
 	// below always sees the returns committed before it.
 	var currency string
 	var status int32
-	var windowEndsAt, closedAt *time.Time
+	var windowEndsAt, closedAt, deliveredAt *time.Time
 	var goodsLeft, shippingLeft int64
-	if err := tx.QueryRow(ctx, `SELECT currency, status, return_window_ends_at, returns_closed_at, goods_paid - undone_goods, shipping_paid - undone_shipping
-		FROM orders WHERE id = $1 FOR UPDATE`, ret.OrderID).Scan(&currency, &status, &windowEndsAt, &closedAt, &goodsLeft, &shippingLeft); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT currency, status, return_window_ends_at, returns_closed_at, delivered_at, goods_paid - undone_goods, shipping_paid - undone_shipping
+		FROM orders WHERE id = $1 FOR UPDATE`, ret.OrderID).Scan(&currency, &status, &windowEndsAt, &closedAt, &deliveredAt, &goodsLeft, &shippingLeft); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return OrderReturn{}, ErrOrderNotFound
 		}
 		return OrderReturn{}, fmt.Errorf("lock order %q: %w", ret.OrderID, err)
 	}
-	if err := checkReturnable(OrderStatus(status), windowEndsAt, closedAt, now); err != nil {
+	if err := checkReturnable(OrderStatus(status), windowEndsAt, closedAt, deliveredAt, now); err != nil {
 		return OrderReturn{}, err
 	}
 	reservedGoods, reservedShipping, err := reservedAmounts(ctx, tx, ret.OrderID, "")

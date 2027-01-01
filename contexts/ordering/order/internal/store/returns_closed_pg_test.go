@@ -36,7 +36,7 @@ func completedOrder(t *testing.T, pool *pgxpool.Pool, orders *store.PostgresOrde
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(t.Context(), `UPDATE orders SET status = 4, paid_at = now(), return_window_ends_at = $2 WHERE id = $1`, o.ID, windowEnd); err != nil {
+	if _, err := pool.Exec(t.Context(), `UPDATE orders SET status = 4, paid_at = now(), delivered_at = now(), return_window_ends_at = $2 WHERE id = $1`, o.ID, windowEnd); err != nil {
 		t.Fatal(err)
 	}
 	return o.ID

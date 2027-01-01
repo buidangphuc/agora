@@ -80,7 +80,14 @@ func (r *banRig) placeWith(t *testing.T, o store.Order, path ...store.OrderStatu
 	}
 	from := store.OrderStatusPending
 	for _, to := range path {
-		if _, err := r.orders.UpdateOrderStatusFrom(ctx, saved.ID, to, []store.OrderStatus{from}, ""); err != nil {
+		code := ""
+		switch to {
+		case store.OrderStatusShipped:
+			code = "TRK-" + saved.ID
+		case store.OrderStatusCompleted:
+			deliver(t, r.orders, saved.ID)
+		}
+		if _, err := r.orders.UpdateOrderStatusFrom(ctx, saved.ID, to, []store.OrderStatus{from}, code); err != nil {
 			t.Fatal(err)
 		}
 		from = to

@@ -84,12 +84,12 @@ func TestRunRaisesASellerFlagAtTheFifthCashSettlementAndAnAdminDismissesIt(t *te
 	}
 
 	for range 4 {
-		settleCashReturn(t, client, seed.order(t, 1, store.OrderStatusShipped).ID)
+		settleCashReturn(t, client, seed.deliveredOrder(t, 1, store.OrderStatusShipped).ID)
 	}
 	if got := openFlags(); len(got) != 0 {
 		t.Fatalf("flags after four settlements = %v, want none", got)
 	}
-	settleCashReturn(t, client, seed.order(t, 1, store.OrderStatusShipped).ID)
+	settleCashReturn(t, client, seed.deliveredOrder(t, 1, store.OrderStatusShipped).ID)
 	got := openFlags()
 	if len(got) != 1 || got[0].GetSellerId() != "s" || got[0].GetSettledCount() != 5 || len(got[0].GetSettledReturns()) != 5 {
 		t.Fatalf("flags after five settlements = %v, want one of the seller with its 5 returns", got)

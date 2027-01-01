@@ -75,9 +75,16 @@ func TestStatusChangeWritesItsFactsInOrder(t *testing.T) {
 			}
 			from := store.OrderStatusPending
 			for _, m := range tc.moves {
+				code := ""
+				if m.to == store.OrderStatusShipped {
+					code = "TRK-" + o.ID
+				}
+				if m.to == store.OrderStatusCompleted {
+					deliver(t, orders, o.ID)
+				}
 				step := func() (store.Order, error) {
 					facts = nil
-					return orders.UpdateOrderStatusFrom(t.Context(), o.ID, m.to, []store.OrderStatus{from}, "", store.WithCompletedBy(3))
+					return orders.UpdateOrderStatusFrom(t.Context(), o.ID, m.to, []store.OrderStatus{from}, code, store.WithCompletedBy(3))
 				}
 				for _, name := range m.facts {
 					want, ok := refusal[name]
