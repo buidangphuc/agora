@@ -2,18 +2,18 @@ Needs `seller-money-contract`. Runs beside the other lanes. Order of the merges:
 
 ## 1. Red first
 
-- [ ] 1.1 `store/adjustment_pg_test.go` `TestACorrectionIsOneBalancedBatch` and `TestACorrectionIsBookedOnce`. Red because nothing writes a correction (integration)
-- [ ] 1.2 `store/debt_writers_test.go` `TestEveryWriterOfASellerEntryLooksAtTheDebt`. Red because `inUndoTx` does not call `AfterEntries` (unit)
+- [x] 1.1 `store/adjustment_pg_test.go` `TestACorrectionIsOneBalancedBatch` and `TestACorrectionIsBookedOnce`. Red because nothing writes a correction (integration)
+- [x] 1.2 `store/debt_writers_test.go` `TestEveryWriterOfASellerEntryLooksAtTheDebt`. Red because `inUndoTx` does not call `AfterEntries` (unit)
 
 ## 2. Store
 
-- [ ] 2.1 `CreateAdjustment` in `store/adjustment.go` and its twin; 1.1 green on both stores
-- [ ] 2.2 Red then green: targets, missing bookings, what is settled, one correction for a batch and for an item, an item whose order was corrected since the last run, `order_zero` beside another open item, a repeat that names the settled items again, a balance that changed for each reason and the order of this check, a repayment above the debt and without one, an open payout before a write-off, a debt without a row, erased seller, races with two keys and a failed outbox write (`store/adjustment_pg_test.go`, integration); the pure parts, with `explainedBy` for every kind (`store/adjustment_test.go`, unit)
-- [ ] 2.3 Red then green: `AfterEntries` at the end of `inUndoTx` in both stores (`store/undo_debt_pg_test.go`, integration); the in-memory one calls `save()` and restores after a failed run. 1.2 green; `returnPayout` stands there as "comes with payout-states" until that change is merged, then the row gets its call. The count of `store/undo_statements_pg_test.go`, 14 on `main`, rises by the statements of `AfterEntries`
-- [ ] 2.4 Red then green: `ReleaseOrder` tells once, with the entries of the seller of the release only (`store/released_order_pg_test.go`, integration). `store/fake/released_order.go` keeps seller and time as change 1 stores them, and the first release wins; `TestTheTwinKeepsTheFirstRelease` stays green
-- [ ] 2.5 Red then green: lists, the debt of one seller, and the plans of the reads (`store/debts_pg_test.go`, `store/adjustment_pg_test.go`, integration)
+- [x] 2.1 `CreateAdjustment` in `store/adjustment.go` and its twin; 1.1 green on both stores
+- [x] 2.2 Red then green: targets, missing bookings, what is settled, one correction for a batch and for an item, an item whose order was corrected since the last run, `order_zero` beside another open item, a repeat that names the settled items again, a balance that changed for each reason and the order of this check, a repayment above the debt and without one, an open payout before a write-off, a debt without a row, erased seller, races with two keys and a failed outbox write (`store/adjustment_pg_test.go`, integration); the pure parts, with `explainedBy` for every kind (`store/adjustment_test.go`, unit)
+- [x] 2.3 Red then green: `AfterEntries` at the end of `inUndoTx` in both stores (`store/undo_debt_pg_test.go`, integration); the in-memory one calls `save()` and restores after a failed run. 1.2 green; `returnPayout` stands there as "comes with payout-states" until that change is merged, then the row gets its call. The count of `store/undo_statements_pg_test.go`, 14 on `main`, rises by the statements of `AfterEntries`
+- [x] 2.4 Red then green: `ReleaseOrder` tells once, with the entries of the seller of the release only (`store/released_order_pg_test.go`, integration). `store/fake/released_order.go` keeps seller and time as change 1 stores them, and the first release wins; `TestTheTwinKeepsTheFirstRelease` stays green
+- [x] 2.5 Red then green: lists, the debt of one seller, and the plans of the reads (`store/debts_pg_test.go`, `store/adjustment_pg_test.go`, integration)
 
-- [ ] 2.6 Red then green: `ListOpenItems` in both stores with the filters, the settled ones, a missing booking, `compare_again` with older texts and without an amount, an erased seller and `other_item_first` (`store/reconciliation_items_pg_test.go`, integration)
+- [x] 2.6 Red then green: `ListOpenItems` in both stores with the filters, the settled ones, a missing booking, `compare_again` with older texts and without an amount, an erased seller and `other_item_first` (`store/reconciliation_items_pg_test.go`, integration)
 
 ## 3. Service and RPC
 
