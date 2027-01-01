@@ -95,6 +95,12 @@ The forms for a return, a cancel and a goodwill refund and the confirmation of a
 - **THEN** the form stays open with the text of the reason, asks again what is left, and shows the new limit, for a return of which one of two units was claimed in another window "Còn trả được 1", and after a claim without goods in another window the choice of a return off; one call was made
 - **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestModal.test.tsx` `asks again when the call is refused`, `apps/admin/src/features/finance/GoodwillRefundForm.test.tsx` `asks again when the call is refused`
 
+#### Scenario: Undo forms: A claim worth nothing promises no money
+
+- **WHEN** staff open the confirmation of a claim with 0 money and 0 xu, online and in cash, and of a cash claim that gives only xu
+- **THEN** the first two say why no money comes back, and none of them names 0 in cash
+- **VERIFIED BY**: `apps/admin/src/features/undos/UndoWorkView.test.tsx` `says that a claim worth nothing gives no money`, `apps/admin/src/features/undos/UndoWorkView.test.tsx` `names only the xu when a cash order gives no money`
+
 #### Scenario: Return lines: The reason changes the amount
 
 - **WHEN** a buyer chooses all units as defective, then out of a change of mind, and then the kind without goods
@@ -165,3 +171,9 @@ The return form SHALL send one request key for one content, until the request is
 - **WHEN** the call ends with unavailable, a timeout and an exception, and then with a refusal
 - **THEN** the first three say that the result is not known and keep the form, the last shows the text of its reason
 - **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestModal.test.tsx` `no answer is not a failure`
+
+#### Scenario: Return lines: A cut connection may have arrived
+
+- **WHEN** the call that creates the claim fails with ABORTED, INTERNAL or CANCELLED
+- **THEN** the answer of the action says that the result is unknown, as after UNAVAILABLE
+- **VERIFIED BY**: `apps/buyer/src/features/order/returns.actions.test.ts` `does not know the result after`

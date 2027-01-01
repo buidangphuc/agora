@@ -7,7 +7,7 @@ with `ListOrderUndos` (`undo-screens`). Each SHALL show its reason, its amounts,
 actions that the answer allows: `Duyệt`, `Từ chối`, `Hoàn tiền`, `Đã trả` and `Nhập lại kho`, however the order was paid.
 
 `Từ chối` SHALL ask for one of the reasons of `ReturnRejectReason` before it can be sent. `Hoàn tiền` SHALL ask for a confirmation with the amounts of
-`QuoteUndo`, and the shipping fee when it is part of them. When the seller owes the money in cash, that confirmation SHALL name the cash, say that Agora does not transfer it, and name the xu and the voucher part that Agora takes from the wallet beside it. Once the refund is booked, the row SHALL say what the wallet paid, however the order was paid.
+`QuoteUndo`, and the shipping fee when it is part of them. When the seller owes the money in cash, that confirmation SHALL name the cash, say that Agora does not transfer it, and name the xu and the voucher part that Agora takes from the wallet beside it. When the claim gives neither money nor xu, that confirmation SHALL say why in the words of the card in place of the amount, and SHALL keep the sentence of the platform voucher when it is above 0. Once the refund is booked, the row SHALL say what the wallet paid, however the order was paid.
 
 The time at which the system decides SHALL be the deadline of the answer, shown in Vietnam time. The page SHALL compute no date of its own.
 
@@ -78,6 +78,18 @@ page SHALL show the error and the stage as the gateway reports it.
 - **WHEN** the seller chooses "Không có sản phẩm nào bán lại được" and confirms, and in another case the call is refused because he answered before
 - **THEN** the first sends 0 for every line, the second shows the text of GOODS_BACK_RECORDED and the row as the gateway reports it
 - **VERIFIED BY**: `apps/seller/src/features/seller/GoodsBackDialog.test.tsx` `sends nothing for sale and shows a refusal`
+
+#### Scenario: Goods back: A cut connection is not a refusal
+
+- **WHEN** `RecordGoodsBack` fails with a code that does not prove that nothing arrived, such as ABORTED, INTERNAL or CANCELLED
+- **THEN** the seller reads "Chưa nhận được kết quả. Vui lòng thử lại."
+- **VERIFIED BY**: `apps/seller/src/features/seller/returnActions.test.ts` `says what happened`
+
+#### Scenario: Return lines: A claim worth nothing promises the seller no money
+
+- **WHEN** the seller opens the confirmation of a claim with 0 money and 0 xu, online and in cash, with and without a platform voucher
+- **THEN** it says that vouchers paid the goods or that the value is in another refund, names no amount of 0, and keeps the voucher sentence when it is above 0
+- **VERIFIED BY**: `apps/seller/src/features/seller/SellerReturns.test.tsx` `says that a claim worth nothing gives no money`
 
 #### Scenario: Goods back: Every action of the seller has a button
 

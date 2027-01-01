@@ -25,6 +25,7 @@ None.
 - `ui-orders`: the fields of the return form.
 - `seller-return-refund-ui`: the goods that come back.
 - `goodwill-refunds`: a goodwill refund in cash is told by its own kind, now that buyers can claim without goods.
+- `dispute-cases-ui`: the confirmation of a ruling for the buyer names the other open claim that stops it.
 
 ## Impact
 
