@@ -8411,6 +8411,26 @@ features:
         - "apps/admin/src/app/admin/wallets/page.test.tsx::shows the debt with its cause"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: admin.admin-finance-lookup-ui.wallet-lookup-the-part-that-waits-for-a-ruling
+    title: "Wallet lookup: The part that waits for a ruling"
+    persona: admin
+    priority: P1
+    summary: "Wallet lookup: The part that waits for a ruling (change cash-debts)"
+    entry_route: /admin/wallets
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member opens the wallet of a seller with 144807 held, of which 75290 waits for a ruling, then one with 144807 held and nothing for a ruling, and last one whose balance fails"
+      - "Then the first says below the held money that 75290 of it waits for cash by a ruling, the second and the last say nothing about a ruling, and the last says that the balance could not be loaded"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/wallets/page.test.tsx::names the part that waits for a ruling"
+        - "apps/admin/src/lib/gateway/wallets.test.ts::reads the debt of a balance below 0"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: admin.admin-finance-lookup-ui.corrections-who-may-open-it
     title: "Corrections: Who may open it"
     persona: admin

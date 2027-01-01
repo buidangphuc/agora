@@ -77,6 +77,7 @@ beforeEach(() => {
     balance: -20000,
     withdrawable: 0,
     held: 0,
+    heldForRulings: 0,
     debt: null,
   });
   vi.mocked(listAdjustments).mockResolvedValue({
@@ -228,6 +229,7 @@ describe("the actions of a correction", () => {
             balance: -20000,
             withdrawable: 0,
             held: 0,
+            heldForRulings: 0,
             debt: null,
           });
       }),
@@ -251,6 +253,7 @@ describe("the actions of a correction", () => {
       balance: 0,
       withdrawable: 0,
       held: 0,
+      heldForRulings: 0,
       debt: null,
     });
     vi.mocked(listAdjustments).mockResolvedValue({ status: "unavailable" });

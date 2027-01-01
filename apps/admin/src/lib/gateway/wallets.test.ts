@@ -28,6 +28,7 @@ describe("the wallet calls of the admin app", () => {
       balance: -5n,
       withdrawable: 0n,
       held: 2n,
+      heldForRulings: 1n,
       debt: {
         cause: SellerDebtCause.CORRECTION,
         orderId: "o1",
@@ -39,6 +40,7 @@ describe("the wallet calls of the admin app", () => {
       balance: -5,
       withdrawable: 0,
       held: 2,
+      heldForRulings: 1,
       debt: {
         cause: SellerDebtCause.CORRECTION,
         orderId: "o1",
@@ -48,7 +50,12 @@ describe("the wallet calls of the admin app", () => {
   });
 
   it("has no debt without one in the answer", async () => {
-    call.mockResolvedValue({ balance: 5n, withdrawable: 5n, held: 0n });
+    call.mockResolvedValue({
+      balance: 5n,
+      withdrawable: 5n,
+      held: 0n,
+      heldForRulings: 0n,
+    });
     expect(await getSellerBalance("s1")).toMatchObject({ debt: null });
   });
 

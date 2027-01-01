@@ -161,7 +161,14 @@ export function WalletView({
           <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-3">
             <Statistic title="Số dư" value={money(balance.balance)} />
             <Statistic title="Có thể rút" value={money(balance.withdrawable)} />
-            <Statistic title="Đang giữ" value={money(balance.held)} />
+            <div>
+              <Statistic title="Đang giữ" value={money(balance.held)} />
+              {balance.heldForRulings > 0 ? (
+                <p className="text-sm text-text-secondary">
+                  {`Trong đó ${money(balance.heldForRulings)} chờ trả tiền mặt theo phán quyết.`}
+                </p>
+              ) : null}
+            </div>
           </div>
         </Card>
       ) : (
