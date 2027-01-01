@@ -95,6 +95,8 @@ func TestThePayoutOfAnErasedOwnerIsUnclaimed(t *testing.T) {
 	if _, err := repo.ResolvePayoutTx(ctx, sent.ID, approves()); err != nil {
 		t.Fatal(err)
 	}
+	paid := mustRequestPayout(t, pool, "k-4", 200000)
+	completePayout(t, repo, paid.ID)
 	balance := ledgerBalance(t, pool, payoutSeller)
 	told := toldEvents(t, pool)
 	eraseOwner(t, pool, payoutSeller)
@@ -105,6 +107,7 @@ func TestThePayoutOfAnErasedOwnerIsUnclaimed(t *testing.T) {
 	for id, d := range map[string]store.PayoutDecision{
 		pending.ID: rejects(),
 		sent.ID:    fails(paymentv1.PayoutFailure_PAYOUT_FAILURE_NOT_SENT),
+		paid.ID:    fails(paymentv1.PayoutFailure_PAYOUT_FAILURE_RETURNED_BY_BANK),
 	} {
 		got, err := repo.ResolvePayoutTx(ctx, id, d)
 		if err != nil || !got.Unclaimed || !got.AccountErased {

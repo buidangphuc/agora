@@ -76,7 +76,7 @@ func wantStep(t *testing.T, cell any, before, after store.PayoutRequest, d store
 		t.Fatalf("repeat = %t, want %s", repeated, cell)
 	}
 	if repeated {
-		if after.Status != before.Status || after.Version != before.Version || after.TransferCode != before.TransferCode || after.Failure != before.Failure {
+		if after.Status != before.Status || after.Version != before.Version || after.TransferCode != before.TransferCode || after.Failure != before.Failure || after.RejectReason != before.RejectReason {
 			t.Fatalf("a repeat changed the row: %+v -> %+v", before, after)
 		}
 		return

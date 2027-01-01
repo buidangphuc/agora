@@ -379,12 +379,18 @@ func TestThePayoutsOfBeforeKeepTheirFacts(t *testing.T) {
 	if got := scalar[string](t, pool, `SELECT string_agg(user_id, ',') FROM erased_accounts`); got != "erased" {
 		t.Errorf("erased accounts = %q", got)
 	}
+	kept := func() string {
+		return scalar[string](t, pool, `SELECT string_agg(concat_ws(' ', id, transfer_code, reject_reason, approved_at, paid_at), '; ' ORDER BY id) FROM payout_requests`)
+	}
+	before := kept()
 	mustExec(t, pool, migrationSQL(t, "0013_payout_states.down.sql"))
 	if got := scalar[int](t, pool, `SELECT count(*) FROM payout_requests WHERE account_number = 'Đã xóa' AND account_name = 'Đã xóa' AND resolution_reason IS NULL`); got != 2 {
 		t.Errorf("rows of the erased account after down = %d, want 2", got)
 	}
-	mustExec(t, pool, `UPDATE payout_requests SET transfer_code = '', approved_at = NULL, paid_at = NULL, reject_reason = ''`)
 	mustExec(t, pool, up)
+	if got := kept(); got != before {
+		t.Errorf("facts after down and up = %q, want %q", got, before)
+	}
 }
 
 func TestAPayoutRowHoldsItsFacts(t *testing.T) {

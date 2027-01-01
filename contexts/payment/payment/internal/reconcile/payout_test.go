@@ -53,6 +53,18 @@ func TestAWrongWayBackIsFound(t *testing.T) {
 	r.write(books.PayoutBackBatch("other-seller", "x", 10), true)
 	r.payout("paid-and-back", store.PayoutStatusCompleted)
 	back("paid-and-back")
+	r.payout("sent-and-back", store.PayoutStatusProcessing)
+	back("sent-and-back")
+	r.cameBack("to-adjustment", false)
+	unclaimed("to-adjustment")
+	r.cameBack("other-kind", false)
+	relabelled := books.PayoutBackBatch("other-kind", "s", 10)
+	relabelled.Kind = books.KindPayoutUnclaimed
+	r.write(relabelled, true)
+	r.payout("pending-right", store.PayoutStatusPending)
+	r.payout("sent-right", store.PayoutStatusProcessing)
+	r.payout("paid-right", store.PayoutStatusCompleted)
+	r.payout("rejected-right", store.PayoutStatusRejected)
 	r.payout("no-code", store.PayoutStatusCompleted)
 	r.drop("payout:no-code")
 
@@ -74,6 +86,9 @@ func TestAWrongWayBackIsFound(t *testing.T) {
 		"other-seller":   "back to the seller: 10 | batch of another seller: [{bank -10} {seller 10}]",
 		"paid-and-back":  "nothing came back | payout_back of [{bank -10} {seller 10}]",
 		"no-code":        "payout of 10; a transfer code | no batch; none",
+		"sent-and-back":  "nothing came back | payout_back of [{bank -10} {seller 10}]",
+		"to-adjustment":  "back to the seller: 10 | payout_unclaimed of [{adjustment 10} {bank -10}]",
+		"other-kind":     "back to the seller: 10 | payout_unclaimed of [{bank -10} {seller 10}]",
 	}
 	if got := r.payoutTexts(lastHour()); fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Errorf("differences = %v, want %v", got, want)
