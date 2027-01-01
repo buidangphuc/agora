@@ -3111,6 +3111,109 @@ features:
     status: not-testable
     notes: "VERIFIED BY payment `internal/rpc` `TestProcessMockPayment_DisabledByDefault`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
+  - id: payment-service-runtime.each-refused-payment-says-why
+    title: "Payment reasons: Each refused payment says why"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change payment-plain-answers, capability payment-service-runtime."
+    entry_route: "/"
+    services: [payment]
+    acceptance:
+      - "When a buyer starts a payment after its deadline, for a cancelled, a refunded and a paid order, and for orders of two checkouts"
+      - "Then each call fails with its reason and no attempt exists"
+    tags: [payment]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/refusal_reasons_test.go::TestEachRefusedPaymentSaysWhy"
+    notes: "VERIFIED BY `contexts/payment/payment/internal/rpc/refusal_reasons_test.go` `TestEachRefusedPaymentSaysWhy`"
+
+  - id: payment-service-runtime.no-rule-is-without-one
+    title: "Payment reasons: No rule is without one"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change payment-plain-answers, capability payment-service-runtime."
+    entry_route: "/"
+    services: [payment]
+    acceptance:
+      - "When the test walks the error table of the service and the source test looks for a bare refusal"
+      - "Then each rule with one of the two codes has a reason of the shared table"
+    tags: [payment]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/refusal_reasons_test.go::TestNoRefusalIsWithoutAReason"
+        - "contracts/refusal_reasons_contract_test.go::TestEveryEmittedRefusalReasonIsInTheTableTheAppsRead"
+    notes: "VERIFIED BY `contexts/payment/payment/internal/rpc/refusal_reasons_test.go` `TestNoRefusalIsWithoutAReason` and `contracts/refusal_reasons_contract_test.go` `TestEveryEmittedRefusalReasonIsInTheTableTheAppsRead`"
+
+  - id: payment-service-runtime.another-person-learns-nothing
+    title: "Payment reasons: Another person learns nothing"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change payment-plain-answers, capability payment-service-runtime."
+    entry_route: "/"
+    services: [payment]
+    acceptance:
+      - "When another buyer starts a payment for a cancelled order and for one that waits for its payment"
+      - "Then both fail with PERMISSION_DENIED and without a reason"
+    tags: [payment]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/refusal_reasons_test.go::TestAnotherPersonLearnsNothing"
+    notes: "VERIFIED BY `contexts/payment/payment/internal/rpc/refusal_reasons_test.go` `TestAnotherPersonLearnsNothing`"
+
+  - id: payment-service-runtime.the-word-of-the-provider-stays-inside
+    title: "Payment codes: The word of the provider stays inside"
+    persona: admin
+    priority: P2
+    summary: "Scenario of change payment-plain-answers, capability payment-service-runtime."
+    entry_route: "/admin/payouts/refunds"
+    services: [payment]
+    acceptance:
+      - "When a provider refuses a transfer with a code that holds an account, another does not answer, and a third is not configured"
+      - "Then the list answers REFUSED, NO_ANSWER and NO_PROVIDER, and no response has any part of the code"
+    tags: [payment]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/provider_refund_test.go::TestTheWordOfTheProviderStaysInside"
+    notes: "VERIFIED BY `contexts/payment/payment/internal/rpc/provider_refund_test.go` `TestTheWordOfTheProviderStaysInside`"
+
+  - id: payment-service-runtime.a-mock-payment-answers-without-a-sentence
+    title: "Payment codes: A mock payment answers without a sentence"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change payment-plain-answers, capability payment-service-runtime."
+    entry_route: "/"
+    services: [payment]
+    acceptance:
+      - "When a mock payment succeeds, fails and is repeated"
+      - "Then the response has the transaction and whether it succeeded, and its message is empty"
+    tags: [payment]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/mock_payment_test.go::TestAMockPaymentAnswersWithoutASentence"
+    notes: "VERIFIED BY `contexts/payment/payment/internal/rpc/mock_payment_test.go` `TestAMockPaymentAnswersWithoutASentence`"
+
+  - id: payment-service-runtime.a-stuck-refund-leads-to-its-transfer
+    title: "Payment codes: A stuck refund leads to its transfer"
+    persona: admin
+    priority: P2
+    summary: "Scenario of change payment-plain-answers, capability payment-service-runtime."
+    entry_route: "/admin/payouts/refunds"
+    services: [payment]
+    acceptance:
+      - "When staff list the transfers of an order that has a stuck refund and late money on its way"
+      - "Then exactly its two transfers are answered, and a caller without refund.view is refused"
+    tags: [payment]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/provider_refund_test.go::TestAStuckRefundLeadsToItsTransfer"
+    notes: "VERIFIED BY `contexts/payment/payment/internal/rpc/provider_refund_test.go` `TestAStuckRefundLeadsToItsTransfer`"
+
   - id: payment-service-runtime.go-mod-requires-the-tag-and-nothing-local
     title: "go.mod requires the tag and nothing local"
     persona: buyer

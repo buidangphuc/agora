@@ -26,8 +26,8 @@ principal, id `anonymous` and type ANONYMOUS are rejected with `Unauthenticated`
 | `GetPaymentAttempt` | The attempt's buyer or a user with `payment.view` | The only proof of a payment a page may show. A STARTED attempt past `expires_at` reads EXPIRED unless its money is being confirmed |
 | `HandleProviderCallback` | Service principal with scope `payment.callback` (`auth.RequireService`); not routed at the gateway | The raw request of a provider, from `/api/payments/callback/{provider}` of the gateway. Answers the status and body the adapter builds; an unknown provider is `NotFound` |
 | `CompleteMockPayment` | The attempt's buyer only | Mock provider only (`FailedPrecondition` without it). Outcomes: paid, refused, paid with a lost callback, paid with a wrong amount. Returns the signed callback query |
-| `ProcessMockPayment` | Authenticated; the transaction's buyer only (`requireBuyer`, no seller read) | Served by the `payment-provider` adapter chosen with `MOCK_DATA`: without `MOCK_DATA=payment-provider` it returns `FailedPrecondition` `mock payments are disabled`. With it, `simulate_success=true` settles to PAID, `false` sets FAILED. Already PAID returns success without re-settling. A settle requires the re-read order to be `PENDING`; a cancelled order voids the transaction (`CANCELLED`) and returns `FailedPrecondition`; any other status that is not pending is `FailedPrecondition` and the transaction is left as it is. Writes no ledger entry (the seller is credited from `OrderPaidEvent`, see Events). |
-| `ListProviderRefunds` | A user with `refund.view` | Money on its way back through the provider, oldest first, by status or only money that fits no order |
+| `ProcessMockPayment` | Authenticated; the transaction's buyer only (`requireBuyer`, no seller read) | Served by the `payment-provider` adapter chosen with `MOCK_DATA`: without `MOCK_DATA=payment-provider` it returns `FailedPrecondition` `mock payments are disabled`. With it, `simulate_success=true` settles to PAID, `false` sets FAILED. Already PAID returns success without re-settling. The response has the transaction and `success`; `message` is deprecated and empty. A settle requires the re-read order to be `PENDING`; a cancelled order voids the transaction (`CANCELLED`) and returns `FailedPrecondition`; any other status that is not pending is `FailedPrecondition` and the transaction is left as it is. Writes no ledger entry (the seller is credited from `OrderPaidEvent`, see Events). |
+| `ListProviderRefunds` | A user with `refund.view` | Money on its way back through the provider, oldest first, by status, only money that fits no order, or by `order_id` (the transfers of the undos of that order, in every status unless one is named). A failed try answers `last_error` (`NO_ANSWER`, `NO_PROVIDER`, `REFUSED`); the code of the provider stays in `provider_refunds.last_error_code` and the log |
 | `ResolveProviderRefund` | A user with `refund.decide`; audited first as `payment.refund_resolve` (target `payment/<payment id>`, or the provider transaction for money without a payment; metadata `refund_id`, `resolution`, `amount`, `order_id`, and `has_bank_reference` for PAID_BY_HAND) | Only a FAILED refund (`REFUND_NOT_FAILED`). RETRY sends it again under the same id. PAID_BY_HAND needs a note and a `bank_reference` of 1 to 64 characters and asks the provider first: `REFUND_ALREADY_PAID` when it paid or is paying, `Unavailable` when it does not answer |
 | `GetSellerWallet` | `sellerAccess`; another seller needs `wallet.view` | Balance = the sum of the seller's entries in the balanced ledger, currency VND. Same data as `GetWalletBalance`. |
 | `RequestPayout` | `sellerAccess`, owner only, with scope `listing.write` (`requirePayoutScope`, else `PermissionDenied`); the seller must be VERIFIED | After authz and validation, fails `FAILED_PRECONDITION` `seller verification required` (`ErrorInfo` reason `SELLER_VERIFICATION_REQUIRED`) while `GetVerificationStatus` is not VERIFIED, and `UNAVAILABLE` `verification unavailable` on any verification error (fail closed, see Consumes). Requires `bank_code`, `account_number`, `account_name`; a `bank_code` outside `contracts/testdata/payout-banks.json` (`internal/payment/bank.go`) is `InvalidArgument` before the verification gate and the debit. `idempotency_key` is required (1-64 of `[A-Za-z0-9._:-]`, else `InvalidArgument` before the verification gate or any read). One store transaction under the per-seller advisory lock checks balance and held money, inserts the `payout_requests` row and writes the batch `payout:<payout_id>`, which takes the amount from the wallet; a refused or failed request writes nothing and there is no compensating credit. A repeat of the same key and amount by the same seller returns the first payout and debits nothing, whatever the repeat's bank details, also for a banned seller; a new request of a banned seller is `FailedPrecondition` `seller account is banned` (reason `SELLER_BANNED`, see Banned sellers below the events table); the same key with another amount is `AlreadyExists` and writes nothing; the same key from another seller is that seller's own payout. Above the balance: `FailedPrecondition` `insufficient wallet balance` (`ErrorInfo` reason `INSUFFICIENT_BALANCE`); within the balance but above the withdrawable amount: `FailedPrecondition` `amount is held while its orders can be returned` (reason `FUNDS_ON_HOLD`, see Payout hold-back). Every reason has `ErrorInfo` domain `payment` (`internal/rpcerr`). |
@@ -167,6 +167,24 @@ booked by the next body of its order under the same id. An undo borne by Agora a
 
 `GetPayment.refunds` lists the booked undos that have a payment, oldest first: id the undo id, source `ORDER_CANCEL`, `RETURN` or
 `SELLER_OR_ADMIN` (goodwill), reason `order_cancelled`, `return_refunded` or `goodwill`.
+
+### Refusal reasons
+
+Every `FAILED_PRECONDITION` and `ALREADY_EXISTS` of the service, and a bank that is not supported, carries an `ErrorInfo` with
+domain `payment` and a reason of `contracts/testdata/refusal-reasons.json`. All of them are rules of one error table
+(`errorRules` in `internal/rpc/payment.go`). A caller who is not the buyer is `PERMISSION_DENIED` without a reason.
+
+| Reason | gRPC code |
+|---|---|
+| `PAYMENT_DEADLINE_PASSED` | `FailedPrecondition` |
+| `ORDER_NOT_AWAITING_PAYMENT` (paid, cancelled, refunded or not pending) | `FailedPrecondition` |
+| `CHECKOUT_MIXED` | `FailedPrecondition` |
+| `PAYMENT_METHOD_DISABLED` | `FailedPrecondition` |
+| `MOCK_PAYMENTS_DISABLED`, `PAYMENT_PROVIDER_MISSING` | `FailedPrecondition` |
+| `SELLER_VERIFICATION_REQUIRED`, `SELLER_BANNED`, `FUNDS_ON_HOLD`, `INSUFFICIENT_BALANCE`, `SELLER_BALANCE_SHORT` | `FailedPrecondition` |
+| `PAYOUT_NOT_PENDING`, `PAYOUT_NOT_BOOKED`, `REFUND_NOT_FAILED`, `REFUND_ALREADY_PAID` | `FailedPrecondition` |
+| `BANK_NOT_SUPPORTED` | `InvalidArgument` |
+| `PAYOUT_KEY_TAKEN`, `FEE_REFERENCE_TAKEN` | `AlreadyExists` |
 
 ### Refunds through the provider (`provider_refunds`)
 
