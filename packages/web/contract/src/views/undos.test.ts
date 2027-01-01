@@ -603,10 +603,7 @@ describe("words of an undo", () => {
     ]);
     expect(
       undoFacts(undo({ shipping: 32000, sellerNet: -82396 }), "seller"),
-    ).toEqual([
-      "Trong đó có 32.000đ phí vận chuyển.",
-      "Ví đã trừ 82.396đ.",
-    ]);
+    ).toEqual(["Trong đó có 32.000đ phí vận chuyển.", "Ví đã trừ 82.396đ."]);
   });
 
   it("a return of nothing says why", () => {
