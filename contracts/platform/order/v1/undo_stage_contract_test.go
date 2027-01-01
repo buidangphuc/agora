@@ -88,7 +88,7 @@ func TestTheStagesHaveFixedNamesAndNumbers(t *testing.T) {
 	assertShape(t, "UndoStage", enumValues(t, "UndoStage"), stages)
 	assertShape(t, "UndoAction", enumValues(t, "UndoAction"), numbered("UNDO_ACTION_", "UNSPECIFIED", "APPROVE",
 		"REJECT", "REFUND_NOW", "REPORT_CASH_PAID", "CONFIRM_CASH", "DISPUTE", "CLOSE_CASH", "RETRY_BOOKING",
-		"REQUEST_RETURN", "CANCEL_ORDER"))
+		"REQUEST_RETURN", "CANCEL_ORDER", "RECORD_GOODS_BACK"))
 	assertShape(t, "OrderUndo", messageFields(t, "OrderUndo"), map[int]string{
 		1: "string undo_id", 2: "string return_id", 3: "string order_id", 4: "UndoKind kind", 5: "UndoStage stage",
 		6: "Timestamp opened_at", 7: "Timestamp stage_at", 8: "Timestamp deadline_at", 9: "int64 asked_value",
@@ -97,7 +97,8 @@ func TestTheStagesHaveFixedNamesAndNumbers(t *testing.T) {
 		18: "ReturnRejectReason reject_reason", 19: "repeated UndoAction allowed_actions", 20: "UndoBearer borne_by",
 		21: "int64 platform_voucher", 22: "int64 seller_net", 23: "UndoActor actor",
 		24: "UndoBookingState booking_state", 25: "UndoRefusal refusal", 26: "string staff_note",
-		27: "bool paid_by_hand", 28: "bool parts_unknown",
+		27: "bool paid_by_hand", 28: "bool parts_unknown", 40: "ReturnKind return_kind", 41: "repeated UndoLine lines",
+		42: "UndoStockState stock_state", 43: "int64 shipping_value",
 	})
 	assertRPC(t, "ListOrderUndos")
 	assertShape(t, "ListOrderUndosRequest", messageFields(t, "ListOrderUndosRequest"), map[int]string{1: "string order_id"})
@@ -149,7 +150,9 @@ func TestTheQuoteHasFixedNamesAndNumbers(t *testing.T) {
 			t.Error("QuoteUndoRequest has no oneof ask of four cases")
 		}
 	}
-	assertShape(t, "QuoteNewReturn", messageFields(t, "QuoteNewReturn"), map[int]string{1: "int64 amount"})
+	assertShape(t, "QuoteNewReturn", messageFields(t, "QuoteNewReturn"), map[int]string{
+		1: "int64 amount", 2: "ReturnKind kind", 3: "ReturnReason reason_code", 4: "repeated OrderItemUnits lines",
+	})
 	assertShape(t, "QuoteGoodwill", messageFields(t, "QuoteGoodwill"), map[int]string{
 		1: "int64 goods_amount", 2: "int64 shipping_amount",
 	})
@@ -157,6 +160,7 @@ func TestTheQuoteHasFixedNamesAndNumbers(t *testing.T) {
 	assertShape(t, "QuoteUndoResponse", messageFields(t, "QuoteUndoResponse"), map[int]string{
 		1: "int64 asked_value", 2: "int64 goods_value", 3: "int64 shipping_value", 4: "int64 money", 5: "int64 xu",
 		6: "UndoChannel channel", 7: "int64 goods_left", 8: "int64 shipping_left", 9: "int64 platform_voucher",
+		10: "repeated QuoteLine lines", 11: "int64 claim_limit", 12: "bool goods_blocked",
 	})
 	comment := leadingComment(t, "rpc QuoteUndo(")
 	for _, part := range []string{"writes nothing and holds nothing", "can differ", "reasons", "return.decide", "payment.refund"} {
@@ -228,11 +232,11 @@ func TestTheEventsCarryTheStage(t *testing.T) {
 }
 
 func TestTheEventsNameNoActorAndNoText(t *testing.T) {
-	allowed := []string{"undo_id", "return_id", "order_id", "buyer_id", "seller_id", "currency"}
+	allowed := []string{"undo_id", "return_id", "order_id", "buyer_id", "seller_id", "currency",
+		"order_item_id", "listing_id", "variant_id"}
 	for _, event := range []string{"UndoDecided", "ReturnChanged", "UndoProgressed"} {
-		for _, f := range messageFields(t, event) {
-			name, ok := strings.CutPrefix(f, "string ")
-			if ok && (!slices.Contains(allowed, name) || (name == "currency" && event != "UndoDecided")) {
+		for _, name := range stringFields(t, event) {
+			if !slices.Contains(allowed, name) || (name == "currency" && event != "UndoDecided") {
 				t.Errorf("%s has the text field %q", event, name)
 			}
 		}
