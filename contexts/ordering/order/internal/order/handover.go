@@ -12,42 +12,25 @@ import (
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/upstream"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
-	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
-// UpdateOrderStatus applies a status change requested through the
-// UpdateOrderStatus RPC by an actor class (the handler resolves it: the order's
-// seller, or an admin acting as seller). Cancelling is never possible here (it
-// goes through CancelOrder so stock is released). Shipping creates the shipment
-// like CreateShipment. A target the class may never
-// request is ErrActorForbidden; a permitted target from the wrong status is
-// ErrInvalidStatus, decided by the compare-and-set write itself.
+// UpdateOrderStatus hands an order over for the UpdateOrderStatus RPC; the
+// handler resolves the actor class: the order's seller, or an admin acting as
+// seller. Shipping creates the shipment like CreateShipment. Every other target,
+// and a class that may not ship, is ErrActorForbidden; an order that cannot ship
+// from its status is ErrInvalidStatus, decided by the compare-and-set write
+// itself.
 func (s *OrderService) UpdateOrderStatus(ctx context.Context, id string, actor Actor, to store.OrderStatus) (store.Order, error) {
-	if to == store.OrderStatusCancelled {
-		return store.Order{}, ErrActorForbidden
-	}
-	// Buyer and system rows exist for ConfirmReceipt and the sweep; this RPC
-	// resolves only the seller and admin classes.
-	if actor == ActorBuyer || actor == ActorSystem {
+	if to != store.OrderStatusShipped {
 		return store.Order{}, ErrActorForbidden
 	}
 	from := AllowedFrom(to, actor)
 	if len(from) == 0 {
 		return store.Order{}, ErrActorForbidden
 	}
-	var updated store.Order
-	var err error
-	if to == store.OrderStatusShipped {
-		updated, _, err = s.shipOrder(ctx, id, from)
-	} else {
-		updated, err = s.orderRepo.UpdateOrderStatusFrom(ctx, id, to, from, "",
-			store.WithCompletedBy(int32(orderv1.CompletedBy_COMPLETED_BY_SELLER)))
-	}
+	updated, _, err := s.shipOrder(ctx, id, from)
 	if errors.Is(err, store.ErrStatusConflict) {
 		return store.Order{}, fmt.Errorf("%w: order cannot move to %v from its current status", ErrInvalidStatus, to)
-	}
-	if err == nil && to == store.OrderStatusCompleted {
-		s.settleVoucherInline(ctx, updated)
 	}
 	return updated, err
 }
