@@ -87,6 +87,11 @@ function warningsOf(step: PayoutStep, payout: PayoutRow): string[] {
   }
   if (step !== "pay") return [];
   const warnings: string[] = [];
+  if (payout.accountErased) {
+    warnings.push(
+      "Tài khoản nhận tiền đã bị xóa. Nếu chưa chuyển tiền, hãy chọn Chuyển không thành công.",
+    );
+  }
   if (payout.sellerBanned) {
     warnings.push(
       "Tài khoản người bán đang bị khoá. Nếu chưa chuyển tiền và không muốn chuyển nữa, hãy chọn Chuyển không thành công.",

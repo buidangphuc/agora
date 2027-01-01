@@ -279,6 +279,9 @@ describe("PayoutRowControls", () => {
     );
     press("Đã chuyển tiền");
     expect(within(dialog()).getAllByText("Đã xóa")).toHaveLength(2);
+    expect(dialog()).toHaveTextContent(
+      "Tài khoản nhận tiền đã bị xóa. Nếu chưa chuyển tiền, hãy chọn Chuyển không thành công.",
+    );
   });
 
   it("tells the search after a short balance when the dialog closes", async () => {
