@@ -4531,7 +4531,7 @@ features:
     services: [order]
     acceptance:
       - "When the seller ships a `Paid` order at the moment the sweep cancels it"
-      - "Then a shipped order has one shipment and no `OrderCancelled`, or a cancelled order has no shipment and the seller gets an invalid-status error"
+      - "Then a shipped order stays `Shipped` with no `OrderCancelled`, or a cancelled order stays `Cancelled` and the seller gets an invalid-status error"
     tags: [order, unit]
     status: not-testable
     tests:
@@ -11284,7 +11284,7 @@ features:
     services: [order]
     acceptance:
       - "When the seller calls `UpdateOrderStatus` to `Shipped` on their `Pending` COD order"
-      - "Then the order is `Shipped`, one `OrderShipped` outbox row exists for it and one shipment without a carrier exists for it"
+      - "Then the order is `Shipped` and one `OrderShipped` outbox row exists for it"
     tags: [order, unit]
     status: not-testable
     notes: "VERIFIED BY order `internal/order` `TestUpdateOrderStatusShipsCODFromPending`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
@@ -12696,7 +12696,7 @@ features:
     services: [order]
     acceptance:
       - "When the code that is made is already in use"
-      - "Then a new code is made and one shipment and one event exist"
+      - "Then a new code is made and one `OrderShipped` row exists"
     tags: [order, unit]
     status: not-testable
     tests:

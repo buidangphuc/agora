@@ -540,7 +540,7 @@ The lane briefs in [lanes/](lanes/README.md) are newer than this section and win
 
 ## Removal: two PRs after L3, L5 and L6 run in dev
 
-**R1, code and contract.** After a search finds no caller in `apps`, `edge/gateway`, `e2e` and `tools`.
+**R1, code and contract.** Done on 2027-01-01 (`plans/typed-codes/run/wave-5.md`). After a search finds no caller in `apps`, `edge/gateway`, `e2e` and `tools`.
 1. `order.proto` **[M]**: `CreateShipment`, `GetShipmentTracking`, `Shipment`, `ShipmentCheckpoint`, `ShipmentStatus` and their requests; `OrderShipped.carrier = 4` and `UpdateOrderStatusRequest.tracking_number = 3`, number and name reserved; `NotificationParams.carrier_name = 6` the same way. `contracts/buf.yaml` **[M]** has the exceptions for RPC, message, field and enum value of `order.proto`; `ENUM_NO_DELETE` needs one for this PR.
 2. The three carrier entries of `contracts/fixed_sets_contract_test.go:45,50,51` **[M]**, and the RPC lists of `lifecycle_compat_test.go:465`, `trust_legal_compat_test.go:267-268`, `q7_contract_compat_test.go:1029-1030` **[M]**.
 3. Gateway: `order.go:351-380` and the tests that name the calls.
