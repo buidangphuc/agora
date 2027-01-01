@@ -33,7 +33,7 @@ Stands on `main` at `0b4efec27`. First of the step: every other change of `desig
 
 ## 4. Proof and docs
 
-- [ ] 4.1 One entry per scenario in `contracts/FEATURES.yaml` and the `FEATURES.yaml` of `payment`; `contracts/README.md`; the table of accounts and keys in the README of `payment`
+- [x] 4.1 One entry per scenario in `contracts/FEATURES.yaml` and the `FEATURES.yaml` of `payment`; `contracts/README.md`; the table of accounts and keys in the README of `payment`
 - [ ] 4.2 With the three packages together: the checks of 1.8, 2.5 and 3.9 again
 - [ ] 4.3 `INCLUDE_UNTRACKED=1 PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
 

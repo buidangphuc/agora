@@ -867,6 +867,23 @@ features:
         - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestFurtherItemsAreSettledByName"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: payment.wallet-corrections-a-corrected-payout-moves-on
+    title: "Wallet corrections: A corrected payout moves on"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: A corrected payout moves on (change wallet-corrections)"
+    entry_route: /admin/adjustments
+    services: [payment]
+    acceptance:
+      - "When a payout of 200000 in PROCESSING has a batch of 180000, staff correct it by -20000 through the item, and the payout is then COMPLETED, and in another case FAILED with a way back of 180000"
+      - "Then the first is not reported again, and the second is"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestACorrectedPayoutMovesOn"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: payment.wallet-corrections-another-fault-of-the-same-undo-is-reported
     title: "Wallet corrections: Another fault of the same undo is reported"
     persona: admin

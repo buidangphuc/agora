@@ -11027,6 +11027,68 @@ features:
         - "contracts/platform/notification/v1/seller_money_notice_contract_test.go::TestANoticeOfTheSellersMoneyCarriesNoTypedText"
     notes: "seller-money-contract: no user journey; verified by the named tests."
 
+  - id: contracts.seller-money-every-value-and-every-notice-has-a-text
+    title: "Seller money contract: Every value and every notice has a text"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "The codes 150 to 158 and 160 to 163 hold their values with all parameters, read as an unknown notice without a required one, and are whole sentences without an optional one"
+    tags: [seller-money-contract, contract]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/notifications.test.ts::writes every code with its parameters in %s"
+        - "packages/web/contract/src/views/notifications.test.ts::leaves out an optional phrase in %s"
+        - "packages/web/contract/src/views/labels.test.ts::has a text for every value of the contract and no other"
+    notes: "seller-money-contract: no user journey; verified by the named tests."
+
+  - id: contracts.seller-money-nobody-reads-too-early-that-a-payout-was-transferred
+    title: "Seller money contract: Nobody reads too early that a payout was transferred"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "Only COMPLETED and code 151 say that a transfer took place, 150 says that Agora will transfer, and 154 does not say that the money can be withdrawn"
+    tags: [seller-money-contract, contract]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/seller-money.test.ts::says that a payout was transferred only when it was"
+    notes: "seller-money-contract: no user journey; verified by the named tests."
+
+  - id: contracts.seller-money-a-wrong-amount-says-nothing-about-the-order
+    title: "Seller money contract: A wrong amount says nothing about the order"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "Notice 160 for WRONG_AMOUNT says that the amount is not the one to pay and not whether the order is paid, with and without an order"
+    tags: [seller-money-contract, contract]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/seller-money.test.ts::says nothing about the order after a wrong amount"
+    notes: "seller-money-contract: no user journey; verified by the named tests."
+
+  - id: contracts.seller-money-a-part-of-a-debt-written-off-does-not-end-it
+    title: "Seller money contract: A part of a debt that is written off does not end it"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "Notice 157 for a partial write-off or a transfer without a debt does not say that a debt is gone, and only notice 156 says that the wallet is no longer below zero"
+    tags: [seller-money-contract, contract]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/seller-money.test.ts::does not say that a debt is gone after a partial write-off"
+    notes: "seller-money-contract: no user journey; verified by the named tests."
+
   - id: contracts.seller-money-the-permission-stands-in-every-list
     title: "Seller money contract: The permission stands in every list"
     persona: guest

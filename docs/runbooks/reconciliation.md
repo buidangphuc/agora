@@ -67,8 +67,8 @@ The button "Ghi sổ lại" is shown only for a refused undo, one that has waite
 ### `ledger_batch`: a batch does not sum to 0, or has no entry
 `subject_id` is the batch. A bug: keep the item and open a bug.
 
-### `payout_entry`: a payout has no batch, or a rejected one no batch that returns it
-`subject_id` is the payout. A wrong amount or a missing part is a bug: open it, then correct the wallet. Do not pay a payout before it is explained.
+### `payout_entry`: the batch of a payout, its way back or its transfer code is missing or wrong
+`subject_id` is the payout. Each payout needs the batch of its amount. A `REJECTED` or `FAILED` one also needs a way back of the same amount: to the seller, or to Agora when his account is erased. A `PENDING`, `PROCESSING` or `COMPLETED` one has no way back, and a `COMPLETED` one has a transfer code. The text names each wrong part and never the status, which still moves. A wrong amount or a missing part is a bug: open it, then correct the wallet. Do not approve or pay a payout before it is explained. After a correction the item stays away when the payout is paid and comes back when its way back is wrong too.
 
 ### `adjustment_entry`: a correction has no batch or another amount, or a batch no correction
 `subject_id` is the correction. A bug: keep the item and open a bug.
@@ -117,6 +117,15 @@ A transfer that was booked twice is corrected through the batch `adjustment:<id>
 ## Write off a debt
 
 Decide the open payouts of the seller first. When the bank returns a payout after a write-off, the returned money is his to withdraw although Agora gave up the debt for it: correct the batch `adjustment:<id>` of the write-off by minus the smaller of both amounts.
+
+## A transfer was made for a payout that failed
+
+"Completed" answers `PAYOUT_MONEY_IS_BACK`: the payout was recorded as not sent, and its money is back in the wallet. Search the statement of the bank for the transfer code of the payout.
+
+When the money left, open the line of the way back in the wallet. The form holds the batch `payout:<id>:back` and minus the amount: confirm it. The batch names the payout and the payout its code, so nothing else has to be written down.
+
+- When an item of `payout_entry` of this payout was corrected before, the batch is refused with `ADJUSTMENT_ALREADY_MADE`: correct the batch `adjustment:<id>` of that correction by minus the amount.
+- When the payout is in the list "Tiền trả về không có chủ", its money went to Agora and no wallet is corrected. The payout stays in that list, and a ticket holds the fact.
 
 ## Rules of order
 
