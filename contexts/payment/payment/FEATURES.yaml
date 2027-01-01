@@ -6760,6 +6760,453 @@ features:
         - "contexts/payment/payment/internal/store/commission_settlement_test.go::TestCommissionSettlement_PlatformVoucherAndShippingOutsideBase"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: payment.order-statement-the-worked-order-with-a-return
+    title: "Order statement: The worked order with a return"
+    persona: seller
+    priority: P2
+    summary: "Order statement: The worked order with a return (change order-statement-and-loose-money)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When the seller reads the statement of the order of 392000 dong and 37000 xu with a voucher of 50000 and a commission of 22350 at 500 basis points, after a return of 82396"
+      - "Then it has ORDER_SETTLEMENT +479000, COMMISSION -22350, REFUND_DEDUCTION -75290, COMMISSION_REVERSAL +4638, PLATFORM_VOUCHER_CLAWBACK -10377 and XU_CLAWBACK -7106 in this order, a total for each, a net of 368515, a rate of 500 and 37000 paid with xu"
+    tags: [order-statement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/order_statement_test.go::TestTheStatementOfTheWorkedOrder"
+        - "contexts/payment/payment/internal/rpc/order_statement_test.go::TestTheSellerReadsTheStatement"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.order-statement-corrections-and-compensations-are-lines-too
+    title: "Order statement: Corrections and compensations are lines too"
+    persona: seller
+    priority: P2
+    summary: "Order statement: Corrections and compensations are lines too (change order-statement-and-loose-money)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When an order has a goodwill refund that Agora bears, a later undo that takes the compensation back, and a correction of -1000"
+      - "Then the statement has both COMPENSATION lines with one total of 0, and an ADJUSTMENT line of -1000 that counts in the net"
+    tags: [order-statement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/order_statement_test.go::TestEveryKindOfAnOrderIsInItsStatement"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.order-statement-statement-and-wallet-agree-for-any-order
+    title: "Order statement: Statement and wallet agree for any order"
+    persona: seller
+    priority: P2
+    summary: "Order statement: Statement and wallet agree for any order (change order-statement-and-loose-money)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When random orders, online and cash, are credited, undone and compensated in both stores, and each statement is compared with the lines of the wallet"
+      - "Then the lines of the order are the same in both, the net equals the SELLER entries of the order that the seller owns, the totals add up to the net, and both stores give the same statement"
+    tags: [order-statement]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/order_statement_pg_test.go::TestTheStatementAgreesWithTheWallet"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.order-statement-an-account-without-a-line-fails
+    title: "Order statement: An account without a line fails"
+    persona: seller
+    priority: P2
+    summary: "Order statement: An account without a line fails (change order-statement-and-loose-money)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When an order has a batch of a kind and account that the table of lines does not name"
+      - "Then no statement is given, the seller gets INTERNAL with a fixed text that holds neither the order id nor the batch id, and the log of payment names the batch and the account"
+    tags: [order-statement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/order_statement_test.go::TestAnAccountWithoutALineFailsTheStatement"
+        - "contexts/payment/payment/internal/rpc/order_statement_test.go::TestAFaultyStatementSaysNothingOfTheOrder"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.order-statement-reading-writes-nothing
+    title: "Order statement: Reading writes nothing"
+    persona: seller
+    priority: P2
+    summary: "Order statement: Reading writes nothing (change order-statement-and-loose-money)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When the seller and staff read the statement of an order with a return ten times each"
+      - "Then every answer is the same, and balance, lines, batches and outbox rows are those from before"
+    tags: [order-statement]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/order_statement_pg_test.go::TestReadingAStatementWritesNothing"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.order-statement-one-order-is-found-by-its-indexes
+    title: "Order statement: One order is found by its indexes"
+    persona: seller
+    priority: P2
+    summary: "Order statement: One order is found by its indexes (change order-statement-and-loose-money)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When the reads of a statement are explained with a generic plan on 50000 orders"
+      - "Then the plans use ledger_batches_order_idx and payment_undos_order_idx and scan none of the tables as a whole"
+    tags: [order-statement]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/order_statement_pg_test.go::TestTheStatementReadsOnlyItsOrder"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.order-statement-a-sale-for-the-wrong-seller-and-its-two-corrections
+    title: "Order statement: A sale for the wrong seller and its two corrections"
+    persona: seller
+    priority: P2
+    summary: "Order statement: A sale for the wrong seller and its two corrections (change order-statement-and-loose-money)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When the sale of an order of B, 500000 with a commission of 25000, was booked for A, the order is released for B, B is corrected by +475000 and then A by -475000, and A, B and a member with payment.view read the statement before and after the corrections"
+      - "Then before them A has a net of 475000 and B no line and a net of 0; after them A has ORDER_SETTLEMENT +500000, COMMISSION -25000, ADJUSTMENT -475000 and a net of 0, and B has only ADJUSTMENT +475000, which is his net; staff read that of B with A as the other seller each time, and neither A nor B is told of the other"
+    tags: [order-statement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/order_statement_test.go::TestTwoSellersOfOneOrderReadTheirOwnStatements"
+      integration:
+        - "contexts/payment/payment/internal/store/order_statement_pg_test.go::TestTheStatementOfEachSellerAgreesWithHisWallet"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.order-statement-which-seller-staff-read
+    title: "Order statement: Which seller staff read"
+    persona: seller
+    priority: P2
+    summary: "Order statement: Which seller staff read (change order-statement-and-loose-money)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When the cash sale, the release, the first batch and the first undo of an order name four sellers, and these rows are taken away one after the other in this order"
+      - "Then staff read the statement of the seller of the cash sale, of the release, of the first batch and of the first undo in turn, and NOT_FOUND when no row is left"
+    tags: [order-statement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/order_statement_test.go::TestWhichSellerStaffRead"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.order-statement-staff-who-sell-read-their-own
+    title: "Order statement: Staff who sell read their own"
+    persona: seller
+    priority: P2
+    summary: "Order statement: Staff who sell read their own (change order-statement-and-loose-money)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a member with payment.view has a batch of an order whose release names another seller with a batch"
+      - "Then the statement is that of the member, and it names the other seller"
+    tags: [order-statement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/order_statement_test.go::TestStaffWhoSellReadTheirOwnStatement"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.order-statement-a-fault-of-one-seller-fails-only-his-statement
+    title: "Order statement: A fault of one seller fails only his statement"
+    persona: seller
+    priority: P2
+    summary: "Order statement: A fault of one seller fails only his statement (change order-statement-and-loose-money)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When an order has a batch of A without a fault and a batch of B with an account that has no line, and A and B read the statement"
+      - "Then the call of B fails with INTERNAL, and A reads his lines and his net"
+    tags: [order-statement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/order_statement_test.go::TestAFaultOfOneSellerFailsOnlyHisStatement"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.order-statement-a-cash-order-without-xu-and-voucher
+    title: "Order statement: A cash order without xu and voucher"
+    persona: seller
+    priority: P2
+    summary: "Order statement: A cash order without xu and voucher (change order-statement-and-loose-money)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a cash order of 300000 without xu and voucher is completed and a return of 100000 is booked, and later its cash is done"
+      - "Then the statement has no line and a net of 0, 300000 received, and 0 given back at first and 100000 in the end"
+    tags: [order-statement]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/order_statement_pg_test.go::TestTheCashOfAnOrderStandsBesideItsLines"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.order-statement-cash-that-nobody-gave-back-is-not-counted
+    title: "Order statement: Cash that nobody gave back is not counted"
+    persona: seller
+    priority: P2
+    summary: "Order statement: Cash that nobody gave back is not counted (change order-statement-and-loose-money)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When staff close the cash claim of one return of a cash order, the seller still owes the cash of a second, and a third undo was refused by payment"
+      - "Then the statement says that 0 was given back"
+    tags: [order-statement]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/order_statement_pg_test.go::TestOnlyCashThatIsDoneWasGivenBack"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.order-statement-a-cash-order-with-xu-and-voucher
+    title: "Order statement: A cash order with xu and voucher"
+    persona: seller
+    priority: P2
+    summary: "Order statement: A cash order with xu and voucher (change order-statement-and-loose-money)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a cash order with 7106 xu and a voucher of 10377 is completed"
+      - "Then the statement has one COD_PLATFORM_SHARE line of +17483, which is the net, 7106 paid with xu, and the cash beside it"
+    tags: [order-statement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/order_statement_test.go::TestACashOrderWithXuAndVoucherHasLinesAndCash"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.order-statement-orders-without-a-sale
+    title: "Order statement: Orders without a sale"
+    persona: seller
+    priority: P2
+    summary: "Order statement: Orders without a sale (change order-statement-and-loose-money)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a cash parcel with goods of 300000 was lost by Agora, and another order was cancelled before it was paid"
+      - "Then the first has one COMPENSATION line of +300000 and no cash, and the second has no line, a net of 0 and no cash"
+    tags: [order-statement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/order_statement_test.go::TestOrdersWithoutASaleHaveAStatement"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.order-statement-the-release-shows
+    title: "Order statement: The release shows"
+    persona: seller
+    priority: P2
+    summary: "Order statement: The release shows (change order-statement-and-loose-money)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When the statement of a credited order is read before its release, after it and after a second release with a later time, and that of an order whose release came before its credit"
+      - "Then the first is without a time, the second and the third have the time of the first release and the same lines, and the last order has its time before and after the credit"
+    tags: [order-statement]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/order_statement_pg_test.go::TestTheStatementSaysWhenTheOrderWasReleased"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.order-statement-who-reads-it
+    title: "Order statement: Who reads it"
+    persona: seller
+    priority: P2
+    summary: "Order statement: Who reads it (change order-statement-and-loose-money)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When the seller, a member with payment.view, the buyer, another seller, a member with wallet.view alone, a service with payment:write and a visitor ask for the same order, and the seller asks without an order id"
+      - "Then the first two get the statement, the next four get NOT_FOUND, the visitor gets UNAUTHENTICATED and the last call INVALID_ARGUMENT"
+    tags: [order-statement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/order_statement_test.go::TestWhoReadsAStatement"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.order-statement-a-stranger-learns-nothing
+    title: "Order statement: A stranger learns nothing"
+    persona: seller
+    priority: P2
+    summary: "Order statement: A stranger learns nothing (change order-statement-and-loose-money)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When another seller asks for a credited order, for an order that is paid and not credited yet, for an order with a batch that has no line, and for an id that does not exist"
+      - "Then the four answers have the same code and the same text"
+    tags: [order-statement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/order_statement_test.go::TestAStrangerCannotTellAnOrderFromNone"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.order-statement-a-refused-undo-opens-nothing-of-another-seller
+    title: "Order statement: A refused undo opens nothing of another seller"
+    persona: seller
+    priority: P2
+    summary: "Order statement: A refused undo opens nothing of another seller (change order-statement-and-loose-money)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When an undo that names seller B is refused for the credited order of seller A, and both ask for the statement"
+      - "Then A reads the lines of the sale, and B reads a statement of his own without a line, with a net of 0 and without a word of A"
+    tags: [order-statement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/order_statement_test.go::TestARefusedUndoOfAnotherSellerOpensNothing"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.loose-money-a-wrong-amount-goes-back
+    title: "Loose money: A wrong amount goes back"
+    persona: buyer
+    priority: P2
+    summary: "Loose money: A wrong amount goes back (change order-statement-and-loose-money)"
+    entry_route: /account/orders
+    services: [payment]
+    acceptance:
+      - "When 1001 dong arrive for a payment of 1000 for one order, the same callback arrives ten times more, and the provider then confirms the return"
+      - "Then there are two events for the money, version 1 with ON_THE_WAY and version 2 with PAID, both with the buyer, the order, 1001 and WRONG_AMOUNT"
+    tags: [loose-money]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/loose_money_test.go::TestAWrongAmountIsToldUntilItIsBack"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.loose-money-the-ways-out-of-a-stuck-return
+    title: "Loose money: The ways out of a stuck return"
+    persona: buyer
+    priority: P2
+    summary: "Loose money: The ways out of a stuck return (change order-statement-and-loose-money)"
+    entry_route: /account/orders
+    services: [payment]
+    acceptance:
+      - "When the provider refuses the return until it is stuck and staff send it again or record it by hand"
+      - "Then each change of the announced state is one event with the next version, and a try that will be repeated writes none"
+    tags: [loose-money]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/loose_money_test.go::TestTheWaysOutOfAStuckReturnAreTold"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.loose-money-the-order-is-named-only-when-it-is-known
+    title: "Loose money: The order is named only when it is known"
+    persona: buyer
+    priority: P2
+    summary: "Loose money: The order is named only when it is known (change order-statement-and-loose-money)"
+    entry_route: /account/orders
+    services: [payment]
+    acceptance:
+      - "When a payment for two orders is paid twice, and in another case one of its two orders no longer waits for a payment"
+      - "Then the event of the second payment names no order and the whole amount, and that of the other case names the one order and its part"
+    tags: [loose-money]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/loose_money_test.go::TestTheOrderOfLooseMoneyIsNamedOnlyWhenItIsKnown"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.loose-money-late-money-of-a-cancel-is-told-once
+    title: "Loose money: Late money of a cancel is told once"
+    persona: buyer
+    priority: P2
+    summary: "Loose money: Late money of a cancel is told once (change order-statement-and-loose-money)"
+    entry_route: /account/orders
+    services: [payment]
+    acceptance:
+      - "When two payments for one cancelled order arrive, before or after its cancel is read"
+      - "Then the undo tells the way back of the first and UnmatchedMoneyChanged exists for the second only"
+    tags: [loose-money]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/loose_money_test.go::TestLateMoneyOfACancelIsToldOnce"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.loose-money-two-receipts-and-a-cancel-at-once
+    title: "Loose money: Two receipts and a cancel at once"
+    persona: buyer
+    priority: P2
+    summary: "Loose money: Two receipts and a cancel at once (change order-statement-and-loose-money)"
+    entry_route: /account/orders
+    services: [payment]
+    acceptance:
+      - "When two receipts of one cancelled order and the undo of its cancel are handled at the same time, 50 times"
+      - "Then in every run the undo names one of the two transfers, and the events are about the other one"
+    tags: [loose-money]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/loose_money_test.go::TestTwoReceiptsAndACancelAtOnce"
+        - "contexts/payment/payment/internal/payment/loose_money_test.go::TestTheAgeOfLooseMoneyFollowsTheCommits"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.loose-money-money-of-an-unknown-payment-tells-nobody
+    title: "Loose money: Money of an unknown payment tells nobody"
+    persona: buyer
+    priority: P2
+    summary: "Loose money: Money of an unknown payment tells nobody (change order-statement-and-loose-money)"
+    entry_route: /account/orders
+    services: [payment]
+    acceptance:
+      - "When money arrives for an attempt that does not exist, and its return fails for good"
+      - "Then the row and its transfer are in the list of staff, and no event is written"
+    tags: [loose-money]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/loose_money_test.go::TestMoneyOfAnUnknownPaymentTellsNobody"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.loose-money-the-refund-of-an-undo-is-not-loose
+    title: "Loose money: The refund of an undo is not loose"
+    persona: buyer
+    priority: P2
+    summary: "Loose money: The refund of an undo is not loose (change order-statement-and-loose-money)"
+    entry_route: /account/orders
+    services: [payment]
+    acceptance:
+      - "When the transfer of a booked return fails for good, is sent again and arrives"
+      - "Then the undo is answered each time, and there is no UnmatchedMoneyChanged"
+    tags: [loose-money]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/loose_money_test.go::TestTheRefundOfAnUndoIsNotLoose"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.loose-money-row-and-event-are-stored-together
+    title: "Loose money: Row and event are stored together"
+    persona: buyer
+    priority: P2
+    summary: "Loose money: Row and event are stored together (change order-statement-and-loose-money)"
+    entry_route: /account/orders
+    services: [payment]
+    acceptance:
+      - "When the write to the outbox fails while a receipt with a wrong amount is applied, and later while its transfer ends"
+      - "Then nothing of the failed step is stored, and the next sweep does it with one event"
+    tags: [loose-money]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/loose_money_test.go::TestLooseMoneyAndItsEventAreStoredTogether"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
   - id: payment-settlement-commission.commission-rounds-half-up-to-whole-vnd
     title: "Commission rounds half up to whole VND"
     persona: seller

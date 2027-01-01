@@ -208,13 +208,13 @@ func (s *InMemoryAttemptStore) SettleReceipt(ctx context.Context, in store.Recei
 		id := store.UnmatchedRefundID(u.ID)
 		s.refunds[id] = &store.ProviderRefund{
 			ID: id, Provider: u.Provider, ProviderTxnID: u.ProviderTxnID, Amount: u.Amount,
-			Status: store.ProviderRefundRequested, UnmatchedReason: u.Reason, CreatedAt: u.CreatedAt,
+			Status: store.ProviderRefundRequested, UnmatchedReason: u.Reason, CreatedAt: u.CreatedAt, Version: 1,
 		}
-		if u.Reason != store.UnmatchedOrderCancelled {
-			continue
+		if u.Reason == store.UnmatchedOrderCancelled {
+			i := slices.IndexFunc(attempt.Items, func(it store.AttemptItem) bool { return it.TransactionID == u.TransactionID })
+			s.payments.arrivedLate(attempt.Items[i].OrderID, u)
 		}
-		i := slices.IndexFunc(attempt.Items, func(it store.AttemptItem) bool { return it.TransactionID == u.TransactionID })
-		s.payments.arrivedLate(attempt.Items[i].OrderID, u)
+		s.tellLooseLocked(id)
 	}
 	if plan.Settled {
 		row.Status = store.AttemptSettled
@@ -222,6 +222,40 @@ func (s *InMemoryAttemptStore) SettleReceipt(ctx context.Context, in store.Recei
 	}
 	r.Done = true
 	return nil
+}
+
+func (s *InMemoryAttemptStore) tellLooseLocked(refundID string) {
+	i := slices.IndexFunc(s.unmatched, func(u store.Unmatched) bool { return store.UnmatchedRefundID(u.ID) == refundID })
+	if i < 0 || s.payments.looseMoved == nil {
+		return
+	}
+	u := s.unmatched[i]
+	r := s.receipts[receiptKey(u.Provider, u.ProviderTxnID)]
+	if r == nil {
+		return
+	}
+	a := s.attempts[r.AttemptID]
+	if a == nil {
+		return
+	}
+	first := slices.IndexFunc(s.unmatched, func(o store.Unmatched) bool {
+		return o.TransactionID == u.TransactionID && o.Reason == u.Reason
+	})
+	if u.Reason == store.UnmatchedOrderCancelled && first == i {
+		return
+	}
+	var orderID string
+	if len(a.Items) == 1 {
+		orderID = a.Items[0].OrderID
+	}
+	if j := slices.IndexFunc(a.Items, func(it store.AttemptItem) bool { return it.TransactionID == u.TransactionID }); j >= 0 {
+		orderID = a.Items[j].OrderID
+	}
+	p := s.refunds[refundID]
+	s.payments.looseMoved(store.UnmatchedChange{
+		ID: u.ID, BuyerID: a.BuyerID, OrderID: orderID, Amount: u.Amount, Reason: u.Reason,
+		State: store.TransferStateOf(p.Status, p.PaidByHand), Method: a.Method, Version: p.Version, At: time.Now().UTC(),
+	})
 }
 
 func (s *InMemoryAttemptStore) ClaimReceipts(_ context.Context, now, next time.Time, limit int) ([]store.Receipt, error) {
@@ -293,6 +327,10 @@ func (s *InMemoryAttemptStore) SaveRefundTry(_ context.Context, id string, t sto
 			p.ProviderRef = t.ProviderRef
 		}
 		s.payments.movedTransfer(id, p.Status, false)
+		if store.TransferStateOf(p.Status, false) != store.TransferStateOf(store.ProviderRefundRequested, false) {
+			p.Version++
+			s.tellLooseLocked(id)
+		}
 	}
 	return nil
 }
@@ -343,6 +381,8 @@ func (s *InMemoryAttemptStore) DecideProviderRefund(_ context.Context, id string
 	p.Status, p.PaidByHand, p.Note, p.NextTryAt, p.Tries = d.Status, d.PaidByHand, d.Note, d.NextTryAt, 0
 	p.BankReference = d.BankReference
 	s.payments.movedTransfer(id, p.Status, p.PaidByHand)
+	p.Version++
+	s.tellLooseLocked(id)
 	return *p, nil
 }
 
