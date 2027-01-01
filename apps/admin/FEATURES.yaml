@@ -7345,13 +7345,13 @@ features:
     preconditions:
       login: admin
     acceptance:
-      - "When a PENDING row has can_complete false"
-      - "Then complete is disabled with an explanation and reject is enabled"
+      - "When a PENDING row has can_approve false"
+      - "Then the approval is disabled with an explanation and reject is enabled"
     tags: [payout-queue]
     status: not-testable
     tests:
       unit:
-        - "apps/admin/src/features/admin/PayoutsView.test.tsx::disables complete with an explanation when the balance is short"
+        - "apps/admin/src/features/admin/PayoutsView.test.tsx::disables the approval with its explanation"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin-payout-queue.the-reject-dialog-needs-a-reason
@@ -7370,7 +7370,8 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/admin/src/features/admin/PayoutsView.test.tsx::does not reject without a reason"
+        - "apps/admin/src/features/admin/PayoutRowControls.test.tsx::needs a reason from the list"
+        - "apps/admin/src/features/admin/payoutActions.test.ts::checks the reasons before a call"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin-payout-queue.a-payout-resolved-elsewhere-is-reported-as-handled
@@ -7424,12 +7425,13 @@ features:
       login: admin
     acceptance:
       - "When the list of resolved payouts holds a masked number and the text of an erased seller"
-      - "Then the page shows both unchanged"
+      - "Then the page masks every number and reads an erased account as deleted"
     tags: [payout-queue]
     status: not-testable
     tests:
       unit:
-        - "apps/admin/src/features/admin/PayoutsView.test.tsx::shows the account number of a %s payout as the server sent it"
+        - "apps/admin/src/features/admin/PayoutsView.test.tsx::masks the account number in every view"
+        - "apps/admin/src/features/admin/PayoutRowControls.test.tsx::shows the full number only to approve and to pay"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin-payout-queue.an-unavailable-audit-log-blocks-the-resolve

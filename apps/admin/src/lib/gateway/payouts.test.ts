@@ -245,7 +245,7 @@ describe("resolvePayout", () => {
     );
   });
 
-  it.each(decisions)("reports a repeated %j as handled", async (decision) => {
+  it.each(decisions)("reports a repeated %s as handled", async (decision) => {
     stub({
       resolvePayout: vi.fn().mockResolvedValue({ alreadyResolved: true }),
     });
