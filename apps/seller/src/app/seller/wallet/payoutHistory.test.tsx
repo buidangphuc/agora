@@ -54,6 +54,7 @@ beforeEach(() => {
     balance: 500000,
     withdrawable: 500000,
     held: 0,
+    heldForRulings: 0,
   });
   vi.mocked(listLedgerEntries).mockResolvedValue([
     {
@@ -104,7 +105,7 @@ describe("Payout history", () => {
     expect(
       screen.getByText("Không tải được lịch sử rút tiền."),
     ).toBeInTheDocument();
-    expect(screen.getByText("₫500.000")).toBeInTheDocument();
+    expect(screen.getByText("500.000đ")).toBeInTheDocument();
     expect(screen.getByText("Thanh toán đơn hàng")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Rút tiền" })).toBeEnabled();
   });

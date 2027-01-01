@@ -19655,6 +19655,83 @@ features:
         - "packages/web/ui/src/adapters/UndoCard.test.tsx::tones the badge of every stage"
     notes: "return-endings (ui-orders): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: buyer.dispute-buttons.the-answer-decides
+    title: "Dispute buttons: The answer decides and not the list"
+    persona: buyer
+    priority: P1
+    summary: "Dispute buttons: The answer decides and not the list (change disputes-in-apps)"
+    entry_route: "/account/orders/{order_id}?tab=returns"
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When DISPUTE is allowed or not, and the list of disputes has an open one, a closed one or cannot be read"
+      - "Then the button is shown exactly when DISPUTE is allowed, and a list without a dispute is not drawn"
+    tags: [buyer, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/UndoSection.test.tsx::follows the answer and not the list of disputes"
+        - "apps/buyer/src/features/dispute/OrderDisputeList.test.tsx::[Order has no disputes] draws nothing without a dispute"
+    notes: "disputes-in-apps (dispute-screens, dispute-cases-ui): VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: buyer.dispute-buttons.a-failed-try-is-repeated
+    title: "Dispute buttons: A try that failed is repeated in the same form"
+    persona: buyer
+    priority: P1
+    summary: "Dispute buttons: A try that failed is repeated in the same form (change disputes-in-apps)"
+    entry_route: "/account/orders/{order_id}?tab=returns"
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When CreateDispute fails and the page that was read again offers no DISPUTE"
+      - "Then the form stays open with the typed reason and the next send makes a second call"
+    tags: [buyer, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/UndoSection.test.tsx::keeps the form of a failed dispute open when the offer goes"
+    notes: "disputes-in-apps (dispute-screens, dispute-cases-ui): VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: buyer.dispute-card.the-cash-can-still-be-settled
+    title: "Dispute card: The buyer can still confirm the cash"
+    persona: buyer
+    priority: P1
+    summary: "Dispute card: The buyer can still confirm the cash (change disputes-in-apps)"
+    entry_route: "/account/orders/{order_id}?tab=returns"
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When the buyer opens an order with cash in IN_DISPUTE that is owed, and one where it is reported"
+      - "Then he can confirm both, is offered no dispute, and only the second says that the seller reported the payment"
+    tags: [buyer, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/UndoSection.test.tsx::keeps the steps of the cash during a dispute"
+    notes: "disputes-in-apps (dispute-screens, dispute-cases-ui): VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: buyer.dispute-card.an-outage-hides-nothing
+    title: "Dispute card: An outage of the disputes hides nothing of the refund"
+    persona: buyer
+    priority: P1
+    summary: "Dispute card: An outage of the disputes hides nothing of the refund (change disputes-in-apps)"
+    entry_route: "/account/orders/{order_id}?tab=returns"
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When the buyer opens an order in IN_DISPUTE while ListOrderDisputes fails"
+      - "Then badge, sentence and steps of the card are shown, and only the history says that it was not loaded"
+    tags: [buyer, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/UndoSection.test.tsx::draws the whole card when the disputes were not read"
+    notes: "disputes-in-apps (dispute-screens, dispute-cases-ui): VERIFIED BY the tests above; no e2e scenario of its own."
+
   - id: frontend.cod-claims-the-button-names-the-missing-money
     title: "COD claims: The button names the missing money"
     persona: buyer

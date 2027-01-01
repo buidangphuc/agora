@@ -1,3 +1,4 @@
+import { violations } from "@fe-platform/ui/testing/axe";
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -40,20 +41,49 @@ describe("/seller/wallet money", () => {
       balance: 800000,
       withdrawable: 300000,
       held: 500000,
+      heldForRulings: 0,
     });
     render(await SellerWalletPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByText("Có thể rút").parentElement).toHaveTextContent(
-      "₫300.000",
+      "300.000đ",
     );
     expect(screen.getByText("Đang giữ").parentElement).toHaveTextContent(
-      "₫500.000",
+      "500.000đ",
     );
     expect(
       screen.getByText(
-        "Tiền của đơn hàng được giữ đến khi đơn hoàn tất và hết hạn trả hàng.",
+        "Tiền của đơn hàng được giữ đến khi đơn hoàn tất, hết hạn trả hàng và không còn khiếu nại.",
       ),
     ).toBeInTheDocument();
-    expect(document.body.textContent).not.toContain("₫800.000");
+    expect(document.body.textContent).not.toContain("800.000");
+  });
+
+  it("names the part that waits for a ruled cash", async () => {
+    const line = "Trong đó 75.290đ chờ bạn trả tiền mặt theo phán quyết.";
+    const wallet = { balance: 800000, withdrawable: 300000, held: 500000 };
+    vi.mocked(getWalletBalance).mockResolvedValue({
+      ...wallet,
+      heldForRulings: 75290,
+    });
+    const ruled = render(
+      await SellerWalletPage({ searchParams: Promise.resolve({}) }),
+    );
+    expect(screen.getByText("Đang giữ").parentElement).toHaveTextContent(
+      "500.000đ",
+    );
+    expect(screen.getByText(line)).toBeInTheDocument();
+    expect(await violations(ruled.container)).toEqual([]);
+    ruled.unmount();
+
+    vi.mocked(getWalletBalance).mockResolvedValue({
+      ...wallet,
+      heldForRulings: 0,
+    });
+    render(await SellerWalletPage({ searchParams: Promise.resolve({}) }));
+    expect(screen.getByText("Đang giữ").parentElement).toHaveTextContent(
+      "500.000đ",
+    );
+    expect(document.body.textContent).not.toContain("phán quyết");
   });
 
   it("shows the debt of a negative balance", async () => {
@@ -61,10 +91,11 @@ describe("/seller/wallet money", () => {
       balance: -199000,
       withdrawable: 0,
       held: 0,
+      heldForRulings: 0,
     });
     render(await SellerWalletPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByText("Đang nợ").parentElement).toHaveTextContent(
-      "₫199.000",
+      "199.000đ",
     );
   });
 });

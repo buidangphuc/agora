@@ -1,3 +1,4 @@
+import { violations } from "@fe-platform/ui/testing/axe";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -18,11 +19,10 @@ vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
 }));
 
 // Contract under test (implementer creates EscalateDisputeModal.tsx):
-//   <EscalateDisputeModal isOpen onClose orderId sellerId returnId
-//      onCreated={(d: ViewDispute) => void} />
+//   <EscalateDisputeModal isOpen onClose orderId returnId />
 //   textarea data-testid="dispute-reason", submit button data-testid="dispute-submit"
 //   (label "Gửi khiếu nại"); validation / refusal text rendered as plain text.
-// On success: onCreated(dispute) then onClose(); on refusal: message shown, reason kept.
+// On success: onClose(); on refusal: message shown, reason kept.
 
 const created: ViewDispute = {
   id: "d1",
@@ -42,19 +42,16 @@ const created: ViewDispute = {
 };
 
 function setup() {
-  const onCreated = vi.fn();
   const onClose = vi.fn();
   render(
     <EscalateDisputeModal
       isOpen
       onClose={onClose}
       orderId="o1"
-      sellerId="seller-1"
       returnId="r1"
-      onCreated={onCreated}
     />,
   );
-  return { onCreated, onClose };
+  return { onClose };
 }
 
 function typeReason(value: string) {
@@ -66,20 +63,19 @@ function typeReason(value: string) {
 beforeEach(() => vi.clearAllMocks());
 
 describe("EscalateDisputeModal", () => {
-  it("[Escalation creates a dispute] sends the trimmed reason with order, seller and return ids once", async () => {
+  it("[Escalation creates a dispute] sends the trimmed reason once and closes", async () => {
     vi.mocked(createDisputeAction).mockResolvedValue({
       ok: true,
       data: created,
     });
-    const { onCreated } = setup();
+    const { onClose } = setup();
     typeReason("  Người bán từ chối vô lý  ");
     await setupUser().click(screen.getByTestId("dispute-submit"));
 
-    await waitFor(() => expect(onCreated).toHaveBeenCalledWith(created));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(createDisputeAction).toHaveBeenCalledTimes(1);
     expect(createDisputeAction).toHaveBeenCalledWith({
       orderId: "o1",
-      defendantId: "seller-1",
       returnId: "r1",
       reason: "Người bán từ chối vô lý",
     });
@@ -95,6 +91,7 @@ describe("EscalateDisputeModal", () => {
         screen.getByText("Vui lòng nhập lý do khiếu nại."),
       ).toBeInTheDocument();
       expect(createDisputeAction).not.toHaveBeenCalled();
+      expect(await violations(document.body)).toEqual([]);
     },
   );
 
@@ -109,7 +106,7 @@ describe("EscalateDisputeModal", () => {
     await user.click(screen.getByTestId("dispute-submit"));
     expect(screen.getByText("Lý do tối đa 1000 ký tự.")).toBeInTheDocument();
     expect(createDisputeAction).not.toHaveBeenCalled();
-    expect(first.onCreated).not.toHaveBeenCalled();
+    expect(first.onClose).not.toHaveBeenCalled();
 
     typeReason("a".repeat(1000));
     await user.click(screen.getByTestId("dispute-submit"));
@@ -120,8 +117,8 @@ describe("EscalateDisputeModal", () => {
   });
 
   it.each([
-    "Yêu cầu trả hàng này chưa thể khiếu nại.",
-    "Yêu cầu trả hàng này đã có khiếu nại đang xử lý.",
+    "Khoản này không còn khiếu nại được. Hãy tải lại trang để xem trạng thái mới.",
+    "Khoản này đã có khiếu nại đang xử lý.",
     "Bạn không có quyền khiếu nại đơn hàng này.",
     "Không gửi được khiếu nại. Vui lòng thử lại sau.",
   ])(
@@ -131,15 +128,16 @@ describe("EscalateDisputeModal", () => {
         ok: false,
         error: message,
       });
-      const { onCreated, onClose } = setup();
+      const { onClose } = setup();
+      expect(await violations(document.body)).toEqual([]);
       typeReason("Người bán từ chối vô lý");
       await setupUser().click(screen.getByTestId("dispute-submit"));
 
       expect(await screen.findByText(message)).toBeInTheDocument();
+      expect(await violations(document.body)).toEqual([]);
       expect(screen.getByTestId("dispute-reason")).toHaveValue(
         "Người bán từ chối vô lý",
       );
-      expect(onCreated).not.toHaveBeenCalled();
       expect(onClose).not.toHaveBeenCalled();
       expect(screen.getByTestId("dispute-submit")).toBeEnabled();
     },
@@ -153,7 +151,7 @@ describe("EscalateDisputeModal", () => {
         resolve = r;
       }),
     );
-    const { onCreated } = setup();
+    const { onClose } = setup();
     typeReason("Người bán từ chối vô lý");
     const submit = screen.getByTestId("dispute-submit");
     fireEvent.click(submit);
@@ -165,7 +163,7 @@ describe("EscalateDisputeModal", () => {
     expect(createDisputeAction).toHaveBeenCalledTimes(1);
 
     resolve({ ok: true, data: created });
-    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     expect(createDisputeAction).toHaveBeenCalledTimes(1);
   });
 });

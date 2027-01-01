@@ -332,7 +332,6 @@ export function OrderDetailView({
         returns={
           <UndoSection
             orderId={order.id}
-            sellerId={order.sellerId}
             method={order.paymentMethod}
             list={undos}
             disputes={disputes}

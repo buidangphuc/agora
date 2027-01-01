@@ -76,7 +76,6 @@ function section(
   return (
     <UndoSection
       orderId="o1"
-      sellerId="seller-1"
       method={METHOD}
       list={makeUndoList(undos)}
       {...props}
@@ -383,7 +382,7 @@ describe("UndoSection", () => {
   });
 
   describe("escalation to Agora", () => {
-    it("[Button is shown on an escalable return] shows the escalate button when DISPUTE is allowed and no dispute is open", () => {
+    it("shows the escalate button when DISPUTE is allowed", () => {
       render(section([rejected()]));
       expect(screen.getAllByRole("button", ESCALATE)).toHaveLength(1);
     });
@@ -393,34 +392,88 @@ describe("UndoSection", () => {
       expect(screen.queryByRole("button", ESCALATE)).toBeNull();
     });
 
-    it.each(["OPEN", "INVESTIGATING"] as const)(
-      "[Button is hidden while a dispute is open for the return] hides the escalate button while a dispute is %s",
-      (status) => {
-        render(section([rejected()], { disputes: [dispute({ status })] }));
-        expect(screen.queryByRole("button", ESCALATE)).toBeNull();
-        expect(screen.getAllByTestId("dispute-item")).toHaveLength(1);
-      },
-    );
-
-    it("an open dispute of another return does not hide it", () => {
+    it("follows the answer and not the list of disputes", () => {
+      for (const props of [
+        { disputes: [dispute({ status: "OPEN" })] },
+        { disputes: [dispute({ status: "REJECTED" })] },
+        { disputesFailed: true },
+      ]) {
+        const { unmount } = render(section([rejected()], props));
+        expect(screen.getAllByRole("button", ESCALATE)).toHaveLength(1);
+        unmount();
+      }
       render(
-        section([rejected()], {
-          disputes: [dispute({ returnId: "r-other" })],
-        }),
-      );
-      expect(screen.getAllByRole("button", ESCALATE)).toHaveLength(1);
-    });
-
-    it("shows the escalate button after a closed dispute", () => {
-      render(
-        section([rejected()], {
+        section([rejected({ actions: [] })], {
           disputes: [
             dispute({ id: "d2", status: "REJECTED" }),
             dispute({ id: "d3", status: "RESOLVED" }),
           ],
         }),
       );
-      expect(screen.getAllByRole("button", ESCALATE)).toHaveLength(1);
+      expect(screen.queryByRole("button", ESCALATE)).toBeNull();
+    });
+
+    it("keeps the form of a failed dispute open when the offer goes", async () => {
+      vi.mocked(createDisputeAction).mockResolvedValue({
+        ok: false,
+        error: "refused",
+      });
+      const { rerender } = render(section([rejected()]));
+      const user = setupUser();
+      await user.click(screen.getByRole("button", ESCALATE));
+      await user.type(screen.getByTestId("dispute-reason"), "Lý do");
+      await user.click(screen.getByTestId("dispute-submit"));
+      expect(await screen.findByText("refused")).toBeInTheDocument();
+      rerender(section([rejected({ actions: [] })]));
+      expect(screen.getByTestId("dispute-reason")).toHaveValue("Lý do");
+      await user.click(screen.getByTestId("dispute-submit"));
+      await waitFor(() => expect(createDisputeAction).toHaveBeenCalledTimes(2));
+      expect(screen.getByText("refused")).toBeInTheDocument();
+    });
+
+    it("keeps the steps of the cash during a dispute", () => {
+      const inDispute = (over: Partial<ViewUndo>) =>
+        makeUndo({
+          stage: UndoStage.IN_DISPUTE,
+          channel: UndoChannel.SELLER_CASH,
+          money: 30000,
+          actions: [UndoAction.CONFIRM_CASH],
+          ...over,
+        });
+      render(
+        section([
+          inDispute({}),
+          inDispute({ key: "u2", returnId: "r2", cashReported: true }),
+        ]),
+      );
+      const [owed, reported] = screen.getAllByTestId("undo-card");
+      for (const card of [owed, reported]) {
+        expect(within(card).getByRole("button", RECEIVED)).toBeInTheDocument();
+      }
+      expect(screen.queryByTestId("undo-action-dispute")).toBeNull();
+      expect(owed).not.toHaveTextContent("Người bán báo đã trả");
+      expect(reported).toHaveTextContent("Người bán báo đã trả");
+    });
+
+    it("draws the whole card when the disputes were not read", async () => {
+      const undo = makeUndo({
+        stage: UndoStage.IN_DISPUTE,
+        channel: UndoChannel.SELLER_CASH,
+        money: 30000,
+        actions: [UndoAction.CONFIRM_CASH],
+      });
+      const { container } = render(section([undo], { disputesFailed: true }));
+      expect(screen.getByTestId("undo-badge")).toHaveTextContent(
+        undoBadge(UndoStage.IN_DISPUTE),
+      );
+      expect(screen.getByTestId("undo-sentence")).toHaveTextContent(
+        undoSentence(undo, "buyer", METHOD),
+      );
+      expect(screen.getByRole("button", RECEIVED)).toBeInTheDocument();
+      expect(
+        screen.getByText("Không tải được danh sách khiếu nại."),
+      ).toBeInTheDocument();
+      expect(await violations(container)).toEqual([]);
     });
 
     it("names the claim of an escalable return", async () => {
@@ -436,33 +489,6 @@ describe("UndoSection", () => {
       const dialog = screen.getByRole("dialog", MISSING);
       expect(dialog).toHaveTextContent("chưa trả tiền");
       expect(dialog).not.toHaveTextContent("không đồng ý");
-    });
-
-    it("[Escalation creates a dispute] shows the created dispute as Đang chờ xử lý and hides the button", async () => {
-      vi.mocked(createDisputeAction).mockResolvedValue({
-        ok: true,
-        data: dispute(),
-      });
-      render(section([rejected()]));
-      const user = setupUser();
-      await user.click(screen.getByRole("button", ESCALATE));
-      await user.type(
-        screen.getByTestId("dispute-reason"),
-        "Người bán từ chối vô lý",
-      );
-      await user.click(screen.getByTestId("dispute-submit"));
-      await waitFor(() =>
-        expect(createDisputeAction).toHaveBeenCalledWith({
-          orderId: "o1",
-          defendantId: "seller-1",
-          returnId: "r1",
-          reason: "Người bán từ chối vô lý",
-        }),
-      );
-      const items = await screen.findAllByTestId("dispute-item");
-      expect(items).toHaveLength(1);
-      expect(items[0]).toHaveTextContent("Đang chờ xử lý");
-      expect(screen.queryByRole("button", ESCALATE)).toBeNull();
     });
 
     it("shows the list error of the disputes and still lists the cards", () => {

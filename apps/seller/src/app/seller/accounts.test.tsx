@@ -91,11 +91,12 @@ describe("/seller/wallet", () => {
       balance: 750000,
       withdrawable: 750000,
       held: 0,
+      heldForRulings: 0,
     });
     vi.mocked(listLedgerEntries).mockResolvedValue(entries(2) as never);
     render(await SellerWalletPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByText("Có thể rút")).toBeInTheDocument();
-    expect(screen.getByText("₫750.000")).toBeInTheDocument();
+    expect(screen.getByText("750.000đ")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Rút tiền" })).toBeEnabled();
   });
 
@@ -104,6 +105,7 @@ describe("/seller/wallet", () => {
       balance: 0,
       withdrawable: 0,
       held: 0,
+      heldForRulings: 0,
     });
     vi.mocked(listLedgerEntries).mockResolvedValue([]);
     render(await SellerWalletPage({ searchParams: Promise.resolve({}) }));
@@ -119,6 +121,7 @@ describe("/seller/wallet", () => {
       balance: 1,
       withdrawable: 1,
       held: 0,
+      heldForRulings: 0,
     });
     vi.mocked(listLedgerEntries).mockResolvedValue(entries(30) as never);
     render(
@@ -150,6 +153,7 @@ describe("/seller/wallet verification notice (seller-kyc-ui)", () => {
       balance: 750000,
       withdrawable: 750000,
       held: 0,
+      heldForRulings: 0,
     });
     vi.mocked(listLedgerEntries).mockResolvedValue([]);
     render(await SellerWalletPage({ searchParams: Promise.resolve({}) }));
@@ -181,7 +185,7 @@ describe("/seller/wallet verification notice (seller-kyc-ui)", () => {
     vi.mocked(getVerificationStatus).mockRejectedValue(new Error("down"));
     await open();
     expect(screen.queryByText(NOTICE)).toBeNull();
-    expect(screen.getByText("₫750.000")).toBeInTheDocument();
+    expect(screen.getByText("750.000đ")).toBeInTheDocument();
   });
 });
 

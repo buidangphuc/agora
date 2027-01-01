@@ -23,7 +23,7 @@ vi.mock("@fe-platform/session/guest-guard", () => ({
 
 // Contract under test (implementer creates src/features/dispute/actions.ts):
 //   "use server"
-//   createDisputeAction({ orderId, defendantId, returnId, reason })
+//   createDisputeAction({ orderId, returnId, reason })
 //     => ActionResult<ViewDispute>  (ok: true carries data = the dispute)
 // Error text is the proposal copy table; err.message is never forwarded.
 
@@ -46,14 +46,14 @@ const dispute: ViewDispute = {
 
 const CREATE_INPUT = {
   orderId: "o1",
-  defendantId: "seller-1",
   returnId: "r1",
   reason: "Người bán từ chối vô lý",
 };
 
 const MSG = {
-  cannot: "Yêu cầu trả hàng này chưa thể khiếu nại.",
-  exists: "Yêu cầu trả hàng này đã có khiếu nại đang xử lý.",
+  cannot:
+    "Khoản này không còn khiếu nại được. Hãy tải lại trang để xem trạng thái mới.",
+  exists: "Khoản này đã có khiếu nại đang xử lý.",
   perm: "Bạn không có quyền khiếu nại đơn hàng này.",
   notFound: "Không tìm thấy đơn hàng hoặc yêu cầu trả hàng này.",
   reload: "Không gửi được khiếu nại. Vui lòng tải lại trang và thử lại.",
@@ -85,7 +85,7 @@ beforeEach(() => {
 
 describe("createDisputeAction", () => {
   // Scenario: Escalation creates a dispute
-  it("createDisputeAction sends order, seller and return ids", async () => {
+  it("createDisputeAction sends the order, the return and the reason", async () => {
     const res = await createDisputeAction(CREATE_INPUT);
     expect(res).toEqual({ ok: true, data: dispute });
     expect(createDispute).toHaveBeenCalledTimes(1);
@@ -132,7 +132,7 @@ describe("createDisputeAction", () => {
     });
   });
 
-  // Scenario: Server refuses the defendant
+  // Scenario: Server refuses the input
   it("maps INVALID_ARGUMENT to the reload message", async () => {
     vi.mocked(createDispute).mockResolvedValue({ status: "invalid_argument" });
     expect(await createDisputeAction(CREATE_INPUT)).toEqual({

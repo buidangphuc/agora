@@ -1827,6 +1827,37 @@ features:
         - "apps/seller/src/features/seller/actions.test.ts::names each refused payout"
     notes: "VERIFIED BY the test above; no e2e scenario."
 
+  - id: seller-payout.names-the-part-of-a-ruling
+    title: "Wallet hold: The part of a ruling is named"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/wallet"
+    services: [seller, payment]
+    acceptance:
+      - "The held amount names the part that waits for a ruled cash, and no such line for 0"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/wallet/page.test.tsx::names the part that waits for a ruled cash"
+        - "apps/seller/src/lib/gateway/payment.test.ts::maps the part that waits for a ruled cash"
+    notes: "VERIFIED BY the tests above; no e2e scenario of the seller app."
+
+  - id: seller-payout.a-refused-payout-points-to-the-reason
+    title: "Wallet hold: A refused payout points to the reason"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/wallet"
+    services: [seller, payment]
+    acceptance:
+      - "A payout refused with FUNDS_ON_HOLD points to the held amount and names no single cause"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/actions.test.ts::a payout refused with reason %s shows its own message"
+    notes: "VERIFIED BY the tests above; no e2e scenario of the seller app."
+
   - id: seller-payout.shows-a-debt
     title: "Wallet: A debt is shown"
     persona: seller
@@ -2200,6 +2231,51 @@ features:
         - "apps/seller/src/features/seller/SellerReturns.test.tsx::draws every stage for the seller"
         - "apps/seller/src/features/seller/SellerReturns.test.tsx::gives an unknown stage no button"
     notes: "feedback-in-apps: VERIFIED BY the tests above; no e2e scenario of the seller app."
+
+  - id: seller.dispute-card.the-cash-can-still-be-settled
+    title: "Dispute card: The cash can still be settled"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/orders/{order_id}?tab=returns"
+    services: [seller]
+    acceptance:
+      - "In IN_DISPUTE the seller can report owed cash and reads the report once it is made"
+    tags: [seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::keeps the report of the cash during a dispute"
+    notes: "VERIFIED BY the tests above; no e2e scenario of the seller app."
+
+  - id: seller.dispute-card.the-money-of-the-order-waits
+    title: "Dispute card: The seller reads that the money of the order waits"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/orders/{order_id}?tab=returns"
+    services: [seller]
+    acceptance:
+      - "The card says that the money of the order is held exactly when the answer does"
+    tags: [seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::says that the money of the order is held only when the answer does"
+    notes: "VERIFIED BY the tests above; no e2e scenario of the seller app."
+
+  - id: seller.dispute-card.without-the-complaint
+    title: "Dispute card: The seller does not read the complaint"
+    persona: seller
+    priority: P1
+    entry_route: "/seller/orders/{order_id}?tab=returns"
+    services: [seller]
+    acceptance:
+      - "The card names the disputed amount and the app makes no call about disputes"
+    tags: [seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::shows a dispute without the words of the buyer"
+    notes: "VERIFIED BY the tests above; no e2e scenario of the seller app."
 
   - id: seller.undo-screens.a-claim-without-an-amount-can-still-be-rejected
     title: "Undo screens: A claim without an amount can still be rejected"

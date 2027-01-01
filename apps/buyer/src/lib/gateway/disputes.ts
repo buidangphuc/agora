@@ -38,7 +38,6 @@ export type CreateDisputeResult =
 
 export async function createDispute(input: {
   orderId: string;
-  defendantId: string;
   returnId: string;
   reason: string;
 }): Promise<CreateDisputeResult> {
@@ -46,7 +45,6 @@ export async function createDispute(input: {
     const res = await makeClients(getToken()).engagement.createDispute(
       new CreateDisputeRequest({
         orderId: input.orderId,
-        defendantId: input.defendantId,
         returnId: input.returnId,
         reason: input.reason,
       }),

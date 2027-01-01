@@ -5,6 +5,7 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { addBundleToCartAction } from "@/features/cart/actions";
+import { createDisputeAction } from "@/features/dispute/actions";
 import { createReviewAction } from "@/features/review/actions";
 import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { addBundleToCart } from "@/lib/gateway/cart";
@@ -21,6 +22,15 @@ vi.mock("@/lib/gateway/cart", () => ({
 }));
 vi.mock("@/lib/gateway/orders", () => ({ createOrder: vi.fn() }));
 vi.mock("@/lib/gateway/reviews", () => ({ createReview: vi.fn() }));
+const createDispute = vi.fn();
+vi.mock("@/lib/gateway/client.js", () => ({
+  makeClients: () => ({ engagement: { createDispute } }),
+}));
+vi.mock("@/lib/gateway/session.js", () => ({
+  getToken: () => "token",
+  getPrincipal: () => undefined,
+}));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 interface RefusalRow {
   domain: string;
@@ -62,6 +72,25 @@ const handledByCode: Record<string, (err: ConnectError) => Promise<string>> = {
   BUNDLE_NOT_FOUND: bundleText,
   BUNDLE_UNAVAILABLE: bundleText,
 };
+
+const DISPUTE_TEXTS = [
+  {
+    domain: "engagement",
+    reason: "DISPUTE_OPEN",
+    code: "AlreadyExists",
+    audience: ["buyer"],
+    text: "Khoản này đã có khiếu nại đang xử lý.",
+  },
+  {
+    domain: "engagement",
+    reason: "DISPUTE_NOT_ALLOWED",
+    code: "FailedPrecondition",
+    audience: ["buyer"],
+    text: "Khoản này không còn khiếu nại được. Hãy tải lại trang để xem trạng thái mới.",
+  },
+] as const;
+
+const isDispute = (row: RefusalRow) => row.reason.startsWith("DISPUTE_");
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -112,18 +141,39 @@ describe("refusal reasons the services send to a buyer", () => {
     });
   });
 
-  it.each(shown.filter((row) => row.domain === "engagement"))(
-    "$reason of engagement has its own text",
+  it.each(DISPUTE_TEXTS)(
+    "$reason of engagement is read in the form of a dispute",
     async (row) => {
-      const text = async (reason: string) => {
-        vi.mocked(createReview).mockRejectedValue(refused({ ...row, reason }));
-        const res = await createReviewAction("l1", 5, "Tốt", "o1");
-        return res.ok ? "" : res.error;
-      };
-      expect(await text(row.reason)).not.toBe(await text("SOMETHING_NEW"));
-      expect(await text(row.reason)).not.toContain("raw server text");
+      createDispute.mockRejectedValue(refused({ ...row, audience: ["buyer"] }));
+      const res = await createDisputeAction({
+        orderId: "o1",
+        returnId: "r1",
+        reason: "Tốt",
+      });
+      expect(res).toEqual({ ok: false, error: row.text });
     },
   );
+
+  it("every dispute refusal of engagement has its text here", () => {
+    const sent = shown
+      .filter((row) => row.domain === "engagement" && isDispute(row))
+      .map((row) => row.reason);
+    expect(DISPUTE_TEXTS.map((row) => row.reason)).toEqual(
+      expect.arrayContaining(sent),
+    );
+  });
+
+  it.each(
+    shown.filter((row) => row.domain === "engagement" && !isDispute(row)),
+  )("$reason of engagement has its own text", async (row) => {
+    const text = async (reason: string) => {
+      vi.mocked(createReview).mockRejectedValue(refused({ ...row, reason }));
+      const res = await createReviewAction("l1", 5, "Tốt", "o1");
+      return res.ok ? "" : res.error;
+    };
+    expect(await text(row.reason)).not.toBe(await text("SOMETHING_NEW"));
+    expect(await text(row.reason)).not.toContain("raw server text");
+  });
 
   it("handled by code are all still sent", () => {
     const sent = rows.map((row) => row.reason);
