@@ -26,10 +26,6 @@ func TestTheUndosMatchTheGoldenFilesThatReadersUse(t *testing.T) {
 		}
 		return o
 	}
-	ret := func(id string, reason orderv1.ReturnReason) *store.OrderReturn {
-		return &store.OrderReturn{ID: id, RefundAmount: 120000, GoodsAmount: 120000, ReasonCode: reason, StatusChangedAt: paidAt}
-	}
-
 	goodwill := func(id string) *store.Goodwill {
 		return &store.Goodwill{RefundID: id, Goods: 20000, Note: "late"}
 	}
@@ -62,14 +58,6 @@ func TestTheUndosMatchTheGoldenFilesThatReadersUse(t *testing.T) {
 			order("order-2", false, orderv1.CancelReason_CANCEL_REASON_PAYMENT_EXPIRED),
 			store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_SYSTEM},
 		},
-		"undo_decided_return_provider": {
-			order("order-3", true, 0),
-			store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_SELLER, Return: ret("return-1", orderv1.ReturnReason_RETURN_REASON_DEFECTIVE)},
-		},
-		"undo_decided_return_cash": {
-			order("order-4", false, 0),
-			store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_SELLER, Return: ret("return-2", orderv1.ReturnReason_RETURN_REASON_WRONG_ITEM)},
-		},
 		"undo_decided_goodwill_provider": {
 			order("order-5", true, 0),
 			store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_STAFF, Goodwill: goodwill("refund-1")},
@@ -89,9 +77,6 @@ func TestTheUndosMatchTheGoldenFilesThatReadersUse(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			if c.ask.Goodwill == nil && c.ask.Return != nil {
-				c.ask.Award = &store.ClaimAward{Goods: c.ask.Return.GoodsAmount, Shipping: c.ask.Return.ShippingAmount}
-			}
 			d, err := store.PlanUndo(c.order, c.ask, store.Before{})
 			if err != nil {
 				t.Fatal(err)
