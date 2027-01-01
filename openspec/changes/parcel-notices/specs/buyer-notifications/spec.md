@@ -3,7 +3,7 @@
 ### Requirement: A shipped order notifies the buyer with its parcel code
 
 When a seller creates a shipment for an order, `order` SHALL write an `OrderShipped`
-event (order id, buyer id, seller id, carrier, tracking number, shipped_at) to its outbox in
+event (order id, buyer id, seller id, parcel code, shipped_at) to its outbox in
 the same transaction as the shipment, relayed to `order.events` keyed by order id.
 `notification` SHALL consume it and create one `NOTIFICATION_TYPE_ORDER` notification
 for the buyer, linking to `/account/orders/<order_id>`, with the code `ORDER_SHIPPED_BUYER`,
