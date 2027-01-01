@@ -201,6 +201,9 @@ func (r *PostgresOrderRepository) reopenUndo(ctx context.Context, tx pgx.Tx, und
 	if err := scanUndo(tx.QueryRow(ctx, `SELECT `+undoColumns+` FROM order_undos WHERE id = $1`, undoID), &before); err != nil {
 		return fmt.Errorf("read undo %q: %w", undoID, err)
 	}
+	if err := attachCashHolds(ctx, tx, &before); err != nil {
+		return err
+	}
 	after := before
 	after.Booking, after.BookingAt = paymentv1.UndoBookingState_UNDO_BOOKING_STATE_WAITING, now
 	if _, err := tx.Exec(ctx, `UPDATE order_undos SET booking_state = $2, booking_state_at = $3, updated_at = $3 WHERE id = $1`,

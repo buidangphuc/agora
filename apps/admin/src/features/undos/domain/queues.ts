@@ -5,6 +5,9 @@ import type { UndoQueueCountRow } from "@/lib/gateway/undos";
 
 export const UNDOS_PATH = "/admin/undos";
 
+export const disputeHref = (disputeId: string) =>
+  `/admin/disputes?dispute=${encodeURIComponent(disputeId)}`;
+
 export function queueOf(name: string | undefined): UndoQueue {
   const key = name?.toUpperCase() as keyof typeof UndoQueue;
   return Object.hasOwn(UndoQueue, key)
@@ -46,3 +49,6 @@ export function queueTab(
 
 export const isTransferQueue = (queue: UndoQueue) =>
   queue === UndoQueue.STUCK || queue === UndoQueue.ON_THE_WAY;
+
+export const isDisputeQueue = (queue: UndoQueue) =>
+  queue === UndoQueue.IN_DISPUTE;

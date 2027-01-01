@@ -5,6 +5,7 @@ import (
 	"errors"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 
@@ -25,9 +26,14 @@ func (s *scriptedReturns) GetReturn(context.Context, string) (store.OrderReturn,
 	return s.ret, s.getErr
 }
 
-func (s *scriptedReturns) RuleReturn(context.Context, string) (store.OrderReturn, bool, error) {
+func (s *scriptedReturns) RuleReturn(context.Context, store.Ruling, time.Time) (store.OrderReturn, bool, error) {
 	s.moves = append(s.moves, "rule")
 	return s.ret, s.ruleErr == nil, s.ruleErr
+}
+
+func (s *scriptedReturns) ConfirmDispute(context.Context, store.DisputeNews, time.Time) error {
+	s.moves = append(s.moves, "confirm")
+	return s.ruleErr
 }
 
 func (s *scriptedReturns) OrderCancelledOf(context.Context, string) (bool, error) {
@@ -38,6 +44,7 @@ func TestDisputeRulingIsAcknowledgedParkedOrRetried(t *testing.T) {
 	for _, tc := range []struct {
 		name    string
 		eventID string
+		open    bool
 		status  store.ReturnStatus
 		returns scriptedReturns
 		ledger  memoryLedger
@@ -77,6 +84,31 @@ func TestDisputeRulingIsAcknowledgedParkedOrRetried(t *testing.T) {
 			want:    parked, returnReads: 1, audits: 1, moves: []string{"rule"},
 		},
 		{
+			name: "a ruling beside another dispute is parked", eventID: "evt-1", status: store.ReturnStatusRejected,
+			returns: scriptedReturns{ruleErr: store.ErrDisputeOther},
+			want:    parked, returnReads: 1, audits: 1, moves: []string{"rule"},
+		},
+		{
+			name: "a ruling that cannot be calculated is parked", eventID: "evt-1", status: store.ReturnStatusRejected,
+			returns: scriptedReturns{ruleErr: store.ErrUndoImpossible},
+			want:    parked, returnReads: 1, audits: 1, moves: []string{"rule"},
+		},
+		{
+			name: "a ruling that waits is parked", eventID: "evt-1", status: store.ReturnStatusRejected,
+			returns: scriptedReturns{ruleErr: store.ErrRulingWaits},
+			want:    parked, returnReads: 1, audits: 1, moves: []string{"rule"},
+		},
+		{
+			name: "an announcement with the dispute of another return is parked", eventID: "evt-1", open: true,
+			returns: scriptedReturns{ruleErr: store.ErrDisputeIDTaken},
+			want:    parked, moves: []string{"confirm"},
+		},
+		{
+			name: "a failed announcement is retried", eventID: "evt-1", open: true,
+			returns: scriptedReturns{ruleErr: errStoreDown},
+			want:    retried, moves: []string{"confirm"},
+		},
+		{
 			name: "a failed ruling is retried", eventID: "evt-1", status: store.ReturnStatusApproved,
 			returns: scriptedReturns{ruleErr: errStoreDown},
 			want:    retried, returnReads: 1, audits: 1, moves: []string{"rule"},
@@ -95,7 +127,11 @@ func TestDisputeRulingIsAcknowledgedParkedOrRetried(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			err = h.Handle(context.Background(), buyerFavour(tc.eventID, "r-1", "o-1").record(t))
+			ev := buyerFavour(tc.eventID, "r-1", "o-1")
+			if tc.open {
+				ev = announced(tc.eventID, "r-1", "o-1")
+			}
+			err = h.Handle(context.Background(), ev.record(t))
 
 			if got := ackOf(err); got != tc.want {
 				t.Fatalf("ruling was %s (%v), want %s", got, err, tc.want)

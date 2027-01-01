@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"strconv"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -14,17 +15,12 @@ import (
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/upstream"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
-	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
 )
 
 type OrderPartiesReader interface {
 	GetOrderParties(ctx context.Context, orderID string) (buyerID, sellerID string, err error)
-}
-
-type ReturnReader interface {
-	GetReturn(ctx context.Context, returnID string) (orderID string, status orderv1.ReturnStatus, canEscalate bool, err error)
 }
 
 type NameReader interface {
@@ -40,7 +36,6 @@ type Handler struct {
 	collectionSvc *engagement.CollectionService
 	reportSvc     *engagement.ReportService
 	orders        OrderPartiesReader
-	returns       ReturnReader
 	names         NameReader
 	logger        *slog.Logger
 	errs          grpcx.ErrorTable
@@ -56,13 +51,12 @@ func NewHandler(
 	collectionSvc *engagement.CollectionService,
 	reportSvc *engagement.ReportService,
 	orders OrderPartiesReader,
-	returns ReturnReader,
 	names NameReader,
 	logger *slog.Logger,
 	options ...Option,
 ) (*Handler, error) {
 	if repo == nil || reviewSvc == nil || qaSvc == nil || disputeSvc == nil || collectionSvc == nil ||
-		reportSvc == nil || orders == nil || returns == nil || names == nil || logger == nil {
+		reportSvc == nil || orders == nil || names == nil || logger == nil {
 		return nil, errors.New("rpc: every dependency is required")
 	}
 	errs, err := grpcx.NewErrorTable(errorRules()...)
@@ -77,7 +71,6 @@ func NewHandler(
 		collectionSvc: collectionSvc,
 		reportSvc:     reportSvc,
 		orders:        orders,
-		returns:       returns,
 		names:         names,
 		logger:        logger,
 		errs:          errs,
@@ -102,7 +95,8 @@ func errorRules() []grpcx.Rule {
 		{Target: engagement.ErrReplyTooLong, Code: codes.InvalidArgument},
 		{Target: store.ErrReplyExists, Code: codes.AlreadyExists},
 		{Target: store.ErrNotReviewSeller, Code: codes.PermissionDenied},
-		{Target: store.ErrOpenDisputeExists, Code: codes.AlreadyExists},
+		{Target: store.ErrOpenDisputeExists, Code: codes.AlreadyExists, Reason: "DISPUTE_OPEN", Domain: "engagement"},
+		{Target: upstream.ErrDisputeOpen, Code: codes.AlreadyExists, Reason: "DISPUTE_OPEN", Domain: "engagement"},
 		{Target: store.ErrInvalidCursor, Code: codes.InvalidArgument, Message: "invalid cursor"},
 		{Target: store.ErrReviewNotFound, Code: codes.NotFound},
 		{Target: store.ErrQuestionNotFound, Code: codes.NotFound},
@@ -111,6 +105,8 @@ func errorRules() []grpcx.Rule {
 		{Target: store.ErrDisputeNotFound, Code: codes.NotFound},
 		{Target: upstream.ErrOrderNotFound, Code: codes.NotFound},
 		{Target: upstream.ErrReturnNotFound, Code: codes.NotFound},
+		{Target: upstream.ErrDisputeNotAllowed, Code: codes.FailedPrecondition, Reason: "DISPUTE_NOT_ALLOWED", Domain: "engagement"},
+		{Target: upstream.ErrHoldUnavailable, Code: codes.Unavailable},
 		{Target: engagement.ErrDisputeClosed, Code: codes.FailedPrecondition},
 		{Target: engagement.ErrInvalidTransition, Code: codes.FailedPrecondition},
 		{Target: store.ErrDisputeNotInState, Code: codes.FailedPrecondition},
@@ -119,7 +115,7 @@ func errorRules() []grpcx.Rule {
 		{Target: engagement.ErrInvalidDisputeStatus, Code: codes.InvalidArgument},
 		{Target: engagement.ErrRulingRequired, Code: codes.InvalidArgument},
 		{Target: engagement.ErrRulingNotAllowed, Code: codes.InvalidArgument},
-		{Target: engagement.ErrSameClaimantAndDef, Code: codes.InvalidArgument},
+		awardRefusal(nil),
 		{Target: engagement.ErrInvalidRating, Code: codes.InvalidArgument},
 		{Target: engagement.ErrEmptyListing, Code: codes.InvalidArgument},
 		{Target: engagement.ErrEmptyReviewID, Code: codes.InvalidArgument},
@@ -132,8 +128,13 @@ func errorRules() []grpcx.Rule {
 		{Target: engagement.ErrEmptyDisputeID, Code: codes.InvalidArgument},
 		{Target: engagement.ErrEmptyOrderID, Code: codes.InvalidArgument},
 		{Target: engagement.ErrEmptyClaimantID, Code: codes.InvalidArgument},
-		{Target: engagement.ErrEmptyDefendantID, Code: codes.InvalidArgument},
 		{Target: engagement.ErrEmptyReason, Code: codes.InvalidArgument},
+		{Target: engagement.ErrEmptyReturnID, Code: codes.InvalidArgument},
+		{Target: engagement.ErrDisputeIDTooLong, Code: codes.InvalidArgument},
+		{Target: engagement.ErrDisputeReasonTooLong, Code: codes.InvalidArgument},
+		{Target: engagement.ErrDisputeTextInvalid, Code: codes.InvalidArgument},
+		{Target: engagement.ErrTooManyEvidenceLinks, Code: codes.InvalidArgument},
+		{Target: engagement.ErrEvidenceLinkInvalid, Code: codes.InvalidArgument},
 		{Target: engagement.ErrEmptyCollectionName, Code: codes.InvalidArgument},
 		{Target: engagement.ErrEmptyCollectionID, Code: codes.InvalidArgument},
 		{Target: engagement.ErrInvalidReportTarget, Code: codes.InvalidArgument},
@@ -148,7 +149,25 @@ func errorRules() []grpcx.Rule {
 }
 
 func (h *Handler) fail(ctx context.Context, err error) error {
+	var award *engagement.AwardError
+	if errors.As(err, &award) {
+		table, terr := grpcx.NewErrorTable(awardRefusal(award))
+		if terr == nil {
+			return grpcx.Status(ctx, h.logger, err, table)
+		}
+	}
 	return grpcx.Status(ctx, h.logger, err, h.errs)
+}
+
+func awardRefusal(award *engagement.AwardError) grpcx.Rule {
+	rule := grpcx.Rule{Target: engagement.ErrAwardInvalid, Code: codes.InvalidArgument, Reason: "AWARD_INVALID", Domain: "engagement"}
+	if award != nil {
+		rule.Metadata = map[string]string{
+			"award_limit": strconv.FormatInt(award.Limit, 10),
+			"award_fixed": strconv.FormatBool(award.Fixed),
+		}
+	}
+	return rule
 }
 
 func requireScopes(ctx context.Context, scopes ...string) error {

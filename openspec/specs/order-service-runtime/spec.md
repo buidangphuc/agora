@@ -211,7 +211,7 @@ Defines how `order` starts, loads its settings, refuses missing dependencies, re
 
 ### Requirement: Admin actions and the dispute refund are audited first through the SDK gate
 
-`order` SHALL write the audit event of `ForceFailSaga`, admin `UpdateOrderStatus`, admin `DecideReturn`, `CloseCashClaim` and of a dispute-driven return change through `auditx.Gate.Do` before the change. When the audit write fails or times out after 2 seconds, the RPC SHALL return `Unavailable` with the message `audit trail unavailable`, and the order or return SHALL be unchanged. The action's own error SHALL be returned unchanged when the audit write succeeds. Seller-path calls SHALL NOT write audit events and SHALL work while audit is down. The audit event actions, target types and metadata keys of the existing requirements SHALL be unchanged.
+`order` SHALL write the audit event of `ForceFailSaga`, admin `UpdateOrderStatus`, admin `DecideReturn`, `CloseCashClaim`, `CloseDisputeHold` and of a ruling for the buyer that changes a return or its cash through `auditx.Gate.Do` before the change. When the audit write fails or times out after 2 seconds, the RPC SHALL return `Unavailable` with the message `audit trail unavailable`, and the order, the return, its cash and its hold SHALL be unchanged. The action's own error SHALL be returned unchanged when the audit write succeeds. Seller-path calls SHALL NOT write audit events and SHALL work while audit is down. The audit event actions, target types and metadata keys of the existing requirements SHALL be unchanged, except that `return.dispute_refund` also has `awarded_value` (`order-dispute-refund`).
 
 #### Scenario: Admin force-fail with audit down is refused and changes nothing
 - **WHEN** `audit` returns `Unavailable` and an admin holding `order.force_cancel` calls `ForceFailSaga` on a Pending order
@@ -237,6 +237,12 @@ Defines how `order` starts, loads its settings, refuses missing dependencies, re
 - **WHEN** `audit` returns `Unavailable` and the seller of a Paid order calls `UpdateOrderStatus` to Shipped
 - **THEN** the call succeeds, the order reads Shipped and zero audit calls were made
 - **VERIFIED BY**: `order` `internal/rpc` `TestUpdateOrderStatusSellerNotAudited`
+
+#### Scenario: The close of a hold is refused while audit is down
+
+- **WHEN** `audit` returns `Unavailable` and a member with `dispute.decide` closes a hold that can be closed
+- **THEN** the call fails `Unavailable` with the message "audit trail unavailable" and the hold stays open
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/dispute_hold_pg_test.go` `TestTheCloseOfAHoldIsAuditedFirst`
 
 ### Requirement: The order.events outbox is written in the transition's transaction and relayed by the SDK relayer
 
@@ -326,7 +332,7 @@ The `payment.events` consumer SHALL run on `consume.Consumer` with `kafkax.NewCo
 The `engagement.events` dispute consumer SHALL run on `consume.Consumer` with `MaxAttempts` set to `math.MaxInt32`, `MaxBackoff` 5 seconds and `MaxPollRecords` 1, and SHALL start in every ENV (the audit connection is always configured). A transient error, including an audit outage, SHALL be retried for the same record with a per-attempt delay of at most 5 seconds, SHALL NOT commit the offset meanwhile and SHALL NOT produce to the DLQ. An error wrapping `ErrPermanent` SHALL be parked on `ENGAGEMENT_EVENTS_DLQ_TOPIC` at once. The `DisputeConsumerStartDecision` function SHALL NOT exist. During an `audit` outage the consumer stalls its partition on the record being applied until audit answers (accepted behaviour; `payment.events` has its own client and group and is unaffected).
 
 #### Scenario: An audit outage is retried without dead-lettering
-- **WHEN** `audit` fails the first 12 audit writes for a BUYER_FAVOUR `DisputeResolved` event and then answers
+- **WHEN** `audit` fails the first 12 audit writes for a BUYER_FAVOUR `DisputeChanged` event and then answers
 - **THEN** zero records are produced to the DLQ, the offset is committed exactly once after the successful attempt, every retry delay is at most 5 seconds, and the return ends REFUND_DECIDED
 - **VERIFIED BY**: `order` `internal/events` `TestDisputeRunRetriesTransientWithoutDLQ`
 

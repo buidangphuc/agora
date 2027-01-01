@@ -41,7 +41,7 @@ Order and payment proto contract for the order lifecycle: ConfirmReceipt, lifecy
 
 ### Requirement: Order, OrderReturn and existing events gain lifecycle fields
 
-`Order` SHALL gain, with exactly these numbers: `payment_due_at=18`, `ship_by=19`, `shipped_at=20`, `completed_at=21`, `return_window_ends_at=22` (Timestamp), `cancel_reason=23` (`CancelReason`), `auto_complete_at=24` (Timestamp); fields 1-17 SHALL be unchanged; numbers 25 and above belong to q11-checkout-coherence and this slice neither adds nor asserts anything about them. `OrderReturn` SHALL gain `bool can_escalate = 10`. `OrderCancelled` SHALL gain `CancelReason reason_code = 8`. `OrderPaidEvent` SHALL gain `string seller_id = 7` and `Timestamp ship_by = 8`. The comments SHALL carry the derivations: `payment_due_at` = created_at + 24h and unset for COD and for orders placed before the deploy; `ship_by` = paid_at (COD: created_at) + 2 days; `return_window_ends_at` = completed_at + 15 days; `auto_complete_at` = delivered_at + 7 days and unset unless SHIPPED; `can_escalate` is server-computed at read, true when the return is REJECTED and the order is SHIPPED or inside its return window, and re-escalation after a closed dispute is allowed while it is true; durations are env config read when the field is snapshotted.
+`Order` SHALL gain, with exactly these numbers: `payment_due_at=18`, `ship_by=19`, `shipped_at=20`, `completed_at=21`, `return_window_ends_at=22` (Timestamp), `cancel_reason=23` (`CancelReason`), `auto_complete_at=24` (Timestamp); fields 1-17 SHALL be unchanged; numbers 25 and above belong to q11-checkout-coherence and this slice neither adds nor asserts anything about them. `OrderReturn` SHALL reserve the number 10 and the name `can_escalate`. `OrderCancelled` SHALL gain `CancelReason reason_code = 8`. `OrderPaidEvent` SHALL gain `string seller_id = 7` and `Timestamp ship_by = 8`. The comments SHALL carry the derivations: `payment_due_at` = created_at + 24h and unset for COD and for orders placed before the deploy; `ship_by` = paid_at (COD: created_at) + 2 days; `return_window_ends_at` = completed_at + 15 days; `auto_complete_at` = delivered_at + 7 days and unset unless SHIPPED; durations are env config read when the field is snapshotted.
 
 #### Scenario: Order lifecycle contract: Order lifecycle fields have fixed numbers
 - **WHEN** the descriptor test reads `Order`
@@ -50,7 +50,7 @@ Order and payment proto contract for the order lifecycle: ConfirmReceipt, lifecy
 
 #### Scenario: Order lifecycle contract: Return and event additions are fixed
 - **WHEN** the descriptor test reads `OrderReturn`, `OrderCancelled` and `OrderPaidEvent`
-- **THEN** `OrderReturn.can_escalate`=10 (bool), `OrderCancelled.reason_code`=8 (`CancelReason`), `OrderPaidEvent.seller_id`=7 (string) and `OrderPaidEvent.ship_by`=8 (Timestamp) exist, and every previously existing field of the three messages keeps its name and number
+- **THEN** `OrderCancelled.reason_code`=8 (`CancelReason`), `OrderPaidEvent.seller_id`=7 (string) and `OrderPaidEvent.ship_by`=8 (Timestamp) exist, `OrderReturn` has no field 10, and every other previously existing field of the three messages keeps its name and number
 - **VERIFIED BY**: Go descriptor test `lifecycle_compat_test.go` (tasks 2.1)
 
 #### Scenario: Order lifecycle contract: Order with lifecycle fields round-trips
@@ -69,8 +69,8 @@ Order and payment proto contract for the order lifecycle: ConfirmReceipt, lifecy
 - **VERIFIED BY**: Go test `lifecycle_compat_test.go` (tasks 2.1)
 
 #### Scenario: Order lifecycle contract: Derivation rules are documented
-- **WHEN** a reader opens the comments of the `Order` fields 18-24 and of `OrderReturn.can_escalate`
-- **THEN** they contain the derivations listed in the requirement (created_at + 24h, unset for COD, before the deploy, 2 days, 15 days, delivered_at, 7 days, REJECTED and SHIPPED-or-inside-window, server-computed)
+- **WHEN** a reader opens the comments of the `Order` fields 18-24
+- **THEN** they contain the derivations listed in the requirement (created_at + 24h, unset for COD, before the deploy, 2 days, 15 days, delivered_at, 7 days)
 - **VERIFIED BY**: comment-text assertion in `lifecycle_compat_test.go` (tasks 2.1)
 
 ### Requirement: PaymentStatus gains CANCELLED
@@ -122,8 +122,8 @@ The comments SHALL state that `OrderCancelled.paid_at` is unset when the order w
 - **VERIFIED BY**: `contracts/platform/order/v1/net_facts_compat_test.go` `TestNetFacts_CorrectionFieldsAreFixed`, `contracts/platform/order/v1/lifecycle_compat_test.go` `TestLifecycleContract_ReturnAndEventAdditionsAreFixed`
 
 #### Scenario: One decider: The older way is not in the contract
-- **WHEN** the descriptor test looks for the seven removed names, and for `DisputeResolved`
-- **THEN** none of the seven exists, and `DisputeResolved` does
+- **WHEN** the descriptor test looks for the seven removed names
+- **THEN** none of the seven exists
 - **VERIFIED BY**: `contracts/platform/order/v1/one_decider_contract_test.go` `TestTheOldWayToRefundIsGone`
 
 #### Scenario: Net order facts: The meaning of the correction fields is documented

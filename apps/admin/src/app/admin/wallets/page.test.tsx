@@ -86,6 +86,7 @@ const balanceOf = (balance: number, debt = true) =>
     balance,
     withdrawable: 0,
     held: 0,
+    heldForRulings: 0,
     debt: debt
       ? {
           cause: SellerDebtCause.REFUND,
@@ -141,6 +142,7 @@ beforeEach(() => {
     balance: -5000,
     withdrawable: 7000,
     held: 3000,
+    heldForRulings: 0,
     debt: null,
   });
   vi.mocked(listSellerLedger).mockImplementation(async (_seller, cursor) =>
@@ -242,6 +244,37 @@ describe("WalletsPage", () => {
     await open({ seller: "s-1" });
     screen.getByText(/Không tải được số dư/);
     expect(document.body).not.toHaveTextContent("Đang nợ");
+  });
+
+  it("names the part that waits for a ruling", async () => {
+    const wallet = (heldForRulings: number) =>
+      vi.mocked(getSellerBalance).mockResolvedValue({
+        status: "ok",
+        balance: 369517,
+        withdrawable: 224710,
+        held: 144807,
+        heldForRulings,
+        debt: null,
+      });
+    wallet(75290);
+    const ruled = await open({ seller: "s-1" });
+    expect(screen.getByText("Đang giữ").parentElement).toHaveTextContent(
+      "₫144.807",
+    );
+    expect(
+      screen.getByText("Trong đó ₫75.290 chờ trả tiền mặt theo phán quyết."),
+    ).toBeInTheDocument();
+    expect(await violations(ruled.container)).toEqual([]);
+
+    wallet(0);
+    await open({ seller: "s-1" });
+    expect(screen.getByText("₫144.807")).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent("phán quyết");
+
+    vi.mocked(getSellerBalance).mockResolvedValue({ status: "unavailable" });
+    await open({ seller: "s-1" });
+    expect(screen.getByRole("alert")).toHaveTextContent("Không tải được số dư");
+    expect(document.body).not.toHaveTextContent("phán quyết");
   });
 
   it("draws no correction without wallet.adjust", async () => {

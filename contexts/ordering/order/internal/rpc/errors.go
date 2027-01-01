@@ -119,6 +119,10 @@ func errorRules() []grpcx.Rule {
 		refusal(store.ErrClaimedWithoutGoods, codes.FailedPrecondition, "", "CLAIMED_WITHOUT_GOODS"),
 		refusal(store.ErrRequestKeyTaken, codes.AlreadyExists, "", "REQUEST_KEY_TAKEN"),
 		refusal(store.ErrGoodsBackRecorded, codes.FailedPrecondition, "", "GOODS_BACK_RECORDED"),
+		refusal(store.ErrDisputeNotAllowed, codes.FailedPrecondition, "", "DISPUTE_NOT_ALLOWED"),
+		refusal(store.ErrDisputeOpen, codes.AlreadyExists, "", "DISPUTE_OPEN"),
+		refusal(store.ErrHoldNotClosable, codes.FailedPrecondition, "", "DISPUTE_HOLD_NOT_CLOSABLE"),
+		{Target: store.ErrDisputeIDTaken, Code: codes.InvalidArgument},
 	}
 }
 

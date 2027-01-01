@@ -40,7 +40,7 @@ The dispute page and the customer page of the admin app, and what each permissio
 
 ### Requirement: The customer care team works end to end
 
-A group with `dispute.view`, `dispute.decide`, `user.view` and `order.view` SHALL be enough to open the customer page and to decide a dispute, and SHALL open nothing else.
+A group with `dispute.view`, `dispute.decide`, `user.view` and `order.view` SHALL be enough to open the customer page, to find a dispute in the queue "Đang khiếu nại" of the work page, to see the card of its return and to decide it, and SHALL open no other queue and no other page than those of these permissions.
 
 #### Scenario: Customer care team: Decides a dispute
 - **WHEN** a member of the group signs in, opens the customer page of a buyer with a dispute and decides it

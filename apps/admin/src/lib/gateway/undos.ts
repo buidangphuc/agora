@@ -202,3 +202,43 @@ export async function retryUndoBooking(undoId: string): Promise<RetryResult> {
     }
   }
 }
+
+export type CloseHoldResult = {
+  status:
+    | "ok"
+    | "not_closable"
+    | "unauthenticated"
+    | "forbidden"
+    | "not_found"
+    | "unavailable";
+};
+
+export async function closeDisputeHold(
+  returnId: string,
+  note: string,
+): Promise<CloseHoldResult> {
+  try {
+    await makeClients(getToken()).order.closeDisputeHold(
+      { returnId, note },
+      CALL,
+    );
+    return { status: "ok" };
+  } catch (err) {
+    if (
+      err instanceof ConnectError &&
+      errorReason(err, "order") === "DISPUTE_HOLD_NOT_CLOSABLE"
+    ) {
+      return { status: "not_closable" };
+    }
+    switch (codeOf(err)) {
+      case Code.Unauthenticated:
+        return { status: "unauthenticated" };
+      case Code.PermissionDenied:
+        return { status: "forbidden" };
+      case Code.NotFound:
+        return { status: "not_found" };
+      default:
+        return { status: "unavailable" };
+    }
+  }
+}

@@ -69,6 +69,12 @@ export interface ViewUndo {
   lines: ViewUndoLine[];
   stockState: UndoStockState;
   shipping: number;
+  cashReported: boolean;
+  awarded: number;
+  disputeId: string;
+  disputeOpenedAt: string;
+  disputeUnconfirmed: boolean;
+  orderMoneyHeld: boolean;
 }
 
 export function mapUndo(u: OrderUndo): ViewUndo {
@@ -113,6 +119,12 @@ export function mapUndo(u: OrderUndo): ViewUndo {
     })),
     stockState: u.stockState,
     shipping: Number(u.shippingValue),
+    cashReported: u.cashReported,
+    awarded: Number(u.awardedValue),
+    disputeId: u.disputeId,
+    disputeOpenedAt: isoTs(u.disputeOpenedAt),
+    disputeUnconfirmed: u.disputeUnconfirmed,
+    orderMoneyHeld: u.orderMoneyHeld,
   };
 }
 
@@ -180,6 +192,12 @@ const NO_MONEY_STAGES: Record<
 const givesNothing = (u: ViewUndo) =>
   u.kind === UndoKind.RETURN && !u.partsUnknown && u.money + u.xu === 0;
 
+const AMOUNTLESS_DISPUTE = {
+  buyer: "BUYER_IN_DISPUTE",
+  seller: "SELLER_IN_DISPUTE",
+  staff: "STAFF_IN_DISPUTE",
+} as const;
+
 const refusalText = (u: ViewUndo, language: Language) =>
   labelOf("undoRefusal", UndoRefusal[u.refusal], language);
 
@@ -193,14 +211,18 @@ export function undoSentence(
   const parts = formatParts(u.money, u.xu, language);
   const at = (name: keyof Labels["phrase"]) =>
     deadlinePhrase(name, u.deadlineAt, language);
-  const nothing = givesNothing(u)
-    ? NO_MONEY_STAGES[reader][u.stage]
-    : undefined;
+  const nothing =
+    u.stage === UndoStage.IN_DISPUTE && !u.undoId && u.asked === 0
+      ? AMOUNTLESS_DISPUTE[reader]
+      : givesNothing(u)
+        ? NO_MONEY_STAGES[reader][u.stage]
+        : undefined;
   const template = nothing
     ? labelOf("noMoney", nothing, language)
     : labelOf(SENTENCES[reader], UndoStage[u.stage], language);
   return fill(template, {
     money: formatMoney(u.money, language),
+    disputed: formatMoney(u.undoId ? u.money : u.asked, language),
     xu: formatXu(u.xu, language),
     parts,
     total: formatMoney(u.money + u.xu, language),
@@ -240,7 +262,7 @@ export function undoFacts(
     u.stage !== UndoStage.RETURN_REJECTED &&
     u.stage !== UndoStage.RETURN_CLOSED;
   const claim = u.kind === UndoKind.RETURN && open;
-  const nothing = claim && givesNothing(u);
+  const nothing = claim && u.stage !== UndoStage.IN_DISPUTE && givesNothing(u);
   const withoutGoods = claim && u.returnKind === ReturnKind.REFUND_ONLY;
   const stock = (state: UndoStockState) => !buyer && u.stockState === state;
   const withFee =
@@ -256,11 +278,20 @@ export function undoFacts(
       buyer &&
         u.xu > 0 &&
         !u.xuReturned &&
-        u.stage >= UndoStage.REFUND_BOOKING &&
-        u.stage <= UndoStage.UNDO_DONE,
+        ((u.stage >= UndoStage.REFUND_BOOKING &&
+          u.stage <= UndoStage.UNDO_DONE) ||
+          (u.stage === UndoStage.IN_DISPUTE && decided)),
     ],
     ["XU_RETURNED", buyer && u.xu > 0 && u.xuReturned],
-    ["LESS_THAN_ASKED", decided && u.asked > total],
+    [
+      "LESS_THAN_ASKED",
+      decided && u.asked > total && !(u.awarded > 0 && total >= u.awarded),
+    ],
+    ["AWARDED_PART", u.awarded > 0 && u.awarded < u.asked],
+    ["AWARDED", u.awarded > 0 && u.awarded >= u.asked],
+    ["DISPUTE_CASH_REPORTED", u.cashReported],
+    ["ORDER_MONEY_HELD", reader === "seller" && u.orderMoneyHeld],
+    ["DISPUTE_UNCONFIRMED", staff && u.disputeUnconfirmed],
     ["LATE_MONEY", buyer && u.channel === UndoChannel.NONE && u.money > 0],
     [
       "BORNE_BY_AGORA",
@@ -299,6 +330,8 @@ export function undoFacts(
   const values = {
     xu: formatXu(u.xu, language),
     asked: formatMoney(u.asked, language),
+    awarded: formatMoney(u.awarded, language),
+    money: formatMoney(u.money, language),
     total: formatMoney(total, language),
     amount: formatMoney(Math.abs(u.sellerNet), language),
     refusal: refusalText(u, language),

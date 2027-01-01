@@ -25,6 +25,10 @@ RULES["adds or compares what is left of an order"] = new RegExp(
   String.raw`\b${LEFT}${AFTER_NAME}\s*${OPERATOR}|${OPERATOR}\s*${BEFORE_NAME}${LEFT}`,
 );
 
+const OF_BUYER_OR_SELLER = /^apps\/(?:buyer|seller)\//;
+const STATUS_OF_A_DISPUTE =
+  /(?:[=!]==?|\bcase)\s*(?:DisputeStatus\.|"(?:OPEN|INVESTIGATING)")/;
+
 const PRICE_OF_UNITS = new RegExp(
   String.raw`\bunitPrice\b${AFTER_NAME}\s*\*|\*=?\s*${BEFORE_NAME}unitPrice\b`,
 );
@@ -39,10 +43,15 @@ const sources = (dir: string): string[] =>
       : [];
   });
 
-const rulesOf = (file: string): Record<string, RegExp> =>
-  OF_A_RETURN.test(file)
-    ? { ...RULES, "prices returned units by hand": PRICE_OF_UNITS }
-    : RULES;
+const rulesOf = (file: string): Record<string, RegExp> => ({
+  ...RULES,
+  ...(OF_BUYER_OR_SELLER.test(relative(ROOT, file))
+    ? { "decides by the status of a dispute": STATUS_OF_A_DISPUTE }
+    : {}),
+  ...(OF_A_RETURN.test(file)
+    ? { "prices returned units by hand": PRICE_OF_UNITS }
+    : {}),
+});
 
 describe("no own rules", () => {
   it("the apps hold no rule about undos", () => {

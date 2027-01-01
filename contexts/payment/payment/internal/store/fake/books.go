@@ -16,6 +16,7 @@ type memoryBooks struct {
 	order    []string
 	at       map[string]time.Time
 	released map[string]release
+	debts    map[string]store.CashDebt
 }
 
 type release struct {
@@ -24,7 +25,7 @@ type release struct {
 }
 
 func newMemoryBooks() *memoryBooks {
-	return &memoryBooks{batches: map[string]books.Batch{}, released: map[string]release{}, at: map[string]time.Time{}}
+	return &memoryBooks{batches: map[string]books.Batch{}, released: map[string]release{}, at: map[string]time.Time{}, debts: map[string]store.CashDebt{}}
 }
 
 func (m *memoryBooks) write(b books.Batch) (created bool, err error) {

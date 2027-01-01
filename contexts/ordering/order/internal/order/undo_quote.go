@@ -125,7 +125,7 @@ func (s *OrderService) QuoteReturn(in store.UndoInput, returnID string) (Quote, 
 }
 
 func (s *OrderService) QuoteGoodwill(in store.UndoInput, g store.Goodwill) (Quote, error) {
-	ask := store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_SELLER, Goodwill: &g}
+	ask := store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_SELLER, Goodwill: &g, At: s.now()}
 	if g.Goods == 0 && g.Shipping == 0 {
 		if err := store.CheckGoodwill(in.Order, g, 0, 0); err != nil {
 			return Quote{}, err

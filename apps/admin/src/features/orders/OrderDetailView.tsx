@@ -51,6 +51,7 @@ export function OrderDetailView({
   linkPayment,
   canDecide,
   canRetry,
+  canCloseHold,
 }: UndoRights & {
   order: ViewOrder;
   steps: Section<OrderSagaStep[]>;
@@ -223,6 +224,7 @@ export function OrderDetailView({
             method={order.paymentMethod}
             canDecide={canDecide}
             canRetry={canRetry}
+            canCloseHold={canCloseHold}
           />
         </>
       )}

@@ -54,6 +54,15 @@ type returnStep struct {
 	from, to store.ReturnStatus
 }
 
+func (m returnModel) hasOpen() bool {
+	for _, r := range m.returns {
+		if r.status == store.ReturnStatusPending || r.status == store.ReturnStatusApproved {
+			return true
+		}
+	}
+	return false
+}
+
 func (s returnStep) onModel(m returnModel) error {
 	left := m.total - m.claimed()
 	r, known := m.returns[s.id]
@@ -75,6 +84,9 @@ func (s returnStep) onModel(m returnModel) error {
 		case r.status == store.ReturnStatusRefundDecided:
 			return store.ErrReturnStatusConflict
 		case r.status == store.ReturnStatusRejected && left == 0:
+			if m.hasOpen() {
+				return store.ErrRulingWaits
+			}
 			return store.ErrNoReturnableRemainder
 		}
 		given := r.given
@@ -103,7 +115,7 @@ func (s returnStep) onStore(ctx context.Context, returns *store.PostgresReturnRe
 		}, time.Now())
 	case "rule":
 		var won bool
-		if _, won, err = returns.RuleReturn(ctx, s.id); err == nil && !won {
+		if _, won, err = returns.RuleReturn(ctx, buyerWins(returns, s.id), time.Now()); err == nil && !won {
 			err = store.ErrReturnStatusConflict
 		}
 	case "refund", "sweep":

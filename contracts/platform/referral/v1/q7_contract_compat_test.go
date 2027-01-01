@@ -1029,7 +1029,7 @@ var orderExisting = []string{
 	"CreateReturnRequest", "GetReturnRequest",
 	"GetUserObligations", "ListOrderMoney", "ListSellerCodFlags", "ResolveSellerCodFlag",
 	"ListOrdersForStaff", "ListReturnsForStaff",
-	"DecideReturn", "ReportCashPaid", "ConfirmCashReceived", "CloseCashClaim", "CreateGoodwillRefund", "RetryUndoBooking", "GetDeliveryDetails", "ListOrderUndos", "QuoteUndo", "ListUndoWork", "RecordGoodsBack",
+	"DecideReturn", "ReportCashPaid", "ConfirmCashReceived", "CloseCashClaim", "CreateGoodwillRefund", "RetryUndoBooking", "GetDeliveryDetails", "ListOrderUndos", "QuoteUndo", "ListUndoWork", "RecordGoodsBack", "OpenDisputeHold", "CloseDisputeHold",
 }
 
 // Scenario: Q7 referral welcome contract: HasCompletedOrder RPC exists

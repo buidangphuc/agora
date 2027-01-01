@@ -12,8 +12,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/buidangphuc/agora/contexts/community/engagement/internal/events"
 	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/pagination"
@@ -51,6 +52,10 @@ type Dispute struct {
 	Resolution   string
 	ReturnID     string
 	Ruling       engagementv1.DisputeRuling
+	AwardedValue int64
+	AwardLimit   int64
+	AwardFixed   bool
+	Version      int32
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
 }
@@ -58,8 +63,8 @@ type Dispute struct {
 type DisputeRepository interface {
 	CreateDispute(ctx context.Context, d Dispute) (Dispute, error)
 	GetDispute(ctx context.Context, id string) (Dispute, error)
-	UpdateDispute(ctx context.Context, d Dispute, prev DisputeStatus) (Dispute, error)
-	ResolveWithEvent(ctx context.Context, d Dispute, prev DisputeStatus, fact proto.Message) (Dispute, error)
+	HasOpenDispute(ctx context.Context, returnID, claimantID string) (bool, error)
+	UpdateDispute(ctx context.Context, d Dispute, prev DisputeStatus, resolverID string) (Dispute, error)
 	ListByOrder(ctx context.Context, orderID string) ([]Dispute, error)
 	ListByStatus(ctx context.Context, status DisputeStatus, pageSize int, cursor string) ([]Dispute, string, error)
 	ListByUser(ctx context.Context, userID string, status DisputeStatus, pageSize int, cursor string) ([]Dispute, string, error)
@@ -94,7 +99,7 @@ func NewPostgresDisputeRepository(pool *pgxpool.Pool, ob *outbox.Store) *Postgre
 	return &PostgresDisputeRepository{pool: pool, outbox: ob}
 }
 
-const disputeColumns = `id, order_id, claimant_id, defendant_id, reason, evidence_urls, status, resolution, return_id, ruling, created_at, updated_at`
+const disputeColumns = `id, order_id, claimant_id, defendant_id, reason, evidence_urls, status, resolution, return_id, ruling, awarded_value, award_limit, award_fixed, version, created_at, updated_at`
 
 type disputeScanner interface {
 	Scan(dest ...any) error
@@ -104,7 +109,7 @@ func scanDispute(s disputeScanner) (Dispute, error) {
 	var d Dispute
 	var statusStr string
 	var ruling int32
-	if err := s.Scan(&d.ID, &d.OrderID, &d.ClaimantID, &d.DefendantID, &d.Reason, &d.EvidenceURLs, &statusStr, &d.Resolution, &d.ReturnID, &ruling, &d.CreatedAt, &d.UpdatedAt); err != nil {
+	if err := s.Scan(&d.ID, &d.OrderID, &d.ClaimantID, &d.DefendantID, &d.Reason, &d.EvidenceURLs, &statusStr, &d.Resolution, &d.ReturnID, &ruling, &d.AwardedValue, &d.AwardLimit, &d.AwardFixed, &d.Version, &d.CreatedAt, &d.UpdatedAt); err != nil {
 		return Dispute{}, err
 	}
 	d.Status = DisputeStatus(statusStr)
@@ -119,30 +124,95 @@ func (r *PostgresDisputeRepository) CreateDispute(ctx context.Context, d Dispute
 	if d.ID == "" {
 		d.ID = uuid.NewString()
 	}
-	now := time.Now().UTC()
+	now := time.Now()
 	if d.CreatedAt.IsZero() {
 		d.CreatedAt = now
 	}
 	if d.UpdatedAt.IsZero() {
 		d.UpdatedAt = now
 	}
+	d.CreatedAt = d.CreatedAt.UTC().Truncate(time.Microsecond)
+	d.UpdatedAt = d.UpdatedAt.UTC().Truncate(time.Microsecond)
 	if d.Status == "" {
 		d.Status = DisputeStatusOpen
 	}
 	if d.EvidenceURLs == nil {
 		d.EvidenceURLs = make([]string, 0)
 	}
+	d.Version = 1
 
-	const query = `INSERT INTO disputes (id, order_id, claimant_id, defendant_id, reason, evidence_urls, status, resolution, return_id, ruling, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`
-	if _, err := r.pool.Exec(ctx, query, d.ID, d.OrderID, d.ClaimantID, d.DefendantID, d.Reason, d.EvidenceURLs, string(d.Status), d.Resolution, d.ReturnID, int32(d.Ruling), d.CreatedAt, d.UpdatedAt); err != nil {
+	var saved Dispute
+	err := postgres.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
+		const query = `INSERT INTO disputes (` + disputeColumns + `)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+		RETURNING ` + disputeColumns
+		var err error
+		saved, err = scanDispute(tx.QueryRow(ctx, query, d.ID, d.OrderID, d.ClaimantID, d.DefendantID, d.Reason, d.EvidenceURLs, string(d.Status),
+			d.Resolution, d.ReturnID, int32(d.Ruling), d.AwardedValue, d.AwardLimit, d.AwardFixed, d.Version, d.CreatedAt, d.UpdatedAt))
+		if err != nil {
+			return fmt.Errorf("insert dispute: %w", err)
+		}
+		return r.enqueueChanged(ctx, tx, DisputeChanged(saved, "", ""))
+	})
+	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.ConstraintName == "uq_disputes_open_return" {
 			return Dispute{}, ErrOpenDisputeExists
 		}
-		return Dispute{}, fmt.Errorf("insert dispute: %w", err)
+		return Dispute{}, err
 	}
-	return d, nil
+	return saved, nil
+}
+
+// HasOpenDisputeSQL names the statuses in its text, not as a parameter, so that a generic plan can
+// use uq_disputes_open_return.
+func HasOpenDisputeSQL() string {
+	return `SELECT EXISTS (SELECT 1 FROM disputes WHERE return_id = $1 AND claimant_id = $2 AND status IN ('` +
+		string(DisputeStatusOpen) + `', '` + string(DisputeStatusInvestigating) + `'))`
+}
+
+func (r *PostgresDisputeRepository) HasOpenDispute(ctx context.Context, returnID, claimantID string) (bool, error) {
+	var open bool
+	if err := r.pool.QueryRow(ctx, HasOpenDisputeSQL(), returnID, claimantID).Scan(&open); err != nil {
+		return false, fmt.Errorf("look up open dispute: %w", err)
+	}
+	return open, nil
+}
+
+func DisputeChanged(d Dispute, prev DisputeStatus, resolverID string) *engagementv1.DisputeChanged {
+	changedAt := d.UpdatedAt
+	if prev == "" {
+		changedAt = d.CreatedAt
+	}
+	return &engagementv1.DisputeChanged{
+		DisputeId:      d.ID,
+		OrderId:        d.OrderID,
+		ReturnId:       d.ReturnID,
+		Status:         wireDisputeStatus(d.Status),
+		PreviousStatus: wireDisputeStatus(prev),
+		Ruling:         d.Ruling,
+		AwardedValue:   d.AwardedValue,
+		Version:        d.Version,
+		ResolverId:     resolverID,
+		ChangedAt:      timestamppb.New(changedAt),
+		WholeAward: d.Status == DisputeStatusResolved &&
+			d.Ruling == engagementv1.DisputeRuling_DISPUTE_RULING_BUYER_FAVOUR && d.AwardedValue == d.AwardLimit,
+	}
+}
+
+func wireDisputeStatus(s DisputeStatus) engagementv1.DisputeStatus {
+	return engagementv1.DisputeStatus(engagementv1.DisputeStatus_value["DISPUTE_STATUS_"+string(s)])
+}
+
+func (r *PostgresDisputeRepository) enqueueChanged(ctx context.Context, tx pgx.Tx, change *engagementv1.DisputeChanged) error {
+	row, err := events.DisputeChangedRow(ctx, change)
+	if err != nil {
+		return err
+	}
+	if err := r.outbox.EnqueueTx(ctx, tx, row); err != nil {
+		return fmt.Errorf("enqueue DisputeChanged: %w", err)
+	}
+	return nil
 }
 
 func (r *PostgresDisputeRepository) GetDispute(ctx context.Context, id string) (Dispute, error) {
@@ -157,58 +227,35 @@ func (r *PostgresDisputeRepository) GetDispute(ctx context.Context, id string) (
 	return d, nil
 }
 
-func (r *PostgresDisputeRepository) UpdateDispute(ctx context.Context, d Dispute, prev DisputeStatus) (Dispute, error) {
-	var updated Dispute
-	err := postgres.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
-		const query = `UPDATE disputes SET status = $1, resolution = $2, ruling = $3, updated_at = $4 WHERE id = $5 AND status = $6
-		RETURNING ` + disputeColumns
-		var err error
-		updated, err = scanDispute(tx.QueryRow(ctx, query, string(d.Status), d.Resolution, int32(d.Ruling), time.Now().UTC(), d.ID, string(prev)))
-		if err == nil {
-			return nil
-		}
-		if !errors.Is(err, pgx.ErrNoRows) {
-			return fmt.Errorf("update dispute: %w", err)
-		}
-		var exists bool
-		if qerr := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM disputes WHERE id = $1)`, d.ID).Scan(&exists); qerr != nil {
-			return fmt.Errorf("update dispute: %w", qerr)
-		}
-		if !exists {
-			return ErrDisputeNotFound
-		}
-		return ErrDisputeNotInState
-	})
-	if err != nil {
-		return Dispute{}, err
+func (r *PostgresDisputeRepository) UpdateDispute(ctx context.Context, d Dispute, prev DisputeStatus, resolverID string) (Dispute, error) {
+	step := 0
+	if d.Status != prev {
+		step = 1
 	}
-	return updated, nil
-}
-
-func (r *PostgresDisputeRepository) ResolveWithEvent(ctx context.Context, d Dispute, prev DisputeStatus, fact proto.Message) (Dispute, error) {
 	var updated Dispute
 	err := postgres.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
-		const query = `UPDATE disputes SET status = $1, resolution = $2, ruling = $3, updated_at = $4 WHERE id = $5 AND status = $6
-		RETURNING ` + disputeColumns
+		const query = `UPDATE disputes SET status = $1, resolution = $2, ruling = $3, awarded_value = $4, version = version + $5, updated_at = $6
+		WHERE id = $7 AND status = $8 RETURNING ` + disputeColumns
 		var err error
-		updated, err = scanDispute(tx.QueryRow(ctx, query, string(d.Status), d.Resolution, int32(d.Ruling), time.Now().UTC(), d.ID, string(prev)))
+		updated, err = scanDispute(tx.QueryRow(ctx, query, string(d.Status), d.Resolution, int32(d.Ruling), d.AwardedValue, step,
+			time.Now().UTC().Truncate(time.Microsecond), d.ID, string(prev)))
 		if err != nil {
 			if !errors.Is(err, pgx.ErrNoRows) {
-				return fmt.Errorf("resolve dispute: %w", err)
+				return fmt.Errorf("update dispute: %w", err)
 			}
 			var exists bool
 			if qerr := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM disputes WHERE id = $1)`, d.ID).Scan(&exists); qerr != nil {
-				return fmt.Errorf("resolve dispute: %w", qerr)
+				return fmt.Errorf("update dispute: %w", qerr)
 			}
 			if !exists {
 				return ErrDisputeNotFound
 			}
 			return ErrDisputeNotInState
 		}
-		if fact != nil {
-			return enqueueFact(ctx, r.outbox, tx, aggregateDispute, updated.ID, fact)
+		if step == 0 {
+			return nil
 		}
-		return nil
+		return r.enqueueChanged(ctx, tx, DisputeChanged(updated, prev, resolverID))
 	})
 	if err != nil {
 		return Dispute{}, err

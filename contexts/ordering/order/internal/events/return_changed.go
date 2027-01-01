@@ -20,11 +20,26 @@ func ReturnChangedEventID(returnID string, status orderv1.ReturnStatus) string {
 	return "return-changed:" + returnID + ":" + enumtext.Of(status)
 }
 
+func returnEventID(c store.ReturnChange, status orderv1.ReturnStatus) string {
+	if c.DisputeID == "" || c.Previous != c.Return.Status {
+		return ReturnChangedEventID(c.Return.ID, status)
+	}
+	turn := "closed"
+	if c.Return.Disputed {
+		turn = "opened"
+	}
+	return "return-disputed:" + c.Return.ID + ":" + c.DisputeID + ":" + turn
+}
+
 func BuildReturnChangedOutboxRow(c store.ReturnChange) (outbox.Row, error) {
 	ret, o := c.Return, c.Order
 	status := orderv1.ReturnStatus(ret.Status)
-	changedAt := timestamppb.New(ret.StatusChangedAt.UTC())
-	stage := store.StageOfClaim(ret.Status)
+	at := c.At
+	if at.IsZero() {
+		at = ret.StatusChangedAt
+	}
+	changedAt := timestamppb.New(at.UTC())
+	stage := store.StageOfClaim(ret)
 	event := &orderv1.ReturnChanged{
 		ReturnId:       ret.ID,
 		OrderId:        ret.OrderID,
@@ -47,13 +62,24 @@ func BuildReturnChangedOutboxRow(c store.ReturnChange) (outbox.Row, error) {
 		SellerErased:   o.SellerErased,
 		Lines:          returnLineFacts(o.Items, ret.Lines),
 	}
+	if c.Previous != store.ReturnStatusUnspecified {
+		before := ret
+		before.Status, before.Disputed = c.Previous, c.WasDisputed
+		event.PreviousStage = store.StageOfClaim(before)
+	}
+	if stage == orderv1.UndoStage_UNDO_STAGE_IN_DISPUTE {
+		event.OrderMoneyHeld = o.MoneyHeld()
+	}
+	if (c.WasDisputed || c.NothingLeft) && stage == orderv1.UndoStage_UNDO_STAGE_RETURN_REJECTED {
+		event.DeadlineAt = nil
+	}
 	if c.Refund != nil {
 		event.Money, event.Xu = c.Refund.MoneyBack(), c.Refund.Xu
 	}
 	if ret.Status == store.ReturnStatusRejected {
 		event.RejectReason = ret.RejectReason
 	}
-	return orderRow(ReturnChangedEventID(ret.ID, status), ReturnChangedEventType, ret.OrderID, changedAt, event)
+	return orderRow(returnEventID(c, status), ReturnChangedEventType, ret.OrderID, changedAt, event)
 }
 
 func itemOf(items []store.OrderItem, id string) store.OrderItem {

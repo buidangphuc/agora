@@ -15,12 +15,14 @@ breaking:
   ignore_only:
     FIELD_NO_DELETE:
       - platform/chat/v1/chat.proto
+      - platform/engagement/v1/engagement.proto
       - platform/identity/v1/identity.proto
       - platform/notification/v1/notification.proto
       - platform/order/v1/order.proto
       - platform/payment/v1/payment.proto
       - platform/promotion/v1/promotion.proto
     MESSAGE_NO_DELETE:
+      - platform/engagement/v1/events.proto
       - platform/payment/v1/payment.proto
       - platform/engagement/v1/engagement.proto
       - platform/identity/v1/identity.proto

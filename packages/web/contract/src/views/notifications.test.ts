@@ -14,6 +14,7 @@ import {
   ReturnReason,
   ReturnRejectReason,
   UndoKind,
+  type UndoMoneyState,
 } from "../generated/platform/order/v1/order_pb";
 import {
   type AdjustmentReason,
@@ -234,6 +235,35 @@ const MONEY_CASES: MoneyCase[] = [
     ["deadline"],
   ],
   ["REFUND_NOTHING_DUE_BUYER", { ...ORDER }, []],
+  [
+    "DISPUTE_OPENED_SELLER",
+    { ...ORDER, amount: "1000", orderMoneyHeld: true },
+    ["amount", "orderMoneyHeld"],
+  ],
+  [
+    "RULED_REFUND_BUYER",
+    { ...ORDER, amount: "1000", xu: "7" },
+    ["amount", "xu"],
+  ],
+  ["RULED_REFUND_SELLER", { ...ORDER, amount: "1000" }, []],
+  ["SELLER_OWES_RULED_BUYER", { ...ORDER, amount: "1000", xu: "7" }, ["xu"]],
+  ["SELLER_OWES_RULED_SELLER", { ...ORDER, amount: "1000" }, []],
+  [
+    "DISPUTE_NOT_UPHELD_BUYER",
+    {
+      ...ORDER,
+      amount: "1000",
+      cashState: "SELLER_SAYS_PAID",
+      deadline: DEADLINE,
+    },
+    ["amount", "cashState", "deadline"],
+  ],
+  [
+    "DISPUTE_NOT_UPHELD_SELLER",
+    { ...ORDER, amount: "1000", cashState: "SELLER_OWES" },
+    ["amount", "cashState"],
+  ],
+  ["DISPUTE_ENDED_BY_BUYER_SELLER", { ...ORDER, amount: "1000" }, []],
 ];
 
 const NOTHING_WITHOUT_AMOUNT = [
@@ -245,6 +275,7 @@ const ONE_OF_AMOUNT_AND_XU = [
   "ORDER_CANCELLED_REFUND_BUYER",
   "REFUND_SCHEDULED_BUYER",
   "REFUND_DECIDED_BUYER",
+  "RULED_REFUND_BUYER",
 ];
 
 const ARRIVAL =
@@ -625,6 +656,8 @@ describe("noticeText", () => {
       adjustmentReason: 99 as AdjustmentReason,
       unmatchedReason: 99 as UnmatchedMoneyReason,
       units: 2,
+      orderMoneyHeld: true,
+      cashState: 99 as UndoMoneyState,
     });
     const view = mapNotification(
       new Notification({
@@ -662,6 +695,8 @@ describe("noticeText", () => {
       adjustmentReason: "UNKNOWN",
       unmatchedReason: "UNKNOWN",
       units: 2,
+      cashState: "UNKNOWN",
+      orderMoneyHeld: true,
     });
     expect(mapNotification(new Notification({ id: "n2" })).params).toBe(
       undefined,

@@ -8,6 +8,7 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/buidangphuc/agora/contexts/community/engagement/internal/engagement"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/upstream"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
@@ -22,52 +23,13 @@ func (h *Handler) CreateDispute(
 	if err := requireScopes(ctx, "engagement:write"); err != nil {
 		return nil, err
 	}
-	if req.GetOrderId() == "" {
-		return nil, status.Error(codes.InvalidArgument, "order_id is required")
-	}
-	if req.GetDefendantId() == "" {
-		return nil, status.Error(codes.InvalidArgument, "defendant_id is required")
-	}
-	if req.GetReason() == "" {
-		return nil, status.Error(codes.InvalidArgument, "reason is required")
-	}
-
-	claimantID := userID(ctx)
-
-	buyerID, sellerID, err := h.orders.GetOrderParties(ctx, req.GetOrderId())
-	if err != nil {
-		if errors.Is(err, upstream.ErrOrderNotFound) {
-			return nil, status.Error(codes.NotFound, "order not found")
-		}
-		return nil, status.Error(codes.Unavailable, "order verification unavailable")
-	}
-	if buyerID == "" || buyerID != claimantID {
-		return nil, status.Error(codes.NotFound, "order not found")
-	}
-	if sellerID == "" || sellerID != req.GetDefendantId() {
-		if req.GetReturnId() != "" {
-			return nil, status.Error(codes.InvalidArgument, "defendant must be the order's seller")
-		}
-		return nil, status.Error(codes.PermissionDenied, "defendant must be the order's seller")
-	}
-
-	if req.GetReturnId() != "" {
-		retOrderID, _, canEscalate, rerr := h.returns.GetReturn(ctx, req.GetReturnId())
-		if rerr != nil {
-			if errors.Is(rerr, upstream.ErrReturnNotFound) {
-				return nil, status.Error(codes.NotFound, "return not found")
-			}
-			return nil, status.Error(codes.Unavailable, "return verification unavailable")
-		}
-		if retOrderID != req.GetOrderId() {
-			return nil, status.Error(codes.NotFound, "return not found")
-		}
-		if !canEscalate {
-			return nil, status.Error(codes.FailedPrecondition, "return cannot be escalated")
-		}
-	}
-
-	disp, err := h.disputeSvc.CreateDispute(ctx, req.GetOrderId(), claimantID, req.GetDefendantId(), req.GetReturnId(), req.GetReason(), req.GetEvidenceUrls())
+	disp, err := h.disputeSvc.CreateDispute(ctx, engagement.DisputeInput{
+		OrderID:      req.GetOrderId(),
+		ReturnID:     req.GetReturnId(),
+		BuyerID:      userID(ctx),
+		Reason:       req.GetReason(),
+		EvidenceURLs: req.GetEvidenceUrls(),
+	})
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
@@ -102,8 +64,12 @@ func (h *Handler) GetDispute(
 		return nil, status.Error(codes.NotFound, "dispute not found")
 	}
 
+	wire := toWireDispute(disp)
+	if caller.ID != disp.ClaimantID && !staff {
+		withoutTypedText(wire)
+	}
 	return &engagementv1.GetDisputeResponse{
-		Dispute: toWireDispute(disp),
+		Dispute: wire,
 	}, nil
 }
 
@@ -122,7 +88,7 @@ func (h *Handler) ResolveDispute(
 		return nil, status.Error(codes.InvalidArgument, "invalid dispute status")
 	}
 
-	disp, err := h.disputeSvc.ResolveDispute(ctx, userID(ctx), req.GetDisputeId(), statusDomain, req.GetRuling(), req.GetResolution())
+	disp, err := h.disputeSvc.ResolveDispute(ctx, userID(ctx), req.GetDisputeId(), statusDomain, req.GetRuling(), req.GetAwardedValue(), req.GetResolution())
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
@@ -148,6 +114,7 @@ func (h *Handler) ListOrderDisputes(
 	if req.GetOrderId() == "" {
 		return nil, status.Error(codes.InvalidArgument, "order_id is required")
 	}
+	buyer := false
 	if !staff {
 		buyerID, sellerID, oerr := h.orders.GetOrderParties(ctx, req.GetOrderId())
 		if oerr != nil && !errors.Is(oerr, upstream.ErrOrderNotFound) {
@@ -156,6 +123,7 @@ func (h *Handler) ListOrderDisputes(
 		if oerr != nil || caller.ID == "" || (caller.ID != buyerID && caller.ID != sellerID) {
 			return nil, status.Error(codes.PermissionDenied, "not a party to this order")
 		}
+		buyer = caller.ID == buyerID
 	}
 	ds, err := h.disputeSvc.ListOrderDisputes(ctx, req.GetOrderId())
 	if err != nil {
@@ -163,7 +131,11 @@ func (h *Handler) ListOrderDisputes(
 	}
 	out := make([]*engagementv1.Dispute, 0, len(ds))
 	for _, d := range ds {
-		out = append(out, toWireDispute(d))
+		wire := toWireDispute(d)
+		if !buyer && !staff {
+			withoutTypedText(wire)
+		}
+		out = append(out, wire)
 	}
 	return &engagementv1.ListOrderDisputesResponse{Disputes: out}, nil
 }
@@ -185,6 +157,10 @@ func (h *Handler) ListDisputes(
 	return &engagementv1.ListDisputesResponse{Disputes: out, Page: &commonv1.PageResponse{NextCursor: next}}, nil
 }
 
+func withoutTypedText(d *engagementv1.Dispute) {
+	d.Reason, d.EvidenceUrls, d.Resolution = "", nil, ""
+}
+
 func toWireDispute(d store.Dispute) *engagementv1.Dispute {
 	return &engagementv1.Dispute{
 		Id:           d.ID,
@@ -199,6 +175,10 @@ func toWireDispute(d store.Dispute) *engagementv1.Dispute {
 		Ruling:       d.Ruling,
 		CreatedAt:    timestamppb.New(d.CreatedAt),
 		UpdatedAt:    timestamppb.New(d.UpdatedAt),
+		AwardedValue: d.AwardedValue,
+		AwardLimit:   d.AwardLimit,
+		AwardFixed:   d.AwardFixed,
+		Version:      d.Version,
 	}
 }
 

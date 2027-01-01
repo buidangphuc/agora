@@ -3822,6 +3822,449 @@ features:
         - "contexts/payment/payment/internal/reconcile/money_test.go::TestAReleaseOnOneSideIsFound"
     notes: "Change undo-reconciliation: VERIFIED BY the tests above; a nightly check, no e2e scenario."
 
+  - id: payment.cash-debt-a-ruling-that-decides-the-refund-opens-it
+    title: "Cash debt: A ruling that decides the refund opens it"
+    persona: seller
+    priority: P1
+    summary: "Cash debt: A ruling that decides the refund opens it (change cash-debts)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a ruling decides a cash return of 75290 cash and 7106 xu, and its `UndoDecided` is read twice"
+      - "Then the seller has one open debt of 75290, and his ledger has only the batch of the undo"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/cash_debt_test.go::TestARulingThatDecidesTheRefundOpensTheDebt"
+    notes: "Change cash-debts: VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: payment.cash-debt-a-ruling-on-owed-cash-opens-it
+    title: "Cash debt: A ruling on owed cash opens it"
+    persona: seller
+    priority: P1
+    summary: "Cash debt: A ruling on owed cash opens it (change cash-debts)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a cash return was decided by the seller, and a ruling then moves it from SELLER_OWES, or from SELLER_SAYS_PAID, to SELLER_OWES_RULED"
+      - "Then there is no debt before the ruling and one of the cash of the undo after it"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/cash_debt_test.go::TestARulingOnOwedCashOpensTheDebt"
+    notes: "Change cash-debts: VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: payment.cash-debt-nothing-else-opens-it
+    title: "Cash debt: Nothing else opens it"
+    persona: seller
+    priority: P1
+    summary: "Cash debt: Nothing else opens it (change cash-debts)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When cash is owed without a ruling, is reported as paid, or is in dispute, when a ruling gives money through the provider, and when a ruling on cash gives only xu"
+      - "Then no debt exists"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/cash_debt_test.go::TestOnlyCashOwedByRulingOpensADebt"
+    notes: "Change cash-debts: VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: payment.cash-debt-a-refused-undo-still-holds-the-cash
+    title: "Cash debt: A refused undo still holds the cash"
+    persona: seller
+    priority: P1
+    summary: "Cash debt: A refused undo still holds the cash (change cash-debts)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When `payment` refuses the undo of a ruling on cash"
+      - "Then the undo is refused with its code and the debt of its cash is open, and a refused undo without a seller opens none"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/cash_debt_test.go::TestARefusedUndoStillHoldsTheCash"
+    notes: "Change cash-debts: VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: payment.cash-debt-a-corrected-undo-corrects-its-debt
+    title: "Cash debt: A corrected undo corrects its debt"
+    persona: seller
+    priority: P1
+    summary: "Cash debt: A corrected undo corrects its debt (change cash-debts)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When an undo of a ruling was refused with 75291 cash and comes again under its id with 75290"
+      - "Then it is booked and the open debt is 75290"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/cash_debt_test.go::TestACorrectedUndoCorrectsItsDebt"
+    notes: "Change cash-debts: VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: payment.cash-debt-the-events-of-order-open-it
+    title: "Cash debt: The events of order open it"
+    persona: seller
+    priority: P1
+    summary: "Cash debt: The events of order open it (change cash-debts)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When the golden files of a ruling that decides a cash refund, a ruling on owed cash and a ruling on an online order are read"
+      - "Then the first two open a debt of their cash and the third opens none"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/payment/payment/internal/settlement/order_contract_test.go::TestTheRulingsThatOrderSendsOpenADebt"
+    notes: "Change cash-debts: VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: payment.cash-debt-the-undo-and-its-debt-are-written-together
+    title: "Cash debt: The undo and its debt are written together"
+    persona: seller
+    priority: P1
+    summary: "Cash debt: The undo and its debt are written together (change cash-debts)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When the answer of an undo that a ruling decided cannot be stored"
+      - "Then neither the undo nor its debt exists, and the next try writes both"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/cash_debt_pg_test.go::TestAnUndoAndItsDebtAreOneTransaction"
+    notes: "Change cash-debts: VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: payment.cash-debt-a-row-that-cannot-be-is-refused
+    title: "Cash debt: A row that cannot be is refused"
+    persona: seller
+    priority: P1
+    summary: "Cash debt: A row that cannot be is refused (change cash-debts)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a debt with amount 0, without a seller, for an unknown undo, or a second one for the same undo is inserted"
+      - "Then the database refuses each"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/cash_debt_pg_test.go::TestACashDebtRefusesRowsThatCannotBe"
+    notes: "Change cash-debts: VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: payment.cash-debt-the-buyer-confirms-or-staff-close-the-cash
+    title: "Cash debt: The buyer confirms or staff close the cash"
+    persona: seller
+    priority: P1
+    summary: "Cash debt: The buyer confirms or staff close the cash (change cash-debts)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When the cash of an open debt becomes CASH_DONE, and that of another one CASH_CLOSED"
+      - "Then both debts are closed and hold nothing"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/cash_debt_test.go::TestTheEndOfTheCashClosesTheDebt"
+    notes: "Change cash-debts: VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: payment.cash-debt-a-late-ruling-does-not-open-it-again
+    title: "Cash debt: A late ruling does not open it again"
+    persona: seller
+    priority: P1
+    summary: "Cash debt: A late ruling does not open it again (change cash-debts)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When after CASH_DONE the `UndoDecided` of the ruling, its `UndoProgressed` and a question with the stage SELLER_OWES_RULED in its body and the money state CASH_DONE are read again"
+      - "Then no debt is open"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/cash_debt_test.go::TestALateRulingDoesNotOpenAClosedDebt"
+    notes: "Change cash-debts: VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: payment.cash-debt-a-question-heals-a-lost-message
+    title: "Cash debt: A question heals a lost message"
+    persona: seller
+    priority: P1
+    summary: "Cash debt: A question heals a lost message (change cash-debts)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When the `UndoProgressed` of a ruling is lost and a question with SELLER_OWES_RULED follows, and for another undo that of CASH_CLOSED is lost and a question with CASH_CLOSED follows"
+      - "Then the first debt is open and the second is closed"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/cash_debt_test.go::TestAQuestionHealsALostStateOfTheCash"
+    notes: "Change cash-debts: VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: payment.cash-debt-no-order-of-messages-leaves-a-wrong-debt
+    title: "Cash debt: No order of messages leaves a wrong debt"
+    persona: seller
+    priority: P1
+    summary: "Cash debt: No order of messages leaves a wrong debt (change cash-debts)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When the messages of any life of a cash are read in any order, some twice and some never, and the last question, which may be an old SELLER_OWES_RULED, comes at the end"
+      - "Then a debt of the cash is open exactly when that question says SELLER_OWES_RULED and no end was read once `payment` knew the undo"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/cash_debt_test.go::TestNoOrderOfMessagesLeavesAWrongDebt"
+    notes: "Change cash-debts: VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: payment.cash-debt-money-of-another-order-is-held
+    title: "Cash debt: Money of another order is held"
+    persona: seller
+    priority: P1
+    summary: "Cash debt: Money of another order is held (change cash-debts)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a seller has 300000 of a released order, 69517 of a cash order that is not released, and a debt of 75290"
+      - "Then the balance is 369517, 224710 can be withdrawn, and one more is refused as held; after the end of the cash 300000 can be withdrawn"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/cash_debt_pg_test.go::TestACashDebtHoldsMoneyOfAnyOrder"
+    notes: "Change cash-debts: VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: payment.cash-debt-an-empty-wallet-holds-what-comes-later
+    title: "Cash debt: An empty wallet holds what comes later"
+    persona: seller
+    priority: P1
+    summary: "Cash debt: An empty wallet holds what comes later (change cash-debts)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a seller without money has a debt of 75290 and then gets 50000 and later 100000 of released orders"
+      - "Then nothing can be withdrawn after the first, and 74710 after the second"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/cash_debt_pg_test.go::TestACashDebtHoldsWhatComesLater"
+    notes: "Change cash-debts: VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: payment.cash-debt-a-payout-from-before-the-ruling
+    title: "Cash debt: A payout from before the ruling"
+    persona: seller
+    priority: P1
+    summary: "Cash debt: A payout from before the ruling (change cash-debts)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a seller with 369517, of which 69517 is held, has a pending payout, and a debt of 75290 opens before `payment` checks that his money covers the payout"
+      - "Then a payout of 200000 passes the check; one of 300000 is refused with `SELLER_BALANCE_SHORT`, stays pending and reads as not covered in the payout queue, and after its rejection 224710 can be withdrawn"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/cash_debt_pg_test.go::TestAPendingPayoutMustCoverTheCashDebt"
+    notes: "Change cash-debts: VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: payment.cash-debt-a-payout-that-was-approved-before-the-ruling
+    title: "Cash debt: A payout that was approved before the ruling"
+    persona: seller
+    priority: P1
+    summary: "Cash debt: A payout that was approved before the ruling (change cash-debts)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When two sellers each have 369517, of which 69517 is held, and a payout of 300000, one of them approved, a debt of 75290 then opens for both, and the approved payout is completed and returned by the bank"
+      - "Then the pending payout cannot be approved; the approved one has a balance of 69517, all held, and `money_short`, and is completed; and after its way back 224710 can be withdrawn and 75290 waits for the ruling"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/payout_queue_test.go::TestARulingAfterTheApprovalMarksThePayout"
+    notes: "Change cash-debts: VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: payment.cash-debt-a-payout-and-a-ruling-at-once
+    title: "Cash debt: A payout and a ruling at once"
+    persona: seller
+    priority: P1
+    summary: "Cash debt: A payout and a ruling at once (change cash-debts)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a seller with 100000 free asks for all of it while a debt of 75290 opens, in each of the two orders"
+      - "Then each time the payout was written first and the debt finds an empty wallet, or the payout is refused as held, and never both"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/cash_debt_pg_test.go::TestAPayoutAndARulingAtOnce"
+    notes: "Change cash-debts: VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: payment.cash-debt-any-series-keeps-the-split
+    title: "Cash debt: Any series keeps the split"
+    persona: seller
+    priority: P1
+    summary: "Cash debt: Any series keeps the split (change cash-debts)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When sales, refunds, releases, payouts, fees, debts and ends of debts come in any order, in both stores"
+      - "Then the balance is the sum of the entries, the held money is that of the orders and the open debts, no payout exceeds the rest, and the wallet list has no line for a debt"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      property:
+        - "contexts/payment/payment/internal/store/wallet_property_test.go::TestNoDebitExceedsTheWithdrawableMoney_Property"
+    notes: "Change cash-debts: VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: payment.cash-debt-only-the-open-debts-are-read
+    title: "Cash debt: Only the open debts are read"
+    persona: seller
+    priority: P1
+    summary: "Cash debt: Only the open debts are read (change cash-debts)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When the funds of a seller are read with a generic plan among 50000 closed debts"
+      - "Then the plan reads `cash_debts_open_idx` and not the whole table"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/cash_debt_pg_test.go::TestTheFundsReadOnlyTheOpenDebts"
+    notes: "Change cash-debts: VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: payment.cash-debt-an-erased-seller
+    title: "Cash debt: An erased seller"
+    persona: seller
+    priority: P1
+    summary: "Cash debt: An erased seller (change cash-debts)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a seller with an open debt is erased, and a ruling opens a debt for a seller who was erased before"
+      - "Then both debts are open, and the end of the cash closes each"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/cash_debt_pg_test.go::TestAnErasedSellerKeepsHisCashDebt"
+    notes: "Change cash-debts: VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: payment.cash-debt-the-wallet-names-its-part
+    title: "Cash debt: The wallet names its part"
+    persona: seller
+    priority: P1
+    summary: "Cash debt: The wallet names its part (change cash-debts)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a seller has 300000 of a released order, 69517 of an open one and a debt of 75290, and the debt is then closed"
+      - "Then the call returns `withdrawable` 224710, `held` 144807 and `held_for_rulings` 75290, and after the end 300000, 69517 and 0"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/rpc/cash_debt_wallet_test.go::TestTheWalletNamesWhatARulingHolds"
+    notes: "Change cash-debts: VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: payment.cash-debt-the-wallet-names-no-more-than-it-has
+    title: "Cash debt: The wallet names no more than it has"
+    persona: seller
+    priority: P1
+    summary: "Cash debt: The wallet names no more than it has (change cash-debts)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a seller with 369517, of which 69517 is held, has a debt of 75290 and pays a plan fee of 299000, and another seller has a debt and an empty wallet"
+      - "Then the fee is charged, the first reads `held` and `held_for_rulings` 70517, and the second reads 0 for both"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/rpc/cash_debt_wallet_test.go::TestARulingNamesNoMoreThanTheWalletHas"
+    notes: "Change cash-debts: VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: payment.money-reconciliation-a-wrong-cash-debt-is-found
+    title: "Money reconciliation: A wrong cash debt is found"
+    persona: admin
+    priority: P1
+    summary: "Money reconciliation: A wrong cash debt is found (change cash-debts)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the cash of an undo is owed by ruling and `payment` has no debt, one of another amount, or a closed one, and the cash of another undo was confirmed while its debt is open"
+      - "Then `cash_debt` names each undo, and finds nothing once each is right"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/cash_debt_test.go::TestAWrongCashDebtIsFound"
+    notes: "Change cash-debts: VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: payment.money-reconciliation-an-open-debt-is-compared-whatever-its-age
+    title: "Money reconciliation: An open debt is compared whatever its age"
+    persona: admin
+    priority: P1
+    summary: "Money reconciliation: An open debt is compared whatever its age"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a debt is open whose order, undo and payment did not change in the period, and `order` says that the cash is done or does not know it"
+      - "Then `cash_debt` names each of them"
+    tags: [unit-verified]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/cash_debt_test.go::TestAnOldOpenDebtIsStillCompared"
+    notes: "Change cash-debts: VERIFIED BY the test above; no e2e scenario of its own."
+
+  - id: payment.payout-obligations-pay-13-an-open-cash-debt-is-held
+    title: "PAY-13 An open cash debt is held"
+    persona: seller
+    priority: P1
+    summary: "PAY-13 An open cash debt is held (change cash-debts)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "Given S has released ledger credits of 100000 and an open cash debt of 75290, and T has an open cash debt and no ledger entry"
+      - "When the service calls `GetPayoutObligations` for S and for T"
+      - "Then S has `available_balance` 24710, `held_balance` 75290 and `debt_balance` 0, and T has 0 in each"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/payout_obligations_test.go::TestPayoutObligationsCountTheCashDebt"
+    notes: "Change cash-debts: VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: payment.payout-hold-a-release-does-not-end-a-cash-debt
+    title: "Payout hold: A release does not end a cash debt"
+    persona: seller
+    priority: P1
+    summary: "Payout hold: A release does not end a cash debt (change cash-debts)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a seller has one order of 500000 and an open cash debt of 75290, and `OrderReturnsClosed` of the order arrives"
+      - "Then 424710 can be withdrawn and 75290 stays held"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/cash_debt_pg_test.go::TestAReleaseDoesNotEndACashDebt"
+    notes: "Change cash-debts: VERIFIED BY the tests above; no e2e scenario of its own."
+
   - id: payment.money-reconciliation-a-wrong-settlement-is-found
     title: "Money reconciliation: A wrong settlement is found"
     persona: admin
@@ -4627,6 +5070,23 @@ features:
         - "contexts/payment/payment/internal/rpc/refusal_reasons_test.go::TestNoRefusalIsWithoutAReason"
         - "contracts/refusal_reasons_contract_test.go::TestEveryEmittedRefusalReasonIsInTheTableTheAppsRead"
     notes: "VERIFIED BY `contexts/payment/payment/internal/rpc/refusal_reasons_test.go` `TestNoRefusalIsWithoutAReason` and `contracts/refusal_reasons_contract_test.go` `TestEveryEmittedRefusalReasonIsInTheTableTheAppsRead`"
+
+  - id: payment.disputes-a-ruling-on-reported-cash-holds-the-wallet
+    title: "Disputes: A ruling on reported cash holds the wallet until the buyer confirms"
+    persona: seller
+    priority: P1
+    summary: "Disputes: A ruling on reported cash holds the wallet until the buyer confirms (change disputes-in-apps)"
+    entry_route: "/seller/wallet"
+    services: [payment, order, engagement, seller, notification]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When staff rule for the buyer on a cash return that was reported as paid"
+      - "Then the wallet names the held cash until the buyer confirms, and the notices exist once"
+    tags: [order, engagement]
+    status: automated
+    covered_by: "order/dispute_holds.feature::Disputes: A ruling on reported cash holds the wallet until the buyer confirms"
+    notes: "disputes-in-apps (dispute-screens)."
 
   - id: payment-service-runtime.another-person-learns-nothing
     title: "Payment reasons: Another person learns nothing"

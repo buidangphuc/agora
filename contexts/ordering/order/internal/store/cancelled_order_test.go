@@ -73,7 +73,7 @@ func TestACancelledOrderTakesNoMoreReturns(t *testing.T) {
 		t.Fatalf("refund = %v", err)
 	}
 	for _, id := range []string{pending.ID, approved.ID} {
-		if _, _, err := r.returns.RuleReturn(ctx, id); !errors.Is(err, store.ErrOrderCancelled) {
+		if _, _, err := r.returns.RuleReturn(ctx, buyerWins(r.returns, id), time.Now()); !errors.Is(err, store.ErrOrderCancelled) {
 			t.Fatalf("ruling = %v", err)
 		}
 		if cancelled, err := r.returns.OrderCancelledOf(ctx, id); err != nil || !cancelled {

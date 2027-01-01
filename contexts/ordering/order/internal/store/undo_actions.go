@@ -16,30 +16,6 @@ type Caller struct {
 
 func (c Caller) can(permission string) bool { return c.Can != nil && c.Can(permission) }
 
-// CanEscalate reports whether the buyer can dispute a return: a rejection while the order is
-// shipped, inside the return window or fresh; cash that the seller still owes after his grace
-// time; and a fresh report that the cash was paid.
-func CanEscalate(ret OrderReturn, o Order, now time.Time) bool {
-	if u := ret.Undo; u != nil {
-		switch u.MoneyState {
-		case orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES:
-			return u.DisputeFrom != nil && !now.Before(*u.DisputeFrom)
-		case orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID:
-			return now.Before(u.MoneyStateAt.Add(CashAnswerWindow))
-		}
-		return false
-	}
-	if ret.Status == ReturnStatusRejected {
-		switch o.Status {
-		case OrderStatusShipped:
-			return true
-		case OrderStatusCompleted:
-			return now.Before(ret.StatusChangedAt.Add(ReturnClaimWindow)) || (o.ReturnWindowEndsAt != nil && now.Before(*o.ReturnWindowEndsAt))
-		}
-	}
-	return false
-}
-
 func retryHelps(u Undo, now time.Time) bool {
 	switch {
 	case !u.Repeatable:
@@ -52,7 +28,7 @@ func retryHelps(u Undo, now time.Time) bool {
 	return u.MoneyState == orderv1.UndoMoneyState_UNDO_MONEY_STATE_ON_THE_WAY && now.Sub(u.MoneyStateAt) >= TransferLate
 }
 
-func UndoActions(c Caller, ret *OrderReturn, u *Undo, o Order, planned bool, now time.Time) []orderv1.UndoAction {
+func UndoActions(c Caller, ret *OrderReturn, u *Undo, o Order, planned, disputable bool, now time.Time) []orderv1.UndoAction {
 	var out []orderv1.UndoAction
 	add := func(ok bool, a orderv1.UndoAction) {
 		if ok {
@@ -70,13 +46,13 @@ func UndoActions(c Caller, ret *OrderReturn, u *Undo, o Order, planned bool, now
 		moves := func(a orderv1.UndoAction) bool { return slices.Contains(CashMoves[a].From, u.MoneyState) }
 		add(c.Seller && moves(orderv1.UndoAction_UNDO_ACTION_REPORT_CASH_PAID), orderv1.UndoAction_UNDO_ACTION_REPORT_CASH_PAID)
 		add(c.Buyer && moves(orderv1.UndoAction_UNDO_ACTION_CONFIRM_CASH), orderv1.UndoAction_UNDO_ACTION_CONFIRM_CASH)
-		add(c.can(staffperm.ReturnDecide) && moves(orderv1.UndoAction_UNDO_ACTION_CLOSE_CASH), orderv1.UndoAction_UNDO_ACTION_CLOSE_CASH)
+		add(c.can(staffperm.ReturnDecide) && ret.Holds.Open() == nil && moves(orderv1.UndoAction_UNDO_ACTION_CLOSE_CASH), orderv1.UndoAction_UNDO_ACTION_CLOSE_CASH)
 	}
 	add(c.Seller && u != nil && u.StockState == orderv1.UndoStockState_UNDO_STOCK_STATE_WAITING_SELLER, orderv1.UndoAction_UNDO_ACTION_RECORD_GOODS_BACK)
-	if ret != nil && c.Buyer {
-		claim := *ret
-		claim.Undo = u
-		add(CanEscalate(claim, o, now), orderv1.UndoAction_UNDO_ACTION_DISPUTE)
+	if ret != nil {
+		add(c.Buyer && disputable, orderv1.UndoAction_UNDO_ACTION_DISPUTE)
+		open := ret.Holds.Open()
+		add(c.can(staffperm.DisputeDecide) && open != nil && HoldClosable(*open, now), orderv1.UndoAction_UNDO_ACTION_CLOSE_DISPUTE_HOLD)
 	}
 	add(u != nil && c.can(staffperm.RefundDecide) && retryHelps(*u, now), orderv1.UndoAction_UNDO_ACTION_RETRY_BOOKING)
 	return out

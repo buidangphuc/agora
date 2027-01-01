@@ -172,7 +172,7 @@ func TestListOrderDisputesAnonymousUnauthenticated(t *testing.T) {
 // Scenario: Dispute edge: return_id and ruling pass through.
 func TestDisputeFieldsPassThrough(t *testing.T) {
 	up := &disputeUpstream{}
-	code, body := callDisputeRPC(t, up, createDisputePath, `{"order_id":"o-7","defendant_id":"s-1","reason":"x","return_id":"r-1"}`, func(f *cockpitFixture) string {
+	code, body := callDisputeRPC(t, up, createDisputePath, `{"order_id":"o-7","reason":"x","return_id":"r-1"}`, func(f *cockpitFixture) string {
 		return "Bearer " + f.token(t, "engagement:write")
 	})
 	if code != http.StatusOK {

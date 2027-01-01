@@ -30,6 +30,7 @@ const (
 	ActionReturnAdminStatusUpdate = "return.admin_status_update"
 	ActionReturnCashClose         = "return.cash_close"
 	ActionReturnCodFlagResolve    = "return.cod_flag_resolve"
+	ActionReturnDisputeHoldClose  = "return.dispute_hold_close"
 	ActionReturnDisputeRefund     = "return.dispute_refund"
 	ActionReviewHide              = "review.hide"
 	ActionReviewUnhide            = "review.unhide"
@@ -99,6 +100,7 @@ var actions = []string{
 	ActionReturnAdminStatusUpdate,
 	ActionReturnCashClose,
 	ActionReturnCodFlagResolve,
+	ActionReturnDisputeHoldClose,
 	ActionReturnDisputeRefund,
 	ActionReviewHide,
 	ActionReviewUnhide,

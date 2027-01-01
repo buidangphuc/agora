@@ -4,11 +4,14 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
@@ -444,6 +447,123 @@ func TestEraseUserMasksTheNoteOfAGoodwillRefund(t *testing.T) {
 			}
 		})
 	}
+}
+
+func (r *erasureRig) addHold(id, returnID, orderID, state string) {
+	r.t.Helper()
+	reason, note, closed := "", "", false
+	if state == "closed" {
+		reason, note, closed = "closed_by_staff", "gọi số 0901234567", true
+	}
+	r.exec(`INSERT INTO order_dispute_holds (dispute_id, return_id, order_id, opened_at, asked_at, confirmed_at, closed_at, close_reason, close_note, award_goods, award_shipping)
+		VALUES ($1, $2, $3, now(), now(), CASE WHEN $4 THEN now() END, CASE WHEN $5 THEN now() END, $6, $7, 1000, 0)`,
+		id, returnID, orderID, state == "confirmed", closed, reason, note)
+}
+
+func TestADisputedReturnIsAnObligationOfBoth(t *testing.T) {
+	r := newErasureRig(t)
+	r.addOrder("o-1", "u-1", "s-1", store.OrderStatusCompleted, 1000)
+	r.addReturn("ret-rejected", "o-1", "u-1", "s-1", store.ReturnStatusRejected)
+	r.addOrder("o-2", "u-1", "s-1", store.OrderStatusCompleted, 1000)
+	r.addReturn("ret-cash", "o-2", "u-1", "s-1", store.ReturnStatusRefundDecided)
+	r.addCashUndo("ret-cash", "o-2", "seller_says_paid")
+	r.addHold("d-1", "ret-rejected", "o-1", "confirmed")
+	r.addHold("d-2", "ret-cash", "o-2", "unconfirmed")
+	want := func(returns int32) {
+		t.Helper()
+		for _, user := range []string{"u-1", "s-1"} {
+			got, err := r.repo.UserObligations(t.Context(), user)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.OpenReturns != returns {
+				t.Fatalf("%s has %d open returns, want %d", user, got.OpenReturns, returns)
+			}
+		}
+	}
+	want(2)
+
+	r.exec(`UPDATE orders SET status = $1 WHERE id = 'o-1'`, int32(store.OrderStatusCancelled))
+	want(2)
+
+	r.exec(`UPDATE order_dispute_holds SET closed_at = now(), close_reason = 'ruled_for_seller'`)
+	r.exec(`UPDATE order_undos SET money_state = 'cash_done'`)
+	want(0)
+}
+
+func TestEraseUserMasksTheNoteOfAClosedHold(t *testing.T) {
+	for name, erased := range map[string]string{"the buyer": "u-1", "the seller": "s-1"} {
+		t.Run(name, func(t *testing.T) {
+			r := newErasureRig(t)
+			for _, o := range []struct{ id, ret, hold, state, buyer, seller string }{
+				{"o-1", "ret-1", "d-1", "closed", "u-1", "s-1"},
+				{"o-2", "ret-2", "d-2", "closed", "b-2", "s-2"},
+				{"o-3", "ret-3", "d-3", "confirmed", "u-1", "s-1"},
+			} {
+				r.addOrder(o.id, o.buyer, o.seller, store.OrderStatusCompleted, 1000)
+				r.addReturn(o.ret, o.id, o.buyer, o.seller, store.ReturnStatusRejected)
+				r.addHold(o.hold, o.ret, o.id, o.state)
+			}
+			const kept = `SELECT string_agg(concat_ws('|', dispute_id, opened_at, asked_at, confirmed_at, closed_at, close_reason), ',' ORDER BY dispute_id) FROM order_dispute_holds`
+			before := r.text(kept)
+
+			if err := r.repo.EraseUser(t.Context(), erased); err != nil {
+				t.Fatalf("EraseUser: %v", err)
+			}
+
+			for hold, want := range map[string]string{"d-1": erasedMask, "d-2": "gọi số 0901234567", "d-3": ""} {
+				if got := r.text(`SELECT close_note FROM order_dispute_holds WHERE dispute_id = $1`, hold); got != want {
+					t.Errorf("note of %s = %q, want %q", hold, got, want)
+				}
+			}
+			if after := r.text(kept); after != before {
+				t.Fatalf("holds changed\nbefore: %s\nafter:  %s", before, after)
+			}
+		})
+	}
+}
+
+func TestStaffEndTheRuledCashOfAnErasedBuyer(t *testing.T) {
+	r := newToldRig(t)
+	o, u := r.cashUndo()
+	mustExec(t, r.pool, `UPDATE orders SET status = 4, delivered_at = now() WHERE id = $1`, o.ID)
+	mustExec(t, r.pool, `UPDATE order_undos SET money_state = 'seller_owes_ruled', money_state_at = now(), booking_state = 'booked' WHERE id = $1`, u.ID)
+	want := func(user string, w store.UserObligations) {
+		t.Helper()
+		got, err := r.orders.UserObligations(t.Context(), user)
+		if err != nil || got != w {
+			t.Fatalf("obligations = %+v, %v, want %+v", got, err, w)
+		}
+	}
+	queued := func() bool {
+		t.Helper()
+		rows, err := r.orders.ListUndoWork(t.Context(), orderv1.UndoQueue_UNDO_QUEUE_OWES_RULED, nil, 100, time.Now())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return slices.ContainsFunc(rows, func(w store.WorkRow) bool { return w.ID == u.ID })
+	}
+	want(o.BuyerID, store.UserObligations{})
+	if err := r.orders.EraseUser(t.Context(), o.BuyerID); err != nil {
+		t.Fatal(err)
+	}
+	want(o.BuyerID, store.UserObligations{})
+	want(o.SellerID, store.UserObligations{OpenReturns: 1})
+	if !queued() {
+		t.Fatal("the cash left OWES_RULED before the close")
+	}
+	before := len(r.progressed(o.ID))
+	ret, err := r.returns.CloseCash(t.Context(), u.ReturnID, "n", store.By{Role: orderv1.UndoActor_UNDO_ACTOR_STAFF})
+	if err != nil || ret.Undo.MoneyState != orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_CLOSED {
+		t.Fatalf("closed = %+v, %v", ret.Undo, err)
+	}
+	if got := r.progressed(o.ID)[before:]; len(got) != 1 || !got[0].GetBuyerErased() {
+		t.Fatalf("events = %v", got)
+	}
+	if queued() {
+		t.Fatal("the closed cash is still in OWES_RULED")
+	}
+	want(o.SellerID, store.UserObligations{})
 }
 
 func TestUserObligationsCountOpenRefunds(t *testing.T) {

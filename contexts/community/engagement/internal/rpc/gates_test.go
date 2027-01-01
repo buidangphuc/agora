@@ -90,7 +90,7 @@ func allCalls() []rpcCall {
 			return e(h.AnswerQuestion(c, &engagementv1.AnswerQuestionRequest{QuestionId: "q-1", AnswerText: "a"}))
 		}},
 		{"CreateDispute", gateWrite, func(h *rpc.Handler, c context.Context) error {
-			return e(h.CreateDispute(c, &engagementv1.CreateDisputeRequest{OrderId: "order-1", DefendantId: "seller-1", Reason: "broken"}))
+			return e(h.CreateDispute(c, &engagementv1.CreateDisputeRequest{OrderId: "order-1", Reason: "broken", ReturnId: "r-1"}))
 		}},
 		{"CreateReport", gateWrite, func(h *rpc.Handler, c context.Context) error {
 			return e(h.CreateReport(c, &engagementv1.CreateReportRequest{TargetType: engagementv1.ReportTargetType_REPORT_TARGET_TYPE_LISTING, TargetId: reportListing, Reason: listingv1.ModerationReason_MODERATION_REASON_COUNTERFEIT}))
@@ -184,7 +184,7 @@ func newGateFixture(t *testing.T) *gateFixture {
 	orders := &countingOrders{orders: fakeOrders{"order-1": {buyer: "u-1", seller: "seller-1"}}}
 	h := newHandler(t, deps{
 		repo:     repo,
-		disputes: engagement.NewDisputeService(disputes, gt, nil),
+		disputes: engagement.NewDisputeService(disputes, holdsOf(orders.orders, "r-1"), gt, nil),
 		reviews:  engagement.NewReviewService(storetest.NewFakeReviewRepository(), &reviewVerifier{orders: map[string]string{}}, gt, nil),
 		reports:  engagement.NewReportService(storetest.NewFakeReportRepository(), gt, nil),
 		orders:   orders,

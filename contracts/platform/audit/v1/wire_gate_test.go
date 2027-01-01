@@ -108,7 +108,7 @@ func TestQ6Gate_NewSymbolsInEveryGeneratedLanguage(t *testing.T) {
 	symbols := []string{
 		"ModerateListing", "ListModerationQueue", "ScreenListing", "AccountAdminService",
 		"UserStatusChanged", "CreateReport", "ListReports", "ResolveReport", "ListOrderDisputes",
-		"ListDisputes", "DisputeResolved",
+		"ListDisputes", "DisputeChanged",
 	}
 	// Per language: a symbol is present when its name (or the snake_case /
 	// lowerCamel form emitted by that generator) occurs in the output tree.

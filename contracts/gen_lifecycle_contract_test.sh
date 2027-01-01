@@ -25,13 +25,9 @@ for lang_pat in "go:*/order/v1/*.go" "python:*/order/v1/*.py*" "jvm:*/order/v1/*
   lang="${lang_pat%%:*}"; pat="${lang_pat#*:}"
   for s in $order_syms; do check "$lang" "$s" "$pat"; done
 done
-# field-level additions (naming differs per language: can_escalate / CanEscalate / canEscalate)
-check go     "CanEscalate"  "*/order/v1/order.pb.go"
 check go     "ReasonCode"   "*/order/v1/order.pb.go"
 check go     "ShipBy"       "*/order/v1/order.pb.go"
-check python "can_escalate" "*/order/v1/order_pb2.pyi"
 check python "reason_code"  "*/order/v1/order_pb2.pyi"
-check ts     "canEscalate"  "*/order/v1/order_pb.*"
 check ts     "reasonCode"   "*/order/v1/order_pb.*"
 # PAYMENT_STATUS_CANCELLED in every language
 check go     "PAYMENT_STATUS_CANCELLED" "*/payment/v1/*.go"

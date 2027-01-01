@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 )
 
@@ -60,12 +61,18 @@ func (r *PostgresReturnRepository) FinishReportedCash(ctx context.Context, retur
 	return r.moveCash(ctx, returnID, By{Role: orderv1.UndoActor_UNDO_ACTOR_SYSTEM}, cashMove{CashMove: CashMove{
 		From: []orderv1.UndoMoneyState{orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID},
 		To:   orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE,
-	}})
+	}, sweep: true})
 }
 
-func (r *PostgresReturnRepository) ListReportedCash(ctx context.Context, before time.Time, limit int) ([]string, error) {
-	rows, err := r.pool.Query(ctx, `SELECT return_id FROM order_undos WHERE money_state = $1 AND money_state_at <= $2
-		ORDER BY money_state_at, id LIMIT $3`, enumtext.Of(orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID), before, limit)
+var reportedCashSQL = fmt.Sprintf(`SELECT u.return_id FROM order_undos u
+	WHERE u.money_state = '%s' AND u.money_state_at <= $1::timestamptz - interval '%d seconds'
+	  AND NOT EXISTS (SELECT 1 FROM order_dispute_holds h
+	      WHERE h.order_id = u.order_id AND h.return_id = u.return_id AND (h.closed_at IS NULL OR h.dispute_until > $1))
+	ORDER BY u.money_state_at, u.id LIMIT $2`,
+	enumtext.Of(orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID), int64(CashAnswerWindow.Seconds()))
+
+func (r *PostgresReturnRepository) ListReportedCash(ctx context.Context, now time.Time, limit int) ([]string, error) {
+	rows, err := r.pool.Query(ctx, reportedCashSQL, now, limit)
 	if err != nil {
 		return nil, fmt.Errorf("list reported cash: %w", err)
 	}
@@ -80,6 +87,7 @@ type cashMove struct {
 	CashMove
 	note     string
 	reported bool
+	sweep    bool
 }
 
 func (r *PostgresReturnRepository) moveCash(ctx context.Context, returnID string, by By, move cashMove) (OrderReturn, error) {
@@ -118,21 +126,23 @@ func (r *PostgresReturnRepository) moveCash(ctx context.Context, returnID string
 	if !slices.Contains(move.From, u.MoneyState) {
 		return OrderReturn{}, ErrReturnStatusConflict
 	}
+	byOrder, err := readHolds(ctx, tx, []string{o.ID})
+	if err != nil {
+		return OrderReturn{}, err
+	}
+	holds := byOrder[returnID]
+	if err := move.refusedBy(holds, time.Now()); err != nil {
+		return OrderReturn{}, err
+	}
+	u.setHolds(holds)
 	before := u
+	if holds, err = endHolds(ctx, tx, o.ID, returnID, holds, move.To, time.Now()); err != nil {
+		return OrderReturn{}, err
+	}
 	u.MoneyState = move.To
-	if err := tx.QueryRow(ctx, `UPDATE order_undos SET money_state = $2, money_state_at = now(),
-			cash_reported_at = CASE WHEN $3 THEN now() ELSE cash_reported_at END,
-			cash_close_note = CASE WHEN $4 = '' THEN cash_close_note ELSE $4 END,
-			next_ask_at = CASE WHEN $2::text = $6 AND booking_state = $7 AND borne_by = $8 THEN $5::timestamptz ELSE next_ask_at END
-		WHERE id = $1 RETURNING money_state_at, cash_reported_at`,
-		u.ID, enumtext.Of(u.MoneyState), move.reported, move.note, time.Now().Add(askAgainAfter),
-		cashDoneState, bookedState, bornByAgora).Scan(&u.MoneyStateAt, &u.CashReportedAt); err != nil {
-		return OrderReturn{}, fmt.Errorf("move the cash of return %q: %w", returnID, err)
-	}
-	if err := tx.QueryRow(ctx, `UPDATE order_returns SET updated_at = now() WHERE id = $1 RETURNING updated_at`, returnID).Scan(&ret.UpdatedAt); err != nil {
-		return OrderReturn{}, fmt.Errorf("touch return %q: %w", returnID, err)
-	}
-	if err := (stageWriter{r.outbox, r.progressedOutbox}).writeStageChange(ctx, tx, before, u, o, by, u.MoneyStateAt); err != nil {
+	u.setHolds(holds)
+	ret.setHolds(holds)
+	if ret, err = r.writeCash(ctx, tx, o, ret, before, u, by, move); err != nil {
 		return OrderReturn{}, err
 	}
 	if raisesFlag {
@@ -143,5 +153,69 @@ func (r *PostgresReturnRepository) moveCash(ctx context.Context, returnID string
 	if err := tx.Commit(ctx); err != nil {
 		return OrderReturn{}, fmt.Errorf("commit tx: %w", err)
 	}
+	return ret, nil
+}
+
+func (m cashMove) refusedBy(h Holds, now time.Time) error {
+	closes := m.To == orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_CLOSED && h.Open() != nil
+	until := h.Until()
+	sweeps := m.sweep && (h.Open() != nil || until != nil && until.After(now))
+	if closes || sweeps {
+		return ErrReturnStatusConflict
+	}
+	return nil
+}
+
+func CashHeld(h Holds, to orderv1.UndoMoneyState, sweep bool, now time.Time) error {
+	return cashMove{CashMove: CashMove{To: to}, sweep: sweep}.refusedBy(h, now)
+}
+
+func CashEndedHolds(h Holds, to orderv1.UndoMoneyState, now time.Time) Holds {
+	out := slices.Clone(h)
+	for i := range out {
+		out[i].Until = nil
+		if out[i].ClosedAt == nil && to == orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE {
+			out[i].ClosedAt, out[i].End = &now, HoldCashConfirmed
+		}
+	}
+	return out
+}
+
+const EndCashHoldsSQL = `UPDATE order_dispute_holds SET dispute_until = NULL,
+			closed_at = CASE WHEN closed_at IS NULL AND $3 THEN $2::timestamptz ELSE closed_at END,
+			close_reason = CASE WHEN closed_at IS NULL AND $3 THEN $4 ELSE close_reason END
+		WHERE order_id = $5 AND return_id = $1`
+
+func endHolds(ctx context.Context, tx pgx.Tx, orderID, returnID string, h Holds, to orderv1.UndoMoneyState, now time.Time) (Holds, error) {
+	if len(h) == 0 {
+		return h, nil
+	}
+	if _, err := tx.Exec(ctx, EndCashHoldsSQL, returnID, now, to == orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE, string(HoldCashConfirmed), orderID); err != nil {
+		return nil, fmt.Errorf("end the holds of return %q: %w", returnID, err)
+	}
+	return CashEndedHolds(h, to, now), nil
+}
+
+func (r *PostgresReturnRepository) writeCash(ctx context.Context, tx pgx.Tx, o Order, ret OrderReturn, before, u Undo, by By, move cashMove) (OrderReturn, error) {
+	if err := tx.QueryRow(ctx, `UPDATE order_undos SET money_state = $2, money_state_at = t.at,
+			cash_reported_at = CASE WHEN $3 THEN t.at ELSE cash_reported_at END,
+			cash_close_note = CASE WHEN $4 = '' THEN cash_close_note ELSE $4 END,
+			ruled_at = CASE WHEN $2::text = $9 THEN t.at ELSE ruled_at END,
+			next_ask_at = CASE WHEN $2::text = $6 AND booking_state = $7 AND borne_by = $8
+				OR ($2::text = $9 OR $10::text = $9) AND booking_state <> $11 THEN $5::timestamptz ELSE next_ask_at END
+		FROM (SELECT clock_timestamp() AS at) t
+		WHERE id = $1 RETURNING money_state_at, cash_reported_at, ruled_at`,
+		u.ID, enumtext.Of(u.MoneyState), move.reported, move.note, time.Now().Add(askAgainAfter),
+		cashDoneState, bookedState, bornByAgora, enumtext.Of(orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED),
+		enumtext.Of(before.MoneyState), enumtext.Of(paymentv1.UndoBookingState_UNDO_BOOKING_STATE_REFUSED)).Scan(&u.MoneyStateAt, &u.CashReportedAt, &u.RuledAt); err != nil {
+		return OrderReturn{}, fmt.Errorf("move the cash of return %q: %w", ret.ID, err)
+	}
+	if err := tx.QueryRow(ctx, `UPDATE order_returns SET updated_at = now() WHERE id = $1 RETURNING updated_at`, ret.ID).Scan(&ret.UpdatedAt); err != nil {
+		return OrderReturn{}, fmt.Errorf("touch return %q: %w", ret.ID, err)
+	}
+	if err := (stageWriter{r.outbox, r.progressedOutbox}).writeStageChange(ctx, tx, before, u, o, by, u.MoneyStateAt); err != nil {
+		return OrderReturn{}, err
+	}
+	ret.Undo = &u
 	return ret, nil
 }

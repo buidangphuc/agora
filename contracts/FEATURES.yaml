@@ -4054,21 +4054,6 @@ features:
     status: not-testable
     notes: "q6-trust-contract: pure proto contract, not producible end to end. Verified by: Go test `trust_compat_test.go` (tasks 2.1)"
 
-  - id: q6-trust-contract.unit-trust-contract-disputeresolved-message-is-fixed
-    title: "Trust contract: DisputeResolved message is fixed"
-    persona: guest
-    priority: P2
-    summary: "Trust contract: DisputeResolved message is fixed"
-    entry_route: /
-    services: [contracts]
-    preconditions:
-      login: guest
-    acceptance:
-      - "Trust contract: DisputeResolved message is fixed (unit-verified)"
-    tags: [q6-trust-contract, unit]
-    status: not-testable
-    notes: "q6-trust-contract: pure proto contract, not producible end to end. Verified by: Go descriptor and round-trip test `trust_compat_test.go` (tasks 2.1)"
-
   - id: q6-trust-contract.unit-trust-contract-dispute-escalation-errors-are-documented
     title: "Trust contract: Dispute escalation errors are documented"
     persona: guest
@@ -4114,20 +4099,22 @@ features:
     status: not-testable
     notes: "q6-trust-contract: pure proto contract, not producible end to end. Verified by: comment-text assertion in `trust_compat_test.go` (tasks 2.1)"
 
-  - id: q6-trust-contract.unit-trust-contract-disputeresolved-delivery-is-documented
-    title: "Trust contract: DisputeResolved delivery is documented"
-    persona: guest
-    priority: P2
-    summary: "Trust contract: DisputeResolved delivery is documented"
+  - id: contracts.dispute-removals-one-event-tells-a-dispute
+    title: "Dispute removals: One event tells a dispute"
+    persona: admin
+    priority: P1
+    summary: "Dispute removals: One event tells a dispute"
     entry_route: /
     services: [contracts]
-    preconditions:
-      login: guest
     acceptance:
-      - "Trust contract: DisputeResolved delivery is documented (unit-verified)"
-    tags: [q6-trust-contract, unit]
+      - "When the descriptors, the reserved ranges and the code are searched for the older dispute message and fields"
+      - "Then none is left and `DisputeChanged` is the event of a dispute"
+    tags: [unit-verified]
     status: not-testable
-    notes: "q6-trust-contract: pure proto contract, not producible end to end. Verified by: comment-text assertion in `trust_compat_test.go` (tasks 2.1)"
+    tests:
+      contract:
+        - "contracts/platform/order/v1/dispute_removal_contract_test.go::TestTheOlderDisputeIsGone"
+    notes: "disputes-removals: VERIFIED BY the test above; no e2e scenario."
 
   - id: q6-trust-contract.unit-trust-contract-non-party-callers-are-denied-dispute-reads
     title: "Trust contract: Non-party callers are denied dispute reads"
@@ -4440,7 +4427,7 @@ features:
     entry_route: /
     services: [contracts]
     acceptance:
-      - "Then there is no stage of a dispute, of goods on their way back or of a debt"
+      - "Then there is no stage of goods on their way back or of a debt"
     tags: [undo-contract, unit]
     status: not-testable
     tests:
@@ -4528,6 +4515,330 @@ features:
         - "contracts/platform/order/v1/undo_stage_contract_test.go::TestTheEventsNameNoActorAndNoText"
     notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
 
+  - id: dispute-contract.the-event-has-fixed-names-and-numbers
+    title: "Dispute contract: The event has fixed names and numbers"
+    persona: guest
+    priority: P2
+    summary: "Dispute contract: The event has fixed names and numbers (change dispute-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test reads DisputeChanged and its comment"
+      - "Then it has exactly the eleven fields of the design, its strings are ids only, and the comment names topic, key, event id and type"
+    tags: [dispute-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/engagement/v1/dispute_changed_contract_test.go::TestDisputeChangedHasFixedNamesAndNumbers"
+    notes: "dispute-contract: VERIFIED BY the tests above; the e2e scenarios of the step come with disputes-in-apps."
+
+  - id: dispute-contract.the-two-calls-have-fixed-names-and-numbers
+    title: "Dispute contract: The two calls have fixed names and numbers"
+    persona: guest
+    priority: P2
+    summary: "Dispute contract: The two calls have fixed names and numbers (change dispute-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test reads both RPCs with their requests and responses"
+      - "Then every field has the name, number and type of the design, no request has an integer field, and the comments name the callers and the reasons DISPUTE_OPEN, DISPUTE_NOT_ALLOWED and DISPUTE_HOLD_NOT_CLOSABLE"
+    tags: [dispute-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/dispute_hold_contract_test.go::TestTheHoldOfADisputeHasFixedNamesAndNumbers"
+    notes: "dispute-contract: VERIFIED BY the tests above; the e2e scenarios of the step come with disputes-in-apps."
+
+  - id: dispute-contract.nobody-reaches-the-hold-through-the-gateway
+    title: "Dispute contract: Nobody reaches the hold through the gateway"
+    persona: guest
+    priority: P2
+    summary: "Dispute contract: Nobody reaches the hold through the gateway (change dispute-contract)"
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When an anonymous caller, a buyer and a member of staff with every permission call OpenDisputeHold at the gateway"
+      - "Then each gets 404 or 501, and the call does not reach order"
+    tags: [dispute-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/rpc_classification_test.go::TestEveryContractRPCIsEitherRoutedOrInternal"
+    notes: "dispute-contract: VERIFIED BY the tests above; the e2e scenarios of the step come with disputes-in-apps."
+
+  - id: dispute-contract.the-event-does-not-name-the-parties
+    title: "Dispute contract: The event does not name the parties"
+    persona: guest
+    priority: P2
+    summary: "Dispute contract: The event does not name the parties (change dispute-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test looks for a claimant, a defendant, a buyer, a seller, a reason, a note or a resolution in DisputeChanged"
+      - "Then there is none"
+    tags: [dispute-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/engagement/v1/dispute_changed_contract_test.go::TestDisputeChangedNamesNoPartyAndNoText"
+    notes: "dispute-contract: VERIFIED BY the tests above; the e2e scenarios of the step come with disputes-in-apps."
+
+  - id: dispute-contract.the-part-held-for-rulings-is-contained-in-the-held-money
+    title: "Dispute contract: The part held for rulings is contained in the held money"
+    persona: guest
+    priority: P2
+    summary: "Dispute contract: The part held for rulings is contained in the held money (change dispute-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test reads the response and its comments"
+      - "Then field 4 is the int64 held_for_rulings, its comment says \"Contained in held, not added to it\", the fields 1 to 3 have not changed, and a response without the field reads 0 and not as an error"
+    tags: [dispute-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/payment/v1/dispute_wallet_contract_test.go::TestTheWalletNamesWhatWaitsForARuling"
+    notes: "dispute-contract: VERIFIED BY the tests above; the e2e scenarios of the step come with disputes-in-apps."
+
+  - id: dispute-contract.the-catalogue-lists-the-close-of-a-hold
+    title: "Dispute contract: The catalogue lists the close of a hold"
+    persona: guest
+    priority: P2
+    summary: "Dispute contract: The catalogue lists the close of a hold (change dispute-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the catalogue tests compare the comment with its count, the shared list, the constants and the words"
+      - "Then all of them hold the action, and a list without it is refused"
+    tags: [dispute-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/auditx/catalogue_test.go::TestTheCatalogueIsTheSharedList"
+    notes: "dispute-contract: VERIFIED BY the tests above; the e2e scenarios of the step come with disputes-in-apps."
+
+  - id: dispute-contract.the-events-of-order-match-their-golden-files
+    title: "Dispute contract: The events of order match their golden files"
+    persona: guest
+    priority: P2
+    summary: "Dispute contract: The events of order match their golden files (change dispute-contract)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the producer test builds a rejection, the opening and the end of a dispute of a claim and of a cash, a rejected dispute after a report, a cash that is owed by ruling, and the refund that a ruling decides online and in cash"
+      - "Then each equals its golden file, the opening and the end of a dispute of one claim have different event ids and the time of the change and not of the rejection, neither id is the one of the rejection, and the opening of a released order does not say that money is held"
+    tags: [dispute-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/events/dispute_events_test.go::TestTheEventsOfADisputeMatchTheGoldenFiles"
+    notes: "dispute-contract: VERIFIED BY the tests above; the e2e scenarios of the step come with disputes-in-apps."
+
+  - id: dispute-contract.the-events-of-engagement-match-their-golden-files
+    title: "Dispute contract: The events of engagement match their golden files"
+    persona: guest
+    priority: P2
+    summary: "Dispute contract: The events of engagement match their golden files (change dispute-contract)"
+    entry_route: /
+    services: [engagement]
+    acceptance:
+      - "When the producer test builds, in the context of a signed-in buyer, a dispute that is opened, investigated, ruled for the buyer with a part and with the whole, ruled for the seller and rejected"
+      - "Then each envelope equals its golden file with the order id as its key and without a principal, no byte of it holds the id of the buyer, and one without a version, an order or a return is refused"
+    tags: [dispute-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/events/dispute_changed_test.go::TestTheChangesOfADisputeMatchTheGoldenFiles"
+    notes: "dispute-contract: VERIFIED BY the tests above; the e2e scenarios of the step come with disputes-in-apps."
+
+  - id: dispute-contract.an-open-dispute-has-its-stage
+    title: "Dispute contract: An open dispute has its stage"
+    persona: guest
+    priority: P2
+    summary: "Dispute contract: An open dispute has its stage (change dispute-contract)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the stage function gets a rejected claim and a cash in each open state, with and without an open dispute"
+      - "Then each with a dispute is IN_DISPUTE without a deadline, and each without one keeps the stage of its state and is never IN_DISPUTE"
+    tags: [dispute-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/stage_test.go::TestAnOpenDisputeHasItsStage"
+    notes: "dispute-contract: VERIFIED BY the tests above; the e2e scenarios of the step come with disputes-in-apps."
+
+  - id: notification-contract.the-codes-have-fixed-names-numbers-and-readers
+    title: "Dispute notices: The codes have fixed names, numbers and readers"
+    persona: guest
+    priority: P2
+    summary: "Dispute notices: The codes have fixed names, numbers and readers (change dispute-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test reads the codes 130 to 149 and the parameters 25 to 29"
+      - "Then 130 to 137 and the parameters 25 and 26 have the names of the design of change dispute-contract, each name ends with its reader, and no other number of the two ranges is taken"
+    tags: [notification-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/notification/v1/dispute_notice_contract_test.go::TestTheDisputeNoticesHaveFixedNamesAndNumbers"
+    notes: "dispute-contract: VERIFIED BY the tests above; the e2e scenarios of the step come with disputes-in-apps."
+
+  - id: undo-words.the-disputed-amount-is-named
+    title: "Dispute words: The disputed amount is named"
+    persona: guest
+    priority: P2
+    summary: "Dispute words: The disputed amount is named (change dispute-contract)"
+    entry_route: /
+    services: [buyer, seller, admin]
+    acceptance:
+      - "When a rejected claim of 80000 and a decided cash refund of 75290 with 7106 xu, both in IN_DISPUTE, are written for each reader"
+      - "Then the first names 80.000đ and the second 75.290đ, none names a deadline, and the xu of the second still have their line for the buyer"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/disputes.test.ts::names the disputed amount"
+    notes: "dispute-contract: VERIFIED BY the tests above; the e2e scenarios of the step come with disputes-in-apps."
+
+  - id: undo-words.no-line-says-that-a-disputed-claim-gives-nothing
+    title: "Dispute words: No line says that a disputed claim gives nothing"
+    persona: guest
+    priority: P2
+    summary: "Dispute words: No line says that a disputed claim gives nothing (change dispute-contract)"
+    entry_route: /
+    services: [buyer, seller, admin, notification]
+    acceptance:
+      - "When the lines of a claim in IN_DISPUTE that asked 80000, and of one that asked 0, are written for each reader"
+      - "Then there are none"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/disputes.test.ts::adds no line about missing money to a disputed claim"
+    notes: "dispute-contract: VERIFIED BY the tests above; the e2e scenarios of the step come with disputes-in-apps."
+
+  - id: undo-words.a-claim-that-asked-for-nothing-names-no-amount
+    title: "Dispute words: A claim that asked for nothing names no amount"
+    persona: guest
+    priority: P2
+    summary: "Dispute words: A claim that asked for nothing names no amount (change dispute-contract)"
+    entry_route: /
+    services: [buyer, seller, admin, notification]
+    acceptance:
+      - "When a claim in IN_DISPUTE that asked 0 is written for each reader, and the notice 130 without an amount, in both languages"
+      - "Then each says that there is a dispute and names no amount"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/disputes.test.ts::names no amount for a claim that asked for nothing"
+        - "contexts/messaging/notification/internal/events/dispute_notices_test.go::TestADisputeOfAClaimThatAskedForNothingNamesNoAmount"
+    notes: "dispute-contract: VERIFIED BY the tests above; the e2e scenarios of the step come with disputes-in-apps."
+
+  - id: undo-words.a-report-during-a-dispute-is-not-hidden
+    title: "Dispute words: A report during a dispute is not hidden"
+    persona: guest
+    priority: P2
+    summary: "Dispute words: A report during a dispute is not hidden (change dispute-contract)"
+    entry_route: /
+    services: [buyer, seller, admin]
+    acceptance:
+      - "When a cash refund in IN_DISPUTE is written with and without a report of the seller"
+      - "Then only the first has the line \"Người bán báo đã trả 75.290đ.\" for each reader, and no text says that the money arrived"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/disputes.test.ts::shows a report during a dispute"
+    notes: "dispute-contract: VERIFIED BY the tests above; the e2e scenarios of the step come with disputes-in-apps."
+
+  - id: undo-words.held-money-is-named-only-where-it-exists
+    title: "Dispute words: Held money is named only where it exists"
+    persona: guest
+    priority: P2
+    summary: "Dispute words: Held money is named only where it exists (change dispute-contract)"
+    entry_route: /
+    services: [buyer, seller, admin]
+    acceptance:
+      - "When claims in IN_DISPUTE of an order paid online, of a released one and of a cash order are written for each reader, and a rejected claim with an unconfirmed hold"
+      - "Then only the seller of the first reads that its money is held, and only staff read \"Đã giữ tiền nhưng chưa nhận được thông báo về khiếu nại.\""
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/disputes.test.ts::names held money only to the seller of an online order"
+    notes: "dispute-contract: VERIFIED BY the tests above; the e2e scenarios of the step come with disputes-in-apps."
+
+  - id: undo-words.a-part-that-was-awarded-names-the-ruling
+    title: "Dispute words: A part that was awarded names the ruling"
+    persona: guest
+    priority: P2
+    summary: "Dispute words: A part that was awarded names the ruling (change dispute-contract)"
+    entry_route: /
+    services: [buyer, seller, admin]
+    acceptance:
+      - "When refunds of 50000 are written of which 80000 were asked for: one with an award of 50000, one with an award of 60000 and one without an award"
+      - "Then the first says \"Yêu cầu 80.000đ, Agora chấp nhận 50.000đ theo phán quyết.\" and no more, the second says this with 60.000đ and that the rest of the order was not enough, and the third says only the latter"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/disputes.test.ts::names the ruling for a part that was awarded"
+    notes: "dispute-contract: VERIFIED BY the tests above; the e2e scenarios of the step come with disputes-in-apps."
+
+  - id: undo-words.an-award-that-is-not-below-what-was-asked-is-named
+    title: "Dispute words: An award that is not below what was asked is named"
+    persona: guest
+    priority: P2
+    summary: "Dispute words: An award that is not below what was asked is named (change dispute-contract)"
+    entry_route: /
+    services: [buyer, seller, admin]
+    acceptance:
+      - "When the card of a refund of 400000 with an award of 400000 is drawn, of which 397000 were asked for, because the asked value of a part has no fee"
+      - "Then it says \"Agora chấp nhận 400.000đ theo phán quyết.\" once, and neither \"Yêu cầu\" nor that the rest of the order was not enough"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/UndoCard.test.tsx::names an award that is not below what was asked"
+    notes: "dispute-contract: VERIFIED BY the tests above; the e2e scenarios of the step come with disputes-in-apps."
+
+  - id: undo-words.the-seller-reads-how-far-the-wallet-is-held
+    title: "Dispute words: The seller reads how far the wallet is held"
+    persona: guest
+    priority: P2
+    summary: "Dispute words: The seller reads how far the wallet is held (change dispute-contract)"
+    entry_route: /
+    services: [buyer, seller, admin]
+    acceptance:
+      - "When SELLER_OWES_RULED and the notice 134 of 75290 are written for the seller"
+      - "Then both ask for 75.290đ for the buyer and say \"bị giữ tới 75.290đ\", and neither says that the amount is in the wallet"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/disputes.test.ts::says how far the wallet is held"
+    notes: "dispute-contract: VERIFIED BY the tests above; the e2e scenarios of the step come with disputes-in-apps."
+
+  - id: undo-words.a-lost-dispute-does-not-hide-what-became-of-the-cash
+    title: "Dispute words: A lost dispute does not hide what became of the cash"
+    persona: guest
+    priority: P2
+    summary: "Dispute words: A lost dispute does not hide what became of the cash (change dispute-contract)"
+    entry_route: /
+    services: [buyer, seller, admin]
+    acceptance:
+      - "When the notices 135 and 136 are written with an amount of 75290 and each of the states SELLER_OWES, SELLER_SAYS_PAID with a deadline, CASH_CLOSED and an unknown one, and without an amount"
+      - "Then the first three add that the seller still has to pay 75.290đ, that he reported it and until when the buyer can dispute that, and that he no longer has to pay it; the others are whole sentences without an amount"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/disputes.test.ts::a lost dispute names what became of the cash"
+    notes: "dispute-contract: VERIFIED BY the tests above; the e2e scenarios of the step come with disputes-in-apps."
+
   - id: undo-contract.the-flag-for-the-goods-is-a-field-of-its-own
     title: "Stage contract: The flag for the goods is a field of its own"
     persona: guest
@@ -4568,7 +4879,7 @@ features:
     entry_route: /
     services: [contracts]
     acceptance:
-      - "Then each parameter of a money notice is an id of an order, a number, a time or an enum"
+      - "Then each parameter of a money notice is an id of an order, a number, a time, a flag or an enum"
     tags: [notification-contract, unit]
     status: not-testable
     tests:
@@ -8255,8 +8566,8 @@ features:
     entry_route: /
     services: [contracts]
     acceptance:
-      - "When the descriptor test looks for the seven removed names, and for `DisputeResolved`"
-      - "Then none of the seven exists, and `DisputeResolved` does"
+      - "When the descriptor test looks for the seven removed names"
+      - "Then none of the seven exists"
     tags: [unit]
     status: not-testable
     tests:

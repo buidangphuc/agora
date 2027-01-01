@@ -184,7 +184,8 @@ const sellerFundsSQL = `WITH wanted AS (SELECT id, since, n FROM unnest($1::text
 	SELECT COALESCE(SUM(p.net), 0)::BIGINT,
 		COALESCE(SUM(GREATEST(p.net, 0)) FILTER (WHERE p.order_id <> '' AND r.order_id IS NULL), 0)::BIGINT,
 		COALESCE((SELECT -SUM(e.amount) FROM ledger_batches b JOIN ledger_entries e USING (batch_id)
-			WHERE b.seller_id = w.id AND b.kind = $4 AND b.created_at > w.since AND e.account = $3), 0)::BIGINT
+			WHERE b.seller_id = w.id AND b.kind = $4 AND b.created_at > w.since AND e.account = $3), 0)::BIGINT,
+		COALESCE((SELECT SUM(d.amount) FROM cash_debts d WHERE d.seller_id = w.id AND d.closed_at IS NULL), 0)::BIGINT
 	FROM wanted w LEFT JOIN per_order p ON p.owner_id = w.id LEFT JOIN released_orders r ON r.order_id = p.order_id
 	GROUP BY w.id, w.since, w.n ORDER BY w.n`
 
@@ -197,9 +198,10 @@ func queryFunds(ctx context.Context, q DBTX, sellerIDs []string, since []*time.T
 	out := make([]Withdrawal, 0, len(sellerIDs))
 	for rows.Next() {
 		var w Withdrawal
-		if err := rows.Scan(&w.Balance, &w.Held, &w.Fees); err != nil {
+		if err := rows.Scan(&w.Balance, &w.Held, &w.Fees, &w.HeldForRulings); err != nil {
 			return nil, fmt.Errorf("scan seller funds: %w", err)
 		}
+		w.Held += w.HeldForRulings
 		w.Withdrawable = max(0, w.Balance-w.Held)
 		out = append(out, w)
 	}

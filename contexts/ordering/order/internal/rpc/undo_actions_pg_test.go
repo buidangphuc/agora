@@ -8,6 +8,7 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
@@ -70,7 +71,36 @@ func actionStates() []actionState {
 			return o, id
 		}
 	}
+	held := func(base func(*testing.T, *undoViewRig) (string, string), asked string, confirmed bool) func(*testing.T, *undoViewRig) (string, string) {
+		return func(t *testing.T, e *undoViewRig) (string, string) {
+			o, id := base(t, e)
+			e.hold(t, o, id, "held-"+id)
+			e.exec(t, `UPDATE order_dispute_holds SET opened_at = now() - $2::interval, asked_at = now() - $2::interval WHERE return_id = $1`, id, asked)
+			if confirmed {
+				e.exec(t, `UPDATE order_dispute_holds SET confirmed_at = now() WHERE return_id = $1`, id)
+			}
+			return o, id
+		}
+	}
+	lost := func(base func(*testing.T, *undoViewRig) (string, string), set string) func(*testing.T, *undoViewRig) (string, string) {
+		return func(t *testing.T, e *undoViewRig) (string, string) {
+			o, id := held(base, "25 hours", true)(t, e)
+			e.exec(t, `UPDATE order_dispute_holds SET closed_at = now(), `+set+` WHERE return_id = $1`, id)
+			return o, id
+		}
+	}
 	return []actionState{
+		{name: "rejected, dispute lost", make: lost(claim(reject), "close_reason = 'ruled_for_seller'")},
+		{name: "cash owed, dispute rejected", make: lost(cash("dispute_from = now() - interval '1 hour'"), "close_reason = 'dispute_rejected'")},
+		{name: "rejected, hold closed by staff with time given back", make: lost(claim(reject),
+			"confirmed_at = NULL, close_reason = 'closed_by_staff', close_note = 'n', dispute_until = now() + interval '7 days'")},
+		{name: justAsked, make: held(claim(reject), "1 second", false)},
+		{name: "rejected, hold of 2 minutes", make: held(claim(reject), "2 minutes", false)},
+		{name: "rejected, hold of 24 hours", make: held(claim(reject), "25 hours", false)},
+		{name: "rejected, in dispute", make: held(claim(reject), "25 hours", true)},
+		{name: "cash owed, in dispute", make: held(cash("dispute_from = now() - interval '1 hour'"), "1 hour", true)},
+		{name: "cash owed, hold of 24 hours", make: held(cash("dispute_from = now() - interval '1 hour'"), "25 hours", false)},
+		{name: "says paid, in dispute", make: held(cash("money_state = 'seller_says_paid', money_state_at = now()"), "1 hour", true)},
 		{name: "goods back, owed by ruling", waits: true, make: goodsWithMoney(false, "money_state = 'seller_owes_ruled'")},
 		{name: "goods back, money stuck", waits: true, make: goodsWithMoney(true, "booking_state = 'booked', money_state = 'stuck'")},
 		{name: "goods pending", make: goodsClaim(true, "")},
@@ -112,6 +142,8 @@ func actionStates() []actionState {
 	}
 }
 
+const justAsked = "rejected, hold asked 1 second ago"
+
 type actionCaller struct {
 	name string
 	ctx  func() context.Context
@@ -120,6 +152,7 @@ type actionCaller struct {
 func actionCallers() []actionCaller {
 	return []actionCaller{
 		{"buyer", buyerCtxForRMA},
+		{"dispute decider", func() context.Context { return scopedUser("adm-4", staffperm.DisputeView, staffperm.DisputeDecide) }},
 		{"seller", rmaSeller},
 		{"return decider", func() context.Context { return scopedUser("adm-1", staffperm.ReturnView, staffperm.ReturnDecide) }},
 		{"refund decider", func() context.Context { return scopedUser("adm-2", staffperm.RefundView, staffperm.RefundDecide) }},
@@ -148,6 +181,17 @@ func (r *undoViewRig) call(ctx context.Context, action orderv1.UndoAction, retur
 		_, err = r.h.CloseCashClaim(ctx, &orderv1.CloseCashClaimRequest{ReturnId: returnID, Note: "n"})
 	case orderv1.UndoAction_UNDO_ACTION_RETRY_BOOKING:
 		_, err = r.h.RetryUndoBooking(ctx, &orderv1.RetryUndoBookingRequest{UndoId: undoID})
+	case orderv1.UndoAction_UNDO_ACTION_DISPUTE:
+		p, _ := auth.RequirePrincipal(ctx)
+		var orderID string
+		if err = r.outbox.pool.QueryRow(context.Background(), `SELECT order_id FROM order_returns WHERE id = $1`, returnID).Scan(&orderID); err != nil {
+			return err
+		}
+		_, err = r.h.OpenDisputeHold(holder(), &orderv1.OpenDisputeHoldRequest{
+			ReturnId: returnID, OrderId: orderID, DisputeId: fmt.Sprintf("dsp-%d", rigSeq.Add(1)), BuyerId: p.ID,
+		})
+	case orderv1.UndoAction_UNDO_ACTION_CLOSE_DISPUTE_HOLD:
+		_, err = r.h.CloseDisputeHold(ctx, &orderv1.CloseDisputeHoldRequest{ReturnId: returnID, Note: "n"})
 	case orderv1.UndoAction_UNDO_ACTION_RECORD_GOODS_BACK:
 		_, err = r.h.RecordGoodsBack(ctx, goodsBack(returnID, r.cameBack(ctx, returnID)...))
 	}
@@ -177,6 +221,8 @@ func (r *undoViewRig) snapshot(t *testing.T, returnID string) string {
 	if err := r.outbox.pool.QueryRow(context.Background(), `SELECT r.status::text || coalesce(u.money_state, '') || coalesce(u.booking_state, '') || coalesce(u.stock_state, '')
 		|| coalesce((SELECT string_agg(l.order_item_id || '=' || coalesce(l.restock_quantity::text, '-'), ',' ORDER BY l.order_item_id)
 			FROM order_undo_lines l WHERE l.undo_id = u.id), '')
+		|| coalesce((SELECT string_agg(h.dispute_id || h.close_reason, ',' ORDER BY h.dispute_id)
+			FROM order_dispute_holds h WHERE h.return_id = r.id), '')
 		FROM order_returns r LEFT JOIN order_undos u ON u.return_id = r.id WHERE r.id = $1`, returnID).Scan(&s); err != nil {
 		t.Fatal(err)
 	}
@@ -190,6 +236,7 @@ func TestAnActionIsOfferedExactlyWhenItIsAccepted(t *testing.T) {
 		orderv1.UndoAction_UNDO_ACTION_REPORT_CASH_PAID, orderv1.UndoAction_UNDO_ACTION_CONFIRM_CASH,
 		orderv1.UndoAction_UNDO_ACTION_CLOSE_CASH, orderv1.UndoAction_UNDO_ACTION_RETRY_BOOKING,
 		orderv1.UndoAction_UNDO_ACTION_RECORD_GOODS_BACK,
+		orderv1.UndoAction_UNDO_ACTION_DISPUTE, orderv1.UndoAction_UNDO_ACTION_CLOSE_DISPUTE_HOLD,
 	}
 	recorded := []string{"goods owed", "goods returned", "goods written off"}
 	sameState := map[orderv1.UndoAction]string{
@@ -224,6 +271,10 @@ func TestAnActionIsOfferedExactlyWhenItIsAccepted(t *testing.T) {
 				err := e.call(caller.ctx(), action, returnID, undoID)
 				at := fmt.Sprintf("%s, %s, %s (offered %v): %v", state.name, caller.name, action, has, err)
 				switch {
+				case state.name == justAsked && caller.name == "buyer" && action == orderv1.UndoAction_UNDO_ACTION_DISPUTE:
+					if has || err != nil {
+						t.Error(at)
+					}
 				case has && err != nil:
 					t.Error(at)
 				case action == orderv1.UndoAction_UNDO_ACTION_RETRY_BOOKING:
@@ -248,11 +299,8 @@ func TestAnActionIsOfferedExactlyWhenItIsAccepted(t *testing.T) {
 			if slices.Contains(actions, orderv1.UndoAction_UNDO_ACTION_RECORD_GOODS_BACK) != records {
 				t.Errorf("%s, %s: offered %v, want the goods back %v", state.name, caller.name, actions, records)
 			}
-			if slices.Contains(actions, orderv1.UndoAction_UNDO_ACTION_DISPUTE) {
-				got, err := e.h.GetReturnRequest(caller.ctx(), &orderv1.GetReturnRequestRequest{Id: returnID})
-				if caller.name != "buyer" || err != nil || !got.GetReturnRequest().GetCanEscalate() {
-					t.Errorf("%s, %s offers a dispute: %v %v", state.name, caller.name, got, err)
-				}
+			if slices.Contains(actions, orderv1.UndoAction_UNDO_ACTION_DISPUTE) && caller.name != "buyer" {
+				t.Errorf("%s, %s offers a dispute", state.name, caller.name)
 			}
 		}
 	}

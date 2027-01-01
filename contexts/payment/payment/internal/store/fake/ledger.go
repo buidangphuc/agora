@@ -122,6 +122,12 @@ func (r *InMemoryLedgerRepository) fundsLocked(sellerID string, since *time.Time
 			w.Held += max(0, net)
 		}
 	}
+	for _, d := range r.books.debts {
+		if d.SellerID == sellerID && !d.Closed {
+			w.HeldForRulings += d.Amount
+		}
+	}
+	w.Held += w.HeldForRulings
 	w.Withdrawable = max(0, w.Balance-w.Held)
 	return w
 }

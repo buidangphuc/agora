@@ -15,9 +15,13 @@ import { createCampaignAction } from "@/features/campaigns/actions";
 import { createAdjustmentAction } from "@/features/finance/adjustmentActions";
 import { deleteVoucherAction } from "@/features/vouchers/actions";
 
+import { resolveDisputeAction } from "@/features/dispute/actions";
 import { createGoodwillRefundAction } from "@/features/finance/goodwillActions";
 import { handOverOrderAction } from "@/features/orders/actions";
-import { retryUndoBookingAction } from "@/features/undos/actions";
+import {
+  closeDisputeHoldAction,
+  retryUndoBookingAction,
+} from "@/features/undos/actions";
 
 import { resolveCodFlagAction } from "./codFlagActions";
 import { reviewKycAction } from "./kycActions";
@@ -46,6 +50,8 @@ vi.mock("@/lib/gateway/session", () => ({
       "user.set_status",
       "voucher.edit",
       "campaign.edit",
+      "dispute.view",
+      "dispute.decide",
     ],
   }),
   getToken: () => "test-token",
@@ -56,6 +62,7 @@ interface RefusalRow {
   reason: string;
   code: keyof typeof Code;
   audience: string[];
+  metadata?: Record<string, string>;
 }
 
 const table: RefusalRow[] = JSON.parse(
@@ -64,11 +71,34 @@ const table: RefusalRow[] = JSON.parse(
     "utf8",
   ),
 );
-const rows = table.filter((row) => row.audience.includes("admin"));
+const planted: RefusalRow[] = [
+  {
+    domain: "order",
+    reason: "DISPUTE_HOLD_NOT_CLOSABLE",
+    code: "FailedPrecondition",
+    audience: ["admin"],
+  },
+  {
+    domain: "engagement",
+    reason: "AWARD_INVALID",
+    code: "InvalidArgument",
+    audience: ["admin"],
+    metadata: { award_limit: "150000", award_fixed: "false" },
+  },
+];
+const sent = table.filter((row) => row.audience.includes("admin"));
+const rows = [
+  ...sent,
+  ...planted.filter((p) => !sent.some((row) => row.reason === p.reason)),
+];
 
 const refused = (row: RefusalRow) =>
   new ConnectError("raw server text", Code[row.code], undefined, [
-    new ErrorInfo({ reason: row.reason, domain: row.domain }),
+    new ErrorInfo({
+      reason: row.reason,
+      domain: row.domain,
+      metadata: row.metadata,
+    }),
   ]);
 
 async function payoutText(err: ConnectError) {
@@ -228,10 +258,38 @@ async function campaignText(err: ConnectError) {
   return res.ok ? "" : res.error;
 }
 
+async function closeHoldText(err: ConnectError) {
+  const listOrderDisputes = vi.fn().mockResolvedValue({ disputes: [] });
+  const closeDisputeHold = vi.fn().mockRejectedValue(err);
+  vi.mocked(makeClients).mockReturnValue({
+    engagement: { listOrderDisputes },
+    order: { closeDisputeHold },
+  } as never);
+  const res = await closeDisputeHoldAction("o1", "r1", "ghi chú");
+  return res.ok ? "" : res.error;
+}
+
+async function resolveText(err: ConnectError) {
+  const resolveDispute = vi.fn().mockRejectedValue(err);
+  vi.mocked(makeClients).mockReturnValue({
+    engagement: { resolveDispute },
+  } as never);
+  const res = await resolveDisputeAction({
+    disputeId: "d1",
+    status: "RESOLVED",
+    resolution: "x",
+    ruling: "BUYER_FAVOUR",
+    awardedValue: 160000,
+  });
+  return res.ok ? "" : res.error;
+}
+
 const shownBy: Record<string, (err: ConnectError) => Promise<string>> = {
   payment: payoutText,
   order: flagText,
   "order/CANCEL_ORDER_INSTEAD": goodwillText,
+  "order/DISPUTE_HOLD_NOT_CLOSABLE": closeHoldText,
+  engagement: resolveText,
   "order/ORDER_NOT_REFUNDABLE": goodwillText,
   "order/REFUND_ABOVE_REST": goodwillText,
   "order/REFUND_ID_TAKEN": goodwillText,
@@ -248,17 +306,10 @@ const shownBy: Record<string, (err: ConnectError) => Promise<string>> = {
 beforeEach(() => vi.clearAllMocks());
 
 describe("refusal reasons the services send to an admin", () => {
-  it("come from payment, order, identity, verification and promotion", () => {
-    expect(new Set(rows.map((row) => row.domain))).toEqual(
-      new Set([
-        "payment",
-        "order",
-        "identity",
-        "identity.platform",
-        "verification",
-        "promotion.platform",
-      ]),
-    );
+  it("come from domains that have a handler", () => {
+    for (const domain of new Set(rows.map((row) => row.domain))) {
+      expect(shownBy[domain], domain).toBeDefined();
+    }
   });
 
   it("payment/PAYOUT_NOT_BOOKED", async () => {

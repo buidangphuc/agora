@@ -227,7 +227,7 @@ func decidedTable(p paidBy, e *orderv1.UndoDecided) []told {
 		switch {
 		case e.Kind != kindReturn || e.Value > 0:
 			return []told{forBuyer(codeDecidedBuyer, buyerReturns, &set{Amount: amount, Xu: money(e.Xu)}), seller}
-		case e.Actor == orderv1.UndoActor_UNDO_ACTOR_DISPUTE || e.AskedValue > 0:
+		case e.AskedValue > 0:
 			return []told{forBuyer(codeNothingDue, buyerReturns, &set{}), seller}
 		}
 		return []told{seller}
@@ -235,6 +235,11 @@ func decidedTable(p paidBy, e *orderv1.UndoDecided) []told {
 		return []told{
 			forBuyer(codeOwesBuyer, buyerReturns, &set{Amount: money(e.Money), Xu: xu, Deadline: decideBy}),
 			forSeller(codeOwesSeller, sellerReturns, &set{Amount: money(e.Money), Units: unitsIn(e)}),
+		}
+	case e.Actor == orderv1.UndoActor_UNDO_ACTOR_DISPUTE && stage == stageOwesRuled:
+		return []told{
+			forBuyer(codeOwesRuledBuyer, buyerReturns, &set{Amount: money(e.Money), Xu: xu}),
+			forSeller(codeOwesRuledSeller, sellerReturns, &set{Amount: money(e.Money), Units: unitsIn(e)}),
 		}
 	}
 	return nil
@@ -309,6 +314,11 @@ func progressTable(e *orderv1.UndoProgressed) []told {
 		out = append(out, forBuyer(codeLate, buyerReturns, &set{Amount: amount}))
 	}
 	switch e.Stage {
+	case stageInDispute:
+		out = append(out, forSeller(codeDisputeOpened, sellerReturns, &set{Amount: money(e.Money)}))
+	case stageOwesRuled:
+		out = append(out, forBuyer(codeOwesRuledBuyer, buyerReturns, &set{Amount: money(e.Money)}),
+			forSeller(codeOwesRuledSeller, sellerReturns, &set{Amount: money(e.Money)}))
 	case stageSaysPaid:
 		out = append(out, forBuyer(codeSaysPaid, buyerReturns, &set{Amount: money(e.Money), Deadline: decideBy}))
 	case stageStuck, stageRefused:
@@ -331,7 +341,7 @@ var namedStages = []orderv1.UndoStage{
 	orderv1.UndoStage_UNDO_STAGE_REFUND_SCHEDULED, orderv1.UndoStage_UNDO_STAGE_RETURN_REJECTED,
 	orderv1.UndoStage_UNDO_STAGE_RETURN_CLOSED, stageBooking, stageOnTheWay, stageStuck, stageRefused, stagePaid, stageOwes,
 	stageSaysPaid, orderv1.UndoStage_UNDO_STAGE_SELLER_OWES_RULED, stageCashClosed, stageNotCollected,
-	orderv1.UndoStage_UNDO_STAGE_UNDO_DONE, stageAlreadyRefunded,
+	orderv1.UndoStage_UNDO_STAGE_UNDO_DONE, stageAlreadyRefunded, orderv1.UndoStage_UNDO_STAGE_IN_DISPUTE,
 }
 
 func TestEveryUndoEventGivesTheNoticesOfTheTable(t *testing.T) {

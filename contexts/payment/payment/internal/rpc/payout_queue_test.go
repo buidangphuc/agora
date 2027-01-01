@@ -301,6 +301,41 @@ func TestAnApprovedPayoutThatIsNoLongerCoveredIsMarked(t *testing.T) {
 	}
 }
 
+func TestARulingAfterTheApprovalMarksThePayout(t *testing.T) {
+	f := newQueueFixture(t)
+	env := &feeEnv{settle: f.st.settlement}
+	ids := map[string]string{}
+	for _, seller := range []string{"seller-pending", "seller-approved"} {
+		f.credit(t, seller, 300_000, true)
+		f.credit(t, seller, 69_517, false)
+		ids[seller] = f.request(t, seller, 300_000)
+	}
+	f.must(t, ids["seller-approved"], approved)
+	for seller := range ids {
+		env.ruleCash(t, seller, seller, 75_290)
+	}
+	if rows := f.list(t, pendingStatus); len(rows) != 1 || rows[0].GetCanApprove() || rows[0].GetMoneyShort() {
+		t.Errorf("pending rows = %v, want one that cannot be approved", rows)
+	}
+	if rows := f.list(t, processingStatus); len(rows) != 1 || rows[0].GetSellerBalance() != 69_517 || !rows[0].GetMoneyShort() {
+		t.Errorf("processing rows = %v, want one with 69517 and money_short", rows)
+	}
+	wallet := func() *paymentv1.GetWalletBalanceResponse {
+		t.Helper()
+		res, err := f.h.GetWalletBalance(sellerCtx("seller-approved"), &paymentv1.GetWalletBalanceRequest{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res
+	}
+	wantWallet(t, wallet(), 0, 69_517, 69_517)
+	if p := f.must(t, ids["seller-approved"], completed); p.GetStatus() != completedStatus {
+		t.Errorf("status = %s, want completed", p.GetStatus())
+	}
+	f.returnedByBank(t, ids["seller-approved"])
+	wantWallet(t, wallet(), 224_710, 144_807, 75_290)
+}
+
 func TestListPayoutsPagesWithTheCursor(t *testing.T) {
 	f := newQueueFixture(t)
 	f.credit(t, "seller-a", 500, true)

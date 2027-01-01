@@ -174,7 +174,11 @@ func (h *Handler) handleUndoDecided(ctx context.Context, env *eventsv1.EventEnve
 	if err := proto.Unmarshal(env.GetPayload(), &ev); err != nil {
 		return permanent("unmarshal UndoDecided: %v", err)
 	}
-	return h.book(ctx, &ev, store.UndoAsked{})
+	var in store.UndoAsked
+	if ev.GetStage() == orderv1.UndoStage_UNDO_STAGE_SELLER_OWES_RULED {
+		in.CashState = orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED
+	}
+	return h.book(ctx, &ev, in)
 }
 
 func (h *Handler) handleUndoRepeated(ctx context.Context, env *eventsv1.EventEnvelope) error {
@@ -194,7 +198,8 @@ func (h *Handler) handleUndoProgressed(ctx context.Context, env *eventsv1.EventE
 		return permanent("UndoProgressed without an undo id")
 	}
 	switch ev.GetMoneyState() {
-	case orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE, orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_CLOSED:
+	case orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE, orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_CLOSED,
+		orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED:
 		return classify(h.apply.MoveUndoCash(ctx, ev.GetUndoId(), ev.GetMoneyState()), "move the cash of undo "+ev.GetUndoId())
 	}
 	return nil

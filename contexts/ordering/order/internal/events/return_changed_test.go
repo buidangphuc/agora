@@ -46,6 +46,7 @@ func TestBuildReturnChangedOutboxRow(t *testing.T) {
 		Kind:           orderv1.ReturnKind_RETURN_KIND_GOODS, Actor: orderv1.UndoActor_UNDO_ACTOR_STAFF,
 		ReasonCode: orderv1.ReturnReason_RETURN_REASON_DEFECTIVE, RefundAmount: 500, GoodsAmount: 400, ShippingAmount: 100,
 		ChangedAt: env.GetOccurredAt(), ActorIsSeller: true,
+		PreviousStage: orderv1.UndoStage_UNDO_STAGE_REFUND_SCHEDULED,
 	}
 	assert.True(t, proto.Equal(want, &got), "got %v", &got)
 	assert.Equal(t, at, env.GetOccurredAt().AsTime())

@@ -58,7 +58,10 @@ func (h *Handler) GetWalletBalance(ctx context.Context, req *paymentv1.GetWallet
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
-	res := &paymentv1.GetWalletBalanceResponse{Balance: funds.Balance, Withdrawable: funds.Withdrawable, Held: funds.HeldOfBalance()}
+	res := &paymentv1.GetWalletBalanceResponse{
+		Balance: funds.Balance, Withdrawable: funds.Withdrawable,
+		Held: funds.HeldOfBalance(), HeldForRulings: funds.HeldForRulingsOfBalance(),
+	}
 	if funds.Balance < 0 {
 		debt, open, err := h.svc.OpenDebtOf(ctx, sellerID)
 		if err != nil {

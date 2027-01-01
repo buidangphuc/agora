@@ -22,8 +22,8 @@ func TestReportedCashCanBeDisputed(t *testing.T) {
 			t.Fatalf("ListOrderUndos = %v (%v)", listed, err)
 		}
 		offered := slices.Contains(listed.GetUndos()[0].GetAllowedActions(), orderv1.UndoAction_UNDO_ACTION_DISPUTE)
-		if got.GetCanEscalate() != want || offered != want {
-			t.Fatalf("can_escalate = %v alone and dispute offered %v in the list, want %v", got.GetCanEscalate(), offered, want)
+		if offered != want {
+			t.Fatalf("dispute offered %v in the list, want %v", offered, want)
 		}
 	}
 	check(true)

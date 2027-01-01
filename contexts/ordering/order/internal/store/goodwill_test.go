@@ -403,7 +403,7 @@ func TestAReturnCanAskOnlyForWhatAGoodwillRefundLeft(t *testing.T) {
 		t.Fatal(err)
 	}
 	r.mustGoodwill(rejected.ID, uid("k"), 100000, 0)
-	ruled, won, err := r.returns.RuleReturn(t.Context(), ret.ID)
+	ruled, won, err := r.returns.RuleReturn(t.Context(), buyerWins(r.returns, ret.ID), time.Now())
 	if err != nil || !won || ruled.Undo.Value != 400000 {
 		t.Fatalf("ruling = %+v %v %v", ruled.Undo, won, err)
 	}

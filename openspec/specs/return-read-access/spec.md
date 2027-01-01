@@ -1,26 +1,21 @@
 # return-read-access Specification
 
 ## Purpose
-Service principals with order.read can read return requests.
+A return request is read and decided by its parties and by staff, never by a service principal.
 
 ## Requirements
 
-### Requirement: GetReturnRequest accepts a service principal with order.read
+### Requirement: GetReturnRequest answers only the parties and staff
 
-`OrderService.GetReturnRequest` SHALL return the return request, including `can_escalate`, to a principal of type service that holds scope `order.read`, in addition to the return's buyer, the return's seller and an admin. `DecideReturn` SHALL keep refusing every principal except the return's seller and an admin. No other caller SHALL read another user's return.
+`OrderService.GetReturnRequest` SHALL return the return request to the return's buyer, the return's seller and a user with `return.view`. Every other principal SHALL get `PERMISSION_DENIED`, a service principal with `order.read` too, because no service reads a return. `DecideReturn` SHALL keep refusing every principal except the return's seller and a user with `return.decide`.
 
-#### Scenario: Return read: Service principal with order.read reads a return
-- **WHEN** `service-engagement` (type service, scope `order.read`) calls GetReturnRequest for a return of any buyer
-- **THEN** the call returns OK with the return and its can_escalate value
-- **VERIFIED BY**: `order` `internal/rpc` `TestGetReturnRequestServicePrincipalOrderRead`
-
-#### Scenario: Return read: Service principal without order.read is denied
-- **WHEN** a principal of type service with scope `payment.read` only calls GetReturnRequest
+#### Scenario: Return read: A service principal is refused
+- **WHEN** `service-engagement` (type service, scope `order.read`) calls GetReturnRequest for a return
 - **THEN** the call returns `PERMISSION_DENIED`
-- **VERIFIED BY**: `order` `internal/rpc` `TestGetReturnRequestServiceWithoutScopeDenied`
+- **VERIFIED BY**: `order` `internal/rpc` `TestGetReturnRequestServicePrincipalDenied`
 
 #### Scenario: Return read: A user principal with the scope string is not a service
-- **WHEN** a principal of type user carrying scope `order.read` but who is neither buyer, seller nor admin calls GetReturnRequest
+- **WHEN** a principal of type user carrying scope `order.read` but who is neither buyer, seller nor staff calls GetReturnRequest
 - **THEN** the call returns `PERMISSION_DENIED`
 - **VERIFIED BY**: `order` `internal/rpc` `TestGetReturnRequestUserWithOrderReadScopeDenied`
 
@@ -29,8 +24,8 @@ Service principals with order.read can read return requests.
 - **THEN** the call returns `PERMISSION_DENIED`
 - **VERIFIED BY**: `order` `internal/rpc` `TestGetReturnRequestStrangerDenied`
 
-#### Scenario: Return read: Buyer, seller and admin keep access
-- **WHEN** the return's buyer, the return's seller and an admin each call GetReturnRequest
+#### Scenario: Return read: Buyer, seller and staff keep access
+- **WHEN** the return's buyer, the return's seller and a user with `return.view` each call GetReturnRequest
 - **THEN** each call returns OK
 - **VERIFIED BY**: `order` `internal/rpc` `TestGetReturnRequestPartiesAndAdminUnchanged`
 
@@ -40,9 +35,9 @@ Service principals with order.read can read return requests.
 - **VERIFIED BY**: `order` `internal/rpc` `TestGetReturnRequestAnonymousDenied`
 
 #### Scenario: Return read: Unknown return
-- **WHEN** the service principal calls GetReturnRequest with an id that does not exist
+- **WHEN** a signed-in buyer calls GetReturnRequest with an id that does not exist
 - **THEN** the call returns `NOT_FOUND`
-- **VERIFIED BY**: `order` `internal/rpc` `TestGetReturnRequestServiceUnknownNotFound`
+- **VERIFIED BY**: `order` `internal/rpc` `TestGetReturnRequestUnknownNotFound`
 
 #### Scenario: Return read: The service principal cannot change a return
 - **WHEN** `service-engagement` with scope `order.read` calls DecideReturn to approve

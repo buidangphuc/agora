@@ -13,6 +13,7 @@ import {
   ReturnReason,
   ReturnRejectReason,
   UndoKind,
+  UndoMoneyState,
 } from "../generated/platform/order/v1/order_pb";
 import {
   AdjustmentReason,
@@ -58,6 +59,8 @@ export interface ViewNoticeParams {
   adjustmentReason?: string;
   unmatchedReason?: string;
   units?: number;
+  orderMoneyHeld?: boolean;
+  cashState?: string;
 }
 
 export interface ViewNotice {
@@ -105,6 +108,8 @@ function mapParams(p: NotificationParams): ViewNoticeParams {
     adjustmentReason: named(AdjustmentReason, p.adjustmentReason),
     unmatchedReason: named(UnmatchedMoneyReason, p.unmatchedReason),
     units: p.units,
+    orderMoneyHeld: p.orderMoneyHeld,
+    cashState: named(UndoMoneyState, p.cashState),
   };
   return Object.fromEntries(
     Object.entries(values).filter(([, value]) => value !== undefined),
@@ -128,6 +133,25 @@ export function mapNotification(n: Notification): ViewNotification {
 
 const positive = (value: string | undefined) =>
   value !== undefined && BigInt(value) > 0n;
+
+function cashPhrase(
+  reader: "BUYER" | "SELLER",
+  params: ViewNoticeParams,
+  language: Language,
+): string {
+  const { cashState, amount, deadline } = params;
+  if (amount === undefined) return "";
+  const values = { amount: formatMoney(amount, language) };
+  if (cashState === "SELLER_OWES")
+    return phrase(`CASH_OWED_${reader}`, language, values);
+  if (cashState === "CASH_CLOSED")
+    return phrase(`CASH_CLOSED_${reader}`, language, values);
+  if (cashState !== "SELLER_SAYS_PAID") return "";
+  const said = phrase(`CASH_SAID_${reader}`, language, values);
+  return reader === "BUYER"
+    ? said + deadlinePhrase("CASH_DISPUTE_BEFORE", deadline, language)
+    : said;
+}
 
 function valuesOf(
   code: string,
@@ -232,6 +256,11 @@ function valuesOf(
           amount: formatMoney(params.amount as string, language),
         })
       : "",
+    orderMoneyHeld: params.orderMoneyHeld
+      ? phrase("ORDER_MONEY_HELD", language)
+      : "",
+    cashForBuyer: cashPhrase("BUYER", params, language),
+    cashForSeller: cashPhrase("SELLER", params, language),
     notCharged: phrase("CHARGE_NOT_TAKEN", language),
     maybeCharged: phrase("CHARGE_MAYBE_PAID", language),
     brand: SHIPPING_BRAND[language],
@@ -244,6 +273,9 @@ function noMoneyNotice(
   code: string,
   { amount, xu }: ViewNoticeParams,
 ): keyof Labels["noMoney"] | undefined {
+  if (code === "DISPUTE_OPENED_SELLER") {
+    return amount === undefined ? code : undefined;
+  }
   if (positive(amount) || positive(xu)) return undefined;
   if (code === "RETURN_REQUESTED_SELLER") {
     return amount === undefined ? undefined : code;

@@ -89,6 +89,7 @@ export default async function OrderPage({
       undos={undos}
       canDecide={has("return.decide")}
       canRetry={has("refund.decide")}
+      canCloseHold={has("dispute.decide")}
       canEdit={principal.scopes.includes("order.edit")}
       canForceCancel={principal.scopes.includes("order.force_cancel")}
       linkPayment={principal.scopes.includes("payment.view")}

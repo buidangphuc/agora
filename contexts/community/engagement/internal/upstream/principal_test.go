@@ -17,7 +17,7 @@ type recordingOrders struct {
 	orderv1.UnimplementedOrderServiceServer
 	mu     sync.Mutex
 	orders []metadata.MD
-	rets   []metadata.MD
+	holds  []metadata.MD
 }
 
 func (r *recordingOrders) GetOrder(ctx context.Context, _ *orderv1.GetOrderRequest) (*orderv1.GetOrderResponse, error) {
@@ -28,14 +28,12 @@ func (r *recordingOrders) GetOrder(ctx context.Context, _ *orderv1.GetOrderReque
 	return &orderv1.GetOrderResponse{Order: &orderv1.Order{Id: "order-1", BuyerId: "buyer-1", SellerId: "seller-1"}}, nil
 }
 
-func (r *recordingOrders) GetReturnRequest(ctx context.Context, _ *orderv1.GetReturnRequestRequest) (*orderv1.GetReturnRequestResponse, error) {
+func (r *recordingOrders) OpenDisputeHold(ctx context.Context, _ *orderv1.OpenDisputeHoldRequest) (*orderv1.OpenDisputeHoldResponse, error) {
 	md, _ := metadata.FromIncomingContext(ctx)
 	r.mu.Lock()
-	r.rets = append(r.rets, md)
+	r.holds = append(r.holds, md)
 	r.mu.Unlock()
-	return &orderv1.GetReturnRequestResponse{ReturnRequest: &orderv1.OrderReturn{
-		Id: "ret-1", OrderId: "order-1", Status: orderv1.ReturnStatus_RETURN_STATUS_REJECTED, CanEscalate: true,
-	}}, nil
+	return &orderv1.OpenDisputeHoldResponse{SellerId: "seller-1", AwardLimit: 429000}, nil
 }
 
 func newRecordingClient(t *testing.T) (*OrderClient, *recordingOrders) {
@@ -62,12 +60,12 @@ func callerCtx() context.Context {
 		"x-principal-id", "buyer-1", "x-principal-type", "user", "x-principal-scopes", "admin"))
 }
 
-func assertOrderPrincipal(t *testing.T, label string, md metadata.MD) {
+func assertOrderPrincipal(t *testing.T, label, scope string, md metadata.MD) {
 	t.Helper()
 	want := map[string]string{
 		"x-principal-id":     "service-engagement",
 		"x-principal-type":   "service",
-		"x-principal-scopes": "order.read",
+		"x-principal-scopes": scope,
 	}
 	for k, v := range want {
 		if vals := md.Get(k); len(vals) != 1 || vals[0] != v {
@@ -97,25 +95,24 @@ func TestOrderCallCarriesServicePrincipal(t *testing.T) {
 	if len(rec.orders) != 1 {
 		t.Fatalf("want 1 GetOrder call, got %d", len(rec.orders))
 	}
-	assertOrderPrincipal(t, "GetOrder", rec.orders[0])
+	assertOrderPrincipal(t, "GetOrder", "order.read", rec.orders[0])
 }
 
-// Scenario: Engagement SDK: Return lookup carries the order.read service principal
-func TestReturnCallCarriesServicePrincipal(t *testing.T) {
+// Scenario: Engagement SDK: The hold carries a scope of its own
+func TestTheHoldCallCarriesItsOwnScope(t *testing.T) {
 	c, rec := newRecordingClient(t)
 	ctx := callerCtx()
-	orderID, _, _, err := c.GetReturn(ctx, "ret-1")
-	if err != nil {
+	if _, _, _, err := c.OpenDisputeHold(ctx, "ret-1", "order-1", "d-1", "buyer-1"); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := c.GetOrderParties(ctx, orderID); err != nil {
+	if _, _, err := c.GetOrderParties(ctx, "order-1"); err != nil {
 		t.Fatal(err)
 	}
 	rec.mu.Lock()
 	defer rec.mu.Unlock()
-	if len(rec.rets) != 1 || len(rec.orders) != 1 {
-		t.Fatalf("want 1 GetReturn and 1 GetOrder call, got %d and %d", len(rec.rets), len(rec.orders))
+	if len(rec.holds) != 1 || len(rec.orders) != 1 {
+		t.Fatalf("want 1 OpenDisputeHold and 1 GetOrder call, got %d and %d", len(rec.holds), len(rec.orders))
 	}
-	assertOrderPrincipal(t, "GetReturn", rec.rets[0])
-	assertOrderPrincipal(t, "GetOrder", rec.orders[0])
+	assertOrderPrincipal(t, "OpenDisputeHold", "order.dispute_hold", rec.holds[0])
+	assertOrderPrincipal(t, "GetOrder", "order.read", rec.orders[0])
 }

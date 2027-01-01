@@ -418,6 +418,17 @@ func (r *moneyRig) cashSeries() {
 	early := r.cashOrder("cash-shipped", orderShipped, simple(1000))
 	r.undo(early, part{id: "return:c4", kind: kindReturn, channel: viaCash, bearer: bySeller, goods: 500, money: 500})
 
+	ruled := r.cashOrder("cash-ruled", orderShipped, simple(1000))
+	r.undo(ruled, part{id: "return:c5", kind: kindReturn, channel: viaCash, bearer: bySeller, goods: 500, money: 500})
+	r.ruled(ruled, "return:c5")
+	r.debt("return:c5", 500)
+
+	confirmed := r.cashOrder("cash-confirmed", orderShipped, simple(1000))
+	r.undo(confirmed, part{id: "return:c6", kind: kindReturn, channel: viaCash, bearer: bySeller, goods: 500, money: 500})
+	r.debt("return:c6", 500)
+	r.closeDebt("return:c6")
+	r.cashDone(confirmed, "return:c6")
+
 	r.cashOrder("cash-cancelled", orderCancelled, simple(1000))
 
 	lost := r.cashOrder("cash-lost", orderCancelled, planOrder)

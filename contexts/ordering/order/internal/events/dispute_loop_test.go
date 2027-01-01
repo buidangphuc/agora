@@ -87,6 +87,46 @@ func TestDisputeRefundNoRemainderParkedByConsumer(t *testing.T) {
 	}
 }
 
+// Scenario: Dispute ruling: One broken order does not stop the others
+func TestARulingThatCannotBeCalculatedIsParked(t *testing.T) {
+	e := newLoopEnv(t)
+	d := newDEnv(t)
+	d.order("o-1", true)
+	d.order("o-2", true)
+	d.ret("r-1", "o-1", 400000, store.ReturnStatusRejected)
+	d.ret("r-2", "o-2", 400000, store.ReturnStatusRejected)
+	if err := d.handle(announced("evt-open", "r-1", "o-1")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.rig.pool.Exec(t.Context(), `UPDATE orders SET platform_discount_amount = -1 WHERE id = 'o-1'`); err != nil {
+		t.Fatal(err)
+	}
+	broken := buyerFavour("evt-1", "r-1", "o-1")
+	broken.version = 2
+	testkit.Produce(t, e.brokers, e.s.Events.EngagementTopic, "d-1", broken.raw(t))
+	testkit.Produce(t, e.brokers, e.s.Events.EngagementTopic, "d-1", buyerFavour("evt-2", "r-2", "o-2").raw(t))
+	dlq := testkit.NewRecorder()
+
+	run, h := newDisputeLoop(t, e, d, dlq)
+	testkit.Eventually(t, loopWait, func() bool { return d.processed("evt-2") })
+
+	if got := len(dlq.Records()); got != 1 {
+		t.Fatalf("DLQ received %d records, want 1", got)
+	}
+	if got := h.calls(); got != 2 {
+		t.Fatalf("handler ran %d times, want 2", got)
+	}
+	if hold := d.hold("r-1"); hold.ClosedAt != nil {
+		t.Fatalf("hold = %+v, want it open", hold)
+	}
+	if st := d.status("r-2"); st != store.ReturnStatusRefundDecided {
+		t.Fatalf("return status = %d, want REFUNDED", st)
+	}
+	if err := run.stop(t); err != nil {
+		t.Fatalf("consumer stopped with %v", err)
+	}
+}
+
 // Scenario: The offset is not committed when the DLQ write fails (dispute)
 func TestDisputeNoCommitWhenDLQFails(t *testing.T) {
 	e := newLoopEnv(t)

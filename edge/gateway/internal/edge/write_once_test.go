@@ -164,6 +164,7 @@ var moneyAndStockWrites = []string{
 	"platform.order.v1.CartService/Reorder",
 	"platform.order.v1.OrderService/CancelOrder",
 	"platform.order.v1.OrderService/CloseCashClaim",
+	"platform.order.v1.OrderService/CloseDisputeHold",
 	"platform.order.v1.OrderService/ConfirmCashReceived",
 	"platform.order.v1.OrderService/ConfirmReceipt",
 	"platform.order.v1.OrderService/CreateGoodwillRefund",

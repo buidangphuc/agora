@@ -5,7 +5,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/buidangphuc/agora/contexts/ordering/order/internal/order"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
@@ -36,7 +35,7 @@ func TestTheCashOfAGoodwillIsFollowedToItsEnd(t *testing.T) {
 
 	owed, u := refund("b")
 	o := r.order(t, owed.OrderID)
-	if order.CanEscalate(owed, o, u.DecidedAt.Add(2*day)) || !order.CanEscalate(owed, o, u.DecidedAt.Add(3*day+time.Second)) {
+	if store.CanEscalate(owed, o, u.DecidedAt.Add(2*day)) || !store.CanEscalate(owed, o, u.DecidedAt.Add(3*day+time.Second)) {
 		t.Fatalf("a dispute must open on the third day, undo = %+v", owed.Undo)
 	}
 }

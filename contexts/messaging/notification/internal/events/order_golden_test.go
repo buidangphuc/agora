@@ -34,6 +34,8 @@ func TestTheGoldenUndosOfOrderReachTheirReaders(t *testing.T) {
 		"goodwill_provider":        {buyer(codeDecidedBuyer), seller(codeDecidedSeller)},
 		"return_cash":              {buyer(codeOwesBuyer)},
 		"return_provider":          {buyer(codeDecidedBuyer)},
+		"ruled_cash":               {buyer(codeOwesRuledBuyer), {user: "seller-1", code: codeOwesRuledSeller, units: 2}},
+		"ruled_provider":           {buyer(codeRuledBuyer), {user: "seller-1", code: codeRuledSeller, units: 2}},
 	}
 
 	const prefix = "../../../../ordering/order/internal/events/testdata/undo_decided_"
@@ -53,7 +55,10 @@ func TestTheGoldenUndosOfOrderReachTheirReaders(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			got := deliverGolden(t, prefix+name+".golden.json", &orderv1.UndoDecided{}, nil)
 			for i := range got {
-				got[i].amount, got[i].units = 0, 0
+				got[i].amount = 0
+				if !strings.HasPrefix(name, "ruled_") {
+					got[i].units = 0
+				}
 			}
 			if !slices.Equal(got, want[name]) {
 				t.Errorf("told = %v, want %v", got, want[name])
@@ -127,7 +132,7 @@ func TestTheGoldenClaimsOfOrderReachTheirReaders(t *testing.T) {
 	}
 
 	var names []string
-	for _, pattern := range []string{"return_changed_*", "undo_decided_return_*"} {
+	for _, pattern := range []string{"return_changed_pending*", "return_changed_approved*", "undo_decided_return_*"} {
 		files, err := filepath.Glob(dir + pattern + suffix)
 		if err != nil {
 			t.Fatal(err)
@@ -152,6 +157,58 @@ func TestTheGoldenClaimsOfOrderReachTheirReaders(t *testing.T) {
 			}
 			if !slices.Equal(got, want[name]) {
 				t.Errorf("told = %+v, want %+v", got, want[name])
+			}
+		})
+	}
+}
+
+func TestTheGoldenDisputesOfOrderReachTheirReaders(t *testing.T) {
+	const dir = "../../../../ordering/order/internal/events/testdata/"
+	buyer := func(code notificationv1.NotificationCode) goldenReader {
+		return goldenReader{user: "buyer-1", code: code}
+	}
+	seller := func(code notificationv1.NotificationCode) goldenReader {
+		return goldenReader{user: "seller-1", code: code}
+	}
+	lost := []goldenReader{buyer(codeNotUpheldBuyer), seller(codeNotUpheldSeller)}
+	want := map[string][]goldenReader{
+		"return_changed_pending":                    {seller(notificationv1.NotificationCode_NOTIFICATION_CODE_RETURN_REQUESTED_SELLER)},
+		"return_changed_approved":                   {buyer(notificationv1.NotificationCode_NOTIFICATION_CODE_REFUND_SCHEDULED_BUYER)},
+		"return_changed_rejected":                   {buyer(codeRejected)},
+		"return_changed_dispute_opened":             {seller(codeDisputeOpened)},
+		"return_changed_dispute_closed":             lost,
+		"undo_progressed_dispute_opened":            {seller(codeDisputeOpened)},
+		"undo_progressed_dispute_closed":            lost,
+		"undo_progressed_dispute_rejected_reported": lost,
+		"undo_progressed_ruled":                     {buyer(codeOwesRuledBuyer), seller(codeOwesRuledSeller)},
+	}
+
+	var names []string
+	for _, pattern := range []string{"return_changed_*", "undo_progressed_*"} {
+		files, err := filepath.Glob(dir + pattern + ".golden.json")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, file := range files {
+			names = append(names, strings.TrimSuffix(filepath.Base(file), ".golden.json"))
+		}
+	}
+	if len(names) != len(want) || slices.ContainsFunc(names, func(n string) bool { return want[n] == nil }) {
+		t.Fatalf("golden files of order = %v, want the %d of the table", names, len(want))
+	}
+
+	for _, name := range names {
+		t.Run(name, func(t *testing.T) {
+			var msg proto.Message = &orderv1.UndoProgressed{}
+			if strings.HasPrefix(name, "return_changed_") {
+				msg = &orderv1.ReturnChanged{}
+			}
+			got := deliverGolden(t, dir+name+".golden.json", msg, nil)
+			for i := range got {
+				got[i].amount, got[i].units = 0, 0
+			}
+			if !slices.Equal(got, want[name]) {
+				t.Errorf("told = %v, want %v", got, want[name])
 			}
 		})
 	}

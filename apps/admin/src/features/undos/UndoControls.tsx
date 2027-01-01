@@ -5,6 +5,7 @@ import { type ViewUndo, isKnownStage } from "@fe-platform/contract/views/undos";
 import { CloseCashControl } from "@/features/orders/CloseCashControl";
 
 import { ApproveControl } from "./ApproveControl";
+import { CloseHoldControl } from "./CloseHoldControl";
 import { RefundNowControl } from "./RefundNowControl";
 import { RejectReturnControl } from "./RejectReturnControl";
 import { RetryBookingControl } from "./RetryBookingControl";
@@ -12,6 +13,7 @@ import { RetryBookingControl } from "./RetryBookingControl";
 export interface UndoRights {
   canDecide: boolean;
   canRetry: boolean;
+  canCloseHold: boolean;
 }
 
 const OFFERED = [
@@ -20,16 +22,24 @@ const OFFERED = [
   UndoAction.REFUND_NOW,
   UndoAction.CLOSE_CASH,
   UndoAction.RETRY_BOOKING,
+  UndoAction.CLOSE_DISPUTE_HOLD,
 ];
+
+function allowed(action: UndoAction, rights: UndoRights) {
+  switch (action) {
+    case UndoAction.RETRY_BOOKING:
+      return rights.canRetry;
+    case UndoAction.CLOSE_DISPUTE_HOLD:
+      return rights.canCloseHold;
+    default:
+      return rights.canDecide;
+  }
+}
 
 export function offeredActions(undo: ViewUndo, rights: UndoRights) {
   if (!isKnownStage(undo.stage)) return [];
   return OFFERED.filter(
-    (action) =>
-      undo.actions.includes(action) &&
-      (action === UndoAction.RETRY_BOOKING
-        ? rights.canRetry
-        : rights.canDecide),
+    (action) => undo.actions.includes(action) && allowed(action, rights),
   );
 }
 
@@ -72,6 +82,15 @@ export function UndoControls({
             );
           case UndoAction.CLOSE_CASH:
             return <CloseCashControl key={action} returnId={undo.returnId} />;
+          case UndoAction.CLOSE_DISPUTE_HOLD:
+            return (
+              <CloseHoldControl
+                key={action}
+                orderId={undo.orderId}
+                returnId={undo.returnId}
+                label={label}
+              />
+            );
           case UndoAction.RETRY_BOOKING:
             return (
               <RetryBookingControl

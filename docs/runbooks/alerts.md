@@ -26,6 +26,8 @@ Pipeline: Prometheus rules (`infra/gitops/platform/monitoring/alerts.yaml`) -> A
 | `LooseRefundFailed` | a transfer of money that fits no order failed, for 5m | `marketplace_payment_unmatched_refunds_failed` | warning |
 | `XuReturnOwed` | cancels, decided returns or goodwill refunds have waited for more than an hour to give their xu back, for 5m | `marketplace_order_xu_owed` | warning |
 | `StockReturnOwed` | units of returns that the seller can sell again have waited for more than an hour to get back into the stock, for 5m | `marketplace_order_stock_owed` | warning |
+| `DisputeTooOld` | `order` has held money for a dispute for more than 5 days, for 5m | `marketplace_order_dispute_holds{state="old"}` | warning |
+| `DisputeHoldUnconfirmed` | `order` has held money for 24 hours without news of a dispute, for 5m | `marketplace_order_dispute_holds{state="unconfirmed"}` | warning |
 
 After a wallet was corrected, `ReconciliationOpenItems` keeps firing until the next comparison has closed the item; `docs/runbooks/reconciliation.md` names the command that runs it at once.
 
@@ -152,15 +154,31 @@ The seller of a return said that units can be sold again, and `order` could not 
 3. A refusal of one return does not stop the others. `UNIMPLEMENTED` means that `listing` is older than `order`: release `listing`. Any other refusal is a bug; compare the reservations of the undo in `order_undo_lines` and `order_items` with `listing`.
 4. When the return read OWED for 3 days or more, no nightly run compares its units after the mark clears, whether the sweep or a person cleared it: RETURNED does not change `orders.updated_at`. Read `updated_at` of the order (`order_undos.order_id` of the `undo_id`), then run `/server reconcile -from <day> -to <day>` for that day in Vietnam time in the container of `order`, and read the `returned_stock` items, see `docs/runbooks/reconciliation.md`.
 
-## A ruling refused while an open claim holds all the goods
-`order` refused a `DisputeResolved` for the buyer for good: another claim of the order that is still open holds all the goods that were paid, so the rejected return stays rejected. No alert fires for it. The record is in `engagement.events.order.dlq` for 7 days.
+## DisputeTooOld
+`order` still holds money for a dispute that is older than 5 days: staff have not ruled, or a ruling was not applied.
+1. Open the work page of the admin app, queue "Đang khiếu nại", and take the oldest row and its dispute.
+2. The dispute is open: staff rule or reject it.
+3. The dispute is closed but the row stays: the ruling was not applied. Read the lag of the group `order.dispute`, then the header `dlq-error` in `engagement.events.order.dlq`. Leave the value of the record unprinted.
+4. The reason says that the ruling waits: open claims or earlier disputes of the same order have what is left, and nothing is broken. Open the order and end the open claim or the earlier dispute. Then send the record again: `KAFKA_BROKERS=<brokers> go run ./packages/go/cmd/dlq-redrive -dlq-topic engagement.events.order.dlq -dry-run`, and then the same command without `-dry-run`. It sends every waiting record of that topic back to `engagement.events`; what was applied already changes nothing. The ruling then gives what is left and the row goes. Too early does no harm, the record comes back to the dead letters. They keep it for 7 days. Each redrive that is refused writes a new record and the 7 days start again, so run it every few days while the claim or the dispute is still open.
+5. Any other reason: fix the cause and send the record again in the same way. A ruling that cannot be calculated is a bug of `order` and is corrected by a release. When the release takes longer, redrive every few days to keep the record.
+6. The record is gone: no command sends the ruling again and the row stays. Stop and ask the owner; it needs a release of `order` or `engagement` that sends the `DisputeChanged` again. Do not change rows by SQL, and do not close the hold: the server refuses it for a dispute that was announced.
 
-1. Read the reason in the header `dlq-error`: `rpk topic consume engagement.events.order.dlq -X brokers=redpanda:9092 -o start -f '%o %h{%k=%v; }\n'`, run where `rpk` reaches the broker (in compose, `exec redpanda`). Leave the value of the record unprinted: it holds account ids.
-2. Bring the open claim of that order to its end: reject it, or approve it and decide its refund. An approved claim without a refund is still open. After a rejection the ruling gives the goods. After a refund it depends on the open claim:
-   - A claim without goods: the ruling gives what is left. If the claim took all the goods, only a rejected return of every remaining unit still gets something, the shipping fee that is left; for any other rejected claim the ruling stays refused. Do not redrive then.
-   - A return of the same units, or of all units: no unit is free, so the ruling stays refused and the rejected claim stays REJECTED. Do not redrive; if the shipping fee is still owed, give it as a goodwill refund.
-3. Count what would be sent: `KAFKA_BROKERS=<brokers> go run ./packages/go/cmd/dlq-redrive -dlq-topic engagement.events.order.dlq -dry-run`, then run it without `-dry-run`. It sends every record not yet sent from that topic back to `engagement.events`, so the other consumers of `engagement.events` (the search indexer and `analytics`) read them again. On a cluster it needs the right to produce to `engagement.events`, which only `engagement` has.
-4. Check that the return is decided. A record that is refused again is back in the dead-letter topic with its new reason. Where step 2 says that the ruling stays refused, a claim that stays REJECTED is the expected end.
+The open holds, read only, for a day without the app: `SELECT dispute_id, return_id, order_id, opened_at, confirmed_at FROM order_dispute_holds WHERE closed_at IS NULL ORDER BY opened_at;`
+
+## A ruling that finds nothing left
+No alert. `order` logs `dispute event refused` at ERROR with `return_id`, `dispute_id` and the reason `order has no returnable amount left`, and the record goes to `engagement.events.order.dlq` with that reason in `dlq-error`.
+1. The hold is closed as ruled for the buyer and the return stays REJECTED. No money was moved and no event was written.
+2. Do not send the record again: it changes nothing.
+3. Open the order and read its earlier refunds. When the buyer is still owed something, settle it by hand; no SQL.
+
+## DisputeHoldUnconfirmed
+`order` holds money for a return, and no dispute was announced for 24 hours.
+1. Read the lag of the group `order.dispute`: every later dispute waits behind a record that is tried again. `audit` down stops it too, when a ruling for the buyer is first in line.
+2. Check the parked rows of `engagement`, see `OutboxRowsParked`.
+3. Only when the consumer `order.dispute` has no lag and `engagement` has no parked row: press "Đóng khoản giữ" in the queue "Đang khiếu nại". The page looks for an open dispute of this return.
+4. It links one: never close the hold. Its event did not arrive, so find the record in `engagement.events.order.dlq` and send it again with `dlq-redrive`, as under `DisputeTooOld`. Staff can rule on the dispute meanwhile, and the ruling ends the hold.
+5. It finds none: look at the disputes on the customer page of the buyer, which lists the closed ones too. A dispute that was opened since the hold and is closed already has its ruling in the dead letters: send both records again and do not close the hold.
+6. Only without any such dispute: close the hold with a note.
 
 ## Read fired alerts
 `kubectl -n marketplace logs deploy/webhook-logger --tail=50` (lines with `"event": "alert"`, `status` firing/resolved, `runbook`).

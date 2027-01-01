@@ -387,6 +387,11 @@ func TestNoTextNamesASeller(t *testing.T) {
 	r.write(books.CorrectionBatch(books.KindAdjustment, "norow", prefix+"norow", "", 10), true)
 	r.write(books.PayoutBatch("debt", prefix+"debt", 10), true)
 	r.exec(`INSERT INTO erased_accounts (user_id) VALUES ($1)`, prefix+"norow")
+	owed := r.cashOrder("owed", orderShipped, simple(1000))
+	owed.SellerId = prefix + "owed"
+	r.undo(owed, part{id: "return:owed", kind: kindReturn, channel: viaCash, bearer: bySeller, goods: 500, money: 500})
+	r.ruled(owed, "return:owed")
+	r.debt("return:owed", 499)
 
 	found := r.run()
 	for _, rule := range reconcile.Rules {

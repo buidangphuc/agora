@@ -5,7 +5,6 @@ import (
 
 	"google.golang.org/protobuf/reflect/protoreflect"
 
-	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
@@ -33,8 +32,5 @@ func TestTheOldWayToRefundIsGone(t *testing.T) {
 		if cancelled.Fields().ByNumber(number) != nil || !cancelled.ReservedRanges().Has(number) || !cancelled.ReservedNames().Has(name) {
 			t.Errorf("OrderCancelled field %d %s is not reserved", number, name)
 		}
-	}
-	if engagementv1.File_platform_engagement_v1_events_proto.Messages().ByName("DisputeResolved") == nil {
-		t.Error("DisputeResolved is gone before M7")
 	}
 }

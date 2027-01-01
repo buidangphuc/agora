@@ -98,7 +98,7 @@ The job SHALL run once a day after 02:30 Vietnam time over the last 3 days. A di
 
 ### Requirement: The money of an order is compared undo by undo
 
-`payment` SHALL compare the orders, undos and payments that changed in the period, the orders of the corrections of the period, and every item that is still open, by the rules below. The subject of a rule about an undo is `<order>/<undo>`. A payment is settled when it is `PAID`, `PARTIALLY_REFUNDED` or `REFUNDED`. An order counts as paid online when it was paid in the system, whatever its payment method. The value of a payment is its money plus its xu. An order SHALL count as changed when it, one of its returns or one of its undos changed. The same run SHALL compare the corrections, debts and erased accounts that changed in the period. Each subject of a rule SHALL have one difference that holds all its faults, and no text or subject SHALL name a person. A text about a payout SHALL name each part that is wrong and not the status of the payout. A difference that a correction settled SHALL be left out while its two texts stay the same, except under `order_zero`, which is judged by the amount. A difference of which earlier corrections of its lines left nothing SHALL be stored as settled by the run that first finds it, and left out. For each difference of a rule that a wallet can be corrected for the run SHALL store what the wallet of the seller lacks (`wallet-corrections`). The check SHALL report and SHALL NOT repair.
+`payment` SHALL compare the orders, undos and payments that changed in the period, the orders of the corrections of the period, every order with an open cash debt, and every item that is still open, by the rules below. The subject of a rule about an undo is `<order>/<undo>`. A payment is settled when it is `PAID`, `PARTIALLY_REFUNDED` or `REFUNDED`. An order counts as paid online when it was paid in the system, whatever its payment method. The value of a payment is its money plus its xu. An order SHALL count as changed when it, one of its returns or one of its undos changed. The same run SHALL compare the corrections, debts and erased accounts that changed in the period. Each subject of a rule SHALL have one difference that holds all its faults, and no text or subject SHALL name a person. A text about a payout SHALL name each part that is wrong and not the status of the payout. A difference that a correction settled SHALL be left out while its two texts stay the same, except under `order_zero`, which is judged by the amount. A difference of which earlier corrections of its lines left nothing SHALL be stored as settled by the run that first finds it, and left out. For each difference of a rule that a wallet can be corrected for the run SHALL store what the wallet of the seller lacks (`wallet-corrections`). The check SHALL report and SHALL NOT repair.
 
 | Rule | Subject | Holds when |
 |---|---|---|
@@ -109,6 +109,7 @@ The job SHALL run once a day after 02:30 Vietnam time over the last 3 days. A di
 | `undo_booking` | undo | each undo of the order is BOOKED in `payment` with the same parts, channel and bearer, and `order` has the version of `payment`; the value before each undo is the sum of the undos before it; `payment` has no undo that the order does not name; and the refunded money and xu of a settled payment are the sums of the undos that gave them back. A cancel that only closed an open payment names no payment |
 | `undo_transfer` | undo | the money of a booked undo through the provider, or its late money, is the amount of its transfer, and the state of the undo is the one of the transfer |
 | `undo_batch` | undo | once the order was credited, which for a cash order is its row in `cod_sales` and not a batch, the batch of the undo has its parts and the commission that follows from the sale, and no batch exists before; an undo borne by AGORA has a compensation of what it cost the seller, or of the goods for a cash parcel that was never credited, and the cash part when its cash is done; when an undo that the seller bears ended the order, the compensations of its goodwill refunds sum to 0 |
+| `cash_debt` | undo | `payment` has an open cash debt of the undo exactly when `order` says SELLER_OWES_RULED, with the money of the undo as its amount |
 | `order_zero` | order | when the booked undos of a credited order took all its goods, the entries of the seller are exactly the shipping that was not undone, with the part of the platform voucher that paid it, plus what Agora paid him as compensation and did not take back; so 0 without either. For a cash order only the xu and the voucher in that shipping count, because its cash was never in the wallet. COMMISSION sums to 0, and XU_COST, VOUCHER_COST and, online, BUYER_MONEY to minus what was not undone. When the order has a correction, only the wallet is compared, with the correction: the compensation is then what the booked undos say, computed from them and not from the stored one, and the entries of any other seller sum to 0 |
 | `ledger_batch` | batch | each batch of the period has an entry, and its entries sum to 0 |
 | `released_order` | order | `order` has written the release of the order exactly when `payment` has it |
@@ -119,7 +120,7 @@ The job SHALL run once a day after 02:30 Vietnam time over the last 3 days. A di
 
 #### Scenario: Money reconciliation: Consistent books give no item
 
-- **WHEN** orders were paid with money, with both, with xu only and with a voucher only, undone in parts before and after the credit, borne by the seller and by Agora, returned and cancelled after payment, and cash-on-delivery orders were completed, returned before and after that, cancelled and lost, a cash order without xu and voucher had a refund by Agora with its cash done and was then returned as a whole, an unpaid order was cancelled, and another one got its money after the cancel, and the check runs
+- **WHEN** orders were paid with money, with both, with xu only and with a voucher only, undone in parts before and after the credit, borne by the seller and by Agora, returned and cancelled after payment, and cash-on-delivery orders were completed, returned before and after that, cancelled and lost, a cash order without xu and voucher had a refund by Agora with its cash done and was then returned as a whole, the cash of one return is owed by ruling and that of another was confirmed after one, an unpaid order was cancelled, and another one got its money after the cancel, and the check runs
 - **THEN** it finds nothing
 - **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/money_test.go` `TestConsistentBooksGiveNoItem`
 
@@ -238,3 +239,15 @@ The job SHALL run once a day after 02:30 Vietnam time over the last 3 days. A di
 - **WHEN** every rule finds a difference, also a sale that was booked for another seller
 - **THEN** no subject and no text holds the id of a seller, and the wrong sale reads as one of another seller
 - **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/wallet_test.go` `TestNoTextNamesASeller`
+
+#### Scenario: Money reconciliation: A wrong cash debt is found
+
+- **WHEN** the cash of an undo is owed by ruling and `payment` has no debt, one of another amount, or a closed one, and the cash of another undo was confirmed while its debt is open
+- **THEN** `cash_debt` names each undo, and finds nothing once each is right
+- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/cash_debt_test.go` `TestAWrongCashDebtIsFound`
+
+#### Scenario: Money reconciliation: An open debt is compared whatever its age
+
+- **WHEN** a debt is open whose order, undo and payment did not change in the period, more of them than one page holds, and `order` says that the cash is done, or does not know the order or the undo
+- **THEN** `cash_debt` names each of them
+- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/cash_debt_test.go` `TestAnOldOpenDebtIsStillCompared`

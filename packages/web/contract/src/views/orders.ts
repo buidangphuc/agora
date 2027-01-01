@@ -168,7 +168,6 @@ export interface ViewOrderReturn {
   refundAmount: number;
   status: ReturnStatus;
   kind: Exclude<ReturnKind, ReturnKind.UNSPECIFIED>;
-  canEscalate: boolean;
 }
 
 export function getReturnStatusText(
@@ -186,6 +185,5 @@ export function mapReturn(r: OrderReturn): ViewOrderReturn {
     refundAmount: Number(r.refundAmount),
     status: r.status,
     kind: r.kind || ReturnKind.GOODS,
-    canEscalate: r.canEscalate,
   };
 }

@@ -38,6 +38,7 @@ export type SellerBalanceResult =
       balance: number;
       withdrawable: number;
       held: number;
+      heldForRulings: number;
       debt: WalletDebtView | null;
     }
   | ReadFailureResult;
@@ -73,6 +74,7 @@ export async function getSellerBalance(
       balance: Number(res.balance),
       withdrawable: Number(res.withdrawable),
       held: Number(res.held),
+      heldForRulings: Number(res.heldForRulings),
       debt: res.debt
         ? {
             cause: res.debt.cause,

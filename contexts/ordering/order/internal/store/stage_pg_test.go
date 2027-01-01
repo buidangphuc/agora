@@ -87,7 +87,7 @@ func TestARefusedBookingDoesNotHideTheCash(t *testing.T) {
 		t.Fatalf("undo = %+v", ret.Undo)
 	}
 	buyer := store.Caller{Buyer: true}
-	if got := store.UndoActions(buyer, &ret, ret.Undo, o, true, time.Now()); !slices.Contains(got, orderv1.UndoAction_UNDO_ACTION_CONFIRM_CASH) {
+	if got := store.UndoActions(buyer, &ret, ret.Undo, o, true, false, time.Now()); !slices.Contains(got, orderv1.UndoAction_UNDO_ACTION_CONFIRM_CASH) {
 		t.Fatalf("actions of the buyer = %v", got)
 	}
 	queued, err := r.orders.ListUndoWork(t.Context(), orderv1.UndoQueue_UNDO_QUEUE_REFUSED, nil, 10, time.Now())

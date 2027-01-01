@@ -8,6 +8,7 @@ Says how the buyer, seller and admin app show everything that takes back an orde
 ### Requirement: One list shows everything that takes back an order
 
 The order page of the buyer, of the seller and of staff SHALL show every cancel, return and goodwill refund of the order with one card, read with one `ListOrderUndos`, whether the order was paid online or in cash. The card SHALL show the kind, for a return whether goods come back and, when they do, each line with its product, its variant and its units, the word and the sentence of the stage for its reader, the reasons, the money and the xu in one format, the shipping fee when it is part of them, and a button for exactly the actions that the answer allows. No app SHALL derive a stage, an amount, a deadline or a right to act from other fields, or join `payment` for it.
+The buyer and the seller app SHALL NOT decide anything by the status of a dispute.
 
 #### Scenario: Undo screens: Every stage is drawn for its reader
 
@@ -29,7 +30,7 @@ The order page of the buyer, of the seller and of staff SHALL show every cancel,
 
 #### Scenario: Undo screens: The apps hold no rule of their own
 
-- **WHEN** the source test looks in the three apps for a comparison of a money or booking state, for a status that decides a button of a return, for money of a refund that is written by hand, for a state of the stock, for a limit that is added up or compared, and for a price multiplied in a file about returns
+- **WHEN** the source test looks in the three apps for a comparison of a money or booking state, for a status that decides a button of a return, in the buyer and seller app for the status of a dispute, for money of a refund that is written by hand, for a state of the stock, for a limit that is added up or compared, and for a price multiplied in a file about returns
 - **THEN** it finds none, and a new one fails the test with its file and line
 - **VERIFIED BY**: `packages/web/contract/src/views/no-own-rules.test.ts` `the apps hold no rule about undos`
 
@@ -159,7 +160,7 @@ The buyer app SHALL offer "Yêu cầu trả hàng" exactly when `ListOrderUndos`
 
 ### Requirement: Staff work from one page
 
-The admin app SHALL offer `/admin/undos` "Việc cần xử lý" with `return.view` or `refund.view`. It SHALL show the queues that `ListUndoWork` counts for the member, each with its count and its oldest age, and the rows of the open one, oldest first, with the sentence for staff, the time since when each waits, a mark when it is late, and the allowed actions. "Ghi sổ lại" SHALL ask for a confirmation and `refund.decide` and call `RetryUndoBooking` once. A stuck transfer SHALL link to the refunds of its order. The page SHALL send no referrer and hold no id of a person in its address.
+The admin app SHALL offer `/admin/undos` "Việc cần xử lý" with `return.view`, `refund.view` or `dispute.view`. It SHALL show the queues that `ListUndoWork` counts for the member, each with its count and its oldest age, and the rows of the open one, oldest first, with the sentence for staff, the time since when each waits, a mark when it is late, and the allowed actions. "Ghi sổ lại" SHALL ask for a confirmation and `refund.decide` and call `RetryUndoBooking` once. A stuck transfer SHALL link to the refunds of its order. A row of the queue "Đang khiếu nại" SHALL link to its dispute at `/admin/disputes?dispute=<id>`; a row whose dispute was not announced SHALL say so, SHALL NOT say that no dispute exists, and SHALL have no such link. "Đóng khoản giữ" SHALL be offered where the answer allows it, ask for `dispute.decide` and a note of 1 to 500 characters, and call `CloseDisputeHold` once. Before the note is asked, and again before the call, the disputes of the order SHALL be read with `ListOrderDisputes`. While a dispute of this return is OPEN or INVESTIGATING, the dialog SHALL read "Khiếu nại này đã được lưu. Hãy xử lý khiếu nại thay vì đóng khoản giữ." with a link to it, and while the read has failed "Chưa kiểm tra được khiếu nại. Hãy thử lại."; in both cases the hold SHALL NOT be closed. The page SHALL send no referrer and hold no id of a person in its address.
 
 #### Scenario: Undo work: Queues, counts and age
 
@@ -175,9 +176,9 @@ The admin app SHALL offer `/admin/undos` "Việc cần xử lý" with `return.vi
 
 #### Scenario: Undo work: Each right sees its part
 
-- **WHEN** a member with `return.view`, one with `refund.view`, one with `order.view` and a guest open the page, and the first calls the action of "Ghi sổ lại"
-- **THEN** the first two see only their queues and no action of the other right, the third sees "Không có quyền", the guest the login, and the call is refused without reaching the gateway
-- **VERIFIED BY**: `apps/admin/src/app/admin/undos/page.test.tsx` `shows each right its part`, `apps/admin/src/features/undos/actions.test.ts` `asks for refund.decide`
+- **WHEN** a member with `return.view`, one with `refund.view`, one with `dispute.view`, one with `order.view` and a guest open the page, and the first calls the actions of "Ghi sổ lại" and "Đóng khoản giữ"
+- **THEN** the first three see only the queues that the answer counts for them and no action of another right, the fourth sees "Không có quyền", the guest the login, and both calls are refused without reaching the gateway
+- **VERIFIED BY**: `apps/admin/src/app/admin/undos/page.test.tsx` `shows each right its part`, `apps/admin/src/features/undos/actions.test.ts` `asks for refund.decide`, `apps/admin/src/features/undos/actions.test.ts` `asks for dispute.decide`
 
 #### Scenario: Undo work: A failed queue claims nothing
 
@@ -191,6 +192,27 @@ The admin app SHALL offer `/admin/undos` "Việc cần xử lý" with `return.vi
 - **WHEN** a buyer asks for a return through the app, and right after it the member opens the work page and approves it there
 - **THEN** the return was in the queue of the claims that wait, and afterwards it is not, the audit entry `return.admin_status_update` of this return has the id of the member and not the timer as its author, and the buyer reads "Đã duyệt"
 - **VERIFIED BY**: `e2e/tests/e2e/features/admin/undo_work.feature` `Undo work: Staff find a return that waits`
+
+#### Scenario: Undo work: A dispute leads to its case
+
+- **WHEN** the queue "Đang khiếu nại" holds a dispute that is 6 days old and late, one of 2 hours, and a hold of 30 hours whose dispute was not announced
+- **THEN** the first two link to their dispute and the first reads "6 ngày" and "Quá hạn", and the third reads "Đã giữ tiền nhưng chưa nhận được thông báo về khiếu nại." and has no link to a dispute
+- **VERIFIED BY**: `apps/admin/src/features/undos/UndoWorkView.test.tsx` `links a dispute to its case and an unannounced one to none`
+
+#### Scenario: Undo work: A stored dispute stops the close of its hold
+
+- **GIVEN** a hold of 30 hours whose dispute was not announced
+- **WHEN** a member opens "Đóng khoản giữ" while the order has an open dispute of this return, then while it has only a closed one and an open one of another return, and then while `ListOrderDisputes` fails
+- **THEN** the first shows the link to that dispute and no "Xác nhận", the second asks for the note, and the third says "Chưa kiểm tra được khiếu nại. Hãy thử lại." with "Thử lại" and no "Xác nhận"
+- **AND** the action makes no call of `CloseDisputeHold` when a dispute was stored, or the read fails, after the dialog was opened
+- **AND** after that refusal the dialog reads the disputes again and shows the link or the failed read, without "Xác nhận"
+- **VERIFIED BY**: `apps/admin/src/features/undos/UndoWorkView.test.tsx` `looks for a dispute before a hold is closed`, `apps/admin/src/features/undos/UndoWorkView.test.tsx` `reads the dispute again after a refused close`, `apps/admin/src/features/undos/actions.test.ts` `closes no hold that has a dispute`, `apps/admin/src/lib/gateway/disputes.test.ts` `listOrderDisputes never reads a failure as no dispute`
+
+#### Scenario: Undo work: A hold without a dispute is closed with a note
+
+- **WHEN** no dispute of the return is open and a member with `dispute.decide` confirms "Đóng khoản giữ" with a blank note, with 501 characters, and with a note by a double click, and another time the call is refused with `DISPUTE_HOLD_NOT_CLOSABLE` or the audit is down
+- **THEN** the first two are refused without a call, the third makes one call with the trimmed note and the lists are read again, and the refusals show their text and claim nothing
+- **VERIFIED BY**: `apps/admin/src/features/undos/UndoWorkView.test.tsx` `closes a hold once with its note`, `apps/admin/src/features/undos/actions.test.ts` `claims nothing when a hold is not closed`
 
 ### Requirement: A lost answer does not make a second request
 

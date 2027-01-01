@@ -49,7 +49,7 @@ message AuditEvent {
 // Target types: dispute, flash_sale, kyc_submission, listing, order, parcel, payment,
 // payout, referral_reward, report, return_request, review, shop, staff_group, user, voucher.
 //
-// Action catalogue (47):
+// Action catalogue (48):
 //   review.hide, review.unhide, kyc.review, dispute.resolve,
 //   order.force_fail, order.goodwill_refund, order.admin_status_update,
 //   return.admin_status_update, return.cash_close, shipment.admin_create,
@@ -62,7 +62,7 @@ message AuditEvent {
 //   staff.create, staff.set_groups, staff_group.create, staff.end, staff.restore,
 //   staff.reset_password, staff.set_owner, staff_group.archive, staff_group.update,
 //   shop.set_suspension, order.staff_view, parcel.move, order.undo_retry,
-//   order.delivery_view, payment.wallet_adjust
+//   order.delivery_view, payment.wallet_adjust, return.dispute_hold_close
 message WriteAuditEventRequest {
   string actor_id = 1;
   string action = 2;

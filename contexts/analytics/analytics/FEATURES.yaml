@@ -4589,7 +4589,7 @@ features:
     preconditions:
       login: guest
     acceptance:
-      - "WHEN the engagement handler receives a well-formed envelope of type `ListingRatingChanged`, `DisputeResolved` or one it does not know"
+      - "WHEN the engagement handler receives a well-formed envelope of type `ListingRatingChanged`, `DisputeChanged` or one it does not know"
       - "THEN it returns nil, writes no row and logs no dead-letter warning"
     tags: [analytics, unit]
     status: not-testable

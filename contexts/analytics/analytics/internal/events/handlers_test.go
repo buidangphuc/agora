@@ -460,7 +460,7 @@ func TestMalformedEngagementRecordIsPermanent(t *testing.T) {
 func TestUnneededEngagementTypeIsSkipped(t *testing.T) {
 	for _, typ := range []string{
 		"platform.engagement.v1.ListingRatingChanged",
-		"platform.engagement.v1.DisputeResolved",
+		"platform.engagement.v1.DisputeChanged",
 		"platform.engagement.v1.Mystery",
 	} {
 		t.Run(typ, func(t *testing.T) {

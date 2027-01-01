@@ -29,31 +29,6 @@ class EngagementService(BaseService):
             {"listingId": listing_id, "questionText": question_text},
         )
 
-    def create_dispute(
-        self, order_id: str, defendant_id: str, reason: str, evidence_urls: list[str] | None = None
-    ) -> dict[str, Any]:
-        return self.post(
-            "/platform.engagement.v1.EngagementService/CreateDispute",
-            {
-                "orderId": order_id,
-                "defendantId": defendant_id,
-                "reason": reason,
-                "evidenceUrls": evidence_urls or [],
-            },
-        )
-
-    def resolve_dispute(
-        self, dispute_id: str, status: str = "DISPUTE_STATUS_RESOLVED", resolution: str = ""
-    ) -> dict[str, Any]:
-        return self.post(
-            "/platform.engagement.v1.EngagementService/ResolveDispute",
-            {
-                "disputeId": dispute_id,
-                "status": status,
-                "resolution": resolution,
-            },
-        )
-
     def add_review(
         self, listing_id: str, rating: int, comment: str = "", order_id: str = ""
     ) -> dict[str, Any]:

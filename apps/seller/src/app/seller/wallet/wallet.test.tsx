@@ -79,6 +79,7 @@ describe("Wallet ledger type labels", () => {
       balance: 500000,
       withdrawable: 500000,
       held: 0,
+      heldForRulings: 0,
       debt: null,
     });
     vi.mocked(listLedgerEntries).mockResolvedValue(ledgerPage([]));
@@ -131,6 +132,7 @@ describe("Wallet ledger type labels", () => {
     balance,
     withdrawable: 0,
     held: 0,
+    heldForRulings: 0,
     debt: {
       cause: SellerDebtCause.REFUND,
       orderId: "ord12345-3456",

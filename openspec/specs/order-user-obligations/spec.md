@@ -11,8 +11,8 @@ Reports the open orders and returns of a user, so that an account with obligatio
 buyer in status PENDING, PAID or SHIPPED), `open_seller_orders` (the same statuses with that seller) and
 `open_returns` (returns of status PENDING or APPROVED where the user is buyer or seller). An APPROVED return of an order that
 was never paid online SHALL count for the seller only, because its buyer has nothing left to do. A REFUND_DECIDED return SHALL count for the seller while its cash is in
-SELLER_OWES, SELLER_SAYS_PAID or SELLER_OWES_RULED, and never for the buyer. Every other REFUND_DECIDED return, a REJECTED one and a return of a CANCELLED order SHALL count for neither. `open_refunds` SHALL count the undos of orders of the user, as buyer or seller, that are not BOOKED, and those that are ON_THE_WAY or STUCK for the buyer only, whatever caused them. An open
-dispute or an open seller flag SHALL NOT count. It SHALL accept only a
+SELLER_OWES, SELLER_SAYS_PAID or SELLER_OWES_RULED, and never for the buyer. Every other REFUND_DECIDED return, a REJECTED one and a return of a CANCELLED order SHALL count for neither. `open_refunds` SHALL count the undos of orders of the user, as buyer or seller, that are not BOOKED, and those that are ON_THE_WAY or STUCK for the buyer only, whatever caused them. A return with an open hold
+SHALL count once in `open_returns`, for the buyer and for the seller, whatever its status and that of its order. An open seller flag SHALL NOT count. It SHALL accept only a
 SERVICE principal with scope `order.internal.read` and SHALL NOT be routed at the gateway.
 
 #### Scenario: OBL-1 Open orders and returns are counted
@@ -98,3 +98,16 @@ SERVICE principal with scope `order.internal.read` and SHALL NOT be routed at th
 - **WHEN** an order of buyer U and seller V has an undo that waits, one that is refused, one that is on its way, one that is stuck and one that is paid
 - **THEN** `open_refunds` is 4 for U and 2 for V, and `open_returns` is 0 for both
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/user_erasure_test.go` `TestUserObligationsCountOpenRefunds`
+
+#### Scenario: OBL-13 A disputed return keeps both accounts
+
+- **WHEN** a rejected return, and one whose reported cash is disputed, have an open hold, confirmed or not, and the service asks for the buyer and for the seller
+- **THEN** `open_returns` is 2 for each, and after both disputes were lost it is 0 for each
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/user_erasure_test.go` `TestADisputedReturnIsAnObligationOfBoth`
+
+#### Scenario: OBL-14 An erased buyer does not keep the cash open for ever
+
+- **GIVEN** a buyer to whom a seller owes cash by ruling
+- **WHEN** the service asks for the buyer, the buyer is erased, and staff then close the cash
+- **THEN** the buyer reads 0, the undo stays in the queue OWES_RULED until the close, and after it the cash is CASH_CLOSED, one `UndoProgressed` has `buyer_erased` true, and `open_returns` of the seller is 0
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/user_erasure_test.go` `TestStaffEndTheRuledCashOfAnErasedBuyer`

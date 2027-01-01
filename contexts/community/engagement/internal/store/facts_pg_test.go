@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
@@ -191,25 +192,26 @@ func TestLegacyOutboxIsNotWritten(t *testing.T) {
 		t.Fatal(err)
 	}
 	d := seedInvestigating(t, disputes)
-	if _, err := disputes.ResolveWithEvent(ctx, d, store.DisputeStatusInvestigating, resolvedFact(d)); err != nil {
+	if _, err := disputes.UpdateDispute(ctx, d, store.DisputeStatusInvestigating, "admin-1"); err != nil {
 		t.Fatal(err)
 	}
 
 	if n := countRows(t, pool, legacyTable); n != 2 {
 		t.Fatalf("legacy outbox rows = %d, want the 2 seeded rows unchanged", n)
 	}
-	if n := countRows(t, pool, factsTable); n != 7 {
-		t.Fatalf("%s rows = %d, want 7 (favourite, follow, review, review rating, hide, hide rating, dispute)", factsTable, n)
+	if n := countRows(t, pool, factsTable); n != 8 {
+		t.Fatalf("%s rows = %d, want 8 (favourite, follow, review, review rating, hide, hide rating, dispute opened and ruled)", factsTable, n)
 	}
 }
 
-func TestResolveWithEventEnqueuesOneDisputeResolved(t *testing.T) {
+func TestARulingEnqueuesOneDisputeChanged(t *testing.T) {
 	pool := testPool(t)
 	repo := store.NewPostgresDisputeRepository(pool, testOutbox(t, pool))
 	d := seedInvestigating(t, repo)
 
 	admins := []string{"admin-1", "admin-2"}
 	errs := make([]error, len(admins))
+	updated := make([]store.Dispute, len(admins))
 	var wg sync.WaitGroup
 	start := make(chan struct{})
 	for i, admin := range admins {
@@ -217,10 +219,8 @@ func TestResolveWithEventEnqueuesOneDisputeResolved(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			ctx := adminCtx(admin)
-			fact := resolvedFact(d)
-			fact.ResolverId = admin
 			<-start
-			_, errs[i] = repo.ResolveWithEvent(ctx, d, store.DisputeStatusInvestigating, fact)
+			updated[i], errs[i] = repo.UpdateDispute(ctx, d, store.DisputeStatusInvestigating, admin)
 		}()
 	}
 	close(start)
@@ -241,20 +241,121 @@ func TestResolveWithEventEnqueuesOneDisputeResolved(t *testing.T) {
 		t.Fatalf("no resolution succeeded: %v", errs)
 	}
 
-	rows := factsOfType(t, pool, disputeResolvedType)
-	if len(rows) != 1 || rows[0].aggregateType != "Dispute" || rows[0].aggregateID != d.ID {
-		t.Fatalf("DisputeResolved rows = %+v, want exactly one for Dispute/%s", rows, d.ID)
+	rows := factsOfType(t, pool, disputeChangedType)
+	if len(rows) != 2 || rows[1].aggregateType != "Dispute" || rows[1].aggregateID != d.OrderID ||
+		rows[1].env.GetEventId() != "dispute-changed:"+d.ID+":2" || rows[1].env.GetPrincipal() != nil {
+		t.Fatalf("DisputeChanged rows = %+v, want the opening and one ruling keyed by the order", rows)
 	}
-	var got engagementv1.DisputeResolved
-	if err := proto.Unmarshal(rows[0].env.GetPayload(), &got); err != nil {
+	got := disputeFactPayloads(t, pool)[1]
+	want := &engagementv1.DisputeChanged{
+		DisputeId: d.ID, OrderId: d.OrderID, ReturnId: d.ReturnID,
+		Status:         engagementv1.DisputeStatus_DISPUTE_STATUS_RESOLVED,
+		PreviousStatus: engagementv1.DisputeStatus_DISPUTE_STATUS_INVESTIGATING,
+		Ruling:         engagementv1.DisputeRuling_DISPUTE_RULING_BUYER_FAVOUR,
+		AwardedValue:   d.AwardLimit, WholeAward: true, Version: 2, ResolverId: admins[winner],
+		ChangedAt: timestamppb.New(updated[winner].UpdatedAt),
+	}
+	if !proto.Equal(got, want) {
+		t.Fatalf("payload = %v, want %v", got, want)
+	}
+	if rows[1].env.GetPrincipal() != nil {
+		t.Fatalf("envelope principal = %v, want none", rows[1].env.GetPrincipal())
+	}
+}
+
+func TestAnOpenedDisputeIsAnnouncedWithoutItsBuyer(t *testing.T) {
+	pool := testPool(t)
+	repo := store.NewPostgresDisputeRepository(pool, testOutbox(t, pool))
+	d, err := repo.CreateDispute(callerCtxWithRequest("r-7"), store.Dispute{
+		OrderID: "o-7", ClaimantID: "buyer-1", DefendantID: "seller-7", Reason: "typed words",
+		ReturnID: "r-7", EvidenceURLs: []string{"https://e/typed"}, AwardLimit: 500,
+	})
+	if err != nil {
 		t.Fatal(err)
 	}
-	if got.GetDisputeId() != d.ID || got.GetStatus() != engagementv1.DisputeStatus_DISPUTE_STATUS_RESOLVED ||
-		got.GetRuling() != engagementv1.DisputeRuling_DISPUTE_RULING_BUYER_FAVOUR || got.GetResolverId() != admins[winner] {
-		t.Fatalf("payload = %v, want resolved/buyer-favour by %s", &got, admins[winner])
+	rows := factsOfType(t, pool, disputeChangedType)
+	if len(rows) != 1 || rows[0].aggregateID != "o-7" || rows[0].env.GetEventId() != "dispute-changed:"+d.ID+":1" ||
+		rows[0].env.GetRequestId() != "r-7" || rows[0].env.GetPrincipal() != nil {
+		t.Fatalf("rows = %+v env = %v", rows, rows[0].env)
 	}
-	if rows[0].env.GetPrincipal().GetId() != admins[winner] {
-		t.Fatalf("envelope principal = %q, want the winner %s", rows[0].env.GetPrincipal().GetId(), admins[winner])
+	got := disputeFactPayloads(t, pool)[0]
+	want := &engagementv1.DisputeChanged{
+		DisputeId: d.ID, OrderId: "o-7", ReturnId: "r-7", Status: engagementv1.DisputeStatus_DISPUTE_STATUS_OPEN,
+		Version: 1, ChangedAt: timestamppb.New(d.CreatedAt),
+	}
+	if !proto.Equal(got, want) {
+		t.Fatalf("payload = %v, want %v", got, want)
+	}
+	raw, err := proto.Marshal(rows[0].env)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, secret := range []string{"buyer-1", "seller-7", "typed"} {
+		if strings.Contains(string(raw), secret) {
+			t.Errorf("the event holds %q", secret)
+		}
+	}
+	stored, err := repo.GetDispute(callerCtx(), d.ID)
+	if err != nil || !stored.CreatedAt.Equal(d.CreatedAt) || stored.Version != 1 {
+		t.Fatalf("stored = %+v, %v; want the time and version of the event", stored, err)
+	}
+}
+
+func TestTheEventTellsAPartFromTheWhole(t *testing.T) {
+	buyer := engagementv1.DisputeRuling_DISPUTE_RULING_BUYER_FAVOUR
+	seller := engagementv1.DisputeRuling_DISPUTE_RULING_SELLER_FAVOUR
+	for name, c := range map[string]struct {
+		fixed   bool
+		ruling  engagementv1.DisputeRuling
+		awarded int64
+		whole   bool
+	}{
+		"a part":              {false, buyer, 200000, false},
+		"the whole":           {false, buyer, 429000, true},
+		"a fixed limit":       {true, buyer, 429000, true},
+		"a ruling for seller": {false, seller, 0, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			pool := testPool(t)
+			repo := store.NewPostgresDisputeRepository(pool, testOutbox(t, pool))
+			row := disputeRow("d-1", "o-1", "r-1", store.DisputeStatusInvestigating, time.Now())
+			row.AwardLimit, row.AwardFixed = 429000, c.fixed
+			d, err := repo.CreateDispute(callerCtx(), row)
+			if err != nil {
+				t.Fatal(err)
+			}
+			d.Status, d.Ruling, d.AwardedValue = store.DisputeStatusResolved, c.ruling, c.awarded
+			if _, err := repo.UpdateDispute(callerCtx(), d, store.DisputeStatusInvestigating, "admin-1"); err != nil {
+				t.Fatal(err)
+			}
+			got := disputeFactPayloads(t, pool)[1]
+			if got.GetAwardedValue() != c.awarded || got.GetWholeAward() != c.whole {
+				t.Fatalf("payload = %v, want %d, whole %v", got, c.awarded, c.whole)
+			}
+		})
+	}
+}
+
+func TestAFailedEventRollsTheDisputeBack(t *testing.T) {
+	pool, owner := testPools(t)
+	repo := store.NewPostgresDisputeRepository(pool, testOutbox(t, pool))
+	d := seedInvestigating(t, repo)
+	if _, err := owner.Exec(context.Background(), `
+CREATE FUNCTION fail_dispute_fact() RETURNS trigger AS $$ BEGIN RAISE EXCEPTION 'outbox down'; END $$ LANGUAGE plpgsql;
+CREATE TRIGGER fail_dispute_fact BEFORE INSERT ON engagement_outbox_events FOR EACH ROW EXECUTE FUNCTION fail_dispute_fact();`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := repo.CreateDispute(callerCtx(), disputeRow("d-lost", "o-2", "r-2", store.DisputeStatusOpen, time.Now())); err == nil {
+		t.Fatal("CreateDispute succeeded although the event failed")
+	}
+	if _, err := repo.UpdateDispute(callerCtx(), d, store.DisputeStatusInvestigating, "admin-1"); err == nil {
+		t.Fatal("UpdateDispute succeeded although the event failed")
+	}
+	if n := disputeCount(t, pool, `id=$1`, "d-lost"); n != 0 {
+		t.Fatalf("rows of the refused dispute = %d, want 0", n)
+	}
+	if got, err := repo.GetDispute(callerCtx(), d.ID); err != nil || got.Status != store.DisputeStatusInvestigating || got.Version != 1 {
+		t.Fatalf("stored = %+v, %v; want unchanged", got, err)
 	}
 }
 

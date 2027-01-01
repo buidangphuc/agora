@@ -24,6 +24,7 @@ var queuePermissions = []struct {
 	{orderv1.UndoQueue_UNDO_QUEUE_ON_THE_WAY, staffperm.RefundView},
 	{orderv1.UndoQueue_UNDO_QUEUE_SELLER_OWES, staffperm.ReturnView},
 	{orderv1.UndoQueue_UNDO_QUEUE_OWES_RULED, staffperm.ReturnView},
+	{orderv1.UndoQueue_UNDO_QUEUE_IN_DISPUTE, staffperm.DisputeView},
 }
 
 func (h *OrderHandler) ListUndoWork(ctx context.Context, req *orderv1.ListUndoWorkRequest) (*orderv1.ListUndoWorkResponse, error) {
@@ -41,7 +42,7 @@ func (h *OrderHandler) ListUndoWork(ctx context.Context, req *orderv1.ListUndoWo
 		}
 	}
 	if len(open) == 0 {
-		return nil, status.Error(codes.PermissionDenied, "return.view or refund.view is required")
+		return nil, status.Error(codes.PermissionDenied, "return.view, refund.view or dispute.view is required")
 	}
 	if _, known := orderv1.UndoQueue_name[int32(queue)]; !known {
 		return nil, status.Error(codes.InvalidArgument, "unknown queue")

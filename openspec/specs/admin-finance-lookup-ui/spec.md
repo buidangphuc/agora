@@ -59,7 +59,7 @@ With `payment.refund`, and only while `QuoteUndo` accepts a goodwill refund of t
 
 ### Requirement: Staff look up the wallet of one seller
 
-`/admin/wallets` SHALL have a form for the id of a seller, kept in the address as `seller`, and SHALL call `GetWalletBalance` and `ListLedgerEntries` only when an id is given. It SHALL show balance, money that can be paid out, held money, and the ledger, newest first as the service sends it, 20 rows to a page, with the Vietnamese name of each type and status and the order of a line that has one. While the balance is below 0 it SHALL also show the debt with the day it began, its cause and its order; when the answer has no cause it SHALL show the amount of the debt and say that the reason could not be loaded. The part of the held money that waits for cash which a ruling gave a buyer SHALL stand below the held money as a part of it, once the contract has it (`held_for_rulings`). A failure of one of the calls SHALL show a message in its place and keep the other part. Session, 403 and referrer SHALL be as on the payment page, for `wallet.view`. The seller id of a payout row SHALL link here.
+`/admin/wallets` SHALL have a form for the id of a seller, kept in the address as `seller`, and SHALL call `GetWalletBalance` and `ListLedgerEntries` only when an id is given. It SHALL show balance, money that can be paid out, held money, and the ledger, newest first as the service sends it, 20 rows to a page, with the Vietnamese name of each type and status and the order of a line that has one. While the balance is below 0 it SHALL also show the debt with the day it began, its cause and its order; when the answer has no cause it SHALL show the amount of the debt and say that the reason could not be loaded. While `held_for_rulings` is above 0, the part of the held money that waits for cash which a ruling gave a buyer SHALL stand below the held money as a part of it. A failure of one of the calls SHALL show a message in its place and keep the other part. Session, 403 and referrer SHALL be as on the payment page, for `wallet.view`. The seller id of a payout row SHALL link here.
 
 #### Scenario: Wallet lookup: Balance and ledger
 - **WHEN** a member opens the page without an id, then with the id of a seller with 21 entries, and follows "Trang sau"
@@ -80,6 +80,11 @@ With `payment.refund`, and only while `QuoteUndo` accepts a goodwill refund of t
 - **WHEN** a member opens the wallet of a seller with a balance of -20000 and a debt by a refund of an order, then one of -20000 without the debt in the answer, then one with a balance of 0, and last one whose balance fails
 - **THEN** the first shows a debt of 20000 with the day, the cause in words and the order, the second the amount and "Chưa tải được lý do.", the third no debt, and the last says that the balance could not be loaded and nothing about a debt
 - **VERIFIED BY**: `apps/admin/src/app/admin/wallets/page.test.tsx` `shows the debt with its cause`
+
+#### Scenario: Wallet lookup: The part that waits for a ruling
+- **WHEN** a member opens the wallet of a seller with 144807 held, of which 75290 waits for a ruling, then one with 144807 held and nothing for a ruling, and last one whose balance fails
+- **THEN** the first says below the held money that 75290 of it waits for cash by a ruling, the second and the last say nothing about a ruling, and the last says that the balance could not be loaded
+- **VERIFIED BY**: `apps/admin/src/app/admin/wallets/page.test.tsx` `names the part that waits for a ruling`, `apps/admin/src/lib/gateway/wallets.test.ts` `reads the debt of a balance below 0`
 
 ### Requirement: The open xu have a page
 

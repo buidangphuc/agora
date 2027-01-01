@@ -16,6 +16,7 @@ import (
 var codeBlocks = [][2]int{
 	{1, 28},
 	{100, 118},
+	{130, 137},
 	{150, 163},
 }
 
@@ -160,7 +161,7 @@ func TestAMoneyNoticeCarriesNoTypedText(t *testing.T) {
 	params := notificationv1.File_platform_notification_v1_notification_proto.Messages().ByName("NotificationParams").Fields()
 	comments := codeComments(t)
 	words := regexp.MustCompile(`\w+`)
-	for _, name := range append([]string{"RETURN_REQUESTED_SELLER"}, allMoneyCodes()...) {
+	for _, name := range slices.Concat([]string{"RETURN_REQUESTED_SELLER"}, allMoneyCodes(), disputeCodes) {
 		named := 0
 		for _, word := range words.FindAllString(comments[name], -1) {
 			f := params.ByName(protoreflect.Name(word))
@@ -169,7 +170,7 @@ func TestAMoneyNoticeCarriesNoTypedText(t *testing.T) {
 			}
 			named++
 			switch {
-			case f.Kind() == protoreflect.EnumKind, f.Kind() == protoreflect.Int64Kind, f.Kind() == protoreflect.Int32Kind:
+			case f.Kind() == protoreflect.EnumKind, f.Kind() == protoreflect.Int64Kind, f.Kind() == protoreflect.Int32Kind, f.Kind() == protoreflect.BoolKind:
 			case f.Kind() == protoreflect.MessageKind && f.Message().FullName() == "google.protobuf.Timestamp":
 			case word == "order_id":
 			default:

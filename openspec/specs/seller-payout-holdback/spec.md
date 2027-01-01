@@ -201,7 +201,7 @@ withdrawable money; a refund of a released sale SHALL reduce the withdrawable am
 
 ### Requirement: Proceeds are held until the order can no longer be returned
 
-The withdrawable amount SHALL be `max(0, balance - held)`. `balance` SHALL be the ledger sum. `held` SHALL be, for each order without a stored `OrderReturnsClosed`, the sum of all entries of the seller for that order, never below 0 for one order, and then the sum over the orders. It SHALL NOT depend on the kind of an entry, so a compensation is held like a sale, and the debt of one order SHALL NOT free the held money of another. Payouts and plan fees belong to no order and SHALL NOT count. `RequestPayout` SHALL refuse an amount above the withdrawable amount and write nothing, decided in the transaction and under the seller lock that write the payout. No setting SHALL shorten or switch off the hold. The release SHALL be stored by order id, also when no credit of the order exists yet, and a repeated event SHALL change nothing.
+The withdrawable amount SHALL be `max(0, balance - held)`. `balance` SHALL be the ledger sum. `held` SHALL be, for each order without a stored `OrderReturnsClosed`, the sum of all entries of the seller for that order, never below 0 for one order, and then the sum over the orders, plus the open cash debts of the seller (`cash-debts`). It SHALL NOT depend on the kind of an entry, so a compensation is held like a sale, and the debt of one order SHALL NOT free the held money of another. Payouts and plan fees belong to no order and SHALL NOT count. `RequestPayout` SHALL refuse an amount above the withdrawable amount and write nothing, decided in the transaction and under the seller lock that write the payout. No setting SHALL shorten or switch off the hold. The release of an order SHALL NOT end a cash debt. The release SHALL be stored by order id, also when no credit of the order exists yet, and a repeated event SHALL change nothing.
 
 #### Scenario: Payout hold: An order on its way or in its window adds nothing
 - **WHEN** a seller has one paid order, one shipped order and one completed order without `OrderReturnsClosed`, and asks for a payout of 1
@@ -249,6 +249,12 @@ The withdrawable amount SHALL be `max(0, balance - held)`. `balance` SHALL be th
 - **WHEN** a seller has a held sale of 500000 and another order that stands at -5000
 - **THEN** 500000 are held, the balance is 495000 and nothing can be withdrawn
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/holdback_test.go` `TestTheDebtOfOneOrderFreesNothing`
+
+#### Scenario: Payout hold: A release does not end a cash debt
+
+- **WHEN** a seller has one order of 500000 and an open cash debt of 75290, and `OrderReturnsClosed` of the order arrives
+- **THEN** 424710 can be withdrawn and 75290 stays held
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/cash_debt_pg_test.go` `TestAReleaseDoesNotEndACashDebt`
 
 ### Requirement: A payout refusal says why without amounts
 

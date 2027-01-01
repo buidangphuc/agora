@@ -166,13 +166,13 @@ func TestTheEventsNameTheReturnedLines(t *testing.T) {
 
 func TestTheNumbersOfTheNextStepsStayFree(t *testing.T) {
 	assertShape(t, "UndoStage", enumValues(t, "UndoStage"), stages)
-	if got := len(enumValues(t, "UndoQueue")); got != 8 {
-		t.Errorf("UndoQueue has %d values, want 8", got)
+	if got := len(enumValues(t, "UndoQueue")); got != 9 {
+		t.Errorf("UndoQueue has %d values, want 9", got)
 	}
 	messages := orderv1.File_platform_order_v1_order_proto.Messages()
 	for name, free := range map[protoreflect.Name]func(protoreflect.FieldNumber) bool{
 		"UndoDecided":   func(n protoreflect.FieldNumber) bool { return n >= 43 },
-		"ReturnChanged": func(n protoreflect.FieldNumber) bool { return n >= 41 },
+		"ReturnChanged": func(n protoreflect.FieldNumber) bool { return n >= 41 && n <= 44 || n > 46 },
 		"OrderUndo":     func(n protoreflect.FieldNumber) bool { return n == 44 },
 	} {
 		fields := messages.ByName(name).Fields()

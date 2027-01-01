@@ -68,7 +68,7 @@ func TestTheListNeedsAFixedNumberOfQueries(t *testing.T) {
 			t.Fatalf("read %d undos and %d claims", len(in.Undos), len(in.Claims))
 		}
 		all := strings.Join(counter.seen, "\n")
-		for _, table := range []string{"order_items", "order_returns", "order_return_lines", "order_undos", "order_undo_lines"} {
+		for _, table := range []string{"order_items", "order_returns", "order_return_lines", "order_undos", "order_undo_lines", "order_dispute_holds"} {
 			if !strings.Contains(all, "FROM "+table+" ") {
 				t.Fatalf("the read has no statement over %s", table)
 			}
@@ -133,4 +133,49 @@ func TestTheReadBringsTheLines(t *testing.T) {
 			t.Errorf("%s: asked %d, stock %v at %v", name, undo.Asked, undo.StockState, undo.StockStateAt)
 		}
 	}
+}
+
+func TestTheReadsBringTheHolds(t *testing.T) {
+	r := newUndoRig(t)
+	o := r.order(true)
+	claimID := uid("ret")
+	undoID := "return:" + claimID
+	for _, q := range []string{
+		`INSERT INTO order_returns (id, order_id, buyer_id, seller_id, reason, refund_amount, goods_amount, status, dispute_again_until)
+			VALUES ('` + claimID + `', '` + o.ID + `', 'b', 's', 'r', 1, 1, 6, '2027-02-01Z')`,
+		`INSERT INTO order_undos (id, order_id, seq, kind, return_id, actor, channel, before_value, value, goods_value, shipping_value,
+			money, xu, platform_voucher, all_goods_undone, money_state, money_state_at, decided_at, borne_by, next_ask_at, booking_state_at, asked_value, stock_state, awarded_value, ruled_at)
+			SELECT '` + undoID + `', '` + o.ID + `', 1, 'return', '` + claimID + `', 'dispute', 'seller_cash', 0, 1, 1, 0,
+			1, 0, 0, false, 'seller_owes_ruled', now(), now(), 'seller', now(), now(), 1, 'none', 7, '2027-01-02Z'`,
+		`INSERT INTO order_dispute_holds (dispute_id, return_id, order_id, opened_at, asked_at, confirmed_at, award_goods, award_shipping)
+			VALUES ('` + uid("d") + `', '` + claimID + `', '` + o.ID + `', now(), now(), now(), 3, 2)`,
+	} {
+		if _, err := r.pool.Exec(t.Context(), q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	check := func(name string, ret store.OrderReturn) {
+		t.Helper()
+		if len(ret.Holds) != 1 || ret.Holds[0].AwardGoods != 3 || ret.Holds[0].AwardShipping != 2 || !ret.Disputed || ret.DisputeAgainUntil == nil {
+			t.Fatalf("%s: claim holds %+v, disputed %v, again %v", name, ret.Holds, ret.Disputed, ret.DisputeAgainUntil)
+		}
+		if u := ret.Undo; u == nil || len(u.Holds) != 1 || !u.Disputed || u.AwardedValue != 7 || u.RuledAt == nil {
+			t.Fatalf("%s: undo %+v", name, ret.Undo)
+		}
+	}
+	in, err := r.orders.ReadUndoInput(t.Context(), o.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	check("one order", in.Claims[0])
+	many, err := r.orders.ReadUndoInputs(t.Context(), []string{o.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	check("a page of orders", many[o.ID].Claims[0])
+	got, err := r.returns.GetReturn(t.Context(), claimID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	check("one return", got)
 }

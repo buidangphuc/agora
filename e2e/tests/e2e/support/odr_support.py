@@ -31,7 +31,7 @@ def rejected_return_dispute(w: OicWorld) -> None:
     return_id = r.new_return(w, buyer, order_id, RETURN_AMOUNT).get("id", "")
     assert return_id, "CreateReturnRequest returned no return id"
     ok(r.decide_return(w, seller, return_id, r.REJECT))
-    resp = d.create_dispute(w, buyer, order_id, d.order_seller_id(w, order_id), return_id)
+    resp = d.create_dispute(w, buyer, order_id, return_id)
     dispute_id = ok(resp)["dispute"]["id"]
     ok(d.resolve(w, d.admin(w), dispute_id, d.INVESTIGATING))
     w.orders["order"] = order_id

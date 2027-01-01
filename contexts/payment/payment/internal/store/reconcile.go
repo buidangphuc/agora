@@ -100,6 +100,7 @@ type ReconciledUndo struct {
 	LateMoney     int64
 	Version       int32
 	Transfer      *ReconciledTransfer
+	CashDebt      int64
 }
 
 // OrderBooks is what payment has booked for a set of orders, by order id.
@@ -214,8 +215,9 @@ func undosOf(ctx context.Context, q DBTX, orderIDs []string) (map[string][]Recon
 	rows, err := q.Query(ctx, `SELECT u.undo_id, u.order_id, u.seller_id, u.kind, u.channel, u.borne_by, u.before_value, u.order_value,
 			u.goods_value, u.shipping_value, u.money, u.xu, u.platform_voucher, u.platform_voucher_goods, u.goods_paid, u.goods_undone,
 			u.all_goods_undone, u.seq, u.state, u.code, COALESCE(u.payment_id, ''), u.transfer_state, u.late_money, u.version,
-			p.amount, p.status, p.paid_by_hand
+			p.amount, p.status, p.paid_by_hand, COALESCE(d.amount, 0)
 		FROM payment_undos u LEFT JOIN provider_refunds p ON p.id = u.transfer_id
+			LEFT JOIN cash_debts d ON d.undo_id = u.undo_id AND d.closed_at IS NULL
 		WHERE u.order_id = ANY($1) ORDER BY u.order_id, u.seq, u.undo_id`, orderIDs)
 	if err != nil {
 		return nil, fmt.Errorf("read undos: %w", err)
@@ -231,7 +233,7 @@ func undosOf(ctx context.Context, q DBTX, orderIDs []string) (map[string][]Recon
 		if err := rows.Scan(&u.ID, &u.OrderID, &u.SellerID, &kind, &channel, &bearer, &u.Before, &u.OrderValue,
 			&u.Goods, &u.Shipping, &u.Money, &u.Xu, &u.Voucher, &u.VoucherGoods, &u.GoodsPaid, &u.GoodsUndone,
 			&u.AllGoodsUndone, &u.Seq, &u.State, &u.Code, &u.PaymentID, &u.TransferState, &u.LateMoney, &u.Version,
-			&amount, &status, &byHand); err != nil {
+			&amount, &status, &byHand, &u.CashDebt); err != nil {
 			return nil, fmt.Errorf("read undos: %w", err)
 		}
 		u.Kind, u.Channel, u.BorneBy = undoKindWords[kind], undoChannelWords[channel], undoBearerWords[bearer]

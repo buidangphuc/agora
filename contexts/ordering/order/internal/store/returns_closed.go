@@ -21,10 +21,11 @@ func WithReturnsClosedOutbox(b ReturnsClosedOutboxBuilder) ReturnRepoOption {
 }
 
 var noOpenReturnSQL = fmt.Sprintf(`NOT EXISTS (SELECT 1 FROM order_returns r WHERE r.order_id = o.id AND (
-		   r.status IN (%s)
-		OR (r.status = %d AND r.status_changed_at > $2)))
+		   r.status IN (%[1]s)
+		OR (r.status = %[2]d AND (r.status_changed_at > $2 OR r.dispute_again_until > $1))))
 	  AND NOT EXISTS (SELECT 1 FROM order_undos u WHERE u.order_id = o.id AND u.money_state = ANY($4))
-	  AND NOT EXISTS (SELECT 1 FROM order_undos u WHERE u.order_id = o.id AND u.booking_state <> $5)`, sqlNumbers(openClaimStatuses), ReturnStatusRejected)
+	  AND NOT EXISTS (SELECT 1 FROM order_undos u WHERE u.order_id = o.id AND u.booking_state <> $5)
+	  AND NOT EXISTS (SELECT 1 FROM order_dispute_holds h WHERE h.order_id = o.id AND (h.closed_at IS NULL OR h.dispute_until > $1))`, sqlNumbers(openClaimStatuses), ReturnStatusRejected)
 
 var bookedState = enumtext.Of(paymentv1.UndoBookingState_UNDO_BOOKING_STATE_BOOKED)
 
