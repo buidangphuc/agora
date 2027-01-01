@@ -124,3 +124,25 @@ func (c *InMemoryCorrections) ListAdjustments(_ context.Context, sellerID string
 }
 
 var _ store.CorrectionStore = (*InMemoryCorrections)(nil)
+
+// Item is a difference of the nightly comparison, which the in-memory store does not run.
+type Item struct {
+	Rule, ID, Ours, Theirs string
+	FirstSeen, LastSeen    time.Time
+	Resolved               bool
+	Amount                 *Amount
+}
+
+type Amount struct {
+	Ours, Theirs, SellerID, OrderID string
+	Amount                          int64
+	ComparedAt                      time.Time
+}
+
+func (c *InMemoryCorrections) PutItem(Item)                                          {}
+func (c *InMemoryCorrections) PutCashSale(orderID, sellerID string)                  {}
+func (c *InMemoryCorrections) PutUndo(orderID, undoID, sellerID string, booked bool) {}
+
+func (c *InMemoryCorrections) TargetExists(context.Context, store.AdjustmentAsked) (bool, error) {
+	return false, nil
+}

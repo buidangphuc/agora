@@ -52,6 +52,7 @@ type ListPosition struct {
 }
 
 type CorrectionStore interface {
+	TargetExists(ctx context.Context, in AdjustmentAsked) (bool, error)
 	CreateAdjustment(ctx context.Context, in AdjustmentAsked) (AdjustmentResult, error)
 	ListAdjustments(ctx context.Context, sellerID string, after ListPosition, limit int) ([]Adjustment, int64, error)
 }
@@ -290,3 +291,19 @@ func (c *PostgresCorrections) ListAdjustments(ctx context.Context, sellerID stri
 }
 
 var _ CorrectionStore = (*PostgresCorrections)(nil)
+
+var (
+	ErrAdjustmentBookingMissing = errors.New("the booking is missing and its event would still write it")
+	ErrAdjustmentOtherItemOpen  = errors.New("another item of the order is open")
+	ErrAdjustmentPayoutOpen     = errors.New("a payout of this seller is open")
+	ErrAdjustmentBalanceChanged = errors.New("the balance changed since it was read")
+	ErrAdjustmentAboveDebt      = errors.New("the amount is above the debt")
+	ErrAdjustmentSellerErased   = errors.New("the account of this seller is erased")
+)
+
+// WithinDebt says that a correction of amount pays at most what a seller with this balance owes.
+func WithinDebt(balance, amount int64) bool { return false }
+
+func (c *PostgresCorrections) TargetExists(context.Context, AdjustmentAsked) (bool, error) {
+	return false, nil
+}
