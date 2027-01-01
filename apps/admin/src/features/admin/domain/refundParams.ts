@@ -1,7 +1,9 @@
 import {
+  ProviderRefundError,
   ProviderRefundStatus,
   UnmatchedMoneyReason,
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import { labelOf } from "@fe-platform/contract/views/labels";
 
 export const REFUND_FILTERS = [
   { name: "failed", label: "Cần xử lý" },
@@ -96,4 +98,12 @@ export function bankReferenceError(reference: string): string | null {
   return length > BANK_REFERENCE_MAX
     ? `Mã giao dịch ngân hàng tối đa ${BANK_REFERENCE_MAX} ký tự.`
     : null;
+}
+
+export function refundFailureText(
+  error: ProviderRefundError,
+  tries: number,
+): string {
+  if (error === ProviderRefundError.UNSPECIFIED) return "";
+  return `${tries} lần thử, ${labelOf("providerRefundError", ProviderRefundError[error])}`;
 }

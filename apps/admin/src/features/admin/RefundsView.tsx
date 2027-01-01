@@ -1,8 +1,6 @@
 import { formatPrice } from "@/components/ui/format";
 import { formatVnMinutes } from "@/domain/dateTime";
 import type { ProviderRefundRow } from "@/lib/gateway/providerRefunds";
-import { ProviderRefundError } from "@fe-platform/contract/platform/payment/v1/payment_pb";
-import { labelOf } from "@fe-platform/contract/views/labels";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
@@ -12,6 +10,7 @@ import { RefundRowControls } from "./RefundRowControls";
 import {
   REFUND_FILTERS,
   type RefundFilter,
+  refundFailureText,
   refundNeedsDecision,
   refundReasonText,
   refundStatusText,
@@ -65,9 +64,9 @@ const columns: TableColumn<ProviderRefundRow>[] = [
     render: (r) => (
       <div>
         <p>{refundStatusText(r.status, r.paidByHand)}</p>
-        {r.lastError !== ProviderRefundError.UNSPECIFIED ? (
+        {r.lastError ? (
           <p className="text-xs text-text-secondary">
-            {`${r.tries} lần thử, ${labelOf("providerRefundError", ProviderRefundError[r.lastError])}`}
+            {refundFailureText(r.lastError, r.tries)}
           </p>
         ) : null}
         {r.bankReference ? (
