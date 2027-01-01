@@ -1388,6 +1388,262 @@ features:
         - "contexts/payment/payment/internal/store/ledger_lines_test.go::TestAPayoutLineFollowsItsPayout"
     notes: "balanced-ledger: VERIFIED BY the test above; no e2e scenario."
 
+  - id: payment.balanced-ledger.a-payout-comes-back-in-one-way-only
+    title: "Balanced ledger: A payout comes back in one way only"
+    persona: seller
+    priority: P1
+    summary: "Balanced ledger: A payout comes back in one way only (change seller-money-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When the batch that gives a payout back to its seller is stored and the one that gives it to ADJUSTMENT follows, and in another case the other way round"
+      - "Then the second fails with the conflict error each time, and the stored batch is unchanged"
+    tags: [balanced-ledger, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/books/write_pg_test.go::TestAPayoutComesBackInOneWayOnly"
+    notes: "seller-money-contract: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.balanced-ledger.every-status-of-a-payout-has-its-own-word-in-the-wallet
+    title: "Balanced ledger: Every status of a payout has its own word in the wallet"
+    persona: seller
+    priority: P1
+    summary: "Balanced ledger: Every status of a payout has its own word in the wallet (change seller-money-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When the line status is asked for each value of PayoutStatus"
+      - "Then PENDING and PROCESSING give PENDING, COMPLETED, REJECTED and FAILED give their own, and a value without a rule fails the test"
+    tags: [balanced-ledger, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/ledger_lines_test.go::TestEveryPayoutStatusHasALineStatus"
+    notes: "seller-money-contract: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.balanced-ledger.a-line-names-its-batch-and-its-order
+    title: "Balanced ledger: A line names its batch and its order"
+    persona: seller
+    priority: P1
+    summary: "Balanced ledger: A line names its batch and its order (change seller-money-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a seller with a sale, a payout and a correction of an order lists his wallet"
+      - "Then each line has the id of its batch, both lines of the sale of 500000 with a commission of 25000 have a batch amount of 475000, the lines of the sale and the correction have the order, and the line of the payout has none"
+    tags: [balanced-ledger, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/wallet_ledger_test.go::TestALineNamesItsBatchAndItsOrder"
+    notes: "seller-money-contract: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.seller-money-contract.a-rule-that-staff-name-is-one-that-the-night-compares
+    title: "Seller money contract: A rule that staff name is one that the night compares"
+    persona: admin
+    priority: P1
+    summary: "Seller money contract: A rule that staff name is one that the night compares (change seller-money-contract)"
+    entry_route: /admin/adjustments
+    services: [payment]
+    acceptance:
+      - "When the words of ReconciliationRule are compared with the rules of the nightly comparison of payment"
+      - "Then each word is the name of a rule, and a name that no rule has fails the test"
+    tags: [seller-money, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/reconcile/rules_contract_test.go::TestEveryRuleOfTheContractExists"
+    notes: "seller-money-contract: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.seller-money-contract.the-events-match-what-notification-reads
+    title: "Seller money contract: The events match what notification reads"
+    persona: seller
+    priority: P1
+    summary: "Seller money contract: The events match what notification reads (change seller-money-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When the producer test builds a payout that was approved, paid, failed and rejected, a released order, a debt that opened and one that closed, a correction, and loose money that goes back and that arrived"
+      - "Then each equals its golden file, which the consumer test of notification reads, and its event id follows from the fact and its version"
+    tags: [seller-money, unit]
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/payment/payment/internal/events/seller_money_test.go::TestTheEventsOfTheSellersMoneyMatchTheGoldenFiles"
+    notes: "seller-money-contract: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.seller-money-contract.an-erased-reader-gets-no-event
+    title: "Seller money contract: An erased reader gets no event"
+    persona: seller
+    priority: P1
+    summary: "Seller money contract: An erased reader gets no event (change seller-money-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a payout of an erased seller changes, his debt opens, and loose money of an erased buyer moves, 30 days after the erasure"
+      - "Then the changes are stored, no event is written for any of them, and the same changes of two other people write one event each"
+    tags: [seller-money, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/seller_money_pg_test.go::TestAnErasedReaderGetsNoEvent"
+    notes: "seller-money-contract: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.seller-money-contract.the-table-of-a-debt
+    title: "Seller money contract: The table of a debt"
+    persona: seller
+    priority: P1
+    summary: "Seller money contract: The table of a debt (change seller-money-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When the rule runs for a balance of 100, 0, -100 and -250, each with no open row and with one whose peak is 200, for an undo and for a correction"
+      - "Then rows and events are those of the table of the design, and the peak ends at 250 and never falls"
+    tags: [seller-money, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/seller_debt_test.go::TestTheTableOfADebt"
+    notes: "seller-money-contract: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.seller-money-contract.a-debt-that-nobody-had-noted-gets-its-row
+    title: "Seller money contract: A debt that nobody had noted gets its row"
+    persona: seller
+    priority: P1
+    summary: "Seller money contract: A debt that nobody had noted gets its row (change seller-money-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a seller stands at -5000 without an open row, and then a sale of 3000, a payout of 3000 that comes back, or a correction of +3000 is booked, and in another case OpenDebtRow runs for a repayment"
+      - "Then each of the first three commits and opens one row with a peak of 2000 and the newest batch that took from him as its cause, with one event, and the last opens a row with a peak of 5000 and no event"
+    tags: [seller-money, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/seller_debt_pg_test.go::TestADebtThatNobodyNotedGetsItsRow"
+    notes: "seller-money-contract: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.seller-money-contract.a-writer-that-waited-closes-the-debt-after-it-was-opened
+    title: "Seller money contract: A writer that waited closes the debt after it was opened"
+    persona: seller
+    priority: P1
+    summary: "Seller money contract: A writer that waited closes the debt after it was opened (change seller-money-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a credit starts, waits for the seller lock while another transaction opens a debt, and then covers it"
+      - "Then it commits, and the debt closes at a time that is not before its opening"
+    tags: [seller-money, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/seller_debt_pg_test.go::TestAWriterThatWaitedClosesTheDebtInOrder"
+    notes: "seller-money-contract: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.seller-money-contract.only-the-late-credit-tells-a-release-again
+    title: "Seller money contract: Only the late credit tells a release again"
+    persona: seller
+    priority: P1
+    summary: "Seller money contract: Only the late credit tells a release again (change seller-money-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When an order is released before its sale is credited, and later a compensation and a correction of +1000 of this order are booked"
+      - "Then the credit writes ORDER_RELEASED once, the correction writes CORRECTED only, and the compensation writes nothing"
+    tags: [seller-money, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/seller_debt_pg_test.go::TestOnlyTheLateCreditTellsTheRelease"
+    notes: "seller-money-contract: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.seller-money-contract.the-in-memory-books-keep-what-the-tables-keep
+    title: "Seller money contract: The in-memory books keep what the tables keep"
+    persona: seller
+    priority: P1
+    summary: "Seller money contract: The in-memory books keep what the tables keep (change seller-money-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When an order is released twice with two times in memory, and a run that opened a debt and recorded an event is restored"
+      - "Then seller and time are those of the first release, and the debt and the event are gone"
+    tags: [seller-money, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/fake/seller_money_test.go::TestTheTwinKeepsTheFirstRelease"
+        - "contexts/payment/payment/internal/store/fake/seller_money_test.go::TestTheTwinForgetsAFailedRun"
+    notes: "seller-money-contract: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.seller-money-contract.a-minus-and-a-plus-in-one-transaction-open-nothing
+    title: "Seller money contract: A minus and a plus in one transaction open nothing"
+    persona: seller
+    priority: P1
+    summary: "Seller money contract: A minus and a plus in one transaction open nothing (change seller-money-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When one transaction writes an undo of -88135 and its compensation of +88135 for a seller with a balance of 0"
+      - "Then no row and no event is written"
+    tags: [seller-money, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/seller_debt_pg_test.go::TestABalancedTransactionOpensNoDebt"
+    notes: "seller-money-contract: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.seller-money-contract.one-open-row-however-many-writers
+    title: "Seller money contract: One open row however many writers"
+    persona: seller
+    priority: P1
+    summary: "Seller money contract: One open row however many writers (change seller-money-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When eight transactions take 1000 each from a seller with a balance of 0 at the same time"
+      - "Then one row is open with a peak of 8000, and one event says that the debt opened"
+    tags: [seller-money, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/seller_debt_pg_test.go::TestOneDebtIsOpenPerSeller"
+    notes: "seller-money-contract: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.seller-money-contract.rows-that-cannot-be-are-refused
+    title: "Seller money contract: Rows that cannot be are refused"
+    persona: seller
+    priority: P1
+    summary: "Seller money contract: Rows that cannot be are refused (change seller-money-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a second open debt of a seller, a correction of 0, one with two targets or none, a write-off without a debt, a repayment with a target, one of -100, a second correction of one batch, and a correction whose two persons are the same are inserted directly, and then a repayment with and one without an open debt"
+      - "Then each of the first inserts fails with a violation of its constraint, and both repayments are stored"
+    tags: [seller-money, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/schema_pg_test.go::TestTheTablesOfTheSellersMoneyRefuseRowsThatCannotBe"
+    notes: "seller-money-contract: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.seller-money-contract.debts-from-before-get-a-row
+    title: "Seller money contract: Debts from before get a row"
+    persona: seller
+    priority: P1
+    summary: "Seller money contract: Debts from before get a row (change seller-money-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When the migration runs on a database with one seller at -5000 and one at +5000"
+      - "Then the first has one open row with a peak of 5000 and his last batch below 0 as its cause, and the second has none"
+    tags: [seller-money, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/schema_pg_test.go::TestTheMigrationOpensTheDebtsFromBefore"
+    notes: "seller-money-contract: VERIFIED BY the tests above; no e2e scenario."
+
   - id: payment.payout-after-returns.refusal
     title: "Payout refusal: Too much and held"
     persona: seller
