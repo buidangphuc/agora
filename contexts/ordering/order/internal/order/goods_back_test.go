@@ -19,9 +19,11 @@ import (
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/events"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/order"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
+	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store/fake"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/upstream/upstreamtest"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 )
 
 type stockRig struct {
@@ -54,6 +56,14 @@ type soldOrder struct {
 	returnID string
 }
 
+func (r *stockRig) ship(t *testing.T, id string) {
+	t.Helper()
+	if _, err := r.orders.UpdateOrderStatusFrom(context.Background(), id, store.OrderStatusShipped,
+		[]store.OrderStatus{store.OrderStatusPending}, "TRK-"+id); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func (r *stockRig) returnedUnit(t *testing.T) soldOrder {
 	t.Helper()
 	ctx := context.Background()
@@ -71,9 +81,13 @@ func (r *stockRig) returnedUnit(t *testing.T) soldOrder {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := r.orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, []store.OrderStatus{store.OrderStatusPending}, "TRK-"+o.ID); err != nil {
-		t.Fatal(err)
-	}
+	r.ship(t, o.ID)
+	return r.refunded(t, o)
+}
+
+func (r *stockRig) refunded(t *testing.T, o store.Order) soldOrder {
+	t.Helper()
+	ctx := context.Background()
 	deliver(t, r.orders, o.ID)
 	ret, err := r.returns.CreateReturnCapped(ctx, store.OrderReturn{
 		OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID, Kind: orderv1.ReturnKind_RETURN_KIND_GOODS,
@@ -206,9 +220,68 @@ func TestOneRefusedReturnDoesNotStopTheOthers(t *testing.T) {
 
 func TestAFlashUnitGoesToTheNormalStock(t *testing.T) {
 	r := newStockRig(t)
+	flash := &flashRig{
+		domain: &pricedDomain{Domain: r.domain, listings: map[string]*listingv1.Listing{"lamp": {Id: "lamp", Price: 500000, SellerId: "s1", Stock: 10}}},
+		carts:  fake.NewInMemoryCartRepository(),
+		flash:  &holdFake{sales: map[string]*promotionv1.GetActiveFlashSaleResponse{}},
+		promo:  &subtotalPromo{fakePromotion: newFakePromotion(1000)},
+	}
+	flash.flash.events = &flash.events
+	flash.svc = newSvc(t, r.orders, flash.carts, r.returns, flash.domain, nil, nil,
+		order.WithSagaRepository(r.pg.sagas()),
+		order.WithPromotionClient(flash.promo), order.WithOrderFlashSaleClient(flash.flash))
+	r.svc = flash.svc
+	flash.sale("lamp", 350000)
+	flash.addLine(t, "b1", "lamp", 1, 350000)
+	orders, err := flash.checkout("b1", "")
+	if err != nil || len(orders) != 1 {
+		t.Fatalf("checkout: %v", err)
+	}
+	var held bool
+	if err := r.pg.pool.QueryRow(t.Context(), `SELECT flash_held FROM orders WHERE id = $1`, orders[0].ID).Scan(&held); err != nil || !held {
+		t.Fatalf("flash_held = %v, %v", held, err)
+	}
+	r.ship(t, orders[0].ID)
+	o := r.refunded(t, orders[0])
+	before := r.domain.Stock("lamp")
+	if got := r.say(t, o); got != stockReturned || before != 9 || r.domain.Stock("lamp") != 10 {
+		t.Fatalf("state %v, stock %d then %d", got, before, r.domain.Stock("lamp"))
+	}
+	r.sweep(t, r.svc)
+	if committed, released := flash.flash.committed, flash.flash.releasedIDs(); len(committed) != 1 || len(released) != 0 {
+		t.Errorf("flash holds committed %v, released %v", committed, released)
+	}
+}
+
+func TestAHungMarkDoesNotHoldTheSeller(t *testing.T) {
+	r := newStockRig(t)
 	o := r.returnedUnit(t)
-	if got := r.say(t, o); got != stockReturned || r.domain.Stock("lamp") != 10 {
-		t.Fatalf("state %v, stock %d", got, r.domain.Stock("lamp"))
+	lock, err := r.pg.pool.Begin(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = lock.Rollback(context.Background()) }()
+	r.domain.ReturnLost = func(key string) error {
+		_, err := lock.Exec(context.Background(), `SELECT 1 FROM order_undos WHERE id = $1 FOR UPDATE`, key)
+		return err
+	}
+	said := make(chan orderv1.UndoStockState, 1)
+	go func() {
+		state, err := r.svc.RecordGoodsBack(context.Background(), o.SellerID, o.returnID, []store.ClaimLine{{ItemID: o.Items[0].ID, Quantity: 1}})
+		if err != nil {
+			t.Error(err)
+		}
+		said <- state
+	}()
+	select {
+	case got := <-said:
+		if got != stockOwed {
+			t.Errorf("state = %v", got)
+		}
+	case <-time.After(10 * time.Second):
+		t.Error("the answer waits for the mark without a limit")
+		_ = lock.Rollback(context.Background())
+		<-said
 	}
 }
 
