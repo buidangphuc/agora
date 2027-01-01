@@ -13,11 +13,19 @@ import { OrderUndo } from "@fe-platform/contract/platform/order/v1/order_pb";
 import {
   ReturnKind,
   UndoAction,
+  UndoBearer,
   UndoChannel,
   UndoKind,
   UndoStage,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
-import { type ViewUndo, mapUndo } from "@fe-platform/contract/views/undos";
+import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import {
+  type ViewUndo,
+  mapUndo,
+  undoBadge,
+  undoFacts,
+  undoSentence,
+} from "@fe-platform/contract/views/undos";
 import { violations } from "@fe-platform/ui/testing/axe";
 
 import { quoteUndoAction } from "@/features/undos/actions";
@@ -109,17 +117,28 @@ describe("ReturnQueueView", () => {
       (v): v is UndoStage => typeof v === "number",
     );
     const rows = stages.map((stage) =>
-      row(`stage${stage}-`, { stage, actions: [UndoAction.APPROVE] }),
+      row(`stage${stage}-`, {
+        stage,
+        asked: 30000,
+        borneBy: UndoBearer.AGORA,
+        actions: [UndoAction.APPROVE, UndoAction.REQUEST_RETURN],
+      }),
     );
     const { rerender, container } = render(queue(rows));
-    for (const stage of stages) {
+    for (const { undo } of rows) {
+      const stage = undo.stage;
       const found = screen.getByRole("row", {
         name: new RegExp(`stage${stage}-`),
       });
-      expect(within(found).getByTestId("undo-badge")).not.toBeEmptyDOMElement();
-      expect(
-        within(found).getByTestId("undo-sentence"),
-      ).not.toBeEmptyDOMElement();
+      expect(within(found).getByTestId("undo-badge").textContent).toBe(
+        undoBadge(stage),
+      );
+      expect(within(found).getByTestId("undo-sentence").textContent).toBe(
+        undoSentence(undo, "staff", PaymentMethod.UNSPECIFIED),
+      );
+      for (const fact of undoFacts(undo, "staff")) {
+        expect(within(found).getByText(fact)).toBeInTheDocument();
+      }
       expect(buttons(`stage${stage}-`)).toEqual(["Duyệt"]);
     }
     expect(await violations(container)).toEqual([]);

@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { redirect } from "next/navigation";
 import type { ReactElement } from "react";
@@ -161,6 +162,61 @@ describe("PaymentsPage", () => {
       "seller",
     );
   });
+
+  it.each(["quote unavailable", "quote refused", "payment unavailable"])(
+    "keeps the open goodwill form and its id: %s",
+    async (failure) => {
+      member("payment.view", "payment.refund");
+      const NO_ANSWER = "Chưa nhận được kết quả. Vui lòng thử lại.";
+      vi.mocked(createGoodwillRefundAction).mockResolvedValue({
+        ok: false,
+        error: NO_ANSWER,
+      });
+      const page = async () =>
+        (await PaymentsPage({
+          searchParams: Promise.resolve({ payment: "p-1" }),
+        })) as ReactElement;
+      const { rerender } = render(await page());
+      await press("Hoàn tiền");
+      fireEvent.change(screen.getByLabelText(/Tiền hàng/), {
+        target: { value: "1000" },
+      });
+      fireEvent.change(screen.getByLabelText(/Lý do/), {
+        target: { value: "Hàng lỗi" },
+      });
+      fireEvent.click(
+        screen.getByRole("radio", { name: "Người bán", hidden: true }),
+      );
+      await press("Hoàn tiền");
+      await press("Xác nhận hoàn tiền");
+
+      if (failure === "payment unavailable") {
+        vi.mocked(getPayment).mockResolvedValue({ status: "unavailable" });
+      } else {
+        vi.mocked(quoteUndo).mockResolvedValue(
+          failure === "quote unavailable"
+            ? { status: "unavailable" }
+            : {
+                status: "refused",
+                reason: "ORDER_NOT_REFUNDABLE",
+                goodsLeft: 0,
+                shippingLeft: 0,
+              },
+        );
+      }
+      rerender(await page());
+
+      expect(
+        within(screen.getByRole("dialog")).getByText(NO_ANSWER),
+      ).toBeInTheDocument();
+      await press("Xác nhận hoàn tiền");
+      const [first, second] = vi
+        .mocked(createGoodwillRefundAction)
+        .mock.calls.map((c) => [c[0], c[1]]);
+      expect(first?.[0]).toBe("o-1");
+      expect(second).toEqual(first);
+    },
+  );
 
   it("looks up by order or payment id", async () => {
     await open();

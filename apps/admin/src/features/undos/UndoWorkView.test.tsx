@@ -64,9 +64,9 @@ const item = (
 ): UndoWorkRow => ({ undo: undo(over), since, late });
 
 const counts = [
-  { queue: UndoQueue.WAITING_SELLER, count: 1000 },
-  { queue: UndoQueue.REFUSED, count: 3 },
-  { queue: UndoQueue.STUCK, count: 0 },
+  { queue: UndoQueue.WAITING_SELLER, count: 1000, oldestSince: ago(9 * DAY) },
+  { queue: UndoQueue.REFUSED, count: 3, oldestSince: ago(3 * DAY) },
+  { queue: UndoQueue.STUCK, count: 0, oldestSince: "" },
 ];
 
 const view = (
@@ -107,8 +107,11 @@ describe("UndoWorkView", () => {
       }),
     );
     for (const [name, href] of [
-      ["Chờ người bán trả lời (1000+)", "/admin/undos?queue=waiting_seller"],
-      ["Bị từ chối ghi sổ (3)", "/admin/undos?queue=refused"],
+      [
+        "Chờ người bán trả lời (1000+, lâu nhất 9 ngày)",
+        "/admin/undos?queue=waiting_seller",
+      ],
+      ["Bị từ chối ghi sổ (3, lâu nhất 3 ngày)", "/admin/undos?queue=refused"],
       ["Chuyển tiền thất bại (0)", "/admin/undos?queue=stuck"],
     ]) {
       expect(screen.getByRole("link", { name })).toHaveAttribute("href", href);
@@ -128,18 +131,30 @@ describe("UndoWorkView", () => {
     expect(await violations(container)).toEqual([]);
 
     rerender(
-      view({ counts: [{ queue: UndoQueue.REFUSED, count: 0 }], items: [] }),
+      view({
+        counts: [{ queue: UndoQueue.REFUSED, count: 0, oldestSince: "" }],
+        items: [],
+      }),
     );
     expect(screen.getByText("Không có việc nào đang chờ.")).toBeInTheDocument();
     expect(screen.queryByRole("table")).toBeNull();
     expect(await violations(container)).toEqual([]);
   });
 
+  it("does not call all work done for one empty list", () => {
+    const { rerender } = render(view({ items: [], cursor: "c1" }));
+    const text = "Không có việc nào trong danh sách này.";
+    expect(screen.getByText(text)).toBeInTheDocument();
+    expect(screen.queryByText("Không có việc nào đang chờ.")).toBeNull();
+    rerender(view({ items: [], queue: UndoQueue.STUCK }));
+    expect(screen.getByText(text)).toBeInTheDocument();
+  });
+
   it("links a stuck transfer to the refunds of its order", () => {
     render(
       view({
         queue: UndoQueue.STUCK,
-        counts: [{ queue: UndoQueue.STUCK, count: 1 }],
+        counts: [{ queue: UndoQueue.STUCK, count: 1, oldestSince: "" }],
         items: [item({ stage: UndoStage.MONEY_STUCK, actions: [] })],
       }),
     );
@@ -249,7 +264,9 @@ describe("UndoWorkView", () => {
     );
     expect(screen.queryByText("Không có việc nào đang chờ.")).toBeNull();
     expect(
-      screen.getByRole("link", { name: "Bị từ chối ghi sổ (3)" }),
+      screen.getByRole("link", {
+        name: "Bị từ chối ghi sổ (3, lâu nhất 3 ngày)",
+      }),
     ).toBeInTheDocument();
   });
 });

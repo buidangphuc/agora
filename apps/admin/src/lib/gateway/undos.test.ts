@@ -1,14 +1,21 @@
 import { Code, ConnectError } from "@connectrpc/connect";
+import { Timestamp } from "@bufbuild/protobuf";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ErrorInfo } from "@fe-platform/contract/errors";
 import {
   OrderUndo,
   UndoChannel,
+  UndoQueue,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 
 import { makeClients } from "./client";
-import { listOrderUndos, quoteUndo, retryUndoBooking } from "./undos";
+import {
+  listOrderUndos,
+  listUndoWork,
+  quoteUndo,
+  retryUndoBooking,
+} from "./undos";
 
 vi.mock("./client", () => ({ makeClients: vi.fn() }));
 vi.mock("./session", () => ({ getToken: () => "t" }));
@@ -17,6 +24,7 @@ const order = {
   listOrderUndos: vi.fn(),
   quoteUndo: vi.fn(),
   retryUndoBooking: vi.fn(),
+  listUndoWork: vi.fn(),
 };
 
 beforeEach(() => {
@@ -41,6 +49,32 @@ describe("the undo calls of the admin app", () => {
     expect(res).toMatchObject({
       status: "ok",
       undos: [{ key: "u-1", money: 5 }],
+    });
+  });
+
+  it("maps the count and the oldest time of each queue", async () => {
+    const oldest = new Date("2026-12-23T00:00:00.000Z");
+    order.listUndoWork.mockResolvedValue({
+      items: [],
+      counts: [
+        {
+          queue: UndoQueue.REFUSED,
+          count: 2,
+          oldestSince: Timestamp.fromDate(oldest),
+        },
+        { queue: UndoQueue.STUCK, count: 0 },
+      ],
+    });
+    expect(await listUndoWork(UndoQueue.REFUSED, "")).toMatchObject({
+      status: "ok",
+      counts: [
+        {
+          queue: UndoQueue.REFUSED,
+          count: 2,
+          oldestSince: oldest.toISOString(),
+        },
+        { queue: UndoQueue.STUCK, count: 0, oldestSince: "" },
+      ],
     });
   });
 

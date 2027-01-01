@@ -1,4 +1,12 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Timestamp } from "@bufbuild/protobuf";
@@ -6,14 +14,22 @@ import {
   Order,
   OrderStatus,
   OrderUndo,
+  UndoBearer,
   UndoAction,
   UndoKind,
   UndoStage,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { mapOrder } from "@fe-platform/contract/views/orders";
-import { type ViewUndo, mapUndo } from "@fe-platform/contract/views/undos";
+import {
+  type ViewUndo,
+  mapUndo,
+  undoBadge,
+  undoFacts,
+  undoSentence,
+} from "@fe-platform/contract/views/undos";
 import { violations } from "@fe-platform/ui/testing/axe";
 
+import { createGoodwillRefundAction } from "@/features/finance/goodwillActions";
 import { getOrderSaga, getStaffOrder } from "@/lib/gateway/orders";
 import { getPrincipal } from "@/lib/gateway/session";
 import { listOrderUndos, quoteUndo } from "@/lib/gateway/undos";
@@ -41,8 +57,21 @@ vi.mock("@/lib/gateway/undos", () => ({
   quoteUndo: vi.fn(),
 }));
 vi.mock("@/features/undos/actions", () => ({
-  quoteUndoAction: vi.fn(),
+  quoteUndoAction: vi.fn(async () => ({
+    status: "ok",
+    quote: {
+      asked: 1000,
+      money: 1000,
+      xu: 0,
+      goodsLeft: 100000,
+      shippingLeft: 0,
+      cash: false,
+    },
+  })),
   retryUndoBookingAction: vi.fn(),
+}));
+vi.mock("@/features/finance/goodwillActions", () => ({
+  createGoodwillRefundAction: vi.fn(),
 }));
 
 vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
@@ -200,34 +229,114 @@ describe("the page of one order", () => {
     const stages = Object.values(UndoStage).filter(
       (v): v is UndoStage => typeof v === "number",
     );
-    vi.mocked(listOrderUndos).mockResolvedValue({
-      status: "ok",
-      undos: stages.map((stage) =>
-        undo({
-          key: `u-${stage}`,
-          stage,
-          actions:
-            stage === UndoStage.REFUND_REFUSED
-              ? [UndoAction.RETRY_BOOKING]
-              : [],
-        }),
-      ),
-    });
-    const { container } = await open();
-    expect(screen.getAllByTestId("undo-badge")).toHaveLength(stages.length);
-    for (const sentence of screen.getAllByTestId("undo-sentence")) {
-      expect(sentence).not.toBeEmptyDOMElement();
-    }
-    expect(
-      screen.getByText("Chưa đọc được trạng thái này.", {
-        selector: "[data-testid=undo-sentence]",
+    const staffActions = [
+      UndoAction.APPROVE,
+      UndoAction.REJECT,
+      UndoAction.REFUND_NOW,
+      UndoAction.CLOSE_CASH,
+      UndoAction.RETRY_BOOKING,
+    ];
+    const undos = stages.map((stage, i) =>
+      undo({
+        key: `u-${stage}`,
+        stage,
+        asked: 30000,
+        borneBy: UndoBearer.AGORA,
+        actions: i === 0 ? [...staffActions, UndoAction.REQUEST_RETURN] : [],
       }),
-    ).toBeInTheDocument();
+    );
+    vi.mocked(listOrderUndos).mockResolvedValue({ status: "ok", undos });
+    const { container } = await open();
+    const method = mapOrder(new Order()).paymentMethod;
+    expect(
+      screen.getAllByTestId("undo-badge").map((e) => e.textContent),
+    ).toEqual(undos.map((u) => undoBadge(u.stage)));
+    expect(
+      screen.getAllByTestId("undo-sentence").map((e) => e.textContent),
+    ).toEqual(undos.map((u) => undoSentence(u, "staff", method)));
+    for (const u of undos) {
+      for (const fact of undoFacts(u, "staff")) {
+        expect(screen.getAllByText(fact).length).toBeGreaterThan(0);
+      }
+    }
     expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "Duyệt",
+      "Từ chối",
+      "Hoàn tiền",
+      "Đóng khoản tiền mặt",
       "Ghi sổ lại",
     ]);
     expect(await violations(container)).toEqual([]);
   });
+
+  const NO_ANSWER =
+    "Chưa nhận được kết quả. Vui lòng thử lại ngay trên biểu mẫu này để không hoàn tiền hai lần.";
+
+  const press = async (name: string) => {
+    const last = () => {
+      const all = screen.getAllByRole("button", { name, hidden: true });
+      return all[all.length - 1] as HTMLElement;
+    };
+    await waitFor(() => expect(last()).toBeEnabled());
+    await act(async () => {
+      fireEvent.click(last());
+    });
+  };
+
+  it.each(["quote unavailable", "quote refused", "order unavailable"])(
+    "keeps the open goodwill form and its id: %s",
+    async (failure) => {
+      vi.mocked(getPrincipal).mockReturnValue({
+        id: "m",
+        name: "m",
+        scopes: ["order.view", "payment.refund"],
+      });
+      vi.mocked(createGoodwillRefundAction).mockResolvedValue({
+        ok: false,
+        error: NO_ANSWER,
+      });
+      const page = () =>
+        OrderPage({ params: Promise.resolve({ orderId: "o-1" }) });
+      const { rerender } = render(await page());
+      await press("Hoàn tiền");
+      fireEvent.change(screen.getByLabelText(/Tiền hàng/), {
+        target: { value: "1000" },
+      });
+      fireEvent.change(screen.getByLabelText(/Lý do/), {
+        target: { value: "Hàng lỗi" },
+      });
+      fireEvent.click(
+        screen.getByRole("radio", { name: "Người bán", hidden: true }),
+      );
+      await press("Hoàn tiền");
+      await press("Xác nhận hoàn tiền");
+
+      if (failure === "order unavailable") {
+        vi.mocked(getStaffOrder).mockResolvedValue({ status: "unavailable" });
+      } else {
+        vi.mocked(quoteUndo).mockResolvedValue(
+          failure === "quote unavailable"
+            ? { status: "unavailable" }
+            : {
+                status: "refused",
+                reason: "ORDER_NOT_REFUNDABLE",
+                goodsLeft: 0,
+                shippingLeft: 0,
+              },
+        );
+      }
+      rerender(await page());
+
+      expect(
+        within(screen.getByRole("dialog")).getByText(NO_ANSWER),
+      ).toBeInTheDocument();
+      await press("Xác nhận hoàn tiền");
+      const [first, second] = vi
+        .mocked(createGoodwillRefundAction)
+        .mock.calls.map((c) => [c[0], c[1]]);
+      expect(second).toEqual(first);
+    },
+  );
 
   it("says that an order has nothing to give back", async () => {
     returnReader();
