@@ -26,7 +26,6 @@ const view = (value: ReturnType<typeof order>) =>
       undos={null}
       canEdit={false}
       canForceCancel={false}
-      goodwill="none"
       canDecide={false}
       canRetry={false}
       linkPayment={false}

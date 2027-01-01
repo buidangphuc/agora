@@ -52,6 +52,7 @@ export interface UndoWorkRow {
 export interface UndoQueueCountRow {
   queue: UndoQueue;
   count: number;
+  oldestSince: string;
 }
 
 export type UndoWork =
@@ -149,7 +150,11 @@ export async function listUndoWork(
     return {
       status: "ok",
       nextCursor: res.page?.nextCursor ?? "",
-      counts: res.counts.map((c) => ({ queue: c.queue, count: c.count })),
+      counts: res.counts.map((c) => ({
+        queue: c.queue,
+        count: c.count,
+        oldestSince: c.oldestSince?.toDate().toISOString() ?? "",
+      })),
       items: res.items.flatMap((i) =>
         i.undo
           ? [

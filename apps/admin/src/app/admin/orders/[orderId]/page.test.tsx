@@ -14,8 +14,8 @@ import {
   Order,
   OrderStatus,
   OrderUndo,
-  UndoBearer,
   UndoAction,
+  UndoBearer,
   UndoKind,
   UndoStage,
 } from "@fe-platform/contract/platform/order/v1/order_pb";

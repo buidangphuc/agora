@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode, createContext, useContext, useState } from "react";
 
 import { useAsyncAction } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
@@ -9,6 +9,7 @@ import { Modal } from "@fe-platform/ui/adapters/Modal";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 
 import { QuoteNotice } from "@/features/undos/QuoteNotice";
+import { ReadFailure } from "@/features/undos/ReadFailure";
 import { useQuote } from "@/features/undos/useQuote";
 
 import { formatMoney, formatParts } from "./domain/amounts";
@@ -19,6 +20,7 @@ import {
   isRefundPart,
   refundReasonError,
 } from "./domain/financeParams";
+import type { GoodwillOffer } from "./domain/goodwillOffer";
 import { createGoodwillRefundAction } from "./goodwillActions";
 
 const fieldClass =
@@ -40,8 +42,32 @@ const BEARERS: Record<RefundBearer, string> = {
 const amountOf = (text: string) =>
   /^\d+$/.test(text.trim()) ? Number(text.trim()) : Number.NaN;
 
-export function GoodwillRefundForm({ orderId }: { orderId: string }) {
-  const [refundId, setRefundId] = useState<string | null>(null);
+const Desk = createContext<{ offer: GoodwillOffer; open: () => void } | null>(
+  null,
+);
+
+export function GoodwillRefundButton() {
+  const desk = useContext(Desk);
+  if (!desk || desk.offer === "none") return null;
+  if (desk.offer === "unavailable") {
+    return <ReadFailure text="Chưa tính được số tiền hoàn." />;
+  }
+  return <Button onClick={desk.open}>Hoàn tiền</Button>;
+}
+
+export function GoodwillRefundForm({
+  orderId,
+  offer = "form",
+  children = <GoodwillRefundButton />,
+}: {
+  orderId: string;
+  offer?: GoodwillOffer;
+  children?: ReactNode;
+}) {
+  const [opened, setOpened] = useState<{
+    orderId: string;
+    refundId: string;
+  } | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [amounts, setAmounts] = useState({ goods: "0", shipping: "0" });
   const [note, setNote] = useState("");
@@ -52,19 +78,20 @@ export function GoodwillRefundForm({ orderId }: { orderId: string }) {
   const [error, setError] = useState("");
   const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
-  const id = `goodwill-refund-${orderId}`;
+  const target = opened?.orderId ?? orderId;
+  const id = `goodwill-refund-${target}`;
   const goods = amountOf(amounts.goods);
   const shipping = amountOf(amounts.shipping);
   const valid = isRefundPart(goods) && isRefundPart(shipping);
   const { result, again } = useQuote(
-    orderId,
-    refundId !== null && valid ? { goods, shipping } : null,
+    target,
+    opened !== null && valid ? { goods, shipping } : null,
   );
   const quote = result?.status === "ok" ? result.quote : null;
   const waiting = valid && goods + shipping > 0 && quote === null;
 
   function open() {
-    setRefundId(globalThis.crypto.randomUUID());
+    setOpened({ orderId, refundId: globalThis.crypto.randomUUID() });
     setConfirming(false);
     setAmounts({ goods: "0", shipping: "0" });
     setNote("");
@@ -77,7 +104,7 @@ export function GoodwillRefundForm({ orderId }: { orderId: string }) {
   }
 
   function close() {
-    if (!pending) setRefundId(null);
+    if (!pending) setOpened(null);
   }
 
   function review() {
@@ -98,12 +125,12 @@ export function GoodwillRefundForm({ orderId }: { orderId: string }) {
   }
 
   async function submit() {
-    if (pending || refundId === null || bearer === null) return;
+    if (pending || opened === null || bearer === null) return;
     setError("");
     const result = await run(() =>
       createGoodwillRefundAction(
-        orderId,
-        refundId,
+        opened.orderId,
+        opened.refundId,
         goods,
         shipping,
         note,
@@ -116,7 +143,7 @@ export function GoodwillRefundForm({ orderId }: { orderId: string }) {
     }
     const res = result.value;
     if (res.ok) {
-      setRefundId(null);
+      setOpened(null);
       toast.success(res.message);
       return;
     }
@@ -129,10 +156,10 @@ export function GoodwillRefundForm({ orderId }: { orderId: string }) {
   }
 
   return (
-    <>
-      <Button onClick={open}>Hoàn tiền</Button>
+    <Desk.Provider value={{ offer, open }}>
+      {children}
       <Modal
-        isOpen={refundId !== null}
+        isOpen={opened !== null}
         onClose={close}
         size="sm"
         title="Hoàn tiền thiện chí"
@@ -273,6 +300,6 @@ export function GoodwillRefundForm({ orderId }: { orderId: string }) {
           {error ? <Alert type="error" description={error} /> : null}
         </div>
       </Modal>
-    </>
+    </Desk.Provider>
   );
 }

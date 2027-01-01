@@ -4,6 +4,8 @@ import {
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { labelOf } from "@fe-platform/contract/views/labels";
 
+import type { UndoQueueCountRow } from "@/lib/gateway/undos";
+
 export const UNDOS_PATH = "/admin/undos";
 
 export function queueOf(name: string | undefined): UndoQueue {
@@ -35,10 +37,17 @@ export const kindText = (kind: UndoKind) => labelOf("undoKind", UndoKind[kind]);
 
 export const tabId = (queue: UndoQueue) => UndoQueue[queue];
 
-export const queueTab = (queue: UndoQueue, count: number) => ({
-  id: UndoQueue[queue],
-  label: `${labelOf("undoQueue", UndoQueue[queue])} (${countText(count)})`,
-});
+export function queueTab(
+  { queue, count, oldestSince }: UndoQueueCountRow,
+  now: number,
+) {
+  const oldest =
+    count > 0 && oldestSince ? `, lâu nhất ${ageText(oldestSince, now)}` : "";
+  return {
+    id: UndoQueue[queue],
+    label: `${labelOf("undoQueue", UndoQueue[queue])} (${countText(count)}${oldest})`,
+  };
+}
 
 export const isTransferQueue = (queue: UndoQueue) =>
   queue === UndoQueue.STUCK || queue === UndoQueue.ON_THE_WAY;

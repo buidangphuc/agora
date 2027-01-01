@@ -14,7 +14,7 @@ import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { violations } from "@fe-platform/ui/testing/axe";
 
 import { getPrincipal } from "@/lib/gateway/session";
-import { listUndoWork } from "@/lib/gateway/undos";
+import { type UndoQueueCountRow, listUndoWork } from "@/lib/gateway/undos";
 
 import UndosPage, { metadata } from "./page";
 
@@ -60,7 +60,7 @@ const row = {
   late: false,
 };
 
-const answers = (counts: { queue: UndoQueue; count: number }[]) =>
+const answers = (counts: UndoQueueCountRow[]) =>
   vi.mocked(listUndoWork).mockImplementation(async (queue) => ({
     status: "ok",
     items: queue === UndoQueue.UNSPECIFIED ? [] : [row],
@@ -69,10 +69,10 @@ const answers = (counts: { queue: UndoQueue; count: number }[]) =>
   }));
 
 const cashQueues = [
-  { queue: UndoQueue.WAITING_SELLER, count: 0 },
-  { queue: UndoQueue.SELLER_OWES, count: 2 },
+  { queue: UndoQueue.WAITING_SELLER, count: 0, oldestSince: "" },
+  { queue: UndoQueue.SELLER_OWES, count: 2, oldestSince: "" },
 ];
-const bookQueues = [{ queue: UndoQueue.NOT_BOOKED, count: 1 }];
+const bookQueues = [{ queue: UndoQueue.NOT_BOOKED, count: 1, oldestSince: "" }];
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -125,7 +125,7 @@ describe("the work page", () => {
   });
 
   it("reads no rows without open work", async () => {
-    answers([{ queue: UndoQueue.SELLER_OWES, count: 0 }]);
+    answers([{ queue: UndoQueue.SELLER_OWES, count: 0, oldestSince: "" }]);
     await open();
     expect(screen.getByText("Không có việc nào đang chờ.")).toBeInTheDocument();
     expect(listUndoWork).toHaveBeenCalledTimes(1);

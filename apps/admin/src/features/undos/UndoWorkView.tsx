@@ -23,6 +23,7 @@ import {
 } from "./domain/queues";
 
 const EMPTY = "Không có việc nào đang chờ.";
+const EMPTY_LIST = "Không có việc nào trong danh sách này.";
 
 export function UndoWorkView({
   counts,
@@ -115,7 +116,7 @@ export function UndoWorkView({
           label="Hàng chờ"
           activeId={tabId(queue)}
           hrefFor={(id) => queueHref(queueOf(id))}
-          items={counts.map((c) => queueTab(c.queue, c.count))}
+          items={counts.map((c) => queueTab(c, now))}
         />
       ) : null}
       {idle ? (
@@ -128,7 +129,7 @@ export function UndoWorkView({
             dataSource={items}
             rowKey={(r) => r.undo.key}
             error={error ? "Chưa tải được danh sách này." : undefined}
-            emptyText={EMPTY}
+            emptyText={EMPTY_LIST}
           />
         </Card>
       )}

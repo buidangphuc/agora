@@ -7,14 +7,13 @@ import { formatPrice } from "@/components/ui/format";
 import { formatVnMinutes } from "@/domain/dateTime";
 import { formatXu } from "@/features/finance/domain/amounts";
 import { orderHref } from "@/features/orders/domain/orderFilters";
-import { ReadFailure } from "@/features/undos/ReadFailure";
 import type {
   GetSettlementResult,
   PaymentDetail,
   PaymentRefundRow,
 } from "@/lib/gateway/payments";
 
-import { GoodwillRefundForm } from "./GoodwillRefundForm";
+import { GoodwillRefundButton } from "./GoodwillRefundForm";
 
 const columns: TableColumn<PaymentRefundRow>[] = [
   { key: "source", title: "Lý do", render: (r) => r.sourceText },
@@ -102,17 +101,13 @@ export function PaymentView({
 }) {
   return (
     <div className="space-y-4">
-      {refund === "form" ? (
-        <GoodwillRefundForm key={payment.id} orderId={payment.orderId} />
-      ) : null}
       {refund === "link" ? (
         <Link href={orderHref(payment.orderId)} variant="primary" size="sm">
           Hoàn tiền
         </Link>
-      ) : null}
-      {refund === "unavailable" ? (
-        <ReadFailure text="Chưa tính được số tiền hoàn." />
-      ) : null}
+      ) : (
+        <GoodwillRefundButton />
+      )}
       <Card>
         <Descriptions
           items={[

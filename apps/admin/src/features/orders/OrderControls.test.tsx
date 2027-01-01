@@ -48,7 +48,6 @@ const askToCancel = (status: OrderStatus, shippedAt = "") => {
       undos={null}
       canEdit={false}
       canForceCancel
-      goodwill="none"
       canDecide={false}
       canRetry={false}
       linkPayment={false}

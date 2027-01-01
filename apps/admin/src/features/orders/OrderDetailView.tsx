@@ -6,11 +6,10 @@ import { Link } from "@fe-platform/ui/adapters/Link";
 import { formatPrice } from "@/components/ui/format";
 import { customerHref } from "@/domain/customer";
 import { formatNumericDate, formatVnMinutes } from "@/domain/dateTime";
-import { GoodwillRefundForm } from "@/features/finance/GoodwillRefundForm";
+import { GoodwillRefundButton } from "@/features/finance/GoodwillRefundForm";
 import { formatXu } from "@/features/finance/domain/amounts";
 import { paymentsHref } from "@/features/finance/domain/financeParams";
 import { OrderUndoSection } from "@/features/undos/OrderUndoSection";
-import { ReadFailure } from "@/features/undos/ReadFailure";
 import type { UndoRights } from "@/features/undos/UndoControls";
 import type { OrderSagaStep } from "@/lib/gateway/orders";
 import type { UndoList } from "@/lib/gateway/undos";
@@ -44,7 +43,6 @@ export function OrderDetailView({
   undos,
   canEdit,
   canForceCancel,
-  goodwill,
   linkPayment,
   canDecide,
   canRetry,
@@ -54,7 +52,6 @@ export function OrderDetailView({
   undos: UndoList | null;
   canEdit: boolean;
   canForceCancel: boolean;
-  goodwill: "form" | "none" | "unavailable";
   linkPayment: boolean;
 }) {
   const { status } = order;
@@ -74,12 +71,7 @@ export function OrderDetailView({
           shipped={isShipped(status)}
         />
       ) : null}
-      {goodwill === "form" ? (
-        <GoodwillRefundForm key={order.id} orderId={order.id} />
-      ) : null}
-      {goodwill === "unavailable" ? (
-        <ReadFailure text="Chưa tính được số tiền hoàn." />
-      ) : null}
+      <GoodwillRefundButton />
       {linkPayment ? (
         <Link
           href={paymentsHref("order", order.id)}
