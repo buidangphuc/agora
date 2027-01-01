@@ -10,16 +10,16 @@ Needs `seller-money-contract`, also for the seller and the time of a release in 
 
 ## 2. Money that fits no order
 
-- [ ] 2.1 Red: `payment/loose_money_test.go`: wrong amount, two orders in one payment, the ways out of a stuck transfer, late money in each order of arrival, two receipts at once, an unknown attempt, a failed outbox write (integration)
-- [ ] 2.2 `store/receipt.go`: `created_at` of a row is `clock_timestamp()`; `tellLoose` after each row
-- [ ] 2.3 `store/provider_refund.go`: the version rises with the announced state; `tellLoose` in `SaveRefundTry` and `DecideProviderRefund`; `store/undo_progress.go`: `tellLoose`
-- [ ] 2.4 The twin in `store/fake/attempts.go`; the scenarios that need no lock run on both stores
+- [x] 2.1 Red: `payment/loose_money_test.go`: wrong amount, two orders in one payment, the ways out of a stuck transfer, late money in each order of arrival, two receipts at once, an unknown attempt, a failed outbox write (integration)
+- [x] 2.2 `store/receipt.go`: `created_at` of a row is `clock_timestamp()`; `tellLoose` after each row
+- [x] 2.3 `store/provider_refund.go`: the version rises with the announced state; `tellLoose` in `SaveRefundTry` and `DecideProviderRefund`; `store/undo_progress.go`: `tellLoose`
+- [x] 2.4 The twin in `store/fake/attempts.go`; the scenarios that need no lock run on both stores
 
 ## 3. Docs and proof
 
-- [ ] 3.1 README of `payment`: a row for `GetOrderStatement`, a row for the event, "Refunds through the provider", the tables that the statement reads
-- [ ] 3.2 `FEATURES.yaml` of `payment`: one entry per scenario
-- [ ] 3.3 `make check UNIT=payment` green with no skipped test
+- [x] 3.1 README of `payment`: a row for `GetOrderStatement`, a row for the event, "Refunds through the provider", the tables that the statement reads
+- [x] 3.2 `FEATURES.yaml` of `payment`: one entry per scenario
+- [x] 3.3 `make check UNIT=payment` green with no skipped test
 - [ ] 3.4 `INCLUDE_UNTRACKED=1 PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
 
 No e2e scenario here: `gateway` routes the call with `seller-money-access`, and `seller-money-e2e-and-removals` reads the commission from the statement and adds the statement of a cash order.

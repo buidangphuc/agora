@@ -5971,6 +5971,143 @@ features:
         - "contexts/payment/payment/internal/rpc/order_statement_test.go::TestARefusedUndoOfAnotherSellerOpensNothing"
     notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
 
+  - id: payment.loose-money-a-wrong-amount-goes-back
+    title: "Loose money: A wrong amount goes back"
+    persona: buyer
+    priority: P2
+    summary: "Loose money: A wrong amount goes back (change order-statement-and-loose-money)"
+    entry_route: /account/orders
+    services: [payment]
+    acceptance:
+      - "When 1001 dong arrive for a payment of 1000 for one order, the same callback arrives ten times more, and the provider then confirms the return"
+      - "Then there are two events for the money, version 1 with ON_THE_WAY and version 2 with PAID, both with the buyer, the order, 1001 and WRONG_AMOUNT"
+    tags: [loose-money]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/loose_money_test.go::TestAWrongAmountIsToldUntilItIsBack"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.loose-money-the-ways-out-of-a-stuck-return
+    title: "Loose money: The ways out of a stuck return"
+    persona: buyer
+    priority: P2
+    summary: "Loose money: The ways out of a stuck return (change order-statement-and-loose-money)"
+    entry_route: /account/orders
+    services: [payment]
+    acceptance:
+      - "When the provider refuses the return until it is stuck and staff send it again or record it by hand"
+      - "Then each change of the announced state is one event with the next version, and a try that will be repeated writes none"
+    tags: [loose-money]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/loose_money_test.go::TestTheWaysOutOfAStuckReturnAreTold"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.loose-money-the-order-is-named-only-when-it-is-known
+    title: "Loose money: The order is named only when it is known"
+    persona: buyer
+    priority: P2
+    summary: "Loose money: The order is named only when it is known (change order-statement-and-loose-money)"
+    entry_route: /account/orders
+    services: [payment]
+    acceptance:
+      - "When a payment for two orders is paid twice, and in another case one of its two orders no longer waits for a payment"
+      - "Then the event of the second payment names no order and the whole amount, and that of the other case names the one order and its part"
+    tags: [loose-money]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/loose_money_test.go::TestTheOrderOfLooseMoneyIsNamedOnlyWhenItIsKnown"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.loose-money-late-money-of-a-cancel-is-told-once
+    title: "Loose money: Late money of a cancel is told once"
+    persona: buyer
+    priority: P2
+    summary: "Loose money: Late money of a cancel is told once (change order-statement-and-loose-money)"
+    entry_route: /account/orders
+    services: [payment]
+    acceptance:
+      - "When two payments for one cancelled order arrive, before or after its cancel is read"
+      - "Then the undo tells the way back of the first and UnmatchedMoneyChanged exists for the second only"
+    tags: [loose-money]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/loose_money_test.go::TestLateMoneyOfACancelIsToldOnce"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.loose-money-two-receipts-and-a-cancel-at-once
+    title: "Loose money: Two receipts and a cancel at once"
+    persona: buyer
+    priority: P2
+    summary: "Loose money: Two receipts and a cancel at once (change order-statement-and-loose-money)"
+    entry_route: /account/orders
+    services: [payment]
+    acceptance:
+      - "When two receipts of one cancelled order and the undo of its cancel are handled at the same time, 50 times"
+      - "Then in every run the undo names one of the two transfers, and the events are about the other one"
+    tags: [loose-money]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/loose_money_test.go::TestTwoReceiptsAndACancelAtOnce"
+        - "contexts/payment/payment/internal/payment/loose_money_test.go::TestTheAgeOfLooseMoneyFollowsTheCommits"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.loose-money-money-of-an-unknown-payment-tells-nobody
+    title: "Loose money: Money of an unknown payment tells nobody"
+    persona: buyer
+    priority: P2
+    summary: "Loose money: Money of an unknown payment tells nobody (change order-statement-and-loose-money)"
+    entry_route: /account/orders
+    services: [payment]
+    acceptance:
+      - "When money arrives for an attempt that does not exist, and its return fails for good"
+      - "Then the row and its transfer are in the list of staff, and no event is written"
+    tags: [loose-money]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/loose_money_test.go::TestMoneyOfAnUnknownPaymentTellsNobody"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.loose-money-the-refund-of-an-undo-is-not-loose
+    title: "Loose money: The refund of an undo is not loose"
+    persona: buyer
+    priority: P2
+    summary: "Loose money: The refund of an undo is not loose (change order-statement-and-loose-money)"
+    entry_route: /account/orders
+    services: [payment]
+    acceptance:
+      - "When the transfer of a booked return fails for good, is sent again and arrives"
+      - "Then the undo is answered each time, and there is no UnmatchedMoneyChanged"
+    tags: [loose-money]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/loose_money_test.go::TestTheRefundOfAnUndoIsNotLoose"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.loose-money-row-and-event-are-stored-together
+    title: "Loose money: Row and event are stored together"
+    persona: buyer
+    priority: P2
+    summary: "Loose money: Row and event are stored together (change order-statement-and-loose-money)"
+    entry_route: /account/orders
+    services: [payment]
+    acceptance:
+      - "When the write to the outbox fails while a receipt with a wrong amount is applied, and later while its transfer ends"
+      - "Then nothing of the failed step is stored, and the next sweep does it with one event"
+    tags: [loose-money]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/loose_money_test.go::TestLooseMoneyAndItsEventAreStoredTogether"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
   - id: payment-settlement-commission.commission-rounds-half-up-to-whole-vnd
     title: "Commission rounds half up to whole VND"
     persona: seller

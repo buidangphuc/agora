@@ -61,6 +61,7 @@ the own transaction. The
 |---|---|---|---|---|
 | Produces | `payment.events` | `platform.payment.v1.PaymentSettled` in an `EventEnvelope` | `order_id` | Emitted only when a payment is settled PAID. A failed payment emits nothing. |
 | Produces | `payment.events` | `platform.payment.v1.UndoMoneyChanged` in an `EventEnvelope` | `order_id` | The answer to an undo, with a version and a new `event_id` each time (see Undos). |
+| Produces | `payment.events` | `platform.payment.v1.UnmatchedMoneyChanged` in an `EventEnvelope` | unmatched money id | Money that fits no order, told from its arrival to its return (see Refunds through the provider). `event_id` is `unmatched-money:<id>:<version>`; nothing is written for an erased buyer. |
 | Consumes | `order.events` | `platform.order.v1.OrderPaidEvent`, `platform.order.v1.OrderPlaced` (only `PAYMENT_METHOD_NOT_NEEDED`), `platform.order.v1.OrderCompleted` (only with a platform share and not paid online), `platform.order.v1.OrderReturnsClosed`, `platform.order.v1.UndoDecided`, `platform.order.v1.UndoMoneyRepeated`, `platform.order.v1.UndoProgressed` (others ignored) | `order_id` | Group `payment.settlement`; poison records go to `order.events.payment-settlement.dlq`. Credits the seller; books or refuses a decided or repeated undo and answers it; stores the end of its cash; releases the held money of an order. |
 | Consumes | `identity.events` | `platform.identity.v1.UserErased` (others ignored) | `user_id` | Group `payment.erasure`; poison records (no `user_id`, undecodable) go to `identity.events.payment.dlq`. Masks `account_number` and `account_name` of every `payout_requests` row of the seller with `Đã xóa`; amounts, status and ledger rows are kept. Idempotent; logs the event id only. |
 | Consumes | `identity.events` | `platform.identity.v1.UserStatusChanged`, `UserErased` (others ignored) | `user_id` | Banned sellers: group `payment.account-status`, which starts at the beginning of the topic, so a ban sent before the first start applies while the topic holds it. Stores status and `changed_at` per account in `payment_account_status`; an older event changes nothing, `UserErased` deletes the row. Both writes take the per-seller advisory lock. Poison records go to `identity.events.payment-status.dlq`. |
@@ -231,6 +232,20 @@ A try that will be repeated changes nothing and sends no message. Money that set
 goes back as money that fits no order, and the undo names the first of it (`late_money`, its payment and transfer), whichever of the money and
 the cancel comes first. The payment stays `CANCELLED` with nothing refunded, and `GetPayment` lists the refund through the undo.
 
+Money that fits no order is also told to its payer with `UnmatchedMoneyChanged`, written in the transaction of the change. It names
+the buyer who started the payment, its method, the amount, the reason and, when the money was for one order, the order.
+
+| Change | `state` | `version` |
+|---|---|---|
+| the money and its transfer are stored | `ON_THE_WAY` | 1 |
+| the transfer failed for good | `STUCK` | + 1 |
+| sent again, or the provider is paying it | `ON_THE_WAY` | + 1 |
+| the provider confirmed it, or staff recorded it by hand | `PAID`, `PAID_BY_HAND` | + 1 |
+
+A try that will be repeated changes no version. Nothing is written for money of an unknown payment, for the transfer of an undo, or for
+the oldest `ORDER_CANCELLED` money of a payment, which its cancel tells. The age is `unmatched_money.created_at`, written with
+`clock_timestamp()` under the lock of the payment, so it follows the order of the commits.
+
 Recording a payment by hand needs a note and the reference of the bank transfer (1 to 64 characters). Staff with `refund.view` read the
 reference; it is in no event, log line or audit entry (the audit entry has `has_bank_reference`). The gauge
 `payment.unmatched_refunds_failed` counts `FAILED` transfers that no undo points to; those of an undo read `STUCK`.
@@ -282,7 +297,7 @@ The service never migrates at startup.
 | `payment_outbox_events` | outbox rows in the SDK shape (`seq`, `topic`, `traceparent`) | settle + relayer |
 | `payment_attempts`, `payment_attempt_items` | one try to pay and the payments it covers; `next_check_at` is NULL once the provider is not asked any more | `StartPayment`, `GetPaymentAttempt`, sweep |
 | `provider_receipts` | received money, primary key `(provider, provider_txn_id)`, `RECEIVED` until it is applied, then `DONE`. `payment_transactions.settled_provider*` names the receipt that paid an order | callbacks, sweep |
-| `unmatched_money` | received money that settled no order, with its reason | callbacks, sweep |
+| `unmatched_money` | received money that settled no order, with its reason | callbacks, sweep, `UnmatchedMoneyChanged` |
 | `reconciliation_items`, `reconciliation_runs` | differences of the nightly comparison with first and last sighting, and the successful runs | nightly job, `server reconcile` |
 | `provider_refunds` | money that goes back through the provider: `REQUESTED`, `SENT`, `SUCCEEDED`, `FAILED`, the tries and the decision of a member of the staff | undos, receipts, sweep, staff RPCs |
 | `mock_provider_payments`, `mock_provider_refunds` | what was paid and refunded at the mock provider; written by the mock adapter only | mock adapter |
