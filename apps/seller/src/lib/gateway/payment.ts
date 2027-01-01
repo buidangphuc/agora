@@ -51,6 +51,7 @@ export interface ViewWalletBalance {
   balance: number;
   withdrawable: number;
   held: number;
+  heldForRulings: number;
 }
 
 /** `throwOnError` surfaces a failed call instead of returning zeros. */
@@ -64,10 +65,11 @@ export async function getWalletBalance(
       balance: Number(res.balance),
       withdrawable: Number(res.withdrawable),
       held: Number(res.held),
+      heldForRulings: Number(res.heldForRulings),
     };
   } catch (err) {
     if (opts.throwOnError) throw err;
-    return { balance: 0, withdrawable: 0, held: 0 };
+    return { balance: 0, withdrawable: 0, held: 0, heldForRulings: 0 };
   }
 }
 

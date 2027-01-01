@@ -10,10 +10,10 @@ Needs the commit of `dispute-contract`. Lanes 1, 2 and 3 run side by side and be
 
 ## 2. Seller
 
-- [ ] 2.1 Red: `wallet/page.test.tsx` `names the part that waits for a ruled cash`, the sentence, and no line for 0; `lib/gateway/payment.test.ts` with `heldForRulings`; `actions.test.ts` with the text of `FUNDS_ON_HOLD` (component, unit, axe)
-- [ ] 2.2 Page, gateway view, text
-- [ ] 2.3 `SellerReturns.test.tsx` `keeps the report of the cash during a dispute`, `says that the money of the order is held only when the answer does` and `shows a dispute without the words of the buyer`, which also reads the sources of the app for a call about disputes. All three are green at once: nothing in the view changes. See each red once by planting the fault (component, source)
-- [ ] 2.4 `FEATURES.yaml`, README of the app; `npm run check`
+- [x] 2.1 Red: `wallet/page.test.tsx` `names the part that waits for a ruled cash`, the sentence, and no line for 0; `lib/gateway/payment.test.ts` with `heldForRulings`; `actions.test.ts` with the text of `FUNDS_ON_HOLD` (component, unit, axe)
+- [x] 2.2 Page, gateway view, text
+- [x] 2.3 `SellerReturns.test.tsx` `keeps the report of the cash during a dispute`, `says that the money of the order is held only when the answer does` and `shows a dispute without the words of the buyer`, which also reads the sources of the app for a call about disputes. All three are green at once: nothing in the view changes. See each red once by planting the fault (component, source)
+- [x] 2.4 `FEATURES.yaml`, README of the app; `npm run check`
 
 ## 3. Admin
 

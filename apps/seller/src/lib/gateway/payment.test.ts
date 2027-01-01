@@ -20,6 +20,7 @@ vi.mock("./session.js", () => ({
 function stubPayment(rpcs: Record<string, ReturnType<typeof vi.fn>>) {
   const payment = {
     getOrderSettlement: vi.fn(),
+    getWalletBalance: vi.fn(),
     listPayoutHistory: vi.fn(),
     requestPayout: vi.fn(),
     ...rpcs,
