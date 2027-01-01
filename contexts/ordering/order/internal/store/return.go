@@ -306,8 +306,6 @@ func (r *PostgresReturnRepository) CreateReturnCapped(ctx context.Context, ret O
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	// The order row lock serialises every capped create of this order, so the claim
-	// is planned on every return committed before it.
 	var o Order
 	if err := scanOrder(tx.QueryRow(ctx, `SELECT `+orderColumns+` FROM orders WHERE id = $1 FOR UPDATE`, ret.OrderID), &o); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -647,7 +645,6 @@ func (r *PostgresReturnRepository) RuleReturn(ctx context.Context, id string) (O
 	return ret, true, nil
 }
 
-// RefundDecision is the input of the one function that writes the undo of a claim. Claim is as it was before.
 type RefundDecision struct {
 	Order Order
 	Claim OrderReturn

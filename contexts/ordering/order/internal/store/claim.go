@@ -27,13 +27,11 @@ var (
 	ErrRequestKeyTaken     = errors.New("the request key stands for another claim")
 )
 
-// UnitsTaken names the first line of a claim that asks for more units than are free.
 type UnitsTaken struct {
 	ItemID string
 	Left   int32
 }
 
-// Unwrap makes every UnitsTaken match ErrReturnUnitsTaken.
 func (e *UnitsTaken) Unwrap() error { return ErrReturnUnitsTaken }
 
 func (e *UnitsTaken) Error() string {
@@ -106,7 +104,6 @@ func (a ClaimAsk) CheckRequest() error {
 	return nil
 }
 
-// AskOfClaim is the request that a claim stands for.
 func AskOfClaim(r OrderReturn) ClaimAsk {
 	ask := ClaimAsk{Kind: r.Kind, Reason: r.ReasonCode, Note: r.Reason, Lines: r.Lines, Key: r.RequestKey}
 	if r.Kind != orderv1.ReturnKind_RETURN_KIND_GOODS {
@@ -125,7 +122,6 @@ func (a ClaimAsk) asks(r OrderReturn) bool {
 	return !slices.ContainsFunc(a.Lines, func(line ClaimLine) bool { return !slices.Contains(r.Lines, line) })
 }
 
-// Repeated answers the claim of the order that the request key of ask already made.
 func (in UndoInput) Repeated(ask ClaimAsk) (OrderReturn, bool, error) {
 	if ask.Key == "" {
 		return OrderReturn{}, false, nil
@@ -177,7 +173,6 @@ func (in UndoInput) undone() []int64 {
 	return units
 }
 
-// Free gives, per line, the units that no undo and no other open claim than except has.
 func (in UndoInput) Free(except string) []int32 {
 	free := make([]int32, len(in.Order.Items))
 	for i, item := range in.Order.Items {
@@ -209,7 +204,6 @@ func worthOfUnits(item OrderItem, from, units int64) int64 {
 	return undocalc.Share(item.GoodsValue, from+units, quantity) - undocalc.Share(item.GoodsValue, from, quantity)
 }
 
-// ClaimLimit is the most that money without goods can ask for.
 func (in UndoInput) ClaimLimit() int64 {
 	reserved, _ := in.reserved("", nil, false)
 	return max(0, in.Order.GoodsPaid-in.Order.UndoneGoods-reserved)
@@ -293,7 +287,6 @@ func PlanClaim(in UndoInput, ask ClaimAsk, now time.Time) (OrderReturn, error) {
 	return claim, nil
 }
 
-// PlanRuling gives the award of a ruling on a rejected claim, or refuses the ruling.
 func PlanRuling(in UndoInput, claim OrderReturn) (ClaimAward, error) {
 	award := FullAward(in, claim, orderv1.UndoActor_UNDO_ACTOR_DISPUTE)
 	if claim.Kind == orderv1.ReturnKind_RETURN_KIND_GOODS && len(award.Lines) == 0 {
@@ -312,7 +305,6 @@ func PlanRuling(in UndoInput, claim OrderReturn) (ClaimAward, error) {
 	return award, nil
 }
 
-// CanRequestReturn tells whether a claim of at least one kind would be accepted.
 func CanRequestReturn(in UndoInput, now time.Time) bool {
 	if CheckReturnable(in.Order, now) != nil || in.Order.ReturnsClosedAt != nil {
 		return false

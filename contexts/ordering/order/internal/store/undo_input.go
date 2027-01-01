@@ -126,7 +126,6 @@ func (in UndoInput) Claim(id string) *OrderReturn {
 	return nil
 }
 
-// reserved is what the other open claims hold. The goods of returns are the share of their units after those of the ask.
 func (in UndoInput) reserved(except string, ask []int64, largestRejected bool) (goods, shipping int64) {
 	undone, open := in.undone(), in.openUnits(except)
 	for i, item := range in.Order.Items {
@@ -165,7 +164,6 @@ func (in UndoInput) awardUnits(award *ClaimAward) []int64 {
 	return in.unitsOf(lines)
 }
 
-// held is what stands beside the ask, whether or not it binds it.
 func (in UndoInput) held(ask UndoAsk) (goods, shipping int64) {
 	switch {
 	case ask.Goodwill != nil:
