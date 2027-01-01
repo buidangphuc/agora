@@ -1,0 +1,125 @@
+package store_test
+
+import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"slices"
+	"testing"
+
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
+)
+
+const insertAwardRow = `INSERT INTO disputes (id, order_id, claimant_id, defendant_id, reason, status, return_id, ruling, awarded_value, award_limit)
+	VALUES ($1, 'o-1', 'buyer-1', 'seller-1', 'x', $2, $3, $4, $5, $6)`
+
+// Scenario: Dispute escalation: The database refuses a dispute that no ruling could fit
+func TestTheDatabaseRefusesADisputeWithoutAReturnOrAboveItsLimit(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+	for _, c := range []struct {
+		name          string
+		returnID      string
+		ruling        int
+		awarded       int64
+		limit         int64
+		wantViolation string
+	}{
+		{"no return", "", 0, 0, 10, "disputes_return_check"},
+		{"above the limit", "r-1", 1, 11, 10, "disputes_award_check"},
+		{"below zero", "r-1", 1, -1, 10, "disputes_award_check"},
+		{"award without a ruling for the buyer", "r-1", 2, 1, 10, "disputes_award_check"},
+	} {
+		_, err := pool.Exec(ctx, insertAwardRow, c.name, "RESOLVED", c.returnID, c.ruling, c.awarded, c.limit)
+		if got := violated(err); got != c.wantViolation {
+			t.Errorf("%s: constraint = %q (%v), want %s", c.name, got, err, c.wantViolation)
+		}
+	}
+	if _, err := pool.Exec(ctx, insertAwardRow, "whole", "RESOLVED", "r-1", 1, 10, 10); err != nil {
+		t.Errorf("an award of the whole limit: %v", err)
+	}
+	_, err := pool.Exec(ctx, `INSERT INTO disputes (id, order_id, claimant_id, defendant_id, reason, return_id)
+		VALUES ('d-nolimit', 'o-1', 'buyer-1', 'seller-1', 'x', 'r-2')`)
+	if err == nil {
+		t.Error("a row without award_limit was stored")
+	}
+}
+
+// Scenario: Dispute escalation: The migration leaves no dispute that nobody can rule on
+func TestTheMigrationRemovesDisputesWithoutAHold(t *testing.T) {
+	source := testkit.UnitMigrations(t)
+	before := filepath.Join(t.TempDir(), "engagement")
+	if err := os.Mkdir(before, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"0001_init.up.sql", "0001_init.down.sql"} {
+		if err := os.WriteFile(filepath.Join(before, name), readSQL(t, source, name), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	pool := openPool(t, testkit.MigratedFrom(t, before).Owner)
+	ctx := context.Background()
+	if _, err := pool.Exec(ctx, `INSERT INTO disputes (id, order_id, claimant_id, defendant_id, reason, status, return_id, ruling) VALUES
+		('open', 'o', 'b', 's', 'x', 'OPEN', 'r-1', 0),
+		('investigating', 'o', 'b', 's', 'x', 'INVESTIGATING', 'r-2', 0),
+		('closed-no-return', 'o', 'b', 's', 'x', 'RESOLVED', '', 1),
+		('closed', 'o', 'b', 's', 'x', 'RESOLVED', 'r-3', 1),
+		('rejected', 'o', 'b', 's', 'x', 'REJECTED', 'r-4', 0)`); err != nil {
+		t.Fatal(err)
+	}
+	run := func(name string) {
+		t.Helper()
+		if _, err := pool.Exec(ctx, string(readSQL(t, source, name))); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+	}
+	run("0002_dispute_awards.up.sql")
+	if got := disputeAwards(t, pool); !slices.Equal(got, []string{"closed:0:0:1", "rejected:0:0:1"}) {
+		t.Fatalf("rows after up = %v", got)
+	}
+	run("0002_dispute_awards.down.sql")
+	if _, err := pool.Exec(ctx, `INSERT INTO disputes (id, order_id, claimant_id, defendant_id, reason) VALUES ('after-down', 'o', 'b', 's', 'x')`); err != nil {
+		t.Fatalf("insert after down: %v", err)
+	}
+	run("0002_dispute_awards.up.sql")
+}
+
+func readSQL(t *testing.T, dir, name string) []byte {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join(dir, name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
+}
+
+func disputeAwards(t *testing.T, pool *pgxpool.Pool) []string {
+	t.Helper()
+	rows, err := pool.Query(context.Background(),
+		`SELECT id || ':' || awarded_value || ':' || award_limit || ':' || version FROM disputes ORDER BY id`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var s string
+		if err := rows.Scan(&s); err != nil {
+			t.Fatal(err)
+		}
+		out = append(out, s)
+	}
+	return out
+}
+
+func violated(err error) string {
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) {
+		return pgErr.ConstraintName
+	}
+	return ""
+}
