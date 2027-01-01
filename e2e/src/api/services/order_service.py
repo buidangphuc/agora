@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import uuid
 from typing import Any
 
 from src.api.services.base_service import BaseService
@@ -40,7 +41,14 @@ class OrderService(BaseService):
     ) -> dict[str, Any]:
         return self.post(
             ep.ORDER_RETURN_CREATE,
-            {"orderId": order_id, "reason": reason, "refundAmount": refund_amount},
+            {
+                "orderId": order_id,
+                "reason": reason,
+                "kind": "RETURN_KIND_REFUND_ONLY",
+                "reasonCode": "RETURN_REASON_DAMAGED",
+                "refundAmount": refund_amount,
+                "requestKey": uuid.uuid4().hex,
+            },
         )
 
     def get_return_request(self, return_id: str) -> dict[str, Any]:

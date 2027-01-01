@@ -27,9 +27,9 @@ def _wait_balance(oic, shop: str, reached) -> int:  # noqa: F811
     return got
 
 
-def _buy(oic, name: str, shop: str, amount: int | None) -> dict:  # noqa: F811
+def _buy(oic, name: str, shop: str, amount: int | None, quantity: int = 1) -> dict:  # noqa: F811
     buyer = oic.actors[name]
-    s.add_to_cart(oic, buyer, shop, 1)
+    s.add_to_cart(oic, buyer, shop, quantity)
     if amount is None:
         plain = s.ok(s.post(oic, buyer, s.ORDER, "PreviewCheckout", {}))
         amount = xu.number(plain, "totalAmount")
@@ -72,6 +72,16 @@ def then_paid(oic, shop: str) -> None:  # noqa: F811
 )
 def when_mixed(oic, name: str, shop: str, amount: int) -> None:  # noqa: F811
     order = _buy(oic, name, shop, amount)
+    s.put_in_status(oic, order["id"], oic.actors[name], oic.actors[shop], s.PAID)
+
+
+@when(
+    parsers.parse(
+        '"{name}" buys {quantity:d} units of the item of "{shop}" with {amount:d} xu and pays the rest online'
+    )
+)
+def when_mixed_units(oic, name: str, quantity: int, shop: str, amount: int) -> None:  # noqa: F811
+    order = _buy(oic, name, shop, amount, quantity)
     s.put_in_status(oic, order["id"], oic.actors[name], oic.actors[shop], s.PAID)
 
 
