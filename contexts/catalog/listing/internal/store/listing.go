@@ -186,8 +186,6 @@ type ListingRepository interface {
 	// ReservationStates reads the named reservations, ordered by id. Unknown ids
 	// are omitted.
 	ReservationStates(ctx context.Context, ids []string) ([]ReservationState, error)
-	// ReturnStock adds units of committed reservations back to the stock, once per
-	// key, for all items or none.
 	ReturnStock(ctx context.Context, key string, items []ReturnedUnits) error
 	// ReleaseReservation releases a reservation by id: if it is active or
 	// committed it moves to released and the quantity STORED on the reservation
