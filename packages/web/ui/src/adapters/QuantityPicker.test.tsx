@@ -181,4 +181,37 @@ describe("QuantityPicker", () => {
     expect(input).toHaveValue("2");
     expect(onChange.mock.calls).toEqual([[2]]);
   });
+
+  it("reports an emptied field and leaves it empty", async () => {
+    const user = setupUser();
+    const onChange = vi.fn();
+    const onClear = vi.fn();
+    function Harness() {
+      const [v, setV] = useState<number | null>(null);
+      return (
+        <QuantityPicker
+          value={v}
+          min={0}
+          max={3}
+          onChange={(next) => {
+            onChange(next);
+            setV(next);
+          }}
+          onClear={() => {
+            onClear();
+            setV(null);
+          }}
+        />
+      );
+    }
+    render(<Harness />);
+    const input = screen.getByRole("spinbutton");
+    await user.type(input, "2");
+    await user.clear(input);
+    await user.tab();
+    expect(input).toHaveValue("");
+    expect(input).not.toHaveAttribute("aria-valuenow");
+    expect(onChange.mock.calls).toEqual([[2]]);
+    expect(onClear).toHaveBeenCalledTimes(1);
+  });
 });
