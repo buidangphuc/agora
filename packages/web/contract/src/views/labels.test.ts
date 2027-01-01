@@ -27,6 +27,7 @@ import {
   NotificationCode,
   NotificationParams,
 } from "../generated/platform/notification/v1/notification_pb";
+import { ProviderRefundError } from "../generated/platform/payment/v1/payment_pb";
 import {
   AdCampaignStatus,
   CampaignStatus,
@@ -151,6 +152,7 @@ const ENUMS: Record<Exclude<LabelSet, UnionSet>, EnumType> = {
   notificationTitle: proto3.getEnumType(NotificationCode),
   notificationBody: proto3.getEnumType(NotificationCode),
   quickReply: proto3.getEnumType(QuickReply),
+  providerRefundError: proto3.getEnumType(ProviderRefundError),
   planAnalytics: proto3.getEnumType(PlanAnalytics),
 };
 
@@ -199,6 +201,19 @@ describe("label tables", () => {
     expect(labelOf("disputeStatus", "OPEN", "en")).toBe("Open");
     expect(vi.unknown).toBe("Không xác định");
     expect(en.unknown).toBe("Unknown");
+  });
+
+  it("say why a transfer failed", () => {
+    expect(
+      ["NO_ANSWER", "NO_PROVIDER", "REFUSED", "UNSPECIFIED"].map((code) =>
+        labelOf("providerRefundError", code),
+      ),
+    ).toEqual([
+      "cổng thanh toán không trả lời",
+      "cổng thanh toán không còn được cấu hình",
+      "cổng thanh toán từ chối",
+      "chưa rõ lý do",
+    ]);
   });
 
   it("read a code in any case", () => {
