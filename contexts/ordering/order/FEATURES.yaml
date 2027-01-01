@@ -18207,6 +18207,38 @@ features:
         - "contexts/ordering/order/internal/store/dispute_hold_contract_test.go::TestHoldContract_Postgres"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: order.dispute-right-a-lost-dispute-that-held-all-goods-gives-seven-more-days
+    title: "Dispute right: A lost dispute that held all goods gives seven more days"
+    persona: buyer
+    priority: P1
+    summary: "Dispute right: A lost dispute that held all goods gives seven more days (capability dispute-holds)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Dispute right: A lost dispute that held all goods gives seven more days"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/dispute_hold_pg_test.go::TestALostDisputeThatHeldAllGoodsGivesSevenMoreDays"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-right-two-lost-disputes-do-not-prolong-each-other
+    title: "Dispute right: Two lost disputes do not prolong each other"
+    persona: buyer
+    priority: P1
+    summary: "Dispute right: Two lost disputes do not prolong each other (capability dispute-holds)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Dispute right: Two lost disputes do not prolong each other"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/dispute_hold_contract_test.go::TestHoldContract_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: order.dispute-right-a-rejection-that-cannot-be-disputed-names-no-date
     title: "Dispute right: A rejection that cannot be disputed names no date"
     persona: buyer

@@ -59,7 +59,7 @@
 
 ### Requirement: A rejection and a report can each be disputed once
 
-One function SHALL say whether the buyer can dispute a return. The offer in `ListOrderUndos` and the check of `OpenDisputeHold` SHALL both use it. It SHALL say no while a confirmed hold is open, for a released and for a cancelled order, and when a dispute about the present rejection or the present report of paid cash already ended by a ruling or by a rejection of the dispute. Else it SHALL say yes for a rejection on a SHIPPED order, or on a COMPLETED one for 7 days and while the return window is open; for owed cash from 3 days after the approval, and after a rejected dispute again from 3 days after its end; and for reported cash for 7 days. For a return without an undo it SHALL say yes only when the limit of `OpenDisputeHold` is at least 1. When a claim without goods held all the goods of the order and ends without a refund, the 7 days of a rejection SHALL count from that end. When staff closed a hold without a dispute, the time that it took SHALL be added, until the state of the return changes. When that hold held all the goods, each other rejected return that it blocked SHALL have 7 days from the close. When the seller reported the cash after the last try and staff reject the dispute, the buyer SHALL have 7 days from then to dispute the report. An unconfirmed hold SHALL NOT take the right away: DISPUTE SHALL be offered again 1 minute after the last try, and the call SHALL be accepted at once.
+One function SHALL say whether the buyer can dispute a return. The offer in `ListOrderUndos` and the check of `OpenDisputeHold` SHALL both use it. It SHALL say no while a confirmed hold is open, for a released and for a cancelled order, and when a dispute about the present rejection or the present report of paid cash already ended by a ruling or by a rejection of the dispute. Else it SHALL say yes for a rejection on a SHIPPED order, or on a COMPLETED one for 7 days and while the return window is open; for owed cash from 3 days after the approval, and after a rejected dispute again from 3 days after its end; and for reported cash for 7 days. For a return without an undo it SHALL say yes only when the limit of `OpenDisputeHold` is at least 1. When a claim without goods held all the goods of the order and ends without a refund, the 7 days of a rejection SHALL count from that end. When staff closed a hold without a dispute, the time that it took SHALL be added, until the state of the return changes. When that hold held all the goods, each other rejected return that it blocked SHALL have 7 days from the close. When a dispute about a rejected return ends without a refund, by a ruling for the seller or by a rejection of the dispute, and its hold, confirmed or not, held all the goods, each other rejected return that it blocked SHALL likewise have 7 days from that end; the return of that dispute SHALL get none, and no longer time SHALL be cut. When the seller reported the cash after the last try and staff reject the dispute, the buyer SHALL have 7 days from then to dispute the report. An unconfirmed hold SHALL NOT take the right away: DISPUTE SHALL be offered again 1 minute after the last try, and the call SHALL be accepted at once.
 
 #### Scenario: Dispute right: Every state has its answer
 
@@ -79,6 +79,19 @@ One function SHALL say whether the buyer can dispute a return. The offer in `Lis
 
 - **WHEN** staff close a hold without a dispute that held all the goods of the order, and in another case one that held a part
 - **THEN** the other rejected return has 7 days from the close in the first case, and its time stays as it was in the second
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/dispute_hold_contract_test.go` `TestHoldContract_Postgres`
+
+#### Scenario: Dispute right: A lost dispute that held all goods gives seven more days
+
+- **GIVEN** a completed order with its window over and two rejected returns, each for everything, and a confirmed dispute about one of them
+- **WHEN** that dispute ends for the seller, or staff reject it, 16 days after the rejections
+- **THEN** DISPUTE is offered for the other return for 7 days from that end and not after, and the order is released with the first run after them
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/dispute_hold_pg_test.go` `TestALostDisputeThatHeldAllGoodsGivesSevenMoreDays`
+
+#### Scenario: Dispute right: Two lost disputes do not prolong each other
+
+- **WHEN** the disputes about two rejected returns, each for everything, are lost one after the other
+- **THEN** the second loss gives the first return no time, and neither can be disputed again
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/dispute_hold_contract_test.go` `TestHoldContract_Postgres`
 
 #### Scenario: Dispute right: A rejection that cannot be disputed names no date

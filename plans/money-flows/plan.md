@@ -640,6 +640,7 @@ Settled by the owner on 2027-01-01 for M7:
 - The fee of a seller plan may be taken from money that is held for a ruling.
 - The seller gets no notice when the buyer confirms cash that a ruling ordered. He sees it in the wallet.
 - While the buyer's own claim for money without goods holds all the goods, he cannot dispute a rejected return. When that claim ends without a refund, he has 7 more days for the dispute, and the seller's money of the order is held until then.
+- The same when the buyer loses a dispute that held all the goods (2027-01-02): his other rejected return gets 7 more days to be disputed.
 
 D1, D3, D4 and D9 were shown to the owner in short form in the logistics session on 2026-12-31 ("theo bên họ hết"). Later that day the owner said to build. D2 and D3 touch people outside: legal should confirm D2, and D3 needs a line in the terms for sellers before a launch.
 

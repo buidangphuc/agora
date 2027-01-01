@@ -54,6 +54,5 @@ Not run, and why: e2e runs on `dev` after the merge. Section 6 of the design of 
 
 - M6 is merged to `main` first. `payment` has migration 0012 here and in M8: whoever merges second renumbers.
 - `notification` and `payment` go out before `order`, and `order` before `engagement` and the apps. The whole step is one release.
-- After a dispute about one rejected claim is lost, another rejected return of the order that waited for it gets no more time. The owner was asked.
 - A ruling that waits sits in `engagement.events.order.dlq` for 7 days. `DisputeTooOld` fires before they end and the runbook says what to do; there is no automatic retry and no staff action that sends a ruling again.
 - A cash debt whose undo was corrected to no cash has no tool for staff. The nightly rule reports it.
