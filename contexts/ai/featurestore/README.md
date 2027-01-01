@@ -9,7 +9,7 @@ compose sets it to `redis://redis:6379/2`); when it is empty the feature store i
 ## Contract
 
 **Inputs** (read-only, `FEATURESTORE_INPUT_DIR`, written by `analytics`): `tracking_events_resolved.parquet`
-(`tracking_events` columns plus `user_key`), `engagement_facts.parquet`, `order_facts.parquet` (with `buyer_id`). Optional: `listing_sellers.parquet` (`listing_id`,
+(`tracking_events` columns plus `user_key`), `engagement_facts.parquet`, `order_facts.parquet` (with `buyer_id`; `ordered_at` is read as NULL when the export lacks it). Optional: `listing_sellers.parquet` (`listing_id`,
 `seller_id`, `updated_at`, `category_id`, `price`; the table of `ListingChanged` snapshots). Without it the attribute views
 are empty and the job warns (and fails parity if the previous run had rows for them); with it but without `category_id` or `price` the job exits 2 naming the column.
 
@@ -17,7 +17,7 @@ are empty and the job warns (and fails parity if the previous run had rows for t
 
 | View | Entity | Features |
 | --- | --- | --- |
-| `user_activity@v3` | `user_key` | `views_7d`, `clicks_7d`, `add_to_cart_7d`, `favorites_current`, `follows_current`, `paid_orders_30d` |
+| `user_activity@v4` | `user_key` | `views_7d`, `clicks_7d`, `add_to_cart_7d`, `favorites_current`, `follows_current`, `paid_orders_30d` |
 | `item_popularity@v3` | `listing_id` | `views_7d`, `clicks_7d`, `add_to_cart_7d`, `favorites_current`, `review_count`, `avg_rating`, `ctr_7d` (hidden reviews are excluded from `review_count` and `avg_rating`) |
 | `item_attributes@v1` | `listing_id` | `seller_id`, `category_id` (strings), `price` (int, minor units); null when unknown |
 | `item_attributes@v2` | `listing_id` | `seller_id`, `category_id`, `price` as v1, plus `status` (string, the `ListingStatus` enum name such as `LISTING_STATUS_PUBLISHED`); null when unknown |
@@ -32,15 +32,16 @@ absent the job still succeeds, `status` is null for every listing and a warning 
 Feature types are `int`, `float` and `string`.
 
 `paid_orders_30d` is the number of distinct paid orders (`order_facts.status = 'PAID'`) whose `buyer_id` is the user,
-with `occurred_at` in `(AS_OF - 30d, AS_OF]`. Order lines without a `buyer_id` (rows ingested before the column
+with `occurred_at` in `(AS_OF - 30d, AS_OF]`. A completed cash order is a paid order from its completion. Order lines without a `buyer_id` (rows ingested before the column
 existed) count for nobody. Refunds and cancellations do not lower it: the job reads only the `PAID` rows of `order_facts`,
 because a `CANCELLED` or `REFUNDED` row carries the time of the sale and would leak into an earlier `AS_OF`. The job exits 2 if
 `order_facts.parquet` has no `buyer_id` column (upgrade `analytics` first, wait one export cycle).
 
 **Consent.** Every per-user view and dataset counts an event only with personalisation consent: `consent_personalization`
 true, `consent_version > 0`, and after the user's latest event with `consent_personalization` false. A missing value or column
-counts as refused. `user_activity@v3` applies the same boundary to favourites, follows and paid orders, and ignores favourites
-and follows older than 13 months. A user without a consented event has no row in any of them. The `item_*` views are
+counts as refused. `user_activity@v4` applies the same boundary to favourites, follows and paid orders, and ignores favourites
+and follows older than 13 months. A cash order is judged against the latest refusal by `ordered_at`, the time it was
+placed (`occurred_at` when the column is NULL or missing from the export). A user without a consented event has no row in any of them. The `item_*` views are
 per-listing totals without a user key and are not filtered by consent.
 
 **One version per name.** A replaced definition is deleted with its SQL and its lock entry, so no reader can keep an old one.

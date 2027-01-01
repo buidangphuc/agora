@@ -107,6 +107,6 @@ featurestore registry holds, and every per-user one SHALL apply this rule. Per-l
 - **VERIFIED BY**: `contexts/ai/recsys/tests/test_config.py` `test_default_paths_name_registered_sources_and_users_need_consent`
 
 #### Scenario: Cash sales: A cash order placed while refusing stays out
-- **WHEN** a buyer refuses personalisation, places a cash order, agrees again and then confirms the receipt
+- **WHEN** a buyer places a cash order, sends an event that refuses personalisation after it, agrees again and then confirms the receipt
 - **THEN** `paid_orders_30d` of that buyer does not count the order, and a cash order placed after the new consent counts
 - **VERIFIED BY**: `contexts/ai/featurestore/tests/test_consent_filter.py` `test_a_cash_order_placed_while_refusing_is_left_out`
