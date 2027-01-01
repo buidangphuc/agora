@@ -23,6 +23,7 @@ import { ParcelDirection } from "@fe-platform/contract/platform/logistics/v1/log
 import {
   OrderStatus,
   type ReturnDecision,
+  type ReturnRejectReason,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
@@ -131,8 +132,13 @@ export async function getTracking(orderId: string): Promise<TrackingResult> {
 export async function decideReturn(
   returnId: string,
   decision: ReturnDecision,
+  rejectReason?: ReturnRejectReason,
 ): Promise<ViewOrderReturn> {
-  const res = await gateway().order.decideReturn({ returnId, decision });
+  const res = await gateway().order.decideReturn({
+    returnId,
+    decision,
+    rejectReason,
+  });
   if (!res.returnRequest) throw new Error("decide return failed");
   return mapReturn(res.returnRequest);
 }
@@ -143,16 +149,4 @@ export async function reportCashPaid(
   const res = await gateway().order.reportCashPaid({ returnId });
   if (!res.returnRequest) throw new Error("report cash paid failed");
   return mapReturn(res.returnRequest);
-}
-
-/** The order's returns, newest first (buyer, seller or admin of the order). */
-export async function listOrderReturns(
-  orderId: string,
-): Promise<ViewOrderReturn[]> {
-  try {
-    const res = await gateway().order.listOrderReturns({ orderId });
-    return res.returns.map(mapReturn);
-  } catch {
-    return [];
-  }
 }

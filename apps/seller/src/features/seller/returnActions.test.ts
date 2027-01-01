@@ -4,15 +4,19 @@ import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { decideReturn, reportCashPaid } from "@/lib/gateway/orders";
+import { quoteReturn } from "@/lib/gateway/undos";
 import {
   ReturnDecision,
   ReturnKind,
+  ReturnRejectReason,
   ReturnStatus,
+  UndoChannel,
   UndoMoneyState,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 
 import {
   approveReturnAction,
+  quoteUndoAction,
   refundReturnAction,
   rejectReturnAction,
   reportCashPaidAction,
@@ -23,6 +27,7 @@ vi.mock("@/lib/gateway/orders", () => ({
   decideReturn: vi.fn(),
   reportCashPaid: vi.fn(),
 }));
+vi.mock("@/lib/gateway/undos", () => ({ quoteReturn: vi.fn() }));
 // A payment refund call must never be reachable from these actions.
 vi.mock("@/lib/gateway/payment", () => ({ requestPayout: vi.fn() }));
 vi.mock("@/lib/gateway/listings", () => ({}));
@@ -63,7 +68,6 @@ beforeEach(() => vi.clearAllMocks());
 describe("seller return actions", () => {
   it.each([
     ["approve", approveReturnAction, ReturnDecision.APPROVE],
-    ["reject", rejectReturnAction, ReturnDecision.REJECT],
     ["refund", refundReturnAction, ReturnDecision.REFUND_NOW],
   ] as const)(
     "%s calls decideReturn only, then revalidates",
@@ -76,6 +80,33 @@ describe("seller return actions", () => {
       expect(revalidatePath).toHaveBeenCalledWith("/seller/orders/o1");
     },
   );
+
+  it("sends the reason of a rejection", async () => {
+    vi.mocked(decideReturn).mockResolvedValue(view);
+    const res = await rejectReturnAction(
+      "r1",
+      "o1",
+      ReturnRejectReason.GOODS_USED,
+    );
+    expect(res.ok).toBe(true);
+    expect(decideReturn).toHaveBeenCalledTimes(1);
+    expect(decideReturn).toHaveBeenCalledWith(
+      "r1",
+      ReturnDecision.REJECT,
+      ReturnRejectReason.GOODS_USED,
+    );
+    expect(revalidatePath).toHaveBeenCalledWith("/seller/orders/o1");
+  });
+
+  it("does not send a rejection without a reason", async () => {
+    const res = await rejectReturnAction(
+      "r1",
+      "o1",
+      ReturnRejectReason.UNSPECIFIED,
+    );
+    expect(res.ok).toBe(false);
+    expect(decideReturn).not.toHaveBeenCalled();
+  });
 
   it("reports the cash through its own call, then revalidates", async () => {
     vi.mocked(reportCashPaid).mockResolvedValue(view);
@@ -125,5 +156,50 @@ describe("seller return actions", () => {
       refusal(reason, Code.FailedPrecondition),
     );
     expect(await refundReturnAction("r1", "o1")).toEqual({ ok: false, error });
+  });
+});
+
+describe("quote of a claim", () => {
+  const ask = { orderId: "o1", returnId: "r1" };
+  const quote = {
+    asked: 10,
+    money: 9,
+    xu: 1,
+    goods: 10,
+    shipping: 0,
+    channel: UndoChannel.PROVIDER,
+    goodsLeft: 10,
+    shippingLeft: 0,
+    platformVoucher: 0,
+  };
+
+  it("answers the quote and changes nothing", async () => {
+    vi.mocked(quoteReturn).mockResolvedValue(quote);
+    expect(await quoteUndoAction(ask)).toEqual({ status: "ok", quote });
+    expect(quoteReturn).toHaveBeenCalledWith("o1", "r1");
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it.each([Code.FailedPrecondition, Code.InvalidArgument])(
+    "a refusal with a reason says its text: %s",
+    async (code) => {
+      vi.mocked(quoteReturn).mockRejectedValue(
+        refusal("RETURN_STATUS_NOT_ALLOWED", code),
+      );
+      expect(await quoteUndoAction(ask)).toEqual({
+        status: "refused",
+        error:
+          "Yêu cầu trả hàng đã đổi trạng thái, không thể thực hiện thao tác này.",
+      });
+    },
+  );
+
+  it.each([
+    new Error("boom"),
+    new ConnectError("no reason", Code.FailedPrecondition),
+    refusal("RETURN_STATUS_NOT_ALLOWED", Code.Unavailable),
+  ])("any other failure is unavailable: %s", async (err) => {
+    vi.mocked(quoteReturn).mockRejectedValue(err);
+    expect(await quoteUndoAction(ask)).toEqual({ status: "unavailable" });
   });
 });

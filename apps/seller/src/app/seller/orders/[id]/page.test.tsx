@@ -1,14 +1,25 @@
 import { formatPrice } from "@/components/ui/format";
-import { getTracking, listOrderReturns } from "@/lib/gateway/orders";
+import { getTracking } from "@/lib/gateway/orders";
 import { getOrderSettlement } from "@/lib/gateway/payment";
 import { getPrincipal } from "@/lib/gateway/session";
+import { listOrderUndos } from "@/lib/gateway/undos";
 import {
+  CancelReason,
   OrderStatus,
-  ReturnKind,
-  ReturnStatus,
+  ReturnReason,
+  ReturnRejectReason,
   OrderStatus as Status,
-  UndoMoneyState,
+  UndoAction,
+  UndoActor,
+  UndoBearer,
+  UndoChannel,
+  UndoKind,
+  UndoStage,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
+import {
+  UndoBookingState,
+  UndoRefusal,
+} from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { render, screen } from "@testing-library/react";
 import { notFound } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -24,10 +35,9 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/gateway/session", () => ({ getPrincipal: vi.fn() }));
 vi.mock("@/lib/gateway/orders", () => ({
   getTracking: vi.fn(),
-  listOrderReturns: vi.fn(),
 }));
+vi.mock("@/lib/gateway/undos", () => ({ listOrderUndos: vi.fn() }));
 vi.mock("@/lib/gateway/payment", () => ({
-  getPayment: vi.fn(),
   getOrderSettlement: vi.fn(),
 }));
 vi.mock("./data", async () => {
@@ -184,6 +194,45 @@ describe("Order page settlement card", () => {
   });
 });
 
+const NO_UNDOS = {
+  status: "ok" as const,
+  undos: [],
+  canRequestReturn: false,
+  canCancel: false,
+};
+
+const claim = {
+  key: "r1",
+  undoId: "",
+  returnId: "r1",
+  orderId: "o1234567-aaaa",
+  kind: UndoKind.RETURN,
+  stage: UndoStage.REFUND_SCHEDULED,
+  channel: UndoChannel.SELLER_CASH,
+  borneBy: UndoBearer.SELLER,
+  actor: UndoActor.UNSPECIFIED,
+  openedAt: "",
+  stageAt: "",
+  deadlineAt: "",
+  asked: 200000,
+  money: 200000,
+  xu: 0,
+  estimated: true,
+  partsUnknown: false,
+  xuReturned: false,
+  paidByHand: false,
+  cancelReason: CancelReason.UNSPECIFIED,
+  returnReason: ReturnReason.DEFECTIVE,
+  rejectReason: ReturnRejectReason.UNSPECIFIED,
+  returnNote: "",
+  staffNote: "",
+  platformVoucher: 0,
+  sellerNet: 0,
+  bookingState: UndoBookingState.UNSPECIFIED,
+  refusal: UndoRefusal.UNSPECIFIED,
+  actions: [UndoAction.REFUND_NOW, UndoAction.REJECT],
+};
+
 describe("Order page returns tab", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -192,36 +241,42 @@ describe("Order page returns tab", () => {
       scopes: [],
     } as never);
     vi.mocked(getTracking).mockResolvedValue({ status: "waiting" });
-  });
-
-  it("offers to refund an approved COD return", async () => {
     vi.mocked(loadSellerOrder).mockResolvedValue(
       shippedOrder({ status: Status.COMPLETED, paidAt: "" }) as never,
     );
-    vi.mocked(listOrderReturns).mockResolvedValue([
-      {
-        id: "r1",
-        orderId: "o1234567-aaaa",
-        reason: "hỏng",
-        kind: ReturnKind.GOODS as const,
-        refundAmount: 200000,
-        status: ReturnStatus.APPROVED,
-        statusText: "Đã duyệt",
-        canEscalate: false,
-        autoRefundAt: "",
-        cashPart: 0,
-        xuPart: 0,
-        voucherPart: 0,
-        valuedAt: "",
-        moneyState: UndoMoneyState.UNSPECIFIED,
-      },
-    ]);
+  });
+
+  it("lists the undos of the order with one read", async () => {
+    vi.mocked(listOrderUndos).mockResolvedValue({
+      ...NO_UNDOS,
+      undos: [claim],
+    });
     await renderPage("returns");
+    expect(listOrderUndos).toHaveBeenCalledTimes(1);
+    expect(listOrderUndos).toHaveBeenCalledWith("o1234567-aaaa");
     expect(
       screen.getByRole("button", { name: "Hoàn tiền" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Từ chối" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Đã trả" })).toBeNull();
+  });
+
+  it("a failed read of the undos offers nothing", async () => {
+    vi.mocked(listOrderUndos).mockResolvedValue({ status: "unavailable" });
+    await renderPage("returns");
+    expect(
+      screen.getByText("Chưa tải được phần hoàn và trả."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Thử lại" })).toHaveAttribute(
+      "href",
+      "/seller/orders/o1234567-aaaa?tab=returns",
+    );
+    expect(screen.queryByText(/Chưa có yêu cầu/)).toBeNull();
+    for (const name of ["Duyệt", "Từ chối", "Hoàn tiền", "Đã trả"]) {
+      expect(screen.queryByRole("button", { name })).toBeNull();
+    }
+    expect(screen.getByText("1 Lê Lợi")).toBeInTheDocument();
+    expect(screen.getByText("TRK1")).toBeInTheDocument();
   });
 });
 
@@ -233,7 +288,7 @@ describe("Order page parcel", () => {
       scopes: [],
     } as never);
     vi.mocked(getTracking).mockResolvedValue({ status: "waiting" });
-    vi.mocked(listOrderReturns).mockResolvedValue([]);
+    vi.mocked(listOrderUndos).mockResolvedValue(NO_UNDOS);
   });
 
   it("reads the parcel only in its tab", async () => {

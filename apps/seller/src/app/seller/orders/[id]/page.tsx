@@ -8,14 +8,17 @@ import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
 import { SellerReturns } from "@/features/seller/SellerReturns";
 import { ShipOrderButton } from "@/features/seller/ShipOrderButton";
 import { isShippable } from "@/features/seller/domain/orderStatus";
-import { getTracking, listOrderReturns } from "@/lib/gateway/orders";
-import { getOrderSettlement, getPayment } from "@/lib/gateway/payment";
+import { getTracking } from "@/lib/gateway/orders";
+import { getOrderSettlement } from "@/lib/gateway/payment";
 import { getPrincipal } from "@/lib/gateway/session";
+import { type UndoList, listOrderUndos } from "@/lib/gateway/undos";
 import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 
 import { isOwnedBy, loadSellerOrder } from "./data";
 
 export const dynamic = "force-dynamic";
+
+const UNREAD: UndoList = { status: "unavailable" };
 
 /** Profile > Advanced Profile on real order data. */
 export default async function SellerOrderDetailPage(props: {
@@ -42,18 +45,11 @@ export default async function SellerOrderDetailPage(props: {
     searchParams.tab === "shipment" || searchParams.tab === "returns"
       ? searchParams.tab
       : "items";
-  // Returns come from the order service, the refund each one got from the
-  // payment; both through the gateway. An unreadable payment is passed as null.
-  const [tracking, [returns, payment]] = await Promise.all([
+  const [tracking, undos] = await Promise.all([
     tab === "shipment" && order.trackingNumber !== ""
       ? getTracking(order.id)
       : null,
-    tab === "returns"
-      ? Promise.all([
-          listOrderReturns(order.id),
-          getPayment(undefined, order.id),
-        ])
-      : ([[], null] as [[], null]),
+    tab === "returns" ? listOrderUndos(order.id) : UNREAD,
   ]);
   const { settlement, failed } = await settlementRead;
   const base = `/seller/orders/${order.id}`;
@@ -94,9 +90,8 @@ export default async function SellerOrderDetailPage(props: {
         returnsPanel={
           <SellerReturns
             orderId={order.id}
-            paidOnline={order.paidAt !== ""}
-            returns={returns}
-            payment={payment}
+            method={order.paymentMethod}
+            list={undos}
           />
         }
       />

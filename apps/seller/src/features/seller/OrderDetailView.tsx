@@ -134,7 +134,7 @@ function ItemsPanel({ order }: { order: ViewOrder }) {
             ? [
                 {
                   key: "directRefund",
-                  label: "Đã hoàn thiện chí",
+                  label: "Đã chấp nhận hoàn thiện chí",
                   children: (
                     <PriceTag price={order.directRefundedAmount} size="sm" />
                   ),
@@ -212,7 +212,7 @@ export function OrderDetailView({
   tracking?: TrackingResult | null;
   tab: "items" | "shipment" | "returns";
   tabHref: (tab: string) => string;
-  /** The returns tab body (server-composed: returns and payment are fetched by the page). */
+  /** The returns tab body (server-composed: the undos are read by the page). */
   returnsPanel?: React.ReactNode;
 }) {
   const cancelled = isCancelled(order.status);
@@ -307,7 +307,7 @@ export function OrderDetailView({
         {order.paidAt && order.directRefundedAmount ? (
           <Alert
             type="warning"
-            description={`Bạn hoặc Agora đã hoàn ${formatPrice(order.directRefundedAmount)} cho đơn này. Kiểm tra trước khi gửi hàng.`}
+            description={`Bạn hoặc Agora đã chấp nhận hoàn ${formatPrice(order.directRefundedAmount)} cho đơn này. Kiểm tra trước khi gửi hàng.`}
           />
         ) : null}
         {cancelled ? (

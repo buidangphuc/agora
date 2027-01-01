@@ -71,7 +71,7 @@ When the undos of an order cannot be read, each app SHALL say "Chưa tải đư�
 
 - **WHEN** `ListOrderUndos` fails with unavailable, a timeout and permission denied on the order page of each app
 - **THEN** the message is shown, "Chưa có yêu cầu" and every button of an undo are missing, and items, address and tracking are shown
-- **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/orders/[id]/page.test.tsx` `a failed read of the undos offers nothing`, `apps/seller/src/app/seller/orders/[id]/page.test.tsx` `a failed read of the undos offers nothing`, `apps/admin/src/app/admin/orders/[orderId]/page.test.tsx` `a failed read of the undos offers nothing`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/orders/[id]/page.test.tsx` `a failed read of the undos offers nothing`, `apps/seller/src/app/seller/orders/[id]/page.test.tsx` `a failed read of the undos offers nothing`, `apps/seller/src/lib/gateway/undos.test.ts` `a failed read with code %s is unavailable, not an empty list`, `apps/admin/src/app/admin/orders/[orderId]/page.test.tsx` `a failed read of the undos offers nothing`
 
 ### Requirement: A return is offered when the server allows it
 

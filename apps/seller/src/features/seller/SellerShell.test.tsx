@@ -164,3 +164,39 @@ describe("seller-kyc-ui: Nav lists the verification page", () => {
     ).toHaveAttribute("aria-current", "page");
   });
 });
+
+describe("seller inbox in the menu", () => {
+  const inbox = () => screen.getByRole("link", { name: /^Thông báo/ });
+
+  it("follows the orders and shows the unread count", () => {
+    render(<SellerSidebar shop={shop} unread={2} />);
+    const links = within(screen.getByRole("navigation")).getAllByRole("link");
+    const orders = links.findIndex((a) => a.textContent === "Quản lý đơn hàng");
+    expect(links[orders + 1]).toBe(inbox());
+    expect(inbox()).toHaveAttribute("href", "/seller/notifications");
+    expect(inbox()).toHaveAccessibleName("Thông báo 2 chưa đọc");
+  });
+
+  it.each([
+    [0, "Thông báo"],
+    [null, "Thông báo"],
+    [99, "Thông báo 99 chưa đọc"],
+    [100, "Thông báo 99+ chưa đọc"],
+  ])("with %s unread the link reads %s", (unread, name) => {
+    render(<SellerSidebar shop={shop} unread={unread} />);
+    expect(inbox()).toHaveAccessibleName(name);
+  });
+
+  it("shows the count in the drawer and on a collapsed sidebar", () => {
+    render(<SellerSidebar shop={shop} unread={3} />);
+    fireEvent.click(screen.getByRole("button", { name: "Thu gọn thanh bên" }));
+    expect(inbox()).toHaveTextContent("3");
+    render(<SellerNavDrawer shop={shop} unread={3} />);
+    fireEvent.click(screen.getByRole("button", { name: "Mở menu người bán" }));
+    expect(
+      within(screen.getByRole("dialog")).getByRole("link", {
+        name: "Thông báo 3 chưa đọc",
+      }),
+    ).toBeInTheDocument();
+  });
+});
