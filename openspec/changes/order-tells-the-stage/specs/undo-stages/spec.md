@@ -36,7 +36,7 @@
 
 ### Requirement: The parties and staff read one list per order
 
-`OrderService.ListOrderUndos` SHALL answer the buyer, the seller and a user with `return.view` or `refund.view` every claim of the order with its refund and every cancel and goodwill refund without a claim, newest first, each with its stage, deadline, money and xu. For a claim that is not decided the money and the xu SHALL be what the refund would give now, marked as estimated. For an order that was never paid the money SHALL be what came late, else 0. The list SHALL come from one snapshot, and a failure of any read SHALL fail the call. A claim whose refund cannot be calculated SHALL stay in the list, marked and without an amount, with only the actions that need no calculation. The buyer SHALL NOT get the bearer, the voucher part, the net of the seller or a note of staff, and the seller no booking state, no refusal and no note of staff.
+`OrderService.ListOrderUndos` SHALL answer the buyer, the seller and a user with `return.view` or `refund.view` every claim of the order with its refund and every cancel and goodwill refund without a claim, newest first, each with its stage, deadline, money and xu. For a claim that is not decided the money and the xu SHALL be what the refund would give now, marked as estimated. For an order that was never paid the money SHALL be what came late, else 0. The list SHALL come from one snapshot, and a failure of any read SHALL fail the call. A claim whose refund cannot be calculated SHALL stay in the list, marked and without an amount, with only the actions that need no calculation. The buyer SHALL NOT get the bearer, the voucher part, the net of the seller or a note of staff, and the seller no booking state, no refusal and no note of staff. The note that staff get SHALL be the reason of the close of a cash, and without one the note of the goodwill refund.
 
 #### Scenario: Undo list: Online and cash orders read the same
 
@@ -50,6 +50,13 @@
 - **WHEN** the buyer, the seller, a member with `return.view`, one with `refund.view` and a member of staff who is also the seller list an order with every kind of undo
 - **THEN** each gets exactly the fields of the table of the design, the note of the buyer does not reach the member with `refund.view` alone, and no note of staff reaches a party
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/undo_list_test.go` `TestEachReaderGetsTheOwnFields`
+
+#### Scenario: Undo list: Staff read why a cash claim was closed
+
+- **GIVEN** a goodwill refund in cash, with its note, whose cash staff closed with a reason
+- **WHEN** a member with `refund.view` lists the order
+- **THEN** the note of staff is the reason of the close
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/undo_list_test.go` `TestStaffReadWhyACashClaimWasClosed`
 
 #### Scenario: Undo list: Nobody else reads it
 

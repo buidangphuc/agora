@@ -15090,6 +15090,24 @@ features:
         - "contexts/ordering/order/internal/rpc/undo_list_test.go::TestEachReaderGetsTheOwnFields"
     notes: "order-tells-the-stage (undo-stages): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: order.undo-list-staff-read-why-a-cash-claim-was-closed
+    title: "Undo list: Staff read why a cash claim was closed"
+    persona: buyer
+    priority: P1
+    summary: "Undo list: Staff read why a cash claim was closed (change order-tells-the-stage)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "Given a goodwill refund in cash, with its note, whose cash staff closed with a reason"
+      - "When a member with `refund.view` lists the order"
+      - "Then the note of staff is the reason of the close"
+    tags: [order, undo]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/rpc/undo_list_test.go::TestStaffReadWhyACashClaimWasClosed"
+    notes: "order-tells-the-stage (undo-stages): VERIFIED BY the tests above; no e2e scenario."
+
   - id: order.undo-list-nobody-else-reads-it
     title: "Undo list: Nobody else reads it"
     persona: buyer

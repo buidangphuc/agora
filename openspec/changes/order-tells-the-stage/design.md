@@ -175,7 +175,7 @@ One function `undoFor(reader, row)` fills the message:
 | `borne_by`, `platform_voucher`, `seller_net` | - | yes | yes |
 | `actor`, `booking_state`, `refusal`, `staff_note` | - | - | yes |
 
-`staff_note` is `order_undos.note` of a goodwill refund or `cash_close_note`. Neither goes to a party, as today.
+`staff_note` is `cash_close_note` when staff closed the cash, else `order_undos.note` of a goodwill refund. Neither goes to a party, as today.
 A person who is a party and holds a staff permission gets the fields of staff and the actions of both.
 
 ## Actions (`O/store/undo_actions.go`, new)
