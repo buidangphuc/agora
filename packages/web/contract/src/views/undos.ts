@@ -96,6 +96,10 @@ const SENTENCES = {
   staff: "undoStageStaff",
 } as const;
 
+export function isKnownStage(stage: UndoStage): boolean {
+  return stage !== UndoStage.UNSPECIFIED && UndoStage[stage] !== undefined;
+}
+
 export function undoBadge(
   stage: UndoStage,
   language: Language = DEFAULT_LANGUAGE,

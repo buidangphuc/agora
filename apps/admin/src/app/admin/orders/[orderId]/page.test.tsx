@@ -242,7 +242,7 @@ describe("the page of one order", () => {
         stage,
         asked: 30000,
         borneBy: UndoBearer.AGORA,
-        actions: i === 0 ? [...staffActions, UndoAction.REQUEST_RETURN] : [],
+        actions: i === 1 ? [...staffActions, UndoAction.REQUEST_RETURN] : [],
       }),
     );
     vi.mocked(listOrderUndos).mockResolvedValue({ status: "ok", undos });

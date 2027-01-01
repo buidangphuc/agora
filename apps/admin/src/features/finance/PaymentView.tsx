@@ -1,3 +1,4 @@
+import { formatMoney } from "@/features/finance/domain/amounts";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
 import { Link } from "@fe-platform/ui/adapters/Link";
@@ -23,7 +24,7 @@ const columns: TableColumn<PaymentRefundRow>[] = [
     align: "right",
     render: (r) => (
       <span className="whitespace-nowrap tabular-nums">
-        {formatPrice(r.amount)}
+        {formatMoney(r.amount)}
       </span>
     ),
   },
@@ -151,7 +152,7 @@ export function PaymentView({
             {
               key: "refunded",
               label: "Đã ghi hoàn",
-              children: formatPrice(payment.refundedAmount),
+              children: formatMoney(payment.refundedAmount),
             },
             {
               key: "refundedXu",

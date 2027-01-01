@@ -134,7 +134,9 @@ describe("ReturnQueueView", () => {
       for (const fact of undoFacts(undo, "staff")) {
         expect(within(found).getByText(fact)).toBeInTheDocument();
       }
-      expect(buttons(`stage${stage}-`)).toEqual(["Duyệt"]);
+      expect(buttons(`stage${stage}-`)).toEqual(
+        stage === UndoStage.UNSPECIFIED ? [] : ["Duyệt"],
+      );
     }
     expect(await violations(container)).toEqual([]);
     rerender(queue(rows, false));

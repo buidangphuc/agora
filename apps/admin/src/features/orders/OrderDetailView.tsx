@@ -1,3 +1,4 @@
+import { formatMoney } from "@/features/finance/domain/amounts";
 import type { ViewOrder } from "@fe-platform/contract/views/orders";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
@@ -137,7 +138,7 @@ export function OrderDetailView({
             {
               key: "refunded",
               label: "Đã chấp nhận hoàn thiện chí",
-              children: formatPrice(order.directRefundedAmount ?? 0),
+              children: formatMoney(order.directRefundedAmount ?? 0),
             },
             {
               key: "address",

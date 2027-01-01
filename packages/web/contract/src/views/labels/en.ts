@@ -559,7 +559,7 @@ export const en: Labels = {
     OF_AMOUNT: " of {amount}",
     XU_BACK: " {xu} will come back to your xu account.",
     SHIP_BY: " Ship by: {deadline}.",
-    RETURN_UNTIL: " You can return it until {date}.",
+    RETURN_UNTIL: " You can return it until {deadline}.",
     REFUND_BACK: " You will get back {parts}.",
     PARTS_BOTH: "{money} and {xu}",
     CHARGE_MAYBE_PAID:

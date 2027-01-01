@@ -501,7 +501,7 @@ Notices:
 | 116 | Đơn hàng đã bị hủy | Đơn {orderId}: {cancelReason} Mọi khoản của đơn đã được chấp nhận hoàn trước đó. |
 | 117 | Tiền hoàn đã được chuyển khoản | Đơn {orderId}: Agora đã chuyển khoản {amount} cho bạn. |
 
-More phrases: `{shipBy}` " Hạn gửi hàng: {deadline}.", `{returnUntil}` " Có thể trả hàng đến hết {date}.", `{refundBack}` " Bạn sẽ được hoàn {parts}." or nothing. `{undoReason}` is `undoKind` GOODWILL in lower case, or `returnReason`. `{cancelReason}` is the full sentence of `BUYER_CANCEL_TEXT` or `SELLER_CANCEL_TEXT` (`V/cancelReasons.ts` of L3), chosen by the reader of the code.
+More phrases: `{shipBy}` " Hạn gửi hàng: {deadline}.", `{returnUntil}` " Có thể trả hàng đến {deadline}.", `{refundBack}` " Bạn sẽ được hoàn {parts}." or nothing. `{undoReason}` is `undoKind` GOODWILL in lower case, or `returnReason`. `{cancelReason}` is the full sentence of `BUYER_CANCEL_TEXT` or `SELLER_CANCEL_TEXT` (`V/cancelReasons.ts` of L3), chosen by the reader of the code.
 102 says "Nếu chưa gửi hàng", because staff may also cancel an order that hangs on the road.
 
 English texts say the same and use the same placeholders.

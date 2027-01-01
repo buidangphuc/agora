@@ -7,6 +7,7 @@ import {
 import type { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { labelOf } from "@fe-platform/contract/views/labels";
 import { formatMoney } from "@fe-platform/contract/views/money";
+import { isKnownStage } from "@fe-platform/contract/views/undos";
 import { useAsyncAction } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
@@ -126,6 +127,7 @@ export function UndoSection({
     allDisputes.some((d) => d.returnId === undo.returnId && isOpenDispute(d));
 
   const buttonsOf = (undo: ViewUndo) => {
+    if (!isKnownStage(undo.stage)) return null;
     const confirm = undo.actions.includes(UndoAction.CONFIRM_CASH);
     const dispute =
       undo.actions.includes(UndoAction.DISPUTE) && !disputed(undo);

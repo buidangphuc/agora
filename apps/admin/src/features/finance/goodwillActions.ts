@@ -35,7 +35,8 @@ const PERM = "Bạn không có quyền thực hiện thao tác này.";
 const INVALID = "Dữ liệu không hợp lệ; chưa hoàn tiền.";
 const ACCEPTED = "Đã chấp nhận hoàn tiền.";
 const PAID_BY_AGORA = "Agora bù cho người bán số tiền này.";
-const BOOKED_LATER = "Khoản hoàn hiện ở đây khi hệ thống thanh toán ghi nhận.";
+const BOOKED_LATER =
+  "Khoản hoàn hiện ở trang thanh toán khi hệ thống thanh toán ghi nhận.";
 
 function acceptedText(
   seesReturns: boolean,

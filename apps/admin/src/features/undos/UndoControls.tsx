@@ -1,6 +1,6 @@
 import { UndoAction } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { labelOf } from "@fe-platform/contract/views/labels";
-import type { ViewUndo } from "@fe-platform/contract/views/undos";
+import { type ViewUndo, isKnownStage } from "@fe-platform/contract/views/undos";
 
 import { CloseCashControl } from "@/features/orders/CloseCashControl";
 
@@ -23,6 +23,7 @@ const OFFERED = [
 ];
 
 export function offeredActions(undo: ViewUndo, rights: UndoRights) {
+  if (!isKnownStage(undo.stage)) return [];
   return OFFERED.filter(
     (action) =>
       undo.actions.includes(action) &&

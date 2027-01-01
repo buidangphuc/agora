@@ -127,7 +127,7 @@ describe("Direct refund on the seller order", () => {
     });
 
     expect(screen.getByRole("status")).toHaveTextContent(
-      `Bạn hoặc Agora đã chấp nhận hoàn 200.000đ cho đơn này. Kiểm tra trước khi gửi hàng.`,
+      "Bạn hoặc Agora đã chấp nhận hoàn 200.000đ cho đơn này. Kiểm tra trước khi gửi hàng.",
     );
     const label = screen.getByText("Đã chấp nhận hoàn thiện chí");
     expect(dong(label.parentElement?.textContent)).toBe(200000);

@@ -60,7 +60,9 @@ export function RefundConfirmDialog({
     setResult(null);
     void run(() =>
       quoteUndoAction({ orderId, returnId }).catch(
-        (): QuoteResult => ({ status: "unavailable" }),
+        (): QuoteResult => ({
+          status: "unavailable",
+        }),
       ),
     ).then((ran) => {
       if (ran.ok) setResult(ran.value);
@@ -95,6 +97,7 @@ export function RefundConfirmDialog({
       }
     >
       <div className="space-y-2 text-sm text-text-secondary" aria-live="polite">
+        {result === null && <p>Đang tính số tiền hoàn…</p>}
         {result?.status === "ok" &&
           quoteLines(result.quote).map((line) => <p key={line}>{line}</p>)}
         {result?.status === "refused" && <p>{result.error}</p>}

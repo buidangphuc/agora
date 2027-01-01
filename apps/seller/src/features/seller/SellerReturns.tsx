@@ -9,6 +9,7 @@ import {
 import type { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { labelOf } from "@fe-platform/contract/views/labels";
 import { formatMoney } from "@fe-platform/contract/views/money";
+import { isKnownStage } from "@fe-platform/contract/views/undos";
 import type { ViewUndo } from "@fe-platform/contract/views/undos";
 import { useAsyncAction } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
@@ -48,10 +49,6 @@ const ACTS = [
 ] as const;
 
 type Asking = { action: UndoAction; undo: ViewUndo };
-
-function known(stage: UndoStage): boolean {
-  return stage !== UndoStage.UNSPECIFIED && UndoStage[stage] !== undefined;
-}
 
 export function SellerReturns({
   orderId,
@@ -114,7 +111,7 @@ export function SellerReturns({
         <Empty description="Chưa có yêu cầu trả hàng hay hoàn tiền" />
       ) : (
         list.undos.map((undo) => {
-          const acts = known(undo.stage)
+          const acts = isKnownStage(undo.stage)
             ? ACTS.filter((a) => undo.actions.includes(a.action))
             : [];
           return (

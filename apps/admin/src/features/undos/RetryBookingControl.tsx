@@ -22,7 +22,8 @@ export function RetryBookingControl({
       confirmLabel="Xác nhận ghi sổ lại"
       onConfirm={async () => {
         const res = await retryUndoBookingAction(undoId);
-        if (!res.ok) toast.error(res.error);
+        if (res.ok) toast.success(res.data.message);
+        else toast.error(res.error);
         return res;
       }}
     />

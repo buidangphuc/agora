@@ -1,3 +1,4 @@
+import { formatMoney } from "@/features/seller/domain/amounts";
 import React from "react";
 
 import { formatPrice } from "@/components/ui/format";
@@ -307,7 +308,7 @@ export function OrderDetailView({
         {order.paidAt && order.directRefundedAmount ? (
           <Alert
             type="warning"
-            description={`Bạn hoặc Agora đã chấp nhận hoàn ${formatPrice(order.directRefundedAmount)} cho đơn này. Kiểm tra trước khi gửi hàng.`}
+            description={`Bạn hoặc Agora đã chấp nhận hoàn ${formatMoney(order.directRefundedAmount)} cho đơn này. Kiểm tra trước khi gửi hàng.`}
           />
         ) : null}
         {cancelled ? (

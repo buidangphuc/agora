@@ -544,7 +544,7 @@ export const vi: Labels = {
     OF_AMOUNT: " {amount}",
     XU_BACK: " {xu} sẽ về tài khoản xu của bạn.",
     SHIP_BY: " Hạn gửi hàng: {deadline}.",
-    RETURN_UNTIL: " Có thể trả hàng đến hết {date}.",
+    RETURN_UNTIL: " Có thể trả hàng đến {deadline}.",
     REFUND_BACK: " Bạn sẽ được hoàn {parts}.",
     PARTS_BOTH: "{money} và {xu}",
     CHARGE_MAYBE_PAID:
