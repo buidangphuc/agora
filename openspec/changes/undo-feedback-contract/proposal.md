@@ -9,7 +9,7 @@ initiative: money-flows
 
 - `UndoStage`: where a refund, a return or a cancel is, as an enum of `order.proto`, with only the stages that can be reached today.
 - `ListOrderUndos`, `QuoteUndo` and `ListUndoWork` with their messages, `UndoAction` and `UndoQueue`. They answer `UNIMPLEMENTED` until `order-tells-the-stage`.
-- `UndoDecided`, `ReturnChanged` and `UndoProgressed` carry the stage, its deadline, whether the person who acted is the buyer or the seller, and whether the account of either was erased.
+- `UndoDecided`, `ReturnChanged` and `UndoProgressed` carry the stage, its deadline, whether the person who acted is the buyer or the seller, and whether the account of either was erased. `UndoDecided` also says whether this undo closes the goods of the order.
 - `ReturnRejectReason`: why a return was refused.
 - `NotificationType` MONEY, `NotificationAudience`, the notification codes 100 to 118 and four parameters.
 - One table of words for each reader and stage in `packages/web/contract`, one formatter for money and xu, and one mapper of a notice for both inboxes. A stage or a code without a text does not compile.
@@ -21,8 +21,8 @@ initiative: money-flows
 - `notification-contract`: the type, the readers, the codes and the parameters of the notices about money.
 
 ### Modified Capabilities
-- `typed-app-values`: two blocks that L3 adds, written when it is in `main` (design, "Functions in `packages/web/contract`").
-- `undo-contract`: the stage, the three reads, the reason of a rejection, the new fields of the three events.
+- `typed-app-values`: the notice of a cancel by a parcel promises and does not claim, and the reason of a cancel names no money.
+- `undo-contract`: the stage, the three reads, the reason of a rejection, the new fields of the three events, the flag for the goods.
 
 ## Impact
 
@@ -57,4 +57,4 @@ personal data: ids of orders, undos, buyers and sellers, as today. `OrderUndo.re
 
 ## Rollout and rollback
 
-First of the step, in one release with the others. It is cut from `main` after logistics step L3 is merged, because L3 changes the same messages and label tables. Nothing reads it before the other changes. A fault is fixed forward; there is no production and no real data.
+First of the step, in one release with the others. It stands on `main` with the logistics steps L3, L5 and L6. Nothing reads it before the other changes. A fault is fixed forward; there is no production and no real data.

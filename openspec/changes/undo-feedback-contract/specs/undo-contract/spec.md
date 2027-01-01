@@ -48,11 +48,11 @@
 
 ### Requirement: The events of an undo carry its stage
 
-`UndoDecided`, `ReturnChanged` and `UndoProgressed` SHALL carry the stage, the time that the stage names whether the person who acted is the buyer or the seller of the order, and whether the account of either was erased. `UndoProgressed` SHALL also carry the stage before, a version that rises with every change of stage, the channel and the actor; `UndoDecided` and `UndoProgressed` the payment method of the order; `ReturnChanged` of an approval the money and the xu as the refund would be then. None of the three SHALL carry the id of the person who acted, or typed text.
+`UndoDecided`, `ReturnChanged` and `UndoProgressed` SHALL carry the stage, the time that the stage names, whether the person who acted is the buyer or the seller of the order, and whether the account of either was erased. `UndoProgressed` SHALL also carry the stage before, a version that rises with every change of stage, the channel and the actor; `UndoDecided` and `UndoProgressed` the payment method of the order; `ReturnChanged` of an approval the money and the xu as the refund would be then. None of the three SHALL carry the id of the person who acted, or typed text.
 
 #### Scenario: Stage contract: The new fields have fixed names and numbers
 
-- **WHEN** the descriptor test reads the fields 32 to 38 of `UndoDecided`, 14 to 22 of `ReturnChanged` and 11 to 21 of `UndoProgressed`
+- **WHEN** the descriptor test reads the fields 32 to 39 of `UndoDecided`, 14 to 22 of `ReturnChanged` and 11 to 21 of `UndoProgressed`
 - **THEN** each has the name, number and type of the design, and no earlier field changed
 - **VERIFIED BY**: `contracts/platform/order/v1/undo_stage_contract_test.go` `TestTheEventsCarryTheStage`
 
@@ -61,6 +61,16 @@
 - **WHEN** the descriptor test walks the string fields of the three events
 - **THEN** each is an id of an undo, a return, an order, a buyer or a seller, or the currency of `UndoDecided`, and none is an actor, a note or a text
 - **VERIFIED BY**: `contracts/platform/order/v1/undo_stage_contract_test.go` `TestTheEventsNameNoActorAndNoText`
+
+### Requirement: An undo says whether it closes the goods
+
+`UndoDecided.closes_goods` SHALL be true for the undo after which no goods of the order count as sold, when they still did before it, and false for every other. Its comment SHALL say that at most one undo of an order has it, and that `all_goods_undone` does not tell this.
+
+#### Scenario: Stage contract: The flag for the goods is a field of its own
+
+- **WHEN** the descriptor test reads field 39 of `UndoDecided` and the comments of the fields 26 and 39
+- **THEN** it is a bool with the name `closes_goods`, its comment says "at most one undo of an order", and field 26 is not changed
+- **VERIFIED BY**: `contracts/platform/order/v1/undo_stage_contract_test.go` `TestAnUndoSaysWhetherItClosesTheGoods`
 
 ## MODIFIED Requirements
 

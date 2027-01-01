@@ -1,34 +1,33 @@
 ## Context
 
-Numbers were read in this worktree at `c4e763052` and on `feat/order-follows-parcel` at `41d7459c6` (L3). Task 1.1 compares them again. `O` = `contexts/ordering/order/internal`, `A` = `apps/admin/src`, `N` = `contexts/messaging/notification/internal`, `P` = `contexts/payment/payment/internal`, `V` = `packages/web/contract/src/views`.
+Numbers, lines and rules were compared with `main` at `8a8abd10d` on 2027-01-01. It holds the steps L3, L5 and L6 of logistics and the payment part of this step; no open branch takes a number of this design. `O` = `contexts/ordering/order/internal`, `A` = `apps/admin/src`, `N` = `contexts/messaging/notification/internal`, `P` = `contexts/payment/payment/internal`, `V` = `packages/web/contract/src/views`.
 
 This file holds what more than one change of the step needs: the changes and their owners, the contract, the table of stages, the table of notices and all words. The other designs only point here.
 
 ## The changes of the step
 
-| # | Change | Lanes | Needs | Before L3 is merged? |
+| # | Change | Lanes | Needs | State |
 |---|---|---|---|---|
-| 1 | `undo-feedback-contract` | contract and words | L3 | No. L3 changes `order.proto`, `notification.proto` and the label tables. It can be prepared on a branch from `feat/order-follows-parcel` once its lanes P and W are in there |
-| 2 | `order-tells-the-stage` | order and gateway | 1 | No. The pure functions (`store/stage.go`, `store/undo_input.go`, `store/undo_actions.go`) touch no file of L3 and can be written earlier on the branch of 1 |
-| 3 | `notices-of-money` | notification | 1 | No. L3 lane N rewrites `N/events/order.go` |
-| 4 | `payment-plain-answers` | payment | nothing | **Yes.** L3 does not touch `payment.proto` or the code of `payment`. Three shared lists get other lines on both sides |
-| 5 | `feedback-in-apps` | buyer, seller, admin, e2e: four lanes | 1; its e2e lane also 2, 3 | No. L3 owns the order pages and the e2e order helpers |
-| 6 | `feedback-removals` | one lane | 2 to 5 | No |
+| 1 | `undo-feedback-contract` | contract and words | nothing | can start |
+| 2 | `order-tells-the-stage` | order, gateway and one condition of `analytics` | 1 | after 1 |
+| 3 | `notices-of-money` | notification | 1 | after 1 |
+| 4 | `payment-plain-answers` | payment | nothing | **merged** and archived |
+| 5 | `feedback-in-apps` | buyer, seller, admin, e2e: four lanes | 1; its e2e lane also 2, 3 | after 1 |
+| 6 | `feedback-removals` | one lane | 2, 3 and 5 | last |
 
-2, 3 and 4 run side by side, and the three app lanes of 5 can start with them, because they are tested against the contract. Two files have two owners one after the other: `A/features/finance/PaymentView.tsx` and `A/lib/gateway/payments.ts` belong to payment first and to the admin lane after 4 is merged. The e2e lane of 5 and then 6 come last.
+2 and 3 run side by side, and the three app lanes of 5 can start with them, because they are tested against the contract. `A/features/finance/PaymentView.tsx` and `A/lib/gateway/payments.ts` belong to the admin lane, now that 4 is merged. The e2e lane of 5 and then 6 come last.
 
 ### Who owns which files
 
-| Lane | Owns | Of these L3 also changes |
+| Lane | Owns | Of these L3 changed (read them as they are on `main`) |
 |---|---|---|
-| contract and words | `contracts/platform/{order,notification}/v1`, `contracts/README.md`, for this one commit `N/store/notice_code_pg_test.go` (it counts the parameters), `V/**` except `payment.ts`, `packages/web/ui/src/adapters/UndoCard.tsx` | `order.proto`, `notification.proto`, three descriptor tests, `notice_code_pg_test.go`, `V/{orders,notifications,parcels,cancelReasons}.ts`, `V/labels/**`, their tests |
-| order and gateway | `contexts/ordering/**`, `edge/gateway/**`, `docs/runbooks/{alerts,reconciliation}.md` | almost every file of `O/store`, `O/order`, `O/rpc`, `O/app/app.go`; `edge/{policy,write_once,order_staff_policy}*.go`; both runbooks |
-| notification | `contexts/messaging/**` | `N/events/{order,events,export_test}.go`, `N/app/app.go`, README, FEATURES |
-| payment | `contexts/payment/**`, `payment.proto`, the rows `payment/*` of `refusal-reasons.json`, `V/payment.ts`, the payout and refund files of `apps/admin`, the payment refusals of buyer and seller, one label set in `V/labels` | none of the code; `refusal-reasons.json`, `V/labels/**`, `apps/buyer/src/features/order/refusals.ts` and `contracts/FEATURES.yaml` get other lines |
-| buyer | `apps/buyer/**` except the two refusal rows of payment | order page, `OrderDetailView`, `OrderList`, `domain/{lifecycle,orderDetail}.ts`, `lib/gateway/{orders,notification}.ts` |
-| seller | `apps/seller/**` except the payout refusals | `OrderDetailView`, order page, `lib/gateway/orders.ts` |
-| admin | `apps/admin/**` except the payout and refund files, the row `order/UNDO_NOT_REPEATABLE` of `refusal-reasons.json` | `OrderDetailView`, `OrderControls`, `orderRules.ts`, `lib/gateway/orders.ts` |
-| e2e | `e2e/**`, `tools/seed/**` | `order_work_support.py`, `prm_rma_support.py`, the order pages |
+| contract and words | `contracts/platform/{order,notification}/v1`, `contracts/README.md`, for this one commit `N/store/notice_code_pg_test.go` (it counts the parameters), `V/**` except `payment.ts`, `packages/web/ui/src/adapters/UndoCard.tsx` | `order.proto`, `notification.proto`, the descriptor tests, `notice_code_pg_test.go`, `V/{orders,notifications,parcels,cancelReasons}.ts`, `V/labels/**`, their tests |
+| order and gateway | `contexts/ordering/**`, `edge/gateway/**`, `contexts/analytics/analytics/**` (one condition, its tests and its `FEATURES.yaml`), `docs/runbooks/{alerts,reconciliation}.md` | almost every file of `O/store`, `O/order`, `O/rpc`, `O/app/app.go`; `edge/{policy,write_once,order_staff_policy}*.go`; both runbooks |
+| notification | `contexts/messaging/**` | `N/events/{order,events,export_test}.go`, new `N/events/parcel.go` with a consumer of `logistics.events`, `N/app/app.go`, README, FEATURES |
+| buyer | `apps/buyer/**` | order page, **pay page** (`checkout/pay/[id]`, it shows `buyerCancelNote` too), `OrderDetailView`, `OrderList`, `OrderTimeline*`, `domain/{lifecycle,orderDetail}.ts`, `refusals.ts`, `lib/gateway/{orders,orders-tracking,notification}.ts` |
+| seller | `apps/seller/**` | `OrderDetailView`, `domain/fulfilment.ts` (holds `sellerCancelNote`), order page, `features/{order,seller}/actions.ts`, `lib/gateway/orders.ts` |
+| admin | `apps/admin/**`, the row `order/UNDO_NOT_REPEATABLE` of `refusal-reasons.json` | `OrderDetailView`, `OrderControls`, `orderRules.ts`, `lib/gateway/orders.ts` |
+| e2e | `e2e/**`, `tools/seed/**` | `order_work_support.py`, `prm_rma_support.py`, new `parcel_support.py`, the order pages |
 
 Every service and app has its own `FEATURES.yaml` and `README.md`; the lane that owns the unit writes them.
 
@@ -134,7 +133,7 @@ message OrderUndo {
   // For the seller and staff.
   UndoBearer borne_by = 20;
   int64 platform_voucher = 21;
-  int64 seller_net = 22; // what the wallet got or gave; 0 until payment booked it against a credit
+  int64 seller_net = 22; // what the wallet got or gave; 0 until payment booked it. Above 0 for an order that Agora lost before its cash was collected
   // For staff.
   UndoActor actor = 23;
   platform.payment.v1.UndoBookingState booking_state = 24;
@@ -204,14 +203,15 @@ New fields of the three events. Nothing else changes in them.
 
 | Event | Fields |
 |---|---|
-| `UndoDecided` | `UndoStage stage = 32`, `google.protobuf.Timestamp deadline_at = 33`, `platform.payment.v1.PaymentMethod payment_method = 34` (of the order), `bool actor_is_buyer = 35`, `bool actor_is_seller = 36`, `bool buyer_erased = 37`, `bool seller_erased = 38` |
+| `UndoDecided` | `UndoStage stage = 32`, `google.protobuf.Timestamp deadline_at = 33`, `platform.payment.v1.PaymentMethod payment_method = 34` (of the order), `bool actor_is_buyer = 35`, `bool actor_is_seller = 36`, `bool buyer_erased = 37`, `bool seller_erased = 38`, `bool closes_goods = 39` |
 | `ReturnChanged` | `UndoStage stage = 14` (UNSPECIFIED for REFUND_DECIDED: `UndoDecided` tells it), `deadline_at = 15`, `int64 money = 16`, `int64 xu = 17` (both only for APPROVED, as the refund would be now), `ReturnRejectReason reject_reason = 18`, `bool actor_is_buyer = 19`, `bool actor_is_seller = 20`, `bool buyer_erased = 21`, `bool seller_erased = 22` |
 | `UndoProgressed` | `int32 version = 11`, `UndoStage stage = 12`, `UndoStage previous_stage = 13`, `deadline_at = 14`, `UndoActor actor = 15`, `PaymentMethod payment_method = 16`, `bool actor_is_buyer = 17`, `bool actor_is_seller = 18`, `UndoChannel channel = 19`, `bool buyer_erased = 20`, `bool seller_erased = 21` |
 
 - The comment of `UndoProgressed` becomes "The stage of an undo changed after its decision. Event id undo-progressed:<undo_id>:<version>". `money` = "what goes back: the cash that the seller owes, the money that came late, else the money part".
 - The comment of `UndoMoneyRepeated.undo` gets "its stage is the one of the decision, not of today".
-- `actor_is_buyer` and `actor_is_seller` say whether the person who acted is a party of the order, in whatever role. A role alone cannot tell: a member of staff who also sells acts as STAFF on an own order (`O/rpc/order.go:375`). No id is added to an event.
+- `actor_is_buyer` and `actor_is_seller` say whether the person who acted is a party of the order, in whatever role. A role alone cannot tell: a member of staff who also sells acts as STAFF on an own order (`accessTo`, `O/rpc/order.go:354`). No id is added to an event.
 - `buyer_erased` and `seller_erased` say that the account of the party was erased, so nobody may be told in that name. The ids stay, because `payment` books by them.
+- `closes_goods` is true for the one undo after which nothing of the goods stays with the buyer as sold, and false for every other. `all_goods_undone` cannot say it: every cancel has it, also one after a return that closed the goods, while a goodwill refund of an order whose goods vouchers paid never has it. `analytics` has guessed the difference from three amounts and misses one case: goods that a **shop** voucher paid wholly, a goodwill refund of the whole shipping, then a cancel by the parcel. There `before_value` equals `order_value` and `platform_voucher_goods` is 0, exactly as in a cancel after a closing return, so no present field tells the two apart. `order` knows it: `undocalc` computes `GoodsClosed` before and after. Comment of the field: "the goods are undone with this undo and were not before; at most one undo of an order".
 - `UndoProgressed.channel` NONE says that the money came after the cancel. The stage before cannot say it: late money that was refused first comes from REFUND_REFUSED.
 
 ## `notification.proto`
@@ -237,7 +237,7 @@ message MarkAsReadRequest { NotificationAudience audience = 2; }            // o
 message GetUnreadCountRequest { NotificationAudience audience = 1; }        // UNSPECIFIED: both
 ```
 
-Codes. The contract has kept "numbers from 100 on" for the money flows since the typed codes step, and L3 keeps the line. So the new codes start at 100 and leave 29 to 99 to logistics.
+Codes. The contract has kept "numbers from 100 on" for the money flows since the typed codes step, and the line still stands after L3, which took 22 to 28 and the parameters 16 and 17. So the new codes start at 100 and leave 29 to 99 to logistics.
 
 A parameter with `?` is optional: without it the text is a whole sentence without that phrase. Every other one is required: without it the text is the one of an unknown notice. `deadline?` is optional everywhere, because a window can be unset. Of `amount?` and `xu?` in 101, 103 and 106 at least one is there.
 
@@ -285,13 +285,13 @@ Links: buyer `/account/orders/<id>`, seller `/seller/orders/<id>`, "returns" add
 
 Why these rows:
 - **2 before 6.** The cash does not depend on `payment`. When `payment` refuses a cash undo, the seller still has to pay the buyer, and the buyer must keep his button. Staff see the refusal beside the stage and in the queue REFUSED, which looks at the booking and not at the stage.
-- **3.** For an unpaid order `payment` answers ABOVE_RECEIPT only when money did arrive (`P/store/undo_book.go:338-352`). To say that nothing came would then be false, also while staff ask again. So `RetryUndoBooking` keeps the last code until an answer comes.
+- **3.** For an unpaid order `payment` answers ABOVE_RECEIPT only when money did arrive (`closeUnpaid` and `transfer`, `P/store/undo_book.go:273-353`). To say that nothing came would then be false, also while staff ask again. So `RetryUndoBooking` keeps the last code until an answer comes.
 - **4.** An order that vouchers paid in full has the channel PROVIDER and the value 0. Nothing was collected from its buyer.
-- **5.** A goodwill refund may give back all of a paid order that is on the road (`O/store/goodwill.go:71-91`), and L3 lets staff or the delivery cancel it later. That cancel has value 0 as well, but its buyer did pay. The money has the stage of the earlier refund; this row promises none and claims no arrival. It is a stage and not a case of UNDO_DONE, so that no app has to compare amounts to choose the words.
+- **5.** A goodwill refund may give back all of a paid order that is on the road (`CheckGoodwill`, `O/store/goodwill.go:71`; only a cash order has to be delivered for it), and the delivery can cancel it later, or staff, 14 days after the hand-over and only without a delivery (`HangsAfter`). That cancel has value 0 as well, but its buyer did pay. The money has the stage of the earlier refund; this row promises none and claims no arrival. It is a stage and not a case of UNDO_DONE, so that no app has to compare amounts to choose the words.
 - **4 and 5 hide the booking.** Staff see it as a fact below the sentence and in the queues.
 - **8, `to_send`.** It is left when `order` meets a transfer state that it does not know (`O/store/undo_answer.go:40`).
 - **SELLER_OWES_RULED** is reachable since M2: a ruling for the buyer that writes the undo starts there. It gets its stage and the words that the apps show today. Its notices, the hold in the wallet and the sentence about it stay with M7.
-- **RETURN_CLOSED** is written by L3 for the open claims of a cancelled order. Nothing was asked of the buyer, so the words name the cancel, not goods that were not sent.
+- **RETURN_CLOSED** is written by every cancel for the open claims of its order (`closeClaims`, `O/store/parcel.go:30`). Since L3 a return needs a delivery and a delivered order cannot be cancelled, so only an order from before can have both; the stage stays because the code writes it. The words name the cancel, not goods that were not sent.
 - **CASH_CLOSED** is not UNDO_DONE, because nobody confirmed that the buyer has the cash.
 - The xu are not a stage. They come back beside the money, sooner or later than it, and are a line of their own.
 
@@ -317,7 +317,7 @@ The dates come from the columns and constants of the sweeps and of `CanEscalate`
 | every other | - | - | - |
 
 `refund.decide` gets RETRY_BOOKING by the booking and the money, not by the stage: REFUSED, WAITING for more than 15 minutes, or `on_the_way` for more than 3 days. A STUCK transfer is decided in `payment` (`ResolveProviderRefund`), so `order` offers nothing for it and the page links there. On a cancelled order a claim offers nothing. A person with two roles gets both sets.
-For the order itself: REQUEST_RETURN when `CreateReturnRequest` would accept at least 1 đồng, CANCEL_ORDER when `CancelOrder` would accept the buyer.
+For the order itself: REQUEST_RETURN when `CreateReturnRequest` would accept at least 1 đồng, which since L3 needs `delivered_at`, for a COMPLETED order too; CANCEL_ORDER when `CancelOrder` would accept the buyer. The forced cancel of an order that hangs is no action here: it stays a rule of `/admin/orders`.
 
 ## The table of notices
 
@@ -350,13 +350,14 @@ For the order itself: REQUEST_RETURN when `CreateReturnRequest` would accept at 
 - An answer may skip a stage. The notice follows the stage that was reached. Late money that is first heard of as paid gives 112 or 117 alone; 118 has already said that money which was sent comes back.
 - 113 comes before any word about a delay. Refused, asked again, on its way, stuck, paid gives 113, nothing, nothing, 111, 112. While staff ask again the stage stays REFUND_REFUSED, so there is no event.
 - A ruling for the buyer on an order that was paid online writes a RETURN undo in REFUND_BOOKING. It gives 106 and 107 like every other refund; today it gives the notice of the buyer only. What the ruling itself says is told in M7.
-- The type of 9, 27, 28 and 100 to 118 is MONEY. 1, 2, 3, 4 and 22 to 26 stay ORDER.
+- The type of 9, 27, 28 and 100 to 118 is MONEY. 1, 2, 3, 4, 7 and 22 to 26 stay ORDER.
+- `ReturnChanged` CLOSED comes before the `UndoDecided` of its cancel, with the actor of the cancel. It tells nobody, whoever cancelled.
 
 What differs from section 9 of the plan:
 
 | Plan | Here | Why |
 |---|---|---|
-| a seller hears of every cancel | not of an online order that was never paid | he was never told that it exists (`N/events/order.go:114`) |
+| a seller hears of every cancel | not of an online order that was never paid | he was never told that it exists (`N/events/order.go:121`) |
 | the seller hears of an approval by the timer | also of one by staff | the same: he did not do it himself |
 | "Bạn chưa bị thu tiền" for every unpaid cancel | only for COD and for an order that vouchers paid; else "Agora chưa nhận được thanh toán. Nếu bạn đã trả tiền, tiền sẽ được trả lại đủ." | `order` knows only that it heard of no payment. The bank of the buyer may have taken the money seconds before |
 | MONEY_PAID names the payment method | not when staff paid by hand | that is a bank transfer, made because the way back was closed |
@@ -447,13 +448,15 @@ Two placeholders choose between two phrases:
 | XU_RETURNED | buyer | {xu} đã được trả vào tài khoản xu của bạn. |
 | LESS_THAN_ASKED: decided, `asked_value` above money plus xu | all | Yêu cầu {asked}, chấp nhận {total} vì phần còn lại của đơn không đủ. |
 | LATE_MONEY: channel NONE, money above 0 | buyer | Tiền đến sau khi đơn đã hủy nên được trả lại đủ. |
-| BORNE_BY_AGORA | seller, staff | Agora chịu khoản hoàn này. |
+| BORNE_BY_AGORA: the channel is not NONE | seller, staff | Agora chịu khoản hoàn này. |
 | WALLET: `seller_net` below 0, in every stage and channel | seller | Ví đã trừ {amount}. |
+| WALLET_ADDED: `seller_net` above 0, in every stage and channel | seller | Ví được cộng {amount}. |
 | PARTS_UNKNOWN: `parts_unknown` | all | Chưa tính được số tiền hoàn. |
 | BOOKING_REFUSED: decided, booking REFUSED, stage not REFUND_REFUSED | staff | Thanh toán từ chối ghi sổ: {refusal}. |
 | BOOKING_WAITING: decided, booking WAITING, stage not REFUND_BOOKING | staff | Đang chờ thanh toán ghi sổ. |
 
 WALLET is a fact and not a part of three sentences, because the wallet also pays for the xu and the platform voucher of a cash refund (17.483đ in the example of the plan) and for a refund of xu alone.
+WALLET_ADDED exists since L3: an order that Agora lost or damaged is borne by Agora, and for a cash order `payment` then pays the goods into the wallet of the seller (`P/store/undo_book.go:232`), although nothing was collected and nothing goes back to the buyer. So the seller reads CANCELLED_NOT_COLLECTED with "Ví được cộng …", and not that Agora bears a refund that does not exist.
 
 Other sets:
 
@@ -536,11 +539,11 @@ export function mapNotification(n: Notification): ViewNotification;  // moved he
 ```
 
 - `V/fill.ts` holds the one function that fills placeholders; `noticeText` and `undoSentence` both use it. A missing required value gives the text of the unknown value, a missing optional one the sentence without its phrase.
-- The special case for the money of code 27 in `noticeText` and the set `noticeMoney` of L3 go; `{refundBack}` replaces them. "Bạn được hoàn" becomes "Bạn sẽ được hoàn", because the money has not arrived.
+- The special case for the money of code 27 in `noticeText` and the set `noticeMoney` of L3 go (`V/notifications.ts`, `moneyText`); `{refundBack}` replaces them. "Bạn được hoàn" becomes "Bạn sẽ được hoàn", because the money has not arrived.
 - Notices write prices with `formatMoney`, so notice 14 reads "250.000đ". Pages of products keep `formatPrice`.
-- `buyerCancelNote` loses its sentence about money: the stage says where the money is. The reason and the stage stand next to each other on the page.
+- `buyerCancelNote` loses its sentence about money and takes only `cancelReason`: the stage says where the money is. The reason and the stage stand next to each other on the order page. The pay page of a cancelled order shows the note as well and reads no undos; there the reason stands alone and its link leads to the order (`feedback-in-apps`).
 
-These two points change what two requirements of L3 in `typed-app-values` demand. `main` does not have them yet, so task 1.1 writes them on the merged text, the first as a MODIFIED block, the second as REMOVED and ADDED under the title "The reason explains a cancelled order", because one of its scenarios gets another title:
+These two points change what two requirements of L3 in `typed-app-values` demand. The delta has the first as a MODIFIED block and the second as REMOVED and ADDED under the title "The reason explains a cancelled order", because one of its scenarios gets another title:
 
 | Requirement of L3 | Change | Scenario and test |
 |---|---|---|

@@ -46,8 +46,8 @@ The words of a stage and of a notice SHALL say that money arrived ("đã về", 
 
 #### Scenario: Undo words: The seller reads what left the wallet
 
-- **WHEN** a booked refund with a net of -17483 is written for its seller in every stage of a cash refund, as a refund of xu alone and online, and one with a net of 0
-- **THEN** each of the first has the line "Ví đã trừ 17.483đ.", the last has none, and the buyer never reads it
+- **WHEN** a booked refund with a net of -17483 is written for its seller in every stage of a cash refund, as a refund of xu alone and online, one with a net of 0, and the cancel of a lost cash order that Agora bears with a net of 300000
+- **THEN** each of the first has the line "Ví đã trừ 17.483đ.", the second has none, the last reads "Ví được cộng 300.000đ." and not that Agora bears a refund, and the buyer never reads any of them
 - **VERIFIED BY**: `packages/web/contract/src/views/undos.test.ts` `the seller reads what left the wallet`
 
 #### Scenario: Undo words: Staff read a booking that the stage hides
