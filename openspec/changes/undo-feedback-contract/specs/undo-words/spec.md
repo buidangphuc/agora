@@ -81,3 +81,13 @@ The words of a stage and of a notice SHALL say that money arrived ("đã về", 
 - **WHEN** the codes 1 to 3, 7, 9, 27 and 100 to 118 are written with all parameters that the contract names, again without each required one, and again without each optional one
 - **THEN** the first give a title and a body that hold the values, the second the text of an unknown notice, the third a whole sentence without the phrase, and none shows a placeholder
 - **VERIFIED BY**: `packages/web/contract/src/views/notifications.test.ts` `writes every code with its parameters in %s`, `packages/web/contract/src/views/notifications.test.ts` `shows no placeholder when a value is missing in %s`, `packages/web/contract/src/views/notifications.test.ts` `leaves out an optional phrase in %s`
+
+### Requirement: A time is written in Vietnam time
+
+Every date and time in the words of a stage, a fact or a notice SHALL be written in Vietnam time, in any time zone of the server and the browser. A service SHALL send the time and never the text.
+
+#### Scenario: Undo words: A deadline is written in Vietnam time
+
+- **WHEN** a notice and a stage with the deadline 2026-11-02T17:00:00Z are written on a machine in UTC and on one in America/Los_Angeles, and a notice without a deadline
+- **THEN** both read 00:00 on 03/11/2026 in each, never 02/11/2026, and the last is a whole sentence without a date
+- **VERIFIED BY**: `packages/web/contract/src/views/undos.test.ts` `writes a deadline in Vietnam time`, `packages/web/contract/src/views/notifications.test.ts` `writes a deadline in Vietnam time`
