@@ -221,7 +221,7 @@ func TestTheSellerReportsDuringTheDispute(t *testing.T) {
 	if n := e.count(t, events); n != told {
 		t.Errorf("%d UndoProgressed, want %d", n, told)
 	}
-	_, err := e.h.CloseCashClaim(scopedUser("adm-2", staffperm.RefundView, staffperm.RefundDecide),
+	_, err := e.h.CloseCashClaim(scopedUser("adm-2", staffperm.ReturnView, staffperm.ReturnDecide),
 		&orderv1.CloseCashClaimRequest{ReturnId: other, Note: "n"})
 	wantReason(t, err, codes.FailedPrecondition, "RETURN_STATUS_NOT_ALLOWED")
 }
