@@ -245,7 +245,7 @@ func TestAPlacementKeepsTheValueOfItsLines(t *testing.T) {
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	short := order(uid("ord"), uid("s"))
-	short.ShippingAddress, short.Items[0].GoodsValue = nil, short.TotalAmount-1
+	short.Items[0].GoodsValue = short.TotalAmount - 1
 	if err := store.InsertOrderTx(ctx, tx, &short, nil); err == nil {
 		t.Fatal("line values 1 short of the goods were kept")
 	}
