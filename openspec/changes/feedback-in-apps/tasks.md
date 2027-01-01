@@ -3,7 +3,7 @@ Needs `undo-feedback-contract`. Lanes 2, 3 and 4 run side by side and beside the
 ## 1. Before the lanes
 
 - [x] 1.1 Write the spec blocks that the design names on the text of L3. Done 2027-01-01 at `8a8abd10d`
-- [ ] 1.2 Red then green: `UndoCard` in `packages/web/ui` with its catalog entry (component, axe); it is the last step of the words lane
+- [x] 1.2 Red then green: `UndoCard` in `packages/web/ui` with its catalog entry (component, axe); it is the last step of the words lane
 
 ## 2. Buyer
 
