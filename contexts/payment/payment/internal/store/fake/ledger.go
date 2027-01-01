@@ -18,11 +18,13 @@ type InMemoryLedgerRepository struct {
 	seq          int64 // monotonic tiebreaker so ordering is deterministic in tests
 	seqByID      map[string]int64
 	books        *memoryBooks
+	money        *memoryMoney
 	payoutStatus func(string) store.PayoutStatus
 }
 
 func NewInMemoryLedgerRepository() *InMemoryLedgerRepository {
-	return &InMemoryLedgerRepository{books: newMemoryBooks()}
+	b := newMemoryBooks()
+	return &InMemoryLedgerRepository{books: b, money: newMemoryMoney(b)}
 }
 
 // ChargeFee mirrors the Postgres version under one write lock.
