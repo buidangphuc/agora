@@ -73,6 +73,10 @@ func TestACodeColumnComparedWithATypedValueIsFound(t *testing.T) {
 		"`WHERE NOT ('guard_error' = ANY(s.tags))`":                     "'guard_error' = ANY(s.tags",
 		"`WHERE json_extract_string(properties, '$.action') = 'shown'`": "json_extract_string(properties, '$.action') = 'shown'",
 		"`AND json_extract_string(p.x, '$.action') IN ('a','b')`":       "json_extract_string(p.x, '$.action') IN ('a'",
+		"`SET a = CASE WHEN $2 = 3 THEN 1 END`":                         "$2 = 3",
+		"`WHERE $5::int = 7`":                                           "$5::int = 7",
+		"`WHERE $2 IN (3, 4)`":                                          "$2 IN (3",
+		"`WHERE $2 = 'done'`":                                           "$2 = 'done'",
 	}
 	for literal, want := range cases {
 		got := texts(t, dirWith(t, map[string]string{"a.go": source(literal)}))
@@ -110,6 +114,9 @@ func TestParametersColumnsAndEmptyTextAreNotFound(t *testing.T) {
 		"`WHERE json_extract_string(properties, '$.flag') = ?`",
 		"`WHERE json_extract_string(properties, '$.action') IN (?, ?)`",
 		"`AND COALESCE(json_extract_string(properties, '$.surface'), '') <> ''`",
+		"`WHERE $2 = $3`",
+		"`WHERE $4 <> ''`",
+		"`WHERE $2::int = ANY($3::int[])`",
 	} {
 		if got := texts(t, dirWith(t, map[string]string{"a.go": source(literal)})); len(got) != 0 {
 			t.Errorf("%s: found %q, want nothing", literal, got)

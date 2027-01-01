@@ -108,7 +108,7 @@ func serviceCtx(scopes ...string) context.Context {
 }
 
 func TestOrderHandler_CalculateShippingFee(t *testing.T) {
-	svc := newSvc(t, nil, nil, nil, nil, nil, nil, nil)
+	svc := newSvc(t, nil, nil, nil, nil, nil, nil)
 	h := newHandler(t, svc, nil, nil, withAudit(&fakeAudit{}))
 	ctx := context.Background()
 
@@ -156,7 +156,7 @@ func killSwitchRig(t *testing.T, ev flagsEvaluator) (*rpc.OrderHandler, *upstrea
 	}); err != nil {
 		t.Fatal(err)
 	}
-	svc := newSvc(t, orders, carts, nil, nil, domain, nil, nil)
+	svc := newSvc(t, orders, carts, nil, domain, nil, nil)
 	return newHandler(t, svc, &fakeAddrClient{addrs: []*identityv1.Address{addrA()}}, nil, withFlags(ev)), domain, orders
 }
 
@@ -237,7 +237,7 @@ func TestOrderHandler_GetSagaState(t *testing.T) {
 			},
 		},
 	}
-	svc := newSvc(t, repo, nil, nil, nil, nil, nil, nil)
+	svc := newSvc(t, repo, nil, nil, nil, nil, nil)
 	h := newHandler(t, svc, nil, nil, withAudit(&fakeAudit{}))
 	ctx := incomingPrincipalCtx("buyer_1", "buyer")
 
@@ -261,7 +261,7 @@ func TestOrderHandler_ForceFailSaga(t *testing.T) {
 			},
 		},
 	}
-	svc := newSvc(t, repo, nil, nil, nil, nil, nil, nil)
+	svc := newSvc(t, repo, nil, nil, nil, nil, nil)
 	h := newHandler(t, svc, nil, nil, withAudit(&fakeAudit{}))
 	ctx := adminCtx()
 
@@ -288,7 +288,7 @@ func TestOrderHandler_RMA(t *testing.T) {
 		},
 	}
 	returnRepo := fake.NewInMemoryReturnRepository()
-	svc := newSvc(t, orderRepo, nil, returnRepo, nil, nil, nil, nil)
+	svc := newSvc(t, orderRepo, nil, returnRepo, nil, nil, nil)
 	h := newHandler(t, svc, nil, nil, withAudit(&fakeAudit{}))
 
 	buyerCtx := incomingPrincipalCtx("buyer_1", "buyer")
@@ -340,7 +340,7 @@ func TestOrderHandler_GetOrder_DeliveredAt(t *testing.T) {
 		"ord_d": {ID: "ord_d", BuyerID: "buyer_1", SellerID: "seller_1", Status: store.OrderStatusShipped, DeliveredAt: &at},
 		"ord_n": {ID: "ord_n", BuyerID: "buyer_1", SellerID: "seller_1", Status: store.OrderStatusShipped},
 	}}
-	h := newHandler(t, newSvc(t, repo, nil, nil, nil, nil, nil, nil), nil, nil, withAudit(&fakeAudit{}))
+	h := newHandler(t, newSvc(t, repo, nil, nil, nil, nil, nil), nil, nil, withAudit(&fakeAudit{}))
 	got, err := h.GetOrder(incomingPrincipalCtx("buyer_1", "buyer"), &orderv1.GetOrderRequest{Id: "ord_d"})
 	if err != nil {
 		t.Fatal(err)
@@ -359,50 +359,24 @@ func TestOrderHandler_GetOrder_DeliveredAt(t *testing.T) {
 
 var parcelCode = regexp.MustCompile(`^CC[0-9]{10}$`)
 
-func TestOrderHandler_Shipment(t *testing.T) {
-	shipmentRepo := fake.NewInMemoryShipmentRepository()
-	orderRepo := fake.NewInMemoryOrderRepositoryWith(shipmentRepo)
+func TestTheBuyerReadsTheParcelCode(t *testing.T) {
+	orderRepo := fake.NewInMemoryOrderRepository()
 	if _, err := orderRepo.CreateOrder(context.Background(), store.Order{ID: "ord_ship", BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 250000, Status: store.OrderStatusPaid, ShopID: "shop_1", ShipFromProvince: 1, ShippingAddress: store.Address{Province: 2}}); err != nil {
 		t.Fatal(err)
 	}
-	svc := newSvc(t, orderRepo, nil, nil, shipmentRepo, nil, nil, nil)
+	svc := newSvc(t, orderRepo, nil, nil, nil, nil, nil)
 	h := newHandler(t, svc, nil, nil, withAudit(&fakeAudit{}))
 
-	sellerCtx := incomingPrincipalCtx("seller_1", "seller")
-
-	// 1. Create Shipment
-	shipResp, err := h.CreateShipment(sellerCtx, &orderv1.CreateShipmentRequest{
-		OrderId: "ord_ship",
-		Carrier: "Chuồn Chuồn",
-	})
-	if err != nil {
-		t.Fatalf("CreateShipment failed: %v", err)
+	if _, err := h.UpdateOrderStatus(incomingPrincipalCtx("seller_1", "seller"), ship("ord_ship")); err != nil {
+		t.Fatal(err)
 	}
-	code := shipResp.GetShipment().GetTrackingCode()
-	if !parcelCode.MatchString(code) {
+
+	got, err := h.GetOrder(incomingPrincipalCtx("buyer_1", "buyer"), &orderv1.GetOrderRequest{Id: "ord_ship"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if code := got.GetOrder().GetTrackingNumber(); !parcelCode.MatchString(code) {
 		t.Fatalf("expected a parcel code, got %q", code)
-	}
-	if len(shipResp.GetShipment().GetCheckpoints()) != 0 {
-		t.Errorf("expected no checkpoint")
-	}
-
-	// 2. Get Shipment Tracking
-	trackResp, err := h.GetShipmentTracking(incomingPrincipalCtx("buyer_1", "buyer"), &orderv1.GetShipmentTrackingRequest{
-		OrderId: shipResp.GetShipment().GetOrderId(),
-	})
-	if err != nil {
-		t.Fatalf("GetShipmentTracking failed: %v", err)
-	}
-	if trackResp.GetShipment().GetOrderId() != "ord_ship" {
-		t.Errorf("expected orderId ord_ship, got %s", trackResp.GetShipment().GetOrderId())
-	}
-
-	byCode, err := h.GetShipmentTracking(incomingPrincipalCtx("buyer_1", "buyer"), &orderv1.GetShipmentTrackingRequest{TrackingCode: code})
-	if err != nil {
-		t.Fatalf("GetShipmentTracking by code failed: %v", err)
-	}
-	if byCode.GetShipment().GetOrderId() != "ord_ship" {
-		t.Errorf("expected orderId ord_ship by code, got %s", byCode.GetShipment().GetOrderId())
 	}
 }
 
@@ -411,7 +385,7 @@ func TestOrderHandler_UpdateOrderStatus_Authz(t *testing.T) {
 		repo := &mockOrderServiceRepo{orders: map[string]store.Order{
 			"ord_1": sendable(store.Order{ID: "ord_1", BuyerID: "buyer_1", SellerID: "seller_1", Status: st}),
 		}}
-		return newHandler(t, newSvc(t, repo, nil, nil, nil, nil, nil, nil), nil, nil, withAudit(&fakeAudit{}))
+		return newHandler(t, newSvc(t, repo, nil, nil, nil, nil, nil), nil, nil, withAudit(&fakeAudit{}))
 	}
 	req := func(to orderv1.OrderStatus) *orderv1.UpdateOrderStatusRequest {
 		return &orderv1.UpdateOrderStatusRequest{Id: "ord_1", Status: to}
@@ -509,7 +483,7 @@ func TestOrderHandler_GetOrder_Authz(t *testing.T) {
 	repo := &mockOrderServiceRepo{orders: map[string]store.Order{
 		"ord_1": {ID: "ord_1", BuyerID: "buyer_1", SellerID: "seller_1"},
 	}}
-	h := newHandler(t, newSvc(t, repo, nil, nil, nil, nil, nil, nil), nil, nil, withAudit(&fakeAudit{}))
+	h := newHandler(t, newSvc(t, repo, nil, nil, nil, nil, nil), nil, nil, withAudit(&fakeAudit{}))
 	principal := func(id string, typ commonv1.PrincipalType, scopes ...string) context.Context {
 		return withPrincipal(context.Background(), &commonv1.Principal{Id: id, Type: typ, Scopes: scopes})
 	}
@@ -554,7 +528,7 @@ func TestOrderHandler_ForceFailSaga_AdminOnly(t *testing.T) {
 			repo := &mockOrderServiceRepo{orders: map[string]store.Order{
 				"ord_123": {ID: "ord_123", BuyerID: "buyer_1", Status: store.OrderStatusPending},
 			}}
-			h := newHandler(t, newSvc(t, repo, nil, nil, nil, nil, nil, nil), nil, nil, withAudit(&fakeAudit{}))
+			h := newHandler(t, newSvc(t, repo, nil, nil, nil, nil, nil), nil, nil, withAudit(&fakeAudit{}))
 			_, err := h.ForceFailSaga(ctx, &orderv1.ForceFailSagaRequest{OrderId: "ord_123"})
 			want := codes.PermissionDenied
 			if name == "anonymous" {
@@ -580,7 +554,7 @@ func TestOrderHandler_CreateOrder_UserOnly(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			// Kill-switch is OFF: a refusal on PermissionDenied proves the type check runs first.
-			h := newHandler(t, newSvc(t, nil, nil, nil, nil, nil, nil, nil), nil, nil,
+			h := newHandler(t, newSvc(t, nil, nil, nil, nil, nil, nil), nil, nil,
 				withFlags(fakeFlags{enabled: false}))
 			_, err := h.CreateOrder(ctx, &orderv1.CreateOrderRequest{})
 			if status.Code(err) != codes.PermissionDenied {
@@ -611,7 +585,7 @@ func (m *mockOrderServiceRepo) MarkReminderSent(context.Context, string, time.Ti
 
 func TestCalculateShippingFeeWithoutProvinceNoETA(t *testing.T) {
 	now := time.Date(2026, 10, 22, 3, 0, 0, 0, time.UTC)
-	svc := newSvc(t, nil, nil, nil, nil, nil, nil, nil, order.WithClock(func() time.Time { return now }))
+	svc := newSvc(t, nil, nil, nil, nil, nil, nil, order.WithClock(func() time.Time { return now }))
 	h := newHandler(t, svc, nil, nil, withAudit(&fakeAudit{}))
 
 	for _, province := range []identityv1.Province{0, 2, 99} {
@@ -633,7 +607,7 @@ func TestCalculateShippingFeeWithoutProvinceNoETA(t *testing.T) {
 
 func TestCalculateShippingFeeETAOnTheWire(t *testing.T) {
 	now := time.Date(2026, 10, 22, 3, 0, 0, 0, time.UTC)
-	svc := newSvc(t, nil, nil, nil, nil, nil, nil, nil, order.WithClock(func() time.Time { return now }))
+	svc := newSvc(t, nil, nil, nil, nil, nil, nil, order.WithClock(func() time.Time { return now }))
 	h := newHandler(t, svc, nil, nil, withAudit(&fakeAudit{}))
 
 	for _, c := range []struct {
@@ -696,7 +670,7 @@ func TestOrderHandler_CreateOrder_OwnListingRefused(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	h := newHandler(t, newSvc(t, orders, carts, nil, nil, domain, nil, nil),
+	h := newHandler(t, newSvc(t, orders, carts, nil, domain, nil, nil),
 		&fakeAddrClient{addrs: []*identityv1.Address{addrA()}}, nil)
 
 	_, err := h.CreateOrder(ctx, &orderv1.CreateOrderRequest{})
@@ -718,9 +692,8 @@ func (m *mockOrderServiceRepo) ListFlashReleaseOwed(context.Context, time.Time, 
 
 func (m *mockOrderServiceRepo) ClearFlashReleaseOwed(context.Context, string) error { return nil }
 
-func (m *mockOrderServiceRepo) ShipOrder(ctx context.Context, id string, from []store.OrderStatus, s store.Shipment) (store.Order, store.Shipment, error) {
-	o, err := m.UpdateOrderStatusFrom(ctx, id, store.OrderStatusShipped, from, s.TrackingCode)
-	return o, s, err
+func (m *mockOrderServiceRepo) ShipOrder(ctx context.Context, id string, from []store.OrderStatus, s store.Shipment) (store.Order, error) {
+	return m.UpdateOrderStatusFrom(ctx, id, store.OrderStatusShipped, from, s.TrackingCode)
 }
 
 func (*mockOrderServiceRepo) ApplyUndoAnswer(context.Context, store.UndoAnswer, time.Time) (bool, error) {

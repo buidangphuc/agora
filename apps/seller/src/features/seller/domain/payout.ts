@@ -18,18 +18,15 @@ export type PayoutStatusName =
   | "REJECTED"
   | "UNKNOWN";
 
-export const PAYOUT_STATUS_TAGS: Record<
+export const PAYOUT_STATUS_COLORS: Record<
   PayoutStatusName,
-  {
-    label: string;
-    color: "warning" | "info" | "success" | "danger" | "neutral";
-  }
+  "warning" | "info" | "success" | "danger" | "neutral"
 > = {
-  PENDING: { label: "Đang chờ", color: "warning" },
-  PROCESSING: { label: "Đang xử lý", color: "info" },
-  COMPLETED: { label: "Đã chuyển tiền", color: "success" },
-  REJECTED: { label: "Bị từ chối", color: "danger" },
-  UNKNOWN: { label: "Không xác định", color: "neutral" },
+  PENDING: "warning",
+  PROCESSING: "info",
+  COMPLETED: "success",
+  REJECTED: "danger",
+  UNKNOWN: "neutral",
 };
 
 const ACCOUNT_NAME_MAX = 128;

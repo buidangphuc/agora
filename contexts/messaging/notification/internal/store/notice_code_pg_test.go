@@ -30,7 +30,7 @@ func TestANoticeKeepsItsCodeAndEveryParameter(t *testing.T) {
 	repo := store.NewNotifications(notifDB(t))
 	params := &notificationv1.NotificationParams{
 		OrderId: proto.String("O1"), ListingId: proto.String("L1"), ListingTitle: proto.String(`Giày "$&" {reason}`),
-		SenderName: proto.String("an"), TrackingCode: proto.String("T1"), CarrierName: proto.String("Chuồn Chuồn"),
+		SenderName: proto.String("an"), TrackingCode: proto.String("T1"),
 		Amount: proto.Int64(1<<53 + 1), PreviousAmount: proto.Int64(1 << 62), Xu: proto.Int64(10000),
 		Currency: proto.String("VND"), Stock: proto.Int32(0),
 		Deadline:         timestamppb.New(time.Date(2026, 12, 31, 1, 2, 3, 4000, time.UTC)),
@@ -43,8 +43,8 @@ func TestANoticeKeepsItsCodeAndEveryParameter(t *testing.T) {
 		RejectReason:  orderv1.ReturnRejectReason_RETURN_REJECT_REASON_GOODS_USED.Enum(),
 		PaymentMethod: paymentv1.PaymentMethod_PAYMENT_METHOD_MOCK_MOMO.Enum(),
 	}
-	if fields := params.ProtoReflect().Descriptor().Fields(); fields.Len() != 21 {
-		t.Fatalf("NotificationParams has %d fields, this test sets 21", fields.Len())
+	if fields := params.ProtoReflect().Descriptor().Fields(); fields.Len() != 20 {
+		t.Fatalf("NotificationParams has %d fields, this test sets 20", fields.Len())
 	}
 	code := notificationv1.NotificationCode_NOTIFICATION_CODE_LISTING_REJECTED_SELLER
 	if _, err := repo.CreateNotification(context.Background(), &notificationv1.Notification{UserId: "alice", Audience: notificationv1.NotificationAudience_NOTIFICATION_AUDIENCE_BUYER, Code: code, Params: params}); err != nil {

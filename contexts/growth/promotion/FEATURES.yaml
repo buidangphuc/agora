@@ -7188,6 +7188,23 @@ features:
     status: not-testable
     notes: "promotion-plan-billing: VERIFIED BY promotion `internal/store` `TestPlanTermDaysMustBePositive_SchemaRejectsZero`. Not producible end to end: internal consumer, store, config or service-only RPC behaviour that needs injected faults, clocks or a database."
 
+  - id: promotion.ppb-unit-a-sentence-for-a-plan-is-refused
+    title: "A sentence for a plan is refused"
+    persona: seller
+    priority: P1
+    summary: "The plan table holds no sentence (promotion-plan-billing)."
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When a sentence is written for a plan"
+      - "Then the database refuses the unknown column"
+    tags: [promotion, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/store/migration_test.go::TestThePlanTableHoldsNoSentence"
+    notes: "sql-from-constants (promotion-plan-billing): VERIFIED BY the tests above; no e2e scenario."
+
   - id: promotion.ppb-unit-free-seller-subscribes-to-pro
     title: "FREE seller subscribes to PRO"
     persona: seller

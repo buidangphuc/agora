@@ -362,40 +362,6 @@ func (f *OrderForwarder) RetryUndoBooking(
 	return connect.NewResponse(out), nil
 }
 
-// ── Shipments & Fulfillment Tracking ──
-
-func (f *OrderForwarder) CreateShipment(
-	ctx context.Context,
-	req *connect.Request[orderv1.CreateShipmentRequest],
-) (*connect.Response[orderv1.CreateShipmentResponse], error) {
-	var out *orderv1.CreateShipmentResponse
-	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
-		var e error
-		out, e = f.client.CreateShipment(c, req.Msg)
-		return e
-	})
-	if err != nil {
-		return nil, toConnectErr(err)
-	}
-	return connect.NewResponse(out), nil
-}
-
-func (f *OrderForwarder) GetShipmentTracking(
-	ctx context.Context,
-	req *connect.Request[orderv1.GetShipmentTrackingRequest],
-) (*connect.Response[orderv1.GetShipmentTrackingResponse], error) {
-	var out *orderv1.GetShipmentTrackingResponse
-	err := f.edge.callRead(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
-		var e error
-		out, e = f.client.GetShipmentTracking(c, req.Msg)
-		return e
-	})
-	if err != nil {
-		return nil, toConnectErr(err)
-	}
-	return connect.NewResponse(out), nil
-}
-
 func (f *OrderForwarder) ConfirmReceipt(
 	ctx context.Context,
 	req *connect.Request[orderv1.ConfirmReceiptRequest],

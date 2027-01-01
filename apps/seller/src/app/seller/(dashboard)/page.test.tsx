@@ -77,7 +77,6 @@ function orderRow(
     paymentMethod: PaymentMethod.COD,
     shipBy: "",
     ...extra,
-    statusText: "Chờ xử lý",
     recipientName: "An",
     totalAmount: 250000,
     xuAmount: 0,

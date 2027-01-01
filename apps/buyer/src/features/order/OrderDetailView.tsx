@@ -21,7 +21,7 @@ import { OrderItemThumb } from "./OrderItemThumb";
 import { OrderStatusBadge } from "./OrderStatusBadge";
 import { UndoSection } from "./UndoSection";
 import type { OrderDetailTab } from "./domain/detailTab";
-import { orderDetailState } from "./domain/orderDetail";
+import { getPaymentMethodText, orderDetailState } from "./domain/orderDetail";
 
 function itemColumns(
   order: ViewOrder,
@@ -143,7 +143,7 @@ export function OrderDetailView({
     {
       key: "payment",
       label: "Hình thức thanh toán",
-      children: order.paymentMethodText,
+      children: getPaymentMethodText(order.paymentMethod),
     },
     ...(order.voucherCode
       ? [{ key: "voucher", label: "Mã giảm giá", children: order.voucherCode }]

@@ -10,7 +10,12 @@ import {
   ReturnStatus,
 } from "../generated/platform/order/v1/order_pb";
 import { PaymentMethod } from "../generated/platform/payment/v1/payment_pb";
-import { getReturnStatusText, mapOrder, mapReturn } from "./orders";
+import {
+  getReturnStatusText,
+  mapOrder,
+  mapReturn,
+  orderStateText,
+} from "./orders";
 
 const at = (sec: number) => new Timestamp({ seconds: BigInt(sec) });
 
@@ -44,7 +49,7 @@ afterEach(() => vi.unstubAllEnvs());
 describe("order view", () => {
   it("maps amounts, the address and the default currency", () => {
     expect(mapOrder(order())).toMatchObject({
-      statusText: "Chờ xử lý",
+      status: OrderStatus.PENDING,
       totalAmount: 120000,
       itemsSubtotal: 100000,
       shippingFee: 20000,
@@ -56,23 +61,35 @@ describe("order view", () => {
 
   it("names an order status it does not know", () => {
     for (const status of [OrderStatus.UNSPECIFIED, 99 as OrderStatus]) {
-      expect(mapOrder(order({ status })).statusText).toBe("Không xác định");
+      expect(orderStateText(mapOrder(order({ status })))).toBe(
+        "Không xác định",
+      );
     }
   });
 
   it("a delivered order reads Đã giao", () => {
     const shipped = order({ status: OrderStatus.SHIPPED });
-    expect(mapOrder(shipped).statusText).toBe("Đang giao hàng");
+    expect(orderStateText(mapOrder(shipped))).toBe("Đang giao hàng");
     const delivered = order({
       status: OrderStatus.SHIPPED,
       deliveredAt: at(1_700_000_000),
     });
-    expect(mapOrder(delivered).statusText).toBe("Đã giao");
+    expect(orderStateText(mapOrder(delivered))).toBe("Đã giao");
     const completed = order({
       status: OrderStatus.COMPLETED,
       deliveredAt: at(1_700_000_000),
     });
-    expect(mapOrder(completed).statusText).toBe("Đã hoàn thành");
+    expect(orderStateText(mapOrder(completed))).toBe("Đã hoàn thành");
+  });
+
+  it("reads the state of an order in English", () => {
+    const delivered = order({
+      status: OrderStatus.SHIPPED,
+      deliveredAt: at(1_700_000_000),
+    });
+    expect(orderStateText(mapOrder(delivered), "en")).toBe("Delivered");
+    const paid = order({ status: OrderStatus.PAID });
+    expect(orderStateText(mapOrder(paid), "en")).toBe("Paid");
   });
 
   it("maps the xu of an order and its value", () => {
@@ -89,7 +106,6 @@ describe("order view", () => {
       totalAmount: 0,
       xuAmount: 120000,
       orderValue: 120000,
-      paymentMethodText: "Không cần thanh toán",
     });
   });
 
@@ -220,14 +236,14 @@ describe("return view", () => {
         ReturnStatus.REFUND_DECIDED,
         ReturnStatus.CLOSED,
         ReturnStatus.UNSPECIFIED,
-      ].map(getReturnStatusText),
+      ].map((s) => getReturnStatusText(s)),
     ).toEqual([
       "Chờ duyệt",
       "Đã duyệt",
       "Đã từ chối",
       "Đã chấp nhận hoàn tiền",
       "Đã đóng",
-      "Chưa xác định",
+      "Không xác định",
     ]);
   });
 

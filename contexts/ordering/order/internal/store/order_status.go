@@ -93,32 +93,9 @@ func (r *PostgresOrderRepository) UpdateOrderStatusFrom(ctx context.Context, id 
 func (r *PostgresOrderRepository) updateStatusTx(ctx context.Context, tx pgx.Tx, id string, to OrderStatus, allowedFrom []OrderStatus, trackingNumber string, cfg statusConfig, ship *Shipment) (Order, error) {
 	// The status condition is decided by this UPDATE itself (row lock), never by
 	// an earlier read. paid_at is recorded by the move to Paid and nothing else.
-	q := `UPDATE orders SET status = $2, updated_at = now(),
-			tracking_number = CASE WHEN $4 <> '' THEN $4 ELSE tracking_number END,
-			paid_at = CASE WHEN $2 = 2 THEN now() ELSE paid_at END,
-			cancel_reason = CASE WHEN $2 = 5 THEN $5::int ELSE cancel_reason END,
-			ship_by = CASE WHEN $2 = 2 THEN now() + make_interval(secs => $6::float8) ELSE ship_by END,
-			shipped_at = CASE WHEN $2 = 3 THEN now() ELSE shipped_at END,
-			auto_complete_at = CASE WHEN $2 IN (3, 4) THEN NULL ELSE auto_complete_at END,
-			completed_at = CASE WHEN $2 = 4 THEN now() ELSE completed_at END,
-			return_window_ends_at = CASE WHEN $2 = 4 THEN now() + make_interval(secs => $7::float8) ELSE return_window_ends_at END,
-			voucher_settle_state = CASE
-				WHEN COALESCE(voucher_code, '') = '' AND COALESCE(platform_voucher_code, '') = '' THEN voucher_settle_state
-				WHEN $2 = 2 THEN 1
-				WHEN $2 = 4 AND payment_method IN ($8::int, 0) THEN 1
-				WHEN $2 = 5 THEN 2
-				ELSE voucher_settle_state END,
-			flash_release_owed = flash_release_owed OR ($2 = 5 AND flash_held IS DISTINCT FROM false)
-		WHERE id = $1 AND status = ANY($3)
-		  AND NOT ($2 = 3 AND status = 1 AND payment_method NOT IN ($8::int, 0))
-		  AND NOT ($2 = 4 AND delivered_at IS NULL)
-		  AND NOT ($2 = 5 AND status = 3 AND delivered_at IS NOT NULL)
-		  AND ($9::text = '' OR tracking_number = $9)
-		  AND NOT ($2 = 5 AND $5::int = 7 AND status = 3
-		           AND COALESCE(shipped_at, updated_at) >= now() - make_interval(secs => $10::float8))
-		RETURNING ` + orderColumns
+	q := moveOrderSQL
 	var o Order
-	if err := scanOrder(tx.QueryRow(ctx, q, id, int32(to), statusInts(allowedFrom), trackingNumber, cfg.cancelReason, durSecs(r.shipByAfter), durSecs(r.returnWindow), CodPaymentMethod, cfg.parcelCode, HangsAfter.Seconds()), &o); err != nil {
+	if err := scanOrder(tx.QueryRow(ctx, q, id, int32(to), statusInts(allowedFrom), trackingNumber, cfg.cancelReason, durSecs(r.shipByAfter), durSecs(r.returnWindow), cfg.parcelCode, HangsAfter.Seconds()), &o); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) || errors.Is(err, sql.ErrNoRows) {
 			var exists bool
 			if qerr := r.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM orders WHERE id = $1)`, id).Scan(&exists); qerr != nil {

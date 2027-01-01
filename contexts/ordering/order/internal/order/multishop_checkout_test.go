@@ -264,7 +264,7 @@ func TestFailAndCompensateReleasesAllVoucherHolds_MultishopCheckout(t *testing.T
 	r := twoSellerRig(t, 5)
 	r.orders = orders
 	r.sagas = &recordingSagaRepo{SagaRepository: inner}
-	r.svc = newSvc(t, orders, r.cart, nil, nil, r.domain, nil, nil,
+	r.svc = newSvc(t, orders, r.cart, nil, r.domain, nil, nil,
 		order.WithSagaRepository(r.sagas),
 		order.WithPromotionClient(promo),
 		order.WithOrderPlacer(faultyPlacer{inner: fake.NewInMemoryOrderPlacer(orders, inner), mode: "before"}))

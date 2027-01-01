@@ -39,7 +39,7 @@ func newRCRig(t *testing.T) *rcRig {
 	returns := outbox.returns(
 		store.WithReturnUndoOutbox(events.BuildUndoDecidedOutboxRow),
 		store.WithReturnAutoApproveAfter(rcAutoApprove))
-	return &rcRig{svc: newSvc(t, orders, nil, returns, nil, nil, nil, nil), orders: orders, returns: returns, outbox: outbox}
+	return &rcRig{svc: newSvc(t, orders, nil, returns, nil, nil, nil), orders: orders, returns: returns, outbox: outbox}
 }
 
 // shipped creates a SHIPPED order (paid online when paid, else cash on delivery).

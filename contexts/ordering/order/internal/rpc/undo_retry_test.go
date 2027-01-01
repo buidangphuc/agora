@@ -35,7 +35,7 @@ func newRetryRig(t *testing.T) *retryRig {
 	r := &retryRig{audit: &fakeAudit{}, outbox: newPGOutbox(t.Context(), t)}
 	r.orders = r.outbox.orders(store.WithUndoOutbox(events.BuildUndoDecidedOutboxRow),
 		store.WithUndoRepeatOutbox(events.BuildUndoMoneyRepeatedOutboxRow))
-	r.h = newHandler(t, newSvc(t, r.orders, nil, nil, nil, nil, nil, nil), nil, nil, withAudit(r.audit))
+	r.h = newHandler(t, newSvc(t, r.orders, nil, nil, nil, nil, nil), nil, nil, withAudit(r.audit))
 	o, err := r.orders.CreateOrder(t.Context(), store.Order{BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 300000, Currency: "VND"})
 	if err != nil {
 		t.Fatal(err)

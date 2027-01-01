@@ -45,7 +45,7 @@ func newOriginRig(t *testing.T, lines ...originLine) *originRig {
 	r.domain = &bundleDomain{Domain: upstreamtest.NewDomain(stock), listings: listings, getErr: map[string]error{}}
 	sagas := fake.NewInMemorySagaRepository()
 	sagas.BindOrders(r.orders)
-	r.svc = newSvc(t, r.orders, cart, nil, nil, r.domain, &pvAddr{addrs: []*identityv1.Address{pvOther()}}, slog.New(slog.DiscardHandler),
+	r.svc = newSvc(t, r.orders, cart, nil, r.domain, &pvAddr{addrs: []*identityv1.Address{pvOther()}}, slog.New(slog.DiscardHandler),
 		order.WithSagaRepository(sagas),
 		order.WithOrderPlacer(fake.NewInMemoryOrderPlacer(r.orders, sagas)),
 		order.WithClock(func() time.Time { return r.now }))

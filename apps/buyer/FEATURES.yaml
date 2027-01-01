@@ -6760,7 +6760,7 @@ features:
       login: buyer
     acceptance:
       - "When an order arrives with an unrecognised status"
-      - "Then a neutral badge with its `statusText` is rendered and the page does not throw"
+      - "Then a neutral badge with the words of an unknown status is rendered and the page does not throw"
     tags: [buyer]
     status: not-testable
     notes: "Verified by the Vitest test apps/buyer/src/features/order/OrderStatusBadge.test.tsx › OrderStatusBadge › renders an unknown status as a neutral tag with its text. NOT E2E-TESTABLE: the gateway never returns an unrecognised order status."
@@ -7576,7 +7576,7 @@ features:
       seed_tag: needsListing
       data: A buyer with a shipped order.
     api:
-      seed: [order.v1.CreateOrder, order.v1.CreateShipment]
+      seed: [order.v1.CreateOrder, order.v1.UpdateOrderStatus]
       exercised: [order.v1.GetOrder, logistics.v1.GetTracking, order.v1.GetSagaState]
     ui:
       key_elements:

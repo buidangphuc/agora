@@ -51,7 +51,7 @@ func TestDecideReturnEveryPair(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			_, err = moveReturn(ctx, newSvc(t, orders, nil, returns, nil, nil, nil, nil), ret.ID, to)
+			_, err = moveReturn(ctx, newSvc(t, orders, nil, returns, nil, nil, nil), ret.ID, to)
 			want := from
 			if allowed[[2]store.ReturnStatus{from, to}] {
 				want = to
@@ -128,7 +128,7 @@ func TestAutoApproveMovesAreInTheReturnTable(t *testing.T) {
 	if _, err := returns.CreateReturn(ctx, store.OrderReturn{OrderID: "o", Status: store.ReturnStatusPending}); err != nil {
 		t.Fatal(err)
 	}
-	n, err := newSvc(t, fake.NewInMemoryOrderRepository(), nil, returns, nil, nil, nil, nil).AutoApproveReturns(ctx, time.Now().Add(2*time.Hour))
+	n, err := newSvc(t, fake.NewInMemoryOrderRepository(), nil, returns, nil, nil, nil).AutoApproveReturns(ctx, time.Now().Add(2*time.Hour))
 	if err != nil || n != 1 || len(returns.moves) != 1 {
 		t.Fatalf("approved %d (%v) with moves %v, want one", n, err, returns.moves)
 	}

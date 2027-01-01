@@ -215,7 +215,7 @@ func TestCreateOrders_DeclinedReserveFailsCheckoutWithoutOrder(t *testing.T) {
 	orderRepo := newFakeOrderRepo()
 	saga := fake.NewInMemorySagaRepository()
 	cart := &fakeCartRepo{items: []store.CartItem{{ID: "ci_1", ListingID: "lst_1", Quantity: 1, SellerID: "s1", UnitPrice: 1000}}}
-	svc := newSvc(t, orderRepo, cart, nil, nil, domain, nil, nil, order.WithSagaRepository(saga))
+	svc := newSvc(t, orderRepo, cart, nil, domain, nil, nil, order.WithSagaRepository(saga))
 
 	_, err := svc.CreateOrdersFromCart(ctx, "buyer_1", addr(), nil, 1, "")
 	if !errors.Is(err, order.ErrInsufficientStock) {
@@ -245,7 +245,7 @@ func TestSweepExpiredReservations_ReleasesLeakedStock(t *testing.T) {
 		ExpiresAt: time.Now().Add(-time.Minute),
 	})
 
-	svc := newSvc(t, orderRepo, &fakeCartRepo{}, nil, nil, domain, nil, nil, order.WithSagaRepository(saga))
+	svc := newSvc(t, orderRepo, &fakeCartRepo{}, nil, domain, nil, nil, order.WithSagaRepository(saga))
 
 	n, err := svc.SweepExpiredReservations(ctx, time.Now())
 	if err != nil {
@@ -275,7 +275,7 @@ func TestCompensation_RunsOnBackgroundCtx_WhenRequestCancelled(t *testing.T) {
 	saga := fake.NewInMemorySagaRepository()
 	cart := &fakeCartRepo{items: []store.CartItem{{ID: "ci_1", ListingID: "lst_1", Quantity: 1, SellerID: "s1", UnitPrice: 1000}}}
 
-	svc := newSvc(t, orderRepo, cart, nil, nil, domain, nil, nil, order.WithSagaRepository(saga))
+	svc := newSvc(t, orderRepo, cart, nil, domain, nil, nil, order.WithSagaRepository(saga))
 
 	// The request context is already cancelled when checkout runs.
 	ctx, cancel := context.WithCancel(context.Background())

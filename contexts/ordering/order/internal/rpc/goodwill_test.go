@@ -45,7 +45,7 @@ func newGoodwillRig(t *testing.T) *goodwillRig {
 		return events.BuildUndoDecidedOutboxRow(d)
 	}))
 	logger := slog.New(slog.NewTextHandler(r.log, &slog.HandlerOptions{Level: slog.LevelDebug}))
-	svc := newSvc(t, r.orders, nil, r.returns, nil, nil, nil, logger)
+	svc := newSvc(t, r.orders, nil, r.returns, nil, nil, logger)
 	r.h = newHandler(t, svc, nil, logger, withAudit(r.audit))
 	return r
 }

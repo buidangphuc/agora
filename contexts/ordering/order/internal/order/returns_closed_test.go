@@ -21,7 +21,7 @@ func TestTheSweepClosesOnlyOrdersWithoutAnOpenReturn(t *testing.T) {
 	db := newPGOutbox(ctx, t)
 	orders := db.orders()
 	returns := db.returns(store.WithReturnsClosedOutbox(events.BuildReturnsClosedOutboxRow))
-	svc := newSvc(t, orders, nil, returns, nil, nil, nil, nil, order.WithClock(time.Now))
+	svc := newSvc(t, orders, nil, returns, nil, nil, nil, order.WithClock(time.Now))
 	now := time.Now()
 
 	exec := func(sql string, args ...any) {
@@ -127,7 +127,7 @@ func newReleaseRig(t *testing.T) *releaseRig {
 	db := newPGOutbox(t.Context(), t)
 	orders := db.orders()
 	returns := db.returns(store.WithReturnsClosedOutbox(events.BuildReturnsClosedOutboxRow))
-	svc := newSvc(t, orders, nil, returns, nil, nil, nil, nil, order.WithClock(time.Now))
+	svc := newSvc(t, orders, nil, returns, nil, nil, nil, order.WithClock(time.Now))
 	return &releaseRig{t: t, db: db, orders: orders, svc: svc, now: time.Now()}
 }
 

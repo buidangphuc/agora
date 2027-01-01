@@ -106,7 +106,7 @@ func TestOnlyTheSellerAndStaffDecideAReturn(t *testing.T) {
 	orders := pg.orders()
 	returns := pg.returns(store.WithReturnUndoOutbox(events.BuildUndoDecidedOutboxRow), store.WithReturnAutoRefundAfter(72*time.Hour))
 	env := rmaEnv{
-		h:      newHandler(t, newSvc(t, orders, nil, returns, nil, nil, nil, nil), nil, nil, withAudit(audit)),
+		h:      newHandler(t, newSvc(t, orders, nil, returns, nil, nil, nil), nil, nil, withAudit(audit)),
 		orders: orders, outbox: pg,
 	}
 
@@ -191,7 +191,7 @@ func TestARejectionNamesItsReason(t *testing.T) {
 	returns := pg.returns(store.WithReturnChangedOutbox(events.BuildReturnChangedOutboxRow))
 	orders := pg.orders()
 	env := rmaEnv{
-		h:      newHandler(t, newSvc(t, orders, nil, returns, nil, nil, nil, nil), nil, nil, withAudit(audit)),
+		h:      newHandler(t, newSvc(t, orders, nil, returns, nil, nil, nil), nil, nil, withAudit(audit)),
 		orders: orders, outbox: pg,
 	}
 	for _, c := range []struct {

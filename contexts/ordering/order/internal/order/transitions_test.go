@@ -71,7 +71,7 @@ func TestUpdateOrderStatus_EveryPairForTheSeller(t *testing.T) {
 			if _, err := orders.CreateOrder(ctx, sendable(store.Order{ID: "o", BuyerID: "b", SellerID: "s", Status: from})); err != nil {
 				t.Fatal(err)
 			}
-			svc := newSvc(t, orders, nil, nil, nil, nil, nil, nil)
+			svc := newSvc(t, orders, nil, nil, nil, nil, nil)
 			_, err := svc.UpdateOrderStatus(ctx, "o", order.ActorSeller, to)
 			sellerMayRequest := to != store.OrderStatusCancelled && len(order.AllowedFrom(to, order.ActorSeller)) > 0
 			switch {
@@ -133,7 +133,7 @@ func TestUpdateOrderStatus_BuyerCannotComplete(t *testing.T) {
 	if _, err := orders.CreateOrder(ctx, store.Order{ID: "o", BuyerID: "b", SellerID: "s", Status: store.OrderStatusShipped}); err != nil {
 		t.Fatal(err)
 	}
-	svc := newSvc(t, orders, nil, nil, nil, nil, nil, nil)
+	svc := newSvc(t, orders, nil, nil, nil, nil, nil)
 	_, err := svc.UpdateOrderStatus(ctx, "o", order.ActorBuyer, store.OrderStatusCompleted)
 	if !errors.Is(err, order.ErrActorForbidden) {
 		t.Errorf("want ErrActorForbidden, got %v", err)
@@ -163,7 +163,7 @@ func TestUpdateOrderStatusOnlyHandsOver(t *testing.T) {
 				if from == store.OrderStatusShipped {
 					deliver(t, orders, "o")
 				}
-				svc := newSvc(t, orders, nil, nil, nil, nil, nil, nil)
+				svc := newSvc(t, orders, nil, nil, nil, nil, nil)
 				if _, err := svc.UpdateOrderStatus(ctx, "o", actor, to); !errors.Is(err, order.ErrActorForbidden) {
 					t.Errorf("%v moves %v to %v: %v, want ErrActorForbidden", actor, from, to, err)
 				}

@@ -188,7 +188,7 @@ func TestUnknownPlacementKeepsTheIdempotencyKey(t *testing.T) {
 	r := newKeyedRig(t)
 	r.addToCart(t, "buyer_1")
 	placer := faultyPlacer{inner: fake.NewInMemoryOrderPlacer(r.orders, r.sagas), mode: "before"}
-	r.svc = newSvc(t, lookupDownOrders{r.orders}, r.carts, nil, nil, r.domain, nil, nil,
+	r.svc = newSvc(t, lookupDownOrders{r.orders}, r.carts, nil, r.domain, nil, nil,
 		order.WithSagaRepository(r.sagas), order.WithOrderPlacer(placer))
 
 	if _, err := r.checkout("buyer_1", "K"); !errors.Is(err, order.ErrPlacementUnknown) {

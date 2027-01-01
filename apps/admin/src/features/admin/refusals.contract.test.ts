@@ -214,7 +214,6 @@ const shownBy: Record<string, (err: ConnectError) => Promise<string>> = {
   "order/REFUND_ABOVE_REST": goodwillText,
   "order/REFUND_ID_TAKEN": goodwillText,
   "order/SHIP_FROM_UNKNOWN": handOverText,
-  "order/TRACKING_CODE_NOT_ACCEPTED": handOverText,
   "order/UNDO_NOT_REPEATABLE": retryText,
   identity: passwordText,
   "identity/ACCOUNT_LOCKED": loginText,

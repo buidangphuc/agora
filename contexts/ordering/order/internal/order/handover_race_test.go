@@ -33,7 +33,7 @@ func TestAPaymentBetweenTheReadAndTheHandOverIsNotShippedUnchecked(t *testing.T)
 	}); err != nil {
 		t.Fatal(err)
 	}
-	svc := newSvc(t, paysAfterRead{repo, t}, nil, nil, nil, nil, nil, nil)
+	svc := newSvc(t, paysAfterRead{repo, t}, nil, nil, nil, nil, nil)
 
 	_, err := svc.UpdateOrderStatus(ctx, "ord_race", order.ActorSeller, store.OrderStatusShipped)
 

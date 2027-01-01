@@ -25,7 +25,7 @@ func TestTheEventKnowsThePartyBehindARole(t *testing.T) {
 		store.WithUndoProgressedOutbox(events.BuildUndoProgressedOutboxRow))
 	var logs bytes.Buffer
 	env := rmaEnv{
-		h: newHandler(t, newSvc(t, orders, nil, returns, nil, nil, nil, nil), nil,
+		h: newHandler(t, newSvc(t, orders, nil, returns, nil, nil, nil), nil,
 			slog.New(slog.NewJSONHandler(&logs, nil)), withAudit(&fakeAudit{})),
 		orders: orders, outbox: pg,
 	}

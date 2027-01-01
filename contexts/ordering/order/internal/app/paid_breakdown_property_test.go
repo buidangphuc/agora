@@ -92,7 +92,7 @@ func drawShopCart(t *rapid.T, maxShopPercent, maxPlatformPercent int64) *shopCar
 
 func (c *shopCart) placeOrders(t *rapid.T) []store.Order {
 	orders, sagas := fake.NewInMemoryOrderRepository(), fake.NewInMemorySagaRepository()
-	svc, err := order.NewOrderService(orders, c, fake.NewInMemoryReturnRepository(), fake.NewInMemoryShipmentRepository(), c, c, slog.New(slog.DiscardHandler),
+	svc, err := order.NewOrderService(orders, c, fake.NewInMemoryReturnRepository(), c, c, slog.New(slog.DiscardHandler),
 		order.WithSagaRepository(sagas), order.WithOrderPlacer(fake.NewInMemoryOrderPlacer(orders, sagas)), order.WithOrderShipper(orders),
 		order.WithPromotionClient(cartVouchers{discountByCode: c.discountByCode}), order.WithOrderFlashSaleClient(c), order.WithXuClient(noXu{}))
 	if err != nil {

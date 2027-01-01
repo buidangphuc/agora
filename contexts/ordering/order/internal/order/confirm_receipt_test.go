@@ -28,7 +28,7 @@ func newReceiptRig(ctx context.Context, t *testing.T) receiptRig {
 		store.WithCompletedOutbox(BuildCompletedOutboxRow),
 		store.WithReturnWindow(15*24*time.Hour))
 	returns := outbox.returns()
-	return receiptRig{svc: newSvc(t, orders, nil, returns, nil, nil, nil, nil), orders: orders, returns: returns, outbox: outbox}
+	return receiptRig{svc: newSvc(t, orders, nil, returns, nil, nil, nil), orders: orders, returns: returns, outbox: outbox}
 }
 
 // shipped creates a buyer_1 order and moves it to SHIPPED (paid online when paid).

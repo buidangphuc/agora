@@ -172,7 +172,7 @@ Own database `promotion_db` (role `promotion_app`, which reads and writes rows o
 | `flash_sale_campaigns` | `cancelled_at`; `seller_id` (default `''`, unassigned) with a partial index `per_buyer_limit` (default 0, never negative). |
 | `flash_sale_holds` | Flash-sale stock holds, primary key `reservation_id` (`reserve`, `commit`, `release`; see Flash stock holds) `buyer_id` (default `''`) with a partial index on campaign and buyer; the erasure empties it. |
 | `campaign_idempotency` | PK `actor_id`, `key`; payload hash, campaign id |
-| `subscription_plans` | seeded `plan_free` (0), `plan_pro` (199000), `plan_premium` (499000); `term_days` (default 30, CHECK > 0); `limits` JSONB with typed allowances (CHECK) |
+| `subscription_plans` | seeded `plan_free` (0), `plan_pro` (199000), `plan_premium` (499000); `term_days` (default 30, CHECK > 0); `limits` JSONB with typed allowances (CHECK); `0005` dropped `features` |
 | `seller_subscriptions` | unique `seller_id`; period, `auto_renew`, `pending_plan_id`, `period_seq`; nullable `attempt_plan_id`, `attempt_period_seq`, `attempt_amount`: the plan charge sent but not yet settled |
 | `ad_campaigns` | `spent`, `impressions`, `clicks` (paid), `unbilled_clicks` (free), `category_id`; indexes for bid order and serving |
 | `ad_impressions` | PK `token`; `campaign_id`, `listing_id`, `expires_at` (30 minutes after issue), `clicked_at`; the verdict sweeper purges rows older than 30 days |

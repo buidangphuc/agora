@@ -20,11 +20,11 @@ func WithReturnsClosedOutbox(b ReturnsClosedOutboxBuilder) ReturnRepoOption {
 	return func(c *returnRepoConfig) { c.closedOutbox = b }
 }
 
-const noOpenReturnSQL = `NOT EXISTS (SELECT 1 FROM order_returns r WHERE r.order_id = o.id AND (
-		   r.status IN (1, 2)
-		OR (r.status = 3 AND r.status_changed_at > $2)))
+var noOpenReturnSQL = fmt.Sprintf(`NOT EXISTS (SELECT 1 FROM order_returns r WHERE r.order_id = o.id AND (
+		   r.status IN (%s)
+		OR (r.status = %d AND r.status_changed_at > $2)))
 	  AND NOT EXISTS (SELECT 1 FROM order_undos u WHERE u.order_id = o.id AND u.money_state = ANY($4))
-	  AND NOT EXISTS (SELECT 1 FROM order_undos u WHERE u.order_id = o.id AND u.booking_state <> $5)`
+	  AND NOT EXISTS (SELECT 1 FROM order_undos u WHERE u.order_id = o.id AND u.booking_state <> $5)`, sqlNumbers(openClaimStatuses), ReturnStatusRejected)
 
 var bookedState = enumtext.Of(paymentv1.UndoBookingState_UNDO_BOOKING_STATE_BOOKED)
 
@@ -34,27 +34,27 @@ var openCashStates = []string{
 	enumtext.Of(orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED),
 }
 
-const closableOrdersSQL = `SELECT o.id FROM orders o
-	WHERE o.status = 4 AND o.returns_closed_at IS NULL AND o.return_window_ends_at <= $1
-	  AND ` + noOpenReturnSQL + `
+var closableOrdersSQL = fmt.Sprintf(`SELECT o.id FROM orders o
+	WHERE o.status = %d AND o.returns_closed_at IS NULL AND o.return_window_ends_at <= $1
+	  AND `, OrderStatusCompleted) + noOpenReturnSQL + `
 	ORDER BY o.return_window_ends_at, o.id LIMIT $3`
 
-const markReturnsClosedSQL = `UPDATE orders o SET returns_closed_at = $1
-	WHERE o.id = $3 AND o.status = 4 AND o.returns_closed_at IS NULL AND o.return_window_ends_at <= $1
-	  AND ` + noOpenReturnSQL + `
+var markReturnsClosedSQL = fmt.Sprintf(`UPDATE orders o SET returns_closed_at = $1
+	WHERE o.id = $3 AND o.status = %d AND o.returns_closed_at IS NULL AND o.return_window_ends_at <= $1
+	  AND `, OrderStatusCompleted) + noOpenReturnSQL + `
 	RETURNING o.seller_id, EXISTS (SELECT 1 FROM order_undos u WHERE u.order_id = o.id AND u.all_goods_undone)`
 
-const closableCancelledSQL = `SELECT o.id FROM orders o
-	WHERE o.status = 5 AND o.returns_closed_at IS NULL
+var closableCancelledSQL = fmt.Sprintf(`SELECT o.id FROM orders o
+	WHERE o.status = %d AND o.returns_closed_at IS NULL
 	  AND EXISTS (SELECT 1 FROM order_undos u WHERE u.order_id = o.id)
 	  AND NOT EXISTS (SELECT 1 FROM order_undos u WHERE u.order_id = o.id AND u.booking_state <> $1)
-	ORDER BY o.id LIMIT $2`
+	ORDER BY o.id LIMIT $2`, OrderStatusCancelled)
 
-const markCancelledClosedSQL = `UPDATE orders o SET returns_closed_at = $1
-	WHERE o.id = $2 AND o.status = 5 AND o.returns_closed_at IS NULL
+var markCancelledClosedSQL = fmt.Sprintf(`UPDATE orders o SET returns_closed_at = $1
+	WHERE o.id = $2 AND o.status = %d AND o.returns_closed_at IS NULL
 	  AND EXISTS (SELECT 1 FROM order_undos u WHERE u.order_id = o.id)
 	  AND NOT EXISTS (SELECT 1 FROM order_undos u WHERE u.order_id = o.id AND u.booking_state <> $3)
-	RETURNING o.seller_id, EXISTS (SELECT 1 FROM order_undos u WHERE u.order_id = o.id AND u.all_goods_undone)`
+	RETURNING o.seller_id, EXISTS (SELECT 1 FROM order_undos u WHERE u.order_id = o.id AND u.all_goods_undone)`, OrderStatusCancelled)
 
 func (r *PostgresReturnRepository) ListClosableCancelledOrders(ctx context.Context, limit int) ([]string, error) {
 	rows, err := r.pool.Query(ctx, closableCancelledSQL, bookedState, limit)

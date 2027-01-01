@@ -56,7 +56,7 @@ func TestUnboundVoucherHoldPlacesNothing(t *testing.T) {
 			if tc.code != codes.OK {
 				promo.err = status.Error(tc.code, "bind")
 			}
-			r.svc = newSvc(t, r.orders, r.cart, nil, nil, r.domain, nil, nil,
+			r.svc = newSvc(t, r.orders, r.cart, nil, r.domain, nil, nil,
 				order.WithSagaRepository(r.sagas), order.WithOrderPlacer(r.placer), order.WithPromotionClient(promo),
 				order.WithReleaseRetry(time.Second, 2, time.Millisecond))
 

@@ -31,7 +31,7 @@ func newAskRig(t *testing.T) *askRig {
 	r.orders = r.outbox.orders(store.WithUndoOutbox(events.BuildUndoDecidedOutboxRow),
 		store.WithUndoRepeatOutbox(events.BuildUndoMoneyRepeatedOutboxRow))
 	r.returns = r.outbox.returns(store.WithReturnUndoOutbox(events.BuildUndoDecidedOutboxRow))
-	r.svc = newSvc(t, r.orders, nil, r.returns, nil, nil, nil, nil)
+	r.svc = newSvc(t, r.orders, nil, r.returns, nil, nil, nil)
 	return r
 }
 

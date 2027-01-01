@@ -28,7 +28,7 @@ func newRMAEnv(ctx context.Context, t testing.TB) rmaEnv {
 	outbox := newPGOutbox(ctx, t)
 	orders := outbox.orders()
 	returns := outbox.returns(store.WithReturnUndoOutbox(events.BuildUndoDecidedOutboxRow))
-	svc := newSvc(t, orders, nil, returns, nil, nil, nil, nil)
+	svc := newSvc(t, orders, nil, returns, nil, nil, nil)
 	return rmaEnv{h: newHandler(t, svc, nil, nil, withAudit(&fakeAudit{})), orders: orders, outbox: outbox}
 }
 

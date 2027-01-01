@@ -4756,7 +4756,7 @@ features:
     services: [contracts]
     acceptance:
       - "When the test walks every value of ReturnStatus and a number that is not in the contract"
-      - "Then each value has its own word, and only the number reads Chưa xác định"
+      - "Then each value has its own word, and only the number reads Không xác định"
     tags: [undo-contract, unit]
     status: not-testable
     tests:
@@ -8229,6 +8229,23 @@ features:
       unit:
         - "contracts/platform/order/v1/old_books_contract_test.go::TestTheOlderListsAreGone"
     notes: "old-books-removal: VERIFIED BY the test above; no user journey."
+
+  - id: contracts.old-shipment-the-contract-declares-none-of-it
+    title: "Old shipment: The contract declares none of it"
+    persona: seller
+    priority: P1
+    summary: "Old shipment: The contract declares none of it (change old-shipment-removal)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptors of `order.proto` and `notification.proto` are read"
+      - "Then the two RPCs, the six messages and the enum do not exist, and the three fields do not exist and are reserved"
+    tags: [unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/old_shipment_contract_test.go::TestTheOldShipmentIsGone"
+    notes: "old-shipment-removal: VERIFIED BY the test above; no user journey."
 
   - id: contracts.one-decider-one-decider-the-older-way-is-not-in-the-contract
     title: "One decider: The older way is not in the contract"

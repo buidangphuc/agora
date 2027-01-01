@@ -121,7 +121,7 @@ func newBundleRig(t *testing.T) *bundleRig {
 	}
 	logger := slog.New(slog.NewTextHandler(r.logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	r.cart = newCart(t, r.carts, r.orders, r.domain, logger)
-	r.svc = newSvc(t, r.orders, r.carts, nil, nil, r.domain, &pvAddr{addrs: []*identityv1.Address{pvHome()}}, logger, order.WithSagaRepository(pg.sagas()))
+	r.svc = newSvc(t, r.orders, r.carts, nil, r.domain, &pvAddr{addrs: []*identityv1.Address{pvHome()}}, logger, order.WithSagaRepository(pg.sagas()))
 	return r
 }
 
@@ -683,7 +683,7 @@ func TestBundleSellerCannotCheckOutOwnBundle(t *testing.T) {
 func TestBundleReturnRefundsOrderTotal(t *testing.T) {
 	r := newBundleRig(t)
 	returns := r.pg.returns()
-	svc := newSvc(t, r.orders, r.carts, returns, nil, r.domain, nil, nil, order.WithSagaRepository(r.pg.sagas()))
+	svc := newSvc(t, r.orders, r.carts, returns, r.domain, nil, nil, order.WithSagaRepository(r.pg.sagas()))
 	r.mustAddBundle(t, "buyer_1", "bnd_ab", 1)
 	orders, err := svc.CreateOrdersFromCart(context.Background(), "buyer_1", addr(), nil, 1, "")
 	if err != nil || len(orders) != 1 {
@@ -760,7 +760,7 @@ func TestBundleLinesGoneAtSecondReadIsDropped(t *testing.T) {
 	r := newBundleRig(t)
 	r.mustAddBundle(t, "buyer_1", "bnd_ab", 1)
 	cart := &vanishingCart{PostgresCartRepository: r.carts}
-	svc := newSvc(t, r.orders, cart, nil, nil, r.domain, &pvAddr{addrs: []*identityv1.Address{pvHome()}}, nil, order.WithSagaRepository(r.pg.sagas()))
+	svc := newSvc(t, r.orders, cart, nil, r.domain, &pvAddr{addrs: []*identityv1.Address{pvHome()}}, nil, order.WithSagaRepository(r.pg.sagas()))
 
 	_, err := svc.CreateOrdersFromCart(context.Background(), "buyer_1", addr(), nil, 1, "")
 	if !errors.Is(err, order.ErrPriceChanged) {

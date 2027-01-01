@@ -30,7 +30,7 @@ func newOutageRig(t *testing.T) *outageRig {
 		domain: upstreamtest.NewDomain(map[string]int32{"lst_1": 10}),
 		sagas:  pg.sagas(), flash: &holdFake{}, promo: newFulPromo(),
 	}
-	r.svc = newSvc(t, pg.orders(), nil, nil, nil, r.domain, nil, nil,
+	r.svc = newSvc(t, pg.orders(), nil, nil, r.domain, nil, nil,
 		order.WithSagaRepository(r.sagas), order.WithOrderFlashSaleClient(r.flash), order.WithPromotionClient(r.promo),
 		order.WithReservationTTL(testTTL), order.WithReleaseRetry(time.Second, 1, time.Millisecond))
 	return r

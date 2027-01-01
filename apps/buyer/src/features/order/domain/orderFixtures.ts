@@ -8,7 +8,6 @@ import {
   UndoStage,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
-import { ORDER_STATUS_TEXT } from "@fe-platform/contract/views/orders";
 import { type ViewUndo, mapUndo } from "@fe-platform/contract/views/undos";
 
 /** Test fixture: a return of order "o1" that waits for the seller. */
@@ -53,14 +52,12 @@ export function makeOrder(
     buyerId: "b1",
     sellerId: "seller-abcdef-123",
     status,
-    statusText: ORDER_STATUS_TEXT[status],
     totalAmount: 120000,
     xuAmount: 0,
     orderValue: 120000,
     itemsSubtotal: 100000,
     shippingFee: 20000,
     paymentMethod: PaymentMethod.COD,
-    paymentMethodText: "Thanh toán khi nhận hàng",
     currency: "VND",
     discountAmount: 0,
     voucherCode: "",

@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-var auditNamesWithoutAWriter = map[string]string{}
+var auditNamesWithoutAWriter = map[string]string{"shipment.admin_create": "rows of older versions carry it"}
 
 type auditCatalogue struct {
 	Actions     []string `json:"actions"`

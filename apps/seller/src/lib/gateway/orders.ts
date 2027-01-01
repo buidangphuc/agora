@@ -12,11 +12,10 @@ import {
   type ViewTracking,
   mapTracking,
 } from "@fe-platform/contract/views/parcels";
-export {
-  type ViewOrder,
-  type ViewOrderItem,
-  type ViewOrderReturn,
-  getReturnStatusText,
+export type {
+  ViewOrder,
+  ViewOrderItem,
+  ViewOrderReturn,
 } from "@fe-platform/contract/views/orders";
 
 import { ParcelDirection } from "@fe-platform/contract/platform/logistics/v1/logistics_pb";

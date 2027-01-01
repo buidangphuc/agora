@@ -126,7 +126,7 @@ func TestAnOrderNeverExistsWithItsStockBackOnSale(t *testing.T) {
 				startAtPlacement = func() {}
 			}
 			cart := &fakeCartRepo{items: []store.CartItem{{ID: "ci_1", ListingID: "lst_1", Quantity: quantity, SellerID: "s1", UnitPrice: 1000}}}
-			svc := newSvc(t, orders, cart, nil, nil, domain, nil, slog.New(slog.DiscardHandler),
+			svc := newSvc(t, orders, cart, nil, domain, nil, slog.New(slog.DiscardHandler),
 				order.WithSagaRepository(pausedSweepSagas{sagas, race, tc.pausedAt}),
 				order.WithOrderPlacer(racedPlacer{fake.NewInMemoryOrderPlacer(orders, sagas), startAtPlacement, race}))
 			race.start = func() {

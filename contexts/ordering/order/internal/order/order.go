@@ -40,7 +40,7 @@ var (
 )
 
 type OrderShipper interface {
-	ShipOrder(ctx context.Context, orderID string, allowedFrom []store.OrderStatus, s store.Shipment) (store.Order, store.Shipment, error)
+	ShipOrder(ctx context.Context, orderID string, allowedFrom []store.OrderStatus, s store.Shipment) (store.Order, error)
 }
 
 type OrderService struct {
@@ -48,7 +48,6 @@ type OrderService struct {
 	shipper      OrderShipper
 	cartRepo     store.CartRepository
 	returnRepo   store.ReturnRepository
-	shipmentRepo store.ShipmentRepository
 	sagaRepo     store.SagaRepository
 	domainClient upstream.DomainClient
 	addrClient   identityv1.AddressServiceClient
@@ -105,7 +104,6 @@ func NewOrderService(
 	orderRepo store.OrderRepository,
 	cartRepo store.CartRepository,
 	returnRepo store.ReturnRepository,
-	shipmentRepo store.ShipmentRepository,
 	domainClient upstream.DomainClient,
 	addrClient identityv1.AddressServiceClient,
 	logger *slog.Logger,
@@ -118,7 +116,6 @@ func NewOrderService(
 		orderRepo:      orderRepo,
 		cartRepo:       cartRepo,
 		returnRepo:     returnRepo,
-		shipmentRepo:   shipmentRepo,
 		domainClient:   domainClient,
 		addrClient:     addrClient,
 		logger:         logger,
@@ -147,7 +144,6 @@ func NewOrderService(
 		{"listing client", isNilClient(domainClient)},
 		{"address client", isNilClient(addrClient)},
 		{"return repository", isNilClient(returnRepo)},
-		{"shipment repository", isNilClient(shipmentRepo)},
 		{"order shipper", s.shipper == nil},
 	} {
 		if dep.isNil {

@@ -28,7 +28,7 @@ func newLateRig(t *testing.T) *lateRig {
 	outbox := newPGOutbox(t.Context(), t)
 	orders := outbox.orders(store.WithShipReminderOutbox(events.BuildShipReminderOutboxRow))
 	r := &lateRig{orders: orders, outbox: outbox, shipBy: time.Date(2026, 12, 25, 9, 0, 0, 0, time.UTC)}
-	r.svc = newSvc(t, orders, fake.NewInMemoryCartRepository(), nil, nil, upstreamtest.NewDomain(map[string]int32{}), nil, nil)
+	r.svc = newSvc(t, orders, fake.NewInMemoryCartRepository(), nil, upstreamtest.NewDomain(map[string]int32{}), nil, nil)
 	for _, o := range []store.Order{
 		{ID: "paid", Status: store.OrderStatusPaid, PaymentMethod: onlineMethod},
 		{ID: "cod", Status: store.OrderStatusPending, PaymentMethod: store.CodPaymentMethod},

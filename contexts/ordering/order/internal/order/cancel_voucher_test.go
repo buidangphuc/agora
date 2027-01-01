@@ -12,7 +12,7 @@ import (
 
 func TestCancellingAPaidOrderReleasesItsUsedVoucher(t *testing.T) {
 	orders, promo := fake.NewInMemoryOrderRepository(), newFulPromo()
-	svc := newSvc(t, orders, nil, nil, nil, nil, nil, nil,
+	svc := newSvc(t, orders, nil, nil, nil, nil, nil,
 		order.WithPromotionClient(promo), order.WithReleaseRetry(time.Second, 1, time.Millisecond))
 	ctx := context.Background()
 	for id, committed := range map[string]bool{"committed": true, "owed": false} {

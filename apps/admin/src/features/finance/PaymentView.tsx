@@ -1,4 +1,9 @@
+import { getPaymentMethodText, getPaymentStatusText } from "@/domain/labels";
 import { formatMoney } from "@/features/finance/domain/amounts";
+import {
+  refundProviderText,
+  refundSourceText,
+} from "@/features/finance/domain/paymentLabels";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
 import { Link } from "@fe-platform/ui/adapters/Link";
@@ -17,7 +22,11 @@ import type {
 import { GoodwillRefundButton } from "./GoodwillRefundForm";
 
 const columns: TableColumn<PaymentRefundRow>[] = [
-  { key: "source", title: "Lý do", render: (r) => r.sourceText },
+  {
+    key: "source",
+    title: "Lý do",
+    render: (r) => refundSourceText(r.source),
+  },
   {
     key: "amount",
     title: "Số tiền",
@@ -50,7 +59,7 @@ const columns: TableColumn<PaymentRefundRow>[] = [
   {
     key: "provider",
     title: "Đơn vị thanh toán",
-    render: (r) => r.providerText,
+    render: (r) => refundProviderText(r.providerStatus),
   },
 ];
 
@@ -132,12 +141,12 @@ export function PaymentView({
             {
               key: "method",
               label: "Phương thức",
-              children: payment.methodText,
+              children: getPaymentMethodText(payment.method),
             },
             {
               key: "status",
               label: "Trạng thái",
-              children: payment.statusText,
+              children: getPaymentStatusText(payment.status),
             },
             {
               key: "amount",

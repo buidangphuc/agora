@@ -56,7 +56,7 @@ func (r *q7Repo) HasCompletedOrder(ctx context.Context, buyerID string) (bool, e
 
 func q7Handler(t *testing.T, repo *q7Repo, logger *slog.Logger) *rpc.OrderHandler {
 	t.Helper()
-	return newHandler(t, newSvc(t, repo, nil, nil, nil, nil, nil, nil), nil, logger)
+	return newHandler(t, newSvc(t, repo, nil, nil, nil, nil, nil), nil, logger)
 }
 
 func q7Orders() map[string]store.Order {

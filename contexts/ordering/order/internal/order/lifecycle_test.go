@@ -39,8 +39,7 @@ func newLifecycleRig(t *testing.T) *lifecycleRig {
 	orders := outbox.orders(store.WithPaidOutbox(BuildPaidOutboxRow),
 		store.WithCancelledOutbox(BuildCancelledOutboxRow),
 		store.WithReminderOutbox(BuildPaymentReminderOutboxRow))
-	svc := newSvc(t, orders, fake.NewInMemoryCartRepository(), nil, nil,
-		upstreamtest.NewDomain(map[string]int32{}), nil, nil,
+	svc := newSvc(t, orders, fake.NewInMemoryCartRepository(), nil, upstreamtest.NewDomain(map[string]int32{}), nil, nil,
 		order.WithPaymentReminderBefore(lifecycleOffset))
 	return &lifecycleRig{orders: orders, outbox: outbox, svc: svc}
 }
@@ -263,7 +262,7 @@ func newExpiryRig(t *testing.T, voucher string) *expiryRig {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	r.svc = newSvc(t, r.orders, carts, nil, nil, r.domain, nil, nil,
+	r.svc = newSvc(t, r.orders, carts, nil, r.domain, nil, nil,
 		order.WithSagaRepository(r.sagas), order.WithPromotionClient(r.promo),
 		order.WithOrderFlashSaleClient(r.flash), order.WithPaymentDeadline(time.Hour),
 		order.WithPaymentReminderBefore(lifecycleOffset), order.WithReleaseRetry(time.Second, 2, time.Millisecond))
@@ -515,8 +514,7 @@ func TestSweepLifecyclePassesAreIndependent(t *testing.T) {
 		store.WithCancelledOutbox(BuildCancelledOutboxRow),
 		store.WithReminderOutbox(BuildPaymentReminderOutboxRow))
 	repo := &failingExpiryRepo{PostgresOrderRepository: inner}
-	svc := newSvc(t, repo, fake.NewInMemoryCartRepository(), nil, nil,
-		upstreamtest.NewDomain(map[string]int32{}), nil, nil, order.WithPaymentReminderBefore(lifecycleOffset))
+	svc := newSvc(t, repo, fake.NewInMemoryCartRepository(), nil, upstreamtest.NewDomain(map[string]int32{}), nil, nil, order.WithPaymentReminderBefore(lifecycleOffset))
 	due := lifecycleDue
 	o, err := inner.CreateOrder(context.Background(), store.Order{
 		BuyerID: "buyer_1", SellerID: "s1", TotalAmount: 3000,

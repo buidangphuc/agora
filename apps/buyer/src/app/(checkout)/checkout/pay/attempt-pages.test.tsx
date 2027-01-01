@@ -8,6 +8,7 @@ import {
 import { getPrincipal } from "@/lib/gateway/session";
 import {
   PaymentAttemptStatus,
+  PaymentMethod,
   PaymentStatus,
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 
@@ -35,7 +36,7 @@ vi.mock("@/features/payment/actions", () => ({
 const attempt = (extra: Partial<ViewPaymentAttempt> = {}) => ({
   id: "a1",
   status: PaymentAttemptStatus.STARTED,
-  methodText: "Ví điện tử (Demo)",
+  method: PaymentMethod.MOCK_MOMO,
   amount: 420000,
   confirming: false,
   items: [

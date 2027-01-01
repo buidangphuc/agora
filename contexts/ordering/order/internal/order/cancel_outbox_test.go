@@ -46,7 +46,7 @@ func newCancelOutboxRig(t *testing.T) (*order.OrderService, *store.PostgresOrder
 	if _, err := carts.AddItem(context.Background(), store.CartItem{UserID: "buyer_1", ListingID: "lst_1", Quantity: 2, UnitPrice: 1000, SellerID: "s1"}); err != nil {
 		t.Fatal(err)
 	}
-	svc := newSvc(t, orders, carts, nil, nil, upstreamtest.NewDomain(map[string]int32{"lst_1": 10}), nil, nil,
+	svc := newSvc(t, orders, carts, nil, upstreamtest.NewDomain(map[string]int32{"lst_1": 10}), nil, nil,
 		order.WithSagaRepository(outbox.sagas()), order.WithReleaseRetry(time.Second, 1, time.Millisecond))
 	placed, err := svc.CreateOrdersFromCart(context.Background(), "buyer_1", addr(), nil, 1, "")
 	if err != nil || len(placed) != 1 {

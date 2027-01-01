@@ -99,7 +99,6 @@ var repeatableReads = []string{
 	"platform.order.v1.OrderService/GetOrder",
 	"platform.order.v1.OrderService/GetReturnRequest",
 	"platform.order.v1.OrderService/GetSagaState",
-	"platform.order.v1.OrderService/GetShipmentTracking",
 	"platform.order.v1.OrderService/ListBuyerOrders",
 	"platform.order.v1.OrderService/ListOrderUndos",
 	"platform.order.v1.OrderService/ListUndoWork",

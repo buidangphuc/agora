@@ -38,7 +38,7 @@ func newReasonRig(ctx context.Context, t *testing.T) *reasonRig {
 	if _, err := carts.AddItem(ctx, store.CartItem{UserID: "buyer_1", ListingID: "lst_1", Quantity: 2, UnitPrice: 1000, SellerID: "seller_1"}); err != nil {
 		t.Fatal(err)
 	}
-	svc := newSvc(t, r.orders, carts, nil, nil, r.domain, nil, nil,
+	svc := newSvc(t, r.orders, carts, nil, r.domain, nil, nil,
 		order.WithSagaRepository(r.outbox.sagas()), order.WithReleaseRetry(time.Second, 1, time.Millisecond))
 	r.h = newHandler(t, svc, nil, nil, withAudit(&fakeAudit{}))
 	placed, err := svc.CreateOrdersFromCart(ctx, "buyer_1", store.Address{}, nil, 2, "")

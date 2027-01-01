@@ -23,7 +23,12 @@ import { Tag } from "@fe-platform/ui/adapters/Tag";
 import { Timeline } from "@fe-platform/ui/adapters/Timeline";
 import { ShipByLabel } from "./ShipByLabel";
 import { OrderStatusTag } from "./StatusTag";
-import { fulfilmentSteps, orderTexts, parcelTexts } from "./domain/fulfilment";
+import {
+  fulfilmentSteps,
+  getPaymentMethodText,
+  orderTexts,
+  parcelTexts,
+} from "./domain/fulfilment";
 import { isCancelled } from "./domain/orderStatus";
 
 const itemColumns: TableColumn<ViewOrderItem>[] = [
@@ -246,7 +251,7 @@ export function OrderDetailView({
                 {
                   key: "payment",
                   label: "Thanh toán",
-                  children: order.paymentMethodText,
+                  children: getPaymentMethodText(order.paymentMethod),
                 },
                 {
                   key: "tracking",

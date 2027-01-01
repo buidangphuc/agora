@@ -131,7 +131,7 @@ func newSettleRig(t *testing.T) *settleRig {
 		logs:   &syncBuf{},
 	}
 	logger := slog.New(slog.NewTextHandler(r.logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
-	r.svc = newSvc(t, r.orders, nil, nil, nil, nil, nil, logger,
+	r.svc = newSvc(t, r.orders, nil, nil, nil, nil, logger,
 		order.WithPromotionClient(r.promo),
 		order.WithReleaseRetry(time.Second, 2, time.Millisecond))
 	return r
@@ -649,7 +649,7 @@ func newFulRig(t *testing.T, wrap func(store.SagaRepository) store.SagaRepositor
 	}
 	r.placer = &probePlacer{inner: placer, promo: r.promo}
 	logger := slog.New(slog.NewTextHandler(r.logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
-	r.svc = newSvc(t, r.orders, r.cart, nil, nil, r.domain, nil, logger,
+	r.svc = newSvc(t, r.orders, r.cart, nil, r.domain, nil, logger,
 		order.WithSagaRepository(r.sagas),
 		order.WithOrderPlacer(r.placer),
 		order.WithPromotionClient(r.promo),
@@ -853,7 +853,7 @@ func newPendingRig(t *testing.T) *pendingRig {
 		logs:   &syncBuf{},
 	}
 	logger := slog.New(slog.NewTextHandler(r.logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
-	r.svc = newSvc(t, fake.NewInMemoryOrderRepository(), nil, nil, nil, r.domain, nil, logger,
+	r.svc = newSvc(t, fake.NewInMemoryOrderRepository(), nil, nil, r.domain, nil, logger,
 		order.WithSagaRepository(r.sagas),
 		order.WithReleaseRetry(time.Second, 2, time.Millisecond))
 	return r

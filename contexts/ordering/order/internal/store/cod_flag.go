@@ -103,7 +103,7 @@ const countSettlementsSQL = `WITH w AS (
 		WHERE r.seller_id = $1 AND u.cash_reported_at > w.start AND (u.kind = $3 OR u.kind = $4 AND u.actor = $5)
 	), delivered AS (
 		SELECT o.id FROM orders o, w
-		WHERE o.seller_id = $1 AND o.payment_method IN (0, 1) AND o.completed_at > w.start
+		WHERE o.seller_id = $1 AND o.payment_method = ANY($6) AND o.completed_at > w.start
 		UNION
 		SELECT id FROM settled
 	)
@@ -112,16 +112,16 @@ const countSettlementsSQL = `WITH w AS (
 func (c CodFlagRule) raise(ctx context.Context, tx pgx.Tx, sellerID string) error {
 	var start time.Time
 	var settled, delivered int64
-	if err := tx.QueryRow(ctx, countSettlementsSQL, append([]any{sellerID, durSecs(c.Window)}, flaggedUndos()...)...).Scan(&start, &settled, &delivered); err != nil {
+	if err := tx.QueryRow(ctx, countSettlementsSQL, append(append([]any{sellerID, durSecs(c.Window)}, flaggedUndos()...), cashMethods)...).Scan(&start, &settled, &delivered); err != nil {
 		return fmt.Errorf("count the settlements of the seller: %w", err)
 	}
 	if settled < int64(c.MinOrders) || settled*100 <= int64(c.Percent)*delivered {
 		return nil
 	}
-	const upsert = `INSERT INTO seller_cod_flags (id, seller_id, settled_count, delivered_count, window_start)
+	upsert := fmt.Sprintf(`INSERT INTO seller_cod_flags (id, seller_id, settled_count, delivered_count, window_start)
 		VALUES ($1, $2, $3, $4, $5)
-		ON CONFLICT (seller_id) WHERE status = 'open'
-		DO UPDATE SET settled_count = EXCLUDED.settled_count, delivered_count = EXCLUDED.delivered_count, window_start = EXCLUDED.window_start`
+		ON CONFLICT (seller_id) WHERE status = '%s'
+		DO UPDATE SET settled_count = EXCLUDED.settled_count, delivered_count = EXCLUDED.delivered_count, window_start = EXCLUDED.window_start`, CodFlagOpen)
 	if _, err := tx.Exec(ctx, upsert, uuid.NewString(), sellerID, settled, delivered, start); err != nil {
 		return fmt.Errorf("raise the flag of the seller: %w", err)
 	}
@@ -228,8 +228,8 @@ func (r *PostgresCodFlagRepository) ResolveCodFlag(ctx context.Context, id, outc
 		return SellerCodFlag{}, err
 	}
 	flag, err = scanCodFlag(tx.QueryRow(ctx, `UPDATE seller_cod_flags
-		SET status = 'resolved', resolved_at = clock_timestamp(), resolved_by = $2, outcome = $3, note = $4
-		WHERE id = $1 AND status = 'open' RETURNING `+codFlagColumns, id, resolver, outcome, note))
+		SET status = $5, resolved_at = clock_timestamp(), resolved_by = $2, outcome = $3, note = $4
+		WHERE id = $1 AND status = $6 RETURNING `+codFlagColumns, id, resolver, outcome, note, CodFlagResolved, CodFlagOpen))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return SellerCodFlag{}, ErrCodFlagNotOpen
 	}

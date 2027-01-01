@@ -19,6 +19,12 @@ import {
 } from "@/lib/gateway/payments";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
 import { quoteUndo } from "@/lib/gateway/undos";
+import {
+  PaymentMethod,
+  PaymentRefundSource,
+  PaymentStatus,
+  ProviderRefundStatus,
+} from "@fe-platform/contract/platform/payment/v1/payment_pb";
 
 import PaymentsPage, { metadata } from "./page";
 
@@ -60,8 +66,8 @@ const payment: PaymentDetail = {
   id: "p-1",
   orderId: "o-1",
   buyerId: "buyer-1",
-  methodText: "Chuyển khoản Ngân hàng (Demo)",
-  statusText: "Đã chấp nhận hoàn một phần",
+  method: PaymentMethod.MOCK_BANK,
+  status: PaymentStatus.PARTIALLY_REFUNDED,
   refundable: true,
   amount: 500000,
   xuAmount: 20000,
@@ -71,11 +77,11 @@ const payment: PaymentDetail = {
   refunds: [
     {
       id: "r-1",
-      sourceText: "Hoàn tiền thiện chí",
+      source: PaymentRefundSource.SELLER_OR_ADMIN,
       amount: 100000,
       xuAmount: 0,
       createdAt: "2026-12-01T17:30:00.000Z",
-      providerText: "Đang chuyển",
+      providerStatus: ProviderRefundStatus.SENT,
     },
   ],
 };

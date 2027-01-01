@@ -1,4 +1,4 @@
-import { labelOf } from "@/domain/labels";
+import { labelOf, orderStatusText } from "@/domain/labels";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
 import { Link } from "@fe-platform/ui/adapters/Link";
@@ -7,7 +7,6 @@ import { formatPrice } from "@/components/ui/format";
 import { formatVnMinutes } from "@/domain/dateTime";
 import { statusReasonText } from "@/features/admin/domain/codeLabels";
 import { listHref, orderHref } from "@/features/orders/domain/orderFilters";
-import { orderStatusLabel } from "@/features/orders/domain/orderLabels";
 import type { ViewDispute } from "@/lib/gateway/disputes";
 import type { StaffOrderRow } from "@/lib/gateway/orders";
 import type { AdminUserView } from "@/lib/gateway/users";
@@ -116,7 +115,7 @@ export function CustomerView({
               {orders.rows.map((o) => (
                 <li key={o.id} className="flex flex-wrap gap-x-4">
                   <Link href={orderHref(o.id)}>{o.id}</Link>
-                  <span>{orderStatusLabel(o.status)}</span>
+                  <span>{orderStatusText(o.status)}</span>
                   <span>{formatPrice(o.totalAmount)}</span>
                   <span>{formatVnMinutes(o.createdAt)}</span>
                 </li>
