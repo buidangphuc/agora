@@ -106,4 +106,53 @@ describe("QuantityPicker", () => {
     await user.click(screen.getByRole("button", { name: "Tăng số lượng" }));
     expect(onChange).not.toHaveBeenCalled();
   });
+
+  it("reports the first number", async () => {
+    const user = setupUser();
+    const onChange = vi.fn();
+    render(
+      <>
+        <QuantityPicker value={null} min={0} max={3} onChange={onChange} />
+        <QuantityPicker
+          value={null}
+          min={0}
+          max={3}
+          itemName="hàng hai"
+          describedBy="limit"
+          onChange={onChange}
+        />
+        <QuantityPicker
+          value={null}
+          min={0}
+          max={3}
+          itemName="hàng ba"
+          onChange={onChange}
+        />
+        <p id="limit">Tối đa 3</p>
+      </>,
+    );
+    const [first, second] = screen.getAllByRole("spinbutton");
+    expect(first).toHaveValue("");
+    expect(first).not.toHaveAttribute("aria-valuenow");
+    expect(second).toHaveAccessibleDescription("Tối đa 3");
+    await user.type(first as HTMLElement, "0");
+    expect(onChange.mock.calls).toEqual([[0]]);
+    await user.click(
+      screen.getByRole("button", { name: "Tăng số lượng hàng hai" }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Giảm số lượng hàng ba" }),
+    );
+    expect(onChange.mock.calls).toEqual([[0], [1], [0]]);
+  });
+
+  it("keeps an empty field empty when it is left", async () => {
+    const user = setupUser();
+    const onChange = vi.fn();
+    render(<QuantityPicker value={null} min={0} max={3} onChange={onChange} />);
+    await user.click(screen.getByRole("spinbutton"));
+    await user.tab();
+    expect(screen.getByRole("spinbutton")).toHaveValue("");
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });
