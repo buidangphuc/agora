@@ -5,10 +5,13 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"regexp"
+	"strings"
 	"time"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 )
 
 // ── Seller Wallet & Payout ───────────────────────────────────────────
@@ -48,6 +51,9 @@ var (
 	ErrPayoutEntryMissing   = store.ErrPayoutEntryMissing
 	ErrSellerBalanceShort   = store.ErrSellerBalanceShort
 	ErrSellerBanned         = store.ErrSellerBanned
+	ErrPayoutMoneyIsBack    = store.ErrPayoutMoneyIsBack
+	ErrPayoutAccountErased  = store.ErrPayoutAccountErased
+	ErrSellerErased         = store.ErrSellerErased
 	// ErrFundsOnHold: the payout is within the balance but its orders can still be returned.
 	ErrFundsOnHold = store.ErrFundsOnHold
 )
@@ -92,6 +98,57 @@ func (s *Service) RequestPayout(
 		AccountName:    accountName,
 		IdempotencyKey: idempotencyKey,
 	})
+}
+
+var (
+	errPayoutOutcome      = errors.New("outcome must be APPROVED, COMPLETED, FAILED or REJECTED")
+	errPayoutFailure      = errors.New("failure is required for FAILED")
+	errPayoutRejectReason = errors.New("reject_reason is required for REJECTED")
+	errPayoutExtraFact    = errors.New("failure and reject_reason belong to FAILED and REJECTED")
+	errPayoutRelease      = errors.New("release_banned is only for APPROVED")
+)
+
+func CheckPayoutDecision(d store.PayoutDecision) error {
+	var failed, refused bool
+	switch d.Outcome {
+	case paymentv1.PayoutOutcome_PAYOUT_OUTCOME_APPROVED, paymentv1.PayoutOutcome_PAYOUT_OUTCOME_COMPLETED:
+	case paymentv1.PayoutOutcome_PAYOUT_OUTCOME_FAILED:
+		failed = true
+	case paymentv1.PayoutOutcome_PAYOUT_OUTCOME_REJECTED:
+		refused = true
+	default:
+		return errPayoutOutcome
+	}
+	switch {
+	case failed && enumtext.Of(d.Failure) == "":
+		return errPayoutFailure
+	case refused && enumtext.Of(d.RejectReason) == "":
+		return errPayoutRejectReason
+	case !failed && d.Failure != 0, !refused && d.RejectReason != 0:
+		return errPayoutExtraFact
+	case d.ReleaseBanned && d.Outcome != paymentv1.PayoutOutcome_PAYOUT_OUTCOME_APPROVED:
+		return errPayoutRelease
+	}
+	return nil
+}
+
+func (s *Service) GetPayout(ctx context.Context, payoutID string) (store.PayoutRequest, error) {
+	if s.walletRepo == nil {
+		return store.PayoutRequest{}, errors.New("wallet repository not configured")
+	}
+	return s.walletRepo.GetPayoutRequest(ctx, payoutID)
+}
+
+var ErrTransferCode = errors.New("transfer_code must be AGR and 12 capital letters and digits")
+
+var transferCodeForm = regexp.MustCompile(`^AGR[0-9A-HJKMNP-TV-Z]{12}$`)
+
+func checkTransferCode(code string) (string, error) {
+	code = strings.ToUpper(strings.TrimSpace(code))
+	if !transferCodeForm.MatchString(code) {
+		return "", ErrTransferCode
+	}
+	return code, nil
 }
 
 func (s *Service) ResolvePayout(ctx context.Context, payoutID string, d store.PayoutDecision) (store.PayoutResolution, error) {

@@ -211,7 +211,7 @@ func TestCommissionRateDocumentedInReadmeAndEnvExample(t *testing.T) {
 func TestReadmeDocumentsThePayoutQueue(t *testing.T) {
 	md := read(t, "README.md")
 	contract := section(t, md, "Contract")
-	for _, want := range []string{"ListPayouts", "ResolvePayout", "SELLER_BALANCE_SHORT", "PAYOUT_NOT_PENDING"} {
+	for _, want := range []string{"ListPayouts", "ResolvePayout", "SELLER_BALANCE_SHORT", "PAYOUT_STATE_CHANGED"} {
 		if !strings.Contains(contract, want) {
 			t.Errorf("README Contract section does not mention %q", want)
 		}
