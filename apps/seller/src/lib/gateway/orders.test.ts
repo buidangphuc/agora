@@ -132,22 +132,21 @@ describe("orders gateway wrapper", () => {
   });
 
   it("decideReturn sends the reason of a rejection", async () => {
-    const order = stubOrder({
-      decideReturn: vi.fn().mockResolvedValue({
-        returnRequest: {
-          id: "r1",
-          orderId: "o1",
-          status: ReturnStatus.REJECTED,
-          kind: ReturnKind.RETURN,
-        },
-      }),
+    const decide = vi.fn().mockResolvedValue({
+      returnRequest: {
+        id: "r1",
+        orderId: "o1",
+        status: ReturnStatus.REJECTED,
+        kind: ReturnKind.UNSPECIFIED,
+      },
     });
+    stubOrder({ decideReturn: decide });
     await decideReturn(
       "r1",
       ReturnDecision.REJECT,
       ReturnRejectReason.GOODS_USED,
     );
-    expect(order.decideReturn).toHaveBeenCalledWith({
+    expect(decide).toHaveBeenCalledWith({
       returnId: "r1",
       decision: ReturnDecision.REJECT,
       rejectReason: ReturnRejectReason.GOODS_USED,
