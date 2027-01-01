@@ -45,14 +45,14 @@ func TestAnOrderEventWithoutItsRecipientIsSkippedWithOneWarning(t *testing.T) {
 		{"OrderPaidEvent", &orderv1.OrderPaidEvent{OrderId: "O1", BuyerId: "B1"}},
 		{"OrderPaymentReminder", &orderv1.OrderPaymentReminder{OrderId: "O1"}},
 		{"OrderShipReminder", &orderv1.OrderShipReminder{OrderId: "O1"}},
-		{"UndoDecided", noBuyer(cancelUndo(orderv1.CancelReason_CANCEL_REASON_PAYMENT_EXPIRED, 1, 0, false))},
-		{"UndoDecided", noBuyer(cancelUndo(orderv1.CancelReason_CANCEL_REASON_SELLER_UNAVAILABLE, 1, 0, true))},
+		{"UndoDecided", bySeller(noBuyer(cancelUndo(orderv1.CancelReason_CANCEL_REASON_PAYMENT_EXPIRED, 1, 0, false)))},
+		{"UndoDecided", bySeller(noBuyer(cancelUndo(orderv1.CancelReason_CANCEL_REASON_SELLER_UNAVAILABLE, 1, 0, true)))},
 		{"OrderCompleted", &orderv1.OrderCompleted{OrderId: "O1", SellerId: "S1"}},
 		{"ReturnChanged", &orderv1.ReturnChanged{
 			OrderId: "O1", BuyerId: "B1", Status: orderv1.ReturnStatus_RETURN_STATUS_PENDING, Stage: orderv1.UndoStage_UNDO_STAGE_RETURN_WAITING_SELLER,
 		}},
-		{"UndoDecided", noBuyer(returnDecided(1, 0))},
-		{"UndoDecided", noBuyer(goodwill(orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH, 1, 0))},
+		{"UndoDecided", bySeller(noBuyer(returnDecided(1, 0)))},
+		{"UndoDecided", bySeller(noBuyer(goodwill(orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH, 1, 0)))},
 		{"UndoProgressed", &orderv1.UndoProgressed{OrderId: "O1", SellerId: "S1", Stage: orderv1.UndoStage_UNDO_STAGE_SELLER_SAYS_PAID}},
 	} {
 		t.Run(tc.event, func(t *testing.T) {
@@ -73,7 +73,7 @@ func TestAnOrderEventWithoutItsRecipientIsSkippedWithOneWarning(t *testing.T) {
 }
 
 func noBuyer(e *orderv1.UndoDecided) *orderv1.UndoDecided {
-	e.BuyerId, e.ActorIsSeller = "", true
+	e.BuyerId = ""
 	return e
 }
 
@@ -90,4 +90,9 @@ func TestAShippedEventWithoutOrderOrBuyerIsPermanent(t *testing.T) {
 			}
 		})
 	}
+}
+
+func bySeller(e *orderv1.UndoDecided) *orderv1.UndoDecided {
+	e.ActorIsSeller = true
+	return e
 }

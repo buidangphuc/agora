@@ -446,3 +446,24 @@ func TestAnAnswerThatSkipsAStage(t *testing.T) {
 	requireTold(t, progress(stagePaid, channelProvider, 70000),
 		forBuyer(codeArrived, buyerReturns, &set{Amount: money(70000), PaymentMethod: methodMomo.Enum()}))
 }
+
+func TestEveryCodeOfAnOrderHasAnAudienceAndAType(t *testing.T) {
+	money := []notificationv1.NotificationCode{codeRequested, codeEndedBuyer, codeEndedSeller}
+	for v := range notificationv1.NotificationCode_name {
+		code := notificationv1.NotificationCode(v)
+		if v == 0 || (code >= notificationv1.NotificationCode_NOTIFICATION_CODE_LISTING_PRICE_DROPPED_SUBSCRIBER &&
+			code <= notificationv1.NotificationCode_NOTIFICATION_CODE_REFERRAL_REWARD_RELEASED_REFERRER) {
+			continue
+		}
+		if events.AudienceOf(code) == notificationv1.NotificationAudience_NOTIFICATION_AUDIENCE_UNSPECIFIED {
+			t.Errorf("%v has no audience", code)
+		}
+		want := notificationv1.NotificationType_NOTIFICATION_TYPE_ORDER
+		if v >= 100 || slices.Contains(money, code) {
+			want = notificationv1.NotificationType_NOTIFICATION_TYPE_MONEY
+		}
+		if got := events.KindOf(code); got != want {
+			t.Errorf("%v: type %v, want %v", code, got, want)
+		}
+	}
+}

@@ -59,7 +59,7 @@ func NewChatHandler(pool TxBeginner, names SenderNames, logger *slog.Logger) con
 				Type:     notificationv1.NotificationType_NOTIFICATION_TYPE_CHAT,
 				LinkUrl:  "/chat/" + m.GetThreadId(),
 			}
-			erased, err := store.LockSenderAndCheckErased(ctx, tx, m.GetSenderId())
+			erased, err := store.LockUserAndCheckErased(ctx, tx, m.GetSenderId())
 			if err != nil {
 				return err
 			}
