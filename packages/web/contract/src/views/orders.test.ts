@@ -207,26 +207,6 @@ describe("order view", () => {
 });
 
 describe("return view", () => {
-  const ret = (status: ReturnStatus, canEscalate: boolean) =>
-    mapReturn(
-      new OrderReturn({
-        id: "r2",
-        orderId: "o1",
-        reason: "lỗi",
-        refundAmount: 1000n,
-        status,
-        canEscalate,
-      }),
-    );
-
-  it("Button is shown on an escalable return: canEscalate maps true", () => {
-    expect(ret(ReturnStatus.REJECTED, true).canEscalate).toBe(true);
-  });
-
-  it("Button is hidden when the return cannot be escalated: canEscalate maps false", () => {
-    expect(ret(ReturnStatus.PENDING, false).canEscalate).toBe(false);
-  });
-
   it("names every return status", () => {
     expect(
       [

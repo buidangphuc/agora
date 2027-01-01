@@ -96,34 +96,32 @@ func newFixture(ctx context.Context, t *testing.T) (*fixture, string) {
 	return &fixture{h: h, disputes: disputes, orders: orders, holds: holds}, d.ID
 }
 
-func createDispute(ctx context.Context, f *fixture, orderID, defendant string) (*engagementv1.CreateDisputeResponse, error) {
-	return f.h.CreateDispute(ctx, &engagementv1.CreateDisputeRequest{OrderId: orderID, DefendantId: defendant, Reason: "broken", ReturnId: "r-1"})
+func createDispute(ctx context.Context, f *fixture, orderID string) (*engagementv1.CreateDisputeResponse, error) {
+	return f.h.CreateDispute(ctx, &engagementv1.CreateDisputeRequest{OrderId: orderID, Reason: "broken", ReturnId: "r-1"})
 }
 
 func TestCreateDisputeVerifiesTheOrder(t *testing.T) {
 	cases := []struct {
-		name      string
-		ctx       context.Context
-		orderID   string
-		defendant string
-		orderErr  error
-		want      codes.Code
+		name     string
+		ctx      context.Context
+		orderID  string
+		orderErr error
+		want     codes.Code
 	}{
-		{"buyer disputes own order against its seller", userCtx("buyer-1"), "order-1", "seller-1", nil, codes.OK},
-		{"unknown order", userCtx("buyer-1"), "order-404", "seller-1", nil, codes.NotFound},
-		{"someone else's order", userCtx("buyer-2"), "order-1", "seller-1", nil, codes.NotFound},
-		{"seller cannot open against own order", userCtx("seller-1"), "order-1", "buyer-1", nil, codes.NotFound},
-		{"another defendant is not read", userCtx("buyer-1"), "order-1", "seller-2", nil, codes.OK},
-		{"order service down", userCtx("buyer-1"), "order-1", "seller-1", upstream.ErrHoldUnavailable, codes.Unavailable},
-		{"anonymous", anonCtx(), "order-1", "seller-1", nil, codes.Unauthenticated},
-		{"no principal", context.Background(), "order-1", "seller-1", nil, codes.Unauthenticated},
+		{"buyer disputes own order against its seller", userCtx("buyer-1"), "order-1", nil, codes.OK},
+		{"unknown order", userCtx("buyer-1"), "order-404", nil, codes.NotFound},
+		{"someone else's order", userCtx("buyer-2"), "order-1", nil, codes.NotFound},
+		{"seller cannot open against own order", userCtx("seller-1"), "order-1", nil, codes.NotFound},
+		{"order service down", userCtx("buyer-1"), "order-1", upstream.ErrHoldUnavailable, codes.Unavailable},
+		{"anonymous", anonCtx(), "order-1", nil, codes.Unauthenticated},
+		{"no principal", context.Background(), "order-1", nil, codes.Unauthenticated},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			f, _ := newFixture(t.Context(), t)
 			f.holds.err = c.orderErr
 			before := f.disputes.creates
-			res, err := createDispute(c.ctx, f, c.orderID, c.defendant)
+			res, err := createDispute(c.ctx, f, c.orderID)
 			if got := status.Code(err); got != c.want {
 				t.Fatalf("want %v, got %v (%v)", c.want, got, err)
 			}
@@ -344,7 +342,7 @@ func TestInternalErrorsAreGeneric(t *testing.T) {
 			return err
 		},
 		"CreateDispute": func() error {
-			_, err := createDispute(userCtx("buyer-1"), &fixture{h: h}, "order-1", "seller-1")
+			_, err := createDispute(userCtx("buyer-1"), &fixture{h: h}, "order-1")
 			return err
 		},
 		"GetDispute": func() error {

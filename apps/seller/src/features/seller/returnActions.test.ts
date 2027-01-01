@@ -44,7 +44,6 @@ const view = {
   kind: ReturnKind.GOODS as const,
   refundAmount: 1,
   status: ReturnStatus.REFUND_DECIDED,
-  canEscalate: false,
 };
 
 const GENERIC = "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.";

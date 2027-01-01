@@ -1,6 +1,6 @@
 @order @engagement
 Feature: A buyer-favour dispute ruling refunds the rejected return
-  order consumes DisputeResolved from engagement.events. A buyer-favour ruling decides the
+  order consumes DisputeChanged from engagement.events. A buyer-favour ruling decides the
   refund of the return, so for an order paid online payment refunds once; the
   refund is audited as return.dispute_refund before any change and waits for audit when it
   is down. Everything runs through the gateway with real users. (order-dispute-refund, initiative

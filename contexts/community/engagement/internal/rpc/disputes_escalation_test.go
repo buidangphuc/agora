@@ -162,8 +162,8 @@ func (f *escFixture) stored(t *testing.T, id string) store.Dispute {
 	return d
 }
 
-func (f *escFixture) create(ctx context.Context, orderID, defendant, returnID string) (*engagementv1.CreateDisputeResponse, error) {
-	return f.h.CreateDispute(ctx, &engagementv1.CreateDisputeRequest{OrderId: orderID, DefendantId: defendant, Reason: "broken", ReturnId: returnID})
+func (f *escFixture) create(ctx context.Context, orderID, returnID string) (*engagementv1.CreateDisputeResponse, error) {
+	return f.h.CreateDispute(ctx, &engagementv1.CreateDisputeRequest{OrderId: orderID, Reason: "broken", ReturnId: returnID})
 }
 
 func (f *escFixture) rule(ctx context.Context, id string, st engagementv1.DisputeStatus, ruling engagementv1.DisputeRuling) (*engagementv1.ResolveDisputeResponse, error) {
@@ -196,7 +196,7 @@ func (f *escFixture) disputesOfOrder(t *testing.T, orderID string) []store.Dispu
 // Scenario: Dispute escalation: Buyer escalates a rejected return
 func TestCreateDisputeEscalatesRejectedReturn(t *testing.T) {
 	f := newEscFixture(t)
-	res, err := f.create(userCtx("buyer-1"), "o-1", "seller-1", "r-1")
+	res, err := f.create(userCtx("buyer-1"), "o-1", "r-1")
 	if err != nil {
 		t.Fatalf("CreateDispute: %v", err)
 	}
@@ -216,7 +216,7 @@ func TestCreateDisputeEscalatesRejectedReturn(t *testing.T) {
 // Scenario: Dispute escalation: Return that cannot be escalated is refused
 func TestCreateDisputeReturnNotEscalatable(t *testing.T) {
 	f := newEscFixture(t)
-	_, err := f.create(userCtx("buyer-1"), "o-1", "seller-1", "r-no")
+	_, err := f.create(userCtx("buyer-1"), "o-1", "r-no")
 	if got := status.Code(err); got != codes.FailedPrecondition {
 		t.Fatalf("want FailedPrecondition, got %v", err)
 	}
@@ -232,7 +232,7 @@ func TestCreateDisputeDuplicateOpenOnReturn(t *testing.T) {
 		t.Run(string(st), func(t *testing.T) {
 			f := newEscFixture(t)
 			f.seed(t, store.Dispute{ReturnID: "r-1", Status: st})
-			_, err := f.create(userCtx("buyer-1"), "o-1", "seller-1", "r-1")
+			_, err := f.create(userCtx("buyer-1"), "o-1", "r-1")
 			if got := status.Code(err); got != codes.AlreadyExists {
 				t.Fatalf("want AlreadyExists, got %v", err)
 			}
@@ -252,7 +252,7 @@ func TestCreateDisputeReturnNotFoundOrWrongOrder(t *testing.T) {
 	for name, rid := range map[string]string{"unknown return": "r-missing", "return of another order": "r-other"} {
 		t.Run(name, func(t *testing.T) {
 			f := newEscFixture(t)
-			_, err := f.create(userCtx("buyer-1"), "o-1", "seller-1", rid)
+			_, err := f.create(userCtx("buyer-1"), "o-1", rid)
 			if got := status.Code(err); got != codes.NotFound {
 				t.Fatalf("want NotFound, got %v", err)
 			}
@@ -272,7 +272,7 @@ func TestCreateDisputeReturnForeignOrderNoReturnRead(t *testing.T) {
 				f.seed(t, store.Dispute{ReturnID: "r-1", Status: store.DisputeStatusOpen})
 			}
 			before := len(f.disputesOfOrder(t, "o-1"))
-			_, err := f.create(userCtx("buyer-2"), "o-1", "seller-1", "r-1")
+			_, err := f.create(userCtx("buyer-2"), "o-1", "r-1")
 			if got := status.Code(err); got != codes.NotFound {
 				t.Fatalf("want NotFound, got %v", err)
 			}
@@ -288,22 +288,20 @@ func TestCreateDisputeReturnForeignOrderNoReturnRead(t *testing.T) {
 
 // Scenario: Dispute escalation: The seller comes from order
 func TestCreateDisputeTakesTheSellerFromOrder(t *testing.T) {
-	for _, named := range []string{"", "someone-else"} {
-		f := newEscFixture(t)
-		res, err := f.create(userCtx("buyer-1"), "o-1", named, "r-1")
-		if err != nil {
-			t.Fatalf("defendant %q: %v", named, err)
-		}
-		if got := f.stored(t, res.GetDispute().GetId()).DefendantID; got != "seller-1" {
-			t.Fatalf("defendant %q: stored %q, want seller-1", named, got)
-		}
+	f := newEscFixture(t)
+	res, err := f.create(userCtx("buyer-1"), "o-1", "r-1")
+	if err != nil {
+		t.Fatalf("CreateDispute: %v", err)
+	}
+	if got := f.stored(t, res.GetDispute().GetId()).DefendantID; got != "seller-1" {
+		t.Fatalf("stored defendant %q, want seller-1", got)
 	}
 }
 
 // Scenario: Dispute escalation: A dispute needs a return
 func TestCreateDisputeNeedsAReturn(t *testing.T) {
 	f := newEscFixture(t)
-	_, err := f.create(userCtx("buyer-1"), "o-1", "seller-1", "")
+	_, err := f.create(userCtx("buyer-1"), "o-1", "")
 	if got := status.Code(err); got != codes.InvalidArgument {
 		t.Fatalf("want InvalidArgument, got %v", err)
 	}
@@ -347,12 +345,12 @@ func TestARefusedInputHoldsNothing(t *testing.T) {
 func TestOrderAloneDecidesWhetherAReturnIsDisputedAgain(t *testing.T) {
 	f := newEscFixture(t)
 	f.seed(t, store.Dispute{ReturnID: "r-1", Status: store.DisputeStatusRejected})
-	if _, err := f.create(userCtx("buyer-1"), "o-1", "", "r-1"); err != nil {
+	if _, err := f.create(userCtx("buyer-1"), "o-1", "r-1"); err != nil {
 		t.Fatalf("order holds: %v", err)
 	}
 	g := newEscFixture(t)
 	g.seed(t, store.Dispute{ReturnID: "r-no", Status: store.DisputeStatusRejected})
-	if _, err := g.create(userCtx("buyer-1"), "o-1", "", "r-no"); status.Code(err) != codes.FailedPrecondition {
+	if _, err := g.create(userCtx("buyer-1"), "o-1", "r-no"); status.Code(err) != codes.FailedPrecondition {
 		t.Fatalf("order refuses: %v", err)
 	}
 	if n, m := len(f.disputesOfOrder(t, "o-1")), len(g.disputesOfOrder(t, "o-1")); n != 2 || m != 1 {
@@ -364,7 +362,7 @@ func TestOrderAloneDecidesWhetherAReturnIsDisputedAgain(t *testing.T) {
 func TestCreateDisputeReturnUpstreamUnavailable(t *testing.T) {
 	f := newEscFixture(t)
 	f.holds.err = upstream.ErrHoldUnavailable
-	_, err := f.create(userCtx("buyer-1"), "o-1", "seller-1", "r-1")
+	_, err := f.create(userCtx("buyer-1"), "o-1", "r-1")
 	if got := status.Code(err); got != codes.Unavailable {
 		t.Fatalf("want Unavailable, got %v", err)
 	}
@@ -377,7 +375,7 @@ func TestCreateDisputeReturnUpstreamUnavailable(t *testing.T) {
 func TestCreateDisputeReturnAnonymousDenied(t *testing.T) {
 	f := newEscFixture(t)
 	for name, ctx := range map[string]context.Context{"anonymous": anonCtx(), "no principal": context.Background()} {
-		_, err := f.create(ctx, "o-1", "seller-1", "r-1")
+		_, err := f.create(ctx, "o-1", "r-1")
 		if got := status.Code(err); got != codes.Unauthenticated {
 			t.Fatalf("%s: want Unauthenticated, got %v", name, err)
 		}

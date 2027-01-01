@@ -90,7 +90,7 @@ func allCalls() []rpcCall {
 			return e(h.AnswerQuestion(c, &engagementv1.AnswerQuestionRequest{QuestionId: "q-1", AnswerText: "a"}))
 		}},
 		{"CreateDispute", gateWrite, func(h *rpc.Handler, c context.Context) error {
-			return e(h.CreateDispute(c, &engagementv1.CreateDisputeRequest{OrderId: "order-1", DefendantId: "seller-1", Reason: "broken", ReturnId: "r-1"}))
+			return e(h.CreateDispute(c, &engagementv1.CreateDisputeRequest{OrderId: "order-1", Reason: "broken", ReturnId: "r-1"}))
 		}},
 		{"CreateReport", gateWrite, func(h *rpc.Handler, c context.Context) error {
 			return e(h.CreateReport(c, &engagementv1.CreateReportRequest{TargetType: engagementv1.ReportTargetType_REPORT_TARGET_TYPE_LISTING, TargetId: reportListing, Reason: listingv1.ModerationReason_MODERATION_REASON_COUNTERFEIT}))

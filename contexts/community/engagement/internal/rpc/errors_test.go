@@ -268,7 +268,7 @@ func TestCreateDisputeOpenExistsKeepsMessage(t *testing.T) {
 		h := newHandler(t, deps{
 			disputes: engagement.NewDisputeService(repo, holdsOf(fakeOrders{"o-1": {buyer: "buyer-1", seller: "seller-1"}}, "r-1"), permissiveGate(), nil),
 		})
-		_, err := h.CreateDispute(userCtx("buyer-1"), &engagementv1.CreateDisputeRequest{OrderId: "o-1", DefendantId: "seller-1", Reason: "r", ReturnId: "r-1"})
+		_, err := h.CreateDispute(userCtx("buyer-1"), &engagementv1.CreateDisputeRequest{OrderId: "o-1", Reason: "r", ReturnId: "r-1"})
 		st := status.Convert(err)
 		if st.Code() != codes.AlreadyExists || st.Message() != want {
 			t.Fatalf("got %v %q, want AlreadyExists %q", st.Code(), st.Message(), want)
