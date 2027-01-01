@@ -10,6 +10,8 @@ import (
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
+const EndHoldTimeSQL = `UPDATE order_dispute_holds SET dispute_until = NULL WHERE return_id = $1`
+
 type RulingPlan struct {
 	Done   bool
 	Claim  OrderReturn
@@ -183,7 +185,7 @@ func (r *PostgresReturnRepository) RuleReturn(ctx context.Context, ruling Ruling
 		}
 		changed, owed = true, ret.Undo.MoneyState == orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED
 	}
-	if _, err := tx.Exec(ctx, `UPDATE order_dispute_holds SET dispute_until = NULL WHERE return_id = $1`, ret.ID); err != nil {
+	if _, err := tx.Exec(ctx, EndHoldTimeSQL, ret.ID); err != nil {
 		return OrderReturn{}, false, fmt.Errorf("end the time of the holds of return %q: %w", ret.ID, err)
 	}
 	if err := writeHold(ctx, tx, plan.Hold, ""); err != nil {

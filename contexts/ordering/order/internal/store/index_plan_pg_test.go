@@ -30,6 +30,8 @@ func TestTheSweepsWithALiteralUseTheirPartialIndex(t *testing.T) {
 		{"orders_cancelled_unreleased_idx", store.ClosableCancelledSQL},
 		{"order_undos_reported_idx", store.ReportedCashSQL},
 		{"order_dispute_holds_order_idx", store.ReportedCashSQL},
+		{"order_dispute_holds_order_idx", store.EndHoldTimeSQL},
+		{"order_dispute_holds_order_idx", store.EndCashHoldsSQL},
 	} {
 		index, query := c.index, c.query
 		results, err := conn.PgConn().Exec(ctx, "EXPLAIN (GENERIC_PLAN) "+query).ReadAll()

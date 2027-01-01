@@ -127,6 +127,27 @@ func runHoldContract(t *testing.T, f returnFixture) {
 			t.Fatalf("dispute again until = %v", got.DisputeAgainUntil)
 		}
 	})
+
+	t.Run("7 more days after staff close a hold that held all goods", func(t *testing.T) {
+		for _, c := range []struct {
+			name  string
+			held  int64
+			again bool
+		}{{"all goods", total, true}, {"a part", total / 2, false}} {
+			o := newReturnOrder(ctx, t, f, total)
+			other := rejectedReturn(ctx, t, f, o, total/2)
+			held := rejectedReturn(ctx, t, f, o, c.held)
+			before := get(t, other.ID).DisputeAgainUntil
+			must(t, hold(held, uid("d"), time.Now().Add(-25*time.Hour)))
+			time.Sleep(20 * time.Millisecond)
+			must(t, f.returns.CloseDisputeHold(ctx, held.ID, "no dispute", time.Now()))
+			after := get(t, other.ID).DisputeAgainUntil
+			again := after != nil && (before == nil || after.After(*before))
+			if again != c.again {
+				t.Errorf("%s: dispute again until %v, before the close %v", c.name, after, before)
+			}
+		}
+	})
 }
 
 func sweepErr(ctx context.Context, returns store.ReturnRepository, id string) error {
