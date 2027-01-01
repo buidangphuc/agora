@@ -9,9 +9,11 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/events"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
+	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
@@ -259,6 +261,59 @@ func (r *undoRig) sweep(id string) error {
 
 func (r *undoRig) progressedOf(orderID string) []*orderv1.UndoProgressed {
 	return (&endingRig{t: r.t, pool: r.pool}).progressed(orderID)
+}
+
+func TestADisputeAboutARejectionIsToldAtBothEnds(t *testing.T) {
+	r := newHoldRig(t)
+	ret := r.refusedClaim(r.completed(), 100000)
+	id, _ := r.mustHold(ret)
+	r.announce(ret, id, 1)
+	r.announce(ret, id, 1)
+	r.ruled(ret, id, store.HoldRuledForSeller, 0)
+
+	rows, err := r.pool.Query(t.Context(), `SELECT event_id, payload FROM order_outbox_events WHERE aggregate_id = $1 AND event_type = $2 ORDER BY seq`,
+		ret.OrderID, string((&orderv1.ReturnChanged{}).ProtoReflect().Descriptor().FullName()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	ids := map[string]bool{}
+	var told []*orderv1.ReturnChanged
+	for rows.Next() {
+		var id string
+		var raw []byte
+		var env eventsv1.EventEnvelope
+		ev := &orderv1.ReturnChanged{}
+		if err := rows.Scan(&id, &raw); err != nil {
+			t.Fatal(err)
+		}
+		if err := proto.Unmarshal(raw, &env); err != nil {
+			t.Fatal(err)
+		}
+		if err := proto.Unmarshal(env.GetPayload(), ev); err != nil {
+			t.Fatal(err)
+		}
+		if ev.GetStatus() == orderv1.ReturnStatus_RETURN_STATUS_REJECTED {
+			ids[id] = true
+			told = append(told, ev)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	if len(told) != 3 || len(ids) != 3 {
+		t.Fatalf("events = %v, ids = %v", told, ids)
+	}
+	opened, ended := told[1], told[2]
+	if opened.GetStage() != orderv1.UndoStage_UNDO_STAGE_IN_DISPUTE || ended.GetStage() != orderv1.UndoStage_UNDO_STAGE_RETURN_REJECTED ||
+		ended.GetPreviousStage() != orderv1.UndoStage_UNDO_STAGE_IN_DISPUTE || ended.GetActor() != orderv1.UndoActor_UNDO_ACTOR_DISPUTE {
+		t.Errorf("events = %v", told)
+	}
+	for i := 1; i < len(told); i++ {
+		if !told[i].GetChangedAt().AsTime().After(told[i-1].GetChangedAt().AsTime()) {
+			t.Errorf("times = %v, %v", told[i-1].GetChangedAt().AsTime(), told[i].GetChangedAt().AsTime())
+		}
+	}
 }
 
 func TestTheHoldNamesWhatCanBeAwarded(t *testing.T) {

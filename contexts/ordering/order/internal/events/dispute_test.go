@@ -981,6 +981,34 @@ func TestARulingOnACancelledOrderChangesNothing(t *testing.T) {
 	}
 }
 
+func (e *dEnv) holdRows(returnID string) int {
+	e.t.Helper()
+	var n int
+	require.NoError(e.t, e.rig.pool.QueryRow(context.Background(), `SELECT count(*) FROM order_dispute_holds WHERE return_id = $1`, returnID).Scan(&n))
+	return n
+}
+
+func TestARulingThatNamesAnotherOrderIsParked(t *testing.T) {
+	for name, change := range map[string]func(*dEvt){
+		"for the seller": func(d *dEvt) { d.ruling = engagementv1.DisputeRuling_DISPUTE_RULING_SELLER_FAVOUR },
+		"rejected":       func(d *dEvt) { d.status = engagementv1.DisputeStatus_DISPUTE_STATUS_REJECTED },
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := newDEnv(t)
+			e.order("o-1", true)
+			e.ret("r-1", "o-1", 400000, store.ReturnStatusRejected)
+			d := buyerFavour("evt-1", "r-1", "o-other")
+			change(&d)
+
+			mustPermanent(t, e.handle(d))
+			e.wantNothingMoved("r-1", store.ReturnStatusRejected)
+			if n := e.holdRows("r-1"); n != 0 {
+				t.Fatalf("holds = %d, want 0", n)
+			}
+		})
+	}
+}
+
 func (e *dEnv) lineOrder(id string) (first, second string) {
 	e.t.Helper()
 	ctx := context.Background()
@@ -1071,4 +1099,7 @@ func TestARulingWaitsForAClaimThatHoldsAllGoods(t *testing.T) {
 	e.claim("r-open", "o-1", store.ReturnStatusPending, 200000)
 	e.claim("r-1", "o-1", store.ReturnStatusRejected, 0, first)
 	wantParked(t, e)
+	if n := e.holdRows("r-1"); n != 0 {
+		t.Fatalf("holds = %d, want 0", n)
+	}
 }

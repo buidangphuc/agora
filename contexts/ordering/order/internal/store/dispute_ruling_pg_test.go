@@ -398,3 +398,42 @@ func TestALostDisputeStillAsksForTheCompensation(t *testing.T) {
 		t.Fatalf("kept = %+v", k)
 	}
 }
+
+func TestARulingForTheSellerEndsTheHold(t *testing.T) {
+	r := newHoldRig(t)
+	for name, ret := range map[string]store.OrderReturn{
+		"rejection": r.refusedClaim(r.completed(), 100000),
+		"says":      r.cashIn("says"),
+		"owes":      r.cashIn("owes"),
+	} {
+		if name == "owes" {
+			daysPass(t, r.pool, ret.OrderID, 4)
+		}
+		id, _ := r.mustHold(ret)
+		r.announce(ret, id, 1)
+		told := &toldRig{undoRig: r}
+		returns, cash := len(toldEvents[orderv1.ReturnChanged](told, ret.OrderID)), len(r.progressedOf(ret.OrderID))
+		got := r.ruled(ret, id, store.HoldRuledForSeller, 0)
+		if n := r.holds(ret.ID, `closed_at IS NOT NULL AND close_reason = 'ruled_for_seller'`); n != 1 {
+			t.Errorf("%s: closed holds = %d", name, n)
+		}
+		newReturns, newCash := toldEvents[orderv1.ReturnChanged](told, ret.OrderID)[returns:], r.progressedOf(ret.OrderID)[cash:]
+		if name == "rejection" {
+			if got.Status != store.ReturnStatusRejected || len(newCash) != 0 || len(newReturns) != 1 {
+				t.Fatalf("%s: status %v, events %v %v", name, got.Status, newReturns, newCash)
+			}
+			if e := newReturns[0]; e.GetPreviousStage() != orderv1.UndoStage_UNDO_STAGE_IN_DISPUTE || e.GetActor() != orderv1.UndoActor_UNDO_ACTOR_DISPUTE {
+				t.Errorf("%s: event = %v", name, e)
+			}
+			continue
+		}
+		want := map[string]string{"says": "CASH_DONE", "owes": "CASH_CLOSED"}[name]
+		if rulingState(got) != want || len(newReturns) != 0 || len(newCash) != 1 {
+			t.Fatalf("%s: state %s, events %v %v", name, rulingState(got), newReturns, newCash)
+		}
+		if e := newCash[0]; e.GetPreviousStage() != orderv1.UndoStage_UNDO_STAGE_IN_DISPUTE || e.GetStage() != store.StageOfUndo(*got.Undo) ||
+			e.GetActor() != orderv1.UndoActor_UNDO_ACTOR_DISPUTE {
+			t.Errorf("%s: event = %v", name, e)
+		}
+	}
+}
