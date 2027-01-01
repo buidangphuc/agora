@@ -9,10 +9,10 @@ import (
 	"sync"
 	"time"
 
-	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 	"github.com/google/uuid"
 
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
+	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/pagination"
 )
 
