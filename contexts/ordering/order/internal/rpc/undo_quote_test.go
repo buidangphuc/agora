@@ -12,7 +12,17 @@ import (
 )
 
 func quoteNew(orderID string, amount int64) *orderv1.QuoteUndoRequest {
-	return &orderv1.QuoteUndoRequest{OrderId: orderID, Ask: &orderv1.QuoteUndoRequest_NewReturn{NewReturn: &orderv1.QuoteNewReturn{Amount: amount}}}
+	return &orderv1.QuoteUndoRequest{OrderId: orderID, Ask: &orderv1.QuoteUndoRequest_NewReturn{NewReturn: &orderv1.QuoteNewReturn{
+		Amount: amount, Kind: orderv1.ReturnKind_RETURN_KIND_REFUND_ONLY, ReasonCode: orderv1.ReturnReason_RETURN_REASON_DAMAGED,
+	}}}
+}
+
+func quoteAll(o store.Order) *orderv1.QuoteUndoRequest {
+	ask := &orderv1.QuoteNewReturn{Kind: orderv1.ReturnKind_RETURN_KIND_GOODS, ReasonCode: orderv1.ReturnReason_RETURN_REASON_DEFECTIVE}
+	for _, item := range o.Items {
+		ask.Lines = append(ask.Lines, &orderv1.OrderItemUnits{OrderItemId: item.ID, Quantity: item.Quantity})
+	}
+	return &orderv1.QuoteUndoRequest{OrderId: o.ID, Ask: &orderv1.QuoteUndoRequest_NewReturn{NewReturn: ask}}
 }
 
 func quoteReturn(orderID, returnID string) *orderv1.QuoteUndoRequest {
@@ -32,7 +42,7 @@ func quoteCancel(orderID string) *orderv1.QuoteUndoRequest {
 func TestTheBuyerSeesMoneyAndXuBeforeAsking(t *testing.T) {
 	e := newUndoViewRig(t)
 	o := e.delivered(t, true)
-	got, err := e.h.QuoteUndo(buyerCtxForRMA(), quoteNew(o.ID, 0))
+	got, err := e.h.QuoteUndo(buyerCtxForRMA(), quoteAll(o))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -53,8 +63,8 @@ func TestTheBuyerSeesMoneyAndXuBeforeAsking(t *testing.T) {
 		store.Goodwill{RefundID: "g0", Goods: 20000, Note: "n"}, now()); err != nil {
 		t.Fatal(err)
 	}
-	rest, err := e.h.QuoteUndo(buyerCtxForRMA(), quoteNew(other.ID, 0))
-	if err != nil || rest.GetAskedValue() != 409000 {
+	rest, err := e.h.QuoteUndo(buyerCtxForRMA(), quoteAll(other))
+	if err != nil || rest.GetAskedValue() != 429000 || rest.GetGoodsValue()+rest.GetShippingValue() != 409000 {
 		t.Fatalf("what is left = %v, %v", rest, err)
 	}
 	_, err = e.h.QuoteUndo(buyerCtxForRMA(), quoteNew(o.ID, 500000))
@@ -94,7 +104,7 @@ func TestNobodyQuotesTheOrderOfSomebodyElse(t *testing.T) {
 	o := e.delivered(t, true)
 	other := e.delivered(t, true)
 	id := e.claim(t, other.ID, 1000)
-	asks := []*orderv1.QuoteUndoRequest{quoteNew(o.ID, 0), quoteReturn(o.ID, id), quoteGoodwill(o.ID, 1, 0), quoteCancel(o.ID)}
+	asks := []*orderv1.QuoteUndoRequest{quoteAll(o), quoteReturn(o.ID, id), quoteGoodwill(o.ID, 1, 0), quoteCancel(o.ID)}
 	for name, ctx := range map[string]context.Context{
 		"a stranger":    sellerCtx("seller_2"),
 		"a service":     serviceCtx(append(staffperm.All(), "order.read")...),
@@ -111,7 +121,7 @@ func TestNobodyQuotesTheOrderOfSomebodyElse(t *testing.T) {
 		_, err := e.h.QuoteUndo(buyerCtxForRMA(), req)
 		wantCode(t, err, codes.PermissionDenied)
 	}
-	for _, req := range []*orderv1.QuoteUndoRequest{quoteNew(o.ID, 0), quoteCancel(o.ID)} {
+	for _, req := range []*orderv1.QuoteUndoRequest{quoteAll(o), quoteCancel(o.ID)} {
 		_, err := e.h.QuoteUndo(rmaSeller(), req)
 		wantCode(t, err, codes.PermissionDenied)
 	}

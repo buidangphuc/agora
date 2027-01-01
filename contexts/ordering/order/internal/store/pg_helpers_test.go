@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
@@ -56,13 +57,30 @@ func oneLine(price int64) []store.OrderItem {
 }
 
 func claimAmount(ctx context.Context, returns store.ReturnRepository, ret store.OrderReturn, now time.Time) (store.OrderReturn, error) {
+	ret.Kind = orderv1.ReturnKind_RETURN_KIND_REFUND_ONLY
+	if ret.ReasonCode == orderv1.ReturnReason_RETURN_REASON_UNSPECIFIED {
+		ret.ReasonCode = orderv1.ReturnReason_RETURN_REASON_DAMAGED
+	}
 	return returns.CreateReturnCapped(ctx, ret, now)
 }
 
 func claimUnits(ctx context.Context, returns store.ReturnRepository, ret store.OrderReturn, now time.Time) (store.OrderReturn, error) {
+	ret.Kind, ret.RefundAmount = orderv1.ReturnKind_RETURN_KIND_GOODS, 0
+	if ret.ReasonCode == orderv1.ReturnReason_RETURN_REASON_UNSPECIFIED {
+		ret.ReasonCode = orderv1.ReturnReason_RETURN_REASON_DEFECTIVE
+	}
 	return returns.CreateReturnCapped(ctx, ret, now)
 }
 
-func claimAll(ctx context.Context, returns store.ReturnRepository, ret store.OrderReturn, now time.Time) (store.OrderReturn, error) {
-	return returns.CreateReturnCapped(ctx, ret, now)
+func allLines(t failer, orders store.OrderRepository, id string) []store.ClaimLine {
+	t.Helper()
+	o, err := orders.GetOrder(context.Background(), id)
+	if err != nil {
+		t.Fatalf("read order %s: %v", id, err)
+	}
+	var out []store.ClaimLine
+	for _, item := range o.Items {
+		out = append(out, store.ClaimLine{ItemID: item.ID, Quantity: item.Quantity})
+	}
+	return out
 }

@@ -706,7 +706,7 @@ func TestBundleReturnRefundsOrderTotal(t *testing.T) {
 	if err != nil || ret.RefundAmount != total {
 		t.Fatalf("refund = %+v %v, want %d", ret, err, total)
 	}
-	if _, err := claimAmount(ctx, svc, "buyer_1", id, "r", total+1); !errors.Is(err, order.ErrInvalidRefundAmount) {
+	if _, err := claimAmount(ctx, svc, "buyer_1", id, "r", total+1); !errors.Is(err, order.ErrNothingToReturn) {
 		t.Fatalf("above total: err = %v, want ErrInvalidRefundAmount", err)
 	}
 }

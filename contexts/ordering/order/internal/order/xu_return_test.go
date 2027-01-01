@@ -27,7 +27,7 @@ func TestAnOrderOfZeroCanBeReturnedForItsValue(t *testing.T) {
 	if err != nil || ret.RefundAmount != 100000 {
 		t.Fatalf("return = %d, %v, want 100000", ret.RefundAmount, err)
 	}
-	if _, err := claimAmount(ctx, e.svc, "buyer", o.ID, "damaged", 1); !errors.Is(err, order.ErrInvalidRefundAmount) {
-		t.Errorf("one more dong: %v, want ErrInvalidRefundAmount", err)
+	if _, err := claimAmount(ctx, e.svc, "buyer", o.ID, "damaged", 1); !errors.Is(err, order.ErrNothingToReturn) {
+		t.Errorf("one more dong: %v, want ErrNothingToReturn", err)
 	}
 }

@@ -63,8 +63,10 @@ func TestTheDecisionGivesWhatTheQuoteSaid(t *testing.T) {
 		for range rapid.IntRange(1, 8).Draw(rt, "steps") {
 			switch rapid.SampledFrom([]string{"claim", "claim", "decide", "reject", "rule", "goodwill", "cancel"}).Draw(rt, "step") {
 			case "claim":
-				asked := rapid.Int64Range(0, value).Draw(rt, "claim")
-				claim, quoteErr := store.PlanClaim(read(), asked, time.Now())
+				asked := rapid.Int64Range(1, value).Draw(rt, "claim")
+				claim, quoteErr := store.PlanClaim(read(), store.ClaimAsk{
+					Kind: orderv1.ReturnKind_RETURN_KIND_REFUND_ONLY, Reason: orderv1.ReturnReason_RETURN_REASON_DAMAGED, Amount: asked,
+				}, time.Now())
 				made, callErr := claimAmount(ctx, r.returns, store.OrderReturn{
 					OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID, Reason: "r", RefundAmount: asked,
 				}, time.Now())
@@ -89,7 +91,8 @@ func TestTheDecisionGivesWhatTheQuoteSaid(t *testing.T) {
 				if claim.Status != store.ReturnStatusApproved {
 					continue
 				}
-				plan, quoteErr := store.PlanDecision(in, store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_SELLER, Return: claim})
+				award := store.FullAward(in, *claim, orderv1.UndoActor_UNDO_ACTOR_SELLER)
+				plan, quoteErr := store.PlanDecision(in, store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_SELLER, Return: claim, Award: &award})
 				got, callErr := refundReturn(ctx, r.returns, id)
 				if sameRefusal(rt, "decide", quoteErr, callErr) {
 					continue

@@ -780,7 +780,11 @@ func TestASmallGoodwillRefundDoesNotStopARuling(t *testing.T) {
 			_, err = e.rig.orders.UpdateOrderStatusFrom(ctx, id, store.OrderStatusCompleted, []store.OrderStatus{store.OrderStatusShipped}, "")
 			require.NoError(t, err)
 		}
-		e.ret("r-"+id, id, 429000, store.ReturnStatusRejected)
+		var lines []string
+		for _, item := range e.rig.order(id).Items {
+			lines = append(lines, item.ID)
+		}
+		e.claim("r-"+id, id, store.ReturnStatusRejected, 0, lines...)
 		_, err = e.returns.RefundGoodwill(ctx, id, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER},
 			store.Goodwill{RefundID: "g-" + id, Goods: 1, Note: "late"}, time.Now())
 		value, money := int64(428999), int64(391999)
@@ -887,4 +891,96 @@ func TestARulingOnACancelledOrderChangesNothing(t *testing.T) {
 	if got := e.status("r-live"); got != store.ReturnStatusRefundDecided {
 		t.Fatalf("live return = %v", got)
 	}
+}
+
+func (e *dEnv) lineOrder(id string) (first, second string) {
+	e.t.Helper()
+	ctx := context.Background()
+	if _, err := e.rig.orders.CreateOrder(ctx, store.Order{
+		ID: id, BuyerID: "buyer-1", SellerID: "seller-1", TotalAmount: 230000, ShippingFee: 30000,
+		Items: []store.OrderItem{{ListingID: "first", Quantity: 1, UnitPrice: 100000}, {ListingID: "second", Quantity: 1, UnitPrice: 100000}},
+	}); err != nil {
+		e.t.Fatal(err)
+	}
+	e.rig.pay(id)
+	if _, err := e.rig.orders.UpdateOrderStatusFrom(ctx, id, store.OrderStatusShipped, []store.OrderStatus{store.OrderStatusPaid}, "TRK-"+id); err != nil {
+		e.t.Fatal(err)
+	}
+	o := e.rig.order(id)
+	return o.Items[0].ID, o.Items[1].ID
+}
+
+func (e *dEnv) claim(id, orderID string, st store.ReturnStatus, amount int64, lines ...string) {
+	e.t.Helper()
+	claim := store.OrderReturn{
+		ID: id, OrderID: orderID, BuyerID: "buyer-1", SellerID: "seller-1", Reason: "broken", Status: st, RefundAmount: amount, GoodsAmount: amount,
+		Kind: orderv1.ReturnKind_RETURN_KIND_REFUND_ONLY, ReasonCode: orderv1.ReturnReason_RETURN_REASON_CHANGED_MIND,
+	}
+	if len(lines) > 0 {
+		claim.Kind, claim.RefundAmount = orderv1.ReturnKind_RETURN_KIND_GOODS, 0
+	}
+	for _, line := range lines {
+		quantity := int32(1)
+		for _, item := range e.rig.order(orderID).Items {
+			if item.ID == line {
+				quantity = item.Quantity
+			}
+		}
+		claim.Lines = append(claim.Lines, store.ClaimLine{ItemID: line, Quantity: quantity})
+	}
+	if _, err := e.returns.CreateReturn(context.Background(), claim); err != nil {
+		e.t.Fatal(err)
+	}
+}
+
+func wantRuled(t *testing.T, e *dEnv, goods, shipping int64) {
+	t.Helper()
+	mustOK(t, e.handle(buyerFavour("evt-1", "r-1", "o-1")))
+	rows := e.refundRows("r-1")
+	if len(rows) != 1 || rows[0].GetGoodsValue() != goods || rows[0].GetShippingValue() != shipping {
+		t.Fatalf("refund rows = %+v, want %d goods and %d shipping", rows, goods, shipping)
+	}
+}
+
+func wantParked(t *testing.T, e *dEnv) {
+	t.Helper()
+	mustPermanent(t, e.handle(buyerFavour("evt-1", "r-1", "o-1")))
+	if got := e.status("r-1"); got != store.ReturnStatusRejected {
+		t.Fatalf("status = %d, want REJECTED", got)
+	}
+}
+
+func TestARejectedClaimWithoutGoodsGetsWhatAReturnLeft(t *testing.T) {
+	e := newDEnv(t)
+	first, _ := e.lineOrder("o-1")
+	e.claim("r-open", "o-1", store.ReturnStatusPending, 0, first)
+	e.claim("r-1", "o-1", store.ReturnStatusRejected, 150000)
+	wantRuled(t, e, 100000, 0)
+}
+
+func TestARulingGivesTheShippingWhateverTheReason(t *testing.T) {
+	e := newDEnv(t)
+	first, second := e.lineOrder("o-1")
+	e.claim("r-gone", "o-1", store.ReturnStatusApproved, 0, first)
+	if _, err := e.returns.RefundReturn(context.Background(), "r-gone", store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER}); err != nil {
+		t.Fatal(err)
+	}
+	e.claim("r-1", "o-1", store.ReturnStatusRejected, 0, first, second)
+	wantRuled(t, e, 100000, 30000)
+}
+
+func TestARulingDoesNotReturnAUnitTwice(t *testing.T) {
+	e := newDEnv(t)
+	first, _ := e.lineOrder("o-1")
+	e.claim("r-open", "o-1", store.ReturnStatusPending, 0, first)
+	e.claim("r-1", "o-1", store.ReturnStatusRejected, 0, first)
+	wantParked(t, e)
+}
+
+func TestARulingWaitsForAClaimThatHoldsAllGoods(t *testing.T) {
+	e := newDEnv(t)
+	first, _ := e.lineOrder("o-1")
+	e.claim("r-open", "o-1", store.ReturnStatusPending, 200000)
+	e.claim("r-1", "o-1", store.ReturnStatusRejected, 0, first)
+	wantParked(t, e)
 }

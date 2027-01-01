@@ -168,7 +168,7 @@ func TestTheReasonCodeOfAReturnIsKept(t *testing.T) {
 	ask := func(code orderv1.ReturnReason) (*orderv1.CreateReturnRequestResponse, error) {
 		return e.h.CreateReturnRequest(buyerCtxForRMA(), claimFor(claimAmount(o.ID, "broken", 1000), code))
 	}
-	for _, code := range []orderv1.ReturnReason{orderv1.ReturnReason_RETURN_REASON_DEFECTIVE, orderv1.ReturnReason_RETURN_REASON_UNSPECIFIED} {
+	for _, code := range []orderv1.ReturnReason{orderv1.ReturnReason_RETURN_REASON_DEFECTIVE, orderv1.ReturnReason_RETURN_REASON_WRONG_ITEM} {
 		resp, err := ask(code)
 		if err != nil {
 			t.Fatal(err)

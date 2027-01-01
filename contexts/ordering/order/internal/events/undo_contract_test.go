@@ -89,6 +89,9 @@ func TestTheUndosMatchTheGoldenFilesThatReadersUse(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
+			if c.ask.Goodwill == nil && c.ask.Return != nil {
+				c.ask.Award = &store.ClaimAward{Goods: c.ask.Return.GoodsAmount, Shipping: c.ask.Return.ShippingAmount}
+			}
 			d, err := store.PlanUndo(c.order, c.ask, store.Before{})
 			if err != nil {
 				t.Fatal(err)

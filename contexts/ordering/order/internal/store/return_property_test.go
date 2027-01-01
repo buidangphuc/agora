@@ -60,12 +60,10 @@ func (s returnStep) onModel(m returnModel) error {
 	switch s.name {
 	case "request":
 		switch {
+		case left == 0:
+			return store.ErrNoReturnableRemainder
 		case s.amount > left:
 			return store.ErrReturnExceedsRemainder
-		case s.amount == 0 && left == 0:
-			return store.ErrNoReturnableRemainder
-		case s.amount == 0:
-			m.returns[s.id] = modelReturn{left, store.ReturnStatusPending, left}
 		default:
 			m.returns[s.id] = modelReturn{s.amount, store.ReturnStatusPending, s.amount}
 		}
@@ -121,7 +119,7 @@ func (s returnStep) onStore(ctx context.Context, returns *store.PostgresReturnRe
 }
 
 func drawRequestedAmount(t *rapid.T, total int64) int64 {
-	return rapid.OneOf(rapid.Just(int64(0)), rapid.Int64Range(1, total+1), rapid.Int64Range(total/2, total)).Draw(t, "amount")
+	return rapid.OneOf(rapid.Int64Range(1, total+1), rapid.Int64Range(max(1, total/2), total)).Draw(t, "amount")
 }
 
 func drawReturnStep(t *rapid.T, m returnModel, ids []string) returnStep {

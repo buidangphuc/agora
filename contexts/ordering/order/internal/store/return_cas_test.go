@@ -204,7 +204,7 @@ func runReturnRepoContract(t *testing.T, f returnFixture) {
 				switch {
 				case err == nil:
 					ok++
-				case errors.Is(err, store.ErrReturnExceedsRemainder):
+				case errors.Is(err, store.ErrReturnExceedsRemainder), errors.Is(err, store.ErrNoReturnableRemainder):
 					over++
 				default:
 					t.Errorf("unexpected error: %v", err)
@@ -237,22 +237,15 @@ func runReturnRepoContract(t *testing.T, f returnFixture) {
 		}, time.Now()); !errors.Is(err, store.ErrReturnExceedsRemainder) {
 			t.Fatalf("want ErrReturnExceedsRemainder, got %v", err)
 		}
-		// No amount defaults to the remainder.
-		rest := newReturn(ctx, t, f, o, 0)
+		rest := newReturn(ctx, t, f, o, 200000)
 		if rest.RefundAmount != 200000 {
-			t.Fatalf("default amount: %d", rest.RefundAmount)
-		}
-		if _, err := claimAll(ctx, f.returns, store.OrderReturn{
-			OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID,
-			Reason: "r",
-		}, time.Now()); !errors.Is(err, store.ErrNoReturnableRemainder) {
-			t.Fatalf("want ErrNoReturnableRemainder, got %v", err)
+			t.Fatalf("the rest: %d", rest.RefundAmount)
 		}
 		if _, err := claimAmount(ctx, f.returns, store.OrderReturn{
 			OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID,
 			Reason: "r", RefundAmount: 1,
-		}, time.Now()); !errors.Is(err, store.ErrReturnExceedsRemainder) {
-			t.Fatalf("a positive amount with nothing left: want ErrReturnExceedsRemainder, got %v", err)
+		}, time.Now()); !errors.Is(err, store.ErrNoReturnableRemainder) {
+			t.Fatalf("a positive amount with nothing left: want ErrNoReturnableRemainder, got %v", err)
 		}
 		if _, err := f.returns.TransitionReturn(ctx, first.ID, P, J, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER}); err != nil {
 			t.Fatal(err)

@@ -3,6 +3,7 @@ package store_test
 import (
 	"errors"
 	"testing"
+	"time"
 
 	"pgregory.net/rapid"
 
@@ -42,7 +43,7 @@ func TestAnySeriesOfUndosKeepsTheCaps(t *testing.T) {
 			switch rapid.SampledFrom([]string{"claim", "claim", "reject", "decide", "decide", "goodwill", "cancel"}).Draw(rt, "step") {
 			case "claim":
 				ret, err := requestOnShipped(ctx, r.pool, r.returns, store.OrderReturn{
-					OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID, Reason: "r", RefundAmount: rapid.Int64Range(0, value).Draw(rt, "claim"),
+					OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID, Reason: "r", RefundAmount: rapid.Int64Range(1, value).Draw(rt, "claim"),
 				}, 0)
 				switch {
 				case err == nil:
@@ -126,6 +127,202 @@ func TestAnySeriesOfUndosKeepsTheCaps(t *testing.T) {
 		}
 		if err := rows.Err(); err != nil {
 			rt.Fatal(err)
+		}
+	})
+}
+
+type claimWorld struct {
+	in store.UndoInput
+}
+
+func (w *claimWorld) claim(ask store.ClaimAsk) (string, error) {
+	c, err := store.PlanClaim(w.in, ask, time.Now())
+	if err != nil {
+		return "", err
+	}
+	c.ID = uid("claim")
+	w.in.Claims = append(w.in.Claims, c)
+	return c.ID, nil
+}
+
+func (w *claimWorld) decide(t *rapid.T, id string, rejected bool) store.Undo {
+	claim := w.in.Claim(id)
+	if rejected {
+		claim.Status = store.ReturnStatusRejected
+		return store.Undo{}
+	}
+	award := store.FullAward(w.in, *claim, orderv1.UndoActor_UNDO_ACTOR_SELLER)
+	d, err := store.PlanDecision(w.in, store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_SELLER, Return: claim, Award: &award})
+	if err != nil {
+		t.Fatal(err)
+	}
+	claim.Status = store.ReturnStatusRefundDecided
+	w.in.Order.UndoneGoods += d.Undo.Goods
+	w.in.Order.UndoneShipping += d.Undo.Shipping
+	w.in.Undos = append(w.in.Undos, d.Undo)
+	return d.Undo
+}
+
+func drawAsk(t *rapid.T, w *claimWorld, name string, kind orderv1.ReturnKind) (store.ClaimAsk, bool) {
+	ask := store.ClaimAsk{Kind: kind, Key: name, Reason: rapid.SampledFrom([]orderv1.ReturnReason{
+		orderv1.ReturnReason_RETURN_REASON_DEFECTIVE, orderv1.ReturnReason_RETURN_REASON_CHANGED_MIND,
+	}).Draw(t, name+" reason")}
+	if kind == orderv1.ReturnKind_RETURN_KIND_REFUND_ONLY {
+		ask.Reason = orderv1.ReturnReason_RETURN_REASON_DEFECTIVE
+		limit := w.in.ClaimLimit()
+		if limit == 0 {
+			return ask, false
+		}
+		ask.Amount = rapid.Int64Range(1, limit).Draw(t, name+" amount")
+		return ask, true
+	}
+	free := w.in.Free("")
+	for _, i := range rapid.Permutation([]int{0, 1, 2}).Draw(t, name+" order") {
+		if free[i] > 0 {
+			if n := rapid.Int32Range(0, free[i]).Draw(t, name+" units"); n > 0 {
+				ask.Lines = append(ask.Lines, store.ClaimLine{ItemID: w.in.Order.Items[i].ID, Quantity: n})
+			}
+		}
+	}
+	return ask, len(ask.Lines) > 0
+}
+
+func drawWorld(t *rapid.T) store.UndoInput {
+	var lines []store.OrderItem
+	var goods int64
+	for i := range 3 {
+		line := store.OrderItem{ID: string(rune('a' + i)), Quantity: rapid.Int32Range(1, 3).Draw(t, "quantity"), GoodsValue: rapid.Int64Range(1, 1000).Draw(t, "value")}
+		goods += line.GoodsValue
+		lines = append(lines, line)
+	}
+	in := claimInput(goods, rapid.Int64Range(0, 100).Draw(t, "shipping"))
+	in.Order.Items = lines
+	return in
+}
+
+func TestTwoOpenClaimsGiveTheSameInBothOrders(t *testing.T) {
+	kinds := []orderv1.ReturnKind{orderv1.ReturnKind_RETURN_KIND_GOODS, orderv1.ReturnKind_RETURN_KIND_REFUND_ONLY}
+	rapid.Check(t, func(t *rapid.T) {
+		base := claimWorld{in: drawWorld(t)}
+		var ids []string
+		var asks []store.ClaimAsk
+		for _, name := range []string{"first", "second"} {
+			ask, ok := drawAsk(t, &base, name, rapid.SampledFrom(kinds).Draw(t, name+" kind"))
+			if !ok {
+				return
+			}
+			id, err := base.claim(ask)
+			if errors.Is(err, store.ErrClaimedWithoutGoods) || errors.Is(err, store.ErrNoReturnableRemainder) {
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			ids, asks = append(ids, id), append(asks, ask)
+		}
+		rejected := []bool{rapid.Bool().Draw(t, "reject first"), rapid.Bool().Draw(t, "reject second")}
+		run := func(order []int) (out [2]store.Undo) {
+			w := claimWorld{in: base.in}
+			w.in.Claims = append([]store.OrderReturn(nil), base.in.Claims...)
+			for _, i := range order {
+				out[i] = w.decide(t, ids[i], rejected[i])
+			}
+			if w.in.Order.UndoneGoods > w.in.Order.GoodsPaid || w.in.Order.UndoneShipping > w.in.Order.ShippingPaid {
+				t.Fatalf("more than was paid is undone: %+v", w.in.Order)
+			}
+			return out
+		}
+		ab, ba := run([]int{0, 1}), run([]int{1, 0})
+		var units, all int32
+		for _, item := range base.in.Order.Items {
+			all += item.Quantity
+		}
+		for _, ask := range asks {
+			for _, line := range ask.Lines {
+				units += line.Quantity
+			}
+		}
+		lastUnits := units == all && len(asks[0].Lines) > 0 && len(asks[1].Lines) > 0 &&
+			store.BuyersFault(asks[0].Reason) != store.BuyersFault(asks[1].Reason)
+		goods, shipping := ab[0].Goods+ab[1].Goods, ab[0].Shipping+ab[1].Shipping
+		if other := ba[0].Goods + ba[1].Goods; goods != other {
+			t.Fatalf("%d goods one way, %d the other", goods, other)
+		}
+		if other := ba[0].Shipping + ba[1].Shipping; !lastUnits && shipping != other {
+			t.Fatalf("%d shipping one way, %d the other", shipping, other)
+		}
+	})
+}
+
+func TestUnitsNeverPassTheLine(t *testing.T) {
+	kinds := []orderv1.ReturnKind{orderv1.ReturnKind_RETURN_KIND_GOODS, orderv1.ReturnKind_RETURN_KIND_REFUND_ONLY}
+	rapid.Check(t, func(t *rapid.T) {
+		w := claimWorld{in: drawWorld(t)}
+		var open, rejected []string
+		for range rapid.IntRange(1, 12).Draw(t, "steps") {
+			switch step := rapid.SampledFrom([]string{"claim", "claim", "decide", "reject", "rule"}).Draw(t, "step"); {
+			case step == "claim":
+				ask, ok := drawAsk(t, &w, uid("ask"), rapid.SampledFrom(kinds).Draw(t, "kind"))
+				if !ok {
+					continue
+				}
+				id, err := w.claim(ask)
+				if errors.Is(err, store.ErrClaimedWithoutGoods) || errors.Is(err, store.ErrNoReturnableRemainder) {
+					continue
+				}
+				if err != nil {
+					t.Fatal(err)
+				}
+				open = append(open, id)
+			case step == "rule" && len(rejected) > 0:
+				claim := w.in.Claim(rejected[0])
+				rejected = rejected[1:]
+				award, err := store.PlanRuling(w.in, *claim)
+				if errors.Is(err, store.ErrNoReturnableRemainder) {
+					continue
+				}
+				if err != nil {
+					t.Fatal(err)
+				}
+				d, err := store.PlanDecision(w.in, store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_DISPUTE, Return: claim, Award: &award})
+				if err != nil {
+					t.Fatal(err)
+				}
+				claim.Status = store.ReturnStatusRefundDecided
+				w.in.Order.UndoneGoods += d.Undo.Goods
+				w.in.Order.UndoneShipping += d.Undo.Shipping
+				w.in.Undos = append(w.in.Undos, d.Undo)
+			case (step == "decide" || step == "reject") && len(open) > 0:
+				id := open[0]
+				open = open[1:]
+				w.decide(t, id, step == "reject")
+				if step == "reject" {
+					rejected = append(rejected, id)
+				}
+			}
+			for i, item := range w.in.Order.Items {
+				var taken int32
+				for _, u := range w.in.Undos {
+					for _, line := range u.Lines {
+						if line.ItemID == item.ID {
+							taken += line.Quantity
+						}
+					}
+				}
+				for _, c := range w.in.Claims {
+					for _, line := range c.Lines {
+						if line.ItemID == item.ID && (c.Status == store.ReturnStatusPending || c.Status == store.ReturnStatusApproved) {
+							taken += line.Quantity
+						}
+					}
+				}
+				if taken > item.Quantity {
+					t.Fatalf("%d units of line %d are taken, it has %d", taken, i, item.Quantity)
+				}
+			}
+			if w.in.Order.UndoneGoods > w.in.Order.GoodsPaid || w.in.Order.UndoneShipping > w.in.Order.ShippingPaid {
+				t.Fatalf("more than was paid is undone: %+v", w.in.Order)
+			}
 		}
 	})
 }

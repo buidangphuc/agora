@@ -123,6 +123,9 @@ func (r *seriesRun) shippingLeft() int64 { return r.order.ShippingPaid - r.order
 
 func (r *seriesRun) decide(ask store.UndoAsk) {
 	r.t.Helper()
+	if ask.Goodwill == nil && ask.Return != nil && ask.Award == nil {
+		ask.Award = &store.ClaimAward{Goods: ask.Return.GoodsAmount, Shipping: ask.Return.ShippingAmount}
+	}
 	d, err := store.PlanUndo(r.order, ask, r.before)
 	if err != nil {
 		r.t.Fatalf("%s: %v", r.order.ID, err)
@@ -157,7 +160,8 @@ func (r *seriesRun) claim(amount int64, reason orderv1.ReturnReason) *store.Orde
 		ID: fmt.Sprintf("%s-return-%d", r.order.ID, len(r.undos)+1), OrderID: r.order.ID,
 		RefundAmount: amount, ReasonCode: reason, StatusChangedAt: r.paidAt,
 	}
-	ret.GoodsAmount, ret.ShippingAmount = store.SplitClaim(amount, r.goodsLeft())
+	ret.GoodsAmount = min(amount, r.goodsLeft())
+	ret.ShippingAmount = amount - ret.GoodsAmount
 	return ret
 }
 
@@ -208,7 +212,11 @@ func (r *seriesRun) steps() {
 	case r.order.PaidAt != nil && r.rng.IntN(2) == 0:
 		r.cancel()
 	case left > 0:
-		r.decide(store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_SELLER, Return: r.claim(left, orderv1.ReturnReason_RETURN_REASON_WRONG_ITEM)})
+		ask := store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_SELLER, Return: r.claim(left, orderv1.ReturnReason_RETURN_REASON_WRONG_ITEM)}
+		if r.order.GoodsPaid == 0 {
+			ask.Award = &store.ClaimAward{ShippingDue: true, Lines: []store.AwardLine{{ItemID: "i1", Quantity: 1, CountsAsUndone: true}}}
+		}
+		r.decide(ask)
 	case len(r.undos) == 0:
 		r.cancel()
 	}
@@ -217,7 +225,8 @@ func (r *seriesRun) steps() {
 func (r *seriesRun) cutClaim() {
 	claim := r.claim(r.goodsLeft()+r.shippingLeft(), orderv1.ReturnReason_RETURN_REASON_DEFECTIVE)
 	r.refund(r.some(r.goodsLeft()-1), 0)
-	claim.GoodsAmount, claim.ShippingAmount = store.SplitClaim(claim.RefundAmount, r.goodsLeft())
+	claim.GoodsAmount = min(claim.RefundAmount, r.goodsLeft())
+	claim.ShippingAmount = claim.RefundAmount - claim.GoodsAmount
 	r.decide(store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_DISPUTE, Return: claim})
 }
 
