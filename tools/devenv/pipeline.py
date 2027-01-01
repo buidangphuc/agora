@@ -115,7 +115,14 @@ def settings_of(root, env, name, names):
     return [f"{GITOPS}/chart", f"{GITOPS}/envs/common.yaml", f"{here}/values.yaml", *(f"{folder}/services/{s}.yaml" for folder in (GITOPS, here) for s in names)]
 
 
-def due(root, env, name, names, docs):
+def same_images(root, env, names, doc, build):
+    if doc.get("status") != "healthy" or not build or deploy.unbuilt(root, names, build):
+        return False
+    made = {s["name"]: s["images"][env] for s in build["services"] if env in s["images"]}
+    return made == {s["name"]: {key: s[key] for key in ("tag", "migrateTag")} for s in doc["services"]}
+
+
+def due(root, env, name, names, docs, build=None):
     tried = [c for d in docs for c in (d.get("commit"), d.get("rolledBackAt")) if c and deploy.ancestor(root, c, "HEAD")]
     if not tried or not deploy.ancestor(root, docs[0].get("commit", ""), "HEAD"):
         return True
@@ -128,7 +135,12 @@ def due(root, env, name, names, docs):
     settings = settings_of(root, env, name, names)
     if gitea.run(["git", "diff", "--name-only", "--no-renames", newest, "HEAD", "--", *settings], cwd=root).stdout:
         return True
-    return bool(names) and bool(deploy.changed_services(root, names, {"commit": newest, "services": [{"name": s} for s in names]}))
+    if not names or not deploy.changed_services(root, names, {"commit": newest, "services": [{"name": s} for s in names]}):
+        return False
+    if same_images(root, env, names, docs[0], build):
+        print(f"pipeline: {name} has the same images; not released", flush=True)
+        return False
+    return True
 
 
 def newer_main(root):
@@ -208,7 +220,8 @@ def auto(env, root=ae.REPO):
         print(f"pipeline: {env} is off; nothing is released")
         return
     known = {deploy.PLATFORM: [], **services(root, env)}
-    wanted = gitea.read(lambda tree: [n for n, names in known.items() if due(root, env, n, names, list(deploy.history(tree, env, n)))])
+    builds = gitea.read(lambda tree: {n: deploy.newest_build(root, tree, n) for n in known if n != deploy.PLATFORM}, deploy.BUILDS)
+    wanted = gitea.read(lambda tree: [n for n, names in known.items() if due(root, env, n, names, list(deploy.history(tree, env, n)), builds.get(n))])
     waiting = [n for n in untested(env) if n in known and n != deploy.PLATFORM]
     failed, off, newest = [], False, ""
 

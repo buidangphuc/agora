@@ -136,6 +136,55 @@ def test_only_changed_contexts_are_released(repo):
     assert auto(repo) == ["audit", "growth", "edge"]
 
 
+def test_a_file_that_enters_no_image_builds_nothing(repo, steps):  # noqa: F811
+    auto(repo)
+    built = len(steps["built"])
+    for name in ("buf.yaml", "gaps_contract_test.go", "testdata/refusal-reasons.json", "pah_contract_test.sh"):
+        (repo / "contracts" / name).parent.mkdir(parents=True, exist_ok=True)
+        (repo / "contracts" / name).write_text("new")
+    for name in ("main_test.go", "page.test.tsx", "testdata/order.golden.json"):
+        (repo / PATHS["audit"] / name).parent.mkdir(parents=True, exist_ok=True)
+        (repo / PATHS["audit"] / name).write_text("new")
+    save(repo)
+    assert auto(repo) == [] and steps["built"][built:] == []
+    for name in ("buf.gen.yaml", "order.proto"):
+        (repo / "contracts" / name).write_text("new")
+        save(repo)
+        pipeline.build(root=repo)
+        assert sorted(steps["built"][built:]) == ["audit", "gateway", "promotion", "referral"], name
+        built = len(steps["built"])
+
+
+def test_a_build_with_the_same_images_is_not_released(repo, steps, capsys):  # noqa: F811
+    auto(repo)
+    (repo / "contracts").mkdir(exist_ok=True)
+    (repo / "contracts/order.proto").write_text("new")
+    edit(repo, "promotion", "2")
+    runs = len(steps["e2e"])
+    assert auto(repo) == ["growth"]
+    assert [docs for _, docs, _, _ in steps["e2e"][runs:]] == [["growth"]]
+    shown = capsys.readouterr().out
+    assert "pipeline: audit has the same images; not released" in shown and "pipeline: edge has the same images; not released" in shown
+    assert auto(repo) == []
+
+
+def test_the_same_images_are_released_with_new_settings_or_after_a_release_that_did_not_end(repo, steps):  # noqa: F811
+    auto(repo)
+    (repo / "contracts").mkdir(exist_ok=True)
+    (repo / "contracts/order.proto").write_text("new")
+    (repo / "infra/gitops/envs/dev/services/gateway.yaml").write_text("env: { A: b }\n")
+    save(repo)
+    assert auto(repo) == ["edge"]
+    edit(repo, "audit", "2")
+    steps["fail"][steps["waited"] + 1] = {"audit": "ImagePullBackOff"}
+    pipeline.build(root=repo)
+    with pytest.raises(SystemExit):
+        pipeline.auto("dev", repo)
+    (repo / "contracts/order.proto").write_text("newer")
+    save(repo)
+    assert auto(repo) == ["audit"]
+
+
 def test_an_automatic_run_has_one_e2e_for_the_contexts_it_released(repo, steps):  # noqa: F811
     auto(repo)
     assert [(env, docs) for env, docs, _, _ in steps["e2e"]] == [("dev", ["audit", "edge", "growth"])]

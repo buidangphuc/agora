@@ -1584,6 +1584,60 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_only_changed_contexts_are_released"
+  - id: gitops.ctxci-no-image-file-builds-nothing
+    title: "A file that enters no image builds nothing"
+    persona: admin
+    priority: P1
+    summary: "A file that enters no image builds nothing"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and the files of the repository."
+    acceptance:
+      - "When only `contracts/buf.yaml`, a test or a file under `testdata/` changed"
+      - "Then no image is built and nothing is released; `buf.gen.yaml` and a `.proto` build every service"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_a_file_that_enters_no_image_builds_nothing"
+  - id: gitops.ctxci-same-images-not-released
+    title: "The same images are not released again"
+    persona: admin
+    priority: P1
+    summary: "The same images are not released again"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and the files of the repository."
+    acceptance:
+      - "When a contract change gives one service a new image and the others the image that runs"
+      - "Then only the context of that service is released and tested"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_a_build_with_the_same_images_is_not_released"
+  - id: gitops.ctxci-same-images-new-settings
+    title: "The same images with new settings are released"
+    persona: admin
+    priority: P1
+    summary: "The same images with new settings are released"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and the files of the repository."
+    acceptance:
+      - "When the images are the same but the settings changed, or the last release did not get healthy"
+      - "Then the context is released"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_the_same_images_are_released_with_new_settings_or_after_a_release_that_did_not_end"
   - id: gitops.ctxci-manual-context-waits-form
     title: "A manual context waits for the form"
     persona: admin
