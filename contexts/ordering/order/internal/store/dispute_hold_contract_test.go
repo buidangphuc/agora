@@ -75,6 +75,12 @@ func runHoldContract(t *testing.T, f returnFixture) {
 		wantRefused(t, confirm(ret, first), store.ErrDisputeOther)
 		other := rejectedReturn(ctx, t, f, newReturnOrder(ctx, t, f, total), total)
 		wantRefused(t, hold(other, second, time.Now()), store.ErrDisputeIDTaken)
+		wantRefused(t, confirm(other, second), store.ErrDisputeIDTaken)
+		_, _, err := f.returns.RuleReturn(ctx, store.Ruling{
+			DisputeNews: store.DisputeNews{DisputeID: second, OrderID: other.OrderID, ReturnID: other.ID, Version: 2, At: time.Now()},
+			End:         store.HoldRuledForSeller,
+		}, time.Now())
+		wantRefused(t, err, store.ErrDisputeIDTaken)
 	})
 
 	t.Run("close after 24 hours and sweep after the time given back", func(t *testing.T) {

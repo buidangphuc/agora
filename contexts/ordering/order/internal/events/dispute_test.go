@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/consume"
@@ -26,7 +27,7 @@ import (
 )
 
 const (
-	disputeType = "platform.engagement.v1.DisputeResolved"
+	disputeType = "platform.engagement.v1.DisputeChanged"
 	orderTotal  = int64(1000000)
 )
 
@@ -200,22 +201,45 @@ type dEvt struct {
 	eventID, disputeID, orderID, returnID, resolver string
 	status                                          engagementv1.DisputeStatus
 	ruling                                          engagementv1.DisputeRuling
+	version                                         int32
+	award                                           int64
+	whole                                           bool
 }
 
 func buyerFavour(eventID, returnID, orderID string) dEvt {
 	return dEvt{
-		eventID: eventID, disputeID: "d-1", orderID: orderID, returnID: returnID, resolver: "admin-1",
+		eventID: eventID, disputeID: "d-" + strings.TrimPrefix(returnID, "r-"), orderID: orderID, returnID: returnID, resolver: "admin-1",
+		version: 1, award: 1, whole: true,
 		status: engagementv1.DisputeStatus_DISPUTE_STATUS_RESOLVED,
 		ruling: engagementv1.DisputeRuling_DISPUTE_RULING_BUYER_FAVOUR,
 	}
 }
 
-func (d dEvt) raw(t *testing.T) []byte {
-	t.Helper()
-	payload, err := proto.Marshal(&engagementv1.DisputeResolved{
+func (d dEvt) changed() *engagementv1.DisputeChanged {
+	return &engagementv1.DisputeChanged{
 		DisputeId: d.disputeID, OrderId: d.orderID, ReturnId: d.returnID,
 		Status: d.status, Ruling: d.ruling, ResolverId: d.resolver,
-	})
+		Version: d.version, AwardedValue: d.award, WholeAward: d.whole, ChangedAt: timestamppb.Now(),
+	}
+}
+
+func announced(eventID, returnID, orderID string) dEvt {
+	d := buyerFavour(eventID, returnID, orderID)
+	d.status, d.ruling, d.resolver, d.award, d.whole = engagementv1.DisputeStatus_DISPUTE_STATUS_OPEN, 0, "", 0, false
+	return d
+}
+
+func (e *dEnv) hold(returnID string) store.DisputeHold {
+	e.t.Helper()
+	r, err := e.returns.GetReturn(context.Background(), returnID)
+	require.NoError(e.t, err)
+	require.Len(e.t, r.Holds, 1)
+	return r.Holds[0]
+}
+
+func (d dEvt) raw(t *testing.T) []byte {
+	t.Helper()
+	payload, err := proto.Marshal(d.changed())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -369,33 +393,32 @@ func TestDisputeBuyerFavourCashIsOwedByRuling(t *testing.T) {
 // Scenario: Dispute refund: A ruling for the seller changes nothing
 func TestARulingForTheSellerChangesNothing(t *testing.T) {
 	e := newDEnv(t)
-	e.order("o-1", true)
-	e.ret("r-1", "o-1", 400000, store.ReturnStatusRejected)
-	for name, change := range map[string]func(*engagementv1.DisputeResolved){
-		"seller favour": func(ev *engagementv1.DisputeResolved) {
-			ev.Ruling = engagementv1.DisputeRuling_DISPUTE_RULING_SELLER_FAVOUR
-		},
-		"not resolved": func(ev *engagementv1.DisputeResolved) {
-			ev.Status = engagementv1.DisputeStatus_DISPUTE_STATUS_UNSPECIFIED
-		},
-		"no return": func(ev *engagementv1.DisputeResolved) { ev.ReturnId = "" },
-	} {
-		ev := &engagementv1.DisputeResolved{
-			DisputeId: "d-1", OrderId: "o-1", ReturnId: "r-1", ResolverId: "admin-1",
-			Status: engagementv1.DisputeStatus_DISPUTE_STATUS_RESOLVED, Ruling: engagementv1.DisputeRuling_DISPUTE_RULING_BUYER_FAVOUR,
+	for _, tc := range []struct {
+		name    string
+		from    store.ReturnStatus
+		decided bool
+	}{{"1", store.ReturnStatusPending, false}, {"2", store.ReturnStatusApproved, false}, {"3", store.ReturnStatusApproved, true}} {
+		orderID, returnID := "o-"+tc.name, "r-"+tc.name
+		e.order(orderID, true)
+		e.ret(returnID, orderID, 400000, tc.from)
+		want, undos := tc.from, 0
+		if tc.decided {
+			_, err := e.returns.RefundReturn(context.Background(), returnID, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER})
+			require.NoError(t, err)
+			want, undos = store.ReturnStatusRefundDecided, 1
 		}
-		change(ev)
-		payload, err := proto.Marshal(ev)
-		if err != nil {
-			t.Fatal(err)
-		}
-		env, err := proto.Marshal(&eventsv1.EventEnvelope{EventId: "evt-" + name, Type: disputeType, Payload: payload})
-		if err != nil {
-			t.Fatal(err)
-		}
-		mustOK(t, e.h.Handle(context.Background(), consume.Record{Topic: "engagement.events", Key: []byte("d-1"), Value: env}))
+		seller := buyerFavour("evt-seller-"+tc.name, returnID, orderID)
+		seller.ruling, seller.award, seller.whole = engagementv1.DisputeRuling_DISPUTE_RULING_SELLER_FAVOUR, 0, false
+		rejected := announced("evt-rejected-"+tc.name, returnID, orderID)
+		rejected.status, rejected.resolver, rejected.version = engagementv1.DisputeStatus_DISPUTE_STATUS_REJECTED, "admin-1", 2
+
+		mustOK(t, e.handle(seller))
+		mustOK(t, e.handle(rejected))
+
+		assert.Equal(t, want, e.status(returnID))
+		assert.Len(t, e.refundRows(returnID), undos)
 	}
-	e.wantNothingMoved("r-1", store.ReturnStatusRejected)
+	assert.Zero(t, e.audit.n())
 }
 
 // Scenario: Dispute refund: Return already refunded is left unchanged
@@ -421,32 +444,77 @@ func TestDisputeBuyerFavourAlreadyRefundedNoop(t *testing.T) {
 }
 
 func TestDisputeBuyerFavourDecidedCashNoop(t *testing.T) {
+	for _, state := range []orderv1.UndoMoneyState{
+		orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED,
+		orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE,
+		orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_CLOSED,
+	} {
+		t.Run(state.String(), func(t *testing.T) {
+			e := newDEnv(t)
+			ctx := context.Background()
+			e.order("o-1", false)
+			e.ret("r-1", "o-1", 400000, store.ReturnStatusApproved)
+			_, err := e.returns.RefundReturn(ctx, "r-1", store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER})
+			require.NoError(t, err)
+			mustOK(t, e.handle(announced("evt-open", "r-1", "o-1")))
+			_, err = e.rig.pool.Exec(ctx, `UPDATE order_undos SET money_state = $1 WHERE return_id = 'r-1'`, int32(state))
+			require.NoError(t, err)
+			before := e.rig.count(`SELECT count(*) FROM order_outbox_events`)
+			ruled := buyerFavour("evt-1", "r-1", "o-1")
+			ruled.version = 2
+
+			mustOK(t, e.handle(ruled))
+
+			got, err := e.returns.GetReturn(ctx, "r-1")
+			require.NoError(t, err)
+			require.NotNil(t, got.Undo)
+			assert.Equal(t, state, got.Undo.MoneyState)
+			assert.NotNil(t, e.hold("r-1").ClosedAt)
+			assert.Zero(t, e.audit.n())
+			assert.Equal(t, before, e.rig.count(`SELECT count(*) FROM order_outbox_events`))
+			assert.True(t, e.processed("evt-1"))
+		})
+	}
+}
+
+// Scenario: The announcement waits for nobody
+func TestAnAnnouncementNeedsNoAudit(t *testing.T) {
 	e := newDEnv(t)
-	e.order("o-1", false)
-	e.ret("r-1", "o-1", 400000, store.ReturnStatusApproved)
-	if _, err := e.returns.RefundReturn(context.Background(), "r-1", store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER}); err != nil {
-		t.Fatal(err)
-	}
+	e.order("o-1", true)
+	e.ret("r-1", "o-1", 400000, store.ReturnStatusRejected)
+	e.audit.err = errors.New("audit unreachable")
 
-	mustOK(t, e.handle(buyerFavour("evt-1", "r-1", "o-1")))
+	mustOK(t, e.handle(announced("evt-1", "r-1", "o-1")))
 
-	got, err := e.returns.GetReturn(context.Background(), "r-1")
-	if err != nil || got.Undo == nil || got.Undo.MoneyState != orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES {
-		t.Fatalf("return = %+v, %v, want the cash unchanged", got.Undo, err)
-	}
-	if e.returns.rulings != 0 || e.audit.n() != 0 {
-		t.Fatalf("%d rulings and %d audit calls, want none", e.returns.rulings, e.audit.n())
-	}
-	if !e.processed("evt-1") {
-		t.Fatal("event id not recorded as processed")
-	}
+	assert.NotNil(t, e.hold("r-1").ConfirmedAt)
+	assert.Zero(t, e.audit.n())
+	assert.True(t, e.processed("evt-1"))
+}
+
+func TestAnAnnouncementOfTheDisputeOfAnotherReturnIsParked(t *testing.T) {
+	e := newDEnv(t)
+	e.order("o-1", true)
+	e.order("o-2", true)
+	e.ret("r-1", "o-1", 400000, store.ReturnStatusRejected)
+	e.ret("r-2", "o-2", 400000, store.ReturnStatusRejected)
+	mustOK(t, e.handle(announced("evt-1", "r-1", "o-1")))
+	again := announced("evt-2", "r-2", "o-2")
+	again.disputeID = "d-1"
+
+	mustPermanent(t, e.handle(again))
+	ruled := buyerFavour("evt-3", "r-2", "o-2")
+	ruled.disputeID = "d-1"
+	mustPermanent(t, e.handle(ruled))
+
+	assert.Equal(t, store.ReturnStatusRejected, e.status("r-2"))
+	assert.Empty(t, e.refundRows("r-2"))
 }
 
 // Scenario: The dispute audit event names the resolving admin
 func TestDisputeRefundWritesAuditBeforeChange(t *testing.T) {
 	e := newDEnv(t)
 	e.order("o-1", true)
-	e.ret("r-1", "o-1", 400000, store.ReturnStatusPending)
+	e.ret("r-1", "o-1", 400000, store.ReturnStatusRejected)
 	var statusAtAudit store.ReturnStatus
 	var rowsAtAudit int
 	e.audit.during = func() {
@@ -455,14 +523,14 @@ func TestDisputeRefundWritesAuditBeforeChange(t *testing.T) {
 		rowsAtAudit = e.outboxTotal()
 	}
 	d := buyerFavour("evt-1", "r-1", "o-1")
-	d.resolver = "admin-9"
+	d.resolver, d.award, d.whole = "admin-9", 300000, false
 
 	mustOK(t, e.handle(d))
 
 	if e.audit.n() != 1 {
 		t.Fatalf("audit calls = %d, want exactly 1", e.audit.n())
 	}
-	if statusAtAudit != store.ReturnStatusPending || rowsAtAudit != 0 {
+	if statusAtAudit != store.ReturnStatusRejected || rowsAtAudit != 0 {
 		t.Fatalf("audit must precede the first change: status=%d outboxRows=%d", statusAtAudit, rowsAtAudit)
 	}
 	c := e.audit.calls[0]
@@ -470,10 +538,11 @@ func TestDisputeRefundWritesAuditBeforeChange(t *testing.T) {
 		t.Fatalf("unexpected audit event %+v", c)
 	}
 	want := map[string]string{
-		"order_id":    "o-1",
-		"dispute_id":  "d-1",
-		"ruling":      "DISPUTE_RULING_BUYER_FAVOUR",
-		"from_status": "RETURN_STATUS_PENDING",
+		"order_id":      "o-1",
+		"dispute_id":    "d-1",
+		"ruling":        "DISPUTE_RULING_BUYER_FAVOUR",
+		"from_status":   "RETURN_STATUS_REJECTED",
+		"awarded_value": "300000",
 	}
 	for k, v := range want {
 		if c.Metadata[k] != v {
@@ -510,8 +579,11 @@ func TestDisputeRefundMissingResolverPermanent(t *testing.T) {
 	e.ret("r-1", "o-1", 400000, store.ReturnStatusRejected)
 	d := buyerFavour("evt-1", "r-1", "o-1")
 	d.resolver = ""
+	empty := buyerFavour("evt-2", "r-1", "o-1")
+	empty.award = 0
 
 	mustPermanent(t, e.handle(d))
+	mustPermanent(t, e.handle(empty))
 	e.wantNothingMoved("r-1", store.ReturnStatusRejected)
 }
 
@@ -521,6 +593,8 @@ func TestDisputeRefundNoRemainderDeadLettered(t *testing.T) {
 	e.order("o-1", true)
 	e.ret("r-other", "o-1", orderTotal, store.ReturnStatusApproved)
 	e.ret("r-1", "o-1", 400000, store.ReturnStatusRejected)
+	_, err := e.returns.RefundReturn(context.Background(), "r-other", store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER})
+	require.NoError(t, err)
 
 	mustPermanent(t, e.handle(buyerFavour("evt-1", "r-1", "o-1")))
 
@@ -530,6 +604,7 @@ func TestDisputeRefundNoRemainderDeadLettered(t *testing.T) {
 	if rows := e.refundRows("r-1"); len(rows) != 0 {
 		t.Fatalf("refund rows = %d, want 0", len(rows))
 	}
+	assert.Equal(t, store.HoldRuledForBuyer, e.hold("r-1").End)
 }
 
 // Scenario: Dispute refund: Seller-favour ruling moves no return and no money
@@ -562,19 +637,21 @@ func TestDisputeNoReturnIdNoop(t *testing.T) {
 	e.order("o-1", true)
 	e.ret("r-1", "o-1", 400000, store.ReturnStatusRejected)
 
-	mustOK(t, e.handle(buyerFavour("evt-1", "", "o-1")))
+	mustPermanent(t, e.handle(buyerFavour("evt-1", "", "o-1")))
 	e.wantNothingMoved("r-1", store.ReturnStatusRejected)
 }
 
 // Scenario: Dispute refund: Other event types are ignored
 func TestDisputeConsumerIgnoresOtherTypes(t *testing.T) {
 	e := newDEnv(t)
-	value, err := proto.Marshal(&eventsv1.EventEnvelope{EventId: "evt-x", Type: "platform.engagement.v1.ReviewCreated", Payload: []byte{0x0a, 0x01, 0x78}})
-	if err != nil {
-		t.Fatal(err)
-	}
+	for _, kind := range []string{"platform.engagement.v1.ReviewCreated", "platform.engagement.v1.DisputeResolved"} {
+		value, err := proto.Marshal(&eventsv1.EventEnvelope{EventId: "evt-x", Type: kind, Payload: []byte{0x0a, 0x01, 0x78}})
+		if err != nil {
+			t.Fatal(err)
+		}
 
-	mustOK(t, e.h.Handle(context.Background(), consume.Record{Topic: "engagement.events", Key: []byte("k"), Value: value}))
+		mustOK(t, e.h.Handle(context.Background(), consume.Record{Topic: "engagement.events", Key: []byte("k"), Value: value}))
+	}
 
 	if e.processed("evt-x") {
 		t.Fatal("an ignored type must not write a dedupe row")
@@ -593,6 +670,10 @@ func TestDisputeRedeliveryRefundsOnce(t *testing.T) {
 
 	mustOK(t, e.handle(d))
 	mustOK(t, e.handle(d))
+	_, err := e.rig.pool.Exec(context.Background(), `DELETE FROM processed_events WHERE event_id = 'evt-1'`)
+	require.NoError(t, err)
+	mustOK(t, e.handle(d))
+	require.Equal(t, 1, e.audit.n())
 
 	if got := e.status("r-1"); got != store.ReturnStatusRefundDecided {
 		t.Fatalf("status = %d, want REFUNDED", got)
@@ -888,7 +969,7 @@ func TestARulingOnACancelledOrderChangesNothing(t *testing.T) {
 			t.Fatalf("return %d = %v, want %v", i, got, st)
 		}
 	}
-	if e.audit.n() != 0 || e.returns.rulings != 0 || e.rig.count(`SELECT count(*) FROM order_undos`) != 0 {
+	if e.audit.n() != 0 || e.returns.rulings != 3 || e.rig.count(`SELECT count(*) FROM order_undos`) != 0 {
 		t.Fatalf("%d audit events, %d rulings", e.audit.n(), e.returns.rulings)
 	}
 

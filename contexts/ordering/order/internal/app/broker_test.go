@@ -182,8 +182,9 @@ func TestRunRefundsAReturnOnceAfterTheAuditWhenTheBuyerWinsTheDispute(t *testing
 		return ret
 	}
 	resolve := func(eventID string, ret store.OrderReturn) {
-		testkit.Produce(t, brokers, "engagement.events", "dispute-"+ret.ID, envelopeOf(t, eventID, "platform.engagement.v1.DisputeResolved",
-			&engagementv1.DisputeResolved{
+		testkit.Produce(t, brokers, "engagement.events", "dispute-"+ret.ID, envelopeOf(t, eventID, "platform.engagement.v1.DisputeChanged",
+			&engagementv1.DisputeChanged{
+				Version: 1, AwardedValue: 200000, WholeAward: true, ChangedAt: timestamppb.Now(),
 				DisputeId: "dispute-" + ret.ID, OrderId: ret.OrderID, ReturnId: ret.ID, ResolverId: "admin",
 				Status: engagementv1.DisputeStatus_DISPUTE_STATUS_RESOLVED,
 				Ruling: engagementv1.DisputeRuling_DISPUTE_RULING_BUYER_FAVOUR,

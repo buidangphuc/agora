@@ -119,7 +119,7 @@ var consumedOverKafka = map[string][]string{
 		"platform.order.v1.UndoProgressed",
 	},
 	"contexts/ordering/order": {
-		"platform.engagement.v1.DisputeResolved",
+		"platform.engagement.v1.DisputeChanged",
 		"platform.identity.v1.UserErased",
 		"platform.identity.v1.UserStatusChanged",
 		"platform.logistics.v1.ParcelMoved",

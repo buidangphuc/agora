@@ -270,13 +270,89 @@ func TestTwoOpenClaimsGiveTheSameInBothOrders(t *testing.T) {
 	})
 }
 
+func lineTaking(in store.UndoInput, itemID string) (taken, held, quantity int32) {
+	for _, item := range in.Order.Items {
+		if item.ID == itemID {
+			quantity = item.Quantity
+		}
+	}
+	for _, u := range in.Undos {
+		for _, line := range u.Lines {
+			if line.ItemID == itemID {
+				taken += line.Quantity
+			}
+		}
+	}
+	for _, c := range in.Claims {
+		for _, line := range c.Lines {
+			if line.ItemID != itemID {
+				continue
+			}
+			switch {
+			case c.Status == store.ReturnStatusPending || c.Status == store.ReturnStatusApproved:
+				taken += line.Quantity
+			case c.Status == store.ReturnStatusRejected && c.Holds.Open() != nil:
+				held += line.Quantity
+			}
+		}
+	}
+	return taken, held, quantity
+}
+
+func (w *claimWorld) hold(t *rapid.T, id string) {
+	claim := w.in.Claim(id)
+	if claim.Holds.Open() != nil {
+		return
+	}
+	now := time.Now()
+	w.in.Order.Status, claim.StatusChangedAt = store.OrderStatusShipped, now
+	hw, _, err := store.PlanHold(w.in, store.HoldAsk{ReturnID: id, OrderID: claim.OrderID, BuyerID: claim.BuyerID, DisputeID: uid("d")}, nil, now)
+	if errors.Is(err, store.ErrDisputeNotAllowed) {
+		return
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	claim.Holds = hw.Apply(claim.Holds)
+}
+
+func (w *claimWorld) part(t *rapid.T, id string) bool {
+	claim := w.in.Claim(id)
+	disputeID, now := uid("d"), time.Now()
+	if open := claim.Holds.Open(); open != nil {
+		disputeID = open.DisputeID
+	}
+	plan, err := store.PlanDisputeRuling(w.in, store.Ruling{
+		DisputeNews: store.DisputeNews{DisputeID: disputeID, OrderID: claim.OrderID, ReturnID: id, Version: 1, At: now},
+		End:         store.HoldRuledForBuyer, Award: rapid.Int64Range(1, 3100).Draw(t, "award"),
+	}, now)
+	if errors.Is(err, store.ErrRulingWaits) {
+		return false
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan.Refund == nil {
+		return false
+	}
+	d, err := store.PlanDecision(w.in, store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_DISPUTE, Return: claim, Award: &plan.Refund.Award})
+	if err != nil {
+		t.Fatal(err)
+	}
+	claim.Status, claim.Holds = store.ReturnStatusRefundDecided, nil
+	w.in.Order.UndoneGoods += d.Undo.Goods
+	w.in.Order.UndoneShipping += d.Undo.Shipping
+	w.in.Undos = append(w.in.Undos, d.Undo)
+	return true
+}
+
 func TestUnitsNeverPassTheLine(t *testing.T) {
 	kinds := []orderv1.ReturnKind{orderv1.ReturnKind_RETURN_KIND_GOODS, orderv1.ReturnKind_RETURN_KIND_REFUND_ONLY}
 	rapid.Check(t, func(t *rapid.T) {
 		w := claimWorld{in: drawWorld(t)}
 		var open, rejected []string
 		for range rapid.IntRange(1, 12).Draw(t, "steps") {
-			switch step := rapid.SampledFrom([]string{"claim", "claim", "decide", "reject", "rule"}).Draw(t, "step"); {
+			switch step := rapid.SampledFrom([]string{"claim", "claim", "decide", "reject", "rule", "hold", "part"}).Draw(t, "step"); {
 			case step == "claim":
 				ask, ok := drawAsk(t, &w, uid("ask"), rapid.SampledFrom(kinds).Draw(t, "kind"))
 				if !ok {
@@ -290,6 +366,18 @@ func TestUnitsNeverPassTheLine(t *testing.T) {
 					t.Fatal(err)
 				}
 				open = append(open, id)
+				for _, line := range w.in.Claim(id).Lines {
+					if taken, held, quantity := lineTaking(w.in, line.ItemID); taken+held > quantity {
+						t.Fatalf("a claim took a held unit: %d taken and %d held of %d", taken, held, quantity)
+					}
+				}
+			case step == "hold" && len(rejected) > 0:
+				w.hold(t, rapid.SampledFrom(rejected).Draw(t, "held"))
+			case step == "part" && len(rejected) > 0:
+				i := rapid.IntRange(0, len(rejected)-1).Draw(t, "ruled")
+				if w.part(t, rejected[i]) {
+					rejected = append(rejected[:i], rejected[i+1:]...)
+				}
 			case step == "rule" && len(rejected) > 0:
 				claim := w.in.Claim(rejected[0])
 				rejected = rejected[1:]
@@ -304,7 +392,7 @@ func TestUnitsNeverPassTheLine(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				claim.Status = store.ReturnStatusRefundDecided
+				claim.Status, claim.Holds = store.ReturnStatusRefundDecided, nil
 				w.in.Order.UndoneGoods += d.Undo.Goods
 				w.in.Order.UndoneShipping += d.Undo.Shipping
 				w.in.Undos = append(w.in.Undos, d.Undo)
@@ -317,23 +405,8 @@ func TestUnitsNeverPassTheLine(t *testing.T) {
 				}
 			}
 			for i, item := range w.in.Order.Items {
-				var taken int32
-				for _, u := range w.in.Undos {
-					for _, line := range u.Lines {
-						if line.ItemID == item.ID {
-							taken += line.Quantity
-						}
-					}
-				}
-				for _, c := range w.in.Claims {
-					for _, line := range c.Lines {
-						if line.ItemID == item.ID && (c.Status == store.ReturnStatusPending || c.Status == store.ReturnStatusApproved) {
-							taken += line.Quantity
-						}
-					}
-				}
-				if taken > item.Quantity {
-					t.Fatalf("%d units of line %d are taken, it has %d", taken, i, item.Quantity)
+				if taken, _, quantity := lineTaking(w.in, item.ID); taken > quantity {
+					t.Fatalf("%d units of line %d are taken, it has %d", taken, i, quantity)
 				}
 			}
 			if w.in.Order.UndoneGoods > w.in.Order.GoodsPaid || w.in.Order.UndoneShipping > w.in.Order.ShippingPaid {
