@@ -187,6 +187,7 @@ type recWriter struct {
 	rows        []*warehouse.TrackingRecord
 	listing     []*warehouse.ListingSellerRecord
 	engagement  []*warehouse.EngagementFactRecord
+	stock       []*warehouse.StockFactRecord
 	events      []string
 	first, last time.Time
 	gate        chan struct{}
@@ -234,6 +235,16 @@ func (w *recWriter) UpsertListingSellers(_ context.Context, b []*warehouse.Listi
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	w.listing = append(w.listing, b...)
+	return nil
+}
+
+func (w *recWriter) WriteStockFacts(_ context.Context, b []*warehouse.StockFactRecord) error {
+	if w.fail.Load() {
+		return errWarehouseDown
+	}
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.stock = append(w.stock, b...)
 	return nil
 }
 

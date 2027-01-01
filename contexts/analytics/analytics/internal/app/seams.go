@@ -17,7 +17,7 @@ import (
 type sink interface {
 	warehouse.WarehouseWriter
 	warehouse.IngestCounterWriter
-	warehouse.ListingSellerWriter
+	warehouse.ListingEventWriter
 	warehouse.EngagementFactWriter
 	warehouse.UserEraser
 }

@@ -47,6 +47,7 @@ func schemaSteps() []schemaStep {
 		ensureTable(warehouse.ErasedUsersTableName, erasedUsersDDL),
 		ensureTable(warehouse.ListingSellersTableName, listingSellersDDL),
 		migrateTable(warehouse.ListingSellersTableName, listingSellersAddedColumns),
+		schemaTable(warehouse.StockFactsTableName, warehouse.StockFactsSchema),
 		ensureTable(warehouse.CountersTableName, countersDDL),
 		[]schemaStep{
 			{"ensure engagement facts schema", engagementFactsDDL},
@@ -54,6 +55,8 @@ func schemaSteps() []schemaStep {
 			{"ensure engagement facts schema", favoritesCurrentDDL},
 			{"ensure engagement facts schema", followsCurrentDDL},
 			{"ensure order_facts_net view", orderFactsNetViewDDL},
+			{"ensure stock_current view", stockCurrentViewDDL},
+			{"ensure stock_spells view", stockSpellsViewDDL},
 			{"ensure ga4_events view", ga4EventsViewDDL},
 			{"ensure stitching view", identityViewDDL},
 			{"ensure stitching view", resolvedViewDDL},

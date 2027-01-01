@@ -27,6 +27,31 @@ SELECT
 FROM order_facts
 GROUP BY order_id, listing_id, variant_id
 HAVING sum(quantity) > 0 OR sum(line_amount) > 0;
+CREATE OR REPLACE VIEW stock_current AS
+WITH fact AS (
+  SELECT *, left(event_id, length(event_id) - length(variant_id) - 1) AS envelope_id
+  FROM stock_facts
+), latest_full AS (
+  SELECT listing_id, envelope_id
+  FROM fact
+  WHERE full_listing
+  QUALIFY row_number() OVER (PARTITION BY listing_id ORDER BY occurred_at DESC, envelope_id DESC) = 1
+), newest AS (
+  SELECT listing_id, variant_id, stock, occurred_at
+  FROM fact
+  QUALIFY row_number() OVER (PARTITION BY listing_id, variant_id ORDER BY occurred_at DESC, event_id DESC) = 1
+)
+SELECT n.listing_id, n.variant_id, n.stock, n.occurred_at
+FROM newest n
+WHERE NOT EXISTS (SELECT 1 FROM latest_full l WHERE l.listing_id = n.listing_id)
+  OR EXISTS (
+    SELECT 1 FROM latest_full l JOIN fact f ON f.listing_id = l.listing_id AND f.envelope_id = l.envelope_id
+    WHERE f.listing_id = n.listing_id AND f.variant_id = n.variant_id
+  );
+CREATE OR REPLACE VIEW stock_spells AS
+SELECT listing_id, variant_id, stock, occurred_at AS started_at,
+  lead(occurred_at) OVER (PARTITION BY listing_id, variant_id ORDER BY occurred_at, event_id) AS ended_at
+FROM stock_facts;
 CREATE OR REPLACE VIEW ga4_events AS
 SELECT
   event_id,

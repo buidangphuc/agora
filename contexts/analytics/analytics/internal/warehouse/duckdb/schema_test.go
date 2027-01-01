@@ -72,6 +72,7 @@ func wantSchema() []wantStatement {
 	want = append(want, wantTable("ga4_import_runs", "migrate ga4_import_runs column", schemaColumns(warehouse.GA4ImportRunsSchema)...)...)
 	want = append(want, wantTable("erased_users", "")...)
 	want = append(want, wantTable("listing_sellers", "migrate listing_sellers column", "category_id VARCHAR", "price BIGINT", "status VARCHAR")...)
+	want = append(want, wantTable("stock_facts", "migrate stock_facts column", schemaColumns(warehouse.StockFactsSchema)...)...)
 	want = append(want, wantTable("tracking_ingest_counters", "")...)
 	return append(want,
 		wantStatement{"CREATE TABLE IF NOT EXISTS engagement_facts (", "ensure engagement facts schema"},
@@ -79,6 +80,8 @@ func wantSchema() []wantStatement {
 		wantStatement{"CREATE OR REPLACE VIEW favorites_current AS", "ensure engagement facts schema"},
 		wantStatement{"CREATE OR REPLACE VIEW follows_current AS", "ensure engagement facts schema"},
 		wantStatement{"CREATE OR REPLACE VIEW order_facts_net AS", "ensure order_facts_net view"},
+		wantStatement{"CREATE OR REPLACE VIEW stock_current AS", "ensure stock_current view"},
+		wantStatement{"CREATE OR REPLACE VIEW stock_spells AS", "ensure stock_spells view"},
 		wantStatement{"CREATE OR REPLACE VIEW ga4_events AS", "ensure ga4_events view"},
 		wantStatement{"CREATE OR REPLACE VIEW tracking_identity AS", "ensure stitching view"},
 		wantStatement{"CREATE OR REPLACE VIEW tracking_events_resolved AS", "ensure stitching view"},
