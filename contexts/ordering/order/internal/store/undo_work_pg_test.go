@@ -5,7 +5,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jackc/pgx/v5"
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 	"go.opentelemetry.io/otel/sdk/metric/metricdata"
 
@@ -87,6 +86,8 @@ func TestTheQueuesReadOnlyTheirIndexes(t *testing.T) {
 		FROM generate_series(1, 100000) g`)
 	mustExec(t, pool, `INSERT INTO order_returns (id, order_id, buyer_id, seller_id, reason, refund_amount, status, created_at, updated_at, status_changed_at, reason_code, goods_amount, shipping_amount, kind)
 		SELECT 'r-' || g, 'closed-' || g, 'b', 's', 'r', 100, 6, now(), now(), now(), '', 100, 0, 'goods' FROM generate_series(1, 100000) g`)
+	mustExec(t, pool, `UPDATE order_undos SET booking_state = CASE WHEN seq = 1 AND right(id, 1) = '1' THEN 'waiting' ELSE 'refused' END,
+		answer_code = CASE WHEN right(id, 1) = '2' THEN 'above_payment' ELSE answer_code END WHERE right(id, 1) IN ('1', '2') AND id <= 'cancel:closed-3'`)
 	owner := openPool(t, db.Owner)
 	mustExec(t, owner, `ANALYZE order_undos`)
 	mustExec(t, owner, `ANALYZE order_returns`)
@@ -98,13 +99,18 @@ func TestTheQueuesReadOnlyTheirIndexes(t *testing.T) {
 	}
 	explain := func(sql string) string {
 		t.Helper()
-		rows, err := pool.Query(t.Context(), "EXPLAIN (GENERIC_PLAN) "+sql, pgx.QueryExecModeSimpleProtocol)
+		conn, err := pool.Acquire(t.Context())
 		if err != nil {
 			t.Fatal(err)
 		}
-		lines, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		defer conn.Release()
+		results, err := conn.Conn().PgConn().Exec(t.Context(), "EXPLAIN (GENERIC_PLAN) "+sql).ReadAll()
 		if err != nil {
 			t.Fatal(err)
+		}
+		var lines []string
+		for _, row := range results[0].Rows {
+			lines = append(lines, string(row[0]))
 		}
 		return strings.Join(lines, "\n")
 	}
