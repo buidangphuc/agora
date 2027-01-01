@@ -226,7 +226,8 @@ message PaymentRefund {
   string source_id = 3; // refund_id, return id or order id
   int64 requested_amount = 4;
   int64 amount = 5;
-  string reason = 6 [deprecated = true];
+  reserved 6;
+  reserved "reason";
   google.protobuf.Timestamp created_at = 7;
   // UNSPECIFIED when the payment was not made through a provider or nothing was applied.
   ProviderRefundStatus provider_status = 8;
@@ -243,7 +244,8 @@ message ProviderRefund {
   string order_id = 6;                       // empty when no order is known
   UnmatchedMoneyReason unmatched_reason = 7; // set for money that fits no order
   int32 tries = 8;
-  string last_error_code = 9 [deprecated = true];
+  reserved 9;
+  reserved "last_error_code";
   bool paid_by_hand = 10;
   string note = 11; // of the admin
   google.protobuf.Timestamp created_at = 12;
@@ -583,7 +585,8 @@ message ProcessMockPaymentRequest {
 message ProcessMockPaymentResponse {
   PaymentTransaction transaction = 1;
   bool success = 2;
-  string message = 3 [deprecated = true];
+  reserved 3;
+  reserved "message";
 }
 
 message ListProviderRefundsRequest {

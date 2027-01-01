@@ -49,6 +49,15 @@ enum AlertType {
 // The comment of a code names its parameters. A parameter with ? is optional: the text is whole without it.
 enum NotificationCode {
   NOTIFICATION_CODE_UNSPECIFIED = 0;
+  reserved 5, 6, 8, 10 to 13;
+  reserved
+    "NOTIFICATION_CODE_ORDER_CANCELLED_PAYMENT_EXPIRED_BUYER",
+    "NOTIFICATION_CODE_ORDER_CANCELLED_SELLER_UNAVAILABLE_BUYER",
+    "NOTIFICATION_CODE_ORDER_REFUNDED_BUYER",
+    "NOTIFICATION_CODE_RETURN_REFUNDED_BUYER",
+    "NOTIFICATION_CODE_RETURN_REFUNDED_XU_BUYER",
+    "NOTIFICATION_CODE_RETURN_REFUNDED_MONEY_AND_XU_BUYER",
+    "NOTIFICATION_CODE_RETURN_SETTLED_OUTSIDE_BUYER";
   // order_id, amount, currency, deadline? (ship by); amount is the total of money and xu.
   NOTIFICATION_CODE_ORDER_PLACED_SELLER = 1;
   // order_id, amount, currency, deadline? (pay by); amount is the money part, without xu.
@@ -57,24 +66,10 @@ enum NotificationCode {
   NOTIFICATION_CODE_ORDER_SHIP_OVERDUE_SELLER = 3;
   // order_id, tracking_code.
   NOTIFICATION_CODE_ORDER_SHIPPED_BUYER = 4;
-  // order_id.
-  NOTIFICATION_CODE_ORDER_CANCELLED_PAYMENT_EXPIRED_BUYER = 5;
-  // order_id; amount and xu only when the order was paid; amount is the money part, without xu.
-  NOTIFICATION_CODE_ORDER_CANCELLED_SELLER_UNAVAILABLE_BUYER = 6;
   // order_id, deadline? (end of the return window).
   NOTIFICATION_CODE_ORDER_COMPLETED_BUYER = 7;
-  // order_id, amount, xu, currency; amount is the money part, without xu.
-  NOTIFICATION_CODE_ORDER_REFUNDED_BUYER = 8;
   // order_id, amount (money and xu), deadline? (answer by).
   NOTIFICATION_CODE_RETURN_REQUESTED_SELLER = 9;
-  // order_id, amount; money only.
-  NOTIFICATION_CODE_RETURN_REFUNDED_BUYER = 10;
-  // order_id, xu; the order was paid with xu only.
-  NOTIFICATION_CODE_RETURN_REFUNDED_XU_BUYER = 11;
-  // order_id, amount; the order was paid with money and xu, and amount is the total of both.
-  NOTIFICATION_CODE_RETURN_REFUNDED_MONEY_AND_XU_BUYER = 12;
-  // order_id, xu.
-  NOTIFICATION_CODE_RETURN_SETTLED_OUTSIDE_BUYER = 13;
   // listing_id, amount, previous_amount.
   NOTIFICATION_CODE_LISTING_PRICE_DROPPED_SUBSCRIBER = 14;
   // listing_id.
@@ -180,13 +175,12 @@ message NotificationParams {
 message Notification {
   string id = 1;
   string user_id = 2;
-  string title = 3;
-  string body = 4;
+  reserved 3, 4;
+  reserved "title", "body";
   NotificationType type = 5;
   string link_url = 6;
   bool is_read = 7;
   google.protobuf.Timestamp created_at = 8;
-  // Unset for the notices of orders, which have title and body.
   NotificationCode code = 9;
   NotificationParams params = 10;
   NotificationAudience audience = 11;

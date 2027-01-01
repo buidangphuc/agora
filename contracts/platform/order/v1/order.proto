@@ -251,8 +251,6 @@ service OrderService {
   // RMA (Return & Refund Management)
   rpc CreateReturnRequest(CreateReturnRequestRequest) returns (CreateReturnRequestResponse);
   rpc GetReturnRequest(GetReturnRequestRequest) returns (GetReturnRequestResponse);
-  // ListOrderReturns lists an order's returns (buyer, seller or admin of the order).
-  rpc ListOrderReturns(ListOrderReturnsRequest) returns (ListOrderReturnsResponse);
   rpc DecideReturn(DecideReturnRequest) returns (DecideReturnResponse);
   rpc ReportCashPaid(ReportCashPaidRequest) returns (ReportCashPaidResponse);
   rpc ConfirmCashReceived(ConfirmCashReceivedRequest) returns (ConfirmCashReceivedResponse);
@@ -373,9 +371,8 @@ message ListReturnsForStaffRequest {
 }
 
 message StaffReturnRow {
-  OrderReturn return_request = 1;
-  // How the money of a decided return goes back: through the payment provider when true, in cash from the seller when false.
-  bool paid_online = 2;
+  reserved 1, 2;
+  reserved "return_request", "paid_online";
   OrderUndo undo = 3;
 }
 
@@ -808,20 +805,12 @@ message OrderReturn {
   // SHIPPED or COMPLETED order is less than 7 days old; when the seller reported the cash of the
   // return as paid less than 7 days ago; and when he still owes it 3 days or more after the approval.
   bool can_escalate = 10;
-  google.protobuf.Timestamp auto_refund_at = 11;
-  // The parts of refund_amount for an order that was never paid online: the cash the seller gives back
-  // outside the system, and the xu that Agora returns. Until valued_at is set they are the parts the
-  // return would have now. 0 for an order paid online, whose parts are the refunds of the payment.
-  int64 cash_part = 12;
-  int64 xu_part = 13;
-  // The part of the platform voucher that the platform takes back from the seller besides the xu.
-  int64 voucher_part = 14;
-  // When the parts became final. The return can no longer be rejected after it.
-  google.protobuf.Timestamp valued_at = 15;
   // The reason code of the request. reason stays the note of the buyer.
   ReturnReason reason_code = 16;
-  UndoMoneyState money_state = 17; // The cash of a decided return of an order never paid online; UNSPECIFIED otherwise.
   ReturnKind kind = 18; // what the return is about; REFUND_ONLY has no goods
+
+  reserved 11 to 15, 17;
+  reserved "auto_refund_at", "cash_part", "xu_part", "voucher_part", "valued_at", "money_state";
 }
 
 message CreateReturnRequestRequest {
@@ -1088,14 +1077,6 @@ message Order {
   google.protobuf.Timestamp estimated_delivery_at = 33;
   // When the parcel reached the buyer; unset until then.
   google.protobuf.Timestamp delivered_at = 34;
-}
-
-message ListOrderReturnsRequest {
-  string order_id = 1;
-}
-
-message ListOrderReturnsResponse {
-  repeated OrderReturn returns = 1;
 }
 
 message CreateOrderRequest {
