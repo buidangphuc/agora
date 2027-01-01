@@ -174,13 +174,17 @@ func (in UndoInput) held(ask UndoAsk) (goods, shipping int64) {
 	return 0, 0
 }
 
+func (in UndoInput) bound(ask UndoAsk) (goods, shipping int64) {
+	if ask.Goodwill == nil && ask.Return != nil &&
+		slices.ContainsFunc(in.Claims, func(r OrderReturn) bool { return r.ID == ask.Return.ID && isOpenClaim(r) }) {
+		return 0, 0
+	}
+	return in.held(ask)
+}
+
 func (in UndoInput) before(ask UndoAsk) Before {
 	var before Before
-	open := ask.Goodwill == nil && ask.Return != nil &&
-		slices.ContainsFunc(in.Claims, func(r OrderReturn) bool { return r.ID == ask.Return.ID && isOpenClaim(r) })
-	if !open {
-		before.ReservedGoods, before.ReservedShipping = in.held(ask)
-	}
+	before.ReservedGoods, before.ReservedShipping = in.bound(ask)
 	before.GoodsClosed = slices.ContainsFunc(in.Undos, func(u Undo) bool { return u.AllGoodsUndone })
 	before.Units, before.NotCounted = in.undoneUnits()
 	return before
@@ -206,7 +210,7 @@ func (in UndoInput) undoneUnits() (units, notCounted []int64) {
 }
 
 func (in UndoInput) Left(ask UndoAsk) (goods, shipping int64) {
-	heldGoods, heldShipping := in.held(ask)
+	heldGoods, heldShipping := in.bound(ask)
 	o := in.Order
 	return max(0, o.GoodsPaid-o.UndoneGoods-heldGoods), max(0, o.ShippingPaid-o.UndoneShipping-heldShipping)
 }
