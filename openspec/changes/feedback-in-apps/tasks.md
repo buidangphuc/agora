@@ -14,9 +14,9 @@ Needs `undo-feedback-contract`. Lanes 2, 3 and 4 run side by side and beside the
 
 ## 3. Seller
 
-- [ ] 3.1 Red: `SellerReturns.test.tsx` over all stages and actions, `RejectReturnDialog.test.tsx`, `returnActions.test.ts`, the page test with a failed read (component, axe)
-- [ ] 3.2 The tab, the dialog of a rejection, the quote in the confirmation; the join with the payment goes
-- [ ] 3.3 Red then green: `notifications/page.test.tsx`, `NotificationList.test.tsx`, the count in `SellerShell.test.tsx`, the new link in `notificationLinks.contract.test.ts`
+- [x] 3.1 Red: `SellerReturns.test.tsx` over all stages and actions, `RejectReturnDialog.test.tsx`, `returnActions.test.ts`, the page test with a failed read (component, axe)
+- [x] 3.2 The tab, the dialog of a rejection, the quote in the confirmation; the join with the payment goes
+- [x] 3.3 Red then green: `notifications/page.test.tsx`, `NotificationList.test.tsx`, the count in `SellerShell.test.tsx`, the new link in `notificationLinks.contract.test.ts`
 
 ## 4. Admin
 

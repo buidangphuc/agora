@@ -448,6 +448,47 @@ describe("SellerReturns acts", () => {
     },
   );
 
+  it("names the cash the seller owes and the part that Agora returns", async () => {
+    vi.mocked(quoteUndoAction)
+      .mockResolvedValueOnce({
+        status: "ok",
+        quote: quote({
+          channel: UndoChannel.SELLER_CASH,
+          money: 30000,
+          xu: 20000,
+        }),
+      })
+      .mockResolvedValueOnce({
+        status: "ok",
+        quote: quote({
+          channel: UndoChannel.SELLER_CASH,
+          money: 200000,
+          xu: 0,
+        }),
+      });
+    renderUndos(
+      [approved(), approved({ key: "r2", returnId: "r2" })],
+      PaymentMethod.COD,
+    );
+    const user = setupUser();
+    const [shared, cash] = screen.getAllByTestId("undo-action-refund");
+    await user.click(shared);
+    await waitFor(() =>
+      expect(screen.getByRole("dialog")).toHaveTextContent(
+        "Bạn sẽ trả 30.000đ tiền mặt cho người mua",
+      ),
+    );
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      "20.000 xu trả lại cho người mua",
+    );
+    await user.click(screen.getByRole("button", { name: "Huỷ" }));
+    await user.click(cash);
+    await waitFor(() =>
+      expect(screen.getByRole("dialog")).toHaveTextContent("200.000đ"),
+    );
+    expect(screen.getByRole("dialog")).not.toHaveTextContent("xu");
+  });
+
   it("takes nothing more from the wallet of a plain cash refund", async () => {
     quoted({ channel: UndoChannel.SELLER_CASH, xu: 0 });
     renderUndos([approved()], PaymentMethod.COD);
