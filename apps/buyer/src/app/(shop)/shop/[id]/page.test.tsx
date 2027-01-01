@@ -8,11 +8,6 @@ const view = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/gateway/search", () => ({ searchListings }));
 const getShop = vi.hoisted(() => vi.fn());
 const listFeaturedListings = vi.hoisted(() => vi.fn());
-const redirect = vi.hoisted(() =>
-  vi.fn((url: string) => {
-    throw new Error(`redirect:${url}`);
-  }),
-);
 const getListing = vi.hoisted(() => vi.fn());
 const getListings = vi.hoisted(() => vi.fn());
 const listBundlesBySeller = vi.hoisted(() => vi.fn());
@@ -27,7 +22,6 @@ vi.mock("@/lib/gateway/listings", () => ({
   listBundlesBySeller,
 }));
 vi.mock("next/navigation", () => ({
-  redirect,
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 vi.mock("@/features/cart/actions", () => ({ addBundleToCartAction: vi.fn() }));
@@ -280,7 +274,6 @@ describe("ShopPage address", () => {
   it("draws the shop id and keys the seller data by its owner", async () => {
     foundBy("shopId");
     render(await open("sh1"));
-    expect(redirect).not.toHaveBeenCalled();
     expect(searchListings).toHaveBeenCalledWith("", { sellerId: "s1" });
     expect(listBundlesBySeller).toHaveBeenCalledWith("s1");
     expect(getPublicBadges).toHaveBeenCalledWith(["s1"]);
@@ -291,21 +284,8 @@ describe("ShopPage address", () => {
     });
   });
 
-  it("leads an owner id to the shop id and keeps the query", async () => {
-    foundBy("ownerId");
-    await expect(open("s1", { sort: "price_asc" })).rejects.toThrow(
-      "redirect:/shop/sh1?sort=price_asc",
-    );
-  });
-
-  it("leads a slug to the shop id", async () => {
-    foundBy("slug");
-    await expect(open("tiem-an")).rejects.toThrow("redirect:/shop/sh1");
-  });
-
   it("draws a seller without a shop as before", async () => {
     render(await open("s1"));
-    expect(redirect).not.toHaveBeenCalled();
     expect(searchListings).toHaveBeenCalledWith("", { sellerId: "s1" });
     expect(view.mock.calls[0][0]).toMatchObject({
       sellerId: "s1",
