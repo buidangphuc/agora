@@ -43,6 +43,18 @@ describe("PermissionFields", () => {
     );
   });
 
+  it("ticks wallet.view along and asks before wallet.adjust", () => {
+    render(<Form />);
+    fireEvent.click(
+      screen.getByLabelText("Điều chỉnh ví người bán (nhạy cảm)"),
+    );
+    expect(screen.getByRole("status", { hidden: true })).toBeEmptyDOMElement();
+    fireEvent.click(screen.getByRole("button", { name: "Cấp quyền" }));
+    expect(screen.getByRole("status", { hidden: true })).toHaveTextContent(
+      "wallet.adjust wallet.view",
+    );
+  });
+
   it("marks dispute.decide as sensitive under customer care", () => {
     render(<Form />);
     expect(screen.getByText("Chăm sóc khách hàng")).toBeInTheDocument();

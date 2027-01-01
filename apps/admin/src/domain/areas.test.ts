@@ -49,6 +49,7 @@ const owner = [
   "payment.view",
   "payment.refund",
   "wallet.view",
+  "wallet.adjust",
   "xu.view",
   "moderation.view",
   "moderation.decide",
@@ -118,28 +119,58 @@ describe("the areas of the admin app", () => {
     expect(guardPath("/admin/users", ["admin"])).toBe("unassigned");
   });
 
-  it("each finance member sees one page", () => {
-    const pages = [
-      ["payout.view", "/admin/payouts", "Yêu cầu rút tiền"],
-      ["refund.view", "/admin/payouts/refunds", "Hoàn tiền"],
-      ["payment.view", "/admin/payments", "Tra cứu thanh toán"],
-      ["wallet.view", "/admin/wallets", "Ví người bán"],
-      ["xu.view", "/admin/xu", "Xu của người mua"],
-    ] as const;
-    for (const [permission, path, label] of pages) {
+  it("each finance member sees the pages of one permission", () => {
+    const pages: [string, [string, string][]][] = [
+      ["payout.view", [["/admin/payouts", "Yêu cầu rút tiền"]]],
+      ["refund.view", [["/admin/payouts/refunds", "Hoàn tiền"]]],
+      ["payment.view", [["/admin/payments", "Tra cứu thanh toán"]]],
+      [
+        "wallet.view",
+        [
+          ["/admin/wallets", "Ví người bán"],
+          ["/admin/debts", "Nợ của người bán"],
+        ],
+      ],
+      ["xu.view", [["/admin/xu", "Xu của người mua"]]],
+    ];
+    for (const [permission, own] of pages) {
       const member = [...VISITOR, permission];
       const refunds = permission === "refund.view";
-      expect(hrefs(member)).toEqual(refunds ? ["/admin/undos", path] : [path]);
-      expect(startPageFor(member)).toBe(refunds ? "/admin/undos" : path);
+      const paths = own.map(([path]) => path);
+      expect(hrefs(member)).toEqual(
+        refunds ? ["/admin/undos", ...paths] : paths,
+      );
+      expect(startPageFor(member)).toBe(refunds ? "/admin/undos" : paths[0]);
       expect(menuFor(member)[0]?.area).toBe(
         refunds ? "Hoàn và trả" : "Tài chính",
       );
-      expect(menuFor(member)[0]?.pages.at(-1)?.label).toBe(label);
-      expect(guardPath(path, member)).toBe("allow");
-      for (const [, other] of pages) {
-        if (other !== path) expect(guardPath(other, member)).toBe("deny");
+      expect(
+        menuFor(member)[0]
+          ?.pages.slice(-own.length)
+          .map((p) => p.label),
+      ).toEqual(own.map(([, label]) => label));
+      for (const path of paths) expect(guardPath(path, member)).toBe("allow");
+      for (const [, others] of pages) {
+        for (const [other] of others) {
+          if (!paths.includes(other)) {
+            expect(guardPath(other, member)).toBe("deny");
+          }
+        }
       }
+      expect(guardPath("/admin/adjustments", member)).toBe("deny");
     }
+  });
+
+  it("a member with wallet.adjust sees the corrections", () => {
+    const member = [...VISITOR, "wallet.view", "wallet.adjust"];
+    expect(hrefs(member)).toEqual([
+      "/admin/wallets",
+      "/admin/debts",
+      "/admin/adjustments",
+    ]);
+    expect(menuFor(member)[0]?.pages.at(-1)?.label).toBe("Điều chỉnh ví");
+    expect(startPageFor(member)).toBe("/admin/wallets");
+    expect(guardPath("/admin/adjustments", member)).toBe("allow");
   });
 
   it("each moderation member sees one page", () => {
@@ -183,6 +214,8 @@ describe("the areas of the admin app", () => {
         "/admin/payouts/refunds",
         "/admin/payments",
         "/admin/wallets",
+        "/admin/debts",
+        "/admin/adjustments",
         "/admin/xu",
         "/admin/kyc",
         "/admin/users",
