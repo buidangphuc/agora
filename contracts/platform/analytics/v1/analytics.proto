@@ -25,7 +25,8 @@ service AnalyticsQueryService {
   rpc GetDemandForecast(GetDemandForecastRequest) returns (GetDemandForecastResponse);
   // Stock of each sellable unit of a seller's published listings: the variants of a
   // listing, or the listing itself. Sold out units first, the longest sold out before
-  // the others, then the lowest stock. Access as for GetSellerFunnel.
+  // the others, then the lowest stock. A unit is in the report from the first stock that
+  // the warehouse reads for it. Access as for GetSellerFunnel.
   rpc GetStockReport(GetStockReportRequest) returns (GetStockReportResponse);
   // Platform-wide paid-order count and GMV over a trailing window, from order_facts,
   // net of cancelled and refunded sales.
@@ -193,7 +194,7 @@ message StockRow {
   string variant_id = 2; // empty for a listing without variants
   // What can be sold now; units held by a checkout are not in it.
   int32 stock = 3;
-  google.protobuf.Timestamp out_of_stock_since = 4; // unset while there is stock
+  google.protobuf.Timestamp out_of_stock_since = 4; // unset while there is stock; equal to known_since when it was never seen in stock
   // Within the last 30 times 24 hours.
   google.protobuf.Duration out_of_stock_time = 5;
   // The first stock known; later than the start of the window for a new unit.

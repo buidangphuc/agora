@@ -51,4 +51,4 @@ internal: listing ids, variant ids, stock numbers and times. No person is named.
 
 ## Rollout and rollback
 
-One release of `analytics`, then `listing-replay` once. Rollback is the previous version; the table stays and is not read.
+One release of `analytics`, then `server resend` of `listing` once, so that every listing is known. Rollback is the previous version; the table stays and is not read.

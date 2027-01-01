@@ -24,5 +24,5 @@
 
 ## 5. Proof and documents
 
-- [x] 5.1 One entry per scenario in `FEATURES.yaml` of `analytics` and `apps/seller`; README of `analytics`. The READMEs of the gateway and of the seller app name the service and the page already and do not change
+- [x] 5.1 One entry per scenario in `FEATURES.yaml` of `analytics` and `apps/seller`; README of `analytics` and of the seller app. The README of the gateway names the service already
 - [x] 5.2 `make check` of `analytics` and `edge/gateway`, `go test ./contracts/...`, `npm run check` in `apps/seller`, `PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`

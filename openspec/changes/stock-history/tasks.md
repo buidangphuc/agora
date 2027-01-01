@@ -15,4 +15,4 @@
 
 ## 3. After the release on `dev`
 
-- [ ] 3.1 Run `listing-replay` once and compare `stock_current` of three listings with their product pages
+- [ ] 3.1 Run `server resend` of `listing` once and compare `stock_current` of three listings with their product pages

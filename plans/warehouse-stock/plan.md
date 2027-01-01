@@ -1,6 +1,6 @@
 # Stock in the analytics warehouse
 
-Status: specified on 2027-01-01, not built. Built side by side with step M5 of `plans/money-flows`.
+Status: approved by the owner and built on 2027-01-01, in one branch and one pull request for all four changes. Step M5 of `plans/money-flows` was merged the same day, before this branch.
 
 ## Why
 

@@ -64,7 +64,7 @@ The warehouse SHALL hold a view `stock_current` with one row per unit: listing, 
 
 ### Requirement: stock_spells tells how long each stock lasted
 
-The warehouse SHALL hold a view `stock_spells` with one row per stock fact: the unit, its stock, when it started and when the next fact of the same unit replaced it. The end of the newest fact SHALL be NULL.
+The warehouse SHALL hold a view `stock_spells` with one row per stock fact: the unit, its stock, when it started and when it ended. A fact SHALL end at the next fact of the same unit, or at the first later full event of the listing that does not name the unit, whichever comes first. Without either the end SHALL be NULL.
 
 #### Scenario: Stock facts: Time out of stock can be added up
 - **WHEN** a unit has stock 3 at 08:00, 0 at 10:00, 5 at 13:00 and 0 at 20:00
@@ -75,6 +75,11 @@ The warehouse SHALL hold a view `stock_spells` with one row per stock fact: the 
 - **WHEN** `v1` has stock 0 at 10:00 and `v2` changes at 11:00
 - **THEN** the row of `v1` does not end at 11:00
 - **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/stock_test.go` `TestSpellsAreKeptPerUnit`
+
+#### Scenario: Stock facts: The time of a unit ends when it leaves the listing
+- **WHEN** a listing without variants has stock 0 at 08:00, gets the variant `v1` at 10:00 and loses it at 15:00 with stock 0 again
+- **THEN** the rows of the listing itself run from 08:00 to 10:00 and from 15:00 without an end, and that of `v1` ends at 15:00
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/stock_test.go` `TestASpellEndsWhenTheUnitLeavesTheListing`
 
 ### Requirement: The replay fills the stock of the past
 

@@ -88,6 +88,7 @@ export function outOfStockText(hours: number): string; // "0 giờ", "5 giờ", 
 | Line above the table | text | the two counts | "3 trên 48 mặt hàng đang hết hàng" |
 | A unit known for less than 30 days | text in the last column | `knownSince` | "5 giờ (từ 20/12/2026)" |
 | More than 20 units | - | the two counts | the card shows the first 20; the counts name all |
+| A unit first seen with stock 0 | text in "Hết hàng từ" | `outOfStockSince` = `knownSince` | "trước 13:00:00 1/1/2027" |
 | No unit | `Empty` | `unitCount` 0 | "Chưa có sản phẩm đang bán" |
 | Failed call | `Alert` | `report` null | "Không tải được dữ liệu tồn kho." with "Thử lại" |
 

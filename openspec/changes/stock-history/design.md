@@ -37,7 +37,7 @@ Alternative: columns on `listing_sellers`. Rejected: it keeps the last state onl
 
 **D3. `stock_current` follows the last full event.** The units of a listing are those in its newest row group with `full_listing`. A removed variant is not in it and so leaves the view. The stock of a unit is its newest row by `(occurred_at, event_id)`. A listing without a full event keeps all its known units.
 
-**D4. `stock_spells` is the history in intervals.** One row per fact: `listing_id`, `variant_id`, `stock`, `started_at`, `ended_at`, with `ended_at` the start of the next fact of the unit and NULL for the last. Readers cut it to their window. Equal neighbours are not merged, because sums do not need it.
+**D4. `stock_spells` is the history in intervals.** One row per fact: `listing_id`, `variant_id`, `stock`, `started_at`, `ended_at`, with `ended_at` the start of the next fact of the unit, or the first later full event that does not name the unit if that comes first; NULL when there is neither. Without the second rule the time in which a listing was sold by variant counts for the listing itself. Readers cut it to their window. Equal neighbours are not merged, because sums do not need it.
 
 **D5. A deleted listing adds no row.** `ListingChanged(DELETED)` is no stock change. Readers take the status from `listing_sellers`.
 
@@ -54,12 +54,12 @@ Alternative: columns on `listing_sellers`. Rejected: it keeps the last state onl
 ## Risks / Trade-offs
 
 - Holds of a checkout that is not finished lower the stock for at most the 15 minutes of a reservation, and may show a short time out of stock. It is true: nobody else could buy then.
-- The history starts where the topic starts. Readers get `started_at` and must say since when they know a unit.
+- The history of a unit starts with its first event that `analytics` reads: a stock change, an edit or the resend at the release. Readers get `started_at` and must say since when they know a unit.
 - Each edit of a listing writes a row per variant, also when no stock changed. Accepted: a row is small, and comparing with the last row would break on late events.
 
 ## Migration Plan
 
-Deploy `analytics`, stop its consumer (DuckDB lock), run `listing-replay` once, start it again. No way back is needed for data.
+Deploy `analytics`, then run `server resend` of `listing` once: it sends a full `ListingChanged` of every listing, and the live consumer reads it. So every unit is known, also of a listing whose events the topic no longer holds. `listing-replay` (with the consumer stopped, DuckDB lock) adds the history that the topic still has; it is optional. No way back is needed for data.
 
 ## Open Questions
 

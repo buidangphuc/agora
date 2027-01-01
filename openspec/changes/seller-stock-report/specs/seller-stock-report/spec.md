@@ -2,7 +2,7 @@
 
 ### Requirement: GetStockReport tells the stock of each unit of a seller
 
-`AnalyticsQueryService.GetStockReport` SHALL answer one row per sellable unit of the published listings of the seller, with the stock, the start of the present time out of stock, the time out of stock within the last 720 hours and the time since which the unit is known. It SHALL put units without stock first, the longest sold out before the others, then the units with the lowest stock. It SHALL answer at most `limit` rows, 20 when `limit` is 0, and the counts over all units.
+`AnalyticsQueryService.GetStockReport` SHALL answer one row per sellable unit of the published listings of the seller, with the stock, the start of the present time out of stock, the time out of stock within the last 720 hours and the time since which the unit is known. A unit SHALL be in the report from its first stock fact in the warehouse on. Time in which the unit was not part of its listing SHALL NOT count as out of stock. It SHALL put units without stock first, the longest sold out before the others, then the units with the lowest stock. It SHALL answer at most `limit` rows, 20 when `limit` is 0, and the counts over all units.
 
 #### Scenario: Stock report: A sold out variant comes first
 - **WHEN** a seller has a listing with the variants `v1` at 8 and `v2` at 0 since 5 hours, and a listing without variants at 2
@@ -18,6 +18,11 @@
 - **WHEN** a unit is sold out since 9 hours and the seller changes its title 2 hours ago
 - **THEN** `out_of_stock_since` is 9 hours ago and not 2
 - **VERIFIED BY**: `contexts/analytics/analytics/internal/query/stock_test.go` `TestAnEditAtZeroKeepsTheStart`
+
+#### Scenario: Stock report: A unit that came back counts from its return
+- **WHEN** a listing without variants was sold out 20 days ago, had a variant with stock from 19 days to 1 day ago and is sold out without variants since
+- **THEN** `out_of_stock_since` is 1 day ago and `out_of_stock_time` is 2 days
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/query/stock_test.go` `TestAUnitThatCameBackCountsFromItsReturn`
 
 #### Scenario: Stock report: Listings that are not published are left out
 - **WHEN** a seller has a deleted, a banned and a draft listing with stock facts
@@ -41,7 +46,7 @@
 
 ### Requirement: The seller sees the stock on the analysis page
 
-`/seller/analytics` SHALL show a card "Tồn kho" with the rows of `GetStockReport` in the order of the service, the name of the listing and of the variant, the stock, since when a unit is sold out and how long it was sold out in the last 30 days. It SHALL say since when a unit is known when that is less than 30 days. The card SHALL ask for the seller of the session and for nobody else.
+`/seller/analytics` SHALL show a card "Tồn kho" with the rows of `GetStockReport` in the order of the service, the name of the listing and of the variant, the stock, since when a unit is sold out and how long it was sold out in the last 30 days. It SHALL say since when a unit is known when that is less than 30 days. For a unit that was sold out at its first known stock it SHALL write "trước" before the time, because it sold out earlier. The card SHALL ask for the seller of the session and for nobody else.
 
 #### Scenario: Stock report: A product that sells out appears on the card
 - **GIVEN** a seller with a published listing of stock 1
@@ -53,6 +58,11 @@
 - **WHEN** the report has a unit sold out for 84 hours in the window and one known since 20/12/2026 with 5 hours
 - **THEN** the card shows "3 ngày 12 giờ" and "5 giờ (từ 20/12/2026)", and the line "2 trên 2 mặt hàng đang hết hàng"
 - **VERIFIED BY**: `apps/seller/src/features/seller/StockCard.test.tsx` `shows the time out of stock and since when a unit is known`
+
+#### Scenario: Stock report: A unit first seen without stock sold out earlier
+- **WHEN** `out_of_stock_since` of a unit equals its `known_since`
+- **THEN** the cell "Hết hàng từ" starts with "trước", and that of a unit which was seen in stock does not
+- **VERIFIED BY**: `apps/seller/src/features/seller/StockCard.test.tsx` `a unit first seen without stock sold out earlier`
 
 #### Scenario: Stock report: A failed report leaves the page standing
 - **WHEN** `GetStockReport` fails
