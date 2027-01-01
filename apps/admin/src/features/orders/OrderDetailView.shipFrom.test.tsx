@@ -28,6 +28,7 @@ const view = (value: ReturnType<typeof order>) =>
       canForceCancel={false}
       canDecide={false}
       canRetry={false}
+      canCloseHold={false}
       linkPayment={false}
     />,
   );

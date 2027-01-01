@@ -6,6 +6,14 @@ import { resolveDisputeAction } from "@/features/dispute/actions";
 import { getDispute, listDisputes } from "@/lib/gateway/disputes";
 import type { ViewDispute } from "@/lib/gateway/disputes";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
+import { listOrderUndos } from "@/lib/gateway/undos";
+import {
+  OrderUndo,
+  UndoKind,
+  UndoStage,
+} from "@fe-platform/contract/platform/order/v1/order_pb";
+import { type ViewUndo, mapUndo } from "@fe-platform/contract/views/undos";
+import { violations } from "@fe-platform/ui/testing/axe";
 import DisputesPage from "./page";
 
 vi.mock("next/navigation", () => ({
@@ -23,6 +31,7 @@ vi.mock("@/lib/gateway/disputes", () => ({
   getDispute: vi.fn(),
   resolveDispute: vi.fn(),
 }));
+vi.mock("@/lib/gateway/undos", () => ({ listOrderUndos: vi.fn() }));
 vi.mock("@/features/dispute/actions", () => ({
   resolveDisputeAction: vi.fn(),
   createDisputeAction: vi.fn(),
@@ -54,6 +63,19 @@ const disputeRow: ViewDispute = {
   awardFixed: false,
   createdAt: "2026-10-20T00:00:00.000Z",
 };
+const undo = (returnId: string, stage: UndoStage): ViewUndo => ({
+  ...mapUndo(new OrderUndo()),
+  key: returnId,
+  returnId,
+  orderId: "o-1",
+  kind: UndoKind.RETURN,
+  stage,
+});
+const CARD_FAILED = "Chưa tải được phần hoàn và trả.";
+const open = async () =>
+  render(
+    await DisputesPage({ searchParams: Promise.resolve({ dispute: "d-1" }) }),
+  );
 const DISPUTES_UNAVAILABLE =
   "Không tải được danh sách khiếu nại. Vui lòng thử lại sau.";
 
@@ -70,6 +92,7 @@ beforeEach(() => {
   });
   vi.mocked(getPrincipal).mockReturnValue(admin);
   vi.mocked(getToken).mockReturnValue("tok");
+  vi.mocked(listOrderUndos).mockResolvedValue({ status: "ok", undos: [] });
 });
 
 describe("/admin/disputes", () => {
@@ -250,5 +273,59 @@ describe("/admin/disputes", () => {
     expect(
       screen.getByText("Không tìm thấy khiếu nại này."),
     ).toBeInTheDocument();
+  });
+
+  it("shows the card of the disputed return above the form", async () => {
+    vi.mocked(listDisputes).mockResolvedValue({
+      status: "ok",
+      disputes: [],
+      nextCursor: "",
+    });
+    vi.mocked(listOrderUndos).mockResolvedValue({
+      status: "ok",
+      undos: [
+        { ...undo("r-other", UndoStage.UNDO_DONE), returnNote: "Khoản khác" },
+        { ...undo("r-1", UndoStage.IN_DISPUTE), returnNote: "Khoản này" },
+      ],
+    });
+    const { container } = await open();
+    expect(listOrderUndos).toHaveBeenCalledWith("o-1");
+    const text = container.textContent ?? "";
+    expect(text).toContain("Khoản này");
+    expect(text).not.toContain("Khoản khác");
+    expect(text.indexOf("Khoản này")).toBeLessThan(
+      text.indexOf("Ghi chú xử lý"),
+    );
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "Bắt đầu điều tra",
+      "Từ chối",
+    ]);
+    expect(await violations(document.body)).toEqual([]);
+  });
+
+  it("a failed read of the card keeps the form", async () => {
+    vi.mocked(listOrderUndos).mockResolvedValue({ status: "unavailable" });
+    await open();
+    expect(screen.getByText(CARD_FAILED)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Thử lại" })).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("button", { name: "Bắt đầu điều tra" }),
+    ).toHaveLength(2);
+  });
+
+  it("offers only the end of a dispute whose refund is done", async () => {
+    vi.mocked(listDisputes).mockResolvedValue({
+      status: "ok",
+      disputes: [],
+      nextCursor: "",
+    });
+    vi.mocked(listOrderUndos).mockResolvedValue({
+      status: "ok",
+      undos: [undo("r-1", UndoStage.UNDO_DONE)],
+    });
+    await open();
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "Từ chối",
+    ]);
   });
 });

@@ -4187,20 +4187,21 @@ features:
     status: automated
     covered_by: "frontend/dispute_cases_ui.feature::Admin investigates and rules for the buyer in the browser"
 
-  - id: frontend.dce-seller-favour-ruling-moves-no-return-in-the-browser
-    title: "Seller-favour ruling moves no return in the browser"
+  - id: frontend.dce-seller-favour-ruling-in-the-browser
+    title: "Seller-favour ruling in the browser"
     persona: admin
     priority: P2
     summary: "Browser scenario of change frontend-dispute-cases."
     entry_route: /
     services: [admin, engagement, order, gateway]
     acceptance:
-      - "Seller-favour ruling moves no return in the browser"
+      - "Seller-favour ruling in the browser"
     tags: [admin, order, engagement]
     status: not-testable
     tests:
-      integration:
-        - "contexts/ordering/order/internal/events/dispute_test.go::TestDisputeSellerFavourNoop"
+      unit:
+        - "apps/buyer/src/lib/gateway/disputes.test.ts::maps SELLER_FAVOUR ruling text"
+        - "apps/buyer/src/features/dispute/OrderDisputeList.test.tsx::lists disputes with status and ruling in server order"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.dce-admin-cannot-skip-investigation-in-the-browser
@@ -4519,6 +4520,7 @@ features:
       unit:
         - "apps/admin/src/app/admin/undos/page.test.tsx::shows each right its part"
         - "apps/admin/src/features/undos/actions.test.ts::asks for refund.decide"
+        - "apps/admin/src/features/undos/actions.test.ts::asks for dispute.decide"
     notes: "feedback-in-apps: VERIFIED BY the tests above; no e2e scenario of its own."
 
   - id: admin.undo-screens.undo-work-a-failed-queue-claims-nothing
@@ -4539,6 +4541,67 @@ features:
       unit:
         - "apps/admin/src/app/admin/undos/page.test.tsx::a failed queue claims nothing"
     notes: "feedback-in-apps: VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: admin.undo-work-a-dispute-leads-to-its-case
+    title: "Undo work: A dispute leads to its case"
+    persona: admin
+    priority: P1
+    summary: "Undo work: A dispute leads to its case (change disputes-in-apps)"
+    entry_route: "/admin/undos"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the queue of disputes holds announced disputes and an unannounced hold"
+      - "Then the disputes link to their case and the hold has no link"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/undos/UndoWorkView.test.tsx::links a dispute to its case and an unannounced one to none"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: admin.undo-work-a-stored-dispute-stops-the-close
+    title: "Undo work: A stored dispute stops the close of its hold"
+    persona: admin
+    priority: P1
+    summary: "Undo work: A stored dispute stops the close of its hold (change disputes-in-apps)"
+    entry_route: "/admin/undos"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member closes a hold and the order has an open dispute of the return, or the disputes cannot be read"
+      - "Then the hold is not closed"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/undos/UndoWorkView.test.tsx::looks for a dispute before a hold is closed"
+        - "apps/admin/src/features/undos/UndoWorkView.test.tsx::reads the dispute again after a refused close"
+        - "apps/admin/src/features/undos/actions.test.ts::closes no hold that has a dispute"
+        - "apps/admin/src/lib/gateway/disputes.test.ts::listOrderDisputes never reads a failure as no dispute"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: admin.undo-work-a-hold-without-a-dispute-is-closed
+    title: "Undo work: A hold without a dispute is closed with a note"
+    persona: admin
+    priority: P1
+    summary: "Undo work: A hold without a dispute is closed with a note (change disputes-in-apps)"
+    entry_route: "/admin/undos"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with `dispute.decide` confirms the close with a note"
+      - "Then one call is made, and a blank or long note or a refusal closes nothing"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/undos/UndoWorkView.test.tsx::closes a hold once with its note"
+        - "apps/admin/src/features/undos/actions.test.ts::claims nothing when a hold is not closed"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
 
   - id: admin.undo-screens.undo-forms-a-failed-quote-is-not-guessed
     title: "Undo forms: A failed quote is not guessed"
@@ -5062,18 +5125,18 @@ features:
     status: not-testable
     notes: "Verified by Vitest: apps/admin/src/features/dispute/actions.test.ts > resolveDisputeAction moves OPEN to INVESTIGATING; apps/admin/src/features/admin/DisputeCasesPanel.test.tsx > shows the dispute detail with its new status after an action"
 
-  - id: frontend.dce-unit-ruling-is-required-for-a-return-linked-dispute
-    title: "Ruling is required for a return-linked dispute"
+  - id: frontend.dce-unit-ruling-is-required
+    title: "Ruling is required"
     persona: buyer
     priority: P2
     summary: "Unit-verified scenario of change frontend-dispute-cases."
     entry_route: /
     services: [admin]
     acceptance:
-      - "Ruling is required for a return-linked dispute"
+      - "Ruling is required"
     tags: [unit-verified]
     status: not-testable
-    notes: "Verified by Vitest: apps/admin/src/features/admin/DisputeCasesPanel.test.tsx > requires a ruling for a return-linked dispute"
+    notes: "Verified by Vitest: apps/admin/src/features/admin/DisputeCasesPanel.test.tsx > requires a ruling"
 
   - id: frontend.dce-unit-buyer-favour-needs-confirmation
     title: "Buyer-favour needs confirmation"
@@ -5086,7 +5149,7 @@ features:
       - "Buyer-favour needs confirmation"
     tags: [unit-verified]
     status: not-testable
-    notes: "Verified by Vitest: apps/admin/src/features/admin/DisputeCasesPanel.test.tsx > confirms a buyer-favour ruling before sending"
+    notes: "Verified by Vitest: apps/admin/src/features/admin/DisputeCasesPanel.test.tsx > confirms a buyer-favour ruling with its amount before sending"
 
   - id: frontend.dce-unit-seller-favour-and-reject-send-the-right-payload
     title: "Seller-favour and reject send the right payload"
@@ -5101,19 +5164,6 @@ features:
     status: not-testable
     notes: "Verified by Vitest: apps/admin/src/features/dispute/actions.test.ts > sends seller-favour and reject payloads"
 
-  - id: frontend.dce-unit-dispute-without-a-return-takes-no-ruling
-    title: "Dispute without a return takes no ruling"
-    persona: buyer
-    priority: P2
-    summary: "Unit-verified scenario of change frontend-dispute-cases."
-    entry_route: /
-    services: [admin]
-    acceptance:
-      - "Dispute without a return takes no ruling"
-    tags: [unit-verified]
-    status: not-testable
-    notes: "Verified by Vitest: apps/admin/src/features/admin/DisputeCasesPanel.test.tsx > omits the ruling for a dispute without a return"
-
   - id: frontend.dce-unit-server-refuses-the-transition
     title: "Server refuses the transition"
     persona: buyer
@@ -5126,6 +5176,142 @@ features:
     tags: [unit-verified]
     status: not-testable
     notes: "Verified by Vitest: apps/admin/src/features/dispute/actions.test.ts > maps a refused transition; apps/admin/src/features/admin/DisputeCasesPanel.test.tsx > shows an action error and keeps the status"
+
+  - id: admin.dispute-age-an-old-case-is-seen
+    title: "Dispute age: An old case is seen in the list"
+    persona: admin
+    priority: P1
+    summary: "Dispute age: An old case is seen in the list (change disputes-in-apps)"
+    entry_route: "/admin/disputes"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the list holds an open dispute of 6 days, one under investigation of 3 hours and a closed one"
+      - "Then they read their age and the closed one has none"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/DisputeCasesPanel.test.tsx::shows how long an open dispute has waited"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: admin.dispute-award-a-part-is-awarded
+    title: "Dispute award: A part is awarded"
+    persona: admin
+    priority: P1
+    summary: "Dispute award: A part is awarded (change disputes-in-apps)"
+    entry_route: "/admin/disputes"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When an admin awards a part of the limit, and in other tries an amount outside it"
+      - "Then the part is confirmed and sent, and the others are refused without a call"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/DisputeCasesPanel.test.tsx::sends the awarded part and refuses an amount outside the limit"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: admin.dispute-award-decided-cash-is-ruled-whole
+    title: "Dispute award: Cash that is decided is ruled as a whole"
+    persona: admin
+    priority: P1
+    summary: "Dispute award: Cash that is decided is ruled as a whole (change disputes-in-apps)"
+    entry_route: "/admin/disputes"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the award is fixed and the admin rules for the buyer"
+      - "Then the amount stands as text and the call carries it"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/DisputeCasesPanel.test.tsx::shows a fixed award as text"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: admin.dispute-award-the-server-refuses-the-amount
+    title: "Dispute award: The server refuses the amount"
+    persona: admin
+    priority: P1
+    summary: "Dispute award: The server refuses the amount (change disputes-in-apps)"
+    entry_route: "/admin/disputes"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When `ResolveDispute` answers AWARD_INVALID"
+      - "Then the text names the limit and the dispute keeps its status"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/dispute/actions.test.ts::names the limit of a refused award"
+        - "apps/admin/src/features/admin/refusals.contract.test.ts::$reason has its own text"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: admin.dispute-detail-the-buyer-confirmed-the-cash
+    title: "Dispute detail: The buyer confirmed the cash meanwhile"
+    persona: admin
+    priority: P1
+    summary: "Dispute detail: The buyer confirmed the cash meanwhile (change disputes-in-apps)"
+    entry_route: "/admin/disputes"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When an admin opens a dispute whose refund is done"
+      - "Then the form offers only the rejection"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/DisputeCasesPanel.test.tsx::offers only the end of a case that is settled"
+        - "apps/admin/src/features/dispute/domain/allowedActions.test.ts::offers the server state machine only"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: admin.dispute-detail-a-ruling-is-given-below-the-card
+    title: "Dispute detail: A ruling is given below the card"
+    persona: admin
+    priority: P1
+    summary: "Dispute detail: A ruling is given below the card (change disputes-in-apps)"
+    entry_route: "/admin/disputes"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When an admin clicks Giải quyết in a row of the list"
+      - "Then the dispute opens and no ruling was asked in the row"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/DisputeCasesPanel.test.tsx::opens the dispute to rule on it"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: admin.dispute-detail-the-card-of-the-return
+    title: "Dispute detail: The card of the return stands above the form"
+    persona: admin
+    priority: P1
+    summary: "Dispute detail: The card of the return stands above the form (change disputes-in-apps)"
+    entry_route: "/admin/disputes"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a dispute is opened, and again while `ListOrderUndos` fails"
+      - "Then the card of the disputed return stands above the form, and a failed read keeps the form"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/disputes/page.test.tsx::shows the card of the disputed return above the form"
+        - "apps/admin/src/app/admin/disputes/page.test.tsx::a failed read of the card keeps the form"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
 
   - id: frontend.dce-unit-audit-service-is-down
     title: "Audit service is down"
@@ -8097,6 +8283,25 @@ features:
       unit:
         - "apps/admin/src/features/staff/PermissionFields.test.tsx::ticks return.view along and asks before return.decide"
     notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: admin.order-area-a-member-for-disputes
+    title: "Order area: A member for disputes"
+    persona: admin
+    priority: P1
+    summary: "Order area: A member for disputes (change disputes-in-apps)"
+    entry_route: "/admin/undos"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member holds `dispute.view` only"
+      - "Then the member sees the dispute page and the work page, and is refused at `/admin/returns`"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/domain/areas.test.ts::a customer care member gets the dispute page and the work page"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
 
   - id: admin.order-page-read-only
     title: "Order page: Read only"

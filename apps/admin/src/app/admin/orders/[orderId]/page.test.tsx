@@ -271,6 +271,26 @@ describe("the page of one order", () => {
     expect(await violations(container)).toEqual([]);
   });
 
+  it("offers to close a dispute hold only with dispute.decide", async () => {
+    vi.mocked(listOrderUndos).mockResolvedValue({
+      status: "ok",
+      undos: [
+        undo({
+          stage: UndoStage.IN_DISPUTE,
+          actions: [UndoAction.CLOSE_DISPUTE_HOLD],
+        }),
+      ],
+    });
+    const button = () => screen.queryByTestId("undo-action-close-hold");
+    returnReader("dispute.decide");
+    await open();
+    expect(button()).not.toBeNull();
+    cleanup();
+    returnReader("return.decide", "refund.decide");
+    await open();
+    expect(button()).toBeNull();
+  });
+
   const NO_ANSWER =
     "Chưa nhận được kết quả. Vui lòng thử lại ngay trên biểu mẫu này để không hoàn tiền hai lần.";
 

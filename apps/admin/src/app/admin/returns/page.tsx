@@ -44,6 +44,7 @@ export default async function ReturnsPage({
       filters={filters}
       canDecide={principal.scopes.includes("return.decide")}
       canRetry={principal.scopes.includes("refund.decide")}
+      canCloseHold={principal.scopes.includes("dispute.decide")}
       linkOrder={principal.scopes.includes("order.view")}
       error={ok ? undefined : "unavailable"}
     />

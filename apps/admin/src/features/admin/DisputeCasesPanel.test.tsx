@@ -36,10 +36,10 @@ vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
 //   Next link "Trang sau": /admin/disputes?status=<status>&cursor=<c>
 //   Action buttons per dispute: "Bắt đầu điều tra", "Cập nhật ghi chú", "Giải quyết", "Từ chối".
 //   Note field: textarea labelled "Ghi chú xử lý" (sent as `resolution`).
-//   Ruling field (only when the dispute has a returnId): <select> labelled "Phán quyết"
+//   Ruling field (opened dispute only): <select> labelled "Phán quyết"
 //     with values "" | "BUYER_FAVOUR" ("Người mua thắng") | "SELLER_FAVOUR" ("Người bán thắng").
 //   Buyer-favour shows a confirmation with buttons "Xác nhận" and "Hủy".
-//   Actions call resolveDisputeAction({ disputeId, status, resolution, ruling? }) and on
+//   Actions call resolveDisputeAction({ disputeId, status, resolution, ruling?, awardedValue }) and on
 //   { ok: true } navigate with router.push(`/admin/disputes?dispute=<id>`);
 //   on { ok: false, error } the error is shown as text and nothing navigates.
 
@@ -64,14 +64,43 @@ const dispute = (over: Partial<ViewDispute> = {}): ViewDispute => ({
 const investigating = (over: Partial<ViewDispute> = {}) =>
   dispute({ status: "INVESTIGATING", ...over });
 
+const NOW = Date.parse("2026-10-26T00:00:00.000Z");
+
 const base = {
   disputes: [dispute()],
   nextCursor: "",
   status: "open" as const,
+  now: NOW,
 };
 
-const CONFIRM =
-  "Xác nhận phán quyết người mua thắng? Yêu cầu trả hàng đang chờ hoặc bị từ chối sẽ được duyệt. Đơn đã thanh toán trực tuyến sẽ được hoàn tiền; với đơn COD, hệ thống không hoàn tiền.";
+const confirmText = (amount: string) =>
+  `Xác nhận người mua thắng và được nhận ${amount}? Đơn trả trực tuyến sẽ được hoàn tiền. Với đơn tiền mặt, người bán phải trả người mua và ví của người bán bị giữ đến khi người mua xác nhận.`;
+const WHOLE =
+  " Đây là toàn bộ khoản có thể hoàn; số cuối cùng được tính lại khi áp dụng phán quyết.";
+const SETTLED = "Người mua đã xác nhận nhận tiền. Chỉ còn việc đóng khiếu nại.";
+const AMOUNT = "Số tiền người mua được nhận";
+
+const opened = (over: Partial<ViewDispute> = {}, settled = false) =>
+  render(
+    <DisputeCasesPanel
+      canDecide
+      {...base}
+      disputes={[]}
+      detail={investigating({ awardLimit: 200000, ...over })}
+      settled={settled}
+    />,
+  );
+
+const resolved = () =>
+  vi.mocked(resolveDisputeAction).mockResolvedValue({
+    ok: true,
+    data: dispute({ status: "RESOLVED", ruling: "BUYER_FAVOUR" }),
+  });
+
+const type = (label: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const click = (name: string) =>
+  fireEvent.click(screen.getByRole("button", { name }));
 
 beforeEach(() => vi.clearAllMocks());
 afterEach(cleanup);
@@ -93,6 +122,7 @@ describe("DisputeCasesPanel", () => {
     const { container } = render(
       <DisputeCasesPanel
         canDecide
+        now={NOW}
         disputes={rows}
         nextCursor=""
         status="investigating"
@@ -247,84 +277,144 @@ describe("DisputeCasesPanel", () => {
     }
   });
 
-  it("requires a ruling for a return-linked dispute (Admin disputes: Ruling is required for a return-linked dispute)", () => {
-    render(
-      <DisputeCasesPanel
-        canDecide
-        {...base}
-        disputes={[investigating()]}
-        status="investigating"
-      />,
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Giải quyết" }));
+  it("requires a ruling (Admin disputes: Ruling is required)", () => {
+    opened();
+    click("Giải quyết");
     expect(screen.getByText("Vui lòng chọn phán quyết.")).toBeInTheDocument();
     expect(resolveDisputeAction).not.toHaveBeenCalled();
     expect(nav.push).not.toHaveBeenCalled();
   });
 
-  it("confirms a buyer-favour ruling before sending (Admin disputes: Buyer-favour needs confirmation)", async () => {
-    vi.mocked(resolveDisputeAction).mockResolvedValue({
-      ok: true,
-      data: dispute({
-        status: "RESOLVED",
-        ruling: "BUYER_FAVOUR",
-      }),
-    });
-    render(
-      <DisputeCasesPanel
-        canDecide
-        {...base}
-        disputes={[investigating()]}
-        status="investigating"
-      />,
-    );
-    fireEvent.change(screen.getByLabelText("Ghi chú xử lý"), {
-      target: { value: "Hoàn tiền cho người mua" },
-    });
+  it("confirms a buyer-favour ruling with its amount before sending (Admin disputes: Buyer-favour needs confirmation)", async () => {
+    resolved();
+    opened();
+    type("Ghi chú xử lý", "Hoàn tiền cho người mua");
     pickRuling("BUYER_FAVOUR");
-    fireEvent.click(screen.getByRole("button", { name: "Giải quyết" }));
-    expect(screen.getByText(CONFIRM)).toBeInTheDocument();
+    expect(screen.getByLabelText(AMOUNT)).toHaveValue("200000");
+    expect(
+      screen.getByText("Gồm tiền và xu, nhiều nhất 200.000đ."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Người mua đọc được ghi chú này."),
+    ).toBeInTheDocument();
+    click("Giải quyết");
+    const text = confirmText("200.000đ") + WHOLE;
+    expect(screen.getByText(text)).toBeInTheDocument();
     expect(resolveDisputeAction).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: "Hủy" }));
-    expect(screen.queryByText(CONFIRM)).toBeNull();
+    click("Hủy");
+    expect(screen.queryByText(text)).toBeNull();
     expect(resolveDisputeAction).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: "Giải quyết" }));
-    fireEvent.click(screen.getByRole("button", { name: "Xác nhận" }));
+    click("Giải quyết");
+    click("Xác nhận");
     await waitFor(() => expect(resolveDisputeAction).toHaveBeenCalledTimes(1));
     expect(resolveDisputeAction).toHaveBeenCalledWith({
       disputeId: "d-1",
       status: "RESOLVED",
       resolution: "Hoàn tiền cho người mua",
       ruling: "BUYER_FAVOUR",
+      awardedValue: 200000,
     });
     await waitFor(() =>
       expect(nav.push).toHaveBeenCalledWith("/admin/disputes?dispute=d-1"),
     );
   });
 
-  it("omits the ruling for a dispute without a return (Admin disputes: Dispute without a return takes no ruling)", async () => {
-    vi.mocked(resolveDisputeAction).mockResolvedValue({
-      ok: true,
-      data: dispute({ status: "RESOLVED" }),
+  it("sends the awarded part and refuses an amount outside the limit (Admin disputes: Dispute award: A part is awarded)", async () => {
+    resolved();
+    opened();
+    pickRuling("BUYER_FAVOUR");
+    for (const value of ["0", "200001", "1,5", ""]) {
+      type(AMOUNT, value);
+      click("Giải quyết");
+      expect(
+        screen.getByText("Số tiền phải từ 1đ đến 200.000đ."),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(screen.getByLabelText(AMOUNT)).toHaveValue(value);
+    }
+    expect(resolveDisputeAction).not.toHaveBeenCalled();
+    type(AMOUNT, "120000");
+    click("Giải quyết");
+    expect(screen.getByText(confirmText("120.000đ"))).toBeInTheDocument();
+    click("Xác nhận");
+    await waitFor(() =>
+      expect(resolveDisputeAction).toHaveBeenCalledWith(
+        expect.objectContaining({ awardedValue: 120000 }),
+      ),
+    );
+  });
+
+  it("shows a fixed award as text (Admin disputes: Dispute award: Cash that is decided is ruled as a whole)", async () => {
+    resolved();
+    opened({ awardLimit: 75290, awardFixed: true });
+    pickRuling("BUYER_FAVOUR");
+    expect(screen.queryByLabelText(AMOUNT)).toBeNull();
+    expect(screen.getByText(`${AMOUNT}: 75.290đ`)).toBeInTheDocument();
+    click("Giải quyết");
+    expect(screen.getByText(confirmText("75.290đ"))).toBeInTheDocument();
+    click("Xác nhận");
+    await waitFor(() =>
+      expect(resolveDisputeAction).toHaveBeenCalledWith(
+        expect.objectContaining({ awardedValue: 75290 }),
+      ),
+    );
+  });
+
+  it("offers only the end of a case that is settled (Admin disputes: Dispute detail: The buyer confirmed the cash meanwhile)", async () => {
+    resolved();
+    for (const status of ["OPEN", "INVESTIGATING"] as const) {
+      opened({ status }, true);
+      expect(screen.getByText(SETTLED)).toBeInTheDocument();
+      expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([
+        "Từ chối",
+      ]);
+      expect(screen.queryByLabelText("Phán quyết")).toBeNull();
+      expect(screen.queryByLabelText(AMOUNT)).toBeNull();
+      if (status === "OPEN") cleanup();
+    }
+    type("Ghi chú xử lý", "Đã nhận tiền");
+    click("Từ chối");
+    await waitFor(() => expect(resolveDisputeAction).toHaveBeenCalledTimes(1));
+    expect(resolveDisputeAction).toHaveBeenCalledWith({
+      disputeId: "d-1",
+      status: "REJECTED",
+      resolution: "Đã nhận tiền",
+      awardedValue: 0,
     });
+  });
+
+  it("opens the dispute to rule on it (Admin disputes: Dispute detail: A ruling is given below the card)", () => {
+    render(
+      <DisputeCasesPanel canDecide {...base} disputes={[investigating()]} />,
+    );
+    expect(screen.getByRole("link", { name: "Giải quyết" })).toHaveAttribute(
+      "href",
+      "/admin/disputes?dispute=d-1",
+    );
+    expect(screen.queryByRole("button", { name: "Giải quyết" })).toBeNull();
+    expect(screen.queryByLabelText("Phán quyết")).toBeNull();
+    expect(screen.queryByLabelText(AMOUNT)).toBeNull();
+    expect(resolveDisputeAction).not.toHaveBeenCalled();
+  });
+
+  it("shows how long an open dispute has waited (Admin disputes: Dispute age: An old case is seen in the list)", () => {
     render(
       <DisputeCasesPanel
         canDecide
         {...base}
-        disputes={[investigating({ returnId: "" })]}
-        status="investigating"
+        disputes={[
+          dispute({ id: "a", createdAt: "2026-10-20T00:00:00.000Z" }),
+          investigating({ id: "b", createdAt: "2026-10-25T21:00:00.000Z" }),
+          dispute({ id: "c", status: "REJECTED" }),
+        ]}
       />,
     );
-    expect(screen.queryByLabelText("Phán quyết")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Giải quyết" }));
-    expect(screen.queryByText(CONFIRM)).toBeNull();
-    await waitFor(() => expect(resolveDisputeAction).toHaveBeenCalledTimes(1));
-    const arg = vi.mocked(resolveDisputeAction).mock.calls[0][0];
-    expect(arg.disputeId).toBe("d-1");
-    expect(arg.status).toBe("RESOLVED");
-    expect(arg.ruling).toBeUndefined();
+    expect(screen.getAllByText(/^Chờ \d/).map((e) => e.textContent)).toEqual([
+      "Chờ 6 ngày",
+      "Chờ 3 giờ",
+    ]);
   });
 
   it("shows an action error and keeps the status (Admin disputes: Server refuses the transition; Audit service is down)", async () => {
@@ -358,16 +448,9 @@ describe("DisputeCasesPanel", () => {
         release = resolve;
       }),
     );
-    render(
-      <DisputeCasesPanel
-        canDecide
-        {...base}
-        disputes={[investigating()]}
-        status="investigating"
-      />,
-    );
+    opened();
     pickRuling("BUYER_FAVOUR");
-    fireEvent.click(screen.getByRole("button", { name: "Giải quyết" }));
+    click("Giải quyết");
     const confirm = screen.getByRole("button", { name: "Xác nhận" });
     fireEvent.click(confirm);
     fireEvent.click(confirm);
@@ -379,24 +462,24 @@ describe("DisputeCasesPanel", () => {
 });
 
 describe("DisputeCasesPanel accessibility", () => {
-  it("open disputes and the confirmation of a ruling have no axe violations", async () => {
+  it("the list, the opened dispute with its card and the confirmation have no axe violations", async () => {
     render(
       <DisputeCasesPanel
         canDecide
+        {...base}
         disputes={[investigating(), investigating({ id: "d-2" })]}
         nextCursor="c1"
         status="investigating"
+        detail={investigating({ id: "d-3", awardLimit: 200000 })}
+        card={<section aria-label="Hoàn và trả">Thẻ</section>}
       />,
     );
     expect(await violations(document.body)).toEqual([]);
-    fireEvent.change(screen.getAllByLabelText("Phán quyết")[0], {
-      target: { value: "BUYER_FAVOUR" },
-    });
-    fireEvent.change(screen.getAllByLabelText("Ghi chú xử lý")[0], {
-      target: { value: "Đã xem bằng chứng" },
-    });
-    fireEvent.click(screen.getAllByRole("button", { name: "Giải quyết" })[0]);
-    expect(screen.getByText(CONFIRM)).toBeInTheDocument();
+    pickRuling("BUYER_FAVOUR");
+    click("Giải quyết");
+    expect(
+      screen.getByText(confirmText("200.000đ") + WHOLE),
+    ).toBeInTheDocument();
     expect(await violations(document.body)).toEqual([]);
   });
 });

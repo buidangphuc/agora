@@ -42,6 +42,7 @@ export const PAGES: readonly AdminPage[] = [
   page("Hoàn và trả", "/admin/undos", "Việc cần xử lý", [
     "return.view",
     "refund.view",
+    "dispute.view",
   ]),
   page("Hoàn và trả", "/admin/returns", "Yêu cầu trả hàng", ["return.view"]),
   page("Hoàn và trả", "/admin/payouts/refunds", "Hoàn tiền", ["refund.view"]),

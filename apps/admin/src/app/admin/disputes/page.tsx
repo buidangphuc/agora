@@ -5,10 +5,16 @@ import {
   type DisputeFilter,
 } from "@/features/admin/DisputeCasesPanel";
 import { OrderForbidden } from "@/features/orders/OrderRefusal";
+import { ReadFailure } from "@/features/undos/ReadFailure";
 import { getDispute, listDisputes } from "@/lib/gateway/disputes";
 import { requirePermission } from "@/lib/gateway/permission";
 import { getToken } from "@/lib/gateway/session";
+import { listOrderUndos } from "@/lib/gateway/undos";
+import { UndoStage } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
+import { Card } from "@fe-platform/ui/adapters/Card";
+import { UndoCard } from "@fe-platform/ui/adapters/UndoCard";
 
 export const metadata: Metadata = {
   title: "Khiếu nại",
@@ -76,6 +82,12 @@ export default async function DisputesPage({
     }
     if (detail.status === "forbidden") return <OrderForbidden />;
   }
+  const dispute = detail?.status === "ok" ? detail.dispute : undefined;
+  const undos = dispute ? await listOrderUndos(dispute.orderId) : undefined;
+  const undo =
+    undos?.status === "ok"
+      ? undos.undos.find((u) => u.returnId === dispute?.returnId)
+      : undefined;
   return (
     <>
       {detail && detail.status === "not_found" ? (
@@ -92,7 +104,22 @@ export default async function DisputesPage({
         disputes={list.disputes}
         nextCursor={list.nextCursor}
         status={filter}
-        detail={detail && detail.status === "ok" ? detail.dispute : undefined}
+        detail={dispute}
+        card={
+          undo ? (
+            <Card>
+              <UndoCard
+                undo={undo}
+                reader="staff"
+                method={PaymentMethod.UNSPECIFIED}
+              />
+            </Card>
+          ) : (
+            <ReadFailure text="Chưa tải được phần hoàn và trả." />
+          )
+        }
+        settled={undo?.stage === UndoStage.UNDO_DONE}
+        now={Date.now()}
         canDecide={principal.scopes.includes("dispute.decide")}
       />
     </>

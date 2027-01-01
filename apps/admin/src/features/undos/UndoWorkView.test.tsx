@@ -1,5 +1,6 @@
 import {
   cleanup,
+  fireEvent,
   render,
   screen,
   waitFor,
@@ -28,11 +29,18 @@ import {
 import type { UndoWorkRow } from "@/lib/gateway/undos";
 
 import { UndoWorkView } from "./UndoWorkView";
-import { quoteUndoAction, retryUndoBookingAction } from "./actions";
+import {
+  closeDisputeHoldAction,
+  findDisputeOfHoldAction,
+  quoteUndoAction,
+  retryUndoBookingAction,
+} from "./actions";
 
 vi.mock("./actions", () => ({
   retryUndoBookingAction: vi.fn(),
   quoteUndoAction: vi.fn(),
+  findDisputeOfHoldAction: vi.fn(),
+  closeDisputeHoldAction: vi.fn(),
 }));
 vi.mock("@/features/orders/actions", () => ({
   decideReturnAction: vi.fn(),
@@ -87,6 +95,7 @@ const view = (
     nextCursor=""
     canDecide
     canRetry
+    canCloseHold
     linkOrder
     {...over}
   />
@@ -326,7 +335,14 @@ describe("UndoWorkView", () => {
         open: "undo-action-close-cash",
         confirm: "Xác nhận",
       },
+      {
+        action: UndoAction.CLOSE_DISPUTE_HOLD,
+        call: closeDisputeHoldAction,
+        open: "undo-action-close-hold",
+        confirm: "Xác nhận",
+      },
     ];
+    vi.mocked(findDisputeOfHoldAction).mockResolvedValue({ status: "none" });
     vi.mocked(quoteUndoAction).mockResolvedValue({
       status: "ok",
       quote: { money: 1000, xu: 0, cash: false } as never,
@@ -351,8 +367,14 @@ describe("UndoWorkView", () => {
           String(ReturnRejectReason.GOODS_USED),
         );
       }
-      if (act.action === UndoAction.CLOSE_CASH) {
-        await user.type(within(dialog).getByLabelText("Ghi chú"), "gone");
+      if (
+        act.action === UndoAction.CLOSE_CASH ||
+        act.action === UndoAction.CLOSE_DISPUTE_HOLD
+      ) {
+        await user.type(
+          await within(dialog).findByLabelText("Ghi chú"),
+          "gone",
+        );
       }
       const confirm = within(dialog).getByRole("button", {
         name: act.confirm,
@@ -414,5 +436,192 @@ describe("UndoWorkView", () => {
         name: "Bị từ chối ghi sổ (3, lâu nhất 3 ngày)",
       }),
     ).toBeInTheDocument();
+  });
+
+  const held = (over: Partial<ViewUndo> = {}) =>
+    item({
+      stage: UndoStage.IN_DISPUTE,
+      actions: [UndoAction.CLOSE_DISPUTE_HOLD],
+      disputeId: "d-hold",
+      disputeUnconfirmed: true,
+      ...over,
+    });
+
+  it("links a dispute to its case and an unannounced one to none", async () => {
+    const announced = (key: string, disputeId: string) => ({
+      key,
+      undoId: key,
+      orderId: `o-${key}`,
+      disputeId,
+      disputeUnconfirmed: false,
+      actions: [],
+    });
+    const { container } = render(
+      view({
+        queue: UndoQueue.IN_DISPUTE,
+        counts: [{ queue: UndoQueue.IN_DISPUTE, count: 3, oldestSince: "" }],
+        items: [
+          { ...held(announced("a", "d-1")), since: ago(6 * DAY) },
+          {
+            ...held(announced("b", "d 2")),
+            since: ago(2 * 60 * 60 * 1000),
+            late: false,
+          },
+          held({ orderId: "o-c" }),
+        ],
+      }),
+    );
+    const rows = screen.getAllByRole("row").slice(1);
+    const link = (row: HTMLElement) =>
+      within(row).queryByRole("link", { name: "Xem khiếu nại" });
+    expect(rows[0]).toHaveTextContent("6 ngày");
+    expect(rows[0]).toHaveTextContent("Quá hạn");
+    expect(link(rows[0])).toHaveAttribute(
+      "href",
+      "/admin/disputes?dispute=d-1",
+    );
+    expect(link(rows[1])).toHaveAttribute(
+      "href",
+      "/admin/disputes?dispute=d%202",
+    );
+    expect(link(rows[2])).toBeNull();
+    expect(rows[2]).toHaveTextContent(
+      "Đã giữ tiền nhưng chưa nhận được thông báo về khiếu nại.",
+    );
+    expect(await violations(container)).toEqual([]);
+  });
+
+  it("looks for a dispute before a hold is closed", async () => {
+    let answer: (v: { status: "open"; disputeId: string }) => void = () => {};
+    vi.mocked(findDisputeOfHoldAction).mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    const user = userEvent.setup();
+    render(view({ items: [held()] }));
+    expect(findDisputeOfHoldAction).not.toHaveBeenCalled();
+    const show = () => user.click(screen.getByTestId("undo-action-close-hold"));
+    const confirm = () => screen.queryByRole("button", { name: "Xác nhận" });
+    const cancel = () =>
+      user.click(screen.getByRole("button", { name: "Huỷ" }));
+
+    await show();
+    const dialog = screen.getByRole("dialog");
+    expect(findDisputeOfHoldAction).toHaveBeenCalledWith("o-1", "r-1");
+    expect(dialog).toHaveTextContent("Đang kiểm tra khiếu nại của đơn này.");
+    expect(confirm()).toBeNull();
+    expect(await violations(document.body)).toEqual([]);
+    answer({ status: "open", disputeId: "d-9" });
+    await waitFor(() =>
+      expect(dialog).toHaveTextContent(
+        "Khiếu nại này đã được lưu. Hãy xử lý khiếu nại thay vì đóng khoản giữ.",
+      ),
+    );
+    expect(
+      within(dialog).getByRole("link", { name: "Xem khiếu nại" }),
+    ).toHaveAttribute("href", "/admin/disputes?dispute=d-9");
+    expect(confirm()).toBeNull();
+    expect(await violations(document.body)).toEqual([]);
+    await cancel();
+
+    vi.mocked(findDisputeOfHoldAction).mockResolvedValueOnce({
+      status: "none",
+    });
+    await show();
+    expect(await screen.findByLabelText("Ghi chú")).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      "Chưa thấy khiếu nại nào đang mở cho yêu cầu này. Tiền của người bán không còn bị giữ vì khoản này, và người mua có lại thời gian khiếu nại còn dư.",
+    );
+    expect(confirm()).toBeEnabled();
+    expect(await violations(document.body)).toEqual([]);
+    await cancel();
+
+    vi.mocked(findDisputeOfHoldAction)
+      .mockRejectedValueOnce(new Error("lost"))
+      .mockResolvedValueOnce({ status: "none" });
+    await show();
+    await waitFor(() =>
+      expect(screen.getByRole("dialog")).toHaveTextContent(
+        "Chưa kiểm tra được khiếu nại. Hãy thử lại.",
+      ),
+    );
+    expect(confirm()).toBeNull();
+    expect(await violations(document.body)).toEqual([]);
+    await user.click(screen.getByRole("button", { name: "Thử lại" }));
+    expect(await screen.findByLabelText("Ghi chú")).toBeInTheDocument();
+    expect(closeDisputeHoldAction).not.toHaveBeenCalled();
+  });
+
+  it("reads the dispute again after a refused close", async () => {
+    const STORED =
+      "Khiếu nại này đã được lưu. Hãy xử lý khiếu nại thay vì đóng khoản giữ.";
+    const UNCHECKED = "Chưa kiểm tra được khiếu nại. Hãy thử lại.";
+    for (const [error, second] of [
+      [STORED, { status: "open", disputeId: "d-9" }],
+      [UNCHECKED, { status: "unknown" }],
+    ] as const) {
+      vi.mocked(findDisputeOfHoldAction)
+        .mockResolvedValueOnce({ status: "none" })
+        .mockResolvedValueOnce(second);
+      vi.mocked(closeDisputeHoldAction).mockResolvedValueOnce({
+        ok: false,
+        error,
+      });
+      const user = userEvent.setup();
+      const { unmount } = render(view({ items: [held()] }));
+      await user.click(screen.getByTestId("undo-action-close-hold"));
+      await user.type(await screen.findByLabelText("Ghi chú"), "lost event");
+      await user.click(screen.getByRole("button", { name: "Xác nhận" }));
+      const dialog = screen.getByRole("dialog");
+      await waitFor(() =>
+        expect(screen.queryByRole("button", { name: "Xác nhận" })).toBeNull(),
+      );
+      await waitFor(() => expect(dialog).toHaveTextContent(error));
+      expect(within(dialog).getAllByText(error)).toHaveLength(1);
+      expect(dialog).not.toHaveTextContent("Chưa thấy khiếu nại nào đang mở");
+      expect(
+        within(dialog)
+          .queryByRole("link", { name: "Xem khiếu nại" })
+          ?.getAttribute("href") ?? null,
+      ).toBe(second.status === "open" ? "/admin/disputes?dispute=d-9" : null);
+      expect(toastError).toHaveBeenCalledWith(error);
+      unmount();
+    }
+  });
+
+  it("closes a hold once with its note", async () => {
+    vi.mocked(findDisputeOfHoldAction).mockResolvedValue({ status: "none" });
+    let answer: (v: { ok: true; data: { message: string } }) => void = () => {};
+    vi.mocked(closeDisputeHoldAction).mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    const user = userEvent.setup();
+    render(view({ items: [held()] }));
+    await user.click(screen.getByTestId("undo-action-close-hold"));
+    const note = await screen.findByLabelText("Ghi chú");
+    const confirm = screen.getByRole("button", { name: "Xác nhận" });
+    await user.type(note, "  ");
+    await user.click(confirm);
+    expect(screen.getByText("Vui lòng nhập ghi chú.")).toBeInTheDocument();
+    fireEvent.change(note, { target: { value: "x".repeat(501) } });
+    await user.click(confirm);
+    expect(screen.getByText("Ghi chú tối đa 500 ký tự.")).toBeInTheDocument();
+    expect(closeDisputeHoldAction).not.toHaveBeenCalled();
+    fireEvent.change(note, { target: { value: " lost event " } });
+    await user.dblClick(confirm);
+    expect(closeDisputeHoldAction).toHaveBeenCalledTimes(1);
+    expect(closeDisputeHoldAction).toHaveBeenCalledWith(
+      "o-1",
+      "r-1",
+      " lost event ",
+    );
+    answer({ ok: true, data: { message: "Đã đóng khoản giữ." } });
+    await waitFor(() =>
+      expect(toastSuccess).toHaveBeenCalledWith("Đã đóng khoản giữ."),
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

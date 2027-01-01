@@ -2,6 +2,7 @@ import { Timestamp } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ErrorInfo } from "@fe-platform/contract/errors";
 import {
   DisputeRuling,
   DisputeStatus,
@@ -12,6 +13,7 @@ import {
   getDispute,
   listDisputes,
   listDisputesOfUser,
+  listOrderDisputes,
   resolveDispute,
 } from "./disputes.js";
 
@@ -79,6 +81,39 @@ describe("listDisputesOfUser", () => {
     expect(req.userId).toBe("u-1");
     expect(req.status).toBe(DisputeStatus.UNSPECIFIED);
     expect(req.page).toMatchObject({ cursor: "", pageSize: 20 });
+  });
+});
+
+describe("listOrderDisputes", () => {
+  it("reads the disputes of one order", async () => {
+    const m = stub({
+      listOrderDisputes: vi.fn().mockResolvedValue({ disputes: [pbDispute()] }),
+    });
+    const res = await listOrderDisputes("o-1");
+    expect(res).toMatchObject({
+      status: "ok",
+      disputes: [{ id: "d-1", returnId: "r-1", status: "OPEN" }],
+    });
+    const [req, opts] = m.listOrderDisputes.mock.calls[0];
+    expect(req.orderId).toBe("o-1");
+    expect(opts).toMatchObject({ timeoutMs: 5000 });
+  });
+
+  it("listOrderDisputes never reads a failure as no dispute", async () => {
+    for (const code of [
+      Code.Unavailable,
+      Code.DeadlineExceeded,
+      Code.PermissionDenied,
+      Code.NotFound,
+      Code.Internal,
+    ]) {
+      stub({ listOrderDisputes: reject(code) });
+      expect(await listOrderDisputes("o-1")).toEqual({ status: "unavailable" });
+    }
+    stub({ listOrderDisputes: reject(Code.Unauthenticated) });
+    expect(await listOrderDisputes("o-1")).toEqual({
+      status: "unauthenticated",
+    });
   });
 });
 
@@ -295,4 +330,41 @@ describe("resolveDispute", () => {
       expect(res).toEqual({ status: want });
     },
   );
+});
+
+describe("resolveDispute with an award", () => {
+  const ask = {
+    disputeId: "d-1",
+    status: "RESOLVED",
+    resolution: "x",
+    ruling: "BUYER_FAVOUR",
+    awardedValue: 120000,
+  } as const;
+
+  it("sends the awarded value", async () => {
+    const m = stub({
+      resolveDispute: vi.fn().mockResolvedValue({ dispute: pbDispute({}) }),
+    });
+    await resolveDispute(ask);
+    expect(m.resolveDispute.mock.calls[0][0].awardedValue).toBe(120000n);
+  });
+
+  it("reads the limit of a refused award", async () => {
+    stub({
+      resolveDispute: vi.fn().mockRejectedValue(
+        new ConnectError("raw", Code.InvalidArgument, undefined, [
+          new ErrorInfo({
+            reason: "AWARD_INVALID",
+            domain: "engagement",
+            metadata: { award_limit: "150000", award_fixed: "true" },
+          }),
+        ]),
+      ),
+    });
+    expect(await resolveDispute(ask)).toEqual({
+      status: "award_invalid",
+      limit: 150000,
+      fixed: true,
+    });
+  });
 });
