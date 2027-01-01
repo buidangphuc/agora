@@ -135,6 +135,20 @@ describe("seller notifications page", () => {
     expect(screen.getByText("Chưa có thông báo nào.")).toBeInTheDocument();
   });
 
+  it("a later page without notices does not say that the inbox is empty", async () => {
+    listNotifications.mockResolvedValue({
+      notifications: [],
+      totalUnread: 0,
+    });
+    await open("2");
+    expect(screen.getByText("Không còn thông báo nào.")).toBeInTheDocument();
+    expect(screen.queryByText("Chưa có thông báo nào.")).toBeNull();
+    expect(screen.getByRole("link", { name: "Trang trước" })).toHaveAttribute(
+      "href",
+      "/seller/notifications",
+    );
+  });
+
   it("a failed read is not an empty inbox", async () => {
     listNotifications.mockRejectedValue(new Error("down"));
     getUnreadCount.mockRejectedValue(new Error("down"));

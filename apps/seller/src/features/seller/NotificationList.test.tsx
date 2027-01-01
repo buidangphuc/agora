@@ -2,7 +2,7 @@ import { makeClients } from "@/lib/gateway/client";
 import { setupUser } from "@/test/user";
 import { NotificationAudience } from "@fe-platform/contract/platform/notification/v1/notification_pb";
 import { violations } from "@fe-platform/ui/testing/axe";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { revalidatePath } from "next/cache";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -85,6 +85,45 @@ describe("NotificationList", () => {
     expect(screen.queryByText("Chưa đọc")).toBeNull();
     await setupUser().click(screen.getByTestId("notification-item"));
     expect(markAsRead).not.toHaveBeenCalled();
+  });
+
+  it("does not open the link when the seller left the page during the mark", async () => {
+    let done!: (v: unknown) => void;
+    const pending = new Promise((r) => {
+      done = r;
+    });
+    markAsRead.mockReturnValue(pending);
+    const view = render(<NotificationList notifications={[row()]} hasUnread />);
+    await setupUser().click(screen.getByTestId("notification-item"));
+    view.unmount();
+    done({ success: true });
+    await pending;
+    await new Promise((r) => setTimeout(r, 0));
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("a row stays usable after a failed mark", async () => {
+    markAsRead.mockRejectedValue(new Error("down"));
+    render(<NotificationList notifications={[row({ href: "#" })]} hasUnread />);
+    const user = setupUser();
+    const link = screen.getByTestId("notification-item");
+    await user.click(link);
+    await waitFor(() => expect(markAsRead).toHaveBeenCalledTimes(1));
+    await new Promise((r) => setTimeout(r, 0));
+    await user.click(link);
+    await waitFor(() => expect(markAsRead).toHaveBeenCalledTimes(2));
+  });
+
+  it("a middle click marks a notice as read, a right click does not", async () => {
+    render(<NotificationList notifications={[row()]} hasUnread />);
+    const link = screen.getByTestId("notification-item");
+    const aux = (button: number) =>
+      new MouseEvent("auxclick", { bubbles: true, cancelable: true, button });
+    fireEvent(link, aux(2));
+    expect(markAsRead).not.toHaveBeenCalled();
+    fireEvent(link, aux(1));
+    await waitFor(() => expect(markAsRead).toHaveBeenCalledWith({ id: "n1" }));
+    expect(push).not.toHaveBeenCalled();
   });
 
   it("shows why a mark of all failed", async () => {

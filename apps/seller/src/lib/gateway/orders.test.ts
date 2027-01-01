@@ -7,7 +7,9 @@ import {
 } from "@fe-platform/contract/platform/logistics/v1/logistics_pb";
 import {
   OrderStatus,
+  ReturnDecision,
   ReturnKind,
+  ReturnRejectReason,
   ReturnStatus,
   UndoMoneyState,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
@@ -15,6 +17,7 @@ import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment
 
 import { makeClients } from "./client.js";
 import {
+  decideReturn,
   getOrder,
   getTracking,
   listSellerOrders,
@@ -126,6 +129,29 @@ describe("orders gateway wrapper", () => {
   it("shipOrder throws when the gateway returns no order", async () => {
     stubOrder({ updateOrderStatus: vi.fn().mockResolvedValue({}) });
     await expect(shipOrder("o1")).rejects.toThrow("update order status failed");
+  });
+
+  it("decideReturn sends the reason of a rejection", async () => {
+    const order = stubOrder({
+      decideReturn: vi.fn().mockResolvedValue({
+        returnRequest: {
+          id: "r1",
+          orderId: "o1",
+          status: ReturnStatus.REJECTED,
+          kind: ReturnKind.RETURN,
+        },
+      }),
+    });
+    await decideReturn(
+      "r1",
+      ReturnDecision.REJECT,
+      ReturnRejectReason.ITEM_USED,
+    );
+    expect(order.decideReturn).toHaveBeenCalledWith({
+      returnId: "r1",
+      decision: ReturnDecision.REJECT,
+      rejectReason: ReturnRejectReason.ITEM_USED,
+    });
   });
 
   it("tells a missing parcel from an outage", async () => {
