@@ -52,6 +52,9 @@ func BuildCompletedOutboxRow(order store.Order) (outbox.Row, error) {
 		ev.GoodsPaid = order.GoodsPaid
 		ev.GoodsUndone = order.UndoneGoods
 		ev.GoodsClosed = order.GoodsClosed
+		if !order.CreatedAt.IsZero() {
+			ev.PlacedAt = timestamppb.New(order.CreatedAt.UTC())
+		}
 	}
 	eventID := OrderCompletedEventID(order.ID)
 	payload, err := proto.Marshal(ev)
