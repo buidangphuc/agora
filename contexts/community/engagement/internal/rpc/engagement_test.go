@@ -289,10 +289,9 @@ func TestEngagementHandler(t *testing.T) {
 	t.Run("Disputes", func(t *testing.T) {
 		// Create dispute without reason -> error
 		_, err := h.CreateDispute(ctx, &engagementv1.CreateDisputeRequest{
-			OrderId:     "order-1",
-			DefendantId: "seller-1",
-			Reason:      "",
-			ReturnId:    "r-1",
+			OrderId:  "order-1",
+			Reason:   "",
+			ReturnId: "r-1",
 		})
 		if status.Code(err) != codes.InvalidArgument {
 			t.Fatalf("expected InvalidArgument, got %v", err)

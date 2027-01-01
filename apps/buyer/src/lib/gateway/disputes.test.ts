@@ -135,7 +135,6 @@ describe("createDispute", () => {
     const [req, opts] = m.createDispute.mock.calls[0];
     expect({ ...req }).toEqual({
       orderId: "o-1",
-      defendantId: "",
       returnId: "r-1",
       reason: "hang loi",
       evidenceUrls: [],
