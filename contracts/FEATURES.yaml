@@ -4416,6 +4416,166 @@ features:
         - "contracts/platform/order/v1/undo_contract_test.go::TestUndoDecidedHasFixedNamesAndNumbers"
     notes: "undo-contract: contract only, no user journey yet; VERIFIED BY the tests above."
 
+  - id: undo-contract.the-stages-and-the-list-have-fixed-names-and-numbers
+    title: "Stage contract: The stages and the list have fixed names and numbers"
+    persona: guest
+    priority: P2
+    summary: "Stage contract: The stages and the list have fixed names and numbers (change undo-feedback-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "Then every value and field of the stages and the list has the name, number and type of the design"
+    tags: [undo-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/undo_stage_contract_test.go::TestTheStagesHaveFixedNamesAndNumbers"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-contract.no-stage-is-ahead-of-the-code
+    title: "Stage contract: No stage is ahead of the code"
+    persona: guest
+    priority: P2
+    summary: "Stage contract: No stage is ahead of the code (change undo-feedback-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "Then there is no stage of a dispute, of goods on their way back or of a debt"
+    tags: [undo-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/undo_stage_contract_test.go::TestNoStageIsAheadOfTheCode"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-contract.the-quote-has-fixed-names-and-numbers
+    title: "Stage contract: The quote has fixed names and numbers"
+    persona: guest
+    priority: P2
+    summary: "Stage contract: The quote has fixed names and numbers (change undo-feedback-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "Then the quote has the names, numbers and types of the design"
+    tags: [undo-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/undo_stage_contract_test.go::TestTheQuoteHasFixedNamesAndNumbers"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-contract.the-queues-have-fixed-names-and-numbers
+    title: "Stage contract: The queues have fixed names and numbers"
+    persona: guest
+    priority: P2
+    summary: "Stage contract: The queues have fixed names and numbers (change undo-feedback-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "Then the queues and the work of staff have the names, numbers and types of the design"
+    tags: [undo-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/undo_stage_contract_test.go::TestTheQueuesHaveFixedNamesAndNumbers"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-contract.the-reason-of-a-rejection-is-an-enum-everywhere
+    title: "Stage contract: The reason of a rejection is an enum everywhere"
+    persona: guest
+    priority: P2
+    summary: "Stage contract: The reason of a rejection is an enum everywhere (change undo-feedback-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "Then every field of a rejection has the type ReturnRejectReason"
+    tags: [undo-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/undo_stage_contract_test.go::TestARejectionNamesItsReasonByACode"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-contract.the-new-fields-have-fixed-names-and-numbers
+    title: "Stage contract: The new fields have fixed names and numbers"
+    persona: guest
+    priority: P2
+    summary: "Stage contract: The new fields have fixed names and numbers (change undo-feedback-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "Then the new fields of the three events have the names, numbers and types of the design"
+    tags: [undo-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/undo_stage_contract_test.go::TestTheEventsCarryTheStage"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-contract.an-event-does-not-name-who-acted
+    title: "Stage contract: An event does not name who acted"
+    persona: guest
+    priority: P2
+    summary: "Stage contract: An event does not name who acted (change undo-feedback-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "Then no event has an actor, a note or a text"
+    tags: [undo-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/undo_stage_contract_test.go::TestTheEventsNameNoActorAndNoText"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-contract.the-flag-for-the-goods-is-a-field-of-its-own
+    title: "Stage contract: The flag for the goods is a field of its own"
+    persona: guest
+    priority: P2
+    summary: "Stage contract: The flag for the goods is a field of its own (change undo-feedback-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "Then closes_goods is a bool of its own and all_goods_undone is not changed"
+    tags: [undo-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/undo_stage_contract_test.go::TestAnUndoSaysWhetherItClosesTheGoods"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: notification-contract.the-codes-and-parameters-have-fixed-names-and-numbers
+    title: "Money notices: The codes and parameters have fixed names and numbers"
+    persona: guest
+    priority: P2
+    summary: "Money notices: The codes and parameters have fixed names and numbers (change undo-feedback-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "Then each type, audience, code and parameter has the name, number and type of the design"
+    tags: [notification-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/notification/v1/money_notice_contract_test.go::TestTheMoneyNoticesHaveFixedNamesAndNumbers"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: notification-contract.a-parameter-does-not-carry-typed-text
+    title: "Money notices: A parameter does not carry typed text"
+    persona: guest
+    priority: P2
+    summary: "Money notices: A parameter does not carry typed text (change undo-feedback-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "Then each parameter of a money notice is an id of an order, a number, a time or an enum"
+    tags: [notification-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/notification/v1/money_notice_contract_test.go::TestAMoneyNoticeCarriesNoTypedText"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
   - id: undo-contract.the-event-does-not-carry-typed-text
     title: "Undo contract: The event does not carry typed text"
     persona: guest
@@ -4579,7 +4739,7 @@ features:
     services: [contracts]
     acceptance:
       - "When the descriptor test reads the requests of the four RPCs"
-      - "Then they hold a return id, a decision or a note and no amount or status"
+      - "Then they hold a return id, a decision with the code of a rejection or a note, and no amount or status"
     tags: [undo-contract, unit]
     status: not-testable
     tests:

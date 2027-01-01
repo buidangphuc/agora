@@ -146,6 +146,7 @@ Three tiers, documented in `docs/architecture/UI_SYSTEM_DESIGN.md`: primitives i
 - `packages/web/contract/src/generated/` is gitignored; run `npm run proto` after clone and after every contract change. Never hand-edit it.
 - The contract is `contracts` (ADR-0021). Change it there and regenerate. A package this unit starts to use
   also goes in the `paths` of `packages/web/contract/buf.gen.yaml`.
+- The words of a notice, of the stage of a refund and of an amount of money are in `@fe-platform/contract/views/{notifications,undos,money}`; `mapNotification` is the only mapper of a notice.
 - `src/lib/gateway/*` and `@fe-platform/gateway-server` are `server-only`; do not import them from client components. Shared view types and mappers are in `@fe-platform/contract/views/*` (`docs/frontend/adr/FE-0010-contract-and-gateway-server-packages.md`).
 - The gateway answers Unauthenticated to any invalid bearer, even on public RPCs; use `anonymousFallback` for public reads.
 - `NEXT_PUBLIC_*` settings are read at build or at runtime as the table in section 4 says. In the e2e stack `NEXT_PUBLIC_GTM_ID` is set as a build arg so `window.dataLayer` initialises.

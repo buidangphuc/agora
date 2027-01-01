@@ -1492,12 +1492,12 @@ features:
       login: guest
     acceptance:
       - "When the app writes the notice to a buyer whose order ended"
-      - "Then the body names what goes back only when there is money or xu"
+      - "Then the body says what will be given back only when there is money or xu"
     tags: [typed-values, unit]
     status: not-testable
     tests:
       unit:
-        - "packages/web/contract/src/views/notifications.test.ts::adds the money that goes back for %o"
+        - "packages/web/contract/src/views/notifications.test.ts::adds what will be given back for %o"
     notes: "parcel-order-contract: VERIFIED BY the tests above; no e2e scenario yet."
 
   - id: account.typed-values-the-seller-reads-what-happens-to-the-stock
@@ -1538,6 +1538,230 @@ features:
         - "packages/web/contract/src/views/notifications.test.ts::writes the text of an unknown code for a code it does not know"
         - "packages/web/contract/src/views/notifications.test.ts::writes the text of an unknown code for a missing value"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: undo-words.every-stage-reads-in-its-own-words
+    title: "Undo words: Every stage reads in its own words"
+    persona: buyer
+    priority: P2
+    summary: "Undo words: Every stage reads in its own words (change undo-feedback-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Then each stage gives each reader a sentence without a placeholder in both languages"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/undos.test.ts::writes every stage for every reader in %s"
+        - "packages/web/contract/src/views/labels.test.ts::tells the values apart"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-words.a-missing-value-does-not-spoil-the-sentence
+    title: "Undo words: A missing value does not spoil the sentence"
+    persona: buyer
+    priority: P2
+    summary: "Undo words: A missing value does not spoil the sentence (change undo-feedback-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Then a sentence without a value is whole and an unknown stage reads as unknown"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/undos.test.ts::leaves out a phrase without a value"
+        - "packages/web/contract/src/views/undos.test.ts::reads an unknown stage as unknown"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-words.nobody-reads-too-early-that-money-arrived
+    title: "Undo words: Nobody reads too early that money arrived"
+    persona: buyer
+    priority: P2
+    summary: "Undo words: Nobody reads too early that money arrived (change undo-feedback-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Then only a paid refund and the notices 112 and 117 say that money arrived"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/undos.test.ts::says that money arrived only when it did"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-words.an-unpaid-cancel-promises-no-money
+    title: "Undo words: An unpaid cancel promises no money"
+    persona: buyer
+    priority: P2
+    summary: "Undo words: An unpaid cancel promises no money (change undo-feedback-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Then an unpaid cancel names the xu and no amount of money"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/undos.test.ts::an unpaid cancel names only the xu"
+        - "packages/web/contract/src/views/notifications.test.ts::an unpaid cancel names only the xu"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-words.a-cancel-after-a-full-refund-does-not-deny-the-payment
+    title: "Undo words: A cancel after a full refund does not deny the payment"
+    persona: buyer
+    priority: P2
+    summary: "Undo words: A cancel after a full refund does not deny the payment (change undo-feedback-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Then each reader reads that everything was accepted for a refund before"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/undos.test.ts::a cancel after a full refund does not deny the payment"
+        - "packages/web/contract/src/views/notifications.test.ts::a cancel after a full refund does not deny the payment"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-words.money-paid-by-hand-names-no-wallet
+    title: "Undo words: Money paid by hand names no wallet"
+    persona: buyer
+    priority: P2
+    summary: "Undo words: Money paid by hand names no wallet (change undo-feedback-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Then money paid by hand names no payment method of the order"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/undos.test.ts::money paid by hand names no payment method"
+        - "packages/web/contract/src/views/notifications.test.ts::money paid by hand names no payment method"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-words.the-seller-reads-what-left-the-wallet
+    title: "Undo words: The seller reads what left the wallet"
+    persona: buyer
+    priority: P2
+    summary: "Undo words: The seller reads what left the wallet (change undo-feedback-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Then only the seller reads what left or entered the wallet"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/undos.test.ts::the seller reads what left the wallet"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-words.staff-read-a-booking-that-the-stage-hides
+    title: "Undo words: Staff read a booking that the stage hides"
+    persona: buyer
+    priority: P2
+    summary: "Undo words: Staff read a booking that the stage hides (change undo-feedback-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Then only staff read a booking that is refused or awaited"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/undos.test.ts::staff read a booking that the stage hides"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-words.one-refund-is-written-in-one-way
+    title: "Undo words: One refund is written in one way"
+    persona: buyer
+    priority: P2
+    summary: "Undo words: One refund is written in one way (change undo-feedback-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Then money and xu are written in one way, also above 2^53"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/money.test.ts::writes money and xu in one way"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-words.every-parameter-reaches-the-text
+    title: "Undo words: Every parameter reaches the text"
+    persona: buyer
+    priority: P2
+    summary: "Undo words: Every parameter reaches the text (change undo-feedback-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Then no parameter is dropped and an unknown enum value reads as unknown"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/notifications.test.ts::maps every parameter of the contract"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-words.every-code-of-the-money-flows-has-a-text
+    title: "Undo words: Every code of the money flows has a text"
+    persona: buyer
+    priority: P2
+    summary: "Undo words: Every code of the money flows has a text (change undo-feedback-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Then every code has a title and a body that show no placeholder"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/notifications.test.ts::writes every code with its parameters in %s"
+        - "packages/web/contract/src/views/notifications.test.ts::shows no placeholder when a value is missing in %s"
+        - "packages/web/contract/src/views/notifications.test.ts::leaves out an optional phrase in %s"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-words.a-deadline-is-written-in-vietnam-time
+    title: "Undo words: A deadline is written in Vietnam time"
+    persona: buyer
+    priority: P2
+    summary: "Undo words: A deadline is written in Vietnam time (change undo-feedback-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Then a deadline is written in Vietnam time in any time zone"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/undos.test.ts::writes a deadline in Vietnam time"
+        - "packages/web/contract/src/views/notifications.test.ts::writes a deadline in Vietnam time"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
 
   - id: account.a-failed-mark-as-read-call-still-opens-the-notification
     title: "A failed mark-as-read call still opens the notification"
@@ -17819,24 +18043,23 @@ features:
         - "packages/web/contract/src/views/cancelReasons.test.ts::a parcel reason reads as its notice in %s"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: typed.cancel-words-money-is-named-only-when-the-order-had-it
-    title: "Cancel words: money is named only when the order had it"
+  - id: typed.cancel-words-the-note-names-no-money
+    title: "Cancel words: the note names no money"
     persona: buyer
     priority: P2
-    summary: "Cancel words: money is named only when the order had it (change parcel-in-the-apps)"
+    summary: "Cancel words: the note names no money (change parcel-in-the-apps)"
     entry_route: /account/orders
     services: [buyer]
     preconditions:
       login: buyer
     acceptance:
-      - "When a parcel reason cancels orders paid and unpaid, with and without xu"
-      - "Then the note names only what the order had"
+      - "When a parcel reason cancels an order, paid or not, with or without xu"
+      - "Then the note is the text of the reason alone, without an amount and without a promise"
     tags: [buyer]
     status: not-testable
     tests:
       unit:
-        - "packages/web/contract/src/views/cancelReasons.test.ts::names money only when the order was paid or used xu"
-        - "packages/web/contract/src/views/cancelReasons.test.ts::names only the rest after a goodwill refund"
+        - "packages/web/contract/src/views/cancelReasons.test.ts::names no money for any order"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.typed-saga-steps-in-vietnamese
