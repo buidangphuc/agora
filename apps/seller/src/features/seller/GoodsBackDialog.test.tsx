@@ -187,6 +187,38 @@ describe("GoodsBackDialog", () => {
     expect(screen.getByRole("dialog")).toHaveTextContent(refused);
   });
 
+  it("sends nothing while a number is deleted", async () => {
+    const { user } = await open();
+    await user.type(red(), "2");
+    await user.type(blue(), "1");
+    await user.clear(red());
+    expect(submit()).toBeDisabled();
+    await user.click(submit());
+    expect(red()).toHaveValue("");
+    expect(blue()).toHaveValue("1");
+    expect(recordGoodsBackAction).not.toHaveBeenCalled();
+  });
+
+  it("keeps its numbers when the list cannot be read after no answer", async () => {
+    vi.mocked(recordGoodsBackAction).mockRejectedValue(new Error("offline"));
+    const { user, view } = await open();
+    await user.type(red(), "2");
+    await user.type(blue(), "1");
+    await user.click(submit());
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    view.rerender(
+      <SellerReturns
+        orderId="o1"
+        method={PaymentMethod.MOCK_MOMO}
+        list={{ status: "unavailable" }}
+      />,
+    );
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(red()).toHaveValue("2");
+    expect(blue()).toHaveValue("1");
+    expect(submit()).toBeEnabled();
+  });
+
   it("keeps its numbers when no answer came", async () => {
     vi.mocked(recordGoodsBackAction).mockRejectedValue(new Error("offline"));
     const { user } = await open();

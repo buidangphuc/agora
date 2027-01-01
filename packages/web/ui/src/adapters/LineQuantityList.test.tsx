@@ -143,6 +143,22 @@ describe("LineQuantityList", () => {
     expect(onChange.mock.calls).toEqual([["a", 2]]);
   });
 
+  it("names the row that was emptied", async () => {
+    const user = setupUser();
+    const onClear = vi.fn();
+    render(
+      <LineQuantityList
+        label="Sản phẩm trả"
+        lines={[{ id: "a", name: "Áo thun", max: 2, value: 1 }]}
+        limitText={limitText}
+        onChange={vi.fn()}
+        onClear={onClear}
+      />,
+    );
+    await user.clear(screen.getByRole("spinbutton"));
+    expect(onClear.mock.calls).toEqual([["a"]]);
+  });
+
   it("wraps a long name in a narrow screen", () => {
     render(
       <LineQuantityList
