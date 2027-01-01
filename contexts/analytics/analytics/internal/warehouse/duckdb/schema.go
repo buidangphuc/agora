@@ -111,7 +111,8 @@ SELECT
   max(buyer_id)                     AS buyer_id,
   min(occurred_at)                  AS occurred_at,
   CAST(sum(quantity) AS BIGINT)     AS quantity,
-  CAST(sum(line_amount) AS BIGINT)  AS line_amount
+  CAST(sum(line_amount) AS BIGINT)  AS line_amount,
+  COALESCE(min(ordered_at), min(occurred_at)) AS ordered_at
 FROM %s
 GROUP BY order_id, listing_id, variant_id
 HAVING sum(quantity) > 0 OR sum(line_amount) > 0`, warehouse.OrderFactsNetViewName, warehouse.OrderFactsTableName)

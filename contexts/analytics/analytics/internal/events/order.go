@@ -92,7 +92,10 @@ func completedFacts(env *eventsv1.EventEnvelope) ([]*warehouse.OrderFactRecord, 
 		Status: warehouse.OrderFactPaid, OccurredAt: completedAt, RecordedAt: eventTime(env, ev.GetCompletedAt()),
 	}
 	correction := sale
-	correction.Status = warehouse.OrderFactRefunded
+	correction.Status, correction.OrderedAt = warehouse.OrderFactRefunded, time.Time{}
+	if ev.GetPlacedAt() != nil {
+		sale.OrderedAt = ev.GetPlacedAt().AsTime().UTC()
+	}
 	rows := lineFacts(env.GetEventId(), sale, ev.GetItems(), soldLine)
 	return append(rows, changed(lineFacts(env.GetEventId()+"-undone", correction, ev.GetItems(),
 		reversal(0, undone, paid, ev.GetGoodsClosed())))...), nil
