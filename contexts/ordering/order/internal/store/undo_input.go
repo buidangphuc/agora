@@ -151,7 +151,27 @@ func (in UndoInput) before(ask UndoAsk) Before {
 		before.ReservedGoods, before.ReservedShipping = in.reserved(ask.Return.ID, nil)
 	}
 	before.GoodsClosed = slices.ContainsFunc(in.Undos, func(u Undo) bool { return u.AllGoodsUndone })
+	before.Units, before.NotCounted = in.undoneUnits()
 	return before
+}
+
+func (in UndoInput) undoneUnits() (units, notCounted []int64) {
+	for _, u := range in.Undos {
+		for _, line := range u.Lines {
+			i, ok := in.Order.lineOf(line.ItemID)
+			if !ok {
+				continue
+			}
+			if units == nil {
+				units, notCounted = make([]int64, len(in.Order.Items)), make([]int64, len(in.Order.Items))
+			}
+			units[i] += int64(line.Quantity)
+			if !line.CountsAsUndone {
+				notCounted[i] += int64(line.Quantity)
+			}
+		}
+	}
+	return units, notCounted
 }
 
 func (in UndoInput) Left(ask UndoAsk) (goods, shipping int64) {

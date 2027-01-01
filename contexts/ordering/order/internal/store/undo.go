@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -119,6 +120,54 @@ func (o Order) sale() undocalc.Sale {
 	}
 }
 
+func (o Order) calc() (undocalc.Calc, error) {
+	calc, err := undocalc.New(o.sale())
+	if err != nil {
+		return undocalc.Calc{}, err
+	}
+	quantities, values := make([]int64, len(o.Items)), make([]int64, len(o.Items))
+	for i, item := range o.Items {
+		quantities[i], values[i] = int64(item.Quantity), item.GoodsValue
+	}
+	return calc.WithLines(quantities, values)
+}
+
+func (o Order) unitsLeft(undone []int64) []int64 {
+	left := make([]int64, len(o.Items))
+	for i, item := range o.Items {
+		left[i] = int64(item.Quantity)
+		if undone != nil {
+			left[i] -= undone[i]
+		}
+	}
+	return left
+}
+
+func (o Order) lineOf(itemID string) (int, bool) {
+	i := slices.IndexFunc(o.Items, func(item OrderItem) bool { return item.ID == itemID })
+	return i, i >= 0
+}
+
+func (o Order) askOfAward(a ClaimAward) (undocalc.Ask, error) {
+	ask := undocalc.Ask{GoodsAtMost: &a.Goods, Shipping: a.Shipping, ShippingDue: a.ShippingDue}
+	if len(a.Lines) == 0 {
+		ask.FreeGoods = a.Goods
+		return ask, nil
+	}
+	ask.Units, ask.NotCounted = make([]int64, len(o.Items)), make([]int64, len(o.Items))
+	for _, line := range a.Lines {
+		i, ok := o.lineOf(line.ItemID)
+		if !ok {
+			return undocalc.Ask{}, fmt.Errorf("line %q is not of the order", line.ItemID)
+		}
+		ask.Units[i] += int64(line.Quantity)
+		if !line.CountsAsUndone {
+			ask.NotCounted[i] += int64(line.Quantity)
+		}
+	}
+	return ask, nil
+}
+
 // FillPaid mirrors the generated columns of migration 0006, for orders that were not read from Postgres.
 func (o *Order) FillPaid() {
 	o.ShippingPaid = min(o.ShippingFee, o.Value())
@@ -127,11 +176,14 @@ func (o *Order) FillPaid() {
 
 // PlanUndo is the calculation of an undo without a store.
 func PlanUndo(o Order, ask UndoAsk, before Before) (DecidedUndo, error) {
-	calc, err := undocalc.New(o.sale())
+	calc, err := o.calc()
 	if err != nil {
 		return DecidedUndo{}, fmt.Errorf("undo of order %q: %w: %w", o.ID, ErrUndoImpossible, err)
 	}
-	done := undocalc.Done{Goods: o.UndoneGoods, Shipping: o.UndoneShipping, GoodsClosed: before.GoodsClosed}
+	done := undocalc.Done{
+		Goods: o.UndoneGoods, Shipping: o.UndoneShipping, GoodsClosed: before.GoodsClosed,
+		Units: before.Units, NotCounted: before.NotCounted,
+	}
 	now := time.Now().UTC()
 	u := Undo{
 		ID: "cancel:" + o.ID, OrderID: o.ID, Kind: orderv1.UndoKind_UNDO_KIND_CANCEL, Actor: ask.Actor,
@@ -150,11 +202,17 @@ func PlanUndo(o Order, ask UndoAsk, before Before) (DecidedUndo, error) {
 			u.ReturnID = ret.ID
 		}
 		d.AskedValue = g.Goods + g.Shipping
-		u.AllGoodsUndone = o.GoodsPaid > 0 && o.UndoneGoods+g.Goods == o.GoodsPaid
 		calcAsk = undocalc.Ask{
 			FreeGoods: g.Goods, Shipping: g.Shipping,
 			ReservedGoods: before.ReservedGoods, ReservedShipping: before.ReservedShipping,
 		}
+	case ret != nil && ask.Award != nil:
+		u.ID, u.ReturnID, u.Kind = "return:"+ret.ID, ret.ID, orderv1.UndoKind_UNDO_KIND_RETURN
+		d.AskedValue, d.ReturnReason = ret.RefundAmount, ret.ReasonCode
+		if calcAsk, err = o.askOfAward(*ask.Award); err != nil {
+			return DecidedUndo{}, fmt.Errorf("undo of order %q: %w: %w", o.ID, ErrUndoImpossible, err)
+		}
+		calcAsk.ReservedGoods, calcAsk.ReservedShipping = before.ReservedGoods, before.ReservedShipping
 	case ret != nil:
 		u.ID, u.ReturnID, u.Kind = "return:"+ret.ID, ret.ID, orderv1.UndoKind_UNDO_KIND_RETURN
 		d.AskedValue, d.ReturnReason = ret.RefundAmount, ret.ReasonCode
@@ -168,12 +226,19 @@ func PlanUndo(o Order, ask UndoAsk, before Before) (DecidedUndo, error) {
 			ReservedGoods: before.ReservedGoods, ReservedShipping: before.ReservedShipping,
 		}
 	}
-	if !calcAsk.Cancel && u.AllGoodsUndone {
-		calcAsk.Units = []int64{1}
+	byAmount := ask.Goodwill == nil && ask.Return != nil && ask.Award == nil
+	if byAmount && u.AllGoodsUndone {
+		calcAsk.Units = o.unitsLeft(before.Units)
 	}
 	parts, next, err := calc.Decide(done, calcAsk)
 	if err != nil {
 		return DecidedUndo{}, fmt.Errorf("undo of order %q: %w: %w", o.ID, ErrUndoImpossible, err)
+	}
+	switch {
+	case ask.Goodwill != nil:
+		u.AllGoodsUndone = o.GoodsPaid > 0 && next.GoodsClosed
+	case !byAmount:
+		u.AllGoodsUndone = next.GoodsClosed
 	}
 	u.Goods, u.Shipping, u.Value = parts.Goods, parts.Shipping, parts.Goods+parts.Shipping
 	u.Money, u.Xu, u.Voucher, u.VoucherGoods = parts.Money, parts.Xu, parts.Voucher, parts.GoodsVoucher

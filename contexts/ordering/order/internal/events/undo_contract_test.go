@@ -21,6 +21,9 @@ func TestTheUndosMatchTheGoldenFilesThatReadersUse(t *testing.T) {
 			o.PaidAt = &paidAt
 		}
 		o.FillPaid()
+		if err := o.SpreadGoods(); err != nil {
+			t.Fatal(err)
+		}
 		return o
 	}
 	ret := func(id string, reason orderv1.ReturnReason) *store.OrderReturn {

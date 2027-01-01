@@ -323,7 +323,7 @@ func TestAnOrderInsertedWithoutThePaidColumnsCanBeUndone(t *testing.T) {
 	r := newUndoRig(t)
 	insert := func(id string) {
 		mustExec(t, r.pool, `INSERT INTO orders (id, buyer_id, seller_id, status, total_amount, xu_amount, shipping_fee) VALUES ($1, 'b', 's', 1, 900, 100, 30)`, id)
-		mustExec(t, r.pool, `INSERT INTO order_items (id, order_id, listing_id, title, quantity, unit_price, position, goods_value) VALUES ($1, $2, 'l', 't', 1, 1000, 1, 1000)`, "it-"+id, id)
+		mustExec(t, r.pool, `INSERT INTO order_items (id, order_id, listing_id, title, quantity, unit_price, position, goods_value) VALUES ($1, $2, 'l', 't', 1, 1000, 1, 970)`, "it-"+id, id)
 	}
 	insert("cancelled")
 	insert("returned")
