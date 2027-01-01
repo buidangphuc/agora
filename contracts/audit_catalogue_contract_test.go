@@ -10,8 +10,7 @@ import (
 )
 
 var auditNamesWithoutAWriter = map[string]string{
-	"shipment.admin_create":     "rows of older versions carry it",
-	"return.dispute_hold_close": "order writes it with CloseDisputeHold of change dispute-holds-in-order",
+	"shipment.admin_create": "rows of older versions carry it",
 }
 
 type auditCatalogue struct {

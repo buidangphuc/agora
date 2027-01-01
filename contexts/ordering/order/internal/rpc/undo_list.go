@@ -26,7 +26,7 @@ func readerOf(p auth.Principal, o store.Order) undoReader {
 	can := func(permission string) bool { return user && p.HasScope(permission) }
 	r := undoReader{
 		caller: store.Caller{Buyer: user && isOneOf(p.ID, o.BuyerID), Seller: user && isOneOf(p.ID, o.SellerID), Can: can},
-		staff:  can(staffperm.ReturnView) || can(staffperm.RefundView),
+		staff:  can(staffperm.ReturnView) || can(staffperm.RefundView) || can(staffperm.DisputeView),
 	}
 	r.seller = r.caller.Seller || r.staff
 	r.can = r.caller.Buyer || r.caller.Seller || can(staffperm.ReturnView)
@@ -121,11 +121,37 @@ func (h *OrderHandler) undoFor(reader undoReader, o store.Order, row order.UndoR
 		}
 	}
 	w.Lines = undoLines(reader, o, row)
-	if deadline := store.StageDeadline(w.Stage, ret, row.Undo, o); deadline != nil {
+	disputeFields(w, reader, o, ret, row.Undo)
+	if deadline := h.svc.ShownDeadline(w.Stage, ret, row.Undo, o); deadline != nil {
 		w.DeadlineAt = timestamppb.New(*deadline)
 	}
 	w.AllowedActions = h.svc.Actions(reader.caller, row, o)
 	return w
+}
+
+func disputeFields(w *orderv1.OrderUndo, reader undoReader, o store.Order, ret *store.OrderReturn, u *store.Undo) {
+	if u != nil {
+		w.AwardedValue = u.AwardedValue
+	}
+	var holds store.Holds
+	switch {
+	case ret != nil:
+		holds = ret.Holds
+	case u != nil:
+		holds = u.Holds
+	}
+	open := holds.Open()
+	if open == nil {
+		return
+	}
+	if w.Stage == orderv1.UndoStage_UNDO_STAGE_IN_DISPUTE {
+		w.StageAt = timestamppb.New(*open.ConfirmedAt)
+		w.CashReported = u != nil && u.MoneyState == orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID
+		w.OrderMoneyHeld = reader.seller && o.MoneyHeld()
+	}
+	if reader.staff {
+		w.DisputeId, w.DisputeOpenedAt, w.DisputeUnconfirmed = open.DisputeID, timestamppb.New(open.OpenedAt), open.ConfirmedAt == nil
+	}
 }
 
 func undoLines(reader undoReader, o store.Order, row order.UndoRow) []*orderv1.UndoLine {

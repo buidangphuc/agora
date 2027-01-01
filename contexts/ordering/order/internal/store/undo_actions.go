@@ -28,7 +28,7 @@ func retryHelps(u Undo, now time.Time) bool {
 	return u.MoneyState == orderv1.UndoMoneyState_UNDO_MONEY_STATE_ON_THE_WAY && now.Sub(u.MoneyStateAt) >= TransferLate
 }
 
-func UndoActions(c Caller, ret *OrderReturn, u *Undo, o Order, planned bool, now time.Time) []orderv1.UndoAction {
+func UndoActions(c Caller, ret *OrderReturn, u *Undo, o Order, planned, disputable bool, now time.Time) []orderv1.UndoAction {
 	var out []orderv1.UndoAction
 	add := func(ok bool, a orderv1.UndoAction) {
 		if ok {
@@ -46,13 +46,13 @@ func UndoActions(c Caller, ret *OrderReturn, u *Undo, o Order, planned bool, now
 		moves := func(a orderv1.UndoAction) bool { return slices.Contains(CashMoves[a].From, u.MoneyState) }
 		add(c.Seller && moves(orderv1.UndoAction_UNDO_ACTION_REPORT_CASH_PAID), orderv1.UndoAction_UNDO_ACTION_REPORT_CASH_PAID)
 		add(c.Buyer && moves(orderv1.UndoAction_UNDO_ACTION_CONFIRM_CASH), orderv1.UndoAction_UNDO_ACTION_CONFIRM_CASH)
-		add(c.can(staffperm.ReturnDecide) && moves(orderv1.UndoAction_UNDO_ACTION_CLOSE_CASH), orderv1.UndoAction_UNDO_ACTION_CLOSE_CASH)
+		add(c.can(staffperm.ReturnDecide) && ret.Holds.Open() == nil && moves(orderv1.UndoAction_UNDO_ACTION_CLOSE_CASH), orderv1.UndoAction_UNDO_ACTION_CLOSE_CASH)
 	}
 	add(c.Seller && u != nil && u.StockState == orderv1.UndoStockState_UNDO_STOCK_STATE_WAITING_SELLER, orderv1.UndoAction_UNDO_ACTION_RECORD_GOODS_BACK)
-	if ret != nil && c.Buyer {
-		claim := *ret
-		claim.Undo = u
-		add(CanEscalate(claim, o, now), orderv1.UndoAction_UNDO_ACTION_DISPUTE)
+	if ret != nil {
+		add(c.Buyer && disputable, orderv1.UndoAction_UNDO_ACTION_DISPUTE)
+		open := ret.Holds.Open()
+		add(c.can(staffperm.DisputeDecide) && open != nil && HoldClosable(*open, now), orderv1.UndoAction_UNDO_ACTION_CLOSE_DISPUTE_HOLD)
 	}
 	add(u != nil && c.can(staffperm.RefundDecide) && retryHelps(*u, now), orderv1.UndoAction_UNDO_ACTION_RETRY_BOOKING)
 	return out
