@@ -29,6 +29,13 @@ func runHoldContract(t *testing.T, f returnFixture) {
 	confirm := func(ret store.OrderReturn, id string) error {
 		return f.returns.ConfirmDispute(ctx, store.DisputeNews{DisputeID: id, OrderID: ret.OrderID, ReturnID: ret.ID, Version: 1, At: time.Now()}, time.Now())
 	}
+	rule := func(ret store.OrderReturn, id string, end store.HoldEnd) error {
+		_, _, err := f.returns.RuleReturn(ctx, store.Ruling{
+			DisputeNews: store.DisputeNews{DisputeID: id, OrderID: ret.OrderID, ReturnID: ret.ID, Version: 2, At: time.Now()},
+			End:         end,
+		}, time.Now())
+		return err
+	}
 	must := func(t *testing.T, err error) {
 		t.Helper()
 		if err != nil {
@@ -147,6 +154,63 @@ func runHoldContract(t *testing.T, f returnFixture) {
 				t.Errorf("%s: dispute again until %v, before the close %v", c.name, after, before)
 			}
 		}
+	})
+	t.Run("7 more days after a lost dispute whose hold held all goods", func(t *testing.T) {
+		for _, c := range []struct {
+			name      string
+			held      int64
+			end       store.HoldEnd
+			confirmed bool
+			again     bool
+		}{
+			{"ruled for the seller", total, store.HoldRuledForSeller, true, true},
+			{"dispute rejected", total, store.HoldDisputeRejected, true, true},
+			{"never confirmed", total, store.HoldRuledForSeller, false, true},
+			{"a part", total / 2, store.HoldRuledForSeller, true, false},
+		} {
+			o := newReturnOrder(ctx, t, f, total)
+			other := rejectedReturn(ctx, t, f, o, total/2)
+			held := rejectedReturn(ctx, t, f, o, c.held)
+			before := get(t, other.ID).DisputeAgainUntil
+			own := get(t, held.ID).DisputeAgainUntil
+			id := uid("d")
+			must(t, hold(held, id, time.Now()))
+			if c.confirmed {
+				must(t, confirm(held, id))
+			}
+			time.Sleep(20 * time.Millisecond)
+			must(t, rule(held, id, c.end))
+			after := get(t, other.ID).DisputeAgainUntil
+			again := after != nil && (before == nil || after.After(*before))
+			if again != c.again {
+				t.Errorf("%s: dispute again until %v, before the ruling %v", c.name, after, before)
+			}
+			if got := get(t, held.ID).DisputeAgainUntil; (got == nil) != (own == nil) || got != nil && !got.Equal(*own) {
+				t.Errorf("%s: the lost return has %v, before %v", c.name, got, own)
+			}
+		}
+	})
+
+	t.Run("two lost disputes do not prolong each other", func(t *testing.T) {
+		o := newReturnOrder(ctx, t, f, total)
+		first := rejectedReturn(ctx, t, f, o, total)
+		second := rejectedReturn(ctx, t, f, o, total)
+		lose := func(ret store.OrderReturn) {
+			id := uid("d")
+			must(t, hold(ret, id, time.Now()))
+			must(t, confirm(ret, id))
+			time.Sleep(20 * time.Millisecond)
+			must(t, rule(ret, id, store.HoldRuledForSeller))
+		}
+		lose(first)
+		before := get(t, first.ID).DisputeAgainUntil
+		lose(second)
+		after := get(t, first.ID).DisputeAgainUntil
+		if (after == nil) != (before == nil) || after != nil && !after.Equal(*before) {
+			t.Fatalf("the first return moved from %v to %v", before, after)
+		}
+		wantRefused(t, hold(first, uid("d"), time.Now()), store.ErrDisputeNotAllowed)
+		wantRefused(t, hold(second, uid("d"), time.Now()), store.ErrDisputeNotAllowed)
 	})
 }
 

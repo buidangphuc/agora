@@ -461,6 +461,48 @@ func TestALostDisputeIsNotRepeated(t *testing.T) {
 	}
 }
 
+func TestALostDisputeThatHeldAllGoodsGivesSevenMoreDays(t *testing.T) {
+	r := newHoldRig(t)
+	for _, end := range []store.HoldEnd{store.HoldRuledForSeller, store.HoldDisputeRejected} {
+		o := r.completed(plainOrder(500000))
+		lost := r.refusedClaim(o, 500000)
+		other := r.refusedClaim(o, 500000)
+		r.windowOver(o)
+		daysPass(t, r.pool, o.ID, 6)
+		id, _ := r.mustHold(lost)
+		r.announce(lost, id, 1)
+		daysPass(t, r.pool, o.ID, 10)
+		if r.offered(other, time.Now()) {
+			t.Errorf("%s: DISPUTE is offered while the other dispute holds all goods", end)
+		}
+		r.ruled(lost, id, end, 0)
+		early, late := time.Now().Add(7*day-time.Hour), time.Now().Add(7*day+time.Hour)
+		if !r.offered(other, early) || r.offered(other, late) {
+			t.Errorf("%s: DISPUTE offered before the new end = %v, after = %v", end, r.offered(other, early), r.offered(other, late))
+		}
+		if n := r.released(o.ID, early); n != 0 {
+			t.Fatalf("%s: released before the new end", end)
+		}
+		if n := r.released(o.ID, late); n != 1 {
+			t.Fatalf("%s: releases after the new end = %d", end, n)
+		}
+	}
+}
+
+func TestALostDisputeNeverShortensALongerTime(t *testing.T) {
+	r := newHoldRig(t)
+	o := r.completed(plainOrder(500000))
+	lost := r.refusedClaim(o, 500000)
+	other := r.refusedClaim(o, 500000)
+	mustExec(t, r.pool, `UPDATE order_returns SET dispute_again_until = now() + interval '30 days' WHERE id = $1`, other.ID)
+	before := r.stored(other.ID).DisputeAgainUntil
+	id, _ := r.mustHold(lost)
+	r.ruled(lost, id, store.HoldRuledForSeller, 0)
+	if after := r.stored(other.ID).DisputeAgainUntil; after == nil || !after.Equal(*before) {
+		t.Errorf("dispute again until %v, before the ruling %v", after, before)
+	}
+}
+
 func TestALaterReportCanBeDisputedAgain(t *testing.T) {
 	r := newHoldRig(t)
 	o := r.codCompleted()
