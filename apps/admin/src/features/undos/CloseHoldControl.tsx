@@ -61,6 +61,7 @@ export function CloseHoldControl({
     if (!res.ok) {
       setError(res.error);
       toast.error(res.error);
+      again();
       return;
     }
     setOpen(false);
@@ -155,7 +156,7 @@ export function CloseHoldControl({
                 {fieldError}
               </p>
             ) : null}
-            {error ? <Alert type="error" description={error} /> : null}
+            {free && error ? <Alert type="error" description={error} /> : null}
           </div>
         </Modal>
       ) : null}

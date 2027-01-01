@@ -47,7 +47,8 @@ The admin app SHALL offer `/admin/undos` "Việc cần xử lý" with `return.vi
 - **WHEN** a member opens "Đóng khoản giữ" while the order has an open dispute of this return, then while it has only a closed one and an open one of another return, and then while `ListOrderDisputes` fails
 - **THEN** the first shows the link to that dispute and no "Xác nhận", the second asks for the note, and the third says "Chưa kiểm tra được khiếu nại. Hãy thử lại." with "Thử lại" and no "Xác nhận"
 - **AND** the action makes no call of `CloseDisputeHold` when a dispute was stored, or the read fails, after the dialog was opened
-- **VERIFIED BY**: `apps/admin/src/features/undos/UndoWorkView.test.tsx` `looks for a dispute before a hold is closed`, `apps/admin/src/features/undos/actions.test.ts` `closes no hold that has a dispute`, `apps/admin/src/lib/gateway/disputes.test.ts` `listOrderDisputes never reads a failure as no dispute`
+- **AND** after that refusal the dialog reads the disputes again and shows the link or the failed read, without "Xác nhận"
+- **VERIFIED BY**: `apps/admin/src/features/undos/UndoWorkView.test.tsx` `looks for a dispute before a hold is closed`, `apps/admin/src/features/undos/UndoWorkView.test.tsx` `reads the dispute again after a refused close`, `apps/admin/src/features/undos/actions.test.ts` `closes no hold that has a dispute`, `apps/admin/src/lib/gateway/disputes.test.ts` `listOrderDisputes never reads a failure as no dispute`
 
 #### Scenario: Undo work: A hold without a dispute is closed with a note
 

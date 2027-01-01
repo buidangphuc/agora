@@ -4578,6 +4578,7 @@ features:
     tests:
       unit:
         - "apps/admin/src/features/undos/UndoWorkView.test.tsx::looks for a dispute before a hold is closed"
+        - "apps/admin/src/features/undos/UndoWorkView.test.tsx::reads the dispute again after a refused close"
         - "apps/admin/src/features/undos/actions.test.ts::closes no hold that has a dispute"
         - "apps/admin/src/lib/gateway/disputes.test.ts::listOrderDisputes never reads a failure as no dispute"
     notes: "VERIFIED BY the tests above; no e2e scenario of its own."
