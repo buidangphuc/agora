@@ -1,0 +1,16 @@
+{
+  "envelope": {
+    "eventId": "payout-changed:payout-3:2",
+    "type": "platform.payment.v1.PayoutChanged",
+    "occurredAt": "2026-12-01T09:30:00Z"
+  },
+  "payload": {
+    "payoutId": "payout-3",
+    "sellerId": "seller-1",
+    "amount": "250000",
+    "status": "PAYOUT_STATUS_REJECTED",
+    "rejectReason": "PAYOUT_REJECT_REASON_NOT_COVERED",
+    "version": 2,
+    "changedAt": "2026-12-01T09:30:00Z"
+  }
+}

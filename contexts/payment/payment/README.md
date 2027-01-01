@@ -112,6 +112,31 @@ deferred trigger refuses a commit that leaves a batch with another sum. `payment
 (`NOT VALID`, so older rows stay). `0009_claim_indexes` puts the state first in the indexes of the receipt and transfer claims.
 `internal/store/fake/books.go` is the same ledger in memory.
 
+| Account | Stands for |
+|---|---|
+| `seller` | the wallet of one seller, the only account with an owner; its sum is the balance |
+| `buyer_money` | what buyers paid and what goes back to them |
+| `bank` | money that leaves for a bank account or arrives from one |
+| `commission` | what Agora keeps of a sale |
+| `xu_cost` | xu that Agora pays a seller for |
+| `voucher_cost` | platform vouchers that Agora pays a seller for |
+| `fee` | plan fees |
+| `compensation` | what Agora pays a seller back for an undo |
+| `adjustment` | corrections, write-offs, and payouts that came back to an erased owner |
+
+| Key of the batch | Kind | Accounts | Wallet lines |
+|---|---|---|---|
+| `sale:<order_id>` | `sale`, `cod_sale` | `seller`, `buyer_money`, `commission`, `xu_cost`, `voucher_cost` | `ORDER_SETTLEMENT` and `COMMISSION`; a cash sale `COD_PLATFORM_SHARE` |
+| `undo:<undo_id>` | `undo`, `cod_undo` | the same | `REFUND_DEDUCTION`, `XU_CLAWBACK`, `PLATFORM_VOUCHER_CLAWBACK`, `COMMISSION_REVERSAL`; a cash undo `COD_SHARE_REVERSAL` |
+| `<undo_id>:compensation`, `…-cash`, `…-back` | `compensation`, `compensation_cash`, `compensation_back` | `seller`, `compensation` | `COMPENSATION` |
+| `payout:<payout_id>` | `payout` | `seller`, `bank` | `PAYOUT` |
+| `payout:<payout_id>:back` | `payout_back` | `seller`, `bank` | `PAYOUT` |
+| `payout:<payout_id>:back` | `payout_unclaimed` (the owner is erased) | `adjustment`, `bank` | none |
+| `fee:subscription:<reference_id>` | `fee` | `seller`, `fee` | `SUBSCRIPTION_FEE` |
+| `adjustment:<id>` | `adjustment` | `seller`, `adjustment` | `ADJUSTMENT` |
+| `adjustment:<id>` | `repayment` | `seller`, `bank` | `DEBT_REPAID` |
+| `adjustment:<id>` | `write_off` | `seller`, `adjustment` | `DEBT_WRITTEN_OFF` |
+
 ### Seller settlement credit (`internal/settlement`)
 
 - `order` writes `OrderPaidEvent` once, in the same transaction as the only `Pending -> Paid`
@@ -239,7 +264,7 @@ refusal names neither an amount nor a date. Release order: `payment` before `ord
 ## Data
 
 PostgreSQL database `payment_db` (compose: shared `postgres:5432`, role `payment_app`, which reads and writes rows only).
-The migrations `0001_init` to `0010_old_books` in `contexts/payment/migrations/payment` (golang-migrate) create the schema. Compose applies it
+The migrations `0001_init` to `0012_seller_money` in `contexts/payment/migrations/payment` (golang-migrate) create the schema. Compose applies it
 with the one-shot `payment-migrate` job (the image `agora-payment-migrations`), which the service depends on.
 The service never migrates at startup.
 
@@ -249,6 +274,9 @@ The service never migrates at startup.
 | `cod_sales` | every completed cash-on-delivery order with its cash, xu and voucher part | settlement consumer, `ListPayouts` |
 | `payout_requests` | bank details, status, `idempotency_key`, `resolution_reason`, `resolved_by`, `resolved_at`. Unique `(seller_id, idempotency_key)`; index `(status, created_at, id)` | `RequestPayout`, `ResolvePayout`, `ListPayouts`, `ListPayoutHistory` |
 | `released_orders` | orders that can no longer be returned: order id, seller id, time | settlement consumer, hold-back |
+| `seller_debts` | one row per time a wallet was below 0: cause, peak, opened and closed; at most one open per seller | filled by `0012`; `AfterEntries` writes it once the payout states and the wallet corrections call it, no code does yet |
+| `erased_accounts` | ids of erased accounts, which are told nothing | events of the seller's money |
+| `wallet_adjustments`, `wallet_adjustment_items`, `reconciliation_amounts` | corrections of a wallet, the items they settle and the amounts of an item | created by `0012`, not used yet |
 | `payment_account_status` | account status and the time of its change, per user | account-status consumer, `RequestPayout`, `ResolvePayout`, `ListPayouts` |
 | `payment_outbox_events` | outbox rows in the SDK shape (`seq`, `topic`, `traceparent`) | settle + relayer |
 | `payment_attempts`, `payment_attempt_items` | one try to pay and the payments it covers; `next_check_at` is NULL once the provider is not asked any more | `StartPayment`, `GetPaymentAttempt`, sweep |

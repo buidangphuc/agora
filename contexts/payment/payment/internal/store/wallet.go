@@ -53,6 +53,15 @@ type PayoutRequest struct {
 	ResolutionReason string
 	ResolvedBy       string
 	ResolvedAt       time.Time
+	TransferCode     string
+	Failure          paymentv1.PayoutFailure
+	RejectReason     paymentv1.PayoutRejectReason
+	ApprovedBy       string
+	ApprovedAt       time.Time
+	PaidAt           time.Time
+	Unclaimed        bool
+	Version          int32
+	UpdatedAt        time.Time
 }
 
 type PayoutResolution struct {
@@ -79,26 +88,37 @@ type WalletRepository interface {
 // ── Postgres Implementation ──────────────────────────────────────────
 
 type PostgresWalletRepository struct {
-	pool *pgxpool.Pool
+	pool  *pgxpool.Pool
+	money *SellerMoney
 }
 
-func NewPostgresWalletRepository(pool *pgxpool.Pool) *PostgresWalletRepository {
-	return &PostgresWalletRepository{pool: pool}
+func NewPostgresWalletRepository(pool *pgxpool.Pool, money *SellerMoney) *PostgresWalletRepository {
+	return &PostgresWalletRepository{pool: pool, money: money}
 }
 
-const payoutColumns = `id, seller_id, amount, bank_code, account_number, account_name, status, created_at, COALESCE(idempotency_key, ''), COALESCE(resolution_reason, ''), COALESCE(resolved_by, ''), resolved_at`
+const payoutColumns = `id, seller_id, amount, bank_code, account_number, account_name, status, created_at, COALESCE(idempotency_key, ''), COALESCE(resolution_reason, ''), COALESCE(resolved_by, ''), resolved_at,
+	transfer_code, failure, reject_reason, approved_by, approved_at, paid_at, unclaimed, version, updated_at`
 
 func scanPayout(row pgx.Row, p *PayoutRequest) error {
 	var statusInt int32
-	var resolvedAt *time.Time
-	if err := row.Scan(&p.ID, &p.SellerID, &p.Amount, &p.BankCode, &p.AccountNumber, &p.AccountName, &statusInt, &p.CreatedAt, &p.IdempotencyKey, &p.ResolutionReason, &p.ResolvedBy, &resolvedAt); err != nil {
+	var failure, rejectReason string
+	var resolvedAt, approvedAt, paidAt *time.Time
+	if err := row.Scan(&p.ID, &p.SellerID, &p.Amount, &p.BankCode, &p.AccountNumber, &p.AccountName, &statusInt, &p.CreatedAt, &p.IdempotencyKey, &p.ResolutionReason, &p.ResolvedBy, &resolvedAt,
+		&p.TransferCode, &failure, &rejectReason, &p.ApprovedBy, &approvedAt, &paidAt, &p.Unclaimed, &p.Version, &p.UpdatedAt); err != nil {
 		return err
 	}
 	p.Status = PayoutStatus(statusInt)
-	if resolvedAt != nil {
-		p.ResolvedAt = *resolvedAt
-	}
+	p.Failure = parseWord[paymentv1.PayoutFailure](failure)
+	p.RejectReason = parseWord[paymentv1.PayoutRejectReason](rejectReason)
+	p.ResolvedAt, p.ApprovedAt, p.PaidAt = timeOrZero(resolvedAt), timeOrZero(approvedAt), timeOrZero(paidAt)
 	return nil
+}
+
+func timeOrZero(t *time.Time) time.Time {
+	if t == nil {
+		return time.Time{}
+	}
+	return *t
 }
 
 func (r *PostgresWalletRepository) GetPayoutRequest(ctx context.Context, id string) (PayoutRequest, error) {

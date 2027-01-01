@@ -36,6 +36,21 @@ func (s *Service) GetSellerWallet(ctx context.Context, sellerID string) (store.S
 	}, nil
 }
 
+var (
+	ErrPayoutNotFound          = store.ErrPayoutNotFound
+	ErrUnknownBank             = errors.New("bank_code is not a supported bank")
+	ErrInvalidPayoutKey        = errors.New("idempotency_key is required: 1-64 characters of [A-Za-z0-9._:-]")
+	ErrPayoutNotResolvable     = store.ErrPayoutNotResolvable
+	ErrInvalidPayoutOutcome    = store.ErrInvalidPayoutOutcome
+	ErrResolutionReasonTooLong = errors.New("reason must be at most 200 characters")
+	ErrPayoutKeyConflict       = store.ErrPayoutKeyConflict
+	ErrPayoutEntryMissing      = store.ErrPayoutEntryMissing
+	ErrSellerBalanceShort      = store.ErrSellerBalanceShort
+	ErrSellerBanned            = store.ErrSellerBanned
+	// ErrFundsOnHold: the payout is within the balance but its orders can still be returned.
+	ErrFundsOnHold = store.ErrFundsOnHold
+)
+
 const maxResolutionReason = 200
 
 func ValidPayoutKey(key string) bool { return ValidRefundID(key) }

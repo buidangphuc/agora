@@ -21,15 +21,15 @@ Stands on `main` at `0b4efec27`. First of the step: every other change of `desig
 
 ## 3. Base of `payment`
 
-- [ ] 3.1 Red: new kinds, account and keys in `books/books_test.go`; rows that cannot be in `store/schema_pg_test.go` `TestTheTablesOfTheSellersMoneyRefuseRowsThatCannotBe`; the words of `ReconciliationRule` against `Rules` of the comparison in `reconcile/rules_contract_test.go` `TestEveryRuleOfTheContractExists`, which is red while the enum is missing (unit, integration)
-- [ ] 3.2 Migration `0012_seller_money` up and down; the constants and builders of `books`
-- [ ] 3.3 Red then green: lines and statuses in `store/ledger_lines_test.go` (`TestTheLinesAddUpToTheBalance` with every kind, `TestEveryPayoutStatusHasALineStatus`); `batch_id`, `order_id` and `batch_amount` of a line in both stores and on the wire (integration)
-- [ ] 3.4 Red then green: `store/seller_debt_test.go` with the table of the design for `NextDebt`, `store/seller_debt_pg_test.go` for `AfterEntries` and `OpenDebtRow` on both stores: a debt that nobody noted with a sale, a payout that comes back, a correction and a repayment; a writer that waited; the late credit as the only second teller of a release (unit, integration)
-- [ ] 3.5 Red then green: `events/seller_money.go` with ten golden files in `contexts/payment/payment/internal/events/testdata`, which the golden test of `notices-of-seller-money` reads (`TestTheEventsOfTheSellersMoneyMatchTheGoldenFiles`), `store/seller_money.go` and `TestAnErasedReaderGetsNoEvent` (contract, integration)
-- [ ] 3.6 The columns of `0012` in `PayoutRequest`, `payoutColumns` and `scanPayout`; the constructors take `*SellerMoney`; `app.go` and the test helpers follow; the in-memory stores record the events in `store/fake/seller_money.go`, whose `save` restores debts and events (`TestTheTwinForgetsAFailedRun`)
-- [ ] 3.7 In one commit without another change: `ReleaseOrder` of the in-memory ledger moves to `store/fake/released_order.go`, the payout calls of `rpc/payment.go` to `rpc/payout.go`, the payout rules of `errorRules` to `rpc/payout_errors.go`, the payout errors of `payment/service.go` to `payment/payout.go`; `make check UNIT=payment` green
-- [ ] 3.8 Red then green, after the move: the release of the in-memory ledger keeps seller and time in `store/fake/books.go`, and the first release wins (`TestTheTwinKeepsTheFirstRelease`); `Release` of the test helpers takes both
-- [ ] 3.9 Check of this package: `make check UNIT=payment`
+- [x] 3.1 Red: new kinds, account and keys in `books/books_test.go`; rows that cannot be in `store/schema_pg_test.go` `TestTheTablesOfTheSellersMoneyRefuseRowsThatCannotBe`; the words of `ReconciliationRule` against `Rules` of the comparison in `reconcile/rules_contract_test.go` `TestEveryRuleOfTheContractExists`, which is red while the enum is missing (unit, integration)
+- [x] 3.2 Migration `0012_seller_money` up and down; the constants and builders of `books`
+- [x] 3.3 Red then green: lines and statuses in `store/ledger_lines_test.go` (`TestTheLinesAddUpToTheBalance` with every kind, `TestEveryPayoutStatusHasALineStatus`); `batch_id`, `order_id` and `batch_amount` of a line in both stores and on the wire (integration)
+- [x] 3.4 Red then green: `store/seller_debt_test.go` with the table of the design for `NextDebt`, `store/seller_debt_pg_test.go` for `AfterEntries` and `OpenDebtRow` on both stores: a debt that nobody noted with a sale, a payout that comes back, a correction and a repayment; a writer that waited; the late credit as the only second teller of a release (unit, integration)
+- [x] 3.5 Red then green: `events/seller_money.go` with ten golden files in `contexts/payment/payment/internal/events/testdata`, which the golden test of `notices-of-seller-money` reads (`TestTheEventsOfTheSellersMoneyMatchTheGoldenFiles`), `store/seller_money.go` and `TestAnErasedReaderGetsNoEvent` (contract, integration)
+- [x] 3.6 The columns of `0012` in `PayoutRequest`, `payoutColumns` and `scanPayout`; the constructors take `*SellerMoney`; `app.go` and the test helpers follow; the in-memory stores record the events in `store/fake/seller_money.go`, whose `save` restores debts and events (`TestTheTwinForgetsAFailedRun`)
+- [x] 3.7 In one commit without another change: `ReleaseOrder` of the in-memory ledger moves to `store/fake/released_order.go`, the payout calls of `rpc/payment.go` to `rpc/payout.go`, the payout rules of `errorRules` to `rpc/payout_errors.go`, the payout errors of `payment/service.go` to `payment/payout.go`; `make check UNIT=payment` green
+- [x] 3.8 Red then green, after the move: the release of the in-memory ledger keeps seller and time in `store/fake/books.go`, and the first release wins (`TestTheTwinKeepsTheFirstRelease`); `Release` of the test helpers takes both
+- [x] 3.9 Check of this package: `make check UNIT=payment`
 
 ## 4. Proof and docs
 

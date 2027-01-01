@@ -2,7 +2,9 @@ package rpc_test
 
 import (
 	"context"
+	"fmt"
 	"maps"
+	"slices"
 	"strings"
 	"testing"
 
@@ -151,6 +153,10 @@ func TestEveryLineOfTheLedgerHasItsContractValue(t *testing.T) {
 		of(books.PayoutBatch("p", "s", 5), true),
 		of(books.PayoutBackBatch("p", "s", 5), true),
 		of(books.FeeBatch("s", "f", 5), true),
+		of(books.PayoutUnclaimedBatch("q", "s", 5), true),
+		of(books.CorrectionBatch(books.KindAdjustment, "a", "s", "o-s", -5), true),
+		of(books.CorrectionBatch(books.KindRepayment, "b", "s", "", 5), true),
+		of(books.CorrectionBatch(books.KindWriteOff, "c", "s", "", 5), true),
 	} {
 		book(t, ledger, w.b, w.ok)
 	}
@@ -166,8 +172,8 @@ func TestEveryLineOfTheLedgerHasItsContractValue(t *testing.T) {
 		}
 		types[e.GetEntryType()] = true
 	}
-	if len(types) != 11 {
-		t.Errorf("%d types listed, want 11: %v", len(types), types)
+	if len(types) != 14 {
+		t.Errorf("%d types listed, want 14: %v", len(types), types)
 	}
 }
 
@@ -197,6 +203,31 @@ func TestTheLinesOfAnOrder(t *testing.T) {
 		"return:r1 PLATFORM_VOUCHER_CLAWBACK": -10377, "return:r1 COMMISSION_REVERSAL": 4638,
 	}
 	if !maps.Equal(got, want) || len(res.GetEntries()) != len(want) {
+		t.Errorf("lines = %v, want %v", got, want)
+	}
+}
+
+func TestALineNamesItsBatchAndItsOrder(t *testing.T) {
+	h, ledger := setupLedgerHandler(t)
+	sale, ok := books.Sale{OrderID: "o1", SellerID: "s", Money: 500000, Commission: 25000, RateBps: 500}.Batch()
+	book(t, ledger, sale, ok)
+	book(t, ledger, books.PayoutBatch("p", "s", 200000), true)
+	book(t, ledger, books.CorrectionBatch(books.KindAdjustment, "a", "s", "o1", -1000), true)
+	res, err := h.ListLedgerEntries(userCtx("s"), &paymentv1.ListLedgerEntriesRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, e := range res.GetEntries() {
+		got = append(got, fmt.Sprintf("%s %s %d %q", e.GetBatchId(),
+			strings.TrimPrefix(e.GetEntryType().String(), "WALLET_TRANSACTION_TYPE_"), e.GetBatchAmount(), e.GetOrderId()))
+	}
+	slices.Sort(got)
+	want := []string{
+		`adjustment:a ADJUSTMENT -1000 "o1"`, `payout:p PAYOUT -200000 ""`,
+		`sale:o1 COMMISSION 475000 "o1"`, `sale:o1 ORDER_SETTLEMENT 475000 "o1"`,
+	}
+	if !slices.Equal(got, want) {
 		t.Errorf("lines = %v, want %v", got, want)
 	}
 }

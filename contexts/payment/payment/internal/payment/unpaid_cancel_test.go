@@ -343,10 +343,10 @@ func TestSettleAndCancelRaceConverges(t *testing.T) {
 		oc.orders[id] = &orderv1.Order{Id: id, Status: orderv1.OrderStatus_ORDER_STATUS_PENDING}
 	}
 	ledger := storetest.PostgresLedger(pool)
-	svc := newSvc(payments, store.NewPostgresWalletRepository(pool), oc,
+	svc := newSvc(payments, store.NewPostgresWalletRepository(pool, storetest.Money(pool)), oc,
 		slog.New(slog.DiscardHandler),
 		withWriter(store.NewPgTxWriter(pool, outboxStore(t, pool))),
-		withAttempts(store.NewPgAttemptStore(pool, outboxStore(t, pool), events.UndoAnswerRow)),
+		withAttempts(store.NewPgAttemptStore(pool, outboxStore(t, pool), events.UndoAnswerRow, storetest.Money(pool))),
 		withLedger(store.NewPostgresLedgerRepository(pool)),
 		withSettlement(ledger))
 	settleAndCancelRace(t, svc, ledger, func(id, orderID string) store.PaymentTransaction {

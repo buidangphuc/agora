@@ -65,7 +65,7 @@ func TestTheBooksInMemoryFollowTheRulesOfTheStore(t *testing.T) {
 	if got := ids(memory.ofOrder("o")); !slices.Equal(got, []string{"sale:o"}) {
 		t.Errorf("of the order = %v", got)
 	}
-	if memory.released["o"] {
+	if _, ok := memory.released["o"]; ok {
 		t.Error("a new order is released")
 	}
 	var balance int64

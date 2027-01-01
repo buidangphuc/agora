@@ -14,11 +14,16 @@ type memoryBooks struct {
 	batches  map[string]books.Batch
 	order    []string
 	at       map[string]time.Time
-	released map[string]bool
+	released map[string]release
+}
+
+type release struct {
+	SellerID string
+	At       time.Time
 }
 
 func newMemoryBooks() *memoryBooks {
-	return &memoryBooks{batches: map[string]books.Batch{}, released: map[string]bool{}, at: map[string]time.Time{}}
+	return &memoryBooks{batches: map[string]books.Batch{}, released: map[string]release{}, at: map[string]time.Time{}}
 }
 
 func (m *memoryBooks) write(b books.Batch) (created bool, err error) {
@@ -66,10 +71,12 @@ func (r *InMemoryLedgerRepository) Book(b books.Batch) (created bool, err error)
 }
 
 // Release ends the hold of an order.
-func (r *InMemoryLedgerRepository) Release(orderID string) {
+func (r *InMemoryLedgerRepository) Release(orderID, sellerID string, at time.Time) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	r.books.released[orderID] = true
+	if _, ok := r.books.released[orderID]; !ok {
+		r.books.released[orderID] = release{SellerID: sellerID, At: at}
+	}
 }
 
 // BookReleased books a sale of amount of an order whose returns are closed. Test seeding only.
@@ -79,6 +86,6 @@ func (r *InMemoryLedgerRepository) BookReleased(sellerID string, amount int64) e
 	if _, err := r.Book(sale); err != nil {
 		return err
 	}
-	r.Release(orderID)
+	r.Release(orderID, sellerID, time.Now())
 	return nil
 }

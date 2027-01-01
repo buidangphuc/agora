@@ -8,11 +8,12 @@ import (
 	"time"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 )
 
 func TestListPayoutsByStatusPagesOldestFirst(t *testing.T) {
 	pool := payoutPool(t)
-	repo := store.NewPostgresWalletRepository(pool)
+	repo := store.NewPostgresWalletRepository(pool, storetest.Money(pool))
 	base := time.Now().Add(-time.Hour).Truncate(time.Microsecond)
 	offsets := map[string]time.Duration{"a": 3, "b": 1, "c": 1, "d": 2, "e": 4}
 	for name, minutes := range offsets {

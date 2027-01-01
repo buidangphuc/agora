@@ -18,19 +18,9 @@ var (
 	ErrPaymentMethodDisabled   = errors.New("the payment method of the order is not served")
 	ErrNotOrderBuyer           = errors.New("caller is not the buyer of this order")
 	ErrTransactionNotFound     = store.ErrTransactionNotFound
-	ErrPayoutNotFound          = store.ErrPayoutNotFound
 	ErrInsufficientBalance     = store.ErrInsufficientBalance
 	ErrInvalidAmount           = store.ErrInvalidAmount
-	ErrUnknownBank             = errors.New("bank_code is not a supported bank")
-	ErrInvalidPayoutKey        = errors.New("idempotency_key is required: 1-64 characters of [A-Za-z0-9._:-]")
-	ErrPayoutNotResolvable     = store.ErrPayoutNotResolvable
-	ErrInvalidPayoutOutcome    = store.ErrInvalidPayoutOutcome
-	ErrResolutionReasonTooLong = errors.New("reason must be at most 200 characters")
 	ErrFeeReferenceConflict    = store.ErrFeeReferenceConflict
-	ErrPayoutKeyConflict       = store.ErrPayoutKeyConflict
-	ErrPayoutEntryMissing      = store.ErrPayoutEntryMissing
-	ErrSellerBalanceShort      = store.ErrSellerBalanceShort
-	ErrSellerBanned            = store.ErrSellerBanned
 	// ErrPaymentRefunded: a (partially) refunded payment can never be paid again;
 	// re-settling it would reopen it to further refunds of money already returned.
 	ErrPaymentRefunded = errors.New("payment has been refunded; it cannot be paid again")
@@ -38,8 +28,6 @@ var (
 	ErrPaymentCancelled = errors.New("payment cancelled")
 	// ErrNotSettled: the order has no PAID/REFUNDED payment to credit or refund.
 	ErrNotSettled = store.ErrNotSettled
-	// ErrFundsOnHold: the payout is within the balance but its orders can still be returned.
-	ErrFundsOnHold = store.ErrFundsOnHold
 	// ErrSettlementNotConfigured: no SettlementLedger was wired.
 	ErrSettlementNotConfigured = errors.New("settlement ledger not configured")
 )

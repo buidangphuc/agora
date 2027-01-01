@@ -62,8 +62,8 @@ func (r *PostgresWalletRepository) RequestPayoutTx(ctx context.Context, p Payout
 	}
 	p.Status = PayoutStatusPending
 	const ins = `INSERT INTO payout_requests (id, seller_id, amount, bank_code, account_number, account_name, status, created_at, idempotency_key)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, clock_timestamp(), $8) RETURNING created_at`
-	if err := tx.QueryRow(ctx, ins, p.ID, p.SellerID, p.Amount, p.BankCode, p.AccountNumber, p.AccountName, int32(p.Status), p.IdempotencyKey).Scan(&p.CreatedAt); err != nil {
+		VALUES ($1, $2, $3, $4, $5, $6, $7, clock_timestamp(), $8) RETURNING created_at, version, updated_at`
+	if err := tx.QueryRow(ctx, ins, p.ID, p.SellerID, p.Amount, p.BankCode, p.AccountNumber, p.AccountName, int32(p.Status), p.IdempotencyKey).Scan(&p.CreatedAt, &p.Version, &p.UpdatedAt); err != nil {
 		return PayoutRequest{}, fmt.Errorf("insert payout request: %w", err)
 	}
 	if _, err := books.Write(ctx, tx, books.PayoutBatch(p.ID, p.SellerID, p.Amount)); err != nil {
