@@ -49,6 +49,8 @@ export const PAGES: readonly AdminPage[] = [
   page("Tài chính", "/admin/payouts", "Yêu cầu rút tiền", ["payout.view"]),
   page("Tài chính", "/admin/payments", "Tra cứu thanh toán", ["payment.view"]),
   page("Tài chính", "/admin/wallets", "Ví người bán", ["wallet.view"]),
+  page("Tài chính", "/admin/debts", "Nợ của người bán", ["wallet.view"]),
+  page("Tài chính", "/admin/adjustments", "Điều chỉnh ví", ["wallet.adjust"]),
   page("Tài chính", "/admin/xu", "Xu của người mua", ["xu.view"]),
   page("Xác minh người bán", "/admin/kyc", "Hồ sơ xác minh", ["kyc.view"]),
   page("Người dùng", "/admin/users", "Người dùng", ["user.view"]),

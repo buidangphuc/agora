@@ -9,6 +9,7 @@ import { Radio } from "@fe-platform/ui/adapters/Radio";
 
 import { GoodwillRefundForm } from "@/features/finance/GoodwillRefundForm";
 import { PaymentView } from "@/features/finance/PaymentView";
+import { StatementView } from "@/features/finance/StatementView";
 import {
   PAYMENTS_PATH,
   parsePaymentParams,
@@ -19,7 +20,7 @@ import {
   OrderForbidden,
   OrderUnavailable,
 } from "@/features/orders/OrderRefusal";
-import { getPayment, getSettlement } from "@/lib/gateway/payments";
+import { getOrderStatement, getPayment } from "@/lib/gateway/payments";
 import { requirePermission } from "@/lib/gateway/permission";
 import { getToken } from "@/lib/gateway/session";
 import { quoteUndo } from "@/lib/gateway/undos";
@@ -49,16 +50,24 @@ export default async function PaymentsPage({
     redirect(id ? paymentsHref(field, id) : PAYMENTS_PATH);
     return null;
   }
-  const found = id ? await getPayment(field, id) : null;
+  const [found, byOrder] = await Promise.all([
+    id ? getPayment(field, id) : null,
+    id && field === "order" ? getOrderStatement(id) : null,
+  ]);
   if (found?.status === "unauthenticated") {
     redirectGuestToLogin(PAYMENTS_PATH, sp);
     return null;
   }
   if (found?.status === "forbidden") return <OrderForbidden />;
-  const settlement =
-    found?.status === "ok" && principal.scopes.includes("wallet.view")
-      ? await getSettlement(found.payment.orderId)
-      : null;
+  const statement =
+    field === "payment" && found?.status === "ok"
+      ? await getOrderStatement(found.payment.orderId)
+      : byOrder;
+  if (statement?.status === "unauthenticated") {
+    redirectGuestToLogin(PAYMENTS_PATH, sp);
+    return null;
+  }
+  const noPayment = found?.status === "not_found" && statement?.status === "ok";
   const offer = goodwillOf(
     found?.status === "ok" && principal.scopes.includes("payment.refund")
       ? await quoteUndo({
@@ -103,8 +112,11 @@ export default async function PaymentsPage({
           <Input label="Mã" name="id" defaultValue={id} />
           <Button type="submit">Tra cứu</Button>
         </form>
-        {found?.status === "not_found" ? (
+        {found?.status === "not_found" && !noPayment ? (
           <Alert type="error" description="Không tìm thấy thanh toán." />
+        ) : null}
+        {noPayment ? (
+          <p className="text-sm">Đơn này không có thanh toán qua Agora.</p>
         ) : null}
         {found?.status === "unavailable" ? (
           <OrderUnavailable description="Không tải được thanh toán. Vui lòng thử lại sau." />
@@ -112,7 +124,6 @@ export default async function PaymentsPage({
         {found?.status === "ok" ? (
           <PaymentView
             payment={found.payment}
-            settlement={settlement}
             linkBuyer={principal.scopes.includes("user.view")}
             refund={
               offer === "form" && principal.scopes.includes("order.view")
@@ -120,6 +131,18 @@ export default async function PaymentsPage({
                 : offer
             }
           />
+        ) : null}
+        {statement &&
+        !(found?.status === "not_found" && statement.status === "not_found") ? (
+          <>
+            <h2 className="text-lg font-semibold text-text-primary">
+              Quyết toán đơn hàng
+            </h2>
+            <StatementView
+              result={statement}
+              linkSellers={principal.scopes.includes("wallet.view")}
+            />
+          </>
         ) : null}
       </div>
     </GoodwillRefundForm>

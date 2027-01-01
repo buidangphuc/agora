@@ -1,205 +1,188 @@
 "use client";
 
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useId, useState } from "react";
 
-import { formatPrice } from "@/components/ui/format";
 import type { PayoutRow } from "@/lib/gateway/payouts";
-import { payoutBankName } from "@fe-platform/contract/views/payout-banks";
+import { PayoutFailure } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { useAsyncAction } from "@fe-platform/ui";
-import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
-import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
-import { Modal } from "@fe-platform/ui/adapters/Modal";
+import { Link } from "@fe-platform/ui/adapters/Link";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 
-import { REJECT_REASON_MAX, rejectReasonError } from "./domain/payoutParams";
+import { PayoutDialog, type PayoutStep } from "./PayoutDialogs";
 import {
-  type ResolvePayoutActionResult,
-  completePayoutAction,
+  type PayoutActionResult,
+  approvePayoutAction,
+  failPayoutAction,
+  payPayoutAction,
   rejectPayoutAction,
 } from "./payoutActions";
 
-type OpenDialog = "complete" | "reject" | null;
+const LOST =
+  "Chưa nhận được kết quả. Vui lòng thử lại; gửi lại không xử lý hai lần.";
 
-const fieldClass =
-  "w-full rounded-md border border-border-strong bg-surface-card px-3 py-1.5 text-sm text-text-primary";
+const STEPS: Partial<Record<PayoutRow["status"], [PayoutStep, string][]>> = {
+  PENDING: [
+    ["approve", "Duyệt"],
+    ["reject", "Từ chối"],
+  ],
+  PROCESSING: [
+    ["pay", "Đã chuyển tiền"],
+    ["fail", "Chuyển không thành công"],
+  ],
+  COMPLETED: [["returned", "Ngân hàng trả lại tiền"]],
+};
 
-export function PayoutRowControls({ payout }: { payout: PayoutRow }) {
-  const [dialog, setDialog] = useState<OpenDialog>(null);
+export function PayoutRowControls({
+  payout,
+  linkWallets,
+  onDone,
+}: {
+  payout: PayoutRow;
+  linkWallets: boolean;
+  onDone?: () => void;
+}) {
+  const [step, setStep] = useState<PayoutStep | null>(null);
   const [reason, setReason] = useState("");
-  const [fieldError, setFieldError] = useState("");
+  const [reasonError, setReasonError] = useState("");
   const [error, setError] = useState("");
-  const { isRunning: pending, run } = useAsyncAction();
+  const [stale, setStale] = useState(false);
+  const [reread, setReread] = useState(false);
+  const { isRunning: pending, error: thrown, run, reset } = useAsyncAction();
+  const router = useRouter();
   const toast = useToast();
-  const id = `payout-${payout.id}`;
+  const shortId = useId();
+  const steps = STEPS[payout.status];
+  if (!steps) return null;
+  const blocked = payout.status === "PENDING" && !payout.canApprove;
 
-  function show(next: OpenDialog) {
+  function show(next: PayoutStep) {
+    reset();
     setError("");
-    setFieldError("");
     setReason("");
-    setDialog(next);
+    setReasonError("");
+    setStale(false);
+    setReread(false);
+    setStep(next);
   }
 
   function close() {
-    if (!pending) setDialog(null);
+    if (pending) return;
+    setStep(null);
+    if (stale) {
+      setStale(false);
+      router.refresh();
+      onDone?.();
+    } else if (reread) {
+      setReread(false);
+      onDone?.();
+    }
   }
 
-  async function submit(action: () => Promise<ResolvePayoutActionResult>) {
+  async function submit(action: () => Promise<PayoutActionResult>) {
     if (pending) return;
     setError("");
     const result = await run(action);
     if (!result.ok) return;
     const res = result.value;
     if (res.ok) {
-      setDialog(null);
+      setStep(null);
       toast.success(res.message);
+      onDone?.();
     } else if (res.handled) {
-      setDialog(null);
+      setStep(null);
       toast.error(res.error);
+      onDone?.();
     } else {
       setError(res.error);
+      setStale(res.stale === true);
+      setReread(res.reread === true);
     }
   }
 
-  function reject() {
-    const invalid = rejectReasonError(reason);
-    setFieldError(invalid ?? "");
-    if (!invalid) void submit(() => rejectPayoutAction(payout.id, reason));
+  function confirm() {
+    const { id } = payout;
+    if (step === "approve") {
+      void submit(() =>
+        payout.sellerBanned
+          ? approvePayoutAction(id, true)
+          : approvePayoutAction(id),
+      );
+    } else if (step === "pay") {
+      void submit(() => payPayoutAction(id));
+    } else if (step === "returned") {
+      void submit(() => failPayoutAction(id, PayoutFailure.RETURNED_BY_BANK));
+    } else if (!reason) {
+      setReasonError("Vui lòng chọn lý do.");
+    } else if (step === "reject") {
+      void submit(() => rejectPayoutAction(id, Number(reason)));
+    } else {
+      void submit(() => failPayoutAction(id, Number(reason)));
+    }
   }
 
-  const cancel = (
-    <Button variant="outline" onClick={close} disabled={pending}>
-      Huỷ
-    </Button>
-  );
-  const alert = error ? <Alert type="error" description={error} /> : null;
+  const wallet = "ví người bán";
 
   return (
     <>
       <div className="flex gap-2">
-        <Button
-          size="sm"
-          onClick={() => show("complete")}
-          disabled={!payout.canComplete}
-          aria-describedby={payout.canComplete ? undefined : `${id}-short`}
-        >
-          Hoàn tất
-        </Button>
-        <Button size="sm" variant="outline" onClick={() => show("reject")}>
-          Từ chối
-        </Button>
-      </div>
-      {payout.canComplete ? null : (
-        <p id={`${id}-short`} className="mt-1 text-xs text-text-secondary">
-          Số dư người bán không đủ, chỉ có thể từ chối.
-        </p>
-      )}
-      <Modal
-        isOpen={dialog === "complete"}
-        onClose={close}
-        size="sm"
-        title="Hoàn tất yêu cầu rút tiền"
-        description="Chỉ xác nhận sau khi đã chuyển tiền tới tài khoản này. Thao tác không hoàn tác được."
-        footer={
-          <>
-            {cancel}
+        {steps.map(([next, label]) => {
+          const off = next === "approve" && blocked;
+          return (
             <Button
-              onClick={() =>
-                submit(() =>
-                  payout.sellerBanned
-                    ? completePayoutAction(payout.id, true)
-                    : completePayoutAction(payout.id),
-                )
+              key={next}
+              size="sm"
+              variant={
+                next === "reject" || next === "fail" ? "outline" : "primary"
               }
-              isLoading={pending}
-              disabled={pending}
+              onClick={() => show(next)}
+              disabled={off}
+              aria-describedby={off ? shortId : undefined}
             >
-              {payout.sellerBanned
-                ? "Giải ngân cho người bị khoá"
-                : "Xác nhận đã chuyển tiền"}
+              {label}
             </Button>
-          </>
-        }
-      >
-        <div className="space-y-3">
-          {payout.sellerBanned ? (
-            <Alert
-              type="warning"
-              description="Tài khoản người bán đã bị khoá. Chỉ giải ngân khi đã quyết định trả số tiền này."
-            />
-          ) : null}
-          <Descriptions
-            column={1}
-            items={[
-              {
-                key: "amount",
-                label: "Số tiền",
-                children: formatPrice(payout.amount),
-              },
-              {
-                key: "bank",
-                label: "Ngân hàng",
-                children: payoutBankName(payout.bankCode),
-              },
-              {
-                key: "number",
-                label: "Số tài khoản",
-                children: payout.accountNumber,
-              },
-              {
-                key: "name",
-                label: "Chủ tài khoản",
-                children: payout.accountName,
-              },
-            ]}
-          />
-          {alert}
-        </div>
-      </Modal>
-      <Modal
-        isOpen={dialog === "reject"}
+          );
+        })}
+      </div>
+      {blocked ? (
+        <p id={shortId} className="mt-1 text-xs text-text-secondary">
+          {payout.accountErased ? (
+            "Tài khoản nhận tiền đã bị xóa, chỉ có thể từ chối."
+          ) : (
+            <>
+              Số dư có thể rút không đủ (tiền đã hoàn hoặc đang bị giữ). Hãy xem{" "}
+              {linkWallets ? (
+                <Link
+                  href={`/admin/wallets?seller=${encodeURIComponent(payout.sellerId)}`}
+                  variant="secondary"
+                  size="xs"
+                >
+                  {wallet}
+                </Link>
+              ) : (
+                wallet
+              )}{" "}
+              trước khi từ chối.
+            </>
+          )}
+        </p>
+      ) : null}
+      <PayoutDialog
+        step={step}
+        payout={payout}
+        pending={pending}
+        stale={stale}
+        error={error || (thrown ? LOST : "")}
+        reason={reason}
+        reasonError={reasonError}
+        onReason={(next) => {
+          setReason(next);
+          setReasonError("");
+        }}
         onClose={close}
-        size="sm"
-        title="Từ chối yêu cầu rút tiền"
-        description="Số tiền được trả lại số dư của người bán. Người bán đọc được lý do này."
-        footer={
-          <>
-            {cancel}
-            <Button
-              variant="danger"
-              onClick={reject}
-              isLoading={pending}
-              disabled={pending}
-            >
-              Xác nhận từ chối
-            </Button>
-          </>
-        }
-      >
-        <div className="space-y-3">
-          <div className="flex flex-col gap-1">
-            <label htmlFor={`${id}-reason`} className="text-xs">
-              Lý do từ chối
-            </label>
-            <textarea
-              id={`${id}-reason`}
-              value={reason}
-              maxLength={REJECT_REASON_MAX}
-              required
-              aria-invalid={fieldError ? true : undefined}
-              aria-describedby={fieldError ? `${id}-error` : undefined}
-              onChange={(e) => setReason(e.target.value)}
-              className={fieldClass}
-            />
-          </div>
-          {fieldError ? (
-            <p id={`${id}-error`} className="text-sm text-danger">
-              {fieldError}
-            </p>
-          ) : null}
-          {alert}
-        </div>
-      </Modal>
+        onConfirm={confirm}
+      />
     </>
   );
 }

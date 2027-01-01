@@ -7296,9 +7296,8 @@ features:
     preconditions:
       login: admin
     acceptance:
-      - "Given a verified seller requested payouts of 100000 and 150000 in the browser"
-      - "When an admin completes the first and rejects the second with a reason"
-      - "Then the ledger, the payout history and the audit log show both outcomes and a second completion changes nothing"
+      - "When a verified seller requests payouts of 100000 and 150000 in the browser, and a member with `payout.view` and `payout.decide` approves the first, confirms its transfer, and rejects the second with the reason \"thông tin tài khoản nhận tiền chưa đúng\""
+      - "Then the first has a transfer code after the approval and reads as transferred only after the confirmation, the balance falls by 100000 only, no payout is pending, and the seller reads the code of the first and the reason of the second"
     tags: [payout-queue, destructive]
     status: automated
     covered_by: "admin/payout_queue.feature::Payout queue: An admin completes one payout and rejects the other"
@@ -7312,8 +7311,8 @@ features:
     entry_route: /admin/payouts
     services: [admin, gateway, payment]
     acceptance:
-      - "When a seller with a payout request is banned, and the owner completes it on the page"
-      - "Then the row has the badge, the dialog asks for the release, and afterwards the payout is completed and the audit log has the release"
+      - "When a seller with a payout request is banned, and a member with `payout.decide` approves it on the page and records its transfer"
+      - "Then the row has the badge, the dialog of the approval asks for the release, and afterwards the payout is completed and the audit log has the release once, at the approval"
     tags: [payout-queue, destructive]
     status: automated
     covered_by: "admin/payout_queue.feature::Payout queue: The money of a banned seller"
@@ -7326,8 +7325,8 @@ features:
     entry_route: /admin/payouts
     services: [admin]
     acceptance:
-      - "When a row without and a row with the ban are completed"
-      - "Then only the second call holds release_banned"
+      - "When a row without and a row with the ban are approved, and the transfer of a row with the ban is recorded"
+      - "Then only the second call holds `release_banned`"
     tags: [fintech, unit]
     status: not-testable
     tests:
@@ -7345,13 +7344,13 @@ features:
     preconditions:
       login: admin
     acceptance:
-      - "When a PENDING row has can_complete false"
-      - "Then complete is disabled with an explanation and reject is enabled"
+      - "When a PENDING row has `can_approve` false, once with an account that exists and once with an erased one"
+      - "Then \"Duyệt\" is disabled, the explanation in the first case says that the money was refunded or is on hold and links to the wallet, and does not say that only a rejection is left, it names the erased account in the second, and \"Từ chối\" is enabled"
     tags: [payout-queue]
     status: not-testable
     tests:
       unit:
-        - "apps/admin/src/features/admin/PayoutsView.test.tsx::disables complete with an explanation when the balance is short"
+        - "apps/admin/src/features/admin/PayoutsView.test.tsx::disables the approval with its explanation"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin-payout-queue.the-reject-dialog-needs-a-reason
@@ -7364,13 +7363,14 @@ features:
     preconditions:
       login: admin
     acceptance:
-      - "When an admin confirms a rejection without a reason"
-      - "Then the dialog shows an error and no request is sent"
+      - "When a member confirms \"Từ chối\" and \"Chuyển không thành công\" without a choice, and opens both lists"
+      - "Then each dialog shows an error and sends nothing, the first list has the five reasons of a rejection, the second the five failures without the return by the bank, and none is chosen before; a forged call of the action without a known reason is refused before a call"
     tags: [payout-queue]
     status: not-testable
     tests:
       unit:
-        - "apps/admin/src/features/admin/PayoutsView.test.tsx::does not reject without a reason"
+        - "apps/admin/src/features/admin/PayoutRowControls.test.tsx::needs a reason from the list"
+        - "apps/admin/src/features/admin/payoutActions.test.ts::checks the reasons before a call"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin-payout-queue.a-payout-resolved-elsewhere-is-reported-as-handled
@@ -7383,8 +7383,8 @@ features:
     preconditions:
       login: admin
     acceptance:
-      - "When a resolve is refused with PAYOUT_NOT_PENDING"
-      - "Then the list is read again and the page says that the payout was handled"
+      - "When a decision is refused with the reason `PAYOUT_STATE_CHANGED`"
+      - "Then the dialog closes, the page reads the list again and says that the payout changed its state"
     tags: [payout-queue]
     status: not-testable
     tests:
@@ -7403,8 +7403,8 @@ features:
     preconditions:
       login: admin
     acceptance:
-      - "When a second admin resolves a payout with the outcome it already has"
-      - "Then the page says that the payout was handled and shows no success"
+      - "When two members with `payout.decide` have the same row open, one decides, and the other decides the same; for each of the four outcomes"
+      - "Then the second member reads that the payout \"đã được xử lý\" instead of the success toast"
     tags: [payout-queue]
     status: not-testable
     tests:
@@ -7423,13 +7423,14 @@ features:
     preconditions:
       login: admin
     acceptance:
-      - "When the list of resolved payouts holds a masked number and the text of an erased seller"
-      - "Then the page shows both unchanged"
+      - "When the service sends \"0123456789\" for a PENDING and a PROCESSING row, \"******6789\" for a COMPLETED one, and an erased account"
+      - "Then the table shows \"******6789\" for the first three, for the COMPLETED one as the server sent it, and \"Đã xóa\" for the last, and the full number appears when \"Duyệt\" or \"Đã chuyển tiền\" is opened and in no other dialog"
     tags: [payout-queue]
     status: not-testable
     tests:
       unit:
-        - "apps/admin/src/features/admin/PayoutsView.test.tsx::shows the account number of a %s payout as the server sent it"
+        - "apps/admin/src/features/admin/PayoutsView.test.tsx::masks the account number in every view"
+        - "apps/admin/src/features/admin/PayoutRowControls.test.tsx::shows the full number only to approve and to pay"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin-payout-queue.an-unavailable-audit-log-blocks-the-resolve
@@ -7470,6 +7471,317 @@ features:
       unit:
         - "apps/admin/src/app/admin/layout.test.tsx::shows Không có quyền to a signed-in user without the admin scope"
         - "apps/admin/src/app/admin/payouts/page.test.tsx::does not list payouts without payout.view"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-payout-queue-ui.payout-queue-each-state-offers-its-own-steps
+    title: "Payout queue: Each state offers its own steps"
+    persona: admin
+    priority: P1
+    summary: "Payout queue: Each state offers its own steps (change seller-money-in-admin-app)"
+    entry_route: /admin/payouts
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with `payout.decide` sees a row of each of the five states and one of a state that the page does not know"
+      - "Then PENDING has \"Duyệt\" and \"Từ chối\", PROCESSING \"Đã chuyển tiền\" and \"Chuyển không thành công\", COMPLETED \"Ngân hàng trả lại tiền\", and the other three have no button"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/PayoutRowControls.test.tsx::offers the steps of each state"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-payout-queue-ui.payout-queue-an-approved-payout-waits-in-its-own-list
+    title: "Payout queue: An approved payout waits in its own list"
+    persona: admin
+    priority: P1
+    summary: "Payout queue: An approved payout waits in its own list (change seller-money-in-admin-app)"
+    entry_route: /admin/payouts
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member opens `/admin/payouts?status=processing`, and then an address with an unknown status"
+      - "Then the first lists the payouts in PROCESSING with the age of the approval, the second the payouts to approve"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/payouts/page.test.tsx::lists the payouts to transfer with their age"
+        - "apps/admin/src/features/admin/domain/payoutParams.test.ts::reads the view %s"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-payout-queue-ui.payout-queue-a-transfer-is-confirmed-with-one-button
+    title: "Payout queue: A transfer is confirmed with one button"
+    persona: admin
+    priority: P1
+    summary: "Payout queue: A transfer is confirmed with one button (change seller-money-in-admin-app)"
+    entry_route: /admin/payouts
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member opens \"Đã chuyển tiền\" for a payout with the code \"AGR0TEST0TEST01\", copies it, once in a browser that refuses the clipboard, and confirms"
+      - "Then the dialog has no field, the clipboard holds the code or the dialog says to select it, and one call has the outcome COMPLETED and no reference"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/PayoutRowControls.test.tsx::gives the transfer code and confirms with one button"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-payout-queue-ui.payout-queue-the-bank-returns-a-payout
+    title: "Payout queue: The bank returns a payout"
+    persona: admin
+    priority: P1
+    summary: "Payout queue: The bank returns a payout (change seller-money-in-admin-app)"
+    entry_route: /admin/payouts
+    services: [admin, gateway, payment]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member confirms \"Ngân hàng trả lại tiền\" on a COMPLETED row"
+      - "Then one call has the outcome FAILED with the code RETURNED_BY_BANK, and the dialog had named the transfer code and the day of the transfer"
+    tags: [seller-money]
+    status: planned
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/PayoutRowControls.test.tsx::records that the bank returned the money"
+    notes: "The change seller-money-e2e-and-removals writes admin/payout_queue.feature::Payout queue: The bank returns a payout that was paid."
+
+  - id: admin.admin-payout-queue-ui.payout-queue-a-wallet-below-zero-is-shown-before-the-transfer
+    title: "Payout queue: A wallet below zero is shown before the transfer"
+    persona: admin
+    priority: P1
+    summary: "Payout queue: A wallet below zero is shown before the transfer (change seller-money-in-admin-app)"
+    entry_route: /admin/payouts
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a payout of 200000 was approved, a refund then brings the wallet to -200000, and a member opens \"Cần chuyển tiền\" and the dialog \"Đã chuyển tiền\"; and again with a balance of 0"
+      - "Then the first row shows the balance with \"Ví đang âm\" and the dialog says that the wallet is 200000 below zero and names the reason \"Agora đã dừng lệnh trước khi chuyển\" as the way to stop, the transfer can still be recorded, and the second has neither badge nor warning"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/PayoutsView.test.tsx::marks a wallet below zero before the transfer"
+        - "apps/admin/src/features/admin/PayoutRowControls.test.tsx::warns about a wallet below zero before a transfer is recorded"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-payout-queue-ui.payout-queue-money-that-is-held-since-the-approval-is-shown-before-the-transfer
+    title: "Payout queue: Money that is held since the approval is shown before the transfer"
+    persona: admin
+    priority: P1
+    summary: "Payout queue: Money that is held since the approval is shown before the transfer (change seller-money-in-admin-app)"
+    entry_route: /admin/payouts
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a row in PROCESSING has a balance of 69517 and the answer says that the money is short, and another one has the same balance and is covered"
+      - "Then the first row shows \"Tiền đang bị giữ\" and its dialog says that less is left than what is held and names the reason \"Agora đã dừng lệnh trước khi chuyển\" as the way to stop, the transfer can still be recorded, and the second has neither badge nor warning"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/PayoutRowControls.test.tsx::warns about held money before a transfer is recorded"
+        - "apps/admin/src/features/admin/PayoutsView.test.tsx::marks money that is held since the approval"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-payout-queue-ui.payout-queue-a-transfer-that-meets-money-that-is-back-keeps-its-dialog
+    title: "Payout queue: A transfer that meets money that is back keeps its dialog"
+    persona: admin
+    priority: P1
+    summary: "Payout queue: A transfer that meets money that is back keeps its dialog (change seller-money-in-admin-app)"
+    entry_route: /admin/payouts
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a colleague recorded \"Chuyển không thành công\", and a member with the older page confirms the transfer and is refused with `PAYOUT_MONEY_IS_BACK`"
+      - "Then the dialog stays open with the transfer code and says that the money is back in the wallet, or with Agora for a seller who was erased by then, and must be taken out of the wallet if the transfer was made and the money is there, it offers no second try, and the list is read again when it is closed"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/PayoutRowControls.test.tsx::keeps the dialog when the money is already back"
+        - "apps/admin/src/lib/gateway/payouts.test.ts::names every refusal of a payout"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-payout-queue-ui.payout-queue-nobody-decides-the-own-payout
+    title: "Payout queue: Nobody decides the own payout"
+    persona: admin
+    priority: P1
+    summary: "Payout queue: Nobody decides the own payout (change seller-money-in-admin-app)"
+    entry_route: /admin/payouts
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with `payout.decide` decides the payout of the own shop, for each of the four outcomes, and `payment` answers `PERMISSION_DENIED`"
+      - "Then the dialog stays open with its values, says that another member has to do it and has to hear of a transfer that was made, and claims no change"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/payoutActions.test.ts::says that nobody decides the own payout"
+        - "apps/admin/src/features/admin/PayoutRowControls.test.tsx::keeps the values when the own payout is refused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-payout-queue-ui.payout-queue-a-lost-answer-keeps-the-dialog
+    title: "Payout queue: A lost answer keeps the dialog"
+    persona: admin
+    priority: P1
+    summary: "Payout queue: A lost answer keeps the dialog (change seller-money-in-admin-app)"
+    entry_route: /admin/payouts
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the call of a transfer ends without an answer, and the member confirms again"
+      - "Then the dialog stayed open and claimed nothing, the list was not read in between, and the second call is equal to the first"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/PayoutRowControls.test.tsx::repeats the same call after a lost answer"
+        - "apps/admin/src/features/admin/payoutActions.test.ts::does not claim a result when none arrived"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-payout-queue-ui.payout-queue-a-ban-after-the-approval-is-shown-before-the-transfer
+    title: "Payout queue: A ban after the approval is shown before the transfer"
+    persona: admin
+    priority: P1
+    summary: "Payout queue: A ban after the approval is shown before the transfer (change seller-money-in-admin-app)"
+    entry_route: /admin/payouts
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the seller of a PROCESSING row is banned and a member opens \"Đã chuyển tiền\""
+      - "Then the dialog warns about the ban and names the way to stop, and the transfer can still be recorded"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/PayoutRowControls.test.tsx::warns about a ban before a transfer is recorded"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-payout-queue-ui.unclaimed-money-a-failed-or-forbidden-read
+    title: "Unclaimed money: A failed or forbidden read"
+    persona: admin
+    priority: P1
+    summary: "Unclaimed money: A failed or forbidden read (change seller-money-in-admin-app)"
+    entry_route: /admin/payouts
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the read of the view fails, and a member without `payout.view` opens it"
+      - "Then the first says that the list could not be loaded and not that there is no such money, the second sees the 403 result and no call is made"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/payouts/page.test.tsx::tells a failed list of unclaimed money from an empty one"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-payout-queue-ui.unclaimed-money-before-the-decision
+    title: "Unclaimed money: Before the decision"
+    persona: admin
+    priority: P1
+    summary: "Unclaimed money: Before the decision (change seller-money-in-admin-app)"
+    entry_route: /admin/payouts
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member opens \"Ngân hàng trả lại tiền\" for a payout with an erased account, and for another one"
+      - "Then the first dialog says that the money goes to Agora, the second that it goes back into the wallet"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/PayoutRowControls.test.tsx::says where the money of an erased seller goes"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-payout-queue-ui.unclaimed-money-the-list
+    title: "Unclaimed money: The list"
+    persona: admin
+    priority: P1
+    summary: "Unclaimed money: The list (change seller-money-in-admin-app)"
+    entry_route: /admin/payouts
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with `payout.decide` opens the view with one payout that the bank returned after the erasure of its seller"
+      - "Then one call asks for unclaimed money, the row reads \"Đã xóa\" for the account and shows its reason and code, and no button is drawn"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/payouts/page.test.tsx::lists the money without an owner"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-payout-queue-ui.payout-search-nothing-found-is-not-a-failure
+    title: "Payout search: Nothing found is not a failure"
+    persona: admin
+    priority: P1
+    summary: "Payout search: Nothing found is not a failure (change seller-money-in-admin-app)"
+    entry_route: /admin/payouts
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a search finds nothing, another fails, one is empty, one has another form, and one is refused because the member has no `payout.view` (403)"
+      - "Then the first says that no payout has this code, the second that the result could not be loaded, the third asks for a code, the fourth names its form, and none of the last three makes a call"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/PayoutSearch.test.tsx::tells an empty result from a failed search"
+        - "apps/admin/src/features/admin/payoutActions.test.ts::searches only with payout.view and a code"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-payout-queue-ui.payout-search-the-code-stays-out-of-the-address
+    title: "Payout search: The code stays out of the address"
+    persona: admin
+    priority: P1
+    summary: "Payout search: The code stays out of the address (change seller-money-in-admin-app)"
+    entry_route: /admin/payouts
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the server draws the form and a member submits it"
+      - "Then the method of the form is POST, and no link, redirect or address on the page holds the code"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/PayoutSearch.test.tsx::posts the code and puts it into no address"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-payout-queue-ui.payout-search-a-returned-transfer-is-found-weeks-later
+    title: "Payout search: A returned transfer is found weeks later"
+    persona: admin
+    priority: P1
+    summary: "Payout search: A returned transfer is found weeks later (change seller-money-in-admin-app)"
+    entry_route: /admin/payouts
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member searches the code of a COMPLETED payout, in small letters, and records that the bank returned it, and then searches the code of one that the bank returned earlier"
+      - "Then the first offers \"Ngân hàng trả lại tiền\", after the decision the search is made again with the same code and the row reads \"Không thành công\", and the last offers nothing"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/PayoutSearch.test.tsx::finds the payout of a code and reads it again after a decision"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin-refund-tab.failed-and-unmatched-money-is-listed
@@ -7607,7 +7919,7 @@ features:
       login: admin
     acceptance:
       - "When a member opens the page without an id, with an order id, with a payment id and with an unknown id"
-      - "Then no call is made, then one call with the matching field each, and the last shows \"Không tìm thấy thanh toán.\" with the form"
+      - "Then no call is made, then one call of `GetPayment` with the matching field each, and the last shows \"Không tìm thấy thanh toán.\" with the form"
     tags: [finance]
     status: not-testable
     tests:
@@ -7626,12 +7938,12 @@ features:
       login: admin
     acceptance:
       - "When a guest, a person without `payment.view`, and a member without `wallet.view` open it"
-      - "Then the first goes to the login, the second sees the 403 result with no call, and the third sees the payment without the settlement and without a call for it"
+      - "Then the first goes to the login, the second sees the 403 result with no call, and the third sees the payment with the statement of its order and no link to the wallet"
     tags: [finance]
     status: not-testable
     tests:
       unit:
-        - "apps/admin/src/app/admin/payments/page.test.tsx::needs payment.view and shows the settlement only with wallet.view"
+        - "apps/admin/src/app/admin/payments/page.test.tsx::needs payment.view for the payment and the statement"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin.finance-rights-payment-lookup-a-repeat-is-the-same-refund
@@ -7751,6 +8063,101 @@ features:
         - "apps/admin/src/features/finance/goodwillActions.test.ts::sends who bears the refund"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: admin.admin-finance-lookup-ui.order-statement-without-the-permission
+    title: "Order statement: Without the permission"
+    persona: admin
+    priority: P1
+    summary: "Order statement: Without the permission (change seller-money-in-admin-app)"
+    entry_route: /admin/payments
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with `wallet.view` and without `payment.view` opens the page with an order id"
+      - "Then the 403 result is shown, and neither the payment nor the statement is read"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/payments/page.test.tsx::needs payment.view for the payment and the statement"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-finance-lookup-ui.order-statement-entries-of-another-seller
+    title: "Order statement: Entries of another seller"
+    persona: admin
+    priority: P1
+    summary: "Order statement: Entries of another seller (change seller-money-in-admin-app)"
+    entry_route: /admin/payments
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the sale of an order was booked for the wrong seller and corrected for both, and the answer names the right seller with his entries and the other one by id; once for a member with and once for one without `wallet.view`"
+      - "Then the net and the entries are those of the right seller, the page names the other one, and only the first member gets links to the two wallets"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/finance/StatementView.test.tsx::names the other sellers of an order"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-finance-lookup-ui.order-statement-a-cash-order
+    title: "Order statement: A cash order"
+    persona: admin
+    priority: P1
+    summary: "Order statement: A cash order (change seller-money-in-admin-app)"
+    entry_route: /admin/payments
+    services: [admin, gateway, payment]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the answer has no entry, 500000 of cash received and 20000 given back"
+      - "Then the statement names both amounts as cash outside the wallet, the net reads 0, and it says that no entry passed the wallet"
+    tags: [seller-money]
+    status: planned
+    tests:
+      unit:
+        - "apps/admin/src/features/finance/StatementView.test.tsx::names the cash of a cash order"
+    notes: "The change seller-money-e2e-and-removals writes seller/order_statement.feature::Order statement: A cash order says what the seller has in hand."
+
+  - id: admin.admin-finance-lookup-ui.order-statement-totals-and-entries
+    title: "Order statement: Totals and entries"
+    persona: admin
+    priority: P1
+    summary: "Order statement: Totals and entries (change seller-money-in-admin-app)"
+    entry_route: /admin/payments
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the answer has a commission, its return and a deduction for a refund at 500 bps, four entries, and no time of release, and then the same with a time of release"
+      - "Then each total and entry reads in words with the amount of the answer, the net is the one of the answer, the rate reads 5%, and the order reads as held and then as released"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/finance/StatementView.test.tsx::shows the totals and the entries of the answer"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-finance-lookup-ui.order-statement-each-pair-of-answers
+    title: "Order statement: Each pair of answers"
+    persona: admin
+    priority: P1
+    summary: "Order statement: Each pair of answers (change seller-money-in-admin-app)"
+    entry_route: /admin/payments
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the payment is found, not found or fails, and the statement is found, not found or fails"
+      - "Then the page shows each part that was found, says \"Không tìm thấy thanh toán.\" alone only when neither exists, and says \"Chưa tải được quyết toán. Vui lòng thử lại sau.\" for a statement that failed"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/payments/page.test.tsx::shows the statement also without a payment"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: admin.finance-rights-wallet-lookup-balance-and-ledger
     title: "Wallet lookup: Balance and ledger"
     persona: admin
@@ -7808,6 +8215,484 @@ features:
         - "apps/admin/src/features/finance/domain/ledgerLabels.contract.test.ts::names every type and status"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: admin.admin-finance-lookup-ui.wallet-lookup-a-debt-and-its-cause
+    title: "Wallet lookup: A debt and its cause"
+    persona: admin
+    priority: P1
+    summary: "Wallet lookup: A debt and its cause (change seller-money-in-admin-app)"
+    entry_route: /admin/wallets
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member opens the wallet of a seller with a balance of -20000 and a debt by a refund of an order, then one of -20000 without the debt in the answer, then one with a balance of 0, and last one whose balance fails"
+      - "Then the first shows a debt of 20000 with the day, the cause in words and the order, the second the amount and \"Chưa tải được lý do.\", the third no debt, and the last says that the balance could not be loaded and nothing about a debt"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/wallets/page.test.tsx::shows the debt with its cause"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-finance-lookup-ui.corrections-who-may-open-it
+    title: "Corrections: Who may open it"
+    persona: admin
+    priority: P1
+    summary: "Corrections: Who may open it (change seller-money-in-admin-app)"
+    entry_route: /admin/adjustments
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a guest and a member with only `wallet.view` open the page"
+      - "Then the first goes to the login, the second sees the 403 result, and no call is made"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/adjustments/page.test.tsx::calls nothing without wallet.adjust or a session"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-finance-lookup-ui.corrections-empty-and-failed
+    title: "Corrections: Empty and failed"
+    persona: admin
+    priority: P1
+    summary: "Corrections: Empty and failed (change seller-money-in-admin-app)"
+    entry_route: /admin/adjustments
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the list is empty, and then the read fails"
+      - "Then the first says that there is no correction yet, the second that the list could not be loaded, with \"Thử lại\""
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/adjustments/page.test.tsx::tells an empty list from a failed read"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-finance-lookup-ui.corrections-the-list
+    title: "Corrections: The list"
+    persona: admin
+    priority: P1
+    summary: "Corrections: The list (change seller-money-in-admin-app)"
+    entry_route: /admin/adjustments
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with `wallet.adjust` opens the page with a correction of a batch, one of an item, a repayment and a write-off, and then filters by one seller"
+      - "Then each row reads its reason and what it corrects in words, an amount out of the wallet has a minus, and the second call names the seller"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/adjustments/page.test.tsx::lists the corrections of all and of one seller"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-finance-lookup-ui.open-items-empty-and-failed
+    title: "Open items: Empty and failed"
+    persona: admin
+    priority: P1
+    summary: "Open items: Empty and failed (change seller-money-in-admin-app)"
+    entry_route: /admin/adjustments
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the list is empty, and then the read fails while the corrections load"
+      - "Then the first says that there is nothing to correct, the second that the items could not be loaded, with \"Thử lại\", and the corrections stand below both"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/adjustments/page.test.tsx::tells no open items from a failed read"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-finance-lookup-ui.open-items-in-the-list-and-in-the-wallet
+    title: "Open items: In the list and in the wallet"
+    persona: admin
+    priority: P1
+    summary: "Open items: In the list and in the wallet (change seller-money-in-admin-app)"
+    entry_route: /admin/adjustments
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member opens `/admin/adjustments` with 21 items, follows \"Trang sau\" of the items, and opens the wallet of one seller; and a member with `wallet.view` only opens the same wallet"
+      - "Then the second call has the cursor of the first answer and the corrections stay on their page, the third names the seller, and for the last member no call is made and no item is drawn"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/adjustments/page.test.tsx::pages the open items beside the corrections"
+        - "apps/admin/src/app/admin/wallets/page.test.tsx::shows the open items of the seller only with wallet.adjust"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-finance-lookup-ui.open-items-what-each-row-offers
+    title: "Open items: What each row offers"
+    persona: admin
+    priority: P1
+    summary: "Open items: What each row offers (change seller-money-in-admin-app)"
+    entry_route: /admin/adjustments
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the list has an item with -1000, one with 0, one whose booking is missing, one whose order was corrected after the comparison, one of ORDER_ZERO beside another open item of its order, and one with +1000 and one with -1000 of a seller whose account is erased"
+      - "Then only the first and the last have the button, the others say that the wallet is right and a bug is to be reported, that the event has to be sent again, that the comparison has to run first, that the other item comes first, and that no money can be added for a deleted account"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/finance/OpenItemsTable.test.tsx::offers a correction only where one helps"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-finance-lookup-ui.wallet-correction-in-the-browser
+    title: "Wallet correction: In the browser"
+    persona: admin
+    priority: P1
+    summary: "Wallet correction: In the browser (change seller-money-in-admin-app)"
+    entry_route: /admin/adjustments
+    services: [admin, gateway, payment]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member takes more out of a wallet than it holds by correcting a line, and then writes off the whole debt from the list of debts"
+      - "Then the debt appears in the list with the cause of a correction, and is gone after the write-off of all of it"
+    tags: [seller-money]
+    status: planned
+    notes: "The change seller-money-e2e-and-removals writes admin/wallet_corrections.feature::Wallet corrections: A correction opens a debt and a write-off closes it."
+
+  - id: admin.admin-finance-lookup-ui.wallet-correction-only-with-the-permission
+    title: "Wallet correction: Only with the permission"
+    persona: admin
+    priority: P1
+    summary: "Wallet correction: Only with the permission (change seller-money-in-admin-app)"
+    entry_route: /admin/adjustments
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with `wallet.view` only opens a wallet in debt and the list of debts, and calls the action"
+      - "Then no button of a correction is drawn, and the action is refused before a call"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/wallets/page.test.tsx::draws no correction without wallet.adjust"
+        - "apps/admin/src/app/admin/debts/page.test.tsx::lists the open debts with cause and age"
+        - "apps/admin/src/features/finance/adjustmentActions.test.ts::asks for wallet.adjust"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-finance-lookup-ui.wallet-correction-each-refusal-in-words
+    title: "Wallet correction: Each refusal in words"
+    persona: admin
+    priority: P1
+    summary: "Wallet correction: Each refusal in words (change seller-money-in-admin-app)"
+    entry_route: /admin/adjustments
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When `payment` refuses with each of the nine reasons that start with `ADJUSTMENT_`, and with `PERMISSION_DENIED` for the own wallet"
+      - "Then each has its own text, the form is back at its fields with the values, and no text says that the wallet was changed"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/finance/adjustmentActions.test.ts::names every refusal of a correction"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-finance-lookup-ui.wallet-correction-the-open-form-survives-the-read
+    title: "Wallet correction: The open form survives the read"
+    persona: admin
+    priority: P1
+    summary: "Wallet correction: The open form survives the read (change seller-money-in-admin-app)"
+    entry_route: /admin/adjustments
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the form is open and the page is read again with a failed balance and ledger, or with a list of debts without this row"
+      - "Then the form stays open with its values, and the call has the key from the opening"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/wallets/page.test.tsx::keeps the open correction and its key"
+        - "apps/admin/src/app/admin/debts/page.test.tsx::keeps the open correction and its key"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-finance-lookup-ui.wallet-correction-a-lost-answer-is-not-booked-twice
+    title: "Wallet correction: A lost answer is not booked twice"
+    persona: admin
+    priority: P1
+    summary: "Wallet correction: A lost answer is not booked twice (change seller-money-in-admin-app)"
+    entry_route: /admin/adjustments
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a correction ends without an answer, the member repeats it, and after the success opens the form again"
+      - "Then the fields were locked, both calls are equal with the same key, `already_booked` reads as booked by the earlier try with the settled items of the answer, and the new form has another key"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/finance/AdjustmentDesk.test.tsx::repeats the same correction after a lost answer"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-finance-lookup-ui.wallet-correction-the-balance-is-read-before-the-corrections
+    title: "Wallet correction: The balance is read before the corrections"
+    persona: admin
+    priority: P1
+    summary: "Wallet correction: The balance is read before the corrections (change seller-money-in-admin-app)"
+    entry_route: /admin/adjustments
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a form reads the balance and the latest corrections, and a colleague books a repayment after the balance was answered"
+      - "Then the corrections are asked for only after the balance has answered, the list has the repayment of the colleague, and the call carries the older balance, which `payment` refuses; when the balance fails, the corrections are not read"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/finance/adjustmentActions.test.ts::reads the balance before the corrections"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-finance-lookup-ui.wallet-correction-a-page-without-a-balance
+    title: "Wallet correction: A page without a balance"
+    persona: admin
+    priority: P1
+    summary: "Wallet correction: A page without a balance (change seller-money-in-admin-app)"
+    entry_route: /admin/adjustments
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member opens \"Sửa sai lệch\" on `/admin/adjustments`, and in another case at a line of a wallet whose balance could not be loaded"
+      - "Then each form reads the balance and the latest corrections of the seller before it can go on, and the call has this balance"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/finance/AdjustmentDesk.test.tsx::reads the balance when the page shows none"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-finance-lookup-ui.wallet-correction-the-balance-changed-since-the-form-opened
+    title: "Wallet correction: The balance changed since the form opened"
+    persona: admin
+    priority: P1
+    summary: "Wallet correction: The balance changed since the form opened (change seller-money-in-admin-app)"
+    entry_route: /admin/adjustments
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member opens a repayment at a balance of -20000, a colleague books the same 20000, the page is read again under the open form, and the member confirms; then once more after the new balance was loaded; and in another case the read of the new balance fails"
+      - "Then the first call has the expected balance -20000 and is refused, the form shows the balance 0 and the repayment of the colleague above the button and says that a transfer booked twice is not noticed, the second call has the expected balance 0 and the same amount, and in the other case the form offers \"Thử lại\" and no way to go on"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/finance/AdjustmentDesk.test.tsx::shows the latest corrections after the balance changed"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-finance-lookup-ui.wallet-correction-wrong-values
+    title: "Wallet correction: Wrong values"
+    persona: admin
+    priority: P1
+    summary: "Wallet correction: Wrong values (change seller-money-in-admin-app)"
+    entry_route: /admin/adjustments
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the amount is \"1.000\", \"-5\", \"0\", \"1,5\" or empty, or 21 further items are ticked"
+      - "Then the form says so and no call is made; a forged call of the action with such a value, without an expected balance, with a wrong key, a subject with a space, a further item of ORDER_ZERO or PAYOUT_ENTRY or one that is the target, or a target that does not fit the reason is refused before a call"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/finance/domain/adjustment.test.ts::refuses %s"
+        - "apps/admin/src/features/finance/adjustmentActions.test.ts::checks the values before a call"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-finance-lookup-ui.wallet-correction-repayment-and-write-off
+    title: "Wallet correction: Repayment and write-off"
+    persona: admin
+    priority: P1
+    summary: "Wallet correction: Repayment and write-off (change seller-money-in-admin-app)"
+    entry_route: /admin/adjustments
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member opens a repayment of a debt of 20000 and confirms it as it was filled in, records another one with 30000, records one of 5000 in a wallet with a balance of 0, and writes off another debt as it was filled in"
+      - "Then the form asked for no reference, the calls have DEBT_REPAID with 20000, 30000 and 5000 and the expected balances -20000, -20000 and 0, the last DEBT_WRITTEN_OFF with the whole debt, and none has a target"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/finance/AdjustmentDesk.test.tsx::records a repayment and a write-off"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-finance-lookup-ui.wallet-correction-no-further-items-without-an-order
+    title: "Wallet correction: No further items without an order"
+    persona: admin
+    priority: P1
+    summary: "Wallet correction: No further items without an order (change seller-money-in-admin-app)"
+    entry_route: /admin/adjustments
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member opens the form from a line of a payout, a fee, a repayment and a write-off, and from an item of PAYOUT_ENTRY"
+      - "Then none of them offers further items or reads them, and a forged call of the action with a further item for such a target is refused before a call"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/finance/AdjustmentDesk.test.tsx::offers further items only for a target with an order"
+        - "apps/admin/src/features/finance/adjustmentActions.test.ts::checks the values before a call"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-finance-lookup-ui.wallet-correction-further-items-are-named
+    title: "Wallet correction: Further items are named"
+    persona: admin
+    priority: P1
+    summary: "Wallet correction: Further items are named (change seller-money-in-admin-app)"
+    entry_route: /admin/adjustments
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member corrects a line of an order with three other open items, one of them of ORDER_ZERO, and ticks two; another one corrects a line without ticking any; a third one while the read of the items fails"
+      - "Then the form offered two items and none was ticked, the confirmation names both, the call has the two as `also_settles`, the result lists the items of the answer, and the other two calls have none, the last after the form said that the items could not be loaded"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/finance/AdjustmentDesk.test.tsx::names the further items before and after the booking"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-finance-lookup-ui.wallet-correction-for-an-item-of-the-nightly-comparison
+    title: "Wallet correction: For an item of the nightly comparison"
+    persona: admin
+    priority: P1
+    summary: "Wallet correction: For an item of the nightly comparison (change seller-money-in-admin-app)"
+    entry_route: /admin/adjustments
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member opens \"Sửa sai lệch\" at an item with the proposed amount -1000 and confirms without typing anything"
+      - "Then one call has the seller, the item, -1000 and no batch, and the dialog then lists rule and subject of the settled item of the answer and has only \"Đóng\""
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/finance/AdjustmentDesk.test.tsx::corrects an item of the comparison"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-finance-lookup-ui.wallet-correction-from-a-line
+    title: "Wallet correction: From a line"
+    persona: admin
+    priority: P1
+    summary: "Wallet correction: From a line (change seller-money-in-admin-app)"
+    entry_route: /admin/adjustments
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member opens \"Sửa dòng này\" at the commission line of a sale whose batch moved 475000, changes the amount to 20000, and confirms"
+      - "Then the form had opened with \"Trừ khỏi ví\" and 475000, the confirmation named direction, amount, seller and batch, and one call has the amount -20000, the reason WRONG_BOOKING, the batch of the line and the key"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/finance/AdjustmentDesk.test.tsx::corrects the batch of a line"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-finance-lookup-ui.seller-debts-who-may-open-it
+    title: "Seller debts: Who may open it"
+    persona: admin
+    priority: P1
+    summary: "Seller debts: Who may open it (change seller-money-in-admin-app)"
+    entry_route: /admin/debts
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a guest and a member without `wallet.view` open the page"
+      - "Then the first goes to the login, the second sees the 403 result, and no call is made"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/debts/page.test.tsx::calls nothing without wallet.view or a session"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-finance-lookup-ui.seller-debts-empty-and-failed
+    title: "Seller debts: Empty and failed"
+    persona: admin
+    priority: P1
+    summary: "Seller debts: Empty and failed (change seller-money-in-admin-app)"
+    entry_route: /admin/debts
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the list is empty, and then the read fails"
+      - "Then the first says that no seller is in debt, the second that the list could not be loaded, with \"Thử lại\""
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/debts/page.test.tsx::tells an empty list from a failed read"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-finance-lookup-ui.seller-debts-a-write-off-waits-for-the-payouts
+    title: "Seller debts: A write-off waits for the payouts"
+    persona: admin
+    priority: P1
+    summary: "Seller debts: A write-off waits for the payouts (change seller-money-in-admin-app)"
+    entry_route: /admin/debts
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with `wallet.adjust` sees a debt of a seller with 150000 in open payouts and one of a seller without any"
+      - "Then \"Xóa nợ\" is disabled in the first row with the reason tied to it and enabled in the second, and \"Ghi nhận trả nợ\" is enabled in both"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/debts/page.test.tsx::disables the write-off while a payout is open"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-finance-lookup-ui.seller-debts-the-list
+    title: "Seller debts: The list"
+    persona: admin
+    priority: P1
+    summary: "Seller debts: The list (change seller-money-in-admin-app)"
+    entry_route: /admin/debts
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with `wallet.view` opens the page with two debts, one of a seller with 150000 in open payouts, and then follows \"Trang sau\""
+      - "Then both rows show debt, peak, cause, order and age as sent, only the first names the unfinished payouts, with a link to each of the two lists when the member also has `payout.view`, no button is drawn, and the second call has the cursor of the first answer"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/debts/page.test.tsx::lists the open debts with cause and age"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: admin.finance-rights-xu-page-numbers-and-failure
     title: "Xu page: Numbers and failure"
     persona: admin
@@ -7838,12 +8723,12 @@ features:
       login: admin
     acceptance:
       - "When five members hold one view permission each"
-      - "Then each sees the item of the own permission and is refused on the other four pages; the member with `refund.view` sees it in \"Hoàn và trả\" beside the work page and starts on that one"
+      - "Then each sees the items of the own permission and is refused on the pages of the others; the member with `wallet.view` sees the wallet and the debts, starts on the wallet and is refused on `/admin/adjustments`; the member with `refund.view` sees it in \"Hoàn và trả\" beside the work page and starts on that one"
     tags: [finance]
     status: not-testable
     tests:
       unit:
-        - "apps/admin/src/domain/areas.test.ts::each finance member sees one page"
+        - "apps/admin/src/domain/areas.test.ts::each finance member sees the pages of one permission"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin.finance-rights-finance-pages-view-only
@@ -7856,7 +8741,7 @@ features:
     preconditions:
       login: admin
     acceptance:
-      - "When members with only `payout.view`, `refund.view` and `payment.view` open their pages and call the actions"
+      - "When members with only `payout.view`, `refund.view`, `payment.view` and `wallet.view` open their pages and call the actions"
       - "Then no decision is drawn and each action is refused before a call"
     tags: [finance]
     status: not-testable
@@ -7867,6 +8752,8 @@ features:
         - "apps/admin/src/features/admin/payoutActions.test.ts::asks for payout.decide"
         - "apps/admin/src/features/admin/refundActions.test.ts::asks for refund.decide"
         - "apps/admin/src/features/finance/goodwillActions.test.ts::asks for payment.refund"
+        - "apps/admin/src/app/admin/wallets/page.test.tsx::draws no correction without wallet.adjust"
+        - "apps/admin/src/features/finance/adjustmentActions.test.ts::asks for wallet.adjust"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin.finance-rights-finance-pages-the-voucher-page-has-no-xu
@@ -7898,13 +8785,33 @@ features:
     preconditions:
       login: admin
     acceptance:
-      - "When the owner ticks `payment.refund`"
-      - "Then `payment.view` is ticked along and the form asks for a confirmation"
+      - "When the owner ticks `payment.refund`, and then `wallet.adjust`"
+      - "Then `payment.view` and then `wallet.view` is ticked along, and the form asks for a confirmation each time"
     tags: [finance]
     status: not-testable
     tests:
       unit:
         - "apps/admin/src/features/staff/PermissionFields.test.tsx::ticks payment.view along and asks before payment.refund"
+        - "apps/admin/src/features/staff/PermissionFields.test.tsx::ticks wallet.view along and asks before wallet.adjust"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.admin-area-navigation.finance-pages-the-corrections
+    title: "Finance pages: The corrections"
+    persona: admin
+    priority: P1
+    summary: "Finance pages: The corrections (change seller-money-in-admin-app)"
+    entry_route: /admin/adjustments
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with `wallet.view` and `wallet.adjust` opens the menu and `/admin/adjustments`"
+      - "Then the menu has the wallet, the debts and the corrections in this order, the member starts on the wallet, and the page opens"
+    tags: [seller-money]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/domain/areas.test.ts::a member with wallet.adjust sees the corrections"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin-refund-tab.a-caller-without-the-admin-scope-sees-nothing
@@ -8016,8 +8923,8 @@ features:
     entry_route: "/admin/payouts"
     services: [admin]
     acceptance:
-      - "When an admin opens the queue with a marked and an unmarked payout"
-      - "Then the first shows its xu income, the share and \"Cần kiểm tra\" with a link to the seller, the second is not marked, and both can be completed"
+      - "When a member with `payout.view` opens the list of payouts to approve with a marked and an unmarked payout"
+      - "Then the first shows its xu income, the share and \"Cần kiểm tra\" with a link to the seller, the second is not marked, and both can be approved"
     tags: [checkout-xu-ui]
     status: not-testable
     tests:

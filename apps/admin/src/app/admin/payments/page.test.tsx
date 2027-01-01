@@ -14,8 +14,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createGoodwillRefundAction } from "@/features/finance/goodwillActions";
 import {
   type PaymentDetail,
+  type StatementDetail,
+  getOrderStatement,
   getPayment,
-  getSettlement,
 } from "@/lib/gateway/payments";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
 import { quoteUndo } from "@/lib/gateway/undos";
@@ -39,7 +40,7 @@ vi.mock("@/lib/gateway/session", () => ({
 }));
 vi.mock("@/lib/gateway/payments", () => ({
   getPayment: vi.fn(),
-  getSettlement: vi.fn(),
+  getOrderStatement: vi.fn(),
 }));
 vi.mock("@/lib/gateway/undos", () => ({ quoteUndo: vi.fn() }));
 vi.mock("@/features/undos/actions", () => ({
@@ -86,17 +87,17 @@ const payment: PaymentDetail = {
   ],
 };
 
-const settlement = {
-  credited: 500000,
-  commission: 25000,
-  commissionReversed: 5000,
-  refundDeducted: 100000,
-  platformVoucherClawback: 0,
-  xuCredited: 20000,
-  xuClawback: 0,
-  compensation: 0,
+const statement: StatementDetail = {
+  orderId: "o-1",
+  sellerId: "seller-1",
+  entries: [],
+  totals: [],
   net: 380000,
   commissionRatePercent: 5,
+  xuCredited: 20000,
+  releasedAt: "",
+  cash: null,
+  otherSellerIds: [],
 };
 
 const member = (...scopes: string[]) =>
@@ -113,7 +114,7 @@ beforeEach(() => {
   member("payment.view", "wallet.view", "user.view");
   vi.mocked(getToken).mockReturnValue("tok");
   vi.mocked(getPayment).mockResolvedValue({ status: "ok", payment });
-  vi.mocked(getSettlement).mockResolvedValue({ status: "ok", settlement });
+  vi.mocked(getOrderStatement).mockResolvedValue({ status: "ok", statement });
   vi.mocked(quoteUndo).mockResolvedValue({
     status: "ok",
     quote: {
@@ -271,7 +272,7 @@ describe("PaymentsPage", () => {
     expect(getPayment).not.toHaveBeenCalled();
   });
 
-  it("needs payment.view and shows the settlement only with wallet.view", async () => {
+  it("needs payment.view for the payment and the statement", async () => {
     vi.mocked(getPrincipal).mockReturnValue(null);
     await open({ order: "o-1" });
     expect(redirect).toHaveBeenCalledWith(
@@ -282,20 +283,98 @@ describe("PaymentsPage", () => {
     await open({ order: "o-1" });
     expect(screen.getByText("Không có quyền")).toBeInTheDocument();
     expect(getPayment).not.toHaveBeenCalled();
-    expect(getSettlement).not.toHaveBeenCalled();
+    expect(getOrderStatement).not.toHaveBeenCalled();
 
     member("payment.view");
     await open({ order: "o-1" });
     expect(screen.getByText("Đã chấp nhận hoàn một phần")).toBeInTheDocument();
-    expect(screen.queryByText("Quyết toán đơn hàng")).toBeNull();
+    expect(getOrderStatement).toHaveBeenCalledWith("o-1");
+    expect(screen.getByText("Quyết toán đơn hàng")).toBeInTheDocument();
+    expect(screen.getByText("₫380.000")).toBeInTheDocument();
+    expect(screen.getByText("seller-1")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "seller-1" })).toBeNull();
     expect(screen.queryByRole("link", { name: "buyer-1" })).toBeNull();
-    expect(getSettlement).not.toHaveBeenCalled();
 
     member("payment.view", "wallet.view");
     await open({ order: "o-1" });
-    expect(getSettlement).toHaveBeenCalledWith("o-1");
+    expect(screen.getByRole("link", { name: "seller-1" })).toHaveAttribute(
+      "href",
+      "/admin/wallets?seller=seller-1",
+    );
+  });
+
+  const NO_PAYMENT = "Đơn này không có thanh toán qua Agora.";
+  const NOT_FOUND = "Không tìm thấy thanh toán.";
+  const NO_STATEMENT = "Đơn chưa được quyết toán.";
+  const FAILED_PAYMENT = "Không tải được thanh toán. Vui lòng thử lại sau.";
+  const FAILED_STATEMENT = "Chưa tải được quyết toán. Vui lòng thử lại sau.";
+  const NET = "Người bán thực nhận";
+  const PAID = "Đã chấp nhận hoàn một phần";
+
+  it.each([
+    ["ok", "ok", [PAID, NET]],
+    ["ok", "not_found", [PAID, NO_STATEMENT]],
+    ["ok", "unavailable", [PAID, FAILED_STATEMENT]],
+    ["not_found", "ok", [NO_PAYMENT, NET]],
+    ["not_found", "not_found", [NOT_FOUND]],
+    ["not_found", "unavailable", [NOT_FOUND, FAILED_STATEMENT]],
+    ["unavailable", "ok", [FAILED_PAYMENT, NET]],
+    ["unavailable", "not_found", [FAILED_PAYMENT, NO_STATEMENT]],
+    ["unavailable", "unavailable", [FAILED_PAYMENT, FAILED_STATEMENT]],
+  ] as const)(
+    "shows the statement also without a payment: %s, %s",
+    async (paid, settled, shown) => {
+      if (paid !== "ok") {
+        vi.mocked(getPayment).mockResolvedValue({ status: paid });
+      }
+      if (settled !== "ok") {
+        vi.mocked(getOrderStatement).mockResolvedValue({ status: settled });
+      }
+      await open({ order: "o-1" });
+      for (const text of [
+        PAID,
+        NET,
+        NO_PAYMENT,
+        NOT_FOUND,
+        NO_STATEMENT,
+        FAILED_PAYMENT,
+        FAILED_STATEMENT,
+      ]) {
+        const found = screen.queryByText(text);
+        if ((shown as readonly string[]).includes(text)) {
+          expect(found).toBeInTheDocument();
+        } else {
+          expect(found).toBeNull();
+        }
+      }
+    },
+  );
+
+  it("reads the statement of a payment id only after its payment", async () => {
+    await open({ payment: "p-1" });
+    expect(getOrderStatement).toHaveBeenCalledWith("o-1");
     expect(screen.getByText("Quyết toán đơn hàng")).toBeInTheDocument();
-    expect(screen.getByText("₫380.000")).toBeInTheDocument();
+
+    for (const status of ["not_found", "unavailable"] as const) {
+      vi.mocked(getOrderStatement).mockClear();
+      vi.mocked(getPayment).mockResolvedValue({ status });
+      await open({ payment: "p-1" });
+      expect(getOrderStatement).not.toHaveBeenCalled();
+      expect(screen.queryByText("Quyết toán đơn hàng")).toBeNull();
+    }
+  });
+
+  it("goes to the login when the statement needs a session", async () => {
+    vi.mocked(getOrderStatement).mockResolvedValue({
+      status: "unauthenticated",
+    });
+    const el = await PaymentsPage({
+      searchParams: Promise.resolve({ order: "o-1" }),
+    });
+    expect(el).toBeNull();
+    expect(redirect).toHaveBeenCalledWith(
+      `/login?returnUrl=${encodeURIComponent("/admin/payments")}`,
+    );
   });
 
   it("offers a refund only with payment.refund as the quote answers", async () => {

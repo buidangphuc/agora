@@ -1,12 +1,14 @@
 import "server-only";
 
-import { Code, ConnectError } from "@connectrpc/connect";
 import type {
+  SellerDebtCause,
+  WalletEntry,
   WalletEntryStatus,
   WalletTransactionType,
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 
 import { makeClients } from "./client.js";
+import { type ReadFailureResult, readFailure } from "./readFailure.js";
 import { getToken } from "./session.js";
 
 const TIMEOUT_MS = 5000;
@@ -19,25 +21,43 @@ export interface LedgerRow {
   amount: number;
   referenceId: string;
   createdAt: string;
+  batchId: string;
+  orderId: string;
+  batchAmount: number;
 }
 
-type Failure = {
-  status: "unauthenticated" | "forbidden" | "unavailable";
-};
+export interface WalletDebtView {
+  cause: SellerDebtCause;
+  orderId: string;
+  openedAt: string;
+}
 
 export type SellerBalanceResult =
-  | { status: "ok"; balance: number; withdrawable: number; held: number }
-  | Failure;
+  | {
+      status: "ok";
+      balance: number;
+      withdrawable: number;
+      held: number;
+      debt: WalletDebtView | null;
+    }
+  | ReadFailureResult;
 
 export type SellerLedgerResult =
   | { status: "ok"; rows: LedgerRow[]; nextCursor: string }
-  | Failure;
+  | ReadFailureResult;
 
-function failure(err: unknown): Failure {
-  const code = err instanceof ConnectError ? err.code : undefined;
-  if (code === Code.Unauthenticated) return { status: "unauthenticated" };
-  if (code === Code.PermissionDenied) return { status: "forbidden" };
-  return { status: "unavailable" };
+export function toLedgerRow(e: WalletEntry): LedgerRow {
+  return {
+    id: e.id,
+    type: e.entryType,
+    status: e.entryStatus,
+    amount: Number(e.amount),
+    referenceId: e.referenceId,
+    createdAt: e.createdAt?.toDate().toISOString() ?? "",
+    batchId: e.batchId,
+    orderId: e.orderId,
+    batchAmount: Number(e.batchAmount),
+  };
 }
 
 export async function getSellerBalance(
@@ -53,9 +73,16 @@ export async function getSellerBalance(
       balance: Number(res.balance),
       withdrawable: Number(res.withdrawable),
       held: Number(res.held),
+      debt: res.debt
+        ? {
+            cause: res.debt.cause,
+            orderId: res.debt.orderId,
+            openedAt: res.debt.openedAt?.toDate().toISOString() ?? "",
+          }
+        : null,
     };
   } catch (err) {
-    return failure(err);
+    return readFailure(err);
   }
 }
 
@@ -71,16 +98,9 @@ export async function listSellerLedger(
     return {
       status: "ok",
       nextCursor: res.page?.nextCursor ?? "",
-      rows: res.entries.map((e) => ({
-        id: e.id,
-        type: e.entryType,
-        status: e.entryStatus,
-        amount: Number(e.amount),
-        referenceId: e.referenceId,
-        createdAt: e.createdAt?.toDate().toISOString() ?? "",
-      })),
+      rows: res.entries.map(toLedgerRow),
     };
   } catch (err) {
-    return failure(err);
+    return readFailure(err);
   }
 }
