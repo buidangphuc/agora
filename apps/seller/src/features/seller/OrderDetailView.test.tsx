@@ -131,6 +131,7 @@ describe("Direct refund on the seller order", () => {
     );
     const label = screen.getByText("Đã chấp nhận hoàn thiện chí");
     expect(dong(label.parentElement?.textContent)).toBe(200000);
+    expect(label.parentElement).toHaveTextContent("200.000đ");
     expect(await violations(container)).toEqual([]);
   });
 
@@ -145,6 +146,7 @@ describe("Direct refund on the seller order", () => {
     expect(screen.queryByText(/Kiểm tra trước khi gửi hàng/)).toBeNull();
     const label = screen.getByText("Đã chấp nhận hoàn thiện chí");
     expect(dong(label.parentElement?.textContent)).toBe(200000);
+    expect(label.parentElement).toHaveTextContent("200.000đ");
   });
 
   it("shows no refund when nothing was given back", () => {
