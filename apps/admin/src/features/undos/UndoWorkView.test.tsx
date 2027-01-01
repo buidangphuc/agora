@@ -213,7 +213,7 @@ describe("UndoWorkView", () => {
     expect(decideReturnAction).not.toHaveBeenCalled();
     expect(await violations(document.body)).toEqual([]);
     await user.selectOptions(
-      within(dialog).getByLabelText("Lý do từ chối"),
+      within(dialog).getByLabelText(/Lý do từ chối/),
       String(ReturnRejectReason.GOODS_USED),
     );
     await user.click(confirm);

@@ -18,6 +18,7 @@ export function ConfirmAction<T>({
   danger = false,
   onConfirm,
   onDone,
+  testId,
 }: {
   label: string;
   description: string;
@@ -25,6 +26,7 @@ export function ConfirmAction<T>({
   danger?: boolean;
   onConfirm: () => Promise<StaffActionResult<T>>;
   onDone?: (data: T) => void;
+  testId?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
@@ -56,6 +58,7 @@ export function ConfirmAction<T>({
         type="button"
         variant={danger ? "danger" : "secondary"}
         onClick={() => setOpen(true)}
+        data-testid={testId}
       >
         {label}
       </Button>

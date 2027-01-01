@@ -10,8 +10,8 @@ import {
   UndoStage,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { mapUndo } from "@fe-platform/contract/views/undos";
-import { violations } from "@fe-platform/ui/testing/axe";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
+import { violations } from "@fe-platform/ui/testing/axe";
 
 import { getPrincipal } from "@/lib/gateway/session";
 import { listUndoWork } from "@/lib/gateway/undos";

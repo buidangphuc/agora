@@ -7,6 +7,7 @@ import {
   OrderStatus,
   type ReturnDecision,
   ReturnKind,
+  type ReturnRejectReason,
   ReturnStatus,
   type SagaStepKind,
   type SagaStepStatus,
@@ -270,9 +271,13 @@ export function forceCancelOrder(orderId: string) {
   });
 }
 
-export function decideReturn(returnId: string, decision: ReturnDecision) {
+export function decideReturn(
+  returnId: string,
+  decision: ReturnDecision,
+  rejectReason?: ReturnRejectReason,
+) {
   return call(async ({ order }) => {
-    await order.decideReturn({ returnId, decision }, CALL);
+    await order.decideReturn({ returnId, decision, rejectReason }, CALL);
     return { status: "ok" as const };
   });
 }

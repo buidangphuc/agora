@@ -1,5 +1,6 @@
 import {
   OrderStatus,
+  ReturnRejectReason,
   ReturnStatus,
   UndoMoneyState,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
@@ -76,6 +77,14 @@ export function returnDecisions(status: ReturnStatus): ReturnDecision[] {
       return [];
   }
 }
+
+export const REJECT_REASONS = [
+  ReturnRejectReason.NOT_AS_CLAIMED,
+  ReturnRejectReason.GOODS_USED,
+  ReturnRejectReason.NOT_ENOUGH_PROOF,
+  ReturnRejectReason.SETTLED_WITH_BUYER,
+  ReturnRejectReason.OTHER,
+];
 
 export const CASH_NOTE_MAX = 500;
 
