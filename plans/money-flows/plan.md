@@ -144,7 +144,7 @@ ledger_entries    replaces wallet_ledger; append-only
                   UNIQUE (batch_id, account, owner_id); the sum of every batch is 0
 cash_debts        undo_id PK, seller_id, amount, closed_at      -- cash of a COD order that a ruling told him to pay
 wallet_adjustments  id, idempotency_key, seller_id, order_id, amount <> 0, reason_code, note, corrects_batch_id,
-                    reconciliation_item, bank_reference, requested_by, approved_by <> requested_by, state
+                    requested_by, approved_by <> requested_by          -- as specified for M8
 seller_debts      seller_id, opened_at, cause_batch_id, peak_amount, closed_at; one open row per seller
 ```
 
@@ -569,7 +569,7 @@ Settled by the owner on 2027-01-01 for M8:
 - The statement of an order is for its seller and for staff, not for the buyer.
 - Finance pages avoid typing ("hạn chế nhập tất cả chạy kiểu nút bấm"). The system gives each approved payout its transfer code, staff copy it into the transfer and confirm with one button. So a wrong code cannot be typed, and a second transfer is no longer noticed by a different code.
 - Corrections open from an item or a batch with amount and reason filled in. The amount can be changed, there is no note.
-- What a seller in debt pays above his debt, or after sales already covered it, goes into his wallet.
+- What a seller in debt pays above his debt, or after sales already covered it, goes into his wallet. An erased seller has no wallet: there the rest goes back by bank. No transfer reference is typed; a booking is refused when the balance changed since the page showed it.
 
 D1, D3, D4 and D9 were shown to the owner in short form in the logistics session on 2026-12-31 ("theo bên họ hết"). Later that day the owner said to build. D2 and D3 touch people outside: legal should confirm D2, and D3 needs a line in the terms for sellers before a launch.
 

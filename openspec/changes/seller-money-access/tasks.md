@@ -4,7 +4,7 @@ Needs `seller-money-contract`. Runs beside the other lanes and is merged at any 
 
 - [ ] 1.1 `make proto`; compare the blocks of the two deltas and the shared tests with `origin/main`, because M6 and M7 change `rpc_classification_test.go`, `write_once_test.go` and `policy_test.go` too
 - [ ] 1.2 Red: the four staff calls in `finance_policy_test.go` (`TestFinanceCallsNeedTheirPermission`) and `policy_test.go` (`TestAdminProceduresPinnedSet`, `TestPromotionAndStaffPolicyEntries`); a service with `wallet.view` or `wallet.adjust` in `old_scopes_test.go` (`TestAServiceWithAStaffNameIsRefused`); the five calls out of `internalRPCs`; the reads and writes in `write_once_test.go`; `wallet.view` and `wallet.adjust` in the tokens of the four files that carry every permission (unit)
-- [ ] 1.3 Red: `seller_money_test.go` with `TestACorrectionReachesPaymentUnchangedAndOnce`, `TestTheStatementReachesPaymentWithTheCaller` and `TestACorrectionLeavesNoTextInTheLog`; the correction with `also_settles`, the statement with `other_seller_ids` (unit)
+- [ ] 1.3 Red: `seller_money_test.go` with `TestACorrectionReachesPaymentUnchangedAndOnce`, `TestTheStatementReachesPaymentWithTheCaller` and `TestACorrectionLeavesNoValueInTheLog`; the correction with `also_settles`, the statement with `other_seller_ids` (unit)
 - [ ] 1.4 Green: four entries in `policy.go`, five forwarders in `payment.go`
 - [ ] 1.5 `payout_queue_test.go`: a decision with a `failure` in the place of the typed reason (unit)
 

@@ -46,7 +46,7 @@ One line each in `apps/seller` (names of the payout status) and `apps/admin` (la
 
 ## Data classification
 
-personal data: ids of sellers, buyers, orders and payouts, as today. The three events name their one reader in the field `seller_id` or `buyer_id`, as `PaymentSettled` and `ParcelMoved` do, and nobody else. The transfer code of a payout and the bank reference of a repayment stay in `payment_db`; the second is read by staff with `wallet.adjust` only. No event, notice, log line or audit entry has an account number, an account name, a transfer code, a bank reference or the id of a member of staff.
+personal data: ids of sellers, buyers, orders and payouts, as today. The three events name their one reader in the field `seller_id` or `buyer_id`, as `PaymentSettled` and `ParcelMoved` do, and nobody else. The transfer code of a payout stays in `payment_db`. A repayment stores no reference of the bank. No event, notice, log line or audit entry has an account number, an account name, a transfer code, a bank reference or the id of a member of staff.
 
 ## Threat model
 
@@ -54,10 +54,10 @@ personal data: ids of sellers, buyers, orders and payouts, as today. The three e
 |---|---|---|
 | Seller's wallet | Elevation of privilege: a member who may read wallets also changes them | `wallet.adjust` is a permission of its own, sensitive, and needs `wallet.view`; no group holds it until the owner gives it |
 | Seller's wallet | Tampering: staff correct their own wallet | `CreateAdjustment` refuses the wallet of the caller |
-| Agora's money | Repudiation: a payout is marked as paid without a transfer, or a debt as repaid without one | A payout is paid only after an approval gave it its transfer code, which has to stand in the statement of the bank. A repayment needs a bank reference, checked by the contract, the service and a CHECK of the database |
+| Agora's money | Repudiation: a payout is marked as paid without a transfer, or a debt as repaid without one | A payout is paid only after an approval gave it its transfer code, which has to stand in the statement of the bank. A repayment rests on the member who confirmed it: the audit log names him, the list of corrections shows it and the seller is told. Nothing in the system proves the transfer |
 | Agora's money | Mistake: two members each transfer one payout | Accepted by the owner with the transfer code: the second reads that the payout was handled, and both transfers carry the same code in the statement of the bank |
 | Seller's wallet | Elevation of privilege: a member records that the bank returned his own payout, and gets the money a second time | `ResolvePayout` refuses the payout of the caller for every outcome |
-| Agora's money | Tampering or mistake: two members book one fault or one transfer of a seller twice | A batch and an item are corrected once, a bank reference repays once per seller; a unique index stands behind the batch and the reference |
+| Agora's money | Tampering or mistake: two members book one fault or one transfer of a seller twice | A batch and an item are corrected once, with a unique index behind the batch. Every correction carries the balance that the page showed, and another one is refused. After that refusal, or from a form that was opened later, the same transfer can still be booked twice; only the list of corrections shows it |
 | Agora's money | Mistake: a debt is written off while the payout behind it is still open | A write-off is refused until the payout is decided |
 | Books | Repudiation: one correction silences other faults of the order | Only named items are settled, and the answer names them |
 | Agora's money | Tampering: a failed transfer gives the money back twice | One key for every way back, `payout:<id>:back`, and the status read under the seller lock |

@@ -57,7 +57,7 @@ Tests:
 | `rpc_classification_test.go` | the five calls leave `internalRPCs`; the two permissions in the token |
 | `principal_all_rpcs_test.go` | the two permissions in the token and in the expected scopes |
 | `payout_queue_test.go` | the decision of the forward test is FAILED with a `failure`, and the typed `reason` goes, so that the removal of this field needs no edit here |
-| `seller_money_test.go` (new) | the calls of `payoutUpstream` for the five, and the three tests of the spec. The correction carries `also_settles` and a bank reference, the statement `other_seller_ids`, and both arrive unchanged |
+| `seller_money_test.go` (new) | the calls of `payoutUpstream` for the five, and the three tests of the spec. The correction carries `also_settles` and an expected balance of 0, the statement `other_seller_ids`, and both arrive unchanged |
 
 ## README of `gateway`
 
@@ -97,7 +97,7 @@ The delta of `finance-staff-access` is here, and its tests stand in files of oth
 ## Decisions
 
 - **No gate and no sign-in check for `GetOrderStatement`.** A gate would have to know whose order it is. `GetOrderSettlement` has a check for visitors at the edge (`G/payment.go:209`), but `payment` answers the same UNAUTHENTICATED, as for the reads of undos in `order`. One rule in one place.
-- **`ListAdjustments` needs `wallet.adjust`, not `wallet.view`.** The list shows bank references of sellers. `ListReconciliationItems` has the same permission: who cannot correct has no use for it. Who only reads wallets sees the corrections as lines of the wallet.
+- **`ListAdjustments` needs `wallet.adjust`, not `wallet.view`.** The list names what was corrected for which seller and is read before a correction is confirmed. `ListReconciliationItems` has the same permission: who cannot correct has no use for it. Who only reads wallets sees the corrections as lines of the wallet.
 - **The requirement about finance rights no longer names `GetOrderSettlement`.** It states what holds at the end of the step. The older call keeps its rule and its test until the removals delete both.
 - **The own payout is refused in `payment` and not at the edge.** The request names a payout and not its seller, so the edge would have to ask first. The role `admin` has the scopes of a seller and the whole catalogue, so the case is real: a return that never happened would pay the person twice.
 - **No rule against holding `payout.decide` and `wallet.adjust` together.** There may be one person for money today. Neither permission works for the own money. The README warns; D6 is the real guard.

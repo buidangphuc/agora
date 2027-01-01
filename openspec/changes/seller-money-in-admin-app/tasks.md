@@ -16,8 +16,8 @@ Needs `seller-money-contract`. Runs beside changes 2 to 7. Merges directly after
 
 ## 3. Corrections and debts
 
-- [ ] 3.1 Red: `features/finance/domain/adjustment.test.ts`, `adjustmentActions.test.ts` (unit)
-- [ ] 3.2 Red: `AdjustmentDesk.test.tsx` for the four targets with their filled values, the further items with and without an order and when their read fails, the list of settled items, the lock after no answer and the one key (component, axe)
+- [ ] 3.1 Red: `features/finance/domain/adjustment.test.ts`, `adjustmentActions.test.ts`, with the order of the two reads of `walletNowAction` (unit)
+- [ ] 3.2 Red: `AdjustmentDesk.test.tsx` for the four targets with their filled values, the further items with and without an order and when their read fails, the list of settled items, the lock after no answer and the one key; the balance of the opening after the page was read again, a form whose page shows none, a changed balance with the latest corrections and when their read fails (component, axe)
 - [ ] 3.3 Red: `wallets/page.test.tsx`, `debts/page.test.tsx`, `adjustments/page.test.tsx`; each of the three draws the page again with a failed read while the form is open (component, axe)
 - [ ] 3.4 Desk, action, the two pages, the wallet
 - [ ] 3.5 Red then green: `domain/areas.test.ts`, `middleware.areas.test.ts`, `AdminShell.test.tsx`, `PermissionFields.test.tsx` with `wallet.adjust`; `each finance member sees one page` becomes `each finance member sees the pages of one permission`

@@ -36,7 +36,7 @@ On `/admin/payouts` a member with `payout.decide` SHALL approve a payout, and th
 
 ### Requirement: Staff correct a wallet and end a debt on the pages
 
-A member with `wallet.view` and `wallet.adjust` SHALL correct a line of a wallet from the page of that wallet, and SHALL write off a debt from the list of debts. The seller SHALL read the debt with its cause while it is open, and SHALL be told once that it opened and once that it ended. Both forms SHALL open with the amount filled in and ask for no note. The audit log SHALL name the member for both.
+A member with `wallet.view` and `wallet.adjust` SHALL correct a line of a wallet from the page of that wallet, and SHALL write off a debt from the list of debts. The seller SHALL read the debt with its cause while it is open, and SHALL be told once that it opened and once that it ended. Both forms SHALL open with the amount filled in, show the balance that they send, and ask for no note and no bank reference. The audit log SHALL name the member for both.
 
 #### Scenario: Seller money journeys: A correction opens a debt and a write-off closes it
 

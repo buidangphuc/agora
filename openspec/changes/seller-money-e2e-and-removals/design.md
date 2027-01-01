@@ -164,8 +164,8 @@ An order that pays 500000 leaves 475000 in the wallet: the commission is 25000. 
 | File | What |
 |---|---|
 | `e2e/src/pages/admin_payouts_page.py` | `open(status)`; `APPROVE` "Duyệt", `CONFIRM_APPROVE` "Xác nhận duyệt", `PAID` "Đã chuyển tiền", `TRANSFER_CODE` "Mã chuyển khoản", `CONFIRM_PAID` "Xác nhận đã chuyển tiền", `RETURNED` "Ngân hàng trả lại tiền", `CONFIRM_RETURNED` "Xác nhận tiền đã trở lại", the toasts of the design of the page; the reason is a radio. `COMPLETE`, `CONFIRM_COMPLETE`, `REASON_FIELD` and `COMPLETED_TOAST` go |
-| new `admin_wallets_page.py` | opens one wallet; "Sửa dòng này" in the line of the sale; the form opens with "Trừ khỏi ví" and 475000, the whole batch; the step changes the amount to 495000; "Tiếp tục"; "Xác nhận điều chỉnh"; the toast "Đã ghi điều chỉnh.", because no open item belongs to the sale of the scenario. A correction that settles an item ends in a dialog with "Đóng" and without a toast |
-| new `admin_debts_page.py` | `find_row` by the seller through "Trang sau"; "Xóa nợ"; the amount is filled in with the debt of 20000 and is not changed; "Tiếp tục"; "Xác nhận xóa nợ"; `OPEN_PAYOUTS` "Có yêu cầu rút tiền chưa xong" with its links "Chờ duyệt" and "Cần chuyển tiền" |
+| new `admin_wallets_page.py` | opens one wallet; "Sửa dòng này" in the line of the sale; the form opens with "Trừ khỏi ví" and 475000, the whole batch; the step changes the amount to 495000; "Tiếp tục"; "Xác nhận điều chỉnh"; the toast "Đã ghi điều chỉnh.", because no open item belongs to the sale of the scenario. The page is opened after the credit is seen, because the form sends the balance that the page showed. A correction that settles an item ends in a dialog with "Đóng" and without a toast |
+| new `admin_debts_page.py` | `find_row` by the seller through "Trang sau"; "Xóa nợ"; the form shows the balance -20000, and the amount is filled in with the debt of 20000 and is not changed; "Tiếp tục"; "Xác nhận xóa nợ"; `OPEN_PAYOUTS` "Có yêu cầu rút tiền chưa xong" with its links "Chờ duyệt" and "Cần chuyển tiền" |
 | `admin_payments_page.py`, `seller_order_detail_page.py` | the cash sentence of the statement |
 
 The row of a payout is found by its account name, which is random. Its buttons are looked up inside the row and those of a dialog inside the dialog, because "Đã chuyển tiền" is also the name of a filter. `find_row` of both lists follows the cursor, because `dev` holds rows of other runs.
@@ -225,7 +225,7 @@ The word boundary keeps `OrderSettlementCard` and the wallet type `ORDER_SETTLEM
 | 8 | the rows of the three events (key of `UnmatchedMoneyChanged` is the id of the money), `ResolvePayout` (staff only, never the own payout), `CreateAdjustment`, `ListReconciliationItems`, `GetOrderStatement` (a seller who has something of the order in the books, and `payment.view`), a row for `ListSellerDebts` |
 | 9, after "As built in M5" | "As built in M8", below |
 | 12 | finding 2 done; the sentence on what is still open loses findings 11 and 12 and the notices of payouts |
-| 11 | "a completed payout has a bank reference" becomes "has a transfer code"; the nightly check of the kept shipping fee is not built, and the point stands in `BACKLOG.md` (M6 writes it) |
+| 11 | "a completed payout has a bank reference" becomes "has a transfer code"; "As built (M8)": the nightly check of the kept shipping fee is in `order_zero` of `payment`, for a cash order with its xu and voucher part only. `BACKLOG.md` gets no point about it |
 | 13 | "Settled by the owner on 2027-01-01 for M8" stands there already and stays as it is |
 
 | Plan | Here | Why |
@@ -234,6 +234,7 @@ The word boundary keeps `OrderSettlementCard` and the wallet type `ORDER_SETTLEM
 | `state` of a correction | none | no second person yet (D6) |
 | a correction names an item of the comparison | or a batch; it settles that item, or the one that its batch explains, and those that staff name beside it | the ledger is append-only, so a wrong batch is found every night; the other items of the order stay visible |
 | the bank reference of a payout | a transfer code that the system makes at the approval | nobody types a reference (owner). A second transfer for one payout is no longer noticed by the system |
+| the bank reference of a correction | none; a correction carries the balance that the page showed, and another one is refused | nobody types a reference (owner). After the balance was read again the same transfer can be booked twice, and the list of corrections is the only sign |
 | a correction has a note | none; item, batch, reason and amount are filled in | the owner wants no typing, and a typed text could hold an account number |
 | a repayment ends a debt | it may be more than the debt or come without one | the rest goes into the wallet (owner) |
 | parties read the statement | the seller and staff, not the buyer | it shows commission and what the seller earns |
@@ -253,7 +254,7 @@ The word boundary keeps `OrderSettlementCard` and the wallet type `ORDER_SETTLEM
 | Place | Text |
 |---|---|
 | PL-4, row "Yêu cầu rút tiền" | Số tiền, trạng thái, ngân hàng nào, mã chuyển khoản do hệ thống tạo, lý do từ chối hoặc không thành công (chọn từ danh sách có sẵn). Số tài khoản và tên chủ tài khoản ngân hàng đã bị xóa. |
-| PL-4, new row "Điều chỉnh ví, khoản nợ của người bán" | Số tiền, lý do, thời gian, mã tài khoản, mã đơn hàng, mã giao dịch trả nợ. Không có ghi chú của nhân viên. |
+| PL-4, new row "Điều chỉnh ví, khoản nợ của người bán" | Số tiền, lý do, thời gian, mã tài khoản, mã đơn hàng. Không có mã giao dịch ngân hàng và không có ghi chú của nhân viên. |
 | PL-4, new row "Danh sách tài khoản đã xóa của phần thanh toán" | Mã tài khoản và thời điểm xóa, để không báo tin cho người đã xóa tài khoản và không cộng tiền vào ví của họ |
 | PL-4, question 4 | Ngân hàng có thể trả lại một khoản rút tiền sau khi người bán đã xóa tài khoản. Hiện số tiền đó nằm ở Agora, trong danh sách "Tiền trả về không có chủ", và không chi được. Agora phải giữ bao lâu, có phải tìm người nhận không, và sau đó được xử lý thế nào? |
 | PL-4, "Trong lúc chờ" | adds: tiền trả về không có chủ vẫn để riêng, không chi và không tính là doanh thu |
@@ -281,7 +282,8 @@ The check table gets a row for each statement, with the code and the test of `pa
 - **The write-off is made on the page of debts** and the correction on the page of the wallet, so that one scenario opens both new pages.
 - **The transfer code is read from the page and from the API and never typed.** The dialog has no field, so a scenario that fills one fails.
 - **No scenario starts from an open item.** An item needs a wrong booking and two runs 15 minutes apart. The tests of `wallet-corrections` cover it against the database, and those of the admin app the form.
-- **The repayment has no scenario.** It differs from the write-off by an account and a reference, which the tests of `wallet-corrections` cover.
+- **The repayment has no scenario.** It differs from the write-off by an account and its limit, which the tests of `wallet-corrections` cover.
+- **A changed balance has no scenario.** It needs a second booking between the opening of a form and its confirmation. The tests of `wallet-corrections` and of the admin app cover it. The scenario of the correction shows that the balance of both pages is the one that `payment` expects.
 - **The figures are tested again at the new call before the older one goes**, so that no number is lost between two calls.
 
 ## Risks

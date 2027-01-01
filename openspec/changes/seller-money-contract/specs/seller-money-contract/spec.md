@@ -18,18 +18,18 @@
 
 ### Requirement: Corrections, debts and the statement have their own calls
 
-`PaymentService` SHALL have `CreateAdjustment`, `ListAdjustments`, `ListReconciliationItems`, `ListSellerDebts` and `GetOrderStatement` with the messages of the design. A correction SHALL have no typed note. The comment of each call SHALL name who may call it: `wallet.adjust` for the first three, `wallet.view` for the fourth, and a seller who has something of the order in the books or `payment.view` for the fifth, which is always the statement of one seller and answers NOT_FOUND to everybody else. Every amount SHALL be an int64 of whole dong. The answer of a correction, a repeated one included, SHALL name the items that it settled, and `ORDER_ZERO` SHALL never be one of them. A call that no change has built yet SHALL answer `UNIMPLEMENTED` and SHALL NOT be routed by `gateway`.
+`PaymentService` SHALL have `CreateAdjustment`, `ListAdjustments`, `ListReconciliationItems`, `ListSellerDebts` and `GetOrderStatement` with the messages of the design. A correction SHALL have no typed note and no bank reference, and its request SHALL carry the wallet balance that the page showed, as a field that tells 0 from a missing value. The comment of each call SHALL name who may call it: `wallet.adjust` for the first three, `wallet.view` for the fourth, and a seller who has something of the order in the books or `payment.view` for the fifth, which is always the statement of one seller and answers NOT_FOUND to everybody else. Every amount SHALL be an int64 of whole dong. The answer of a correction, a repeated one included, SHALL name the items that it settled, and `ORDER_ZERO` SHALL never be one of them. A call that no change has built yet SHALL answer `UNIMPLEMENTED` and SHALL NOT be routed by `gateway`.
 
 #### Scenario: Seller money contract: The five calls have fixed shapes
 
 - **WHEN** the descriptor test reads the five calls, their messages, `AdjustmentReason`, `SellerDebtCause`, `ReconciliationRule` and the additions to `WalletEntry` and `GetWalletBalanceResponse`
-- **THEN** each has the name, number and type of the design, the target of a correction is a choice of one, no message of a correction has a note, and field 4 of `GetWalletBalanceResponse` is free or holds the name of step M7
+- **THEN** each has the name, number and type of the design, the target of a correction is a choice of one, no message of a correction has a note or a bank reference, the expected balance has presence, and field 4 of `GetWalletBalanceResponse` is free or holds the name of step M7
 - **VERIFIED BY**: `contracts/platform/payment/v1/seller_money_contract_test.go` `TestTheCallsOfTheSellersMoneyHaveFixedShapes`, `contracts/platform/identity/v1/trust_legal_compat_test.go` `TestTrustLegal_GetPayoutObligationsExistsWithFixedMessages`
 
 #### Scenario: Seller money contract: Who may call is documented
 
 - **WHEN** the comments of the five calls are read
-- **THEN** they name the permissions above, that only named items are settled and never `ORDER_ZERO`, that the other sellers of an order are named to staff only, `PERMISSION_DENIED` for the wallet of the caller in `CreateAdjustment`, and NOT_FOUND for a stranger and for the buyer in `GetOrderStatement`
+- **THEN** they name the permissions above, that only named items are settled and never `ORDER_ZERO`, which is refused while another item of its order is open, that a correction is refused with `ADJUSTMENT_BALANCE_CHANGED` when the balance is not the expected one, that the other sellers of an order are named to staff only, `PERMISSION_DENIED` for the wallet of the caller in `CreateAdjustment`, and NOT_FOUND for a stranger and for the buyer in `GetOrderStatement`
 - **VERIFIED BY**: `contracts/platform/payment/v1/seller_money_contract_test.go` `TestWhoMayCallIsDocumented`
 
 #### Scenario: Seller money contract: A rule that staff name is one that the night compares
@@ -168,7 +168,7 @@ The catalogue of staff permissions SHALL hold `wallet.adjust` in the area `finan
 
 #### Scenario: Seller money contract: Rows that cannot be are refused
 
-- **WHEN** a second open debt of a seller, a correction of 0, one with two targets or none, a write-off without a debt, a repayment without a bank reference, one with a target, one of -100, a second one of the same seller with the same bank reference, a second correction of one batch, and a correction whose two persons are the same are inserted directly, and then a repayment with and one without an open debt
+- **WHEN** a second open debt of a seller, a correction of 0, one with two targets or none, a write-off without a debt, a repayment with a target, one of -100, a second correction of one batch, and a correction whose two persons are the same are inserted directly, and then a repayment with and one without an open debt
 - **THEN** each of the first inserts fails with a violation of its constraint, and both repayments are stored
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/schema_pg_test.go` `TestTheTablesOfTheSellersMoneyRefuseRowsThatCannotBe`
 

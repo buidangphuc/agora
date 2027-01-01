@@ -42,7 +42,7 @@ The procedure policy SHALL map `ListPayouts` to `payout.view`, `ResolvePayout` t
 
 ### Requirement: The calls of the seller's money are routed at the edge
 
-`gateway` SHALL route `PaymentService/CreateAdjustment` as a write with one attempt that is never retried, and `ListAdjustments`, `ListReconciliationItems`, `ListSellerDebts` and `GetOrderStatement` as reads that may be repeated. It SHALL pass requests, answers and the reasons of refusals on unchanged. It SHALL forward `GetOrderStatement` for every caller with the caller's principal; `payment` decides. It SHALL NOT write a bank reference, an amount or a raw user id of these calls into a log line.
+`gateway` SHALL route `PaymentService/CreateAdjustment` as a write with one attempt that is never retried, and `ListAdjustments`, `ListReconciliationItems`, `ListSellerDebts` and `GetOrderStatement` as reads that may be repeated. It SHALL pass requests, answers and the reasons of refusals on unchanged. It SHALL forward `GetOrderStatement` for every caller with the caller's principal; `payment` decides. It SHALL NOT write an amount, a balance or a raw user id of these calls into a log line.
 
 #### Scenario: Seller money edge: A correction is sent once
 - **WHEN** a member with `wallet.adjust` sends a correction that also settles a second item, `payment` answers it, and answers the next one `UNAVAILABLE` while the gateway may retry 2 times
@@ -59,7 +59,7 @@ The procedure policy SHALL map `ListPayouts` to `payout.view`, `ResolvePayout` t
 - **THEN** the five calls reach `payment`, and none of them stands in the list of internal calls
 - **VERIFIED BY**: `edge/gateway/internal/edge/rpc_classification_test.go` `TestEveryContractRPCIsEitherRoutedOrInternal`
 
-#### Scenario: Seller money edge: The log holds no typed text
-- **WHEN** a repayment with a bank reference succeeds, is refused with `ADJUSTMENT_REFERENCE_TAKEN`, and fails because `payment` is down
-- **THEN** each call has one request line with its method and code, the refusal reaches the member with its reason, and no log line holds the bank reference, the amount, the seller id or the id of the member
-- **VERIFIED BY**: `edge/gateway/internal/edge/seller_money_test.go` `TestACorrectionLeavesNoTextInTheLog`
+#### Scenario: Seller money edge: The log holds no value of a correction
+- **WHEN** a repayment succeeds, is refused with `ADJUSTMENT_BALANCE_CHANGED`, and fails because `payment` is down
+- **THEN** each call has one request line with its method and code, the refusal reaches the member with its reason, and no log line holds the amount, the expected balance, the seller id or the id of the member
+- **VERIFIED BY**: `edge/gateway/internal/edge/seller_money_test.go` `TestACorrectionLeavesNoValueInTheLog`

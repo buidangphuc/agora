@@ -13,7 +13,7 @@ whatever its status. A correction holds no text about a person and SHALL stay as
 `erased_accounts` and never from a text in another column, and the service SHALL answer it as `account_erased` and write no text in place
 of the details. After the erasure `RequestPayout` of that user SHALL be refused with
 `PERMISSION_DENIED` and store nothing, except for a repeated idempotency key, which returns the first payout. This SHALL be decided
-under the same lock. It SHALL keep payout ids, `bank_code`, amounts, statuses, transfer codes, the bank references of repayments, the wallet ledger and payment
+under the same lock. It SHALL keep payout ids, `bank_code`, amounts, statuses, transfer codes, the wallet ledger and payment
 transactions. It SHALL consume with its own consumer group and DLQ `identity.events.payment.dlq`, SHALL be
 idempotent by user id, and SHALL ignore every other event type on the topic.
 

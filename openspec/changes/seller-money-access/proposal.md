@@ -37,11 +37,11 @@ None.
 
 - A correction reaches `payment` at most once for each request of a client, also when `payment` answers `UNAVAILABLE` and the gateway may repeat reads 2 times.
 - A refusal at the edge costs no call to `payment`.
-- The gateway writes no bank reference, seller id or amount of these calls into a log line.
+- The gateway writes no seller id, amount or balance of these calls into a log line.
 
 ## Data classification
 
-personal data: ids of sellers, buyers and orders pass through, as today. The bank reference of a repayment and the transfer code of a payout pass through in a request or an answer. The gateway stores none of it and logs none of it.
+personal data: ids of sellers, buyers and orders pass through, as today. The transfer code of a payout passes through in an answer. The gateway stores none of it and logs none of it.
 
 ## Threat model
 
@@ -51,7 +51,7 @@ personal data: ids of sellers, buyers and orders pass through, as today. The ban
 | Seller's wallet | Tampering: a lost answer makes the gateway send a correction twice | One attempt. The client repeats with the same key, and `payment` answers the first correction |
 | Seller's wallet | Elevation of privilege: a member who also sells approves the own payout, or records a return by the bank that never happened and gets the money twice | `payment` refuses the own payout for every outcome, as it refuses a correction of the own wallet; the edge does not know whose payout it is and passes the refusal on |
 | What a seller earns | Information disclosure: a buyer or another seller reads the statement of an order | No decision at the edge that could differ: `payment` gives each of them the same NOT_FOUND, and the gateway passes it on unchanged |
-| Bank reference, transfer code | Information disclosure through logs | The log line has the method, the code and a fingerprint; a test searches it for the texts |
+| Amounts, ids of sellers, transfer code | Information disclosure through logs | The log line has the method, the code and a fingerprint; a test searches it for the texts |
 | Finance rights | Elevation of privilege: a new staff call is forwarded and nobody thinks of its gate | The set of gated calls is pinned, and each call of the contract is either routed or listed as internal |
 
 ## Rollout and rollback

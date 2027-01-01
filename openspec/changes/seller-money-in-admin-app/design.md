@@ -40,7 +40,7 @@
 | new `A/features/finance/OpenItemsTable.tsx` | the open items, on the page of corrections and in the wallet |
 | new `A/features/finance/DebtsView.tsx`, `AdjustmentsView.tsx`; `WalletView.tsx` | |
 | new `A/app/admin/debts/{page,loading}.tsx`, `A/app/admin/adjustments/{page,loading}.tsx`; `payouts`, `wallets`, `payments` `page.tsx` | |
-| new `A/domain/moneyIds.ts` | the character checks of a transfer code, a bank reference, a batch and a subject (section 4) |
+| new `A/domain/moneyIds.ts` | the character checks of a transfer code, a batch and a subject (section 4) |
 | new `A/components/CopyText.tsx` | a text with the button "Sao chép" |
 | `A/domain/areas.ts` | two lines |
 
@@ -94,28 +94,30 @@ export function listSellerDebts(cursor: string): Promise<ListDebtsResult>;
 export interface ReconciliationItemRef { rule: ReconciliationRule; subjectId: string }
 export interface AdjustmentInput {
   key: string; sellerId: string; amount: number; reason: AdjustmentReason;
-  batchId?: string; item?: ReconciliationItemRef; alsoSettles?: ReconciliationItemRef[]; bankReference?: string;
+  expectedBalance: number; batchId?: string; item?: ReconciliationItemRef; alsoSettles?: ReconciliationItemRef[];
 }
 export type CreateAdjustmentResult =
   | { status: "ok"; alreadyBooked: boolean; settledItems: ReconciliationItemRef[] }
-  | { status: "key_taken" | "target_unknown" | "already_made" | "booking_missing" | "payout_open" | "reference_taken" | "above_debt" | "seller_erased" | "invalid" | "forbidden" | "unauthenticated" | "unavailable" | "unknown" };
+  | { status: "key_taken" | "target_unknown" | "already_made" | "booking_missing" | "other_item_open" | "payout_open" | "balance_changed" | "above_debt" | "seller_erased" | "invalid" | "forbidden" | "unauthenticated" | "unavailable" | "unknown" };
+export interface AdjustmentRow { id: string; sellerId: string; orderId: string; amount: number; reason: AdjustmentReason; batchId: string; item: ReconciliationItemRef | null; createdAt: string }
 export function createAdjustment(input: AdjustmentInput): Promise<CreateAdjustmentResult>;
 export function listAdjustments(sellerId: string, cursor: string): Promise<ListAdjustmentsResult>;
 
 // lib/gateway/reconciliationItems.ts
-export interface OpenItemRow { item: ReconciliationItemRef; sellerId: string; orderId: string; proposedAmount: number; bookingMissing: boolean; compareAgain: boolean; firstSeen: string }
+export interface OpenItemRow { item: ReconciliationItemRef; sellerId: string; orderId: string; proposedAmount: number; bookingMissing: boolean; compareAgain: boolean; accountErased: boolean; otherItemFirst: boolean; firstSeen: string }
 export function listOpenItems(filter: { sellerId?: string; orderId?: string }, cursor: string): Promise<ListOpenItemsResult>;
 
 // features/finance/domain/adjustment.ts
-export type AdjustmentTarget =
+export type AdjustmentTarget = { balance: number | null } & ( // what the page showed when the form opened; null when it showed none
   | { kind: "line"; sellerId: string; batchId: string; orderId: string; type: WalletTransactionType; amount: number; batchAmount: number }
   | { kind: "item"; sellerId: string; item: ReconciliationItemRef; orderId: string; proposedAmount: number }
-  | { kind: "repaid" | "written_off"; sellerId: string; debt: number }; // debt 0: a repayment without one
+  | { kind: "repaid" | "written_off"; sellerId: string; debt: number }); // debt 0: a repayment without one
 export function hasFurtherItems(target: AdjustmentTarget): boolean; // a line with an order, or an item that is not PAYOUT_ENTRY
 
 // features/finance/adjustmentActions.ts
-export type AdjustmentActionResult = { ok: true; message: string; settledItems: ReconciliationItemRef[] } | { ok: false; error: string; unanswered?: true };
+export type AdjustmentActionResult = { ok: true; message: string; settledItems: ReconciliationItemRef[] } | { ok: false; error: string; unanswered?: true; balanceChanged?: true };
 export function createAdjustmentAction(input: AdjustmentInput, orderId: string): Promise<AdjustmentActionResult>; // the order of the target, for the check of further items only
+export function walletNowAction(sellerId: string): Promise<{ ok: true; balance: number; corrections: AdjustmentRow[] } | { ok: false }>; // first GetWalletBalance, and only after its answer the 5 latest of ListAdjustments; one failed read is a failure of both
 export function furtherItemsAction(sellerId: string, orderId: string): Promise<{ ok: true; items: ReconciliationItemRef[] } | { ok: false }>;
 
 // lib/gateway/payments.ts
@@ -130,17 +132,15 @@ export function getOrderStatement(orderId: string): Promise<GetStatementResult>;
 
 // domain/moneyIds.ts
 export function transferCodeError(value: string): string | null;       // AGR and 12 letters and digits
-export function bankReferenceError(value: string): string | null;      // of a repayment, 1 to 64 characters
 export function bookingIdError(value: string): string | null;          // a batch or a subject, 1 to 200
 ```
 
-All trim first. The code is read in capital letters. Reference, batch and subject allow only `[A-Za-z0-9._:/-]`, as the contract says. Batch and subject are never typed, so a wrong one is a forged call and has the text for wrong data of section 6.
+All trim first. The code is read in capital letters. Batch and subject allow only `[A-Za-z0-9._:/-]`, as the contract says. Batch and subject are never typed, so a wrong one is a forged call and has the text for wrong data of section 6.
 
-| Value | Transfer code | Bank reference |
-|---|---|---|
-| empty | Vui lòng nhập mã chuyển khoản. | Vui lòng nhập mã giao dịch ngân hàng. |
-| too long | as a wrong form | Mã giao dịch ngân hàng tối đa 64 ký tự. |
-| another form | Mã chuyển khoản gồm AGR và 12 chữ cái hoặc chữ số. | Mã giao dịch ngân hàng chỉ gồm chữ không dấu, số và các ký tự . _ : / - |
+| Transfer code | Text |
+|---|---|
+| empty | Vui lòng nhập mã chuyển khoản. |
+| another form, too long included | Mã chuyển khoản gồm AGR và 12 chữ cái hoặc chữ số. |
 
 A list result is `ok` with `rows` and `nextCursor`, or `unauthenticated`, `forbidden` or `unavailable`, as today. Every call has a limit of 5 s. `PERMISSION_DENIED` of `GetOrderStatement` counts as `unavailable`, because the page already has the permission.
 
@@ -232,21 +232,31 @@ The key is `crypto.randomUUID()`, taken when the form opens and kept until succe
 |---|---|---|---|
 | "Sửa sai lệch" | an open item on `/admin/adjustments` and `/admin/wallets` | `item` | direction and amount from `proposedAmount`, further items. Shown: rule, subject, order |
 | "Sửa dòng này" | a line of `/admin/wallets` that has a `batchId` | `line` | direction and amount from minus `batchAmount`, further items. Shown: type, amount and batch of the line, and "Số tiền điền sẵn lấy lại cả bút toán này." |
-| "Ghi nhận trả nợ" | a debt on `/admin/debts`; `/admin/wallets`, also without a debt | `repaid` | amount from the debt, empty without one; "Mã giao dịch ngân hàng". Shown: the debt, and "Phần nhiều hơn khoản nợ sẽ nằm trong ví của người bán." |
+| "Ghi nhận trả nợ" | a debt on `/admin/debts`; `/admin/wallets`, also without a debt | `repaid` | amount from the debt, empty without one. Shown: the debt, and "Phần nhiều hơn khoản nợ sẽ nằm trong ví của người bán." |
 | "Xóa nợ" | a debt on `/admin/debts` and `/admin/wallets` | `written_off` | amount from the debt. Shown: the debt |
 
-All buttons are drawn only with `wallet.adjust`. Seller, target, reason, direction and amount are filled in by the page; direction and amount can be changed. The reason is shown in the words of `adjustmentReason` and is never chosen. There is no note. The one value that staff type is the bank reference of a repayment, because the transfer comes from outside. "Ghi nhận trả nợ" stands in the wallet too, because the list of debts has no filter and a seller who repays is looked up by his wallet.
+All buttons are drawn only with `wallet.adjust`. Seller, target, reason, direction and amount are filled in by the page; direction and amount can be changed. The reason is shown in the words of `adjustmentReason` and is never chosen. There is no note and no bank reference: staff confirm a filled form and change at most the amount. "Ghi nhận trả nợ" stands in the wallet too, because the list of debts has no filter and a seller who repays is looked up by his wallet.
+
+**The balance.** Each form shows "Số dư ví: {số}" and sends this number as `expectedBalance`.
+
+- It is the balance that the page showed when the form was opened: of the wallet page, and on `/admin/debts` the debt of the row with its sign turned. A page that is read again under an open form does not change it. Otherwise a colleague's booking would slip in unseen.
+- `/admin/adjustments` shows no balance, and that of a wallet can have failed. Then `walletNowAction` reads it when the form opens, with the latest corrections. Until it is there "Tiếp tục" is off.
+- After `ADJUSTMENT_BALANCE_CHANGED` the form goes back to its fields with the text of the contract and calls `walletNowAction`. It shows the new balance and, above the button, "Các điều chỉnh gần đây của người bán này" with time, amount, reason and "Sửa cho" of the 5 latest, or "Chưa có điều chỉnh nào.". The amount stays as it was. The next call has the new balance. For a repayment also: "Nếu khoản chuyển này đã có trong danh sách, hãy đóng biểu mẫu. Hệ thống không nhận ra một khoản được ghi hai lần."
+- `walletNowAction` reads the balance first and the corrections after it, never side by side. A colleague's booking between the two reads is then in the list, and the balance that the form sends is the older one, so the call is refused. In the other order the form would send the new balance with a list that lacks the booking, and nothing would show it.
+- When that read fails: "Chưa tải được số dư ví và các điều chỉnh gần đây." with "Thử lại", and "Tiếp tục" stays off.
+
+After such a reload a person can still book the same transfer twice, and so can one who opens the form after the first booking. The list of corrections is the only sign of it.
 
 **The open items**, `OpenItemsTable`, from `ListReconciliationItems`:
 
 | Column | Content |
 |---|---|
 | Sai lệch | `reconciliationRule`, and below it the subject |
-| Người bán | link to the wallet; not drawn in the wallet |
+| Người bán | link to the wallet; "—" when the answer has none; not drawn in the wallet |
 | Đơn hàng | link with `order.view`; "—" for a payout |
-| Ví cần | `proposedAmount` with its sign; 0 reads "Ví đã đúng" |
+| Ví cần | `proposedAmount` with its sign; 0 reads "Ví đã đúng", with `compareAgain` "—" |
 | Từ | `firstSeen` and "{tuổi}" |
-| Thao tác | "Sửa sai lệch", or in its place, in this order: `bookingMissing` "Chưa ghi sổ. Hãy gửi lại sự kiện."; `compareAgain` "Đơn đã được điều chỉnh. Hãy chạy đối soát trước."; amount 0 "Không phải lỗi của ví. Hãy báo đội kỹ thuật." |
+| Thao tác | "Sửa sai lệch", or in its place, in this order: `bookingMissing` "Chưa ghi sổ. Hãy gửi lại sự kiện."; `compareAgain` "Số tiền chưa theo lần điều chỉnh hoặc đối soát mới nhất. Hãy chạy đối soát trước."; `otherItemFirst` "Đơn này còn sai lệch khác. Hãy sửa sai lệch đó trước."; amount 0 "Không phải lỗi của ví. Hãy báo đội kỹ thuật."; `accountErased` with an amount above 0 "Người bán đã xóa tài khoản, không thể cộng tiền." |
 
 Empty: "Không có sai lệch nào cần điều chỉnh." Failed: "Chưa tải được các sai lệch." with "Thử lại", and not the empty text.
 
@@ -255,13 +265,12 @@ Empty: "Không có sai lệch nào cần điều chỉnh." Failed: "Chưa tải 
 | direction | "Cộng vào ví" or "Trừ khỏi ví", chosen before by the sign of the proposal | Vui lòng chọn cộng hay trừ. |
 | amount, "Số tiền (đồng)" | digits only, 1 to the largest safe integer. "1.000" and "-5" are refused and not read as 1 or 5 | Số tiền là số đồng nguyên, lớn hơn 0. |
 | further items | ticked in the list, at most 20 | Chọn tối đa 20 sai lệch. |
-| bank reference | `bankReferenceError` | section 4 |
 
 **Further items** are for one fault that shows under several rules. They are drawn only when the target has an order (`hasFurtherItems`): a line with `orderId`, or an item whose rule is not PAYOUT_ENTRY. A payout, a fee, a repayment and a write-off have none, and `payment` would refuse each with a text about an entry that was not found.
 
 When such a form opens, `furtherItemsAction` reads the open items of this seller and order, at most 100, and keeps those of SETTLEMENT_ENTRY, COD_SHARE and UNDO_BATCH that are neither the target nor without their booking. Legend "Sai lệch khác do cùng một lỗi (không bắt buộc)", with "Chỉ chọn khi điều chỉnh này sửa luôn sai lệch đó. Sai lệch không chọn vẫn được báo mỗi đêm."; one checkbox for each, none ticked before. None left: the block is not drawn. Failed: "Chưa tải được các sai lệch khác của đơn này."; the form still works without them. They go as `also_settles`.
 
-The action also checks the key (`[A-Za-z0-9._:-]{1,64}`), the seller id, batch and subjects with `bookingIdError`, the rules, that no further item stands twice or is the target, that there are none without an order of the target, that reason and target fit, that the two debt reasons have no further items, and that amount is above 0 for the two debt reasons. A wrong value: "Dữ liệu không hợp lệ; ví không thay đổi."
+The action also checks the key (`[A-Za-z0-9._:-]{1,64}`), the seller id, that the expected balance is a whole number, batch and subjects with `bookingIdError`, the rules, that no further item stands twice or is the target, that there are none without an order of the target, that reason and target fit, that the two debt reasons have no further items, and that amount is above 0 for the two debt reasons. A wrong value: "Dữ liệu không hợp lệ; ví không thay đổi."
 
 "Tiếp tục" leads to the confirmation, "Quay lại" back. Nothing is sent before it.
 
@@ -269,7 +278,7 @@ The action also checks the key (`[A-Za-z0-9._:-]{1,64}`), the seller id, batch a
 |---|---|---|---|
 | line | Điều chỉnh ví | "{Cộng/Trừ} {số tiền} {vào/khỏi} ví của người bán {id}, sửa bút toán {batch}?" | Xác nhận điều chỉnh |
 | item | Điều chỉnh ví | "… , sửa sai lệch {quy tắc} {mã}?" | Xác nhận điều chỉnh |
-| repaid | Ghi nhận trả nợ | "Người bán {id} đã chuyển khoản {số tiền} cho Agora với mã giao dịch {mã}?" | Xác nhận đã nhận tiền |
+| repaid | Ghi nhận trả nợ | "Người bán {id} đã chuyển khoản {số tiền} cho Agora?" | Xác nhận đã nhận tiền |
 | written_off | Xóa nợ | "Agora xóa {số tiền} trong khoản nợ của người bán {id}?" | Xác nhận xóa nợ |
 
 For a line also: "Nếu đối soát đang báo sai lệch của bút toán này, sai lệch đó được coi là đã sửa." With further items: "Các sai lệch cũng được coi là đã sửa:" and a list with `reconciliationRule` and subject of each.
@@ -281,7 +290,8 @@ For a repayment the sentence about the part above the debt stands there again, w
 | ok, no settled item | toast "Đã ghi điều chỉnh." | closes |
 | ok, `already_booked`, no settled item | toast "Điều chỉnh này đã được ghi ở lần gửi trước." | closes |
 | ok or `already_booked`, with settled items | the same sentence in the dialog, then "Đối soát hằng đêm sẽ không báo lại:" and a list with rule and subject of each item of the answer | shows only this and "Đóng" |
-| each of the eight `ADJUSTMENT_*` | the text of the contract | back to the fields with the values |
+| `ADJUSTMENT_BALANCE_CHANGED` | the text of the contract, the new balance and the latest corrections | back to the fields with the values |
+| each of the eight other `ADJUSTMENT_*` | the text of the contract | back to the fields with the values |
 | `PERMISSION_DENIED` | "Bạn không có quyền điều chỉnh ví này. Không ai được tự điều chỉnh ví của mình." | back to the fields |
 | `INVALID_ARGUMENT` | "Dữ liệu không hợp lệ; ví không thay đổi." | back to the fields |
 | service or audit down, timeout, no answer, a thrown action | "Chưa nhận được kết quả. Hãy bấm Gửi lại ngay trên biểu mẫu này để không ghi hai lần. Nếu đã đóng, hãy xem Điều chỉnh ví của người bán này trước khi ghi lại." | stays on the confirmation, locked: only "Gửi lại" and "Đóng" |
@@ -289,7 +299,7 @@ For a repayment the sentence about the part above the debt stands there again, w
 - Locked means that the repeat has the same key and the same content. Otherwise a correction that was booked and not answered would be refused as another one.
 - The list of settled items is no toast: it can have 21 rows, and staff compare it with what they wanted to repair.
 - After a clear refusal nothing was booked, so the same key may carry changed values.
-- The action reads `/admin/wallets`, `/admin/debts`, `/admin/adjustments` and `/admin/payments` again after ok, `above_debt`, `already_made`, `reference_taken`, `payout_open` and no answer.
+- The action reads `/admin/wallets`, `/admin/debts`, `/admin/adjustments` and `/admin/payments` again after ok, `above_debt`, `already_made`, `other_item_open`, `balance_changed`, `payout_open` and no answer.
 
 ## 7. `/admin/debts`, `/admin/adjustments`, `/admin/wallets`
 
@@ -306,7 +316,7 @@ For a repayment the sentence about the part above the debt stands there again, w
 
 Empty: "Không có người bán nào đang nợ.". Failed: "Chưa tải được danh sách nợ." with "Thử lại" (`ReadFailure`), and not the empty text.
 
-**`/admin/adjustments` "Điều chỉnh ví"**, `wallet.adjust`, `?seller=&cursor=&items=`. First "Sai lệch cần điều chỉnh", the open items, oldest first, 20 rows, with a cursor of its own in `items`; then "Các điều chỉnh đã ghi", newest first, 20 rows. Both follow `seller`, each link keeps the other cursor, and each part can fail alone. A GET form "Mã người bán" with "Lọc", as on the wallet page. Columns: Thời gian, Người bán (link to the wallet), Số tiền (with its sign), Lý do (`adjustmentReason`), "Sửa cho" (the batch, or rule and subject, or "Khoản nợ"), Đơn hàng (link with `order.view`), Mã giao dịch. "Sửa cho" of a repayment without a debt reads "Chuyển khoản của người bán". An empty cell reads "—". The desk stands around the page. Below the title: "Sai lệch được đối soát mỗi đêm. Để sửa một dòng khác, hãy mở ví của người bán." Empty: "Chưa có điều chỉnh nào.". Failed: "Chưa tải được danh sách điều chỉnh." with "Thử lại". Who entered a correction is not shown; the audit log has it.
+**`/admin/adjustments` "Điều chỉnh ví"**, `wallet.adjust`, `?seller=&cursor=&items=`. First "Sai lệch cần điều chỉnh", the open items, oldest first, 20 rows, with a cursor of its own in `items`; then "Các điều chỉnh đã ghi", newest first, 20 rows. Both follow `seller`, each link keeps the other cursor, and each part can fail alone. A GET form "Mã người bán" with "Lọc", as on the wallet page. Columns: Thời gian, Người bán (link to the wallet), Số tiền (with its sign), Lý do (`adjustmentReason`), "Sửa cho" (the batch, or rule and subject, or "Khoản nợ"), Đơn hàng (link with `order.view`). "Sửa cho" of a repayment without a debt reads "Chuyển khoản của người bán". An empty cell reads "—". The desk stands around the page. Below the title: "Sai lệch được đối soát mỗi đêm. Để sửa một dòng khác, hãy mở ví của người bán." Empty: "Chưa có điều chỉnh nào.". Failed: "Chưa tải được danh sách điều chỉnh." with "Thử lại". Who entered a correction is not shown; the audit log has it.
 
 **`/admin/wallets`**: the amounts as today. While the balance is below 0, below them: "Đang nợ {số} từ {ngày}: {nguyên nhân}." and the order; without `debt` in the answer "Đang nợ {số}. Chưa tải được lý do.". The ledger gets the column "Đơn hàng". With `wallet.adjust` also the open items of this seller above the ledger, the buttons of section 6 and the link "Các điều chỉnh của ví này". "Xóa nợ" is always on here, because the wallet does not know the open payouts; the text of `ADJUSTMENT_PAYOUT_OPEN` says it after the try, as for a payout that is asked for in the meantime.
 Below "Đang giữ", while `held_for_rulings` (field 4 of the balance, of `dispute-contract` in M7) is above 0: "Trong đó {số} chờ trả tiền mặt theo phán quyết." It is a part of the held amount. This line belongs to this change. The field comes with M7: when M7 is on `main` before the merge of this change, it is built here; otherwise M7, as the second to merge, adds it with the test named in task 3.6. The desk stands around the page with `key={seller}`.
@@ -370,7 +380,8 @@ Each field has a label, its error is tied to it by `aria-describedby`, each grou
 - **The buttons stay on the own payout.** `payment` refuses, and the text says who can go on. Hiding them would be a second place for the same rule.
 - **The open items stand on the page of corrections and not on a page of their own.** They are where a correction begins, with the same permission.
 - **A line opens with its whole batch taken back.** Only the nightly run knows a smaller fault, and then an item names it. The number comes from the server, and the page turns its sign.
-- **The form of a correction never shows the balance after it.** That would be a calculation of the app.
+- **The form of a correction never shows the balance after it.** That would be a calculation of the app. It shows the balance that the service sent.
+- **The balance belongs to the opening of the form.** Reading it at the sending would always fit and protect nothing.
 
 ## 12. Risks
 
@@ -381,8 +392,9 @@ Each field has a label, its error is tied to it by `aria-describedby`, each grou
 | The e2e page objects hold the older buttons | change 9 takes the texts of section 5 |
 | A proposed amount is booked without a look at the order | it is a proposal of the nightly run; the confirmation names it with the target, and the next run reports the order again when it was wrong |
 | M7 is not on `main` when this change merges | the line of `held_for_rulings` waits for the second to merge; the texts of this change are true for a hold of M7 already |
-| A member closes the form after a lost answer and starts again with a new key | the text says to read the corrections of this seller first, and the wallet links to them. `payment` also refuses the same batch, item or bank reference a second time; a write-off has only the limit of the debt |
+| A member closes the form after a lost answer and starts again with a new key | the text says to read the corrections of this seller first, and the wallet links to them. `payment` also refuses the same batch or item a second time. A repayment or a write-off from a page that was not read again is refused by its balance; from a page that was, a repayment can be booked twice, and a write-off has only the limit of the debt |
+| The same transfer is booked twice after the balance was read again | not stopped. The form shows the latest corrections after the refusal and says so; the runbook has the way back |
 
 ## 13. Owner questions
 
-None is open. Q1, Q2, Q5, P1, W1 and W2 of the contract ("Settled by the owner") decide texts and forms of this change.
+None is open. Q1, Q2, Q5, P1 and W1 to W3 of the contract ("Settled by the owner") decide texts and forms of this change.

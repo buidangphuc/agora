@@ -133,7 +133,9 @@ With `payment.refund`, and only while `QuoteUndo` accepts a goodwill refund of t
 
 ### Requirement: Staff correct a wallet from an open item, a line or a debt
 
-Only with `wallet.adjust` SHALL the pages offer a correction: "Sửa sai lệch" at an open item of the nightly comparison, on `/admin/adjustments` and in the wallet, "Sửa dòng này" at a line of the wallet, "Ghi nhận trả nợ" and "Xóa nợ" at a debt, and "Ghi nhận trả nợ" in the wallet also without a debt. The form SHALL open with seller, target, reason, direction and amount filled in: from the proposed amount of an item, from the amount of the whole batch of a line with its sign turned, and from the debt. Direction and amount of an item or a line and the amount of a debt MAY be changed; the amount SHALL be whole đồng above 0. There SHALL be no note, and no rule, subject or batch SHALL be typed. Only a repayment SHALL ask for a value of its own, the bank reference, of the characters `[A-Za-z0-9._:/-]`, and its form SHALL say that what is above the debt stays in the wallet. Only when the target has an order, so not for a payout, a fee, a repayment or a write-off, SHALL the form offer the other open items of this seller and order with the rules SETTLEMENT_ENTRY, COD_SHARE and UNDO_BATCH as further items, none ticked before and at most 20, and SHALL say that only named items are settled. The form SHALL ask for a confirmation that names direction, amount, seller, target and each further item, and that says what the seller will read. The server action SHALL ask for `wallet.adjust` and check every value before a call.
+Only with `wallet.adjust` SHALL the pages offer a correction: "Sửa sai lệch" at an open item of the nightly comparison, on `/admin/adjustments` and in the wallet, "Sửa dòng này" at a line of the wallet, "Ghi nhận trả nợ" and "Xóa nợ" at a debt, and "Ghi nhận trả nợ" in the wallet also without a debt. The form SHALL open with seller, target, reason, direction and amount filled in: from the proposed amount of an item, from the amount of the whole batch of a line with its sign turned, and from the debt. Direction and amount of an item or a line and the amount of a debt MAY be changed; the amount SHALL be whole đồng above 0. There SHALL be no note and no bank reference, and no rule, subject or batch SHALL be typed. The form of a repayment SHALL say that what is above the debt stays in the wallet. Only when the target has an order, so not for a payout, a fee, a repayment or a write-off, SHALL the form offer the other open items of this seller and order with the rules SETTLEMENT_ENTRY, COD_SHARE and UNDO_BATCH as further items, none ticked before and at most 20, and SHALL say that only named items are settled. The form SHALL ask for a confirmation that names direction, amount, seller, target and each further item, and that says what the seller will read. The server action SHALL ask for `wallet.adjust` and check every value before a call.
+
+The form SHALL show the balance of the wallet and send it with the correction: the one that the page showed when the form was opened, also after the page was read again, or, when the page showed none, one that the form reads at its opening. When `payment` answers that the balance changed, the form SHALL keep its values, read the balance again and after it the latest corrections of the seller, show both above the button, and SHALL NOT offer to go on while this read fails. For a repayment it SHALL then say that the system does not notice a transfer that is booked twice.
 
 The form SHALL take one key when it is opened and keep it until the correction succeeded or the form is closed. When no answer came, the fields SHALL be locked, so that the repeat is the same call, and the page SHALL NOT say that the wallet was or was not changed. An open form SHALL stay open with its key and its values when the page is read again, also when that read fails or the row is gone. Each refusal of the contract SHALL have a text of its own, after which the values can be changed. After the booking the page SHALL list rule and subject of each item that the answer names as settled, until the member closes it, and not their number. The page SHALL NOT show a balance that it calculated.
 
@@ -158,14 +160,30 @@ The form SHALL take one key when it is opened and keep it until the correction s
 - **VERIFIED BY**: `apps/admin/src/features/finance/AdjustmentDesk.test.tsx` `offers further items only for a target with an order`, `apps/admin/src/features/finance/adjustmentActions.test.ts` `checks the values before a call`
 
 #### Scenario: Wallet correction: Repayment and write-off
-- **WHEN** a member opens a repayment of a debt of 20000, sends it without a bank reference and then with one and 30000, records one of 5000 in a wallet without a debt, and writes off another debt as it was filled in
-- **THEN** the first try sends nothing, the next ones send DEBT_REPAID with the reference, 30000 and 5000, the last DEBT_WRITTEN_OFF with the whole debt and without a reference, and none has a target
+- **WHEN** a member opens a repayment of a debt of 20000 and confirms it as it was filled in, records another one with 30000, records one of 5000 in a wallet with a balance of 0, and writes off another debt as it was filled in
+- **THEN** the form asked for no reference, the calls have DEBT_REPAID with 20000, 30000 and 5000 and the expected balances -20000, -20000 and 0, the last DEBT_WRITTEN_OFF with the whole debt, and none has a target
 - **VERIFIED BY**: `apps/admin/src/features/finance/AdjustmentDesk.test.tsx` `records a repayment and a write-off`
 
 #### Scenario: Wallet correction: Wrong values
-- **WHEN** the amount is "1.000", "-5", "0", "1,5" or empty, the bank reference has a space or a letter with an accent, or 21 further items are ticked
-- **THEN** the form says so and no call is made; a forged call of the action with such a value, a wrong key, a subject with a space, a further item of ORDER_ZERO or PAYOUT_ENTRY or one that is the target, or a target that does not fit the reason is refused before a call
+- **WHEN** the amount is "1.000", "-5", "0", "1,5" or empty, or 21 further items are ticked
+- **THEN** the form says so and no call is made; a forged call of the action with such a value, without an expected balance, with a wrong key, a subject with a space, a further item of ORDER_ZERO or PAYOUT_ENTRY or one that is the target, or a target that does not fit the reason is refused before a call
 - **VERIFIED BY**: `apps/admin/src/features/finance/domain/adjustment.test.ts` `refuses %s`, `apps/admin/src/features/finance/adjustmentActions.test.ts` `checks the values before a call`
+
+#### Scenario: Wallet correction: The balance changed since the form opened
+- **WHEN** a member opens a repayment at a balance of -20000, a colleague books the same 20000, the page is read again under the open form, and the member confirms; then once more after the new balance was loaded; and in another case the read of the new balance fails
+- **THEN** the first call has the expected balance -20000 and is refused, the form shows the balance 0 and the repayment of the colleague above the button and says that a transfer booked twice is not noticed, the second call has the expected balance 0 and the same amount, and in the other case the form offers "Thử lại" and no way to go on
+- **VERIFIED BY**: `apps/admin/src/features/finance/AdjustmentDesk.test.tsx` `shows the latest corrections after the balance changed`
+
+#### Scenario: Wallet correction: A page without a balance
+- **WHEN** a member opens "Sửa sai lệch" on `/admin/adjustments`, and in another case at a line of a wallet whose balance could not be loaded
+- **THEN** each form reads the balance and the latest corrections of the seller before it can go on, and the call has this balance
+- **VERIFIED BY**: `apps/admin/src/features/finance/AdjustmentDesk.test.tsx` `reads the balance when the page shows none`
+
+#### Scenario: Wallet correction: The balance is read before the corrections
+
+- **WHEN** a form reads the balance and the latest corrections, and a colleague books a repayment after the balance was answered
+- **THEN** the corrections are asked for only after the balance has answered, the list has the repayment of the colleague, and the call carries the older balance, which `payment` refuses; when the balance fails, the corrections are not read
+- **VERIFIED BY**: `apps/admin/src/features/finance/adjustmentActions.test.ts` `reads the balance before the corrections`
 
 #### Scenario: Wallet correction: A lost answer is not booked twice
 - **WHEN** a correction ends without an answer, the member repeats it, and after the success opens the form again
@@ -178,7 +196,7 @@ The form SHALL take one key when it is opened and keep it until the correction s
 - **VERIFIED BY**: `apps/admin/src/app/admin/wallets/page.test.tsx` `keeps the open correction and its key`, `apps/admin/src/app/admin/debts/page.test.tsx` `keeps the open correction and its key`
 
 #### Scenario: Wallet correction: Each refusal in words
-- **WHEN** `payment` refuses with each of the eight reasons that start with `ADJUSTMENT_`, and with `PERMISSION_DENIED` for the own wallet
+- **WHEN** `payment` refuses with each of the nine reasons that start with `ADJUSTMENT_`, and with `PERMISSION_DENIED` for the own wallet
 - **THEN** each has its own text, the form is back at its fields with the values, and no text says that the wallet was changed
 - **VERIFIED BY**: `apps/admin/src/features/finance/adjustmentActions.test.ts` `names every refusal of a correction`
 
@@ -194,11 +212,11 @@ The form SHALL take one key when it is opened and keep it until the correction s
 
 ### Requirement: Staff see the open items that a wallet can be corrected for
 
-`/admin/adjustments` SHALL list the open items from `ListReconciliationItems` for `wallet.adjust` above the corrections, oldest first, 20 rows to a page with a cursor of its own, of all sellers or of the seller in the address, and `/admin/wallets` those of its seller. A row SHALL show the rule in words, the subject, the seller, the order, what the wallet lacks with its sign, and since when. It SHALL offer "Sửa sai lệch" only when the amount is not 0, the booking is not missing and no new comparison is needed; otherwise it SHALL say in words what to do instead. An empty list SHALL read "Không có sai lệch nào cần điều chỉnh."; a failed read SHALL say "Chưa tải được các sai lệch.", SHALL NOT read as an empty list and SHALL leave the rest of the page.
+`/admin/adjustments` SHALL list the open items from `ListReconciliationItems` for `wallet.adjust` above the corrections, oldest first, 20 rows to a page with a cursor of its own, of all sellers or of the seller in the address, and `/admin/wallets` those of its seller. A row SHALL show the rule in words, the subject, the seller, the order, what the wallet lacks with its sign, and since when. It SHALL offer "Sửa sai lệch" only when the amount is not 0, the booking is not missing, no new comparison is needed, no other item of the order comes first, and the amount is not above 0 for a seller whose account is erased; otherwise it SHALL say in words what to do instead. An empty list SHALL read "Không có sai lệch nào cần điều chỉnh."; a failed read SHALL say "Chưa tải được các sai lệch.", SHALL NOT read as an empty list and SHALL leave the rest of the page.
 
 #### Scenario: Open items: What each row offers
-- **WHEN** the list has an item with -1000, one with 0, one whose booking is missing and one whose order was corrected after the comparison
-- **THEN** only the first has the button, the others say that the wallet is right and a bug is to be reported, that the event has to be sent again, and that the comparison has to run first
+- **WHEN** the list has an item with -1000, one with 0, one whose booking is missing, one whose order was corrected after the comparison, one of ORDER_ZERO beside another open item of its order, and one with +1000 and one with -1000 of a seller whose account is erased
+- **THEN** only the first and the last have the button, the others say that the wallet is right and a bug is to be reported, that the event has to be sent again, that the comparison has to run first, that the other item comes first, and that no money can be added for a deleted account
 - **VERIFIED BY**: `apps/admin/src/features/finance/OpenItemsTable.test.tsx` `offers a correction only where one helps`
 
 #### Scenario: Open items: In the list and in the wallet
@@ -213,7 +231,7 @@ The form SHALL take one key when it is opened and keep it until the correction s
 
 ### Requirement: Staff read the corrections that were made
 
-`/admin/adjustments` "Điều chỉnh ví" SHALL list the corrections from `ListAdjustments` for `wallet.adjust`, newest first, 20 rows to a page, of all sellers or of the seller in the address: time, seller, amount with its sign, reason in words, what it corrects, order and bank reference. An empty list SHALL read "Chưa có điều chỉnh nào."; a failed read SHALL say "Chưa tải được danh sách điều chỉnh." and SHALL NOT read as an empty list. The bank reference SHALL NOT enter an address. Session, 403 and referrer SHALL be as on the wallet page.
+`/admin/adjustments` "Điều chỉnh ví" SHALL list the corrections from `ListAdjustments` for `wallet.adjust`, newest first, 20 rows to a page, of all sellers or of the seller in the address: time, seller, amount with its sign, reason in words, what it corrects and order. An empty list SHALL read "Chưa có điều chỉnh nào."; a failed read SHALL say "Chưa tải được danh sách điều chỉnh." and SHALL NOT read as an empty list. Session, 403 and referrer SHALL be as on the wallet page.
 
 #### Scenario: Corrections: The list
 - **WHEN** a member with `wallet.adjust` opens the page with a correction of a batch, one of an item, a repayment and a write-off, and then filters by one seller
