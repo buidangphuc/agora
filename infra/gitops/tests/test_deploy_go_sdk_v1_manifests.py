@@ -550,7 +550,7 @@ class Guards(unittest.TestCase):
                  for m in re.finditer(r"for (\w+) in ((?:.|\n)*?);\s*do((?:.|\n)*?)\bdone", text)]
         for topic in ("analytics.events.dlq", "listing.events.analytics.dlq", "identity.events.dlq",
                       "identity.events.referral.dlq", "logistics.events.notification.dlq",
-                      "logistics.events.order.dlq"):
+                      "logistics.events.order.dlq", "payment.events.notification.dlq"):
             with self.subTest(topic=topic):
                 created = altered = False
                 for items, body in loops:
