@@ -28,10 +28,10 @@ The specifications were attacked before the build: 40 findings of five reviewers
 | `make check` of `order`, `payment`, `engagement`, `notification`, `gateway` | green |
 | `make check` of `analytics` | green after the removals; no code of it changed later |
 | `go test` of `contracts` and `packages/go` | green |
-| `npm run check` of `packages/web` and the buyer, seller and admin app | green; 2,174, 2,735, 1,414 and 1,751 tests |
+| `npm run check` of `packages/web` and the buyer, seller and admin app | green; 2,273, 2,735, 1,447 and 1,960 tests |
 | `next build` of the buyer, seller and admin app | green |
-| `pytest e2e/unit` | 88 passed |
-| `pytest --collect-only`, `tools/ci/parts.py repo` | green, 224 scenarios collected |
+| `pytest e2e/unit` | 90 passed |
+| `pytest --collect-only`, `tools/ci/parts.py repo` | green, 227 scenarios collected |
 
 Not run, and why: e2e runs on `dev` after the merge. Section 6 of the design of `disputes-in-apps` names the features; `order/dispute_holds.feature` has five new scenarios that have never run. The new screens were not opened in a browser; that is done on `dev` too.
 
