@@ -9,6 +9,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/store"
 	notificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/notification/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
 func TestOnlyReadablePreferencesDecideWhetherToNotify(t *testing.T) {
@@ -55,6 +56,12 @@ func TestAStoredSwitchDoesNotStopMoney(t *testing.T) {
 	}}); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := store.NewPrefs(pool).Upsert(context.Background(), "S1", &notificationv1.NotificationPrefs{TypeEnabled: map[string]bool{
+		notificationv1.NotificationType_NOTIFICATION_TYPE_ORDER.String(): false,
+		notificationv1.NotificationType_NOTIFICATION_TYPE_MONEY.String(): false,
+	}}); err != nil {
+		t.Fatal(err)
+	}
 	h := events.NewOrderHandler(pool, nil)
 	shipment := shipped()
 	shipment.BuyerId = "B1"
@@ -62,5 +69,8 @@ func TestAStoredSwitchDoesNotStopMoney(t *testing.T) {
 	send(t, h, "d1", undoDecidedType, refund(orderv1.UndoActor_UNDO_ACTOR_SYSTEM, true))
 	send(t, h, "s1", orderShippedType, shipment)
 
+	send(t, events.NewPaymentHandler(pool, nil), "p1", payoutChangedType, payout("S1", paymentv1.PayoutStatus_PAYOUT_STATUS_FAILED))
+
 	wantCodes(t, pool, "B1", codeDecidedBuyer)
+	wantCodes(t, pool, "S1", codePayoutFailed)
 }

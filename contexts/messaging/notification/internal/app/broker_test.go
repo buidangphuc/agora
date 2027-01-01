@@ -11,6 +11,7 @@ import (
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	logisticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/logistics/v1"
 	notificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/notification/v1"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
@@ -122,6 +123,54 @@ func TestAParcelMoveReachesTheInbox(t *testing.T) {
 	testkit.Produce(t, brokers, n.ParcelDLQTopic, "end", nil)
 	if records := testkit.ReadAll(t, brokers, n.ParcelDLQTopic, 2, 30*time.Second); string(records[1].Key) != "end" {
 		t.Errorf("%s received a dead-lettered record", n.ParcelDLQTopic)
+	}
+}
+
+func TestAPayoutReachesTheInbox(t *testing.T) {
+	url := migratedURL(t)
+	brokers := testkit.Redpanda(t)
+	s := notifSettings(testkit.FreePort(t), url, brokers)
+	n := s.Notification
+	testkit.Produce(t, brokers, n.PaymentDLQTopic, "begin", nil)
+	r := start(t, s)
+	waitServing(t, r)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	c := notificationv1.NewNotificationServiceClient(r.conn)
+	testkit.Produce(t, brokers, n.PaymentTopic, "order-1", domainEvent(t, "evt-settled", &paymentv1.PaymentSettled{OrderId: "order-1"}))
+	testkit.Produce(t, brokers, n.PaymentTopic, "order-1", domainEvent(t, "evt-undo", &paymentv1.UndoMoneyChanged{OrderId: "order-1"}))
+	testkit.Produce(t, brokers, n.PaymentTopic, "seller-1", domainEvent(t, "evt-payout", &paymentv1.PayoutChanged{
+		PayoutId: "payout-1", SellerId: "seller-1", Amount: 70000,
+		Status: paymentv1.PayoutStatus_PAYOUT_STATUS_COMPLETED, Version: 3,
+	}))
+
+	var got []*notificationv1.Notification
+	testkit.Eventually(t, 30*time.Second, func() bool {
+		res, err := c.ListNotifications(asUser(ctx, "seller-1"), &notificationv1.ListNotificationsRequest{PageSize: 10, PageNumber: 1})
+		if err != nil {
+			t.Fatalf("ListNotifications: %v", err)
+		}
+		got = res.GetNotifications()
+		return len(got) > 0
+	})
+	if len(got) != 1 || got[0].GetCode() != notificationv1.NotificationCode_NOTIFICATION_CODE_PAYOUT_PAID_SELLER {
+		t.Errorf("inbox = %v, want one paid payout", got)
+	}
+
+	r.cancel()
+	<-r.done
+	db := dial(t, url)
+	var total int
+	if err := db.QueryRow(ctx, `SELECT count(*) FROM notifications`).Scan(&total); err != nil {
+		t.Fatal(err)
+	}
+	if total != 1 {
+		t.Errorf("notices = %d, want only that of the seller", total)
+	}
+	testkit.Produce(t, brokers, n.PaymentDLQTopic, "end", nil)
+	if records := testkit.ReadAll(t, brokers, n.PaymentDLQTopic, 2, 30*time.Second); string(records[1].Key) != "end" {
+		t.Errorf("%s received a dead-lettered record", n.PaymentDLQTopic)
 	}
 }
 
