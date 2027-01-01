@@ -245,3 +245,30 @@ func TestSpellsAreKeptPerUnit(t *testing.T) {
 		t.Errorf("stock_spells = %+v, want %+v", got, want)
 	}
 }
+
+func TestASpellEndsWhenTheUnitLeavesTheListing(t *testing.T) {
+	w := stockWriter(t)
+	stockWrite(t, w,
+		stockFact("e1", "L1", "", 0, true, "08:00"),
+		stockFact("e2", "L1", "v1", 3, true, "10:00"),
+		stockFact("e3", "L1", "", 0, true, "15:00"),
+	)
+
+	want := []spell{{"", 0, "08:00", "10:00"}, {"", 0, "15:00", ""}, {"v1", 3, "10:00", "15:00"}}
+	if got := stockSpells(t, w); !slices.Equal(got, want) {
+		t.Errorf("stock_spells = %+v, want %+v", got, want)
+	}
+}
+
+func TestAFullEventOfOneTimeEndsASpellByEnvelopeID(t *testing.T) {
+	w := stockWriter(t)
+	stockWrite(t, w,
+		stockFact("e1", "L1", "v1", 1, true, "10:00"),
+		stockFact("e2", "L1", "v2", 2, true, "10:00"),
+	)
+
+	want := []spell{{"v1", 1, "10:00", "10:00"}, {"v2", 2, "10:00", ""}}
+	if got := stockSpells(t, w); !slices.Equal(got, want) {
+		t.Errorf("stock_spells = %+v, want %+v", got, want)
+	}
+}

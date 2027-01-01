@@ -30,7 +30,10 @@ func drawStockEvents(t *rapid.T) []stockEvent {
 	n := rapid.IntRange(1, 14).Draw(t, "events")
 	out := make([]stockEvent, n)
 	for i := range out {
-		variants := rapid.SliceOfNDistinct(rapid.SampledFrom([]string{"v1", "v2", "v3"}), 1, 3, rapid.ID[string]).Draw(t, "variants")
+		variants := []string{""}
+		if !rapid.Bool().Draw(t, "without variants") {
+			variants = rapid.SliceOfNDistinct(rapid.SampledFrom([]string{"v1", "v2", "v3"}), 1, 3, rapid.ID[string]).Draw(t, "variants")
+		}
 		stock := map[string]int32{}
 		for _, v := range variants {
 			stock[v] = rapid.SampledFrom([]int32{0, 0, 1, 5}).Draw(t, "stock")
@@ -83,6 +86,32 @@ func stockReportOf(t *rapid.T, w *duckdb.Writer, shop string, events []stockEven
 	return r
 }
 
+type stockModelSpell struct {
+	stock int32
+	start time.Time
+	end   *time.Time
+}
+
+func stockModelSpells(sorted []stockEvent, listing, variant string) []stockModelSpell {
+	var out []stockModelSpell
+	open := false
+	for i, e := range sorted {
+		if e.listing != listing {
+			continue
+		}
+		stock, named := e.stock[variant]
+		if open && (named || e.full) {
+			out[len(out)-1].end = &sorted[i].at
+			open = false
+		}
+		if named {
+			out = append(out, stockModelSpell{stock: stock, start: e.at})
+			open = true
+		}
+	}
+	return out
+}
+
 func stockModel(events []stockEvent, limit int) query.StockReport {
 	sorted := slices.Clone(events)
 	slices.SortFunc(sorted, func(a, b stockEvent) int { return cmp.Or(a.at.Compare(b.at), cmp.Compare(a.id, b.id)) })
@@ -94,35 +123,33 @@ func stockModel(events []stockEvent, limit int) query.StockReport {
 				latestFull = &sorted[i]
 			}
 		}
-		for _, variant := range []string{"v1", "v2", "v3"} {
+		for _, variant := range []string{"", "v1", "v2", "v3"} {
 			if latestFull != nil {
 				if _, ok := latestFull.stock[variant]; !ok {
 					continue
 				}
 			}
-			var facts []stockEvent
-			for _, e := range sorted {
-				if _, ok := e.stock[variant]; ok && e.listing == listing {
-					facts = append(facts, e)
-				}
-			}
-			if len(facts) == 0 {
+			spells := stockModelSpells(sorted, listing, variant)
+			if len(spells) == 0 {
 				continue
 			}
-			row := query.StockRow{ListingID: listing, VariantID: variant, Stock: facts[len(facts)-1].stock[variant], KnownSince: facts[0].at}
-			for i, f := range facts {
-				if f.stock[variant] > 0 {
+			row := query.StockRow{ListingID: listing, VariantID: variant, Stock: spells[len(spells)-1].stock, KnownSince: spells[0].start}
+			for i, s := range spells {
+				if i > 0 && spells[i-1].end != nil && spells[i-1].end.Before(s.start) {
+					row.OutOfStockSince = nil
+				}
+				if s.stock > 0 {
 					row.OutOfStockSince = nil
 					continue
 				}
 				if row.OutOfStockSince == nil {
-					row.OutOfStockSince = &facts[i].at
+					row.OutOfStockSince = &spells[i].start
 				}
 				end := stockNow
-				if i+1 < len(facts) && facts[i+1].at.Before(end) {
-					end = facts[i+1].at
+				if s.end != nil && s.end.Before(end) {
+					end = *s.end
 				}
-				start := f.at
+				start := s.start
 				if from := stockNow.Add(-stockWindow); start.Before(from) {
 					start = from
 				}

@@ -286,3 +286,25 @@ func TestAViewWithoutUnsoldGoodsKeepsTheCounts(t *testing.T) {
 		t.Fatalf("report = %+v, want no row and the counts 2, 1, 0", r)
 	}
 }
+
+func TestDaysOutsideTheListingGiveNoCover(t *testing.T) {
+	s := newStockShop(t)
+	s.published("lst-back")
+	s.listingEvent("lst-back", ago(40*stockDay), map[string]int32{"": 10})
+	s.listingEvent("lst-back", ago(20*stockDay), map[string]int32{"v1": 4})
+	s.listingEvent("lst-back", ago(10*stockDay), map[string]int32{"": 10})
+	s.published("lst-brief")
+	s.listingEvent("lst-brief", ago(10*stockDay), map[string]int32{"": 5})
+	s.listingEvent("lst-brief", ago(9*stockDay), map[string]int32{"v1": 4})
+	s.listingEvent("lst-brief", ago(2*stockDay), map[string]int32{"": 5})
+	s.sale("lst-back", "", 20, 1000, ago(time.Hour))
+	s.sale("lst-brief", "", 20, 1000, ago(time.Hour))
+
+	r := s.report(20)
+
+	for id, want := range map[string]string{"lst-back": "10.0000", "lst-brief": "unset"} {
+		if got := coverOf(rowOf(t, r, id)); got != want {
+			t.Errorf("days of cover of %s = %s, want %s", id, got, want)
+		}
+	}
+}

@@ -80,6 +80,32 @@ WHERE NOT EXISTS (SELECT 1 FROM latest_full l WHERE l.listing_id = n.listing_id)
   )`, warehouse.StockCurrentViewName, warehouse.StockFactsTableName)
 
 var stockSpellsViewDDL = fmt.Sprintf(`CREATE OR REPLACE VIEW %s AS
-SELECT listing_id, variant_id, stock, occurred_at AS started_at,
-  lead(occurred_at) OVER (PARTITION BY listing_id, variant_id ORDER BY occurred_at, event_id) AS ended_at
-FROM %s`, warehouse.StockSpellsViewName, warehouse.StockFactsTableName)
+WITH fact AS (
+  SELECT *, left(event_id, length(event_id) - length(variant_id) - 1) AS envelope_id
+  FROM %s
+), full_event AS (
+  SELECT DISTINCT listing_id, occurred_at, envelope_id
+  FROM fact
+  WHERE full_listing
+), unit AS (
+  SELECT DISTINCT listing_id, variant_id
+  FROM fact
+), absence AS (
+  SELECT u.listing_id, u.variant_id, e.occurred_at, e.envelope_id
+  FROM full_event e
+  JOIN unit u ON u.listing_id = e.listing_id
+  WHERE NOT EXISTS (
+    SELECT 1 FROM fact f
+    WHERE f.listing_id = u.listing_id AND f.variant_id = u.variant_id AND f.envelope_id = e.envelope_id
+  )
+), timeline AS (
+  SELECT listing_id, variant_id, stock, occurred_at, envelope_id FROM fact
+  UNION ALL
+  SELECT listing_id, variant_id, NULL, occurred_at, envelope_id FROM absence
+), ended AS (
+  SELECT *, lead(occurred_at) OVER (PARTITION BY listing_id, variant_id ORDER BY occurred_at, envelope_id) AS ended_at
+  FROM timeline
+)
+SELECT listing_id, variant_id, stock, occurred_at AS started_at, ended_at
+FROM ended
+WHERE stock IS NOT NULL`, warehouse.StockSpellsViewName, warehouse.StockFactsTableName)

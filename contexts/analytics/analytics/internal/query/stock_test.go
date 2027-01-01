@@ -199,3 +199,40 @@ func TestCountsGoBeyondTheLimit(t *testing.T) {
 		t.Fatalf("rows, counts = %d, %d, %d, want 10, 30, 25", len(r.Rows), r.Units, r.OutOfStock)
 	}
 }
+
+func (s *stockShop) listingEvent(listing string, at time.Time, stocks map[string]int32) {
+	s.t.Helper()
+	s.events++
+	var batch []*warehouse.StockFactRecord
+	for variant, stock := range stocks {
+		batch = append(batch, &warehouse.StockFactRecord{
+			EventID: fmt.Sprintf("event-%04d/%s", s.events, variant), ListingID: listing, VariantID: variant,
+			Stock: stock, FullListing: true, OccurredAt: at,
+		})
+	}
+	if err := s.w.WriteStockFacts(context.Background(), batch); err != nil {
+		s.t.Fatal(err)
+	}
+}
+
+func TestAUnitThatCameBackCountsFromItsReturn(t *testing.T) {
+	const day = 24 * time.Hour
+	s := newStockShop(t)
+	s.published("lst-a")
+	s.listingEvent("lst-a", ago(20*day), map[string]int32{"": 0})
+	s.listingEvent("lst-a", ago(19*day), map[string]int32{"v1": 4})
+	s.listingEvent("lst-a", ago(day), map[string]int32{"": 0})
+
+	r := s.report(20)
+
+	if len(r.Rows) != 1 {
+		t.Fatalf("rows = %v, want the listing itself", unitsOf(r.Rows))
+	}
+	row := r.Rows[0]
+	if row.OutOfStockSince == nil || !row.OutOfStockSince.Equal(ago(day)) {
+		t.Errorf("out of stock since = %v, want %v", row.OutOfStockSince, ago(day))
+	}
+	if row.OutOfStock != 2*day {
+		t.Errorf("time out of stock = %v, want 48h", row.OutOfStock)
+	}
+}

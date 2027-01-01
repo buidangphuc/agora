@@ -202,6 +202,19 @@ describe("StockCard", () => {
     expect(screen.getAllByRole("table")).toHaveLength(1);
   });
 
+  it("a unit first seen without stock sold out earlier", () => {
+    const first = "2026-12-20T03:00:00.000Z";
+    show([
+      item({ variantId: "a", outOfStockSince: first, knownSince: first }),
+      item({ variantId: "b" }),
+    ]);
+    const at = (iso: string) =>
+      new Date(iso).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
+    const [, never, seen] = screen.getAllByRole("row");
+    expect(cells(never)[3]).toBe(`trước ${at(first)}`);
+    expect(cells(seen)[3]).toBe(at("2026-12-28T17:30:00.000Z"));
+  });
+
   it("says that nothing is on sale", () => {
     show([]);
     expect(screen.getByText("Chưa có sản phẩm đang bán")).toBeInTheDocument();

@@ -24,6 +24,12 @@ const outOfStock = (item: StockItem) => {
     : `${text} (từ ${formatNumericDate(item.knownSince)})`;
 };
 
+const outOfStockSince = (item: StockItem) => {
+  if (!item.outOfStockSince) return "–";
+  const time = formatDateTime(item.outOfStockSince);
+  return item.outOfStockSince === item.knownSince ? `trước ${time}` : time;
+};
+
 const unitColumns: TableColumn<StockItem>[] = [
   { key: "title", title: "Sản phẩm", dataIndex: "title" },
   {
@@ -44,8 +50,7 @@ const columns: TableColumn<StockItem>[] = [
   {
     key: "since",
     title: "Hết hàng từ",
-    render: (i) =>
-      i.outOfStockSince ? formatDateTime(i.outOfStockSince) : "–",
+    render: outOfStockSince,
   },
   { key: "time", title: "Hết hàng trong 30 ngày qua", render: outOfStock },
   {

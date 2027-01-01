@@ -24,6 +24,26 @@ WITH span AS (
   FROM %[1]s c
   JOIN %[2]s ls ON ls.listing_id = c.listing_id
   WHERE ls.seller_id = ? AND ls.status = ?
+), spell AS (
+  SELECT h.listing_id, h.variant_id, h.stock, h.started_at, h.ended_at,
+    lead(h.started_at) OVER (PARTITION BY h.listing_id, h.variant_id ORDER BY h.started_at, h.ended_at NULLS LAST) AS next_started_at
+  FROM %[3]s h
+  JOIN unit u ON u.listing_id = h.listing_id AND u.variant_id = h.variant_id
+), age AS (
+  SELECT h.listing_id, h.variant_id,
+    min(h.started_at) AS known_since,
+    max(h.ended_at) FILTER (WHERE h.next_started_at IS NULL OR h.next_started_at > h.ended_at) AS absent_until,
+    CAST(COALESCE(sum(greatest(0,
+      epoch_us(least(COALESCE(h.ended_at, span.window_end), span.window_end))
+      - epoch_us(greatest(h.started_at, span.window_start))
+    )) FILTER (WHERE h.stock = 0), 0) AS BIGINT) AS out_us,
+    CAST(COALESCE(sum(greatest(0,
+      epoch_us(least(COALESCE(h.ended_at, span.window_end), span.window_end))
+      - epoch_us(greatest(h.started_at, span.window_start))
+    )) FILTER (WHERE h.stock > 0), 0) AS BIGINT) AS stocked_us
+  FROM spell h
+  CROSS JOIN span
+  GROUP BY h.listing_id, h.variant_id
 ), fact AS (
   SELECT f.listing_id, f.variant_id, f.stock, f.occurred_at,
     {'at': f.occurred_at, 'id': f.event_id} AS position,
@@ -31,21 +51,12 @@ WITH span AS (
   FROM %[4]s f
   JOIN unit u ON u.listing_id = f.listing_id AND u.variant_id = f.variant_id
 ), run AS (
-  SELECT listing_id, variant_id, min(occurred_at) AS zero_since
-  FROM fact
-  WHERE stock = 0 AND (stocked_position IS NULL OR position > stocked_position)
-  GROUP BY listing_id, variant_id
-), age AS (
-  SELECT h.listing_id, h.variant_id,
-    min(h.started_at) AS known_since,
-    CAST(COALESCE(sum(greatest(0,
-      epoch_us(least(COALESCE(h.ended_at, span.window_end), span.window_end))
-      - epoch_us(greatest(h.started_at, span.window_start))
-    )) FILTER (WHERE h.stock = 0), 0) AS BIGINT) AS out_us
-  FROM %[3]s h
-  JOIN unit u ON u.listing_id = h.listing_id AND u.variant_id = h.variant_id
-  CROSS JOIN span
-  GROUP BY h.listing_id, h.variant_id
+  SELECT f.listing_id, f.variant_id, min(f.occurred_at) AS zero_since
+  FROM fact f
+  JOIN age a ON a.listing_id = f.listing_id AND a.variant_id = f.variant_id
+  WHERE f.stock = 0 AND (f.stocked_position IS NULL OR f.position > f.stocked_position)
+    AND (a.absent_until IS NULL OR f.occurred_at > a.absent_until)
+  GROUP BY f.listing_id, f.variant_id
 ), sale AS (
   SELECT s.listing_id, COALESCE(s.variant_id, '') AS variant_id,
     CAST(sum(s.quantity) AS BIGINT) AS units,
@@ -60,7 +71,7 @@ WITH span AS (
     a.out_us, a.known_since,
     COALESCE(s.units, 0) AS units_30d,
     COALESCE(s.revenue, 0) AS revenue_30d,
-    epoch_us(span.window_end) - epoch_us(greatest(a.known_since, span.window_start)) - a.out_us AS stocked_us,
+    a.stocked_us,
     u.stock > 0 AND a.known_since <= span.window_start AND COALESCE(s.units, 0) = 0 AS unsold_30d
   FROM unit u
   JOIN age a ON a.listing_id = u.listing_id AND a.variant_id = u.variant_id
