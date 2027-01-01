@@ -115,7 +115,7 @@ describe("quoteUndoAction", () => {
   it.each([
     [
       { reason: "REFUND_ABOVE_REST", goodsLeft: 97000, shippingLeft: 32000 },
-      "Chỉ còn hoàn được 97.000đ tiền hàng và 32.000đ phí vận chuyển. Phần đang có yêu cầu trả hàng (đơn tiền mặt: cả yêu cầu đã từ chối) không tính vào đây.",
+      "Chỉ còn hoàn được 97.000đ tiền hàng và 32.000đ phí vận chuyển. Phần đang có yêu cầu (đơn tiền mặt: cả yêu cầu đã từ chối) không tính vào đây.",
     ],
     [
       { reason: "CANCEL_ORDER_INSTEAD", goodsLeft: 0, shippingLeft: 0 },

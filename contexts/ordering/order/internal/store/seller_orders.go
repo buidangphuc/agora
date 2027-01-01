@@ -142,14 +142,14 @@ func (r *PostgresOrderRepository) ListSellerOrders(ctx context.Context, sellerID
 			ids[i] = o.ID
 			idx[o.ID] = i
 		}
-		itemRows, err := r.pool.Query(ctx, `SELECT `+orderItemColumns+` FROM order_items WHERE order_id = ANY($1)`, ids)
+		itemRows, err := r.pool.Query(ctx, `SELECT `+orderItemColumns+` FROM order_items WHERE order_id = ANY($1) ORDER BY order_id, position`, ids)
 		if err != nil {
 			return res, fmt.Errorf("load seller order items: %w", err)
 		}
 		defer itemRows.Close()
 		for itemRows.Next() {
 			var item OrderItem
-			if err := itemRows.Scan(&item.ID, &item.OrderID, &item.ListingID, &item.VariantID, &item.Title, &item.VariantName, &item.Quantity, &item.UnitPrice, &item.ImageURL, &item.BundleID, &item.BundleDiscount); err != nil {
+			if err := itemRows.Scan(&item.ID, &item.OrderID, &item.ListingID, &item.VariantID, &item.Title, &item.VariantName, &item.Quantity, &item.UnitPrice, &item.ImageURL, &item.BundleID, &item.BundleDiscount, &item.GoodsValue, &item.ReservationID); err != nil {
 				return res, err
 			}
 			i := idx[item.OrderID]

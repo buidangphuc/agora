@@ -42,7 +42,7 @@ func TestDecideReturnEveryPair(t *testing.T) {
 	for from, refusal := range refusals {
 		for _, to := range targets {
 			orders := fake.NewInMemoryOrderRepository()
-			o := store.Order{ID: "o", BuyerID: "b", SellerID: "s", PaidAt: &paid}
+			o := store.Order{ID: "o", BuyerID: "b", SellerID: "s", PaidAt: &paid, Items: oneLine(1)}
 			if _, err := orders.CreateOrder(ctx, o); err != nil {
 				t.Fatal(err)
 			}

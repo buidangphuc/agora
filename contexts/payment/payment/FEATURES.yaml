@@ -1743,6 +1743,74 @@ features:
     status: automated
     covered_by: "payment/undo_answers.feature::Undo answers: Agora bears a refund and the seller keeps his money"
 
+  - id: payment.return-lines-the-seller-keeps-the-fee-and-the-compensation
+    title: "Return lines: The seller keeps the fee and the compensation"
+    persona: seller
+    priority: P1
+    summary: "Return lines: The seller keeps the fee and the compensation (change returns-name-their-lines)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When 20000 of the credited worked order are given back by Agora, all its units are then returned out of a change of mind, and on an equal order they are returned as defective with the shipping"
+      - "Then the first seller ends with 53393 and its payment reads PARTIALLY_REFUNDED, and the second seller ends with 0 and the compensation is not kept"
+    tags: [return-lines]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/kept_compensation_test.go::TestAFullReturnWithoutShippingKeepsTheCompensation"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.return-lines-agora-gave-the-fee-before-or-after-the-return
+    title: "Return lines: Agora gave the fee before or after the return"
+    persona: seller
+    priority: P1
+    summary: "Return lines: Agora gave the fee before or after the return (change returns-name-their-lines)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When Agora gives back the 32000 shipping of the credited worked order and all units are then returned out of a change of mind, and on an equal order the two undos come in the other order"
+      - "Then the first seller ends with 0, the second keeps 32000, and both payments read REFUNDED"
+    tags: [return-lines]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/kept_compensation_test.go::TestAgoraGaveTheFeeBeforeOrAfterTheReturn"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.return-lines-the-payment-of-an-order-that-vouchers-paid
+    title: "Return lines: The payment of an order that vouchers paid"
+    persona: seller
+    priority: P1
+    summary: "Return lines: The payment of an order that vouchers paid (change returns-name-their-lines)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When all units of an order come back out of a change of mind, once with its goods of 100000 paid by a voucher and 30000 shipping paid, and once with a voucher of 130000 that paid everything"
+      - "Then the first payment stays PAID and the second reads REFUNDED, and the sellers give back the voucher of the goods and keep the shipping"
+    tags: [return-lines]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/kept_compensation_test.go::TestThePaymentOfAnOrderThatVouchersPaid"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.return-lines-the-last-goodwill-on-goods-that-vouchers-paid-takes-the-compensation-back
+    title: "Return lines: The last goodwill on goods that vouchers paid takes the compensation back"
+    persona: seller
+    priority: P1
+    summary: "Return lines: The last goodwill on goods that vouchers paid takes the compensation back (change returns-name-their-lines)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When vouchers paid the goods of 100000 of an order with 30000 shipping, Agora gives 10000 back as goodwill, all units come back out of a change of mind, and the seller gives 20000 back as goodwill"
+      - "Then the seller ends with 0, the compensation of 10000 is not kept, and the payment reads REFUNDED"
+    tags: [return-lines]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/kept_compensation_test.go::TestTheLastGoodwillOnGoodsThatVouchersPaidTakesTheCompensationBack"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: payment.undo-answers-an-event-without-the-breakdown-is-parked
     title: "An event without the breakdown is parked"
     persona: seller

@@ -125,8 +125,20 @@ order_dispute_holds  return_id, dispute_id, order_id, opened_at, confirmed_at, c
 ```
 
 Rule for units, under the order lock: per line, units in open claims + units in undos <= quantity.
-A unit counts as **undone** only when the undo gives back all that the cap of section 7 rule 2 allows for it. A REFUND_ONLY claim by an amount has no lines. When a ruling awards less than that cap, `counts_as_undone` is false: the units cannot be claimed again, but they do not make shipping due, do not close a part and do not count for `all_goods_undone`.
+A unit counts as **undone** only when the undo gives back all that the cap of section 7 rule 2 allows for it. A REFUND_ONLY claim by an amount has no lines. When a ruling awards less than that cap, `counts_as_undone` is false: the units cannot be claimed again, but they never make shipping due and do not count for `all_goods_undone`. Undone goods that reach A (A > 0) close the goods all the same.
 States and answers are the only fields of an undo that change after it is written.
+
+**As built (M6).** `order` migration `0013_return_lines`, `listing` migration `0006_reservation_returns`, none in `payment`.
+
+| Table | Built |
+|---|---|
+| `order_items` | + `position`, `goods_value`, `reservation_id`. `position` and `goods_value` are filled for older orders, `reservation_id` where a reservation of the order matches the line, else empty. A bundle line and a plain line of one listing are two lines with two reservations, and the order of the lines decides the rounding |
+| `order_returns` | + `request_key`, unique per order. Older claims for goods became `refund_only`, as they have no lines |
+| `order_return_lines`, `order_undo_lines` | new; `restock_quantity` is empty until the seller answers |
+| `order_undos` | + `asked_value`, `stock_state` (`none`, `waiting_seller`, `owed`, `returned`, `written_off`; only a return is not `none`), `stock_state_at` |
+| `listing` `reservation_returns` | new: the units of a committed reservation that came back, one row per reservation and return key |
+
+Not built: `order_undos.reason_code` and `fault` (the claim has the reason and the fault follows from it), `dispute_id`, `order_returns.decide_at`, `goods_back_at`, `reject_note`, `version`. A cancel has `stock_state` `none`: its reservations carry their own state and sweep.
 
 ### payment_db
 
@@ -324,6 +336,15 @@ The seller ends at 0. In undo 3 the lines are worth 314,604; the cap takes off t
 
 A script computed these tables and ran 200,000 random orders, half of them with vouchers that pay all goods, undone unit by unit with random goodwill and cancels in between: money, xu, voucher and commission always closed exactly and no part was negative. The script is not the Go code.
 
+**As built (M6).**
+- The value of each line is fixed once (`undocalc.Spread`) and stored; `Calc.WithLines` computes from the stored values.
+- A claim for goods names lines and no amount; its value is computed again at the decision. A claim without goods (REFUND_ONLY) names an amount of goods and no lines and never includes the shipping fee, also not by a ruling.
+- Shipping is due on a claim for goods when after it every unit counts as undone and the fault is not the buyer's; `OTHER` is the buyer's fault. A ruling gives it whatever the reason.
+- While a claim without goods is pending, approved or decided, no return of goods can be asked on the order (`CLAIMED_WITHOUT_GOODS`).
+- What other open claims reserve is taken off from a new claim, a goodwill refund and a ruling on a rejected claim, not at the decision of an open one.
+- A rejected claim reserves nothing, except on a cash order: there a goodwill refund leaves free the goods that a ruling on the largest rejected claim could still give, never the shipping fee. A ruling on a rejected claim gives what is still free and waits while open claims hold all the goods.
+- The sum of all undos still never passes what the buyer gave.
+
 ## 8. Contracts
 
 ### Events
@@ -488,6 +509,17 @@ A missing message is repeated, a wrong wallet gets an adjustment, a wrong undo i
 
 **Alerts:** undo not booked for 15 minutes; any REFUSED or STUCK; ON_THE_WAY for more than 3 days; dispute older than 5 days; hold without confirmation for 24 h.
 
+**As built (M6).**
+
+| Race or failure | What decides |
+|---|---|
+| The same claim sent twice | the request key: the stored claim is answered; other content is `REQUEST_KEY_TAKEN` |
+| Two claims for one unit | the order row lock, then `RETURN_UNITS_TAKEN` |
+| The seller answers for the stock twice | the same numbers change nothing, other numbers are `GOODS_BACK_RECORDED` |
+| `listing` down when he answers | the return stays OWED; the sweep of `order` repeats the call with the undo id as key; alert `StockReturnOwed` after an hour |
+
+The nightly stock comparison has the rule `returned_stock`: `listing` has at least the units of the returns that are RETURNED and at most those of the RETURNED and OWED ones. It looks at the orders that changed in its period, so a mark that clears 3 days or more after the last change is checked by hand (`docs/runbooks/alerts.md`). The kept shipping fee is not compared here; that is a rule of `payment` and belongs to M8.
+
 ## 12. How to get there
 
 Reader first, then writer, then delete. One draft PR per step, contract first, OpenSpec changes, each starting with its red test. Development data may be reset.
@@ -504,7 +536,13 @@ Reader first, then writer, then delete. One draft PR per step, contract first, O
 | M8 Seller's money | payout states, adjustments, debts, statement, their notices; payment finding 2 | a failed payout gives the money back once | 11, 12; payouts in 7 |
 
 M1 to M5 go in this order. M6, M7 and M8 are independent of each other.
+
 After M5 one can stop with true amounts, one process for online and COD and one status; findings 4, 5, 9, 11, 12 and the notices of rulings and payouts are then still open.
+
+**As built (M6).** The changes `return-lines-contract`, `stock-comes-back-by-part`, `returns-name-their-lines`, `notices-of-lines` and `lines-in-the-apps`. Contracts are additive: nothing was removed. Deviations from this plan beyond the blocks in sections 5, 7 and 11:
+- `analytics` keeps reading the sums of an undo, not its lines. "Units sold in 30 days" keep a returned unit until all goods of its order are back (`BACKLOG.md`).
+- A goodwill claim has an empty request key: the id of its undo already holds the refund id.
+- The notices name the units with the codes 120 and 121.
 
 **Findings on `payment` taken over from the typed codes audit** (2026-12-31, on the owner's word):
 
@@ -559,6 +597,16 @@ Settled by the owner on 2027-01-01 for M5:
 - The seller is not told of the cancel of an online order that was never paid.
 - Buyer and seller are both told when staff close a cash claim without a payment.
 - Notices for sellers leave the buyer app and show only in the inbox of the seller app.
+
+Settled by the owner on 2027-01-01 for M6:
+
+- A return of goods for "Lý do khác" gives no shipping fee back. Staff can give it by a ruling or as goodwill.
+- A claim without goods never includes the shipping fee, for no reason and also not by a ruling on it. Staff give the fee as goodwill.
+- After a claim without goods a return of goods on the same order is blocked, also of other units, while that claim is pending, approved or decided. A rejected or closed one and a goodwill refund block nothing.
+- The seller says once per return how many units can be sold again.
+- When Agora gave the shipping fee as goodwill and the buyer later returns all goods out of a change of mind, the whole order is undone and the seller does not keep the compensation. In the other order he keeps it.
+- "Units sold in 30 days" stay as they are until all goods of an order are back.
+- A ruling for the buyer on a rejected return still gives what is left when he asked for money without goods in between. It waits while that claim is open and holds all the goods.
 
 D1, D3, D4 and D9 were shown to the owner in short form in the logistics session on 2026-12-31 ("theo bên họ hết"). Later that day the owner said to build. D2 and D3 touch people outside: legal should confirm D2, and D3 needs a line in the terms for sellers before a launch.
 

@@ -184,8 +184,12 @@ func TestAnUnpaidCancelRecordsWhatWasNeverCollected(t *testing.T) {
 func TestAReturnByAmountTakesGoodsFirst(t *testing.T) {
 	r := newUndoRig(t)
 	o := r.order(true)
-	first := r.decide(r.approved(o, 82396).ID)
-	second := r.decide(r.approved(o, 429000-82396).ID)
+	first := r.mustGoodwill(r.ship(o).ID, uid("k"), 82396, 0)
+	rest := r.pendingAll(o)
+	if _, err := r.returns.TransitionReturn(t.Context(), rest.ID, store.ReturnStatusPending, store.ReturnStatusApproved, bySeller); err != nil {
+		t.Fatal(err)
+	}
+	second := r.decide(rest.ID)
 	if first.Goods != 82396 || first.Shipping != 0 || first.AllGoodsUndone || first.Seq != 1 ||
 		second.Goods != 314604 || second.Shipping != 32000 || !second.AllGoodsUndone || second.Seq != 2 {
 		t.Fatalf("undos = %+v and %+v", first, second)
@@ -314,7 +318,7 @@ func TestAClaimTakesFromShippingWhatItsGoodsNoLongerHave(t *testing.T) {
 	ret := r.rejected(o, 300000)
 	r.mustGoodwill(o.ID, uid("k"), 200000, 0)
 	u := r.rule(ret.ID)
-	if u.Value != 229000 || u.Goods != 197000 || u.Shipping != 32000 || !u.AllGoodsUndone || r.undone(o.ID) != 429000 {
+	if u.Value != 197000 || u.Goods != 197000 || u.Shipping != 0 || !u.AllGoodsUndone || r.undone(o.ID) != 397000 {
 		t.Fatalf("undo = %+v", u)
 	}
 }
@@ -323,17 +327,19 @@ func TestAnOrderInsertedWithoutThePaidColumnsCanBeUndone(t *testing.T) {
 	r := newUndoRig(t)
 	insert := func(id string) {
 		mustExec(t, r.pool, `INSERT INTO orders (id, buyer_id, seller_id, status, total_amount, xu_amount, shipping_fee) VALUES ($1, 'b', 's', 1, 900, 100, 30)`, id)
+		mustExec(t, r.pool, `INSERT INTO order_items (id, order_id, listing_id, title, quantity, unit_price, position, goods_value) VALUES ($1, $2, 'l', 't', 1, 1000, 1, 970)`, "it-"+id, id)
 	}
 	insert("cancelled")
 	insert("returned")
 	if err := r.cancel("cancelled"); err != nil {
 		t.Fatal(err)
 	}
-	ret, err := requestOnShipped(t.Context(), r.pool, r.returns, store.OrderReturn{
-		OrderID: "returned", BuyerID: "b", SellerID: "s", Reason: "broken", RefundAmount: 1000,
-	}, 0)
-	if err != nil || ret.GoodsAmount != 970 || ret.ShippingAmount != 30 {
-		t.Fatalf("return = %+v, %v", ret, err)
+	returned, err := r.orders.GetOrder(t.Context(), "returned")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ret := r.pendingAll(returned); ret.GoodsAmount != 970 || ret.ShippingAmount != 30 {
+		t.Fatalf("return = %+v", ret)
 	}
 	if got := r.undone("cancelled"); got != 1000 {
 		t.Fatalf("%d undone", got)

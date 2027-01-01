@@ -25,6 +25,7 @@ import type {
 } from "../../generated/platform/notification/v1/notification_pb";
 import type {
   OrderStatus,
+  ReturnKind,
   ReturnReason,
   ReturnRejectReason,
   ReturnStatus,
@@ -137,6 +138,37 @@ export interface Labels {
   undoKind: Record<keyof typeof UndoKind, string>;
   returnReason: Record<keyof typeof ReturnReason, string>;
   returnRejectReason: Record<keyof typeof ReturnRejectReason, string>;
+  returnKind: Record<keyof typeof ReturnKind, string>;
+  returnKindChoice: Record<
+    Exclude<keyof typeof ReturnKind, "UNSPECIFIED">,
+    string
+  >;
+  returnKindNote: Record<
+    "REFUND_ONLY" | "REFUND_ONLY_BLOCKED" | "GOODS_BLOCKED",
+    string
+  >;
+  returnReasonChoice: Record<
+    Exclude<keyof typeof ReturnReason, "UNSPECIFIED">,
+    string
+  >;
+  quoteLine: Record<
+    "PARTS" | "SHIPPING" | "NO_SHIPPING" | "CASH" | "LESS" | "NOTHING",
+    string
+  >;
+  returnAmount: Record<
+    "MAX" | "EMPTY" | "INVALID" | "ABOVE" | "NOTHING_LEFT",
+    string
+  >;
+  noMoney: Record<
+    | "RETURN_REQUESTED_SELLER"
+    | "REFUND_SCHEDULED_SELLER"
+    | "REFUND_DECIDED_SELLER"
+    | "BUYER_REFUND_SCHEDULED"
+    | "BUYER_REFUND_BOOKING"
+    | "SELLER_REFUND_BOOKING"
+    | "STAFF_REFUND_BOOKING",
+    string
+  >;
   undoRefusal: Record<keyof typeof UndoRefusal, string>;
   undoQueue: Record<keyof typeof UndoQueue, string>;
   undoAction: Record<keyof typeof UndoAction, string>;
@@ -154,7 +186,19 @@ export interface Labels {
     | "WALLET_ADDED"
     | "PARTS_UNKNOWN"
     | "BOOKING_REFUSED"
-    | "BOOKING_WAITING",
+    | "BOOKING_WAITING"
+    | "SHIPPING"
+    | "SHIPPING_OF_TOTAL"
+    | "NOTHING_DUE"
+    | "NOTHING_MORE"
+    | "WITHOUT_GOODS_BUYER"
+    | "WITHOUT_GOODS_SELLER"
+    | "WITHOUT_GOODS_STAFF"
+    | "GOODS_BACK_ASKED"
+    | "GOODS_BACK_AWAITED"
+    | "STOCK_OWED"
+    | "STOCK_RETURNED"
+    | "STOCK_WRITTEN_OFF",
     string
   >;
   phrase: Record<
@@ -178,7 +222,10 @@ export interface Labels {
     | "ARRIVAL_TO"
     | "ORDER_DELIVERED"
     | "PAID_BY_HAND"
-    | "ORDER_REFUND",
+    | "ORDER_REFUND"
+    | "UNITS"
+    | "OF_UNITS"
+    | "GOODS_BACK",
     string
   >;
   quickReply: Record<keyof typeof QuickReply, string>;

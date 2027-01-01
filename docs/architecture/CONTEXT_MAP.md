@@ -100,7 +100,7 @@ Two facts follow:
 | Upstream | Downstream | Type |
 |---|---|---|
 | Identity & Trust | all | Published language (`identity.events`) and open host service. Mutual with Ordering and Payment through the obligations check |
-| Catalog & Discovery | Ordering | Customer/supplier: Ordering drives stock reserve, commit and release |
+| Catalog & Discovery | Ordering | Customer/supplier: Ordering drives stock reserve, commit, release and the return of units |
 | Promotion & Growth | Ordering | Partnership: holds are part of the checkout saga, and promotion reads orders back |
 | Ordering | Payment | Partnership through events in both directions; payment also reads orders |
 | Promotion & Growth | Catalog & Discovery | Customer/supplier for entitlements; mutual, because promotion reads listings |

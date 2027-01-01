@@ -1,0 +1,12 @@
+[
+  {"kind": "GOODS", "reason": "CHANGED_MIND"},
+  {"kind": "GOODS", "reason": "DEFECTIVE"},
+  {"kind": "GOODS", "reason": "WRONG_ITEM"},
+  {"kind": "GOODS", "reason": "DAMAGED"},
+  {"kind": "GOODS", "reason": "OTHER"},
+  {"kind": "REFUND_ONLY", "reason": "NOT_RECEIVED"},
+  {"kind": "REFUND_ONLY", "reason": "DAMAGED"},
+  {"kind": "REFUND_ONLY", "reason": "DEFECTIVE"},
+  {"kind": "REFUND_ONLY", "reason": "WRONG_ITEM"},
+  {"kind": "REFUND_ONLY", "reason": "OTHER"}
+]

@@ -112,7 +112,7 @@ class OrderDetailPage(BasePage):
 
     @property
     def rma_success_alert(self) -> Locator:
-        return self.page.get_by_text("Đã gửi yêu cầu trả hàng / hoàn tiền", exact=False)
+        return self.page.get_by_text("Đã gửi yêu cầu.", exact=True)
 
     # ── Exception pages ──────────────────────────────────────────────────
     @property
@@ -126,10 +126,13 @@ class OrderDetailPage(BasePage):
     def is_displayed(self) -> bool:
         return "/account/orders/" in self.page.url
 
+    def add_return_unit(self, title: str) -> None:
+        self.rma_dialog.get_by_role("button", name=f"Tăng số lượng {title}").click()
+
     def open_rma_modal(self) -> None:
         self.rma_refund_button.click()
 
-    def submit_rma_request(self, reason_value: str = "changed_mind") -> None:
+    def submit_rma_request(self, reason_value: str = "DEFECTIVE") -> None:
         if reason_value:
             self.rma_reason_select.select_option(reason_value)
         self.rma_confirm_button.click()

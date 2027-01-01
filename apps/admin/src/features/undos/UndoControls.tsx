@@ -72,7 +72,7 @@ export function UndoControls({
             );
           case UndoAction.CLOSE_CASH:
             return <CloseCashControl key={action} returnId={undo.returnId} />;
-          default:
+          case UndoAction.RETRY_BOOKING:
             return (
               <RetryBookingControl
                 key={action}
@@ -80,6 +80,8 @@ export function UndoControls({
                 label={label}
               />
             );
+          default:
+            return null;
         }
       })}
     </div>

@@ -60,6 +60,11 @@ func (f fakeListing) CommitReservation(ctx context.Context, _ *listingv1.CommitR
 	return &listingv1.CommitReservationResponse{}, nil
 }
 
+func (f fakeListing) ReturnStock(ctx context.Context, _ *listingv1.ReturnStockRequest) (*listingv1.ReturnStockResponse, error) {
+	f.rec(ctx, "ReturnStock")
+	return &listingv1.ReturnStockResponse{}, nil
+}
+
 type fakeVoucher struct {
 	promotionv1.UnimplementedVoucherServiceServer
 	*seenMD
@@ -350,5 +355,24 @@ func TestAHandOverReadsTheListingAsTheService(t *testing.T) {
 	assertPrincipal(t, "GetListing", md, "service-order", "service", "listing.read")
 	if v := md.Get("authorization"); len(v) != 0 {
 		t.Fatalf("authorization forwarded: %v", v)
+	}
+}
+
+// Scenario: The return of units is a stock call like the others
+func TestReturnStockIsSentAsTheOrderService(t *testing.T) {
+	seller := metadata.Pairs("x-principal-id", "s-1", "x-principal-type", "user", "x-principal-scopes", "order.write", "authorization", "Bearer seller-token")
+	for name, ctx := range map[string]context.Context{
+		"a seller": sdkauth.WithPrincipal(metadata.NewIncomingContext(context.Background(), seller), sdkauth.Principal{ID: "s-1", Type: sdkauth.TypeUser, Scopes: []string{"order.write"}}),
+		"a sweep":  context.Background(),
+	} {
+		w := wire(t)
+		if _, err := w.stock.ReturnStock(ctx, &listingv1.ReturnStockRequest{}); err != nil {
+			t.Fatal(err)
+		}
+		md := w.seen.get("ReturnStock")
+		assertPrincipal(t, name, md, "service-order", "service", "listing.write")
+		if v := md.Get("authorization"); len(v) != 0 {
+			t.Errorf("%s: authorization forwarded: %v", name, v)
+		}
 	}
 }

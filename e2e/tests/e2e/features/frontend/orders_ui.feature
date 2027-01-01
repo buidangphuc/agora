@@ -13,7 +13,7 @@ Feature: Buyer orders UI - list, detail, timeline and return flow
     And I open the return Modal
     And I submit the return form without a reason
     Then the return form shows the reason error and stays open
-    When I submit the return form with reason "defective"
+    When I submit the return form with reason "DEFECTIVE"
     Then the return section shows the request as pending
 
   @needsBuyer @needsListing

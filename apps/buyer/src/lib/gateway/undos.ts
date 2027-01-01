@@ -1,10 +1,12 @@
 import "server-only";
 
 import {
-  type ReturnReason,
+  ReturnKind,
+  ReturnReason,
   UndoAction,
   type UndoChannel,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { alreadyAnswered } from "@fe-platform/contract/views/returnForm";
 import { type ViewUndo, mapUndo } from "@fe-platform/contract/views/undos";
 
 import { gateway } from "./orders-shared.js";
@@ -29,10 +31,26 @@ export interface ViewQuote {
   channel: UndoChannel;
   goodsLeft: number;
   shippingLeft: number;
+  lines: { orderItemId: string; left: number }[];
+  claimLimit: number;
+  goodsBlocked: boolean;
 }
 
+export type ClaimContent =
+  | {
+      kind: "GOODS";
+      reason: keyof typeof ReturnReason;
+      lines: { orderItemId: string; quantity: number }[];
+    }
+  | {
+      kind: "REFUND_ONLY";
+      reason: keyof typeof ReturnReason;
+      amount: number;
+    };
+
 export type QuoteAsk =
-  | { orderId: string; ask: "newReturn"; amount: number }
+  | { orderId: string; ask: "newReturn"; claim: ClaimContent }
+  | { orderId: string; ask: "whatIsLeft" }
   | { orderId: string; ask: "cancel" };
 
 export type QuoteResult =
@@ -54,13 +72,26 @@ export async function listOrderUndos(orderId: string): Promise<UndoList> {
   }
 }
 
+function claimFields(claim: ClaimContent) {
+  return {
+    kind: ReturnKind[claim.kind],
+    reasonCode: ReturnReason[claim.reason],
+    ...(claim.kind === "GOODS"
+      ? { lines: claim.lines }
+      : { amount: BigInt(claim.amount) }),
+  };
+}
+
 export async function quoteUndo(ask: QuoteAsk): Promise<ViewQuote> {
   const res = await gateway().order.quoteUndo({
     orderId: ask.orderId,
     ask:
       ask.ask === "cancel"
         ? { case: "cancel", value: {} }
-        : { case: "newReturn", value: { amount: BigInt(ask.amount) } },
+        : {
+            case: "newReturn",
+            value: ask.ask === "whatIsLeft" ? {} : claimFields(ask.claim),
+          },
   });
   return {
     asked: Number(res.askedValue),
@@ -71,22 +102,33 @@ export async function quoteUndo(ask: QuoteAsk): Promise<ViewQuote> {
     channel: res.channel,
     goodsLeft: Number(res.goodsLeft),
     shippingLeft: Number(res.shippingLeft),
+    lines: res.lines.map((line) => ({
+      orderItemId: line.orderItemId,
+      left: line.quantityLeft,
+    })),
+    claimLimit: Number(res.claimLimit),
+    goodsBlocked: res.goodsBlocked,
   };
 }
 
 export async function createReturnRequest(
   orderId: string,
-  reason: string,
-  refundAmount: number,
-  reasonCode: ReturnReason,
-): Promise<void> {
+  claim: ClaimContent,
+  note: string,
+  requestKey: string,
+): Promise<{ repeated: boolean }> {
   const res = await gateway().order.createReturnRequest({
     orderId,
-    reason,
-    refundAmount: BigInt(refundAmount),
-    reasonCode,
+    reason: note,
+    kind: ReturnKind[claim.kind],
+    reasonCode: ReturnReason[claim.reason],
+    ...(claim.kind === "GOODS"
+      ? { lines: claim.lines }
+      : { refundAmount: BigInt(claim.amount) }),
+    requestKey,
   });
   if (!res.returnRequest) throw new Error("create return request failed");
+  return { repeated: alreadyAnswered(res.returnRequest.status) };
 }
 
 export async function confirmCashReceived(returnId: string): Promise<void> {

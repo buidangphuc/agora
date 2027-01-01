@@ -32,6 +32,9 @@ const (
 	msgNotSelling    = "the shop may not sell now"
 	reasonNotSelling = "SHOP_NOT_SELLING"
 	msgReusedID      = "reservation_id already used for a different listing, variant or quantity"
+	msgKeyTaken      = "return_key already used for other units"
+	msgAboveSold     = "more units than are left of the reservation"
+	msgNotCommitted  = "reservation is not committed"
 )
 
 func newErrorTable() grpcx.ErrorTable {
@@ -60,6 +63,9 @@ func newErrorTable() grpcx.ErrorTable {
 		grpcx.Rule{Target: objects.ErrContentTypeNotAllowed, Code: codes.InvalidArgument},
 		grpcx.Rule{Target: objects.ErrImageSizeInvalid, Code: codes.InvalidArgument},
 		grpcx.Rule{Target: store.ErrReservationMismatch, Code: codes.FailedPrecondition, Message: msgReusedID},
+		grpcx.Rule{Target: store.ErrReturnKeyTaken, Code: codes.FailedPrecondition, Message: msgKeyTaken},
+		grpcx.Rule{Target: store.ErrReturnAboveReservation, Code: codes.FailedPrecondition, Message: msgAboveSold},
+		grpcx.Rule{Target: store.ErrReservationNotCommitted, Code: codes.FailedPrecondition, Message: msgNotCommitted},
 		grpcx.Rule{Target: listing.ErrTransitionNotAllowed, Code: codes.FailedPrecondition, Message: msgStatusDecide},
 		grpcx.Rule{Target: store.ErrSellerErased, Code: codes.PermissionDenied, Message: msgSellerErased},
 		grpcx.Rule{Target: listing.ErrForbidden, Code: codes.PermissionDenied},

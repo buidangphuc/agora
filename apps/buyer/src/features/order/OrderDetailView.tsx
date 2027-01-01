@@ -246,7 +246,8 @@ export function OrderDetailView({
               )}
               {completed && returnable && order.returnWindowEndsAt !== "" && (
                 <p className="text-sm text-text-secondary">
-                  Có thể trả hàng đến {formatDateTime(order.returnWindowEndsAt)}
+                  Có thể gửi yêu cầu trả hàng / hoàn tiền đến{" "}
+                  {formatDateTime(order.returnWindowEndsAt)}
                 </p>
               )}
               {completed && returnClosed && (

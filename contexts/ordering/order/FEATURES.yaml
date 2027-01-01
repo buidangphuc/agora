@@ -1032,7 +1032,7 @@ features:
     tests:
       unit:
         - "contexts/ordering/order/internal/order/return_refund_test.go::TestCreateReturnRequest_Cap"
-        - "contexts/ordering/order/internal/store/return_remainder_test.go::TestReturnRemainderIsNeverExceededOrNegative"
+        - "contexts/ordering/order/internal/store/claim_table_test.go::TestEveryClaimFollowsTheTable"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.rrs-a-rejected-return-frees-its-amount-for-a-new-return
@@ -5362,6 +5362,7 @@ features:
     tests:
       integration:
         - "contexts/ordering/order/internal/order/return_window_test.go::TestCreateReturnOnShippedOrderAcceptedAndAnnounced"
+        - "contexts/ordering/order/internal/events/return_changed_test.go::TestBuildReturnChangedOutboxRow"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.follows-parcel-a-return-needs-a-delivery
     title: "Order receipt: A return needs a delivery"
@@ -10863,6 +10864,7 @@ features:
     tests:
       unit:
         - "contexts/ordering/order/internal/order/bundle_test.go::TestBundleReturnRefundsOrderTotal"
+        - "contexts/ordering/order/internal/order/bundle_test.go::TestAPartOfABundleIsReturnedAtItsShare"
         - "contexts/ordering/order/internal/rpc/return_window_test.go::TestCreateReturnRequestAboveCapIsInvalidArgument"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
@@ -12696,6 +12698,9 @@ features:
       - "Then `sold_count` for L is unchanged and no `ListingSalesChanged` row is written after the first, and it drops by 2 after the second"
     tags: [order, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/listing_sales_partial_refund_test.go::TestListingSales_PartialRefundKeepsTheCountUntilTheGoodsAreRefunded"
     notes: "VERIFIED BY `contexts/ordering/order/internal/store/listing_sales_partial_refund_test.go` `TestListingSales_PartialRefundKeepsTheCountUntilTheGoodsAreRefunded`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
 
   - id: order.ols-concurrent-partial-refunds-subtract-once
@@ -12711,6 +12716,9 @@ features:
       - "Then `sold_count` for L drops by 2 exactly once"
     tags: [order, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/listing_sales_partial_refund_test.go::TestListingSales_ConcurrentPartialRefundsReverseTheCountOnce"
     notes: "VERIFIED BY `contexts/ordering/order/internal/store/listing_sales_partial_refund_test.go` `TestListingSales_ConcurrentPartialRefundsReverseTheCountOnce`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
 
   - id: order.hand-over-makes-one-code
@@ -15281,6 +15289,25 @@ features:
         - "contexts/ordering/order/internal/events/undo_test.go::TestTheEventSaysWhichUndoClosesTheGoods"
     notes: "order-tells-the-stage (undo-record): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: order.return-lines-a-goodwill-refund-keeps-the-closed-goods-of-vouchers
+    title: "Return lines: A goodwill refund keeps the closed goods of vouchers"
+    persona: seller
+    priority: P1
+    summary: "Return lines: A goodwill refund keeps the closed goods of vouchers (change returns-name-their-lines)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When an order with 30000 shipping whose goods a platform voucher paid wholly gets a goodwill refund of 10000, a return of every unit out of a change of mind with the value 0, and a goodwill refund of 20000"
+      - "Then `all_goods_undone` is false for the first undo and true for the other two, only the return closes the goods, and the sold count falls once"
+    tags: [return-lines]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/undo_plan_test.go::TestAGoodwillRefundKeepsTheClosedGoodsOfVouchers"
+      integration:
+        - "contexts/ordering/order/internal/store/goodwill_test.go::TestAGoodwillRefundAfterEveryUnitOfGoodsThatVouchersPaidCameBack"
+    notes: "returns-name-their-lines (undo-record): VERIFIED BY the tests above; no e2e scenario."
+
   - id: order.undo-follow-up-an-answer-that-changes-the-stage-is-told-on
     title: "Undo follow-up: An answer that changes the stage is told on"
     persona: seller
@@ -16655,3 +16682,965 @@ features:
       unit:
         - "contexts/ordering/order/internal/order/province_fee_test.go::TestShippingFeeWithoutAKnownOrigin"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goods-back-one-of-two-can-be-sold-again
+    title: "Goods back: One of two can be sold again"
+    persona: seller
+    priority: P1
+    summary: "Goods back: One of two can be sold again (change returns-name-their-lines, capability goods-back)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Goods back: One of two can be sold again"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/goods_back_pg_test.go::TestOneOfTwoCanBeSoldAgain"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goods-back-none-can-be-sold-again
+    title: "Goods back: None can be sold again"
+    persona: seller
+    priority: P1
+    summary: "Goods back: None can be sold again (change returns-name-their-lines, capability goods-back)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Goods back: None can be sold again"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/goods_back_pg_test.go::TestNoneCanBeSoldAgain"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goods-back-the-word-is-given-once
+    title: "Goods back: The word is given once"
+    persona: seller
+    priority: P1
+    summary: "Goods back: The word is given once (change returns-name-their-lines, capability goods-back)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Goods back: The word is given once"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/goods_back_pg_test.go::TestTheWordIsGivenOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goods-back-a-wrong-answer-is-refused
+    title: "Goods back: A wrong answer is refused"
+    persona: seller
+    priority: P1
+    summary: "Goods back: A wrong answer is refused (change returns-name-their-lines, capability goods-back)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Goods back: A wrong answer is refused"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/goods_back_test.go::TestAWrongAnswerIsRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goods-back-only-the-seller-answers
+    title: "Goods back: Only the seller answers"
+    persona: seller
+    priority: P1
+    summary: "Goods back: Only the seller answers (change returns-name-their-lines, capability goods-back)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Goods back: Only the seller answers"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/goods_back_test.go::TestOnlyTheSellerAnswers"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goods-back-a-silent-seller-holds-nothing-back
+    title: "Goods back: A silent seller holds nothing back"
+    persona: seller
+    priority: P1
+    summary: "Goods back: A silent seller holds nothing back (change returns-name-their-lines, capability goods-back)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Goods back: A silent seller holds nothing back"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/goods_back_pg_test.go::TestASilentSellerHoldsNothingBack"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goods-back-the-stock-waits-for-listing
+    title: "Goods back: The stock waits for listing"
+    persona: seller
+    priority: P1
+    summary: "Goods back: The stock waits for listing (change returns-name-their-lines, capability goods-back)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Goods back: The stock waits for listing"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/goods_back_test.go::TestTheStockWaitsForListing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goods-back-a-lost-answer-returns-nothing-twice
+    title: "Goods back: A lost answer returns nothing twice"
+    persona: seller
+    priority: P1
+    summary: "Goods back: A lost answer returns nothing twice (change returns-name-their-lines, capability goods-back)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Goods back: A lost answer returns nothing twice"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/goods_back_test.go::TestALostAnswerReturnsNothingTwice"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goods-back-one-refused-return-does-not-stop-the-others
+    title: "Goods back: One refused return does not stop the others"
+    persona: seller
+    priority: P1
+    summary: "Goods back: One refused return does not stop the others (change returns-name-their-lines, capability goods-back)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Goods back: One refused return does not stop the others"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/goods_back_test.go::TestOneRefusedReturnDoesNotStopTheOthers"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goods-back-a-flash-unit-goes-to-the-normal-stock
+    title: "Goods back: A flash unit goes to the normal stock"
+    persona: seller
+    priority: P1
+    summary: "Goods back: A flash unit goes to the normal stock (change returns-name-their-lines, capability goods-back)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Goods back: A flash unit goes to the normal stock"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/goods_back_test.go::TestAFlashUnitGoesToTheNormalStock"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goods-back-the-sweep-reads-only-its-index
+    title: "Goods back: The sweep reads only its index"
+    persona: seller
+    priority: P1
+    summary: "Goods back: The sweep reads only its index (change returns-name-their-lines, capability goods-back)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Goods back: The sweep reads only its index"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/index_plan_pg_test.go::TestTheStockSweepReadsOnlyItsIndex"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goodwill-refunds-a-rejected-return-does-not-hold-the-fee
+    title: "Return lines: A rejected return does not hold the fee"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: A rejected return does not hold the fee (change returns-name-their-lines, capability goodwill-refunds)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: A rejected return does not hold the fee"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/goodwill_test.go::TestARejectedReturnDoesNotHoldTheFee"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-dispute-refund-a-ruling-does-not-return-a-unit-twice
+    title: "Return lines: A ruling does not return a unit twice"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: A ruling does not return a unit twice (change returns-name-their-lines, capability order-dispute-refund)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: A ruling does not return a unit twice"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/events/dispute_test.go::TestARulingDoesNotReturnAUnitTwice"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-dispute-refund-a-ruling-waits-for-a-claim-that-holds-all-goods
+    title: "Return lines: A ruling waits for a claim that holds all goods"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: A ruling waits for a claim that holds all goods (change returns-name-their-lines, capability order-dispute-refund)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: A ruling waits for a claim that holds all goods"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/events/dispute_test.go::TestARulingWaitsForAClaimThatHoldsAllGoods"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-dispute-refund-a-ruling-gives-the-shipping-whatever-the-reason
+    title: "Return lines: A ruling gives the shipping whatever the reason"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: A ruling gives the shipping whatever the reason (change returns-name-their-lines, capability order-dispute-refund)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: A ruling gives the shipping whatever the reason"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/events/dispute_test.go::TestARulingGivesTheShippingWhateverTheReason"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-dispute-refund-a-rejected-claim-without-goods-gets-what-a-return-left
+    title: "Return lines: A rejected claim without goods gets what a return left"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: A rejected claim without goods gets what a return left (change returns-name-their-lines, capability order-dispute-refund)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: A rejected claim without goods gets what a return left"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/events/dispute_test.go::TestARejectedClaimWithoutGoodsGetsWhatAReturnLeft"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-listing-sales-the-sold-count-falls-with-the-last-unit
+    title: "Return lines: The sold count falls with the last unit"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: The sold count falls with the last unit (change returns-name-their-lines, capability order-listing-sales)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: The sold count falls with the last unit"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/listing_sales_partial_refund_test.go::TestListingSales_TheLastUnitSubtractsTheOrder"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-service-runtime-the-return-of-units-is-a-stock-call-like-the-others
+    title: "Goods back: The return of units is a stock call like the others"
+    persona: buyer
+    priority: P1
+    summary: "Goods back: The return of units is a stock call like the others (change returns-name-their-lines, capability order-service-runtime)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Goods back: The return of units is a stock call like the others"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/upstream/principal_test.go::TestReturnStockIsSentAsTheOrderService"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-upstream-principals-the-units-are-returned-as-the-order-service
+    title: "Goods back: The units are returned as the order service"
+    persona: buyer
+    priority: P1
+    summary: "Goods back: The units are returned as the order service (change returns-name-their-lines, capability order-upstream-principals)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Goods back: The units are returned as the order service"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/upstream/principal_test.go::TestReturnStockIsSentAsTheOrderService"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.return-refund-settlement-a-request-is-made-once
+    title: "Return lines: A request is made once"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: A request is made once (change returns-name-their-lines, capability return-refund-settlement)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: A request is made once"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/return_lines_pg_test.go::TestARequestIsMadeOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.return-refund-settlement-a-key-stands-for-its-claim
+    title: "Return lines: A key stands for its claim"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: A key stands for its claim (change returns-name-their-lines, capability return-refund-settlement)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: A key stands for its claim"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/return_lines_pg_test.go::TestAKeyStandsForItsClaim"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.return-refund-settlement-a-malformed-claim-is-refused-before-anything-is-read
+    title: "Return lines: A malformed claim is refused before anything is read"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: A malformed claim is refused before anything is read (change returns-name-their-lines, capability return-refund-settlement)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: A malformed claim is refused before anything is read"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/return_lines_test.go::TestAMalformedClaimIsRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.return-refund-settlement-only-the-buyer-claims
+    title: "Return lines: Only the buyer claims"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: Only the buyer claims (change returns-name-their-lines, capability return-refund-settlement)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: Only the buyer claims"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/return_lines_test.go::TestOnlyTheBuyerClaims"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.return-refund-settlement-goods-that-vouchers-paid-can-come-back
+    title: "Return lines: Goods that vouchers paid can come back"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: Goods that vouchers paid can come back (change returns-name-their-lines, capability return-refund-settlement)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: Goods that vouchers paid can come back"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/return_lines_pg_test.go::TestGoodsThatVouchersPaidCanComeBack"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.return-refund-settlement-a-claim-without-goods-blocks-a-return
+    title: "Return lines: A claim without goods blocks a return"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: A claim without goods blocks a return (change returns-name-their-lines, capability return-refund-settlement)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: A claim without goods blocks a return"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/return_lines_pg_test.go::TestAClaimWithoutGoodsBlocksAReturn"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.return-refund-settlement-a-return-and-a-claim-without-goods-at-once
+    title: "Return lines: A return and a claim without goods at once"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: A return and a claim without goods at once (change returns-name-their-lines, capability return-refund-settlement)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: A return and a claim without goods at once"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/return_lines_pg_test.go::TestAReturnAndAClaimWithoutGoodsAtOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.return-refund-settlement-a-claim-that-finds-nothing-left-still-ends
+    title: "Return lines: A claim that finds nothing left still ends"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: A claim that finds nothing left still ends (change returns-name-their-lines, capability return-refund-settlement)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: A claim that finds nothing left still ends"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/return_lines_pg_test.go::TestAClaimThatFindsNothingStillEnds"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.return-refund-settlement-a-fee-that-is-gone-still-counts-as-asked
+    title: "Return lines: A fee that is gone still counts as asked"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: A fee that is gone still counts as asked (change returns-name-their-lines, capability return-refund-settlement)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: A fee that is gone still counts as asked"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/return_lines_pg_test.go::TestAFeeThatIsGoneStillCountsAsAsked"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.return-refund-settlement-the-goods-are-refunded-and-the-fee-is-not
+    title: "Return lines: The goods are refunded and the fee is not"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: The goods are refunded and the fee is not (change returns-name-their-lines, capability return-refund-settlement)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: The goods are refunded and the fee is not"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/return_lines_pg_test.go::TestTheGoodsAreRefundedAndTheFeeIsNot"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.stock-reconciliation-units-that-came-back-are-compared
+    title: "Stock reconciliation: Units that came back are compared"
+    persona: buyer
+    priority: P1
+    summary: "Stock reconciliation: Units that came back are compared (change returns-name-their-lines, capability stock-reconciliation)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Stock reconciliation: Units that came back are compared"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/reconcile/stock_test.go::TestUnitsThatCameBackAreCompared"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.stock-reconciliation-the-units-of-a-page-are-read-by-key
+    title: "Stock reconciliation: The units of a page are read by key"
+    persona: buyer
+    priority: P1
+    summary: "Stock reconciliation: The units of a page are read by key (change returns-name-their-lines, capability stock-reconciliation)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Stock reconciliation: The units of a page are read by key"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/order_stock_pg_test.go::TestTheReturnedUnitsAreReadByKey"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-contract-a-claim-matches-its-golden-file
+    title: "Return lines: A claim matches its golden file"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: A claim matches its golden file (change returns-name-their-lines, capability undo-contract)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: A claim matches its golden file"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/events/return_changed_test.go::TestTheClaimsMatchTheGoldenFiles"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-contract-a-closed-claim-names-its-lines-too
+    title: "Return lines: A closed claim names its lines too"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: A closed claim names its lines too (change returns-name-their-lines, capability undo-contract)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: A closed claim names its lines too"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/events/return_changed_test.go::TestAClosedClaimNamesItsLines"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record-no-open-return-is-starved-by-rounding
+    title: "Return lines: No open return is starved by rounding"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: No open return is starved by rounding (change returns-name-their-lines, capability undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: No open return is starved by rounding"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/undo_property_test.go::TestOpenReturnsOfOneLineGiveItsValue"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record-the-order-of-two-decisions-does-not-change-the-sum
+    title: "Return lines: The order of two decisions does not change the sum"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: The order of two decisions does not change the sum (change returns-name-their-lines, capability undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: The order of two decisions does not change the sum"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/return_lines_pg_test.go::TestTheOrderOfDecisionsDoesNotChangeTheSum"
+        - "contexts/ordering/order/internal/store/undo_property_test.go::TestTwoOpenClaimsGiveTheSameInBothOrders"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record-different-faults-in-the-last-units
+    title: "Return lines: Different faults in the last units"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: Different faults in the last units (change returns-name-their-lines, capability undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: Different faults in the last units"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/return_lines_pg_test.go::TestTheLastReturnDecidesAboutTheFee"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record-a-rejected-return-holds-only-what-a-ruling-could-give
+    title: "Return lines: A rejected return holds only what a ruling could give"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: A rejected return holds only what a ruling could give (change returns-name-their-lines, capability undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: A rejected return holds only what a ruling could give"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/goodwill_test.go::TestARejectedReturnHoldsOnlyItsFreeUnits"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record-the-undo-keeps-its-lines
+    title: "Return lines: The undo keeps its lines"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: The undo keeps its lines (change returns-name-their-lines, capability undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: The undo keeps its lines"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/undo_lines_pg_test.go::TestTheUndoKeepsItsLines"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record-the-last-unit-closes-the-goods-and-not-the-shipping
+    title: "Return lines: The last unit closes the goods and not the shipping"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: The last unit closes the goods and not the shipping (change returns-name-their-lines, capability undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: The last unit closes the goods and not the shipping"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/undo_lines_pg_test.go::TestTheLastUnitClosesTheGoods"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record-money-without-goods-closes-the-goods-and-not-the-fee
+    title: "Return lines: Money without goods closes the goods and not the fee"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: Money without goods closes the goods and not the fee (change returns-name-their-lines, capability undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: Money without goods closes the goods and not the fee"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/undo_lines_pg_test.go::TestMoneyWithoutGoodsClosesTheGoodsAndNotTheFee"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record-a-unit-cannot-be-returned-twice
+    title: "Return lines: A unit cannot be returned twice"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: A unit cannot be returned twice (change returns-name-their-lines, capability undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: A unit cannot be returned twice"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/return_lines_pg_test.go::TestAUnitCannotBeReturnedTwice"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record-units-in-any-state-are-counted-once
+    title: "Return lines: Units in any state are counted once"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: Units in any state are counted once (change returns-name-their-lines, capability undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: Units in any state are counted once"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/undo_property_test.go::TestUnitsNeverPassTheLine"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record-a-rejected-claim-frees-its-units
+    title: "Return lines: A rejected claim frees its units"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: A rejected claim frees its units (change returns-name-their-lines, capability undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: A rejected claim frees its units"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/return_lines_pg_test.go::TestARejectedClaimFreesItsUnits"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record-the-same-product-in-two-lines-stays-apart
+    title: "Return lines: The same product in two lines stays apart"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: The same product in two lines stays apart (change returns-name-their-lines, capability undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: The same product in two lines stays apart"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/bundle_test.go::TestTheSameProductInTwoLinesStaysApart"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record-a-placement-keeps-the-value-of-its-lines
+    title: "Return lines: A placement keeps the value of its lines"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: A placement keeps the value of its lines (change returns-name-their-lines, capability undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: A placement keeps the value of its lines"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/placer_test.go::TestAPlacementKeepsTheValueOfItsLines"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record-older-orders-get-their-values
+    title: "Return lines: Older orders get their values"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: Older orders get their values (change returns-name-their-lines, capability undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: Older orders get their values"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/return_lines_migration_test.go::TestOlderOrdersGetTheirLines"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record-a-change-of-mind-pays-for-the-delivery
+    title: "Return lines: A change of mind pays for the delivery"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: A change of mind pays for the delivery (change returns-name-their-lines, capability undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: A change of mind pays for the delivery"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/return_lines_pg_test.go::TestAChangeOfMindPaysForTheDelivery"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record-the-shipping-follows-the-undo-that-completes-the-units
+    title: "Return lines: The shipping follows the undo that completes the units"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: The shipping follows the undo that completes the units (change returns-name-their-lines, capability undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: The shipping follows the undo that completes the units"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/return_lines_pg_test.go::TestTheShippingFollowsTheLastUnit"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record-a-missing-and-a-broken-unit
+    title: "Return lines: A missing and a broken unit"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: A missing and a broken unit (change returns-name-their-lines, capability undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: A missing and a broken unit"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/return_lines_pg_test.go::TestAMissingAndABrokenUnit"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record-a-claim-without-goods-never-gives-the-fee
+    title: "Return lines: A claim without goods never gives the fee"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: A claim without goods never gives the fee (change returns-name-their-lines, capability undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: A claim without goods never gives the fee"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/return_lines_pg_test.go::TestAClaimWithoutGoodsNeverGivesTheFee"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record-every-kind-reason-payment-and-state
+    title: "Return lines: Every kind, reason, payment and state"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: Every kind, reason, payment and state (change returns-name-their-lines, capability undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: Every kind, reason, payment and state"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/claim_table_test.go::TestEveryClaimFollowsTheTable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-stages-the-seller-reads-the-fee-before-he-answers
+    title: "Return lines: The seller reads the fee before he answers"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: The seller reads the fee before he answers (change returns-name-their-lines, capability undo-stages)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: The seller reads the fee before he answers"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/undo_list_test.go::TestTheShippingFeeStandsBesideTheAmount"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-stages-each-reader-gets-the-lines-that-concern-him
+    title: "Return lines: Each reader gets the lines that concern him"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: Each reader gets the lines that concern him (change returns-name-their-lines, capability undo-stages)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: Each reader gets the lines that concern him"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/undo_list_test.go::TestEachReaderGetsTheLines"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-stages-the-quote-names-what-is-left
+    title: "Return lines: The quote names what is left"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: The quote names what is left (change returns-name-their-lines, capability undo-stages)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: The quote names what is left"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/undo_quote_test.go::TestTheQuoteNamesWhatIsLeft"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-stages-the-quote-says-that-a-return-is-blocked
+    title: "Return lines: The quote says that a return is blocked"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: The quote says that a return is blocked (change returns-name-their-lines, capability undo-stages)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: The quote says that a return is blocked"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/undo_quote_test.go::TestTheQuoteSaysThatAReturnIsBlocked"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-calculation-the-plan-s-example-by-lines
+    title: "Return lines: The plan's example by lines"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: The plan's example by lines (change returns-name-their-lines, capability undo-calculation)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: The plan's example by lines"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/undocalc/undocalc_test.go::TestTheExampleOfThePlanByLines"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-calculation-values-that-do-not-fit-the-sale-are-refused
+    title: "Return lines: Values that do not fit the sale are refused"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: Values that do not fit the sale are refused (change returns-name-their-lines, capability undo-calculation)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: Values that do not fit the sale are refused"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/undocalc/undocalc_test.go::TestStoredValuesThatDoNotFitAreRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-calculation-units-that-do-not-count-give-no-fee
+    title: "Return lines: Units that do not count give no fee"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: Units that do not count give no fee (change returns-name-their-lines, capability undo-calculation)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: Units that do not count give no fee"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/undocalc/undocalc_test.go::TestUnitsThatDoNotCountGiveNoFee"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-calculation-shipping-follows-the-units-and-not-the-amount
+    title: "Return lines: Shipping follows the units and not the amount"
+    persona: buyer
+    priority: P1
+    summary: "Return lines: Shipping follows the units and not the amount (change returns-name-their-lines, capability undo-calculation)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Return lines: Shipping follows the units and not the amount"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/undocalc/undocalc_test.go::TestShippingFollowsTheUnits"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.return-lines.a-parcel-that-never-came-is-refunded-without-goods
+    title: "Return lines: A parcel that never came is refunded without goods"
+    persona: buyer
+    priority: P0
+    summary: "Return lines: A parcel that never came is refunded without goods (change lines-in-the-apps, capability undo-screens)"
+    entry_route: /
+    services: [order, payment, gateway]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Given a delivered order paid online with a shipping fee"
+      - "When the buyer claims all goods as not received, asks for a return of the same unit, and the seller approves and refunds the claim"
+      - "Then the return is refused, the payment has the goods back without the fee, the stock does not change and the seller is not asked about it"
+    tags: [order]
+    status: automated
+    covered_by: "order/return_lines.feature::Return lines: A parcel that never came is refunded without goods"

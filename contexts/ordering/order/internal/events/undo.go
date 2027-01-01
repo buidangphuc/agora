@@ -56,6 +56,8 @@ func BuildUndoDecidedOutboxRow(d store.DecidedUndo) (outbox.Row, []byte, error) 
 		BuyerErased:           o.BuyerErased,
 		SellerErased:          o.SellerErased,
 		ClosesGoods:           d.ClosesGoods,
+		ReturnKind:            d.ReturnKind,
+		Lines:                 undoLineFacts(o.Items, u.Lines),
 	}
 	event.DeadlineAt = timestampOf(store.StageDeadline(event.Stage, nil, &u, o))
 	if u.Kind == orderv1.UndoKind_UNDO_KIND_CANCEL {
@@ -87,4 +89,16 @@ func BuildUndoDecidedOutboxRow(d store.DecidedUndo) (outbox.Row, []byte, error) 
 		EventType:     UndoDecidedEventType,
 		Payload:       value,
 	}, payload, nil
+}
+
+func undoLineFacts(items []store.OrderItem, lines []store.UndoLine) []*orderv1.UndoLineFact {
+	var facts []*orderv1.UndoLineFact
+	for _, line := range lines {
+		item := itemOf(items, line.ItemID)
+		facts = append(facts, &orderv1.UndoLineFact{
+			OrderItemId: line.ItemID, ListingId: item.ListingID, VariantId: item.VariantID, Quantity: line.Quantity,
+			GoodsValue: line.GoodsValue, CountsAsUndone: line.CountsAsUndone,
+		})
+	}
+	return facts
 }

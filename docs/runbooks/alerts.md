@@ -25,6 +25,7 @@ Pipeline: Prometheus rules (`infra/gitops/platform/monitoring/alerts.yaml`) -> A
 | `RefundOnTheWayTooLong` | a refund has been on its way for more than 3 days, for 5m | `marketplace_order_undos_open{state="on_the_way"}` | warning |
 | `LooseRefundFailed` | a transfer of money that fits no order failed, for 5m | `marketplace_payment_unmatched_refunds_failed` | warning |
 | `XuReturnOwed` | cancels, decided returns or goodwill refunds have waited for more than an hour to give their xu back, for 5m | `marketplace_order_xu_owed` | warning |
+| `StockReturnOwed` | units of returns that the seller can sell again have waited for more than an hour to get back into the stock, for 5m | `marketplace_order_stock_owed` | warning |
 
 The gateway RED series only exist while the gateway exports OTLP to `otel-collector` (`OTEL_ENABLED=true`, which no environment sets today).
 
@@ -141,6 +142,23 @@ The provider has had the refund for more than 3 days. Ask the provider about it.
 1. Read the log of `order` for `the sweep retries it`; it names the `undo_id` (`cancel:<order_id>`, `return:<return_id>` or `rpc:<refund_id>`) and the error.
 2. If `promotion` does not answer, bring it back; the sweep then clears the rows.
 3. `NOT_FOUND` for one row means that `promotion` has no hold of that order. Compare `xu_holds` in `promotion_db` with `orders.xu_amount`; this is a bug.
+
+## StockReturnOwed
+The seller of a return said that units can be sold again, and `order` could not give them back through `listing` (`ReturnStock`) for more than an hour. The return reads OWED. Nothing is lost: the sweep of `order` repeats the same call, with the undo id as key.
+1. Read the log of `order` for the errors of the stock sweep; a refused return is logged with its `undo_id` and the code.
+2. If `listing` does not answer, bring it back; the sweep then clears the marks.
+3. A refusal of one return does not stop the others. `UNIMPLEMENTED` means that `listing` is older than `order`: release `listing`. Any other refusal is a bug; compare the reservations of the undo in `order_undo_lines` and `order_items` with `listing`.
+4. When the return read OWED for 3 days or more, no nightly run compares its units after the mark clears, whether the sweep or a person cleared it: RETURNED does not change `orders.updated_at`. Read `updated_at` of the order (`order_undos.order_id` of the `undo_id`), then run `/server reconcile -from <day> -to <day>` for that day in Vietnam time in the container of `order`, and read the `returned_stock` items, see `docs/runbooks/reconciliation.md`.
+
+## A ruling refused while an open claim holds all the goods
+`order` refused a `DisputeResolved` for the buyer for good: another claim of the order that is still open holds all the goods that were paid, so the rejected return stays rejected. No alert fires for it. The record is in `engagement.events.order.dlq` for 7 days.
+
+1. Read the reason in the header `dlq-error`: `rpk topic consume engagement.events.order.dlq -X brokers=redpanda:9092 -o start -f '%o %h{%k=%v; }\n'`, run where `rpk` reaches the broker (in compose, `exec redpanda`). Leave the value of the record unprinted: it holds account ids.
+2. Bring the open claim of that order to its end: reject it, or approve it and decide its refund. An approved claim without a refund is still open. After a rejection the ruling gives the goods. After a refund it depends on the open claim:
+   - A claim without goods: the ruling gives what is left. If the claim took all the goods, only a rejected return of every remaining unit still gets something, the shipping fee that is left; for any other rejected claim the ruling stays refused. Do not redrive then.
+   - A return of the same units, or of all units: no unit is free, so the ruling stays refused and the rejected claim stays REJECTED. Do not redrive; if the shipping fee is still owed, give it as a goodwill refund.
+3. Count what would be sent: `KAFKA_BROKERS=<brokers> go run ./packages/go/cmd/dlq-redrive -dlq-topic engagement.events.order.dlq -dry-run`, then run it without `-dry-run`. It sends every record not yet sent from that topic back to `engagement.events`, so the other consumers of `engagement.events` (the search indexer and `analytics`) read them again. On a cluster it needs the right to produce to `engagement.events`, which only `engagement` has.
+4. Check that the return is decided. A record that is refused again is back in the dead-letter topic with its new reason. Where step 2 says that the ruling stays refused, a claim that stays REJECTED is the expected end.
 
 ## Read fired alerts
 `kubectl -n marketplace logs deploy/webhook-logger --tail=50` (lines with `"event": "alert"`, `status` firing/resolved, `runbook`).

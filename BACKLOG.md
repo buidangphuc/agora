@@ -4,7 +4,7 @@ Open points that no active plan covers. Planned work is in `plans/<id>/` and `op
 
 - One line per point. A point that is done or no longer wanted is deleted; git history keeps it.
 - A point waits until its trigger happens. Then it becomes an OpenSpec change.
-- Ids are labels. `P`, `S`, `X` and `C` ids come from the review of 2026-12-23, `N` ids are newer. The next free one is N-53.
+- Ids are labels. `P`, `S`, `X` and `C` ids come from the review of 2026-12-23, `N` ids are newer. The next free one is N-54.
 - The first product review is at the local git tag `archive/pm-review-2026-10`.
 
 ## Points
@@ -45,6 +45,7 @@ Every other point is planned in `plans/after-track-d/backlog.md` since 2026-12-2
 | N-50 | Compare the warehouse with its sources every night: orders and stock of `order` and `listing` against `order_facts_net` and `stock_current`. The shared job needs Postgres, which `analytics` has not, so it belongs to `order`. Today a lost event is not noticed. | Owner | The owner starts it, or a figure of a seller does not match his orders. |
 | N-51 | The demand forecast leaves out the days on which a product was sold out. It takes them as days without demand, so goods that often sell out are forecast too low. `stock_spells` has the days since 2027-01. | Owner | The warehouse has about two months of stock history. |
 | N-52 | A longer window for cash orders in the reports of recommendations and search. An order that the timer completes, 7 days after the delivery, is never credited there, because the longest window is 168 hours. | Owner | The owner compares recommendation models by their sales. |
+| N-53 | The stock report shows a unit that came back from a return both in the stock and in the units sold in 30 days, until all goods of its order are back. So the days that the stock lasts read too low for such a product. `analytics` reads the sums of an undo and not its lines (decided with M6). | Owner | A seller plans restocking by this figure and returns of some units are common. |
 
 ## Questions for the DPO and legal
 

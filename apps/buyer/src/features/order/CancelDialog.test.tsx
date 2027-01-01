@@ -35,6 +35,9 @@ function quoted(money: number, xu: number, channel: UndoChannel): QuoteResult {
       channel,
       goodsLeft: money + xu,
       shippingLeft: 0,
+      lines: [],
+      claimLimit: 0,
+      goodsBlocked: false,
     },
   };
 }

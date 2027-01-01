@@ -204,7 +204,7 @@ func TestRunSweepApprovesAReturnLeftUnansweredPastTheWindow(t *testing.T) {
 	client := orderv1.NewOrderServiceClient(r.conn)
 
 	created, err := client.CreateReturnRequest(userContext(t, "b"),
-		&orderv1.CreateReturnRequestRequest{OrderId: o.ID, Reason: "damaged", RefundAmount: 100000})
+		claimAmount(o.ID, "damaged", 100000))
 	if err != nil {
 		t.Fatalf("request a return: %v", err)
 	}
@@ -222,7 +222,7 @@ func TestRunSweepRefundsAnApprovedReturnLeftPastTheDeadline(t *testing.T) {
 	client := orderv1.NewOrderServiceClient(r.conn)
 
 	created, err := client.CreateReturnRequest(userContext(t, "b"),
-		&orderv1.CreateReturnRequestRequest{OrderId: o.ID, Reason: "damaged", RefundAmount: 100000})
+		claimAmount(o.ID, "damaged", 100000))
 	if err != nil {
 		t.Fatalf("request a return: %v", err)
 	}

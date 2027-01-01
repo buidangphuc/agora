@@ -26,7 +26,8 @@ func newSiblingRig(t *testing.T) *siblingRig {
 		order.WithReleaseRetry(time.Second, 2, time.Millisecond))
 	for _, id := range []string{"a", "b"} {
 		if _, err := r.orders.CreateOrder(context.Background(), store.Order{
-			ID: id, SellerID: "s" + id, PaymentMethod: onlineMethod, CheckoutID: "chk_1", PlatformVoucherCode: "PLAT",
+			Items: oneLine(1),
+			ID:    id, SellerID: "s" + id, PaymentMethod: onlineMethod, CheckoutID: "chk_1", PlatformVoucherCode: "PLAT",
 		}); err != nil {
 			t.Fatal(err)
 		}

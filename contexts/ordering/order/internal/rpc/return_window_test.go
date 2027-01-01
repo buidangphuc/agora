@@ -11,7 +11,6 @@ import (
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/order"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
-	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
 type windowEnv struct {
@@ -36,7 +35,7 @@ func newWindowEnv(t testing.TB) *windowEnv {
 func (e *windowEnv) order(t *testing.T, to store.OrderStatus) store.Order {
 	t.Helper()
 	ctx := context.Background()
-	o, err := e.orders.CreateOrder(ctx, store.Order{BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 500000, Currency: "VND"})
+	o, err := e.orders.CreateOrder(ctx, store.Order{Items: oneLine(500000), BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 500000, Currency: "VND"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,7 +67,7 @@ func (e *windowEnv) order(t *testing.T, to store.OrderStatus) store.Order {
 
 func (e *windowEnv) create(orderID string) error {
 	_, err := e.h.CreateReturnRequest(incomingPrincipalCtx("buyer_1", "buyer"),
-		&orderv1.CreateReturnRequestRequest{OrderId: orderID, Reason: "broken", RefundAmount: 100000})
+		claimAmount(orderID, "broken", 100000))
 	return err
 }
 
@@ -119,7 +118,7 @@ func TestCreateReturnRequestOtherBuyerIsPermissionDenied(t *testing.T) {
 	e := newWindowEnv(t)
 	o := e.order(t, store.OrderStatusShipped)
 	_, err := e.h.CreateReturnRequest(incomingPrincipalCtx("buyer_2", "buyer"),
-		&orderv1.CreateReturnRequestRequest{OrderId: o.ID, Reason: "broken", RefundAmount: 100000})
+		claimAmount(o.ID, "broken", 100000))
 	if status.Code(err) != codes.PermissionDenied {
 		t.Fatalf("want PERMISSION_DENIED, got %v", err)
 	}
@@ -130,7 +129,7 @@ func TestCreateReturnRequestAboveCapIsInvalidArgument(t *testing.T) {
 	e := newWindowEnv(t)
 	o := e.order(t, store.OrderStatusShipped)
 	_, err := e.h.CreateReturnRequest(incomingPrincipalCtx("buyer_1", "buyer"),
-		&orderv1.CreateReturnRequestRequest{OrderId: o.ID, Reason: "broken", RefundAmount: 900000})
+		claimAmount(o.ID, "broken", 900000))
 	if status.Code(err) != codes.InvalidArgument {
 		t.Fatalf("want INVALID_ARGUMENT, got %v", err)
 	}

@@ -42,9 +42,10 @@ func TestANoticeKeepsItsCodeAndEveryParameter(t *testing.T) {
 		ReturnReason:  orderv1.ReturnReason_RETURN_REASON_DAMAGED.Enum(),
 		RejectReason:  orderv1.ReturnRejectReason_RETURN_REJECT_REASON_GOODS_USED.Enum(),
 		PaymentMethod: paymentv1.PaymentMethod_PAYMENT_METHOD_MOCK_MOMO.Enum(),
+		Units:         proto.Int32(3),
 	}
-	if fields := params.ProtoReflect().Descriptor().Fields(); fields.Len() != 20 {
-		t.Fatalf("NotificationParams has %d fields, this test sets 20", fields.Len())
+	if fields := params.ProtoReflect().Descriptor().Fields(); fields.Len() != 21 {
+		t.Fatalf("NotificationParams has %d fields, this test sets 21", fields.Len())
 	}
 	code := notificationv1.NotificationCode_NOTIFICATION_CODE_LISTING_REJECTED_SELLER
 	if _, err := repo.CreateNotification(context.Background(), &notificationv1.Notification{UserId: "alice", Audience: notificationv1.NotificationAudience_NOTIFICATION_AUDIENCE_BUYER, Code: code, Params: params}); err != nil {

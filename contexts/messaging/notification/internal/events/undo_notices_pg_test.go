@@ -57,6 +57,32 @@ func TestOneDecisionIsToldOnce(t *testing.T) {
 	wantCodes(t, pool, "S1", codeDecidedSeller)
 }
 
+func TestAReturnThatGivesNothingIsToldOnce(t *testing.T) {
+	pool := newDB(t)
+	h := events.NewOrderHandler(pool, nil)
+	asked := claim(orderv1.ReturnStatus_RETURN_STATUS_PENDING, orderv1.UndoStage_UNDO_STAGE_RETURN_WAITING_SELLER)
+	approved := claim(orderv1.ReturnStatus_RETURN_STATUS_APPROVED, orderv1.UndoStage_UNDO_STAGE_REFUND_SCHEDULED)
+	for _, e := range []*orderv1.ReturnChanged{asked, approved} {
+		e.Kind, e.Lines, e.Money, e.Xu = orderv1.ReturnKind_RETURN_KIND_GOODS, claimLines(), 0, 0
+	}
+	decided := refund(orderv1.UndoActor_UNDO_ACTOR_SYSTEM, false)
+	worthNothing(decided, orderv1.UndoActor_UNDO_ACTOR_SYSTEM, 0)
+	ruled := refund(orderv1.UndoActor_UNDO_ACTOR_DISPUTE, false)
+	worthNothing(ruled, orderv1.UndoActor_UNDO_ACTOR_DISPUTE, 0)
+	ruled.UndoId, ruled.OrderId, ruled.BuyerId = "U2", "O2", "B2"
+
+	for range 2 {
+		send(t, h, "n-asked", returnChangedType, asked)
+		send(t, h, "n-approved", returnChangedType, approved)
+		send(t, h, "n-decided", undoDecidedType, decided)
+		send(t, h, "n-ruled", undoDecidedType, ruled)
+	}
+
+	wantCodes(t, pool, "B1", codeNothingDue)
+	wantCodes(t, pool, "B2", codeNothingDue)
+	wantCodes(t, pool, "S1", codeRequested, codeScheduledSeller, codeDecidedSeller, codeDecidedSeller)
+}
+
 func TestBothNoticesOrNone(t *testing.T) {
 	pool, owner := newDBWithOwner(t)
 	h := events.NewOrderHandler(pool, nil)

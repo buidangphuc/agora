@@ -6,6 +6,8 @@ import (
 	"log/slog"
 	"testing"
 
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/order"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
@@ -19,6 +21,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/flags"
 
+	"github.com/google/uuid"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -202,4 +205,35 @@ func (idleXu) ReturnXu(context.Context, *promotionv1.ReturnXuRequest, ...grpc.Ca
 
 func (idleXu) ReleaseXu(context.Context, *promotionv1.ReleaseXuRequest, ...grpc.CallOption) (*promotionv1.ReleaseXuResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "idle xu fake")
+}
+
+func oneLine(price int64) []store.OrderItem {
+	return []store.OrderItem{{ListingID: "lst_line", Quantity: 1, UnitPrice: price}}
+}
+
+func claimAmount(orderID, reason string, amount int64) *orderv1.CreateReturnRequestRequest {
+	return &orderv1.CreateReturnRequestRequest{
+		OrderId: orderID, Reason: reason, RefundAmount: amount, Kind: orderv1.ReturnKind_RETURN_KIND_REFUND_ONLY,
+		ReasonCode: orderv1.ReturnReason_RETURN_REASON_DAMAGED, RequestKey: uuid.NewString(),
+	}
+}
+
+func claimUnits(orderID, reason string, lines []*orderv1.OrderItemUnits) *orderv1.CreateReturnRequestRequest {
+	return &orderv1.CreateReturnRequestRequest{
+		OrderId: orderID, Reason: reason, Lines: lines, Kind: orderv1.ReturnKind_RETURN_KIND_GOODS,
+		ReasonCode: orderv1.ReturnReason_RETURN_REASON_DEFECTIVE, RequestKey: uuid.NewString(),
+	}
+}
+
+func claimAll(orderID, reason string, items []store.OrderItem) *orderv1.CreateReturnRequestRequest {
+	var lines []*orderv1.OrderItemUnits
+	for _, item := range items {
+		lines = append(lines, &orderv1.OrderItemUnits{OrderItemId: item.ID, Quantity: item.Quantity})
+	}
+	return claimUnits(orderID, reason, lines)
+}
+
+func claimFor(req *orderv1.CreateReturnRequestRequest, code orderv1.ReturnReason) *orderv1.CreateReturnRequestRequest {
+	req.ReasonCode = code
+	return req
 }

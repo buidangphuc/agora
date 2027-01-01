@@ -36,6 +36,7 @@ func (r *flagRig) cashOrder(seller string, status store.OrderStatus) string {
 	}
 	mustExec(r.t, r.pool, `INSERT INTO orders (id, buyer_id, seller_id, status, total_amount, payment_method, completed_at, delivered_at)
 		VALUES ($1, 'b', $2, $3, 100000, $4, $5, $5)`, id, seller, int32(status), r.next%2, completed)
+	mustExec(r.t, r.pool, `INSERT INTO order_items (id, order_id, listing_id, title, quantity, unit_price, position, goods_value) VALUES ($1, $2, 'l', 't', 1, 100000, 1, 100000)`, "it-"+id, id)
 	return id
 }
 
@@ -43,8 +44,8 @@ func (r *flagRig) approvedReturn(orderID, seller string) string {
 	r.t.Helper()
 	r.next++
 	id := fmt.Sprintf("r-%d", r.next)
-	mustExec(r.t, r.pool, `INSERT INTO order_returns (id, order_id, buyer_id, seller_id, reason, refund_amount, goods_amount, status)
-		VALUES ($1, $2, 'b', $3, 'hỏng', 1000, 1000, 2)`, id, orderID, seller)
+	mustExec(r.t, r.pool, `INSERT INTO order_returns (id, order_id, buyer_id, seller_id, reason, refund_amount, goods_amount, status, kind)
+		VALUES ($1, $2, 'b', $3, 'hỏng', 1000, 1000, 2, 'refund_only')`, id, orderID, seller)
 	return id
 }
 

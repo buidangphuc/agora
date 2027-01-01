@@ -30,3 +30,24 @@ func TestReservationsAreReadByID(t *testing.T) {
 		t.Fatalf("states = %v, want %v", got, want)
 	}
 }
+
+func TestReservationsNameTheUnitsThatCameBack(t *testing.T) {
+	onBothStores(t, func(t *testing.T, repo store.ListingRepository) {
+		seedOn(t, repo, "L1", "published", 10)
+		sell(t, repo, "part", "L1", "", 3)
+		sell(t, repo, "none", "L1", "", 1)
+		for _, key := range []string{"K1", "K2"} {
+			if err := repo.ReturnStock(t.Context(), key, []store.ReturnedUnits{units("part", 1)}); err != nil {
+				t.Fatalf("return %s: %v", key, err)
+			}
+		}
+		got, err := repo.ReservationStates(t.Context(), []string{"part", "none"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := []store.ReservationState{{ID: "none", Status: "committed", Quantity: 1}, {ID: "part", Status: "committed", Quantity: 3, Returned: 2}}
+		if !slices.Equal(got, want) {
+			t.Fatalf("states = %v, want %v", got, want)
+		}
+	})
+}

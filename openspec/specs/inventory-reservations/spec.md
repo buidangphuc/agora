@@ -10,13 +10,15 @@ reservation, so that a placed order keeps its stock and a failed or cancelled on
 
 `listing` SHALL record every stock decrement as a reservation keyed by a caller-supplied `reservation_id`, with
 exactly one status out of `active`, `committed` and `released`, moving only `active → committed`, `active → released` or
-`committed → released`. Stock SHALL be decremented once when the reservation is created and incremented at most once per
-reservation, only when it moves to `released`, by the quantity stored on the reservation. Reserving again under the id
+`committed → released`. Stock SHALL be decremented once when the reservation is created. It SHALL be incremented when the
+reservation moves to `released`, at most once, and when units of a `committed` reservation come back, which changes neither
+its status nor its quantity. Over its life a reservation SHALL never give back more units than it took. Reserving again under the id
 of an `active` or `committed` reservation SHALL succeed without changing stock; reserving under the id of a `released`
 reservation SHALL fail with `FAILED_PRECONDITION` and leave stock unchanged; reserving without a `reservation_id` SHALL
 fail with `INVALID_ARGUMENT`. Stock SHALL never be negative.
 
 #### Scenario: A checkout holds the ordered quantity exactly once
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/checkout_sequence_test.go` `TestCheckoutCallSequence`; `contexts/catalog/listing/internal/listing/reservation_test.go` `TestReserveStockIdempotent`
 
 - **WHEN** a buyer checks out quantity 2 of a listing whose stock is 10 through the gateway
 - **THEN** the listing's stock read through the gateway is 8
@@ -40,7 +42,7 @@ orders, and SHALL NOT place an order whose commit failed.
 ### Requirement: Release is idempotent on reservation_id
 
 `listing` SHALL release stock only by `reservation_id`, restoring the quantity stored on that reservation (never a
-caller-supplied quantity) exactly once. A repeated release, a release of a reservation the TTL sweep already returned,
+caller-supplied quantity) less the units that came back before, exactly once. A repeated release, a release of a reservation the TTL sweep already returned,
 and a release of an unknown id SHALL succeed without changing stock. A release without a `reservation_id` SHALL fail with
 `INVALID_ARGUMENT`. The TTL sweep and a release of the same reservation SHALL never both restore its stock.
 
@@ -52,10 +54,23 @@ and a release of an unknown id SHALL succeed without changing stock. A release w
 - **VERIFIED BY**: `contexts/catalog/listing/internal/listing/reservation_test.go` `TestSweepOnlyRestoresActiveReservations`
 
 #### Scenario: A cancelled order's stock is returned once even after the TTL sweep
+- **VERIFIED BY**: `contexts/catalog/listing/internal/listing/reservation_test.go` `TestSweepOnlyRestoresActiveReservations`; `contexts/ordering/order/internal/order/sweep_test.go` `TestSweep_ReleasesReservationsOfCancelledOrders`; `contexts/catalog/listing/internal/store/pg_reservation_test.go` `TestPG_ReleaseReservation`
 
 - **WHEN** a buyer cancels a `Pending` order for quantity 2 of a listing with stock 10, and more than the configured
   reservation TTL plus two sweep intervals then pass
 - **THEN** the listing's stock read through the gateway is 10
+
+#### Scenario: Stock return: A release after a part came back restores the rest
+
+- **WHEN** one of three units of a committed reservation came back, and the reservation is then released twice
+- **THEN** the stock rises by 2 with the first release and not with the second
+- **VERIFIED BY**: `contexts/catalog/listing/internal/store/return_stock_pg_test.go` `TestAReleaseRestoresOnlyTheRest_Postgres`
+
+#### Scenario: Stock return: A release that waited counts the units that came back
+
+- **WHEN** a return of 1 of 3 units holds the reservation and is not committed yet, a release of it starts and waits, and the return then commits
+- **THEN** the release restores 2 units and the stock has the 3 units once
+- **VERIFIED BY**: `contexts/catalog/listing/internal/store/return_stock_pg_test.go` `TestAReleaseThatWaitedCountsTheReturnedUnits_Postgres`
 
 ### Requirement: Reservation lifetime and sweep cadence are configurable
 
@@ -78,12 +93,12 @@ service from starting.
 
 ### Requirement: Stock changes are announced in the same transaction
 
-Every reserve, release and TTL sweep that changes stock SHALL write one `ListingStockChanged` event per affected listing
+Every reserve, release, return of units and TTL sweep that changes stock SHALL write one `ListingStockChanged` event per affected listing
 to the `listing` outbox inside the same transaction as the stock change, carrying the listing's stock after the
 change (and the affected variant's stock when a variant changed), relayed as an `EventEnvelope` to `listing.events`
 keyed by `listing_id`. A rolled-back change and an idempotent no-op (repeated reserve, repeated or unknown release,
-commit) SHALL write no event. The transaction SHALL lock the listing row before it changes stock, also when only a variant
-changes, so that the event with the newest `occurred_at` carries the stored base stock. A sweep SHALL lock its listings in
+repeated return of units, commit) SHALL write no event. The transaction SHALL lock the listing row before it changes stock, also when only a variant
+changes, so that the event with the newest `occurred_at` carries the stored base stock. A sweep and a return of units SHALL lock their listings in
 id order.
 
 #### Scenario: A checkout announces the listing's new stock
@@ -109,6 +124,12 @@ id order.
 - **WHEN** the sweep runs while another transaction holds the lock of L1
 - **THEN** the sweep waits for L1 without holding L2, and releases both reservations afterwards
 - **VERIFIED BY**: `contexts/catalog/listing/internal/store/stock_event_order_pg_test.go` `TestPG_SweepLocksListingsInIDOrderSoASellerHoldCannotDeadlockWithIt`
+
+#### Scenario: Stock return: One event for each listing
+
+- **WHEN** units of two lines of one listing and of one line of another come back in one call, and the call is repeated
+- **THEN** each listing has one `ListingStockChanged` with its new stock, the repeat writes none, and a call that is refused writes none
+- **VERIFIED BY**: `contexts/catalog/listing/internal/store/return_stock_pg_test.go` `TestAReturnOfUnitsIsAnnouncedOncePerListing_Postgres`
 
 ### Requirement: Only a published listing can be reserved
 
@@ -140,3 +161,43 @@ id order.
 - **WHEN** a user principal calls `ReserveStock` on a published listing
 - **THEN** the call fails `PERMISSION_DENIED`
 - **VERIFIED BY**: `listing` `internal/rpc` `TestReserveStock_UserPrincipalDenied`
+
+### Requirement: Units of a committed reservation can come back
+
+`listing` SHALL expose `ReturnStock`, which adds named units of committed reservations to the stock of their listing or variant, for all named reservations or for none. It SHALL be idempotent on the key of the caller: a repeat with the same key and the same units SHALL succeed and change nothing, and the same key with other units SHALL fail with `FAILED_PRECONDITION`. Over all keys the units of a reservation SHALL never pass its quantity; a call that would SHALL fail with `FAILED_PRECONDITION` and change nothing. A reservation that is active or released SHALL be refused in the same way, and an unknown one with `NOT_FOUND`. The status of the listing SHALL NOT matter and SHALL NOT change. When the listing or the variant was deleted, the return SHALL be recorded and succeed without a change of stock. Only a service principal with `listing.write` SHALL be able to call it.
+
+#### Scenario: Stock return: Units come back once
+
+- **WHEN** a committed reservation of 3 units gets a return of 1 unit with the key K1 twice and eight times at once, and then two calls with the keys K2 and K3 for 2 units each at the same time
+- **THEN** the stock rises by 1 for K1 and by 2 for one of the two others, the other fails with `FAILED_PRECONDITION`, and the reservation is still committed with the quantity 3
+- **VERIFIED BY**: `contexts/catalog/listing/internal/store/return_stock_pg_test.go` `TestUnitsComeBackOnce_Postgres`
+
+#### Scenario: Stock return: A key stands for its units
+
+- **WHEN** K1 returned 1 unit of a reservation, and K1 is sent with 2 units, with another reservation, and with both reservations
+- **THEN** each fails with `FAILED_PRECONDITION` and no stock changes
+- **VERIFIED BY**: `contexts/catalog/listing/internal/store/return_stock_pg_test.go` `TestAKeyStandsForItsUnits_Postgres`
+
+#### Scenario: Stock return: All or none
+
+- **WHEN** a call names a committed reservation, and beside it in one case an active, in one a released and in one an unknown reservation, and in one more units than are left
+- **THEN** the call fails with `FAILED_PRECONDITION`, or `NOT_FOUND` for the unknown one, and the first reservation gives nothing back
+- **VERIFIED BY**: `contexts/catalog/listing/internal/store/return_stock_pg_test.go` `TestAReturnOfUnitsIsAllOrNone_Postgres`
+
+#### Scenario: Stock return: A product that is gone takes no stock
+
+- **WHEN** units come back to a listing that is hidden, to one that is banned, to a deleted listing and to a deleted variant
+- **THEN** the first two have the units and keep their status, and the last two calls succeed without a change of stock and without an event
+- **VERIFIED BY**: `contexts/catalog/listing/internal/store/return_stock_pg_test.go` `TestAProductThatIsGoneTakesNoStock_Postgres`
+
+#### Scenario: Stock return: Only the order service returns units
+
+- **WHEN** a visitor, the seller of the listing with `listing.write`, a service without the scope and a service with it call, and the last one also without a key, without an item, with 201 items, with a reservation named twice and with 0 units
+- **THEN** the first gets `UNAUTHENTICATED`, the next two `PERMISSION_DENIED`, the right call succeeds, and the malformed ones fail with `INVALID_ARGUMENT`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/rpc/return_stock_test.go` `TestOnlyAServiceReturnsUnits`
+
+#### Scenario: Stock return: Nothing is lost or made
+
+- **WHEN** random reserves, commits, returns of units, releases and sweeps of several listings run in parallel
+- **THEN** the stock plus the units that live reservations hold stays the same, no stock is negative, and no call ends in a deadlock
+- **VERIFIED BY**: `contexts/catalog/listing/internal/store/reservation_property_pg_test.go` `TestReturnsKeepTheUnits_Postgres`

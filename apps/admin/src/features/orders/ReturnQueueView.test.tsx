@@ -11,6 +11,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { OrderUndo } from "@fe-platform/contract/platform/order/v1/order_pb";
 import {
+  ReturnKind,
+  ReturnReason,
   UndoAction,
   UndoBearer,
   UndoChannel,
@@ -261,5 +263,83 @@ describe("ReturnQueueView", () => {
     expect(await violations(document.body)).toEqual([]);
     await act(() => user.click(confirm));
     expect(decideReturnAction).toHaveBeenCalledWith("r-online", "refund");
+  });
+
+  const FEE = "Trong đó có 32.000đ phí vận chuyển.";
+  const WITHOUT_GOODS =
+    "Không gồm phí vận chuyển. Phí này chỉ được hoàn bằng hoàn tiền thiện chí. Người mua không thể gửi thêm yêu cầu trả hàng cho đơn này.";
+
+  const cellOf = (orderId: string, column: string) => {
+    const heads = screen.getAllByRole("columnheader").map((h) => h.textContent);
+    const found = screen.getByRole("row", { name: new RegExp(orderId) });
+    return within(found).getAllByRole("cell")[
+      heads.indexOf(column)
+    ] as HTMLElement;
+  };
+
+  const lines = [
+    {
+      orderItemId: "i-1",
+      title: "Áo thun",
+      variantName: "Đỏ",
+      quantity: 2,
+      goodsValue: 0,
+      restock: null,
+    },
+  ];
+
+  const pending = {
+    stage: UndoStage.RETURN_WAITING_SELLER,
+    returnKind: ReturnKind.GOODS,
+    returnReason: ReturnReason.DEFECTIVE,
+    lines,
+    money: 429000,
+    shipping: 32000,
+    actions: [UndoAction.APPROVE],
+  };
+
+  it("names the claim and the fee at every width", async () => {
+    const { container } = render(queue([row("fee", pending)]));
+    expect(
+      screen.getAllByRole("columnheader").map((h) => h.textContent),
+    ).toEqual(expect.arrayContaining(["Đơn hàng", "Yêu cầu"]));
+    const claim = cellOf("fee", "Yêu cầu");
+    expect(claim).toHaveTextContent("Trả hàng");
+    expect(claim).toHaveTextContent("Áo thun (Đỏ) × 2");
+    expect(claim.className).not.toContain("hidden");
+    expect(cellOf("fee", "Số tiền")).toHaveTextContent(FEE);
+    expect(screen.getAllByText(FEE)).toHaveLength(1);
+    expect(buttons("fee")).toEqual(["Duyệt"]);
+    expect(await violations(container)).toEqual([]);
+  });
+
+  it("says what a claim without goods excludes", () => {
+    render(
+      queue([
+        row("money", {
+          ...pending,
+          returnKind: ReturnKind.REFUND_ONLY,
+          lines: [],
+          shipping: 0,
+        }),
+      ]),
+    );
+    expect(cellOf("money", "Yêu cầu").textContent).toBe(
+      "Hoàn tiền, không trả hàng",
+    );
+    expect(cellOf("money", "Số tiền")).toHaveTextContent(WITHOUT_GOODS);
+  });
+
+  it("names the reason and keeps the note below it", () => {
+    render(
+      queue([
+        row("noted", pending),
+        row("bare", { ...pending, returnNote: "" }),
+      ]),
+    );
+    expect(cellOf("noted", "Lý do").textContent).toBe(
+      "sản phẩm bị lỗiHàng lỗi",
+    );
+    expect(cellOf("bare", "Lý do").textContent).toBe("sản phẩm bị lỗi");
   });
 });

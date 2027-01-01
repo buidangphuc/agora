@@ -34,7 +34,7 @@ func newReceiptRig(ctx context.Context, t *testing.T) receiptRig {
 // shipped creates a buyer_1 order and moves it to SHIPPED (paid online when paid).
 func (r receiptRig) shipped(ctx context.Context, t *testing.T, paid bool) store.Order {
 	t.Helper()
-	o, err := r.orders.CreateOrder(ctx, store.Order{BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 5000, Currency: "VND"})
+	o, err := r.orders.CreateOrder(ctx, store.Order{Items: oneLine(5000), BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 5000, Currency: "VND"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -147,11 +147,11 @@ func TestConfirmReceiptAllowedWithOpenReturn(t *testing.T) {
 func TestConfirmReceipt_NotShippedIsRefusedAndEmitsNothing(t *testing.T) {
 	ctx := context.Background()
 	r := newReceiptRig(ctx, t)
-	pending, err := r.orders.CreateOrder(ctx, store.Order{BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 1})
+	pending, err := r.orders.CreateOrder(ctx, store.Order{Items: oneLine(1), BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 1})
 	if err != nil {
 		t.Fatal(err)
 	}
-	paid, err := r.orders.CreateOrder(ctx, store.Order{BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 1})
+	paid, err := r.orders.CreateOrder(ctx, store.Order{Items: oneLine(1), BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 1})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -245,7 +245,7 @@ func TestUpdateOrderStatus_SellerCompletionEmitsSellerOrderCompleted(t *testing.
 func TestUpdateOrderStatus_RefusedSellerCompletionEmitsNothing(t *testing.T) {
 	ctx := context.Background()
 	r := newReceiptRig(ctx, t)
-	o, err := r.orders.CreateOrder(ctx, store.Order{BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 1})
+	o, err := r.orders.CreateOrder(ctx, store.Order{Items: oneLine(1), BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 1})
 	if err != nil {
 		t.Fatal(err)
 	}

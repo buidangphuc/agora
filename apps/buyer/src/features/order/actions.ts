@@ -18,9 +18,15 @@ import {
   confirmReceipt,
   createOrder,
 } from "@/lib/gateway/orders";
-import { confirmCashReceived, createReturnRequest } from "@/lib/gateway/undos";
-import { orderErrorReason } from "@fe-platform/contract/order-errors";
-import type { ReturnReason } from "@fe-platform/contract/platform/order/v1/order_pb";
+import {
+  type ClaimContent,
+  confirmCashReceived,
+  createReturnRequest,
+} from "@/lib/gateway/undos";
+import {
+  mayHaveArrived,
+  orderErrorReason,
+} from "@fe-platform/contract/order-errors";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { findCancelReason } from "./domain/cancelReasons";
 import { UNAVAILABLE_RETRY_MESSAGE } from "./domain/shippingCopy";
@@ -186,21 +192,23 @@ export async function reorderAction(
 
 export async function createReturnRequestAction(
   orderId: string,
-  reason: string,
-  refundAmount: number,
-  reasonCode: ReturnReason,
-): Promise<ActionResult> {
-  if (!reason.trim()) {
-    return fail("Vui lòng nhập lý do trả hàng.");
-  }
-  if (!(refundAmount > 0)) {
-    return fail("Số tiền hoàn phải lớn hơn 0.");
-  }
+  claim: ClaimContent,
+  note: string,
+  requestKey: string,
+): Promise<
+  { ok: true; repeated: boolean } | { ok: false; error: string; unknown?: true }
+> {
   try {
-    await createReturnRequest(orderId, reason.trim(), refundAmount, reasonCode);
-    return ok();
+    const { repeated } = await createReturnRequest(
+      orderId,
+      claim,
+      note.trim(),
+      requestKey,
+    );
+    return { ok: true, repeated };
   } catch (err: unknown) {
-    return fail(buyerOrderError(err));
+    const refusal = { ok: false as const, error: buyerOrderError(err) };
+    return mayHaveArrived(err) ? { ...refusal, unknown: true } : refusal;
   } finally {
     revalidateBuyerOrder(orderId);
   }

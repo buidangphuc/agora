@@ -31,7 +31,7 @@ describe("payment label helpers", () => {
 
   it.each([
     [PaymentRefundSource.SELLER_OR_ADMIN, "Hoàn tiền thiện chí"],
-    [PaymentRefundSource.RETURN, "Trả hàng"],
+    [PaymentRefundSource.RETURN, "Yêu cầu của người mua"],
     [PaymentRefundSource.ORDER_CANCEL, "Hủy đơn"],
   ])("names the source %s of a refund", (source, text) => {
     expect(labelOf("paymentRefundSource", PaymentRefundSource[source])).toBe(
