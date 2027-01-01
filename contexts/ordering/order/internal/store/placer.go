@@ -77,7 +77,6 @@ func PrepareOrder(o *Order, now time.Time, deadline, shipBy time.Duration) error
 	return o.SpreadGoods()
 }
 
-// SpreadGoods fixes the value of each line, on a copy of the lines.
 func (o *Order) SpreadGoods() error {
 	items := slices.Clone(o.Items)
 	nets := make([]int64, len(items))

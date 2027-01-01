@@ -6,13 +6,15 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 type actionState struct {
-	name string
-	make func(t *testing.T, e *undoViewRig) (orderID, returnID string)
+	name  string
+	waits bool
+	make  func(t *testing.T, e *undoViewRig) (orderID, returnID string)
 }
 
 func actionStates() []actionState {
@@ -46,7 +48,38 @@ func actionStates() []actionState {
 			return o.ID, id
 		}
 	}
+	goodsClaim := func(paid bool, state string, decisions ...orderv1.ReturnDecision) func(*testing.T, *undoViewRig) (string, string) {
+		return func(t *testing.T, e *undoViewRig) (string, string) {
+			o := e.delivered(t, paid)
+			id := e.claim(t, o.ID, 0)
+			for _, d := range decisions {
+				e.decide(rmaSeller(), t, id, d)
+			}
+			if state != "" {
+				e.exec(t, `UPDATE order_undos SET stock_state = $2, stock_state_at = now() WHERE return_id = $1`, id, state)
+				e.exec(t, `UPDATE order_undo_lines l SET restock_quantity = CASE WHEN $2 = 'written_off' THEN 0 ELSE l.quantity END
+					FROM order_undos u WHERE u.id = l.undo_id AND u.return_id = $1`, id, state)
+			}
+			return o.ID, id
+		}
+	}
+	goodsWithMoney := func(paid bool, set string) func(*testing.T, *undoViewRig) (string, string) {
+		return func(t *testing.T, e *undoViewRig) (string, string) {
+			o, id := goodsClaim(paid, "", approve, refundNow)(t, e)
+			e.exec(t, `UPDATE order_undos SET `+set+` WHERE return_id = $1`, id)
+			return o, id
+		}
+	}
 	return []actionState{
+		{name: "goods back, owed by ruling", waits: true, make: goodsWithMoney(false, "money_state = 'seller_owes_ruled'")},
+		{name: "goods back, money stuck", waits: true, make: goodsWithMoney(true, "booking_state = 'booked', money_state = 'stuck'")},
+		{name: "goods pending", make: goodsClaim(true, "")},
+		{name: "goods approved", make: goodsClaim(true, "", approve)},
+		{name: "goods back online", waits: true, make: goodsClaim(true, "", approve, refundNow)},
+		{name: "goods back in cash", waits: true, make: goodsClaim(false, "", approve, refundNow)},
+		{name: "goods owed", make: goodsClaim(true, "owed", approve, refundNow)},
+		{name: "goods returned", make: goodsClaim(false, "returned", approve, refundNow)},
+		{name: "goods written off", make: goodsClaim(true, "written_off", approve, refundNow)},
 		{name: "pending", make: claim()},
 		{name: "approved", make: claim(approve)},
 		{name: "rejected", make: claim(reject)},
@@ -115,14 +148,35 @@ func (r *undoViewRig) call(ctx context.Context, action orderv1.UndoAction, retur
 		_, err = r.h.CloseCashClaim(ctx, &orderv1.CloseCashClaimRequest{ReturnId: returnID, Note: "n"})
 	case orderv1.UndoAction_UNDO_ACTION_RETRY_BOOKING:
 		_, err = r.h.RetryUndoBooking(ctx, &orderv1.RetryUndoBookingRequest{UndoId: undoID})
+	case orderv1.UndoAction_UNDO_ACTION_RECORD_GOODS_BACK:
+		_, err = r.h.RecordGoodsBack(ctx, goodsBack(returnID, r.cameBack(ctx, returnID)...))
 	}
 	return err
+}
+
+func (r *undoViewRig) cameBack(ctx context.Context, returnID string) []*orderv1.OrderItemUnits {
+	rows, err := r.outbox.pool.Query(context.WithoutCancel(ctx), `SELECT l.order_item_id, coalesce(l.restock_quantity, l.quantity)
+		FROM order_undo_lines l JOIN order_undos u ON u.id = l.undo_id WHERE u.return_id = $1`, returnID)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	var out []*orderv1.OrderItemUnits
+	for rows.Next() {
+		line := &orderv1.OrderItemUnits{}
+		if rows.Scan(&line.OrderItemId, &line.Quantity) == nil {
+			out = append(out, line)
+		}
+	}
+	return out
 }
 
 func (r *undoViewRig) snapshot(t *testing.T, returnID string) string {
 	t.Helper()
 	var s string
-	if err := r.outbox.pool.QueryRow(context.Background(), `SELECT r.status::text || coalesce(u.money_state, '') || coalesce(u.booking_state, '')
+	if err := r.outbox.pool.QueryRow(context.Background(), `SELECT r.status::text || coalesce(u.money_state, '') || coalesce(u.booking_state, '') || coalesce(u.stock_state, '')
+		|| coalesce((SELECT string_agg(l.order_item_id || '=' || coalesce(l.restock_quantity::text, '-'), ',' ORDER BY l.order_item_id)
+			FROM order_undo_lines l WHERE l.undo_id = u.id), '')
 		FROM order_returns r LEFT JOIN order_undos u ON u.return_id = r.id WHERE r.id = $1`, returnID).Scan(&s); err != nil {
 		t.Fatal(err)
 	}
@@ -135,7 +189,9 @@ func TestAnActionIsOfferedExactlyWhenItIsAccepted(t *testing.T) {
 		orderv1.UndoAction_UNDO_ACTION_APPROVE, orderv1.UndoAction_UNDO_ACTION_REJECT, orderv1.UndoAction_UNDO_ACTION_REFUND_NOW,
 		orderv1.UndoAction_UNDO_ACTION_REPORT_CASH_PAID, orderv1.UndoAction_UNDO_ACTION_CONFIRM_CASH,
 		orderv1.UndoAction_UNDO_ACTION_CLOSE_CASH, orderv1.UndoAction_UNDO_ACTION_RETRY_BOOKING,
+		orderv1.UndoAction_UNDO_ACTION_RECORD_GOODS_BACK,
 	}
+	recorded := []string{"goods owed", "goods returned", "goods written off"}
 	sameState := map[orderv1.UndoAction]string{
 		orderv1.UndoAction_UNDO_ACTION_REPORT_CASH_PAID: "seller_says_paid",
 		orderv1.UndoAction_UNDO_ACTION_CONFIRM_CASH:     "cash_done",
@@ -171,6 +227,11 @@ func TestAnActionIsOfferedExactlyWhenItIsAccepted(t *testing.T) {
 				case has && err != nil:
 					t.Error(at)
 				case action == orderv1.UndoAction_UNDO_ACTION_RETRY_BOOKING:
+				case action == orderv1.UndoAction_UNDO_ACTION_RECORD_GOODS_BACK:
+					repeats := caller.name == "seller" && slices.Contains(recorded, state.name)
+					if !has && ((err == nil) != repeats || e.snapshot(t, returnID) != before) {
+						t.Error(at)
+					}
 				case !has && err == nil:
 					var money string
 					_ = e.outbox.pool.QueryRow(context.Background(), `SELECT money_state FROM order_undos WHERE return_id = $1`, returnID).Scan(&money)
@@ -183,6 +244,10 @@ func TestAnActionIsOfferedExactlyWhenItIsAccepted(t *testing.T) {
 			}
 			orderID, returnID := state.make(t, e)
 			_, actions := offered(orderID, returnID)
+			records := state.waits && caller.name == "seller"
+			if slices.Contains(actions, orderv1.UndoAction_UNDO_ACTION_RECORD_GOODS_BACK) != records {
+				t.Errorf("%s, %s: offered %v, want the goods back %v", state.name, caller.name, actions, records)
+			}
 			if slices.Contains(actions, orderv1.UndoAction_UNDO_ACTION_DISPUTE) {
 				got, err := e.h.GetReturnRequest(caller.ctx(), &orderv1.GetReturnRequestRequest{Id: returnID})
 				if caller.name != "buyer" || err != nil || !got.GetReturnRequest().GetCanEscalate() {
@@ -200,7 +265,14 @@ func TestAnActionIsOfferedExactlyWhenItIsAccepted(t *testing.T) {
 					return err
 				},
 				orderv1.UndoAction_UNDO_ACTION_REQUEST_RETURN: func(ctx context.Context, id string) error {
-					_, err := e.h.CreateReturnRequest(ctx, claimAll(id, "broken"))
+					in, err := e.orders.ReadUndoInput(ctx, id)
+					if err != nil {
+						return err
+					}
+					if _, err := e.h.CreateReturnRequest(ctx, claimAll(id, "broken", in.Order.Items)); err == nil {
+						return nil
+					}
+					_, err = e.h.CreateReturnRequest(ctx, claimAmount(id, "broken", 1))
 					return err
 				},
 			} {
@@ -286,6 +358,26 @@ func TestABuyerCanAskForWhatIsLeft(t *testing.T) {
 	e.decided(t, part.ID, 5000)
 	whole := e.delivered(t, true)
 	e.decided(t, whole.ID, 0)
+	mind := e.delivered(t, true)
+	back := e.claimed(t, claimFor(claimAll(mind.ID, "mind", mind.Items), orderv1.ReturnReason_RETURN_REASON_CHANGED_MIND))
+	e.decide(rmaSeller(), t, back, approve)
+	e.decide(rmaSeller(), t, back, refundNow)
+	without := e.delivered(t, true)
+	e.decided(t, without.ID, without.GoodsPaid)
+	some := e.delivered(t, true)
+	e.claim(t, some.ID, 5000)
+	oneByOne := func(orderID string, item store.OrderItem) {
+		for range item.Quantity {
+			e.claimed(t, claimUnits(orderID, "broken", []*orderv1.OrderItemUnits{units(item, 1)}))
+		}
+	}
+	split := e.shipped(t, store.Order{TotalAmount: 100000, Items: []store.OrderItem{{ListingID: "l", Quantity: 3, UnitPrice: 33334}}})
+	oneByOne(split.ID, split.Items[0])
+	free := e.shipped(t, store.Order{
+		TotalAmount: 30000, ShippingFee: 30000, DiscountAmount: 100000, PlatformDiscountAmount: 100000,
+		Items: []store.OrderItem{{ListingID: "l", Quantity: 2, UnitPrice: 50000}},
+	})
+	oneByOne(free.ID, free.Items[0])
 	late := e.delivered(t, true)
 	e.exec(t, `UPDATE orders SET status = 4, return_window_ends_at = now() - interval '1 day' WHERE id = $1`, late.ID)
 	road := e.placed(t, true)
@@ -293,7 +385,12 @@ func TestABuyerCanAskForWhatIsLeft(t *testing.T) {
 	for name, c := range map[string]struct {
 		id   string
 		want bool
-	}{"rejected": {rejected.ID, true}, "a part": {part.ID, true}, "the whole": {whole.ID, false}, "late": {late.ID, false}, "on the road": {road.ID, false}} {
+	}{
+		"rejected": {rejected.ID, true}, "a part": {part.ID, true}, "the whole": {whole.ID, false}, "a change of mind": {mind.ID, false},
+		"refunded without goods": {without.ID, false}, "claimed without goods for a part": {some.ID, true},
+		"three open claims": {split.ID, false}, "paid by vouchers and all claimed": {free.ID, false},
+		"late": {late.ID, false}, "on the road": {road.ID, false},
+	} {
 		if got := asks(c.id); got != c.want {
 			t.Errorf("%s = %v", name, got)
 		}

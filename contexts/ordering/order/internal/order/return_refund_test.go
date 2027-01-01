@@ -89,15 +89,15 @@ func TestCreateReturnRequest_Cap(t *testing.T) {
 	if _, err := claimAmount(ctx, e.svc, "buyer", o.ID, "r", 300000); !errors.Is(err, order.ErrInvalidRefundAmount) {
 		t.Fatalf("over the remainder: want ErrInvalidRefundAmount, got %v", err)
 	}
-	rest, err := claimAll(ctx, e.svc, "buyer", o.ID, "r")
+	rest, err := claimAmount(ctx, e.svc, "buyer", o.ID, "r", 200000)
 	if err != nil || rest.RefundAmount != 200000 {
-		t.Fatalf("no amount defaults to the remainder: %+v %v", rest, err)
+		t.Fatalf("the rest: %+v %v", rest, err)
 	}
-	if _, err := claimAmount(ctx, e.svc, "buyer", o.ID, "r", -5); !errors.Is(err, order.ErrNothingToReturn) {
-		t.Fatalf("remainder 0 without amount: want ErrNothingToReturn, got %v", err)
+	if _, err := claimAmount(ctx, e.svc, "buyer", o.ID, "r", -5); !errors.Is(err, store.ErrInvalidClaim) {
+		t.Fatalf("a negative amount: want ErrInvalidClaim, got %v", err)
 	}
-	if _, err := claimAmount(ctx, e.svc, "buyer", o.ID, "r", 1); !errors.Is(err, order.ErrInvalidRefundAmount) {
-		t.Fatalf("remainder 0 with amount: want ErrInvalidRefundAmount, got %v", err)
+	if _, err := claimAmount(ctx, e.svc, "buyer", o.ID, "r", 1); !errors.Is(err, order.ErrNothingToReturn) {
+		t.Fatalf("remainder 0 with amount: want ErrNothingToReturn, got %v", err)
 	}
 	// A rejected return frees its amount.
 	if _, err := moveReturn(ctx, e.svc, rest.ID, store.ReturnStatusRejected); err != nil {

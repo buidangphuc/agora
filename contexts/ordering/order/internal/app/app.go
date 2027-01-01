@@ -51,6 +51,10 @@ type owedReleaseSweeper interface {
 	SweepOwedReleases(ctx context.Context, now time.Time) error
 }
 
+type owedStockSweeper interface {
+	SweepOwedStock(ctx context.Context, now time.Time) error
+}
+
 type lifecycleSweeper interface {
 	SweepLifecycle(ctx context.Context, now time.Time)
 }
@@ -72,6 +76,15 @@ func owedReleaseSweep(svc owedReleaseSweeper, interval time.Duration, logger *sl
 	return lifecycle.Every(interval, func(ctx context.Context) error {
 		if err := svc.SweepOwedReleases(ctx, time.Now()); err != nil {
 			return fmt.Errorf("flash release sweep: %w", err)
+		}
+		return nil
+	}, lifecycle.WithLogger(logger))
+}
+
+func owedStockSweep(svc owedStockSweeper, interval time.Duration, logger *slog.Logger) (lifecycle.Component, error) {
+	return lifecycle.Every(interval, func(ctx context.Context) error {
+		if err := svc.SweepOwedStock(ctx, time.Now()); err != nil {
+			return fmt.Errorf("stock return sweep: %w", err)
 		}
 		return nil
 	}, lifecycle.WithLogger(logger))
@@ -296,6 +309,10 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	if err != nil {
 		return err
 	}
+	stockReturns, err := owedStockSweep(orderSvc, sweepInterval, logger)
+	if err != nil {
+		return err
+	}
 	lifecycles, err := lifecycleSweep(orderSvc, lifecycleInterval, logger)
 	if err != nil {
 		return err
@@ -315,6 +332,11 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		return fmt.Errorf("owed xu gauge: %w", err)
 	}
 	stack.Push(func(context.Context) error { return owedXu.Unregister() })
+	owedStock, err := store.RegisterOwedStockMetrics(otel.Meter("order/stock"), pool)
+	if err != nil {
+		return fmt.Errorf("owed stock gauge: %w", err)
+	}
+	stack.Push(func(context.Context) error { return owedStock.Unregister() })
 	openUndos, err := store.RegisterOpenUndoMetrics(otel.Meter("order/undo"), pool)
 	if err != nil {
 		return fmt.Errorf("open undos gauge: %w", err)
@@ -345,6 +367,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		wrapComponent("parcel-consumer", parcelConsumer),
 		wrapComponent("reservation-sweep", reservations),
 		wrapComponent("flash-release-sweep", flashReleases),
+		wrapComponent("stock-return-sweep", stockReturns),
 		wrapComponent("lifecycle-sweep", lifecycles),
 		wrapComponent("reconciliation", nightly),
 		wrapComponent("outbox-purge", purge)))

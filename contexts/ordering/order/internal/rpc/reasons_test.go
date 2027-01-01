@@ -205,7 +205,7 @@ func TestOrderAndReturnRefusalsCarryAReason(t *testing.T) {
 		{"confirm receipt", confirmErr, codes.FailedPrecondition, "order is not shipped", "ORDER_STATUS_NOT_ALLOWED"},
 		{"return window", askReturn("late", 100), codes.FailedPrecondition, "return window closed", "RETURN_WINDOW_CLOSED"},
 		{"return status", askReturn("cancelled", 100), codes.FailedPrecondition, "order cannot be returned in its current status", "ORDER_NOT_RETURNABLE"},
-		{"nothing left", askReturn("returned", 0), codes.FailedPrecondition, "order has no returnable amount left", "NOTHING_TO_RETURN"},
+		{"nothing left", askReturn("returned", 1), codes.FailedPrecondition, "order has no returnable amount left", "NOTHING_TO_RETURN"},
 		{"refund too high", askReturn("shipped", 5000), codes.InvalidArgument, "invalid refund amount", "REFUND_AMOUNT_INVALID"},
 		{"return transition", moveReturn("ret_done", orderv1.ReturnStatus_RETURN_STATUS_APPROVED), codes.FailedPrecondition, "invalid return status transition", "RETURN_STATUS_NOT_ALLOWED"},
 	} {

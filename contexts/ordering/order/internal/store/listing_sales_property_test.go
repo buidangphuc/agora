@@ -117,14 +117,11 @@ func (r *salesRig) moveSoldOrder(t *rapid.T, o *soldOrder, to store.OrderStatus)
 }
 
 func (r *salesRig) giveBack(t *rapid.T, o *soldOrder) {
-	left := o.total - o.returned
+	left := o.goods - o.returned
 	if left == 0 || o.status == store.OrderStatusCancelled || !o.paid && o.status != store.OrderStatusShipped && o.status != store.OrderStatusCompleted {
 		return
 	}
 	amounts := []*rapid.Generator[int64]{rapid.Just(left), rapid.Int64Range(1, left)}
-	if o.returned < o.goods {
-		amounts = append(amounts, rapid.Just(o.goods-o.returned))
-	}
 	amount := rapid.OneOf(amounts...).Draw(t, "amount")
 	end := settleCash
 	if o.paid {

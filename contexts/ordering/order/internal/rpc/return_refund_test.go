@@ -198,10 +198,8 @@ func TestReturnRefund_Handler(t *testing.T) {
 		_, err := e.h.CreateReturnRequest(buyer, claimAmount(o.ID, "r", 300000))
 		wantCode(t, err, codes.InvalidArgument)
 		e.createReturn(seller, t, o.ID, 200000)
-		_, err = e.h.CreateReturnRequest(buyer, claimAll(o.ID, "r"))
-		wantCode(t, err, codes.FailedPrecondition)
 		_, err = e.h.CreateReturnRequest(buyer, claimAmount(o.ID, "r", 100000))
-		wantCode(t, err, codes.InvalidArgument)
+		wantCode(t, err, codes.FailedPrecondition)
 	})
 }
 

@@ -32,7 +32,7 @@
 
 - **WHEN** one of three units of the worked order is claimed as defective and then the other 314604 without goods, and on equal orders 20000 were given back as goodwill and one of three units and then all others are claimed as defective; each pair is decided in both orders, and with either claim rejected before and after the decision of the other
 - **THEN** the first pair gives 397000 goods and no shipping in both orders, the second 377000 goods and 32000 shipping, and a rejected claim leaves the other the same sum before and after it
-- **VERIFIED BY**: `contexts/ordering/order/internal/store/return_lines_pg_test.go` `TestTheOrderOfDecisionsDoesNotChangeTheSum`, `contexts/ordering/order/internal/store/undo_property_test.go` `TestTwoDecisionsGiveTheSameInBothOrders`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/return_lines_pg_test.go` `TestTheOrderOfDecisionsDoesNotChangeTheSum`, `contexts/ordering/order/internal/store/undo_property_test.go` `TestTwoOpenClaimsGiveTheSameInBothOrders`
 
 #### Scenario: Return lines: Different faults in the last units
 
@@ -162,7 +162,7 @@ A return of goods SHALL name lines of its order and units. Under the lock of the
 
 - **WHEN** the migration runs on orders with one line, with several, with a bundle line beside a plain one and with an open claim by amount, and on an empty database
 - **THEN** values sum to the goods paid, each line has its own reservation, the claim is one without goods and can still be decided with the goods part of its stored amount, and the way down and up again succeeds
-- **VERIFIED BY**: `contexts/ordering/order/internal/store/migration_test.go` `TestOlderOrdersGetTheirLines`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/return_lines_migration_test.go` `TestOlderOrdersGetTheirLines`
 
 ### Requirement: The shipping fee follows the fault
 

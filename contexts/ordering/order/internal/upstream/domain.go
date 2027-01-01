@@ -87,6 +87,7 @@ type DomainClient interface {
 	// CommitReservation makes an active reservation permanent in the listing service so its
 	// TTL sweep never restores the stock of a placed order.
 	CommitReservation(ctx context.Context, req *listingv1.CommitReservationRequest, opts ...grpc.CallOption) (*listingv1.CommitReservationResponse, error)
+	ReturnStock(ctx context.Context, req *listingv1.ReturnStockRequest, opts ...grpc.CallOption) (*listingv1.ReturnStockResponse, error)
 }
 
 type ReservationReader interface {
@@ -114,7 +115,7 @@ type serviceStockClient struct {
 	DomainClient
 }
 
-// NewServiceStockClient wraps inner so ReserveStock, CommitReservation and ReleaseStock are sent as
+// NewServiceStockClient wraps inner so ReserveStock, CommitReservation, ReleaseStock and ReturnStock are sent as
 // the order service's service principal, in a buyer's request and in background
 // compensation/sweeping alike.
 func NewServiceStockClient(inner DomainClient) DomainClient {
@@ -137,6 +138,10 @@ func (c serviceStockClient) ReleaseStock(ctx context.Context, req *listingv1.Rel
 
 func (c serviceStockClient) CommitReservation(ctx context.Context, req *listingv1.CommitReservationRequest, opts ...grpc.CallOption) (*listingv1.CommitReservationResponse, error) {
 	return c.DomainClient.CommitReservation(sdkupstream.WithServicePrincipal(ctx, servicePrincipalID, stockServiceScope), req, opts...)
+}
+
+func (c serviceStockClient) ReturnStock(ctx context.Context, req *listingv1.ReturnStockRequest, opts ...grpc.CallOption) (*listingv1.ReturnStockResponse, error) {
+	return c.DomainClient.ReturnStock(sdkupstream.WithServicePrincipal(ctx, servicePrincipalID, stockServiceScope), req, opts...)
 }
 
 func (c serviceStockClient) GetListing(ctx context.Context, req *listingv1.GetListingRequest, opts ...grpc.CallOption) (*listingv1.GetListingResponse, error) {

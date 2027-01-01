@@ -59,10 +59,16 @@ const (
 	kindUnpaidCancel = "unpaid cancel"
 	kindClaimCut     = "a claim cut by a goodwill refund"
 	kindEndedTwice   = "cancelled after it was fully undone"
+	kindNoFee        = "all goods back without the shipping fee"
+	kindLastWithFee  = "the last return with the shipping fee"
+	kindValueNothing = "a return of value 0"
+	kindMoneyOnly    = "all goods refunded without coming back"
+	kindAgoraNoFee   = "a goodwill refund by Agora and then all goods without the fee"
 )
 
 var seriesKinds = []string{
 	kindMixed, kindVoucherGoods, kindVoucherAll, kindXuOnly, kindCashBare, kindCashShares, kindUnpaidCancel, kindClaimCut, kindEndedTwice,
+	kindNoFee, kindLastWithFee, kindValueNothing, kindMoneyOnly, kindAgoraNoFee,
 }
 
 func kindsOf(s series) []string {
@@ -80,8 +86,17 @@ func kindsOf(s series) []string {
 	add(sale.Xu > 0 && sale.Money == 0 && sale.PlatformVoucher == 0, kindXuOnly)
 	add(!sale.PaidOnline && sale.Xu == 0 && sale.PlatformVoucher == 0, kindCashBare)
 	add(!sale.PaidOnline && sale.Xu > 0 && sale.PlatformVoucher > 0, kindCashShares)
-	var cancelled, goodwill, byAgora, cut, endedTwice bool
+	var cancelled, goodwill, byAgora, cut, endedTwice, returned, noFee, lastWithFee, nothing, moneyOnly, agoraNoFee bool
 	for _, u := range s.Undos {
+		if len(u.Lines) > 0 {
+			whole := u.AllGoodsUndone && sale.ShippingFee > 0
+			noFee = noFee || whole && u.ShippingUndone == 0
+			agoraNoFee = agoraNoFee || whole && byAgora && u.ShippingValue == 0
+			lastWithFee = lastWithFee || returned && u.AllGoodsUndone && u.ShippingValue > 0
+			nothing = nothing || u.Value == 0
+			returned = true
+		}
+		moneyOnly = moneyOnly || u.ReturnKind == orderv1.ReturnKind_RETURN_KIND_REFUND_ONLY && u.GoodsPaid > 0 && u.GoodsValue == u.GoodsPaid
 		switch u.Kind {
 		case orderv1.UndoKind_UNDO_KIND_CANCEL:
 			cancelled = true
@@ -96,15 +111,19 @@ func kindsOf(s series) []string {
 	add(!sale.PaidOnline && cancelled, kindUnpaidCancel)
 	add(cut, kindClaimCut)
 	add(endedTwice, kindEndedTwice)
+	add(noFee, kindNoFee)
+	add(lastWithFee, kindLastWithFee)
+	add(nothing, kindValueNothing)
+	add(moneyOnly, kindMoneyOnly)
+	add(agoraNoFee, kindAgoraNoFee)
 	return kinds
 }
 
 type seriesRun struct {
 	t      *testing.T
 	rng    *rand.Rand
-	order  store.Order
+	in     store.UndoInput
 	paidAt time.Time
-	before store.Before
 	undos  []*orderv1.UndoDecided
 }
 
@@ -117,15 +136,21 @@ func (r *seriesRun) upTo(n int64) int64 {
 
 func (r *seriesRun) some(n int64) int64 { return 1 + r.rng.Int64N(n) }
 
-func (r *seriesRun) goodsLeft() int64 { return r.order.GoodsPaid - r.order.UndoneGoods }
+func (r *seriesRun) goodsLeft() int64 { return r.in.Order.GoodsPaid - r.in.Order.UndoneGoods }
 
-func (r *seriesRun) shippingLeft() int64 { return r.order.ShippingPaid - r.order.UndoneShipping }
+func (r *seriesRun) shippingLeft() int64 {
+	return r.in.Order.ShippingPaid - r.in.Order.UndoneShipping
+}
+
+func (r *seriesRun) nextID(what string) string {
+	return fmt.Sprintf("%s-%s-%d", r.in.Order.ID, what, len(r.undos)+1)
+}
 
 func (r *seriesRun) decide(ask store.UndoAsk) {
 	r.t.Helper()
-	d, err := store.PlanUndo(r.order, ask, r.before)
+	d, err := store.PlanDecision(r.in, ask)
 	if err != nil {
-		r.t.Fatalf("%s: %v", r.order.ID, err)
+		r.t.Fatalf("%s: %v", r.in.Order.ID, err)
 	}
 	d.Undo.Seq = int32(len(r.undos) + 1)
 	d.Undo.DecidedAt = r.paidAt.Add(time.Duration(d.Undo.Seq) * 24 * time.Hour)
@@ -133,7 +158,6 @@ func (r *seriesRun) decide(ask store.UndoAsk) {
 		from := d.Undo.DecidedAt.Add(store.ApprovedCashGrace)
 		d.Undo.DisputeFrom = &from
 	}
-	d.Order.Items = nil
 	row, _, err := events.BuildUndoDecidedOutboxRow(d)
 	if err != nil {
 		r.t.Fatal(err)
@@ -146,23 +170,81 @@ func (r *seriesRun) decide(ask store.UndoAsk) {
 	if err := proto.Unmarshal(envelope.Payload, event); err != nil {
 		r.t.Fatal(err)
 	}
+	event.OrderItems = nil
 	r.undos = append(r.undos, event)
-	r.order.UndoneGoods += d.Undo.Goods
-	r.order.UndoneShipping += d.Undo.Shipping
-	r.before.GoodsClosed = r.before.GoodsClosed || d.Undo.AllGoodsUndone
+	r.in.Undos = append(r.in.Undos, d.Undo)
+	r.in.Order.UndoneGoods += d.Undo.Goods
+	r.in.Order.UndoneShipping += d.Undo.Shipping
+	if ask.Return != nil {
+		for i := range r.in.Claims {
+			if r.in.Claims[i].ID == ask.Return.ID {
+				r.in.Claims[i].Status = store.ReturnStatusRefundDecided
+			}
+		}
+	}
 }
 
-func (r *seriesRun) claim(amount int64, reason orderv1.ReturnReason) *store.OrderReturn {
-	ret := &store.OrderReturn{
-		ID: fmt.Sprintf("%s-return-%d", r.order.ID, len(r.undos)+1), OrderID: r.order.ID,
-		RefundAmount: amount, ReasonCode: reason, StatusChangedAt: r.paidAt,
+func (r *seriesRun) file(ask store.ClaimAsk) (store.OrderReturn, bool) {
+	r.t.Helper()
+	in := r.in
+	in.Order.Status, in.Order.DeliveredAt = store.OrderStatusShipped, &r.paidAt
+	claim, err := store.PlanClaim(in, ask, r.paidAt)
+	if errors.Is(err, store.ErrNoReturnableRemainder) || errors.Is(err, store.ErrClaimedWithoutGoods) {
+		return store.OrderReturn{}, false
 	}
-	ret.GoodsAmount, ret.ShippingAmount = store.SplitClaim(amount, r.goodsLeft())
-	return ret
+	if err != nil {
+		r.t.Fatalf("%s: %+v: %v", in.Order.ID, ask, err)
+	}
+	claim.ID, claim.Status, claim.StatusChangedAt = r.nextID("return"), store.ReturnStatusApproved, r.paidAt
+	return claim, true
+}
+
+func (r *seriesRun) settle(claim store.OrderReturn, actor orderv1.UndoActor) {
+	r.t.Helper()
+	r.in.Claims = append(r.in.Claims, claim)
+	award := store.FullAward(r.in, claim, actor)
+	r.decide(store.UndoAsk{Actor: actor, Return: &claim, Award: &award})
+}
+
+func (r *seriesRun) free() []store.ClaimLine {
+	var lines []store.ClaimLine
+	for i, n := range r.in.Free("") {
+		if n > 0 {
+			lines = append(lines, store.ClaimLine{ItemID: r.in.Order.Items[i].ID, Quantity: n})
+		}
+	}
+	return lines
+}
+
+func (r *seriesRun) someFree() []store.ClaimLine {
+	free := r.free()
+	if len(free) == 0 {
+		return nil
+	}
+	line := free[r.rng.IntN(len(free))]
+	line.Quantity = int32(r.some(int64(line.Quantity)))
+	return []store.ClaimLine{line}
+}
+
+func (r *seriesRun) returnGoods(lines []store.ClaimLine, reason orderv1.ReturnReason) {
+	r.t.Helper()
+	if len(lines) == 0 {
+		return
+	}
+	if claim, ok := r.file(store.ClaimAsk{Kind: orderv1.ReturnKind_RETURN_KIND_GOODS, Reason: reason, Lines: lines}); ok {
+		r.settle(claim, orderv1.UndoActor_UNDO_ACTOR_SELLER)
+	}
+}
+
+func (r *seriesRun) returnMoney(amount int64, reason orderv1.ReturnReason) {
+	r.t.Helper()
+	if claim, ok := r.file(store.ClaimAsk{Kind: orderv1.ReturnKind_RETURN_KIND_REFUND_ONLY, Reason: reason, Amount: amount}); ok {
+		r.settle(claim, orderv1.UndoActor_UNDO_ACTOR_SELLER)
+	}
 }
 
 func (r *seriesRun) refund(goods, shipping int64) {
-	g := &store.Goodwill{RefundID: fmt.Sprintf("%s-refund-%d", r.order.ID, len(r.undos)+1), Goods: goods, Shipping: shipping}
+	g := &store.Goodwill{RefundID: r.nextID("refund"), Goods: goods, Shipping: shipping}
 	if r.rng.IntN(3) == 0 {
 		g.BorneBy = orderv1.UndoBearer_UNDO_BEARER_AGORA
 	}
@@ -171,59 +253,70 @@ func (r *seriesRun) refund(goods, shipping int64) {
 
 func (r *seriesRun) goodwill(g *store.Goodwill) {
 	ask := store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_STAFF, Goodwill: g}
-	if r.order.PaidAt == nil {
-		claim := g.Claim(r.order)
-		claim.ID, claim.StatusChangedAt = fmt.Sprintf("%s-return-%d", r.order.ID, len(r.undos)+1), r.paidAt
+	if r.in.Order.PaidAt == nil {
+		claim := g.Claim(r.in.Order)
+		claim.ID, claim.StatusChangedAt = r.nextID("return"), r.paidAt
 		ask.Return = &claim
 	}
 	r.decide(ask)
 }
 
 func (r *seriesRun) cancel() {
-	r.order.CancelReason = int32(orderv1.CancelReason_CANCEL_REASON_CHANGED_MIND)
+	r.in.Order.CancelReason = int32(orderv1.CancelReason_CANCEL_REASON_CHANGED_MIND)
 	r.decide(store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_BUYER})
 }
 
 func (r *seriesRun) steps() {
-	reasons := []orderv1.ReturnReason{
-		orderv1.ReturnReason_RETURN_REASON_DEFECTIVE, orderv1.ReturnReason_RETURN_REASON_CHANGED_MIND,
-		orderv1.ReturnReason_RETURN_REASON_NOT_RECEIVED,
-	}
+	reasons := []orderv1.ReturnReason{orderv1.ReturnReason_RETURN_REASON_DEFECTIVE, orderv1.ReturnReason_RETURN_REASON_WRONG_ITEM}
 	for range r.rng.IntN(4) {
-		left := r.goodsLeft() + r.shippingLeft()
-		if left == 0 {
+		if r.goodsLeft()+r.shippingLeft() == 0 {
 			return
 		}
-		if r.rng.IntN(2) == 0 {
-			amount := r.some(left)
-			r.decide(store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_SELLER, Return: r.claim(amount, reasons[r.rng.IntN(len(reasons))])})
-			continue
-		}
-		goods, shipping := r.upTo(r.goodsLeft()), r.upTo(r.shippingLeft())
-		if goods+shipping > 0 {
-			r.refund(goods, shipping)
+		switch r.rng.IntN(3) {
+		case 0:
+			if limit := r.in.ClaimLimit(); limit > 0 {
+				r.returnMoney(r.some(limit), reasons[r.rng.IntN(len(reasons))])
+			}
+		case 1:
+			reason := append(reasons, orderv1.ReturnReason_RETURN_REASON_CHANGED_MIND)[r.rng.IntN(len(reasons)+1)]
+			r.returnGoods(r.someFree(), reason)
+		default:
+			goods, shipping := r.upTo(r.goodsLeft()), r.upTo(r.shippingLeft())
+			if goods+shipping > 0 {
+				r.refund(goods, shipping)
+			}
 		}
 	}
-	switch left := r.goodsLeft() + r.shippingLeft(); {
-	case r.order.PaidAt != nil && r.rng.IntN(2) == 0:
+	if r.in.Order.PaidAt != nil && r.rng.IntN(2) == 0 {
 		r.cancel()
-	case left > 0:
-		r.decide(store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_SELLER, Return: r.claim(left, orderv1.ReturnReason_RETURN_REASON_WRONG_ITEM)})
-	case len(r.undos) == 0:
+		return
+	}
+	r.returnGoods(r.free(), orderv1.ReturnReason_RETURN_REASON_WRONG_ITEM)
+	if len(r.undos) == 0 {
 		r.cancel()
 	}
 }
 
 func (r *seriesRun) cutClaim() {
-	claim := r.claim(r.goodsLeft()+r.shippingLeft(), orderv1.ReturnReason_RETURN_REASON_DEFECTIVE)
+	r.t.Helper()
+	claim, ok := r.file(store.ClaimAsk{
+		Kind: orderv1.ReturnKind_RETURN_KIND_GOODS, Reason: orderv1.ReturnReason_RETURN_REASON_DEFECTIVE, Lines: r.free(),
+	})
+	if !ok {
+		r.t.Fatalf("%s: no claim to cut", r.in.Order.ID)
+	}
 	r.refund(r.some(r.goodsLeft()-1), 0)
-	claim.GoodsAmount, claim.ShippingAmount = store.SplitClaim(claim.RefundAmount, r.goodsLeft())
-	r.decide(store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_DISPUTE, Return: claim})
+	claim.Status = store.ReturnStatusRejected
+	r.settle(claim, orderv1.UndoActor_UNDO_ACTOR_DISPUTE)
+}
+
+func (r *seriesRun) agoraGift() {
+	r.goodwill(&store.Goodwill{RefundID: r.nextID("refund"), Goods: r.some(r.goodsLeft() - 1), BorneBy: orderv1.UndoBearer_UNDO_BEARER_AGORA})
 }
 
 func (r *seriesRun) endedTwice() {
-	r.goodwill(&store.Goodwill{RefundID: r.order.ID + "-refund-1", Goods: r.some(r.goodsLeft() - 1), BorneBy: orderv1.UndoBearer_UNDO_BEARER_AGORA})
-	r.decide(store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_SELLER, Return: r.claim(r.goodsLeft()+r.shippingLeft(), orderv1.ReturnReason_RETURN_REASON_WRONG_ITEM)})
+	r.agoraGift()
+	r.returnGoods(r.free(), orderv1.ReturnReason_RETURN_REASON_WRONG_ITEM)
 	r.cancel()
 }
 
@@ -244,7 +337,10 @@ func decidedSeries(t *testing.T, n int) []series {
 		sale.PlatformVoucher = r.upTo(goodsDue / 4)
 		sale.Xu = r.upTo((due - sale.PlatformVoucher) / 3)
 		switch kind {
-		case kindVoucherGoods:
+		case kindNoFee, kindLastWithFee, kindAgoraNoFee:
+			sale.ShippingFee = 1000 + r.upTo(50000)
+			due = goodsDue + sale.ShippingFee
+		case kindVoucherGoods, kindValueNothing:
 			sale.ShippingFee = 1000 + r.upTo(50000)
 			due = goodsDue + sale.ShippingFee
 			sale.PlatformVoucher = goodsDue + r.upTo(sale.ShippingFee-1)
@@ -262,16 +358,24 @@ func decidedSeries(t *testing.T, n int) []series {
 			sale.PaidOnline = false
 		}
 		sale.Money = due - sale.PlatformVoucher - sale.Xu
-		r.order = store.Order{
+		o := store.Order{
 			ID: fmt.Sprintf("series-order-%03d", i+1), BuyerID: "buyer-1", SellerID: "seller-1", Currency: "VND",
 			ItemsSubtotal: sale.Goods, ShippingFee: sale.ShippingFee, DiscountAmount: sale.ShopDiscount + sale.PlatformVoucher,
 			PlatformDiscountAmount: sale.PlatformVoucher, TotalAmount: sale.Money, XuAmount: sale.Xu,
 		}
 		if sale.PaidOnline {
-			r.order.PaidAt = &r.paidAt
+			o.PaidAt = &r.paidAt
 		}
-		r.order.FillPaid()
-		r.order.Items = []store.OrderItem{{ID: "i1", Quantity: 1, GoodsValue: r.order.GoodsPaid}}
+		o.FillPaid()
+		for line, most := range []int64{3, 2} {
+			o.Items = append(o.Items, store.OrderItem{
+				ID: fmt.Sprintf("i%d", line+1), ListingID: fmt.Sprintf("l%d", line+1), Quantity: int32(r.some(most)), UnitPrice: r.some(sale.Goods),
+			})
+		}
+		if err := o.SpreadGoods(); err != nil {
+			t.Fatal(err)
+		}
+		r.in = store.UndoInput{Order: o}
 		switch kind {
 		case kindVoucherAll, kindUnpaidCancel:
 			r.cancel()
@@ -279,10 +383,22 @@ func decidedSeries(t *testing.T, n int) []series {
 			r.cutClaim()
 		case kindEndedTwice:
 			r.endedTwice()
+		case kindNoFee:
+			r.returnGoods(r.free(), orderv1.ReturnReason_RETURN_REASON_CHANGED_MIND)
+		case kindLastWithFee:
+			r.returnGoods(r.free()[:1], orderv1.ReturnReason_RETURN_REASON_DEFECTIVE)
+			r.returnGoods(r.free(), orderv1.ReturnReason_RETURN_REASON_DEFECTIVE)
+		case kindValueNothing:
+			r.returnGoods(r.free()[:1], orderv1.ReturnReason_RETURN_REASON_CHANGED_MIND)
+		case kindMoneyOnly:
+			r.returnMoney(r.in.ClaimLimit(), orderv1.ReturnReason_RETURN_REASON_NOT_RECEIVED)
+		case kindAgoraNoFee:
+			r.agoraGift()
+			r.returnGoods(r.free(), orderv1.ReturnReason_RETURN_REASON_CHANGED_MIND)
 		default:
 			r.steps()
 		}
-		out = append(out, series{OrderID: r.order.ID, Sale: sale, Undos: r.undos})
+		out = append(out, series{OrderID: r.in.Order.ID, Sale: sale, Undos: r.undos})
 	}
 	return out
 }

@@ -377,3 +377,7 @@ func TestCartService_Reorder_DeletedListingFails(t *testing.T) {
 		t.Fatalf("cart = %v, want empty", items)
 	}
 }
+
+func (f *reorderFakeDomain) ReturnStock(context.Context, *listingv1.ReturnStockRequest, ...grpc.CallOption) (*listingv1.ReturnStockResponse, error) {
+	return &listingv1.ReturnStockResponse{}, nil
+}

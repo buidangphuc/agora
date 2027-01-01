@@ -44,8 +44,8 @@ func (r *flagRig) approvedReturn(orderID, seller string) string {
 	r.t.Helper()
 	r.next++
 	id := fmt.Sprintf("r-%d", r.next)
-	mustExec(r.t, r.pool, `INSERT INTO order_returns (id, order_id, buyer_id, seller_id, reason, refund_amount, goods_amount, status)
-		VALUES ($1, $2, 'b', $3, 'hỏng', 1000, 1000, 2)`, id, orderID, seller)
+	mustExec(r.t, r.pool, `INSERT INTO order_returns (id, order_id, buyer_id, seller_id, reason, refund_amount, goods_amount, status, kind)
+		VALUES ($1, $2, 'b', $3, 'hỏng', 1000, 1000, 2, 'refund_only')`, id, orderID, seller)
 	return id
 }
 

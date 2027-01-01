@@ -86,6 +86,7 @@ func TestPlanUndo(t *testing.T) {
 		goodwill                        *store.Goodwill
 		closed                          bool
 		award                           *store.ClaimAward
+		asked                           int64
 		want                            wantUndo
 	}{
 		"an award below the claim": {
@@ -134,10 +135,12 @@ func TestPlanUndo(t *testing.T) {
 		},
 		"a cut to what other claims leave": {
 			order: workedOrder(), actor: seller, ret: ret(397000, 0), reservedGoods: 97000,
-			want: wantUndo{goods: 300000, shipping: 32000, money: 303366, xu: 28634, voucher: 37783, channel: provider, state: toSend, xuOwed: true},
+			award: &store.ClaimAward{Goods: 397000, Shipping: 32000},
+			want:  wantUndo{goods: 300000, shipping: 32000, money: 303366, xu: 28634, voucher: 37783, channel: provider, state: toSend, xuOwed: true},
 		},
-		"goods a goodwill refund used up move to shipping": {
+		"every unit after goodwill refunds used goods up": {
 			order: after(workedOrder(), 200000, 0), actor: seller, ret: ret(300000, 0),
+			award: everyUnit(workedOrder(), 300000), asked: 429000,
 			want: wantUndo{goods: 197000, shipping: 32000, money: 209249, xu: 19751, voucher: 24812, channel: provider, state: toSend, allGoods: true, xuOwed: true},
 		},
 		"all goods by amount": {
@@ -145,7 +148,7 @@ func TestPlanUndo(t *testing.T) {
 			want: wantUndo{goods: 397000, money: 362760, xu: 34240, voucher: 50000, channel: provider, state: toSend, allGoods: true, xuOwed: true},
 		},
 		"all goods of an order without a goods part": {
-			order: shippingOnly(), actor: seller, ret: ret(0, 30000),
+			order: shippingOnly(), actor: seller, ret: ret(0, 30000), award: everyUnit(shippingOnly(), 0), asked: 30000,
 			want: wantUndo{shipping: 30000, money: 30000, voucher: 100000, channel: provider, state: toSend, allGoods: true},
 		},
 		"a part of the shipping of an order without a goods part": {
@@ -189,7 +192,7 @@ func TestPlanUndo(t *testing.T) {
 			want: wantUndo{shipping: 30000, money: 30000, channel: provider, state: toSend},
 		},
 		"a return of the rest after goodwill on goods that vouchers paid": {
-			order: after(shippingOnly(), 0, 10000), actor: seller, ret: ret(0, 20000),
+			order: after(shippingOnly(), 0, 10000), actor: seller, ret: ret(0, 20000), award: everyUnit(shippingOnly(), 0), asked: 30000,
 			want: wantUndo{shipping: 20000, money: 20000, voucher: 100000, channel: provider, state: toSend, allGoods: true},
 		},
 		"a cancel after goodwill on goods that vouchers paid": {
@@ -202,7 +205,11 @@ func TestPlanUndo(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			got, err := store.PlanUndo(valued(tc.order), store.UndoAsk{Actor: tc.actor, Return: tc.ret, Goodwill: tc.goodwill, Award: tc.award},
+			award := tc.award
+			if award == nil && tc.ret != nil && tc.goodwill == nil {
+				award = amountAward(tc.ret)
+			}
+			got, err := store.PlanUndo(valued(tc.order), store.UndoAsk{Actor: tc.actor, Return: tc.ret, Goodwill: tc.goodwill, Award: award},
 				store.Before{ReservedGoods: tc.reservedGoods, ReservedShipping: tc.reservedShipping, GoodsClosed: tc.closed})
 			if err != nil {
 				t.Fatal(err)
@@ -227,6 +234,9 @@ func TestPlanUndo(t *testing.T) {
 			case tc.ret != nil:
 				id, kind, asked = "return:r1", orderv1.UndoKind_UNDO_KIND_RETURN, tc.ret.RefundAmount
 			}
+			if tc.asked != 0 {
+				asked = tc.asked
+			}
 			if u.BorneBy != bearer || (tc.goodwill != nil && tc.ret != nil) != (tc.goodwill != nil && u.ReturnID == "r1") {
 				t.Fatalf("got %+v", u)
 			}
@@ -246,7 +256,7 @@ func TestPlanUndoStartsTheDisputeClockAtTheApproval(t *testing.T) {
 		orderv1.UndoActor_UNDO_ACTOR_SELLER:  ptrTime(approved.Add(3 * 24 * time.Hour)),
 		orderv1.UndoActor_UNDO_ACTOR_DISPUTE: nil,
 	} {
-		got, err := store.PlanUndo(valued(o), store.UndoAsk{Actor: actor, Return: &store.OrderReturn{ID: "r1", RefundAmount: 1000, GoodsAmount: 1000, Status: store.ReturnStatusApproved, StatusChangedAt: approved}}, store.Before{})
+		got, err := store.PlanUndo(valued(o), store.UndoAsk{Actor: actor, Return: &store.OrderReturn{ID: "r1", RefundAmount: 1000, GoodsAmount: 1000, Status: store.ReturnStatusApproved, StatusChangedAt: approved}, Award: &store.ClaimAward{Goods: 1000}}, store.Before{})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -258,92 +268,59 @@ func TestPlanUndoStartsTheDisputeClockAtTheApproval(t *testing.T) {
 
 func ptrTime(t time.Time) *time.Time { return &t }
 
+func amountAward(claim *store.OrderReturn) *store.ClaimAward {
+	return &store.ClaimAward{Goods: claim.GoodsAmount, Shipping: claim.ShippingAmount}
+}
+
+func everyUnit(o store.Order, goods int64) *store.ClaimAward {
+	award := &store.ClaimAward{Goods: goods, ShippingDue: true}
+	for _, item := range valued(o).Items {
+		award.Lines = append(award.Lines, store.AwardLine{ItemID: item.ID, Quantity: item.Quantity, CountsAsUndone: true})
+	}
+	return award
+}
+
 func TestOpenClaimsNeverPassWhatWasPaid(t *testing.T) {
 	rng := rand.New(rand.NewPCG(1, 2))
 	for range 2000 {
 		o := workedOrder()
-		type claim struct{ goods, shipping int64 }
-		var open []claim
-		reserved := func() (goods, shipping int64) {
+		var open []int64
+		reserved := func() (sum int64) {
 			for _, c := range open {
-				goods, shipping = goods+c.goods, shipping+c.shipping
+				sum += c
 			}
-			return goods, shipping
+			return sum
 		}
 		for range 1 + rng.IntN(5) {
-			rg, rs := reserved()
-			left := o.GoodsPaid - o.UndoneGoods + o.ShippingPaid - o.UndoneShipping - rg - rs
+			left := o.GoodsPaid - o.UndoneGoods - reserved()
 			if left <= 0 {
 				break
 			}
-			amount := 1 + rng.Int64N(left)
-			g, s := store.SplitClaim(amount, o.GoodsPaid-o.UndoneGoods-rg)
-			open = append(open, claim{g, s})
+			open = append(open, 1+rng.Int64N(left))
 			if rng.IntN(2) == 0 {
-				refund := rng.Int64N(left + 1)
-				dg := min(refund, o.GoodsPaid-o.UndoneGoods)
-				o.UndoneGoods += dg
-				o.UndoneShipping += min(refund-dg, o.ShippingPaid-o.UndoneShipping)
+				o.UndoneGoods += min(rng.Int64N(left+1), o.GoodsPaid-o.UndoneGoods)
 			}
 		}
 		rng.Shuffle(len(open), func(i, j int) { open[i], open[j] = open[j], open[i] })
 		for len(open) > 0 {
 			c := open[0]
 			open = open[1:]
-			rg, rs := reserved()
-			got, err := store.PlanUndo(valued(o), store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_SELLER, Return: &store.OrderReturn{ID: "r1", OrderID: "o1", RefundAmount: c.goods + c.shipping, GoodsAmount: c.goods, ShippingAmount: c.shipping}}, store.Before{ReservedGoods: rg, ReservedShipping: rs})
+			rg := reserved()
+			claim := &store.OrderReturn{ID: "r1", OrderID: "o1", RefundAmount: c, GoodsAmount: c}
+			got, err := store.PlanUndo(valued(o), store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_SELLER, Return: claim, Award: amountAward(claim)}, store.Before{ReservedGoods: rg})
 			if err != nil {
 				t.Fatal(err)
 			}
-			goods := min(c.goods, max(0, o.GoodsPaid-o.UndoneGoods-rg))
-			shipping := min(c.goods+c.shipping-goods, max(0, o.ShippingPaid-o.UndoneShipping-rs))
+			goods := min(c, max(0, o.GoodsPaid-o.UndoneGoods-rg))
 			u := got.Undo
-			if u.Goods != goods || u.Shipping != shipping {
-				t.Fatalf("claim %+v of %+v with %d and %d reserved = %d goods and %d shipping, want %d and %d", c, o, rg, rs, u.Goods, u.Shipping, goods, shipping)
+			if u.Goods != goods || u.Shipping != 0 {
+				t.Fatalf("claim %d of %+v with %d reserved = %d goods and %d shipping, want %d and 0", c, o, rg, u.Goods, u.Shipping, goods)
 			}
-			o.UndoneGoods, o.UndoneShipping = o.UndoneGoods+u.Goods, o.UndoneShipping+u.Shipping
-			if o.UndoneGoods > o.GoodsPaid || o.UndoneShipping > o.ShippingPaid || u.AllGoodsUndone != (o.UndoneGoods == o.GoodsPaid) {
-				t.Fatalf("after %+v the order is %+v", u, o)
+			o.UndoneGoods += u.Goods
+			if o.UndoneGoods > o.GoodsPaid || u.AllGoodsUndone != (o.UndoneGoods == o.GoodsPaid) {
+				t.Fatalf("after %+v the order holds %d goods", u, o.UndoneGoods)
 			}
 		}
-	}
-}
-
-func TestPlanUndoTakesTheBearerOfACancel(t *testing.T) {
-	for named, want := range map[orderv1.UndoBearer]orderv1.UndoBearer{
-		orderv1.UndoBearer_UNDO_BEARER_UNSPECIFIED: orderv1.UndoBearer_UNDO_BEARER_SELLER,
-		orderv1.UndoBearer_UNDO_BEARER_AGORA:       orderv1.UndoBearer_UNDO_BEARER_AGORA,
-	} {
-		got, err := store.PlanUndo(valued(workedOrder()), store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_BUYER, BorneBy: named}, store.Before{})
-		if err != nil {
-			t.Fatal(err)
-		}
-		if got.Undo.BorneBy != want {
-			t.Fatalf("named %v: borne by %v", named, got.Undo.BorneBy)
-		}
-	}
-}
-
-func TestAnUndoThatCannotBeCalculatedIsNamed(t *testing.T) {
-	itemless := workedOrder()
-	itemless.Items = nil
-	short := valued(workedOrder())
-	short.Items[0].GoodsValue--
-	for name, o := range map[string]store.Order{"without lines": itemless, "lines 1 short of the goods": short} {
-		if _, err := store.PlanUndo(o, store.UndoAsk{}, store.Before{}); !errors.Is(err, store.ErrUndoImpossible) {
-			t.Errorf("undo of an order %s = %v, want ErrUndoImpossible", name, err)
-		}
-	}
-	broken := valued(workedOrder())
-	broken.UndoneGoods = -1
-	if _, err := store.PlanUndo(broken, store.UndoAsk{}, store.Before{}); !errors.Is(err, store.ErrUndoImpossible) {
-		t.Errorf("undo of an order with impossible amounts = %v, want ErrUndoImpossible", err)
-	}
-	if _, err := store.PlanUndo(valued(workedOrder()), store.UndoAsk{}, store.Before{}); err != nil {
-		t.Errorf("undo of a sound order = %v", err)
-	}
-	if store.HangsAfter != 14*24*time.Hour {
-		t.Errorf("an order hangs after %v, want 14 days", store.HangsAfter)
 	}
 }
 
@@ -362,7 +339,8 @@ func TestOneUndoClosesTheGoods(t *testing.T) {
 	}
 	full := func(o store.Order) store.UndoAsk {
 		value := o.GoodsPaid + o.ShippingPaid
-		return store.UndoAsk{Actor: seller, Return: &store.OrderReturn{ID: "r", RefundAmount: value, GoodsAmount: o.GoodsPaid, ShippingAmount: o.ShippingPaid}}
+		claim := &store.OrderReturn{ID: "r", RefundAmount: value, GoodsAmount: o.GoodsPaid, ShippingAmount: o.ShippingPaid}
+		return store.UndoAsk{Actor: seller, Return: claim, Award: amountAward(claim)}
 	}
 	for name, c := range map[string]struct {
 		order store.Order

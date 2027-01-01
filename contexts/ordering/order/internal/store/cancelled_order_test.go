@@ -4,6 +4,7 @@ import (
 	"errors"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
@@ -20,6 +21,25 @@ func (r *undoRig) pendingReturn(o store.Order, amount int64) store.OrderReturn {
 	ret, err := requestOnShipped(r.t.Context(), r.pool, r.returns, store.OrderReturn{
 		OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID, Reason: "broken", RefundAmount: amount,
 	}, 0)
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	return ret
+}
+
+func (r *undoRig) pendingAll(o store.Order) store.OrderReturn {
+	r.t.Helper()
+	lines := allLines(r.t, r.orders, o.ID)
+	var was int32
+	var delivered *time.Time
+	if err := r.pool.QueryRow(r.t.Context(), `SELECT status, delivered_at FROM orders WHERE id = $1`, o.ID).Scan(&was, &delivered); err != nil {
+		r.t.Fatal(err)
+	}
+	mustExec(r.t, r.pool, `UPDATE orders SET status = 3, delivered_at = now() WHERE id = $1`, o.ID)
+	ret, err := claimUnits(r.t.Context(), r.returns, store.OrderReturn{
+		OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID, Reason: "broken", Lines: lines,
+	}, time.Now())
+	mustExec(r.t, r.pool, `UPDATE orders SET status = $2, delivered_at = $3 WHERE id = $1`, o.ID, was, delivered)
 	if err != nil {
 		r.t.Fatal(err)
 	}

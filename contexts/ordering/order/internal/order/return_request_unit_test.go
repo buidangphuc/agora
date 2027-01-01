@@ -32,9 +32,7 @@ func TestReturnRequestIsAcceptedOnlyForTheBuyerInTime(t *testing.T) {
 		{name: "paid", status: store.OrderStatusPaid, window: &end, now: end.Add(1), want: order.ErrOrderCannotBeReturned},
 		{name: "cancelled", status: store.OrderStatusCancelled, window: &end, now: end.Add(1), want: order.ErrOrderCannotBeReturned},
 		{name: "another buyer on a closed window", status: store.OrderStatusCompleted, window: &end, now: end, buyer: "buyer_2", want: order.ErrUnauthorizedReturn},
-		{name: "empty reason", status: store.OrderStatusShipped, now: end, reason: "empty", want: order.ErrInvalidReturnReason},
-		{name: "reason of spaces", status: store.OrderStatusShipped, now: end, reason: "   ", want: order.ErrInvalidReturnReason},
-		{name: "reason of tabs and newlines", status: store.OrderStatusShipped, now: end, reason: "\t\n", want: order.ErrInvalidReturnReason},
+		{name: "empty note", status: store.OrderStatusShipped, now: end, reason: "empty"},
 		{name: "no order id", status: store.OrderStatusShipped, now: end, orderID: "none", want: store.ErrOrderNotFound},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

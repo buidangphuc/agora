@@ -16,6 +16,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/events"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
@@ -167,5 +168,9 @@ func oneLine(price int64) []store.OrderItem {
 }
 
 func claimAmount(ctx context.Context, returns store.ReturnRepository, ret store.OrderReturn, now time.Time) (store.OrderReturn, error) {
+	ret.Kind = orderv1.ReturnKind_RETURN_KIND_REFUND_ONLY
+	if ret.ReasonCode == orderv1.ReturnReason_RETURN_REASON_UNSPECIFIED {
+		ret.ReasonCode = orderv1.ReturnReason_RETURN_REASON_DAMAGED
+	}
 	return returns.CreateReturnCapped(ctx, ret, now)
 }

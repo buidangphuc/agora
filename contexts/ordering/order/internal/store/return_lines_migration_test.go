@@ -5,11 +5,12 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
-func TestTheReturnLinesMigrationFillsOldOrdersAndReverses(t *testing.T) {
+func TestOlderOrdersGetTheirLines(t *testing.T) {
 	dir, url := testkit.UnitMigrations(t), testkit.EmptyDB(t).Owner
 	pool := openPool(t, url)
 	if err := migrate.Up(t.Context(), url, upTo(t, dir, "0012")); err != nil {
@@ -29,6 +30,13 @@ func TestTheReturnLinesMigrationFillsOldOrdersAndReverses(t *testing.T) {
 		shipping_value, money, xu, platform_voucher, all_goods_undone, money_state, money_state_at, decided_at) VALUES
 		('return:ret', 'twins', 1, 'return', 'ret', 'seller', 'provider', 0, 60, 60, 0, 60, 0, 0, false, 'to_send', now(), now())`)
 
+	mustExec(t, pool, `INSERT INTO orders (id, buyer_id, seller_id, total_amount, xu_amount, shipping_fee, status, paid_at, delivered_at, return_window_ends_at)
+		VALUES ('open', 'b', 's', 100, 0, 30, 3, now(), now(), now() + interval '1 day')`)
+	mustExec(t, pool, `INSERT INTO order_items (id, order_id, listing_id, variant_id, title, quantity, unit_price, bundle_discount)
+		VALUES ('o1', 'open', 'l1', '', 't', 1, 70, 0)`)
+	mustExec(t, pool, `INSERT INTO order_returns (id, order_id, buyer_id, seller_id, reason, refund_amount, goods_amount, shipping_amount, status, kind)
+		VALUES ('waiting', 'open', 'b', 's', '', 90, 70, 20, 1, 'goods')`)
+
 	if err := migrate.Up(t.Context(), url, upTo(t, dir, "0013")); err != nil {
 		t.Fatalf("migrate to 0013: %v", err)
 	}
@@ -44,11 +52,19 @@ func TestTheReturnLinesMigrationFillsOldOrdersAndReverses(t *testing.T) {
 			t.Errorf("no line with %s", q)
 		}
 	}
-	if n := countRows(t, pool, `SELECT count(*) FROM order_returns WHERE kind = 'refund_only' AND request_key = ''`); n != 1 {
+	if n := countRows(t, pool, `SELECT count(*) FROM order_returns WHERE kind = 'refund_only' AND request_key = ''`); n != 2 {
 		t.Error("the older claim does not block a return of goods")
 	}
 	if n := countRows(t, pool, `SELECT count(*) FROM order_undos WHERE asked_value = 70 AND stock_state = 'none'`); n != 1 {
 		t.Error("what was asked is not filled")
+	}
+	returns := store.NewPostgresReturnRepository(pool, newOutbox(t, pool))
+	if _, err := returns.TransitionReturn(t.Context(), "waiting", store.ReturnStatusPending, store.ReturnStatusApproved, bySeller); err != nil {
+		t.Fatal(err)
+	}
+	decided, err := refundReturn(t.Context(), returns, "waiting")
+	if err != nil || decided.Undo.Goods != 70 || decided.Undo.Shipping != 0 || len(decided.Undo.Lines) != 0 {
+		t.Fatalf("the older claim decides as %+v, %v", decided.Undo, err)
 	}
 	mustExec(t, pool, `INSERT INTO order_return_lines (return_id, order_item_id, quantity) VALUES ('ret', 'b1', 1)`)
 	mustExec(t, pool, `INSERT INTO order_undo_lines (undo_id, order_item_id, quantity, goods_value, counts_as_undone) VALUES ('return:ret', 'b1', 1, 60, true)`)
