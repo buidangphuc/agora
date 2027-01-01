@@ -20,7 +20,7 @@ Needs `return-lines-contract`. Lanes 1, 2 and 3 run side by side and beside the 
 
 ## 4. After the lanes: source test, e2e and docs
 
-- [ ] 4.1 `no-own-rules.test.ts` with the three patterns: red with a planted rule each, then green without them
+- [x] 4.1 `no-own-rules.test.ts` with the three patterns: red with a planted rule each, then green without them
 - [ ] 4.2 `prm_rma_support.py` with `request_units`, `order_service.py` and every caller; the four older scenarios of the design with `test_undo_feedback.py`, `xu_refunds_steps.py`, `xu_settlement_steps.py`, `orders_ui_steps.py` and `order_detail_page.py`; `pytest e2e/unit` and `--collect-only`
 - [ ] 4.3 `return_lines.feature`: `Return lines: One of two units comes back and is on sale again` (the buyer claims in the browser, the seller approves, refunds and answers 1, the stock through the gateway is one higher and the buyer reads the line) and `Return lines: A parcel that never came is refunded without goods` (through the gateway, online, for all goods without the shipping fee; a return on the same order is refused with `CLAIMED_WITHOUT_GOODS`, the payment reads PARTIALLY_REFUNDED and the seller is asked nothing about the stock)
 - [ ] 4.4 Search the apps, the services and the e2e suite for what went: a request without a kind or a key, `RETURN_REASONS`, the amount 0 for "all that is left", and every text that the step changed (titles of 103 to 105, toasts, errors of the form). Nothing is left of it
