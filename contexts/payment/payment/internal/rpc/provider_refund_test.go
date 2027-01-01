@@ -289,14 +289,16 @@ func TestTheWordOfTheProviderStaysInside(t *testing.T) {
 
 const orderTransfers = `
 INSERT INTO provider_receipts (provider, provider_txn_id, attempt_id, amount, status, received_at, next_try_at)
-	SELECT 'mock', t, 'a', 10000, 'DONE', now(), now() FROM unnest(ARRAY['t1','t2','t3']) t;
+	SELECT 'mock', t, 'a', 10000, 'DONE', now(), now() FROM unnest(ARRAY['t1','t2','t3','t4']) t;
 INSERT INTO payment_transactions (id, order_id, buyer_id, amount) VALUES ('p1','o1','b',10000), ('p2','o2','b',10000);
 INSERT INTO unmatched_money (id, provider, provider_txn_id, transaction_id, amount, reason) VALUES
-	('late', 'mock', 't2', 'p1', 1000, 'ORDER_CANCELLED'), ('loose', 'mock', 't3', NULL, 1000, 'UNKNOWN_ATTEMPT');
+	('late', 'mock', 't2', 'p1', 1000, 'ORDER_CANCELLED'), ('loose', 'mock', 't3', NULL, 1000, 'UNKNOWN_ATTEMPT'),
+	('twice', 'mock', 't4', 'p1', 1000, 'DUPLICATE_PAYMENT');
 INSERT INTO provider_refunds (id, provider, provider_txn_id, unmatched_id, amount, status, next_try_at, created_at) VALUES
 	('stuck', 'mock', 't1', NULL, 1000, 'FAILED', now(), now() - interval '3 hours'),
 	('unmatched:late', 'mock', 't2', 'late', 1000, 'REQUESTED', now(), now() - interval '2 hours'),
 	('other', 'mock', 't1', NULL, 1000, 'FAILED', now(), now() - interval '1 hour'),
+	('unmatched:twice', 'mock', 't4', 'twice', 1000, 'REQUESTED', now(), now() - interval '30 minutes'),
 	('unmatched:loose', 'mock', 't3', 'loose', 1000, 'REQUESTED', now(), now());
 INSERT INTO payment_undos (undo_id, order_id, seller_id, payment_id, transfer_id, seq, kind, channel, borne_by, before_value, asked_value,
 		goods_value, shipping_value, money, xu, platform_voucher, platform_voucher_goods, order_value, goods_paid, goods_undone,
@@ -339,10 +341,10 @@ func TestAStuckRefundLeadsToItsTransfer(t *testing.T) {
 		req  *paymentv1.ListProviderRefundsRequest
 		want []string
 	}{
-		"the order":                  {&paymentv1.ListProviderRefundsRequest{OrderId: "o1"}, []string{"stuck", "unmatched:late"}},
+		"the order":                  {&paymentv1.ListProviderRefundsRequest{OrderId: "o1"}, []string{"stuck", "unmatched:late", "unmatched:twice"}},
 		"the order and one status":   {&paymentv1.ListProviderRefundsRequest{OrderId: "o1", Status: store.ProviderRefundFailed}, []string{"stuck"}},
 		"an unknown order":           {&paymentv1.ListProviderRefundsRequest{OrderId: "o9"}, nil},
-		"every order":                {&paymentv1.ListProviderRefundsRequest{}, []string{"stuck", "unmatched:late", "other", "unmatched:loose"}},
+		"every order":                {&paymentv1.ListProviderRefundsRequest{}, []string{"stuck", "unmatched:late", "other", "unmatched:twice", "unmatched:loose"}},
 		"the order, one page of one": {&paymentv1.ListProviderRefundsRequest{OrderId: "o1", Page: &commonv1.PageRequest{PageSize: 1}}, []string{"stuck"}},
 	} {
 		res, err := h.ListProviderRefunds(adminCtx(), c.req)
@@ -356,8 +358,8 @@ func TestAStuckRefundLeadsToItsTransfer(t *testing.T) {
 		if !slices.Equal(ids, c.want) {
 			t.Errorf("%s: %v, want %v", what, ids, c.want)
 		}
-		if c.req.GetOrderId() == "o1" && c.req.GetStatus() == 0 && res.GetPage().GetTotal() != 2 {
-			t.Errorf("%s: total %d, want 2", what, res.GetPage().GetTotal())
+		if c.req.GetOrderId() == "o1" && c.req.GetStatus() == 0 && res.GetPage().GetTotal() != 3 {
+			t.Errorf("%s: total %d, want 3", what, res.GetPage().GetTotal())
 		}
 	}
 	_, err = h.ListProviderRefunds(principalCtx("seller-1", auth.TypeUser), &paymentv1.ListProviderRefundsRequest{OrderId: "o1"})
