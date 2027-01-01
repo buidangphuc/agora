@@ -1744,7 +1744,7 @@ features:
         - "contexts/ordering/order/internal/order/handover_test.go::TestEveryHandOverMakesOneCode"
         - "contexts/ordering/order/internal/rpc/order_test.go::TestOrderHandler_UpdateOrderStatus_Authz"
       integration:
-        - "contexts/ordering/order/internal/store/status_cas_test.go::TestUpdateOrderStatusShippedWritesOutboxRowNoShipment_Postgres"
+        - "contexts/ordering/order/internal/store/status_cas_test.go::TestUpdateOrderStatusShippedWritesOneOutboxRow_Postgres"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.oic-lifecycle-a-stranger-cannot-change-an-order-s-status
     title: "A stranger cannot change an order's status"
@@ -11039,7 +11039,7 @@ features:
     acceptance:
       - "Given buyer U has 3 orders with recipient \"Nguyễn Văn A\", phone \"0901234567\" and a street address, one return with reason \"Hàng bị vỡ\", and 2 cart items"
       - "When a `UserErased` event for U is consumed"
-      - "Then all 3 orders read recipient name, phone, street, ward name and province name \"Đã xóa\" and have no unit code, the return reason reads \"Đã xóa\", U has 0 cart items, and order ids, `buyer_id`, `seller_id`, `total_amount`, items and shipments are byte-identical to before, and the 3 orders are marked with an erased buyer and not with an erased seller"
+      - "Then all 3 orders read recipient name, phone, street, ward name and province name \"Đã xóa\" and have no unit code, the return reason reads \"Đã xóa\", U has 0 cart items, and order ids, `buyer_id`, `seller_id`, `total_amount` and items are byte-identical to before, and the 3 orders are marked with an erased buyer and not with an erased seller"
     tags: [order, user-erasure]
     status: not-testable
     tests:
@@ -12672,7 +12672,7 @@ features:
         - "contexts/ordering/order/internal/order/handover_test.go::TestEveryHandOverMakesOneCode"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.hand-over-has-no-carrier
-    title: "Hand-over: No shipment is written"
+    title: "Hand-over: A hand-over writes one event with the code"
     persona: seller
     priority: P1
     summary: "Scenario of change parcel-hand-over, capability order-lifecycle-guards."
@@ -12680,12 +12680,12 @@ features:
     services: [order]
     acceptance:
       - "When the seller ships an order"
-      - "Then the table `shipments` holds no row and one `OrderShipped` row holds the code of the order"
+      - "Then one `OrderShipped` row holds the code of the order"
     tags: [order, unit]
     status: not-testable
     tests:
       unit:
-        - "contexts/ordering/order/internal/order/handover_test.go::TestAHandOverWritesNoShipment"
+        - "contexts/ordering/order/internal/order/handover_test.go::TestAHandOverWritesOneEventWithTheCode"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.hand-over-makes-a-taken-code-again
     title: "Hand-over: A taken code is made again"
@@ -12832,19 +12832,22 @@ features:
         - "contexts/ordering/order/internal/order/handover_test.go::TestAPreviewWithoutAnOriginStillAnswers"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: order.ofi-the-tracking-code-is-optional-in-the-database
-    title: "Fulfilment: The tracking code is optional in the database"
+  - id: order.drop-shipments-the-tables-go-and-a-rollback-brings-them-back
+    title: "Drop shipments: The tables go and a rollback brings them back"
     persona: seller
     priority: P1
-    summary: "Unit-verified scenario of change order-shipment-and-partial-refund."
+    summary: "Scenario of change drop-shipment-tables, capability order-lifecycle-guards."
     entry_route: /
     services: [order]
     acceptance:
-      - "When shipments with and without a tracking code are stored for an order"
-      - "Then several shipments without a tracking code are accepted and a second shipment with an existing code is rejected"
+      - "When the database of `order` is migrated up, its last migration is reversed and it is migrated up again"
+      - "Then the two tables are gone, then back with the columns, constraints, indexes and rights they had, then gone"
     tags: [order, unit]
     status: not-testable
-    notes: "VERIFIED BY order `internal/store` `TestShipmentTrackingCodeIsOptionalAndUnique`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/migration_test.go::TestTheShipmentTablesGoAndComeBack"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.order-lifecycle-guards.fulfilment-a-paid-order-that-is-later-cancelled-owes-a-release
     title: "Fulfilment: A paid order that is later cancelled owes a release"
