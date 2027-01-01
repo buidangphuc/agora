@@ -73,12 +73,16 @@ func TestTheClaimEventsHaveFixedNamesAndNumbers(t *testing.T) {
 		1: "string return_id", 2: "string order_id", 3: "string buyer_id", 4: "string seller_id",
 		5: "ReturnStatus status", 6: "ReturnStatus previous_status", 7: "ReturnKind kind", 8: "UndoActor actor",
 		9: "ReturnReason reason_code", 10: "int64 refund_amount", 11: "int64 goods_amount",
-		12: "int64 shipping_amount", 13: "Timestamp changed_at",
+		12: "int64 shipping_amount", 13: "Timestamp changed_at", 14: "UndoStage stage", 15: "Timestamp deadline_at",
+		16: "int64 money", 17: "int64 xu", 18: "ReturnRejectReason reject_reason", 19: "bool actor_is_buyer",
+		20: "bool actor_is_seller", 21: "bool buyer_erased", 22: "bool seller_erased",
 	})
 	assertShape(t, "UndoProgressed", messageFields(t, "UndoProgressed"), map[int]string{
 		1: "string undo_id", 2: "string order_id", 3: "string buyer_id", 4: "string seller_id", 5: "string return_id",
 		6: "UndoMoneyState money_state", 7: "UndoMoneyState previous_money_state", 8: "int64 money", 9: "int64 xu",
-		10: "Timestamp changed_at",
+		10: "Timestamp changed_at", 11: "int32 version", 12: "UndoStage stage", 13: "UndoStage previous_stage",
+		14: "Timestamp deadline_at", 15: "UndoActor actor", 16: "PaymentMethod payment_method", 17: "bool actor_is_buyer",
+		18: "bool actor_is_seller", 19: "UndoChannel channel", 20: "bool buyer_erased", 21: "bool seller_erased",
 	})
 	assertShape(t, "ReturnKind", enumValues(t, "ReturnKind"), numbered("RETURN_KIND_", "UNSPECIFIED", "GOODS", "REFUND_ONLY"))
 	assertFields(t, "OrderReturnsClosed", map[int]string{4: "bool all_goods_undone"})

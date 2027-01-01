@@ -76,7 +76,9 @@ func TestUndoDecidedHasFixedNamesAndNumbers(t *testing.T) {
 		20: "Timestamp decided_at", 21: "int64 order_value", 22: "int64 goods_paid", 23: "int64 goods_undone",
 		24: "int64 shipping_undone", 25: "int64 platform_voucher_undone", 26: "bool all_goods_undone",
 		27: "Timestamp sale_paid_at", 28: "int64 asked_value", 29: "repeated OrderLineItemFact order_items",
-		30: "UndoBearer borne_by", 31: "int64 platform_voucher_goods",
+		30: "UndoBearer borne_by", 31: "int64 platform_voucher_goods", 32: "UndoStage stage", 33: "Timestamp deadline_at",
+		34: "PaymentMethod payment_method", 35: "bool actor_is_buyer", 36: "bool actor_is_seller", 37: "bool buyer_erased",
+		38: "bool seller_erased", 39: "bool closes_goods",
 	})
 	assertShape(t, "UndoKind", enumValues(t, "UndoKind"),
 		numbered("UNDO_KIND_", "UNSPECIFIED", "CANCEL", "RETURN", "GOODWILL"))
@@ -135,7 +137,7 @@ func TestADecisionNamesNoAmount(t *testing.T) {
 
 	service := orderv1.File_platform_order_v1_order_proto.Services().ByName("OrderService")
 	requests := map[string]map[int]string{
-		"DecideReturn":        {1: "string return_id", 2: "ReturnDecision decision"},
+		"DecideReturn":        {1: "string return_id", 2: "ReturnDecision decision", 3: "ReturnRejectReason reject_reason"},
 		"ReportCashPaid":      {1: "string return_id"},
 		"ConfirmCashReceived": {1: "string return_id"},
 		"CloseCashClaim":      {1: "string return_id", 2: "string note"},
