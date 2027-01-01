@@ -124,7 +124,7 @@ Success: toast "Đã gửi yêu cầu." and the returns tab. The header keeps "Y
 
 **Four older scenarios change in more than the helper:**
 - "XUR-16 Returns and a cancel give xu and money back end to end" returns 5,000 and then the rest. The buyer now buys 2 units of 10,000 from "mixed", and the two steps return 1 unit and then the other, both as DEFECTIVE, so the payment still ends REFUNDED. `_buy` gets a quantity, and the feature says "2 units", "a return of 1 unit" and "has 10000 back".
-- "One refund reads the same online and in cash" has to show "Trả hàng", so goods have to come back. Both orders get 5 units of 100,000 (`p.seller_with_listing(prm, 100_000, "L")`, quantity 5), and the step becomes `"b1" asks to return 1 unit of each`. The amounts stay 100,000.
+- "One refund reads the same online and in cash" has to show "Trả hàng", so goods have to come back. Both orders get 5 units of 100,000 (`r.o.create_listing(prm, "L", seller, 200, price=100_000)`, not the helper `seller_with_listing`, which takes the shipping fee off the price; quantity 5), and the step becomes `"b1" asks to return 1 unit of each`. The amounts stay 100,000.
 - "A rejected return is told with its reason and its deadline" finds the notice by "Yêu cầu của bạn bị từ chối", the new title of 105.
 - "The return Modal validates and then submits" keeps its steps: a click without a reason still shows an error, now "Vui lòng chọn lý do.". Its reason is `DEFECTIVE`, the order has one unit, which is chosen already, and the button waits for the quote. `rma_success_alert` reads "Đã gửi yêu cầu.".
 
