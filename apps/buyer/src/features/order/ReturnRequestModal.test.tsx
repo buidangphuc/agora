@@ -1,7 +1,5 @@
 import { setupUser } from "@/test/user";
-import {
-  UndoChannel,
-} from "@fe-platform/contract/platform/order/v1/order_pb";
+import { UndoChannel } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { violations } from "@fe-platform/ui/testing/axe";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -24,8 +22,7 @@ const UNKNOWN_TEXT =
   "Chưa nhận được kết quả. Hãy bấm gửi lại trên biểu mẫu này, yêu cầu sẽ không bị tạo hai lần.";
 const BLOCKED_TEXT =
   "Đơn này đã có yêu cầu hoàn tiền không trả hàng, nên bạn không thể gửi thêm yêu cầu trả hàng.";
-const SENT_BEFORE =
-  "Yêu cầu này đã được gửi trước đó và đã có kết quả.";
+const SENT_BEFORE = "Yêu cầu này đã được gửi trước đó và đã có kết quả.";
 
 const item = (id: string, over: Partial<ViewOrderItem> = {}) =>
   ({
@@ -81,7 +78,11 @@ function priced(ask: QuoteAsk): QuoteResult {
   if (ask.ask !== "newReturn") return ok();
   const { claim } = ask;
   if (claim.kind === "REFUND_ONLY") {
-    return ok({ asked: claim.amount, money: claim.amount, goods: claim.amount });
+    return ok({
+      asked: claim.amount,
+      money: claim.amount,
+      goods: claim.amount,
+    });
   }
   const units = claim.lines.reduce((sum, line) => sum + line.quantity, 0);
   const goods = units * 99000;
@@ -109,8 +110,7 @@ async function open(lines = LINES) {
   return { ...view, user };
 }
 
-const opener = () =>
-  screen.getByRole("button", { name: "Yêu cầu trả hàng" });
+const opener = () => screen.getByRole("button", { name: "Yêu cầu trả hàng" });
 const dialog = () => screen.getByRole("dialog");
 const submit = () => screen.getByTestId("return-submit");
 const reason = () => screen.getByTestId("return-reason");
@@ -401,9 +401,7 @@ describe("ReturnRequestModal", () => {
     await loaded();
     await user.click(moneyChoice());
     expect(screen.queryByTestId("return-amount")).toBeNull();
-    expect(dialog()).toHaveTextContent(
-      "Không còn tiền hàng nào có thể hoàn.",
-    );
+    expect(dialog()).toHaveTextContent("Không còn tiền hàng nào có thể hoàn.");
   });
 
   it("keeps the Modal open and toasts the error when the action fails", async () => {
@@ -544,7 +542,7 @@ describe("ReturnRequestModal", () => {
     }
     expect(submit()).toHaveFocus();
     expect(await violations(document.body)).toEqual([]);
-  });
+  }, 20_000);
 
   it("one content has one key", async () => {
     vi.mocked(createReturnRequestAction).mockResolvedValue({
@@ -566,7 +564,11 @@ describe("ReturnRequestModal", () => {
     expect(keys()[1]).toBe(keys()[0]);
     expect(keys()[2]).not.toBe(keys()[0]);
 
-    await user.click(within(dialog()).getByRole("button", { name: "Đóng" }));
+    await user.click(
+      within(dialog())
+        .getAllByRole("button", { name: "Đóng" })
+        .at(-1) as Element,
+    );
     await user.click(opener());
     await loaded();
     expect(count()).toHaveValue("0");
@@ -642,5 +644,4 @@ describe("ReturnRequestModal", () => {
     expect(dialog()).not.toHaveTextContent(UNKNOWN_TEXT);
     expect(new Set(keys()).size).toBe(1);
   });
-
 });

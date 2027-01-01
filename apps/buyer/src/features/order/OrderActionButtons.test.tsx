@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { setupUser } from "@/test/user";
 
 import { OrderActions, ReorderButton } from "./OrderActionButtons";
+import { ReturnRequestForm } from "./ReturnRequestModal";
 import { cancelOrderAction, reorderAction } from "./actions";
 import { quoteUndoAction } from "./undoActions";
 
@@ -27,6 +28,9 @@ vi.mock("./undoActions", () => ({
       channel: 1,
       goodsLeft: 50000,
       shippingLeft: 0,
+      lines: [],
+      claimLimit: 50000,
+      goodsBlocked: false,
     },
   })),
 }));
@@ -53,13 +57,15 @@ function renderActions(
   props: Partial<React.ComponentProps<typeof OrderActions>> = {},
 ) {
   return render(
-    <OrderActions
-      orderId="o1"
-      method={PaymentMethod.COD}
-      canCancel
-      canReturn={false}
-      {...props}
-    />,
+    <ReturnRequestForm orderId="o1">
+      <OrderActions
+        orderId="o1"
+        method={PaymentMethod.COD}
+        canCancel
+        canReturn={false}
+        {...props}
+      />
+    </ReturnRequestForm>,
   );
 }
 
@@ -116,6 +122,9 @@ describe("OrderActions with xu", () => {
       channel: UndoChannel.PROVIDER,
       goodsLeft: 80000,
       shippingLeft: 20000,
+      lines: [],
+      claimLimit: 80000,
+      goodsBlocked: false,
     },
   };
 
@@ -131,14 +140,22 @@ describe("OrderActions with xu", () => {
   });
 
   it("limits a return by the order value and names both parts", async () => {
-    vi.mocked(quoteUndoAction).mockResolvedValueOnce(quote);
+    vi.mocked(quoteUndoAction).mockResolvedValue(quote);
     renderActions({ canCancel: false, canReturn: true });
     await setupUser().click(
       screen.getByRole("button", { name: "Yêu cầu trả hàng" }),
     );
     const dialog = screen.getByRole("dialog");
-    await waitFor(() => expect(dialog).toHaveTextContent("Tối đa 100.000đ"));
-    expect(dialog).toHaveTextContent("Bạn nhận lại 64.800đ và 35.200 xu.");
+    const user = setupUser();
+    await user.click(screen.getByTestId("return-kind-refund-only"));
+    await waitFor(() => expect(dialog).toHaveTextContent("Tối đa 80.000đ"));
+    await user.selectOptions(screen.getByTestId("return-reason"), "DEFECTIVE");
+    await user.type(screen.getByTestId("return-amount"), "80000");
+    await waitFor(() =>
+      expect(dialog).toHaveTextContent(
+        "Bạn nhận lại 64.800đ và 35.200 xu, dự kiến.",
+      ),
+    );
   });
 });
 

@@ -9,7 +9,7 @@ import { ReviewModal } from "@/features/review/ReviewModal";
 import { Button, type ButtonVariant } from "@fe-platform/ui/adapters/Button";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { CancelDialog } from "./CancelDialog";
-import { ReturnRequestModal } from "./ReturnRequestModal";
+import { ReturnRequestButton } from "./ReturnRequestModal";
 import { reorderAction } from "./actions";
 
 /** Re-adds the order's items to the cart, then goes to /cart. */
@@ -102,7 +102,6 @@ export function OrderActions({
   const reorder = useReorder(orderId);
   const [cancelOpen, setCancelOpen] = useState(false);
   const cancel = useAsyncAction();
-  const [returnOpen, setReturnOpen] = useState(false);
 
   const busy = reorder.pending || cancel.isRunning;
 
@@ -120,15 +119,10 @@ export function OrderActions({
       </Button>
 
       {canReturn && (
-        <Button
-          variant="outline"
+        <ReturnRequestButton
           size={primaryReorder ? "md" : "sm"}
-          fullWidth="mobile"
           disabled={busy}
-          onClick={() => setReturnOpen(true)}
-        >
-          Yêu cầu trả hàng
-        </Button>
+        />
       )}
 
       {canCancel && (
@@ -149,12 +143,6 @@ export function OrderActions({
         orderId={orderId}
         method={method}
         action={cancel}
-      />
-
-      <ReturnRequestModal
-        isOpen={returnOpen}
-        onClose={() => setReturnOpen(false)}
-        orderId={orderId}
       />
     </>
   );

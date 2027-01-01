@@ -14,7 +14,7 @@ import {
   ListOrderUndosResponse,
   type QuoteUndoRequest,
   QuoteUndoResponse,
-  ReturnReason,
+  ReturnStatus,
   UndoAction,
   UndoChannel,
   UndoStage,
@@ -119,11 +119,18 @@ describe("the undos over the generated contract", () => {
           channel: UndoChannel.SELLER_CASH,
           goodsLeft: 60000n,
           shippingLeft: 22396n,
+          lines: [{ orderItemId: "i1", quantityLeft: 2 }],
+          claimLimit: 60000n,
+          goodsBlocked: true,
         });
       },
     });
     await expect(
-      quoteUndo({ orderId: "o1", ask: "newReturn", amount: 50000 }),
+      quoteUndo({
+        orderId: "o1",
+        ask: "newReturn",
+        claim: { kind: "REFUND_ONLY", reason: "DEFECTIVE", amount: 50000 },
+      }),
     ).resolves.toEqual({
       asked: 82396,
       money: 75290,
@@ -133,10 +140,39 @@ describe("the undos over the generated contract", () => {
       channel: UndoChannel.SELLER_CASH,
       goodsLeft: 60000,
       shippingLeft: 22396,
+      lines: [{ orderItemId: "i1", left: 2 }],
+      claimLimit: 60000,
+      goodsBlocked: true,
     });
+    await quoteUndo({
+      orderId: "o1",
+      ask: "newReturn",
+      claim: {
+        kind: "GOODS",
+        reason: "CHANGED_MIND",
+        lines: [{ orderItemId: "i1", quantity: 1 }],
+      },
+    });
+    await quoteUndo({ orderId: "o1", ask: "whatIsLeft" });
     await quoteUndo({ orderId: "o1", ask: "cancel" });
     expect(asked.map((r) => r.toJson())).toEqual([
-      { orderId: "o1", newReturn: { amount: "50000" } },
+      {
+        orderId: "o1",
+        newReturn: {
+          amount: "50000",
+          kind: "RETURN_KIND_REFUND_ONLY",
+          reasonCode: "RETURN_REASON_DEFECTIVE",
+        },
+      },
+      {
+        orderId: "o1",
+        newReturn: {
+          kind: "RETURN_KIND_GOODS",
+          reasonCode: "RETURN_REASON_CHANGED_MIND",
+          lines: [{ orderItemId: "i1", quantity: 1 }],
+        },
+      },
+      { orderId: "o1", newReturn: {} },
       { orderId: "o1", cancel: {} },
     ]);
   });
@@ -146,16 +182,44 @@ describe("the undos over the generated contract", () => {
     serve({
       createReturnRequest: (req) => {
         sent.push(req.toJson());
-        return new CreateReturnRequestResponse({ returnRequest: { id: "r1" } });
+        return new CreateReturnRequestResponse({
+          returnRequest: { id: "r1", status: ReturnStatus.PENDING },
+        });
       },
     });
-    await createReturnRequest("o1", "Hàng lỗi", 150000, ReturnReason.DEFECTIVE);
+    const claim = {
+      kind: "REFUND_ONLY" as const,
+      reason: "DEFECTIVE" as const,
+      amount: 150000,
+    };
+    await expect(
+      createReturnRequest("o1", claim, "Hàng lỗi", "k1"),
+    ).resolves.toEqual({ repeated: false });
+    await createReturnRequest(
+      "o1",
+      {
+        kind: "GOODS",
+        reason: "DEFECTIVE",
+        lines: [{ orderItemId: "i1", quantity: 2 }],
+      },
+      "",
+      "k2",
+    );
     expect(sent).toEqual([
       {
         orderId: "o1",
         reason: "Hàng lỗi",
         refundAmount: "150000",
         reasonCode: "RETURN_REASON_DEFECTIVE",
+        kind: "RETURN_KIND_REFUND_ONLY",
+        requestKey: "k1",
+      },
+      {
+        orderId: "o1",
+        reasonCode: "RETURN_REASON_DEFECTIVE",
+        kind: "RETURN_KIND_GOODS",
+        lines: [{ orderItemId: "i1", quantity: 2 }],
+        requestKey: "k2",
       },
     ]);
     serve({
@@ -165,12 +229,7 @@ describe("the undos over the generated contract", () => {
         ]);
       },
     });
-    const err = await createReturnRequest(
-      "o1",
-      "Hàng lỗi",
-      1000,
-      ReturnReason.DEFECTIVE,
-    ).then(
+    const err = await createReturnRequest("o1", claim, "Hàng lỗi", "k1").then(
       () => undefined,
       (e: unknown) => e,
     );
@@ -183,7 +242,12 @@ describe("the undos over the generated contract", () => {
       confirmCashReceived: () => ({}),
     });
     await expect(
-      createReturnRequest("o1", "x", 1, ReturnReason.OTHER),
+      createReturnRequest(
+        "o1",
+        { kind: "REFUND_ONLY", reason: "OTHER", amount: 1 },
+        "x",
+        "k1",
+      ),
     ).rejects.toThrow("create return request failed");
     await expect(confirmCashReceived("r1")).rejects.toThrow(
       "confirm cash received failed",

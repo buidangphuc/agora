@@ -69,10 +69,7 @@ const BUYER_REFUSALS: ReadonlyMap<string, string> = new Map([
     "SHIP_FROM_UNKNOWN",
     "Một sản phẩm trong giỏ hiện chưa thể giao. Vui lòng bỏ sản phẩm đó rồi thử lại.",
   ],
-  [
-    "NOTHING_TO_RETURN",
-    "Với lựa chọn này không còn số tiền nào có thể hoàn.",
-  ],
+  ["NOTHING_TO_RETURN", "Với lựa chọn này không còn số tiền nào có thể hoàn."],
   [
     "CLAIMED_WITHOUT_GOODS",
     "Đơn này đã có yêu cầu hoàn tiền không trả hàng, nên bạn không thể gửi thêm yêu cầu trả hàng.",

@@ -633,7 +633,9 @@ describe("OrderDetailView lifecycle", () => {
     expect(
       screen.getAllByRole("button", { name: "Yêu cầu trả hàng" }).length,
     ).toBeGreaterThan(0);
-    expect(screen.getByText(/Có thể gửi yêu cầu trả hàng \/ hoàn tiền đến.*2026/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Có thể gửi yêu cầu trả hàng \/ hoàn tiền đến.*2026/),
+    ).toBeInTheDocument();
   });
 
   it("Order lifecycle: the return window closes at its end instant - window closed text replaces the return action", () => {

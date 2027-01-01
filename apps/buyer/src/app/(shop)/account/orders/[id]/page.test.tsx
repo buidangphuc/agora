@@ -1,29 +1,24 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { redirect } from "next/navigation";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { createReturnRequestAction } from "@/features/order/actions";
 import {
   makeOrder,
   makeUndo,
   makeUndoList,
 } from "@/features/order/domain/orderFixtures";
+import { quoteUndoAction } from "@/features/order/undoActions";
 import { listOrderDisputes } from "@/lib/gateway/disputes";
 import {
   getOrderResult,
   getSagaState,
   getTracking,
 } from "@/lib/gateway/orders";
-import { createReturnRequestAction } from "@/features/order/actions";
-import { quoteUndoAction } from "@/features/order/undoActions";
 import { getPrincipal } from "@/lib/gateway/session";
 import { listOrderUndos } from "@/lib/gateway/undos";
 import {
@@ -184,13 +179,8 @@ describe("/account/orders/[id] page", () => {
         expect(createReturnRequestAction).toHaveBeenCalledTimes(n),
       );
     };
-    await user.click(
-      screen.getByRole("button", { name: "Yêu cầu trả hàng" }),
-    );
-    await user.selectOptions(
-      screen.getByTestId("return-reason"),
-      "DEFECTIVE",
-    );
+    await user.click(screen.getByRole("button", { name: "Yêu cầu trả hàng" }));
+    await user.selectOptions(screen.getByTestId("return-reason"), "DEFECTIVE");
     await user.click(
       await screen.findByRole("button", {
         name: "Tăng số lượng Áo thun (Đỏ)",
