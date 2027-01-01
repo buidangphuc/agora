@@ -68,7 +68,7 @@ const base = {
 };
 
 const CONFIRM =
-  "Xác nhận phán quyết người mua thắng? Yêu cầu trả hàng đang chờ hoặc bị từ chối sẽ được duyệt. Đơn đã thanh toán trực tuyến sẽ được hoàn tiền; với đơn COD, hệ thống không hoàn tiền.";
+  "Xác nhận phán quyết người mua thắng? Yêu cầu trả hàng đang chờ hoặc bị từ chối sẽ được duyệt. Đơn đã thanh toán trực tuyến sẽ được hoàn tiền; với đơn COD, hệ thống không hoàn tiền. Nếu đơn còn yêu cầu khác đang chờ và giữ hết tiền hàng, hãy xử lý yêu cầu đó trước.";
 
 beforeEach(() => vi.clearAllMocks());
 afterEach(cleanup);
@@ -348,8 +348,9 @@ describe("DisputeCasesPanel", () => {
   });
 
   it("is single-flight (Admin disputes: Double click on a resolve sends one request)", async () => {
-    let release: (v: Awaited<ReturnType<typeof resolveDisputeAction>>) => void =
-      () => {};
+    let release: (
+      v: Awaited<ReturnType<typeof resolveDisputeAction>>,
+    ) => void = () => {};
     vi.mocked(resolveDisputeAction).mockReturnValue(
       new Promise((resolve) => {
         release = resolve;

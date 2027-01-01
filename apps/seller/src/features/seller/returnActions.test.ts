@@ -228,6 +228,9 @@ describe("goods back", () => {
     [new ConnectError("down", Code.Unavailable), NO_ANSWER],
     [new ConnectError("late", Code.DeadlineExceeded), NO_ANSWER],
     [new ConnectError("?", Code.Unknown), NO_ANSWER],
+    [new ConnectError("cut", Code.Aborted), NO_ANSWER],
+    [new ConnectError("boom", Code.Internal), NO_ANSWER],
+    [new ConnectError("gone", Code.Canceled), NO_ANSWER],
     [new Error("socket"), NO_ANSWER],
   ])("says what happened: %s", async (err, error) => {
     vi.mocked(recordGoodsBack).mockRejectedValue(err);

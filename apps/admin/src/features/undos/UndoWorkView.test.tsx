@@ -370,6 +370,52 @@ describe("UndoWorkView", () => {
     }
   });
 
+  it.each([
+    [false, 0, "Voucher đã trả hết tiền hàng nên không có tiền hoàn lại."],
+    [true, 0, "Voucher đã trả hết tiền hàng nên không có tiền hoàn lại."],
+    [
+      false,
+      50000,
+      "Giá trị của đơn đã nằm trong khoản hoàn khác nên yêu cầu này không có thêm tiền.",
+    ],
+    [
+      true,
+      50000,
+      "Giá trị của đơn đã nằm trong khoản hoàn khác nên yêu cầu này không có thêm tiền.",
+    ],
+  ])(
+    "says that a claim worth nothing gives no money: cash %s, asked %s",
+    async (cash, asked, sentence) => {
+      vi.mocked(quoteUndoAction).mockResolvedValue({
+        status: "ok",
+        quote: { asked, money: 0, xu: 0, cash } as never,
+      });
+      render(view({ items: [item({ actions: [UndoAction.REFUND_NOW] })] }));
+      await userEvent
+        .setup()
+        .click(screen.getByTestId("undo-action-refund-now"));
+      const dialog = screen.getByRole("dialog");
+      await waitFor(() => expect(dialog).toHaveTextContent(sentence));
+      expect(dialog).not.toHaveTextContent("0đ");
+      expect(dialog).not.toHaveTextContent("Ví của người bán");
+      expect(dialog).not.toHaveTextContent("tiền mặt");
+    },
+  );
+
+  it("names only the xu when a cash order gives no money", async () => {
+    vi.mocked(quoteUndoAction).mockResolvedValue({
+      status: "ok",
+      quote: { asked: 5000, money: 0, xu: 5000, cash: true } as never,
+    });
+    render(view({ items: [item({ actions: [UndoAction.REFUND_NOW] })] }));
+    await userEvent.setup().click(screen.getByTestId("undo-action-refund-now"));
+    const dialog = screen.getByRole("dialog");
+    await waitFor(() =>
+      expect(dialog).toHaveTextContent("Người mua nhận lại 5.000 xu."),
+    );
+    expect(dialog).not.toHaveTextContent("tiền mặt");
+  });
+
   it("colours a stage as the order page does", () => {
     for (const stage of [
       UndoStage.RETURN_WAITING_SELLER,
