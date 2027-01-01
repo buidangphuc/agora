@@ -43,8 +43,8 @@ Needs `return-lines-contract`. Three lanes, as in "Order of the work" of the des
 
 ## 6. Proof and docs
 
-- [ ] 6.1 One entry per scenario in `contexts/ordering/order/FEATURES.yaml`, those of lane G too; the entries of renamed scenarios and tests follow; README of `order` (cap, split, sweeps, comparison, calls)
-- [ ] 6.2 Search: no `SplitClaim`, no shipping in a claim without goods, no amount 0 that means "all that is left", no comparison of undone goods with paid goods outside `undocalc`
+- [x] 6.1 One entry per scenario in `contexts/ordering/order/FEATURES.yaml`, those of lane G too; the entries of renamed scenarios and tests follow; README of `order` (cap, split, sweeps, comparison, calls)
+- [x] 6.2 Search: no `SplitClaim`, no shipping in a claim without goods, no amount 0 that means "all that is left", no comparison of undone goods with paid goods outside `undocalc`
 - [ ] 6.3 `make check UNIT=order` with real stores; `INCLUDE_UNTRACKED=1 PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
 ## 7. Lane G: gateway, alert, nightly comparison
 - [ ] 7.1 Red then green: the route in the gateway with its three tests, its README and its `FEATURES.yaml`
