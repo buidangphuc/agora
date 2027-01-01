@@ -9,6 +9,7 @@ import {
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { type ViewUndo, mapUndo } from "@fe-platform/contract/views/undos";
+import { components } from "@fe-platform/tokens";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
@@ -64,6 +65,40 @@ describe("UndoCard", () => {
     expect(await violations(container)).toEqual([]);
   });
 
+  it("tones the badge of every stage", () => {
+    const tone: Record<number, keyof typeof components.tone> = {
+      [UndoStage.RETURN_WAITING_SELLER]: "warning",
+      [UndoStage.REFUND_SCHEDULED]: "info",
+      [UndoStage.RETURN_REJECTED]: "danger",
+      [UndoStage.REFUND_BOOKING]: "info",
+      [UndoStage.MONEY_ON_THE_WAY]: "info",
+      [UndoStage.MONEY_STUCK]: "warning",
+      [UndoStage.REFUND_REFUSED]: "info",
+      [UndoStage.MONEY_PAID]: "success",
+      [UndoStage.SELLER_OWES_CASH]: "warning",
+      [UndoStage.SELLER_SAYS_PAID]: "info",
+      [UndoStage.SELLER_OWES_RULED]: "warning",
+      [UndoStage.UNDO_DONE]: "success",
+    };
+    const stages = Object.values(UndoStage).filter(
+      (v): v is UndoStage => typeof v === "number",
+    );
+    for (const reader of ["buyer", "seller", "staff"] as const) {
+      for (const stage of stages) {
+        const { unmount } = render(card(undo({ stage }), reader));
+        const want =
+          stage === UndoStage.MONEY_STUCK && reader === "staff"
+            ? "danger"
+            : (tone[stage] ?? "neutral");
+        expect(
+          screen.getByTestId("undo-badge"),
+          `${reader} ${UndoStage[stage]}`,
+        ).toHaveClass(...components.tone[want].split(" "));
+        unmount();
+      }
+    }
+  });
+
   it("says that an amount is an estimate or cannot be calculated", () => {
     const first = render(card(undo({ estimated: true })));
     expect(row("Hoàn")).toBe("75.290đ và 7.106 xu (dự kiến)");
@@ -78,7 +113,7 @@ describe("UndoCard", () => {
     expect(screen.queryByText("Hoàn", { selector: "dt" })).toBeNull();
   });
 
-  it("names the reason of the cancel or of the rejection", () => {
+  it("names the reason of the cancel or of the return", () => {
     const first = render(
       card(
         undo({
@@ -96,10 +131,12 @@ describe("UndoCard", () => {
         undo({
           stage: UndoStage.RETURN_REJECTED,
           rejectReason: ReturnRejectReason.GOODS_USED,
-          returnNote: "",
         }),
       ),
     );
-    expect(row("Lý do")).toBe("hàng đã qua sử dụng");
+    expect(row("Lý do")).toBe("sản phẩm bị hư hỏngHộp bị móp");
+    expect(screen.getByTestId("undo-sentence")).toHaveTextContent(
+      "Yêu cầu bị từ chối: hàng đã qua sử dụng.",
+    );
   });
 });

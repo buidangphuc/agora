@@ -307,6 +307,24 @@ describe("words of an undo", () => {
     expect(undoFacts(undo({ borneBy: UndoBearer.AGORA }), "staff")).toContain(
       "Agora chịu khoản hoàn này.",
     );
+    for (const stage of [
+      UndoStage.CANCELLED_NOT_COLLECTED,
+      UndoStage.CANCELLED_ALREADY_REFUNDED,
+    ]) {
+      const nothing = undo({
+        kind: UndoKind.CANCEL,
+        stage,
+        borneBy: UndoBearer.AGORA,
+        money: 0,
+        xu: 0,
+        asked: 0,
+      });
+      for (const reader of ["seller", "staff"] as const) {
+        expect(undoFacts(nothing, reader).join(" ")).not.toContain(
+          "Agora chịu",
+        );
+      }
+    }
   });
 
   it("staff read a booking that the stage hides", () => {
