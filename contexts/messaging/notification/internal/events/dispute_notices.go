@@ -19,13 +19,15 @@ func notUpheld(params func() *notificationv1.NotificationParams) (buyer, seller 
 }
 
 func owesRuled(order string, amount, xu int64, units *int32) (buyer, seller *notice) {
-	return &notice{
+	buyer = &notice{
 		notificationv1.NotificationCode_NOTIFICATION_CODE_SELLER_OWES_RULED_BUYER,
 		&notificationv1.NotificationParams{OrderId: &order, Amount: &amount, Xu: positive(xu)},
-	}, &notice{
+	}
+	seller = &notice{
 		notificationv1.NotificationCode_NOTIFICATION_CODE_SELLER_OWES_RULED_SELLER,
 		&notificationv1.NotificationParams{OrderId: &order, Amount: &amount, Units: units},
 	}
+	return buyer, seller
 }
 
 func disputeOfClaim(e *orderv1.ReturnChanged) (buyer, seller *notice, mine bool) {
@@ -50,13 +52,15 @@ func rulingOnClaim(e *orderv1.UndoDecided) (buyer, seller *notice, mine bool) {
 	switch {
 	case e.GetStage() == orderv1.UndoStage_UNDO_STAGE_REFUND_BOOKING && (money > 0 || xu > 0):
 		total := money + xu
-		return &notice{
+		buyer = &notice{
 			notificationv1.NotificationCode_NOTIFICATION_CODE_RULED_REFUND_BUYER,
 			&notificationv1.NotificationParams{OrderId: &order, Amount: positive(money), Xu: positive(xu)},
-		}, &notice{
+		}
+		seller = &notice{
 			notificationv1.NotificationCode_NOTIFICATION_CODE_RULED_REFUND_SELLER,
 			&notificationv1.NotificationParams{OrderId: &order, Amount: &total, Units: unitsOf(e.GetLines())},
-		}, true
+		}
+		return buyer, seller, true
 	case e.GetStage() == orderv1.UndoStage_UNDO_STAGE_SELLER_OWES_RULED:
 		buyer, seller = owesRuled(order, money, xu, unitsOf(e.GetLines()))
 		return buyer, seller, true
