@@ -337,3 +337,80 @@ func TestGoodwillRefundsOfTheSellerRaiseTheFlag(t *testing.T) {
 		}
 	}
 }
+
+func (r *flagRig) loses(returnID string) {
+	r.t.Helper()
+	if _, _, err := r.returns.RuleReturn(r.t.Context(), buyerWins(returnID), time.Now()); err != nil {
+		r.t.Fatal(err)
+	}
+}
+
+func TestLostRulingsRaiseTheFlag(t *testing.T) {
+	r := newFlagRig(t)
+	var ids []string
+	for range 3 {
+		id := r.approvedReturn(r.cashOrder("s-lost", store.OrderStatusCompleted), "s-lost")
+		if _, err := refundReturn(t.Context(), r.returns, id); err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, id)
+	}
+	for range 2 {
+		u, err := r.returns.RefundGoodwill(t.Context(), r.cashOrder("s-lost", store.OrderStatusCompleted), byStaff,
+			store.Goodwill{RefundID: uid("g"), Goods: 100000, Note: "n"}, time.Now())
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, u.ReturnID)
+	}
+	for _, id := range ids {
+		r.loses(id)
+	}
+	flag := r.wantFlag("s-lost", 5, 5)
+	listed, _, err := r.flags.ListCodFlags(t.Context(), store.CodFlagOpen, store.CodFlagCursor{}, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range listed {
+		if f.ID != flag.ID {
+			continue
+		}
+		for _, ret := range f.SettledReturns {
+			if !slices.Contains(ids, ret.ReturnID) || ret.SettledAt.IsZero() {
+				t.Errorf("listed %+v", ret)
+			}
+		}
+		if len(f.SettledReturns) != 5 {
+			t.Errorf("listed %d returns", len(f.SettledReturns))
+		}
+	}
+}
+
+func TestAReportAndItsRulingCountOnce(t *testing.T) {
+	r := newFlagRig(t)
+	r.deliver("s-once", 14)
+	var ids []string
+	for range 4 {
+		id := r.approvedReturn(r.cashOrder("s-once", store.OrderStatusCompleted), "s-once")
+		r.settle(id)
+		r.loses(id)
+		ids = append(ids, id)
+	}
+	r.wantNoFlag("s-once")
+	fifth := r.approvedReturn(r.cashOrder("s-once", store.OrderStatusCompleted), "s-once")
+	sixth := r.approvedReturn(r.cashOrder("s-once", store.OrderStatusCompleted), "s-once")
+	for _, id := range []string{fifth, sixth} {
+		if _, err := refundReturn(t.Context(), r.returns, id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var wg sync.WaitGroup
+	wg.Go(func() { r.loses(fifth) })
+	wg.Go(func() {
+		if _, err := r.returns.ReportCashPaid(t.Context(), sixth, bySeller); err != nil {
+			t.Error(err)
+		}
+	})
+	wg.Wait()
+	r.wantFlag("s-once", 6, 20)
+}

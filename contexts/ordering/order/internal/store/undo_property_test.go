@@ -98,8 +98,8 @@ func TestAnySeriesOfUndosKeepsTheCaps(t *testing.T) {
 					continue
 				}
 				id := rapid.SampledFrom(refused).Draw(rt, "ruled")
-				_, _, err := r.returns.RuleReturn(ctx, buyerWins(id), time.Now())
-				if err != nil && !errors.Is(err, store.ErrNoReturnableRemainder) && !errors.Is(err, store.ErrOrderCancelled) {
+				_, _, err := r.returns.RuleReturn(ctx, r.wins(id), time.Now())
+				if err != nil && !errors.Is(err, store.ErrNoReturnableRemainder) && !errors.Is(err, store.ErrRulingWaits) && !errors.Is(err, store.ErrOrderCancelled) {
 					rt.Fatal(err)
 				}
 			case "goodwill":
@@ -294,7 +294,7 @@ func TestUnitsNeverPassTheLine(t *testing.T) {
 				claim := w.in.Claim(rejected[0])
 				rejected = rejected[1:]
 				award, err := store.PlanRuling(w.in, *claim)
-				if errors.Is(err, store.ErrNoReturnableRemainder) {
+				if errors.Is(err, store.ErrNoReturnableRemainder) || errors.Is(err, store.ErrRulingWaits) {
 					continue
 				}
 				if err != nil {

@@ -90,6 +90,11 @@ func twoUnits(in *store.Order) {
 	in.Items = []store.OrderItem{{ListingID: "l", Quantity: 2, UnitPrice: 100000}}
 }
 
+func twoSingles(in *store.Order) {
+	plainOrder(200000)(in)
+	in.Items = []store.OrderItem{{ListingID: "l", Quantity: 1, UnitPrice: 100000}, {ListingID: "m", Quantity: 1, UnitPrice: 100000}}
+}
+
 func TestHeldUnitsAreNotFree(t *testing.T) {
 	r := newHoldRig(t)
 	o := r.reread(r.completed(twoUnits))
@@ -181,7 +186,7 @@ func TestADisputedClaimWithoutGoodsBlocksAReturn(t *testing.T) {
 	wantRefused(t, err, store.ErrReturnExceedsRemainder)
 	second := r.ask(moneyClaim(o, uid("k"), 297000))
 	r.move(second.ID, store.ReturnStatusRejected)
-	r.rule(ret.ID)
+	r.ruled(ret, d, store.HoldRuledForBuyer, 100000)
 	blocked(o, unit)
 
 	o, ret, unit = held()
@@ -212,6 +217,79 @@ func TestADisputeThatCouldGiveOnlyTheFeeIsRefused(t *testing.T) {
 		}
 		if _, answer := r.mustHold(ret); answer.Award.Limit != c.want {
 			t.Errorf("decided %v: limit = %d, want %d", c.decided, answer.Award.Limit, c.want)
+		}
+	}
+}
+
+func TestARulingWithAHoldWaitsForOpenClaims(t *testing.T) {
+	r := newHoldRig(t)
+	for _, c := range []struct {
+		decided bool
+		want    int64
+	}{{false, 429000}, {true, 32000}} {
+		o := r.reread(r.completed())
+		ret := r.refusedUnits(o, allUnits(o)...)
+		id, _ := r.mustHold(ret)
+		r.closeHold(ret)
+		claim := r.ask(moneyClaim(o, uid("k"), 397000))
+		r.announce(ret, id, 1)
+		before := len(r.progressedOf(o.ID)) + r.returnEvents(o.ID, "%")
+		_, err := r.rulingOf(ret, id, store.HoldRuledForBuyer, 429000, true, 2)
+		wantRefused(t, err, store.ErrRulingWaits)
+		if n := r.holds(ret.ID, `closed_at IS NULL AND dispute_version = 1 AND award_goods = 0 AND award_shipping = 0`); n != 1 {
+			t.Errorf("decided %v: the hold is not open as announced", c.decided)
+		}
+		if got := r.stored(ret.ID); got.Status != store.ReturnStatusRejected || got.Undo != nil {
+			t.Errorf("decided %v: return = %+v", c.decided, got)
+		}
+		if now := len(r.progressedOf(o.ID)) + r.returnEvents(o.ID, "%"); now != before {
+			t.Errorf("decided %v: events = %d, want %d", c.decided, now, before)
+		}
+		if c.decided {
+			r.settle(claim.ID)
+		} else {
+			r.move(claim.ID, store.ReturnStatusRejected)
+		}
+		if _, err := r.rulingOf(ret, id, store.HoldRuledForBuyer, 429000, true, 2); err != nil {
+			t.Fatal(err)
+		}
+		if u := r.stored(ret.ID).Undo; u.Value != c.want {
+			t.Errorf("decided %v: ruling = %d, want %d", c.decided, u.Value, c.want)
+		}
+		if n := r.holds(ret.ID, `close_reason = 'ruled_for_buyer'`); n != 1 {
+			t.Errorf("decided %v: the hold is not closed", c.decided)
+		}
+	}
+}
+
+func TestTheUnitsOfAPartAreTakenAndNotUndone(t *testing.T) {
+	r := newHoldRig(t)
+	for _, whole := range []bool{false, true} {
+		o := r.reread(r.completed(twoSingles))
+		one := store.ClaimLine{ItemID: o.Items[0].ID, Quantity: 1}
+		other := store.ClaimLine{ItemID: o.Items[1].ID, Quantity: 1}
+		ret := r.refusedUnits(o, one)
+		id, _ := r.mustHold(ret)
+		r.announce(ret, id, 1)
+		if _, err := r.rulingOf(ret, id, store.HoldRuledForBuyer, 50000, whole, 2); err != nil {
+			t.Fatal(err)
+		}
+		u := r.decidedUndo(ret)
+		if len(u.Lines) != 1 || u.Lines[0].CountsAsUndone != whole {
+			t.Errorf("whole %v: lines = %+v", whole, u.Lines)
+		}
+		_, err := r.create(goodsClaim(o, uid("k"), one))
+		wantRefused(t, err, store.ErrReturnUnitsTaken)
+		second := r.settle(r.ask(goodsClaim(o, uid("k"), other)).ID)
+		if second.AllGoodsUndone != whole {
+			t.Errorf("whole %v: the second refund = %+v", whole, second)
+		}
+		if whole {
+			continue
+		}
+		rest := r.mustGoodwill(o.ID, uid("k"), 200000-u.Value-second.Value, 0)
+		if !rest.AllGoodsUndone || rest.Shipping != 0 {
+			t.Errorf("the rest = %+v", rest)
 		}
 	}
 }

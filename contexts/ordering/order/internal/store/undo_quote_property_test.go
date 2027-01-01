@@ -177,7 +177,7 @@ func TestTheDecisionGivesWhatTheQuoteSaid(t *testing.T) {
 				}
 				id := rejected[0]
 				rejected = rejected[1:]
-				if _, _, err := r.returns.RuleReturn(ctx, buyerWins(id), time.Now()); err != nil && !errors.Is(err, store.ErrNoReturnableRemainder) && !errors.Is(err, store.ErrOrderCancelled) {
+				if _, _, err := r.returns.RuleReturn(ctx, r.wins(id), time.Now()); err != nil && !errors.Is(err, store.ErrNoReturnableRemainder) && !errors.Is(err, store.ErrRulingWaits) && !errors.Is(err, store.ErrOrderCancelled) {
 					rt.Fatal(err)
 				}
 			case "goodwill":

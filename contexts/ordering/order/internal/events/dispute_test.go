@@ -800,7 +800,9 @@ func TestASmallGoodwillRefundDoesNotStopARuling(t *testing.T) {
 		_, err = e.returns.OpenDisputeHold(ctx, store.HoldAsk{ReturnID: claim.ID, OrderID: id, DisputeID: "d-" + id, BuyerID: claim.BuyerID}, time.Now())
 		require.NoError(t, err)
 
-		mustOK(t, e.handle(buyerFavour("evt-"+id, "r-"+id, id)))
+		ev := buyerFavour("evt-"+id, "r-"+id, id)
+		ev.disputeID = "d-" + id
+		mustOK(t, e.handle(ev))
 
 		got, err := e.returns.GetReturn(ctx, "r-"+id)
 		require.NoError(t, err)

@@ -189,3 +189,30 @@ func TestTheLifecycleSweepAsksAgain(t *testing.T) {
 		t.Fatalf("asked %v", got)
 	}
 }
+
+func TestARulingOnCashIsToldTwice(t *testing.T) {
+	r := newAskRig(t)
+	orderID, u := r.cashRefund("R1", orderv1.UndoBearer_UNDO_BEARER_SELLER)
+	start := time.Now().Truncate(time.Microsecond)
+	r.answer(orderID, u.ID, 1, start, nil)
+	ruling := store.Ruling{DisputeNews: store.DisputeNews{DisputeID: "d-1", ReturnID: u.ReturnID, Version: 2, At: start}, End: store.HoldRuledForBuyer, Whole: true}
+	if _, _, err := r.returns.RuleReturn(t.Context(), ruling, start); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i <= 30; i++ {
+		r.sweep(start.Add(time.Duration(i) * time.Minute))
+	}
+	if _, err := r.returns.ConfirmCash(t.Context(), u.ReturnID, store.By{}); err != nil {
+		t.Fatal(err)
+	}
+	for i := 31; i <= 300; i++ {
+		r.sweep(start.Add(time.Duration(i) * time.Minute))
+	}
+	_, states := r.asked(start)
+	want := []orderv1.UndoMoneyState{
+		orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED, orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE,
+	}
+	if !slices.Equal(states[orderID], want) {
+		t.Fatalf("asked with %v", states[orderID])
+	}
+}

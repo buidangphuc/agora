@@ -13,6 +13,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/events"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
 func disputeHeld(t *testing.T, returns *store.PostgresReturnRepository, ret store.OrderReturn) store.DisputeNews {
@@ -719,5 +720,82 @@ func TestOnlyADisputeHoldsTheFee(t *testing.T) {
 	}
 	if u := r.rule(ret.ID); u.Value != 429000 {
 		t.Errorf("ruling of the held claim = %d", u.Value)
+	}
+}
+
+const aboveReceipt = paymentv1.UndoRefusal_UNDO_REFUSAL_ABOVE_RECEIPT
+
+func TestAnAnswerDuringADisputeDoesNotEndIt(t *testing.T) {
+	r := newHoldRig(t)
+	r.returns = store.NewPostgresReturnRepository(r.pool, newOutbox(t, r.pool),
+		store.WithReturnUndoOutbox(events.BuildUndoDecidedOutboxRow))
+	ret := r.cashIn("owes")
+	daysPass(t, r.pool, ret.OrderID, 4)
+	id, _ := r.mustHold(ret)
+	r.announce(ret, id, 1)
+	before := len(r.progressedOf(ret.OrderID))
+	r.answer(store.UndoAnswer{UndoID: ret.Undo.ID, OrderID: ret.OrderID, Version: 1, Booking: refusedBooking, Code: aboveReceipt}, time.Now())
+	r.orders = store.NewPostgresOrderRepository(r.pool, newOutbox(t, r.pool),
+		store.WithStageOutbox(events.BuildUndoProgressedOutboxRow),
+		store.WithUndoRepeatOutbox(events.BuildUndoMoneyRepeatedOutboxRow))
+	if _, err := r.orders.RetryUndo(t.Context(), ret.Undo.ID, byStaff, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	r.answer(store.UndoAnswer{UndoID: ret.Undo.ID, OrderID: ret.OrderID, Version: 2, Booking: bookedBooking}, time.Now())
+	if n := len(r.progressedOf(ret.OrderID)); n != before {
+		t.Errorf("events = %d, want %d", n, before)
+	}
+}
+
+func TestAnAnswerAndADisputeAtOnce(t *testing.T) {
+	r := newHoldRig(t)
+	answers := store.NewPostgresOrderRepository(r.pool, newOutbox(t, r.pool), store.WithStageOutbox(events.BuildUndoProgressedOutboxRow))
+	for i := range 20 {
+		ret := r.cashIn("says")
+		id, _ := r.mustHold(ret)
+		if i%2 == 1 {
+			r.announce(ret, id, 1)
+		}
+		var wg sync.WaitGroup
+		wg.Go(func() {
+			answer := store.UndoAnswer{UndoID: ret.Undo.ID, OrderID: ret.OrderID, Version: 1, Booking: refusedBooking, Code: aboveReceipt}
+			if _, err := answers.ApplyUndoAnswer(t.Context(), answer, time.Now()); err != nil {
+				t.Error(err)
+			}
+		})
+		wg.Go(func() {
+			news := store.DisputeNews{DisputeID: id, OrderID: ret.OrderID, ReturnID: ret.ID, Version: 2, At: time.Now()}
+			var err error
+			if i%2 == 1 {
+				_, _, err = r.returns.RuleReturn(t.Context(), store.Ruling{DisputeNews: news, End: store.HoldRuledForBuyer, Award: 1, Whole: true}, time.Now())
+			} else {
+				err = r.returns.ConfirmDispute(t.Context(), news, time.Now())
+			}
+			if err != nil {
+				t.Error(err)
+			}
+		})
+		wg.Wait()
+		told := r.progressedOf(ret.OrderID)
+		if len(told) == 0 {
+			t.Fatal("no event")
+		}
+		got := r.stored(ret.ID)
+		versions := map[int32]bool{}
+		var last *orderv1.UndoProgressed
+		for _, e := range told {
+			versions[e.GetVersion()] = true
+			if last == nil || e.GetVersion() > last.GetVersion() {
+				last = e
+			}
+		}
+		for v := last.GetVersion() - int32(len(told)) + 1; v <= last.GetVersion(); v++ {
+			if !versions[v] {
+				t.Errorf("run %d: the versions have a gap at %d", i, v)
+			}
+		}
+		if want := store.StageOfUndo(*got.Undo); last.GetStage() != want {
+			t.Errorf("run %d: last stage = %v, want %v", i, last.GetStage(), want)
+		}
 	}
 }

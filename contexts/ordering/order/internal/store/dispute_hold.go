@@ -35,6 +35,7 @@ var (
 	ErrDisputeIDTaken    = errors.New("the dispute id stands for another hold")
 	ErrDisputeOther      = errors.New("another dispute about this return is confirmed")
 	ErrHoldNotClosable   = errors.New("this return has no hold that staff can close")
+	ErrRulingWaits       = errors.New("open claims or earlier holds have what is left of the order")
 )
 
 func CanEscalate(ret OrderReturn, o Order, now time.Time) bool {

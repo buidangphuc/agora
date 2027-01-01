@@ -79,8 +79,8 @@ func runRuleContract(t *testing.T, f returnFixture) {
 		o := newReturnOrder(ctx, t, f, total)
 		target := rejectedReturn(ctx, t, f, o, 400000)
 		newReturn(ctx, t, f, o, total)
-		if _, err := rule(target.ID); !errors.Is(err, store.ErrNoReturnableRemainder) {
-			t.Fatalf("want ErrNoReturnableRemainder, got %v", err)
+		if _, err := rule(target.ID); !errors.Is(err, store.ErrRulingWaits) {
+			t.Fatalf("want ErrRulingWaits, got %v", err)
 		}
 		if status(target.ID) != store.ReturnStatusRejected {
 			t.Fatalf("must stay REJECTED, got %v", status(target.ID))

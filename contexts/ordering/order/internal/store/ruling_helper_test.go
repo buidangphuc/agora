@@ -13,3 +13,11 @@ func buyerWins(returnID string) store.Ruling {
 		Whole:       true,
 	}
 }
+
+func (r *undoRig) wins(returnID string) store.Ruling {
+	ruling := buyerWins(returnID)
+	if open := r.stored(returnID).Holds.Open(); open != nil {
+		ruling.DisputeID, ruling.Version = open.DisputeID, 2
+	}
+	return ruling
+}
