@@ -59,6 +59,9 @@ func seedSellerOrder(t *testing.T, repo store.OrderRepository, id, seller string
 	for i, title := range titles {
 		o.Items = append(o.Items, store.OrderItem{ListingID: fmt.Sprintf("l-%s-%d", id, i), VariantID: fmt.Sprintf("v-%s-%d", id, i), Title: title, Quantity: 1, UnitPrice: 1000})
 	}
+	if len(titles) == 0 {
+		o.TotalAmount = 0
+	}
 	created, err := repo.CreateOrder(t.Context(), o)
 	if err != nil {
 		t.Fatalf("seed order %s: %v", id, err)

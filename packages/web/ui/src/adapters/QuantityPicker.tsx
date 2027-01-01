@@ -1,20 +1,27 @@
 "use client";
 
-import { focusRing } from "@fe-platform/ui/adapters/focus";
 import React, { useId, useRef, useState } from "react";
+import { focusRing } from "./focus";
 
 export interface QuantityPickerProps {
   /** Controlled value. */
-  value?: number;
+  value?: number | null;
   /** Uncontrolled initial value (defaults to `min`). */
   defaultValue?: number;
   min?: number;
   max?: number;
   step?: number;
   onChange?: (value: number) => void;
+  /** Called when the field is emptied; without it leaving an empty field restores a number. */
+  onClear?: () => void;
   disabled?: boolean;
   /** Accessible name of the field. */
   label?: string;
+  /** Added to the names of the two buttons. */
+  itemName?: string;
+  describedBy?: string;
+  /** Shows a controlled value above `max` as it is and marks it, until it is lowered. */
+  keepAboveMax?: boolean;
   size?: "sm" | "md";
   className?: string;
 }
@@ -40,8 +47,12 @@ export function QuantityPicker({
   max = Number.POSITIVE_INFINITY,
   step = 1,
   onChange,
+  onClear,
   disabled = false,
   label = "Số lượng",
+  itemName,
+  describedBy,
+  keepAboveMax = false,
   size = "md",
   className = "",
 }: QuantityPickerProps) {
@@ -49,7 +60,16 @@ export function QuantityPicker({
   const [internal, setInternal] = useState(
     clamp(defaultValue ?? min, min, max),
   );
-  const current = value !== undefined ? clamp(value, min, max) : internal;
+  const current =
+    value === undefined
+      ? internal
+      : value === null
+        ? null
+        : clamp(value, min, keepAboveMax ? Number.POSITIVE_INFINITY : max);
+  const above = current !== null && current > max;
+  const suffix = itemName ? ` ${itemName}` : "";
+  const atMin = disabled || (current !== null && current <= min);
+  const atMax = disabled || (current !== null && current >= max);
   // While the user is typing the field shows their draft, not the clamped value.
   const [draft, setDraft] = useState<string | null>(null);
   const s = sizes[size];
@@ -57,6 +77,7 @@ export function QuantityPicker({
   // batched updates) step from the right number rather than a stale render.
   const latest = useRef(current);
   latest.current = current;
+  const startedEmpty = useRef(value === null);
 
   const commit = (next: number) => {
     const n = clamp(next, min, max);
@@ -70,6 +91,10 @@ export function QuantityPicker({
     const digits = raw.replace(/[^\d]/g, "");
     if (digits === "") {
       setDraft("");
+      if (onClear && latest.current !== null) {
+        latest.current = null;
+        onClear();
+      }
       return;
     }
     const typed = Number(digits);
@@ -82,29 +107,38 @@ export function QuantityPicker({
     if (typed >= min) commit(typed);
   };
 
+  const stepBy = (delta: number) => {
+    setDraft(null);
+    const from = latest.current;
+    if (from === null) commit(delta > 0 ? min + delta : min);
+    else commit(from + delta);
+  };
+
   const settle = () => {
     if (draft === null) return;
-    const typed = draft === "" ? min : Number(draft);
-    commit(typed);
+    if (draft === "") {
+      if (!onClear && !startedEmpty.current) commit(min);
+    } else if (Number(draft) < min) {
+      commit(min);
+    }
     setDraft(null);
   };
 
   return (
     <div
-      className={`inline-flex overflow-hidden rounded-lg border border-border-subtle ${s.box} ${
+      className={`inline-flex overflow-hidden rounded-lg border ${
+        above ? "border-danger" : "border-border-subtle"
+      } ${s.box} ${
         disabled ? "opacity-50 cursor-not-allowed" : ""
       } ${className}`}
     >
       <button
         type="button"
-        aria-label="Giảm số lượng"
+        aria-label={`Giảm số lượng${suffix}`}
         aria-controls={id}
-        disabled={disabled || current <= min}
-        aria-disabled={disabled || current <= min ? "true" : undefined}
-        onClick={() => {
-          setDraft(null);
-          commit(latest.current - step);
-        }}
+        disabled={atMin}
+        aria-disabled={atMin ? "true" : undefined}
+        onClick={() => stepBy(-step)}
         className={`${stepButton} ${s.button} border-r border-border-subtle`}
       >
         <span aria-hidden="true">−</span>
@@ -115,23 +149,23 @@ export function QuantityPicker({
         inputMode="numeric"
         role="spinbutton"
         aria-label={label}
-        aria-valuenow={current}
+        aria-valuenow={current ?? undefined}
+        aria-invalid={above ? "true" : undefined}
+        aria-describedby={describedBy}
         aria-valuemin={min}
         aria-valuemax={Number.isFinite(max) ? max : undefined}
         aria-disabled={disabled ? "true" : undefined}
         disabled={disabled}
-        value={draft ?? String(current)}
+        value={draft ?? (current === null ? "" : String(current))}
         onChange={(e) => onType(e.target.value)}
         onBlur={settle}
         onKeyDown={(e) => {
           if (e.key === "ArrowUp") {
             e.preventDefault();
-            setDraft(null);
-            commit(latest.current + step);
+            stepBy(step);
           } else if (e.key === "ArrowDown") {
             e.preventDefault();
-            setDraft(null);
-            commit(latest.current - step);
+            stepBy(-step);
           } else if (e.key === "Enter") {
             settle();
           }
@@ -140,14 +174,11 @@ export function QuantityPicker({
       />
       <button
         type="button"
-        aria-label="Tăng số lượng"
+        aria-label={`Tăng số lượng${suffix}`}
         aria-controls={id}
-        disabled={disabled || current >= max}
-        aria-disabled={disabled || current >= max ? "true" : undefined}
-        onClick={() => {
-          setDraft(null);
-          commit(latest.current + step);
-        }}
+        disabled={atMax}
+        aria-disabled={atMax ? "true" : undefined}
+        onClick={() => stepBy(step)}
         className={`${stepButton} ${s.button} border-l border-border-subtle`}
       >
         <span aria-hidden="true">+</span>

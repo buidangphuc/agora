@@ -14,7 +14,7 @@ import (
 
 func (r orderRig) add(t *testing.T, id string, st store.OrderStatus) {
 	t.Helper()
-	if _, err := r.orders.CreateOrder(context.Background(), sendable(store.Order{ID: id, BuyerID: "buyer_1", SellerID: "sa", Status: st})); err != nil {
+	if _, err := r.orders.CreateOrder(context.Background(), sendable(store.Order{Items: oneLine(1), ID: id, BuyerID: "buyer_1", SellerID: "sa", Status: st})); err != nil {
 		t.Fatal(err)
 	}
 }

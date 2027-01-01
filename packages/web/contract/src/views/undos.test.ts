@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { NotificationCode } from "../generated/platform/notification/v1/notification_pb";
 import {
   OrderUndo,
+  ReturnKind,
   ReturnReason,
   ReturnRejectReason,
   UndoAction,
@@ -12,6 +13,7 @@ import {
   UndoChannel,
   UndoKind,
   UndoStage,
+  UndoStockState,
 } from "../generated/platform/order/v1/order_pb";
 import {
   PaymentMethod,
@@ -25,10 +27,12 @@ import {
   type UndoReader,
   type ViewUndo,
   chargeText,
+  lineText,
   mapUndo,
   undoBadge,
   undoFacts,
   undoSentence,
+  undoTitle,
 } from "./undos";
 
 const LANGUAGES = ["vi", "en"] as const;
@@ -411,9 +415,48 @@ describe("words of an undo", () => {
         xu: 2n,
         sellerNet: -4n,
         allowedActions: [UndoAction.REJECT],
+        returnKind: ReturnKind.GOODS,
+        stockState: UndoStockState.OWED,
+        shippingValue: 1n,
+        lines: [
+          {
+            orderItemId: "i1",
+            title: "Áo thun",
+            variantName: "Đỏ",
+            quantity: 2,
+            goodsValue: 4n,
+            restockQuantity: 0,
+          },
+          { orderItemId: "i2", quantity: 1 },
+        ],
       }),
     );
+    expect(view.lines).toEqual([
+      {
+        orderItemId: "i1",
+        title: "Áo thun",
+        variantName: "Đỏ",
+        quantity: 2,
+        goodsValue: 4,
+        restock: 0,
+      },
+      {
+        orderItemId: "i2",
+        title: "",
+        variantName: "",
+        quantity: 1,
+        goodsValue: 0,
+        restock: null,
+      },
+    ]);
+    expect(view.lines.map((line) => lineText(line))).toEqual([
+      "Áo thun (Đỏ) × 2",
+      "1 sản phẩm",
+    ]);
     expect(view).toMatchObject({
+      returnKind: ReturnKind.GOODS,
+      stockState: UndoStockState.OWED,
+      shipping: 1,
       key: "r1",
       undoId: "",
       stage: UndoStage.REFUND_SCHEDULED,
@@ -425,5 +468,255 @@ describe("words of an undo", () => {
       sellerNet: -4,
       actions: [UndoAction.REJECT],
     });
+  });
+
+  it("names a claim by what comes back", () => {
+    const goods = undo({ returnKind: ReturnKind.GOODS });
+    const only = undo({ returnKind: ReturnKind.REFUND_ONLY });
+    const goodwill = undo({
+      kind: UndoKind.GOODWILL,
+      returnKind: ReturnKind.UNSPECIFIED,
+    });
+    expect([only, goods, goodwill].map((u) => undoTitle(u))).toEqual([
+      "Hoàn tiền, không trả hàng",
+      "Trả hàng",
+      "Hoàn tiền thiện chí",
+    ]);
+    expect(undoTitle(only, "en")).not.toMatch(/^Return/);
+  });
+
+  const stockFacts = (state: UndoStockState, reader: UndoReader) =>
+    undoFacts(
+      undo({
+        returnKind: ReturnKind.GOODS,
+        stockState: state,
+        lines: [
+          {
+            orderItemId: "i1",
+            title: "Áo",
+            variantName: "",
+            quantity: 2,
+            goodsValue: 1,
+            restock: state === UndoStockState.WAITING_SELLER ? null : 1,
+          },
+        ],
+      }),
+      reader,
+    ).filter((fact) => /sản phẩm|bán lại/.test(fact));
+
+  it("says that units are recorded only when they are", () => {
+    const { WAITING_SELLER, OWED, RETURNED, WRITTEN_OFF, NONE } =
+      UndoStockState;
+    const states = [WAITING_SELLER, OWED, RETURNED, WRITTEN_OFF];
+    const later = [
+      ["1 sản phẩm đang được đưa lại vào kho."],
+      ["1 sản phẩm đã được ghi nhận để bán lại."],
+      ["Không có sản phẩm nào bán lại được."],
+    ];
+    expect(states.map((s) => stockFacts(s, "seller"))).toEqual([
+      ["Khi nhận lại hàng, hãy báo bao nhiêu sản phẩm bán lại được."],
+      ...later,
+    ]);
+    expect(states.map((s) => stockFacts(s, "staff"))).toEqual([
+      ["Người bán chưa báo bao nhiêu sản phẩm bán lại được."],
+      ...later,
+    ]);
+    for (const state of [...states, NONE]) {
+      expect(stockFacts(state, "buyer")).toEqual([]);
+    }
+    for (const reader of READERS) {
+      expect(stockFacts(99 as UndoStockState, reader)).toEqual([]);
+    }
+  });
+
+  it("writes one unit in English without a plural", () => {
+    const line = {
+      orderItemId: "i1",
+      title: "",
+      variantName: "",
+      quantity: 1,
+      goodsValue: 1,
+      restock: 1,
+    };
+    expect(lineText(line, "en")).toBe("Units: 1");
+    const fact = (stockState: UndoStockState) =>
+      undoFacts(
+        undo({ returnKind: ReturnKind.GOODS, stockState, lines: [line] }),
+        "seller",
+        "en",
+      );
+    expect(fact(UndoStockState.OWED)).toContain(
+      "Units going back into stock: 1.",
+    );
+    expect(fact(UndoStockState.RETURNED)).toContain(
+      "Units recorded for sale again: 1.",
+    );
+  });
+
+  it("names the shipping fee of a claim with goods", () => {
+    const fee = "Trong đó có 32.000đ phí vận chuyển.";
+    for (const reader of READERS) {
+      expect(undoFacts(undo({ shipping: 32000 }), reader)).toContain(fee);
+      for (const stage of [
+        UndoStage.RETURN_REJECTED,
+        UndoStage.RETURN_CLOSED,
+      ]) {
+        expect(
+          undoFacts(undo({ shipping: 32000, stage }), reader),
+        ).not.toContain(fee);
+      }
+      expect(undoFacts(undo(), reader).join(" ")).not.toContain("vận chuyển");
+    }
+  });
+
+  it("names no shipping fee of money that was not collected", () => {
+    const unpaid = {
+      kind: UndoKind.CANCEL,
+      stage: UndoStage.CANCELLED_NOT_COLLECTED,
+      channel: UndoChannel.NONE,
+      money: 0,
+      shipping: 32000,
+    };
+    for (const reader of READERS) {
+      for (const xu of [0, 7106, 40000]) {
+        expect(
+          undoFacts(undo({ ...unpaid, xu }), reader).join(" "),
+        ).not.toContain("vận chuyển");
+      }
+      expect(
+        undoFacts(
+          undo({ money: 10000, xu: 7106, shipping: 32000 }),
+          reader,
+        ).join(" "),
+      ).not.toContain("vận chuyển");
+      expect(
+        undoFacts(
+          undo({
+            ...unpaid,
+            stage: UndoStage.MONEY_ON_THE_WAY,
+            money: 429000,
+            xu: 0,
+          }),
+          reader,
+        ),
+      ).toContain("Trong đó có 32.000đ phí vận chuyển.");
+    }
+  });
+
+  it("names the shipping fee right after the sentence with the whole refund", () => {
+    expect(
+      undoFacts(undo({ shipping: 32000, xuReturned: true }), "buyer"),
+    ).toEqual([
+      "Trong đó có 32.000đ phí vận chuyển.",
+      "7.106 xu đã được trả vào tài khoản xu của bạn.",
+    ]);
+    expect(
+      undoFacts(undo({ shipping: 32000, sellerNet: -82396 }), "seller"),
+    ).toEqual(["Trong đó có 32.000đ phí vận chuyển.", "Ví đã trừ 82.396đ."]);
+  });
+
+  it("names the fee against the total when the money is smaller", () => {
+    const split = { money: 20000, xu: 62396, shipping: 32000 };
+    const fee = "Trong tổng tiền hoàn 82.396đ có 32.000đ phí vận chuyển.";
+    for (const over of [
+      {
+        ...split,
+        stage: UndoStage.SELLER_OWES_CASH,
+        channel: UndoChannel.SELLER_CASH,
+      },
+      { ...split, stage: UndoStage.MONEY_ON_THE_WAY },
+    ]) {
+      expect(undoFacts(undo(over), "buyer")).toEqual([
+        fee,
+        "62.396 xu sẽ về tài khoản xu của bạn.",
+      ]);
+      expect(undoFacts(undo(over), "seller")).toEqual([fee]);
+    }
+    expect(
+      undoFacts(undo({ ...split, money: 32000, xu: 50396 }), "seller"),
+    ).toEqual(["Trong đó có 32.000đ phí vận chuyển."]);
+  });
+
+  it("a return of nothing says why", () => {
+    const vouchers = "Voucher đã trả hết tiền hàng nên không có tiền hoàn lại.";
+    const others =
+      "Giá trị của đơn đã nằm trong khoản hoàn khác nên yêu cầu này không có thêm tiền.";
+    const nothing = (over: Partial<ViewUndo>) =>
+      undo({
+        returnKind: ReturnKind.GOODS,
+        money: 0,
+        xu: 0,
+        asked: 0,
+        ...over,
+      });
+    const pending = { undoId: "", stage: UndoStage.RETURN_WAITING_SELLER };
+    const scheduled = { undoId: "", stage: UndoStage.REFUND_SCHEDULED };
+    const cases = [
+      [nothing(pending), vouchers],
+      [nothing({}), vouchers],
+      [nothing({ undoId: "", stage: UndoStage.RETURN_REJECTED }), ""],
+      [nothing({ ...scheduled, asked: 82396 }), others],
+      [nothing({ asked: 82396 }), ""],
+      [nothing({ ...scheduled, partsUnknown: true }), ""],
+    ] as const;
+    for (const reader of READERS) {
+      for (const [u, why] of cases) {
+        const facts = undoFacts(u, reader);
+        expect(facts.filter((f) => f === vouchers || f === others)).toEqual(
+          why ? [why] : [],
+        );
+        const text = [
+          undoSentence(u, reader, PaymentMethod.MOCK_MOMO),
+          ...facts.filter((f) => !f.startsWith("Yêu cầu 82.396đ")),
+        ].join(" ");
+        expect(text).not.toMatch(/(^|[^\d.])0đ|\{|\}/);
+      }
+    }
+    const say = (reader: UndoReader, over: Partial<ViewUndo>) =>
+      undoSentence(nothing(over), reader, PaymentMethod.COD);
+    expect(say("buyer", { ...scheduled, deadlineAt: "" })).toBe(
+      "Yêu cầu đã được chấp nhận và được chốt.",
+    );
+    expect(say("buyer", {})).toBe("Yêu cầu đã được chấp nhận.");
+    expect(say("seller", {})).toBe("Yêu cầu đã được chấp nhận. Đang ghi sổ.");
+    expect(say("staff", {})).toBe("Đang chờ thanh toán ghi sổ.");
+  });
+
+  it("says what a claim without goods excludes", () => {
+    const texts: Record<UndoReader, string> = {
+      buyer:
+        "Không gồm phí vận chuyển. Bạn không thể gửi thêm yêu cầu trả hàng cho đơn này.",
+      seller:
+        "Không gồm phí vận chuyển. Người mua không thể gửi thêm yêu cầu trả hàng cho đơn này.",
+      staff:
+        "Không gồm phí vận chuyển. Phí này chỉ được hoàn bằng hoàn tiền thiện chí. Người mua không thể gửi thêm yêu cầu trả hàng cho đơn này.",
+    };
+    const card = (over: Partial<ViewUndo>, reader: UndoReader) =>
+      undoFacts(undo({ returnKind: ReturnKind.REFUND_ONLY, ...over }), reader);
+    for (const reader of READERS) {
+      const text = texts[reader];
+      for (const over of [
+        { undoId: "", stage: UndoStage.RETURN_WAITING_SELLER },
+        { undoId: "", stage: UndoStage.REFUND_SCHEDULED },
+        { stage: UndoStage.REFUND_BOOKING },
+      ]) {
+        expect(card(over, reader)).toContain(text);
+      }
+      for (const over of [
+        { undoId: "", stage: UndoStage.RETURN_REJECTED },
+        { undoId: "", stage: UndoStage.RETURN_CLOSED },
+        { returnKind: ReturnKind.GOODS },
+        { kind: UndoKind.GOODWILL, returnKind: ReturnKind.UNSPECIFIED },
+      ]) {
+        expect(card(over, reader).join(" ")).not.toContain("Không gồm phí");
+      }
+      expect(
+        undoFacts(
+          undo({ returnKind: ReturnKind.REFUND_ONLY }),
+          reader,
+          "en",
+        ).join(" "),
+      ).toContain("cannot request a further return for this order.");
+    }
   });
 });

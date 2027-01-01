@@ -59,6 +59,35 @@ func numbered(prefix string, names ...string) map[int]string {
 	return out
 }
 
+func stringFields(t *testing.T, message string) []string {
+	t.Helper()
+	root := orderv1.File_platform_order_v1_order_proto.Messages().ByName(protoreflect.Name(message))
+	if root == nil {
+		t.Errorf("%s is missing", message)
+		return nil
+	}
+	var out []string
+	var walk func(protoreflect.MessageDescriptor, map[protoreflect.FullName]bool)
+	walk = func(m protoreflect.MessageDescriptor, seen map[protoreflect.FullName]bool) {
+		if seen[m.FullName()] || m.ParentFile().Package() == "google.protobuf" {
+			return
+		}
+		seen[m.FullName()] = true
+		defer delete(seen, m.FullName())
+		for i := range m.Fields().Len() {
+			f := m.Fields().Get(i)
+			switch f.Kind() {
+			case protoreflect.StringKind, protoreflect.BytesKind:
+				out = append(out, string(f.Name()))
+			case protoreflect.MessageKind:
+				walk(f.Message(), seen)
+			}
+		}
+	}
+	walk(root, map[protoreflect.FullName]bool{})
+	return out
+}
+
 func assertShape(t *testing.T, name string, got, want map[int]string) {
 	t.Helper()
 	if !maps.Equal(got, want) {
@@ -78,7 +107,7 @@ func TestUndoDecidedHasFixedNamesAndNumbers(t *testing.T) {
 		27: "Timestamp sale_paid_at", 28: "int64 asked_value", 29: "repeated OrderLineItemFact order_items",
 		30: "UndoBearer borne_by", 31: "int64 platform_voucher_goods", 32: "UndoStage stage", 33: "Timestamp deadline_at",
 		34: "PaymentMethod payment_method", 35: "bool actor_is_buyer", 36: "bool actor_is_seller", 37: "bool buyer_erased",
-		38: "bool seller_erased", 39: "bool closes_goods", 40: "Timestamp cash_sale_at",
+		38: "bool seller_erased", 39: "bool closes_goods", 40: "Timestamp cash_sale_at", 41: "repeated UndoLineFact lines", 42: "ReturnKind return_kind",
 	})
 	assertShape(t, "UndoKind", enumValues(t, "UndoKind"),
 		numbered("UNDO_KIND_", "UNSPECIFIED", "CANCEL", "RETURN", "GOODWILL"))
@@ -93,18 +122,14 @@ func TestUndoDecidedHasFixedNamesAndNumbers(t *testing.T) {
 
 func TestUndoDecidedCarriesNoTypedText(t *testing.T) {
 	fields := messageFields(t, "UndoDecided")
-	var texts []string
 	for _, f := range fields {
-		if name, ok := strings.CutPrefix(f, "string "); ok {
-			texts = append(texts, name)
-		}
 		for _, banned := range []string{"note", "address", "phone", "email"} {
 			if strings.Contains(f, banned) {
 				t.Errorf("UndoDecided has %q", f)
 			}
 		}
 	}
-	for _, name := range texts {
+	for _, name := range stringFields(t, "UndoDecided") {
 		if !strings.HasSuffix(name, "_id") && name != "currency" {
 			t.Errorf("UndoDecided has the text field %q", name)
 		}

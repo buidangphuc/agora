@@ -98,7 +98,43 @@ func (h *ListingHandler) CommitReservation(
 	return &listingv1.CommitReservationResponse{}, nil
 }
 
-const maxReservationIDs = 200
+const (
+	maxReservationIDs = 200
+	maxReturnKeyBytes = 200
+)
+
+func (h *ListingHandler) ReturnStock(
+	ctx context.Context,
+	req *listingv1.ReturnStockRequest,
+) (*listingv1.ReturnStockResponse, error) {
+	if _, err := auth.RequireService(ctx, "listing.write"); err != nil {
+		return nil, err
+	}
+	key := req.GetReturnKey()
+	if key == "" || len(key) > maxReturnKeyBytes {
+		return nil, status.Error(codes.InvalidArgument, "return_key must be 1 to 200 bytes")
+	}
+	if n := len(req.GetItems()); n == 0 || n > maxReservationIDs {
+		return nil, status.Error(codes.InvalidArgument, "items must name 1 to 200 reservations")
+	}
+	items := make([]store.ReturnedUnits, 0, len(req.GetItems()))
+	seen := make(map[string]bool, len(req.GetItems()))
+	for _, it := range req.GetItems() {
+		id := it.GetReservationId()
+		if id == "" || seen[id] {
+			return nil, status.Error(codes.InvalidArgument, "each item must name a different reservation")
+		}
+		if it.GetQuantity() < 1 {
+			return nil, status.Error(codes.InvalidArgument, "quantity must be > 0")
+		}
+		seen[id] = true
+		items = append(items, store.ReturnedUnits{ReservationID: id, Quantity: it.GetQuantity()})
+	}
+	if err := h.svc.ReturnStock(ctx, key, items); err != nil {
+		return nil, fail(ctx, err)
+	}
+	return &listingv1.ReturnStockResponse{}, nil
+}
 
 var reservationStatuses = map[string]listingv1.ReservationStatus{
 	"active":    listingv1.ReservationStatus_RESERVATION_STATUS_ACTIVE,
@@ -123,7 +159,7 @@ func (h *ListingHandler) BatchGetReservations(
 	resp := &listingv1.BatchGetReservationsResponse{}
 	for _, s := range states {
 		resp.Reservations = append(resp.Reservations, &listingv1.ReservationState{
-			ReservationId: s.ID, Status: reservationStatuses[s.Status], Quantity: s.Quantity,
+			ReservationId: s.ID, Status: reservationStatuses[s.Status], Quantity: s.Quantity, ReturnedQuantity: s.Returned,
 		})
 	}
 	return resp, nil

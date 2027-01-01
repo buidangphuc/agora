@@ -1,5 +1,6 @@
 "use client";
 
+import { labelOf } from "@fe-platform/contract/views/labels";
 import { formatMoney, formatParts } from "@fe-platform/contract/views/money";
 import { useAsyncAction } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
@@ -9,9 +10,32 @@ import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { useState } from "react";
 
 import { decideReturnAction } from "@/features/orders/actions";
+import type { ViewQuote } from "@/lib/gateway/undos";
 
 import { QuoteNotice } from "./QuoteNotice";
 import { useQuote } from "./useQuote";
+
+function AmountLine({ quote }: { quote: ViewQuote }) {
+  const { asked, money, xu, cash } = quote;
+  if (money + xu === 0) {
+    return (
+      <p>{labelOf("undoFact", asked > 0 ? "NOTHING_MORE" : "NOTHING_DUE")}</p>
+    );
+  }
+  if (!cash) {
+    return (
+      <p>
+        {`Hoàn ${formatParts(money, xu)} cho người mua. Ví của người bán bị trừ khi khoản hoàn được ghi sổ.`}
+      </p>
+    );
+  }
+  if (money === 0) return null;
+  return (
+    <p>
+      {`Người bán sẽ trả ${formatMoney(money)} tiền mặt cho người mua. Agora không chuyển khoản tiền này.`}
+    </p>
+  );
+}
 
 export function RefundNowControl({
   orderId,
@@ -86,11 +110,7 @@ export function RefundNowControl({
         >
           <div className="space-y-3">
             {quote ? (
-              <p>
-                {quote.cash
-                  ? `Người bán sẽ trả ${formatMoney(quote.money)} tiền mặt cho người mua. Agora không chuyển khoản tiền này.`
-                  : `Hoàn ${formatParts(quote.money, quote.xu)} cho người mua. Ví của người bán bị trừ khi khoản hoàn được ghi sổ.`}
-              </p>
+              <AmountLine quote={quote} />
             ) : (
               <QuoteNotice result={result} onRetry={again} />
             )}

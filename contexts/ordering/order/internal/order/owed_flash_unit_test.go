@@ -126,8 +126,16 @@ func TestOwedFlashSweepStopsOnlyWhenPromotionDoesNotAnswer(t *testing.T) {
 
 func TestOwedFlashReleaseIsKeptWhenTheItemsCannotBeRead(t *testing.T) {
 	r := newOwedFlashRig(t)
-	r.place(t, "o1")
+	r.place(t, "o1", "a")
 	cancelWithoutRelease(t, r.orders, "o1")
+	listed, err := r.orders.GetOrder(context.Background(), "o1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	listed.Items = nil
+	if _, err := r.orders.CreateOrder(context.Background(), listed); err != nil {
+		t.Fatal(err)
+	}
 	r.orders.getErr["o1"] = errStoreDown
 
 	requireReleases(t, r.sweep(t, time.Hour))

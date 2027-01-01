@@ -2,6 +2,7 @@ package events
 
 import (
 	"fmt"
+	"slices"
 	"time"
 
 	"google.golang.org/protobuf/proto"
@@ -44,6 +45,7 @@ func BuildReturnChangedOutboxRow(c store.ReturnChange) (outbox.Row, error) {
 		ActorIsSeller:  c.By.IsSeller(o),
 		BuyerErased:    o.BuyerErased,
 		SellerErased:   o.SellerErased,
+		Lines:          returnLineFacts(o.Items, ret.Lines),
 	}
 	if c.Refund != nil {
 		event.Money, event.Xu = c.Refund.MoneyBack(), c.Refund.Xu
@@ -52,6 +54,25 @@ func BuildReturnChangedOutboxRow(c store.ReturnChange) (outbox.Row, error) {
 		event.RejectReason = ret.RejectReason
 	}
 	return orderRow(ReturnChangedEventID(ret.ID, status), ReturnChangedEventType, ret.OrderID, changedAt, event)
+}
+
+func itemOf(items []store.OrderItem, id string) store.OrderItem {
+	i := slices.IndexFunc(items, func(item store.OrderItem) bool { return item.ID == id })
+	if i < 0 {
+		return store.OrderItem{}
+	}
+	return items[i]
+}
+
+func returnLineFacts(items []store.OrderItem, lines []store.ClaimLine) []*orderv1.ReturnLineFact {
+	var facts []*orderv1.ReturnLineFact
+	for _, line := range lines {
+		item := itemOf(items, line.ItemID)
+		facts = append(facts, &orderv1.ReturnLineFact{
+			OrderItemId: line.ItemID, ListingId: item.ListingID, VariantId: item.VariantID, Quantity: line.Quantity,
+		})
+	}
+	return facts
 }
 
 func timestampOf(t *time.Time) *timestamppb.Timestamp {

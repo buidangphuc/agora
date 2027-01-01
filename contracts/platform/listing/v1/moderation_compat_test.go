@@ -164,6 +164,7 @@ var listingExisting = map[string][2]string{
 	"ListCategories":    {"ListCategoriesRequest", "ListCategoriesResponse"}, "GetCategory": {"GetCategoryRequest", "GetCategoryResponse"},
 	"ReserveStock": {"ReserveStockRequest", "ReserveStockResponse"}, "ReleaseStock": {"ReleaseStockRequest", "ReleaseStockResponse"},
 	"CommitReservation":    {"CommitReservationRequest", "CommitReservationResponse"},
+	"ReturnStock":          {"ReturnStockRequest", "ReturnStockResponse"},
 	"BatchGetListings":     {"BatchGetListingsRequest", "BatchGetListingsResponse"},
 	"BatchGetReservations": {"BatchGetReservationsRequest", "BatchGetReservationsResponse"},
 	"BatchUpdateOffers":    {"BatchUpdateOffersRequest", "BatchUpdateOffersResponse"},

@@ -40,7 +40,7 @@ func TestTheCheckoutSaysThatAFirstPurchaseIsNeeded(t *testing.T) {
 	_, err := h.CreateOrder(buyer, &orderv1.CreateOrderRequest{XuAmount: 1})
 	wantRefusal(t, err, codes.FailedPrecondition, order.ErrXuFirstPurchaseNeeded.Error(), "XU_FIRST_PURCHASE_NEEDED")
 
-	if _, err := orders.CreateOrder(t.Context(), store.Order{BuyerID: "buyer_1", Status: store.OrderStatusCompleted, TotalAmount: 5000}); err != nil {
+	if _, err := orders.CreateOrder(t.Context(), store.Order{Items: oneLine(5000), BuyerID: "buyer_1", Status: store.OrderStatusCompleted, TotalAmount: 5000}); err != nil {
 		t.Fatal(err)
 	}
 	after := preview()

@@ -10,7 +10,7 @@ export * from "@fe-platform/ui/adapters/Tabs";
 export * from "@fe-platform/ui/adapters/Checkbox";
 export * from "@fe-platform/ui/adapters/FormItem";
 export * from "@fe-platform/ui/adapters/Input";
-export * from "./QuantityPicker";
+export * from "@fe-platform/ui/adapters/QuantityPicker";
 export * from "@fe-platform/ui/adapters/Radio";
 export * from "./Rate";
 export * from "@fe-platform/ui/adapters/Select";

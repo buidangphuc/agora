@@ -9,13 +9,14 @@ import { formatDateTime } from "@/domain/dateTime";
 import { OrderRef } from "@/features/orders/OrderRef";
 import type { UndoQueueCountRow, UndoWorkRow } from "@/lib/gateway/undos";
 
+import { AmountCell } from "./AmountCell";
+import { ClaimCell } from "./ClaimCell";
+import { ReasonCell } from "./ReasonCell";
 import { UndoControls, type UndoRights, offeredActions } from "./UndoControls";
 import { UndoStatus } from "./UndoStatus";
-import { amountText } from "./domain/amount";
 import {
   ageText,
   isTransferQueue,
-  kindText,
   queueHref,
   queueOf,
   queueTab,
@@ -55,9 +56,8 @@ export function UndoWorkView({
     },
     {
       key: "kind",
-      title: "Loại",
-      hideBelow: "md",
-      render: ({ undo }) => kindText(undo.kind),
+      title: "Yêu cầu",
+      render: ({ undo }) => <ClaimCell undo={undo} />,
     },
     {
       key: "status",
@@ -65,10 +65,15 @@ export function UndoWorkView({
       render: ({ undo }) => <UndoStatus undo={undo} />,
     },
     {
+      key: "reason",
+      title: "Lý do",
+      render: ({ undo }) => <ReasonCell undo={undo} />,
+    },
+    {
       key: "amount",
       title: "Hoàn",
       align: "right",
-      render: ({ undo }) => amountText(undo),
+      render: ({ undo }) => <AmountCell undo={undo} />,
     },
     {
       key: "since",

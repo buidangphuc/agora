@@ -1,6 +1,7 @@
 import {
   CancelReason,
   type OrderUndo,
+  ReturnKind,
   ReturnReason,
   ReturnRejectReason,
   UndoAction,
@@ -9,6 +10,7 @@ import {
   UndoChannel,
   UndoKind,
   UndoStage,
+  UndoStockState,
 } from "../generated/platform/order/v1/order_pb";
 import {
   PaymentMethod,
@@ -23,6 +25,15 @@ import { isoTs } from "./orders";
 import { deadlinePhrase, destinationText, phrase } from "./phrases";
 
 export type UndoReader = "buyer" | "seller" | "staff";
+
+export interface ViewUndoLine {
+  orderItemId: string;
+  title: string;
+  variantName: string;
+  quantity: number;
+  goodsValue: number;
+  restock: number | null;
+}
 
 export interface ViewUndo {
   key: string;
@@ -54,6 +65,10 @@ export interface ViewUndo {
   bookingState: UndoBookingState;
   refusal: UndoRefusal;
   actions: UndoAction[];
+  returnKind: ReturnKind;
+  lines: ViewUndoLine[];
+  stockState: UndoStockState;
+  shipping: number;
 }
 
 export function mapUndo(u: OrderUndo): ViewUndo {
@@ -87,6 +102,17 @@ export function mapUndo(u: OrderUndo): ViewUndo {
     bookingState: u.bookingState,
     refusal: u.refusal,
     actions: u.allowedActions,
+    returnKind: u.returnKind,
+    lines: u.lines.map((line) => ({
+      orderItemId: line.orderItemId,
+      title: line.title,
+      variantName: line.variantName,
+      quantity: line.quantity,
+      goodsValue: Number(line.goodsValue),
+      restock: line.restockQuantity ?? null,
+    })),
+    stockState: u.stockState,
+    shipping: Number(u.shippingValue),
   };
 }
 
@@ -119,6 +145,41 @@ export function chargeText(
   return phrase(maybePaid ? "CHARGE_MAYBE_PAID" : "CHARGE_NOT_TAKEN", language);
 }
 
+export function undoTitle(
+  u: ViewUndo,
+  language: Language = DEFAULT_LANGUAGE,
+): string {
+  return u.kind === UndoKind.RETURN
+    ? labelOf("returnKind", ReturnKind[u.returnKind], language)
+    : labelOf("undoKind", UndoKind[u.kind], language);
+}
+
+export function lineText(
+  line: ViewUndoLine,
+  language: Language = DEFAULT_LANGUAGE,
+): string {
+  if (!line.title) {
+    return phrase("UNITS", language, { units: String(line.quantity) });
+  }
+  const variant = line.variantName ? ` (${line.variantName})` : "";
+  return `${line.title}${variant} × ${line.quantity}`;
+}
+
+const NO_MONEY_STAGES: Record<
+  UndoReader,
+  Partial<Record<UndoStage, keyof Labels["noMoney"]>>
+> = {
+  buyer: {
+    [UndoStage.REFUND_SCHEDULED]: "BUYER_REFUND_SCHEDULED",
+    [UndoStage.REFUND_BOOKING]: "BUYER_REFUND_BOOKING",
+  },
+  seller: { [UndoStage.REFUND_BOOKING]: "SELLER_REFUND_BOOKING" },
+  staff: { [UndoStage.REFUND_BOOKING]: "STAFF_REFUND_BOOKING" },
+};
+
+const givesNothing = (u: ViewUndo) =>
+  u.kind === UndoKind.RETURN && !u.partsUnknown && u.money + u.xu === 0;
+
 const refusalText = (u: ViewUndo, language: Language) =>
   labelOf("undoRefusal", UndoRefusal[u.refusal], language);
 
@@ -132,7 +193,13 @@ export function undoSentence(
   const parts = formatParts(u.money, u.xu, language);
   const at = (name: keyof Labels["phrase"]) =>
     deadlinePhrase(name, u.deadlineAt, language);
-  return fill(labelOf(SENTENCES[reader], UndoStage[u.stage], language), {
+  const nothing = givesNothing(u)
+    ? NO_MONEY_STAGES[reader][u.stage]
+    : undefined;
+  const template = nothing
+    ? labelOf("noMoney", nothing, language)
+    : labelOf(SENTENCES[reader], UndoStage[u.stage], language);
+  return fill(template, {
     money: formatMoney(u.money, language),
     xu: formatXu(u.xu, language),
     parts,
@@ -169,7 +236,21 @@ export function undoFacts(
   const total = u.money + u.xu;
   const booking = (state: UndoBookingState, hiddenBy: UndoStage) =>
     staff && decided && u.bookingState === state && u.stage !== hiddenBy;
+  const open =
+    u.stage !== UndoStage.RETURN_REJECTED &&
+    u.stage !== UndoStage.RETURN_CLOSED;
+  const claim = u.kind === UndoKind.RETURN && open;
+  const nothing = claim && givesNothing(u);
+  const withoutGoods = claim && u.returnKind === ReturnKind.REFUND_ONLY;
+  const stock = (state: UndoStockState) => !buyer && u.stockState === state;
+  const withFee =
+    open &&
+    u.shipping > 0 &&
+    total >= u.shipping &&
+    u.stage !== UndoStage.CANCELLED_NOT_COLLECTED;
   const facts: [keyof Labels["undoFact"], boolean][] = [
+    ["SHIPPING", withFee && u.money >= u.shipping],
+    ["SHIPPING_OF_TOTAL", withFee && u.money < u.shipping],
     [
       "XU_COMING",
       buyer &&
@@ -200,13 +281,29 @@ export function undoFacts(
       "BOOKING_WAITING",
       booking(UndoBookingState.WAITING, UndoStage.REFUND_BOOKING),
     ],
+    ["NOTHING_DUE", nothing && u.asked === 0],
+    ["NOTHING_MORE", nothing && u.asked > 0 && !decided],
+    ["WITHOUT_GOODS_BUYER", withoutGoods && buyer],
+    ["WITHOUT_GOODS_SELLER", withoutGoods && reader === "seller"],
+    ["WITHOUT_GOODS_STAFF", withoutGoods && staff],
+    [
+      "GOODS_BACK_ASKED",
+      reader === "seller" && stock(UndoStockState.WAITING_SELLER),
+    ],
+    ["GOODS_BACK_AWAITED", staff && stock(UndoStockState.WAITING_SELLER)],
+    ["STOCK_OWED", stock(UndoStockState.OWED)],
+    ["STOCK_RETURNED", stock(UndoStockState.RETURNED)],
+    ["STOCK_WRITTEN_OFF", stock(UndoStockState.WRITTEN_OFF)],
   ];
+  const restocked = u.lines.reduce((sum, line) => sum + (line.restock ?? 0), 0);
   const values = {
     xu: formatXu(u.xu, language),
     asked: formatMoney(u.asked, language),
     total: formatMoney(total, language),
     amount: formatMoney(Math.abs(u.sellerNet), language),
     refusal: refusalText(u, language),
+    shipping: formatMoney(u.shipping, language),
+    units: String(restocked),
   };
   return facts
     .filter(([, shown]) => shown)

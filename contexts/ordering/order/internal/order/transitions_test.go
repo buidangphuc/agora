@@ -68,7 +68,7 @@ func TestUpdateOrderStatus_EveryPairForTheSeller(t *testing.T) {
 	for _, from := range allStatuses {
 		for _, to := range allStatuses {
 			orders := fake.NewInMemoryOrderRepository()
-			if _, err := orders.CreateOrder(ctx, sendable(store.Order{ID: "o", BuyerID: "b", SellerID: "s", Status: from})); err != nil {
+			if _, err := orders.CreateOrder(ctx, sendable(store.Order{Items: oneLine(1), ID: "o", BuyerID: "b", SellerID: "s", Status: from})); err != nil {
 				t.Fatal(err)
 			}
 			svc := newSvc(t, orders, nil, nil, nil, nil, nil)
@@ -130,7 +130,7 @@ func TestTransitionsCompletedActors(t *testing.T) {
 func TestUpdateOrderStatus_BuyerCannotComplete(t *testing.T) {
 	ctx := context.Background()
 	orders := fake.NewInMemoryOrderRepository()
-	if _, err := orders.CreateOrder(ctx, store.Order{ID: "o", BuyerID: "b", SellerID: "s", Status: store.OrderStatusShipped}); err != nil {
+	if _, err := orders.CreateOrder(ctx, store.Order{Items: oneLine(1), ID: "o", BuyerID: "b", SellerID: "s", Status: store.OrderStatusShipped}); err != nil {
 		t.Fatal(err)
 	}
 	svc := newSvc(t, orders, nil, nil, nil, nil, nil)
@@ -157,7 +157,7 @@ func TestUpdateOrderStatusOnlyHandsOver(t *testing.T) {
 					continue
 				}
 				orders := fake.NewInMemoryOrderRepository()
-				if _, err := orders.CreateOrder(ctx, sendable(store.Order{ID: "o", BuyerID: "b", SellerID: "s", Status: from, TrackingNumber: "CC0000000018"})); err != nil {
+				if _, err := orders.CreateOrder(ctx, sendable(store.Order{Items: oneLine(1), ID: "o", BuyerID: "b", SellerID: "s", Status: from, TrackingNumber: "CC0000000018"})); err != nil {
 					t.Fatal(err)
 				}
 				if from == store.OrderStatusShipped {

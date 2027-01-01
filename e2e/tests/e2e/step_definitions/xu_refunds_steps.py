@@ -10,24 +10,15 @@ from tests.e2e.support import xu_support as xu
 START_XU = 30000
 
 
-def _refund(oic, shop: str, name: str, amount: int | None) -> None:  # noqa: F811
+@when(parsers.parse('the shop "{shop}" refunds a return of 1 unit for "{name}"'))
+def when_return_unit(oic, shop: str, name: str) -> None:  # noqa: F811
     buyer, seller, order_id = oic.actors[name], oic.actors[shop], oic.orders[shop]
     if s.order_status(oic, buyer, order_id) == s.PAID:
         body = {"id": order_id, "status": s.SHIPPED}
         s.ok(s.post(oic, seller, s.ORDER, "UpdateOrderStatus", body))
-    asked = s.ok(rma.request_return(oic, buyer, order_id, amount))["returnRequest"]
+    asked = s.ok(rma.request_units(oic, buyer, order_id, 1))["returnRequest"]
     rma.approve(oic, seller, asked["id"])
     s.ok(rma.decide_return(oic, seller, asked["id"], rma.REFUND_NOW))
-
-
-@when(parsers.parse('the shop "{shop}" refunds a return of {amount:d} for "{name}"'))
-def when_return(oic, shop: str, amount: int, name: str) -> None:  # noqa: F811
-    _refund(oic, shop, name, amount)
-
-
-@when(parsers.parse('the shop "{shop}" refunds a return of the rest for "{name}"'))
-def when_return_rest(oic, shop: str, name: str) -> None:  # noqa: F811
-    _refund(oic, shop, name, None)
 
 
 @then(

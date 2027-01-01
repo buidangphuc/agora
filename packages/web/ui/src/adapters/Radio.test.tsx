@@ -86,4 +86,16 @@ describe("RadioGroup", () => {
       expect(r).toHaveAttribute("aria-disabled", "true");
     }
   });
+
+  it("sets the test id of an option on its input", () => {
+    render(
+      <RadioGroup
+        legend="g"
+        options={[{ value: "a", label: "A", testId: "kind-a" }]}
+      />,
+    );
+    expect(screen.getByTestId("kind-a")).toBe(
+      screen.getByRole("radio", { name: "A" }),
+    );
+  });
 });

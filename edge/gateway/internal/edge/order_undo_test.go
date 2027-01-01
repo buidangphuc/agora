@@ -20,8 +20,10 @@ import (
 
 type undoOrder struct {
 	orderv1.OrderServiceClient
-	spy *upstreamSpy
-	err error
+	spy   *upstreamSpy
+	err   error
+	calls int
+	asked string
 }
 
 func (s *undoOrder) ListOrderUndos(ctx context.Context, in *orderv1.ListOrderUndosRequest, _ ...grpc.CallOption) (*orderv1.ListOrderUndosResponse, error) {
@@ -106,6 +108,50 @@ func TestTheReadsOfUndosReachOrderWithTheCaller(t *testing.T) {
 			if _, err := call(caller); connect.CodeOf(err) != connect.CodePermissionDenied {
 				t.Errorf("%s %s refused = %v", who, name, err)
 			}
+		}
+	}
+}
+
+func (s *undoOrder) RecordGoodsBack(ctx context.Context, in *orderv1.RecordGoodsBackRequest, _ ...grpc.CallOption) (*orderv1.RecordGoodsBackResponse, error) {
+	s.spy.record(ctx)
+	s.calls++
+	s.asked = in.GetReturnId()
+	return &orderv1.RecordGoodsBackResponse{}, s.err
+}
+
+func TestGoodsBackReachesOrderOnce(t *testing.T) {
+	key, verifier := jwksVerifier(t)
+	up := &undoOrder{spy: &upstreamSpy{}}
+	e := edge.NewEdge(verifier, []string{"order.read"}, time.Second, 2, 1000, 1000)
+	mux := http.NewServeMux()
+	p, h := orderv1connect.NewOrderServiceHandler(edge.NewOrderForwarder(up, e), connect.WithInterceptors(e.Interceptors(slog.New(slog.DiscardHandler))...))
+	mux.Handle(p, h)
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	c := orderv1connect.NewOrderServiceClient(srv.Client(), srv.URL)
+	fixture := &cockpitFixture{key: key}
+
+	for _, call := range []struct {
+		who, bearer string
+		answers     error
+		want        connect.Code
+	}{
+		{"visitor", "", status.Error(codes.PermissionDenied, "no"), connect.CodePermissionDenied},
+		{"buyer", "Bearer " + fixture.token(t, "buyer"), status.Error(codes.PermissionDenied, "no"), connect.CodePermissionDenied},
+		{"seller", "Bearer " + fixture.token(t, "seller"), status.Error(codes.Unavailable, "down"), connect.CodeUnavailable},
+	} {
+		up.spy, up.err, up.calls, up.asked = &upstreamSpy{}, call.answers, 0, ""
+		req := connect.NewRequest(&orderv1.RecordGoodsBackRequest{ReturnId: "r-1"})
+		req.Header().Set("Authorization", call.bearer)
+		_, err := c.RecordGoodsBack(context.Background(), req)
+		if connect.CodeOf(err) != call.want {
+			t.Errorf("%s = %v, want %v", call.who, err, call.want)
+		}
+		if up.calls != 1 || up.asked != "r-1" {
+			t.Errorf("%s: order got %d calls for %q, want 1 for r-1", call.who, up.calls, up.asked)
+		}
+		if forwarded := up.spy.md.Get("x-principal-id"); call.bearer != "" && len(forwarded) == 0 {
+			t.Errorf("%s: no principal at order: %v", call.who, up.spy.md)
 		}
 	}
 }

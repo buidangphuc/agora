@@ -41,7 +41,8 @@ func (s *OrderService) UndoRows(ctx context.Context, in store.UndoInput) ([]Undo
 		if claim.Undo != nil {
 			claimed[claim.Undo.ID] = true
 		} else if claim.Status == store.ReturnStatusPending || claim.Status == store.ReturnStatusApproved {
-			d, err := store.PlanDecision(in, store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_SELLER, Return: claim})
+			award := store.FullAward(in, *claim, orderv1.UndoActor_UNDO_ACTOR_SELLER)
+			d, err := store.PlanDecision(in, store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_SELLER, Return: claim, Award: &award})
 			switch {
 			case errors.Is(err, store.ErrUndoImpossible):
 				s.logger.ErrorContext(ctx, "the refund of a return cannot be calculated", "return_id", claim.ID, "error", err)

@@ -82,6 +82,28 @@ describe("order actions", () => {
     expect(closeCashClaim).not.toHaveBeenCalled();
   });
 
+  it("calls an answered claim a request", async () => {
+    vi.mocked(decideReturn).mockResolvedValue({ status: "ok" });
+    expect(await decideReturnAction("r-1", "approve")).toEqual({
+      ok: true,
+      data: { message: "Đã duyệt yêu cầu." },
+    });
+    expect(
+      await decideReturnAction("r-1", "reject", ReturnRejectReason.OTHER),
+    ).toEqual({ ok: true, data: { message: "Đã từ chối yêu cầu." } });
+    vi.mocked(decideReturn).mockResolvedValue({ status: "not_found" });
+    expect(await decideReturnAction("r-1", "approve")).toEqual({
+      ok: false,
+      error: "Không tìm thấy đơn hoặc yêu cầu này.",
+    });
+    vi.mocked(decideReturn).mockResolvedValue({ status: "refused" });
+    expect(await decideReturnAction("r-1", "approve")).toEqual({
+      ok: false,
+      error:
+        "Trạng thái hiện tại không cho phép thao tác này. Hãy tải lại trang.",
+    });
+  });
+
   it("rejects with a reason and never without one", async () => {
     vi.mocked(decideReturn).mockResolvedValue({ status: "ok" });
     expect((await decideReturnAction("r-1", "reject")).ok).toBe(false);

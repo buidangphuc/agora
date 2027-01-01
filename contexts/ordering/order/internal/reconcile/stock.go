@@ -21,13 +21,14 @@ const (
 	RuleCancelledOrderStock = "cancelled_order_stock"
 	RuleLiveOrderStock      = "live_order_stock"
 	RuleUndeliveredOrder    = "undelivered_order"
+	RuleReturnedStock       = "returned_stock"
 
 	batch       = 200
 	callTimeout = 10 * time.Second
 )
 
 // Rules are the rules of Stock.
-var Rules = []string{RuleCancelledOrderStock, RuleLiveOrderStock, RuleUndeliveredOrder}
+var Rules = []string{RuleCancelledOrderStock, RuleLiveOrderStock, RuleReturnedStock, RuleUndeliveredOrder}
 
 type Reservations interface {
 	OrderReservationsUpdated(ctx context.Context, from, to time.Time, after store.OrderReservation, limit int) ([]store.OrderReservation, error)
@@ -111,19 +112,25 @@ func compareStock(ctx context.Context, listing Listing, rows []store.OrderReserv
 	}
 	var found []job.Difference
 	for _, r := range rows {
-		if rule, ok := brokenRule(r, theirs[r.ID]); ok {
+		s := theirs[r.ID]
+		if rule, ok := brokenRule(r, s); ok {
 			ours := fmt.Sprintf("order %s, %d unit(s)", statusName(r.OrderStatus), r.Quantity)
 			if r.Status == store.ReservationStatusWrittenOff {
 				ours += ", written off"
 			}
-			found = append(found, job.Difference{
-				Subject: job.Subject{Rule: rule, ID: r.OrderID + "/" + r.ID},
-				Ours:    ours,
-				Theirs:  reservationText(theirs[r.ID]),
-			})
+			found = append(found, difference(rule, r, ours, reservationText(s)))
+		}
+		if back := s.GetReturnedQuantity(); r.OrderStatus != store.OrderStatusCancelled && (back < r.Returned || back > r.Returned+r.Owed) {
+			found = append(found, difference(RuleReturnedStock, r,
+				fmt.Sprintf("%d unit(s) returned, %d owed", r.Returned, r.Owed),
+				fmt.Sprintf("%s, %d came back", reservationText(s), back)))
 		}
 	}
 	return found, nil
+}
+
+func difference(rule string, r store.OrderReservation, ours, theirs string) job.Difference {
+	return job.Difference{Subject: job.Subject{Rule: rule, ID: r.OrderID + "/" + r.ID}, Ours: ours, Theirs: theirs}
 }
 
 func brokenRule(r store.OrderReservation, s *listingv1.ReservationState) (string, bool) {

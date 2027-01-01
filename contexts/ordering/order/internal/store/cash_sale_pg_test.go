@@ -59,20 +59,21 @@ func TestACompletionAndAReturnCountTheGoodsOnce(t *testing.T) {
 	var before, after int
 	for round := range cashSaleRounds {
 		var o store.Order
-		var amount int64
 		vouchers := round%3 == 2
 		switch round % 3 {
 		case 0:
 			o = r.deliveredCash()
-			amount = 82396
 		case 1:
 			o = r.deliveredCash()
-			amount = o.GoodsPaid + o.ShippingPaid
 		default:
 			o = r.deliveredCash(vouchersPaidGoods)
-			amount = o.ShippingPaid
 		}
-		ret := r.pendingReturn(o, amount)
+		var ret store.OrderReturn
+		if round%3 == 0 {
+			ret = r.pendingReturn(o, 82396)
+		} else {
+			ret = r.pendingAll(o)
+		}
 		if _, err := r.returns.TransitionReturn(t.Context(), ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved, bySeller); err != nil {
 			t.Fatal(err)
 		}
@@ -137,9 +138,9 @@ func TestACashCompletionReadsTheClosedGoodsFromTheUndos(t *testing.T) {
 	r := newCashSaleRig(t)
 	for name, closes := range map[string]bool{"kept": false, "closed": true} {
 		o := r.deliveredCash(vouchersPaidGoods)
-		goodwill, shipping := o.ShippingPaid, o.ShippingPaid
+		goodwill := o.ShippingPaid
 		if closes {
-			ret := r.pendingReturn(o, shipping)
+			ret := r.pendingAll(o)
 			if _, err := r.returns.TransitionReturn(t.Context(), ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved, bySeller); err != nil {
 				t.Fatal(err)
 			}

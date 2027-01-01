@@ -68,7 +68,7 @@ enum NotificationCode {
   NOTIFICATION_CODE_ORDER_SHIPPED_BUYER = 4;
   // order_id, deadline? (end of the return window).
   NOTIFICATION_CODE_ORDER_COMPLETED_BUYER = 7;
-  // order_id, amount (money and xu), deadline? (answer by).
+  // order_id, amount (money and xu), units?, deadline? (answer by).
   NOTIFICATION_CODE_RETURN_REQUESTED_SELLER = 9;
   // listing_id, amount, previous_amount.
   NOTIFICATION_CODE_LISTING_PRICE_DROPPED_SUBSCRIBER = 14;
@@ -110,17 +110,17 @@ enum NotificationCode {
   NOTIFICATION_CODE_ORDER_CANCELLED_SELLER = 102;
   // order_id, amount? (money), xu?, deadline?.
   NOTIFICATION_CODE_REFUND_SCHEDULED_BUYER = 103;
-  // order_id, amount (money and xu), deadline?.
+  // order_id, amount? (money and xu), deadline?.
   NOTIFICATION_CODE_REFUND_SCHEDULED_SELLER = 104;
   // order_id, reject_reason, deadline? (dispute by).
   NOTIFICATION_CODE_RETURN_REJECTED_BUYER = 105;
   // order_id, amount? (money), xu?.
   NOTIFICATION_CODE_REFUND_DECIDED_BUYER = 106;
-  // order_id, amount (money and xu), undo_kind, return_reason.
+  // order_id, amount? (money and xu), undo_kind, return_reason, units?.
   NOTIFICATION_CODE_REFUND_DECIDED_SELLER = 107;
   // order_id, amount (cash), xu?, deadline? (dispute from).
   NOTIFICATION_CODE_SELLER_OWES_CASH_BUYER = 108;
-  // order_id, amount (cash).
+  // order_id, amount (cash), units?.
   NOTIFICATION_CODE_SELLER_OWES_CASH_SELLER = 109;
   // order_id, amount (cash), deadline? (object by).
   NOTIFICATION_CODE_SELLER_SAYS_PAID_BUYER = 110;
@@ -140,6 +140,12 @@ enum NotificationCode {
   NOTIFICATION_CODE_REFUND_PAID_BY_HAND_BUYER = 117;
   // order_id, cancel_reason, xu?.
   NOTIFICATION_CODE_ORDER_CANCELLED_BEFORE_PAYMENT_BUYER = 118;
+  // A claim for money without goods.
+  // order_id, amount (money and xu), undo_kind, return_reason, deadline? (answer by).
+  NOTIFICATION_CODE_REFUND_REQUESTED_SELLER = 120;
+  // A claim is accepted and gives neither money nor xu.
+  // order_id.
+  NOTIFICATION_CODE_REFUND_NOTHING_DUE_BUYER = 121;
   // The notices of the money of a seller and of money that fits no order.
   // amount.
   NOTIFICATION_CODE_PAYOUT_APPROVED_SELLER = 150;
@@ -197,6 +203,7 @@ message NotificationParams {
   optional platform.order.v1.ReturnReason return_reason = 19;
   optional platform.order.v1.ReturnRejectReason reject_reason = 20;
   optional platform.payment.v1.PaymentMethod payment_method = 21;
+  optional int32 units = 22; // the returned units
   optional platform.payment.v1.PayoutFailure payout_failure = 30;
   optional platform.payment.v1.PayoutRejectReason payout_reject_reason = 31;
   optional platform.payment.v1.SellerDebtCause debt_cause = 32;

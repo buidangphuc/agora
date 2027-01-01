@@ -144,7 +144,7 @@ func TestBundleLinesDefaultToPlain(t *testing.T) {
 	pool := pgPool(t)
 	insertPlainOrder(t, pool, "o1")
 	mustExec(t, pool, `INSERT INTO cart_items (id, user_id, listing_id, unit_price, title, seller_id) VALUES ('c1', 'u1', 'l1', 500, 't', 's1')`)
-	mustExec(t, pool, `INSERT INTO order_items (id, order_id, listing_id, title, quantity, unit_price) VALUES ('i1', 'o1', 'l1', 't', 1, 500)`)
+	mustExec(t, pool, `INSERT INTO order_items (id, order_id, listing_id, title, quantity, unit_price, position, goods_value) VALUES ('i1', 'o1', 'l1', 't', 1, 500, 1, 500)`)
 	for _, table := range []string{"cart_items", "order_items"} {
 		if n := countRows(t, pool, `SELECT count(*) FROM `+table+` WHERE bundle_id = '' AND bundle_discount = 0`); n != 1 {
 			t.Errorf("plain rows in %s = %d, want 1", table, n)

@@ -142,3 +142,10 @@ groups:
         annotations:
           summary: "{{ $labels.exported_job }} owes the xu of {{ $value }} {{ $labels.kind }}(s) for more than an hour"
           runbook: docs/runbooks/alerts.md
+      - alert: StockReturnOwed
+        expr: max by (exported_job) (marketplace_order_stock_owed) > 0
+        for: 5m
+        labels: { severity: warning, service: "{{ $labels.exported_job }}" }
+        annotations:
+          summary: "{{ $labels.exported_job }} has not put the units of {{ $value }} return(s) back into the stock for more than an hour"
+          runbook: docs/runbooks/alerts.md

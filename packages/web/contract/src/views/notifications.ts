@@ -57,6 +57,7 @@ export interface ViewNoticeParams {
   debtCause?: string;
   adjustmentReason?: string;
   unmatchedReason?: string;
+  units?: number;
 }
 
 export interface ViewNotice {
@@ -103,6 +104,7 @@ function mapParams(p: NotificationParams): ViewNoticeParams {
     debtCause: named(SellerDebtCause, p.debtCause),
     adjustmentReason: named(AdjustmentReason, p.adjustmentReason),
     unmatchedReason: named(UnmatchedMoneyReason, p.unmatchedReason),
+    units: p.units,
   };
   return Object.fromEntries(
     Object.entries(values).filter(([, value]) => value !== undefined),
@@ -149,6 +151,10 @@ function valuesOf(
   const adjustmentReason = format(params.adjustmentReason, (value) =>
     labelOf("adjustmentReason", value, language),
   );
+  const ofUnits = (name: keyof Labels["phrase"]) =>
+    params.units
+      ? phrase(name, language, { units: number.format(params.units) })
+      : "";
   return {
     orderId,
     adjustmentReason,
@@ -229,7 +235,22 @@ function valuesOf(
     notCharged: phrase("CHARGE_NOT_TAKEN", language),
     maybeCharged: phrase("CHARGE_MAYBE_PAID", language),
     brand: SHIPPING_BRAND[language],
+    ofUnits: ofUnits("OF_UNITS"),
+    goodsBack: ofUnits("GOODS_BACK"),
   };
+}
+
+function noMoneyNotice(
+  code: string,
+  { amount, xu }: ViewNoticeParams,
+): keyof Labels["noMoney"] | undefined {
+  if (positive(amount) || positive(xu)) return undefined;
+  if (code === "RETURN_REQUESTED_SELLER") {
+    return amount === undefined ? undefined : code;
+  }
+  return code === "REFUND_SCHEDULED_SELLER" || code === "REFUND_DECIDED_SELLER"
+    ? code
+    : undefined;
 }
 
 export function noticeText(
@@ -246,7 +267,12 @@ export function noticeText(
 
   const values = valuesOf(code, params, language);
   const write = (set: "notificationTitle" | "notificationBody") => {
-    const { text, missing } = fill(labelOf(set, code, language), values);
+    const nothing =
+      set === "notificationBody" ? noMoneyNotice(code, params) : undefined;
+    const template = nothing
+      ? labelOf("noMoney", nothing, language)
+      : labelOf(set, code, language);
+    const { text, missing } = fill(template, values);
     return missing ? labelOf(set, undefined, language) : text;
   };
 

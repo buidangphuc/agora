@@ -29,7 +29,7 @@ class SellerOrderReturnsPage(BasePage):
         return self.row(return_id).get_by_test_id("undo-badge")
 
     def action(self, return_id: str, name: str) -> Locator:
-        """`approve`, `reject`, `refund` or `cash-paid` button of one return."""
+        """`approve`, `reject`, `refund`, `cash-paid` or `goods-back` button of one return."""
         return self.row(return_id).get_by_test_id(f"undo-action-{name}")
 
     @property
@@ -61,6 +61,17 @@ class SellerOrderReturnsPage(BasePage):
         self.wait_until_interactive(confirm)
         confirm.click()
         confirm.wait_for(state="detached")
+
+    def record_goods_back(self, return_id: str, title: str, units: int) -> None:
+        self.click_action(return_id, "goods-back")
+        more = self.page.get_by_role("button", name=f"Tăng số lượng {title}")
+        more.wait_for(state="visible")
+        self.wait_until_interactive(more)
+        for _ in range(units):
+            more.click()
+        submit = self.page.get_by_test_id("goods-back-submit")
+        submit.click()
+        submit.wait_for(state="detached")
 
     def confirm_refund(self) -> None:
         self.refund_confirm.wait_for(state="visible")

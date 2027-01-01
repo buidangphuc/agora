@@ -25,7 +25,7 @@ const FILTERS: [DisputeFilter, string][] = (
 ).map((status) => [status, labelOf("disputeStatus", status)]);
 
 const CONFIRM =
-  "Xác nhận phán quyết người mua thắng? Yêu cầu trả hàng đang chờ hoặc bị từ chối sẽ được duyệt. Đơn đã thanh toán trực tuyến sẽ được hoàn tiền; với đơn COD, hệ thống không hoàn tiền.";
+  "Xác nhận phán quyết người mua thắng? Yêu cầu trả hàng đang chờ hoặc bị từ chối sẽ được duyệt. Đơn đã thanh toán trực tuyến sẽ được hoàn tiền; với đơn COD, hệ thống không hoàn tiền. Nếu đơn còn yêu cầu khác đang chờ và giữ hết tiền hàng, hãy xử lý yêu cầu đó trước.";
 
 const LABEL: Record<DisputeAction, string> = {
   investigate: "Bắt đầu điều tra",

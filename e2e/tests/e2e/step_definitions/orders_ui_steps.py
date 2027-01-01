@@ -110,7 +110,7 @@ def submit_return_with_reason(world: World, reason: str) -> None:
 @then("the return form shows the reason error and stays open")
 def return_form_shows_reason_error(world: World) -> None:
     detail = _detail(world)
-    expect(world.page.get_by_text("Vui lòng chọn lý do trả hàng.")).to_be_visible(
+    expect(world.page.get_by_text("Vui lòng chọn lý do.", exact=True)).to_be_visible(
         timeout=timeouts.DEFAULT
     )
     expect(detail.rma_dialog).to_be_visible()

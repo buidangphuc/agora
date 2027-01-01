@@ -32,15 +32,14 @@ EXPECTED_AMOUNT = re.compile(r"(\S+) \(dự kiến\)")
 LAST_DAY = re.compile(r"khiếu nại trước (.+?)\.")
 
 
-def _delivered(prm, b: str, methods: tuple[str, ...]) -> list[str]:
-    p.seller_with_listing(prm, 500_000, "L")
+def _delivered(prm, b: str, methods: tuple[str, ...], qty: int = 1) -> list[str]:
     seller, buyer = prm.actors["seller"], p.buyer(prm, b)
     orders = []
     for method in methods:
         if method == r.o.COD:
-            order_id = ol.place(prm, buyer, "L", 1, method)
+            order_id = ol.place(prm, buyer, "L", qty, method)
         else:
-            order_id, _ = p.place_and_pay(prm, buyer, "L")
+            order_id, _ = p.place_and_pay(prm, buyer, "L", qty)
         ol.ship(prm, order_id, seller)
         orders.append(order_id)
     parcel_support.deliver(*[(order_id, buyer.token) for order_id in orders])
@@ -74,13 +73,15 @@ def _wait_badge(world: World, card: Locator, text: str) -> None:
     parsers.parse('"{b}" has two delivered orders of one listing, one paid online and one in cash')
 )
 def two_delivered(prm, b):
-    prm.data["online"], prm.data["cash"] = _delivered(prm, b, (r.o.ONLINE, r.o.COD))
+    seller = r.o.register(prm, "seller", "seller")
+    r.o.create_listing(prm, "L", seller, 200, price=100_000)
+    prm.data["online"], prm.data["cash"] = _delivered(prm, b, (r.o.ONLINE, r.o.COD), 5)
 
 
-@when(parsers.parse('"{b}" asks to return {amount:d} of each'))
-def asks_for_both(prm, b, amount):
+@when(parsers.parse('"{b}" asks to return 1 unit of each'))
+def asks_for_both(prm, b):
     for kind in ("online", "cash"):
-        ret = r.new_return(prm, prm.actors[b], prm.data[kind], amount)
+        ret = r.ok(r.request_units(prm, prm.actors[b], prm.data[kind], 1))["returnRequest"]
         prm.data["returns"][kind] = ret["id"]
 
 
@@ -122,6 +123,7 @@ def both_ended(world: World, prm):
 
 @given(parsers.parse('"{b}" has asked to return a part of a delivered order'))
 def asked_for_a_part(prm, b):
+    p.seller_with_listing(prm, 500_000, "L")
     (prm.orders["order"],) = _delivered(prm, b, (r.o.ONLINE,))
     ret = r.new_return(prm, prm.actors[b], prm.orders["order"], 100_000)
     prm.data["returns"]["R1"] = ret["id"]
@@ -148,7 +150,7 @@ def follows_the_notice(world: World, prm, b):
     notice = (
         world.page.get_by_test_id("notification-item")
         .filter(has_text=f"#{order_id[:8]}")
-        .filter(has_text="Yêu cầu trả hàng bị từ chối")
+        .filter(has_text="Yêu cầu của bạn bị từ chối")
         .filter(visible=True)
     )
     expect(notice).to_have_count(1, timeout=timeouts.NAVIGATION)

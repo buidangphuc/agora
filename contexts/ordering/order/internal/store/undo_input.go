@@ -40,8 +40,71 @@ func readUndoInput(ctx context.Context, q rowQuerier, o Order) (UndoInput, error
 	}); err != nil {
 		return UndoInput{}, fmt.Errorf("read the undos of order %q: %w", o.ID, err)
 	}
+	if in.Order.Items, err = loadOrderItems(ctx, q, o.ID); err != nil {
+		return UndoInput{}, fmt.Errorf("read the items of order %q: %w", o.ID, err)
+	}
+	claimLines, err := readClaimLines(ctx, q, `r.order_id = $1`, o.ID)
+	if err != nil {
+		return UndoInput{}, fmt.Errorf("read the return lines of order %q: %w", o.ID, err)
+	}
+	undoLines, err := readUndoLines(ctx, q, `u.order_id = $1`, o.ID)
+	if err != nil {
+		return UndoInput{}, fmt.Errorf("read the undo lines of order %q: %w", o.ID, err)
+	}
+	in.addLines(claimLines, undoLines)
 	in.attach()
 	return in, nil
+}
+
+func readClaimLines(ctx context.Context, q rowQuerier, where string, arg any) (map[string][]ClaimLine, error) {
+	rows, err := q.Query(ctx, `SELECT l.return_id, l.order_item_id, l.quantity FROM order_return_lines l JOIN order_returns r ON r.id = l.return_id WHERE `+where, arg)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string][]ClaimLine{}
+	var id string
+	var line ClaimLine
+	_, err = pgx.ForEachRow(rows, []any{&id, &line.ItemID, &line.Quantity}, func() error {
+		out[id] = append(out[id], line)
+		return nil
+	})
+	return out, err
+}
+
+func readUndoLines(ctx context.Context, q rowQuerier, where string, arg any) (map[string][]UndoLine, error) {
+	rows, err := q.Query(ctx, `SELECT l.undo_id, l.order_item_id, l.quantity, l.goods_value, l.counts_as_undone, l.restock_quantity
+		FROM order_undo_lines l JOIN order_undos u ON u.id = l.undo_id WHERE `+where, arg)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string][]UndoLine{}
+	for rows.Next() {
+		var id string
+		var line UndoLine
+		if err := rows.Scan(&id, &line.ItemID, &line.Quantity, &line.GoodsValue, &line.CountsAsUndone, &line.Restock); err != nil {
+			return nil, err
+		}
+		out[id] = append(out[id], line)
+	}
+	return out, rows.Err()
+}
+
+func (in *UndoInput) addLines(claims map[string][]ClaimLine, undos map[string][]UndoLine) {
+	at := make(map[string]int, len(in.Order.Items))
+	for i, item := range in.Order.Items {
+		at[item.ID] = i
+	}
+	for i := range in.Claims {
+		lines := claims[in.Claims[i].ID]
+		slices.SortFunc(lines, func(a, b ClaimLine) int { return at[a.ItemID] - at[b.ItemID] })
+		in.Claims[i].Lines = lines
+	}
+	for i := range in.Undos {
+		lines := undos[in.Undos[i].ID]
+		slices.SortFunc(lines, func(a, b UndoLine) int { return at[a.ItemID] - at[b.ItemID] })
+		in.Undos[i].Lines = lines
+	}
 }
 
 func (in *UndoInput) attach() {
@@ -63,60 +126,97 @@ func (in UndoInput) Claim(id string) *OrderReturn {
 	return nil
 }
 
-func (in UndoInput) reserved(except string, largest []ReturnStatus) (goods, shipping int64) {
-	var maxGoods, maxShipping int64
+func (in UndoInput) reserved(except string, ask []int64, largestRejected bool) (goods, shipping int64) {
+	undone, open := in.undone(), in.openUnits(except)
+	for i, item := range in.Order.Items {
+		from := undone[i]
+		if ask != nil {
+			from += ask[i]
+		}
+		goods += worthOfUnits(item, from, open[i])
+	}
+	var largest int64
 	for _, r := range in.Claims {
 		if r.ID == except {
 			continue
 		}
-		if slices.Contains(openClaimStatuses, r.Status) {
-			goods, shipping = goods+r.GoodsAmount, shipping+r.ShippingAmount
+		if isOpenClaim(r) {
+			shipping += r.ShippingAmount
+			if r.Kind != orderv1.ReturnKind_RETURN_KIND_GOODS {
+				goods += r.GoodsAmount
+			}
 		}
-		if slices.Contains(largest, r.Status) {
-			maxGoods, maxShipping = max(maxGoods, r.GoodsAmount), max(maxShipping, r.ShippingAmount)
+		if largestRejected && r.Status == ReturnStatusRejected {
+			largest = max(largest, FullAward(in, r, orderv1.UndoActor_UNDO_ACTOR_DISPUTE).Goods)
 		}
 	}
-	return max(goods, maxGoods), max(shipping, maxShipping)
+	return max(goods, largest), shipping
+}
+
+func (in UndoInput) awardUnits(award *ClaimAward) []int64 {
+	if award == nil {
+		return nil
+	}
+	lines := make([]ClaimLine, len(award.Lines))
+	for i, line := range award.Lines {
+		lines[i] = ClaimLine{ItemID: line.ItemID, Quantity: line.Quantity}
+	}
+	return in.unitsOf(lines)
+}
+
+func (in UndoInput) held(ask UndoAsk) (goods, shipping int64) {
+	switch {
+	case ask.Goodwill != nil:
+		return in.reserved("", nil, in.Order.PaidAt == nil)
+	case ask.Return != nil:
+		return in.reserved(ask.Return.ID, in.awardUnits(ask.Award), false)
+	}
+	return 0, 0
+}
+
+func (in UndoInput) bound(ask UndoAsk) (goods, shipping int64) {
+	if ask.Goodwill == nil && ask.Return != nil &&
+		slices.ContainsFunc(in.Claims, func(r OrderReturn) bool { return r.ID == ask.Return.ID && isOpenClaim(r) }) {
+		return 0, 0
+	}
+	return in.held(ask)
 }
 
 func (in UndoInput) before(ask UndoAsk) Before {
 	var before Before
-	switch {
-	case ask.Goodwill != nil:
-		before.ReservedGoods, before.ReservedShipping = in.reserved("", goodwillReserves(in.Order))
-	case ask.Return != nil:
-		before.ReservedGoods, before.ReservedShipping = in.reserved(ask.Return.ID, nil)
-	}
+	before.ReservedGoods, before.ReservedShipping = in.bound(ask)
 	before.GoodsClosed = slices.ContainsFunc(in.Undos, func(u Undo) bool { return u.AllGoodsUndone })
+	before.Units, before.NotCounted = in.undoneUnits()
 	return before
 }
 
+func (in UndoInput) undoneUnits() (units, notCounted []int64) {
+	for _, u := range in.Undos {
+		for _, line := range u.Lines {
+			i, ok := in.Order.lineOf(line.ItemID)
+			if !ok {
+				continue
+			}
+			if units == nil {
+				units, notCounted = make([]int64, len(in.Order.Items)), make([]int64, len(in.Order.Items))
+			}
+			units[i] += int64(line.Quantity)
+			if !line.CountsAsUndone {
+				notCounted[i] += int64(line.Quantity)
+			}
+		}
+	}
+	return units, notCounted
+}
+
 func (in UndoInput) Left(ask UndoAsk) (goods, shipping int64) {
-	before := in.before(ask)
+	heldGoods, heldShipping := in.bound(ask)
 	o := in.Order
-	return max(0, o.GoodsPaid-o.UndoneGoods-before.ReservedGoods), max(0, o.ShippingPaid-o.UndoneShipping-before.ReservedShipping)
+	return max(0, o.GoodsPaid-o.UndoneGoods-heldGoods), max(0, o.ShippingPaid-o.UndoneShipping-heldShipping)
 }
 
 func PlanDecision(in UndoInput, ask UndoAsk) (DecidedUndo, error) {
 	return PlanUndo(in.Order, ask, in.before(ask))
-}
-
-func PlanClaim(in UndoInput, amount int64, now time.Time) (OrderReturn, error) {
-	o := in.Order
-	if err := checkReturnable(o.Status, o.ReturnWindowEndsAt, o.ReturnsClosedAt, o.DeliveredAt, now); err != nil {
-		return OrderReturn{}, err
-	}
-	reservedGoods, reservedShipping := in.reserved("", nil)
-	goodsLeft := o.GoodsPaid - o.UndoneGoods
-	amount, err := ReturnRemainder(amount, goodsLeft+o.ShippingPaid-o.UndoneShipping, reservedGoods+reservedShipping)
-	if err != nil {
-		return OrderReturn{}, err
-	}
-	ret := OrderReturn{
-		OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID, Status: ReturnStatusPending, RefundAmount: amount,
-	}
-	ret.GoodsAmount, ret.ShippingAmount = SplitClaim(amount, goodsLeft-reservedGoods)
-	return ret, nil
 }
 
 func PlanGoodwill(in UndoInput, actor orderv1.UndoActor, g Goodwill, now time.Time) (DecidedUndo, *OrderReturn, error) {

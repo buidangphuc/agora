@@ -145,6 +145,14 @@ The unit may be sold twice. Compare the stock of the listing with what the shop 
 4. A parcel that really is still on its way.
 5. Then the way out for staff, see `ParcelEventRefused` in `docs/runbooks/alerts.md`. The item closes when the order moves on.
 
+### `returned_stock`: the units that came back differ
+`subject_id` is `<order>/<reservation>`. `ours` names the units of the returns that `order` reads as returned and as owed, `theirs` the units that `listing` took back. `listing` may have from the returned ones to the returned and owed ones together: an owed unit whose answer was lost is already back.
+
+- `listing` has fewer than `order` reads as returned: the shop misses stock. Compare with what the shop has on the shelf and tell the seller, who raises the stock. No tool sends the units again.
+- `listing` has more: the units may be sold twice. A bug; keep the item, tell the seller to compare the stock.
+- Units that stay owed are not an item. They raise `StockReturnOwed`, see `docs/runbooks/alerts.md`.
+- The nightly run does not see a mark that turns from OWED to RETURNED 3 days or more after the last change of the order. Check that order by hand, see `StockReturnOwed` in `docs/runbooks/alerts.md`.
+
 ## `ReconciliationNotRunning`
 
 Read the log of the service for `reconcile:`. The usual reason is that the other service does not answer: the run then changes nothing and is tried every 5 minutes.

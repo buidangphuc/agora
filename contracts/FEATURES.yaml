@@ -16369,3 +16369,123 @@ features:
       unit:
         - "contracts/admin-units/units_test.go::TestDataWithoutAKnownRegionIsRefused"
     notes: "shipping-from-shop: no user journey; verified by the named tests."
+
+  - id: undo-contract.return-lines-the-event-names-the-returned-lines
+    title: "Return lines contract: The event names the returned lines"
+    persona: guest
+    priority: P2
+    summary: "Return lines contract: The event names the returned lines (change return-lines-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test reads the fields 41 and 42 of `UndoDecided` and `UndoLineFact`"
+      - "Then they have the names, numbers and types of the design of change `return-lines-contract`, the field 40 is still `cash_sale_at`, and the only strings of a line are ids"
+    tags: [undo-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/return_lines_contract_test.go::TestTheEventsNameTheReturnedLines"
+    notes: "return-lines-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-contract.return-lines-a-claim-names-its-lines-in-every-status
+    title: "Return lines contract: A claim names its lines in every status"
+    persona: guest
+    priority: P2
+    summary: "Return lines contract: A claim names its lines in every status (change return-lines-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test reads the field 40 of `ReturnChanged` and `ReturnLineFact`"
+      - "Then they have the names, numbers and types of the design, and a line does not carry an amount or a title"
+    tags: [undo-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/return_lines_contract_test.go::TestTheEventsNameTheReturnedLines"
+    notes: "return-lines-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-contract.return-lines-the-quote-and-the-request-are-the-same-claim
+    title: "Return lines contract: The quote and the request are the same claim"
+    persona: guest
+    priority: P2
+    summary: "Return lines contract: The quote and the request are the same claim (change return-lines-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test compares `QuoteNewReturn` with `CreateReturnRequestRequest`"
+      - "Then kind, reason, lines and amount have the same types in both, and a field of a claim that only one of them has, other than the order, the note and the request key, is not allowed"
+    tags: [undo-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/return_lines_contract_test.go::TestTheQuoteAndTheRequestAreTheSameClaim"
+    notes: "return-lines-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-contract.return-lines-the-request-has-fixed-names-and-numbers
+    title: "Return lines contract: The request has fixed names and numbers"
+    persona: guest
+    priority: P2
+    summary: "Return lines contract: The request has fixed names and numbers (change return-lines-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test reads `CreateReturnRequestRequest`, `OrderItemUnits`, `QuoteNewReturn`, `QuoteLine` and the fields 10 to 12 of `QuoteUndoResponse`"
+      - "Then each field has the name, number and type of the design, and no earlier field is changed or missing"
+    tags: [undo-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/return_lines_contract_test.go::TestAClaimNamesItsGoods"
+    notes: "return-lines-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-contract.return-lines-a-pair-that-is-not-in-the-table-is-refused-by-the-check
+    title: "Return lines contract: A pair that is not in the table is refused by the check"
+    persona: guest
+    priority: P2
+    summary: "Return lines contract: A pair that is not in the table is refused by the check (change return-lines-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the test reads `return-asks.json` and looks for GOODS with NOT_RECEIVED, REFUND_ONLY with CHANGED_MIND, a pair with an unknown name and a pair that stands twice"
+      - "Then the file has the ten pairs of the design, and each of the four is not there"
+    tags: [undo-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/return_lines_contract_test.go::TestTheAsksAreThoseOfTheDesign"
+    notes: "return-lines-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-contract.return-lines-the-stock-has-fixed-names-and-numbers
+    title: "Return lines contract: The stock has fixed names and numbers"
+    persona: guest
+    priority: P2
+    summary: "Return lines contract: The stock has fixed names and numbers (change return-lines-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test reads `UndoStockState`, the value 11 of `UndoAction`, `RecordGoodsBack`, `ReturnStock`, their messages, `UndoLine`, the fields 40 to 43 of `OrderUndo` and the field 4 of `ReservationState`"
+      - "Then each has the name, number and type of the design"
+    tags: [undo-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/return_lines_contract_test.go::TestTheStockOfAReturnHasFixedNames"
+        - "contracts/platform/listing/v1/return_stock_contract_test.go::TestReturnStockHasFixedNames"
+    notes: "return-lines-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-contract.return-lines-no-number-of-another-branch-is-taken
+    title: "Return lines contract: No number of another branch is taken"
+    persona: guest
+    priority: P2
+    summary: "Return lines contract: No number of another branch is taken (change return-lines-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When `buf breaking` compares the contract with `main`, and the descriptor test reads `UndoStage`, `UndoQueue`, the fields from 43 on of `UndoDecided` and `ReturnChanged`, and the field 44 of `OrderUndo`"
+      - "Then nothing earlier is changed or missing, the stages 17 to 19 do not exist, and none of these fields is taken"
+    tags: [undo-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/return_lines_contract_test.go::TestTheNumbersOfTheNextStepsStayFree"
+    notes: "return-lines-contract: VERIFIED BY the tests above; no e2e scenario yet."

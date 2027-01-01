@@ -180,7 +180,7 @@ func TestOrderAndReturnRefusalsCarryAReason(t *testing.T) {
 	h := newHandler(t, newSvc(t, repo, nil, returns, nil, nil, nil), nil, nil)
 	buyer, seller := incomingPrincipalCtx("buyer_1", "buyer"), incomingPrincipalCtx("seller_1", "seller")
 	askReturn := func(orderID string, amount int64) error {
-		_, err := h.CreateReturnRequest(buyer, &orderv1.CreateReturnRequestRequest{OrderId: orderID, Reason: "broken", RefundAmount: amount})
+		_, err := h.CreateReturnRequest(buyer, claimAmount(orderID, "broken", amount))
 		return err
 	}
 	moveReturn := func(id string, to orderv1.ReturnStatus) error {
@@ -205,7 +205,7 @@ func TestOrderAndReturnRefusalsCarryAReason(t *testing.T) {
 		{"confirm receipt", confirmErr, codes.FailedPrecondition, "order is not shipped", "ORDER_STATUS_NOT_ALLOWED"},
 		{"return window", askReturn("late", 100), codes.FailedPrecondition, "return window closed", "RETURN_WINDOW_CLOSED"},
 		{"return status", askReturn("cancelled", 100), codes.FailedPrecondition, "order cannot be returned in its current status", "ORDER_NOT_RETURNABLE"},
-		{"nothing left", askReturn("returned", 0), codes.FailedPrecondition, "order has no returnable amount left", "NOTHING_TO_RETURN"},
+		{"nothing left", askReturn("returned", 1), codes.FailedPrecondition, "order has no returnable amount left", "NOTHING_TO_RETURN"},
 		{"refund too high", askReturn("shipped", 5000), codes.InvalidArgument, "invalid refund amount", "REFUND_AMOUNT_INVALID"},
 		{"return transition", moveReturn("ret_done", orderv1.ReturnStatus_RETURN_STATUS_APPROVED), codes.FailedPrecondition, "invalid return status transition", "RETURN_STATUS_NOT_ALLOWED"},
 	} {

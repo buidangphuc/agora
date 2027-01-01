@@ -4,7 +4,7 @@ Feature: One refund reads the same for both parties, online and in cash
 
   Scenario: Undo feedback: One refund reads the same online and in cash
     Given "b1" has two delivered orders of one listing, one paid online and one in cash
-    When "b1" asks to return 100000 of each
+    When "b1" asks to return 1 unit of each
     And the seller approves both returns
     Then the buyer and the seller read both returns as approved with the same amounts
     When the seller refunds both, pays the cash and "b1" confirms it

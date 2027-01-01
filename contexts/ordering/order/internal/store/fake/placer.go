@@ -51,7 +51,9 @@ func (p *InMemoryOrderPlacer) PlaceOrders(_ context.Context, sagaID string, plac
 	out := make([]store.Order, 0, len(placed))
 	for _, po := range placed {
 		o := po.Order
-		store.PrepareOrder(&o, now, po.PaymentDeadline, p.orders.shipByAfter)
+		if err := store.PrepareOrder(&o, now, po.PaymentDeadline, p.orders.shipByAfter); err != nil {
+			return nil, err
+		}
 		for _, id := range po.ReservationIDs {
 			res := st.reservations[id]
 			res.Status = store.ReservationStatusCommitted

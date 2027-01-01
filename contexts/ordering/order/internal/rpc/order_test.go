@@ -295,11 +295,7 @@ func TestOrderHandler_RMA(t *testing.T) {
 	sellerCtx := incomingPrincipalCtx("seller_1", "seller")
 
 	// 1. Create Return Request
-	createResp, err := h.CreateReturnRequest(buyerCtx, &orderv1.CreateReturnRequestRequest{
-		OrderId:      "ord_comp",
-		Reason:       "Hàng nhận được không đúng mẫu",
-		RefundAmount: 300000,
-	})
+	createResp, err := h.CreateReturnRequest(buyerCtx, claimAmount("ord_comp", "Hàng nhận được không đúng mẫu", 300000))
 	if err != nil {
 		t.Fatalf("CreateReturnRequest failed: %v", err)
 	}
@@ -361,7 +357,7 @@ var parcelCode = regexp.MustCompile(`^CC[0-9]{10}$`)
 
 func TestTheBuyerReadsTheParcelCode(t *testing.T) {
 	orderRepo := fake.NewInMemoryOrderRepository()
-	if _, err := orderRepo.CreateOrder(context.Background(), store.Order{ID: "ord_ship", BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 250000, Status: store.OrderStatusPaid, ShopID: "shop_1", ShipFromProvince: 1, ShippingAddress: store.Address{Province: 2}}); err != nil {
+	if _, err := orderRepo.CreateOrder(context.Background(), store.Order{Items: oneLine(250000), ID: "ord_ship", BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 250000, Status: store.OrderStatusPaid, ShopID: "shop_1", ShipFromProvince: 1, ShippingAddress: store.Address{Province: 2}}); err != nil {
 		t.Fatal(err)
 	}
 	svc := newSvc(t, orderRepo, nil, nil, nil, nil, nil)

@@ -288,25 +288,27 @@ kept. The component SHALL be server-compatible (no `"use client"`) and be wrappe
 ### Requirement: Returns are requested in a Modal with validation and feedback
 
 The returns tab SHALL show the list of `undo-screens`, or an `Empty` ("Chưa có yêu cầu trả hàng hay hoàn tiền") when the list was read and is empty.
-The return request form SHALL open in a `Modal` from the button "Yêu cầu trả hàng", with `FormItem` fields: reason (`Select`,
-required) and refund amount (`Input` number, greater than 0 and at most what the quote leaves, default all of it).
-Submitting SHALL call `createReturnRequestAction` with the reason as text and as `ReturnReason` and, while pending, show `isLoading` on the submit
+The return request form SHALL open in a `Modal` from the button "Yêu cầu trả hàng", with these fields: whether goods come back
+(`RadioGroup`, where a return is off while the quote says that it is blocked), the reason (`Select`, required, only the reasons that fit the kind), and a note (required for OTHER). With goods it SHALL list each line of the order with
+its product, its variant and a quantity from 0 to what the quote leaves; without goods it SHALL have a refund amount (`Input` number, greater than 0
+and at most what the quote leaves).
+While a field is missing or wrong, submitting SHALL show an error at each such field, move the focus to the first and call nothing; with a complete form the button SHALL be disabled until its quote is shown, except the unchanged content of a lost answer, which goes with its key. Submitting SHALL call `createReturnRequestAction` with the kind, the reason as `ReturnReason`, the units or the amount, the note and the request key and, while pending, show `isLoading` on the submit
 button, disable the fields and prevent dismissing the Modal. Success SHALL close the Modal, show a success
 toast and refresh the section from revalidated data; failure SHALL keep the Modal open and show an error toast.
 The buyer's section SHALL NOT offer any refund control: refunding is an act of the seller. The testids `return-section`, `return-reason`,
-`return-amount` and `return-submit` SHALL be kept; the stage has `undo-badge` and `undo-sentence`.
+`return-amount` and `return-submit` SHALL be kept, and the list SHALL have `return-lines`; the stage has `undo-badge` and `undo-sentence`.
 
 #### Scenario: Submitting a valid return
 
-- **WHEN** a buyer opens "Yêu cầu trả hàng", chooses a reason, keeps the default amount and submits
+- **WHEN** a buyer opens "Yêu cầu trả hàng", chooses a reason and one unit, waits for the quote and submits
 - **THEN** the submit button shows a pending state, then the Modal closes, a success toast shows, and the
   section shows the return with the badge "Chờ người bán trả lời"
 - **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestModal.test.tsx` `sends a valid return and closes`
 
 #### Scenario: Validation blocks an invalid form
 
-- **WHEN** a buyer submits with no reason, or with an amount greater than what the quote leaves
-- **THEN** the corresponding `FormItem` shows an inline error, no action is called, and the Modal stays open
+- **WHEN** a buyer submits without a reason, without a unit, with OTHER without a note, without an amount, and with an amount greater than what the quote leaves
+- **THEN** each missing or wrong field has its error, the first has the focus, no action is called, and the Modal stays open
 - **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestModal.test.tsx` `blocks an invalid form with inline errors and calls no action`
 
 #### Scenario: A failed submission keeps the Modal open
@@ -326,6 +328,12 @@ The buyer's section SHALL NOT offer any refund control: refunding is an act of t
 - **WHEN** a buyer opens a PENDING order
 - **THEN** the "Yêu cầu trả hàng" button is not shown
 - **VERIFIED BY**: `apps/buyer/src/features/order/OrderDetailView.test.tsx` `offers Mua lại and Hủy đơn but not a return on a pending order`
+
+#### Scenario: Return lines: Every line can be reached and told apart
+
+- **WHEN** an order of 20 lines with two variants of one product, a bundle line and a line of which nothing is left is opened at 375 px and used by keyboard alone
+- **THEN** each picker is named by its product and variant, the line without units has none, the bundle line is marked, the button is reached, and axe finds nothing
+- **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestModal.test.tsx` `every line can be reached and told apart`
 
 ### Requirement: Other users' and missing orders render Result pages, not data
 

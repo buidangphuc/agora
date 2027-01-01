@@ -29,6 +29,7 @@ import {
 } from "../generated/platform/notification/v1/notification_pb";
 import {
   OrderStatus,
+  ReturnKind,
   ReturnReason,
   ReturnRejectReason,
   ReturnStatus,
@@ -131,6 +132,18 @@ const UNDO_FACTS: Record<keyof Labels["undoFact"], true> = {
   PARTS_UNKNOWN: true,
   BOOKING_REFUSED: true,
   BOOKING_WAITING: true,
+  SHIPPING: true,
+  SHIPPING_OF_TOTAL: true,
+  NOTHING_DUE: true,
+  NOTHING_MORE: true,
+  WITHOUT_GOODS_BUYER: true,
+  WITHOUT_GOODS_SELLER: true,
+  WITHOUT_GOODS_STAFF: true,
+  GOODS_BACK_ASKED: true,
+  GOODS_BACK_AWAITED: true,
+  STOCK_OWED: true,
+  STOCK_RETURNED: true,
+  STOCK_WRITTEN_OFF: true,
 };
 
 const PHRASES: Record<keyof Labels["phrase"], true> = {
@@ -157,6 +170,57 @@ const PHRASES: Record<keyof Labels["phrase"], true> = {
   ORDER_REFUND: true,
   OF_ORDER: true,
   CORRECTION_NOTE: true,
+  UNITS: true,
+  OF_UNITS: true,
+  GOODS_BACK: true,
+};
+
+const RETURN_KIND_CHOICES: Record<keyof Labels["returnKindChoice"], true> = {
+  GOODS: true,
+  REFUND_ONLY: true,
+};
+
+const RETURN_KIND_NOTES: Record<keyof Labels["returnKindNote"], true> = {
+  REFUND_ONLY: true,
+  REFUND_ONLY_BLOCKED: true,
+  GOODS_BLOCKED: true,
+};
+
+const RETURN_REASON_CHOICES: Record<keyof Labels["returnReasonChoice"], true> =
+  {
+    CHANGED_MIND: true,
+    DEFECTIVE: true,
+    WRONG_ITEM: true,
+    NOT_RECEIVED: true,
+    DAMAGED: true,
+    OTHER: true,
+  };
+
+const QUOTE_LINES: Record<keyof Labels["quoteLine"], true> = {
+  PARTS: true,
+  SHIPPING: true,
+  NO_SHIPPING: true,
+  CASH: true,
+  LESS: true,
+  NOTHING: true,
+};
+
+const RETURN_AMOUNTS: Record<keyof Labels["returnAmount"], true> = {
+  MAX: true,
+  EMPTY: true,
+  INVALID: true,
+  ABOVE: true,
+  NOTHING_LEFT: true,
+};
+
+const NO_MONEY: Record<keyof Labels["noMoney"], true> = {
+  RETURN_REQUESTED_SELLER: true,
+  REFUND_SCHEDULED_SELLER: true,
+  REFUND_DECIDED_SELLER: true,
+  BUYER_REFUND_SCHEDULED: true,
+  BUYER_REFUND_BOOKING: true,
+  SELLER_REFUND_BOOKING: true,
+  STAFF_REFUND_BOOKING: true,
 };
 
 const PLAN_BENEFITS: Record<keyof Labels["planBenefit"], true> = {
@@ -183,7 +247,13 @@ type UnionSet =
   | "undoFact"
   | "phrase"
   | "planBenefit"
-  | "erasedText";
+  | "erasedText"
+  | "returnKindChoice"
+  | "returnKindNote"
+  | "returnReasonChoice"
+  | "quoteLine"
+  | "returnAmount"
+  | "noMoney";
 
 const ENUMS: Record<Exclude<LabelSet, UnionSet>, EnumType> = {
   kycDocumentType: proto3.getEnumType(KycDocumentType),
@@ -228,6 +298,7 @@ const ENUMS: Record<Exclude<LabelSet, UnionSet>, EnumType> = {
   undoStageStaff: proto3.getEnumType(UndoStage),
   undoKind: proto3.getEnumType(UndoKind),
   returnReason: proto3.getEnumType(ReturnReason),
+  returnKind: proto3.getEnumType(ReturnKind),
   returnRejectReason: proto3.getEnumType(ReturnRejectReason),
   undoRefusal: proto3.getEnumType(UndoRefusal),
   undoQueue: proto3.getEnumType(UndoQueue),
@@ -272,6 +343,12 @@ const SETS: Record<LabelSet, string[]> = {
   phrase: Object.keys(PHRASES),
   planBenefit: Object.keys(PLAN_BENEFITS),
   erasedText: Object.keys(ERASED_TEXTS),
+  returnKindChoice: Object.keys(RETURN_KIND_CHOICES),
+  returnKindNote: Object.keys(RETURN_KIND_NOTES),
+  returnReasonChoice: Object.keys(RETURN_REASON_CHOICES),
+  quoteLine: Object.keys(QUOTE_LINES),
+  returnAmount: Object.keys(RETURN_AMOUNTS),
+  noMoney: Object.keys(NO_MONEY),
 };
 
 const TABLES: Record<Language, typeof vi> = { vi, en };
@@ -355,6 +432,8 @@ describe("notice texts", () => {
     "maybeCharged",
     "ofOrder",
     "correctionNote",
+    "ofUnits",
+    "goodsBack",
   ];
   const placeholders = (text: string) =>
     [...text.matchAll(/\{([^{}]*)\}/g)].map((m) => m[1]).sort();
@@ -406,6 +485,7 @@ describe.each(Object.entries(SETS) as [LabelSet, string[]][])(
           notificationTitle: [
             "ORDER_CANCELLED_ALREADY_REFUNDED_BUYER",
             "ORDER_CANCELLED_BEFORE_PAYMENT_BUYER",
+            "REFUND_NOTHING_DUE_BUYER",
           ],
         };
         const compared = texts.filter((_, i) => !same[set]?.includes(named[i]));
@@ -419,7 +499,8 @@ describe.each(Object.entries(SETS) as [LabelSet, string[]][])(
         expect(unknown).toBe(labelOf(set, undefined, language));
         expect(unknown).toBe(labelOf(set, "99", language));
         expect(unknown).not.toBe("");
-        if (set !== "kycRejectAdvice") expect(texts).not.toContain(unknown);
+        if (set !== "kycRejectAdvice" && set !== "returnKind")
+          expect(texts).not.toContain(unknown);
       });
     });
 

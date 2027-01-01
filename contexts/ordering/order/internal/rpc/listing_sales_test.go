@@ -128,7 +128,7 @@ func TestListingSales_UnchangedAfterOrderRPCsWithArbitraryInput(t *testing.T) {
 	buyer := incomingPrincipalCtxFrom(ctx, "buyer_1")
 	_, _ = h.GetOrder(buyer, withUnknownSoldCount(&orderv1.GetOrderRequest{Id: paid.ID}))
 	_, _ = h.ListBuyerOrders(buyer, withUnknownSoldCount(&orderv1.ListBuyerOrdersRequest{}))
-	_, _ = h.CreateReturnRequest(buyer, withUnknownSoldCount(&orderv1.CreateReturnRequestRequest{OrderId: paid.ID, Reason: "x", RefundAmount: 1}))
+	_, _ = h.CreateReturnRequest(buyer, withUnknownSoldCount(claimAmount(paid.ID, "x", 1)))
 	_, _ = h.CancelOrder(buyer, withUnknownSoldCount(&orderv1.CancelOrderRequest{Id: pending.ID, Reason: "changed mind"}))
 	_, _ = h.CancelOrder(buyer, withUnknownSoldCount(&orderv1.CancelOrderRequest{Id: "does-not-exist"}))
 	_, _ = h.UpdateOrderStatus(buyer, withUnknownSoldCount(&orderv1.UpdateOrderStatusRequest{Id: pending.ID}))

@@ -187,3 +187,38 @@ func TestAnOrderThatHangsOnTheRoadIsFound(t *testing.T) {
 		t.Errorf("rules = %v, want the undelivered one, which the gauge is read by", reconcile.Rules)
 	}
 }
+
+func (r *stockRig) came(order, state string, units int) {
+	r.t.Helper()
+	r.exec(`INSERT INTO order_items (id, order_id, listing_id, title, quantity, unit_price, position, goods_value, reservation_id)
+		VALUES ('item-' || $1, $1, 'L', 't', 2, 1, 1, 2, 'res-' || $1)`, order)
+	r.exec(`INSERT INTO order_returns (id, order_id, buyer_id, seller_id, reason, refund_amount, goods_amount, kind)
+		VALUES ($1, $1, 'b', 's', 'r', 0, 0, 'refund_only')`, order)
+	r.exec(`INSERT INTO order_undos (id, order_id, seq, kind, return_id, actor, channel, before_value, value, goods_value, shipping_value,
+			money, xu, platform_voucher, all_goods_undone, money_state, money_state_at, decided_at, stock_state)
+		VALUES ('return:' || $1, $1, 1, 'return', $1, 'seller', 'provider', 0, 0, 0, 0, 0, 0, 0, false, 'nothing_to_send', now(), now(), $2)`, order, state)
+	r.exec(`INSERT INTO order_undo_lines (undo_id, order_item_id, quantity, goods_value, counts_as_undone, restock_quantity)
+		VALUES ('return:' || $1, 'item-' || $1, $2, 1, true, $2)`, order, units)
+}
+
+func TestUnitsThatCameBackAreCompared(t *testing.T) {
+	r := newStockRig(t)
+	for order, c := range map[string]struct {
+		state string
+		back  int32
+	}{
+		"none": {"returned", 0},
+		"one":  {"returned", 1},
+		"two":  {"returned", 2},
+		"owed": {"owed", 1},
+	} {
+		r.order(order, store.OrderStatusCompleted, r.now, committed, 2)
+		r.came(order, c.state, 1)
+		r.listing.states["res-"+order].ReturnedQuantity = c.back
+	}
+	want := []job.Subject{subject("returned_stock", "none"), subject("returned_stock", "two")}
+	r.want(nil, want...)
+	if !slices.Contains(reconcile.Rules, "returned_stock") {
+		t.Errorf("rules = %v, want returned_stock, which the gauge is read by", reconcile.Rules)
+	}
+}

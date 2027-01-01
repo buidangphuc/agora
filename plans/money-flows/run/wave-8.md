@@ -46,7 +46,9 @@ Not run, and why: e2e runs on `dev` after the merge. Task 5.3 of `seller-money-e
 
 ## Open
 
-For the second of M6, M7 and M8 to merge:
+M6 merged first, so this branch took it in on 2027-01-02: 15 files in conflict, both sides kept, no change of code in `payment`. A reader worked the cases of M6 through the nightly comparison and found nothing wrong.
+
+For M7, which merges last:
 
 - `payout-states` 3.6: `TestAPendingPayoutMustCoverTheCashDebt` at APPROVED with `can_approve`, `money` in the constructors of the new tests, `money_short` after a ruling.
 - `wallet-corrections` 4.4 and 4.5: the requirement "The money of an order is compared undo by undo" keeps the rows of both sides, `cash_debt` included; the number of `TestOneUndoStaysWithinItsStatements`; the list of writers in `store/debt_writers_test.go`.

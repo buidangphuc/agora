@@ -54,6 +54,7 @@ export interface RadioOption {
   label: React.ReactNode;
   description?: React.ReactNode;
   disabled?: boolean;
+  testId?: string;
 }
 
 export interface RadioGroupProps
@@ -114,6 +115,7 @@ export function RadioGroup({
             value={o.value}
             label={o.label}
             description={o.description}
+            data-testid={o.testId}
             disabled={disabled || o.disabled}
             {...(value !== undefined
               ? { checked: value === o.value }

@@ -10,11 +10,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { OrderUndo } from "@fe-platform/contract/platform/order/v1/order_pb";
 import {
+  ReturnKind,
+  ReturnReason,
   ReturnRejectReason,
   UndoAction,
   UndoKind,
   UndoQueue,
   UndoStage,
+  UndoStockState,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { type ViewUndo, mapUndo } from "@fe-platform/contract/views/undos";
@@ -27,6 +30,7 @@ import {
 } from "@/features/orders/actions";
 import type { UndoWorkRow } from "@/lib/gateway/undos";
 
+import { UndoControls } from "./UndoControls";
 import { UndoWorkView } from "./UndoWorkView";
 import { quoteUndoAction, retryUndoBookingAction } from "./actions";
 
@@ -245,7 +249,7 @@ describe("UndoWorkView", () => {
   it("a claim without an amount can still be rejected", async () => {
     vi.mocked(decideReturnAction).mockResolvedValue({
       ok: true,
-      data: { message: "Đã từ chối trả hàng." },
+      data: { message: "Đã từ chối yêu cầu." },
     });
     const user = userEvent.setup();
     const { container } = render(
@@ -366,6 +370,52 @@ describe("UndoWorkView", () => {
     }
   });
 
+  it.each([
+    [false, 0, "Voucher đã trả hết tiền hàng nên không có tiền hoàn lại."],
+    [true, 0, "Voucher đã trả hết tiền hàng nên không có tiền hoàn lại."],
+    [
+      false,
+      50000,
+      "Giá trị của đơn đã nằm trong khoản hoàn khác nên yêu cầu này không có thêm tiền.",
+    ],
+    [
+      true,
+      50000,
+      "Giá trị của đơn đã nằm trong khoản hoàn khác nên yêu cầu này không có thêm tiền.",
+    ],
+  ])(
+    "says that a claim worth nothing gives no money: cash %s, asked %s",
+    async (cash, asked, sentence) => {
+      vi.mocked(quoteUndoAction).mockResolvedValue({
+        status: "ok",
+        quote: { asked, money: 0, xu: 0, cash } as never,
+      });
+      render(view({ items: [item({ actions: [UndoAction.REFUND_NOW] })] }));
+      await userEvent
+        .setup()
+        .click(screen.getByTestId("undo-action-refund-now"));
+      const dialog = screen.getByRole("dialog");
+      await waitFor(() => expect(dialog).toHaveTextContent(sentence));
+      expect(dialog).not.toHaveTextContent("0đ");
+      expect(dialog).not.toHaveTextContent("Ví của người bán");
+      expect(dialog).not.toHaveTextContent("tiền mặt");
+    },
+  );
+
+  it("names only the xu when a cash order gives no money", async () => {
+    vi.mocked(quoteUndoAction).mockResolvedValue({
+      status: "ok",
+      quote: { asked: 5000, money: 0, xu: 5000, cash: true } as never,
+    });
+    render(view({ items: [item({ actions: [UndoAction.REFUND_NOW] })] }));
+    await userEvent.setup().click(screen.getByTestId("undo-action-refund-now"));
+    const dialog = screen.getByRole("dialog");
+    await waitFor(() =>
+      expect(dialog).toHaveTextContent("Người mua nhận lại 5.000 xu."),
+    );
+    expect(dialog).not.toHaveTextContent("tiền mặt");
+  });
+
   it("colours a stage as the order page does", () => {
     for (const stage of [
       UndoStage.RETURN_WAITING_SELLER,
@@ -414,5 +464,206 @@ describe("UndoWorkView", () => {
         name: "Bị từ chối ghi sổ (3, lâu nhất 3 ngày)",
       }),
     ).toBeInTheDocument();
+  });
+
+  const line = (
+    title: string,
+    variantName: string,
+    quantity: number,
+    goodsValue = 0,
+  ) => ({
+    orderItemId: `${title}-${variantName}`,
+    title,
+    variantName,
+    quantity,
+    goodsValue,
+    restock: null,
+  });
+
+  const claim = (over: Partial<ViewUndo> = {}): Partial<ViewUndo> => ({
+    key: "r-1",
+    undoId: "",
+    stage: UndoStage.RETURN_WAITING_SELLER,
+    returnKind: ReturnKind.GOODS,
+    returnReason: ReturnReason.DEFECTIVE,
+    money: 429000,
+    shipping: 32000,
+    estimated: true,
+    actions: [UndoAction.APPROVE, UndoAction.REJECT],
+    ...over,
+  });
+
+  const FEE = "Trong đó có 32.000đ phí vận chuyển.";
+  const WITHOUT_GOODS =
+    "Không gồm phí vận chuyển. Phí này chỉ được hoàn bằng hoàn tiền thiện chí. Người mua không thể gửi thêm yêu cầu trả hàng cho đơn này.";
+
+  const cellOf = (orderId: string, column: string) => {
+    const heads = screen.getAllByRole("columnheader").map((h) => h.textContent);
+    const row = screen.getByRole("row", { name: new RegExp(orderId) });
+    return within(row).getAllByRole("cell")[
+      heads.indexOf(column)
+    ] as HTMLElement;
+  };
+
+  it("shows what comes back", async () => {
+    const { container } = render(
+      view({
+        items: [
+          item(
+            claim({
+              orderId: "o-open",
+              lines: [line("Áo thun", "Đỏ", 2), line("Quần", "", 1)],
+            }),
+          ),
+          item({
+            key: "u-2",
+            undoId: "u-2",
+            orderId: "o-done",
+            returnKind: ReturnKind.GOODS,
+            lines: [line("Mũ", "Xanh", 1, 82396)],
+          }),
+          item(
+            claim({
+              key: "r-3",
+              orderId: "o-money",
+              returnKind: ReturnKind.REFUND_ONLY,
+              shipping: 0,
+            }),
+          ),
+          item({
+            key: "u-4",
+            undoId: "u-4",
+            orderId: "o-will",
+            kind: UndoKind.GOODWILL,
+          }),
+          item(
+            claim({
+              key: "r-5",
+              orderId: "o-count",
+              lines: [line("", "", 2)],
+            }),
+          ),
+        ],
+      }),
+    );
+    const open = cellOf("o-open", "Yêu cầu");
+    expect(open).toHaveTextContent("Trả hàng");
+    expect(open).toHaveTextContent("Áo thun (Đỏ) × 2");
+    expect(open).toHaveTextContent("Quần × 1");
+    expect(open).not.toHaveTextContent("đ");
+    expect(cellOf("o-done", "Yêu cầu")).toHaveTextContent(
+      "Mũ (Xanh) × 1: 82.396đ",
+    );
+    expect(cellOf("o-money", "Yêu cầu").textContent).toBe(
+      "Hoàn tiền, không trả hàng",
+    );
+    expect(cellOf("o-will", "Yêu cầu").textContent).toBe("Hoàn tiền thiện chí");
+    expect(cellOf("o-count", "Yêu cầu")).toHaveTextContent("2 sản phẩm");
+    expect(await violations(container)).toEqual([]);
+  });
+
+  it("names the claim and the fee at every width", () => {
+    render(
+      view({
+        items: [
+          item(
+            claim({ lines: [line("Mũ", "", 1)], returnNote: "Rách một bên" }),
+          ),
+        ],
+      }),
+    );
+    expect(cellOf("o-1", "Lý do").textContent).toBe(
+      "sản phẩm bị lỗiRách một bên",
+    );
+    expect(cellOf("o-1", "Lý do").className).not.toContain("hidden");
+    expect(
+      screen.getByRole("columnheader", { name: "Lý do" }).className,
+    ).not.toContain("hidden");
+    const cell = cellOf("o-1", "Yêu cầu");
+    expect(cell).toHaveTextContent("Mũ × 1");
+    expect(cell.className).not.toContain("hidden");
+    expect(
+      screen.getByRole("columnheader", { name: "Yêu cầu" }).className,
+    ).not.toContain("hidden");
+    expect(cellOf("o-1", "Hoàn")).toHaveTextContent("429.000đ");
+    expect(cellOf("o-1", "Hoàn")).toHaveTextContent(FEE);
+    expect(screen.getAllByText(FEE)).toHaveLength(1);
+    expect(buttons("o-1")).toEqual(["Duyệt", "Từ chối"]);
+  });
+
+  it("keeps the fee against the total with the amount", () => {
+    const fee = "Trong tổng tiền hoàn 82.396đ có 32.000đ phí vận chuyển.";
+    render(
+      view({
+        items: [item(claim({ orderId: "o-1", money: 20000, xu: 62396 }))],
+      }),
+    );
+    expect(cellOf("o-1", "Hoàn")).toHaveTextContent(fee);
+    expect(screen.getAllByText(fee)).toHaveLength(1);
+  });
+
+  it("says what a claim without goods excludes", () => {
+    render(
+      view({
+        items: [
+          item(claim({ returnKind: ReturnKind.REFUND_ONLY, shipping: 0 })),
+        ],
+      }),
+    );
+    expect(cellOf("o-1", "Hoàn")).toHaveTextContent(WITHOUT_GOODS);
+    expect(screen.getAllByText(WITHOUT_GOODS)).toHaveLength(1);
+  });
+
+  it("calls a claim without goods a request", async () => {
+    const REFUSED = "Trạng thái hiện tại không cho phép thao tác này.";
+    vi.mocked(decideReturnAction).mockResolvedValue({
+      ok: false,
+      error: REFUSED,
+    });
+    const user = userEvent.setup();
+    render(
+      view({
+        items: [
+          item(claim({ returnKind: ReturnKind.REFUND_ONLY, shipping: 0 })),
+        ],
+      }),
+    );
+    for (const [testId, text, confirm] of [
+      [
+        "undo-action-approve",
+        "Người mua được hoàn theo yêu cầu này.",
+        "Xác nhận duyệt",
+      ],
+      [
+        "undo-action-reject",
+        "Yêu cầu bị từ chối. Người mua được biết lý do.",
+        "Xác nhận từ chối",
+      ],
+    ] as const) {
+      await user.click(screen.getByTestId(testId));
+      const dialog = screen.getByRole("dialog");
+      expect(dialog).toHaveTextContent(text);
+      expect(dialog.textContent?.replace(text, "")).not.toMatch(/trả hàng/i);
+      if (testId === "undo-action-reject") {
+        await user.selectOptions(
+          within(dialog).getByLabelText(/Lý do từ chối/),
+          String(ReturnRejectReason.OTHER),
+        );
+      }
+      const button = within(dialog).getByRole("button", { name: confirm });
+      await waitFor(() => expect(button).toBeEnabled());
+      await user.click(button);
+      await waitFor(() => expect(dialog).toHaveTextContent(REFUSED));
+      expect(dialog.textContent?.replace(text, "")).not.toMatch(/trả hàng/i);
+      await user.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    }
+  });
+
+  it("draws no button for an action that staff do not have", () => {
+    render(
+      <UndoControls undo={undo()} actions={[UndoAction.RECORD_GOODS_BACK]} />,
+    );
+    expect(screen.queryAllByRole("button")).toEqual([]);
   });
 });

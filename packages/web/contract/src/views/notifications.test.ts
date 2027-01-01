@@ -87,8 +87,8 @@ const MONEY_CASES: MoneyCase[] = [
   ["ORDER_COMPLETED_BUYER", { ...ORDER, deadline: DEADLINE }, ["deadline"]],
   [
     "RETURN_REQUESTED_SELLER",
-    { ...ORDER, amount: "1000", deadline: DEADLINE },
-    ["deadline"],
+    { ...ORDER, amount: "1000", units: 2, deadline: DEADLINE },
+    ["units", "deadline"],
   ],
   [
     "ORDER_ENDED_BY_DELIVERY_BUYER",
@@ -138,15 +138,20 @@ const MONEY_CASES: MoneyCase[] = [
       amount: "1000",
       undoKind: "RETURN",
       returnReason: "DAMAGED",
+      units: 2,
     },
-    [],
+    ["units"],
   ],
   [
     "SELLER_OWES_CASH_BUYER",
     { ...ORDER, amount: "1000", xu: "7", deadline: DEADLINE },
     ["xu", "deadline"],
   ],
-  ["SELLER_OWES_CASH_SELLER", { ...ORDER, amount: "1000" }, []],
+  [
+    "SELLER_OWES_CASH_SELLER",
+    { ...ORDER, amount: "1000", units: 2 },
+    ["units"],
+  ],
   [
     "SELLER_SAYS_PAID_BUYER",
     { ...ORDER, amount: "1000", deadline: DEADLINE },
@@ -217,6 +222,23 @@ const MONEY_CASES: MoneyCase[] = [
   ],
   ["UNMATCHED_MONEY_BY_HAND_BUYER", { ...ORDER, amount: "1000" }, ["orderId"]],
   ["UNMATCHED_MONEY_DELAYED_BUYER", { ...ORDER, amount: "1000" }, ["orderId"]],
+  [
+    "REFUND_REQUESTED_SELLER",
+    {
+      ...ORDER,
+      amount: "1000",
+      undoKind: "RETURN",
+      returnReason: "DAMAGED",
+      deadline: DEADLINE,
+    },
+    ["deadline"],
+  ],
+  ["REFUND_NOTHING_DUE_BUYER", { ...ORDER }, []],
+];
+
+const NOTHING_WITHOUT_AMOUNT = [
+  "REFUND_SCHEDULED_SELLER",
+  "REFUND_DECIDED_SELLER",
 ];
 
 const ONE_OF_AMOUNT_AND_XU = [
@@ -270,7 +292,12 @@ describe("noticeText", () => {
       for (const [code, params, optional] of MONEY_CASES) {
         const required = (
           Object.keys(params) as (keyof ViewNoticeParams)[]
-        ).filter((key) => !optional.includes(key) && key !== "orderId");
+        ).filter(
+          (key) =>
+            !optional.includes(key) &&
+            key !== "orderId" &&
+            !(key === "amount" && NOTHING_WITHOUT_AMOUNT.includes(code)),
+        );
         for (const key of required) {
           const text = noticeText(
             notice(code, { ...params, [key]: undefined }),
@@ -285,6 +312,23 @@ describe("noticeText", () => {
           language,
         ).body,
       ).toBe(unknown);
+      for (const [code, params] of MONEY_CASES) {
+        const without = { ...params, amount: undefined, xu: undefined };
+        const zero = { ...params, amount: "0", xu: "0" };
+        if (NOTHING_WITHOUT_AMOUNT.includes(code)) {
+          expect(noticeText(notice(code, without), language), code).toEqual(
+            noticeText(notice(code, zero), language),
+          );
+        }
+        if (
+          NOTHING_WITHOUT_AMOUNT.includes(code) ||
+          code === "RETURN_REQUESTED_SELLER"
+        ) {
+          const text = noticeText(notice(code, zero), language).body;
+          expect(text, code).not.toBe(unknown);
+          expect(text, code).not.toMatch(/(^|[^\d.,])0(đ| xu)|\{|\}/);
+        }
+      }
       for (const [code, params] of MONEY_CASES.filter(([c]) =>
         ONE_OF_AMOUNT_AND_XU.includes(c),
       )) {
@@ -464,7 +508,7 @@ describe("noticeText", () => {
       amount: "1000",
     };
     expect(body("RETURN_REQUESTED_SELLER", params)).toBe(
-      `Đơn #${params.orderId.slice(0, 8)} có yêu cầu trả hàng 1.000đ. Hãy trả lời.`,
+      `Đơn #${params.orderId.slice(0, 8)} có yêu cầu trả hàng, hoàn 1.000đ. Hãy trả lời.`,
     );
   });
 
@@ -548,7 +592,7 @@ describe("noticeText", () => {
         );
         expect(
           body("RETURN_REQUESTED_SELLER", { ...params, deadline: undefined }),
-        ).toBe("Đơn #o1 có yêu cầu trả hàng 1.000đ. Hãy trả lời.");
+        ).toBe("Đơn #o1 có yêu cầu trả hàng, hoàn 1.000đ. Hãy trả lời.");
       }
     });
   });
@@ -580,6 +624,7 @@ describe("noticeText", () => {
       debtCause: 99 as SellerDebtCause,
       adjustmentReason: 99 as AdjustmentReason,
       unmatchedReason: 99 as UnmatchedMoneyReason,
+      units: 2,
     });
     const view = mapNotification(
       new Notification({
@@ -616,9 +661,83 @@ describe("noticeText", () => {
       debtCause: "UNKNOWN",
       adjustmentReason: "UNKNOWN",
       unmatchedReason: "UNKNOWN",
+      units: 2,
     });
     expect(mapNotification(new Notification({ id: "n2" })).params).toBe(
       undefined,
+    );
+  });
+
+  it("a claim without goods is not called a return", () => {
+    const claim = {
+      ...ORDER,
+      amount: "1000",
+      undoKind: "RETURN",
+      returnReason: "DAMAGED",
+    };
+    expect(noticeText(notice("REFUND_REQUESTED_SELLER", claim))).toEqual({
+      title: "Yêu cầu hoàn tiền mới",
+      body: "Đơn #o1 có yêu cầu hoàn 1.000đ và không trả hàng: sản phẩm bị hư hỏng. Hãy trả lời.",
+    });
+    expect(
+      noticeText(
+        notice("RETURN_REQUESTED_SELLER", {
+          ...ORDER,
+          amount: "1000",
+          units: 2,
+        }),
+      ),
+    ).toEqual({
+      title: "Yêu cầu trả hàng mới",
+      body: "Đơn #o1 có yêu cầu trả hàng (2 sản phẩm), hoàn 1.000đ. Hãy trả lời.",
+    });
+    for (const [code, params] of [
+      ["REFUND_SCHEDULED_BUYER", claim],
+      ["REFUND_SCHEDULED_SELLER", claim],
+      [
+        "RETURN_REJECTED_BUYER",
+        { ...ORDER, rejectReason: "SETTLED_WITH_BUYER" },
+      ],
+      ["REFUND_NOTHING_DUE_BUYER", ORDER],
+    ] as const) {
+      const text = noticeText(notice(code, params));
+      expect(`${text.title} ${text.body}`, code).not.toMatch(/trả hàng/);
+    }
+  });
+
+  it("asks the seller about the units that come back", () => {
+    const asked =
+      " Khi nhận lại 2 sản phẩm, hãy báo bao nhiêu sản phẩm bán lại được.";
+    const params = { ...ORDER, amount: "1000", units: 2 };
+    expect(body("SELLER_OWES_CASH_SELLER", params)).toContain(asked);
+    expect(
+      body("REFUND_DECIDED_SELLER", {
+        ...params,
+        amount: "0",
+        undoKind: "RETURN",
+        returnReason: "DAMAGED",
+      }),
+    ).toBe(
+      `Đơn #o1: yêu cầu được chấp nhận, không có tiền hoàn: sản phẩm bị hư hỏng.${asked}`,
+    );
+    expect(body("RETURN_REQUESTED_SELLER", { ...params, amount: "0" })).toBe(
+      "Đơn #o1 có yêu cầu trả hàng (2 sản phẩm), không có tiền hoàn. Hãy trả lời.",
+    );
+    expect(body("REFUND_SCHEDULED_SELLER", ORDER)).toBe(
+      "Đơn #o1: yêu cầu đã được duyệt thay bạn, không có tiền hoàn.",
+    );
+    expect(body("REFUND_NOTHING_DUE_BUYER", ORDER)).toBe(
+      "Đơn #o1: yêu cầu được chấp nhận. Không có thêm khoản tiền nào được hoàn.",
+    );
+  });
+
+  it("writes one returned unit in English without a plural", () => {
+    const params = { ...ORDER, amount: "1000", units: 1 };
+    const english = (code: string) =>
+      noticeText(notice(code, params), "en").body;
+    expect(english("RETURN_REQUESTED_SELLER")).toContain(" (units: 1)");
+    expect(english("SELLER_OWES_CASH_SELLER")).toContain(
+      " When the goods are back (units: 1), say how many can be sold again.",
     );
   });
 });

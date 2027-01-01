@@ -27,6 +27,12 @@ var moneyCodes = []string{
 	"ORDER_CANCELLED_ALREADY_REFUNDED_BUYER", "REFUND_PAID_BY_HAND_BUYER", "ORDER_CANCELLED_BEFORE_PAYMENT_BUYER",
 }
 
+var returnLineCodes = map[int]string{120: "REFUND_REQUESTED_SELLER", 121: "REFUND_NOTHING_DUE_BUYER"}
+
+func allMoneyCodes() []string {
+	return append(slices.Clone(moneyCodes), returnLineCodes[120], returnLineCodes[121])
+}
+
 func field(f protoreflect.FieldDescriptor) string {
 	kind := f.Kind().String()
 	switch f.Kind() {
@@ -108,11 +114,18 @@ func TestTheMoneyNoticesHaveFixedNamesAndNumbers(t *testing.T) {
 	for i := range codes.Len() {
 		number := int(codes.Get(i).Number())
 		inBlock := func(block [2]int) bool { return number >= block[0] && number <= block[1] }
-		if number != 0 && !slices.ContainsFunc(codeBlocks, inBlock) {
+		if number != 0 && !slices.ContainsFunc(codeBlocks, inBlock) && returnLineCodes[number] == "" {
 			t.Errorf("NotificationCode %d is taken by %s", number, codes.Get(i).Name())
 		}
 	}
+	for number, name := range returnLineCodes {
+		v := codes.ByNumber(protoreflect.EnumNumber(number))
+		if v == nil || string(v.Name()) != "NOTIFICATION_CODE_"+name {
+			t.Errorf("NotificationCode %d is not %s", number, name)
+		}
+	}
 	for number, want := range map[int]string{
+		22: "optional int32 units",
 		18: "optional platform.order.v1.UndoKind undo_kind",
 		19: "optional platform.order.v1.ReturnReason return_reason",
 		20: "optional platform.order.v1.ReturnRejectReason reject_reason",
@@ -131,7 +144,12 @@ func TestTheMoneyNoticesHaveFixedNamesAndNumbers(t *testing.T) {
 		}
 	}
 	comments := codeComments(t)
-	for _, name := range moneyCodes {
+	for _, name := range []string{"RETURN_REQUESTED_SELLER", "REFUND_DECIDED_SELLER", "SELLER_OWES_CASH_SELLER"} {
+		if !strings.Contains(comments[name], "units?") {
+			t.Errorf("the comment of %s does not name units as optional: %q", name, comments[name])
+		}
+	}
+	for _, name := range allMoneyCodes() {
 		if !strings.Contains(comments[name], "order_id") {
 			t.Errorf("the comment of %s does not name its parameters: %q", name, comments[name])
 		}
@@ -142,7 +160,7 @@ func TestAMoneyNoticeCarriesNoTypedText(t *testing.T) {
 	params := notificationv1.File_platform_notification_v1_notification_proto.Messages().ByName("NotificationParams").Fields()
 	comments := codeComments(t)
 	words := regexp.MustCompile(`\w+`)
-	for _, name := range append([]string{"RETURN_REQUESTED_SELLER"}, moneyCodes...) {
+	for _, name := range append([]string{"RETURN_REQUESTED_SELLER"}, allMoneyCodes()...) {
 		named := 0
 		for _, word := range words.FindAllString(comments[name], -1) {
 			f := params.ByName(protoreflect.Name(word))

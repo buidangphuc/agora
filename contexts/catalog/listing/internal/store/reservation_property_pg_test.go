@@ -6,6 +6,8 @@ import (
 	"flag"
 	"fmt"
 	"maps"
+	"slices"
+	"sync"
 	"testing"
 	"time"
 
@@ -394,4 +396,107 @@ func TestPG_SweepReleasesEveryExpiredReservationWhenAListingOfTheBatchIsGone(t *
 	if err := pool.QueryRow(ctx, `SELECT count(*) FROM reservations WHERE status <> 'released'`).Scan(&active); err != nil || active != 0 {
 		t.Fatalf("unreleased reservations = %d err=%v, want 0", active, err)
 	}
+}
+
+func TestReturnsKeepTheUnits_Postgres(t *testing.T) {
+	limitRapid(t, 60, 30)
+	repo, pool := newPGRepo(t.Context(), t)
+	storetest.SeedShops(t, pool, "seller-1")
+
+	listings := []string{"L1", "L2", "L3"}
+	ids := []string{"r0", "r1", "r2", "r3", "r4", "r5"}
+	const supply = 12
+
+	rapid.Check(t, func(rt *rapid.T) {
+		ctx := t.Context()
+		for _, table := range []string{"reservations", "listings", "outbox_events"} {
+			if _, err := pool.Exec(ctx, `DELETE FROM `+table); err != nil {
+				rt.Fatalf("clear %s: %v", table, err)
+			}
+		}
+		for _, id := range listings {
+			if _, err := repo.Create(ctx, store.Listing{
+				ID: id, Title: id, Currency: "VND", Status: "published", SellerID: "seller-1", Stock: supply,
+			}); err != nil {
+				rt.Fatalf("seed %s: %v", id, err)
+			}
+		}
+		for i, id := range ids[:4] {
+			listing := listings[i%len(listings)]
+			if err := repo.ReserveStockIdempotent(ctx, id, listing, "", 3, farFuture); err != nil {
+				rt.Fatalf("reserve %s: %v", id, err)
+			}
+			if err := repo.CommitReservation(ctx, id); err != nil {
+				rt.Fatalf("commit %s: %v", id, err)
+			}
+		}
+		reservation := rapid.SampledFrom(ids)
+		ops := rapid.SliceOfN(rapid.Custom(func(rt *rapid.T) func() error {
+			id := reservation.Draw(rt, "reservation")
+			listing := rapid.SampledFrom(listings).Draw(rt, "listing")
+			quantity := rapid.Int32Range(1, 4).Draw(rt, "quantity")
+			switch rapid.SampledFrom([]string{"reserve", "reserve expired", "reserve and commit", "return", "return two", "release", "sweep"}).Draw(rt, "op") {
+			case "reserve":
+				return func() error { return repo.ReserveStockIdempotent(ctx, id, listing, "", quantity, farFuture) }
+			case "reserve expired":
+				return func() error {
+					return repo.ReserveStockIdempotent(ctx, id, listing, "", quantity, time.Now().Add(-time.Minute))
+				}
+			case "reserve and commit":
+				return func() error {
+					if err := repo.ReserveStockIdempotent(ctx, id, listing, "", quantity, farFuture); err != nil {
+						return err
+					}
+					return repo.CommitReservation(ctx, id)
+				}
+			case "return":
+				key := fmt.Sprintf("k%d", rapid.IntRange(0, 30).Draw(rt, "key"))
+				return func() error { return repo.ReturnStock(ctx, key, []store.ReturnedUnits{units(id, quantity)}) }
+			case "return two":
+				key := fmt.Sprintf("pair%d", rapid.IntRange(0, 10).Draw(rt, "key"))
+				second := reservation.Filter(func(s string) bool { return s != id }).Draw(rt, "second")
+				return func() error {
+					return repo.ReturnStock(ctx, key, []store.ReturnedUnits{units(id, 1), units(second, 1)})
+				}
+			case "release":
+				return func() error {
+					_, err := repo.ReleaseReservation(ctx, id)
+					return err
+				}
+			}
+			return func() error {
+				_, err := repo.SweepExpiredReservations(ctx, time.Now())
+				return err
+			}
+		}), 18, 48).Draw(rt, "ops")
+
+		errs := make([]error, len(ops))
+		var wg sync.WaitGroup
+		for i := 0; i < len(ops); i += 6 {
+			for j := i; j < min(i+6, len(ops)); j++ {
+				wg.Go(func() { errs[j] = ops[j]() })
+			}
+			wg.Wait()
+		}
+		for i, err := range errs {
+			if err != nil && !slices.ContainsFunc([]error{
+				store.ErrOutOfStock, store.ErrReservationReleased, store.ErrReservationMismatch, store.ErrReservationNotFound,
+				store.ErrReservationNotCommitted, store.ErrReturnKeyTaken, store.ErrReturnAboveReservation,
+			}, func(want error) bool { return errors.Is(err, want) }) {
+				rt.Fatalf("operation %d: %v", i, err)
+			}
+		}
+		for _, id := range listings {
+			var stock, held int64
+			if err := pool.QueryRow(ctx, `SELECT stock, (
+					SELECT COALESCE(sum(r.quantity - (SELECT COALESCE(sum(x.quantity), 0) FROM reservation_returns x WHERE x.reservation_id = r.reservation_id)), 0)
+					FROM reservations r WHERE r.listing_id = l.id AND r.status <> 'released')
+				FROM listings l WHERE l.id = $1`, id).Scan(&stock, &held); err != nil {
+				rt.Fatalf("read %s: %v", id, err)
+			}
+			if stock < 0 || held < 0 || stock+held != supply {
+				rt.Fatalf("%s: stock %d and held %d, want them to add up to %d", id, stock, held, supply)
+			}
+		}
+	})
 }

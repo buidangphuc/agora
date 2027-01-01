@@ -2457,6 +2457,175 @@ features:
         - "apps/seller/src/features/seller/returnActions.test.ts::sends the reason of a rejection"
     notes: "feedback-in-apps: VERIFIED BY the tests above; no e2e scenario of the seller app."
 
+  - id: seller.goods-back.the-seller-says-what-can-be-sold-again
+    title: "Goods back: The seller says what can be sold again"
+    persona: seller
+    priority: P1
+    summary: "Goods back: The seller says what can be sold again (change lines-in-the-apps)"
+    entry_route: "/seller/orders/{order_id}?tab=returns"
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the seller types a number into each line of a return and confirms twice"
+      - "Then the button is off until every line has a number and one call is made"
+    tags: [seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/GoodsBackDialog.test.tsx::asks for every line and sends once"
+    notes: "lines-in-the-apps: VERIFIED BY the tests above."
+
+  - id: seller.goods-back.nothing-can-be-sold-again
+    title: "Goods back: Nothing can be sold again"
+    persona: seller
+    priority: P1
+    summary: "Goods back: Nothing can be sold again (change lines-in-the-apps)"
+    entry_route: "/seller/orders/{order_id}?tab=returns"
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the seller chooses that nothing can be sold again, and in another case he answered before"
+      - "Then the first sends 0 for every line, the second shows the refusal"
+    tags: [seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/GoodsBackDialog.test.tsx::sends nothing for sale and shows a refusal"
+    notes: "lines-in-the-apps: VERIFIED BY the tests above."
+
+  - id: seller.goods-back.a-cut-connection-is-not-a-refusal
+    title: "Goods back: A cut connection is not a refusal"
+    persona: seller
+    priority: P1
+    summary: "Change lines-in-the-apps."
+    entry_route: "/seller/orders/{order_id}?tab=returns"
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When recording the goods back fails with a code that does not prove that nothing arrived"
+      - "Then the seller reads that no result came and can send again"
+    tags: [seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/returnActions.test.ts::says what happened: %s"
+    notes: "Vitest only; no e2e scenario."
+
+  - id: seller.goods-back.every-action-of-the-seller-has-a-button
+    title: "Goods back: Every action of the seller has a button"
+    persona: seller
+    priority: P1
+    summary: "Goods back: Every action of the seller has a button (change lines-in-the-apps)"
+    entry_route: "/seller/orders/{order_id}?tab=returns"
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the list is rendered with each action that order can offer a seller"
+      - "Then each has one button"
+    tags: [seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::every offered action has a button"
+    notes: "lines-in-the-apps: VERIFIED BY the tests above."
+
+  - id: seller.return-lines.each-app-shows-what-comes-back
+    title: "Return lines: Each app shows what comes back"
+    persona: seller
+    priority: P1
+    summary: "Return lines: Each app shows what comes back (change lines-in-the-apps)"
+    entry_route: "/seller/orders/{order_id}?tab=returns"
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the list is rendered with an open return, a decided one, a claim without goods and a goodwill refund"
+      - "Then the returns name product, variant and units"
+    tags: [seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::shows what comes back"
+    notes: "lines-in-the-apps: VERIFIED BY the tests above."
+
+  - id: seller.return-lines.the-fee-is-read-before-the-answer
+    title: "Return lines: The fee is read before the answer"
+    persona: seller
+    priority: P1
+    summary: "Return lines: The fee is read before the answer (change lines-in-the-apps)"
+    entry_route: "/seller/orders/{order_id}?tab=returns"
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the seller opens a pending claim whose amount has the shipping fee in it"
+      - "Then the fee is named beside the button that approves and in the confirmation of a refund"
+    tags: [seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::names the fee before the answer"
+    notes: "lines-in-the-apps: VERIFIED BY the tests above."
+
+  - id: seller.return-lines.a-claim-worth-nothing-promises-the-seller-no-money
+    title: "Return lines: A claim worth nothing promises the seller no money"
+    persona: seller
+    priority: P1
+    summary: "Change lines-in-the-apps."
+    entry_route: "/seller/orders/{order_id}?tab=returns"
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the seller opens the confirmation of a claim with no money and no xu"
+      - "Then it says why no money comes back and names no amount of 0"
+    tags: [seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::says that a claim worth nothing gives no money %s: channel %s, asked %s, voucher %s"
+    notes: "Vitest only; no e2e scenario."
+
+  - id: seller.return-lines.a-claim-without-goods-is-never-called-a-return
+    title: "Return lines: A claim without goods is never called a return"
+    persona: seller
+    priority: P1
+    summary: "Return lines: A claim without goods is never called a return (change lines-in-the-apps)"
+    entry_route: "/seller/orders/{order_id}?tab=returns"
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the seller approves and rejects a claim without goods"
+      - "Then no toast or title of them calls it a return"
+    tags: [seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::calls a claim without goods a request"
+    notes: "lines-in-the-apps: VERIFIED BY the tests above."
+
+  - id: seller.return-lines.the-card-says-what-a-claim-without-goods-excludes
+    title: "Return lines: The card says what a claim without goods excludes"
+    persona: seller
+    priority: P1
+    summary: "Change lines-in-the-apps."
+    entry_route: "/seller/orders/{order_id}?tab=returns"
+    services: [seller]
+    acceptance:
+      - "When the returns of an order show a pending claim without goods"
+      - "Then the card says that the fee is not part of it and that no further return of goods can be requested"
+    tags: [seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::says what a claim without goods excludes"
+    notes: "Vitest only; no e2e scenario."
+
   - id: seller.seller-inbox.the-notices-of-the-shop
     title: "Seller inbox: The notices of the shop"
     persona: seller

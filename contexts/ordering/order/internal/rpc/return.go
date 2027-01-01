@@ -30,15 +30,14 @@ func (h *OrderHandler) CreateReturnRequest(ctx context.Context, req *orderv1.Cre
 	if req.GetOrderId() == "" {
 		return nil, status.Error(codes.InvalidArgument, "order_id is required")
 	}
-	if req.GetReason() == "" {
-		return nil, status.Error(codes.InvalidArgument, "reason is required")
-	}
-
 	if _, known := orderv1.ReturnReason_name[int32(req.GetReasonCode())]; !known {
 		return nil, status.Error(codes.InvalidArgument, "unknown reason_code")
 	}
 
-	ret, err := h.svc.CreateReturnRequest(ctx, principal.ID, req.GetOrderId(), req.GetReason(), req.GetRefundAmount(), req.GetReasonCode())
+	ret, err := h.svc.CreateReturnRequest(ctx, principal.ID, req.GetOrderId(), store.ClaimAsk{
+		Kind: req.GetKind(), Reason: req.GetReasonCode(), Note: req.GetReason(), Lines: claimLines(req.GetLines()),
+		Amount: req.GetRefundAmount(), Key: req.GetRequestKey(),
+	})
 	if err != nil {
 		if errors.Is(err, store.ErrOrderNotFound) {
 			return nil, status.Error(codes.NotFound, "order not found")
@@ -46,8 +45,8 @@ func (h *OrderHandler) CreateReturnRequest(ctx context.Context, req *orderv1.Cre
 		if errors.Is(err, order.ErrUnauthorizedReturn) {
 			return nil, status.Error(codes.PermissionDenied, "only the buyer can request a return for this order")
 		}
-		if errors.Is(err, order.ErrInvalidReturnReason) {
-			return nil, status.Error(codes.InvalidArgument, "return reason is required")
+		if errors.Is(err, store.ErrInvalidClaim) {
+			return nil, status.Error(codes.InvalidArgument, err.Error())
 		}
 		return nil, h.fail(ctx, err)
 	}
@@ -55,6 +54,14 @@ func (h *OrderHandler) CreateReturnRequest(ctx context.Context, req *orderv1.Cre
 	return &orderv1.CreateReturnRequestResponse{
 		ReturnRequest: h.wireReturn(ctx, ret),
 	}, nil
+}
+
+func claimLines(lines []*orderv1.OrderItemUnits) []store.ClaimLine {
+	var out []store.ClaimLine
+	for _, l := range lines {
+		out = append(out, store.ClaimLine{ItemID: l.GetOrderItemId(), Quantity: l.GetQuantity()})
+	}
+	return out
 }
 
 func (h *OrderHandler) GetReturnRequest(ctx context.Context, req *orderv1.GetReturnRequestRequest) (*orderv1.GetReturnRequestResponse, error) {
