@@ -148,6 +148,7 @@ func tableRows() []tableRow {
 		text("ErrInvalidReportStatus", engagement.ErrInvalidReportStatus, codes.InvalidArgument),
 		text("ErrResolutionNoteRequired", engagement.ErrResolutionNoteRequired, codes.InvalidArgument),
 		text("ErrResolutionNoteTooLong", engagement.ErrResolutionNoteTooLong, codes.InvalidArgument),
+		text("ErrAwardInvalid", engagement.ErrAwardInvalid, codes.InvalidArgument),
 		text("ErrEmptyReturnID", engagement.ErrEmptyReturnID, codes.InvalidArgument),
 		text("ErrDisputeIDTooLong", engagement.ErrDisputeIDTooLong, codes.InvalidArgument),
 		text("ErrDisputeReasonTooLong", engagement.ErrDisputeReasonTooLong, codes.InvalidArgument),

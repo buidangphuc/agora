@@ -73,22 +73,22 @@ func TestDisputeService(t *testing.T) {
 		}
 
 		// Resolve dispute validation
-		_, err = svc.ResolveDispute(ctx, "adm-1", "", store.DisputeStatusResolved, 0, "Xong")
+		_, err = svc.ResolveDispute(ctx, "adm-1", "", store.DisputeStatusResolved, 0, 0, "Xong")
 		if !errors.Is(err, engagement.ErrEmptyDisputeID) {
 			t.Fatalf("expected ErrEmptyDisputeID, got %v", err)
 		}
 
-		_, err = svc.ResolveDispute(ctx, "adm-1", disp.ID, store.DisputeStatus("INVALID_STATUS"), 0, "Xong")
+		_, err = svc.ResolveDispute(ctx, "adm-1", disp.ID, store.DisputeStatus("INVALID_STATUS"), 0, 0, "Xong")
 		if !errors.Is(err, engagement.ErrInvalidDisputeStatus) {
 			t.Fatalf("expected ErrInvalidDisputeStatus, got %v", err)
 		}
 
 		// Resolve dispute successfully
-		resolved, err := svc.ResolveDispute(ctx, "adm-1", disp.ID, store.DisputeStatusInvestigating, 0, "Hoàn tiền 50% cho người mua")
+		resolved, err := svc.ResolveDispute(ctx, "adm-1", disp.ID, store.DisputeStatusInvestigating, 0, 0, "Hoàn tiền 50% cho người mua")
 		if err != nil {
 			t.Fatalf("investigating: %v", err)
 		}
-		resolved, err = svc.ResolveDispute(ctx, "adm-1", disp.ID, store.DisputeStatusResolved, sellerFavour, "Hoàn tiền 50% cho người mua")
+		resolved, err = svc.ResolveDispute(ctx, "adm-1", disp.ID, store.DisputeStatusResolved, sellerFavour, 0, "Hoàn tiền 50% cho người mua")
 		if err != nil {
 			t.Fatalf("unexpected error resolving dispute: %v", err)
 		}
@@ -100,7 +100,7 @@ func TestDisputeService(t *testing.T) {
 		}
 
 		// Try resolving already closed dispute -> ErrDisputeClosed
-		_, err = svc.ResolveDispute(ctx, "adm-1", disp.ID, store.DisputeStatusRejected, 0, "Từ chối sau khi đã đóng")
+		_, err = svc.ResolveDispute(ctx, "adm-1", disp.ID, store.DisputeStatusRejected, 0, 0, "Từ chối sau khi đã đóng")
 		if !errors.Is(err, engagement.ErrInvalidTransition) && !errors.Is(err, engagement.ErrDisputeClosed) {
 			t.Fatalf("expected ErrDisputeClosed, got %v", err)
 		}
@@ -175,7 +175,7 @@ func (f *disputeFixture) seed(ctx context.Context, t *testing.T, status store.Di
 	t.Helper()
 	d, err := f.repo.CreateDispute(ctx, store.Dispute{
 		OrderID: "o-1", ClaimantID: "buyer-1", DefendantID: "seller-1", Reason: "r",
-		Status: status, ReturnID: returnID,
+		Status: status, ReturnID: returnID, AwardLimit: 429000,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -212,7 +212,7 @@ const (
 func TestResolveDisputeOpenToInvestigating(t *testing.T) {
 	f := newDisputeFixture()
 	id := f.seed(t.Context(), t, store.DisputeStatusOpen, "r-1")
-	got, err := f.svc.ResolveDispute(context.Background(), "adm-1", id, store.DisputeStatusInvestigating, 0, "looking into it")
+	got, err := f.svc.ResolveDispute(context.Background(), "adm-1", id, store.DisputeStatusInvestigating, 0, 0, "looking into it")
 	if err != nil {
 		t.Fatalf("ResolveDispute: %v", err)
 	}
@@ -231,7 +231,7 @@ func TestResolveDisputeOpenToInvestigating(t *testing.T) {
 func TestResolveDisputeInvestigatingNoteUpdate(t *testing.T) {
 	f := newDisputeFixture()
 	id := f.seed(t.Context(), t, store.DisputeStatusInvestigating, "r-1")
-	got, err := f.svc.ResolveDispute(context.Background(), "adm-1", id, store.DisputeStatusInvestigating, 0, "  new note ")
+	got, err := f.svc.ResolveDispute(context.Background(), "adm-1", id, store.DisputeStatusInvestigating, 0, 0, "  new note ")
 	if err != nil {
 		t.Fatalf("ResolveDispute: %v", err)
 	}
@@ -247,7 +247,7 @@ func TestResolveDisputeInvestigatingNoteUpdate(t *testing.T) {
 func TestResolveDisputeAuditBeforeUpdateAndEvent(t *testing.T) {
 	f := newDisputeFixture()
 	id := f.seed(t.Context(), t, store.DisputeStatusInvestigating, "r-1")
-	if _, err := f.svc.ResolveDispute(context.Background(), "adm-1", id, store.DisputeStatusResolved, buyerFavour, " refund buyer "); err != nil {
+	if _, err := f.svc.ResolveDispute(context.Background(), "adm-1", id, store.DisputeStatusResolved, buyerFavour, 429000, " refund buyer "); err != nil {
 		t.Fatalf("ResolveDispute: %v", err)
 	}
 	if got := f.log.calls; len(got) != 2 || got[0] != "audit" || got[1] != "update" {
@@ -260,7 +260,7 @@ func TestResolveDisputeAuditBeforeUpdateAndEvent(t *testing.T) {
 	if ev.ActorID != "adm-1" || ev.Action != "dispute.resolve" || ev.TargetType != "dispute" || ev.TargetID != id {
 		t.Errorf("unexpected event %+v", ev)
 	}
-	want := map[string]string{"resolution": "refund buyer", "order_id": "o-1", "status": "resolved", "ruling": "buyer_favour", "return_id": "r-1"}
+	want := map[string]string{"resolution": "refund buyer", "order_id": "o-1", "status": "resolved", "ruling": "buyer_favour", "return_id": "r-1", "awarded_value": "429000"}
 	if len(ev.Metadata) != len(want) {
 		t.Errorf("metadata = %v, want %v", ev.Metadata, want)
 	}
@@ -287,7 +287,7 @@ func TestResolveDisputeAuditBeforeUpdateAndEvent(t *testing.T) {
 func TestResolveDisputeSellerFavourFact(t *testing.T) {
 	f := newDisputeFixture()
 	id := f.seed(t.Context(), t, store.DisputeStatusInvestigating, "r-1")
-	got, err := f.svc.ResolveDispute(context.Background(), "adm-1", id, store.DisputeStatusResolved, sellerFavour, "no fault")
+	got, err := f.svc.ResolveDispute(context.Background(), "adm-1", id, store.DisputeStatusResolved, sellerFavour, 0, "no fault")
 	if err != nil || got.Ruling != sellerFavour {
 		t.Fatalf("got %+v, %v", got, err)
 	}
@@ -303,7 +303,7 @@ func TestResolveDisputeSellerFavourFact(t *testing.T) {
 func TestResolveDisputeRejectedFactNoRuling(t *testing.T) {
 	f := newDisputeFixture()
 	id := f.seed(t.Context(), t, store.DisputeStatusInvestigating, "r-1")
-	if _, err := f.svc.ResolveDispute(context.Background(), "adm-1", id, store.DisputeStatusRejected, 0, "no merit"); err != nil {
+	if _, err := f.svc.ResolveDispute(context.Background(), "adm-1", id, store.DisputeStatusRejected, 0, 0, "no merit"); err != nil {
 		t.Fatal(err)
 	}
 	if len(f.repo.changes()) != 1 || f.repo.changes()[0].GetStatus() != engagementv1.DisputeStatus_DISPUTE_STATUS_REJECTED ||
@@ -319,7 +319,7 @@ func TestResolveDisputeRejectedFactNoRuling(t *testing.T) {
 func TestResolveDisputeOpenToRejectedService(t *testing.T) {
 	f := newDisputeFixture()
 	id := f.seed(t.Context(), t, store.DisputeStatusOpen, "r-1")
-	got, err := f.svc.ResolveDispute(context.Background(), "adm-1", id, store.DisputeStatusRejected, 0, "spam")
+	got, err := f.svc.ResolveDispute(context.Background(), "adm-1", id, store.DisputeStatusRejected, 0, 0, "spam")
 	if err != nil || got.Status != store.DisputeStatusRejected {
 		t.Fatalf("got %+v, %v", got, err)
 	}
@@ -344,7 +344,7 @@ func TestResolveDisputeAuditDownNoEvent(t *testing.T) {
 			f := newDisputeFixture()
 			id := f.seed(t.Context(), t, store.DisputeStatusInvestigating, "r-1")
 			svc := mk(f)
-			_, err := svc.ResolveDispute(context.Background(), "adm-1", id, store.DisputeStatusResolved, buyerFavour, "x")
+			_, err := svc.ResolveDispute(context.Background(), "adm-1", id, store.DisputeStatusResolved, buyerFavour, 429000, "x")
 			requireAuditUnavailable(t, err)
 			f.assertUntouched(t, id, store.DisputeStatusInvestigating)
 			for _, c := range f.log.calls {
@@ -361,7 +361,7 @@ func TestResolveDisputeUpdateFailureNoFactThenRetry(t *testing.T) {
 	f := newDisputeFixture()
 	id := f.seed(t.Context(), t, store.DisputeStatusInvestigating, "r-1")
 	f.repo.updateErr = errors.New("db down")
-	_, err := f.svc.ResolveDispute(context.Background(), "adm-1", id, store.DisputeStatusResolved, buyerFavour, "x")
+	_, err := f.svc.ResolveDispute(context.Background(), "adm-1", id, store.DisputeStatusResolved, buyerFavour, 429000, "x")
 	if err == nil || status.Code(err) == codes.Unavailable || errors.Is(err, engagement.ErrInvalidTransition) {
 		t.Fatalf("want a plain internal error, got %v", err)
 	}
@@ -369,7 +369,7 @@ func TestResolveDisputeUpdateFailureNoFactThenRetry(t *testing.T) {
 		t.Fatalf("failed update must leave dispute and facts untouched")
 	}
 	f.repo.updateErr = nil
-	got, err := f.svc.ResolveDispute(context.Background(), "adm-1", id, store.DisputeStatusResolved, buyerFavour, "x")
+	got, err := f.svc.ResolveDispute(context.Background(), "adm-1", id, store.DisputeStatusResolved, buyerFavour, 429000, "x")
 	if err != nil || got.Status != store.DisputeStatusResolved {
 		t.Fatalf("retry = %+v, %v", got, err)
 	}
@@ -386,7 +386,7 @@ func TestResolveDisputeOpenToResolvedRefusedService(t *testing.T) {
 	for _, ruling := range []engagementv1.DisputeRuling{0, buyerFavour} {
 		f := newDisputeFixture()
 		id := f.seed(t.Context(), t, store.DisputeStatusOpen, "r-1")
-		_, err := f.svc.ResolveDispute(context.Background(), "adm-1", id, store.DisputeStatusResolved, ruling, "x")
+		_, err := f.svc.ResolveDispute(context.Background(), "adm-1", id, store.DisputeStatusResolved, ruling, 0, "x")
 		if !errors.Is(err, engagement.ErrInvalidTransition) {
 			t.Fatalf("ruling %v: want ErrInvalidTransition, got %v", ruling, err)
 		}
@@ -400,7 +400,7 @@ func TestResolveDisputeClosedStaysClosedService(t *testing.T) {
 		for _, to := range []store.DisputeStatus{store.DisputeStatusInvestigating, store.DisputeStatusResolved, store.DisputeStatusRejected} {
 			f := newDisputeFixture()
 			id := f.seed(t.Context(), t, closed, "")
-			_, err := f.svc.ResolveDispute(context.Background(), "adm-1", id, to, 0, "x")
+			_, err := f.svc.ResolveDispute(context.Background(), "adm-1", id, to, 0, 0, "x")
 			if !errors.Is(err, engagement.ErrInvalidTransition) && !errors.Is(err, engagement.ErrDisputeClosed) {
 				t.Fatalf("%s->%s: want invalid transition, got %v", closed, to, err)
 			}
@@ -413,7 +413,7 @@ func TestResolveDisputeClosedStaysClosedService(t *testing.T) {
 func TestResolveReturnLinkedWithoutRulingService(t *testing.T) {
 	f := newDisputeFixture()
 	id := f.seed(t.Context(), t, store.DisputeStatusInvestigating, "r-1")
-	_, err := f.svc.ResolveDispute(context.Background(), "adm-1", id, store.DisputeStatusResolved, 0, "x")
+	_, err := f.svc.ResolveDispute(context.Background(), "adm-1", id, store.DisputeStatusResolved, 0, 0, "x")
 	if !errors.Is(err, engagement.ErrRulingRequired) {
 		t.Fatalf("want ErrRulingRequired, got %v", err)
 	}
@@ -431,7 +431,7 @@ func TestResolveRulingWithNonResolvedStatusService(t *testing.T) {
 	for _, c := range cases {
 		f := newDisputeFixture()
 		id := f.seed(t.Context(), t, c.from, "r-1")
-		_, err := f.svc.ResolveDispute(context.Background(), "adm-1", id, c.to, buyerFavour, "x")
+		_, err := f.svc.ResolveDispute(context.Background(), "adm-1", id, c.to, buyerFavour, 429000, "x")
 		if !errors.Is(err, engagement.ErrRulingNotAllowed) {
 			t.Fatalf("%s->%s: want ErrRulingNotAllowed, got %v", c.from, c.to, err)
 		}
@@ -443,13 +443,13 @@ func TestResolveRulingWithNonResolvedStatusService(t *testing.T) {
 func TestResolveDisputeInputValidationService(t *testing.T) {
 	f := newDisputeFixture()
 	id := f.seed(t.Context(), t, store.DisputeStatusInvestigating, "")
-	if _, err := f.svc.ResolveDispute(context.Background(), "adm-1", "", store.DisputeStatusResolved, 0, "x"); !errors.Is(err, engagement.ErrEmptyDisputeID) {
+	if _, err := f.svc.ResolveDispute(context.Background(), "adm-1", "", store.DisputeStatusResolved, 0, 0, "x"); !errors.Is(err, engagement.ErrEmptyDisputeID) {
 		t.Fatalf("empty id: %v", err)
 	}
-	if _, err := f.svc.ResolveDispute(context.Background(), "adm-1", id, store.DisputeStatusOpen, 0, "x"); !errors.Is(err, engagement.ErrInvalidDisputeStatus) {
+	if _, err := f.svc.ResolveDispute(context.Background(), "adm-1", id, store.DisputeStatusOpen, 0, 0, "x"); !errors.Is(err, engagement.ErrInvalidDisputeStatus) {
 		t.Fatalf("OPEN target: %v", err)
 	}
-	if _, err := f.svc.ResolveDispute(context.Background(), "adm-1", "missing", store.DisputeStatusResolved, 0, "x"); !errors.Is(err, store.ErrDisputeNotFound) {
+	if _, err := f.svc.ResolveDispute(context.Background(), "adm-1", "missing", store.DisputeStatusResolved, 0, 0, "x"); !errors.Is(err, store.ErrDisputeNotFound) {
 		t.Fatalf("unknown id: %v", err)
 	}
 	f.assertUntouched(t, id, store.DisputeStatusInvestigating)
@@ -459,7 +459,7 @@ func TestResolveDisputeInputValidationService(t *testing.T) {
 func TestResolveDisputeNoteTrimmedAndEmptyAuditedService(t *testing.T) {
 	f := newDisputeFixture()
 	id := f.seed(t.Context(), t, store.DisputeStatusInvestigating, "")
-	if _, err := f.svc.ResolveDispute(context.Background(), "adm-1", id, store.DisputeStatusInvestigating, 0, ""); err != nil {
+	if _, err := f.svc.ResolveDispute(context.Background(), "adm-1", id, store.DisputeStatusInvestigating, 0, 0, ""); err != nil {
 		t.Fatal(err)
 	}
 	if v, ok := f.audit.events[0].Metadata["resolution"]; !ok || v != "" {
@@ -591,7 +591,7 @@ func TestResolveDisputeStaleInvestigatingUpdateRefused(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	_, err := f.svc.ResolveDispute(ctx, "adm-b", id, store.DisputeStatusInvestigating, 0, "late note")
+	_, err := f.svc.ResolveDispute(ctx, "adm-b", id, store.DisputeStatusInvestigating, 0, 0, "late note")
 	if !errors.Is(err, store.ErrDisputeNotInState) {
 		t.Fatalf("err = %v, want ErrDisputeNotInState", err)
 	}

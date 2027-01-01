@@ -21,6 +21,7 @@ import (
 	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 const (
@@ -164,7 +165,11 @@ func (f *escFixture) create(ctx context.Context, orderID, defendant, returnID st
 }
 
 func (f *escFixture) rule(ctx context.Context, id string, st engagementv1.DisputeStatus, ruling engagementv1.DisputeRuling) (*engagementv1.ResolveDisputeResponse, error) {
-	return f.h.ResolveDispute(ctx, &engagementv1.ResolveDisputeRequest{DisputeId: id, Status: st, Ruling: ruling, Resolution: "note"})
+	var value int64
+	if st == stResolved && ruling == rulingBuyer {
+		value = heldLimit
+	}
+	return f.h.ResolveDispute(ctx, &engagementv1.ResolveDisputeRequest{DisputeId: id, Status: st, Ruling: ruling, AwardedValue: value, Resolution: "note"})
 }
 
 func (f *escFixture) assertNoAuditNoFact(t *testing.T) {
@@ -798,6 +803,42 @@ func TestListDisputesNonAdminDenied(t *testing.T) {
 		}
 		if len(res.GetDisputes()) != 0 {
 			t.Fatalf("%s: no dispute may be returned", c.name)
+		}
+	}
+}
+
+// Scenario: Dispute and QA access: The seller does not read what was typed
+func TestTheSellerGetsNoTypedText(t *testing.T) {
+	f := newEscFixture(t)
+	id := f.seed(t, store.Dispute{
+		ReturnID: "r-1", Status: store.DisputeStatusResolved, Ruling: rulingBuyer, AwardedValue: 200000, AwardLimit: heldLimit,
+		Reason: "typed reason", EvidenceURLs: []string{"https://img.example/a.png"}, Resolution: "typed resolution",
+	})
+	for name, c := range map[string]struct {
+		ctx   context.Context
+		typed bool
+	}{
+		"buyer":  {userCtx("buyer-1"), true},
+		"staff":  {careMember(staffperm.DisputeView), true},
+		"seller": {userCtx("seller-1"), false},
+	} {
+		got, err := f.h.GetDispute(c.ctx, &engagementv1.GetDisputeRequest{DisputeId: id})
+		if err != nil {
+			t.Fatalf("%s: GetDispute: %v", name, err)
+		}
+		list, err := f.h.ListOrderDisputes(c.ctx, &engagementv1.ListOrderDisputesRequest{OrderId: "o-1"})
+		if err != nil || len(list.GetDisputes()) != 1 {
+			t.Fatalf("%s: ListOrderDisputes: %v %v", name, list, err)
+		}
+		for _, d := range []*engagementv1.Dispute{got.GetDispute(), list.GetDisputes()[0]} {
+			if d.GetStatus() != stResolved || d.GetRuling() != rulingBuyer || d.GetAwardedValue() != 200000 || d.GetAwardLimit() != heldLimit {
+				t.Fatalf("%s: dispute = %v", name, d)
+			}
+			read := d.GetReason() == "typed reason" && len(d.GetEvidenceUrls()) == 1 && d.GetResolution() == "typed resolution"
+			empty := d.GetReason() == "" && len(d.GetEvidenceUrls()) == 0 && d.GetResolution() == ""
+			if (c.typed && !read) || (!c.typed && !empty) {
+				t.Fatalf("%s: typed fields = %v", name, d)
+			}
 		}
 	}
 }

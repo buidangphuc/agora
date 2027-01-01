@@ -38,7 +38,7 @@ func newDisputeAuditFixture(t *testing.T) *disputeAuditFixture {
 func (f *disputeAuditFixture) seed(t *testing.T, st store.DisputeStatus) string {
 	t.Helper()
 	d, err := f.repo.CreateDispute(context.Background(), store.Dispute{
-		OrderID: "o-1", ClaimantID: "buyer-1", DefendantID: "seller-1", Reason: "r", Status: st,
+		OrderID: "o-1", ClaimantID: "buyer-1", DefendantID: "seller-1", Reason: "r", Status: st, AwardLimit: heldLimit,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -47,7 +47,11 @@ func (f *disputeAuditFixture) seed(t *testing.T, st store.DisputeStatus) string 
 }
 
 func (f *disputeAuditFixture) resolve(ctx context.Context, id string, st engagementv1.DisputeStatus, note string) error {
-	_, err := f.h.ResolveDispute(ctx, &engagementv1.ResolveDisputeRequest{DisputeId: id, Status: st, Resolution: note})
+	req := &engagementv1.ResolveDisputeRequest{DisputeId: id, Status: st, Resolution: note}
+	if st == stResolved {
+		req.Ruling = rulingSeller
+	}
+	_, err := f.h.ResolveDispute(ctx, req)
 	return err
 }
 
@@ -90,7 +94,7 @@ func TestResolveDisputeWritesAuditEvent(t *testing.T) {
 	if ev.Action != "dispute.resolve" || ev.TargetType != "dispute" || ev.TargetID != id || ev.ActorID != "adm-1" {
 		t.Errorf("unexpected event %+v", ev)
 	}
-	if m := ev.Metadata; len(m) != 5 || m["ruling"] != "" || m["return_id"] != "" || m["resolution"] != "refund buyer" || m["order_id"] != "o-1" || m["status"] != "resolved" {
+	if m := ev.Metadata; len(m) != 6 || m["awarded_value"] != "" || m["ruling"] != "seller_favour" || m["return_id"] != "" || m["resolution"] != "refund buyer" || m["order_id"] != "o-1" || m["status"] != "resolved" {
 		t.Errorf("metadata = %v", m)
 	}
 }

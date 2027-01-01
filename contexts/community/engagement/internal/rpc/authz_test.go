@@ -257,7 +257,7 @@ func TestIsShopReplyFailsClosedForUnknownListing(t *testing.T) {
 
 func resolve(ctx context.Context, f *fixture, id string) error {
 	_, err := f.h.ResolveDispute(ctx, &engagementv1.ResolveDisputeRequest{
-		DisputeId: id, Status: engagementv1.DisputeStatus_DISPUTE_STATUS_RESOLVED, Resolution: "refund",
+		DisputeId: id, Status: engagementv1.DisputeStatus_DISPUTE_STATUS_RESOLVED, Resolution: "refund", Ruling: rulingSeller,
 	})
 	return err
 }
