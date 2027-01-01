@@ -106,7 +106,6 @@ describe("RefundsView", () => {
       }),
     ]);
     expect(screen.getAllByText("Không xác định")).toHaveLength(2);
-    expect(screen.queryByText("Chưa xác định")).toBeNull();
   });
 
   it("links the tabs, the filters and the next page", () => {

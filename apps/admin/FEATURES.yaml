@@ -1334,6 +1334,28 @@ features:
         - "apps/seller/src/lib/gateway/payment.test.ts::maps the status and the reason and drops the account details"
     notes: "typed-app-values (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: typed-app-values.typed-values-an-unknown-refund-or-order-step-reads-as-unknown
+    title: "Typed values: An unknown refund or order step reads as unknown"
+    persona: admin
+    priority: P2
+    summary: "Typed values: An unknown refund or order step reads as unknown (change money-words-in-one-table)"
+    entry_route: /admin/payouts/refunds
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a screen shows a refund, a payment, a return or an order step with a value that this build does not know"
+      - "Then it reads Không xác định, and an unknown step reads Bước không xác định"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/RefundsView.test.tsx::shows an unknown reason and status of a refund as unknown"
+        - "apps/admin/src/app/admin/orders/[orderId]/page.test.tsx::shows an unknown step of an order as unknown"
+        - "packages/web/contract/src/views/payment.test.ts::reads an unknown method and status as unknown"
+        - "packages/web/contract/src/views/orders.test.ts::names every return status"
+    notes: "money-words-in-one-table (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
   - id: frontend.typed-result-codes
     title: "Typed values: A screen compares the code of a result"
     persona: admin

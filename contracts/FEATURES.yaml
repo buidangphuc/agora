@@ -4756,7 +4756,7 @@ features:
     services: [contracts]
     acceptance:
       - "When the test walks every value of ReturnStatus and a number that is not in the contract"
-      - "Then each value has its own word, and only the number reads Chưa xác định"
+      - "Then each value has its own word, and only the number reads Không xác định"
     tags: [undo-contract, unit]
     status: not-testable
     tests:
