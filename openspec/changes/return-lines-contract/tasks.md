@@ -2,10 +2,10 @@ Stands on `main` at `d87e2b595`. First of the step: every other change of M6 nee
 
 ## 1. Contract
 
-- [ ] 1.1 Compare the numbers of the last table of the design with `origin/main` and the notes of M7 and M8. Again only when `main` moved in `contracts/platform/{order,listing,notification}`
-- [ ] 1.2 Red: `contracts/platform/order/v1/return_lines_contract_test.go`, `contracts/platform/listing/v1/return_stock_contract_test.go`, the codes 120 and 121 and parameter 22 in `contracts/platform/notification/v1/money_notice_contract_test.go`; the walk over strings in `undo_contract_test.go`, `goodwill_contract_test.go` and `undo_stage_contract_test.go` goes into nested messages (contract)
-- [ ] 1.3 `order.proto`, `listing.proto`, `notification.proto` as in the design, with the changed comments of `ReturnKind`, `reason`, `refund_amount`, `reason_code` and `asked_value`; `contracts/testdata/return-asks.json`; `make proto`; `buf lint`; `buf breaking` without a new exception (contract)
-- [ ] 1.4 The one-commit edits in files of other lanes: `notice_code_pg_test.go` sets and counts 21 parameters, `audience_test.go` skips 120 and 121 by name, `rpc_classification_test.go` lists `ReturnStock` and `RecordGoodsBack`; `go test ./contracts/... ./edge/gateway/... ./contexts/messaging/notification/...` green
+- [x] 1.1 Compare the numbers of the last table of the design with `origin/main` and the notes of M7 and M8. Again only when `main` moved in `contracts/platform/{order,listing,notification}`
+- [x] 1.2 Red: `contracts/platform/order/v1/return_lines_contract_test.go`, `contracts/platform/listing/v1/return_stock_contract_test.go`, the codes 120 and 121 and parameter 22 in `contracts/platform/notification/v1/money_notice_contract_test.go`; the walk over strings in `undo_contract_test.go`, `goodwill_contract_test.go` and `undo_stage_contract_test.go` goes into nested messages (contract)
+- [x] 1.3 `order.proto`, `listing.proto`, `notification.proto` as in the design, with the changed comments of `ReturnKind`, `reason`, `refund_amount`, `reason_code` and `asked_value`; `contracts/testdata/return-asks.json`; `make proto`; `buf lint`; `buf breaking` without a new exception (contract)
+- [x] 1.4 The one-commit edits in files of other lanes: `notice_code_pg_test.go` sets and counts 21 parameters, `audience_test.go` skips 120 and 121 by name, `rpc_classification_test.go` lists `ReturnStock` and `RecordGoodsBack`; `go test ./contracts/... ./edge/gateway/... ./contexts/messaging/notification/...` green
 
 ## 2. Words
 

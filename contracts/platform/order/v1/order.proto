@@ -255,6 +255,11 @@ service OrderService {
   rpc ReportCashPaid(ReportCashPaidRequest) returns (ReportCashPaidResponse);
   rpc ConfirmCashReceived(ConfirmCashReceivedRequest) returns (ConfirmCashReceivedResponse);
   rpc CloseCashClaim(CloseCashClaimRequest) returns (CloseCashClaimResponse);
+  // RecordGoodsBack says how many units of a decided return can be sold again. For the seller of the order, once per return, at any time after
+  // the decision. lines names every line of the undo once, with 0 to the returned units. The units go back to listing at once or, when it does not
+  // answer, by the sweep. The same numbers again change nothing. Fails with RETURN_STATUS_NOT_ALLOWED when the refund is not decided or the
+  // claim has no goods, and with GOODS_BACK_RECORDED for other numbers than the stored ones.
+  rpc RecordGoodsBack(RecordGoodsBackRequest) returns (RecordGoodsBackResponse);
   // RetryUndoBooking asks payment about an undo again. For a user with refund.decide, audited first as order.undo_retry. A REFUSED undo
   // goes back to WAITING; every other one keeps its state and is asked about too. Never books anything itself. NOT_FOUND for an unknown undo.
   rpc RetryUndoBooking(RetryUndoBookingRequest) returns (RetryUndoBookingResponse);
@@ -568,7 +573,7 @@ enum ReturnDecision {
 enum ReturnKind {
   RETURN_KIND_UNSPECIFIED = 0;
   RETURN_KIND_GOODS = 1;       // the buyer sends goods back
-  RETURN_KIND_REFUND_ONLY = 2; // money without goods; until buyers can ask for it, only a goodwill refund of a cash order writes one
+  RETURN_KIND_REFUND_ONLY = 2; // money without goods: not received, small damage. Also the claim of a goodwill refund of a cash order
 }
 
 enum UndoKind {
@@ -653,6 +658,17 @@ enum UndoAction {
   UNDO_ACTION_RETRY_BOOKING = 8;
   UNDO_ACTION_REQUEST_RETURN = 9; // of the order, not of one undo
   UNDO_ACTION_CANCEL_ORDER = 10;  // of the order, for its buyer
+  UNDO_ACTION_RECORD_GOODS_BACK = 11;
+}
+
+// Where the goods of an undo are for the stock. For a cancel it is NONE: its reservations are given back whole and followed by themselves.
+enum UndoStockState {
+  UNDO_STOCK_STATE_UNSPECIFIED = 0;
+  UNDO_STOCK_STATE_NONE = 1;           // no goods come back with this undo
+  UNDO_STOCK_STATE_WAITING_SELLER = 2; // the seller has not said how many units can be sold again
+  UNDO_STOCK_STATE_OWED = 3;           // he has; listing has not taken them yet
+  UNDO_STOCK_STATE_RETURNED = 4;
+  UNDO_STOCK_STATE_WRITTEN_OFF = 5;    // none can be sold again
 }
 
 enum ReturnRejectReason {
@@ -693,7 +709,8 @@ message OrderUndo {
   google.protobuf.Timestamp opened_at = 6;   // of the request, else of the decision
   google.protobuf.Timestamp stage_at = 7;
   google.protobuf.Timestamp deadline_at = 8; // its meaning is fixed by the stage; unset when nothing ends or begins
-  int64 asked_value = 9; // what the claim asked for, money plus xu; 0 without a claim
+  // Money plus xu, 0 for a cancel and a goodwill refund. Of a decided return what UndoDecided.asked_value says, before it the stored amount of the claim.
+  int64 asked_value = 9;
   // What goes back. For an order that was never paid it is the money that came late, 0 when none did.
   int64 money = 10;
   int64 xu = 11;
@@ -717,6 +734,19 @@ message OrderUndo {
   // For all readers.
   bool paid_by_hand = 27;  // MONEY_PAID by a bank transfer of staff, not through the payment method of the order
   bool parts_unknown = 28; // not decided, and the refund cannot be calculated: money and xu are 0 and mean nothing
+  ReturnKind return_kind = 40;     // for all readers; UNSPECIFIED for a cancel and a goodwill refund
+  repeated UndoLine lines = 41;    // of a return of goods, in the order of the lines of the order; title and variant_name not for every reader
+  UndoStockState stock_state = 42; // for the seller and staff
+  int64 shipping_value = 43;       // the part of money plus xu that is the shipping fee; estimated like them; 0 for a claim without goods
+}
+
+message UndoLine {
+  string order_item_id = 1;
+  string title = 2;        // title and variant_name only for the parties and staff with return.view
+  string variant_name = 3;
+  int32 quantity = 4;      // returned units; of the claim until the refund is decided, then of the undo
+  int64 goods_value = 5;   // what they gave; 0 until the refund is decided
+  optional int32 restock_quantity = 6; // for the seller and staff, unset until the seller said it
 }
 
 message QuoteUndoRequest {
@@ -729,8 +759,19 @@ message QuoteUndoRequest {
   }
 }
 
+// The same claim as in CreateReturnRequest, refused with the same reasons. Without lines and without an amount it answers only what is left.
 message QuoteNewReturn {
-  int64 amount = 1; // money plus xu; 0 asks for all that is left
+  int64 amount = 1; // money plus xu, only for REFUND_ONLY
+  ReturnKind kind = 2;
+  ReturnReason reason_code = 3; // may be UNSPECIFIED only without lines and without an amount
+  repeated OrderItemUnits lines = 4;
+}
+
+message QuoteLine {
+  string order_item_id = 1;
+  int32 quantity = 2;      // asked, 0 for a line that the claim does not name
+  int32 quantity_left = 3; // units that no other open claim and no undo has
+  int64 goods_value = 4;   // what the asked units give; the sum over the lines is goods_value of the answer
 }
 
 // 0 and 0 asks only what is left.
@@ -748,9 +789,12 @@ message QuoteUndoResponse {
   int64 money = 4; // 0 when nothing was collected
   int64 xu = 5;
   UndoChannel channel = 6;
-  int64 goods_left = 7;    // before this refund, without what other open claims reserve
-  int64 shipping_left = 8;
+  int64 goods_left = 7;    // before this refund. For a new return and a goodwill refund less what open claims reserve, for a claim less only what is undone
+  int64 shipping_left = 8; // as goods_left
   int64 platform_voucher = 9; // 0 for the buyer
+  repeated QuoteLine lines = 10; // every line of the order, only for new_return
+  int64 claim_limit = 11;        // the highest amount of a REFUND_ONLY claim, the same for every reason; only for new_return
+  bool goods_blocked = 12;       // a claim without goods stands, so a return of goods is refused; only for new_return
 }
 
 message ListUndoWorkRequest {
@@ -801,12 +845,25 @@ message OrderReturn {
   reserved "auto_refund_at", "cash_part", "xu_part", "voucher_part", "valued_at", "money_state";
 }
 
+// Units of one line of an order.
+message OrderItemUnits {
+  string order_item_id = 1; // OrderItem.id
+  int32 quantity = 2;
+}
+
+// CreateReturnRequest: for the buyer of a delivered order inside its return window. GOODS names lines and no amount, REFUND_ONLY an amount
+// and no lines. A repeat with the same request_key and the same content answers the stored claim, whatever the order allows by then.
+// The amount of REFUND_ONLY is goods only, never the shipping fee. While such a claim of the buyer is pending, approved or decided, GOODS is refused.
+// Fails with CLAIMED_WITHOUT_GOODS, RETURN_UNITS_TAKEN (order_item_id, quantity_left), REFUND_AMOUNT_INVALID, NOTHING_TO_RETURN, REQUEST_KEY_TAKEN,
+// ORDER_NOT_DELIVERED, ORDER_NOT_RETURNABLE and RETURN_WINDOW_CLOSED.
 message CreateReturnRequestRequest {
   string order_id = 1;
-  string reason = 2;
-  int64 refund_amount = 3;
-  // Optional; an unknown number is INVALID_ARGUMENT. reason stays the note of the buyer.
-  ReturnReason reason_code = 4;
+  string reason = 2;            // the note of the buyer, at most 500 characters; required for OTHER
+  int64 refund_amount = 3;      // money plus xu; only for REFUND_ONLY, above 0
+  ReturnReason reason_code = 4; // required, and it has to fit the kind
+  ReturnKind kind = 5;          // required
+  repeated OrderItemUnits lines = 6; // only for GOODS, at least one, each line once, quantity 1 or more
+  string request_key = 7;       // required; 1 to 64 characters of [A-Za-z0-9._:-], chosen by the caller, unique per order
 }
 
 message CreateReturnRequestResponse {
@@ -854,6 +911,15 @@ message CloseCashClaimRequest {
 
 message CloseCashClaimResponse {
   OrderReturn return_request = 1;
+}
+
+message RecordGoodsBackRequest {
+  string return_id = 1;
+  repeated OrderItemUnits lines = 2;
+}
+
+message RecordGoodsBackResponse {
+  UndoStockState stock_state = 1; // OWED, RETURNED or WRITTEN_OFF
 }
 
 message RetryUndoBookingRequest {
@@ -1236,7 +1302,7 @@ message UndoDecided {
   UndoActor actor = 8;
   UndoChannel channel = 9;
   CancelReason cancel_reason = 10; // set for CANCEL
-  ReturnReason return_reason = 11; // set for RETURN; UNSPECIFIED when the buyer sent none
+  ReturnReason return_reason = 11; // set for RETURN
   int64 before_value = 12;         // value undone before this undo
   int64 value = 13;
   int64 goods_value = 14;
@@ -1253,7 +1319,10 @@ message UndoDecided {
   int64 platform_voucher_undone = 25;
   bool all_goods_undone = 26; // false for a goodwill refund when vouchers paid all goods: the buyer keeps them
   google.protobuf.Timestamp sale_paid_at = 27; // unset when the order was never paid online
-  int64 asked_value = 28;                      // what the claim asked for; 0 for CANCEL, equal to value for GOODWILL. value is lower when an earlier undo took a part
+  // What the claim is worth at the decision before the caps: of a return of goods the value of its units and, when shipping is due, all the
+  // shipping that was paid, also when another undo gave it back already; of a claim without goods its amount; 0 for CANCEL, equal to value
+  // for GOODWILL.
+  int64 asked_value = 28;
   repeated OrderLineItemFact order_items = 29; // the lines of the whole order, as in OrderPaidEvent
   UndoBearer borne_by = 30;
   int64 platform_voucher_goods = 31; // the part of platform_voucher that paid goods; the rest paid shipping
@@ -1270,6 +1339,25 @@ message UndoDecided {
   bool closes_goods = 39;
   // When the order was completed, for an order that was not paid online; unset before its completion and for an online order.
   google.protobuf.Timestamp cash_sale_at = 40;
+  repeated UndoLineFact lines = 41; // of a RETURN with goods; empty for every other undo
+  ReturnKind return_kind = 42;      // of a RETURN
+}
+
+// Lines in events: ids and numbers, no title.
+message ReturnLineFact {
+  string order_item_id = 1;
+  string listing_id = 2;
+  string variant_id = 3;
+  int32 quantity = 4;
+}
+
+message UndoLineFact {
+  string order_item_id = 1;
+  string listing_id = 2;
+  string variant_id = 3;
+  int32 quantity = 4;
+  int64 goods_value = 5;        // the sum over the lines is UndoDecided.goods_value
+  bool counts_as_undone = 6;    // false only when a ruling gave less than the whole claim (M7)
 }
 
 // The same undo again, for payment only, when no answer came or money is still on its way.
@@ -1386,7 +1474,7 @@ message ReturnChanged {
   ReturnStatus previous_status = 6; // UNSPECIFIED for a new return
   ReturnKind kind = 7;
   UndoActor actor = 8;
-  ReturnReason reason_code = 9;     // UNSPECIFIED when the buyer sent none
+  ReturnReason reason_code = 9;     // UNSPECIFIED only for the claim of a goodwill refund
   int64 refund_amount = 10;         // what was asked for, in order value: money plus xu
   int64 goods_amount = 11;
   int64 shipping_amount = 12;
@@ -1403,6 +1491,7 @@ message ReturnChanged {
   // The account of the party is erased: nobody may be told in that name.
   bool buyer_erased = 21;
   bool seller_erased = 22;
+  repeated ReturnLineFact lines = 40; // of a claim of kind GOODS, in every status
 }
 
 // The stage of an undo changed after its decision. Topic order.events, key order id, event id "undo-progressed:<undo_id>:<version>".
