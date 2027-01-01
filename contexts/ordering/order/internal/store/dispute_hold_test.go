@@ -171,6 +171,42 @@ func TestTheLimitOfAnAwardLeavesRoomForEarlierHolds(t *testing.T) {
 	}
 }
 
+func TestTheLimitOfAnAwardReservesWhatAnEarlierHoldStores(t *testing.T) {
+	earlier := func(line string, stored int64) store.OrderReturn {
+		r := rejectedClaim("r0", 3, store.DisputeHold{DisputeID: "d0", OpenedAt: *daysAgo(5), AwardGoods: stored})
+		r.Lines = []store.ClaimLine{{ItemID: line, Quantity: 1}}
+		return r
+	}
+	mine := func(line string) store.OrderReturn {
+		r := rejectedClaim("r1", 3)
+		r.Lines = []store.ClaimLine{{ItemID: line, Quantity: 1}}
+		return r
+	}
+	rows := []struct {
+		name          string
+		earlier, line string
+		stored, want  int64
+	}{
+		{"stored below the worth of the units", "a", "b", 300, 300},
+		{"stored 0", "a", "b", 0, 400},
+		{"the units stay taken", "b", "a", 100, 500},
+		{"the units stay taken with stored 0", "b", "a", 0, 600},
+	}
+	for _, r := range rows {
+		in := claimInput(1000, 100, 600, 400)
+		in.Order.UndoneGoods = 400
+		ret := mine(r.line)
+		in.Claims = []store.OrderReturn{earlier(r.earlier, r.stored), ret}
+		got, err := store.AwardLimit(in, ret)
+		if want := (store.Award{Goods: r.want, Limit: r.want}); err != nil || got != want {
+			t.Errorf("%s: AwardLimit = %+v, %v, want %+v", r.name, got, err, want)
+		}
+		if err := store.MayDispute(in, ret, disputeNow); err != nil {
+			t.Errorf("%s: MayDispute = %v", r.name, err)
+		}
+	}
+}
+
 func TestADisputeIsRefusedInItsWords(t *testing.T) {
 	in := claimInput(1000, 100, 600, 400)
 	open := rejectedClaim("r1", 3, store.DisputeHold{DisputeID: "d1", ConfirmedAt: daysAgo(1)})
