@@ -38,9 +38,9 @@ export function quoteLines(
   const back = q.money + q.xu > 0;
   const lines: [keyof Labels["quoteLine"], boolean][] = [
     ["PARTS", back],
-    ["CASH", q.channel === UndoChannel.SELLER_CASH && q.money > 0],
     ["SHIPPING", q.shipping > 0],
     ["NO_SHIPPING", goods && q.shipping === 0 && q.shippingLeft > 0],
+    ["CASH", q.channel === UndoChannel.SELLER_CASH && q.money > 0],
     ["LESS", goods && back && q.asked > q.goods + q.shipping],
     ["NOTHING", goods && !back],
   ];
@@ -98,7 +98,8 @@ export function kindNote(
 ): string[] {
   const notes: [keyof Labels["returnKindNote"], boolean][] = [
     ["GOODS_BLOCKED", goodsBlocked],
-    ["REFUND_ONLY", kind === "REFUND_ONLY"],
+    ["REFUND_ONLY", kind === "REFUND_ONLY" && !goodsBlocked],
+    ["REFUND_ONLY_BLOCKED", kind === "REFUND_ONLY" && goodsBlocked],
   ];
   return notes
     .filter(([, shown]) => shown)

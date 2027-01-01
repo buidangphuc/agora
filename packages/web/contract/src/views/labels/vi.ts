@@ -500,6 +500,7 @@ export const vi: Labels = {
   returnKindNote: {
     REFUND_ONLY:
       "Không gồm phí vận chuyển. Sau khi gửi, bạn không thể gửi thêm yêu cầu trả hàng cho đơn này, trừ khi yêu cầu này bị từ chối.",
+    REFUND_ONLY_BLOCKED: "Không gồm phí vận chuyển.",
     GOODS_BLOCKED:
       "Đơn này đã có yêu cầu hoàn tiền không trả hàng, nên bạn không thể gửi thêm yêu cầu trả hàng.",
   },

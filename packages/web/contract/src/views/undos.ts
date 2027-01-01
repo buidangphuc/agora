@@ -274,7 +274,13 @@ export function undoFacts(
       "BOOKING_WAITING",
       booking(UndoBookingState.WAITING, UndoStage.REFUND_BOOKING),
     ],
-    ["SHIPPING", open && u.shipping > 0],
+    [
+      "SHIPPING",
+      open &&
+        u.shipping > 0 &&
+        total >= u.shipping &&
+        u.stage !== UndoStage.CANCELLED_NOT_COLLECTED,
+    ],
     ["NOTHING_DUE", nothing && u.asked === 0],
     ["NOTHING_MORE", nothing && u.asked > 0 && !decided],
     ["WITHOUT_GOODS_BUYER", withoutGoods && buyer],

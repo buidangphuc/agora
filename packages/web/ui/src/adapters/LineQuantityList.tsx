@@ -21,7 +21,7 @@ export interface LineQuantityListProps {
   onChange: (id: string, value: number) => void;
 }
 
-/** One quantity per line of an order; a line with `max` 0 has no picker. */
+/** One quantity per line of an order; a line with `max` 0 and no number has no picker. */
 export function LineQuantityList({
   label,
   lines,
@@ -54,9 +54,10 @@ export function LineQuantityList({
                 {limitText(line.max)}
               </span>
             </div>
-            {line.max > 0 && (
+            {(line.max > 0 || (line.value ?? 0) > 0) && (
               <QuantityPicker
                 min={0}
+                keepAboveMax
                 max={line.max}
                 value={line.value}
                 label={`Số lượng ${name}`}

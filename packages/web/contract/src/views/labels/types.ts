@@ -143,7 +143,10 @@ export interface Labels {
     Exclude<keyof typeof ReturnKind, "UNSPECIFIED">,
     string
   >;
-  returnKindNote: Record<"REFUND_ONLY" | "GOODS_BLOCKED", string>;
+  returnKindNote: Record<
+    "REFUND_ONLY" | "REFUND_ONLY_BLOCKED" | "GOODS_BLOCKED",
+    string
+  >;
   returnReasonChoice: Record<
     Exclude<keyof typeof ReturnReason, "UNSPECIFIED">,
     string

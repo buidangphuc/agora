@@ -18,6 +18,8 @@ export interface QuantityPickerProps {
   /** Added to the names of the two buttons. */
   itemName?: string;
   describedBy?: string;
+  /** Shows a controlled value above `max` as it is and marks it, until it is lowered. */
+  keepAboveMax?: boolean;
   size?: "sm" | "md";
   className?: string;
 }
@@ -47,6 +49,7 @@ export function QuantityPicker({
   label = "Số lượng",
   itemName,
   describedBy,
+  keepAboveMax = false,
   size = "md",
   className = "",
 }: QuantityPickerProps) {
@@ -59,7 +62,8 @@ export function QuantityPicker({
       ? internal
       : value === null
         ? null
-        : clamp(value, min, max);
+        : clamp(value, min, keepAboveMax ? Number.POSITIVE_INFINITY : max);
+  const above = current !== null && current > max;
   const suffix = itemName ? ` ${itemName}` : "";
   const atMin = disabled || (current !== null && current <= min);
   const atMax = disabled || (current !== null && current >= max);
@@ -115,7 +119,9 @@ export function QuantityPicker({
 
   return (
     <div
-      className={`inline-flex overflow-hidden rounded-lg border border-border-subtle ${s.box} ${
+      className={`inline-flex overflow-hidden rounded-lg border ${
+        above ? "border-danger" : "border-border-subtle"
+      } ${s.box} ${
         disabled ? "opacity-50 cursor-not-allowed" : ""
       } ${className}`}
     >
@@ -137,6 +143,7 @@ export function QuantityPicker({
         role="spinbutton"
         aria-label={label}
         aria-valuenow={current ?? undefined}
+        aria-invalid={above ? "true" : undefined}
         aria-describedby={describedBy}
         aria-valuemin={min}
         aria-valuemax={Number.isFinite(max) ? max : undefined}

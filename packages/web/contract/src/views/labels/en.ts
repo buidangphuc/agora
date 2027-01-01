@@ -513,6 +513,7 @@ export const en: Labels = {
   returnKindNote: {
     REFUND_ONLY:
       "The shipping fee is not part of it. Once sent, you cannot request a further return for this order unless this request is rejected.",
+    REFUND_ONLY_BLOCKED: "Does not include the shipping fee.",
     GOODS_BLOCKED:
       "This order already has a request for a refund without return, so you cannot request a further return.",
   },
