@@ -69,6 +69,7 @@ export function GoodsBackDialog({
           onChange={(id, value) =>
             setNumbers((before) => ({ ...before, [id]: value }))
           }
+          onClear={(id) => setNumbers(({ [id]: _, ...others }) => others)}
         />
         <Button
           variant="outline"

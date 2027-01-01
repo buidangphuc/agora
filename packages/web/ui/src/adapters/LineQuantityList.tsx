@@ -19,6 +19,7 @@ export interface LineQuantityListProps {
   limitText: (max: number) => string;
   disabled?: boolean;
   onChange: (id: string, value: number) => void;
+  onClear?: (id: string) => void;
 }
 
 /** One quantity per line of an order; a line with `max` 0 and no number has no picker. */
@@ -28,6 +29,7 @@ export function LineQuantityList({
   limitText,
   disabled = false,
   onChange,
+  onClear,
 }: LineQuantityListProps) {
   const prefix = useId();
   return (
@@ -65,6 +67,7 @@ export function LineQuantityList({
                 describedBy={limitId}
                 disabled={disabled}
                 onChange={(value) => onChange(line.id, value)}
+                onClear={onClear && (() => onClear(line.id))}
               />
             )}
           </li>

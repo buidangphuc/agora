@@ -12,6 +12,8 @@ export interface QuantityPickerProps {
   max?: number;
   step?: number;
   onChange?: (value: number) => void;
+  /** Called when the field is emptied; without it leaving an empty field restores a number. */
+  onClear?: () => void;
   disabled?: boolean;
   /** Accessible name of the field. */
   label?: string;
@@ -45,6 +47,7 @@ export function QuantityPicker({
   max = Number.POSITIVE_INFINITY,
   step = 1,
   onChange,
+  onClear,
   disabled = false,
   label = "Số lượng",
   itemName,
@@ -88,6 +91,10 @@ export function QuantityPicker({
     const digits = raw.replace(/[^\d]/g, "");
     if (digits === "") {
       setDraft("");
+      if (onClear && latest.current !== null) {
+        latest.current = null;
+        onClear();
+      }
       return;
     }
     const typed = Number(digits);
@@ -110,7 +117,7 @@ export function QuantityPicker({
   const settle = () => {
     if (draft === null) return;
     if (draft === "") {
-      if (!startedEmpty.current) commit(min);
+      if (!onClear && !startedEmpty.current) commit(min);
     } else if (Number(draft) < min) {
       commit(min);
     }

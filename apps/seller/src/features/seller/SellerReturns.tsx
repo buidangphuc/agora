@@ -126,21 +126,15 @@ export function SellerReturns({
     if (!pending) setAsking(null);
   };
 
-  if (list.status === "unavailable") {
-    return (
-      <div data-testid="seller-returns">
+  return (
+    <div data-testid="seller-returns" className="space-y-4">
+      {list.status === "unavailable" ? (
         <Alert
           type="warning"
           description="Chưa tải được phần hoàn và trả."
           action={<a href={`/seller/orders/${orderId}?tab=returns`}>Thử lại</a>}
         />
-      </div>
-    );
-  }
-
-  return (
-    <div data-testid="seller-returns" className="space-y-4">
-      {list.undos.length === 0 ? (
+      ) : list.undos.length === 0 ? (
         <Empty description="Chưa có yêu cầu trả hàng hay hoàn tiền" />
       ) : (
         list.undos.map((undo) => {
