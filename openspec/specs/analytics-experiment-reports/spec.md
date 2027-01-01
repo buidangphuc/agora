@@ -6,7 +6,7 @@ Defines the admin-only retention-cohort, experiment-readout and AI-surface repor
 ## Requirements
 
 ### Requirement: Experiment readout
-WHEN an admin calls `AnalyticsQueryService.GetExperimentReadout` with a `flag`, THE SYSTEM SHALL return one `ExperimentVariantRow` per variant exposed in `[from, to]`, counting each visitor once in the variant of their first exposure, `converted` as visitors with a paid order within 7 days after that exposure that is still in `order_facts_net`, `rate = converted / exposed` and a 95% Wilson interval computed in `analytics`, and `window_days` 7. The variant `unassigned` SHALL be excluded.
+WHEN an admin calls `AnalyticsQueryService.GetExperimentReadout` with a `flag`, THE SYSTEM SHALL return one `ExperimentVariantRow` per variant exposed in `[from, to]`, counting each visitor once in the variant of their first exposure, `converted` as visitors with an order in `order_facts_net` whose order time (`ordered_at`: the payment of an online order, the placement of a cash order) is within 7 days after that exposure, `rate = converted / exposed` and a 95% Wilson interval computed in `analytics`, and `window_days` 7. The variant `unassigned` SHALL be excluded.
 
 #### Scenario: A visitor is counted once in the first variant
 - **WHEN** one visitor has exposures to flag F as variant `a` and later as variant `b`
@@ -72,6 +72,11 @@ WHEN an admin calls `AnalyticsQueryService.GetExperimentReadout` with a `flag`, 
 - **WHEN** a logged-in visitor is exposed at T, pays an order at T + 1 day and cancels it
 - **THEN** the variant has `exposed` 1 and `converted` 0
 - **VERIFIED BY**: `contexts/analytics/analytics/internal/query/net_orders_test.go` `TestCancelledOrderDoesNotConvert`
+
+#### Scenario: Cash sales: A cash order placed before the exposure does not convert
+- **WHEN** a visitor places a cash order at T - 1 day, is first exposed at T and confirms the receipt at T + 2 days, and another is exposed at T, places one at T + 6 days and confirms it at T + 10 days
+- **THEN** the first is exposed and not converted, and the second is converted
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/query/reports_test.go` `TestExperiment_ACashOrderConvertsByItsPlacement`
 
 ### Requirement: AI-surface report
 WHEN an admin calls `AnalyticsQueryService.GetAiSurfaceReport`, THE SYSTEM SHALL return one `AiSurfaceRow` per (surface, `model_version`) pair with `ai_interaction` events in `[from, to]`, counting `shown`, `accepted`, `edited` and `dismissed` events. An event whose action is not one of those four SHALL be ignored.

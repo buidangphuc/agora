@@ -18,4 +18,4 @@
 
 - [ ] 4.1 No new e2e scenario: `seller/stock_report.feature` covers the way, the rules are proved below it. Run it and `analytics/net_order_facts` on `dev` after the release
 - [x] 4.2 One entry per scenario in `FEATURES.yaml` of `analytics` and `apps/seller`; both READMEs
-- [ ] 4.3 `make check UNIT=contexts/analytics/analytics`, `go test ./contracts/...`, `npm run check` in `apps/seller`, `PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
+- [x] 4.3 `make check UNIT=contexts/analytics/analytics`, `go test ./contracts/...`, `npm run check` in `apps/seller`, `PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`

@@ -17,6 +17,7 @@ The retail flow of `tunguyenn99/zero-cost-enterprise-dwh` was read for ideas. Ta
 | On which day does a cash order count as sold? | The day it is completed, as the sold count of a listing does |
 | When does the seller see the report? | In two steps: stock and time out of stock first, the columns that need sales after the cash sales |
 | Comparison of the warehouse with its sources | A change of its own after M5. The shared job needs Postgres, which `analytics` has not, so it belongs to `order` |
+| By which time is a cash order credited to a click, an experiment and the consent of the buyer? (asked after the review) | The time at which it was placed. Revenue stays on the completion |
 | Where is the report? | A card on `/seller/analytics`, no new menu entry |
 
 ## Changes
@@ -28,7 +29,7 @@ The retail flow of `tunguyenn99/zero-cost-enterprise-dwh` was read for ideas. Ta
 | 3 | `cash-sales-in-the-warehouse` | contracts, order, analytics | tests and the analytics part now, on the branch of M5; the order part when `order-tells-the-stage` is built | after `order-tells-the-stage` of M5 is on `main` |
 | 4 | `seller-stock-sales` | contracts, analytics, seller app | after 2 | after 2 and 3 |
 
-Later, not specified: the comparison with the sources; a forecast that leaves out the time out of stock.
+Later, in `BACKLOG.md`: N-50 comparison with the sources, N-51 a forecast without the time out of stock, N-52 a longer window for cash orders.
 
 ## Where this meets other work
 

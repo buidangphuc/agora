@@ -103,10 +103,10 @@ token).
 ### Requirement: Orders and GMV over 24h come from order facts
 
 `analytics` SHALL expose an admin-scoped `GetPlatformOrderSummary(window)` RPC that
-aggregates `order_facts_net` (fed by `order.events`) into the number of distinct paid orders
+aggregates `order_facts_net` (fed by `order.events`) into the number of distinct sales (orders paid online in the window, and cash orders completed in it)
 and the GMV (`SUM(line_amount)`, minor units) for the window, without cancelled and refunded sales, and a
-`ListRecentOrders(limit)` RPC returning the latest paid orders (order id, seller id,
-total, paid_at; no buyer PII). The gateway cockpit handler SHALL call them with a fixed
+`ListRecentOrders(limit)` RPC returning the latest sales (order id, seller id,
+total, and the time of the sale as paid_at; no buyer PII). The gateway cockpit handler SHALL call them with a fixed
 24h window and limit and copy the results into `total_orders_24h`,
 `total_revenue_24h` and `recent_orders`, without computing business numbers itself.
 

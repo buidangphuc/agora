@@ -27,4 +27,4 @@
 
 - [x] 5.1 One entry per scenario in `FEATURES.yaml` of `order` and `analytics`; the two changed entries
 - [x] 5.2 README of `analytics`: the known gap about orders paid on delivery goes; README of `order`; `docs/architecture/DATA_ARCHITECTURE.md`; ADR-0013 gets a line that a cash order is a sale at its completion
-- [ ] 5.3 `make check` of `order` and `analytics`, `go test ./contracts/...`, the tests of `forecast` and `featurestore` that read `order_facts`, `PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
+- [x] 5.3 `make check` of `order` and `analytics`, `go test ./contracts/...`, the tests of `forecast` and `featurestore` that read `order_facts`, `PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
