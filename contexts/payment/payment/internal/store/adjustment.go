@@ -174,21 +174,14 @@ func (c *PostgresCorrections) CreateAdjustment(ctx context.Context, in Adjustmen
 			out = stored
 			return err
 		}
-		orderID := ""
-		if in.CorrectsBatchID != "" {
-			b, ok, err := batchByID(ctx, tx, in.CorrectsBatchID)
-			if err != nil {
-				return err
-			}
-			if !ok || b.SellerID != in.SellerID {
-				return ErrAdjustmentTarget
-			}
-			orderID = b.OrderID
-		}
-		if out, err = insertAdjustment(ctx, tx, in, orderID); err != nil {
+		target, debtID, err := c.guard(ctx, tx, in)
+		if err != nil {
 			return err
 		}
-		batch := books.CorrectionBatch(KindOfReason(in.Reason), out.ID, in.SellerID, orderID, in.Amount)
+		if out, err = insertAdjustment(ctx, tx, in, target, debtID); err != nil {
+			return err
+		}
+		batch := books.CorrectionBatch(KindOfReason(in.Reason), out.ID, in.SellerID, target.orderID, in.Amount)
 		if _, err := books.Write(ctx, tx, batch); err != nil {
 			return err
 		}
@@ -207,6 +200,58 @@ func (c *PostgresCorrections) CreateAdjustment(ctx context.Context, in Adjustmen
 		return AdjustmentResult{}, fmt.Errorf("create adjustment: %w", err)
 	}
 	return out, nil
+}
+
+// guard refuses what must not be booked; it gives the target and the debt that the money pays.
+func (c *PostgresCorrections) guard(ctx context.Context, tx pgx.Tx, in AdjustmentAsked) (correctionTarget, string, error) {
+	var target correctionTarget
+	erased, err := AccountErased(ctx, tx, in.SellerID)
+	if err != nil {
+		return target, "", err
+	}
+	switch in.Reason {
+	case paymentv1.AdjustmentReason_ADJUSTMENT_REASON_WRONG_BOOKING:
+		if erased && in.Amount > 0 {
+			return target, "", ErrAdjustmentSellerErased
+		}
+		if target, err = targetOf(ctx, tx, in); err != nil {
+			return target, "", err
+		}
+	case paymentv1.AdjustmentReason_ADJUSTMENT_REASON_DEBT_WRITTEN_OFF:
+		var open bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM payout_requests WHERE seller_id = $1 AND status = ANY($2))`,
+			in.SellerID, openPayoutStatuses).Scan(&open); err != nil {
+			return target, "", fmt.Errorf("find an open payout: %w", err)
+		}
+		if open {
+			return target, "", ErrAdjustmentPayoutOpen
+		}
+	}
+	var balance int64
+	if err := tx.QueryRow(ctx, `SELECT COALESCE(SUM(amount), 0)::BIGINT FROM ledger_entries WHERE account = $1 AND owner_id = $2`,
+		string(books.Seller), in.SellerID).Scan(&balance); err != nil {
+		return target, "", fmt.Errorf("sum the balance: %w", err)
+	}
+	if balance != in.ExpectedBalance {
+		return target, "", ErrAdjustmentBalanceChanged
+	}
+	debtID := ""
+	if in.Reason != paymentv1.AdjustmentReason_ADJUSTMENT_REASON_WRONG_BOOKING {
+		row, _, err := c.money.OpenDebtRow(ctx, tx, in.SellerID)
+		if err != nil {
+			return target, "", err
+		}
+		if row != nil {
+			debtID = row.ID
+		}
+		switch {
+		case in.Reason == paymentv1.AdjustmentReason_ADJUSTMENT_REASON_DEBT_WRITTEN_OFF && !WithinDebt(balance, in.Amount):
+			return target, "", ErrAdjustmentAboveDebt
+		case in.Reason == paymentv1.AdjustmentReason_ADJUSTMENT_REASON_DEBT_REPAID && erased && !WithinDebt(balance, in.Amount):
+			return target, "", ErrAdjustmentSellerErased
+		}
+	}
+	return target, debtID, nil
 }
 
 func (c *PostgresCorrections) stored(ctx context.Context, tx pgx.Tx, in AdjustmentAsked) (AdjustmentResult, bool, error) {
@@ -242,19 +287,27 @@ func (c *PostgresCorrections) stored(ctx context.Context, tx pgx.Tx, in Adjustme
 	return AdjustmentResult{Adjustment: a, AlreadyBooked: true, Settled: items}, true, nil
 }
 
-func insertAdjustment(ctx context.Context, tx pgx.Tx, in AdjustmentAsked, orderID string) (AdjustmentResult, error) {
+func insertAdjustment(ctx context.Context, tx pgx.Tx, in AdjustmentAsked, target correctionTarget, debtID string) (AdjustmentResult, error) {
 	a := Adjustment{
-		ID: uuid.NewString(), SellerID: in.SellerID, OrderID: orderID, Amount: in.Amount, Reason: in.Reason,
+		ID: uuid.NewString(), SellerID: in.SellerID, OrderID: target.orderID, Amount: in.Amount, Reason: in.Reason,
 		CorrectsBatchID: in.CorrectsBatchID, Item: in.Item,
 	}
 	if err := tx.QueryRow(ctx, `INSERT INTO wallet_adjustments (id, idempotency_key, seller_id, order_id, amount, reason,
-			corrects_batch_id, reconciliation_rule, reconciliation_subject, requested_by)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING created_at`,
+			corrects_batch_id, reconciliation_rule, reconciliation_subject, debt_id, requested_by)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING created_at`,
 		a.ID, in.Key, a.SellerID, a.OrderID, a.Amount, enumtext.Of(a.Reason), nullIfEmpty(a.CorrectsBatchID),
-		nullIfEmpty(a.Item.Rule), nullIfEmpty(a.Item.ID), in.RequestedBy).Scan(&a.CreatedAt); err != nil {
+		nullIfEmpty(a.Item.Rule), nullIfEmpty(a.Item.ID), nullIfEmpty(debtID), in.RequestedBy).Scan(&a.CreatedAt); err != nil {
 		return AdjustmentResult{}, fmt.Errorf("insert adjustment: %w", err)
 	}
-	return AdjustmentResult{Adjustment: a}, nil
+	var settled []ReconciliationSubject
+	for _, it := range target.settles {
+		if _, err := tx.Exec(ctx, `INSERT INTO wallet_adjustment_items (adjustment_id, rule, subject_id, ours, theirs)
+			VALUES ($1, $2, $3, $4, $5)`, a.ID, it.Rule, it.ID, it.Ours, it.Theirs); err != nil {
+			return AdjustmentResult{}, fmt.Errorf("settle an item: %w", err)
+		}
+		settled = append(settled, it.ReconciliationSubject)
+	}
+	return AdjustmentResult{Adjustment: a, Settled: SortSubjects(settled)}, nil
 }
 
 var lastPosition = time.Date(9999, 1, 1, 0, 0, 0, 0, time.UTC)
@@ -302,8 +355,17 @@ var (
 )
 
 // WithinDebt says that a correction of amount pays at most what a seller with this balance owes.
-func WithinDebt(balance, amount int64) bool { return false }
+func WithinDebt(balance, amount int64) bool { return balance < 0 && amount <= -balance }
 
-func (c *PostgresCorrections) TargetExists(context.Context, AdjustmentAsked) (bool, error) {
-	return false, nil
+func (c *PostgresCorrections) TargetExists(ctx context.Context, in AdjustmentAsked) (bool, error) {
+	var found bool
+	err := c.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM ledger_batches WHERE batch_id = $1)`, in.CorrectsBatchID).Scan(&found)
+	if in.CorrectsBatchID == "" {
+		err = c.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM reconciliation_items WHERE rule = $1 AND subject_id = $2)`,
+			in.Item.Rule, in.Item.ID).Scan(&found)
+	}
+	if err != nil {
+		return false, fmt.Errorf("find the target: %w", err)
+	}
+	return found, nil
 }
