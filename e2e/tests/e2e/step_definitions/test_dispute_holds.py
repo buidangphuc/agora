@@ -18,7 +18,7 @@ from tests.e2e.support import dispute_cases_ui_support as ui
 from tests.e2e.support import dispute_holds_support as h
 from tests.e2e.support import prm_rma_support as r
 from tests.e2e.support import staff_support as st
-from tests.e2e.support.oic_order_support import OicWorld, code_of, ok, post
+from tests.e2e.support.oic_order_support import OicWorld, code_of, ok
 from tests.e2e.support.world import World
 
 scenarios("order/dispute_holds.feature")
