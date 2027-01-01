@@ -79,6 +79,7 @@ describe("UndoCard", () => {
       [UndoStage.SELLER_SAYS_PAID]: "info",
       [UndoStage.SELLER_OWES_RULED]: "warning",
       [UndoStage.UNDO_DONE]: "success",
+      [UndoStage.IN_DISPUTE]: "warning",
     };
     const stages = Object.values(UndoStage).filter(
       (v): v is UndoStage => typeof v === "number",
@@ -97,6 +98,17 @@ describe("UndoCard", () => {
         unmount();
       }
     }
+  });
+
+  it("names an award that is not below what was asked", () => {
+    render(
+      card(undo({ asked: 397000, money: 400000, xu: 0, awarded: 400000 })),
+    );
+    expect(
+      screen.getAllByText("Agora chấp nhận 400.000đ theo phán quyết."),
+    ).toHaveLength(1);
+    expect(screen.queryByText(/^Yêu cầu .*chấp nhận/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/không đủ/)).not.toBeInTheDocument();
   });
 
   it("says that an amount is an estimate or cannot be calculated", () => {

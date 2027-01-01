@@ -295,7 +295,7 @@ describe("UndoSection", () => {
       ),
     );
     expect(screen.getByTestId("undo-sentence")).toHaveTextContent(
-      "Agora yêu cầu người bán trả bạn 30.000đ.",
+      'Agora yêu cầu người bán trả bạn 30.000đ tiền mặt. Khi đã nhận đủ, hãy bấm "Đã nhận tiền".',
     );
   });
 

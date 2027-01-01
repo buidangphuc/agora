@@ -14,6 +14,7 @@ import {
   ReturnReason,
   ReturnRejectReason,
   UndoKind,
+  type UndoMoneyState,
 } from "../generated/platform/order/v1/order_pb";
 import { PaymentMethod } from "../generated/platform/payment/v1/payment_pb";
 import { labelOf } from "./labels";
@@ -165,12 +166,42 @@ const MONEY_CASES: MoneyCase[] = [
     { ...ORDER, cancelReason: "CHANGED_MIND", xu: "7" },
     ["xu"],
   ],
+  [
+    "DISPUTE_OPENED_SELLER",
+    { ...ORDER, amount: "1000", orderMoneyHeld: true },
+    ["orderMoneyHeld"],
+  ],
+  [
+    "RULED_REFUND_BUYER",
+    { ...ORDER, amount: "1000", xu: "7" },
+    ["amount", "xu"],
+  ],
+  ["RULED_REFUND_SELLER", { ...ORDER, amount: "1000" }, []],
+  ["SELLER_OWES_RULED_BUYER", { ...ORDER, amount: "1000", xu: "7" }, ["xu"]],
+  ["SELLER_OWES_RULED_SELLER", { ...ORDER, amount: "1000" }, []],
+  [
+    "DISPUTE_NOT_UPHELD_BUYER",
+    {
+      ...ORDER,
+      amount: "1000",
+      cashState: "SELLER_SAYS_PAID",
+      deadline: DEADLINE,
+    },
+    ["amount", "cashState", "deadline"],
+  ],
+  [
+    "DISPUTE_NOT_UPHELD_SELLER",
+    { ...ORDER, amount: "1000", cashState: "SELLER_OWES" },
+    ["amount", "cashState"],
+  ],
+  ["DISPUTE_ENDED_BY_BUYER_SELLER", { ...ORDER, amount: "1000" }, []],
 ];
 
 const ONE_OF_AMOUNT_AND_XU = [
   "ORDER_CANCELLED_REFUND_BUYER",
   "REFUND_SCHEDULED_BUYER",
   "REFUND_DECIDED_BUYER",
+  "RULED_REFUND_BUYER",
 ];
 
 const ARRIVAL =
@@ -465,6 +496,8 @@ describe("noticeText", () => {
       returnReason: 99 as ReturnReason,
       rejectReason: 99 as ReturnRejectReason,
       paymentMethod: 99 as PaymentMethod,
+      orderMoneyHeld: true,
+      cashState: 99 as UndoMoneyState,
     });
     const view = mapNotification(
       new Notification({
@@ -496,6 +529,8 @@ describe("noticeText", () => {
       rejectReason: "UNKNOWN",
       paymentMethod: "UNKNOWN",
       cancelReason: "UNKNOWN",
+      cashState: "UNKNOWN",
+      orderMoneyHeld: true,
     });
     expect(mapNotification(new Notification({ id: "n2" })).params).toBe(
       undefined,

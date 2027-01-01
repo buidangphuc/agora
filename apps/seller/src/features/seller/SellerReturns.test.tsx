@@ -306,7 +306,7 @@ describe("SellerReturns list", () => {
     [UndoStage.SELLER_SAYS_PAID, "Chờ người mua xác nhận đã nhận 30.000đ.", []],
     [
       UndoStage.SELLER_OWES_RULED,
-      "Agora yêu cầu bạn trả 30.000đ cho người mua.",
+      "Agora yêu cầu bạn trả 30.000đ tiền mặt cho người mua. Ví của bạn bị giữ tới 30.000đ đến khi người mua xác nhận đã nhận.",
       [],
     ],
     [UndoStage.UNDO_DONE, "Khoản hoàn này đã xong.", []],
