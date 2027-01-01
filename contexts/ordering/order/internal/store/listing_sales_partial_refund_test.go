@@ -115,3 +115,25 @@ func TestListingSales_ConcurrentPartialRefundsReverseTheCountOnce(t *testing.T) 
 		r.wantSold(listing, 0, 2, 0)
 	}
 }
+
+func TestListingSales_TheLastUnitSubtractsTheOrder(t *testing.T) {
+	s := newSalesRig(t)
+	r := &undoRig{t: t, pool: s.pool, orders: s.orders, returns: s.returns}
+	s.seedSoldCount("L", 3)
+	o := r.delivered(vouchersPaidGoods, func(in *store.Order) {
+		in.Items = []store.OrderItem{{ListingID: "L", Quantity: 2, UnitPrice: 50000}}
+	})
+	want := func(when string, n int64) {
+		t.Helper()
+		if got := s.soldCount("L"); got != n {
+			t.Fatalf("%s: sold_count = %d, want %d", when, got, n)
+		}
+	}
+	want("paid", 5)
+	r.mustGoodwill(o.ID, uid("g"), 0, 30000)
+	want("after the goodwill refund of the shipping", 5)
+	r.settle(r.ask(goodsClaim(o, "first", unitsOf(o, 0, 1))).ID)
+	want("after the first unit", 5)
+	r.settle(r.ask(goodsClaim(o, "last", unitsOf(o, 0, 1))).ID)
+	want("after the last unit", 3)
+}
