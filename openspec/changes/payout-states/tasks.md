@@ -30,10 +30,10 @@ Needs `seller-money-contract`. Runs beside the other lanes. Merges after `seller
 
 ## 4. Docs and proof
 
-- [ ] 4.1 README of `payment`: the rows of `ResolvePayout`, `ListPayouts`, `ListPayoutHistory`, the event table, refusals, `payout_requests`, `erased_accounts`; `readme_test.go` asks for `erased_accounts` instead of "Đã xóa"
-- [ ] 4.2 One entry per scenario in `FEATURES.yaml` of `payment`, in an own block; the entries of the scenarios that go are removed. The present entries "Finance rights: …" get the texts of the delta of `finance-staff-access` in `seller-money-access` (nine permissions, the service path with `TestNoServiceResolvesAPayout`, five states, the texts of view and audit), and "Finance rights: Nobody decides about the own payout" is new
+- [x] 4.1 README of `payment`: the rows of `ResolvePayout`, `ListPayouts`, `ListPayoutHistory`, the event table, refusals, `payout_requests`, `erased_accounts`; `readme_test.go` asks for `erased_accounts` instead of "Đã xóa"
+- [x] 4.2 One entry per scenario in `FEATURES.yaml` of `payment`, in an own block; the entries of the scenarios that go are removed. The present entries "Finance rights: …" get the texts of the delta of `finance-staff-access` in `seller-money-access` (nine permissions, the service path with `TestNoServiceResolvesAPayout`, five states, the texts of view and audit), and "Finance rights: Nobody decides about the own payout" is new
 - [ ] 4.3 `make check UNIT=payment` green with no skipped test; the contract test of refusals in `apps/admin` green after `seller-money-in-admin-app` is in
-- [ ] 4.4 `INCLUDE_UNTRACKED=1 PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
+- [x] 4.4 `INCLUDE_UNTRACKED=1 PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
 
 ## 5. e2e, written by `seller-money-e2e-and-removals`
 
