@@ -215,13 +215,6 @@ func TestAHandOverWritesNoShipment(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var shipments int
-	if err := r.pg.pool.QueryRow(t.Context(), `SELECT count(*) FROM shipments`).Scan(&shipments); err != nil {
-		t.Fatal(err)
-	}
-	if shipments != 0 {
-		t.Fatalf("%d shipments, want none", shipments)
-	}
 	if ev := r.shipped(t, "ord_s"); len(ev) != 1 || ev[0].GetTrackingCode() != shipped.TrackingNumber || shipped.TrackingNumber == "" {
 		t.Fatalf("events %v, want one with code %q", ev, shipped.TrackingNumber)
 	}

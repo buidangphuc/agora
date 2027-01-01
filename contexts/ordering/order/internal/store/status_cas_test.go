@@ -198,9 +198,6 @@ func TestUpdateOrderStatusShippedWritesOutboxRowNoShipment_Postgres(t *testing.T
 	if n := count(`SELECT count(*) FROM order_outbox_events WHERE aggregate_id = $1 AND event_type = 'platform.order.v1.OrderShipped'`); n != 1 {
 		t.Fatalf("want exactly one OrderShipped row, got %d", n)
 	}
-	if n := count(`SELECT count(*) FROM shipments WHERE order_id = $1`); n != 0 {
-		t.Fatalf("want no shipment row, got %d", n)
-	}
 	if _, err := repo.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, []store.OrderStatus{store.OrderStatusPaid}, "TRK-2"); !errors.Is(err, store.ErrStatusConflict) {
 		t.Fatalf("second ship: want ErrStatusConflict, got %v", err)
 	}

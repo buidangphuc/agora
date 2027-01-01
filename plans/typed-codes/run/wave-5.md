@@ -19,7 +19,6 @@ In the description of the PR. Not run, and why: the e2e runs on `dev` after the 
 
 | Point | Where it goes |
 |---|---|
-| The tables `shipments` and `shipment_checkpoints`, and the `ENUM_NO_DELETE` exception for `order.proto` | R2 of `plans/logistics/packages.md`, when this runs on `dev` |
 | The SQL guard does not read `CASE $2 WHEN 3`, `$2 IS DISTINCT FROM 3` and `3 = $2` | listed under "Not read" in `packages/go/README.md`; no such text exists today |
 | English mails | when an account has a language |
 

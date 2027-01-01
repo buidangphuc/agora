@@ -227,7 +227,7 @@ An admin acts as the seller on `UpdateOrderStatus`; neither completes an order. 
 
 ## Data
 
-Postgres `order_db` (role `order_app`, which reads and writes rows only; shared Postgres host `postgres:5432`). The migrations `0001_initial`, `0002_returns_closed`, `0003_staff_lists` (indexes of the staff lists), `0004_shop_id` (`shop_id` of `cart_items` and `orders`, default `''`, no backfill) `0005_ship_from` (`ship_from_province` default 0 and nullable `estimated_delivery_at` of `orders`, no backfill), `0006_order_undos`, `0008_goodwill_refunds`, `0009_undo_answers`, `0010_parcel` and `0011_undo_stages` in `contexts/ordering/migrations/order/` (golang-migrate, `.up.sql` / `.down.sql`) create the schema:
+Postgres `order_db` (role `order_app`, which reads and writes rows only; shared Postgres host `postgres:5432`). The migrations `0001_initial`, `0002_returns_closed`, `0003_staff_lists` (indexes of the staff lists), `0004_shop_id` (`shop_id` of `cart_items` and `orders`, default `''`, no backfill) `0005_ship_from` (`ship_from_province` default 0 and nullable `estimated_delivery_at` of `orders`, no backfill), `0006_order_undos`, `0008_goodwill_refunds`, `0009_undo_answers`, `0010_parcel`, `0011_undo_stages` and `0012_drop_shipments` in `contexts/ordering/migrations/order/` (golang-migrate, `.up.sql` / `.down.sql`) create the schema:
 
 | Table | Notes |
 |---|---|
@@ -236,7 +236,6 @@ Postgres `order_db` (role `order_app`, which reads and writes rows only; shared 
 | `order_items` | Lines of an order, with `bundle_id` and `bundle_discount` |
 | `order_returns` | Returns (`kind` goods or refund_only), with `reason_code`, `reject_code`, `goods_amount` and `shipping_amount`, `auto_approve_at` and `auto_refund_at` (set only while APPROVED) |
 | `order_undos` | One row per cancel, decided return and goodwill refund (with who bears it and the note of the staff or seller): the split into money, xu and voucher, goods and shipping, channel, actor, money state with its time, the cash report, the close note and `xu_owed`; and the follow-up: `booking_state`, `answer_version`, `answer_code`, what `payment` answered, the stored body `decided_event`, `ask_count`, `next_ask_at` and `updated_at`; and `version` (stages counted from 1) and `booking_state_at` |
-| `shipments`, `shipment_checkpoints` | not read or written any more; kept for one release so that a rollback works |
 | `order_sagas`, `order_reservations` | Purchase saga: `idempotency_key` unique per buyer when set, `voucher_holds` and `flash_holds` (`TEXT[]`, default empty), `xu_held`, stock reservations (WRITTEN_OFF: lost or damaged goods, never released) |
 | `reconciliation_items`, `reconciliation_runs` | differences between orders and `listing` with first and last sighting, and the successful runs |
 | `listing_sales`, `listing_sales_orders` | `sold_count` >= 0 per listing and the per `(order_id, listing_id)` ledger, state `counted` / `reversed` |
