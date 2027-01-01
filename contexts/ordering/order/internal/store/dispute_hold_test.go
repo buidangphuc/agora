@@ -2,6 +2,7 @@ package store_test
 
 import (
 	"errors"
+	"reflect"
 	"testing"
 	"time"
 
@@ -237,6 +238,77 @@ func TestStaffCloseOnlyAnOldUnconfirmedHold(t *testing.T) {
 	for name, r := range rows {
 		if got := store.HoldClosable(r.hold, disputeNow); got != r.want {
 			t.Errorf("%s: HoldClosable = %v, want %v", name, got, r.want)
+		}
+	}
+}
+
+func TestAHoldIsPlannedOnlyForTheReturnItNames(t *testing.T) {
+	in := claimInput(1000, 100, 600, 400)
+	in.Claims = []store.OrderReturn{rejectedClaim("r1", 3)}
+	in.Claims[0].OrderID, in.Claims[0].BuyerID = "o1", "b1"
+	ask := store.HoldAsk{ReturnID: "r1", OrderID: "o1", DisputeID: "d1", BuyerID: "b1"}
+	rows := map[string]struct {
+		change func(*store.HoldAsk)
+		used   *store.DisputeHold
+		want   error
+	}{
+		"an unknown return":          {func(a *store.HoldAsk) { a.ReturnID = "r9" }, nil, store.ErrReturnNotFound},
+		"another order":              {func(a *store.HoldAsk) { a.OrderID = "o9" }, nil, store.ErrReturnNotFound},
+		"another buyer":              {func(a *store.HoldAsk) { a.BuyerID = "b9" }, nil, store.ErrReturnNotFound},
+		"the id of a closed hold":    {func(*store.HoldAsk) {}, &store.DisputeHold{ReturnID: "r1", ClosedAt: daysAgo(1)}, store.ErrDisputeIDTaken},
+		"the id of another return":   {func(*store.HoldAsk) {}, &store.DisputeHold{ReturnID: "r9"}, store.ErrDisputeIDTaken},
+		"the id of the hold that is": {func(*store.HoldAsk) {}, &store.DisputeHold{ReturnID: "r1"}, nil},
+	}
+	for name, r := range rows {
+		got := ask
+		r.change(&got)
+		if _, _, err := store.PlanHold(in, got, r.used, disputeNow); !errors.Is(err, r.want) {
+			t.Errorf("%s: PlanHold = %v, want %v", name, err, r.want)
+		}
+	}
+}
+
+func TestAnAnnouncementIsPlannedByWhatIsStored(t *testing.T) {
+	news := store.DisputeNews{DisputeID: "d1", OrderID: "o1", ReturnID: "r1", Version: 1, At: *daysAgo(1)}
+	claim := func(holds ...store.DisputeHold) store.OrderReturn {
+		r := rejectedClaim("r1", 3, holds...)
+		r.OrderID = "o1"
+		return r
+	}
+	pending := claim()
+	pending.Status = store.ReturnStatusPending
+	confirmed := store.DisputeHold{DisputeID: "d2", OpenedAt: *daysAgo(2), ConfirmedAt: daysAgo(2)}
+	inserted := &store.HoldWrite{Hold: store.DisputeHold{
+		DisputeID: "d1", ReturnID: "r1", OrderID: "o1", OpenedAt: news.At, AskedAt: news.At,
+		ConfirmedAt: &disputeNow, Version: 1, AwardGoods: 1000, AwardShipping: 100,
+	}}
+	rows := []struct {
+		name      string
+		ret       store.OrderReturn
+		orderID   string
+		returnID  string
+		cancelled bool
+		want      *store.HoldWrite
+		err       error
+	}{
+		{"without any hold", claim(), "o1", "r1", false, inserted, nil},
+		{"an unknown return", claim(), "o1", "r9", false, nil, store.ErrReturnNotFound},
+		{"another order", claim(), "o9", "r1", false, nil, store.ErrReturnNotFound},
+		{"another dispute is confirmed", claim(confirmed), "o1", "r1", false, nil, store.ErrDisputeOther},
+		{"a claim that cannot be held", pending, "o1", "r1", false, nil, nil},
+		{"a cancelled order", claim(), "o1", "r1", true, nil, nil},
+	}
+	for _, r := range rows {
+		in := claimInput(1000, 100, 600, 400)
+		if r.cancelled {
+			in.Order.Status = store.OrderStatusCancelled
+		}
+		in.Claims = []store.OrderReturn{r.ret}
+		n := news
+		n.OrderID, n.ReturnID = r.orderID, r.returnID
+		got, err := store.PlanConfirm(in, n, disputeNow)
+		if !errors.Is(err, r.err) || !reflect.DeepEqual(got, r.want) {
+			t.Errorf("%s: PlanConfirm = %+v, %v, want %+v, %v", r.name, got, err, r.want, r.err)
 		}
 	}
 }
