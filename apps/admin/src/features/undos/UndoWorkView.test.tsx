@@ -517,7 +517,22 @@ describe("UndoWorkView", () => {
   });
 
   it("names the claim and the fee at every width", () => {
-    render(view({ items: [item(claim({ lines: [line("Mũ", "", 1)] }))] }));
+    render(
+      view({
+        items: [
+          item(
+            claim({ lines: [line("Mũ", "", 1)], returnNote: "Rách một bên" }),
+          ),
+        ],
+      }),
+    );
+    expect(cellOf("o-1", "Lý do").textContent).toBe(
+      "sản phẩm bị lỗiRách một bên",
+    );
+    expect(cellOf("o-1", "Lý do").className).not.toContain("hidden");
+    expect(
+      screen.getByRole("columnheader", { name: "Lý do" }).className,
+    ).not.toContain("hidden");
     const cell = cellOf("o-1", "Yêu cầu");
     expect(cell).toHaveTextContent("Mũ × 1");
     expect(cell.className).not.toContain("hidden");
@@ -543,9 +558,10 @@ describe("UndoWorkView", () => {
   });
 
   it("calls a claim without goods a request", async () => {
+    const REFUSED = "Trạng thái hiện tại không cho phép thao tác này.";
     vi.mocked(decideReturnAction).mockResolvedValue({
       ok: false,
-      error: "refused",
+      error: REFUSED,
     });
     const user = userEvent.setup();
     render(
@@ -555,13 +571,32 @@ describe("UndoWorkView", () => {
         ],
       }),
     );
-    for (const [testId, text] of [
-      ["undo-action-approve", "Người mua được hoàn theo yêu cầu này."],
-      ["undo-action-reject", "Yêu cầu bị từ chối. Người mua được biết lý do."],
+    for (const [testId, text, confirm] of [
+      [
+        "undo-action-approve",
+        "Người mua được hoàn theo yêu cầu này.",
+        "Xác nhận duyệt",
+      ],
+      [
+        "undo-action-reject",
+        "Yêu cầu bị từ chối. Người mua được biết lý do.",
+        "Xác nhận từ chối",
+      ],
     ] as const) {
       await user.click(screen.getByTestId(testId));
       const dialog = screen.getByRole("dialog");
       expect(dialog).toHaveTextContent(text);
+      expect(dialog.textContent?.replace(text, "")).not.toMatch(/trả hàng/i);
+      if (testId === "undo-action-reject") {
+        await user.selectOptions(
+          within(dialog).getByLabelText(/Lý do từ chối/),
+          String(ReturnRejectReason.OTHER),
+        );
+      }
+      const button = within(dialog).getByRole("button", { name: confirm });
+      await waitFor(() => expect(button).toBeEnabled());
+      await user.click(button);
+      await waitFor(() => expect(dialog).toHaveTextContent(REFUSED));
       expect(dialog.textContent?.replace(text, "")).not.toMatch(/trả hàng/i);
       await user.keyboard("{Escape}");
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

@@ -157,7 +157,7 @@ describe("goodwill refund actions", () => {
     expect(above.ok ? "" : above.error).toContain("97.000đ tiền hàng");
     expect(above.ok ? "" : above.error).toContain("32.000đ phí vận chuyển");
     expect(above.ok ? "" : above.error).toContain(
-      "Phần đang có yêu cầu trả hàng (đơn tiền mặt: cả yêu cầu đã từ chối) không tính vào đây.",
+      "Phần đang có yêu cầu (đơn tiền mặt: cả yêu cầu đã từ chối) không tính vào đây.",
     );
 
     vi.mocked(createGoodwillRefund).mockResolvedValue({
