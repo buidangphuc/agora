@@ -162,7 +162,7 @@ func TestEveryCodeIsWritten(t *testing.T) {
 	codes := notificationv1.NotificationCode(0).Descriptor().Values()
 	for i := 1; i < codes.Len(); i++ {
 		name := string(codes.Get(i).Name())
-		if !written[name] && name != "NOTIFICATION_CODE_REFUND_REQUESTED_SELLER" && name != "NOTIFICATION_CODE_REFUND_NOTHING_DUE_BUYER" {
+		if !written[name] {
 			t.Errorf("no handler writes %s", name)
 		}
 		delete(written, name)

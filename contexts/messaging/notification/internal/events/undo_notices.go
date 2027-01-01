@@ -87,14 +87,33 @@ func positive(v int64) *int64 {
 	return &v
 }
 
+func unitsOf[L interface{ GetQuantity() int32 }](lines []L) *int32 {
+	if len(lines) == 0 {
+		return nil
+	}
+	var n int32
+	for _, l := range lines {
+		n += l.GetQuantity()
+	}
+	return &n
+}
+
 func returnNotices(e *orderv1.ReturnChanged) (buyer, seller *notice) {
 	order := e.GetOrderId()
 	switch e.GetStage() {
 	case orderv1.UndoStage_UNDO_STAGE_RETURN_WAITING_SELLER:
 		amount := e.GetRefundAmount()
+		if e.GetKind() == orderv1.ReturnKind_RETURN_KIND_REFUND_ONLY {
+			kind, why := orderv1.UndoKind_UNDO_KIND_RETURN, e.GetReasonCode()
+			seller = &notice{
+				notificationv1.NotificationCode_NOTIFICATION_CODE_REFUND_REQUESTED_SELLER,
+				&notificationv1.NotificationParams{OrderId: &order, Amount: &amount, UndoKind: &kind, ReturnReason: &why, Deadline: e.GetDeadlineAt()},
+			}
+			break
+		}
 		seller = &notice{
 			notificationv1.NotificationCode_NOTIFICATION_CODE_RETURN_REQUESTED_SELLER,
-			&notificationv1.NotificationParams{OrderId: &order, Amount: &amount, Deadline: e.GetDeadlineAt()},
+			&notificationv1.NotificationParams{OrderId: &order, Amount: &amount, Units: unitsOf(e.GetLines()), Deadline: e.GetDeadlineAt()},
 		}
 	case orderv1.UndoStage_UNDO_STAGE_REFUND_SCHEDULED:
 		total := e.GetMoney() + e.GetXu()
@@ -106,6 +125,9 @@ func returnNotices(e *orderv1.ReturnChanged) (buyer, seller *notice) {
 			notificationv1.NotificationCode_NOTIFICATION_CODE_REFUND_SCHEDULED_SELLER,
 			&notificationv1.NotificationParams{OrderId: &order, Amount: &total, Deadline: e.GetDeadlineAt()},
 		}
+		if total == 0 {
+			buyer = nothingDue(order)
+		}
 	case orderv1.UndoStage_UNDO_STAGE_RETURN_REJECTED:
 		reason := e.GetRejectReason()
 		buyer = &notice{
@@ -114,6 +136,13 @@ func returnNotices(e *orderv1.ReturnChanged) (buyer, seller *notice) {
 		}
 	}
 	return buyer, seller
+}
+
+func nothingDue(order string) *notice {
+	return &notice{
+		notificationv1.NotificationCode_NOTIFICATION_CODE_REFUND_NOTHING_DUE_BUYER,
+		&notificationv1.NotificationParams{OrderId: &order},
+	}
 }
 
 func endedByDelivery(reason orderv1.CancelReason) bool {
@@ -153,7 +182,13 @@ func undoNotices(e *orderv1.UndoDecided) (buyer, seller *notice) {
 		}
 		seller = &notice{
 			notificationv1.NotificationCode_NOTIFICATION_CODE_REFUND_DECIDED_SELLER,
-			&notificationv1.NotificationParams{OrderId: &order, Amount: &total, UndoKind: &kind, ReturnReason: &why},
+			&notificationv1.NotificationParams{OrderId: &order, Amount: &total, UndoKind: &kind, ReturnReason: &why, Units: unitsOf(e.GetLines())},
+		}
+		if kind == orderv1.UndoKind_UNDO_KIND_RETURN && e.GetValue() == 0 {
+			buyer = nil
+			if e.GetActor() == orderv1.UndoActor_UNDO_ACTOR_DISPUTE || e.GetAskedValue() > 0 {
+				buyer = nothingDue(order)
+			}
 		}
 	case orderv1.UndoStage_UNDO_STAGE_SELLER_OWES_CASH:
 		buyer = &notice{
@@ -162,7 +197,7 @@ func undoNotices(e *orderv1.UndoDecided) (buyer, seller *notice) {
 		}
 		seller = &notice{
 			notificationv1.NotificationCode_NOTIFICATION_CODE_SELLER_OWES_CASH_SELLER,
-			&notificationv1.NotificationParams{OrderId: &order, Amount: &cash},
+			&notificationv1.NotificationParams{OrderId: &order, Amount: &cash, Units: unitsOf(e.GetLines())},
 		}
 	}
 	return buyer, seller
