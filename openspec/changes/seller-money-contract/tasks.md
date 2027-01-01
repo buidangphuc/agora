@@ -21,8 +21,8 @@ Stands on `main` at `0b4efec27`. First of the step: every other change of `desig
 
 ## 3. Base of `payment`
 
-- [ ] 3.1 Red: new kinds, account and keys in `books/books_test.go`; rows that cannot be in `store/schema_pg_test.go` `TestTheTablesOfTheSellersMoneyRefuseRowsThatCannotBe`; the words of `ReconciliationRule` against `Rules` of the comparison in `reconcile/rules_contract_test.go` `TestEveryRuleOfTheContractExists`, which is red while the enum is missing (unit, integration)
-- [ ] 3.2 Migration `0012_seller_money` up and down; the constants and builders of `books`
+- [x] 3.1 Red: new kinds, account and keys in `books/books_test.go`; rows that cannot be in `store/schema_pg_test.go` `TestTheTablesOfTheSellersMoneyRefuseRowsThatCannotBe`; the words of `ReconciliationRule` against `Rules` of the comparison in `reconcile/rules_contract_test.go` `TestEveryRuleOfTheContractExists`, which is red while the enum is missing (unit, integration)
+- [x] 3.2 Migration `0012_seller_money` up and down; the constants and builders of `books`
 - [ ] 3.3 Red then green: lines and statuses in `store/ledger_lines_test.go` (`TestTheLinesAddUpToTheBalance` with every kind, `TestEveryPayoutStatusHasALineStatus`); `batch_id`, `order_id` and `batch_amount` of a line in both stores and on the wire (integration)
 - [ ] 3.4 Red then green: `store/seller_debt_test.go` with the table of the design for `NextDebt`, `store/seller_debt_pg_test.go` for `AfterEntries` and `OpenDebtRow` on both stores: a debt that nobody noted with a sale, a payout that comes back, a correction and a repayment; a writer that waited; the late credit as the only second teller of a release (unit, integration)
 - [ ] 3.5 Red then green: `events/seller_money.go` with ten golden files in `contexts/payment/payment/internal/events/testdata`, which the golden test of `notices-of-seller-money` reads (`TestTheEventsOfTheSellersMoneyMatchTheGoldenFiles`), `store/seller_money.go` and `TestAnErasedReaderGetsNoEvent` (contract, integration)

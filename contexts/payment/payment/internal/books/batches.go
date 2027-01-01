@@ -126,6 +126,20 @@ func PayoutBackBatch(payoutID, sellerID string, amount int64) Batch {
 	return b
 }
 
+func PayoutUnclaimedBatch(payoutID, sellerID string, amount int64) Batch {
+	b, _ := batch("payout:"+payoutID+":back", KindPayoutUnclaimed, sellerID, "", payoutID, Line{Adjustment, amount}, Line{Bank, -amount})
+	return b
+}
+
+func CorrectionBatch(kind Kind, id, sellerID, orderID string, amount int64) Batch {
+	against := Adjustment
+	if kind == KindRepayment {
+		against = Bank
+	}
+	b, _ := batch("adjustment:"+id, kind, sellerID, orderID, id, Line{Seller, amount}, Line{against, -amount})
+	return b
+}
+
 func FeeBatch(sellerID, reference string, amount int64) Batch {
 	b, _ := batch("fee:subscription:"+reference, KindFee, sellerID, "", reference, Line{Seller, -amount}, Line{Fee, amount})
 	return b
