@@ -687,6 +687,22 @@ func (r *PostgresReturnRepository) enqueueChanged(ctx context.Context, tx pgx.Tx
 	if r.changedOutbox == nil {
 		return nil
 	}
+	if change.Return.Kind == orderv1.ReturnKind_RETURN_KIND_GOODS {
+		if len(change.Order.Items) == 0 {
+			items, err := loadOrderItems(ctx, tx, change.Order.ID)
+			if err != nil {
+				return fmt.Errorf("read the items of order %q: %w", change.Order.ID, err)
+			}
+			change.Order.Items = items
+		}
+		if len(change.Return.Lines) == 0 {
+			lines, err := readClaimLines(ctx, tx, `r.id = $1`, change.Return.ID)
+			if err != nil {
+				return fmt.Errorf("read the lines of return %q: %w", change.Return.ID, err)
+			}
+			change.Return.Lines = lines[change.Return.ID]
+		}
+	}
 	row, err := r.changedOutbox(change)
 	if err != nil {
 		return fmt.Errorf("build return changed outbox row: %w", err)

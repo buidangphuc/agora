@@ -1,0 +1,37 @@
+{
+  "envelope": {
+    "eventId": "return-changed:return-1:approved",
+    "type": "platform.order.v1.ReturnChanged",
+    "occurredAt": "2026-12-01T09:30:00Z"
+  },
+  "payload": {
+    "returnId": "return-1",
+    "orderId": "order-3",
+    "buyerId": "buyer-1",
+    "sellerId": "seller-1",
+    "status": "RETURN_STATUS_APPROVED",
+    "previousStatus": "RETURN_STATUS_PENDING",
+    "kind": "RETURN_KIND_GOODS",
+    "actor": "UNDO_ACTOR_SELLER",
+    "reasonCode": "RETURN_REASON_DEFECTIVE",
+    "refundAmount": "180000",
+    "goodsAmount": "180000",
+    "changedAt": "2026-12-01T09:30:00Z",
+    "stage": "UNDO_STAGE_REFUND_SCHEDULED",
+    "money": "180000",
+    "actorIsSeller": true,
+    "lines": [
+      {
+        "orderItemId": "item-1",
+        "listingId": "listing-1",
+        "variantId": "variant-1",
+        "quantity": 1
+      },
+      {
+        "orderItemId": "item-2",
+        "listingId": "listing-2",
+        "quantity": 1
+      }
+    ]
+  }
+}

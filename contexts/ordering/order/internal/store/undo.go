@@ -96,6 +96,7 @@ type DecidedUndo struct {
 	GoodsUndone, ShippingUndone, VoucherUndone int64
 	AskedValue                                 int64
 	ReturnReason                               orderv1.ReturnReason
+	ReturnKind                                 orderv1.ReturnKind
 	By                                         By
 	ClosesGoods                                bool
 }
@@ -240,7 +241,7 @@ func PlanUndo(o Order, ask UndoAsk, before Before) (DecidedUndo, error) {
 			return DecidedUndo{}, fmt.Errorf("undo of order %q: %w: a return without an award", o.ID, ErrUndoImpossible)
 		}
 		u.ID, u.ReturnID, u.Kind = "return:"+ret.ID, ret.ID, orderv1.UndoKind_UNDO_KIND_RETURN
-		d.ReturnReason = ret.ReasonCode
+		d.ReturnReason, d.ReturnKind = ret.ReasonCode, ret.Kind
 		if calcAsk, err = o.askOfAward(*ask.Award); err != nil {
 			return DecidedUndo{}, fmt.Errorf("undo of order %q: %w: %w", o.ID, ErrUndoImpossible, err)
 		}

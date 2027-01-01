@@ -15,20 +15,18 @@
     "actor": "UNDO_ACTOR_SELLER",
     "channel": "UNDO_CHANNEL_PROVIDER",
     "returnReason": "RETURN_REASON_DEFECTIVE",
-    "value": "120000",
-    "goodsValue": "120000",
-    "money": "120000",
-    "platformVoucher": "4444",
-    "platformVoucherGoods": "4444",
+    "value": "180000",
+    "goodsValue": "180000",
+    "money": "180000",
+    "platformVoucher": "6666",
     "currency": "VND",
     "decidedAt": "2026-12-04T09:30:00Z",
     "orderValue": "300000",
     "goodsPaid": "270000",
-    "goodsUndone": "120000",
-    "platformVoucherUndone": "4444",
+    "goodsUndone": "180000",
+    "platformVoucherUndone": "6666",
     "salePaidAt": "2026-12-01T09:30:00Z",
-    "borneBy": "UNDO_BEARER_SELLER",
-    "askedValue": "120000",
+    "askedValue": "180000",
     "orderItems": [
       {
         "listingId": "listing-1",
@@ -46,7 +44,27 @@
         "currency": "VND"
       }
     ],
+    "borneBy": "UNDO_BEARER_SELLER",
+    "platformVoucherGoods": "6666",
     "stage": "UNDO_STAGE_REFUND_BOOKING",
-    "actorIsSeller": true
+    "actorIsSeller": true,
+    "lines": [
+      {
+        "orderItemId": "item-1",
+        "listingId": "listing-1",
+        "variantId": "variant-1",
+        "quantity": 1,
+        "goodsValue": "90000",
+        "countsAsUndone": true
+      },
+      {
+        "orderItemId": "item-2",
+        "listingId": "listing-2",
+        "quantity": 1,
+        "goodsValue": "90000",
+        "countsAsUndone": true
+      }
+    ],
+    "returnKind": "RETURN_KIND_GOODS"
   }
 }
