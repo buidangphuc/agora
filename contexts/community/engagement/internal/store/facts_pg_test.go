@@ -301,7 +301,7 @@ func TestAnOpenedDisputeIsAnnouncedWithoutItsBuyer(t *testing.T) {
 	}
 }
 
-func TestWholeAwardTellsAPartFromTheWhole(t *testing.T) {
+func TestTheEventTellsAPartFromTheWhole(t *testing.T) {
 	for name, c := range map[string]struct {
 		awarded int64
 		whole   bool

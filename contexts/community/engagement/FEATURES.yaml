@@ -490,7 +490,7 @@ features:
     persona: buyer
     priority: P0
     summary: >-
-      CreateDispute naming a user who is not the order's seller is denied with 403.
+      CreateDispute does not read a named defendant: the defendant is the seller that order names.
     entry_route: /account/orders
     services: [engagement, order, gateway]
     preconditions:
@@ -501,7 +501,7 @@ features:
     acceptance:
       - Given a buyer who placed an order on a seller's listing
       - When the buyer of an order opens a dispute naming a user who is not the order's seller
-      - Then the gateway answers HTTP 403
+      - Then the defendant is the order's seller and the named user cannot read the dispute
     tags: [engagement, authz]
     status: not-testable
     tests:
@@ -555,6 +555,21 @@ features:
       unit:
         - "contexts/community/engagement/internal/rpc/authz_test.go::TestGetDisputeOnlyForPartiesAndAdmin"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: engagement.dispute-seller-reads-no-typed-text
+    title: "The seller does not read what was typed"
+    persona: buyer
+    priority: P1
+    summary: "The seller does not read what was typed"
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "The seller does not read what was typed"
+    tags: [engagement, unit]
+    status: not-testable
+    notes: "VERIFIED BY engagement `internal/rpc` `TestTheSellerGetsNoTypedText`. Not producible end to end through the gateway."
 
   - id: engagement.qa-non-owner-no-shop-reply
     title: A non-owner cannot post a shop reply
@@ -3411,20 +3426,20 @@ features:
     status: not-testable
     notes: "engagement-dispute-escalation: unit-verified: engagement `internal/store` `TestCreateDisputeUniqueOpenPerReturnConcurrent`. Not producible end to end."
 
-  - id: engagement.dispute-escalation.unit-a-closed-dispute-lets-the-return-be-escalated-again
-    title: "Dispute escalation: A closed dispute lets the return be escalated again"
-    persona: admin
-    priority: P2
-    summary: "Dispute escalation: A closed dispute lets the return be escalated again"
+  - id: engagement.dispute-escalation.unit-a-closed-dispute-leaves-the-decision-to-order
+    title: "Dispute escalation: A closed dispute leaves the decision to order"
+    persona: buyer
+    priority: P1
+    summary: "Dispute escalation: A closed dispute leaves the decision to order"
     entry_route: /account/orders
     services: [engagement]
     preconditions:
-      login: admin
+      login: buyer
     acceptance:
-      - "Dispute escalation: A closed dispute lets the return be escalated again (unit-verified)"
+      - "Dispute escalation: A closed dispute leaves the decision to order"
     tags: [engagement, unit]
     status: not-testable
-    notes: "engagement-dispute-escalation: unit-verified: engagement `internal/store` `TestCreateDisputeAfterClosedDisputeOnReturn`. Not producible end to end."
+    notes: "VERIFIED BY engagement `internal/store` `TestCreateDisputeAfterClosedDisputeOnReturn`; engagement `internal/rpc` `TestOrderAloneDecidesWhetherAReturnIsDisputedAgain`. Not producible end to end through the gateway."
 
   - id: engagement.dispute-escalation.unit-unknown-return-or-return-of-another-order
     title: "Dispute escalation: Unknown return or return of another order"
@@ -3456,20 +3471,275 @@ features:
     status: not-testable
     notes: "engagement-dispute-escalation: unit-verified: engagement `internal/rpc` `TestCreateDisputeReturnForeignOrderNoReturnRead`. Not producible end to end."
 
-  - id: engagement.dispute-escalation.unit-escalation-naming-another-defendant-is-invalid
-    title: "Dispute escalation: Escalation naming another defendant is invalid"
-    persona: admin
-    priority: P2
-    summary: "Dispute escalation: Escalation naming another defendant is invalid"
+  - id: engagement.dispute-escalation.unit-the-seller-comes-from-order
+    title: "Dispute escalation: The seller comes from order"
+    persona: buyer
+    priority: P1
+    summary: "Dispute escalation: The seller comes from order"
     entry_route: /account/orders
     services: [engagement]
     preconditions:
-      login: admin
+      login: buyer
     acceptance:
-      - "Dispute escalation: Escalation naming another defendant is invalid (unit-verified)"
+      - "Dispute escalation: The seller comes from order"
     tags: [engagement, unit]
     status: not-testable
-    notes: "engagement-dispute-escalation: unit-verified: engagement `internal/rpc` `TestCreateDisputeReturnWrongDefendantInvalid`. Not producible end to end."
+    notes: "VERIFIED BY engagement `internal/rpc` `TestCreateDisputeTakesTheSellerFromOrder`. Not producible end to end through the gateway."
+
+  - id: engagement.dispute-escalation.unit-a-dispute-needs-a-return
+    title: "Dispute escalation: A dispute needs a return"
+    persona: buyer
+    priority: P1
+    summary: "Dispute escalation: A dispute needs a return"
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Dispute escalation: A dispute needs a return"
+    tags: [engagement, unit]
+    status: not-testable
+    notes: "VERIFIED BY engagement `internal/rpc` `TestCreateDisputeNeedsAReturn`. Not producible end to end through the gateway."
+
+  - id: engagement.dispute-escalation.unit-a-hold-without-a-dispute-is-taken-over
+    title: "Dispute hold: A hold without a dispute is taken over"
+    persona: buyer
+    priority: P1
+    summary: "Dispute hold: A hold without a dispute is taken over"
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Dispute hold: A hold without a dispute is taken over"
+    tags: [engagement, unit]
+    status: not-testable
+    notes: "VERIFIED BY engagement `internal/rpc` `TestAHoldWithoutADisputeIsTakenOver`. Not producible end to end through the gateway."
+
+  - id: engagement.dispute-escalation.unit-a-lost-answer-does-not-store-a-second-dispute
+    title: "Dispute hold: A lost answer does not store a second dispute"
+    persona: buyer
+    priority: P1
+    summary: "Dispute hold: A lost answer does not store a second dispute"
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Dispute hold: A lost answer does not store a second dispute"
+    tags: [engagement, unit]
+    status: not-testable
+    notes: "VERIFIED BY engagement `internal/rpc` `TestALostAnswerStoresNoSecondDispute`. Not producible end to end through the gateway."
+
+  - id: engagement.dispute-escalation.unit-two-tries-at-once-store-one-dispute
+    title: "Dispute hold: Two tries at once store one dispute"
+    persona: buyer
+    priority: P1
+    summary: "Dispute hold: Two tries at once store one dispute"
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Dispute hold: Two tries at once store one dispute"
+    tags: [engagement, unit]
+    status: not-testable
+    notes: "VERIFIED BY engagement `internal/rpc` `TestTwoTriesAtOnceStoreOneDispute`. Not producible end to end through the gateway."
+
+  - id: engagement.dispute-escalation.unit-a-caller-who-leaves-does-not-leave-a-hold
+    title: "Dispute hold: A caller who leaves does not leave a hold behind"
+    persona: buyer
+    priority: P1
+    summary: "Dispute hold: A caller who leaves does not leave a hold behind"
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Dispute hold: A caller who leaves does not leave a hold behind"
+    tags: [engagement, unit]
+    status: not-testable
+    notes: "VERIFIED BY engagement `internal/rpc` `TestACallerWhoLeavesStillGetsHisDispute`. Not producible end to end through the gateway."
+
+  - id: engagement.dispute-escalation.unit-a-failed-write-is-logged-without-the-person
+    title: "Dispute hold: A failed write is logged without the person"
+    persona: buyer
+    priority: P1
+    summary: "Dispute hold: A failed write is logged without the person"
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Dispute hold: A failed write is logged without the person"
+    tags: [engagement, unit]
+    status: not-testable
+    notes: "VERIFIED BY engagement `internal/engagement` `TestAHoldWithoutADisputeIsLoggedWithoutThePerson`. Not producible end to end through the gateway."
+
+  - id: engagement.dispute-escalation.unit-each-input-limit-holds-on-both-sides
+    title: "Dispute input: Each limit holds on both sides"
+    persona: buyer
+    priority: P1
+    summary: "Dispute input: Each limit holds on both sides"
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Dispute input: Each limit holds on both sides"
+    tags: [engagement, unit]
+    status: not-testable
+    notes: "VERIFIED BY engagement `internal/engagement` `TestTheInputOfADisputeIsCheckedAtItsLimits`; engagement `internal/rpc` `TestARefusedInputHoldsNothing`. Not producible end to end through the gateway."
+
+  - id: engagement.dispute-escalation.unit-the-database-takes-what-passes-the-check
+    title: "Dispute input: The database takes whatever passes the check"
+    persona: buyer
+    priority: P1
+    summary: "Dispute input: The database takes whatever passes the check"
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Dispute input: The database takes whatever passes the check"
+    tags: [engagement, unit]
+    status: not-testable
+    notes: "VERIFIED BY engagement `internal/store` `TestTheDatabaseTakesEveryTextThatPassesTheCheck`. Not producible end to end through the gateway."
+
+  - id: engagement.dispute-escalation.unit-a-part-or-the-whole-is-awarded
+    title: "Dispute award: A part or the whole is awarded"
+    persona: buyer
+    priority: P1
+    summary: "Dispute award: A part or the whole is awarded"
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Dispute award: A part or the whole is awarded"
+    tags: [engagement, unit]
+    status: not-testable
+    notes: "VERIFIED BY engagement `internal/rpc` `TestStaffAwardAPartOrTheWhole`. Not producible end to end through the gateway."
+
+  - id: engagement.dispute-escalation.unit-an-award-outside-its-limits-is-refused
+    title: "Dispute award: An award outside its limits is refused"
+    persona: buyer
+    priority: P1
+    summary: "Dispute award: An award outside its limits is refused"
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Dispute award: An award outside its limits is refused"
+    tags: [engagement, unit]
+    status: not-testable
+    notes: "VERIFIED BY engagement `internal/rpc` `TestAnAwardOutsideItsLimitsIsRefusedBeforeTheAudit`. Not producible end to end through the gateway."
+
+  - id: engagement.dispute-escalation.unit-only-a-ruling-for-the-buyer-awards
+    title: "Dispute award: Only a ruling for the buyer awards"
+    persona: buyer
+    priority: P1
+    summary: "Dispute award: Only a ruling for the buyer awards"
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Dispute award: Only a ruling for the buyer awards"
+    tags: [engagement, unit]
+    status: not-testable
+    notes: "VERIFIED BY engagement `internal/rpc` `TestOnlyARulingForTheBuyerAwards`. Not producible end to end through the gateway."
+
+  - id: engagement.dispute-escalation.unit-a-ruling-does-not-wait-for-order
+    title: "Dispute award: A ruling does not wait for order"
+    persona: buyer
+    priority: P1
+    summary: "Dispute award: A ruling does not wait for order"
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Dispute award: A ruling does not wait for order"
+    tags: [engagement, unit]
+    status: not-testable
+    notes: "VERIFIED BY engagement `internal/rpc` `TestARulingDoesNotCallOrder`. Not producible end to end through the gateway."
+
+  - id: engagement.dispute-escalation.unit-the-database-refuses-a-dispute-no-ruling-could-fit
+    title: "Dispute escalation: The database refuses a dispute that no ruling could fit"
+    persona: buyer
+    priority: P1
+    summary: "Dispute escalation: The database refuses a dispute that no ruling could fit"
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Dispute escalation: The database refuses a dispute that no ruling could fit"
+    tags: [engagement, unit]
+    status: not-testable
+    notes: "VERIFIED BY engagement `internal/store` `TestTheDatabaseRefusesADisputeWithoutAReturnOrAboveItsLimit`. Not producible end to end through the gateway."
+
+  - id: engagement.dispute-escalation.unit-the-migration-leaves-no-dispute-nobody-can-rule-on
+    title: "Dispute escalation: The migration leaves no dispute that nobody can rule on"
+    persona: buyer
+    priority: P1
+    summary: "Dispute escalation: The migration leaves no dispute that nobody can rule on"
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Dispute escalation: The migration leaves no dispute that nobody can rule on"
+    tags: [engagement, unit]
+    status: not-testable
+    notes: "VERIFIED BY engagement `internal/store` `TestTheMigrationRemovesDisputesWithoutAHold`. Not producible end to end through the gateway."
+
+  - id: engagement.dispute-escalation.unit-the-event-of-a-new-dispute-does-not-hold-its-buyer
+    title: "Dispute escalation: The event of a new dispute does not hold its buyer"
+    persona: buyer
+    priority: P1
+    summary: "Dispute escalation: The event of a new dispute does not hold its buyer"
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Dispute escalation: The event of a new dispute does not hold its buyer"
+    tags: [engagement, unit]
+    status: not-testable
+    notes: "VERIFIED BY engagement `internal/store` `TestAnOpenedDisputeIsAnnouncedWithoutItsBuyer`. Not producible end to end through the gateway."
+
+  - id: engagement.dispute-escalation.unit-the-event-tells-a-part-from-the-whole
+    title: "Dispute escalation: The event tells a part from the whole"
+    persona: buyer
+    priority: P1
+    summary: "Dispute escalation: The event tells a part from the whole"
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Dispute escalation: The event tells a part from the whole"
+    tags: [engagement, unit]
+    status: not-testable
+    notes: "VERIFIED BY engagement `internal/store` `TestTheEventTellsAPartFromTheWhole`. Not producible end to end through the gateway."
+
+  - id: engagement.dispute-escalation.unit-the-list-gives-the-seller-no-typed-text
+    title: "Dispute escalation: The list gives the seller no typed text"
+    persona: buyer
+    priority: P1
+    summary: "Dispute escalation: The list gives the seller no typed text"
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Dispute escalation: The list gives the seller no typed text"
+    tags: [engagement, unit]
+    status: not-testable
+    notes: "VERIFIED BY engagement `internal/rpc` `TestTheSellerGetsNoTypedText`. Not producible end to end through the gateway."
 
   - id: engagement.dispute-escalation.unit-order-unavailable-fails-closed
     title: "Dispute escalation: Order unavailable fails closed"
@@ -3484,22 +3754,7 @@ features:
       - "Dispute escalation: Order unavailable fails closed (unit-verified)"
     tags: [engagement, unit]
     status: not-testable
-    notes: "engagement-dispute-escalation: unit-verified: engagement `internal/rpc` `TestCreateDisputeReturnUpstreamUnavailable`; engagement `internal/upstream` `TestGetReturn_DisputeEscalation_UpstreamFailureFailsClosed`, `TestGetReturn_DisputeEscalation_BoundedWhenOrderHangs`. Not producible end to end."
-
-  - id: engagement.dispute-escalation.unit-dispute-without-return-id-is-unchanged
-    title: "Dispute escalation: Dispute without return_id is unchanged"
-    persona: admin
-    priority: P2
-    summary: "Dispute escalation: Dispute without return_id is unchanged"
-    entry_route: /account/orders
-    services: [engagement]
-    preconditions:
-      login: admin
-    acceptance:
-      - "Dispute escalation: Dispute without return_id is unchanged (unit-verified)"
-    tags: [engagement, unit]
-    status: not-testable
-    notes: "engagement-dispute-escalation: unit-verified: engagement `internal/rpc` `TestCreateDisputeWithoutReturnUnchanged`. Not producible end to end."
+    notes: "engagement-dispute-escalation: unit-verified: engagement `internal/rpc` `TestCreateDisputeReturnUpstreamUnavailable`; engagement `internal/upstream` `TestOpenDisputeHoldFailsClosed`, `TestOpenDisputeHoldIsBoundedWhenOrderHangs`. Not producible end to end."
 
   - id: engagement.dispute-escalation.unit-anonymous-caller-cannot-create-a-dispute
     title: "Dispute escalation: Anonymous caller cannot create a dispute"
@@ -3515,21 +3770,6 @@ features:
     tags: [engagement, unit]
     status: not-testable
     notes: "engagement-dispute-escalation: unit-verified: engagement `internal/rpc` `TestCreateDisputeReturnAnonymousDenied`. Not producible end to end."
-
-  - id: engagement.dispute-escalation.unit-a-dispute-without-a-return-reads-back-empty
-    title: "Dispute escalation: A dispute without a return reads back empty"
-    persona: admin
-    priority: P2
-    summary: "Dispute escalation: A dispute without a return reads back empty"
-    entry_route: /account/orders
-    services: [engagement]
-    preconditions:
-      login: admin
-    acceptance:
-      - "Dispute escalation: A dispute without a return reads back empty (unit-verified)"
-    tags: [engagement, unit]
-    status: not-testable
-    notes: "engagement-dispute-escalation: unit-verified: engagement `internal/store` `TestDisputeWithoutReturnReadsBackEmpty`. Not producible end to end."
 
   - id: engagement.dispute-escalation.unit-getdispute-shows-the-link-and-the-ruling
     title: "Dispute escalation: GetDispute shows the link and the ruling"
@@ -3635,21 +3875,6 @@ features:
     tags: [engagement, unit]
     status: not-testable
     notes: "engagement-dispute-escalation: unit-verified: engagement `internal/rpc` `TestResolveRulingWithNonResolvedStatusInvalid`. Not producible end to end."
-
-  - id: engagement.dispute-escalation.unit-dispute-without-a-return-resolves-without-a-ruling
-    title: "Dispute escalation: Dispute without a return resolves without a ruling"
-    persona: admin
-    priority: P2
-    summary: "Dispute escalation: Dispute without a return resolves without a ruling"
-    entry_route: /account/orders
-    services: [engagement]
-    preconditions:
-      login: admin
-    acceptance:
-      - "Dispute escalation: Dispute without a return resolves without a ruling (unit-verified)"
-    tags: [engagement, unit]
-    status: not-testable
-    notes: "engagement-dispute-escalation: unit-verified: engagement `internal/engagement` `TestResolveDisputeWithoutReturnNoRulingNeeded`. Not producible end to end."
 
   - id: engagement.dispute-escalation.unit-concurrent-resolutions-apply-once
     title: "Dispute escalation: Concurrent resolutions apply once"
@@ -4871,18 +5096,18 @@ features:
     status: not-testable
     notes: "VERIFIED BY engagement `internal/upstream` `TestAuditCallCarriesServicePrincipal`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
-  - id: engagement-go-sdk.engagement-sdk-return-lookup-carries-the-order-read-service-principal
-    title: "Engagement SDK: Return lookup carries the order.read service principal"
+  - id: engagement-go-sdk.engagement-sdk-the-hold-carries-a-scope-of-its-own
+    title: "Engagement SDK: The hold carries a scope of its own"
     persona: buyer
     priority: P2
     summary: Unit-verified scenario of change engagement-go-sdk-v1.
     entry_route: /
     services: [engagement]
     acceptance:
-      - "Engagement SDK: Return lookup carries the order.read service principal"
+      - "Engagement SDK: The hold carries a scope of its own"
     tags: [engagement, go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY engagement `internal/upstream` `TestReturnCallCarriesServicePrincipal`. Not producible end to end through the gateway (unit, database, log or boot level)."
+    notes: "VERIFIED BY engagement `internal/upstream` `TestTheHoldCallCarriesItsOwnScope`, `TestOrderCallCarriesServicePrincipal`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: engagement-go-sdk.engagement-sdk-slow-order-times-out
     title: "Engagement SDK: Slow order times out"
@@ -5044,18 +5269,18 @@ features:
     status: not-testable
     notes: "VERIFIED BY engagement `internal/store` `TestRepeatedFavouriteWritesOneFact`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
-  - id: engagement-go-sdk.engagement-sdk-resolving-a-dispute-writes-one-disputeresolved-row
-    title: "Engagement SDK: Resolving a dispute writes one DisputeResolved row"
+  - id: engagement-go-sdk.engagement-sdk-resolving-a-dispute-writes-one-disputechanged-row
+    title: "Engagement SDK: Resolving a dispute writes one DisputeChanged row"
     persona: buyer
     priority: P2
     summary: Unit-verified scenario of change engagement-go-sdk-v1.
     entry_route: /
     services: [engagement]
     acceptance:
-      - "Engagement SDK: Resolving a dispute writes one DisputeResolved row"
+      - "Engagement SDK: Resolving a dispute writes one DisputeChanged row"
     tags: [engagement, go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY engagement `internal/store` `TestResolveWithEventEnqueuesOneDisputeResolved`. Not producible end to end through the gateway (unit, database, log or boot level)."
+    notes: "VERIFIED BY engagement `internal/store` `TestARulingEnqueuesOneDisputeChanged`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: engagement-go-sdk.engagement-sdk-hiding-a-review-writes-reviewhidden-without-moderator-data
     title: "Engagement SDK: Hiding a review writes ReviewHidden without moderator data"
