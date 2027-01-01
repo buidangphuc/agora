@@ -45,17 +45,17 @@ describe("/seller/wallet money", () => {
     });
     render(await SellerWalletPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByText("Có thể rút").parentElement).toHaveTextContent(
-      "₫300.000",
+      "300.000đ",
     );
     expect(screen.getByText("Đang giữ").parentElement).toHaveTextContent(
-      "₫500.000",
+      "500.000đ",
     );
     expect(
       screen.getByText(
         "Tiền của đơn hàng được giữ đến khi đơn hoàn tất, hết hạn trả hàng và không còn khiếu nại.",
       ),
     ).toBeInTheDocument();
-    expect(document.body.textContent).not.toContain("₫800.000");
+    expect(document.body.textContent).not.toContain("800.000");
   });
 
   it("names the part that waits for a ruled cash", async () => {
@@ -69,7 +69,7 @@ describe("/seller/wallet money", () => {
       await SellerWalletPage({ searchParams: Promise.resolve({}) }),
     );
     expect(screen.getByText("Đang giữ").parentElement).toHaveTextContent(
-      "₫500.000",
+      "500.000đ",
     );
     expect(screen.getByText(line)).toBeInTheDocument();
     expect(await violations(ruled.container)).toEqual([]);
@@ -81,7 +81,7 @@ describe("/seller/wallet money", () => {
     });
     render(await SellerWalletPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByText("Đang giữ").parentElement).toHaveTextContent(
-      "₫500.000",
+      "500.000đ",
     );
     expect(document.body.textContent).not.toContain("phán quyết");
   });
@@ -95,7 +95,7 @@ describe("/seller/wallet money", () => {
     });
     render(await SellerWalletPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByText("Đang nợ").parentElement).toHaveTextContent(
-      "₫199.000",
+      "199.000đ",
     );
   });
 });
