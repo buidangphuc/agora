@@ -35,6 +35,6 @@ Needs all other changes of the step in the branch. Sections 1, 2, 4 and 5.1 to 5
 
 - [x] 5.1 First PR: `make check UNIT=payment` and `npm run check` of `apps/admin`, whose `FEATURES.yaml` entries name the scenarios; `pytest --collect-only` in `e2e`
 - [ ] 5.2 Each PR: `INCLUDE_UNTRACKED=1 PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
-- [ ] 5.3 After the first PR is on `dev`: `admin/{payout_queue,finance_team,staff_groups,wallet_corrections}`, `seller/{order_statement,payout_hold}`, `payment/{psc_commission,cod_platform_share,xu_settlement,xu_refunds}` (e2e)
+- [x] 5.3 After the first PR is on `dev`: `admin/{payout_queue,finance_team,staff_groups,wallet_corrections}`, `seller/{order_statement,payout_hold}`, `payment/{psc_commission,cod_platform_share,xu_settlement,xu_refunds}` (e2e)
 - [ ] 5.4 Last PR: `make check UNIT=payment`, `make check UNIT=gateway`, `go test ./contracts/...`, `npm run check` of `packages/web`, `apps/seller` and `apps/admin`
 - [ ] 5.5 After the last PR is on `dev`: `admin/payout_queue`, `seller/order_statement`, `payment/{psc_commission,xu_settlement,xu_refunds}` (e2e)

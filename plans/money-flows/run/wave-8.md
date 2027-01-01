@@ -27,7 +27,9 @@ Branch `feat/seller-money`. Built 2027-01-01 to 2027-01-02, side by side with M6
 | compose and gitops tests, `pytest --collect-only` in `e2e` | green; 220 of 228 scenarios collected, 8 deselected |
 | `openspec validate --all --strict`, `tools/ci/parts.py repo` | green |
 
-Not run, and why: e2e runs on `dev` after the merge. Task 5.3 of `seller-money-e2e-and-removals` names the features. The screens were not opened in a browser.
+On `dev`, 2027-01-02, release of `c2fa3f7ac` (M6 and M8 together): 209 of 211 scenarios green, and the release ended red for the other two. Both were faults of a locator, not of the product: one of M6, and the cash statement of this step. With the locators fixed every feature of task 5.3 of `seller-money-e2e-and-removals` is green on `dev`, and the statement scenario six times in a row.
+
+Looked at on screenshots of `dev` at 1280 px: the payout queue, the dialog of a transfer with its refusal, the search by transfer code, the wallet and the debts in the admin app, the wallet with a debt and with payouts, and the statement of a cash order in the seller app. Nothing wrong in them. Not looked at: a phone, and the notices of this step in the inbox.
 
 ## Defects that got past a check
 
@@ -36,6 +38,7 @@ Not run, and why: e2e runs on `dev` after the merge. Task 5.3 of `seller-money-e
 | The proposed amount of a FAILED payout was wrong by the whole payout | the review of the merged branch | the lane reviews | one lane added the state FAILED, the other the amounts, and each was right alone |
 | A test wrote a payout in PROCESSING without the facts that `0013` asks for | `make check` after the merge | the lane | its branch had no `0013` |
 | A right debit of an open payout could be given back, and came back again with the payout | the review of the merged branch | the specification | it guarded only the write-off against an open payout |
+| The scenario of the cash statement was red on `dev` | the release e2e | the review of the e2e lane | it ran nowhere before the merge; while the page streams, a hidden copy outside of `main` holds each sentence a second time |
 
 ## Lessons
 
@@ -43,6 +46,7 @@ Not run, and why: e2e runs on `dev` after the merge. Task 5.3 of `seller-money-e
 |---|---|---|
 | A new state in one lane and a sum by state in another meet only after the merge | the two share one function, and a test walks a failed payout to its proposed amount | `cameBack` in `store/reconcile.go`, `TestAFailedPayoutProposesItsAmount` |
 | `make check UNIT=payment`, as the tasks wrote it, names no unit | the brief of every lane names the path | this record |
+| A text on a page with `loading.tsx` is found twice while it streams | look for a sentence inside `main` | `cash_sentence` in `admin_payments_page.py` |
 
 ## Open
 
