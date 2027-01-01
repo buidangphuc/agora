@@ -33,6 +33,7 @@ Needs `return-lines-contract`. Three lanes, as in "Order of the work" of the des
 - [x] 4.2 Red then green: lines in `UndoDecided` and `ReturnChanged`, also for CLOSED; the golden files
 - [x] 4.3 The quote property test with claims of both kinds and every reason, OTHER too: the decision gives what the quote said (property)
 - [x] 4.4 `undo-series.json` with lines and the five new kinds; `go test ./contexts/payment/...` green without a change of its code. Merge B
+- [x] 4.5 The named example tests of the claim and decision scenarios, with their numbers, in `return_lines_pg_test.go`, `undo_lines_pg_test.go`, `goodwill_test.go`, `undo_property_test.go` and `rpc/undo_quote_test.go`
 
 ## 5. Goods back
 

@@ -326,3 +326,38 @@ func TestUnitsNeverPassTheLine(t *testing.T) {
 		}
 	})
 }
+
+func TestOpenReturnsOfOneLineGiveItsValue(t *testing.T) {
+	const value = int64(100000)
+	base := claimInput(value, 0, value)
+	base.Order.Items[0].Quantity = 3
+	w := claimWorld{in: base}
+	var ids []string
+	for range 3 {
+		id, err := w.claim(store.ClaimAsk{
+			Kind: orderv1.ReturnKind_RETURN_KIND_GOODS, Reason: orderv1.ReturnReason_RETURN_REASON_DEFECTIVE,
+			Lines: []store.ClaimLine{{ItemID: "a", Quantity: 1}},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, id)
+	}
+	if left := w.in.ClaimLimit(); left != 0 {
+		t.Fatalf("%d left for a claim without goods", left)
+	}
+	if _, _, err := store.PlanGoodwill(w.in, orderv1.UndoActor_UNDO_ACTOR_SELLER, store.Goodwill{Goods: 1}, time.Now()); !errors.Is(err, store.ErrRefundAboveRest) {
+		t.Fatalf("goodwill = %v", err)
+	}
+	rapid.Check(t, func(rt *rapid.T) {
+		run := claimWorld{in: w.in}
+		run.in.Claims = append([]store.OrderReturn(nil), w.in.Claims...)
+		var sum int64
+		for _, id := range rapid.Permutation(ids).Draw(rt, "order") {
+			sum += run.decide(rt, id, false).Goods
+		}
+		if sum != value {
+			rt.Fatalf("the units give %d of %d", sum, value)
+		}
+	})
+}

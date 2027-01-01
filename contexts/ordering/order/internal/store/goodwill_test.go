@@ -538,3 +538,35 @@ func TestTheSoldCountStaysUntilEveryUnitOfGoodsThatVouchersPaidIsBack(t *testing
 		t.Fatal("the sold count stayed after every unit came back")
 	}
 }
+
+func TestARejectedReturnDoesNotHoldTheFee(t *testing.T) {
+	r := newUndoRig(t)
+	setup := func() (store.Order, store.OrderReturn) {
+		o := r.codCompleted(workedLines)
+		o = r.reread(o)
+		rejected := r.ask(goodsClaim(o, "all", unitsOf(o, 0, 3), unitsOf(o, 1, 1)))
+		r.move(rejected.ID, store.ReturnStatusRejected)
+		return o, rejected
+	}
+	giveFee := func(o store.Order) {
+		t.Helper()
+		if _, err := r.returns.RefundGoodwill(t.Context(), o.ID, byStaff,
+			store.Goodwill{RefundID: uid("g"), Shipping: 32000, Note: "fee"}, time.Now()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	again, _ := setup()
+	r.settle(r.ask(changedMind(goodsClaim(again, "mind", unitsOf(again, 0, 3), unitsOf(again, 1, 1)))).ID)
+	giveFee(again)
+
+	money, _ := setup()
+	r.settle(r.ask(moneyClaim(money, "money", 397000)).ID)
+	giveFee(money)
+
+	ruled, rejected := setup()
+	giveFee(ruled)
+	r.wantParts(r.rule(rejected.ID), 397000, 0)
+	if got := r.undone(ruled.ID); got != 429000 {
+		t.Fatalf("%d undone in all", got)
+	}
+}
