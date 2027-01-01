@@ -8496,7 +8496,7 @@ features:
       login: admin
     acceptance:
       - "When staff open a pending claim as defective that holds a shipping fee, in the queue and on the work page"
-      - "Then the claim, its lines and the fee stand in the row of the button that approves, in columns shown at every width"
+      - "Then the reason, the claim, its lines and the fee stand in the row of the button that approves, in columns shown at every width"
     tags: [return-lines]
     status: not-testable
     tests:

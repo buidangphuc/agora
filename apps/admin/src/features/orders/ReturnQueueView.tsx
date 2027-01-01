@@ -7,6 +7,7 @@ import type { StaffReturnRow } from "@/lib/gateway/orders";
 
 import { AmountCell } from "@/features/undos/AmountCell";
 import { ClaimCell } from "@/features/undos/ClaimCell";
+import { ReasonCell } from "@/features/undos/ReasonCell";
 import {
   UndoControls,
   type UndoRights,
@@ -21,7 +22,7 @@ import {
   listHref,
   type parseReturnFilters,
 } from "./domain/orderFilters";
-import { returnPaymentText, returnReasonText } from "./domain/orderRules";
+import { returnPaymentText } from "./domain/orderRules";
 
 const PATH = "/admin/returns";
 
@@ -91,16 +92,7 @@ export function ReturnQueueView({
               {
                 key: "reason",
                 title: "Lý do",
-                render: (r) => (
-                  <div className="flex flex-col items-start gap-1">
-                    <span>{returnReasonText(r.undo)}</span>
-                    {r.undo.returnNote ? (
-                      <span className="break-words text-text-secondary">
-                        {r.undo.returnNote}
-                      </span>
-                    ) : null}
-                  </div>
-                ),
+                render: (r) => <ReasonCell undo={r.undo} />,
               },
               {
                 key: "amount",

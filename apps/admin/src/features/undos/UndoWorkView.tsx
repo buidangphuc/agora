@@ -11,6 +11,7 @@ import type { UndoQueueCountRow, UndoWorkRow } from "@/lib/gateway/undos";
 
 import { AmountCell } from "./AmountCell";
 import { ClaimCell } from "./ClaimCell";
+import { ReasonCell } from "./ReasonCell";
 import { UndoControls, type UndoRights, offeredActions } from "./UndoControls";
 import { UndoStatus } from "./UndoStatus";
 import {
@@ -62,6 +63,11 @@ export function UndoWorkView({
       key: "status",
       title: "Tình trạng",
       render: ({ undo }) => <UndoStatus undo={undo} />,
+    },
+    {
+      key: "reason",
+      title: "Lý do",
+      render: ({ undo }) => <ReasonCell undo={undo} />,
     },
     {
       key: "amount",
