@@ -69,14 +69,16 @@ func owesRuledTold(amount int64, xu *int64) []told {
 }
 
 func cashNotUpheldTold(state orderv1.UndoMoneyState, amount int64) []told {
-	buyer := &set{Amount: money(amount), CashState: state.Enum()}
-	if state == cashSaid {
-		buyer.Deadline = decideBy
-	}
 	return []told{
-		forBuyer(codeNotUpheldBuyer, buyerReturns, buyer),
+		forBuyer(codeNotUpheldBuyer, buyerReturns, &set{Amount: money(amount), CashState: state.Enum()}),
 		forSeller(codeNotUpheldSeller, sellerReturns, &set{Amount: money(amount), CashState: state.Enum()}),
 	}
+}
+
+func saidNotUpheldTold(state orderv1.UndoMoneyState, amount int64) []told {
+	out := cashNotUpheldTold(state, amount)
+	out[0].params.Deadline = decideBy
+	return out
 }
 
 func claimNotices(stage orderv1.UndoStage) []told {
@@ -106,7 +108,9 @@ func wantOfCash(e *orderv1.UndoProgressed) []told {
 		return owesRuledTold(e.Money, nil)
 	case e.Actor == actorDispute && e.Stage == stageUndoDone:
 		return notUpheldTold()
-	case e.Actor == actorDispute && (e.Stage == stageOwes || e.Stage == stageCashClosed || e.Stage == stageSaysPaid):
+	case e.Actor == actorDispute && e.Stage == stageSaysPaid:
+		return saidNotUpheldTold(e.MoneyState, e.Money)
+	case e.Actor == actorDispute && (e.Stage == stageOwes || e.Stage == stageCashClosed):
 		return cashNotUpheldTold(e.MoneyState, e.Money)
 	case e.PreviousStage == stageInDispute && e.Actor == actorBuyer && e.Stage == stageUndoDone:
 		return []told{forSeller(codeEndedByBuyer, sellerReturns, &set{Amount: money(e.Money)})}
@@ -204,7 +208,7 @@ func TestTheEndOfADisputeRepeatsNoEarlierNotice(t *testing.T) {
 	requireTold(t, endOfCash(stageUndoDone, orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE, 120000), notUpheldTold()...)
 	requireTold(t, endOfCash(stageCashClosed, cashClosed, 50000), cashNotUpheldTold(cashClosed, 50000)...)
 	requireTold(t, endOfCash(stageOwes, cashOwed, 70000), cashNotUpheldTold(cashOwed, 70000)...)
-	requireTold(t, endOfCash(stageSaysPaid, cashSaid, 90000), cashNotUpheldTold(cashSaid, 90000)...)
+	requireTold(t, endOfCash(stageSaysPaid, cashSaid, 90000), saidNotUpheldTold(cashSaid, 90000)...)
 }
 
 func TestHeldMoneyIsNamedOnlyWhenOrderSaysSo(t *testing.T) {

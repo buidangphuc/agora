@@ -88,6 +88,9 @@ func positive(v int64) *int64 {
 }
 
 func returnNotices(e *orderv1.ReturnChanged) (buyer, seller *notice) {
+	if b, s, mine := disputeOfClaim(e); mine {
+		return b, s
+	}
 	order := e.GetOrderId()
 	switch e.GetStage() {
 	case orderv1.UndoStage_UNDO_STAGE_RETURN_WAITING_SELLER:
@@ -136,6 +139,9 @@ func neverPaid(e *orderv1.UndoDecided) bool {
 func undoNotices(e *orderv1.UndoDecided) (buyer, seller *notice) {
 	if !knownStage(e.GetStage()) {
 		return nil, nil
+	}
+	if b, s, mine := rulingOnClaim(e); mine {
+		return b, s
 	}
 	if e.GetKind() == orderv1.UndoKind_UNDO_KIND_CANCEL {
 		return cancelNotices(e)
@@ -205,6 +211,9 @@ func cancelNotices(e *orderv1.UndoDecided) (buyer, seller *notice) {
 }
 
 func progressNotices(e *orderv1.UndoProgressed) (buyer []notice, seller *notice) {
+	if b, s, mine := disputeOfCash(e); mine {
+		return only(b), s
+	}
 	order, amount := e.GetOrderId(), e.GetMoney()
 	params := func() *notificationv1.NotificationParams {
 		return &notificationv1.NotificationParams{OrderId: &order}
