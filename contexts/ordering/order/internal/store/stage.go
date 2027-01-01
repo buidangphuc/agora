@@ -9,8 +9,11 @@ import (
 
 const CashAnswerWindow = 7 * 24 * time.Hour
 
-func StageOfClaim(s ReturnStatus) orderv1.UndoStage {
-	switch s {
+func StageOfClaim(ret OrderReturn) orderv1.UndoStage {
+	if ret.Disputed {
+		return orderv1.UndoStage_UNDO_STAGE_IN_DISPUTE
+	}
+	switch ret.Status {
 	case ReturnStatusPending:
 		return orderv1.UndoStage_UNDO_STAGE_RETURN_WAITING_SELLER
 	case ReturnStatusApproved:
@@ -32,6 +35,9 @@ var cashStages = map[orderv1.UndoMoneyState]orderv1.UndoStage{
 }
 
 func StageOfUndo(u Undo) orderv1.UndoStage {
+	if u.Disputed {
+		return orderv1.UndoStage_UNDO_STAGE_IN_DISPUTE
+	}
 	if stage, ok := cashStages[u.MoneyState]; ok && u.Channel == orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH && u.Money > 0 {
 		return stage
 	}
@@ -86,6 +92,10 @@ func StageDeadline(stage orderv1.UndoStage, ret *OrderReturn, u *Undo, o Order) 
 		return &end
 	}
 	return nil
+}
+
+func (o Order) MoneyHeld() bool {
+	return o.PaidAt != nil && o.PaymentMethod != int32(paymentv1.PaymentMethod_PAYMENT_METHOD_NOT_NEEDED) && o.ReturnsClosedAt == nil
 }
 
 func (u Undo) MoneyBack() int64 {

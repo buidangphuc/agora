@@ -68,6 +68,7 @@ type OrderReturn struct {
 	Undo           *Undo
 	Kind           orderv1.ReturnKind
 	RejectReason   orderv1.ReturnRejectReason
+	Disputed       bool
 }
 
 type ReturnRepository interface {
@@ -120,6 +121,10 @@ type ReturnChange struct {
 	Order    Order
 	By       By
 	Refund   *Undo
+
+	WasDisputed bool
+	DisputeID   string
+	At          time.Time
 }
 
 // ReturnChangedOutboxBuilder turns a return that got a status into the outbox row to persist with it.

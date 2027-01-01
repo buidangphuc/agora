@@ -45,6 +45,7 @@ type Undo struct {
 	LateMoney, SellerNet  int64
 	Note, CloseNote       string
 	Repeatable            bool
+	Disputed              bool
 }
 
 // UndoAsk is one decision. Return is the claim of a return as it was before the decision, or the claim written with a

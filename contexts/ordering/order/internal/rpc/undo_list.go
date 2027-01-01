@@ -81,7 +81,7 @@ func (h *OrderHandler) undoFor(reader undoReader, o store.Order, row order.UndoR
 	var ret *store.OrderReturn
 	if c := row.Claim; c != nil {
 		ret = c
-		w.ReturnId, w.Stage, w.StageAt = c.ID, store.StageOfClaim(c.Status), timestamppb.New(c.StatusChangedAt)
+		w.ReturnId, w.Stage, w.StageAt = c.ID, store.StageOfClaim(*c), timestamppb.New(c.StatusChangedAt)
 		w.AskedValue, w.ReturnReason, w.RejectReason = c.RefundAmount, c.ReasonCode, c.RejectReason
 		if reader.can {
 			w.ReturnNote = c.Reason
