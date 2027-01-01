@@ -107,7 +107,7 @@ The git hooks are on after `tools/githooks/install.sh`; a Claude Code session ru
 |---|---|---|
 | A new test was red before the code; the report quotes the red line and every changed assertion | the reviewer of the lane | a test that proves nothing, or a weaker one, hides a defect |
 | No test mocks a service of our own | `no_self_mock.py` (CI, `repo`) | red job |
-| No tracked file names a real carrier, outside plans, archived changes and lock files | `test_no_carrier_names.py` | red job, when the job `tools` runs |
+| No tracked file names a real carrier, outside plans, archived changes and lock files | `carrier_names.py`, job `repo` | red job, on every change |
 | Every e2e scenario outside `@ops` has an `automated` entry with `covered_by` | `e2e/scripts/features.py --strict` (CI, `repo`) | red job |
 | An app entry with `covered_by` names a backend unit besides `gateway`, or sets `no_backend: true` | `features.py --strict` (CI, `repo`) | red job |
 | `services` names the units whose behaviour the scenario checks, not those that only prepare it ([rule](../../e2e/docs/FEATURE_MANIFEST.md)) | `feature-reviewer` | a release skips the scenario, and a broken release is not noticed |
