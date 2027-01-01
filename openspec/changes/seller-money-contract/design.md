@@ -66,6 +66,7 @@ They merge without a text conflict and can fail afterwards. Lanes 2 and 3 have a
 
 - `TestAPendingPayoutMustCoverTheCashDebt` (M7, `P/store/cash_debt_pg_test.go`) moves to the step APPROVED and to `can_approve`.
 - A direct call of `NewPgAttemptStore`, `NewPostgresSettlementLedger` or `NewPostgresWalletRepository` gets the argument `money`. A test that goes through `storetest.PostgresLedger` or the rigs needs no change.
+- `TestAnErasedSellerKeepsHisCashDebt` (M7) calls `EraseAccount` where it called `EraseSellerPayouts`.
 - 14 is the number of `TestOneUndoStaysWithinItsStatements` on `main` before this step. Change 3 raises it by the statements of `AfterEntries`; M7 adds none to it.
 
 ### Who changes which main requirement
