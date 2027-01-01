@@ -4423,6 +4423,22 @@ features:
         - "apps/admin/src/lib/gateway/undos.test.ts::reads no list as an empty one"
     notes: "feedback-in-apps: VERIFIED BY the tests above; no e2e scenario of its own."
 
+  - id: admin.undo-screens.undo-work-staff-find-a-return-that-waits
+    title: "Undo work: Staff find a return that waits"
+    persona: admin
+    priority: P1
+    summary: "Undo work: Staff find a return that waits (change feedback-in-apps)"
+    entry_route: "/admin/undos"
+    services: [admin, gateway, order, audit]
+    preconditions:
+      login: admin
+    acceptance:
+      - 'When a member approves a waiting return on the work page'
+      - 'Then it leaves the queue, the audit names the member and the buyer reads the approval'
+    tags: [admin]
+    status: automated
+    covered_by: "admin/undo_work.feature::Undo work: Staff find a return that waits"
+
   - id: admin.undo-screens.undo-work-queues-counts-and-age
     title: "Undo work: Queues, counts and age"
     persona: admin

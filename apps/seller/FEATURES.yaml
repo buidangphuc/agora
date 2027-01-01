@@ -2339,6 +2339,22 @@ features:
         - "apps/seller/src/app/notificationLinks.contract.test.ts::opens a link of the shop here and a chat link on the buyer app"
     notes: "feedback-in-apps: VERIFIED BY the tests above; no e2e scenario of the seller app."
 
+  - id: seller.seller-inbox.a-seller-hears-of-a-cancel
+    title: "Seller inbox: A seller hears of a cancel in the seller app"
+    persona: seller
+    priority: P1
+    summary: "Seller inbox: A seller hears of a cancel in the seller app (change feedback-in-apps)"
+    entry_route: "/seller/notifications"
+    services: [seller, gateway, order, notification]
+    preconditions:
+      login: seller
+    acceptance:
+      - 'When a buyer cancels a paid order and the seller opens the inbox'
+      - 'Then the new order and the cancel are listed, and the buyer is not told of the own cancel'
+    tags: [seller]
+    status: automated
+    covered_by: "seller/seller_inbox.feature::Seller inbox: A seller hears of a cancel in the seller app"
+
   - id: seller.seller-inbox.not-loaded-is-not-empty
     title: "Seller inbox: Not loaded is not empty"
     persona: seller

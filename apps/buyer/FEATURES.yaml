@@ -6501,6 +6501,38 @@ features:
         - "apps/buyer/src/features/order/UndoSection.test.tsx::draws one button for each act of the buyer that is allowed"
     notes: "Vitest only; no e2e scenario."
 
+  - id: buyer.undo-screens.one-refund-reads-the-same-online-and-in-cash
+    title: "Undo feedback: One refund reads the same online and in cash"
+    persona: buyer
+    priority: P1
+    summary: "Undo feedback: One refund reads the same online and in cash (change feedback-in-apps)"
+    entry_route: "/account/orders/{order_id}?tab=returns"
+    services: [buyer, seller, gateway, order, payment]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'When the same part of an online and of a cash order is returned and refunded'
+      - 'Then the buyer and the seller read the same amounts, and each ends in its own stage'
+    tags: [buyer]
+    status: automated
+    covered_by: "order/undo_feedback.feature::Undo feedback: One refund reads the same online and in cash"
+
+  - id: buyer.undo-screens.a-rejected-return-is-told
+    title: "Undo feedback: A rejected return is told with its reason and its deadline"
+    persona: buyer
+    priority: P1
+    summary: "Undo feedback: A rejected return is told with its reason and its deadline (change feedback-in-apps)"
+    entry_route: "/notifications"
+    services: [buyer, seller, gateway, order, notification]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'When the seller rejects a return and the buyer follows the notice'
+      - 'Then the notice and the order page name the reason and the last day to complain'
+    tags: [buyer]
+    status: automated
+    covered_by: "order/undo_feedback.feature::Undo feedback: A rejected return is told with its reason and its deadline"
+
   - id: buyer.undo-screens.a-claim-without-an-amount
     title: "Undo screens: A claim without an amount can still be rejected"
     persona: buyer

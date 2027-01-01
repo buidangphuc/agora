@@ -26,13 +26,13 @@ Needs `undo-feedback-contract`. Lanes 2, 3 and 4 run side by side and beside the
 
 ## 5. After the app lanes: the source test and e2e
 
-- [ ] 5.0 `packages/web/contract/src/views/no-own-rules.test.ts` over the three merged apps: red with a planted rule, then green without it (e2e lane)
-- [ ] 5.1 `matching` by code in `order_work_support.py` and every caller; no step searches a title any more. `decide_return` of `prm_rma_support.py` and of `order_service.py` sends a reason with REJECT; without it every feature that rejects a return fails in its Given step
-- [ ] 5.2 The anchors and words of the design in the page objects and features
-- [ ] 5.3 New scenarios: `undo_feedback.feature` (`Undo feedback: One refund reads the same online and in cash`, `Undo feedback: A rejected return is told with its reason and its deadline`), `seller_inbox.feature` (`Seller inbox: A seller hears of a cancel in the seller app`), `undo_work.feature` (`Undo work: Staff find a return that waits`, with the member signed in before the request and the audit entry as proof)
+- [x] 5.0 `packages/web/contract/src/views/no-own-rules.test.ts` over the three merged apps: red with a planted rule, then green without it (e2e lane)
+- [x] 5.1 `matching` by code in `order_work_support.py` and every caller; no step searches a title any more. `decide_return` of `prm_rma_support.py` and of `order_service.py` sends a reason with REJECT; without it every feature that rejects a return fails in its Given step
+- [x] 5.2 The anchors and words of the design in the page objects and features
+- [x] 5.3 New scenarios: `undo_feedback.feature` (`Undo feedback: One refund reads the same online and in cash`, `Undo feedback: A rejected return is told with its reason and its deadline`), `seller_inbox.feature` (`Seller inbox: A seller hears of a cancel in the seller app`), `undo_work.feature` (`Undo work: Staff find a return that waits`, with the member signed in before the request and the audit entry as proof)
 - [ ] 5.4 On `dev`: the new features, those that the design names, and those whose steps reject a return: `engagement/dispute_escalation`, `order/dispute_refund`, `frontend/dispute_cases_ui`, `admin/customer_care_team`, `order/cod_refund_claims`
 
 ## 6. Docs and proof
 
-- [ ] 6.1 `FEATURES.yaml` and README of the three apps; `docs/legal/cau-hoi-dpo-phap-che.md:95` no longer says that the buyer has no button for the cash
-- [ ] 6.2 `npm run check` in the three apps; `pytest --collect-only`; `PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
+- [x] 6.1 `FEATURES.yaml` and README of the three apps; `docs/legal/cau-hoi-dpo-phap-che.md:95` no longer says that the buyer has no button for the cash
+- [x] 6.2 `npm run check` in the three apps; `pytest --collect-only`; `PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
