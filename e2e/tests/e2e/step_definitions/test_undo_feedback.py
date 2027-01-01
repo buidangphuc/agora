@@ -147,7 +147,7 @@ def follows_the_notice(world: World, prm, b):
     goto_streamed(world.page, f"{world.settings.base_url.rstrip('/')}/notifications")
     notice = (
         world.page.get_by_test_id("notification-item")
-        .filter(has_text=order_id)
+        .filter(has_text=f"#{order_id[:8]}")
         .filter(has_text="Yêu cầu trả hàng bị từ chối")
         .filter(visible=True)
     )

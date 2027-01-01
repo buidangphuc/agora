@@ -181,7 +181,7 @@ describe("OrderDetailView", () => {
             hidden: true,
           }),
           `${status} ${canRequestReturn}`,
-        ).toHaveLength(canRequestReturn ? 2 : 0);
+        ).toHaveLength(canRequestReturn ? 1 : 0);
         unmount();
       }
     }

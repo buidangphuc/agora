@@ -2,7 +2,7 @@ import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Table } from "@fe-platform/ui/adapters/Table";
 
-import { formatVnMinutes } from "@/domain/dateTime";
+import { formatDateTime } from "@/domain/dateTime";
 import type { StaffReturnRow } from "@/lib/gateway/orders";
 
 import {
@@ -14,10 +14,10 @@ import { UndoStatus } from "@/features/undos/UndoStatus";
 import { amountText } from "@/features/undos/domain/amount";
 
 import { FilterForm } from "./FilterForm";
+import { OrderRef } from "./OrderRef";
 import {
   RETURN_STATUS_TABS,
   listHref,
-  orderHref,
   type parseReturnFilters,
 } from "./domain/orderFilters";
 import { returnPaymentText, returnReasonText } from "./domain/orderRules";
@@ -75,12 +75,7 @@ export function ReturnQueueView({
               {
                 key: "order",
                 title: "Đơn hàng",
-                render: (r) =>
-                  linkOrder ? (
-                    <Link href={orderHref(r.orderId)}>{r.orderId}</Link>
-                  ) : (
-                    <span className="font-mono">{r.orderId}</span>
-                  ),
+                render: (r) => <OrderRef id={r.orderId} link={linkOrder} />,
               },
               {
                 key: "status",
@@ -108,7 +103,8 @@ export function ReturnQueueView({
                 key: "created",
                 title: "Gửi lúc",
                 hideBelow: "sm",
-                render: (r) => formatVnMinutes(r.undo.openedAt),
+                render: (r) =>
+                  r.undo.openedAt ? formatDateTime(r.undo.openedAt) : "",
               },
               ...(canDecide || canRetry
                 ? [

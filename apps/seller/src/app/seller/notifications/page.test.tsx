@@ -123,7 +123,7 @@ describe("seller notifications page", () => {
     await open();
     expect(rows()[0]).toHaveAttribute("href", "/seller/orders/O1");
     expect(rows()[0]).toHaveTextContent("Đơn hàng mới");
-    expect(rows()[0]).toHaveTextContent("Đơn O1 trị giá 1.000đ.");
+    expect(rows()[0]).toHaveTextContent("Đơn #O1 trị giá 1.000đ.");
   });
 
   it("says that an inbox is empty", async () => {
