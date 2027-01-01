@@ -170,6 +170,22 @@ message GetStockReportRequest {
   string seller_id = 1;
   // 1 to 100; 0 = 20; any other value is INVALID_ARGUMENT.
   int32 limit = 2;
+  // A value that the contract does not know is INVALID_ARGUMENT.
+  StockReportView view = 3;
+}
+
+enum StockReportView {
+  STOCK_REPORT_VIEW_UNSPECIFIED = 0; // as URGENT
+  STOCK_REPORT_VIEW_URGENT = 1;      // sold out first, then the lowest stock
+  STOCK_REPORT_VIEW_UNSOLD = 2;      // only units with unsold_30d, the highest stock first
+}
+
+// The part of the revenue of the seller that a unit brings in the last 30 times 24 hours.
+enum AbcClass {
+  ABC_CLASS_UNSPECIFIED = 0; // no revenue
+  ABC_CLASS_A = 1;           // the first 80 percent
+  ABC_CLASS_B = 2;           // up to 95 percent
+  ABC_CLASS_C = 3;
 }
 
 message StockRow {
@@ -182,12 +198,22 @@ message StockRow {
   google.protobuf.Duration out_of_stock_time = 5;
   // The first stock known; later than the start of the window for a new unit.
   google.protobuf.Timestamp known_since = 6;
+  // Net sales of the last 30 times 24 hours, online and cash.
+  int64 units_30d = 7;
+  int64 revenue_30d = 8; // minor units
+  // How long the stock lasts at the pace of the days with stock. Unset without stock or
+  // sales, and when the unit had stock for less than 7 days.
+  optional double days_of_cover = 9;
+  AbcClass abc_class = 10;
+  // In stock, known for at least 30 days and without a net sale in them.
+  bool unsold_30d = 11;
 }
 
 message GetStockReportResponse {
   repeated StockRow rows = 1;
   int32 unit_count = 2; // all units, also those beyond limit
   int32 out_of_stock_count = 3;
+  int32 unsold_count = 4; // in every view
 }
 
 message GetRetentionCohortsRequest {

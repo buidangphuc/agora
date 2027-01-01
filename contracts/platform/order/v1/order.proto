@@ -1321,6 +1321,8 @@ message UndoDecided {
   bool seller_erased = 38;
   // The goods are undone with this undo and were not before; at most one undo of an order. all_goods_undone does not tell this.
   bool closes_goods = 39;
+  // When the order was completed, for an order that was not paid online; unset before its completion and for an online order.
+  google.protobuf.Timestamp cash_sale_at = 40;
 }
 
 // The same undo again, for payment only, when no answer came or money is still on its way.
@@ -1407,6 +1409,11 @@ message OrderCompleted {
   // not paid online.
   int64 xu_amount = 10;
   int64 platform_discount_amount = 11;
+  // The fields below are the sale of a cash order; they are unset when paid_online is true.
+  repeated OrderLineItemFact items = 12; // the lines of the order, as in OrderPaidEvent
+  int64 goods_paid = 13;                 // as in UndoDecided
+  int64 goods_undone = 14;               // by the undos before the completion
+  bool goods_closed = 15;                // an undo before the completion closed the goods
 }
 
 // OrderReturnsClosed is emitted once per order (via the outbox, to order.events) by the

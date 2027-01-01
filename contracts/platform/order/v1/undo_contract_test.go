@@ -78,7 +78,7 @@ func TestUndoDecidedHasFixedNamesAndNumbers(t *testing.T) {
 		27: "Timestamp sale_paid_at", 28: "int64 asked_value", 29: "repeated OrderLineItemFact order_items",
 		30: "UndoBearer borne_by", 31: "int64 platform_voucher_goods", 32: "UndoStage stage", 33: "Timestamp deadline_at",
 		34: "PaymentMethod payment_method", 35: "bool actor_is_buyer", 36: "bool actor_is_seller", 37: "bool buyer_erased",
-		38: "bool seller_erased", 39: "bool closes_goods",
+		38: "bool seller_erased", 39: "bool closes_goods", 40: "Timestamp cash_sale_at",
 	})
 	assertShape(t, "UndoKind", enumValues(t, "UndoKind"),
 		numbered("UNDO_KIND_", "UNSPECIFIED", "CANCEL", "RETURN", "GOODWILL"))
@@ -155,4 +155,11 @@ func TestADecisionNamesNoAmount(t *testing.T) {
 		assertShape(t, name+"Request", messageFields(t, name+"Request"), want)
 		assertShape(t, name+"Response", messageFields(t, name+"Response"), map[int]string{1: "OrderReturn return_request"})
 	}
+}
+
+func TestTheEventsCarryTheCashSale(t *testing.T) {
+	assertFields(t, "OrderCompleted", map[int]string{
+		9: "bool paid_online", 12: "repeated OrderLineItemFact items", 13: "int64 goods_paid", 14: "int64 goods_undone", 15: "bool goods_closed",
+	})
+	assertFields(t, "UndoDecided", map[int]string{27: "Timestamp sale_paid_at", 40: "Timestamp cash_sale_at"})
 }
