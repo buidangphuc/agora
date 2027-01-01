@@ -3245,11 +3245,11 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.dispute-escalation.resolved-fact
-    title: DisputeResolved reaches engagement.events once
+    title: DisputeChanged reaches engagement.events once
     kind: async_event
     persona: admin
     priority: P2
-    summary: DisputeResolved reaches engagement.events once.
+    summary: DisputeChanged reaches engagement.events once.
     entry_route: /account/orders
     services: [engagement, order, audit, gateway]
     preconditions:
@@ -3575,6 +3575,21 @@ features:
     tags: [engagement, unit]
     status: not-testable
     notes: "VERIFIED BY engagement `internal/engagement` `TestAHoldWithoutADisputeIsLoggedWithoutThePerson`. Not producible end to end through the gateway."
+
+  - id: engagement.dispute-escalation.unit-a-write-that-hangs-is-given-up
+    title: "Dispute hold: A write that hangs is given up"
+    persona: buyer
+    priority: P1
+    summary: "Dispute hold: A write that hangs is given up"
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Dispute hold: A write that hangs is given up"
+    tags: [engagement, unit]
+    status: not-testable
+    notes: "VERIFIED BY engagement `internal/rpc` `TestAWriteThatHangsIsGivenUp`. Not producible end to end through the gateway."
 
   - id: engagement.dispute-escalation.unit-each-input-limit-holds-on-both-sides
     title: "Dispute input: Each limit holds on both sides"
@@ -6473,7 +6488,7 @@ features:
       login: admin
     acceptance:
       - "When admin B read a dispute as INVESTIGATING, admin A resolved it with ruling BUYER_FAVOUR, and then B calls ResolveDispute with status INVESTIGATING and a note"
-      - "Then B's call returns `FAILED_PRECONDITION`, the dispute stays RESOLVED with ruling BUYER_FAVOUR and A's resolution note, and exactly 1 DisputeResolved row exists"
+      - "Then B's call returns `FAILED_PRECONDITION`, the dispute stays RESOLVED with ruling BUYER_FAVOUR and A's resolution note, and exactly 1 DisputeChanged row with status RESOLVED exists"
     tags: [engagement, disputes, e2e]
     status: not-testable
     tests:
@@ -6556,7 +6571,7 @@ features:
     services: [engagement, gateway]
     acceptance:
       - "When a `UserErased` event is consumed for the claimant of an INVESTIGATING dispute"
-      - "Then the dispute is still INVESTIGATING, an admin can still resolve it, and the resolution publishes one `DisputeResolved` fact for the order"
+      - "Then the dispute is still INVESTIGATING, an admin can still resolve it, and the resolution writes one `DisputeChanged` for the order that names neither party and has no principal"
     tags: [engagement, user-erasure, e2e]
     status: not-testable
     tests:
@@ -6654,7 +6669,7 @@ features:
     entry_route: /
     acceptance:
       - "WHEN an admin calls ResolveDispute with status RESOLVED, with and without a ruling, on an OPEN dispute"
-      - "THEN each call returns `FAILED_PRECONDITION`, the status stays OPEN, 0 audit events are written and 0 DisputeResolved rows exist"
+      - "THEN each call returns `FAILED_PRECONDITION`, the status stays OPEN, 0 audit events are written and 0 DisputeChanged rows are written by the call"
     tags: [engagement-side-integrity]
     status: not-testable
     tests:

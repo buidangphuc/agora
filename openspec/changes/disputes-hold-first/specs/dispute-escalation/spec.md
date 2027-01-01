@@ -7,7 +7,8 @@
 #### Scenario: Dispute escalation: Buyer escalates a rejected return
 - **WHEN** the buyer of order "o-1" calls CreateDispute with order_id "o-1", a reason and return_id "r-1", and `order` holds the money and answers the seller, a limit of 429000 and that a part can be awarded
 - **THEN** the call returns OK with a dispute in status OPEN and version 1, return_id "r-1", claimant the buyer, defendant that seller, award_limit 429000 and award_fixed false, and `order` received exactly 1 call, whose dispute id is the id of the stored dispute
-- **VERIFIED BY**: `contexts/community/engagement/internal/rpc/disputes_escalation_test.go` `TestCreateDisputeEscalatesRejectedReturn`
+- **AND** when `order` answers that only the whole can be awarded, the answer and the stored row have award_fixed true
+- **VERIFIED BY**: `contexts/community/engagement/internal/rpc/disputes_escalation_test.go` `TestCreateDisputeEscalatesRejectedReturn`; `contexts/community/engagement/internal/rpc/dispute_hold_pg_test.go` `TestTheFixedAwardOfOrderIsStored`
 
 #### Scenario: Dispute escalation: Return that cannot be escalated is refused
 - **WHEN** the buyer calls CreateDispute and `order` refuses the hold with `FAILED_PRECONDITION`
@@ -90,6 +91,11 @@ The dispute row and its `DisputeChanged` with status OPEN SHALL be written in on
 - **THEN** an ERROR line names the return and the dispute, and no line holds the id of the buyer, the reason or a link
 - **VERIFIED BY**: `contexts/community/engagement/internal/engagement/dispute_test.go` `TestAHoldWithoutADisputeIsLoggedWithoutThePerson`
 
+#### Scenario: Dispute hold: A write that hangs is given up
+- **WHEN** the write of the dispute does not answer after `order` held the money
+- **THEN** after 2 seconds the call returns `DEADLINE_EXCEEDED` and an ERROR line names the return and the dispute
+- **VERIFIED BY**: `contexts/community/engagement/internal/rpc/disputes_escalation_test.go` `TestAWriteThatHangsIsGivenUp`
+
 ### Requirement: Input that cannot be stored is refused before the hold
 
 `CreateDispute` SHALL check its input before it reads or calls anything: `order_id` and `return_id` of 1 to 64 characters, a reason of 1 to 1000 characters after spaces around it are cut, and at most 10 evidence links, each an http or https address with a host and at most 500 characters. Blank links SHALL be left out. Text that is not valid UTF-8 or holds a NUL character SHALL be refused. Each refusal SHALL be `INVALID_ARGUMENT` with a message that names the field and does not repeat what was typed. No input that passes SHALL be refused by the database.
@@ -160,7 +166,7 @@ Every row of `disputes` SHALL have a `return_id`, and SHALL carry `ruling`, `awa
 #### Scenario: Dispute escalation: Investigating note can be updated
 - **WHEN** an admin calls ResolveDispute with status INVESTIGATING and a new note on an INVESTIGATING dispute
 - **THEN** the call returns OK, the status stays INVESTIGATING, the stored note equals the new note, the version does not change and no DisputeChanged row is written
-- **VERIFIED BY**: `engagement` `internal/engagement` `TestResolveDisputeInvestigatingNoteUpdate`
+- **VERIFIED BY**: `engagement` `internal/engagement` `TestResolveDisputeInvestigatingNoteUpdate`; `contexts/community/engagement/internal/store/pgtest_dispute_test.go` `TestUpdateDisputeAppliesWhenStatusMatches`
 
 #### Scenario: Dispute escalation: Open dispute cannot be resolved directly
 - **WHEN** an admin calls ResolveDispute with status RESOLVED, with and without a ruling, on an OPEN dispute
@@ -170,7 +176,7 @@ Every row of `disputes` SHALL have a `return_id`, and SHALL carry `ruling`, `awa
 #### Scenario: Dispute escalation: Open dispute can be rejected as spam
 - **WHEN** an admin calls ResolveDispute with status REJECTED and no ruling on an OPEN dispute
 - **THEN** the call returns OK, the status is REJECTED, exactly 1 `dispute.resolve` audit event and exactly 1 DisputeChanged row with status REJECTED, previous status OPEN and ruling unspecified are written
-- **VERIFIED BY**: `engagement` `internal/rpc` `TestResolveDisputeOpenToRejectedAllowed`
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestResolveDisputeOpenToRejectedAllowed`; `contexts/community/engagement/internal/store/pgtest_dispute_test.go` `TestRejectingAnOpenDisputeNamesWhereItCameFrom`
 
 #### Scenario: Dispute escalation: Closed dispute stays closed
 - **WHEN** an admin calls ResolveDispute with any status on a RESOLVED or REJECTED dispute
@@ -222,7 +228,7 @@ Every row of `disputes` SHALL have a `return_id`, and SHALL carry `ruling`, `awa
 #### Scenario: Dispute escalation: Buyer-favour ruling writes the audit event and one fact
 - **WHEN** admin "adm-1" resolves INVESTIGATING dispute "d-1" (order "o-1", return "r-1", limit 429000) with status RESOLVED, ruling BUYER_FAVOUR and an award of 200000
 - **THEN** exactly one `dispute.resolve` audit event is written before the update with metadata ruling "buyer_favour", awarded_value "200000" and return_id "r-1", and exactly one DisputeChanged row exists with status RESOLVED, previous status INVESTIGATING, ruling BUYER_FAVOUR, awarded value 200000, whole_award false, version 3 and resolver_id "adm-1", and its envelope has no principal
-- **VERIFIED BY**: `engagement` `internal/rpc` `TestResolveDisputeBuyerFavourAuditAndEvent`
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestResolveDisputeBuyerFavourAuditAndEvent`; `contexts/community/engagement/internal/store/facts_pg_test.go` `TestARulingEnqueuesOneDisputeChanged`
 
 #### Scenario: Dispute escalation: The event of a new dispute does not hold its buyer
 - **WHEN** a signed-in buyer opens a dispute with a reason and a link
