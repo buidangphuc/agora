@@ -60,6 +60,39 @@ func OwedBy(ctx context.Context, d SellerDebt, balance int64) (int64, bool) {
 	return 0, false
 }
 
+func debtPage(ctx context.Context, tx pgx.Tx, after ListPosition, limit int) ([]SellerDebt, error) {
+	rows, err := tx.Query(ctx, `SELECT `+debtColumns+` FROM seller_debts
+		WHERE closed_at IS NULL AND (opened_at, id) > ($1, $2) ORDER BY opened_at, id LIMIT $3`, after.At, after.ID, limit)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, scanDebt)
+}
+
+func owedRows(ctx context.Context, tx pgx.Tx, page []SellerDebt) ([]OpenDebt, error) {
+	sellers := make([]string, len(page))
+	for i, d := range page {
+		sellers[i] = d.SellerID
+	}
+	balances, err := sumsBySeller(ctx, tx, `SELECT owner_id, SUM(amount)::BIGINT FROM ledger_entries
+		WHERE account = $1 AND owner_id = ANY($2) GROUP BY owner_id`, string(books.Seller), sellers)
+	if err != nil {
+		return nil, err
+	}
+	payouts, err := sumsBySeller(ctx, tx, `SELECT seller_id, SUM(amount)::BIGINT FROM payout_requests
+		WHERE seller_id = ANY($1) AND status = ANY($2) GROUP BY seller_id`, sellers, openPayoutStatuses)
+	if err != nil {
+		return nil, err
+	}
+	var out []OpenDebt
+	for _, d := range page {
+		if owed, ok := OwedBy(ctx, d, balances[d.SellerID]); ok {
+			out = append(out, OpenDebt{SellerDebt: d, Amount: owed, OpenPayouts: payouts[d.SellerID]})
+		}
+	}
+	return out, nil
+}
+
 func (c *PostgresCorrections) ListOpenDebts(ctx context.Context, after ListPosition, limit int) ([]OpenDebt, int64, error) {
 	var out []OpenDebt
 	var total int64
@@ -67,34 +100,22 @@ func (c *PostgresCorrections) ListOpenDebts(ctx context.Context, after ListPosit
 		if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM seller_debts WHERE closed_at IS NULL`).Scan(&total); err != nil {
 			return err
 		}
-		rows, err := tx.Query(ctx, `SELECT `+debtColumns+` FROM seller_debts
-			WHERE closed_at IS NULL AND (opened_at, id) > ($1, $2) ORDER BY opened_at, id LIMIT $3`, after.At, after.ID, limit)
-		if err != nil {
-			return err
-		}
-		page, err := pgx.CollectRows(rows, scanDebt)
-		if err != nil {
-			return err
-		}
-		sellers := make([]string, len(page))
-		for i, d := range page {
-			sellers[i] = d.SellerID
-		}
-		balances, err := sumsBySeller(ctx, tx, `SELECT owner_id, SUM(amount)::BIGINT FROM ledger_entries
-			WHERE account = $1 AND owner_id = ANY($2) GROUP BY owner_id`, string(books.Seller), sellers)
-		if err != nil {
-			return err
-		}
-		payouts, err := sumsBySeller(ctx, tx, `SELECT seller_id, SUM(amount)::BIGINT FROM payout_requests
-			WHERE seller_id = ANY($1) AND status = ANY($2) GROUP BY seller_id`, sellers, openPayoutStatuses)
-		if err != nil {
-			return err
-		}
-		for _, d := range page {
-			if owed, ok := OwedBy(ctx, d, balances[d.SellerID]); ok {
-				out = append(out, OpenDebt{SellerDebt: d, Amount: owed, OpenPayouts: payouts[d.SellerID]})
+		for len(out) < limit {
+			page, err := debtPage(ctx, tx, after, limit)
+			if err != nil {
+				return err
 			}
+			kept, err := owedRows(ctx, tx, page)
+			if err != nil {
+				return err
+			}
+			out = append(out, kept...)
+			if len(page) < limit {
+				break
+			}
+			after = ListPosition{At: page[limit-1].OpenedAt, ID: page[limit-1].ID}
 		}
+		out = out[:min(limit, len(out))]
 		return nil
 	})
 	if err != nil {

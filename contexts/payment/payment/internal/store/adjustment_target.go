@@ -85,7 +85,7 @@ const newerOnPayoutSQL = `EXISTS (WITH RECURSIVE of_payout AS (
 		OR (w.reconciliation_rule = @payout AND w.reconciliation_subject = @subject)
 		OR EXISTS (SELECT 1 FROM wallet_adjustment_items s WHERE s.adjustment_id = w.id AND s.rule = @payout AND s.subject_id = @subject))
 	UNION
-	SELECT w.id, w.created_at FROM wallet_adjustments w JOIN of_payout p ON w.corrects_batch_id = 'adjustment:' || p.id)
+	SELECT w.id, w.created_at FROM wallet_adjustments w JOIN of_payout p ON w.seller_id = @seller AND w.corrects_batch_id = 'adjustment:' || p.id)
 	SELECT 1 FROM of_payout WHERE created_at > @since)`
 
 // bookingMissingSQL says of the item i that its event would still write the booking.
@@ -100,7 +100,7 @@ const bookingMissingSQL = `CASE i.rule
 const otherItemOpenSQL = `EXISTS (SELECT 1 FROM reconciliation_items o LEFT JOIN reconciliation_amounts oa USING (rule, subject_id)
 	WHERE o.resolved_at IS NULL AND o.rule = ANY(@orderRules) AND split_part(o.subject_id, '/', 1) = @order
 		AND NOT EXISTS (SELECT 1 FROM wallet_adjustment_items s WHERE s.rule = o.rule AND s.subject_id = o.subject_id
-			AND s.ours = o.ours AND s.theirs = o.theirs)
+			AND s.ours = o.ours AND s.theirs = o.theirs OFFSET 0)
 		AND NOT COALESCE(oa.ours = o.ours AND oa.theirs = o.theirs AND oa.amount = 0, false))`
 
 func bookingMissing(ctx context.Context, q DBTX, s ReconciliationSubject) (bool, error) {

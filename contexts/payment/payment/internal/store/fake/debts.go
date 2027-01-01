@@ -24,7 +24,10 @@ func (c *InMemoryCorrections) ListOpenDebts(ctx context.Context, after store.Lis
 		return oldestFirst(d, store.SellerDebt{ID: after.ID, OpenedAt: after.At}) <= 0
 	})
 	var out []store.OpenDebt
-	for _, d := range open[:min(limit, len(open))] {
+	for _, d := range open {
+		if len(out) == limit {
+			break
+		}
 		owed, ok := store.OwedBy(ctx, d, money.balanceOf(d.SellerID))
 		if !ok {
 			continue

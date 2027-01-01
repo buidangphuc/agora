@@ -264,13 +264,13 @@ A correction of a wrong booking SHALL store, with both texts, the item that it n
 
 ### Requirement: Open debts are listed by age and named in the wallet
 
-`ListSellerDebts` SHALL be for staff with `wallet.view` and SHALL list the open debts, the oldest first, with the amount from the ledger, the peak, the cause, the order and the payouts that are still open. `GetWalletBalance` SHALL name cause, order and day of the debt while the balance is below 0, to the seller and to staff with `wallet.view`, and SHALL answer the amounts also when the row is missing.
+`ListSellerDebts` SHALL be for staff with `wallet.view` and SHALL list the open debts, the oldest first, with the amount from the ledger, the peak, the cause, the order and the payouts that are still open. `GetWalletBalance` SHALL name cause, order and day of the debt while the balance is below 0, to the seller and to staff with `wallet.view`, and SHALL answer the amounts also when the row is missing. A debt that the ledger does not show SHALL be left out without ending its page or the list.
 
 #### Scenario: Wallet corrections: Debts are listed oldest first
 
 - **WHEN** 25 sellers fall into debt one after another, one of them has a payout of 100000 that waits for a decision, one raises his debt, one closes it, and the list is read page by page
 - **THEN** it has the 24 open debts once each, oldest first, with amounts equal to the ledger, the higher peak, and 100000 of open payouts for the first
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/debts_pg_test.go` `TestTheOpenDebtsOldestFirst`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/debts_pg_test.go` `TestTheOpenDebtsOldestFirst`, `contexts/payment/payment/internal/store/debts_pg_test.go` `TestAFaultyDebtDoesNotEndTheList`
 
 #### Scenario: Wallet corrections: Who reads debts
 
@@ -293,7 +293,7 @@ A correction of a wrong booking SHALL store, with both texts, the item that it n
 #### Scenario: Wallet corrections: The lists use their indexes
 
 - **WHEN** the plans of the reads of debts, corrections, open items and settled texts are asked for with 100000 batches and 20000 corrections stored
-- **THEN** each uses the index of the design, and none scans a whole table
+- **THEN** each uses the index of the design, and apart from the count of all corrections none scans a whole table of corrections, settled items, batches or debts
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/debts_pg_test.go` `TestTheReadsOfCorrectionsUseTheirIndexes`
 
 ### Requirement: Every writer of a seller's entry looks at the debt

@@ -140,10 +140,11 @@ func withAmounts(ctx context.Context, tx pgx.Tx, stored, named []SettledItem) ([
 		ids[i] = s.AdjustmentID
 	}
 	rows, err := tx.Query(ctx, `WITH RECURSIVE chain AS (
-			SELECT id AS root, id, amount, created_at AS root_at FROM wallet_adjustments WHERE id = ANY($1)
+			SELECT id AS root, id, amount, created_at AS root_at, seller_id FROM wallet_adjustments WHERE id = ANY($1)
 			UNION
-			SELECT c.root, w.id, w.amount, c.root_at FROM chain c
-			JOIN wallet_adjustments w ON w.corrects_batch_id = 'adjustment:' || c.id)
+			SELECT c.root, w.id, w.amount, c.root_at, c.seller_id FROM chain c
+			CROSS JOIN LATERAL (SELECT id, amount FROM wallet_adjustments
+				WHERE seller_id = c.seller_id AND corrects_batch_id = 'adjustment:' || c.id OFFSET 0) w)
 		SELECT root, id, amount FROM chain ORDER BY root_at, root`, ids)
 	if err != nil {
 		return nil, fmt.Errorf("read the corrections of corrections: %w", err)
