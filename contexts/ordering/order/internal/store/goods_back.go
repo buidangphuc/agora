@@ -50,7 +50,6 @@ type restockLine struct {
 	Restock       *int32
 }
 
-// RestockOf matches the answer of a seller against the returned units of each line and gives the numbers in the order of units.
 func RestockOf(units []ClaimLine, answer []ClaimLine) ([]int32, error) {
 	said := make(map[string]int32, len(answer))
 	for _, a := range answer {

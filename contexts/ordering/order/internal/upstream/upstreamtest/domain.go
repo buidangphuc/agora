@@ -56,7 +56,6 @@ type Domain struct {
 	// gRPC call to a stopped listing service, then fail with DeadlineExceeded.
 	ReleaseHang bool
 
-	// ReturnErr is called before ReturnStock has an effect; ReturnLost after it, to lose the answer.
 	ReturnErr  func(key string) error
 	ReturnLost func(key string) error
 	returns    map[string]map[string]int32
@@ -225,7 +224,6 @@ func (d *Domain) ReleaseStock(ctx context.Context, req *listingv1.ReleaseStockRe
 	return &listingv1.ReleaseStockResponse{Success: true}, nil
 }
 
-// ReturnStock puts units of committed reservations back once per key, all items or none.
 func (d *Domain) ReturnStock(_ context.Context, req *listingv1.ReturnStockRequest, _ ...grpc.CallOption) (*listingv1.ReturnStockResponse, error) {
 	d.mu.Lock()
 	d.Calls.Return++
@@ -247,7 +245,6 @@ func (d *Domain) ReturnStock(_ context.Context, req *listingv1.ReturnStockReques
 	return &listingv1.ReturnStockResponse{}, nil
 }
 
-// Returned reports how many units of a reservation came back.
 func (d *Domain) Returned(id string) int32 {
 	d.mu.Lock()
 	defer d.mu.Unlock()

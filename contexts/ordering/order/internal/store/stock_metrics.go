@@ -8,7 +8,6 @@ import (
 	"go.opentelemetry.io/otel/metric"
 )
 
-// RegisterOwedStockMetrics counts the returns whose units wait for listing for more than an hour.
 func RegisterOwedStockMetrics(meter metric.Meter, pool *pgxpool.Pool) (metric.Registration, error) {
 	owed, err := meter.Int64ObservableGauge("order.stock_owed", metric.WithUnit("{row}"),
 		metric.WithDescription("Returns whose units wait to go back into the stock for more than an hour"))

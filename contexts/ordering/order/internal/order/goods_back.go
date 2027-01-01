@@ -58,7 +58,6 @@ func (s *OrderService) returnUnits(ctx context.Context, owed store.OwedStock) er
 	return nil
 }
 
-// SweepOwedStock repeats the calls that listing has not answered. A listing that is down ends the run.
 func (s *OrderService) SweepOwedStock(ctx context.Context, _ time.Time) error {
 	s.owedMuStock.Lock()
 	defer s.owedMuStock.Unlock()
