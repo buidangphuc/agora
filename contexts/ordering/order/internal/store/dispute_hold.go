@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"slices"
 	"time"
 )
 
@@ -27,15 +28,49 @@ type DisputeHold struct {
 
 type Holds []DisputeHold
 
-func (h Holds) Open() *DisputeHold { return nil }
+func (h Holds) Open() *DisputeHold {
+	for i := range h {
+		if h[i].ClosedAt == nil {
+			return &h[i]
+		}
+	}
+	return nil
+}
 
-func (h Holds) Shown() bool { return false }
+func (h Holds) Shown() bool {
+	open := h.Open()
+	return open != nil && open.ConfirmedAt != nil
+}
 
-func (h Holds) SettledSince(at time.Time) bool { return false }
+func (h Holds) SettledSince(at time.Time) bool {
+	return slices.ContainsFunc(h, func(d DisputeHold) bool {
+		settled := d.End == HoldRuledForBuyer || d.End == HoldRuledForSeller || d.End == HoldDisputeRejected
+		return settled && d.ClosedAt != nil && !d.ClosedAt.Before(at)
+	})
+}
 
-func (h Holds) RejectedAt() *time.Time { return nil }
+func (h Holds) RejectedAt() *time.Time {
+	return latest(h, func(d DisputeHold) *time.Time {
+		if d.End != HoldDisputeRejected {
+			return nil
+		}
+		return d.ClosedAt
+	})
+}
 
-func (h Holds) Until() *time.Time { return nil }
+func (h Holds) Until() *time.Time {
+	return latest(h, func(d DisputeHold) *time.Time { return d.Until })
+}
+
+func latest(h Holds, of func(DisputeHold) *time.Time) *time.Time {
+	var out *time.Time
+	for _, d := range h {
+		if at := of(d); at != nil && (out == nil || at.After(*out)) {
+			out = at
+		}
+	}
+	return out
+}
 
 type HoldAsk struct{ ReturnID, OrderID, DisputeID, BuyerID string }
 
