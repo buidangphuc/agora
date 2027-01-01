@@ -5744,12 +5744,12 @@ features:
       login: buyer
     acceptance:
       - "When the payment step is forced to fail and the saga cancels the order"
-      - "Then the page shows an `Alert` stating that stock was released and the order was cancelled"
+      - "Then the page says that the order was cancelled, with the shared words of its reason"
     tags: [buyer]
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx::an order cancelled by an admin failure explains the released stock"
+        - "apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx::an order cancelled by an admin failure is explained by its reason"
         - "contexts/ordering/order/internal/rpc/cancel_reason_test.go::TestForceFailSagaStoresAdminReason"
         - "contexts/ordering/order/internal/rpc/saga_view_test.go::TestForceFailSaga_CleanFailReportsSuccess"
     notes: "VERIFIED BY the tests above; no e2e scenario."
