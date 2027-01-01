@@ -20480,3 +20480,197 @@ features:
     tags: [shipping]
     status: automated
     covered_by: "order/shipping_from_shop.feature::The order pages name the sending province and the promised day"
+
+  - id: undo-words.return-lines-a-claim-without-goods-is-not-called-a-return-of-goods
+    title: "Return words: A claim without goods is not called a return of goods"
+    persona: buyer
+    priority: P2
+    summary: "Return words: A claim without goods is not called a return of goods (change return-lines-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a claim of kind REFUND_ONLY, one of kind GOODS and a goodwill refund in cash are written as the title of a card and as the notices 9, 120, 103, 104 and 105"
+      - "Then the first reads \"Hoàn tiền, không trả hàng\" and gives 120 and never 9, the second \"Trả hàng\" and gives 9 with its units, the third \"Hoàn tiền thiện chí\", and the texts of 103 to 105 do not name goods"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/undos.test.ts::names a claim by what comes back"
+        - "packages/web/contract/src/views/notifications.test.ts::a claim without goods is not called a return"
+    notes: "return-lines-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-words.return-lines-the-stock-is-back-only-when-it-is
+    title: "Return words: The stock is back only when it is"
+    persona: buyer
+    priority: P2
+    summary: "Return words: The stock is back only when it is (change return-lines-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a return is written for each reader in each state of the stock, with 2 returned units of which 1 can be sold"
+      - "Then the seller is asked, told that 1 is on its way, and told that 1 is recorded for sale, in this order; staff read the same states, the buyer never any of them, and a state that the build does not know gives no text"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/undos.test.ts::says that units are recorded only when they are"
+    notes: "return-lines-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-words.return-lines-a-return-of-0-says-why
+    title: "Return words: A return of 0 says why"
+    persona: buyer
+    priority: P2
+    summary: "Return words: A return of 0 says why (change return-lines-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a return of goods that vouchers paid is written as estimated, decided and rejected, a return worth 82396 for which other refunds left nothing as estimated and decided, a refund whose parts are unknown, and the notices 9, 104, 107 and 121 with the amount 0, for buyer, seller and staff"
+      - "Then the first two say that vouchers paid the goods, the fourth and fifth that other refunds took the value, the rejected and the unknown one neither, and no sentence, fact or notice of them names \"0đ\" as money that comes back, apart from the line that compares 82396 with what was accepted"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/undos.test.ts::a return of nothing says why"
+        - "packages/web/contract/src/views/notifications.test.ts::writes every code with its parameters in %s"
+    notes: "return-lines-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-words.return-lines-the-shipping-fee-is-explained-when-there-is-one
+    title: "Return words: The shipping fee is explained when there is one"
+    persona: buyer
+    priority: P2
+    summary: "Return words: The shipping fee is explained when there is one (change return-lines-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the sentences of a quote are written for every pair of kind and reason, with a shipping fee in the answer, with one that is left and not in it, and with none left because delivery was free or the fee is back already"
+      - "Then the first names the fee; the second says for GOODS that all goods have to come back and for which reasons, and nothing for REFUND_ONLY, whose kind says it; the third says nothing about shipping"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/returnForm.test.ts::explains the shipping fee only when one is left"
+    notes: "return-lines-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-words.return-lines-a-claim-without-goods-says-what-it-excludes
+    title: "Return words: A claim without goods says what it excludes"
+    persona: buyer
+    priority: P2
+    summary: "Return words: A claim without goods says what it excludes (change return-lines-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the notes of both kinds are written with and without a blocked return, and the card of a claim without goods is written as pending, approved, decided, rejected and closed for buyer, seller and staff, beside a return of goods and a goodwill refund in cash"
+      - "Then the kind without goods reads that the shipping fee is not part of it and that no return can be requested after it unless it is rejected, the blocked return names the earlier claim; the first three cards say to each reader that the fee is not part of it and that no further return can be requested, without a condition, staff also read that a goodwill refund gives the fee, and the rejected, the closed and the other two cards say nothing of it"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/returnForm.test.ts::says what a claim without goods excludes"
+        - "packages/web/contract/src/views/undos.test.ts::says what a claim without goods excludes"
+    notes: "return-lines-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-words.return-lines-the-amount-is-checked-in-one-place
+    title: "Return words: The amount is checked in one place"
+    persona: buyer
+    priority: P2
+    summary: "Return words: The amount is checked in one place (change return-lines-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When nothing, \"0\", \"1.5\", the limit, the limit plus 1 and any amount with a limit of 0 and with an unknown limit are typed"
+      - "Then the first three ask for a whole amount, the limit is right, one more names the limit, a limit of 0 takes the field away and says that nothing is left, and with an unknown limit no amount passes"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/returnForm.test.ts::checks the amount against the limit"
+    notes: "return-lines-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-words.return-lines-the-card-names-the-shipping-fee
+    title: "Return words: The card names the shipping fee"
+    persona: buyer
+    priority: P2
+    summary: "Return words: The card names the shipping fee (change return-lines-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the card of an estimated, a decided and a rejected return of goods of 429000 with 32000 shipping, and of one without shipping, is drawn for buyer, seller and staff"
+      - "Then the first two say \"Trong đó có 32.000đ phí vận chuyển.\" for each reader, and the others do not"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/UndoCard.test.tsx::names the shipping fee"
+    notes: "return-lines-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-words.return-lines-an-empty-number-is-not-0
+    title: "Return words: An empty number is not 0"
+    persona: buyer
+    priority: P2
+    summary: "Return words: An empty number is not 0 (change return-lines-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a row without a value is drawn, 0 is typed into it, and in two more rows the first step goes up and down"
+      - "Then the field is empty and has no current value for a screen reader, and the changes 0, 1 and 0 are reported"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/LineQuantityList.test.tsx::tells an empty row from 0"
+        - "packages/web/ui/src/adapters/QuantityPicker.test.tsx::reports the first number"
+    notes: "return-lines-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-words.return-lines-the-form-offers-what-the-server-takes
+    title: "Return words: The form offers what the server takes"
+    persona: buyer
+    priority: P2
+    summary: "Return words: The form offers what the server takes (change return-lines-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the test compares the pairs of `views/returnForm.ts` with `contracts/testdata/return-asks.json`"
+      - "Then both are equal, every pair has words for the buyer, and a pair that is missing on one side fails the test"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/returnForm.test.ts::offers what the server takes"
+    notes: "return-lines-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-words.return-lines-each-row-of-a-list-has-its-own-names
+    title: "Return words: Each row of a list has its own names"
+    persona: buyer
+    priority: P2
+    summary: "Return words: Each row of a list has its own names (change return-lines-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a list with two variants of one product and one line of which no unit is left is drawn, and the quantity of the second is raised by keyboard"
+      - "Then no two buttons have the same name, the limit of each row is read with its field, the last row has no field, and the change names the second line only"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/LineQuantityList.test.tsx::names each row and its limit"
+    notes: "return-lines-contract: VERIFIED BY the tests above; no e2e scenario yet."

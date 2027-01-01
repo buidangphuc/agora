@@ -107,7 +107,7 @@ at bounds), `Rate`, `Tag` (colour presets from aliases, optional close), `Table`
 
 - **WHEN** a `QuantityPicker` with `min=1 max=3` shows 3
 - **THEN** the increment button is disabled, typing 5 clamps to 3, and the decrement button stays enabled
-- **VERIFIED BY**: `apps/buyer/src/components/ui/QuantityPicker.test.tsx` `respects its bounds: increment disabled at max, typing clamps, decrement stays enabled`
+- **VERIFIED BY**: `packages/web/ui/src/adapters/QuantityPicker.test.tsx` `respects its bounds: increment disabled at max, typing clamps, decrement stays enabled`
 
 #### Scenario: Pagination works without client JavaScript
 

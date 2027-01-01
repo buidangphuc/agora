@@ -15,11 +15,11 @@ Stands on `main` at `d87e2b595`. First of the step: every other change of M6 nee
 
 ## 3. Components
 
-- [ ] 3.1 `QuantityPicker` moves with its test from `apps/buyer/src/components/ui` to `packages/web/ui/src/adapters`, with `itemName`, `describedBy` and the empty state (`value` null: red first with a typed 0 and the first step in both directions); `RadioOption.testId` in `Radio.tsx` with its test; its importers and its path in `apps/buyer/FEATURES.yaml` follow in the same commit
-- [ ] 3.2 Red then green: `LineQuantityList` (component, axe, 375 px), the row "Sản phẩm", the title, the shipping fee and the facts of a claim without goods in `UndoCard`
+- [x] 3.1 `QuantityPicker` moves with its test from `apps/buyer/src/components/ui` to `packages/web/ui/src/adapters`, with `itemName`, `describedBy` and the empty state (`value` null: red first with a typed 0 and the first step in both directions); `RadioOption.testId` in `Radio.tsx` with its test; its importers and its path in `apps/buyer/FEATURES.yaml` follow in the same commit
+- [x] 3.2 Red then green: `LineQuantityList` (component, axe, 375 px), the row "Sản phẩm", the title, the shipping fee and the facts of a claim without goods in `UndoCard`
 
 ## 4. Proof and docs
 
-- [ ] 4.1 One entry per scenario in `contracts/FEATURES.yaml` and `apps/buyer/FEATURES.yaml`; `contracts/README.md`
-- [ ] 4.2 `npm run check` of `packages/web` and of the four apps, because a missing text stops each of them
-- [ ] 4.3 `INCLUDE_UNTRACKED=1 PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
+- [x] 4.1 One entry per scenario in `contracts/FEATURES.yaml` and `apps/buyer/FEATURES.yaml`; `contracts/README.md`
+- [x] 4.2 `npm run check` of `packages/web` and of the four apps, because a missing text stops each of them
+- [x] 4.3 `INCLUDE_UNTRACKED=1 PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
