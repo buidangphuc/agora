@@ -317,7 +317,24 @@ func TestTheMigrationOpensTheDebtsFromBefore(t *testing.T) {
 	}
 	got := scalar[string](t, pool, `SELECT COALESCE(string_agg(concat_ws(' ', seller_id, cause, cause_batch_id, order_id, peak_amount, closed_at IS NULL), ','), '')
 		FROM seller_debts`)
-	if want := "low refund new o2 5000 t"; got != want {
+	const want = "low refund new o2 5000 t"
+	if got != want {
 		t.Errorf("debts = %q, want %q", got, want)
+	}
+	debts := func() string {
+		return scalar[string](t, pool, `SELECT COALESCE(string_agg(concat_ws(' ', seller_id, cause, cause_batch_id, order_id, peak_amount, closed_at IS NULL), ','), '')
+			FROM seller_debts`)
+	}
+	down := migrationSQL(t, "0012_seller_money.down.sql")
+	mustExec(t, pool, down)
+	mustExec(t, pool, migrationSQL(t, "0012_seller_money.up.sql"))
+	if got := debts(); got != want {
+		t.Errorf("debts after down and up = %q, want %q", got, want)
+	}
+	mustExec(t, pool, `WITH b AS (INSERT INTO ledger_batches (batch_id, kind, seller_id, order_id, reference_id) VALUES ('adj', 'adjustment', 'high', '', 'adj'))
+		INSERT INTO ledger_entries (batch_id, account, owner_id, order_id, amount) VALUES ('adj', 'seller', 'high', '', 1), ('adj', 'adjustment', '', '', -1)`)
+	wantCode(t, pool, "23514", "down with a batch of a new kind", down)
+	if got := debts(); got != want {
+		t.Errorf("debts after the refused down = %q, want %q", got, want)
 	}
 }
