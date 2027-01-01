@@ -8,6 +8,7 @@ import {
 import { violations } from "@fe-platform/ui/testing/axe";
 
 import { formatPrice } from "@/components/ui/format";
+import { walletMoney } from "@/components/walletMoney";
 import type { StatementDetail } from "@/lib/gateway/payments";
 import type { LedgerRow } from "@/lib/gateway/wallets";
 
@@ -107,7 +108,9 @@ describe("StatementView", () => {
       expect(screen.getByText(ledgerTypeLabel(t.type))).toBeInTheDocument();
     }
     for (const amount of [-2518, 21393, 456650]) {
-      expect(screen.getByText(formatPrice(amount))).toBeInTheDocument();
+      expect(
+        screen.getByText(walletMoney(amount), { selector: "dd, dd *" }),
+      ).toBeInTheDocument();
     }
   });
 

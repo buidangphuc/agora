@@ -89,6 +89,24 @@ describe("PayoutSearch", () => {
     expect(window.location.href).not.toContain(CODE);
   });
 
+  it("keeps a wrong code in its field and ties the error to it", async () => {
+    const wrong = "Mã chuyển khoản gồm AGR và 12 chữ cái hoặc chữ số.";
+    actions.findPayoutAction.mockResolvedValue({
+      code: "",
+      rows: null,
+      error: "",
+      typed: "AGR123",
+      codeError: wrong,
+    });
+    render(search);
+    submit("AGR123");
+    const field = screen.getByLabelText("Tìm theo mã chuyển khoản");
+    await waitFor(() => expect(field).toHaveAccessibleDescription(wrong));
+    expect(field).toHaveValue("AGR123");
+    expect(screen.getAllByText(wrong)).toHaveLength(1);
+    expect(await violations(document.body)).toEqual([]);
+  });
+
   it("tells an empty result from a failed search", async () => {
     const NONE = "Không có yêu cầu rút tiền nào với mã chuyển khoản này.";
     actions.findPayoutAction

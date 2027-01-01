@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -270,6 +271,34 @@ describe("PayoutRowControls", () => {
       );
       cleanup();
     }
+  });
+
+  it("writes the words of an erased account in the dialog to pay", () => {
+    show(
+      processing({ accountErased: true, accountNumber: "", accountName: "" }),
+    );
+    press("Đã chuyển tiền");
+    expect(within(dialog()).getAllByText("Đã xóa")).toHaveLength(2);
+  });
+
+  it("tells the search after a short balance when the dialog closes", async () => {
+    actions.approvePayoutAction.mockResolvedValue({
+      ok: false,
+      reread: true,
+      error: "Số dư có thể rút không đủ.",
+    });
+    const onDone = vi.fn();
+    show(payoutRow(), onDone);
+    press("Duyệt");
+    press("Xác nhận duyệt");
+    await waitFor(() => screen.getByText("Số dư có thể rút không đủ."));
+    expect(onDone).not.toHaveBeenCalled();
+    press("Huỷ");
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(router.refresh).not.toHaveBeenCalled();
+    press("Duyệt");
+    press("Huỷ");
+    expect(onDone).toHaveBeenCalledTimes(1);
   });
 
   it("keeps the dialog when the money is already back", async () => {

@@ -228,6 +228,24 @@ describe("AdjustmentDesk", () => {
     expect(actions.furtherItemsAction).not.toHaveBeenCalled();
   });
 
+  it("books nothing on a second activation of the button to go on", async () => {
+    show(repaid);
+    const next = button("Tiếp tục");
+    next.focus();
+    fireEvent.click(next);
+    fireEvent.click(document.activeElement as Element);
+    expect(actions.createAdjustmentAction).not.toHaveBeenCalled();
+    expect(document.activeElement).toHaveTextContent(
+      "Người bán s-1 đã chuyển khoản ₫20.000 cho Agora?",
+    );
+    fireEvent.click(button("Xác nhận đã nhận tiền"), { detail: 2 });
+    expect(actions.createAdjustmentAction).not.toHaveBeenCalled();
+    fireEvent.click(button("Xác nhận đã nhận tiền"), { detail: 1 });
+    await waitFor(() =>
+      expect(actions.createAdjustmentAction).toHaveBeenCalledTimes(1),
+    );
+  });
+
   it("records a repayment and a write-off", async () => {
     show(repaid);
     expect(

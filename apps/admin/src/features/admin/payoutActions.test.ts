@@ -149,6 +149,7 @@ describe("payout actions", () => {
     vi.mocked(resolvePayout).mockResolvedValue("balance_short");
     expect(await approvePayoutAction("p1")).toEqual({
       ok: false,
+      reread: true,
       error:
         "Số dư có thể rút không đủ (tiền đã hoàn hoặc đang bị giữ). Hãy xem ví người bán trước khi từ chối.",
     });
@@ -215,10 +216,16 @@ describe("findPayoutAction", () => {
       error: PERM,
     });
     principal("payout.view");
-    expect((await search("  ")).error).toBe("Vui lòng nhập mã chuyển khoản.");
-    expect((await search("ABC")).error).toBe(
-      "Mã chuyển khoản gồm AGR và 12 chữ cái hoặc chữ số.",
+    expect((await search("  ")).codeError).toBe(
+      "Vui lòng nhập mã chuyển khoản.",
     );
+    expect(await search("ABC")).toEqual({
+      code: "",
+      rows: null,
+      error: "",
+      typed: "ABC",
+      codeError: "Mã chuyển khoản gồm AGR và 12 chữ cái hoặc chữ số.",
+    });
     expect(findPayout).not.toHaveBeenCalled();
   });
 
