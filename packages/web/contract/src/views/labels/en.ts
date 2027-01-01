@@ -290,6 +290,14 @@ export const en: Labels = {
     ORDER_CANCELLED_ALREADY_REFUNDED_BUYER: "Order cancelled",
     REFUND_PAID_BY_HAND_BUYER: "Your refund was transferred",
     ORDER_CANCELLED_BEFORE_PAYMENT_BUYER: "Order cancelled",
+    DISPUTE_OPENED_SELLER: "The buyer disputes to Agora",
+    RULED_REFUND_BUYER: "Agora upheld your dispute",
+    RULED_REFUND_SELLER: "Agora upheld the dispute of the buyer",
+    SELLER_OWES_RULED_BUYER: "The seller has to pay you cash",
+    SELLER_OWES_RULED_SELLER: "You have to pay cash by ruling",
+    DISPUTE_NOT_UPHELD_BUYER: "Dispute not upheld",
+    DISPUTE_NOT_UPHELD_SELLER: "The dispute of the buyer has ended",
+    DISPUTE_ENDED_BY_BUYER_SELLER: "The buyer confirmed the cash",
   },
   notificationBody: {
     ORDER_SHIPPED_BUYER:
@@ -366,6 +374,22 @@ export const en: Labels = {
       "Order {orderId}: Agora transferred {amount} to you.",
     ORDER_CANCELLED_BEFORE_PAYMENT_BUYER:
       "Order {orderId}: {cancelReason} {maybeCharged}{xuBack}",
+    DISPUTE_OPENED_SELLER:
+      "Order {orderId}: the buyer disputes {amount}. Agora is looking at it.{orderMoneyHeld}",
+    RULED_REFUND_BUYER:
+      "Order {orderId}: a refund of {parts} was accepted by ruling.",
+    RULED_REFUND_SELLER:
+      "Order {orderId}: the buyer will get {amount} back by ruling.",
+    SELLER_OWES_RULED_BUYER:
+      'Order {orderId}: Agora requires the seller to pay you {amount}. Once you have received all of it, press "Money received".{xuBack}',
+    SELLER_OWES_RULED_SELLER:
+      "Order {orderId}: pay the buyer {amount}. Up to {amount} of your wallet is held until the buyer confirms receipt.",
+    DISPUTE_NOT_UPHELD_BUYER:
+      "Order {orderId}: Agora looked at your dispute and did not uphold it.{cashForBuyer}",
+    DISPUTE_NOT_UPHELD_SELLER:
+      "Order {orderId}: Agora did not uphold the dispute of the buyer.{cashForSeller}",
+    DISPUTE_ENDED_BY_BUYER_SELLER:
+      "Order {orderId}: the buyer confirmed receiving {amount}. No money is held for this dispute any more.",
   },
   deliveryEndBuyer: {
     PARCEL_RETURNED:
@@ -400,6 +424,7 @@ export const en: Labels = {
     CANCELLED_NOT_COLLECTED: "No payment received",
     UNDO_DONE: "Finished",
     CANCELLED_ALREADY_REFUNDED: "Nothing left to refund",
+    IN_DISPUTE: "In dispute",
   },
   undoStageBuyer: {
     UNSPECIFIED: "This status cannot be read yet.",
@@ -419,12 +444,14 @@ export const en: Labels = {
     MONEY_PAID: "{money} {arrival}.",
     SELLER_OWES_CASH: "The seller has to pay you {money} in cash.{disputeFrom}",
     SELLER_SAYS_PAID: "The seller reports having paid {money}.{objectBefore}",
-    SELLER_OWES_RULED: "Agora requires the seller to pay you {money}.",
+    SELLER_OWES_RULED:
+      'Agora requires the seller to pay you {money} in cash. Once you have received all of it, press "Money received".',
     CASH_CLOSED: "Agora closed this cash amount of {money}.",
     CANCELLED_NOT_COLLECTED: "The order was cancelled. {charge}",
     UNDO_DONE: "This refund is finished.",
     CANCELLED_ALREADY_REFUNDED:
       "The order was cancelled. Everything in it was accepted for a refund before.",
+    IN_DISPUTE: "Agora is looking at your dispute about {disputed}.",
   },
   undoStageSeller: {
     UNSPECIFIED: "This status cannot be read yet.",
@@ -442,13 +469,15 @@ export const en: Labels = {
     MONEY_PAID: "{money} was refunded to the buyer in full.",
     SELLER_OWES_CASH: 'Pay {money} in cash to the buyer, then press "Paid".',
     SELLER_SAYS_PAID: "Waiting for the buyer to confirm receipt of {money}.",
-    SELLER_OWES_RULED: "Agora requires you to pay the buyer {money}.",
+    SELLER_OWES_RULED:
+      "Agora requires you to pay the buyer {money} in cash. Up to {money} of your wallet is held until the buyer confirms receipt.",
     CASH_CLOSED: "Agora closed this cash amount of {money}.",
     CANCELLED_NOT_COLLECTED:
       "The order was cancelled, no money was received from the buyer.",
     UNDO_DONE: "This refund is finished.",
     CANCELLED_ALREADY_REFUNDED:
       "The order was cancelled. Everything in it was accepted for a refund before.",
+    IN_DISPUTE: "The buyer disputes {disputed}. Agora is looking at it.",
   },
   undoStageStaff: {
     UNSPECIFIED: "This status cannot be read yet.",
@@ -471,6 +500,7 @@ export const en: Labels = {
     UNDO_DONE: "This refund is finished.",
     CANCELLED_ALREADY_REFUNDED:
       "The order was cancelled. Everything in it was accepted for a refund before.",
+    IN_DISPUTE: "A dispute about {disputed} is waiting for a ruling.",
   },
   undoKind: {
     UNSPECIFIED: "Refund",
@@ -512,6 +542,7 @@ export const en: Labels = {
     ON_THE_WAY: "Money on the way",
     SELLER_OWES: "Waiting for cash",
     OWES_RULED: "Owed by ruling",
+    IN_DISPUTE: "In dispute",
   },
   undoAction: {
     UNSPECIFIED: "Unknown",
@@ -525,6 +556,7 @@ export const en: Labels = {
     RETRY_BOOKING: "Book again",
     REQUEST_RETURN: "Request a return",
     CANCEL_ORDER: "Cancel order",
+    CLOSE_DISPUTE_HOLD: "Close the hold",
   },
   refundDestination: {
     MOCK_MOMO: "your e-wallet",
@@ -545,6 +577,13 @@ export const en: Labels = {
     PARTS_UNKNOWN: "The refund amount could not be calculated yet.",
     BOOKING_REFUSED: "Payment refused to book it: {refusal}.",
     BOOKING_WAITING: "Waiting for payment to book it.",
+    DISPUTE_CASH_REPORTED: "The seller reports having paid {money}.",
+    ORDER_MONEY_HELD:
+      "The money of this order is held until there is a result.",
+    AWARDED_PART: "{asked} was asked for, Agora awarded {awarded} by ruling.",
+    AWARDED: "Agora awarded {awarded} by ruling.",
+    DISPUTE_UNCONFIRMED:
+      "Money is held but no notice of a dispute has arrived.",
   },
   phrase: {
     BEFORE: " before {deadline}",
@@ -570,6 +609,16 @@ export const en: Labels = {
     ORDER_DELIVERED: "Delivered",
     PAID_BY_HAND: "Paid by hand",
     ORDER_REFUND: "Refund of the order",
+    ORDER_MONEY_HELD:
+      " The money of this order is held until there is a result.",
+    CASH_OWED_BUYER: " The seller still has to pay you {amount} in cash.",
+    CASH_SAID_BUYER: " The seller reports having paid {amount}.",
+    CASH_DISPUTE_BEFORE:
+      " If you have not received it, dispute before {deadline}.",
+    CASH_CLOSED_BUYER: " The seller no longer has to pay you {amount}.",
+    CASH_OWED_SELLER: " You still have to pay the buyer {amount} in cash.",
+    CASH_SAID_SELLER: " Wait for the buyer to confirm receiving {amount}.",
+    CASH_CLOSED_SELLER: " You no longer have to pay {amount}.",
   },
   chatNotice: {
     UNNAMED: "New message",

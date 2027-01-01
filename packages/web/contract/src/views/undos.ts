@@ -54,6 +54,12 @@ export interface ViewUndo {
   bookingState: UndoBookingState;
   refusal: UndoRefusal;
   actions: UndoAction[];
+  cashReported: boolean;
+  awarded: number;
+  disputeId: string;
+  disputeOpenedAt: string;
+  disputeUnconfirmed: boolean;
+  orderMoneyHeld: boolean;
 }
 
 export function mapUndo(u: OrderUndo): ViewUndo {
@@ -87,6 +93,12 @@ export function mapUndo(u: OrderUndo): ViewUndo {
     bookingState: u.bookingState,
     refusal: u.refusal,
     actions: u.allowedActions,
+    cashReported: u.cashReported,
+    awarded: Number(u.awardedValue),
+    disputeId: u.disputeId,
+    disputeOpenedAt: isoTs(u.disputeOpenedAt),
+    disputeUnconfirmed: u.disputeUnconfirmed,
+    orderMoneyHeld: u.orderMoneyHeld,
   };
 }
 
@@ -134,6 +146,7 @@ export function undoSentence(
     deadlinePhrase(name, u.deadlineAt, language);
   return fill(labelOf(SENTENCES[reader], UndoStage[u.stage], language), {
     money: formatMoney(u.money, language),
+    disputed: formatMoney(u.undoId ? u.money : u.asked, language),
     xu: formatXu(u.xu, language),
     parts,
     total: formatMoney(u.money + u.xu, language),
@@ -175,11 +188,20 @@ export function undoFacts(
       buyer &&
         u.xu > 0 &&
         !u.xuReturned &&
-        u.stage >= UndoStage.REFUND_BOOKING &&
-        u.stage <= UndoStage.UNDO_DONE,
+        ((u.stage >= UndoStage.REFUND_BOOKING &&
+          u.stage <= UndoStage.UNDO_DONE) ||
+          (u.stage === UndoStage.IN_DISPUTE && decided)),
     ],
     ["XU_RETURNED", buyer && u.xu > 0 && u.xuReturned],
-    ["LESS_THAN_ASKED", decided && u.asked > total],
+    [
+      "LESS_THAN_ASKED",
+      decided && u.asked > total && !(u.awarded > 0 && total >= u.awarded),
+    ],
+    ["AWARDED_PART", u.awarded > 0 && u.awarded < u.asked],
+    ["AWARDED", u.awarded > 0 && u.awarded >= u.asked],
+    ["DISPUTE_CASH_REPORTED", u.cashReported],
+    ["ORDER_MONEY_HELD", reader === "seller" && u.orderMoneyHeld],
+    ["DISPUTE_UNCONFIRMED", staff && u.disputeUnconfirmed],
     ["LATE_MONEY", buyer && u.channel === UndoChannel.NONE && u.money > 0],
     [
       "BORNE_BY_AGORA",
@@ -204,6 +226,8 @@ export function undoFacts(
   const values = {
     xu: formatXu(u.xu, language),
     asked: formatMoney(u.asked, language),
+    awarded: formatMoney(u.awarded, language),
+    money: formatMoney(u.money, language),
     total: formatMoney(total, language),
     amount: formatMoney(Math.abs(u.sellerNet), language),
     refusal: refusalText(u, language),

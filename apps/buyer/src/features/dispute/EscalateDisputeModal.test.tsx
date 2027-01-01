@@ -35,6 +35,9 @@ const created: ViewDispute = {
   evidenceUrls: [],
   status: "OPEN",
   ruling: "",
+  awardedValue: 0,
+  awardLimit: 0,
+  awardFixed: false,
   createdAt: "2026-10-22T00:00:00.000Z",
 };
 

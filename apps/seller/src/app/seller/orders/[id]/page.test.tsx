@@ -228,6 +228,12 @@ const claim = {
   sellerNet: 0,
   bookingState: UndoBookingState.UNSPECIFIED,
   refusal: UndoRefusal.UNSPECIFIED,
+  cashReported: false,
+  awarded: 0,
+  disputeId: "",
+  disputeOpenedAt: "",
+  disputeUnconfirmed: false,
+  orderMoneyHeld: false,
   actions: [UndoAction.REFUND_NOW, UndoAction.REJECT],
 };
 

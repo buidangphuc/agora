@@ -49,6 +49,9 @@ const disputeRow: ViewDispute = {
   evidenceUrls: [],
   status: "OPEN",
   ruling: "",
+  awardedValue: 0,
+  awardLimit: 0,
+  awardFixed: false,
   createdAt: "2026-10-20T00:00:00.000Z",
 };
 const DISPUTES_UNAVAILABLE =

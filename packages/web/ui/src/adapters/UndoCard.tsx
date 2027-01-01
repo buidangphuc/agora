@@ -42,6 +42,7 @@ const tones: Partial<Record<UndoStage, TagColor>> = {
   [UndoStage.SELLER_SAYS_PAID]: "info",
   [UndoStage.SELLER_OWES_RULED]: "warning",
   [UndoStage.UNDO_DONE]: "success",
+  [UndoStage.IN_DISPUTE]: "warning",
 };
 
 export function toneOf(stage: UndoStage, reader: UndoReader): TagColor {

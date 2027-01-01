@@ -13,6 +13,7 @@ import {
   ReturnReason,
   ReturnRejectReason,
   UndoKind,
+  UndoMoneyState,
 } from "../generated/platform/order/v1/order_pb";
 import { PaymentMethod } from "../generated/platform/payment/v1/payment_pb";
 import { buyerCancelText, sellerCancelText } from "./cancelReasons";
@@ -45,6 +46,8 @@ export interface ViewNoticeParams {
   returnReason?: string;
   rejectReason?: string;
   paymentMethod?: string;
+  orderMoneyHeld?: boolean;
+  cashState?: string;
 }
 
 export interface ViewNotice {
@@ -86,6 +89,8 @@ function mapParams(p: NotificationParams): ViewNoticeParams {
     returnReason: named(ReturnReason, p.returnReason),
     rejectReason: named(ReturnRejectReason, p.rejectReason),
     paymentMethod: named(PaymentMethod, p.paymentMethod),
+    orderMoneyHeld: p.orderMoneyHeld,
+    cashState: named(UndoMoneyState, p.cashState),
   };
   return Object.fromEntries(
     Object.entries(values).filter(([, value]) => value !== undefined),
@@ -109,6 +114,25 @@ export function mapNotification(n: Notification): ViewNotification {
 
 const positive = (value: string | undefined) =>
   value !== undefined && BigInt(value) > 0n;
+
+function cashPhrase(
+  reader: "BUYER" | "SELLER",
+  params: ViewNoticeParams,
+  language: Language,
+): string {
+  const { cashState, amount, deadline } = params;
+  if (amount === undefined) return "";
+  const values = { amount: formatMoney(amount, language) };
+  if (cashState === "SELLER_OWES")
+    return phrase(`CASH_OWED_${reader}`, language, values);
+  if (cashState === "CASH_CLOSED")
+    return phrase(`CASH_CLOSED_${reader}`, language, values);
+  if (cashState !== "SELLER_SAYS_PAID") return "";
+  const said = phrase(`CASH_SAID_${reader}`, language, values);
+  return reader === "BUYER"
+    ? said + deadlinePhrase("CASH_DISPUTE_BEFORE", deadline, language)
+    : said;
+}
 
 function valuesOf(
   code: string,
@@ -185,6 +209,11 @@ function valuesOf(
           amount: formatMoney(params.amount as string, language),
         })
       : "",
+    orderMoneyHeld: params.orderMoneyHeld
+      ? phrase("ORDER_MONEY_HELD", language)
+      : "",
+    cashForBuyer: cashPhrase("BUYER", params, language),
+    cashForSeller: cashPhrase("SELLER", params, language),
     notCharged: phrase("CHARGE_NOT_TAKEN", language),
     maybeCharged: phrase("CHARGE_MAYBE_PAID", language),
     brand: SHIPPING_BRAND[language],

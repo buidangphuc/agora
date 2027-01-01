@@ -289,6 +289,14 @@ export const vi: Labels = {
     ORDER_CANCELLED_ALREADY_REFUNDED_BUYER: "Đơn hàng đã bị hủy",
     REFUND_PAID_BY_HAND_BUYER: "Tiền hoàn đã được chuyển khoản",
     ORDER_CANCELLED_BEFORE_PAYMENT_BUYER: "Đơn hàng đã bị hủy",
+    DISPUTE_OPENED_SELLER: "Người mua khiếu nại lên Agora",
+    RULED_REFUND_BUYER: "Agora chấp nhận khiếu nại của bạn",
+    RULED_REFUND_SELLER: "Agora chấp nhận khiếu nại của người mua",
+    SELLER_OWES_RULED_BUYER: "Người bán phải trả bạn tiền mặt",
+    SELLER_OWES_RULED_SELLER: "Bạn phải trả tiền mặt theo phán quyết",
+    DISPUTE_NOT_UPHELD_BUYER: "Khiếu nại không được chấp nhận",
+    DISPUTE_NOT_UPHELD_SELLER: "Khiếu nại của người mua đã kết thúc",
+    DISPUTE_ENDED_BY_BUYER_SELLER: "Người mua đã xác nhận nhận tiền",
   },
   notificationBody: {
     ORDER_SHIPPED_BUYER:
@@ -362,6 +370,22 @@ export const vi: Labels = {
       "Đơn {orderId}: Agora đã chuyển khoản {amount} cho bạn.",
     ORDER_CANCELLED_BEFORE_PAYMENT_BUYER:
       "Đơn {orderId}: {cancelReason} {maybeCharged}{xuBack}",
+    DISPUTE_OPENED_SELLER:
+      "Đơn {orderId}: người mua khiếu nại về khoản {amount}. Agora đang xem xét.{orderMoneyHeld}",
+    RULED_REFUND_BUYER:
+      "Đơn {orderId} được chấp nhận hoàn {parts} theo phán quyết.",
+    RULED_REFUND_SELLER:
+      "Đơn {orderId}: người mua sẽ được hoàn {amount} theo phán quyết.",
+    SELLER_OWES_RULED_BUYER:
+      'Đơn {orderId}: Agora yêu cầu người bán trả bạn {amount}. Khi đã nhận đủ, hãy bấm "Đã nhận tiền".{xuBack}',
+    SELLER_OWES_RULED_SELLER:
+      "Đơn {orderId}: hãy trả {amount} cho người mua. Ví của bạn bị giữ tới {amount} đến khi người mua xác nhận đã nhận.",
+    DISPUTE_NOT_UPHELD_BUYER:
+      "Đơn {orderId}: Agora đã xem xét và không chấp nhận khiếu nại của bạn.{cashForBuyer}",
+    DISPUTE_NOT_UPHELD_SELLER:
+      "Đơn {orderId}: Agora không chấp nhận khiếu nại của người mua.{cashForSeller}",
+    DISPUTE_ENDED_BY_BUYER_SELLER:
+      "Đơn {orderId}: người mua xác nhận đã nhận {amount}. Tiền không còn bị giữ vì khiếu nại này.",
   },
   deliveryEndBuyer: {
     PARCEL_RETURNED: "Không giao được kiện hàng nên đơn đã bị hủy.",
@@ -393,6 +417,7 @@ export const vi: Labels = {
     CANCELLED_NOT_COLLECTED: "Chưa nhận thanh toán",
     UNDO_DONE: "Đã xong",
     CANCELLED_ALREADY_REFUNDED: "Không còn khoản hoàn",
+    IN_DISPUTE: "Đang khiếu nại",
   },
   undoStageBuyer: {
     UNSPECIFIED: "Chưa đọc được trạng thái này.",
@@ -411,12 +436,14 @@ export const vi: Labels = {
     MONEY_PAID: "{money} {arrival}.",
     SELLER_OWES_CASH: "Người bán cần trả bạn {money} tiền mặt.{disputeFrom}",
     SELLER_SAYS_PAID: "Người bán báo đã trả {money}.{objectBefore}",
-    SELLER_OWES_RULED: "Agora yêu cầu người bán trả bạn {money}.",
+    SELLER_OWES_RULED:
+      'Agora yêu cầu người bán trả bạn {money} tiền mặt. Khi đã nhận đủ, hãy bấm "Đã nhận tiền".',
     CASH_CLOSED: "Agora đã đóng khoản tiền mặt {money} này.",
     CANCELLED_NOT_COLLECTED: "Đơn đã hủy. {charge}",
     UNDO_DONE: "Khoản hoàn này đã xong.",
     CANCELLED_ALREADY_REFUNDED:
       "Đơn đã hủy. Mọi khoản của đơn đã được chấp nhận hoàn trước đó.",
+    IN_DISPUTE: "Agora đang xem xét khiếu nại của bạn về khoản {disputed}.",
   },
   undoStageSeller: {
     UNSPECIFIED: "Chưa đọc được trạng thái này.",
@@ -432,12 +459,14 @@ export const vi: Labels = {
     MONEY_PAID: "Đã hoàn xong {money} cho người mua.",
     SELLER_OWES_CASH: 'Trả {money} tiền mặt cho người mua, rồi bấm "Đã trả".',
     SELLER_SAYS_PAID: "Chờ người mua xác nhận đã nhận {money}.",
-    SELLER_OWES_RULED: "Agora yêu cầu bạn trả {money} cho người mua.",
+    SELLER_OWES_RULED:
+      "Agora yêu cầu bạn trả {money} tiền mặt cho người mua. Ví của bạn bị giữ tới {money} đến khi người mua xác nhận đã nhận.",
     CASH_CLOSED: "Agora đã đóng khoản tiền mặt {money} này.",
     CANCELLED_NOT_COLLECTED: "Đơn đã hủy, chưa nhận được tiền của người mua.",
     UNDO_DONE: "Khoản hoàn này đã xong.",
     CANCELLED_ALREADY_REFUNDED:
       "Đơn đã hủy. Mọi khoản của đơn đã được chấp nhận hoàn trước đó.",
+    IN_DISPUTE: "Người mua khiếu nại về khoản {disputed}. Agora đang xem xét.",
   },
   undoStageStaff: {
     UNSPECIFIED: "Chưa đọc được trạng thái này.",
@@ -458,6 +487,7 @@ export const vi: Labels = {
     UNDO_DONE: "Khoản hoàn này đã xong.",
     CANCELLED_ALREADY_REFUNDED:
       "Đơn đã hủy. Mọi khoản của đơn đã được chấp nhận hoàn trước đó.",
+    IN_DISPUTE: "Có khiếu nại về khoản {disputed}, đang chờ phán quyết.",
   },
   undoKind: {
     UNSPECIFIED: "Khoản hoàn",
@@ -499,6 +529,7 @@ export const vi: Labels = {
     ON_THE_WAY: "Đang chuyển tiền",
     SELLER_OWES: "Chờ trả tiền mặt",
     OWES_RULED: "Phải trả theo phán quyết",
+    IN_DISPUTE: "Đang khiếu nại",
   },
   undoAction: {
     UNSPECIFIED: "Không xác định",
@@ -512,6 +543,7 @@ export const vi: Labels = {
     RETRY_BOOKING: "Ghi sổ lại",
     REQUEST_RETURN: "Yêu cầu trả hàng",
     CANCEL_ORDER: "Hủy đơn",
+    CLOSE_DISPUTE_HOLD: "Đóng khoản giữ",
   },
   refundDestination: {
     MOCK_MOMO: "ví điện tử của bạn",
@@ -531,6 +563,12 @@ export const vi: Labels = {
     PARTS_UNKNOWN: "Chưa tính được số tiền hoàn.",
     BOOKING_REFUSED: "Thanh toán từ chối ghi sổ: {refusal}.",
     BOOKING_WAITING: "Đang chờ thanh toán ghi sổ.",
+    DISPUTE_CASH_REPORTED: "Người bán báo đã trả {money}.",
+    ORDER_MONEY_HELD: "Tiền của đơn này được giữ đến khi có kết quả.",
+    AWARDED_PART: "Yêu cầu {asked}, Agora chấp nhận {awarded} theo phán quyết.",
+    AWARDED: "Agora chấp nhận {awarded} theo phán quyết.",
+    DISPUTE_UNCONFIRMED:
+      "Đã giữ tiền nhưng chưa nhận được thông báo về khiếu nại.",
   },
   phrase: {
     BEFORE: " trước {deadline}",
@@ -555,6 +593,14 @@ export const vi: Labels = {
     ORDER_DELIVERED: "Đã giao",
     PAID_BY_HAND: "Đã trả thủ công",
     ORDER_REFUND: "Hoàn tiền của đơn hàng",
+    ORDER_MONEY_HELD: " Tiền của đơn này được giữ đến khi có kết quả.",
+    CASH_OWED_BUYER: " Người bán vẫn cần trả bạn {amount} tiền mặt.",
+    CASH_SAID_BUYER: " Người bán báo đã trả {amount}.",
+    CASH_DISPUTE_BEFORE: " Nếu chưa nhận được, hãy khiếu nại trước {deadline}.",
+    CASH_CLOSED_BUYER: " Người bán không còn phải trả bạn {amount}.",
+    CASH_OWED_SELLER: " Bạn vẫn cần trả {amount} tiền mặt cho người mua.",
+    CASH_SAID_SELLER: " Hãy chờ người mua xác nhận đã nhận {amount}.",
+    CASH_CLOSED_SELLER: " Bạn không còn phải trả {amount}.",
   },
   chatNotice: {
     UNNAMED: "Tin nhắn mới",

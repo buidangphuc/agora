@@ -126,6 +126,11 @@ const UNDO_FACTS: Record<keyof Labels["undoFact"], true> = {
   PARTS_UNKNOWN: true,
   BOOKING_REFUSED: true,
   BOOKING_WAITING: true,
+  DISPUTE_CASH_REPORTED: true,
+  ORDER_MONEY_HELD: true,
+  AWARDED_PART: true,
+  AWARDED: true,
+  DISPUTE_UNCONFIRMED: true,
 };
 
 const PHRASES: Record<keyof Labels["phrase"], true> = {
@@ -150,6 +155,14 @@ const PHRASES: Record<keyof Labels["phrase"], true> = {
   ORDER_DELIVERED: true,
   PAID_BY_HAND: true,
   ORDER_REFUND: true,
+  ORDER_MONEY_HELD: true,
+  CASH_OWED_BUYER: true,
+  CASH_SAID_BUYER: true,
+  CASH_DISPUTE_BEFORE: true,
+  CASH_CLOSED_BUYER: true,
+  CASH_OWED_SELLER: true,
+  CASH_SAID_SELLER: true,
+  CASH_CLOSED_SELLER: true,
 };
 
 const PLAN_BENEFITS: Record<keyof Labels["planBenefit"], true> = {
@@ -338,6 +351,8 @@ describe("notice texts", () => {
     "undoReason",
     "notCharged",
     "maybeCharged",
+    "cashForBuyer",
+    "cashForSeller",
   ];
   const placeholders = (text: string) =>
     [...text.matchAll(/\{([^{}]*)\}/g)].map((m) => m[1]).sort();

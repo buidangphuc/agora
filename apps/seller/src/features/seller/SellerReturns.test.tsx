@@ -79,6 +79,12 @@ function undo(over: Partial<ViewUndo> = {}): ViewUndo {
     sellerNet: 0,
     bookingState: UndoBookingState.UNSPECIFIED,
     refusal: UndoRefusal.UNSPECIFIED,
+    cashReported: false,
+    awarded: 0,
+    disputeId: "",
+    disputeOpenedAt: "",
+    disputeUnconfirmed: false,
+    orderMoneyHeld: false,
     actions: [APPROVE, REJECT],
     ...over,
   };

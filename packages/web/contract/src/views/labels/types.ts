@@ -154,7 +154,12 @@ export interface Labels {
     | "WALLET_ADDED"
     | "PARTS_UNKNOWN"
     | "BOOKING_REFUSED"
-    | "BOOKING_WAITING",
+    | "BOOKING_WAITING"
+    | "DISPUTE_CASH_REPORTED"
+    | "ORDER_MONEY_HELD"
+    | "AWARDED_PART"
+    | "AWARDED"
+    | "DISPUTE_UNCONFIRMED",
     string
   >;
   phrase: Record<
@@ -178,7 +183,15 @@ export interface Labels {
     | "ARRIVAL_TO"
     | "ORDER_DELIVERED"
     | "PAID_BY_HAND"
-    | "ORDER_REFUND",
+    | "ORDER_REFUND"
+    | "ORDER_MONEY_HELD"
+    | "CASH_OWED_BUYER"
+    | "CASH_SAID_BUYER"
+    | "CASH_DISPUTE_BEFORE"
+    | "CASH_CLOSED_BUYER"
+    | "CASH_OWED_SELLER"
+    | "CASH_SAID_SELLER"
+    | "CASH_CLOSED_SELLER",
     string
   >;
   quickReply: Record<keyof typeof QuickReply, string>;
