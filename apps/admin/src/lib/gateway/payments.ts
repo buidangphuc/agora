@@ -41,19 +41,6 @@ export interface PaymentDetail {
   refunds: PaymentRefundRow[];
 }
 
-export interface SettlementView {
-  credited: number;
-  commission: number;
-  commissionReversed: number;
-  refundDeducted: number;
-  platformVoucherClawback: number;
-  xuCredited: number;
-  xuClawback: number;
-  compensation: number;
-  net: number;
-  commissionRatePercent: number;
-}
-
 export type PaymentLookupField = "order" | "payment";
 
 export type GetPaymentResult =
@@ -61,10 +48,6 @@ export type GetPaymentResult =
   | {
       status: "not_found" | "unauthenticated" | "forbidden" | "unavailable";
     };
-
-export type GetSettlementResult =
-  | { status: "ok"; settlement: SettlementView }
-  | { status: "not_settled" | "unavailable" };
 
 export interface StatementDetail {
   orderId: string;
@@ -138,36 +121,6 @@ export async function getPayment(
       default:
         return { status: "unavailable" };
     }
-  }
-}
-
-export async function getSettlement(
-  orderId: string,
-): Promise<GetSettlementResult> {
-  try {
-    const res = await makeClients(getToken()).payment.getOrderSettlement(
-      { orderId },
-      { timeoutMs: TIMEOUT_MS },
-    );
-    return {
-      status: "ok",
-      settlement: {
-        credited: Number(res.credited),
-        commission: Number(res.commission),
-        commissionReversed: Number(res.commissionReversed),
-        refundDeducted: Number(res.refundDeducted),
-        platformVoucherClawback: Number(res.platformVoucherClawback),
-        xuCredited: Number(res.xuCredited),
-        xuClawback: Number(res.xuClawback),
-        compensation: Number(res.compensation),
-        net: Number(res.net),
-        commissionRatePercent: res.commissionRateBps / 100,
-      },
-    };
-  } catch (err) {
-    return {
-      status: codeOf(err) === Code.NotFound ? "not_settled" : "unavailable",
-    };
   }
 }
 

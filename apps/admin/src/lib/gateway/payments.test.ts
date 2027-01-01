@@ -9,13 +9,12 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { makeClients } from "./client";
-import { getOrderStatement, getPayment, getSettlement } from "./payments";
+import { getOrderStatement, getPayment } from "./payments";
 
 vi.mock("./client", () => ({ makeClients: vi.fn() }));
 vi.mock("./session", () => ({ getToken: () => "t" }));
 
 const payment = vi.fn();
-const settle = vi.fn();
 const statement = vi.fn();
 
 beforeEach(() => {
@@ -23,7 +22,6 @@ beforeEach(() => {
   vi.mocked(makeClients).mockReturnValue({
     payment: {
       getPayment: payment,
-      getOrderSettlement: settle,
       getOrderStatement: statement,
     },
   } as never);
@@ -65,13 +63,6 @@ describe("the payment calls of the admin app", () => {
   ])("maps a lookup failure %s", async (code, status) => {
     payment.mockRejectedValue(fails(code));
     expect(await getPayment("payment", "x")).toEqual({ status });
-  });
-
-  it("tells an unsettled order from a failure", async () => {
-    settle.mockRejectedValue(fails(Code.NotFound));
-    expect(await getSettlement("o-1")).toEqual({ status: "not_settled" });
-    settle.mockRejectedValue(fails(Code.Unavailable));
-    expect(await getSettlement("o-1")).toEqual({ status: "unavailable" });
   });
 
   it("names the reason of each refund from its source", async () => {

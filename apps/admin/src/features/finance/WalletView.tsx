@@ -93,7 +93,7 @@ function Debt({
   );
 }
 
-const columns: TableColumn<LedgerRow>[] = [
+export const ledgerColumns: TableColumn<LedgerRow>[] = [
   { key: "type", title: "Loại", render: (e) => ledgerTypeLabel(e.type) },
   {
     key: "amount",
@@ -207,7 +207,7 @@ export function WalletView({
             <Table<LedgerRow>
               caption="Lịch sử giao dịch"
               columns={[
-                ...columns,
+                ...ledgerColumns,
                 orderColumn(linkOrders),
                 ...(canAdjust ? [correctColumn(seller, known)] : []),
               ]}

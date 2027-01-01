@@ -44,13 +44,7 @@ describe("PaymentView", () => {
   });
 
   it("writes xu as xu", () => {
-    render(
-      <PaymentView
-        payment={payment}
-        linkBuyer={false}
-        refund="none"
-      />,
-    );
+    render(<PaymentView payment={payment} linkBuyer={false} refund="none" />);
     expect(screen.getByText("37.000 xu")).toBeInTheDocument();
     expect(screen.getByText("1.724 xu")).toBeInTheDocument();
   });

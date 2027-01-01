@@ -33,8 +33,8 @@ const entry = (
 });
 
 const totals = [
-  { type: WalletTransactionType.SALE_CREDIT, amount: 479000 },
-  { type: WalletTransactionType.COMMISSION_FEE, amount: -22350 },
+  { type: WalletTransactionType.ORDER_SETTLEMENT, amount: 479000 },
+  { type: WalletTransactionType.COMMISSION, amount: -22350 },
   { type: WalletTransactionType.COMMISSION_REVERSAL, amount: 1125 },
   { type: WalletTransactionType.REFUND_DEDUCTION, amount: -18276 },
 ];
@@ -100,7 +100,7 @@ describe("StatementView", () => {
   it("names the voucher part taken back and the compensation", () => {
     const more = [
       { type: WalletTransactionType.PLATFORM_VOUCHER_CLAWBACK, amount: -2518 },
-      { type: WalletTransactionType.REFUND_COMPENSATION, amount: 21393 },
+      { type: WalletTransactionType.COMPENSATION, amount: 21393 },
     ];
     show({ totals: more, entries: [], net: 456650 });
     for (const t of more) {

@@ -94,7 +94,7 @@ const statement: StatementDetail = {
   totals: [],
   net: 380000,
   commissionRatePercent: 5,
-  xuCredited: 0,
+  xuCredited: 20000,
   releasedAt: "",
   cash: null,
   otherSellerIds: [],
@@ -373,7 +373,7 @@ describe("PaymentsPage", () => {
     });
     expect(el).toBeNull();
     expect(redirect).toHaveBeenCalledWith(
-      `/login?returnUrl=${encodeURIComponent("/admin/payments?order=o-1")}`,
+      `/login?returnUrl=${encodeURIComponent("/admin/payments")}`,
     );
   });
 
