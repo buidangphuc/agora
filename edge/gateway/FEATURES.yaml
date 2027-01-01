@@ -2284,7 +2284,7 @@ features:
     entry_route: /
     services: [gateway]
     acceptance:
-      - "When a member with wallet.adjust sends a correction, payment answers it, and answers the next one unavailable while the gateway may retry 2 times"
+      - "When a member with wallet.adjust sends a correction that also settles a second item, payment answers it, and answers the next one unavailable while the gateway may retry 2 times"
       - "Then payment gets each request once, unchanged and with the principal of the member, and the member gets the answer and then 503"
     tags: [unit]
     status: not-testable
@@ -2337,7 +2337,7 @@ features:
     services: [gateway]
     acceptance:
       - "When a repayment succeeds, is refused with ADJUSTMENT_BALANCE_CHANGED, and fails because payment is down"
-      - "Then each call has one request line with its method and code, and no line holds the amount, the expected balance, the seller id or the id of the member"
+      - "Then each call has one request line with its method and code, the refusal reaches the member with its reason, and no line holds the amount, the expected balance, the seller id or the id of the member"
     tags: [unit]
     status: not-testable
     tests:
