@@ -120,9 +120,10 @@ describe("toOrderView", () => {
 });
 
 describe("maps", () => {
-  it("labels every known status and falls back to the enum name", () => {
+  it("labels every known status and no code for an unknown one", () => {
     expect(orderStatusLabel(OrderStatus.SHIPPED)).toBe("Shipped");
-    expect(orderStatusLabel(OrderStatus.UNSPECIFIED)).toBe("UNSPECIFIED");
+    expect(orderStatusLabel(OrderStatus.PENDING)).toBe("Pending");
+    expect(orderStatusLabel(OrderStatus.UNSPECIFIED)).toBe("Unknown");
   });
 
   it("offers the methods it is given with their labels", () => {

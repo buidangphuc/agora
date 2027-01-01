@@ -20,7 +20,7 @@ export type TimelineProps = {
   items: TimelineItem[];
 };
 
-/** Vertical event history (shipment checkpoints, order steps) with a toned dot per event; the latest event carries `aria-current="step"`. */
+/** Vertical event history (moves of a parcel, order steps) with a toned dot per event; the latest event carries `aria-current="step"`. */
 export function Timeline({ items }: TimelineProps) {
   return (
     <ol className={timeline.list}>

@@ -39,8 +39,6 @@ const FAILED: Record<Exclude<OrderErrorStatus, "unauthenticated">, string> = {
     "Trạng thái hiện tại không cho phép thao tác này. Hãy tải lại trang.",
   ship_from_unknown:
     "Chưa xác định được nơi gửi của đơn hàng này. Vui lòng liên hệ kỹ thuật.",
-  tracking_code_not_accepted:
-    "Không cần nhập mã vận đơn: mã được tạo khi giao hàng. Hãy tải lại trang.",
   unavailable:
     "Hệ thống đơn hàng hoặc nhật ký kiểm toán đang gián đoạn. Vui lòng thử lại sau.",
 };

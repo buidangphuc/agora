@@ -16,16 +16,17 @@ const (
 	VoucherSettleRelease int32 = 2
 )
 
+var voucherUnsettledSQL = `SELECT ` + orderColumns + fmt.Sprintf(` FROM orders
+		WHERE voucher_settle_state <> %d AND (updated_at, id) > ($1, $2)
+		ORDER BY updated_at, id LIMIT $3`, VoucherSettleNone)
+
 type VoucherSettleCursor struct {
 	UpdatedAt time.Time
 	ID        string
 }
 
 func (r *PostgresOrderRepository) ListVoucherUnsettled(ctx context.Context, after VoucherSettleCursor, limit int) ([]Order, error) {
-	q := `SELECT ` + orderColumns + ` FROM orders
-		WHERE voucher_settle_state <> 0 AND (updated_at, id) > ($1, $2)
-		ORDER BY updated_at, id LIMIT $3`
-	rows, err := r.pool.Query(ctx, q, after.UpdatedAt, after.ID, limit)
+	rows, err := r.pool.Query(ctx, voucherUnsettledSQL, after.UpdatedAt, after.ID, limit)
 	if err != nil {
 		return nil, fmt.Errorf("list orders owing a voucher call: %w", err)
 	}
@@ -42,7 +43,7 @@ func (r *PostgresOrderRepository) ListVoucherUnsettled(ctx context.Context, afte
 }
 
 func (r *PostgresOrderRepository) ClearVoucherSettleState(ctx context.Context, id string, expected int32) (bool, error) {
-	tag, err := r.pool.Exec(ctx, `UPDATE orders SET voucher_settle_state = 0 WHERE id = $1 AND voucher_settle_state = $2`, id, expected)
+	tag, err := r.pool.Exec(ctx, `UPDATE orders SET voucher_settle_state = $3 WHERE id = $1 AND voucher_settle_state = $2`, id, expected, VoucherSettleNone)
 	if err != nil {
 		return false, fmt.Errorf("clear voucher settle state: %w", err)
 	}

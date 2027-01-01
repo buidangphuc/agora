@@ -69,7 +69,7 @@ func (in UndoInput) reserved(except string, largest []ReturnStatus) (goods, ship
 		if r.ID == except {
 			continue
 		}
-		if r.Status == ReturnStatusPending || r.Status == ReturnStatusApproved {
+		if slices.Contains(openClaimStatuses, r.Status) {
 			goods, shipping = goods+r.GoodsAmount, shipping+r.ShippingAmount
 		}
 		if slices.Contains(largest, r.Status) {

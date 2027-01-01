@@ -371,7 +371,6 @@ func TestBuildShippedOutboxRow(t *testing.T) {
 	assert.Equal(t, "ord-1", ev.GetOrderId())
 	assert.Equal(t, "buyer-1", ev.GetBuyerId())
 	assert.Equal(t, "seller-1", ev.GetSellerId())
-	assert.Empty(t, ev.GetCarrier())
 	assert.Equal(t, "CC1234567897", ev.GetTrackingCode())
 	assert.True(t, at.Equal(ev.GetShippedAt().AsTime()))
 }

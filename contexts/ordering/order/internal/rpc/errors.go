@@ -65,11 +65,9 @@ func errorRules() []grpcx.Rule {
 	return []grpcx.Rule{
 		{Target: store.ErrOrderNotFound, Code: codes.NotFound, Message: "order not found"},
 		{Target: store.ErrReturnNotFound, Code: codes.NotFound, Message: "return request not found"},
-		{Target: store.ErrShipmentNotFound, Code: codes.NotFound, Message: "shipment not found"},
 		{Target: store.ErrUndoNotFound, Code: codes.NotFound, Message: "undo not found"},
 		refusal(store.ErrUndoNotRepeatable, codes.FailedPrecondition, "", "UNDO_NOT_REPEATABLE"),
 		{Target: store.ErrDuplicateTrackingCode, Code: codes.AlreadyExists},
-		refusal(order.ErrTrackingCodeNotAccepted, codes.InvalidArgument, "", "TRACKING_CODE_NOT_ACCEPTED"),
 		refusal(order.ErrShipFromUnknown, codes.FailedPrecondition, "", "SHIP_FROM_UNKNOWN"),
 		refusal(store.ErrOrderNotDelivered, codes.FailedPrecondition, "", "ORDER_NOT_DELIVERED"),
 

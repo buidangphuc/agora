@@ -23,7 +23,7 @@ type owedFlashRig struct {
 func newOwedFlashRig(t *testing.T) *owedFlashRig {
 	t.Helper()
 	r := &owedFlashRig{orders: newFaultyOrders(), flash: &holdFake{}}
-	r.svc = newSvc(t, r.orders, nil, nil, nil, nil, nil, nil,
+	r.svc = newSvc(t, r.orders, nil, nil, nil, nil, nil,
 		order.WithOrderFlashSaleClient(r.flash), order.WithReleaseRetry(time.Second, 1, time.Millisecond))
 	return r
 }

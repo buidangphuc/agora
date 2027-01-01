@@ -42,7 +42,7 @@ func twoSellerRig(t *testing.T, stockB int32, opts ...order.OrderServiceOption) 
 		order.WithSagaRepository(r.sagas),
 		order.WithOrderPlacer(fake.NewInMemoryOrderPlacer(orders, inner)),
 	}, opts...)
-	r.svc = newSvc(t, r.orders, r.cart, nil, nil, r.domain, nil, nil, all...)
+	r.svc = newSvc(t, r.orders, r.cart, nil, r.domain, nil, nil, all...)
 	return r
 }
 
@@ -203,7 +203,7 @@ func TestCheckout_AmbiguousPlacement(t *testing.T) {
 			r := twoSellerRig(t, 5)
 			r.orders = orders
 			r.sagas = &recordingSagaRepo{SagaRepository: inner}
-			r.svc = newSvc(t, orders, r.cart, nil, nil, r.domain, nil, nil,
+			r.svc = newSvc(t, orders, r.cart, nil, r.domain, nil, nil,
 				order.WithSagaRepository(r.sagas),
 				order.WithOrderPlacer(faultyPlacer{inner: fake.NewInMemoryOrderPlacer(orders, inner), mode: tc.mode}))
 

@@ -27,7 +27,7 @@ func newReceiptEnv(t testing.TB) receiptEnv {
 	outbox := newPGOutbox(t.Context(), t)
 	orders := outbox.orders(store.WithCompletedOutbox(BuildCompletedOutboxRow), store.WithReturnWindow(15*24*time.Hour))
 	returns := outbox.returns()
-	svc := newSvc(t, orders, nil, returns, nil, nil, nil, nil)
+	svc := newSvc(t, orders, nil, returns, nil, nil, nil)
 	return receiptEnv{h: newHandler(t, svc, nil, nil, withAudit(&fakeAudit{})), orders: orders, outbox: outbox}
 }
 
@@ -256,7 +256,7 @@ func TestGetOrder_LifecycleDeadlinesOnTheWire(t *testing.T) {
 	const autoComplete, shipBy = 7 * 24 * time.Hour, 48 * time.Hour
 	outbox := newPGOutbox(t.Context(), t)
 	orders := outbox.orders(store.WithAutoCompleteAfter(autoComplete), store.WithShipByAfter(shipBy))
-	h := newHandler(t, newSvc(t, orders, nil, outbox.returns(), nil, nil, nil, nil), nil, nil)
+	h := newHandler(t, newSvc(t, orders, nil, outbox.returns(), nil, nil, nil), nil, nil)
 	read := func(t *testing.T, id string) *orderv1.Order {
 		t.Helper()
 		res, err := h.GetOrder(incomingPrincipalCtx("buyer_1", "buyer"), &orderv1.GetOrderRequest{Id: id})

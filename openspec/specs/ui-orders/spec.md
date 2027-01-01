@@ -134,7 +134,7 @@ CANCELLED) or `UndoStage`, to semantic tones from design tokens
 #### Scenario: An unknown status does not break the row
 
 - **WHEN** an order arrives with an unrecognised status
-- **THEN** a neutral badge with its `statusText` is rendered and the page does not throw
+- **THEN** a neutral badge with the words of an unknown status is rendered and the page does not throw
 - **VERIFIED BY**: Vitest `apps/buyer/src/features/order/OrderStatusBadge.test.tsx` › OrderStatusBadge › renders an unknown status as a neutral tag with its text. Not verifiable end to end: the gateway never returns an unrecognised order status, so the state cannot be seeded through the edge.
 
 #### Scenario: Return endings: A return settled outside has its own badge

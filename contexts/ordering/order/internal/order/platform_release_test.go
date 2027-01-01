@@ -75,8 +75,7 @@ type platRig struct {
 func newPlatRig(t *testing.T, promo *platPromo) *platRig {
 	t.Helper()
 	orders := &listCountingOrders{InMemoryOrderRepository: fake.NewInMemoryOrderRepository()}
-	svc := newSvc(t, orders, fake.NewInMemoryCartRepository(), nil, nil,
-		upstreamtest.NewDomain(map[string]int32{}), nil, nil,
+	svc := newSvc(t, orders, fake.NewInMemoryCartRepository(), nil, upstreamtest.NewDomain(map[string]int32{}), nil, nil,
 		order.WithPromotionClient(promo),
 		order.WithReleaseRetry(time.Second, 2, time.Millisecond))
 	return &platRig{orders: orders, promo: promo, svc: svc}

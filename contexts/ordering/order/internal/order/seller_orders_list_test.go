@@ -25,7 +25,7 @@ func TestSellerOrdersService_LegacyCallWithoutAnyFieldReturnsEveryOrder(t *testi
 	repo := fake.NewInMemoryOrderRepository()
 	seedSellerOrders(t, repo, "sA", store.OrderStatusPaid, "x", 6)
 	seedSellerOrders(t, repo, "sB", store.OrderStatusPaid, "x", 2)
-	svc := newSvc(t, repo, nil, nil, nil, nil, nil, nil)
+	svc := newSvc(t, repo, nil, nil, nil, nil, nil)
 
 	res, err := svc.ListSellerOrders(t.Context(), "sA", store.SellerOrdersFilter{})
 	if err != nil {
@@ -50,7 +50,7 @@ func TestSellerOrdersService_StatusesFilterTheResultAndCountsIgnoreIt(t *testing
 	seedSellerOrders(t, repo, "sA", store.OrderStatusPaid, "x", 3)
 	seedSellerOrders(t, repo, "sA", store.OrderStatusShipped, "x", 2)
 	seedSellerOrders(t, repo, "sA", store.OrderStatusCancelled, "x", 1)
-	svc := newSvc(t, repo, nil, nil, nil, nil, nil, nil)
+	svc := newSvc(t, repo, nil, nil, nil, nil, nil)
 
 	res, err := svc.ListSellerOrders(t.Context(), "sA", store.SellerOrdersFilter{Statuses: []store.OrderStatus{store.OrderStatusPaid}, Paged: true})
 	if err != nil {
@@ -71,7 +71,7 @@ func TestSellerOrdersService_StatusesFilterTheResultAndCountsIgnoreIt(t *testing
 func TestSellerOrdersService_QueryNeverReachesAnotherSellersOrders(t *testing.T) {
 	repo := fake.NewInMemoryOrderRepository()
 	seedSellerOrders(t, repo, "sA", store.OrderStatusPaid, "Ao thun doc nhat", 1)
-	svc := newSvc(t, repo, nil, nil, nil, nil, nil, nil)
+	svc := newSvc(t, repo, nil, nil, nil, nil, nil)
 
 	res, err := svc.ListSellerOrders(t.Context(), "sB", store.SellerOrdersFilter{Query: "Ao thun doc nhat", Paged: true})
 	if err != nil {

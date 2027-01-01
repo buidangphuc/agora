@@ -4947,6 +4947,47 @@ features:
         - "packages/web/contract/src/views/orders.test.ts::names an order status it does not know"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: typed-app-values.words-money-and-order-values-read-from-the-one-table
+    title: "Words: Money and order values read from the one table"
+    persona: seller
+    priority: P2
+    summary: "Words: Money and order values read from the one table (change money-words-in-one-table)"
+    entry_route: /seller/orders
+    services: [seller, buyer, admin]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a person reads an order, a return, a payment, a refund, a payout, a wallet entry or a cash flag in an app"
+      - "Then its words come from the one table in the language of the app, and a payment option has the words of the order page"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/labels.test.ts::has a text for every value of the contract and no other"
+        - "apps/buyer/src/features/order/domain/paymentOptions.test.ts::titles a method with the words of the order page"
+        - "packages/web/contract/src/views/orders.test.ts::reads the state of an order in English"
+        - "packages/web/template/domain/views.test.ts::labels every known status and no code for an unknown one"
+    notes: "money-words-in-one-table (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: typed-app-values.words-no-text-names-a-real-wallet-or-card-brand
+    title: "Words: No text names a real wallet or card brand"
+    persona: seller
+    priority: P2
+    summary: "Words: No text names a real wallet or card brand (change money-words-in-one-table)"
+    entry_route: /seller/orders
+    services: [seller, buyer, admin]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When every text of both languages of the table is read"
+      - "Then none names a real wallet or card brand"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/labels.test.ts::names no real wallet or card brand"
+    notes: "money-words-in-one-table (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
   - id: seller-marketing-hub.other-sellers-vouchers-are-never-shown
     title: "Other sellers' vouchers are never shown"
     persona: seller

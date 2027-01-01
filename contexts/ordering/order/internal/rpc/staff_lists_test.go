@@ -28,7 +28,7 @@ func TestTheOrderListHoldsNoContactData(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	h := newHandler(t, newSvc(t, orders, nil, nil, nil, nil, nil, nil), nil, nil)
+	h := newHandler(t, newSvc(t, orders, nil, nil, nil, nil, nil), nil, nil)
 	resp, err := h.ListOrdersForStaff(scopedUser("member_1", staffperm.OrderView), &orderv1.ListOrdersForStaffRequest{})
 	if err != nil {
 		t.Fatal(err)
@@ -48,7 +48,7 @@ func TestTheOrderListHoldsNoContactData(t *testing.T) {
 }
 
 func TestTheStaffListsRefuseBadFilters(t *testing.T) {
-	h := newHandler(t, newSvc(t, fake.NewInMemoryOrderRepository(), nil, nil, nil, nil, nil, nil), nil, nil)
+	h := newHandler(t, newSvc(t, fake.NewInMemoryOrderRepository(), nil, nil, nil, nil, nil), nil, nil)
 	member := scopedUser("member_1", staffperm.OrderView, staffperm.ReturnView)
 	now := time.Now()
 	orderReqs := map[string]*orderv1.ListOrdersForStaffRequest{
@@ -152,7 +152,7 @@ func TestAPageOfReturnsNeedsAFixedNumberOfReads(t *testing.T) {
 		r.claim(t, r.delivered(t, i%2 == 0).ID, 5000)
 	}
 	calls := &atomic.Int64{}
-	h := newHandler(t, newSvc(t, &countingOrders{r.orders, calls}, nil, &countingReturns{r.returns, calls}, nil, nil, nil, nil), nil, nil)
+	h := newHandler(t, newSvc(t, &countingOrders{r.orders, calls}, nil, &countingReturns{r.returns, calls}, nil, nil, nil), nil, nil)
 	reads := func(size int32) int64 {
 		calls.Store(0)
 		resp, err := h.ListReturnsForStaff(scopedUser("member_1", staffperm.ReturnView),

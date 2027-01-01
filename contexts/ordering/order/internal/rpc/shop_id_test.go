@@ -49,7 +49,7 @@ func newShopDomain() *shopDomain {
 func shopCheckout(t *testing.T, domain *shopDomain, carts store.CartRepository) (*rpc.OrderHandler, *rpc.CartHandler) {
 	t.Helper()
 	orders := fake.NewInMemoryOrderRepository()
-	svc := newSvc(t, orders, carts, nil, nil, domain, nil, nil)
+	svc := newSvc(t, orders, carts, nil, domain, nil, nil)
 	cart := newCart(t, carts, orders, domain, discardLogger())
 	ac := &fakeAddrClient{addrs: []*identityv1.Address{addrA()}}
 	return newHandler(t, svc, ac, nil), rpc.NewCartHandler(cart, discardLogger())

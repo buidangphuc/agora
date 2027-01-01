@@ -28,7 +28,7 @@ func newRefillRig(t *testing.T) *refillRig {
 		orders: fake.NewInMemoryOrderRepository(),
 		carts:  fake.NewInMemoryCartRepository(),
 	}
-	svc := newSvc(t, r.orders, r.carts, nil, nil, r.domain, nil, nil)
+	svc := newSvc(t, r.orders, r.carts, nil, r.domain, nil, nil)
 	r.h = newHandler(t, svc, &fakeAddrClient{addrs: []*identityv1.Address{addrA()}}, nil)
 	return r
 }

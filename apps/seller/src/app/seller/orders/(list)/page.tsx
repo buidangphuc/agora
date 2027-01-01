@@ -1,5 +1,5 @@
 import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
-import { ORDER_STATUS_TEXT } from "@fe-platform/contract/views/orders";
+import { orderStatusText } from "@fe-platform/contract/views/orders";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 import { BulkShipBar } from "@/features/seller/BulkShipBar";
@@ -121,17 +121,17 @@ export default async function SellerOrdersPage(props: {
               { id: "all", label: "Tất cả", badge: counts?.all },
               {
                 id: "pending",
-                label: ORDER_STATUS_TEXT[OrderStatus.PENDING],
+                label: orderStatusText(OrderStatus.PENDING),
                 badge: counts?.pending,
               },
               {
                 id: "shipped",
-                label: ORDER_STATUS_TEXT[OrderStatus.SHIPPED],
+                label: orderStatusText(OrderStatus.SHIPPED),
                 badge: counts?.shipped,
               },
               {
                 id: "completed",
-                label: ORDER_STATUS_TEXT[OrderStatus.COMPLETED],
+                label: orderStatusText(OrderStatus.COMPLETED),
                 badge: counts?.completed,
               },
             ]}

@@ -63,7 +63,7 @@ func newReplayRig(t *testing.T) *replayRig {
 		sagas:  &replaySagas{InMemorySagaRepository: fake.NewInMemorySagaRepository()},
 		cart:   &replayCart{InMemoryCartRepository: fake.NewInMemoryCartRepository()},
 	}
-	r.svc = newSvc(t, r.orders, r.cart, nil, nil, r.domain, nil, nil,
+	r.svc = newSvc(t, r.orders, r.cart, nil, r.domain, nil, nil,
 		order.WithSagaRepository(r.sagas),
 		order.WithOrderPlacer(fake.NewInMemoryOrderPlacer(r.orders.InMemoryOrderRepository, r.sagas.InMemorySagaRepository)))
 	for _, l := range []string{"a1", "a2", "b1", "b2"} {

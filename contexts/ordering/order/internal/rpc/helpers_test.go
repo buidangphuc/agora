@@ -78,7 +78,6 @@ func newSvc(
 	orders store.OrderRepository,
 	carts store.CartRepository,
 	returns store.ReturnRepository,
-	ships store.ShipmentRepository,
 	domain upstream.DomainClient,
 	addrClient identityv1.AddressServiceClient,
 	logger *slog.Logger,
@@ -90,9 +89,6 @@ func newSvc(
 	}
 	if f, ok := returns.(interface{ SetOrderSource(store.OrderRepository) }); ok && orders != nil {
 		f.SetOrderSource(orders)
-	}
-	if ships == nil {
-		ships = fake.NewInMemoryShipmentRepository()
 	}
 	if domain == nil {
 		domain = upstreamtest.NewDomain(map[string]int32{})
@@ -114,7 +110,7 @@ func newSvc(
 		order.WithOrderFlashSaleClient(idleFlash{}),
 		order.WithXuClient(idleXu{}),
 	}, opts...)
-	svc, err := order.NewOrderService(orders, carts, returns, ships, domain, addrClient, logger, all...)
+	svc, err := order.NewOrderService(orders, carts, returns, domain, addrClient, logger, all...)
 	if err != nil {
 		t.Fatalf("NewOrderService: %v", err)
 	}
@@ -182,8 +178,8 @@ func (idlePromotion) BindReservation(context.Context, *promotionv1.BindReservati
 
 type unwiredShipper struct{}
 
-func (unwiredShipper) ShipOrder(context.Context, string, []store.OrderStatus, store.Shipment) (store.Order, store.Shipment, error) {
-	return store.Order{}, store.Shipment{}, errors.New("order shipper not wired in this test")
+func (unwiredShipper) ShipOrder(context.Context, string, []store.OrderStatus, store.Shipment) (store.Order, error) {
+	return store.Order{}, errors.New("order shipper not wired in this test")
 }
 
 type idleXu struct{}

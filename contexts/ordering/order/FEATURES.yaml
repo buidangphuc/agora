@@ -146,10 +146,10 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.shipment-tracking
-    title: Shipment tracking by the parcel code
+    title: The buyer reads the parcel code of a hand-over
     persona: buyer
     priority: P2
-    summary: A paid order, or a cash-on-delivery order still pending, generates a shipment found by the parcel code that order makes.
+    summary: A paid order, or a cash-on-delivery order still pending, gets a parcel code that order makes when it is handed over.
     entry_route: "/account/orders/{order_id}"
     related_routes: ["/seller/orders/{order_id}"]
     services: [order]
@@ -157,7 +157,7 @@ features:
       login: buyer
       data: A paid order ready to ship, or a pending cash-on-delivery order.
     api:
-      exercised: [order.v1.CreateShipment, order.v1.GetShipmentTracking]
+      exercised: [order.v1.UpdateOrderStatus, order.v1.GetOrder]
     acceptance:
       - Given a buyer has a paid order, or a pending cash-on-delivery order
       - When the order is shipped
@@ -166,7 +166,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/ordering/order/internal/rpc/shipment_tracking_access_test.go::TestGetShipmentTrackingBuyerAndSellerAllowed"
+        - "contexts/ordering/order/internal/rpc/order_test.go::TestTheBuyerReadsTheParcelCode"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.rma-return
@@ -1735,12 +1735,12 @@ features:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder]
     acceptance:
       - "When the seller calls `UpdateOrderStatus` to `Shipped` on their `Paid` order"
-      - "Then the order is `Shipped` with the parcel code that `order` made, one `OrderShipped` row exists and a later `CreateShipment` is refused"
+      - "Then the order is `Shipped` with the parcel code that `order` made, one `OrderShipped` row exists and a later hand-over is refused"
     tags: [order]
     status: not-testable
     tests:
       unit:
-        - "contexts/ordering/order/internal/order/shipment_guard_test.go::TestCreateShipmentAfterUpdateOrderStatusShippedRefused"
+        - "contexts/ordering/order/internal/order/shipment_guard_test.go::TestAShippedOrderIsNotShippedAgain"
         - "contexts/ordering/order/internal/order/handover_test.go::TestEveryHandOverMakesOneCode"
         - "contexts/ordering/order/internal/rpc/order_test.go::TestOrderHandler_UpdateOrderStatus_Authz"
       integration:
@@ -1969,13 +1969,13 @@ features:
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder]
     acceptance:
-      - "When the seller calls `CreateShipment` for an order the buyer has cancelled"
-      - "Then the call fails with `failed_precondition`, no shipment exists for the order, and the order is still `Cancelled`"
+      - "When the seller calls `UpdateOrderStatus` to `Shipped` for an order the buyer has cancelled"
+      - "Then the call fails with `failed_precondition`, no `OrderShipped` row exists, and the order is still `Cancelled`"
     tags: [order]
     status: not-testable
     tests:
       unit:
-        - "contexts/ordering/order/internal/order/shipment_guard_test.go::TestCreateShipment_CancelledOrderIsRefused"
+        - "contexts/ordering/order/internal/order/shipment_guard_test.go::TestAnOrderThatCannotShipIsRefused"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   # ---- port-order-inventory-correctness / order-read-access (written from the spec; planned until the code lands).
@@ -2947,78 +2947,6 @@ features:
     tags: [security, audit, unit]
     status: not-testable
     notes: "VERIFIED BY order internal/rpc TestDecideReturnAdminInvalidTransitionAfterAudit. Not producible end to end through the gateway (unit level)."
-  - id: order.oaa-admin-creates-a-shipment
-    title: "Order audit: Admin creates a shipment"
-    persona: admin
-    priority: P2
-    summary: "Unit-verified scenario of change order-admin-audit."
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "Order audit: Admin creates a shipment"
-    tags: [security, audit, unit]
-    status: not-testable
-    notes: "VERIFIED BY order internal/rpc TestCreateShipmentAdminWritesAuditEvent. Not producible end to end through the gateway (unit level)."
-  - id: order.oaa-seller-creates-a-shipment-unaudited
-    title: "Order audit: Seller creates a shipment unaudited"
-    persona: admin
-    priority: P2
-    summary: "Unit-verified scenario of change order-admin-audit."
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "Order audit: Seller creates a shipment unaudited"
-    tags: [security, audit, unit]
-    status: not-testable
-    notes: "VERIFIED BY order internal/rpc TestCreateShipmentSellerNotAudited. Not producible end to end through the gateway (unit level)."
-  - id: order.oaa-shipment-refused-while-audit-is-down
-    title: "Order audit: Shipment refused while audit is down"
-    persona: admin
-    priority: P2
-    summary: "Unit-verified scenario of change order-admin-audit."
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "Order audit: Shipment refused while audit is down"
-    tags: [security, audit, unit]
-    status: not-testable
-    notes: "VERIFIED BY order internal/rpc TestCreateShipmentAuditDownUnavailableNoChange. Not producible end to end through the gateway (unit level)."
-  - id: order.oaa-shipment-refused-without-an-audit-client
-    title: "Order audit: Shipment refused without an audit client"
-    persona: admin
-    priority: P2
-    summary: "Unit-verified scenario of change order-admin-audit."
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "Order audit: Shipment refused without an audit client"
-    tags: [security, audit, unit]
-    status: not-testable
-    notes: "REMOVED: no audit-less or promotion-less mode; scenario removed by order-go-sdk-v1"
-  - id: order.oaa-refused-shipment-calls-write-no-event
-    title: "Order audit: Refused shipment calls write no event"
-    persona: admin
-    priority: P2
-    summary: "Unit-verified scenario of change order-admin-audit."
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "Order audit: Refused shipment calls write no event"
-    tags: [security, audit, unit]
-    status: not-testable
-    notes: "VERIFIED BY order internal/rpc TestCreateShipmentRefusedWritesNoAudit. Not producible end to end through the gateway (unit level)."
-  - id: order.oaa-shipment-on-a-cancelled-order-keeps-the-audit-row
-    title: "Order audit: Shipment on a Cancelled order keeps the audit row"
-    persona: admin
-    priority: P2
-    summary: "Unit-verified scenario of change order-admin-audit."
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "Order audit: Shipment on a Cancelled order keeps the audit row"
-    tags: [security, audit, unit]
-    status: not-testable
-    notes: "VERIFIED BY order internal/rpc TestCreateShipmentAdminInvalidStatusAfterAudit. Not producible end to end through the gateway (unit level)."
   - id: order.oaa-audit-call-carries-the-service-principal-only
     title: "Order audit: Audit call carries the service principal only"
     persona: admin
@@ -3139,27 +3067,6 @@ features:
       unit:
         - "contexts/ordering/order/internal/rpc/order_admin_audit_test.go::TestDecideReturnAdminWritesAuditEvent"
     notes: "VERIFIED BY the tests above; no e2e scenario."
-  - id: order.oaa-admin-shipment-appears-in-the-audit-log-end-to-end
-    title: "Order audit: Admin shipment appears in the audit log end to end"
-    persona: admin
-    priority: P1
-    summary: "End-to-end scenario of change order-admin-audit (initiative q3-audit-log)."
-    entry_route: /
-    services: [gateway, order, audit]
-    preconditions:
-      login: admin
-      data: "Registers its own seller and buyer through the gateway; the seeded admin acts on the order."
-    api:
-      exercised: [order.v1.OrderService, audit.v1.AuditService.QueryAuditLog]
-    acceptance:
-      - "When the seeded admin creates a shipment on a Paid order and then queries the audit log for that order and action `shipment.admin_create`"
-      - "Then exactly one event is returned, without a carrier"
-    tags: [security, audit]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/ordering/order/internal/rpc/order_admin_audit_test.go::TestCreateShipmentAdminWritesAuditEvent"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.oaa-seller-actions-are-not-audited-end-to-end
     title: "Order audit: Seller actions are not audited end to end"
     persona: admin
@@ -3203,7 +3110,6 @@ features:
         - "contexts/ordering/order/internal/rpc/order_admin_audit_test.go::TestUpdateOrderStatusAuditDownUnavailableNoChange"
         - "contexts/ordering/order/internal/rpc/order_admin_audit_test.go::TestForceFailSagaAuditDownUnavailableNoChange"
         - "contexts/ordering/order/internal/rpc/order_admin_audit_test.go::TestDecideReturnAuditDownUnavailableNoChange"
-        - "contexts/ordering/order/internal/rpc/order_admin_audit_test.go::TestCreateShipmentAuditDownUnavailableNoChange"
         - "contexts/ordering/order/internal/upstream/audit_test.go::TestAuditWriterTimeoutNoRetry"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.oaa-buyer-cannot-use-the-admin-path-end-to-end
@@ -4625,7 +4531,7 @@ features:
     services: [order]
     acceptance:
       - "When the seller ships a `Paid` order at the moment the sweep cancels it"
-      - "Then a shipped order has one shipment and no `OrderCancelled`, or a cancelled order has no shipment and the seller gets an invalid-status error"
+      - "Then a shipped order stays `Shipped` with no `OrderCancelled`, or a cancelled order stays `Cancelled` and the seller gets an invalid-status error"
     tags: [order, unit]
     status: not-testable
     tests:
@@ -8366,7 +8272,7 @@ features:
       - "An audit write that hangs is bounded"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY order `internal/rpc` `TestCreateShipmentAuditTimeoutBounded`. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY order `internal/rpc` `TestUpdateOrderStatusAuditTimeoutBounded`. Not producible end to end through the gateway (unit level)."
   - id: order.gosdk-a-refused-transition-keeps-its-audit-row-and-its-own-error
     title: "A refused transition keeps its audit row and its own error"
     persona: admin
@@ -11378,7 +11284,7 @@ features:
     services: [order]
     acceptance:
       - "When the seller calls `UpdateOrderStatus` to `Shipped` on their `Pending` COD order"
-      - "Then the order is `Shipped`, one `OrderShipped` outbox row exists for it and one shipment without a carrier exists for it"
+      - "Then the order is `Shipped` and one `OrderShipped` outbox row exists for it"
     tags: [order, unit]
     status: not-testable
     notes: "VERIFIED BY order `internal/order` `TestUpdateOrderStatusShipsCODFromPending`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
@@ -11406,11 +11312,11 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When the seller calls `CreateShipment` for an order already `Shipped` through `UpdateOrderStatus`"
-      - "Then the call fails with `failed_precondition`, the first shipment is unchanged and the order has exactly one `OrderShipped` outbox row"
+      - "When the seller calls `UpdateOrderStatus` to `Shipped` for an order already `Shipped`"
+      - "Then the call fails with `failed_precondition`, the parcel code is unchanged and the order has exactly one `OrderShipped` outbox row"
     tags: [order, unit]
     status: not-testable
-    notes: "VERIFIED BY order `internal/order` `TestCreateShipmentAfterUpdateOrderStatusShippedRefused`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+    notes: "VERIFIED BY order `internal/order` `TestAShippedOrderIsNotShippedAgain`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
   - id: order.ofi-a-cod-order-is-shipped-from-pending
     title: "Fulfilment: A COD order is shipped from Pending"
     persona: seller
@@ -11419,11 +11325,11 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When the seller calls `CreateShipment` for their `Pending` order whose payment method is COD"
-      - "Then the order is `Shipped` and one shipment exists for it"
+      - "When the seller calls `UpdateOrderStatus` to `Shipped` for their `Pending` order whose payment method is COD"
+      - "Then the order is `Shipped` and one `OrderShipped` outbox row exists for it"
     tags: [order, unit]
     status: not-testable
-    notes: "VERIFIED BY order `internal/order` `TestCreateShipment_CODPendingOrderShips`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+    notes: "VERIFIED BY order `internal/order` `TestUpdateOrderStatusShipsCODFromPending`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
   - id: order.ofi-a-legacy-order-with-payment-method-0-counts-as-c
     title: "Fulfilment: A legacy order with payment method 0 counts as COD"
     persona: buyer
@@ -11432,11 +11338,11 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When the seller calls `CreateShipment` for a `Pending` order whose stored payment method is 0"
-      - "Then the order is `Shipped` and one shipment exists for it"
+      - "When the seller calls `UpdateOrderStatus` to `Shipped` for a `Pending` order whose stored payment method is 0"
+      - "Then the order is `Shipped` and one `OrderShipped` outbox row exists for it"
     tags: [order, unit]
     status: not-testable
-    notes: "VERIFIED BY order `internal/order` `TestCreateShipment_PaidOrderShips`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+    notes: "VERIFIED BY order `internal/order` `TestAnOrderShipsOnce`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
   - id: order.ofi-an-unpaid-online-pay-order-cannot-be-shipped
     title: "Fulfilment: An unpaid online-pay order cannot be shipped"
     persona: seller
@@ -11445,14 +11351,13 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When the seller calls `CreateShipment` for a `Pending` order whose payment method is an online method"
-      - "Then the call fails with `failed_precondition`, the order is still `Pending` and no shipment exists for it"
+      - "When the seller calls `UpdateOrderStatus` to `Shipped` for a `Pending` order whose payment method is an online method"
+      - "Then the call fails with `failed_precondition`, the order is still `Pending` and no `OrderShipped` row exists"
     tags: [order]
     status: not-testable
     tests:
       unit:
-        - "contexts/ordering/order/internal/order/shipment_guard_test.go::TestCreateShipment_PendingOnlineOrderRefused"
-        - "contexts/ordering/order/internal/rpc/shipment_status_test.go::TestCreateShipment_CancelledOrderIsFailedPrecondition"
+        - "contexts/ordering/order/internal/order/shipment_guard_test.go::TestUpdateOrderStatusShippedPendingOnlineRefused"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.ofi-the-cod-rule-is-decided-inside-the-compare-and-s
     title: "Fulfilment: The COD rule is decided inside the compare-and-set write"
@@ -11475,8 +11380,8 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When every one of the 5 parcel codes made for the `CreateShipment` of a `Paid` order is already in use"
-      - "Then the call fails, the order is still `Paid` without a code and no shipment row and no `OrderShipped` outbox row exists for it"
+      - "When every one of the 5 parcel codes made for the hand-over of a `Paid` order is already in use"
+      - "Then the call fails, the order is still `Paid` without a code and no `OrderShipped` outbox row exists for it"
     tags: [order]
     status: not-testable
     tests:
@@ -11492,10 +11397,10 @@ features:
     services: [order]
     acceptance:
       - "When the seller ships a `Paid` order"
-      - "Then the order status `Shipped`, one shipment row, no checkpoint and one `OrderShipped` outbox row are all visible after the same single transaction, and when the outbox write is forced to fail none of them is present"
+      - "Then the order status `Shipped` and one `OrderShipped` outbox row are visible after the same single transaction, and when the outbox write is forced to fail neither is present"
     tags: [order, unit]
     status: not-testable
-    notes: "VERIFIED BY order `internal/order` `TestCreateShipment_OutboxSameTransaction_Postgres`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+    notes: "VERIFIED BY order `internal/order` `TestTheHandOverCommitsWithItsEvent`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
   - id: order.ofi-a-losing-status-write-creates-no-shipment
     title: "Fulfilment: A losing status write creates no shipment"
     persona: seller
@@ -11504,11 +11409,11 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When the buyer's cancel wins the compare-and-set while the seller's `CreateShipment` runs for the same order"
-      - "Then the seller's call fails with `failed_precondition` and no shipment row exists"
+      - "When the seller hands over an order that the buyer has cancelled first"
+      - "Then the call fails with `failed_precondition` and no `OrderShipped` row exists"
     tags: [order, unit]
     status: not-testable
-    notes: "VERIFIED BY order `internal/order` `TestCreateShipment_CancelledOrderIsRefused`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+    notes: "VERIFIED BY order `internal/order` `TestAnOrderThatCannotShipIsRefused`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
   - id: order.ofi-cancelling-an-order-releases-its-bound-voucher-h
     title: "Fulfilment: Cancelling an order releases its bound voucher hold"
     persona: buyer
@@ -11556,11 +11461,11 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When the seller calls `CreateShipment` for their `Paid` order"
-      - "Then the order is `Shipped`, the parcel code is returned as `tracking_code`, and `GetShipmentTracking` by order id returns the shipment without a checkpoint"
+      - "When the seller calls `UpdateOrderStatus` to `Shipped` on their `Paid` order"
+      - "Then the order is `Shipped`, and the buyer reads the parcel code as `tracking_number`"
     tags: [order, unit]
     status: not-testable
-    notes: "VERIFIED BY order `internal/order` `TestCreateShipment_PaidOrderShips`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+    notes: "VERIFIED BY order `internal/order` `TestAnOrderShipsOnce`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
   - id: order.ofi-a-non-seller-cannot-create-a-shipment
     title: "Fulfilment: A non-seller cannot create a shipment"
     persona: seller
@@ -11569,11 +11474,11 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When a buyer who is not the order's seller and not an admin calls `CreateShipment`"
+      - "When a user who is not the order's seller and holds no `order.edit` calls `UpdateOrderStatus` to `Shipped`"
       - "Then the call fails with `permission_denied` and the order is unchanged"
     tags: [order, unit]
     status: not-testable
-    notes: "VERIFIED BY order `internal/rpc` `TestCreateShipmentStrangerDenied`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+    notes: "VERIFIED BY order `internal/rpc` `TestAStrangerCannotShip`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
   - id: order.ofi-the-buyer-confirming-a-cod-order-commits-its-vou
     title: "Fulfilment: The buyer confirming a COD order commits its voucher"
     persona: buyer
@@ -12180,7 +12085,7 @@ features:
     priority: P1
     summary: "An anonymous caller is unauthenticated (change listing-stock-and-tracking-integrity)"
     entry_route: /
-    services: [order]
+    services: [notification]
     acceptance:
       - "When an anonymous caller calls `ListNotifications`"
       - "Then the call fails `Unauthenticated`"
@@ -12188,120 +12093,8 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/ordering/order/internal/rpc/shipment_tracking_access_test.go::TestGetShipmentTrackingAnonymousUnauthenticated"
+        - "contexts/messaging/notification/internal/rpc/rpc_test.go::TestListNotificationsAnonymousUnauthenticated"
     notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: order.shipment-tracking-access.the-buyer-and-the-seller-read-the-tracking-of-their-order
-    title: "The buyer and the seller read the tracking of their order"
-    persona: buyer
-    priority: P1
-    summary: "The buyer and the seller read the tracking of their order (change listing-stock-and-tracking-integrity)"
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "Given an order of buyer B and seller S with a shipment and two checkpoints"
-      - "When B calls `GetShipmentTracking` by `order_id`, and S calls it by `tracking_code`"
-      - "Then both receive the shipment with its two checkpoints"
-    tags: [buyer, order]
-    status: not-testable
-    kind: authz
-    tests:
-      unit:
-        - "contexts/ordering/order/internal/rpc/shipment_tracking_access_test.go::TestGetShipmentTrackingBuyerAndSellerAllowed"
-        - "contexts/ordering/order/internal/rpc/server_test.go::TestShipmentAndRMA_E2E"
-        - "contexts/ordering/order/internal/rpc/shipment_tracking_access_test.go::TestGetShipmentTrackingStrangerPermissionDenied"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: order.shipment-tracking-access.a-service-with-order-read-and-an-admin-may-read-it
-    title: "A service with order.read and an admin may read it"
-    persona: buyer
-    priority: P1
-    summary: "A service with order.read and an admin may read it (change listing-stock-and-tracking-integrity)"
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "When a service principal with scope `order.read`, and a member of staff with `order.view`, call `GetShipmentTracking` by `shipment_id`"
-      - "Then both receive the shipment"
-    tags: [buyer, order, unit]
-    status: not-testable
-    notes: "listing-stock-and-tracking-integrity (order-read-access): VERIFIED BY order `internal/rpc` `TestGetShipmentTrackingServiceAndAdminAllowed`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
-
-  - id: order.shipment-tracking-access.a-stranger-gets-nothing-by-any-lookup-key
-    title: "A stranger gets nothing by any lookup key"
-    persona: buyer
-    priority: P1
-    summary: "A stranger gets nothing by any lookup key (change listing-stock-and-tracking-integrity)"
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "Given an order of buyer B with a shipment"
-      - "When user X, who is neither its buyer nor its seller, calls `GetShipmentTracking` by `order_id`, by `shipment_id` and by `tracking_code`"
-      - "Then each call fails `PermissionDenied` and the response carries no carrier, location or description"
-    tags: [buyer, order]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/ordering/order/internal/rpc/shipment_tracking_access_test.go::TestGetShipmentTrackingStrangerPermissionDenied"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: order.shipment-tracking-access.a-service-without-order-read-is-denied
-    title: "A service without order.read is denied"
-    persona: buyer
-    priority: P1
-    summary: "A service without order.read is denied (change listing-stock-and-tracking-integrity)"
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "When a service principal with no `order.read` scope calls `GetShipmentTracking`"
-      - "Then the call fails `PermissionDenied`"
-    tags: [buyer, order, unit]
-    status: not-testable
-    notes: "listing-stock-and-tracking-integrity (order-read-access): VERIFIED BY order `internal/rpc` `TestGetShipmentTrackingServiceWithoutScopeDenied`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
-
-  - id: order.shipment-tracking-access.an-anonymous-caller-is-unauthenticated
-    title: "An anonymous caller is unauthenticated"
-    persona: buyer
-    priority: P1
-    summary: "An anonymous caller is unauthenticated (change listing-stock-and-tracking-integrity)"
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "When a caller with no principal, and a caller with principal id `anonymous`, call `GetShipmentTracking` with a valid tracking code"
-      - "Then both fail `Unauthenticated`"
-    tags: [buyer, order]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/ordering/order/internal/rpc/shipment_tracking_access_test.go::TestGetShipmentTrackingAnonymousUnauthenticated"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: order.shipment-tracking-access.an-empty-request-or-an-unknown-shipment-is-rejected
-    title: "An empty request or an unknown shipment is rejected"
-    persona: buyer
-    priority: P1
-    summary: "An empty request or an unknown shipment is rejected (change listing-stock-and-tracking-integrity)"
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "When an authenticated user calls `GetShipmentTracking` with no key, and then with an unknown `tracking_code`"
-      - "Then the first fails `InvalidArgument` and the second `NotFound`"
-    tags: [buyer, order, unit]
-    status: not-testable
-    notes: "listing-stock-and-tracking-integrity (order-read-access): VERIFIED BY order `internal/rpc` `TestGetShipmentTrackingInvalidAndUnknown`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
-
-  - id: order.runtime-integrity.shipment-tracking-is-no-longer-an-anonymous-exception
-    title: "Shipment tracking is no longer an anonymous exception"
-    persona: buyer
-    priority: P1
-    summary: "Shipment tracking is no longer an anonymous exception (change listing-stock-and-tracking-integrity)"
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "When `GetShipmentTracking` is called with principal id `anonymous`, and with no principal"
-      - "Then both calls fail `Unauthenticated`, while `CalculateShippingFee` with principal id `anonymous` still succeeds"
-    tags: [buyer, order, unit]
-    status: not-testable
-    notes: "listing-stock-and-tracking-integrity (order-service-runtime): VERIFIED BY order `internal/rpc` `TestGetShipmentTrackingAnonymousUnauthenticated`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
 
   - id: order.omc-createorder-books-voucher-code-as-the-platform-voucher
     title: "Multishop checkout: CreateOrder books voucher_code as the platform voucher"
@@ -12656,6 +12449,62 @@ features:
         - "contexts/ordering/order/internal/order/flash_refusal_test.go::TestTheHoldRefusalIsDecidedByTheContractValue"
     notes: "typed-flash-refusal (order-advertised-price): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: order.typed-sql-types-no-code-value
+    title: "Typed values: The guard reads the SQL of order, audit, shop and notification"
+    persona: admin
+    priority: P1
+    summary: "The guard over the SQL of four services."
+    entry_route: /
+    services: [order, audit, shop, notification]
+    acceptance:
+      - "When the guard reads the SQL in the Go sources of `order`, `audit`, `shop` and `notification`"
+      - "Then no status, type, kind, state, reason or method is compared with or set to a number or word typed there"
+    tags: [typed-app-values, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/sqlguard_test.go::TestNoSQLOfTheServiceTypesACodeValue"
+        - "contexts/audit/audit/internal/store/sqlguard_test.go::TestNoSQLOfTheServiceTypesACodeValue"
+        - "contexts/shop/shop/internal/store/sqlguard_test.go::TestNoSQLOfTheServiceTypesACodeValue"
+        - "contexts/messaging/notification/internal/store/sqlguard_test.go::TestNoSQLOfTheServiceTypesACodeValue"
+    notes: "sql-from-constants (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.typed-sql-value-beside-a-parameter
+    title: "Typed values: A typed value beside a parameter is refused"
+    persona: admin
+    priority: P1
+    summary: "The guard reads a comparison with a parameter."
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a statement compares a parameter with a typed number or word"
+      - "Then the guard reports it"
+    tags: [typed-app-values, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/sqlguard/sqlguard_test.go::TestACodeColumnComparedWithATypedValueIsFound"
+    notes: "sql-from-constants (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.typed-sql-sweep-keeps-its-index
+    title: "Typed values: A sweep keeps its partial index"
+    persona: admin
+    priority: P1
+    summary: "The literals that a partial index needs stay in the text."
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the statements of the sweeps are planned without values for their parameters"
+      - "Then each plan names its partial index"
+    tags: [typed-app-values, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/index_plan_pg_test.go::TestTheSweepsWithALiteralUseTheirPartialIndex"
+        - "contexts/ordering/order/internal/store/returns_closed_pg_test.go::TestTheSweepUsesItsIndex"
+        - "contexts/ordering/order/internal/store/returns_closed_pg_test.go::TestTheSweepOfCancelledOrdersUsesItsIndex"
+    notes: "sql-from-constants (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
   - id: order.adv-flash-buyer-limit-the-hold-names-the-buyer
     title: "Flash buyer limit: The hold names the buyer"
     persona: buyer
@@ -12814,8 +12663,8 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When one order is shipped with `CreateShipment` and another with `UpdateOrderStatus`"
-      - "Then each order, shipment and `OrderShipped` event hold the same code"
+      - "When two orders are handed over"
+      - "Then each order and its `OrderShipped` event hold the same code"
     tags: [order, unit]
     status: not-testable
     tests:
@@ -12823,7 +12672,7 @@ features:
         - "contexts/ordering/order/internal/order/handover_test.go::TestEveryHandOverMakesOneCode"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.hand-over-has-no-carrier
-    title: "Hand-over: There is no carrier and no checkpoint"
+    title: "Hand-over: No shipment is written"
     persona: seller
     priority: P1
     summary: "Scenario of change parcel-hand-over, capability order-lifecycle-guards."
@@ -12831,28 +12680,12 @@ features:
     services: [order]
     acceptance:
       - "When the seller ships an order"
-      - "Then the shipment and the event name no carrier and there is no checkpoint"
+      - "Then the table `shipments` holds no row and one `OrderShipped` row holds the code of the order"
     tags: [order, unit]
     status: not-testable
     tests:
       unit:
-        - "contexts/ordering/order/internal/order/handover_test.go::TestAHandOverHasNoCarrierAndNoCheckpoint"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-  - id: order.hand-over-refuses-a-typed-code
-    title: "Hand-over: A typed tracking code is refused"
-    persona: seller
-    priority: P1
-    summary: "Scenario of change parcel-hand-over, capability order-lifecycle-guards."
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "When the seller or staff send a tracking code or number"
-      - "Then the call is refused before the audit and the order is unchanged"
-    tags: [order, unit]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/ordering/order/internal/rpc/shipment_guard_test.go::TestATypedCodeIsRefused"
+        - "contexts/ordering/order/internal/order/handover_test.go::TestAHandOverWritesNoShipment"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.hand-over-makes-a-taken-code-again
     title: "Hand-over: A taken code is made again"
@@ -12863,7 +12696,7 @@ features:
     services: [order]
     acceptance:
       - "When the code that is made is already in use"
-      - "Then a new code is made and one shipment and one event exist"
+      - "Then a new code is made and one `OrderShipped` row exists"
     tags: [order, unit]
     status: not-testable
     tests:
@@ -13145,8 +12978,8 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When a typed tracking code is refused, the place an order is sent from is not known, or a receipt is confirmed before the parcel is delivered"
-      - "Then the status carries `TRACKING_CODE_NOT_ACCEPTED`, `SHIP_FROM_UNKNOWN` or `ORDER_NOT_DELIVERED`"
+      - "When the place an order is sent from is not known, or a receipt is confirmed before the parcel is delivered"
+      - "Then the status carries `SHIP_FROM_UNKNOWN` or `ORDER_NOT_DELIVERED`"
     tags: [order, unit]
     status: not-testable
     notes: "parcel-order-contract (order-service-runtime): VERIFIED BY order `internal/rpc` `TestHandOverAndReceiptRefusalsCarryAReason`. Unit level; no e2e scenario."

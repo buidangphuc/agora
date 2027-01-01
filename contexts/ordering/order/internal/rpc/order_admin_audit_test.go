@@ -84,7 +84,7 @@ func forceFailRig(t testing.TB, w *fakeAudit, st store.OrderStatus) (*rpc.OrderH
 	repo := &mockOrderServiceRepo{orders: map[string]store.Order{
 		"ord_1": {ID: "ord_1", BuyerID: "buyer_1", SellerID: "sa", Status: st},
 	}}
-	return newHandler(t, newSvc(t, repo, nil, nil, nil, nil, nil, nil), nil, nil, opts(w)...), repo
+	return newHandler(t, newSvc(t, repo, nil, nil, nil, nil, nil), nil, nil, opts(w)...), repo
 }
 
 func TestBuyerCannotShipThroughUpdateOrderStatus(t *testing.T) {
@@ -214,7 +214,6 @@ func TestForceFailSagaInvalidStatusAfterAudit(t *testing.T) {
 type orderRig struct {
 	h      *rpc.OrderHandler
 	orders *fake.InMemoryOrderRepository
-	ships  *fake.InMemoryShipmentRepository
 }
 
 func sendable(o store.Order) store.Order {
@@ -224,8 +223,7 @@ func sendable(o store.Order) store.Order {
 
 func newOrderRig(t *testing.T, w *fakeAudit) orderRig {
 	t.Helper()
-	ships := fake.NewInMemoryShipmentRepository()
-	orders := fake.NewInMemoryOrderRepositoryWith(ships)
+	orders := fake.NewInMemoryOrderRepository()
 	for _, o := range []store.Order{
 		{ID: "ord_p", BuyerID: "buyer_1", SellerID: "sa", Status: store.OrderStatusPaid},
 		{ID: "ord_pending", BuyerID: "buyer_1", SellerID: "sa", Status: store.OrderStatusCancelled},
@@ -234,8 +232,8 @@ func newOrderRig(t *testing.T, w *fakeAudit) orderRig {
 			t.Fatal(err)
 		}
 	}
-	svc := newSvc(t, orders, nil, nil, ships, nil, nil, nil)
-	return orderRig{h: newHandler(t, svc, nil, nil, opts(w)...), orders: orders, ships: ships}
+	svc := newSvc(t, orders, nil, nil, nil, nil, nil)
+	return orderRig{h: newHandler(t, svc, nil, nil, opts(w)...), orders: orders}
 }
 
 func (r orderRig) status(t *testing.T, id string) store.OrderStatus {
@@ -364,7 +362,7 @@ func newReturnRig(t testing.TB, w *fakeAudit) returnRig {
 	outbox := newPGOutbox(t.Context(), t)
 	orders := outbox.orders()
 	returns := outbox.returns(store.WithReturnUndoOutbox(events.BuildUndoDecidedOutboxRow))
-	svc := newSvc(t, orders, nil, returns, nil, nil, nil, nil)
+	svc := newSvc(t, orders, nil, returns, nil, nil, nil)
 	h := newHandler(t, svc, nil, nil, opts(w)...)
 	return returnRig{rmaEnv: rmaEnv{h: h, orders: orders, outbox: outbox}, h: h}
 }
@@ -485,109 +483,31 @@ func TestDecideReturnAdminInvalidTransitionAfterAudit(t *testing.T) {
 	}
 }
 
-// ---------- CreateShipment ----------
-
-func shipReq(orderID, carrier string) *orderv1.CreateShipmentRequest {
-	return &orderv1.CreateShipmentRequest{OrderId: orderID, Carrier: carrier}
-}
-
-func (r orderRig) noShipment(t *testing.T, orderID string) {
-	t.Helper()
-	if _, err := r.ships.GetShipmentByOrderID(context.Background(), orderID); err == nil {
-		t.Fatalf("a shipment exists for %s, want none", orderID)
-	}
-}
-
-// Scenario: Order audit: Admin creates a shipment
-func TestCreateShipmentAdminWritesAuditEvent(t *testing.T) {
-	w := &fakeAudit{}
-	r := newOrderRig(t, w)
-	w.during = func() { r.noShipment(t, "ord_p") }
-	if _, err := r.h.CreateShipment(adminUser(), shipReq("ord_p", "Chuồn Chuồn")); err != nil {
-		t.Fatal(err)
-	}
-	wantAudit(t, w, auditCall{"admin_1", "shipment.admin_create", "order", "ord_p", nil})
-	if _, err := r.ships.GetShipmentByOrderID(context.Background(), "ord_p"); err != nil {
-		t.Fatalf("shipment not created: %v", err)
-	}
-}
-
-// Scenario: Order audit: Seller creates a shipment unaudited
-func TestCreateShipmentSellerNotAudited(t *testing.T) {
-	for name, w := range map[string]*fakeAudit{"audit down": {err: errAuditDown}} {
-		t.Run(name, func(t *testing.T) {
-			r := newOrderRig(t, w)
-			if _, err := r.h.CreateShipment(sellerUser(), shipReq("ord_p", "Chuồn Chuồn")); err != nil {
-				t.Fatal(err)
-			}
-			if w.n() != 0 {
-				t.Fatalf("audit calls = %d, want 0", w.n())
-			}
-		})
-	}
-}
-
 // Scenario: An audit write that hangs is bounded
-func TestCreateShipmentAuditTimeoutBounded(t *testing.T) {
+func TestUpdateOrderStatusAuditTimeoutBounded(t *testing.T) {
 	w := &fakeAudit{block: true}
 	r := newOrderRig(t, w)
 	ctx, cancel := context.WithTimeout(adminUser(), 3*time.Second)
 	defer cancel()
-	_, err := r.h.CreateShipment(ctx, shipReq("ord_p", "Chuồn Chuồn"))
+	_, err := r.h.UpdateOrderStatus(ctx, ship("ord_p"))
 	wantCode(t, err, codes.Unavailable)
 	if ctx.Err() != nil {
 		t.Fatalf("the audit write outlived the 3s budget: %v", ctx.Err())
 	}
-	r.noShipment(t, "ord_p")
-}
-
-// Scenario: Order audit: Shipment refused while audit is down
-func TestCreateShipmentAuditDownUnavailableNoChange(t *testing.T) {
-	w := &fakeAudit{err: errAuditDown}
-	r := newOrderRig(t, w)
-	_, err := r.h.CreateShipment(adminUser(), shipReq("ord_p", "Chuồn Chuồn"))
-	wantCode(t, err, codes.Unavailable)
-	r.noShipment(t, "ord_p")
 	if got := r.status(t, "ord_p"); got != store.OrderStatusPaid {
 		t.Fatalf("order = %v, want Paid", got)
 	}
 }
 
-// Scenario: Order audit: Refused shipment calls write no event
-func TestCreateShipmentRefusedWritesNoAudit(t *testing.T) {
-	for name, tc := range map[string]struct {
-		ctx  context.Context
-		req  *orderv1.CreateShipmentRequest
-		want codes.Code
-	}{
-		"buyer":           {buyerUser(), shipReq("ord_p", "Chuồn Chuồn"), codes.PermissionDenied},
-		"unauthenticated": {context.Background(), shipReq("ord_p", "Chuồn Chuồn"), codes.Unauthenticated},
-		"empty order id":  {adminUser(), shipReq("", "Chuồn Chuồn"), codes.InvalidArgument},
-		"unknown order":   {adminUser(), shipReq("nope", "Chuồn Chuồn"), codes.NotFound},
-	} {
-		t.Run(name, func(t *testing.T) {
-			w := &fakeAudit{}
-			r := newOrderRig(t, w)
-			_, err := r.h.CreateShipment(tc.ctx, tc.req)
-			wantCode(t, err, tc.want)
-			if w.n() != 0 {
-				t.Fatalf("audit calls = %d, want 0", w.n())
-			}
-		})
-	}
-}
-
-// Scenario: Order audit: Shipment on a Cancelled order keeps the audit row
 // (a Pending order is shippable by COD hand-over, so the non-shippable order is a Cancelled one)
-func TestCreateShipmentAdminInvalidStatusAfterAudit(t *testing.T) {
+func TestShippingACancelledOrderKeepsTheAuditRow(t *testing.T) {
 	w := &fakeAudit{}
 	r := newOrderRig(t, w)
-	_, err := r.h.CreateShipment(adminUser(), shipReq("ord_pending", "Chuồn Chuồn"))
+	_, err := r.h.UpdateOrderStatus(adminUser(), ship("ord_pending"))
 	wantCode(t, err, codes.FailedPrecondition)
 	if w.n() != 1 {
 		t.Fatalf("audit calls = %d, want 1", w.n())
 	}
-	r.noShipment(t, "ord_pending")
 	if got := r.status(t, "ord_pending"); got != store.OrderStatusCancelled {
 		t.Fatalf("order = %v, want Cancelled", got)
 	}

@@ -38,7 +38,7 @@ func checkoutWithFailedReserve(t *testing.T, domain *upstreamtest.Domain, reply 
 		t.Fatal(err)
 	}
 	sagas := &recordingSagaRepo{SagaRepository: fake.NewInMemorySagaRepository()}
-	svc := newSvc(t, fake.NewInMemoryOrderRepository(), carts, nil, nil, lostReserveReply{domain, reply}, nil, nil,
+	svc := newSvc(t, fake.NewInMemoryOrderRepository(), carts, nil, lostReserveReply{domain, reply}, nil, nil,
 		order.WithSagaRepository(sagas), order.WithReleaseRetry(time.Second, 1, time.Millisecond))
 
 	placed, err := svc.CreateOrdersFromCart(ctx, "buyer_1", addr(), nil, 1, "")

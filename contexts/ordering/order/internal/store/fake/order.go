@@ -31,19 +31,13 @@ type InMemoryOrderRepository struct {
 	noFlashHold  map[string]bool
 	bans         map[string]sellerBan
 	returnSource store.ReturnRepository
-	ships        *InMemoryShipmentRepository
 
 	autoCompleteAfter, returnWindow, shipByAfter time.Duration
 }
 
 func NewInMemoryOrderRepository(opts ...store.OrderRepoOption) *InMemoryOrderRepository {
-	return NewInMemoryOrderRepositoryWith(NewInMemoryShipmentRepository(), opts...)
-}
-
-func NewInMemoryOrderRepositoryWith(ships *InMemoryShipmentRepository, opts ...store.OrderRepoOption) *InMemoryOrderRepository {
 	cfg := store.ResolveOrderOptions(opts...)
 	return &InMemoryOrderRepository{
-		ships:             ships,
 		orders:            make(map[string]store.Order),
 		flashOwed:         make(map[string]bool),
 		cancelUndos:       make(map[string]store.Undo),

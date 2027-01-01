@@ -28,7 +28,7 @@ func newWindowEnv(t testing.TB) *windowEnv {
 	e.orders = e.outbox.orders(store.WithCompletedOutbox(BuildCompletedOutboxRow),
 		store.WithReturnWindow(15*24*time.Hour))
 	returns := e.outbox.returns()
-	e.svc = newSvc(t, e.orders, nil, returns, nil, nil, nil, nil, order.WithClock(func() time.Time { return e.now }))
+	e.svc = newSvc(t, e.orders, nil, returns, nil, nil, nil, order.WithClock(func() time.Time { return e.now }))
 	e.h = newHandler(t, e.svc, nil, nil, withAudit(&fakeAudit{}))
 	return e
 }

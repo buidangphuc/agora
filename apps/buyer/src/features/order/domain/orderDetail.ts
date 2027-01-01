@@ -3,6 +3,7 @@ import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { buyerCancelNote } from "@fe-platform/contract/views/cancelReasons";
 import { orderStateText } from "@fe-platform/contract/views/orders";
+export { getPaymentMethodText } from "@fe-platform/contract/views/payment";
 import type { StepItem } from "@fe-platform/ui/adapters/Stepper";
 import {
   awaitsPayment,

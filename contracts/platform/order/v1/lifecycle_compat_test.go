@@ -457,7 +457,6 @@ var existingOrderRPCs = []string{
 	"CreateOrder", "GetOrder", "ListBuyerOrders", "ListSellerOrders", "UpdateOrderStatus",
 	"CancelOrder", "CalculateShippingFee", "GetSagaState", "ForceFailSaga",
 	"CreateReturnRequest", "GetReturnRequest",
-	"CreateShipment", "GetShipmentTracking",
 }
 
 func TestLifecycleContract_ConfirmReceiptRPCExists(t *testing.T) {

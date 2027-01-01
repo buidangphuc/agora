@@ -1,9 +1,11 @@
+import { labelOf } from "@fe-platform/contract/views/labels";
+
 export { payoutBankName } from "@fe-platform/contract/views/payout-banks";
 
 export const PAYOUT_FILTERS = [
-  { status: "PENDING", label: "Đang chờ" },
-  { status: "COMPLETED", label: "Đã chuyển tiền" },
-  { status: "REJECTED", label: "Bị từ chối" },
+  { status: "PENDING", label: labelOf("payoutStatus", "PENDING") },
+  { status: "COMPLETED", label: labelOf("payoutStatus", "COMPLETED") },
+  { status: "REJECTED", label: labelOf("payoutStatus", "REJECTED") },
 ] as const;
 
 export type PayoutFilter = (typeof PAYOUT_FILTERS)[number]["status"];

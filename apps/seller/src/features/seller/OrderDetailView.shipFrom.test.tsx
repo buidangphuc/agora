@@ -11,14 +11,12 @@ const base: ViewOrder = {
   buyerId: "b1",
   sellerId: "s1",
   status: OrderStatus.PAID,
-  statusText: "Đã thanh toán",
   totalAmount: 315000,
   xuAmount: 0,
   orderValue: 315000,
   itemsSubtotal: 310000,
   shippingFee: 25000,
   paymentMethod: PaymentMethod.MOCK_MOMO,
-  paymentMethodText: "Ví điện tử",
   currency: "VND",
   discountAmount: 20000,
   voucherCode: "SHOP20",
@@ -67,7 +65,6 @@ describe("Shipping origin: the seller order page", () => {
     view({
       ...base,
       status: OrderStatus.CANCELLED,
-      statusText: "Đã hủy",
     });
     expect(shown("Gửi từ")).toHaveTextContent("Hà Nội");
     expect(screen.queryByText("Dự kiến giao")).toBeNull();

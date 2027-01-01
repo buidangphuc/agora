@@ -48,36 +48,19 @@ export function refundsHref(
   return `/admin/payouts/refunds?${q.toString()}`;
 }
 
-const REASONS: Record<UnmatchedMoneyReason, string> = {
-  [UnmatchedMoneyReason.UNSPECIFIED]: "Hoàn tiền của đơn hàng",
-  [UnmatchedMoneyReason.ORDER_CANCELLED]: "Đơn đã hủy trước khi nhận tiền",
-  [UnmatchedMoneyReason.ORDER_NOT_PENDING]: "Đơn không còn chờ thanh toán",
-  [UnmatchedMoneyReason.ALREADY_PAID]: "Đơn đã được thanh toán trước đó",
-  [UnmatchedMoneyReason.WRONG_AMOUNT]: "Sai số tiền",
-  [UnmatchedMoneyReason.DUPLICATE_PAYMENT]: "Người mua trả tiền hai lần",
-  [UnmatchedMoneyReason.UNKNOWN_ATTEMPT]: "Không rõ phiên thanh toán",
-};
-
 export function refundReasonText(reason: UnmatchedMoneyReason): string {
-  return REASONS[reason] ?? "Chưa xác định";
+  if (reason === UnmatchedMoneyReason.UNSPECIFIED)
+    return labelOf("phrase", "ORDER_REFUND");
+  return labelOf("unmatchedMoneyReason", UnmatchedMoneyReason[reason]);
 }
 
 export function refundStatusText(
   status: ProviderRefundStatus,
   paidByHand: boolean,
 ): string {
-  switch (status) {
-    case ProviderRefundStatus.REQUESTED:
-      return "Chờ gửi";
-    case ProviderRefundStatus.SENT:
-      return "Đang chuyển";
-    case ProviderRefundStatus.SUCCEEDED:
-      return paidByHand ? "Đã trả thủ công" : "Đã hoàn";
-    case ProviderRefundStatus.FAILED:
-      return "Thất bại";
-    default:
-      return "Chưa xác định";
-  }
+  if (status === ProviderRefundStatus.SUCCEEDED && paidByHand)
+    return labelOf("phrase", "PAID_BY_HAND");
+  return labelOf("providerRefundStatus", ProviderRefundStatus[status]);
 }
 
 export function refundNeedsDecision(status: ProviderRefundStatus): boolean {

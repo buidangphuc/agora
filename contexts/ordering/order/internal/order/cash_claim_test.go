@@ -19,7 +19,7 @@ func newCashSweepRig(t *testing.T) *rcRig {
 	r.returns = r.outbox.returns(
 		store.WithReturnsClosedOutbox(events.BuildReturnsClosedOutboxRow),
 		store.WithReturnAutoRefundAfter(3*day))
-	r.svc = newSvc(t, r.orders, nil, r.returns, nil, nil, nil, nil, order.WithClock(time.Now))
+	r.svc = newSvc(t, r.orders, nil, r.returns, nil, nil, nil, order.WithClock(time.Now))
 	return r
 }
 

@@ -101,7 +101,7 @@ func TestCreateOrders_ValidVoucher_DiscountAndReducedTotal(t *testing.T) {
 	cart := &fakeCartRepo{items: []store.CartItem{{ID: "ci_1", ListingID: "lst_1", Quantity: 1, SellerID: "s1", UnitPrice: 100000}}}
 	promo := newFakePromotion(30000)
 
-	svc := newSvc(t, orderRepo, cart, nil, nil, domain, nil, nil,
+	svc := newSvc(t, orderRepo, cart, nil, domain, nil, nil,
 		order.WithSagaRepository(saga), order.WithPromotionClient(promo))
 
 	orders, err := svc.CreateOrdersFromCart(ctx, "buyer_1", addr(), nil, 1, "SAVE30")
@@ -137,7 +137,7 @@ func TestCreateOrders_NoVoucher_Unchanged(t *testing.T) {
 	cart := &fakeCartRepo{items: []store.CartItem{{ID: "ci_1", ListingID: "lst_1", Quantity: 1, SellerID: "s1", UnitPrice: 100000}}}
 	promo := newFakePromotion(30000)
 
-	svc := newSvc(t, orderRepo, cart, nil, nil, domain, nil, nil,
+	svc := newSvc(t, orderRepo, cart, nil, domain, nil, nil,
 		order.WithSagaRepository(saga), order.WithPromotionClient(promo))
 
 	orders, err := svc.CreateOrdersFromCart(ctx, "buyer_1", addr(), nil, 1, "")
@@ -169,7 +169,7 @@ func TestCreateOrders_InvalidVoucher_RejectedAndStockReleased(t *testing.T) {
 	promo.valid = false
 	promo.refusal = promotionv1.VoucherRefusal_VOUCHER_REFUSAL_EXPIRED
 
-	svc := newSvc(t, orderRepo, cart, nil, nil, domain, nil, nil,
+	svc := newSvc(t, orderRepo, cart, nil, domain, nil, nil,
 		order.WithSagaRepository(saga), order.WithPromotionClient(promo))
 
 	_, err := svc.CreateOrdersFromCart(ctx, "buyer_1", addr(), nil, 1, "EXPIRED")
@@ -204,7 +204,7 @@ func TestCreateOrders_CompensationReleasesVoucher(t *testing.T) {
 	cart := &fakeCartRepo{items: []store.CartItem{{ID: "ci_1", ListingID: "lst_1", Quantity: 1, SellerID: "s1", UnitPrice: 100000}}}
 	promo := newFakePromotion(30000)
 
-	svc := newSvc(t, orderRepo, cart, nil, nil, domain, nil, nil,
+	svc := newSvc(t, orderRepo, cart, nil, domain, nil, nil,
 		order.WithSagaRepository(saga), order.WithPromotionClient(promo))
 
 	_, err := svc.CreateOrdersFromCart(ctx, "buyer_1", addr(), nil, 1, "SAVE30")
@@ -236,7 +236,7 @@ func TestCreateOrders_SingleSeller_ValidatesVoucherOnce(t *testing.T) {
 	}}
 	promo := newFakePromotion(30000)
 
-	svc := newSvc(t, orderRepo, cart, nil, nil, domain, nil, nil,
+	svc := newSvc(t, orderRepo, cart, nil, domain, nil, nil,
 		order.WithSagaRepository(saga), order.WithPromotionClient(promo))
 
 	orders, err := svc.CreateOrdersFromCart(ctx, "buyer_1", addr(), nil, 1, "SAVE30")

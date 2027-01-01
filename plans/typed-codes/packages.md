@@ -569,6 +569,6 @@ They win over the text above. Each correction was read in the code by a second r
 
 | Package | Content | Waits for |
 |---|---|---|
-| C5b | the notices about orders, returns, refunds and payouts as codes; `title` and `body` go | step M5 of the money design, which builds it |
-| C3 | what is left of the `order` SQL | M4 |
-| C6b | the label tables of orders, payments, wallet and payouts; brand names in their texts | M4 |
+| C5b | the notices about orders, returns, refunds and payouts as codes; `title` and `body` go | done with M5, PR 236 |
+| C3 | what is left of the `order` SQL | done in wave 5 |
+| C6b | the label tables of orders, payments, wallet and payouts; brand names in their texts | done in wave 5 |

@@ -1,5 +1,6 @@
 import { formatPrice } from "@/components/ui/format";
 import type { ViewPayout } from "@/lib/gateway/payment";
+import { labelOf } from "@fe-platform/contract/views/labels";
 import { payoutBankName } from "@fe-platform/contract/views/payout-banks";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import {
@@ -13,7 +14,7 @@ import { Tag } from "@fe-platform/ui/adapters/Tag";
 import { LinkButton } from "./LinkButton";
 import { SellerPagination } from "./SellerPagination";
 import { slicePage } from "./domain/listParams";
-import { PAYOUT_STATUS_TAGS } from "./domain/payout";
+import { PAYOUT_STATUS_COLORS } from "./domain/payout";
 
 const PAGE_SIZE = 10;
 
@@ -38,10 +39,11 @@ const columns: TableColumn<ViewPayout>[] = [
     key: "status",
     title: "Trạng thái",
     render: (p) => {
-      const { label, color } = PAYOUT_STATUS_TAGS[p.status];
       return (
         <div className="space-y-1">
-          <Tag color={color}>{label}</Tag>
+          <Tag color={PAYOUT_STATUS_COLORS[p.status]}>
+            {labelOf("payoutStatus", p.status)}
+          </Tag>
           {p.status === "REJECTED" && p.reason ? (
             <p className="text-sm text-text-secondary">{p.reason}</p>
           ) : null}

@@ -1,17 +1,22 @@
 package store
 
-const ClosableOrdersSQL = closableOrdersSQL
+var ClosableOrdersSQL = closableOrdersSQL
 
 var (
 	StaffOrdersQuery  = staffOrdersQuery
 	StaffReturnsQuery = staffReturnsQuery
 )
 
-const ClosableCancelledSQL = closableCancelledSQL
+var ClosableCancelledSQL = closableCancelledSQL
 
 var OpenUndosSQL = openUndosSQL
 
 var (
 	UndoWorkSQL  = undoWorkSQL
 	UndoCountSQL = undoCountSQL
+)
+
+var (
+	LateShipmentsSQL    = lateShipmentsSQL
+	VoucherUnsettledSQL = voucherUnsettledSQL
 )

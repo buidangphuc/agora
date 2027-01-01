@@ -75,7 +75,7 @@ func TestAShippedOrderMakesAParcel(t *testing.T) {
 func TestAnEventOfTodayIsSkipped(t *testing.T) {
 	r := &recording{}
 	c := events.NewOrderConsumer(r, slog.New(slog.DiscardHandler))
-	old := &orderv1.OrderShipped{OrderId: "o-1", BuyerId: "b-1", SellerId: "s-1", Carrier: "x", TrackingCode: "typed"}
+	old := &orderv1.OrderShipped{OrderId: "o-1", BuyerId: "b-1", SellerId: "s-1", TrackingCode: "typed"}
 	for _, rec := range []consume.Record{
 		record(t, shippedType, old),
 		record(t, "platform.order.v1.OrderPlaced", &orderv1.OrderPlaced{OrderId: "o-1"}),

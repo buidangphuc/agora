@@ -4,6 +4,7 @@ import type { ViewOrder } from "@/lib/gateway/orders";
 import { shopLabel } from "@/lib/gateway/shops";
 import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { orderStateText } from "@fe-platform/contract/views/orders";
+import { getPaymentMethodText } from "@fe-platform/contract/views/payment";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
 import { Link } from "@fe-platform/ui/adapters/Link";
@@ -64,7 +65,7 @@ function OrderRow({
             data-testid="order-status"
           />
           <span className="text-sm text-text-secondary">
-            {order.paymentMethodText}
+            {getPaymentMethodText(order.paymentMethod)}
           </span>
         </div>
       </div>
