@@ -1,8 +1,11 @@
 package engagement_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"log/slog"
+	"strings"
 	"testing"
 	"time"
 
@@ -20,42 +23,29 @@ import (
 func TestDisputeService(t *testing.T) {
 	ctx := context.Background()
 	repo := storetest.NewFakeDisputeRepository()
-	svc := engagement.NewDisputeService(repo, auditx.NewGate(&disputeAuditFake{log: &disputeCallLog{}}, nil), nil)
+	svc := engagement.NewDisputeService(repo, heldBy("seller-101"), auditx.NewGate(&disputeAuditFake{log: &disputeCallLog{}}, nil), nil)
 
 	t.Run("CreateDispute Validations", func(t *testing.T) {
-		// Empty order ID
-		_, err := svc.CreateDispute(ctx, "", "buyer-1", "seller-1", "", "Hỏng hàng", nil)
-		if !errors.Is(err, engagement.ErrEmptyOrderID) {
-			t.Fatalf("expected ErrEmptyOrderID, got %v", err)
-		}
-
-		// Empty claimant ID
-		_, err = svc.CreateDispute(ctx, "order-1", "", "seller-1", "", "Hỏng hàng", nil)
-		if !errors.Is(err, engagement.ErrEmptyClaimantID) {
-			t.Fatalf("expected ErrEmptyClaimantID, got %v", err)
-		}
-
-		// Empty defendant ID
-		_, err = svc.CreateDispute(ctx, "order-1", "buyer-1", "", "", "Hỏng hàng", nil)
-		if !errors.Is(err, engagement.ErrEmptyDefendantID) {
-			t.Fatalf("expected ErrEmptyDefendantID, got %v", err)
-		}
-
-		// Claimant and Defendant same
-		_, err = svc.CreateDispute(ctx, "order-1", "user-1", "user-1", "", "Hỏng hàng", nil)
-		if !errors.Is(err, engagement.ErrSameClaimantAndDef) {
-			t.Fatalf("expected ErrSameClaimantAndDef, got %v", err)
-		}
-
-		// Empty reason
-		_, err = svc.CreateDispute(ctx, "order-1", "buyer-1", "seller-1", "", "   ", nil)
-		if !errors.Is(err, engagement.ErrEmptyReason) {
-			t.Fatalf("expected ErrEmptyReason, got %v", err)
+		for _, c := range []struct {
+			in   engagement.DisputeInput
+			want error
+		}{
+			{engagement.DisputeInput{ReturnID: "r-1", BuyerID: "buyer-1", Reason: "x"}, engagement.ErrEmptyOrderID},
+			{engagement.DisputeInput{OrderID: "order-1", BuyerID: "buyer-1", Reason: "x"}, engagement.ErrEmptyReturnID},
+			{engagement.DisputeInput{OrderID: "order-1", ReturnID: "r-1", Reason: "x"}, engagement.ErrEmptyClaimantID},
+			{engagement.DisputeInput{OrderID: "order-1", ReturnID: "r-1", BuyerID: "buyer-1", Reason: "   "}, engagement.ErrEmptyReason},
+		} {
+			if _, err := svc.CreateDispute(ctx, c.in); !errors.Is(err, c.want) {
+				t.Fatalf("want %v, got %v", c.want, err)
+			}
 		}
 	})
 
 	t.Run("Lifecycle: Create -> Get -> Resolve", func(t *testing.T) {
-		disp, err := svc.CreateDispute(ctx, "order-101", "buyer-101", "seller-101", "", "Sản phẩm bị trầy xước nặng", []string{"https://img.com/scratch.png"})
+		disp, err := svc.CreateDispute(ctx, engagement.DisputeInput{
+			OrderID: "order-101", ReturnID: "r-101", BuyerID: "buyer-101", Reason: "Sản phẩm bị trầy xước nặng",
+			EvidenceURLs: []string{"https://img.com/scratch.png"},
+		})
 		if err != nil {
 			t.Fatalf("unexpected error creating dispute: %v", err)
 		}
@@ -177,7 +167,7 @@ func newDisputeFixture() *disputeFixture {
 	log := &disputeCallLog{}
 	repo := &disputeSpyRepo{FakeDisputeRepository: storetest.NewFakeDisputeRepository(), log: log}
 	audit := &disputeAuditFake{log: log}
-	return &disputeFixture{svc: engagement.NewDisputeService(repo, auditx.NewGate(audit, nil), nil), repo: repo, audit: audit, log: log}
+	return &disputeFixture{svc: engagement.NewDisputeService(repo, heldBy("seller-1"), auditx.NewGate(audit, nil), nil), repo: repo, audit: audit, log: log}
 }
 
 func (f *disputeFixture) seed(ctx context.Context, t *testing.T, status store.DisputeStatus, returnID string) string {
@@ -249,22 +239,6 @@ func TestResolveDisputeInvestigatingNoteUpdate(t *testing.T) {
 	}
 	if st := f.get(t.Context(), t, id); st.Status != store.DisputeStatusInvestigating || st.Resolution != "new note" {
 		t.Fatalf("persisted %+v", st)
-	}
-}
-
-// Scenario: Dispute escalation: Dispute without a return resolves without a ruling
-func TestResolveDisputeWithoutReturnNoRulingNeeded(t *testing.T) {
-	f := newDisputeFixture()
-	id := f.seed(t.Context(), t, store.DisputeStatusInvestigating, "")
-	got, err := f.svc.ResolveDispute(context.Background(), "adm-1", id, store.DisputeStatusResolved, 0, "settled")
-	if err != nil {
-		t.Fatalf("ResolveDispute: %v", err)
-	}
-	if got.Status != store.DisputeStatusResolved {
-		t.Fatalf("status = %s", got.Status)
-	}
-	if len(f.repo.changes()) != 1 || f.repo.changes()[0].GetRuling() != engagementv1.DisputeRuling_DISPUTE_RULING_UNSPECIFIED {
-		t.Fatalf("facts = %v", f.repo.changes())
 	}
 }
 
@@ -626,5 +600,44 @@ func TestResolveDisputeStaleInvestigatingUpdateRefused(t *testing.T) {
 	}
 	if len(f.repo.changes()) != 1 {
 		t.Fatalf("DisputeChanged facts = %d, want 1", len(f.repo.changes()))
+	}
+}
+
+type heldBy string
+
+func (h heldBy) OpenDisputeHold(context.Context, string, string, string, string) (string, int64, bool, error) {
+	return string(h), 429000, false, nil
+}
+
+type unstoredRepo struct {
+	*storetest.FakeDisputeRepository
+}
+
+func (unstoredRepo) CreateDispute(context.Context, store.Dispute) (store.Dispute, error) {
+	return store.Dispute{}, errors.New("db down")
+}
+
+// Scenario: Dispute hold: A failed write is logged without the person
+func TestAHoldWithoutADisputeIsLoggedWithoutThePerson(t *testing.T) {
+	var out bytes.Buffer
+	svc := engagement.NewDisputeService(unstoredRepo{storetest.NewFakeDisputeRepository()}, heldBy("seller-9"),
+		auditx.NewGate(&disputeAuditFake{log: &disputeCallLog{}}, nil), slog.New(slog.NewTextHandler(&out, nil)))
+	_, err := svc.CreateDispute(context.Background(), engagement.DisputeInput{
+		OrderID: "o-1", ReturnID: "r-1", BuyerID: "buyer-9", Reason: "typed-reason",
+		EvidenceURLs: []string{"https://img.example/typed-link.png"},
+	})
+	if err == nil {
+		t.Fatal("CreateDispute succeeded although the write failed")
+	}
+	line := out.String()
+	for _, want := range []string{"level=ERROR", "return_id=r-1", "dispute_id="} {
+		if !strings.Contains(line, want) {
+			t.Errorf("log %q does not hold %q", line, want)
+		}
+	}
+	for _, banned := range []string{"buyer-9", "seller-9", "typed-reason", "typed-link"} {
+		if strings.Contains(line, banned) {
+			t.Errorf("log holds %q: %q", banned, line)
+		}
 	}
 }

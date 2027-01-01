@@ -29,7 +29,7 @@ func newDisputeAuditFixture(t *testing.T) *disputeAuditFixture {
 	audit := &auditSpy{}
 	orders := &orderFake{orders: fakeOrders{"order-1": {buyer: "buyer-1", seller: "seller-1"}}}
 	h := newHandler(t, deps{
-		disputes: engagement.NewDisputeService(repo, auditx.NewGate(audit, nil), nil),
+		disputes: engagement.NewDisputeService(repo, holdsOf(orders.orders, "r-1"), auditx.NewGate(audit, nil), nil),
 		orders:   orders,
 	})
 	return &disputeAuditFixture{h: h, repo: repo, audit: audit}
@@ -170,7 +170,7 @@ func TestResolveDisputeAuditDownIsUnavailable(t *testing.T) {
 func TestDisputeReadWriteIndependentOfAudit(t *testing.T) {
 	f := newDisputeAuditFixture(t)
 	f.audit.err = errors.New("audit down")
-	res, err := f.h.CreateDispute(userCtx("buyer-1"), &engagementv1.CreateDisputeRequest{OrderId: "order-1", DefendantId: "seller-1", Reason: "broken"})
+	res, err := f.h.CreateDispute(userCtx("buyer-1"), &engagementv1.CreateDisputeRequest{OrderId: "order-1", Reason: "broken", ReturnId: "r-1"})
 	if err != nil {
 		t.Fatalf("CreateDispute: %v", err)
 	}

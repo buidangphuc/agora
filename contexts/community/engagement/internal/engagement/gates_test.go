@@ -211,7 +211,7 @@ func TestResolveDisputeAuditTimeoutUnavailable(t *testing.T) {
 	log := &disputeCallLog{}
 	repo := &disputeSpyRepo{FakeDisputeRepository: storetest.NewFakeDisputeRepository(), log: log}
 	w := &blockingWriter{}
-	svc := engagement.NewDisputeService(repo, auditx.NewGate(w, nil), nil)
+	svc := engagement.NewDisputeService(repo, heldBy("seller-1"), auditx.NewGate(w, nil), nil)
 	d, err := repo.CreateDispute(context.Background(), store.Dispute{
 		OrderID: "o-1", ClaimantID: "buyer-1", DefendantID: "seller-1", Reason: "r",
 		Status: store.DisputeStatusInvestigating, ReturnID: "r-1",

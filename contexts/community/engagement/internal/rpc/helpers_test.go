@@ -9,8 +9,6 @@ import (
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store/storetest"
-	"github.com/buidangphuc/agora/contexts/community/engagement/internal/upstream"
-	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 )
@@ -23,7 +21,6 @@ type deps struct {
 	collections *engagement.CollectionService
 	reports     *engagement.ReportService
 	orders      rpc.OrderPartiesReader
-	returns     rpc.ReturnReader
 	names       fakeNames
 	logger      *slog.Logger
 	options     []rpc.Option
@@ -32,12 +29,6 @@ type deps struct {
 type fakeNames map[string]string
 
 func (f fakeNames) DisplayName(_ context.Context, userID string) string { return f[userID] }
-
-type noReturns struct{}
-
-func (noReturns) GetReturn(context.Context, string) (string, orderv1.ReturnStatus, bool, error) {
-	return "", orderv1.ReturnStatus_RETURN_STATUS_UNSPECIFIED, false, upstream.ErrReturnNotFound
-}
 
 func permissiveGate() *auditx.Gate { return auditx.NewGate(&auditSpy{}, discardLogger()) }
 
@@ -58,7 +49,7 @@ func newHandler(t testing.TB, d deps) *rpc.Handler {
 		d.qa = engagement.NewQAService(storetest.NewFakeQARepository(), d.logger)
 	}
 	if d.disputes == nil {
-		d.disputes = engagement.NewDisputeService(storetest.NewFakeDisputeRepository(), permissiveGate(), d.logger)
+		d.disputes = engagement.NewDisputeService(storetest.NewFakeDisputeRepository(), &holdFake{}, permissiveGate(), d.logger)
 	}
 	if d.collections == nil {
 		d.collections = engagement.NewCollectionService(storetest.NewFakeCollectionRepository(), d.logger)
@@ -69,10 +60,7 @@ func newHandler(t testing.TB, d deps) *rpc.Handler {
 	if d.orders == nil {
 		d.orders = fakeOrders{}
 	}
-	if d.returns == nil {
-		d.returns = noReturns{}
-	}
-	h, err := rpc.NewHandler(d.repo, d.reviews, d.qa, d.disputes, d.collections, d.reports, d.orders, d.returns, d.names, d.logger, d.options...)
+	h, err := rpc.NewHandler(d.repo, d.reviews, d.qa, d.disputes, d.collections, d.reports, d.orders, d.names, d.logger, d.options...)
 	if err != nil {
 		t.Fatalf("rpc.NewHandler: %v", err)
 	}
