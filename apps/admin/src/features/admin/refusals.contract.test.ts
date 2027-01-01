@@ -19,7 +19,7 @@ import { retryUndoBookingAction } from "@/features/undos/actions";
 
 import { resolveCodFlagAction } from "./codFlagActions";
 import { reviewKycAction } from "./kycActions";
-import { completePayoutAction } from "./payoutActions";
+import { approvePayoutAction } from "./payoutActions";
 import { retryRefundAction } from "./refundActions";
 import { setUserStatusAction } from "./userActions";
 
@@ -73,7 +73,7 @@ async function payoutText(err: ConnectError) {
   vi.mocked(makeClients).mockReturnValue({
     payment: { resolvePayout },
   } as never);
-  const res = await completePayoutAction("p1");
+  const res = await approvePayoutAction("p1");
   return res.ok ? "" : res.error;
 }
 
