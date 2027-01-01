@@ -23,7 +23,7 @@ def seed(w: OicWorld, stage: str) -> None:
     w.data["return_id"] = return_id
     if stage == "rejected":
         return
-    resp = d.create_dispute(w, buyer, order_id, d.order_seller_id(w, order_id), return_id)
+    resp = d.create_dispute(w, buyer, order_id, return_id)
     w.data["dispute_id"] = ok(resp)["dispute"]["id"]
     if stage == "investigating":
         ok(d.resolve(w, d.admin(w), w.data["dispute_id"], d.INVESTIGATING))

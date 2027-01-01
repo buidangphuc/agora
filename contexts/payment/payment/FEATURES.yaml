@@ -3555,6 +3555,23 @@ features:
         - "contracts/refusal_reasons_contract_test.go::TestEveryEmittedRefusalReasonIsInTheTableTheAppsRead"
     notes: "VERIFIED BY `contexts/payment/payment/internal/rpc/refusal_reasons_test.go` `TestNoRefusalIsWithoutAReason` and `contracts/refusal_reasons_contract_test.go` `TestEveryEmittedRefusalReasonIsInTheTableTheAppsRead`"
 
+  - id: payment.disputes-a-ruling-on-reported-cash-holds-the-wallet
+    title: "Disputes: A ruling on reported cash holds the wallet until the buyer confirms"
+    persona: seller
+    priority: P1
+    summary: "Disputes: A ruling on reported cash holds the wallet until the buyer confirms (change disputes-in-apps)"
+    entry_route: "/seller/wallet"
+    services: [payment, order, engagement, seller, notification]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When staff rule for the buyer on a cash return that was reported as paid"
+      - "Then the wallet names the held cash until the buyer confirms, and the notices exist once"
+    tags: [order, engagement]
+    status: automated
+    covered_by: "order/dispute_holds.feature::Disputes: A ruling on reported cash holds the wallet until the buyer confirms"
+    notes: "disputes-in-apps (dispute-screens)."
+
   - id: payment-service-runtime.another-person-learns-nothing
     title: "Payment reasons: Another person learns nothing"
     persona: buyer

@@ -17,8 +17,9 @@ from tests.e2e.support.world import World
 RETURNS_TAB = "Trả hàng / Hoàn tiền"
 ACCEPTED_BADGE = re.compile("Đã chấp nhận hoàn|Đang chuyển tiền|Tiền đã về")
 CONFIRM_TEXT = (
-    "Xác nhận phán quyết người mua thắng? Yêu cầu trả hàng đang chờ hoặc bị từ chối sẽ được duyệt. "
-    "Đơn đã thanh toán trực tuyến sẽ được hoàn tiền; với đơn COD, hệ thống không hoàn tiền."
+    "Xác nhận người mua thắng và được nhận 200.000đ? Đơn trả trực tuyến sẽ được hoàn tiền. "
+    "Với đơn tiền mặt, người bán phải trả người mua và ví của người bán bị giữ đến khi người mua "
+    "xác nhận. Đây là toàn bộ khoản có thể hoàn; số cuối cùng được tính lại khi áp dụng phán quyết."
 )
 
 

@@ -6676,3 +6676,20 @@ features:
       unit:
         - "contexts/community/engagement/internal/rpc/disputes_escalation_test.go::TestResolveDisputeOpenToResolvedRefused"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: engagement.disputes-a-dispute-needs-a-return
+    title: "Disputes: A dispute needs a return"
+    persona: buyer
+    priority: P1
+    summary: "Disputes: A dispute needs a return (change disputes-in-apps)"
+    entry_route: "/account/orders/{order_id}?tab=returns"
+    services: [engagement, order]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a buyer opens a dispute of an order without naming the rejected return"
+      - "Then the call is refused and the return still allows a dispute"
+    tags: [order, engagement]
+    status: automated
+    covered_by: "order/dispute_holds.feature::Disputes: A dispute needs a return"
+    notes: "disputes-in-apps (dispute-screens)."

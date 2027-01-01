@@ -19675,6 +19675,25 @@ features:
         - "apps/buyer/src/features/dispute/OrderDisputeList.test.tsx::[Order has no disputes] draws nothing without a dispute"
     notes: "disputes-in-apps (dispute-screens, dispute-cases-ui): VERIFIED BY the tests above; no e2e scenario of its own."
 
+  - id: buyer.dispute-buttons.the-list-decides-nothing
+    title: "The list of disputes decides nothing"
+    persona: buyer
+    priority: P1
+    summary: "The list of disputes decides nothing (change disputes-in-apps)"
+    entry_route: "/account/orders/{order_id}?tab=returns"
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When DISPUTE is allowed and the list has an open or closed dispute of the return or cannot be read, and when it is not allowed"
+      - "Then the button is shown exactly when DISPUTE is allowed"
+    tags: [buyer, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/UndoSection.test.tsx::follows the answer and not the list of disputes"
+    notes: "disputes-in-apps (dispute-cases-ui): VERIFIED BY the test above; no e2e scenario of its own. The journey through the apps is admin.disputes-a-part-is-awarded."
+
   - id: buyer.dispute-buttons.a-failed-try-is-repeated
     title: "Dispute buttons: A try that failed is repeated in the same form"
     persona: buyer

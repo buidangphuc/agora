@@ -6,6 +6,7 @@ helpers and the audit trail is read with QueryAuditLog as admin. Timers come fro
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 import httpx
@@ -23,17 +24,13 @@ RESOLVED = "DISPUTE_STATUS_RESOLVED"
 REJECTED = "DISPUTE_STATUS_REJECTED"
 BUYER_FAVOUR = "DISPUTE_RULING_BUYER_FAVOUR"
 RULING_UNSPECIFIED = "DISPUTE_RULING_UNSPECIFIED"
+LOGGER = logging.getLogger(__name__)
+OPENED: list[str] = []
 
 
 def parties(w: OicWorld) -> None:
     p.seller_with_listing(w, 500_000, "L")
     p.buyer(w, "buyer")
-
-
-def order_seller_id(w: OicWorld, order_id: str) -> str:
-    seller_id = o.get_order(w, w.actors["buyer"], order_id).get("sellerId", "")
-    assert seller_id, f"order {order_id} carries no sellerId"
-    return seller_id
 
 
 def order_with_return(w: OicWorld, order: str, state: str, ret: str) -> tuple[str, str]:
@@ -54,18 +51,24 @@ def order_with_return(w: OicWorld, order: str, state: str, ret: str) -> tuple[st
     return order_id, return_id
 
 
+def remember(dispute_id: str) -> None:
+    OPENED.append(dispute_id)
+
+
 def create_dispute(
-    w: OicWorld, actor: Actor | None, order_id: str, defendant_id: str, return_id: str = ""
+    w: OicWorld, actor: Actor | None, order_id: str, return_id: str
 ) -> httpx.Response:
     body: dict[str, Any] = {
         "orderId": order_id,
-        "defendantId": defendant_id,
         "reason": "e2e dispute escalation",
         "evidenceUrls": [],
     }
     if return_id:
         body["returnId"] = return_id
-    return post(w, actor, ENGAGEMENT, "CreateDispute", body)
+    resp = post(w, actor, ENGAGEMENT, "CreateDispute", body)
+    if resp.status_code == 200:
+        remember(resp.json()["dispute"]["id"])
+    return resp
 
 
 def admin(w: OicWorld) -> Actor:
@@ -73,7 +76,12 @@ def admin(w: OicWorld) -> Actor:
 
 
 def resolve(
-    w: OicWorld, actor: Actor | None, dispute_id: str, status: str, ruling: str = ""
+    w: OicWorld,
+    actor: Actor | None,
+    dispute_id: str,
+    status: str,
+    ruling: str = "",
+    awarded: int | None = None,
 ) -> httpx.Response:
     body: dict[str, Any] = {
         "disputeId": dispute_id,
@@ -82,6 +90,10 @@ def resolve(
     }
     if ruling:
         body["ruling"] = ruling
+    if ruling == BUYER_FAVOUR:
+        if awarded is None:
+            awarded = int(get_dispute(w, actor, dispute_id)["awardLimit"])
+        body["awardedValue"] = awarded
     return post(w, actor, ENGAGEMENT, "ResolveDispute", body)
 
 
@@ -98,3 +110,18 @@ def audit_events(w: OicWorld, dispute_id: str) -> list[dict]:
     )
     assert resp.status_code == 200, f"QueryAuditLog {resp.status_code}: {resp.text}"
     return [e for e in resp.json().get("events", []) if e.get("action") == "dispute.resolve"]
+
+
+def end_opened_disputes() -> None:
+    ids = list(dict.fromkeys(OPENED))
+    OPENED.clear()
+    if not ids:
+        return
+    w = OicWorld()
+    for dispute_id in ids:
+        try:
+            staff = admin(w)
+            if get_dispute(w, staff, dispute_id).get("status") in (OPEN, INVESTIGATING):
+                ok(resolve(w, staff, dispute_id, REJECTED))
+        except Exception:
+            LOGGER.exception("dispute %s was left open", dispute_id)

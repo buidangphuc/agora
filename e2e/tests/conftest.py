@@ -24,6 +24,7 @@ from config.tags import ROLE_SEED_MARKERS, TAG_PAYLOAD_MAP
 from src.models import Listing, User
 from src.utils import data as fake
 from tests.e2e.flows import seed_listing
+from tests.e2e.support import dde_support
 from tests.e2e.support.world import World
 
 SETTINGS = get_settings()
@@ -70,6 +71,12 @@ def world(context, page, request):  # noqa: ANN001
     w.setup_web_context(consent=request.node.get_closest_marker("freshVisitor") is None)
     yield w
     w.cleanup()
+
+
+@pytest.fixture(autouse=True)
+def end_disputes():
+    yield
+    dde_support.end_opened_disputes()
 
 
 # ── Tag-scoped seeding (bds TAG_PAYLOAD_MAP equivalent) ──────────────────

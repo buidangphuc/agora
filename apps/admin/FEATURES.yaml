@@ -4561,6 +4561,23 @@ features:
         - "apps/admin/src/features/undos/UndoWorkView.test.tsx::links a dispute to its case and an unannounced one to none"
     notes: "VERIFIED BY the tests above; no e2e scenario of its own."
 
+  - id: admin.disputes-a-part-is-awarded
+    title: "Disputes: A rejected return is disputed and a part is awarded"
+    persona: admin
+    priority: P1
+    summary: "Disputes: A rejected return is disputed and a part is awarded (change disputes-in-apps)"
+    entry_route: "/admin/undos"
+    services: [admin, buyer, seller, order, engagement, payment, notification]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the buyer disputes a rejected return and staff award a part of it from the queue of disputes"
+      - "Then both parties read the dispute and then the asked and awarded amounts, and each is told once"
+    tags: [order, engagement]
+    status: automated
+    covered_by: "order/dispute_holds.feature::Disputes: A rejected return is disputed and a part is awarded"
+    notes: "disputes-in-apps (dispute-screens): owner of the journey; buyer and seller read it in their apps."
+
   - id: admin.undo-work-a-stored-dispute-stops-the-close
     title: "Undo work: A stored dispute stops the close of its hold"
     persona: admin

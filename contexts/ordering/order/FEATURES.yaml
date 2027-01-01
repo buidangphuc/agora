@@ -7256,6 +7256,40 @@ features:
     status: not-testable
     notes: "VERIFIED BY order `internal/events` `TestDisputeBuyerFavourAlreadyRefundedNoop`. Not producible end to end through the gateway (unit level)."
 
+  - id: order.disputes-a-lost-dispute-ends-the-cash
+    title: "Disputes: A lost dispute ends the cash and cannot be repeated"
+    persona: buyer
+    priority: P1
+    summary: "Disputes: A lost dispute ends the cash and cannot be repeated (change disputes-in-apps)"
+    entry_route: "/account/orders/{order_id}?tab=returns"
+    services: [order, engagement, notification]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When staff rule for the seller on a disputed cash return"
+      - "Then the refund is done, each party is told once and a second dispute is refused"
+    tags: [order, engagement]
+    status: automated
+    covered_by: "order/dispute_holds.feature::Disputes: A lost dispute ends the cash and cannot be repeated"
+    notes: "disputes-in-apps (dispute-screens)."
+
+  - id: order.disputes-an-open-dispute-stops-both-deletions
+    title: "Disputes: An open dispute stops both account deletions"
+    persona: buyer
+    priority: P1
+    summary: "Disputes: An open dispute stops both account deletions (change disputes-in-apps)"
+    entry_route: "/account/privacy"
+    services: [order, engagement, identity]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When buyer and seller ask for the deletion of their accounts while a dispute is open"
+      - "Then both are refused for open returns, and the buyer is accepted after the dispute is rejected"
+    tags: [order, engagement]
+    status: automated
+    covered_by: "order/dispute_holds.feature::Disputes: An open dispute stops both account deletions"
+    notes: "disputes-in-apps (dispute-screens)."
+
   - id: order.dispute-refund-ruling-reaches-the-refund-end-to-end
     title: "Dispute refund: Ruling reaches the refund end to end"
     persona: admin
