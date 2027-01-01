@@ -126,6 +126,13 @@ describe("seller notifications page", () => {
     expect(rows()[0]).toHaveTextContent("Đơn #O1 trị giá 1.000đ.");
   });
 
+  it("names the wallet in its description", async () => {
+    await open();
+    expect(
+      screen.getByText("Đơn hàng, khoản hoàn, ví và tin nhắn của shop."),
+    ).toBeInTheDocument();
+  });
+
   it("says that an inbox is empty", async () => {
     listNotifications.mockResolvedValue({
       notifications: [],
