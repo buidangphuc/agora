@@ -172,6 +172,7 @@ M7 writes no line in the payout code: `checkPayoutCovered` and `Short()` read th
 
 So with M8 a ruling no longer stops a payout that staff approved already. In the case of 300000 above, a payout that was approved before the ruling goes out; 69517 stay in the wallet, all of it held, and the row has `money_short` until the transfer.
 The requirement and its scenario name the rule and not the step. `TestAPendingPayoutMustCoverTheCashDebt` calls the step that checks: whoever merges second sets it to the one of `main`, COMPLETED or APPROVED, with the field of the queue. The amounts stay.
+`TestAnErasedSellerKeepsHisCashDebt` calls `EraseSellerPayouts` on `main` today and `EraseAccount` once M8 is in, which replaces it. Whoever merges second changes the call.
 The new tests get their stores from `storetest.PostgresLedger` and the rigs and call no constructor: M8 gives `NewPgAttemptStore`, `NewPostgresSettlementLedger` and `NewPostgresWalletRepository` one more argument.
 `money-reconciliation` "The money of an order is compared undo by undo" is in a delta of both steps. Whoever archives second merges both texts.
 

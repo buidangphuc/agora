@@ -91,16 +91,17 @@ A GOODS return with an open hold SHALL keep its units from new returns and from 
 #### Scenario: Dispute units: A dispute that could give only the fee is refused
 
 - **GIVEN** two equal orders with 397000 for goods and 32000 for shipping, whose return of all units as defective was rejected, and then a pending claim of 397000 without goods
-- **WHEN** the buyer disputes the return, and again after the claim was rejected on the first order and decided on the second
+- **WHEN** the buyer disputes the return, and again, within 7 days after its rejection, when the claim was rejected on the first order and decided on the second
 - **THEN** the hold is refused with `DISPUTE_NOT_ALLOWED` and DISPUTE is not offered while the claim is pending, and after it the limits are 429000 and 32000
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/dispute_units_pg_test.go` `TestADisputeThatCouldGiveOnlyTheFeeIsRefused`
 
-#### Scenario: Dispute units: A ruling while open claims hold all goods ends the dispute
+#### Scenario: Dispute units: A ruling with a hold waits for open claims
 
 - **GIVEN** the same order with the claim pending, and a hold on the rejected return that staff had closed and a late announcement opened again
-- **WHEN** staff rule for the buyer, the claim is then rejected, and the record is sent again from the DLQ
-- **THEN** the hold stores 0 and reads `ruled_for_buyer` after the ruling, the return stays REJECTED, no undo and no event is written, the record was in the DLQ once, and the one that is sent again changes nothing
-- **VERIFIED BY**: `contexts/ordering/order/internal/store/dispute_units_pg_test.go` `TestARulingWhileOpenClaimsHoldAllGoodsEndsTheDispute`
+- **WHEN** staff rule for the buyer with everything, the claim is then rejected, on an equal order decided, and the record is sent again from the DLQ
+- **THEN** after the first try the hold stores 0, is open with the version of its announcement and is counted by the gauge, the return stays REJECTED, no undo and no event is written, and the record is in the DLQ once
+- **AND** the record that is sent again gives 429000, and on the equal order the shipping of 32000 alone, and closes the hold as `ruled_for_buyer`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/dispute_units_pg_test.go` `TestARulingWithAHoldWaitsForOpenClaims`
 
 ## MODIFIED Requirements
 
@@ -231,6 +232,13 @@ With `whole_award` the refund SHALL be all that the claim can get at that moment
 - **THEN** the undo has the value 100000 with 91376 dong, 8624 xu and a voucher part of 12594, it asked for 397000 and was awarded 100000, 329000 of the order are not undone, and `all_goods_undone` is false
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/dispute_ruling_pg_test.go` `TestAPartIsAwarded`
 
+#### Scenario: Dispute ruling: A part above the goods gives some of the shipping
+
+- **GIVEN** a rejected return of all goods as defective, 429000 with the shipping of 32000, of an order of 392000 dong and 37000 xu, paid online and disputed
+- **WHEN** staff award 400000, which the event names as a part
+- **THEN** the undo has 397000 of goods and 3000 of shipping, with 365502 dong, 34498 xu and a voucher part of 50000, it was awarded 400000, `all_goods_undone` and `closes_goods` are true, and 29000 of the shipping are not undone
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/dispute_ruling_pg_test.go` `TestAPartIsAwarded`
+
 #### Scenario: Dispute ruling: An award that equals the goods closes them and gives no fee
 
 - **GIVEN** two equal orders with 397000 for goods and 32000 for shipping, each with a rejected and disputed return of all goods as defective, 429000
@@ -265,7 +273,7 @@ With `whole_award` the refund SHALL be all that the claim can get at that moment
 
 ### Requirement: A ruling on a rejected return gives what is left
 
-A ruling for the buyer on a REJECTED return SHALL be decided in a transaction that locks the order row. It SHALL give everything or the part that staff awarded, goods first, and never more than the limit of the return at that moment: what its claim can get with the actor DISPUTE beside the open claims and beside the holds that were opened before its own (`dispute-holds`). The undo SHALL keep as its asked value what the claim is worth before these caps. The ruling SHALL be refused only when the limit is 0: nothing is left, or open claims and earlier holds have all the goods that are left. The return SHALL then stay REJECTED, its hold SHALL be closed as ruled for the buyer without an event, also when the dispute was shown, and the consumer SHALL fail the event with `ErrPermanent`, log return id, dispute id and reason, and route the record to the DLQ.
+A ruling for the buyer on a REJECTED return SHALL be decided in a transaction that locks the order row. It SHALL give everything or the part that staff awarded, goods first, and never more than the limit of the return at that moment: what its claim can get with the actor DISPUTE beside the open claims and beside the holds that were opened before its own (`dispute-holds`). The undo SHALL keep as its asked value what the claim is worth before these caps. The ruling SHALL be refused only when the limit is 0. The return SHALL then stay REJECTED, and the consumer SHALL fail the event with `ErrPermanent`, log return id, dispute id and reason, and route the record to the DLQ once. When nothing is left to give, the hold SHALL be closed as ruled for the buyer without an event, also when the dispute was shown. When open claims or earlier holds have what is left, the ruling SHALL wait: nothing SHALL be written, an open hold SHALL stay open, and the same record sent again after they ended SHALL apply the ruling to what is left then.
 
 #### Scenario: Dispute refund: Rejected return that still fits is refunded
 - **WHEN** `RuleReturn` runs for a REJECTED return of 400000 VND on an order of 1000000 VND whose other non-rejected returns total 600000 VND
@@ -290,7 +298,7 @@ A ruling for the buyer on a REJECTED return SHALL be decided in a transaction th
 - **VERIFIED BY**: `contexts/ordering/order/internal/events/dispute_test.go` `TestAGoodwillRefundCannotEmptyARulingOnACashOrder`
 
 #### Scenario: Dispute refund: A ruling with nothing left is dead-lettered for CS
-- **WHEN** a BUYER_FAVOUR event names a REJECTED return of an order whose other returns hold all of its value
+- **WHEN** a BUYER_FAVOUR event names a REJECTED return of an order whose other returns are decided and took all of its value
 - **THEN** the handler returns an error wrapping `ErrPermanent`, the return stays REJECTED, its hold is closed, no undo and no event is written, and `Run` produces the record to the DLQ topic once
 - **VERIFIED BY**: `order` `internal/events` `TestDisputeRefundNoRemainderDeadLettered`
 

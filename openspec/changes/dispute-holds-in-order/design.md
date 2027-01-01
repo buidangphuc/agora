@@ -135,7 +135,7 @@ func MayDispute(in UndoInput, ret OrderReturn, now time.Time) error  // nil, Err
 | 3 | `returns_closed_at` is set, or the order is CANCELLED | no |
 | 4 | `Holds.Until()` is after now | yes |
 | 5 | REJECTED with `SettledSince(status_changed_at)`, or SELLER_SAYS_PAID with `SettledSince(money_state_at)` | no |
-| 6 | REJECTED: order SHIPPED; or COMPLETED, and the rejection is younger than 7 days or the return window is open | yes |
+| 6 | REJECTED: order SHIPPED; or COMPLETED, and the rejection is younger than 7 days or the return window is open. OPEN (Q9 of the contract): the rule of `main` stays until the owner answers, and a change is built last (task 10.5) | yes |
 | 7 | SELLER_OWES from the later of `dispute_from` and `RejectedAt()` + `ApprovedCashGrace` (3 days) on; SELLER_SAYS_PAID for 7 days | yes |
 | 8 | everything else | no |
 
@@ -195,7 +195,7 @@ Locks order, return and undo. A return of another order is a permanent error. Th
 - The first row also takes an event with a higher version: the dispute is over, and its id is a primary key.
 - The fifth row comes before the sixth, because the dispute id is the primary key: renaming the later hold would hit the closed row.
 - The fourth row leaves a row that staff closed as it is, with its note. T3 ends it.
-- T2 opens a hold also on a released order and also when the limit is 0: the award is then 0 and 0, and the ruling finds nothing unless an open claim ended in between.
+- T2 opens a hold also on a released order and also when the limit is 0: the award is then 0 and 0. The ruling calculates the limit again. It waits while open claims or earlier holds have what is left, and finds nothing when nothing is left.
 - The event is `ReturnChanged` with the status unchanged for a claim without an undo, else `UndoProgressed`. Actor BUYER, time `now`.
 
 ## T3 `RuleReturn`
@@ -230,10 +230,14 @@ It is set again on this row only, to now + 7 days, in one case: staff rejected t
 | Case | What the caller gets |
 |---|---|
 | cancelled order | the hold is closed; `ErrOrderCancelled` after the commit, which the consumer logs and acknowledges |
-| the limit is 0: nothing is left, or open claims and earlier holds have all the goods that are left | the hold is closed as `ruled_for_buyer`, the claim stays REJECTED, no event; `ErrNoReturnableRemainder` after the commit |
+| the limit is 0, also without the open claims and the earlier holds: nothing is left | the hold is closed as `ruled_for_buyer`, the claim stays REJECTED, no event; `ErrNoReturnableRemainder` after the commit |
+| the limit is 0 only because of open claims or earlier holds | `ErrRulingWaits`, rollback: the hold stays open with its old version and is counted by the gauge; without a hold no row is written |
 | `ErrUndoImpossible` | rollback: the hold stays open and is counted by the gauge |
 
-A record that is sent again from the DLQ meets step 3 in the first two cases and is done.
+A record that is sent again from the DLQ meets step 3 in the first two cases and is done. In the last two nothing was written, neither the version nor the event id, so step 3 lets it pass and the ruling is tried anew. After `ErrRulingWaits` it then gives what is left, as a whole or as the part of the event; too early, it goes to the DLQ again.
+`RuleReturn` tells the second case from the third with `AwardLimit` on a copy of the input without the other open claims and without the earlier holds.
+A hold with the award 0 and 0 reserves no amount. What a new claim or a goodwill refund takes before the record is sent again is gone for the ruling.
+Each try that would change the claim writes its audit entry first, as every retry does.
 
 **Cash.** `moveCash` is cut in two: lock and check, and `writeCash(ctx, tx, o, ret, before, cashWrite)`, which updates the undo, touches the return and writes the change of stage. `RuleReturn` calls the second with SELLER_OWES_RULED, CASH_DONE or CASH_CLOSED. So a lost dispute about cash that Agora bears is asked about like every other CASH_DONE. `CashMoves` stays the list of what people can do.
 `money_state_at` and `cash_reported_at` become `clock_timestamp()`, read after the locks, in place of `now()`. A report that waited for a try or for the end of a dispute would else look older than it and could not be disputed.
@@ -253,7 +257,10 @@ A record that is sent again from the DLQ meets step 3 in the first two cases and
 |---|---|---|---|
 | 100000, a part | 100000, 0 | 91376, 8624, 12594 | false |
 | 397000, a part | 397000, 0 | 362760, 34240, 50000 | true, and the 32000 stay paid |
+| 400000, a part | 397000, 3000 | 365502, 34498, 50000 | true, and 29000 stay paid |
 | 429000, whole | 397000, 32000 | 392000, 37000, 50000 | true |
+
+The row of 400000 by section 7 of the plan: xu = floor(37000 x 400000 / 429000) = 34498, money = 400000 - 34498, and the voucher paid goods only (PS = 0), so all 50000 go with the goods. The 3000 are awarded and not due: no other shipping follows.
 
 ## T4 `CloseDisputeHold`, and the time that is given back
 
@@ -352,7 +359,7 @@ FROM order_dispute_holds WHERE closed_at IS NULL
 
 | Error | Answer |
 |---|---|
-| `ErrReturnNotFound`, another order, `ErrNoReturnableRemainder`, `ErrUndoImpossible`, `ErrDisputeOther` | permanent, ERROR with return id, dispute id and the reason |
+| `ErrReturnNotFound`, another order, `ErrNoReturnableRemainder`, `ErrRulingWaits`, `ErrUndoImpossible`, `ErrDisputeOther` | permanent, ERROR with return id, dispute id and the reason |
 | `ErrOrderCancelled` | acknowledged, WARN with the return id |
 | every other | retried as today |
 
@@ -397,14 +404,14 @@ M6 (`../agora-m6/openspec/changes/returns-name-their-lines`) is expected on `mai
 
 | Before | After M6 |
 |---|---|
-| `UndoAsk.Award` and `Part` cut goods and shipping in `PlanUndo` | both go. A function beside `FullAward` sets `ClaimAward.Goods` and `Shipping` to the two parts of the award, `ShippingDue` to false and `CountsAsUndone` to false in every line. There is no flag for a part, and `PlanUndo` and `undocalc` stay as M6 leaves them |
+| `UndoAsk.Award` and `Part` cut goods and shipping in `PlanUndo` | both go. A function beside `FullAward` sets `ClaimAward.Goods` and `Shipping` to the two parts of the award, `ShippingDue` to false and `CountsAsUndone` to false in every line. There is no flag for a part, and `PlanUndo` and `undocalc` stay as M6 leaves them. M6 passes `Award.Shipping` also when no shipping is due, which the part of 400000 needs; `TestAPartIsAwarded` checks it again |
 | `decideRefund(ctx, tx, o, ret, by)` | `decideRefund(ctx, tx, RefundDecision{Order, Claim, By, Award})`. It writes the undo of every claim, that of a ruling too. M7 adds one field, `Awarded int64`, for `order_undos.awarded_value`; 0 for every other decision |
 | `asked_value` is the stored amount | as M6 has it: the stored amount for a claim without goods; for a return of goods the value of its units plus the shipping that is due, before the caps. A part has no shipping due |
 | the claim is split again over what is left | `FullAward` with the units that are free |
 | `AwardLimit` plans with the stored claim | it plans with `FullAward` and the actor DISPUTE. A claim without goods has goods only. For a return of goods the shipping is due when every unit counts as undone after it. So the limit of a whole return out of a change of mind is 429000 where the buyer asked for 397000, and the hold reserves the 32000 too |
 | `reserved` sums amounts | `Free` also counts the units of an open hold as taken: for a new claim, and for the limit of a hold that was opened later. Not for the decision of another claim |
 | - | `Free` counts the units of a part as taken, as those of every undo |
-| the limit takes off the open claims by amount | the same with the reserves of M6, and 0 when they leave no goods although goods are not undone. This is the refusal of `RuleReturn` in M6, asked before the hold |
+| the limit takes off the open claims by amount | the same with the reserves of M6, and 0 when they leave no goods although goods are not undone. This is the refusal of `RuleReturn` in M6, asked before the hold; at the ruling it is `ErrRulingWaits`, so the scenario of M6 stays true |
 | - | `ClaimedWithoutGoods` is also true for a REFUND_ONLY claim that is REJECTED and has an open hold. Quote, request and `goods_blocked` read this one function. It stops no dispute and no ruling |
 | the largest REJECTED claim of a cash order counts with its stored goods | with the goods that `FullAward` would give for it now, as M6 has it |
 | the decision of an open claim leaves the other open claims their amount | it does not, as M6 has it. The ruling on a rejected claim does, and leaves the earlier holds theirs |
@@ -436,7 +443,7 @@ The store takes `now`, and the tests move the stored times back, as those of tod
 ## Decisions
 
 1. **`ShownDeadline` stands beside `StageDeadline`.** One function would need `now` in the builders of three events, which never meet the case, and T4 needs the end that is not shown.
-2. **A hold that a late announcement opens keeps its place by `opened_at`.** When staff had closed it and another return was disputed in between, it stands before that one again. The later ruling then gives less than its limit, or nothing. This needs a hold closed by staff for a dispute that existed, which the page of staff checks before it offers the close.
+2. **A hold that a late announcement opens keeps its place by `opened_at`.** When staff had closed it and another return was disputed in between, it stands before that one again. The later ruling then gives less than its limit, or waits for the earlier dispute. This needs a hold closed by staff for a dispute that existed, which the page of staff checks before it offers the close.
 3. **`order` keeps the planned question by comparing `ruled_at` with `decided_at`**, and needs no mark of its own for it.
 4. **A part that equals all goods paid closes them.** One rule for every undo keeps `order`, `referral` and `analytics` in step. The buyer has the money of all goods back; that his units do not count decides only about the fee.
 5. **RETRY_BOOKING stays in IN_DISPUTE.** The table of stages in the contract shows no action for staff there and means those of the dispute.

@@ -17,6 +17,7 @@ initiative: money-flows
 - `CloseDisputeHold` lets staff end a hold for which no dispute was announced in 24 hours. It is audited and gives the lost time back to the buyer.
 - Staff get the queue IN_DISPUTE by age, and a gauge feeds two alerts.
 - An open hold stops the deletion of both accounts. A lost ruling counts for the COD flag of the seller.
+- A ruling for the buyer waits while open claims or earlier disputes have all that is left: the hold stays open, the record is in the DLQ, and sent again it gives what is left.
 - One ruling that cannot be calculated goes to the DLQ. Until now it was retried for ever and stopped every dispute behind it.
 
 ## Capabilities

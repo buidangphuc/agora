@@ -24,13 +24,19 @@ The words of IN_DISPUTE SHALL name the amount that is disputed: what the claim a
 
 ### Requirement: A ruling reads as a ruling
 
-An award below what was asked for SHALL read as a ruling and not as a missing rest of the order. SELLER_OWES_RULED and code 134 SHALL tell the seller that his wallet is held up to the amount until the buyer confirms, and SHALL NOT promise that so much is in it. The codes 135 and 136 SHALL say what became of cash that the seller owed or reported: still owed, reported and until when the buyer can answer, or no longer owed.
+An award above 0 SHALL always give exactly one line that names it and the ruling: with the asked amount when the award is below it, else without. It SHALL NOT read as a missing rest of the order. SELLER_OWES_RULED and code 134 SHALL tell the seller that his wallet is held up to the amount until the buyer confirms, and SHALL NOT promise that so much is in it. The codes 135 and 136 SHALL say what became of cash that the seller owed or reported: still owed, reported and until when the buyer can answer, or no longer owed.
 
 #### Scenario: Dispute words: A part that was awarded names the ruling
 
 - **WHEN** refunds of 50000 are written of which 80000 were asked for: one with an award of 50000, one with an award of 60000 and one without an award
 - **THEN** the first says "Yêu cầu 80.000đ, Agora chấp nhận 50.000đ theo phán quyết." and no more, the second says this with 60.000đ and that the rest of the order was not enough, and the third says only the latter
 - **VERIFIED BY**: `packages/web/contract/src/views/disputes.test.ts` `names the ruling for a part that was awarded`
+
+#### Scenario: Dispute words: An award that is not below what was asked is named
+
+- **WHEN** the card of a refund of 400000 with an award of 400000 is drawn, of which 397000 were asked for, because the asked value of a part has no fee
+- **THEN** it says "Agora chấp nhận 400.000đ theo phán quyết." once, and neither "Yêu cầu" nor that the rest of the order was not enough
+- **VERIFIED BY**: `packages/web/ui/src/adapters/UndoCard.test.tsx` `names an award that is not below what was asked`
 
 #### Scenario: Dispute words: The seller reads how far the wallet is held
 

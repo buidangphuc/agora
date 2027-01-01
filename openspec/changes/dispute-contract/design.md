@@ -329,14 +329,15 @@ The minute without a button is the time in which the message travels. `OpenDispu
 | 3 | the order is released (`returns_closed_at`) or cancelled | no |
 | 4 | a closed hold has `dispute_until` after now | yes |
 | 5 | REJECTED or SELLER_SAYS_PAID, and a hold that ended by a ruling or a rejected dispute closed after this state began (`status_changed_at`, `money_state_at`) | no: each of the two is disputed once |
-| 6 | REJECTED, order SHIPPED; or COMPLETED and the rejection is younger than 7 days or the return window is open | yes |
+| 6 | REJECTED, order SHIPPED; or COMPLETED and the rejection is younger than 7 days or the return window is open. **OPEN, waits for the owner (Q9)**: today's rule stands until then, and a change of this row is built last | yes |
 | 7 | SELLER_OWES from `dispute_from` on, and after a rejected dispute from 3 days after its end on (`ApprovedCashGrace`); SELLER_SAYS_PAID for 7 days | yes |
 | 8 | everything else | no |
 
 For a return without an undo every yes, also of the rows 2 and 4, needs a limit of at least 1: a hold of 0 could never be ruled for the buyer. So a return whose goods vouchers paid wholly and which brings no shipping fee back cannot be disputed (Q6).
 Row 5 does not cover SELLER_OWES: a rejected dispute leaves the cash owed, and a seller who stays silent must not win by it. After a rejection the buyer can also answer a later report, because a new state has begun.
 When two rejected returns want the same goods, the first dispute holds them and the second is limited to the rest, or refused when there is none.
-The limit is also 0 while open claims and earlier holds leave no goods although goods that were paid are not undone, also when some of the shipping fee is left. A ruling would use up the return for the fee alone. So the buyer disputes again when the open claim is decided or rejected.
+The limit is also 0 while open claims and earlier holds leave no goods although goods that were paid are not undone, also when some of the shipping fee is left. A ruling would use up the return for the fee alone. So the buyer disputes again when the open claim is decided or rejected, if the time of row 6 still runs then.
+**OPEN (Q9).** The 7 days of row 6 can run out while the buyer's own claim without goods holds all the goods. He is refused during that time and is too late after it.
 
 **The seven days stand still.** When staff close an unconfirmed hold: `held` = now minus the later of `opened_at` and the start of the state.
 `dispute_until` = end of the time as it was (the stored end of the stage also when the card shows none, see "Stages"; never before `opened_at`) + `held` for REJECTED and SELLER_SAYS_PAID, and empty for SELLER_OWES, which has no end. `StageDeadline`, `MayDispute`, the sweep and the release read it. A confirmed hold gives no time back, because its end settles what was disputed.
@@ -358,7 +359,8 @@ One case is not settled by it: **the seller reported the cash after the buyer's 
 | | the same, cash order, money part 0 | REFUND_DECIDED, undo in NOTHING_TO_SEND | ruled_for_buyer | the same | 131, 132 |
 | | SELLER_OWES, SELLER_SAYS_PAID | SELLER_OWES_RULED, `ruled_at`, COD flag; amounts stay | ruled_for_buyer | `UndoProgressed`, actor DISPUTE | 133, 134 |
 | | SELLER_OWES_RULED, CASH_DONE, CASH_CLOSED, refund through the provider | nothing | ruled_for_buyer | - | - |
-| | the limit is 0 by now: nothing is left, or open claims and earlier holds have all the goods that are left | claim stays REJECTED | ruled_for_buyer | -, also when the hold was confirmed | -: 135 would tell the winner that he lost. The record goes to the DLQ |
+| | the limit is 0 and nothing is left to give | claim stays REJECTED | ruled_for_buyer | -, also when the hold was confirmed | -: 135 would tell the winner that he lost. The record goes to the DLQ |
+| | the limit is 0 because open claims or earlier holds have what is left | nothing: **the ruling waits** | **stays open**; without a hold no row is written | - | -; the record goes to the DLQ, once. Sent again after they ended, it gives what is left |
 | | the undo cannot be calculated | nothing | **stays open** | - | -; the record goes to the DLQ, once |
 | ruling for the seller | PENDING, APPROVED | nothing | ruled_for_seller | - | - |
 | | REJECTED | its value is free again | ruled_for_seller | `ReturnChanged`, actor DISPUTE | 135, 136 |
@@ -437,6 +439,7 @@ Then `dispute_until` of every row of the return is emptied, and set again only o
 - `before` and `after` of a stage change carry their own `Disputed`, so that opening and closing are changes of stage.
 - The consumer keeps the order `Processed`, change, `Seen`. The version in the hold row makes a repeat harmless, also between the two.
 - `ErrUndoImpossible` becomes a permanent error. Today it is retried for ever and stops every dispute behind it.
+- A limit of 0 has two meanings, and T3 tells them apart: it asks for the limit once more without the open claims and the earlier holds. Still 0: nothing is left, the hold is closed and the transaction commits. Above 0: `ErrRulingWaits`, permanent, and everything is rolled back as for `ErrUndoImpossible`. The hold keeps its version and the event is not marked as read, so the same record sent again is a new ruling and not a repeat.
 - A move into or out of SELLER_OWES_RULED sets `next_ask_at` to now + 10 minutes. `UndoMoneyRepeated` then tells `payment` the state a second time, once. So one lost message does not leave a wallet held or free.
 
 `CreateDispute` in `engagement`:
@@ -526,11 +529,14 @@ Whoever acted and whoever is erased hears nothing (`tell`). First row that match
 
 `{disputed}` is `asked` without an undo and `money` with one. "Giữ tới" stays true when the wallet has less than the cash.
 
+An `awarded_value` above 0 always gives exactly one of AWARDED_PART and AWARDED. The second is needed because the `asked_value` of a part has no fee: a part of 400000 of a return of 429000 asked for 397000.
+
 | `undoFact` | Reader, when | Text |
 |---|---|---|
 | DISPUTE_CASH_REPORTED | all; `cash_reported` | Người bán báo đã trả {money}. |
 | ORDER_MONEY_HELD | seller; `order_money_held` | Tiền của đơn này được giữ đến khi có kết quả. |
 | AWARDED_PART | all; `awarded_value` above 0 and below `asked` | Yêu cầu {asked}, Agora chấp nhận {awarded} theo phán quyết. |
+| AWARDED | all; `awarded_value` above 0 and not below `asked` | Agora chấp nhận {awarded} theo phán quyết. |
 | LESS_THAN_ASKED, changed | not when `awarded_value` is above 0 and the refund gives at least that | as today |
 | DISPUTE_UNCONFIRMED | staff; `dispute_unconfirmed` | Đã giữ tiền nhưng chưa nhận được thông báo về khiếu nại. |
 | XU_COMING, changed | also in IN_DISPUTE; the range of numbers leaves 20 out | as today |
@@ -606,10 +612,10 @@ One gauge of `order`, `order.dispute_holds{state}` (exported as `marketplace_ord
 
 | Alert | Expression | `for` | Severity | Meaning and first step |
 |---|---|---|---|---|
-| `DisputeTooOld` | `max by (exported_job) (marketplace_order_dispute_holds{state="old"}) > 0` | 5m | warning | an open hold is older than 5 days: staff have not ruled, or a ruling was not applied. Queue "Đang khiếu nại"; when the dispute is closed there, look at `engagement.events.order.dlq` |
+| `DisputeTooOld` | `max by (exported_job) (marketplace_order_dispute_holds{state="old"}) > 0` | 5m | warning | an open hold is older than 5 days: staff have not ruled, or a ruling was not applied. Queue "Đang khiếu nại"; when the dispute is closed there, look at `engagement.events.order.dlq`. A ruling that waits: end the open claim or the earlier dispute of the order first, then send the record again with `dlq-redrive` |
 | `DisputeHoldUnconfirmed` | the same with `state="unconfirmed"` | 5m | warning | no dispute was announced for 24 h. First the lag of the group `order.dispute` and parked outbox rows of `engagement`; only then close the hold |
 
-`old` counts every open hold, also one whose ruling could not be calculated. A metric of `engagement` would fall silent exactly then, because the dispute is closed there.
+`old` counts every open hold, also one whose ruling could not be calculated or waits for another claim. A metric of `engagement` would fall silent exactly then, because the dispute is closed there.
 Both rules stand in `alerts.yml` and in `alerts.yaml`, with a promtool test and a row in `docs/runbooks/alerts.md`.
 
 ## Account deletion and erasure
@@ -649,7 +655,7 @@ One release: `payment` and `notification` first, then `order`, then `engagement`
 - M6 merges first. M7 then takes `main` in: its migration gets the next number, and `award_limit` and a whole award use `FullAward` with the actor DISPUTE. A part lowers the two amounts of `ClaimAward{Goods, Shipping, ShippingDue, Lines}` and sets `ShippingDue` and each `CountsAsUndone` to false. There is no flag for a part. The units of a held claim are not free for a new claim.
 - M6 decides when goods are closed, by one rule for every undo: every unit counts as undone or, when goods were paid, the undone goods reach them. M7 changes nothing in `undocalc` and adds no condition in `PlanUndo`. So a part that equals all goods paid closes them: `all_goods_undone` and `closes_goods` are true, and the sold count, the referral reward and `analytics` agree. The fee never follows from it.
 - A later claim without goods blocks a new return and no ruling. So a return that was rejected before it can still be disputed, and a ruling gives what is left. This is the default of the open question 7 of M6; when the owner decides otherwise, `AwardLimit` is the one place to change.
-- M6 lets a ruling wait in the DLQ while open claims hold all the goods, and staff send it again. With M7 the dispute waits instead: it is refused at the opening. Only a hold that a late announcement opened can still meet this case. The ruling then ends it as for "nothing left", and the record that is sent again changes nothing; staff settle it by hand.
+- M6 lets a ruling wait in the DLQ while open claims hold all the goods, and staff send it again. With M7 the dispute is refused at the opening already. Only a hold that a late announcement opened, and a ruling without a hold, can still meet this case. The ruling then waits as in M6 (owner, 2027-01-01): the hold stays open, the gauge counts it, the record is in the DLQ once, and sent again after the claim ended it gives what is left. So the scenario "Return lines: A ruling waits for a claim that holds all goods" of M6 stays true word for word.
 - M6 tells a ruling of value 0 as 121. M7 makes it impossible: such a claim has a limit of 0 and cannot be disputed. At the merge the case leaves the scenario "Return notices: A return that gives nothing is told once" of the requirement `money-notices` "A notice of a claim says what comes back", the table and the test. 121 stays for a decision of value 0 that asked for more.
 - With M6, 132 and 134 from `UndoDecided` with lines get its optional parameter `units` (22) and its phrase GOODS_BACK, as 107 and 109 have it. Without them the seller is never asked about the goods of a ruling. This changes the code table, words, golden files and one scenario in the same merge. 134 from `UndoProgressed` has no units: 109 has asked already.
 - A ruling stays one function. M6 gives it lines, M7 the award; both travel in `ClaimAward` to `decideRefund`.
@@ -665,11 +671,11 @@ One release: `payment` and `notification` first, then `order`, then `engagement`
 | `notification-contract` A notice about money has its own type, reader and code | `dispute-contract` | M6 `return-lines-contract` | the codes 130 to 137, the parameters 25 (a flag) and 26, and the scenario "Dispute notices: The codes have fixed names, numbers and readers" |
 | `undo-contract` A claim and its cash travel in two events | `dispute-contract` | M6 `return-lines-contract` | `dispute-contract` in the list of designs that hold the fields and numbers |
 | `undo-words` Both inboxes read a notice through one mapper | `dispute-contract` | M6 `return-lines-contract` | the codes 130 to 137 |
-| `order-dispute-refund` A ruling on a rejected return gives what is left | `dispute-holds-in-order` | M6 `returns-name-their-lines` | everything or the part that staff awarded, up to the limit, which also leaves room for the holds that were opened before; the hold is closed with the ruling, also when nothing is left or open claims hold all the goods; the scenario "Dispute refund: A confirmed dispute with nothing left tells no defeat". In "Return lines: A ruling waits for a claim that holds all goods" of M6 the event that is sent again changes nothing. What came after it is now the scenario "Dispute units: A dispute that could give only the fee is refused" |
+| `order-dispute-refund` A ruling on a rejected return gives what is left | `dispute-holds-in-order` | M6 `returns-name-their-lines` | everything or the part that staff awarded, up to the limit, which also leaves room for the holds that were opened before; the hold is closed with the ruling, also when nothing is left, and stays open while the ruling waits for open claims or earlier holds; the scenario "Dispute refund: A confirmed dispute with nothing left tells no defeat". In "A ruling with nothing left is dead-lettered for CS" the other returns are decided and no longer open. "Return lines: A ruling waits for a claim that holds all goods" of M6 is taken over word for word |
 | `return-refund-settlement` A return asks for at most what the order still allows | `dispute-holds-in-order` | M6 `returns-name-their-lines` | open holds reserve against a new claim, and not against the decision of an open one; a rejected claim without goods blocks a return while a dispute holds it; a ruling leaves room for earlier holds; the scenario "Dispute hold: A new return cannot take what is disputed" |
 | `goodwill-refunds` Order decides a goodwill refund like every other undo | `dispute-holds-in-order` | M6 `returns-name-their-lines` | an open hold reserves the goods and the fee that a ruling would give; a rejected claim of a cash order holds its goods only while the buyer can dispute it; the scenarios "The value of a rejected cash return can be given later", "A disputed return keeps its value" and "Only a dispute holds the fee" |
 | `undo-record` What an order gives back never passes what was paid | `dispute-holds-in-order`, added at the merge | M6 `returns-name-their-lines` | an open hold reserves what it stores against a new claim, a goodwill refund and the ruling on a claim that was disputed later |
-| `undo-record` The shipping fee follows the fault (new in M6) | `dispute-holds-in-order`, added at the merge | M6 `returns-name-their-lines` | a part makes no fee due; only a part above the goods of its claim holds some of the shipping, up to the amount that staff awarded |
+| `undo-record` The shipping fee follows the fault (new in M6) | `dispute-holds-in-order`, added at the merge | M6 `returns-name-their-lines` | a part makes no fee due; only a part above the goods of its claim holds some of the shipping, up to the amount that staff awarded: 400000 of 429000 gives 397000 of goods and 3000 of shipping. M6 makes `PlanUndo` pass `Award.Shipping`; `TestAPartIsAwarded` proves it again after M6 is taken in |
 | `undo-record` A unit is returned once (new in M6) | `dispute-holds-in-order`, added at the merge | M6 `returns-name-their-lines` | the units of a rejected claim are free "unless a dispute holds it" |
 | `undo-stages` The allowed actions are the rules of the writes | `dispute-holds-in-order` | M6 `returns-name-their-lines` | the rules of DISPUTE, CLOSE_CASH, CLOSE_DISPUTE_HOLD and of the cash in IN_DISPUTE; the states of a hold in the scenario |
 | `undo-stages` The parties and staff read one list per order | `dispute-holds-in-order` | M6 `returns-name-their-lines` | readers with `dispute.view`; the fields of a dispute and who gets each |
@@ -695,16 +701,16 @@ One release: `payment` and `notification` first, then `order`, then `engagement`
 9. **The plan keeps the value of every rejected claim reserved while it can be disputed.** For cash orders this is built. For orders paid online only an open hold reserves, as `order-dispute-refund` has it today: a seller who rejects may settle with a goodwill refund at once.
 10. **The metric of age is in `order`** and not in `engagement` (see "Alerts").
 11. **The release of a cancelled order ignores holds**, as the plan says; by the code it cannot have one.
-12. **Nothing left after a ruling** closes the hold before the record goes to the DLQ. Today it only goes to the DLQ, which would now freeze the money.
+12. **Nothing left after a ruling** closes the hold before the record goes to the DLQ. Today it only goes to the DLQ, which would now freeze the money. When open claims or earlier holds have what is left, the hold stays open on purpose: the owner decided that such a ruling waits and then gives what is left.
 13. **The limits of 7 days, 3 days, 24 hours and 5 days stay constants.** A setting only for a test would be a second truth.
 14. **`whole_award` travels in the event** and is not derived in `order`: a takeover or a late announcement can leave another limit on the hold than in the dispute.
 15. **No notice when the seller reports during a dispute.** The stage does not change, so there is no event. The card says it at once, and a rejected dispute tells it with 7 full days.
-16. **A ruling for the buyer that finds nothing tells nobody.** Since a hold reserves its award this needs a hold that staff closed before. The record in the DLQ tells staff, who settle it by hand.
+16. **A ruling for the buyer that finds nothing, or that waits, tells nobody.** Since a hold reserves its award this needs a hold that staff closed before. The record in the DLQ tells staff. They settle the first by hand and send the second again.
 17. **The admin app keeps its copy of the steps of a dispute** (OPEN, INVESTIGATING). It goes with the service cases (N-43). The copies about what can be disputed go now.
 
 ## Owner questions
 
-Settled by the owner on 2027-01-01: every default below stands.
+Q1 to Q8 were settled by the owner on 2027-01-01: every default below stands. **Q9 is OPEN and waits for the owner.** Row 6 of "When a return can be disputed" is built last, after his answer.
 
 | # | Question | Default in this design | Alternative |
 |---|---|---|---|
@@ -716,3 +722,4 @@ Settled by the owner on 2027-01-01: every default below stands.
 | Q6 | May a buyer dispute a rejected return that would bring him nothing, because vouchers paid the goods? | No: Agora could award nothing | Yes; staff then rule about the goods only |
 | Q7 | Staff award everything, and by the time the ruling is applied the buyer can get more, for example the shipping fee because the other goods came back too. Does he get it? | Yes, everything means everything | No, never more than the amount that staff saw |
 | Q8 | May a buyer delete his account while a seller owes him cash by ruling? | Yes; staff then settle the cash with the seller | No, not until he confirms the cash or staff close it |
+| Q9, OPEN | A return was rejected, and the buyer's own claim without goods holds all the goods. He cannot dispute the return meanwhile, and its 7 days can run out. What then? | Not decided. Answer A, extend: the days in which such a claim held all the goods do not count, and the order is not released before the longer time ends | Not decided. Answer B, accept the lapse: the 7 days run on, and after them he can only dispute the claim without goods, if it is rejected |

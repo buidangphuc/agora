@@ -68,6 +68,7 @@ What stays as it is:
 | the buyer confirms a cash that is owed by ruling | none, as for every cash today |
 | the seller reports the cash while a confirmed dispute is open | none: the stage stays IN_DISPUTE and `order` writes no event. 135 tells it with 7 days if staff reject the dispute |
 | a ruling for the buyer finds nothing left | none: `order` writes no event, and the record in its dead-letter topic tells staff |
+| a ruling for the buyer waits, because open claims or earlier disputes have what is left | none until staff send the record again; then 131 to 134 as for every ruling |
 | the `ReturnChanged` REFUND_DECIDED of a ruling | none: its stage is unset, `UndoDecided` tells it |
 
 ## Duplicates
