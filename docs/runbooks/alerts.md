@@ -151,10 +151,10 @@ The seller of a return said that units can be sold again, and `order` could not 
 4. When the return read OWED for 3 days or more, no nightly run compares its units after the mark clears, whether the sweep or a person cleared it: RETURNED does not change `orders.updated_at`. Read `updated_at` of the order (`order_undos.order_id` of the `undo_id`), then run `/server reconcile -from <day> -to <day>` for that day in Vietnam time in the container of `order`, and read the `returned_stock` items, see `docs/runbooks/reconciliation.md`.
 
 ## A ruling refused while an open claim holds all the goods
-`order` refused a `DisputeResolved` for the buyer for good: another claim of the order that is still open holds all the goods that were paid, so the rejected return stays rejected. No alert fires for it. The record is in `engagement.events.order.dlq`.
+`order` refused a `DisputeResolved` for the buyer for good: another claim of the order that is still open holds all the goods that were paid, so the rejected return stays rejected. No alert fires for it. The record is in `engagement.events.order.dlq` for 7 days.
 
 1. Read the reason in the header `dlq-error`: `rpk topic consume engagement.events.order.dlq -X brokers=redpanda:9092 -o start -f '%o %h{%k=%v; }\n'`, run where `rpk` reaches the broker (in compose, `exec redpanda`). Leave the value of the record unprinted: it holds account ids.
-2. Decide the open claim of that order, approve or reject. After a rejection the ruling gives the goods; after a refund it gives what is left, which can be the shipping fee alone.
+2. Bring the open claim of that order to its end: reject it, or approve it and decide its refund. An approved claim without a refund is still open. After a rejection the ruling gives the goods; after a refund it gives what is left, which can be the shipping fee alone.
 3. Count what would be sent: `KAFKA_BROKERS=<brokers> go run ./packages/go/cmd/dlq-redrive -dlq-topic engagement.events.order.dlq -dry-run`, then run it without `-dry-run`. It sends every record not yet sent from that topic back to `engagement.events`, so the other consumers of `engagement.events` (the search indexer and `analytics`) read them again. On a cluster it needs the right to produce to `engagement.events`, which only `engagement` has.
 4. Check that the return is decided. A record that is refused again is back in the dead-letter topic with its new reason.
 
