@@ -634,6 +634,7 @@ func TestTimeGivenBackEndsWithTheState(t *testing.T) {
 		t.Error("DISPUTE is offered for confirmed cash")
 	}
 	r.windowOver(o)
+	mustExec(t, r.pool, `UPDATE order_undos SET booking_state = 'booked' WHERE order_id = $1`, o.ID)
 	if n := r.released(o.ID, time.Now().Add(8*day)); n != 1 {
 		t.Errorf("releases = %d", n)
 	}

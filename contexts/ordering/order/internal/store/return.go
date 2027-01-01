@@ -469,12 +469,21 @@ func (r *PostgresReturnRepository) TransitionReturn(ctx context.Context, id stri
 	// an earlier read: of concurrent transitions of one return, one wins.
 	var ret OrderReturn
 	var o Order
-	if to == ReturnStatusApproved {
+	if to == ReturnStatusApproved || to == ReturnStatusRejected {
 		if o, err = lockReturnOrder(ctx, tx, id); err != nil {
 			return OrderReturn{}, err
 		}
-		if o.Status == OrderStatusCancelled {
+		if to == ReturnStatusApproved && o.Status == OrderStatusCancelled {
 			return OrderReturn{}, ErrOrderCancelled
+		}
+	}
+	if allowed && to == ReturnStatusRejected {
+		in, err := readUndoInput(ctx, tx, o)
+		if err != nil {
+			return OrderReturn{}, err
+		}
+		if err := extendDisputes(ctx, tx, in, id); err != nil {
+			return OrderReturn{}, err
 		}
 	}
 	err = pgx.ErrNoRows
@@ -499,8 +508,6 @@ func (r *PostgresReturnRepository) TransitionReturn(ctx context.Context, id stri
 		if change.Refund, err = plannedRefund(ctx, tx, o, ret); err != nil {
 			return OrderReturn{}, err
 		}
-	} else if err := scanOrder(tx.QueryRow(ctx, `SELECT `+orderColumns+` FROM orders WHERE id = $1`, ret.OrderID), &change.Order); err != nil {
-		return OrderReturn{}, fmt.Errorf("read order %q: %w", ret.OrderID, err)
 	}
 	if err := r.enqueueChanged(ctx, tx, change); err != nil {
 		return OrderReturn{}, err

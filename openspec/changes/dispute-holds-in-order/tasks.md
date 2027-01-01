@@ -25,10 +25,10 @@ Together they own `contexts/ordering/**`, `edge/gateway/**`, the line for `order
 
 ## 3. Base: opening, confirming, closing
 
-- [ ] 3.1 Red: the tests of T1, T2 and T4 in `store/dispute_hold_pg_test.go`, the race of hold and release included; the limits of `TestTwoDisputesShareWhatIsLeft`, whose rulings wait for 5 (integration)
-- [ ] 3.2 `OpenDisputeHold`, `ConfirmDispute`, `CloseDisputeHold` in place of the stubs, with their twins; `ReturnChange.DisputeID` and `At` and the event
-- [ ] 3.3 Red: `TestHeldCashDoesNotStarveTheSweep`, `TestTheSweepChecksTheHoldAgain`, `TestTheBuyerConfirmsDuringTheDispute`, `TestTimeGivenBackEndsWithTheState`, and two queries in `store/index_plan_pg_test.go` (integration). Then `noOpenReturnSQL`, `ListReportedCash`, `moveCash` with `writeCash` taken out of it
-- [ ] 3.4 Commit. The tests that are still red are only those that end with a ruling or a rejected dispute, and each is named in the commit message
+- [x] 3.1 Red: the tests of T1, T2 and T4 in `store/dispute_hold_pg_test.go`, the race of hold and release included; the limits of `TestTwoDisputesShareWhatIsLeft`, whose rulings wait for 5 (integration)
+- [x] 3.2 `OpenDisputeHold`, `ConfirmDispute`, `CloseDisputeHold` in place of the stubs, with their twins; `ReturnChange.DisputeID` and `At` and the event
+- [x] 3.3 Red: `TestHeldCashDoesNotStarveTheSweep`, `TestTheSweepChecksTheHoldAgain`, `TestTheBuyerConfirmsDuringTheDispute`, `TestTimeGivenBackEndsWithTheState`, and two queries in `store/index_plan_pg_test.go` (integration). Then `noOpenReturnSQL`, `ListReportedCash`, `moveCash` with `writeCash` taken out of it
+- [x] 3.4 Commit. The tests that are still red are only those that end with a ruling or a rejected dispute, and each is named in the commit message
 
 ## 4. Rulings: what a claim reserves
 
@@ -72,7 +72,7 @@ Together they own `contexts/ordering/**`, `edge/gateway/**`, the line for `order
 - [ ] 10.2 Red: `store/dispute_units_pg_test.go` (new) `TestHeldUnitsAreNotFree`, `TestTheUnitsOfAPartAreTakenAndNotUndone`, `TestTheLimitHoldsTheShippingOfARuling`, `TestADisputedClaimWithoutGoodsGivesGoodsOnly`, `TestADisputedClaimWithoutGoodsBlocksAReturn`, `TestADisputeThatCouldGiveOnlyTheFeeIsRefused`, `TestARulingWithAHoldWaitsForOpenClaims`; `TestARulingWaitsForAClaimThatHoldsAllGoods` of M6 stays as it is and green (integration)
 - [ ] 10.3 The table "After M6" of the design: `AwardLimit` and a whole award through `FullAward`, a part through the function beside it, `RefundDecision.Awarded`, held units in `Free`, the held claim in `ClaimedWithoutGoods`, a limit of 0 when open claims hold all goods; `ErrRulingWaits` in place of the refusal of M6; `undocalc` and `PlanUndo` do not change; `TestAPartIsAwarded` green again, its 400000 with 3000 of shipping; the twins
 - [ ] 10.4 `TestUnitsNeverPassTheLine` of M6 gets steps that hold and rule a part (property); the entries of "Dispute units" in `FEATURES.yaml`. Until this task is done M7 is not merged, if M6 is on `main`
-- [ ] 10.5 7 more days after the buyer's own claim (Q9). Red: three rows in `TestWhenAReturnCanBeDisputed` (before, in and after the time), and `store/dispute_units_pg_test.go` `TestAClaimThatHeldAllGoodsGivesSevenMoreDays` and `TestAClaimThatHeldAPartGivesNoTime` (integration). Then `extendDisputes`, `StageDeadline`, `ShownDeadline`, the release and the twins; the two entries in `FEATURES.yaml`
+- [x] 10.5 7 more days after the buyer's own claim (Q9). Red: three rows in `TestWhenAReturnCanBeDisputed` (before, in and after the time), and `store/dispute_units_pg_test.go` `TestAClaimThatHeldAllGoodsGivesSevenMoreDays` and `TestAClaimThatHeldAPartGivesNoTime` (integration). Then `extendDisputes`, `StageDeadline`, `ShownDeadline`, the release and the twins; the two entries in `FEATURES.yaml`
 
 ## 11. Proof
 

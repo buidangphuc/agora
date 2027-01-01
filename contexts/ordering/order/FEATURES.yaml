@@ -17006,6 +17006,38 @@ features:
         - "contexts/ordering/order/internal/events/dispute_test.go::TestARejectedClaimWithoutGoodsGetsWhatAReturnLeft"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: order.dispute-right-a-claim-that-held-all-goods-gives-seven-more-days
+    title: "Dispute right: A claim that held all goods gives seven more days"
+    persona: buyer
+    priority: P1
+    summary: "Dispute right: A claim that held all goods gives seven more days (change dispute-holds-in-order, capability dispute-holds)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Dispute right: A claim that held all goods gives seven more days"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/dispute_units_pg_test.go::TestAClaimThatHeldAllGoodsGivesSevenMoreDays"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-right-a-claim-that-held-a-part-gives-no-time
+    title: "Dispute right: A claim that held a part gives no time"
+    persona: buyer
+    priority: P1
+    summary: "Dispute right: A claim that held a part gives no time (change dispute-holds-in-order, capability dispute-holds)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Dispute right: A claim that held a part gives no time"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/dispute_units_pg_test.go::TestAClaimThatHeldAPartGivesNoTime"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: order.order-listing-sales-the-sold-count-falls-with-the-last-unit
     title: "Return lines: The sold count falls with the last unit"
     persona: buyer

@@ -273,14 +273,326 @@ type DisputeHoldRepository interface {
 	CloseDisputeHold(ctx context.Context, returnID, note string, now time.Time) error
 }
 
-func (r *PostgresReturnRepository) OpenDisputeHold(context.Context, HoldAsk, time.Time) (HoldAnswer, error) {
-	return HoldAnswer{}, nil
+type HoldWrite struct {
+	Hold           DisputeHold
+	Replaces, Drop string
 }
 
-func (r *PostgresReturnRepository) ConfirmDispute(context.Context, DisputeNews, time.Time) error {
+func (w HoldWrite) Apply(h Holds) Holds {
+	var out Holds
+	for _, d := range h {
+		if d.DisputeID != w.Drop && d.DisputeID != w.Replaces {
+			out = append(out, d)
+		}
+	}
+	out = append(out, w.Hold)
+	slices.SortStableFunc(out, func(a, b DisputeHold) int { return a.OpenedAt.Compare(b.OpenedAt) })
+	return out
+}
+
+func PlanHold(in UndoInput, ask HoldAsk, used *DisputeHold, now time.Time) (HoldWrite, HoldAnswer, error) {
+	ret := in.Claim(ask.ReturnID)
+	if ret == nil || ret.OrderID != ask.OrderID || ret.BuyerID != ask.BuyerID {
+		return HoldWrite{}, HoldAnswer{}, ErrReturnNotFound
+	}
+	if used != nil && (used.ClosedAt != nil || used.ReturnID != ask.ReturnID) {
+		return HoldWrite{}, HoldAnswer{}, ErrDisputeIDTaken
+	}
+	if err := MayDispute(in, *ret, now); err != nil {
+		return HoldWrite{}, HoldAnswer{}, err
+	}
+	award, err := AwardLimit(in, *ret)
+	if err != nil {
+		return HoldWrite{}, HoldAnswer{}, err
+	}
+	w := HoldWrite{Hold: DisputeHold{ReturnID: ret.ID, OrderID: ret.OrderID, OpenedAt: now}}
+	if open := ret.Holds.Open(); open != nil {
+		w = HoldWrite{Hold: *open, Replaces: open.DisputeID}
+	}
+	w.Hold.DisputeID, w.Hold.AskedAt = ask.DisputeID, now
+	w.Hold.AwardGoods, w.Hold.AwardShipping = award.Goods, award.Shipping
+	return w, HoldAnswer{SellerID: ret.SellerID, Award: award}, nil
+}
+
+func PlanConfirm(in UndoInput, n DisputeNews, now time.Time) (*HoldWrite, error) {
+	ret := in.Claim(n.ReturnID)
+	if ret == nil || ret.OrderID != n.OrderID {
+		return nil, ErrReturnNotFound
+	}
+	var same *DisputeHold
+	for i := range ret.Holds {
+		if ret.Holds[i].DisputeID == n.DisputeID {
+			same = &ret.Holds[i]
+		}
+	}
+	if same != nil && (same.Version >= n.Version ||
+		same.End == HoldRuledForBuyer || same.End == HoldRuledForSeller || same.End == HoldDisputeRejected || same.End == HoldCashConfirmed) {
+		return nil, nil
+	}
+	open := ret.Holds.Open()
+	if open != nil && open.ConfirmedAt != nil {
+		if open.DisputeID != n.DisputeID {
+			return nil, ErrDisputeOther
+		}
+		w := HoldWrite{Hold: *open, Replaces: open.DisputeID}
+		w.Hold.Version = n.Version
+		return &w, nil
+	}
+	if in.Order.Status == OrderStatusCancelled || !disputable(*ret) {
+		return nil, nil
+	}
+	var w HoldWrite
+	calculate := true
+	switch {
+	case same != nil && same.End == HoldClosedByStaff:
+		w = HoldWrite{Hold: *same, Replaces: same.DisputeID}
+		w.Hold.ClosedAt, w.Hold.End, w.Hold.Until = nil, "", nil
+		if open != nil {
+			w.Drop = open.DisputeID
+		}
+	case open != nil:
+		w = HoldWrite{Hold: *open, Replaces: open.DisputeID}
+		calculate = false
+	default:
+		w = HoldWrite{Hold: DisputeHold{ReturnID: ret.ID, OrderID: ret.OrderID, OpenedAt: n.At, AskedAt: n.At}}
+	}
+	w.Hold.DisputeID, w.Hold.ConfirmedAt, w.Hold.Version = n.DisputeID, &now, n.Version
+	if calculate {
+		claim := *ret
+		claim.Holds = w.Apply(ret.Holds)
+		award, err := AwardLimit(in, claim)
+		if err != nil && !errors.Is(err, ErrUndoImpossible) {
+			return nil, err
+		}
+		w.Hold.AwardGoods, w.Hold.AwardShipping = award.Goods, award.Shipping
+	}
+	return &w, nil
+}
+
+func disputable(ret OrderReturn) bool {
+	if u := ret.Undo; u != nil {
+		return u.MoneyState == orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES ||
+			u.MoneyState == orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID
+	}
+	return ret.Status == ReturnStatusRejected
+}
+
+func PlanHoldClose(in UndoInput, returnID string, now time.Time) (HoldWrite, error) {
+	ret := in.Claim(returnID)
+	if ret == nil {
+		return HoldWrite{}, ErrReturnNotFound
+	}
+	open := ret.Holds.Open()
+	if open == nil || !HoldClosable(*open, now) {
+		return HoldWrite{}, ErrHoldNotClosable
+	}
+	w := HoldWrite{Hold: *open, Replaces: open.DisputeID}
+	w.Hold.ClosedAt, w.Hold.End = &now, HoldClosedByStaff
+	var stage orderv1.UndoStage
+	var claim *OrderReturn
+	var start time.Time
+	switch {
+	case ret.Undo == nil && ret.Status == ReturnStatusRejected:
+		stage, claim, start = orderv1.UndoStage_UNDO_STAGE_RETURN_REJECTED, ret, ret.StatusChangedAt
+	case ret.Undo != nil && ret.Undo.MoneyState == orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID:
+		stage, start = orderv1.UndoStage_UNDO_STAGE_SELLER_SAYS_PAID, ret.Undo.MoneyStateAt
+	default:
+		return w, nil
+	}
+	end := open.OpenedAt
+	if stored := StageDeadline(stage, claim, ret.Undo, in.Order); stored != nil {
+		end = *laterOf(&end, stored)
+	}
+	held := now.Sub(*laterOf(&start, &open.OpenedAt))
+	until := end.Add(held)
+	w.Hold.Until = &until
+	return w, nil
+}
+
+func ExtendedDisputes(in UndoInput, ended string) ([]string, error) {
+	without := in
+	without.Claims = slices.Clone(in.Claims)
+	for i := range without.Claims {
+		if without.Claims[i].ID == ended {
+			without.Claims[i].Status = ReturnStatusRejected
+		}
+	}
+	limit := func(in UndoInput, ret OrderReturn) (int64, error) {
+		award, err := AwardLimit(in, ret)
+		if errors.Is(err, ErrUndoImpossible) {
+			return 0, nil
+		}
+		return award.Limit, err
+	}
+	var out []string
+	for _, ret := range in.Claims {
+		if ret.ID == ended || ret.Status != ReturnStatusRejected || ret.Undo != nil || ret.Holds.SettledSince(ret.StatusChangedAt) {
+			continue
+		}
+		with, err := limit(in, ret)
+		if err != nil {
+			return nil, err
+		}
+		if with > 0 {
+			continue
+		}
+		after, err := limit(without, ret)
+		if err != nil {
+			return nil, err
+		}
+		if after > 0 {
+			out = append(out, ret.ID)
+		}
+	}
+	return out, nil
+}
+
+func extendDisputes(ctx context.Context, tx pgx.Tx, in UndoInput, ended string) error {
+	ids, err := ExtendedDisputes(in, ended)
+	if err != nil || len(ids) == 0 {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE order_returns SET dispute_again_until = now() + make_interval(secs => $2), updated_at = now() WHERE id = ANY($1)`,
+		ids, ReturnClaimWindow.Seconds()); err != nil {
+		return fmt.Errorf("give time to dispute again: %w", err)
+	}
 	return nil
 }
 
-func (r *PostgresReturnRepository) CloseDisputeHold(context.Context, string, string, time.Time) error {
+func lockHoldInput(ctx context.Context, tx pgx.Tx, returnID string) (UndoInput, error) {
+	o, err := lockReturnOrder(ctx, tx, returnID)
+	if err != nil {
+		return UndoInput{}, err
+	}
+	if _, err := lockReturn(ctx, tx, returnID); err != nil {
+		return UndoInput{}, err
+	}
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM order_undos WHERE return_id = $1 FOR UPDATE`, returnID); err != nil {
+		return UndoInput{}, fmt.Errorf("lock the undo of return %q: %w", returnID, err)
+	}
+	return readUndoInput(ctx, tx, o)
+}
+
+func writeHold(ctx context.Context, tx pgx.Tx, w HoldWrite, note string) error {
+	if w.Drop != "" {
+		if _, err := tx.Exec(ctx, `DELETE FROM order_dispute_holds WHERE dispute_id = $1`, w.Drop); err != nil {
+			return fmt.Errorf("drop hold %q: %w", w.Drop, err)
+		}
+	}
+	h := w.Hold
+	query := `INSERT INTO order_dispute_holds (dispute_id, return_id, order_id, opened_at, asked_at, award_goods, award_shipping,
+		confirmed_at, closed_at, close_reason, close_note, dispute_until, dispute_version)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`
+	args := []any{
+		h.DisputeID, h.ReturnID, h.OrderID, h.OpenedAt, h.AskedAt, h.AwardGoods, h.AwardShipping,
+		h.ConfirmedAt, h.ClosedAt, string(h.End), note, h.Until, h.Version,
+	}
+	if w.Replaces != "" {
+		query = `UPDATE order_dispute_holds SET dispute_id = $1, return_id = $2, order_id = $3, opened_at = $4, asked_at = $5,
+			award_goods = $6, award_shipping = $7, confirmed_at = $8, closed_at = $9, close_reason = $10, close_note = $11,
+			dispute_until = $12, dispute_version = $13 WHERE dispute_id = $14`
+		args = append(args, w.Replaces)
+	}
+	if _, err := tx.Exec(ctx, query, args...); err != nil {
+		return fmt.Errorf("write hold %q: %w", h.DisputeID, err)
+	}
+	return nil
+}
+
+func (r *PostgresReturnRepository) OpenDisputeHold(ctx context.Context, ask HoldAsk, now time.Time) (HoldAnswer, error) {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return HoldAnswer{}, fmt.Errorf("begin tx: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	in, err := lockHoldInput(ctx, tx, ask.ReturnID)
+	if err != nil {
+		return HoldAnswer{}, err
+	}
+	used := &DisputeHold{}
+	err = tx.QueryRow(ctx, `SELECT return_id, closed_at FROM order_dispute_holds WHERE dispute_id = $1`, ask.DisputeID).Scan(&used.ReturnID, &used.ClosedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		used = nil
+	} else if err != nil {
+		return HoldAnswer{}, fmt.Errorf("read hold %q: %w", ask.DisputeID, err)
+	}
+	w, answer, err := PlanHold(in, ask, used, now)
+	if err != nil {
+		return HoldAnswer{}, err
+	}
+	if err := writeHold(ctx, tx, w, ""); err != nil {
+		return HoldAnswer{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return HoldAnswer{}, fmt.Errorf("commit tx: %w", err)
+	}
+	return answer, nil
+}
+
+func (r *PostgresReturnRepository) ConfirmDispute(ctx context.Context, n DisputeNews, now time.Time) error {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin tx: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	in, err := lockHoldInput(ctx, tx, n.ReturnID)
+	if err != nil {
+		return err
+	}
+	w, err := PlanConfirm(in, n, now)
+	if err != nil || w == nil {
+		return err
+	}
+	if err := writeHold(ctx, tx, *w, ""); err != nil {
+		return err
+	}
+	if err := r.tellOpened(ctx, tx, in, *w, now); err != nil {
+		return err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit tx: %w", err)
+	}
+	return nil
+}
+
+func (r *PostgresReturnRepository) tellOpened(ctx context.Context, tx pgx.Tx, in UndoInput, w HoldWrite, now time.Time) error {
+	ret := *in.Claim(w.Hold.ReturnID)
+	holds := w.Apply(ret.Holds)
+	if ret.Holds.Shown() || !holds.Shown() {
+		return nil
+	}
+	by := By{Role: orderv1.UndoActor_UNDO_ACTOR_BUYER, ID: in.Order.BuyerID}
+	if ret.Undo != nil {
+		after := *ret.Undo
+		after.setHolds(holds)
+		return stageWriter{r.outbox, r.progressedOutbox}.writeStageChange(ctx, tx, *ret.Undo, after, in.Order, by, now)
+	}
+	ret.setHolds(holds)
+	return r.enqueueChanged(ctx, tx, ReturnChange{Return: ret, Previous: ret.Status, Order: in.Order, By: by, DisputeID: w.Hold.DisputeID, At: now})
+}
+
+func (r *PostgresReturnRepository) CloseDisputeHold(ctx context.Context, returnID, note string, now time.Time) error {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin tx: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	in, err := lockHoldInput(ctx, tx, returnID)
+	if err != nil {
+		return err
+	}
+	w, err := PlanHoldClose(in, returnID, now)
+	if err != nil {
+		return err
+	}
+	if err := writeHold(ctx, tx, w, note); err != nil {
+		return err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit tx: %w", err)
+	}
 	return nil
 }

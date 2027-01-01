@@ -20,6 +20,7 @@ type InMemoryReturnRepository struct {
 	autoRefundAfter  time.Duration
 	orderSource      store.OrderRepository
 	goodwill         map[string]store.Undo
+	holds            map[string]store.Holds
 }
 
 func NewInMemoryReturnRepository(opts ...store.ReturnRepoOption) *InMemoryReturnRepository {
@@ -139,6 +140,19 @@ func (r *InMemoryReturnRepository) input(ctx context.Context, orderID string) (s
 	for _, u := range r.goodwill {
 		add(u)
 	}
+	for i := range in.Claims {
+		h := r.holds[in.Claims[i].ID]
+		in.Claims[i].Holds, in.Claims[i].Disputed = h, h.Shown()
+		if in.Claims[i].Undo != nil {
+			u := *in.Claims[i].Undo
+			u.Holds, u.Disputed = h, h.Shown()
+			in.Claims[i].Undo = &u
+		}
+	}
+	for i := range in.Undos {
+		h := r.holds[in.Undos[i].ReturnID]
+		in.Undos[i].Holds, in.Undos[i].Disputed = h, h.Shown()
+	}
 	return in, nil
 }
 
@@ -214,6 +228,11 @@ func (r *InMemoryReturnRepository) TransitionReturn(ctx context.Context, id stri
 	}
 	if to == store.ReturnStatusRejected {
 		ret.RejectReason = store.ResolveRejectReason(opts...)
+	}
+	if to == store.ReturnStatusRejected && r.orderSource != nil {
+		if err := r.extendDisputes(ctx, ret.OrderID, id); err != nil {
+			return store.OrderReturn{}, err
+		}
 	}
 	return r.move(ret, to), nil
 }
@@ -309,14 +328,16 @@ func (r *InMemoryReturnRepository) CloseCash(_ context.Context, id, _ string, _ 
 }
 
 func (r *InMemoryReturnRepository) FinishReportedCash(_ context.Context, id string) (store.OrderReturn, error) {
-	return r.moveCash(id, orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE,
+	return r.moveCashAs(id, true, orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE,
 		orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID)
 }
 
-func (r *InMemoryReturnRepository) ListReportedCash(_ context.Context, before time.Time, limit int) ([]string, error) {
+func (r *InMemoryReturnRepository) ListReportedCash(_ context.Context, now time.Time, limit int) ([]string, error) {
+	before := now.Add(-store.CashAnswerWindow)
 	res := r.filter(func(ret store.OrderReturn) bool {
 		return ret.Undo != nil && ret.Undo.MoneyState == orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID &&
-			!ret.Undo.MoneyStateAt.After(before)
+			!ret.Undo.MoneyStateAt.After(before) &&
+			store.CashHeld(ret.Holds, orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE, true, now) == nil
 	})
 	sort.Slice(res, func(i, j int) bool { return res[i].ID < res[j].ID })
 	ids := make([]string, 0, len(res))
@@ -327,6 +348,10 @@ func (r *InMemoryReturnRepository) ListReportedCash(_ context.Context, before ti
 }
 
 func (r *InMemoryReturnRepository) moveCash(id string, to orderv1.UndoMoneyState, from ...orderv1.UndoMoneyState) (store.OrderReturn, error) {
+	return r.moveCashAs(id, false, to, from...)
+}
+
+func (r *InMemoryReturnRepository) moveCashAs(id string, sweep bool, to orderv1.UndoMoneyState, from ...orderv1.UndoMoneyState) (store.OrderReturn, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	ret, ok := r.returns[id]
@@ -340,6 +365,14 @@ func (r *InMemoryReturnRepository) moveCash(id string, to orderv1.UndoMoneyState
 		return store.OrderReturn{}, store.ErrReturnStatusConflict
 	}
 	u, now := *ret.Undo, time.Now()
+	if err := store.CashHeld(r.holds[id], to, sweep, now); err != nil {
+		return store.OrderReturn{}, err
+	}
+	if len(r.holds[id]) > 0 {
+		r.holds[id] = store.CashEndedHolds(r.holds[id], to, now)
+	}
+	ret.Holds, ret.Disputed = r.holds[id], r.holds[id].Shown()
+	u.Holds, u.Disputed = ret.Holds, ret.Disputed
 	u.MoneyState, u.MoneyStateAt = to, now
 	if to == orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID {
 		u.CashReportedAt = &now
