@@ -9,23 +9,65 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { violations } from "@fe-platform/ui/testing/axe";
 
+import { type QuoteResult, quoteUndoAction } from "@/features/undos/actions";
+
 import { GoodwillRefundForm } from "./GoodwillRefundForm";
 import { createGoodwillRefundAction } from "./goodwillActions";
 
 vi.mock("./goodwillActions", () => ({ createGoodwillRefundAction: vi.fn() }));
+vi.mock("@/features/undos/actions", () => ({ quoteUndoAction: vi.fn() }));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => toast,
 }));
 
-beforeEach(() => vi.clearAllMocks());
-afterEach(cleanup);
+const quoted = (money: number, xu = 0): QuoteResult => ({
+  status: "ok",
+  quote: {
+    asked: money + xu,
+    money,
+    xu,
+    goodsLeft: 300000,
+    shippingLeft: 32000,
+    cash: false,
+  },
+});
 
-const press = (name: string) =>
-  act(async () => {
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.useFakeTimers();
+  vi.mocked(quoteUndoAction).mockImplementation(async (ask) =>
+    "goods" in ask
+      ? quoted(ask.goods + ask.shipping)
+      : { status: "unavailable" },
+  );
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+const settle = () => act(() => vi.advanceTimersByTimeAsync(400));
+
+const confirmButton = () =>
+  screen.queryByRole("button", { name: "Xác nhận hoàn tiền", hidden: true });
+
+const reviewButton = () => {
+  const all = screen.getAllByRole("button", {
+    name: "Hoàn tiền",
+    hidden: true,
+  });
+  return all[all.length - 1] as HTMLElement;
+};
+
+const press = async (name: string) => {
+  await settle();
+  await act(async () => {
     const all = screen.getAllByRole("button", { name, hidden: true });
     fireEvent.click(all[all.length - 1] as HTMLElement);
   });
+  await settle();
+};
 
 const type = (label: RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
@@ -59,8 +101,13 @@ describe("GoodwillRefundForm", () => {
     fill("100000", "32000", "Hàng lỗi");
     choose("Người bán");
     await press("Hoàn tiền");
-    expect(screen.getByRole("dialog")).toHaveTextContent("₫100.000");
-    expect(screen.getByRole("dialog")).toHaveTextContent("₫32.000");
+    expect(screen.getByRole("dialog")).toHaveTextContent("100.000đ tiền hàng");
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      "32.000đ phí vận chuyển",
+    );
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      "Người mua nhận lại 132.000đ.",
+    );
     await press("Xác nhận hoàn tiền");
     expect(screen.getByRole("dialog")).toHaveTextContent(
       "Chưa nhận được kết quả.",
@@ -172,9 +219,100 @@ describe("GoodwillRefundForm", () => {
     expect(createGoodwillRefundAction).not.toHaveBeenCalled();
   });
 
+  it("names what is left and what comes back while typing", async () => {
+    vi.mocked(quoteUndoAction).mockImplementation(async () => quoted(900, 100));
+    render(<GoodwillRefundForm orderId="o1" />);
+    await press("Hoàn tiền");
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveTextContent(
+      "Còn hoàn được: 300.000đ tiền hàng, 32.000đ phí vận chuyển.",
+    );
+    expect(dialog).not.toHaveTextContent("Người mua nhận lại");
+    expect(quoteUndoAction).toHaveBeenLastCalledWith({
+      orderId: "o1",
+      goods: 0,
+      shipping: 0,
+    });
+    type(/Tiền hàng/, "1000");
+    expect(reviewButton()).toBeDisabled();
+    await settle();
+    expect(dialog).toHaveTextContent("Người mua nhận lại 900đ và 100 xu.");
+    expect(reviewButton()).toBeEnabled();
+  });
+
+  it("asks at most once in 400 ms and drops a late answer", async () => {
+    let late: (v: QuoteResult) => void = () => {};
+    vi.mocked(quoteUndoAction)
+      .mockResolvedValueOnce(quoted(0))
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          late = resolve;
+        }),
+      )
+      .mockResolvedValue(quoted(5000));
+    render(<GoodwillRefundForm orderId="o1" />);
+    await press("Hoàn tiền");
+    type(/Tiền hàng/, "9");
+    await settle();
+    type(/Tiền hàng/, "50");
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    type(/Tiền hàng/, "5000");
+    await settle();
+    expect(quoteUndoAction).toHaveBeenCalledTimes(3);
+    await act(async () => late(quoted(9)));
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      "Người mua nhận lại 5.000đ.",
+    );
+  });
+
+  it("a failed quote is not guessed", async () => {
+    vi.mocked(quoteUndoAction).mockResolvedValue({ status: "unavailable" });
+    render(<GoodwillRefundForm orderId="o1" />);
+    await press("Hoàn tiền");
+    fill("1000", "0", "Hàng lỗi");
+    choose("Người bán");
+    await settle();
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveTextContent("Chưa tính được số tiền hoàn.");
+    expect(dialog).not.toHaveTextContent("Người mua nhận lại");
+    expect(reviewButton()).toBeDisabled();
+
+    vi.mocked(quoteUndoAction).mockResolvedValue({
+      status: "refused",
+      error: "Đơn chưa gửi và sẽ không còn gì. Hãy hủy đơn.",
+    });
+    await press("Thử lại");
+    expect(dialog).toHaveTextContent("Hãy hủy đơn.");
+    expect(reviewButton()).toBeDisabled();
+    expect(confirmButton()).toBeNull();
+    expect(createGoodwillRefundAction).not.toHaveBeenCalled();
+  });
+
+  it("asks again when the call is refused", async () => {
+    vi.mocked(createGoodwillRefundAction).mockResolvedValue({
+      ok: false,
+      stale: true,
+      error: "Chỉ còn hoàn được 500đ tiền hàng.",
+    });
+    render(<GoodwillRefundForm orderId="o1" />);
+    await press("Hoàn tiền");
+    fill("1000", "0", "Hàng lỗi");
+    choose("Người bán");
+    await press("Hoàn tiền");
+    vi.mocked(quoteUndoAction).mockClear();
+    await press("Xác nhận hoàn tiền");
+    expect(createGoodwillRefundAction).toHaveBeenCalledTimes(1);
+    expect(quoteUndoAction).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      "Chỉ còn hoàn được 500đ tiền hàng.",
+    );
+    expect(screen.getByLabelText(/Tiền hàng/)).toHaveValue("1000");
+  });
+
   it("has no axe violations when open", async () => {
     const { baseElement } = render(<GoodwillRefundForm orderId="o1" />);
     await press("Hoàn tiền");
+    vi.useRealTimers();
     expect(await violations(baseElement as HTMLElement)).toEqual([]);
   });
 });

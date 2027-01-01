@@ -53,7 +53,7 @@ describe("PaymentView", () => {
           },
         }}
         linkBuyer={false}
-        canRefund={false}
+        refund="none"
       />,
     );
     expect(screen.getByText("Agora bù khoản hoàn")).toBeInTheDocument();
@@ -61,6 +61,19 @@ describe("PaymentView", () => {
       expect(screen.getByText(formatPrice(amount))).toBeInTheDocument();
     }
     expect(await violations(container)).toEqual([]);
+  });
+
+  it("writes xu as xu", () => {
+    render(
+      <PaymentView
+        payment={payment}
+        settlement={null}
+        linkBuyer={false}
+        refund="none"
+      />,
+    );
+    expect(screen.getByText("37.000 xu")).toBeInTheDocument();
+    expect(screen.getByText("1.724 xu")).toBeInTheDocument();
   });
 
   it("calls a booked refund booked", () => {
@@ -82,7 +95,7 @@ describe("PaymentView", () => {
         }}
         settlement={null}
         linkBuyer={false}
-        canRefund={false}
+        refund="none"
       />,
     );
     for (const text of [

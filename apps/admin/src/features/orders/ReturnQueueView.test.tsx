@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   render,
   screen,
@@ -6,41 +7,66 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { OrderUndo } from "@fe-platform/contract/platform/order/v1/order_pb";
 import {
   ReturnKind,
-  ReturnStatus,
-  UndoMoneyState,
+  UndoAction,
+  UndoChannel,
+  UndoKind,
+  UndoStage,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { type ViewUndo, mapUndo } from "@fe-platform/contract/views/undos";
 import { violations } from "@fe-platform/ui/testing/axe";
 
+import { quoteUndoAction } from "@/features/undos/actions";
 import type { StaffReturnRow } from "@/lib/gateway/orders";
 
 import { ReturnQueueView } from "./ReturnQueueView";
-import { closeCashClaimAction } from "./actions";
+import { closeCashClaimAction, decideReturnAction } from "./actions";
 import { parseReturnFilters } from "./domain/orderFilters";
 
 vi.mock("./actions", () => ({
   decideReturnAction: vi.fn(),
   closeCashClaimAction: vi.fn(),
 }));
+vi.mock("@/features/undos/actions", () => ({
+  quoteUndoAction: vi.fn(),
+  retryUndoBookingAction: vi.fn(),
+}));
+vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
+  useToast: () => ({ success: vi.fn(), error: vi.fn() }),
+}));
 
+beforeEach(() => vi.clearAllMocks());
 afterEach(cleanup);
 
-const row = (orderId: string, paidOnline: boolean): StaffReturnRow => ({
+const row = (
+  orderId: string,
+  undo: Partial<ViewUndo> = {},
+  over: Partial<StaffReturnRow> = {},
+): StaffReturnRow => ({
   id: `r-${orderId}`,
   orderId,
   buyerId: "b-1",
   sellerId: "s-1",
   reason: "Hàng lỗi",
   kind: ReturnKind.GOODS,
-  refundAmount: 10000,
-  status: ReturnStatus.APPROVED,
   createdAt: "2026-12-25T00:00:00.000Z",
-  paidOnline,
-  cashPart: 0,
-  moneyState: UndoMoneyState.UNSPECIFIED,
+  paidOnline: true,
+  undo: {
+    ...mapUndo(new OrderUndo()),
+    key: `r-${orderId}`,
+    returnId: `r-${orderId}`,
+    orderId,
+    kind: UndoKind.RETURN,
+    stage: UndoStage.REFUND_SCHEDULED,
+    money: 10000,
+    actions: [UndoAction.REJECT, UndoAction.REFUND_NOW],
+    ...undo,
+  },
+  ...over,
 });
 
 const buttons = (orderId: string) =>
@@ -48,38 +74,68 @@ const buttons = (orderId: string) =>
     .queryAllByRole("button")
     .map((b) => b.textContent);
 
-const queue = (rows: StaffReturnRow[], status = "approved") => (
+const queue = (rows: StaffReturnRow[], canDecide = true) => (
   <ReturnQueueView
     rows={rows}
     nextCursor=""
-    filters={parseReturnFilters({ status })}
-    canDecide
+    filters={parseReturnFilters({ status: "approved" })}
+    canDecide={canDecide}
+    canRetry={false}
     linkOrder={false}
   />
 );
 
 const CLOSE = "Đóng khoản tiền mặt";
 
-const decided = (moneyState: UndoMoneyState): StaffReturnRow => ({
-  ...row("cash", false),
-  status: ReturnStatus.REFUND_DECIDED,
-  cashPart: 30000,
-  moneyState,
-});
+const owed = (stage: UndoStage, actions: UndoAction[]) =>
+  row(
+    "cash",
+    { stage, actions, channel: UndoChannel.SELLER_CASH, money: 30000 },
+    { paidOnline: false },
+  );
+
+const quote = {
+  asked: 10000,
+  money: 10000,
+  xu: 2000,
+  goodsLeft: 10000,
+  shippingLeft: 0,
+  cash: false,
+};
 
 describe("ReturnQueueView", () => {
+  it("draws what the row allows", async () => {
+    const stages = Object.values(UndoStage).filter(
+      (v): v is UndoStage => typeof v === "number",
+    );
+    const rows = stages.map((stage) =>
+      row(`stage${stage}-`, { stage, actions: [UndoAction.APPROVE] }),
+    );
+    const { rerender, container } = render(queue(rows));
+    for (const stage of stages) {
+      const found = screen.getByRole("row", {
+        name: new RegExp(`stage${stage}-`),
+      });
+      expect(within(found).getByTestId("undo-badge")).not.toBeEmptyDOMElement();
+      expect(
+        within(found).getByTestId("undo-sentence"),
+      ).not.toBeEmptyDOMElement();
+      expect(buttons(`stage${stage}-`)).toEqual(["Duyệt"]);
+    }
+    expect(await violations(container)).toEqual([]);
+    rerender(queue(rows, false));
+    expect(screen.queryAllByRole("button", { name: "Duyệt" })).toEqual([]);
+  });
+
   it("names a goodwill refund and offers only its cash steps", async () => {
     const { container } = render(
-      queue(
-        [
-          {
-            ...decided(UndoMoneyState.SELLER_OWES),
-            kind: ReturnKind.REFUND_ONLY,
-            reason: "",
-          },
-        ],
-        "refund_decided",
-      ),
+      queue([
+        {
+          ...owed(UndoStage.SELLER_OWES_CASH, [UndoAction.CLOSE_CASH]),
+          kind: ReturnKind.REFUND_ONLY,
+          reason: "",
+        },
+      ]),
     );
     expect(screen.getByRole("row", { name: /cash/ })).toHaveTextContent(
       "Hoàn tiền thiện chí",
@@ -89,22 +145,32 @@ describe("ReturnQueueView", () => {
   });
 
   it("offers the ending that fits the payment", () => {
-    render(queue([row("online", true), row("cash", false)]));
+    render(queue([row("online"), row("cash", {}, { paidOnline: false })]));
     expect(buttons("online")).toEqual(["Từ chối", "Hoàn tiền"]);
     expect(buttons("cash")).toEqual(["Từ chối", "Hoàn tiền"]);
     expect(screen.queryByRole("link", { name: "online" })).toBeNull();
   });
 
   it.each([
-    [UndoMoneyState.SELLER_OWES, "Người bán chưa trả", [CLOSE]],
-    [UndoMoneyState.SELLER_SAYS_PAID, "Người bán báo đã trả", []],
-    [UndoMoneyState.SELLER_OWES_RULED, "Phải trả theo phán quyết", [CLOSE]],
-    [UndoMoneyState.CASH_DONE, "Đã xong", []],
-    [UndoMoneyState.CASH_CLOSED, "Agora đã đóng", []],
+    [
+      UndoStage.SELLER_OWES_CASH,
+      "Người bán chưa trả 30.000đ tiền mặt.",
+      [UndoAction.CLOSE_CASH],
+      [CLOSE],
+    ],
+    [UndoStage.SELLER_SAYS_PAID, "Người bán báo đã trả 30.000đ", [], []],
+    [
+      UndoStage.SELLER_OWES_RULED,
+      "Người bán phải trả 30.000đ theo phán quyết.",
+      [UndoAction.CLOSE_CASH],
+      [CLOSE],
+    ],
+    [UndoStage.UNDO_DONE, "Khoản hoàn này đã xong.", [], []],
+    [UndoStage.CASH_CLOSED, "Đã đóng khoản tiền mặt 30.000đ.", [], []],
   ])(
     "offers to close the cash only while it is owed: %s",
-    async (state, text, expected) => {
-      const { container } = render(queue([decided(state)], "decided"));
+    async (stage, text, actions, expected) => {
+      const { container } = render(queue([owed(stage, actions)]));
       expect(screen.getByRole("row", { name: /cash/ })).toHaveTextContent(text);
       expect(buttons("cash")).toEqual(expected);
       expect(await violations(container)).toEqual([]);
@@ -116,7 +182,7 @@ describe("ReturnQueueView", () => {
       ok: false,
       error: "refused",
     });
-    render(queue([decided(UndoMoneyState.SELLER_OWES)], "decided"));
+    render(queue([owed(UndoStage.SELLER_OWES_CASH, [UndoAction.CLOSE_CASH])]));
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: CLOSE }));
     const dialog = screen.getByRole("dialog");
@@ -133,5 +199,40 @@ describe("ReturnQueueView", () => {
       ),
     );
     await waitFor(() => expect(dialog).toHaveTextContent("refused"));
+  });
+
+  it("confirms a refund with the amounts of the quote", async () => {
+    vi.mocked(quoteUndoAction)
+      .mockResolvedValueOnce({ status: "unavailable" })
+      .mockResolvedValue({ status: "ok", quote });
+    vi.mocked(decideReturnAction).mockResolvedValue({
+      ok: true,
+      data: { message: "ok" },
+    });
+    const user = userEvent.setup();
+    render(queue([row("online")]));
+    await user.click(screen.getByRole("button", { name: "Hoàn tiền" }));
+    const dialog = screen.getByRole("dialog");
+    const confirm = within(dialog).getByRole("button", {
+      name: "Xác nhận hoàn tiền",
+    });
+    await waitFor(() =>
+      expect(dialog).toHaveTextContent("Chưa tính được số tiền hoàn."),
+    );
+    expect(confirm).toBeDisabled();
+    expect(dialog).not.toHaveTextContent("đ cho người mua");
+    await user.click(within(dialog).getByRole("button", { name: "Thử lại" }));
+    await waitFor(() =>
+      expect(dialog).toHaveTextContent(
+        "Hoàn 10.000đ và 2.000 xu cho người mua.",
+      ),
+    );
+    expect(quoteUndoAction).toHaveBeenLastCalledWith({
+      orderId: "online",
+      returnId: "r-online",
+    });
+    expect(await violations(document.body)).toEqual([]);
+    await act(() => user.click(confirm));
+    expect(decideReturnAction).toHaveBeenCalledWith("r-online", "refund");
   });
 });

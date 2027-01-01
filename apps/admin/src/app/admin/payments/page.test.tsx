@@ -4,6 +4,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
 } from "@testing-library/react";
 import { redirect } from "next/navigation";
 import type { ReactElement } from "react";
@@ -16,10 +17,15 @@ import {
   getSettlement,
 } from "@/lib/gateway/payments";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
+import { quoteUndo } from "@/lib/gateway/undos";
 
 import PaymentsPage, { metadata } from "./page";
 
-vi.mock("next/navigation", () => ({ redirect: vi.fn(), notFound: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  redirect: vi.fn(),
+  notFound: vi.fn(),
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
 vi.mock("@/lib/gateway/session", () => ({
   getPrincipal: vi.fn(),
   getToken: vi.fn(),
@@ -27,6 +33,20 @@ vi.mock("@/lib/gateway/session", () => ({
 vi.mock("@/lib/gateway/payments", () => ({
   getPayment: vi.fn(),
   getSettlement: vi.fn(),
+}));
+vi.mock("@/lib/gateway/undos", () => ({ quoteUndo: vi.fn() }));
+vi.mock("@/features/undos/actions", () => ({
+  quoteUndoAction: vi.fn(async () => ({
+    status: "ok",
+    quote: {
+      asked: 1000,
+      money: 1000,
+      xu: 0,
+      goodsLeft: 420000,
+      shippingLeft: 0,
+      cash: false,
+    },
+  })),
 }));
 vi.mock("@/features/finance/goodwillActions", () => ({
   createGoodwillRefundAction: vi.fn(),
@@ -87,14 +107,30 @@ beforeEach(() => {
   vi.mocked(getToken).mockReturnValue("tok");
   vi.mocked(getPayment).mockResolvedValue({ status: "ok", payment });
   vi.mocked(getSettlement).mockResolvedValue({ status: "ok", settlement });
+  vi.mocked(quoteUndo).mockResolvedValue({
+    status: "ok",
+    quote: {
+      asked: 0,
+      money: 0,
+      xu: 0,
+      goodsLeft: 420000,
+      shippingLeft: 0,
+      cash: false,
+    },
+  });
 });
 afterEach(cleanup);
 
-const press = (name: string) =>
-  act(async () => {
+const press = async (name: string) => {
+  await waitFor(() => {
+    const all = screen.getAllByRole("button", { name, hidden: true });
+    expect(all[all.length - 1]).toBeEnabled();
+  });
+  await act(async () => {
     const all = screen.getAllByRole("button", { name, hidden: true });
     fireEvent.click(all[all.length - 1] as HTMLElement);
   });
+};
 
 describe("PaymentsPage", () => {
   it("refunds the order of the payment", async () => {
@@ -199,17 +235,45 @@ describe("PaymentsPage", () => {
     expect(screen.getByText("₫380.000")).toBeInTheDocument();
   });
 
-  it("offers a refund only with payment.refund on money left", async () => {
+  it("offers a refund only with payment.refund as the quote answers", async () => {
+    const button = () => screen.queryByRole("button", { name: "Hoàn tiền" });
     member("payment.view", "payment.refund");
     await open({ order: "o-1" });
-    expect(screen.getByRole("button", { name: "Hoàn tiền" })).toBeVisible();
-    for (const change of [{ remainder: 0 }, { refundable: false }]) {
-      vi.mocked(getPayment).mockResolvedValue({
-        status: "ok",
-        payment: { ...payment, ...change },
-      });
-      await open({ order: "o-1" });
-      expect(screen.queryByRole("button", { name: "Hoàn tiền" })).toBeNull();
-    }
+    expect(quoteUndo).toHaveBeenLastCalledWith({
+      orderId: "o-1",
+      goods: 0,
+      shipping: 0,
+    });
+    expect(button()).toBeVisible();
+
+    member("payment.view", "payment.refund", "order.view");
+    await open({ order: "o-1" });
+    expect(button()).toBeNull();
+    expect(screen.getByRole("link", { name: "Hoàn tiền" })).toHaveAttribute(
+      "href",
+      "/admin/orders/o-1",
+    );
+
+    vi.mocked(quoteUndo).mockResolvedValue({
+      status: "refused",
+      reason: "ORDER_NOT_REFUNDABLE",
+      goodsLeft: 0,
+      shippingLeft: 0,
+    });
+    await open({ order: "o-1" });
+    expect(button()).toBeNull();
+    expect(screen.queryByRole("link", { name: "Hoàn tiền" })).toBeNull();
+
+    vi.mocked(quoteUndo).mockResolvedValue({ status: "unavailable" });
+    await open({ order: "o-1" });
+    expect(button()).toBeNull();
+    expect(
+      screen.getByText("Chưa tính được số tiền hoàn."),
+    ).toBeInTheDocument();
+
+    vi.mocked(quoteUndo).mockClear();
+    member("payment.view");
+    await open({ order: "o-1" });
+    expect(quoteUndo).not.toHaveBeenCalled();
   });
 });
