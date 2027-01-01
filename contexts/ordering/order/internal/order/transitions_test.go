@@ -146,8 +146,10 @@ func TestUpdateOrderStatus_BuyerCannotComplete(t *testing.T) {
 
 func TestUpdateOrderStatusOnlyHandsOver(t *testing.T) {
 	ctx := context.Background()
-	actors := []order.Actor{order.ActorNone, order.ActorBuyer, order.ActorSeller, order.ActorSystem, order.ActorDispute,
-		order.ActorEnforcement, order.ActorDelivery, order.ActorStaff}
+	actors := []order.Actor{
+		order.ActorNone, order.ActorBuyer, order.ActorSeller, order.ActorSystem, order.ActorDispute,
+		order.ActorEnforcement, order.ActorDelivery, order.ActorStaff,
+	}
 	for _, actor := range actors {
 		for _, from := range allStatuses {
 			for _, to := range allStatuses {
