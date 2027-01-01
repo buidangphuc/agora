@@ -1,4 +1,7 @@
 [
+  {"domain": "engagement", "reason": "AWARD_INVALID", "code": "InvalidArgument", "audience": ["admin"]},
+  {"domain": "engagement", "reason": "DISPUTE_NOT_ALLOWED", "code": "FailedPrecondition", "audience": ["buyer"]},
+  {"domain": "engagement", "reason": "DISPUTE_OPEN", "code": "AlreadyExists", "audience": ["buyer"]},
   {"domain": "engagement", "reason": "REVIEW_TEXT_REFUSED", "code": "InvalidArgument", "audience": ["buyer", "seller"]},
   {"domain": "identity", "reason": "ACCOUNT_LOCKED", "code": "PermissionDenied", "audience": ["admin", "buyer", "seller"]},
   {"domain": "identity", "reason": "CURRENT_PASSWORD_WRONG", "code": "PermissionDenied", "audience": ["admin", "buyer"]},

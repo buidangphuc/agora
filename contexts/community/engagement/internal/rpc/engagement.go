@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"strconv"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -114,6 +115,7 @@ func errorRules() []grpcx.Rule {
 		{Target: engagement.ErrInvalidDisputeStatus, Code: codes.InvalidArgument},
 		{Target: engagement.ErrRulingRequired, Code: codes.InvalidArgument},
 		{Target: engagement.ErrRulingNotAllowed, Code: codes.InvalidArgument},
+		awardRefusal(nil),
 		{Target: engagement.ErrInvalidRating, Code: codes.InvalidArgument},
 		{Target: engagement.ErrEmptyListing, Code: codes.InvalidArgument},
 		{Target: engagement.ErrEmptyReviewID, Code: codes.InvalidArgument},
@@ -147,7 +149,25 @@ func errorRules() []grpcx.Rule {
 }
 
 func (h *Handler) fail(ctx context.Context, err error) error {
+	var award *engagement.AwardError
+	if errors.As(err, &award) {
+		table, terr := grpcx.NewErrorTable(awardRefusal(award))
+		if terr == nil {
+			return grpcx.Status(ctx, h.logger, err, table)
+		}
+	}
 	return grpcx.Status(ctx, h.logger, err, h.errs)
+}
+
+func awardRefusal(award *engagement.AwardError) grpcx.Rule {
+	rule := grpcx.Rule{Target: engagement.ErrAwardInvalid, Code: codes.InvalidArgument, Reason: "AWARD_INVALID", Domain: "engagement"}
+	if award != nil {
+		rule.Metadata = map[string]string{
+			"award_limit": strconv.FormatInt(award.Limit, 10),
+			"award_fixed": strconv.FormatBool(award.Fixed),
+		}
+	}
+	return rule
 }
 
 func requireScopes(ctx context.Context, scopes ...string) error {

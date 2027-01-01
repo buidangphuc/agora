@@ -64,8 +64,12 @@ func (h *Handler) GetDispute(
 		return nil, status.Error(codes.NotFound, "dispute not found")
 	}
 
+	wire := toWireDispute(disp)
+	if caller.ID != disp.ClaimantID && !staff {
+		withoutTypedText(wire)
+	}
 	return &engagementv1.GetDisputeResponse{
-		Dispute: toWireDispute(disp),
+		Dispute: wire,
 	}, nil
 }
 
@@ -84,7 +88,7 @@ func (h *Handler) ResolveDispute(
 		return nil, status.Error(codes.InvalidArgument, "invalid dispute status")
 	}
 
-	disp, err := h.disputeSvc.ResolveDispute(ctx, userID(ctx), req.GetDisputeId(), statusDomain, req.GetRuling(), req.GetResolution())
+	disp, err := h.disputeSvc.ResolveDispute(ctx, userID(ctx), req.GetDisputeId(), statusDomain, req.GetRuling(), req.GetAwardedValue(), req.GetResolution())
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
@@ -110,6 +114,7 @@ func (h *Handler) ListOrderDisputes(
 	if req.GetOrderId() == "" {
 		return nil, status.Error(codes.InvalidArgument, "order_id is required")
 	}
+	buyer := false
 	if !staff {
 		buyerID, sellerID, oerr := h.orders.GetOrderParties(ctx, req.GetOrderId())
 		if oerr != nil && !errors.Is(oerr, upstream.ErrOrderNotFound) {
@@ -118,6 +123,7 @@ func (h *Handler) ListOrderDisputes(
 		if oerr != nil || caller.ID == "" || (caller.ID != buyerID && caller.ID != sellerID) {
 			return nil, status.Error(codes.PermissionDenied, "not a party to this order")
 		}
+		buyer = caller.ID == buyerID
 	}
 	ds, err := h.disputeSvc.ListOrderDisputes(ctx, req.GetOrderId())
 	if err != nil {
@@ -125,7 +131,11 @@ func (h *Handler) ListOrderDisputes(
 	}
 	out := make([]*engagementv1.Dispute, 0, len(ds))
 	for _, d := range ds {
-		out = append(out, toWireDispute(d))
+		wire := toWireDispute(d)
+		if !buyer && !staff {
+			withoutTypedText(wire)
+		}
+		out = append(out, wire)
 	}
 	return &engagementv1.ListOrderDisputesResponse{Disputes: out}, nil
 }
@@ -147,6 +157,10 @@ func (h *Handler) ListDisputes(
 	return &engagementv1.ListDisputesResponse{Disputes: out, Page: &commonv1.PageResponse{NextCursor: next}}, nil
 }
 
+func withoutTypedText(d *engagementv1.Dispute) {
+	d.Reason, d.EvidenceUrls, d.Resolution = "", nil, ""
+}
+
 func toWireDispute(d store.Dispute) *engagementv1.Dispute {
 	return &engagementv1.Dispute{
 		Id:           d.ID,
@@ -161,6 +175,10 @@ func toWireDispute(d store.Dispute) *engagementv1.Dispute {
 		Ruling:       d.Ruling,
 		CreatedAt:    timestamppb.New(d.CreatedAt),
 		UpdatedAt:    timestamppb.New(d.UpdatedAt),
+		AwardedValue: d.AwardedValue,
+		AwardLimit:   d.AwardLimit,
+		AwardFixed:   d.AwardFixed,
+		Version:      d.Version,
 	}
 }
 

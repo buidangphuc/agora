@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strconv"
 	"strings"
 	"time"
 
@@ -27,7 +28,27 @@ var (
 	ErrInvalidTransition    = errors.New("invalid dispute status transition")
 	ErrRulingRequired       = errors.New("ruling is required to resolve a return-linked dispute")
 	ErrRulingNotAllowed     = errors.New("ruling is only allowed when resolving")
+	ErrAwardInvalid         = errors.New("awarded_value is outside what can be awarded")
 )
+
+type AwardError struct {
+	Limit int64
+	Fixed bool
+}
+
+func (e *AwardError) Error() string { return ErrAwardInvalid.Error() }
+
+func (e *AwardError) Unwrap() error { return ErrAwardInvalid }
+
+func awardAccepted(d store.Dispute, value int64) bool {
+	if d.Status != store.DisputeStatusResolved || d.Ruling != engagementv1.DisputeRuling_DISPUTE_RULING_BUYER_FAVOUR {
+		return value == 0
+	}
+	if d.AwardFixed {
+		return value > 0 && value == d.AwardLimit
+	}
+	return value > 0 && value <= d.AwardLimit
+}
 
 type DisputeHolds interface {
 	OpenDisputeHold(ctx context.Context, returnID, orderID, disputeID, buyerID string) (sellerID string, awardLimit int64, awardFixed bool, err error)
@@ -150,6 +171,7 @@ func (s *DisputeService) ResolveDispute(
 	id string,
 	status store.DisputeStatus,
 	ruling engagementv1.DisputeRuling,
+	awardedValue int64,
 	resolution string,
 ) (store.Dispute, error) {
 	id = strings.TrimSpace(id)
@@ -177,8 +199,9 @@ func (s *DisputeService) ResolveDispute(
 	if ruling != engagementv1.DisputeRuling_DISPUTE_RULING_UNSPECIFIED && status != store.DisputeStatusResolved {
 		return store.Dispute{}, ErrRulingNotAllowed
 	}
-	if status == store.DisputeStatusResolved && existing.ReturnID != "" &&
-		ruling == engagementv1.DisputeRuling_DISPUTE_RULING_UNSPECIFIED {
+	if status == store.DisputeStatusResolved &&
+		ruling != engagementv1.DisputeRuling_DISPUTE_RULING_BUYER_FAVOUR &&
+		ruling != engagementv1.DisputeRuling_DISPUTE_RULING_SELLER_FAVOUR {
 		return store.Dispute{}, ErrRulingRequired
 	}
 
@@ -186,6 +209,15 @@ func (s *DisputeService) ResolveDispute(
 	existing.Status = status
 	existing.Resolution = strings.TrimSpace(resolution)
 	existing.Ruling = ruling
+	if !awardAccepted(existing, awardedValue) {
+		return store.Dispute{}, &AwardError{Limit: existing.AwardLimit, Fixed: existing.AwardFixed}
+	}
+	existing.AwardedValue = awardedValue
+
+	awarded := ""
+	if ruling == engagementv1.DisputeRuling_DISPUTE_RULING_BUYER_FAVOUR {
+		awarded = strconv.FormatInt(awardedValue, 10)
+	}
 
 	ev := auditx.Event{
 		ActorID:    actorID,
@@ -193,11 +225,12 @@ func (s *DisputeService) ResolveDispute(
 		TargetType: auditx.TargetDispute,
 		TargetID:   id,
 		Metadata: map[string]string{
-			"resolution": existing.Resolution,
-			"order_id":   existing.OrderID,
-			"status":     strings.ToLower(string(status)),
-			"ruling":     rulingLabel(ruling),
-			"return_id":  existing.ReturnID,
+			"resolution":    existing.Resolution,
+			"order_id":      existing.OrderID,
+			"status":        strings.ToLower(string(status)),
+			"ruling":        rulingLabel(ruling),
+			"return_id":     existing.ReturnID,
+			"awarded_value": awarded,
 		},
 	}
 

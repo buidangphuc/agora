@@ -26,10 +26,10 @@ The e2e scenarios of the step belong to the e2e lane of `disputes-in-apps`. It a
 
 ## 5. Award
 
-- [ ] 5.1 Red: `rpc/dispute_award_test.go`, an unknown ruling number in `disputes_escalation_test.go`, the metadata in `disputes_audit_test.go` (unit)
-- [ ] 5.2 The checks in `ResolveDispute`, `AwardError`, the fields 13 to 16 in `toWireDispute`
-- [ ] 5.3 The rows of the error table with `TestErrorTableKeepsDomainCodes`; DISPUTE_OPEN and DISPUTE_NOT_ALLOWED for `buyer` and AWARD_INVALID for `admin` in `refusal-reasons.json`
-- [ ] 5.4 Red: `TestTheSellerGetsNoTypedText` in `rpc/disputes_escalation_test.go` for both reads and each reader; then `withoutTypedText` in `rpc/disputes.go` (unit)
+- [x] 5.1 Red: `rpc/dispute_award_test.go`, an unknown ruling number in `disputes_escalation_test.go`, the metadata in `disputes_audit_test.go` (unit)
+- [x] 5.2 The checks in `ResolveDispute`, `AwardError`, the fields 13 to 16 in `toWireDispute`
+- [x] 5.3 The rows of the error table with `TestErrorTableKeepsDomainCodes`; DISPUTE_OPEN and DISPUTE_NOT_ALLOWED for `buyer` and AWARD_INVALID for `admin` in `refusal-reasons.json`
+- [x] 5.4 Red: `TestTheSellerGetsNoTypedText` in `rpc/disputes_escalation_test.go` for both reads and each reader; then `withoutTypedText` in `rpc/disputes.go` (unit)
 
 ## 6. Docs and proof
 
