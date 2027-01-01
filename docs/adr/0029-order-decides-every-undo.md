@@ -26,6 +26,8 @@ As built (point 3): the stage is not stored. `order/internal/store/stage.go` giv
 
 As built (feedback): `order` tells the stage, and `notification` reads only `order.events` for undos. `ListOrderUndos` and the queues of staff are the only reads of the state of a refund; the older list of returns, the stored notice texts and the free words of `payment` are gone from the contract.
 
+As built (point 6): the hold of a dispute counts from its opening, and the stage IN_DISPUTE from the moment `DisputeChanged` confirms it. `notification` does not read `DisputeChanged`: `order` tells the stage. `DisputeResolved`, `OrderReturn.can_escalate`, `CreateDisputeRequest.defendant_id` and the right of a service to read a return are gone.
+
 ## Transactions that change
 
 | One transaction today | After | What replaces it |

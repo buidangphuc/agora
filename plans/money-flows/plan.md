@@ -358,6 +358,8 @@ A script computed these tables and ran 200,000 random orders, half of them with 
 | `PayoutChanged`, `SellerBalanceChanged`, `UnmatchedMoneyChanged` | payment.events, seller or order | ids, amount, state, code, version | notification |
 | `DisputeChanged` | engagement.events, order | ids, status, ruling, `awarded_value`, version; no free text | order, notification |
 
+**As built (M7).** `DisputeChanged` has one reader, `order`: `notification` hears of a dispute through the stage of `order`. `UndoProgressed` has no field `cash_debt`: `money` and `money_state` say it. The event also says `whole_award`, so that `order` does not derive it.
+
 - `payment` answers **every** `UndoDecided`, also when no money moves. It books the exact amounts or answers REFUSED with a code. It never applies less in silence.
 - `order` asks again with `UndoMoneyRepeated`, the same body, read only by `payment`: 10 minutes after the decision without an answer, then every 24 h while the money is ON_THE_WAY or STUCK. An undo that is BOOKED is answered with its present state and nothing is booked again. An undo that was REFUSED is checked again from the start: `payment` books it or refuses it again, updates its row and answers with the next version. `RetryUndoBooking` sets the undo to WAITING and sends this same event. So a lost answer heals within a day without a manual redrive.
 - `OrderCancelled` stays the fact about the order; `payment` stops reading it. `OrderReturnsClosed` gets `all_goods_undone`, for `referral`.
@@ -450,6 +452,16 @@ Contract changes of a step are additive and go first. Deletions are the last PR 
 | "{xu} đã về, dùng đến {ngày}" | "đã được trả vào tài khoản xu", with a link to the xu page | `ReturnXu` names no end date, and old xu can expire at once. The xu page shows both |
 | `UndoProgressed` carries borne_by, cash_debt, xu_returned, xu_expired, code | not added | nobody reads them before M7 |
 | a line about the voucher | left out | `order` does not know what `promotion` did with it |
+
+### As built in M7
+
+| Plan | Here | Why |
+|---|---|---|
+| "{số} của đơn đang tạm giữ" | no number, and only for an order paid online | `order` does not know the amount in the wallet |
+| "{tiền} trong ví bị giữ" | "tới {tiền}" | a smaller wallet holds less |
+| a stage for SELLER_OWES_RULED in M7 | the stage exists since M5; M7 adds its notices | – |
+| a notice when the seller reports cash during a dispute | none | the stage does not change; the card says it, and a rejected dispute tells it with 7 full days |
+| a notice for every ruling | none for a ruling for the buyer that finds nothing or waits | the record on the dead-letter topic tells staff |
 
 ## 10. Every flow on the design
 
@@ -607,6 +619,14 @@ Settled by the owner on 2027-01-01 for M6:
 - When Agora gave the shipping fee as goodwill and the buyer later returns all goods out of a change of mind, the whole order is undone and the seller does not keep the compensation. In the other order he keeps it.
 - "Units sold in 30 days" stay as they are until all goods of an order are back.
 - A ruling for the buyer on a rejected return still gives what is left when he asked for money without goods in between. It waits while that claim is open and holds all the goods.
+
+**As built (M7).** The changes `dispute-contract`, `dispute-holds-in-order`, `disputes-hold-first`, `cash-debts`, `notices-of-disputes`, `disputes-in-apps` and `disputes-removals`. Findings 4 and 5 of section 2 are done. Deviations from this plan beyond the blocks in sections 8 and 9:
+- A ruling was already one transaction since M2. What was missing is the cash, the hold and the award.
+- For an order paid online only an open hold reserves the value of a rejected claim, so a seller who rejects may give a goodwill refund at once. For cash orders the value stays reserved while it can be disputed.
+- The metric of the age of disputes is in `order`.
+- A ruling with nothing left closes the hold before the record goes to the dead-letter topic. When open claims or earlier holds have what is left, the hold stays open and the ruling waits.
+- The limits of 7 days, 3 days, 24 hours and 5 days are constants.
+- The admin app keeps its own copy of the steps of a dispute (OPEN, INVESTIGATING) until the service `cases` (N-43).
 
 Settled by the owner on 2027-01-01 for M7:
 

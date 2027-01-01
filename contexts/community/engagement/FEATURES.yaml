@@ -490,7 +490,7 @@ features:
     persona: buyer
     priority: P0
     summary: >-
-      CreateDispute does not read a named defendant: the defendant is the seller that order names.
+      CreateDispute has no field for a defendant: the defendant is the seller that order names.
     entry_route: /account/orders
     services: [engagement, order, gateway]
     preconditions:
@@ -500,8 +500,8 @@ features:
       exercised: [engagement.v1.CreateDispute]
     acceptance:
       - Given a buyer who placed an order on a seller's listing
-      - When the buyer of an order opens a dispute naming a user who is not the order's seller
-      - Then the defendant is the order's seller and the named user cannot read the dispute
+      - When the buyer of an order opens a dispute
+      - Then the defendant is the order's seller and another user cannot read the dispute
     tags: [engagement, authz]
     status: not-testable
     tests:
@@ -3220,7 +3220,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.dispute-escalation.resolve-audit-down
-    title: Audit down blocks the ruling
+    title: "Dispute escalation: Audit down blocks the ruling"
     persona: admin
     priority: P2
     summary: Audit down blocks the ruling.
@@ -3245,7 +3245,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.dispute-escalation.resolved-fact
-    title: DisputeChanged reaches engagement.events once
+    title: "Dispute escalation: The fact reaches Kafka once"
     kind: async_event
     persona: admin
     priority: P2
@@ -3358,7 +3358,7 @@ features:
     notes: "The journey runs in the dispute refund scenario; the reads and audit events are proven by the tests above."
 
   - id: engagement.dispute-escalation.return-unchanged
-    title: A dispute under investigation leaves the return status alone
+    title: "Dispute escalation: Return keeps its status until the refund consumer acts"
     persona: buyer
     priority: P2
     summary: A dispute under investigation leaves the return status alone.
@@ -4147,34 +4147,19 @@ features:
     notes: "engagement-dispute-escalation: unit-verified: engagement `internal/rpc` `TestListDisputesNonAdminDenied`. Not producible end to end."
 
   - id: engagement.return-read.unit-rr-service-principal-with-order-read-reads-a-return
-    title: "Return read: Service principal with order.read reads a return"
+    title: "Return read: A service principal is refused"
     persona: admin
     priority: P2
-    summary: "Return read: Service principal with order.read reads a return"
+    summary: "Return read: A service principal is refused"
     entry_route: /account/orders
-    services: [engagement]
+    services: [order]
     preconditions:
       login: admin
     acceptance:
-      - "Return read: Service principal with order.read reads a return (unit-verified)"
+      - "Return read: A service principal is refused (unit-verified)"
     tags: [engagement, unit]
     status: not-testable
-    notes: "engagement-dispute-escalation: unit-verified: order `internal/handler` `TestGetReturnRequestServicePrincipalOrderRead`. Not producible end to end."
-
-  - id: engagement.return-read.unit-rr-service-principal-without-order-read-is-denied
-    title: "Return read: Service principal without order.read is denied"
-    persona: admin
-    priority: P2
-    summary: "Return read: Service principal without order.read is denied"
-    entry_route: /account/orders
-    services: [engagement]
-    preconditions:
-      login: admin
-    acceptance:
-      - "Return read: Service principal without order.read is denied (unit-verified)"
-    tags: [engagement, unit]
-    status: not-testable
-    notes: "engagement-dispute-escalation: unit-verified: order `internal/handler` `TestGetReturnRequestServiceWithoutScopeDenied`. Not producible end to end."
+    notes: "engagement-dispute-escalation: unit-verified: order `internal/handler` `TestGetReturnRequestServicePrincipalDenied`. Not producible end to end."
 
   - id: engagement.return-read.unit-rr-a-user-principal-with-the-scope-string-is-not-a-service
     title: "Return read: A user principal with the scope string is not a service"
@@ -4207,16 +4192,16 @@ features:
     notes: "engagement-dispute-escalation: unit-verified: order `internal/handler` `TestGetReturnRequestStrangerDenied`. Not producible end to end."
 
   - id: engagement.return-read.unit-rr-buyer-seller-and-admin-keep-access
-    title: "Return read: Buyer, seller and admin keep access"
+    title: "Return read: Buyer, seller and staff keep access"
     persona: admin
     priority: P2
-    summary: "Return read: Buyer, seller and admin keep access"
+    summary: "Return read: Buyer, seller and staff keep access"
     entry_route: /account/orders
     services: [engagement]
     preconditions:
       login: admin
     acceptance:
-      - "Return read: Buyer, seller and admin keep access (unit-verified)"
+      - "Return read: Buyer, seller and staff keep access (unit-verified)"
     tags: [engagement, unit]
     status: not-testable
     notes: "engagement-dispute-escalation: unit-verified: order `internal/handler` `TestGetReturnRequestPartiesAndAdminUnchanged`. Not producible end to end."
@@ -4249,7 +4234,7 @@ features:
       - "Return read: Unknown return (unit-verified)"
     tags: [engagement, unit]
     status: not-testable
-    notes: "engagement-dispute-escalation: unit-verified: order `internal/handler` `TestGetReturnRequestServiceUnknownNotFound`. Not producible end to end."
+    notes: "engagement-dispute-escalation: unit-verified: order `internal/handler` `TestGetReturnRequestUnknownNotFound`. Not producible end to end."
 
   - id: engagement.return-read.unit-rr-the-service-principal-cannot-change-a-return
     title: "Return read: The service principal cannot change a return"

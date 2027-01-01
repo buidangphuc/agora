@@ -4054,21 +4054,6 @@ features:
     status: not-testable
     notes: "q6-trust-contract: pure proto contract, not producible end to end. Verified by: Go test `trust_compat_test.go` (tasks 2.1)"
 
-  - id: q6-trust-contract.unit-trust-contract-disputeresolved-message-is-fixed
-    title: "Trust contract: DisputeResolved message is fixed"
-    persona: guest
-    priority: P2
-    summary: "Trust contract: DisputeResolved message is fixed"
-    entry_route: /
-    services: [contracts]
-    preconditions:
-      login: guest
-    acceptance:
-      - "Trust contract: DisputeResolved message is fixed (unit-verified)"
-    tags: [q6-trust-contract, unit]
-    status: not-testable
-    notes: "q6-trust-contract: pure proto contract, not producible end to end. Verified by: Go descriptor and round-trip test `trust_compat_test.go` (tasks 2.1)"
-
   - id: q6-trust-contract.unit-trust-contract-dispute-escalation-errors-are-documented
     title: "Trust contract: Dispute escalation errors are documented"
     persona: guest
@@ -4114,20 +4099,22 @@ features:
     status: not-testable
     notes: "q6-trust-contract: pure proto contract, not producible end to end. Verified by: comment-text assertion in `trust_compat_test.go` (tasks 2.1)"
 
-  - id: q6-trust-contract.unit-trust-contract-disputeresolved-delivery-is-documented
-    title: "Trust contract: DisputeResolved delivery is documented"
-    persona: guest
-    priority: P2
-    summary: "Trust contract: DisputeResolved delivery is documented"
+  - id: contracts.dispute-removals-one-event-tells-a-dispute
+    title: "Dispute removals: One event tells a dispute"
+    persona: admin
+    priority: P1
+    summary: "Dispute removals: One event tells a dispute"
     entry_route: /
     services: [contracts]
-    preconditions:
-      login: guest
     acceptance:
-      - "Trust contract: DisputeResolved delivery is documented (unit-verified)"
-    tags: [q6-trust-contract, unit]
+      - "When the descriptors, the reserved ranges and the code are searched for the older dispute message and fields"
+      - "Then none is left and `DisputeChanged` is the event of a dispute"
+    tags: [unit-verified]
     status: not-testable
-    notes: "q6-trust-contract: pure proto contract, not producible end to end. Verified by: comment-text assertion in `trust_compat_test.go` (tasks 2.1)"
+    tests:
+      contract:
+        - "contracts/platform/order/v1/dispute_removal_contract_test.go::TestTheOlderDisputeIsGone"
+    notes: "disputes-removals: VERIFIED BY the test above; no e2e scenario."
 
   - id: q6-trust-contract.unit-trust-contract-non-party-callers-are-denied-dispute-reads
     title: "Trust contract: Non-party callers are denied dispute reads"
@@ -8544,8 +8531,8 @@ features:
     entry_route: /
     services: [contracts]
     acceptance:
-      - "When the descriptor test looks for the seven removed names, and for `DisputeResolved`"
-      - "Then none of the seven exists, and `DisputeResolved` does"
+      - "When the descriptor test looks for the seven removed names"
+      - "Then none of the seven exists"
     tags: [unit]
     status: not-testable
     tests:

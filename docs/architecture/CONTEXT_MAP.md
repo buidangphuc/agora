@@ -109,7 +109,7 @@ Two facts follow:
 | Ordering, Community | Catalog & Discovery (search) | Conformist read model fed by events |
 | Catalog & Discovery, Ordering, Logistics, Promotion & Growth | Messaging | Conformist consumer |
 | Ordering | Logistics | Customer/supplier: a parcel is made from `OrderShipped`; `ParcelMoved` flows back and moves the order |
-| Ordering | Community | Customer/supplier; `DisputeResolved` flows back |
+| Ordering | Community | Customer/supplier; `OpenDisputeHold` holds the money before a dispute is stored, `DisputeChanged` flows back |
 | Shop | Catalog & Discovery, Messaging, Promotion & Growth | Published language (`shop.events`) and open host service; all fall back when it is down |
 | AI | Catalog & Discovery | Customer/supplier for screening, tags and embeddings; the assistant reads the catalog back |
 | Audit | order, promotion, referral, listing, payment, identity, engagement, verification, shop, logistics | Open host service; the caller fails closed |

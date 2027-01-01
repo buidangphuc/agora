@@ -2782,6 +2782,23 @@ features:
         - "contexts/payment/payment/internal/reconcile/cash_debt_test.go::TestAWrongCashDebtIsFound"
     notes: "Change cash-debts: VERIFIED BY the tests above; no e2e scenario of its own."
 
+  - id: payment.money-reconciliation-an-open-debt-is-compared-whatever-its-age
+    title: "Money reconciliation: An open debt is compared whatever its age"
+    persona: admin
+    priority: P1
+    summary: "Money reconciliation: An open debt is compared whatever its age"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a debt is open whose order, undo and payment did not change in the period, and `order` says that the cash is done or does not know it"
+      - "Then `cash_debt` names each of them"
+    tags: [unit-verified]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/cash_debt_test.go::TestAnOldOpenDebtIsStillCompared"
+    notes: "Change cash-debts: VERIFIED BY the test above; no e2e scenario of its own."
+
   - id: payment.payout-obligations-pay-13-an-open-cash-debt-is-held
     title: "PAY-13 An open cash debt is held"
     persona: seller

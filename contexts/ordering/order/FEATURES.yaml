@@ -5666,7 +5666,7 @@ features:
     services: [order, engagement]
     acceptance:
       - "When engagement asks for a rejected return inside and outside the time for a dispute"
-      - "Then GetReturnRequest answers can_escalate true and false, and a dispute outside the time is refused"
+      - "Then ListOrderUndos offers DISPUTE inside the time only, and a dispute outside the time is refused"
     tags: [feedback-removals, unit]
     status: not-testable
     tests:
@@ -5674,6 +5674,23 @@ features:
         - "contexts/ordering/order/internal/rpc/can_escalate_test.go::TestCanEscalateRejectedOnShipped"
         - "contexts/community/engagement/internal/rpc/disputes_escalation_test.go::TestCreateDisputeEscalatesRejectedReturn"
     notes: "feedback-removals: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-rights-a-service-reads-the-order-and-not-the-return
+    title: "Order rights: A service reads the order and not the return"
+    persona: admin
+    priority: P1
+    summary: "Order rights: A service reads the order and not the return"
+    entry_route: /account/orders
+    services: [order]
+    acceptance:
+      - "When a service with `order.read` reads an order and then a return of it"
+      - "Then it gets the order and `PERMISSION_DENIED` for the return"
+    tags: [unit-verified]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/order_return_read_test.go::TestGetReturnRequestServicePrincipalDenied"
+    notes: "disputes-removals: VERIFIED BY the test above; no e2e scenario."
 
   - id: order.receipt-a-rejected-return-inside-the-window-after-completion-can-escalate
     title: "Order receipt: A rejected return inside the window after completion can escalate"
@@ -5734,19 +5751,6 @@ features:
     tags: [buyer, order, unit]
     status: not-testable
     notes: "VERIFIED BY order `internal/rpc` `TestTheListOffersADisputePerReturn`. Not producible end to end through the gateway (unit level)."
-
-  - id: order.receipt-a-client-sent-can-escalate-is-ignored
-    title: "Order receipt: A client-sent can_escalate is ignored"
-    persona: buyer
-    priority: P2
-    summary: "Unit-verified scenario of change order-receipt-completion."
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "Order receipt: A client-sent can_escalate is ignored"
-    tags: [buyer, order, unit]
-    status: not-testable
-    notes: "VERIFIED BY order `internal/rpc` `TestCreateReturnIgnoresClientCanEscalate`. Not producible end to end through the gateway (unit level)."
 
   - id: order.receipt-payment-stamps-ship-by-and-the-paid-event-carries-it
     title: "Order receipt: Payment stamps ship_by and the paid event carries it"
@@ -7452,7 +7456,7 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When envelopes of the types `platform.engagement.v1.ReviewCreated` and `platform.engagement.v1.DisputeResolved` reach the consumer"
+      - "When envelopes of the types `platform.engagement.v1.ReviewCreated` and `platform.engagement.v1.ReviewHidden` reach the consumer"
       - "Then it returns nil and writes no dedupe row"
     tags: [order, dispute, unit]
     status: not-testable
@@ -13482,7 +13486,7 @@ features:
     services: [order]
     acceptance:
       - "When a return was REJECTED 6 days ago and the return window of its completed order has closed"
-      - "Then `can_escalate` is true, and false from the seventh day on"
+      - "Then DISPUTE is allowed, and refused from the seventh day on"
     tags: [cod-refund-claims]
     status: not-testable
     tests:
@@ -13689,7 +13693,7 @@ features:
     acceptance:
       - "Given a completed cash-on-delivery order with xu whose approved return the seller ignores"
       - "When the sweep decides the refund after its deadline and runs again 30 days later"
-      - "Then the return reads `can_escalate` true from the third day after the approval, and no `OrderReturnsClosed` exists for the order"
+      - "Then the return offers DISPUTE from the third day after the approval, and no `OrderReturnsClosed` exists for the order"
       - "And the event is written with the first run after the buyer confirmed the cash"
     tags: [undo-record]
     status: not-testable
@@ -13947,7 +13951,7 @@ features:
     services: [order]
     acceptance:
       - "When the cash of a return is in SELLER_SAYS_PAID for 6 days, then for 8 days before the sweep ran"
-      - "Then `can_escalate` is true, then false, and `ListOrderUndos` offers DISPUTE in the first case only"
+      - "Then `ListOrderUndos` offers DISPUTE in the first case only"
     tags: [undo-record]
     status: not-testable
     tests:
@@ -13965,7 +13969,7 @@ features:
     services: [order]
     acceptance:
       - "When a return was approved 2 days ago and the seller decided it at once, then 4 days ago, a third was approved 3 days ago and the system decided it just now, and another is APPROVED, not decided, for 4 days"
-      - "Then `can_escalate` is false, then true, true for the third, and false for the return that is not decided"
+      - "Then DISPUTE is refused, then allowed, allowed for the third, and refused for the return that is not decided"
     tags: [undo-record]
     status: not-testable
     tests:
@@ -13982,7 +13986,7 @@ features:
     services: [order]
     acceptance:
       - "When the buyer reads a return whose cash is in SELLER_OWES_RULED, CASH_DONE or CASH_CLOSED, and another buyer reads it"
-      - "Then `can_escalate` is false, and the other buyer gets `PERMISSION_DENIED`"
+      - "Then DISPUTE is not offered, and the other buyer gets `PERMISSION_DENIED`"
     tags: [undo-record]
     status: not-testable
     tests:
