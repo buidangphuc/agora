@@ -1,7 +1,9 @@
 package fake
 
 import (
+	"context"
 	"testing"
+	"time"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
@@ -41,5 +43,33 @@ func TestTheTwinForgetsAFailedRun(t *testing.T) {
 	payouts, balances, loose := l.Changes()
 	if len(payouts) != 0 || len(balances) != 1 || len(loose) != 0 || l.money.erased["E"] {
 		t.Errorf("payouts %+v balances %+v loose %+v", payouts, balances, loose)
+	}
+}
+
+func TestTheTwinKeepsTheFirstRelease(t *testing.T) {
+	l := NewInMemoryLedgerRepository()
+	settle := &InMemorySettlementLedger{ledger: l}
+	first := time.Date(2027, 1, 1, 10, 0, 0, 0, time.UTC)
+	for _, again := range []struct {
+		sellerID string
+		at       time.Time
+	}{{"S", first}, {"T", first.Add(time.Hour)}} {
+		if err := settle.ReleaseOrder(context.Background(), "o", again.sellerID, again.at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := l.books.released["o"]; got != (release{SellerID: "S", At: first}) {
+		t.Errorf("release = %+v", got)
+	}
+
+	sale, _ := books.Sale{OrderID: "o", SellerID: "T", Money: 100}.Batch()
+	if _, err := l.Book(sale); err != nil {
+		t.Fatal(err)
+	}
+	if err := l.AfterEntries(store.Entered{SellerID: "T", Batches: []books.Batch{sale}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, balances, _ := l.Changes(); len(balances) != 0 {
+		t.Errorf("a release of another seller told %+v", balances)
 	}
 }
