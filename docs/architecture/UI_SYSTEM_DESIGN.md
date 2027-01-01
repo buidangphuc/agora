@@ -113,7 +113,7 @@ Following the **Primitives → Components → Patterns → Templates** hierarchy
 ├──────────────────────────────────────────────────────────────────────────────┤
 │ 3. PATTERNS (Organisms & Domain Behaviors)                                   │
 │    • FilterSidebar (Category, Price Range, Rating, Tag and SKU Facets)       │
-│    • OrderTimeline (Moves of the parcel + Saga Steps)                       │
+│    • OrderTimeline (Moves of the parcel + Saga Steps)                        │
 │    • CartGroups (Shop Header + Items)                                        │
 │    • FlashSaleBlock (a stub today: always renders nothing)                   │
 ├──────────────────────────────────────────────────────────────────────────────┤

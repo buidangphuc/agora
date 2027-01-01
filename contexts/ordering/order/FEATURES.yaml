@@ -2947,18 +2947,6 @@ features:
     tags: [security, audit, unit]
     status: not-testable
     notes: "VERIFIED BY order internal/rpc TestDecideReturnAdminInvalidTransitionAfterAudit. Not producible end to end through the gateway (unit level)."
-  - id: order.oaa-shipment-refused-without-an-audit-client
-    title: "Order audit: Shipment refused without an audit client"
-    persona: admin
-    priority: P2
-    summary: "Unit-verified scenario of change order-admin-audit."
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "Order audit: Shipment refused without an audit client"
-    tags: [security, audit, unit]
-    status: not-testable
-    notes: "REMOVED: no audit-less or promotion-less mode; scenario removed by order-go-sdk-v1"
   - id: order.oaa-audit-call-carries-the-service-principal-only
     title: "Order audit: Audit call carries the service principal only"
     persona: admin

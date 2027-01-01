@@ -48,7 +48,7 @@ Every RPC handler SHALL return errors through `grpcx.Status` with one service `E
 #### Scenario: A refused transition keeps its audit row and its own error
 - **WHEN** `audit` answers and an admin calls `UpdateOrderStatus` for a transition the table forbids
 - **THEN** the call fails `FailedPrecondition` and exactly one audit event exists for the order
-- **VERIFIED BY**: `order` `internal/rpc` `TestUpdateOrderStatusAdminInvalidTransitionAfterAudit`
+- **VERIFIED BY**: `order` `internal/rpc` `TestUpdateOrderStatusAdminInvalidTransitionAfterAudit`, `TestShippingACancelledOrderKeepsTheAuditRow`
 
 #### Scenario: A buyer cannot trigger an admin action
 - **WHEN** a buyer calls `ForceFailSaga` on the buyer's own order

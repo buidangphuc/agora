@@ -499,7 +499,6 @@ func TestUpdateOrderStatusAuditTimeoutBounded(t *testing.T) {
 	}
 }
 
-// Scenario: Order audit: Shipment on a Cancelled order keeps the audit row
 // (a Pending order is shippable by COD hand-over, so the non-shippable order is a Cancelled one)
 func TestShippingACancelledOrderKeepsTheAuditRow(t *testing.T) {
 	w := &fakeAudit{}
