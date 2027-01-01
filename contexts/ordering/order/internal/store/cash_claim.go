@@ -63,9 +63,11 @@ func (r *PostgresReturnRepository) FinishReportedCash(ctx context.Context, retur
 	}})
 }
 
+var reportedCashSQL = `SELECT return_id FROM order_undos WHERE money_state = $1 AND money_state_at <= $2
+	ORDER BY money_state_at, id LIMIT $3`
+
 func (r *PostgresReturnRepository) ListReportedCash(ctx context.Context, before time.Time, limit int) ([]string, error) {
-	rows, err := r.pool.Query(ctx, `SELECT return_id FROM order_undos WHERE money_state = $1 AND money_state_at <= $2
-		ORDER BY money_state_at, id LIMIT $3`, enumtext.Of(orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID), before, limit)
+	rows, err := r.pool.Query(ctx, reportedCashSQL, enumtext.Of(orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID), before, limit)
 	if err != nil {
 		return nil, fmt.Errorf("list reported cash: %w", err)
 	}

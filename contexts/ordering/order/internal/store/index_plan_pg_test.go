@@ -22,12 +22,16 @@ func TestTheSweepsWithALiteralUseTheirPartialIndex(t *testing.T) {
 			t.Fatalf("%s: %v", sql, err)
 		}
 	}
-	for index, query := range map[string]string{
-		"orders_ship_by_unreminded_idx":   store.LateShipmentsSQL,
-		"orders_voucher_unsettled_idx":    store.VoucherUnsettledSQL,
-		"orders_returns_unclosed_idx":     store.ClosableOrdersSQL,
-		"orders_cancelled_unreleased_idx": store.ClosableCancelledSQL,
+	for _, c := range []struct{ index, query string }{
+		{"orders_ship_by_unreminded_idx", store.LateShipmentsSQL},
+		{"orders_voucher_unsettled_idx", store.VoucherUnsettledSQL},
+		{"orders_returns_unclosed_idx", store.ClosableOrdersSQL},
+		{"order_dispute_holds_order_idx", store.ClosableOrdersSQL},
+		{"orders_cancelled_unreleased_idx", store.ClosableCancelledSQL},
+		{"order_undos_reported_idx", store.ReportedCashSQL},
+		{"order_dispute_holds_order_idx", store.ReportedCashSQL},
 	} {
+		index, query := c.index, c.query
 		results, err := conn.PgConn().Exec(ctx, "EXPLAIN (GENERIC_PLAN) "+query).ReadAll()
 		if err != nil {
 			t.Fatalf("explain %s: %v", query, err)

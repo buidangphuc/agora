@@ -22,3 +22,5 @@ var (
 )
 
 var InsertOrderTx = insertOrderTx
+
+var ReportedCashSQL = reportedCashSQL

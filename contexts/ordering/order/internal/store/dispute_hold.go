@@ -32,6 +32,9 @@ const (
 var (
 	ErrDisputeOpen       = errors.New("a dispute about this return is open already")
 	ErrDisputeNotAllowed = errors.New("this return cannot be disputed")
+	ErrDisputeIDTaken    = errors.New("the dispute id stands for another hold")
+	ErrDisputeOther      = errors.New("another dispute about this return is confirmed")
+	ErrHoldNotClosable   = errors.New("this return has no hold that staff can close")
 )
 
 func CanEscalate(ret OrderReturn, o Order, now time.Time) bool {

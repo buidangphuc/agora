@@ -2,12 +2,15 @@ package store_test
 
 import (
 	"errors"
+	"slices"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/buidangphuc/agora/contexts/ordering/order/internal/events"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
@@ -33,7 +36,9 @@ func daysPass(t *testing.T, pool *pgxpool.Pool, orderID string, days int) {
 		`UPDATE order_undos SET money_state_at = money_state_at - make_interval(days => $2), cash_reported_at = cash_reported_at - make_interval(days => $2),
 			dispute_from = dispute_from - make_interval(days => $2) WHERE order_id = $1`,
 		`UPDATE order_dispute_holds SET opened_at = opened_at - make_interval(days => $2), asked_at = asked_at - make_interval(days => $2),
-			confirmed_at = confirmed_at - make_interval(days => $2) WHERE order_id = $1`,
+			confirmed_at = confirmed_at - make_interval(days => $2), closed_at = closed_at - make_interval(days => $2),
+			dispute_until = dispute_until - make_interval(days => $2) WHERE order_id = $1`,
+		`UPDATE order_returns SET dispute_again_until = dispute_again_until - make_interval(days => $2) WHERE order_id = $1`,
 	} {
 		mustExec(t, pool, sql, orderID, days)
 	}
@@ -90,7 +95,7 @@ func TestARulingAfterDaySevenStillChangesTheCash(t *testing.T) {
 	dispute := disputeHeld(t, r.returns, ret)
 	daysPass(t, r.pool, ret.OrderID, 2)
 
-	due, err := r.returns.ListReportedCash(t.Context(), time.Now().Add(-store.CashAnswerWindow), 100)
+	due, err := r.returns.ListReportedCash(t.Context(), time.Now(), 100)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -126,5 +131,510 @@ func TestARulingAfterDaySevenStillChangesTheCash(t *testing.T) {
 	}
 	if _, err := r.returns.ReportCashPaid(t.Context(), ret.ID, store.By{}); !errors.Is(err, store.ErrReturnStatusConflict) {
 		t.Errorf("a report of ruled cash = %v", err)
+	}
+}
+
+const day = 24 * time.Hour
+
+func newHoldRig(t *testing.T) *undoRig {
+	t.Helper()
+	r := newUndoRig(t)
+	r.returns = store.NewPostgresReturnRepository(r.pool, newOutbox(t, r.pool),
+		store.WithReturnUndoOutbox(fakeReturnOutbox),
+		store.WithReturnChangedOutbox(events.BuildReturnChangedOutboxRow),
+		store.WithUndoProgressedOutbox(events.BuildUndoProgressedOutboxRow),
+		store.WithReturnsClosedOutbox(events.BuildReturnsClosedOutboxRow))
+	return r
+}
+
+func (r *undoRig) completed(change ...func(*store.Order)) store.Order {
+	r.t.Helper()
+	o := r.delivered(change...)
+	mustExec(r.t, r.pool, `UPDATE orders SET status = $2, return_window_ends_at = now() + interval '30 days' WHERE id = $1`, o.ID, int32(store.OrderStatusCompleted))
+	return r.reread(o)
+}
+
+func (r *undoRig) windowOver(o store.Order) {
+	r.t.Helper()
+	mustExec(r.t, r.pool, `UPDATE orders SET return_window_ends_at = now() - interval '1 hour' WHERE id = $1`, o.ID)
+}
+
+func plainOrder(amount int64) func(*store.Order) {
+	return func(in *store.Order) {
+		in.TotalAmount, in.XuAmount, in.ShippingFee, in.DiscountAmount, in.PlatformDiscountAmount = amount, 0, 0, 0, 0
+		in.Items = oneLine(amount)
+	}
+}
+
+func (r *undoRig) refusedClaim(o store.Order, amount int64) store.OrderReturn {
+	r.t.Helper()
+	made := r.ask(moneyClaim(o, uid("k"), amount))
+	r.move(made.ID, store.ReturnStatusRejected)
+	return r.stored(made.ID)
+}
+
+func (r *undoRig) reportedCash(amount int64) store.OrderReturn {
+	r.t.Helper()
+	o := r.codCompleted()
+	made := r.ask(moneyClaim(o, uid("k"), amount))
+	r.settle(made.ID)
+	if _, err := r.returns.ReportCashPaid(r.t.Context(), made.ID, bySeller); err != nil {
+		r.t.Fatal(err)
+	}
+	return r.stored(made.ID)
+}
+
+func (r *undoRig) stored(id string) store.OrderReturn {
+	r.t.Helper()
+	ret, err := r.returns.GetReturn(r.t.Context(), id)
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	return ret
+}
+
+func (r *undoRig) hold(ret store.OrderReturn, disputeID string, now time.Time) (store.HoldAnswer, error) {
+	return r.returns.OpenDisputeHold(r.t.Context(), store.HoldAsk{ReturnID: ret.ID, OrderID: ret.OrderID, DisputeID: disputeID, BuyerID: ret.BuyerID}, now)
+}
+
+func (r *undoRig) mustHold(ret store.OrderReturn) (string, store.HoldAnswer) {
+	r.t.Helper()
+	id := uid("d")
+	answer, err := r.hold(ret, id, time.Now())
+	if err != nil {
+		r.t.Fatalf("hold: %v", err)
+	}
+	return id, answer
+}
+
+func (r *undoRig) announce(ret store.OrderReturn, disputeID string, version int32) {
+	r.t.Helper()
+	news := store.DisputeNews{DisputeID: disputeID, OrderID: ret.OrderID, ReturnID: ret.ID, Version: version, At: time.Now()}
+	if err := r.returns.ConfirmDispute(r.t.Context(), news, time.Now()); err != nil {
+		r.t.Fatalf("confirm: %v", err)
+	}
+}
+
+func (r *undoRig) ruled(ret store.OrderReturn, disputeID string, end store.HoldEnd, award int64) store.OrderReturn {
+	r.t.Helper()
+	ruling := store.Ruling{DisputeNews: store.DisputeNews{DisputeID: disputeID, OrderID: ret.OrderID, ReturnID: ret.ID, Version: 2, At: time.Now()}, End: end, Award: award, Whole: award > 0}
+	if _, _, err := r.returns.RuleReturn(r.t.Context(), ruling, time.Now()); err != nil {
+		r.t.Fatalf("ruling: %v", err)
+	}
+	return r.stored(ret.ID)
+}
+
+func (r *undoRig) closeHold(ret store.OrderReturn) {
+	r.t.Helper()
+	mustExec(r.t, r.pool, `UPDATE order_dispute_holds SET opened_at = opened_at - interval '25 hours', asked_at = asked_at - interval '25 hours' WHERE return_id = $1 AND closed_at IS NULL`, ret.ID)
+	if err := r.returns.CloseDisputeHold(r.t.Context(), ret.ID, "no dispute", time.Now()); err != nil {
+		r.t.Fatalf("close: %v", err)
+	}
+}
+
+func (r *undoRig) holds(returnID, where string) int {
+	r.t.Helper()
+	return countRows(r.t, r.pool, `SELECT count(*) FROM order_dispute_holds WHERE return_id = $1 AND `+where, returnID)
+}
+
+func (r *undoRig) offered(ret store.OrderReturn, now time.Time) bool {
+	r.t.Helper()
+	got := r.stored(ret.ID)
+	return store.CanEscalate(got, r.reread(store.Order{ID: ret.OrderID}), now)
+}
+
+func (r *undoRig) released(orderID string, now time.Time) int {
+	r.t.Helper()
+	if err := closeAll(r.t.Context(), r.returns, now); err != nil {
+		r.t.Fatal(err)
+	}
+	return closedEvents(r.t, r.pool, orderID)
+}
+
+func (r *undoRig) sweep(id string) error {
+	_, err := r.returns.FinishReportedCash(r.t.Context(), id)
+	return err
+}
+
+func (r *undoRig) progressedOf(orderID string) []*orderv1.UndoProgressed {
+	return (&endingRig{t: r.t, pool: r.pool}).progressed(orderID)
+}
+
+func TestTheHoldNamesWhatCanBeAwarded(t *testing.T) {
+	r := newHoldRig(t)
+	whole := func(o store.Order) store.OrderReturn {
+		made := r.ask(changedMind(goodsClaim(o, uid("k"), allLines(t, r.orders, o.ID)...)))
+		r.move(made.ID, store.ReturnStatusRejected)
+		return r.stored(made.ID)
+	}
+	for name, c := range map[string]struct {
+		ret   store.OrderReturn
+		limit int64
+		fixed bool
+	}{
+		"online, everything": {whole(r.completed()), 429000, false},
+		"online, a part":     {r.refusedClaim(r.completed(), 82396), 82396, false},
+		"cash, reported":     {r.reportedCash(82396), 75290, true},
+	} {
+		_, answer := r.mustHold(c.ret)
+		if answer.Award.Limit != c.limit || answer.Award.Fixed != c.fixed || answer.SellerID != c.ret.SellerID {
+			t.Errorf("%s: answer = %+v, want limit %d, fixed %v", name, answer, c.limit, c.fixed)
+		}
+		if n := r.holds(c.ret.ID, `closed_at IS NULL AND confirmed_at IS NULL`); n != 1 {
+			t.Errorf("%s: open holds = %d", name, n)
+		}
+	}
+}
+
+func TestTwoDisputesShareWhatIsLeft(t *testing.T) {
+	r := newHoldRig(t)
+	three := func() (a, b, c store.OrderReturn) {
+		o := r.completed(plainOrder(500000))
+		return r.refusedClaim(o, 300000), r.refusedClaim(o, 300000), r.refusedClaim(o, 500000)
+	}
+	one, two, last := three()
+	d1, first := r.mustHold(one)
+	d2, second := r.mustHold(two)
+	if first.Award.Limit != 300000 || second.Award.Limit != 200000 {
+		t.Fatalf("limits = %d and %d", first.Award.Limit, second.Award.Limit)
+	}
+	_, err := r.hold(last, uid("d"), time.Now())
+	wantRefused(t, err, store.ErrDisputeNotAllowed)
+
+	other, _, third := three()
+	lost, _ := r.mustHold(other)
+	sibling := r.stored(other.ID)
+	claims, err := r.returns.ListReturnsByOrder(t.Context(), sibling.OrderID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range claims {
+		if c.ID != other.ID && c.ID != third.ID {
+			r.mustHold(c)
+		}
+	}
+	r.ruled(other, lost, store.HoldRuledForSeller, 0)
+	if _, answer := r.mustHold(third); answer.Award.Limit != 300000 {
+		t.Errorf("after the first was lost, limit = %d", answer.Award.Limit)
+	}
+
+	if got := r.ruled(two, d2, store.HoldRuledForBuyer, 200000); got.Undo == nil || got.Undo.Value != 200000 {
+		t.Errorf("ruling of the second = %+v", got.Undo)
+	}
+	if got := r.ruled(one, d1, store.HoldRuledForBuyer, 300000); got.Undo == nil || got.Undo.Value != 300000 {
+		t.Errorf("ruling of the first = %+v", got.Undo)
+	}
+}
+
+func TestASecondTryTakesTheHoldOver(t *testing.T) {
+	r := newHoldRig(t)
+	o := r.completed()
+	ret := r.refusedClaim(o, 100000)
+	daysPass(t, r.pool, o.ID, 6)
+	d1, _ := r.mustHold(ret)
+	daysPass(t, r.pool, o.ID, 2)
+	d2, _ := r.mustHold(ret)
+	if n := r.holds(ret.ID, `true`); n != 1 {
+		t.Fatalf("holds = %d, want 1", n)
+	}
+	if n := r.holds(ret.ID, `dispute_id = '`+d2+`' AND closed_at IS NULL AND opened_at < now() - interval '47 hours' AND asked_at > now() - interval '1 hour'`); n != 1 {
+		t.Errorf("the hold does not name %s with the age of %s", d2, d1)
+	}
+	if n := countRows(t, r.pool, `SELECT count(*) FROM order_outbox_events WHERE event_id LIKE 'return-disputed:%'`); n != 0 {
+		t.Errorf("events = %d", n)
+	}
+	r.announce(ret, d2, 1)
+	_, err := r.hold(ret, uid("d"), time.Now())
+	wantRefused(t, err, store.ErrDisputeOpen)
+}
+
+func TestAHoldAndTheReleaseNeverBothWin(t *testing.T) {
+	r := newHoldRig(t)
+	var rets []store.OrderReturn
+	for range 20 {
+		o := r.completed()
+		rets = append(rets, r.refusedClaim(o, 100000))
+		r.windowOver(o)
+		daysPass(t, r.pool, o.ID, 7)
+		mustExec(t, r.pool, `UPDATE order_returns SET status_changed_at = now() - interval '7 days' + interval '2 seconds' WHERE order_id = $1`, o.ID)
+	}
+	now := time.Now().Add(3 * time.Second)
+	holdNow := time.Now()
+	errs := make([]error, len(rets))
+	var wg sync.WaitGroup
+	for i, ret := range rets {
+		wg.Go(func() { _, errs[i] = r.hold(ret, uid("d"), holdNow) })
+		wg.Go(func() {
+			if _, err := r.returns.CloseReturns(t.Context(), ret.OrderID, now); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+	wg.Wait()
+	for i, ret := range rets {
+		held, closed := r.holds(ret.ID, `closed_at IS NULL`), closedEvents(t, r.pool, ret.OrderID)
+		if held+closed > 1 {
+			t.Errorf("order %d has %d holds and %d releases", i, held, closed)
+		}
+		if errs[i] != nil && !errors.Is(errs[i], store.ErrDisputeNotAllowed) {
+			t.Errorf("hold %d: %v", i, errs[i])
+		}
+		if (errs[i] == nil) != (held == 1) {
+			t.Errorf("hold %d: err = %v with %d holds", i, errs[i], held)
+		}
+	}
+}
+
+func TestALostDisputeIsNotRepeated(t *testing.T) {
+	r := newHoldRig(t)
+	for _, end := range []store.HoldEnd{store.HoldRuledForSeller, store.HoldDisputeRejected} {
+		o := r.completed()
+		ret := r.refusedClaim(o, 100000)
+		daysPass(t, r.pool, o.ID, 3)
+		id, _ := r.mustHold(ret)
+		r.announce(ret, id, 1)
+		got := r.ruled(ret, id, end, 0)
+		if r.offered(got, time.Now()) {
+			t.Errorf("%s: DISPUTE is offered again", end)
+		}
+		if at := store.StageDeadline(store.StageOfClaim(got), &got, nil, r.reread(o)); at != nil {
+			t.Errorf("%s: deadline = %v", end, at)
+		}
+		_, err := r.hold(got, uid("d"), time.Now())
+		wantRefused(t, err, store.ErrDisputeNotAllowed)
+	}
+}
+
+func TestALaterReportCanBeDisputedAgain(t *testing.T) {
+	r := newHoldRig(t)
+	o := r.codCompleted()
+	made := r.ask(moneyClaim(o, uid("k"), 100000))
+	r.settle(made.ID)
+	daysPass(t, r.pool, o.ID, 4)
+	ret := r.stored(made.ID)
+	id, _ := r.mustHold(ret)
+	r.announce(ret, id, 1)
+	r.ruled(ret, id, store.HoldDisputeRejected, 0)
+	if _, err := r.returns.ReportCashPaid(t.Context(), ret.ID, bySeller); err != nil {
+		t.Fatal(err)
+	}
+	if !r.offered(ret, time.Now().Add(6*day)) || r.offered(ret, time.Now().Add(8*day)) {
+		t.Error("DISPUTE is not offered for 7 days after the report")
+	}
+}
+
+func TestTheTimeOfAFailedTryIsGivenBack(t *testing.T) {
+	r := newHoldRig(t)
+	o := r.completed()
+	ret := r.refusedClaim(o, 100000)
+	r.windowOver(o)
+	daysPass(t, r.pool, o.ID, 5)
+	r.mustHold(ret)
+	daysPass(t, r.pool, o.ID, 4)
+	if err := r.returns.CloseDisputeHold(t.Context(), ret.ID, "no dispute", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	early, late := time.Now().Add(2*day-time.Hour), time.Now().Add(2*day+time.Hour)
+	if !r.offered(ret, early) || r.offered(ret, late) {
+		t.Errorf("DISPUTE offered before day 11 = %v, after = %v", r.offered(ret, early), r.offered(ret, late))
+	}
+	if n := r.released(o.ID, early); n != 0 {
+		t.Fatalf("released before day 11")
+	}
+	if n := r.released(o.ID, late); n != 1 {
+		t.Fatalf("releases after day 11 = %d", n)
+	}
+	wantRefused(t, r.returns.CloseDisputeHold(t.Context(), ret.ID, "again", time.Now()), store.ErrHoldNotClosable)
+}
+
+func TestTheAnnouncementShowsTheDispute(t *testing.T) {
+	r := newHoldRig(t)
+	rejected := r.refusedClaim(r.completed(), 100000)
+	reported := r.reportedCash(100000)
+	claimID, _ := r.mustHold(rejected)
+	cashID, _ := r.mustHold(reported)
+	if got := store.StageOfClaim(r.stored(rejected.ID)); got != orderv1.UndoStage_UNDO_STAGE_RETURN_REJECTED {
+		t.Errorf("stage of the held return = %v", got)
+	}
+	if got := store.StageOfUndo(*r.stored(reported.ID).Undo); got != orderv1.UndoStage_UNDO_STAGE_SELLER_SAYS_PAID {
+		t.Errorf("stage of the held cash = %v", got)
+	}
+	r.announce(rejected, claimID, 1)
+	r.announce(rejected, claimID, 1)
+	r.announce(reported, cashID, 1)
+	r.announce(reported, cashID, 2)
+	if got := store.StageOfClaim(r.stored(rejected.ID)); got != orderv1.UndoStage_UNDO_STAGE_IN_DISPUTE {
+		t.Errorf("stage of the disputed return = %v", got)
+	}
+	if got := store.StageOfUndo(*r.stored(reported.ID).Undo); got != orderv1.UndoStage_UNDO_STAGE_IN_DISPUTE {
+		t.Errorf("stage of the disputed cash = %v", got)
+	}
+	if n := countRows(t, r.pool, `SELECT count(*) FROM order_outbox_events WHERE event_id = $1`, "return-disputed:"+rejected.ID+":"+claimID+":opened"); n != 1 {
+		t.Errorf("ReturnChanged of the opening = %d", n)
+	}
+	var opened int
+	for _, e := range r.progressedOf(reported.OrderID) {
+		if e.GetStage() == orderv1.UndoStage_UNDO_STAGE_IN_DISPUTE && e.GetPreviousStage() == orderv1.UndoStage_UNDO_STAGE_SELLER_SAYS_PAID &&
+			e.GetActor() == orderv1.UndoActor_UNDO_ACTOR_BUYER {
+			opened++
+		}
+	}
+	if opened != 1 {
+		t.Errorf("UndoProgressed of the opening = %d", opened)
+	}
+}
+
+func TestTheStoredDisputeWinsOverTheLastTry(t *testing.T) {
+	r := newHoldRig(t)
+	ret := r.refusedClaim(r.completed(), 100000)
+	d1, _ := r.mustHold(ret)
+	r.mustHold(ret)
+	r.announce(ret, d1, 1)
+	if n := r.holds(ret.ID, `dispute_id = '`+d1+`' AND confirmed_at IS NOT NULL AND closed_at IS NULL`); n != 1 {
+		t.Fatalf("the confirmed hold does not name the stored dispute")
+	}
+	r.ruled(ret, d1, store.HoldRuledForSeller, 0)
+	if n := r.holds(ret.ID, `closed_at IS NULL`); n != 0 {
+		t.Errorf("open holds after the ruling = %d", n)
+	}
+}
+
+func TestALateAnnouncementOpensTheHoldAgain(t *testing.T) {
+	r := newHoldRig(t)
+	for _, again := range []bool{false, true} {
+		o := r.completed()
+		ret := r.refusedClaim(o, 100000)
+		d1, _ := r.mustHold(ret)
+		r.closeHold(ret)
+		if again {
+			r.mustHold(ret)
+		}
+		r.announce(ret, d1, 1)
+		if n := r.holds(ret.ID, `closed_at IS NULL`); n != 1 {
+			t.Fatalf("again %v: open holds = %d", again, n)
+		}
+		if n := r.holds(ret.ID, `dispute_id = '`+d1+`' AND confirmed_at IS NOT NULL AND closed_at IS NULL AND dispute_until IS NULL AND award_goods = 100000`); n != 1 {
+			t.Errorf("again %v: the announced dispute has no confirmed hold", again)
+		}
+		if n := r.holds(ret.ID, `true`); n != 1 {
+			t.Errorf("again %v: holds = %d", again, n)
+		}
+	}
+}
+
+func TestARepeatedAnnouncementHoldsNothing(t *testing.T) {
+	r := newHoldRig(t)
+	o := r.codCompleted()
+	made := r.ask(moneyClaim(o, uid("k"), 100000))
+	r.settle(made.ID)
+	daysPass(t, r.pool, o.ID, 4)
+	ret := r.stored(made.ID)
+	d1, _ := r.mustHold(ret)
+	r.announce(ret, d1, 1)
+	r.ruled(ret, d1, store.HoldDisputeRejected, 0)
+	daysPass(t, r.pool, o.ID, 4)
+	d2, _ := r.mustHold(ret)
+	before := len(r.progressedOf(o.ID))
+	r.announce(ret, d1, 1)
+	r.announce(ret, d1, 9)
+	if n := r.holds(ret.ID, `dispute_id = '`+d2+`' AND confirmed_at IS NULL AND closed_at IS NULL`); n != 1 {
+		t.Errorf("the later hold was changed")
+	}
+	if got := len(r.progressedOf(o.ID)); got != before {
+		t.Errorf("events = %d, want %d", got, before)
+	}
+}
+
+func TestHeldCashDoesNotStarveTheSweep(t *testing.T) {
+	r := newHoldRig(t)
+	held, free := r.reportedCash(100000), r.reportedCash(100000)
+	r.mustHold(held)
+	daysPass(t, r.pool, held.OrderID, 10)
+	daysPass(t, r.pool, free.OrderID, 8)
+	due, err := r.returns.ListReportedCash(t.Context(), time.Now(), 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(due, []string{free.ID}) {
+		t.Errorf("due = %v, want the cash that is not held %s", due, free.ID)
+	}
+}
+
+func TestTheSweepChecksTheHoldAgain(t *testing.T) {
+	r := newHoldRig(t)
+	ret := r.reportedCash(100000)
+	r.mustHold(ret)
+	wantRefused(t, r.sweep(ret.ID), store.ErrReturnStatusConflict)
+	r.closeHold(ret)
+	wantRefused(t, r.sweep(ret.ID), store.ErrReturnStatusConflict)
+	mustExec(t, r.pool, `UPDATE order_dispute_holds SET dispute_until = now() - interval '1 second' WHERE return_id = $1`, ret.ID)
+	if err := r.sweep(ret.ID); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestTheBuyerConfirmsDuringTheDispute(t *testing.T) {
+	r := newHoldRig(t)
+	o := r.codCompleted()
+	made := r.ask(moneyClaim(o, uid("k"), 100000))
+	r.settle(made.ID)
+	daysPass(t, r.pool, o.ID, 4)
+	ret := r.stored(made.ID)
+	id, _ := r.mustHold(ret)
+	r.announce(ret, id, 1)
+	_, err := r.returns.CloseCash(t.Context(), ret.ID, "note", byStaff)
+	wantRefused(t, err, store.ErrReturnStatusConflict)
+	before := len(r.progressedOf(o.ID))
+	if _, err := r.returns.ReportCashPaid(t.Context(), ret.ID, bySeller); err != nil {
+		t.Fatal(err)
+	}
+	if got := len(r.progressedOf(o.ID)); got != before {
+		t.Errorf("a report during the dispute told %d events", got-before)
+	}
+	confirmed, err := r.returns.ConfirmCash(t.Context(), ret.ID, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_BUYER})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if confirmed.Disputed || confirmed.Undo.Disputed {
+		t.Error("the confirmed cash is still disputed")
+	}
+	if n := r.holds(ret.ID, `close_reason = 'cash_confirmed'`); n != 1 {
+		t.Errorf("holds closed by the confirmation = %d", n)
+	}
+	var done int
+	for _, e := range r.progressedOf(o.ID) {
+		if e.GetPreviousStage() == orderv1.UndoStage_UNDO_STAGE_IN_DISPUTE && e.GetStage() == orderv1.UndoStage_UNDO_STAGE_UNDO_DONE {
+			done++
+		}
+	}
+	if done != 1 {
+		t.Errorf("UndoProgressed of the confirmation = %d", done)
+	}
+}
+
+func TestTimeGivenBackEndsWithTheState(t *testing.T) {
+	r := newHoldRig(t)
+	ret := r.reportedCash(100000)
+	o := r.reread(store.Order{ID: ret.OrderID})
+	daysPass(t, r.pool, o.ID, 5)
+	r.mustHold(ret)
+	daysPass(t, r.pool, o.ID, 2)
+	r.closeHold(ret)
+	if n := r.holds(ret.ID, `dispute_until > now() + interval '1 day'`); n != 1 {
+		t.Fatalf("no time was given back")
+	}
+	daysPass(t, r.pool, o.ID, 1)
+	if _, err := r.returns.ConfirmCash(t.Context(), ret.ID, store.By{}); err != nil {
+		t.Fatal(err)
+	}
+	if n := r.holds(ret.ID, `dispute_until IS NOT NULL`); n != 0 {
+		t.Errorf("the time is still there")
+	}
+	if r.offered(ret, time.Now()) {
+		t.Error("DISPUTE is offered for confirmed cash")
+	}
+	r.windowOver(o)
+	if n := r.released(o.ID, time.Now().Add(8*day)); n != 1 {
+		t.Errorf("releases = %d", n)
 	}
 }
