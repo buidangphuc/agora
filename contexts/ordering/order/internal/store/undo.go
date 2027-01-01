@@ -173,6 +173,7 @@ func PlanUndo(o Order, ask UndoAsk, before Before) (DecidedUndo, error) {
 	}
 	u.XuOwed = u.Xu > 0
 	d.Undo, d.GoodsUndone, d.ShippingUndone, d.VoucherUndone = u, next.Goods, next.Shipping, calc.Undone(next).Voucher
+	d.ClosesGoods = next.GoodsClosed && !before.GoodsClosed
 	return d, nil
 }
 

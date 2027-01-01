@@ -48,6 +48,7 @@
       }
     ],
     "stage": "UNDO_STAGE_REFUND_BOOKING",
-    "actorIsBuyer": true
+    "actorIsBuyer": true,
+    "closesGoods": true
   }
 }

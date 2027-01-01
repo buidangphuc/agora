@@ -46,6 +46,7 @@
         "currency": "VND"
       }
     ],
-    "stage": "UNDO_STAGE_CANCELLED_NOT_COLLECTED"
+    "stage": "UNDO_STAGE_CANCELLED_NOT_COLLECTED",
+    "closesGoods": true
   }
 }
