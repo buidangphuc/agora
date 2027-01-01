@@ -4,8 +4,11 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
@@ -195,6 +198,43 @@ func latest(h Holds, of func(DisputeHold) *time.Time) *time.Time {
 		}
 	}
 	return out
+}
+
+func readHolds(ctx context.Context, q rowQuerier, orderIDs []string) (map[string]Holds, error) {
+	rows, err := q.Query(ctx, `SELECT dispute_id, return_id, order_id, opened_at, asked_at, award_goods, award_shipping,
+		confirmed_at, closed_at, close_reason, dispute_until, dispute_version
+		FROM order_dispute_holds WHERE order_id = ANY($1) ORDER BY return_id, opened_at`, orderIDs)
+	if err != nil {
+		return nil, fmt.Errorf("read the dispute holds: %w", err)
+	}
+	out := map[string]Holds{}
+	var h DisputeHold
+	var end string
+	_, err = pgx.ForEachRow(rows, []any{
+		&h.DisputeID, &h.ReturnID, &h.OrderID, &h.OpenedAt, &h.AskedAt, &h.AwardGoods, &h.AwardShipping,
+		&h.ConfirmedAt, &h.ClosedAt, &end, &h.Until, &h.Version,
+	}, func() error {
+		h.End = HoldEnd(end)
+		out[h.ReturnID] = append(out[h.ReturnID], h)
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("read the dispute holds: %w", err)
+	}
+	return out, nil
+}
+
+func (r *OrderReturn) setHolds(h Holds) { r.Holds, r.Disputed = h, h.Shown() }
+
+func (u *Undo) setHolds(h Holds) { u.Holds, u.Disputed = h, h.Shown() }
+
+func (in *UndoInput) addHolds(holds map[string]Holds) {
+	for i := range in.Claims {
+		in.Claims[i].setHolds(holds[in.Claims[i].ID])
+	}
+	for i := range in.Undos {
+		in.Undos[i].setHolds(holds[in.Undos[i].ReturnID])
+	}
 }
 
 type HoldAsk struct{ ReturnID, OrderID, DisputeID, BuyerID string }

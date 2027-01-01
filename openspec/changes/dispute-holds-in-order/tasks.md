@@ -19,9 +19,9 @@ Together they own `contexts/ordering/**`, `edge/gateway/**`, the line for `order
 
 ## 2. Base: the rule and the reads
 
-- [ ] 2.1 Red: `store/dispute_hold_test.go` `TestWhenAReturnCanBeDisputed` with every row of the table; the deadlines in `store/stage_test.go` `TestTheDeadlineIsTheOneThatActs`, with an unconfirmed hold before and after the end for a rejection and for a report; new rows in `order/can_escalate_test.go` (unit)
-- [ ] 2.2 `CanEscalate`, `AwardLimit`, `MayDispute`, `HoldClosable`; `StageDeadline` and `ShownDeadline`
-- [ ] 2.3 Red: one query more in `store/undo_input_pg_test.go` `TestTheListNeedsAFixedNumberOfQueries` (integration). Then `readHolds` in `readUndoInput`, `ReadUndoInputs`, `attachUndos`; `awarded_value` and `ruled_at` in `undoColumns` and `writeUndo`
+- [x] 2.1 Red: `store/dispute_hold_test.go` `TestWhenAReturnCanBeDisputed` with every row of the table; the deadlines in `store/stage_test.go` `TestTheDeadlineIsTheOneThatActs`, with an unconfirmed hold before and after the end for a rejection and for a report; new rows in `order/can_escalate_test.go` (unit)
+- [x] 2.2 `CanEscalate`, `AwardLimit`, `MayDispute`, `HoldClosable`; `StageDeadline` and `ShownDeadline`
+- [x] 2.3 Red: one query more in `store/undo_input_pg_test.go` `TestTheListNeedsAFixedNumberOfQueries` (integration). Then `readHolds` in `readUndoInput`, `ReadUndoInputs`, `attachUndos`; `awarded_value` and `ruled_at` in `undoColumns` and `writeUndo`
 
 ## 3. Base: opening, confirming, closing
 

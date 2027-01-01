@@ -194,6 +194,11 @@ func (r *PostgresOrderRepository) ReadUndoInputs(ctx context.Context, orderIDs [
 		return nil, fmt.Errorf("read undo lines: %w", err)
 	}
 
+	holds, err := readHolds(ctx, tx, orderIDs)
+	if err != nil {
+		return nil, err
+	}
+
 	out := make(map[string]UndoInput, len(orders))
 	for _, o := range orders {
 		out[o.ID] = UndoInput{Order: o}
@@ -215,6 +220,7 @@ func (r *PostgresOrderRepository) ReadUndoInputs(ctx context.Context, orderIDs [
 	}
 	for id, in := range out {
 		in.addLines(claimLines, undoLines)
+		in.addHolds(holds)
 		in.attach()
 		out[id] = in
 	}

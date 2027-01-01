@@ -223,14 +223,15 @@ func NewPostgresReturnRepository(pool *pgxpool.Pool, ob *outbox.Store, opts ...R
 }
 
 const (
-	returnColumns = `id, order_id, buyer_id, seller_id, reason, refund_amount, status, created_at, updated_at, auto_approve_at, auto_refund_at, status_changed_at, reason_code, goods_amount, shipping_amount, kind, reject_code, request_key`
+	insertedReturnColumns = `id, order_id, buyer_id, seller_id, reason, refund_amount, status, created_at, updated_at, auto_approve_at, auto_refund_at, status_changed_at, reason_code, goods_amount, shipping_amount, kind, reject_code, request_key`
+	returnColumns         = insertedReturnColumns + `, dispute_again_until`
 )
 
 func scanReturn(row pgx.Row, r *OrderReturn) error {
 	var statusInt int32
 	var code, kind, reject string
 	if err := row.Scan(&r.ID, &r.OrderID, &r.BuyerID, &r.SellerID, &r.Reason, &r.RefundAmount, &statusInt, &r.CreatedAt, &r.UpdatedAt, &r.AutoApproveAt, &r.AutoRefundAt, &r.StatusChangedAt,
-		&code, &r.GoodsAmount, &r.ShippingAmount, &kind, &reject, &r.RequestKey); err != nil {
+		&code, &r.GoodsAmount, &r.ShippingAmount, &kind, &reject, &r.RequestKey, &r.DisputeAgainUntil); err != nil {
 		return err
 	}
 	r.ReasonCode, _ = enumtext.Parse[orderv1.ReturnReason](code)
@@ -262,7 +263,7 @@ func PrepareReturn(ret *OrderReturn, autoApproveAfter time.Duration) {
 	}
 }
 
-const insertReturnSQL = `INSERT INTO order_returns (` + returnColumns + `)
+const insertReturnSQL = `INSERT INTO order_returns (` + insertedReturnColumns + `)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)`
 
 func insertReturnArgs(ret OrderReturn) []any {

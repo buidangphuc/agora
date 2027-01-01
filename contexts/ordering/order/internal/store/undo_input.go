@@ -51,7 +51,12 @@ func readUndoInput(ctx context.Context, q rowQuerier, o Order) (UndoInput, error
 	if err != nil {
 		return UndoInput{}, fmt.Errorf("read the undo lines of order %q: %w", o.ID, err)
 	}
+	holds, err := readHolds(ctx, q, []string{o.ID})
+	if err != nil {
+		return UndoInput{}, err
+	}
 	in.addLines(claimLines, undoLines)
+	in.addHolds(holds)
 	in.attach()
 	return in, nil
 }
