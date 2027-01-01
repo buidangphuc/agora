@@ -57,7 +57,7 @@ describe("NotificationList", () => {
     marked({ success: true });
     await waitFor(() => expect(push).toHaveBeenCalledWith("/seller/orders/O1"));
     expect(markAsRead).toHaveBeenCalledTimes(1);
-    expect(markAsRead).toHaveBeenCalledWith({ id: "n1" });
+    expect(markAsRead).toHaveBeenCalledWith({ id: "n1" }, { timeoutMs: 2000 });
 
     markAsRead.mockClear();
     let done!: (v: unknown) => void;
@@ -129,7 +129,12 @@ describe("NotificationList", () => {
     fireEvent(link, aux(2));
     expect(markAsRead).not.toHaveBeenCalled();
     fireEvent(link, aux(1));
-    await waitFor(() => expect(markAsRead).toHaveBeenCalledWith({ id: "n1" }));
+    await waitFor(() =>
+      expect(markAsRead).toHaveBeenCalledWith(
+        { id: "n1" },
+        { timeoutMs: 2000 },
+      ),
+    );
     expect(push).not.toHaveBeenCalled();
   });
 
