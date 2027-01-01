@@ -43,8 +43,8 @@ MIRROR_SECONDS = 60
 TOOLS = ("gitea-runner", "docker", "git", "go", "node", "uv", "buf", "helm", "yq", "kubectl")
 
 
-def run(cmd, check=True, env=None, cwd=None):
-    res = subprocess.run([str(c) for c in cmd], cwd=cwd, env={**os.environ, **(env or {})}, capture_output=True, text=True)
+def run(cmd, check=True, env=None, cwd=None, timeout=None):
+    res = subprocess.run([str(c) for c in cmd], cwd=cwd, env={**os.environ, **(env or {})}, capture_output=True, text=True, timeout=timeout)
     if check and res.returncode != 0:
         sys.exit(f"gitea: {' '.join(str(c) for c in cmd[:4])} failed: {res.stderr.strip() or res.stdout.strip()}")
     return res

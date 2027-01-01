@@ -29,7 +29,8 @@ LAST_LOOK_SECONDS = 10
 REFUSED_AS_DIRTY = "Dirty database version"
 MIGRATION_QUERY = "SELECT version, dirty FROM public.schema_migrations"
 OWNER_DECIDES = "nothing repairs a dirty database, the owner decides: docs/runbooks/failed-migration.md"
-NOT_CODE = re.compile(r"(^|/)(README|AGENTS|CLAUDE|CHANGELOG)\.md$|(^|/)docs/.*\.md$|(^|/)(ci|FEATURES)\.yaml$")
+NOT_CODE = re.compile(r"(^|/)(README|AGENTS|CLAUDE|CHANGELOG)\.md$|(^|/)docs/.*\.md$|(^|/)(ci|FEATURES)\.yaml$"
+                      r"|^contracts/buf\.yaml$|(^|/)testdata/|_test\.(go|sh)$|\.test\.tsx?$")
 ONLY_IN_GITEA = [":(exclude,glob)envs/*/releases/**", ":(exclude,glob)envs/*/state.yaml"]
 
 
@@ -59,6 +60,15 @@ def environments(root):
 
 def environments_of(root, service):
     return [env for env in environments(root) if (root / settings_file(env, service)).exists()]
+
+
+def switched_off(root):
+    return gitea.read(lambda tree: [env for env in environments(root) if env in PROMOTED_FROM and not is_on(tree, env)])
+
+
+def image_environments(root, service, off):
+    web = ae.unit_map(root).by_name(service).kind == "web"
+    return [env for env in environments_of(root, service) if not (web and env in off)]
 
 
 def known_environment(root, env):
@@ -186,14 +196,14 @@ def newest_build(root, tree, name):
     return next((doc for doc in builds(tree, name) if ancestor(root, doc["commit"], "HEAD")), None)
 
 
-def unbuilt(root, services, doc):
-    whole = [s for s in (doc or {}).get("services", []) if set(environments_of(root, s["name"])) <= set(s["images"])]
+def unbuilt(root, services, doc, off):
+    whole = [s for s in (doc or {}).get("services", []) if set(image_environments(root, s["name"], off)) <= set(s["images"])]
     return changed_services(root, services, {"commit": (doc or {}).get("commit"), "services": whole})
 
 
 def green(root, env, plan):
-    docs = gitea.read(lambda tree: {name: newest_build(root, tree, name) for name in plan}, BUILDS)
-    if missing := [f"{name} ({' '.join(found)})" for name, services in plan.items() if (found := unbuilt(root, services, docs[name]))]:
+    docs, off = gitea.read(lambda tree: {name: newest_build(root, tree, name) for name in plan}, BUILDS), switched_off(root)
+    if missing := [f"{name} ({' '.join(found)})" for name, services in plan.items() if (found := unbuilt(root, services, docs[name], off))]:
         raise NotBuilt(f"deploy: nothing was released to {env}: the CI has no green build of {', '.join(missing)} for this commit; "
                        "wait for the workflow ci, or look at why its last run is red")
     return {s["name"]: s["images"][env] for doc in docs.values() for s in doc["services"] if env in s["images"]}
@@ -477,18 +487,21 @@ def go_back(env, docs, bases, red, timeout):
     restore(env, docs, bases, {}, [], why, timeout, docs)
 
 
-def red_e2e(root, env, docs):
+def red_e2e(root, env, docs, stop_if=None):
     try:
         running = {s["name"] for doc in gitea.read(lambda tree: newest_releases(tree, env)).values() for s in doc.get("services", [])}
-        return release_e2e.check(root, env, docs, running)
+        return release_e2e.check(root, env, docs, running, stop_if)
+    except release_e2e.Stopped:
+        raise
     except (Exception, SystemExit) as error:
-        return f"it could not run: {error!r}"
+        return release_e2e.CouldNotRun(f"it could not run: {error!r}")
 
 
-def red_after_release(root, env, docs):
+def red_after_release(root, env, docs, stop_if=None):
     tested = {name: doc for name, doc in docs.items() if name != PLATFORM}
-    if tested and (red := red_e2e(root, env, tested)):
-        return f"the e2e in {env} is red: {red}; the release of {', '.join(tested)} stays in {env}, fix it forward with a new release"
+    if tested and (red := red_e2e(root, env, tested, stop_if)):
+        text = f"the e2e in {env} is red: {red}; the release of {', '.join(tested)} stays in {env}, fix it forward with a new release"
+        return release_e2e.CouldNotRun(text) if isinstance(red, release_e2e.CouldNotRun) else text
     return ""
 
 
@@ -560,7 +573,8 @@ def same_build(root, env, name, doc, released, docs):
         found[key] = next((i[env][key] for i in images if env in i and i.get(source, {}).get(key) == released[key]), None)
     if None in found.values():
         sys.exit(f"deploy: nothing was promoted: the CI kept no image of {released['name']} for {env} from the build that runs in {source}; "
-                 f"release it there again first: deploy.py {source} {name}")
+                 f"release it there again first: deploy.py {source} {name}; a web app gets its image for {env} only while {env} is on, "
+                 f"so switch it on and run the workflow ci before")
     return {"name": released["name"], **found}
 
 
