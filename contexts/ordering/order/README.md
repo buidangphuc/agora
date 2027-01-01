@@ -230,7 +230,7 @@ An admin acts as the seller on `UpdateOrderStatus`; neither completes an order. 
 
 ## Data
 
-Postgres `order_db` (role `order_app`, which reads and writes rows only; shared Postgres host `postgres:5432`). The migrations `0001_initial`, `0002_returns_closed`, `0003_staff_lists` (indexes of the staff lists), `0004_shop_id` (`shop_id` of `cart_items` and `orders`, default `''`, no backfill) `0005_ship_from` (`ship_from_province` default 0 and nullable `estimated_delivery_at` of `orders`, no backfill), `0006_order_undos`, `0008_goodwill_refunds`, `0009_undo_answers`, `0010_parcel`, `0011_undo_stages` and `0012_drop_shipments` in `contexts/ordering/migrations/order/` (golang-migrate, `.up.sql` / `.down.sql`) create the schema:
+Postgres `order_db` (role `order_app`, which reads and writes rows only; shared Postgres host `postgres:5432`). The migrations `0001_initial`, `0002_returns_closed`, `0003_staff_lists` (indexes of the staff lists), `0004_shop_id` (`shop_id` of `cart_items` and `orders`, default `''`, no backfill) `0005_ship_from` (`ship_from_province` default 0 and nullable `estimated_delivery_at` of `orders`, no backfill), `0006_order_undos`, `0008_goodwill_refunds`, `0009_undo_answers`, `0010_parcel`, `0011_undo_stages`, `0012_drop_shipments` and `0013_return_lines` (lines and units of claims and undos, `request_key`, `asked_value`, `stock_state`; older claims of goods become `refund_only`) in `contexts/ordering/migrations/order/` (golang-migrate, `.up.sql` / `.down.sql`) create the schema:
 
 | Table | Notes |
 |---|---|

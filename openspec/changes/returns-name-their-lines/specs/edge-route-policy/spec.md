@@ -8,11 +8,13 @@
 (HTTP 501) without contacting the upstream service. `VoucherService/ValidateAndReserve` SHALL stay routed.
 
 #### Scenario: Internal stock and voucher saga RPCs answer 501 at the edge
+- **VERIFIED BY**: `edge/gateway/internal/edge/unrouted_test.go` `TestInternalRPCsAreNotRoutedAtTheEdge`
 
 - **WHEN** a logged-in seller calls `ReserveStock`, `ReleaseStock`, `CommitReservation` or `ReleaseReservation` through the gateway
 - **THEN** each call answers HTTP 501 with code `unimplemented` and the listing's stock is unchanged
 
 #### Scenario: Writing an audit event is not exposed at the edge
+- **VERIFIED BY**: `edge/gateway/internal/edge/unrouted_test.go` `TestInternalRPCsAreNotRoutedAtTheEdge`
 
 - **WHEN** a logged-in seller or the seeded admin calls `WriteAuditEvent` through the gateway
 - **THEN** the gateway answers HTTP 501 and no audit event is stored

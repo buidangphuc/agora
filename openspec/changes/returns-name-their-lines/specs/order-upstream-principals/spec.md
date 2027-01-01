@@ -15,6 +15,7 @@ buyer's own scopes unchanged on reads made for the buyer, without adding scopes.
 - **VERIFIED BY**: `contexts/ordering/order/internal/events/payment_test.go` `TestPaymentConsumer_CommitsVoucherOnSettle`
 
 #### Scenario: A buyer checkout commits stock as the order service
+- **VERIFIED BY**: `contexts/ordering/order/internal/upstream/principal_test.go` `TestStockCallsCarryServicePrincipal`; `contexts/catalog/listing/internal/rpc/server_test.go` `TestCommitReservation_RequiresServicePrincipal`; `contexts/ordering/order/internal/order/sweep_test.go` `TestSweep_NeverTouchesACompletedSaga`; `contexts/catalog/listing/internal/store/pg_reservation_test.go` `TestPG_CommittedReservationSurvivesSweep`
 
 - **WHEN** a buyer, whose own scopes do not include `listing.write`, checks out a cart and the configured reservation TTL
   plus two sweep intervals then pass

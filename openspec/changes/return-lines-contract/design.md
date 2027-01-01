@@ -490,14 +490,16 @@ export function kindNote(kind: "GOODS" | "REFUND_ONLY", goodsBlocked: boolean, l
 //   + itemName?: string       goes into the names of its two buttons
 //   + describedBy?: string    aria-describedby of the field
 //   + value?: number | null   null: an empty field without aria-valuenow; the first typed number, 0 too, is reported, a step up gives min + step, a step down min
+//   + onClear?: () => void    called when the field is emptied; without it leaving an empty field restores a number
+//   + keepAboveMax?: boolean  shows a controlled value above max as it is and marks it, until it is lowered
 // U/Radio.tsx: RadioOption + testId?: string, set as data-testid on the input
 // U/LineQuantityList.tsx (new)
 export interface QuantityLine { id: string; name: string; note?: string; image?: ReactNode; max: number; value: number | null }
-export interface LineQuantityListProps { label: string; lines: QuantityLine[]; limitText: (max: number) => string; disabled?: boolean; onChange: (id: string, value: number) => void }
+export interface LineQuantityListProps { label: string; lines: QuantityLine[]; limitText: (max: number) => string; disabled?: boolean; onChange: (id: string, value: number) => void; onClear?: (id: string) => void }
 ```
 
 - `UndoCard` gets a row "Sản phẩm" with one `lineText` per line, and with its value once decided. It takes its title from `undoTitle` and shows the facts SHIPPING and WITHOUT_GOODS, so the seller reads before he approves whether the fee is part of the amount, and the buyer after the form is closed.
-- `LineQuantityList` is a list, one row per line, with the picker named after the line and its variant, and the limit as text that `aria-describedby` points to. It serves the return form (from 0) and the seller's dialog (empty until typed: `value` null). A line with `max` 0 is shown without a picker.
+- `LineQuantityList` is a list, one row per line, with the picker named after the line and its variant, and the limit as text that `aria-describedby` points to. It serves the return form (from 0) and the seller's dialog (empty until typed: `value` null). A line with `max` 0 and no number is shown without a picker. The list passes `keepAboveMax` to every picker, so a number above a limit that fell stays and is marked.
 - A copy of the picker in the seller app would be cheaper today and would drift apart.
 
 ## Deviations from the plan

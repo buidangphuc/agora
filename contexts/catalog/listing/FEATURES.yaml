@@ -846,8 +846,9 @@ features:
     tags: [order]
     status: not-testable
     tests:
-      integration:
-        - "contexts/catalog/listing/internal/store/pg_stock_events_test.go::TestPG_StockEvents_RealChangesOnly"
+      unit:
+        - "contexts/ordering/order/internal/order/checkout_sequence_test.go::TestCheckoutCallSequence"
+        - "contexts/catalog/listing/internal/listing/reservation_test.go::TestReserveStockIdempotent"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: inventory.placed-order-keeps-stock
