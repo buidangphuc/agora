@@ -16,7 +16,8 @@ import (
 func TestAReleaseTellsOnceWithTheEntriesOfItsSeller(t *testing.T) {
 	check := func(t *testing.T, ledger interface {
 		ReleaseOrder(ctx context.Context, orderID, sellerID string, at time.Time) error
-	}, told func() []store.BalanceChange) {
+	}, told func() []store.BalanceChange,
+	) {
 		t.Helper()
 		for _, who := range []string{"S", "S", "T"} {
 			if err := ledger.ReleaseOrder(t.Context(), "o1", who, time.Now()); err != nil {

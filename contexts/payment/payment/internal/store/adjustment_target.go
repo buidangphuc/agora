@@ -134,9 +134,11 @@ func checkItem(ctx context.Context, q DBTX, sellerID string, s ReconciliationSub
 		refusal error
 	}{
 		{true, owns, true, ErrAdjustmentTarget},
-		{true, `EXISTS (SELECT 1 FROM wallet_adjustment_items s JOIN wallet_adjustments w ON w.id = s.adjustment_id
+		{
+			true, `EXISTS (SELECT 1 FROM wallet_adjustment_items s JOIN wallet_adjustments w ON w.id = s.adjustment_id
 			WHERE w.seller_id = @seller AND s.rule = @rule AND s.subject_id = @subject AND s.ours = @ours AND s.theirs = @theirs)`,
-			false, ErrAdjustmentAlreadyMade},
+			false, ErrAdjustmentAlreadyMade,
+		},
 		{target, newer, false, ErrAdjustmentAlreadyMade},
 		{target && s.Rule == RuleOrderZero, otherItemOpenSQL, false, ErrAdjustmentOtherItemOpen},
 	} {
