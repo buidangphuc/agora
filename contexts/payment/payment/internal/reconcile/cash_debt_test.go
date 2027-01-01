@@ -57,6 +57,17 @@ func TestAWrongCashDebtIsFound(t *testing.T) {
 	r.want()
 }
 
+func TestAMissingDebtStaysAnOpenItem(t *testing.T) {
+	r := newMoneyRig(t)
+	r.ruled(r.cashReturn("o1"), "return:o1")
+	r.book.changed = nil
+	old := job.Period{From: time.Now().Add(-48 * time.Hour), To: time.Now().Add(-47 * time.Hour)}
+	open := []job.Subject{debtOf("o1")}
+	r.wantIn(old, open, open...)
+	r.debt("return:o1", 500)
+	r.wantIn(old, open)
+}
+
 func TestAnOldOpenDebtIsStillCompared(t *testing.T) {
 	r := newMoneyRig(t)
 	var want []job.Subject

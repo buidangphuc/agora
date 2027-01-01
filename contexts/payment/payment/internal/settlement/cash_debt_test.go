@@ -233,6 +233,7 @@ func TestNoOrderOfMessagesLeavesAWrongDebt(t *testing.T) {
 	eachUndoRig(t, func(t *testing.T, r undoRig) {
 		r.t = t
 		random := rand.New(rand.NewPCG(1, 2))
+		stale := 0
 		for i := range 80 {
 			ruledAtOnce := random.IntN(2) == 0
 			stage := stageOwes
@@ -258,20 +259,30 @@ func TestNoOrderOfMessagesLeavesAWrongDebt(t *testing.T) {
 				ends = append(ends, end, end)
 			}
 			var read []string
-			ended := false
+			known, ended := false, false
 			for _, j := range random.Perm(len(messages)) {
 				for range random.IntN(3) {
 					r.handle(messages[j])
-					ended = ended || ends[j]
+					known = known || j == 0 || j%2 == 0
+					ended = ended || (known && ends[j])
 					read = append(read, fmt.Sprint(j))
 				}
 			}
 			last := states[len(states)-1]
+			if last != cashRuled && slices.Contains(states, cashRuled) && random.IntN(2) == 0 {
+				last = cashRuled
+				if ended {
+					stale++
+				}
+			}
 			r.handle(repeated(t, m, last))
 			got, ok := r.debt(m.GetUndoId())
 			if open, want := ok && !got.Closed, last == cashRuled && !ended; open != want {
 				t.Fatalf("life %v of %v, read %v: open %v, want %v", states, stage, read, open, want)
 			}
+		}
+		if stale == 0 {
+			t.Fatal("no life had a ruled question after an end")
 		}
 	})
 }
