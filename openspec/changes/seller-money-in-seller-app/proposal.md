@@ -1,6 +1,6 @@
 ## Why
 
-A seller whose wallet is below zero sees a number and no cause. His ledger stops at 30 lines without saying so, so the line that opened the debt can be out of sight, and no line names its order. A paid payout shows neither its day nor its bank reference, and a failed one has no reason. The page of a cash order says "Đơn chưa được đối soát vào ví" for ever.
+A seller whose wallet is below zero sees a number and no cause. His ledger stops at 30 lines without saying so, so the line that opened the debt can be out of sight, and no line names its order. A paid payout shows neither its day nor a code to find it by, and a failed one has no reason. The page of a cash order says "Đơn chưa được đối soát vào ví" for ever.
 This is the seller app of step M8 "Seller's money" of `plans/money-flows/plan.md`. The contract, the words and the rules of the services are in `seller-money-contract`.
 
 initiative: money-flows
@@ -9,7 +9,7 @@ initiative: money-flows
 
 - `/seller/wallet` shows a card while the balance is below zero: the debt, its day, its cause, a link to the order, and what happens next.
 - The ledger goes through all lines with a cursor, 20 to a page, and links a line to its order.
-- The payout history shows why a payout failed or was rejected, the day of the transfer and the bank reference.
+- The payout history shows why a payout failed or was rejected, the day of the transfer and the transfer code.
 - The card "Đối soát thanh toán" of an order shows its statement: the totals, the net, whether the money is still held, and each line. A cash order says what the seller received in cash.
 - The inbox names the wallet in its description, and the links of the new notices open the wallet page.
 - A read that fails says so. It never reads as "no debt" or "no lines".
@@ -53,7 +53,7 @@ Only `apps/seller/**`. No service, no proto, no shared word.
 
 ## Data classification
 
-personal data: the seller's own amounts and orders, as today. New on the screen: the bank reference of his own payouts. His account number still does not reach the page. Nothing of this enters an address, a log or a toast.
+personal data: the seller's own amounts and orders, as today. New on the screen: the transfer code of his own payouts. His account number still does not reach the page. Nothing of this enters an address, a log or a toast.
 
 ## Threat model
 

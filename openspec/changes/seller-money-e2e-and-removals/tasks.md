@@ -9,7 +9,7 @@ Needs all other changes of the step in the branch. Sections 1, 2, 4 and 5.1 to 5
 ## 2. e2e, in the PR of changes 1 to 8
 
 - [ ] 2.1 Page objects: states, buttons and dialogs of `admin_payouts_page.py`; new `admin_debts_page.py` and `admin_wallets_page.py`; the statement in `admin_payments_page.py` and `seller_order_detail_page.py`
-- [ ] 2.2 `admin/payout_queue.feature`: the two present scenarios in two steps, `canApprove` in place of `canComplete` in `payout_queue_steps.py`, and `Payout queue: The bank returns a payout that was paid` (e2e)
+- [ ] 2.2 `admin/payout_queue.feature`: the two present scenarios in two steps, at the end of the first a transfer for a payout that was recorded as not sent, which keeps the dialog open with the transfer code, `canApprove` in place of `canComplete` in `payout_queue_steps.py`, and `Payout queue: The bank returns a payout that was paid` (e2e)
 - [ ] 2.3 `admin/finance_team.feature` and `admin/staff_groups.feature`: the reason as a choice, the outcome APPROVED (e2e)
 - [ ] 2.4 `admin/wallet_corrections.feature` `Wallet corrections: A correction opens a debt and a write-off closes it` (e2e)
 - [ ] 2.5 `seller/order_statement.feature` `Order statement: A cash order says what the seller has in hand` (e2e)

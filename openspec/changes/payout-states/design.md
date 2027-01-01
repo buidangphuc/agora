@@ -24,7 +24,8 @@ ALTER TABLE payout_requests
     DROP CONSTRAINT payout_requests_reject_check,
     DROP CONSTRAINT payout_requests_failure_check,
     DROP CONSTRAINT payout_requests_approved_check,
-    DROP CONSTRAINT payout_requests_reference_check,
+    DROP CONSTRAINT payout_requests_paid_check,
+    DROP CONSTRAINT payout_requests_code_check,
     DROP CONSTRAINT payout_requests_status_check,
     DROP CONSTRAINT payout_requests_amount_check,
     ADD COLUMN resolution_reason VARCHAR(200);
@@ -37,8 +38,9 @@ The typed reasons do not come back.
 |---|---|
 | `amount_check` | an amount of 0 or less |
 | `status_check` | a status that the contract does not have |
-| `reference_check` | COMPLETED without a bank reference or without `paid_at` |
-| `approved_check` | PROCESSING without `approved_at` |
+| `code_check` | PROCESSING, COMPLETED or FAILED without a transfer code, PENDING or REJECTED with one, and a code of another form |
+| `paid_check` | COMPLETED without `paid_at` |
+| `approved_check` | PROCESSING, COMPLETED or FAILED without `approved_at`, PENDING or REJECTED with one |
 | `failure_check`, `reject_check` | a code without its status, and the status without its code |
 | `unclaimed_check` | an unclaimed payout that did not come back |
 
@@ -52,9 +54,9 @@ type PayoutRequest struct { // ResolutionReason goes; the columns of 0012 come w
 	AccountErased bool // read, not stored
 }
 type PayoutFilter struct { // exactly one is set
-	Status        PayoutStatus
-	BankReference string
-	Unclaimed     bool
+	Status       PayoutStatus
+	TransferCode string
+	Unclaimed    bool
 }
 ListPayouts(ctx context.Context, f PayoutFilter, after PayoutCursor, limit int) ([]PayoutRequest, int64, error) // replaces ListPayoutsByStatus
 ResolvePayoutTx(ctx context.Context, id string, d PayoutDecision) (PayoutResolution, error)
@@ -63,7 +65,7 @@ ResolvePayoutTx(ctx context.Context, id string, d PayoutDecision) (PayoutResolut
 type PayoutDecision struct {
 	Outcome       paymentv1.PayoutOutcome
 	ReleaseBanned bool
-	BankReference string
+	TransferCode  string // made by the service for APPROVED, never sent by a caller
 	Failure       paymentv1.PayoutFailure
 	RejectReason  paymentv1.PayoutRejectReason
 	ActorFP       string // stored in approved_by and resolved_by
@@ -74,15 +76,16 @@ func NextPayout(cur PayoutRequest, d PayoutDecision, now time.Time) (next Payout
 func (r *PostgresWalletRepository) EraseAccount(ctx context.Context, userID string) error // replaces EraseSellerPayouts
 
 // P/payment/payout.go
-var ErrPayoutReference = errors.New("bank_reference must be 1 to 64 characters of A-Z, a-z, 0-9 and . _ : / -")
-func payoutReference(reference string) (string, error)                          // trims, then ^[A-Za-z0-9._:/-]{1,64}$
-func CheckPayoutDecision(d store.PayoutDecision) (store.PayoutDecision, error) // with payoutReference
-func (s *Service) ResolvePayout(ctx context.Context, payoutID string, d store.PayoutDecision) (store.PayoutResolution, error)
+var ErrTransferCode = errors.New("transfer_code must be AGR and 12 capital letters and digits")
+func newTransferCode() (string, error)                  // crypto/rand, the form of the contract
+func checkTransferCode(code string) (string, error)     // trims, capital letters, then ^AGR[0-9A-HJKMNP-TV-Z]{12}$; for the search
+func CheckPayoutDecision(d store.PayoutDecision) error
+func (s *Service) ResolvePayout(ctx context.Context, payoutID string, d store.PayoutDecision) (store.PayoutResolution, error) // draws the code for APPROVED
 func (s *Service) GetPayout(ctx context.Context, payoutID string) (store.PayoutRequest, error) // over GetPayoutRequest, which exists
 
 // P/payment/payout_queue.go
 func (s *Service) ListPayouts(ctx context.Context, f store.PayoutFilter, cursor string, pageSize int) ([]QueuedPayout, string, int64, error)
-// QueuedPayout.CanComplete becomes CanApprove
+// QueuedPayout.CanComplete becomes CanApprove; MoneyShort is new
 
 // P/events/user_erasure.go
 type AccountEraser interface { EraseAccount(ctx context.Context, userID string) error }
@@ -90,31 +93,29 @@ type AccountEraser interface { EraseAccount(ctx context.Context, userID string) 
 
 - `payoutColumns` ends with `EXISTS (SELECT 1 FROM erased_accounts e WHERE e.user_id = payout_requests.seller_id)`, so each read, also `FOR UPDATE` and `RETURNING`, fills `AccountErased`. `ResolvePayoutTx` reads the row after it has the seller lock, and an erasure takes the same lock: the value cannot be old.
 - `NewErasureConsumer` and the repository keep their names, so `P/app/app.go` of the next lane is not touched.
-- `store.MaskedText`, `ErrResolutionReasonTooLong`, `maxResolutionReason` and `payoutOutcomeFromWire` go. `ErrPayoutNotResolvable` becomes `ErrPayoutStateChanged`; `ErrPayoutReferenceDiffers`, `ErrPayoutMoneyIsBack`, `ErrPayoutAccountErased` and, for a request, `ErrSellerErased` are new.
-- `payment.BankReference` of the refunds stays as it is: it checks only the length, and its message speaks of a refund by hand.
+- `store.MaskedText`, `ErrResolutionReasonTooLong`, `maxResolutionReason` and `payoutOutcomeFromWire` go. `ErrPayoutNotResolvable` becomes `ErrPayoutStateChanged`; `ErrPayoutMoneyIsBack`, `ErrPayoutAccountErased` and, for a request, `ErrSellerErased` are new.
+- The code comes in with the decision, so `NextPayout` stays pure. A repeat of the approval keeps the first code and drops the new one. Two equal codes fail at the unique index as INTERNAL and nothing is stored; the next click draws another one.
 
 ## One step of a payout
 
-`NextPayout` is the two tables of the contract as one pure function. Both stores call it, so the fake cannot differ. It answers the new row with `version + 1` and `updated_at = now`, or a repeat, or one of three errors. It knows no money and no ban; those guards are in the store.
+`NextPayout` is the two tables of the contract as one pure function. Both stores call it, so the fake cannot differ. It answers the new row with `version + 1` and `updated_at = now`, or a repeat, or one of two errors. It knows no money and no ban; those guards are in the store.
 
 COMPLETED in every status but PROCESSING:
 
-| Status now | Reference of the call | Answer |
-|---|---|---|
-| COMPLETED | the stored one | repeat |
-| COMPLETED | another | `ErrPayoutReferenceDiffers` |
-| FAILED with RETURNED_BY_BANK | the stored one | `ErrPayoutStateChanged`: a late retry of a fact that is known |
-| FAILED with RETURNED_BY_BANK | another | `ErrPayoutReferenceDiffers`: there may be a second transfer |
-| FAILED with another code | any | `ErrPayoutMoneyIsBack`: a transfer was made and the money stands in the wallet again |
-| PENDING, REJECTED | any | `ErrPayoutStateChanged` |
+| Status now | Answer |
+|---|---|
+| COMPLETED | repeat |
+| FAILED with RETURNED_BY_BANK | `ErrPayoutStateChanged`: a late retry of a fact that is known |
+| FAILED with another code | `ErrPayoutMoneyIsBack`: a transfer was made and the money stands in the wallet again |
+| PENDING, REJECTED | `ErrPayoutStateChanged` |
 
 | From, outcome | To | Guard of the store, in this order | Batch | Columns | Event |
 |---|---|---|---|---|---|
-| PENDING, APPROVED | PROCESSING | `AccountErased` -> `ErrPayoutAccountErased`; `checkNotBanned` unless `ReleaseBanned`; `checkPayoutCovered` | none | `approved_by`, `approved_at` | `PayoutChanged` PROCESSING |
+| PENDING, APPROVED | PROCESSING | `AccountErased` -> `ErrPayoutAccountErased`; `checkNotBanned` unless `ReleaseBanned`; `checkPayoutCovered` | none | `approved_by`, `approved_at`, `transfer_code` | `PayoutChanged` PROCESSING |
 | PENDING, REJECTED | REJECTED | batch `payout:<id>` exists | way back | `reject_reason`, `resolved_by`, `resolved_at`, `unclaimed` | `PayoutChanged` REJECTED, `reject_reason` |
-| PROCESSING, COMPLETED | COMPLETED | none | none | `bank_reference`, `paid_at`, `resolved_by`, `resolved_at` | `PayoutChanged` COMPLETED |
+| PROCESSING, COMPLETED | COMPLETED | none | none | `paid_at`, `resolved_by`, `resolved_at` | `PayoutChanged` COMPLETED |
 | PROCESSING, FAILED (1 to 5) | FAILED | batch exists | way back | `failure`, `resolved_by`, `resolved_at`, `unclaimed` | `PayoutChanged` FAILED, `failure` |
-| COMPLETED, FAILED (6) | FAILED | batch exists | way back | the same; `bank_reference` and `paid_at` stay | `PayoutChanged` FAILED, `failure` |
+| COMPLETED, FAILED (6) | FAILED | batch exists | way back | the same; `transfer_code` and `paid_at` stay | `PayoutChanged` FAILED, `failure` |
 
 Way back: `AccountErased` false gives `books.PayoutBackBatch`; true gives `books.PayoutUnclaimedBatch` and `unclaimed` = true. REJECTED and FAILED are the only steps that write a batch.
 
@@ -129,7 +130,7 @@ Notices are written by `notification` from this event. The seller reads:
 | FAILED | 152 PAYOUT_FAILED_SELLER | amount, failure |
 | REJECTED | 153 PAYOUT_REJECTED_SELLER | amount, reject reason |
 
-The texts are in the contract, section "Words". None has the bank reference. A way back that closes a debt also gives DEBT_CLOSED (156) through `AfterEntries`.
+The texts are in the contract, section "Words". None has the transfer code. A way back that closes a debt also gives DEBT_CLOSED (156) through `AfterEntries`.
 
 ## Transactions and locks
 
@@ -150,7 +151,6 @@ The texts are in the contract, section "Words". None has the bank reference. A w
 1. `lockSeller`.
 2. `INSERT INTO erased_accounts (user_id) VALUES ($1) ON CONFLICT DO NOTHING`.
 3. `UPDATE payout_requests SET account_number = '', account_name = '' WHERE seller_id = $1 AND (account_number <> '' OR account_name <> '')`. Version and `updated_at` stay: the payout did not move.
-4. `UPDATE wallet_adjustments SET note = '' WHERE seller_id = $1 AND note <> ''`.
 
 Order of locks: seller, payout row, debt row. Neither takes the lock of an order or a payment.
 
@@ -162,11 +162,11 @@ Order of locks: seller, payout row, debt row. Neither takes the lock of an order
 | Race | What decides |
 |---|---|
 | FAILED eight times at once | the seller lock. The first writes, the others read FAILED and are repeats |
-| COMPLETED with two references | the same. The second gets `PAYOUT_REFERENCE_DIFFERS` and learns that a second transfer may exist |
-| COMPLETED after a colleague recorded NOT_SENT | the same. `PAYOUT_MONEY_IS_BACK`: the money is out of the bank and back in the wallet, and the wallet must be corrected |
+| COMPLETED by two members | the same. The second is a repeat and reads that the payout was already handled. Whether both made the transfer, only the statement of the bank says: both lines have the same code |
+| COMPLETED after a colleague recorded NOT_SENT | the same. `PAYOUT_MONEY_IS_BACK`: the money is out of the bank and also back in the wallet, which must be corrected, or with Agora when the payout is unclaimed |
 | APPROVED against REJECTED, COMPLETED against FAILED | the same. Exactly one goes through, the other is `PAYOUT_STATE_CHANGED` |
 | a ban against an approval | the seller lock, as today. A ban after the approval stops nothing; the row shows `seller_banned` |
-| a refund after the approval | nothing: COMPLETED is recorded, and the refund has opened a debt |
+| a refund or a ruling after the approval | nothing: COMPLETED is recorded. The refund may have opened a debt, a ruling holds what is left; `money_short` shows both before the transfer |
 | a request against the erasure | the seller lock. Request first: the erasure empties its row. Erasure first: the request is refused |
 | erasure against a way back | the seller lock. Way back first: the money is in the wallet and the rule `erased_wallet` reports it. Erasure first: unclaimed |
 | the same payout before and after an erasure | the status: a payout that came back is never built a second time with other lines |
@@ -183,16 +183,14 @@ Order of locks: seller, payout row, debt row. Neither takes the lock of an order
 | Fault | Message |
 |---|---|
 | outcome missing or unknown | outcome must be APPROVED, COMPLETED, FAILED or REJECTED |
-| COMPLETED without a reference of 1 to 64 characters of `[A-Za-z0-9._:/-]` after trimming | that of `ErrPayoutReference` |
 | FAILED without a known failure | failure is required for FAILED |
 | REJECTED without a known reason | reject_reason is required for REJECTED |
-| a reference, failure or reject reason with another outcome | bank_reference, failure and reject_reason belong to COMPLETED, FAILED and REJECTED |
+| a failure or a reject reason with another outcome | failure and reject_reason belong to FAILED and REJECTED |
 | `release_banned` without APPROVED | release_banned is only for APPROVED |
 
 | Refusal | Code | Error |
 |---|---|---|
 | `PAYOUT_STATE_CHANGED` | FAILED_PRECONDITION | `ErrPayoutStateChanged` |
-| `PAYOUT_REFERENCE_DIFFERS` | FAILED_PRECONDITION | `ErrPayoutReferenceDiffers` |
 | `PAYOUT_MONEY_IS_BACK` | FAILED_PRECONDITION | `ErrPayoutMoneyIsBack` |
 | `PAYOUT_ACCOUNT_ERASED` | FAILED_PRECONDITION | `ErrPayoutAccountErased` |
 | `SELLER_BANNED`, `SELLER_BALANCE_SHORT` | FAILED_PRECONDITION | as today, now at APPROVED |
@@ -200,35 +198,35 @@ Order of locks: seller, payout row, debt row. Neither takes the lock of an order
 | - | NOT_FOUND | `ErrPayoutNotFound` |
 | - | PERMISSION_DENIED | `ErrSellerErased`, only from `RequestPayout`; "the account is erased" |
 
-Every rule has a fixed `Message`, and an error without a rule is INTERNAL with the fixed text of `grpcx.Status`. So no text repeats an id, an amount, an account or a reference; the error itself, which can name a batch, goes only to the log of `payment`. The four new rows have the audience `admin`; the row `PAYOUT_NOT_PENDING` goes, and with it each mention in `contexts/payment`, tests included.
+Every rule has a fixed `Message`, and an error without a rule is INTERNAL with the fixed text of `grpcx.Status`. So no text repeats an id, an amount, an account or a transfer code; the error itself, which can name a batch, goes only to the log of `payment`. The three new rows have the audience `admin`; the row `PAYOUT_NOT_PENDING` goes, and with it each mention in `contexts/payment`, tests included.
 
 `rpcerr/rpcerr.go` is shared with `wallet-corrections`: this lane edits only the `ReasonPayout*` lines of the present block.
 
-Audit `payment.resolve_payout`, target the payout: `outcome` always; `release_banned` = "true" when set; `failure` with FAILED; `reject_reason` with REJECTED; `has_bank_reference` = "true" with COMPLETED. It says what staff tried; a repeat and a refusal by the store have an entry too, as today. A call that is refused before the audit has none.
+Audit `payment.resolve_payout`, target the payout: `outcome` always; `release_banned` = "true" when set; `failure` with FAILED; `reject_reason` with REJECTED. It says what staff tried; a repeat and a refusal by the store have an entry too, as today. A call that is refused before the audit has none.
 
-`ListPayouts` wants exactly one of a known status, a bank reference (the form of `payoutReference`) and `unclaimed`, else `INVALID_ARGUMENT`. Order, page size and cursor stay. The cursor names a place and not a filter.
-`can_approve` is PENDING, not `Short()` and not `AccountErased`. It does not speak of the ban; `seller_banned` does. `can_complete` has the same value until the removals.
+`ListPayouts` wants exactly one of a known status, a transfer code (`checkTransferCode`) and `unclaimed`, else `INVALID_ARGUMENT`. Order, page size and cursor stay. The cursor names a place and not a filter.
+`can_approve` is PENDING, not `Short()` and not `AccountErased`. It does not speak of the ban; `seller_banned` does. `can_complete` has the same value until the removals. `money_short` is PROCESSING and `Short()`: the money that is left does not cover what is held, by a refund or by a ruling of M7. It is false in every other state. `seller_balance` and `seller_banned` are filled for every row, in each state and with each of the three filters, as today.
 
 Account number for staff: in full for PENDING and PROCESSING, otherwise the last 4 characters. An empty number stays empty. The account name is never masked, as today.
-`toWirePayout` fills the new fields and leaves `resolution_reason` empty. The seller reads his own number in full, and the bank reference, the codes and the times.
+`toWirePayout` fills the new fields and leaves `resolution_reason` empty. The seller reads his own number in full, and the transfer code, the reasons and the times.
 
 ## Queries
 
 | Read | SQL | Index |
 |---|---|---|
 | page by status | as today | `(status, created_at, id)` |
-| page by reference | `WHERE bank_reference = $1 AND bank_reference <> '' AND (created_at, id) > ($2, $3) ORDER BY created_at, id LIMIT $4` | `payout_requests_reference_idx` |
+| by code | `WHERE transfer_code = $1 AND transfer_code <> ''`, one row or none | `payout_requests_transfer_code_uidx` |
 | page of unclaimed | `WHERE unclaimed AND (created_at, id) > ($1, $2) ORDER BY created_at, id LIMIT $3` | `payout_requests_unclaimed_idx` |
 | nightly | `WHERE (updated_at >= $1 AND updated_at < $2) OR id = ANY($3)` | `payout_requests_updated_idx` and the primary key |
 
-`bank_reference <> ''` is written beside the parameter on purpose: a generic plan cannot know that `$1` is not empty and would not use the partial index without it. Each filter has its own SQL text and its own count. The count of one status reads all rows of that status, as today.
+`transfer_code <> ''` is written beside the parameter on purpose: a generic plan cannot know that `$1` is not empty and would not use the partial index without it. Each filter has its own SQL text and its own count. The count of one status reads all rows of that status, as today.
 
 ## Nightly rule `payout_entry`
 
 `PayoutErrors` keeps its signature, so `P/reconcile/money.go` of the next lane is not touched. A payout is right when:
 
 - its batch `payout:<id>` has the seller and the amount of the row;
-- COMPLETED has a bank reference;
+- COMPLETED has a transfer code;
 - REJECTED and FAILED have the batch `payout:<id>:back`, and the other three have none;
 - that batch has the content **and the kind** of `PayoutUnclaimedBatch` when `unclaimed` is set, else of `PayoutBackBatch`.
 
@@ -237,7 +235,7 @@ The texts name only the part that is wrong:
 | Part | Wrong when | Ours | Theirs |
 |---|---|---|---|
 | request | no batch, or other content | `payout of <amount>` | `no batch`, or `batch of <lines>` |
-| reference | COMPLETED without one | `a bank reference` | `none` |
+| code | COMPLETED without one | `a transfer code` | `none` |
 | way back | missing, or other content or kind | `back to the seller: <amount>`, or `back to Agora: <amount>` when `unclaimed` is set | `nothing came back`, or `<kind> of <lines>` |
 | way back | there is one, and the payout did not come back | `nothing came back` | `<kind> of <lines>` |
 
@@ -253,17 +251,18 @@ The helper `payout` in `reconcile/money_test.go` gives a row the facts of its st
 
 - **One function for the table, two stores.** The fake repeats the state machine today and could drift with fifteen more cells.
 - **Cover and ban are not read again at COMPLETED.** The money has left. A refused record would leave the payout in PROCESSING for ever.
-- **A repeat of FAILED or REJECTED with another code keeps the first code.** The seller was told the first one. Only another bank reference is refused, because it can mean a second transfer.
+- **A repeat of FAILED or REJECTED with another code keeps the first code.** The seller was told the first one.
 - **KYC is not asked at the approval.** The plan names cover and ban only, and every approval would then need `verification`.
 - **`AccountErased` is a part of the read and not a column of the payout.** The payouts from before the erasure read it without a second fact that could differ, and after it none is stored.
 - **The own payout is refused in the handler and not in the store.** The handler knows the caller, the seller is fixed, and the raw id of the actor stays out of the store. Fingerprints could not be compared: they are equal for everybody where the secret is missing.
-- **`PAYOUT_MONEY_IS_BACK` is a reason of its own.** As `PAYOUT_STATE_CHANGED` the page would close the dialog and lose the reference of a transfer that was made.
-- **The form of the reference is checked here and not in `BankReference`.** The refunds of M5 have only a length, and their rule is not part of this step.
+- **`PAYOUT_MONEY_IS_BACK` is a reason of its own.** As `PAYOUT_STATE_CHANGED` the page would close the dialog, and the warning about money that was paid twice would pass by as a toast.
+- **The code is made at the approval and not at the request.** Before the approval nobody transfers, and a rejected payout needs none.
+- **The code is random and not cut from the id of the payout.** A part of the id could meet another one, and the id would stand in the statements of banks.
+
+## Merge with M6 and M7
+
+Their new tests in `contexts/payment` merge without a conflict and can fail afterwards; the list is in the contract, "New tests of M6 and M7". After `main` was taken in, `TestAPendingPayoutMustCoverTheCashDebt` of `store/cash_debt_pg_test.go` approves instead of completing and reads `can_approve`, each direct call of a constructor in `store/cash_debt_pg_test.go`, `settlement/cash_debt_test.go` and `settlement/kept_compensation_test.go` gets `money`, and one case of M7 (payout of 300000, 69517 left, 144807 held) proves `money_short` for a payout that was approved before the ruling.
 
 ## Owner questions
 
-What unclaimed money becomes is Q2 of the contract, and giving up the typed reason is Q1.
-
-| # | Question | Default of this design |
-|---|---|---|
-| P1 | Staff typed a wrong bank reference for a payout that was paid. May they correct it? | No. A second reference is refused, so that a double transfer is noticed. The seller reads the wrong one in his history until he asks |
+None is open. The answers are in the contract, "Settled by the owner".

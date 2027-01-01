@@ -33,6 +33,6 @@ Needs `seller-money-contract`. Runs beside changes 2 to 6 and 8, and is merged a
 
 No e2e code is written here. Section 2 of that change is in the same PR as this one and proves on the pages of this one:
 
-- `admin/payout_queue.feature` `Payout queue: An admin completes one payout and rejects the other`: the reference and the reason, in the table "Lịch sử rút tiền"
+- `admin/payout_queue.feature` `Payout queue: An admin completes one payout and rejects the other`: the transfer code and the reason, in the table "Lịch sử rút tiền"
 - `admin/wallet_corrections.feature` `Wallet corrections: A correction opens a debt and a write-off closes it`: the card `wallet-debt`, and its absence
 - `seller/order_statement.feature` `Order statement: A cash order says what the seller has in hand`: the card `order-statement-card`

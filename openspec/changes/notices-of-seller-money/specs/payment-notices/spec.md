@@ -2,7 +2,7 @@
 
 ### Requirement: Each fact about a wallet or loose money tells its one reader
 
-`notification` SHALL build the notices of payouts, released orders, debts, corrections and money that fits no order from `PayoutChanged`, `SellerBalanceChanged` and `UnmatchedMoneyChanged`, by the table of the design of change `notices-of-seller-money`. An event SHALL give at most one notice, for the reader that it names. A notice SHALL be a code with parameters and a link, and SHALL hold no sentence, no bank reference and no account. The amount SHALL be the one of the event, without its sign for money that was taken. An event of another type, and a state, change or version that the table does not name, SHALL be acknowledged and tell nobody.
+`notification` SHALL build the notices of payouts, released orders, debts, corrections and money that fits no order from `PayoutChanged`, `SellerBalanceChanged` and `UnmatchedMoneyChanged`, by the table of the design of change `notices-of-seller-money`. An event SHALL give at most one notice, for the reader that it names. A notice SHALL be a code with parameters and a link, and SHALL hold no sentence, no transfer code, no bank reference and no account. The amount SHALL be the one of the event, without its sign for money that was taken. An event of another type, and a state, change or version that the table does not name, SHALL be acknowledged and tell nobody.
 
 #### Scenario: Payment notices: Every event gives the notice of the table
 

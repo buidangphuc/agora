@@ -78,7 +78,7 @@ Both stores read a `StatementRecord`, and the one pure function picks the seller
 | `net` | sum of the entries. Every kind with an order has a line for each account of Agora, so it is also the sum of the SELLER entries of the order that he owns |
 | `commission_rate_bps` | of his batch of kind `sale`; 0 without one |
 | `xu_credited` | - XU_COST of his batch of kind `sale` or `cod_sale`; 0 without one |
-| `released_at` | of `released_orders`, whoever it names, also before the credit: it is a fact of the order, as for the hold (`P/store/ledger.go:184`) |
+| `released_at` | of `released_orders`, whoever it names, also before the credit: it is a fact of the order, as for the hold (`P/store/ledger.go:184`). Unset while the money is held, whatever the reason: the order can still be returned, or with M7 is disputed |
 | `cash` | set when the row in `cod_sales` is his: `received` = its `cash_amount`, `given_back` as below. It is no entry and not in the net |
 | `other_seller_ids` | only with `Staff`: the other sellers who have a batch of the order, in the order of their first batch |
 

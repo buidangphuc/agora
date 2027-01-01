@@ -560,6 +560,17 @@ Settled by the owner on 2027-01-01 for M5:
 - Buyer and seller are both told when staff close a cash claim without a payment.
 - Notices for sellers leave the buyer app and show only in the inbox of the seller app.
 
+Settled by the owner on 2027-01-01 for M8:
+
+- Staff reject a payout with one of five reasons; there is no typed text.
+- Money that the bank returns for a deleted account stays with Agora in a list of its own. It is neither paid out nor income until the owner decides.
+- The seller is told of each order whose money is free, not once a day.
+- Nobody decides about the own payout.
+- The statement of an order is for its seller and for staff, not for the buyer.
+- Finance pages avoid typing ("hạn chế nhập tất cả chạy kiểu nút bấm"). The system gives each approved payout its transfer code, staff copy it into the transfer and confirm with one button. So a wrong code cannot be typed, and a second transfer is no longer noticed by a different code.
+- Corrections open from an item or a batch with amount and reason filled in. The amount can be changed, there is no note.
+- What a seller in debt pays above his debt, or after sales already covered it, goes into his wallet.
+
 D1, D3, D4 and D9 were shown to the owner in short form in the logistics session on 2026-12-31 ("theo bên họ hết"). Later that day the owner said to build. D2 and D3 touch people outside: legal should confirm D2, and D3 needs a line in the terms for sellers before a launch.
 
 ## 14. Left out

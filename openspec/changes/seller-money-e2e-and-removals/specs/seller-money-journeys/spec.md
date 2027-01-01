@@ -2,12 +2,12 @@
 
 ### Requirement: Staff pay a seller out in two steps and can record that the money came back
 
-On `/admin/payouts` a member with `payout.decide` SHALL approve a payout, and then record its transfer with a bank reference, or reject it with one of the given reasons. Until the reference is recorded, neither the page nor a notice SHALL say that the money was transferred. When the bank returns a paid payout, a member SHALL record it, and the wallet of the seller SHALL get the amount back exactly once, however often it is recorded. The release of a payout of a banned seller SHALL be asked at the approval. Each decision SHALL leave one audit entry without a bank reference or an account number.
+On `/admin/payouts` a member with `payout.decide` SHALL approve a payout, and then confirm its transfer with the transfer code that the system made, or reject it with one of the given reasons. Until the transfer is confirmed, neither the page nor a notice SHALL say that the money was transferred. When the bank returns a paid payout, a member SHALL record it, and the wallet of the seller SHALL get the amount back exactly once, however often it is recorded. The release of a payout of a banned seller SHALL be asked at the approval. Each decision SHALL leave one audit entry without a transfer code or an account number.
 
 #### Scenario: Seller money journeys: A payout is approved and paid, another is rejected
 
-- **WHEN** a seller requests 100000 and 150000, and an admin approves the first, records its transfer with a bank reference, and rejects the second for wrong bank details
-- **THEN** the first reads PROCESSING and then COMPLETED, the second is rejected, the balance falls by 100000 only, and the seller reads the bank reference and the reason in the payout history
+- **WHEN** a seller requests 100000 and 150000, and an admin approves the first, confirms its transfer, and rejects the second for wrong bank details
+- **THEN** the first reads PROCESSING and then COMPLETED, the second is rejected, the balance falls by 100000 only, and the seller reads the transfer code and the reason in the payout history
 - **VERIFIED BY**: `e2e/tests/e2e/features/admin/payout_queue.feature` `Payout queue: An admin completes one payout and rejects the other`
 
 #### Scenario: Seller money journeys: The bank returns a paid payout
@@ -15,6 +15,12 @@ On `/admin/payouts` a member with `payout.decide` SHALL approve a payout, and th
 - **WHEN** an admin records that the bank returned a payout of 100000 that was COMPLETED, and the same call is sent again
 - **THEN** the wallet has one line of -100000 and one of 100000, both FAILED, the balance is the one from before the request, the second call answers that it was done, and the seller is told once that the money is back
 - **VERIFIED BY**: `e2e/tests/e2e/features/admin/payout_queue.feature` `Payout queue: The bank returns a payout that was paid`
+
+#### Scenario: Seller money journeys: A transfer recorded too late keeps its dialog
+
+- **WHEN** an admin has opened the transfer of an approved payout of 120000, a colleague records that it was not sent, and the admin confirms the transfer
+- **THEN** the dialog stays open with the transfer code and says that the money is back, the payout is FAILED, and the balance is the one from before the request
+- **VERIFIED BY**: `e2e/tests/e2e/features/admin/payout_queue.feature` `Payout queue: An admin completes one payout and rejects the other`
 
 #### Scenario: Seller money journeys: A banned seller is released at the approval
 
@@ -30,11 +36,11 @@ On `/admin/payouts` a member with `payout.decide` SHALL approve a payout, and th
 
 ### Requirement: Staff correct a wallet and end a debt on the pages
 
-A member with `wallet.view` and `wallet.adjust` SHALL correct a line of a wallet from the page of that wallet, and SHALL write off a debt from the list of debts. The seller SHALL read the debt with its cause while it is open, and SHALL be told once that it opened and once that it ended. The audit log SHALL name the member for both and SHALL NOT hold the note.
+A member with `wallet.view` and `wallet.adjust` SHALL correct a line of a wallet from the page of that wallet, and SHALL write off a debt from the list of debts. The seller SHALL read the debt with its cause while it is open, and SHALL be told once that it opened and once that it ended. Both forms SHALL open with the amount filled in and ask for no note. The audit log SHALL name the member for both.
 
 #### Scenario: Seller money journeys: A correction opens a debt and a write-off closes it
 
-- **WHEN** a member takes 495000 out of a wallet of 475000 by correcting the sale, and then writes off the debt of 20000
+- **WHEN** a member opens the correction of a sale of 475000, changes the amount to 495000 and confirms, and then writes off the debt of 20000 as it is filled in
 - **THEN** the seller reads a debt of 20000 with the cause CORRECTION and the order, then no debt and a balance of 0, and has one notice of each, and no third notice about the correction
 - **VERIFIED BY**: `e2e/tests/e2e/features/admin/wallet_corrections.feature` `Wallet corrections: A correction opens a debt and a write-off closes it`
 

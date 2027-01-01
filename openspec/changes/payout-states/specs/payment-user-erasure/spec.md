@@ -8,25 +8,25 @@
 ### Requirement: payment empties the bank details of an erased user
 
 On `identity.events/UserErased` `payment` SHALL, in one transaction under the seller lock of the user and keyed only by the event's `user_id`,
-store the user in `erased_accounts`, empty `account_number` and `account_name` on every payout request whose `seller_id` is the user,
-whatever its status, and empty the note of every correction of the user's wallet. Whether an account is erased SHALL be read from
+store the user in `erased_accounts` and empty `account_number` and `account_name` on every payout request whose `seller_id` is the user,
+whatever its status. A correction holds no text about a person and SHALL stay as it is. Whether an account is erased SHALL be read from
 `erased_accounts` and never from a text in another column, and the service SHALL answer it as `account_erased` and write no text in place
 of the details. After the erasure `RequestPayout` of that user SHALL be refused with
 `PERMISSION_DENIED` and store nothing, except for a repeated idempotency key, which returns the first payout. This SHALL be decided
-under the same lock. It SHALL keep payout ids, `bank_code`, amounts, statuses, bank references, the wallet ledger and payment
+under the same lock. It SHALL keep payout ids, `bank_code`, amounts, statuses, transfer codes, the bank references of repayments, the wallet ledger and payment
 transactions. It SHALL consume with its own consumer group and DLQ `identity.events.payment.dlq`, SHALL be
 idempotent by user id, and SHALL ignore every other event type on the topic.
 
 #### Scenario: PER-1 Bank details are masked and money records are kept
-- **GIVEN** seller S has 3 payout requests (PENDING, COMPLETED, REJECTED) with account number "0123456789" and account name "NGUYEN VAN A", a correction with a note, and ledger entries summing to 400000
+- **GIVEN** seller S has 3 payout requests (PENDING, COMPLETED, REJECTED) with account number "0123456789" and account name "NGUYEN VAN A", a correction, and ledger entries summing to 400000
 - **WHEN** a `UserErased` event for S is consumed
-- **THEN** S stands in `erased_accounts`, `account_number` and `account_name` of the 3 payout requests and the note are empty, and their ids, `bank_code`, `amount`, `status`, `bank_reference` and S's ledger sum of 400000 are unchanged
+- **THEN** S stands in `erased_accounts`, `account_number` and `account_name` of the 3 payout requests are empty, and their ids, `bank_code`, `amount`, `status`, `transfer_code`, the correction and S's ledger sum of 400000 are unchanged
 - **VERIFIED BY**: `contexts/payment/payment/internal/events/user_erased_contract_test.go` `TestTheErasureThatIdentityProducesErasesThePayoutsOfThatUser`; `contexts/payment/payment/internal/store/payout_erasure_test.go` `TestEraseSellerPayouts`
 
 #### Scenario: PER-2 Another seller's payouts are untouched
-- **GIVEN** sellers S and T each have payout requests and a correction with a note
+- **GIVEN** sellers S and T each have payout requests
 - **WHEN** a `UserErased` event for S is consumed
-- **THEN** T's `account_number`, `account_name` and note are unchanged
+- **THEN** T's `account_number` and `account_name` are unchanged
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/payout_erasure_test.go` `TestEraseSellerPayouts`
 
 #### Scenario: PER-3 A redelivered event changes nothing

@@ -2,7 +2,7 @@
 
 ### Requirement: The states and reasons of a payout are enums
 
-`payment.proto` SHALL define the payout status FAILED, the outcomes APPROVED and FAILED, `PayoutFailure` and `PayoutRejectReason`, and `PayoutRequest` SHALL carry the bank reference, both reasons, the times of approval and transfer, whether the account is erased and whether the money is unclaimed, with the names and numbers of the design of change `seller-money-contract`. In messages and enums that existed before, every addition SHALL have a number of 20 or more, except those of step M7.
+`payment.proto` SHALL define the payout status FAILED, the outcomes APPROVED and FAILED, `PayoutFailure` and `PayoutRejectReason`, and `PayoutRequest` SHALL carry the transfer code that `payment` gives an approved payout, both reasons, the times of approval and transfer, whether the account is erased and whether the money is unclaimed, and `PayoutQueueRow` whether an approved payout is still covered, with the names and numbers of the design of change `seller-money-contract`. In messages and enums that existed before, every addition SHALL have a number of 20 or more, except those of step M7.
 
 #### Scenario: Seller money contract: Payouts have fixed names and numbers
 
@@ -13,22 +13,22 @@
 #### Scenario: Seller money contract: The rules of a decision are documented
 
 - **WHEN** the comments of `ResolvePayout` and `ListPayouts` are read
-- **THEN** they name `payout.decide` and no service scope, the outcome that each status allows, the facts that each outcome needs, the refusals `PAYOUT_STATE_CHANGED`, `PAYOUT_REFERENCE_DIFFERS` and `PAYOUT_MONEY_IS_BACK`, `PERMISSION_DENIED` for the payout of the caller, and that the full account number is given for PENDING and PROCESSING only
+- **THEN** they name `payout.decide` and no service scope, the outcome that each status allows, the facts that each outcome needs, that the transfer code is made at the approval and sent by nobody, the refusals `PAYOUT_STATE_CHANGED` and `PAYOUT_MONEY_IS_BACK`, `PERMISSION_DENIED` for the payout of the caller, and that the full account number is given for PENDING and PROCESSING only
 - **VERIFIED BY**: `contracts/platform/payment/v1/payout_queue_contract_test.go` `TestPayoutQueueRulesAreDocumented`
 
 ### Requirement: Corrections, debts and the statement have their own calls
 
-`PaymentService` SHALL have `CreateAdjustment`, `ListAdjustments`, `ListSellerDebts` and `GetOrderStatement` with the messages of the design. The comment of each SHALL name who may call it: `wallet.adjust` for the first two, `wallet.view` for the third, and a seller who has something of the order in the books or `payment.view` for the fourth, which is always the statement of one seller and answers NOT_FOUND to everybody else. Every amount SHALL be an int64 of whole dong. The answer of a correction SHALL name the items that it settled, and `ORDER_ZERO` SHALL never be one of them. A call that no change has built yet SHALL answer `UNIMPLEMENTED` and SHALL NOT be routed by `gateway`.
+`PaymentService` SHALL have `CreateAdjustment`, `ListAdjustments`, `ListReconciliationItems`, `ListSellerDebts` and `GetOrderStatement` with the messages of the design. A correction SHALL have no typed note. The comment of each call SHALL name who may call it: `wallet.adjust` for the first three, `wallet.view` for the fourth, and a seller who has something of the order in the books or `payment.view` for the fifth, which is always the statement of one seller and answers NOT_FOUND to everybody else. Every amount SHALL be an int64 of whole dong. The answer of a correction, a repeated one included, SHALL name the items that it settled, and `ORDER_ZERO` SHALL never be one of them. A call that no change has built yet SHALL answer `UNIMPLEMENTED` and SHALL NOT be routed by `gateway`.
 
-#### Scenario: Seller money contract: The four calls have fixed shapes
+#### Scenario: Seller money contract: The five calls have fixed shapes
 
-- **WHEN** the descriptor test reads the four calls, their messages, `AdjustmentReason`, `SellerDebtCause`, `ReconciliationRule` and the additions to `WalletEntry` and `GetWalletBalanceResponse`
-- **THEN** each has the name, number and type of the design, the target of a correction is a choice of one, and field 4 of `GetWalletBalanceResponse` is free or holds the name of step M7
+- **WHEN** the descriptor test reads the five calls, their messages, `AdjustmentReason`, `SellerDebtCause`, `ReconciliationRule` and the additions to `WalletEntry` and `GetWalletBalanceResponse`
+- **THEN** each has the name, number and type of the design, the target of a correction is a choice of one, no message of a correction has a note, and field 4 of `GetWalletBalanceResponse` is free or holds the name of step M7
 - **VERIFIED BY**: `contracts/platform/payment/v1/seller_money_contract_test.go` `TestTheCallsOfTheSellersMoneyHaveFixedShapes`, `contracts/platform/identity/v1/trust_legal_compat_test.go` `TestTrustLegal_GetPayoutObligationsExistsWithFixedMessages`
 
 #### Scenario: Seller money contract: Who may call is documented
 
-- **WHEN** the comments of the four calls are read
+- **WHEN** the comments of the five calls are read
 - **THEN** they name the permissions above, that only named items are settled and never `ORDER_ZERO`, that the other sellers of an order are named to staff only, `PERMISSION_DENIED` for the wallet of the caller in `CreateAdjustment`, and NOT_FOUND for a stranger and for the buyer in `GetOrderStatement`
 - **VERIFIED BY**: `contracts/platform/payment/v1/seller_money_contract_test.go` `TestWhoMayCallIsDocumented`
 
@@ -40,7 +40,7 @@
 
 ### Requirement: The events of the seller's money name one reader and nobody else
 
-`payment.proto` SHALL define `PayoutChanged`, `SellerBalanceChanged` and `UnmatchedMoneyChanged` for the topic `payment.events`. The only id of a person in them SHALL be `seller_id` in the first two and `buyer_id` in the third. Their other strings SHALL be ids of a payout, an order, a debt, an adjustment or a receipt. They SHALL NOT have a bank code, an account number, a name, a bank reference, a note or the person who decided.
+`payment.proto` SHALL define `PayoutChanged`, `SellerBalanceChanged` and `UnmatchedMoneyChanged` for the topic `payment.events`. The only id of a person in them SHALL be `seller_id` in the first two and `buyer_id` in the third. Their other strings SHALL be ids of a payout, an order, a debt, an adjustment or a receipt. They SHALL NOT have a bank code, an account number, a name, a transfer code, a bank reference or the person who decided.
 
 #### Scenario: Seller money contract: The events carry no bank detail
 
@@ -62,7 +62,7 @@
 
 ### Requirement: The notices of the seller's money have their own codes
 
-`notification.proto` SHALL have the codes 150 to 158 and 160 to 163 and the parameters 30 to 34 of the design, all enums, with a comment at each code that names its parameters. The numbers 159 and 164 to 179 and the parameters 35 to 39 SHALL stay free for this step. No parameter that these comments name SHALL hold typed text, a bank reference or an account.
+`notification.proto` SHALL have the codes 150 to 158 and 160 to 163 and the parameters 30 to 34 of the design, all enums, with a comment at each code that names its parameters. The numbers 159 and 164 to 179 and the parameters 35 to 39 SHALL stay free for this step. No parameter that these comments name SHALL hold typed text, a transfer code, a bank reference or an account.
 
 #### Scenario: Seller money contract: The codes and parameters have fixed numbers
 
@@ -94,7 +94,7 @@ The catalogue of staff permissions SHALL hold `wallet.adjust` in the area `finan
 
 ### Requirement: The words of the seller's money are one table
 
-`packages/web/contract` SHALL hold the words of the design, in Vietnamese and English, for every value of `PayoutStatus`, `PayoutFailure`, `PayoutRejectReason`, `SellerDebtCause`, `AdjustmentReason`, `ReconciliationRule` and for the reasons of loose money as the buyer reads them. A value without a text SHALL NOT compile. A payout that is approved SHALL read as a transfer to come, and only one with a bank reference as transferred. No text SHALL say that released money can be withdrawn, that an order is unpaid because a payment had a wrong amount, or that a debt is gone because a part of it was written off.
+`packages/web/contract` SHALL hold the words of the design, in Vietnamese and English, for every value of `PayoutStatus`, `PayoutFailure`, `PayoutRejectReason`, `SellerDebtCause`, `AdjustmentReason`, `ReconciliationRule` and for the reasons of loose money as the buyer reads them. A value without a text SHALL NOT compile. A payout that is approved SHALL read as a transfer to come, and only one whose transfer was recorded as transferred. A payout that is not covered SHALL read as money that was refunded or is on hold. No text SHALL say that a transfer of a seller paid a debt, that released money can be withdrawn, that an order is unpaid because a payment had a wrong amount, or that a debt is gone because a part of it was written off.
 
 #### Scenario: Seller money contract: Every value and every notice has a text
 
@@ -116,8 +116,8 @@ The catalogue of staff permissions SHALL hold `wallet.adjust` in the area `finan
 
 #### Scenario: Seller money contract: A part of a debt that is written off does not end it
 
-- **WHEN** notice 157 is written for a write-off of 5000 while 15000 are still owed, and notice 156 for one that closed the debt
-- **THEN** the first names 5000 and a write-off and does not say that the debt is gone, and only the second says that the wallet is no longer below zero
+- **WHEN** notice 157 is written for a write-off of 5000 while 15000 are still owed and for a transfer of 5000 from a seller without a debt, and notice 156 for a correction that closed the debt
+- **THEN** the first names 5000 and a write-off and does not say that the debt is gone, the second says what the transfer was meant for and not that a debt was paid, and only the last says that the wallet is no longer below zero
 - **VERIFIED BY**: `packages/web/contract/src/views/seller-money.test.ts` `does not say that a debt is gone after a partial write-off`
 
 ### Requirement: A debt opens and closes once for a whole transaction
@@ -168,8 +168,8 @@ The catalogue of staff permissions SHALL hold `wallet.adjust` in the area `finan
 
 #### Scenario: Seller money contract: Rows that cannot be are refused
 
-- **WHEN** a second open debt of a seller, a correction of 0, one with two targets or none, a repayment without a bank reference, one of -100, a second one of the same seller with the same bank reference, a second correction of one batch, and a correction whose two persons are the same are inserted directly
-- **THEN** each insert fails with a violation of its constraint
+- **WHEN** a second open debt of a seller, a correction of 0, one with two targets or none, a write-off without a debt, a repayment without a bank reference, one with a target, one of -100, a second one of the same seller with the same bank reference, a second correction of one batch, and a correction whose two persons are the same are inserted directly, and then a repayment with and one without an open debt
+- **THEN** each of the first inserts fails with a violation of its constraint, and both repayments are stored
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/schema_pg_test.go` `TestTheTablesOfTheSellersMoneyRefuseRowsThatCannotBe`
 
 #### Scenario: Seller money contract: Debts from before get a row

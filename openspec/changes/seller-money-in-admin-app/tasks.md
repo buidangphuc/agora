@@ -2,25 +2,26 @@ Needs `seller-money-contract`. Runs beside changes 2 to 7. Merges directly after
 
 ## 1. Calls
 
-- [ ] 1.1 Red: `lib/gateway/payouts.test.ts`: one call with a status, with `unclaimed` and with a reference; the mapping of every new field; the four decisions; `names every refusal of a payout` over the contract's table, which does not wait for the rows of `refusal-reasons.json` (unit)
+- [ ] 1.1 Red: `lib/gateway/payouts.test.ts`: one call with a status, with `unclaimed` and with a code; the mapping of every new field; the four decisions; `names every refusal of a payout` over the contract's table, which does not wait for the rows of `refusal-reasons.json` (unit)
 - [ ] 1.2 `lib/gateway/payouts.ts`
-- [ ] 1.3 Red then green: `lib/gateway/{adjustments,debts}.test.ts`, the further items and the list of settled items, the debt and the two ids of a line in `lib/gateway/wallets.test.ts` (new), `getOrderStatement` with the other sellers in `payments.test.ts`; `getSettlement` goes (unit)
-- [ ] 1.4 Red then green: `domain/moneyIds.test.ts` and `domain/moneyIds.ts`: length, trimming, each allowed sign, a space, a letter with an accent, a line break (unit)
+- [ ] 1.3 Red then green: `lib/gateway/{adjustments,debts,reconciliationItems}.test.ts`, the further items and the list of settled items, the debt, the two ids and the batch amount of a line in `lib/gateway/wallets.test.ts` (new), `getOrderStatement` with the other sellers in `payments.test.ts`; `getSettlement` goes (unit)
+- [ ] 1.4 Red then green: `domain/moneyIds.test.ts` and `domain/moneyIds.ts`: length, trimming, each allowed sign, a space, a letter with an accent, a line break; the form of a transfer code, in small letters too (unit)
 
 ## 2. Payouts
 
 - [ ] 2.1 Red then green: `domain/payoutParams.test.ts` with six views; `rejectReasonError` goes
 - [ ] 2.2 Red: `payoutActions.test.ts`: permission, wrong values, each answer of the table in section 5 with its text and whether the list is read again (unit)
-- [ ] 2.3 Red: `PayoutsView.test.tsx` with the balance and its badge, `PayoutRowControls.test.tsx` with both warnings, money that is back and the own payout, `PayoutSearch.test.tsx`, `payouts/page.test.tsx` (component, axe for each dialog)
+- [ ] 2.3 Red: `PayoutsView.test.tsx` with the balance and its badge, `PayoutRowControls.test.tsx` with the three warnings, the code and its copy button also when the clipboard is refused, money that is back and the own payout, `PayoutSearch.test.tsx`, `payouts/page.test.tsx` (component, axe for each dialog)
 - [ ] 2.4 Actions, table, dialogs, search, page. The tests `marks a payout with a high income from xu` and `names the bank in the list and in the transfer dialog` keep their names: other main specs name them. The first now has `canApprove` in place of `canComplete`, and two enabled buttons "Duyệt"
 
 ## 3. Corrections and debts
 
 - [ ] 3.1 Red: `features/finance/domain/adjustment.test.ts`, `adjustmentActions.test.ts` (unit)
-- [ ] 3.2 Red: `AdjustmentDesk.test.tsx` for the four targets, the further items, the list of settled items, the lock after no answer and the one key (component, axe)
-- [ ] 3.3 Red: `wallets/page.test.tsx`, `debts/page.test.tsx`, `adjustments/page.test.tsx`; each of the first two draws the page again with a failed read while the form is open (component, axe)
+- [ ] 3.2 Red: `AdjustmentDesk.test.tsx` for the four targets with their filled values, the further items with and without an order and when their read fails, the list of settled items, the lock after no answer and the one key (component, axe)
+- [ ] 3.3 Red: `wallets/page.test.tsx`, `debts/page.test.tsx`, `adjustments/page.test.tsx`; each of the three draws the page again with a failed read while the form is open (component, axe)
 - [ ] 3.4 Desk, action, the two pages, the wallet
 - [ ] 3.5 Red then green: `domain/areas.test.ts`, `middleware.areas.test.ts`, `AdminShell.test.tsx`, `PermissionFields.test.tsx` with `wallet.adjust`; `each finance member sees one page` becomes `each finance member sees the pages of one permission`
+- [ ] 3.6 When `dispute-contract` of M7 is on `main`: red then green, `wallets/page.test.tsx` `names the part that waits for a ruling`, with `held_for_rulings` above 0, 0 and a failed balance; then the line below "Đang giữ". When it is not, M7 does this task as the second to merge (component, axe)
 
 ## 4. Statement
 
@@ -39,7 +40,7 @@ Needs `seller-money-contract`. Runs beside changes 2 to 7. Merges directly after
 
 No e2e code is written here. That change moves these, with the texts of sections 5 to 8 of the design. They go into the one PR with changes 1 to 8:
 
-- `admin/payout_queue.feature` `Payout queue: An admin completes one payout and rejects the other`: approve, pay with a reference, reject with a reason. It keeps its title
+- `admin/payout_queue.feature` `Payout queue: An admin completes one payout and rejects the other`: approve, pay with the code of the system, reject with a reason. It keeps its title
 - new in the same file: `Payout queue: The bank returns a payout that was paid`
 - `admin/payout_queue.feature` `Payout queue: The money of a banned seller`: the release stands at the approval. It keeps its title
 - `admin/finance_team.feature` `Finance team: Rejects a payout`: a choice instead of a text

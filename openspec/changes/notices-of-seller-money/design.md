@@ -76,7 +76,8 @@ A pure function with one switch for each event. An event has one reader, so it g
 - A repayment or write-off may cover only a part of a debt. Then it gives 157, and only DEBT_CLOSED gives 156. No rule here derives the end of a debt from a reason.
 - Nobody can decide about his own payout: `payment` refuses it. So `PayoutChanged` does not say who acted, and no row asks for it.
 - No currency is set, as for the notices of M5.
-- The seller reads in 151 that the bank reference is in his payout history. The event has none, and the notice links to the page.
+- A repayment above the debt gives the one notice of the debt that it closes, with the highest debt and the reason; one without a debt gives 157 with its whole amount. The words say what the transfer was meant for.
+- The seller reads in 151 that the transfer code is in his payout history. The event has none, and the notice links to the page.
 
 **Versions.** An item of loose money is ON_THE_WAY with version 1, and its first STUCK has version 2, because only STUCK, PAID and PAID_BY_HAND can follow version 1. So the two conditions name the first announcement and the first delay. A retry by staff (version 3, ON_THE_WAY) and a second failure (version 4, STUCK) match no row. PAID and PAID_BY_HAND end an item and come once, whatever the version.
 

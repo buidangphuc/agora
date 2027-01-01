@@ -3,7 +3,7 @@
 - FROM: `### Requirement: A payout is completed only while the seller's money covers it`
 - TO: `### Requirement: A payout is approved only while the seller's money covers it`
 - FROM: `### Requirement: An administrator lists the payouts of one status`
-- TO: `### Requirement: Staff list payouts by status, by bank reference or as unclaimed`
+- TO: `### Requirement: Staff list payouts by status, by transfer code or as unclaimed`
 
 ## MODIFIED Requirements
 
@@ -27,26 +27,26 @@
 - **VERIFIED BY**: `contexts/payment/payment/internal/payment/payout_balance_test.go` `TestResolvePayoutRejectingOneMakesTheOtherCompletable`
 
 #### Scenario: Payout queue: Repeating a completed payout is never refused
-- **WHEN** a payout is approved, the sale is refunded in full afterwards, and the payout is completed twice with one bank reference
+- **WHEN** a payout is approved, the sale is refunded in full afterwards, and the payout is completed twice
 - **THEN** both calls return the COMPLETED payout, the ledger does not change, and the seller is in debt
 - **VERIFIED BY**: `contexts/payment/payment/internal/payment/payout_balance_test.go` `TestResolvePayoutRepeatOfCompletedIsNotChecked`
 
-### Requirement: Staff list payouts by status, by bank reference or as unclaimed
+### Requirement: Staff list payouts by status, by transfer code or as unclaimed
 
-`PaymentService.ListPayouts` SHALL accept only a principal of type user holding `payout.view`; any other principal SHALL get `PERMISSION_DENIED` and no principal `UNAUTHENTICATED`. The request SHALL name exactly one of a known payout status, a bank reference of the form that COMPLETED takes, and the unclaimed payouts, otherwise `INVALID_ARGUMENT`. Rows SHALL be ordered by request time and id, oldest first, 20 per page by default and at most 100. The cursor SHALL name the last row seen, so a payout that moves between two pages neither hides nor repeats another payout; a malformed cursor is `INVALID_ARGUMENT`. Each row SHALL carry the payout, the seller's ledger balance and `can_approve`, which is true exactly when the payout is PENDING, its account is not erased and an approval would pass the balance rule. The balances of a page SHALL come from one query for all its sellers. No page SHALL read the whole table. The full account number SHALL be returned to staff only for a payout in PENDING or PROCESSING, in the list, in the answer of `ResolvePayout` and in the history; for every other status the server SHALL return a mask that shows at most the last 4 characters.
+`PaymentService.ListPayouts` SHALL accept only a principal of type user holding `payout.view`; any other principal SHALL get `PERMISSION_DENIED` and no principal `UNAUTHENTICATED`. The request SHALL name exactly one of a known payout status, a transfer code, and the unclaimed payouts, otherwise `INVALID_ARGUMENT`. Rows SHALL be ordered by request time and id, oldest first, 20 per page by default and at most 100. The cursor SHALL name the last row seen, so a payout that moves between two pages neither hides nor repeats another payout; a malformed cursor is `INVALID_ARGUMENT`. Each row, in every state and with every filter, SHALL carry the payout, the seller's ledger balance, `seller_banned` and `can_approve`, which is true exactly when the payout is PENDING, its account is not erased and an approval would pass the balance rule, and `money_short`, which is true exactly when the payout is in PROCESSING and its seller's money no longer passes that rule. The balances of a page SHALL come from one query for all its sellers. No page SHALL read the whole table. The full account number SHALL be returned to staff only for a payout in PENDING or PROCESSING, in the list, in the answer of `ResolvePayout` and in the history; for every other status the server SHALL return a mask that shows at most the last 4 characters.
 
 #### Scenario: Payout queue: Pages stay stable while payouts are resolved
 - **WHEN** 5 payouts are PENDING, two of them requested at the same instant, a member with `payout.view` reads a page of 2, the first payout is rejected, and the member reads the next pages
 - **THEN** the pages list the 5 payouts once each, oldest first
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/payout_queue_test.go` `TestListPayoutsByStatusPagesOldestFirst`
 
-#### Scenario: Payout states: Payouts are found by reference and as unclaimed
-- **WHEN** two payouts of two sellers were paid with one bank reference, one of them was returned after its owner was erased, and staff search for the reference and then for the unclaimed ones
-- **THEN** the first list holds both, one COMPLETED and one FAILED, the second only the returned one, and an unknown reference gives an empty list
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/payout_queue_test.go` `TestPayoutsAreFoundByReferenceAndAsUnclaimed`
+#### Scenario: Payout states: Payouts are found by code and as unclaimed
+- **WHEN** two payouts of two sellers were paid, one of them was returned after its owner was erased, and staff search for the code of each, once in small letters and with spaces around it, and then for the unclaimed ones
+- **THEN** each code finds its own payout in its state, the last list holds only the returned one, and an unknown code gives an empty list
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/payout_queue_test.go` `TestPayoutsAreFoundByCodeAndAsUnclaimed`
 
 #### Scenario: Payout states: The reads use their indexes
-- **WHEN** 100000 payouts are stored and the plans of a page by status, by reference and of the unclaimed, and of the nightly read are made without knowing the parameters
+- **WHEN** 100000 payouts are stored and the plans of a page by status, by code and of the unclaimed, and of the nightly read are made without knowing the parameters
 - **THEN** none of them scans the whole table
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/payout_queue_test.go` `TestThePayoutReadsUseTheirIndexes`
 
@@ -54,6 +54,11 @@
 - **WHEN** seller A has a covered PENDING payout and one in PROCESSING, seller B one whose money was refunded and a new sale on hold, and the erased seller C a covered PENDING one
 - **THEN** all rows carry their seller's ledger balance, and `can_approve` is true only for the first one of A
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/payout_queue_test.go` `TestSellerFundsMatchesTheResolveRule`, `contexts/payment/payment/internal/rpc/payout_queue_test.go` `TestListPayoutsReturnsBalanceAndCanApprove`
+
+#### Scenario: Payout states: An approved payout that is no longer covered is marked
+- **WHEN** a seller has 300000 that are free and a sale of 100000 on hold, his payout of 300000 is approved, and a refund of 50000 of an older order is then booked; and in another case nothing is booked
+- **THEN** the first row in PROCESSING has a balance of 50000, `money_short` true and is not below 0, the second has `money_short` false, and both can be completed
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/payout_queue_test.go` `TestAnApprovedPayoutThatIsNoLongerCoveredIsMarked`
 
 #### Scenario: Payout queue: Only an admin may list payouts
 - **WHEN** a seller, a service principal with `payment:write` and a caller without a principal call `ListPayouts`
@@ -66,7 +71,7 @@
 - **VERIFIED BY**: `contexts/payment/payment/internal/rpc/payout_queue_test.go` `TestListPayoutsMasksResolvedAccountNumbers`
 
 #### Scenario: Payout queue: An invalid list request is rejected
-- **WHEN** a member with `payout.view` calls `ListPayouts` without a filter, with a status and a reference, with an unknown status, with a reference of 65 characters, with one that has a space inside, and with a malformed cursor
+- **WHEN** a member with `payout.view` calls `ListPayouts` without a filter, with a status and a code, with an unknown status, with a code that is too short, with one that has a sign that no code has, and with a malformed cursor
 - **THEN** each call fails with `INVALID_ARGUMENT`
 - **VERIFIED BY**: `contexts/payment/payment/internal/rpc/payout_queue_test.go` `TestListPayoutsRejectsAnInvalidRequest`
 
@@ -85,7 +90,7 @@
 - **VERIFIED BY**: `contexts/payment/payment/internal/rpc/banned_seller_test.go` `TestThePayoutOfABannedSellerCanBeRejected`
 
 #### Scenario: Banned money: A ban after the approval
-- **WHEN** the sellers of two payouts in PROCESSING are banned, and staff complete one with a bank reference and end the other with NOT_SENT, both without a release
+- **WHEN** the sellers of two payouts in PROCESSING are banned, and staff complete one and end the other with NOT_SENT, both without a release
 - **THEN** the list showed both as banned, the first reads COMPLETED, and the money of the second is back in the balance
 - **VERIFIED BY**: `contexts/payment/payment/internal/rpc/banned_seller_test.go` `TestABanAfterTheApprovalStopsNothing`
 
@@ -139,28 +144,28 @@ A PENDING payout SHALL be approved only while `balance + fees >= held`, where `f
 
 ### Requirement: Staff take a payout through its states
 
-`PaymentService.ResolvePayout` SHALL accept only a principal of type user holding `payout.decide`; a seller, a buyer and every service, also one with `payment:write` or with the name `payout.decide`, SHALL get `PERMISSION_DENIED`, and no principal `UNAUTHENTICATED`. A member who is the seller of the payout SHALL get `PERMISSION_DENIED` for every outcome. An unknown payout SHALL be `NOT_FOUND`. All of these SHALL be decided before the audit write. No error text SHALL repeat an id, an amount, an account or a bank reference.
+`PaymentService.ResolvePayout` SHALL accept only a principal of type user holding `payout.decide`; a seller, a buyer and every service, also one with `payment:write` or with the name `payout.decide`, SHALL get `PERMISSION_DENIED`, and no principal `UNAUTHENTICATED`. A member who is the seller of the payout SHALL get `PERMISSION_DENIED` for every outcome. An unknown payout SHALL be `NOT_FOUND`. All of these SHALL be decided before the audit write. No error text SHALL repeat an id, an amount, an account or a transfer code.
 
-A payout SHALL move only from PENDING to PROCESSING (APPROVED) or REJECTED, from PROCESSING to COMPLETED or FAILED, and from COMPLETED to FAILED when the bank returned the money. COMPLETED SHALL need a bank reference that has, after trimming, 1 to 64 characters of `[A-Za-z0-9._:/-]`, FAILED a code, and REJECTED a code. The code RETURNED_BY_BANK SHALL be accepted only for a COMPLETED payout and every other failure code only for one in PROCESSING. A fact that is missing, unknown or of another outcome SHALL be `INVALID_ARGUMENT` before the audit write. Typed text SHALL NOT be read or stored. Any other move SHALL be refused with `FAILED_PRECONDITION` and `ErrorInfo` reason `PAYOUT_STATE_CHANGED`, except for a transfer that is recorded too late: COMPLETED for a payout that FAILED with a code other than RETURNED_BY_BANK SHALL be refused with reason `PAYOUT_MONEY_IS_BACK`.
+A payout SHALL move only from PENDING to PROCESSING (APPROVED) or REJECTED, from PROCESSING to COMPLETED or FAILED, and from COMPLETED to FAILED when the bank returned the money. The approval SHALL give the payout its transfer code, `AGR` and 12 random capital letters and digits, which no other payout has, which never changes, and which stays when the payout fails. COMPLETED SHALL need no further fact, FAILED a code of its reason, and REJECTED one. The code RETURNED_BY_BANK SHALL be accepted only for a COMPLETED payout and every other failure code only for one in PROCESSING. A fact that is missing, unknown or of another outcome SHALL be `INVALID_ARGUMENT` before the audit write. Typed text SHALL NOT be read or stored. Any other move SHALL be refused with `FAILED_PRECONDITION` and `ErrorInfo` reason `PAYOUT_STATE_CHANGED`, except for a transfer that is recorded too late: COMPLETED for a payout that FAILED with a code other than RETURNED_BY_BANK SHALL be refused with reason `PAYOUT_MONEY_IS_BACK`.
 
-A repeat of the outcome that a payout already has SHALL succeed with `already_resolved` true, write nothing and keep the first facts; COMPLETED with another bank reference, for a payout that is COMPLETED or was returned by the bank, SHALL be refused with `FAILED_PRECONDITION` reason `PAYOUT_REFERENCE_DIFFERS`. The call that moves the payout SHALL answer `already_resolved` false.
+A repeat of the outcome that a payout already has SHALL succeed with `already_resolved` true, write nothing and keep the first facts, the transfer code included. The call that moves the payout SHALL answer `already_resolved` false.
 
-REJECTED and FAILED SHALL give the full amount back exactly once, in the batch `payout:<payout_id>:back`: to the seller, or, when his account is erased, to ADJUSTMENT with the payout marked as unclaimed. They SHALL be refused with `FAILED_PRECONDITION` reason `PAYOUT_NOT_BOOKED` when the batch `payout:<payout_id>` does not exist. A return by the bank SHALL keep the bank reference and the time of the transfer.
+REJECTED and FAILED SHALL give the full amount back exactly once, in the batch `payout:<payout_id>:back`: to the seller, or, when his account is erased, to ADJUSTMENT with the payout marked as unclaimed. They SHALL be refused with `FAILED_PRECONDITION` reason `PAYOUT_NOT_BOOKED` when the batch `payout:<payout_id>` does not exist. A return by the bank SHALL keep the transfer code and the time of the transfer.
 
-Status, way back, debt and the event `PayoutChanged` SHALL be written in one transaction under the lock of the seller. An erased seller SHALL get no event. Each call that is not refused before SHALL run through the audit gate with the outcome, the code and whether a bank reference was given, never the reference itself, and the payout SHALL store the fingerprint of the person and never the raw id. `ListPayoutHistory` SHALL return the bank reference, the codes and the times of approval, transfer and decision. The gateway routes the RPC for `payout.decide` (see `edge-route-policy`).
+Status, way back, debt and the event `PayoutChanged` SHALL be written in one transaction under the lock of the seller. An erased seller SHALL get no event. Each call that is not refused before SHALL run through the audit gate with the outcome and the code of the reason, never the transfer code, and the payout SHALL store the fingerprint of the person and never the raw id. `ListPayoutHistory` SHALL return the transfer code, the reasons and the times of approval, transfer and decision. The gateway routes the RPC for `payout.decide` (see `edge-route-policy`).
 
 #### Scenario: Payout states: A payout that comes back gives the money back once
 - **WHEN** a payout of 200000 is completed and then reported FAILED with RETURNED_BY_BANK twice, and a second completed payout is reported so by eight calls at the same time
-- **THEN** each payout reads FAILED with its bank reference and time of transfer, has exactly one batch `payout:<payout_id>:back` of +200000 for the seller, and all calls but the first of each answer `already_resolved` true
+- **THEN** each payout reads FAILED with its transfer code and time of transfer, has exactly one batch `payout:<payout_id>:back` of +200000 for the seller, and all calls but the first of each answer `already_resolved` true
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/payout_states_pg_test.go` `TestAPayoutThatComesBackGivesTheMoneyBackOnce`
 
 #### Scenario: Payout states: Every outcome in every status
 - **WHEN** a payout in PENDING, PROCESSING, COMPLETED, REJECTED, FAILED with NOT_SENT and FAILED with RETURNED_BY_BANK gets APPROVED, REJECTED, COMPLETED, FAILED with NOT_SENT and FAILED with RETURNED_BY_BANK
-- **THEN** five of the 30 calls move the payout, a repeat of the own outcome changes nothing, COMPLETED after NOT_SENT is `PAYOUT_MONEY_IS_BACK`, every other call, with COMPLETED carrying the stored reference, is `PAYOUT_STATE_CHANGED`, and the Postgres store and the one in memory answer the same
+- **THEN** five of the 30 calls move the payout, a repeat of the own outcome changes nothing, COMPLETED after NOT_SENT is `PAYOUT_MONEY_IS_BACK`, every other call is `PAYOUT_STATE_CHANGED`, and the Postgres store and the one in memory answer the same
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/payout_states_test.go` `TestTheTableOfAPayout`
 
 #### Scenario: Completing a payout moves the row and the ledger entry out of PENDING
-- **WHEN** a member with `payout.decide` approves a PENDING payout of 200000 and then completes it with a bank reference
+- **WHEN** a member with `payout.decide` approves a PENDING payout of 200000 and then completes it
 - **THEN** the payout reads PROCESSING and its `PAYOUT` line PENDING after the first call, both read COMPLETED after the second, the balance is unchanged and `GetPayoutObligations.pending_payouts` for the seller drops by 1 at the second
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/payout_tx_test.go` `TestResolvePayoutCompletedMovesRowAndLedgerEntry`
 
@@ -184,19 +189,14 @@ Status, way back, debt and the event `PayoutChanged` SHALL be written in one tra
 - **THEN** the first answer has `already_resolved` false and the second has it true
 - **VERIFIED BY**: `contexts/payment/payment/internal/rpc/payout_queue_test.go` `TestResolvePayoutRepeatSaysAlreadyResolved`, `contexts/payment/payment/internal/store/payout_tx_test.go` `TestResolvePayoutSameOutcomeTwiceIsNoop`
 
-#### Scenario: Payout states: Another bank reference is not a repeat
-- **WHEN** a payout completed with the reference FT-1 is completed again with " FT-1 " and then with FT-2
-- **THEN** the first is a repeat, the second fails with `FAILED_PRECONDITION` reason `PAYOUT_REFERENCE_DIFFERS`, and the payout keeps FT-1
-- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/payout_resolve_test.go` `TestAnotherBankReferenceIsRefused`
-
-#### Scenario: Payout states: A second transfer after a return by the bank is noticed
-- **WHEN** a payout that was completed with FT-1 and returned by the bank is completed again with FT-1 and then with FT-2
-- **THEN** the first fails with reason `PAYOUT_STATE_CHANGED`, the second with `PAYOUT_REFERENCE_DIFFERS`, and nothing changes
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/payout_states_test.go` `TestTheTableOfAPayout`
+#### Scenario: Payout states: The approval makes the transfer code
+- **WHEN** a payout is approved, approved again, completed and returned by the bank, 1000 others are approved, and one is rejected
+- **THEN** the first has one code from its approval on that no later step changes, every code has the form of the contract and none occurs twice, and the rejected payout has none
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/payout_resolve_test.go` `TestTheApprovalMakesTheTransferCode`
 
 #### Scenario: Payout states: A transfer for a payout that was recorded as not sent
-- **WHEN** one member records NOT_SENT for an approved payout of 100000 and another member then completes it with a bank reference
-- **THEN** the second call fails with `FAILED_PRECONDITION` reason `PAYOUT_MONEY_IS_BACK`, the payout stays FAILED without a reference, the 100000 are in the wallet once, and the error text has neither the amount nor the reference
+- **WHEN** one member records NOT_SENT for an approved payout of 100000 and another member then completes it
+- **THEN** the second call fails with `FAILED_PRECONDITION` reason `PAYOUT_MONEY_IS_BACK`, the payout stays FAILED with its code and without a time of transfer, the 100000 are in the wallet once, and the error text has neither the amount nor the code
 - **VERIFIED BY**: `contexts/payment/payment/internal/rpc/payout_resolve_test.go` `TestATransferForAFailedPayoutSaysThatTheMoneyIsBack`
 
 #### Scenario: Resolving with the other outcome is refused
@@ -215,7 +215,7 @@ Status, way back, debt and the event `PayoutChanged` SHALL be written in one tra
 - **VERIFIED BY**: `contexts/payment/payment/internal/rpc/payout_resolve_test.go` `TestResolvePayoutUnknownAndInvalid`
 
 #### Scenario: Payout states: Each outcome needs its own facts
-- **WHEN** COMPLETED comes without a reference, with spaces only, with 65 characters and with a sentence, FAILED and REJECTED without a code and with an unknown one, and APPROVED with a bank reference
+- **WHEN** FAILED and REJECTED come without a code and with an unknown one, and APPROVED and COMPLETED with a failure and with a reject reason
 - **THEN** each call fails with `INVALID_ARGUMENT`, no audit event is written and the payout does not change
 - **VERIFIED BY**: `contexts/payment/payment/internal/rpc/payout_resolve_test.go` `TestEachOutcomeNeedsItsFacts`
 
@@ -245,13 +245,13 @@ Status, way back, debt and the event `PayoutChanged` SHALL be written in one tra
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/payout_tx_test.go` `TestResolvePayoutRejectedWithoutPendingEntryIsRefused`
 
 #### Scenario: A resolve is audited and records its resolver
-- **WHEN** a member with `payout.decide` approves, completes with a bank reference and then reports the return of a payout
-- **THEN** three audit events name the outcome, the last one the code, the second one that a reference was given, none holds the reference or an account, and the payout carries the fingerprint of the member as approver and resolver
+- **WHEN** a member with `payout.decide` approves, completes and then reports the return of a payout
+- **THEN** three audit events name the outcome, the last one the code of the reason, none holds the transfer code or an account, and the payout carries the fingerprint of the member as approver and resolver
 - **VERIFIED BY**: `contexts/payment/payment/internal/rpc/payout_resolve_test.go` `TestResolvePayoutIsAuditedWithResolver`
 
 #### Scenario: Payout queue: The seller reads the outcome in the payout history
-- **WHEN** one payout is rejected with WRONG_ACCOUNT, one is completed with a reference and one is returned by the bank, and the seller calls `ListPayoutHistory`
-- **THEN** the first has its code and no reference, the second its reference and time of transfer, the third both and the code RETURNED_BY_BANK, each has a time of decision, and a PENDING payout has none of them
+- **WHEN** one payout is rejected with WRONG_ACCOUNT, one is completed and one is returned by the bank, and the seller calls `ListPayoutHistory`
+- **THEN** the first has its reason and no transfer code, the second its transfer code and time of transfer, the third both and the reason RETURNED_BY_BANK, each has a time of decision, and a PENDING payout has none of them
 - **VERIFIED BY**: `contexts/payment/payment/internal/rpc/payout_queue_test.go` `TestListPayoutHistoryShowsTheResolution`
 
 #### Scenario: Payout states: Money of an erased owner goes to Agora
@@ -271,7 +271,7 @@ Status, way back, debt and the event `PayoutChanged` SHALL be written in one tra
 
 #### Scenario: Payout states: Each step is told once
 - **WHEN** a payout is approved, completed and returned by the bank, and each call comes twice
-- **THEN** the outbox holds three events of the payout with the versions 2, 3 and 4, and none has the bank reference
+- **THEN** the outbox holds three events of the payout with the versions 2, 3 and 4, and none has the transfer code
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/payout_states_pg_test.go` `TestEachStepOfAPayoutIsToldOnce`
 
 #### Scenario: Payout states: No step without its event
@@ -280,21 +280,21 @@ Status, way back, debt and the event `PayoutChanged` SHALL be written in one tra
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/payout_states_pg_test.go` `TestAPayoutDoesNotMoveWithoutItsEvent`
 
 #### Scenario: Payout states: The database refuses a payout without its facts
-- **WHEN** a payout of 0, one with an unknown status, one COMPLETED without a reference, one in PROCESSING without a time of approval, one FAILED without a code, one PENDING with a code and one PENDING that is unclaimed are stored directly
+- **WHEN** a payout of 0, one with an unknown status, one COMPLETED without a transfer code, one with a code of another form, two with one code, one COMPLETED without a time of transfer, one in PROCESSING without a time of approval, one PENDING with a transfer code, one FAILED without a code, one PENDING with a code and one PENDING that is unclaimed are stored directly
 - **THEN** each write fails with a violation of its constraint
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/schema_pg_test.go` `TestAPayoutRowHoldsItsFacts`
 
 #### Scenario: Payout states: Payouts from before keep their facts
 - **WHEN** the migration runs on a PENDING, a COMPLETED and a REJECTED payout and on one whose bank details were erased
-- **THEN** status and amount of each are unchanged, the COMPLETED one has a reference and a time of transfer, the REJECTED one the code OTHER, and the last one empty bank details and a row in `erased_accounts`
+- **THEN** status and amount of each are unchanged, the COMPLETED one has a transfer code and the times of approval and transfer, the REJECTED one the code OTHER, and the last one empty bank details and a row in `erased_accounts`
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/schema_pg_test.go` `TestThePayoutsOfBeforeKeepTheirFacts`
 
 ### Requirement: The night compares a payout with both of its batches
 
-The nightly rule `payout_entry` SHALL compare every payout that changed in the period, and every one with an open item, with its batches. It SHALL name a payout without the batch of its amount, a COMPLETED one without a bank reference, a REJECTED or FAILED one without the way back that `unclaimed` says, and any other one with a way back. The texts of an item SHALL name only the parts that are wrong, and neither the status of the payout nor the seller, so that they stay equal while the payout moves.
+The nightly rule `payout_entry` SHALL compare every payout that changed in the period, and every one with an open item, with its batches. It SHALL name a payout without the batch of its amount, a COMPLETED one without a transfer code, a REJECTED or FAILED one without the way back that `unclaimed` says, and any other one with a way back. The texts of an item SHALL name only the parts that are wrong, and neither the status of the payout nor the seller, so that they stay equal while the payout moves.
 
 #### Scenario: Payout states: A wrong way back is found
-- **WHEN** a FAILED payout has no way back, one in PROCESSING has one, an unclaimed one came back to the seller, one that is not unclaimed came back to ADJUSTMENT, a COMPLETED one has no bank reference, and one of each status is right
+- **WHEN** a FAILED payout has no way back, one in PROCESSING has one, an unclaimed one came back to the seller, one that is not unclaimed came back to ADJUSTMENT, a COMPLETED one has no transfer code, and one of each status is right
 - **THEN** `payout_entry` names the first five and none of the others, and no text holds the id of the seller
 - **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/payout_test.go` `TestAWrongWayBackIsFound`
 

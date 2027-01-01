@@ -43,7 +43,7 @@ export interface LedgerPage { entries: ViewWalletEntry[]; nextCursor: string }
 export function getWalletBalance(sellerId: string): Promise<ViewWalletBalance>;
 export function listLedgerEntries(sellerId: string, cursor: string): Promise<LedgerPage>;
 
-export interface ViewPayout { id: string; amount: number; bankCode: string; status: PayoutStatusName; failure: PayoutFailure; rejectReason: PayoutRejectReason; createdAt: string; paidAt: string; bankReference: string }
+export interface ViewPayout { id: string; amount: number; bankCode: string; status: PayoutStatusName; failure: PayoutFailure; rejectReason: PayoutRejectReason; createdAt: string; paidAt: string; transferCode: string }
 export function listPayoutHistory(sellerId: string): Promise<ViewPayout[]>;
 
 export interface ViewStatement {
@@ -82,7 +82,7 @@ From top to bottom: the notice about the identity check, the amounts, **the debt
 
 {amount} is the balance with its sign turned, never the peak. A `debt` beside a balance of 0 or more is not drawn.
 
-A repayment or a write-off may cover a part of the debt. The card then stays with the smaller amount and the same day and cause, and the ledger has the line "Trả nợ cho Agora" or "Agora xóa nợ". No text of the page says that a debt is gone; the card is only absent from a balance of 0.
+A repayment or a write-off may cover a part of the debt. The card then stays with the smaller amount and the same day and cause, and the ledger has the line "Chuyển khoản để trả nợ" or "Agora xóa nợ". A repayment above the debt ends the card, and the rest is in the balance; the line has the whole amount. No text of the page says that a debt is gone; the card is only absent from a balance of 0.
 
 | Balance read | Balance | `debt` | Page |
 |---|---|---|---|
@@ -98,14 +98,14 @@ A repayment or a write-off may cover a part of the debt. The card then stays wit
 |---|---|
 | Số tiền, Ngân hàng, Ngày yêu cầu | as today |
 | Trạng thái | `Tag` with `payoutStatus`; for FAILED "Lý do: {payoutFailure}.", for REJECTED "Lý do: {payoutRejectReason}." |
-| Chuyển khoản | `paidAt`, and below it "Mã giao dịch: {bankReference}"; "–" without `paidAt` |
+| Chuyển khoản | `paidAt`, and below it "Mã chuyển khoản: {transferCode}"; "–" without `paidAt`, also when the payout has a code already |
 
 | Status | Reason | Transfer |
 |---|---|---|
 | PENDING, PROCESSING, REJECTED | only REJECTED | "–" |
-| COMPLETED | – | day and reference |
+| COMPLETED | – | day and code |
 | FAILED before the transfer | yes | "–" |
-| FAILED, returned by the bank | "ngân hàng trả lại tiền sau khi chuyển" | day and reference stay: the seller needs them to ask his bank |
+| FAILED, returned by the bank | "ngân hàng trả lại tiền sau khi chuyển" | day and code stay: the seller needs them to ask his bank |
 
 PROCESSING reads "Đang xử lý". Nothing on the page says that money was transferred before `paid_at` is set.
 
@@ -150,7 +150,7 @@ Description: "Đơn hàng, khoản hoàn, ví và tin nhắn của shop."
 
 ### Small screens and accessibility
 
-Tables scroll inside their card, as today. A reference of 64 characters breaks inside its cell. Each link names its order, so links do not all read the same. The skeletons keep the height of the cards: the one of the statement stands in `OrderStatementCard.tsx`.
+Tables scroll inside their card, as today. The transfer code of 15 characters breaks inside its cell. Each link names its order, so links do not all read the same. The skeletons keep the height of the cards: the one of the statement stands in `OrderStatementCard.tsx`.
 
 ## 6. Queries
 
@@ -173,7 +173,7 @@ The app adds no query. The reads are `GetWalletBalance`, `ListLedgerEntries` (cu
 - **"Thực nhận qua ví" and not "Thực nhận".** For a cash order the net is not what the seller received.
 - **Only types that occur have a row, and the commission of a sale.** The other rows of today with "₫0" go: the statement is the list of what happened. A sale without a commission still says so, as the main requirement asks.
 - **The hold names no reason.** M7 adds disputes to the reasons, and the sentence under the amounts of the wallet tells them.
-- **The bank reference is on the page and in no notice.** Decided in the contract.
+- **The transfer code is on the page and in no notice.** Decided in the contract. It is shown only after the transfer: before that the seller would look for it in vain.
 - **The page of an order stays closed to a seller who only has a wrong booking of it.** `payment` would give him his lines, but the page also shows the buyer and the goods. His wallet has the same lines, and the notice about the correction opens the wallet. The app cannot tell such a line from another one, so the link stays.
 
 ## 9. Risks

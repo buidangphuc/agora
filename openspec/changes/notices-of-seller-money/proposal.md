@@ -46,7 +46,7 @@ No migration, no RPC, no synchronous call. `contexts/messaging/chat` does not ch
 
 ## Data classification
 
-personal data: the user id of the one reader, ids of orders, amounts and enums, for as long as notices are kept today. The dead letters hold the event with `seller_id` or `buyer_id` for 7 days. No account number, no name, no bank reference, no note and no id of a member of staff reaches `notification`.
+personal data: the user id of the one reader, ids of orders, amounts and enums, for as long as notices are kept today. The dead letters hold the event with `seller_id` or `buyer_id` for 7 days. No account number, no name, no transfer code, no bank reference and no id of a member of staff reaches `notification`.
 
 ## Threat model
 
@@ -54,7 +54,7 @@ personal data: the user id of the one reader, ids of orders, amounts and enums, 
 |---|---|---|
 | Seller | Repudiation: "nobody told me that the transfer failed" | The type is MONEY, which no preference stops |
 | Trust in a notice | Spoofing: another service writes "your money was transferred" to the topic | Only `payment` may produce to `payment.events`; the access list of the broker says so, and is enforced when the broker gets authentication (ADR-0010) |
-| Bank details | Information disclosure: a bank reference or an account number stands in an inbox | The events have no field for them, and the parameters are an order id, amounts and enums |
+| Bank details | Information disclosure: a transfer code or an account number stands in an inbox | The events have no field for them, and the parameters are an order id, amounts and enums |
 | Erased person | Information disclosure: a notice is stored under an id after its erasure | `payment` writes no event for an erased reader; for an event from before, the erasure hash is asked under the lock of the eraser |
 | Logs | Information disclosure: ids of people | Log lines name the event type and the code only; the key of a record is logged as a fingerprint |
 | Inbox of the buyer | Denial of service: a transfer that staff retry many times fills it | Only the first announcement and the first delay are told |

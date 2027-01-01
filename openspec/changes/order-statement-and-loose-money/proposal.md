@@ -45,7 +45,7 @@ None. Which money fits no order, and that it goes back in full, stays in `paymen
 
 ## Data classification
 
-personal data: the statement has the id of the seller and of his order, read by him and by staff with `payment.view`. The ids of other sellers of the order are for staff only. The event names the buyer in `buyer_id` and nobody else. Neither has an account number, a bank reference, a note, the error of the provider or the name of a member of staff. Log lines of `payment` name orders, batches and transfers, never the buyer. No error that leaves `payment` names any of them.
+personal data: the statement has the id of the seller and of his order, read by him and by staff with `payment.view`. The ids of other sellers of the order are for staff only. The event names the buyer in `buyer_id` and nobody else. Neither has an account number, a bank reference, a typed text, the error of the provider or the name of a member of staff. Log lines of `payment` name orders, batches and transfers, never the buyer. No error that leaves `payment` names any of them.
 
 ## Threat model
 

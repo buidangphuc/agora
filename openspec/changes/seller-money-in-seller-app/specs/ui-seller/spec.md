@@ -148,21 +148,21 @@ status that this build does not know SHALL be shown as "Không xác định".
 
 ### Requirement: The wallet shows the payout history
 
-`/seller/wallet` SHALL list the seller's payouts from `ListPayoutHistory`, newest first, with the amount, the bank, the request date and the status in Vietnamese ("Đang chờ", "Đang xử lý", "Đã chuyển tiền", "Không thành công", "Bị từ chối"). A rejected and a failed payout SHALL show the reason in the words of its code. A payout that was transferred SHALL show the day of the transfer and the bank reference, also when the bank returned the money later; no other payout SHALL show them or say that money was transferred. The page SHALL NOT show the account number. A failure to load the history SHALL show an `Alert` and SHALL NOT hide the balance or the ledger.
+`/seller/wallet` SHALL list the seller's payouts from `ListPayoutHistory`, newest first, with the amount, the bank, the request date and the status in Vietnamese ("Đang chờ", "Đang xử lý", "Đã chuyển tiền", "Không thành công", "Bị từ chối"). A rejected and a failed payout SHALL show the reason in the words of its code. A payout that was transferred SHALL show the day of the transfer and the transfer code, also when the bank returned the money later; no other payout, an approved one with a code included, SHALL show them or say that money was transferred. The page SHALL NOT show the account number. A failure to load the history SHALL show an `Alert` and SHALL NOT hide the balance or the ledger.
 
 #### Scenario: Seller payout: The history shows the status and the reject reason
 - **WHEN** a seller with a completed payout and a payout rejected with the reason WRONG_ACCOUNT opens the wallet
 - **THEN** the history shows both rows, the second with "Bị từ chối" and "Lý do: thông tin tài khoản nhận tiền chưa đúng."
 - **VERIFIED BY**: `apps/seller/src/app/seller/wallet/payoutHistory.test.tsx` `lists the payouts with their status and reject reason`
 
-#### Scenario: Seller wallet: A paid payout names its day and its reference
-- **WHEN** the history has a payout that waits, one in PROCESSING and one that was transferred on 6/1/2027 with the reference "REF-TEST-1"
-- **THEN** only the third shows "6/1/2027" as the day of the transfer and "Mã giao dịch: REF-TEST-1", and the second reads "Đang xử lý"
-- **VERIFIED BY**: `apps/seller/src/app/seller/wallet/payoutHistory.test.tsx` `names the day and the reference of a transfer only after it was made`; `apps/seller/src/lib/gateway/payment.test.ts` `maps the reasons and the transfer of a payout and drops the account details`
+#### Scenario: Seller wallet: A paid payout names its day and its code
+- **WHEN** the history has a payout that waits, one in PROCESSING with a transfer code and one that was transferred on 6/1/2027 with the code "AGR0TEST0TEST01"
+- **THEN** only the third shows "6/1/2027" as the day of the transfer and "Mã chuyển khoản: AGR0TEST0TEST01", and the second reads "Đang xử lý"
+- **VERIFIED BY**: `apps/seller/src/app/seller/wallet/payoutHistory.test.tsx` `names the day and the code of a transfer only after it was made`; `apps/seller/src/lib/gateway/payment.test.ts` `maps the reasons and the transfer of a payout and drops the account details`
 
 #### Scenario: Seller wallet: A failed payout says why
 - **WHEN** one payout failed with NAME_MISMATCH and another was returned by the bank after its transfer
-- **THEN** both read "Không thành công" with their own reason, and only the second still shows the day and the reference
+- **THEN** both read "Không thành công" with their own reason, and only the second still shows the day and the transfer code
 - **VERIFIED BY**: `apps/seller/src/app/seller/wallet/payoutHistory.test.tsx` `says why a payout failed`; `apps/seller/src/features/seller/domain/payout.test.ts` `has a reason in words for every code`
 
 #### Scenario: Seller payout: A failed history leaves the wallet usable

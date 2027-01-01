@@ -6,7 +6,7 @@
 
 #### Scenario: A completed payout is no longer pending
 - **GIVEN** seller S has 2 PENDING payouts
-- **WHEN** one is approved and then completed with a bank reference
+- **WHEN** one is approved and then completed
 - **THEN** `GetPayoutObligations` for S reports `pending_payouts` 2 after the approval and 1 after the completion
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/payout_obligations_test.go` `TestPayoutObligationsStopCountingResolvedPayouts`
 

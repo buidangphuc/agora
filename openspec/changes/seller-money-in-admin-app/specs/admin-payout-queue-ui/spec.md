@@ -2,15 +2,15 @@
 
 ### Requirement: An administrator resolves payouts on /admin/payouts
 
-The admin app SHALL have the page `/admin/payouts` and the menu item "Yêu cầu rút tiền" for `payout.view`; a row SHALL offer a decision only with `payout.decide`, and the seller id SHALL link to the wallet with `wallet.view`. The page SHALL list the payouts of one view from `ListPayouts`, oldest first, with a "Trang sau" link while there is a next page: "Chờ duyệt" (default), "Cần chuyển tiền", "Đã chuyển tiền", "Không thành công", "Đã từ chối" and "Tiền trả về không có chủ". A row SHALL show the seller id, the amount, the bank, the account name, the account number and the request date in Vietnam time; a payout to approve also the seller balance; one to transfer also the time of the approval and its age, and the seller balance with the badge "Ví đang âm" below 0; one that was transferred or failed also the day of the transfer and the bank reference; one that failed or was rejected also its reason in words. The page SHALL mask the account number in every view and show it in full only in the dialogs "Duyệt" and "Đã chuyển tiền". An erased account SHALL read "Đã xóa". An empty list reads "Không có yêu cầu rút tiền nào.".
+The admin app SHALL have the page `/admin/payouts` and the menu item "Yêu cầu rút tiền" for `payout.view`; a row SHALL offer a decision only with `payout.decide`, and the seller id SHALL link to the wallet with `wallet.view`. The page SHALL list the payouts of one view from `ListPayouts`, oldest first, with a "Trang sau" link while there is a next page: "Chờ duyệt" (default), "Cần chuyển tiền", "Đã chuyển tiền", "Không thành công", "Đã từ chối" and "Tiền trả về không có chủ". A row SHALL show the seller id, the amount, the bank, the account name, the account number and the request date in Vietnam time; a payout to approve also the seller balance; one to transfer also the time of the approval and its age, its transfer code, and the seller balance with the badge "Ví đang âm" below 0 or else "Tiền đang bị giữ" when the answer says that the money is short; one that was transferred or failed also the day of the transfer and the transfer code; one that failed or was rejected also its reason in words. The page SHALL mask the account number in every view and show it in full only in the dialogs "Duyệt" and "Đã chuyển tiền". An erased account SHALL read "Đã xóa". An empty list reads "Không có yêu cầu rút tiền nào.".
 
-The decisions SHALL follow the state of the row. PENDING SHALL offer "Duyệt" and "Từ chối"; PROCESSING "Đã chuyển tiền" and "Chuyển không thành công"; COMPLETED "Ngân hàng trả lại tiền"; FAILED and REJECTED nothing. "Đã chuyển tiền" SHALL need a bank reference of 1 to 64 characters of `[A-Za-z0-9._:/-]` after trimming. While the seller balance is below 0, its dialog SHALL say so and SHALL name "Chuyển không thành công" with the reason "Agora đã dừng lệnh trước khi chuyển" as the way to stop; it SHALL NOT block the record of a transfer that was made. "Từ chối" and "Chuyển không thành công" SHALL need a reason from the list of the contract, of which none is chosen before; no reason is typed. Each dialog SHALL say where the money goes and SHALL have the button "Huỷ". Only a payout whose transfer was recorded SHALL read as transferred.
+The decisions SHALL follow the state of the row. PENDING SHALL offer "Duyệt" and "Từ chối"; PROCESSING "Đã chuyển tiền" and "Chuyển không thành công"; COMPLETED "Ngân hàng trả lại tiền"; FAILED and REJECTED nothing. "Đã chuyển tiền" SHALL show the transfer code of the payout with a button that copies it and SHALL have one confirmation and no field: nobody types a reference. While the seller balance is below 0, or the money that is left does not cover what is held, its dialog SHALL say which of the two it is and SHALL name "Chuyển không thành công" with the reason "Agora đã dừng lệnh trước khi chuyển" as the way to stop; it SHALL NOT block the record of a transfer that was made. "Từ chối" and "Chuyển không thành công" SHALL need a reason from the list of the contract, of which none is chosen before; no reason is typed. Each dialog SHALL say where the money goes and SHALL have the button "Huỷ". Only a payout whose transfer was recorded SHALL read as transferred. A payout that the money does not cover SHALL NOT read as one that can only be rejected, because a hold can end: the page SHALL say that the money was refunded or is on hold and SHALL send staff to the wallet.
 
-When the answer says `already_resolved`, the page SHALL NOT show the success toast: it SHALL say "Yêu cầu rút tiền này đã được xử lý." and read the list again. When the state changed in the meantime, it SHALL say so and read the list again. When the payout was recorded with another bank reference, the dialog SHALL stay open and say to check whether the money was transferred twice. When the payout had failed and its money is back in the wallet, the dialog SHALL stay open with the typed reference and say to take the amount out of the wallet if the transfer was made. When `payment` refuses the payout of the member's own shop, the dialog SHALL stay open and say that another member has to decide. When no answer comes, the dialog SHALL stay open with its values and claim nothing. Bank details and bank references SHALL NOT appear in a URL or a log. The page SHALL NOT calculate money: `can_approve` decides whether "Duyệt" is enabled.
+When the answer says `already_resolved`, the page SHALL NOT show the success toast: it SHALL say "Yêu cầu rút tiền này đã được xử lý." and read the list again. When the state changed in the meantime, it SHALL say so and read the list again. When the payout had failed and its money is back, the dialog SHALL stay open with the transfer code, say that the money is in the wallet, or with Agora when the seller was erased by then, and say to take the amount out of the wallet if the transfer was made and the money is there. When `payment` refuses the payout of the member's own shop, the dialog SHALL stay open and say that another member has to decide. When no answer comes, the dialog SHALL stay open with its values and claim nothing. Bank details and transfer codes SHALL NOT appear in a URL or a log. The page SHALL NOT calculate money: `can_approve` decides whether "Duyệt" is enabled.
 
 #### Scenario: Payout queue: An admin completes one payout and rejects the other
-- **WHEN** a verified seller requests payouts of 100000 and 150000 in the browser, and a member with `payout.view` and `payout.decide` approves the first, records its transfer with a bank reference, and rejects the second with the reason "thông tin tài khoản nhận tiền chưa đúng"
-- **THEN** the first reads as transferred only after the reference was given, the balance falls by 100000 only, no payout is pending, and the seller reads the reference of the first and the reason of the second
+- **WHEN** a verified seller requests payouts of 100000 and 150000 in the browser, and a member with `payout.view` and `payout.decide` approves the first, confirms its transfer, and rejects the second with the reason "thông tin tài khoản nhận tiền chưa đúng"
+- **THEN** the first has a transfer code after the approval and reads as transferred only after the confirmation, the balance falls by 100000 only, no payout is pending, and the seller reads the code of the first and the reason of the second
 - **VERIFIED BY**: `e2e/tests/e2e/features/admin/payout_queue.feature` `Payout queue: An admin completes one payout and rejects the other`
 
 #### Scenario: Payout queue: Each state offers its own steps
@@ -30,22 +30,22 @@ When the answer says `already_resolved`, the page SHALL NOT show the success toa
 
 #### Scenario: Payout queue: Complete is disabled when the money is gone
 - **WHEN** a PENDING row has `can_approve` false, once with an account that exists and once with an erased one
-- **THEN** "Duyệt" is disabled, the explanation names the balance in the first case and the erased account in the second, and "Từ chối" is enabled
+- **THEN** "Duyệt" is disabled, the explanation in the first case says that the money was refunded or is on hold and links to the wallet, and does not say that only a rejection is left, it names the erased account in the second, and "Từ chối" is enabled
 - **VERIFIED BY**: `apps/admin/src/features/admin/PayoutsView.test.tsx` `disables the approval with its explanation`
 
-#### Scenario: Payout queue: A transfer needs its bank reference
-- **WHEN** a member confirms "Đã chuyển tiền" with an empty reference, with one of 65 characters, with "FT TEST 1", and with " FT-TEST-1 "
-- **THEN** the first three show an error each and send nothing, the last sends "FT-TEST-1" once; a forged call of the action with one of the first three is refused before a call
-- **VERIFIED BY**: `apps/admin/src/features/admin/PayoutRowControls.test.tsx` `needs a bank reference to record a transfer`, `apps/admin/src/features/admin/payoutActions.test.ts` `checks the reference and the reasons before a call`
+#### Scenario: Payout queue: A transfer is confirmed with one button
+- **WHEN** a member opens "Đã chuyển tiền" for a payout with the code "AGR0TEST0TEST01", copies it, once in a browser that refuses the clipboard, and confirms
+- **THEN** the dialog has no field, the clipboard holds the code or the dialog says to select it, and one call has the outcome COMPLETED and no reference
+- **VERIFIED BY**: `apps/admin/src/features/admin/PayoutRowControls.test.tsx` `gives the transfer code and confirms with one button`
 
 #### Scenario: Payout queue: The reject dialog needs a reason
 - **WHEN** a member confirms "Từ chối" and "Chuyển không thành công" without a choice, and opens both lists
-- **THEN** each dialog shows an error and sends nothing, the first list has the five reasons of a rejection, the second the five failures without the return by the bank, and none is chosen before
-- **VERIFIED BY**: `apps/admin/src/features/admin/PayoutRowControls.test.tsx` `needs a reason from the list`
+- **THEN** each dialog shows an error and sends nothing, the first list has the five reasons of a rejection, the second the five failures without the return by the bank, and none is chosen before; a forged call of the action without a known reason is refused before a call
+- **VERIFIED BY**: `apps/admin/src/features/admin/PayoutRowControls.test.tsx` `needs a reason from the list`, `apps/admin/src/features/admin/payoutActions.test.ts` `checks the reasons before a call`
 
 #### Scenario: Payout queue: The bank returns a payout
 - **WHEN** a member confirms "Ngân hàng trả lại tiền" on a COMPLETED row
-- **THEN** one call has the outcome FAILED with the code RETURNED_BY_BANK, and the dialog had named the reference and the day of the transfer
+- **THEN** one call has the outcome FAILED with the code RETURNED_BY_BANK, and the dialog had named the transfer code and the day of the transfer
 - **VERIFIED BY**: `apps/admin/src/features/admin/PayoutRowControls.test.tsx` `records that the bank returned the money`, `e2e/tests/e2e/features/admin/payout_queue.feature` `Payout queue: The bank returns a payout that was paid`
 
 #### Scenario: Payout queue: A payout resolved elsewhere is reported as handled
@@ -58,30 +58,30 @@ When the answer says `already_resolved`, the page SHALL NOT show the success toa
 - **THEN** the second member reads that the payout "đã được xử lý" instead of the success toast
 - **VERIFIED BY**: `apps/admin/src/lib/gateway/payouts.test.ts` `reports a repeated %s as handled`, `apps/admin/src/features/admin/payoutActions.test.ts` `reports a payout resolved elsewhere and reloads the list`
 
-#### Scenario: Payout queue: Two references for one payout are not passed over
-- **WHEN** a second member records a transfer that a colleague recorded with another reference
-- **THEN** the dialog stays open, says to check whether the money was transferred twice, offers no second try, and the list is read again when it is closed
-- **VERIFIED BY**: `apps/admin/src/features/admin/PayoutRowControls.test.tsx` `keeps the warning about a second transfer on the screen`, `apps/admin/src/lib/gateway/payouts.test.ts` `names every refusal of a payout`
-
 #### Scenario: Payout queue: A wallet below zero is shown before the transfer
 - **WHEN** a payout of 200000 was approved, a refund then brings the wallet to -200000, and a member opens "Cần chuyển tiền" and the dialog "Đã chuyển tiền"; and again with a balance of 0
 - **THEN** the first row shows the balance with "Ví đang âm" and the dialog says that the wallet is 200000 below zero and names the reason "Agora đã dừng lệnh trước khi chuyển" as the way to stop, the transfer can still be recorded, and the second has neither badge nor warning
 - **VERIFIED BY**: `apps/admin/src/features/admin/PayoutsView.test.tsx` `marks a wallet below zero before the transfer`, `apps/admin/src/features/admin/PayoutRowControls.test.tsx` `warns about a wallet below zero before a transfer is recorded`
 
-#### Scenario: Payout queue: A transfer that meets money that is back keeps its reference
-- **WHEN** a colleague recorded "Chuyển không thành công", and a member with the older page records the transfer with "FT-TEST-1" and is refused with `PAYOUT_MONEY_IS_BACK`
-- **THEN** the dialog stays open with "FT-TEST-1" and says that the money is back in the wallet and must be taken out if the transfer was made, it offers no second try, and the list is read again when it is closed
-- **VERIFIED BY**: `apps/admin/src/features/admin/PayoutRowControls.test.tsx` `keeps the reference when the money is already back`, `apps/admin/src/lib/gateway/payouts.test.ts` `names every refusal of a payout`
+#### Scenario: Payout queue: Money that is held since the approval is shown before the transfer
+- **WHEN** a row in PROCESSING has a balance of 69517 and the answer says that the money is short, and another one has the same balance and is covered
+- **THEN** the first row shows "Tiền đang bị giữ" and its dialog says that less is left than what is held and names the reason "Agora đã dừng lệnh trước khi chuyển" as the way to stop, the transfer can still be recorded, and the second has neither badge nor warning
+- **VERIFIED BY**: `apps/admin/src/features/admin/PayoutRowControls.test.tsx` `warns about held money before a transfer is recorded`, `apps/admin/src/features/admin/PayoutsView.test.tsx` `marks money that is held since the approval`
+
+#### Scenario: Payout queue: A transfer that meets money that is back keeps its dialog
+- **WHEN** a colleague recorded "Chuyển không thành công", and a member with the older page confirms the transfer and is refused with `PAYOUT_MONEY_IS_BACK`
+- **THEN** the dialog stays open with the transfer code and says that the money is back in the wallet, or with Agora for a seller who was erased by then, and must be taken out of the wallet if the transfer was made and the money is there, it offers no second try, and the list is read again when it is closed
+- **VERIFIED BY**: `apps/admin/src/features/admin/PayoutRowControls.test.tsx` `keeps the dialog when the money is already back`, `apps/admin/src/lib/gateway/payouts.test.ts` `names every refusal of a payout`
 
 #### Scenario: Payout queue: Nobody decides the own payout
 - **WHEN** a member with `payout.decide` decides the payout of the own shop, for each of the four outcomes, and `payment` answers `PERMISSION_DENIED`
-- **THEN** the dialog stays open with its values, says that another member has to do it and that a reference of a transfer goes to that member, and claims no change
+- **THEN** the dialog stays open with its values, says that another member has to do it and has to hear of a transfer that was made, and claims no change
 - **VERIFIED BY**: `apps/admin/src/features/admin/payoutActions.test.ts` `says that nobody decides the own payout`, `apps/admin/src/features/admin/PayoutRowControls.test.tsx` `keeps the values when the own payout is refused`
 
-#### Scenario: Payout queue: A lost answer keeps the reference
+#### Scenario: Payout queue: A lost answer keeps the dialog
 - **WHEN** the call of a transfer ends without an answer, and the member confirms again
-- **THEN** the dialog stayed open with the typed reference and claimed nothing, the list was not read in between, and the second call has the same reference
-- **VERIFIED BY**: `apps/admin/src/features/admin/PayoutRowControls.test.tsx` `repeats the same reference after a lost answer`, `apps/admin/src/features/admin/payoutActions.test.ts` `does not claim a result when none arrived`
+- **THEN** the dialog stayed open and claimed nothing, the list was not read in between, and the second call is equal to the first
+- **VERIFIED BY**: `apps/admin/src/features/admin/PayoutRowControls.test.tsx` `repeats the same call after a lost answer`, `apps/admin/src/features/admin/payoutActions.test.ts` `does not claim a result when none arrived`
 
 #### Scenario: Payout queue: An unavailable audit log blocks the resolve
 - **WHEN** a resolve fails with `UNAVAILABLE`
@@ -114,32 +114,32 @@ A row in PENDING or PROCESSING whose seller is banned SHALL show the badge "Ngư
 
 ## ADDED Requirements
 
-### Requirement: Staff find a payout by its bank reference
+### Requirement: Staff find a payout by its transfer code
 
-The page `/admin/payouts` SHALL have a form for a bank reference that posts, also before the scripts of the page have loaded. It SHALL list the payouts with this reference in every state, at most 100, with their state and the steps that the state offers. The reference SHALL NOT enter the address. A search that fails SHALL say so and SHALL NOT say that nothing was found. After a decision in the result the search SHALL run again.
+The page `/admin/payouts` SHALL have a form for a transfer code that posts, also before the scripts of the page have loaded. It SHALL show the payout with this code in whatever state it is, with the state and the steps that it offers. The code SHALL NOT enter the address. A search that fails SHALL say so and SHALL NOT say that nothing was found. After a decision in the result the search SHALL run again.
 
 #### Scenario: Payout search: A returned transfer is found weeks later
-- **WHEN** a member searches the reference of a bulk transfer that paid two payouts, one of which the bank returned earlier
-- **THEN** both are listed, the COMPLETED one offers "Ngân hàng trả lại tiền" and the FAILED one nothing, and after the decision the search is made again with the same reference
-- **VERIFIED BY**: `apps/admin/src/features/admin/PayoutSearch.test.tsx` `finds the payouts of one reference and reads them again after a decision`
+- **WHEN** a member searches the code of a COMPLETED payout, in small letters, and records that the bank returned it, and then searches the code of one that the bank returned earlier
+- **THEN** the first offers "Ngân hàng trả lại tiền", after the decision the search is made again with the same code and the row reads "Không thành công", and the last offers nothing
+- **VERIFIED BY**: `apps/admin/src/features/admin/PayoutSearch.test.tsx` `finds the payout of a code and reads it again after a decision`
 
-#### Scenario: Payout search: The reference stays out of the address
+#### Scenario: Payout search: The code stays out of the address
 - **WHEN** the server draws the form and a member submits it
-- **THEN** the method of the form is POST, and no link, redirect or address on the page holds the reference
-- **VERIFIED BY**: `apps/admin/src/features/admin/PayoutSearch.test.tsx` `posts the reference and puts it into no address`
+- **THEN** the method of the form is POST, and no link, redirect or address on the page holds the code
+- **VERIFIED BY**: `apps/admin/src/features/admin/PayoutSearch.test.tsx` `posts the code and puts it into no address`
 
 #### Scenario: Payout search: Nothing found is not a failure
-- **WHEN** a search finds nothing, another fails, one is empty, one has a space inside, and one is refused because the member has no `payout.view` (403)
-- **THEN** the first says that no payout has this reference, the second that the result could not be loaded, the third asks for a reference, the fourth names the allowed characters, and none of the last three makes a call
-- **VERIFIED BY**: `apps/admin/src/features/admin/PayoutSearch.test.tsx` `tells an empty result from a failed search`, `apps/admin/src/features/admin/payoutActions.test.ts` `searches only with payout.view and a reference`
+- **WHEN** a search finds nothing, another fails, one is empty, one has another form, and one is refused because the member has no `payout.view` (403)
+- **THEN** the first says that no payout has this code, the second that the result could not be loaded, the third asks for a code, the fourth names its form, and none of the last three makes a call
+- **VERIFIED BY**: `apps/admin/src/features/admin/PayoutSearch.test.tsx` `tells an empty result from a failed search`, `apps/admin/src/features/admin/payoutActions.test.ts` `searches only with payout.view and a code`
 
 ### Requirement: Money that came back without an owner has its own list
 
-The view "Tiền trả về không có chủ" SHALL list the payouts whose money went back to Agora because the seller was erased, with state, reason, bank reference and day of the transfer. It SHALL say that the money is with Agora and cannot be paid out yet, and SHALL offer no decision. The dialogs of a payout whose account is erased SHALL say that the money goes to Agora and not to a wallet.
+The view "Tiền trả về không có chủ" SHALL list the payouts whose money went back to Agora because the seller was erased, with state, reason, transfer code and day of the transfer. It SHALL say that the money is with Agora and cannot be paid out yet, and SHALL offer no decision. The dialogs of a payout whose account is erased SHALL say that the money goes to Agora and not to a wallet.
 
 #### Scenario: Unclaimed money: The list
 - **WHEN** a member with `payout.decide` opens the view with one payout that the bank returned after the erasure of its seller
-- **THEN** one call asks for unclaimed money, the row reads "Đã xóa" for the account and shows its reason and reference, and no button is drawn
+- **THEN** one call asks for unclaimed money, the row reads "Đã xóa" for the account and shows its reason and code, and no button is drawn
 - **VERIFIED BY**: `apps/admin/src/app/admin/payouts/page.test.tsx` `lists the money without an owner`
 
 #### Scenario: Unclaimed money: Before the decision

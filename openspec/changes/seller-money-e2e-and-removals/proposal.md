@@ -8,7 +8,7 @@ The e2e part and the docs go into the one PR of changes 1 to 8, because a merge 
 
 ## What Changes
 
-- e2e: a payout is approved and then paid with a bank reference; the bank returns a paid one and the money is back once; a banned seller is released at the approval; a correction opens a debt and a write-off closes it; the statement of a cash order. The commission is read from the statement.
+- e2e: a payout is approved and then paid with the transfer code of the system; the bank returns a paid one and the money is back once; a banned seller is released at the approval; a correction opens a debt and a write-off closes it; the statement of a cash order. The commission is read from the statement.
 - **BREAKING** `PaymentService.GetOrderSettlement` goes, with its two messages and its code in `payment` and `gateway`. `GetOrderStatement` has every figure of it.
 - **BREAKING** `PayoutQueueRow.can_complete`, `ResolvePayoutRequest.reason` and `PayoutRequest.resolution_reason` go. Their numbers and names are reserved.
 - The two exceptions for typed payout reasons in the test of fixed sets and the admin text of `PAYOUT_NOT_PENDING` go.
@@ -34,7 +34,7 @@ The e2e part and the docs go into the one PR of changes 1 to 8, because a merge 
 - New behaviour of a service or a page. A fault that a scenario finds is fixed in the part that owns the file.
 - e2e for money that fits no order, for a released order and for each refusal: lower tests prove them.
 - The text of `UndoRefusal`, `GetSellerWallet` and other older calls of `payment`.
-- What becomes of money without an owner (Q2 of `seller-money-contract`).
+- What becomes of money without an owner (settled Q2 of `seller-money-contract`).
 
 ## Non-functional requirements
 
@@ -45,7 +45,7 @@ The e2e part and the docs go into the one PR of changes 1 to 8, because a merge 
 
 ## Data classification
 
-personal data: none new. The scenarios use made-up account numbers and references and check that neither reaches the audit log. The document for legal gets what remains of an erased seller.
+personal data: none new. The scenarios use made-up account numbers and check that neither these nor the transfer codes reach the audit log. The document for legal gets what remains of an erased seller.
 
 ## Threat model
 
