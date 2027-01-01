@@ -34,6 +34,8 @@ func TestTheGoldenUndosOfOrderReachTheirReaders(t *testing.T) {
 		"goodwill_provider":        {buyer(codeDecidedBuyer), seller(codeDecidedSeller)},
 		"return_cash":              {buyer(codeOwesBuyer)},
 		"return_provider":          {buyer(codeDecidedBuyer)},
+		"ruled_cash":               {},
+		"ruled_provider":           {buyer(codeDecidedBuyer), seller(codeDecidedSeller)},
 	}
 
 	const prefix = "../../../../ordering/order/internal/events/testdata/undo_decided_"

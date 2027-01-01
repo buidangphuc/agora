@@ -269,7 +269,7 @@ var namedStages = []orderv1.UndoStage{
 	orderv1.UndoStage_UNDO_STAGE_REFUND_SCHEDULED, orderv1.UndoStage_UNDO_STAGE_RETURN_REJECTED,
 	orderv1.UndoStage_UNDO_STAGE_RETURN_CLOSED, stageBooking, stageOnTheWay, stageStuck, stageRefused, stagePaid, stageOwes,
 	stageSaysPaid, orderv1.UndoStage_UNDO_STAGE_SELLER_OWES_RULED, stageCashClosed, stageNotCollected,
-	orderv1.UndoStage_UNDO_STAGE_UNDO_DONE, stageAlreadyRefunded,
+	orderv1.UndoStage_UNDO_STAGE_UNDO_DONE, stageAlreadyRefunded, orderv1.UndoStage_UNDO_STAGE_IN_DISPUTE,
 }
 
 func TestEveryUndoEventGivesTheNoticesOfTheTable(t *testing.T) {

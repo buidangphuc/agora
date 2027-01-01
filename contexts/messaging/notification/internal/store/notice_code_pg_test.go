@@ -36,15 +36,17 @@ func TestANoticeKeepsItsCodeAndEveryParameter(t *testing.T) {
 		Deadline:         timestamppb.New(time.Date(2026, 12, 31, 1, 2, 3, 4000, time.UTC)),
 		ModerationReason: listingv1.ModerationReason_MODERATION_REASON_COUNTERFEIT.Enum(),
 		MessageExcerpt:   proto.String(""), SenderErased: proto.Bool(false),
-		ParcelReason:  logisticsv1.ParcelReason_PARCEL_REASON_NO_ANSWER.Enum(),
-		CancelReason:  orderv1.CancelReason_CANCEL_REASON_PARCEL_LOST.Enum(),
-		UndoKind:      orderv1.UndoKind_UNDO_KIND_GOODWILL.Enum(),
-		ReturnReason:  orderv1.ReturnReason_RETURN_REASON_DAMAGED.Enum(),
-		RejectReason:  orderv1.ReturnRejectReason_RETURN_REJECT_REASON_GOODS_USED.Enum(),
-		PaymentMethod: paymentv1.PaymentMethod_PAYMENT_METHOD_MOCK_MOMO.Enum(),
+		ParcelReason:   logisticsv1.ParcelReason_PARCEL_REASON_NO_ANSWER.Enum(),
+		CancelReason:   orderv1.CancelReason_CANCEL_REASON_PARCEL_LOST.Enum(),
+		UndoKind:       orderv1.UndoKind_UNDO_KIND_GOODWILL.Enum(),
+		ReturnReason:   orderv1.ReturnReason_RETURN_REASON_DAMAGED.Enum(),
+		RejectReason:   orderv1.ReturnRejectReason_RETURN_REJECT_REASON_GOODS_USED.Enum(),
+		PaymentMethod:  paymentv1.PaymentMethod_PAYMENT_METHOD_MOCK_MOMO.Enum(),
+		OrderMoneyHeld: proto.Bool(true),
+		CashState:      orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_CLOSED.Enum(),
 	}
-	if fields := params.ProtoReflect().Descriptor().Fields(); fields.Len() != 20 {
-		t.Fatalf("NotificationParams has %d fields, this test sets 20", fields.Len())
+	if fields := params.ProtoReflect().Descriptor().Fields(); fields.Len() != 22 {
+		t.Fatalf("NotificationParams has %d fields, this test sets 22", fields.Len())
 	}
 	code := notificationv1.NotificationCode_NOTIFICATION_CODE_LISTING_REJECTED_SELLER
 	if _, err := repo.CreateNotification(context.Background(), &notificationv1.Notification{UserId: "alice", Audience: notificationv1.NotificationAudience_NOTIFICATION_AUDIENCE_BUYER, Code: code, Params: params}); err != nil {
