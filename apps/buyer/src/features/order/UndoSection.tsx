@@ -24,7 +24,6 @@ import { isOpenDispute } from "@/features/dispute/domain/allowedActions";
 import type { ViewDispute } from "@/lib/gateway/disputes";
 import type { UndoList, ViewUndo } from "@/lib/gateway/undos";
 
-import { ReturnRequestModal } from "./ReturnRequestModal";
 import { confirmCashReceivedAction } from "./actions";
 
 const MISSING_MONEY = {
@@ -114,7 +113,6 @@ export function UndoSection({
   disputes?: ViewDispute[];
   disputesFailed?: boolean;
 }) {
-  const [requesting, setRequesting] = useState(false);
   const [created, setCreated] = useState<ViewDispute[]>([]);
   const [escalating, setEscalating] = useState<ViewUndo | null>(null);
   const [receiving, setReceiving] = useState<ViewUndo | null>(null);
@@ -157,16 +155,6 @@ export function UndoSection({
     );
   };
 
-  const requestButton = (
-    <Button
-      variant="outline"
-      fullWidth="mobile"
-      onClick={() => setRequesting(true)}
-    >
-      {labelOf("undoAction", "REQUEST_RETURN")}
-    </Button>
-  );
-
   return (
     <div data-testid="return-section" className="flex flex-col gap-4">
       {list.status === "unavailable" ? (
@@ -176,28 +164,16 @@ export function UndoSection({
           action={<RetryButton />}
         />
       ) : list.undos.length === 0 ? (
-        <Empty
-          description="Chưa có yêu cầu trả hàng hay hoàn tiền"
-          action={list.canRequestReturn ? requestButton : undefined}
-        />
+        <Empty description="Chưa có yêu cầu trả hàng hay hoàn tiền" />
       ) : (
-        <>
-          {list.undos.map((undo) => (
-            <div key={undo.key} data-testid="undo-card">
-              <UndoCard undo={undo} reader="buyer" method={method}>
-                {buttonsOf(undo)}
-              </UndoCard>
-            </div>
-          ))}
-          {list.canRequestReturn && requestButton}
-        </>
+        list.undos.map((undo) => (
+          <div key={undo.key} data-testid="undo-card">
+            <UndoCard undo={undo} reader="buyer" method={method}>
+              {buttonsOf(undo)}
+            </UndoCard>
+          </div>
+        ))
       )}
-
-      <ReturnRequestModal
-        isOpen={requesting}
-        onClose={() => setRequesting(false)}
-        orderId={orderId}
-      />
 
       <OrderDisputeList disputes={allDisputes} failed={disputesFailed} />
 

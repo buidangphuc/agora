@@ -1,4 +1,5 @@
 export {
+  formatDateTime,
   formatNumericDate,
   parseVnDateTimeLocal,
   toVnDateTimeLocal,

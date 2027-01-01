@@ -29,7 +29,7 @@ class AdminReturnsPage(BasePage):
         apply.click()
 
     def row(self, order_id: str) -> Locator:
-        return self.page.locator("tbody tr").filter(has_text=order_id)
+        return self.page.locator("tbody tr").filter(has_text=f"#{order_id[:8]}")
 
     def approve_button(self, order_id: str) -> Locator:
         return self.row(order_id).get_by_role("button", name=APPROVE, exact=True)

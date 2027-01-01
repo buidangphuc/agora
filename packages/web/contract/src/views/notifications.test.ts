@@ -400,13 +400,23 @@ describe("noticeText", () => {
     expect(text).not.toMatch(ARRIVAL);
   });
 
+  it("names an order by the first eight characters, as the pages do", () => {
+    const params = {
+      orderId: "2ba7a175-acf9-476d-8fa9-0d333e95850a",
+      amount: "1000",
+    };
+    expect(body("RETURN_REQUESTED_SELLER", params)).toBe(
+      `Đơn #${params.orderId.slice(0, 8)} có yêu cầu trả hàng 1.000đ. Hãy trả lời.`,
+    );
+  });
+
   it("money paid by hand names no payment method", () => {
     const params = { ...ORDER, amount: "75290", paymentMethod: "MOCK_MOMO" };
     expect(body("REFUND_ARRIVED_BUYER", params)).toBe(
-      "Đơn o1: 75.290đ đã về ví điện tử của bạn.",
+      "Đơn #o1: 75.290đ đã về ví điện tử của bạn.",
     );
     expect(body("REFUND_PAID_BY_HAND_BUYER", params)).toBe(
-      "Đơn o1: Agora đã chuyển khoản 75.290đ cho bạn.",
+      "Đơn #o1: Agora đã chuyển khoản 75.290đ cho bạn.",
     );
   });
 
@@ -428,7 +438,7 @@ describe("noticeText", () => {
         );
         expect(
           body("RETURN_REQUESTED_SELLER", { ...params, deadline: undefined }),
-        ).toBe("Đơn o1 có yêu cầu trả hàng 1.000đ. Hãy trả lời.");
+        ).toBe("Đơn #o1 có yêu cầu trả hàng 1.000đ. Hãy trả lời.");
       }
     });
   });
