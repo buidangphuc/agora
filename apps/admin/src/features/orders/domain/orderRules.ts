@@ -1,5 +1,6 @@
 import {
   OrderStatus,
+  ReturnReason,
   ReturnRejectReason,
   SagaStepKind,
   SagaStepStatus,
@@ -74,11 +75,14 @@ export function cashNoteError(note: string): string | undefined {
 }
 
 export function returnReasonText(
-  undo: Pick<ViewUndo, "kind" | "returnNote">,
+  undo: Pick<ViewUndo, "kind" | "returnReason">,
 ): string {
-  return undo.kind === UndoKind.GOODWILL
-    ? labelOf("undoKind", UndoKind[undo.kind])
-    : undo.returnNote;
+  if (undo.kind === UndoKind.GOODWILL) {
+    return labelOf("undoKind", UndoKind[undo.kind]);
+  }
+  return undo.returnReason === ReturnReason.UNSPECIFIED
+    ? ""
+    : labelOf("returnReason", ReturnReason[undo.returnReason]);
 }
 
 export function returnPaymentText(undo: Pick<ViewUndo, "channel">): string {

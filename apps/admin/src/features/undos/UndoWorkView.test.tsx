@@ -13,11 +13,11 @@ import {
   ReturnKind,
   ReturnReason,
   ReturnRejectReason,
-  UndoStockState,
   UndoAction,
   UndoKind,
   UndoQueue,
   UndoStage,
+  UndoStockState,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { type ViewUndo, mapUndo } from "@fe-platform/contract/views/undos";

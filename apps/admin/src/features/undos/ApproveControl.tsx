@@ -17,7 +17,7 @@ export function ApproveControl({
     <ConfirmAction
       label={label}
       testId="undo-action-approve"
-      description="Người mua được trả hàng theo yêu cầu này."
+      description="Người mua được hoàn theo yêu cầu này."
       confirmLabel="Xác nhận duyệt"
       onConfirm={async () => {
         const res = await decideReturnAction(returnId, "approve");
