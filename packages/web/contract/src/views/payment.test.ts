@@ -21,6 +21,17 @@ describe("payment label helpers", () => {
     );
   });
 
+  it("reads an unknown method and status as unknown", () => {
+    for (const value of [0, 99]) {
+      expect(getPaymentMethodText(value as PaymentMethod)).toBe(
+        "Không xác định",
+      );
+      expect(getPaymentStatusText(value as PaymentStatus)).toBe(
+        "Không xác định",
+      );
+    }
+  });
+
   it("a booked refund is not called refunded", () => {
     expect(getPaymentStatusText(PaymentStatus.PARTIALLY_REFUNDED)).toBe(
       "Đã chấp nhận hoàn một phần",

@@ -30,6 +30,12 @@ import {
 import {
   ReturnReason,
   ReturnRejectReason,
+  OrderStatus,
+  ReturnStatus,
+  SagaStepKind,
+  SagaStepStatus,
+  SellerCodFlagStatus,
+  SellerCodFlagOutcome,
   UndoAction,
   UndoKind,
   UndoQueue,
@@ -37,6 +43,14 @@ import {
 } from "../generated/platform/order/v1/order_pb";
 import {
   ProviderRefundError,
+  PaymentMethod,
+  PaymentStatus,
+  PaymentRefundSource,
+  PayoutStatus,
+  WalletTransactionType,
+  WalletEntryStatus,
+  ProviderRefundStatus,
+  UnmatchedMoneyReason,
   UndoRefusal,
 } from "../generated/platform/payment/v1/payment_pb";
 import {
@@ -133,6 +147,9 @@ const PHRASES: Record<keyof Labels["phrase"], true> = {
   CHARGE_NOT_TAKEN: true,
   ARRIVAL_BY_HAND: true,
   ARRIVAL_TO: true,
+  ORDER_DELIVERED: true,
+  PAID_BY_HAND: true,
+  ORDER_REFUND: true,
 };
 
 const PLAN_BENEFITS: Record<keyof Labels["planBenefit"], true> = {
@@ -207,6 +224,20 @@ const ENUMS: Record<Exclude<LabelSet, UnionSet>, EnumType> = {
   undoRefusal: proto3.getEnumType(UndoRefusal),
   undoQueue: proto3.getEnumType(UndoQueue),
   undoAction: proto3.getEnumType(UndoAction),
+  orderStatus: proto3.getEnumType(OrderStatus),
+  returnStatus: proto3.getEnumType(ReturnStatus),
+  sagaStepKind: proto3.getEnumType(SagaStepKind),
+  sagaStepStatus: proto3.getEnumType(SagaStepStatus),
+  sellerCodFlagStatus: proto3.getEnumType(SellerCodFlagStatus),
+  sellerCodFlagOutcome: proto3.getEnumType(SellerCodFlagOutcome),
+  paymentMethod: proto3.getEnumType(PaymentMethod),
+  paymentStatus: proto3.getEnumType(PaymentStatus),
+  paymentRefundSource: proto3.getEnumType(PaymentRefundSource),
+  payoutStatus: proto3.getEnumType(PayoutStatus),
+  walletTransactionType: proto3.getEnumType(WalletTransactionType),
+  walletEntryStatus: proto3.getEnumType(WalletEntryStatus),
+  providerRefundStatus: proto3.getEnumType(ProviderRefundStatus),
+  unmatchedMoneyReason: proto3.getEnumType(UnmatchedMoneyReason),
 };
 
 const SETS: Record<LabelSet, string[]> = {
@@ -230,7 +261,7 @@ const SETS: Record<LabelSet, string[]> = {
 
 const TABLES: Record<Language, typeof vi> = { vi, en };
 
-const WORDS_THAT_ARE_CODES = ["AI"];
+const WORDS_THAT_ARE_CODES = ["AI", "COD"];
 
 const VIETNAMESE_LETTER = /[\u00c0-\u1ef9]/;
 
@@ -270,6 +301,13 @@ describe("label tables", () => {
   it("read a code in any case", () => {
     expect(labelOf("voucherState", "exhausted")).toBe("Hết lượt");
     expect(labelOf("disputeStatus", "open")).toBe("Đang chờ xử lý");
+  });
+
+  it("names no real wallet or card brand", () => {
+    const brands =
+      /\b(momo|zalo ?pay|vnpay|shopee ?pay|napas|visa|master ?card|jcb|paypal|apple pay|google pay)\b/i;
+    for (const table of [vi, en])
+      expect(JSON.stringify(table)).not.toMatch(brands);
   });
 
   it.each(["toString", "constructor", "__proto__"])(

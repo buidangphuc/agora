@@ -98,6 +98,17 @@ describe("RefundsView", () => {
     expect(document.body.textContent).not.toMatch(/REFUSED|NO_ANSWER|PROVIDER/);
   });
 
+  it("shows an unknown reason and status of a refund as unknown", () => {
+    show([
+      row({
+        unmatchedReason: 99 as UnmatchedMoneyReason,
+        status: 99 as ProviderRefundStatus,
+      }),
+    ]);
+    expect(screen.getAllByText("Không xác định")).toHaveLength(2);
+    expect(screen.queryByText("Chưa xác định")).toBeNull();
+  });
+
   it("links the tabs, the filters and the next page", () => {
     show([row()], { nextCursor: "c1" });
     const href = (name: string) =>

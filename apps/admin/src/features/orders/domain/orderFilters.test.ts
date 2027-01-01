@@ -39,7 +39,7 @@ describe("order filters", () => {
       "Chờ duyệt",
       "Đã duyệt",
       "Đã từ chối",
-      "Đã chấp nhận hoàn",
+      "Đã chấp nhận hoàn tiền",
       "Đã đóng",
     ]);
     expect(parseReturnFilters({ status: "closed" }).filters.status).toBe(
