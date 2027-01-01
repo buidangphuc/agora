@@ -12656,6 +12656,62 @@ features:
         - "contexts/ordering/order/internal/order/flash_refusal_test.go::TestTheHoldRefusalIsDecidedByTheContractValue"
     notes: "typed-flash-refusal (order-advertised-price): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: order.typed-sql-types-no-code-value
+    title: "Typed values: The guard reads the SQL of order, audit, shop and notification"
+    persona: admin
+    priority: P1
+    summary: "The guard over the SQL of four services."
+    entry_route: /
+    services: [order, audit, shop, notification]
+    acceptance:
+      - "When the guard reads the SQL in the Go sources of `order`, `audit`, `shop` and `notification`"
+      - "Then no status, type, kind, state, reason or method is compared with or set to a number or word typed there"
+    tags: [typed-app-values, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/sqlguard_test.go::TestNoSQLOfTheServiceTypesACodeValue"
+        - "contexts/audit/audit/internal/store/sqlguard_test.go::TestNoSQLOfTheServiceTypesACodeValue"
+        - "contexts/shop/shop/internal/store/sqlguard_test.go::TestNoSQLOfTheServiceTypesACodeValue"
+        - "contexts/messaging/notification/internal/store/sqlguard_test.go::TestNoSQLOfTheServiceTypesACodeValue"
+    notes: "sql-from-constants (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.typed-sql-value-beside-a-parameter
+    title: "Typed values: A typed value beside a parameter is refused"
+    persona: admin
+    priority: P1
+    summary: "The guard reads a comparison with a parameter."
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a statement compares a parameter with a typed number or word"
+      - "Then the guard reports it"
+    tags: [typed-app-values, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/sqlguard/sqlguard_test.go::TestACodeColumnComparedWithATypedValueIsFound"
+    notes: "sql-from-constants (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.typed-sql-sweep-keeps-its-index
+    title: "Typed values: A sweep keeps its partial index"
+    persona: admin
+    priority: P1
+    summary: "The literals that a partial index needs stay in the text."
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the statements of the sweeps are planned without values for their parameters"
+      - "Then each plan names its partial index"
+    tags: [typed-app-values, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/index_plan_pg_test.go::TestTheSweepsWithALiteralUseTheirPartialIndex"
+        - "contexts/ordering/order/internal/store/returns_closed_pg_test.go::TestTheSweepUsesItsIndex"
+        - "contexts/ordering/order/internal/store/returns_closed_pg_test.go::TestTheSweepOfCancelledOrdersUsesItsIndex"
+    notes: "sql-from-constants (typed-app-values): VERIFIED BY the tests above; no e2e scenario."
+
   - id: order.adv-flash-buyer-limit-the-hold-names-the-buyer
     title: "Flash buyer limit: The hold names the buyer"
     persona: buyer
