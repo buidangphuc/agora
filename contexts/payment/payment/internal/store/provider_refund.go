@@ -185,7 +185,9 @@ func (s *PgAttemptStore) GetProviderRefund(ctx context.Context, id string) (Prov
 
 func (s *PgAttemptStore) ListProviderRefunds(ctx context.Context, f ProviderRefundFilter, limit int) ([]ProviderRefund, int64, error) {
 	const wanted = `WHERE ($1 = '' OR p.status = $1) AND (NOT $2 OR p.unmatched_id IS NOT NULL)
-		AND ($3 = '' OR p.id IN (SELECT transfer_id FROM payment_undos WHERE order_id = $3))`
+		AND ($3 = '' OR p.id IN (SELECT transfer_id FROM payment_undos WHERE order_id = $3
+		UNION ALL SELECT f.id FROM payment_transactions x JOIN unmatched_money m ON m.transaction_id = x.id
+			JOIN provider_refunds f ON f.unmatched_id = m.id WHERE x.order_id = $3))`
 	var total int64
 	if err := s.pool.QueryRow(ctx, `SELECT COUNT(*) FROM provider_refunds p `+wanted, wordOf(f.Status), f.UnmatchedOnly, f.OrderID).Scan(&total); err != nil {
 		return nil, 0, fmt.Errorf("count provider refunds: %w", err)

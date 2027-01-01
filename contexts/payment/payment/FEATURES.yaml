@@ -3205,8 +3205,8 @@ features:
     entry_route: "/admin/payouts/refunds"
     services: [payment]
     acceptance:
-      - "When staff list the transfers of an order that has a stuck refund and late money on its way"
-      - "Then exactly its two transfers are answered, and a caller without refund.view is refused"
+      - "When staff list the transfers of an order that has a stuck refund, late money and a second payment on their way"
+      - "Then exactly its three transfers are answered, and a caller without refund.view is refused"
     tags: [payment]
     status: not-testable
     tests:

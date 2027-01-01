@@ -46,12 +46,12 @@ Every `FAILED_PRECONDITION` and `ALREADY_EXISTS` of `payment` SHALL carry an `Er
 
 ### Requirement: The transfers of one order can be listed
 
-`ListProviderRefunds` with an order id SHALL answer only the transfers that belong to undos of this order, in every state unless one is named, with the same permission `refund.view`. An order without a transfer SHALL give an empty list.
+`ListProviderRefunds` with an order id SHALL answer only the transfers of this order (those of its undos and those of money that paid it too late or twice), in every state unless one is named, with the same permission `refund.view`. An order without a transfer SHALL give an empty list.
 
 #### Scenario: Payment codes: A stuck refund leads to its transfer
 
-- **WHEN** an order has a stuck refund and late money on its way, another order has one, and a transfer fits no order, and staff list the first order
-- **THEN** exactly its two transfers are answered, an unknown order gives none, and a caller without `refund.view` gets `PERMISSION_DENIED`
+- **WHEN** an order has a stuck refund, late money and a second payment on their way, another order has one, and a transfer fits no order, and staff list the first order
+- **THEN** exactly its three transfers are answered, an unknown order gives none, and a caller without `refund.view` gets `PERMISSION_DENIED`
 - **VERIFIED BY**: `contexts/payment/payment/internal/rpc/provider_refund_test.go` `TestAStuckRefundLeadsToItsTransfer`
 
 ### Requirement: The status of a payment does not say that money arrived

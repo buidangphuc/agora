@@ -590,7 +590,7 @@ message ListProviderRefundsRequest {
   ProviderRefundStatus status = 1; // UNSPECIFIED returns every status
   bool unmatched_only = 2;         // only money that fits no order
   platform.common.v1.PageRequest page = 3;
-  string order_id = 4; // only the transfers of the undos of this order
+  string order_id = 4; // only the transfers of this order
 }
 
 message ListProviderRefundsResponse {

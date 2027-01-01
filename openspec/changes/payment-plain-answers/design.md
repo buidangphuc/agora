@@ -17,7 +17,7 @@ message ProviderRefund {              // existing
   ProviderRefundError last_error = 14;
 }
 message ListProviderRefundsRequest {  // existing
-  string order_id = 4;                // only the transfers of the undos of this order
+  string order_id = 4;                // only the transfers of this order
 }
 ```
 
@@ -50,7 +50,7 @@ Label set `providerRefundError`: NO_ANSWER "cổng thanh toán không trả lờ
 
 ## Transfers of an order
 
-The SQL of `ListProviderRefunds` gets `AND ($n = '' OR p.id IN (SELECT transfer_id FROM payment_undos WHERE order_id = $n))`. A transfer has the id of its undo or, for late money, its own, and `payment_undos.transfer_id` names both. Money that fits no order has no undo and stays under the filter "Tiền không khớp đơn". The page takes `?order=<id>`, shows it as a filter that can be removed, and then reads all states.
+The SQL of `ListProviderRefunds` gets `AND ($n = '' OR p.id IN (...))` over the `transfer_id` of the undos of the order and the transfers of unmatched money whose transaction belongs to it. A transfer has the id of its undo or, for late money, its own, and `payment_undos.transfer_id` names both. Money that fits no order has no undo and stays under the filter "Tiền không khớp đơn". The page takes `?order=<id>`, shows it as a filter that can be removed, and then reads all states.
 
 ## Sentences (findings 5 and 7)
 
