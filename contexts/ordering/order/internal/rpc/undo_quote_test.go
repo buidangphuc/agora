@@ -231,8 +231,10 @@ func TestTheQuoteNamesWhatIsLeft(t *testing.T) {
 	for _, reason := range []orderv1.ReturnReason{
 		orderv1.ReturnReason_RETURN_REASON_UNSPECIFIED, orderv1.ReturnReason_RETURN_REASON_NOT_RECEIVED, orderv1.ReturnReason_RETURN_REASON_OTHER,
 	} {
-		got, err := e.h.QuoteUndo(buyerCtxForRMA(), &orderv1.QuoteUndoRequest{OrderId: o.ID,
-			Ask: &orderv1.QuoteUndoRequest_NewReturn{NewReturn: &orderv1.QuoteNewReturn{ReasonCode: reason}}})
+		got, err := e.h.QuoteUndo(buyerCtxForRMA(), &orderv1.QuoteUndoRequest{
+			OrderId: o.ID,
+			Ask:     &orderv1.QuoteUndoRequest_NewReturn{NewReturn: &orderv1.QuoteNewReturn{ReasonCode: reason}},
+		})
 		if err != nil {
 			t.Fatal(err)
 		}
