@@ -15,6 +15,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/fake"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
@@ -28,6 +29,12 @@ type agedSale struct {
 	released bool
 }
 
+type cashDebt struct {
+	id     string
+	amount int64
+	closed bool
+}
+
 type walletRun struct {
 	walletStores
 	ctx     context.Context
@@ -38,6 +45,7 @@ type walletRun struct {
 	payouts []*store.PayoutRequest
 	fees    []store.LedgerEntry
 	seq     int
+	debts   []*cashDebt
 }
 
 func (r *walletRun) id(kind string) string {
@@ -45,8 +53,39 @@ func (r *walletRun) id(kind string) string {
 	return fmt.Sprintf("%s-%s%d", r.seller, kind, r.seq)
 }
 
-func (r *walletRun) held() int64 {
+func (r *walletRun) ruled() int64 {
 	var sum int64
+	for _, d := range r.debts {
+		if !d.closed {
+			sum += d.amount
+		}
+	}
+	return sum
+}
+
+func (r *walletRun) openDebt(t *rapid.T) {
+	d := &cashDebt{id: r.id("d"), amount: rapid.Int64Range(1, 1_000_000).Draw(t, "debt")}
+	for range 2 {
+		if _, err := r.settle.BookUndo(r.ctx, ruledCash(d.id, r.seller, d.amount)); err != nil {
+			t.Fatalf("open debt %s: %v", d.id, err)
+		}
+	}
+	r.debts = append(r.debts, d)
+}
+
+func (r *walletRun) endDebt(t *rapid.T) {
+	if len(r.debts) == 0 {
+		return
+	}
+	d := rapid.SampledFrom(r.debts).Draw(t, "ended debt")
+	if err := r.settle.MoveUndoCash(r.ctx, "return:"+d.id, orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE); err != nil {
+		t.Fatalf("end debt %s: %v", d.id, err)
+	}
+	d.closed = true
+}
+
+func (r *walletRun) held() int64 {
+	sum := r.ruled()
 	for _, x := range r.sales {
 		if !x.released && x.net() > 0 {
 			sum += x.net()
@@ -254,7 +293,7 @@ func (r *walletRun) check(t *rapid.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := (store.Withdrawal{Balance: r.balance, Held: r.held(), Withdrawable: r.free()}); funds[r.seller] != want {
+	if want := (store.Withdrawal{Balance: r.balance, Held: r.held(), Withdrawable: r.free(), HeldForRulings: r.ruled()}); funds[r.seller] != want {
 		t.Fatalf("funds %+v, want %+v", funds[r.seller], want)
 	}
 	for _, p := range r.payouts {
@@ -276,7 +315,7 @@ func checkWallet(t *testing.T, open func() walletStores) {
 		t.Repeat(map[string]func(*rapid.T){
 			"release": r.release, "credit": r.credit, "refund": r.refund,
 			"payout": r.requestPayout, "repeat payout": r.repeatPayout, "resolve": r.resolvePayout,
-			"fee": r.chargeFee, "repeat fee": r.repeatFee, "": r.check,
+			"fee": r.chargeFee, "repeat fee": r.repeatFee, "debt": r.openDebt, "end of debt": r.endDebt, "": r.check,
 		})
 	})
 }

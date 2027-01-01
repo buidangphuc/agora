@@ -206,7 +206,10 @@ func TestFundsOfAManyOrderSellerAreFast(t *testing.T) {
 	mustExec(t, pool, `INSERT INTO ledger_entries (batch_id, account, owner_id, order_id, amount)
 		SELECT 'sale:o' || n, a.account, a.owner, 'o' || n, a.amount FROM generate_series(1, 20000) n,
 		(VALUES ($1, 's', 100), ($2, '', -100)) AS a (account, owner, amount)`, string(books.Seller), string(books.BuyerMoney))
-	mustExec(t, pool, `ANALYZE ledger_batches, ledger_entries`)
+	openDebt(t, commissionStores(pool), "d1", "s", 75290)
+	closeDebt(t, commissionStores(pool), "d1")
+	closedDebts(t, pool, "return:d1", "s", 999)
+	mustExec(t, pool, `ANALYZE ledger_batches, ledger_entries, cash_debts`)
 	repo := store.NewPostgresLedgerRepository(pool)
 	const runs = 100
 	took := make([]time.Duration, runs)
