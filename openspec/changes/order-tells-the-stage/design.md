@@ -1,14 +1,16 @@
 ## Context
 
-`O` = `contexts/ordering/order/internal`, lines at `c4e763052`. The table of stages, deadlines and actions is in the design of `undo-feedback-contract`; this file says how `order` keeps it. Everything stands on `order` as L3 leaves it: `ReturnStatusClosed`, `delivered_at`, actor DELIVERY, claims that close with a cancel, `HangsAfter`.
+`O` = `contexts/ordering/order/internal`, lines on `main` at `8a8abd10d`, with L3, L5 and L6. The table of stages, deadlines and actions is in the design of `undo-feedback-contract`; this file says how `order` keeps it. What L3 left there and this lane has to keep:
+- `delivered_at`: a return (`checkReturnable`), a goodwill refund of a cash order (`CheckGoodwill`), the receipt and the timer need it, for a COMPLETED order too.
+- A delivered order cannot be cancelled. A SHIPPED one only by the delivery, or by staff 14 days after the hand-over (`HangsAfter`, in the UPDATE of `updateStatusTx`).
+- Every cancel closes the PENDING and APPROVED claims before it decides its undo (`closeClaims`, `O/store/parcel.go:30`, called at `O/store/order_status.go:178`), in the **order** repository, which has a builder of its own for `ReturnChanged` (`closedClaimOutbox`).
+- A cancel for PARCEL_LOST or PARCEL_DAMAGED is borne by AGORA and writes the stock off. Its role is DELIVERY.
 
-Files that L3 changes and this lane too: `O/store/{undo,return,order_status,goodwill,options}.go`, `O/order/{return,cancel,goodwill}.go`, `O/rpc/{return,goodwill,saga,errors}.go`, `O/app/app.go`, both fakes, README, FEATURES, `edge/{order,policy}*.go`, both runbooks. New files hold what is new, so that the conflicts stay small.
+New files hold what is new: `O/store/{stage,stage_change,undo_input,undo_actions,undo_work}.go`, `O/rpc/{undo_list,undo_quote,undo_work}.go`, `O/order/{undo_list,undo_quote}.go`.
 
-Blocks of this change that L3 changes as well, to be copied again from `main` in task 1.1: `undo-record` "Every change of a claim and of its cash is said once" (L3 adds CLOSED).
+## Migration `0011_undo_stages.up.sql`
 
-## Migration `00NN_undo_stages.up.sql`
-
-The number is taken at build time: the next one after the highest on `main`. 0007 stays unused.
+0010 (`0010_parcel`) is the highest on `main`. 0007 stays unused.
 
 ```sql
 ALTER TABLE order_undos
@@ -33,7 +35,7 @@ CREATE INDEX order_undos_owed_idx ON order_undos (money_state, money_state_at, i
 func StageOfClaim(s ReturnStatus) orderv1.UndoStage
 func StageOfUndo(u Undo) orderv1.UndoStage                                  // the rows 2 to 8 of the table, first match wins
 func StageDeadline(stage orderv1.UndoStage, ret *OrderReturn, u *Undo, o Order) *time.Time
-const CashAnswerWindow = 7 * 24 * time.Hour                                 // moves here from O/order/return.go:136
+const CashAnswerWindow = 7 * 24 * time.Hour                                 // moves here from O/order/return.go:137
 ```
 
 - All three are pure. They need no clock: whether a deadline has passed is a question of the actions.
@@ -63,16 +65,16 @@ type StageOutboxBuilder func(StageChange) (outbox.Row, error)
 
 | Caller | Transaction and locks | By |
 |---|---|---|
-| `moveCash` (report, confirm, close, 7 days) | as today: order, return, undo. Every move changes the stage, so `payment` gets every CASH_DONE and CASH_CLOSED as today | SELLER, BUYER, STAFF, SYSTEM |
+| `moveCash` (report, confirm, close, 7 days) | as today: the flag of the seller for a report, then order, return, undo. Every move changes the stage, so `payment` gets every CASH_DONE and CASH_CLOSED as today | SELLER, BUYER, STAFF, SYSTEM |
 | `ApplyUndoAnswer` | new: one transaction, see below | SYSTEM |
 | `RetryUndo` | as today: undo | STAFF |
 
 ### `ApplyUndoAnswer`
 
-Today it is one UPDATE on the pool (`O/store/undo_answer.go:72-92`). It becomes:
+Today it is one UPDATE on the pool (`O/store/undo_answer.go:58-93`). It becomes:
 
 1. `SELECT <undoColumns>, answer_version ... WHERE id = $1 AND order_id = $2 FOR UPDATE`. No row: `ErrUndoNotFound`. Version not above the stored one: commit nothing, answer false.
-2. `AnswerUndo(u, a, now)`, a pure function with the rules that are SQL today: BOOKED stays BOOKED, `MoneyStateAfter`, `next_ask_at`. The state words leave the SQL.
+2. `AnswerUndo(u, a, now)`, a pure function with the rules that are SQL today: BOOKED stays BOOKED, `MoneyStateAfter`, `next_ask_at` (also for a cash that Agora bears and `payment` has not confirmed, `CashDone`). The state words leave the SQL.
 3. One UPDATE of the undo with the result.
 4. `SELECT buyer_id, seller_id, payment_method, buyer_erased, seller_erased FROM orders WHERE id = $1`, without a lock, and `writeStageChange`.
 
@@ -80,40 +82,57 @@ It locks the undo and nothing after it, so it cannot meet `moveCash`, which lock
 
 ### `RetryUndo`
 
-REFUSED becomes WAITING as today, and `booking_state_at` moves. `answer_code` is **kept** until the next answer: the stage of an unpaid cancel whose late money was refused must not fall back to CANCELLED_NOT_COLLECTED while `payment` is asked (row 3 of the table). The CHECK allows a code on a waiting undo.
+REFUSED becomes WAITING as today (`O/store/undo_ask.go`, where the UPDATE sets `answer_code = ''`), and `booking_state_at` moves. `answer_code` is **kept** until the next answer: the stage of an unpaid cancel whose late money was refused must not fall back to CANCELLED_NOT_COLLECTED while `payment` is asked (row 3 of the table). The CHECK allows a code on a waiting undo.
 
 ### Who acted
 
-`TransitionReturn`, `RefundReturn`, `RefundGoodwill`, `ReportCashPaid`, `ConfirmCash` and `CloseCash` take a `By` instead of an actor; a cancel gets the option `WithCancelBy(id)` beside `WithCancelReason`, and its role stays the one that the reason gives (`CancelActor`). The handlers pass `principal.ID`. The builders of the three events write `actor_is_buyer = by.ID == o.BuyerID` and the same for the seller; a role BUYER or SELLER sets it too.
+`TransitionReturn`, `RefundReturn`, `RefundGoodwill`, `ReportCashPaid`, `ConfirmCash` and `CloseCash` take a `By` instead of an actor; a cancel gets the option `WithCancelBy(id)` beside `WithCancelReason`, and its role stays the one that the reason gives (`CancelActor`); `StatusSettings` in `O/store/options.go` shows it to the fake. `ForceFailSaga` passes the member, `EndByParcel`, the expiry and the ban pass nothing. `closeClaims` gets the same `By` as the undo of its cancel. The handlers pass `principal.ID`. The builders of the three events write `actor_is_buyer = by.ID == o.BuyerID` and the same for the seller; a role BUYER or SELLER sets it too.
 
 ### Erased parties
 
-The builders of the three events copy `buyer_erased` and `seller_erased` from the order. An account can be erased while a refund still moves: `UserObligations` holds back a seller for open cash, but not its buyer, and a buyer not for an approved claim in cash (`O/store/user_erasure.go:18-31`); a seller can get a claim on a completed order later. The mark in `notification` lives 14 days, this one as long as the order. The ids stay in the events: `payment` books by them, and the body of `UndoMoneyRepeated` is read by `payment` alone.
+The builders of the three events copy `buyer_erased` and `seller_erased` from the order. An account can be erased while a refund still moves: `UserObligations` holds back a seller for open cash, but not its buyer, and a buyer not for an approved claim in cash (`UserObligations`, `O/store/user_erasure.go:18`); a seller can get a claim on a completed order later. The mark in `notification` lives 14 days, this one as long as the order. The ids stay in the events: `payment` books by them, and the body of `UndoMoneyRepeated` is read by `payment` alone.
 An event that was written before `EraseUser` ran has no mark. It is read within the 14 days of the mark in `notification`, which stays.
 
 ### `ReturnChanged`
 
+- Two repositories write it: the return repository (`enqueueChanged`) and the order repository for CLOSED (`closeClaims`). Both builders get the order, for the two marks and the stage. CLOSED has RETURN_CLOSED, no deadline and no amounts.
 - `stage` = `StageOfClaim`, UNSPECIFIED for REFUND_DECIDED. `deadline_at` as in the table.
-- APPROVED: `TransitionReturn` already locks the order row (`lockLiveOrder`). It reads the whole order there and plans the refund with `planOf` below; `money` and `xu` go into the event. When the plan fails (`ErrUndoImpossible`), the approval fails: a claim that cannot be refunded must not be promised.
-- REJECTED: `reject_code` is written by the same UPDATE and sent as `reject_reason`. The transaction also reads the status and the window of the order for the deadline.
+- APPROVED: `TransitionReturn` already locks the order row, but reads only its status (`lockLiveOrder`). It takes `lockReturnOrder` instead, which locks and reads the whole order, and plans the refund with `PlanDecision` below; `money` and `xu` go into the event. When the plan fails (`ErrUndoImpossible`), the approval fails: a claim that cannot be refunded must not be promised.
+- REJECTED: `reject_code` is written by the same UPDATE and sent as `reject_reason`. That UPDATE (`moveReturnSQL`) is shared with `closeClaims`, which leaves the code empty. The transaction also reads the status and the window of the order for the deadline, **without a lock**: a rejection holds the row of the return, and a cancel locks the order first and the returns after it.
 
 `UndoDecided`: `stage` and `deadline_at` of the new undo, `payment_method` of the order. The stored body (`decided_event`) then holds the first stage for ever. Nobody may read a stage from `UndoMoneyRepeated`; its comment says so and `payment` does not.
 
+### Which undo closes the goods
+
+`UndoDecided.closes_goods` = `next.GoodsClosed && !before.GoodsClosed`. Both values exist in `PlanUndo` (`O/store/undo.go`): `before` comes from `all_goods_undone` of the earlier undos, `next` from `undocalc`. `DecidedUndo` gets `ClosesGoods`; no column, because only the event needs it.
+
+`analytics` reads it in `undoFacts` (`contexts/analytics/analytics/internal/events/order.go:92`) for an order with `goods_paid` 0, instead of its three conditions on `order_value`, `before_value` and `platform_voucher_goods`. With `goods_paid` above 0 nothing changes there: the amounts say it.
+
+| Order whose goods vouchers paid | `all_goods_undone` | `before_value` | `closes_goods` | Rows today | Rows now |
+|---|---|---|---|---|---|
+| goodwill refund of the whole shipping | false | 0 | false | none | none |
+| then a cancel by the parcel, **shop** voucher | true | = `order_value` | true | **none, wrong** | the whole sale |
+| then a cancel by the parcel, platform voucher | true | = `order_value` | true | the whole sale | the whole sale |
+| return of the whole shipping | true | 0 | true | the whole sale | the whole sale |
+| a cancel after such a return (only on data from before L3) | true | = `order_value` | false | none | none |
+
+The sold count of `order` itself is right already: a cancel reverses its own ledger (`reverseOrderSales`). An event from before has the flag false, so `analytics` is released after `order`.
+
 ## One input for decision and quote (`O/store/undo_input.go`, new)
 
-Today `decideUndo` reads the reservations with one SQL and the closed goods with another (`O/store/undo.go:178-192,235-249`), and `PartsOfReturn` rebuilds both from the returns alone, so it misses goods that a goodwill refund closed (`O/order/cod_return.go:27-29`).
+Today `decideUndo` reads the reservations with one SQL and the closed goods with another (`O/store/undo.go:181-194,237-251`), and `PartsOfReturn` rebuilds both from the returns alone, so it misses goods that a goodwill refund closed (`O/order/cod_return.go:25-33`).
 
 ```go
 type UndoInput struct {
 	Order  Order
 	Claims []OrderReturn
 	Undos  []Undo
-}
+}                                                                                // Order gets ReturnsClosedAt: CreateReturnCapped checks it and orderColumns does not read it
 func readUndoInput(ctx context.Context, q rowQuerier, o Order) (UndoInput, error)  // two queries by order id
 func (in UndoInput) before(ask UndoAsk) Before                                    // reservations and closed goods, in Go
 
 func PlanDecision(in UndoInput, ask UndoAsk) (DecidedUndo, error)                    // before + PlanUndo
-func PlanClaim(in UndoInput, amount int64, now time.Time) (OrderReturn, error)      // rules and split of CreateReturnCapped
+func PlanClaim(in UndoInput, amount int64, now time.Time) (OrderReturn, error)      // checkReturnable with delivered_at and returns_closed_at, rest and split of CreateReturnCapped
 func PlanGoodwill(in UndoInput, actor orderv1.UndoActor, g Goodwill, now time.Time) (DecidedUndo, *OrderReturn, error) // CheckGoodwill, claim in cash, LeavesNothingToShip
 ```
 
@@ -126,8 +145,8 @@ One transaction, `REPEATABLE READ READ ONLY`: order with items, claims, undos. T
 | Case | Who | Rule | Fails with |
 |---|---|---|---|
 | `new_return` | buyer | `PlanClaim`, then `PlanDecision` with that claim | ORDER_NOT_RETURNABLE, ORDER_NOT_DELIVERED, RETURN_WINDOW_CLOSED, NOTHING_TO_RETURN, REFUND_AMOUNT_INVALID |
-| `return_id` | seller; `return.decide` | the claim is PENDING or APPROVED and the order not cancelled; `PlanDecision` | NOT_FOUND also for a return of another order; RETURN_STATUS_NOT_ALLOWED |
-| `goodwill` | seller; `payment.refund` | `PlanGoodwill`; with 0 and 0 only the state of the order is checked and the parts are 0 | ORDER_NOT_REFUNDABLE, REFUND_ABOVE_REST with what is left, CANCEL_ORDER_INSTEAD |
+| `return_id` | seller; `return.decide` | the claim is PENDING or APPROVED and the order not cancelled (a CLOSED claim is refused like a decided one); `PlanDecision` | NOT_FOUND also for a return of another order; RETURN_STATUS_NOT_ALLOWED |
+| `goodwill` | seller; `payment.refund` | `PlanGoodwill`, so a cash order on the road is refused until it is delivered; with 0 and 0 only the state of the order is checked and the parts are 0 | ORDER_NOT_REFUNDABLE, REFUND_ABOVE_REST with what is left, CANCEL_ORDER_INSTEAD |
 | `cancel` | buyer | the status allows it (`AllowedFrom`), `PlanDecision` with a cancel | ORDER_STATUS_NOT_ALLOWED |
 
 - `money` is 0 when the channel is NONE. `platform_voucher` is 0 for the buyer.
@@ -145,7 +164,7 @@ A property test compares quote and decision on Postgres: random orders and serie
 - A read that fails, fails the call: a half list would hide a refund. A plan that ends in `ErrUndoImpossible` (the sentinel of L3) is not a failed read. Its claim is a row like the others with `parts_unknown` true, money and xu 0, and only the actions that need no plan. The page shows the claim, the other rows and "Từ chối". It is logged as an ERROR with the return id; every sweep that cannot decide the claim logs it too. Any other error of a plan fails the call.
 - `xu_returned` = xu above 0 and `xu_owed` false on a decided undo. `ClearXuOwed` runs only after `promotion` answered.
 - `stage_at`: `status_changed_at` of a claim; `booking_state_at` for REFUND_BOOKING and REFUND_REFUSED; `decided_at` for CANCELLED_NOT_COLLECTED and CANCELLED_ALREADY_REFUNDED; else `money_state_at`.
-- A failed read is an error of the call. Today `wireReturn` swallows a failed order read and answers no actions (`O/rpc/return.go:266`).
+- A failed read is an error of the call. Today `wireReturn` swallows a failed order read and answers no actions (`O/rpc/return.go:268`).
 
 One function `undoFor(reader, row)` fills the message:
 
@@ -179,7 +198,7 @@ They repeat no rule. Each asks the function that guards the write:
 | DISPUTE | `CanEscalate` |
 | RETRY_BOOKING | the stored body exists; REFUSED, or WAITING since `UndoAnswerLate` (15 minutes), or `on_the_way` since `TransferLate` (3 days) |
 | REQUEST_RETURN | `PlanClaim` with amount 0 gives a claim, and `PlanDecision` its refund: a claim that can never be refunded is not offered |
-| CANCEL_ORDER | `AllowedFrom(CANCELLED, buyer)`, and `PlanDecision` of the cancel |
+| CANCEL_ORDER | `AllowedFrom(CANCELLED, buyer)`: PENDING and PAID, never a SHIPPED order; and `PlanDecision` of the cancel |
 
 `RetryUndoBooking` itself still accepts every undo with a stored body. The list only offers it where it helps.
 The test on Postgres walks every state and every kind of caller, makes the call for each action, and checks: offered exactly when the write accepts it. Two actions are compared in one direction, offered means accepted: RETRY_BOOKING, because the call takes every undo with a stored body and the list offers it only where it helps, and DISPUTE, because `engagement` makes the call.
@@ -217,11 +236,11 @@ The reason `UNDO_NOT_REPEATABLE` gets a reader when the call gets a button; the 
 
 ## Fakes
 
-The fake of the order store ignores the booking of an answer and always answers WAITING (`O/store/fake/order.go:305-339`). Tests of stages, lists and queues therefore run on the pure functions or on Postgres. The fake gets the new signatures and no more.
+The fake of the order store ignores the booking of an answer and always answers WAITING (`O/store/fake/order.go:295-329`). Tests of stages, lists and queues therefore run on the pure functions or on Postgres. The fake gets the new signatures and no more.
 
 ## Runbooks
 
-`alerts.md`: the SQL stays as the way without the app; before it comes "open Hoàn và trả > Việc cần xử lý, queue ..." for `UndoNotBooked`, `UndoRefused`, `RefundStuck`, `RefundOnTheWayTooLong`, and the button "Ghi sổ lại" instead of the bare RPC. `reconciliation.md` the same for its three mentions.
+`alerts.md`: `ParcelEventRefused`, `ParcelEventWaiting` and the way out for an order that hangs stay as L3 wrote them. The SQL stays as the way without the app; before it comes "open Hoàn và trả > Việc cần xử lý, queue ..." for `UndoNotBooked`, `UndoRefused`, `RefundStuck`, `RefundOnTheWayTooLong`, and the button "Ghi sổ lại" instead of the bare RPC. `reconciliation.md` the same for its three mentions.
 
 ## Races
 
@@ -232,11 +251,12 @@ The fake of the order store ignores the booking of an answer and always answers 
 | Two answers that skip a stage | each compares with the stored stage; one event per change that was stored |
 | Quote against a decision | nothing. The call decides again; the form shows a new quote when it is refused with REFUND_ABOVE_REST or REFUND_AMOUNT_INVALID |
 | List against a decision | one snapshot; the next read has it |
+| Rejection against a cancel | the row of the return. The cancel waits for it or finds the claim closed; the rejection takes no lock on the order, so there is no deadlock |
 | Approval against a goodwill refund | the order row. The parts in the event are what the refund would be at that moment; the texts call them expected |
 
 ## Order of the work
 
-One change, one lane, two merges, because both halves write the same files. Part A: the migration, the stage, the change of stage, the three events, the reason of a rejection (tasks 1 and 2). Part B: the shared input, the quote, the lists, the queues, the gateway (tasks 3 to 5). Part A goes to the branch of the step as soon as it is green, so a fault in the refactor of the calculation cannot hold back the events that the notices need.
+One change, one lane, two merges, because both halves write the same files. Part A: the migration, the stage, the change of stage, the three events, the flag for the goods with its reader, the reason of a rejection (tasks 1 and 2). Part B: the shared input, the quote, the lists, the queues, the gateway (tasks 3 to 5). Part A goes to the branch of the step as soon as it is green, so a fault in the refactor of the calculation cannot hold back the events that the notices need.
 
 ## Decisions
 

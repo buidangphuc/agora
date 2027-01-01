@@ -12,7 +12,7 @@
 
 #### Scenario: Undo stages: A cancel after a full refund does not say uncollected
 
-- **WHEN** 392000 dong and 37000 xu of a paid shipped order are given back as goodwill and staff then cancel the order, and in another case an order that vouchers paid in full is cancelled
+- **WHEN** 392000 dong and 37000 xu of a paid shipped order are given back as goodwill and staff cancel the order more than 14 days after its hand-over, without a delivery, and in another case an order that vouchers paid in full is cancelled
 - **THEN** the first cancel has value 0 and the stage CANCELLED_ALREADY_REFUNDED, not CANCELLED_NOT_COLLECTED, before and after `payment` booked or refused it, the goodwill refund keeps its own stage, and the second cancel is CANCELLED_NOT_COLLECTED
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/stage_pg_test.go` `TestACancelAfterAFullRefundDoesNotSayUncollected`
 
@@ -40,7 +40,7 @@
 
 #### Scenario: Undo list: Online and cash orders read the same
 
-- **GIVEN** the same order of 392000 dong and 37000 xu once paid online and once in cash, each with a goodwill refund of 20000, an open return of 82396 and a rejected one
+- **GIVEN** the same delivered order of 392000 dong and 37000 xu once paid online and once in cash, each with a goodwill refund of 20000, an open return of 82396 and a rejected one
 - **WHEN** the buyer lists both
 - **THEN** both lists have the same three rows with the same kinds, amounts and estimates, and differ only in channel, stage and deadline of the goodwill refund
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/undo_list_test.go` `TestOnlineAndCashOrdersReadTheSame`
@@ -87,13 +87,13 @@
 
 #### Scenario: Undo actions: Offered exactly when accepted
 
-- **WHEN** the test walks every state of a claim and an undo, on a shipped, a completed and a cancelled order, for the buyer, the seller, staff with each permission and a stranger, and makes the call of every action
+- **WHEN** the test walks every state of a claim and an undo, on an order on the road, a delivered, a completed and a cancelled one, for the buyer, the seller, staff with each permission and a stranger, and makes the call of every action
 - **THEN** an action is offered exactly when the call is accepted, and a refused call changes nothing; RETRY_BOOKING and DISPUTE are accepted whenever they are offered, and may be accepted where they are not
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/undo_actions_pg_test.go` `TestAnActionIsOfferedExactlyWhenItIsAccepted`
 
 #### Scenario: Undo actions: A buyer can ask for what is left
 
-- **WHEN** a buyer lists a delivered order with a rejected return, one with a refund of a part, one that was given back in full, and one after its return window
+- **WHEN** a buyer lists a delivered order with a rejected return, one with a refund of a part, one that was given back in full, one after its return window, and one on the road
 - **THEN** REQUEST_RETURN is offered for the first two and not for the others
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/undo_actions_pg_test.go` `TestABuyerCanAskForWhatIsLeft`
 
@@ -109,7 +109,7 @@
 
 #### Scenario: Undo quote: The buyer sees money and xu before asking
 
-- **WHEN** the buyer of 392000 dong and 37000 xu quotes a return of 82396, then one without an amount after 20000 were given back, then one of 500000
+- **WHEN** the buyer of a delivered order of 392000 dong and 37000 xu quotes a return of 82396, then one without an amount after 20000 were given back, then one of 500000
 - **THEN** the first answers 75290 money and 7106 xu, the second asks for the 409000 that are left, and the third fails with `REFUND_AMOUNT_INVALID`
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/undo_quote_test.go` `TestTheBuyerSeesMoneyAndXuBeforeAsking`
 

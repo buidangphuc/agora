@@ -14,6 +14,7 @@ initiative: money-flows
 - An answer of `payment` and a repeat by staff write `UndoProgressed` when they change the stage. Until now only the cash did.
 - **BREAKING** The event id of `UndoProgressed` ends in a version and not in the state, because money can get stuck twice.
 - `UndoDecided`, `ReturnChanged` and `UndoProgressed` carry the stage, its deadline, whether the buyer or the seller acted, and whether the account of either was erased.
+- `UndoDecided` says which undo closes the goods of an order, and `analytics` reads that instead of guessing. Until now goods that a shop voucher paid wholly stayed in the sales figures after a goodwill refund of the shipping and a cancel by the parcel.
 - **BREAKING** `DecideReturn` needs a reason for a rejection.
 - The gateway routes the three reads.
 
@@ -23,14 +24,15 @@ initiative: money-flows
 - `undo-stages`: the stage, the list, the quote, the actions, the queues and what `order` says when a stage changes.
 
 ### Modified Capabilities
-- `undo-record`: the event ids and when `UndoProgressed` is written.
+- `undo-record`: the event ids, when `UndoProgressed` is written, and the flag for the goods.
+- `order-facts`: the sale of goods that vouchers paid leaves with the undo that closes them.
 - `undo-follow-up`: an answer and a repeat by staff can change the stage.
 - `edge-route-policy`: three more reads.
 - `order-user-erasure`: an erasure marks the orders of the person.
 
 ## Impact
 
-`contexts/ordering/order`, `contexts/ordering/migrations/order/00NN_undo_stages` (the next free number after L3, 0011 today), `edge/gateway`, `contracts/testdata/undo-series.json`, `contracts/event_types_contract_test.go`, `contexts/payment/payment` (golden files that its test reads, no code), `docs/runbooks/{alerts,reconciliation}.md`. No new topic, setting, consumer or call between services.
+`contexts/ordering/order`, `contexts/ordering/migrations/order/0011_undo_stages`, `edge/gateway`, `contracts/testdata/undo-series.json`, `contracts/event_types_contract_test.go`, `contexts/payment/payment` (golden files that its test reads, no code), `contexts/analytics/analytics` (one condition in `undoFacts`), `docs/runbooks/{alerts,reconciliation}.md`. No new topic, setting, consumer or call between services.
 
 ## Non-goals
 
@@ -66,4 +68,4 @@ personal data: ids of orders and parties as today, and the note that the buyer t
 
 ## Rollout and rollback
 
-One release with the step. `notification` is released before `order`, so that no event with a stage meets a reader of the older kind. Events that are in the topic from before have no stage; the reader skips them. The migration adds five columns and two indexes. A fault is fixed forward in `dev`; there is no production and no real data.
+One release with the step. `notification` is released before `order`, so that no event with a stage meets a reader of the older kind, and `analytics` after `order`, because an event without the flag closes nothing. Events that are in the topic from before have no stage; the reader skips them. The migration adds five columns and two indexes. A fault is fixed forward in `dev`; there is no production and no real data.
