@@ -279,6 +279,12 @@ describe("noticeText", () => {
           expect(text.body, `${code} ${key}`).toBe(unknown);
         }
       }
+      expect(
+        noticeText(
+          notice("MONEY_RELEASED_SELLER", { amount: "1000" }),
+          language,
+        ).body,
+      ).toBe(unknown);
       for (const [code, params] of MONEY_CASES.filter(([c]) =>
         ONE_OF_AMOUNT_AND_XU.includes(c),
       )) {
@@ -469,6 +475,58 @@ describe("noticeText", () => {
     );
     expect(body("REFUND_PAID_BY_HAND_BUYER", params)).toBe(
       "Đơn #o1: Agora đã chuyển khoản 75.290đ cho bạn.",
+    );
+  });
+
+  it.each([
+    [
+      "PAYOUT_FAILED_SELLER",
+      { amount: "5000", payoutFailure: "ACCOUNT_CLOSED" },
+      "Khoản rút 5.000đ đã trở lại ví của bạn: tài khoản nhận tiền đã đóng.",
+      "The payout of 5,000đ is back in your wallet: the account is closed.",
+    ],
+    [
+      "PAYOUT_REJECTED_SELLER",
+      { amount: "5000", payoutRejectReason: "NOT_COVERED" },
+      "Khoản rút 5.000đ đã trở lại ví của bạn: số dư có thể rút không đủ, vì tiền đã hoàn hoặc đang bị giữ.",
+      "The payout of 5,000đ is back in your wallet: the money that can be paid out does not cover it, because it was refunded or is on hold.",
+    ],
+    [
+      "DEBT_OPENED_SELLER",
+      { ...ORDER, amount: "5000", debtCause: "REFUND" },
+      "Ví đang âm 5.000đ: khoản hoàn cho người mua của đơn #o1. Tiền bán hàng tiếp theo sẽ bù vào khoản này.",
+      "Your wallet is 5,000đ below zero: a refund to the buyer of order #o1. Your next sales will cover it.",
+    ],
+    [
+      "DEBT_OPENED_SELLER",
+      { amount: "5000", debtCause: "REFUND" },
+      "Ví đang âm 5.000đ: khoản hoàn cho người mua. Tiền bán hàng tiếp theo sẽ bù vào khoản này.",
+      "Your wallet is 5,000đ below zero: a refund to the buyer. Your next sales will cover it.",
+    ],
+    [
+      "DEBT_CLOSED_SELLER",
+      { amount: "5000", adjustmentReason: "WRONG_BOOKING" },
+      "Khoản âm trong ví, có lúc đến 5.000đ, đã được bù đủ. Lý do: Agora sửa một bút toán sai.",
+      "The debt in your wallet, 5,000đ at its highest, is covered. Reason: Agora corrected a wrong booking.",
+    ],
+    [
+      "DEBT_CLOSED_SELLER",
+      { amount: "5000" },
+      "Khoản âm trong ví, có lúc đến 5.000đ, đã được bù đủ.",
+      "The debt in your wallet, 5,000đ at its highest, is covered.",
+    ],
+  ])("writes the whole body of %s for %o", (code, params, vi, en) => {
+    expect(body(code, params)).toBe(vi);
+    expect(noticeText(notice(code, params), "en").body).toBe(en);
+  });
+
+  it("reads an empty order id as no order", () => {
+    const debt = { orderId: "", amount: "5000", debtCause: "REFUND" };
+    expect(body("DEBT_OPENED_SELLER", debt)).toBe(
+      body("DEBT_OPENED_SELLER", { ...debt, orderId: undefined }),
+    );
+    expect(body("MONEY_RELEASED_SELLER", { orderId: "", amount: "5000" })).toBe(
+      labelOf("notificationBody", undefined),
     );
   });
 
