@@ -103,5 +103,8 @@ func toWireLedgerEntry(e store.LedgerEntry) (*paymentv1.WalletEntry, error) {
 		EntryStatus: st,
 		CreatedAt:   timestamppb.New(e.CreatedAt),
 		ReferenceId: e.ReferenceID,
+		BatchId:     e.BatchID,
+		OrderId:     e.OrderID,
+		BatchAmount: e.BatchAmount,
 	}, nil
 }

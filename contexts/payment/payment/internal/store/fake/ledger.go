@@ -84,9 +84,15 @@ func (r *InMemoryLedgerRepository) linesLocked(b books.Batch) []store.LedgerEntr
 	if (b.Kind == books.KindPayout || b.Kind == books.KindPayoutBack) && r.payoutStatus != nil {
 		payout = r.payoutStatus(b.ReferenceID)
 	}
+	var moved int64
+	for _, l := range b.Lines {
+		if l.Account == books.Seller {
+			moved += l.Amount
+		}
+	}
 	var out []store.LedgerEntry
 	for _, typ := range slices.Sorted(maps.Keys(amounts)) {
-		out = append(out, store.NewWalletEntry(b.SellerID, b.ID, b.ReferenceID, typ, amounts[typ], payout, r.books.at[b.ID]))
+		out = append(out, store.NewWalletEntry(b.SellerID, b.ID, b.OrderID, b.ReferenceID, typ, amounts[typ], moved, payout, r.books.at[b.ID]))
 	}
 	return out
 }
