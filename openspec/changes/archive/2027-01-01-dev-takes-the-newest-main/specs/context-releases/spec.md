@@ -13,8 +13,8 @@ When `refs/heads/main` of Gitea is another commit than the checkout, `pipeline.p
 #### Scenario: A superseded build starts no automatic run
 
 - **WHEN** the workflow `ci` is read
-- **THEN** the job `automatic` does not run after a superseded build, and still cleans old images when it runs
-- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_a_superseded_build_starts_no_automatic_run`
+- **THEN** the job `automatic` does not run after a superseded build, checks out the commit that `build` checked out (the commit of its own run when `build` was skipped), so a merge after the last context of the build stops it, and still cleans old images when it runs
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_a_superseded_build_starts_no_automatic_run`, `tools/asdlc/tests/test_pipeline.py` `test_the_automatic_run_checks_out_the_commit_that_was_built`, `tools/asdlc/tests/test_pipeline.py` `test_a_merge_after_the_build_stops_the_automatic_run`
 
 #### Scenario: The next run tests what an older one released
 
@@ -32,7 +32,7 @@ When `refs/heads/main` of Gitea is another commit than the checkout, `pipeline.p
 
 - **WHEN** the e2e is interrupted, crashes or could not run
 - **THEN** the contexts stay listed and the next run tests them
-- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_an_e2e_that_did_not_end_is_run_again`
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_an_e2e_that_did_not_end_is_run_again`, `tools/asdlc/tests/test_release_e2e.py` `test_an_e2e_that_could_not_start_is_told_apart_from_a_red_one`
 
 #### Scenario: A red e2e is not repeated
 

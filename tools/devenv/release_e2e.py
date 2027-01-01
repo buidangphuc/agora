@@ -34,6 +34,10 @@ class Stopped(Exception):
     """The caller ended the run before it had a result."""
 
 
+class CouldNotRun(str):
+    """Why an e2e is red without a result of its scenarios."""
+
+
 def settings(root, env):
     found = {"AGORA_ENV": env, "HEADLESS": "true", "SSL_CERT_FILE": str(AUTHORITY), "RECOMMENDATIONS_TRAINED": "false"}
     services = {f.stem: yaml.safe_load(f.read_text()) or {} for f in (root / "infra/gitops/envs" / env / "services").glob("*.yaml")}
@@ -127,12 +131,12 @@ def check(root, env, docs, running, stop_if=None):
         tree = unpack(root, newest(root, list(dict.fromkeys(doc["commit"] for doc in docs.values()))), Path(folder))
         given = settings(tree, env)
         if not is_ready(given["GATEWAY_URL"]):
-            return f"{given['GATEWAY_URL']} does not answer quickly"
+            return CouldNotRun(f"{given['GATEWAY_URL']} does not answer quickly")
         base = {**os.environ, "UV_PROJECT_ENVIRONMENT": str(VENV), "PLAYWRIGHT_SKIP_BROWSER_GC": "1"}
         if run(["uv", "sync", "--frozen", "--all-extras", "--quiet"], tree / "e2e", base, end) != 0:
-            return "the Python environment of the e2e could not be made"
+            return CouldNotRun("the Python environment of the e2e could not be made")
         if run([str(VENV / "bin/python"), "-m", "playwright", "install", "chromium"], tree / "e2e", base, end) != 0:
-            return "the browser of the e2e could not be installed"
+            return CouldNotRun("the browser of the e2e could not be installed")
         base |= {**given, "SEED_ADMIN_PASSWORD": admin_password(env), "PYTHONPATH": str(TOOLS)}
         ran = False
         for stage, (marker, workers) in STAGES.items():

@@ -1726,12 +1726,14 @@ features:
       data: "None: scratch git repositories and the files of the repository."
     acceptance:
       - "When the workflow `ci` is read"
-      - "Then the job `automatic` does not run after a superseded build, and still cleans old images when it runs"
+      - "Then the job `automatic` does not run after a superseded build, checks out the commit that build checked out, and still cleans old images when it runs"
     tags: [ops]
     status: not-testable
     tests:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_a_superseded_build_starts_no_automatic_run"
+        - "tools/asdlc/tests/test_pipeline.py::test_the_automatic_run_checks_out_the_commit_that_was_built"
+        - "tools/asdlc/tests/test_pipeline.py::test_a_merge_after_the_build_stops_the_automatic_run"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gitops.newest-the-next-run-tests-what-an-older-one-released
@@ -1792,6 +1794,7 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_an_e2e_that_did_not_end_is_run_again"
+        - "tools/asdlc/tests/test_release_e2e.py::test_an_e2e_that_could_not_start_is_told_apart_from_a_red_one"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gitops.newest-a-red-e2e-is-not-repeated

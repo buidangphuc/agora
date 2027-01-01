@@ -249,7 +249,7 @@ def auto(env, root=ae.REPO):
         except release_e2e.Stopped:
             pass
         else:
-            if not isinstance(red, deploy.CouldNotRun):
+            if not isinstance(red, release_e2e.CouldNotRun):
                 keep_untested(env, [])
     if wrong := [*([f"not released: {' '.join(failed)}"] if failed else []), *([red] if red else [])]:
         sys.exit(f"pipeline: {'; '.join(wrong)}")

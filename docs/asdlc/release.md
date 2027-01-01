@@ -41,7 +41,7 @@ It gets only releases that are healthy in `dev`; its stores (`platform`) come fr
 ### Reading the end of a run
 | Message | Meaning | Next step |
 |---|---|---|
-| `main is at <sha>; its run builds the rest` or `...releases and tests the rest`, then success | This run was dropped for a newer one | Nothing; read the run of that commit |
+| `main is at <sha>; its run builds the rest` or `...releases and tests the rest`, then success | This run was dropped for a newer one | Nothing; read the run of that commit. When the checks of that run are red, nothing more is built or released until a fix is merged |
 | `once more: <scenarios>`, then success | They were red and then green. The release is green | Find the cause: load, a timer, or a race in the product |
 | `the e2e in dev is red: <scenarios>; the release of <contexts> stays in dev` | Red twice in `dev` | Read the pytest output above, repeat the scenario on compose (`agora_env.py e2e`), fix it through a PR |
 | `the e2e in staging is red: <scenarios>; <contexts> restored` | Red twice. The last healthy releases of all contexts of the call run again; new migrations stay | Read the pytest output above. Repeat the scenario on compose (`agora_env.py e2e`), fix it through a PR, deploy `dev`, promote again |

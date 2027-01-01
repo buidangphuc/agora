@@ -126,12 +126,14 @@ jobs:
     runs-on: mac
     timeout-minutes: 180
     outputs:
+      commit: ${{ steps.main.outputs.commit }}
       superseded: ${{ steps.build.outputs.superseded }}
     env:
       CHECKOUT: .local/share/agora-ci/checkouts/${{ gitea.repository }}
       CONTEXT: ${{ inputs.context }}
     steps:
       - name: check out main
+        id: main
         run: |
           mkdir -p ~/"$CHECKOUT"
           cd ~/"$CHECKOUT"
@@ -140,6 +142,7 @@ jobs:
           git fetch -q "${{ gitea.server_url }}/${{ gitea.repository }}" +refs/heads/main:refs/remotes/origin/main
           git checkout -qf --detach origin/main
           git clean -qfdx
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: build
         id: build
         run: |
@@ -153,6 +156,7 @@ jobs:
     timeout-minutes: 120
     env:
       CHECKOUT: .local/share/agora-ci/checkouts/${{ gitea.repository }}-deploy
+      BUILT: ${{ needs.build.outputs.commit }}
     steps:
       - name: check out main
         run: |
@@ -161,7 +165,7 @@ jobs:
           git init -q
           find .git -name '*.lock' -delete
           git fetch -q "${{ gitea.server_url }}/${{ gitea.repository }}" +refs/heads/main:refs/remotes/origin/main
-          git checkout -qf --detach origin/main
+          git checkout -qf --detach "${BUILT:-${{ gitea.sha }}}"
           git clean -qfdx
       - name: release the contexts that are set to auto
         run: |

@@ -42,10 +42,6 @@ class EnvironmentOff(SystemExit):
         super().__init__(f"deploy: {env} is off, somebody switched it during this run; nothing was released")
 
 
-class CouldNotRun(str):
-    pass
-
-
 def releases(root):
     units, found = ae.unit_map(root), {}
     for unit in units.of_kind("go", "python", "web"):
@@ -488,14 +484,14 @@ def red_e2e(root, env, docs, stop_if=None):
     except release_e2e.Stopped:
         raise
     except (Exception, SystemExit) as error:
-        return CouldNotRun(f"it could not run: {error!r}")
+        return release_e2e.CouldNotRun(f"it could not run: {error!r}")
 
 
 def red_after_release(root, env, docs, stop_if=None):
     tested = {name: doc for name, doc in docs.items() if name != PLATFORM}
     if tested and (red := red_e2e(root, env, tested, stop_if)):
         text = f"the e2e in {env} is red: {red}; the release of {', '.join(tested)} stays in {env}, fix it forward with a new release"
-        return CouldNotRun(text) if isinstance(red, CouldNotRun) else text
+        return release_e2e.CouldNotRun(text) if isinstance(red, release_e2e.CouldNotRun) else text
     return ""
 
 
