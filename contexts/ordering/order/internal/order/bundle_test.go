@@ -9,6 +9,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/google/uuid"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -19,6 +20,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/upstream/upstreamtest"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
 // Interface fixed by these tests (implementer must provide):
@@ -702,11 +704,11 @@ func TestBundleReturnRefundsOrderTotal(t *testing.T) {
 	if total != 120000+orders[0].ShippingFee {
 		t.Fatalf("order total = %d, want bundle price plus shipping", total)
 	}
-	ret, err := svc.CreateReturnRequest(ctx, "buyer_1", id, "r", 0, 0)
+	ret, err := claimAll(ctx, svc, "buyer_1", id, "r")
 	if err != nil || ret.RefundAmount != total {
 		t.Fatalf("refund = %+v %v, want %d", ret, err, total)
 	}
-	if _, err := svc.CreateReturnRequest(ctx, "buyer_1", id, "r", total+1, 0); !errors.Is(err, order.ErrInvalidRefundAmount) {
+	if _, err := claimAmount(ctx, svc, "buyer_1", id, "r", total+1); !errors.Is(err, order.ErrNothingToReturn) {
 		t.Fatalf("above total: err = %v, want ErrInvalidRefundAmount", err)
 	}
 }
@@ -767,4 +769,90 @@ func TestBundleLinesGoneAtSecondReadIsDropped(t *testing.T) {
 		t.Fatalf("err = %v, want ErrPriceChanged", err)
 	}
 	r.assertNothingReserved(t, "buyer_1")
+}
+
+func (r *bundleRig) delivered(t *testing.T, svc *order.OrderService, buyer string) store.Order {
+	t.Helper()
+	ctx := context.Background()
+	orders, err := svc.CreateOrdersFromCart(ctx, buyer, addr(), nil, 1, "")
+	if err != nil || len(orders) != 1 {
+		t.Fatalf("checkout: %v %d", err, len(orders))
+	}
+	id := orders[0].ID
+	if _, err := r.orders.UpdateOrderStatusFrom(ctx, id, store.OrderStatusPaid, []store.OrderStatus{store.OrderStatusPending}, ""); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.orders.UpdateOrderStatusFrom(ctx, id, store.OrderStatusShipped, []store.OrderStatus{store.OrderStatusPaid}, "TRK-"+id); err != nil {
+		t.Fatal(err)
+	}
+	deliver(t, r.orders, id)
+	o, err := r.orders.GetOrder(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return o
+}
+
+func lineOf(t *testing.T, o store.Order, listing string, bundled bool) store.OrderItem {
+	t.Helper()
+	for _, it := range o.Items {
+		if it.ListingID == listing && (it.BundleID != "") == bundled {
+			return it
+		}
+	}
+	t.Fatalf("no line of %s (bundled %t) in %+v", listing, bundled, o.Items)
+	return store.OrderItem{}
+}
+
+func changedMindUnit(ctx context.Context, svc *order.OrderService, o store.Order, item store.OrderItem) (store.OrderReturn, error) {
+	return svc.CreateReturnRequest(ctx, o.BuyerID, o.ID, store.ClaimAsk{
+		Kind: orderv1.ReturnKind_RETURN_KIND_GOODS, Reason: orderv1.ReturnReason_RETURN_REASON_CHANGED_MIND,
+		Key: uuid.NewString(), Lines: []store.ClaimLine{{ItemID: item.ID, Quantity: 1}},
+	})
+}
+
+func TestAPartOfABundleIsReturnedAtItsShare(t *testing.T) {
+	r := newBundleRig(t)
+	svc := newSvc(t, r.orders, r.carts, r.pg.returns(), r.domain, nil, nil, order.WithSagaRepository(r.pg.sagas()))
+	r.mustAddBundle(t, "buyer_1", "bnd_ab", 1)
+	o := r.delivered(t, svc, "buyer_1")
+	for listing, want := range map[string]int64{"lst_b": 40000, "lst_a": 80000} {
+		ret, err := changedMindUnit(context.Background(), svc, o, lineOf(t, o, listing, true))
+		if err != nil || ret.RefundAmount != want {
+			t.Fatalf("return of %s = %d, %v, want %d", listing, ret.RefundAmount, err, want)
+		}
+	}
+}
+
+func TestTheSameProductInTwoLinesStaysApart(t *testing.T) {
+	r := newBundleRig(t)
+	returns := r.pg.returns()
+	svc := newSvc(t, r.orders, r.carts, returns, r.domain, nil, nil, order.WithSagaRepository(r.pg.sagas()))
+	ctx := context.Background()
+	r.mustAddBundle(t, "buyer_1", "bnd_ab", 1)
+	if _, _, err := r.cart.AddToCart(ctx, "buyer_1", "lst_a", "", 1); err != nil {
+		t.Fatal(err)
+	}
+	o := r.delivered(t, svc, "buyer_1")
+	bundled, plain := lineOf(t, o, "lst_a", true), lineOf(t, o, "lst_a", false)
+	ret, err := changedMindUnit(ctx, svc, o, bundled)
+	if err != nil || ret.RefundAmount != 80000 {
+		t.Fatalf("return = %d, %v, want 80000", ret.RefundAmount, err)
+	}
+	by := store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER}
+	if _, err := returns.TransitionReturn(ctx, ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved, by); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := returns.RefundReturn(ctx, ret.ID, by); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.RecordGoodsBack(ctx, o.SellerID, ret.ID, []store.ClaimLine{{ItemID: bundled.ID, Quantity: 1}}); err != nil {
+		t.Fatal(err)
+	}
+	if got, other := r.domain.Returned(bundled.ReservationID), r.domain.Returned(plain.ReservationID); got != 1 || other != 0 {
+		t.Fatalf("returned %d of the bundle line and %d of the plain one", got, other)
+	}
+	if _, err := changedMindUnit(ctx, svc, o, plain); err != nil {
+		t.Fatalf("the plain line is not free: %v", err)
+	}
 }

@@ -42,3 +42,44 @@ func TestTheSweepsWithALiteralUseTheirPartialIndex(t *testing.T) {
 		}
 	}
 }
+
+func TestTheStockSweepReadsOnlyItsIndex(t *testing.T) {
+	ctx := t.Context()
+	db := testkit.MigratedDB(t)
+	conn, err := pgx.Connect(ctx, db.Owner)
+	if err != nil {
+		t.Fatalf("connect: %v", err)
+	}
+	t.Cleanup(func() { _ = conn.Close(ctx) })
+	o, err := store.NewPostgresOrderRepository(openPool(t, db.App), newOutbox(t, openPool(t, db.App))).CreateOrder(ctx, store.Order{
+		BuyerID: "b", SellerID: "s", TotalAmount: 1000, Currency: "VND",
+		Items: []store.OrderItem{{ListingID: "l", Quantity: 1, UnitPrice: 1000}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, sql := range []string{
+		"ALTER TABLE order_undos DROP CONSTRAINT order_undos_kind_check, DROP CONSTRAINT order_undos_stock_state_check",
+		`INSERT INTO order_undos (id, order_id, seq, kind, actor, channel, before_value, value, goods_value, shipping_value, money, xu,
+			platform_voucher, all_goods_undone, money_state, money_state_at, decided_at, stock_state)
+		SELECT 'done-' || n, '` + o.ID + `', n, 'cancel', 'buyer', 'none', 0, 0, 0, 0, 0, 0, 0, false, 'nothing_to_send', now(), now(), 'returned'
+		FROM generate_series(1, 100000) n`,
+		"ANALYZE order_undos",
+	} {
+		if _, err := conn.Exec(ctx, sql); err != nil {
+			t.Fatalf("%s: %v", sql, err)
+		}
+	}
+	results, err := conn.PgConn().Exec(ctx, "EXPLAIN (GENERIC_PLAN) "+store.StockOwedSQL).ReadAll()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var plan strings.Builder
+	for _, row := range results[0].Rows {
+		plan.Write(row[0])
+		plan.WriteByte('\n')
+	}
+	if !strings.Contains(plan.String(), "order_undos_stock_owed_idx") || strings.Contains(plan.String(), "Seq Scan on order_undos") {
+		t.Errorf("plan:\n%s", plan.String())
+	}
+}

@@ -77,9 +77,15 @@ func (r *undoViewRig) delivered(t *testing.T, paid bool) store.Order {
 
 func (r *undoViewRig) claim(t *testing.T, orderID string, amount int64) string {
 	t.Helper()
-	resp, err := r.h.CreateReturnRequest(buyerCtxForRMA(), &orderv1.CreateReturnRequestRequest{
-		OrderId: orderID, Reason: "broken", RefundAmount: amount,
-	})
+	req := claimAmount(orderID, "broken", amount)
+	if amount == 0 {
+		in, err := r.orders.ReadUndoInput(t.Context(), orderID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req = claimAll(orderID, "broken", in.Order.Items)
+	}
+	resp, err := r.h.CreateReturnRequest(buyerCtxForRMA(), req)
 	if err != nil {
 		t.Fatal(err)
 	}

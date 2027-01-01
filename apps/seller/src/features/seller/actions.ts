@@ -28,6 +28,7 @@ import {
   type QuoteAsk,
   type QuoteResult,
   quoteReturn,
+  recordGoodsBack,
 } from "@/lib/gateway/undos";
 import { errorReason } from "@fe-platform/contract/errors";
 import { orderErrorReason } from "@fe-platform/contract/order-errors";
@@ -148,17 +149,18 @@ export async function requestPayoutAction(
  * Run one call on a return. The page is revalidated on failure too, so it shows
  * the state the gateway reports.
  */
-async function moveReturn(
+async function moveReturn<T>(
   orderId: string,
-  move: () => Promise<ViewOrderReturn>,
-): Promise<ActionResult<ViewOrderReturn>> {
+  move: () => Promise<T>,
+  failed: (err: unknown) => string = sellerOrderError,
+): Promise<ActionResult<T>> {
   try {
     return ok(await move());
   } catch (err: unknown) {
     if (err instanceof ConnectError && err.code === Code.PermissionDenied) {
       return fail("Bạn không có quyền thực hiện thao tác này.");
     }
-    return fail(sellerOrderError(err));
+    return fail(failed(err));
   } finally {
     revalidatePath(`/seller/orders/${orderId}`);
     revalidatePath("/seller/orders");
@@ -221,6 +223,24 @@ export async function reportCashPaidAction(
   orderId: string,
 ): Promise<ActionResult<ViewOrderReturn>> {
   return moveReturn(orderId, () => reportCashPaid(returnId));
+}
+
+const NO_ANSWER_CODES = [Code.Unavailable, Code.DeadlineExceeded, Code.Unknown];
+
+export async function recordGoodsBackAction(
+  returnId: string,
+  orderId: string,
+  lines: { orderItemId: string; quantity: number }[],
+): Promise<ActionResult> {
+  const res = await moveReturn(
+    orderId,
+    () => recordGoodsBack(returnId, lines),
+    (err) =>
+      NO_ANSWER_CODES.includes(ConnectError.from(err).code)
+        ? "Chưa nhận được kết quả. Vui lòng thử lại."
+        : sellerOrderError(err),
+  );
+  return res.ok ? ok() : res;
 }
 
 // ── Plans ───────────────────────────────────────────────────────────────────

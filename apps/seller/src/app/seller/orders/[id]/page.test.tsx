@@ -6,6 +6,7 @@ import { listOrderUndos } from "@/lib/gateway/undos";
 import {
   CancelReason,
   OrderStatus,
+  ReturnKind,
   ReturnReason,
   ReturnRejectReason,
   OrderStatus as Status,
@@ -15,6 +16,7 @@ import {
   UndoChannel,
   UndoKind,
   UndoStage,
+  UndoStockState,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 import {
   UndoBookingState,
@@ -235,6 +237,10 @@ const claim = {
   disputeUnconfirmed: false,
   orderMoneyHeld: false,
   actions: [UndoAction.REFUND_NOW, UndoAction.REJECT],
+  returnKind: ReturnKind.GOODS,
+  lines: [],
+  stockState: UndoStockState.NONE,
+  shipping: 0,
 };
 
 describe("Order page returns tab", () => {

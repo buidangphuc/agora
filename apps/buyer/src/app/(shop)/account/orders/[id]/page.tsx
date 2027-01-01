@@ -8,10 +8,12 @@ import {
   OrderTimelineSection,
   OrderTimelineSkeleton,
 } from "@/features/order/OrderTimelineSection";
+import { ReturnRequestForm } from "@/features/order/ReturnRequestModal";
 import { parseDetailTab } from "@/features/order/domain/detailTab";
 import { listOrderDisputes } from "@/lib/gateway/disputes";
 import { getPrincipal } from "@/lib/gateway/session";
 import { listOrderUndos } from "@/lib/gateway/undos";
+import { UndoKind } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Result } from "@fe-platform/ui/adapters/Result";
 
@@ -64,14 +66,16 @@ export default async function BuyerOrderDetailPage(props: {
   }
   if (res.kind === "error") {
     return (
-      <section className="mx-auto w-full max-w-5xl py-4 md:py-8">
-        <Alert
-          type="error"
-          title="Không tải được đơn hàng"
-          description="Đã có lỗi khi tải đơn hàng này. Vui lòng thử lại."
-          action={<RetryButton />}
-        />
-      </section>
+      <ReturnRequestForm key={params.id} orderId={params.id}>
+        <section className="mx-auto w-full max-w-5xl py-4 md:py-8">
+          <Alert
+            type="error"
+            title="Không tải được đơn hàng"
+            description="Đã có lỗi khi tải đơn hàng này. Vui lòng thử lại."
+            action={<RetryButton />}
+          />
+        </section>
+      </ReturnRequestForm>
     );
   }
 
@@ -82,19 +86,32 @@ export default async function BuyerOrderDetailPage(props: {
   ]);
 
   return (
-    <section className="py-4 md:py-8">
-      <OrderDetailView
-        order={res.order}
-        undos={undos}
-        tab={parseDetailTab(searchParams.tab)}
-        disputes={disputeRes.status === "ok" ? disputeRes.disputes : []}
-        disputesFailed={disputeRes.status !== "ok"}
-        timeline={
-          <Suspense fallback={<OrderTimelineSkeleton />}>
-            <OrderTimelineSection order={res.order} />
-          </Suspense>
-        }
-      />
-    </section>
+    <ReturnRequestForm
+      key={params.id}
+      orderId={params.id}
+      lines={res.order.items}
+      returnIds={
+        undos.status === "ok"
+          ? undos.undos
+              .filter((u) => u.kind === UndoKind.RETURN)
+              .map((u) => u.returnId)
+          : undefined
+      }
+    >
+      <section className="py-4 md:py-8">
+        <OrderDetailView
+          order={res.order}
+          undos={undos}
+          tab={parseDetailTab(searchParams.tab)}
+          disputes={disputeRes.status === "ok" ? disputeRes.disputes : []}
+          disputesFailed={disputeRes.status !== "ok"}
+          timeline={
+            <Suspense fallback={<OrderTimelineSkeleton />}>
+              <OrderTimelineSection order={res.order} />
+            </Suspense>
+          }
+        />
+      </section>
+    </ReturnRequestForm>
   );
 }

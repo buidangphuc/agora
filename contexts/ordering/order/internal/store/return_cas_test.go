@@ -76,7 +76,7 @@ func requestOnShipped(ctx context.Context, pool *pgxpool.Pool, returns store.Ret
 	if _, err := pool.Exec(ctx, `UPDATE orders SET status = 3, delivered_at = now() WHERE id = $1`, ret.OrderID); err != nil {
 		return store.OrderReturn{}, err
 	}
-	created, err := returns.CreateReturnCapped(ctx, ret, time.Now())
+	created, err := claimAmount(ctx, returns, ret, time.Now())
 	if _, rerr := pool.Exec(ctx, `UPDATE orders SET status = $2, delivered_at = $3 WHERE id = $1`, ret.OrderID, was, delivered); rerr != nil {
 		return store.OrderReturn{}, rerr
 	}
@@ -85,7 +85,7 @@ func requestOnShipped(ctx context.Context, pool *pgxpool.Pool, returns store.Ret
 
 func newReturn(ctx context.Context, t *testing.T, f returnFixture, o store.Order, amount int64) store.OrderReturn {
 	t.Helper()
-	r, err := f.returns.CreateReturnCapped(ctx, store.OrderReturn{
+	r, err := claimAmount(ctx, f.returns, store.OrderReturn{
 		OrderID: o.ID, BuyerID: o.BuyerID,
 		SellerID: o.SellerID, Reason: "broken", RefundAmount: amount,
 	}, time.Now())
@@ -195,7 +195,7 @@ func runReturnRepoContract(t *testing.T, f returnFixture) {
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
-				_, err := f.returns.CreateReturnCapped(ctx, store.OrderReturn{
+				_, err := claimAmount(ctx, f.returns, store.OrderReturn{
 					OrderID: o.ID, BuyerID: o.BuyerID,
 					SellerID: o.SellerID, Reason: "r", RefundAmount: 100000,
 				}, time.Now())
@@ -204,7 +204,7 @@ func runReturnRepoContract(t *testing.T, f returnFixture) {
 				switch {
 				case err == nil:
 					ok++
-				case errors.Is(err, store.ErrReturnExceedsRemainder):
+				case errors.Is(err, store.ErrReturnExceedsRemainder), errors.Is(err, store.ErrNoReturnableRemainder):
 					over++
 				default:
 					t.Errorf("unexpected error: %v", err)
@@ -231,28 +231,21 @@ func runReturnRepoContract(t *testing.T, f returnFixture) {
 	t.Run("cap rules and a rejected return frees its amount", func(t *testing.T) {
 		o := newReturnOrder(ctx, t, f, 500000)
 		first := newReturn(ctx, t, f, o, 300000)
-		if _, err := f.returns.CreateReturnCapped(ctx, store.OrderReturn{
+		if _, err := claimAmount(ctx, f.returns, store.OrderReturn{
 			OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID,
 			Reason: "r", RefundAmount: 300000,
 		}, time.Now()); !errors.Is(err, store.ErrReturnExceedsRemainder) {
 			t.Fatalf("want ErrReturnExceedsRemainder, got %v", err)
 		}
-		// No amount defaults to the remainder.
-		rest := newReturn(ctx, t, f, o, 0)
+		rest := newReturn(ctx, t, f, o, 200000)
 		if rest.RefundAmount != 200000 {
-			t.Fatalf("default amount: %d", rest.RefundAmount)
+			t.Fatalf("the rest: %d", rest.RefundAmount)
 		}
-		if _, err := f.returns.CreateReturnCapped(ctx, store.OrderReturn{
-			OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID,
-			Reason: "r",
-		}, time.Now()); !errors.Is(err, store.ErrNoReturnableRemainder) {
-			t.Fatalf("want ErrNoReturnableRemainder, got %v", err)
-		}
-		if _, err := f.returns.CreateReturnCapped(ctx, store.OrderReturn{
+		if _, err := claimAmount(ctx, f.returns, store.OrderReturn{
 			OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID,
 			Reason: "r", RefundAmount: 1,
-		}, time.Now()); !errors.Is(err, store.ErrReturnExceedsRemainder) {
-			t.Fatalf("a positive amount with nothing left: want ErrReturnExceedsRemainder, got %v", err)
+		}, time.Now()); !errors.Is(err, store.ErrNoReturnableRemainder) {
+			t.Fatalf("a positive amount with nothing left: want ErrNoReturnableRemainder, got %v", err)
 		}
 		if _, err := f.returns.TransitionReturn(ctx, first.ID, P, J, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER}); err != nil {
 			t.Fatal(err)

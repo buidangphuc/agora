@@ -11,7 +11,7 @@ import (
 func TestAnOrderReadsWhenItWasDelivered(t *testing.T) {
 	pool := pgPool(t)
 	repo := store.NewPostgresOrderRepository(pool, newOutbox(t, pool))
-	o, err := repo.CreateOrder(t.Context(), store.Order{BuyerID: "b", SellerID: "s", TotalAmount: 100})
+	o, err := repo.CreateOrder(t.Context(), store.Order{Items: oneLine(100), BuyerID: "b", SellerID: "s", TotalAmount: 100})
 	if err != nil {
 		t.Fatal(err)
 	}

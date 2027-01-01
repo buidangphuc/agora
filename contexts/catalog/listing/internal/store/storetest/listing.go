@@ -3,6 +3,7 @@ package storetest
 import (
 	"cmp"
 	"context"
+	"maps"
 	"slices"
 	"sort"
 	"strings"
@@ -19,6 +20,7 @@ type InMemoryListingRepository struct {
 	mu           sync.RWMutex
 	byID         map[string]store.Listing
 	reservations map[string]memReservation
+	returns      map[string]map[string]int32
 	stockEvent   store.StockEventBuilder
 	stockRows    []store.OutboxRow
 }
@@ -46,7 +48,7 @@ func NewInMemoryListingRepository(seed ...store.Listing) *InMemoryListingReposit
 	for _, l := range seed {
 		byID[l.ID] = l
 	}
-	return &InMemoryListingRepository{byID: byID, reservations: map[string]memReservation{}}
+	return &InMemoryListingRepository{byID: byID, reservations: map[string]memReservation{}, returns: map[string]map[string]int32{}}
 }
 
 func (r *InMemoryListingRepository) Get(_ context.Context, id string) (store.Listing, error) {
@@ -252,9 +254,9 @@ func (r *InMemoryListingRepository) applyUpdateLocked(cur, l store.Listing) (sto
 
 func (r *InMemoryListingRepository) outstandingLocked(listingID, variantID string) int64 {
 	var sum int64
-	for _, res := range r.reservations {
+	for id, res := range r.reservations {
 		if res.listingID == listingID && res.variantID == variantID && res.status != store.ReservationReleased {
-			sum += int64(res.quantity)
+			sum += int64(res.quantity - r.returnedLocked(id))
 		}
 	}
 	return sum
@@ -399,9 +401,12 @@ func (r *InMemoryListingRepository) ReleaseReservation(ctx context.Context, rese
 	if res.status == store.ReservationReleased {
 		return store.ReleaseNoOp, nil
 	}
+	rest := res.quantity - r.returnedLocked(reservationID)
 	err := r.txLocked(ctx, func(changes stockChanges) error {
-		if err := r.releaseLocked(res.listingID, res.variantID, res.quantity); err == nil {
-			changes.add(res.listingID, res.variantID)
+		if rest > 0 {
+			if err := r.releaseLocked(res.listingID, res.variantID, rest); err == nil {
+				changes.add(res.listingID, res.variantID)
+			}
 		}
 		res.status = store.ReservationReleased
 		r.reservations[reservationID] = res
@@ -411,6 +416,54 @@ func (r *InMemoryListingRepository) ReleaseReservation(ctx context.Context, rese
 		return store.ReleaseNoOp, err
 	}
 	return store.ReleaseApplied, nil
+}
+
+func (r *InMemoryListingRepository) ReturnStock(ctx context.Context, key string, items []store.ReturnedUnits) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, it := range items {
+		if _, ok := r.reservations[it.ReservationID]; !ok {
+			return store.ErrReservationNotFound
+		}
+	}
+	units := make(map[string]int32, len(items))
+	for _, it := range items {
+		units[it.ReservationID] = it.Quantity
+	}
+	if stored, ok := r.returns[key]; ok {
+		if !maps.Equal(stored, units) {
+			return store.ErrReturnKeyTaken
+		}
+		return nil
+	}
+	for _, it := range items {
+		if r.reservations[it.ReservationID].status != store.ReservationCommitted {
+			return store.ErrReservationNotCommitted
+		}
+	}
+	for _, it := range items {
+		if int64(r.returnedLocked(it.ReservationID))+int64(it.Quantity) > int64(r.reservations[it.ReservationID].quantity) {
+			return store.ErrReturnAboveReservation
+		}
+	}
+	return r.txLocked(ctx, func(changes stockChanges) error {
+		r.returns[key] = units
+		for _, it := range items {
+			res := r.reservations[it.ReservationID]
+			if err := r.releaseLocked(res.listingID, res.variantID, it.Quantity); err == nil {
+				changes.add(res.listingID, res.variantID)
+			}
+		}
+		return nil
+	})
+}
+
+func (r *InMemoryListingRepository) returnedLocked(reservationID string) int32 {
+	var sum int32
+	for _, units := range r.returns {
+		sum += units[reservationID]
+	}
+	return sum
 }
 
 func (r *InMemoryListingRepository) CommitReservation(_ context.Context, reservationID string) error {
@@ -457,7 +510,8 @@ func (r *InMemoryListingRepository) txLocked(ctx context.Context, mutate func(ch
 	for id, v := range r.reservations {
 		savedRes[id] = v
 	}
-	rollback := func() { r.byID, r.reservations = savedListings, savedRes }
+	savedReturns := maps.Clone(r.returns)
+	rollback := func() { r.byID, r.reservations, r.returns = savedListings, savedRes, savedReturns }
 
 	changes := stockChanges{}
 	if err := mutate(changes); err != nil {
@@ -555,7 +609,7 @@ func (r *InMemoryListingRepository) ReservationStates(_ context.Context, ids []s
 	var out []store.ReservationState
 	for _, id := range slices.Sorted(slices.Values(ids)) {
 		if res, ok := r.reservations[id]; ok {
-			out = append(out, store.ReservationState{ID: id, Status: res.status, Quantity: res.quantity})
+			out = append(out, store.ReservationState{ID: id, Status: res.status, Quantity: res.quantity, Returned: r.returnedLocked(id)})
 		}
 	}
 	return out, nil

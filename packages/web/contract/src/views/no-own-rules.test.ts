@@ -14,6 +14,22 @@ const RULES: Record<string, RegExp> = {
     /\b(?:formatPrice|formatCurrency)\(\s*(?:undo|quote)\w*\.|\b(?:undo|quote)\w*\.(?:money|xu|asked|platformVoucher|sellerNet)\b[^\n]*(?:toLocaleString|Intl\.NumberFormat|₫|đ`)/,
 };
 
+const LEFT = String.raw`(?:goodsLeft|shippingLeft|claimLimit)\b`;
+const OPERATOR = String.raw`(?:\+=?|(?<!-)-(?!-)=?|[!=]==?|<=?|(?<!=)>=?)`;
+const BEFORE_NAME = String.raw`(?:(?:Number|Math\.\w+)?\(\s*)*(?:\w+[?!]?\.)*`;
+const AFTER_NAME = String.raw`(?:\s*\?\?\s*\d+)?(?:\s*\))*`;
+
+RULES["reads where the returned goods are for the stock"] =
+  /\bstockState\b|\bUndoStockState\b/;
+RULES["adds or compares what is left of an order"] = new RegExp(
+  String.raw`\b${LEFT}${AFTER_NAME}\s*${OPERATOR}|${OPERATOR}\s*${BEFORE_NAME}${LEFT}`,
+);
+
+const PRICE_OF_UNITS = new RegExp(
+  String.raw`\bunitPrice\b${AFTER_NAME}\s*\*|\*=?\s*${BEFORE_NAME}unitPrice\b`,
+);
+const OF_A_RETURN = /(?:return|undo|goodsback)[^/]*$/i;
+
 const sources = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
@@ -22,6 +38,11 @@ const sources = (dir: string): string[] =>
       ? [path]
       : [];
   });
+
+const rulesOf = (file: string): Record<string, RegExp> =>
+  OF_A_RETURN.test(file)
+    ? { ...RULES, "prices returned units by hand": PRICE_OF_UNITS }
+    : RULES;
 
 describe("no own rules", () => {
   it("the apps hold no rule about undos", () => {
@@ -32,7 +53,7 @@ describe("no own rules", () => {
       readFileSync(file, "utf8")
         .split("\n")
         .flatMap((line, i) =>
-          Object.entries(RULES)
+          Object.entries(rulesOf(file))
             .filter(([, rule]) => rule.test(line))
             .map(([name]) => `${relative(ROOT, file)}:${i + 1} ${name}`),
         ),
@@ -40,4 +61,46 @@ describe("no own rules", () => {
 
     expect(found).toEqual([]);
   });
+
+  it.each([
+    "q.goodsLeft + q.shippingLeft",
+    "typed > left.claimLimit",
+    "typed > (left?.claimLimit ?? 0)",
+    "(left?.goodsLeft ?? 0) + (left?.shippingLeft ?? 0)",
+    "typed > Number(res.claimLimit)",
+    "Number(res.claimLimit) < typed",
+    "sum += q.goodsLeft",
+    "rest -= left.shippingLeft",
+  ])("refuses %s", (line) => {
+    expect(line).toMatch(RULES["adds or compares what is left of an order"]);
+  });
+
+  it.each([
+    "const limit = left ? left.claimLimit : null;",
+    "amountAsk(typed, left?.claimLimit ?? null)",
+    "shippingLeft: Number(res.shippingLeft),",
+    "<Row limit={q.claimLimit} />",
+    "const ask = () => q.goodsLeft;",
+  ])("allows %s", (line) => {
+    expect(line).not.toMatch(
+      RULES["adds or compares what is left of an order"],
+    );
+  });
+
+  it.each([
+    "l.unitPrice * n",
+    "Number(l.unitPrice) * n",
+    "n * Number(l.unitPrice)",
+    "(l.unitPrice ?? 0) * n",
+    "sum *= l.unitPrice",
+  ])("refuses the price %s", (line) => {
+    expect(line).toMatch(PRICE_OF_UNITS);
+  });
+
+  it.each(["formatMoney(l.unitPrice)", "unitPrice: Number(l.unitPrice),"])(
+    "allows the price %s",
+    (line) => {
+      expect(line).not.toMatch(PRICE_OF_UNITS);
+    },
+  );
 });

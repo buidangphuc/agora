@@ -1,8 +1,8 @@
 "use client";
 
-import { QuantityPicker } from "@/components/ui/QuantityPicker";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
+import { QuantityPicker } from "@fe-platform/ui/adapters/QuantityPicker";
 import { usePurchase } from "./PurchaseContext";
 
 /**

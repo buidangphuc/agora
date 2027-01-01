@@ -14,7 +14,11 @@ const SELLER_REFUSALS: ReadonlyMap<string, string> = new Map([
   ],
   [
     "RETURN_STATUS_NOT_ALLOWED",
-    "Yêu cầu trả hàng đã đổi trạng thái, không thể thực hiện thao tác này.",
+    "Yêu cầu đã đổi trạng thái, không thể thực hiện thao tác này.",
+  ],
+  [
+    "GOODS_BACK_RECORDED",
+    "Bạn đã báo số lượng bán lại cho yêu cầu này. Muốn thay đổi, hãy sửa tồn kho của sản phẩm.",
   ],
 ]);
 

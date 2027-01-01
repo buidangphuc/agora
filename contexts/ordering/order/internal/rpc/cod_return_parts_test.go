@@ -10,7 +10,7 @@ import (
 func TestAReturnShowsItsPartsBeforeItIsDecided(t *testing.T) {
 	e := newEndingsEnv(t, &fakeAudit{})
 	shipped := func(paid bool) string {
-		o, err := e.orders.CreateOrder(t.Context(), store.Order{BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 60000, XuAmount: 40000})
+		o, err := e.orders.CreateOrder(t.Context(), store.Order{Items: oneLine(60000), BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 60000, XuAmount: 40000})
 		if err != nil {
 			t.Fatal(err)
 		}

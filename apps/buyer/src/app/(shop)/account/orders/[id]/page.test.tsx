@@ -1,16 +1,18 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { redirect } from "next/navigation";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { createReturnRequestAction } from "@/features/order/actions";
 import {
   makeOrder,
   makeUndo,
   makeUndoList,
 } from "@/features/order/domain/orderFixtures";
+import { quoteUndoAction } from "@/features/order/undoActions";
 import { listOrderDisputes } from "@/lib/gateway/disputes";
 import {
   getOrderResult,
@@ -19,7 +21,14 @@ import {
 } from "@/lib/gateway/orders";
 import { getPrincipal } from "@/lib/gateway/session";
 import { listOrderUndos } from "@/lib/gateway/undos";
-import { UndoStage } from "@fe-platform/contract/platform/order/v1/order_pb";
+import {
+  OrderStatus,
+  UndoChannel,
+  UndoKind,
+  UndoStage,
+} from "@fe-platform/contract/platform/order/v1/order_pb";
+
+import { setupUser } from "@/test/user";
 
 import OrderNotFound from "../not-found";
 import BuyerOrderDetailPage from "./page";
@@ -33,6 +42,9 @@ vi.mock("@/lib/gateway/undos", () => ({ listOrderUndos: vi.fn() }));
 vi.mock("@/lib/gateway/disputes", () => ({ listOrderDisputes: vi.fn() }));
 vi.mock("@/features/order/undoActions", () => ({ quoteUndoAction: vi.fn() }));
 vi.mock("@/lib/gateway/session", () => ({ getPrincipal: vi.fn() }));
+vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
+  useToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }),
+}));
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({
   redirect: vi.fn(() => {
@@ -122,6 +134,131 @@ describe("/account/orders/[id] page", () => {
     expect(screen.getByText("Áo thun")).toBeInTheDocument();
     expect(screen.getByText("1 Main, HCM")).toBeInTheDocument();
     expect(screen.getByTestId("timeline-section")).toBeInTheDocument();
+  });
+
+  it.each([
+    [
+      "a rejected claim",
+      makeUndo({
+        kind: UndoKind.RETURN,
+        stage: UndoStage.RETURN_REJECTED,
+      }),
+    ],
+    [
+      "a goodwill refund",
+      makeUndo({ kind: UndoKind.GOODWILL, stage: UndoStage.UNDO_DONE }),
+    ],
+  ])("offers both kinds after %s", async (_, undo) => {
+    vi.mocked(getOrderResult).mockResolvedValue({
+      kind: "ok",
+      order: makeOrder("o1", OrderStatus.COMPLETED),
+    });
+    vi.mocked(listOrderUndos).mockResolvedValue(
+      makeUndoList([undo], { canRequestReturn: true }),
+    );
+    vi.mocked(quoteUndoAction).mockResolvedValue({
+      status: "ok",
+      quote: {
+        asked: 0,
+        money: 0,
+        xu: 0,
+        goods: 0,
+        shipping: 0,
+        channel: UndoChannel.PROVIDER,
+        goodsLeft: 100000,
+        shippingLeft: 0,
+        lines: [{ orderItemId: "o1-it1", left: 2 }],
+        claimLimit: 100000,
+        goodsBlocked: false,
+      },
+    });
+    await renderPage();
+    await setupUser().click(
+      screen.getByRole("button", { name: "Yêu cầu trả hàng" }),
+    );
+    await screen.findByRole("spinbutton", { name: "Số lượng Áo thun (Đỏ)" });
+    expect(screen.getByTestId("return-kind-goods")).toBeEnabled();
+    expect(screen.getByTestId("return-kind-refund-only")).toBeEnabled();
+  });
+
+  it("keeps the open return form and its key", async () => {
+    const order = {
+      kind: "ok" as const,
+      order: makeOrder("o1", OrderStatus.COMPLETED),
+    };
+    const offered = makeUndoList([], { canRequestReturn: true });
+    vi.mocked(getOrderResult).mockResolvedValue(order);
+    vi.mocked(listOrderUndos).mockResolvedValue(offered);
+    vi.mocked(quoteUndoAction).mockResolvedValue({
+      status: "ok",
+      quote: {
+        asked: 50000,
+        money: 50000,
+        xu: 0,
+        goods: 50000,
+        shipping: 0,
+        channel: UndoChannel.PROVIDER,
+        goodsLeft: 100000,
+        shippingLeft: 0,
+        lines: [{ orderItemId: "o1-it1", left: 2 }],
+        claimLimit: 100000,
+        goodsBlocked: false,
+      },
+    });
+    vi.mocked(createReturnRequestAction)
+      .mockResolvedValueOnce({ ok: false, error: "x", unknown: true })
+      .mockResolvedValueOnce({ ok: false, error: "x", unknown: true })
+      .mockResolvedValueOnce({ ok: true, repeated: false });
+    const page = () =>
+      BuyerOrderDetailPage({
+        params: Promise.resolve({ id: "o1" }),
+        searchParams: Promise.resolve({}),
+      });
+    const { rerender } = render(await page());
+    const user = setupUser();
+    const send = async (n: number) => {
+      await waitFor(() =>
+        expect(screen.getByTestId("return-submit")).toBeEnabled(),
+      );
+      await user.click(screen.getByTestId("return-submit"));
+      await waitFor(() =>
+        expect(createReturnRequestAction).toHaveBeenCalledTimes(n),
+      );
+    };
+    await user.click(screen.getByRole("button", { name: "Yêu cầu trả hàng" }));
+    await user.selectOptions(screen.getByTestId("return-reason"), "DEFECTIVE");
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Tăng số lượng Áo thun (Đỏ)",
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("return-quote")).toHaveTextContent(
+        "Bạn nhận lại",
+      ),
+    );
+    await send(1);
+
+    vi.mocked(getOrderResult).mockResolvedValue({ kind: "error" });
+    rerender(await page());
+    expect(screen.getByText("Không tải được đơn hàng")).toBeInTheDocument();
+    expect(
+      screen.getByRole("spinbutton", { name: "Số lượng Áo thun (Đỏ)" }),
+    ).toHaveValue("1");
+    await send(2);
+
+    vi.mocked(getOrderResult).mockResolvedValue(order);
+    vi.mocked(listOrderUndos).mockResolvedValue({ status: "unavailable" });
+    rerender(await page());
+    expect(
+      screen.getByRole("spinbutton", { name: "Số lượng Áo thun (Đỏ)" }),
+    ).toHaveValue("1");
+    await send(3);
+    const keys = vi
+      .mocked(createReturnRequestAction)
+      .mock.calls.map((c) => c[3]);
+    expect(new Set(keys).size).toBe(1);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
   it("opens the returns tab from ?tab=returns", async () => {

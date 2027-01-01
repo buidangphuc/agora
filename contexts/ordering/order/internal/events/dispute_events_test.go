@@ -27,10 +27,15 @@ func TestTheEventsOfADisputeMatchTheGoldenFiles(t *testing.T) {
 		o := goldenOrder()
 		o.ID, o.PaymentMethod, o.Status = id, int32(method), store.OrderStatusCompleted
 		o.CompletedAt, o.ReturnWindowEndsAt = &completedAt, &windowEnds
+		o.Items[0].ID, o.Items[1].ID = "item-1", "item-2"
+		o.Items[0].UnitPrice, o.Items[1].Quantity, o.Items[1].UnitPrice = 90000, 3, 30000
 		if int32(method) != store.CodPaymentMethod {
 			o.PaidAt = &paidAt
 		}
 		o.FillPaid()
+		if err := o.SpreadGoods(); err != nil {
+			t.Fatal(err)
+		}
 		return o
 	}
 	online := order("order-7", paymentv1.PaymentMethod_PAYMENT_METHOD_MOCK_MOMO)
@@ -42,6 +47,7 @@ func TestTheEventsOfADisputeMatchTheGoldenFiles(t *testing.T) {
 			Kind: orderv1.ReturnKind_RETURN_KIND_GOODS, ReasonCode: orderv1.ReturnReason_RETURN_REASON_DEFECTIVE,
 			RejectReason: orderv1.ReturnRejectReason_RETURN_REJECT_REASON_GOODS_USED,
 			RefundAmount: 120000, GoodsAmount: 120000, StatusChangedAt: rejectedAt,
+			Lines: claimedLines(),
 		}
 	}
 
@@ -137,7 +143,9 @@ func TestTheEventsOfADisputeMatchTheGoldenFiles(t *testing.T) {
 
 	for name, o := range map[string]store.Order{"undo_decided_ruled_provider": online, "undo_decided_ruled_cash": cod} {
 		ret := claim(o, "return-9-"+o.ID)
-		d, err := store.PlanUndo(o, store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_DISPUTE, Return: &ret}, store.Before{})
+		in := store.UndoInput{Order: o, Claims: []store.OrderReturn{ret}}
+		award := store.FullAward(in, ret, orderv1.UndoActor_UNDO_ACTOR_DISPUTE)
+		d, err := store.PlanDecision(in, store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_DISPUTE, Return: &ret, Award: &award})
 		if err != nil {
 			t.Fatal(err)
 		}

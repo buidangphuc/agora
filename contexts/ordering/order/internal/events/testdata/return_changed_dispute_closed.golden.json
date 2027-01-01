@@ -19,6 +19,19 @@
     "changedAt": "2026-12-11T09:30:00Z",
     "stage": "UNDO_STAGE_RETURN_REJECTED",
     "rejectReason": "RETURN_REJECT_REASON_GOODS_USED",
+    "lines": [
+      {
+        "orderItemId": "item-1",
+        "listingId": "listing-1",
+        "variantId": "variant-1",
+        "quantity": 1
+      },
+      {
+        "orderItemId": "item-2",
+        "listingId": "listing-2",
+        "quantity": 1
+      }
+    ],
     "previousStage": "UNDO_STAGE_IN_DISPUTE"
   }
 }

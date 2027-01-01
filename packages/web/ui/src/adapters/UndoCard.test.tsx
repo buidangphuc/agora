@@ -1,6 +1,7 @@
 import { OrderUndo } from "@fe-platform/contract/platform/order/v1/order_pb";
 import {
   CancelReason,
+  ReturnKind,
   ReturnReason,
   ReturnRejectReason,
   UndoChannel,
@@ -150,5 +151,68 @@ describe("UndoCard", () => {
     expect(screen.getByTestId("undo-sentence")).toHaveTextContent(
       "Yêu cầu bị từ chối: hàng đã qua sử dụng.",
     );
+  });
+
+  it("lists the returned lines, with their value once decided", () => {
+    const lines = [
+      {
+        orderItemId: "i1",
+        title: "Áo thun",
+        variantName: "Đỏ",
+        quantity: 2,
+        goodsValue: 120000,
+        restock: null,
+      },
+      {
+        orderItemId: "i2",
+        title: "Quần",
+        variantName: "",
+        quantity: 1,
+        goodsValue: 90000,
+        restock: null,
+      },
+    ];
+    const first = render(card(undo({ lines })));
+    expect(row("Sản phẩm")).toBe("Áo thun (Đỏ) × 2: 120.000đQuần × 1: 90.000đ");
+    first.unmount();
+    const open = render(card(undo({ lines, undoId: "" })));
+    expect(row("Sản phẩm")).toBe("Áo thun (Đỏ) × 2Quần × 1");
+    open.unmount();
+    render(card(undo()));
+    expect(screen.queryByText("Sản phẩm", { selector: "dt" })).toBeNull();
+  });
+
+  it("titles a claim without goods and says what it excludes", () => {
+    render(card(undo({ returnKind: ReturnKind.REFUND_ONLY }), "seller"));
+    expect(
+      screen.getByRole("heading", { name: "Hoàn tiền, không trả hàng" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Không gồm phí vận chuyển. Người mua không thể gửi thêm yêu cầu trả hàng cho đơn này.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("names the shipping fee", () => {
+    const line = "Trong đó có 32.000đ phí vận chuyển.";
+    for (const reader of ["buyer", "seller", "staff"] as const) {
+      for (const over of [
+        { estimated: true, undoId: "", asked: 429000, shipping: 32000 },
+        { asked: 429000, shipping: 32000 },
+        {
+          stage: UndoStage.RETURN_REJECTED,
+          asked: 429000,
+          shipping: 32000,
+        },
+        { asked: 429000, shipping: 0 },
+      ]) {
+        const { unmount } = render(card(undo(over), reader));
+        const shown =
+          over.shipping > 0 && over.stage !== UndoStage.RETURN_REJECTED;
+        expect(screen.queryByText(line) !== null).toBe(shown);
+        unmount();
+      }
+    }
   });
 });

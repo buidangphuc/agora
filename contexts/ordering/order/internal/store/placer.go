@@ -4,10 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+
+	"github.com/buidangphuc/agora/packages/go/pkg/undocalc"
 )
 
 // ErrReservationLost is returned by PlaceOrders when a reservation it must bind is
@@ -40,7 +43,7 @@ const bindReservationsSQL = `UPDATE order_reservations
 
 const completeSagaSQL = `UPDATE order_sagas SET status = $2, updated_at = now() WHERE id = $1 AND status = $3`
 
-func PrepareOrder(o *Order, now time.Time, deadline, shipBy time.Duration) {
+func PrepareOrder(o *Order, now time.Time, deadline, shipBy time.Duration) error {
 	o.FillPaid()
 	if o.ID == "" {
 		o.ID = uuid.NewString()
@@ -71,6 +74,24 @@ func PrepareOrder(o *Order, now time.Time, deadline, shipBy time.Duration) {
 		items[i].OrderID = o.ID
 	}
 	o.Items = items
+	return o.SpreadGoods()
+}
+
+func (o *Order) SpreadGoods() error {
+	items := slices.Clone(o.Items)
+	nets := make([]int64, len(items))
+	for i, item := range items {
+		nets[i] = item.UnitPrice*int64(item.Quantity) - item.BundleDiscount
+	}
+	values, err := undocalc.Spread(o.GoodsPaid, nets)
+	if err != nil {
+		return fmt.Errorf("the lines of order %q: %w", o.ID, err)
+	}
+	for i := range items {
+		items[i].GoodsValue = values[i]
+	}
+	o.Items = items
+	return nil
 }
 
 // PlaceOrders implements OrderPlacer in one pgx transaction. Each order's binding
@@ -90,7 +111,9 @@ func (r *PostgresOrderRepository) PlaceOrders(ctx context.Context, sagaID string
 	out := make([]Order, 0, len(placed))
 	for _, p := range placed {
 		o := p.Order
-		PrepareOrder(&o, now, p.PaymentDeadline, r.shipByAfter)
+		if err := PrepareOrder(&o, now, p.PaymentDeadline, r.shipByAfter); err != nil {
+			return nil, err
+		}
 		if err := insertOrderTx(ctx, tx, &o, &p.FlashHeld); err != nil {
 			return nil, err
 		}

@@ -492,7 +492,7 @@ features:
     entry_route: /notifications
     services: [notification]
     acceptance:
-      - "When the table test builds every status of a claim, every kind of undo in every stage, every reason of a cancel, for an order paid online, one in cash, one that vouchers paid and an online one that was never paid"
+      - "When the table test builds every status of a claim with goods and without, every kind of undo in every stage, every reason of a cancel, for an order paid online, one in cash, one that vouchers paid and an online one that was never paid"
       - "Then reader, code, parameters, type and link are those of the table, nobody gets two notices for one event, and a stage that the table does not name fails the test"
     tags: [notification]
     status: not-testable
@@ -3462,6 +3462,91 @@ features:
       unit:
         - "contexts/messaging/notification/internal/events/undo_notices_test.go::TestEveryUndoEventGivesTheNoticesOfTheTable"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.return-notices.the-seller-knows-whether-goods-come
+    title: "Return notices: The seller knows whether goods come"
+    persona: buyer
+    priority: P1
+    summary: "Return notices: The seller knows whether goods come (change notices-of-lines)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When a return of two units of one product and one of another is asked for, a claim of 20000 for a damaged unit without goods, and a claim from before without a kind"
+      - "Then the first seller has code 9 with 3 units, the second code 120 with the amount and the reason and without units, the third code 9 without units, and no parameter holds the name of a product"
+    tags: [notification]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/undo_notices_test.go::TestTheSellerKnowsWhetherGoodsCome"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: notification.return-notices.a-return-that-gives-nothing-is-told-once
+    title: "Return notices: A return that gives nothing is told once"
+    persona: buyer
+    priority: P1
+    summary: "Return notices: A return that gives nothing is told once (change notices-of-lines)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When a return of goods that vouchers paid is asked for, approved by the timer and decided, every event twice, and another one is decided by a ruling without an approval"
+      - "Then each buyer has one notice 121 and none of 103 and 106, and no notice is stored without an amount that its text needs"
+    tags: [notification]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/undo_notices_pg_test.go::TestAReturnThatGivesNothingIsToldOnce"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: notification.return-notices.an-amount-that-is-gone-is-told
+    title: "Return notices: An amount that is gone is told"
+    persona: buyer
+    priority: P1
+    summary: "Return notices: An amount that is gone is told (change notices-of-lines)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When a return worth 82396 is approved with its amount and then decided with the value 0 because other refunds took the goods, and a return that vouchers paid is approved with a shipping of 30000 that a goodwill refund gives before the decision"
+      - "Then the buyers have 103 with 82396 and with 30000 and then 121, and the sellers 107 with the amount 0"
+    tags: [notification]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/undo_notices_test.go::TestAnAmountThatIsGoneIsTold"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: notification.return-notices.the-units-stand-with-the-decision
+    title: "Return notices: The units stand with the decision"
+    persona: buyer
+    priority: P1
+    summary: "Return notices: The units stand with the decision (change notices-of-lines)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When a return of two units is decided by staff, once paid online and once in cash, and a claim without goods is decided beside them"
+      - "Then the sellers have 107 and 109 with 2 units, and 107 without units for the last one"
+    tags: [notification]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/undo_notices_test.go::TestTheUnitsStandWithTheDecision"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: notification.return-notices.what-order-sends-reaches-its-readers
+    title: "Return notices: What order sends reaches its readers"
+    persona: buyer
+    priority: P1
+    summary: "Return notices: What order sends reaches its readers (change notices-of-lines)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When the golden files of a new, an approved and a decided return of order are delivered"
+      - "Then each gives the notices of the table with the units of the file, and a golden file that the test does not know fails it"
+    tags: [notification]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/order_golden_test.go::TestTheGoldenClaimsOfOrderReachTheirReaders"
+    notes: "VERIFIED BY the test above; no e2e scenario."
 
   - id: notification.dispute-notices.every-event-gives-the-notices-of-the-table
     title: "Dispute notices: Every event gives the notices of the table"

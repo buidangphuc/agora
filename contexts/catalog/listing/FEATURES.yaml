@@ -846,8 +846,9 @@ features:
     tags: [order]
     status: not-testable
     tests:
-      integration:
-        - "contexts/catalog/listing/internal/store/pg_stock_events_test.go::TestPG_StockEvents_RealChangesOnly"
+      unit:
+        - "contexts/ordering/order/internal/order/checkout_sequence_test.go::TestCheckoutCallSequence"
+        - "contexts/catalog/listing/internal/listing/reservation_test.go::TestReserveStockIdempotent"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: inventory.placed-order-keeps-stock
@@ -1067,6 +1068,159 @@ features:
     tests:
       integration:
         - "contexts/catalog/listing/internal/store/stock_event_order_pg_test.go::TestPG_SweepLocksListingsInIDOrderSoASellerHoldCannotDeadlockWithIt"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: inventory.a-release-after-a-part-came-back-restores-the-rest
+    title: "Stock return: A release after a part came back restores the rest"
+    persona: buyer
+    priority: P1
+    summary: "Change stock-comes-back-by-part, capability inventory-reservations."
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When one of three units of a committed reservation came back, and the reservation is then released twice"
+      - "Then the stock rises by 2 with the first release and not with the second"
+    tags: [order]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/return_stock_pg_test.go::TestAReleaseRestoresOnlyTheRest_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: inventory.a-release-that-waited-counts-the-units-that-came-back
+    title: "Stock return: A release that waited counts the units that came back"
+    persona: buyer
+    priority: P1
+    summary: "Change stock-comes-back-by-part, capability inventory-reservations."
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When a return of 1 of 3 units holds the reservation and is not committed yet, a release of it starts and waits, and the return then commits"
+      - "Then the release restores 2 units and the stock has the 3 units once"
+    tags: [order]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/return_stock_pg_test.go::TestAReleaseThatWaitedCountsTheReturnedUnits_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: inventory.one-event-for-each-listing
+    title: "Stock return: One event for each listing"
+    persona: buyer
+    priority: P1
+    summary: "Change stock-comes-back-by-part, capability inventory-reservations."
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When units of two lines of one listing and of one line of another come back in one call, and the call is repeated"
+      - "Then each listing has one `ListingStockChanged` with its new stock, the repeat writes none, and a call that is refused writes none"
+    tags: [order]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/return_stock_pg_test.go::TestAReturnOfUnitsIsAnnouncedOncePerListing_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: inventory.units-come-back-once
+    title: "Stock return: Units come back once"
+    persona: buyer
+    priority: P1
+    summary: "Change stock-comes-back-by-part, capability inventory-reservations."
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When a committed reservation of 3 units gets a return of 1 unit with the key K1 twice and eight times at once, and then two calls with the keys K2 and K3 for 2 units each at the same time"
+      - "Then the stock rises by 1 for K1 and by 2 for one of the two others, the other fails with `FAILED_PRECONDITION`, and the reservation is still committed with the quantity 3"
+    tags: [order]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/return_stock_pg_test.go::TestUnitsComeBackOnce_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: inventory.a-key-stands-for-its-units
+    title: "Stock return: A key stands for its units"
+    persona: buyer
+    priority: P1
+    summary: "Change stock-comes-back-by-part, capability inventory-reservations."
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When K1 returned 1 unit of a reservation, and K1 is sent with 2 units, with another reservation, and with both reservations"
+      - "Then each fails with `FAILED_PRECONDITION` and no stock changes"
+    tags: [order]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/return_stock_pg_test.go::TestAKeyStandsForItsUnits_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: inventory.all-or-none
+    title: "Stock return: All or none"
+    persona: buyer
+    priority: P1
+    summary: "Change stock-comes-back-by-part, capability inventory-reservations."
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When a call names a committed reservation, and beside it in one case an active, in one a released and in one an unknown reservation, and in one more units than are left"
+      - "Then the call fails with `FAILED_PRECONDITION`, or `NOT_FOUND` for the unknown one, and the first reservation gives nothing back"
+    tags: [order]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/return_stock_pg_test.go::TestAReturnOfUnitsIsAllOrNone_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: inventory.a-product-that-is-gone-takes-no-stock
+    title: "Stock return: A product that is gone takes no stock"
+    persona: buyer
+    priority: P1
+    summary: "Change stock-comes-back-by-part, capability inventory-reservations."
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When units come back to a listing that is hidden, to one that is banned, to a deleted listing and to a deleted variant"
+      - "Then the first two have the units and keep their status, and the last two calls succeed without a change of stock and without an event"
+    tags: [order]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/return_stock_pg_test.go::TestAProductThatIsGoneTakesNoStock_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: inventory.only-the-order-service-returns-units
+    title: "Stock return: Only the order service returns units"
+    persona: buyer
+    priority: P1
+    summary: "Change stock-comes-back-by-part, capability inventory-reservations."
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When a visitor, the seller of the listing with `listing.write`, a service without the scope and a service with it call, and the last one also without a key, without an item, with 201 items, with a reservation named twice and with 0 units"
+      - "Then the first gets `UNAUTHENTICATED`, the next two `PERMISSION_DENIED`, the right call succeeds, and the malformed ones fail with `INVALID_ARGUMENT`"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/return_stock_test.go::TestOnlyAServiceReturnsUnits"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: inventory.nothing-is-lost-or-made
+    title: "Stock return: Nothing is lost or made"
+    persona: buyer
+    priority: P1
+    summary: "Change stock-comes-back-by-part, capability inventory-reservations."
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When random reserves, commits, returns of units, releases and sweeps of several listings run in parallel"
+      - "Then the stock plus the units that live reservations hold stays the same, no stock is negative, and no call ends in a deadlock"
+    tags: [order]
+    status: not-testable
+    tests:
+      property:
+        - "contexts/catalog/listing/internal/store/reservation_property_pg_test.go::TestReturnsKeepTheUnits_Postgres"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.admin-edit-racing-a-ban-or-a-hold-keeps-the-locked-status
@@ -3250,6 +3404,23 @@ features:
     tags: [go-sdk, unit]
     status: not-testable
     notes: "VERIFIED BY listing `internal/rpc` `TestUserPrincipalCannotCallReservationRPCs`. Not producible end to end through the gateway (unit level)."
+
+  - id: domain-go-sdk.a-user-principal-cannot-return-units
+    title: "Stock return: A user principal cannot return units"
+    persona: admin
+    priority: P1
+    summary: "Change stock-comes-back-by-part, capability domain-go-sdk."
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When the seller of a listing, a principal of type `user` with `listing.write`, calls ReturnStock for a committed reservation of it"
+      - "Then it returns `PermissionDenied` and the stock is unchanged"
+    tags: [go-sdk]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/return_stock_test.go::TestOnlyAServiceReturnsUnits"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: domain-go-sdk.a-seller-cannot-moderate
     title: "Domain SDK: A seller cannot moderate"
@@ -6186,6 +6357,23 @@ features:
         - "contexts/catalog/listing/internal/store/restock_reserved_pg_test.go::TestARestockDuringAReserveCountsTheReservedUnits_Postgres"
     notes: "limits-and-erased-labels (listing-stock-edits): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: listing.stock-edits.a-unit-that-is-back-is-not-counted-twice
+    title: "Stock return: A unit that is back is not counted twice"
+    persona: seller
+    priority: P1
+    summary: "Change stock-comes-back-by-part, capability listing-stock-edits."
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When 2 of 4 units of a committed reservation came back and the owner raises the stock to 2147483647 less 2, and then by 1 more"
+      - "Then the first succeeds, the second fails `INVALID_ARGUMENT`, and the other 2 units can still come back"
+    tags: [listing]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/restock_reserved_pg_test.go::TestAUnitThatIsBackIsNotCountedTwice_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: listing.stock-reconciliation-reservations-are-read-by-id
     title: "Stock reconciliation: Reservations are read by id"
     persona: admin
@@ -6219,6 +6407,23 @@ features:
       unit:
         - "contexts/catalog/listing/internal/rpc/batch_get_reservations_test.go::TestOnlyAServiceReadsReservations"
     notes: "stock-reconciliation (stock-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.stock-reconciliation-the-units-that-came-back-are-named
+    title: "Stock reconciliation: The units that came back are named"
+    persona: admin
+    priority: P1
+    summary: "Change stock-comes-back-by-part, capability stock-reconciliation."
+    entry_route: /
+    services: [listing]
+    acceptance:
+      - "When 2 units of one committed reservation came back under two keys and none of another, and `order` asks for both"
+      - "Then the first has the quantity 3 and 2 returned units, the second no returned unit"
+    tags: [stock-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/batch_get_reservations_test.go::TestReservationsNameTheUnitsThatCameBack"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.stock-edits.an-update-is-validated-like-a-create
     title: "An update is validated like a create"

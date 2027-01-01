@@ -46,6 +46,7 @@ export interface ViewNoticeParams {
   returnReason?: string;
   rejectReason?: string;
   paymentMethod?: string;
+  units?: number;
   orderMoneyHeld?: boolean;
   cashState?: string;
 }
@@ -89,6 +90,7 @@ function mapParams(p: NotificationParams): ViewNoticeParams {
     returnReason: named(ReturnReason, p.returnReason),
     rejectReason: named(ReturnRejectReason, p.rejectReason),
     paymentMethod: named(PaymentMethod, p.paymentMethod),
+    units: p.units,
     orderMoneyHeld: p.orderMoneyHeld,
     cashState: named(UndoMoneyState, p.cashState),
   };
@@ -149,6 +151,10 @@ function valuesOf(
       ? formatParts(params.amount ?? 0, params.xu ?? 0, language)
       : undefined;
   const { undoKind, returnReason } = params;
+  const ofUnits = (name: keyof Labels["phrase"]) =>
+    params.units
+      ? phrase(name, language, { units: number.format(params.units) })
+      : "";
   return {
     orderId: format(params.orderId, (value) => `#${value.slice(0, 8)}`),
     listingTitle: params.listingTitle,
@@ -217,7 +223,22 @@ function valuesOf(
     notCharged: phrase("CHARGE_NOT_TAKEN", language),
     maybeCharged: phrase("CHARGE_MAYBE_PAID", language),
     brand: SHIPPING_BRAND[language],
+    ofUnits: ofUnits("OF_UNITS"),
+    goodsBack: ofUnits("GOODS_BACK"),
   };
+}
+
+function noMoneyNotice(
+  code: string,
+  { amount, xu }: ViewNoticeParams,
+): keyof Labels["noMoney"] | undefined {
+  if (positive(amount) || positive(xu)) return undefined;
+  if (code === "RETURN_REQUESTED_SELLER") {
+    return amount === undefined ? undefined : code;
+  }
+  return code === "REFUND_SCHEDULED_SELLER" || code === "REFUND_DECIDED_SELLER"
+    ? code
+    : undefined;
 }
 
 export function noticeText(
@@ -234,7 +255,12 @@ export function noticeText(
 
   const values = valuesOf(code, params, language);
   const write = (set: "notificationTitle" | "notificationBody") => {
-    const { text, missing } = fill(labelOf(set, code, language), values);
+    const nothing =
+      set === "notificationBody" ? noMoneyNotice(code, params) : undefined;
+    const template = nothing
+      ? labelOf("noMoney", nothing, language)
+      : labelOf(set, code, language);
+    const { text, missing } = fill(template, values);
     return missing ? labelOf(set, undefined, language) : text;
   };
 

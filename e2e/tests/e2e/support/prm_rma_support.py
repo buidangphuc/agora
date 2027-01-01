@@ -30,6 +30,11 @@ APPROVE = "RETURN_DECISION_APPROVE"
 REJECT = "RETURN_DECISION_REJECT"
 REFUND_NOW = "RETURN_DECISION_REFUND_NOW"
 REJECT_OTHER = "RETURN_REJECT_REASON_OTHER"
+KIND_GOODS = "RETURN_KIND_GOODS"
+KIND_REFUND_ONLY = "RETURN_KIND_REFUND_ONLY"
+REASON_DEFECTIVE = "RETURN_REASON_DEFECTIVE"
+REASON_NOT_RECEIVED = "RETURN_REASON_NOT_RECEIVED"
+REASON_DAMAGED = "RETURN_REASON_DAMAGED"
 SRC_RETURN = "PAYMENT_REFUND_SOURCE_RETURN"
 PAY_PARTIAL = "PAYMENT_STATUS_PARTIALLY_REFUNDED"
 PAY_REFUNDED = "PAYMENT_STATUS_REFUNDED"
@@ -56,11 +61,51 @@ def deliver_if_shipped(w: OicWorld, buyer: Actor, order_id: str) -> None:
 def request_return(
     w: OicWorld, buyer: Actor, order_id: str, amount: int | None, reason: str | None = None
 ) -> httpx.Response:
+    """A claim of `amount` without goods; without an amount, a return of every line, shipping included."""
     ship_if_paid(w, buyer, order_id)
     deliver_if_shipped(w, buyer, order_id)
-    body: dict[str, Any] = {"orderId": order_id, "reason": reason or f"e2e-{uuid.uuid4().hex[:8]}"}
-    if amount is not None:
-        body["refundAmount"] = amount
+    if amount is None:
+        claim = goods_claim(
+            [(i["id"], i["quantity"]) for i in o.get_order(w, buyer, order_id)["items"]]
+        )
+    else:
+        claim = amount_claim(amount, REASON_DAMAGED)
+    return send_claim(w, buyer, order_id, claim, reason)
+
+
+def request_units(w: OicWorld, buyer: Actor, order_id: str, units: int) -> httpx.Response:
+    """A return of `units` of the only line of the order, as defective."""
+    ship_if_paid(w, buyer, order_id)
+    deliver_if_shipped(w, buyer, order_id)
+    (item,) = o.get_order(w, buyer, order_id)["items"]
+    return send_claim(w, buyer, order_id, goods_claim([(item["id"], units)]))
+
+
+def goods_claim(lines: list[tuple[str, int]]) -> dict[str, Any]:
+    return {
+        "kind": KIND_GOODS,
+        "reasonCode": REASON_DEFECTIVE,
+        "lines": [{"orderItemId": item, "quantity": units} for item, units in lines],
+    }
+
+
+def amount_claim(amount: int, reason_code: str) -> dict[str, Any]:
+    return {"kind": KIND_REFUND_ONLY, "reasonCode": reason_code, "refundAmount": amount}
+
+
+def send_claim(
+    w: OicWorld,
+    buyer: Actor,
+    order_id: str,
+    claim: dict[str, Any],
+    note: str | None = None,
+) -> httpx.Response:
+    body = {
+        "orderId": order_id,
+        "reason": note or f"e2e-{uuid.uuid4().hex[:8]}",
+        "requestKey": uuid.uuid4().hex,
+        **claim,
+    }
     return post(w, buyer, ORDER, "CreateReturnRequest", body)
 
 

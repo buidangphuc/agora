@@ -14,6 +14,7 @@ import {
   Order,
   OrderStatus,
   OrderUndo,
+  ReturnReason,
   SagaStepKind,
   SagaStepStatus,
   UndoAction,
@@ -268,6 +269,87 @@ describe("the page of one order", () => {
       "Đóng khoản tiền mặt",
       "Ghi sổ lại",
     ]);
+    expect(await violations(container)).toEqual([]);
+  });
+
+  it("names the variant and the combo of each product", async () => {
+    vi.mocked(getStaffOrder).mockResolvedValue({
+      status: "ok",
+      order: mapOrder(
+        new Order({
+          id: "o-1",
+          buyerId: "u-1",
+          status: OrderStatus.PAID,
+          items: [
+            { id: "i-1", title: "Áo thun", variantName: "Đỏ", quantity: 2 },
+            { id: "i-2", title: "Mũ", bundleId: "b-1", quantity: 1 },
+          ],
+        }),
+      ),
+    });
+    const { container } = await open();
+    const products = screen
+      .getAllByRole("listitem")
+      .map((li) => li.textContent);
+    expect(products).toContain("Áo thun (Đỏ) × 2 · ₫0");
+    expect(products).toContain("Mũ · Combo × 1 · ₫0");
+    expect(await violations(container)).toEqual([]);
+  });
+
+  it("lists the lines, the reason with the note and the fee of a claim", async () => {
+    vi.mocked(getPrincipal).mockReturnValue({
+      id: "m",
+      name: "m",
+      scopes: ["order.view", "refund.view"],
+    });
+    const line = {
+      orderItemId: "i-1",
+      title: "Áo thun",
+      variantName: "Đỏ",
+      quantity: 2,
+      goodsValue: 120000,
+      restock: null,
+    };
+    const claim = (over: Partial<ViewUndo>) =>
+      undo({
+        undoId: "",
+        stage: UndoStage.RETURN_WAITING_SELLER,
+        money: 0,
+        returnReason: ReturnReason.DAMAGED,
+        returnNote: "Hộp bị móp",
+        ...over,
+      });
+    vi.mocked(listOrderUndos).mockResolvedValue({
+      status: "ok",
+      undos: [
+        claim({
+          key: "r-1",
+          lines: [line],
+          asked: 152000,
+          money: 152000,
+          estimated: true,
+          shipping: 32000,
+        }),
+        claim({
+          key: "r-2",
+          returnNote: "",
+          lines: [{ ...line, title: "", variantName: "" }],
+        }),
+      ],
+    });
+    const { container } = await open();
+    const rows = (label: string) =>
+      screen
+        .getAllByText(label, { selector: "dt" })
+        .map((dt) => dt.nextElementSibling?.textContent);
+    expect(rows("Sản phẩm")).toEqual(["Áo thun (Đỏ) × 2", "2 sản phẩm"]);
+    expect(rows("Lý do")).toEqual([
+      "sản phẩm bị hư hỏngHộp bị móp",
+      "sản phẩm bị hư hỏng",
+    ]);
+    expect(
+      screen.getAllByText("Trong đó có 32.000đ phí vận chuyển."),
+    ).toHaveLength(1);
     expect(await violations(container)).toEqual([]);
   });
 

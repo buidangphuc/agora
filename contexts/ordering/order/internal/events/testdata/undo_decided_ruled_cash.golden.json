@@ -32,14 +32,14 @@
         "variantId": "variant-1",
         "sellerId": "seller-1",
         "quantity": 2,
-        "unitPrice": "100000",
+        "unitPrice": "90000",
         "currency": "VND"
       },
       {
         "listingId": "listing-2",
         "sellerId": "seller-1",
-        "quantity": 1,
-        "unitPrice": "100000",
+        "quantity": 3,
+        "unitPrice": "30000",
         "currency": "VND"
       }
     ],
@@ -47,6 +47,24 @@
     "platformVoucherGoods": "4444",
     "stage": "UNDO_STAGE_SELLER_OWES_RULED",
     "paymentMethod": "PAYMENT_METHOD_COD",
-    "cashSaleAt": "2026-12-04T09:30:00Z"
+    "cashSaleAt": "2026-12-04T09:30:00Z",
+    "lines": [
+      {
+        "orderItemId": "item-1",
+        "listingId": "listing-1",
+        "variantId": "variant-1",
+        "quantity": 1,
+        "goodsValue": "90000",
+        "countsAsUndone": true
+      },
+      {
+        "orderItemId": "item-2",
+        "listingId": "listing-2",
+        "quantity": 1,
+        "goodsValue": "30000",
+        "countsAsUndone": true
+      }
+    ],
+    "returnKind": "RETURN_KIND_GOODS"
   }
 }

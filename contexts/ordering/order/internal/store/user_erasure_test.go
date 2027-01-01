@@ -43,7 +43,7 @@ func (r *erasureRig) addOrder(id, buyer, seller string, status store.OrderStatus
 	})
 	r.exec(`INSERT INTO orders (id, buyer_id, seller_id, status, total_amount, shipping_address) VALUES ($1,$2,$3,$4,$5,$6::jsonb)`,
 		id, buyer, seller, int32(status), total, string(addr))
-	r.exec(`INSERT INTO order_items (id, order_id, listing_id, title, quantity, unit_price) VALUES ($1,$2,'l-1','Áo thun',2,50000)`, "it-"+id, id)
+	r.exec(`INSERT INTO order_items (id, order_id, listing_id, title, quantity, unit_price, position, goods_value) VALUES ($1,$2,'l-1','Áo thun',2,50000,1,100000)`, "it-"+id, id)
 }
 
 func (r *erasureRig) addReturn(id, orderID, buyer, seller string, status store.ReturnStatus) {

@@ -274,9 +274,9 @@ export const en: Labels = {
     ORDER_CANCELLED_UNPAID_BUYER: "Order cancelled",
     ORDER_CANCELLED_REFUND_BUYER: "Order cancelled, you will be refunded",
     ORDER_CANCELLED_SELLER: "An order of your shop was cancelled",
-    REFUND_SCHEDULED_BUYER: "Your return request was accepted",
-    REFUND_SCHEDULED_SELLER: "A return request was approved for you",
-    RETURN_REJECTED_BUYER: "Your return request was rejected",
+    REFUND_SCHEDULED_BUYER: "Your request was accepted",
+    REFUND_SCHEDULED_SELLER: "A refund request was approved for you",
+    RETURN_REJECTED_BUYER: "Your request was rejected",
     REFUND_DECIDED_BUYER: "Your refund was accepted",
     REFUND_DECIDED_SELLER: "An order of your shop has a refund",
     SELLER_OWES_CASH_BUYER: "The seller has to pay you in cash",
@@ -290,6 +290,8 @@ export const en: Labels = {
     ORDER_CANCELLED_ALREADY_REFUNDED_BUYER: "Order cancelled",
     REFUND_PAID_BY_HAND_BUYER: "Your refund was transferred",
     ORDER_CANCELLED_BEFORE_PAYMENT_BUYER: "Order cancelled",
+    REFUND_REQUESTED_SELLER: "New refund request",
+    REFUND_NOTHING_DUE_BUYER: "Your request was accepted",
     DISPUTE_OPENED_SELLER: "The buyer opened a dispute with Agora",
     RULED_REFUND_BUYER: "Agora upheld your dispute",
     RULED_REFUND_SELLER: "Agora upheld the dispute of the buyer",
@@ -336,7 +338,7 @@ export const en: Labels = {
     ORDER_COMPLETED_BUYER:
       "Order {orderId} is completed. Review the products.{returnUntil}",
     RETURN_REQUESTED_SELLER:
-      "Order {orderId} has a return request of {amount}. Answer it{before}.",
+      "Order {orderId} has a return request{ofUnits} of {amount}. Answer it{before}.",
     ORDER_CANCELLED_UNPAID_BUYER:
       "Order {orderId}: {cancelReason} {notCharged}{xuBack}",
     ORDER_CANCELLED_REFUND_BUYER:
@@ -351,11 +353,11 @@ export const en: Labels = {
     REFUND_DECIDED_BUYER:
       "A refund of {parts} was accepted for order {orderId}.",
     REFUND_DECIDED_SELLER:
-      "A refund of {amount} to the buyer was accepted for order {orderId}: {undoReason}.",
+      "A refund of {amount} to the buyer was accepted for order {orderId}: {undoReason}.{goodsBack}",
     SELLER_OWES_CASH_BUYER:
       "Order {orderId}: the seller has to pay you {amount} in cash.{disputeFrom}{xuBack}",
     SELLER_OWES_CASH_SELLER:
-      'Order {orderId}: pay {amount} to the buyer, then press "Paid".',
+      'Order {orderId}: pay {amount} to the buyer, then press "Paid".{goodsBack}',
     SELLER_SAYS_PAID_BUYER:
       "Order {orderId}: the seller reports having paid {amount}.{objectBefore}",
     REFUND_DELAYED_BUYER:
@@ -374,6 +376,10 @@ export const en: Labels = {
       "Order {orderId}: Agora transferred {amount} to you.",
     ORDER_CANCELLED_BEFORE_PAYMENT_BUYER:
       "Order {orderId}: {cancelReason} {maybeCharged}{xuBack}",
+    REFUND_REQUESTED_SELLER:
+      "Order {orderId} has a request for {amount} back without a return: {undoReason}. Answer it{before}.",
+    REFUND_NOTHING_DUE_BUYER:
+      "Order {orderId}: the request was accepted. No further money is given back.",
     DISPUTE_OPENED_SELLER:
       "Order {orderId}: the buyer disputes {amount}. Agora is looking at it.{orderMoneyHeld}",
     RULED_REFUND_BUYER:
@@ -525,6 +531,58 @@ export const en: Labels = {
     SETTLED_WITH_BUYER: "both sides agreed on something else",
     OTHER: "another reason",
   },
+  returnKind: {
+    UNSPECIFIED: "Return",
+    GOODS: "Return",
+    REFUND_ONLY: "Refund without return",
+  },
+  returnKindChoice: {
+    GOODS: "Send the goods back and get the money",
+    REFUND_ONLY: "Only get the money for the goods, send nothing back",
+  },
+  returnKindNote: {
+    REFUND_ONLY:
+      "The shipping fee is not part of it. Once sent, you cannot request a further return for this order unless this request is rejected.",
+    REFUND_ONLY_BLOCKED: "Does not include the shipping fee.",
+    GOODS_BLOCKED:
+      "This order already has a request for a refund without return, so you cannot request a further return.",
+  },
+  returnReasonChoice: {
+    CHANGED_MIND: "I changed my mind and do not want the goods",
+    DEFECTIVE: "The product is defective",
+    WRONG_ITEM: "The wrong product or variant was sent",
+    NOT_RECEIVED: "I have not received the goods",
+    DAMAGED: "The product arrived damaged",
+    OTHER: "Another reason",
+  },
+  quoteLine: {
+    PARTS: "You get back about {parts}.",
+    SHIPPING: "This includes a shipping fee of {shipping}.",
+    NO_SHIPPING:
+      "The shipping fee is not included. It is only given back when you return all goods of the order and the reason is a defective, damaged or wrong product.",
+    CASH: "The seller pays you {money} in cash.",
+    LESS: "Part of the value of the order is in another refund, so the amount is lower.",
+    NOTHING: "Vouchers paid all the goods, so no money comes back.",
+  },
+  returnAmount: {
+    MAX: "Up to {limit}",
+    EMPTY: "Enter the amount you want back.",
+    INVALID: "The amount has to be a whole number above 0.",
+    ABOVE: "You can get back at most {limit}.",
+    NOTHING_LEFT: "No money for goods is left to refund.",
+  },
+  noMoney: {
+    RETURN_REQUESTED_SELLER:
+      "Order {orderId} has a return request{ofUnits} with no money to give back. Answer it{before}.",
+    REFUND_SCHEDULED_SELLER:
+      "Order {orderId}: a request was approved for you, with no money to give back.",
+    REFUND_DECIDED_SELLER:
+      "Order {orderId}: a request was accepted with no money to give back: {undoReason}.{goodsBack}",
+    BUYER_REFUND_SCHEDULED: "Your request was accepted and is fixed{latest}.",
+    BUYER_REFUND_BOOKING: "Your request was accepted.",
+    SELLER_REFUND_BOOKING: "The request was accepted. Being booked.",
+    STAFF_REFUND_BOOKING: "Waiting for payment to book it.",
+  },
   undoRefusal: {
     UNSPECIFIED: "reason unknown",
     INVALID_UNDO: "the refund record is not valid, tell engineering",
@@ -556,6 +614,7 @@ export const en: Labels = {
     RETRY_BOOKING: "Book again",
     REQUEST_RETURN: "Request a return",
     CANCEL_ORDER: "Cancel order",
+    RECORD_GOODS_BACK: "Restock",
     CLOSE_DISPUTE_HOLD: "Close the hold",
   },
   refundDestination: {
@@ -577,6 +636,25 @@ export const en: Labels = {
     PARTS_UNKNOWN: "The refund amount could not be calculated yet.",
     BOOKING_REFUSED: "Payment refused to book it: {refusal}.",
     BOOKING_WAITING: "Waiting for payment to book it.",
+    SHIPPING: "This includes a shipping fee of {shipping}.",
+    SHIPPING_OF_TOTAL:
+      "The total refund of {total} includes a shipping fee of {shipping}.",
+    NOTHING_DUE: "Vouchers paid all the goods, so no money comes back.",
+    NOTHING_MORE:
+      "The value of the order is in other refunds, so this request gives no more money.",
+    WITHOUT_GOODS_BUYER:
+      "The shipping fee is not part of it. You cannot request a further return for this order.",
+    WITHOUT_GOODS_SELLER:
+      "The shipping fee is not part of it. The buyer cannot request a further return for this order.",
+    WITHOUT_GOODS_STAFF:
+      "The shipping fee is not part of it. Only a goodwill refund gives this fee back. The buyer cannot request a further return for this order.",
+    GOODS_BACK_ASKED:
+      "When the goods are back, say how many units can be sold again.",
+    GOODS_BACK_AWAITED:
+      "The seller has not said how many units can be sold again.",
+    STOCK_OWED: "Units going back into stock: {units}.",
+    STOCK_RETURNED: "Units recorded for sale again: {units}.",
+    STOCK_WRITTEN_OFF: "No unit can be sold again.",
     DISPUTE_CASH_REPORTED: "The seller reports having paid {money}.",
     ORDER_MONEY_HELD:
       "The money of this order is held until there is a result.",
@@ -609,6 +687,10 @@ export const en: Labels = {
     ORDER_DELIVERED: "Delivered",
     PAID_BY_HAND: "Paid by hand",
     ORDER_REFUND: "Refund of the order",
+    UNITS: "Units: {units}",
+    OF_UNITS: " (units: {units})",
+    GOODS_BACK:
+      " When the goods are back (units: {units}), say how many can be sold again.",
     ORDER_MONEY_HELD:
       " The money of this order is held until there is a result.",
     CASH_OWED_BUYER: " The seller still has to pay you {amount} in cash.",

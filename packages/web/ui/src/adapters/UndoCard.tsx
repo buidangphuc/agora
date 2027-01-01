@@ -14,9 +14,11 @@ import { formatMoney, formatParts } from "@fe-platform/contract/views/money";
 import {
   type UndoReader,
   type ViewUndo,
+  lineText,
   undoBadge,
   undoFacts,
   undoSentence,
+  undoTitle,
 } from "@fe-platform/contract/views/undos";
 import type React from "react";
 import { type DescriptionItem, Descriptions } from "./Descriptions";
@@ -72,6 +74,18 @@ function rowsOf(undo: ViewUndo, reader: UndoReader): DescriptionItem[] {
   const reason = reasonOf(undo, reader);
   const amount = amountOf(undo);
   const rows: DescriptionItem[] = [];
+  if (undo.lines.length > 0) {
+    rows.push({
+      key: "lines",
+      label: "Sản phẩm",
+      children: undo.lines.map((line) => (
+        <span key={line.orderItemId} className="block break-words">
+          {lineText(line)}
+          {undo.undoId && `: ${formatMoney(line.goodsValue)}`}
+        </span>
+      )),
+    });
+  }
   if (reason || undo.returnNote) {
     rows.push({
       key: "reason",
@@ -108,7 +122,7 @@ export function UndoCard({ undo, reader, method, children }: UndoCardProps) {
   return (
     <div className="flex flex-col gap-2">
       <Descriptions
-        title={labelOf("undoKind", UndoKind[undo.kind])}
+        title={undoTitle(undo)}
         extra={
           <Tag color={toneOf(undo.stage, reader)} data-testid="undo-badge">
             {undoBadge(undo.stage)}

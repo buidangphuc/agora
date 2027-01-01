@@ -40,7 +40,7 @@ export function RejectReturnDialog({
       isOpen
       onClose={onClose}
       size="sm"
-      title="Từ chối yêu cầu trả hàng?"
+      title="Từ chối yêu cầu?"
       description="Người mua đọc được lý do này."
       footer={
         <>

@@ -49,6 +49,10 @@ and `OrderService.RetryUndoBooking`, which the gateway forwards. `order` fills `
 `UndoDecided`, `ReturnChanged` and `UndoProgressed` carry the stage. `notification.proto` declares the type
 `MONEY`, `NotificationAudience` and the codes 100 to 118, which `notification` writes.
 
+A return names its goods: `CreateReturnRequest` and `QuoteUndo` carry the kind of the claim, the lines with their units and a
+reason, and `UndoDecided`, `ReturnChanged` and `OrderUndo` name the lines. `order.proto` also declares
+`OrderService.RecordGoodsBack`, and `listing.proto` `ListingService.ReturnStock`, which only a service calls. `notification.proto` adds the codes 120 and 121 and the parameter `units`.
+
 For a dispute, `order.proto` declares `OrderService.OpenDisputeHold` (internal, for `engagement`) and `CloseDisputeHold`
 (staff), the stage, queue and staff action of an open hold, and what `OrderUndo` and `ReturnChanged` say about it.
 `engagement.proto` declares the event `DisputeChanged` and the award of a `Dispute`, `payment.proto`
@@ -87,6 +91,7 @@ their own copy with it.
 | `audit-catalogue.json` | `packages/go/pkg/auditx`, `audit`, every service that writes an audit event, the admin app |
 | `staff-permissions.json` | `packages/go/pkg/staffperm`, `identity`, the admin app |
 | `undo-series.json` | `order` (writes), `payment` |
+| `return-asks.json` | `contracts` (`return_lines_contract_test.go`), `packages/web/contract` |
 | `payout-banks.json` | `payment`, `packages/web/contract` |
 | `facet-groups.json` | the tag classifier of `ai`, the buyer app |
 | `listing-events.json` | the consumers of `listing.events` |

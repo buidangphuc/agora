@@ -136,7 +136,11 @@ func TestAGoodwillRefundLeavesGoodsThatVouchersPaid(t *testing.T) {
 
 	returned := r.ship(paid())
 	r.mustGoodwill(returned.ID, uid("k"), 0, 10000)
-	if u := r.decide(r.approved(returned, 20000).ID); u.Value != 20000 || u.Voucher != 100000 || !u.AllGoodsUndone {
+	rest := r.pendingAll(returned)
+	if _, err := r.returns.TransitionReturn(t.Context(), rest.ID, store.ReturnStatusPending, store.ReturnStatusApproved, bySeller); err != nil {
+		t.Fatal(err)
+	}
+	if u := r.decide(rest.ID); u.Value != 20000 || u.Voucher != 100000 || !u.AllGoodsUndone {
 		t.Fatalf("return = %+v", u)
 	}
 
@@ -201,7 +205,7 @@ func TestGoodwillAndReturnsAtOnceKeepTheCaps(t *testing.T) {
 		run(func() error { _, err := refundReturn(t.Context(), r.returns, id); return err })
 	}
 	run(func() error {
-		_, err := r.returns.CreateReturnCapped(t.Context(), store.OrderReturn{
+		_, err := claimAmount(t.Context(), r.returns, store.OrderReturn{
 			OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID, Reason: "broken", RefundAmount: 90000,
 		}, time.Now())
 		return err
@@ -377,7 +381,7 @@ func TestAReturnCanAskOnlyForWhatAGoodwillRefundLeft(t *testing.T) {
 		o.TotalAmount, o.XuAmount, o.ShippingFee, o.DiscountAmount, o.PlatformDiscountAmount = 500000, 0, 0, 0, 0
 	}
 	ask := func(o store.Order, amount int64) (store.OrderReturn, error) {
-		return r.returns.CreateReturnCapped(t.Context(), store.OrderReturn{OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID, Reason: "r", RefundAmount: amount}, time.Now())
+		return claimAmount(t.Context(), r.returns, store.OrderReturn{OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID, Reason: "r", RefundAmount: amount}, time.Now())
 	}
 	o := r.ship(r.order(true, plain))
 	deliver(t, r.orders, o.ID)
@@ -385,8 +389,8 @@ func TestAReturnCanAskOnlyForWhatAGoodwillRefundLeft(t *testing.T) {
 	if _, err := ask(o, 500000); !errors.Is(err, store.ErrReturnExceedsRemainder) {
 		t.Fatalf("the whole order: %v", err)
 	}
-	if ret, err := ask(o, 0); err != nil || ret.RefundAmount != 400000 {
-		t.Fatalf("without an amount = %d, %v", ret.RefundAmount, err)
+	if ret, err := ask(o, 400000); err != nil || ret.RefundAmount != 400000 {
+		t.Fatalf("the rest = %d, %v", ret.RefundAmount, err)
 	}
 
 	rejected := r.ship(r.order(true, plain))
@@ -459,3 +463,110 @@ var (
 	bySeller = store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER}
 	byStaff  = store.By{Role: orderv1.UndoActor_UNDO_ACTOR_STAFF}
 )
+
+func TestARejectedReturnHoldsOnlyItsFreeUnits(t *testing.T) {
+	r := newUndoRig(t)
+	o := r.codCompleted(func(in *store.Order) {
+		in.TotalAmount, in.XuAmount, in.ShippingFee, in.DiscountAmount, in.PlatformDiscountAmount = 2*linePrice+30000, 0, 30000, 0, 0
+		in.Items = []store.OrderItem{
+			{ListingID: "first", Quantity: 1, UnitPrice: linePrice},
+			{ListingID: "second", Quantity: 1, UnitPrice: linePrice},
+		}
+	})
+	o, err := r.orders.GetOrder(t.Context(), o.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	unit := store.ClaimLine{ItemID: o.Items[0].ID, Quantity: 1}
+	create := func(key string) store.OrderReturn {
+		t.Helper()
+		ret, err := r.returns.CreateReturnCapped(t.Context(), goodsClaim(o, key, unit), time.Now())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ret
+	}
+	rejected := create("one")
+	if _, err := r.returns.TransitionReturn(t.Context(), rejected.ID, store.ReturnStatusPending, store.ReturnStatusRejected, bySeller); err != nil {
+		t.Fatal(err)
+	}
+	_, err = r.goodwill(o.ID, uid("k"), 2*linePrice, 30000)
+	wantLeft(t, err, linePrice, 30000)
+	r.mustGoodwill(o.ID, uid("k"), 0, 30000)
+
+	again := create("two")
+	if _, err := r.returns.TransitionReturn(t.Context(), again.ID, store.ReturnStatusPending, store.ReturnStatusApproved, bySeller); err != nil {
+		t.Fatal(err)
+	}
+	r.decide(again.ID)
+	_, err = r.goodwill(o.ID, uid("k"), 2*linePrice, 0)
+	wantLeft(t, err, linePrice, 0)
+	r.mustGoodwill(o.ID, uid("k"), linePrice, 0)
+}
+
+func TestTheSoldCountStaysUntilEveryUnitOfGoodsThatVouchersPaidIsBack(t *testing.T) {
+	s := newSalesRig(t)
+	r := &undoRig{t: t, pool: s.pool, orders: s.orders, returns: s.returns}
+	o := r.ship(r.order(true, vouchersPaidGoods, func(in *store.Order) {
+		in.Items = []store.OrderItem{{ListingID: "L", Quantity: 2, UnitPrice: 50000}}
+	}))
+	deliver(t, s.orders, o.ID)
+	o, err := s.orders.GetOrder(t.Context(), o.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	back := func(key string) {
+		t.Helper()
+		ret, err := s.returns.CreateReturnCapped(t.Context(), goodsClaim(o, key, store.ClaimLine{ItemID: o.Items[0].ID, Quantity: 1}), time.Now())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.returns.TransitionReturn(t.Context(), ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved, bySeller); err != nil {
+			t.Fatal(err)
+		}
+		r.decide(ret.ID)
+	}
+	reversed := func() int {
+		return countRows(t, s.pool, `SELECT count(*) FROM listing_sales_orders WHERE order_id = $1 AND state = 'reversed'`, o.ID)
+	}
+	back("one")
+	if reversed() != 0 {
+		t.Fatal("the sold count fell with a unit still with the buyer")
+	}
+	back("two")
+	if reversed() != 1 {
+		t.Fatal("the sold count stayed after every unit came back")
+	}
+}
+
+func TestARejectedReturnDoesNotHoldTheFee(t *testing.T) {
+	r := newUndoRig(t)
+	setup := func() (store.Order, store.OrderReturn) {
+		o := r.codCompleted(workedLines)
+		o = r.reread(o)
+		rejected := r.ask(goodsClaim(o, "all", unitsOf(o, 0, 3), unitsOf(o, 1, 1)))
+		r.move(rejected.ID, store.ReturnStatusRejected)
+		return o, rejected
+	}
+	giveFee := func(o store.Order) {
+		t.Helper()
+		if _, err := r.returns.RefundGoodwill(t.Context(), o.ID, byStaff,
+			store.Goodwill{RefundID: uid("g"), Shipping: 32000, Note: "fee"}, time.Now()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	again, _ := setup()
+	r.settle(r.ask(changedMind(goodsClaim(again, "mind", unitsOf(again, 0, 3), unitsOf(again, 1, 1)))).ID)
+	giveFee(again)
+
+	money, _ := setup()
+	r.settle(r.ask(moneyClaim(money, "money", 397000)).ID)
+	giveFee(money)
+
+	ruled, rejected := setup()
+	giveFee(ruled)
+	r.wantParts(r.rule(rejected.ID), 397000, 0)
+	if got := r.undone(ruled.ID); got != 429000 {
+		t.Fatalf("%d undone in all", got)
+	}
+}

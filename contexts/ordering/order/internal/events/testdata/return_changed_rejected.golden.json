@@ -21,6 +21,19 @@
     "deadlineAt": "2026-12-12T09:30:00Z",
     "rejectReason": "RETURN_REJECT_REASON_GOODS_USED",
     "actorIsSeller": true,
+    "lines": [
+      {
+        "orderItemId": "item-1",
+        "listingId": "listing-1",
+        "variantId": "variant-1",
+        "quantity": 1
+      },
+      {
+        "orderItemId": "item-2",
+        "listingId": "listing-2",
+        "quantity": 1
+      }
+    ],
     "previousStage": "UNDO_STAGE_RETURN_WAITING_SELLER"
   }
 }

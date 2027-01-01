@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/proto"
@@ -15,6 +16,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/events"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
@@ -159,4 +161,16 @@ func paidSettlement(orderID string) *paymentv1.PaymentSettled {
 func paymentRecord(t *testing.T, eventID string, settled *paymentv1.PaymentSettled) consume.Record {
 	t.Helper()
 	return consume.Record{Topic: "payment.events", Key: []byte(settled.GetOrderId()), Value: settledEnvelope(t, eventID, settled)}
+}
+
+func oneLine(price int64) []store.OrderItem {
+	return []store.OrderItem{{ListingID: "lst_line", Quantity: 1, UnitPrice: price}}
+}
+
+func claimAmount(ctx context.Context, returns store.ReturnRepository, ret store.OrderReturn, now time.Time) (store.OrderReturn, error) {
+	ret.Kind = orderv1.ReturnKind_RETURN_KIND_REFUND_ONLY
+	if ret.ReasonCode == orderv1.ReturnReason_RETURN_REASON_UNSPECIFIED {
+		ret.ReasonCode = orderv1.ReturnReason_RETURN_REASON_DAMAGED
+	}
+	return returns.CreateReturnCapped(ctx, ret, now)
 }

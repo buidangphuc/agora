@@ -91,7 +91,7 @@ export function UndoControls({
                 label={label}
               />
             );
-          default:
+          case UndoAction.RETRY_BOOKING:
             return (
               <RetryBookingControl
                 key={action}
@@ -99,6 +99,8 @@ export function UndoControls({
                 label={label}
               />
             );
+          default:
+            return null;
         }
       })}
     </div>

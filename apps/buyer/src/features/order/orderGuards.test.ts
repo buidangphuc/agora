@@ -40,6 +40,12 @@ const REQUIRED_TEST_IDS = [
   "return-reason",
   "return-amount",
   "return-submit",
+  "return-lines",
+  "return-kind-goods",
+  "return-kind-refund-only",
+  "return-kind-note",
+  "return-quote",
+  "return-reason-detail",
   "undo-badge",
   "undo-sentence",
 ];

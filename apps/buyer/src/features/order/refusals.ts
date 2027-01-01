@@ -51,7 +51,7 @@ const BUYER_REFUSALS: ReadonlyMap<string, string> = new Map([
   ],
   [
     "RETURN_STATUS_NOT_ALLOWED",
-    "Yêu cầu trả hàng đã đổi trạng thái, không thể thực hiện thao tác này.",
+    "Yêu cầu đã đổi trạng thái, không thể thực hiện thao tác này.",
   ],
   [
     "RETURN_WINDOW_CLOSED",
@@ -69,7 +69,19 @@ const BUYER_REFUSALS: ReadonlyMap<string, string> = new Map([
     "SHIP_FROM_UNKNOWN",
     "Một sản phẩm trong giỏ hiện chưa thể giao. Vui lòng bỏ sản phẩm đó rồi thử lại.",
   ],
-  ["NOTHING_TO_RETURN", "Đơn hàng không còn số tiền nào có thể hoàn."],
+  ["NOTHING_TO_RETURN", "Với lựa chọn này không còn số tiền nào có thể hoàn."],
+  [
+    "CLAIMED_WITHOUT_GOODS",
+    "Đơn này đã có yêu cầu hoàn tiền không trả hàng, nên bạn không thể gửi thêm yêu cầu trả hàng.",
+  ],
+  [
+    "RETURN_UNITS_TAKEN",
+    "Một số sản phẩm đã nằm trong yêu cầu khác hoặc đã được trả. Hãy kiểm tra lại số lượng.",
+  ],
+  [
+    "REQUEST_KEY_TAKEN",
+    "Yêu cầu này đã được gửi với nội dung khác. Hãy tải lại trang để xem.",
+  ],
   [
     "REFUND_AMOUNT_INVALID",
     "Số tiền hoàn không hợp lệ hoặc vượt quá số tiền còn có thể hoàn.",

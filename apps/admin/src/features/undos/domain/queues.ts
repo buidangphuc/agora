@@ -1,7 +1,4 @@
-import {
-  UndoKind,
-  UndoQueue,
-} from "@fe-platform/contract/platform/order/v1/order_pb";
+import { UndoQueue } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { labelOf } from "@fe-platform/contract/views/labels";
 
 import type { UndoQueueCountRow } from "@/lib/gateway/undos";
@@ -35,8 +32,6 @@ export function ageText(since: string, now: number): string {
 
 export const countText = (count: number) =>
   count >= 1000 ? "1000+" : String(count);
-
-export const kindText = (kind: UndoKind) => labelOf("undoKind", UndoKind[kind]);
 
 export const tabId = (queue: UndoQueue) => UndoQueue[queue];
 

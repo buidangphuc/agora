@@ -78,7 +78,7 @@ export function RejectReturnControl({
           isOpen
           onClose={close}
           title={label}
-          description="Yêu cầu trả hàng bị từ chối. Người mua được biết lý do."
+          description="Yêu cầu bị từ chối. Người mua được biết lý do."
           footer={
             <>
               <Button variant="outline" onClick={close} disabled={pending}>

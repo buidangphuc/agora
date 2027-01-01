@@ -356,3 +356,7 @@ func (*fakeOrderRepo) GetUndoState(context.Context, string) (store.UndoState, er
 func (*fakeOrderRepo) RetryUndo(context.Context, string, store.By, time.Time) (paymentv1.UndoBookingState, error) {
 	return 0, store.ErrUndoNotFound
 }
+
+func (f *fakeDomainClient) ReturnStock(context.Context, *listingv1.ReturnStockRequest, ...grpc.CallOption) (*listingv1.ReturnStockResponse, error) {
+	return &listingv1.ReturnStockResponse{}, nil
+}

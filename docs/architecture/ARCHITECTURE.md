@@ -67,7 +67,8 @@ order/listing/payment seam:
   retried/parked, never discarded.
 - **Inventory reservation model** (`docs/adr/0008`): `ReserveStock` is idempotent on a
   caller-supplied `reservation_id` (retries never double-decrement), and reservations
-  carry a TTL swept back to available stock if a checkout crashes.
+  carry a TTL swept back to available stock if a checkout crashes. Units of a committed
+  reservation can come back in parts (`ReturnStock`), once per key of the caller.
 - **Payment↔order event integration** (`docs/adr/0009`): settle is event-carried —
   `payment` emits `platform.payment.v1.PaymentSettled` and `UndoMoneyChanged` on `payment.events` via its
   transactional outbox; `order` consumes it idempotently to reach PAID (no

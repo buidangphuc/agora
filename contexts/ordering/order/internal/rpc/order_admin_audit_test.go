@@ -218,6 +218,9 @@ type orderRig struct {
 
 func sendable(o store.Order) store.Order {
 	o.ShopID, o.ShipFromProvince, o.ShippingAddress.Province = "shop_"+o.SellerID, 1, 2
+	if o.Items == nil {
+		o.Items = oneLine(max(o.TotalAmount, 1))
+	}
 	return o
 }
 

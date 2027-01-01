@@ -1,5 +1,6 @@
 import { setupUser } from "@/test/user";
 import {
+  ReturnKind,
   UndoAction,
   UndoChannel,
   UndoKind,
@@ -237,6 +238,85 @@ describe("UndoSection", () => {
     expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([
       "Đã nhận tiền",
     ]);
+  });
+
+  it("shows what comes back", () => {
+    const line = (id: string, variantName: string, goodsValue = 0) => ({
+      orderItemId: id,
+      title: "Áo thun",
+      variantName,
+      quantity: 1,
+      goodsValue,
+      restock: null,
+    });
+    render(
+      section([
+        makeUndo({
+          returnKind: ReturnKind.GOODS,
+          lines: [line("i1", "Đỏ"), line("i2", "Xanh")],
+        }),
+        makeUndo({
+          key: "u2",
+          undoId: "u2",
+          returnId: "r2",
+          stage: UndoStage.MONEY_PAID,
+          returnKind: ReturnKind.GOODS,
+          lines: [line("i3", "Vàng", 82396)],
+        }),
+        makeUndo({
+          key: "r3",
+          returnId: "r3",
+          returnKind: ReturnKind.REFUND_ONLY,
+        }),
+        makeUndo({
+          key: "u4",
+          returnId: "r4",
+          kind: UndoKind.GOODWILL,
+          stage: UndoStage.SELLER_OWES_CASH,
+          channel: UndoChannel.SELLER_CASH,
+        }),
+      ]),
+    );
+    const [open, decided, money, goodwill] = screen.getAllByTestId(
+      "undo-card",
+    ) as HTMLElement[];
+    expect(open).toHaveTextContent("Áo thun (Đỏ) × 1");
+    expect(open).toHaveTextContent("Áo thun (Xanh) × 1");
+    expect(decided).toHaveTextContent("Áo thun (Vàng) × 1: 82.396đ");
+    expect(money).toHaveTextContent("Hoàn tiền, không trả hàng");
+    expect(money).not.toHaveTextContent("Sản phẩm");
+    expect(goodwill).toHaveTextContent("Hoàn tiền thiện chí");
+  });
+
+  it("names the fee", () => {
+    render(
+      section([
+        makeUndo({
+          returnKind: ReturnKind.GOODS,
+          money: 429000,
+          asked: 429000,
+          shipping: 32000,
+        }),
+      ]),
+    );
+    expect(screen.getByTestId("undo-card")).toHaveTextContent(
+      "Trong đó có 32.000đ phí vận chuyển.",
+    );
+  });
+
+  it("says what a claim without goods excludes", () => {
+    render(
+      section([
+        makeUndo({
+          returnKind: ReturnKind.REFUND_ONLY,
+          money: 397000,
+          asked: 397000,
+        }),
+      ]),
+    );
+    expect(screen.getByTestId("undo-card")).toHaveTextContent(
+      "Không gồm phí vận chuyển. Bạn không thể gửi thêm yêu cầu trả hàng cho đơn này.",
+    );
   });
 
   it("words the unpaid cash for a goodwill refund too", async () => {

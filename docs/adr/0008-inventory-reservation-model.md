@@ -74,3 +74,10 @@ Supersedes the points below; the original decisions otherwise stand.
   invalid or non-positive values fall back to the default with a WARN, never
   failing boot (*An invalid reservation TTL falls back to the default*; *The e2e
   stack runs the sweeper on the configured short cadence*).
+
+## Addendum — 2027-01 (change `stock-comes-back-by-part`)
+
+- **Units come back in parts.** `ReturnStock` adds named units of `committed` reservations to the stock, for all of them or none. The status and the quantity of a reservation do not change, and the returned units are rows of `reservation_returns` (*Stock return: Units come back once*).
+- **Idempotent on the key of the caller.** A repeat with the same units changes nothing; the same key with other units is refused. Over all keys a reservation never gives back more than it took (*Stock return: A key stands for its units*).
+- **Release restores the rest.** A release of a reservation gives back its quantity less the units that came back before (*Stock return: A release after a part came back restores the rest*). This replaces "restores the stored quantity" above.
+- A deleted listing or variant takes no stock; the return is recorded and succeeds.
