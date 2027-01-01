@@ -274,7 +274,7 @@ The service never migrates at startup.
 | `cod_sales` | every completed cash-on-delivery order with its cash, xu and voucher part | settlement consumer, `ListPayouts` |
 | `payout_requests` | bank details, status, `idempotency_key`, `resolution_reason`, `resolved_by`, `resolved_at`. Unique `(seller_id, idempotency_key)`; index `(status, created_at, id)` | `RequestPayout`, `ResolvePayout`, `ListPayouts`, `ListPayoutHistory` |
 | `released_orders` | orders that can no longer be returned: order id, seller id, time | settlement consumer, hold-back |
-| `seller_debts` | one row per time a wallet was below 0: cause, peak, opened and closed; at most one open per seller | every transaction that writes an entry of a seller |
+| `seller_debts` | one row per time a wallet was below 0: cause, peak, opened and closed; at most one open per seller | filled by `0012`; `AfterEntries` writes it once the payout states and the wallet corrections call it, no code does yet |
 | `erased_accounts` | ids of erased accounts, which are told nothing | events of the seller's money |
 | `wallet_adjustments`, `wallet_adjustment_items`, `reconciliation_amounts` | corrections of a wallet, the items they settle and the amounts of an item | created by `0012`, not used yet |
 | `payment_account_status` | account status and the time of its change, per user | account-status consumer, `RequestPayout`, `ResolvePayout`, `ListPayouts` |
