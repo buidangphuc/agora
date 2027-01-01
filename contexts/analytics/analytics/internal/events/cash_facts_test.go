@@ -222,3 +222,14 @@ func TestACashCompletionThatCannotBeReadIsCounted(t *testing.T) {
 		})
 	}
 }
+
+func TestACashCompletionWithoutAPlacementIsStored(t *testing.T) {
+	rows := cCompletion(t, cCompleted(cPair(), 500000, 0, false))
+	require.Len(t, rows, 1)
+	assert.True(t, rows[0].OrderedAt.IsZero(), "ordered_at = %v", rows[0].OrderedAt)
+
+	var ordered time.Time
+	require.NoError(t, cWarehouse(t, rows...).DB().QueryRowContext(context.Background(),
+		`SELECT ordered_at FROM order_facts_net`).Scan(&ordered))
+	assert.True(t, cDoneAt.Equal(ordered), "ordered_at of the view = %v", ordered)
+}

@@ -206,3 +206,54 @@ func TestACashSaleOfAnErasedBuyerKeepsThePseudonym(t *testing.T) {
 	}
 	erRequireNoTrace(t, w, "buyer-1")
 }
+
+func TestTheOrderTimeOfACashSaleIsItsPlacement(t *testing.T) {
+	w := erOpen(t, erSecret)
+	at := func(d int) time.Time { return time.Date(2026, 12, d, 3, 0, 0, 0, time.UTC) }
+	cash := netCompletion("o-cash")
+	cash.PlacedAt, cash.CompletedAt = timestamppb.New(at(15)), timestamppb.New(at(20))
+	payload, err := proto.Marshal(&orderv1.OrderPaidEvent{
+		OrderId: "o-online", BuyerId: "buyer-1", Currency: "VND", Items: cash.GetItems(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	paid, err := proto.Marshal(&eventsv1.EventEnvelope{
+		EventId: "evt-p", Type: "platform.order.v1.OrderPaidEvent", OccurredAt: timestamppb.New(at(18)), Payload: payload,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	netConsume(t, w, netRecord(t, "evt-d", netCompletedType, cash), consume.Record{Topic: "order.events", Key: []byte("order"), Value: paid})
+
+	want := map[string][2]time.Time{"o-cash": {at(20), at(15)}, "o-online": {at(18), at(18)}}
+	rows, err := w.DB().Query(`SELECT order_id, occurred_at, ordered_at FROM order_facts_net`)
+	if err != nil {
+		t.Fatalf("order_facts_net: %v", err)
+	}
+	defer rows.Close()
+	seen := 0
+	for rows.Next() {
+		var order string
+		var occurred, ordered time.Time
+		if err := rows.Scan(&order, &occurred, &ordered); err != nil {
+			t.Fatal(err)
+		}
+		seen++
+		if !occurred.Equal(want[order][0]) || !ordered.Equal(want[order][1]) {
+			t.Errorf("%s: occurred_at %v and ordered_at %v, want %v", order, occurred, ordered, want[order])
+		}
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	if seen != 4 {
+		t.Errorf("net rows = %d, want 4", seen)
+	}
+	if n := erScalar(t, w, `SELECT count(*) FROM order_facts WHERE ordered_at IS NOT NULL`); n != 2 {
+		t.Errorf("rows with ordered_at = %d, want the 2 of the cash sale", n)
+	}
+	if n := erScalar(t, w, `SELECT count(*) FROM order_facts WHERE ordered_at IS NOT NULL AND order_id = 'o-cash' AND status = 'PAID'`); n != 2 {
+		t.Errorf("cash sale rows with ordered_at = %d, want 2", n)
+	}
+}
