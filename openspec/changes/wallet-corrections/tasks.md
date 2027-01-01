@@ -33,8 +33,8 @@ Needs `seller-money-contract`. Runs beside the other lanes. Order of the merges:
 
 - [ ] 5.1 The runbook, with the query of the seller beside each rule, and the alerts page as in the design; README of `payment`: rows of the four calls and of `GetWalletBalance`, the event row of `SellerBalanceChanged`, the rules, the tables `wallet_adjustments`, `wallet_adjustment_items`, `seller_debts`, `reconciliation_amounts`
 - [ ] 5.2 One entry per scenario in `FEATURES.yaml` of `payment`, in an own block, and there the entry "Finance rights: Nobody corrects the own wallet" with `TestNobodyCorrectsTheOwnWallet`. The present entries "Finance rights: Each permission opens its own calls", "A view does not decide", "Every decision is audited" and "The service path" get the tests of `rpc/adjustment_test.go` and `rpc/debts_test.go` that `finance-staff-access` names
-- [ ] 5.3 `make check UNIT=payment` green with no skipped test
-- [ ] 5.4 `INCLUDE_UNTRACKED=1 PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
+- [x] 5.3 `make check UNIT=payment` green with no skipped test
+- [x] 5.4 `INCLUDE_UNTRACKED=1 PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
 
 ## 6. e2e, written by `seller-money-e2e-and-removals`
 
