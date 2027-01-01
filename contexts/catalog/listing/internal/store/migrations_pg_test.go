@@ -34,8 +34,8 @@ func TestMigrationsBuildV1Outbox(t *testing.T) {
 	ctx := t.Context()
 	pool := openPool(ctx, t, testkit.MigratedDB(t).Owner)
 
-	if v := readVersion(t, pool); v.version != 5 || v.dirty {
-		t.Errorf("schema_migrations = %+v, want version 5 and clean", v)
+	if v := readVersion(t, pool); v.version != 6 || v.dirty {
+		t.Errorf("schema_migrations = %+v, want version 6 and clean", v)
 	}
 
 	type column struct {
@@ -131,11 +131,12 @@ func TestDownMigrationsRemoveTheSchema(t *testing.T) {
 	for _, e := range entries {
 		names = append(names, e.Name())
 	}
-	if want := []string{"0001_init.down.sql", "0001_init.up.sql", "0002_shops.down.sql", "0002_shops.up.sql", "0003_shop_id_required.down.sql", "0003_shop_id_required.up.sql", "0004_drop_storefronts.down.sql", "0004_drop_storefronts.up.sql", "0005_drop_featured_set.down.sql", "0005_drop_featured_set.up.sql"}; !slices.Equal(names, want) {
+	if want := []string{"0001_init.down.sql", "0001_init.up.sql", "0002_shops.down.sql", "0002_shops.up.sql", "0003_shop_id_required.down.sql", "0003_shop_id_required.up.sql", "0004_drop_storefronts.down.sql", "0004_drop_storefronts.up.sql", "0005_drop_featured_set.down.sql", "0005_drop_featured_set.up.sql", "0006_reservation_returns.down.sql", "0006_reservation_returns.up.sql"}; !slices.Equal(names, want) {
 		t.Fatalf("migrations = %v, want %v", names, want)
 	}
 
 	pool := openPool(t.Context(), t, testkit.MigratedDB(t).Owner)
+	runMigrationFile(t, pool, "0006_reservation_returns.down.sql")
 	runMigrationFile(t, pool, "0005_drop_featured_set.down.sql")
 	runMigrationFile(t, pool, "0004_drop_storefronts.down.sql")
 	runMigrationFile(t, pool, "0003_shop_id_required.down.sql")
@@ -207,5 +208,27 @@ func TestTheShopMigrationMarksHeldSellers(t *testing.T) {
 		if _, err := pool.Exec(t.Context(), q); err != nil {
 			t.Errorf("%s: %v", q, err)
 		}
+	}
+}
+
+func TestMigrationsBuildReservationReturns(t *testing.T) {
+	ctx := t.Context()
+	pool := openPool(ctx, t, testkit.MigratedDB(t).Owner)
+	var indexes []string
+	rows, err := pool.Query(ctx, `SELECT indexname::text FROM pg_indexes WHERE schemaname = current_schema() AND tablename = 'reservation_returns' ORDER BY 1`)
+	if err != nil {
+		t.Fatalf("indexes: %v", err)
+	}
+	for rows.Next() {
+		var n string
+		if err := rows.Scan(&n); err != nil {
+			t.Fatalf("scan index: %v", err)
+		}
+		indexes = append(indexes, n)
+	}
+	rows.Close()
+	want := []string{"reservation_returns_key_idx", "reservation_returns_pkey"}
+	if !slices.Equal(indexes, want) {
+		t.Fatalf("indexes = %v, want %v", indexes, want)
 	}
 }

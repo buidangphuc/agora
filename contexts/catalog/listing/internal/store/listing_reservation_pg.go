@@ -263,6 +263,16 @@ func (r *PostgresListingRepository) ReleaseReservation(ctx context.Context, rese
 		}
 		return ReleaseUnknown, nil
 	}
+	returned, err := returnedUnits(ctx, tx, []string{reservationID})
+	if err != nil {
+		return ReleaseNoOp, err
+	}
+	if quantity -= returned[reservationID]; quantity == 0 {
+		if err := tx.Commit(ctx); err != nil {
+			return ReleaseNoOp, fmt.Errorf("commit release tx: %w", err)
+		}
+		return ReleaseApplied, nil
+	}
 	if err := lockListings(ctx, tx, listingID); err != nil {
 		return ReleaseNoOp, err
 	}
@@ -324,10 +334,15 @@ type ReservationState struct {
 	ID       string
 	Status   string
 	Quantity int32
+	Returned int32
 }
 
 func (r *PostgresListingRepository) ReservationStates(ctx context.Context, ids []string) ([]ReservationState, error) {
-	rows, err := r.pool.Query(ctx, `SELECT reservation_id, status, quantity FROM reservations WHERE reservation_id = ANY($1) ORDER BY reservation_id`, ids)
+	rows, err := r.pool.Query(ctx, `SELECT r.reservation_id, r.status, r.quantity, COALESCE(x.returned, 0)
+		FROM reservations r LEFT JOIN (
+			SELECT reservation_id, sum(quantity)::int AS returned FROM reservation_returns
+			WHERE reservation_id = ANY($1) GROUP BY reservation_id) x USING (reservation_id)
+		WHERE r.reservation_id = ANY($1) ORDER BY r.reservation_id`, ids)
 	if err != nil {
 		return nil, fmt.Errorf("read reservations: %w", err)
 	}

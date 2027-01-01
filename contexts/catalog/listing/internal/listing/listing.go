@@ -390,6 +390,14 @@ func (s *ListingService) SweepExpiredReservations(ctx context.Context, now time.
 	return s.repo.SweepExpiredReservations(ctx, now)
 }
 
+func (s *ListingService) ReturnStock(ctx context.Context, key string, items []store.ReturnedUnits) error {
+	err := s.repo.ReturnStock(ctx, key, items)
+	if errors.Is(err, store.ErrReturnKeyTaken) || errors.Is(err, store.ErrReturnAboveReservation) || errors.Is(err, store.ErrReservationNotCommitted) {
+		slog.WarnContext(ctx, "return of units refused", "return_key", key, "err", err)
+	}
+	return err
+}
+
 // CommitReservation makes an active reservation permanent so the TTL sweeper
 // never restores it. Idempotent on reservationID. Errors are the repository
 // sentinels ErrReservationReleased / ErrReservationNotFound; the handler maps
