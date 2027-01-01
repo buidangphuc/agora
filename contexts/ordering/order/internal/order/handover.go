@@ -50,7 +50,8 @@ func (s *OrderService) shipOrder(ctx context.Context, orderID string, from []sto
 	shipment := store.Shipment{OrderID: orderID, Status: store.ShipmentStatusPending}
 	unpaidOnline := current.Status == store.OrderStatusPending &&
 		current.PaymentMethod != store.CodPaymentMethod && current.PaymentMethod != 0
-	if slices.Contains(from, current.Status) && !unpaidOnline {
+	from = slices.DeleteFunc(slices.Clone(from), func(st store.OrderStatus) bool { return st != current.Status })
+	if len(from) > 0 && !unpaidOnline {
 		shipment.ShopID, shipment.ShipFromProvince, err = s.shipOrigin(ctx, current)
 		if errors.Is(err, ErrShipFromUnknown) {
 			s.shipFromUnknown.Add(ctx, 1)

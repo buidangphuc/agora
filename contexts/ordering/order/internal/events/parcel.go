@@ -26,6 +26,7 @@ const (
 	parcelMovedType    = "platform.logistics.v1.ParcelMoved"
 	parcelConsumerName = "order.logistics"
 	parcelRounds       = 3
+	parcelAttemptTime  = 30 * time.Second
 )
 
 type ParcelOrders interface {
@@ -92,7 +93,9 @@ func (h *ParcelHandler) Handle(ctx context.Context, rec consume.Record) error {
 		}
 	}()
 	var ev parcelEvent
-	err := h.hear(ctx, rec, &ev)
+	attempt, cancel := context.WithTimeout(ctx, parcelAttemptTime)
+	defer cancel()
+	err := h.hear(attempt, rec, &ev)
 	if err == nil {
 		h.waiting.Store(0)
 		return nil
