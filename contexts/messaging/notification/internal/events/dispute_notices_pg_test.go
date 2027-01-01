@@ -69,24 +69,51 @@ func TestADisputeIsToldOnceFromOpeningToEnd(t *testing.T) {
 		events        []proto.Message
 		buyer, seller codes
 	}{
-		"rejected, refund by ruling": {append([]proto.Message{rejectedClaim(), disputedClaim()}, ruledClaim(stageBooking)...),
-			codes{codeRejected, codeRuledBuyer}, codes{codeDisputeOpened, codeRuledSeller}},
-		"rejected, cash by ruling": {append([]proto.Message{rejectedClaim(), disputedClaim()}, ruledClaim(stageOwesRuled)...),
-			codes{codeRejected, codeOwesRuledBuyer}, codes{codeDisputeOpened, codeOwesRuledSeller}},
-		"rejected, lost": {[]proto.Message{rejectedClaim(), disputedClaim(), lostClaim()},
-			codes{codeRejected, codeNotUpheldBuyer}, codes{codeDisputeOpened, codeNotUpheldSeller}},
-		"reported, paid by ruling": {[]proto.Message{reportedCash(), disputedCash(stageSaysPaid), endOfCash(stageOwesRuled, orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED, 70000)},
-			codes{codeSaysPaid, codeOwesRuledBuyer}, codes{codeDisputeOpened, codeOwesRuledSeller}},
-		"reported, lost": {[]proto.Message{reportedCash(), disputedCash(stageSaysPaid), endOfCash(stageUndoDone, orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE, 70000)},
-			codes{codeSaysPaid, codeNotUpheldBuyer}, codes{codeDisputeOpened, codeNotUpheldSeller}},
-		"owed, lost": {[]proto.Message{owedCash(), disputedCash(stageOwes), endOfCash(stageCashClosed, cashClosed, 70000)},
-			codes{codeOwesBuyer, codeNotUpheldBuyer}, codes{codeDisputeOpened, codeNotUpheldSeller}},
-		"owed, rejected by staff": {[]proto.Message{owedCash(), disputedCash(stageOwes), endOfCash(stageOwes, cashOwed, 70000)},
-			codes{codeOwesBuyer, codeNotUpheldBuyer}, codes{codeDisputeOpened, codeNotUpheldSeller}},
-		"owed, reported during the dispute": {[]proto.Message{owedCash(), disputedCash(stageOwes), endOfCash(stageSaysPaid, cashSaid, 70000)},
-			codes{codeOwesBuyer, codeNotUpheldBuyer}, codes{codeDisputeOpened, codeNotUpheldSeller}},
-		"owed, buyer confirms": {[]proto.Message{owedCash(), disputedCash(stageOwes), confirmedCash()},
-			codes{codeOwesBuyer}, codes{codeDisputeOpened, codeEndedByBuyer}},
+		"rejected, refund by ruling": {
+			append([]proto.Message{rejectedClaim(), disputedClaim()}, ruledClaim(stageBooking)...),
+			codes{codeRejected, codeRuledBuyer},
+			codes{codeDisputeOpened, codeRuledSeller},
+		},
+		"rejected, cash by ruling": {
+			append([]proto.Message{rejectedClaim(), disputedClaim()}, ruledClaim(stageOwesRuled)...),
+			codes{codeRejected, codeOwesRuledBuyer},
+			codes{codeDisputeOpened, codeOwesRuledSeller},
+		},
+		"rejected, lost": {
+			[]proto.Message{rejectedClaim(), disputedClaim(), lostClaim()},
+			codes{codeRejected, codeNotUpheldBuyer},
+			codes{codeDisputeOpened, codeNotUpheldSeller},
+		},
+		"reported, paid by ruling": {
+			[]proto.Message{reportedCash(), disputedCash(stageSaysPaid), endOfCash(stageOwesRuled, orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED, 70000)},
+			codes{codeSaysPaid, codeOwesRuledBuyer},
+			codes{codeDisputeOpened, codeOwesRuledSeller},
+		},
+		"reported, lost": {
+			[]proto.Message{reportedCash(), disputedCash(stageSaysPaid), endOfCash(stageUndoDone, orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE, 70000)},
+			codes{codeSaysPaid, codeNotUpheldBuyer},
+			codes{codeDisputeOpened, codeNotUpheldSeller},
+		},
+		"owed, lost": {
+			[]proto.Message{owedCash(), disputedCash(stageOwes), endOfCash(stageCashClosed, cashClosed, 70000)},
+			codes{codeOwesBuyer, codeNotUpheldBuyer},
+			codes{codeDisputeOpened, codeNotUpheldSeller},
+		},
+		"owed, rejected by staff": {
+			[]proto.Message{owedCash(), disputedCash(stageOwes), endOfCash(stageOwes, cashOwed, 70000)},
+			codes{codeOwesBuyer, codeNotUpheldBuyer},
+			codes{codeDisputeOpened, codeNotUpheldSeller},
+		},
+		"owed, reported during the dispute": {
+			[]proto.Message{owedCash(), disputedCash(stageOwes), endOfCash(stageSaysPaid, cashSaid, 70000)},
+			codes{codeOwesBuyer, codeNotUpheldBuyer},
+			codes{codeDisputeOpened, codeNotUpheldSeller},
+		},
+		"owed, buyer confirms": {
+			[]proto.Message{owedCash(), disputedCash(stageOwes), confirmedCash()},
+			codes{codeOwesBuyer},
+			codes{codeDisputeOpened, codeEndedByBuyer},
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			pool := newDB(t)

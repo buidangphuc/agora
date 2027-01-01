@@ -3462,3 +3462,139 @@ features:
       unit:
         - "contexts/messaging/notification/internal/events/undo_notices_test.go::TestEveryUndoEventGivesTheNoticesOfTheTable"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.dispute-notices.every-event-gives-the-notices-of-the-table
+    title: "Dispute notices: Every event gives the notices of the table"
+    persona: buyer
+    priority: P1
+    summary: "Dispute notices: Every event gives the notices of the table (change notices-of-disputes)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When the table test builds ReturnChanged, UndoDecided and UndoProgressed in every stage, with every previous stage and actor, with and without held money, and with each party as the one who acted or who is erased"
+      - "Then reader, code from 130 to 137, parameters, type MONEY and link are those of the table of dispute-contract, and an event that the table does not name gives the notices of undo-feedback-contract"
+    tags: [notification]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/dispute_notices_test.go::TestEveryDisputeEventGivesTheNoticesOfTheTable"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: notification.dispute-notices.a-ruling-is-not-told-as-an-accepted-refund
+    title: "Dispute notices: A ruling is not told as an accepted refund"
+    persona: buyer
+    priority: P1
+    summary: "Dispute notices: A ruling is not told as an accepted refund (change notices-of-disputes)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When a ruling gives back 100000 dong and 5000 xu of an order paid online, and a ruling decides a cash return of 70000 dong and 5000 xu"
+      - "Then the first buyer has code 131 with 100000 and 5000 xu and its seller 132 with 105000, the second buyer 133 with 70000 and 5000 xu and its seller 134 with 70000, and nobody has 106, 107, 108 or 109"
+    tags: [notification]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/dispute_notices_test.go::TestARulingReplacesTheNoticeOfARefund"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: notification.dispute-notices.a-lost-dispute-repeats-no-earlier-notice
+    title: "Dispute notices: A lost dispute repeats no earlier notice"
+    persona: buyer
+    priority: P1
+    summary: "Dispute notices: A lost dispute repeats no earlier notice (change notices-of-disputes)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When a dispute about a rejection, one about reported cash and one about owed cash of 50000 are ruled for the seller, and staff reject a fourth about owed cash of 70000 and a fifth whose cash of 90000 was reported during the dispute"
+      - "Then each buyer has code 135 and each seller 136, the first two without amount and state, the third with 50000 and CASH_CLOSED, the fourth with 70000 and SELLER_OWES, the fifth with 90000 and SELLER_SAYS_PAID, only the fifth buyer has a deadline, which is that of the event, and nobody has 105, 108, 110, 114 or 115 from these events"
+    tags: [notification]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/dispute_notices_test.go::TestTheEndOfADisputeRepeatsNoEarlierNotice"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: notification.dispute-notices.held-money-is-named-only-when-order-says-so
+    title: "Dispute notices: Held money is named only when order says so"
+    persona: buyer
+    priority: P1
+    summary: "Dispute notices: Held money is named only when order says so (change notices-of-disputes)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When a rejected return is disputed for an order paid online whose event says that its money is held, for one paid online that was released before, and for one in cash, and the cash of a fourth order is disputed"
+      - "Then each seller has code 130 with the disputed amount, only the first has the parameter order_money_held, and it is true"
+    tags: [notification]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/dispute_notices_test.go::TestHeldMoneyIsNamedOnlyWhenOrderSaysSo"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: notification.dispute-notices.a-dispute-is-told-once-from-its-opening-to-its-end
+    title: "Dispute notices: A dispute is told once from its opening to its end"
+    persona: buyer
+    priority: P1
+    summary: "Dispute notices: A dispute is told once from its opening to its end (change notices-of-disputes)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When each of the nine courses of the design of change notices-of-disputes arrives, from a rejection or a cash to the end of its dispute, with each event delivered twice"
+      - "Then buyer and seller have exactly the codes of the course in its order, and the buyer who confirms the cash during a dispute has none about it while the seller has 130 and 137"
+    tags: [notification]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/dispute_notices_pg_test.go::TestADisputeIsToldOnceFromOpeningToEnd"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: notification.dispute-notices.both-parties-hear-of-a-ruling-or-none
+    title: "Dispute notices: Both parties hear of a ruling or none"
+    persona: buyer
+    priority: P1
+    summary: "Dispute notices: Both parties hear of a ruling or none (change notices-of-disputes)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When storing the notice of the seller about a ruling on cash fails, and the event is delivered again"
+      - "Then the first delivery stored neither notice nor mark, and in the end the buyer has one notice with code 133 and the seller one with 134"
+    tags: [notification]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/dispute_notices_pg_test.go::TestBothReadersOfARulingOrNone"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: notification.dispute-notices.a-ruling-tells-no-erased-person
+    title: "Dispute notices: A ruling tells no erased person"
+    persona: buyer
+    priority: P1
+    summary: "Dispute notices: A ruling tells no erased person (change notices-of-disputes)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When a ruling on cash arrives for a seller who was erased a moment ago, and one for a seller whose account the event marks as erased and whose hash is purged"
+      - "Then no notice is stored for either seller, each buyer has code 133, both events are acknowledged, and no log line holds an id of a person"
+    tags: [notification]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/dispute_notices_pg_test.go::TestARulingTellsNoErasedPerson"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: notification.dispute-notices.the-events-of-order-reach-their-readers
+    title: "Dispute notices: The events of order reach their readers"
+    persona: buyer
+    priority: P1
+    summary: "Dispute notices: The events of order reach their readers (change notices-of-disputes)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When the handler reads the golden files of order for a rejection, for the opening and the end of a dispute about a claim and about cash, for a dispute rejected after a late report of the cash, and for a ruling on cash and on a claim"
+      - "Then the buyer and the seller have the codes of the table, and a golden file that the test does not name fails it"
+    tags: [notification]
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/messaging/notification/internal/events/order_golden_test.go::TestTheGoldenDisputesOfOrderReachTheirReaders"
+    notes: "VERIFIED BY the test above; no e2e scenario."
