@@ -32,7 +32,10 @@ describe("/seller/wallet money", () => {
       scopes: ["listing.write"],
     } as never);
     vi.mocked(hasScope).mockReturnValue(true);
-    vi.mocked(listLedgerEntries).mockResolvedValue([]);
+    vi.mocked(listLedgerEntries).mockResolvedValue({
+      entries: [],
+      nextCursor: "",
+    });
   });
 
   it("shows what can be paid out and what is held", async () => {
@@ -40,6 +43,7 @@ describe("/seller/wallet money", () => {
       balance: 800000,
       withdrawable: 300000,
       held: 500000,
+      debt: null,
     });
     render(await SellerWalletPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByText("Có thể rút").parentElement).toHaveTextContent(
@@ -61,6 +65,7 @@ describe("/seller/wallet money", () => {
       balance: -199000,
       withdrawable: 0,
       held: 0,
+      debt: null,
     });
     render(await SellerWalletPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByText("Đang nợ").parentElement).toHaveTextContent(

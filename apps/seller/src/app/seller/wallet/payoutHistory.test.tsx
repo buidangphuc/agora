@@ -1,4 +1,6 @@
 import {
+  PayoutFailure,
+  PayoutRejectReason,
   WalletEntryStatus,
   WalletTransactionType,
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
@@ -34,8 +36,11 @@ const payout = (over = {}) => ({
   amount: 100000,
   bankCode: "VCB",
   status: "PENDING" as const,
-  reason: "",
+  failure: PayoutFailure.UNSPECIFIED,
+  rejectReason: PayoutRejectReason.UNSPECIFIED,
   createdAt: "1/12/2026",
+  paidAt: "",
+  transferCode: "",
   ...over,
 });
 
@@ -54,17 +59,22 @@ beforeEach(() => {
     balance: 500000,
     withdrawable: 500000,
     held: 0,
+    debt: null,
   });
-  vi.mocked(listLedgerEntries).mockResolvedValue([
-    {
-      id: "e1",
-      sellerId: "seller-1",
-      type: WalletTransactionType.ORDER_SETTLEMENT,
-      amount: 310000,
-      status: WalletEntryStatus.COMPLETED,
-      createdAt: "1/11/2026",
-    },
-  ]);
+  vi.mocked(listLedgerEntries).mockResolvedValue({
+    entries: [
+      {
+        id: "e1",
+        sellerId: "seller-1",
+        type: WalletTransactionType.ORDER_SETTLEMENT,
+        amount: 310000,
+        status: WalletEntryStatus.COMPLETED,
+        createdAt: "1/11/2026",
+        orderId: "",
+      },
+    ],
+    nextCursor: "",
+  });
   vi.mocked(listPayoutHistory).mockResolvedValue([]);
 });
 
@@ -77,7 +87,7 @@ describe("Payout history", () => {
         amount: 150000,
         bankCode: "XYZ",
         status: "REJECTED",
-        reason: "Sai số tài khoản",
+        rejectReason: PayoutRejectReason.WRONG_ACCOUNT,
       }),
       payout({ id: "p1", amount: 120000, status: "COMPLETED" }),
     ]);
@@ -91,11 +101,70 @@ describe("Payout history", () => {
     expect(within(pending).getByText("Vietcombank")).toBeInTheDocument();
     expect(within(pending).getByText("1/12/2026")).toBeInTheDocument();
     expect(within(rejected).getByText("Bị từ chối")).toBeInTheDocument();
-    expect(within(rejected).getByText("Sai số tài khoản")).toBeInTheDocument();
+    expect(
+      within(rejected).getByText(
+        "Lý do: thông tin tài khoản nhận tiền chưa đúng.",
+      ),
+    ).toBeInTheDocument();
     expect(
       within(rejected).getByText("Ngân hàng không xác định (XYZ)"),
     ).toBeInTheDocument();
     expect(within(completed).getByText("Đã chuyển tiền")).toBeInTheDocument();
+  });
+
+  const paid = {
+    paidAt: "6/1/2027",
+    transferCode: "AGR0TEST0TEST01",
+  };
+  const rows = () => within(history()).getAllByRole("row").slice(1);
+
+  it("names the day and the code of a transfer only after it was made", async () => {
+    vi.mocked(listPayoutHistory).mockResolvedValue([
+      payout({ id: "p3" }),
+      payout({
+        id: "p2",
+        status: "PROCESSING",
+        transferCode: "AGR0TEST0TEST02",
+      }),
+      payout({ id: "p1", status: "COMPLETED", ...paid }),
+    ]);
+    await open();
+    const [pending, processing, completed] = rows();
+    expect(completed).toHaveTextContent("6/1/2027");
+    expect(completed).toHaveTextContent("Mã chuyển khoản: AGR0TEST0TEST01");
+    expect(processing).toHaveTextContent("Đang xử lý");
+    for (const row of [pending, processing]) {
+      expect(within(row).getByText("–")).toBeInTheDocument();
+      expect(row).not.toHaveTextContent("Mã chuyển khoản");
+    }
+    expect(document.body.textContent).not.toContain("AGR0TEST0TEST02");
+  });
+
+  it("says why a payout failed", async () => {
+    vi.mocked(listPayoutHistory).mockResolvedValue([
+      payout({
+        id: "p2",
+        status: "FAILED",
+        failure: PayoutFailure.NAME_MISMATCH,
+      }),
+      payout({
+        id: "p1",
+        status: "FAILED",
+        failure: PayoutFailure.RETURNED_BY_BANK,
+        ...paid,
+      }),
+    ]);
+    await open();
+    const [refused, returned] = rows();
+    expect(refused).toHaveTextContent("Không thành công");
+    expect(refused).toHaveTextContent("Lý do: tên chủ tài khoản không khớp.");
+    expect(refused).not.toHaveTextContent("Mã chuyển khoản");
+    expect(returned).toHaveTextContent("Không thành công");
+    expect(returned).toHaveTextContent(
+      "Lý do: ngân hàng trả lại tiền sau khi chuyển.",
+    );
+    expect(returned).toHaveTextContent("6/1/2027");
+    expect(returned).toHaveTextContent("Mã chuyển khoản: AGR0TEST0TEST01");
   });
 
   it("a failed payout history leaves the balance and the ledger visible", async () => {
@@ -130,9 +199,21 @@ describe("Payout history", () => {
 });
 
 describe("wallet accessibility", () => {
-  it("the balance, the ledger and a rejected payout have no axe violations", async () => {
+  it("the balance, the ledger and the payouts have no axe violations", async () => {
     vi.mocked(listPayoutHistory).mockResolvedValue([
-      payout({ status: "REJECTED", reason: "Sai số tài khoản" }),
+      payout({
+        id: "p1",
+        status: "REJECTED",
+        rejectReason: PayoutRejectReason.WRONG_ACCOUNT,
+      }),
+      payout({ id: "p2", status: "COMPLETED", ...paid }),
+      payout({ id: "p3", status: "PROCESSING" }),
+      payout({
+        id: "p4",
+        status: "FAILED",
+        failure: PayoutFailure.RETURNED_BY_BANK,
+        ...paid,
+      }),
     ]);
     await open();
     expect(history()).toBeInTheDocument();
