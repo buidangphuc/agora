@@ -194,3 +194,34 @@ func TestADisputeReadsTheSameForEverybody(t *testing.T) {
 		t.Errorf("cash = %v", u)
 	}
 }
+
+func TestTheSellerReportsDuringTheDispute(t *testing.T) {
+	e := newUndoViewRig(t)
+	held := func() (string, string) {
+		t.Helper()
+		o := e.delivered(t, false)
+		id := e.decided(t, o.ID, 82396)
+		e.exec(t, `UPDATE order_undos SET dispute_from = now() - interval '1 hour' WHERE return_id = $1`, id)
+		e.hold(t, o.ID, id, "d-"+id)
+		e.exec(t, `UPDATE order_dispute_holds SET confirmed_at = now() WHERE return_id = $1`, id)
+		return o.ID, id
+	}
+	orderID, reported := held()
+	_, other := held()
+	events := `SELECT count(*) FROM order_outbox_events WHERE event_type = 'platform.order.v1.UndoProgressed'`
+	told := e.count(t, events)
+	if _, err := e.h.ReportCashPaid(rmaSeller(), &orderv1.ReportCashPaidRequest{ReturnId: reported}); err != nil {
+		t.Fatal(err)
+	}
+	u := e.list(rmaSeller(), t, orderID).GetUndos()[0]
+	if n := e.count(t, `SELECT count(*) FROM order_undos WHERE return_id = $1 AND money_state = 'seller_says_paid'`, reported); n != 1 ||
+		u.GetStage() != orderv1.UndoStage_UNDO_STAGE_IN_DISPUTE || !u.GetCashReported() {
+		t.Errorf("row = %v", u)
+	}
+	if n := e.count(t, events); n != told {
+		t.Errorf("%d UndoProgressed, want %d", n, told)
+	}
+	_, err := e.h.CloseCashClaim(scopedUser("adm-2", staffperm.RefundView, staffperm.RefundDecide),
+		&orderv1.CloseCashClaimRequest{ReturnId: other, Note: "n"})
+	wantReason(t, err, codes.FailedPrecondition, "RETURN_STATUS_NOT_ALLOWED")
+}
