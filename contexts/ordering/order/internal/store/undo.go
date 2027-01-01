@@ -203,7 +203,6 @@ func (w undoWriter) decideUndo(ctx context.Context, tx pgx.Tx, o Order, ask Undo
 	return w.writeUndo(ctx, tx, d)
 }
 
-// writeUndo writes a planned undo under the row lock of its order.
 func (w undoWriter) writeUndo(ctx context.Context, tx pgx.Tx, d DecidedUndo) (DecidedUndo, error) {
 	o, u := d.Order, &d.Undo
 	if _, err := tx.Exec(ctx, `UPDATE orders SET undone_goods = undone_goods + $2, undone_shipping = undone_shipping + $3, updated_at = now() WHERE id = $1`,

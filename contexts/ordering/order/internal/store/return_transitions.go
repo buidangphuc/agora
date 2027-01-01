@@ -2,7 +2,6 @@ package store
 
 import "slices"
 
-// ReturnMover is the class of actor that may give a claim a status.
 type ReturnMover int
 
 const (
@@ -16,7 +15,6 @@ type ReturnTransition struct {
 	Movers   []ReturnMover
 }
 
-// ReturnTransitions is the status table of a claim.
 var ReturnTransitions = []ReturnTransition{
 	{ReturnStatusPending, ReturnStatusApproved, []ReturnMover{MoverSeller, MoverSystem, MoverDispute}},
 	{ReturnStatusPending, ReturnStatusRejected, []ReturnMover{MoverSeller}},
@@ -26,7 +24,6 @@ var ReturnTransitions = []ReturnTransition{
 	{ReturnStatusRejected, ReturnStatusRefundDecided, []ReturnMover{MoverDispute}},
 }
 
-// ReturnMayMove tells whether mover may move a claim from one status to another.
 func ReturnMayMove(from, to ReturnStatus, mover ReturnMover) bool {
 	return slices.ContainsFunc(ReturnTransitions, func(t ReturnTransition) bool {
 		return t.From == from && t.To == to && slices.Contains(t.Movers, mover)

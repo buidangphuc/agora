@@ -9,7 +9,6 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
-// Caller is who asks what may be done next.
 type Caller struct {
 	Buyer, Seller bool
 	Can           func(permission string) bool
@@ -53,8 +52,6 @@ func retryHelps(u Undo, now time.Time) bool {
 	return u.MoneyState == orderv1.UndoMoneyState_UNDO_MONEY_STATE_ON_THE_WAY && now.Sub(u.MoneyStateAt) >= TransferLate
 }
 
-// UndoActions names what c may do with a claim, an undo or both. planned tells whether the refund of an undecided
-// claim can be calculated.
 func UndoActions(c Caller, ret *OrderReturn, u *Undo, o Order, planned bool, now time.Time) []orderv1.UndoAction {
 	var out []orderv1.UndoAction
 	add := func(ok bool, a orderv1.UndoAction) {
@@ -84,7 +81,6 @@ func UndoActions(c Caller, ret *OrderReturn, u *Undo, o Order, planned bool, now
 	return out
 }
 
-// OrderActions names what the buyer may do with the order itself; cancelFrom is where its buyer may cancel it.
 func OrderActions(c Caller, in UndoInput, cancelFrom []OrderStatus, now time.Time) []orderv1.UndoAction {
 	if !c.Buyer {
 		return nil

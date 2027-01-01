@@ -10,14 +10,12 @@ import (
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
-// Quote is what a refund would give back now.
 type Quote struct {
 	Undo                    store.Undo
 	Asked                   int64
 	GoodsLeft, ShippingLeft int64
 }
 
-// ReadUndoInput reads an order with its claims and undos in one snapshot.
 func (s *OrderService) ReadUndoInput(ctx context.Context, orderID string) (store.UndoInput, error) {
 	r, ok := s.orderRepo.(store.UndoReader)
 	if !ok {
@@ -46,7 +44,6 @@ func quoted(in store.UndoInput, ask store.UndoAsk, d store.DecidedUndo) Quote {
 	return q
 }
 
-// QuoteNewReturn quotes the refund of a claim that the buyer has not made yet.
 func (s *OrderService) QuoteNewReturn(in store.UndoInput, amount int64) (Quote, error) {
 	now := s.now()
 	if err := store.CheckReturnable(in.Order, now); err != nil {
@@ -67,7 +64,6 @@ func (s *OrderService) QuoteNewReturn(in store.UndoInput, amount int64) (Quote, 
 	return quoted(in, ask, d), nil
 }
 
-// QuoteReturn quotes the refund of an open claim, decided now.
 func (s *OrderService) QuoteReturn(in store.UndoInput, returnID string) (Quote, error) {
 	claim := in.Claim(returnID)
 	if claim == nil {
@@ -85,7 +81,6 @@ func (s *OrderService) QuoteReturn(in store.UndoInput, returnID string) (Quote, 
 	return quoted(in, ask, d), nil
 }
 
-// QuoteGoodwill quotes a goodwill refund; without an amount it says only what is left.
 func (s *OrderService) QuoteGoodwill(in store.UndoInput, g store.Goodwill) (Quote, error) {
 	ask := store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_SELLER, Goodwill: &g}
 	if g.Goods == 0 && g.Shipping == 0 {
@@ -101,7 +96,6 @@ func (s *OrderService) QuoteGoodwill(in store.UndoInput, g store.Goodwill) (Quot
 	return quoted(in, ask, d), nil
 }
 
-// QuoteCancel quotes the refund of a cancel by the buyer.
 func (s *OrderService) QuoteCancel(in store.UndoInput) (Quote, error) {
 	if !slices.Contains(cancelFrom, in.Order.Status) {
 		return Quote{}, fmt.Errorf("%w: cannot cancel order in status %v", ErrInvalidStatus, in.Order.Status)

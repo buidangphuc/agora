@@ -17,21 +17,18 @@ const undoCountLimit = 1000
 
 const ruledLateAfter = 3 * 24 * time.Hour
 
-// WorkRow is a claim or an undo in a queue: the claim in WAITING_SELLER, the undo in every other one.
 type WorkRow struct {
 	ID, OrderID string
 	Since       time.Time
 	Late        bool
 }
 
-// WorkCount is the size of a queue, up to 1000, and its oldest time.
 type WorkCount struct {
 	Queue  orderv1.UndoQueue
 	Count  int32
 	Oldest *time.Time
 }
 
-// UndoWorkReader reads the queues of staff and what their rows are shown from.
 type UndoWorkReader interface {
 	ListUndoWork(ctx context.Context, queue orderv1.UndoQueue, after *StaffCursor, limit int, now time.Time) ([]WorkRow, error)
 	CountUndoWork(ctx context.Context, queues []orderv1.UndoQueue) ([]WorkCount, error)
@@ -143,7 +140,6 @@ func (r *PostgresOrderRepository) CountUndoWork(ctx context.Context, queues []or
 	return out, nil
 }
 
-// ReadUndoInputs reads several orders with their claims and undos in one snapshot, without the items of the orders.
 func (r *PostgresOrderRepository) ReadUndoInputs(ctx context.Context, orderIDs []string) (map[string]UndoInput, error) {
 	tx, err := r.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 	if err != nil {

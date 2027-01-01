@@ -13,13 +13,11 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 )
 
-// CashMove is the states from which a call moves a cash, and where to.
 type CashMove struct {
 	From []orderv1.UndoMoneyState
 	To   orderv1.UndoMoneyState
 }
 
-// CashMoves is the table of the calls that move the cash of an undo.
 var CashMoves = map[orderv1.UndoAction]CashMove{
 	orderv1.UndoAction_UNDO_ACTION_REPORT_CASH_PAID: {
 		From: []orderv1.UndoMoneyState{orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES},

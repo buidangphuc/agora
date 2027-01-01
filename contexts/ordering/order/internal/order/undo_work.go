@@ -10,7 +10,6 @@ import (
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
-// UndoView is a row with the order it belongs to.
 type UndoView struct {
 	Order store.Order
 	Row   UndoRow
@@ -29,7 +28,6 @@ func (s *OrderService) workReader() (store.UndoWorkReader, error) {
 	return r, nil
 }
 
-// CountUndoWork counts the queues.
 func (s *OrderService) CountUndoWork(ctx context.Context, queues []orderv1.UndoQueue) ([]store.WorkCount, error) {
 	r, err := s.workReader()
 	if err != nil {
@@ -38,7 +36,6 @@ func (s *OrderService) CountUndoWork(ctx context.Context, queues []orderv1.UndoQ
 	return r.CountUndoWork(ctx, queues)
 }
 
-// ListUndoWork reads one page of a queue, oldest first, and the cursor of the next one.
 func (s *OrderService) ListUndoWork(ctx context.Context, queue orderv1.UndoQueue, after *store.StaffCursor, size int) ([]UndoWork, *store.StaffCursor, error) {
 	r, err := s.workReader()
 	if err != nil {
@@ -72,7 +69,6 @@ func (s *OrderService) ListUndoWork(ctx context.Context, queue orderv1.UndoQueue
 	return out, next, nil
 }
 
-// undoViews gives the rows of the orders by the id of their claim and by the id of their undo.
 func (s *OrderService) undoViews(ctx context.Context, r store.UndoWorkReader, orderIDs []string) (map[string]UndoView, error) {
 	ids := slices.Clone(orderIDs)
 	slices.Sort(ids)

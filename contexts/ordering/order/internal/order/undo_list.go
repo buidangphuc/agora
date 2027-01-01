@@ -11,8 +11,6 @@ import (
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
-// UndoRow is a claim, an undo or both. Estimate is the refund of an undecided claim as it would be now; PartsUnknown
-// says that it cannot be calculated.
 type UndoRow struct {
 	Claim        *store.OrderReturn
 	Undo         *store.Undo
@@ -27,7 +25,6 @@ func (r UndoRow) key() string {
 	return r.Claim.ID
 }
 
-// OpenedAt is when the claim was asked for, else when the undo was decided.
 func (r UndoRow) OpenedAt() time.Time {
 	if r.Claim != nil {
 		return r.Claim.CreatedAt
@@ -35,7 +32,6 @@ func (r UndoRow) OpenedAt() time.Time {
 	return r.Undo.DecidedAt
 }
 
-// UndoRows lists everything that takes a part of an order back, newest first.
 func (s *OrderService) UndoRows(ctx context.Context, in store.UndoInput) ([]UndoRow, error) {
 	var rows []UndoRow
 	claimed := map[string]bool{}
@@ -69,12 +65,10 @@ func (s *OrderService) UndoRows(ctx context.Context, in store.UndoInput) ([]Undo
 	return rows, nil
 }
 
-// Actions names what the caller may do with a row.
 func (s *OrderService) Actions(c store.Caller, row UndoRow, o store.Order) []orderv1.UndoAction {
 	return store.UndoActions(c, row.Claim, row.Undo, o, !row.PartsUnknown, s.now())
 }
 
-// OrderActions names what the buyer may do with the order itself.
 func (s *OrderService) OrderActions(c store.Caller, in store.UndoInput) []orderv1.UndoAction {
 	return store.OrderActions(c, in, cancelFrom, s.now())
 }

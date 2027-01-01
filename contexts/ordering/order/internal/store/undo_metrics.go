@@ -12,7 +12,6 @@ import (
 	"go.opentelemetry.io/otel/metric"
 )
 
-// UndoAnswerLate and TransferLate are the limits of the alerts and of the queues.
 const (
 	UndoAnswerLate = 15 * time.Minute
 	TransferLate   = 3 * 24 * time.Hour

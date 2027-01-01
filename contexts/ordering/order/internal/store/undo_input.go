@@ -12,7 +12,6 @@ import (
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
-// UndoInput is what a decision and a quote are calculated from: the order, its claims with their undos, and all its undos.
 type UndoInput struct {
 	Order  Order
 	Claims []OrderReturn
@@ -55,7 +54,6 @@ func (in *UndoInput) attach() {
 	}
 }
 
-// Claim returns the claim of the order with the id, or nil.
 func (in UndoInput) Claim(id string) *OrderReturn {
 	for i := range in.Claims {
 		if in.Claims[i].ID == id {
@@ -93,19 +91,16 @@ func (in UndoInput) before(ask UndoAsk) Before {
 	return before
 }
 
-// Left is what of the order an ask can still take: what was paid, less what is undone and what open claims reserve.
 func (in UndoInput) Left(ask UndoAsk) (goods, shipping int64) {
 	before := in.before(ask)
 	o := in.Order
 	return max(0, o.GoodsPaid-o.UndoneGoods-before.ReservedGoods), max(0, o.ShippingPaid-o.UndoneShipping-before.ReservedShipping)
 }
 
-// PlanDecision calculates the undo that a decision would write now.
 func PlanDecision(in UndoInput, ask UndoAsk) (DecidedUndo, error) {
 	return PlanUndo(in.Order, ask, in.before(ask))
 }
 
-// PlanClaim gives the claim that a request of the buyer would make now; 0 asks for all that is left.
 func PlanClaim(in UndoInput, amount int64, now time.Time) (OrderReturn, error) {
 	o := in.Order
 	if err := checkReturnable(o.Status, o.ReturnWindowEndsAt, o.ReturnsClosedAt, o.DeliveredAt, now); err != nil {
@@ -124,7 +119,6 @@ func PlanClaim(in UndoInput, amount int64, now time.Time) (OrderReturn, error) {
 	return ret, nil
 }
 
-// PlanGoodwill calculates a goodwill refund: the undo and, for an order that was never paid online, the claim in cash.
 func PlanGoodwill(in UndoInput, actor orderv1.UndoActor, g Goodwill, now time.Time) (DecidedUndo, *OrderReturn, error) {
 	o := in.Order
 	ask := UndoAsk{Actor: actor, Goodwill: &g}
@@ -147,7 +141,6 @@ func PlanGoodwill(in UndoInput, actor orderv1.UndoActor, g Goodwill, now time.Ti
 	return d, ask.Return, nil
 }
 
-// ReadUndoInput reads an order with its claims and undos in one snapshot.
 func (r *PostgresOrderRepository) ReadUndoInput(ctx context.Context, orderID string) (UndoInput, error) {
 	tx, err := r.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 	if err != nil {
@@ -164,7 +157,6 @@ func (r *PostgresOrderRepository) ReadUndoInput(ctx context.Context, orderID str
 	return readUndoInput(ctx, tx, o)
 }
 
-// UndoReader reads what a quote and a list of undos are calculated from.
 type UndoReader interface {
 	ReadUndoInput(ctx context.Context, orderID string) (UndoInput, error)
 }
