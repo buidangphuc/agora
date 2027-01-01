@@ -417,7 +417,9 @@ describe("AdjustmentDesk", () => {
     );
     expect(dialog()).toHaveTextContent("Ghi có của đơn o-1");
     expect(sent(1)).toEqual(sent(0));
-    fireEvent.click(screen.getAllByRole("button", { name: "Đóng" })[0]!);
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Đóng" })[0] as HTMLElement,
+    );
     press("Mở");
     await confirm("Xác nhận điều chỉnh");
     await waitFor(() =>

@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   createAdjustmentAction,
+  furtherItemsAction,
   walletNowAction,
 } from "@/features/finance/adjustmentActions";
 import { type AdjustmentRow, listAdjustments } from "@/lib/gateway/adjustments";
@@ -114,6 +115,7 @@ beforeEach(() => {
     balance: 7000,
     corrections: [],
   });
+  vi.mocked(furtherItemsAction).mockResolvedValue({ ok: true, items: [] });
   vi.mocked(createAdjustmentAction).mockResolvedValue({
     ok: true,
     message: "xong",

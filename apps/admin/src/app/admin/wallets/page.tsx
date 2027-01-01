@@ -4,6 +4,7 @@ import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Input } from "@fe-platform/ui/adapters/Input";
 
+import { AdjustmentDesk } from "@/features/finance/AdjustmentDesk";
 import { WalletView } from "@/features/finance/WalletView";
 import {
   WALLETS_PATH,
@@ -11,6 +12,7 @@ import {
 } from "@/features/finance/domain/financeParams";
 import { OrderForbidden } from "@/features/orders/OrderRefusal";
 import { requirePermission } from "@/lib/gateway/permission";
+import { listOpenItems } from "@/lib/gateway/reconciliationItems";
 import { getToken } from "@/lib/gateway/session";
 import { getSellerBalance, listSellerLedger } from "@/lib/gateway/wallets";
 
@@ -35,33 +37,45 @@ export default async function WalletsPage({
   if (!allowed) return <OrderForbidden />;
 
   const { seller, cursor } = parseWalletParams(sp);
+  const canAdjust = principal.scopes.includes("wallet.adjust");
   const found = seller
     ? await Promise.all([
         getSellerBalance(seller),
         listSellerLedger(seller, cursor),
+        canAdjust ? listOpenItems({ sellerId: seller }, "") : null,
       ])
     : null;
-  if (found?.some((r) => r.status === "unauthenticated")) {
+  if (found?.some((r) => r?.status === "unauthenticated")) {
     redirectGuestToLogin(WALLETS_PATH, sp);
     return null;
   }
-  if (found?.some((r) => r.status === "forbidden")) return <OrderForbidden />;
+  if (found?.some((r) => r?.status === "forbidden")) return <OrderForbidden />;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4 p-6">
-      <h1 className="text-2xl font-bold text-text-primary">Ví người bán</h1>
-      <form
-        key={seller}
-        method="get"
-        action={WALLETS_PATH}
-        className="flex flex-col items-start gap-3"
-      >
-        <Input label="Mã người bán" name="seller" defaultValue={seller} />
-        <Button type="submit">Xem ví</Button>
-      </form>
-      {found ? (
-        <WalletView seller={seller} balance={found[0]} ledger={found[1]} />
-      ) : null}
-    </div>
+    <AdjustmentDesk key={seller}>
+      <div className="mx-auto max-w-6xl space-y-4 p-6">
+        <h1 className="text-2xl font-bold text-text-primary">Ví người bán</h1>
+        <form
+          key={seller}
+          method="get"
+          action={WALLETS_PATH}
+          className="flex flex-col items-start gap-3"
+        >
+          <Input label="Mã người bán" name="seller" defaultValue={seller} />
+          <Button type="submit">Xem ví</Button>
+        </form>
+        {found ? (
+          <WalletView
+            seller={seller}
+            balance={found[0]}
+            ledger={found[1]}
+            items={found[2]}
+            linkOrders={principal.scopes.includes("order.view")}
+            canAdjust={canAdjust}
+            now={Date.now()}
+          />
+        ) : null}
+      </div>
+    </AdjustmentDesk>
   );
 }

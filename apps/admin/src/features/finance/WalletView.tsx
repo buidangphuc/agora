@@ -1,21 +1,101 @@
+import {
+  SellerDebtCause,
+  type WalletTransactionType,
+} from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import { labelOf } from "@fe-platform/contract/views/labels";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Statistic } from "@fe-platform/ui/adapters/Statistic";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
+
 import { ledgerStatusLabel, ledgerTypeLabel } from "./domain/ledgerLabels";
 
 import { formatPrice } from "@/components/ui/format";
 import { formatVnMinutes } from "@/domain/dateTime";
+import { orderHref } from "@/features/orders/domain/orderFilters";
+import { ReadFailure } from "@/features/undos/ReadFailure";
+import type { ListOpenItemsResult } from "@/lib/gateway/reconciliationItems";
 import type {
   LedgerRow,
   SellerBalanceResult,
   SellerLedgerResult,
+  WalletDebtView,
 } from "@/lib/gateway/wallets";
 
-import { walletHref } from "./domain/financeParams";
+import { AdjustmentButton } from "./AdjustmentDesk";
+import { OpenItemsTable } from "./OpenItemsTable";
+import { walletMoney as money } from "./domain/amounts";
+import { adjustmentsHref, walletHref } from "./domain/financeParams";
 
-const money = (amount: number) =>
-  amount < 0 ? `-${formatPrice(-amount)}` : formatPrice(amount);
+const orderColumn = (linkOrders: boolean): TableColumn<LedgerRow> => ({
+  key: "order",
+  title: "Đơn hàng",
+  render: (e) =>
+    !e.orderId ? (
+      "—"
+    ) : linkOrders ? (
+      <Link href={orderHref(e.orderId)}>{e.orderId}</Link>
+    ) : (
+      e.orderId
+    ),
+});
+
+const correctColumn = (
+  seller: string,
+  balance: number | null,
+): TableColumn<LedgerRow> => ({
+  key: "correct",
+  title: "Thao tác",
+  render: (e) =>
+    e.batchId ? (
+      <AdjustmentButton
+        target={{
+          kind: "line",
+          sellerId: seller,
+          batchId: e.batchId,
+          orderId: e.orderId,
+          type: e.type as WalletTransactionType,
+          amount: e.amount,
+          batchAmount: e.batchAmount,
+          balance,
+        }}
+      >
+        Sửa dòng này
+      </AdjustmentButton>
+    ) : null,
+});
+
+function Debt({
+  amount,
+  debt,
+  linkOrders,
+}: {
+  amount: number;
+  debt: WalletDebtView | null;
+  linkOrders: boolean;
+}) {
+  if (!debt) {
+    return (
+      <p className="text-sm">
+        Đang nợ {formatPrice(amount)}. Chưa tải được lý do.
+      </p>
+    );
+  }
+  return (
+    <p className="text-sm">
+      Đang nợ {formatPrice(amount)} từ{" "}
+      {formatVnMinutes(debt.openedAt).slice(0, 10)}:{" "}
+      {labelOf("sellerDebtCause", SellerDebtCause[debt.cause])}.{" "}
+      {debt.orderId ? (
+        linkOrders ? (
+          <Link href={orderHref(debt.orderId)}>{debt.orderId}</Link>
+        ) : (
+          debt.orderId
+        )
+      ) : null}
+    </p>
+  );
+}
 
 const columns: TableColumn<LedgerRow>[] = [
   { key: "type", title: "Loại", render: (e) => ledgerTypeLabel(e.type) },
@@ -62,11 +142,22 @@ export function WalletView({
   seller,
   balance,
   ledger,
+  items = null,
+  linkOrders = false,
+  canAdjust = false,
+  now = 0,
 }: {
   seller: string;
   balance: SellerBalanceResult;
   ledger: SellerLedgerResult;
+  items?: ListOpenItemsResult | null;
+  linkOrders?: boolean;
+  canAdjust?: boolean;
+  now?: number;
 }) {
+  const known = balance.status === "ok" ? balance.balance : null;
+  const owed = known !== null && known < 0 ? -known : 0;
+  const debtTarget = { sellerId: seller, debt: owed, balance: known };
   return (
     <div className="space-y-4">
       {balance.status === "ok" ? (
@@ -80,12 +171,50 @@ export function WalletView({
       ) : (
         <Failed>Không tải được số dư. Vui lòng thử lại sau.</Failed>
       )}
+      {balance.status === "ok" && owed > 0 ? (
+        <Debt amount={owed} debt={balance.debt} linkOrders={linkOrders} />
+      ) : null}
+      {canAdjust ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <AdjustmentButton target={{ kind: "repaid", ...debtTarget }}>
+            Ghi nhận trả nợ
+          </AdjustmentButton>
+          {owed > 0 ? (
+            <AdjustmentButton target={{ kind: "written_off", ...debtTarget }}>
+              Xóa nợ
+            </AdjustmentButton>
+          ) : null}
+          <Link href={adjustmentsHref({ seller, cursor: "", items: "" })}>
+            Các điều chỉnh của ví này
+          </Link>
+        </div>
+      ) : null}
+      {canAdjust && items ? (
+        items.status === "ok" ? (
+          <Card>
+            <OpenItemsTable
+              rows={items.rows}
+              balance={known}
+              showSeller={false}
+              linkOrders={linkOrders}
+              canAdjust
+              now={now}
+            />
+          </Card>
+        ) : (
+          <ReadFailure text="Chưa tải được các sai lệch." />
+        )
+      ) : null}
       {ledger.status === "ok" ? (
         <>
           <Card>
             <Table<LedgerRow>
               caption="Lịch sử giao dịch"
-              columns={columns}
+              columns={[
+                ...columns,
+                orderColumn(linkOrders),
+                ...(canAdjust ? [correctColumn(seller, known)] : []),
+              ]}
               dataSource={ledger.rows}
               rowKey="id"
               emptyText="Chưa có giao dịch nào."

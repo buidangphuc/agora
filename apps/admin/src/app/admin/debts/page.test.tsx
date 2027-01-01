@@ -144,7 +144,7 @@ describe("DebtsPage", () => {
   it("keeps the open correction and its key", async () => {
     as("wallet.view", "wallet.adjust");
     const { rerender } = await open();
-    fireEvent.click(buttons("Xóa nợ")[1]!);
+    fireEvent.click(buttons("Xóa nợ")[1] as HTMLElement);
     vi.mocked(listSellerDebts).mockResolvedValue({
       status: "ok",
       rows: [],

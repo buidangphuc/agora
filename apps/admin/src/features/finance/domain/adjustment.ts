@@ -3,6 +3,7 @@ import {
   ReconciliationRule,
   type WalletTransactionType,
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import { labelOf } from "@fe-platform/contract/views/labels";
 
 import { bookingIdError } from "@/domain/moneyIds";
 import type { ReconciliationItemRef } from "@/lib/gateway/adjustments";
@@ -24,7 +25,8 @@ export type AdjustmentTarget = { balance: number | null } & (
       orderId: string;
       proposedAmount: number;
     }
-  | { kind: "repaid" | "written_off"; sellerId: string; debt: number }
+  | { kind: "repaid"; sellerId: string; debt: number }
+  | { kind: "written_off"; sellerId: string; debt: number }
 );
 
 export type Direction = "add" | "take" | "";
@@ -85,6 +87,28 @@ export function defaultsOf(target: AdjustmentTarget): {
     amount: String(Math.abs(signed)),
   };
 }
+
+export function correctedText(row: {
+  reason: AdjustmentReason;
+  batchId: string;
+  item: ReconciliationItemRef | null;
+}): string {
+  if (row.batchId) return row.batchId;
+  if (row.item) return itemText(row.item);
+  if (row.reason === AdjustmentReason.DEBT_REPAID) {
+    return "Chuyển khoản của người bán";
+  }
+  return row.reason === AdjustmentReason.DEBT_WRITTEN_OFF ? "Khoản nợ" : "—";
+}
+
+export const ruleText = (rule: ReconciliationRule) =>
+  labelOf("reconciliationRule", ReconciliationRule[rule]);
+
+export const itemText = (item: ReconciliationItemRef) =>
+  `${ruleText(item.rule)} ${item.subjectId}`;
+
+export const reasonText = (reason: AdjustmentReason) =>
+  labelOf("adjustmentReason", AdjustmentReason[reason]);
 
 const isId = (value: unknown) =>
   typeof value === "string" && bookingIdError(value) === null;

@@ -10,7 +10,10 @@ import { redirect } from "next/navigation";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createAdjustmentAction } from "@/features/finance/adjustmentActions";
+import {
+  createAdjustmentAction,
+  furtherItemsAction,
+} from "@/features/finance/adjustmentActions";
 import { listOpenItems } from "@/lib/gateway/reconciliationItems";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
 import {
@@ -126,6 +129,7 @@ beforeEach(() => {
       },
     ],
   });
+  vi.mocked(furtherItemsAction).mockResolvedValue({ ok: true, items: [] });
   vi.mocked(createAdjustmentAction).mockResolvedValue({
     ok: true,
     message: "xong",
@@ -284,7 +288,7 @@ describe("WalletsPage", () => {
     balanceOf(-20000);
     oneLine();
     const { rerender } = await open({ seller: "s-1" });
-    fireEvent.click(buttons("Sửa dòng này")[0]!);
+    fireEvent.click(buttons("Sửa dòng này")[0] as HTMLElement);
     vi.mocked(getSellerBalance).mockResolvedValue({ status: "unavailable" });
     vi.mocked(listSellerLedger).mockResolvedValue({ status: "unavailable" });
     rerender(await page({ seller: "s-1" }));
