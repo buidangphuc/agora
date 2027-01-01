@@ -13,14 +13,15 @@ import (
 
 // ── RMA / Return Management ──
 
-func (s *OrderService) CreateReturnRequest(
-	ctx context.Context, buyerID, orderID, reason string, refundAmount int64, reasonCode orderv1.ReturnReason,
-) (store.OrderReturn, error) {
-	if strings.TrimSpace(reason) == "" {
+func (s *OrderService) CreateReturnRequest(ctx context.Context, buyerID, orderID string, ask store.ClaimAsk) (store.OrderReturn, error) {
+	if strings.TrimSpace(ask.Note) == "" {
 		return store.OrderReturn{}, ErrInvalidReturnReason
 	}
 	if orderID == "" {
 		return store.OrderReturn{}, store.ErrOrderNotFound
+	}
+	if err := ask.CheckRequest(); err != nil {
+		return store.OrderReturn{}, err
 	}
 
 	order, err := s.orderRepo.GetOrder(ctx, orderID)
@@ -32,33 +33,25 @@ func (s *OrderService) CreateReturnRequest(
 		return store.OrderReturn{}, ErrUnauthorizedReturn
 	}
 
-	switch err := store.CheckReturnable(order, s.now()); {
-	case errors.Is(err, store.ErrOrderNotReturnable):
-		return store.OrderReturn{}, fmt.Errorf("%w: status %v", ErrOrderCannotBeReturned, order.Status)
-	case errors.Is(err, store.ErrReturnWindowClosed):
-		return store.OrderReturn{}, ErrReturnWindowClosed
-	case err != nil:
-		return store.OrderReturn{}, err
-	}
-
 	req := store.OrderReturn{
 		OrderID:      orderID,
 		BuyerID:      buyerID,
 		SellerID:     order.SellerID,
-		Reason:       reason,
-		ReasonCode:   reasonCode,
-		RefundAmount: refundAmount, // <= 0 means "the remainder"
+		Reason:       ask.Note,
+		ReasonCode:   ask.Reason,
+		Kind:         ask.Kind,
+		Lines:        ask.Lines,
+		RefundAmount: ask.Amount,
+		RequestKey:   ask.Key,
 		Status:       store.ReturnStatusPending,
 	}
 
-	// The cap (what was paid less what is undone or claimed) is checked and
-	// the return inserted under one per-order lock, so concurrent requests never
-	// exceed the order value.
 	created, err := s.returnRepo.CreateReturnCapped(ctx, req, s.now())
 	if err != nil {
 		for _, known := range []error{
 			store.ErrReturnExceedsRemainder, store.ErrNoReturnableRemainder, store.ErrOrderNotReturnable,
 			store.ErrReturnWindowClosed, store.ErrOrderNotFound, store.ErrOrderNotDelivered,
+			store.ErrInvalidClaim, store.ErrClaimedWithoutGoods, store.ErrReturnUnitsTaken, store.ErrRequestKeyTaken,
 		} {
 			if errors.Is(err, known) {
 				return store.OrderReturn{}, claimError(err)

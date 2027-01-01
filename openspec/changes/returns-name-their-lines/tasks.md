@@ -20,11 +20,11 @@ Needs `return-lines-contract`. Three lanes, as in "Order of the work" of the des
 ## 3. Claim and decision
 - [x] 3.0 The helpers `claimAmount`, `claimUnits` and `claimAll`, and every test that asks for a return goes through them; no behaviour changes, all tests green, one commit of its own
 
-- [ ] 3.1 Red: `claim_table_test.go` over the whole product of the tables, `undo_property_test.go` with units in random order and with two open claims of every kind in both orders, each decided or rejected (equal parts, except returns with different faults that take the last units), `TestAClaimWithoutGoodsBlocksAReturn`, `TestARequestIsMadeOnce`, `TestAKeyStandsForItsClaim` (unit, property, Postgres)
-- [ ] 3.2 `ClaimAsk` with its two checks, `PlanClaim`, `Free`, `ClaimLimit`, `ClaimedWithoutGoods`, `FullAward`, `reserved` by line, `CreateReturnCapped` with the key; 1.1 turns green and its skip goes
-- [ ] 3.3 `RefundDecision` and `decideRefund`; `writeUndo` with lines, `asked_value` and the stock state; the comparison of amounts and the faked unit go; `cash_sale_pg_test.go` and `goodwill_test.go` return units where they close goods, and the new case of the sold count is red first; red then green in `goodwill_test.go`: what a rejected return holds, goods by its free units and never the fee; `go test ./contexts/analytics/...` green without a change of its code
-- [ ] 3.4 Red then green: the four rulings in `dispute_test.go`; the older tests of rulings keep their amounts
-- [ ] 3.5 The store in memory on the same functions; its own split goes
+- [x] 3.1 Red: `claim_table_test.go` over the whole product of the tables, `undo_property_test.go` with units in random order and with two open claims of every kind in both orders, each decided or rejected (equal parts, except returns with different faults that take the last units), `TestAClaimWithoutGoodsBlocksAReturn`, `TestARequestIsMadeOnce`, `TestAKeyStandsForItsClaim` (unit, property, Postgres)
+- [x] 3.2 `ClaimAsk` with its two checks, `PlanClaim`, `Free`, `ClaimLimit`, `ClaimedWithoutGoods`, `FullAward`, `reserved` by line, `CreateReturnCapped` with the key; 1.1 turns green and its skip goes
+- [x] 3.3 `RefundDecision` and `decideRefund`; `writeUndo` with lines, `asked_value` and the stock state; the comparison of amounts and the faked unit go; `cash_sale_pg_test.go` and `goodwill_test.go` return units where they close goods, and the new case of the sold count is red first; red then green in `goodwill_test.go`: what a rejected return holds, goods by its free units and never the fee; `go test ./contexts/analytics/...` green without a change of its code
+- [x] 3.4 Red then green: the four rulings in `dispute_test.go`; the older tests of rulings keep their amounts
+- [x] 3.5 The store in memory on the same functions; its own split goes
 - [ ] 3.6 Handler of `CreateReturnRequest` and `QuoteUndo`; the four reasons in `errors.go` and in `contracts/testdata/refusal-reasons.json` (after the texts of lanes B and S); the test that compares with `return-asks.json`
 
 ## 4. What others read

@@ -168,6 +168,35 @@ func (o Order) askOfAward(a ClaimAward) (undocalc.Ask, error) {
 	return ask, nil
 }
 
+func (o Order) askedValue(claim OrderReturn, award ClaimAward, ask undocalc.Ask, before Before) int64 {
+	if len(award.Lines) == 0 && len(claim.Lines) == 0 {
+		return claim.RefundAmount
+	}
+	var asked int64
+	all := true
+	for i, item := range o.Items {
+		var undone, skipped, n int64
+		if before.Units != nil {
+			undone = before.Units[i]
+		}
+		if before.NotCounted != nil {
+			skipped = before.NotCounted[i]
+		}
+		if ask.Units != nil {
+			n = ask.Units[i]
+		}
+		if ask.NotCounted != nil {
+			skipped += ask.NotCounted[i]
+		}
+		asked += worthOfUnits(item, undone, n)
+		all = all && undone+n == int64(item.Quantity) && skipped == 0
+	}
+	if all && award.ShippingDue {
+		asked += o.ShippingPaid
+	}
+	return asked
+}
+
 // FillPaid mirrors the generated columns of migration 0006, for orders that were not read from Postgres.
 func (o *Order) FillPaid() {
 	o.ShippingPaid = min(o.ShippingFee, o.Value())
@@ -206,39 +235,35 @@ func PlanUndo(o Order, ask UndoAsk, before Before) (DecidedUndo, error) {
 			FreeGoods: g.Goods, Shipping: g.Shipping,
 			ReservedGoods: before.ReservedGoods, ReservedShipping: before.ReservedShipping,
 		}
-	case ret != nil && ask.Award != nil:
+	case ret != nil:
+		if ask.Award == nil {
+			return DecidedUndo{}, fmt.Errorf("undo of order %q: %w: a return without an award", o.ID, ErrUndoImpossible)
+		}
 		u.ID, u.ReturnID, u.Kind = "return:"+ret.ID, ret.ID, orderv1.UndoKind_UNDO_KIND_RETURN
-		d.AskedValue, d.ReturnReason = ret.RefundAmount, ret.ReasonCode
+		d.ReturnReason = ret.ReasonCode
 		if calcAsk, err = o.askOfAward(*ask.Award); err != nil {
 			return DecidedUndo{}, fmt.Errorf("undo of order %q: %w: %w", o.ID, ErrUndoImpossible, err)
 		}
+		u.Asked = o.askedValue(*ret, *ask.Award, calcAsk, before)
+		d.AskedValue = u.Asked
 		calcAsk.ReservedGoods, calcAsk.ReservedShipping = before.ReservedGoods, before.ReservedShipping
-	case ret != nil:
-		u.ID, u.ReturnID, u.Kind = "return:"+ret.ID, ret.ID, orderv1.UndoKind_UNDO_KIND_RETURN
-		d.AskedValue, d.ReturnReason = ret.RefundAmount, ret.ReasonCode
-		goods := min(ret.GoodsAmount, max(0, o.GoodsPaid-o.UndoneGoods-before.ReservedGoods))
-		asked := ret.RefundAmount - goods
-		shipping := min(asked, max(0, o.ShippingPaid-o.UndoneShipping-before.ReservedShipping))
-		u.AllGoodsUndone = o.GoodsPaid > 0 && o.UndoneGoods+goods == o.GoodsPaid ||
-			o.GoodsPaid == 0 && o.UndoneShipping+shipping == o.ShippingPaid
-		calcAsk = undocalc.Ask{
-			FreeGoods: ret.GoodsAmount, Shipping: asked,
-			ReservedGoods: before.ReservedGoods, ReservedShipping: before.ReservedShipping,
-		}
-	}
-	byAmount := ask.Goodwill == nil && ask.Return != nil && ask.Award == nil
-	if byAmount && u.AllGoodsUndone {
-		calcAsk.Units = o.unitsLeft(before.Units)
 	}
 	parts, next, err := calc.Decide(done, calcAsk)
 	if err != nil {
 		return DecidedUndo{}, fmt.Errorf("undo of order %q: %w: %w", o.ID, ErrUndoImpossible, err)
 	}
-	switch {
-	case ask.Goodwill != nil:
+	u.AllGoodsUndone = next.GoodsClosed
+	if ask.Goodwill != nil {
 		u.AllGoodsUndone = o.GoodsPaid > 0 && next.GoodsClosed
-	case !byAmount:
-		u.AllGoodsUndone = next.GoodsClosed
+	}
+	u.StockState, u.StockStateAt = orderv1.UndoStockState_UNDO_STOCK_STATE_NONE, now
+	if ask.Goodwill == nil && ask.Return != nil && len(ask.Award.Lines) > 0 {
+		values := calc.LineParts(done, calcAsk.Units, parts.Goods)
+		for _, line := range ask.Award.Lines {
+			i, _ := o.lineOf(line.ItemID)
+			u.Lines = append(u.Lines, UndoLine{ItemID: line.ItemID, Quantity: line.Quantity, GoodsValue: values[i], CountsAsUndone: line.CountsAsUndone})
+		}
+		u.StockState = orderv1.UndoStockState_UNDO_STOCK_STATE_WAITING_SELLER
 	}
 	u.Goods, u.Shipping, u.Value = parts.Goods, parts.Shipping, parts.Goods+parts.Shipping
 	u.Money, u.Xu, u.Voucher, u.VoucherGoods = parts.Money, parts.Xu, parts.Voucher, parts.GoodsVoucher
@@ -305,13 +330,19 @@ func (w undoWriter) writeUndo(ctx context.Context, tx pgx.Tx, d DecidedUndo) (De
 		returnID = &u.ReturnID
 	}
 	if err := tx.QueryRow(ctx, `INSERT INTO order_undos (id, order_id, seq, kind, return_id, actor, channel, before_value, value,
-			goods_value, shipping_value, money, xu, platform_voucher, all_goods_undone, money_state, money_state_at, dispute_from, xu_owed, decided_at, borne_by, note, platform_voucher_goods, next_ask_at, booking_state_at)
-		SELECT $1, $2, COALESCE(MAX(seq), 0) + 1, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24
+			goods_value, shipping_value, money, xu, platform_voucher, all_goods_undone, money_state, money_state_at, dispute_from, xu_owed, decided_at, borne_by, note, platform_voucher_goods, next_ask_at, booking_state_at, asked_value, stock_state)
+		SELECT $1, $2, COALESCE(MAX(seq), 0) + 1, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26
 		FROM order_undos WHERE order_id = $2 RETURNING seq`,
 		u.ID, o.ID, enumtext.Of(u.Kind), returnID, enumtext.Of(u.Actor), enumtext.Of(u.Channel), u.Before, u.Value,
 		u.Goods, u.Shipping, u.Money, u.Xu, u.Voucher, u.AllGoodsUndone, enumtext.Of(u.MoneyState), u.MoneyStateAt, u.DisputeFrom, u.XuOwed, u.DecidedAt, enumtext.Of(u.BorneBy), u.Note,
-		u.VoucherGoods, u.DecidedAt.Add(askAgainAfter), u.BookingAt).Scan(&u.Seq); err != nil {
+		u.VoucherGoods, u.DecidedAt.Add(askAgainAfter), u.BookingAt, u.Asked, enumtext.Of(u.StockState)).Scan(&u.Seq); err != nil {
 		return DecidedUndo{}, fmt.Errorf("insert undo %q: %w", u.ID, err)
+	}
+	for _, line := range u.Lines {
+		if _, err := tx.Exec(ctx, `INSERT INTO order_undo_lines (undo_id, order_item_id, quantity, goods_value, counts_as_undone) VALUES ($1, $2, $3, $4, $5)`,
+			u.ID, line.ItemID, line.Quantity, line.GoodsValue, line.CountsAsUndone); err != nil {
+			return DecidedUndo{}, fmt.Errorf("insert the lines of undo %q: %w", u.ID, err)
+		}
 	}
 	if w.build == nil {
 		return d, nil

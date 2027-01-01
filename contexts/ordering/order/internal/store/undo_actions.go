@@ -86,10 +86,8 @@ func OrderActions(c Caller, in UndoInput, cancelFrom []OrderStatus, now time.Tim
 		return nil
 	}
 	var out []orderv1.UndoAction
-	if claim, err := PlanClaim(in, 0, now); err == nil {
-		if _, err := PlanDecision(in, UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_SELLER, Return: &claim}); err == nil {
-			out = append(out, orderv1.UndoAction_UNDO_ACTION_REQUEST_RETURN)
-		}
+	if CanRequestReturn(in, now) {
+		out = append(out, orderv1.UndoAction_UNDO_ACTION_REQUEST_RETURN)
 	}
 	if slices.Contains(cancelFrom, in.Order.Status) {
 		if _, err := PlanDecision(in, UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_BUYER}); err == nil {

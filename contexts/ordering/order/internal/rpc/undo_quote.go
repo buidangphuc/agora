@@ -2,6 +2,7 @@ package rpc
 
 import (
 	"context"
+	"errors"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -47,13 +48,19 @@ func (h *OrderHandler) QuoteUndo(ctx context.Context, req *orderv1.QuoteUndoRequ
 	var q order.Quote
 	switch req.GetAsk().(type) {
 	case *orderv1.QuoteUndoRequest_NewReturn:
-		q, err = h.svc.QuoteNewReturn(in, req.GetNewReturn().GetAmount())
+		ask := req.GetNewReturn()
+		q, err = h.svc.QuoteNewReturn(in, store.ClaimAsk{
+			Kind: ask.GetKind(), Reason: ask.GetReasonCode(), Lines: claimLines(ask.GetLines()), Amount: ask.GetAmount(),
+		})
 	case *orderv1.QuoteUndoRequest_ReturnId:
 		q, err = h.svc.QuoteReturn(in, req.GetReturnId())
 	case *orderv1.QuoteUndoRequest_Goodwill:
 		q, err = h.svc.QuoteGoodwill(in, goodwill)
 	case *orderv1.QuoteUndoRequest_Cancel:
 		q, err = h.svc.QuoteCancel(in)
+	}
+	if errors.Is(err, store.ErrInvalidClaim) {
+		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
 	if err != nil {
 		return nil, h.fail(ctx, err, statusRefusal("order cannot be cancelled in its current status"))
