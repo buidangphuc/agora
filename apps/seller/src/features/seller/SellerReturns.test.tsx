@@ -665,6 +665,13 @@ describe("SellerReturns lines and goods back", () => {
     }
   });
 
+  it("says what a claim without goods excludes", () => {
+    renderUndos([undo({ returnKind: ReturnKind.REFUND_ONLY })]);
+    expect(screen.getByTestId("seller-return")).toHaveTextContent(
+      "Không gồm phí vận chuyển. Người mua không thể gửi thêm yêu cầu trả hàng cho đơn này.",
+    );
+  });
+
   it("shows what comes back", () => {
     renderUndos([
       undo({

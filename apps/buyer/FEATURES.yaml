@@ -20797,8 +20797,8 @@ features:
         - "apps/buyer/src/app/(shop)/account/orders/[id]/page.test.tsx::offers both kinds after"
     notes: "Vitest only; no e2e scenario."
 
-  - id: buyer.return-lines.the-card-shows-what-comes-back
-    title: "Return lines: The card shows what comes back"
+  - id: buyer.return-lines.each-app-shows-what-comes-back
+    title: "Return lines: Each app shows what comes back"
     persona: buyer
     priority: P1
     summary: "Change lines-in-the-apps."
@@ -20815,8 +20815,8 @@ features:
         - "apps/buyer/src/features/order/UndoSection.test.tsx::names a goodwill refund and offers only its cash steps"
     notes: "Vitest only; no e2e scenario."
 
-  - id: buyer.return-lines.the-card-names-the-fee
-    title: "Return lines: The card names the fee"
+  - id: buyer.return-lines.the-fee-is-read-before-the-answer
+    title: "Return lines: The fee is read before the answer"
     persona: buyer
     priority: P1
     summary: "Change lines-in-the-apps."
