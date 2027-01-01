@@ -17,7 +17,7 @@
     "version": 3,
     "stage": "UNDO_STAGE_SELLER_SAYS_PAID",
     "previousStage": "UNDO_STAGE_IN_DISPUTE",
-    "deadlineAt": "2026-12-14T08:30:00Z",
+    "deadlineAt": "2026-12-18T09:30:00Z",
     "actor": "UNDO_ACTOR_DISPUTE",
     "paymentMethod": "PAYMENT_METHOD_COD",
     "channel": "UNDO_CHANNEL_SELLER_CASH"

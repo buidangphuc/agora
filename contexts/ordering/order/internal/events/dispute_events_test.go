@@ -104,6 +104,8 @@ func TestTheEventsOfADisputeMatchTheGoldenFiles(t *testing.T) {
 	}
 	inDispute := cashUndo(orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID, 2)
 	inDispute.Disputed = true
+	reportedLate := cashUndo(orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID, 3)
+	reportedLate.MoneyStateAt = endedAt
 	for name, c := range map[string]store.StageChange{
 		"undo_progressed_dispute_opened": {
 			Undo: inDispute, Order: cod, By: buyer, At: openedAt,
@@ -121,7 +123,7 @@ func TestTheEventsOfADisputeMatchTheGoldenFiles(t *testing.T) {
 			PreviousMoneyState: orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID,
 		},
 		"undo_progressed_dispute_rejected_reported": {
-			Undo: cashUndo(orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID, 3), Order: cod, By: dispute, At: endedAt,
+			Undo: reportedLate, Order: cod, By: dispute, At: endedAt,
 			Previous:           orderv1.UndoStage_UNDO_STAGE_IN_DISPUTE,
 			PreviousMoneyState: orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID,
 		},
