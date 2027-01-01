@@ -144,7 +144,7 @@ describe("UndoWorkView", () => {
     expect(rows[0]).toHaveTextContent("Thanh toán từ chối ghi sổ");
     expect(rows[1]).toHaveTextContent("2 giờ");
     expect(rows[1]).not.toHaveTextContent("Quá hạn");
-    expect(screen.getByRole("link", { name: "o-1" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "#o-1" })).toHaveAttribute(
       "href",
       "/admin/orders/o-1",
     );
