@@ -1,6 +1,6 @@
 ## Context
 
-Checked against `main` at `3b676138f` on 2027-01-01. `P` = `contexts/payment/payment/internal`. The table `cash_debts`, the field `held_for_rulings`, the states and the messages are fixed in the design of `dispute-contract` ("Tables", "Transactions and locks"); this file says how `payment` builds them.
+Checked against `main` at `d87e2b595` on 2027-01-01. `P` = `contexts/payment/payment/internal`. The table `cash_debts`, the field `held_for_rulings`, the states and the messages are fixed in the design of `dispute-contract` ("Tables", "Transactions and locks"); this file says how `payment` builds them.
 
 Today:
 
@@ -24,7 +24,7 @@ One lane owns this change: `contexts/payment/**` and `docs/runbooks/reconciliati
 | `P/store/ledger.go` | `sellerFundsSQL`, `queryFunds` | other functions; by agreement never these two |
 | `P/store/holdback.go` | `Withdrawal.HeldForRulings`, `HeldForRulingsOfBalance` | no |
 | `P/store/fake/cash_debt.go` (new) | the twins of the two writes | no |
-| `P/store/fake/{books,undo,ledger}.go` | the map of debts, its copy for a failed run, `fundsLocked` | `undo.go`, `ledger.go`: one line each here |
+| `P/store/fake/{books,undo,ledger}.go` | the map of debts, its copy for a failed run, `fundsLocked` | all three; a few lines each here |
 | `P/settlement/handler.go` | SELLER_OWES_RULED in both handlers | no |
 | `P/rpc/wallet_ledger.go` | one field of the answer | one field of its own |
 | `P/reconcile/cash_debt.go` (new) | the rule | no |
@@ -102,10 +102,10 @@ No answer changes: `UndoMoneyChanged` does not name the debt, and a debt alone r
 | Lost | Healed by |
 |---|---|
 | the start, or the end, of a debt | the one question that `order` asks 10 minutes after a move into or out of SELLER_OWES_RULED (contract, "Transactions and locks") |
-| both messages | the nightly rule after two runs; staff call `RetryUndoBooking`, which sends the present state at once |
+| both messages, or the end of the cash of a refused undo, for which `order` plans no question | the nightly rule after two runs; staff call `RetryUndoBooking`, which sends the present state at once |
 | the order of two messages | nothing is needed: a final cash state and a closed row are never left |
 
-The question needs care in `order`: `answerUndo` (`contexts/ordering/order/internal/store/undo_answer.go:78`) clears `next_ask_at` with every newer BOOKED answer, for instance the one that follows the completion of the order. An undo that a ruling wrote is safe, because its answer proves that `payment` read the decision and opened the debt in the same transaction. For cash that a ruling moved, the answer must leave the planned question in place. That line belongs to `dispute-holds-in-order`; without it only the nightly rule heals this case.
+The question needs care in `order`: `answerUndo` (`contexts/ordering/order/internal/store/undo_answer.go:78`) clears `next_ask_at` with every newer BOOKED answer, for instance the one that follows the completion of the order. An undo that a ruling wrote is safe, because its answer proves that `payment` read the decision and opened the debt in the same transaction. For cash that a ruling moved, the answer must leave the planned question in place. `dispute-holds-in-order` does that ("The second question to `payment`"); without it only the nightly rule would heal this case.
 
 ### Locks and races
 
@@ -114,7 +114,7 @@ The lock order of `payment` stays: order, payment rows, receipt, transfer, undo 
 | Race | What decides |
 |---|---|
 | A ruling against a new payout | the seller lock. The payout reads the funds after taking it: it sees the debt and is refused, or it was first and its amount has left the balance |
-| A ruling against the completion of a payout | the same lock; the completion reads the debt, or was first |
+| A ruling against the check of a pending payout | the same lock; the check reads the debt, or was first and the payout goes out |
 | The same undo decided and progressed on two consumers during a rebalance | the order lock, then the primary key |
 | The end of the cash against the ruling | the order lock; whichever is second finds the final state or writes it |
 
@@ -131,7 +131,7 @@ COALESCE((SELECT SUM(d.amount) FROM cash_debts d WHERE d.seller_id = w.id AND d.
 | Reader | What changes |
 |---|---|
 | `RequestPayout` | less can be withdrawn; `FUNDS_ON_HOLD` |
-| `ResolvePayout` COMPLETED, `can_complete` of the queue | refused or false when balance + later fees are below the held money, `SELLER_BALANCE_SHORT` |
+| `checkPayoutCovered` in `ResolvePayout`, `Short()` in the payout queue | `SELLER_BALANCE_SHORT`, and not covered in the queue, when balance + later fees are below the held money. Today the step is COMPLETED and the field `can_complete`; see "Seams with M8" |
 | `ChargeSellerFee` | nothing: a fee draws on the whole balance |
 | `GetPayoutObligations` | `held_balance` and `available_balance` follow |
 | `GetWalletBalance` | `held` = min(`Held`, max(`Balance`, 0)) as today; `held_for_rulings` = min(`HeldForRulings`, that `held`) |
@@ -154,10 +154,25 @@ The cash return of the plan: value 82396 = 75290 cash and 7106 xu, platform vouc
 
 A payout that was requested before the ruling:
 
-| Requested | Balance after it | Completing | After a rejection |
+| Requested | Balance after it | The check | After a rejection |
 |---|---|---|---|
-| 200000 | 169517 | allowed, 144807 is covered | - |
+| 200000 | 169517 | passes, 144807 is covered | - |
 | 300000 | 69517 | `SELLER_BALANCE_SHORT` | 224710 can be asked for again |
+
+## Seams with M8
+
+M7 writes no line in the payout code: `checkPayoutCovered` and `Short()` read the funds, and the debt is in them.
+
+| | On `main` today | With M8 |
+|---|---|---|
+| step of the check | COMPLETED | APPROVED |
+| field of the queue | `can_complete` | `can_approve`; `can_complete` is removed |
+| a ruling after that step | the money is out | the same: COMPLETED is recorded with its bank reference and without a check, and the debt holds what is left and what comes later |
+| a payout that fails after its approval | does not exist | the money is back in the wallet, and the debt holds it at once |
+
+So with M8 a ruling no longer stops a payout that staff approved already. In the case of 300000 above, a payout that was approved before the ruling goes out; 69517 stay in the wallet, all of it held.
+The requirement and its scenario name the rule and not the step. `TestAPendingPayoutMustCoverTheCashDebt` calls the step that checks: whoever merges second sets it to the one of `main`, COMPLETED or APPROVED, with the field of the queue. The amounts stay.
+`money-reconciliation` "The money of an order is compared undo by undo" is in a delta of both steps. Whoever archives second merges both texts.
 
 ## Nightly rule `cash_debt`
 
@@ -183,6 +198,7 @@ Runbook, new part after `undo_batch`: "`cash_debt`: the wallet of a seller is he
 
 `UserErased` masks the bank details of payouts and touches neither books nor debts. A ruling after the erasure opens the debt as for everybody. The wallet of an erased seller is empty, because `identity` refuses a deletion while money is in it, so the debt holds only what may still come; staff end the cash with `CloseCashClaim`, which closes the debt.
 A seller who owes by ruling cannot delete his account: `order` counts the cash in `open_returns`. `payment` adds no reason of its own.
+An erased buyer cannot confirm the cash any more. `payment` does not notice: the debt stays open until staff end the cash with `CloseCashClaim` (Q8 of the contract).
 
 ## Tests
 
@@ -197,10 +213,10 @@ A seller who owes by ruling cannot delete his account: `order` counts the cash i
 
 ## Decisions
 
-1. **`SetCashDebt` takes the row and not the undo id.** The contract writes `SetCashDebt(tx, undoID, state, now)`. Both callers have just locked and saved the row; reading it again would cost a statement for every cash undo. What it does is the same.
-2. **An open debt follows a corrected undo.** The contract inserts only. An undo that was refused can come back with other parts under its id; the hold would keep the wrong amount until the cash ends. A closed debt is never touched.
+1. **`SetCashDebt` takes the row and not the undo id.** Both callers have just locked and saved the row; reading it again would cost a statement for every cash undo.
+2. **An open debt follows a corrected undo.** An undo that was refused can come back with other parts under its id; the hold would keep the wrong amount until the cash ends. A closed debt is never touched.
 3. **The state of a question wins over its body.** `UndoMoneyRepeated` carries the first body byte for byte, so its stage can be months old.
 4. **`payment` confirms no debt to `order`.** One more field and version in `UndoMoneyChanged` would heal within an hour what the second message heals within ten minutes and the nightly rule within a day.
 5. **The plan names `cash_debts(undo_id, seller_id, amount, closed_at)`.** `order_id` and `opened_at` are added: the comparison pages by order, and staff see how long it waits.
 6. **The refusal `FUNDS_ON_HOLD` keeps its code and its English message**, "amount is held while its orders can be returned", which a step of `payout_hold.feature` compares word by word and no person reads. The Vietnamese text of the seller app names only the return window today (`apps/seller/src/features/seller/actions.ts:93`); `disputes-in-apps` owns it.
-7. **No field in the payout queue.** `SELLER_BALANCE_SHORT` already tells staff to reject; the row belongs to M8.
+7. **No field in the payout queue.** `SELLER_BALANCE_SHORT` and the present field of the queue already tell staff that the money does not cover the payout; the row belongs to M8.

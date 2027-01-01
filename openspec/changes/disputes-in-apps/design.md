@@ -1,6 +1,6 @@
 # Tech design: disputes-in-apps
 
-Checked against `main` at `3b676138f` on 2027-01-01. The design of `dispute-contract` binds: stages, allowed actions, rulings, notices and words stand there and are not repeated. This file says what the pages, the alerts and the e2e suite do with them.
+Checked against `main` at `0b4efec27` on 2027-01-01. The design of `dispute-contract` binds: stages, allowed actions, rulings, notices and words stand there and are not repeated. This file says what the pages, the alerts and the e2e suite do with them.
 `B` = `apps/buyer/src`, `S` = `apps/seller/src`, `A` = `apps/admin/src`, `V` = `packages/web/contract/src/views`, `T` = `e2e/tests/e2e`.
 
 ## 1. Lanes
@@ -16,7 +16,7 @@ The alerts need only the name of the gauge, so their part of the last lane can b
 
 **Constraints, ticked in review**
 
-- [ ] HC-1 (ADR-0029): no app derives from a dispute, a status or a date whether something is allowed. The one copy that stays is the list of steps of a dispute in the admin app (N-43).
+- [ ] HC-1 (ADR-0029): no app derives from a dispute, a status or a date whether something is allowed. Two exceptions, both in the admin app, both until N-43: the list of steps of a dispute, and the check before a hold is closed. `order` cannot make that check, because it does not know which disputes are stored.
 - [ ] HC-2 (FE-0007, FE-0010): pages and actions read, views render from props, only server code reaches the gateway.
 - [ ] HC-3 (FE-0008): one `useAsyncAction` for each act.
 - [ ] HC-4: no text about a stage, a fact, a notice or an action is written in an app. The texts of pages and forms in this file are the only new ones.
@@ -36,7 +36,7 @@ What one click does:
 
 | Answer of `CreateDispute` | The buyer reads | Form | Page |
 |---|---|---|---|
-| OK | toast "Đã gửi khiếu nại lên Agora." | closes | read again: the history has "Đang chờ xử lý"; the card turns to "Đang khiếu nại" when `order` confirmed the hold, some seconds later |
+| OK | toast "Đã gửi khiếu nại lên Agora." | closes | read again: the history has "Đang chờ xử lý"; the card turns to "Đang khiếu nại" when the announcement reached `order`, some seconds later |
 | `FAILED_PRECONDITION` DISPUTE_NOT_ALLOWED | Khoản này không còn khiếu nại được. Hãy tải lại trang để xem trạng thái mới. | stays | read again |
 | `ALREADY_EXISTS` DISPUTE_OPEN | Khoản này đã có khiếu nại đang xử lý. | stays | read again |
 | `NOT_FOUND`, `PERMISSION_DENIED`, `INVALID_ARGUMENT` | the texts of today | stays | read again |
@@ -52,6 +52,7 @@ Files: `[DEL]` `B/features/dispute/domain/allowedActions.ts` with its test. `[MO
 ## 3. Seller
 
 - `SellerReturns` takes badge, sentence, facts and "Đã trả" from the card and from `allowed_actions`. Nothing is added; the tests get the stage.
+- "Tiền của đơn này được giữ đến khi có kết quả." comes from the card words and stands exactly when the answer has `orderMoneyHeld`. The page does not look at the payment method or at the release of the order.
 - Wallet page, below the three numbers:
 
 | When | Text |
@@ -74,17 +75,28 @@ Files: `[MOD]` `S/app/seller/wallet/page.tsx`, `S/lib/gateway/payment.ts`, `S/fe
 | opens with | `return.view`, `refund.view` or `dispute.view`, in `areas.ts` and in the page |
 | tabs | those that the answer counts for the member; "Đang khiếu nại (3, lâu nhất 6 ngày)" comes from `queueTab` without a change |
 | row, dispute announced | link "Xem khiếu nại" to `/admin/disputes?dispute=<disputeId>` |
-| row, `disputeUnconfirmed` | no link: the id may belong to a dispute that was never stored. The fact "Đã giữ tiền nhưng chưa có khiếu nại nào được lưu." comes from the card words |
+| row, `disputeUnconfirmed` | no link in the row: after a second try the id of the hold can be one that was never stored. The fact "Đã giữ tiền nhưng chưa nhận được thông báo về khiếu nại." comes from the card words. A dispute may be stored all the same; the dialog below finds it by the return |
 | "Đóng khoản giữ" | `CLOSE_DISPUTE_HOLD` in the answer and `dispute.decide` |
 
 `UndoRights` gets `canCloseHold`. `offeredActions` chooses the right by action: RETRY_BOOKING `canRetry`, CLOSE_DISPUTE_HOLD `canCloseHold`, the others `canDecide`. The order page and `/admin/returns` pass it too, because they draw the same controls. Who may see the cards on the order page does not change.
 
-`CloseHoldControl`, built as `CloseCashControl`:
+`CloseHoldControl` is built as `CloseCashControl`, with one read before the note. "Đóng khoản giữ" opens the dialog, and the dialog asks `findDisputeOfHoldAction(orderId, returnId)`, which needs `dispute.decide` and reads `ListOrderDisputes` of the order:
+
+| Answer | The dialog shows | Close |
+|---|---|---|
+| not there yet | "Đang kiểm tra khiếu nại của đơn này." | not offered |
+| a dispute of this return is OPEN or INVESTIGATING | "Khiếu nại này đã được lưu. Hãy xử lý khiếu nại thay vì đóng khoản giữ." and the link "Xem khiếu nại" to this dispute | not offered |
+| none of this return is open | description, note and "Xác nhận" | offered |
+| the read fails, is refused or takes over 5 s | "Chưa kiểm tra được khiếu nại. Hãy thử lại." and "Thử lại" | not offered |
+
+- `closeDisputeHoldAction(orderId, returnId, note)` reads the disputes again before it calls `CloseDisputeHold`. A dispute that is open by then, or a read that fails, gives the same text and no call. So a dialog that stood open for an hour, or a call past the page, closes nothing that it should not.
+- Disputes of another return of the order do not count. The seller's `ListOrderDisputes` is not touched: the admin app asks as staff with `dispute.view`, which the group form ticks along with `dispute.decide`.
+- The page itself asks nothing for its rows. The read runs when somebody opens the dialog, as `useQuote` does for the amounts.
 
 | Part | Text |
 |---|---|
 | title and button | "Đóng khoản giữ" from `undoAction` |
-| description | Chỉ đóng khi chắc chắn không có khiếu nại nào. Tiền của người bán không còn bị giữ vì khoản này, và người mua có lại thời gian khiếu nại còn dư. |
+| description | Chưa thấy khiếu nại nào đang mở cho yêu cầu này. Tiền của người bán không còn bị giữ vì khoản này, và người mua có lại thời gian khiếu nại còn dư. |
 | field | Ghi chú, 1 to 500 characters, the texts of `cashNoteError` |
 | success | Đã đóng khoản giữ. |
 | `DISPUTE_HOLD_NOT_CLOSABLE` | Chỉ đóng được khoản giữ chưa có khiếu nại sau 24 giờ. Hãy tải lại trang. |
@@ -101,11 +113,13 @@ Order of the blocks in the opened dispute: head (order, parties, time, age, stat
 |---|---|
 | age | "Chờ {tuổi}" beside the time, for OPEN and INVESTIGATING, from `createdAt` with `ageText` of the work page. The page hands over `now`: the panel is a client component, and a clock of its own would differ between server and browser. No mark "Quá hạn" here: the limit of 5 days belongs to `order`, and the queue shows it |
 | card | the page reads `listOrderUndos(orderId)` after `getDispute`, and takes the undo with the `returnId` of the dispute. `UndoCard`, reader staff, method UNSPECIFIED, no buttons: actions on a refund stay on the work page |
-| card, read failed | "Chưa tải được phần hoàn và trả." with "Thử lại"; the form stays, because a ruling needs only `engagement` |
+| card, read failed | "Chưa tải được phần hoàn và trả." with "Thử lại"; the form stays complete, because a ruling needs only `engagement` |
+| form, the cash is settled: the undo of the return reads UNDO_DONE while the dispute is OPEN or INVESTIGATING | "Người mua đã xác nhận nhận tiền. Chỉ còn việc đóng khiếu nại.", the note and only "Từ chối": no step, no ruling, no amount |
+| row of the list | the steps as today, but "Giải quyết" is a link that opens the dispute. Ruling and amount are asked only there, below the card |
 | note | label "Ghi chú xử lý", help "Người mua đọc được ghi chú này." |
-| ruling | as today; "Người mua thắng" is not offered when `awardLimit` is 0, and the form says "Không còn khoản nào để trả người mua." |
+| ruling | as today |
 | amount, with "Người mua thắng" | field "Số tiền người mua được nhận", filled with `awardLimit`, help "Gồm tiền và xu, nhiều nhất {limit}."; with `awardFixed` only the text "Số tiền người mua được nhận: {limit}" |
-| confirmation | the text of the contract design with the amount |
+| confirmation | the text of the contract design with the amount. When the amount is `awardLimit` and not fixed it ends with "Đây là toàn bộ khoản có thể hoàn; số cuối cùng được tính lại khi áp dụng phán quyết." |
 
 | Case | The member reads | State |
 |---|---|---|
@@ -114,12 +128,14 @@ Order of the blocks in the opened dispute: head (order, parties, time, age, stat
 | other `INVALID_ARGUMENT`, `FAILED_PRECONDITION` | Không thể chuyển khiếu nại sang trạng thái này. | the same |
 | `UNAVAILABLE`, timeout | the texts of today | the same |
 
+- **Why UNDO_DONE is enough.** A dispute is opened on a rejection or on cash. While it is open nothing else ends the refund: the sweep and CLOSE_CASH wait. Only the buyer who confirms the cash does. The app reads the stage of `order` and no state of the cash. When he confirms after the form was opened, a ruling still changes nothing in `order`, as the table of rulings says.
+- The list gets no mark for such a dispute: it would need one read of `order` for each row. The age keeps it on top of the list, which is oldest first.
 - The amount is a whole number without separators, as in the form for a goodwill refund. It is sent as `awarded_value`; every other action sends 0.
 - After a ruling the page is opened again. The card may still say "Đang khiếu nại" for some seconds: the ruling is stored in `engagement` and `order` applies it from the event. The dispute itself says "Đã giải quyết".
 - `needsRuling` goes: every dispute has a return. `allowedDisputeActions` stays.
 - `listOrderUndos` answers `dispute.view` since this step, so a member of customer care reads the card without `return.view`. The note that the buyer typed at the return is then missing from it.
 
-Files: `[NEW]` `A/features/undos/CloseHoldControl.tsx`, `A/features/dispute/domain/award.ts` with its test (parse and check an amount). `[MOD]` `A/domain/areas.ts`, `A/app/admin/{undos,disputes,returns}/page.tsx`, `A/app/admin/orders/[orderId]/page.tsx`, `A/features/undos/{UndoControls,UndoWorkView,OrderUndoSection,actions}`, `A/features/orders/{OrderDetailView,ReturnQueueView}.tsx` (the right is passed on), `A/features/admin/DisputeCasesPanel.tsx`, `A/features/dispute/{actions.ts,domain/allowedActions.ts}`, `A/lib/gateway/{disputes,undos}.ts`.
+Files: `[NEW]` `A/features/undos/{CloseHoldControl.tsx,useHeldDispute.ts}`, `A/features/dispute/domain/award.ts` with its test (parse and check an amount, and whether it is the whole). `allowedDisputeActions(dispute, settled)` gives only `reject` for a settled one. `lib/gateway/disputes.ts` gets `listOrderDisputes`. `[MOD]` `A/domain/areas.ts`, `A/app/admin/{undos,disputes,returns}/page.tsx`, `A/app/admin/orders/[orderId]/page.tsx`, `A/features/undos/{UndoControls,UndoWorkView,OrderUndoSection,actions}`, `A/features/orders/{OrderDetailView,ReturnQueueView}.tsx` (the right is passed on), `A/features/admin/DisputeCasesPanel.tsx`, `A/features/dispute/{actions.ts,domain/allowedActions.ts}`, `A/lib/gateway/{disputes,undos}.ts`.
 `refusals.contract.test.ts` gets `order/DISPUTE_HOLD_NOT_CLOSABLE` and `engagement/AWARD_INVALID`. Its first test asks today for an exact set of domains and would be red until the row of `engagement` is merged; it becomes "every domain of the table has a handler".
 
 ## 5. Alerts
@@ -141,7 +157,7 @@ New last group in `infra/observability/prometheus/rules/alerts.yml`, copied to `
         for: 5m
         labels: { severity: warning, service: "{{ $labels.exported_job }}" }
         annotations:
-          summary: "{{ $labels.exported_job }} has held money for {{ $value }} return(s) for 24 hours without a dispute"
+          summary: "{{ $labels.exported_job }} has held money for {{ $value }} return(s) for 24 hours without news of a dispute"
           runbook: docs/runbooks/alerts.md
 ```
 
@@ -150,7 +166,7 @@ Runbook, one row each in the table and one section each:
 | Section | Steps |
 |---|---|
 | `DisputeTooOld` | 1. Work page, queue "Đang khiếu nại": the oldest row and its dispute. 2. The dispute is open: staff rule or reject it. 3. It is closed there but the row stays: the ruling was not applied. Read the lag of the group `order.dispute`, then the header `dlq-error` in `engagement.events.order.dlq`. Leave the value unprinted. 4. Fix the cause and send the record again with `dlq-redrive`, as under `ParcelEventRefused`. A ruling that cannot be calculated is a bug of `order` and is corrected by a release; do not change rows by SQL, and do not close the hold: the server refuses it for a dispute that was announced |
-| `DisputeHoldUnconfirmed` | 1. Lag of `order.dispute`: every later dispute waits behind a record that is tried again. `audit` down stops it too, when a ruling for the buyer is first in line. 2. Parked rows of `engagement` (`OutboxRowsParked`). 3. Only when both are clean: look for a dispute of this return in `/admin/disputes`. There is none: "Đóng khoản giữ" with a note. There is one: its event was lost, so do not close the hold; find the record in the dead letters |
+| `DisputeHoldUnconfirmed` | 1. Lag of `order.dispute`: every later dispute waits behind a record that is tried again. `audit` down stops it too, when a ruling for the buyer is first in line. 2. Parked rows of `engagement` (`OutboxRowsParked`). 3. Only when both are clean: press "Đóng khoản giữ" in the queue. The page looks for an open dispute of this return. It links one: its event was lost, so find the record in `engagement.events.order.dlq` and send it again with `dlq-redrive`; staff can rule on the dispute meanwhile, and the ruling ends the hold. It finds none: look at the disputes on the customer page of the buyer, which lists the closed ones too. One that was opened since the hold and is closed already has its ruling in the dead letters: send both records again and do not close the hold. Only without any: close with a note |
 
 A SQL for a day without the app, read only: `SELECT dispute_id, return_id, order_id, opened_at, confirmed_at FROM order_dispute_holds WHERE closed_at IS NULL ORDER BY opened_at;`
 
@@ -162,8 +178,8 @@ A SQL for a day without the app, read only: `SELECT dispute_id, return_id, order
 
 | Scenario | Given and when | How each Then is read |
 |---|---|---|
-| A rejected return is disputed and a part is awarded | online order of 500000, return of 200000, rejected (`odr_support`). The buyer presses "Khiếu nại lên Agora" in the browser. A member with `dispute.view` and `dispute.decide` opens `/admin/undos?queue=in_dispute`, goes through the pages to the row, follows "Xem khiếu nại", investigates, types 120000, confirms | `ListOrderUndos` of both reads IN_DISPUTE before the pages are opened; badge "Đang khiếu nại", no `undo-action-dispute`; after the ruling both cards say "Yêu cầu 200.000đ, Agora chấp nhận 120.000đ theo phán quyết."; `wait_count` of 130, 131, 132, then `settle` for exactly one of each and none of 106 and 107 |
-| A ruling on reported cash holds the wallet until the buyer confirms | the seller has one credited online sale, which is still held; cash return of 100000 decided and reported; dispute and ruling through the API with the whole limit | `GetWalletBalance.heldForRulings` is the `money` of the undo; the wallet page has the line; 133 and 134 once; the buyer confirms: 0 and no line |
+| A rejected return is disputed and a part is awarded | online order of 500000, return of 200000, rejected (`odr_support`). The buyer presses "Khiếu nại lên Agora" in the browser. A member with `dispute.view` and `dispute.decide` opens `/admin/undos?queue=in_dispute`, goes through the pages to the row, follows "Xem khiếu nại", investigates, types 120000, confirms | `ListOrderUndos` of both reads IN_DISPUTE before the pages are opened; badge "Đang khiếu nại", no `undo-action-dispute`, and for the seller "Tiền của đơn này được giữ đến khi có kết quả."; the confirmation does not say "toàn bộ"; after the ruling both cards say "Yêu cầu 200.000đ, Agora chấp nhận 120.000đ theo phán quyết."; `wait_count` of 130, 131, 132, then `settle` for exactly one of each and none of 106 and 107 |
+| A ruling on reported cash holds the wallet until the buyer confirms | the seller has one credited online sale, which is still held; cash return of 100000 decided and reported; dispute and ruling through the API with the whole limit | `GetWalletBalance.heldForRulings` is the `money` of the undo; the wallet page has the line; 133 and 134 once; the seller's card never says that the money of the order is held, because it was paid in cash; the buyer confirms: 0 and no line |
 | A lost dispute ends the cash and cannot be repeated | the same cash return; ruling for the seller | stage UNDO_DONE; 135 and 136 once; the second `CreateDispute` answers `failed_precondition` |
 | An open dispute stops both account deletions | cash order, return rejected, order COMPLETED, disputed, stage IN_DISPUTE | `RequestAccountDeletion` of both: `carries_reason` OPEN_RETURNS, and none of OPEN_ORDERS, OPEN_REFUNDS, WALLET_BALANCE; staff reject the dispute, the stage is RETURN_REJECTED, the buyer's request is accepted |
 | A dispute needs a return | rejected return; `CreateDispute` without `returnId` | `invalid_argument`; stage RETURN_REJECTED and DISPUTE in `allowedActions` |
@@ -177,7 +193,7 @@ What the present suite needs:
 | File | Change |
 |---|---|
 | `T/support/dde_support.py` | `create_dispute` has a required `return_id` and no defendant; `resolve` sends `awardedValue` with BUYER_FAVOUR: the `awardLimit` of `GetDispute`, unless a value is given. Every caller follows (`odr_support`, `dispute_cases_ui_support`, `test_dispute_escalation`) |
-| `T/step_definitions/dispute_cases_steps.py` | the new confirmation with its amount |
+| `T/step_definitions/dispute_cases_steps.py` | the new confirmation with its amount and the sentence about the whole |
 | `T/step_definitions/disputes_access_steps.py`, `security/dispute_access.feature` | the order comes from `dde_support.order_with_return` with a rejected return, and the stranger names that return: HTTP 404, and the buyer still reads DISPUTE as allowed, so nothing was held. The tag `@needsOrder` goes |
 | `e2e/src/api/services/engagement_service.py` | `create_dispute` and `resolve_dispute` go; nobody calls them |
 | `e2e/src/pages/seller_wallet_page.py` | the line of the ruled cash |
@@ -194,7 +210,9 @@ Features to run on `dev`: `order/{dispute_holds,dispute_refund,cod_refund_claims
 | The dispute button is a function of `allowed_actions` | `UndoSection.test.tsx` `follows the answer and not the list of disputes` |
 | No award leaves the app outside 1 to the limit | `award.test.ts`, `DisputeCasesPanel.test.tsx` |
 | A failed read of the refund never blocks a ruling, and a failed read of the disputes never hides a refund | `disputes/page.test.tsx`, `UndoSection.test.tsx` |
-| A row without a dispute never links to one | `UndoWorkView.test.tsx` |
+| A row whose dispute was not announced has no link of its own | `UndoWorkView.test.tsx` |
+| No hold is closed while a dispute of its return is open or unknown | `undos/actions.test.ts` `closes no hold that has a dispute`, `UndoWorkView.test.tsx` `looks for a dispute before a hold is closed` |
+| A settled refund is not ruled again | `DisputeCasesPanel.test.tsx` `offers only the end of a case that is settled` |
 | The rule file, its copy and the runbook name the same alerts | `test_outbox_alert.py`, `test_dispute_alerts.py` |
 
 ## 8. Seams with M6 and M8
@@ -202,13 +220,15 @@ Features to run on `dev`: `order/{dispute_holds,dispute_refund,cod_refund_claims
 - M6 draws lines on the return card. The card on `/admin/disputes` is the same `UndoCard`, so it shows them without a change.
 - With M6 the limit holds the shipping fee that a ruling gives. The form reads only `awardLimit`, so it can be above what the buyer asked for; the confirmation names the amount.
 - M8 rebuilds the wallet and payout pages. Its version has to keep the line, the sentence and the text of `FUNDS_ON_HOLD`; the test names stand in `dispute-screens`.
+- Two requirements of `dispute-cases-ui` are removed and said again under a new title, because scenarios go and a MODIFIED block may not drop one.
 - The blocks of `undo-screens` and `admin-area-navigation` may be changed by M6 or M8 too. Whoever archives second copies the then present text again.
 
 ## 9. Decisions
 
 1. **`defendantId` goes from the buyer app and from e2e here**, not in the removals: the server does not read it, and the same lines change anyway. The field of the contract goes in `disputes-removals`.
-2. **No link from a row whose dispute was not announced.** The contract design links every row; an id that was never stored leads to "Không tìm thấy khiếu nại này.".
+2. **Both the dialog and the action look for a dispute.** The dialog needs it to show the link, the action because a dialog can stand open.
 3. **The text of `FUNDS_ON_HOLD` changes.** The contract design names only the sentence on the wallet page; the refusal repeated the old one.
-4. **A limit of 0 is possible** (`disputes-hold-first` stores it), so the form has a state for it.
+4. **"Giải quyết" in the list opens the dispute.** Only the opened form has the card and the settled case. The rows of the list have the same form today, without the card, so a ruling from there would pass over both.
 5. **The admin wallet page does not split the held amount.** M8 owns it; the queue "Phải trả theo phán quyết" shows the cash that is owed.
 6. **The tests end their disputes.** Without it the new alert and the queue of `dev` would be about test data.
+7. **A dispute that is closed already does not stop the close in the page**, as the contract design says. Its ruling still works without a hold, but the money may be released before. The runbook has the step for it.

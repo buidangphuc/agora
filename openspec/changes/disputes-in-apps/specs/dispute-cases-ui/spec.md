@@ -1,6 +1,105 @@
 ## MODIFIED Requirements
 
+### Requirement: Admins list disputes oldest first, filtered by status
+
+For an admin the tab SHALL call `ListDisputes` once per render with the `status` from the URL (default OPEN) and `page.pageSize = 20`, SHALL render the rows in the returned order (oldest first), and SHALL render a "Trang sau" link only when `next_cursor` is non-empty; the link SHALL keep the status filter and set the cursor. An unknown `status` value SHALL fall back to OPEN. A dispute that is OPEN or INVESTIGATING SHALL show for how long it has waited since it was opened; a closed one shows no age. A failed call SHALL show "Không tải được danh sách khiếu nại. Vui lòng thử lại sau." and no rows.
+
+#### Scenario: Default list is OPEN, 20 per page
+- **WHEN** an admin opens `/admin/disputes` with no filter
+- **THEN** `ListDisputes` is called once with `status = OPEN`, `pageSize = 20` and an empty cursor
+- **VERIFIED BY**: `apps/admin/src/lib/gateway/disputes.test.ts` `listDisputes defaults to OPEN and page size 20`
+
+#### Scenario: Status filter and server order
+- **WHEN** an admin opens the tab with `status=investigating` and the server returns three disputes with ascending `created_at`
+- **THEN** the call carries `status = INVESTIGATING` and the rows appear in the returned order
+- **VERIFIED BY**: `apps/admin/src/features/admin/DisputeCasesPanel.test.tsx` `keeps the server order and applies the status filter`
+
+#### Scenario: Non-admin token is denied the list
+- **WHEN** `ListDisputes` answers `PermissionDenied` for a token the page believed to be admin
+- **THEN** `listDisputes` returns the `forbidden` result with no rows and no server error text (the page renders it as 403, see "Gateway refusal and expired session")
+- **VERIFIED BY**: `apps/admin/src/lib/gateway/disputes.test.ts` `listDisputes maps PermissionDenied to forbidden`
+
+#### Scenario: Unknown status falls back to OPEN
+- **WHEN** the URL has `status=bogus`
+- **THEN** the call carries `status = OPEN`
+- **VERIFIED BY**: `apps/admin/src/lib/gateway/disputes.test.ts` `ignores an unknown status`
+
+#### Scenario: Next page link carries the cursor
+- **WHEN** the response has `next_cursor` "c2" under filter `status=open`
+- **THEN** the panel renders a "Trang sau" link to `/admin/disputes?status=open&cursor=c2`, and no link when `next_cursor` is empty
+- **VERIFIED BY**: `apps/admin/src/features/admin/DisputeCasesPanel.test.tsx` `builds the next link from the filter and cursor`
+
+#### Scenario: Admin tab has no disputes
+- **WHEN** `ListDisputes` returns an empty list
+- **THEN** the panel shows "Không có khiếu nại nào"
+- **VERIFIED BY**: `apps/admin/src/features/admin/DisputeCasesPanel.test.tsx` `shows the empty state`
+
+#### Scenario: Load failure
+- **WHEN** `ListDisputes` fails with `UNAVAILABLE`
+- **THEN** the panel shows "Không tải được danh sách khiếu nại. Vui lòng thử lại sau." with no rows and no server error text
+- **VERIFIED BY**: `apps/admin/src/lib/gateway/disputes.test.ts` `listDisputes maps UNAVAILABLE to an error result`
+
+#### Scenario: Deep link opens one dispute
+- **WHEN** an admin opens `/admin/disputes?dispute=d-1`, then a dispute id the server answers `NOT_FOUND` for
+- **THEN** `GetDispute` is called with the id; the first shows that dispute's detail (reason, status and its actions) and the second shows "Không tìm thấy khiếu nại này."
+- **VERIFIED BY**: `apps/admin/src/app/admin/disputes/page.test.tsx` `deep link renders the dispute detail`; `apps/admin/src/lib/gateway/disputes.test.ts` `getDispute maps NOT_FOUND to not_found`
+
+#### Scenario: Row detail and unsafe evidence URL
+- **WHEN** a dispute has evidence URLs "https://x.test/a.jpg" and "javascript:alert(1)"
+- **THEN** the first is an anchor with `rel="noopener noreferrer"` and the second is plain text with no anchor
+- **VERIFIED BY**: `apps/admin/src/features/admin/DisputeCasesPanel.test.tsx` `links only http and https evidence`
+
+#### Scenario: Dispute age: An old case is seen in the list
+- **WHEN** the list holds a dispute opened 6 days ago, one under investigation opened 3 hours ago and changed just now, and a closed one
+- **THEN** the first reads "Chờ 6 ngày", the second "Chờ 3 giờ", and the third has no age
+- **VERIFIED BY**: `apps/admin/src/features/admin/DisputeCasesPanel.test.tsx` `shows how long an open dispute has waited`
+
+### Requirement: The returns tab lists the disputes of the order
+
+The returns tab SHALL list the disputes returned by `ListOrderDisputes` for the order, newest first as the server returns them, each with status text, ruling text when set, the reason and the resolution text, as a history that offers and hides no button. Without a dispute the section SHALL NOT be drawn. The entry SHALL say nothing about money: the card of the refund in the same tab names the cash that the seller has to pay and the xu that come back (`undo-screens`). A failure of that call SHALL hide only the dispute section content behind "Không tải được danh sách khiếu nại." and SHALL leave the order, items and returns rendered. Dispute text SHALL be rendered as text, never as HTML.
+
+#### Scenario: Disputes are listed with status and ruling
+- **WHEN** the server returns two disputes, one RESOLVED with ruling BUYER_FAVOUR and resolution "Hoàn tiền", one REJECTED
+- **THEN** the section shows two entries in the returned order, the first with "Đã giải quyết", "Người mua thắng" and "Hoàn tiền", the second with "Đã từ chối" and no ruling
+- **VERIFIED BY**: `apps/buyer/src/features/dispute/OrderDisputeList.test.tsx` `lists disputes with status and ruling in server order`
+
+#### Scenario: Order has no disputes
+- **WHEN** `ListOrderDisputes` returns an empty list
+- **THEN** neither the heading "Khiếu nại" nor a text about disputes is drawn
+- **VERIFIED BY**: `apps/buyer/src/features/dispute/OrderDisputeList.test.tsx` `draws nothing without a dispute`
+
+#### Scenario: Dispute list failure leaves the order page intact
+- **WHEN** `ListOrderDisputes` fails with `UNAVAILABLE`, or answers `PERMISSION_DENIED`
+- **THEN** the order page still renders the items and the returns and the dispute section shows "Không tải được danh sách khiếu nại." without server error text
+- **VERIFIED BY**: `apps/buyer/src/lib/gateway/disputes.test.ts` `listOrderDisputes maps failures to an error result`
+
+#### Scenario: Markup in a dispute is shown as text
+- **WHEN** a dispute reason is `<img src=x onerror=alert(1)>`
+- **THEN** the section shows that exact string as text and renders no `img` element
+- **VERIFIED BY**: `apps/buyer/src/features/dispute/OrderDisputeList.test.tsx` `renders dispute text as text`
+
+#### Scenario: COD claims: The refund and not the dispute tells the money
+- **WHEN** a dispute won by the buyer names a cash return, then one refunded online
+- **THEN** neither entry has a sentence about money or xu, and the card of the first says that Agora requires the seller to pay the cash
+- **VERIFIED BY**: `apps/buyer/src/features/dispute/OrderDisputeList.test.tsx` `says nothing about money`, `apps/buyer/src/features/order/UndoSection.test.tsx` `names the cash of a ruling`
+
+## REMOVED Requirements
+
 ### Requirement: A buyer escalates an escalable return to Agora
+
+**Reason**: It hides the button by the list of disputes of the app, lets a closed dispute show it again, and sends a defendant.
+
+**Migration**: "A buyer disputes what the answer allows" keeps every other scenario; the server decides through `allowed_actions`.
+
+### Requirement: Admin actions follow the dispute state machine
+
+**Reason**: It lets a dispute without a return end without a ruling, awards no amount, and says that a cash order is not refunded.
+
+**Migration**: "Staff rule on a dispute with an amount" keeps every other scenario; every dispute has a return, and a ruling for the buyer has an amount.
+
+## ADDED Requirements
+
+### Requirement: A buyer disputes what the answer allows
 
 On the buyer's order detail the returns tab SHALL show the escalate button on a return card if and only if the answer of `ListOrderUndos` allows DISPUTE for it. The list of disputes SHALL NOT decide it, whether it was read or not. The button and the title of its modal SHALL read "Khiếu nại lên Agora" for a rejected return and "Chưa nhận được tiền" in the stages SELLER_OWES_CASH and SELLER_SAYS_PAID, and the modal SHALL describe that case. Submitting the modal SHALL call `CreateDispute` once with the order, the return and the trimmed reason, and the order page SHALL be read again after every answer, also a refusal, and after an outage. The reason SHALL be required and at most 1000 characters, checked before any call. A server refusal (`FAILED_PRECONDITION`, `ALREADY_EXISTS`, `PERMISSION_DENIED`, `NOT_FOUND`, `INVALID_ARGUMENT`, `UNAVAILABLE` or a 5 s timeout) SHALL be shown in the modal as its fixed Vietnamese message, SHALL keep the modal open with the typed reason, also when the page that was read again no longer offers the button, and SHALL NOT show a dispute of its own making.
 
@@ -85,67 +184,13 @@ On the buyer's order detail the returns tab SHALL show the escalate button on a 
 - **THEN** the button reads "Chưa nhận được tiền" for the first and "Khiếu nại lên Agora" for the second, and the modal does not say that the buyer disagrees with a decision in the first
 - **VERIFIED BY**: `apps/buyer/src/features/order/UndoSection.test.tsx` `names the claim of an escalable return`
 
-### Requirement: Admins list disputes oldest first, filtered by status
-
-For an admin the tab SHALL call `ListDisputes` once per render with the `status` from the URL (default OPEN) and `page.pageSize = 20`, SHALL render the rows in the returned order (oldest first), and SHALL render a "Trang sau" link only when `next_cursor` is non-empty; the link SHALL keep the status filter and set the cursor. An unknown `status` value SHALL fall back to OPEN. A dispute that is OPEN or INVESTIGATING SHALL show for how long it has waited since it was opened; a closed one shows no age. A failed call SHALL show "Không tải được danh sách khiếu nại. Vui lòng thử lại sau." and no rows.
-
-#### Scenario: Default list is OPEN, 20 per page
-- **WHEN** an admin opens `/admin/disputes` with no filter
-- **THEN** `ListDisputes` is called once with `status = OPEN`, `pageSize = 20` and an empty cursor
-- **VERIFIED BY**: `apps/admin/src/lib/gateway/disputes.test.ts` `listDisputes defaults to OPEN and page size 20`
-
-#### Scenario: Status filter and server order
-- **WHEN** an admin opens the tab with `status=investigating` and the server returns three disputes with ascending `created_at`
-- **THEN** the call carries `status = INVESTIGATING` and the rows appear in the returned order
-- **VERIFIED BY**: `apps/admin/src/features/admin/DisputeCasesPanel.test.tsx` `keeps the server order and applies the status filter`
-
-#### Scenario: Non-admin token is denied the list
-- **WHEN** `ListDisputes` answers `PermissionDenied` for a token the page believed to be admin
-- **THEN** `listDisputes` returns the `forbidden` result with no rows and no server error text (the page renders it as 403, see "Gateway refusal and expired session")
-- **VERIFIED BY**: `apps/admin/src/lib/gateway/disputes.test.ts` `listDisputes maps PermissionDenied to forbidden`
-
-#### Scenario: Unknown status falls back to OPEN
-- **WHEN** the URL has `status=bogus`
-- **THEN** the call carries `status = OPEN`
-- **VERIFIED BY**: `apps/admin/src/lib/gateway/disputes.test.ts` `ignores an unknown status`
-
-#### Scenario: Next page link carries the cursor
-- **WHEN** the response has `next_cursor` "c2" under filter `status=open`
-- **THEN** the panel renders a "Trang sau" link to `/admin/disputes?status=open&cursor=c2`, and no link when `next_cursor` is empty
-- **VERIFIED BY**: `apps/admin/src/features/admin/DisputeCasesPanel.test.tsx` `builds the next link from the filter and cursor`
-
-#### Scenario: Admin tab has no disputes
-- **WHEN** `ListDisputes` returns an empty list
-- **THEN** the panel shows "Không có khiếu nại nào"
-- **VERIFIED BY**: `apps/admin/src/features/admin/DisputeCasesPanel.test.tsx` `shows the empty state`
-
-#### Scenario: Load failure
-- **WHEN** `ListDisputes` fails with `UNAVAILABLE`
-- **THEN** the panel shows "Không tải được danh sách khiếu nại. Vui lòng thử lại sau." with no rows and no server error text
-- **VERIFIED BY**: `apps/admin/src/lib/gateway/disputes.test.ts` `listDisputes maps UNAVAILABLE to an error result`
-
-#### Scenario: Deep link opens one dispute
-- **WHEN** an admin opens `/admin/disputes?dispute=d-1`, then a dispute id the server answers `NOT_FOUND` for
-- **THEN** `GetDispute` is called with the id; the first shows that dispute's detail (reason, status and its actions) and the second shows "Không tìm thấy khiếu nại này."
-- **VERIFIED BY**: `apps/admin/src/app/admin/disputes/page.test.tsx` `deep link renders the dispute detail`; `apps/admin/src/lib/gateway/disputes.test.ts` `getDispute maps NOT_FOUND to not_found`
-
-#### Scenario: Row detail and unsafe evidence URL
-- **WHEN** a dispute has evidence URLs "https://x.test/a.jpg" and "javascript:alert(1)"
-- **THEN** the first is an anchor with `rel="noopener noreferrer"` and the second is plain text with no anchor
-- **VERIFIED BY**: `apps/admin/src/features/admin/DisputeCasesPanel.test.tsx` `links only http and https evidence`
-
-#### Scenario: Dispute age: An old case is seen in the list
-- **WHEN** the list holds a dispute opened 6 days ago, one under investigation opened 3 hours ago and changed just now, and a closed one
-- **THEN** the first reads "Chờ 6 ngày", the second "Chờ 3 giờ", and the third has no age
-- **VERIFIED BY**: `apps/admin/src/features/admin/DisputeCasesPanel.test.tsx` `shows how long an open dispute has waited`
-
-### Requirement: Admin actions follow the dispute state machine
+### Requirement: Staff rule on a dispute with an amount
 
 The panel SHALL offer only the transitions the server allows: for OPEN "Bắt đầu điều tra" and "Từ chối"; for INVESTIGATING "Cập nhật ghi chú", "Giải quyết" and "Từ chối"; for RESOLVED and REJECTED no action. After a successful action the panel SHALL show that dispute's detail at `/admin/disputes?dispute=<id>` (loaded through `GetDispute`) with its new status and the actions of that status, whatever the list filter was. Each action SHALL call `ResolveDispute` once with the target status, the note as `resolution` and, for "Giải quyết", the chosen ruling. "Giải quyết" SHALL be refused locally until a ruling is chosen. The note SHALL say that the buyer reads it.
 
-With "Người mua thắng" the form SHALL ask for "Số tiền người mua được nhận", filled with the `award_limit` of the dispute, and SHALL send it as `awarded_value`; when `award_fixed` is set the amount SHALL stand as text and cannot be changed. A value that is not a whole number from 1 to the limit SHALL be refused locally. Every other action SHALL send 0. The form SHALL take no limit from anywhere else. The ruling SHALL first show the confirmation "Xác nhận người mua thắng và được nhận <amount>? Đơn trả trực tuyến sẽ được hoàn tiền. Với đơn tiền mặt, người bán phải trả người mua và ví của người bán bị giữ đến khi người mua xác nhận.", and the call SHALL be sent only after "Xác nhận".
+With "Người mua thắng" the form SHALL ask for "Số tiền người mua được nhận", filled with the `award_limit` of the dispute, and SHALL send it as `awarded_value`; when `award_fixed` is set the amount SHALL stand as text and cannot be changed. A value that is not a whole number from 1 to the limit SHALL be refused locally. Every other action SHALL send 0. The form SHALL take no limit from anywhere else. The ruling SHALL first show the confirmation "Xác nhận người mua thắng và được nhận <amount>? Đơn trả trực tuyến sẽ được hoàn tiền. Với đơn tiền mặt, người bán phải trả người mua và ví của người bán bị giữ đến khi người mua xác nhận.", and the call SHALL be sent only after "Xác nhận". When the amount is the whole limit and is not fixed, the confirmation SHALL end with "Đây là toàn bộ khoản có thể hoàn; số cuối cùng được tính lại khi áp dụng phán quyết.".
 
-The detail of a dispute SHALL show above the form the card of its return from `ListOrderUndos` for the reader staff, without buttons. When the card cannot be read, the page SHALL say "Chưa tải được phần hoàn và trả." and SHALL keep the form.
+A ruling SHALL be given only in the detail of a dispute; "Giải quyết" in a row of the list SHALL open it. The detail of a dispute SHALL show above the form the card of its return from `ListOrderUndos` for the reader staff, without buttons. When the card cannot be read, the page SHALL say "Chưa tải được phần hoàn và trả." and SHALL keep the form. When the refund of the return is in UNDO_DONE while the dispute is OPEN or INVESTIGATING, the form SHALL read "Người mua đã xác nhận nhận tiền. Chỉ còn việc đóng khiếu nại." and SHALL offer the note and "Từ chối" and nothing else.
 
 #### Scenario: Actions offered per status
 - **WHEN** the panel renders one dispute each in OPEN, INVESTIGATING, RESOLVED and REJECTED
@@ -164,23 +209,28 @@ The detail of a dispute SHALL show above the form the card of its return from `L
 
 #### Scenario: Buyer-favour needs confirmation
 - **WHEN** an admin picks "Người mua thắng" on a dispute with the limit 200000, leaves the amount and clicks "Giải quyết"
-- **THEN** the panel shows "Xác nhận người mua thắng và được nhận 200.000đ? Đơn trả trực tuyến sẽ được hoàn tiền. Với đơn tiền mặt, người bán phải trả người mua và ví của người bán bị giữ đến khi người mua xác nhận." and `ResolveDispute` is called only after "Xác nhận", with `status = RESOLVED`, `ruling = BUYER_FAVOUR` and `awarded_value = 200000`; "Hủy" sends nothing
+- **THEN** the panel shows "Xác nhận người mua thắng và được nhận 200.000đ? Đơn trả trực tuyến sẽ được hoàn tiền. Với đơn tiền mặt, người bán phải trả người mua và ví của người bán bị giữ đến khi người mua xác nhận. Đây là toàn bộ khoản có thể hoàn; số cuối cùng được tính lại khi áp dụng phán quyết." and `ResolveDispute` is called only after "Xác nhận", with `status = RESOLVED`, `ruling = BUYER_FAVOUR` and `awarded_value = 200000`; "Hủy" sends nothing
 - **VERIFIED BY**: `apps/admin/src/features/admin/DisputeCasesPanel.test.tsx` `confirms a buyer-favour ruling with its amount before sending`
 
 #### Scenario: Dispute award: A part is awarded
 - **WHEN** an admin types 120000 for a limit of 200000, and in other tries 0, 200001, 1,5 and nothing
-- **THEN** the first is confirmed and sent as 120000, and the others show "Số tiền phải từ 1đ đến 200.000đ." with zero calls
+- **THEN** the first is confirmed without the sentence about the whole and sent as 120000, and the others show "Số tiền phải từ 1đ đến 200.000đ." with zero calls
 - **VERIFIED BY**: `apps/admin/src/features/admin/DisputeCasesPanel.test.tsx` `sends the awarded part and refuses an amount outside the limit`
 
 #### Scenario: Dispute award: Cash that is decided is ruled as a whole
 - **WHEN** the dispute has `award_fixed` and the limit 75290, and the admin picks "Người mua thắng"
-- **THEN** "75.290đ" stands as text without a field, and the call carries 75290
+- **THEN** "75.290đ" stands as text without a field, the confirmation has no sentence about a later calculation, and the call carries 75290
 - **VERIFIED BY**: `apps/admin/src/features/admin/DisputeCasesPanel.test.tsx` `shows a fixed award as text`
 
-#### Scenario: Dispute award: Nothing can be awarded
-- **WHEN** the dispute has the limit 0
-- **THEN** only "Người bán thắng" can be chosen, and the form says "Không còn khoản nào để trả người mua."
-- **VERIFIED BY**: `apps/admin/src/features/admin/DisputeCasesPanel.test.tsx` `offers no ruling for the buyer without a limit`
+#### Scenario: Dispute detail: The buyer confirmed the cash meanwhile
+- **WHEN** an admin opens a dispute in OPEN and one in INVESTIGATING whose refund is in UNDO_DONE, and ends the second with a note
+- **THEN** both read "Người mua đã xác nhận nhận tiền. Chỉ còn việc đóng khiếu nại." and offer only "Từ chối", without a ruling or an amount, and one call carries `status = REJECTED`, no ruling and an award of 0
+- **VERIFIED BY**: `apps/admin/src/features/admin/DisputeCasesPanel.test.tsx` `offers only the end of a case that is settled`, `apps/admin/src/features/dispute/domain/allowedActions.test.ts` `offers the server state machine only`
+
+#### Scenario: Dispute detail: A ruling is given below the card
+- **WHEN** an admin sees an INVESTIGATING dispute in the list and clicks "Giải quyết" there
+- **THEN** the dispute opens at `/admin/disputes?dispute=<id>`, the row asked for no ruling, and `ResolveDispute` is called zero times
+- **VERIFIED BY**: `apps/admin/src/features/admin/DisputeCasesPanel.test.tsx` `opens the dispute to rule on it`
 
 #### Scenario: Dispute award: The server refuses the amount
 - **WHEN** `ResolveDispute` answers `INVALID_ARGUMENT` with the reason AWARD_INVALID and the limit 150000, and then the same with `award_fixed`
@@ -236,32 +286,3 @@ The detail of a dispute SHALL show above the form the card of its return from `L
 - **WHEN** an admin opens an OPEN dispute in the browser
 - **THEN** the row shows "Bắt đầu điều tra" and "Từ chối" and no "Giải quyết" button
 - **VERIFIED BY**: `apps/admin/src/features/admin/DisputeCasesPanel.test.tsx` `offers only OPEN transitions on an open dispute`
-
-### Requirement: The returns tab lists the disputes of the order
-
-The returns tab SHALL list the disputes returned by `ListOrderDisputes` for the order, newest first as the server returns them, each with status text, ruling text when set, the reason and the resolution text, as a history that offers and hides no button. Without a dispute the section SHALL NOT be drawn. The entry SHALL say nothing about money: the card of the refund in the same tab names the cash that the seller has to pay and the xu that come back (`undo-screens`). A failure of that call SHALL hide only the dispute section content behind "Không tải được danh sách khiếu nại." and SHALL leave the order, items and returns rendered. Dispute text SHALL be rendered as text, never as HTML.
-
-#### Scenario: Disputes are listed with status and ruling
-- **WHEN** the server returns two disputes, one RESOLVED with ruling BUYER_FAVOUR and resolution "Hoàn tiền", one REJECTED
-- **THEN** the section shows two entries in the returned order, the first with "Đã giải quyết", "Người mua thắng" and "Hoàn tiền", the second with "Đã từ chối" and no ruling
-- **VERIFIED BY**: `apps/buyer/src/features/dispute/OrderDisputeList.test.tsx` `lists disputes with status and ruling in server order`
-
-#### Scenario: Order has no disputes
-- **WHEN** `ListOrderDisputes` returns an empty list
-- **THEN** neither the heading "Khiếu nại" nor a text about disputes is drawn
-- **VERIFIED BY**: `apps/buyer/src/features/dispute/OrderDisputeList.test.tsx` `draws nothing without a dispute`
-
-#### Scenario: Dispute list failure leaves the order page intact
-- **WHEN** `ListOrderDisputes` fails with `UNAVAILABLE`, or answers `PERMISSION_DENIED`
-- **THEN** the order page still renders the items and the returns and the dispute section shows "Không tải được danh sách khiếu nại." without server error text
-- **VERIFIED BY**: `apps/buyer/src/lib/gateway/disputes.test.ts` `listOrderDisputes maps failures to an error result`
-
-#### Scenario: Markup in a dispute is shown as text
-- **WHEN** a dispute reason is `<img src=x onerror=alert(1)>`
-- **THEN** the section shows that exact string as text and renders no `img` element
-- **VERIFIED BY**: `apps/buyer/src/features/dispute/OrderDisputeList.test.tsx` `renders dispute text as text`
-
-#### Scenario: COD claims: The refund and not the dispute tells the money
-- **WHEN** a dispute won by the buyer names a cash return, then one refunded online
-- **THEN** neither entry has a sentence about money or xu, and the card of the first says that Agora requires the seller to pay the cash
-- **VERIFIED BY**: `apps/buyer/src/features/dispute/OrderDisputeList.test.tsx` `says nothing about money`, `apps/buyer/src/features/order/UndoSection.test.tsx` `names the cash of a ruling`

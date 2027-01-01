@@ -2,13 +2,19 @@
 
 ### Requirement: Both parties read a dispute on the card of its refund
 
-While a dispute is open, the card of the return SHALL read "Đang khiếu nại" for buyer and seller with the disputed amount, and SHALL keep the steps of the cash that the answer allows: "Đã nhận tiền" for the buyer and "Đã trả" for the seller. The card SHALL be complete when the list of disputes cannot be read. The seller app SHALL show neither what the buyer wrote nor the note of staff, and SHALL make no call about disputes.
+While a dispute is open, the card of the return SHALL read "Đang khiếu nại" for buyer and seller with the disputed amount, and SHALL keep the steps of the cash that the answer allows: "Đã nhận tiền" for the buyer and "Đã trả" for the seller. The seller SHALL read "Tiền của đơn này được giữ đến khi có kết quả." exactly when the answer has `order_money_held`. The card SHALL be complete when the list of disputes cannot be read. The seller app SHALL show neither what the buyer wrote nor the note of staff, and SHALL make no call about disputes.
 
 #### Scenario: Dispute card: The cash can still be settled
 
 - **WHEN** the buyer and the seller open an order with cash in IN_DISPUTE that is owed, and one where it is reported
 - **THEN** the buyer can confirm the cash of both, the seller can report only the first, nobody is offered a dispute, and both read "Người bán báo đã trả" only on the second
 - **VERIFIED BY**: `apps/buyer/src/features/order/UndoSection.test.tsx` `keeps the steps of the cash during a dispute`, `apps/seller/src/features/seller/SellerReturns.test.tsx` `keeps the report of the cash during a dispute`
+
+#### Scenario: Dispute card: The seller reads that the money of the order waits
+
+- **WHEN** the seller opens three orders in IN_DISPUTE: one paid online that is not released, one paid online that was released before, and one paid in cash, of which only the first has `order_money_held`
+- **THEN** only the first reads "Tiền của đơn này được giữ đến khi có kết quả."
+- **VERIFIED BY**: `apps/seller/src/features/seller/SellerReturns.test.tsx` `says that the money of the order is held only when the answer does`
 
 #### Scenario: Dispute card: An outage of the disputes hides nothing of the refund
 
@@ -46,7 +52,7 @@ Through the gateway and the three apps an open dispute SHALL hold the money, and
 
 - **GIVEN** an order of 500000 paid online whose return of 200000 the seller rejected
 - **WHEN** the buyer disputes it in the browser, staff find it in the queue "Đang khiếu nại", investigate and award 120000
-- **THEN** before the ruling both parties read "Đang khiếu nại" without a dispute button and the seller has one notice 130
+- **THEN** before the ruling both parties read "Đang khiếu nại" without a dispute button, the seller reads that the money of the order is held and has one notice 130
 - **AND** after it both cards name 200.000đ asked and 120.000đ awarded by the ruling, the buyer has one notice 131, the seller one 132, and neither has 106 or 107
 - **VERIFIED BY**: `e2e/tests/e2e/features/order/dispute_holds.feature` `Disputes: A rejected return is disputed and a part is awarded`
 

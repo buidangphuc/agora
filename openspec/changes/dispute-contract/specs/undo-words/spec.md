@@ -2,7 +2,7 @@
 
 ### Requirement: A dispute reads the same for everybody whom it concerns
 
-The words of IN_DISPUTE SHALL name the amount that is disputed: what the claim asked for, or the cash when the refund is decided. They SHALL NOT say who is right. While the stage hides the state of the cash, a line SHALL say that the seller reported it. Only the seller of an order paid online SHALL read that the money of the order is held. A hold without a dispute SHALL be named to staff only.
+The words of IN_DISPUTE SHALL name the amount that is disputed: what the claim asked for, or the cash when the refund is decided. They SHALL NOT say who is right. While the stage hides the state of the cash, a line SHALL say that the seller reported it. Only the seller of an order that was paid online and is not released SHALL read that the money of the order is held. A hold whose dispute was not announced SHALL be named to staff only, and the words SHALL NOT say that no dispute exists.
 
 #### Scenario: Dispute words: The disputed amount is named
 
@@ -18,13 +18,13 @@ The words of IN_DISPUTE SHALL name the amount that is disputed: what the claim a
 
 #### Scenario: Dispute words: Held money is named only where it exists
 
-- **WHEN** a claim in IN_DISPUTE of an order paid online and one of a cash order are written for each reader, and the first with an unconfirmed hold
-- **THEN** only the seller of the first reads that its money is held, and only staff read that no dispute was stored
+- **WHEN** claims in IN_DISPUTE of an order paid online, of a released one and of a cash order are written for each reader, and a rejected claim with an unconfirmed hold
+- **THEN** only the seller of the first reads that its money is held, and only staff read "Đã giữ tiền nhưng chưa nhận được thông báo về khiếu nại."
 - **VERIFIED BY**: `packages/web/contract/src/views/disputes.test.ts` `names held money only to the seller of an online order`
 
 ### Requirement: A ruling reads as a ruling
 
-An award below what was asked for SHALL read as a ruling and not as a missing rest of the order. SELLER_OWES_RULED and code 134 SHALL tell the seller that his wallet is held up to the amount until the buyer confirms, and SHALL NOT promise that so much is in it. The codes 135 and 136 SHALL say whether cash is still owed when it is.
+An award below what was asked for SHALL read as a ruling and not as a missing rest of the order. SELLER_OWES_RULED and code 134 SHALL tell the seller that his wallet is held up to the amount until the buyer confirms, and SHALL NOT promise that so much is in it. The codes 135 and 136 SHALL say what became of cash that the seller owed or reported: still owed, reported and until when the buyer can answer, or no longer owed.
 
 #### Scenario: Dispute words: A part that was awarded names the ruling
 
@@ -38,11 +38,11 @@ An award below what was asked for SHALL read as a ruling and not as a missing re
 - **THEN** both ask for 75.290đ for the buyer and say "bị giữ tới 75.290đ", and neither says that the amount is in the wallet
 - **VERIFIED BY**: `packages/web/contract/src/views/disputes.test.ts` `says how far the wallet is held`
 
-#### Scenario: Dispute words: A lost dispute does not hide cash that is owed
+#### Scenario: Dispute words: A lost dispute does not hide what became of the cash
 
-- **WHEN** the notices 135 and 136 are written with an amount of 75290 and without one
-- **THEN** the first two add that the seller still has to pay 75.290đ in cash, and the others are whole sentences without an amount
-- **VERIFIED BY**: `packages/web/contract/src/views/disputes.test.ts` `a lost dispute names cash that is still owed`
+- **WHEN** the notices 135 and 136 are written with an amount of 75290 and each of the states SELLER_OWES, SELLER_SAYS_PAID with a deadline, CASH_CLOSED and an unknown one, and without an amount
+- **THEN** the first three add that the seller still has to pay 75.290đ, that he reported it and until when the buyer can dispute that, and that he no longer has to pay it; the others are whole sentences without an amount
+- **VERIFIED BY**: `packages/web/contract/src/views/disputes.test.ts` `a lost dispute names what became of the cash`
 
 ## MODIFIED Requirements
 

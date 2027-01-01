@@ -35,6 +35,7 @@ initiative: money-flows
 - Paying the buyer out of the wallet: that needs his bank account and comes after logistics wave 3 (D3).
 - A debt of the wallet itself, payout states and corrections (M8). A cash debt is none of them: it writes no ledger batch and never makes a balance negative.
 - Splitting a payout that a debt no longer covers. Staff reject it and the seller asks again, as today after a refund.
+- Stopping a payout that has passed the check of its money. That is at COMPLETED today and at the approval with M8, so with M8 a ruling does not stop an approved payout; the debt then holds what is left and what comes later.
 
 ## Non-functional requirements
 
@@ -51,7 +52,7 @@ personal data: ids of order, undo and seller in the new table, as in `payment_un
 
 | Asset | Threat (STRIDE) | Mitigation |
 |---|---|---|
-| The buyer's claim | Elevation of privilege: the seller pays everything out while the ruling is booked | The debt is written under the seller lock, which every payout takes before it reads the funds |
+| The buyer's claim | Elevation of privilege: the seller pays everything out while the ruling is booked | The debt is written under the seller lock, which every payout takes before it reads the funds, at its request and at the check before the money goes out |
 | The seller's money | Denial of service: a lost or late message holds the wallet for ever | A closed row never opens again; `order` tells each start and each end a second time; the nightly rule compares every open debt, whatever its age |
 | The seller's money | Tampering: a repeated message holds the amount twice | One row per undo, by primary key |
 | The seller's money | Spoofing: somebody invents a debt | Only `order.events` opens one, and the amount comes from the undo that `order` decided |

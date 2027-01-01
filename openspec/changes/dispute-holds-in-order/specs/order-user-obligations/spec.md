@@ -99,3 +99,10 @@ SERVICE principal with scope `order.internal.read` and SHALL NOT be routed at th
 - **WHEN** a rejected return, and one whose reported cash is disputed, have an open hold, confirmed or not, and the service asks for the buyer and for the seller
 - **THEN** `open_returns` is 2 for each, and after both disputes were lost it is 0 for each
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/user_erasure_test.go` `TestADisputedReturnIsAnObligationOfBoth`
+
+#### Scenario: OBL-14 An erased buyer does not keep the cash open for ever
+
+- **GIVEN** a buyer to whom a seller owes cash by ruling
+- **WHEN** the service asks for the buyer, the buyer is erased, and staff then close the cash
+- **THEN** the buyer reads 0, the undo stays in the queue OWES_RULED until the close, and after it the cash is CASH_CLOSED, one `UndoProgressed` has `buyer_erased` true, and `open_returns` of the seller is 0
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/user_erasure_test.go` `TestStaffEndTheRuledCashOfAnErasedBuyer`

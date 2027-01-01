@@ -2,7 +2,7 @@
 
 ### Requirement: Disputes lose the erased user's id and the free text the user wrote
 
-On `identity.events/UserErased` `engagement` SHALL, in the same transaction as the other erasure steps, replace the user's id in `disputes.claimant_id` and `disputes.defendant_id` with the anonymous value `erased`, and for every dispute the user filed as claimant SHALL set `reason` to the empty string and `evidence_urls` to an empty list. It SHALL keep the dispute row, its status, `order_id`, `return_id`, `resolution`, `ruling`, award, limit and version in every status, SHALL NOT change disputes of other users, and SHALL NOT change `DisputeChanged` facts already written, whose payload names neither party. The step SHALL be idempotent: a replay changes nothing.
+On `identity.events/UserErased` `engagement` SHALL, in the same transaction as the other erasure steps, replace the user's id in `disputes.claimant_id` and `disputes.defendant_id` with the anonymous value `erased`, and for every dispute the user filed as claimant SHALL set `reason` to the empty string and `evidence_urls` to an empty list. It SHALL keep the dispute row, its status, `order_id`, `return_id`, `resolution`, `ruling`, award, limit and version in every status, SHALL NOT change disputes of other users, and SHALL NOT change `DisputeChanged` facts already written, which name neither party in the payload or in the envelope. The step SHALL be idempotent: a replay changes nothing.
 
 #### Scenario: A claimant's dispute is anonymised and its free text blanked
 - **WHEN** a `UserErased` event is consumed for a buyer who filed one RESOLVED dispute with reason "Hàng giả" and two evidence URLs, ruling BUYER_FAVOUR
@@ -16,7 +16,7 @@ On `identity.events/UserErased` `engagement` SHALL, in the same transaction as t
 
 #### Scenario: An open dispute of the erased user is kept open
 - **WHEN** a `UserErased` event is consumed for the claimant of an INVESTIGATING dispute
-- **THEN** the dispute is still INVESTIGATING, an admin can still resolve it, and the resolution writes one `DisputeChanged` for the order that names neither party
+- **THEN** the dispute is still INVESTIGATING, an admin can still resolve it, and the resolution writes one `DisputeChanged` for the order that names neither party and has no principal
 - **VERIFIED BY**: `engagement` `internal/store` `TestEraseKeepsOpenDisputeResolvable`
 
 #### Scenario: Other users' disputes are untouched

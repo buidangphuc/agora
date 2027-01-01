@@ -2,7 +2,7 @@
 
 ### Requirement: Staff work from one page
 
-The admin app SHALL offer `/admin/undos` "Việc cần xử lý" with `return.view`, `refund.view` or `dispute.view`. It SHALL show the queues that `ListUndoWork` counts for the member, each with its count and its oldest age, and the rows of the open one, oldest first, with the sentence for staff, the time since when each waits, a mark when it is late, and the allowed actions. "Ghi sổ lại" SHALL ask for a confirmation and `refund.decide` and call `RetryUndoBooking` once. A stuck transfer SHALL link to the refunds of its order. A row of the queue "Đang khiếu nại" SHALL link to its dispute at `/admin/disputes?dispute=<id>`; a row whose dispute was never announced SHALL say so and SHALL have no such link. "Đóng khoản giữ" SHALL be offered where the answer allows it, ask for `dispute.decide` and a note of 1 to 500 characters, and call `CloseDisputeHold` once. The page SHALL send no referrer and hold no id of a person in its address.
+The admin app SHALL offer `/admin/undos` "Việc cần xử lý" with `return.view`, `refund.view` or `dispute.view`. It SHALL show the queues that `ListUndoWork` counts for the member, each with its count and its oldest age, and the rows of the open one, oldest first, with the sentence for staff, the time since when each waits, a mark when it is late, and the allowed actions. "Ghi sổ lại" SHALL ask for a confirmation and `refund.decide` and call `RetryUndoBooking` once. A stuck transfer SHALL link to the refunds of its order. A row of the queue "Đang khiếu nại" SHALL link to its dispute at `/admin/disputes?dispute=<id>`; a row whose dispute was not announced SHALL say so, SHALL NOT say that no dispute exists, and SHALL have no such link. "Đóng khoản giữ" SHALL be offered where the answer allows it, ask for `dispute.decide` and a note of 1 to 500 characters, and call `CloseDisputeHold` once. Before the note is asked, and again before the call, the disputes of the order SHALL be read with `ListOrderDisputes`. While a dispute of this return is OPEN or INVESTIGATING, the dialog SHALL read "Khiếu nại này đã được lưu. Hãy xử lý khiếu nại thay vì đóng khoản giữ." with a link to it, and while the read has failed "Chưa kiểm tra được khiếu nại. Hãy thử lại."; in both cases the hold SHALL NOT be closed. The page SHALL send no referrer and hold no id of a person in its address.
 
 #### Scenario: Undo work: Queues, counts and age
 
@@ -37,12 +37,20 @@ The admin app SHALL offer `/admin/undos` "Việc cần xử lý" with `return.vi
 
 #### Scenario: Undo work: A dispute leads to its case
 
-- **WHEN** the queue "Đang khiếu nại" holds a dispute that is 6 days old and late, one of 2 hours, and a hold without a dispute of 30 hours
-- **THEN** the first two link to their dispute and the first reads "6 ngày" and "Quá hạn", and the third reads "Đã giữ tiền nhưng chưa có khiếu nại nào được lưu." and has no link to a dispute
-- **VERIFIED BY**: `apps/admin/src/features/undos/UndoWorkView.test.tsx` `links a dispute to its case and a lost hold to none`
+- **WHEN** the queue "Đang khiếu nại" holds a dispute that is 6 days old and late, one of 2 hours, and a hold of 30 hours whose dispute was not announced
+- **THEN** the first two link to their dispute and the first reads "6 ngày" and "Quá hạn", and the third reads "Đã giữ tiền nhưng chưa nhận được thông báo về khiếu nại." and has no link to a dispute
+- **VERIFIED BY**: `apps/admin/src/features/undos/UndoWorkView.test.tsx` `links a dispute to its case and an unannounced one to none`
+
+#### Scenario: Undo work: A stored dispute stops the close of its hold
+
+- **GIVEN** a hold of 30 hours whose dispute was not announced
+- **WHEN** a member opens "Đóng khoản giữ" while the order has an open dispute of this return, then while it has only a closed one and an open one of another return, and then while `ListOrderDisputes` fails
+- **THEN** the first shows the link to that dispute and no "Xác nhận", the second asks for the note, and the third says "Chưa kiểm tra được khiếu nại. Hãy thử lại." with "Thử lại" and no "Xác nhận"
+- **AND** the action makes no call of `CloseDisputeHold` when a dispute was stored, or the read fails, after the dialog was opened
+- **VERIFIED BY**: `apps/admin/src/features/undos/UndoWorkView.test.tsx` `looks for a dispute before a hold is closed`, `apps/admin/src/features/undos/actions.test.ts` `closes no hold that has a dispute`, `apps/admin/src/lib/gateway/disputes.test.ts` `listOrderDisputes never reads a failure as no dispute`
 
 #### Scenario: Undo work: A hold without a dispute is closed with a note
 
-- **WHEN** a member with `dispute.decide` confirms "Đóng khoản giữ" with a blank note, with 501 characters, and with a note by a double click, and another time the call is refused with `DISPUTE_HOLD_NOT_CLOSABLE` or the audit is down
+- **WHEN** no dispute of the return is open and a member with `dispute.decide` confirms "Đóng khoản giữ" with a blank note, with 501 characters, and with a note by a double click, and another time the call is refused with `DISPUTE_HOLD_NOT_CLOSABLE` or the audit is down
 - **THEN** the first two are refused without a call, the third makes one call with the trimmed note and the lists are read again, and the refusals show their text and claim nothing
 - **VERIFIED BY**: `apps/admin/src/features/undos/UndoWorkView.test.tsx` `closes a hold once with its note`, `apps/admin/src/features/undos/actions.test.ts` `claims nothing when a hold is not closed`

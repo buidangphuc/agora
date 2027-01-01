@@ -2,11 +2,11 @@
 
 ### Requirement: A dispute and its end are told once to the people they concern
 
-`notification` SHALL tell the seller when `order` announces a dispute, with the amount that is disputed, and SHALL say that the money of the order is held only when the order was paid online. It SHALL tell both parties of a ruling for the buyer: the refund through the provider, or the cash that the seller must pay. It SHALL tell both parties when a dispute is not upheld, with the cash that the seller still owes, if any. It SHALL tell the seller when the buyer ends the dispute by confirming the cash. Each of these SHALL take the place of the notice that the same event would give without a dispute. The buyer SHALL get no notice about the opening of the own dispute. `notification` SHALL read disputes from `order.events` only, so that a ruling is told after it was applied.
+`notification` SHALL tell the seller when `order` announces a dispute, with the amount that is disputed, and SHALL say that the money of the order is held only when the event says so. It SHALL tell both parties of a ruling for the buyer: the refund through the provider, or the cash that the seller must pay. It SHALL tell both parties when a dispute is not upheld, and, when cash of the return is still owed, reported as paid or no longer owed, with its amount and that state. When the buyer has to answer a report of paid cash, his notice SHALL name the deadline of the event. It SHALL tell the seller when the buyer ends the dispute by confirming the cash. Each of these SHALL take the place of the notice that the same event would give without a dispute. The buyer SHALL get no notice about the opening of the own dispute. `notification` SHALL read disputes from `order.events` only, so that a ruling is told after it was applied.
 
 #### Scenario: Dispute notices: Every event gives the notices of the table
 
-- **WHEN** the table test builds `ReturnChanged`, `UndoDecided` and `UndoProgressed` in every stage, with every previous stage, actor and payment method, and with each party as the one who acted or who is erased
+- **WHEN** the table test builds `ReturnChanged`, `UndoDecided` and `UndoProgressed` in every stage, with every previous stage and actor, with and without held money, and with each party as the one who acted or who is erased
 - **THEN** reader, code from 130 to 137, parameters, type MONEY and link are those of the table of `dispute-contract`, and an event that the table does not name gives the notices of `undo-feedback-contract`
 - **VERIFIED BY**: `contexts/messaging/notification/internal/events/dispute_notices_test.go` `TestEveryDisputeEventGivesTheNoticesOfTheTable`
 
@@ -18,19 +18,19 @@
 
 #### Scenario: Dispute notices: A lost dispute repeats no earlier notice
 
-- **WHEN** a dispute about a rejection, one about reported cash and one about owed cash are ruled for the seller, and staff reject a fourth about owed cash of 70000
-- **THEN** each buyer has code 135 and each seller 136, only those of the fourth name 70000, and nobody has 105, 108, 110, 114 or 115 from these events
+- **WHEN** a dispute about a rejection, one about reported cash and one about owed cash of 50000 are ruled for the seller, and staff reject a fourth about owed cash of 70000 and a fifth whose cash of 90000 was reported during the dispute
+- **THEN** each buyer has code 135 and each seller 136, the first two without amount and state, the third with 50000 and CASH_CLOSED, the fourth with 70000 and SELLER_OWES, the fifth with 90000 and SELLER_SAYS_PAID, only the fifth buyer has a deadline, which is that of the event, and nobody has 105, 108, 110, 114 or 115 from these events
 - **VERIFIED BY**: `contexts/messaging/notification/internal/events/dispute_notices_test.go` `TestTheEndOfADisputeRepeatsNoEarlierNotice`
 
-#### Scenario: Dispute notices: Held money is named only for an order paid online
+#### Scenario: Dispute notices: Held money is named only when order says so
 
-- **WHEN** a rejected return is disputed for an order paid online, in cash, by vouchers alone and without a known payment method, and the cash of a fifth order is disputed
-- **THEN** each seller has code 130 with the disputed amount, and only the first has the parameter `order_money_held`
-- **VERIFIED BY**: `contexts/messaging/notification/internal/events/dispute_notices_test.go` `TestHeldMoneyIsNamedOnlyForAnOrderPaidOnline`
+- **WHEN** a rejected return is disputed for an order paid online whose event says that its money is held, for one paid online that was released before, and for one in cash, and the cash of a fourth order is disputed
+- **THEN** each seller has code 130 with the disputed amount, only the first has the parameter `order_money_held`, and it is true
+- **VERIFIED BY**: `contexts/messaging/notification/internal/events/dispute_notices_test.go` `TestHeldMoneyIsNamedOnlyWhenOrderSaysSo`
 
 #### Scenario: Dispute notices: A dispute is told once from its opening to its end
 
-- **WHEN** each of the seven courses of the design of change `notices-of-disputes` arrives, from a rejection or a cash to the end of its dispute, with each event delivered twice
+- **WHEN** each of the nine courses of the design of change `notices-of-disputes` arrives, from a rejection or a cash to the end of its dispute, with each event delivered twice
 - **THEN** buyer and seller have exactly the codes of the course in its order, and the buyer who confirms the cash during a dispute has none about it while the seller has 130 and 137
 - **VERIFIED BY**: `contexts/messaging/notification/internal/events/dispute_notices_pg_test.go` `TestADisputeIsToldOnceFromOpeningToEnd`
 
@@ -48,7 +48,7 @@
 
 #### Scenario: Dispute notices: The events of order reach their readers
 
-- **WHEN** the handler reads the golden files of `order` for a rejection, for the opening and the end of a dispute about a claim and about cash, and for a ruling on cash
+- **WHEN** the handler reads the golden files of `order` for a rejection, for the opening and the end of a dispute about a claim and about cash, for a dispute rejected after a late report of the cash, and for a ruling on cash and on a claim
 - **THEN** the buyer and the seller have the codes of the table, and a golden file that the test does not name fails it
 - **VERIFIED BY**: `contexts/messaging/notification/internal/events/order_golden_test.go` `TestTheGoldenDisputesOfOrderReachTheirReaders`
 

@@ -3,7 +3,7 @@ One lane, in its own worktree. It owns `contexts/payment/**` and `docs/runbooks/
 
 ## 1. Table
 
-- [ ] 1.1 Compare the blocks of the deltas and the next free number of the migrations with `main`, and with M8 when it is merged; copy a changed block again
+- [ ] 1.1 Compare the blocks of the deltas and the next free number of the migrations with `main`, and with M8 when it is merged; copy a changed block again, and take the step of the payout check from `main` ("Seams with M8")
 - [ ] 1.2 Red: 19 tables in `store/schema_pg_test.go`; the rows that cannot be in `store/cash_debt_pg_test.go` `TestACashDebtRefusesRowsThatCannotBe` (integration)
 - [ ] 1.3 Migration `cash_debts` up and down
 
@@ -17,7 +17,7 @@ One lane, in its own worktree. It owns `contexts/payment/**` and `docs/runbooks/
 
 ## 3. Funds
 
-- [ ] 3.1 Red: the cases of "Worked numbers" in `store/cash_debt_pg_test.go` and `store/payout_obligations_test.go`; the race of a payout and a ruling; the generic plan (integration)
+- [ ] 3.1 Red: the cases of "Worked numbers" in `store/cash_debt_pg_test.go` and `store/payout_obligations_test.go`; `TestAPendingPayoutMustCoverTheCashDebt` at the step that checks the money on `main`; the race of a payout and a ruling; the generic plan (integration)
 - [ ] 3.2 Red: opening and closing a debt as steps of `store/wallet_property_test.go` (property)
 - [ ] 3.3 `sellerFundsSQL`, `queryFunds`, `Withdrawal`, `fundsLocked`; 1,000 closed debts in `TestFundsOfAManyOrderSellerAreFast`
 - [ ] 3.4 Red then green: `rpc/cash_debt_wallet_test.go`, the field of `GetWalletBalance` (unit, integration)

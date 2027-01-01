@@ -7,14 +7,14 @@ replace `recipient_name`, `phone`, `street`, `ward_name` and `province_name` of 
 `ward_code` and `province_code` on every order whose `buyer_id` is the user, replace `reason` with "Đã xóa" on every return whose `buyer_id` is the
 user, replace a non-empty `cash_close_note` or `note` with "Đã xóa" on every undo of an order whose buyer or seller is the user, and the note of every hold that staff closed on such an order, delete the user's cart items, delete the flags raised on the user as a seller (`seller-cod-flags`), and delete the user's stored enforcement
 status. It SHALL mark every order of the user as one with an erased buyer or an erased seller, so that no event asks for a notice in that name (`undo-stages`). It SHALL keep order and return ids, buyer and seller ids, items, amounts,
-statuses, shipments and sagas. It SHALL consume with its own consumer group and DLQ `identity.events.order.dlq`,
+statuses and sagas. It SHALL consume with its own consumer group and DLQ `identity.events.order.dlq`,
 SHALL be idempotent by user id. Of the other event types on the topic it SHALL handle
 only `UserStatusChanged` (`order-lifecycle-guards`) and SHALL ignore the rest.
 
 #### Scenario: ORD-1 Buyer contact data is masked and accounting data is kept
 - **GIVEN** buyer U has 3 orders with recipient "Nguyễn Văn A", phone "0901234567" and a street address, one return with reason "Hàng bị vỡ", and 2 cart items
 - **WHEN** a `UserErased` event for U is consumed
-- **THEN** all 3 orders read recipient name, phone, street, ward name and province name "Đã xóa" and have no unit code, the return reason reads "Đã xóa", U has 0 cart items, and order ids, `buyer_id`, `seller_id`, `total_amount`, items and shipments are byte-identical to before, and the 3 orders are marked with an erased buyer and not with an erased seller
+- **THEN** all 3 orders read recipient name, phone, street, ward name and province name "Đã xóa" and have no unit code, the return reason reads "Đã xóa", U has 0 cart items, and order ids, `buyer_id`, `seller_id`, `total_amount` and items are byte-identical to before, and the 3 orders are marked with an erased buyer and not with an erased seller
 - **VERIFIED BY**: `contexts/ordering/order/internal/events/user_erased_contract_test.go` `TestTheErasureThatIdentityProducesMasksTheOrdersOfThatUser`; `contexts/ordering/order/internal/store/user_erasure_test.go` `TestEraseUser`
 
 #### Scenario: ORD-2 Another user's data is untouched

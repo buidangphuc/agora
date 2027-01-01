@@ -1,6 +1,6 @@
 ## Context
 
-Checked against `main` at `3b676138f` on 2027-01-01. `O` = `contexts/ordering/order/internal`, `E` = `contexts/community/engagement/internal`, `P` = `contexts/payment/payment/internal`, `N` = `contexts/messaging/notification/internal`, `V` = `packages/web/contract/src/views`, `A` = `apps/admin/src`.
+Checked against `main` at `d87e2b595` on 2027-01-01. `O` = `contexts/ordering/order/internal`, `E` = `contexts/community/engagement/internal`, `P` = `contexts/payment/payment/internal`, `N` = `contexts/messaging/notification/internal`, `V` = `packages/web/contract/src/views`, `A` = `apps/admin/src`.
 
 This is the one design of step M7 "Disputes" of `plans/money-flows/plan.md`. It fixes every table, state, transaction, event, number, text and decision that two parts share. The other changes of the step point here and add only what one part needs for itself.
 
@@ -21,7 +21,7 @@ What is wrong today:
 | # | Change | Lanes | Needs |
 |---|---|---|---|
 | 1 | `dispute-contract` | contract and words | nothing |
-| 2 | `dispute-holds-in-order` | order and gateway | 1 |
+| 2 | `dispute-holds-in-order` | order: the base first, then rulings and queue side by side | 1 |
 | 3 | `disputes-hold-first` | engagement | 1 |
 | 4 | `cash-debts` | payment | 1 |
 | 5 | `notices-of-disputes` | notification | 1 |
@@ -29,13 +29,15 @@ What is wrong today:
 | 7 | `disputes-removals` | one lane | 2 to 6 |
 
 2 to 5 and the three app lanes of 6 run side by side, each in its own worktree from the commit of 1. Then the e2e lane, then 7.
+No lane waits for M6. The step is built on `main` as it is when the contract lane starts. When M6 is merged after that, "After M6" of `dispute-holds-in-order` and "Seams" below are a task of their own at the merge.
+The order change is split: the base (migration, the types of a hold, T1, T2, T4, release and sweep) is one commit; from it start the lane "rulings" (reserve, T3, second question, COD flag, consumer) and the lane "queue" (fields and reader of the list, queue, gauge, obligations, erasure, gateway).
 
 ### Who owns which files
 
 | Lane | Owns | Also changed by M6 or M8 | How the conflict stays small |
 |---|---|---|---|
 | contract | `contracts/**`, `packages/go/pkg/auditx/catalogue.go`, `V/**`, `packages/web/ui/src/adapters/UndoCard.tsx` and its test, and for this one commit the files listed under "One commit" | M6: `order.proto`, `V/{undos,notifications}.ts`, `V/labels/**`, `UndoCard.tsx`; M8: `payment.proto`, `notification.proto`, `V/labels/**`, the audit catalogue | own numbers, new entries in one block at the end of each list; the count of audit actions is set at the merge |
-| order | `contexts/ordering/**` and `edge/gateway/**` | M6: `O/store/{undo,undo_input,return,stage,undo_actions}.go`, `O/store/fake/return.go`, `O/rpc/{return,undo_list}.go`, README, FEATURES, gateway policy; M8: gateway policy | the code of M7 is in new files: `O/store/{dispute_hold,dispute_ruling,dispute_metrics}.go`, `O/order/dispute_hold.go`, `O/rpc/dispute_hold.go`; the shared files get one call each |
+| order: base, rulings, queue | `contexts/ordering/**` and `edge/gateway/**`; the change says which of the three has which file | M6: `O/store/{undo,undo_input,return,stage,undo_actions}.go`, `O/store/fake/return.go`, `O/rpc/{return,undo_list}.go`, README, FEATURES, gateway policy; M8: gateway policy | the code of M7 is in new files: `O/store/{dispute_hold,dispute_ruling,dispute_metrics}.go`, `O/order/dispute_hold.go`, `O/rpc/dispute_hold.go`; the shared files get one call each |
 | engagement | `contexts/community/**` | nobody | - |
 | payment | `contexts/payment/**`, `docs/runbooks/reconciliation.md` | M8: `P/store/ledger.go` (only M7 edits `sellerFundsSQL` and `queryFunds`), `P/settlement/handler.go`, `P/reconcile/money.go`, `schema_pg_test.go`, README | new files `P/store/cash_debt.go`, `P/reconcile/cash_debt.go`; whoever merges second adds both counts |
 | notification | `contexts/messaging/**` | M6 and M8: `N/events/{order,undo_notices}.go` | new file `N/events/dispute_notices.go`, called from three places |
@@ -43,7 +45,7 @@ What is wrong today:
 | seller | `apps/seller/**` | M6: return card; M8: wallet page | one line on the wallet page |
 | admin | `apps/admin/**` | M6: return view; M8: finance pages | `features/dispute/**`, `DisputeCasesPanel.tsx`, `features/undos/**`, `domain/areas.ts` |
 | e2e and infra | `e2e/**`, `infra/observability/**`, `infra/gitops/platform/monitoring/alerts.yaml`, `docs/runbooks/alerts.md` | M8: alerts | own group `marketplace-dispute` |
-| removals | what is left of `DisputeResolved`, `can_escalate`, `defendant_id`, `GetReturnRequest` in engagement, in every folder; `contracts/buf.yaml` (`platform/engagement/v1/events.proto` under MESSAGE_NO_DELETE); `docs/architecture/{CONTEXT_MAP,DATA_ARCHITECTURE}.md`, the "As built" lines of ADR-0029 and of `plans/money-flows/plan.md` | M6: `O/rpc/return.go` | last, after both |
+| removals | what is left of `DisputeResolved`, `can_escalate`, `defendant_id`, `GetReturnRequest` in engagement, in every folder; `contracts/buf.yaml` (`platform/engagement/v1/events.proto` under MESSAGE_NO_DELETE, `platform/engagement/v1/engagement.proto` under FIELD_NO_DELETE); `docs/architecture/{CONTEXT_MAP,DATA_ARCHITECTURE}.md`, the "As built" lines of ADR-0029 and of `plans/money-flows/plan.md` | M6: `O/rpc/return.go` | last, after both |
 
 Every unit and app has its own `README.md` and `FEATURES.yaml`; the lane that owns the unit writes them. `contracts/testdata/refusal-reasons.json` is compared with the code of the services and with the words of the apps, so each row is added with the code that sends it: order and engagement add their rows, the app lanes add the words, and the comparison is green when all lanes are merged. `contracts/event_types_contract_test.go` is compared with the code too: the order lane changes its line for `order`.
 
@@ -51,15 +53,17 @@ Every unit and app has its own `README.md` and `FEATURES.yaml`; the lane that ow
 
 | File | What |
 |---|---|
-| `O/store/stage.go`, one field `Disputed bool` in `OrderReturn` and in `Undo` | the stage IN_DISPUTE; nobody sets the field yet |
-| `O/events/{return_changed,undo_progressed}.go`, `O/store/return.go` (`ReturnChange.WasDisputed`, `ReturnChange.DisputeID`) | `previous_stage`, `payment_method` and the event id of a dispute |
+| `O/store/stage.go`, one field `Disputed bool` in `OrderReturn` and in `Undo`; `O/rpc/undo_list.go`, one line | the stage IN_DISPUTE; nobody sets the field yet. `StageOfClaim` takes the `OrderReturn` and no longer its status, and `undo_list.go` calls it |
+| `O/events/{return_changed,undo_progressed}.go`, `O/store/return.go` (`ReturnChange.WasDisputed`, `.DisputeID`, `.At`) | `previous_stage`, `order_money_held` and the event id of a dispute. `At` is the time of the change, for `changed_at` and `occurred_at`; empty means `status_changed_at`, which does not move when a dispute opens or ends |
 | `O/events/testdata/*.golden.json` and their test | the golden files below |
 | `O/store/stage_test.go` | a row for a disputed claim and a disputed cash |
 | `E/events/dispute_changed.go`, its test and golden files | the one function that builds `DisputeChanged`; nobody calls it yet |
-| `N/store/notice_code_pg_test.go` | one parameter more: 21 fields |
+| `N/store/notice_code_pg_test.go` | two parameters more: 22 fields |
+| `N/events/order_golden_test.go` | both new golden files of `UndoDecided` with what is told today: `ruled_provider` 106 and 107, `ruled_cash` an empty list that is not nil. Lane 5 puts the new codes in |
 | `N/events/{audience,undo_notices}_test.go` | IN_DISPUTE among the named stages, and a list `notYetWritten` with the codes 130 to 137, which lane 5 deletes |
 | `edge/gateway/internal/edge/rpc_classification_test.go` | both new RPCs as internal; lane 2 takes `CloseDisputeHold` out |
 | `A/features/admin/domain/auditCatalogue.ts` | the word of the new audit action |
+| `apps/buyer/src/features/order/UndoSection.test.tsx`, `apps/seller/src/features/seller/SellerReturns.test.tsx` | the new sentence of SELLER_OWES_RULED, one string each |
 
 ## Numbers
 
@@ -68,10 +72,10 @@ Every unit and app has its own `README.md` and `FEATURES.yaml`; the lane that ow
 | `UndoStage` | 20 `IN_DISPUTE`. `SELLER_OWES_RULED` is 12 since M5 and stays |
 | `UndoQueue`, `UndoAction` | 20 each. They had no reserved range; 20 leaves the next free numbers to M6 |
 | `NotificationCode` | 130 to 137 |
-| `NotificationParams` | 25 |
+| `NotificationParams` | 25, 26 |
 | `ReturnChanged` | 45, 46 |
 | `UndoDecided`, `UndoProgressed` | none; what they carry is enough |
-| `OrderUndo` | 45 to 49 |
+| `OrderUndo` | 45 to 50 |
 | `GetWalletBalanceResponse` | 4 |
 | `Dispute` 13 to 16, `ResolveDisputeRequest` 5 | nobody else changes `engagement.proto` |
 | migrations | order `0014`, payment `0012`, engagement `0002`; the next free number at the merge |
@@ -108,7 +112,7 @@ message OpenDisputeHoldRequest {
 }
 message OpenDisputeHoldResponse {
   string seller_id = 1;
-  int64 award_limit = 2; // the most that a ruling for the buyer can give now: money plus xu of a claim, or the cash that the seller owes
+  int64 award_limit = 2; // the most that a ruling for the buyer can give now: money plus xu of a claim, or the cash that the seller owes; at least 1
   bool award_fixed = 3;  // the refund is decided already: a ruling gives all of award_limit or nothing
 }
 message CloseDisputeHoldRequest {
@@ -124,11 +128,13 @@ message OrderUndo {  // existing
   // For staff. Only while a dispute holds the money.
   string dispute_id = 47;
   google.protobuf.Timestamp dispute_opened_at = 48;
-  bool dispute_unconfirmed = 49; // no dispute was announced for the hold yet
+  bool dispute_unconfirmed = 49; // no DisputeChanged has arrived for the hold yet; a dispute may be stored all the same
+  // For the seller and staff.
+  bool order_money_held = 50; // IN_DISPUTE only: the order was paid online and is not released, so its money waits for the ruling
 }
 message ReturnChanged {  // existing
   UndoStage previous_stage = 45; // UNSPECIFIED for a new return
-  platform.payment.v1.PaymentMethod payment_method = 46; // of the order
+  bool order_money_held = 46; // stage IN_DISPUTE only, as in OrderUndo
 }
 ```
 
@@ -144,6 +150,8 @@ Comments that change:
 | `UndoProgressed` | "IN_DISPUTE and the stage after it are told here too; money_state is the true state of the cash also then" |
 | `GetUserObligationsResponse.open_returns` | "also a return whose money a dispute holds, for both sides" |
 | `UndoDecided.stage` | "payment opens a cash debt from SELLER_OWES_RULED" |
+
+`order_money_held` is `paid_at` set, the method not NOT_NEEDED and `returns_closed_at` empty. One function of `order` gives it to the list and to the event, because an order can be released before a late announcement arrives.
 
 `UndoDecided` gets no field. `actor` DISPUTE says that it is a ruling, and `stage` SELLER_OWES_RULED that the cash is owed by ruling. A new field would rewrite nine golden files and `undo-series.json`, which M6 writes again at the same time.
 
@@ -173,10 +181,12 @@ message DisputeChanged {
   int32 version = 8;
   string resolver_id = 9;            // empty for OPEN
   google.protobuf.Timestamp changed_at = 10;
+  bool whole_award = 11;             // awarded_value is award_limit: order gives all that the claim can get when it applies the ruling
 }
 ```
 
 - The comment of `CreateDispute` says: `return_id` is required; the seller comes from `order` and `defendant_id` is not read; `FAILED_PRECONDITION` with `DISPUTE_NOT_ALLOWED`; `ALREADY_EXISTS` with `DISPUTE_OPEN`; `UNAVAILABLE` when `order` cannot be reached, and a repeat is then safe.
+- The comments of `GetDispute` and `ListOrderDisputes` say: the seller of the order gets `reason`, `evidence_urls` and `resolution` empty, unless he holds `dispute.view` and so reads as staff.
 - The comment of `ResolveDispute` loses "OPEN to RESOLVED is also allowed". The code and the spec refuse it (`E/engagement/dispute.go` `allowedTransition`).
 - `DisputeResolved`, `CreateDisputeRequest.defendant_id` and `OrderReturn.can_escalate` stay in the contract until `disputes-removals`. `engagement` writes only `DisputeChanged` from its first commit, and `order` reads only that. Writing both would need a rule against applying a ruling twice, for no reader.
 
@@ -184,7 +194,8 @@ message DisputeChanged {
 
 ```proto
 message NotificationParams {  // existing
-  optional bool order_money_held = 25; // the order was paid online, so its money waits for the ruling
+  optional bool order_money_held = 25; // the order was paid online and is not released, so its money waits for the ruling
+  optional platform.order.v1.UndoMoneyState cash_state = 26; // what became of the cash when a dispute ended
 }
 message GetWalletBalanceResponse {  // existing
   int64 held = 3;            // comment: proceeds of orders that can still be returned or disputed, and held_for_rulings; at most the balance
@@ -199,11 +210,11 @@ message GetWalletBalanceResponse {  // existing
 | 132 `RULED_REFUND_SELLER` | order_id, amount (money and xu) | seller, returns |
 | 133 `SELLER_OWES_RULED_BUYER` | order_id, amount (cash), xu? | buyer, returns |
 | 134 `SELLER_OWES_RULED_SELLER` | order_id, amount (cash) | seller, returns |
-| 135 `DISPUTE_NOT_UPHELD_BUYER` | order_id, amount? (cash that the seller still owes) | buyer, returns |
-| 136 `DISPUTE_NOT_UPHELD_SELLER` | order_id, amount? (cash that the seller still owes) | seller, returns |
+| 135 `DISPUTE_NOT_UPHELD_BUYER` | order_id; amount? and cash_state? together: SELLER_OWES, SELLER_SAYS_PAID (then also deadline) or CASH_CLOSED | buyer, returns |
+| 136 `DISPUTE_NOT_UPHELD_SELLER` | order_id; amount? and cash_state? together: the same three, without deadline | seller, returns |
 | 137 `DISPUTE_ENDED_BY_BUYER_SELLER` | order_id, amount (cash) | seller, returns |
 
-The suffix names the reader, and the type is MONEY, as for 100 to 118. 26 to 29 and 138 to 149 stay free.
+The suffix names the reader, and the type is MONEY, as for 100 to 118. 27 to 29 and 138 to 149 stay free.
 
 Audit action `return.dispute_hold_close`, target `return_request`, word "Đóng khoản giữ của khiếu nại": `packages/go/pkg/auditx`, `contracts/testdata/audit-catalogue.json`, the list and the count (47) in `audit.proto`, `auditCatalogue.ts`.
 
@@ -211,12 +222,12 @@ Audit action `return.dispute_hold_close`, target `return_request`, word "Đóng 
 
 | File | Written by the builder of | Read by |
 |---|---|---|
-| `O/events/testdata/return_changed_{rejected,dispute_opened,dispute_closed}.golden.json` | `BuildReturnChangedOutboxRow` | notification |
-| `O/events/testdata/undo_progressed_{dispute_opened,ruled,dispute_closed}.golden.json` | `BuildUndoProgressedOutboxRow` | notification; payment (`ruled`) |
+| `O/events/testdata/return_changed_{rejected,dispute_opened,dispute_closed}.golden.json`, of an order paid online and not released | `BuildReturnChangedOutboxRow` | notification |
+| `O/events/testdata/undo_progressed_{dispute_opened,ruled,dispute_closed,dispute_rejected_reported}.golden.json`; `dispute_closed` is a ruling for the seller on reported cash | `BuildUndoProgressedOutboxRow` | notification; payment (`ruled`) |
 | `O/events/testdata/undo_decided_ruled_{provider,cash}.golden.json` | `BuildUndoDecidedOutboxRow` with the actor DISPUTE | notification, payment |
-| `E/events/testdata/dispute_changed_{opened,investigating,ruled_for_buyer,ruled_for_seller,rejected}.golden.json` | `DisputeChangedRow` | order |
+| `E/events/testdata/dispute_changed_{opened,investigating,ruled_part,ruled_whole,ruled_for_seller,rejected}.golden.json` | `DisputeChangedRow` | order |
 
-`DisputeChangedRow(ctx, *engagementv1.DisputeChanged)` sets the event id, the key and `occurred_at` = `changed_at`.
+`DisputeChangedRow(ctx, *engagementv1.DisputeChanged)` sets the event id, the key and `occurred_at` = `changed_at`. It leaves the principal of the envelope empty: for OPEN that would be the user id of the buyer, which no erasure reaches in the outbox and on the topic. The golden files hold the whole envelope.
 
 ## Tables
 
@@ -235,11 +246,14 @@ CREATE TABLE order_dispute_holds (
     close_note      TEXT NOT NULL DEFAULT '',
     dispute_until   TIMESTAMPTZ,
     dispute_version INT NOT NULL DEFAULT 0,
+    award_goods     BIGINT NOT NULL CHECK (award_goods >= 0),
+    award_shipping  BIGINT NOT NULL CHECK (award_shipping >= 0),
     CONSTRAINT order_dispute_holds_close_check CHECK ((closed_at IS NULL) = (close_reason = '')),
     CONSTRAINT order_dispute_holds_reason_check CHECK (close_reason IN
         ('', 'ruled_for_buyer', 'ruled_for_seller', 'dispute_rejected', 'cash_confirmed', 'closed_by_staff')),
     CONSTRAINT order_dispute_holds_staff_check CHECK (
-        (close_reason = 'closed_by_staff') = (close_note <> '') AND (dispute_until IS NULL OR close_reason = 'closed_by_staff'))
+        (close_reason = 'closed_by_staff') = (close_note <> '')
+        AND (dispute_until IS NULL OR close_reason IN ('closed_by_staff', 'dispute_rejected')))
 );
 CREATE UNIQUE INDEX order_dispute_holds_open_key ON order_dispute_holds (return_id) WHERE closed_at IS NULL;
 CREATE INDEX order_dispute_holds_order_idx ON order_dispute_holds (order_id);
@@ -252,7 +266,8 @@ ALTER TABLE order_undos
 
 - `opened_at` is the first try and never moves: age, queue and alerts count from it. `asked_at` is the last try.
 - Closed rows stay. They tell a late OPEN from a new one, and they say that a matter was disputed already.
-- `dispute_until` gives back the time that an unconfirmed hold took from the buyer. Only a close by staff sets it.
+- `dispute_until` gives the buyer time after a hold: back what an unconfirmed hold took, or the 7 days for a report that came during the dispute. A close by staff and a rejected dispute set it. It is emptied when the state ends: the buyer confirms the cash, or a ruling moves it. Otherwise a settled order would stay held.
+- `award_goods` and `award_shipping` are the two parts of the `award_limit` that the last try or the announcement got; both are 0 when the refund is decided already. They are what an open hold reserves.
 - `awarded_value` is set only on an undo that the ruling writes. `ruled_at` is set whenever a ruling makes the seller owe cash.
 
 ### `engagement_db`, migration `0002_dispute_awards`
@@ -268,10 +283,12 @@ ALTER TABLE disputes
     ADD COLUMN version       INT     NOT NULL DEFAULT 1,
     ADD CONSTRAINT disputes_return_check CHECK (return_id <> ''),
     ADD CONSTRAINT disputes_award_check CHECK (awarded_value BETWEEN 0 AND award_limit AND (awarded_value = 0 OR ruling = 1));
+ALTER TABLE disputes ALTER COLUMN award_limit DROP DEFAULT;
 CREATE UNIQUE INDEX uq_disputes_open_return ON disputes (return_id) WHERE status IN ('OPEN', 'INVESTIGATING');
 ```
 
 The rows that go have no hold and no limit, so nobody could rule on them. There is no real data.
+`award_limit` has no default after the migration: an old pod that still serves cannot store a dispute without a hold. Its insert fails, and the buyer tries again.
 
 ### `payment_db`, migration `0012_cash_debts`
 
@@ -299,25 +316,28 @@ The plan names no `order_id`; the comparison with `order` and the staff who look
 
 Held means, from `OpenDisputeHold` on: the order is not released, the sweep of day 7 passes over the return, the value of the claim is kept from new returns and goodwill, neither account can be deleted, and staff cannot close the cash.
 The stage and the notices wait for the confirmation, so nobody reads of a dispute that was never stored.
-The minute without a button is the time in which the message travels. `OpenDisputeHold` itself accepts a takeover at once.
+The minute without a button is the time in which the message travels. `OpenDisputeHold` itself accepts a takeover at once: the one state in which a call is accepted and not offered.
 
-**When a return can be disputed** (`MayDispute` in `O/store/dispute_hold.go`; `CanEscalate` is its second row). The first row that matches wins. The offer in `allowed_actions` and the check of `OpenDisputeHold` are this one function.
+**When a return can be disputed** (`MayDispute` in `O/store/dispute_hold.go`; `CanEscalate` is the same table without the amount). The first row that matches wins. The offer in `allowed_actions` and the check of `OpenDisputeHold` are this one function.
 
 | # | State | Answer |
 |---|---|---|
 | 1 | a confirmed hold is open | no, `DISPUTE_OPEN` |
 | 2 | an unconfirmed hold is open | yes, it is taken over |
 | 3 | the order is released (`returns_closed_at`) or cancelled | no |
-| 4 | the last hold that ended by a ruling or a rejected dispute closed after the state of the return began (`status_changed_at` of the rejection, `money_state_at` of the cash) | no: each state is disputed once |
-| 5 | a closed hold has `dispute_until` after now | yes |
-| 6 | REJECTED, order SHIPPED; or COMPLETED and the rejection is younger than 7 days or the return window is open | yes, when a ruling could give at least 1 đồng |
-| 7 | SELLER_OWES from `dispute_from` on; SELLER_SAYS_PAID for 7 days | yes |
+| 4 | a closed hold has `dispute_until` after now | yes |
+| 5 | REJECTED or SELLER_SAYS_PAID, and a hold that ended by a ruling or a rejected dispute closed after this state began (`status_changed_at`, `money_state_at`) | no: each of the two is disputed once |
+| 6 | REJECTED, order SHIPPED; or COMPLETED and the rejection is younger than 7 days or the return window is open | yes |
+| 7 | SELLER_OWES from `dispute_from` on, and after a rejected dispute from 3 days after its end on (`ApprovedCashGrace`); SELLER_SAYS_PAID for 7 days | yes |
 | 8 | everything else | no |
 
-Row 4 lets a buyer whose dispute was rejected object once more when the seller later reports the cash as paid. Without it he could not answer a false report.
+For a return without an undo every yes, also of the rows 2 and 4, needs a limit of at least 1: a hold of 0 could never be ruled for the buyer. So a return whose goods vouchers paid wholly and which brings no shipping fee back cannot be disputed (Q6).
+Row 5 does not cover SELLER_OWES: a rejected dispute leaves the cash owed, and a seller who stays silent must not win by it. After a rejection the buyer can also answer a later report, because a new state has begun.
+When two rejected returns want the same goods, the first dispute holds them and the second is limited to the rest, or refused when there is none.
 
 **The seven days stand still.** When staff close an unconfirmed hold: `held` = now minus the later of `opened_at` and the start of the state.
-`dispute_until` = end of the time as it was (`StageDeadline`, never before `opened_at`) + `held` for REJECTED and SELLER_SAYS_PAID, and empty for SELLER_OWES, which has no end. `StageDeadline`, `MayDispute`, the sweep and the release read it. A confirmed hold never gives time back, because its end settles the matter.
+`dispute_until` = end of the time as it was (the stored end of the stage also when the card shows none, see "Stages"; never before `opened_at`) + `held` for REJECTED and SELLER_SAYS_PAID, and empty for SELLER_OWES, which has no end. `StageDeadline`, `MayDispute`, the sweep and the release read it. A confirmed hold gives no time back, because its end settles what was disputed.
+One case is not settled by it: **the seller reported the cash after the buyer's last try** (`cash_reported_at` after `asked_at`), and staff reject the dispute. They rejected a dispute about owed cash, and the report is new. The cash stays SELLER_SAYS_PAID and `dispute_until` = end of the hold + 7 days, so the buyer has the full time to answer it.
 
 ## The table of rulings and actions
 
@@ -335,44 +355,51 @@ Row 4 lets a buyer whose dispute was rejected object once more when the seller l
 | | the same, cash order, money part 0 | REFUND_DECIDED, undo in NOTHING_TO_SEND | ruled_for_buyer | the same | 131, 132 |
 | | SELLER_OWES, SELLER_SAYS_PAID | SELLER_OWES_RULED, `ruled_at`, COD flag; amounts stay | ruled_for_buyer | `UndoProgressed`, actor DISPUTE | 133, 134 |
 | | SELLER_OWES_RULED, CASH_DONE, CASH_CLOSED, refund through the provider | nothing | ruled_for_buyer | - | - |
-| | nothing is left of the order | claim stays REJECTED | ruled_for_buyer | - | -; the record goes to the DLQ |
+| | nothing is left of the order | claim stays REJECTED | ruled_for_buyer | -, also when the hold was confirmed | -: 135 would tell the winner that he lost. The record goes to the DLQ |
 | | the undo cannot be calculated | nothing | **stays open** | - | -; the record goes to the DLQ, once |
 | ruling for the seller | PENDING, APPROVED | nothing | ruled_for_seller | - | - |
 | | REJECTED | its value is free again | ruled_for_seller | `ReturnChanged`, actor DISPUTE | 135, 136 |
 | | SELLER_SAYS_PAID | CASH_DONE | ruled_for_seller | `UndoProgressed`, actor DISPUTE | 135, 136 |
-| | SELLER_OWES | CASH_CLOSED | ruled_for_seller | the same | 135, 136 |
+| | SELLER_OWES | CASH_CLOSED | ruled_for_seller | the same | 135, 136 with amount and CASH_CLOSED |
 | | every other | nothing | ruled_for_seller | - | - |
-| dispute rejected by staff | REJECTED, SELLER_SAYS_PAID | as a ruling for the seller | dispute_rejected | the same | 135, 136 |
-| | SELLER_OWES | stays: the seller still owes the cash | dispute_rejected | `UndoProgressed`, actor DISPUTE | 135, 136 with the amount |
+| dispute rejected by staff | REJECTED; SELLER_SAYS_PAID reported before the last try | as a ruling for the seller | dispute_rejected | the same | 135, 136 |
+| | SELLER_SAYS_PAID reported after the last try | stays; 7 days from now to answer the report | dispute_rejected, `dispute_until` | `UndoProgressed`, actor DISPUTE | 135, 136 with amount and SELLER_SAYS_PAID |
+| | SELLER_OWES | stays: the seller still owes the cash; a new dispute after 3 days | dispute_rejected | the same | 135, 136 with amount and SELLER_OWES |
 | any ruling | order CANCELLED | nothing, one WARN | closed | - | - |
 | `ConfirmCashReceived`, buyer | open cash, hold open | CASH_DONE | cash_confirmed | `UndoProgressed`, actor BUYER | 137 when the hold was confirmed |
-| `ReportCashPaid`, seller | SELLER_OWES, hold open | SELLER_SAYS_PAID | stays | none when confirmed: the stage does not change | - |
+| `ReportCashPaid`, seller | SELLER_OWES, hold open | SELLER_SAYS_PAID | stays | none when confirmed: the stage does not change | - when confirmed: the card says it, and a rejected dispute tells it with its 7 days |
 | `CloseCashClaim`, staff | hold open | refused, `RETURN_STATUS_NOT_ALLOWED` | stays | - | - |
 | sweep of day 7 | SELLER_SAYS_PAID, hold open or `dispute_until` ahead | passed over | stays | - | - |
 | `CloseDisputeHold`, staff | not confirmed, 24 h old | nothing; `dispute_until` | closed_by_staff | - | - |
 | | confirmed, younger, or none | refused, `DISPUTE_HOLD_NOT_CLOSABLE` | stays | - | - |
 | release of the order | hold open or `dispute_until` ahead | not released | stays | - | - |
 
-- When the buyer confirms the cash during a dispute, the dispute is still open in `engagement`. Staff see "Khoản hoàn này đã xong" on its card and end it; the ruling changes nothing.
+- When the buyer confirms the cash during a dispute, the dispute is still open in `engagement`. The form then says "Người mua đã xác nhận nhận tiền. Chỉ còn việc đóng khiếu nại." and offers only the rejection; T3 writes the version and nothing else.
 - An event is written only when the stage changed. So a ruling on a hold that was never confirmed does not send "từ chối" a second time.
 - A ruling for the buyer that changes something is audited first as `return.dispute_refund`, now with `awarded_value` in the metadata and also for cash. The other outcomes are named by `dispute.resolve` of `engagement` and need no audit here, so they do not wait for `audit`.
 - A cancelled order cannot have a hold: a claim needs `delivered_at`, and a delivered order cannot be cancelled. The rule for the release of a cancelled order does not change.
 
 **The awarded value.** `award_limit` is the value of the undo that `PlanUndo` with the actor DISPUTE gives for the claim at that moment; with M6 it holds the shipping fee that a ruling always gives. For cash that is decided it is the money part of the undo, and `award_fixed` is true, because the amounts of an undo never change.
-The ruling splits the award goods first, up to the goods of the claim, then shipping, and passes both amounts to the one function that writes the undo of a claim (`UndoAsk`). The claim keeps what the buyer asked for, and `asked_value` too.
-When the award is below the limit, `all_goods_undone` and `closes_goods` are false, whatever the amounts say, and the lines of M6 get `counts_as_undone` false. Otherwise an award that happens to equal the goods would take the sale off the sold count and void the referral reward.
-`order` cuts an award that no longer fits, as today.
+The limit is what the claim can get beside all open claims and beside the holds that were opened before its own. Opening and ruling use this one function (`AwardLimit`), so a later hold never takes from an earlier one. The amount that the buyer asked for does not cap it.
+`engagement` stores the limit of the opening and says with `whole_award` whether staff gave all of it. `order` follows the flag and does not compare amounts, because its own limit can move while the dispute is open:
+
+| `whole_award` | What `order` gives | Units and sale |
+|---|---|---|
+| true | all that the claim can get at the ruling, like every decision without an award. It is more than `awarded_value` when another claim ended in between, for example the shipping fee that became due | as every refund |
+| false | the award, goods first, then shipping; cut when it no longer fits | `all_goods_undone` and `closes_goods` false whatever the amounts say, no shipping is made due, and the lines of M6 have `counts_as_undone` false. Otherwise a part that equals the goods would take the sale off the sold count and void the referral reward |
+
+Both pass through the one function that writes the undo of a claim (`UndoAsk`). The claim keeps what the buyer asked for, and `asked_value` too. `OrderUndo.awarded_value` is the award of staff, and for a whole award the value of the undo when that is higher, so that nobody reads of a part that was not decided.
 
 **What a claim reserves.** One function in `O/store/undo_input.go` and its twin in `fake/return.go`:
 
 | Claim | Against a new return | Against goodwill | Against the decision of another claim |
 |---|---|---|---|
 | PENDING, APPROVED | yes | yes | yes |
-| REJECTED with an open hold | yes | yes | no |
+| REJECTED with an open hold: `award_goods` and `award_shipping` of the hold, not the amounts of the claim | yes, with M6 also its units | yes | no; but against the limit of a hold that was opened later |
 | REJECTED of a cash order that can still be disputed (`MayDispute`) | no | yes, the largest one | no |
 | every other | no | no | no |
 
-Last column: counting a held claim there would decide an approved return for 0. So the value of a rejected cash return can be given as goodwill again when the dispute is lost or the time to dispute is over.
+Last column: counting a held claim there would decide an approved return for 0. It is not needed either: the limit left room for the claims that were open, and a later claim found the value reserved. So the value of a rejected cash return can be given as goodwill again when the dispute is lost or the time to dispute is over.
 
 **COD flag.** An order counts as settled when its cash was reported by today's rule, or when `ruled_at` lies in the window, whoever decided the undo; each order counts once. Limits stay. The time shown in the list is the later of `cash_reported_at` and `ruled_at`. A ruling raises the flag in its own transaction, as a report does.
 
@@ -383,12 +410,23 @@ Order of locks in `order`: advisory lock of the seller's flag (only when a flag 
 | Transaction | Steps |
 |---|---|
 | T1 `OpenDisputeHold` | lock order and return, read undo and holds; check order, buyer, `MayDispute`; insert the hold, or set `dispute_id` and `asked_at` of the unconfirmed one; answer `seller_id`, limit, fixed |
-| T2 confirm | lock order, return, undo; find the open hold **by return_id**: not confirmed → write the `dispute_id` of the event, `confirmed_at`, version, event. None open: a closed row with this `dispute_id` and a version → done; closed by staff → open it again; no row → insert a confirmed one. Only for a claim in REJECTED or a cash in SELLER_OWES or SELLER_SAYS_PAID; for every other the event is read and nothing is held |
-| T3 rule | flag lock if for the buyer; lock order, return, undo; a row of this `dispute_id` with the same or a higher version → done; a confirmed hold of another dispute → permanent error; the row of the table; close the hold, or insert a closed row when there was none; events; flag |
+| T2 confirm | lock order, return, undo; find the open hold **by return_id**: not confirmed → write the `dispute_id` of the event, `confirmed_at`, version, event. None open, or the open one is of a later try: a row of this `dispute_id` with the same or a higher version, or one that a ruling, a rejected dispute or the confirmed cash ended → done; closed by staff → open it again; no row → insert a confirmed one. Only for a claim in REJECTED or a cash in SELLER_OWES or SELLER_SAYS_PAID; for every other the event is read and nothing is held |
+| T3 rule | flag lock if for the buyer; lock order, return, undo; a row of this `dispute_id` with the same or a higher version → done; a confirmed hold of another dispute → permanent error; the row of the table; the hold, by the rule below; events; flag |
 | T4 `CloseDisputeHold` | lock order and return; check; close with note and `dispute_until` |
 | T5 cash moves | as today, plus: read the hold after the locks, refuse CLOSE_CASH, close the hold on CONFIRM_CASH, and check the sweep again |
 
-- T2 opens a hold also on a released order. It holds nothing then, but the stage and the block of the deletion are true.
+**How T3 ends a hold.** The first row that matches. The dispute id is the primary key, so a row is inserted only when none has it:
+
+| Row of the return | What T3 writes |
+|---|---|
+| a closed row of this dispute, `cash_confirmed` | only the version; reason and `closed_at` stay |
+| a closed row of this dispute, `closed_by_staff` | reason of the ruling and version; **`close_note` becomes empty**, as the CHECK demands. The audit entry `return.dispute_hold_close` keeps who closed it. An unconfirmed hold of a later try is deleted |
+| the open hold, confirmed or not | the id of this dispute, `closed_at`, reason, version |
+| none | a closed row, `opened_at` = `asked_at` = `changed_at`, reason, version, both awards 0 |
+
+Then `dispute_until` of every row of the return is emptied, and set again only on this row for a rejected dispute about a report that came after the last try. "After the last try" reads `asked_at` of the row before the change.
+
+- T2 opens a hold also on a released order. It holds nothing then, but the stage and the block of the deletion are true, and `order_money_held` is false. T2 computes both awards when it inserts a row or opens one again.
 - **A trap.** `ApplyUndoAnswer` and `RetryUndo` lock only the undo. They need `Disputed` for the stage before and after. Read the hold with a statement of its own after the row lock: a subquery inside the locking SELECT still sees the older snapshot after a wait. T2 and T3 lock the undo too, so the value cannot change afterwards.
 - `before` and `after` of a stage change carry their own `Disputed`, so that opening and closing are changes of stage.
 - The consumer keeps the order `Processed`, change, `Seen`. The version in the hold row makes a repeat harmless, also between the two.
@@ -399,7 +437,7 @@ Order of locks in `order`: advisory lock of the seller's flag (only when a flag 
 
 1. scope, then every check of the input: `order_id`, `return_id` (1 to 64 characters), reason 1 to 1000 characters after trim, at most 10 links of http or https with at most 500 characters, valid UTF-8 without NUL. A text that the database would refuse after the hold must fail here
 2. an open dispute of this return by this buyer → `ALREADY_EXISTS`
-3. make the dispute id; `OpenDisputeHold`, 2 seconds, one call instead of `GetOrder` and `GetReturnRequest`
+3. make the dispute id; `OpenDisputeHold`, 2 seconds, one call instead of `GetOrder` and `GetReturnRequest`. This step and the next run on contexts that outlive the caller, each with its own 2 seconds: a closed page must not leave money held without a dispute
 4. one transaction: the dispute with seller, limit and fixed from the answer, version 1, and `DisputeChanged` OPEN with the key order id
 
 | It stops | What is left | The next try |
@@ -412,7 +450,7 @@ Order of locks in `order`: advisory lock of the seller's flag (only when a flag 
 
 `ResolveDispute`: checks the award before the audit entry; one transaction for status, award, version + 1 and `DisputeChanged`. It does not call `order`. Key and aggregate id of the outbox row are the order id.
 
-`payment`, one function `store.SetCashDebt(tx, undoID, state, now)`, under order lock → undo row → seller lock:
+`payment`, one function `store.SetCashDebt(tx, row, state, now)` with the undo row as it was just locked and saved, under order lock → undo row → seller lock:
 
 | Message | State that it reads |
 |---|---|
@@ -420,10 +458,10 @@ Order of locks in `order`: advisory lock of the seller's flag (only when a flag 
 | `UndoMoneyRepeated` | `money_state`. Never the stage of its body: that is the one of the decision |
 | `UndoProgressed` | `money_state` |
 
-- SELLER_OWES_RULED inserts the row with the `money` of `payment_undos`, unless `cash_state` is final or the row exists. CASH_DONE and CASH_CLOSED set `closed_at`. A closed row is never opened again, so messages out of order do no harm.
+- SELLER_OWES_RULED inserts the row with the `money` of `payment_undos`, unless `cash_state` is final. An open row takes the seller and the amount of an undo that was refused and comes again with corrected parts; else an existing row stays as it is. CASH_DONE and CASH_CLOSED set `closed_at`. A closed row is never opened again, so messages out of order do no harm.
 - It does not ask for the booking state: the seller owes the cash also when `payment` refused the undo. An undo without a seller or with money 0 opens no debt.
 - Held = the held money of orders + the open debts. `Withdrawal` gets `HeldForRulings`, the sum of the open debts. In the query it is a scalar subquery beside `Fees`, because a join would multiply the rows per order. The answer: `held` = min(held, max(balance, 0)), `held_for_rulings` = min(debts, `held`).
-- A pending payout is then refused at COMPLETED with `SELLER_BALANCE_SHORT`, as for every other hold. A plan fee may still use held money.
+- A pending payout that the funds no longer cover is then refused with `SELLER_BALANCE_SHORT` where `payment` checks it, as for every other hold: at COMPLETED today, at the approval with M8. With M8 a ruling no longer stops a payout that is approved already. A plan fee may still use held money.
 - New nightly rule `cash_debt`, subject `<order>/<undo>`: an open row with the amount of the undo exists exactly when `order` says SELLER_OWES_RULED. It reads the orders of the period and every order with an open debt. Repair: `RetryUndoBooking`, which sends the state again.
 
 ## Stages
@@ -432,17 +470,18 @@ Order of locks in `order`: advisory lock of the seller's flag (only when a flag 
 
 | Stage | `deadline_at` | Buyer | Seller | Staff |
 |---|---|---|---|---|
-| RETURN_REJECTED | as today, or `dispute_until` when later | DISPUTE while `MayDispute` | - | - |
+| RETURN_REJECTED | as today, or `dispute_until` when later; none when this rejection was disputed and lost | DISPUTE while `MayDispute` | - | - |
 | IN_DISPUTE, rejected claim | none | - | - | - |
 | IN_DISPUTE, cash owed | none | CONFIRM_CASH | REPORT_CASH_PAID | - |
 | IN_DISPUTE, cash reported | none | CONFIRM_CASH | - | - |
-| SELLER_OWES_CASH | `dispute_from` | CONFIRM_CASH; DISPUTE while `MayDispute` | REPORT_CASH_PAID | `return.decide`: CLOSE_CASH without an open hold |
+| SELLER_OWES_CASH | `dispute_from`, or 3 days after the end of a rejected dispute when later | CONFIRM_CASH; DISPUTE while `MayDispute` | REPORT_CASH_PAID | `return.decide`: CLOSE_CASH without an open hold |
 | SELLER_SAYS_PAID | 7 days after the report, or `dispute_until` when later | CONFIRM_CASH; DISPUTE while `MayDispute` | - | - |
 | SELLER_OWES_RULED | none | CONFIRM_CASH | - | `return.decide`: CLOSE_CASH |
+| RETURN_REJECTED, SELLER_SAYS_PAID with an unconfirmed hold, its end passed | none: the time stands still, and a date in the past beside a button that works would be false | as above | as above | as above |
 | any stage with an unconfirmed hold of 24 h | of the stage | of the stage | of the stage | `dispute.decide`: CLOSE_DISPUTE_HOLD |
 | every other | as today | as today | as today | as today |
 
-`stage_at` of IN_DISPUTE is `confirmed_at`. Before M7 DISPUTE "may be accepted where it is not offered"; now the two differ only in the first minute after a try.
+`stage_at` of IN_DISPUTE is `confirmed_at`. The actions of staff that the table does not name, RETRY_BOOKING among them, stay as today in every stage. Before M7 DISPUTE "may be accepted where it is not offered"; now the two differ only in the first minute after a try.
 
 **Queue IN_DISPUTE**: all open holds by `opened_at`, permission `dispute.view`. `late` when the hold is older than 5 days, or not confirmed for 24 hours. The row id is the `return_id`. A holder of `dispute.view` reads undos like other staff, without the note that the buyer typed.
 This is the queue of disputes by age. `engagement` keeps its list by status and gets no second queue and no metric of its own.
@@ -454,14 +493,15 @@ Whoever acted and whoever is erased hears nothing (`tell`). First row that match
 
 | Event | Case | Buyer | Seller |
 |---|---|---|---|
-| `ReturnChanged` | stage IN_DISPUTE | - | 130: amount = `refund_amount`; `order_money_held` when `payment_method` is neither COD nor NOT_NEEDED |
+| `ReturnChanged` | stage IN_DISPUTE | - | 130: amount = `refund_amount`; `order_money_held` when the event has it |
 | | `previous_stage` IN_DISPUTE, stage RETURN_REJECTED | 135 | 136 |
-| `UndoDecided` | actor DISPUTE, stage REFUND_BOOKING | 131 | 132; not 106 and 107 |
+| `UndoDecided` | actor DISPUTE, stage REFUND_BOOKING, money or xu above 0 | 131 | 132; not 106 and 107 |
 | | actor DISPUTE, stage SELLER_OWES_RULED | 133 with xu | 134 |
 | `UndoProgressed` | stage IN_DISPUTE | - | 130: amount = `money`, without `order_money_held` |
 | | stage SELLER_OWES_RULED | 133 without xu: they came back with the decision | 134 |
-| | actor DISPUTE, stage UNDO_DONE or CASH_CLOSED | 135 | 136; not 114 and 115 |
-| | actor DISPUTE, stage SELLER_OWES_CASH | 135 with the amount | 136 with the amount |
+| | actor DISPUTE, stage UNDO_DONE | 135 | 136 |
+| | actor DISPUTE, stage CASH_CLOSED or SELLER_OWES_CASH | 135 with `money` and `money_state` | 136 with the same; not 114 and 115 |
+| | actor DISPUTE, stage SELLER_SAYS_PAID | 135 with `money`, `money_state` and `deadline_at` | 136 with `money` and `money_state`; not 110 |
 | | `previous_stage` IN_DISPUTE, actor BUYER, stage UNDO_DONE | - | 137 |
 | | `previous_stage` IN_DISPUTE, every other | - | - |
 
@@ -483,10 +523,10 @@ Whoever acted and whoever is erased hears nothing (`tell`). First row that match
 | `undoFact` | Reader, when | Text |
 |---|---|---|
 | DISPUTE_CASH_REPORTED | all; `cash_reported` | Người bán báo đã trả {money}. |
-| ORDER_MONEY_HELD | seller; IN_DISPUTE and channel PROVIDER | Tiền của đơn này được giữ đến khi có kết quả. |
+| ORDER_MONEY_HELD | seller; `order_money_held` | Tiền của đơn này được giữ đến khi có kết quả. |
 | AWARDED_PART | all; `awarded_value` above 0 and below `asked` | Yêu cầu {asked}, Agora chấp nhận {awarded} theo phán quyết. |
 | LESS_THAN_ASKED, changed | not when `awarded_value` is above 0 and the refund gives at least that | as today |
-| DISPUTE_UNCONFIRMED | staff; `dispute_unconfirmed` | Đã giữ tiền nhưng chưa có khiếu nại nào được lưu. |
+| DISPUTE_UNCONFIRMED | staff; `dispute_unconfirmed` | Đã giữ tiền nhưng chưa nhận được thông báo về khiếu nại. |
 | XU_COMING, changed | also in IN_DISPUTE; the range of numbers leaves 20 out | as today |
 
 | Set | Text |
@@ -501,11 +541,17 @@ Whoever acted and whoever is erased hears nothing (`tell`). First row that match
 | 132 | Agora chấp nhận khiếu nại của người mua | Đơn {orderId}: người mua sẽ được hoàn {amount} theo phán quyết. |
 | 133 | Người bán phải trả bạn tiền mặt | Đơn {orderId}: Agora yêu cầu người bán trả bạn {amount}. Khi đã nhận đủ, hãy bấm "Đã nhận tiền".{xuBack} |
 | 134 | Bạn phải trả tiền mặt theo phán quyết | Đơn {orderId}: hãy trả {amount} cho người mua. Ví của bạn bị giữ tới {amount} đến khi người mua xác nhận đã nhận. |
-| 135 | Khiếu nại không được chấp nhận | Đơn {orderId}: Agora đã xem xét và không chấp nhận khiếu nại của bạn.{sellerStillOwes} |
-| 136 | Khiếu nại của người mua đã kết thúc | Đơn {orderId}: Agora không chấp nhận khiếu nại của người mua.{youStillOwe} |
+| 135 | Khiếu nại không được chấp nhận | Đơn {orderId}: Agora đã xem xét và không chấp nhận khiếu nại của bạn.{cashForBuyer} |
+| 136 | Khiếu nại của người mua đã kết thúc | Đơn {orderId}: Agora không chấp nhận khiếu nại của người mua.{cashForSeller} |
 | 137 | Người mua đã xác nhận nhận tiền | Đơn {orderId}: người mua xác nhận đã nhận {amount}. Tiền không còn bị giữ vì khiếu nại này. |
 
-Phrases, each empty without its value: `{orderMoneyHeld}` " Tiền của đơn này được giữ đến khi có kết quả.", `{sellerStillOwes}` " Người bán vẫn cần trả bạn {amount} tiền mặt.", `{youStillOwe}` " Bạn vẫn cần trả {amount} tiền mặt cho người mua."
+Phrases, each empty without its value: `{orderMoneyHeld}` " Tiền của đơn này được giữ đến khi có kết quả.", and by `cash_state`, empty for every other state:
+
+| `cash_state` | `{cashForBuyer}` | `{cashForSeller}` |
+|---|---|---|
+| SELLER_OWES | " Người bán vẫn cần trả bạn {amount} tiền mặt." | " Bạn vẫn cần trả {amount} tiền mặt cho người mua." |
+| SELLER_SAYS_PAID | " Người bán báo đã trả {amount}. Nếu chưa nhận được, hãy khiếu nại trước {deadline}." | " Hãy chờ người mua xác nhận đã nhận {amount}." |
+| CASH_CLOSED | " Người bán không còn phải trả bạn {amount}." | " Bạn không còn phải trả {amount}." |
 
 English texts say the same with the same placeholders.
 
@@ -519,19 +565,19 @@ Refusals:
 | engagement `DISPUTE_OPEN` | AlreadyExists | buyer | Khoản này đã có khiếu nại đang xử lý. |
 | engagement `AWARD_INVALID`, metadata `award_limit`, `award_fixed` | InvalidArgument | admin | Số tiền phải từ 1đ đến {limit}.; when fixed: Khoản tiền mặt này chỉ xử được trọn {limit}. |
 
-`V/undos.ts`: `ViewUndo` gets `cashReported`, `awarded`, `disputeId`, `disputeOpenedAt`, `disputeUnconfirmed`. `V/disputes.ts`: `ViewDispute` gets `awardedValue`, `awardLimit`, `awardFixed`. `V/notifications.ts`: `ViewNoticeParams.orderMoneyHeld`.
+`V/undos.ts`: `ViewUndo` gets `cashReported`, `awarded`, `disputeId`, `disputeOpenedAt`, `disputeUnconfirmed`, `orderMoneyHeld`. `V/disputes.ts`: `ViewDispute` gets `awardedValue`, `awardLimit`, `awardFixed`. `V/notifications.ts`: `ViewNoticeParams.orderMoneyHeld`, `.cashState`.
 
 ## Pages
 
 | Page | What changes |
 |---|---|
 | buyer, order, tab "Hoàn và trả" | DISPUTE and CONFIRM_CASH only from `allowed_actions`; `isOpenDispute` and the local list of created disputes go. The list of disputes stays as history below the cards, decides nothing, and is not drawn when it is empty. The form keeps its limit of 1000 characters |
-| seller, order, tab "Hoàn và trả" | the card reads the new stage; no new button. The typed complaint of the buyer is not shown |
+| seller, order, tab "Hoàn và trả" | the card reads the new stage; no new button. The typed complaint of the buyer is not shown, and `engagement` does not send it to him |
 | seller, wallet | below "Đang giữ", when above 0: "Trong đó {tiền} chờ bạn trả tiền mặt theo phán quyết." The fixed sentence becomes "Tiền của đơn hàng được giữ đến khi đơn hoàn tất, hết hạn trả hàng và không còn khiếu nại." |
-| admin `/admin/undos` | opens with `dispute.view` too. New tab "Đang khiếu nại" with age and "Quá hạn". Each row links to `/admin/disputes?dispute=<id>`; an unconfirmed one shows the fact and, with `dispute.decide`, "Đóng khoản giữ" with a note of 1 to 500 characters |
-| admin `/admin/disputes` | each row shows its age. The open dispute shows the card of its return (`ListOrderUndos`, reader staff) above the form. The form gets "Số tiền người mua được nhận", filled with `award_limit`, and as plain text when `award_fixed`. The field "Ghi chú xử lý" says that the buyer reads it |
+| admin `/admin/undos` | opens with `dispute.view` too. New tab "Đang khiếu nại" with age and "Quá hạn". Each confirmed row links to `/admin/disputes?dispute=<id>`. An unconfirmed one shows the fact. Before "Đóng khoản giữ" (with `dispute.decide`, note of 1 to 500 characters) the page reads `ListOrderDisputes` of the order: an OPEN or INVESTIGATING dispute of this return → its link, "Khiếu nại này đã được lưu. Hãy xử lý khiếu nại thay vì đóng khoản giữ." and no close; none → the close; the read fails → "Chưa kiểm tra được khiếu nại. Hãy thử lại." and no close. The server action reads them again before the call, because a dialog can stand open |
+| admin `/admin/disputes` | each row shows its age, and "Giải quyết" in a row opens the dispute, so that nobody rules without the card. The open dispute shows the card of its return (`ListOrderUndos`, reader staff) above the form. The form gets "Số tiền người mua được nhận", filled with `award_limit`, and as plain text when `award_fixed`. When the cash of the return is settled it offers only the rejection, as said below the table of rulings. The field "Ghi chú xử lý" says that the buyer reads it |
 
-Confirmation before a ruling for the buyer: "Xác nhận người mua thắng và được nhận {số tiền}? Đơn trả trực tuyến sẽ được hoàn tiền. Với đơn tiền mặt, người bán phải trả người mua và ví của người bán bị giữ đến khi người mua xác nhận." It replaces the present text, which says that nothing is refunded on a cash order.
+Confirmation before a ruling for the buyer: "Xác nhận người mua thắng và được nhận {số tiền}? Đơn trả trực tuyến sẽ được hoàn tiền. Với đơn tiền mặt, người bán phải trả người mua và ví của người bán bị giữ đến khi người mua xác nhận." It replaces the present text, which says that nothing is refunded on a cash order. For the whole limit of a claim that is not decided yet it adds: "Đây là toàn bộ khoản có thể hoàn; số cuối cùng được tính lại khi áp dụng phán quyết."
 
 ## Queries and their indexes
 
@@ -564,6 +610,7 @@ Both rules stand in `alerts.yml` and in `alerts.yaml`, with a promtool test and 
 
 - An open hold counts in `open_returns` for buyer and seller, each return once. The reason OPEN_RETURNS and its words fit, so `identity` and the apps do not change.
 - A seller can be erased after a rejection and before the dispute. The ruling then works: the debt holds what is left in the wallet, the erased side gets no notice, and staff end the cash with CLOSE_CASH.
+- A buyer can be erased while cash is owed to him by ruling, and then nobody can confirm it. Cash that is owed to a buyer has never stopped his deletion, and a seller who does not pay must not be able to stop it (Q8). The refund stays in the queue OWES_RULED; staff ask the seller and end it with CLOSE_CASH, which closes the debt. The order lane proves it.
 - `EraseUser` of `order` masks `close_note` on holds of orders of the user.
 
 ## Red tests and e2e
@@ -589,15 +636,35 @@ On `dev` a dispute is possible at once after a rejection and after "Đã trả".
 
 ## Release
 
-One release: `payment` and `notification` first, then `order`, then `engagement`, then `gateway` and the apps. An `engagement` before `order` gets UNIMPLEMENTED and refuses disputes; an `order` before the other two sends a stage that they pass over in silence. A ruling made while the old `engagement` runs beside the new `order` has no reader: staff do not rule during the release. Faults are fixed forward.
+One release: `payment` and `notification` first, then `order`, then `engagement`, then `gateway` and the apps. An `engagement` before `order` gets UNIMPLEMENTED and refuses disputes; an `order` before the other two sends a stage that they pass over in silence. A ruling made while the old `engagement` runs beside the new `order` has no reader: staff do not rule during the release. A dispute that an old pod wants to store after the migration fails at the missing limit. Faults are fixed forward.
 
 ## Seams with M6 and M8
 
-- M6 merges first. M7 then takes `main` in: its migration gets the next number, `award_limit` and the ruling use the goods and shipping that M6 computes, `counts_as_undone` is false below the limit, and a held claim counts as open in the unit rule.
+- M6 merges first. M7 then takes `main` in: its migration gets the next number, `award_limit` and a whole award use `FullAward` with the actor DISPUTE, a part has `counts_as_undone` false and makes no shipping due, and the units of a held claim are not free for a new claim. The units of a part cannot be claimed again.
+- The rule of M6 that closes the goods when the amount undone reaches the goods paid must not act while an undo of the order has units that do not count. M6 lets a later undo close by amount after a part; M7 changes this in `undocalc` and in the requirements `undo-record` "One undo closes the goods of an order" and "The shipping fee follows the fault".
+- M6 tells a ruling of value 0 as 121. M7 makes it impossible: such a claim has a limit of 0 and cannot be disputed. At the merge the case leaves the scenario "Return notices: A return that gives nothing is told once" of the requirement `money-notices` "A notice of a claim says what comes back", the table and the test. 121 stays for a decision of value 0 that asked for more.
+- With M6, 132 and 134 from `UndoDecided` with lines get its optional parameter `units` (22) and its phrase GOODS_BACK, as 107 and 109 have it. Without them the seller is never asked about the goods of a ruling. This changes the code table, words, golden files and one scenario in the same merge. 134 from `UndoProgressed` has no units: 109 has asked already.
 - A ruling stays one function. M6 gives it lines, M7 the award; both are fields of `UndoAsk`.
 - M6 does not touch `returns_closed.go`, `CanEscalate`, DISPUTE or `RuleReturn` beyond the call of that function.
 - M8 only calls `queryFunds`. Its payouts get the hold without a line.
-- The delta blocks of "An order names the stage…", "Staff read their work from queues" and "Every stage has words for each reader" may be changed by M6 too. Whoever archives second copies the then present text again.
+- These requirements are in a delta of M7 and of a sister. Whoever archives second merges both texts and does not copy its own block over the other:
+
+| Requirement | Change of M7 | Also |
+|---|---|---|
+| `notification-contract` A notice about money has its own type, reader and code | `dispute-contract` | M6 |
+| `undo-contract` A claim and its cash travel in two events | `dispute-contract` | M6 |
+| `undo-words` Both inboxes read a notice through one mapper | `dispute-contract` | M6 |
+| `order-dispute-refund` A ruling on a rejected return gives what is left | `dispute-holds-in-order` | M6 |
+| `return-refund-settlement` A return asks for at most what the order still allows | `dispute-holds-in-order` | M6 |
+| `undo-record` One undo closes the goods of an order | `dispute-holds-in-order` | M6 |
+| `undo-stages` The parties and staff read one list per order; The allowed actions are the rules of the writes | `dispute-holds-in-order` | M6 |
+| `money-notices` Each stage tells the people it concerns | `notices-of-disputes` | M6 |
+| `money-notices` A notice of a claim says what comes back (new in M6) | `notices-of-disputes`, added at the merge | M6 |
+| `undo-record` The shipping fee follows the fault (new in M6) | `dispute-holds-in-order`, added at the merge | M6 |
+| `undo-screens` One list shows everything that takes back an order | `disputes-removals` | M6 |
+| `money-reconciliation` The money of an order is compared undo by undo | `cash-debts` | M8 |
+
+- Two sentences contradict today: M6 says that a rejected return frees its units and its amount. M7 adds "unless a dispute holds it".
 
 ## Decisions
 
@@ -614,14 +681,20 @@ One release: `payment` and `notification` first, then `order`, then `engagement`
 11. **The release of a cancelled order ignores holds**, as the plan says; by the code it cannot have one.
 12. **Nothing left after a ruling** closes the hold before the record goes to the DLQ. Today it only goes to the DLQ, which would now freeze the money.
 13. **The limits of 7 days, 3 days, 24 hours and 5 days stay constants.** A setting only for a test would be a second truth.
-14. **The admin app keeps its copy of the steps of a dispute** (OPEN, INVESTIGATING). It goes with the service cases (N-43). The copies about what can be disputed go now.
+14. **`whole_award` travels in the event** and is not derived in `order`: a takeover or a late announcement can leave another limit on the hold than in the dispute.
+15. **No notice when the seller reports during a dispute.** The stage does not change, so there is no event. The card says it at once, and a rejected dispute tells it with 7 full days.
+16. **A ruling for the buyer that finds nothing tells nobody.** Since a hold reserves its award this needs a hold that staff closed before. The record in the DLQ tells staff, who settle it by hand.
+17. **The admin app keeps its copy of the steps of a dispute** (OPEN, INVESTIGATING). It goes with the service cases (N-43). The copies about what can be disputed go now.
 
 ## Owner questions
 
 | # | Question | Default in this design | Alternative |
 |---|---|---|---|
-| Q1 | May a buyer dispute the same return again after Agora ruled or rejected the dispute? | No. Only when the seller later reports cash as paid, he may object to that once more | Yes, while the time to dispute runs, as today; then the seller's money can be held again and again |
+| Q1 | May a buyer dispute the same return again after Agora rejected the dispute? | A rejection of the return and a report of paid cash: no. Cash that the seller still owes: yes, again 3 days after each rejected dispute, else a seller who stays silent never pays | Never again; then such cash can only be closed by staff |
 | Q2 | May a seller give a goodwill refund out of a cash return that he rejected, while the buyer can still dispute it? | No, only after the time is over or the dispute is lost | Yes, at once; a later ruling then gives only the rest |
 | Q3 | The buyer confirms the cash while his dispute is open. Is the seller's money free at once? | Yes; staff only close the dispute | No, only when staff close the dispute |
 | Q4 | May the fee of a seller plan be taken from money that is held for a ruling? | Yes, as for all held money today | No; the plan cannot be paid until the cash is settled |
-| Q5 | Does the seller read what the buyer wrote in the dispute? | No, only that there is a dispute and its amount, until cases get a conversation (N-43) | Yes, on his order page |
+| Q5 | Does the seller read what the buyer wrote in the dispute, and the note of staff? | No, neither on the page nor through the API, which sends both today. He reads that there is a dispute and its amount, until cases get a conversation (N-43) | Yes, on his order page |
+| Q6 | May a buyer dispute a rejected return that would bring him nothing, because vouchers paid the goods? | No: Agora could award nothing | Yes; staff then rule about the goods only |
+| Q7 | Staff award everything, and by the time the ruling is applied the buyer can get more, for example the shipping fee because the other goods came back too. Does he get it? | Yes, everything means everything | No, never more than the amount that staff saw |
+| Q8 | May a buyer delete his account while a seller owes him cash by ruling? | Yes; staff then settle the cash with the seller | No, not until he confirms the cash or staff close it |

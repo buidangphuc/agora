@@ -3,7 +3,7 @@
 ### Requirement: Disputes are tied to a real order and its parties
 
 `CreateDispute` SHALL name the caller as the buyer to `order`, which checks the return, its order and the buyer when it holds the money. It SHALL answer `not_found` when the return does not exist, belongs to another order or the caller did not place the order, and the same for each, so that ids cannot be probed. The defendant SHALL be the seller that `order` names.
-`GetDispute` SHALL return the dispute only to its claimant, its defendant or a user with `dispute.view`, and answer
+`GetDispute` SHALL leave `reason`, `evidence_urls` and `resolution` empty for everyone but the claimant and a user with `dispute.view`. It SHALL return the dispute only to its claimant, its defendant or a user with `dispute.view`, and answer
 `not_found` to anyone else. `ResolveDispute` SHALL require `dispute.decide`.
 
 #### Scenario: The buyer opens a dispute against the order's seller
@@ -11,6 +11,12 @@
 - **WHEN** the buyer of an order opens a dispute about a return of it
 - **THEN** the dispute is created with the order's seller as the defendant, and both the buyer and the seller can read it
 - **VERIFIED BY**: `contexts/community/engagement/internal/rpc/authz_test.go` `TestCreateDisputeVerifiesTheOrder`, `contexts/community/engagement/internal/rpc/authz_test.go` `TestGetDisputeOnlyForPartiesAndAdmin`
+
+#### Scenario: The seller does not read what was typed
+
+- **WHEN** the buyer, the seller and a member with `dispute.view` call `GetDispute` for a dispute with a reason, a link and a resolution
+- **THEN** the buyer and the member read all three, and the seller reads the same dispute with its status, ruling, award and limit and with all three empty
+- **VERIFIED BY**: `contexts/community/engagement/internal/rpc/disputes_escalation_test.go` `TestTheSellerGetsNoTypedText`
 
 #### Scenario: A buyer cannot name a different defendant
 

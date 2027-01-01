@@ -18,12 +18,12 @@
 
 ### Requirement: Every change of a dispute is announced by one event
 
-`events.proto` SHALL define `DisputeChanged` with the ids of the dispute, the order and the return, the status and the one before, the ruling, the awarded value, a version, the user who resolved it and the time. Its comment SHALL state the topic `engagement.events`, key = order id, the event id `dispute-changed:<dispute_id>:<version>`, the envelope type, that a new note alone is no change, and that it has no free text. It SHALL carry neither the buyer nor the seller.
+`events.proto` SHALL define `DisputeChanged` with the ids of the dispute, the order and the return, the status and the one before, the ruling, the awarded value, whether that is all that could be awarded, a version, the user who resolved it and the time. Its comment SHALL state the topic `engagement.events`, key = order id, the event id `dispute-changed:<dispute_id>:<version>`, the envelope type, that a new note alone is no change, and that it has no free text. Neither the message nor its envelope SHALL carry the buyer or the seller, so the envelope SHALL have no principal.
 
 #### Scenario: Dispute contract: The event has fixed names and numbers
 
 - **WHEN** the descriptor test reads `DisputeChanged` and its comment
-- **THEN** it has exactly the ten fields of the design, its strings are ids only, and the comment names topic, key, event id and type
+- **THEN** it has exactly the eleven fields of the design, its strings are ids only, and the comment names topic, key, event id and type
 - **VERIFIED BY**: `contracts/platform/engagement/v1/dispute_changed_contract_test.go` `TestDisputeChangedHasFixedNamesAndNumbers`
 
 #### Scenario: Dispute contract: The event does not name the parties
@@ -58,14 +58,14 @@ The catalogue of audit actions SHALL hold `return.dispute_hold_close` with the t
 
 #### Scenario: Dispute contract: The events of order match their golden files
 
-- **WHEN** the producer test builds a rejection, the opening and the end of a dispute of a claim and of a cash, a cash that is owed by ruling, and the refund that a ruling decides online and in cash
-- **THEN** each equals its golden file, the opening and the end of a dispute of one claim have different event ids, and neither id is the one of the rejection
+- **WHEN** the producer test builds a rejection, the opening and the end of a dispute of a claim and of a cash, a rejected dispute after a report, a cash that is owed by ruling, and the refund that a ruling decides online and in cash
+- **THEN** each equals its golden file, the opening and the end of a dispute of one claim have different event ids and the time of the change and not of the rejection, neither id is the one of the rejection, and the opening of a released order does not say that money is held
 - **VERIFIED BY**: `contexts/ordering/order/internal/events/dispute_events_test.go` `TestTheEventsOfADisputeMatchTheGoldenFiles`
 
 #### Scenario: Dispute contract: The events of engagement match their golden files
 
-- **WHEN** the producer test builds a dispute that is opened, investigated, ruled for the buyer with a part, ruled for the seller and rejected
-- **THEN** each equals its golden file with the order id as its key, and one without a version, an order or a return is refused
+- **WHEN** the producer test builds, in the context of a signed-in buyer, a dispute that is opened, investigated, ruled for the buyer with a part and with the whole, ruled for the seller and rejected
+- **THEN** each envelope equals its golden file with the order id as its key and without a principal, no byte of it holds the id of the buyer, and one without a version, an order or a return is refused
 - **VERIFIED BY**: `contexts/community/engagement/internal/events/dispute_changed_test.go` `TestTheChangesOfADisputeMatchTheGoldenFiles`
 
 #### Scenario: Dispute contract: An open dispute has its stage

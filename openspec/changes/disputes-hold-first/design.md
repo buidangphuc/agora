@@ -1,6 +1,6 @@
 ## Context
 
-`E` = `contexts/community/engagement/internal`, checked on `main` at `3b676138f`. `dispute-contract/design.md` is binding: messages, numbers, tables, the hold, the table of rulings, stages, notices and words stand there and are not repeated. This file says how `engagement` keeps its part.
+`E` = `contexts/community/engagement/internal`, checked on `main` at `d87e2b595`. `dispute-contract/design.md` is binding: messages, numbers, tables, the hold, the table of rulings, stages, notices and words stand there and are not repeated. This file says how `engagement` keeps its part.
 
 What is there today:
 
@@ -11,6 +11,8 @@ What is there today:
 | The reason is trimmed and refused only after the calls; it has no upper limit; links are not checked | `E/engagement/dispute.go:67-77` |
 | The dispute id is made in the repository, the insert has no transaction and no event | `E/store/dispute.go:118-146` |
 | INVESTIGATING writes no event; the two final ones write `DisputeResolved` with the dispute id as key | `E/engagement/dispute.go:203-231`, `E/store/dispute.go:209` |
+| The envelope of each fact names the caller, also for a dispute | `E/store/outbox.go:13`, `E/events/envelope.go:33,64` |
+| The seller gets reason, links and resolution from `GetDispute` and `ListOrderDisputes` | `E/rpc/disputes.go` `toWireDispute` |
 | A ruling number that the contract does not know is accepted | `E/engagement/dispute.go:178` asks only for "not UNSPECIFIED" |
 
 ## Files
@@ -30,7 +32,7 @@ All of `contexts/community/**` belongs to this lane. Neither M6 nor M8 changes i
 | `E/app/app.go` | the order client goes into `NewDisputeService` |
 | `E/events/dispute_changed.go` | made by `dispute-contract`, called here, not changed |
 | `README.md`, `FEATURES.yaml` of `engagement` | |
-| `contracts/testdata/refusal-reasons.json` | three rows after `REVIEW_TEXT_REFUSED`. Order adds rows in the block `order`, so the two do not touch |
+| `contracts/testdata/refusal-reasons.json` | three rows at the top, before `REVIEW_TEXT_REFUSED`: the file is sorted by domain and reason. Order adds rows in the block `order`, so the two do not touch |
 
 ## Migration `0002_dispute_awards`
 
@@ -50,6 +52,7 @@ CREATE UNIQUE INDEX uq_disputes_open_return ON disputes (return_id)
     WHERE return_id <> '' AND status IN ('OPEN', 'INVESTIGATING');
 ```
 
+Every row that is written after Up names its `award_limit`, because the column has no default. A test seeds such rows with a limit.
 No index is added. The list by status keeps `idx_disputes_status_created`.
 Closed disputes from before keep limit and award 0, also one ruled for the buyer: the CHECK allows it, and nobody rules on them again.
 
@@ -76,11 +79,12 @@ func (s *DisputeService) CreateDispute(ctx context.Context, in DisputeInput) (st
 | 0 | handler: scope `engagement:write` | `UNAUTHENTICATED`, `PERMISSION_DENIED` |
 | 1 | `checkDispute(in)`, pure; gives back the trimmed input | `INVALID_ARGUMENT` |
 | 2 | `repo.HasOpenDispute(ctx, returnID, buyerID)` | `ALREADY_EXISTS`, DISPUTE_OPEN |
-| 3 | `uuid.NewString()`, then `holds.OpenDisputeHold` | the table below |
-| 4 | `repo.CreateDispute` with a context of its own | `ALREADY_EXISTS` from `uq_disputes_open_return`, else `INTERNAL` |
+| 3 | `uuid.NewString()`, then `holds.OpenDisputeHold` on `own := context.WithoutCancel(ctx)` | the table below |
+| 4 | `repo.CreateDispute` on `context.WithTimeout(own, 2*time.Second)` | `ALREADY_EXISTS` from `uq_disputes_open_return`, `DEADLINE_EXCEEDED` after the 2 s, else `INTERNAL` |
 
 - Step 2 asks for the caller's own dispute only. A stranger who names a disputed return goes on to step 3 and gets the `NOT_FOUND` of `order`, so he does not learn that there is a dispute.
-- Step 4 runs on `context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)`. Without it, a buyer who closes the page right after the hold would leave money held for 24 hours. The values of the context stay, so the envelope has the principal and the request id.
+- Steps 1 and 2 run on the context of the caller: who has left by then holds nothing. Steps 3 and 4 go on when he leaves. Otherwise a buyer who closes the page while `order` waits for a lock, or right after the hold, would leave money held until staff close it. `own` has no deadline either, so the 2 s of the SDK (`upstream.DefaultTimeout`) bound step 3, and step 4 has its own 2 s.
+- The values of the context stay, so the envelope has the request id. It has no principal: `DisputeChangedRow` leaves it empty, because the caller of OPEN is the buyer, and no erasure reaches the outbox or the topic.
 - When step 4 fails with anything but the unique index: `slog` ERROR "the dispute is not stored, its hold stays open" with `return_id` and `dispute_id`. The buyer reads "thử lại sau", and his next try takes the hold over.
 - `claimant = defendant` and an empty defendant are no longer refusals: nobody can buy his own listing (`OWN_LISTING`), and after the hold a refusal would be the fault that this change removes.
 
@@ -102,14 +106,14 @@ No text repeats what was typed. The buyer app checks the length of the reason it
 
 | Code of `order` | Sentinel in `E/upstream` | To the caller |
 |---|---|---|
-| OK with a seller and a limit of 0 or more | - | go on |
+| OK with a seller and a limit of 1 or more | - | go on |
 | `NOT_FOUND` | `ErrReturnNotFound` | `NOT_FOUND` "return not found" |
 | `ALREADY_EXISTS` | `ErrDisputeOpen` | `ALREADY_EXISTS` DISPUTE_OPEN |
 | `FAILED_PRECONDITION` | `ErrDisputeNotAllowed` | `FAILED_PRECONDITION` DISPUTE_NOT_ALLOWED |
-| everything else, a timeout, no seller, a negative limit | `ErrHoldUnavailable`, with an ERROR line: return id and gRPC code | `UNAVAILABLE` |
+| everything else, a timeout, no seller, a limit below 1 | `ErrHoldUnavailable`, with an ERROR line: return id and gRPC code | `UNAVAILABLE` |
 
 `order` has one reason per code for this call, so the code is enough. The error of gRPC is not wrapped with `%w`: a timeout of this call would otherwise read as one of the whole request (`grpcx.Status` looks for `DeadlineExceeded` first).
-A limit of 0 is stored. Then no ruling for the buyer fits, and staff rule for the seller or reject.
+`order` refuses a claim that could bring nothing with DISPUTE_NOT_ALLOWED and never answers a limit of 0. Only closed disputes from before the migration have one.
 
 ### Where it can stop
 
@@ -122,7 +126,9 @@ The table of the design of the step, with the test for each row (`E/rpc/dispute_
 | in step 4, at the row or at the event | rolled back as a whole | the same | the same test, `/row_refused`, `/event_refused` |
 | after step 4, before the answer | d1 and its event | step 2 refuses; no second call | `TestALostAnswerStoresNoSecondDispute` |
 | two tries hold before either stores | one row, one event | - | `TestTwoTriesAtOnceStoreOneDispute` |
-| the caller leaves after the hold | d1 and its event | - | `TestACallerWhoLeavesStillGetsHisDispute` |
+| the caller leaves before step 3 | nothing: the read of step 2 fails with `CANCELED` and `order` is not called | opens it as the first | `TestACallerWhoLeavesStillGetsHisDispute/before_the_hold` |
+| the caller leaves while `order` works on the hold | d1 and its event | step 2 refuses | the same test, `/during_the_hold` |
+| the caller leaves after the hold | the same | the same | the same test, `/after_the_hold` |
 
 In the race `order` may have heard d2 last while d1 is stored. That is right: `order` confirms by `return_id` and takes the id of the event.
 
@@ -145,7 +151,8 @@ WHERE id = $7 AND status = $8 RETURNING <columns>
 |---|---|
 | `previous_status` | `prev`; UNSPECIFIED for OPEN |
 | `version`, `ruling`, `awarded_value` | the row |
-| `resolver_id` | the member who acted; empty for OPEN |
+| `whole_award` | the row: a ruling for the buyer and `awarded_value` = `award_limit`. Always true when `award_fixed`; false for every other status and ruling |
+| `resolver_id` | the member who acted; empty for OPEN. It is the only person in the record, because the envelope has no principal |
 | `changed_at` | `updated_at`, for a new dispute `created_at`. The store cuts its clock to microseconds, because Postgres keeps no more and the event must equal the row |
 
 | Change | `version` | Event | Audit entry |
@@ -171,11 +178,21 @@ Anything else is `*AwardError{Limit int64; Fixed bool}`, which unwraps to `ErrAw
 The unknown ruling matters now: `order` would do nothing with it, and the money would stay held.
 The metadata of `dispute.resolve` gets `awarded_value`, decimal with a ruling for the buyer, else empty.
 
-A ruling does not ask `order` again. The limit is the one of the opening, `order` keeps the value of a held claim reserved, and it cuts an award that no longer fits. So staff can rule while `order` is down.
+A ruling does not ask `order` again. The limit is the one of the opening, and `order` keeps it reserved while the hold is open. With `whole_award` it gives all that the claim can get at that moment; a part it cuts when it no longer fits. So staff can rule while `order` is down.
 
 ## Reads
 
-`toWireDispute` gets the fields 13 to 16 for every reader: the buyer sees the same amounts in `ListOrderUndos`. Who may read a dispute does not change.
+`toWireDispute` gets the fields 13 to 16 for every reader: the buyer sees the same amounts in `ListOrderUndos`. Who may read a dispute does not change, but what he reads does:
+
+| Reader | RPC | `reason`, `evidence_urls`, `resolution` |
+|---|---|---|
+| the buyer | `CreateDispute`, `GetDispute` (`claimant_id`), `ListOrderDisputes` (the buyer that `order` names) | as stored |
+| staff with `dispute.view`, also when he is the seller | `GetDispute`, `ListOrderDisputes`, `ListDisputes` | as stored |
+| staff with `dispute.decide` | the answer of `ResolveDispute` | as stored |
+| the seller | `GetDispute`, `ListOrderDisputes` | empty |
+
+`withoutTypedText(*engagementv1.Dispute)` in `E/rpc/disputes.go` empties the three. Both handlers call it for everyone who is neither the buyer nor staff, so a reader who is added later gets no text by default. The seller app does not read a dispute today, so no page loses anything.
+
 `HasOpenDispute` writes the two open statuses as text built from the constants, as `OpenReportSQL` does, because a parameter would keep a generic plan from using the partial index:
 
 | Query | Index | Plan test |
@@ -187,7 +204,7 @@ A ruling does not ask `order` again. The limit is the one of the opening, `order
 
 ## Erasure
 
-The statements do not change. A dispute of an erased person can still be ruled; its event names neither party. `reason` and links are blanked in every status, so staff may have to rule without them.
+The statements do not change. A dispute of an erased person can still be ruled; its event names neither party, in the payload or in the envelope. `reason` and links are blanked in every status, so staff may have to rule without them.
 
 ## Tests that change
 
@@ -200,6 +217,8 @@ The statements do not change. A dispute of an erased person can still be ruled; 
 | `TestReturnCallCarriesServicePrincipal` | becomes `TestTheHoldCallCarriesItsOwnScope` |
 | `TestCreateDisputeVerifiesTheOrder`, `gates_test.go`, `erase_pg_test.go`, `pgtest_dispute_user_test.go`, `facts_pg_test.go`, `broker_test.go` | their seeds and requests get a return; rulings for the buyer an award and a limit |
 | `TestInitialMigrationFilesAndDown` | the list of files has 0002 |
+| the winner's id as principal in `facts_pg_test.go` | becomes: no principal, and `resolver_id` is the winner |
+| `TestListOrderDisputesPartiesNewestFirst`, `TestGetDisputeOnlyForPartiesAndAdmin` | stay; the texts have their own test, `TestTheSellerGetsNoTypedText` |
 | `TestErrorTableKeepsDomainCodes` | the rows of the new sentinels |
 
 **Red alone, green together.** `contracts/event_types_contract_test.go` wants a producer for each event type that a service reads. In this lane alone `order` still reads `DisputeResolved`, which nobody writes any more; in the lane of `order` alone `DisputeChanged` has no writer yet. The comparison of `refusal-reasons.json` with the words of the apps waits for the app lanes in the same way. Both are checked on the merged branch.
@@ -207,7 +226,7 @@ The statements do not change. A dispute of an erased person can still be ruled; 
 ## Decisions
 
 1. **The client of `GetReturnRequest` goes here** and not in `disputes-removals`: nothing calls it after this change, and its tests pin the scope that the hold no longer uses.
-2. **The write goes on when the caller leaves.** The design of the step does not say it. It removes the most likely cause of an unconfirmed hold.
+2. **Hold and write go on when the caller leaves**, as the design of the step says. What is left is a stop of the process or a lost answer of `order`.
 3. **An unknown ruling number is refused.** Not in the design of the step; today it is stored as a ruling.
 4. **`awarded_value` is in the metadata of `dispute.resolve`.** The design of the step names it only for `return.dispute_refund`. A ruling that `order` cannot apply would otherwise leave no record of the amount.
 5. **Messages stay** ("return cannot be escalated", "return verification unavailable") and get reason codes beside them, because the apps read the codes. "order not found" goes from `CreateDispute`: `order` gives one answer for return, order and buyer.

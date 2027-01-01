@@ -6,8 +6,8 @@ The gateway SHALL forward `ListDisputes` only with `dispute.view`, and `ResolveD
 
 #### Scenario: Dispute edge: The gate of each procedure
 - **WHEN** a visitor, a seller, a token with `admin` only and members with one permission each call the three procedures
-- **THEN** the visitor gets HTTP 401, only the holder of the permission reaches the service, and all others get HTTP 403
-- **VERIFIED BY**: `edge/gateway/internal/edge/customer_care_policy_test.go` `TestDisputeProceduresNeedTheirPermission`; `edge/gateway/internal/edge/policy_test.go` `TestAdminProceduresPinnedSet`
+- **THEN** the visitor gets HTTP 401, only the holder of the permission reaches the service, all others get HTTP 403, and `OpenDisputeHold` gives HTTP 501 for each
+- **VERIFIED BY**: `edge/gateway/internal/edge/customer_care_policy_test.go` `TestDisputeProceduresNeedTheirPermission`; `edge/gateway/internal/edge/policy_test.go` `TestAdminProceduresPinnedSet`; `edge/gateway/internal/edge/rpc_classification_test.go` `TestEveryContractRPCIsEitherRoutedOrInternal`
 
 #### Scenario: Dispute edge: The close of a hold is sent once
 

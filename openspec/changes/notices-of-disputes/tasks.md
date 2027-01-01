@@ -6,9 +6,9 @@ Needs `dispute-contract`. Runs beside `dispute-holds-in-order`, `disputes-hold-f
 
 ## 2. Red
 
-- [ ] 2.1 `events/dispute_notices_test.go` (new): `TestEveryDisputeEventGivesTheNoticesOfTheTable` over every stage, previous stage, actor and payment method and the flags of acted and erased; `TestARulingReplacesTheNoticeOfARefund`; `TestTheEndOfADisputeRepeatsNoEarlierNotice`; `TestHeldMoneyIsNamedOnlyForAnOrderPaidOnline` (unit)
-- [ ] 2.2 `events/dispute_notices_pg_test.go` (new): `TestADisputeIsToldOnceFromOpeningToEnd` for the seven courses of the design, each event twice; `TestBothReadersOfARulingOrNone`; `TestARulingTellsNoErasedPerson` (integration)
-- [ ] 2.3 `events/order_golden_test.go`: `ruled_provider` and `ruled_cash` in the table of `TestTheGoldenUndosOfOrderReachTheirReaders`; `TestTheGoldenDisputesOfOrderReachTheirReaders` for the golden files `return_changed_*` and `undo_progressed_*` of `order` (contract)
+- [ ] 2.1 `events/dispute_notices_test.go` (new): `TestEveryDisputeEventGivesTheNoticesOfTheTable` over every stage, previous stage and actor, `order_money_held` and the flags of acted and erased, comparing every parameter; `TestARulingReplacesTheNoticeOfARefund`; `TestTheEndOfADisputeRepeatsNoEarlierNotice`; `TestHeldMoneyIsNamedOnlyWhenOrderSaysSo` (unit)
+- [ ] 2.2 `events/dispute_notices_pg_test.go` (new): `TestADisputeIsToldOnceFromOpeningToEnd` for the nine courses of the design, each event twice; `TestBothReadersOfARulingOrNone`; `TestARulingTellsNoErasedPerson` (integration)
+- [ ] 2.3 `events/order_golden_test.go`: `ruled_provider` changes from 106 and 107 to 131 and 132, and `ruled_cash` from no notice to 133 and 134, in the table of `TestTheGoldenUndosOfOrderReachTheirReaders`; `TestTheGoldenDisputesOfOrderReachTheirReaders` for the golden files `return_changed_*` and `undo_progressed_*` of `order` (contract)
 - [ ] 2.4 `events/audience_test.go`: delete the list `notYetWritten`; `events/undo_notices_test.go`: IN_DISPUTE and SELLER_OWES_RULED in `progressTable` (unit)
 
 ## 3. Green
@@ -21,3 +21,13 @@ Needs `dispute-contract`. Runs beside `dispute-holds-in-order`, `disputes-hold-f
 - [ ] 4.2 `FEATURES.yaml`: one entry per new scenario in one block at the end
 - [ ] 4.3 `make check UNIT=contexts/messaging/notification`; `go test ./contracts/...`; `INCLUDE_UNTRACKED=1 PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
 - [ ] 4.4 e2e belongs to `disputes-in-apps`: `e2e/tests/e2e/features/order/dispute_holds.feature` reads 130, 131 and 132 in "Disputes: A rejected return is disputed and a part is awarded", 133 and 134 in "Disputes: A ruling on reported cash holds the wallet until the buyer confirms", and 135 and 136 in "Disputes: A lost dispute ends the cash and cannot be repeated". 137 is proven by 2.2 only
+
+## 5. At the merge with M6
+
+Done once, by whoever merges the two, after the lanes of M7. It may change the files that "After M6" of the design names outside `contexts/messaging/**`.
+
+- [ ] 5.1 Red: `TestARulingAsksTheSellerForTheGoods` in `events/dispute_notices_test.go` (unit); `units` of 132 and 134 in `contracts/platform/notification/v1/dispute_notice_contract_test.go` (contract); both texts with and without units in `views/disputes.test.ts` of `packages/web/contract` (unit, vitest)
+- [ ] 5.2 Green: `units` in `rulingOnClaim`, the comments of both codes and `make proto`, `{goodsBack}` in the Vietnamese and English words
+- [ ] 5.3 With "After M6" of `dispute-holds-in-order`: the two golden files of a ruling carry lines, and `order_golden_test.go` compares the units (contract)
+- [ ] 5.4 The ruling of value 0 leaves `undoNotices`, `TestEveryUndoEventGivesTheNoticesOfTheTable` and `TestAReturnThatGivesNothingIsToldOnce`
+- [ ] 5.5 The three edits of the delta that the design names, the entry in `FEATURES.yaml`, `README.md`; 4.3 again, and `npm run check` of `packages/web` and the three apps

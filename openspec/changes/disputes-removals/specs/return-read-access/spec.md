@@ -1,9 +1,12 @@
-## RENAMED Requirements
+## REMOVED Requirements
 
-- FROM: `### Requirement: GetReturnRequest accepts a service principal with order.read`
-- TO: `### Requirement: GetReturnRequest answers only the parties and staff`
+### Requirement: GetReturnRequest accepts a service principal with order.read
 
-## MODIFIED Requirements
+**Reason**: `engagement` was the only service that read a return. It asks `OpenDisputeHold` now.
+
+**Migration**: "GetReturnRequest answers only the parties and staff". A service that has to know a return reads `ReturnChanged`.
+
+## ADDED Requirements
 
 ### Requirement: GetReturnRequest answers only the parties and staff
 

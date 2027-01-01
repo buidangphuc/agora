@@ -2,7 +2,7 @@
 
 ### Requirement: The cash of a decided return is followed until it is settled
 
-The money part of an undo with channel SELLER_CASH SHALL start in SELLER_OWES, or in SELLER_OWES_RULED when a ruling for the buyer wrote the undo, or in NOTHING_TO_SEND when it is 0. `ReportCashPaid` by the seller SHALL move SELLER_OWES to SELLER_SAYS_PAID. `ConfirmCashReceived` by the buyer SHALL move every open state to CASH_DONE. `CloseCashClaim` by staff with `return.decide` SHALL move SELLER_OWES and SELLER_OWES_RULED to CASH_CLOSED with a note of 1 to 500 characters, and SHALL be audited first as `return.cash_close`. The sweep SHALL move SELLER_SAYS_PAID to CASH_DONE after 7 days, but not while a hold of the return is open and not before the time that a closed hold gave back. While a hold is open, `CloseCashClaim` SHALL be refused, the seller SHALL still be able to report the cash, and a confirmation of the buyer SHALL end the cash and close the hold. A ruling SHALL move the cash as `order-dispute-refund` says. Each move SHALL be made under the lock of the order row.
+The money part of an undo with channel SELLER_CASH SHALL start in SELLER_OWES, or in SELLER_OWES_RULED when a ruling for the buyer wrote the undo, or in NOTHING_TO_SEND when it is 0. `ReportCashPaid` by the seller SHALL move SELLER_OWES to SELLER_SAYS_PAID. `ConfirmCashReceived` by the buyer SHALL move every open state to CASH_DONE. `CloseCashClaim` by staff with `return.decide` SHALL move SELLER_OWES and SELLER_OWES_RULED to CASH_CLOSED with a note of 1 to 500 characters, and SHALL be audited first as `return.cash_close`. The sweep SHALL move SELLER_SAYS_PAID to CASH_DONE after 7 days, but not while a hold of the return is open and not before the time that a closed hold gave the buyer. While a hold is open, `CloseCashClaim` SHALL be refused, the seller SHALL still be able to report the cash, and a confirmation of the buyer SHALL end the cash and close the hold. A ruling SHALL move the cash as `order-dispute-refund` says. Each move SHALL be made under the lock of the order row.
 
 #### Scenario: Cash refund: The seller reports and the buyer confirms
 
@@ -72,7 +72,7 @@ The money part of an undo with channel SELLER_CASH SHALL start in SELLER_OWES, o
 
 ### Requirement: Open cash keeps the money of the order and the right to dispute
 
-While an undo of an order is in SELLER_OWES, SELLER_SAYS_PAID or SELLER_OWES_RULED, `order` SHALL NOT write `OrderReturnsClosed` for it while the order is COMPLETED. A CANCELLED order is released without regard to it (`order-receipt-completion`). The buyer SHALL be able to dispute the return from 3 days after the approval in SELLER_OWES, and for 7 days after the report in SELLER_SAYS_PAID, each of the two once (`dispute-holds`).
+While an undo of an order is in SELLER_OWES, SELLER_SAYS_PAID or SELLER_OWES_RULED, `order` SHALL NOT write `OrderReturnsClosed` for it while the order is COMPLETED. A CANCELLED order is released without regard to it (`order-receipt-completion`). The buyer SHALL be able to dispute the return from 3 days after the approval in SELLER_OWES, again from 3 days after each rejected dispute, and once for each report for 7 days in SELLER_SAYS_PAID (`dispute-holds`).
 
 #### Scenario: Cash refund: A silent seller can be disputed and is not paid out
 

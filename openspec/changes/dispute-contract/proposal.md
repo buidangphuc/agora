@@ -8,10 +8,10 @@ initiative: money-flows
 ## What Changes
 
 - `OrderService.OpenDisputeHold` for `engagement` and `CloseDisputeHold` for staff. Both answer `UNIMPLEMENTED` until `dispute-holds-in-order`.
-- The stage, the queue and the staff action of an open dispute: `UNDO_STAGE_IN_DISPUTE`, `UNDO_QUEUE_IN_DISPUTE`, `UNDO_ACTION_CLOSE_DISPUTE_HOLD`. `OrderUndo` says whether the seller reported the cash, what a ruling awarded, and to staff which dispute holds the money.
-- `ReturnChanged` carries the stage before and the payment method, and may tell a dispute without a new status.
-- New event `DisputeChanged` with a version and the awarded value, keyed by the order. `Dispute` and `ResolveDisputeRequest` carry the award and its limit. `CreateDispute` requires a return.
-- Notification codes 130 to 137 and the parameter `order_money_held`.
+- The stage, the queue and the staff action of an open dispute: `UNDO_STAGE_IN_DISPUTE`, `UNDO_QUEUE_IN_DISPUTE`, `UNDO_ACTION_CLOSE_DISPUTE_HOLD`. `OrderUndo` says whether the seller reported the cash, what a ruling awarded, to staff which dispute holds the money, and to the seller whether the money of the order waits.
+- `ReturnChanged` carries the stage before and whether the money of the order waits for the ruling, and may tell a dispute without a new status.
+- New event `DisputeChanged` with a version, the awarded value and whether that is everything, keyed by the order and without the person who acted. The seller no longer gets the typed texts of a dispute. `Dispute` and `ResolveDisputeRequest` carry the award and its limit. `CreateDispute` requires a return.
+- Notification codes 130 to 137 and the parameters `order_money_held` and `cash_state`.
 - `GetWalletBalanceResponse.held_for_rulings`.
 - Audit action `return.dispute_hold_close`.
 - Words for the stage, facts, queue, action and notices, for every reader, in Vietnamese and English.
@@ -24,14 +24,14 @@ initiative: money-flows
 
 ### Modified Capabilities
 - `undo-contract`: the stage and the queue of a dispute, and the new fields of `ReturnChanged` and `OrderUndo`.
-- `notification-contract`: the codes 130 to 137 and their parameter.
+- `notification-contract`: the codes 130 to 137 and their two parameters.
 - `undo-words`: the words of a dispute and of a ruling.
 - `trust-contract`: the award in the messages of a dispute, and the rules in the comments of its calls.
 
 ## Impact
 
 `contracts/platform/{order,engagement,notification,payment,audit}/v1`, `contracts/testdata/audit-catalogue.json`, `contracts/{FEATURES.yaml,README.md}`, `packages/go/pkg/auditx`, `packages/web/contract/src/views`, `packages/web/ui/src/adapters/UndoCard.tsx`.
-In this one commit also the stage function and event builders of `order`, the event builder of `engagement`, three tests of `notification`, the list of internal RPCs of the gateway and one label of the admin app; the design lists the files.
+In this one commit also the stage function and event builders of `order`, the event builder of `engagement`, four tests of `notification`, the list of internal RPCs of the gateway, one label of the admin app and one sentence in a test of the buyer app and of the seller app; the design lists the files.
 No service changes its behaviour: nothing sets the new fields yet.
 
 ## Non-goals
@@ -57,10 +57,10 @@ personal data: ids of orders, returns, disputes, buyers and sellers, as today. `
 | Asset | Threat (STRIDE) | Mitigation |
 |---|---|---|
 | Seller's money | Denial of service: somebody holds the money of an order that is not his | `OpenDisputeHold` is internal, needs a service with the scope `order.dispute_hold`, and names the buyer, whom `order` compares with the order |
-| Seller's money | Denial of service: a buyer disputes one return again and again | Each state of a return is disputed once; the contract has a refusal for it |
+| Seller's money | Denial of service: a buyer disputes one return again and again | A rejection and a report are disputed once; cash that is still owed again only 3 days after a rejected dispute, and the seller ends that by paying. The contract has a refusal for it |
 | Seller's money | Tampering: a ruling awards more than the claim | `award_limit` comes from `order`, is stored with the dispute, and `order` cuts again |
 | Trust in a ruling | Repudiation: staff end a hold and nobody knows who | `CloseDisputeHold` is audited first, only without a dispute and only after 24 hours |
-| Complaint of the buyer | Information disclosure: typed text leaves `engagement` | The descriptor tests allow only ids as strings in `DisputeChanged` and in the events of `order` |
+| Complaint of the buyer | Information disclosure: typed text leaves `engagement` | The descriptor tests allow only ids as strings in `DisputeChanged` and in the events of `order`; its envelope has no principal; the seller gets the typed fields empty, unless he reads as staff |
 
 ## Rollout and rollback
 

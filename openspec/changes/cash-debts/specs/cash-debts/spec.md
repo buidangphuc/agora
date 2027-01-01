@@ -70,7 +70,7 @@ CASH_DONE and CASH_CLOSED SHALL close the debt, whichever message brings them, a
 
 ### Requirement: An open cash debt holds the wallet of the seller
 
-The open cash debts of a seller SHALL count as held money, from whatever order the money in his wallet comes, until they are closed. They SHALL be read under the seller lock in the transaction that decides a payout, and a debt SHALL be opened and closed under the same lock. A debt SHALL NOT change the balance, SHALL add no line to the wallet list and SHALL NOT stop a plan fee. It SHALL hold at most what is in the wallet, now and later. An erasure of the seller SHALL leave it.
+The open cash debts of a seller SHALL count as held money, from whatever order the money in his wallet comes, until they are closed. They SHALL be read under the seller lock in the transaction that writes a payout and in the one that checks whether the money of the seller still covers a pending payout, and a debt SHALL be opened and closed under the same lock. A pending payout that the money does not cover SHALL be refused at that check with `SELLER_BALANCE_SHORT`, and the payout queue SHALL say so before. A debt SHALL NOT change the balance, SHALL add no line to the wallet list and SHALL NOT stop a plan fee. It SHALL hold at most what is in the wallet, now and later. An erasure of the seller SHALL leave it.
 
 #### Scenario: Cash debt: Money of another order is held
 - **WHEN** a seller has 300000 of a released order, 69517 of a cash order that is not released, and a debt of 75290
@@ -83,8 +83,8 @@ The open cash debts of a seller SHALL count as held money, from whatever order t
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/cash_debt_pg_test.go` `TestACashDebtHoldsWhatComesLater`
 
 #### Scenario: Cash debt: A payout from before the ruling
-- **WHEN** a seller with 369517, of which 69517 is held, has a pending payout, and a debt of 75290 opens
-- **THEN** a payout of 200000 can be completed; one of 300000 is refused with `SELLER_BALANCE_SHORT`, `can_complete` is false, and after its rejection 224710 can be withdrawn
+- **WHEN** a seller with 369517, of which 69517 is held, has a pending payout, and a debt of 75290 opens before `payment` checks that his money covers the payout
+- **THEN** a payout of 200000 passes the check; one of 300000 is refused with `SELLER_BALANCE_SHORT`, stays pending and reads as not covered in the payout queue, and after its rejection 224710 can be withdrawn
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/cash_debt_pg_test.go` `TestAPendingPayoutMustCoverTheCashDebt`
 
 #### Scenario: Cash debt: A payout and a ruling at once

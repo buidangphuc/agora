@@ -2,7 +2,7 @@
 
 ### Requirement: A dispute holds the money before it exists
 
-`OrderService.OpenDisputeHold` SHALL check and hold in one transaction under the lock of the order row: the return belongs to the named order, the order to the named buyer, and the return can be disputed. It SHALL answer the seller, the most that a ruling for the buyer can give now, and whether only all of it can be given. For a claim without an undo that SHALL be the value of the undo that a ruling would write; for cash that is decided the money part of its undo. From the answer on the order SHALL NOT be released, the sweep SHALL NOT end the cash, the value of the claim SHALL be kept from new returns and from goodwill, and staff SHALL NOT close the cash. A hold that no dispute has confirmed SHALL be taken over by the next try with its new dispute id, also after the time to dispute has passed; its age SHALL count from the first try. It SHALL write no event and change no stage. An empty field or a dispute id that stands for another hold SHALL be `INVALID_ARGUMENT`; an unknown return, another order or another buyer `NOT_FOUND`; a confirmed open hold `ALREADY_EXISTS` with the reason `DISPUTE_OPEN`; every other return `FAILED_PRECONDITION` with the reason `DISPUTE_NOT_ALLOWED`.
+`OrderService.OpenDisputeHold` SHALL check and hold in one transaction under the lock of the order row: the return belongs to the named order, the order to the named buyer, and the return can be disputed. It SHALL answer the seller, the most that a ruling for the buyer can give now, and whether only all of it can be given. For a claim without an undo that SHALL be the value of the undo that a ruling would write, beside the open claims of the order and beside the holds that were opened before its own; for cash that is decided the money part of its undo. A ruling SHALL use the same limit. The hold SHALL store the goods and the shipping of the limit, and these SHALL be what it reserves, not the amounts that the buyer asked for. From the answer on the order SHALL NOT be released, the sweep SHALL NOT end the cash, what the hold stores SHALL be kept from new returns and from goodwill, and staff SHALL NOT close the cash. A hold that no dispute has confirmed SHALL be taken over by the next try with its new dispute id, also after the time to dispute has passed, as long as a ruling could still give something; its age SHALL count from the first try. It SHALL write no event and change no stage. An empty field or a dispute id that stands for another hold SHALL be `INVALID_ARGUMENT`; an unknown return, another order or another buyer `NOT_FOUND`; a confirmed open hold `ALREADY_EXISTS` with the reason `DISPUTE_OPEN`; every other return `FAILED_PRECONDITION` with the reason `DISPUTE_NOT_ALLOWED`.
 
 #### Scenario: Dispute hold: An open dispute stops the release
 
@@ -15,9 +15,17 @@
 #### Scenario: Dispute hold: The answer names what can be awarded
 
 - **GIVEN** a delivered order of 392000 dong and 37000 xu, once online and once in cash
-- **WHEN** a rejected return of 429000, one of 82396, and a decided cash return of 82396 that the seller reported as paid are held
+- **WHEN** a rejected return of 429000, on an equal order one of 82396, and on a third, in cash, a decided return of 82396 that the seller reported as paid are held
 - **THEN** the limits are 429000, 82396 and 75290, only the last is fixed, and each answer names the seller
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/dispute_hold_pg_test.go` `TestTheHoldNamesWhatCanBeAwarded`
+
+#### Scenario: Dispute hold: Two disputes share what is left
+
+- **GIVEN** an online order of 500000 with three rejected returns: R1 of 300000, R2 of 300000 and R3 of 500000
+- **WHEN** the buyer disputes R1, R2 and R3 in this order, and staff give everything for R2 first and then for R1
+- **THEN** the limits are 300000 and 200000, the hold of R3 is refused with `DISPUTE_NOT_ALLOWED`, and the rulings give 200000 and 300000
+- **AND** after R1 is lost on an equal order, R3 can be disputed with the limit 300000
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/dispute_hold_pg_test.go` `TestTwoDisputesShareWhatIsLeft`
 
 #### Scenario: Dispute hold: A second try takes the hold over
 
@@ -44,9 +52,9 @@
 - **THEN** the codes are `INVALID_ARGUMENT`, three times `NOT_FOUND`, twice `FAILED_PRECONDITION` with `DISPUTE_NOT_ALLOWED`, and `INVALID_ARGUMENT`, and nothing is held
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/dispute_hold_pg_test.go` `TestWhatCannotBeHeldIsRefused`
 
-### Requirement: Each state of a return can be disputed once
+### Requirement: A rejection and a report can each be disputed once
 
-One function SHALL say whether the buyer can dispute a return. The offer in `ListOrderUndos` and the check of `OpenDisputeHold` SHALL both use it. It SHALL say no while a confirmed hold is open, for a released and for a cancelled order, and when a dispute about the present state of the return already ended by a ruling or by a rejection of the dispute. Else it SHALL say yes for a rejection on a SHIPPED order, or on a COMPLETED one for 7 days and while the return window is open; for owed cash from 3 days after the approval; and for reported cash for 7 days; for a rejection only when a ruling could give something. When staff closed a hold without a dispute, the time that it took SHALL be added. An unconfirmed hold SHALL NOT take the right away: DISPUTE SHALL be offered again 1 minute after the last try, and the call SHALL be accepted at once.
+One function SHALL say whether the buyer can dispute a return. The offer in `ListOrderUndos` and the check of `OpenDisputeHold` SHALL both use it. It SHALL say no while a confirmed hold is open, for a released and for a cancelled order, and when a dispute about the present rejection or the present report of paid cash already ended by a ruling or by a rejection of the dispute. Else it SHALL say yes for a rejection on a SHIPPED order, or on a COMPLETED one for 7 days and while the return window is open; for owed cash from 3 days after the approval, and after a rejected dispute again from 3 days after its end; and for reported cash for 7 days. For a return without an undo it SHALL say yes only when a ruling could give something. When staff closed a hold without a dispute, the time that it took SHALL be added, until the state of the return changes. When the seller reported the cash after the last try and staff reject the dispute, the buyer SHALL have 7 days from then to dispute the report. An unconfirmed hold SHALL NOT take the right away: DISPUTE SHALL be offered again 1 minute after the last try, and the call SHALL be accepted at once.
 
 #### Scenario: Dispute right: Every state has its answer
 
@@ -67,6 +75,20 @@ One function SHALL say whether the buyer can dispute a return. The offer in `Lis
 - **THEN** DISPUTE is offered for 7 days
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/dispute_hold_pg_test.go` `TestALaterReportCanBeDisputedAgain`
 
+#### Scenario: Dispute right: Owed cash can be disputed again
+
+- **WHEN** staff reject a dispute about owed cash on day 10, and the seller stays silent
+- **THEN** DISPUTE is not offered and a hold is refused until day 13, which is the deadline of the stage, and both work from then on
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/dispute_hold_pg_test.go` `TestOwedCashCanBeDisputedAgainAfterThreeDays`
+
+#### Scenario: Dispute right: A report during the dispute keeps its seven days
+
+- **GIVEN** owed cash that the buyer disputed on day 3 and that the seller reported as paid on day 5
+- **WHEN** staff reject the dispute on day 15, and the sweep runs on day 16 and on day 23
+- **THEN** the cash stays SELLER_SAYS_PAID with the deadline day 22, told by one `UndoProgressed` with the actor DISPUTE, DISPUTE is offered until then, and the sweep ends it on day 23 only
+- **AND** the order is not released before day 22, and cash that was reported before the try is CASH_DONE at once
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/dispute_ruling_pg_test.go` `TestAReportDuringTheDisputeKeepsItsSevenDays`
+
 #### Scenario: Dispute right: The time of a failed try is given back
 
 - **WHEN** a buyer tries 5 days after a rejection, staff close the hold on day 9 without a dispute, and the order is completed with its window over
@@ -82,7 +104,7 @@ One function SHALL say whether the buyer can dispute a return. The offer in `Lis
 
 ### Requirement: The announcement of a dispute confirms its hold
 
-On `DisputeChanged` with the status OPEN or INVESTIGATING `order` SHALL find the open hold by the return, write the dispute id and the version of the event into it and confirm it. Only then the stage SHALL become IN_DISPUTE, told by one `ReturnChanged` for a claim without an undo and one `UndoProgressed` for cash, with the buyer as the actor. Without an open hold it SHALL open a confirmed one, also when staff had closed it, but only for a rejected claim and for cash in SELLER_OWES or SELLER_SAYS_PAID of an order that is not cancelled. An event whose version the hold of its dispute already has SHALL change nothing, also after the dispute ended. It SHALL need no audit.
+On `DisputeChanged` with the status OPEN or INVESTIGATING `order` SHALL find the open hold by the return, write the dispute id and the version of the event into it and confirm it. Only then the stage SHALL become IN_DISPUTE, told by one `ReturnChanged` for a claim without an undo and one `UndoProgressed` for cash, with the buyer as the actor. Without an open hold it SHALL open a confirmed one, also when staff had closed it, but only for a rejected claim and for cash in SELLER_OWES or SELLER_SAYS_PAID of an order that is not cancelled, and SHALL calculate anew what it reserves. An event whose version the hold of its dispute already has SHALL change nothing, and neither SHALL one of a dispute that has ended, whatever its version is. It SHALL need no audit.
 
 #### Scenario: Dispute hold: The announcement shows the dispute
 
@@ -113,6 +135,22 @@ On `DisputeChanged` with the status OPEN or INVESTIGATING `order` SHALL find the
 - **WHEN** `audit` is down and OPEN arrives
 - **THEN** the hold is confirmed and the event is marked as processed
 - **VERIFIED BY**: `contexts/ordering/order/internal/events/dispute_test.go` `TestAnAnnouncementNeedsNoAudit`
+
+### Requirement: The end of a dispute is written on its hold whatever closed it
+
+A ruling and a rejected dispute SHALL each be written once on the row of their dispute, in the transaction that applies them. A hold that the confirmation of the cash had closed SHALL keep its reason and take the version. One that staff had closed SHALL take the reason of the ruling and lose the note of staff, and a later unconfirmed hold of the return SHALL go. An open hold of the return SHALL take the dispute id and be closed. Without any of them a closed hold SHALL be written. Time that was given back SHALL end for every hold of the return, except for a report that came after the last try.
+
+#### Scenario: Dispute hold: A ruling ends a hold that staff closed
+
+- **WHEN** staff closed an unconfirmed hold with a note and its dispute is then ruled for the buyer, for the seller or rejected without an announcement before it, and in another case the buyer confirmed the cash after the close and the announcement came late
+- **THEN** each ruling is applied at the first attempt, the row has its reason and version and no note, no second row exists, and a ruling of another order behind it is applied
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/dispute_ruling_pg_test.go` `TestARulingEndsAHoldThatStaffClosed`
+
+#### Scenario: Dispute hold: A ruling after the confirmed cash keeps the reason
+
+- **WHEN** the buyer confirmed the cash during the dispute, and staff then reject the dispute
+- **THEN** the hold keeps the reason `cash_confirmed` and has the version of the rejection, the cash stays CASH_DONE, and no event is written
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/dispute_ruling_pg_test.go` `TestARulingAfterTheConfirmedCashKeepsTheReason`
 
 ### Requirement: Staff end a hold for which no dispute exists
 
@@ -148,6 +186,6 @@ On `DisputeChanged` with the status OPEN or INVESTIGATING `order` SHALL find the
 
 #### Scenario: Dispute hold: The gauge writes a zero
 
-- **WHEN** no hold is open
-- **THEN** both states are exported as 0
+- **WHEN** no hold is open, and then the read of the database fails
+- **THEN** both states are exported as 0, and after the failure neither is exported and one WARN line says so
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/dispute_metrics_test.go` `TestTheGaugeOfDisputesWritesAZero`

@@ -9,8 +9,8 @@ initiative: money-flows
 
 - Buyer: the dispute button follows `allowed_actions` and nothing else. The list of disputes becomes a history that is not drawn when it is empty. A try that failed can be repeated in the same form.
 - Seller: the card shows that a return is disputed, for which amount, and that the cash can still be reported. The wallet page names the part of the held money that waits for a ruled cash, and both texts about held money name disputes too.
-- Admin, `/admin/undos`: opens with `dispute.view` as well, has the queue "Đang khiếu nại" by age with a link to the case, and "Đóng khoản giữ" for a hold without a dispute.
-- Admin, `/admin/disputes`: shows the age of each open dispute, the card of the disputed return, and a field for the amount that is awarded. The confirmation says what happens to online and to cash orders.
+- Admin, `/admin/undos`: opens with `dispute.view` as well, has the queue "Đang khiếu nại" by age with a link to the case, and "Đóng khoản giữ" for a hold whose dispute was never announced. Before the close the page looks for the dispute itself and refuses when there is one or when it cannot tell.
+- Admin, `/admin/disputes`: shows the age of each open dispute, the card of the disputed return, and a field for the amount that is awarded. The confirmation says what happens to online and to cash orders. When the buyer confirmed the cash meanwhile, the form says so and offers only the end of the case. A ruling is given in the opened dispute, no longer in a row of the list.
 - Alerts `DisputeTooOld` and `DisputeHoldUnconfirmed` with their runbook.
 - e2e: the feature `order/dispute_holds.feature` for the whole step. Scenarios that open a dispute end it again.
 
@@ -32,13 +32,13 @@ initiative: money-flows
 ## Non-goals
 
 - Stages, notices, golden files and their words (`dispute-contract`); holds, rulings, debts, sending of notices (the service changes of the step).
-- Removing `DisputeResolved`, `can_escalate` and the field `defendant_id` from the contract, and the source test against own rules about disputes (`disputes-removals`).
+- Removing `DisputeResolved`, `can_escalate` and the field `defendant_id` from the contract, and the source test against rules of the apps about a dispute (`disputes-removals`).
 - Evidence, a conversation, an internal note of staff, and the steps of a dispute from the server (N-43).
 - The return form and returns by line (M6); payouts, corrections and debts on the finance pages (M8).
 
 ## Non-functional requirements
 
-- The page of a dispute makes one call more than today (`ListOrderUndos`), only when a dispute is opened. The order page of the buyer and of the seller makes no call more.
+- The page of a dispute makes one call more than today (`ListOrderUndos`), only when a dispute is opened. Closing a hold reads the disputes of one order twice; the work page reads none for its rows. The order page of the buyer and of the seller makes no call more.
 - Every changed view passes the axe check in its normal, failed and open-dialog state, and has no horizontal scroll at 375 px.
 - The order page of the buyer is complete for the refund when `engagement` is down; the dispute page can rule when `order` is down.
 
@@ -53,6 +53,7 @@ personal data: the complaint of the buyer and the note of staff are shown where 
 | Money of the seller | Tampering: staff award more than the claim through a changed form | The app checks 1 to `award_limit`; `engagement` checks again and `order` cuts |
 | A ruling | Elevation of privilege: a member without `dispute.decide` calls the server action | Both actions ask `requirePermission("dispute.decide")` before a call, and `order` and `engagement` ask again |
 | A hold | Repudiation: a hold is closed and nobody knows why | A note is required; `order` audits first |
+| A hold | Tampering: staff free the money of a dispute that is stored but was not announced | The dialog and the action read the disputes of the order; an open one or a failed read stops the close |
 | Complaint of the buyer | Information disclosure: the seller reads it on his order page | The seller app makes no call about disputes; a test reads its source |
 | Dispute page | Information disclosure: typed text becomes markup or a script link | Text is rendered as text, links only with http or https, as today |
 

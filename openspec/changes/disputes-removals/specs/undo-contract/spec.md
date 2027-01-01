@@ -10,7 +10,7 @@
 - **THEN** the call and the fields do not exist, their numbers are reserved, and a file that still names one fails the test
 - **VERIFIED BY**: `contracts/platform/order/v1/older_feedback_contract_test.go` `TestTheOlderFeedbackIsGone`
 
-#### Scenario: Dispute removals: The offer and the decision are one rule
+#### Scenario: Older feedback: A dispute can still be checked
 
 - **WHEN** the buyer of a rejected return inside and outside the time for a dispute reads `ListOrderUndos` and then calls `CreateDispute`
 - **THEN** DISPUTE is offered and the dispute is stored in the first case, and it is not offered and refused with DISPUTE_NOT_ALLOWED in the second

@@ -2,7 +2,7 @@
 
 ### Requirement: A buyer disputes a return after order held the money
 
-`EngagementService.CreateDispute` SHALL require a `return_id`. After the scope and every check of the input, it SHALL answer `ALREADY_EXISTS` with reason DISPUTE_OPEN when the caller already has an OPEN or INVESTIGATING dispute of that return. Otherwise it SHALL choose the dispute id and ask `order` to hold the money with exactly one call, `OpenDisputeHold`, which names the return, the order, the dispute and the caller as the buyer, as the service principal `service-engagement` with the scope `order.dispute_hold`. It SHALL store a dispute only after `order` held the money: status `OPEN`, version 1, claimant the caller, and defendant, `award_limit` and `award_fixed` as `order` answered them. `defendant_id` SHALL NOT be read. At most one dispute per return SHALL be `OPEN` or `INVESTIGATING` at a time. Whether a return can be disputed SHALL be decided by `order` alone; `engagement` SHALL keep no rule about it. The call to `order` SHALL fail closed.
+`EngagementService.CreateDispute` SHALL require a `return_id`. After the scope and every check of the input, it SHALL answer `ALREADY_EXISTS` with reason DISPUTE_OPEN when the caller already has an OPEN or INVESTIGATING dispute of that return. Otherwise it SHALL choose the dispute id and ask `order` to hold the money with exactly one call, `OpenDisputeHold`, which names the return, the order, the dispute and the caller as the buyer, as the service principal `service-engagement` with the scope `order.dispute_hold`. An answer of `order` without a seller or with a limit below 1 SHALL count as no answer. It SHALL store a dispute only after `order` held the money: status `OPEN`, version 1, claimant the caller, and defendant, `award_limit` and `award_fixed` as `order` answered them. `defendant_id` SHALL NOT be read. At most one dispute per return SHALL be `OPEN` or `INVESTIGATING` at a time. Whether a return can be disputed SHALL be decided by `order` alone; `engagement` SHALL keep no rule about it. The call to `order` SHALL fail closed.
 
 #### Scenario: Dispute escalation: Buyer escalates a rejected return
 - **WHEN** the buyer of order "o-1" calls CreateDispute with order_id "o-1", a reason and return_id "r-1", and `order` holds the money and answers the seller, a limit of 429000 and that a part can be awarded
@@ -45,7 +45,7 @@
 - **VERIFIED BY**: `contexts/community/engagement/internal/rpc/disputes_escalation_test.go` `TestCreateDisputeTakesTheSellerFromOrder`
 
 #### Scenario: Dispute escalation: Order unavailable fails closed
-- **WHEN** the buyer calls CreateDispute while `order` is down, does not know the call, refuses the service, answers without a seller or with a negative limit, or does not answer within 2 s
+- **WHEN** the buyer calls CreateDispute while `order` is down, does not know the call, refuses the service, answers without a seller, with a limit of 0 or a negative one, or does not answer within 2 s
 - **THEN** the call returns `UNAVAILABLE` and no dispute is stored
 - **VERIFIED BY**: `contexts/community/engagement/internal/rpc/disputes_escalation_test.go` `TestCreateDisputeReturnUpstreamUnavailable`; `contexts/community/engagement/internal/upstream/dispute_hold_test.go` `TestOpenDisputeHoldFailsClosed`, `TestOpenDisputeHoldIsBoundedWhenOrderHangs`
 
@@ -61,7 +61,7 @@
 
 ### Requirement: A dispute survives a stop at any point
 
-The dispute row and its `DisputeChanged` with status OPEN SHALL be written in one transaction, after `order` held the money. Once `order` has answered, the write SHALL go on for up to 2 seconds also when the caller has gone. When the call stops at any point, a repeat by the buyer SHALL end with exactly one open dispute of the return, or with `ALREADY_EXISTS` when it is stored already. A hold for which no dispute was stored SHALL leave an ERROR line with the ids of the return and the dispute, and without the buyer and the typed text.
+The dispute row and its `DisputeChanged` with status OPEN SHALL be written in one transaction, after `order` held the money. Once the call to `order` has begun, it and the write SHALL go on also when the caller has gone or his deadline has passed, each for up to 2 seconds of its own. A caller who has gone before that call SHALL hold nothing. When the call stops at any point, a repeat by the buyer SHALL end with exactly one open dispute of the return, or with `ALREADY_EXISTS` when it is stored already. A hold for which no dispute was stored SHALL leave an ERROR line with the ids of the return and the dispute, and without the buyer and the typed text.
 
 #### Scenario: Dispute hold: A hold without a dispute is taken over
 - **GIVEN** a first CreateDispute that stopped after the hold: the answer of `order` was lost, the transaction failed on the dispute row, or it failed on the event
@@ -81,8 +81,8 @@ The dispute row and its `DisputeChanged` with status OPEN SHALL be written in on
 - **VERIFIED BY**: `contexts/community/engagement/internal/rpc/dispute_hold_pg_test.go` `TestTwoTriesAtOnceStoreOneDispute`
 
 #### Scenario: Dispute hold: A caller who leaves does not leave a hold behind
-- **WHEN** the caller cancels the call right after `order` held the money
-- **THEN** the dispute and its event are stored
+- **WHEN** the caller cancels the call while `order` still works on the hold, and in a second case right after `order` held the money
+- **THEN** `order` sees no cancel, and each time the dispute and its event are stored; a caller who cancelled before the call to `order` causes no call and no dispute
 - **VERIFIED BY**: `contexts/community/engagement/internal/rpc/dispute_hold_pg_test.go` `TestACallerWhoLeavesStillGetsHisDispute`
 
 #### Scenario: Dispute hold: A failed write is logged without the person
@@ -130,10 +130,10 @@ The dispute row and its `DisputeChanged` with status OPEN SHALL be written in on
 
 ### Requirement: Every dispute has a return, an award limit and a version
 
-Every row of `disputes` SHALL have a `return_id`, and SHALL carry `ruling`, `awarded_value`, `award_limit`, `award_fixed` and `version`. The database SHALL refuse a row without a return, an award above its limit and an award without a ruling for the buyer. `CreateDispute`, `GetDispute`, `ListOrderDisputes`, `ListDisputes` and `ResolveDispute` SHALL return all six.
+Every row of `disputes` SHALL have a `return_id`, and SHALL carry `ruling`, `awarded_value`, `award_limit`, `award_fixed` and `version`. The database SHALL refuse a row without a return, an award above its limit and an award without a ruling for the buyer. `CreateDispute`, `GetDispute`, `ListOrderDisputes`, `ListDisputes` and `ResolveDispute` SHALL return all six. `award_limit` SHALL have no default, so that a writer which does not know of holds cannot store a dispute.
 
 #### Scenario: Dispute escalation: The database refuses a dispute that no ruling could fit
-- **WHEN** a row with an empty `return_id`, one with an award above its limit, one with a negative award and one with an award and a ruling for the seller are written
+- **WHEN** a row with an empty `return_id`, one with an award above its limit, one with a negative award one with an award and a ruling for the seller, and one that does not name its limit are written
 - **THEN** each write fails, and a row with an award equal to its limit and a ruling for the buyer is stored
 - **VERIFIED BY**: `contexts/community/engagement/internal/store/dispute_award_pg_test.go` `TestTheDatabaseRefusesADisputeWithoutAReturnOrAboveItsLimit`
 
@@ -217,12 +217,22 @@ Every row of `disputes` SHALL have a `return_id`, and SHALL carry `ruling`, `awa
 
 ### Requirement: A ruling is audited first and announced once
 
-`ResolveDispute` SHALL write the `audit` event `dispute.resolve` before it changes the dispute, with the existing metadata plus `ruling` (`buyer_favour`, `seller_favour` or empty), `awarded_value` (a decimal number with a ruling for the buyer, else empty) and `return_id`, and SHALL fail closed with `UNAVAILABLE`. The same database transaction that stores a dispute or changes its status SHALL write exactly one `DisputeChanged` to the outbox, with the ids of dispute, order and return, the new and the previous status, the ruling, the awarded value, the version after the change, `resolver_id` = the user id of the member from the verified Principal (empty for OPEN) and the time that the row shows as its last change. It is relayed to `engagement.events` with key = order id and the event id `dispute-changed:<dispute_id>:<version>`. A new note alone SHALL write none. `engagement` SHALL write no `DisputeResolved` any more.
+`ResolveDispute` SHALL write the `audit` event `dispute.resolve` before it changes the dispute, with the existing metadata plus `ruling` (`buyer_favour`, `seller_favour` or empty), `awarded_value` (a decimal number with a ruling for the buyer, else empty) and `return_id`, and SHALL fail closed with `UNAVAILABLE`. The same database transaction that stores a dispute or changes its status SHALL write exactly one `DisputeChanged` to the outbox, with the ids of dispute, order and return, the new and the previous status, the ruling, the awarded value, `whole_award` (true exactly for a ruling for the buyer that awards the stored `award_limit`), the version after the change, `resolver_id` = the user id of the member from the verified Principal (empty for OPEN) and the time that the row shows as its last change. It is relayed to `engagement.events` with key = order id and the event id `dispute-changed:<dispute_id>:<version>`. The envelope SHALL have no principal for any status, so that no record names the buyer. A new note alone SHALL write none. `engagement` SHALL write no `DisputeResolved` any more.
 
 #### Scenario: Dispute escalation: Buyer-favour ruling writes the audit event and one fact
 - **WHEN** admin "adm-1" resolves INVESTIGATING dispute "d-1" (order "o-1", return "r-1", limit 429000) with status RESOLVED, ruling BUYER_FAVOUR and an award of 200000
-- **THEN** exactly one `dispute.resolve` audit event is written before the update with metadata ruling "buyer_favour", awarded_value "200000" and return_id "r-1", and exactly one DisputeChanged row exists with status RESOLVED, previous status INVESTIGATING, ruling BUYER_FAVOUR, awarded value 200000, version 3 and resolver_id "adm-1"
+- **THEN** exactly one `dispute.resolve` audit event is written before the update with metadata ruling "buyer_favour", awarded_value "200000" and return_id "r-1", and exactly one DisputeChanged row exists with status RESOLVED, previous status INVESTIGATING, ruling BUYER_FAVOUR, awarded value 200000, whole_award false, version 3 and resolver_id "adm-1", and its envelope has no principal
 - **VERIFIED BY**: `engagement` `internal/rpc` `TestResolveDisputeBuyerFavourAuditAndEvent`
+
+#### Scenario: Dispute escalation: The event of a new dispute does not hold its buyer
+- **WHEN** a signed-in buyer opens a dispute with a reason and a link
+- **THEN** the one outbox row has the envelope type DisputeChanged, the request id and no principal, and no byte of it holds the id of the buyer, the id of the seller, the reason or the link
+- **VERIFIED BY**: `contexts/community/engagement/internal/store/facts_pg_test.go` `TestAnOpenedDisputeIsAnnouncedWithoutItsBuyer`
+
+#### Scenario: Dispute escalation: The event tells a part from the whole
+- **WHEN** staff award 200000 and 429000 of a limit of 429000, the whole of a limit that is fixed, and rule for the seller
+- **THEN** `whole_award` is false, true, true and false
+- **VERIFIED BY**: `contexts/community/engagement/internal/store/facts_pg_test.go` `TestTheEventTellsAPartFromTheWhole`
 
 #### Scenario: Dispute escalation: Rejected dispute carries no ruling
 - **WHEN** an admin moves an INVESTIGATING dispute to REJECTED with no ruling
@@ -258,6 +268,55 @@ Every row of `disputes` SHALL have a `return_id`, and SHALL carry `ruling`, `awa
 - **WHEN** a dispute is stored and resolved with ruling BUYER_FAVOUR while the service runs against a broker
 - **THEN** `engagement.events` holds exactly 2 envelopes of type `platform.engagement.v1.DisputeChanged` for it, both keyed by the order id, OPEN with version 1 before RESOLVED, and no `DisputeResolved`
 - **VERIFIED BY**: `contexts/community/engagement/internal/app/broker_test.go` `TestTheRunningServicePublishesEachFactOnceToItsTopic`; `contexts/community/engagement/internal/store/facts_pg_test.go` `TestARulingEnqueuesOneDisputeChanged`
+
+### Requirement: Parties and admins list the disputes of an order
+
+`EngagementService.ListOrderDisputes` SHALL require scope `engagement:read` of a party, SHALL return the disputes of `order_id` newest first to the order's buyer, the order's seller or a user with `dispute.view`, who needs no `engagement:read`, and SHALL return `PERMISSION_DENIED` to any other caller, also when the order does not exist. A non-admin check SHALL use the order's parties from `order` and SHALL fail closed. The answer to the seller SHALL have `reason`, `evidence_urls` and `resolution` empty in every dispute, unless he holds `dispute.view`.
+
+#### Scenario: Dispute escalation: Buyer and seller list the order's disputes newest first
+- **WHEN** the buyer, then the seller, of an order with 2 disputes call ListOrderDisputes
+- **THEN** each response holds the 2 disputes with the newer first
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestListOrderDisputesPartiesNewestFirst`; `contexts/community/engagement/internal/store/pgtest_dispute_test.go` `TestListDisputesByOrderNewestFirst`, `contexts/community/engagement/internal/rpc/disputes_escalation_test.go` `TestListOrderDisputesPartiesNewestFirst`
+
+#### Scenario: Dispute escalation: The list gives the seller no typed text
+- **WHEN** the buyer, the seller, and the seller with `dispute.view` call ListOrderDisputes for an order whose 2 disputes have a reason, a link and a resolution
+- **THEN** the first and the last read all three of each dispute, and the seller without the permission reads both disputes with all three empty
+- **VERIFIED BY**: `contexts/community/engagement/internal/rpc/disputes_escalation_test.go` `TestTheSellerGetsNoTypedText`
+
+#### Scenario: Dispute escalation: Admin lists any order's disputes
+- **WHEN** a member with `dispute.view` calls ListOrderDisputes for an order they are not a party of while `order` is down
+- **THEN** the response holds the order's disputes and `order` receives 0 calls
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestListOrderDisputesAdminNoUpstream`
+
+#### Scenario: Dispute escalation: Non-party is denied
+- **WHEN** a signed-in user who is neither buyer nor seller of the order calls ListOrderDisputes
+- **THEN** the call returns `PERMISSION_DENIED` and no dispute is returned
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestListOrderDisputesNonPartyDenied`; `contexts/community/engagement/internal/rpc/disputes_escalation_test.go` `TestListOrderDisputesNonPartyDenied`
+
+#### Scenario: Dispute escalation: Unknown order gives the same answer as a foreign order
+- **WHEN** a non-admin calls ListOrderDisputes with an order id `order` does not know
+- **THEN** the call returns `PERMISSION_DENIED`
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestListOrderDisputesUnknownOrderDenied`
+
+#### Scenario: Dispute escalation: Order without disputes lists empty
+- **WHEN** the buyer calls ListOrderDisputes for their order that has no dispute
+- **THEN** the response holds 0 disputes and the status is OK
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestListOrderDisputesEmpty`
+
+#### Scenario: Dispute escalation: List needs an order id and a login
+- **WHEN** a signed-in user calls ListOrderDisputes with an empty order_id, and an anonymous caller calls it with an order id
+- **THEN** the first call returns `INVALID_ARGUMENT` and the second returns `UNAUTHENTICATED`
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestListOrderDisputesValidationAndAnonymous`
+
+#### Scenario: Dispute escalation: List without engagement read scope is denied
+- **WHEN** a signed-in buyer of the order whose token lacks scope `engagement:read` calls ListOrderDisputes
+- **THEN** the call returns `PERMISSION_DENIED`, no dispute is returned and `order` receives 0 calls
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestListOrderDisputesMissingScopeDenied`
+
+#### Scenario: Dispute escalation: Order down blocks a non-admin list
+- **WHEN** the buyer calls ListOrderDisputes while `order` is down
+- **THEN** the call returns `UNAVAILABLE`
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestListOrderDisputesUpstreamUnavailable`
 
 ### Requirement: Dispute escalation works end to end
 
