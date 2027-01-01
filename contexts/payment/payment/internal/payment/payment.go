@@ -118,7 +118,8 @@ func (s *Service) MockSettlementEnabled() bool {
 	return mock
 }
 
-var errMockDisabled = status.Error(codes.FailedPrecondition, "mock payments are disabled")
+// ErrMockDisabled: the mock settlement needs the mock provider.
+var ErrMockDisabled = errors.New("mock payments are disabled")
 
 func (s *Service) ProcessMockPayment(
 	ctx context.Context,
@@ -130,7 +131,7 @@ func (s *Service) ProcessMockPayment(
 	}
 	mock, ok := s.provider.(*mockProvider)
 	if !ok {
-		return refuse(errMockDisabled)
+		return refuse(ErrMockDisabled)
 	}
 	tx, err := s.paymentRepo.GetTransaction(ctx, transactionID)
 	if err != nil {

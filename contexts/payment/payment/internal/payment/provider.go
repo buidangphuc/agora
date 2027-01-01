@@ -6,9 +6,6 @@ import (
 	"net/http"
 	"net/url"
 
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
-
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	"github.com/buidangphuc/agora/packages/go/pkg/mockdata"
 )
@@ -17,7 +14,8 @@ const providerAdapter = "payment-provider"
 
 var ErrInvalidCallback = errors.New("provider callback is not valid")
 
-var errNoProvider = status.Error(codes.FailedPrecondition, "no payment provider is configured")
+// ErrNoProvider: the service runs without a payment provider.
+var ErrNoProvider = errors.New("no payment provider is configured")
 
 type Provider interface {
 	Name() string
@@ -99,25 +97,25 @@ func (liveProvider) Methods() []store.PaymentMethod { return nil }
 func (liveProvider) RedirectHosts() []string        { return nil }
 
 func (liveProvider) Start(context.Context, store.Attempt) (ProviderStart, error) {
-	return ProviderStart{}, errNoProvider
+	return ProviderStart{}, ErrNoProvider
 }
 
 func (liveProvider) VerifyCallback(context.Context, Callback) (ProviderResult, error) {
-	return ProviderResult{}, errNoProvider
+	return ProviderResult{}, ErrNoProvider
 }
 
 func (liveProvider) Ack(AckKind) CallbackAnswer { return CallbackAnswer{Status: http.StatusNotFound} }
 
 func (liveProvider) Query(context.Context, store.Attempt) ([]ProviderResult, error) {
-	return nil, errNoProvider
+	return nil, ErrNoProvider
 }
 
 func (liveProvider) Refund(context.Context, RefundOrder) (RefundReport, error) {
-	return RefundReport{}, errNoProvider
+	return RefundReport{}, ErrNoProvider
 }
 
 func (liveProvider) QueryRefund(context.Context, RefundOrder) (RefundReport, error) {
-	return RefundReport{}, errNoProvider
+	return RefundReport{}, ErrNoProvider
 }
 
 type MockProviderOptions struct {

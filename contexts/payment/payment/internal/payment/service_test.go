@@ -8,8 +8,6 @@ import (
 	"testing"
 
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/events"
@@ -190,8 +188,8 @@ func TestLiveProviderRefusesMockPayment(t *testing.T) {
 		tx := r.pending(ctx, t, "order-live")
 
 		_, _, _, err := r.svc.ProcessMockPayment(ctx, tx.ID, simulate)
-		if status.Code(err) != codes.FailedPrecondition {
-			t.Fatalf("scenario 'Without the adapter the mock RPC is refused' (simulate=%v): code = %v err=%v, want FailedPrecondition", simulate, status.Code(err), err)
+		if !errors.Is(err, payment.ErrMockDisabled) {
+			t.Fatalf("scenario 'Without the adapter the mock RPC is refused' (simulate=%v): err=%v, want ErrMockDisabled", simulate, err)
 		}
 		if !strings.Contains(err.Error(), "mock payments are disabled") {
 			t.Fatalf("error text = %q", err)
