@@ -7,6 +7,7 @@ import (
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
@@ -23,9 +24,9 @@ const (
 )
 
 type Inbox interface {
-	ListNotifications(ctx context.Context, userID string, limit, offset int) ([]*notificationv1.Notification, int32, error)
-	MarkAsRead(ctx context.Context, id, userID string) error
-	GetUnreadCount(ctx context.Context, userID string) (int32, error)
+	ListNotifications(ctx context.Context, userID string, audience notificationv1.NotificationAudience, limit, offset int) ([]*notificationv1.Notification, int32, error)
+	MarkAsRead(ctx context.Context, id, userID string, audience notificationv1.NotificationAudience) error
+	GetUnreadCount(ctx context.Context, userID string, audience notificationv1.NotificationAudience) (int32, error)
 }
 
 type Handler struct {
@@ -72,9 +73,19 @@ func (h *Handler) fail(ctx context.Context, err error) error {
 	return grpcx.Status(ctx, h.logger, err, h.errs)
 }
 
+func knownAudience(a notificationv1.NotificationAudience) error {
+	if _, ok := notificationv1.NotificationAudience_name[int32(a)]; !ok {
+		return status.Error(codes.InvalidArgument, "unknown audience")
+	}
+	return nil
+}
+
 func (h *Handler) ListNotifications(ctx context.Context, req *notificationv1.ListNotificationsRequest) (*notificationv1.ListNotificationsResponse, error) {
 	p, err := auth.RequireUser(ctx)
 	if err != nil {
+		return nil, err
+	}
+	if err := knownAudience(req.GetAudience()); err != nil {
 		return nil, err
 	}
 	size := int(req.GetPageSize())
@@ -88,7 +99,7 @@ func (h *Handler) ListNotifications(ctx context.Context, req *notificationv1.Lis
 	if page <= 0 {
 		page = 1
 	}
-	rows, unread, err := h.inbox.ListNotifications(ctx, p.ID, size, (page-1)*size)
+	rows, unread, err := h.inbox.ListNotifications(ctx, p.ID, req.GetAudience(), size, (page-1)*size)
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
@@ -100,18 +111,24 @@ func (h *Handler) MarkAsRead(ctx context.Context, req *notificationv1.MarkAsRead
 	if err != nil {
 		return nil, err
 	}
-	if err := h.inbox.MarkAsRead(ctx, req.GetId(), p.ID); err != nil {
+	if err := knownAudience(req.GetAudience()); err != nil {
+		return nil, err
+	}
+	if err := h.inbox.MarkAsRead(ctx, req.GetId(), p.ID, req.GetAudience()); err != nil {
 		return nil, h.fail(ctx, err)
 	}
 	return &notificationv1.MarkAsReadResponse{Success: true}, nil
 }
 
-func (h *Handler) GetUnreadCount(ctx context.Context, _ *notificationv1.GetUnreadCountRequest) (*notificationv1.GetUnreadCountResponse, error) {
+func (h *Handler) GetUnreadCount(ctx context.Context, req *notificationv1.GetUnreadCountRequest) (*notificationv1.GetUnreadCountResponse, error) {
 	p, err := auth.RequireUser(ctx)
 	if err != nil {
 		return nil, err
 	}
-	n, err := h.inbox.GetUnreadCount(ctx, p.ID)
+	if err := knownAudience(req.GetAudience()); err != nil {
+		return nil, err
+	}
+	n, err := h.inbox.GetUnreadCount(ctx, p.ID, req.GetAudience())
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}

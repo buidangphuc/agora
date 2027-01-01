@@ -19,7 +19,7 @@ import (
 
 func listOne(t *testing.T, repo *store.Notifications, user string) *notificationv1.Notification {
 	t.Helper()
-	got, _, err := repo.ListNotifications(context.Background(), user, 10, 0)
+	got, _, err := repo.ListNotifications(context.Background(), user, 0, 10, 0)
 	if err != nil || len(got) != 1 {
 		t.Fatalf("list = %v err = %v, want one", got, err)
 	}
@@ -47,7 +47,7 @@ func TestANoticeKeepsItsCodeAndEveryParameter(t *testing.T) {
 		t.Fatalf("NotificationParams has %d fields, this test sets 21", fields.Len())
 	}
 	code := notificationv1.NotificationCode_NOTIFICATION_CODE_LISTING_REJECTED_SELLER
-	if _, err := repo.CreateNotification(context.Background(), &notificationv1.Notification{UserId: "alice", Code: code, Params: params}); err != nil {
+	if _, err := repo.CreateNotification(context.Background(), &notificationv1.Notification{UserId: "alice", Audience: notificationv1.NotificationAudience_NOTIFICATION_AUDIENCE_BUYER, Code: code, Params: params}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -75,7 +75,7 @@ func TestStoredParametersOfANewerVersionAreRead(t *testing.T) {
 	pool := notifDB(t)
 	insert := func(id, user, params string) {
 		t.Helper()
-		if _, err := pool.Exec(context.Background(), `INSERT INTO notifications (id, user_id, title, body, type, code, params) VALUES ($1, $2, '', '', 1, 15, $3)`, id, user, params); err != nil {
+		if _, err := pool.Exec(context.Background(), `INSERT INTO notifications (id, user_id, title, body, type, code, params, audience) VALUES ($1, $2, '', '', 1, 15, $3, 1)`, id, user, params); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -86,7 +86,7 @@ func TestStoredParametersOfANewerVersionAreRead(t *testing.T) {
 	if got := listOne(t, repo, "alice").GetParams().GetListingId(); got != "L1" {
 		t.Fatalf("listing id = %q, want L1", got)
 	}
-	if got, _, err := repo.ListNotifications(context.Background(), "bob", 10, 0); err == nil {
+	if got, _, err := repo.ListNotifications(context.Background(), "bob", 0, 10, 0); err == nil {
 		t.Fatalf("an unreadable value was read as %v", got)
 	}
 }

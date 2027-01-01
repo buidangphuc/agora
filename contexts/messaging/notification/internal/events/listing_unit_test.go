@@ -36,8 +36,9 @@ func requireAlert(t *testing.T, got, want *notificationv1.Notification) {
 func priceAlert(price, previous int64) *notificationv1.Notification {
 	return &notificationv1.Notification{
 		UserId: "price-fan", LinkUrl: "/listing/listing_1",
-		Type: notificationv1.NotificationType_NOTIFICATION_TYPE_PRICE_DROP,
-		Code: notificationv1.NotificationCode_NOTIFICATION_CODE_LISTING_PRICE_DROPPED_SUBSCRIBER,
+		Audience: notificationv1.NotificationAudience_NOTIFICATION_AUDIENCE_BUYER,
+		Type:     notificationv1.NotificationType_NOTIFICATION_TYPE_PRICE_DROP,
+		Code:     notificationv1.NotificationCode_NOTIFICATION_CODE_LISTING_PRICE_DROPPED_SUBSCRIBER,
 		Params: &notificationv1.NotificationParams{
 			ListingId: proto.String("listing_1"), Amount: proto.Int64(price), PreviousAmount: proto.Int64(previous),
 		},
@@ -47,9 +48,10 @@ func priceAlert(price, previous int64) *notificationv1.Notification {
 func restockAlert() *notificationv1.Notification {
 	return &notificationv1.Notification{
 		UserId: "stock-fan", LinkUrl: "/listing/listing_1",
-		Type:   notificationv1.NotificationType_NOTIFICATION_TYPE_BACK_IN_STOCK,
-		Code:   notificationv1.NotificationCode_NOTIFICATION_CODE_LISTING_BACK_IN_STOCK_SUBSCRIBER,
-		Params: &notificationv1.NotificationParams{ListingId: proto.String("listing_1")},
+		Audience: notificationv1.NotificationAudience_NOTIFICATION_AUDIENCE_BUYER,
+		Type:     notificationv1.NotificationType_NOTIFICATION_TYPE_BACK_IN_STOCK,
+		Code:     notificationv1.NotificationCode_NOTIFICATION_CODE_LISTING_BACK_IN_STOCK_SUBSCRIBER,
+		Params:   &notificationv1.NotificationParams{ListingId: proto.String("listing_1")},
 	}
 }
 

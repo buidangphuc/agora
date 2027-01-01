@@ -47,12 +47,17 @@ func NewChatHandler(pool TxBeginner, names SenderNames, logger *slog.Logger) con
 			if recipient == m.GetSenderId() {
 				return nil
 			}
+			audience := notificationv1.NotificationAudience_NOTIFICATION_AUDIENCE_BUYER
+			if recipient == m.GetSellerId() {
+				audience = notificationv1.NotificationAudience_NOTIFICATION_AUDIENCE_SELLER
+			}
 			n := &notificationv1.Notification{
-				UserId:  recipient,
-				Code:    notificationv1.NotificationCode_NOTIFICATION_CODE_CHAT_MESSAGE_RECIPIENT,
-				Params:  &notificationv1.NotificationParams{SenderErased: proto.Bool(true)},
-				Type:    notificationv1.NotificationType_NOTIFICATION_TYPE_CHAT,
-				LinkUrl: "/chat/" + m.GetThreadId(),
+				UserId:   recipient,
+				Audience: audience,
+				Code:     notificationv1.NotificationCode_NOTIFICATION_CODE_CHAT_MESSAGE_RECIPIENT,
+				Params:   &notificationv1.NotificationParams{SenderErased: proto.Bool(true)},
+				Type:     notificationv1.NotificationType_NOTIFICATION_TYPE_CHAT,
+				LinkUrl:  "/chat/" + m.GetThreadId(),
 			}
 			erased, err := store.LockSenderAndCheckErased(ctx, tx, m.GetSenderId())
 			if err != nil {

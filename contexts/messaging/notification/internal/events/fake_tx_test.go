@@ -74,6 +74,8 @@ func (s *scriptedTx) Exec(_ context.Context, sql string, args ...any) (pgconn.Co
 			Body:    args[3].(string),
 			Type:    notificationv1.NotificationType(args[4].(int)),
 			LinkUrl: args[5].(string),
+
+			Audience: notificationv1.NotificationAudience(args[11].(int)),
 		})
 		if s.onInsert != nil {
 			s.onInsert()
