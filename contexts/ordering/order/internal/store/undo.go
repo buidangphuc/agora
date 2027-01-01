@@ -45,6 +45,18 @@ type Undo struct {
 	LateMoney, SellerNet  int64
 	Note, CloseNote       string
 	Repeatable            bool
+	Lines                 []UndoLine
+	Asked                 int64
+	StockState            orderv1.UndoStockState
+	StockStateAt          time.Time
+}
+
+type UndoLine struct {
+	ItemID         string
+	Quantity       int32
+	GoodsValue     int64
+	CountsAsUndone bool
+	Restock        *int32
 }
 
 // UndoAsk is one decision. Return is the claim of a return as it was before the decision, or the claim written with a

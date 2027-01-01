@@ -68,6 +68,13 @@ type OrderReturn struct {
 	Undo           *Undo
 	Kind           orderv1.ReturnKind
 	RejectReason   orderv1.ReturnRejectReason
+	Lines          []ClaimLine
+	RequestKey     string
+}
+
+type ClaimLine struct {
+	ItemID   string
+	Quantity int32
 }
 
 type ReturnRepository interface {
