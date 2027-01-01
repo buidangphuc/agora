@@ -28,7 +28,7 @@ func TestAnySeriesOfUndosKeepsTheCaps(t *testing.T) {
 		if filled.GoodsPaid != o.GoodsPaid || filled.ShippingPaid != o.ShippingPaid {
 			rt.Fatalf("FillPaid gives goods %d and shipping %d, the database %d and %d", filled.GoodsPaid, filled.ShippingPaid, o.GoodsPaid, o.ShippingPaid)
 		}
-		var open []string
+		var open, refused []string
 		var cancelled bool
 		if !paid && rapid.Bool().Draw(rt, "completed") {
 			if _, err := r.orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, fromPending, "TRK-"+o.ID); err != nil {
@@ -40,7 +40,7 @@ func TestAnySeriesOfUndosKeepsTheCaps(t *testing.T) {
 			}
 		}
 		for range rapid.IntRange(1, 10).Draw(rt, "steps") {
-			switch rapid.SampledFrom([]string{"claim", "claim", "reject", "decide", "decide", "goodwill", "cancel"}).Draw(rt, "step") {
+			switch rapid.SampledFrom([]string{"claim", "claim", "reject", "decide", "decide", "goodwill", "cancel", "hold", "confirm", "rule"}).Draw(rt, "step") {
 			case "claim":
 				ret, err := requestOnShipped(ctx, r.pool, r.returns, store.OrderReturn{
 					OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID, Reason: "r", RefundAmount: rapid.Int64Range(1, value).Draw(rt, "claim"),
@@ -84,6 +84,22 @@ func TestAnySeriesOfUndosKeepsTheCaps(t *testing.T) {
 						rt.Fatalf("refund on a cancelled order = %v", err)
 					}
 				} else if err != nil {
+					rt.Fatal(err)
+				}
+				if rejected && err == nil {
+					refused = append(refused, id)
+				}
+			case "hold", "confirm":
+				if len(refused) > 0 {
+					r.dispute(rt, rapid.SampledFrom(refused).Draw(rt, "disputed"), rapid.Bool().Draw(rt, "confirmed"))
+				}
+			case "rule":
+				if len(refused) == 0 {
+					continue
+				}
+				id := rapid.SampledFrom(refused).Draw(rt, "ruled")
+				_, _, err := r.returns.RuleReturn(ctx, buyerWins(id), time.Now())
+				if err != nil && !errors.Is(err, store.ErrNoReturnableRemainder) && !errors.Is(err, store.ErrOrderCancelled) {
 					rt.Fatal(err)
 				}
 			case "goodwill":
@@ -360,4 +376,26 @@ func TestOpenReturnsOfOneLineGiveItsValue(t *testing.T) {
 			rt.Fatalf("the units give %d of %d", sum, value)
 		}
 	})
+}
+
+func (r *undoRig) dispute(t *rapid.T, id string, confirm bool) {
+	ctx := r.t.Context()
+	ret, err := r.returns.GetReturn(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	disputeID, now := uid("d"), time.Now()
+	_, err = r.returns.OpenDisputeHold(ctx, store.HoldAsk{ReturnID: id, OrderID: ret.OrderID, DisputeID: disputeID, BuyerID: ret.BuyerID}, now)
+	if errors.Is(err, store.ErrDisputeNotAllowed) || errors.Is(err, store.ErrDisputeOpen) {
+		return
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	if confirm {
+		news := store.DisputeNews{DisputeID: disputeID, OrderID: ret.OrderID, ReturnID: id, Version: 1, At: now}
+		if err := r.returns.ConfirmDispute(ctx, news, now); err != nil {
+			t.Fatal(err)
+		}
+	}
 }

@@ -175,6 +175,31 @@ func (in UndoInput) undone() []int64 {
 }
 
 func (in UndoInput) Free(except string) []int32 {
+	free := in.unclaimed(except)
+	for _, r := range in.Claims {
+		if r.ID == except || r.Status != ReturnStatusRejected || r.Holds.Open() == nil {
+			continue
+		}
+		for _, line := range r.Lines {
+			if i, ok := in.Order.lineOf(line.ItemID); ok {
+				free[i] = max(0, free[i]-line.Quantity)
+			}
+		}
+	}
+	return free
+}
+
+func (in UndoInput) openHolds() Holds {
+	var holds Holds
+	for _, r := range in.Claims {
+		if open := r.Holds.Open(); open != nil {
+			holds = append(holds, *open)
+		}
+	}
+	return holds
+}
+
+func (in UndoInput) unclaimed(except string) []int32 {
 	free := make([]int32, len(in.Order.Items))
 	for i, item := range in.Order.Items {
 		free[i] = item.Quantity
@@ -206,14 +231,14 @@ func worthOfUnits(item OrderItem, from, units int64) int64 {
 }
 
 func (in UndoInput) ClaimLimit() int64 {
-	reserved, _ := in.reserved("", nil, false)
+	reserved, _ := in.reserved("", nil, in.openHolds(), nil)
 	return max(0, in.Order.GoodsPaid-in.Order.UndoneGoods-reserved)
 }
 
 func (in UndoInput) ClaimedWithoutGoods() bool {
 	return slices.ContainsFunc(in.Claims, func(r OrderReturn) bool {
 		return r.Kind == orderv1.ReturnKind_RETURN_KIND_REFUND_ONLY &&
-			(isOpenClaim(r) || r.Status == ReturnStatusRefundDecided) &&
+			(isOpenClaim(r) || r.Status == ReturnStatusRefundDecided || r.Status == ReturnStatusRejected && r.Holds.Open() != nil) &&
 			(r.Undo == nil || r.Undo.Kind != orderv1.UndoKind_UNDO_KIND_GOODWILL)
 	})
 }
@@ -223,7 +248,7 @@ func FullAward(in UndoInput, claim OrderReturn, actor orderv1.UndoActor) ClaimAw
 		return ClaimAward{Goods: claim.GoodsAmount}
 	}
 	var award ClaimAward
-	free, undone := in.Free(claim.ID), in.undone()
+	free, undone := in.unclaimed(claim.ID), in.undone()
 	for i, item := range in.Order.Items {
 		at := slices.IndexFunc(claim.Lines, func(l ClaimLine) bool { return l.ItemID == item.ID })
 		if at < 0 || min(claim.Lines[at].Quantity, free[i]) < 1 {

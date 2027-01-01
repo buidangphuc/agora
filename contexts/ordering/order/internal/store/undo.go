@@ -73,6 +73,7 @@ type UndoAsk struct {
 	BorneBy  orderv1.UndoBearer
 	ByID     string
 	Award    *ClaimAward
+	At       time.Time
 }
 
 type AwardLine struct {

@@ -101,7 +101,7 @@ func TestTheDecisionGivesWhatTheQuoteSaid(t *testing.T) {
 		value := total + xu
 		var approved, rejected []string
 		for range rapid.IntRange(1, 8).Draw(rt, "steps") {
-			switch rapid.SampledFrom([]string{"claim", "claim", "decide", "reject", "rule", "goodwill", "cancel"}).Draw(rt, "step") {
+			switch rapid.SampledFrom([]string{"claim", "claim", "decide", "reject", "rule", "goodwill", "cancel", "hold"}).Draw(rt, "step") {
 			case "claim":
 				ask := drawClaim(rt, read(), value)
 				claim, quoteErr := store.PlanClaim(read(), ask, time.Now())
@@ -167,6 +167,10 @@ func TestTheDecisionGivesWhatTheQuoteSaid(t *testing.T) {
 					rt.Fatal(err)
 				}
 				rejected = append(rejected, id)
+			case "hold":
+				if len(rejected) > 0 {
+					r.dispute(rt, rapid.SampledFrom(rejected).Draw(rt, "disputed"), rapid.Bool().Draw(rt, "confirmed"))
+				}
 			case "rule":
 				if len(rejected) == 0 {
 					continue
