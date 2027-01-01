@@ -64,7 +64,7 @@ describe("lifecycle rules (pure, explicit now)", () => {
     });
   });
 
-  it("no return and no receipt before delivery", () => {
+  it("no receipt before delivery", () => {
     const onTheRoad = makeOrder("o8", OrderStatus.SHIPPED);
     expect(canConfirmReceipt(onTheRoad)).toBe(false);
     const state = orderDetailState(onTheRoad, new Date(dueMs));

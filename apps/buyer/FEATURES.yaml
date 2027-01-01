@@ -12337,7 +12337,7 @@ features:
       unit:
         - "apps/buyer/src/features/order/OrderDetailView.test.tsx::a shipped order offers receipt and return only after delivery"
         - "apps/buyer/src/features/order/OrderList.test.tsx::a row offers receipt only after delivery"
-        - "apps/buyer/src/features/order/domain/lifecycle.test.ts::no return and no receipt before delivery"
+        - "apps/buyer/src/features/order/domain/lifecycle.test.ts::no receipt before delivery"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.olc-cancel-sends-the-reason-code-with-the-label
@@ -20062,13 +20062,14 @@ features:
     entry_route: "/account/orders/[id]"
     services: [buyer]
     acceptance:
-      - "When the buyer opens a decided return with 20000 xu and one that is not decided yet, and the seller reports the cash of the first as paid"
-      - "Then the first says that 20000 xu are back, the second does not, and the notification names 20000 xu"
+      - "When the buyer opens a decided return with 20000 xu that `promotion` took back into the account, and one that is not decided yet, and the decision of the first is told"
+      - "Then the first says that 20000 xu are back, the second does not, and the notice of the decision names 20000 xu"
     tags: [cod-platform-share]
     status: not-testable
     tests:
       unit:
         - "apps/buyer/src/features/order/UndoSection.test.tsx::says which xu came back"
+        - "contexts/messaging/notification/internal/events/undo_notices_test.go::TestEveryUndoEventGivesTheNoticesOfTheTable"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: buyer.checkout-xu-ui.cxu-3-the-switch-shows-what-it-takes-off
