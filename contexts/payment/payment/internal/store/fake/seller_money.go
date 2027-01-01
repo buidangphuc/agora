@@ -71,7 +71,7 @@ func (m *memoryMoney) afterEntries(e store.Entered) error {
 		m.tellBalance(*change)
 	}
 	for _, b := range e.Batches {
-		if !store.CreditsSale(b, e.SellerID) || !m.books.released[b.OrderID] {
+		if !store.CreditsSale(b, e.SellerID) || m.books.released[b.OrderID].SellerID != e.SellerID {
 			continue
 		}
 		var amount int64

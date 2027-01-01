@@ -5,7 +5,7 @@ import (
 	"time"
 )
 
-func (s *InMemorySettlementLedger) ReleaseOrder(_ context.Context, orderID, _ string, _ time.Time) error {
-	s.ledger.Release(orderID)
+func (s *InMemorySettlementLedger) ReleaseOrder(_ context.Context, orderID, sellerID string, at time.Time) error {
+	s.ledger.Release(orderID, sellerID, at)
 	return nil
 }

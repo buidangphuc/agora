@@ -42,7 +42,7 @@ func (f queueFixture) credit(t *testing.T, seller string, amount int64, released
 		t.Fatal(err)
 	}
 	if released {
-		f.st.ledger.Release(order)
+		f.st.ledger.Release(order, seller, time.Now())
 	}
 }
 

@@ -92,7 +92,7 @@ func inMemoryDebtBooks(*testing.T) debtBooks {
 		openRow: func(_ *testing.T, sellerID string) (*store.SellerDebt, int64) { return l.OpenDebtRow(sellerID) },
 		rows:    func(_ *testing.T, sellerID string) []store.SellerDebt { return l.Debts(sellerID) },
 		told:    func() []store.BalanceChange { _, balances, _ := l.Changes(); return balances },
-		release: func(_ *testing.T, orderID, _ string) { l.Release(orderID) },
+		release: func(_ *testing.T, orderID, sellerID string) { l.Release(orderID, sellerID, time.Now()) },
 	}
 }
 

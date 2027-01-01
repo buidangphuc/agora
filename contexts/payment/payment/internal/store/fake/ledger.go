@@ -118,7 +118,7 @@ func (r *InMemoryLedgerRepository) fundsLocked(sellerID string, since *time.Time
 		}
 	}
 	for order, net := range orders {
-		if order != "" && !r.books.released[order] {
+		if _, ok := r.books.released[order]; order != "" && !ok {
 			w.Held += max(0, net)
 		}
 	}
