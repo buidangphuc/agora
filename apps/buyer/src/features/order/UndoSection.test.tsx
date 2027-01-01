@@ -354,7 +354,7 @@ describe("UndoSection", () => {
     expect(screen.queryByRole("button", REQUEST)).toBeNull();
   });
 
-  it("offers a return again after a rejection", () => {
+  it("leaves the offer of a return to the header of the page", () => {
     render(
       section([], {
         list: makeUndoList([rejected({ actions: [] })], {
@@ -362,7 +362,7 @@ describe("UndoSection", () => {
         }),
       }),
     );
-    expect(screen.getByRole("button", REQUEST)).toBeInTheDocument();
+    expect(screen.queryByRole("button", REQUEST)).toBeNull();
   });
 
   it("claims nothing when the list was not read", async () => {

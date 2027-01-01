@@ -100,6 +100,20 @@ const buttons = (orderId: string) =>
 const RETRY = "Ghi sổ lại";
 
 describe("UndoWorkView", () => {
+  it("names the order in short and writes one form of time", () => {
+    const id = "5d04c1f7-86c5-45d3-8d24-593d95478cb0";
+    const items = [
+      item({ orderId: id }, "2026-11-02T17:00:00Z"),
+    ];
+    const { rerender } = render(view({ items }));
+    const link = screen.getByRole("link", { name: "#5d04c1f7" });
+    expect(link).toHaveAttribute("title", id);
+    expect(link.getAttribute("href")).toContain(id);
+    expect(screen.getByText("00:00:00 3/11/2026")).toBeInTheDocument();
+    rerender(view({ items, linkOrder: false }));
+    expect(screen.getByText("#5d04c1f7")).toHaveAttribute("title", id);
+  });
+
   it("shows queues with count and age", async () => {
     const { container, rerender } = render(
       view({
