@@ -4640,7 +4640,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/components/ui/QuantityPicker.test.tsx::respects its bounds: increment disabled at max, typing clamps, decrement stays enabled"
+        - "packages/web/ui/src/adapters/QuantityPicker.test.tsx::respects its bounds: increment disabled at max, typing clamps, decrement stays enabled"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ui.pagination-links

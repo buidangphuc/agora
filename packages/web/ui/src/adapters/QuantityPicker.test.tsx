@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import { setupUser } from "@/test/user";
+import { setupUser } from "@fe-platform/config/test-user";
 import { QuantityPicker } from "./QuantityPicker";
 
 describe("QuantityPicker", () => {
