@@ -185,7 +185,7 @@ Through the gateway with a real `audit`, each of the four audited admin actions 
 `OrderService.CreateShipment` SHALL, when the caller holds `order.edit`, write one `audit` event after validation and loading the order and before creating the shipment. The event SHALL have `action=shipment.admin_create`, `target_type=order`, `target_id` equal to the order id, `actor_id` equal to the caller's user id and no `metadata`. The tracking code SHALL NOT be recorded. A caller without `order.edit` (a pure seller) SHALL cause no audit call. When the audit write fails or times out on the admin path, the RPC SHALL return `Unavailable` and no shipment SHALL be created.
 
 #### Scenario: Order audit: Admin creates a shipment
-- **WHEN** an admin with `order.edit` calls CreateShipment with carrier "SPX" on a Paid order of seller "sa"
+- **WHEN** an admin with `order.edit` calls CreateShipment with carrier "Chuồn Chuồn" on a Paid order of seller "sa"
 - **THEN** the call succeeds and exactly one `shipment.admin_create` event exists for the order without metadata
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/order_admin_audit_test.go` `TestCreateShipmentAdminWritesAuditEvent`
 

@@ -7,7 +7,7 @@ The frontend shows only server-computed shipping and totals on the PDP and at ch
 
 ### Requirement: PDP shipping row shows real figures and no invented text
 
-The PDP SHALL render one "Vận chuyển" row stating the free-shipping threshold of 500.000đ. For a signed-in buyer with a default address the row SHALL also state the below-threshold fee returned by `CalculateShippingFee` for the sending province of the listing and the province of that address; for an anonymous visitor, a buyer without a default address, or when the server call fails, it SHALL state the range 20.000đ to 35.000đ. When the listing has a sending province the row SHALL name it as "Gửi từ", for every visitor; without one it SHALL leave that text out. The PDP SHALL NOT render "Miễn phí vận chuyển cho đơn hàng từ 0Đ", "SPX Express (1-2 ngày)" or "Bảo hiểm thiết bị và bảo vệ người mua", and those texts SHALL be members of `FABRICATED_PDP_TEXT`.
+The PDP SHALL render one "Vận chuyển" row stating the free-shipping threshold of 500.000đ. For a signed-in buyer with a default address the row SHALL also state the below-threshold fee returned by `CalculateShippingFee` for the sending province of the listing and the province of that address; for an anonymous visitor, a buyer without a default address, or when the server call fails, it SHALL state the range 20.000đ to 35.000đ. When the listing has a sending province the row SHALL name it as "Gửi từ", for every visitor; without one it SHALL leave that text out. The PDP SHALL NOT render "Miễn phí vận chuyển cho đơn hàng từ 0Đ", "(1-2 ngày)" or "Bảo hiểm thiết bị và bảo vệ người mua", and those texts SHALL be members of `FABRICATED_PDP_TEXT`.
 
 #### Scenario: Advertised price: PDP shows the buyer's city fee
 - **WHEN** a signed-in buyer whose default address is in Hà Nội opens a PDP and the server returns `shipping_fee = 20000` for `ship_from_province` `PROVINCE_HA_NOI`, `province` `PROVINCE_HA_NOI` and a subtotal of 0
@@ -31,7 +31,7 @@ The PDP SHALL render one "Vận chuyển" row stating the free-shipping threshol
 
 #### Scenario: Advertised price: removed shipping and insurance texts are never rendered
 - **WHEN** any PDP is rendered for a listing with no data behind shipping provider or insurance
-- **THEN** none of "Miễn phí vận chuyển cho đơn hàng từ 0Đ", "SPX Express (1-2 ngày)" and "Bảo hiểm thiết bị và bảo vệ người mua" appears, and all three are in `FABRICATED_PDP_TEXT`
+- **THEN** none of "Miễn phí vận chuyển cho đơn hàng từ 0Đ", "(1-2 ngày)" and "Bảo hiểm thiết bị và bảo vệ người mua" appears, and all three are in `FABRICATED_PDP_TEXT`
 - **VERIFIED BY**: `apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx` `shows no invented numbers for a listing with no reviews and no sale`
 
 #### Scenario: Advertised price: PDP never exposes another buyer's city
