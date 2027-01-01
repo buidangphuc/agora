@@ -4,12 +4,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ErrorInfo } from "@fe-platform/contract/errors";
 import {
+  PayoutFailure,
   PayoutOutcome,
+  PayoutRejectReason,
   PayoutStatus,
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 
 import { makeClients } from "./client.js";
-import { listPayouts, resolvePayout } from "./payouts.js";
+import {
+  type PayoutDecision,
+  findPayout,
+  listPayouts,
+  resolvePayout,
+} from "./payouts.js";
 
 vi.mock("./client.js", () => ({ makeClients: vi.fn() }));
 vi.mock("./session.js", () => ({ getToken: vi.fn(() => "test-token") }));
@@ -40,8 +47,18 @@ afterEach(() => {
   }
 });
 
+const empty = {
+  approvedAt: "",
+  paidAt: "",
+  transferCode: "",
+  failure: PayoutFailure.UNSPECIFIED,
+  rejectReason: PayoutRejectReason.UNSPECIFIED,
+  accountErased: false,
+  unclaimed: false,
+};
+
 describe("listPayouts", () => {
-  it("asks for one status and maps the rows in the given order", async () => {
+  it("asks for one status and maps every field of the rows in the given order", async () => {
     const payment = stub({
       listPayouts: vi.fn().mockResolvedValue({
         rows: [
@@ -53,30 +70,42 @@ describe("listPayouts", () => {
               bankCode: "VCB",
               accountNumber: "0123456789",
               accountName: "NGUYEN VAN A",
+              status: PayoutStatus.FAILED,
               createdAt: Timestamp.fromDate(new Date("2026-12-01T17:30:00Z")),
+              approvedAt: Timestamp.fromDate(new Date("2026-12-02T01:00:00Z")),
+              paidAt: Timestamp.fromDate(new Date("2026-12-02T02:00:00Z")),
+              transferCode: "AGR0TEST0TEST01",
+              failure: PayoutFailure.RETURNED_BY_BANK,
+              rejectReason: PayoutRejectReason.OTHER,
+              accountErased: true,
+              unclaimed: true,
             },
             sellerBalance: -50000n,
-            canComplete: false,
+            canApprove: false,
+            moneyShort: true,
+            sellerBanned: true,
             xuIncome: 1500000n,
             xuShareBps: 4560,
             needsReview: true,
           },
           {
-            payout: { id: "p2", sellerId: "s2", amount: 1n },
+            payout: {
+              id: "p2",
+              sellerId: "s2",
+              amount: 1n,
+              status: PayoutStatus.PENDING,
+            },
             sellerBalance: 5n,
-            canComplete: true,
+            canApprove: true,
           },
-          { sellerBalance: 0n, canComplete: false },
+          { sellerBalance: 0n },
         ],
         page: { nextCursor: "c1" },
       }),
     });
-    const res = await listPayouts("PENDING", "c0");
+    const res = await listPayouts({ status: "FAILED" }, "c0");
     expect(payment.listPayouts).toHaveBeenCalledWith(
-      {
-        status: PayoutStatus.PENDING,
-        page: { cursor: "c0", pageSize: 20 },
-      },
+      { status: PayoutStatus.FAILED, page: { cursor: "c0", pageSize: 20 } },
       { timeoutMs: 5000 },
     );
     expect(res).toEqual({
@@ -86,39 +115,87 @@ describe("listPayouts", () => {
         {
           id: "p1",
           sellerId: "s1",
+          status: "FAILED",
           amount: 100000,
           bankCode: "VCB",
           accountNumber: "0123456789",
           accountName: "NGUYEN VAN A",
+          accountErased: true,
           createdAt: "2026-12-01T17:30:00.000Z",
+          approvedAt: "2026-12-02T01:00:00.000Z",
+          paidAt: "2026-12-02T02:00:00.000Z",
+          transferCode: "AGR0TEST0TEST01",
+          failure: PayoutFailure.RETURNED_BY_BANK,
+          rejectReason: PayoutRejectReason.OTHER,
+          unclaimed: true,
           sellerBalance: -50000,
-          canComplete: false,
+          canApprove: false,
+          moneyShort: true,
+          sellerBanned: true,
           xuIncome: 1500000,
           xuSharePercent: 45.6,
           needsReview: true,
         },
         expect.objectContaining({
+          ...empty,
           id: "p2",
+          status: "PENDING",
           createdAt: "",
-          canComplete: true,
+          canApprove: true,
+          moneyShort: false,
+          sellerBanned: false,
         }),
       ],
     });
   });
 
-  it.each([
-    ["COMPLETED", PayoutStatus.COMPLETED],
-    ["REJECTED", PayoutStatus.REJECTED],
-  ] as const)("sends the status %s", async (name, status) => {
+  it("reads a state that the app does not know as unspecified", async () => {
+    stub({
+      listPayouts: vi.fn().mockResolvedValue({
+        rows: [{ payout: { id: "p1", amount: 1n, status: 99 } }],
+      }),
+    });
+    const res = await listPayouts({ status: "PENDING" }, "");
+    expect(res.status === "ok" && res.rows[0]?.status).toBe("UNSPECIFIED");
+  });
+
+  it.each(["PROCESSING", "COMPLETED", "REJECTED"] as const)(
+    "sends the status %s",
+    async (name) => {
+      const payment = stub({
+        listPayouts: vi.fn().mockResolvedValue({ rows: [] }),
+      });
+      expect(await listPayouts({ status: name }, "")).toEqual({
+        status: "ok",
+        rows: [],
+        nextCursor: "",
+      });
+      expect(payment.listPayouts.mock.calls[0][0].status).toBe(
+        PayoutStatus[name],
+      );
+    },
+  );
+
+  it("asks for the unclaimed money without a status", async () => {
     const payment = stub({
       listPayouts: vi.fn().mockResolvedValue({ rows: [] }),
     });
-    expect(await listPayouts(name, "")).toEqual({
-      status: "ok",
-      rows: [],
-      nextCursor: "",
+    await listPayouts({ unclaimed: true }, "c2");
+    expect(payment.listPayouts.mock.calls[0][0]).toEqual({
+      unclaimed: true,
+      page: { cursor: "c2", pageSize: 20 },
     });
-    expect(payment.listPayouts.mock.calls[0][0].status).toBe(status);
+  });
+
+  it("asks for a transfer code alone", async () => {
+    const payment = stub({
+      listPayouts: vi.fn().mockResolvedValue({ rows: [] }),
+    });
+    await findPayout("AGR0TEST0TEST01");
+    expect(payment.listPayouts.mock.calls[0][0]).toEqual({
+      transferCode: "AGR0TEST0TEST01",
+      page: { cursor: "", pageSize: 20 },
+    });
   });
 
   it.each([
@@ -130,45 +207,73 @@ describe("listPayouts", () => {
     stub({
       listPayouts: vi.fn().mockRejectedValue(new ConnectError("x", code)),
     });
-    expect(await listPayouts("PENDING", "")).toEqual({ status });
+    expect(await listPayouts({ status: "PENDING" }, "")).toEqual({ status });
   });
 });
 
+const decisions: [PayoutDecision, Record<string, unknown>][] = [
+  [
+    { outcome: "APPROVED", releaseBanned: false },
+    { outcome: PayoutOutcome.APPROVED },
+  ],
+  [
+    { outcome: "APPROVED", releaseBanned: true },
+    { outcome: PayoutOutcome.APPROVED, releaseBanned: true },
+  ],
+  [{ outcome: "COMPLETED" }, { outcome: PayoutOutcome.COMPLETED }],
+  [
+    { outcome: "FAILED", failure: PayoutFailure.NOT_SENT },
+    { outcome: PayoutOutcome.FAILED, failure: PayoutFailure.NOT_SENT },
+  ],
+  [
+    { outcome: "REJECTED", rejectReason: PayoutRejectReason.ON_REQUEST },
+    {
+      outcome: PayoutOutcome.REJECTED,
+      rejectReason: PayoutRejectReason.ON_REQUEST,
+    },
+  ],
+];
+
 describe("resolvePayout", () => {
-  it("completes without a reason", async () => {
+  it.each(decisions)("sends the decision %j", async (decision, want) => {
     const payment = stub({ resolvePayout: vi.fn().mockResolvedValue({}) });
-    expect(await resolvePayout("p1", "COMPLETED", "")).toBe("ok");
+    expect(await resolvePayout("p1", decision)).toBe("ok");
     expect(payment.resolvePayout).toHaveBeenCalledTimes(1);
     expect(payment.resolvePayout).toHaveBeenCalledWith(
-      { payoutId: "p1", outcome: PayoutOutcome.COMPLETED, reason: "" },
+      { payoutId: "p1", ...want },
       { timeoutMs: 5000 },
     );
   });
 
-  it.each(["COMPLETED", "REJECTED"] as const)(
-    "reports a repeated %s as handled",
-    async (outcome) => {
-      stub({
-        resolvePayout: vi.fn().mockResolvedValue({ alreadyResolved: true }),
-      });
-      expect(await resolvePayout("p1", outcome, "x")).toBe("handled");
-    },
-  );
-
-  it("rejects with the reason", async () => {
-    const payment = stub({ resolvePayout: vi.fn().mockResolvedValue({}) });
-    expect(await resolvePayout("p1", "REJECTED", "Sai số")).toBe("ok");
-    expect(payment.resolvePayout.mock.calls[0][0]).toEqual({
-      payoutId: "p1",
-      outcome: PayoutOutcome.REJECTED,
-      reason: "Sai số",
+  it.each(decisions)("reports a repeated %j as handled", async (decision) => {
+    stub({
+      resolvePayout: vi.fn().mockResolvedValue({ alreadyResolved: true }),
     });
+    expect(await resolvePayout("p1", decision)).toBe("handled");
+  });
+
+  it("names every refusal of a payout", async () => {
+    const table = {
+      PAYOUT_STATE_CHANGED: "changed",
+      PAYOUT_MONEY_IS_BACK: "money_is_back",
+      PAYOUT_ACCOUNT_ERASED: "account_erased",
+      SELLER_BALANCE_SHORT: "balance_short",
+      SELLER_BANNED: "seller_banned",
+      PAYOUT_NOT_BOOKED: "not_booked",
+      PAYOUT_NOT_PENDING: "handled",
+      NEW: "refused",
+    };
+    for (const [reason, status] of Object.entries(table)) {
+      stub({
+        resolvePayout: vi
+          .fn()
+          .mockRejectedValue(refusal(Code.FailedPrecondition, reason)),
+      });
+      expect(await resolvePayout("p1", { outcome: "COMPLETED" })).toBe(status);
+    }
   });
 
   it.each([
-    [refusal(Code.FailedPrecondition, "PAYOUT_NOT_PENDING"), "handled"],
-    [refusal(Code.FailedPrecondition, "SELLER_BALANCE_SHORT"), "balance_short"],
-    [refusal(Code.FailedPrecondition, "SELLER_BANNED"), "seller_banned"],
     [new ConnectError("x", Code.FailedPrecondition), "refused"],
     [new ConnectError("x", Code.InvalidArgument), "refused"],
     [new ConnectError("x", Code.NotFound), "not_found"],
@@ -180,6 +285,6 @@ describe("resolvePayout", () => {
     [new Error("socket closed"), "unknown"],
   ])("maps %s to %s", async (err, status) => {
     stub({ resolvePayout: vi.fn().mockRejectedValue(err) });
-    expect(await resolvePayout("p1", "COMPLETED", "")).toBe(status);
+    expect(await resolvePayout("p1", { outcome: "COMPLETED" })).toBe(status);
   });
 });

@@ -1,19 +1,22 @@
+import { Timestamp } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import {
   PaymentRefundSource,
   PaymentStatus,
   PaymentTransaction,
+  WalletTransactionType,
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { makeClients } from "./client";
-import { getPayment, getSettlement } from "./payments";
+import { getOrderStatement, getPayment, getSettlement } from "./payments";
 
 vi.mock("./client", () => ({ makeClients: vi.fn() }));
 vi.mock("./session", () => ({ getToken: () => "t" }));
 
 const payment = vi.fn();
 const settle = vi.fn();
+const statement = vi.fn();
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -21,6 +24,7 @@ beforeEach(() => {
     payment: {
       getPayment: payment,
       getOrderSettlement: settle,
+      getOrderStatement: statement,
     },
   } as never);
 });
@@ -91,5 +95,68 @@ describe("the payment calls of the admin app", () => {
       PaymentRefundSource.ORDER_CANCEL,
       PaymentRefundSource.UNSPECIFIED,
     ]);
+  });
+});
+
+describe("getOrderStatement", () => {
+  it("maps the statement with its other sellers", async () => {
+    statement.mockResolvedValue({
+      orderId: "o-1",
+      sellerId: "s1",
+      entries: [
+        {
+          id: "e1",
+          entryType: WalletTransactionType.ORDER_SETTLEMENT,
+          entryStatus: 0,
+          amount: 100n,
+          referenceId: "o-1",
+          batchId: "sale:o-1",
+          orderId: "o-1",
+          batchAmount: 90n,
+        },
+      ],
+      totals: [{ type: WalletTransactionType.ORDER_SETTLEMENT, amount: 100n }],
+      net: 100n,
+      commissionRateBps: 250,
+      xuCredited: 3n,
+      releasedAt: Timestamp.fromDate(new Date("2026-12-01T00:00:00Z")),
+      cash: { received: 50n, givenBack: 5n },
+      otherSellerIds: ["s2"],
+    });
+    expect(await getOrderStatement("o-1")).toEqual({
+      status: "ok",
+      statement: {
+        orderId: "o-1",
+        sellerId: "s1",
+        entries: [
+          expect.objectContaining({
+            id: "e1",
+            batchId: "sale:o-1",
+            batchAmount: 90,
+          }),
+        ],
+        totals: [{ type: WalletTransactionType.ORDER_SETTLEMENT, amount: 100 }],
+        net: 100,
+        commissionRatePercent: 2.5,
+        xuCredited: 3,
+        releasedAt: "2026-12-01T00:00:00.000Z",
+        cash: { received: 50, givenBack: 5 },
+        otherSellerIds: ["s2"],
+      },
+    });
+    expect(statement).toHaveBeenCalledWith(
+      { orderId: "o-1" },
+      { timeoutMs: 5000 },
+    );
+  });
+
+  it.each([
+    [Code.NotFound, "not_found"],
+    [Code.Unauthenticated, "unauthenticated"],
+    [Code.PermissionDenied, "unavailable"],
+    [Code.Internal, "unavailable"],
+  ])("maps a failed statement %s", async (code, status) => {
+    statement.mockRejectedValue(fails(code));
+    expect(await getOrderStatement("o-1")).toEqual({ status });
   });
 });
