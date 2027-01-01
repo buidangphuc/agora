@@ -1,26 +1,31 @@
-Needs `seller-money-contract`. Runs beside the other lanes. Merges after `seller-money-in-admin-app`, whose texts the new refusal rows need. 1 first, then 2 and 3 one after another; 4 can run beside 3.
+Needs `seller-money-contract`. Runs beside the other lanes. Merges after `seller-money-in-admin-app`, whose texts the new refusal rows need, and before `wallet-corrections`, whose source test wants the call of `AfterEntries` from 2.3. Shared files: only the blocks that the proposal names. 1 first, then 2 and 3 one after another; 4 can run beside 3.
 
 ## 1. Red first
 
 - [ ] 1.1 `store/payout_states_pg_test.go` `TestAPayoutThatComesBackGivesTheMoneyBackOnce`: completed, then FAILED twice, then eight times at once on a second payout. Red because nothing leaves COMPLETED (integration)
-- [ ] 1.2 `store/payout_states_test.go` `TestTheTableOfAPayout`: 5 states by 5 calls of the design, every cell, on `NextPayout` and on both stores (unit, integration)
+- [ ] 1.2 `store/payout_states_test.go` `TestTheTableOfAPayout`: PENDING, PROCESSING, COMPLETED, REJECTED, FAILED with NOT_SENT and FAILED with RETURNED_BY_BANK, each by 5 calls, and COMPLETED with the stored and with another reference, on `NextPayout` and on both stores (unit, integration)
 
 ## 2. Migration and store
 
-- [ ] 2.1 Red: `store/schema_pg_test.go` `TestThePayoutsOfBeforeKeepTheirFacts` and `TestAPayoutRowHoldsItsFacts` (integration)
+- [ ] 2.1 Red, at the end of `store/schema_pg_test.go`: `TestThePayoutsOfBeforeKeepTheirFacts` and `TestAPayoutRowHoldsItsFacts` (integration)
 - [ ] 2.2 `0013_payout_states` up and down. The helpers of the tests that insert or update a payout row directly give the facts that the CHECKs want: `events/user_erasure_test.go`, `app/erasure_test.go`, `rpc/payout_obligations_test.go`, `store/{payout_obligations,payout_queue}_test.go`, `reconcile/money_test.go` (only its function `payout`)
 - [ ] 2.3 `PayoutDecision`, `NextPayout`, `ResolvePayoutTx`, `returnPayout` in `store/payout_tx.go`, the twin in `store/fake`; 1.1 and 1.2 green
-- [ ] 2.4 Red then green: way back of an erased owner, debt closed by a way back, event in the transaction, failed outbox write (`store/payout_states_pg_test.go`, integration)
-- [ ] 2.5 Red then green: `EraseAccount` under the seller lock with the race against a payout that comes back (`store/payout_erasure_test.go`, integration); `events/user_erasure.go`; no `MaskedText` left
-- [ ] 2.6 Red then green: `ListPayouts` by status, reference and unclaimed, and the plans of the four reads (`store/payout_queue_test.go`, integration)
-- [ ] 2.7 Red then green: `reconcile/payout_test.go`; `PayoutErrors` by `updated_at` with the way back that `unclaimed` says (integration)
+- [ ] 2.4 Red then green: `TestThePayoutOfAnErasedOwnerIsUnclaimed`, `TestAWayBackClosesTheDebt`, `TestAWayBackOpensADebtThatNobodyNoted`, `TestEachStepOfAPayoutIsToldOnce`, `TestAPayoutDoesNotMoveWithoutItsEvent` in `store/payout_states_pg_test.go` (integration). In this branch a refund opens no debt yet: `inUndoTx` gets its call of `AfterEntries` in `wallet-corrections`. So the first debt test writes the undo batch and calls `AfterEntries` itself in one transaction, and the second writes the batch without the call. The way through a real refund is `TestARefundAfterThePayoutOpensADebt` of `wallet-corrections`. `store/undo.go` is not touched
+- [ ] 2.5 Red then green: `EraseAccount` under the seller lock with `TestAnErasureAndAPayoutThatComesBackDoNotOverlap`, `TestATypedTextDoesNotEraseAnAccount` and `TestARequestAndAnErasureLeaveNoBankDetails` (`store/payout_erasure_test.go`, integration); `RequestPayoutTx` asks `AccountErased` after the stored key and before the ban, in both stores; `events/user_erasure.go`; no `MaskedText` left
+- [ ] 2.6 Red then green: `ListPayouts` by status, reference and unclaimed (`TestPayoutsAreFoundByReferenceAndAsUnclaimed`), and the plans of the four reads with 100000 rows (`TestThePayoutReadsUseTheirIndexes`) in `store/payout_queue_test.go` (integration)
+- [ ] 2.7 Red then green: `reconcile/payout_test.go` with `TestAWrongWayBackIsFound` (it drops `payout_requests_reference_check` as the owner for the case without a reference), `TestAPayoutThatComesBackLaterIsComparedAgain` and `TestTheTextOfAWrongPayoutStaysWhileItMoves`; `PayoutErrors` by `updated_at` with the way back that `unclaimed` says and the texts of the design (integration)
 
 ## 3. Service and RPC
 
-- [ ] 3.1 Red: `rpc/payout_resolve_test.go` (facts of each outcome, refusals, audit metadata, no service), `rpc/banned_seller_test.go`, `rpc/finance_rights_test.go` with `TestNoServiceResolvesAPayout` in place of `TestTheServiceStillResolvesAPayout` (unit)
-- [ ] 3.2 `payment.CheckPayoutDecision`, `rpc/payout_resolve.go`, `rpc/payout_errors.go`, the constants of `rpcerr`, the rows `PAYOUT_*` of `refusal-reasons.json`; `go test ./contracts/...`
-- [ ] 3.3 Red then green: `rpc/payout_queue_test.go`: number in full in two states, masked in three; exactly one filter; `can_approve`; `rpc/payout.go`: the history with references, codes and times
-- [ ] 3.4 The other tests that complete a payout in one step take two: `payment/{payout,payout_balance,payout_resolve_hold,xu_review}_test.go`, `store/{payout_tx,payout_cover,payout_obligations,account_status_pg,wallet_property,ledger_lines}_test.go`, `rpc/{error_table,refusal_reasons,payout_kyc_gate}_test.go`. Names that other main specs cite stay
+- [ ] 3.1 Red: `rpc/payout_resolve_test.go` with `TestEachOutcomeNeedsItsFacts`, `TestAnotherBankReferenceIsRefused` and the audit metadata, `rpc/banned_seller_test.go` with `TestABanAfterTheApprovalStopsNothing`, `TestATransferForAFailedPayoutSaysThatTheMoneyIsBack` and `TestAnErasedSellerCannotAskForAPayout` beside them (unit)
+- [ ] 3.2 Red: `rpc/finance_rights_test.go` (unit)
+  - `TestNoServiceResolvesAPayout` in place of `TestTheServiceStillResolvesAPayout`: a service with `payment:write`, one with the name `payout.decide` and one with both, each of the four outcomes, with and without `release_banned`; nothing is audited
+  - `TestNobodyDecidesTheOwnPayout`: a seller with `payout.decide`, each of the four outcomes on a payout in the status that allows it; nothing is audited and nothing moves; another member can
+  - `TestThePayoutHistoryIsMaskedForStaff` with a payout in each of the five states
+  - these stay with their names: `TestEachFinancePermissionOpensItsOwnCalls`, `TestAViewPermissionDecidesNothing`, `TestEveryFinanceDecisionIsAuditedFirst`, `TestThePayoutHistoryIsMaskedForStaff`. Their decision becomes APPROVED, and the completed payout of `newFinanceWorld` is approved and completed by a member
+- [ ] 3.3 `payment.CheckPayoutDecision`, `rpc/payout_resolve.go`, `rpc/payout_errors.go`, the constants of `rpcerr`, the rows `PAYOUT_*` of `refusal-reasons.json` (four new ones, `PAYOUT_NOT_PENDING` goes); `go test ./contracts/...`. Then `grep -rnE 'PAYOUT_NOT_PENDING|ReasonPayoutNotPending|ErrPayoutNotResolvable' contexts/payment contracts` finds nothing: the Go tests that name them today are `rpc/payout_queue_test.go`, `store/{payout_tx,wallet_property}_test.go` and `readme_test.go`
+- [ ] 3.4 Red then green: `rpc/payout_queue_test.go`: number in full in two states, masked in three; exactly one filter; `TestListPayoutsReturnsBalanceAndCanApprove` in place of `…CanComplete`; `rpc/payout.go`: the history with references, codes and times
+- [ ] 3.5 The other tests that complete a payout in one step take two: `payment/{payout,payout_balance,payout_resolve_hold,xu_review}_test.go`, `store/{payout_tx,payout_cover,payout_obligations,account_status_pg,wallet_property,ledger_lines}_test.go`, `rpc/{error_table,refusal_reasons,payout_kyc_gate}_test.go`. `TestResolvePayoutProcessingIsRefused` goes: `TestTheTableOfAPayout` covers it. `TestResolvePayoutAdminAndPaymentWriteServiceAreAllowed` becomes `TestAMemberWithPayoutDecideTakesAPayoutThroughItsStates`, without the service. The other names that the specs cite stay
 
 ## 4. Docs and proof
 
@@ -33,5 +38,5 @@ Needs `seller-money-contract`. Runs beside the other lanes. Merges after `seller
 
 Listed here so that nothing is lost; no file of `e2e` is changed in this lane.
 
-- [ ] 5.1 `admin/payout_queue.feature`: approve, pay with a reference, the bank returns it, the money is back once; a banned seller is released at the approval
+- [ ] 5.1 `admin/payout_queue.feature`: approve, pay with a reference, the bank returns it, the money is back once; a banned seller is released at the approval; a transfer for a payout that was recorded as not sent keeps the dialog open
 - [ ] 5.2 `admin/finance_team.feature`, `admin/staff_groups.feature`: a rejection by code, the outcomes of the contract

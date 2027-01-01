@@ -13,7 +13,7 @@
 #### Scenario: Payment notices: What payment writes is what is read
 
 - **WHEN** the consumer reads each golden file that the producer test of `payment` keeps
-- **THEN** each of the three new types gives the notice of the table to the reader in its payload, `UndoMoneyChanged` gives none, and a golden file that the test does not know, or a missing one for a payout, a released order, a debt, a correction or loose money, fails the test
+- **THEN** each of the three new types gives the notice of the table to the reader in its payload, `UndoMoneyChanged` gives none, and a golden file that the test does not know, or a missing one of a payout approved, paid, failed or rejected, an order released, a debt opened or closed, a correction, or loose money on its way or arrived, fails the test
 - **VERIFIED BY**: `contexts/messaging/notification/internal/events/payment_golden_test.go` `TestTheGoldenEventsOfPaymentReachTheirReaders`
 
 #### Scenario: Payment notices: The consumer reads what payment produces
@@ -50,15 +50,9 @@
 - **THEN** the first delivery leaves neither notice nor mark, and in the end the seller has one notice
 - **VERIFIED BY**: `contexts/messaging/notification/internal/events/payment_notices_pg_test.go` `TestAFailedNoticeOfAPayoutIsRetried`
 
-### Requirement: Nobody is told who decided, is erased or is unknown
+### Requirement: Nobody is told who is erased or unknown
 
-A seller who decided about the own payout as a member of staff SHALL get no notice of it. Before a notice is stored, `notification` SHALL check under the lock of the eraser whether the reader was erased, and SHALL then store none. An event without a reader SHALL be acknowledged with a warning. An event whose payload cannot be read, or a released order without its id, SHALL go to the dead letters. No log line SHALL hold the id of a person, an order or a payout.
-
-#### Scenario: Payment notices: A seller who is staff decides about the own payout
-
-- **WHEN** each status of a payout arrives with `actor_is_seller` set
-- **THEN** nobody is told and each event is acknowledged
-- **VERIFIED BY**: `contexts/messaging/notification/internal/events/payment_notices_test.go` `TestASellerWhoDecidesHearsNothing`
+Before a notice is stored, `notification` SHALL check under the lock of the eraser whether the reader was erased, and SHALL then store none. An event without a reader SHALL be acknowledged with a warning. An event whose payload cannot be read, or a released order without its id, SHALL go to the dead letters. No log line SHALL hold the id of a person, an order or a payout.
 
 #### Scenario: Payment notices: A reader who was erased
 

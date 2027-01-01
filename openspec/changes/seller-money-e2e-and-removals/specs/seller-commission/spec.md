@@ -2,7 +2,7 @@
 
 ### Requirement: A seller reads gross, commission and net in the statement of an order
 
-`GetOrderStatement` SHALL give, for an order whose sale was credited, one total per type of line with its sign as the wallet shows it: the credit as `ORDER_SETTLEMENT`, the commission as a negative `COMMISSION`, the commission that came back as `COMMISSION_REVERSAL`, and money, xu and platform voucher of its undos as negative `REFUND_DEDUCTION`, `XU_CLAWBACK` and `PLATFORM_VOUCHER_CLAWBACK`, and what Agora paid the seller back, less what it took back, as `COMPENSATION`. A type without a line SHALL have no total. `net` SHALL be the sum of the totals and of the entries of the seller for the order. `commission_rate_bps` SHALL be the rate kept with the sale. Who may read the statement is a rule of the statement itself.
+`GetOrderStatement` SHALL give, for an order whose sale was credited, one total per type of line with its sign as the wallet shows it: the credit as `ORDER_SETTLEMENT`, the commission as a negative `COMMISSION`, the commission that came back as `COMMISSION_REVERSAL`, and money, xu and platform voucher of its undos as negative `REFUND_DEDUCTION`, `XU_CLAWBACK` and `PLATFORM_VOUCHER_CLAWBACK`, and what Agora paid the seller back, less what it took back, as `COMPENSATION`. A type without a line SHALL have no total. `net` SHALL be the sum of the totals and of the entries of the seller for the order. `commission_rate_bps` SHALL be the rate kept with the sale. Reading a statement SHALL write nothing to the books. Who may read the statement is a rule of the statement itself.
 
 #### Scenario: The statement of a settled order
 
@@ -33,6 +33,12 @@
 - **WHEN** the seller of the worked order reads it after a goodwill refund of 20000 that Agora bears
 - **THEN** `REFUND_DEDUCTION` is -18276, `XU_CLAWBACK` -1724, `PLATFORM_VOUCHER_CLAWBACK` -2518, `COMMISSION_REVERSAL` 1125, `COMPENSATION` 21393 and `net` 456650
 - **VERIFIED BY**: `contexts/payment/payment/internal/rpc/order_statement_figures_test.go` `TestAStatementNamesTheCompensation`
+
+#### Scenario: Reading the statement writes nothing
+
+- **WHEN** the seller of a credited order with a partial refund reads its statement ten times
+- **THEN** each answer has the same `net`, and the balance and the number of entries of the seller are the ones from before
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/order_statement_figures_test.go` `TestReadingAStatementWritesNothing`
 
 ## MODIFIED Requirements
 
@@ -142,4 +148,4 @@ For every booked undo of an order whose sale was credited with a commission, `pa
 
 **Reason**: It describes `GetOrderSettlement`, which is gone. That call answered NOT_FOUND for every cash order and had no field for a correction.
 
-**Migration**: The figures stand in "A seller reads gross, commission and net in the statement of an order". Who may read, the answer to a stranger and to a buyer, an unknown order, an empty id, a call without a token and that a read writes nothing belong to the requirements of `GetOrderStatement` that change `order-statement-and-loose-money` adds. Staff read it with `payment.view` and no longer with `wallet.view`.
+**Migration**: The figures, and that a read writes nothing, stand in "A seller reads gross, commission and net in the statement of an order". Who may read, the answer to a stranger and to a buyer, an unknown order, an empty id and a call without a token belong to the requirements of `GetOrderStatement` that change `order-statement-and-loose-money` adds. Staff read it with `payment.view` and no longer with `wallet.view`.

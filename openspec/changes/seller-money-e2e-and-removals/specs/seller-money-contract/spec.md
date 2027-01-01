@@ -20,4 +20,4 @@
 
 - **WHEN** the test of fixed sets walks every string field of the contract
 - **THEN** it passes without an entry for `PayoutRequest` and `ResolvePayoutRequest`, and a new field `reason` of type string in one of them is refused
-- **VERIFIED BY**: `contracts/fixed_sets_contract_test.go` `TestFieldsNamedLikeAFixedSetAreEnums`
+- **VERIFIED BY**: `contracts/fixed_sets_contract_test.go` `TestAFixedSetDoesNotTravelAsText`

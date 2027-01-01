@@ -2,7 +2,7 @@
 
 ### Requirement: A statement shows every line of an order
 
-`GetOrderStatement` SHALL answer every line that the batches of an order have in the wallet of its seller, oldest first, with the same id, type, amount, status, reference, batch and time as `ListLedgerEntries`. It SHALL answer one total for each type that occurs, in the order of the first line, and a net that is the sum of the lines and of the SELLER entries of the order. It SHALL answer the commission rate of the sale and the part of it that was paid with xu, both 0 without a sale. An entry of the order that has no line SHALL fail the call and SHALL NOT be left out. The statement SHALL come from one snapshot of the books.
+`GetOrderStatement` SHALL answer every line that one seller has in his wallet from the batches of an order, oldest first, with the same id, type, amount, status, reference, batch and time as `ListLedgerEntries`. It SHALL answer one total for each type that occurs, in the order of the first line, and a net that is the sum of the lines and of the SELLER entries of the order that he owns. It SHALL answer the commission rate of his sale and the part of it that was paid with xu, both 0 without a sale. An entry of his batches that has no line SHALL fail the call and SHALL NOT be left out. The statement SHALL come from one snapshot of the books, and reading it SHALL write nothing.
 
 #### Scenario: Order statement: The worked order with a return
 
@@ -19,14 +19,20 @@
 #### Scenario: Order statement: Statement and wallet agree for any order
 
 - **WHEN** random orders, online and cash, are credited, undone and compensated in both stores, and each statement is compared with the lines of the wallet
-- **THEN** the lines of the order are the same in both, the net equals the SELLER entries of the order, the totals add up to the net, and both stores give the same statement
+- **THEN** the lines of the order are the same in both, the net equals the SELLER entries of the order that the seller owns, the totals add up to the net, and both stores give the same statement
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/order_statement_pg_test.go` `TestTheStatementAgreesWithTheWallet`
 
 #### Scenario: Order statement: An account without a line fails
 
 - **WHEN** an order has a batch of a kind and account that the table of lines does not name
-- **THEN** no statement is given, and the error names the batch and the account
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/order_statement_test.go` `TestAnAccountWithoutALineFailsTheStatement`
+- **THEN** no statement is given, the seller gets `INTERNAL` with a fixed text that holds neither the order id nor the batch id, and the log of `payment` names the batch and the account
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/order_statement_test.go` `TestAnAccountWithoutALineFailsTheStatement`, `contexts/payment/payment/internal/rpc/order_statement_test.go` `TestAFaultyStatementSaysNothingOfTheOrder`
+
+#### Scenario: Order statement: Reading writes nothing
+
+- **WHEN** the seller and staff read the statement of an order with a return ten times each
+- **THEN** every answer is the same, and balance, lines, batches and outbox rows are those from before
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/order_statement_pg_test.go` `TestReadingAStatementWritesNothing`
 
 #### Scenario: Order statement: One order is found by its indexes
 
@@ -34,9 +40,37 @@
 - **THEN** the plans use `ledger_batches_order_idx` and `payment_undos_order_idx` and scan none of the tables as a whole
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/order_statement_pg_test.go` `TestTheStatementReadsOnlyItsOrder`
 
+### Requirement: A statement is of one seller
+
+An order can have batches of more than one seller, when its sale was booked for the wrong one and both were corrected. A statement SHALL be of one seller, and amounts of two SHALL never be added up. Lines, totals, net, commission rate, xu and cash SHALL come only from rows that name this seller. A seller SHALL read his own statement. Staff who have no row of their own in the order SHALL read that of the seller of the cash sale, else of the release, else of the first batch, else of the first undo. Staff SHALL be given the ids of the other sellers who have batches of the order, and a seller without `payment.view` SHALL NOT be told that there are any.
+
+#### Scenario: Order statement: A sale for the wrong seller and its two corrections
+
+- **WHEN** the sale of an order of B, 500000 with a commission of 25000, was booked for A, the order is released for B, B is corrected by +475000 and then A by -475000, and A, B and a member with `payment.view` read the statement before and after the corrections
+- **THEN** before them A has a net of 475000 and B no line and a net of 0; after them A has ORDER_SETTLEMENT +500000, COMMISSION -25000, ADJUSTMENT -475000 and a net of 0, and B has only ADJUSTMENT +475000, which is his net; staff read that of B with A as the other seller each time, and neither A nor B is told of the other
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/order_statement_test.go` `TestTwoSellersOfOneOrderReadTheirOwnStatements`, `contexts/payment/payment/internal/store/order_statement_pg_test.go` `TestTheStatementOfEachSellerAgreesWithHisWallet`
+
+#### Scenario: Order statement: Which seller staff read
+
+- **WHEN** the cash sale, the release, the first batch and the first undo of an order name four sellers, and these rows are taken away one after the other in this order
+- **THEN** staff read the statement of the seller of the cash sale, of the release, of the first batch and of the first undo in turn, and NOT_FOUND when no row is left
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/order_statement_test.go` `TestWhichSellerStaffRead`
+
+#### Scenario: Order statement: Staff who sell read their own
+
+- **WHEN** a member with `payment.view` has a batch of an order whose release names another seller with a batch
+- **THEN** the statement is that of the member, and it names the other seller
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/order_statement_test.go` `TestStaffWhoSellReadTheirOwnStatement`
+
+#### Scenario: Order statement: A fault of one seller fails only his statement
+
+- **WHEN** an order has a batch of A without a fault and a batch of B with an account that has no line, and A and B read the statement
+- **THEN** the call of B fails with `INTERNAL`, and A reads his lines and his net
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/order_statement_test.go` `TestAFaultOfOneSellerFailsOnlyHisStatement`
+
 ### Requirement: A cash order has a statement
 
-For a completed cash order the statement SHALL say what the seller received in cash, and what he gave back in cash by undos that are booked and whose cash is known to be done. Both SHALL stand outside the lines, the totals and the net, because this money was never in the wallet. Xu and platform voucher of a cash order SHALL be lines. An order with nothing in the books and no completed cash sale, such as an unpaid cancel, SHALL answer no lines and no cash.
+For a completed cash order the statement of its seller SHALL say what the seller received in cash, and what he gave back in cash by undos that are booked and whose cash is known to be done. Both SHALL stand outside the lines, the totals and the net, because this money was never in the wallet. Xu and platform voucher of a cash order SHALL be lines. An order with nothing in the books and no completed cash sale, such as an unpaid cancel, SHALL answer no lines and no cash.
 
 #### Scenario: Order statement: A cash order without xu and voucher
 
@@ -64,17 +98,17 @@ For a completed cash order the statement SHALL say what the seller received in c
 
 ### Requirement: A statement says whether the order is released
 
-The statement SHALL carry the time from which the order can no longer be returned, and none before. It SHALL NOT carry an amount of held money.
+The statement SHALL carry the time from which the order can no longer be returned, and none before. A second release of the same order SHALL NOT change the time. The statement SHALL NOT carry an amount of held money.
 
 #### Scenario: Order statement: The release shows
 
-- **WHEN** the statement of a credited order is read before and after its release, and that of an order whose release came before its credit
-- **THEN** the first has no time, the second has the time of the release and the same lines, and the third has the time before and after the credit
+- **WHEN** the statement of a credited order is read before its release, after it and after a second release with a later time, and that of an order whose release came before its credit
+- **THEN** the first is without a time, the second and the third have the time of the first release and the same lines, and the last order has its time before and after the credit
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/order_statement_pg_test.go` `TestTheStatementSaysWhenTheOrderWasReleased`
 
 ### Requirement: Only the seller and staff for payments read a statement
 
-`GetOrderStatement` SHALL answer a user who is the seller of the order in the books of `payment`, and a user with `payment.view`. Everybody else, also the buyer of the order, staff with `wallet.view` alone and a service, SHALL get NOT_FOUND with the same text as for an order that `payment` has nothing about. A visitor SHALL get `UNAUTHENTICATED`, and an empty order id `INVALID_ARGUMENT`. The seller SHALL be read from the tables of `payment`, and `order` SHALL NOT be asked. When an undo that was refused names another seller than the sale, the seller of the sale SHALL count.
+`GetOrderStatement` SHALL answer a user who is named as the seller by a batch, the cash sale, the release or an undo of the order, and a user with `payment.view`. Everybody else, also the buyer of the order, staff with `wallet.view` alone and a service, SHALL get NOT_FOUND with the same text as for an order that `payment` has nothing about. A visitor SHALL get `UNAUTHENTICATED`, and an empty order id `INVALID_ARGUMENT`. The caller SHALL be checked before the lines are built, so that a fault in the books of an order tells a stranger nothing. The seller SHALL be read from the tables of `payment`, and `order` SHALL NOT be asked. No error SHALL repeat the order id or a value of a row.
 
 #### Scenario: Order statement: Who reads it
 
@@ -84,12 +118,12 @@ The statement SHALL carry the time from which the order can no longer be returne
 
 #### Scenario: Order statement: A stranger learns nothing
 
-- **WHEN** another seller asks for a credited order, for an order that is paid and not credited yet, and for an id that does not exist
-- **THEN** the three answers have the same code and the same text
+- **WHEN** another seller asks for a credited order, for an order that is paid and not credited yet, for an order with a batch that has no line, and for an id that does not exist
+- **THEN** the four answers have the same code and the same text
 - **VERIFIED BY**: `contexts/payment/payment/internal/rpc/order_statement_test.go` `TestAStrangerCannotTellAnOrderFromNone`
 
-#### Scenario: Order statement: A refused undo opens nothing
+#### Scenario: Order statement: A refused undo opens nothing of another seller
 
 - **WHEN** an undo that names seller B is refused for the credited order of seller A, and both ask for the statement
-- **THEN** A reads it, and B gets NOT_FOUND
+- **THEN** A reads the lines of the sale, and B reads a statement of his own without a line, with a net of 0 and without a word of A
 - **VERIFIED BY**: `contexts/payment/payment/internal/rpc/order_statement_test.go` `TestARefusedUndoOfAnotherSellerOpensNothing`

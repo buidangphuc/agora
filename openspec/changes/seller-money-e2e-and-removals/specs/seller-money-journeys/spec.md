@@ -38,6 +38,12 @@ A member with `wallet.view` and `wallet.adjust` SHALL correct a line of a wallet
 - **THEN** the seller reads a debt of 20000 with the cause CORRECTION and the order, then no debt and a balance of 0, and has one notice of each, and no third notice about the correction
 - **VERIFIED BY**: `e2e/tests/e2e/features/admin/wallet_corrections.feature` `Wallet corrections: A correction opens a debt and a write-off closes it`
 
+#### Scenario: Seller money journeys: A member who only reads wallets corrects nothing
+
+- **WHEN** a member with `wallet.view` and without `wallet.adjust` calls `CreateAdjustment` for the same sale
+- **THEN** the call fails with HTTP 403, and the balance stays as it was
+- **VERIFIED BY**: `e2e/tests/e2e/features/admin/wallet_corrections.feature` `Wallet corrections: A correction opens a debt and a write-off closes it`
+
 ### Requirement: The statement of an order is read on the pages, for a cash order too
 
 The seller SHALL read the statement on the page of the order, and a member with `payment.view` by the id of the order on `/admin/payments`, also when the order has no payment. A cash order SHALL name the cash that the seller received and SHALL NOT count it in the net. The buyer of the order SHALL get NOT_FOUND.

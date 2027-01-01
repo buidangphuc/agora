@@ -10,7 +10,7 @@ initiative: money-flows
 - `notification` gets a consumer of its own for `payment.events`, with the group `notification.payment` and the dead letters `payment.events.notification.dlq`.
 - The seller is told of each step of a payout (150 to 153), of an order whose money is no longer held (154), of a debt that opens and closes (155, 156) and of a correction (157, 158).
 - The buyer is told of money that fits no order: that it goes back, that it arrived, that Agora transferred it by hand, and once that it takes longer (160 to 163).
-- A retry by staff tells nothing a second time. A member of staff who decides about his own payout gets no notice of it.
+- A retry by staff tells nothing a second time.
 - These notices have the type MONEY, which cannot be switched off.
 
 ## Capabilities
@@ -61,4 +61,4 @@ personal data: the user id of the one reader, ids of orders, amounts and enums, 
 
 ## Rollout and rollback
 
-One release with the step. The topic `payment.events.notification.dlq` stands first, then `notification` starts, then `payment`: a version without this consumer leaves the events unread, and they would all be told at once when it starts. Before `payment` writes the new types the consumer tells nobody anything. A fault is fixed forward.
+One release with the step. The topic `payment.events.notification.dlq` stands before `notification` starts. The order of `notification` and `payment` does not matter: the group is new and starts at the beginning of the topic, so an event that `payment` wrote first is told when the consumer starts. Before `payment` writes the new types the consumer tells nobody anything. A fault is fixed forward.

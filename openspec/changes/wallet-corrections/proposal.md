@@ -1,0 +1,74 @@
+## Why
+
+The runbook of the nightly comparison sends staff to correct a wallet, and nothing in the system can do it: a wrong booking stays in the wallet of the seller and is reported every night for ever.
+A wallet can fall below 0 after a refund. Nobody sees since when or why, no list names these sellers, and a seller who pays the debt back, or whom Agora forgives, cannot be booked. This is the part "corrections and debts" of step M8 of `plans/money-flows/plan.md`: finding 12 and sections 8 and 9.
+
+initiative: money-flows
+
+## What Changes
+
+- Staff with `wallet.adjust` correct a wallet with `CreateAdjustment` for one of three reasons: a wrong booking, a debt that was repaid, a debt that Agora gives up. Each is one row, one balanced batch and one audit entry. Nobody corrects his own wallet.
+- A wrong booking names its target: the wrong batch, or an item of the nightly comparison that two runs confirmed. The order of the correction follows from it. Each batch and each item is corrected once, and a booking that its event would still write is not corrected.
+- The comparison no longer reports the item that a correction names, and further items only when staff name them, as long as their two texts stay the same. Every other fault of the order stays visible.
+- A repayment or a write-off is never more than the debt. One bank reference repays once per seller, and a write-off waits until the payouts of the seller have ended.
+- `ListSellerDebts` lists the open debts by age, and `GetWalletBalance` names the cause of a debt and its day.
+- Each transaction that writes an entry of a seller looks at his debt once, at its end. A test finds a writer that does not.
+- `ReleaseOrder` announces the money of an order that is no longer held, once.
+- Three rules are new in the nightly comparison: `adjustment_entry`, `seller_debt`, `erased_wallet`. `order_zero` compares the wallet of a corrected order with what its undos say that Agora compensates. Its texts no longer name a seller, and each subject has one difference.
+- The runbook says how to correct a wallet, and when not to.
+
+## Capabilities
+
+### New Capabilities
+- `wallet-corrections`: how a wallet is corrected, how a debt is listed and ended, and what the seller is told of both and of released money.
+
+### Modified Capabilities
+- `money-reconciliation`: "The money of an order is compared undo by undo" gets the three rules, the changed ones and the exception for what was corrected.
+
+## Impact
+
+`contexts/payment/payment/internal`: new `store/{adjustment,debts,reconcile_wallet}.go`, `store/fake/{adjustment,debts}.go`, `payment/adjustment.go`, `rpc/{adjustment,adjustment_errors,debts}.go`; `store/{undo,released_order}.go` with their twins, `payment/{service,wallet_ledger}.go`, `rpc/wallet_ledger.go`, `reconcile/money.go`, `app/app.go`; in files that `payout-states` edits too, each its own block: the constants `ADJUSTMENT_*` at the end of `rpcerr/rpcerr.go`, `rpc/{refusal_reasons,error_table}_test.go`, and `reconcile/money_test.go` without the helper `payout`; `auditNamesWithoutAWriter` in `contracts/audit_catalogue_contract_test.go`; the rows `ADJUSTMENT_*` of `contracts/testdata/refusal-reasons.json`; `docs/runbooks/{reconciliation,alerts}.md`; README and `FEATURES.yaml` of `payment`.
+No migration, topic, setting or synchronous call: tables, kinds, the rule of a debt and the events are in `seller-money-contract`.
+
+## Non-goals
+
+- The query behind `payout_entry`, the way back of a payout and its debt (`payout-states`). Only the text of the rule is here.
+- Routes (`seller-money-access`), pages (`seller-money-in-admin-app`, `seller-money-in-seller-app`), notices (`notices-of-seller-money`), e2e (`seller-money-e2e-and-removals`).
+- A second person (D6). `requested_by` and `approved_by` are stored; nothing asks for the second.
+- Repairing a missing booking. Its event is sent again.
+- Correcting the accounts of Agora. What is wrong there stays, and its counter value stands in ADJUSTMENT.
+- Cash that a seller owes a buyer (`cash_debts`, M7).
+- Collecting a debt: no reminder, no interest, no block of the shop.
+
+## Non-functional requirements
+
+- One correction is one transaction: row, settled items, batch, debt, event. A crash leaves all or nothing.
+- Of any number of calls with one key, exactly one writes a batch.
+- A transaction that writes no entry of a seller costs no further statement. One that does costs the statements of `AfterEntries` once, however many batches it writes.
+- A page of debts or corrections takes at most four statements, whatever its size.
+- The three new rules read the sellers and corrections of the period, the open debts and the open items, and never all batches.
+- No log line, event, error text (INTERNAL included), audit entry or text of an item holds a note, a bank reference or the id of a seller. The audit entry names the seller as its target, as the catalogue says.
+
+## Data classification
+
+personal data: `wallet_adjustments` has the id of the seller, a note and a bank reference, readable with `wallet.adjust`; the two persons are stored as fingerprints and are in no answer. The notes of an erased seller are empty. `seller_debts` has the id of the seller, readable with `wallet.view`, and his own debt by himself.
+
+## Threat model
+
+| Asset | Threat (STRIDE) | Mitigation |
+|---|---|---|
+| Agora's money | Elevation of privilege: a member of staff who sells adds money to his own wallet | His own wallet is refused before anything is written. Two members who help each other are not stopped until D6; both stand in the audit log |
+| Agora's money | Tampering: a repeat or a second member books the same correction again | One key per form, and under the lock of the seller each batch and each item is corrected once |
+| Agora's money | Tampering: two members book one bank transfer as two repayments | One bank reference repays once per seller |
+| Agora's money | Tampering: a write-off covers an open payout again, and the money of a refunded order leaves | Refused while a payout is PENDING or PROCESSING |
+| Agora's money | Tampering: a wallet is corrected for a sale whose event comes later | Refused while the booking is missing |
+| Seller's data | Information disclosure: a note or an account number is pasted into the field of the item and stays in the audit for ever | A character set without spaces, and only a target that exists reaches the audit |
+| Agora's money | Tampering: a repayment above the debt becomes money to withdraw | Compared with the ledger under the seller lock |
+| Seller's money | Tampering: a mistyped order frees or holds money of another order | The order is taken from the target, and the target must belong to the seller |
+| Books | Repudiation: a wallet changes and nobody knows why | Audit first and fail-closed; the row has reason, target and note; the seller is told |
+| Nightly comparison | Tampering: a correction hides a later fault | Only named items are settled, and left out only while rule, subject and both texts are equal; `adjustment_entry` compares every correction with its batch |
+| Seller | Information disclosure: a debt or a note is read by others | `wallet.view` and `wallet.adjust`; the note is in no event, notice or answer to the seller |
+
+## Rollout and rollback
+
+One release with the whole step, after `seller-money-contract`. Order of the merges: 1, 8, 2, then this one. So it stands on `seller-money-in-admin-app`, whose texts the new refusal rows need, and on `payout-states`, whose call of `AfterEntries` the source test wants. M7 `cash-debts` replaces the same requirement of `money-reconciliation`: who comes second copies the block from `main` again and adds only its own part. The first night after the release may show items of the three new rules; they are faults of before, and the runbook says what to do. There is no production and no real data. A fault is fixed forward.

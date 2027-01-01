@@ -8,8 +8,8 @@ initiative: money-flows
 
 ## What Changes
 
-- `GetOrderStatement` answers all wallet lines of an order, oldest first, with totals by type, the net, the commission rate, the part paid with xu and the time of the release. It works for cash orders too: what the seller got and gave back in cash stands in a block of its own, outside the net.
-- It is for the seller of the order and for staff with `payment.view`. Everybody else, the buyer included, gets the same NOT_FOUND as for an unknown order.
+- `GetOrderStatement` answers all wallet lines that one seller has of an order, oldest first, with totals by type, the net, the commission rate, the part paid with xu and the time of the release. It works for cash orders too: what the seller got and gave back in cash stands in a block of its own, outside the net.
+- It is for a seller who has something of the order in the books, and for staff with `payment.view`. An order can have bookings of two sellers, when its sale was booked for the wrong one. Each reads only his own, they are never added up, and staff are told who the other is. Everybody else, the buyer included, gets the same NOT_FOUND as for an unknown order.
 - `payment` writes `UnmatchedMoneyChanged` when it stores money that fits no order, and again at each change of its way back. The event carries a version.
 - It writes none for money without a known payer, and none for the late money that the cancel of an order already tells.
 - `GetOrderSettlement` stays as it is until `seller-money-e2e-and-removals`.
@@ -17,7 +17,7 @@ initiative: money-flows
 ## Capabilities
 
 ### New Capabilities
-- `order-statement`: what an order did to the wallet of its seller, line by line, cash orders too.
+- `order-statement`: what an order did to the wallet of a seller, line by line, cash orders too.
 - `loose-money`: what is told about money that fits no order, and when.
 
 ### Modified Capabilities
@@ -38,20 +38,22 @@ None. Which money fits no order, and that it goes back in full, stays in `paymen
 
 ## Non-functional requirements
 
-- A statement costs two reads in one read-only snapshot, whatever the number of batches, and no call to another service.
+- A statement costs three reads and no write in one read-only snapshot, whatever the number of batches, and no call to another service.
 - A sweep that only tries again costs no further statement. A change of state costs one read, and the write of the event when there is one.
 - A row of loose money, its transfer and its event are stored in one transaction. A crash leaves all or nothing.
 - A parked event of loose money holds back no answer to an undo.
 
 ## Data classification
 
-personal data: the statement has the id of the seller and of his order, read by him and by staff with `payment.view`. The event names the buyer in `buyer_id` and nobody else. Neither has an account number, a bank reference, a note, the error of the provider or the name of a member of staff. Log lines name orders and transfers, never the buyer.
+personal data: the statement has the id of the seller and of his order, read by him and by staff with `payment.view`. The ids of other sellers of the order are for staff only. The event names the buyer in `buyer_id` and nobody else. Neither has an account number, a bank reference, a note, the error of the provider or the name of a member of staff. Log lines of `payment` name orders, batches and transfers, never the buyer. No error that leaves `payment` names any of them.
 
 ## Threat model
 
 | Asset | Threat (STRIDE) | Mitigation |
 |---|---|---|
-| Seller's income | Information disclosure: a buyer or another seller reads commission and net of an order | The caller is compared with the seller in the books of `payment`; any other caller gets the answer of an unknown order, word for word |
+| Seller's income | Information disclosure: a buyer or another seller reads commission and net of an order | The caller is compared with the sellers in the books of `payment` before a line is built; any other caller gets the answer of an unknown order, word for word, also when the books of the order have a fault |
+| Seller's income | Information disclosure: of two sellers with bookings of one order, one reads the lines of the other | Lines, totals, net and cash come only from rows with the id of the reader; the other seller is named to staff only |
+| Order ids | Information disclosure: an internal error carries the id of a batch into the log of the edge | The caller gets a fixed text; batch and account stand in the log of `payment` only |
 | Seller's income | Elevation of privilege: a member of staff without the permission reads it | `payment.view` is checked in `payment`, not only at the edge; `wallet.view` alone does not open it |
 | Trust in the numbers | Tampering: statement and wallet differ | Both use the one table of lines and one way to build a line; a kind without a line fails the call instead of leaving a gap |
 | Buyer | Repudiation: money was taken and nobody says what became of it | An event in the same transaction as the row, and one for each later state |
@@ -60,4 +62,4 @@ personal data: the statement has the id of the seller and of his order, read by 
 
 ## Rollout and rollback
 
-One release with the step. `notification` starts first, because it acknowledges a type that it does not know and the notice would be lost. Loose money that is on its way at the release gets its next event with version 2 and no first notice. There is no production and no real data. A fault is fixed forward.
+One release with the step. The order of `payment` and `notification` does not matter: the consumer group is new and starts at the beginning of the topic. Loose money that is on its way at the release gets its next event with version 2 and no first notice. There is no production and no real data. A fault is fixed forward.

@@ -9,12 +9,14 @@ initiative: money-flows
 
 - `ResolvePayout` takes a payout through PENDING, PROCESSING, COMPLETED, REJECTED and FAILED. Staff approve, record the transfer with its bank reference, record a failure with a code, or reject with a code.
 - "Not banned" and "covered" are checked at the approval, before the transfer. `release_banned` goes with the approval.
+- A transfer that is recorded for a payout that had failed is refused with a reason of its own, because the money then stands in the bank of the seller and in his wallet.
+- Nobody decides about his own payout, whatever the outcome.
 - REJECTED and FAILED give the money back exactly once, also when the bank returns a payout weeks after it was paid. When the owner is erased, the money goes to ADJUSTMENT and the payout is marked as unclaimed.
 - The full account number is readable while staff need it: in PENDING and PROCESSING.
 - `ListPayouts` finds payouts by status, by bank reference, or the unclaimed ones, and says with `can_approve` whether an approval would pass the rule of the money.
-- `UserErased` marks the person in `erased_accounts`, empties the bank details and the notes of corrections, and waits for a decision that is running. The text "Đã xóa" leaves the service.
+- `UserErased` marks the person in `erased_accounts`, empties the bank details and the notes of corrections, and waits for a decision that is running. A payout that is asked for after the erasure is refused, so no bank details are stored again. The text "Đã xóa" leaves the service.
 - Every step writes `PayoutChanged` in its transaction.
-- **BREAKING**: a service with `payment:write` no longer resolves a payout; COMPLETED is refused for a payout that was not approved; the typed reason is no longer read or stored; `PAYOUT_NOT_PENDING` becomes `PAYOUT_STATE_CHANGED`.
+- **BREAKING**: a service with `payment:write` no longer resolves a payout; COMPLETED is refused for a payout that was not approved; a member who sells no longer decides his own payout; the typed reason is no longer read or stored; a bank reference has only letters, digits and `. _ : / -`; `PAYOUT_NOT_PENDING` becomes `PAYOUT_STATE_CHANGED`.
 
 ## Capabilities
 
@@ -29,7 +31,8 @@ None.
 
 ## Impact
 
-`contexts/payment/migrations/payment/0013_payout_states`; `contexts/payment/payment/internal`: `store/{payout_tx,wallet,obligations,reconcile}.go`, `store/fake/{payout_tx,wallet}.go`, `payment/{payout,payout_queue}.go`, `rpc/{payout,payout_resolve,payout_queue,payout_errors}.go`, `events/user_erasure.go`, the constants `ReasonPayout*` of `rpcerr/rpcerr.go`, and the tests of these files; the rows `PAYOUT_*` of `contracts/testdata/refusal-reasons.json`; README, `readme_test.go` and `FEATURES.yaml` of `payment`.
+`contexts/payment/migrations/payment/0013_payout_states`; `contexts/payment/payment/internal`: `store/{payout_tx,wallet,obligations,reconcile}.go`, `store/fake/{payout_tx,wallet}.go`, `payment/{payout,payout_queue}.go`, `rpc/{payout,payout_resolve,payout_queue,payout_errors}.go`, `events/user_erasure.go`, and the tests of these files; the rows `PAYOUT_*` of `contracts/testdata/refusal-reasons.json`; README, `readme_test.go` and `FEATURES.yaml` of `payment`.
+Shared files, each only its own block: the lines `ReasonPayout*` of `rpcerr/rpcerr.go` (`wallet-corrections` adds a block at the end), the helper `payout` of `reconcile/money_test.go` (the rest is `wallet-corrections`), the tests of `0013` at the end of `store/schema_pg_test.go`, one case for each reason in `rpc/{refusal_reasons,error_table}_test.go`.
 No topic, no setting, no synchronous call.
 
 ## Non-goals
@@ -43,8 +46,8 @@ No topic, no setting, no synchronous call.
 
 - One decision is one transaction: row, way back, debt and event. A crash leaves all or nothing.
 - Of any number of calls that send one payout back, at the same time or one after another, exactly one writes a batch.
-- With 100000 payouts stored, no list and no nightly read of payouts scans the whole table, also with a generic plan.
-- No log line, event, error text or audit entry holds an account number, an account name, a bank reference or the id of a seller. The audit entry names the member of staff, as today.
+- With 100000 payouts stored, no page of a list and no nightly read of payouts scans the whole table, also with a generic plan. The count of one status reads the rows of that status, as today.
+- No log line, event, error text or audit entry holds an account number, an account name, a bank reference or the id of a seller, and no error text repeats a value of the request or of a row. The audit entry names the member of staff, as today.
 
 ## Data classification
 
@@ -56,14 +59,17 @@ personal data: account number, account name and bank reference of a payout stay 
 |---|---|---|
 | Agora's money | Tampering: a failed payout is returned twice | Status read under the seller lock and the row lock, one key `payout:<id>:back` for every way back |
 | Agora's money | Tampering: two people each make the transfer and both read "done" | COMPLETED with another reference is refused with a reason of its own |
+| Agora's money | Tampering: a transfer was made while a colleague recorded that none was sent | COMPLETED on a failed payout is refused with `PAYOUT_MONEY_IS_BACK`, and the runbook corrects the wallet |
 | Agora's money | Elevation of privilege: a step is skipped, so that ban and cover are never checked | COMPLETED is only possible from PROCESSING, and PROCESSING only through the checks |
 | Agora's money | Repudiation: a payout is marked as paid without a transfer | A bank reference is required by the RPC and by a CHECK; the decision is audited first |
 | Agora's money | Spoofing: a service invents a reference | Only a person with `payout.decide` decides |
 | Wallet of an erased person | Tampering: money enters a wallet that nobody owns | Erasure and decision take the same lock; after the erasure the money goes to ADJUSTMENT |
 | Bank details | Information disclosure: a full number stays readable after the work is done | Masked in every final state, in the list, the answer and the history |
-| A payout of the member of staff who decides | Elevation of privilege | Not prevented, as today; the audit entry names him. D6 brings the second person |
+| A payout of the member of staff who decides | Elevation of privilege: he approves it himself, or records a return that never happened and gets the money again | `PERMISSION_DENIED` for the own payout, every outcome, before the audit. A second person for the payouts of others is D6 |
+| Bank details of an erased person | Information disclosure: a request that waited for the erasure stores them again | The request asks `erased_accounts` under the seller lock |
+| The audit, which is never erased | Information disclosure: typed text in an id or a reference | Only payouts that exist are audited, and never the reference; the reference has a fixed set of characters |
 
 ## Rollout and rollback
 
 One release with the whole step, after `seller-money-contract`. `0013` drops a column that the older version reads, so the older `payment` cannot run beside it. There is no production and no real data. A fault is fixed forward; the down file exists for the migration test and for local work.
-The branch merges after `seller-money-in-admin-app`, or takes it in: the contract test of the admin app wants a text for every refusal row of this change.
+Order of the merges: `seller-money-contract`, `seller-money-in-admin-app`, this change, `wallet-corrections`. The branch takes the admin app in first: the contract test of the admin app wants a text for every refusal row of this change.

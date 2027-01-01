@@ -1,6 +1,6 @@
 ## Context
 
-`N` = `contexts/messaging/notification/internal`, `P` = `contexts/payment/payment/internal`. Lines on `main` at `3b676138f`. Codes, parameters, links, words in both languages and the table event -> notice are in the design of `seller-money-contract`, which is binding. This file says how `notification` builds them and how the topic reaches it.
+`N` = `contexts/messaging/notification/internal`, `P` = `contexts/payment/payment/internal`. Lines read at `3b676138f`; no file of `notification` changed up to `63a3d75f5`. Codes, parameters, links, words in both languages and the table event -> notice are in the design of `seller-money-contract`, which is binding. This file says how `notification` builds them and how the topic reaches it.
 
 What is there and is used as it is:
 
@@ -54,8 +54,7 @@ A pure function with one switch for each event. An event has one reader, so it g
 
 | Event | Condition | Reader | Code | Parameters | Link |
 |---|---|---|---|---|---|
-| `PayoutChanged` | `actor_is_seller` | - | - | - | - |
-| | PROCESSING | `seller_id` | 150 | amount | `/seller/wallet` |
+| `PayoutChanged` | PROCESSING | `seller_id` | 150 | amount | `/seller/wallet` |
 | | COMPLETED | `seller_id` | 151 | amount | `/seller/wallet` |
 | | FAILED | `seller_id` | 152 | amount, payout_failure | `/seller/wallet` |
 | | REJECTED | `seller_id` | 153 | amount, payout_reject_reason | `/seller/wallet` |
@@ -73,6 +72,9 @@ A pure function with one switch for each event. An event has one reader, so it g
 - The amount is the one of the event. The only thing that is computed is the sign of 158, because the word "trừ" already says it.
 - "If set" means a string that is not empty and an enum that is not UNSPECIFIED. The parameter then stays unset, and the page leaves out the phrase.
 - A reason that a row demands is always set, also when it is UNSPECIFIED or a number from a newer version. The page then reads "chưa rõ lý do". A notice without it would read as an unknown notice, and the seller would not learn that the money is back.
+- The reason of 160 goes on as it came. WRONG_AMOUNT does not say whether the order is paid: `payment` compares the amount before it looks at the attempt or the order (`PlanReceipt`, `P/store/receipt.go`). So neither the notice nor its words say anything about the order, and the link opens the order, which shows its own state.
+- A repayment or write-off may cover only a part of a debt. Then it gives 157, and only DEBT_CLOSED gives 156. No rule here derives the end of a debt from a reason.
+- Nobody can decide about his own payout: `payment` refuses it. So `PayoutChanged` does not say who acted, and no row asks for it.
 - No currency is set, as for the notices of M5.
 - The seller reads in 151 that the bank reference is in his payout history. The event has none, and the notice links to the page.
 
@@ -84,7 +86,6 @@ A pure function with one switch for each event. An event has one reader, so it g
 |---|---|---|
 | a type that this consumer does not read | acknowledged, no mark | none |
 | a state, change or version without a row, UNSPECIFIED, and a correction of 0 | acknowledged with its mark | INFO with the event type |
-| `actor_is_seller` | acknowledged with its mark | none |
 | no `seller_id` or `buyer_id` | acknowledged with its mark. `payment` writes no event when it does not know the payer, so this is a fault of the producer that a retry does not heal | WARN with the event type |
 | a reader whom the erasure hash names | acknowledged with its mark | INFO with code and event type, as today |
 | ORDER_RELEASED without an order | permanent: the text and the link would be wrong | as every dead letter |
@@ -92,7 +93,7 @@ A pure function with one switch for each event. An event has one reader, so it g
 
 No line names a person, an order, a payout or an amount.
 
-**Erased readers.** `payment` writes no event for a reader in its table `erased_accounts`, without an end. What is left are events that were written before `payment` heard of the erasure. The hash of `notification` is kept for 14 days. A record lives at most 7 days on the topic (default of the broker) and 7 more as a dead letter, so the hash is still there when the last such event is read.
+**Erased readers.** `payment` writes no event for a reader in its table `erased_accounts`, without an end. What is left are events that were written before `payment` heard of the erasure. The hash of `notification` is kept for 14 days. A record lives at most 7 days on the topic (default of the broker) and 7 more as a dead letter, so the hash is still there when the last such event is read. Only a dead letter that a person puts back starts a new period on the topic, so the README says to put back an event only within 14 days after its `changed_at`.
 
 ## Duplicates and order
 
@@ -127,7 +128,7 @@ One transaction for each event: mark (`INSERT ... ON CONFLICT DO NOTHING` on the
 
 | File | Change |
 |---|---|
-| `contexts/messaging/notification/README.md` | the row of the topic, the paragraph "Notices about money" (codes 150 to 158, 160 to 163, the version rule), erased readers, consumer name, "shared by all eight", three settings, number of features |
+| `contexts/messaging/notification/README.md` | the row of the topic, the paragraph "Notices about money" (codes 150 to 158, 160 to 163, the version rule), erased readers with the 14 days for putting an event back, consumer name, "shared by all eight", three settings, number of features |
 | `docs/architecture/CONTEXT_MAP.md` | `payment.events`: notification (`PayoutChanged`, `SellerBalanceChanged`, `UnmatchedMoneyChanged`); Payment among the contexts that feed Messaging |
 | `docs/architecture/DATA_ARCHITECTURE.md` | `notification.payment` with its dead letters in the topic catalog |
 | `docs/architecture/ARCHITECTURE.md` | the types of `payment.events` and their two readers |
@@ -148,6 +149,6 @@ One transaction for each event: mark (`INSERT ... ON CONFLICT DO NOTHING` on the
 
 1. **One consumer for the three events.** They come on one topic, and two groups on it would each read and skip what the other tells.
 2. **A builder of its own and not a case in `tell`.** `tell` is about two parties of an order. M7 and M6 change it at the same time.
-3. **The golden test does not name files.** It reads every golden file in `P/events/testdata` and finds the expected row by type and state. A new golden file without a row fails, and so does a row that should have one and has none.
+3. **The golden test does not name files.** It reads every golden file in `P/events/testdata` and finds the expected row by type and state. A golden file without a row fails. The ten that change 1 writes must be there: a payout approved, paid, failed and rejected, an order released, a debt opened and closed, a correction (157 or 158 by its sign), loose money on its way and arrived. 162, 163 and the other sign of a correction have no golden file; the table test covers them.
 4. **No input in `units.yaml`.** The golden files of `payment` would be an input of `notification`, but `tools/devenv/pipeline.py` refuses an input from another context that is not in its list `BORROWED`, and no change of M8 may touch that file (checked: `independence_errors` names the line). The golden files of `order` are read without an input today as well. What is lost: a pull request that changes only a golden file of `payment` does not start the tests of `notification`.
 5. **No mark for "told once".** The version says it. A mark would be a second memory of the same fact.

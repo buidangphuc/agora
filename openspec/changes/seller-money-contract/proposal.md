@@ -7,7 +7,7 @@ initiative: money-flows
 
 ## What Changes
 
-- `payment.proto`: the payout status FAILED, the outcomes APPROVED and FAILED, a code for a failure and one for a rejection, the bank reference, the flag of an erased account; `CreateAdjustment`, `ListAdjustments`, `ListSellerDebts` and `GetOrderStatement`; the events `PayoutChanged`, `SellerBalanceChanged` and `UnmatchedMoneyChanged`. The four RPCs answer `UNIMPLEMENTED` until their change.
+- `payment.proto`: the payout status FAILED, the outcomes APPROVED and FAILED, a code for a failure and one for a rejection, the bank reference, the flag of an erased account; a correction that names the items it settles; `CreateAdjustment`, `ListAdjustments`, `ListSellerDebts` and `GetOrderStatement`; the events `PayoutChanged`, `SellerBalanceChanged` and `UnmatchedMoneyChanged`. The four RPCs answer `UNIMPLEMENTED` until their change.
 - `notification.proto`: the codes 150 to 158 and 160 to 163 and five parameters.
 - The permission `wallet.adjust` and the audit action `payment.wallet_adjust`.
 - All words of the step in `packages/web/contract`. A status, a reason or a code without a text does not compile.
@@ -41,7 +41,7 @@ One line each in `apps/seller` (names of the payout status) and `apps/admin` (la
 
 - `buf breaking` against `main` passes without a new exception.
 - Migration `0012` only adds tables, columns and indexes and widens two CHECKs, so the running version of `payment` works with it.
-- The rule of a debt costs at most 3 statements in a transaction that wrote an entry of a seller, and none in one that did not.
+- The rule of a debt costs one read in a transaction that wrote an entry of a seller and changed no debt, at most 6 statements with its event in one that did, and none in one that wrote no such entry.
 - No number of this change is in use on `origin/main`, and none lies in the ranges of M6 and M7.
 
 ## Data classification
@@ -55,8 +55,14 @@ personal data: ids of sellers, buyers, orders and payouts, as today. The three e
 | Seller's wallet | Elevation of privilege: a member who may read wallets also changes them | `wallet.adjust` is a permission of its own, sensitive, and needs `wallet.view`; no group holds it until the owner gives it |
 | Seller's wallet | Tampering: staff correct their own wallet | `CreateAdjustment` refuses the wallet of the caller |
 | Agora's money | Repudiation: a payout is marked as paid without a transfer, or a debt as repaid without one | Both need a bank reference, checked by the contract, the service and a CHECK of the database |
+| Seller's wallet | Elevation of privilege: a member records that the bank returned his own payout, and gets the money a second time | `ResolvePayout` refuses the payout of the caller for every outcome |
+| Agora's money | Tampering or mistake: two members book one fault or one transfer of a seller twice | A batch and an item are corrected once, a bank reference repays once per seller; a unique index stands behind the batch and the reference |
+| Agora's money | Mistake: a debt is written off while the payout behind it is still open | A write-off is refused until the payout is decided |
+| Books | Repudiation: one correction silences other faults of the order | Only named items are settled, and the answer names them |
 | Agora's money | Tampering: a failed transfer gives the money back twice | One key for every way back, `payout:<id>:back`, and the status read under the seller lock |
 | Bank details | Information disclosure: a typed text with an account number reaches an event or a notice | Codes are enums; the descriptor test allows only the named ids as strings |
+| Bank details | Information disclosure: a payout request that waited for the erasure stores them again | `RequestPayout` reads the mark of the erasure under the seller lock |
+| Audit | Information disclosure: a sentence or an account number is typed as a target and stays for ever | Ids have a character set, and only a target that exists reaches the audit |
 | Erased person | Information disclosure: a bank returns a payout long after the erasure, and a notice is stored under the old id | `payment` keeps the mark of an erasure and writes no event for such a reader |
 
 ## Rollout and rollback

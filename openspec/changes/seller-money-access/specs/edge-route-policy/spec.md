@@ -2,7 +2,7 @@
 
 ### Requirement: The payout queue is routed and gated by the payout permissions at the edge
 
-`gateway` SHALL route `PaymentService/ListPayouts` and `PaymentService/ResolvePayout` to payment and SHALL require `payout.view` on `ListPayouts` and `payout.decide` on `ResolvePayout` before forwarding. An anonymous caller SHALL receive `unauthenticated` (HTTP 401) and a verified caller without the permission of the call SHALL receive `permission_denied` (HTTP 403); in both cases payment SHALL receive no call. `ListPayouts` SHALL be forwarded as a read. `ResolvePayout` SHALL be forwarded as a write: one attempt, never retried, for every outcome. The gateway SHALL pass the outcome, the bank reference and the reasons on unchanged and SHALL check none of them. `PaymentService/RequestWalletPayout` SHALL NOT exist.
+`gateway` SHALL route `PaymentService/ListPayouts` and `PaymentService/ResolvePayout` to payment and SHALL require `payout.view` on `ListPayouts` and `payout.decide` on `ResolvePayout` before forwarding. An anonymous caller SHALL receive `unauthenticated` (HTTP 401) and a verified caller without the permission of the call SHALL receive `permission_denied` (HTTP 403); in both cases payment SHALL receive no call. `ListPayouts` SHALL be forwarded as a read. `ResolvePayout` SHALL be forwarded as a write: one attempt, never retried, for every outcome. The gateway SHALL pass the outcome, the bank reference and the reasons on unchanged and SHALL check none of them; whether the payout is the caller's own is decided by payment. `PaymentService/RequestWalletPayout` SHALL NOT exist.
 
 #### Scenario: Payout queue edge: Anonymous and seller callers are refused
 - **WHEN** a request without a token and a logged-in seller each call `ListPayouts` and `ResolvePayout` through the gateway
@@ -45,7 +45,7 @@ The procedure policy SHALL map `ListPayouts` to `payout.view`, `ResolvePayout` t
 `gateway` SHALL route `PaymentService/CreateAdjustment` as a write with one attempt that is never retried, and `ListAdjustments`, `ListSellerDebts` and `GetOrderStatement` as reads that may be repeated. It SHALL pass requests, answers and the reasons of refusals on unchanged. It SHALL forward `GetOrderStatement` for every caller with the caller's principal; `payment` decides. It SHALL NOT write a note, a bank reference, an amount or a raw user id of these calls into a log line.
 
 #### Scenario: Seller money edge: A correction is sent once
-- **WHEN** a member with `wallet.adjust` sends a correction, `payment` answers it, and answers the next one `UNAVAILABLE` while the gateway may retry 2 times
+- **WHEN** a member with `wallet.adjust` sends a correction that also settles a second item, `payment` answers it, and answers the next one `UNAVAILABLE` while the gateway may retry 2 times
 - **THEN** `payment` gets each request once, unchanged and with the member's principal id, and the member gets the answer and then HTTP 503
 - **VERIFIED BY**: `edge/gateway/internal/edge/seller_money_test.go` `TestACorrectionReachesPaymentUnchangedAndOnce`; `edge/gateway/internal/edge/write_once_test.go` `TestOnlyRepeatableReadsAreRetriedOnUnavailable`
 

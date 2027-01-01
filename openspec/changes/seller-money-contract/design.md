@@ -1,6 +1,6 @@
 ## Context
 
-Numbers, lines and rules were read at `3b676138f` on 2027-01-01. `P` = `contexts/payment/payment/internal`, `MIG` = `contexts/payment/migrations/payment`, `N` = `contexts/messaging/notification/internal`, `V` = `packages/web/contract/src/views`, `S` = `apps/seller/src`, `A` = `apps/admin/src`, `G` = `edge/gateway/internal/edge`.
+Numbers, lines and rules were read at `3b676138f` and checked again at `63a3d75f5` on 2027-01-01. `P` = `contexts/payment/payment/internal`, `MIG` = `contexts/payment/migrations/payment`, `N` = `contexts/messaging/notification/internal`, `V` = `packages/web/contract/src/views`, `S` = `apps/seller/src`, `A` = `apps/admin/src`, `G` = `edge/gateway/internal/edge`.
 
 This file holds what more than one change of step M8 needs: the changes and their owners, the contract, the states, the tables, the locks, the codes and all words. The other designs point here and do not repeat it. Where this file and another design differ, this file is right.
 
@@ -26,21 +26,39 @@ What the code does today and the step builds on:
 | 8 | `seller-money-in-admin-app` | admin app | 1 |
 | 9 | `seller-money-e2e-and-removals` | e2e, the older RPC and fields, plan, ADR | 2 to 8 merged |
 
-2 to 8 run side by side. 2, 3 and 4 are one Go module; they share no file, because 1 has put the kinds, the columns, the debt rule, the events and the constructors in place. The branch of each of them compiles and is green alone. 7 and 8 are tested against the contract. Each lane edits only its files:
+Change 1 is built in three packages: the contract (section 1 of its tasks), then the words (section 2) and the base of `payment` (section 3) side by side. 5 and 6 can start after the first, 7 and 8 after the words, 2, 3 and 4 after the base.
+
+2 to 8 are built side by side. 2, 3 and 4 are one Go module; they share only the files named below the table, because 1 has put the kinds, the columns, the debt rule, the events and the constructors in place. 7 and 8 are tested against the contract.
+
+**Order of the merges:** 1, 8, 2, 3. 4, 5, 6 and 7 at any time after 1. 9 last. The admin app has a test that wants a text for each admin row of `refusal-reasons.json`, so 2 and 3 are green in `apps/admin` only on top of 8. The source test of 3 wants the call of `AfterEntries` that 2 writes. The branch of every other change is green alone.
+
+Each lane edits only its files:
 
 | Lane | Owns | Also changed by M7 or M6 (take the union) |
 |---|---|---|
-| 1 | `contracts/platform/{payment,notification,audit}/v1`, `contracts/testdata/{staff-permissions,audit-catalogue}.json`, `contracts/*_test.go` except those named below, `packages/go/pkg/{staffperm,auditx}`, `V/**`, `MIG/0012*`, `P/books/**`, `P/store/{ledger,ledger_lines,seller_money,seller_debt}.go` with their twins in `store/fake`, `P/store/storetest/**`, `P/events/seller_money.go`; the one-line edits of `proposal.md` | M7: `payment.proto`, `notification.proto`, the audit catalogue and its count, `V/labels/**`, `V/notifications.ts`, `P/store/ledger.go` (funds query only), `MIG` number. M6: `notification.proto`, `V/**` |
-| 2 | `P/store/{payout_tx,wallet,obligations,reconcile}.go`, `P/store/fake/{payout_tx,wallet}.go`, `P/payment/{payout,payout_queue}.go`, `P/rpc/{payout,payout_resolve,payout_queue,payout_errors}.go`, `P/events/user_erasure.go`, `P/rpc/finance_rights_test.go`, `P/reconcile/payout_test.go` (new), `MIG/0013*`, the rows `PAYOUT_*` of `refusal-reasons.json` | M7: none |
-| 3 | new `P/store/{adjustment,debts,reconcile_wallet}.go` with twins, `P/store/{undo,released_order}.go`, `P/store/fake/{undo,released_order}.go`, new `P/payment/adjustment.go`, `P/payment/service.go`, new `P/rpc/{adjustment,adjustment_errors,debts}.go`, `P/rpc/wallet_ledger.go`, `P/payment/wallet_ledger.go`, `P/reconcile/money.go`, `P/app/app.go`, the rows `ADJUSTMENT_*`, `auditNamesWithoutAWriter` in `contracts/audit_catalogue_contract_test.go`, `docs/runbooks/{reconciliation,alerts}.md` | M7: `wallet_ledger.go` (field 4 of the balance), `money.go`, `app.go`, `alerts.md` |
+| 1 | `contracts/platform/{payment,notification,audit}/v1`, `contracts/testdata/{staff-permissions,audit-catalogue}.json`, `contracts/*_test.go` except those named below, `packages/go/pkg/{staffperm,auditx}`, `V/**`, `MIG/0012*`, `P/books/**`, `P/store/{ledger,ledger_lines,seller_money,seller_debt}.go` with their twins in `store/fake`, `P/store/fake/books.go`, `P/store/storetest/**`, `P/events/seller_money.go`; the one-line edits of `proposal.md` | M7: `payment.proto`, `notification.proto`, the audit catalogue and its count, `V/labels/**`, `V/notifications.ts`, `P/store/ledger.go` (funds query only), `MIG` number. M6: `notification.proto`, `V/**` |
+| 2 | `P/store/{payout_tx,wallet,obligations,reconcile}.go`, `P/store/fake/{payout_tx,wallet}.go`, `P/payment/{payout,payout_queue}.go`, `P/rpc/{payout,payout_resolve,payout_queue,payout_errors}.go`, `P/events/user_erasure.go`, `P/rpc/finance_rights_test.go`, `P/reconcile/payout_test.go` (new), `MIG/0013*`, the rows `PAYOUT_*` of `refusal-reasons.json` | M7: `P/store/reconcile.go` (`undosOf`) beside `PayoutErrors` |
+| 3 | new `P/store/{adjustment,debts,reconcile_wallet}.go` with twins, `P/store/{undo,released_order}.go`, `P/store/fake/{undo,released_order}.go`, new `P/payment/adjustment.go`, `P/payment/service.go`, new `P/rpc/{adjustment,adjustment_errors,debts}.go`, `P/rpc/wallet_ledger.go`, `P/payment/wallet_ledger.go`, `P/reconcile/money.go`, `P/app/app.go`, the rows `ADJUSTMENT_*`, `auditNamesWithoutAWriter` in `contracts/audit_catalogue_contract_test.go`, `docs/runbooks/{reconciliation,alerts}.md` | M7: `wallet_ledger.go` (field 4 of the balance), `money.go`, `app.go`, `alerts.md`, and the requirement named below |
 | 4 | new `P/store/order_statement.go`, `P/store/{settlement,receipt,provider_refund,undo_progress}.go`, `P/store/fake/{settlement,attempts}.go`, `P/payment/settlement.go`, new `P/rpc/order_statement.go` | M7: none |
 | 5 | `edge/gateway/**`, `contexts/identity/identity/README.md` | M7: `policy.go`, `policy_test.go` (`CloseDisputeHold`), `rpc_classification_test.go`. M6: `order.go` |
-| 6 | `contexts/messaging/**`, `contracts/event_types_contract_test.go`, `infra/compose/topics.txt`, `infra/gitops/platform/infra/redpanda.yaml`, `tools/asdlc/tests/test_compose_go_services.py`, `units.yaml` (an input of a test), `docs/architecture/**`, `docs/adr/0009*` | M7 and M6: `N/events/{undo_notices,audience_test}.go`, `N/store/notice_code_pg_test.go`, README, `units.yaml` |
+| 6 | `contexts/messaging/**`, `contracts/event_types_contract_test.go`, `infra/compose/topics.txt`, `infra/gitops/platform/infra/redpanda.yaml`, `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` with its entry in `infra/gitops/FEATURES.yaml`, `tools/asdlc/tests/test_compose_go_services.py`, `docs/architecture/**`, `docs/adr/0009*` | M7 and M6: `N/events/{undo_notices,audience_test}.go`, `N/store/notice_code_pg_test.go`, README |
 | 7 | `apps/seller/**` | M7: `app/seller/wallet/page.tsx` (one line under the held amount). M6: the return card and `app/seller/orders/[id]/page.tsx` |
 | 8 | `apps/admin/**` | M7: dispute pages, `domain/areas.ts`. M6: `features/orders/OrderDetailView.tsx`, which M8 leaves alone |
 | 9 | `e2e/**`, `tools/seed/**`, every deletion, `contracts/fixed_sets_contract_test.go`, `plans/money-flows/**`, `docs/adr/0029*`, `docs/legal/**` | M6 and M7: `plan.md`, e2e steps |
 
-Files that several lanes write in blocks of their own: `README.md` and `FEATURES.yaml` of `payment` (2, 3, 4), `contracts/testdata/refusal-reasons.json` (2, 3), `contracts/FEATURES.yaml`. Nobody touches `tools/devenv/{pipeline,deploy,release_e2e}.py` or `.gitea/workflows/ci.yaml`. New page work stands in new component files; a `page.tsx` gets one line.
+Files that several lanes write, each only its own block:
+
+| File | Block |
+|---|---|
+| `README.md`, `FEATURES.yaml` of `payment` | 2, 3 and 4, one each |
+| `contracts/testdata/refusal-reasons.json` | 2 `PAYOUT_*`, 3 `ADJUSTMENT_*` |
+| `P/rpcerr/rpcerr.go` | 2 the `PAYOUT_*` lines in the present block, 3 a `const` block of its own at the end of the file |
+| `P/reconcile/money_test.go` | 2 the helper `payout` only, 3 the rest |
+| `P/rpc/refusal_reasons_test.go`, `P/rpc/error_table_test.go` | 2 and 3, one case for each reason of their own |
+| `P/store/schema_pg_test.go` | 1, then 2 with the tests of `0013` at the end |
+| `contracts/FEATURES.yaml` | each change at the end |
+
+No lane touches `units.yaml`: an input of `notification` from `payment` would need an entry in `BORROWED` of `pipeline.py`. The golden files are read without an input, as those of `order` are today. Nobody touches `tools/devenv/{pipeline,deploy,release_e2e}.py` or `.gitea/workflows/ci.yaml`. New page work stands in new component files; a `page.tsx` gets one line.
 
 ### Who changes which main requirement
 
@@ -50,11 +68,11 @@ A requirement is changed by one change only, or the archive of the second would 
 |---|---|
 | `balanced-ledger` all three; `monetization-contract` "Fee and commission ledger types"; `undo-words` "The word follows the fact" | 1 |
 | `seller-payout-holdback` "An administrator or service resolves a pending payout", "A payout is completed only while the seller's money covers it", "An administrator lists the payouts of one status", "Money of a banned seller stays until a person decides", "A fee after a payout request does not block the payout"; `payment-user-erasure`; `payment-payout-obligations` "A resolved payout stops counting as pending" | 2 |
-| `money-reconciliation` "The money of an order is compared undo by undo", with the text for `payout_entry` of this file | 3 |
+| `money-reconciliation` "The money of an order is compared undo by undo", with the text for `payout_entry` of this file | 3. M7 `cash-debts` replaces the same requirement with its rule `cash_debt`: who merges or archives second copies the block from `main` again and adds only its own rows, sentences and scenarios |
 | `edge-route-policy` "The payout queue is routed …", "The edge asks for the finance permissions"; `finance-staff-access` "Money is read and decided by permission", with the rights of this file | 5 |
 | `notification-service-runtime` "Kafka consumers run on the SDK loop …"; `deploy-runtime` topics; `money-notices` "A notice about money cannot be switched off" | 6 |
 | `ui-seller` "The seller order page shows the settlement breakdown", "The wallet ledger shows Vietnamese type labels", "The wallet shows the payout history" | 7 |
-| `admin-payout-queue-ui`, `admin-finance-lookup-ui`, `admin-area-navigation` "Finance has its own pages and rights" | 8 |
+| `admin-payout-queue-ui`, `admin-finance-lookup-ui`, `admin-area-navigation` "Finance has its own pages and rights"; `checkout-xu-ui` "The payout queue shows the income from xu" (both payouts can be approved; the numbers stand in the list PENDING) | 8 |
 | what names `GetOrderSettlement`: `monetization-contract` "Order settlement lookup RPC", `seller-commission`, `xu-settlement`, `xu-refunds`, `undo-contract` | 9 |
 
 `notification-contract`, `money-notices` "Each stage tells …" and `seller-payout-holdback` "The wallet shows what can be paid out" stay as they are: M6 and M7 change them, and M8 adds requirements of its own beside them.
@@ -108,7 +126,7 @@ message PayoutRequest {        // existing
   bool unclaimed = 26;         // the money went back to Agora, because its owner is erased
 }
 message ResolvePayoutRequest { // existing; reason is no longer read and goes with the removals
-  string bank_reference = 20;  // required for COMPLETED, 1 to 64 characters
+  string bank_reference = 20;  // required for COMPLETED, 1 to 64 characters of [A-Za-z0-9._:/-]
   PayoutFailure failure = 21;  // required for FAILED
   PayoutRejectReason reject_reason = 22; // required for REJECTED
 }
@@ -188,27 +206,29 @@ message CreateAdjustmentRequest {
     string corrects_batch_id = 6;
     ReconciliationItem item = 7;
   }
-  string bank_reference = 8;   // required for DEBT_REPAID, refused otherwise
+  string bank_reference = 8;   // required for DEBT_REPAID, refused otherwise; the form of ResolvePayoutRequest
+  repeated ReconciliationItem also_settles = 9; // WRONG_BOOKING only, at most 20: other items of the same order that this correction repairs too
 }
 message CreateAdjustmentResponse {
   Adjustment adjustment = 1;
   bool already_booked = 2;
-  repeated ReconciliationItem settled_items = 3; // what the nightly comparison will no longer report
+  repeated ReconciliationItem settled_items = 3; // what the nightly comparison will no longer report; never ORDER_ZERO, which is judged by the amount
 }
 message ListAdjustmentsRequest { string seller_id = 1; platform.common.v1.PageRequest page = 2; } // seller_id may be empty
 message ListAdjustmentsResponse { repeated Adjustment adjustments = 1; platform.common.v1.PageResponse page = 2; }
 
 message GetOrderStatementRequest { string order_id = 1; }
-message GetOrderStatementResponse {
+message GetOrderStatementResponse {       // of one seller
   string order_id = 1;
   string seller_id = 2;
-  repeated WalletEntry entries = 3;       // every wallet line of the order, oldest first
+  repeated WalletEntry entries = 3;       // every wallet line that this seller has of the order, oldest first
   repeated StatementTotal totals = 4;     // one per type that occurs, in the order of the first line
   int64 net = 5;                          // the sum of entries, and of totals
   int32 commission_rate_bps = 6;
   int64 xu_credited = 7;                  // the part of the sale that the buyer paid with xu
   google.protobuf.Timestamp released_at = 8; // unset while the order can still be returned
-  StatementCash cash = 9;                 // set for a completed cash order
+  StatementCash cash = 9;                 // set for a completed cash order of this seller
+  repeated string other_seller_ids = 10;  // for staff only: sellers who have batches of this order too
 }
 message StatementTotal { WalletTransactionType type = 1; int64 amount = 2; }
 message StatementCash {
@@ -232,8 +252,7 @@ message PayoutChanged {
   PayoutFailure failure = 5;
   PayoutRejectReason reject_reason = 6;
   int32 version = 7;
-  bool actor_is_seller = 8;   // the member of staff who decided is the seller
-  google.protobuf.Timestamp changed_at = 9;
+  google.protobuf.Timestamp changed_at = 8;
 }
 enum SellerBalanceChange {
   SELLER_BALANCE_CHANGE_UNSPECIFIED = 0;
@@ -276,9 +295,11 @@ The comments of the RPCs name who may call them, the refusals and what a repeat 
 
 `ResolvePayout` is for staff with `payout.decide`. The path for a service with `payment:write` goes: no service calls it, and an approval and a bank reference are acts of a person. Such a service keeps `ChargeSellerFee`.
 
+**Nobody decides his own payout.** When the seller of the payout is the caller, every outcome is `PERMISSION_DENIED`. The seller of a payout never changes, so it is read once, before the audit. Otherwise a member with both roles could record a return that never happened and get the money a second time, which `CreateAdjustment` refuses him. So the event needs no mark that the actor is the seller.
+
 | From | Outcome | Guard, in this order | To | Batch | Written | Event |
 |---|---|---|---|---|---|---|
-| – | `RequestPayout` | as today: own wallet, KYC, not banned, withdrawable | PENDING | `payout:<id>`: SELLER -, BANK + | row, version 1 | none; the seller clicked |
+| – | `RequestPayout` | as today: own wallet, KYC, not banned, withdrawable; new: the account is not erased, `PERMISSION_DENIED` without a reason | PENDING | `payout:<id>`: SELLER -, BANK + | row, version 1 | none; the seller clicked |
 | PENDING | APPROVED | account not erased; not banned, or `release_banned`; `Short()` is false | PROCESSING | – | `approved_by`, `approved_at` | `PayoutChanged` |
 | PENDING | REJECTED | `reject_reason`; the batch `payout:<id>` exists | REJECTED | way back | `reject_reason`, `resolved_by`, `resolved_at` | `PayoutChanged` |
 | PROCESSING | COMPLETED | `bank_reference`. Nothing else: the money has left | COMPLETED | – | `bank_reference`, `paid_at`, `resolved_by`, `resolved_at` | `PayoutChanged` |
@@ -287,7 +308,7 @@ The comments of the RPCs name who may call them, the refusals and what a repeat 
 
 Each step adds 1 to `version` and sets `updated_at`. REJECTED and FAILED are final; a new try is a new request. A payout in PROCESSING cannot be rejected: "rejected" always means that no transfer was started, and FAILED with NOT_SENT stops an approved one.
 
-A ban or a refund after the approval stops nothing by itself. The row in PROCESSING shows `seller_banned`, and staff end it with NOT_SENT if they have not sent the money. Otherwise the payout is completed and the seller is in debt.
+A ban or a refund after the approval stops nothing by itself. The row in PROCESSING shows `seller_banned` and `seller_balance`, and the page warns before a transfer when the seller is banned or his balance is below 0. Staff end the payout with NOT_SENT if they have not sent the money. Otherwise it is completed and the seller is in debt.
 
 **Way back.** One key, `payout:<id>:back`. The owner decides the lines, read from `erased_accounts` under the seller lock:
 
@@ -304,11 +325,13 @@ A ban or a refund after the approval stops nothing by itself. The row in PROCESS
 |---|---|---|---|---|---|
 | APPROVED | does it | repeat | changed | changed | changed |
 | REJECTED | does it | changed | changed | repeat | changed |
-| COMPLETED | changed | does it | same reference: repeat; other: `PAYOUT_REFERENCE_DIFFERS` | changed | changed |
+| COMPLETED | changed | does it | same reference: repeat; other: `PAYOUT_REFERENCE_DIFFERS` | changed | failed with code 1 to 5: `PAYOUT_MONEY_IS_BACK`; returned by the bank: same reference: changed, other: `PAYOUT_REFERENCE_DIFFERS` |
 | FAILED, code 1 to 5 | changed | does it | changed | changed | repeat |
 | FAILED, RETURNED_BY_BANK | changed | changed | does it | changed | repeat |
 
 "repeat" answers `already_resolved` = true, writes nothing and keeps the first facts. "changed" is `PAYOUT_STATE_CHANGED`: the page reads the list again.
+
+`PAYOUT_MONEY_IS_BACK` is no stale page: a person says that he made the transfer, and the money also stands in the wallet again. The dialog stays open with the reference. The runbook: look at the bank; if the transfer was made, correct the batch `payout:<id>:back` by minus the amount, with the reference in the note. When the owner is erased there is no wallet to correct; the payout stays in the list of unclaimed money with this fact in the ticket.
 
 **Account number.** Staff with `payout.view` get it in full for PENDING and PROCESSING, because the transfer is made in PROCESSING, and masked to the last 4 characters for the other three. The rule holds for `ListPayouts`, the answer of `ResolvePayout` and `ListPayoutHistory` read by staff. The table of the page masks it in every tab; the full number stands only in the dialogs. The seller reads his own.
 
@@ -320,44 +343,61 @@ A ban or a refund after the approval stops nothing by itself. The row in PROCESS
 
 | Reason | Kind | Lines | Target | Other conditions |
 |---|---|---|---|---|
-| WRONG_BOOKING | `adjustment` | SELLER ±, ADJUSTMENT ∓ | a batch or an item, exactly one | may take the balance below 0 and then opens a debt; above 0 not for an erased seller |
-| DEBT_REPAID | `repayment` | SELLER +, BANK - | the open debt, found by the server | bank reference; at most the debt |
-| DEBT_WRITTEN_OFF | `write_off` | SELLER +, ADJUSTMENT - | the open debt | at most the debt |
+| WRONG_BOOKING | `adjustment` | SELLER ±, ADJUSTMENT ∓ | a batch or an item, exactly one, and `also_settles` | may take the balance below 0 and then opens a debt; above 0 not for an erased seller |
+| DEBT_REPAID | `repayment` | SELLER +, BANK - | the open debt, found by the server | bank reference, once per seller; at most the debt |
+| DEBT_WRITTEN_OFF | `write_off` | SELLER +, ADJUSTMENT - | the open debt | at most the debt; no payout of this seller in PENDING or PROCESSING |
 
-- **A batch** must exist, have an entry of SELLER and name this seller. **An item** must be unresolved in `reconciliation_items`; its order, the part of the subject before `/`, or its payout must belong to this seller by a batch, a row in `cod_sales` or an undo.
+- **A batch** must exist, have an entry of SELLER and name this seller.
+- **An item** must be unresolved and confirmed by two runs (`last_seen >= first_seen + ConfirmAfter`, as `Open` of `reconcile`). Its order, the part of the subject before `/`, or its payout must belong to this seller by a batch, a row in `cod_sales` or `released_orders`, or an undo.
+- **Each thing is corrected once.** A batch explains one item: the sale its SETTLEMENT_ENTRY or COD_SHARE, a batch of an undo its UNDO_BATCH, a batch of a payout its PAYOUT_ENTRY. A batch is refused when a correction of this seller names it or has stored the item that it explains. An item is refused when a correction of this seller has stored it with its present two texts. Both are `ADJUSTMENT_ALREADY_MADE`. To change a correction, staff name its batch `adjustment:<id>`, which again works once.
+- **A missing booking is repaired by sending its event again.** `ADJUSTMENT_BOOKING_MISSING` when the event would still write: SETTLEMENT_ENTRY without the batch `sale:<order>`, COD_SHARE without the row in `cod_sales`, UNDO_BATCH whose undo is not BOOKED. A batch that is missing beside a booked undo is a fault that no event repairs, so it is corrected.
+- **A write-off waits for the payouts.** While one is PENDING or PROCESSING, the debt exists because its money has left the wallet. Written off, the payout would be covered again or come back as money that the seller can withdraw. `ADJUSTMENT_PAYOUT_OPEN`. When the bank returns a payout after a write-off, the runbook corrects the batch of the write-off.
+- **One transfer repays once.** A second DEBT_REPAID of the same seller with the same bank reference is `ADJUSTMENT_REFERENCE_TAKEN`, whatever its key and amount.
+- **A sale that was booked for the wrong seller** takes two corrections: first the right seller through the item, then the wrong one through the batch `sale:<order>`. After the next run the item is closed and the right seller could not be named by it. "Once" counts for each seller.
 - The order of the correction is the one of its target, never typed. So the money is held and released with that order, and a mistyped id cannot hold it for ever. Repayment and write-off have no order.
-- **The item closes.** The ledger is append-only, so a wrong batch is found again every night. The correction stores the item with its two texts in `wallet_adjustment_items`, and with it every other unresolved item of the same order under SETTLEMENT_ENTRY, COD_SHARE, UNDO_BATCH and ORDER_ZERO, because one wrong sale shows under several rules. The comparison leaves out a difference whose rule, subject and both texts are stored. As soon as one text changes it is reported again.
-- A missing booking is repaired by sending its event again, not by a correction; the runbook says so.
+- **The item closes.** The ledger is append-only, so a wrong batch is found again every night. The correction stores with its two texts in `wallet_adjustment_items`: the item that it names, or the unresolved item that its batch explains, and each item of `also_settles`. Nothing else of the order is settled, so a second fault stays visible. The comparison leaves out a difference whose rule, subject and both texts are stored. As soon as one text changes it is reported again.
+- `also_settles` is for one fault that shows under several rules. Each must be open, confirmed, of the same order, no missing booking and not ORDER_ZERO. One that does not fit refuses the whole call.
+- **A stored text must not change by a normal step.** The texts of a rule name only what is wrong, never a state that still moves. So `payout_entry` has no status of the payout in its text.
+- Without an item, the night after the correction would report the batch. The runbook runs the comparison before a line is corrected.
 - The row has `requested_by` and `approved_by` as fingerprints. `approved_by` stays empty (D6). Nothing reads them yet, and no message has them.
 - Nobody corrects his own wallet: `PERMISSION_DENIED`.
-- A repeat with the same key and content answers the first with `already_booked`, before any other check.
+- Batch ids, subjects and bank references are `[A-Za-z0-9._:/-]`, at most 200, 200 and 64 characters, after trimming. Refund ids, undo ids and UUIDs fit, and a pasted sentence does not. The target is looked up before the audit, so the audit, which is never erased, holds only targets that exist. It is checked again under the lock.
+- A repeat with the same key and content (`also_settles` included) answers the first with `already_booked`, before any other check.
 
 ## Debts
 
 A debt is the sum of the SELLER entries below 0, the same number as `debt_balance` and "Đang nợ" today. One open row per seller; the amount is never stored, only the peak.
 
-`NextDebt(open, balance, entered, now)` runs once at the end of a transaction that wrote an entry of a seller, never after each batch: an undo that Agora bears writes a minus and then a plus, and a debt between them never existed.
+`NextDebt(open, balance, entered, cause, now)` runs once at the end of a transaction that wrote an entry of a seller, never after each batch: an undo that Agora bears writes a minus and then a plus, and a debt between them never existed.
 
 | Open row | Balance | Result | Event |
 |---|---|---|---|
 | no | 0 or more | nothing | CORRECTED when the transaction is a correction |
-| no | below 0 | open: cause, batch and order of the last batch of the transaction that took from the seller; peak = the debt | DEBT_OPENED |
+| no | below 0 | open: cause, batch and order of the last batch of the transaction that took from the seller; when none took, of the newest stored batch of the seller with a SELLER entry below 0; peak = the debt | DEBT_OPENED |
 | yes | below 0 | peak = max(peak, debt) | CORRECTED when the transaction is a correction |
 | yes | 0 or more | `closed_at` | DEBT_CLOSED |
 
+- The second cause is for a seller who fell below 0 before the code called `AfterEntries`, in an older replica or between two merges. A sale, a payout that comes back or a correction above 0 then opens the row instead of failing. A balance below 0 always has such a batch, and it is the rule of the INSERT of `0012`.
+- A repayment and a write-off need an open row. `OpenDebtRow` opens a missing one by the same rule, without an event, before the amount is compared. The one event of the correction follows.
+- The time is `clock_timestamp()`, read by `AfterEntries` after the seller lock. It is never taken from the caller: a time from before the wait could close a debt before it was opened.
 - The cause is CORRECTION for the kind `adjustment`, otherwise REFUND. A payout and a plan fee never take more than the balance, so they open none.
 - A correction gives exactly one event: the one about the debt when it opened or closed one, with `adjustment_reason`, else CORRECTED.
 - A refund while a payout is PENDING opens a debt although the money has not left Agora. That is wanted: one definition everywhere. The approval is then refused as short, the list shows `open_payouts`, and a rejection closes the debt.
 - A held sale closes a debt, and its return opens a new row.
 - A cash debt of M7 is no entry and opens none.
 
-**Released order.** `ReleaseOrder` writes ORDER_RELEASED when it inserted the row and the SELLER entries of the order sum above 0. When the credit comes after the release, the transaction of the credit writes it. Both use the event id of the order, so there is one. An order with nothing for the seller is silent.
+**Released order.** `ReleaseOrder` writes ORDER_RELEASED when it inserted the row and the SELLER entries of the order that the seller of the release owns sum above 0. When the credit comes after the release, `AfterEntries` writes it, only when this transaction wrote the batch `sale:<order>` for the seller of the release. An undo, a compensation or a correction of a released order writes none. Both use the event id of the order, so there is one. An order with nothing for the seller is silent.
 
 ## The statement of an order
 
-For the seller of the order, and for staff with `payment.view`. Everybody else, the buyer included, gets the same NOT_FOUND as for an order that `payment` has nothing about. The seller is the one in `ledger_batches`, `cod_sales`, `payment_undos` or `released_orders`; `order` is not asked.
+For a seller of the order, and for staff with `payment.view`. Everybody else, the buyer included, gets the same NOT_FOUND as for an order that `payment` has nothing about. `order` is not asked.
 
-- The entries are the lines of the wallet for the batches of the order, built by the same table (`walletLines`), so the statement and the wallet cannot differ.
+- **An order can have batches of more than one seller**: a sale that was booked for the wrong one and its two corrections. A statement is always of one seller, and two are never added up.
+- A seller reads the order when a row in `ledger_batches`, `cod_sales`, `released_orders` or `payment_undos` names him. Entries, totals, net, commission, xu and cash are built from his rows only.
+- Staff read the seller of the cash sale, else of the release, else of the first batch, else of the first undo. `other_seller_ids` names the rest; their lines stand in their wallets.
+- `released_at` is a fact of the order and the same for each of them, as the hold asks only for the order (`P/store/ledger.go:184`).
+- The entries are the lines of the wallet for these batches, built by the same table (`walletLines`), so the statement and the wallet cannot differ.
+- The caller is checked before the lines are built, so a fault in the books tells a stranger nothing.
 - A cash order without xu and voucher has no batch: no entries, and `cash`.
 - An order without entries and without `cash` (an unpaid cancel) answers an empty list.
 
@@ -444,6 +484,8 @@ CREATE TABLE wallet_adjustments (
     CONSTRAINT wallet_adjustments_reference_check CHECK ((reason = 'debt_repaid') = (bank_reference <> '')),
     CONSTRAINT wallet_adjustments_second_person_check CHECK (approved_by <> requested_by)
 );
+CREATE UNIQUE INDEX wallet_adjustments_batch_uidx ON wallet_adjustments (corrects_batch_id) WHERE corrects_batch_id IS NOT NULL;
+CREATE UNIQUE INDEX wallet_adjustments_repaid_uidx ON wallet_adjustments (seller_id, bank_reference) WHERE bank_reference <> '';
 CREATE INDEX wallet_adjustments_created_idx ON wallet_adjustments (created_at DESC, id DESC);
 CREATE INDEX wallet_adjustments_seller_idx ON wallet_adjustments (seller_id, created_at DESC, id DESC);
 
@@ -486,9 +528,9 @@ ALTER TABLE payout_requests
     ADD CONSTRAINT payout_requests_unclaimed_check CHECK (NOT unclaimed OR status IN (4, 20));
 ```
 
-The other changes have no migration. A bank reference is not unique: one bulk transfer may pay several payouts.
+The other changes have no migration. The bank reference of a payout is not unique: one bulk transfer may pay several payouts. That of a repayment is, per seller.
 
-Words in the columns are `enumtext.Of` of the enum. Go passes every code as a parameter (`P/store/sql_words_test.go`). The partial indexes above depend on no code, so a parameter cannot switch them off.
+Words in the columns are `enumtext.Of` of the enum. Go passes every code as a parameter (`P/store/sql_words_test.go`). A query must repeat the condition of a partial index beside its parameters (`bank_reference <> ''`, `unclaimed`, `closed_at IS NULL`). With `bank_reference = $1` alone a generic plan cannot know that `$1` is not empty, and it scans the table.
 
 ## Transactions and locks
 
@@ -496,13 +538,14 @@ Order of locks in `payment`: order, payment row, receipt, transfer, undo rows, *
 
 | Transaction | Steps |
 |---|---|
-| `ResolvePayout` | read the seller without a lock; seller lock; payout `FOR UPDATE`; the table of repeats; guards; way back; `AfterEntries` when a batch was written; UPDATE with version; `TellPayout`; commit |
+| `ResolvePayout` | read the seller without a lock and refuse the caller's own; audit; seller lock; payout `FOR UPDATE`; the table of repeats; guards; way back; `AfterEntries` when the batch has an entry of SELLER, so not for `payout_unclaimed`; UPDATE with version; `TellPayout`; commit |
 | `UserErased` | seller lock; `erased_accounts` ON CONFLICT DO NOTHING; payouts; notes; commit |
-| `CreateAdjustment` | seller lock; stored key; erased; target or open debt; INSERT row; items; batch; `AfterEntries`; commit. Two sellers with one key meet in the UNIQUE constraint: `ADJUSTMENT_KEY_TAKEN` |
+| `CreateAdjustment` | seller lock; stored key; erased; target, or reference, open payouts and `OpenDebtRow`; INSERT row; items; batch; `AfterEntries`; commit. Two sellers with one key meet in the UNIQUE constraint: `ADJUSTMENT_KEY_TAKEN` |
 | credit, undo, cash of an undo (`inUndoTx`) | as today; `Write` notes each new batch with a SELLER entry; at the end, when there is one, `AfterEntries`. The seller lock is held by then |
-| `ReleaseOrder` | seller lock; INSERT; when inserted, the sum of the order; `TellBalance`; commit |
+| `ReleaseOrder` | seller lock; INSERT; when inserted, the sum of this seller's entries of the order; `TellBalance`; commit |
 | `SettleReceipt`, `SaveRefundTry`, `DecideProviderRefund` | as today; `TellUnmatched` in the same transaction |
-| `ChargeFee`, `RequestPayout` | unchanged: neither can open or close a debt |
+| `RequestPayout` | seller lock; stored key; **`AccountErased`: refused**; the rest as today. Otherwise a request that waited for the erasure would store bank details that nobody empties again. It opens and closes no debt |
+| `ChargeFee` | unchanged: it can neither open nor close a debt |
 
 `TestEveryWriterOfASellerEntryLooksAtTheDebt` (change 3) lists the callers of `books.Write` with the reason of each that does not call `AfterEntries`.
 
@@ -513,9 +556,10 @@ Order of locks in `payment`: order, payment row, receipt, transfer, undo rows, *
 | Read | Index |
 |---|---|
 | payouts by status, page | `(status, created_at, id)`, exists |
-| payouts by reference; unclaimed | the two partial indexes |
+| payouts by reference, `bank_reference = $1 AND bank_reference <> ''`; unclaimed, `WHERE unclaimed` | the two partial indexes |
 | open debts by age, with the balance of each seller of the page in one query and the sum of open payouts in another | `seller_debts_age_idx`, `ledger_entries_seller_idx`, `seller_id` index of payouts |
 | corrections, all or of one seller | the two indexes of `wallet_adjustments` |
+| newest batch that took from a seller, only when a debt opens without a cause | `ledger_entries_seller_idx` |
 | statement | `ledger_batches_order_idx`; the primary keys of `cod_sales`, `released_orders`; the order index of `payment_undos` |
 | nightly: payouts changed in the period | `payout_requests_updated_idx` instead of two times |
 
@@ -532,26 +576,66 @@ func CorrectionBatch(kind Kind, id, sellerID, orderID string, amount int64) Batc
 
 // P/store/seller_money.go
 type SellerMoneyRows struct {
-	Payout    func(PayoutRequest, bool) (outbox.Row, error) // actor is the seller
+	Payout    func(PayoutRequest) (outbox.Row, error)
 	Balance   func(BalanceChange) (outbox.Row, error)
 	Unmatched func(UnmatchedChange) (outbox.Row, error)
 }
+type BalanceChange struct {
+	ID, SellerID string // ID: the order, the debt or the adjustment
+	Change       paymentv1.SellerBalanceChange
+	Amount       int64
+	OrderID      string
+	DebtCause    paymentv1.SellerDebtCause
+	Reason       paymentv1.AdjustmentReason
+	At           time.Time
+}
+type UnmatchedChange struct {
+	ID, BuyerID, OrderID string
+	Amount               int64
+	Reason               UnmatchedReason
+	State                paymentv1.UndoTransferState
+	Method               PaymentMethod
+	Version              int32
+	At                   time.Time
+}
 func NewSellerMoney(ob *outbox.Store, rows SellerMoneyRows) *SellerMoney
-func (m *SellerMoney) TellPayout(ctx context.Context, tx pgx.Tx, p PayoutRequest, actorIsSeller bool) error
+func (m *SellerMoney) TellPayout(ctx context.Context, tx pgx.Tx, p PayoutRequest) error
 func (m *SellerMoney) TellBalance(ctx context.Context, tx pgx.Tx, c BalanceChange) error
 func (m *SellerMoney) TellUnmatched(ctx context.Context, tx pgx.Tx, c UnmatchedChange) error
 func AccountErased(ctx context.Context, q DBTX, userID string) (bool, error)
 
 // P/store/seller_debt.go
+type SellerDebt struct {
+	ID, SellerID string
+	Cause        paymentv1.SellerDebtCause
+	CauseBatchID string
+	OrderID      string
+	PeakAmount   int64
+	OpenedAt     time.Time
+	ClosedAt     *time.Time
+}
 type Entered struct {
 	SellerID string
 	Batches  []books.Batch              // written by this transaction, in their order
 	Reason   paymentv1.AdjustmentReason // set by a correction
 }
-func NextDebt(open *SellerDebt, balance int64, e Entered, now time.Time) (*SellerDebt, *BalanceChange)
+func NextDebt(open *SellerDebt, balance int64, e Entered, cause books.Batch, now time.Time) (*SellerDebt, *BalanceChange)
 func (m *SellerMoney) AfterEntries(ctx context.Context, tx pgx.Tx, e Entered) error // debt, and the release before a late credit
+func (m *SellerMoney) OpenDebtRow(ctx context.Context, tx pgx.Tx, sellerID string) (*SellerDebt, int64, error) // the open row and the balance; stores a missing row, tells nothing
+
+// P/store/fake/seller_money.go, guarded by the mutex of InMemoryLedgerRepository
+type memoryMoney struct // debts, erased accounts and the three lists of changes
+func (m *memoryMoney) save() (restore func())
+func (m *memoryMoney) afterEntries(e store.Entered) error
+func (m *memoryMoney) openDebtRow(sellerID string) (*store.SellerDebt, int64)
+
+// P/store/fake/books.go
+type release struct { SellerID string; At time.Time } // in place of the boolean; the first release wins
 ```
 
+- `cause` of `NextDebt` is read only to open a row. `AfterEntries` picks it: the last batch of `Entered` with a SELLER entry below 0, else the newest stored one. CORRECTED takes the id of the adjustment from the reference of its batch and the amount from its SELLER entry.
+- The twin of `AfterEntries` uses the same `NextDebt`. Change 1 builds and tests `save`; change 3 calls it in the in-memory `inUndoTx`, which today restores only the maps that it lists, so a failed run leaves no debt and no event.
+- The in-memory release keeps seller and time, and a second release changes neither. Change 3 keeps both when it adds the event.
 - The three `Tell` functions write nothing for a reader in `erased_accounts`. So no event carries the id of an erased person, however old the erasure is, and no event needs a flag. `notification` still asks its own list for the minutes before `payment` has read `UserErased`.
 - Outbox rows have the aggregate type `SellerMoney` or `UnmatchedMoney`, so a parked row never holds back an `UndoMoneyChanged`.
 - `NewPostgresWalletRepository(pool, money)`, `NewPgAttemptStore(pool, ob, answer, money)` and `NewPostgresSettlementLedger(pool, ob, answer, money)`. The in-memory stores keep a list of the changes and have `erase(userID)`.
@@ -574,34 +658,43 @@ Status of both lines of a payout: PENDING and PROCESSING read PENDING, COMPLETED
 | Reason | Code | When | Row and sender | Text in the admin app |
 |---|---|---|---|---|
 | `PAYOUT_STATE_CHANGED` | FAILED_PRECONDITION | table of repeats; replaces `PAYOUT_NOT_PENDING` | 2 | Yêu cầu này đã đổi trạng thái. Danh sách đã được tải lại. |
-| `PAYOUT_REFERENCE_DIFFERS` | FAILED_PRECONDITION | COMPLETED again with another reference | 2 | Yêu cầu này đã được ghi nhận với mã giao dịch khác. Hãy kiểm tra xem tiền có bị chuyển hai lần không. |
+| `PAYOUT_REFERENCE_DIFFERS` | FAILED_PRECONDITION | COMPLETED again with another reference, also after the bank returned it | 2 | Yêu cầu này đã được ghi nhận với mã giao dịch khác. Hãy kiểm tra xem tiền có bị chuyển hai lần không. |
+| `PAYOUT_MONEY_IS_BACK` | FAILED_PRECONDITION | COMPLETED for a payout that failed before or during its transfer | 2 | Khoản này đã được ghi là không thành công và tiền đã trở lại ví người bán. Nếu bạn đã chuyển tiền, hãy giữ mã giao dịch và điều chỉnh ví để trừ lại số tiền này. |
 | `PAYOUT_ACCOUNT_ERASED` | FAILED_PRECONDITION | APPROVED for an erased account | 2 | Tài khoản nhận tiền đã bị xóa, chỉ có thể từ chối. |
 | `SELLER_BALANCE_SHORT`, `SELLER_BANNED`, `PAYOUT_NOT_BOOKED` | as today | at APPROVED; the last at each way back | 2 | as today |
 | `ADJUSTMENT_KEY_TAKEN` | ALREADY_EXISTS | the key with other content | 3 | Lần gửi này trùng với một điều chỉnh khác. Hãy mở lại biểu mẫu. |
-| `ADJUSTMENT_TARGET_UNKNOWN` | FAILED_PRECONDITION | no such batch or open item, or of another seller | 3 | Không tìm thấy bút toán hoặc sai lệch này của người bán. |
+| `ADJUSTMENT_TARGET_UNKNOWN` | FAILED_PRECONDITION | no such batch, no such open item, one that only one run has seen, or of another seller | 3 | Không tìm thấy bút toán này của người bán, hoặc sai lệch chưa được hai lần đối soát xác nhận. |
+| `ADJUSTMENT_ALREADY_MADE` | FAILED_PRECONDITION | the batch or the item was corrected before | 3 | Bút toán hoặc sai lệch này đã được điều chỉnh. Hãy xem Điều chỉnh ví của người bán này. |
+| `ADJUSTMENT_BOOKING_MISSING` | FAILED_PRECONDITION | the event of the booking has not been processed | 3 | Khoản này chưa được ghi vào ví. Hãy gửi lại sự kiện, không điều chỉnh ví. |
+| `ADJUSTMENT_PAYOUT_OPEN` | FAILED_PRECONDITION | a write-off while a payout is PENDING or PROCESSING | 3 | Người bán còn yêu cầu rút tiền chưa xong. Hãy xử lý yêu cầu đó trước khi xóa nợ. |
+| `ADJUSTMENT_REFERENCE_TAKEN` | FAILED_PRECONDITION | a repayment with a bank reference that this seller has already | 3 | Mã giao dịch này đã được ghi nhận trả nợ cho người bán này. Hãy xem Điều chỉnh ví. |
 | `ADJUSTMENT_ABOVE_DEBT` | FAILED_PRECONDITION | repayment or write-off above the debt, or without one | 3 | Số tiền lớn hơn khoản nợ hiện tại. |
 | `ADJUSTMENT_SELLER_ERASED` | FAILED_PRECONDITION | WRONG_BOOKING above 0 for an erased seller | 3 | Người bán đã xóa tài khoản, không thể cộng tiền. |
 
-All are for the audience `admin`. A missing or unfitting field (reference, code, note, key, target, a `release_banned` without APPROVED) is `INVALID_ARGUMENT` before the audit. An unknown payout is NOT_FOUND. The admin app keeps the text of `PAYOUT_NOT_PENDING` until change 9, so its own branch stays green; change 2 replaces the row.
+All are for the audience `admin`. A missing or unfitting field (reference, code, note, key, target, a `release_banned` without APPROVED) is `INVALID_ARGUMENT` before the audit. An unknown payout is NOT_FOUND, before the audit.
+
+No error text of these calls, INTERNAL included, repeats a value of the request or of a row: no id, amount, note or reference. The edge logs the text of `payment`, and the id of a batch holds the id of an order. What is needed to find a fault goes to the log of `payment`.
+
+The admin app keeps the text of `PAYOUT_NOT_PENDING` until change 9, so its own branch stays green; change 2 replaces the row.
 
 ## Rights and audit
 
 | Call | Who |
 |---|---|
-| `ResolvePayout` | staff with `payout.decide` |
+| `ResolvePayout` | staff with `payout.decide`, never for the own payout |
 | `ListPayouts`, `ListPayoutHistory` of any seller | `payout.view` |
-| `CreateAdjustment`, `ListAdjustments` | `wallet.adjust` |
+| `CreateAdjustment`, `ListAdjustments` | `wallet.adjust`, never for the own wallet |
 | `ListSellerDebts`, and the debt in `GetWalletBalance` of any seller | `wallet.view` |
-| `GetOrderStatement` | the seller of the order, `payment.view` |
+| `GetOrderStatement` | a seller who has something of the order in the books, `payment.view` |
 
-`wallet.adjust`: area `finance`, sensitive, not owner only, view `wallet.view`; label "Điều chỉnh ví người bán". The owner has it through the catalogue, a group gets it by hand, and no migration of `identity` is needed. The edge maps the three staff calls to their permission; `GetOrderStatement` is shared and has no gate there. `CreateAdjustment` and `ResolvePayout` are forwarded once and never repeated.
+`wallet.adjust`: area `finance`, sensitive, not owner only, view `wallet.view`; label "Điều chỉnh ví người bán". The owner has it through the catalogue, a group gets it by hand, and no migration of `identity` is needed. Change 1 lists the four RPCs in `internalRPCs` of the edge, change 5 takes them out. The edge maps the three staff calls to their permission; `GetOrderStatement` is shared and has no gate there. `CreateAdjustment` and `ResolvePayout` are forwarded once and never repeated.
 
 Audit, before the change and fail-closed as today:
 
 | Action | Target | Metadata |
 |---|---|---|
 | `payment.resolve_payout` | `payout`, its id | `outcome`, `release_banned` (only with APPROVED), `failure` or `reject_reason`, `has_bank_reference` |
-| `payment.wallet_adjust` (new) | `user`, the seller | `reason`, `amount`, `key`, `batch` or `rule` and `subject`, `has_bank_reference` |
+| `payment.wallet_adjust` (new) | `user`, the seller | `reason`, `amount`, `key`, `batch` or `rule` and `subject`, `also_settles` (their number), `has_bank_reference` |
 
 One payout has up to three audit entries: approved, paid, returned.
 
@@ -611,8 +704,8 @@ Owned by change 3, except the query behind `payout_entry` (change 2). Each rule 
 
 | Rule | Subject | Holds when |
 |---|---|---|
-| `payout_entry` (changed) | payout | it has its batch; COMPLETED has a bank reference; REJECTED and FAILED have exactly one way back, of the kind that `unclaimed` says; the others have none. Read by `updated_at` |
-| `order_zero` (changed) | order | as today; when the order has an `adjustment`, only the wallet is compared: the SELLER entries with the correction equal what Agora compensated |
+| `payout_entry` (changed) | payout | it has its batch; COMPLETED has a bank reference; REJECTED and FAILED have exactly one way back, of the kind that `unclaimed` says; the others have none. Read by `updated_at`. One text for each part that is wrong, without the status |
+| `order_zero` (changed) | order | as today; when the order has an `adjustment`, only the wallet is compared: the SELLER entries with the correction equal what the booked undos say that Agora compensates, computed from the undos and not from the stored COMPENSATION. Read too: the orders of the corrections of the period |
 | `adjustment_entry` | adjustment | the row has its batch with the same seller, order, kind and amount, and each batch of these three kinds has its row |
 | `seller_debt` | debt, or the last batch of the seller when there is no row | a seller whose entries sum below 0 has one open row whose peak is at least the debt, and no other seller has one. Read: sellers with a batch in the period, all open rows |
 | `erased_wallet` | the last batch of the seller | an erased account has no balance above 0 |
@@ -621,7 +714,7 @@ Owned by change 3, except the query behind `payout_entry` (change 2). Each rule 
 
 ## Notices
 
-Consumer and group `notification.payment`, topic `payment.events`, dead letters `payment.events.notification.dlq`; names by code default (`PAYMENT_EVENTS_TOPIC`, `PAYMENT_EVENTS_DLQ_TOPIC`, `NOTIFICATION_PAYMENT_CONSUMER_GROUP`). It reads the topic from its start and acknowledges every type, state and reader that the table does not name.
+Consumer and group `notification.payment`, topic `payment.events`, dead letters `payment.events.notification.dlq`; names by code default (`PAYMENT_EVENTS_TOPIC`, `PAYMENT_EVENTS_DLQ_TOPIC`, `NOTIFICATION_PAYMENT_CONSUMER_GROUP`). The ten golden files of change 1 are a payout approved, paid, failed and rejected, an order released, a debt opened and closed, a correction, and loose money on its way and arrived. It reads the topic from its start and acknowledges every type, state and reader that the table does not name.
 
 | Event | State | Reader | Code | Parameters | Link |
 |---|---|---|---|---|---|
@@ -639,7 +732,7 @@ Consumer and group `notification.payment`, topic `payment.events`, dead letters 
 | | PAID_BY_HAND | buyer | 162 UNMATCHED_MONEY_BY_HAND_BUYER | amount, order_id? | same |
 | | STUCK, version 2 | buyer | 163 UNMATCHED_MONEY_DELAYED_BUYER | amount, order_id? | same |
 
-- Type MONEY, which cannot be switched off. Nobody is told when `actor_is_seller` is set. Staff get no notice.
+- Type MONEY, which cannot be switched off. Staff get no notice.
 - Version 1 and version 2 are the first time of each, so a retry by staff tells nothing twice and no extra mark is needed.
 - 159 and 164 to 179 stay free.
 
@@ -697,8 +790,8 @@ Phrases: `OF_ORDER` " của đơn {orderId}" / " of order {orderId}"; `CORRECTIO
 | `payoutFailure` | ACCOUNT_NOT_FOUND ngân hàng không tìm thấy số tài khoản / the bank did not find the account; ACCOUNT_CLOSED tài khoản nhận tiền đã đóng / the account is closed; NAME_MISMATCH tên chủ tài khoản không khớp / the name of the account does not match; BANK_REFUSED ngân hàng từ chối giao dịch / the bank refused the transfer; NOT_SENT Agora đã dừng lệnh trước khi chuyển / Agora stopped it before the transfer; RETURNED_BY_BANK ngân hàng trả lại tiền sau khi chuyển / the bank returned the money after the transfer; UNSPECIFIED chưa rõ lý do / reason unknown |
 | `payoutRejectReason` | WRONG_ACCOUNT thông tin tài khoản nhận tiền chưa đúng / the bank details are not right; NOT_COVERED số dư trong ví không còn đủ / the wallet no longer covers it; UNDER_REVIEW Agora đang kiểm tra gian hàng của bạn / Agora is reviewing your shop; ON_REQUEST bạn đã đề nghị hủy / you asked to cancel it; OTHER lý do khác, hãy liên hệ Agora / another reason, please contact Agora; UNSPECIFIED không nêu lý do / no reason given |
 | `sellerDebtCause` | REFUND khoản hoàn cho người mua / a refund to the buyer; CORRECTION Agora sửa một bút toán sai / Agora corrected a wrong booking; UNSPECIFIED chưa rõ lý do / reason unknown |
-| `adjustmentReason` | WRONG_BOOKING Agora sửa một bút toán sai / Agora corrected a wrong booking; DEBT_REPAID Agora đã nhận khoản trả nợ / Agora received the repayment; DEBT_WRITTEN_OFF Agora đã xóa khoản nợ / Agora wrote the debt off; UNSPECIFIED không nêu lý do / no reason given |
-| `unmatchedMoneyReasonBuyer` | ORDER_CANCELLED đơn đã hủy trước khi tiền đến / the order was cancelled before the money came; ORDER_NOT_PENDING đơn không còn chờ thanh toán / the order no longer waits for a payment; ALREADY_PAID đơn đã được thanh toán trước đó / the order was paid before; WRONG_AMOUNT số tiền khác với số cần trả, đơn vẫn chưa được thanh toán / the amount is not the one to pay, and the order is still unpaid; DUPLICATE_PAYMENT bạn đã trả hai lần / you paid twice; UNKNOWN_ATTEMPT không tìm thấy lần thanh toán này / the payment was not found; UNSPECIFIED chưa rõ lý do / reason unknown |
+| `adjustmentReason` | WRONG_BOOKING Agora sửa một bút toán sai / Agora corrected a wrong booking; DEBT_REPAID Agora đã nhận khoản trả nợ / Agora received the repayment; DEBT_WRITTEN_OFF Agora xóa nợ / a write-off by Agora; UNSPECIFIED không nêu lý do / no reason given |
+| `unmatchedMoneyReasonBuyer` | ORDER_CANCELLED đơn đã hủy trước khi tiền đến / the order was cancelled before the money came; ORDER_NOT_PENDING đơn không còn chờ thanh toán / the order no longer waits for a payment; ALREADY_PAID đơn đã được thanh toán trước đó / the order was paid before; WRONG_AMOUNT số tiền khác với số cần trả / the amount is not the one to pay; DUPLICATE_PAYMENT bạn đã trả hai lần / you paid twice; UNKNOWN_ATTEMPT không tìm thấy lần thanh toán này / the payment was not found; UNSPECIFIED chưa rõ lý do / reason unknown |
 | `reconciliationRule` | SETTLEMENT_ENTRY Ghi có của đơn / Credit of the order; COD_SHARE Phần Agora trả của đơn COD / Agora's part of a cash order; UNDO_BATCH Bút toán của khoản hoàn / Booking of a refund; ORDER_ZERO Đơn đã hoàn toàn bộ / Order undone as a whole; PAYOUT_ENTRY Bút toán rút tiền / Booking of a payout; UNSPECIFIED Không xác định / Unknown |
 | `payoutStatus` | + FAILED Không thành công / Failed |
 | `payoutStatusStaff` | PENDING Chờ duyệt / To approve; PROCESSING Cần chuyển tiền / To transfer; COMPLETED Đã chuyển tiền / Transferred; FAILED Không thành công / Failed; REJECTED Đã từ chối / Rejected; UNSPECIFIED Không xác định / Unknown |
@@ -708,6 +801,8 @@ Phrases: `OF_ORDER` " của đơn {orderId}" / " of order {orderId}"; `CORRECTIO
 
 Each of the new sets is a `Record` over the keys of its enum.
 
+WRONG_AMOUNT says nothing about the order: `PlanReceipt` compares the amount first, so the order may be paid or cancelled. A write-off may cover a part of the debt, so its text never says that the debt is gone.
+
 ## Pages
 
 The designs of the two app changes fix the rest; these points are shared.
@@ -716,20 +811,20 @@ The designs of the two app changes fix the rest; these points are shared.
 |---|---|
 | `/seller/wallet` | below the amounts a card only while the balance is below 0: "Đang nợ {amount} từ {ngày}", the cause with a link to the order, "Tiền bán hàng tiếp theo sẽ bù vào khoản này. Nếu muốn trả ngay, hãy liên hệ Agora." When only the cause is missing: "Chưa tải được lý do." Payout history: status, reason, day of the transfer, bank reference. Ledger with a cursor ("Trang sau") and not cut at 30 lines |
 | `/seller/orders/[id]` | the card "Đối soát thanh toán": totals, net, whether the order is still held, then the entries. Cash order: "Bạn đã nhận {received} tiền mặt của đơn này. Khoản này không đi qua ví." NOT_FOUND: "Đơn chưa được đối soát vào ví" |
-| `/admin/payouts` | tabs by `payoutStatusStaff` and "Tiền trả về không có chủ" (`unclaimed`); search by bank reference through a form that posts, never in the address. PENDING: "Duyệt", "Từ chối". PROCESSING: "Đã chuyển tiền" (full account, required reference), "Chuyển không thành công". COMPLETED: "Ngân hàng trả lại tiền" |
-| `/admin/debts` "Nợ của người bán" | `wallet.view`; oldest first; amount, peak, cause, order, age, "Có yêu cầu rút tiền đang chờ"; with `wallet.adjust` "Ghi nhận trả nợ" and "Xóa nợ" |
-| `/admin/adjustments` "Điều chỉnh ví" | `wallet.adjust`; the list, newest first. The form opens from a wallet or a line of it, with the seller and the batch filled in; direction "Cộng vào ví" or "Trừ khỏi ví" and a whole amount above 0; the key is made when the form opens and kept until success |
-| `/admin/payments` | the statement by order id, also when no payment is found |
+| `/admin/payouts` | tabs by `payoutStatusStaff` and "Tiền trả về không có chủ" (`unclaimed`); search by bank reference through a form that posts, never in the address. PENDING: "Duyệt", "Từ chối". PROCESSING: the balance of the seller, with the badge "Ví đang âm" below 0; "Đã chuyển tiền" (full account, required reference; below 0 the warning "Ví của người bán đang âm {số}. Nếu chưa chuyển tiền, hãy chọn Chuyển không thành công với lý do Agora đã dừng lệnh trước khi chuyển."), "Chuyển không thành công". COMPLETED: "Ngân hàng trả lại tiền" |
+| `/admin/debts` "Nợ của người bán" | `wallet.view`; oldest first; amount, peak, cause, order, age, "Có yêu cầu rút tiền chưa xong ({số})" with the links "Chờ duyệt" and "Cần chuyển tiền", because the amount counts both; with `wallet.adjust` "Ghi nhận trả nợ" and "Xóa nợ" |
+| `/admin/adjustments` "Điều chỉnh ví" | `wallet.adjust`; the list, newest first. The form opens from a wallet or a line of it, with the seller and the batch filled in; direction "Cộng vào ví" or "Trừ khỏi ví" and a whole amount above 0; the key is made when the form opens and kept until success. Further items of the order are added by rule and id, and the confirmation names them; after the booking the page lists rule and subject of each settled item and not their number |
+| `/admin/payments` | the statement by order id, also when no payment is found; "Đơn này còn có bút toán của người bán khác" with links to their wallets |
 
 A read that fails says "Chưa tải được", never "no debt" or "no entries". No page adds up amounts.
 
 ## Release
 
-1. One release. `payment` runs `0012` and `0013` at its start.
-2. `notification` starts before `payment`: a type that it does not know is acknowledged and lost.
+1. Changes 1 to 8 and section 2 (e2e) of change 9 reach `main` in one PR. A merge releases to `dev` by itself and then runs the scenarios of the released services; the older ones press buttons that are gone.
+2. `payment` runs `0012` and `0013` at its start. The order of `payment` and `notification` does not matter: the group `notification.payment` is new and starts at the beginning of the topic.
 3. `payment`, `gateway` and the two apps together: the older admin page cannot complete a payout, and the newer one needs the approval.
 4. The topic `payment.events.notification.dlq` stands in the local list and in the job of the cluster before the consumer starts.
-5. The removals of change 9 are the last PR: `GetOrderSettlement` with its messages, `can_complete`, `ResolvePayoutRequest.reason`, `PayoutRequest.resolution_reason`, with reserved numbers and names.
+5. The removals of change 9 (its section 3) are the last PR: `GetOrderSettlement` with its messages, `can_complete`, `ResolvePayoutRequest.reason`, `PayoutRequest.resolution_reason`, with reserved numbers and names.
 
 ## Decisions
 
@@ -738,6 +833,8 @@ A read that fails says "Chưa tải được", never "no debt" or "no entries". 
 - **The seller reads the bank reference in his payout history.** He needs it to ask his bank. It is in no notice and no event.
 - **A table of erased accounts and not a column on payouts.** An erased seller without a payout and an erased buyer must be known too. The ledger keeps the same ids for the books.
 - **Three reasons for a correction.** The reason decides the account; staff never pick one. A wrong commission stays wrong in COMMISSION, and its counter value stands in ADJUSTMENT.
+- **A correction settles what staff name.** Settling all items of the order would also silence a fault that nobody has repaired. The cost is a second field for the rare fault that shows under two rules.
+- **Uniqueness by bank reference for a repayment and not for a payout.** A seller sends one transfer for his debt; staff may pay several payouts with one.
 - **No state on a correction and no approval RPC.** D6 adds them when a second person works on money. It also needs `LOG_KEY_FP_SECRET` in every environment, because the fingerprints are then compared.
 - **`ListSellerDebts` is new to the plan.** Section 9 wants a list by age; the plan named no read for it. `wallet.view` opens it, because it shows what the wallet shows.
 - **No `held` in the statement.** `queryFunds` stays the only calculation of held money; the statement says whether the order is released.
@@ -752,3 +849,4 @@ A read that fails says "Chưa tải được", never "no debt" or "no entries". 
 | Q2 | A bank returns money of a person whose account was deleted. What happens to it? | It stays with Agora in a list of its own. It cannot be paid out or booked as income until the owner says how long Agora keeps it |
 | Q3 | Is the seller told of each order whose money is no longer held, or once a day? | Of each order. A shop with many orders gets as many notices as sales |
 | Q4 | May the buyer read the statement of his order? The plan says "parties" | No. It shows commission and what the seller earns; the buyer has his payment and his refunds |
+| Q5 | May a member of staff who also sells approve and pay his own payout? | No, another member does it. A marketplace with one member who also sells needs a second one |

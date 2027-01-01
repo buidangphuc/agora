@@ -13,12 +13,12 @@
 #### Scenario: Seller money contract: The rules of a decision are documented
 
 - **WHEN** the comments of `ResolvePayout` and `ListPayouts` are read
-- **THEN** they name `payout.decide` and no service scope, the outcome that each status allows, the facts that each outcome needs, the refusals `PAYOUT_STATE_CHANGED` and `PAYOUT_REFERENCE_DIFFERS`, and that the full account number is given for PENDING and PROCESSING only
+- **THEN** they name `payout.decide` and no service scope, the outcome that each status allows, the facts that each outcome needs, the refusals `PAYOUT_STATE_CHANGED`, `PAYOUT_REFERENCE_DIFFERS` and `PAYOUT_MONEY_IS_BACK`, `PERMISSION_DENIED` for the payout of the caller, and that the full account number is given for PENDING and PROCESSING only
 - **VERIFIED BY**: `contracts/platform/payment/v1/payout_queue_contract_test.go` `TestPayoutQueueRulesAreDocumented`
 
 ### Requirement: Corrections, debts and the statement have their own calls
 
-`PaymentService` SHALL have `CreateAdjustment`, `ListAdjustments`, `ListSellerDebts` and `GetOrderStatement` with the messages of the design. The comment of each SHALL name who may call it: `wallet.adjust` for the first two, `wallet.view` for the third, and the seller of the order or `payment.view` for the fourth, which answers NOT_FOUND to everybody else. Every amount SHALL be an int64 of whole dong. A call that no change has built yet SHALL answer `UNIMPLEMENTED` and SHALL NOT be routed by `gateway`.
+`PaymentService` SHALL have `CreateAdjustment`, `ListAdjustments`, `ListSellerDebts` and `GetOrderStatement` with the messages of the design. The comment of each SHALL name who may call it: `wallet.adjust` for the first two, `wallet.view` for the third, and a seller who has something of the order in the books or `payment.view` for the fourth, which is always the statement of one seller and answers NOT_FOUND to everybody else. Every amount SHALL be an int64 of whole dong. The answer of a correction SHALL name the items that it settled, and `ORDER_ZERO` SHALL never be one of them. A call that no change has built yet SHALL answer `UNIMPLEMENTED` and SHALL NOT be routed by `gateway`.
 
 #### Scenario: Seller money contract: The four calls have fixed shapes
 
@@ -29,7 +29,7 @@
 #### Scenario: Seller money contract: Who may call is documented
 
 - **WHEN** the comments of the four calls are read
-- **THEN** they name the permissions above, `PERMISSION_DENIED` for the wallet of the caller in `CreateAdjustment`, and NOT_FOUND for a stranger and for the buyer in `GetOrderStatement`
+- **THEN** they name the permissions above, that only named items are settled and never `ORDER_ZERO`, that the other sellers of an order are named to staff only, `PERMISSION_DENIED` for the wallet of the caller in `CreateAdjustment`, and NOT_FOUND for a stranger and for the buyer in `GetOrderStatement`
 - **VERIFIED BY**: `contracts/platform/payment/v1/seller_money_contract_test.go` `TestWhoMayCallIsDocumented`
 
 #### Scenario: Seller money contract: A rule that staff name is one that the night compares
@@ -94,7 +94,7 @@ The catalogue of staff permissions SHALL hold `wallet.adjust` in the area `finan
 
 ### Requirement: The words of the seller's money are one table
 
-`packages/web/contract` SHALL hold the words of the design, in Vietnamese and English, for every value of `PayoutStatus`, `PayoutFailure`, `PayoutRejectReason`, `SellerDebtCause`, `AdjustmentReason`, `ReconciliationRule` and for the reasons of loose money as the buyer reads them. A value without a text SHALL NOT compile. A payout that is approved SHALL read as a transfer to come, and only one with a bank reference as transferred. No text SHALL say that released money can be withdrawn.
+`packages/web/contract` SHALL hold the words of the design, in Vietnamese and English, for every value of `PayoutStatus`, `PayoutFailure`, `PayoutRejectReason`, `SellerDebtCause`, `AdjustmentReason`, `ReconciliationRule` and for the reasons of loose money as the buyer reads them. A value without a text SHALL NOT compile. A payout that is approved SHALL read as a transfer to come, and only one with a bank reference as transferred. No text SHALL say that released money can be withdrawn, that an order is unpaid because a payment had a wrong amount, or that a debt is gone because a part of it was written off.
 
 #### Scenario: Seller money contract: Every value and every notice has a text
 
@@ -108,21 +108,51 @@ The catalogue of staff permissions SHALL hold `wallet.adjust` in the area `finan
 - **THEN** only COMPLETED and code 151 have them, 150 says that Agora will transfer, and 154 does not say that the money can be withdrawn
 - **VERIFIED BY**: `packages/web/contract/src/views/seller-money.test.ts` `says that a payout was transferred only when it was`
 
-#### Scenario: Seller money contract: A payment with a wrong amount leaves the order unpaid
+#### Scenario: Seller money contract: A wrong amount says nothing about the order
 
 - **WHEN** notice 160 is written for the reason WRONG_AMOUNT, with and without an order
-- **THEN** both say that the order is still unpaid, and the one without an order is a whole sentence
-- **VERIFIED BY**: `packages/web/contract/src/views/seller-money.test.ts` `says that the order is still unpaid after a wrong amount`
+- **THEN** both say that the amount is not the one to pay, neither says whether the order is paid, and the one without an order is a whole sentence
+- **VERIFIED BY**: `packages/web/contract/src/views/seller-money.test.ts` `says nothing about the order after a wrong amount`
+
+#### Scenario: Seller money contract: A part of a debt that is written off does not end it
+
+- **WHEN** notice 157 is written for a write-off of 5000 while 15000 are still owed, and notice 156 for one that closed the debt
+- **THEN** the first names 5000 and a write-off and does not say that the debt is gone, and only the second says that the wallet is no longer below zero
+- **VERIFIED BY**: `packages/web/contract/src/views/seller-money.test.ts` `does not say that a debt is gone after a partial write-off`
 
 ### Requirement: A debt opens and closes once for a whole transaction
 
-`payment` SHALL compare the sum of the SELLER entries of a seller with his open row in `seller_debts` once, at the end of a transaction that wrote an entry of him and under his lock. A sum below 0 without a row SHALL open one, with the last batch of the transaction that took money from him as its cause; a sum below 0 with a row SHALL raise the peak when the debt is larger; a sum of 0 or more SHALL close the row. A seller SHALL have at most one open row. The amount of a debt SHALL always be read from the ledger. A correction SHALL write exactly one event, the one about the debt when it opened or closed one.
+`payment` SHALL compare the sum of the SELLER entries of a seller with his open row in `seller_debts` once, at the end of a transaction that wrote an entry of him and under his lock. A sum below 0 without a row SHALL open one, with the last batch of the transaction that took money from him as its cause, or, when none took, the newest stored batch that did; a sum below 0 with a row SHALL raise the peak when the debt is larger; a sum of 0 or more SHALL close the row. A seller SHALL have at most one open row. The amount of a debt SHALL always be read from the ledger, and the times of a debt from the clock of the database after the lock. The late credit of a released order SHALL tell its release in the same place, and no other batch SHALL. A correction SHALL write exactly one event, the one about the debt when it opened or closed one.
 
 #### Scenario: Seller money contract: The table of a debt
 
 - **WHEN** the rule runs for a balance of 100, 0, -100 and -250, each with no open row and with one whose peak is 200, for an undo and for a correction
 - **THEN** rows and events are those of the table of the design, and the peak ends at 250 and never falls
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/seller_debt_test.go` `TestTheTableOfADebt`
+
+#### Scenario: Seller money contract: A debt that nobody had noted gets its row
+
+- **WHEN** a seller stands at -5000 without an open row, and then a sale of 3000, a payout of 3000 that comes back, or a correction of +3000 is booked, and in another case `OpenDebtRow` runs for a repayment
+- **THEN** each of the first three commits and opens one row with a peak of 2000 and the newest batch that took from him as its cause, with one event, and the last opens a row with a peak of 5000 and no event
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/seller_debt_pg_test.go` `TestADebtThatNobodyNotedGetsItsRow`
+
+#### Scenario: Seller money contract: A writer that waited closes the debt after it was opened
+
+- **WHEN** a credit starts, waits for the seller lock while another transaction opens a debt, and then covers it
+- **THEN** it commits, and the debt closes at a time that is not before its opening
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/seller_debt_pg_test.go` `TestAWriterThatWaitedClosesTheDebtInOrder`
+
+#### Scenario: Seller money contract: Only the late credit tells a release again
+
+- **WHEN** an order is released before its sale is credited, and later a compensation and a correction of +1000 of this order are booked
+- **THEN** the credit writes ORDER_RELEASED once, the correction writes CORRECTED only, and the compensation writes nothing
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/seller_debt_pg_test.go` `TestOnlyTheLateCreditTellsTheRelease`
+
+#### Scenario: Seller money contract: The in-memory books keep what the tables keep
+
+- **WHEN** an order is released twice with two times in memory, and a run that opened a debt and recorded an event is restored
+- **THEN** seller and time are those of the first release, and the debt and the event are gone
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/fake/seller_money_test.go` `TestTheTwinKeepsTheFirstRelease`, `contexts/payment/payment/internal/store/fake/seller_money_test.go` `TestTheTwinForgetsAFailedRun`
 
 #### Scenario: Seller money contract: A minus and a plus in one transaction open nothing
 
@@ -138,7 +168,7 @@ The catalogue of staff permissions SHALL hold `wallet.adjust` in the area `finan
 
 #### Scenario: Seller money contract: Rows that cannot be are refused
 
-- **WHEN** a second open debt of a seller, a correction of 0, one with two targets or none, a repayment without a bank reference, one of -100, and a correction whose two persons are the same are inserted directly
+- **WHEN** a second open debt of a seller, a correction of 0, one with two targets or none, a repayment without a bank reference, one of -100, a second one of the same seller with the same bank reference, a second correction of one batch, and a correction whose two persons are the same are inserted directly
 - **THEN** each insert fails with a violation of its constraint
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/schema_pg_test.go` `TestTheTablesOfTheSellersMoneyRefuseRowsThatCannotBe`
 
