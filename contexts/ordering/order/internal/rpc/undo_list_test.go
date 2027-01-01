@@ -268,3 +268,22 @@ func TestAClaimThatCannotBeCalculatedHidesNothing(t *testing.T) {
 		}
 	}
 }
+
+func TestStaffReadWhyACashClaimWasClosed(t *testing.T) {
+	e := newUndoViewRig(t)
+	o := e.delivered(t, false)
+	e.goodwill(t, o.ID, "g1", 20000)
+	staff := scopedUser("adm-2", staffperm.RefundView)
+	gift := rowsOfKind(e.list(staff, t, o.ID), orderv1.UndoKind_UNDO_KIND_GOODWILL)
+	if len(gift) != 1 {
+		t.Fatalf("goodwill = %v", gift)
+	}
+	if _, err := e.h.CloseCashClaim(scopedUser("ops", staffperm.ReturnDecide),
+		&orderv1.CloseCashClaimRequest{ReturnId: gift[0].GetReturnId(), Note: "the seller left"}); err != nil {
+		t.Fatal(err)
+	}
+	gift = rowsOfKind(e.list(staff, t, o.ID), orderv1.UndoKind_UNDO_KIND_GOODWILL)
+	if len(gift) != 1 || gift[0].GetStaffNote() != "the seller left" {
+		t.Errorf("closed goodwill of staff = %v", gift)
+	}
+}
