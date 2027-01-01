@@ -1176,6 +1176,7 @@ class MarketplaceSeeder:
         self.created_orders: List[Dict[str, Any]] = []
         self.emitted_tracking_events: List[Dict[str, Any]] = []
         self.completed_orders = 0
+        self.refused_checkouts = 0
         self.unpaid_orders = 0
 
     def check_health(self) -> bool:
@@ -1596,7 +1597,7 @@ class MarketplaceSeeder:
                     parcels[i] = result["parcel"]
 
     def _complete_order_for_review(self, buyer_token: str, listing: Dict[str, Any]) -> Optional[str]:
-        """Place a one-item COD order for the buyer; returns its id, or None when it was not placed."""
+        """Place a one-item COD order for the buyer; returns its id, or None when the seller has no token."""
         if not self.seller_tokens.get(listing.get("seller_user")):
             return None
         self.client.post("/platform.order.v1.CartService/ClearCart", {}, token=buyer_token)
@@ -1606,12 +1607,14 @@ class MarketplaceSeeder:
             {"listing_id": listing["id"], "variant_id": variant_id, "quantity": 1},
             token=buyer_token,
         )
-        _, res = self.client.post(
-            "/platform.order.v1.OrderService/CreateOrder", {"payment_method": 1}, token=buyer_token
+        code, res = self.client.post(
+            f"{ORDER_SVC}/CreateOrder", {"payment_method": 1}, token=buyer_token
         )  # 1: COD
-        orders = res.get("orders", []) if isinstance(res, dict) else []
-        if len(orders) != 1 or not orders[0].get("id"):
+        if self.client.dry_run:
             return None
+        orders = res.get("orders", []) if isinstance(res, dict) else []
+        if code != 200 or len(orders) != 1 or not orders[0].get("id"):
+            raise SystemExit(f"listing {listing['id']}: review order not placed: CreateOrder HTTP {code} {res}")
         return orders[0]["id"]
 
     def seed_order_history_and_reviews(self, days: int = 30):
@@ -1648,7 +1651,8 @@ class MarketplaceSeeder:
         # 2. Simulate 30-day realistic order flow
         order_count = 0
         shipments: List[Tuple[str, str, str]] = []
-        unpaid = 0
+        unpaid: Dict[str, str] = {}
+        refused: List[str] = []
         for day_offset in range(days, -1, -1):
             order_date = now - datetime.timedelta(days=day_offset, hours=random.randint(1, 20), minutes=random.randint(0, 50))
             daily_orders = random.randint(2, 6)
@@ -1688,6 +1692,8 @@ class MarketplaceSeeder:
                 # paid here, so it cannot be handed over and stays pending.
                 seller_by_listing = {l["id"]: l.get("seller_user") for l in self.created_listings}
                 placed = res.get("orders", []) if isinstance(res, dict) else []
+                if not self.client.dry_run and (code != 200 or not placed):
+                    refused.append(f"CreateOrder HTTP {code} {res}")
                 status_by_listing = {}
                 order_by_listing = {}
                 for placed_order in placed:
@@ -1699,7 +1705,7 @@ class MarketplaceSeeder:
                         shipments.append((placed_order.get("id"), s_token, b_token))
                         status = ORDER_COMPLETED
                     else:
-                        unpaid += 1
+                        unpaid[placed_order.get("id")] = b_token
                     for item in items:
                         status_by_listing[item.get("listingId")] = status
                         order_by_listing[item.get("listingId")] = placed_order.get("id")
@@ -1721,12 +1727,25 @@ class MarketplaceSeeder:
                         "status": status_by_listing.get(it["id"], ORDER_COMPLETED),
                     })
 
+        if refused and not shipments and not unpaid:
+            raise SystemExit(f"no checkout was placed, {len(refused)} refused: {refused[0]}")
         self.complete_orders(shipments)
+        for order_id, b_token in unpaid.items():
+            status = self._must(f"{ORDER_SVC}/GetOrder", {"id": order_id}, b_token, order_id)["order"]["status"]
+            for row in self.created_orders:
+                if row["order_id"] == order_id:
+                    row["status"] = status
         self.completed_orders = order_count if self.client.dry_run else len(shipments)
-        self.unpaid_orders = unpaid
+        self.unpaid_orders = len(unpaid)
+        self.refused_checkouts = len(refused)
         print(f"✓ Simulated {order_count} checkouts with 30-day realistic time-series demand distribution.")
-        print(f"✓ Completed orders: {self.completed_orders}; unpaid orders: {self.unpaid_orders}.")
-        print(f"✓ Added 15+ verified reviews, ratings, favorites & view engagements.")
+        print(
+            f"✓ Completed orders: {self.completed_orders}; unpaid orders: {self.unpaid_orders}; "
+            f"refused checkouts: {self.refused_checkouts}."
+        )
+        if refused:
+            print(f"⚠️ First refusal: {refused[0]}")
+        print(f"✓ Added {len(reviews)} verified reviews, ratings, favorites & view engagements.")
 
     def export_dataset(self, file_path: str):
         print(f"\n💾 Exporting complete generated marketplace dataset to: {file_path}")
@@ -1805,6 +1824,7 @@ def main():
     print(f"  • Simulated Orders:{len(seeder.created_orders)} 30-day historical order line facts")
     print(f"  • Completed Orders:{seeder.completed_orders}")
     print(f"  • Unpaid Orders:   {seeder.unpaid_orders}")
+    print(f"  • Refused Checkouts:{seeder.refused_checkouts}")
     print("=" * 70)
 
 

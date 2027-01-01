@@ -46,9 +46,8 @@ def ship_if_paid(w: OicWorld, buyer: Actor, order_id: str) -> None:
 
 
 def deliver_if_shipped(w: OicWorld, buyer: Actor, order_id: str) -> None:
-    """A return is asked for after delivery. A caller who cannot read the order changes nothing."""
-    resp = post(w, buyer, ORDER, "GetOrder", {"id": order_id})
-    order = resp.json().get("order", {}) if resp.status_code == 200 else {}
+    """A return is asked for after delivery."""
+    order = o.get_order(w, buyer, order_id)
     if order.get("status") == o.SHIPPED and not order.get("deliveredAt"):
         parcel_support.deliver((order_id, buyer.token))
 
