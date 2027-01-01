@@ -14,10 +14,11 @@ type OrderReservation struct {
 	OrderID     string
 	OrderStatus OrderStatus
 	Quantity    int32
+	Status      ReservationStatus
 	UpdatedAt   time.Time
 }
 
-const selectOrderReservations = `SELECT r.id, o.id, o.status, r.quantity, o.updated_at
+const selectOrderReservations = `SELECT r.id, o.id, o.status, r.quantity, r.status, o.updated_at
 	FROM orders o JOIN order_reservations r ON r.order_id = o.id `
 
 // OrderReservationsUpdated returns the reservations of the orders updated in
@@ -40,6 +41,25 @@ func (r *PostgresSagaRepository) orderReservations(ctx context.Context, sql stri
 	out, err := pgx.CollectRows(rows, pgx.RowToStructByPos[OrderReservation])
 	if err != nil {
 		return nil, fmt.Errorf("read order reservations: %w", err)
+	}
+	return out, nil
+}
+
+type UndeliveredOrder struct {
+	ID        string
+	ShippedAt time.Time
+}
+
+func (r *PostgresSagaRepository) UndeliveredOrders(ctx context.Context) ([]UndeliveredOrder, error) {
+	rows, err := r.pool.Query(ctx, `SELECT id, COALESCE(shipped_at, updated_at) FROM orders
+		WHERE status = 3 AND delivered_at IS NULL AND COALESCE(shipped_at, updated_at) < now() - make_interval(secs => $1::float8)
+		ORDER BY 2, id`, HangsAfter.Seconds())
+	if err != nil {
+		return nil, fmt.Errorf("list undelivered orders: %w", err)
+	}
+	out, err := pgx.CollectRows(rows, pgx.RowToStructByPos[UndeliveredOrder])
+	if err != nil {
+		return nil, fmt.Errorf("read undelivered orders: %w", err)
 	}
 	return out, nil
 }

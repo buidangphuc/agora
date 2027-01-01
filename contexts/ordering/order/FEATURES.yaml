@@ -542,6 +542,279 @@ features:
         - "contexts/ordering/order/internal/reconcile/stock_test.go::TestAnUnreachableListingServiceFailsTheRun"
     notes: "stock-reconciliation (stock-reconciliation): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: order.stock-reconciliation-a-lost-parcel-gives-no-item
+    title: "Stock reconciliation: A lost parcel gives no item"
+    persona: admin
+    priority: P2
+    summary: "Stock reconciliation: A lost parcel gives no item (change order-hears-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the reservation of a cancelled order is written off and committed in `listing`"
+      - "Then nothing is found"
+    tags: [stock-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/reconcile/stock_test.go::TestALostParcelGivesNoItem"
+    notes: "order-hears-parcel (stock-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.stock-reconciliation-stock-of-a-lost-parcel-given-back-is-found
+    title: "Stock reconciliation: Stock of a lost parcel given back is found"
+    persona: admin
+    priority: P2
+    summary: "Stock reconciliation: Stock of a lost parcel given back is found (change order-hears-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a written-off reservation is released or unknown in `listing`"
+      - "Then `live_order_stock` names it"
+    tags: [stock-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/reconcile/stock_test.go::TestStockOfALostParcelGivenBackIsFound"
+    notes: "order-hears-parcel (stock-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.stock-reconciliation-an-order-that-hangs-on-the-road-is-found
+    title: "Stock reconciliation: An order that hangs on the road is found"
+    persona: admin
+    priority: P2
+    summary: "Stock reconciliation: An order that hangs on the road is found (change order-hears-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a SHIPPED order without delivery was handed over 15 days ago and did not change in the period"
+      - "Then `undelivered_order` names it, not one of 13 days, a delivered or a cancelled one, and the item closes after the delivery"
+    tags: [stock-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/reconcile/stock_test.go::TestAnOrderThatHangsOnTheRoadIsFound"
+    notes: "order-hears-parcel (stock-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.parcel-events-a-final-state-moves-the-order-by-the-table
+    title: "Parcel events: a final state moves the order by the table"
+    persona: admin
+    priority: P2
+    summary: "Parcel events: a final state moves the order by the table (change order-hears-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a parcel to the buyer reaches `DELIVERED`, `RETURNED`, `CANCELLED`, `LOST` or `DAMAGED`, and the event arrives twice"
+      - "Then the order moves as the table says once, and a state that does not fit the order is refused"
+    tags: [order-parcel-events]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/parcel_test.go::TestParcelStatesMoveAnOrderByTheTable"
+    notes: "order-hears-parcel (order-parcel-events): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.parcel-events-a-parcel-to-the-shop-changes-nothing
+    title: "Parcel events: a parcel to the shop changes nothing"
+    persona: admin
+    priority: P2
+    summary: "Parcel events: a parcel to the shop changes nothing (change order-hears-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a parcel to the shop reaches a final state"
+      - "Then no order is read or changed"
+    tags: [order-parcel-events]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/parcel_test.go::TestAParcelToTheShopChangesNothing"
+    notes: "order-hears-parcel (order-parcel-events): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.parcel-events-a-state-that-order-does-not-know-is-skipped
+    title: "Parcel events: a state that order does not know is skipped"
+    persona: admin
+    priority: P2
+    summary: "Parcel events: a state that order does not know is skipped (change order-hears-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When an event carries the state 0 or one the enum does not have"
+      - "Then it is acknowledged with a warning and no order is read"
+    tags: [order-parcel-events]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/parcel_test.go::TestAnUnknownStateIsAcknowledgedWithAWarning"
+    notes: "order-hears-parcel (order-parcel-events): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.parcel-events-a-parcel-of-another-code-is-refused
+    title: "Parcel events: a parcel of another code is refused"
+    persona: admin
+    priority: P2
+    summary: "Parcel events: a parcel of another code is refused (change order-hears-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the code of the event is not the tracking code of the order"
+      - "Then the event is refused and the order is unchanged"
+    tags: [order-parcel-events]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/parcel_test.go::TestAParcelOfAnotherCodeIsRefused"
+    notes: "order-hears-parcel (order-parcel-events): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.parcel-events-an-erased-buyer-does-not-stop-the-parcel
+    title: "Parcel events: an erased buyer does not stop the parcel"
+    persona: admin
+    priority: P2
+    summary: "Parcel events: an erased buyer does not stop the parcel (change order-hears-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the ids of the event are not those of the order"
+      - "Then the order follows the parcel"
+    tags: [order-parcel-events]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/parcel_test.go::TestAnErasedBuyerDoesNotStopTheParcel"
+    notes: "order-hears-parcel (order-parcel-events): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.parcel-events-a-lost-race-is-decided-again
+    title: "Parcel events: a lost race is decided again"
+    persona: admin
+    priority: P2
+    summary: "Parcel events: a lost race is decided again (change order-hears-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When another write moves the order between the read and the write"
+      - "Then the order is read and decided again, at most 3 times, after which the event is refused"
+    tags: [order-parcel-events]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/parcel_test.go::TestALostRaceIsDecidedAgain"
+    notes: "order-hears-parcel (order-parcel-events): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.parcel-events-the-cancel-of-a-shipped-order-says-it-was-shipped
+    title: "Parcel events: the cancel of a shipped order says it was shipped"
+    persona: admin
+    priority: P2
+    summary: "Parcel events: the cancel of a shipped order says it was shipped (change order-hears-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When an order that was handed over is cancelled, paid or not"
+      - "Then `OrderCancelled.previous_status` is `ORDER_STATUS_SHIPPED`"
+    tags: [order-parcel-events]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/envelope_test.go::TestCancelledEnvelopeMatchesContract"
+    notes: "order-hears-parcel (order-parcel-events): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.parcel-events-a-refused-event-does-not-stop-the-next-one
+    title: "Parcel events: a refused event does not stop the next one"
+    persona: admin
+    priority: P2
+    summary: "Parcel events: a refused event does not stop the next one (change order-hears-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the order of the first record refuses the change in the database"
+      - "Then that record alone is on `logistics.events.order.dlq` and the next one is applied"
+    tags: [order-parcel-events]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/parcel_loop_test.go::TestAPoisonOrderDoesNotStopTheNextOne"
+    notes: "order-hears-parcel (order-parcel-events): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.parcel-events-an-outage-loses-no-event
+    title: "Parcel events: an outage loses no event"
+    persona: admin
+    priority: P2
+    summary: "Parcel events: an outage loses no event (change order-hears-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the database fails 12 times and then answers"
+      - "Then the event is applied and nothing is dead-lettered"
+    tags: [order-parcel-events]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/parcel_loop_test.go::TestADatabaseOutageLosesNoParcelEvent"
+    notes: "order-hears-parcel (order-parcel-events): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.parcel-events-only-an-outage-is-tried-again
+    title: "Parcel events: only an outage is tried again"
+    persona: admin
+    priority: P2
+    summary: "Parcel events: only an outage is tried again (change order-hears-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the write fails with a database error of class 22, 23 or 54, or with an undo that cannot be calculated"
+      - "Then the event is refused; every other error is tried again"
+    tags: [order-parcel-events]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/parcel_test.go::TestOnlyAnOutageIsTriedAgain"
+    notes: "order-hears-parcel (order-parcel-events): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.parcel-events-an-unreadable-event-is-refused
+    title: "Parcel events: an unreadable event is refused"
+    persona: admin
+    priority: P2
+    summary: "Parcel events: an unreadable event is refused (change order-hears-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the envelope or the payload is broken, a required field is missing or the order is not there"
+      - "Then the event is refused and no order is changed"
+    tags: [order-parcel-events]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/parcel_test.go::TestAnUnreadableParcelEventIsRefused"
+    notes: "order-hears-parcel (order-parcel-events): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.parcel-events-refused-and-waiting-events-are-measured
+    title: "Parcel events: refused and waiting events are measured"
+    persona: admin
+    priority: P2
+    summary: "Parcel events: refused and waiting events are measured (change order-hears-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When an event is refused, and another fails in an outage and later succeeds"
+      - "Then `order.parcel_events_refused` counts the refusal and `order.parcel_event_age` is above 0 only during the outage"
+    tags: [order-parcel-events]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/parcel_metrics_test.go::TestRefusedAndWaitingParcelEventsAreMeasured"
+    notes: "order-hears-parcel (order-parcel-events): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.parcel-events-a-refusal-and-a-long-wait-raise-an-alert
+    title: "Parcel events: a refusal and a long wait raise an alert"
+    persona: admin
+    priority: P2
+    summary: "Parcel events: a refusal and a long wait raise an alert (change order-hears-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a refusal is counted, or an event has waited for more than 15 minutes, for 5 minutes"
+      - "Then `ParcelEventRefused` or `ParcelEventWaiting` fires, and `ParcelEventWaiting` ends when the age is 0"
+    tags: [order-parcel-events]
+    status: not-testable
+    tests:
+      integration:
+        - "infra/observability/tests/test_order_parcel_alerts.py::test_a_refused_parcel_event_fires"
+        - "infra/observability/tests/test_order_parcel_alerts.py::test_a_waiting_parcel_event_fires_and_ends_at_zero"
+    notes: "order-hears-parcel (order-parcel-events): VERIFIED BY the tests above; no e2e scenario."
+
   - id: order.direct-refund-the-refund-reaches-the-seller-the-buyer-and-the-figures
     title: "Direct refund: The refund reaches the seller, the buyer and the figures"
     persona: seller
@@ -2021,6 +2294,40 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   # ---- port-order-inventory-correctness / order-upstream-principals (written from the spec; planned until the code lands).
+
+  - id: order.saga-a-lost-parcel-ends-the-compensation-without-stock-coming-back
+    title: "A lost parcel ends the compensation without stock coming back"
+    persona: buyer
+    priority: P2
+    summary: "A lost parcel ends the compensation without stock coming back (change order-hears-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the saga view of a cancelled order with a written-off reservation is read"
+      - "Then compensation is `COMPENSATED` and its detail says that no stock was returned"
+    tags: [order]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/sagaview_test.go::TestSagaViewShowsOnlyRecordedFacts"
+    notes: "order-hears-parcel (order): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.saga-a-delivered-cash-order-shows-the-money-as-collected
+    title: "A delivered cash order shows the money as collected"
+    persona: buyer
+    priority: P2
+    summary: "A delivered cash order shows the money as collected (change order-hears-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the saga view of a delivered, not completed cash-on-delivery order is read"
+      - "Then payment is `SUCCESS` without a time"
+    tags: [order]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/sagaview_test.go::TestSagaViewShowsOnlyRecordedFacts"
+    notes: "order-hears-parcel (order): VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.oic-upstream-a-buyer-checkout-commits-stock-as-the-order-serv
     title: "A buyer checkout commits stock as the order service"

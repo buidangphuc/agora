@@ -14,6 +14,8 @@ Pipeline: Prometheus rules (`infra/gitops/platform/monitoring/alerts.yaml`) -> A
 | `Ga4ReconcileDivergence` | GA4 vs first-party event count diverges > 35% for 5m (`ga4_reconcile_diff_ratio > 0.35`, `analytics`) | `ga4_reconcile_diff_ratio` | warning |
 | `OutboxRowsParked` | a service has had a parked outbox row for 5m | `marketplace_outbox_rows{state="parked"}` | warning |
 | `ParcelNotCreated` | `logistics` refused a shipped order for good in the last 24 h | `marketplace_logistics_parcel_events_refused_total` | warning |
+| `ParcelEventRefused` | `order` refused the news of a parcel for good in the last 24 h | `marketplace_order_parcel_events_refused_total` | warning |
+| `ParcelEventWaiting` | `order` has not applied a parcel event for 15 minutes, for 5m | `marketplace_order_parcel_event_age_seconds` | warning |
 | `ReconciliationOpenItems` | a nightly comparison has an open difference for 5m, see `docs/runbooks/reconciliation.md` | `marketplace_reconciliation_open_items` | warning |
 | `ReconciliationNotRunning` | no nightly comparison succeeded for 26 h, see the same page | `marketplace_reconciliation_last_success_seconds` | warning |
 | `UndoNotBooked` | an undo has had no booking from `payment`, or no confirmation of the cash that Agora owes back, for 15 minutes, for 5m | `marketplace_order_undos_open{state="waiting"}` | warning |
@@ -57,6 +59,31 @@ Kafka refused an event of the service for good, for example because it is too la
 3. Count what would be sent: `KAFKA_BROKERS=<brokers> go run ./packages/go/cmd/dlq-redrive -dlq-topic order.events.logistics.dlq -dry-run`.
 4. Run the same command without `-dry-run`. It sends the records back to `order.events`, so every consumer of that topic reads them again. On a cluster it needs the right to produce to `order.events`, which only `order` has.
 5. Check that the parcel is there (the parcel list of the app `shipping`, searched by order id) and that `order.events.logistics.dlq` got no new record. The alert ends 24 h after the last refusal.
+
+## ParcelEventRefused
+`order` refused a `ParcelMoved` for good, so that order does not follow its parcel. The record is in `logistics.events.order.dlq` for 7 days. An outage does not end here, see `ParcelEventWaiting`.
+
+1. Read the reason in the header `dlq-error`: `rpk topic consume logistics.events.order.dlq -X brokers=redpanda:9092 -o start -f '%o %h{%k=%v; }\n'`, run where `rpk` reaches the broker (in compose, `exec redpanda`). Leave the value of the record unprinted: it holds account ids.
+2. Find the order by the `order_id` of the log line `parcel event refused`.
+3. Fix the cause. `unmarshal` or a missing field is a bug of `logistics` or a contract that `order` does not know yet. A database error of class 22, 23 or 54, or an order whose undo cannot be calculated, needs the row looked at.
+4. Count what would be sent: `KAFKA_BROKERS=<brokers> go run ./packages/go/cmd/dlq-redrive -dlq-topic logistics.events.order.dlq -dry-run`, then run it without `-dry-run`. It sends the records back to `logistics.events`, so every consumer of that topic reads them again, and the topic keeps a record for 7 days. On a cluster it needs the right to produce to `logistics.events`, which only `logistics` has.
+5. A record that the table of `order` refuses (the state of the order does not fit the parcel) is refused again, so do not send it twice. The alert ends 24 h after the last refusal.
+
+### The way out for a SHIPPED order without delivery
+Decided by the owner on 2027-01-01. Staff with `order.force_cancel` call `ForceFailSaga` for a SHIPPED order without delivery that was handed over more than 14 days ago; the server refuses an earlier one with `ORDER_STATUS_NOT_ALLOWED`.
+
+- Only when the app `shipping` shows that no parcel exists, or that the parcel is `RETURNED` or `CANCELLED`.
+- For `LOST`, `DAMAGED` and `DELIVERED` fix the cause and send the dead letter again: a forced cancel would let the seller pay for lost goods, or take back a delivered order.
+- The dead letter lives 7 days and the count starts at 14, so act on `ParcelEventRefused` and do not wait for the count. When the letter is gone, stop and ask the owner.
+- The forced cancel writes the audit row first and cancels with money, xu, voucher and stock. Later parcel events of that order are refused; that is right.
+- A delivered order is not cancelled this way: it completes by itself, and money goes back by a goodwill refund.
+
+## ParcelEventWaiting
+`order` has tried the same parcel event for more than 15 minutes. The topic has one partition, so every later parcel event waits behind it. Nothing is lost.
+
+1. Read `consume: handler failed` in the log of `order`.
+2. `order_db` down: bring it back. The event is applied on the next try.
+3. An error that no retry can fix is a bug of the classification in `order`: release a fix. Do not skip the offset.
 
 ## The undos behind UndoNotBooked, UndoRefused, RefundStuck and RefundOnTheWayTooLong
 All four read `order_db`. This lists the undos that are not finished, with the database of `order`:

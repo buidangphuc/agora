@@ -80,18 +80,21 @@ func TestPaidEnvelopeCarriesSellerAndShipBy(t *testing.T) {
 func TestCancelledEnvelopeMatchesContract(t *testing.T) {
 	cancelledAt := time.Date(2026, 10, 8, 9, 30, 0, 0, time.UTC)
 	for _, tc := range []struct {
-		name   string
-		paidAt *time.Time
-		want   orderv1.OrderStatus
+		name              string
+		paidAt, shippedAt *time.Time
+		want              orderv1.OrderStatus
 	}{
-		{"from pending", nil, orderv1.OrderStatus_ORDER_STATUS_PENDING},
-		{"from paid", &cancelledAt, orderv1.OrderStatus_ORDER_STATUS_PAID},
+		{"from pending", nil, nil, orderv1.OrderStatus_ORDER_STATUS_PENDING},
+		{"from paid", &cancelledAt, nil, orderv1.OrderStatus_ORDER_STATUS_PAID},
+		{"from shipped, paid", &cancelledAt, &cancelledAt, orderv1.OrderStatus_ORDER_STATUS_SHIPPED},
+		{"from shipped, not paid", nil, &cancelledAt, orderv1.OrderStatus_ORDER_STATUS_SHIPPED},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			order := sampleOrder()
 			order.Status = store.OrderStatusCancelled
 			order.UpdatedAt = cancelledAt
 			order.PaidAt = tc.paidAt
+			order.ShippedAt = tc.shippedAt
 
 			row, err := events.BuildCancelledOutboxRow(order)
 			require.NoError(t, err)

@@ -16,8 +16,8 @@ import (
 )
 
 // orderCancelledNamespace seeds deterministic OrderCancelled event ids. An order
-// is cancelled at most once (the claim is a compare-and-set out of Pending/Paid
-// into a terminal status), so one id per order is stable across redelivery.
+// is cancelled at most once (the claim is a compare-and-set into a terminal
+// status), so one id per order is stable across redelivery.
 var orderCancelledNamespace = uuid.NewSHA1(uuid.NameSpaceURL, []byte("agora/order/order.events/OrderCancelled"))
 
 // OrderCancelledEventID is the stable EventEnvelope.event_id for an order's CANCELLED fact.
@@ -28,9 +28,9 @@ func OrderCancelledEventID(orderID string) string {
 // BuildCancelledOutboxRow is the store.CancelledOutboxBuilder for the order service:
 // it wraps OrderCancelled in an EventEnvelope keyed by order_id, ready to commit in
 // the same transaction as the winning claim to CANCELLED. order is the row the
-// claim returned: previous_status is PAID iff paid_at is set (paid_at is written
-// only by the move to Paid, and only Pending or Paid orders can be cancelled),
-// otherwise PENDING. order.UpdatedAt is the claim time and becomes cancelled_at.
+// claim returned: previous_status is SHIPPED iff shipped_at is set, else PAID iff
+// paid_at is set, else PENDING. order.UpdatedAt is the claim time and becomes
+// cancelled_at.
 func BuildCancelledOutboxRow(order store.Order) (outbox.Row, error) {
 	cancelledAt := order.UpdatedAt
 	if cancelledAt.IsZero() {
@@ -42,6 +42,9 @@ func BuildCancelledOutboxRow(order store.Order) (outbox.Row, error) {
 	if order.PaidAt != nil {
 		previous = orderv1.OrderStatus_ORDER_STATUS_PAID
 		paidAt = timestamppb.New(order.PaidAt.UTC())
+	}
+	if order.ShippedAt != nil {
+		previous = orderv1.OrderStatus_ORDER_STATUS_SHIPPED
 	}
 	eventID := OrderCancelledEventID(order.ID)
 	event := &orderv1.OrderCancelled{
