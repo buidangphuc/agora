@@ -1,6 +1,7 @@
 package events_test
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -12,6 +13,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/events"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
@@ -129,5 +131,71 @@ func TestAnAnswerWithoutAnUndoIsParked(t *testing.T) {
 	}
 	if err := run.stop(t); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestAnAnswerThatChangesTheStageIsToldOn(t *testing.T) {
+	r := newRig(t)
+	o, id := cancelledUndo(t, r)
+	other, otherID := cancelledUndo(t, r)
+	orders := store.NewPostgresOrderRepository(r.pool, r.ob, store.WithStageOutbox(events.BuildUndoProgressedOutboxRow))
+	h := events.NewPaymentHandler(orders, r.pool, quietLogger())
+	handle := func(eventID string, m *paymentv1.UndoMoneyChanged) {
+		t.Helper()
+		if err := h.Handle(t.Context(), consume.Record{Value: answerEnvelope(t, eventID, m), Timestamp: time.Now()}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	answer := goldenAnswer(t, "booked")
+	answer.UndoId, answer.OrderId = id, o.ID
+	handle("b-1", answer)
+	answer.Version, answer.TransferState = 2, paymentv1.UndoTransferState_UNDO_TRANSFER_STATE_STUCK
+	handle("b-2", answer)
+	answer.Version, answer.TransferState = 3, paymentv1.UndoTransferState_UNDO_TRANSFER_STATE_PAID
+	handle("b-3", answer)
+	handle("b-4", &paymentv1.UndoMoneyChanged{
+		UndoId: otherID, OrderId: other.ID, Version: 1, BookingState: paymentv1.UndoBookingState_UNDO_BOOKING_STATE_REFUSED,
+		Code: paymentv1.UndoRefusal_UNDO_REFUSAL_ABOVE_PAYMENT,
+	})
+
+	stages := func(orderID string) []orderv1.UndoStage {
+		rows, err := r.pool.Query(t.Context(), `SELECT payload FROM order_outbox_events WHERE aggregate_id = $1 AND event_type = $2 ORDER BY ctid`,
+			orderID, events.UndoProgressedEventType)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer rows.Close()
+		var out []orderv1.UndoStage
+		for rows.Next() {
+			var raw []byte
+			var env eventsv1.EventEnvelope
+			ev := &orderv1.UndoProgressed{}
+			if err := rows.Scan(&raw); err != nil {
+				t.Fatal(err)
+			}
+			if err := proto.Unmarshal(raw, &env); err != nil {
+				t.Fatal(err)
+			}
+			if err := proto.Unmarshal(env.GetPayload(), ev); err != nil {
+				t.Fatal(err)
+			}
+			if ev.GetActor() != orderv1.UndoActor_UNDO_ACTOR_SYSTEM {
+				t.Fatalf("actor = %v", ev.GetActor())
+			}
+			out = append(out, ev.GetStage())
+		}
+		return out
+	}
+	want := []orderv1.UndoStage{
+		orderv1.UndoStage_UNDO_STAGE_MONEY_ON_THE_WAY, orderv1.UndoStage_UNDO_STAGE_MONEY_STUCK, orderv1.UndoStage_UNDO_STAGE_MONEY_PAID,
+	}
+	if got := stages(o.ID); !slices.Equal(got, want) {
+		t.Fatalf("stages = %v, want %v", got, want)
+	}
+	if got := stages(other.ID); !slices.Equal(got, []orderv1.UndoStage{orderv1.UndoStage_UNDO_STAGE_REFUND_REFUSED}) {
+		t.Fatalf("stages of the refused undo = %v", got)
+	}
+	if after := r.order(o.ID); !after.UpdatedAt.Equal(o.UpdatedAt) {
+		t.Fatalf("orders.updated_at moved: %v -> %v", o.UpdatedAt, after.UpdatedAt)
 	}
 }

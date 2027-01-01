@@ -157,6 +157,9 @@ func TestEraseUser(t *testing.T) {
 		for i := 1; i <= 3; i++ {
 			r.assertMasked(fmt.Sprintf("o-%d", i))
 		}
+		if n := r.count(`SELECT count(*) FROM orders WHERE buyer_id = 'u-1' AND buyer_erased AND NOT seller_erased`); n != 3 {
+			t.Fatalf("orders marked with an erased buyer = %d, want 3", n)
+		}
 		if got := r.text(`SELECT reason FROM order_returns WHERE id = 'ret-1'`); got != erasedMask {
 			t.Fatalf("return reason = %q, want %q", got, erasedMask)
 		}

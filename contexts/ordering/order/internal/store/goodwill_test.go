@@ -11,10 +11,6 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
-const (
-	bySeller = orderv1.UndoActor_UNDO_ACTOR_SELLER
-	byStaff  = orderv1.UndoActor_UNDO_ACTOR_STAFF
-)
 
 func (r *undoRig) goodwill(orderID, refundID string, goods, shipping int64) (store.Undo, error) {
 	return r.returns.RefundGoodwill(r.t.Context(), orderID, bySeller,
@@ -458,3 +454,8 @@ func TestARepeatWithAnotherBearerIsRefused(t *testing.T) {
 		t.Fatalf("%d undos, %d events", n, len(r.decided))
 	}
 }
+
+var (
+	bySeller = store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER}
+	byStaff  = store.By{Role: orderv1.UndoActor_UNDO_ACTOR_STAFF}
+)
