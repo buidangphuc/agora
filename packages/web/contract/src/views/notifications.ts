@@ -142,7 +142,10 @@ function valuesOf(
       ? formatParts(params.amount ?? 0, params.xu ?? 0, language)
       : undefined;
   const { undoKind, returnReason } = params;
-  const orderId = format(params.orderId, (value) => `#${value.slice(0, 8)}`);
+  const orderId = format(
+    params.orderId || undefined,
+    (value) => `#${value.slice(0, 8)}`,
+  );
   const adjustmentReason = format(params.adjustmentReason, (value) =>
     labelOf("adjustmentReason", value, language),
   );
