@@ -642,3 +642,19 @@ The gateway SHALL forward `ListDisputes` only with `dispute.view` and `ResolveDi
 - **WHEN** a visitor, a seller, a token with `admin` only and members with one permission each call the two procedures
 - **THEN** the visitor gets HTTP 401, only the holder of the permission reaches the service, and all others get HTTP 403
 - **VERIFIED BY**: `edge/gateway/internal/edge/customer_care_policy_test.go` `TestDisputeProceduresNeedTheirPermission`; `edge/gateway/internal/edge/policy_test.go` `TestAdminProceduresPinnedSet`
+
+### Requirement: The reads of undos are routed at the edge
+
+`gateway` SHALL route `OrderService/ListOrderUndos`, `OrderService/QuoteUndo` and `OrderService/ListUndoWork` as reads that may be repeated. It SHALL have no gate of its own for them, because buyers, sellers and staff with different permissions call them; `order` decides.
+
+#### Scenario: Undo edge: The three reads reach order with the caller
+
+- **WHEN** a visitor, a buyer and a member with `refund.view` call the three through the gateway
+- **THEN** `order` gets each call with the principal of the caller and its answer, also `PERMISSION_DENIED`, reaches the caller unchanged
+- **VERIFIED BY**: `edge/gateway/internal/edge/order_undo_test.go` `TestTheReadsOfUndosReachOrderWithTheCaller`
+
+#### Scenario: Undo edge: Only reads are repeated
+
+- **WHEN** `order` answers `UNAVAILABLE` to the three
+- **THEN** each is tried again, and the calls that change an undo still reach `order` once
+- **VERIFIED BY**: `edge/gateway/internal/edge/write_once_test.go` `TestOnlyRepeatableReadsAreRetriedOnUnavailable`

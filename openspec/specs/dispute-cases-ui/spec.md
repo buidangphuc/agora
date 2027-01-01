@@ -7,32 +7,32 @@ Buyer dispute escalation, order dispute list and the admin-only dispute (Khiếu
 
 ### Requirement: A buyer escalates an escalable return to Agora
 
-On the buyer's order detail the returns tab SHALL show the escalate button on a return card if and only if the return has `canEscalate` true and no dispute with that `return_id` is OPEN or INVESTIGATING. The button and the title of its modal SHALL read "Khiếu nại lên Agora" for a REJECTED return and "Chưa nhận được tiền" for a REFUND_DECIDED one, and the modal SHALL describe that case. Submitting the modal SHALL call `CreateDispute` once with `order_id`, `defendant_id` = the order's `sellerId`, `return_id` and the trimmed reason, and SHALL show the new dispute with status "Đang chờ xử lý". The reason SHALL be required and at most 1000 characters, checked before any call. A server refusal (`FAILED_PRECONDITION`, `ALREADY_EXISTS`, `PERMISSION_DENIED`, `NOT_FOUND`, `INVALID_ARGUMENT`, `UNAVAILABLE` or a 5 s timeout) SHALL be shown in the modal as the matching Vietnamese message from the proposal copy table, SHALL keep the typed reason in the field and SHALL NOT show a dispute. A buyer MAY escalate the same return again after its dispute is RESOLVED or REJECTED while `canEscalate` is true.
+On the buyer's order detail the returns tab SHALL show the escalate button on a return card if and only if the answer of `ListOrderUndos` allows DISPUTE for it and no dispute with that `return_id` is OPEN or INVESTIGATING. The button and the title of its modal SHALL read "Khiếu nại lên Agora" for a rejected return and "Chưa nhận được tiền" in the stages SELLER_OWES_CASH and SELLER_SAYS_PAID, and the modal SHALL describe that case. Submitting the modal SHALL call `CreateDispute` once with `order_id`, `defendant_id` = the order's `sellerId`, `return_id` and the trimmed reason, and SHALL show the new dispute with status "Đang chờ xử lý". The reason SHALL be required and at most 1000 characters, checked before any call. A server refusal (`FAILED_PRECONDITION`, `ALREADY_EXISTS`, `PERMISSION_DENIED`, `NOT_FOUND`, `INVALID_ARGUMENT`, `UNAVAILABLE` or a 5 s timeout) SHALL be shown in the modal as the matching Vietnamese message from the proposal copy table, SHALL keep the typed reason in the field and SHALL NOT show a dispute. A buyer MAY escalate the same return again after its dispute is RESOLVED or REJECTED while DISPUTE is allowed. The order page SHALL be read again after every answer of `CreateDispute`, also a refusal, and after an outage. When the disputes of the order could not be read, the button SHALL follow the answer alone, and a refusal says that a dispute exists.
 
 #### Scenario: Button is shown on an escalable return
-- **WHEN** the buyer opens the returns tab of an order whose return has `canEscalate` true and no open dispute
+- **WHEN** the buyer opens the returns tab of an order whose return allows DISPUTE and has no open dispute
 - **THEN** the return card shows one "Khiếu nại lên Agora" button
-- **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestSection.test.tsx` `shows the escalate button when canEscalate and no open dispute`
+- **VERIFIED BY**: `apps/buyer/src/features/order/UndoSection.test.tsx` `shows the escalate button when DISPUTE is allowed and no dispute is open`
 
 #### Scenario: Button is hidden when the return cannot be escalated
-- **WHEN** the return has `canEscalate` false
+- **WHEN** the answer does not allow DISPUTE for the return
 - **THEN** the return card shows no "Khiếu nại lên Agora" button
-- **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestSection.test.tsx` `hides the escalate button when canEscalate is false`
+- **VERIFIED BY**: `apps/buyer/src/features/order/UndoSection.test.tsx` `hides the escalate button when DISPUTE is not allowed`
 
 #### Scenario: Button is hidden while a dispute is open for the return
-- **WHEN** `canEscalate` is true and a dispute with that `return_id` is OPEN or INVESTIGATING
+- **WHEN** DISPUTE is allowed and a dispute with that `return_id` is OPEN or INVESTIGATING
 - **THEN** the return card shows no escalate button and the dispute section shows that dispute
-- **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestSection.test.tsx` `[Button is hidden while a dispute is open for the return] hides the escalate button while a dispute is %s`
+- **VERIFIED BY**: `apps/buyer/src/features/order/UndoSection.test.tsx` `[Button is hidden while a dispute is open for the return] hides the escalate button while a dispute is %s`
 
 #### Scenario: A closed dispute does not hide the button forever
-- **WHEN** `canEscalate` is true and the return's disputes are one REJECTED and one RESOLVED, none OPEN or INVESTIGATING
+- **WHEN** DISPUTE is allowed and the return's disputes are one REJECTED and one RESOLVED, none OPEN or INVESTIGATING
 - **THEN** the return card shows the escalate button again
-- **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestSection.test.tsx` `shows the escalate button after a closed dispute`
+- **VERIFIED BY**: `apps/buyer/src/features/order/UndoSection.test.tsx` `shows the escalate button after a closed dispute`
 
 #### Scenario: Escalation creates a dispute
 - **WHEN** the buyer enters the reason "Người bán từ chối vô lý" and submits
 - **THEN** `CreateDispute` is called exactly once with `orderId`, `defendantId` equal to the order's `sellerId`, the `returnId` and that reason, and the dispute section shows one entry with "Đang chờ xử lý"
-- **VERIFIED BY**: `apps/buyer/src/features/dispute/actions.test.ts` `createDisputeAction sends order, seller and return ids`; `apps/buyer/src/features/order/ReturnRequestSection.test.tsx` `shows the created dispute as Đang chờ xử lý`
+- **VERIFIED BY**: `apps/buyer/src/features/dispute/actions.test.ts` `createDisputeAction sends order, seller and return ids`; `apps/buyer/src/features/order/UndoSection.test.tsx` `shows the created dispute as Đang chờ xử lý`
 
 #### Scenario: Blank reason is refused locally
 - **WHEN** the buyer submits a reason that is empty or only spaces
@@ -47,7 +47,7 @@ On the buyer's order detail the returns tab SHALL show the escalate button on a 
 #### Scenario: Server says the return cannot be escalated
 - **WHEN** `CreateDispute` answers `FAILED_PRECONDITION`
 - **THEN** the modal shows "Yêu cầu trả hàng này chưa thể khiếu nại." and no dispute entry is added
-- **VERIFIED BY**: `apps/buyer/src/features/dispute/actions.test.ts` `maps FAILED_PRECONDITION to the cannot-escalate message`; `apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx` `shows a refusal message, keeps the reason and adds no entry`
+- **VERIFIED BY**: `apps/buyer/src/features/dispute/actions.test.ts` `maps FAILED_PRECONDITION to the cannot-escalate message`; `apps/buyer/src/features/dispute/actions.test.ts` `revalidates the order after %s`; `apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx` `shows a refusal message, keeps the reason and adds no entry`
 
 #### Scenario: A dispute already exists for the return
 - **WHEN** `CreateDispute` answers `ALREADY_EXISTS`
@@ -80,43 +80,14 @@ On the buyer's order detail the returns tab SHALL show the escalate button on a 
 - **VERIFIED BY**: `apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx` `is single-flight`
 
 #### Scenario: Buyer escalates a rejected return in the browser
-- **WHEN** a buyer with a REJECTED return whose `can_escalate` is true taps "Khiếu nại lên Agora", types a reason and submits
+- **WHEN** a buyer with a rejected return that allows DISPUTE taps "Khiếu nại lên Agora", types a reason and submits
 - **THEN** the order detail shows a dispute with "Đang chờ xử lý" and the button is gone
-- **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestSection.test.tsx` `[Button is shown on an escalable return] shows the escalate button when canEscalate and no open dispute`; `apps/buyer/src/features/order/ReturnRequestSection.test.tsx` `[Escalation creates a dispute] shows the created dispute as Đang chờ xử lý and hides the button`; `apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx` `[Escalation creates a dispute] sends the trimmed reason with order, seller and return ids once`; `contexts/community/engagement/internal/rpc/disputes_escalation_test.go` `TestCreateDisputeEscalatesRejectedReturn`; `contexts/community/engagement/internal/store/pgtest_dispute_test.go` `TestCreateDisputeUniqueOpenPerReturnConcurrent`; `contexts/ordering/order/internal/rpc/can_escalate_test.go` `TestCanEscalateRejectedOnShipped`
+- **VERIFIED BY**: `apps/buyer/src/features/order/UndoSection.test.tsx` `[Button is shown on an escalable return] shows the escalate button when DISPUTE is allowed and no dispute is open`; `apps/buyer/src/features/order/UndoSection.test.tsx` `[Escalation creates a dispute] shows the created dispute as Đang chờ xử lý and hides the button`; `apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx` `[Escalation creates a dispute] sends the trimmed reason with order, seller and return ids once`; `contexts/community/engagement/internal/rpc/disputes_escalation_test.go` `TestCreateDisputeEscalatesRejectedReturn`; `contexts/community/engagement/internal/store/pgtest_dispute_test.go` `TestCreateDisputeUniqueOpenPerReturnConcurrent`; `contexts/ordering/order/internal/rpc/can_escalate_test.go` `TestCanEscalateRejectedOnShipped`
 
 #### Scenario: COD claims: The button names the missing money
-- **WHEN** the buyer opens the returns tab with an escalable REFUND_DECIDED or REJECTED return
+- **WHEN** the buyer opens the returns tab with a return whose cash is owed and with a rejected one, both with DISPUTE
 - **THEN** the button reads "Chưa nhận được tiền" for the first and "Khiếu nại lên Agora" for the second, and the modal does not say that the buyer disagrees with a decision in the first
-- **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestSection.test.tsx` `names the claim of an escalable return`
-
-### Requirement: The order detail lists the order's disputes
-
-The returns tab SHALL list the disputes returned by `ListOrderDisputes` for the order, newest first as the server returns them, each with status text, ruling text when set, the linked return and the resolution text. When a ruling favours the buyer and the linked return has a cash state, the entry SHALL add "Agora không giữ tiền của đơn COD nên không thể hoàn thay người bán". A failure of that call SHALL hide only the dispute section content behind "Không tải được danh sách khiếu nại." and SHALL leave the order, items and returns rendered. Dispute text SHALL be rendered as text, never as HTML.
-
-#### Scenario: Disputes are listed with status and ruling
-- **WHEN** the server returns two disputes, one RESOLVED with ruling BUYER_FAVOUR and resolution "Hoàn tiền", one REJECTED
-- **THEN** the section shows two entries in the returned order, the first with "Đã giải quyết", "Người mua thắng" and "Hoàn tiền", the second with "Đã từ chối" and no ruling
-- **VERIFIED BY**: `apps/buyer/src/features/dispute/OrderDisputeList.test.tsx` `lists disputes with status and ruling in server order`
-
-#### Scenario: Order has no disputes
-- **WHEN** `ListOrderDisputes` returns an empty list
-- **THEN** the section shows "Chưa có khiếu nại"
-- **VERIFIED BY**: `apps/buyer/src/features/dispute/OrderDisputeList.test.tsx` `shows the empty state`
-
-#### Scenario: Dispute list failure leaves the order page intact
-- **WHEN** `ListOrderDisputes` fails with `UNAVAILABLE`, or answers `PERMISSION_DENIED`
-- **THEN** the order page still renders the items and the returns and the dispute section shows "Không tải được danh sách khiếu nại." without server error text
-- **VERIFIED BY**: `apps/buyer/src/lib/gateway/disputes.test.ts` `listOrderDisputes maps failures to an error result`
-
-#### Scenario: Markup in a dispute is shown as text
-- **WHEN** a dispute reason is `<img src=x onerror=alert(1)>`
-- **THEN** the section shows that exact string as text and renders no `img` element
-- **VERIFIED BY**: `apps/buyer/src/features/dispute/OrderDisputeList.test.tsx` `renders dispute text as text`
-
-#### Scenario: COD claims: A won dispute over cash says that Agora holds no money
-- **WHEN** a dispute won by the buyer names a cash return, then one refunded online
-- **THEN** the first entry shows the note and the second does not
-- **VERIFIED BY**: `apps/buyer/src/features/dispute/OrderDisputeList.test.tsx` `says that Agora holds no cash only for a won claim on a cash return`
+- **VERIFIED BY**: `apps/buyer/src/features/order/UndoSection.test.tsx` `names the claim of an escalable return`
 
 ### Requirement: The Khiếu nại tab is admin-only
 
@@ -252,7 +223,7 @@ The panel SHALL offer only the transitions the server allows: for OPEN "Bắt đ
 
 #### Scenario: Admin investigates and rules for the buyer in the browser
 - **WHEN** an admin opens the OPEN dispute created by the buyer at `/admin/disputes?dispute=<id>`, clicks "Bắt đầu điều tra", and on the same detail (now "Đang điều tra") picks "Người mua thắng", clicks "Giải quyết" and "Xác nhận"
-- **THEN** the dispute detail shows "Đã giải quyết" and, after the buyer reloads the order, the return shows "Đã hoàn tiền" and the dispute shows "Người mua thắng"
+- **THEN** the dispute detail shows "Đã giải quyết" and, after the buyer reloads the order, the returns tab shows the refund as accepted ("Đã chấp nhận hoàn" or a later stage) and the dispute shows "Người mua thắng"
 - **VERIFIED BY**: `e2e/tests/e2e/features/frontend/dispute_cases_ui.feature` `Admin investigates and rules for the buyer in the browser`
 
 #### Scenario: Seller-favour ruling moves no return in the browser
@@ -264,3 +235,32 @@ The panel SHALL offer only the transitions the server allows: for OPEN "Bắt đ
 - **WHEN** an admin opens an OPEN dispute in the browser
 - **THEN** the row shows "Bắt đầu điều tra" and "Từ chối" and no "Giải quyết" button
 - **VERIFIED BY**: `apps/admin/src/features/admin/DisputeCasesPanel.test.tsx` `offers only OPEN transitions on an open dispute`
+
+### Requirement: The returns tab lists the disputes of the order
+
+The returns tab SHALL list the disputes returned by `ListOrderDisputes` for the order, newest first as the server returns them, each with status text, ruling text when set, the linked return and the resolution text. The entry SHALL say nothing about money: the card of the refund in the same tab names the cash that the seller has to pay and the xu that come back (`undo-screens`). A failure of that call SHALL hide only the dispute section content behind "Không tải được danh sách khiếu nại." and SHALL leave the order, items and returns rendered. Dispute text SHALL be rendered as text, never as HTML.
+
+#### Scenario: Disputes are listed with status and ruling
+- **WHEN** the server returns two disputes, one RESOLVED with ruling BUYER_FAVOUR and resolution "Hoàn tiền", one REJECTED
+- **THEN** the section shows two entries in the returned order, the first with "Đã giải quyết", "Người mua thắng" and "Hoàn tiền", the second with "Đã từ chối" and no ruling
+- **VERIFIED BY**: `apps/buyer/src/features/dispute/OrderDisputeList.test.tsx` `lists disputes with status and ruling in server order`
+
+#### Scenario: Order has no disputes
+- **WHEN** `ListOrderDisputes` returns an empty list
+- **THEN** the section shows "Chưa có khiếu nại"
+- **VERIFIED BY**: `apps/buyer/src/features/dispute/OrderDisputeList.test.tsx` `shows the empty state`
+
+#### Scenario: Dispute list failure leaves the order page intact
+- **WHEN** `ListOrderDisputes` fails with `UNAVAILABLE`, or answers `PERMISSION_DENIED`
+- **THEN** the order page still renders the items and the returns and the dispute section shows "Không tải được danh sách khiếu nại." without server error text
+- **VERIFIED BY**: `apps/buyer/src/lib/gateway/disputes.test.ts` `listOrderDisputes maps failures to an error result`
+
+#### Scenario: Markup in a dispute is shown as text
+- **WHEN** a dispute reason is `<img src=x onerror=alert(1)>`
+- **THEN** the section shows that exact string as text and renders no `img` element
+- **VERIFIED BY**: `apps/buyer/src/features/dispute/OrderDisputeList.test.tsx` `renders dispute text as text`
+
+#### Scenario: COD claims: The refund and not the dispute tells the money
+- **WHEN** a dispute won by the buyer names a cash return, then one refunded online
+- **THEN** neither entry has a sentence about money or xu, and the card of the first says that Agora requires the seller to pay the cash
+- **VERIFIED BY**: `apps/buyer/src/features/dispute/OrderDisputeList.test.tsx` `says nothing about money`, `apps/buyer/src/features/order/UndoSection.test.tsx` `names the cash of a ruling`

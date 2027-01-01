@@ -119,7 +119,7 @@ For an order that was never paid online `order` SHALL write, in the transaction 
 
 - **WHEN** a row of kind REFUND_ONLY is shown to the buyer, the seller and staff
 - **THEN** each reads "Hoàn tiền thiện chí", and no app offers to approve or to reject it
-- **VERIFIED BY**: `apps/seller/src/features/seller/SellerReturns.test.tsx` `names a goodwill refund and offers only its cash steps`; `apps/buyer/src/features/order/ReturnRequestSection.test.tsx` `names a goodwill refund and offers only its cash steps`; `apps/admin/src/features/orders/ReturnQueueView.test.tsx` `names a goodwill refund and offers only its cash steps`
+- **VERIFIED BY**: `apps/seller/src/features/seller/SellerReturns.test.tsx` `names a goodwill refund and offers only its cash steps`; `apps/buyer/src/features/order/UndoSection.test.tsx` `names a goodwill refund and offers only its cash steps`; `apps/admin/src/features/orders/ReturnQueueView.test.tsx` `names a goodwill refund and offers only its cash steps`
 
 ### Requirement: A staff refund is audited before it is decided
 

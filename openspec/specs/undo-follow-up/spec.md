@@ -7,7 +7,7 @@ Says how `order` follows an undo after it decided it: it keeps the last answer o
 
 ### Requirement: Order keeps the last answer of payment on the undo
 
-Every undo SHALL start as WAITING. On `UndoMoneyChanged` `order` SHALL store on the undo whether it is BOOKED or REFUSED with which code, the commission that went back, what the seller got or gave, the late money and the version, and SHALL do so only when the version is above the stored one. For the channel PROVIDER the state of the money SHALL become the state of the transfer; for NONE it SHALL when late money is on its way or further; for SELLER_CASH an answer SHALL never change it. The amounts of the undo SHALL never change, a BOOKED undo SHALL stay BOOKED, and the order and its time of change SHALL NOT be touched. An answer for an unknown undo SHALL be parked.
+Every undo SHALL start as WAITING. On `UndoMoneyChanged` `order` SHALL store on the undo whether it is BOOKED or REFUSED with which code, the commission that went back, what the seller got or gave, the late money and the version, and SHALL do so only when the version is above the stored one. For the channel PROVIDER the state of the money SHALL become the state of the transfer; for NONE it SHALL when late money is on its way or further; for SELLER_CASH an answer SHALL never change it. The amounts of the undo SHALL never change, a BOOKED undo SHALL stay BOOKED, and the order and its time of change SHALL NOT be touched. The undo SHALL be locked while an answer is applied, and an answer that changes its stage SHALL write one `UndoProgressed` in the same transaction (`undo-stages`). An answer for an unknown undo SHALL be parked.
 
 #### Scenario: Undo follow-up: An answer is kept
 
@@ -38,6 +38,12 @@ Every undo SHALL start as WAITING. On `UndoMoneyChanged` `order` SHALL store on 
 - **WHEN** an answer has no undo id, no version, an unknown undo, or the id of an undo of another order
 - **THEN** each goes to `payment.events.dlq` after one attempt, nothing is written, and the next `PaymentSettled` is handled
 - **VERIFIED BY**: `contexts/ordering/order/internal/events/undo_money_test.go` `TestAnAnswerWithoutAnUndoIsParked`
+
+#### Scenario: Undo follow-up: An answer that changes the stage is told on
+
+- **WHEN** the golden answers BOOKED on its way, STUCK and PAID arrive for an undo through the provider, and a REFUSED one for another
+- **THEN** the outbox holds one `UndoProgressed` for each with the actor SYSTEM and the stages MONEY_ON_THE_WAY, MONEY_STUCK, MONEY_PAID and REFUND_REFUSED, and `orders.updated_at` is unchanged
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/undo_money_test.go` `TestAnAnswerThatChangesTheStageIsToldOn`
 
 ### Requirement: An undo without an end is asked about again
 
@@ -75,7 +81,7 @@ Every undo SHALL start as WAITING. On `UndoMoneyChanged` `order` SHALL store on 
 
 ### Requirement: Staff can ask payment again
 
-`OrderService.RetryUndoBooking` SHALL be open to a principal of type user with `refund.decide` and to nobody else, a service and the seller of the order included. It SHALL write one audit event `order.undo_retry` with the order as the target and exactly `undo_id`, `booking_state` and `answer_code` as metadata before it changes anything, and SHALL be `UNAVAILABLE` without a change when the audit fails. It SHALL set a REFUSED undo to WAITING, keep its version, and send one question; every other undo SHALL keep its state and SHALL be asked about too. It SHALL NOT book, send or change an amount. The gateway SHALL make one attempt.
+`OrderService.RetryUndoBooking` SHALL be open to a principal of type user with `refund.decide` and to nobody else, a service and the seller of the order included. It SHALL write one audit event `order.undo_retry` with the order as the target and exactly `undo_id`, `booking_state` and `answer_code` as metadata before it changes anything, and SHALL be `UNAVAILABLE` without a change when the audit fails. It SHALL set a REFUSED undo to WAITING, keep the version of the answer and its last code until the next answer, write one `UndoProgressed` when that changes the stage, and send one question; every other undo SHALL keep its state and SHALL be asked about too. It SHALL NOT book, send or change an amount. The gateway SHALL make one attempt.
 
 #### Scenario: Undo follow-up: A refused undo is tried again
 

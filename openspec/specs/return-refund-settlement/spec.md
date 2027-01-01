@@ -7,28 +7,6 @@ back more than the order and the payment still allow.
 
 ## Requirements
 
-### Requirement: An order's returns are listed to the order's parties
-
-`ListOrderReturns` SHALL return all returns of an order, newest first, to three callers:
-
-- the order's buyer;
-- the order's seller;
-- a user with `return.view`.
-
-Every other caller SHALL get `PERMISSION_DENIED`. An unknown order SHALL fail with `NOT_FOUND`. The gateway SHALL
-route it without logic of its own.
-
-#### Scenario: The seller lists the returns of their order
-
-- **WHEN** a paid order has two returns and its seller calls `ListOrderReturns` through the gateway
-- **THEN** both returns are listed newest first, each with its reason, refund amount and status
-
-#### Scenario: Another buyer cannot list the returns of an order
-
-- **WHEN** a buyer who did not place the order calls `ListOrderReturns` for it through the gateway
-- **THEN** the call fails with `PERMISSION_DENIED`
-- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/return_refund_test.go` `TestListOrderReturns_Handler`
-
 ### Requirement: The refund of a return is sent back through the provider
 
 The refund that `payment` applies for the undo of a return SHALL go back through the provider with the applied amount, once per return whatever the number of deliveries. A failed transfer SHALL NOT undo the return.
@@ -48,7 +26,7 @@ as the system, at most 100 per run, oldest deadline first, through the same writ
 commits the undo, its events and the sales reversal. The seller's balance SHALL NOT delay the refund. A return that
 another caller moved first SHALL be skipped, so one return is refunded at most once. The returns of a CANCELLED order SHALL neither be approved nor refunded by a sweep, and SHALL NOT take a place in its batch.
 
-`OrderReturn.auto_refund_at` SHALL be set on reads only while the return is `APPROVED`. No RPC
+`ListOrderUndos` SHALL give `auto_refund_at` as the deadline of a return only while it is `APPROVED`. No RPC
 SHALL give a caller the system actor.
 
 #### Scenario: Return endings: An approval stamps the refund deadline
@@ -61,13 +39,13 @@ SHALL give a caller the system actor.
 #### Scenario: Return endings: A cash return left alone is decided by the system
 
 - **WHEN** an approved return of 200000 of a cash-on-delivery order passes its `auto_refund_at` and the sweep runs
-- **THEN** the return reads `REFUND_DECIDED` with `money_state` SELLER_OWES, and one `UndoDecided` with the actor SYSTEM exists
+- **THEN** the return reads `REFUND_DECIDED`, its undo is in SELLER_OWES, and one `UndoDecided` with the actor SYSTEM exists
 - **VERIFIED BY**: `contexts/ordering/order/internal/order/auto_refund_test.go` `TestAutoRefundDecidesACashReturn`
 
 #### Scenario: Return endings: An approved online return left alone is refunded by the system
 
 - **WHEN** a return of 200000 on an online-paid order is `APPROVED`, nobody answers, its `auto_refund_at` passes and the sweep runs
-- **THEN** the return reads `REFUND_DECIDED` without `auto_refund_at`
+- **THEN** the return reads `REFUND_DECIDED` and its `auto_refund_at` is empty
 - **AND** the outbox holds exactly one `UndoDecided` for it with the value 200000
 - **VERIFIED BY**: `contexts/ordering/order/internal/order/auto_refund_test.go` `TestSweepLifecycleRefundsAnApprovedOnlineReturnPastItsDeadline`, `contexts/ordering/order/internal/app/wiring_test.go` `TestRunSweepRefundsAnApprovedReturnLeftPastTheDeadline`
 
@@ -92,8 +70,8 @@ SHALL give a caller the system actor.
 
 #### Scenario: Return endings: The refund deadline is readable only while it applies
 
-- **WHEN** the buyer and the seller read an `APPROVED` return of an online-paid order, then the same return once it is `REFUND_DECIDED`, and an `APPROVED` return of a cash-on-delivery order
-- **THEN** the first and the last read carry `auto_refund_at`, the second does not
+- **WHEN** the buyer and the seller list an `APPROVED` return of an online-paid order, then the same return once it is `REFUND_DECIDED`, and an `APPROVED` return of a cash-on-delivery order
+- **THEN** the first and the last row have `auto_refund_at` as their deadline, the second has another stage without it
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/return_endings_test.go` `TestAutoRefundDateOnTheWire`
 
 #### Scenario: Return endings: A silent seller's approved return reaches the buyer's payment
@@ -157,7 +135,7 @@ refund deadline of the return has passed, SHALL be able to decide it. `order` SH
 
 - **WHEN** a cash-on-delivery order handed over by its seller without an online payment has an `APPROVED` return of
   200000, and the seller refunds it through the gateway
-- **THEN** the return reads `REFUND_DECIDED` with `money_state` SELLER_OWES
+- **THEN** the return reads `REFUND_DECIDED` and its undo is in SELLER_OWES
 - **AND** `order.events` carries one `UndoDecided` with the channel SELLER_CASH for it, and `order.events.payment-settlement.dlq` has no
   record for it
 - **VERIFIED BY**: `contexts/ordering/order/internal/order/return_refund_test.go` `TestARefundOfACashReturnLeavesTheCashToTheSeller`
@@ -262,7 +240,7 @@ returnable remainder: the value of the order minus what is undone of it (`undo-r
 
 - **WHEN** the buyer of a paid order of 500000 sends eight concurrent return requests of 100000
 - **THEN** exactly five are accepted and three fail with `INVALID_ARGUMENT`
-- **AND** `ListOrderReturns` lists five returns totalling 500000
+- **AND** the order has five returns totalling 500000
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/return_cas_test.go` `TestReturnRepoContract_Postgres`
 
 #### Scenario: Goodwill: A return can ask only for what a goodwill refund left
