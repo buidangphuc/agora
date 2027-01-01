@@ -1,0 +1,105 @@
+import { OrderUndo } from "@fe-platform/contract/platform/order/v1/order_pb";
+import {
+  CancelReason,
+  ReturnReason,
+  ReturnRejectReason,
+  UndoChannel,
+  UndoKind,
+  UndoStage,
+} from "@fe-platform/contract/platform/order/v1/order_pb";
+import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import { type ViewUndo, mapUndo } from "@fe-platform/contract/views/undos";
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+import { violations } from "../testing/axe";
+import { UndoCard } from "./UndoCard";
+
+const undo = (over: Partial<ViewUndo> = {}): ViewUndo => ({
+  ...mapUndo(new OrderUndo()),
+  key: "u1",
+  undoId: "u1",
+  returnId: "r1",
+  kind: UndoKind.RETURN,
+  stage: UndoStage.REFUND_BOOKING,
+  channel: UndoChannel.PROVIDER,
+  asked: 80000,
+  money: 75290,
+  xu: 7106,
+  returnReason: ReturnReason.DAMAGED,
+  returnNote: "Hộp bị móp",
+  openedAt: "2026-11-02T17:00:00.000Z",
+  ...over,
+});
+
+const card = (u: ViewUndo, reader: "buyer" | "seller" | "staff" = "buyer") => (
+  <UndoCard undo={u} reader={reader} method={PaymentMethod.MOCK_MOMO}>
+    <button type="button">Đã nhận tiền</button>
+  </UndoCard>
+);
+
+const row = (label: string) =>
+  screen.getByText(label, { selector: "dt" }).nextElementSibling?.textContent;
+
+describe("UndoCard", () => {
+  it("shows the kind, the stage, the sentence, the rows, the facts and the buttons", async () => {
+    const { container } = render(card(undo()));
+    expect(
+      screen.getByRole("heading", { name: "Trả hàng" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Đã chấp nhận hoàn")).toBeInTheDocument();
+    expect(screen.getByTestId("undo-sentence")).toHaveTextContent(
+      "Đã chấp nhận hoàn 75.290đ và 7.106 xu.",
+    );
+    expect(row("Lý do")).toBe("sản phẩm bị hư hỏngHộp bị móp");
+    expect(row("Yêu cầu")).toBe("80.000đ");
+    expect(row("Hoàn")).toBe("75.290đ và 7.106 xu");
+    expect(row("Gửi lúc")).toBe("00:00:00 3/11/2026");
+    expect(
+      screen.getByText("7.106 xu sẽ về tài khoản xu của bạn."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Đã nhận tiền" }),
+    ).toBeInTheDocument();
+    expect(await violations(container)).toEqual([]);
+  });
+
+  it("says that an amount is an estimate or cannot be calculated", () => {
+    const first = render(card(undo({ estimated: true })));
+    expect(row("Hoàn")).toBe("75.290đ và 7.106 xu (dự kiến)");
+    first.unmount();
+    render(card(undo({ partsUnknown: true, money: 0, xu: 0, asked: 0 })));
+    expect(row("Hoàn")).toBe("Chưa tính được");
+    expect(screen.queryByText("Yêu cầu", { selector: "dt" })).toBeNull();
+  });
+
+  it("has no amount row when nothing goes back", () => {
+    render(card(undo({ money: 0, xu: 0 })));
+    expect(screen.queryByText("Hoàn", { selector: "dt" })).toBeNull();
+  });
+
+  it("names the reason of the cancel or of the rejection", () => {
+    const first = render(
+      card(
+        undo({
+          kind: UndoKind.CANCEL,
+          cancelReason: CancelReason.PAYMENT_EXPIRED,
+          returnNote: "",
+        }),
+        "seller",
+      ),
+    );
+    expect(row("Lý do")).toContain("người mua không thanh toán đúng hạn");
+    first.unmount();
+    render(
+      card(
+        undo({
+          stage: UndoStage.RETURN_REJECTED,
+          rejectReason: ReturnRejectReason.GOODS_USED,
+          returnNote: "",
+        }),
+      ),
+    );
+    expect(row("Lý do")).toBe("hàng đã qua sử dụng");
+  });
+});
