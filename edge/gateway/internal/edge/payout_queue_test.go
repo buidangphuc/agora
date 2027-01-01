@@ -26,21 +26,26 @@ const (
 	listPayoutsPath   = "/platform.payment.v1.PaymentService/ListPayouts"
 	resolvePayoutPath = "/platform.payment.v1.PaymentService/ResolvePayout"
 	listPayoutsBody   = `{"status":"PAYOUT_STATUS_PENDING","page":{"cursor":"c-1"}}`
-	resolvePayoutBody = `{"payoutId":"p-1","outcome":"PAYOUT_OUTCOME_REJECTED","reason":"Sai số tài khoản"}`
+	resolvePayoutBody = `{"payoutId":"p-1","outcome":"PAYOUT_OUTCOME_FAILED","failure":"PAYOUT_FAILURE_ACCOUNT_CLOSED"}`
 )
 
 type payoutUpstream struct {
 	paymentv1.PaymentServiceClient
 	err            error
 	lists, resolve atomic.Int64
+	money          atomic.Int64
 	principal      atomic.Value
 	listed         atomic.Pointer[paymentv1.ListPayoutsRequest]
 	resolved       atomic.Pointer[paymentv1.ResolvePayoutRequest]
+	corrected      atomic.Pointer[paymentv1.CreateAdjustmentRequest]
+	stated         atomic.Pointer[paymentv1.GetOrderStatementRequest]
+	principalType  atomic.Value
 }
 
 func (p *payoutUpstream) note(ctx context.Context) {
 	md, _ := metadata.FromOutgoingContext(ctx)
 	p.principal.Store(strings.Join(md.Get("x-principal-id"), ","))
+	p.principalType.Store(strings.Join(md.Get("x-principal-type"), ","))
 }
 
 func (p *payoutUpstream) ListPayouts(ctx context.Context, in *paymentv1.ListPayoutsRequest, _ ...grpc.CallOption) (*paymentv1.ListPayoutsResponse, error) {
@@ -60,10 +65,15 @@ func (p *payoutUpstream) ResolvePayout(ctx context.Context, in *paymentv1.Resolv
 	if p.err != nil {
 		return nil, p.err
 	}
-	return &paymentv1.ResolvePayoutResponse{Payout: &paymentv1.PayoutRequest{Id: in.GetPayoutId(), Status: paymentv1.PayoutStatus_PAYOUT_STATUS_REJECTED}}, nil
+	return &paymentv1.ResolvePayoutResponse{Payout: &paymentv1.PayoutRequest{Id: in.GetPayoutId(), Status: paymentv1.PayoutStatus_PAYOUT_STATUS_FAILED}}, nil
 }
 
 func payoutEdge(t *testing.T, up *payoutUpstream, retryMax int) (func(path, body, auth string) (int, string), *cockpitFixture) {
+	t.Helper()
+	return paymentEdge(t, up, retryMax, slog.New(slog.DiscardHandler))
+}
+
+func paymentEdge(t *testing.T, up *payoutUpstream, retryMax int, logger *slog.Logger) (func(path, body, auth string) (int, string), *cockpitFixture) {
 	t.Helper()
 	f := newCockpitFixture(t)
 	jwks := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -74,7 +84,7 @@ func payoutEdge(t *testing.T, up *payoutUpstream, retryMax int) (func(path, body
 	}))
 	t.Cleanup(jwks.Close)
 	e := edge.NewEdge(token.NewVerifier(jwks.URL, time.Minute), []string{"listing.read"}, time.Second, retryMax, 1000, 1000)
-	srv := httptest.NewServer(edge.NewMux(&upstream.Clients{Payment: up}, e, nil, edge.CockpitConfig{}, slog.New(slog.DiscardHandler)))
+	srv := httptest.NewServer(edge.NewMux(&upstream.Clients{Payment: up}, e, nil, edge.CockpitConfig{}, logger))
 	t.Cleanup(srv.Close)
 	return func(path, body, auth string) (int, string) {
 		t.Helper()
@@ -124,10 +134,10 @@ func TestPayoutQueueForwardsTheAdminPrincipal(t *testing.T) {
 	}
 
 	code, body = call(resolvePayoutPath, resolvePayoutBody, admin)
-	if code != http.StatusOK || !strings.Contains(body, "PAYOUT_STATUS_REJECTED") {
+	if code != http.StatusOK || !strings.Contains(body, "PAYOUT_STATUS_FAILED") {
 		t.Fatalf("admin ResolvePayout = %d %s, want 200 with the resolved payout", code, body)
 	}
-	if in := up.resolved.Load(); in.GetPayoutId() != "p-1" || in.GetReason() != "Sai số tài khoản" || up.principal.Load() != "user-1" {
+	if in := up.resolved.Load(); in.GetPayoutId() != "p-1" || in.GetOutcome() != paymentv1.PayoutOutcome_PAYOUT_OUTCOME_FAILED || in.GetFailure() != paymentv1.PayoutFailure_PAYOUT_FAILURE_ACCOUNT_CLOSED || up.principal.Load() != "user-1" {
 		t.Fatalf("payment got %v from %v, want the request of user-1 unchanged", in, up.principal.Load())
 	}
 }

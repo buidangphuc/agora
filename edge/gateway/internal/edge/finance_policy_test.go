@@ -8,18 +8,23 @@ import (
 )
 
 var financeProcedures = map[string]string{
-	"platform.order.v1.OrderService/RetryUndoBooking":          staffperm.RefundDecide,
-	"platform.payment.v1.PaymentService/ListPayouts":           staffperm.PayoutView,
-	"platform.payment.v1.PaymentService/ResolvePayout":         staffperm.PayoutDecide,
-	"platform.payment.v1.PaymentService/ListProviderRefunds":   staffperm.RefundView,
-	"platform.payment.v1.PaymentService/ResolveProviderRefund": staffperm.RefundDecide,
-	"platform.promotion.v1.XuService/GetXuLiability":           staffperm.XuView,
+	"platform.order.v1.OrderService/RetryUndoBooking":            staffperm.RefundDecide,
+	"platform.payment.v1.PaymentService/ListPayouts":             staffperm.PayoutView,
+	"platform.payment.v1.PaymentService/ResolvePayout":           staffperm.PayoutDecide,
+	"platform.payment.v1.PaymentService/ListProviderRefunds":     staffperm.RefundView,
+	"platform.payment.v1.PaymentService/ResolveProviderRefund":   staffperm.RefundDecide,
+	"platform.promotion.v1.XuService/GetXuLiability":             staffperm.XuView,
+	"platform.payment.v1.PaymentService/CreateAdjustment":        staffperm.WalletAdjust,
+	"platform.payment.v1.PaymentService/ListAdjustments":         staffperm.WalletAdjust,
+	"platform.payment.v1.PaymentService/ListReconciliationItems": staffperm.WalletAdjust,
+	"platform.payment.v1.PaymentService/ListSellerDebts":         staffperm.WalletView,
 }
 
 func TestFinanceCallsNeedTheirPermission(t *testing.T) {
 	call := edgeWithCountingUpstream(t)
 	members := []string{
 		staffperm.PayoutView, staffperm.PayoutDecide, staffperm.RefundView, staffperm.RefundDecide, staffperm.XuView,
+		staffperm.WalletView, staffperm.WalletAdjust,
 	}
 	for method, permission := range financeProcedures {
 		for _, held := range members {
