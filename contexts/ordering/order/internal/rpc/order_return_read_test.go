@@ -20,20 +20,9 @@ func (e rmaEnv) getReturn(ctx context.Context, id string) (*orderv1.GetReturnReq
 	return e.h.GetReturnRequest(ctx, &orderv1.GetReturnRequestRequest{Id: id})
 }
 
-func TestGetReturnRequestServicePrincipalOrderRead(t *testing.T) {
+func TestGetReturnRequestServicePrincipalDenied(t *testing.T) {
 	e, id := newReturnReadEnv(t)
-	resp, err := e.getReturn(serviceCtx("order.read"), id)
-	if err != nil {
-		t.Fatalf("service with order.read must read a return: %v", err)
-	}
-	if resp.GetReturnRequest().GetId() != id {
-		t.Fatalf("want return %s, got %s", id, resp.GetReturnRequest().GetId())
-	}
-}
-
-func TestGetReturnRequestServiceWithoutScopeDenied(t *testing.T) {
-	e, id := newReturnReadEnv(t)
-	_, err := e.getReturn(serviceCtx("payment.read"), id)
+	_, err := e.getReturn(serviceCtx("order.read"), id)
 	wantCode(t, err, codes.PermissionDenied)
 }
 
@@ -68,15 +57,15 @@ func TestGetReturnRequestAnonymousDenied(t *testing.T) {
 	wantCode(t, err, codes.Unauthenticated)
 }
 
-func TestGetReturnRequestServiceUnknownNotFound(t *testing.T) {
+func TestGetReturnRequestUnknownNotFound(t *testing.T) {
 	e, _ := newReturnReadEnv(t)
-	_, err := e.getReturn(serviceCtx("order.read"), "ret_missing")
+	_, err := e.getReturn(incomingPrincipalCtx("buyer_1", "buyer"), "ret_missing")
 	wantCode(t, err, codes.NotFound)
 }
 
 func TestDecideReturnServicePrincipalDenied(t *testing.T) {
 	e, id := newReturnReadEnv(t)
-	err := e.setStatus(serviceCtx("order.read"), id, orderv1.ReturnStatus_RETURN_STATUS_APPROVED)
+	err := e.setStatus(incomingPrincipalCtx("buyer_1", "buyer"), id, orderv1.ReturnStatus_RETURN_STATUS_APPROVED)
 	wantCode(t, err, codes.PermissionDenied)
 	resp, err := e.getReturn(adminCtx(), id)
 	if err != nil {
