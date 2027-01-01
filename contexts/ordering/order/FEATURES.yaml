@@ -17608,3 +17608,20 @@ features:
       unit:
         - "packages/go/pkg/undocalc/undocalc_test.go::TestShippingFollowsTheUnits"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.return-lines.a-parcel-that-never-came-is-refunded-without-goods
+    title: "Return lines: A parcel that never came is refunded without goods"
+    persona: buyer
+    priority: P0
+    summary: "Return lines: A parcel that never came is refunded without goods (change lines-in-the-apps, capability undo-screens)"
+    entry_route: /
+    services: [order, payment, gateway]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Given a delivered order paid online with a shipping fee"
+      - "When the buyer claims all goods as not received, asks for a return of the same unit, and the seller approves and refunds the claim"
+      - "Then the return is refused, the payment has the goods back without the fee, the stock does not change and the seller is not asked about it"
+    tags: [order]
+    status: automated
+    covered_by: "order/return_lines.feature::Return lines: A parcel that never came is refunded without goods"

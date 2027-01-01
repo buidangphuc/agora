@@ -20848,3 +20848,20 @@ features:
       unit:
         - "apps/buyer/src/features/order/UndoSection.test.tsx::says what a claim without goods excludes"
     notes: "Vitest only; no e2e scenario."
+
+  - id: buyer.return-lines.one-of-two-units-comes-back-and-is-on-sale-again
+    title: "Return lines: One of two units comes back and is on sale again"
+    persona: buyer
+    priority: P0
+    summary: "Change lines-in-the-apps."
+    entry_route: "/account/orders/{order_id}"
+    services: [buyer, seller, gateway, order, listing]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Given a delivered order of two units of one product, paid online"
+      - "When the buyer claims one unit as defective in the browser, the seller approves and refunds it and says that 1 can be sold again"
+      - "Then the stock of the product is one higher than after the sale, and both pages name the product with 1 unit"
+    tags: [return-lines]
+    status: automated
+    covered_by: "order/return_lines.feature::Return lines: One of two units comes back and is on sale again"
