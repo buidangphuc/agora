@@ -125,6 +125,8 @@ jobs:
     if: ${{ !failure() && !cancelled() && gitea.ref_name == 'main' }}
     runs-on: mac
     timeout-minutes: 180
+    outputs:
+      superseded: ${{ steps.build.outputs.superseded }}
     env:
       CHECKOUT: .local/share/agora-ci/checkouts/${{ gitea.repository }}
       CONTEXT: ${{ inputs.context }}
@@ -139,13 +141,14 @@ jobs:
           git checkout -qf --detach origin/main
           git clean -qfdx
       - name: build
+        id: build
         run: |
           cd ~/"$CHECKOUT"
           uv run --no-project --with pyyaml python tools/devenv/pipeline.py ci "${CONTEXT:-changed}"
 
   automatic:
     needs: build
-    if: ${{ always() && gitea.ref_name == 'main' }}
+    if: ${{ always() && gitea.ref_name == 'main' && needs.build.outputs.superseded != 'true' }}
     runs-on: mac-deploy
     timeout-minutes: 120
     env:

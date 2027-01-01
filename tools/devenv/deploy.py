@@ -42,6 +42,10 @@ class EnvironmentOff(SystemExit):
         super().__init__(f"deploy: {env} is off, somebody switched it during this run; nothing was released")
 
 
+class CouldNotRun(str):
+    pass
+
+
 def releases(root):
     units, found = ae.unit_map(root), {}
     for unit in units.of_kind("go", "python", "web"):
@@ -477,18 +481,21 @@ def go_back(env, docs, bases, red, timeout):
     restore(env, docs, bases, {}, [], why, timeout, docs)
 
 
-def red_e2e(root, env, docs):
+def red_e2e(root, env, docs, stop_if=None):
     try:
         running = {s["name"] for doc in gitea.read(lambda tree: newest_releases(tree, env)).values() for s in doc.get("services", [])}
-        return release_e2e.check(root, env, docs, running)
+        return release_e2e.check(root, env, docs, running, stop_if)
+    except release_e2e.Stopped:
+        raise
     except (Exception, SystemExit) as error:
-        return f"it could not run: {error!r}"
+        return CouldNotRun(f"it could not run: {error!r}")
 
 
-def red_after_release(root, env, docs):
+def red_after_release(root, env, docs, stop_if=None):
     tested = {name: doc for name, doc in docs.items() if name != PLATFORM}
-    if tested and (red := red_e2e(root, env, tested)):
-        return f"the e2e in {env} is red: {red}; the release of {', '.join(tested)} stays in {env}, fix it forward with a new release"
+    if tested and (red := red_e2e(root, env, tested, stop_if)):
+        text = f"the e2e in {env} is red: {red}; the release of {', '.join(tested)} stays in {env}, fix it forward with a new release"
+        return CouldNotRun(text) if isinstance(red, CouldNotRun) else text
     return ""
 
 
