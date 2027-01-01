@@ -42,6 +42,83 @@ The buyer's section SHALL NOT offer any refund control: refunding is an act of t
 - **THEN** the "Yêu cầu trả hàng" button is not shown
 - **VERIFIED BY**: `apps/buyer/src/features/order/OrderDetailView.test.tsx` `offers Mua lại and Hủy đơn but not a return on a pending order`
 
+### Requirement: OrderStatusBadge is the single status presentation
+
+`OrderStatusBadge` SHALL be a `Tag`-based component used wherever an order status or the stage of a cancel, a return or a refund is shown
+(list rows, detail header, returns tab). It SHALL map `OrderStatus` (PENDING, PAID, SHIPPED, COMPLETED,
+CANCELLED) and `UndoStage` to semantic tones from design tokens
+(warning, info, success, danger, neutral), render the status text (for an order the text of `orderStateText`, which reads "Đã giao" for a SHIPPED order with a delivery time, with the tone of the status; for a stage the short word of `undo-words`), use no emoji, no arbitrary font sizes
+(12px), and not use the brand colour. An unknown status or stage SHALL render a neutral tag with its text.
+
+#### Scenario: Statuses map to tones
+
+- **WHEN** `OrderStatusBadge` is rendered for PENDING, SHIPPED, COMPLETED and CANCELLED orders
+- **THEN** it renders warning, info, success and neutral tones respectively with the given label text
+- **VERIFIED BY**: `apps/buyer/src/features/order/OrderStatusBadge.test.tsx` `maps order statuses to tones`
+
+#### Scenario: Return statuses use the same component
+
+- **WHEN** the returns tab shows a refund whose money arrived and a rejected return
+- **THEN** both use `OrderStatusBadge` with success and danger tones and the test id `undo-badge`, which replaces `return-status`
+- **VERIFIED BY**: `apps/buyer/src/features/order/OrderStatusBadge.test.tsx` `maps stages to tones`, `apps/buyer/src/features/order/UndoSection.test.tsx` `draws every stage for the buyer`
+
+#### Scenario: An unknown status does not break the row
+
+- **WHEN** an order arrives with an unrecognised status
+- **THEN** a neutral badge with its `statusText` is rendered and the page does not throw
+- **VERIFIED BY**: Vitest `apps/buyer/src/features/order/OrderStatusBadge.test.tsx` › OrderStatusBadge › renders an unknown status as a neutral tag with its text. Not verifiable end to end: the gateway never returns an unrecognised order status, so the state cannot be seeded through the edge.
+
+#### Scenario: Return endings: A return settled outside has its own badge
+
+- **WHEN** `OrderStatusBadge` is rendered in the buyer app and in the seller app for a cash refund that the buyer confirmed
+- **THEN** it shows the success tone with the text `Đã xong`, not the neutral tag of an unknown stage
+- **VERIFIED BY**: `apps/buyer/src/features/order/OrderStatusBadge.test.tsx` `maps stages to tones`, `apps/seller/src/features/order/OrderStatusBadge.test.tsx` `maps stages to tones`
+
+#### Scenario: A delivered order reads Đã giao
+
+- **WHEN** the list and the detail show a SHIPPED order with a delivery time and one without
+- **THEN** the badge of the first reads "Đã giao" and of the second "Đang giao hàng"
+- **VERIFIED BY**: `apps/buyer/src/features/order/OrderList.test.tsx` `the badge reads Đã giao after delivery`; `apps/buyer/src/features/order/OrderDetailView.test.tsx` `the badge reads Đã giao after delivery`
+
+### Requirement: Tracking hooks and test hooks are unchanged
+
+The order screens SHALL NOT add, remove or alter tracking hooks (`TrackLink`, `TrackImpression`,
+`SearchImpressions`, `AnalyticsProvider`, recommendation placement attribution) or any `data-*` attribute.
+All existing `data-testid` values on these components SHALL be preserved, except `return-status`: the stage has `undo-badge` and `undo-sentence`. The impression, click and attribution
+events that fire on other routes SHALL still fire after the buyer reorders and lands on `/cart`.
+
+#### Scenario: Test ids and data attributes are preserved
+
+- **WHEN** the component tests for `OrderTimeline`, `UndoSection` and `ReturnRequestModal` are run against the
+  rebuilt components
+- **THEN** they pass with these selectors (`order-timeline`, `timeline-checkpoint`,
+  `timeline-saga`, `timeline-saga-step`, `timeline-empty`, `return-section`, `return-reason`,
+  `return-amount`, `return-submit`, `undo-badge`, `undo-sentence`)
+- **VERIFIED BY**: `apps/buyer/src/features/order/orderGuards.test.ts` `keeps every existing e2e test id`
+
+#### Scenario: Tracking events still fire after reorder
+
+- **WHEN** a buyer clicks "Mua lại" and lands on `/cart`
+- **THEN** the page view event from `AnalyticsProvider` fires and the cart page's existing tracking events are
+  emitted exactly as before this change
+- **VERIFIED BY**: `apps/buyer/src/features/tracking/AnalyticsProvider.test.tsx` `[Returning consented buyer loads GTM once] a=1 cookie: default then update, 1 script`
+
+### Requirement: The order detail explains a cancel by delivery
+
+The detail of a CANCELLED order SHALL explain it with `buyerCancelNote` of the web contract: stock is said to be back only where that is true. The note SHALL name no money and no xu; the stage of the cancel beside it says where they are (`undo-screens`). The pay page of a cancelled order SHALL show the same note and lead to the detail of the order.
+
+#### Scenario: A lost parcel does not say that stock went back
+
+- **WHEN** the detail is rendered for an order cancelled because its parcel was lost
+- **THEN** it shows the words of a lost parcel and nothing about stock
+- **VERIFIED BY**: `apps/buyer/src/features/order/OrderDetailView.test.tsx` `a lost parcel does not say that stock went back`
+
+#### Scenario: The pay page of a cancelled order leads to its money
+
+- **WHEN** the buyer opens the pay page of a paid order that was cancelled because its parcel was lost
+- **THEN** it shows the words of a lost parcel without an amount and without a promise, and its link opens `/account/orders/{id}`
+- **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `a cancelled order leads to its money`
+
 ## REMOVED Requirements
 
 ### Requirement: The order detail shows the money that goes back

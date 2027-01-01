@@ -75,23 +75,23 @@ When the undos of an order cannot be read, each app SHALL say "Chưa tải đư�
 
 ### Requirement: A return is offered when the server allows it
 
-The buyer app SHALL offer "Yêu cầu trả hàng" exactly when `ListOrderUndos` answers REQUEST_RETURN, in the header and in the tab, also after a rejected return and after a refund of a part, with the limit of the quote. It SHALL keep "Có thể trả hàng đến <date>" while the return window of a COMPLETED order is open and "Đã hết thời hạn trả hàng" after it. The refusals RETURN_WINDOW_CLOSED, ORDER_NOT_RETURNABLE, NOTHING_TO_RETURN and REFUND_AMOUNT_INVALID SHALL keep their fixed Vietnamese texts.
+The buyer app SHALL offer "Yêu cầu trả hàng" exactly when `ListOrderUndos` answers REQUEST_RETURN, in the header and in the tab, also after a rejected return and after a refund of a part, with the limit of the quote. For a COMPLETED order with a window it SHALL show "Có thể trả hàng đến <date>" while a return is offered, and "Đã hết thời hạn trả hàng" only once the window has ended. The refusals RETURN_WINDOW_CLOSED, ORDER_NOT_DELIVERED, ORDER_NOT_RETURNABLE, NOTHING_TO_RETURN and REFUND_AMOUNT_INVALID SHALL keep their fixed Vietnamese texts.
 
 #### Scenario: Undo screens: The offer follows the answer
 
-- **WHEN** the detail of a delivered, a completed and a cancelled order is rendered with and without REQUEST_RETURN in the answer, and with a rejected return in the list
+- **WHEN** the detail of an order on the road, a delivered, a completed and a cancelled one is rendered with and without REQUEST_RETURN in the answer, and with a rejected return in the list
 - **THEN** the button is shown in header and tab exactly with the action, also beside the rejected return, and never without it
 - **VERIFIED BY**: `apps/buyer/src/features/order/OrderDetailView.test.tsx` `offers a return as the answer says`, `apps/buyer/src/features/order/UndoSection.test.tsx` `offers a return again after a rejection`
 
 #### Scenario: Undo screens: The window stays readable
 
-- **WHEN** a completed order is shown one day before and at the end of its return window, and one without a window
-- **THEN** the first shows the date, the second "Đã hết thời hạn trả hàng", and the third neither
-- **VERIFIED BY**: `apps/buyer/src/features/order/OrderDetailView.test.tsx` `return action and window text inside the window`, `apps/buyer/src/features/order/OrderDetailView.test.tsx` `window closed text replaces the return action`, `apps/buyer/src/features/order/OrderDetailView.test.tsx` `completed order without window shows no return deadline`
+- **WHEN** a completed order is shown with REQUEST_RETURN one day before and without it at the end of its return window, one without a window, and one that has no time of delivery while its window is open
+- **THEN** the first shows the date, the second "Đã hết thời hạn trả hàng", and the last two neither
+- **VERIFIED BY**: `apps/buyer/src/features/order/OrderDetailView.test.tsx` `return action and window text inside the window`, `apps/buyer/src/features/order/OrderDetailView.test.tsx` `window closed text replaces the return action`, `apps/buyer/src/features/order/OrderDetailView.test.tsx` `completed order without window shows no return deadline`, `apps/buyer/src/features/order/OrderDetailView.test.tsx` `no closed text while the window is open`
 
 #### Scenario: Undo screens: A refused request is explained
 
-- **WHEN** `CreateReturnRequest` is refused with each of the four reasons, and for an order of another buyer
+- **WHEN** `CreateReturnRequest` is refused with each of the five reasons, and for an order of another buyer
 - **THEN** the action answers the fixed text of the reason, and the generic text for the last
 - **VERIFIED BY**: `apps/buyer/src/features/order/returns.actions.test.ts` `window closed refusal is explained`, `apps/buyer/src/features/order/returns.actions.test.ts` `foreign order return is refused`
 

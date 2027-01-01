@@ -30,4 +30,4 @@ The notification shown to a seller for a new order SHALL be in the inbox of the 
 
 **Reason**: It lets the page decide from status, window and refunds whether a return can be asked for.
 
-**Migration**: `undo-screens` "A return is offered when the server allows it"; the rules themselves are in `undo-stages` "The allowed actions are the rules of the writes".
+**Migration**: `undo-screens` "A return is offered when the server allows it", with the texts about the window and the order that is not delivered; the rules themselves are in `undo-stages` "The allowed actions are the rules of the writes".

@@ -1,15 +1,15 @@
-Needs `undo-feedback-contract` and logistics step L3 in `main`. Lanes 2, 3 and 4 run side by side and beside the services; lane 5 comes after all.
+Needs `undo-feedback-contract`. Lanes 2, 3 and 4 run side by side and beside the services; lane 5 comes after all.
 
 ## 1. Before the lanes
 
-- [ ] 1.1 Write the two spec blocks that the design names on the text that L3 left in `main`; no other lane touches them
+- [x] 1.1 Write the spec blocks that the design names on the text of L3. Done 2027-01-01 at `8a8abd10d`
 - [ ] 1.2 Red then green: `UndoCard` in `packages/web/ui` with its catalog entry (component, axe); it is the last step of the words lane
 
 ## 2. Buyer
 
 - [ ] 2.1 Red: `UndoSection.test.tsx` over all stages and actions, `page.test.tsx` with a failed read, `ReturnRequestModal.test.tsx` and `CancelDialog.test.tsx` with quotes that are late, refused and missing (component, axe)
 - [ ] 2.2 Red then green: `OrderDisputeList.test.tsx` without the two sentences and the prop `returns`
-- [ ] 2.3 The list, the two dialogs, the alert of a cancelled order; the files that the design deletes
+- [ ] 2.3 The list, the two dialogs, the alert of a cancelled order, the link of the pay page, the badge by stage; the files that the design deletes
 - [ ] 2.4 Red then green: the inbox for the audience BUYER, MONEY under "Đơn hàng", the line in the preferences
 
 ## 3. Seller
@@ -22,7 +22,7 @@ Needs `undo-feedback-contract` and logistics step L3 in `main`. Lanes 2, 3 and 4
 
 - [ ] 4.1 Red: `areas.test.ts`, `middleware.areas.test.ts`, `UndoWorkView.test.tsx`, `undos/page.test.tsx`, `undos/actions.test.ts` (component, axe)
 - [ ] 4.2 Area, work page, "Ghi sổ lại"; `UNDO_NOT_REPEATABLE` gets the audience `admin` in `contracts/testdata/refusal-reasons.json`, its text and its row in `refusals.contract.test.ts`
-- [ ] 4.3 Red then green: the queue of returns, the section on the order page, the goodwill form with its quote, xu written as xu
+- [ ] 4.3 Red then green: the queue of returns, the section on the order page, the goodwill form with its quote, xu written as xu, "Đã chấp nhận hoàn thiện chí"
 
 ## 5. After the app lanes: the source test and e2e
 

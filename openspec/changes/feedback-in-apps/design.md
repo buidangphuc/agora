@@ -1,6 +1,6 @@
 # Tech design: feedback-in-apps
 
-`B` = `apps/buyer/src`, `S` = `apps/seller/src`, `A` = `apps/admin/src`, `V` = `packages/web/contract/src/views`. Lines at `c4e763052`; the lanes W, B, S and A of logistics step L3 come before this change.
+`B` = `apps/buyer/src`, `S` = `apps/seller/src`, `A` = `apps/admin/src`, `V` = `packages/web/contract/src/views`. It stands on `main` at `8a8abd10d`, with the lanes W, B, S, A and T of logistics step L3.
 
 ## 1. Architecture and hard constraints
 
@@ -12,16 +12,21 @@
   - [ ] HC-4 (FE-0010): only server code reaches the gateway.
   - [ ] HC-5: components of the catalog only, no new colour.
 
-Lanes and what L3 leaves there (files of a lane are its app; see `undo-feedback-contract`, "Who owns which files"):
+Lanes and what L3 left there (files of a lane are its app; see `undo-feedback-contract`, "Who owns which files"):
 
-| Lane | Files that L3 has changed before | How this change fits |
+| Lane | Files that L3 changed | How this change fits |
 |---|---|---|
-| buyer | order page, `OrderDetailView`, `OrderList`, `domain/{lifecycle,orderDetail}.ts`, `lib/gateway/{orders,notification}.ts` | `deliveredAt`, `orderStateText`, tracking and `canConfirmReceipt` stay. `canReturn` goes: the server knows `delivered_at`. `buyerCancelNote` gives the reason, the stage the money |
-| seller | `OrderDetailView`, order page, `lib/gateway/orders.ts` | `sellerCancelNote` stays; the list of undos stands in its tab |
-| admin | `OrderDetailView`, `OrderControls`, `orderRules.ts`, `lib/gateway/orders.ts` | `orderMoves` stays (hand over, force cancel are no actions of an undo). `takesGoodwillRefund`, `returnDecisions`, `canCloseCash` go |
-| e2e | `order_work_support.py`, `prm_rma_support.py`, order pages | on top of lane T |
+| buyer | order page, pay page, `OrderDetailView`, `OrderList`, `OrderTimeline*`, `domain/{lifecycle,orderDetail}.ts`, `refusals.ts`, `lib/gateway/{orders,orders-tracking,notification}.ts` | `deliveredAt`, `orderStateText`, tracking, `canConfirmReceipt` and `returnWindowClosed` stay. `canReturn` goes: the server knows `delivered_at`; `returnable` of `orderDetail.ts` comes from the list. `buyerCancelNote` gives the reason, the stage the money |
+| seller | `OrderDetailView`, `domain/fulfilment.ts`, order page, `lib/gateway/orders.ts` | `sellerCancelNote` (in `orderTexts`) stays; the list of undos stands in its tab |
+| admin | `OrderDetailView`, `OrderControls`, `orderRules.ts`, `lib/gateway/orders.ts` | `orderMoves` stays (hand over, force cancel are no actions of an undo). `takesGoodwillRefund` (L3 taught it `deliveredAt`), `returnDecisions`, `canCloseCash` and `staffCashText` go |
+| e2e | `order_work_support.py`, `prm_rma_support.py`, `parcel_support.py` (new), order pages | on top of lane T: `request_return` ships and delivers first |
 
-Spec blocks that L3 modifies too and that are written on its text in task 1.1: `order-staff-access` "The order team works in the admin app" (returns and goodwill refunds of the page now come from the list and the quote; not in this delta, because L3 lane A owns it until the merge) and `ui-orders` "OrderStatusBadge is the single status presentation" (a return has the badge of its stage).
+Blocks that are written on the text of L3, beside the ones that only this step touches: `order-staff-access` "The order team works in the admin app", `ui-orders` "OrderStatusBadge is the single status presentation" and "The order detail explains a cancel by delivery". `ui-orders` "Tracking hooks and test hooks are unchanged", `goodwill-refunds` "A goodwill refund of a cash order is a claim on the cash" and `xu-refunds` "The buyer reads where each part went" name an anchor or a test that this change moves.
+
+What L3 decided and the pages keep:
+- A return, and a goodwill refund of a cash order, need a delivery. The pages do not know this rule; the server answers by it.
+- "Có thể trả hàng đến {ngày}" stands only while a return is offered, "Đã hết thời hạn trả hàng" only when the window has ended. A completed order without a delivery shows neither.
+- `buyerCancelNote` has two callers: the order page and the **pay page** of a cancelled order.
 
 ## 2. State and data flow
 
@@ -88,8 +93,8 @@ export interface UndoCardProps { undo: ViewUndo; reader: UndoReader; method: Pay
 
 **Buyer, `/account/orders/[id]`:**
 - The tab "Trả hàng / Hoàn tiền" lists all cards, newest first, then the disputes. `OrderDisputeList` loses its prop `returns` and the two sentences below a ruling ("Phần trả bằng xu đã được trả về…", "Agora không giữ tiền của đơn COD…"): the card above it says what the seller has to pay in cash and whether the xu came back. The block "Hoàn tiền" of `OrderRefunds` under the items goes.
-- A cancelled order shows at the top one `Alert`: the reason (`buyerCancelNote`, without its money) and the sentence of the cancel, with a link to the tab.
-- The header offers "Yêu cầu trả hàng" and "Hủy đơn" as the list says. "Có thể trả hàng đến {ngày}" stays, it is a fact of the order.
+- A cancelled order shows at the top one `Alert`: the reason (`buyerCancelNote`, without its money) and the sentence of the cancel, with a link to the tab. The pay page of a cancelled order shows the reason alone; its link leads to `/account/orders/<id>` and no more to the list, because the money is explained there.
+- The header offers "Yêu cầu trả hàng" and "Hủy đơn" as the list says. "Có thể trả hàng đến {ngày}" stands while REQUEST_RETURN is in the answer for a COMPLETED order with a window; "Đã hết thời hạn trả hàng" once the window has ended.
 - Return form: opens with the quote for amount 0, which fills the field with all that is left. Below the field: "Bạn nhận lại {parts}." and, for cash, "Người bán trả bạn {money} tiền mặt." The limit under the field is `goodsLeft + shippingLeft`.
 - Cancel dialog: the quote of a cancel. "Bạn nhận lại {parts}.", or for the channel NONE `chargeText` ("Bạn chưa bị thu tiền." for a cash order, "Agora chưa nhận được thanh toán. Nếu bạn đã trả tiền, tiền sẽ được trả lại đủ." for an online one) with the xu that come back. Its sentence about stock goes.
 - "Đã nhận tiền" keeps its confirmation; "Khiếu nại lên Agora" opens the dialog of today with the title "Chưa nhận được tiền" in the stages of cash.
@@ -99,7 +104,7 @@ export interface UndoCardProps { undo: ViewUndo; reader: UndoReader; method: Pay
 - The cards with their buttons. The block "Thanh toán" with "Đã hoàn x / y" and the join with the payment go; the settlement card stays.
 - "Từ chối" opens a dialog with a required `Select` of the five reasons. "Hoàn tiền" opens the confirmation of today with the quote of this claim: online "Hoàn {parts} cho người mua. Ví của bạn bị trừ khi khoản hoàn được ghi sổ.", cash "Bạn sẽ trả {money} tiền mặt cho người mua. Agora không chuyển khoản tiền này."
 - Online with a voucher part above 0: "Agora thu lại {voucher} tiền voucher sàn." In cash, when xu or voucher are above 0: "Ví của bạn bị trừ thêm {sum}: {xu} trả lại cho người mua và {voucher} voucher sàn.", without the part that is 0. {sum} is written as money (7.106 xu and 10.377đ are 17.483đ). Both numbers come from the quote; after the booking the card shows "Ví đã trừ {amount}." for every channel (fact WALLET).
-- "Đã hoàn thiện chí" at the total becomes "Đã chấp nhận hoàn thiện chí".
+- "Đã hoàn thiện chí" at the total becomes "Đã chấp nhận hoàn thiện chí", in `OrderDetailView` of the admin app too, and the warning of the seller "Bạn hoặc Agora đã hoàn …" becomes "… đã chấp nhận hoàn …".
 
 **Seller, `/seller/notifications` (new):** menu entry "Thông báo" after "Quản lý đơn hàng" with the unread count ("99+" above 99) in sidebar and drawer. Page: `Breadcrumb`, "Đánh dấu tất cả đã đọc" while something is unread, a list of 20 per page, newest first, unread rows marked as in the buyer app, "Trang trước" and "Trang sau" (the last page is the one with fewer than 20 rows). A row opens its link in the seller app; `/chat/...` opens on the buyer app with `buyerAppUrl`. Empty: "Chưa có thông báo nào.".
 
@@ -134,7 +139,7 @@ export interface UndoCardProps { undo: ViewUndo; reader: UndoReader; method: Pay
 
 Buyer:
 - `[NEW]` `B/lib/gateway/undos.ts`, `B/features/order/{UndoSection,CancelDialog}.tsx`, `B/features/order/undoActions.ts`
-- `[MOD]` `B/features/order/{ReturnRequestModal,OrderActionButtons,OrderDetailView}.tsx`, `B/features/notification/**`, `B/lib/gateway/notification.ts`, `B/features/dispute/OrderDisputeList.tsx` with its test, the order page
+- `[MOD]` `B/features/order/{ReturnRequestModal,OrderActionButtons,OrderDetailView}.tsx`, `B/features/notification/**`, `B/lib/gateway/notification.ts`, `B/features/dispute/OrderDisputeList.tsx` with its test, the order page, the pay page, `OrderStatusBadge.tsx` (kind `undo` instead of `return`), `orderGuards.test.ts` (`undo-badge` instead of `return-status`)
 - `[DEL]` `B/features/order/{ReturnRequestSection,ReturnCash,ReturnState}.tsx`, `B/features/order/domain/{returnLimit,refundParts}.ts`, `canReturn`, `B/features/payment/OrderRefunds.tsx`, `B/lib/gateway/orders-returns.ts` (what is left moves to `undos.ts`)
 
 Seller:
@@ -150,10 +155,10 @@ e2e:
 - `[NEW]` `e2e/tests/e2e/features/order/undo_feedback.feature`, `e2e/tests/e2e/features/seller/seller_inbox.feature`, `e2e/tests/e2e/features/admin/undo_work.feature`, their steps and pages
 - `[NEW]` `packages/web/contract/src/views/no-own-rules.test.ts`: this lane writes it, because it reads all three apps and can only be green after their lanes are merged
 - `[MOD]` `support/prm_rma_support.py` (`decide_return` gets `reject_reason`, by default OTHER for REJECT and nothing for the others, so `dde_support`, `odr_support` and `dispute_cases_ui_support` stay as they are), `src/api/services/order_service.py` `decide_return` in the same way
-- `[MOD]` `support/order_work_support.py` (`matching(code=...)` instead of `title`), `test_direct_refund.py`, `test_order_banned_seller_orders.py`, `test_notification_order_work.py`, `test_goodwill_refund.py`, `prm_rma_ui_steps.py`, `orders_ui_steps.py`, `dispute_cases_steps.py`, `src/pages/{order_detail,seller_order_returns,admin_returns,admin_payments}_page.py`, the features that they serve
+- `[MOD]` `support/order_work_support.py` (`matching` has `code` and `order_id` since L3; `title` goes), `test_direct_refund.py`, `test_order_banned_seller_orders.py`, `test_notification_order_work.py`, `test_goodwill_refund.py`, `prm_rma_ui_steps.py`, `orders_ui_steps.py`, `dispute_cases_steps.py`, `src/pages/{order_detail,seller_order_returns,admin_returns,admin_payments}_page.py`, the features that they serve
 
 Anchors that move: `return-status` becomes `undo-badge`, `return-cash-state` and `return-refund-state` become `undo-sentence`, `return-<act>` becomes `undo-action-<act>`; `data-return-id`, `return-reason`, `return-amount`, `return-submit` stay. "Đã chấp nhận hoàn tiền" becomes "Đã chấp nhận hoàn", "Đã xong khoản tiền mặt" becomes "Đã xong".
-On `dev` the timer approves a waiting return after 30 seconds and looks every 2 (`e2e/compose/standing.yaml`). In `undo_work.feature` the member is therefore made and signed in first, the request is the last step before the queue opens, and the end is proved by the audit entry `return.admin_status_update` with the id of the member, not by the status alone.
+On `dev` the timer approves a waiting return after 30 seconds and looks every 2 (`e2e/compose/standing.yaml`). A delivered order completes after 12 seconds and its return window ends 20 seconds later, so a return has to be asked for within half a minute of the delivery. In `undo_work.feature` the member is therefore made and signed in before the parcel is delivered, as is the staff member of `parcel_support.staff_token`, the request is the last step before the queue opens, and the end is proved by the audit entry `return.admin_status_update` with the id of the member, not by the status alone.
 A title that is searched for and no longer written would turn every "has no notification" green without a check. So `matching` loses the parameter `title` in the same commit.
 
 - INV-1: no app file compares `UndoMoneyState`, `UndoBookingState` or a pair of status and money to decide a text or a button. Test: `V/no-own-rules.test.ts`, written by the e2e lane after the three app lanes.

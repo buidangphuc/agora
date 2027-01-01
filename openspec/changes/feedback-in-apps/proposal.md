@@ -22,8 +22,8 @@ initiative: money-flows
 - `seller-inbox`: the notices of the seller in the seller app.
 
 ### Modified Capabilities
-- `seller-return-refund-ui`, `cash-refund-claims`, `ui-orders`, `order-lifecycle-ui`, `dispute-cases-ui`, `order-direct-refunds`: they read the list instead of own rules and joins.
-- `admin-area-navigation`, `admin-finance-lookup-ui`, `order-staff-access`: the area, the quote in the form, the queue of returns.
+- `seller-return-refund-ui`, `cash-refund-claims`, `ui-orders`, `order-lifecycle-ui`, `dispute-cases-ui`, `order-direct-refunds`, `goodwill-refunds`, `xu-refunds`: they read the list instead of own rules and joins.
+- `admin-area-navigation`, `admin-finance-lookup-ui`, `order-staff-access`: the area, the quote in the form, the queue of returns, the page of an order.
 - `ui-account`: the notices of the buyer.
 
 ## Impact
