@@ -50,6 +50,7 @@ export function CancelDialog({
   const toast = useToast();
   const [reason, setReason] = useState(CANCEL_REASONS[0].value);
   const [failure, setFailure] = useState("");
+  const [wasOpen, setWasOpen] = useState(isOpen);
   const { result, askAgain } = useQuote(
     isOpen ? { orderId, ask: "cancel" } : null,
     0,
@@ -57,11 +58,18 @@ export function CancelDialog({
   const quote = result?.status === "ok" ? result.quote : null;
   const back = quote ? comingBack(quote, method) : "";
   const pending = action.isRunning;
+  const repeated = result?.status === "refused" && result.error === failure;
+
+  if (wasOpen !== isOpen) {
+    setWasOpen(isOpen);
+    if (isOpen) {
+      setReason(CANCEL_REASONS[0].value);
+      setFailure("");
+    }
+  }
 
   function close() {
-    if (pending) return;
-    setFailure("");
-    onClose();
+    if (!pending) onClose();
   }
 
   function confirm() {
@@ -105,7 +113,10 @@ export function CancelDialog({
       }
     >
       <div className="space-y-4">
-        {back && <p className="text-sm text-text-primary">{back}</p>}
+        <div aria-live="polite" className="text-sm text-text-primary">
+          {isOpen && !result && <p>Đang tính số tiền hoàn…</p>}
+          {back && <p>{back}</p>}
+        </div>
         {result?.status === "refused" && (
           <p role="alert" className="text-sm text-text-primary">
             {result.error}
@@ -114,7 +125,7 @@ export function CancelDialog({
         {result?.status === "unavailable" && (
           <QuoteFailure onRetry={askAgain} />
         )}
-        {failure && (
+        {failure && !repeated && (
           <p role="alert" className="text-sm text-text-primary">
             {failure}
           </p>

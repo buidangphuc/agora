@@ -327,7 +327,7 @@ export function OrderDetailView({
 
       <OrderDetailTabs
         initialTab={tab}
-        undoCount={listed.length}
+        undoCount={undos.status === "ok" ? listed.length : undefined}
         timeline={timeline}
         returns={
           <UndoSection

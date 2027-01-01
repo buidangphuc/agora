@@ -110,6 +110,8 @@ export function ReturnRequestModal({
   if (invalid) amountError = "Số tiền hoàn phải lớn hơn 0.";
   else if (result?.status === "refused") amountError = result.error;
 
+  const repeated = result?.status === "refused" && result.error === failure;
+
   function close() {
     if (!pending) onClose();
   }
@@ -211,18 +213,21 @@ export function ReturnRequestModal({
           disabled={pending}
           onChange={(e) => setTyped(e.target.value)}
         />
-        {quote && (
-          <div className="text-sm text-text-secondary">
-            <p>Bạn nhận lại {formatParts(quote.money, quote.xu)}.</p>
-            {quote.channel === UndoChannel.SELLER_CASH && quote.money > 0 && (
-              <p>Người bán trả bạn {formatMoney(quote.money)} tiền mặt.</p>
-            )}
-          </div>
-        )}
+        <div aria-live="polite" className="text-sm text-text-secondary">
+          {isOpen && !invalid && !result && <p>Đang tính số tiền hoàn…</p>}
+          {quote && (
+            <>
+              <p>Bạn nhận lại {formatParts(quote.money, quote.xu)}.</p>
+              {quote.channel === UndoChannel.SELLER_CASH && quote.money > 0 && (
+                <p>Người bán trả bạn {formatMoney(quote.money)} tiền mặt.</p>
+              )}
+            </>
+          )}
+        </div>
         {result?.status === "unavailable" && (
           <QuoteFailure onRetry={askAgain} />
         )}
-        {failure && (
+        {failure && !repeated && (
           <p role="alert" className="text-sm text-text-primary">
             {failure}
           </p>

@@ -29,7 +29,7 @@ import { confirmCashReceivedAction } from "./actions";
 const MISSING_MONEY = {
   title: "Chưa nhận được tiền",
   description:
-    "Báo cho Agora rằng người bán chưa trả tiền cho yêu cầu trả hàng này.",
+    "Báo cho Agora rằng người bán chưa trả tiền mặt cho khoản hoàn này.",
 };
 const REFUSED_RETURN = {
   title: "Khiếu nại lên Agora",

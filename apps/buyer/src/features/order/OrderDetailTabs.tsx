@@ -12,7 +12,7 @@ import { type OrderDetailTab, parseDetailTab } from "./domain/detailTab";
  */
 export function OrderDetailTabs({
   initialTab,
-  undoCount = 0,
+  undoCount,
   timeline,
   returns,
 }: {
@@ -36,7 +36,10 @@ export function OrderDetailTabs({
   // panel forward so the buyer sees it instead of an unchanged timeline.
   const before = useRef(undoCount);
   useEffect(() => {
-    if (undoCount > before.current) change("returns");
+    if (undoCount === undefined) return;
+    if (before.current !== undefined && undoCount > before.current) {
+      change("returns");
+    }
     before.current = undoCount;
   }, [undoCount, change]);
 
