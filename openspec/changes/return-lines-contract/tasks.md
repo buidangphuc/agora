@@ -9,9 +9,9 @@ Stands on `main` at `d87e2b595`. First of the step: every other change of M6 nee
 
 ## 2. Words
 
-- [ ] 2.1 Red: `views/undos.test.ts`, `views/returnForm.test.ts`, the new sets in `views/labels.test.ts`, 120, 121 and `units` in `views/notifications.test.ts` (unit, vitest)
-- [ ] 2.2 The label sets in Vietnamese and English, `mapUndo` with lines, kind and stock, `undoTitle`, `lineText`, the new facts, the sentences for an amount of 0, `views/returnForm.ts` with `quoteLines`, `amountAsk` and `kindNote`, the parameter and the two phrases in `views/notifications.ts`
-- [ ] 2.3 The two seller tests that write a whole `ViewUndo` get the new fields
+- [x] 2.1 Red: `views/undos.test.ts`, `views/returnForm.test.ts`, the new sets in `views/labels.test.ts`, 120, 121 and `units` in `views/notifications.test.ts` (unit, vitest)
+- [x] 2.2 The label sets in Vietnamese and English, `mapUndo` with lines, kind and stock, `undoTitle`, `lineText`, the new facts, the sentences for an amount of 0, `views/returnForm.ts` with `quoteLines`, `amountAsk` and `kindNote`, the parameter and the two phrases in `views/notifications.ts`
+- [x] 2.3 The two seller tests that write a whole `ViewUndo` get the new fields
 
 ## 3. Components
 

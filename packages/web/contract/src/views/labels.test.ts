@@ -177,14 +177,15 @@ const RETURN_KIND_NOTES: Record<keyof Labels["returnKindNote"], true> = {
   GOODS_BLOCKED: true,
 };
 
-const RETURN_REASON_CHOICES: Record<keyof Labels["returnReasonChoice"], true> = {
-  CHANGED_MIND: true,
-  DEFECTIVE: true,
-  WRONG_ITEM: true,
-  NOT_RECEIVED: true,
-  DAMAGED: true,
-  OTHER: true,
-};
+const RETURN_REASON_CHOICES: Record<keyof Labels["returnReasonChoice"], true> =
+  {
+    CHANGED_MIND: true,
+    DEFECTIVE: true,
+    WRONG_ITEM: true,
+    NOT_RECEIVED: true,
+    DAMAGED: true,
+    OTHER: true,
+  };
 
 const QUOTE_LINES: Record<keyof Labels["quoteLine"], true> = {
   PARTS: true,

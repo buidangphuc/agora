@@ -524,7 +524,10 @@ describe("words of an undo", () => {
     const fee = "Trong đó có 32.000đ phí vận chuyển.";
     for (const reader of READERS) {
       expect(undoFacts(undo({ shipping: 32000 }), reader)).toContain(fee);
-      for (const stage of [UndoStage.RETURN_REJECTED, UndoStage.RETURN_CLOSED]) {
+      for (const stage of [
+        UndoStage.RETURN_REJECTED,
+        UndoStage.RETURN_CLOSED,
+      ]) {
         expect(
           undoFacts(undo({ shipping: 32000, stage }), reader),
         ).not.toContain(fee);
@@ -538,7 +541,13 @@ describe("words of an undo", () => {
     const others =
       "Giá trị của đơn đã nằm trong khoản hoàn khác nên yêu cầu này không có thêm tiền.";
     const nothing = (over: Partial<ViewUndo>) =>
-      undo({ returnKind: ReturnKind.GOODS, money: 0, xu: 0, asked: 0, ...over });
+      undo({
+        returnKind: ReturnKind.GOODS,
+        money: 0,
+        xu: 0,
+        asked: 0,
+        ...over,
+      });
     const pending = { undoId: "", stage: UndoStage.RETURN_WAITING_SELLER };
     const scheduled = { undoId: "", stage: UndoStage.REFUND_SCHEDULED };
     const cases = [

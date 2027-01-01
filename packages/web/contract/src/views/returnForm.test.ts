@@ -18,10 +18,7 @@ import {
 
 const ASKS: { kind: "GOODS" | "REFUND_ONLY"; reason: string }[] = JSON.parse(
   readFileSync(
-    resolve(
-      __dirname,
-      "../../../../../contracts/testdata/return-asks.json",
-    ),
+    resolve(__dirname, "../../../../../contracts/testdata/return-asks.json"),
     "utf8",
   ),
 );
