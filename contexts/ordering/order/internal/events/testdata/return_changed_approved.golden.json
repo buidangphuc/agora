@@ -14,11 +14,11 @@
     "kind": "RETURN_KIND_GOODS",
     "actor": "UNDO_ACTOR_SELLER",
     "reasonCode": "RETURN_REASON_DEFECTIVE",
-    "refundAmount": "180000",
-    "goodsAmount": "180000",
+    "refundAmount": "120000",
+    "goodsAmount": "120000",
     "changedAt": "2026-12-01T09:30:00Z",
     "stage": "UNDO_STAGE_REFUND_SCHEDULED",
-    "money": "180000",
+    "money": "120000",
     "actorIsSeller": true,
     "lines": [
       {

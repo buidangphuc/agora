@@ -61,6 +61,7 @@ func TestTheClaimsMatchTheGoldenFiles(t *testing.T) {
 		o := goldenOrder()
 		o.ID = id
 		o.Items[0].ID, o.Items[1].ID = "item-1", "item-2"
+		o.Items[0].UnitPrice, o.Items[1].Quantity, o.Items[1].UnitPrice = 90000, 3, 30000
 		if paid {
 			o.PaidAt = &paidAt
 		}

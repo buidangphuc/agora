@@ -32,7 +32,7 @@ Needs `return-lines-contract`. Three lanes, as in "Order of the work" of the des
 - [x] 4.1 Red then green: lines, kind, titles by reader and actions in `undo_list.go`, `undo_work.go`, `undo_actions.go`; `TestAnActionIsOfferedExactlyWhenItIsAccepted` walks RECORD_GOODS_BACK and both kinds of a claim
 - [x] 4.2 Red then green: lines in `UndoDecided` and `ReturnChanged`, also for CLOSED; the golden files
 - [x] 4.3 The quote property test with claims of both kinds and every reason, OTHER too: the decision gives what the quote said (property)
-- [ ] 4.4 `undo-series.json` with lines and the five new kinds; `go test ./contexts/payment/...` green without a change of its code. Merge B
+- [x] 4.4 `undo-series.json` with lines and the five new kinds; `go test ./contexts/payment/...` green without a change of its code. Merge B
 
 ## 5. Goods back
 
