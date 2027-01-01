@@ -100,7 +100,7 @@ The `/seller/wallet` ledger Table SHALL show every line of the wallet, newest fi
 `ListLedgerEntries`, and SHALL NOT end before the last line. A line about an order SHALL link to that order; a line without one SHALL have no link. The Table SHALL show a Vietnamese label for each wallet transaction type: ORDER_SETTLEMENT
 "Thanh toán đơn hàng", PAYOUT "Rút tiền", REFUND_DEDUCTION "Hoàn tiền cho người mua", COMMISSION "Phí hoa hồng",
 COMMISSION_REVERSAL "Hoàn phí hoa hồng", SUBSCRIPTION_FEE "Phí gói người bán", AD_SPEND "Chi phí quảng cáo",
-PLATFORM_VOUCHER_CLAWBACK "Thu hồi hỗ trợ mã giảm giá sàn", COMPENSATION "Agora bù khoản hoàn", ADJUSTMENT "Agora sửa bút toán", DEBT_REPAID "Trả nợ cho Agora", DEBT_WRITTEN_OFF "Agora xóa nợ". The status SHALL read "Đang xử lý", "Hoàn tất", "Bị từ chối" or "Không thành công". A type or
+PLATFORM_VOUCHER_CLAWBACK "Thu hồi hỗ trợ mã giảm giá sàn", COMPENSATION "Agora bù khoản hoàn", ADJUSTMENT "Agora sửa bút toán", DEBT_REPAID "Chuyển khoản để trả nợ", DEBT_WRITTEN_OFF "Agora xóa nợ". The status SHALL read "Đang xử lý", "Hoàn tất", "Bị từ chối" or "Không thành công". A type or
 status that this build does not know SHALL be shown as "Không xác định".
 
 #### Scenario: Commission rows are labelled

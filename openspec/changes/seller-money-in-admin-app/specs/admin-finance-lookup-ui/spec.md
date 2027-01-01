@@ -212,7 +212,7 @@ The form SHALL take one key when it is opened and keep it until the correction s
 
 ### Requirement: Staff see the open items that a wallet can be corrected for
 
-`/admin/adjustments` SHALL list the open items from `ListReconciliationItems` for `wallet.adjust` above the corrections, oldest first, 20 rows to a page with a cursor of its own, of all sellers or of the seller in the address, and `/admin/wallets` those of its seller. A row SHALL show the rule in words, the subject, the seller, the order, what the wallet lacks with its sign, and since when. It SHALL offer "Sửa sai lệch" only when the amount is not 0, the booking is not missing, no new comparison is needed, no other item of the order comes first, and the amount is not above 0 for a seller whose account is erased; otherwise it SHALL say in words what to do instead. An empty list SHALL read "Không có sai lệch nào cần điều chỉnh."; a failed read SHALL say "Chưa tải được các sai lệch.", SHALL NOT read as an empty list and SHALL leave the rest of the page.
+`/admin/adjustments` SHALL list the open items from `ListReconciliationItems` for `wallet.adjust` above the corrections, oldest first, 20 rows to a page with a cursor of its own, of all sellers or of the seller in the address, and `/admin/wallets` the first 20 of its seller, with the link "Xem thêm sai lệch" to the rest on `/admin/adjustments` when there are more. A row SHALL show the rule in words, the subject, the seller, the order, what the wallet lacks with its sign, and since when. It SHALL offer "Sửa sai lệch" only when the amount is not 0, the booking is not missing, no new comparison is needed, no other item of the order comes first, and the amount is not above 0 for a seller whose account is erased; otherwise it SHALL say in words what to do instead. An empty list SHALL read "Không có sai lệch nào cần điều chỉnh."; a failed read SHALL say "Chưa tải được các sai lệch.", SHALL NOT read as an empty list and SHALL leave the rest of the page.
 
 #### Scenario: Open items: What each row offers
 - **WHEN** the list has an item with -1000, one with 0, one whose booking is missing, one whose order was corrected after the comparison, one of ORDER_ZERO beside another open item of its order, and one with +1000 and one with -1000 of a seller whose account is erased
@@ -220,8 +220,8 @@ The form SHALL take one key when it is opened and keep it until the correction s
 - **VERIFIED BY**: `apps/admin/src/features/finance/OpenItemsTable.test.tsx` `offers a correction only where one helps`
 
 #### Scenario: Open items: In the list and in the wallet
-- **WHEN** a member opens `/admin/adjustments` with 21 items, follows "Trang sau" of the items, and opens the wallet of one seller; and a member with `wallet.view` only opens the same wallet
-- **THEN** the second call has the cursor of the first answer and the corrections stay on their page, the third names the seller, and for the last member no call is made and no item is drawn
+- **WHEN** a member opens `/admin/adjustments` with 21 items, follows "Trang sau" of the items, and opens the wallet of one seller who has 21 items; and a member with `wallet.view` only opens the same wallet
+- **THEN** the second call has the cursor of the first answer and the corrections stay on their page, the third names the seller and the wallet links to his further items, and for the last member no call is made and no item is drawn
 - **VERIFIED BY**: `apps/admin/src/app/admin/adjustments/page.test.tsx` `pages the open items beside the corrections`, `apps/admin/src/app/admin/wallets/page.test.tsx` `shows the open items of the seller only with wallet.adjust`
 
 #### Scenario: Open items: Empty and failed

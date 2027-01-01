@@ -8320,8 +8320,8 @@ features:
     preconditions:
       login: admin
     acceptance:
-      - "When a member opens `/admin/adjustments` with 21 items, follows \"Trang sau\" of the items, and opens the wallet of one seller; and a member with `wallet.view` only opens the same wallet"
-      - "Then the second call has the cursor of the first answer and the corrections stay on their page, the third names the seller, and for the last member no call is made and no item is drawn"
+      - "When a member opens `/admin/adjustments` with 21 items, follows \"Trang sau\" of the items, and opens the wallet of one seller who has 21 items; and a member with `wallet.view` only opens the same wallet"
+      - "Then the second call has the cursor of the first answer and the corrections stay on their page, the third names the seller and the wallet links to his further items, and for the last member no call is made and no item is drawn"
     tags: [seller-money]
     status: not-testable
     tests:

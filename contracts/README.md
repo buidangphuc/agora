@@ -50,9 +50,9 @@ and `OrderService.RetryUndoBooking`, which the gateway forwards. `order` fills `
 `MONEY`, `NotificationAudience` and the codes 100 to 118, which `notification` writes.
 
 `payment.proto` declares the calls `CreateAdjustment`, `ListAdjustments`, `ListReconciliationItems`, `ListSellerDebts` and
-`GetOrderStatement`, which answer `UNIMPLEMENTED` and are not routed until their changes build them, and the events
-`PayoutChanged`, `SellerBalanceChanged` and `UnmatchedMoneyChanged` (topic `payment.events`). `notification.proto` has their
-codes 150 to 158 and 160 to 163.
+`GetOrderStatement`, which `payment` serves and the gateway forwards, and the events `PayoutChanged`, `SellerBalanceChanged`
+and `UnmatchedMoneyChanged`, which `payment` produces on `payment.events`. `notification` consumes them and writes the codes
+150 to 158 and 160 to 163 of `notification.proto`.
 
 Authorization is **not** declared in the proto. Each serving repo enforces scopes
 (`RequireScopes`) on the `Principal` forwarded as `x-principal-*` gRPC metadata

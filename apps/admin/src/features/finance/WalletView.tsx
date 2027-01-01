@@ -196,6 +196,17 @@ export function WalletView({
               canAdjust
               now={now}
             />
+            {items.nextCursor ? (
+              <Link
+                href={adjustmentsHref({
+                  seller,
+                  cursor: "",
+                  items: items.nextCursor,
+                })}
+              >
+                Xem thêm sai lệch
+              </Link>
+            ) : null}
           </Card>
         ) : (
           <ReadFailure text="Chưa tải được các sai lệch." />

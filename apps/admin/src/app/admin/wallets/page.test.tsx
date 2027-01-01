@@ -14,6 +14,7 @@ import {
   createAdjustmentAction,
   furtherItemsAction,
 } from "@/features/finance/adjustmentActions";
+import { adjustmentsHref } from "@/features/finance/domain/financeParams";
 import { listOpenItems } from "@/lib/gateway/reconciliationItems";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
 import {
@@ -277,6 +278,21 @@ describe("WalletsPage", () => {
     expect(listOpenItems).toHaveBeenCalledWith({ sellerId: "s-1" }, "");
     screen.getByText("o-9/u-9");
     expect(buttons("Sửa sai lệch")).toHaveLength(1);
+    expect(
+      screen.queryByRole("link", { name: "Xem thêm sai lệch" }),
+    ).toBeNull();
+    vi.mocked(listOpenItems).mockResolvedValue({
+      status: "ok",
+      rows: [],
+      nextCursor: "c21",
+    });
+    await open({ seller: "s-1" });
+    const more = screen
+      .getByRole("link", { name: "Xem thêm sai lệch" })
+      .getAttribute("href");
+    expect(more).toBe(
+      adjustmentsHref({ seller: "s-1", cursor: "", items: "c21" }),
+    );
     vi.mocked(listOpenItems).mockResolvedValue({ status: "unavailable" });
     await open({ seller: "s-1" });
     screen.getByText("Chưa tải được các sai lệch.");
