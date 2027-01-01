@@ -56,3 +56,4 @@ Not run, and why: e2e runs on `dev` after the merge. Section 6 of the design of 
 - `notification` and `payment` go out before `order`, and `order` before `engagement` and the apps. The whole step is one release.
 - A ruling that waits sits in `engagement.events.order.dlq` for 7 days. `DisputeTooOld` fires before they end and the runbook says what to do; there is no automatic retry and no staff action that sends a ruling again.
 - A cash debt whose undo was corrected to no cash has no tool for staff. The nightly rule reports it.
+- After a lost dispute, `dispute_again_until` can keep an order unreleased for up to 7 days although the other return's own dispute is already settled: the release condition does not ask `SettledSince`. Accepted for now.

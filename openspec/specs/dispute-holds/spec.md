@@ -86,7 +86,8 @@ One function SHALL say whether the buyer can dispute a return. The offer in `Lis
 - **GIVEN** a completed order with its window over and two rejected returns, each for everything, and a confirmed dispute about one of them
 - **WHEN** that dispute ends for the seller, or staff reject it, 16 days after the rejections
 - **THEN** DISPUTE is offered for the other return for 7 days from that end and not after, and the order is released with the first run after them
-- **VERIFIED BY**: `contexts/ordering/order/internal/store/dispute_hold_pg_test.go` `TestALostDisputeThatHeldAllGoodsGivesSevenMoreDays`
+- **AND** a return that already has longer to be disputed keeps that time
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/dispute_hold_pg_test.go` `TestALostDisputeThatHeldAllGoodsGivesSevenMoreDays`; `contexts/ordering/order/internal/store/dispute_hold_pg_test.go` `TestALostDisputeNeverShortensALongerTime`; `contexts/ordering/order/internal/store/fake/dispute_test.go` `TestALostDisputeNeverShortensALongerTimeInTheFake`
 
 #### Scenario: Dispute right: Two lost disputes do not prolong each other
 

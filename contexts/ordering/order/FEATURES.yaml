@@ -18221,6 +18221,9 @@ features:
     tests:
       integration:
         - "contexts/ordering/order/internal/store/dispute_hold_pg_test.go::TestALostDisputeThatHeldAllGoodsGivesSevenMoreDays"
+        - "contexts/ordering/order/internal/store/dispute_hold_pg_test.go::TestALostDisputeNeverShortensALongerTime"
+      unit:
+        - "contexts/ordering/order/internal/store/fake/dispute_test.go::TestALostDisputeNeverShortensALongerTimeInTheFake"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.dispute-right-two-lost-disputes-do-not-prolong-each-other
