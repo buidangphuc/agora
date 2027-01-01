@@ -200,7 +200,7 @@ func TestAnActionIsOfferedExactlyWhenItIsAccepted(t *testing.T) {
 					return err
 				},
 				orderv1.UndoAction_UNDO_ACTION_REQUEST_RETURN: func(ctx context.Context, id string) error {
-					_, err := e.h.CreateReturnRequest(ctx, &orderv1.CreateReturnRequestRequest{OrderId: id, Reason: "broken"})
+					_, err := e.h.CreateReturnRequest(ctx, claimAll(id, "broken"))
 					return err
 				},
 			} {

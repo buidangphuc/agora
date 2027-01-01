@@ -115,7 +115,7 @@ func newDEnv(t *testing.T) *dEnv {
 func (e *dEnv) order(id string, paidOnline bool) {
 	e.t.Helper()
 	ctx := context.Background()
-	if _, err := e.rig.orders.CreateOrder(ctx, store.Order{ID: id, BuyerID: "buyer-1", SellerID: "seller-1", TotalAmount: orderTotal}); err != nil {
+	if _, err := e.rig.orders.CreateOrder(ctx, store.Order{Items: oneLine(orderTotal), ID: id, BuyerID: "buyer-1", SellerID: "seller-1", TotalAmount: orderTotal}); err != nil {
 		e.t.Fatal(err)
 	}
 	from := store.OrderStatusPending
@@ -737,7 +737,7 @@ func TestDisputeMovesAreInTheReturnTable(t *testing.T) {
 func TestDisputeCapsTheReturnAtTheOrderValue(t *testing.T) {
 	e := newDEnv(t)
 	ctx := context.Background()
-	if _, err := e.rig.orders.CreateOrder(ctx, store.Order{ID: "o-1", BuyerID: "buyer-1", SellerID: "seller-1", TotalAmount: 100000, XuAmount: 400000}); err != nil {
+	if _, err := e.rig.orders.CreateOrder(ctx, store.Order{Items: oneLine(100000), ID: "o-1", BuyerID: "buyer-1", SellerID: "seller-1", TotalAmount: 100000, XuAmount: 400000}); err != nil {
 		t.Fatal(err)
 	}
 	e.rig.pay("o-1")

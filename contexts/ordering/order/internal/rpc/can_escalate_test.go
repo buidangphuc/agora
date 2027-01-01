@@ -12,7 +12,7 @@ import (
 func (e *windowEnv) newReturn(t *testing.T, orderID string) string {
 	t.Helper()
 	resp, err := e.h.CreateReturnRequest(incomingPrincipalCtx("buyer_1", "buyer"),
-		&orderv1.CreateReturnRequestRequest{OrderId: orderID, Reason: "broken", RefundAmount: 100000})
+		claimAmount(orderID, "broken", 100000))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -143,7 +143,7 @@ func TestCreateReturnIgnoresClientCanEscalate(t *testing.T) {
 	e := newWindowEnv(t)
 	o := e.order(t, store.OrderStatusShipped)
 	resp, err := e.h.CreateReturnRequest(incomingPrincipalCtx("buyer_1", "buyer"),
-		&orderv1.CreateReturnRequestRequest{OrderId: o.ID, Reason: "broken", RefundAmount: 100000})
+		claimAmount(o.ID, "broken", 100000))
 	if err != nil {
 		t.Fatal(err)
 	}

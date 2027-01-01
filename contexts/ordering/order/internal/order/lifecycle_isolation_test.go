@@ -38,6 +38,7 @@ func newTickRig(t *testing.T) *tickRig {
 		{ID: "banned", Status: store.OrderStatusPending, SellerID: "banned-seller"},
 		{ID: "voucher", Status: store.OrderStatusCancelled, VoucherCode: "SHOPA", VoucherSettleState: store.VoucherSettleRelease},
 	} {
+		o.Items = oneLine(max(o.TotalAmount, 1))
 		if _, err := r.orders.CreateOrder(ctx, o); err != nil {
 			t.Fatal(err)
 		}

@@ -133,6 +133,7 @@ func (r *seriesRun) decide(ask store.UndoAsk) {
 		from := d.Undo.DecidedAt.Add(store.ApprovedCashGrace)
 		d.Undo.DisputeFrom = &from
 	}
+	d.Order.Items = nil
 	row, _, err := events.BuildUndoDecidedOutboxRow(d)
 	if err != nil {
 		r.t.Fatal(err)
@@ -270,6 +271,7 @@ func decidedSeries(t *testing.T, n int) []series {
 			r.order.PaidAt = &r.paidAt
 		}
 		r.order.FillPaid()
+		r.order.Items = []store.OrderItem{{ID: "i1", Quantity: 1, GoodsValue: r.order.GoodsPaid}}
 		switch kind {
 		case kindVoucherAll, kindUnpaidCancel:
 			r.cancel()

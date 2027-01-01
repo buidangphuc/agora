@@ -166,7 +166,7 @@ func TestAutoRefundMovesAreInTheReturnTable(t *testing.T) {
 	ctx := context.Background()
 	paid := time.Now()
 	orders := fake.NewInMemoryOrderRepository()
-	if _, err := orders.CreateOrder(ctx, store.Order{ID: "o", PaidAt: &paid}); err != nil {
+	if _, err := orders.CreateOrder(ctx, store.Order{Items: oneLine(1), ID: "o", PaidAt: &paid}); err != nil {
 		t.Fatal(err)
 	}
 	returns := &movingReturns{InMemoryReturnRepository: fake.NewInMemoryReturnRepository(store.WithReturnAutoRefundAfter(time.Hour))}

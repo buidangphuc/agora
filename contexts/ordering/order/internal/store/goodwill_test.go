@@ -201,7 +201,7 @@ func TestGoodwillAndReturnsAtOnceKeepTheCaps(t *testing.T) {
 		run(func() error { _, err := refundReturn(t.Context(), r.returns, id); return err })
 	}
 	run(func() error {
-		_, err := r.returns.CreateReturnCapped(t.Context(), store.OrderReturn{
+		_, err := claimAmount(t.Context(), r.returns, store.OrderReturn{
 			OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID, Reason: "broken", RefundAmount: 90000,
 		}, time.Now())
 		return err
@@ -377,7 +377,7 @@ func TestAReturnCanAskOnlyForWhatAGoodwillRefundLeft(t *testing.T) {
 		o.TotalAmount, o.XuAmount, o.ShippingFee, o.DiscountAmount, o.PlatformDiscountAmount = 500000, 0, 0, 0, 0
 	}
 	ask := func(o store.Order, amount int64) (store.OrderReturn, error) {
-		return r.returns.CreateReturnCapped(t.Context(), store.OrderReturn{OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID, Reason: "r", RefundAmount: amount}, time.Now())
+		return claimAmount(t.Context(), r.returns, store.OrderReturn{OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID, Reason: "r", RefundAmount: amount}, time.Now())
 	}
 	o := r.ship(r.order(true, plain))
 	deliver(t, r.orders, o.ID)

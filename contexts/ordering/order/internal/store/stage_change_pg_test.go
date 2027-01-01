@@ -225,7 +225,7 @@ func TestTheEventKnowsAnErasedParty(t *testing.T) {
 	if err := r.orders.EraseUser(t.Context(), completed.SellerID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := r.returns.CreateReturnCapped(t.Context(), store.OrderReturn{
+	if _, err := claimAmount(t.Context(), r.returns, store.OrderReturn{
 		OrderID: completed.ID, BuyerID: completed.BuyerID, SellerID: completed.SellerID, Reason: "broken", RefundAmount: 1000,
 	}, time.Now()); err != nil {
 		t.Fatal(err)

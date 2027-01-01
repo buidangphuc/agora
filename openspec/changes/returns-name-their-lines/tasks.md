@@ -6,19 +6,19 @@ Needs `return-lines-contract`. Three lanes, as in "Order of the work" of the des
 
 ## 1. The red test and the ground
 
-- [ ] 1.1 Red first: `O/store/return_lines_pg_test.go` `TestAUnitCannotBeReturnedTwice`, one after the other and eight at once. It is red because a claim cannot name a line: today the second line covers the second claim. It stays red until 3.2 (Postgres)
-- [ ] 1.2 The shared builders of orders, `user_erasure_test.go`, `migration_test.go` and every fixture without items give each order its lines; nothing else changes, all tests green
-- [ ] 1.3 Take in lane U
+- [x] 1.1 Red first: `O/store/return_lines_pg_test.go` `TestAUnitCannotBeReturnedTwice`, one after the other and eight at once. It is red because a claim cannot name a line: today the second line covers the second claim. It stays red until 3.2 (Postgres)
+- [x] 1.2 The shared builders of orders, `user_erasure_test.go`, `migration_test.go` and every fixture without items give each order its lines; nothing else changes, all tests green
+- [x] 1.3 Take in lane U
 
 ## 2. Lines are kept
 
-- [ ] 2.1 Migration `0013_return_lines`, up and down, with orders from before (Postgres). Compare the number with `main` before the merge
-- [ ] 2.2 Red then green: placement with value, place and reservation of each line; the insert that refuses a wrong sum
-- [ ] 2.3 `readUndoInput` and `ReadUndoInputs` with items, claim lines, undone units; the test of the fixed number of queries names the new statements
-- [ ] 2.4 `PlanUndo` on the stored lines; `TestPlanUndo` keeps its amounts. `TestPlanUndo` also plans an award of 397,000 goods and 3,000 shipping with `ShippingDue` false, and the undo has exactly these parts. Merge A: `make check UNIT=order` green, apart from 1.1 in a skipped state with the name of task 3.2
+- [x] 2.1 Migration `0013_return_lines`, up and down, with orders from before (Postgres). Compare the number with `main` before the merge
+- [x] 2.2 Red then green: placement with value, place and reservation of each line; the insert that refuses a wrong sum
+- [x] 2.3 `readUndoInput` and `ReadUndoInputs` with items, claim lines, undone units; the test of the fixed number of queries names the new statements
+- [x] 2.4 `PlanUndo` on the stored lines; `TestPlanUndo` keeps its amounts. `TestPlanUndo` also plans an award of 397,000 goods and 3,000 shipping with `ShippingDue` false, and the undo has exactly these parts. Merge A: `make check UNIT=order` green, apart from 1.1 in a skipped state with the name of task 3.2
 
 ## 3. Claim and decision
-- [ ] 3.0 The helpers `claimAmount`, `claimUnits` and `claimAll`, and every test that asks for a return goes through them; no behaviour changes, all tests green, one commit of its own
+- [x] 3.0 The helpers `claimAmount`, `claimUnits` and `claimAll`, and every test that asks for a return goes through them; no behaviour changes, all tests green, one commit of its own
 
 - [ ] 3.1 Red: `claim_table_test.go` over the whole product of the tables, `undo_property_test.go` with units in random order and with two open claims of every kind in both orders, each decided or rejected (equal parts, except returns with different faults that take the last units), `TestAClaimWithoutGoodsBlocksAReturn`, `TestARequestIsMadeOnce`, `TestAKeyStandsForItsClaim` (unit, property, Postgres)
 - [ ] 3.2 `ClaimAsk` with its two checks, `PlanClaim`, `Free`, `ClaimLimit`, `ClaimedWithoutGoods`, `FullAward`, `reserved` by line, `CreateReturnCapped` with the key; 1.1 turns green and its skip goes

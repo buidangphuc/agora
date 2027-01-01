@@ -345,7 +345,7 @@ func TestAReturnNeedsADelivery(t *testing.T) {
 	r := newParcelRig(t)
 	o := r.onTheRoad(t, store.Order{SellerID: "s1", PaymentMethod: onlineMethod})
 	ask := func() error {
-		_, err := r.svc.CreateReturnRequest(t.Context(), o.BuyerID, o.ID, "broken", 1000, orderv1.ReturnReason_RETURN_REASON_UNSPECIFIED)
+		_, err := claimAmount(t.Context(), r.svc, o.BuyerID, o.ID, "broken", 1000)
 		return err
 	}
 	if err := ask(); !errors.Is(err, store.ErrOrderNotDelivered) {
