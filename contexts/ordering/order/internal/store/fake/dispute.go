@@ -2,6 +2,7 @@ package fake
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
@@ -103,23 +104,53 @@ func (r *InMemoryReturnRepository) CloseDisputeHold(ctx context.Context, returnI
 	return nil
 }
 
-func (r *InMemoryReturnRepository) RuleReturn(ctx context.Context, ruling store.Ruling, _ time.Time) (store.OrderReturn, bool, error) {
-	if ruling.End != store.HoldRuledForBuyer {
-		return store.OrderReturn{}, false, nil
-	}
-	id := ruling.ReturnID
+func (r *InMemoryReturnRepository) RuleReturn(ctx context.Context, ruling store.Ruling, now time.Time) (store.OrderReturn, bool, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	ret, ok := r.returns[id]
-	if !ok {
-		return store.OrderReturn{}, false, store.ErrReturnNotFound
+	in, err := r.holdInput(ctx, ruling.ReturnID)
+	if err != nil {
+		return store.OrderReturn{}, false, err
 	}
-	if ret.Status == store.ReturnStatusRefundDecided {
-		return ret, false, nil
+	plan, err := store.PlanDisputeRuling(in, ruling, now)
+	if err != nil {
+		return store.OrderReturn{}, false, err
 	}
-	if r.cancelled(ctx, ret.OrderID) {
-		return store.OrderReturn{}, false, store.ErrOrderCancelled
+	if plan.Done {
+		return plan.Claim, false, nil
 	}
-	ret, err := r.decide(ctx, ret, orderv1.UndoActor_UNDO_ACTOR_DISPUTE)
-	return ret, err == nil, err
+	changed := false
+	if plan.Refund != nil {
+		if _, err := r.decide(ctx, plan.Claim, plan.Refund.By.Role, plan.Refund); err != nil {
+			return store.OrderReturn{}, false, err
+		}
+		changed = true
+	}
+	r.holds = cleared(r.holds, ruling.ReturnID)
+	r.putHold(plan.Hold)
+	if plan.After != nil {
+		return store.OrderReturn{}, false, plan.After
+	}
+	ret := r.returns[ruling.ReturnID]
+	if plan.Cash != 0 {
+		u := *ret.Undo
+		u.MoneyState, u.MoneyStateAt = plan.Cash, now
+		if plan.Cash == orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED {
+			u.RuledAt = &now
+		}
+		ret.Undo, changed = &u, true
+		r.returns[ret.ID] = ret
+	}
+	return ret, changed, nil
+}
+
+func cleared(holds map[string]store.Holds, returnID string) map[string]store.Holds {
+	if holds == nil {
+		holds = map[string]store.Holds{}
+	}
+	held := slices.Clone(holds[returnID])
+	for i := range held {
+		held[i].Until = nil
+	}
+	holds[returnID] = held
+	return holds
 }

@@ -614,61 +614,13 @@ func (r *PostgresReturnRepository) RefundReturn(ctx context.Context, id string, 
 	return ret, nil
 }
 
-func (r *PostgresReturnRepository) RuleReturn(ctx context.Context, ruling Ruling, _ time.Time) (OrderReturn, bool, error) {
-	if ruling.End != HoldRuledForBuyer {
-		return OrderReturn{}, false, nil
-	}
-	id := ruling.ReturnID
-	tx, err := r.pool.Begin(ctx)
-	if err != nil {
-		return OrderReturn{}, false, fmt.Errorf("begin tx: %w", err)
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-
-	o, err := lockReturnOrder(ctx, tx, id)
-	if err != nil {
-		return OrderReturn{}, false, err
-	}
-	ret, err := lockReturn(ctx, tx, id)
-	if err != nil {
-		return OrderReturn{}, false, err
-	}
-	if ret.Status == ReturnStatusRefundDecided {
-		return ret, false, nil
-	}
-	if o.Status == OrderStatusCancelled {
-		return OrderReturn{}, false, ErrOrderCancelled
-	}
-	in, err := readUndoInput(ctx, tx, o)
-	if err != nil {
-		return OrderReturn{}, false, err
-	}
-	claim := in.Claim(id)
-	if claim == nil {
-		return OrderReturn{}, false, ErrReturnNotFound
-	}
-	d := RefundDecision{Order: o, Claim: *claim, By: By{Role: orderv1.UndoActor_UNDO_ACTOR_DISPUTE}}
-	if claim.Status == ReturnStatusRejected {
-		if d.Award, err = PlanRuling(in, *claim); err != nil {
-			return OrderReturn{}, false, err
-		}
-	} else {
-		d.Award = FullAward(in, *claim, d.By.Role)
-	}
-	if ret, err = r.decideRefund(ctx, tx, d); err != nil {
-		return OrderReturn{}, false, err
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return OrderReturn{}, false, fmt.Errorf("commit tx: %w", err)
-	}
-	return ret, true, nil
-}
-
 type RefundDecision struct {
 	Order Order
 	Claim OrderReturn
 	By    By
 	Award ClaimAward
+
+	Awarded int64
 }
 
 // decideRefund runs under the locks of the order row and of the return row.
@@ -681,6 +633,9 @@ func (r *PostgresReturnRepository) decideRefund(ctx context.Context, tx pgx.Tx, 
 	planned, err := PlanDecision(in, UndoAsk{Actor: by.Role, ByID: by.ID, Return: &before, Award: &dec.Award})
 	if err != nil {
 		return OrderReturn{}, err
+	}
+	if dec.Awarded > 0 {
+		planned.Undo.AwardedValue = max(dec.Awarded, planned.Undo.Value)
 	}
 	ret, err := r.moveReturn(ctx, tx, before.ID, before.Status, ReturnStatusRefundDecided, orderv1.ReturnRejectReason_RETURN_REJECT_REASON_UNSPECIFIED)
 	if err != nil {
@@ -696,7 +651,7 @@ func (r *PostgresReturnRepository) decideRefund(ctx context.Context, tx pgx.Tx, 
 			return OrderReturn{}, err
 		}
 	}
-	if err := r.enqueueChanged(ctx, tx, ReturnChange{Return: ret, Previous: before.Status, Order: o, By: by}); err != nil {
+	if err := r.enqueueChanged(ctx, tx, ReturnChange{Return: ret, Previous: before.Status, Order: o, By: by, WasDisputed: before.Disputed}); err != nil {
 		return OrderReturn{}, err
 	}
 	return ret, nil

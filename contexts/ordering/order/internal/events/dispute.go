@@ -142,6 +142,8 @@ func (h *DisputeHandler) change(ctx context.Context, id string, ruling store.Rul
 		return nil
 	case errors.Is(err, store.ErrNoReturnableRemainder):
 		return permanent("return %q does not fit the order remainder: %v", id, err)
+	case errors.Is(err, store.ErrRulingWaits):
+		return permanent("the ruling on return %q waits: %v", id, err)
 	case errors.Is(err, store.ErrReturnNotFound):
 		return permanent("return %q not found", id)
 	}

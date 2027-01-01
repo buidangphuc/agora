@@ -60,7 +60,7 @@ type answeredUndo struct {
 }
 
 func answerUndo(u answeredUndo, a UndoAnswer, now time.Time) answeredUndo {
-	before := u.Undo
+	before, planned := u.Undo, u.nextAsk
 	if u.Booking != paymentv1.UndoBookingState_UNDO_BOOKING_STATE_BOOKED {
 		u.Booking, u.Refusal = a.Booking, a.Code
 	}
@@ -88,7 +88,35 @@ func answerUndo(u answeredUndo, a UndoAnswer, now time.Time) answeredUndo {
 		next := now.Add(wait)
 		u.nextAsk = &next
 	}
+	if u.awaitsRuling(a) {
+		u.nextAsk = planned
+	}
 	return u
+}
+
+func (u answeredUndo) awaitsRuling(a UndoAnswer) bool {
+	if u.Booking != paymentv1.UndoBookingState_UNDO_BOOKING_STATE_BOOKED || a.CashDone || u.RuledAt == nil {
+		return false
+	}
+	switch u.MoneyState {
+	case orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED:
+		return u.RuledAt.After(u.DecidedAt)
+	case orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE, orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_CLOSED:
+		return true
+	}
+	return false
+}
+
+func attachCashHolds(ctx context.Context, q rowQuerier, u *Undo) error {
+	if u.Channel != orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH {
+		return nil
+	}
+	holds, err := readHolds(ctx, q, []string{u.OrderID})
+	if err != nil {
+		return err
+	}
+	u.setHolds(holds[u.ReturnID])
+	return nil
 }
 
 func (r *PostgresOrderRepository) ApplyUndoAnswer(ctx context.Context, a UndoAnswer, now time.Time) (bool, error) {
@@ -99,8 +127,8 @@ func (r *PostgresOrderRepository) ApplyUndoAnswer(ctx context.Context, a UndoAns
 	defer func() { _ = tx.Rollback(ctx) }()
 
 	var u answeredUndo
-	row := tx.QueryRow(ctx, `SELECT `+undoColumns+`, answer_version FROM order_undos WHERE id = $1 AND order_id = $2 FOR UPDATE`, a.UndoID, a.OrderID)
-	err = scanUndo(withColumns{row, []any{&u.answerVersion}}, &u.Undo)
+	row := tx.QueryRow(ctx, `SELECT `+undoColumns+`, answer_version, next_ask_at FROM order_undos WHERE id = $1 AND order_id = $2 FOR UPDATE`, a.UndoID, a.OrderID)
+	err = scanUndo(withColumns{row, []any{&u.answerVersion, &u.nextAsk}}, &u.Undo)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, ErrUndoNotFound
 	}
@@ -109,6 +137,9 @@ func (r *PostgresOrderRepository) ApplyUndoAnswer(ctx context.Context, a UndoAns
 	}
 	if a.Version <= u.answerVersion {
 		return false, nil
+	}
+	if err := attachCashHolds(ctx, tx, &u.Undo); err != nil {
+		return false, err
 	}
 	after := answerUndo(u, a, now)
 	if _, err := tx.Exec(ctx, `UPDATE order_undos SET booking_state = $2, booking_state_at = $3, answer_code = $4, answer_version = $5,

@@ -250,10 +250,10 @@ func (r *InMemoryReturnRepository) RefundReturn(ctx context.Context, id string, 
 	if ret.Status != store.ReturnStatusApproved {
 		return store.OrderReturn{}, store.ErrReturnStatusConflict
 	}
-	return r.decide(ctx, ret, by.Role)
+	return r.decide(ctx, ret, by.Role, nil)
 }
 
-func (r *InMemoryReturnRepository) decide(ctx context.Context, before store.OrderReturn, actor orderv1.UndoActor) (store.OrderReturn, error) {
+func (r *InMemoryReturnRepository) decide(ctx context.Context, before store.OrderReturn, actor orderv1.UndoActor, dec *store.RefundDecision) (store.OrderReturn, error) {
 	var undo *store.Undo
 	if r.orderSource != nil {
 		in, err := r.input(ctx, before.OrderID)
@@ -261,7 +261,9 @@ func (r *InMemoryReturnRepository) decide(ctx context.Context, before store.Orde
 			return store.OrderReturn{}, err
 		}
 		var award store.ClaimAward
-		if before.Status == store.ReturnStatusRejected {
+		if dec != nil {
+			award = dec.Award
+		} else if before.Status == store.ReturnStatusRejected {
 			if award, err = store.PlanRuling(in, before); err != nil {
 				return store.OrderReturn{}, err
 			}
@@ -273,6 +275,9 @@ func (r *InMemoryReturnRepository) decide(ctx context.Context, before store.Orde
 			return store.OrderReturn{}, err
 		}
 		undo = &d.Undo
+		if dec != nil && dec.Awarded > 0 {
+			undo.AwardedValue = max(dec.Awarded, undo.Value)
+		}
 		if src, ok := r.orderSource.(interface{ AddUndone(string, int64, int64) }); ok {
 			src.AddUndone(in.Order.ID, undo.Goods, undo.Shipping)
 		}

@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 )
 
@@ -197,11 +198,14 @@ func (r *PostgresReturnRepository) writeCash(ctx context.Context, tx pgx.Tx, o O
 	if err := tx.QueryRow(ctx, `UPDATE order_undos SET money_state = $2, money_state_at = t.at,
 			cash_reported_at = CASE WHEN $3 THEN t.at ELSE cash_reported_at END,
 			cash_close_note = CASE WHEN $4 = '' THEN cash_close_note ELSE $4 END,
-			next_ask_at = CASE WHEN $2::text = $6 AND booking_state = $7 AND borne_by = $8 THEN $5::timestamptz ELSE next_ask_at END
+			ruled_at = CASE WHEN $2::text = $9 THEN t.at ELSE ruled_at END,
+			next_ask_at = CASE WHEN $2::text = $6 AND booking_state = $7 AND borne_by = $8
+				OR ($2::text = $9 OR $10::text = $9) AND booking_state <> $11 THEN $5::timestamptz ELSE next_ask_at END
 		FROM (SELECT clock_timestamp() AS at) t
-		WHERE id = $1 RETURNING money_state_at, cash_reported_at`,
+		WHERE id = $1 RETURNING money_state_at, cash_reported_at, ruled_at`,
 		u.ID, enumtext.Of(u.MoneyState), move.reported, move.note, time.Now().Add(askAgainAfter),
-		cashDoneState, bookedState, bornByAgora).Scan(&u.MoneyStateAt, &u.CashReportedAt); err != nil {
+		cashDoneState, bookedState, bornByAgora, enumtext.Of(orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED),
+		enumtext.Of(before.MoneyState), enumtext.Of(paymentv1.UndoBookingState_UNDO_BOOKING_STATE_REFUSED)).Scan(&u.MoneyStateAt, &u.CashReportedAt, &u.RuledAt); err != nil {
 		return OrderReturn{}, fmt.Errorf("move the cash of return %q: %w", ret.ID, err)
 	}
 	if err := tx.QueryRow(ctx, `UPDATE order_returns SET updated_at = now() WHERE id = $1 RETURNING updated_at`, ret.ID).Scan(&ret.UpdatedAt); err != nil {

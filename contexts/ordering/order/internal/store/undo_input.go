@@ -183,8 +183,11 @@ func (in UndoInput) held(ask UndoAsk) (goods, shipping int64) {
 		return in.reserved("", nil, in.openHolds(), disputableAt)
 	case ask.Return != nil:
 		var holds Holds
-		if in.Claim(ask.Return.ID) == nil {
+		switch claim := in.Claim(ask.Return.ID); {
+		case claim == nil:
 			holds = in.openHolds()
+		case claim.Status == ReturnStatusRejected:
+			_, holds = in.behindEarlierHolds(*claim)
 		}
 		return in.reserved(ask.Return.ID, in.awardUnits(ask.Award), holds, nil)
 	}

@@ -314,7 +314,24 @@ func PlanClaim(in UndoInput, ask ClaimAsk, now time.Time) (OrderReturn, error) {
 }
 
 func PlanRuling(in UndoInput, claim OrderReturn) (ClaimAward, error) {
-	award := FullAward(in, claim, orderv1.UndoActor_UNDO_ACTOR_DISPUTE)
+	view, _ := in.behindEarlierHolds(claim)
+	award, err := rulingAward(in, view, claim)
+	if !errors.Is(err, ErrNoReturnableRemainder) {
+		return award, err
+	}
+	alone := in
+	alone.Claims = []OrderReturn{claim}
+	switch _, free := rulingAward(alone, alone, claim); {
+	case free == nil:
+		return ClaimAward{}, ErrRulingWaits
+	case !errors.Is(free, ErrNoReturnableRemainder):
+		return ClaimAward{}, free
+	}
+	return ClaimAward{}, err
+}
+
+func rulingAward(in, view UndoInput, claim OrderReturn) (ClaimAward, error) {
+	award := FullAward(view, claim, orderv1.UndoActor_UNDO_ACTOR_DISPUTE)
 	if claim.Kind == orderv1.ReturnKind_RETURN_KIND_GOODS && len(award.Lines) == 0 {
 		return ClaimAward{}, ErrNoReturnableRemainder
 	}

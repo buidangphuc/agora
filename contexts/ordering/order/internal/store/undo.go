@@ -294,6 +294,9 @@ func PlanUndo(o Order, ask UndoAsk, before Before) (DecidedUndo, error) {
 	if u.Money == 0 {
 		u.MoneyState = orderv1.UndoMoneyState_UNDO_MONEY_STATE_NOTHING_TO_SEND
 	}
+	if u.MoneyState == orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED {
+		u.RuledAt = &now
+	}
 	u.XuOwed = u.Xu > 0
 	d.Undo, d.GoodsUndone, d.ShippingUndone, d.VoucherUndone = u, next.Goods, next.Shipping, calc.Undone(next).Voucher
 	d.ClosesGoods = next.GoodsClosed && !before.GoodsClosed
