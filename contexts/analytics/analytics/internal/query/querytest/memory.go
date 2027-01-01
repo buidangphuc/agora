@@ -228,6 +228,11 @@ func (m *MemoryRepository) RecentOrders(_ context.Context, limit int) ([]query.R
 	return out, nil
 }
 
+// StockReport is always empty: the fake keeps no stock facts.
+func (m *MemoryRepository) StockReport(context.Context, string, time.Time, int) (query.StockReport, error) {
+	return query.StockReport{}, nil
+}
+
 // compile-time assertion that the fake satisfies the seam.
 var _ query.Repository = (*MemoryRepository)(nil)
 

@@ -144,3 +144,40 @@ export async function getDemandForecast(
       : null,
   };
 }
+
+export interface ViewStockRow {
+  listingId: string;
+  variantId: string;
+  stock: number;
+  outOfStockSince: string | null;
+  outOfStockHours: number;
+  knownSince: string;
+}
+
+export interface ViewStockReport {
+  rows: ViewStockRow[];
+  unitCount: number;
+  outOfStockCount: number;
+}
+
+/** Always throws on failure: stock is never replaced by zeros. */
+export async function getStockReport(
+  sellerId: string,
+): Promise<ViewStockReport> {
+  const res = await analytics().getStockReport({ sellerId });
+  return {
+    rows: res.rows.map((r) => ({
+      listingId: r.listingId,
+      variantId: r.variantId,
+      stock: r.stock,
+      outOfStockSince: r.outOfStockSince?.toDate().toISOString() ?? null,
+      outOfStockHours:
+        (Number(r.outOfStockTime?.seconds ?? 0) +
+          (r.outOfStockTime?.nanos ?? 0) / 1e9) /
+        3600,
+      knownSince: r.knownSince?.toDate().toISOString() ?? "",
+    })),
+    unitCount: res.unitCount,
+    outOfStockCount: res.outOfStockCount,
+  };
+}

@@ -13,7 +13,9 @@ import {
   getDemandForecast,
   getRevenueBreakdown,
   getSellerFunnel,
+  getStockReport,
 } from "@/lib/gateway/analytics";
+import { type ViewListing, getListings } from "@/lib/gateway/listings";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
 import { Tabs } from "@fe-platform/ui/adapters/Tabs";
 
@@ -33,11 +35,21 @@ export default async function SellerAnalyticsPage(props: {
   if (!hasScope("listing.write")) return null;
 
   const range = parseRange(searchParams.range);
-  const [funnel, revenue, scoped] = await Promise.allSettled([
+  const [funnel, revenue, scoped, stockReport] = await Promise.allSettled([
     getSellerFunnel(me.id, { throwOnError: true }),
     getRevenueBreakdown(me.id, { throwOnError: true }),
     getRevenueBreakdown(me.id, { throwOnError: true, ...rangeWindow(range) }),
+    getStockReport(me.id),
   ]);
+
+  const stockRows =
+    stockReport.status === "fulfilled" ? stockReport.value.rows : [];
+  const pendingNames =
+    stockRows.length > 0
+      ? getListings(stockRows.map((r) => r.listingId)).catch(
+          () => new Map<string, ViewListing>(),
+        )
+      : new Map<string, ViewListing>();
 
   let forecastItems: ForecastItem[] | null = null;
   if (scoped.status === "fulfilled") {
@@ -54,6 +66,23 @@ export default async function SellerAnalyticsPage(props: {
       result: results[i],
     }));
   }
+
+  const names = await pendingNames;
+  const stock =
+    stockReport.status === "fulfilled"
+      ? {
+          ...stockReport.value,
+          items: stockRows.map((r) => {
+            const listing = names.get(r.listingId);
+            return {
+              ...r,
+              title: listing?.title ?? r.listingId,
+              variantName:
+                listing?.variants.find((v) => v.id === r.variantId)?.name ?? "",
+            };
+          }),
+        }
+      : null;
 
   return (
     <>
@@ -72,6 +101,7 @@ export default async function SellerAnalyticsPage(props: {
         range={range}
         retryHref={href(range)}
         forecastItems={forecastItems}
+        stock={stock}
       />
     </>
   );

@@ -91,6 +91,23 @@ type RecentOrder struct {
 	PaidAt   time.Time
 }
 
+// StockRow is the stock of one sellable unit of a published listing.
+type StockRow struct {
+	ListingID       string
+	VariantID       string // empty for a listing without variants
+	Stock           int32
+	OutOfStockSince *time.Time
+	OutOfStock      time.Duration // within the window of the report
+	KnownSince      time.Time
+}
+
+// StockReport is the first rows of a seller's stock and the counts over all units.
+type StockReport struct {
+	Rows       []StockRow
+	Units      int
+	OutOfStock int
+}
+
 // Repository is the read-only warehouse seam the query service depends on. Two
 // implementations exist: DuckDBRepository (real SQL over tracking_events) and
 // MemoryRepository (in-memory, used by the unit tests so they need no live
@@ -107,6 +124,9 @@ type Repository interface {
 	PlatformOrderSummary(ctx context.Context, since time.Time) (OrderSummary, error)
 	// RecentOrders returns up to limit paid orders, newest first.
 	RecentOrders(ctx context.Context, limit int) ([]RecentOrder, error)
+	// StockReport returns up to limit units of sellerID's published listings, sold
+	// out first, with the time out of stock in the 720 hours before now.
+	StockReport(ctx context.Context, sellerID string, now time.Time, limit int) (StockReport, error)
 }
 
 // TypeQuality is one event type's quality numbers over the report window.

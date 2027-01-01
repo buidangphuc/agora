@@ -35,6 +35,7 @@ var repeatableReads = []string{
 	"platform.analytics.v1.AnalyticsQueryService/GetRevenueBreakdown",
 	"platform.analytics.v1.AnalyticsQueryService/GetSearchPerformance",
 	"platform.analytics.v1.AnalyticsQueryService/GetSellerFunnel",
+	"platform.analytics.v1.AnalyticsQueryService/GetStockReport",
 	"platform.analytics.v1.AnalyticsQueryService/GetTrackingQualityReport",
 	"platform.audit.v1.AuditService/QueryAuditLog",
 	"platform.chat.v1.ChatService/GetThreadMessages",

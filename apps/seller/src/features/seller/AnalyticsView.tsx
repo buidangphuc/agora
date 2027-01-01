@@ -19,6 +19,7 @@ import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 import { ForecastCard, type ForecastItem } from "./ForecastCard";
 import { KpiRow } from "./KpiRow";
 import { LinkButton } from "./LinkButton";
+import { StockCard, type StockItem } from "./StockCard";
 import { type Range, daysInRange, ratio } from "./domain/analyticsRange";
 
 const num = (n: number) => n.toLocaleString("vi-VN");
@@ -76,6 +77,7 @@ export function AnalyticsView({
   retryHref,
   now,
   forecastItems,
+  stock,
 }: {
   funnel: ViewSellerFunnel | null;
   revenue: ViewRevenueBreakdown | null;
@@ -83,6 +85,11 @@ export function AnalyticsView({
   retryHref: string;
   now?: number;
   forecastItems?: ForecastItem[] | null;
+  stock?: {
+    items: StockItem[];
+    unitCount: number;
+    outOfStockCount: number;
+  } | null;
 }) {
   const days = revenue ? daysInRange(revenue.days, range, now) : [];
   const totalRevenue = days.reduce((s, d) => s + d.revenue, 0);
@@ -201,6 +208,10 @@ export function AnalyticsView({
             />
           </CardContent>
         </Card>
+      )}
+
+      {stock !== undefined && (
+        <StockCard report={stock} retryHref={retryHref} />
       )}
 
       {forecastItems !== undefined && (

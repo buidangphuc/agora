@@ -23,6 +23,10 @@ service AnalyticsQueryService {
   rpc GetRevenueBreakdown(GetRevenueBreakdownRequest) returns (GetRevenueBreakdownResponse);
   // Probabilistic demand & restock forecast for a seller SKU over horizon [ADR-0013].
   rpc GetDemandForecast(GetDemandForecastRequest) returns (GetDemandForecastResponse);
+  // Stock of each sellable unit of a seller's published listings: the variants of a
+  // listing, or the listing itself. Sold out units first, the longest sold out before
+  // the others, then the lowest stock. Access as for GetSellerFunnel.
+  rpc GetStockReport(GetStockReportRequest) returns (GetStockReportResponse);
   // Platform-wide paid-order count and GMV over a trailing window, from order_facts,
   // net of cancelled and refunded sales.
   // Admin-only (permission `insight.view`): it spans every seller, unlike the
@@ -160,6 +164,30 @@ message GetDemandForecastResponse {
   bool is_cold_start = 7;
   // The run time of the forecast; unset when is_cold_start is true (no model run).
   google.protobuf.Timestamp generated_at = 8;
+}
+
+message GetStockReportRequest {
+  string seller_id = 1;
+  // 1 to 100; 0 = 20; any other value is INVALID_ARGUMENT.
+  int32 limit = 2;
+}
+
+message StockRow {
+  string listing_id = 1;
+  string variant_id = 2; // empty for a listing without variants
+  // What can be sold now; units held by a checkout are not in it.
+  int32 stock = 3;
+  google.protobuf.Timestamp out_of_stock_since = 4; // unset while there is stock
+  // Within the last 30 times 24 hours.
+  google.protobuf.Duration out_of_stock_time = 5;
+  // The first stock known; later than the start of the window for a new unit.
+  google.protobuf.Timestamp known_since = 6;
+}
+
+message GetStockReportResponse {
+  repeated StockRow rows = 1;
+  int32 unit_count = 2; // all units, also those beyond limit
+  int32 out_of_stock_count = 3;
 }
 
 message GetRetentionCohortsRequest {

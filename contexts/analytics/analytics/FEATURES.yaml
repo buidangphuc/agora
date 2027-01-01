@@ -6027,6 +6027,392 @@ features:
     status: not-testable
     notes: "analytics-listing-deleted-status: VERIFIED BY contexts/analytics/analytics/internal/app/listing_replay_test.go TestListingReplay_ExpiredDeleteEventLeavesRowUnchanged. Not producible end to end: it exercises decoder or store internals that no public-edge call can reach."
 
+  - id: analytics.stock-facts-a-hold-of-a-checkout-lowers-the-stock-of-one-variant
+    title: "Stock facts: A hold of a checkout lowers the stock of one variant"
+    persona: seller
+    priority: P2
+    summary: "Stock facts: A hold of a checkout lowers the stock of one variant (change stock-history)"
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "When `analytics` reads a `ListingStockChanged` of a listing with the one variant `v1` at stock 4"
+      - "Then `stock_facts` gets one row with the listing, `v1`, stock 4, `full_listing` false and the time of the event"
+    tags: [analytics, stock]
+    kind: async_event
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/events/stock_test.go::TestAHoldGivesOneRowPerChangedVariant"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.stock-facts-an-edit-of-the-seller-names-every-variant
+    title: "Stock facts: An edit of the seller names every variant"
+    persona: seller
+    priority: P2
+    summary: "Stock facts: An edit of the seller names every variant (change stock-history)"
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "When `analytics` reads a `ListingChanged` of a listing with the variants `v1` at 10 and `v2` at 0"
+      - "Then `stock_facts` gets two rows with `full_listing` true, and none for the listing itself"
+    tags: [analytics, stock]
+    kind: async_event
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/events/stock_test.go::TestAnEditGivesOneRowPerVariant"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.stock-facts-a-listing-without-variants-has-one-series
+    title: "Stock facts: A listing without variants has one series"
+    persona: seller
+    priority: P2
+    summary: "Stock facts: A listing without variants has one series (change stock-history)"
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "When `analytics` reads a `ListingChanged` and a `ListingStockChanged` of a listing without variants"
+      - "Then each gives one row with an empty `variant_id`"
+    tags: [analytics, stock]
+    kind: async_event
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/events/stock_test.go::TestAListingWithoutVariantsHasOneSeries"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.stock-facts-a-deleted-listing-adds-no-row
+    title: "Stock facts: A deleted listing adds no row"
+    persona: seller
+    priority: P2
+    summary: "Stock facts: A deleted listing adds no row (change stock-history)"
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "When `analytics` reads a `ListingChanged` with the change type DELETED"
+      - "Then `stock_facts` does not change and the status in `listing_sellers` is LISTING_STATUS_DELETED"
+    tags: [analytics, stock]
+    kind: async_event
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/events/stock_test.go::TestADeletedListingAddsNoStock"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.stock-facts-a-redelivered-event-adds-nothing
+    title: "Stock facts: A redelivered event adds nothing"
+    persona: seller
+    priority: P2
+    summary: "Stock facts: A redelivered event adds nothing (change stock-history)"
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "When the same two events are consumed twice"
+      - "Then `stock_facts` holds the rows of each event once"
+    tags: [analytics, stock]
+    kind: async_event
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/stock_test.go::TestARedeliveredStockEventAddsNothing"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.stock-facts-a-negative-stock-is-refused
+    title: "Stock facts: A negative stock is refused"
+    persona: seller
+    priority: P2
+    summary: "Stock facts: A negative stock is refused (change stock-history)"
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "When a batch holds an event with stock -1 and a valid event of another listing"
+      - "Then the first is named for the dead-letter topic without a row, and the second is stored"
+    tags: [analytics, stock]
+    kind: async_event
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/events/stock_test.go::TestANegativeStockIsDeadLettered"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.stock-facts-a-failed-write-is-tried-again
+    title: "Stock facts: A failed write is tried again"
+    persona: seller
+    priority: P2
+    summary: "Stock facts: A failed write is tried again (change stock-history)"
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "When the write of the stock facts fails once after the listing rows were stored"
+      - "Then the batch is not committed, and after the next try both tables hold each row once"
+    tags: [analytics, stock]
+    kind: async_event
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/events/stock_test.go::TestAFailedStockWriteIsRetried"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.stock-facts-a-late-event-does-not-win
+    title: "Stock facts: A late event does not win"
+    persona: seller
+    priority: P2
+    summary: "Stock facts: A late event does not win (change stock-history)"
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "When an event of 10:05 with stock 2 is stored, and after it one of 10:00 with stock 5"
+      - "Then the view shows stock 2"
+    tags: [analytics, stock]
+    kind: async_event
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/stock_test.go::TestALateStockEventDoesNotWin"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.stock-facts-a-removed-variant-leaves-the-view
+    title: "Stock facts: A removed variant leaves the view"
+    persona: seller
+    priority: P2
+    summary: "Stock facts: A removed variant leaves the view (change stock-history)"
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "When the variants `v1` and `v2` are known and a newer `ListingChanged` names only `v1`"
+      - "Then the view has `v1` and no longer `v2`, and the rows of `v2` stay in `stock_facts`"
+    tags: [analytics, stock]
+    kind: async_event
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/stock_test.go::TestARemovedVariantLeavesTheView"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.stock-facts-a-listing-that-gets-variants-is-counted-by-variant
+    title: "Stock facts: A listing that gets variants is counted by variant"
+    persona: seller
+    priority: P2
+    summary: "Stock facts: A listing that gets variants is counted by variant (change stock-history)"
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "When a listing with stock 7 and no variants is edited to have the variants `v1` and `v2`"
+      - "Then the view has two rows for the variants and no row with an empty `variant_id`"
+    tags: [analytics, stock]
+    kind: async_event
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/stock_test.go::TestAListingThatGetsVariantsIsCountedByVariant"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.stock-facts-time-out-of-stock-can-be-added-up
+    title: "Stock facts: Time out of stock can be added up"
+    persona: seller
+    priority: P2
+    summary: "Stock facts: Time out of stock can be added up (change stock-history)"
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "When a unit has stock 3 at 08:00, 0 at 10:00, 5 at 13:00 and 0 at 20:00"
+      - "Then its rows with stock 0 run from 10:00 to 13:00 and from 20:00 without an end"
+    tags: [analytics, stock]
+    kind: async_event
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/stock_test.go::TestSpellsEndWhereTheNextBegins"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.stock-facts-variants-do-not-end-the-time-of-each-other
+    title: "Stock facts: Variants do not end the time of each other"
+    persona: seller
+    priority: P2
+    summary: "Stock facts: Variants do not end the time of each other (change stock-history)"
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "When `v1` has stock 0 at 10:00 and `v2` changes at 11:00"
+      - "Then the row of `v1` does not end at 11:00"
+    tags: [analytics, stock]
+    kind: async_event
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/stock_test.go::TestSpellsAreKeptPerUnit"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.stock-facts-a-replay-fills-an-empty-table-once
+    title: "Stock facts: A replay fills an empty table once"
+    persona: seller
+    priority: P2
+    summary: "Stock facts: A replay fills an empty table once (change stock-history)"
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "When `listing.events` holds five stock events, two of them already stored, and `listing-replay` runs twice"
+      - "Then `stock_facts` holds the rows of the five events, each once, and a broken record between them is logged and does not end the run"
+    tags: [analytics, stock]
+    kind: async_event
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/analytics/analytics/internal/app/listing_replay_test.go::TestListingReplay_FillsStockFactsOnce"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.stock-report-a-sold-out-variant-comes-first
+    title: "Stock report: A sold out variant comes first"
+    persona: seller
+    priority: P2
+    summary: "Stock report: A sold out variant comes first (change seller-stock-report)"
+    entry_route: /seller/analytics
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a seller has a listing with the variants `v1` at 8 and `v2` at 0 since 5 hours, and a listing without variants at 2"
+      - "Then the rows are `v2`, the second listing and `v1`, `out_of_stock_since` of `v2` is 5 hours ago, and the counts are 3 units with 1 out of stock"
+    tags: [seller, stock]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/analytics/analytics/internal/query/stock_test.go::TestSoldOutUnitsComeFirst"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.stock-report-time-out-of-stock-is-cut-to-the-window
+    title: "Stock report: Time out of stock is cut to the window"
+    persona: seller
+    priority: P2
+    summary: "Stock report: Time out of stock is cut to the window (change seller-stock-report)"
+    entry_route: /seller/analytics
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a unit was sold out from 32 to 29 days ago and for 6 hours yesterday"
+      - "Then `out_of_stock_time` is 30 hours"
+    tags: [seller, stock]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/analytics/analytics/internal/query/stock_test.go::TestTimeOutOfStockIsCutToTheWindow"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.stock-report-an-edit-at-zero-does-not-start-the-time-again
+    title: "Stock report: An edit at zero does not start the time again"
+    persona: seller
+    priority: P2
+    summary: "Stock report: An edit at zero does not start the time again (change seller-stock-report)"
+    entry_route: /seller/analytics
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a unit is sold out since 9 hours and the seller changes its title 2 hours ago"
+      - "Then `out_of_stock_since` is 9 hours ago and not 2"
+    tags: [seller, stock]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/analytics/analytics/internal/query/stock_test.go::TestAnEditAtZeroKeepsTheStart"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.stock-report-listings-that-are-not-published-are-left-out
+    title: "Stock report: Listings that are not published are left out"
+    persona: seller
+    priority: P2
+    summary: "Stock report: Listings that are not published are left out (change seller-stock-report)"
+    entry_route: /seller/analytics
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a seller has a deleted, a banned and a draft listing with stock facts"
+      - "Then none of them is in the rows or in the counts"
+    tags: [seller, stock]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/analytics/analytics/internal/query/stock_test.go::TestOnlyPublishedListingsAreReported"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.stock-report-the-counts-go-beyond-the-limit
+    title: "Stock report: The counts go beyond the limit"
+    persona: seller
+    priority: P2
+    summary: "Stock report: The counts go beyond the limit (change seller-stock-report)"
+    entry_route: /seller/analytics
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a seller with 30 units, 25 of them sold out, asks with `limit` 10"
+      - "Then 10 rows come back with the counts 30 and 25"
+    tags: [seller, stock]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/analytics/analytics/internal/query/stock_test.go::TestCountsGoBeyondTheLimit"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.stock-report-a-wrong-limit-is-refused
+    title: "Stock report: A wrong limit is refused"
+    persona: seller
+    priority: P2
+    summary: "Stock report: A wrong limit is refused (change seller-stock-report)"
+    entry_route: /seller/analytics
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the call has a `limit` of -1 or 101, or an empty `seller_id` from a caller with `insight.view`"
+      - "Then it fails with INVALID_ARGUMENT"
+    tags: [seller, stock]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/rpc/stock_test.go::TestStockReportRefusesAWrongRequest"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.stock-report-a-seller-without-stock-facts-gets-an-empty-report
+    title: "Stock report: A seller without stock facts gets an empty report"
+    persona: seller
+    priority: P2
+    summary: "Stock report: A seller without stock facts gets an empty report (change seller-stock-report)"
+    entry_route: /seller/analytics
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a seller without a published listing asks"
+      - "Then the answer has no rows and both counts are 0, without an error"
+    tags: [seller, stock]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/rpc/stock_test.go::TestStockReportOfAnEmptyShop"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.stock-report-a-seller-cannot-read-another-seller-s-stock
+    title: "A seller cannot read another seller's stock"
+    persona: seller
+    priority: P2
+    summary: "A seller cannot read another seller's stock (change seller-stock-report)"
+    entry_route: /seller/analytics
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When seller A requests `GetStockReport` with seller B's id, and an anonymous caller requests it"
+      - "Then the first gets `PermissionDenied`, the second `Unauthenticated`, and no stock is read"
+    tags: [seller, stock]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/rpc/stock_test.go::TestStockReportAccess"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
   - id: analytics.aue-1-a-usererased-event-purges-the-user
     title: "AUE-1 A UserErased event purges the user"
     persona: buyer
