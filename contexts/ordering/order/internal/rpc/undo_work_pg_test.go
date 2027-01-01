@@ -4,7 +4,12 @@ import (
 	"context"
 	"slices"
 	"testing"
+	"time"
 
+	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
+	"go.opentelemetry.io/otel/sdk/metric/metricdata"
+
+	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
@@ -28,6 +33,64 @@ func (r *undoViewRig) work(ctx context.Context, t *testing.T, queue orderv1.Undo
 			return items, res.GetCounts()
 		}
 		req.Page.Cursor = res.GetPage().GetNextCursor()
+	}
+}
+
+func (r *undoViewRig) unbooked(t *testing.T) int64 {
+	t.Helper()
+	reader := sdkmetric.NewManualReader()
+	registration, err := store.RegisterOpenUndoMetrics(sdkmetric.NewMeterProvider(sdkmetric.WithReader(reader)).Meter("test"), r.outbox.pool)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = registration.Unregister() }()
+	var rm metricdata.ResourceMetrics
+	if err := reader.Collect(t.Context(), &rm); err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range rm.ScopeMetrics[0].Metrics {
+		for _, p := range m.Data.(metricdata.Gauge[int64]).DataPoints {
+			if state, _ := p.Attributes.Value("state"); state.AsString() == "waiting" {
+				return p.Value
+			}
+		}
+	}
+	t.Fatal("no waiting point")
+	return 0
+}
+
+func TestARepeatStartsTheWaitAgain(t *testing.T) {
+	e := newUndoViewRig(t)
+	staff := scopedUser("adm-1", staffperm.RefundView, staffperm.RefundDecide)
+	id := e.decided(t, e.delivered(t, true).ID, 82396)
+	e.exec(t, `UPDATE order_undos SET booking_state_at = now() - interval '16 minutes' WHERE return_id = $1`, id)
+	row := func() *orderv1.UndoWork {
+		t.Helper()
+		items, _ := e.work(staff, t, orderv1.UndoQueue_UNDO_QUEUE_NOT_BOOKED)
+		if len(items) != 1 {
+			t.Fatalf("%d rows", len(items))
+		}
+		return items[0]
+	}
+	before := row()
+	if !before.GetLate() || !slices.Contains(before.GetUndo().GetAllowedActions(), orderv1.UndoAction_UNDO_ACTION_RETRY_BOOKING) || e.unbooked(t) != 1 {
+		t.Fatalf("before = %v, gauge %d", before, e.unbooked(t))
+	}
+	progressed := `SELECT count(*) FROM order_outbox_events WHERE event_type = 'platform.order.v1.UndoProgressed'`
+	told := e.count(t, progressed)
+	if _, err := e.h.RetryUndoBooking(staff, &orderv1.RetryUndoBookingRequest{UndoId: before.GetUndo().GetUndoId()}); err != nil {
+		t.Fatal(err)
+	}
+	after := row()
+	if after.GetLate() || !after.GetSince().AsTime().After(before.GetSince().AsTime().Add(15*time.Minute)) ||
+		slices.Contains(after.GetUndo().GetAllowedActions(), orderv1.UndoAction_UNDO_ACTION_RETRY_BOOKING) {
+		t.Errorf("after = %v", after)
+	}
+	if n := e.unbooked(t); n != 0 {
+		t.Errorf("gauge = %d", n)
+	}
+	if n := e.count(t, progressed); n != told {
+		t.Errorf("%d UndoProgressed, want %d", n, told)
 	}
 }
 
