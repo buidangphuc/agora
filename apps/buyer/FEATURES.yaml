@@ -6596,13 +6596,13 @@ features:
     services: [buyer]
     acceptance:
       - "When orders are rendered with and without REQUEST_RETURN in the answer, and with a rejected return in the list"
-      - "Then the button is shown in header and tab exactly with the action"
+      - "Then the button is shown once, in the header, exactly with the action"
     tags: [undo-screens]
     status: not-testable
     tests:
       unit:
         - "apps/buyer/src/features/order/OrderDetailView.test.tsx::offers a return as the answer says"
-        - "apps/buyer/src/features/order/UndoSection.test.tsx::offers a return again after a rejection"
+        - "apps/buyer/src/features/order/UndoSection.test.tsx::leaves the offer of a return to the header of the page"
     notes: "Vitest only; no e2e scenario."
 
   - id: buyer.undo-screens.the-window-stays-readable

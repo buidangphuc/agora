@@ -80,13 +80,13 @@ When the undos of an order cannot be read, each app SHALL say "Chưa tải đư�
 
 ### Requirement: A return is offered when the server allows it
 
-The buyer app SHALL offer "Yêu cầu trả hàng" exactly when `ListOrderUndos` answers REQUEST_RETURN, in the header and in the tab, also after a rejected return and after a refund of a part, with the limit of the quote. For a COMPLETED order with a window it SHALL show "Có thể trả hàng đến <date>" while a return is offered, and "Đã hết thời hạn trả hàng" only once the window has ended. The refusals RETURN_WINDOW_CLOSED, ORDER_NOT_DELIVERED, ORDER_NOT_RETURNABLE, NOTHING_TO_RETURN and REFUND_AMOUNT_INVALID SHALL keep their fixed Vietnamese texts.
+The buyer app SHALL offer "Yêu cầu trả hàng" exactly when `ListOrderUndos` answers REQUEST_RETURN, once, in the header of the order page, also after a rejected return and after a refund of a part, with the limit of the quote. For a COMPLETED order with a window it SHALL show "Có thể trả hàng đến <date>" while a return is offered, and "Đã hết thời hạn trả hàng" only once the window has ended. The refusals RETURN_WINDOW_CLOSED, ORDER_NOT_DELIVERED, ORDER_NOT_RETURNABLE, NOTHING_TO_RETURN and REFUND_AMOUNT_INVALID SHALL keep their fixed Vietnamese texts.
 
 #### Scenario: Undo screens: The offer follows the answer
 
 - **WHEN** the detail of an order on the road, a delivered, a completed and a cancelled one is rendered with and without REQUEST_RETURN in the answer, and with a rejected return in the list
-- **THEN** the button is shown in header and tab exactly with the action, also beside the rejected return, and never without it
-- **VERIFIED BY**: `apps/buyer/src/features/order/OrderDetailView.test.tsx` `offers a return as the answer says`, `apps/buyer/src/features/order/UndoSection.test.tsx` `offers a return again after a rejection`
+- **THEN** the button is shown once, in the header, exactly with the action, also beside the rejected return, and never without it
+- **VERIFIED BY**: `apps/buyer/src/features/order/OrderDetailView.test.tsx` `offers a return as the answer says`, `apps/buyer/src/features/order/UndoSection.test.tsx` `leaves the offer of a return to the header of the page`
 
 #### Scenario: Undo screens: The window stays readable
 

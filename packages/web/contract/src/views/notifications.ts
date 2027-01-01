@@ -128,7 +128,7 @@ function valuesOf(
       : undefined;
   const { undoKind, returnReason } = params;
   return {
-    orderId: params.orderId,
+    orderId: format(params.orderId, (value) => `#${value.slice(0, 8)}`),
     listingTitle: params.listingTitle,
     senderName: params.senderName || undefined,
     messageExcerpt: params.messageExcerpt,

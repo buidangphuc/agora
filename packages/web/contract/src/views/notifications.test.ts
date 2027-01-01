@@ -406,7 +406,7 @@ describe("noticeText", () => {
       amount: "1000",
     };
     expect(body("RETURN_REQUESTED_SELLER", params)).toBe(
-      "Đơn #2ba7a175 có yêu cầu trả hàng 1.000đ. Hãy trả lời.",
+      `Đơn #${params.orderId.slice(0, 8)} có yêu cầu trả hàng 1.000đ. Hãy trả lời.`,
     );
   });
 
