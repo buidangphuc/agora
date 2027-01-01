@@ -177,8 +177,6 @@ const ARRIVAL =
   /đã về|đã hoàn xong|\barrived\b|\breached\b|refunded .*in full/i;
 
 const notice = (code: string, params?: ViewNoticeParams) => ({
-  title: "",
-  body: "",
   code,
   params,
 });
@@ -315,10 +313,12 @@ describe("noticeText", () => {
     ).toBe("Kiện hàng bị thất lạc. Tồn kho không được cộng lại.");
   });
 
-  it("keeps the stored texts of a notice without a code", () => {
-    const stored = { title: "Đơn mới", body: "Bạn có đơn {mới}" };
+  it("writes the text of the unset code for a notice without a code", () => {
     for (const code of ["UNSPECIFIED", undefined]) {
-      expect(noticeText({ ...stored, code })).toEqual(stored);
+      expect(noticeText({ code })).toEqual({
+        title: "Thông báo",
+        body: "Nội dung này chưa hiển thị được.",
+      });
     }
   });
 

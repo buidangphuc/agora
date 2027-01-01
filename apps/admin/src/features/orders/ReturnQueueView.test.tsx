@@ -11,7 +11,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { OrderUndo } from "@fe-platform/contract/platform/order/v1/order_pb";
 import {
-  ReturnKind,
   UndoAction,
   UndoBearer,
   UndoChannel,
@@ -53,16 +52,9 @@ afterEach(cleanup);
 const row = (
   orderId: string,
   undo: Partial<ViewUndo> = {},
-  over: Partial<StaffReturnRow> = {},
 ): StaffReturnRow => ({
   id: `r-${orderId}`,
   orderId,
-  buyerId: "b-1",
-  sellerId: "s-1",
-  reason: "Hàng lỗi",
-  kind: ReturnKind.GOODS,
-  createdAt: "2026-12-25T00:00:00.000Z",
-  paidOnline: true,
   undo: {
     ...mapUndo(new OrderUndo()),
     key: `r-${orderId}`,
@@ -70,11 +62,13 @@ const row = (
     orderId,
     kind: UndoKind.RETURN,
     stage: UndoStage.REFUND_SCHEDULED,
+    channel: UndoChannel.PROVIDER,
+    openedAt: "2026-12-25T00:00:00.000Z",
+    returnNote: "Hàng lỗi",
     money: 10000,
     actions: [UndoAction.REJECT, UndoAction.REFUND_NOW],
     ...undo,
   },
-  ...over,
 });
 
 const buttons = (orderId: string) =>
@@ -96,11 +90,12 @@ const queue = (rows: StaffReturnRow[], canDecide = true) => (
 const CLOSE = "Đóng khoản tiền mặt";
 
 const owed = (stage: UndoStage, actions: UndoAction[]) =>
-  row(
-    "cash",
-    { stage, actions, channel: UndoChannel.SELLER_CASH, money: 30000 },
-    { paidOnline: false },
-  );
+  row("cash", {
+    stage,
+    actions,
+    channel: UndoChannel.SELLER_CASH,
+    money: 30000,
+  });
 
 const quote = {
   asked: 10000,
@@ -149,11 +144,14 @@ describe("ReturnQueueView", () => {
   it("names a goodwill refund and offers only its cash steps", async () => {
     const { container } = render(
       queue([
-        {
-          ...owed(UndoStage.SELLER_OWES_CASH, [UndoAction.CLOSE_CASH]),
-          kind: ReturnKind.REFUND_ONLY,
-          reason: "",
-        },
+        row("cash", {
+          stage: UndoStage.SELLER_OWES_CASH,
+          actions: [UndoAction.CLOSE_CASH],
+          channel: UndoChannel.SELLER_CASH,
+          money: 30000,
+          kind: UndoKind.GOODWILL,
+          returnNote: "",
+        }),
       ]),
     );
     expect(screen.getByRole("row", { name: /cash/ })).toHaveTextContent(
@@ -164,9 +162,17 @@ describe("ReturnQueueView", () => {
   });
 
   it("offers the ending that fits the payment", () => {
-    render(queue([row("online"), row("cash", {}, { paidOnline: false })]));
+    render(
+      queue([row("online"), row("cash", { channel: UndoChannel.SELLER_CASH })]),
+    );
     expect(buttons("online")).toEqual(["Từ chối", "Hoàn tiền"]);
     expect(buttons("cash")).toEqual(["Từ chối", "Hoàn tiền"]);
+    expect(screen.getByRole("row", { name: /online/ })).toHaveTextContent(
+      "Trực tuyến",
+    );
+    expect(screen.getByRole("row", { name: /cash/ })).toHaveTextContent(
+      "Khi nhận hàng",
+    );
     expect(screen.queryByRole("link", { name: "online" })).toBeNull();
   });
 

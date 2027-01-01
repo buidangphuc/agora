@@ -64,13 +64,13 @@ function note(
 ): ViewNotification {
   return {
     id: `n${i}`,
-    title: `Thông báo ${i}`,
-    body: `Nội dung ${i}`,
     type,
     audience: NotificationAudience.BUYER,
     linkUrl: `/x/${i}`,
     isRead,
     createdAt: "04/10/2026",
+    code: "ORDER_SHIPPED_BUYER",
+    params: { trackingCode: `TRK-${i}.` },
   };
 }
 
@@ -151,15 +151,11 @@ describe("/notifications", () => {
       notifications: [
         {
           ...note(1, NotificationType.CHAT),
-          title: "",
-          body: "",
           code: "CHAT_MESSAGE_RECIPIENT",
           params: { senderName: "Shop An", messageExcerpt: "Còn hàng không?" },
         },
         {
           ...note(2, NotificationType.SYSTEM),
-          title: "",
-          body: "",
           code: "LISTING_APPROVED_SELLER",
           params: { listingTitle: "Áo thun" },
         },
@@ -190,7 +186,7 @@ describe("/notifications", () => {
       within(tabs).getByRole("link", { name: /Đơn hàng/ }),
     ).toHaveAttribute("href", "/notifications?tab=order");
     expect(screen.getAllByTestId("notification-item")).toHaveLength(2);
-    expect(screen.queryByText("Thông báo 2")).toBeNull();
+    expect(screen.queryByText(/TRK-2\./)).toBeNull();
   });
 
   it("an unknown tab falls back to all", async () => {

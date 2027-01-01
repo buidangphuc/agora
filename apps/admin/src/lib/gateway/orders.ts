@@ -5,9 +5,7 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { errorMetadata, errorReason } from "@fe-platform/contract/errors";
 import {
   OrderStatus,
-  OrderUndo,
   type ReturnDecision,
-  ReturnKind,
   type ReturnRejectReason,
   ReturnStatus,
   type SagaStepKind,
@@ -18,7 +16,6 @@ import {
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import {
   type ViewOrder,
-  type ViewOrderReturn,
   fmtTs,
   isoTs,
   mapOrder,
@@ -62,12 +59,6 @@ export interface StaffOrderRow {
 export interface StaffReturnRow {
   id: string;
   orderId: string;
-  buyerId: string;
-  sellerId: string;
-  reason: string;
-  kind: ViewOrderReturn["kind"];
-  createdAt: string;
-  paidOnline: boolean;
   undo: ViewUndo;
 }
 
@@ -178,25 +169,17 @@ export function listStaffReturns(filters: ReturnListFilters, cursor: string) {
     return {
       status: "ok" as const,
       nextCursor: res.page?.nextCursor ?? "",
-      rows: res.returns.flatMap(({ returnRequest: r, paidOnline, undo }) =>
-        r
-          ? [
-              {
-                id: r.id,
-                orderId: r.orderId,
-                buyerId: r.buyerId,
-                sellerId: r.sellerId,
-                reason: r.reason,
-                kind: r.kind || ReturnKind.GOODS,
-                createdAt: isoTs(r.createdAt),
-                paidOnline,
-                undo: mapUndo(
-                  undo ?? new OrderUndo({ returnId: r.id, orderId: r.orderId }),
-                ),
-              } satisfies StaffReturnRow,
-            ]
-          : [],
-      ),
+      rows: res.returns.flatMap(({ undo }) => {
+        if (!undo) return [];
+        const view = mapUndo(undo);
+        return [
+          {
+            id: view.returnId,
+            orderId: view.orderId,
+            undo: view,
+          } satisfies StaffReturnRow,
+        ];
+      }),
     };
   });
 }

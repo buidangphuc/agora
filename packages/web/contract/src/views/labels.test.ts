@@ -63,12 +63,7 @@ import {
 } from "../generated/platform/verification/v1/verification_pb";
 import { DEFAULT_LANGUAGE, type Language, labelOf } from "./labels";
 import { en } from "./labels/en";
-import type {
-  LabelSet,
-  Labels,
-  MoneyNoticeCode,
-  ServiceHealthStatus,
-} from "./labels/types";
+import type { LabelSet, Labels, ServiceHealthStatus } from "./labels/types";
 import { vi } from "./labels/vi";
 import type { VoucherState } from "./vouchers";
 
@@ -153,16 +148,6 @@ const ERASED_TEXTS: Record<keyof Labels["erasedText"], true> = {
   PERSON: true,
 };
 
-const MONEY_NOTICES: Record<MoneyNoticeCode, true> = {
-  ORDER_CANCELLED_PAYMENT_EXPIRED_BUYER: true,
-  ORDER_CANCELLED_SELLER_UNAVAILABLE_BUYER: true,
-  ORDER_REFUNDED_BUYER: true,
-  RETURN_REFUNDED_BUYER: true,
-  RETURN_REFUNDED_XU_BUYER: true,
-  RETURN_REFUNDED_MONEY_AND_XU_BUYER: true,
-  RETURN_SETTLED_OUTSIDE_BUYER: true,
-};
-
 type UnionSet =
   | "voucherState"
   | "serviceHealth"
@@ -224,18 +209,11 @@ const ENUMS: Record<Exclude<LabelSet, UnionSet>, EnumType> = {
   undoAction: proto3.getEnumType(UndoAction),
 };
 
-const EXCLUDED: Partial<Record<LabelSet, string[]>> = {
-  notificationTitle: Object.keys(MONEY_NOTICES),
-  notificationBody: Object.keys(MONEY_NOTICES),
-};
-
 const SETS: Record<LabelSet, string[]> = {
   ...(Object.fromEntries(
     Object.entries(ENUMS).map(([set, type]) => [
       set,
-      type.values
-        .map((v) => v.localName)
-        .filter((name) => !EXCLUDED[set as LabelSet]?.includes(name)),
+      type.values.map((v) => v.localName),
     ]),
   ) as Record<Exclude<LabelSet, UnionSet>, string[]>),
   voucherState: Object.keys(VOUCHER_STATES),
@@ -327,16 +305,6 @@ describe("notice texts", () => {
     [...text.matchAll(/\{([^{}]*)\}/g)].map((m) => m[1]).sort();
   const codes = SETS.notificationTitle;
   const sets = ["notificationTitle", "notificationBody"] as const;
-
-  it.each(Object.entries(EXCLUDED))(
-    "leave only codes of the contract out of %s",
-    (set, excluded) => {
-      const names = ENUMS[set as keyof typeof ENUMS].values.map(
-        (v) => v.localName,
-      );
-      expect(names).toEqual(expect.arrayContaining(excluded));
-    },
-  );
 
   describe.each(sets)("in %s", (set) => {
     it.each(codes)(

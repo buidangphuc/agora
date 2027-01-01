@@ -20,7 +20,7 @@ import {
   orderHref,
   type parseReturnFilters,
 } from "./domain/orderFilters";
-import { getReturnReasonText } from "./domain/orderRules";
+import { returnPaymentText, returnReasonText } from "./domain/orderRules";
 
 const PATH = "/admin/returns";
 
@@ -90,7 +90,7 @@ export function ReturnQueueView({
               {
                 key: "reason",
                 title: "Lý do",
-                render: (r) => getReturnReasonText(r),
+                render: (r) => returnReasonText(r.undo),
               },
               {
                 key: "amount",
@@ -102,13 +102,13 @@ export function ReturnQueueView({
                 key: "payment",
                 title: "Thanh toán",
                 hideBelow: "md",
-                render: (r) => (r.paidOnline ? "Trực tuyến" : "Khi nhận hàng"),
+                render: (r) => returnPaymentText(r.undo),
               },
               {
                 key: "created",
                 title: "Gửi lúc",
                 hideBelow: "sm",
-                render: (r) => formatVnMinutes(r.createdAt),
+                render: (r) => formatVnMinutes(r.undo.openedAt),
               },
               ...(canDecide || canRetry
                 ? [

@@ -11,7 +11,6 @@ import {
   ReturnRejectReason,
   ReturnStatus,
   UndoChannel,
-  UndoMoneyState,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 
 import {
@@ -43,12 +42,6 @@ const view = {
   status: ReturnStatus.REFUND_DECIDED,
   statusText: "Đã chấp nhận hoàn tiền",
   canEscalate: false,
-  autoRefundAt: "",
-  cashPart: 0,
-  xuPart: 0,
-  voucherPart: 0,
-  valuedAt: "",
-  moneyState: UndoMoneyState.UNSPECIFIED,
 };
 
 const GENERIC = "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.";

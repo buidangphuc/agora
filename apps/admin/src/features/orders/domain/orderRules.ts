@@ -1,14 +1,17 @@
 import {
   OrderStatus,
   ReturnRejectReason,
+  UndoChannel,
+  UndoKind,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import { labelOf } from "@fe-platform/contract/views/labels";
 import type { ViewOrder } from "@fe-platform/contract/views/orders";
+import type { ViewUndo } from "@fe-platform/contract/views/undos";
 
 export type ReturnDecision = "approve" | "reject" | "refund";
 
 export {
-  getReturnReasonText,
   getReturnStatusText,
   orderStateText,
 } from "@fe-platform/contract/views/orders";
@@ -63,4 +66,18 @@ export function cashNoteError(note: string): string | undefined {
   return length > CASH_NOTE_MAX
     ? `Ghi chú tối đa ${CASH_NOTE_MAX} ký tự.`
     : undefined;
+}
+
+export function returnReasonText(
+  undo: Pick<ViewUndo, "kind" | "returnNote">,
+): string {
+  return undo.kind === UndoKind.GOODWILL
+    ? labelOf("undoKind", UndoKind[undo.kind])
+    : undo.returnNote;
+}
+
+export function returnPaymentText(undo: Pick<ViewUndo, "channel">): string {
+  return undo.channel === UndoChannel.SELLER_CASH
+    ? "Khi nhận hàng"
+    : "Trực tuyến";
 }

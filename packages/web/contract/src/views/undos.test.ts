@@ -198,10 +198,7 @@ describe("words of an undo", () => {
     for (const language of LANGUAGES) {
       for (const code of Object.values(NotificationCode)) {
         if (typeof code !== "string" || arrived.includes(code)) continue;
-        const text = noticeText(
-          { title: "", body: "", code, params },
-          language,
-        );
+        const text = noticeText({ code, params }, language);
         expect(`${text.title} ${text.body}`, code).not.toMatch(ARRIVAL);
       }
     }

@@ -49,8 +49,6 @@ export interface ViewNoticeParams {
 }
 
 export interface ViewNotice {
-  title: string;
-  body: string;
   code?: string;
   params?: ViewNoticeParams;
 }
@@ -99,8 +97,6 @@ function mapParams(p: NotificationParams): ViewNoticeParams {
 export function mapNotification(n: Notification): ViewNotification {
   return {
     id: n.id,
-    title: n.title,
-    body: n.body,
     type: n.type,
     audience: n.audience,
     linkUrl: n.linkUrl,
@@ -203,7 +199,10 @@ export function noticeText(
 ): { title: string; body: string } {
   const { code = "UNSPECIFIED", params = {} } = notice;
   if (code === "UNSPECIFIED") {
-    return { title: notice.title, body: notice.body };
+    return {
+      title: labelOf("notificationTitle", undefined, language),
+      body: labelOf("notificationBody", undefined, language),
+    };
   }
 
   const values = valuesOf(code, params, language);

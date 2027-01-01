@@ -69,16 +69,7 @@ export type ServiceHealthStatus =
   | "NO_DATA"
   | "UNKNOWN";
 
-export type MoneyNoticeCode =
-  | "ORDER_CANCELLED_PAYMENT_EXPIRED_BUYER"
-  | "ORDER_CANCELLED_SELLER_UNAVAILABLE_BUYER"
-  | "ORDER_REFUNDED_BUYER"
-  | "RETURN_REFUNDED_BUYER"
-  | "RETURN_REFUNDED_XU_BUYER"
-  | "RETURN_REFUNDED_MONEY_AND_XU_BUYER"
-  | "RETURN_SETTLED_OUTSIDE_BUYER";
-
-type NoticeCode = Exclude<keyof typeof NotificationCode, MoneyNoticeCode>;
+type NoticeCode = keyof typeof NotificationCode;
 
 type DeliveryEnd =
   | "PARCEL_RETURNED"
