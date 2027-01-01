@@ -709,7 +709,7 @@ message OrderUndo {
   google.protobuf.Timestamp opened_at = 6;   // of the request, else of the decision
   google.protobuf.Timestamp stage_at = 7;
   google.protobuf.Timestamp deadline_at = 8; // its meaning is fixed by the stage; unset when nothing ends or begins
-  // Money plus xu, 0 without a claim. Of a decided refund what UndoDecided.asked_value says, before it the stored amount of the claim.
+  // Money plus xu, 0 for a cancel and a goodwill refund. Of a decided return what UndoDecided.asked_value says, before it the stored amount of the claim.
   int64 asked_value = 9;
   // What goes back. For an order that was never paid it is the money that came late, 0 when none did.
   int64 money = 10;
@@ -1302,7 +1302,7 @@ message UndoDecided {
   UndoActor actor = 8;
   UndoChannel channel = 9;
   CancelReason cancel_reason = 10; // set for CANCEL
-  ReturnReason return_reason = 11; // set for RETURN; UNSPECIFIED when the buyer sent none
+  ReturnReason return_reason = 11; // set for RETURN
   int64 before_value = 12;         // value undone before this undo
   int64 value = 13;
   int64 goods_value = 14;
@@ -1474,7 +1474,7 @@ message ReturnChanged {
   ReturnStatus previous_status = 6; // UNSPECIFIED for a new return
   ReturnKind kind = 7;
   UndoActor actor = 8;
-  ReturnReason reason_code = 9;     // UNSPECIFIED when the buyer sent none
+  ReturnReason reason_code = 9;     // UNSPECIFIED only for the claim of a goodwill refund
   int64 refund_amount = 10;         // what was asked for, in order value: money plus xu
   int64 goods_amount = 11;
   int64 shipping_amount = 12;

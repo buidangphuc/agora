@@ -171,7 +171,8 @@ message UndoDecided {  // existing; 40 is cash_sale_at
 ```
 
 - Comment of `UndoDecided.asked_value` becomes: "what the claim is worth at the decision before the caps: of a return of goods the value of its units and, when shipping is due, all the shipping that was paid, also when another undo gave it back already; of a claim without goods its amount; 0 for CANCEL, equal to value for GOODWILL".
-- `OrderUndo.asked_value` of a decided refund is that same number, before it the stored amount of the claim.
+- `OrderUndo.asked_value` of a decided return is that same number, before it the stored amount of the claim. It is 0 for a cancel and a goodwill refund.
+- Since a request needs a reason, the comment of `UndoDecided.return_reason` becomes "set for RETURN" and the one of `ReturnChanged.reason_code` "UNSPECIFIED only for the claim of a goodwill refund".
 - `contracts/testdata/return-asks.json` (new): a list of `{"kind", "reason"}` with the ten pairs of the table below. A test of `order` compares its Go table with it, and one of `packages/web/contract` the choices of the form, so the form offers what the server takes.
 
 ## `listing.proto`
