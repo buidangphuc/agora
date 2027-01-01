@@ -95,15 +95,15 @@ func TestARefusedCorrectionSaysOnlyWhatWentWrong(t *testing.T) {
 		cause error
 		code  codes.Code
 	}{
-		"the key belongs to another correction":                     {store.ErrAdjustmentKeyTaken, codes.AlreadyExists},
-		"the target of the correction is unknown":                   {store.ErrAdjustmentTarget, codes.FailedPrecondition},
-		"this was corrected before":                                 {store.ErrAdjustmentAlreadyMade, codes.FailedPrecondition},
-		"another item of the order is open":                         {store.ErrAdjustmentOtherItemOpen, codes.FailedPrecondition},
-		"the booking is missing and its event would still write it": {store.ErrAdjustmentBookingMissing, codes.FailedPrecondition},
-		"a payout of this seller is open":                           {store.ErrAdjustmentPayoutOpen, codes.FailedPrecondition},
-		"the balance changed since it was read":                     {store.ErrAdjustmentBalanceChanged, codes.FailedPrecondition},
-		"the amount is above the debt":                              {store.ErrAdjustmentAboveDebt, codes.FailedPrecondition},
-		"the account of this seller is erased":                      {store.ErrAdjustmentSellerErased, codes.FailedPrecondition},
+		"the key was used for another correction":                                 {store.ErrAdjustmentKeyTaken, codes.AlreadyExists},
+		"no such batch or confirmed item of this seller":                          {store.ErrAdjustmentTarget, codes.FailedPrecondition},
+		"the target was corrected before, or its order since the last comparison": {store.ErrAdjustmentAlreadyMade, codes.FailedPrecondition},
+		"another item of the order is open":                                       {store.ErrAdjustmentOtherItemOpen, codes.FailedPrecondition},
+		"the booking is missing, send its event again":                            {store.ErrAdjustmentBookingMissing, codes.FailedPrecondition},
+		"the seller has an open payout":                                           {store.ErrAdjustmentPayoutOpen, codes.FailedPrecondition},
+		"the balance is not the expected one":                                     {store.ErrAdjustmentBalanceChanged, codes.FailedPrecondition},
+		"the write-off is above the debt":                                         {store.ErrAdjustmentAboveDebt, codes.FailedPrecondition},
+		"the account of the seller is erased":                                     {store.ErrAdjustmentSellerErased, codes.FailedPrecondition},
 	} {
 		wantStatus(t, refusedCorrection(t, c.cause), c.code, message)
 	}

@@ -1,10 +1,12 @@
 package store_test
 
 import (
+	"context"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
@@ -55,6 +57,20 @@ func TestADebtWithoutANegativeBalanceIsLeftOut(t *testing.T) {
 	})
 }
 
+func TestAFaultyDebtDoesNotEndTheList(t *testing.T) {
+	forBoth(t, func(t *testing.T, r correctionRig) {
+		for _, seller := range []string{"A", "B", "C"} {
+			r.seed(t, took("u-"+seller, seller, "o-"+seller, 5))
+			r.booked(t, ofMoney("k-"+seller, seller, debtRepaid, 1, -5))
+		}
+		r.seed(t, storetest.Sale("o2", "B", 100))
+		page, total, err := r.ListOpenDebts(t.Context(), store.ListPosition{}, 2)
+		if err != nil || total != 3 || len(page) != 2 || page[0].SellerID != "A" || page[1].SellerID != "C" {
+			t.Errorf("page = %+v, total %d, %v", page, total, err)
+		}
+	})
+}
+
 func TestTheCorrectionsNewestFirst(t *testing.T) {
 	forBoth(t, func(t *testing.T, r correctionRig) {
 		r.booked(t, ofMoney("k1", "S", debtRepaid, 1, 0))
@@ -95,8 +111,17 @@ func TestTheReadsOfCorrectionsUseTheirIndexes(t *testing.T) {
 	mustExec(t, owner, `INSERT INTO seller_debts (id, seller_id, cause, cause_batch_id, peak_amount, opened_at, closed_at)
 		SELECT 'd' || n, 's' || n, 'refund', 'sale:' || n, 1, now(), CASE WHEN n % 100 = 0 THEN NULL ELSE now() END
 		FROM generate_series(1, 20000) n`)
-	mustExec(t, owner, `ANALYZE ledger_batches, wallet_adjustments, seller_debts`)
-	recorder := &sqlRecorder{}
+	mustExec(t, owner, `INSERT INTO reconciliation_items (rule, subject_id, ours, theirs, first_seen, last_seen, resolved_at)
+		SELECT (ARRAY['settlement_entry', 'payout_entry', 'order_zero', 'undo_batch'])[n % 4 + 1], n::text, 'o', 't',
+		now() - interval '3 days' + n * interval '1 second', now(), CASE WHEN n % 100 < 4 THEN NULL ELSE now() END
+		FROM generate_series(1, 20000) n`)
+	mustExec(t, owner, `INSERT INTO reconciliation_amounts (rule, subject_id, ours, theirs, seller_id, order_id, amount, compared_at)
+		SELECT rule, subject_id, ours, theirs, 's' || (subject_id::int % 500), subject_id, 1, now() FROM reconciliation_items`)
+	mustExec(t, owner, `INSERT INTO wallet_adjustment_items (adjustment_id, rule, subject_id, ours, theirs)
+		SELECT 'a' || n, 'settlement_entry', n::text, 'o', 't' FROM generate_series(1, 20000) n`)
+	mustExec(t, owner, `ANALYZE ledger_batches, wallet_adjustments, seller_debts, reconciliation_items, reconciliation_amounts,
+		wallet_adjustment_items`)
+	recorder := &boundRecorder{}
 	config, err := pgxpool.ParseConfig(db.App)
 	if err != nil {
 		t.Fatal(err)
@@ -122,6 +147,14 @@ func TestTheReadsOfCorrectionsUseTheirIndexes(t *testing.T) {
 			_, _, err := corrections.ListOpenDebts(t.Context(), store.ListPosition{}, 20)
 			return err
 		},
+		"reconciliation_items_unresolved_idx": func() error {
+			_, _, err := corrections.ListOpenItems(t.Context(), store.ItemFilter{}, store.ListPosition{}, 20)
+			return err
+		},
+		"wallet_adjustment_items_subject_idx": func() error {
+			_, err := store.NewReconcileBooks(pool).SettledItems(t.Context(), []string{"settlement_entry", "payout_entry"}, []string{"1", "2"})
+			return err
+		},
 		"seller_debts_open_uidx": func() error {
 			_, _, err := corrections.OpenDebtOf(t.Context(), "s100")
 			return err
@@ -140,5 +173,23 @@ func TestTheReadsOfCorrectionsUseTheirIndexes(t *testing.T) {
 		if !strings.Contains(plans.String(), index) {
 			t.Errorf("no read uses %s:\n%s", index, plans.String())
 		}
+		for _, table := range []string{"wallet_adjustments", "wallet_adjustment_items", "ledger_batches", "seller_debts"} {
+			if strings.Contains(plans.String(), "Seq Scan on "+table+" ") {
+				t.Errorf("the read of %s scans %s:\n%s", index, table, plans.String())
+			}
+		}
 	}
+}
+
+type boundRecorder struct{ sqlRecorder }
+
+func (r *boundRecorder) TraceQueryStart(ctx context.Context, conn *pgx.Conn, data pgx.TraceQueryStartData) context.Context {
+	if len(data.Args) == 1 {
+		if named, ok := data.Args[0].(pgx.NamedArgs); ok {
+			if sql, _, err := named.RewriteQuery(ctx, conn, data.SQL, nil); err == nil {
+				data.SQL = sql
+			}
+		}
+	}
+	return r.sqlRecorder.TraceQueryStart(ctx, conn, data)
 }
