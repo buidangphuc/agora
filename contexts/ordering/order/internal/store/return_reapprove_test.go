@@ -6,6 +6,7 @@ import (
 	"slices"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
@@ -24,7 +25,7 @@ func runRuleContract(t *testing.T, f returnFixture) {
 	ctx := context.Background()
 	const total = 1000000
 	rule := func(id string) (bool, error) {
-		_, won, err := f.returns.RuleReturn(ctx, id)
+		_, won, err := f.returns.RuleReturn(ctx, buyerWins(id), time.Now())
 		return won, err
 	}
 	status := func(id string) store.ReturnStatus {
@@ -40,7 +41,7 @@ func runRuleContract(t *testing.T, f returnFixture) {
 		o := newReturnOrder(ctx, t, f, total)
 		target := rejectedReturn(ctx, t, f, o, 400000)
 		other := newReturn(ctx, t, f, o, 600000)
-		got, won, err := f.returns.RuleReturn(ctx, target.ID)
+		got, won, err := f.returns.RuleReturn(ctx, buyerWins(target.ID), time.Now())
 		if err != nil || !won {
 			t.Fatalf("want success at the exact boundary, got %v %v", won, err)
 		}
@@ -62,7 +63,7 @@ func runRuleContract(t *testing.T, f returnFixture) {
 		o := newReturnOrder(ctx, t, f, total)
 		target := rejectedReturn(ctx, t, f, o, 400000)
 		other := newReturn(ctx, t, f, o, 700000)
-		got, won, err := f.returns.RuleReturn(ctx, target.ID)
+		got, won, err := f.returns.RuleReturn(ctx, buyerWins(target.ID), time.Now())
 		if err != nil || !won || got.Undo == nil || got.Undo.Value != 300000 {
 			t.Fatalf("got %+v %v %v", got.Undo, won, err)
 		}
@@ -113,7 +114,7 @@ func runRuleContract(t *testing.T, f returnFixture) {
 			wg.Add(1)
 			go func(id string) {
 				defer wg.Done()
-				got, _, err := f.returns.RuleReturn(ctx, id)
+				got, _, err := f.returns.RuleReturn(ctx, buyerWins(id), time.Now())
 				mu.Lock()
 				defer mu.Unlock()
 				if err != nil || got.Undo == nil {

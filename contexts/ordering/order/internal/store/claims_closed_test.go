@@ -104,7 +104,7 @@ func TestACancelClosesTheOpenClaims(t *testing.T) {
 		if _, err := returns.RefundReturn(ctx, id, bySeller); err == nil {
 			t.Errorf("refund of closed claim %s was accepted", id)
 		}
-		if _, _, err := returns.RuleReturn(ctx, id); err == nil {
+		if _, _, err := returns.RuleReturn(ctx, buyerWins(id), time.Now()); err == nil {
 			t.Errorf("ruling on closed claim %s was accepted", id)
 		}
 	}

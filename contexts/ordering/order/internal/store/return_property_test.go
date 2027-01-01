@@ -103,7 +103,7 @@ func (s returnStep) onStore(ctx context.Context, returns *store.PostgresReturnRe
 		}, time.Now())
 	case "rule":
 		var won bool
-		if _, won, err = returns.RuleReturn(ctx, s.id); err == nil && !won {
+		if _, won, err = returns.RuleReturn(ctx, buyerWins(s.id), time.Now()); err == nil && !won {
 			err = store.ErrReturnStatusConflict
 		}
 	case "refund", "sweep":

@@ -234,23 +234,6 @@ func (r *InMemoryReturnRepository) RefundReturn(ctx context.Context, id string, 
 	return r.decide(ctx, ret, by.Role)
 }
 
-func (r *InMemoryReturnRepository) RuleReturn(ctx context.Context, id string) (store.OrderReturn, bool, error) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	ret, ok := r.returns[id]
-	if !ok {
-		return store.OrderReturn{}, false, store.ErrReturnNotFound
-	}
-	if ret.Status == store.ReturnStatusRefundDecided {
-		return ret, false, nil
-	}
-	if r.cancelled(ctx, ret.OrderID) {
-		return store.OrderReturn{}, false, store.ErrOrderCancelled
-	}
-	ret, err := r.decide(ctx, ret, orderv1.UndoActor_UNDO_ACTOR_DISPUTE)
-	return ret, err == nil, err
-}
-
 func (r *InMemoryReturnRepository) decide(ctx context.Context, before store.OrderReturn, actor orderv1.UndoActor) (store.OrderReturn, error) {
 	var undo *store.Undo
 	if r.orderSource != nil {

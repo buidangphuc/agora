@@ -81,15 +81,15 @@ type dReturns struct {
 	beforeRule func(id string)
 }
 
-func (r *dReturns) RuleReturn(ctx context.Context, id string) (store.OrderReturn, bool, error) {
+func (r *dReturns) RuleReturn(ctx context.Context, ruling store.Ruling, now time.Time) (store.OrderReturn, bool, error) {
 	r.mu.Lock()
 	r.rulings++
 	hook := r.beforeRule
 	r.mu.Unlock()
 	if hook != nil {
-		hook(id)
+		hook(ruling.ReturnID)
 	}
-	return r.PostgresReturnRepository.RuleReturn(ctx, id)
+	return r.PostgresReturnRepository.RuleReturn(ctx, ruling, now)
 }
 
 type dEnv struct {

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"google.golang.org/protobuf/proto"
 
@@ -25,7 +26,7 @@ const (
 
 type DisputeReturnStore interface {
 	GetReturn(ctx context.Context, id string) (store.OrderReturn, error)
-	RuleReturn(ctx context.Context, id string) (store.OrderReturn, bool, error)
+	RuleReturn(ctx context.Context, r store.Ruling, now time.Time) (store.OrderReturn, bool, error)
 	OrderCancelledOf(ctx context.Context, returnID string) (bool, error)
 }
 
@@ -123,12 +124,16 @@ func (h *DisputeHandler) apply(ctx context.Context, ev *engagementv1.DisputeReso
 			"from_status": orderv1.ReturnStatus(ret.Status).String(),
 		},
 	}, func(ctx context.Context) error {
-		return h.change(ctx, id)
+		return h.change(ctx, id, store.Ruling{
+			DisputeNews: store.DisputeNews{DisputeID: ev.GetDisputeId(), OrderID: ret.OrderID, ReturnID: id, At: time.Now()},
+			End:         store.HoldRuledForBuyer,
+			Whole:       true,
+		})
 	})
 }
 
-func (h *DisputeHandler) change(ctx context.Context, id string) error {
-	_, _, err := h.returns.RuleReturn(ctx, id)
+func (h *DisputeHandler) change(ctx context.Context, id string, ruling store.Ruling) error {
+	_, _, err := h.returns.RuleReturn(ctx, ruling, time.Now())
 	switch {
 	case err == nil:
 		return nil

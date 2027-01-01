@@ -2,6 +2,7 @@ package store_test
 
 import (
 	"testing"
+	"time"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/events"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
@@ -23,7 +24,7 @@ func TestEveryMoveStampsTheTimeOfTheStatus(t *testing.T) {
 	}
 	later("the approval", r.move(ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved))
 	later("the rejection", r.move(ret.ID, store.ReturnStatusApproved, store.ReturnStatusRejected))
-	ruled, _, err := r.returns.RuleReturn(t.Context(), ret.ID)
+	ruled, _, err := r.returns.RuleReturn(t.Context(), buyerWins(ret.ID), time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}

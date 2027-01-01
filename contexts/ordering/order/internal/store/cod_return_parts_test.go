@@ -5,6 +5,7 @@ import (
 	"errors"
 	"sync"
 	"testing"
+	"time"
 
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 
@@ -115,7 +116,7 @@ func TestThreeWaysAtOnceDecideAReturnOnce(t *testing.T) {
 				<-start
 				var err error
 				if actor == orderv1.UndoActor_UNDO_ACTOR_DISPUTE {
-					_, _, err = r.returns.RuleReturn(context.Background(), id)
+					_, _, err = r.returns.RuleReturn(context.Background(), buyerWins(id), time.Now())
 				} else {
 					_, err = r.returns.RefundReturn(context.Background(), id, store.By{Role: actor})
 				}

@@ -103,13 +103,11 @@ type ReturnRepository interface {
 	// RefundGoodwill gives money of an order back without a request, as one undo under the lock of the order row. A
 	// repeated refund id answers the stored undo.
 	RefundGoodwill(ctx context.Context, orderID string, by By, g Goodwill, now time.Time) (Undo, error)
-	// RuleReturn decides the refund of a PENDING, APPROVED or REJECTED return for a ruling.
-	// It returns false for a return whose refund is decided already.
-	RuleReturn(ctx context.Context, id string) (OrderReturn, bool, error)
 	ListAutoApprovable(ctx context.Context, now time.Time, limit int) ([]OrderReturn, error)
 	ListAutoRefundable(ctx context.Context, now time.Time, limit int) ([]OrderReturn, error)
 	CodReturnRepository
 	GoodsBackRepository
+	DisputeHoldRepository
 }
 
 // ReturnOutboxBuilder turns a created return into the outbox row to persist with it;
@@ -605,7 +603,11 @@ func (r *PostgresReturnRepository) RefundReturn(ctx context.Context, id string, 
 	return ret, nil
 }
 
-func (r *PostgresReturnRepository) RuleReturn(ctx context.Context, id string) (OrderReturn, bool, error) {
+func (r *PostgresReturnRepository) RuleReturn(ctx context.Context, ruling Ruling, _ time.Time) (OrderReturn, bool, error) {
+	if ruling.End != HoldRuledForBuyer {
+		return OrderReturn{}, false, nil
+	}
+	id := ruling.ReturnID
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return OrderReturn{}, false, fmt.Errorf("begin tx: %w", err)

@@ -6,6 +6,7 @@ import (
 	"slices"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -245,7 +246,10 @@ func TestDecisionsAtOnceWriteOneUndo(t *testing.T) {
 			_, err := r.returns.RefundReturn(ctx, ret.ID, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SYSTEM})
 			return err
 		},
-		func(ctx context.Context) error { _, _, err := r.returns.RuleReturn(ctx, ret.ID); return err },
+		func(ctx context.Context) error {
+			_, _, err := r.returns.RuleReturn(ctx, buyerWins(ret.ID), time.Now())
+			return err
+		},
 	}
 	var wg sync.WaitGroup
 	start := make(chan struct{})
@@ -280,7 +284,7 @@ func (r *undoRig) rejected(o store.Order, amount int64) store.OrderReturn {
 
 func (r *undoRig) rule(id string) store.Undo {
 	r.t.Helper()
-	ret, _, err := r.returns.RuleReturn(r.t.Context(), id)
+	ret, _, err := r.returns.RuleReturn(r.t.Context(), buyerWins(id), time.Now())
 	if err != nil {
 		r.t.Fatal(err)
 	}

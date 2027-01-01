@@ -70,7 +70,7 @@ func TestARuledCashIsEndedOnlyByTheBuyerOrStaff(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			r := newCashSweepRig(t)
 			ret := r.newReturn(t, r.shipped(t, false).ID, store.ReturnStatusRejected)
-			if _, _, err := r.returns.RuleReturn(ctx, ret.ID); err != nil {
+			if _, _, err := r.returns.RuleReturn(ctx, buyerWins(ret.ID), time.Now()); err != nil {
 				t.Fatal(err)
 			}
 			if _, err := r.svc.ReportCashPaid(ctx, ret.ID, store.By{}); !errors.Is(err, order.ErrInvalidReturnStatus) {

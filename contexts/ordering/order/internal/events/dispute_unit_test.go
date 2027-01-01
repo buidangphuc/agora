@@ -5,6 +5,7 @@ import (
 	"errors"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 
@@ -25,7 +26,7 @@ func (s *scriptedReturns) GetReturn(context.Context, string) (store.OrderReturn,
 	return s.ret, s.getErr
 }
 
-func (s *scriptedReturns) RuleReturn(context.Context, string) (store.OrderReturn, bool, error) {
+func (s *scriptedReturns) RuleReturn(context.Context, store.Ruling, time.Time) (store.OrderReturn, bool, error) {
 	s.moves = append(s.moves, "rule")
 	return s.ret, s.ruleErr == nil, s.ruleErr
 }
