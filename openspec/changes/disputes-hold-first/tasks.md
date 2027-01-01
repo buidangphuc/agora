@@ -3,19 +3,19 @@ The e2e scenarios of the step belong to the e2e lane of `disputes-in-apps`. It a
 
 ## 1. Table
 
-- [ ] 1.1 Compare every MODIFIED block of the deltas, and every ADDED block that replaces a removed one, with `main`; copy a changed one again. Take the next free number of the migration
-- [ ] 1.2 Red: `store/dispute_award_pg_test.go` with the CHECKs, a row without a limit and the migration up and down over old rows (integration)
-- [ ] 1.3 `0002_dispute_awards`, the file list in `migrations_pg_test.go`; the seeds of `erase_pg_test.go` and `pgtest_dispute_user_test.go` get a return and a limit
+- [x] 1.1 Compare every MODIFIED block of the deltas, and every ADDED block that replaces a removed one, with `main`; copy a changed one again. Take the next free number of the migration
+- [x] 1.2 Red: `store/dispute_award_pg_test.go` with the CHECKs, a row without a limit and the migration up and down over old rows (integration)
+- [x] 1.3 `0002_dispute_awards`, the file list in `migrations_pg_test.go`; the seeds of `erase_pg_test.go` and `pgtest_dispute_user_test.go` get a return and a limit
 
 ## 2. Input
 
-- [ ] 2.1 Red: `engagement/dispute_input_test.go`, every limit on both sides (unit)
-- [ ] 2.2 `engagement/dispute_input.go`; then the property test that Postgres takes every text that passes (integration)
+- [x] 2.1 Red: `engagement/dispute_input_test.go`, every limit on both sides (unit)
+- [x] 2.2 `engagement/dispute_input.go`; then the property test that Postgres takes every text that passes (integration)
 
 ## 3. Store
 
-- [ ] 3.1 Red: `store/facts_pg_test.go` `TestARulingEnqueuesOneDisputeChanged`, the event of a new dispute without a trace of its buyer (`TestAnOpenedDisputeIsAnnouncedWithoutItsBuyer`), `whole_award` for a part and for the whole, the version in `pgtest_dispute_test.go`, a failed event that rolls the dispute back (integration)
-- [ ] 3.2 Insert with its event, one `UpdateDispute`, `HasOpenDispute` with its plan test; `ResolveWithEvent` goes; the fake with the same rules and its tests in `dispute_test.go`
+- [x] 3.1 Red: `store/facts_pg_test.go` `TestARulingEnqueuesOneDisputeChanged`, the event of a new dispute without a trace of its buyer (`TestAnOpenedDisputeIsAnnouncedWithoutItsBuyer`), `whole_award` for a part and for the whole, the version in `pgtest_dispute_test.go`, a failed event that rolls the dispute back (integration)
+- [x] 3.2 Insert with its event, one `UpdateDispute`, `HasOpenDispute` with its plan test; `ResolveWithEvent` goes; the fake with the same rules and its tests in `dispute_test.go`
 
 ## 4. Hold first
 
