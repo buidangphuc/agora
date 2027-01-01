@@ -271,6 +271,30 @@ describe("the page of one order", () => {
     expect(await violations(container)).toEqual([]);
   });
 
+  it("names the variant and the combo of each product", async () => {
+    vi.mocked(getStaffOrder).mockResolvedValue({
+      status: "ok",
+      order: mapOrder(
+        new Order({
+          id: "o-1",
+          buyerId: "u-1",
+          status: OrderStatus.PAID,
+          items: [
+            { id: "i-1", title: "Áo thun", variantName: "Đỏ", quantity: 2 },
+            { id: "i-2", title: "Mũ", bundleId: "b-1", quantity: 1 },
+          ],
+        }),
+      ),
+    });
+    const { container } = await open();
+    const products = screen
+      .getAllByRole("listitem")
+      .map((li) => li.textContent);
+    expect(products).toContain("Áo thun (Đỏ) × 2 · ₫0");
+    expect(products).toContain("Mũ · Combo × 1 · ₫0");
+    expect(await violations(container)).toEqual([]);
+  });
+
   const NO_ANSWER =
     "Chưa nhận được kết quả. Vui lòng thử lại ngay trên biểu mẫu này để không hoàn tiền hai lần.";
 
