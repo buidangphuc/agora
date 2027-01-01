@@ -5,17 +5,17 @@ Tasks 1 and 2 are part A and are merged into the branch of the step on their own
 ## 1. The stage
 
 - [x] 1.1 Compare the deltas with `main` after L3 (`undo-record` has CLOSED now); the migration is 0011. Done 2027-01-01 at `8a8abd10d`
-- [ ] 1.2 Red: `store/stage_test.go` with the whole table and the deadlines (unit)
-- [ ] 1.3 Migration up and down (integration, `store/migration_test.go`); the new fields of `Undo` in `undoColumns`; `store/stage.go`
+- [x] 1.2 Red: `store/stage_test.go` with the whole table and the deadlines (unit)
+- [x] 1.3 Migration up and down (integration, `store/migration_test.go`); the new fields of `Undo` in `undoColumns`; `store/stage.go`
 
 ## 2. Telling a change
 
-- [ ] 2.1 Red: `store/stage_change_pg_test.go` (with an erased buyer and an erased seller), `store/stage_pg_test.go`, `events/undo_money_test.go`, `rpc/undo_actor_test.go` (integration)
-- [ ] 2.2 `By` through handlers, service and stores; `writeStageChange`; `moveCash`, `ApplyUndoAnswer`, `RetryUndo` with it; the builders of the three events, `closedClaimOutbox` of the order repository included; `EraseUser` marks the orders
-- [ ] 2.3 The golden files of `UndoDecided` and `contracts/testdata/undo-series.json` with the new fields; the test of `payment` that reads them; `contracts/event_types_contract_test.go`
-- [ ] 2.4 Red then green: the expected parts in the event of an approval (`store/return_changed_test.go`)
-- [ ] 2.5 Red then green: `closes_goods` in `store/undo_plan_test.go` and `events/undo_test.go` (unit), then its reader in `contexts/analytics/analytics/internal/events/undo_facts_test.go`; `uVouchered` there sets the flag (unit)
-- [ ] 2.6 Red then green: the reason of a rejection (`rpc/decide_return_test.go`), stored, sent, audited
+- [x] 2.1 Red: `store/stage_change_pg_test.go` (with an erased buyer and an erased seller), `store/stage_pg_test.go`, `events/undo_money_test.go`, `rpc/undo_actor_test.go` (integration)
+- [x] 2.2 `By` through handlers, service and stores; `writeStageChange`; `moveCash`, `ApplyUndoAnswer`, `RetryUndo` with it; the builders of the three events, `closedClaimOutbox` of the order repository included; `EraseUser` marks the orders
+- [x] 2.3 The golden files of `UndoDecided` and `contracts/testdata/undo-series.json` with the new fields; the test of `payment` that reads them; `contracts/event_types_contract_test.go`
+- [x] 2.4 Red then green: the expected parts in the event of an approval (`store/return_changed_test.go`)
+- [x] 2.5 Red then green: `closes_goods` in `store/undo_plan_test.go` and `events/undo_test.go` (unit), then its reader in `contexts/analytics/analytics/internal/events/undo_facts_test.go`; `uVouchered` there sets the flag (unit)
+- [x] 2.6 Red then green: the reason of a rejection (`rpc/decide_return_test.go`), stored, sent, audited
 
 ## 3. One input, one quote
 
