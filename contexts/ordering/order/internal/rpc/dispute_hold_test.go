@@ -52,17 +52,30 @@ func holdAsk(returnID, disputeID string) *orderv1.OpenDisputeHoldRequest {
 
 func holder() context.Context { return serviceWith("order.dispute_hold") }
 
-func TestOpenDisputeHoldIsForTheService(t *testing.T) {
+func TestOnlyEngagementCanHold(t *testing.T) {
 	r := newHoldRig(t)
+	_, err := r.h.OpenDisputeHold(context.Background(), holdAsk("ret_no", "d1"))
+	wantCode(t, err, codes.Unauthenticated)
 	for name, ctx := range map[string]context.Context{
-		"buyer": buyerCtxForRMA(), "owner": scopedUser("o", staffperm.All()...), "other service": serviceWith("order.read"),
+		"buyer":         buyerCtxForRMA(),
+		"member":        scopedUser("adm-1", staffperm.DisputeDecide, "order.dispute_hold"),
+		"owner":         scopedUser("o", staffperm.All()...),
+		"other service": serviceWith("order.read"),
 	} {
 		if _, err := r.h.OpenDisputeHold(ctx, holdAsk("ret_no", "d1")); codeOf(err) != codes.PermissionDenied {
 			t.Errorf("%s = %v", name, err)
 		}
 	}
-	_, err := r.h.OpenDisputeHold(context.Background(), holdAsk("ret_no", "d1"))
-	wantCode(t, err, codes.Unauthenticated)
+	ret, err := r.returns.GetReturn(t.Context(), "ret_no")
+	if err != nil || len(ret.Holds) != 0 {
+		t.Fatalf("holds = %v, %v", ret.Holds, err)
+	}
+	if _, err := r.h.OpenDisputeHold(holder(), holdAsk("ret_no", "d1")); err != nil {
+		t.Fatal(err)
+	}
+	if ret, err = r.returns.GetReturn(t.Context(), "ret_no"); err != nil || ret.Holds.Open() == nil {
+		t.Fatalf("holds = %v, %v", ret.Holds, err)
+	}
 }
 
 func TestOpenDisputeHoldChecksItsInput(t *testing.T) {
@@ -108,7 +121,7 @@ func TestOpenDisputeHoldAnswersAndRefuses(t *testing.T) {
 func TestCloseDisputeHold(t *testing.T) {
 	r := newHoldRig(t)
 	decider := scopedUser("adm-1", staffperm.DisputeDecide)
-	close := func(ctx context.Context, returnID, note string) error {
+	closing := func(ctx context.Context, returnID, note string) error {
 		_, err := r.h.CloseDisputeHold(ctx, &orderv1.CloseDisputeHoldRequest{ReturnId: returnID, Note: note})
 		return err
 	}
@@ -120,21 +133,14 @@ func TestCloseDisputeHold(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for name, ctx := range map[string]context.Context{
-		"buyer": buyerCtxForRMA(), "viewer": scopedUser("adm-2", staffperm.DisputeView), "service": holder(),
-	} {
-		if err := close(ctx, "ret_no", "n"); codeOf(err) != codes.PermissionDenied {
-			t.Errorf("%s = %v", name, err)
-		}
-	}
 	for _, note := range []string{"  ", strings.Repeat("a", 501)} {
-		wantCode(t, close(decider, "ret_no", note), codes.InvalidArgument)
+		wantCode(t, closing(decider, "ret_no", note), codes.InvalidArgument)
 	}
-	wantCode(t, close(decider, "", "n"), codes.InvalidArgument)
-	wantCode(t, close(decider, "gone", "n"), codes.NotFound)
-	wantReason(t, close(decider, "ret_no", "n"), codes.FailedPrecondition, "DISPUTE_HOLD_NOT_CLOSABLE")
+	wantCode(t, closing(decider, "", "n"), codes.InvalidArgument)
+	wantCode(t, closing(decider, "gone", "n"), codes.NotFound)
+	wantReason(t, closing(decider, "ret_no", "n"), codes.FailedPrecondition, "DISPUTE_HOLD_NOT_CLOSABLE")
 	open(time.Now().Add(-23 * time.Hour))
-	wantReason(t, close(decider, "ret_no", "n"), codes.FailedPrecondition, "DISPUTE_HOLD_NOT_CLOSABLE")
+	wantReason(t, closing(decider, "ret_no", "n"), codes.FailedPrecondition, "DISPUTE_HOLD_NOT_CLOSABLE")
 	if r.audit.n() != 0 {
 		t.Fatalf("audit = %+v", r.audit.calls)
 	}
@@ -142,11 +148,35 @@ func TestCloseDisputeHold(t *testing.T) {
 	r = newHoldRig(t)
 	open(time.Now().Add(-25 * time.Hour))
 	r.audit.err = errAuditDown
-	wantCode(t, close(decider, "ret_no", "n"), codes.Unavailable)
+	wantCode(t, closing(decider, "ret_no", "n"), codes.Unavailable)
 	r.audit.err, r.audit.calls = nil, nil
-	if err := close(decider, "ret_no", "n"); err != nil {
+	if err := closing(decider, "ret_no", "n"); err != nil {
 		t.Fatal(err)
 	}
 	wantAudit(t, r.audit, auditCall{"adm-1", "return.dispute_hold_close", "return_request", "ret_no", map[string]string{"order_id": "ord_1", "dispute_id": "d1"}})
-	wantReason(t, close(decider, "ret_no", "n"), codes.FailedPrecondition, "DISPUTE_HOLD_NOT_CLOSABLE")
+	wantReason(t, closing(decider, "ret_no", "n"), codes.FailedPrecondition, "DISPUTE_HOLD_NOT_CLOSABLE")
+}
+
+func TestNobodyElseClosesAHold(t *testing.T) {
+	r := newHoldRig(t)
+	if _, err := r.returns.OpenDisputeHold(t.Context(), store.HoldAsk{
+		ReturnID: "ret_no", OrderID: "ord_1", DisputeID: "d1", BuyerID: "buyer_1",
+	}, time.Now().Add(-25*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	req := &orderv1.CloseDisputeHoldRequest{ReturnId: "ret_no", Note: "n"}
+	_, err := r.h.CloseDisputeHold(context.Background(), req)
+	wantCode(t, err, codes.Unauthenticated)
+	for name, ctx := range map[string]context.Context{
+		"buyer": buyerCtxForRMA(), "seller": rmaSeller(),
+		"member":  scopedUser("adm-2", staffperm.DisputeView, staffperm.ReturnDecide),
+		"service": serviceWith(staffperm.DisputeDecide),
+	} {
+		if _, err := r.h.CloseDisputeHold(ctx, req); codeOf(err) != codes.PermissionDenied {
+			t.Errorf("%s = %v", name, err)
+		}
+	}
+	if r.audit.n() != 0 {
+		t.Fatalf("audit = %+v", r.audit.calls)
+	}
 }

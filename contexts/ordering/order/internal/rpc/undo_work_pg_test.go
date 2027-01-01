@@ -98,7 +98,11 @@ func TestEachRowIsInItsQueue(t *testing.T) {
 	e := newUndoViewRig(t)
 	want := map[orderv1.UndoQueue][]string{}
 	for i := range 25 {
-		queue := orderv1.UndoQueue(i % 9)
+		queue := orderv1.UndoQueue(i % 10)
+		disputed := queue == 9
+		if disputed {
+			queue = orderv1.UndoQueue_UNDO_QUEUE_SELLER_OWES
+		}
 		paid := queue >= orderv1.UndoQueue_UNDO_QUEUE_NOT_BOOKED && queue <= orderv1.UndoQueue_UNDO_QUEUE_ON_THE_WAY || queue == 0
 		o := e.delivered(t, paid)
 		var id string
@@ -121,16 +125,23 @@ func TestEachRowIsInItsQueue(t *testing.T) {
 		if queue >= 1 && queue <= 7 {
 			want[queue] = append(want[queue], id)
 		}
+		if disputed {
+			e.exec(t, `UPDATE order_undos SET dispute_from = now() - interval '1 hour' WHERE return_id = $1`, id)
+			e.hold(t, o.ID, id, "d-"+id)
+			e.exec(t, `UPDATE order_dispute_holds SET confirmed_at = now() WHERE return_id = $1`, id)
+			want[orderv1.UndoQueue_UNDO_QUEUE_IN_DISPUTE] = append(want[orderv1.UndoQueue_UNDO_QUEUE_IN_DISPUTE], id)
+		}
 	}
-	for queue := orderv1.UndoQueue(1); queue <= 7; queue++ {
-		items, counts := e.work(workStaff(), t, queue)
+	staff := scopedUser("adm-1", staffperm.ReturnView, staffperm.RefundView, staffperm.DisputeView)
+	for _, queue := range []orderv1.UndoQueue{1, 2, 3, 4, 5, 6, 7, orderv1.UndoQueue_UNDO_QUEUE_IN_DISPUTE} {
+		items, counts := e.work(staff, t, queue)
 		var got []string
 		for i, item := range items {
 			got = append(got, item.GetUndo().GetReturnId())
 			if i > 0 && item.GetSince().AsTime().Before(items[i-1].GetSince().AsTime()) {
 				t.Errorf("%s: not oldest first", queue)
 			}
-			rows := e.list(workStaff(), t, item.GetUndo().GetOrderId()).GetUndos()
+			rows := e.list(staff, t, item.GetUndo().GetOrderId()).GetUndos()
 			if len(rows) != 1 || rows[0].GetStage() != item.GetUndo().GetStage() {
 				t.Errorf("%s: %v, the list says %v", queue, item.GetUndo(), rows)
 			}
@@ -140,7 +151,7 @@ func TestEachRowIsInItsQueue(t *testing.T) {
 		if !slices.Equal(got, want[queue]) {
 			t.Errorf("%s = %v, want %v", queue, got, want[queue])
 		}
-		if len(counts) != 7 {
+		if len(counts) != 8 {
 			t.Fatalf("counts = %v", counts)
 		}
 		for _, c := range counts {

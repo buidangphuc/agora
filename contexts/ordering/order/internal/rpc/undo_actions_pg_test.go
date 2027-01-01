@@ -82,7 +82,18 @@ func actionStates() []actionState {
 			return o, id
 		}
 	}
+	lost := func(base func(*testing.T, *undoViewRig) (string, string), set string) func(*testing.T, *undoViewRig) (string, string) {
+		return func(t *testing.T, e *undoViewRig) (string, string) {
+			o, id := held(base, "25 hours", true)(t, e)
+			e.exec(t, `UPDATE order_dispute_holds SET closed_at = now(), `+set+` WHERE return_id = $1`, id)
+			return o, id
+		}
+	}
 	return []actionState{
+		{name: "rejected, dispute lost", make: lost(claim(reject), "close_reason = 'ruled_for_seller'")},
+		{name: "cash owed, dispute rejected", make: lost(cash("dispute_from = now() - interval '1 hour'"), "close_reason = 'dispute_rejected'")},
+		{name: "rejected, hold closed by staff with time given back", make: lost(claim(reject),
+			"confirmed_at = NULL, close_reason = 'closed_by_staff', close_note = 'n', dispute_until = now() + interval '7 days'")},
 		{name: justAsked, make: held(claim(reject), "1 second", false)},
 		{name: "rejected, hold of 2 minutes", make: held(claim(reject), "2 minutes", false)},
 		{name: "rejected, hold of 24 hours", make: held(claim(reject), "25 hours", false)},

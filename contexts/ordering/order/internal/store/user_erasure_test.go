@@ -4,11 +4,14 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
@@ -518,6 +521,49 @@ func TestEraseUserMasksTheNoteOfAClosedHold(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestStaffEndTheRuledCashOfAnErasedBuyer(t *testing.T) {
+	r := newToldRig(t)
+	o, u := r.cashUndo()
+	mustExec(t, r.pool, `UPDATE orders SET status = 4, delivered_at = now() WHERE id = $1`, o.ID)
+	mustExec(t, r.pool, `UPDATE order_undos SET money_state = 'seller_owes_ruled', money_state_at = now(), booking_state = 'booked' WHERE id = $1`, u.ID)
+	want := func(user string, w store.UserObligations) {
+		t.Helper()
+		got, err := r.orders.UserObligations(t.Context(), user)
+		if err != nil || got != w {
+			t.Fatalf("obligations = %+v, %v, want %+v", got, err, w)
+		}
+	}
+	queued := func() bool {
+		t.Helper()
+		rows, err := r.orders.ListUndoWork(t.Context(), orderv1.UndoQueue_UNDO_QUEUE_OWES_RULED, nil, 100, time.Now())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return slices.ContainsFunc(rows, func(w store.WorkRow) bool { return w.ID == u.ID })
+	}
+	want(o.BuyerID, store.UserObligations{})
+	if err := r.orders.EraseUser(t.Context(), o.BuyerID); err != nil {
+		t.Fatal(err)
+	}
+	want(o.BuyerID, store.UserObligations{})
+	want(o.SellerID, store.UserObligations{OpenReturns: 1})
+	if !queued() {
+		t.Fatal("the cash left OWES_RULED before the close")
+	}
+	before := len(r.progressed(o.ID))
+	ret, err := r.returns.CloseCash(t.Context(), u.ReturnID, "n", store.By{Role: orderv1.UndoActor_UNDO_ACTOR_STAFF})
+	if err != nil || ret.Undo.MoneyState != orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_CLOSED {
+		t.Fatalf("closed = %+v, %v", ret.Undo, err)
+	}
+	if got := r.progressed(o.ID)[before:]; len(got) != 1 || !got[0].GetBuyerErased() {
+		t.Fatalf("events = %v", got)
+	}
+	if queued() {
+		t.Fatal("the closed cash is still in OWES_RULED")
+	}
+	want(o.SellerID, store.UserObligations{})
 }
 
 func TestUserObligationsCountOpenRefunds(t *testing.T) {
