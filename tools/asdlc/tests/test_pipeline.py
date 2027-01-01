@@ -1,5 +1,6 @@
 import dataclasses
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -617,9 +618,11 @@ def test_a_red_e2e_is_not_repeated(repo, steps):  # noqa: F811
     assert auto(repo) == [] and steps["e2e"] == []
 
 
-@pytest.mark.parametrize("error", [KeyboardInterrupt(), RuntimeError("kubectl"), SystemExit("deploy: stopped")])
+@pytest.mark.parametrize("error", [KeyboardInterrupt(), RuntimeError("kubectl"), SystemExit("deploy: stopped"), "the browser of the e2e could not be installed"])
 def test_an_e2e_that_did_not_end_is_run_again(repo, steps, monkeypatch, error):  # noqa: F811
     def broken(root, env, docs, running, stop_if=None):
+        if isinstance(error, str):
+            return release_e2e.CouldNotRun(error)
         raise error
 
     with monkeypatch.context() as patch:
@@ -675,6 +678,48 @@ def test_a_superseded_build_starts_no_automatic_run():
     _, data = workflow("ci")
     build, automatic = data["jobs"]["build"], data["jobs"]["automatic"]
     (step,) = [s for s in build["steps"] if "pipeline.py ci" in s["run"]]
-    assert build["outputs"] == {"superseded": "${{ steps.%s.outputs.superseded }}" % step["id"]}
+    assert build["outputs"]["superseded"] == "${{ steps.%s.outputs.superseded }}" % step["id"]
     assert automatic["if"] == "${{ always() && gitea.ref_name == 'main' && needs.build.outputs.superseded != 'true' }}"
     assert "old_images.py clean" in commands(automatic)
+
+
+def test_the_automatic_run_checks_out_the_commit_that_was_built(tmp_path):
+    _, data = workflow("ci")
+    origin, home, out = tmp_path / "origin", tmp_path / "home", tmp_path / "output"
+    git(tmp_path, "init", "-q", "-b", "main", "origin")
+
+    def merge():
+        git(origin, "commit", "-q", "--allow-empty", "-m", "x")
+        return git(origin, "rev-parse", "HEAD")
+
+    def check_out(job, sha, **given):
+        (step,) = [s for s in data["jobs"][job]["steps"] if s.get("name") == "check out main"]
+        script = step["run"].replace("${{ gitea.server_url }}/${{ gitea.repository }}", str(origin)).replace("${{ gitea.sha }}", sha)
+        env = {**os.environ, "HOME": str(home), "CHECKOUT": job, "GITHUB_OUTPUT": str(out), **given}
+        subprocess.run(["bash", "-euc", script], env=env, check=True, capture_output=True)
+        return git(home / job, "rev-parse", "HEAD"), step
+
+    first = merge()
+    built, step = check_out("build", first)
+    assert data["jobs"]["build"]["outputs"]["commit"] == "${{ steps.%s.outputs.commit }}" % step["id"]
+    assert (built, out.read_text()) == (first, f"commit={first}\n")
+    assert data["jobs"]["automatic"]["env"]["BUILT"] == "${{ needs.build.outputs.commit }}"
+    second = merge()
+    assert check_out("automatic", first, BUILT=built)[0] == first
+    assert check_out("automatic", first, BUILT="")[0] == first
+    assert check_out("automatic", second, BUILT="")[0] == second
+
+
+def test_a_merge_after_the_build_stops_the_automatic_run(repo, steps, monkeypatch, capsys):  # noqa: F811
+    auto(repo)
+    edit(repo, "promotion", "2")
+    green(repo, "growth")
+    built = git(repo, "rev-parse", "HEAD")
+    merged = edit(repo, "audit", "2")
+    git(repo, "checkout", "-q", "--detach", built)
+    monkeypatch.setattr(pipeline, "newer_main", lambda root: "" if git(root, "rev-parse", "HEAD") == merged else merged)
+    steps["e2e"].clear()
+    capsys.readouterr()
+    assert released(repo, lambda: pipeline.auto("dev", repo)) == []
+    assert f"pipeline: main is at {merged[:9]}" in capsys.readouterr().out
+    assert (steps["e2e"], untested()) == ([], [])

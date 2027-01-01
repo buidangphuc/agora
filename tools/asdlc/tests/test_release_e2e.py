@@ -83,6 +83,15 @@ def test_an_environment_that_does_not_answer_is_red(runs, monkeypatch):
     assert check(runs) == "https://api.staging.localtest.me does not answer quickly"
 
 
+@pytest.mark.parametrize("fails, why", [("gateway", "does not answer quickly"), ("sync", "Python environment"), ("playwright", "browser")])
+def test_an_e2e_that_could_not_start_is_told_apart_from_a_red_one(runs, monkeypatch, fails, why):
+    prepare = release_e2e.run
+    monkeypatch.setattr(release_e2e, "is_ready", lambda url: fails != "gateway")
+    monkeypatch.setattr(release_e2e, "run", lambda cmd, *args: 1 if fails in cmd else prepare(cmd, *args))
+    red = check(runs)
+    assert why in red and isinstance(red, release_e2e.CouldNotRun) and runs["calls"] == []
+
+
 def test_the_settings_come_from_the_environment_folder():
     given = release_e2e.settings(ROOT, "staging")
     assert given["GATEWAY_URL"] == "https://api.staging.localtest.me" and given["ADMIN_BASE_URL"] == "https://admin.staging.localtest.me"
