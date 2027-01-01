@@ -87,9 +87,11 @@ export function RefundConfirmDialog({
   const ask = useCallback(() => {
     setResult(null);
     void run(() =>
-      quoteUndoAction({ orderId, returnId }).catch((): QuoteResult => ({
-        status: "unavailable",
-      })),
+      quoteUndoAction({ orderId, returnId }).catch(
+        (): QuoteResult => ({
+          status: "unavailable",
+        }),
+      ),
     ).then((ran) => {
       if (ran.ok) setResult(ran.value);
     });

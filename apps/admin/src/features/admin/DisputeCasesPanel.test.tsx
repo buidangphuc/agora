@@ -348,9 +348,8 @@ describe("DisputeCasesPanel", () => {
   });
 
   it("is single-flight (Admin disputes: Double click on a resolve sends one request)", async () => {
-    let release: (
-      v: Awaited<ReturnType<typeof resolveDisputeAction>>,
-    ) => void = () => {};
+    let release: (v: Awaited<ReturnType<typeof resolveDisputeAction>>) => void =
+      () => {};
     vi.mocked(resolveDisputeAction).mockReturnValue(
       new Promise((resolve) => {
         release = resolve;
