@@ -202,7 +202,7 @@ withdrawable money; a refund of a released sale SHALL reduce the withdrawable am
 #### Scenario: Payout queue: Each row says whether the payout can be completed
 - **WHEN** seller A has a covered PENDING payout, and seller B has one whose money was refunded and a new sale on hold
 - **THEN** both rows carry their seller's ledger balance, `can_complete` is true for A and false for B
-- **VERIFIED BY**: `payment` `internal/store` `TestSellerFundsMatchesTheResolveRule` (Postgres integration), `payment` `internal/rpc` `TestListPayoutsReturnsBalanceAndCanComplete`
+- **VERIFIED BY**: `payment` `internal/store` `TestSellerFundsMatchesTheResolveRule` (Postgres integration), `payment` `internal/rpc` `TestListPayoutsReturnsBalanceAndCanApprove`
 
 #### Scenario: Payout queue: Only an admin may list payouts
 - **WHEN** a seller, a service principal with `payment:write` and a caller without a principal call `ListPayouts`

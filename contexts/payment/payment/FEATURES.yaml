@@ -166,13 +166,13 @@ features:
     preconditions:
       login: admin
     acceptance:
-      - "When a service with payment:write resolves a payout, and resolves one of a banned seller with release_banned"
-      - "Then the first succeeds and the second is refused"
+      - "When services with payment:write, with payout.decide and with both try each outcome, with and without release_banned"
+      - "Then every call is PERMISSION_DENIED and nothing is audited"
     tags: [staff]
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/rpc/finance_rights_test.go::TestTheServiceStillResolvesAPayout"
+        - "contexts/payment/payment/internal/rpc/finance_rights_test.go::TestNoServiceResolvesAPayout"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.finance-rights-history-masked
@@ -6719,13 +6719,13 @@ features:
     services: [payment]
     acceptance:
       - "When an admin lists PENDING payouts of a covered seller and of a seller in debt"
-      - "Then each row has the seller balance, and can_complete is true only for the covered one"
+      - "Then each row has the seller balance, and can_approve is true only for the covered one"
     tags: [payout-queue, unit]
     status: not-testable
     tests:
       unit:
         - "contexts/payment/payment/internal/store/payout_queue_test.go::TestSellerFundsMatchesTheResolveRule"
-        - "contexts/payment/payment/internal/rpc/payout_queue_test.go::TestListPayoutsReturnsBalanceAndCanComplete"
+        - "contexts/payment/payment/internal/rpc/payout_queue_test.go::TestListPayoutsReturnsBalanceAndCanApprove"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.payout-queue.only-an-admin-may-list-payouts
