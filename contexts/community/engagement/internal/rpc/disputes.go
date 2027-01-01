@@ -8,6 +8,7 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/buidangphuc/agora/contexts/community/engagement/internal/engagement"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/upstream"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
@@ -22,52 +23,13 @@ func (h *Handler) CreateDispute(
 	if err := requireScopes(ctx, "engagement:write"); err != nil {
 		return nil, err
 	}
-	if req.GetOrderId() == "" {
-		return nil, status.Error(codes.InvalidArgument, "order_id is required")
-	}
-	if req.GetDefendantId() == "" {
-		return nil, status.Error(codes.InvalidArgument, "defendant_id is required")
-	}
-	if req.GetReason() == "" {
-		return nil, status.Error(codes.InvalidArgument, "reason is required")
-	}
-
-	claimantID := userID(ctx)
-
-	buyerID, sellerID, err := h.orders.GetOrderParties(ctx, req.GetOrderId())
-	if err != nil {
-		if errors.Is(err, upstream.ErrOrderNotFound) {
-			return nil, status.Error(codes.NotFound, "order not found")
-		}
-		return nil, status.Error(codes.Unavailable, "order verification unavailable")
-	}
-	if buyerID == "" || buyerID != claimantID {
-		return nil, status.Error(codes.NotFound, "order not found")
-	}
-	if sellerID == "" || sellerID != req.GetDefendantId() {
-		if req.GetReturnId() != "" {
-			return nil, status.Error(codes.InvalidArgument, "defendant must be the order's seller")
-		}
-		return nil, status.Error(codes.PermissionDenied, "defendant must be the order's seller")
-	}
-
-	if req.GetReturnId() != "" {
-		retOrderID, _, canEscalate, rerr := h.returns.GetReturn(ctx, req.GetReturnId())
-		if rerr != nil {
-			if errors.Is(rerr, upstream.ErrReturnNotFound) {
-				return nil, status.Error(codes.NotFound, "return not found")
-			}
-			return nil, status.Error(codes.Unavailable, "return verification unavailable")
-		}
-		if retOrderID != req.GetOrderId() {
-			return nil, status.Error(codes.NotFound, "return not found")
-		}
-		if !canEscalate {
-			return nil, status.Error(codes.FailedPrecondition, "return cannot be escalated")
-		}
-	}
-
-	disp, err := h.disputeSvc.CreateDispute(ctx, req.GetOrderId(), claimantID, req.GetDefendantId(), req.GetReturnId(), req.GetReason(), req.GetEvidenceUrls())
+	disp, err := h.disputeSvc.CreateDispute(ctx, engagement.DisputeInput{
+		OrderID:      req.GetOrderId(),
+		ReturnID:     req.GetReturnId(),
+		BuyerID:      userID(ctx),
+		Reason:       req.GetReason(),
+		EvidenceURLs: req.GetEvidenceUrls(),
+	})
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}

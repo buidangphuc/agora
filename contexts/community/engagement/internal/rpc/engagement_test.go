@@ -21,7 +21,8 @@ func TestEngagementHandler(t *testing.T) {
 	qaSvc := engagement.NewQAService(storetest.NewFakeQARepository(), nil)
 
 	orders := fakeOrders{"order-1": {buyer: "buyer_test", seller: "seller-1"}}
-	h := newHandler(t, deps{repo: repo, qa: qaSvc, orders: orders})
+	disputes := engagement.NewDisputeService(storetest.NewFakeDisputeRepository(), holdsOf(orders, "r-1"), permissiveGate(), nil)
+	h := newHandler(t, deps{repo: repo, qa: qaSvc, orders: orders, disputes: disputes})
 
 	base := t.Context()
 	ctx := principalCtxFrom(base, "buyer_test", auth.TypeUser, "engagement:read", "engagement:write")
@@ -291,6 +292,7 @@ func TestEngagementHandler(t *testing.T) {
 			OrderId:     "order-1",
 			DefendantId: "seller-1",
 			Reason:      "",
+			ReturnId:    "r-1",
 		})
 		if status.Code(err) != codes.InvalidArgument {
 			t.Fatalf("expected InvalidArgument, got %v", err)
@@ -299,7 +301,7 @@ func TestEngagementHandler(t *testing.T) {
 		// Create dispute
 		dispRes, err := h.CreateDispute(ctx, &engagementv1.CreateDisputeRequest{
 			OrderId:      "order-1",
-			DefendantId:  "seller-1",
+			ReturnId:     "r-1",
 			Reason:       "Hàng không đúng mô tả",
 			EvidenceUrls: []string{"https://img.example.com/1.jpg"},
 		})
@@ -356,6 +358,7 @@ func TestEngagementHandler(t *testing.T) {
 			DisputeId:  dispID,
 			Status:     engagementv1.DisputeStatus_DISPUTE_STATUS_RESOLVED,
 			Resolution: "Chấp thuận trả hàng hoàn tiền",
+			Ruling:     engagementv1.DisputeRuling_DISPUTE_RULING_SELLER_FAVOUR,
 		})
 		if err != nil {
 			t.Fatalf("unexpected error resolving dispute: %v", err)

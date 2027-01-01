@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"strings"
 	"testing"
@@ -87,7 +88,7 @@ func TestDisputeService(t *testing.T) {
 		if err != nil {
 			t.Fatalf("investigating: %v", err)
 		}
-		resolved, err = svc.ResolveDispute(ctx, "adm-1", disp.ID, store.DisputeStatusResolved, 0, "Hoàn tiền 50% cho người mua")
+		resolved, err = svc.ResolveDispute(ctx, "adm-1", disp.ID, store.DisputeStatusResolved, sellerFavour, "Hoàn tiền 50% cho người mua")
 		if err != nil {
 			t.Fatalf("unexpected error resolving dispute: %v", err)
 		}
@@ -472,7 +473,7 @@ func TestResolveDisputeNoteTrimmedAndEmptyAuditedService(t *testing.T) {
 // Scenario: Dispute escalation: GetDispute shows the link and the ruling (service half: create carries return_id)
 func TestCreateDisputeCarriesReturnID(t *testing.T) {
 	f := newDisputeFixture()
-	d, err := f.svc.CreateDispute(context.Background(), "o-1", "buyer-1", "seller-1", " r-9 ", "broken", nil)
+	d, err := f.svc.CreateDispute(context.Background(), engagement.DisputeInput{OrderID: "o-1", ReturnID: " r-9 ", BuyerID: "buyer-1", Reason: "broken"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -487,10 +488,10 @@ func TestCreateDisputeCarriesReturnID(t *testing.T) {
 // Scenario: Dispute escalation: Second dispute on the same return is refused while one is open
 func TestCreateDisputeSecondOpenForReturnRefusedService(t *testing.T) {
 	f := newDisputeFixture()
-	if _, err := f.svc.CreateDispute(context.Background(), "o-1", "buyer-1", "seller-1", "r-1", "a", nil); err != nil {
+	if _, err := f.svc.CreateDispute(context.Background(), engagement.DisputeInput{OrderID: "o-1", ReturnID: "r-1", BuyerID: "buyer-1", Reason: "a"}); err != nil {
 		t.Fatal(err)
 	}
-	_, err := f.svc.CreateDispute(context.Background(), "o-1", "buyer-1", "seller-1", "r-1", "b", nil)
+	_, err := f.svc.CreateDispute(context.Background(), engagement.DisputeInput{OrderID: "o-1", ReturnID: "r-1", BuyerID: "buyer-1", Reason: "b"})
 	if !errors.Is(err, store.ErrOpenDisputeExists) {
 		t.Fatalf("want ErrOpenDisputeExists, got %v", err)
 	}
@@ -502,14 +503,14 @@ func TestListOrderDisputesNewestFirst(t *testing.T) {
 	ctx := context.Background()
 	var ids []string
 	for i := 0; i < 3; i++ {
-		d, err := f.svc.CreateDispute(ctx, "o-1", "buyer-1", "seller-1", "", "r", nil)
+		d, err := f.svc.CreateDispute(ctx, engagement.DisputeInput{OrderID: "o-1", ReturnID: fmt.Sprintf("r-%d", i), BuyerID: "buyer-1", Reason: "r"})
 		if err != nil {
 			t.Fatal(err)
 		}
 		ids = append(ids, d.ID)
 		time.Sleep(2 * time.Millisecond)
 	}
-	if _, err := f.svc.CreateDispute(ctx, "o-2", "buyer-1", "seller-1", "", "other", nil); err != nil {
+	if _, err := f.svc.CreateDispute(ctx, engagement.DisputeInput{OrderID: "o-2", ReturnID: "r-other", BuyerID: "buyer-1", Reason: "other"}); err != nil {
 		t.Fatal(err)
 	}
 	got, err := f.svc.ListOrderDisputes(ctx, "o-1")
@@ -534,7 +535,7 @@ func TestListDisputesOldestFirstAndWritesNoAudit(t *testing.T) {
 	ctx := context.Background()
 	var ids []string
 	for i := 0; i < 3; i++ {
-		d, err := f.svc.CreateDispute(ctx, "o-1", "buyer-1", "seller-1", "", "r", nil)
+		d, err := f.svc.CreateDispute(ctx, engagement.DisputeInput{OrderID: "o-1", ReturnID: fmt.Sprintf("r-%d", i), BuyerID: "buyer-1", Reason: "r"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -558,7 +559,7 @@ func TestListDisputesPaginationService(t *testing.T) {
 	f := newDisputeFixture()
 	ctx := context.Background()
 	for i := 0; i < 3; i++ {
-		if _, err := f.svc.CreateDispute(ctx, "o-1", "buyer-1", "seller-1", "", "r", nil); err != nil {
+		if _, err := f.svc.CreateDispute(ctx, engagement.DisputeInput{OrderID: "o-1", ReturnID: fmt.Sprintf("r-%d", i), BuyerID: "buyer-1", Reason: "r"}); err != nil {
 			t.Fatal(err)
 		}
 		time.Sleep(2 * time.Millisecond)

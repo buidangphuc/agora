@@ -102,26 +102,3 @@ func (c *OrderClient) GetOrderParties(ctx context.Context, orderID string) (buye
 }
 
 var ErrReturnNotFound = errors.New("return not found")
-
-func (c *OrderClient) GetReturn(ctx context.Context, returnID string) (string, orderv1.ReturnStatus, bool, error) {
-	if c == nil || c.svc == nil {
-		return "", orderv1.ReturnStatus_RETURN_STATUS_UNSPECIFIED, false, ErrOrderClientNotConfigured
-	}
-	if returnID == "" {
-		return "", orderv1.ReturnStatus_RETURN_STATUS_UNSPECIFIED, false, ErrReturnNotFound
-	}
-	resp, err := c.svc.GetReturnRequest(ctx, &orderv1.GetReturnRequestRequest{Id: returnID})
-	if err != nil {
-		if status.Code(err) == codes.NotFound {
-			return "", orderv1.ReturnStatus_RETURN_STATUS_UNSPECIFIED, false, ErrReturnNotFound
-		}
-		slog.ErrorContext(ctx, "get return: cannot read return from the order service",
-			"return_id", returnID, "grpc_code", status.Code(err).String(), "err", err)
-		return "", orderv1.ReturnStatus_RETURN_STATUS_UNSPECIFIED, false, fmt.Errorf("get return %s: upstream unavailable (%s)", returnID, status.Code(err))
-	}
-	ret := resp.GetReturnRequest()
-	if ret == nil {
-		return "", orderv1.ReturnStatus_RETURN_STATUS_UNSPECIFIED, false, ErrReturnNotFound
-	}
-	return ret.GetOrderId(), ret.GetStatus(), ret.GetCanEscalate(), nil
-}

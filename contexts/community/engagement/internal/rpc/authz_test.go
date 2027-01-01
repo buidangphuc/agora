@@ -331,7 +331,7 @@ func TestInternalErrorsAreGeneric(t *testing.T) {
 	qa := brokenQA{storetest.NewFakeQARepository()}
 	h := newHandler(t, deps{
 		qa:       engagement.NewQAService(qa, nil),
-		disputes: engagement.NewDisputeService(disputes, permissiveGate(), nil),
+		disputes: engagement.NewDisputeService(disputes, holdsOf(fakeOrders{"order-1": {buyer: "buyer-1", seller: "seller-1"}}, "r-1"), permissiveGate(), nil),
 		orders:   fakeOrders{"order-1": {buyer: "buyer-1", seller: "seller-1"}},
 	})
 	q, err := qa.CreateQuestion(context.Background(), store.ProductQuestion{ListingID: "l", UserID: "buyer-1", QuestionText: "q"})

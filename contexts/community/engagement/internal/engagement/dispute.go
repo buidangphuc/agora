@@ -6,6 +6,9 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"time"
+
+	"github.com/google/uuid"
 
 	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
@@ -18,73 +21,76 @@ var (
 	ErrEmptyDisputeID       = errors.New("dispute_id is required")
 	ErrEmptyOrderID         = errors.New("order_id is required")
 	ErrEmptyClaimantID      = errors.New("claimant_id is required")
-	ErrEmptyDefendantID     = errors.New("defendant_id is required")
 	ErrEmptyReason          = errors.New("reason is required")
 	ErrInvalidDisputeStatus = errors.New("invalid dispute status")
-	ErrSameClaimantAndDef   = errors.New("claimant and defendant cannot be the same")
 	ErrDisputeClosed        = errors.New("dispute is already closed")
 	ErrInvalidTransition    = errors.New("invalid dispute status transition")
 	ErrRulingRequired       = errors.New("ruling is required to resolve a return-linked dispute")
 	ErrRulingNotAllowed     = errors.New("ruling is only allowed when resolving")
 )
 
+type DisputeHolds interface {
+	OpenDisputeHold(ctx context.Context, returnID, orderID, disputeID, buyerID string) (sellerID string, awardLimit int64, awardFixed bool, err error)
+}
+
+const disputeWriteTimeout = 2 * time.Second
+
 type DisputeService struct {
 	repo   store.DisputeRepository
+	holds  DisputeHolds
 	gate   *auditx.Gate
 	logger *slog.Logger
 }
 
-func NewDisputeService(repo store.DisputeRepository, gate *auditx.Gate, logger *slog.Logger) *DisputeService {
+func NewDisputeService(repo store.DisputeRepository, holds DisputeHolds, gate *auditx.Gate, logger *slog.Logger) *DisputeService {
 	if logger == nil {
 		logger = slog.Default()
 	}
-	return &DisputeService{repo: repo, gate: gate, logger: logger}
+	return &DisputeService{repo: repo, holds: holds, gate: gate, logger: logger}
 }
 
-func (s *DisputeService) CreateDispute(
-	ctx context.Context,
-	orderID, claimantID, defendantID, returnID, reason string,
-	evidenceURLs []string,
-) (store.Dispute, error) {
-	orderID = strings.TrimSpace(orderID)
-	if orderID == "" {
-		return store.Dispute{}, ErrEmptyOrderID
+func (s *DisputeService) CreateDispute(ctx context.Context, in DisputeInput) (store.Dispute, error) {
+	in, err := CheckDispute(in)
+	if err != nil {
+		return store.Dispute{}, err
 	}
-	claimantID = strings.TrimSpace(claimantID)
-	if claimantID == "" {
+	if in.BuyerID == "" {
 		return store.Dispute{}, ErrEmptyClaimantID
 	}
-	defendantID = strings.TrimSpace(defendantID)
-	if defendantID == "" {
-		return store.Dispute{}, ErrEmptyDefendantID
-	}
-	if claimantID == defendantID {
-		return store.Dispute{}, ErrSameClaimantAndDef
-	}
-	reason = strings.TrimSpace(reason)
-	if reason == "" {
-		return store.Dispute{}, ErrEmptyReason
-	}
-
-	cleanedURLs := make([]string, 0, len(evidenceURLs))
-	for _, u := range evidenceURLs {
-		if trimmed := strings.TrimSpace(u); trimmed != "" {
-			cleanedURLs = append(cleanedURLs, trimmed)
-		}
-	}
-
-	d := store.Dispute{
-		OrderID:      orderID,
-		ClaimantID:   claimantID,
-		DefendantID:  defendantID,
-		Reason:       reason,
-		ReturnID:     strings.TrimSpace(returnID),
-		EvidenceURLs: cleanedURLs,
-		Status:       store.DisputeStatusOpen,
-	}
-
-	saved, err := s.repo.CreateDispute(ctx, d)
+	open, err := s.repo.HasOpenDispute(ctx, in.ReturnID, in.BuyerID)
 	if err != nil {
+		return store.Dispute{}, fmt.Errorf("create dispute: %w", err)
+	}
+	if open {
+		return store.Dispute{}, store.ErrOpenDisputeExists
+	}
+
+	id := uuid.NewString()
+	own := context.WithoutCancel(ctx)
+	sellerID, limit, fixed, err := s.holds.OpenDisputeHold(own, in.ReturnID, in.OrderID, id, in.BuyerID)
+	if err != nil {
+		return store.Dispute{}, fmt.Errorf("hold the money: %w", err)
+	}
+
+	write, cancel := context.WithTimeout(own, disputeWriteTimeout)
+	defer cancel()
+	saved, err := s.repo.CreateDispute(write, store.Dispute{
+		ID:           id,
+		OrderID:      in.OrderID,
+		ClaimantID:   in.BuyerID,
+		DefendantID:  sellerID,
+		Reason:       in.Reason,
+		ReturnID:     in.ReturnID,
+		EvidenceURLs: in.EvidenceURLs,
+		Status:       store.DisputeStatusOpen,
+		AwardLimit:   limit,
+		AwardFixed:   fixed,
+	})
+	if err != nil {
+		if !errors.Is(err, store.ErrOpenDisputeExists) {
+			s.logger.ErrorContext(ctx, "the dispute is not stored, its hold stays open",
+				"return_id", in.ReturnID, "dispute_id", id)
+		}
 		return store.Dispute{}, fmt.Errorf("create dispute: %w", err)
 	}
 	return saved, nil

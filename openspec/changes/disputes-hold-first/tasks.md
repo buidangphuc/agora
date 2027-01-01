@@ -19,10 +19,10 @@ The e2e scenarios of the step belong to the e2e lane of `disputes-in-apps`. It a
 
 ## 4. Hold first
 
-- [ ] 4.1 Red: `upstream/dispute_hold_test.go` (each code, a hanging `order`, an answer without a seller, a limit of 0) and `upstream/principal_test.go` (the scope of each call) (unit over gRPC)
-- [ ] 4.2 `upstream/dispute_hold.go`; `GetReturn` with its tests goes
-- [ ] 4.3 Red: `rpc/dispute_hold_pg_test.go` with every row of "Where it can stop", also a caller who leaves while `order` still waits; `rpc/disputes_escalation_test.go` and `rpc/authz_test.go` with a fake that holds (integration, unit)
-- [ ] 4.4 `CreateDispute` in service and handler, `ReturnReader` goes, `app.go`
+- [x] 4.1 Red: `upstream/dispute_hold_test.go` (each code, a hanging `order`, an answer without a seller, a limit of 0) and `upstream/principal_test.go` (the scope of each call) (unit over gRPC)
+- [x] 4.2 `upstream/dispute_hold.go`; `GetReturn` with its tests goes
+- [x] 4.3 Red: `rpc/dispute_hold_pg_test.go` with every row of "Where it can stop", also a caller who leaves while `order` still waits; `rpc/disputes_escalation_test.go` and `rpc/authz_test.go` with a fake that holds (integration, unit)
+- [x] 4.4 `CreateDispute` in service and handler, `ReturnReader` goes, `app.go`
 
 ## 5. Award
 
