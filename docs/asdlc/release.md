@@ -15,7 +15,7 @@ Details of the plane: `infra/cluster/README.md` "Releases per context".
 | Cluster | `make -C infra/cluster cluster-up` |
 | Build what a merge changed | the workflow `ci` after the merge, or `e2e/.venv/bin/python tools/devenv/pipeline.py ci [<context>]`; neither runs a test |
 | Release a context | `e2e/.venv/bin/python tools/devenv/deploy.py dev <context>...` takes the green build, builds nothing and runs the e2e of these contexts after they are healthy (`platform` is the release of the stores); after a merge the workflow does this itself |
-| Promote to `staging` | `e2e/.venv/bin/python tools/devenv/deploy.py staging <context>...` writes what is healthy in `dev`, with the images built for `staging`, and runs the e2e of these services before it says `healthy` |
+| Promote to `staging` | `e2e/.venv/bin/python tools/devenv/deploy.py staging <context>...` writes what is healthy in `dev`, with the images built for `staging`, and runs the e2e of these services before it says `healthy`. After a time with `staging` off, switch it on and run the workflow `ci` first: the web apps have no image for it |
 | Switch an environment on or off | `e2e/.venv/bin/python tools/devenv/deploy.py <env> --running on\|off`, or the form `switch` |
 | Status | `make -C infra/cluster status` |
 | Smoke | `curl --cacert ~/.config/agora/tls/ca.crt https://api.dev.localtest.me/healthz` prints `ok`; the `@smoke` scenarios run with every release to `dev` and every promotion |
@@ -25,7 +25,10 @@ Details of the plane: `infra/cluster/README.md` "Releases per context".
 It gets only releases that are healthy in `dev`; its stores (`platform`) come from `main`. There is no prod.
 
 ## E2e of a release
-`tools/devenv/release_e2e.py` runs it after ArgoCD runs the released version: in `dev` after the release is `healthy`, in `staging` while it is `pending`. The limit is 20 minutes for all of it. An automatic run has one e2e for all contexts that it released.
+`tools/devenv/release_e2e.py` runs it after ArgoCD runs the released version: in `dev` after the release is `healthy`, in `staging` while it is `pending`. The limit is 20 minutes for all of it. An automatic run has one e2e for all contexts that it released, and for those that an older run released without an e2e that ended.
+
+- **A newer `main`:** the jobs `build` and `automatic` of a run that is no longer the newest stop before the next context. `automatic` also cuts the parallel stage of its e2e, never the serial one. A release that has begun ends as usual.
+- **Nothing stays untested:** the released contexts are listed in `~/.local/share/agora-ci/untested-<env>.json` until an e2e of them ends, green or red. The list stays after a newer `main`, a signal, a crash or "it could not run".
 
 - **Which scenarios:** those whose `automated` entry in `FEATURES.yaml` sits in a released unit or names one under `services`; all for `gateway`; the `@smoke` ones always; `@ops` never. The rule: `e2e/docs/FEATURE_MANIFEST.md`.
 - **Left out, with the reason in the log:** the lines of `e2e/not-on-the-cluster.yaml`, and scenarios that name a service that does not run there.
@@ -38,6 +41,7 @@ It gets only releases that are healthy in `dev`; its stores (`platform`) come fr
 ### Reading the end of a run
 | Message | Meaning | Next step |
 |---|---|---|
+| `main is at <sha>; its run builds the rest` or `...releases and tests the rest`, then success | This run was dropped for a newer one | Nothing; read the run of that commit. When the checks of that run are red, nothing more is built or released until a fix is merged |
 | `once more: <scenarios>`, then success | They were red and then green. The release is green | Find the cause: load, a timer, or a race in the product |
 | `the e2e in dev is red: <scenarios>; the release of <contexts> stays in dev` | Red twice in `dev` | Read the pytest output above, repeat the scenario on compose (`agora_env.py e2e`), fix it through a PR |
 | `the e2e in staging is red: <scenarios>; <contexts> restored` | Red twice. The last healthy releases of all contexts of the call run again; new migrations stay | Read the pytest output above. Repeat the scenario on compose (`agora_env.py e2e`), fix it through a PR, deploy `dev`, promote again |

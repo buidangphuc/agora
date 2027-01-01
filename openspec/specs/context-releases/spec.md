@@ -671,7 +671,7 @@ the databases before a release.
 ### Requirement: A release takes a green build
 
 `deploy.py` SHALL test and build nothing. A release of contexts to `dev` SHALL take the images that the newest green build in `ci/builds` of a commit in the history of the checkout holds for `dev`. When code of a service of the call changed after that build, or the build
-misses an environment of the service, the call SHALL be refused before anything is written. Documents SHALL NOT count as a change. Uncommitted changes SHALL be refused, because a release publishes the settings of its commit.
+misses an environment of the service, the call SHALL be refused before anything is written. Documents SHALL NOT count as a change. Uncommitted changes SHALL be refused, because a release publishes the settings of its commit. While `staging` is switched off, a build SHALL make no image of a web app for it; the other images carry the same tag under both names and SHALL be made for both. WHEN `staging` is on again, the next run of the workflow `ci` SHALL build the web apps that lack an image for it, and until then a promotion of them SHALL be refused with that step.
 
 #### Scenario: A release without a green build is refused
 
@@ -702,6 +702,11 @@ misses an environment of the service, the call SHALL be refused before anything 
 - **WHEN** a service gets settings in one more environment
 - **THEN** its last build does not count until the CI has built it for that environment too
 - **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_new_environment_needs_a_new_build`
+
+#### Scenario: A web app has no image for a staging that is off
+- **WHEN** `staging` is off and a web app and a Go service changed, and later `staging` is switched on
+- **THEN** the build holds the web app for `dev` only and the service for both, a second run builds nothing, a promotion of the web app is refused and names the step, and the next run after the switch builds the web app for both
+- **VERIFIED BY**: `tools/asdlc/tests/test_deploy.py` `test_a_web_app_has_no_image_for_a_staging_that_is_off`
 
 ### Requirement: Staging gets the build that is healthy in dev
 
@@ -818,7 +823,7 @@ The forms `deploy` and `rollback` SHALL accept further contexts for the same cal
 #### Scenario: A merge starts the CI
 
 - **WHEN** the workflow `ci` is read
-- **THEN** it starts on a push to `main` and by hand for all changed contexts or for one, no run is in a group, because Gitea cancels a waiting run of a group and the runner takes one job at a time anyway, and its second job is an automatic run that starts also when a context is red
+- **THEN** it starts on a push to `main` and by hand for all changed contexts or for one, no run is in a group, because Gitea cancels a waiting run of a group and the runner takes one job at a time anyway, and its second job is an automatic run that starts also when a context is red, but not after a superseded build
 - **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_a_merge_starts_the_ci`
 
 #### Scenario: A form is one job that nothing cancels
@@ -1004,9 +1009,9 @@ No pod of an environment SHALL be able to use a Secret of another one.
 ### Requirement: A merge releases the stores and contexts that it changed
 
 After the CI of a merge, `pipeline.py auto <env>` SHALL release every `auto` context whose code or settings changed after the newest commit that was tried in that environment, one after
-another. A context without a green build SHALL be named and left as it is, which is no error of this run, because the CI is red for it. A context that failed SHALL wait for a newer change, and one that was rolled back for a
+another. A context without a green build SHALL be named and left as it is, which is no error of this run, because the CI is red for it. A context whose new build has the images of its healthy release, and whose settings did not change, SHALL be named and not released. Lint rules of the contract (`contracts/buf.yaml`), tests and test data enter no image, so a change of them SHALL build nothing. A context that failed SHALL wait for a newer change, and one that was rolled back for a
 change that is merged after the rollback. A release that was interrupted SHALL be started again. One context that fails
-SHALL NOT keep another from its release, and SHALL make the run fail. `auto` SHALL be allowed for `dev` only. `platform` SHALL be released first when its stores changed, and nothing after it when it fails. One run SHALL be followed by one e2e of all contexts that it released ("A release to dev is followed by its e2e" of `release-e2e`).
+SHALL NOT keep another from its release, and SHALL make the run fail. `auto` SHALL be allowed for `dev` only. `platform` SHALL be released first when its stores changed, and nothing after it when it fails. One run that is not superseded SHALL be followed by one e2e of all contexts that it released and of those that an older run left untested ("A release to dev is followed by its e2e" of `release-e2e`, "dev takes the newest main").
 
 #### Scenario: Only changed contexts are released
 
@@ -1067,6 +1072,21 @@ SHALL NOT keep another from its release, and SHALL make the run fail. `auto` SHA
 - **WHEN** an automatic run releases several contexts, and in a later one a context fails and the e2e is red
 - **THEN** each run has one e2e of the contexts it released, the run fails and names both faults, and the healthy release stays
 - **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_an_automatic_run_has_one_e2e_for_the_contexts_it_released`
+
+#### Scenario: A file that enters no image builds nothing
+- **WHEN** only `contracts/buf.yaml`, a Go, shell or TypeScript test or a file under `testdata/` changed
+- **THEN** no image is built and nothing is released, while `contracts/buf.gen.yaml` and a `.proto` build every service that reads the contract
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_a_file_that_enters_no_image_builds_nothing`
+
+#### Scenario: The same images are not released again
+- **WHEN** a change of the contract gives one service a new image and the others the image that runs
+- **THEN** only the context of that service is released and tested, and the others are named
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_a_build_with_the_same_images_is_not_released`
+
+#### Scenario: The same images with new settings are released
+- **WHEN** the images are the same but the settings changed, or the last release did not get healthy
+- **THEN** the context is released
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_the_same_images_are_released_with_new_settings_or_after_a_release_that_did_not_end`
 
 ### Requirement: Each environment runs every service of the shop
 
@@ -1171,3 +1191,67 @@ After every automatic release the registry and the cluster SHALL keep, for each 
 - **WHEN** a release or a rollback needs an image that is not in the registry
 - **THEN** the command fails, names the image, and no release file changes
 - **VERIFIED BY**: `tools/asdlc/tests/test_old_images.py` `test_a_release_whose_image_is_gone_is_refused`, `tools/asdlc/tests/test_old_images.py` `test_a_rollback_to_a_deleted_image_changes_nothing`, `tools/asdlc/tests/test_old_images.py` `test_a_service_without_a_database_can_go_back`
+
+### Requirement: dev takes the newest main
+
+When `refs/heads/main` of Gitea is another commit than the checkout, `pipeline.py ci` for all changed contexts and `pipeline.py auto` SHALL stop before the next context, without an error unless one happened before. A release that has begun SHALL end as usual. The e2e of an automatic run SHALL be cut in its parallel stage only. Every context that an automatic run released SHALL be tested by an e2e that ends, in this run or a later one. The forms, `deploy.py` by hand and a named context SHALL NOT stop.
+
+#### Scenario: A build stops for a newer main
+
+- **WHEN** `main` moves before, between or after the builds of a run
+- **THEN** the build stops before the next context without an error and says so to the workflow
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_a_build_stops_for_a_newer_main`
+
+#### Scenario: A superseded build starts no automatic run
+
+- **WHEN** the workflow `ci` is read
+- **THEN** the job `automatic` does not run after a superseded build, checks out the commit that `build` checked out (the commit of its own run when `build` was skipped), so a merge after the last context of the build stops it, and still cleans old images when it runs
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_a_superseded_build_starts_no_automatic_run`, `tools/asdlc/tests/test_pipeline.py` `test_the_automatic_run_checks_out_the_commit_that_was_built`, `tools/asdlc/tests/test_pipeline.py` `test_a_merge_after_the_build_stops_the_automatic_run`
+
+#### Scenario: The next run tests what an older one released
+
+- **WHEN** `main` moves before, between or after the releases of an automatic run
+- **THEN** the run ends without an error and without an e2e, and the next one tests everything that both released
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_an_automatic_run_stops_for_a_newer_main_and_the_next_one_tests_what_it_released`
+
+#### Scenario: A run with nothing to release tests what is remembered
+
+- **WHEN** an automatic run has nothing to release and a context is listed as untested
+- **THEN** its e2e runs, a context that no longer exists is dropped, and the list is empty
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_a_run_with_nothing_to_release_tests_what_is_remembered`
+
+#### Scenario: An e2e that did not end is run again
+
+- **WHEN** the e2e is interrupted, crashes or could not run
+- **THEN** the contexts stay listed and the next run tests them
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_an_e2e_that_did_not_end_is_run_again`, `tools/asdlc/tests/test_release_e2e.py` `test_an_e2e_that_could_not_start_is_told_apart_from_a_red_one`
+
+#### Scenario: A red e2e is not repeated
+
+- **WHEN** the e2e of an automatic run is red
+- **THEN** the run fails and the list is empty
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_a_red_e2e_is_not_repeated`
+
+#### Scenario: No answer is no newer main
+
+- **WHEN** Gitea does not answer, answers with an error or names the commit of the checkout
+- **THEN** the run goes on
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_no_answer_and_the_same_commit_are_no_newer_main`
+
+#### Scenario: A release by hand does not stop for main
+
+- **WHEN** a context is built by name or released by hand
+- **THEN** `main` is not asked
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_a_named_context_and_a_release_by_hand_do_not_stop_for_main`
+
+#### Scenario: Only the parallel stage is cut
+
+- **WHEN** `main` moves while the e2e runs
+- **THEN** the parallel stage ends and the serial stage is not started, but a serial stage that runs is not cut
+- **VERIFIED BY**: `tools/asdlc/tests/test_release_e2e.py` `test_only_the_parallel_stage_can_be_cut`, `tools/asdlc/tests/test_release_e2e.py` `test_a_stop_before_the_serial_stage_starts_none`
+
+#### Scenario: A cut run ends with its children
+
+- **WHEN** a stage is cut and its processes ignore the end signal
+- **THEN** they are killed
+- **VERIFIED BY**: `tools/asdlc/tests/test_release_e2e.py` `test_a_run_that_is_told_to_stop_ends_with_its_children`

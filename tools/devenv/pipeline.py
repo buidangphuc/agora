@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """What a merge starts (plans/context-deploy): the CI of the contexts it changed, the releases an environment gets by itself, and the check of each ci.yaml."""
 import argparse
+import json
+import os
 import re
+import subprocess
 import sys
 
 import yaml
@@ -10,11 +13,13 @@ import agora_env as ae
 import ci
 import deploy
 import gitea
+import release_e2e
 
 MODES = ("auto", "manual")
 AUTOMATIC = ("dev",)
 FIRST = (deploy.PLATFORM, "audit", "identity", "payment", "shop")
 CHANGED = "changed"
+LOOK_SECONDS = 10
 CODE = ("*.go", "*.py", "*.ts", "*.tsx", "*.js", "*.mjs", "*.json", "*.toml")
 QUOTED = re.compile(r"""["'][^"'\s]*\bcontexts/([a-z]+)/""")
 BORROWED = {
@@ -110,7 +115,14 @@ def settings_of(root, env, name, names):
     return [f"{GITOPS}/chart", f"{GITOPS}/envs/common.yaml", f"{here}/values.yaml", *(f"{folder}/services/{s}.yaml" for folder in (GITOPS, here) for s in names)]
 
 
-def due(root, env, name, names, docs):
+def same_images(root, env, names, doc, build, off):
+    if doc.get("status") != "healthy" or not build or deploy.unbuilt(root, names, build, off):
+        return False
+    made = {s["name"]: s["images"][env] for s in build["services"] if env in s["images"]}
+    return made == {s["name"]: {key: s[key] for key in ("tag", "migrateTag")} for s in doc["services"]}
+
+
+def due(root, env, name, names, docs, build=None, off=()):
     tried = [c for d in docs for c in (d.get("commit"), d.get("rolledBackAt")) if c and deploy.ancestor(root, c, "HEAD")]
     if not tried or not deploy.ancestor(root, docs[0].get("commit", ""), "HEAD"):
         return True
@@ -123,7 +135,48 @@ def due(root, env, name, names, docs):
     settings = settings_of(root, env, name, names)
     if gitea.run(["git", "diff", "--name-only", "--no-renames", newest, "HEAD", "--", *settings], cwd=root).stdout:
         return True
-    return bool(names) and bool(deploy.changed_services(root, names, {"commit": newest, "services": [{"name": s} for s in names]}))
+    if not names or not deploy.changed_services(root, names, {"commit": newest, "services": [{"name": s} for s in names]}):
+        return False
+    if same_images(root, env, names, docs[0], build, off):
+        print(f"pipeline: {name} has the same images; not released", flush=True)
+        return False
+    return True
+
+
+def newer_main(root):
+    try:
+        shown = gitea.run(["git", "ls-remote", gitea.remote("agora"), "refs/heads/main"], check=False, env=gitea.git_env(), cwd=root, timeout=LOOK_SECONDS)
+        head = gitea.run(["git", "rev-parse", "HEAD"], check=False, cwd=root)
+    except (OSError, SystemExit, subprocess.TimeoutExpired):
+        return ""
+    if shown.returncode != 0 or head.returncode != 0 or not shown.stdout.split():
+        return ""
+    newest = shown.stdout.split()[0]
+    return "" if newest == head.stdout.strip() else newest
+
+
+def superseded(newest, what):
+    print(f"pipeline: main is at {newest[:9]}; its run {what} the rest", flush=True)
+
+
+def untested_file(env):
+    return release_e2e.VENV.with_name(f"untested-{env}.json")
+
+
+def untested(env):
+    try:
+        found = json.loads(untested_file(env).read_text())
+    except (OSError, ValueError):
+        return []
+    return [n for n in found if isinstance(n, str)] if isinstance(found, list) else []
+
+
+def keep_untested(env, names):
+    file = untested_file(env)
+    file.parent.mkdir(parents=True, exist_ok=True)
+    part = file.with_suffix(".part")
+    part.write_text(json.dumps(sorted(set(names))))
+    part.replace(file)
 
 
 def build(name=CHANGED, root=ae.REPO):
@@ -134,6 +187,12 @@ def build(name=CHANGED, root=ae.REPO):
         sys.exit(f"pipeline: {name} has nothing to build (known: {', '.join(sorted(known))})")
     failed, done = [], []
     for context in known if name == CHANGED else [name]:
+        if name == CHANGED and (newest := newer_main(root)):
+            superseded(newest, "builds")
+            if out := os.environ.get("GITHUB_OUTPUT"):
+                with open(out, "a") as f:
+                    f.write("superseded=true\n")
+            break
         try:
             if ci.run(root, context, known[context], again=name != CHANGED):
                 done.append(context)
@@ -161,17 +220,30 @@ def auto(env, root=ae.REPO):
         print(f"pipeline: {env} is off; nothing is released")
         return
     known = {deploy.PLATFORM: [], **services(root, env)}
-    wanted = gitea.read(lambda tree: [n for n, names in known.items() if due(root, env, n, names, list(deploy.history(tree, env, n)))])
-    failed, off, released = [], False, {}
+    builds = gitea.read(lambda tree: {n: deploy.newest_build(root, tree, n) for n in known if n != deploy.PLATFORM}, deploy.BUILDS)
+    turned_off = deploy.switched_off(root)
+    wanted = gitea.read(lambda tree: [n for n, names in known.items() if due(root, env, n, names, list(deploy.history(tree, env, n)), builds.get(n), turned_off)])
+    waiting = [n for n in untested(env) if n in known and n != deploy.PLATFORM]
+    failed, off, newest = [], False, ""
+
+    def outdated():
+        nonlocal newest
+        newest = newer_main(root)
+        return bool(newest)
+
     for name in sorted(wanted, key=lambda n: FIRST.index(n) if n in FIRST else len(FIRST)):
         if mode(root, name, env) == "manual":
             print(f"pipeline: {name} waits for the form")
             continue
+        if outdated():
+            break
         if off := not is_on(env):
             break
         print(f"pipeline: releasing {name}", flush=True)
         try:
-            released.update(deploy.deploy(env, [name], root, may_switch=False, e2e=False))
+            docs = deploy.deploy(env, [name], root, may_switch=False, e2e=False)
+            waiting += [n for n in docs if n != deploy.PLATFORM and n not in waiting]
+            keep_untested(env, waiting)
         except deploy.EnvironmentOff as e:
             print(e, flush=True)
             off = True
@@ -184,14 +256,24 @@ def auto(env, root=ae.REPO):
             if name == deploy.PLATFORM:
                 break
     red = ""
-    if released and not off and not (off := not is_on(env)):
-        red = deploy.red_after_release(root, env, released)
+    if waiting and deploy.PLATFORM not in failed and not newest and not off and not (off := not is_on(env)) and not outdated():
+        docs = gitea.read(lambda tree: {n: d for n, d in deploy.newest_releases(tree, env).items() if n in waiting})
+        try:
+            red = deploy.red_after_release(root, env, docs, outdated)
+        except release_e2e.Stopped:
+            pass
+        else:
+            if not isinstance(red, release_e2e.CouldNotRun):
+                keep_untested(env, [])
     if wrong := [*([f"not released: {' '.join(failed)}"] if failed else []), *([red] if red else [])]:
         sys.exit(f"pipeline: {'; '.join(wrong)}")
     if off:
         print(f"pipeline: {env} is off; nothing more is released")
         return
-    print("pipeline: done" if wanted else "pipeline: nothing changed")
+    if newest:
+        superseded(newest, "releases and tests")
+        return
+    print("pipeline: done" if wanted or waiting else "pipeline: nothing changed")
 
 
 def check(root=ae.REPO):
