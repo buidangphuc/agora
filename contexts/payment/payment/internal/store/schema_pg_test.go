@@ -64,8 +64,8 @@ func TestMigrationsApplyUpDownUp(t *testing.T) {
 			AND tablename = 'payout_requests' AND indexdef LIKE '%(status, created_at, id)'`)
 	}
 	want := tables()
-	if want != 18 || queueIndexes() != 1 {
-		t.Fatalf("after up: tables = %d queue indexes = %d, want 18 and 1", want, queueIndexes())
+	if want != 23 || queueIndexes() != 1 {
+		t.Fatalf("after up: tables = %d queue indexes = %d, want 23 and 1", want, queueIndexes())
 	}
 	for _, name := range downs {
 		mustExec(t, pool, migrationSQL(t, name))
@@ -244,6 +244,10 @@ func TestTheBooksRefuseRowsThatCannotBe(t *testing.T) {
 	wantCode(t, pool, "23514", "an unknown kind", batch, "k", "bonus", "o")
 	wantCode(t, pool, "23514", "a sale without an order", batch, "n", "sale", "")
 	wantCode(t, pool, "23514", "a payout with an order", batch, "p", "payout", "o")
+	wantCode(t, pool, "23514", "a repayment with an order", batch, "r", "repayment", "o")
+	wantCode(t, pool, "23514", "a write-off with an order", batch, "w", "write_off", "o")
+	mustExec(t, pool, batch, "a1", "adjustment", "o")
+	mustExec(t, pool, batch, "a2", "adjustment", "")
 }
 
 func TestARefundPaidByHandNamesItsTransfer(t *testing.T) {
@@ -255,4 +259,65 @@ func TestARefundPaidByHandNamesItsTransfer(t *testing.T) {
 	wantCode(t, pool, "23514", "by hand without a reference", insert, "bad", true, "")
 	mustExec(t, pool, insert, "by-hand", true, "FT1")
 	mustExec(t, pool, insert, "sent", false, "")
+}
+
+func TestTheTablesOfTheSellersMoneyRefuseRowsThatCannotBe(t *testing.T) {
+	pool := migratedPool(t)
+	mustExec(t, pool, `INSERT INTO ledger_batches (batch_id, kind, seller_id, order_id, reference_id) VALUES ('b', 'sale', 's', 'o', 'o'), ('c', 'sale', 's', 'p', 'p')`)
+	const debt = `INSERT INTO seller_debts (id, seller_id, cause, cause_batch_id, peak_amount, opened_at) VALUES ($1, 's', 'refund', 'b', 1, now())`
+	mustExec(t, pool, debt, "d")
+	wantCode(t, pool, "23505", "a second open debt of a seller", debt, "e")
+	const insert = `INSERT INTO wallet_adjustments (id, idempotency_key, seller_id, amount, reason, corrects_batch_id,
+		reconciliation_rule, reconciliation_subject, debt_id, requested_by, approved_by) VALUES ($1, $1, 's', $2, $3, $4, $5, $6, $7, 'fp', $8)`
+	var none *string
+	word := func(s string) *string { return &s }
+	row := func(id string, amount int64, reason string, batch, rule, subject, debtID *string, approver string) []any {
+		return []any{id, amount, reason, batch, rule, subject, debtID, approver}
+	}
+	refused := func(code, what string, args []any) { t.Helper(); wantCode(t, pool, code, what, insert, args...) }
+	refused("23514", "a correction of 0", row("1", 0, "wrong_booking", word("b"), none, none, none, ""))
+	refused("23514", "two targets", row("2", 1, "wrong_booking", word("b"), word("undo_batch"), word("o/u"), none, ""))
+	refused("23514", "no target", row("3", 1, "wrong_booking", none, none, none, none, ""))
+	refused("23514", "a write-off without a debt", row("4", 1, "debt_written_off", none, none, none, none, ""))
+	refused("23514", "a repayment with a target", row("5", 1, "debt_repaid", word("b"), none, none, none, ""))
+	refused("23514", "a repayment of -100", row("6", -100, "debt_repaid", none, none, none, none, ""))
+	mustExec(t, pool, insert, row("7", 1, "wrong_booking", word("b"), none, none, none, "")...)
+	refused("23505", "a second correction of one batch", row("8", 2, "wrong_booking", word("b"), none, none, none, ""))
+	refused("23514", "two persons who are one", row("9", 1, "wrong_booking", word("c"), none, none, none, "fp"))
+	mustExec(t, pool, insert, row("with-debt", 100, "debt_repaid", none, none, none, word("d"), "")...)
+	mustExec(t, pool, insert, row("without-debt", 100, "debt_repaid", none, none, none, none, "")...)
+}
+
+func TestTheMigrationOpensTheDebtsFromBefore(t *testing.T) {
+	pool := openPool(t, testkit.MigratedDB(t).Owner)
+	files := func(pattern string) []string {
+		names, err := fs.Glob(os.DirFS(testkit.UnitMigrations(t)), pattern)
+		if err != nil || len(names) == 0 {
+			t.Fatalf("migrations %s = %v, %v", pattern, names, err)
+		}
+		return names
+	}
+	downs := files("*.down.sql")
+	slices.Reverse(downs)
+	for _, name := range downs {
+		mustExec(t, pool, migrationSQL(t, name))
+	}
+	for _, name := range files("*.up.sql") {
+		if name == "0012_seller_money.up.sql" {
+			for _, b := range []struct {
+				id, seller, order string
+				amount            int64
+			}{{"old", "low", "o1", -2000}, {"new", "low", "o2", -3000}, {"high", "high", "o3", 5000}} {
+				mustExec(t, pool, `WITH b AS (INSERT INTO ledger_batches (batch_id, kind, seller_id, order_id, reference_id) VALUES ($1, 'undo', $2, $3, $1))
+					INSERT INTO ledger_entries (batch_id, account, owner_id, order_id, amount)
+					VALUES ($1, 'seller', $2, $3, $4::bigint), ($1, 'buyer_money', '', $3, -$4::bigint)`, b.id, b.seller, b.order, b.amount)
+			}
+		}
+		mustExec(t, pool, migrationSQL(t, name))
+	}
+	got := scalar[string](t, pool, `SELECT COALESCE(string_agg(concat_ws(' ', seller_id, cause, cause_batch_id, order_id, peak_amount, closed_at IS NULL), ','), '')
+		FROM seller_debts`)
+	if want := "low refund new o2 5000 t"; got != want {
+		t.Errorf("debts = %q, want %q", got, want)
+	}
 }
