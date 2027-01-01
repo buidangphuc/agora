@@ -64,7 +64,7 @@ class OrderDetailPage(BasePage):
 
     @property
     def rma_dialog(self) -> Locator:
-        return self.page.get_by_role("dialog")
+        return self.page.get_by_role("dialog", name="Yêu cầu trả hàng / hoàn tiền")
 
     @property
     def rma_reason_select(self) -> Locator:
