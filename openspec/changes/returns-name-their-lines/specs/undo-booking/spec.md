@@ -2,7 +2,7 @@
 
 ### Requirement: A full return without the shipping fee leaves the seller the fee
 
-When goods were paid, all of them are returned and the shipping fee is not undone by any undo, `payment` SHALL treat the order as not ended: the payment SHALL stay PARTIALLY_REFUNDED, and the compensations that Agora paid for goodwill refunds of the order SHALL stay with the seller. They SHALL be taken back by an undo that the seller bears and that leaves nothing of the value of the order, also when a goodwill refund that Agora bore gave the shipping before. When vouchers paid all goods and the shipping was paid, a return of all goods without the fee has the value 0 and the payment SHALL stay PAID. When vouchers paid everything, the payment SHALL read REFUNDED after it, because nothing of 0 is left.
+When goods were paid, all of them are undone by returns or claims without goods and the shipping fee is not undone by any undo, `payment` SHALL treat the order as not ended: the payment SHALL stay PARTIALLY_REFUNDED, and the compensations that Agora paid for goodwill refunds of the order SHALL stay with the seller. They SHALL be taken back by an undo that the seller bears and that leaves nothing of the value of the order, also when a goodwill refund that Agora bore gave the shipping before. When vouchers paid all goods and the shipping was paid, a return of all goods without the fee has the value 0 and the payment SHALL stay PAID. When vouchers paid everything, the payment SHALL read REFUNDED after it, because nothing of 0 is left.
 
 #### Scenario: Return lines: The seller keeps the fee and the compensation
 

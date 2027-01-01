@@ -10,10 +10,12 @@ initiative: money-flows
 - Every line of an order keeps what was paid for it, fixed at placement, and the reservation that holds its stock.
 - **BREAKING** A return of goods names lines and units and no amount. A claim without goods names an amount. Each needs a reason that fits and a request key; a repeat answers the stored claim.
 - Under the lock of the order row, units in open claims and in undos never pass the quantity of a line.
-- **BREAKING** The shipping fee comes back with a return only when all goods of the order are undone with it and the fault is not the buyer's, or by a ruling.
+- **BREAKING** The shipping fee comes back with a return of goods only when every unit of the order counts as undone after it, and the fault is not the buyer's or a ruling decides it. A claim without goods never gives it; staff give it as goodwill.
+- **BREAKING** After a claim without goods that is pending, approved or decided, a return of goods on the same order is refused with `CLAIMED_WITHOUT_GOODS`.
 - `all_goods_undone` counts units, or the goods paid, in one place of the calculation.
-- A return of goods is not cut by an open claim for money. Whichever is decided first, the sum is the same.
-- The quote takes the same claim as the request and answers the units that are left for each line.
+- A rejected return on a cash order holds its goods from a goodwill refund and no longer the shipping fee. A ruling on a rejected return waits while open claims hold all the goods that are left.
+- Open claims reserve their value from every new claim and every goodwill refund. Whichever of two claims is decided first, the sum is the same, except when two returns with different faults take the last units.
+- The quote takes the same claim as the request and answers the units that are left for each line and whether a return of goods is blocked.
 - `RecordGoodsBack`: the seller says what can be sold again. The units go to `listing` once, by a mark and a sweep.
 - The events carry the returned lines. The nightly comparison of stock knows the returned units.
 
@@ -26,6 +28,7 @@ initiative: money-flows
 ### Modified Capabilities
 
 - `undo-calculation`, `undo-record`, `return-refund-settlement`, `order-dispute-refund`, `undo-stages`, `undo-contract`: a claim by lines, its value, its cap and its quote.
+- `goodwill-refunds`: what a rejected return still holds.
 - `order-receipt-completion`, `order-bundle-checkout`, `xu-refunds`: the same claim in their words.
 - `order-listing-sales`: when the goods of an order count as refunded.
 - `stock-reconciliation`, `order-upstream-principals`, `order-service-runtime`, `edge-route-policy`: the units that come back.
@@ -61,7 +64,7 @@ personal data: the note of the buyer, as today. Order lines tell what a person b
 | Money of a seller | Tampering: a buyer claims a dear line of another order, or a unit twice in two requests at once | Each line is looked up in the locked order; the rule for units runs under that lock, and a test sends eight at once |
 | Money of a seller | Repudiation: a repeat after a lost answer makes a second claim | The request key is unique per order, in the database too |
 | Shipping fee | Tampering: a buyer picks "defective" to get it back | `ListOrderUndos` names the fee beside the amount, so the seller reads reason and fee before he approves, also when the timer decides the refund later. He can reject with NOT_AS_CLAIMED until then |
-| Money of a seller | Tampering: a buyer asks for money for a damaged unit and returns all goods beside it | The sum of all undos never passes what was paid, in any order of decisions; the seller sees both claims |
+| Money of a seller | Tampering: a buyer gets money for a unit that he keeps and then returns the same unit | No return of goods is accepted after a claim without goods; the check runs under the lock of the order, and a test sends both at once |
 | Stock | Elevation of privilege: a buyer or another seller reports goods back | Only the seller of the order; checked before the state is read |
 | What a person bought | Information disclosure: staff without `return.view` read titles | The list leaves titles out for them; a test walks every reader |
 | Service | Denial of service: a request with thousands of lines | At most 200 lines, each once and known to the order, before the lock is taken |

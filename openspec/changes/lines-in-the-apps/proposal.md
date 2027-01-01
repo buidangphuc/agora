@@ -6,7 +6,7 @@ initiative: money-flows
 
 ## What Changes
 
-- The return form asks for the kind, the reason and the units of each line, or for an amount without goods. It shows the quote for exactly that and computes nothing.
+- The return form asks for the kind, the reason and the units of each line, or for an amount without goods. It shows the quote for exactly that and computes nothing. It says that an amount without goods holds no shipping fee and rules out a later return, and turns the choice of a return off when such a claim stands.
 - A lost answer does not lose the request: the form and its key outlive a failed read of the page, and a repeat makes no second claim.
 - Buyer, seller and staff read the returned lines on the card. A claim without goods has its own title.
 - The seller gets "Nhập lại kho" with one number for each line.

@@ -85,7 +85,7 @@ CREATE TABLE order_undo_lines (
 ```
 
 - `sum` over a BIGINT is NUMERIC, so the products cannot overflow.
-- A claim from before has no lines. As `refund_only` it keeps its stored amounts and its way to the end.
+- A claim from before has no lines. As `refund_only` it keeps its stored amounts and its way to the end, gives the goods part of them, and blocks a return of goods like every claim without goods.
 - `reservation_id` is empty only for an order that did not come from a checkout, which only tests write. `listing` refuses an empty id, the mark stays and the alert names it. No code works around it.
 - Down: drop the two tables, the indexes and the columns in reverse order. The kind of the older claims does not come back; nothing reads it then.
 
@@ -104,13 +104,13 @@ func (c Calc) WithLines(quantities, values []int64) (Calc, error)             //
 func (c Calc) LineParts(done Done, units []int64, goods int64) []int64        // goods spread over the lines by what their units are worth
 
 type Done struct { /* + */ NotCounted []int64 }   // of Units, those that do not count as undone
-type Ask struct  { /* + */ GoodsAtMost *int64; Partial, NotReceived bool }
+type Ask struct  { /* + */ GoodsAtMost *int64; NotCounted []int64 }   // of Units, the same for this undo
 ```
 
 - `New` uses `Spread`. `Parts` keeps its fields, so `payment` and the vectors compile.
-- `Decide` computes the goods first, cut to `GoodsAtMost`, and then asks once whether the goods are closed after this undo: a cancel; every line full and no unit in `NotCounted`; goods paid and the undone goods reach them; or, with no goods paid, `NotReceived` and all the shipping undone. `Partial` makes the answer no, whatever the amounts are, and adds the units of this undo to `NotCounted`. `ShippingDue` gives the shipping that is left when the answer is yes. So closing by amount is one rule with closing by units. It changes no voucher and no commission when goods were paid, because there every share goes by amount.
-- After a `Partial` undo its units are used up and count never, so a later undo closes the goods only when the undone goods reach the goods paid.
-- New vectors: stored lines with a goodwill before the last unit; shipping due when the goods close by amount; not received with vouchers for all goods; a `Partial` undo of units equal to the goods paid, and one without units of the same size, both with shipping left: nothing closes. The ten vectors of today do not change; the four that have `shipping_due` ask for every unit.
+- `Decide` computes the goods first, cut to `GoodsAtMost`. Every unit counts when each line is full and no unit is in `NotCounted`, of this undo or an earlier one; `Done` after the undo holds the sum of both. The goods are closed by a cancel, when every unit counts and, when goods were paid, when the undone goods reach them. Shipping that is due is given when every unit counts, as today, and never because the amounts close the goods. This one rule holds for every undo, also for an award below the claim (M7). Closing by amount changes no voucher and no commission, because there every share goes by amount.
+- Units that do not count are used up: they cannot be undone again, never make the shipping due and never close the goods. The amount still can.
+- New vectors: stored lines with a goodwill before the last unit; goods that close by amount while a unit is left, with shipping due: no shipping; the last unit not counted, with less than its value and with all of it, both with shipping due: no shipping, and only the second closes the goods. The ten vectors of today do not change; the four that have `shipping_due` ask for every unit.
 
 ## Reading (`O/store/undo_input.go`, `O/store/undo_work.go`)
 
@@ -141,33 +141,33 @@ type ClaimAsk struct {
 func (a ClaimAsk) CheckContent() error                           // kind, pair, lines, amount: for the quote and the request; INVALID_ARGUMENT, before anything is read
 func (a ClaimAsk) CheckRequest() error                           // CheckContent, then the note and the key
 func (in UndoInput) Free(except string) []int32                  // per line, without the claim `except`
-func (in UndoInput) ClaimLimit(reason orderv1.ReturnReason) int64
+func (in UndoInput) ClaimLimit() int64
+func (in UndoInput) ClaimedWithoutGoods() bool                  // the block
 func FullAward(in UndoInput, claim OrderReturn, actor orderv1.UndoActor) ClaimAward
 func PlanClaim(in UndoInput, ask ClaimAsk, now time.Time) (OrderReturn, error)
 func BuyersFault(r orderv1.ReturnReason) bool                    // CHANGED_MIND and OTHER
 
 type AwardLine struct { ItemID string; Quantity int32; CountsAsUndone bool }
 type ClaimAward struct {
-	Goods, Shipping int64       // the most that the undo may give of each
-	ShippingDue     bool        // beside Shipping: all that is left of it, when the goods are closed after this undo
-	NotReceived     bool        // a claim without goods for NOT_RECEIVED
-	Partial         bool        // less than the whole claim: closes nothing. Always false in M6
+	Goods, Shipping int64       // the most that the undo may give of each; Shipping is always 0 in M6
+	ShippingDue     bool        // beside Shipping: all that is left of it, when every unit counts as undone after this undo
 	Lines           []AwardLine // empty for a claim without goods
 }
 ```
 
-`PlanClaim`, in this order: `checkReturnable`; every line belongs to the order (`INVALID_ARGUMENT`); units at most `Free` (`ErrReturnUnitsTaken` with the line and what is left); then `PlanDecision` with `FullAward`; the goods and the shipping that it gives are the stored amounts. 0 with goods paid: `ErrNoReturnableRemainder`. For REFUND_ONLY: limit 0 is `ErrNoReturnableRemainder`, an amount above it `ErrReturnExceedsRemainder`, else goods first.
+`PlanClaim`, in this order: `checkReturnable`; every line belongs to the order (`INVALID_ARGUMENT`); for GOODS `ClaimedWithoutGoods` (`ErrClaimedWithoutGoods`), then units at most `Free` (`ErrReturnUnitsTaken` with the line and what is left); then `PlanDecision` with `FullAward`; the goods and the shipping that it gives are the stored amounts. 0 with goods paid: `ErrNoReturnableRemainder`. For REFUND_ONLY: limit 0 is `ErrNoReturnableRemainder`, an amount above it `ErrReturnExceedsRemainder`, else the amount is the stored goods and the stored shipping is 0.
 
-`ClaimLimit` counts UNSPECIFIED as not the buyer's fault, because the form opens with it; no stored claim and no decision reaches `BuyersFault` with it. It adds the shipping only while `Free("")` has a unit.
+`ClaimLimit` is the goods paid less what is undone and what the open claims reserve. It takes no reason.
+
+`ClaimedWithoutGoods` is true for a claim of kind REFUND_ONLY that is PENDING, APPROVED or REFUND_DECIDED and whose undo is not of kind GOODWILL. It reads the claims and undos that `UndoInput` has already, so the block needs no column and no query.
 
 `FullAward` is the only place that builds an award in M6:
-- GOODS: units = min(claimed, free without this claim); `Goods` = min(their value now, `A` - undone); `Shipping` 0; `ShippingDue` = the actor is DISPUTE or not `BuyersFault`; `CountsAsUndone` true.
-- REFUND_ONLY that is open: `Goods` = min(stored goods, `A` - undone), `Shipping` = min(stored shipping, `SH` - undone); `NotReceived` by its reason; no lines.
-- REFUND_ONLY that is REJECTED: as today. The stored amount is split again over what is left without the reserves of the open claims.
+- GOODS: units = min(claimed, free without this claim); `Goods` = their value now; `ShippingDue` = the actor is DISPUTE or not `BuyersFault`; `CountsAsUndone` true. With no unit left the award is empty and `ShippingDue` false: a claim that returns nothing gives no fee, also when every line is full already.
+- REFUND_ONLY: `Goods` = the stored goods; no shipping and no lines, whoever decides.
 
-`before` fills the reserves only for a goodwill refund and for that last case. It no longer does for a GOODS claim and for the decision of an open claim; why, and the numbers, are in the contract design ("What an open claim reserves").
+`PlanUndo` caps both by what is not undone and by the reserves that `before` gives it. `before` fills them for a new claim, a goodwill refund and a claim that is REJECTED, and leaves them 0 for the decision of an open claim; why, and the numbers, are in the contract design ("What an open claim reserves"). So one line decides it: whether the claim is one of the open claims in `UndoInput`.
 
-`reserved` sums, for the open claims: per line `Share(value, u + o, Q) - Share(value, u, Q)` with the undone units `u` and all units `o` of open GOODS claims, the stored goods of REFUND_ONLY, and the stored shipping of both. For the goodwill refund of a cash order it still takes the larger of that sum and the largest REJECTED claim. Of a rejected GOODS claim it counts what `FullAward` with the actor DISPUTE would give now, so a unit that came back by another claim, or is in one, holds nothing.
+`reserved` takes the units of the ask, none for an amount, and sums for the other open claims: per line `Share(value, u + q + o, Q) - Share(value, u + q, Q)` with the undone units `u`, the units `q` of the ask and all units `o` of open GOODS claims, the stored goods of REFUND_ONLY, and the stored shipping. Taking them after the units of the ask keeps a claim of the last unit from losing 1 dong to the rounding. For the goodwill refund of a cash order it still takes, for the goods, the larger of that sum and the largest REJECTED claim. Of a rejected claim it counts the goods that `FullAward` would give now, so a unit that came back by another claim, or is in one, holds nothing. The shipping counts the open claims only; why, says the contract design.
 
 ### `CreateReturnCapped`
 
@@ -185,6 +185,7 @@ One transaction:
 
 | Reason | Code | Metadata | Audience |
 |---|---|---|---|
+| `CLAIMED_WITHOUT_GOODS` (new) | FAILED_PRECONDITION | | buyer |
 | `RETURN_UNITS_TAKEN` (new) | FAILED_PRECONDITION | `order_item_id`, `quantity_left` of the first such line | buyer |
 | `REQUEST_KEY_TAKEN` (new) | ALREADY_EXISTS | | buyer |
 | `GOODS_BACK_RECORDED` (new) | FAILED_PRECONDITION | | seller |
@@ -205,17 +206,18 @@ func (r *PostgresReturnRepository) decideRefund(ctx context.Context, tx pgx.Tx, 
 ```
 
 - One function writes the undo of a claim, whoever decides: `RefundReturn` (seller, staff, timer) and `RuleReturn` call it with `FullAward`. This is the seam for M7.
-- `UndoAsk` gets `Award *ClaimAward`, set for a return. `PlanUndo` builds the calculation from the order's total as today, then `WithLines` with the stored lines, and passes the units, the limits, the two flags and the sums of `NotCounted`. `AllGoodsUndone` = `next.GoodsClosed`; a goodwill refund after goods that are closed keeps it only when goods were paid. The comparison of amounts and the faked unit go.
-- An open claim that finds nothing left is decided with the value 0. The state is NOTHING_TO_SEND, as for every undo without money.
+- `UndoAsk` gets `Award *ClaimAward`, set for a return. `PlanUndo` builds the calculation from the order's total as today, then `WithLines` with the stored lines, and passes the units, the limit of the goods, `ShippingDue` and `NotCounted`: for this undo the units of the lines with `CountsAsUndone` false, for the earlier ones their stored units. `AllGoodsUndone` = `next.GoodsClosed`; a goodwill refund after goods that are closed keeps it only when goods were paid. The comparison of amounts and the faked unit go.
+- An open return that finds nothing left is decided with the value 0. A claim without goods always finds its amount, because nothing was accepted beside it that could take it. The state is NOTHING_TO_SEND, as for every undo without money.
 - `Before` gets the undone units per line and those that do not count. `in.before(UndoAsk{})` keeps its signature, because `writeCompleted` (`O/store/order_status.go`) asks it whether the goods of a cash order are closed. That read calculates nothing, so the completion of an order without lines still works.
+- `asked_value` is set by `PlanUndo` before the caps: for GOODS the value of the units of the award and, when every unit counts after this undo and `ShippingDue` is set, all of `SH`; for REFUND_ONLY the stored amount. So a fee that another undo took since the approval still counts as asked, and the buyer is told.
 - `writeUndo` also writes `asked_value`, `stock_state` (WAITING_SELLER for an undo with lines, else NONE) and one row per line, with `counts_as_undone` from the award line and the value from `LineParts`. It does so before the event is built, in the same transaction.
 - The approval plans with the same award and puts the parts into `ReturnChanged`, as today.
 
 ### A ruling
 
 `RuleReturn` keeps its transaction, its refusals and its answer. For a REJECTED claim:
-- REFUND_ONLY: unchanged. The stored amount is split again over what is left without the open claims.
-- GOODS: `FullAward` takes the units that are still free, because after the rejection others may have been claimed. When no unit is free, or when the buyer paid for goods and the award gives neither goods nor shipping, `ErrNoReturnableRemainder`, which the consumer parks as today. Other open claims keep their units.
+- REFUND_ONLY: the stored goods, cut to what is left without the open claims. What is missing is no longer asked as shipping, as it is today.
+- GOODS: `FullAward` takes the units that are still free, because after the rejection others may have been claimed, and a claim without goods that came in between does not block it. The value is cut to what is left without the open claims. It fails with `ErrNoReturnableRemainder`, which the consumer parks as today, when no unit is free, when the buyer paid for goods and the undo would give neither goods nor shipping, and when some of the goods paid are not undone and the undo would give none of them. In the last case open claims hold them all; the fee alone would use up the units and the ruling, and when the open claim is then rejected the buyer has lost the goods. Staff decide that claim and send the parked event again. Other open claims keep their units and their amounts.
 
 `O/events/dispute.go` does not change. The actor DISPUTE makes the shipping due, so a ruling for a whole return gives the fee as it does today.
 
@@ -276,9 +278,9 @@ New rule `returned_stock`, for every reservation that is not of a cancelled orde
 
 - `undoFor` (`O/rpc/undo_list.go`) fills `return_kind` for a RETURN, `lines` (of the undo once it exists, else of the claim), and for the seller and staff `stock_state` and `restock_quantity`. `shipping_value` is the shipping of the undo or, before it, of `PlanDecision`, like money and xu; 0 when the parts are unknown. Titles and variants go to those who get the note of the buyer: the parties and staff with `return.view`. Staff with `refund.view` alone get ids and units. The same function serves the two queues.
 - `asked_value`: of the undo once it exists, except for a goodwill refund, where it stays 0.
-- `OrderActions`: REQUEST_RETURN when `PlanClaim` accepts all free units as DEFECTIVE, or `ClaimLimit(DEFECTIVE)` is above 0. So it is gone after a full return out of a change of mind, although the fee is still with the seller, and while every unit is in an open claim.
+- `OrderActions`: REQUEST_RETURN when at least one unit is free and `PlanClaim` accepts all free units as DEFECTIVE, or `ClaimLimit` is above 0. So it is gone after a full return out of a change of mind and after a claim without goods for all goods, although the fee is still with the seller, and while every unit is in an open claim.
 - `UndoActions`: RECORD_GOODS_BACK for the seller while WAITING_SELLER.
-- `QuoteNewReturn`: an ask without lines and amount checks only `checkReturnable` and answers the units left, the `claim_limit` of its reason and parts of 0. Any other ask is `CheckContent`, `PlanClaim` and `PlanDecision`. It knows neither note nor key, so a quote for OTHER passes; `CheckRequest` asks for the note when the claim is sent. `QuoteReturn` uses `FullAward` with the actor of the caller.
+- `QuoteNewReturn`: an ask without lines and amount checks only `checkReturnable` and answers the units left, `claim_limit`, `goods_blocked` and parts of 0. It is not refused when a claim without goods stands: the form needs the limit for a second one. Any other ask is `CheckContent` and `PlanClaim`, so a return of goods is refused with `CLAIMED_WITHOUT_GOODS` like the request, and answers the parts of `PlanDecision` with the reserves of a new claim. It knows neither note nor key, so a quote for OTHER passes; `CheckRequest` asks for the note when the claim is sent. `QuoteReturn` uses `FullAward` with the actor of the caller.
 
 ## Events
 
@@ -286,7 +288,7 @@ New rule `returned_stock`, for every reservation that is not of a cancelled orde
 
 Golden files: `undo_decided_return_provider` and `undo_decided_return_cash` become returns by line, `undo_decided_goodwill_cash` stays. New `return_changed_pending.golden.json` and `return_changed_approved.golden.json`, which closes an open point of wave 5.
 
-`contracts/testdata/undo-series.json` is written again. Each sale gets its lines. New kinds with at least 5 series each: all goods back without shipping; the last return with shipping due; a return of value 0; a refund only of all goods; a goodwill refund by Agora and then all goods without shipping; a parcel that never came whose goods vouchers paid. The seam test of `payment` books them as they are.
+`contracts/testdata/undo-series.json` is written again. Each sale gets its lines. New kinds with at least 5 series each, five in all: all goods back without shipping; the last return with shipping due; a return of value 0; a claim without goods for all goods; a goodwill refund by Agora and then all goods without shipping. The seam test of `payment` books them as they are.
 
 ## Gateway (lane G)
 
@@ -299,9 +301,10 @@ One forwarder with `callWrite` for `RecordGoodsBack` in `edge/gateway/internal/e
 | Two requests for the last unit, also eight at once | the order row; the second gets `RETURN_UNITS_TAKEN` |
 | One request twice at once | the order row, then the key |
 | A request against a goodwill refund | the order row; the goodwill gets at most what is not reserved, the request what is left |
-| A return of goods and an open claim without goods, decided in either order | the order row; the later decision gets the rest, and the sum is the same |
+| A return of goods against a claim without goods | the order row; when the return is first, the claim can ask for the rest of the goods, when the claim is first, the return gets `CLAIMED_WITHOUT_GOODS` |
+| A return of goods and a claim without goods, both open, decided in either order | the order row; each gives its own amount, so the sum is the same |
 | A request against a ruling on a rejected claim for the same unit | the order row; the later one finds the unit taken |
-| Two decisions that together take all units | the order row; the later one counts the earlier units, so the shipping follows the undo that closes the goods |
+| Two decisions that together take all units | the order row; the later one counts the earlier units, so the shipping follows the last unit and the reason of its return |
 | Two answers about the stock | the order row; the second compares its numbers |
 | The inline call against the sweep | the key in `listing`, then the condition of the UPDATE |
 | An answer about the stock against an answer of `payment` | the undo row; the second waits, and neither writes the columns of the other |
@@ -310,8 +313,8 @@ One forwarder with `callWrite` for `RecordGoodsBack` in `edge/gateway/internal/e
 
 - `O/store/fake/return.go` repeats the caps by amount today. It calls `PlanClaim`, `FullAward` and `PlanDecision` with its rows as `UndoInput`, and keeps no split of its own.
 - `O/upstream/upstreamtest/domain.go` learns `ReturnStock` with the rules of `listing`.
-- Helpers that asked for an amount become `REFUND_ONLY` with DAMAGED; where a test meant all goods, GOODS with every line and DEFECTIVE. The expected amounts stay, except where a test returned shipping without a reason.
-- `cash_sale_pg_test.go`, `goodwill_test.go` and the voucher kinds of `undo_series_test.go` close goods that vouchers paid with a claim of the shipping amount. That closes them only for NOT_RECEIVED now, so they return every unit as DEFECTIVE, which gives the same amount. The golden files of `OrderCompleted` do not change.
+- Helpers that asked for an amount become `REFUND_ONLY` with DAMAGED; where a test meant all goods, or asks for a second claim with goods, GOODS with units and DEFECTIVE. The expected amounts stay, except where an amount held shipping: those become a return of every unit.
+- `cash_sale_pg_test.go`, `goodwill_test.go` and the voucher kinds of `undo_series_test.go` close goods that vouchers paid with a claim of the shipping amount. Such a claim is refused now, so they return every unit as DEFECTIVE, which gives the same amount. The golden files of `OrderCompleted` do not change.
 
 ## Order of the work
 
@@ -327,7 +330,8 @@ Part B starts with a commit that changes no behaviour: `claimAmount`, `claimUnit
 
 ## Decisions
 
-- The sum of several claims is kept by what is undone and not by cutting a return at a claim that may still be rejected. The reserves stay for those who can be told "no" before anything is promised: a new claim by amount, a goodwill refund and a late ruling.
+- The reserves bind whoever can be told "no" before anything is promised: a new claim, a goodwill refund and a late ruling. The decision of an open claim is not cut at another one that may still be rejected.
+- The block is computed from the claims and is no column: a rejection takes it away by itself.
 - The rule for units is code under the order lock and not a constraint, because it spans two tables. The property test decides, rejects and rules in random order and compares with the tables afterwards.
 - The fault is a function and no column: see the deviations in `return-lines-contract`.
 - The seller's answer locks the order row although it changes no money, so that it has one place in the lock order.

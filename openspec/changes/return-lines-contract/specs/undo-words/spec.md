@@ -20,7 +20,7 @@
 
 ### Requirement: A claim is named by what comes back
 
-`packages/web/contract` SHALL hold one title for a claim with goods and one for a claim without, the choices of kind and reason in the words of the buyer, a fact for every state of the stock, for the shipping fee in a refund and for a claim that gives nothing back, and the sentences of a stage and of a notice for an amount of 0, in Vietnamese and English. No text about a claim without goods SHALL say that goods are returned. Units SHALL read as recorded for sale only in the state RETURNED, and no text SHALL say that the stock rose. The form SHALL take its pairs of kind and reason from `packages/web/contract`, which SHALL equal those of the server, and its answer about a typed amount and the limit of the quote. The sentence about a missing shipping fee SHALL be true for every reason and SHALL NOT be shown when no fee is left. A kind, a reason, an action or a code without a text SHALL NOT compile.
+`packages/web/contract` SHALL hold one title for a claim with goods and one for a claim without, the choices of kind and reason in the words of the buyer, a fact for every state of the stock, for the shipping fee in a refund, for a claim without goods and for a claim that gives nothing back, and the sentences of a stage and of a notice for an amount of 0, in Vietnamese and English. No text about a claim without goods SHALL say that goods are returned. Before such a claim is sent and on its card, each reader SHALL be told that the shipping fee is not part of it and that no further return of goods can be requested, and staff also that only a goodwill refund gives the fee. A return of goods that is blocked SHALL have a sentence that says why. Units SHALL read as recorded for sale only in the state RETURNED, and no text SHALL say that the stock rose. The form SHALL take its pairs of kind and reason from `packages/web/contract`, which SHALL equal those of the server, and its answer about a typed amount and the limit of the quote. The sentence about a missing shipping fee of a return SHALL be true for every reason and SHALL NOT be shown when no fee is left. A kind, a reason, an action or a code without a text SHALL NOT compile.
 
 #### Scenario: Return words: A claim without goods is not called a return of goods
 
@@ -36,15 +36,21 @@
 
 #### Scenario: Return words: A return of 0 says why
 
-- **WHEN** a return of goods that vouchers paid is written as estimated, decided and rejected, a claim of 100000 for which another refund left nothing as estimated and decided, a refund whose parts are unknown, and the notices 9, 104, 107 and 121 with the amount 0, for buyer, seller and staff
-- **THEN** the first two say that vouchers paid the goods, the fourth and fifth that other refunds took the value, the rejected and the unknown one neither, and no sentence, fact or notice of them names "0đ" as money that comes back, apart from the line that compares 100000 with what was accepted
+- **WHEN** a return of goods that vouchers paid is written as estimated, decided and rejected, a return worth 82396 for which other refunds left nothing as estimated and decided, a refund whose parts are unknown, and the notices 9, 104, 107 and 121 with the amount 0, for buyer, seller and staff
+- **THEN** the first two say that vouchers paid the goods, the fourth and fifth that other refunds took the value, the rejected and the unknown one neither, and no sentence, fact or notice of them names "0đ" as money that comes back, apart from the line that compares 82396 with what was accepted
 - **VERIFIED BY**: `packages/web/contract/src/views/undos.test.ts` `a return of nothing says why`, `packages/web/contract/src/views/notifications.test.ts` `writes every code with its parameters in %s`
 
 #### Scenario: Return words: The shipping fee is explained when there is one
 
 - **WHEN** the sentences of a quote are written for every pair of kind and reason, with a shipping fee in the answer, with one that is left and not in it, and with none left because delivery was free or the fee is back already
-- **THEN** the first names the fee; the second says for GOODS that all goods have to come back and for which reasons, for REFUND_ONLY with OTHER that this reason does not give it, and nothing for the other reasons without goods; the third says nothing about shipping
+- **THEN** the first names the fee; the second says for GOODS that all goods have to come back and for which reasons, and nothing for REFUND_ONLY, whose kind says it; the third says nothing about shipping
 - **VERIFIED BY**: `packages/web/contract/src/views/returnForm.test.ts` `explains the shipping fee only when one is left`
+
+#### Scenario: Return words: A claim without goods says what it excludes
+
+- **WHEN** the notes of both kinds are written with and without a blocked return, and the card of a claim without goods is written as pending, approved, decided, rejected and closed for buyer, seller and staff, beside a return of goods and a goodwill refund in cash
+- **THEN** the kind without goods reads that the shipping fee is not part of it and that no return can be requested after it unless it is rejected, the blocked return names the earlier claim; the first three cards say to each reader that the fee is not part of it and that no further return can be requested, without a condition, staff also read that a goodwill refund gives the fee, and the rejected, the closed and the other two cards say nothing of it
+- **VERIFIED BY**: `packages/web/contract/src/views/returnForm.test.ts` `says what a claim without goods excludes`, `packages/web/contract/src/views/undos.test.ts` `says what a claim without goods excludes`
 
 #### Scenario: Return words: The amount is checked in one place
 
@@ -54,7 +60,7 @@
 
 #### Scenario: Return words: The card names the shipping fee
 
-- **WHEN** the card of an estimated, a decided and a rejected refund of 429000 with 32000 shipping, and of one without shipping, is drawn for buyer, seller and staff
+- **WHEN** the card of an estimated, a decided and a rejected return of goods of 429000 with 32000 shipping, and of one without shipping, is drawn for buyer, seller and staff
 - **THEN** the first two say "Trong đó có 32.000đ phí vận chuyển." for each reader, and the others do not
 - **VERIFIED BY**: `packages/web/ui/src/adapters/UndoCard.test.tsx` `names the shipping fee`
 

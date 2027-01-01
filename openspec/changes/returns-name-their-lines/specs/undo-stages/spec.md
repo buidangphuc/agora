@@ -56,8 +56,8 @@
 
 #### Scenario: Return lines: The seller reads the fee before he answers
 
-- **WHEN** the seller and the buyer list an order whose units are all in one pending claim as defective, one with the same claim out of a change of mind, and one whose first claim was decided and whose second one closes the goods
-- **THEN** the first row has 32000 as shipping fee, the second 0, and in the third the decided row keeps its 0 and the pending one names the fee, with money and xu that hold it
+- **WHEN** the seller and the buyer list an order whose units are all in one pending claim as defective, one with the same claim out of a change of mind, one whose first claim was decided and whose second one returns the last unit, and one with a pending claim of all goods without goods coming back
+- **THEN** the first row has 32000 as shipping fee, the second 0, and in the third the decided row keeps its 0 and the pending one names the fee, with money and xu that hold it, and the last has 0
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/undo_list_test.go` `TestTheShippingFeeStandsBesideTheAmount`
 
 #### Scenario: Return lines: Each reader gets the lines that concern him
@@ -78,23 +78,23 @@
 
 #### Scenario: Undo actions: A buyer can ask for what is left
 
-- **WHEN** a buyer lists a delivered order with a rejected return, one with a refund of a part, one that was given back in full, one whose goods all came back out of a change of mind, one of three units worth 100000 in three open claims of one unit each, one after its return window, and one on the road
-- **THEN** REQUEST_RETURN is offered for the first two and not for the others
+- **WHEN** a buyer lists a delivered order with a rejected return, one with a refund of a part, one that was given back in full, one whose goods all came back out of a change of mind, one whose goods were all refunded without coming back, one with a claim without goods for a part, one of three units worth 100000 in three open claims of one unit each, one whose goods vouchers paid and whose units are all in open claims, one after its return window, and one on the road
+- **THEN** REQUEST_RETURN is offered for the first two and for the one with a claim for a part, and not for the others
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/undo_actions_pg_test.go` `TestABuyerCanAskForWhatIsLeft`
 
 ### Requirement: A quote is the decision without the write
 
-`OrderService.QuoteUndo` SHALL answer a new return and a cancel to the buyer, the refund of a claim to the seller and staff with `return.decide`, and a goodwill refund to the seller and staff with `payment.refund`. A new return SHALL be quoted by the same kind, reason, units and amount as it is requested, and the answer SHALL name for each line of the order the units that are left and for a claim without goods the highest amount. The quote SHALL NOT ask for the note or the request key. An ask for a new return that names neither units nor an amount SHALL answer only what is left, with the highest amount for its reason. It SHALL read the order, its lines, its claims and its undos in one snapshot and pass them to the same functions as the decision. It SHALL write nothing, lock nothing and audit nothing, and SHALL refuse with the reasons of the call that it previews. The voucher part SHALL be 0 for the buyer, and the money 0 when nothing was collected.
+`OrderService.QuoteUndo` SHALL answer a new return and a cancel to the buyer, the refund of a claim to the seller and staff with `return.decide`, and a goodwill refund to the seller and staff with `payment.refund`. A new return SHALL be quoted by the same kind, reason, units and amount as it is requested, and the answer SHALL name for each line of the order the units that can still be returned, for a claim without goods the highest amount, which is the same for every reason, and whether a claim without goods blocks a return of goods. The quote SHALL NOT ask for the note or the request key. An ask for a new return that names neither units nor an amount SHALL answer only what is left, also when a return of goods is blocked. It SHALL read the order, its lines, its claims and its undos in one snapshot and pass them to the same functions as the decision. It SHALL write nothing, lock nothing and audit nothing, and SHALL refuse with the reasons of the call that it previews. The voucher part SHALL be 0 for the buyer, and the money 0 when nothing was collected.
 
 #### Scenario: Undo quote: The decision gives what the quote said
 
 - **WHEN** random orders with random claims, rejections, refunds and rulings get a quote of each kind, for a new return of both kinds with every reason that fits, OTHER without its note too, and then the call with the same content
-- **THEN** goods, shipping, money, xu, channel and voucher are equal, and where the quote was refused the call is refused with the same reason
+- **THEN** the stored amounts of a claim are those of its quote, and goods, shipping, money, xu, channel and voucher of a decision are those of the quote just before it; a decision right after the request gives at least the quoted goods, and more only when another open return had cut the quote; where the quote was refused the call is refused with the same reason
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/undo_quote_property_test.go` `TestTheDecisionGivesWhatTheQuoteSaid`
 
 #### Scenario: Undo quote: The buyer sees money and xu before asking
 
-- **WHEN** the buyer of a delivered order of 392000 dong and 37000 xu quotes one of three units, then all goods as defective after 20000 were given back, the same out of a change of mind, and then 500000 without goods
+- **WHEN** the buyer of a delivered order of 392000 dong and 37000 xu quotes one of three units, then all goods as defective after 20000 were given back, the same out of a change of mind, and then 397000 without goods
 - **THEN** the first answers 75290 money and 7106 xu, the second 377000 goods and 32000 shipping, the third 377000 goods and no shipping, and the last fails with `REFUND_AMOUNT_INVALID`
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/undo_quote_test.go` `TestTheBuyerSeesMoneyAndXuBeforeAsking`
 
@@ -113,5 +113,11 @@
 #### Scenario: Return lines: The quote names what is left
 
 - **WHEN** an order of three units of one line and one of another has one unit returned, one in an open claim and a rejected claim for the last item, and the buyer quotes without units, once without a reason, once as not received and once as OTHER
-- **THEN** the first line has 1 unit left and the second 1, the highest amount is what the order holds without the open claim, with the shipping for the first two and without it for OTHER, the parts are 0, and nothing is written
+- **THEN** the first line has 1 unit left and the second 1, the highest amount is each time the goods that are neither undone nor in the open claim, without the shipping, a return is not blocked, the parts are 0, and nothing is written
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/undo_quote_test.go` `TestTheQuoteNamesWhatIsLeft`
+
+#### Scenario: Return lines: The quote says that a return is blocked
+
+- **WHEN** the buyer of the worked order has a pending claim of 100000 without goods and quotes without units and amount, one unit as defective and 297000 without goods, and the same after the claim was rejected
+- **THEN** the first answers that a return is blocked and the highest amount 297000, the second fails with `CLAIMED_WITHOUT_GOODS`, the third answers 297000 goods and no shipping; after the rejection no return is blocked, the highest amount is 397000 and the unit gives 82396
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/undo_quote_test.go` `TestTheQuoteSaysThatAReturnIsBlocked`

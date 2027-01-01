@@ -10,13 +10,13 @@ Stands on `main` at `d87e2b595`. First of the step: every other change of M6 nee
 ## 2. Words
 
 - [ ] 2.1 Red: `views/undos.test.ts`, `views/returnForm.test.ts`, the new sets in `views/labels.test.ts`, 120, 121 and `units` in `views/notifications.test.ts` (unit, vitest)
-- [ ] 2.2 The label sets in Vietnamese and English, `mapUndo` with lines, kind and stock, `undoTitle`, `lineText`, the new facts, the sentences for an amount of 0, `views/returnForm.ts` with `quoteLines` and `amountAsk`, the parameter and the two phrases in `views/notifications.ts`
+- [ ] 2.2 The label sets in Vietnamese and English, `mapUndo` with lines, kind and stock, `undoTitle`, `lineText`, the new facts, the sentences for an amount of 0, `views/returnForm.ts` with `quoteLines`, `amountAsk` and `kindNote`, the parameter and the two phrases in `views/notifications.ts`
 - [ ] 2.3 The two seller tests that write a whole `ViewUndo` get the new fields
 
 ## 3. Components
 
 - [ ] 3.1 `QuantityPicker` moves with its test from `apps/buyer/src/components/ui` to `packages/web/ui/src/adapters`, with `itemName`, `describedBy` and the empty state (`value` null: red first with a typed 0 and the first step in both directions); `RadioOption.testId` in `Radio.tsx` with its test; its importers and its path in `apps/buyer/FEATURES.yaml` follow in the same commit
-- [ ] 3.2 Red then green: `LineQuantityList` (component, axe, 375 px), the row "Sản phẩm", the title and the shipping fee in `UndoCard`
+- [ ] 3.2 Red then green: `LineQuantityList` (component, axe, 375 px), the row "Sản phẩm", the title, the shipping fee and the facts of a claim without goods in `UndoCard`
 
 ## 4. Proof and docs
 

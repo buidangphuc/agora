@@ -5,7 +5,7 @@
 The refund of a return SHALL be decided only from `APPROVED`, as a compare-and-set on that status that moves it to `REFUND_DECIDED`, except by a ruling (`order-dispute-refund`). For an order paid online the same transaction
 SHALL write the undo (`undo-record`), and `UndoDecided` and then `ReturnChanged` to `order.events` through `order`'s
 outbox, keyed by the order id. `UndoDecided` SHALL carry as `asked_value` what the claim is worth at the decision before the caps (never a client-supplied
-amount): of a return of goods the value of its units and the shipping that is due, of a claim without goods its stored
+amount): of a return of goods the value of its units and, when shipping is due, all the shipping that was paid, also when another undo gave it back already, of a claim without goods its stored
 `refund_amount`. It SHALL carry what goes back as `value`, and the returned lines. Both event ids SHALL be stable per return.
 
 The refund of a return whose order was never paid online (the order has no paid time, e.g. cash on delivery) SHALL be decided in the same way
@@ -66,13 +66,16 @@ refund deadline of the return has passed, SHALL be able to decide it. `order` SH
 A `CreateReturnRequest` of kind GOODS SHALL name units and no amount, and `order` SHALL compute its amount (`undo-record`). One of kind REFUND_ONLY
 SHALL name an amount and no units, and `order` SHALL refuse it with `INVALID_ARGUMENT` and reason `REFUND_AMOUNT_INVALID` when the amount exceeds the order's
 returnable remainder: the goods of the order that are not undone (`undo-record`) and not reserved by its returns that are
-`PENDING` or `APPROVED`, and the shipping in the same way when its reason and the units that are left allow it. A return of goods SHALL NOT be refused or cut because such a claim is open. A ruling on a rejected return SHALL give at most what is left, and SHALL be refused only when nothing is (`order-dispute-refund`).
+`PENDING` or `APPROVED`, whatever its reason is. The shipping fee SHALL NOT be part of it. A ruling on a rejected return SHALL give at most what is left, and SHALL be refused when nothing is or open claims hold all the goods that are left (`order-dispute-refund`).
 
 - A request SHALL name a kind, a reason that fits it by `contracts/testdata/return-asks.json` and a request key; one that does not, or that
   names an amount with GOODS or units with REFUND_ONLY, SHALL fail with `INVALID_ARGUMENT`.
+- A return of goods SHALL fail with `FAILED_PRECONDITION` and reason `CLAIMED_WITHOUT_GOODS` while a claim without goods of the buyer on the
+  order is `PENDING`, `APPROVED` or `REFUND_DECIDED`, whatever units it names. A rejected or closed claim and a goodwill refund SHALL NOT block it.
 - A request that would give nothing SHALL fail with `FAILED_PRECONDITION` and reason `NOTHING_TO_RETURN`, except a return of goods that vouchers
   paid wholly: it has the value 0 and is decided like every other.
-- The check SHALL be serialised per order, so concurrent requests never exceed the order value.
+- A claim without goods on an order whose goods vouchers paid SHALL therefore always fail with `NOTHING_TO_RETURN`.
+- The checks SHALL be serialised per order, so concurrent requests never exceed the order value.
 - A rejected return SHALL free its units and its amount for later returns.
 
 `payment` SHALL book the undo of a return with exactly the value that `order` decided, whatever other undos of the order are booked, or refuse it with a code (`undo-booking`). It SHALL NOT cut it.
@@ -134,11 +137,29 @@ returnable remainder: the goods of the order that are not undone (`undo-record`)
 - **THEN** both are accepted with the value 0, the second undo takes the voucher of 100000 back and no shipping, and both wait for the seller's word about the stock
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/return_lines_pg_test.go` `TestGoodsThatVouchersPaidCanComeBack`
 
+#### Scenario: Return lines: A claim without goods blocks a return
+
+- **WHEN** the buyer of the worked order claims 100000 without goods, and asks for a return of one unit while the claim is pending, approved and decided, and on equal orders after it was rejected, after a goodwill refund online and after one in cash
+- **THEN** the first three fail with `FAILED_PRECONDITION` and reason `CLAIMED_WITHOUT_GOODS`, a second claim without goods of 297000 is accepted each time and one of 297001 is refused, and the last three returns are accepted
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/return_lines_pg_test.go` `TestAClaimWithoutGoodsBlocksAReturn`
+
+#### Scenario: Return lines: A return and a claim without goods at once
+
+- **WHEN** a return of one of three units and a claim of 397000 without goods arrive at the same time for the worked order, many times, and in another case the claim asks for 314604 after the return was accepted
+- **THEN** one of the first two is accepted, and the other fails with `REFUND_AMOUNT_INVALID` or `CLAIMED_WITHOUT_GOODS`; in the other case both are accepted, and both decisions give 397000 goods and no shipping in either order
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/return_lines_pg_test.go` `TestAReturnAndAClaimWithoutGoodsAtOnce`
+
 #### Scenario: Return lines: A claim that finds nothing left still ends
 
-- **WHEN** a claim of 100000 for damage is approved on the worked order, all units are then returned and decided, and the timer decides the first claim
-- **THEN** the return gives 397000 goods and its shipping by the reason, the claim is REFUND_DECIDED with an undo of the value 0, the asked value 100000 and the state NOTHING_TO_SEND, `payment` books it without a transfer, and the order is not held open by it
+- **WHEN** 100000 of the worked order were given back as goodwill, returns of one of three units and of the rest out of a change of mind are both approved, and the second is decided first
+- **THEN** it gives 297000 goods, the first is REFUND_DECIDED with an undo of the value 0, the asked value 82396 and the state NOTHING_TO_SEND, `payment` books it without a transfer, and the order is not held open by it
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/return_lines_pg_test.go` `TestAClaimThatFindsNothingStillEnds`
+
+#### Scenario: Return lines: A fee that is gone still counts as asked
+
+- **WHEN** vouchers paid both units of an order with 30000 shipping, a return of each unit as defective is open, the first is decided, the second is approved, Agora gives the 30000 back as goodwill, and the second is decided
+- **THEN** its undo has the value 0 and the asked value 30000
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/return_lines_pg_test.go` `TestAFeeThatIsGoneStillCountsAsAsked`
 
 #### Scenario: Return lines: The goods are refunded and the fee is not
 

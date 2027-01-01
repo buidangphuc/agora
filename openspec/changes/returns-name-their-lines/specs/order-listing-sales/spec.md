@@ -2,7 +2,7 @@
 
 ### Requirement: Sold count is paid minus cancelled-from-PAID or refunded
 
-The system SHALL keep, per listing, a `sold_count` equal to the total quantity of that listing in paid orders, minus the quantity of orders cancelled from PAID and of orders whose goods were refunded. An order's goods count as refunded with the undo that closes them (`undo-record`): a cancel, a return after which every unit of the order counts as undone, or, when goods were paid, a return or a goodwill refund with which the goods undone reach the goods paid, or, when vouchers paid all goods, a claim for a parcel that was not received with which all the shipping is undone. A goodwill refund of an order whose vouchers paid all goods never does. A smaller, partial refund SHALL leave the count unchanged. Both SHALL be read under the order row lock, so refunds decided at the same time are counted together. When the refund of all goods of a cash-on-delivery order is decided before the order is counted, its later completion SHALL NOT count it. The count SHALL never go below 0, and each order SHALL be added at most once and subtracted at most once per listing.
+The system SHALL keep, per listing, a `sold_count` equal to the total quantity of that listing in paid orders, minus the quantity of orders cancelled from PAID and of orders whose goods were refunded. An order's goods count as refunded with the undo that closes them (`undo-record`): a cancel, a return after which every unit of the order counts as undone, or, when goods were paid, a return, a claim without goods or a goodwill refund with which the goods undone reach the goods paid. A goodwill refund of an order whose vouchers paid all goods never does. A smaller, partial refund SHALL leave the count unchanged. Both SHALL be read under the order row lock, so refunds decided at the same time are counted together. When the refund of all goods of a cash-on-delivery order is decided before the order is counted, its later completion SHALL NOT count it. The count SHALL never go below 0, and each order SHALL be added at most once and subtracted at most once per listing.
 
 #### Scenario: Payment adds the order quantity
 
@@ -116,6 +116,6 @@ The system SHALL keep, per listing, a `sold_count` equal to the total quantity o
 #### Scenario: Return lines: The sold count falls with the last unit
 
 - **GIVEN** a PAID order O with 2 units of L whose goods vouchers paid, with 30000 shipping, and `sold_count` 5
-- **WHEN** a claim without goods for damage gives the 30000 back, then one unit is returned, and then the other
+- **WHEN** a goodwill refund gives the 30000 back, then one unit is returned, and then the other
 - **THEN** `sold_count` for L stays 5 after the first two and is 3 after the last
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/listing_sales_partial_refund_test.go` `TestListingSales_TheLastUnitSubtractsTheOrder`

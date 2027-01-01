@@ -1,7 +1,7 @@
 Needs `return-lines-contract`. Three lanes, as in "Order of the work" of the design. U = part 0. O = parts 1 to 6 in three merges: A = 1 and 2 (1.3 needs U), B = 3 and 4, C = 5 (needs `stock-comes-back-by-part`). G = part 7; 7.3 needs merge A, 7.4 the gauge of 5.3. Files: design of `return-lines-contract`, "Who owns which files". Another session may work in `contexts/ordering` for M7: the files that both edit stand in the same design.
 
 ## 0. Lane U: the calculation
-- [ ] 0.1 Red then green: `Spread`, `WithLines`, `LineParts`, `GoodsAtMost`, `Partial`, `NotReceived`, `NotCounted` and the one rule for closed goods in `undocalc`, the new vectors, the example of the plan, and the property test with stored lines (unit, property)
+- [ ] 0.1 Red then green: `Spread`, `WithLines`, `LineParts`, `GoodsAtMost`, `NotCounted`, goods that close by units or by amount and shipping by units only in `undocalc`, the new vectors, the example of the plan, and the property test with stored lines (unit, property)
 - [ ] 0.2 `contexts/payment/payment/internal/settlement/kept_compensation_test.go` with the numbers of the design, its entry in `contexts/payment/payment/FEATURES.yaml`; `go test ./contexts/payment/... ./packages/go/pkg/undocalc/...` green without a change of the code of `payment`
 
 ## 1. The red test and the ground
@@ -20,19 +20,19 @@ Needs `return-lines-contract`. Three lanes, as in "Order of the work" of the des
 ## 3. Claim and decision
 - [ ] 3.0 The helpers `claimAmount`, `claimUnits` and `claimAll`, and every test that asks for a return goes through them; no behaviour changes, all tests green, one commit of its own
 
-- [ ] 3.1 Red: `claim_table_test.go` over the whole product of the tables, `undo_property_test.go` with units in random order and with a claim by amount beside a return in both orders, `TestARequestIsMadeOnce`, `TestAKeyStandsForItsClaim` (unit, property, Postgres)
-- [ ] 3.2 `ClaimAsk` with its two checks, `PlanClaim`, `Free`, `ClaimLimit`, `FullAward`, `reserved` by line, `CreateReturnCapped` with the key; 1.1 turns green and its skip goes
-- [ ] 3.3 `RefundDecision` and `decideRefund`; `writeUndo` with lines, `asked_value` and the stock state; the comparison of amounts and the faked unit go; `cash_sale_pg_test.go` and `goodwill_test.go` return units where they close goods, and the new case of the sold count is red first; `go test ./contexts/analytics/...` green without a change of its code
-- [ ] 3.4 Red then green: the two rulings in `dispute_test.go`; the older tests of rulings keep their amounts
+- [ ] 3.1 Red: `claim_table_test.go` over the whole product of the tables, `undo_property_test.go` with units in random order and with two open claims of every kind in both orders, each decided or rejected (equal parts, except returns with different faults that take the last units), `TestAClaimWithoutGoodsBlocksAReturn`, `TestARequestIsMadeOnce`, `TestAKeyStandsForItsClaim` (unit, property, Postgres)
+- [ ] 3.2 `ClaimAsk` with its two checks, `PlanClaim`, `Free`, `ClaimLimit`, `ClaimedWithoutGoods`, `FullAward`, `reserved` by line, `CreateReturnCapped` with the key; 1.1 turns green and its skip goes
+- [ ] 3.3 `RefundDecision` and `decideRefund`; `writeUndo` with lines, `asked_value` and the stock state; the comparison of amounts and the faked unit go; `cash_sale_pg_test.go` and `goodwill_test.go` return units where they close goods, and the new case of the sold count is red first; red then green in `goodwill_test.go`: what a rejected return holds, goods by its free units and never the fee; `go test ./contexts/analytics/...` green without a change of its code
+- [ ] 3.4 Red then green: the four rulings in `dispute_test.go`; the older tests of rulings keep their amounts
 - [ ] 3.5 The store in memory on the same functions; its own split goes
-- [ ] 3.6 Handler of `CreateReturnRequest` and `QuoteUndo`; the three reasons in `errors.go` and in `contracts/testdata/refusal-reasons.json` (after the texts of lanes B and S); the test that compares with `return-asks.json`
+- [ ] 3.6 Handler of `CreateReturnRequest` and `QuoteUndo`; the four reasons in `errors.go` and in `contracts/testdata/refusal-reasons.json` (after the texts of lanes B and S); the test that compares with `return-asks.json`
 
 ## 4. What others read
 
 - [ ] 4.1 Red then green: lines, kind, titles by reader and actions in `undo_list.go`, `undo_work.go`, `undo_actions.go`; `TestAnActionIsOfferedExactlyWhenItIsAccepted` walks RECORD_GOODS_BACK and both kinds of a claim
 - [ ] 4.2 Red then green: lines in `UndoDecided` and `ReturnChanged`, also for CLOSED; the golden files
 - [ ] 4.3 The quote property test with claims of both kinds and every reason, OTHER too: the decision gives what the quote said (property)
-- [ ] 4.4 `undo-series.json` with lines and the six new kinds; `go test ./contexts/payment/...` green without a change of its code. Merge B
+- [ ] 4.4 `undo-series.json` with lines and the five new kinds; `go test ./contexts/payment/...` green without a change of its code. Merge B
 
 ## 5. Goods back
 
@@ -43,7 +43,7 @@ Needs `return-lines-contract`. Three lanes, as in "Order of the work" of the des
 ## 6. Proof and docs
 
 - [ ] 6.1 One entry per scenario in `contexts/ordering/order/FEATURES.yaml`, those of lane G too; the entries of renamed scenarios and tests follow; README of `order` (cap, split, sweeps, comparison, calls)
-- [ ] 6.2 Search: no `SplitClaim` outside a claim without goods, no amount 0 that means "all that is left", no comparison of undone goods with paid goods outside `undocalc`
+- [ ] 6.2 Search: no `SplitClaim`, no shipping in a claim without goods, no amount 0 that means "all that is left", no comparison of undone goods with paid goods outside `undocalc`
 - [ ] 6.3 `make check UNIT=order` with real stores; `INCLUDE_UNTRACKED=1 PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
 ## 7. Lane G: gateway, alert, nightly comparison
 - [ ] 7.1 Red then green: the route in the gateway with its three tests, its README and its `FEATURES.yaml`

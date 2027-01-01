@@ -125,7 +125,7 @@ order_dispute_holds  return_id, dispute_id, order_id, opened_at, confirmed_at, c
 ```
 
 Rule for units, under the order lock: per line, units in open claims + units in undos <= quantity.
-A unit counts as **undone** only when the undo gives back all that the cap of section 7 rule 2 allows for it. A REFUND_ONLY claim by an amount has no lines. When a ruling awards less than that cap, `counts_as_undone` is false: the units cannot be claimed again, but they do not make shipping due, do not close a part and do not count for `all_goods_undone`.
+A unit counts as **undone** only when the undo gives back all that the cap of section 7 rule 2 allows for it. A REFUND_ONLY claim by an amount has no lines. When a ruling awards less than that cap, `counts_as_undone` is false: the units cannot be claimed again, but they never make shipping due and do not count for `all_goods_undone`. Undone goods that reach A (A > 0) close the goods all the same.
 States and answers are the only fields of an undo that change after it is written.
 
 ### payment_db
@@ -559,6 +559,15 @@ Settled by the owner on 2027-01-01 for M5:
 - The seller is not told of the cancel of an online order that was never paid.
 - Buyer and seller are both told when staff close a cash claim without a payment.
 - Notices for sellers leave the buyer app and show only in the inbox of the seller app.
+
+Settled by the owner on 2027-01-01 for M6:
+
+- A return of goods for "Lý do khác" gives no shipping fee back. Staff can give it by a ruling or as goodwill.
+- A claim without goods never includes the shipping fee, for no reason and also not by a ruling on it. Staff give the fee as goodwill.
+- After a claim without goods a return of goods on the same order is blocked, also of other units, while that claim is pending, approved or decided. A rejected or closed one and a goodwill refund block nothing.
+- The seller says once per return how many units can be sold again.
+- When Agora gave the shipping fee as goodwill and the buyer later returns all goods out of a change of mind, the whole order is undone and the seller does not keep the compensation. In the other order he keeps it.
+- "Units sold in 30 days" stay as they are until all goods of an order are back.
 
 D1, D3, D4 and D9 were shown to the owner in short form in the logistics session on 2026-12-31 ("theo bên họ hết"). Later that day the owner said to build. D2 and D3 touch people outside: legal should confirm D2, and D3 needs a line in the terms for sellers before a launch.
 

@@ -48,8 +48,8 @@ The seller SHALL be told of a new return of goods with the number of its units, 
 
 #### Scenario: Return notices: An amount that is gone is told
 
-- **WHEN** a claim of 100000 is approved with its amount, another return takes all of the order, and the claim is then decided with the value 0 and the asked value 100000
-- **THEN** the buyer has 103 with 100000 and then 121, and the seller 107 with the amount 0
+- **WHEN** a return worth 82396 is approved with its amount, a goodwill refund and another return take all of the goods, and the first is then decided with the value 0 and the asked value 82396; and a return of goods that vouchers paid is approved with the shipping of 30000, a goodwill refund gives the shipping, and the return is then decided with the value 0 and the asked value 30000
+- **THEN** the buyers have 103 with 82396 and with 30000 and then 121, and the sellers 107 with the amount 0
 - **VERIFIED BY**: `contexts/messaging/notification/internal/events/undo_notices_test.go` `TestAnAmountThatIsGoneIsTold`
 
 #### Scenario: Return notices: The units stand with the decision

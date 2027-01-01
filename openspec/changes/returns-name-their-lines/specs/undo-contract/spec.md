@@ -2,7 +2,7 @@
 
 ### Requirement: What order decides is kept for the tests of payment
 
-The repository SHALL hold a file of random orders with the undos that `order` decides for them, written by the calculation and the event builder of `order`. A test of `order` SHALL fail when the file is not what they give. The file SHALL hold orders of each kind that has a rule of its own: vouchers that pay all goods or everything, xu only, cash with and without xu and voucher, an unpaid cancel, a claim that was cut, a cancel after the order was fully undone with a refund that Agora bears, all goods returned without the shipping fee, the same after a goodwill refund that Agora bears, the last return with the shipping fee, a return of value 0, all goods refunded without coming back, and a parcel that never came whose goods vouchers paid. Its returns of goods SHALL carry their lines.
+The repository SHALL hold a file of random orders with the undos that `order` decides for them, written by the calculation and the event builder of `order`. A test of `order` SHALL fail when the file is not what they give. The file SHALL hold orders of each kind that has a rule of its own: vouchers that pay all goods or everything, xu only, cash with and without xu and voucher, an unpaid cancel, a claim that was cut, a cancel after the order was fully undone with a refund that Agora bears, all goods returned without the shipping fee, the same after a goodwill refund that Agora bears, the last return with the shipping fee, a return of value 0, and all goods refunded without coming back. Its returns of goods SHALL carry their lines.
 
 #### Scenario: Answer contract: The series are what order decides
 

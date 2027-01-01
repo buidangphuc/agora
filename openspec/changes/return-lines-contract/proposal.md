@@ -7,8 +7,8 @@ initiative: money-flows
 
 ## What Changes
 
-- `CreateReturnRequest` carries a kind (goods, or refund only), lines with units, a required reason and a request key. `refund_amount` is only for a refund without goods.
-- `QuoteUndo` takes the same kind, reason, lines and amount, and answers per line how many units can still be returned.
+- `CreateReturnRequest` carries a kind (goods, or refund only), lines with units, a required reason and a request key. `refund_amount` is only for a refund without goods, and never holds the shipping fee.
+- `QuoteUndo` takes the same kind, reason, lines and amount, and answers per line how many units can still be returned, the highest amount without goods, and whether a claim without goods blocks a return of goods.
 - `RecordGoodsBack`: the seller says for each returned line how many units can be sold again. It answers `UNIMPLEMENTED` until `returns-name-their-lines`.
 - `ReturnStock` of `listing`: a part of a committed reservation goes back once. It answers `UNIMPLEMENTED` until `stock-comes-back-by-part`.
 - `OrderUndo` carries the kind of the claim, its lines, the state of the stock and its part for shipping; `UndoDecided` and `ReturnChanged` carry the lines.

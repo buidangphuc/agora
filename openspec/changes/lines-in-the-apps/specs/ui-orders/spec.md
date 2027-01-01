@@ -4,7 +4,7 @@
 
 The returns tab SHALL show the list of `undo-screens`, or an `Empty` ("Chưa có yêu cầu trả hàng hay hoàn tiền") when the list was read and is empty.
 The return request form SHALL open in a `Modal` from the button "Yêu cầu trả hàng", with these fields: whether goods come back
-(`RadioGroup`), the reason (`Select`, required, only the reasons that fit the kind), and a note (required for OTHER). With goods it SHALL list each line of the order with
+(`RadioGroup`, where a return is off while the quote says that it is blocked), the reason (`Select`, required, only the reasons that fit the kind), and a note (required for OTHER). With goods it SHALL list each line of the order with
 its product, its variant and a quantity from 0 to what the quote leaves; without goods it SHALL have a refund amount (`Input` number, greater than 0
 and at most what the quote leaves).
 While a field is missing or wrong, submitting SHALL show an error at each such field, move the focus to the first and call nothing; with a complete form the button SHALL be disabled until its quote is shown. Submitting SHALL call `createReturnRequestAction` with the kind, the reason as `ReturnReason`, the units or the amount, the note and the request key and, while pending, show `isLoading` on the submit

@@ -58,7 +58,7 @@
 
 ### Requirement: A refund can be quoted before it is asked for
 
-`OrderService.QuoteUndo` SHALL take an order and exactly one of a new return, a claim, a goodwill refund and a cancel, and SHALL answer the parts of that refund, its channel and what is left of goods and shipping. A new return SHALL be named by the same kind, reason, lines and amount as in `CreateReturnRequest`, and the answer SHALL give for every line of the order the units that can still be returned and for a claim without goods the highest amount. The comment SHALL say that it writes and holds nothing, that the decision can differ, and which reasons it fails with.
+`OrderService.QuoteUndo` SHALL take an order and exactly one of a new return, a claim, a goodwill refund and a cancel, and SHALL answer the parts of that refund, its channel and what is left of goods and shipping. A new return SHALL be named by the same kind, reason, lines and amount as in `CreateReturnRequest`, and the answer SHALL give for every line of the order the units that can still be returned, for a claim without goods the highest amount, and whether a claim without goods blocks a return of goods. The comment SHALL say that it writes and holds nothing, that the decision can differ, and which reasons it fails with.
 
 #### Scenario: Stage contract: The quote has fixed names and numbers
 
@@ -76,11 +76,11 @@
 
 ### Requirement: A claim names its goods
 
-`CreateReturnRequestRequest` SHALL carry a `ReturnKind`, the lines of the order with their units, an amount, a reason code and a request key. Its comments SHALL say that GOODS names lines and no amount, that REFUND_ONLY names an amount and no lines, which fields are required, what a repeat with the same key does, and every reason of a refusal. `contracts/testdata/return-asks.json` SHALL hold the pairs of a kind and a reason that are accepted.
+`CreateReturnRequestRequest` SHALL carry a `ReturnKind`, the lines of the order with their units, an amount, a reason code and a request key. Its comments SHALL say that GOODS names lines and no amount, that REFUND_ONLY names an amount of goods without the shipping fee and no lines, that GOODS is refused while a claim without goods stands, which fields are required, what a repeat with the same key does, and every reason of a refusal. `contracts/testdata/return-asks.json` SHALL hold the pairs of a kind and a reason that are accepted.
 
 #### Scenario: Return lines contract: The request has fixed names and numbers
 
-- **WHEN** the descriptor test reads `CreateReturnRequestRequest`, `OrderItemUnits`, `QuoteNewReturn`, `QuoteLine` and the fields 10 and 11 of `QuoteUndoResponse`
+- **WHEN** the descriptor test reads `CreateReturnRequestRequest`, `OrderItemUnits`, `QuoteNewReturn`, `QuoteLine` and the fields 10 to 12 of `QuoteUndoResponse`
 - **THEN** each field has the name, number and type of the design, and no earlier field is changed or missing
 - **VERIFIED BY**: `contracts/platform/order/v1/return_lines_contract_test.go` `TestAClaimNamesItsGoods`
 

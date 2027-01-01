@@ -18,7 +18,7 @@ func unitsOf(quantities iter.Seq[int32]) *int32   // the sum; nil for no line
 | `undoNotices`, SELLER_OWES_CASH | 109 gets units |
 
 - A claim is approved before it is decided, except by a ruling. So each buyer of a return of goods that vouchers paid gets 121 exactly once, without a mark in the database.
-- `asked_value` above 0 with the value 0 means that another refund took the value. Mostly that happened after the approval, whose 103 named an amount, so the buyer has to hear it. When it had happened before, he reads 121 at the approval and once more at the decision; both are true.
+- `asked_value` above 0 with the value 0 means that other refunds took the value. Only a return of goods can meet that, after a goodwill refund: a claim without goods is always decided with its amount. Mostly it happened after the approval, whose 103 named an amount, so the buyer has to hear it. This holds for a shipping fee too: it stays in the asked value of a return when another refund took it. When it had happened before, he reads 121 at the approval and once more at the decision; both are true.
 - A claim of value 0 whose shipping became due between approval and decision gives 121 and then 106 with the money. Both are true when they are sent.
 - 120 and 121 are above 100, so `kindOf` gives them the type MONEY and `linkOf` the returns tab. Their suffixes give the reader.
 - `units` is set for a claim with lines and left out otherwise. It counts the lines of the event: the claim in `ReturnChanged`, the undo in `UndoDecided`. After a ruling that found fewer free units the two can differ.

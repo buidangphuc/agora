@@ -63,13 +63,13 @@ The order page of the buyer, of the seller and of staff SHALL show every cancel,
 #### Scenario: Return lines: A parcel that never came is refunded without goods
 
 - **GIVEN** an order that is marked as delivered, paid online, with a shipping fee
-- **WHEN** its buyer claims the whole value as not received, without goods, and the seller approves and refunds it
-- **THEN** the payment reads REFUNDED with the shipping, the stock does not change, and the seller is not asked what can be sold again
+- **WHEN** its buyer claims all goods as not received, without goods, asks for a return of the same unit, and the seller approves and refunds the claim
+- **THEN** the return is refused with `CLAIMED_WITHOUT_GOODS`, the payment reads PARTIALLY_REFUNDED with the goods and without the shipping fee, the stock does not change, and the seller is not asked what can be sold again
 - **VERIFIED BY**: `e2e/tests/e2e/features/order/return_lines.feature` `Return lines: A parcel that never came is refunded without goods`
 
 ### Requirement: A form shows the quote and computes nothing
 
-The forms for a return, a cancel and a goodwill refund and the confirmation of a refund SHALL show the money, the xu and the limit of `QuoteUndo`. They SHALL ask when they open and after a change of what is asked for: the kind, the reason, the units or the amount of a return, the amounts of a goodwill refund. They SHALL ignore an answer that belongs to an older content, and SHALL send only while the quote shown is the one for the content of the form. While something is missing, a press of the button SHALL name it at its field and call nothing. The units that can still be returned and the highest amount for the chosen reason SHALL come from an ask for what is left, which SHALL be repeated after every refusal. A form SHALL say why the shipping fee is not in the amount when one is left. A refused quote SHALL show its reason. A quote that fails SHALL say "Chưa tính được số tiền hoàn." and SHALL NOT be replaced by an amount of the app.
+The forms for a return, a cancel and a goodwill refund and the confirmation of a refund SHALL show the money, the xu and the limit of `QuoteUndo`. They SHALL ask when they open and after a change of what is asked for: the kind, the reason, the units or the amount of a return, the amounts of a goodwill refund. They SHALL ignore an answer that belongs to an older content, and SHALL send only while the quote shown is the one for the content of the form. While something is missing, a press of the button SHALL name it at its field and call nothing. The units that can still be returned, the highest amount without goods and whether a return of goods is blocked SHALL come from an ask for what is left, which SHALL be repeated after every refusal. The form of a return SHALL say why the shipping fee is not in the amount when one is left. It SHALL say beside the choice without goods, before anything is sent, that the fee is not part of it and that no return of goods can be requested after it. When a return of goods is blocked, that choice SHALL be off with a sentence that says why, and the other SHALL be chosen. A refused quote SHALL show its reason. A quote that fails SHALL say "Chưa tính được số tiền hoàn." and SHALL NOT be replaced by an amount of the app.
 
 #### Scenario: Undo forms: The quote follows the amount
 
@@ -91,20 +91,32 @@ The forms for a return, a cancel and a goodwill refund and the confirmation of a
 
 #### Scenario: Undo forms: The world changed in between
 
-- **WHEN** the call is refused with `RETURN_UNITS_TAKEN`, `REFUND_AMOUNT_INVALID` or `REFUND_ABOVE_REST` although its quote was accepted
-- **THEN** the form stays open with the text of the reason, asks again what is left, and shows the new limit, for a return of which one of two units was claimed in another window "Còn trả được 1"; one call was made
+- **WHEN** the call is refused with `RETURN_UNITS_TAKEN`, `CLAIMED_WITHOUT_GOODS`, `REFUND_AMOUNT_INVALID` or `REFUND_ABOVE_REST` although its quote was accepted
+- **THEN** the form stays open with the text of the reason, asks again what is left, and shows the new limit, for a return of which one of two units was claimed in another window "Còn trả được 1", and after a claim without goods in another window the choice of a return off; one call was made
 - **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestModal.test.tsx` `asks again when the call is refused`, `apps/admin/src/features/finance/GoodwillRefundForm.test.tsx` `asks again when the call is refused`
 
 #### Scenario: Return lines: The reason changes the amount
 
 - **WHEN** a buyer chooses all units as defective, then out of a change of mind, and then the kind without goods
 - **THEN** the first quote names the shipping fee in the amount, the second says when the fee comes back, the third empties the reason and the units and asks for an amount, and each quote was asked with the content that the form shows
-- **AND** without goods the limit reads 429000 before a reason and as not received, and 397000 as OTHER with the sentence that this reason does not give the shipping fee
+- **AND** without goods the limit reads 397000 before a reason and for every reason, and the sentences about the fee and about a later return stand below the choice
 - **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestModal.test.tsx` `the reason changes the amount`
+
+#### Scenario: Return lines: A blocked return is explained
+
+- **WHEN** the form opens for an order with a pending claim without goods, for one whose claim was rejected and for one with a goodwill refund
+- **THEN** the first has the choice of a return off, reads "Đơn này đã có yêu cầu hoàn tiền không trả hàng, nên bạn không thể gửi thêm yêu cầu trả hàng.", has the other kind chosen with its limit and no list of quantities, and the other two offer both kinds
+- **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestModal.test.tsx` `a blocked return is explained`
+
+#### Scenario: Return lines: The card says what a claim without goods excludes
+
+- **WHEN** the buyer, the seller and staff open an order with a pending claim of 397000 without goods, staff also in the queue and on the work page
+- **THEN** each reads beside the amount that the shipping fee is not part of it and that no further return of goods can be requested, and staff that a goodwill refund gives the fee
+- **VERIFIED BY**: `apps/buyer/src/features/order/UndoSection.test.tsx` `says what a claim without goods excludes`, `apps/seller/src/features/seller/SellerReturns.test.tsx` `says what a claim without goods excludes`, `apps/admin/src/features/undos/UndoWorkView.test.tsx` `says what a claim without goods excludes`, `apps/admin/src/features/orders/ReturnQueueView.test.tsx` `says what a claim without goods excludes`
 
 ### Requirement: A return is offered when the server allows it
 
-The buyer app SHALL offer "Yêu cầu trả hàng" exactly when `ListOrderUndos` answers REQUEST_RETURN, once, in the header of the order page, also after a rejected return and after a refund of a part, with the limit of the quote. For a COMPLETED order with a window it SHALL show "Có thể trả hàng đến <date>" while a return is offered, and "Đã hết thời hạn trả hàng" only once the window has ended. The refusals RETURN_WINDOW_CLOSED, ORDER_NOT_DELIVERED, ORDER_NOT_RETURNABLE, NOTHING_TO_RETURN, REFUND_AMOUNT_INVALID, RETURN_UNITS_TAKEN and REQUEST_KEY_TAKEN SHALL each have a fixed Vietnamese text.
+The buyer app SHALL offer "Yêu cầu trả hàng" exactly when `ListOrderUndos` answers REQUEST_RETURN, once, in the header of the order page, also after a rejected return and after a refund of a part, with the limit of the quote. For a COMPLETED order with a window it SHALL show "Có thể gửi yêu cầu trả hàng / hoàn tiền đến <date>" while REQUEST_RETURN is offered, which is true for a claim of either kind, and "Đã hết thời hạn trả hàng" only once the window has ended. The refusals RETURN_WINDOW_CLOSED, ORDER_NOT_DELIVERED, ORDER_NOT_RETURNABLE, NOTHING_TO_RETURN, REFUND_AMOUNT_INVALID, CLAIMED_WITHOUT_GOODS, RETURN_UNITS_TAKEN and REQUEST_KEY_TAKEN SHALL each have a fixed Vietnamese text.
 
 #### Scenario: Undo screens: The offer follows the answer
 
@@ -115,12 +127,12 @@ The buyer app SHALL offer "Yêu cầu trả hàng" exactly when `ListOrderUndos`
 #### Scenario: Undo screens: The window stays readable
 
 - **WHEN** a completed order is shown with REQUEST_RETURN one day before and without it at the end of its return window, one without a window, and one that has no time of delivery while its window is open
-- **THEN** the first shows the date, the second "Đã hết thời hạn trả hàng", and the last two neither
+- **THEN** the first shows "Có thể gửi yêu cầu trả hàng / hoàn tiền đến" with the date, the second "Đã hết thời hạn trả hàng", and the last two neither
 - **VERIFIED BY**: `apps/buyer/src/features/order/OrderDetailView.test.tsx` `return action and window text inside the window`, `apps/buyer/src/features/order/OrderDetailView.test.tsx` `window closed text replaces the return action`, `apps/buyer/src/features/order/OrderDetailView.test.tsx` `completed order without window shows no return deadline`, `apps/buyer/src/features/order/OrderDetailView.test.tsx` `no closed text while the window is open`
 
 #### Scenario: Undo screens: A refused request is explained
 
-- **WHEN** `CreateReturnRequest` is refused with each of the seven reasons, and for an order of another buyer
+- **WHEN** `CreateReturnRequest` is refused with each of the eight reasons, and for an order of another buyer
 - **THEN** the action answers the fixed text of the reason, and the generic text for the last
 - **VERIFIED BY**: `apps/buyer/src/features/order/returns.actions.test.ts` `window closed refusal is explained`, `apps/buyer/src/features/order/returns.actions.test.ts` `foreign order return is refused`
 
