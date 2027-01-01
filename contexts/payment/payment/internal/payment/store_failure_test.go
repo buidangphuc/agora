@@ -68,7 +68,7 @@ func TestPayingACancelledOrderReportsAFailedVoidAsAFailure(t *testing.T) {
 	if _, err := repo.CreateTransaction(ctx, store.PaymentTransaction{ID: "p1", OrderID: "o1", BuyerID: "b", Amount: 1000}); err != nil {
 		t.Fatal(err)
 	}
-	_, ok, _, err := svc.ProcessMockPayment(ctx, "p1", true)
+	_, ok, err := svc.ProcessMockPayment(ctx, "p1", true)
 	wantConnectionReset(t, err)
 	if ok {
 		t.Fatal("payment reported as successful")

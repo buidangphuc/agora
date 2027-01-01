@@ -1710,6 +1710,21 @@ features:
         - "apps/seller/src/app/seller/wallet/page.test.tsx::shows what can be paid out and what is held"
     notes: "VERIFIED BY the test above; no e2e scenario."
 
+  - id: seller-payout.names-each-refused-payout
+    title: "Payment reasons: The apps have a text for each"
+    persona: seller
+    priority: P1
+    entry_route: /seller/wallet
+    services: [seller, payment]
+    acceptance:
+      - "A payout to a bank that is not supported, or with a key that was used, says so"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/actions.test.ts::names each refused payout"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
   - id: seller-payout.shows-a-debt
     title: "Wallet: A debt is shown"
     persona: seller

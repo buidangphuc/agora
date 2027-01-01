@@ -38,7 +38,7 @@ func TestALostPaymentRaceReportsTheStateThatWon(t *testing.T) {
 					t.Fatal(err)
 				}
 
-				got, ok, _, err := svc.ProcessMockPayment(ctx, "p1", simulateSuccess)
+				got, ok, err := svc.ProcessMockPayment(ctx, "p1", simulateSuccess)
 				if !errors.Is(err, won.err) {
 					t.Fatalf("error %v, want %v", err, won.err)
 				}

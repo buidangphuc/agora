@@ -155,7 +155,7 @@ def reports_already_paid(plp):
     body = resp.json()
     assert body.get("success") is True, body
     assert (body.get("transaction") or {}).get("status") == p.PAID, body
-    assert "đã được thanh toán trước đó" in body.get("message", ""), body
+    assert "message" not in body, body
 
 
 # ── ledger assertions ────────────────────────────────────────────────────

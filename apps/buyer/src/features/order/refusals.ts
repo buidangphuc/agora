@@ -80,6 +80,9 @@ export function buyerOrderError(err: unknown): string {
 }
 
 const PAYMENT_REFUSALS: ReadonlyMap<string, string> = new Map([
+  ["PAYMENT_DEADLINE_PASSED", "Đơn đã hết hạn thanh toán."],
+  ["ORDER_NOT_AWAITING_PAYMENT", "Đơn này không còn chờ thanh toán."],
+  ["CHECKOUT_MIXED", "Các đơn này không thể thanh toán cùng nhau."],
   [
     "PAYMENT_METHOD_DISABLED",
     "Phương thức thanh toán của đơn hàng hiện không khả dụng.",

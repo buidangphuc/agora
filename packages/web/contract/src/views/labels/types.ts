@@ -23,6 +23,7 @@ import type {
   AlertType,
   NotificationCode,
 } from "../../generated/platform/notification/v1/notification_pb";
+import type { ProviderRefundError } from "../../generated/platform/payment/v1/payment_pb";
 import type {
   AdCampaignStatus,
   CampaignStatus,
@@ -113,6 +114,7 @@ export interface Labels {
   chatNotice: Record<"UNNAMED" | "ERASED", string>;
   quickReply: Record<keyof typeof QuickReply, string>;
   planAnalytics: Record<keyof typeof PlanAnalytics, string>;
+  providerRefundError: Record<keyof typeof ProviderRefundError, string>;
   planBenefit: Record<
     | "LISTINGS"
     | "LISTINGS_UNLIMITED"

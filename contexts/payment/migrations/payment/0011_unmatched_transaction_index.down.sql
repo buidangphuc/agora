@@ -1,0 +1,1 @@
+DROP INDEX unmatched_money_transaction_idx;

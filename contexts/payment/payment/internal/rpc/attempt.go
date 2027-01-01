@@ -96,7 +96,7 @@ func (h *Handler) CompleteMockPayment(ctx context.Context, req *paymentv1.Comple
 		return nil, err
 	}
 	if !h.svc.MockSettlementEnabled() {
-		return nil, status.Error(codes.FailedPrecondition, "mock payments are disabled")
+		return nil, h.fail(ctx, payment.ErrMockDisabled)
 	}
 	outcome, known := mockOutcomeFromWire[req.GetOutcome()]
 	if !known {

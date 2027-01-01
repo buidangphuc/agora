@@ -85,7 +85,7 @@ func TestProductionWiringImportsNoInMemoryStore(t *testing.T) {
 func TestMockPaymentsEnvIsNotReadAnywhere(t *testing.T) {
 	// scenario: MOCK_PAYMENTS no longer enables anything
 	for rel, src := range goSources(t) {
-		if strings.Contains(src, "MOCK_PAYMENTS") {
+		if strings.Contains(strings.ReplaceAll(src, `"MOCK_PAYMENTS_DISABLED"`, ""), "MOCK_PAYMENTS") {
 			t.Errorf("%s still mentions MOCK_PAYMENTS", rel)
 		}
 	}

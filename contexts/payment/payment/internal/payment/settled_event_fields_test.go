@@ -26,7 +26,7 @@ func TestASettledEventNamesItsOwnPaymentOrderAndBuyer(t *testing.T) {
 		if _, err := repo.CreateTransaction(ctx, p); err != nil {
 			t.Fatal(err)
 		}
-		if _, ok, _, err := svc.ProcessMockPayment(ctx, p.ID, true); err != nil || !ok {
+		if _, ok, err := svc.ProcessMockPayment(ctx, p.ID, true); err != nil || !ok {
 			t.Fatalf("settle %s: %v, %v", p.ID, ok, err)
 		}
 	}

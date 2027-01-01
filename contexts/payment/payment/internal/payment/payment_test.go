@@ -263,7 +263,7 @@ func TestService_ProcessMockPayment(t *testing.T) {
 			Status:  store.PaymentStatusPending,
 		})
 
-		updatedTx, success, _, err := svc.ProcessMockPayment(ctx, tx.ID, true)
+		updatedTx, success, err := svc.ProcessMockPayment(ctx, tx.ID, true)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -294,7 +294,7 @@ func TestService_ProcessMockPayment(t *testing.T) {
 			Status:  store.PaymentStatusPending,
 		})
 
-		updatedTx, success, _, err := svc.ProcessMockPayment(ctx, tx.ID, false)
+		updatedTx, success, err := svc.ProcessMockPayment(ctx, tx.ID, false)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -314,7 +314,7 @@ func TestService_ProcessMockPayment(t *testing.T) {
 			Status:  store.PaymentStatusPaid,
 		})
 
-		updatedTx, success, _, err := svc.ProcessMockPayment(ctx, tx.ID, true)
+		updatedTx, success, err := svc.ProcessMockPayment(ctx, tx.ID, true)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -328,7 +328,7 @@ func TestService_ProcessMockPayment(t *testing.T) {
 
 	t.Run("transaction not found", func(t *testing.T) {
 		svc, _, _, _ := setupService()
-		_, _, _, err := svc.ProcessMockPayment(ctx, "non-existent", true)
+		_, _, err := svc.ProcessMockPayment(ctx, "non-existent", true)
 		if !errors.Is(err, payment.ErrTransactionNotFound) {
 			t.Fatalf("expected ErrTransactionNotFound, got %v", err)
 		}
@@ -550,7 +550,7 @@ func TestService_ProcessMockPayment_RefusesRefundedPayments(t *testing.T) {
 				t.Fatalf("refund: %v", err)
 			}
 			for _, success := range []bool{true, false} {
-				if _, _, _, err := svc.ProcessMockPayment(ctx, tx.ID, success); !errors.Is(err, payment.ErrPaymentRefunded) {
+				if _, _, err := svc.ProcessMockPayment(ctx, tx.ID, success); !errors.Is(err, payment.ErrPaymentRefunded) {
 					t.Fatalf("mock pay (success=%v) of a refunded payment: %v, want ErrPaymentRefunded", success, err)
 				}
 			}
@@ -707,7 +707,7 @@ func TestProcessMockPaymentLosingToAConcurrentSettleAnswersSuccess(t *testing.T)
 	}}}
 	svc := newSvc(&staleFirstReadRepo{InMemoryPaymentRepository: inner, stale: stale}, nil, oc, nil)
 
-	got, success, _, err := svc.ProcessMockPayment(ctx, "tx-race", true)
+	got, success, err := svc.ProcessMockPayment(ctx, "tx-race", true)
 	if err != nil || !success || got.Status != store.PaymentStatusPaid {
 		t.Fatalf("got status=%v success=%v err=%v, want the settled payment reported as success", got.Status, success, err)
 	}
@@ -720,7 +720,7 @@ func TestProcessMockPaymentOfAPendingPaymentOnANonPendingOrderIsRefused(t *testi
 		t.Fatal(err)
 	}
 	oc.orders["o-np"] = &orderv1.Order{Id: "o-np", BuyerId: "b", TotalAmount: 1000, Status: orderv1.OrderStatus_ORDER_STATUS_SHIPPED}
-	if _, _, _, err := svc.ProcessMockPayment(ctx, "tx-np", true); !errors.Is(err, payment.ErrOrderNotAwaitingPayment) {
+	if _, _, err := svc.ProcessMockPayment(ctx, "tx-np", true); !errors.Is(err, payment.ErrOrderNotAwaitingPayment) {
 		t.Fatalf("got %v, want ErrOrderNotAwaitingPayment", err)
 	}
 }

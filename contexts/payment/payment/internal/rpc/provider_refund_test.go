@@ -4,20 +4,28 @@ import (
 	"context"
 	"errors"
 	"net/url"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/protobuf/encoding/protojson"
 
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/events"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/payment"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
 const (
@@ -241,4 +249,119 @@ func TestPayingByHandNeedsABankReference(t *testing.T) {
 	if err != nil || len(res.GetRefunds()) != 1 || res.GetRefunds()[0].GetBankReference() != reference {
 		t.Fatalf("%v, %v, want the reference in the list", res, err)
 	}
+}
+
+func TestTheWordOfTheProviderStaysInside(t *testing.T) {
+	st := newStores()
+	for i, code := range []string{"ACC-0123456789 NGUYEN VAN A", "NO_ANSWER", "NO_PROVIDER"} {
+		st.attempts.PutProviderRefund(store.ProviderRefund{
+			ID: "r" + strconv.Itoa(i), Provider: "mock", ProviderTxnID: "T", Amount: 5000, Status: store.ProviderRefundFailed,
+			LastErrorCode: code, Tries: 10, CreatedAt: time.Unix(int64(100+i), 0),
+		})
+	}
+	h := newHandler(t, st.service(t, nil), permissiveAudit)
+	res, err := h.ListProviderRefunds(adminCtx(), &paymentv1.ListProviderRefundsRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []paymentv1.ProviderRefundError
+	for _, r := range res.GetRefunds() {
+		got = append(got, r.GetLastError())
+	}
+	want := []paymentv1.ProviderRefundError{
+		paymentv1.ProviderRefundError_PROVIDER_REFUND_ERROR_REFUSED,
+		paymentv1.ProviderRefundError_PROVIDER_REFUND_ERROR_NO_ANSWER,
+		paymentv1.ProviderRefundError_PROVIDER_REFUND_ERROR_NO_PROVIDER,
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("errors %v, want %v", got, want)
+	}
+	raw, err := protojson.Marshal(res)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, part := range []string{"ACC-", "0123456789", "NGUYEN", "lastErrorCode"} {
+		if strings.Contains(string(raw), part) {
+			t.Errorf("the response holds %q", part)
+		}
+	}
+}
+
+const orderTransfers = `
+INSERT INTO provider_receipts (provider, provider_txn_id, attempt_id, amount, status, received_at, next_try_at)
+	SELECT 'mock', t, 'a', 10000, 'DONE', now(), now() FROM unnest(ARRAY['t1','t2','t3','t4']) t;
+INSERT INTO payment_transactions (id, order_id, buyer_id, amount) VALUES ('p1','o1','b',10000), ('p2','o2','b',10000);
+INSERT INTO unmatched_money (id, provider, provider_txn_id, transaction_id, amount, reason) VALUES
+	('late', 'mock', 't2', 'p1', 1000, 'ORDER_CANCELLED'), ('loose', 'mock', 't3', NULL, 1000, 'UNKNOWN_ATTEMPT'),
+	('twice', 'mock', 't4', 'p1', 1000, 'DUPLICATE_PAYMENT');
+INSERT INTO provider_refunds (id, provider, provider_txn_id, unmatched_id, amount, status, next_try_at, created_at) VALUES
+	('stuck', 'mock', 't1', NULL, 1000, 'FAILED', now(), now() - interval '3 hours'),
+	('unmatched:late', 'mock', 't2', 'late', 1000, 'REQUESTED', now(), now() - interval '2 hours'),
+	('other', 'mock', 't1', NULL, 1000, 'FAILED', now(), now() - interval '1 hour'),
+	('unmatched:twice', 'mock', 't4', 'twice', 1000, 'REQUESTED', now(), now() - interval '30 minutes'),
+	('unmatched:loose', 'mock', 't3', 'loose', 1000, 'REQUESTED', now(), now());
+INSERT INTO payment_undos (undo_id, order_id, seller_id, payment_id, transfer_id, seq, kind, channel, borne_by, before_value, asked_value,
+		goods_value, shipping_value, money, xu, platform_voucher, platform_voucher_goods, order_value, goods_paid, goods_undone,
+		all_goods_undone, state, transfer_state, late_money, decided_at)
+	VALUES ('stuck', 'o1', 's', 'p1', 'stuck', 1, 'goodwill', 'provider', 'seller', 0, 1000, 1000, 0, 1000, 0, 0, 0, 10000, 10000, 1000,
+			false, 'booked', 'stuck', 0, now()),
+		('cancel:o1', 'o1', 's', 'p1', 'unmatched:late', 2, 'cancel', 'none', 'seller', 0, 0, 0, 0, 0, 0, 0, 0, 10000, 10000, 0,
+			false, 'booked', 'on_the_way', 1000, now()),
+		('other', 'o2', 's', 'p2', 'other', 1, 'goodwill', 'provider', 'seller', 0, 1000, 1000, 0, 1000, 0, 0, 0, 10000, 10000, 1000,
+			false, 'booked', 'stuck', 0, now())`
+
+func TestAStuckRefundLeadsToItsTransfer(t *testing.T) {
+	ctx := context.Background()
+	db := testkit.MigratedDB(t)
+	owner, err := pgxpool.New(ctx, db.Owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(owner.Close)
+	if _, err := owner.Exec(ctx, orderTransfers); err != nil {
+		t.Fatal(err)
+	}
+	pool, err := pgxpool.New(ctx, db.App)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	ob, err := outbox.NewStore(pool, store.OutboxTable)
+	if err != nil {
+		t.Fatal(err)
+	}
+	st := newStores()
+	svc, err := payment.NewService(st.payRepo, st.wallets, &mockOrderClient{}, discardLogger(), st.writer,
+		store.NewPgAttemptStore(pool, ob, events.UndoAnswerRow), st.ledger, st.settlement, payment.WithProvider(fixtureProvider()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := newHandler(t, svc, permissiveAudit)
+	for what, c := range map[string]struct {
+		req  *paymentv1.ListProviderRefundsRequest
+		want []string
+	}{
+		"the order":                  {&paymentv1.ListProviderRefundsRequest{OrderId: "o1"}, []string{"stuck", "unmatched:late", "unmatched:twice"}},
+		"the order and one status":   {&paymentv1.ListProviderRefundsRequest{OrderId: "o1", Status: store.ProviderRefundFailed}, []string{"stuck"}},
+		"an unknown order":           {&paymentv1.ListProviderRefundsRequest{OrderId: "o9"}, nil},
+		"every order":                {&paymentv1.ListProviderRefundsRequest{}, []string{"stuck", "unmatched:late", "other", "unmatched:twice", "unmatched:loose"}},
+		"the order, one page of one": {&paymentv1.ListProviderRefundsRequest{OrderId: "o1", Page: &commonv1.PageRequest{PageSize: 1}}, []string{"stuck"}},
+	} {
+		res, err := h.ListProviderRefunds(adminCtx(), c.req)
+		if err != nil {
+			t.Fatalf("%s: %v", what, err)
+		}
+		var ids []string
+		for _, r := range res.GetRefunds() {
+			ids = append(ids, r.GetId())
+		}
+		if !slices.Equal(ids, c.want) {
+			t.Errorf("%s: %v, want %v", what, ids, c.want)
+		}
+		if c.req.GetOrderId() == "o1" && c.req.GetStatus() == 0 && res.GetPage().GetTotal() != 3 {
+			t.Errorf("%s: total %d, want 3", what, res.GetPage().GetTotal())
+		}
+	}
+	_, err = h.ListProviderRefunds(principalCtx("seller-1", auth.TypeUser), &paymentv1.ListProviderRefundsRequest{OrderId: "o1"})
+	wantCode(t, "without refund.view", err, codes.PermissionDenied)
 }

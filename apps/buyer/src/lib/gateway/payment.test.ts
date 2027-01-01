@@ -74,7 +74,7 @@ describe("payment gateway wrapper", () => {
     expect(tx).toMatchObject({
       refundedAmount: 100000,
       refundedXu: 20000,
-      statusText: "Đã hoàn một phần",
+      statusText: "Đã chấp nhận hoàn một phần",
     });
     expect(tx?.refunds).toEqual([
       {

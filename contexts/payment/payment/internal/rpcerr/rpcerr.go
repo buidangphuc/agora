@@ -18,6 +18,15 @@ const (
 	ReasonRefundAlreadyPaid    = "REFUND_ALREADY_PAID"
 	ReasonPayoutNotPending     = "PAYOUT_NOT_PENDING"
 	ReasonSellerBanned         = "SELLER_BANNED"
+	ReasonDeadlinePassed       = "PAYMENT_DEADLINE_PASSED"
+	ReasonOrderNotAwaiting     = "ORDER_NOT_AWAITING_PAYMENT"
+	ReasonCheckoutMixed        = "CHECKOUT_MIXED"
+	ReasonMockDisabled         = "MOCK_PAYMENTS_DISABLED"
+	ReasonProviderMissing      = "PAYMENT_PROVIDER_MISSING"
+	ReasonBankNotSupported     = "BANK_NOT_SUPPORTED"
+	ReasonPayoutKeyTaken       = "PAYOUT_KEY_TAKEN"
+	ReasonPayoutNotBooked      = "PAYOUT_NOT_BOOKED"
+	ReasonFeeReferenceTaken    = "FEE_REFERENCE_TAKEN"
 )
 
 func New(code codes.Code, msg, reason string) error {

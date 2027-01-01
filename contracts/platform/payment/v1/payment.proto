@@ -127,6 +127,14 @@ enum UnmatchedMoneyReason {
   UNMATCHED_MONEY_REASON_UNKNOWN_ATTEMPT = 6;
 }
 
+// Why the last try to send a refund failed.
+enum ProviderRefundError {
+  PROVIDER_REFUND_ERROR_UNSPECIFIED = 0; // no try failed
+  PROVIDER_REFUND_ERROR_NO_ANSWER = 1;
+  PROVIDER_REFUND_ERROR_NO_PROVIDER = 2; // the provider of the payment is not configured any more
+  PROVIDER_REFUND_ERROR_REFUSED = 3;     // the provider said no; its code is in the log of payment
+}
+
 enum ProviderRefundResolution {
   PROVIDER_REFUND_RESOLUTION_UNSPECIFIED = 0;
   PROVIDER_REFUND_RESOLUTION_RETRY = 1;
@@ -218,7 +226,7 @@ message PaymentRefund {
   string source_id = 3; // refund_id, return id or order id
   int64 requested_amount = 4;
   int64 amount = 5;
-  string reason = 6;
+  string reason = 6 [deprecated = true];
   google.protobuf.Timestamp created_at = 7;
   // UNSPECIFIED when the payment was not made through a provider or nothing was applied.
   ProviderRefundStatus provider_status = 8;
@@ -235,11 +243,12 @@ message ProviderRefund {
   string order_id = 6;                       // empty when no order is known
   UnmatchedMoneyReason unmatched_reason = 7; // set for money that fits no order
   int32 tries = 8;
-  string last_error_code = 9;
+  string last_error_code = 9 [deprecated = true];
   bool paid_by_hand = 10;
   string note = 11; // of the admin
   google.protobuf.Timestamp created_at = 12;
   string bank_reference = 13; // of a refund that was paid by hand
+  ProviderRefundError last_error = 14;
 }
 
 // One try to pay one or more orders of a checkout through the provider.
@@ -574,13 +583,14 @@ message ProcessMockPaymentRequest {
 message ProcessMockPaymentResponse {
   PaymentTransaction transaction = 1;
   bool success = 2;
-  string message = 3;
+  string message = 3 [deprecated = true];
 }
 
 message ListProviderRefundsRequest {
   ProviderRefundStatus status = 1; // UNSPECIFIED returns every status
   bool unmatched_only = 2;         // only money that fits no order
   platform.common.v1.PageRequest page = 3;
+  string order_id = 4; // only the transfers of this order
 }
 
 message ListProviderRefundsResponse {

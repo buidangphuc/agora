@@ -17,7 +17,16 @@ describe("payment label helpers", () => {
     expect(getPaymentMethodText(PaymentMethod.COD)).toContain("COD");
     expect(getPaymentStatusText(PaymentStatus.PAID)).toBe("Đã thanh toán");
     expect(getPaymentStatusText(PaymentStatus.PARTIALLY_REFUNDED)).toBe(
-      "Đã hoàn một phần",
+      "Đã chấp nhận hoàn một phần",
+    );
+  });
+
+  it("a booked refund is not called refunded", () => {
+    expect(getPaymentStatusText(PaymentStatus.PARTIALLY_REFUNDED)).toBe(
+      "Đã chấp nhận hoàn một phần",
+    );
+    expect(getPaymentStatusText(PaymentStatus.REFUNDED)).toBe(
+      "Đã chấp nhận hoàn toàn bộ",
     );
   });
 });

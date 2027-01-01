@@ -1,7 +1,9 @@
 import {
+  ProviderRefundError,
   ProviderRefundStatus,
   UnmatchedMoneyReason,
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import { labelOf } from "@fe-platform/contract/views/labels";
 
 export const REFUND_FILTERS = [
   { name: "failed", label: "Cần xử lý" },
@@ -14,6 +16,7 @@ export type RefundFilter = (typeof REFUND_FILTERS)[number]["name"];
 export const REFUND_NOTE_MAX = 200;
 export const BANK_REFERENCE_MAX = 64;
 const MAX_CURSOR = 1024;
+const MAX_ORDER_ID = 64;
 
 type Raw = Record<string, string | string[] | undefined>;
 
@@ -23,17 +26,24 @@ const first = (v: string | string[] | undefined): string =>
 export function parseRefundParams(sp: Raw): {
   filter: RefundFilter;
   cursor: string;
+  order: string;
 } {
   const wanted = first(sp.filter).toLowerCase();
   const cursor = first(sp.cursor);
+  const order = first(sp.order);
   return {
+    order: order.length <= MAX_ORDER_ID ? order : "",
     filter: REFUND_FILTERS.find((f) => f.name === wanted)?.name ?? "failed",
     cursor: cursor.length <= MAX_CURSOR ? cursor : "",
   };
 }
 
-export function refundsHref(filter: RefundFilter, cursor = ""): string {
-  const q = new URLSearchParams({ filter });
+export function refundsHref(
+  filter: RefundFilter,
+  cursor = "",
+  order = "",
+): string {
+  const q = new URLSearchParams(order ? { order } : { filter });
   if (cursor) q.set("cursor", cursor);
   return `/admin/payouts/refunds?${q.toString()}`;
 }
@@ -88,4 +98,12 @@ export function bankReferenceError(reference: string): string | null {
   return length > BANK_REFERENCE_MAX
     ? `Mã giao dịch ngân hàng tối đa ${BANK_REFERENCE_MAX} ký tự.`
     : null;
+}
+
+export function refundFailureText(
+  error: ProviderRefundError,
+  tries: number,
+): string {
+  if (error === ProviderRefundError.UNSPECIFIED) return "";
+  return `${tries} lần thử, ${labelOf("providerRefundError", ProviderRefundError[error])}`;
 }
