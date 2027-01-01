@@ -11,8 +11,8 @@ import (
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	logisticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/logistics/v1"
 	notificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/notification/v1"
-	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
