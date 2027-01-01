@@ -19,20 +19,20 @@ Tasks 1 and 2 are part A and are merged into the branch of the step on their own
 
 ## 3. One input, one quote
 
-- [ ] 3.1 Red: `store/undo_quote_property_test.go`, `rpc/undo_quote_test.go` with the attack probes (property, integration)
-- [ ] 3.2 `store/undo_input.go`; `decideUndo`, `CreateReturnCapped`, `RefundGoodwill`, `RuleReturn` on it; `reservedAmounts` goes; every existing property test stays green unchanged
-- [ ] 3.3 `QuoteUndo`
+- [x] 3.1 Red: `store/undo_quote_property_test.go`, `rpc/undo_quote_test.go` with the attack probes (property, integration)
+- [x] 3.2 `store/undo_input.go`; `decideUndo`, `CreateReturnCapped`, `RefundGoodwill`, `RuleReturn` on it; `reservedAmounts` goes; every existing property test stays green unchanged
+- [x] 3.3 `QuoteUndo`
 
 ## 4. Lists
 
-- [ ] 4.1 Red: `rpc/undo_list_test.go`, `rpc/undo_actions_pg_test.go`, `store/undo_input_pg_test.go` (integration)
-- [ ] 4.2 `store/undo_actions.go` with the rules moved to where the writes read them; `ListOrderUndos`
-- [ ] 4.3 Red: `store/undo_work_pg_test.go` with the plans, `rpc/undo_work_pg_test.go`, `rpc/undo_work_test.go` (integration)
-- [ ] 4.4 `ListUndoWork`; the limits as constants in `undo_metrics.go`, the gauge on `booking_state_at`; `StaffReturnRow.undo`
+- [x] 4.1 Red: `rpc/undo_list_test.go`, `rpc/undo_actions_pg_test.go`, `store/undo_input_pg_test.go` (integration)
+- [x] 4.2 `store/undo_actions.go` with the rules moved to where the writes read them; `ListOrderUndos`
+- [x] 4.3 Red: `store/undo_work_pg_test.go` with the plans, `rpc/undo_work_pg_test.go`, `rpc/undo_work_test.go` (integration)
+- [x] 4.4 `ListUndoWork`; the limits as constants in `undo_metrics.go`, the gauge on `booking_state_at`; `StaffReturnRow.undo`
 
 ## 5. Gateway, docs, proof
 
-- [ ] 5.1 Red: `order_undo_test.go`, `write_once_test.go`, `rpc_classification_test.go`; then the forwarders (contract)
-- [ ] 5.2 README of `order` (RPCs, tables, events, event ids) and of the gateway; `docs/runbooks/{alerts,reconciliation}.md`; `docs/architecture/DATA_ARCHITECTURE.md`; a line in ADR-0029 with the stages as built
-- [ ] 5.3 One entry per scenario in the `FEATURES.yaml` of `order`, `gateway` and `analytics`
-- [ ] 5.4 `make check` of `order`, `payment`, `analytics` and `gateway`; `PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
+- [x] 5.1 Red: `order_undo_test.go`, `write_once_test.go`, `rpc_classification_test.go`; then the forwarders (contract)
+- [x] 5.2 README of `order` (RPCs, tables, events, event ids) and of the gateway; `docs/runbooks/{alerts,reconciliation}.md`; `docs/architecture/DATA_ARCHITECTURE.md`; a line in ADR-0029 with the stages as built
+- [x] 5.3 One entry per scenario in the `FEATURES.yaml` of `order`, `gateway` and `analytics`
+- [x] 5.4 `make check` of `order`, `payment`, `analytics` and `gateway`; `PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`

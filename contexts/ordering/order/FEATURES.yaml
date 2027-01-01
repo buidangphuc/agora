@@ -15055,6 +15055,313 @@ features:
         - "contexts/ordering/order/internal/rpc/decide_return_test.go::TestARejectionWithoutAReasonIsRefused"
     notes: "order-tells-the-stage (undo-stages): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: order.undo-list-online-and-cash-orders-read-the-same
+    title: "Undo list: Online and cash orders read the same"
+    persona: buyer
+    priority: P1
+    summary: "Undo list: Online and cash orders read the same (change order-tells-the-stage)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "Given the same delivered order of 392000 dong and 37000 xu once paid online and once in cash, each with a goodwill refund of 20000, an open return of 82396 and a rejected one"
+      - "When the buyer lists both"
+      - "Then both lists have the same three rows with the same kinds, amounts and estimates, and differ only in channel, stage and deadline of the goodwill refund"
+    tags: [order, undo]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/rpc/undo_list_test.go::TestOnlineAndCashOrdersReadTheSame"
+    notes: "order-tells-the-stage (undo-stages): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-list-each-reader-gets-the-own-fields
+    title: "Undo list: Each reader gets the own fields"
+    persona: buyer
+    priority: P1
+    summary: "Undo list: Each reader gets the own fields (change order-tells-the-stage)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When the buyer, the seller, a member with `return.view`, one with `refund.view` and a member of staff who is also the seller list an order with every kind of undo"
+      - "Then each gets exactly the fields of the table of the design, the note of the buyer does not reach the member with `refund.view` alone, and no note of staff reaches a party"
+    tags: [order, undo]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/rpc/undo_list_test.go::TestEachReaderGetsTheOwnFields"
+    notes: "order-tells-the-stage (undo-stages): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-list-nobody-else-reads-it
+    title: "Undo list: Nobody else reads it"
+    persona: buyer
+    priority: P1
+    summary: "Undo list: Nobody else reads it (change order-tells-the-stage)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When a visitor, another buyer, another seller, a member with `order.view` alone and a service call it, and the buyer names an unknown order"
+      - "Then the visitor gets `UNAUTHENTICATED`, the next four `PERMISSION_DENIED`, and the buyer `NOT_FOUND`"
+    tags: [order, undo]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/rpc/undo_list_test.go::TestNobodyElseReadsTheUndos"
+    notes: "order-tells-the-stage (undo-stages): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-list-an-unpaid-cancel-names-no-money
+    title: "Undo list: An unpaid cancel names no money"
+    persona: buyer
+    priority: P1
+    summary: "Undo list: An unpaid cancel names no money (change order-tells-the-stage)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When a cash-on-delivery order of 392000 dong and 37000 xu is cancelled and its undo is listed, and later 392000 arrive late for another unpaid order"
+      - "Then the first row has 0 money and 37000 xu, and the second 392000 money with the channel NONE"
+    tags: [order, undo]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/rpc/undo_list_test.go::TestAnUnpaidCancelNamesNoMoney"
+    notes: "order-tells-the-stage (undo-stages): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-list-a-failed-read-is-not-an-empty-list
+    title: "Undo list: A failed read is not an empty list"
+    persona: buyer
+    priority: P1
+    summary: "Undo list: A failed read is not an empty list (change order-tells-the-stage)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When the read of the order, of the claims or of the undos fails"
+      - "Then the call fails with an error and answers no row"
+    tags: [order, undo]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/rpc/undo_list_test.go::TestAFailedReadIsNotAnEmptyList"
+    notes: "order-tells-the-stage (undo-stages): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-list-a-claim-that-cannot-be-calculated-hides-nothing
+    title: "Undo list: A claim that cannot be calculated hides nothing"
+    persona: buyer
+    priority: P1
+    summary: "Undo list: A claim that cannot be calculated hides nothing (change order-tells-the-stage)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When the buyer, the seller and staff list an order with impossible amounts that has a pending claim and an earlier refund whose cash is owed"
+      - "Then both rows are there, the claim is marked, names no amount and offers the seller and staff REJECT but not APPROVE, the cash keeps its actions, and REQUEST_RETURN is not offered"
+    tags: [order, undo]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/rpc/undo_list_test.go::TestAClaimThatCannotBeCalculatedHidesNothing"
+    notes: "order-tells-the-stage (undo-stages): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-list-the-number-of-queries-does-not-grow
+    title: "Undo list: The number of queries does not grow"
+    persona: buyer
+    priority: P1
+    summary: "Undo list: The number of queries does not grow (change order-tells-the-stage)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When orders with 1 and with 30 undos and claims are listed"
+      - "Then both make the same number of queries"
+    tags: [order, undo]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/undo_input_pg_test.go::TestTheListNeedsAFixedNumberOfQueries"
+    notes: "order-tells-the-stage (undo-stages): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-actions-offered-exactly-when-accepted
+    title: "Undo actions: Offered exactly when accepted"
+    persona: buyer
+    priority: P1
+    summary: "Undo actions: Offered exactly when accepted (change order-tells-the-stage)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When the test walks every state of a claim and an undo, on an order on the road, a delivered, a completed and a cancelled one, for the buyer, the seller, staff with each permission and a stranger, and makes the call of every action"
+      - "Then an action is offered exactly when the call is accepted, and a refused call changes nothing; RETRY_BOOKING and DISPUTE are accepted whenever they are offered, and may be accepted where they are not"
+    tags: [order, undo]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/rpc/undo_actions_pg_test.go::TestAnActionIsOfferedExactlyWhenItIsAccepted"
+    notes: "order-tells-the-stage (undo-stages): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-actions-a-buyer-can-ask-for-what-is-left
+    title: "Undo actions: A buyer can ask for what is left"
+    persona: buyer
+    priority: P1
+    summary: "Undo actions: A buyer can ask for what is left (change order-tells-the-stage)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When a buyer lists a delivered order with a rejected return, one with a refund of a part, one that was given back in full, one after its return window, and one on the road"
+      - "Then REQUEST_RETURN is offered for the first two and not for the others"
+    tags: [order, undo]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/rpc/undo_actions_pg_test.go::TestABuyerCanAskForWhatIsLeft"
+    notes: "order-tells-the-stage (undo-stages): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-quote-the-decision-gives-what-the-quote-said
+    title: "Undo quote: The decision gives what the quote said"
+    persona: buyer
+    priority: P1
+    summary: "Undo quote: The decision gives what the quote said (change order-tells-the-stage)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When random orders with random claims, rejections, refunds and rulings get a quote of each kind, and then the call with the same amounts"
+      - "Then goods, shipping, money, xu, channel and voucher are equal, and where the quote was refused the call is refused with the same reason"
+    tags: [order, undo]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/undo_quote_property_test.go::TestTheDecisionGivesWhatTheQuoteSaid"
+    notes: "order-tells-the-stage (undo-stages): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-quote-the-buyer-sees-money-and-xu-before-asking
+    title: "Undo quote: The buyer sees money and xu before asking"
+    persona: buyer
+    priority: P1
+    summary: "Undo quote: The buyer sees money and xu before asking (change order-tells-the-stage)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When the buyer of a delivered order of 392000 dong and 37000 xu quotes a return of 82396, then one without an amount after 20000 were given back, then one of 500000"
+      - "Then the first answers 75290 money and 7106 xu, the second asks for the 409000 that are left, and the third fails with `REFUND_AMOUNT_INVALID`"
+    tags: [order, undo]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/rpc/undo_quote_test.go::TestTheBuyerSeesMoneyAndXuBeforeAsking"
+    notes: "order-tells-the-stage (undo-stages): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-quote-a-cancel-after-a-goodwill-refund-names-the-rest
+    title: "Undo quote: A cancel after a goodwill refund names the rest"
+    persona: buyer
+    priority: P1
+    summary: "Undo quote: A cancel after a goodwill refund names the rest (change order-tells-the-stage)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When 20000 of a paid order of 392000 dong and 37000 xu were given back and its buyer quotes the cancel, and the buyer of an unpaid order does the same"
+      - "Then the first answers 373724 money and 35276 xu, and the second 0 money and its xu"
+    tags: [order, undo]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/rpc/undo_quote_test.go::TestACancelAfterAGoodwillRefundNamesTheRest"
+    notes: "order-tells-the-stage (undo-stages): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-quote-nobody-quotes-the-order-of-somebody-else
+    title: "Undo quote: Nobody quotes the order of somebody else"
+    persona: buyer
+    priority: P1
+    summary: "Undo quote: Nobody quotes the order of somebody else (change order-tells-the-stage)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When a stranger, a visitor, a service, the buyer for a goodwill refund, the seller for a new return, and a member without the permission of the case call it"
+      - "Then the visitor gets `UNAUTHENTICATED` and the others `PERMISSION_DENIED`, also when the refund would be refused, and the order is unchanged"
+    tags: [order, undo]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/rpc/undo_quote_test.go::TestNobodyQuotesTheOrderOfSomebodyElse"
+    notes: "order-tells-the-stage (undo-stages): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-queues-each-row-is-in-its-queue
+    title: "Undo queues: Each row is in its queue"
+    persona: admin
+    priority: P1
+    summary: "Undo queues: Each row is in its queue (change order-tells-the-stage)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When 25 undos and claims of every state are read queue by queue and page by page"
+      - "Then each open one appears once in its queue, oldest first, with the same stage as `ListOrderUndos`, closed ones do not appear, and the counts equal the rows"
+    tags: [order, undo]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/rpc/undo_work_pg_test.go::TestEachRowIsInItsQueue"
+    notes: "order-tells-the-stage (undo-stages): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-queues-page-and-alert-use-the-same-limits
+    title: "Undo queues: Page and alert use the same limits"
+    persona: admin
+    priority: P1
+    summary: "Undo queues: Page and alert use the same limits (change order-tells-the-stage)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When undos wait for 14 and 16 minutes, one that was decided 3 days ago and refused was asked again 1 minute ago, and transfers are on their way for 2 and 4 days"
+      - "Then exactly the second of the first two and the second transfer are late, the one asked again is not, and the gauge counts the same ones as the page"
+    tags: [order, undo]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/undo_work_pg_test.go::TestPageAndAlertUseTheSameLimits"
+    notes: "order-tells-the-stage (undo-stages): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-queues-one-claim-does-not-close-the-page
+    title: "Undo queues: One claim does not close the page"
+    persona: admin
+    priority: P1
+    summary: "Undo queues: One claim does not close the page (change order-tells-the-stage)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When a claim that cannot be calculated is the oldest of 25 that wait, and staff read WAITING_SELLER and the queue of returns page by page"
+      - "Then both show all 25, that one marked and with REJECT, and nothing fails"
+    tags: [order, undo]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/rpc/undo_work_pg_test.go::TestOneClaimDoesNotCloseThePage"
+    notes: "order-tells-the-stage (undo-stages): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-queues-a-right-opens-only-its-queues
+    title: "Undo queues: A right opens only its queues"
+    persona: admin
+    priority: P1
+    summary: "Undo queues: A right opens only its queues (change order-tells-the-stage)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When a member with `return.view`, one with `refund.view`, one with `order.view`, the seller and a service ask for each queue and for the counts"
+      - "Then the first two get their queues and counts of these only, a queue of the other right and all calls of the last three fail with `PERMISSION_DENIED`, and an unknown queue or cursor fails with `INVALID_ARGUMENT`"
+    tags: [order, undo]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/undo_work_test.go::TestARightOpensOnlyItsQueues"
+    notes: "order-tells-the-stage (undo-stages): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-queues-the-table-is-not-read-as-a-whole
+    title: "Undo queues: The table is not read as a whole"
+    persona: admin
+    priority: P1
+    summary: "Undo queues: The table is not read as a whole (change order-tells-the-stage)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When each statement of the queues and of the counts is explained with a generic plan and 100000 closed undos"
+      - "Then each uses its partial index or the index of claims by status, and none does a sequential scan"
+    tags: [order, undo]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/undo_work_pg_test.go::TestTheQueuesReadOnlyTheirIndexes"
+    notes: "order-tells-the-stage (undo-stages): VERIFIED BY the tests above; no e2e scenario."
+
   - id: order.undo-record-the-goods-are-closed-once
     title: "Undo record: The goods are closed once"
     persona: seller
