@@ -4338,7 +4338,7 @@ features:
       login: admin
     acceptance:
       - "When a member with `return.view` opens a cash order with a goodwill refund whose cash the seller owes"
-      - "Then its row names the claim id and says that the seller has not paid"
+      - "Then its card reads \"Hoàn tiền thiện chí\" and says that the seller has not paid, and the amounts of the order name the sum of the accepted goodwill refunds"
     tags: [goodwill-refund]
     status: not-testable
     tests:
@@ -4357,13 +4357,207 @@ features:
       login: admin
     acceptance:
       - "When a member with `order.view` and `payment.refund` opens a delivered cash order, a shipped cash order on the road and then delivered, a paid order and a cancelled one, and a member without `payment.refund` opens the first"
-      - "Then the form is offered on the delivered cash orders and the paid order only, not on the order on the road or the cancelled one, and not to the second member"
+      - "Then the quote is accepted for the delivered cash orders and the paid order and the form is offered there only, not on the order on the road or the cancelled one, and for the second member neither quote nor form exists"
     tags: [goodwill-refund]
     status: not-testable
     tests:
       unit:
-        - "apps/admin/src/app/admin/orders/[orderId]/page.test.tsx::offers a goodwill refund for status"
+        - "apps/admin/src/app/admin/orders/[orderId]/page.test.tsx::offers a goodwill refund as the quote answers"
     notes: "goodwill-refund (order-staff-access): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.undo-screens.undo-screens-every-stage-is-drawn-for-its-reader
+    title: "Undo screens: Every stage is drawn for its reader"
+    persona: admin
+    priority: P1
+    summary: "Undo screens: Every stage is drawn for its reader (change feedback-in-apps)"
+    entry_route: "/admin/orders/{orderId}"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the section \"Hoàn và trả\" is rendered for every stage"
+      - "Then badge, sentence and facts are those of the web contract for staff and exactly the allowed actions have a button"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/orders/[orderId]/page.test.tsx::draws every stage for staff"
+    notes: "feedback-in-apps: VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: admin.undo-screens.undo-screens-a-claim-without-an-amount-can-still-be-rejected
+    title: "Undo screens: A claim without an amount can still be rejected"
+    persona: admin
+    priority: P1
+    summary: "Undo screens: A claim without an amount can still be rejected (change feedback-in-apps)"
+    entry_route: "/admin/undos"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a queue has a claim whose parts are unknown"
+      - "Then it reads \"Chưa tính được số tiền hoàn.\" without an amount and staff get \"Từ chối\" with a reason"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/undos/UndoWorkView.test.tsx::a claim without an amount can still be rejected"
+    notes: "feedback-in-apps: VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: admin.undo-screens.undo-screens-an-outage-of-the-list
+    title: "Undo screens: An outage of the list"
+    persona: admin
+    priority: P1
+    summary: "Undo screens: An outage of the list (change feedback-in-apps)"
+    entry_route: "/admin/orders/{orderId}"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the undos of an order cannot be read"
+      - "Then the page says \"Chưa tải được phần hoàn và trả.\" with \"Thử lại\", no empty text and no button of an undo"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/orders/[orderId]/page.test.tsx::a failed read of the undos offers nothing"
+        - "apps/admin/src/lib/gateway/undos.test.ts::reads no list as an empty one"
+    notes: "feedback-in-apps: VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: admin.undo-screens.undo-work-queues-counts-and-age
+    title: "Undo work: Queues, counts and age"
+    persona: admin
+    priority: P1
+    summary: "Undo work: Queues, counts and age (change feedback-in-apps)"
+    entry_route: "/admin/undos"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member opens the work page"
+      - "Then the tabs read the counts, the rows show the age and a late mark, and a page without open work says so"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/undos/UndoWorkView.test.tsx::shows queues with count and age"
+    notes: "feedback-in-apps: VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: admin.undo-screens.undo-work-asking-payment-again
+    title: "Undo work: Asking payment again"
+    persona: admin
+    priority: P1
+    summary: "Undo work: Asking payment again (change feedback-in-apps)"
+    entry_route: "/admin/undos"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with `refund.decide` confirms \"Ghi sổ lại\""
+      - "Then one call is made and a refusal shows its text and claims nothing"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/undos/UndoWorkView.test.tsx::asks payment again once"
+        - "apps/admin/src/features/undos/actions.test.ts::claims nothing when the answer is"
+    notes: "feedback-in-apps: VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: admin.undo-screens.undo-work-each-right-sees-its-part
+    title: "Undo work: Each right sees its part"
+    persona: admin
+    priority: P1
+    summary: "Undo work: Each right sees its part (change feedback-in-apps)"
+    entry_route: "/admin/undos"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When members with different rights and a guest open the page"
+      - "Then each sees only the own queues and actions, and an action without the right is refused before a call"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/undos/page.test.tsx::shows each right its part"
+        - "apps/admin/src/features/undos/actions.test.ts::asks for refund.decide"
+    notes: "feedback-in-apps: VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: admin.undo-screens.undo-work-a-failed-queue-claims-nothing
+    title: "Undo work: A failed queue claims nothing"
+    persona: admin
+    priority: P1
+    summary: "Undo work: A failed queue claims nothing (change feedback-in-apps)"
+    entry_route: "/admin/undos"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the rows of a queue or the whole call cannot be read"
+      - "Then the page says \"Chưa tải được danh sách này.\" and never that nothing waits"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/undos/page.test.tsx::a failed queue claims nothing"
+    notes: "feedback-in-apps: VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: admin.undo-screens.undo-forms-a-failed-quote-is-not-guessed
+    title: "Undo forms: A failed quote is not guessed"
+    persona: admin
+    priority: P1
+    summary: "Undo forms: A failed quote is not guessed (change feedback-in-apps)"
+    entry_route: "/admin/orders/{orderId}"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the quote of the goodwill form fails or is refused"
+      - "Then the form says so, shows no amount and sends nothing"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/finance/GoodwillRefundForm.test.tsx::a failed quote is not guessed"
+        - "apps/admin/src/features/orders/ReturnQueueView.test.tsx::confirms a refund with the amounts of the quote"
+    notes: "feedback-in-apps: VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: admin.undo-screens.undo-forms-the-world-changed-in-between
+    title: "Undo forms: The world changed in between"
+    persona: admin
+    priority: P1
+    summary: "Undo forms: The world changed in between (change feedback-in-apps)"
+    entry_route: "/admin/orders/{orderId}"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a goodwill refund is refused although its quote was accepted"
+      - "Then the form stays open with the text of the reason and asks a new quote, and one call was made"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/finance/GoodwillRefundForm.test.tsx::asks again when the call is refused"
+    notes: "feedback-in-apps: VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: admin.order-staff-access.return-queue-the-page-draws-what-the-row-allows
+    title: "Return queue: The page draws what the row allows"
+    persona: admin
+    priority: P1
+    summary: "Return queue: The page draws what the row allows (change feedback-in-apps)"
+    entry_route: "/admin/returns"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the queue shows a return in every stage to a member with and one without `return.decide`"
+      - "Then each row has the badge and the sentence for staff and only the first member gets the allowed buttons"
+    tags: [admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/orders/ReturnQueueView.test.tsx::draws what the row allows"
+    notes: "feedback-in-apps: VERIFIED BY the tests above; no e2e scenario of its own."
 
   - id: admin.customer-care-team-another-team-is-refused
     title: "Customer care team: Another team is refused"
@@ -7585,7 +7779,7 @@ features:
       login: admin
     acceptance:
       - "When five members hold one view permission each"
-      - "Then each sees one item, starts on it, and is refused on the other four"
+      - "Then each sees the item of the own permission and is refused on the other four pages; the member with `refund.view` sees it in \"Hoàn và trả\" beside the work page and starts on that one"
     tags: [finance]
     status: not-testable
     tests:
@@ -7801,7 +7995,7 @@ features:
     preconditions:
       login: admin
     acceptance:
-      - "A member sees the pages of the permissions held and starts on the first of them"
+      - "A member with `return.view` sees the work page and the returns under \"Hoàn và trả\" and starts on the work page; a member with `order.view` and `cod_flag.view` sees one item in each of the two areas and starts on the orders"
     tags: [order-team-rights]
     status: not-testable
     tests:
@@ -7952,12 +8146,13 @@ features:
     preconditions:
       login: admin
     acceptance:
-      - "A paid order and a cash order both offer to reject and to refund"
+      - "A paid order and a cash order both offer to reject and to refund, and a decided cash return offers \"Đóng khoản tiền mặt\" only while the cash is owed"
     tags: [order-team-rights]
     status: not-testable
     tests:
       unit:
         - "apps/admin/src/features/orders/ReturnQueueView.test.tsx::offers the ending that fits the payment"
+        - "apps/admin/src/features/orders/ReturnQueueView.test.tsx::offers to close the cash only while it is owed"
     notes: "VERIFIED BY the test above; no e2e scenario."
 
   - id: admin.cod-flags-the-old-address
