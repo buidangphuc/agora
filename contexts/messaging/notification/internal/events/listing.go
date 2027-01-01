@@ -123,11 +123,12 @@ func handleStockChanged(ctx context.Context, tx pgx.Tx, threshold int32, payload
 	switch {
 	case stock <= threshold && !isLow:
 		n := &notificationv1.Notification{
-			UserId:  seller,
-			Code:    notificationv1.NotificationCode_NOTIFICATION_CODE_LISTING_LOW_STOCK_SELLER,
-			Params:  &notificationv1.NotificationParams{ListingId: &id, ListingTitle: &title, Stock: &stock},
-			Type:    notificationv1.NotificationType_NOTIFICATION_TYPE_SYSTEM,
-			LinkUrl: "/seller/" + id + "/edit",
+			UserId:   seller,
+			Audience: notificationv1.NotificationAudience_NOTIFICATION_AUDIENCE_SELLER,
+			Code:     notificationv1.NotificationCode_NOTIFICATION_CODE_LISTING_LOW_STOCK_SELLER,
+			Params:   &notificationv1.NotificationParams{ListingId: &id, ListingTitle: &title, Stock: &stock},
+			Type:     notificationv1.NotificationType_NOTIFICATION_TYPE_SYSTEM,
+			LinkUrl:  "/seller/" + id + "/edit",
 		}
 		if _, err := store.NewNotifications(tx).CreateNotification(ctx, n); err != nil {
 			return fmt.Errorf("create low-stock notification: %w", err)
@@ -147,11 +148,12 @@ func notifySubscribers(ctx context.Context, tx pgx.Tx, logger *slog.Logger, list
 	notifs := store.NewNotifications(tx)
 	for _, sub := range subs {
 		n := &notificationv1.Notification{
-			UserId:  sub.GetUserId(),
-			Code:    code,
-			Params:  params,
-			Type:    notiType,
-			LinkUrl: "/listing/" + listingID,
+			UserId:   sub.GetUserId(),
+			Audience: notificationv1.NotificationAudience_NOTIFICATION_AUDIENCE_BUYER,
+			Code:     code,
+			Params:   params,
+			Type:     notiType,
+			LinkUrl:  "/listing/" + listingID,
 		}
 		if _, err := notifs.CreateNotification(ctx, n); err != nil {
 			return fmt.Errorf("create notification: %w", err)

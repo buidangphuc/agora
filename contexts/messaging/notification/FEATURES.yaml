@@ -42,22 +42,21 @@ features:
         - "contexts/messaging/notification/internal/store/notice_code_pg_test.go::TestANoticeKeepsItsCodeAndEveryParameter"
     notes: "VERIFIED BY the test above; no e2e scenario."
 
-  - id: notification.typed-values.an-order-notice-has-no-code-and-no-parameters
-    title: "Typed values: An order notice has no code and no parameters"
+  - id: notification.typed-values.an-order-notice-is-a-code-too
+    title: "Typed values: An order notice is a code too"
     persona: buyer
     priority: P2
-    summary: "Typed values: An order notice has no code and no parameters (change notices-as-codes)"
+    summary: "Typed values: An order notice is a code too (change notices-of-money)"
     entry_route: /notifications
     services: [notification]
     acceptance:
-      - "Then its code is unspecified, it has no params and its texts are unchanged"
-    tags: [notification]
+      - "Then the notice has a code and parameters, and no sentence"
+    tags: [notification, unit]
     status: not-testable
     tests:
       unit:
-        - "contexts/messaging/notification/internal/store/notice_code_pg_test.go::TestAnOrderNoticeReadsBackWithoutParameters"
-    notes: "VERIFIED BY the test above; no e2e scenario."
-
+        - "contexts/messaging/notification/internal/events/order_build_test.go::TestEveryNoticeOfAnOrderIsACode"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: notification.typed-values.parameters-of-a-newer-version-are-read
     title: "Typed values: Parameters of a newer version are read"
     persona: buyer
@@ -386,7 +385,7 @@ features:
     services: [notification]
     acceptance:
       - "When a cancel by delivery of an order paid online is consumed"
-      - "Then the buyer notice names the amount and the seller notice does not"
+      - "Then the buyer notice names the amount, the seller notice does not, and both have the type MONEY"
     tags: [buyer]
     status: not-testable
     kind: async_event
@@ -448,6 +447,380 @@ features:
       unit:
         - "contexts/messaging/notification/internal/events/cancel_delivery_test.go::TestACancelByDeliveryWithoutABuyerStillTellsTheSeller"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.money-notices.every-event-gives-the-notices-of-the-table
+    title: "Money notices: Every event gives the notices of the table"
+    persona: buyer
+    priority: P1
+    summary: "Money notices: Every event gives the notices of the table (change notices-of-money)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When the table test builds every status of a claim, every kind of undo in every stage, every reason of a cancel, for an order paid online, one in cash, one that vouchers paid and an online one that was never paid"
+      - "Then reader, code, parameters, type and link are those of the table, nobody gets two notices for one event, and a stage that the table does not name fails the test"
+    tags: [notification]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/undo_notices_test.go::TestEveryUndoEventGivesTheNoticesOfTheTable"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: notification.money-notices.one-decision-is-told-once
+    title: "Money notices: One decision is told once"
+    persona: buyer
+    priority: P1
+    summary: "Money notices: One decision is told once (change notices-of-money)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When the refund of a return is decided by the timer and its UndoDecided and ReturnChanged arrive, each twice"
+      - "Then the buyer and the seller have one notice each, from UndoDecided"
+    tags: [notification]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/undo_notices_pg_test.go::TestOneDecisionIsToldOnce"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: notification.money-notices.both-notices-or-none
+    title: "Money notices: Both notices or none"
+    persona: buyer
+    priority: P1
+    summary: "Money notices: Both notices or none (change notices-of-money)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When storing the notice of the seller fails and the event is delivered again"
+      - "Then the first delivery stored neither notice nor mark, and in the end each reader has one"
+    tags: [notification]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/undo_notices_pg_test.go::TestBothNoticesOrNone"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: notification.money-notices.an-event-from-before-has-no-stage
+    title: "Money notices: An event from before has no stage"
+    persona: buyer
+    priority: P1
+    summary: "Money notices: An event from before has no stage (change notices-of-money)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When an UndoDecided, a ReturnChanged and an UndoProgressed without a stage arrive, and one with a stage that this version does not know"
+      - "Then each is acknowledged, no notice is stored and nothing goes to the dead-letter topic"
+    tags: [notification]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/undo_notices_test.go::TestAnEventWithoutAStageTellsNobody"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: notification.money-notices.the-clicker-hears-nothing
+    title: "Money notices: The clicker hears nothing"
+    persona: buyer
+    priority: P1
+    summary: "Money notices: The clicker hears nothing (change notices-of-money)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When a refund is decided by the seller, by staff, by a member of staff who is the seller, and by the timer, and an order is cancelled by its buyer and by staff"
+      - "Then the seller is not told of the first and the third refund and gets one notice for each of the others, and the buyer is not told of the own cancel and gets one for the cancel by staff"
+    tags: [notification]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/undo_notices_test.go::TestTheClickerHearsNothing"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: notification.money-notices.an-unpaid-cancel-names-no-money
+    title: "Money notices: An unpaid cancel names no money"
+    persona: buyer
+    priority: P1
+    summary: "Money notices: An unpaid cancel names no money (change notices-of-money)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When a cash-on-delivery order of 392000 dong and 37000 xu is cancelled by staff, and an online order expires unpaid"
+      - "Then the first buyer has code 100 with 37000 xu and without an amount, the second code 118 without both, the seller of the first has code 102, and the seller of the second has no notice"
+    tags: [notification]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/undo_notices_test.go::TestAnUnpaidCancelNamesNoMoney"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: notification.money-notices.a-cancel-after-a-full-refund-does-not-deny-the-payment
+    title: "Money notices: A cancel after a full refund does not deny the payment"
+    persona: buyer
+    priority: P1
+    summary: "Money notices: A cancel after a full refund does not deny the payment (change notices-of-money)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When a paid shipped order that was given back in full is cancelled by staff, and another by a returned parcel"
+      - "Then the first buyer has code 116 and its seller 102, the second buyer code 27 without an amount and without xu, and nobody has code 100 or 101"
+    tags: [notification]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/undo_notices_test.go::TestACancelAfterAFullRefundDoesNotDenyThePayment"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: notification.money-notices.the-cancel-notice-names-what-is-left
+    title: "Money notices: The cancel notice names what is left"
+    persona: buyer
+    priority: P1
+    summary: "Money notices: The cancel notice names what is left (change notices-of-money)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When 20000 of a paid order of 392000 dong and 37000 xu was given back and the order is then cancelled because its seller is banned"
+      - "Then the buyer has code 101 with 373724 dong and 35276 xu, and neither notice says that the seller is banned"
+    tags: [notification]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/undo_notices_test.go::TestTheCancelNoticeNamesWhatIsLeft"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: notification.money-notices.a-cancel-by-a-parcel-is-told-once
+    title: "Money notices: A cancel by a parcel is told once"
+    persona: buyer
+    priority: P1
+    summary: "Money notices: A cancel by a parcel is told once (change notices-of-money)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When a cancel with each of the four parcel reasons arrives, with the closed claim of the same order before it"
+      - "Then the buyer has code 27 and the seller 28, both of the type MONEY, and there is no other notice"
+    tags: [notification]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/undo_notices_test.go::TestACancelByAParcelIsToldOnce"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: notification.money-notices.a-delay-is-told-once
+    title: "Money notices: A delay is told once"
+    persona: buyer
+    priority: P1
+    summary: "Money notices: A delay is told once (change notices-of-money)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When an undo is refused, asked again, booked, stuck, on its way, stuck again and paid"
+      - "Then the buyer has one notice about the decision, one about the delay and one that names the money that arrived, and the seller only the one about the decision"
+    tags: [notification]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/undo_notices_pg_test.go::TestADelayIsToldOnce"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: notification.money-notices.late-money-is-explained-before-a-delay
+    title: "Money notices: Late money is explained before a delay"
+    persona: buyer
+    priority: P1
+    summary: "Money notices: Late money is explained before a delay (change notices-of-money)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When the late money of an unpaid cancel is refused with ABOVE_RECEIPT, asked again, booked and on its way, stuck and then paid; that of another is on its way at once; and that of a third is first heard of as paid"
+      - "Then the first buyer has 113 without an amount, then 111 and 112, one each, the second 113 with the amount, and the third only 112"
+    tags: [notification]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/undo_notices_pg_test.go::TestLateMoneyIsExplainedBeforeADelay"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: notification.money-notices.money-paid-by-hand-has-its-own-notice
+    title: "Money notices: Money paid by hand has its own notice"
+    persona: buyer
+    priority: P1
+    summary: "Money notices: Money paid by hand has its own notice (change notices-of-money)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When a stuck refund of an order paid with an e-wallet is paid by hand with a bank reference"
+      - "Then the buyer has code 117 with the amount and without a payment method, and not code 112"
+    tags: [notification]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/undo_notices_test.go::TestMoneyPaidByHandHasItsOwnNotice"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: notification.money-notices.an-answer-that-skips-a-stage
+    title: "Money notices: An answer that skips a stage"
+    persona: buyer
+    priority: P1
+    summary: "Money notices: An answer that skips a stage (change notices-of-money)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When the first UndoProgressed of an undo already says MONEY_PAID"
+      - "Then the buyer has the notice that the money arrived and none about its way"
+    tags: [notification]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/undo_notices_test.go::TestAnAnswerThatSkipsAStage"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: notification.money-notices.a-stored-switch-has-no-effect
+    title: "Money notices: A stored switch has no effect"
+    persona: buyer
+    priority: P1
+    summary: "Money notices: A stored switch has no effect (change notices-of-money)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When the stored preferences of a buyer have ORDER and MONEY off, and a refund and a shipped order arrive"
+      - "Then the notice about the refund is stored and the one about the shipping is not"
+    tags: [notification]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/prefs_gate_test.go::TestAStoredSwitchDoesNotStopMoney"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: notification.money-notices.switching-off-is-refused
+    title: "Money notices: Switching off is refused"
+    persona: buyer
+    priority: P1
+    summary: "Money notices: Switching off is refused (change notices-of-money)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When a user sends preferences with MONEY false and CHAT false"
+      - "Then the call fails with INVALID_ARGUMENT and CHAT stays on"
+    tags: [notification]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/rpc/rpc_test.go::TestMoneyCannotBeSwitchedOff"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: notification.notice-audience.two-inboxes-of-one-person
+    title: "Notice audience: Two inboxes of one person"
+    persona: buyer
+    priority: P1
+    summary: "Notice audience: Two inboxes of one person (change notices-of-money)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When a person who buys and sells has 3 unread notices as a buyer and 2 as a seller, lists each audience and marks all of the seller as read"
+      - "Then the lists have 3 and 2 rows with the unread totals 3 and 2, and afterwards 3 and 0 are unread"
+    tags: [notification]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/rpc/audience_test.go::TestTwoInboxesOfOnePerson"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: notification.notice-audience.every-notice-has-one
+    title: "Notice audience: Every notice has one"
+    persona: buyer
+    priority: P1
+    summary: "Notice audience: Every notice has one (change notices-of-money)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When each handler of the service stores each notice that it can build"
+      - "Then every row has the audience of the table of the design, and a notice without one is refused by the database"
+    tags: [notification]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/audience_test.go::TestEveryNoticeHasAnAudience"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: notification.notice-audience.nobody-reads-the-inbox-of-another-person
+    title: "Notice audience: Nobody reads the inbox of another person"
+    persona: buyer
+    priority: P1
+    summary: "Notice audience: Nobody reads the inbox of another person (change notices-of-money)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When another user, a visitor and a service ask for the audience SELLER, and the person for an audience that does not exist"
+      - "Then the user gets only the own notices, the visitor Unauthenticated, the service PermissionDenied, and the last call fails with InvalidArgument"
+    tags: [notification]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/rpc/audience_test.go::TestNobodyReadsTheInboxOfAnotherPerson"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: notification.notice-audience.one-inbox-stays-fast
+    title: "Notice audience: One inbox stays fast"
+    persona: buyer
+    priority: P1
+    summary: "Notice audience: One inbox stays fast (change notices-of-money)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When one user has 10000 notices, half of them as a seller, and list, count and mark of one audience run 200 times each"
+      - "Then the p95 of each is under 100 ms, and none reads the notices of the other audience"
+    tags: [notification]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/store/audience_pg_test.go::TestOneInboxStaysFast"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: notification.erasure.money-that-moves-after-an-erasure
+    title: "Notification erasure: Money that moves after an erasure"
+    persona: buyer
+    priority: P1
+    summary: "Notification erasure: Money that moves after an erasure (change notices-of-money)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When a buyer is erased and an UndoProgressed of an old order arrives afterwards, and in another case at the same moment, 20 times"
+      - "Then that buyer does not have a notice in the end, the event is acknowledged, no log line holds the id, and the seller of a second event still gets the own notice"
+    tags: [notification]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/undo_notices_pg_test.go::TestAnErasedReaderGetsNoNotice"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: notification.erasure.cash-that-moves-after-the-mark-was-purged
+    title: "Notification erasure: Cash that moves after the mark was purged"
+    persona: buyer
+    priority: P1
+    summary: "Notification erasure: Cash that moves after the mark was purged (change notices-of-money)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When a buyer was erased 20 days ago and the hash is purged, then the seller reports the cash of one order and staff close that of another, and in another case a claim reaches an erased seller, each event marked by order"
+      - "Then no notice is stored for the erased person, no log line holds the id, and the other party of the closed cash is told"
+    tags: [notification]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/undo_notices_pg_test.go::TestCashThatMovesAfterTheMarkWasPurged"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: notification.erasure.a-parcel-that-moves-after-an-erasure
+    title: "Notification erasure: A parcel that moves after an erasure"
+    persona: buyer
+    priority: P1
+    summary: "Notification erasure: A parcel that moves after an erasure (change notices-of-money)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When the buyer of a cancelled order is erased and its parcel then goes back to the shop, once in an event from before with the real id and once with the hash of logistics, 20 days after the erasure"
+      - "Then no notice is stored for the buyer or for the hash, both events are acknowledged, no log line holds either, and the seller is told that the parcel comes back"
+    tags: [notification]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/parcel_erased_pg_test.go::TestAParcelTellsNoErasedPerson"
+    notes: "VERIFIED BY the test above; no e2e scenario."
 
   - id: notification.a-delivered-parcel-reaches-the-inbox
     title: "A delivered parcel reaches the inbox"
@@ -734,7 +1107,7 @@ features:
     services: [order, notification]
     acceptance:
       - "When an `OrderShipReminder` event for order \"O1\" of seller \"S1\" is delivered twice"
-      - "Then seller \"S1\" has exactly one notification titled \"Đơn hàng đã quá hạn gửi\" with link_url `/seller/orders/O1`, and nobody else has one"
+      - "Then seller \"S1\" has exactly one notification with code 3 and link_url `/seller/orders/O1`, and nobody else has one"
     tags: [seller]
     status: not-testable
     tests:
@@ -750,13 +1123,12 @@ features:
     entry_route: /notifications
     services: [order, notification]
     acceptance:
-      - "When an `OrderShipReminder` with `ship_by` 2026-11-02T17:00:00Z is consumed, and another one without `ship_by`"
-      - "Then the first body contains \"00:00 03/11/2026\" and the second contains no date"
+      - "Then the first notice has the ship-by time as its deadline, which the app writes in Vietnam time, and the second has no deadline"
     tags: [seller]
     status: not-testable
     tests:
       unit:
-        - "contexts/messaging/notification/internal/events/order_text_test.go::TestAShipReminderNamesTheOrderAndItsShipByTime"
+        - "contexts/messaging/notification/internal/events/order_test.go::TestAShipReminderCarriesItsShipByTime"
     notes: "order-visibility-fixes (notification-order-work): VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.order-work.a-ship-reminder-without-seller-id-is-skipped
@@ -825,7 +1197,7 @@ features:
       exercised: [order.v1.CreateOrder, notification.v1.ListNotifications]
     acceptance:
       - "When the ship-by date of a cash-on-delivery order passes and two sweeps run"
-      - "Then the seller's `ListNotifications` returns exactly one \"Đơn hàng đã quá hạn gửi\" notification for the order, and none before the date"
+      - "Then the seller's `ListNotifications` returns exactly one notification with code 3 for the order, and none before the date"
     tags: [seller]
     status: not-testable
     kind: async_event
@@ -833,81 +1205,6 @@ features:
       integration:
         - "contexts/ordering/order/internal/app/wiring_test.go::TestRunSweepRemindsTheSellerOfALateOrderOnce"
         - "contexts/messaging/notification/internal/events/order_test.go::TestShipReminderNotifiesTheSellerOnce"
-
-  - id: notification.order-work.unpaid-buyer
-    title: "Order work: An unpaid order reminds and then expires its buyer end to end"
-    persona: buyer
-    priority: P1
-    summary: "Order work: An unpaid order reminds and then expires its buyer end to end (notification-order-work, initiative q10-order-lifecycle)."
-    entry_route: /notifications
-    services: [order, notification]
-    preconditions:
-      login: buyer
-    api:
-      exercised: [order.v1.CreateOrder, notification.v1.ListNotifications]
-    acceptance:
-      - "Order work: An unpaid order reminds and then expires its buyer end to end"
-    tags: [buyer]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/ordering/order/internal/order/lifecycle_test.go::TestExpiryEmitsOrderCancelledWithExpiryReason"
-      contract:
-        - "contexts/ordering/order/internal/events/envelope_test.go::TestPaymentReminderEnvelopeMatchesContract"
-        - "contexts/ordering/order/internal/events/envelope_test.go::TestCancelledEnvelopeMatchesContract"
-      integration:
-        - "contexts/ordering/order/internal/app/wiring_test.go::TestRunSweepEmitsOnePaymentReminderInsideTheConfiguredWindow"
-        - "contexts/messaging/notification/internal/events/order_test.go::TestPaymentReminderNotifiesBuyer"
-        - "contexts/messaging/notification/internal/events/order_test.go::TestCancelExpiredNotifiesBuyer"
-        - "contexts/messaging/notification/internal/events/scenarios_test.go::TestRedeliveredEventNotifiesOnce_Postgres"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: notification.order-work.return-seller
-    title: "Order work: A return request reaches the seller feed end to end"
-    persona: seller
-    priority: P1
-    summary: "Order work: A return request reaches the seller feed end to end (notification-order-work, initiative q10-order-lifecycle)."
-    entry_route: /notifications
-    services: [order, notification]
-    preconditions:
-      login: seller
-    api:
-      exercised: [order.v1.CreateReturnRequest, notification.v1.ListNotifications]
-    acceptance:
-      - "Order work: A return request reaches the seller feed end to end"
-    tags: [seller]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/messaging/notification/internal/events/order_test.go::TestAReturnRequestNotifiesTheSeller"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: notification.order-work.completed-buyer
-    title: "Order work: A completed order reaches the buyer feed end to end"
-    persona: buyer
-    priority: P1
-    summary: "Order work: A completed order reaches the buyer feed end to end (notification-order-work, initiative q10-order-lifecycle)."
-    entry_route: /notifications
-    services: [order, notification]
-    preconditions:
-      login: buyer
-    api:
-      exercised: [order.v1.ConfirmReceipt, notification.v1.ListNotifications]
-    acceptance:
-      - "Order work: A completed order reaches the buyer feed end to end"
-    tags: [buyer]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/ordering/order/internal/order/confirm_receipt_test.go::TestConfirmReceipt_ConcurrentConfirmsEmitOneOrderCompleted"
-      contract:
-        - "contexts/ordering/order/internal/events/envelope_test.go::TestCompletedEnvelopeMatchesContract"
-      integration:
-        - "contexts/messaging/notification/internal/events/order_test.go::TestOrderCompletedNotifiesBuyer"
-        - "contexts/messaging/notification/internal/events/order_test.go::TestOrderCompletedAnyActorNotifiesBuyerOnly"
-        - "contexts/messaging/notification/internal/events/scenarios_test.go::TestEventsNeverCreateRowsForOtherUsers"
-        - "contexts/messaging/notification/internal/events/scenarios_test.go::TestRedeliveredEventNotifiesOnce_Postgres"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.order-work.low-stock-seller
     title: "Order work: Selling stock down notifies the seller once end to end"
@@ -943,8 +1240,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/messaging/notification/internal/events/order_text_test.go::TestANewOrderNamesItsIdAndAmountWithCurrency"
-        - "contexts/messaging/notification/internal/events/order_text_test.go::TestANewOrderNamesItsShipByDateInVietnam"
+        - "contexts/messaging/notification/internal/events/order_test.go::TestOrderPlacedCODNotifiesSeller"
     notes: "VERIFIED BY notification internal/events TestOrderPlacedCODNotifiesSeller. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-an-online-order-notifies-its-seller-at-payment
     title: "Order work: An online order notifies its seller at payment"
@@ -960,8 +1256,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/messaging/notification/internal/events/order_text_test.go::TestANewOrderNamesItsIdAndAmountWithCurrency"
-        - "contexts/messaging/notification/internal/events/order_text_test.go::TestANewOrderNamesItsShipByDateInVietnam"
+        - "contexts/messaging/notification/internal/events/order_test.go::TestOrderPaidNotifiesSeller"
     notes: "VERIFIED BY notification internal/events TestOrderPaidNotifiesSeller. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-another-seller-receives-no-order-notification
     title: "Order work: Another seller receives no order notification"
@@ -989,7 +1284,8 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/messaging/notification/internal/events/order_text_test.go::TestOnlyACashOnDeliveryOrderIsAnnouncedAtPlacement"
+        - "contexts/messaging/notification/internal/events/order_test.go::TestOnlyACashOnDeliveryOrderIsAnnouncedAtPlacement"
+        - "contexts/messaging/notification/internal/events/order_test.go::TestOrderPlacedOnlineCreatesNothing"
     notes: "VERIFIED BY notification internal/events TestOrderPlacedOnlineCreatesNothing. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-a-redelivered-order-event-does-not-notify-twice
     title: "Order work: A redelivered order event does not notify twice"
@@ -1047,292 +1343,67 @@ features:
       unit:
         - "contexts/messaging/notification/internal/events/prefs_gate_test.go::TestOnlyReadablePreferencesDecideWhetherToNotify"
     notes: "VERIFIED BY notification internal/events TestOrderPaidRespectsTypePreference. Not producible end to end through the gateway (unit level)."
-  - id: notification.ow-a-payment-reminder-notifies-the-buyer-with-a-pay-link
-    title: "Order work: A payment reminder notifies the buyer with a pay link"
-    kind: async_event
-    persona: seller
-    priority: P2
-    summary: "Unit-verified scenario of change notification-order-work."
-    entry_route: /
-    services: [notification]
-    acceptance:
-      - "Order work: A payment reminder notifies the buyer with a pay link"
-    tags: [unit]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/messaging/notification/internal/events/order_text_test.go::TestDeadlinesAreShownInVietnamTime"
-    notes: "VERIFIED BY notification internal/events TestPaymentReminderNotifiesBuyer. Not producible end to end through the gateway (unit level)."
-  - id: notification.ow-an-expiry-cancel-notifies-the-buyer
-    title: "Order work: An expiry cancel notifies the buyer"
-    persona: seller
-    priority: P2
-    summary: "Unit-verified scenario of change notification-order-work."
-    entry_route: /
-    services: [notification]
-    acceptance:
-      - "Order work: An expiry cancel notifies the buyer"
-    tags: [unit]
-    status: not-testable
-    notes: "VERIFIED BY notification internal/events TestCancelExpiredNotifiesBuyer. Not producible end to end through the gateway (unit level)."
-
-  - id: notification.ban-the-buyer-is-told-that-the-seller-cannot-deliver
-    title: "Seller ban: The buyer is told that the seller cannot deliver"
-    kind: async_event
+  - id: notification.order-work.a-reminder-carries-a-code-an-amount-and-a-time
+    title: "Order work: A reminder carries a code, an amount and a time"
     persona: buyer
-    priority: P1
-    summary: "Seller ban: The buyer is told that the seller cannot deliver (change banned-seller-orders)"
-    entry_route: /
+    priority: P2
+    summary: "Order work: A reminder carries a code, an amount and a time (change notices-of-money)"
+    entry_route: /notifications
     services: [notification]
     acceptance:
-      - "When the undo of a cancel with `CANCEL_REASON_SELLER_UNAVAILABLE` is delivered twice, for a paid order and in another case for an unpaid one"
-      - "Then the buyer has exactly one notification that names the order and links to `/account/orders/{order_id}`, and the seller has none"
-      - "And only the text of the paid order mentions the refund, and neither text mentions the ban"
+      - "Then the buyer has one notice with code 2, the order, the amount, the time to pay by and the link to the pay page"
     tags: [notification, unit]
     status: not-testable
     tests:
       unit:
-        - "contexts/messaging/notification/internal/events/order_build_test.go::TestOnlyAPaidOrderOfAnUnavailableSellerMentionsTheRefund"
-      integration:
-        - "contexts/messaging/notification/internal/events/order_test.go::TestCancelOfAnUnavailableSellersOrderNotifiesTheBuyer"
-    notes: "banned-seller-orders (notification-order-work): VERIFIED BY the tests above; no e2e scenario."
-
-  - id: notification.ow-a-buyer-s-own-cancel-creates-no-notification
-    title: "Order work: A buyer's own cancel creates no notification"
-    kind: async_event
-    persona: seller
+        - "contexts/messaging/notification/internal/events/order_test.go::TestPaymentReminderNotifiesBuyer"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: notification.order-work.an-event-without-a-reader-is-skipped
+    title: "Order work: An event without a reader is skipped"
+    persona: buyer
     priority: P2
-    summary: "Unit-verified scenario of change notification-order-work."
-    entry_route: /
+    summary: "Order work: An event without a reader is skipped (change notices-of-money)"
+    entry_route: /notifications
     services: [notification]
     acceptance:
-      - "Order work: A buyer's own cancel creates no notification"
-    tags: [unit]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/messaging/notification/internal/events/order_build_test.go::TestOnlyExpiryAndUnavailableSellerCancelsNotifyTheBuyer"
-    notes: "VERIFIED BY notification internal/events TestCancelOtherReasonCreatesNothing. Not producible end to end through the gateway (unit level)."
-  - id: notification.ow-a-reminder-without-buyer-id-is-skipped
-    title: "Order work: A reminder without buyer_id is skipped"
-    kind: async_event
-    persona: seller
-    priority: P2
-    summary: "Unit-verified scenario of change notification-order-work."
-    entry_route: /
-    services: [notification]
-    acceptance:
-      - "Order work: A reminder without buyer_id is skipped"
-    tags: [unit]
+      - "Then no notice is stored, nothing goes to the dead-letter topic, and one warning each has no user id"
+    tags: [notification, unit]
     status: not-testable
     tests:
       unit:
         - "contexts/messaging/notification/internal/events/order_build_test.go::TestAnOrderEventWithoutItsRecipientIsSkippedWithOneWarning"
-    notes: "VERIFIED BY notification internal/events TestPaymentReminderMissingBuyerSkipped. Not producible end to end through the gateway (unit level)."
-  - id: notification.ow-a-reminder-is-created-for-the-buyer-only
-    title: "Order work: A reminder is created for the buyer only"
-    persona: seller
-    priority: P2
-    summary: "Unit-verified scenario of change notification-order-work."
-    entry_route: /
-    services: [notification]
-    acceptance:
-      - "Order work: A reminder is created for the buyer only"
-    tags: [unit]
-    status: not-testable
-    notes: "VERIFIED BY notification internal/events TestPaymentReminderNotifiesBuyer. Not producible end to end through the gateway (unit level)."
-  - id: notification.ow-a-completed-order-prompts-the-buyer-to-review
-    title: "Order work: A completed order prompts the buyer to review"
-    persona: seller
-    priority: P2
-    summary: "Unit-verified scenario of change notification-order-work."
-    entry_route: /
-    services: [notification]
-    acceptance:
-      - "Order work: A completed order prompts the buyer to review"
-    tags: [unit]
-    status: not-testable
-    notes: "VERIFIED BY notification internal/events TestOrderCompletedNotifiesBuyer. Not producible end to end through the gateway (unit level)."
-  - id: notification.ow-completion-by-the-buyer-or-the-seller-notifies-the-buyer-too
-    title: "Order work: Completion by the buyer or the seller notifies the buyer too"
-    persona: seller
-    priority: P2
-    summary: "Unit-verified scenario of change notification-order-work."
-    entry_route: /
-    services: [notification]
-    acceptance:
-      - "Order work: Completion by the buyer or the seller notifies the buyer too"
-    tags: [unit]
-    status: not-testable
-    notes: "VERIFIED BY notification internal/events TestOrderCompletedAnyActorNotifiesBuyerOnly. Not producible end to end through the gateway (unit level)."
-  - id: notification.ow-a-return-request-notifies-the-seller-with-the-returns-link
-    title: "Order work: A return request notifies the seller with the returns link"
-    persona: seller
-    priority: P2
-    summary: "Unit-verified scenario of change notification-order-work."
-    entry_route: /
-    services: [notification]
-    acceptance:
-      - "Order work: A return request notifies the seller with the returns link"
-    tags: [unit]
-    status: not-testable
-    notes: "VERIFIED BY notification internal/events TestAReturnRequestNotifiesTheSeller. Not producible end to end through the gateway (unit level)."
-  - id: notification.ow-a-refunded-return-notifies-the-buyer
-    title: "Order work: A refunded return notifies the buyer"
-    persona: seller
-    priority: P2
-    summary: "Unit-verified scenario of change notification-order-work."
-    entry_route: /
-    services: [notification]
-    acceptance:
-      - "Order work: A refunded return notifies the buyer"
-    tags: [unit]
-    status: not-testable
-    notes: "VERIFIED BY notification internal/events TestADecidedReturnNamesWhatGoesBack. Not producible end to end through the gateway (unit level)."
-
-  - id: notification.ow-a-decided-cash-return-does-not-say-that-money-comes
-    title: "Order work: A decided cash return does not say that money comes"
-    persona: buyer
-    priority: P1
-    summary: "Order work: A decided cash return does not say that money comes (change undo-readers)"
-    entry_route: /
-    services: [notification]
-    acceptance:
-      - "When an `UndoDecided` of a return with channel SELLER_CASH is consumed"
-      - "Then no notification is created"
-    tags: [undo-readers]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/messaging/notification/internal/events/order_test.go::TestADecidedCashReturnNotifiesNobody"
-    notes: "undo-readers (notification-order-work): VERIFIED BY the tests above; no e2e scenario."
-
-  - id: notification.direct-refund-the-buyer-hears-of-the-refund-once
-    title: "Direct refund: The buyer hears of the refund once"
-    persona: seller
-    priority: P2
-    summary: "Direct refund: The buyer hears of the refund once (change direct-refund-event)"
-    entry_route: /
-    services: [notification]
-    acceptance:
-      - "When a goodwill refund of 18276 VND and 1724 xu through the provider for buyer \"B1\" and order \"O1\" is delivered twice"
-      - "Then buyer \"B1\" has exactly one notification, whose body names the order, 18276 VND and 1724 xu and does not say that the money arrived"
-    tags: [direct-refund-event]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/messaging/notification/internal/events/order_test.go::TestAGoodwillRefundNotifiesTheBuyerOnce"
-    notes: "direct-refund-event (notification-order-work): VERIFIED BY the tests above; no e2e scenario."
-
-  - id: notification.direct-refund-a-refund-of-xu-alone-promises-no-money
-    title: "Direct refund: A refund of xu alone promises no money"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: notification.order-work.the-service-writes-no-sentence
+    title: "Order work: The service writes no sentence"
     persona: buyer
     priority: P2
-    summary: "Direct refund: A refund of xu alone promises no money (change undo-readers)"
-    entry_route: /
+    summary: "Order work: The service writes no sentence (change notices-of-money)"
+    entry_route: /notifications
     services: [notification]
     acceptance:
-      - "When a goodwill refund of 0 VND and 50000 xu through the provider is consumed"
-      - "Then the title says that xu are given back and does not name money"
-    tags: [undo-readers]
+      - "Then there is no Vietnamese letter in the event handlers"
+    tags: [notification, unit]
     status: not-testable
     tests:
-      integration:
-        - "contexts/messaging/notification/internal/events/xu_refund_text_test.go::TestTheRefundMessagesNameMoneyAndXu"
-    notes: "undo-readers (notification-order-work): VERIFIED BY the test above; no e2e scenario."
-
-  - id: notification.direct-refund-a-refund-without-a-buyer-notifies-nobody
-    title: "Direct refund: A refund without a buyer notifies nobody"
-    persona: seller
-    priority: P2
-    summary: "Direct refund: A refund without a buyer notifies nobody (change direct-refund-event)"
-    entry_route: /
-    services: [notification]
-    acceptance:
-      - "When a goodwill refund without a buyer id is consumed"
-      - "Then it is acknowledged and no notification is created"
-    tags: [direct-refund-event]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/messaging/notification/internal/events/order_test.go::TestAGoodwillRefundWithoutABuyerNotifiesNobody"
-    notes: "direct-refund-event (notification-order-work): VERIFIED BY the tests above; no e2e scenario."
-
-  - id: notification.goodwill-the-cancel-notice-names-what-is-left
-    title: "Goodwill: The cancel notice names what is left"
+      unit:
+        - "contexts/messaging/notification/internal/events/no_sentence_test.go::TestTheHandlersWriteNoSentence"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: notification.order-work.a-completed-order-prompts-a-review-once
+    title: "Order work: A completed order prompts a review once"
     persona: buyer
-    priority: P1
-    summary: "Goodwill: The cancel notice names what is left (change undo-readers)"
-    entry_route: /
-    services: [notification]
-    acceptance:
-      - "When 20000 of a paid order of 392000 dong and 37000 xu was given back and the order is then cancelled because its seller is banned"
-      - "Then the notice names 373724 dong and 35276 xu, not the amounts of the whole order"
-    tags: [undo-readers]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/messaging/notification/internal/events/order_test.go::TestTheCancelNoticeNamesWhatIsLeft"
-    notes: "undo-readers (notification-order-work): VERIFIED BY the tests above; no e2e scenario."
-
-  - id: notification.goodwill-both-parties-hear-of-cash-that-staff-decided
-    title: "Goodwill: Both parties hear of cash that staff decided"
-    persona: seller
-    priority: P1
-    summary: "Goodwill: Both parties hear of cash that staff decided (change undo-readers)"
-    entry_route: /
-    services: [notification]
-    acceptance:
-      - "When a goodwill refund with channel SELLER_CASH is consumed, once with the actor STAFF and once with the actor SELLER"
-      - "Then the buyer has one notification for each that names the seller as the one who owes the cash, and the seller has one for the first only"
-    tags: [undo-readers]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/messaging/notification/internal/events/order_test.go::TestACashGoodwillNotifiesWhoOwesAndWhoWaits"
-    notes: "undo-readers (notification-order-work): VERIFIED BY the tests above; no e2e scenario."
-
-  - id: notification.goodwill-a-failed-write-leaves-no-notice-of-the-pair
-    title: "Goodwill: A failed write leaves no notice of the pair"
-    persona: seller
-    priority: P1
-    summary: "Goodwill: A failed write leaves no notice of the pair (change undo-readers)"
-    entry_route: /
-    services: [notification]
-    acceptance:
-      - "When creating the second of the two notifications fails and the event is delivered again"
-      - "Then the first delivery stored none and is retried, and in the end each party has one"
-    tags: [undo-readers]
-    status: not-testable
-    tests:
-      integration:
-        - "contexts/messaging/notification/internal/events/order_test.go::TestThePairOfNoticesIsWrittenTogether"
-    notes: "undo-readers (notification-order-work): VERIFIED BY the tests above; no e2e scenario."
-
-  - id: notification.ow-a-redelivered-return-request-does-not-notify-twice
-    title: "Order work: A redelivered return request does not notify twice"
-    persona: seller
     priority: P2
-    summary: "Unit-verified scenario of change notification-order-work."
-    entry_route: /
+    summary: "Order work: A completed order prompts a review once (change notices-of-money)"
+    entry_route: /notifications
     services: [notification]
     acceptance:
-      - "Order work: A redelivered return request does not notify twice"
-    tags: [unit]
+      - "Then each buyer has one notice with code 7 and the end of the return window, and no seller has one"
+    tags: [notification, unit]
     status: not-testable
-    notes: "VERIFIED BY notification internal/events TestAReturnRequestNotifiesTheSellerOnce. Not producible end to end through the gateway (unit level)."
-  - id: notification.ow-a-notification-failure-leaves-the-event-unrecorded
-    title: "Order work: A notification failure leaves the event unrecorded"
-    persona: seller
-    priority: P2
-    summary: "Unit-verified scenario of change notification-order-work."
-    entry_route: /
-    services: [notification]
-    acceptance:
-      - "Order work: A notification failure leaves the event unrecorded"
-    tags: [unit]
-    status: not-testable
-    notes: "VERIFIED BY notification internal/events TestOrderCompletedTransientFailureRetries. Not producible end to end through the gateway (unit level)."
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/order_test.go::TestOrderCompletedNotifiesBuyer"
+        - "contexts/messaging/notification/internal/events/order_test.go::TestOrderCompletedTransientFailureRetries"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: notification.ow-stock-falling-to-the-threshold-notifies-the-seller-once
     title: "Order work: Stock falling to the threshold notifies the seller once"
     persona: seller
@@ -3104,6 +3175,21 @@ features:
     status: not-testable
     notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY notification `internal/rpc` `TestListNotificationsTotalUnreadIsPerUser`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
 
+  - id: notification.unread-badge.an-anonymous-caller-is-unauthenticated
+    title: "An anonymous caller is unauthenticated"
+    persona: buyer
+    priority: P2
+    summary: "An anonymous caller is unauthenticated (change notices-of-money)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "Then the call fails Unauthenticated"
+    tags: [notification, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/rpc/rpc_test.go::TestListNotificationsAnonymousUnauthenticated"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: notification.runtime-integrity.a-created-notification-has-a-full-uuid-id
     title: "A created notification has a full UUID id"
     persona: buyer
@@ -3175,51 +3261,6 @@ features:
     status: not-testable
     notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY notification `internal/store` `TestCreateNotificationDuplicateIdRefused`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
 
-  - id: notification-order-work.order-work-payment-and-return-deadlines-are-shown-in-vietnam-time
-    title: "Order work: Payment and return deadlines are shown in Vietnam time"
-    persona: buyer
-    priority: P2
-    summary: "Order work: Payment and return deadlines are shown in Vietnam time (change vietnam-time-and-frontend-guards)"
-    entry_route: /
-    services: [notification]
-    acceptance:
-      - "When an `OrderPaymentReminder` with `payment_due_at` 2026-01-01T18:30:00Z and an `OrderCompleted` with `return_window_ends_at` 2026-01-01T18:30:00Z are consumed"
-      - "Then the reminder body contains `01:30 02/01/2026` and the completion body contains `02/01/2026`"
-    tags: [notification-order-work, unit]
-    status: not-testable
-    notes: "vietnam-time-and-frontend-guards (notification-order-work): VERIFIED BY `contexts/messaging/notification/internal/events/order_test.go` `TestOrderDatesAreShownInVietnamTime`. Unit level; no e2e scenario."
-
-  - id: notification.cod-claims-the-buyer-hears-of-a-settlement-outside
-    title: "COD claims: The buyer hears of a settlement outside"
-    persona: buyer
-    priority: P2
-    summary: "COD claims: The buyer hears of a settlement outside (change cod-refund-abuse)"
-    entry_route: /account/orders
-    services: [notification]
-    acceptance:
-      - "When an `UndoProgressed` event with the state SELLER_SAYS_PAID for buyer \"B1\" and order \"O1\" is delivered twice, and one with CASH_DONE follows"
-      - "Then buyer \"B1\" has exactly one notification, which names the 7 days and links to the returns of the order"
-    tags: [cod-refund-claims]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/messaging/notification/internal/events/order_test.go::TestAReportedCashAsksTheBuyerOnce"
-    notes: "cod-refund-abuse (notification-order-work): VERIFIED BY the tests above; no e2e scenario."
-
-  - id: notification-order-work.order-work-the-zone-of-the-host-is-not-used-for-a-deadline
-    title: "Order work: The zone of the host is not used for a deadline"
-    persona: buyer
-    priority: P2
-    summary: "Order work: The zone of the host is not used for a deadline (change vietnam-time-and-frontend-guards)"
-    entry_route: /
-    services: [notification]
-    acceptance:
-      - "When an `OrderPaymentReminder` with `payment_due_at` 2026-01-01T18:30:00Z is consumed on a host in UTC-5"
-      - "Then the reminder body does not contain `18:30`, `13:30` or `01/01/2026`"
-    tags: [notification-order-work, unit]
-    status: not-testable
-    notes: "vietnam-time-and-frontend-guards (notification-order-work): VERIFIED BY `contexts/messaging/notification/internal/events/order_test.go` `TestOrderDatesDoNotFollowTheHostZone`. Unit level; no e2e scenario."
-
   - id: notification.notification-order-work.order-work-a-new-order-names-its-value-with-xu
     title: "Order work: A new order names its value with xu"
     persona: seller
@@ -3228,28 +3269,12 @@ features:
     services: [notification]
     acceptance:
       - "When a COD `OrderPlaced` with 60000 dong and 40000 xu, and an `OrderPaidEvent` with 0 dong and 100000 xu are consumed"
-      - "Then the body of each notification names 100000 VND"
+      - "Then each notification has the amount 100000"
     tags: [xu-settlement]
     status: not-testable
     tests:
       unit:
-        - "contexts/messaging/notification/internal/events/order_text_test.go::TestANewOrderNamesItsValueWithXu"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: notification.xu-refunds.xur-13-the-messages-name-money-and-xu
-    title: "XUR-13 The messages name money and xu"
-    persona: buyer
-    priority: P1
-    entry_route: "/account/notifications"
-    services: [notification]
-    acceptance:
-      - "When refunds of orders paid with money, with both and with xu alone are announced"
-      - "Then each message names only the parts that were used"
-    tags: [xu-refunds]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/messaging/notification/internal/events/xu_refund_text_test.go::TestTheRefundMessagesNameMoneyAndXu"
+        - "contexts/messaging/notification/internal/events/order_test.go::TestANewOrderNamesItsValueWithXu"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: referral-reward-notification.the-inviter-hears-about-a-reward-once
@@ -3385,3 +3410,19 @@ features:
     tags: [shop-on-listings]
     status: not-testable
     notes: "VERIFIED BY `notification` `internal/names` `TestResolve_LookupFailureYieldsNoPersonalName`; `notification` `internal/events` `TestChat_LookupFailureStillNotifies`"
+
+  - id: notification.xu-refunds.xur-13-the-messages-name-money-and-xu
+    title: "XUR-13 The messages name money and xu"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/notifications"
+    services: [notification]
+    acceptance:
+      - "When refunds of orders paid with money, with both and with xu alone are announced"
+      - "Then each message names only the parts that were used"
+    tags: [xu-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/undo_notices_test.go::TestEveryUndoEventGivesTheNoticesOfTheTable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."

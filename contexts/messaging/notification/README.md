@@ -21,14 +21,14 @@ anonymous principal or an empty id gives `Unauthenticated`; a non-user (service)
 
 | RPC | Behaviour |
 |---|---|
-| `ListNotifications` | Caller's notifications, newest first. `page_size` defaults to 20 (maximum 100), `page_number` to 1 (1-based); returns `total_unread`, the caller's unread count regardless of page (equal to `GetUnreadCount`). |
-| `MarkAsRead` | Empty `id` marks all of the caller's notifications read. A non-empty id that is missing or belongs to another user gives `NotFound`. |
-| `GetUnreadCount` | Caller's unread count. |
+| `ListNotifications` | Caller's notifications, newest first. `page_size` defaults to 20 (maximum 100), `page_number` to 1 (1-based); returns `total_unread`, the caller's unread count regardless of page (equal to `GetUnreadCount`). `audience` (`BUYER` or `SELLER`) limits the list and the count to that inbox, unset means both, an unknown number is `InvalidArgument`. |
+| `MarkAsRead` | Empty `id` marks all of the caller's notifications read, or those of `audience`. A non-empty id that is missing or belongs to another user gives `NotFound`. |
+| `GetUnreadCount` | Caller's unread count, of `audience` when set. |
 | `SubscribeAlert` | `listing_id` and a non-`UNSPECIFIED` `AlertType` are required. Idempotent per (user, listing, type). |
 | `UnsubscribeAlert` | Idempotent; an unknown or foreign id is a no-op success, an empty one `InvalidArgument`. |
 | `ListAlertSubscriptions` | Caller's subscriptions. |
 | `GetNotificationPrefs` | Stored prefs, or defaults when the user has none (`prefs.DefaultPrefs`). |
-| `UpdateNotificationPrefs` | Upserts `type_enabled` (keyed by `NotificationType` enum name). |
+| `UpdateNotificationPrefs` | Upserts `type_enabled` (keyed by `NotificationType` enum name). `NOTIFICATION_TYPE_MONEY: false` is `InvalidArgument` and stores nothing; `true` is not stored. |
 
 The gRPC server registers the standard health service; reflection only when `GRPC_REFLECTION_ENABLED` is set in a local ENV.
 
@@ -62,25 +62,36 @@ Consumed only (it produces no events except dead-letter records). Each record va
 | `logistics.events` (`LOGISTICS_EVENTS_TOPIC`) | `platform.logistics.v1.ParcelMoved` | Only parcels to the buyer. `OUT_FOR_DELIVERY`, `DELIVERED` and `DELIVERY_FAILED` tell the buyer (codes `PARCEL_OUT_FOR_DELIVERY_BUYER`, `PARCEL_DELIVERED_BUYER`, `PARCEL_DELIVERY_FAILED_BUYER`, the last with `parcel_reason`); `RETURNING` tells the buyer and the seller (`PARCEL_RETURNING_BUYER`, `PARCEL_RETURNING_SELLER`). `params` holds `order_id` and `tracking_code`. Every other state, and every other type, is ignored. Group `NOTIFICATION_PARCEL_CONSUMER_GROUP`. | `logistics.events.notification.dlq` (`LOGISTICS_EVENTS_DLQ_TOPIC`) |
 | `referral.events` | `platform.referral.v1.ReferralRewardReleased` | One `PROMOTION` notification to the inviter (`referrer_id`) with `params.xu`, never the invited account. Link `/account/referral`. Other types are ignored. Topic, group `notification.referral` and DLQ are fixed. | `referral.events.notification.dlq` |
 
-Notices of listings, chat messages, referral rewards, parcels, shipped orders and cancels by delivery are a `NotificationCode` with
-`NotificationParams` and an empty title and body; the reader writes the words. The other order notices below still have a title and a body and no code.
+Every notice is a `NotificationCode` with `NotificationParams` and an empty title and body; the reader writes the words and the
+dates. The Go code of `internal/events` holds no Vietnamese text (`no_sentence_test.go`).
 
-Order-work notifications. In addition to `OrderShipped`, the `order.events` consumer turns these envelope
-types (`platform.order.v1.*`) into `ORDER` notifications: `OrderPlaced` (COD orders), `OrderPaidEvent`,
-`OrderPaymentReminder`, `OrderShipReminder` (to the seller, when the ship-by date passed), `OrderCompleted`, `ReturnChanged`
-(to the seller for a new return request), `UndoDecided` and `UndoProgressed` (asks the buyer whether the reported cash came).
-From `UndoDecided` the buyer hears of an accepted return or goodwill refund through the payment provider, of an expired or
-seller-unavailable cancel, and of cash that the seller owes him after a goodwill refund; the seller hears of that cash too when
-staff made the refund. A cancel because of the delivery (`PARCEL_RETURNED`, `PARCEL_LOST`, `PARCEL_DAMAGED`, `PICKUP_FAILED`) tells both:
-the buyer with `ORDER_ENDED_BY_DELIVERY_BUYER` (`cancel_reason`; `amount` and `currency` only for money paid online, `xu` when above 0),
-the seller with `ORDER_ENDED_BY_DELIVERY_SELLER` without an amount. The amounts are the money and the xu of the undo. Low-stock state is kept durably per listing and compared with `LOW_STOCK_THRESHOLD`.
-The payment deadline, the return deadline and the ship-by date of a new or late order in these bodies are formatted in `Asia/Ho_Chi_Minh`; the zone
-database is embedded in the binary (`time/tzdata`).
+Order-work notifications. In addition to `OrderShipped`, the `order.events` consumer writes these `ORDER` notices:
+
+| Event | Code | Reader | `params` | Link |
+|---|---|---|---|---|
+| `OrderPlaced` (COD), `OrderPaidEvent` | `ORDER_PLACED_SELLER` | seller | `order_id`, `amount` (money and xu), `currency`, `deadline` (ship by) | `/seller/orders/{order_id}` |
+| `OrderPaymentReminder` | `ORDER_PAYMENT_DUE_BUYER` | buyer | `order_id`, `amount`, `currency`, `deadline` (pay by) | `/checkout/pay/{order_id}` |
+| `OrderShipReminder` | `ORDER_SHIP_OVERDUE_SELLER` | seller | `order_id`, `deadline` (ship by, when set) | `/seller/orders/{order_id}` |
+| `OrderCompleted` | `ORDER_COMPLETED_BUYER` | buyer | `order_id`, `deadline` (end of the return window) | `/account/orders/{order_id}` |
+
+Notices about money. `ReturnChanged`, `UndoDecided` and `UndoProgressed` are read by their `stage` (`internal/events/undo_notices.go`);
+the table of event, stage, reader and code is in the design of the change `undo-feedback-contract`. An unset or unknown stage tells
+nobody. Codes 9, 27, 28 and 100 to 118 have the type `MONEY`, which ignores the preferences. Whoever acted (`actor_is_buyer`,
+`actor_is_seller`) gets nothing. The notices of one event are written in one transaction. The notice of late money and that of a
+delay are written once per undo (marks `notification.order.late-money` and `notification.order.delay` in `processed_events`).
+
+Audience. Every notice is for the person as `BUYER` or as `SELLER`: codes of orders and parcels by the ending of their name, price
+drop, back in stock and referral reward for the buyer, low stock and listing decisions for the seller, a chat notice for the seller
+when its reader is the seller of the thread.
+
+Erased readers. No notice of `order.events` or `logistics.events` is stored for a reader who was erased: the event marks the account
+(`buyer_erased`, `seller_erased`), the erasure hash is looked up under the eraser's lock, and a parcel reader id of 64 hex characters
+(the hash that `logistics` sends) is dropped.
 
 Delivery discipline (`internal/events/`, on `packages/go/pkg/consume`): auto-commit is off, and an offset advances only after the record
 is applied or dead-lettered. A transient error is retried with backoff for 25 s from its first failure (one record per poll), then the record is dead-lettered; a `consume.Permanent` error (bad envelope or payload,
 missing ids) goes to the DLQ at once. Chat, order, parcel and referral notifications honour the recipient's `type_enabled` pref (a type
-with no stored setting counts as enabled). Listing alerts, the low-stock notification and the moderation notice do not check prefs.
+with no stored setting counts as enabled), except those of type `MONEY`. Listing alerts, the low-stock notification and the moderation notice do not check prefs.
 
 Idempotency: a ledger keyed by (`consumer`, `event_id`) in `processed_events`, written in the same
 transaction as the effect. Consumer names: `notification.listing`, `notification.chat`, `notification.order`, `notification.parcel`, `notification.referral`.
@@ -90,14 +101,14 @@ The consumers always start with the service. Brokers are shared by all seven; to
 ## Data
 
 Database `notification_db` on the shared Postgres (role `notification_app`, which reads and writes rows only). The
-migrations are in `contexts/messaging/migrations/notification` (golang-migrate format): `0001_init` creates the schema, `0002_erased_senders` adds the sender of a chat notice (chat notices older than it get a neutral text), and `0003_notice_codes` adds `code` and `params`. The service holds no migration and never migrates at boot; the
+migrations are in `contexts/messaging/migrations/notification` (golang-migrate format): `0001_init` creates the schema, `0002_erased_senders` adds the sender of a chat notice (chat notices older than it get a neutral text), `0003_notice_codes` adds `code` and `params`, and `0004_notice_audience` empties `notifications` and adds `audience`. The service holds no migration and never migrates at boot; the
 image `agora-messaging-migrations` (`infra/docker/migrations.Dockerfile`) applies it as the role `notification_owner`, and exits non-zero on failure or a dirty state.
 The `notification-migrate` job in `infra/compose/services.yaml` runs before the service starts.
 
 | Table | Notes |
 |---|---|
-| `notifications` | `id`, `user_id`, `title`, `body`, `type` (int), `link_url`, `is_read`, `created_at`, `actor_id` (sender of a chat notice, nullable), `code` (int, 0 for a notice with title and body), `params` (JSONB of `NotificationParams`); indexes `(user_id, created_at DESC)` and `actor_id`. |
-| `notification_erased_users` | SHA-256 of an erased user id and `erased_at`. A late chat event of that sender stores a notice with only `sender_erased`. Deleted after 14 days (at start and hourly). |
+| `notifications` | `id`, `user_id`, `title`, `body`, `type` (int), `link_url`, `is_read`, `created_at`, `actor_id` (sender of a chat notice, nullable), `code` (int, 0 for a notice with title and body), `params` (JSONB of `NotificationParams`), `audience` (1 buyer, 2 seller, required); indexes `(user_id, created_at DESC, id DESC)`, `(user_id, audience, created_at DESC, id DESC)` and `actor_id`. |
+| `notification_erased_users` | SHA-256 of an erased user id and `erased_at`. A late chat event of that sender stores a notice with only `sender_erased`, and no order or parcel notice is stored for that reader. Deleted after 14 days (at start and hourly). |
 | `alert_subscriptions` | Unique `(user_id, listing_id, type)`; index `(listing_id, type)` used by the listing consumer. |
 | `notification_prefs` | One row per user: `prefs` JSONB and `updated_at`. |
 | `processed_events`, `listing_last_seen` | Durable consumer state: dedupe ledger `(consumer, event_id)`, and last `price` (BIGINT) and `stock` (INT) per listing, each nullable (null means unknown prior). |
@@ -187,7 +198,7 @@ to exist.
 
 ## Spec and verification
 
-- Feature manifest: `FEATURES.yaml` (211 features: 4 `automated`, 207 `not-testable`). Each `automated` feature has a `covered_by` scenario in `e2e`.
+- Feature manifest: `FEATURES.yaml` (213 features: 5 `automated`, 208 `not-testable`). Each `automated` feature has a `covered_by` scenario in `e2e`.
 - Verify coverage: `make -C e2e features-check`; verify a change:
   `make -C e2e spec-check CHANGE=<id>`.
 - Changes go through OpenSpec (`openspec/changes/<id>` at the repo root), per the root README's ASDLC.

@@ -135,7 +135,7 @@ func TestEraseLeavesOtherUsersUntouched(t *testing.T) {
 			t.Errorf("%s of the bystander changed:\n%v\n%v", k, before[k], after)
 		}
 	}
-	got, total, err := f.notes.ListNotifications(ctx, eraseBystander, 10, 0)
+	got, total, err := f.notes.ListNotifications(ctx, eraseBystander, 0, 10, 0)
 	if err != nil || len(got) != 2 || total != 2 {
 		t.Fatalf("bystander list: n=%d total=%d err=%v, want 2/2", len(got), total, err)
 	}

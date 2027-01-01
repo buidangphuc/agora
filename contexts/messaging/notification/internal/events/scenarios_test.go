@@ -156,7 +156,7 @@ func TestEventsNeverCreateRowsForOtherUsers(t *testing.T) {
 			return envelopeOf(t, "e1", returnChangedType, returnChanged(orderv1.ReturnStatus_RETURN_STATUS_PENDING))
 		}, "S1"},
 		{"return refunded", order, func(t *testing.T) []byte {
-			return envelopeOf(t, "e1", undoDecidedType, returnDecided(1, 0))
+			return envelopeOf(t, "e1", undoDecidedType, bySeller(returnDecided(1, 0)))
 		}, "B1"},
 	}
 	for _, c := range cases {

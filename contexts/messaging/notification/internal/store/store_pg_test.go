@@ -49,7 +49,7 @@ func TestMigrationFolder(t *testing.T) {
 }
 
 func note(id, user, title string) *notificationv1.Notification {
-	return &notificationv1.Notification{Id: id, UserId: user, Title: title, Body: "b-" + title, Type: notificationv1.NotificationType_NOTIFICATION_TYPE_ORDER, LinkUrl: "/x"}
+	return &notificationv1.Notification{Id: id, UserId: user, Title: title, Body: "b-" + title, Type: notificationv1.NotificationType_NOTIFICATION_TYPE_ORDER, LinkUrl: "/x", Audience: notificationv1.NotificationAudience_NOTIFICATION_AUDIENCE_BUYER}
 }
 
 func TestLegacyRepositoryAndMigrationsDirsAreGone(t *testing.T) {
@@ -73,7 +73,7 @@ func TestNotificationsOfAUserAreScoped(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, total, err := repo.ListNotifications(ctx, "alice", 10, 0)
+	got, total, err := repo.ListNotifications(ctx, "alice", 0, 10, 0)
 	if err != nil || len(got) != 3 || total != 3 {
 		t.Fatalf("alice list: n=%d total=%d err=%v, want 3/3", len(got), total, err)
 	}
@@ -85,18 +85,18 @@ func TestNotificationsOfAUserAreScoped(t *testing.T) {
 	if got[0].Id != "a-2" || got[2].Id != "a-0" {
 		t.Fatalf("list must be newest first, got %s,%s,%s", got[0].Id, got[1].Id, got[2].Id)
 	}
-	page, total, err := repo.ListNotifications(ctx, "alice", 2, 2)
+	page, total, err := repo.ListNotifications(ctx, "alice", 0, 2, 2)
 	if err != nil || len(page) != 1 || page[0].Id != "a-0" || total != 3 {
 		t.Fatalf("second page: %v total=%d err=%v", page, total, err)
 	}
-	none, total, err := repo.ListNotifications(ctx, "carol", 10, 0)
+	none, total, err := repo.ListNotifications(ctx, "carol", 0, 10, 0)
 	if err != nil || len(none) != 0 || total != 0 {
 		t.Fatalf("carol: n=%d total=%d err=%v", len(none), total, err)
 	}
-	if c, err := repo.GetUnreadCount(ctx, "alice"); err != nil || c != 3 {
+	if c, err := repo.GetUnreadCount(ctx, "alice", 0); err != nil || c != 3 {
 		t.Fatalf("alice unread=%d err=%v", c, err)
 	}
-	if c, err := repo.GetUnreadCount(ctx, "bob"); err != nil || c != 1 {
+	if c, err := repo.GetUnreadCount(ctx, "bob", 0); err != nil || c != 1 {
 		t.Fatalf("bob unread=%d err=%v", c, err)
 	}
 }
@@ -108,19 +108,19 @@ func TestMarkAsReadIsScopedToTheOwner(t *testing.T) {
 	if _, err := repo.CreateNotification(ctx, note("n-1", "alice", "T")); err != nil {
 		t.Fatal(err)
 	}
-	if err := repo.MarkAsRead(ctx, "n-1", "bob"); !errors.Is(err, store.ErrNotFound) {
+	if err := repo.MarkAsRead(ctx, "n-1", "bob", 0); !errors.Is(err, store.ErrNotFound) {
 		t.Fatalf("other user's mark = %v, want ErrNotFound", err)
 	}
-	if err := repo.MarkAsRead(ctx, "missing", "alice"); !errors.Is(err, store.ErrNotFound) {
+	if err := repo.MarkAsRead(ctx, "missing", "alice", 0); !errors.Is(err, store.ErrNotFound) {
 		t.Fatalf("missing id mark = %v, want ErrNotFound", err)
 	}
-	if c, _ := repo.GetUnreadCount(ctx, "alice"); c != 1 {
+	if c, _ := repo.GetUnreadCount(ctx, "alice", 0); c != 1 {
 		t.Fatalf("foreign mark changed unread to %d", c)
 	}
-	if err := repo.MarkAsRead(ctx, "n-1", "alice"); err != nil {
+	if err := repo.MarkAsRead(ctx, "n-1", "alice", 0); err != nil {
 		t.Fatalf("owner mark: %v", err)
 	}
-	if c, _ := repo.GetUnreadCount(ctx, "alice"); c != 0 {
+	if c, _ := repo.GetUnreadCount(ctx, "alice", 0); c != 0 {
 		t.Fatalf("unread after mark = %d", c)
 	}
 }
@@ -167,7 +167,7 @@ func TestStoreRunsInsideATransaction(t *testing.T) {
 	if err := tx.Rollback(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if c, _ := store.NewNotifications(pool).GetUnreadCount(ctx, "alice"); c != 0 {
+	if c, _ := store.NewNotifications(pool).GetUnreadCount(ctx, "alice", 0); c != 0 {
 		t.Fatalf("rolled back notification persisted: unread=%d", c)
 	}
 	if ok, _ := store.NewProcessedEvents(pool).IsProcessed(ctx, "c", "e"); ok {
@@ -184,7 +184,7 @@ func TestStoreRunsInsideATransaction(t *testing.T) {
 	if err := tx2.Commit(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if c, _ := store.NewNotifications(pool).GetUnreadCount(ctx, "alice"); c != 1 {
+	if c, _ := store.NewNotifications(pool).GetUnreadCount(ctx, "alice", 0); c != 1 {
 		t.Fatalf("committed notification missing: unread=%d", c)
 	}
 }
@@ -387,8 +387,8 @@ func TestInboxQueriesP95At10kRows(t *testing.T) {
 	pool, owner := notifDBWithOwner(t)
 	ctx := context.Background()
 	if _, err := pool.Exec(ctx, `
-		INSERT INTO notifications (id, user_id, title, body, type, link_url, is_read, created_at)
-		SELECT 'perf-' || g, 'heavy', 't' || g, 'b', 1, '', false, now() - (g || ' seconds')::interval
+		INSERT INTO notifications (id, user_id, title, body, type, link_url, is_read, created_at, audience)
+		SELECT 'perf-' || g, 'heavy', 't' || g, 'b', 1, '', false, now() - (g || ' seconds')::interval, 1
 		FROM generate_series(1, 10000) g`); err != nil {
 		t.Fatalf("seed 10k rows: %v", err)
 	}
@@ -413,20 +413,20 @@ func TestInboxQueriesP95At10kRows(t *testing.T) {
 		}
 	}
 	measure("ListNotifications", func(int) error {
-		got, total, err := repo.ListNotifications(ctx, "heavy", 20, 0)
+		got, total, err := repo.ListNotifications(ctx, "heavy", 0, 20, 0)
 		if err == nil && (len(got) != 20 || total != 10000) {
 			return fmt.Errorf("n=%d total=%d", len(got), total)
 		}
 		return err
 	})
 	measure("GetUnreadCount", func(int) error {
-		c, err := repo.GetUnreadCount(ctx, "heavy")
+		c, err := repo.GetUnreadCount(ctx, "heavy", 0)
 		if err == nil && c < 9000 {
 			return fmt.Errorf("unread=%d", c)
 		}
 		return err
 	})
-	measure("MarkAsRead", func(i int) error { return repo.MarkAsRead(ctx, fmt.Sprintf("perf-%d", i+1), "heavy") })
+	measure("MarkAsRead", func(i int) error { return repo.MarkAsRead(ctx, fmt.Sprintf("perf-%d", i+1), "heavy", 0) })
 }
 
 const (
@@ -467,7 +467,7 @@ func TestCreateNotificationKeepsSuppliedId(t *testing.T) {
 	if got.Id != "noti_fixed" {
 		t.Fatalf("id = %q, want noti_fixed", got.Id)
 	}
-	rows, _, err := store.NewNotifications(pool).ListNotifications(context.Background(), "alice", 10, 0)
+	rows, _, err := store.NewNotifications(pool).ListNotifications(context.Background(), "alice", 0, 10, 0)
 	if err != nil || len(rows) != 1 || rows[0].Id != "noti_fixed" {
 		t.Fatalf("stored = %v err=%v", rows, err)
 	}
@@ -485,7 +485,7 @@ func TestCreateNotificationDuplicateIdRefused(t *testing.T) {
 	if !errors.As(err, &pgErr) || pgErr.Code != "23505" {
 		t.Fatalf("duplicate id error = %v, want 23505", err)
 	}
-	rows, _, err := repo.ListNotifications(ctx, "alice", 10, 0)
+	rows, _, err := repo.ListNotifications(ctx, "alice", 0, 10, 0)
 	if err != nil || len(rows) != 1 || rows[0].Title != "first" {
 		t.Fatalf("stored = %v err=%v, want the first row unchanged", rows, err)
 	}
@@ -504,20 +504,20 @@ func TestListNotificationsTotalUnreadCountsUnreadOnly_Postgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, id := range []string{"n-0", "n-1", "n-2"} {
-		if err := repo.MarkAsRead(ctx, id, "alice"); err != nil {
+		if err := repo.MarkAsRead(ctx, id, "alice", 0); err != nil {
 			t.Fatal(err)
 		}
 	}
 	for _, off := range []int{0, 3} {
-		_, total, err := repo.ListNotifications(ctx, "alice", 3, off)
+		_, total, err := repo.ListNotifications(ctx, "alice", 0, 3, off)
 		if err != nil || total != 2 {
 			t.Fatalf("offset %d: total = %d err=%v, want 2", off, total, err)
 		}
 	}
-	if err := repo.MarkAsRead(ctx, "n-3", "alice"); err != nil {
+	if err := repo.MarkAsRead(ctx, "n-3", "alice", 0); err != nil {
 		t.Fatal(err)
 	}
-	if _, total, _ := repo.ListNotifications(ctx, "alice", 10, 0); total != 1 {
+	if _, total, _ := repo.ListNotifications(ctx, "alice", 0, 10, 0); total != 1 {
 		t.Fatalf("after marking read total = %d, want 1", total)
 	}
 }
