@@ -16,6 +16,11 @@ import React, { useCallback, useEffect, useState } from "react";
 
 import { quoteUndoAction } from "./actions";
 
+function nothingLine({ money, xu, asked }: ViewQuote): string {
+  if (money + xu > 0) return "";
+  return labelOf("undoFact", asked > 0 ? "NOTHING_MORE" : "NOTHING_DUE");
+}
+
 function cashLines(quote: ViewQuote): string[] {
   const { money, xu, platformVoucher } = quote;
   const taken = [
@@ -23,6 +28,7 @@ function cashLines(quote: ViewQuote): string[] {
     platformVoucher > 0 ? `${formatMoney(platformVoucher)} voucher sàn` : "",
   ].filter(Boolean);
   return [
+    nothingLine(quote),
     money > 0
       ? `Bạn sẽ trả ${formatMoney(money)} tiền mặt cho người mua. Agora không chuyển khoản tiền này.`
       : "",
@@ -35,7 +41,8 @@ function cashLines(quote: ViewQuote): string[] {
 function refundLines(quote: ViewQuote): string[] {
   if (quote.channel === UndoChannel.SELLER_CASH) return cashLines(quote);
   return [
-    `Hoàn ${formatParts(quote.money, quote.xu)} cho người mua. Ví của bạn bị trừ khi khoản hoàn được ghi sổ.`,
+    nothingLine(quote) ||
+      `Hoàn ${formatParts(quote.money, quote.xu)} cho người mua. Ví của bạn bị trừ khi khoản hoàn được ghi sổ.`,
     quote.platformVoucher > 0
       ? `Agora thu lại ${formatMoney(quote.platformVoucher)} tiền voucher sàn.`
       : "",
@@ -80,11 +87,9 @@ export function RefundConfirmDialog({
   const ask = useCallback(() => {
     setResult(null);
     void run(() =>
-      quoteUndoAction({ orderId, returnId }).catch(
-        (): QuoteResult => ({
-          status: "unavailable",
-        }),
-      ),
+      quoteUndoAction({ orderId, returnId }).catch((): QuoteResult => ({
+        status: "unavailable",
+      })),
     ).then((ran) => {
       if (ran.ok) setResult(ran.value);
     });
