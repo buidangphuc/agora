@@ -127,7 +127,7 @@ func TestReturnsAndShipments_PersistAcrossRestart_Postgres(t *testing.T) {
 	}
 	shipRepoA := store.NewPostgresShipmentRepository(pool, newOutbox(t, pool))
 	ship, err := shipRepoA.CreateShipment(ctx, store.Shipment{
-		OrderID: order.ID, Carrier: "GHN", TrackingCode: "M8-" + order.ID,
+		OrderID: order.ID, Carrier: "Chuồn Chuồn", TrackingCode: "M8-" + order.ID,
 	})
 	if err != nil {
 		t.Fatalf("create shipment: %v", err)

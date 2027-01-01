@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -7,6 +8,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[3]
 DELIVERED = "PARCEL_STATE_DELIVERED"
+TYPED_CODE = re.compile(r"(?<![A-Za-z])[A-Z]{2,5}[-_]?(?:[A-Z]{2}[-_])?[0-9A-F]{6,}")
 NEXT = {
     "PARCEL_STATE_CREATED": "PARCEL_STATE_PICKED_UP",
     "PARCEL_STATE_PICKED_UP": "PARCEL_STATE_OUT_FOR_DELIVERY",
@@ -106,7 +108,7 @@ def test_the_full_seed_sends_no_tracking_code(monkeypatch):
     platform = Platform()
     history(monkeypatch, platform)
     sent = json.dumps([payload for _, payload in platform.calls])
-    assert "SPX" not in sent
+    assert not TYPED_CODE.search(sent)
     assert "tracking_number" not in sent
 
 

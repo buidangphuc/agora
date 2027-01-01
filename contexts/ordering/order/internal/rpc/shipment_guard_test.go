@@ -21,7 +21,7 @@ func (r orderRig) add(t *testing.T, id string, st store.OrderStatus) {
 
 func TestCreateShipmentStrangerDenied(t *testing.T) {
 	r := newOrderRig(t, &fakeAudit{})
-	_, err := r.h.CreateShipment(scopedUser("stranger_1", "order.write"), shipReq("ord_p", "SPX"))
+	_, err := r.h.CreateShipment(scopedUser("stranger_1", "order.write"), shipReq("ord_p", "Chuồn Chuồn"))
 	wantCode(t, err, codes.PermissionDenied)
 	r.noShipment(t, "ord_p")
 	if got := r.status(t, "ord_p"); got != store.OrderStatusPaid {
@@ -99,7 +99,7 @@ func TestATypedCodeIsRefused(t *testing.T) {
 	t.Run("blank and a carrier alone", func(t *testing.T) {
 		r := newOrderRig(t, &fakeAudit{})
 		r.add(t, "ord_blank", store.OrderStatusPaid)
-		if _, err := r.h.CreateShipment(sellerUser(), &orderv1.CreateShipmentRequest{OrderId: "ord_p", Carrier: "GHN", TrackingCode: "  "}); err != nil {
+		if _, err := r.h.CreateShipment(sellerUser(), &orderv1.CreateShipmentRequest{OrderId: "ord_p", Carrier: "Chuồn Chuồn", TrackingCode: "  "}); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := r.h.UpdateOrderStatus(sellerUser(), &orderv1.UpdateOrderStatusRequest{Id: "ord_blank", Status: shipped, TrackingNumber: "  "}); err != nil {

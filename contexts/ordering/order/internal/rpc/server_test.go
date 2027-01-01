@@ -310,7 +310,7 @@ func TestShipmentAndRMA_E2E(t *testing.T) {
 
 	shipResp, err := orderClient.CreateShipment(sellerCtx, &orderv1.CreateShipmentRequest{
 		OrderId: orderID,
-		Carrier: "SPX",
+		Carrier: "Chuồn Chuồn",
 	})
 	if err != nil {
 		t.Fatalf("CreateShipment: %v", err)

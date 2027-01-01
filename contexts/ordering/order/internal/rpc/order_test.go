@@ -373,7 +373,7 @@ func TestOrderHandler_Shipment(t *testing.T) {
 	// 1. Create Shipment
 	shipResp, err := h.CreateShipment(sellerCtx, &orderv1.CreateShipmentRequest{
 		OrderId: "ord_ship",
-		Carrier: "SPX",
+		Carrier: "Chuồn Chuồn",
 	})
 	if err != nil {
 		t.Fatalf("CreateShipment failed: %v", err)

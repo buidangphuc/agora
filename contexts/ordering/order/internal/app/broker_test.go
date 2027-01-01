@@ -255,7 +255,7 @@ func TestRunPublishesFactsCommittedWhileTheBrokerWasDownOnceAndInOrderPerOrder(t
 	for i, o := range placed {
 		if _, _, err := orders.ShipOrder(ctx, o.ID, []store.OrderStatus{store.OrderStatusPaid}, store.Shipment{
 			OrderID: o.ID,
-			Carrier: "SPX", TrackingCode: fmt.Sprintf("TRACK-%d", i), BuyerID: o.BuyerID, SellerID: o.SellerID,
+			Carrier: "Chuồn Chuồn", TrackingCode: fmt.Sprintf("TRACK-%d", i), BuyerID: o.BuyerID, SellerID: o.SellerID,
 		}); err != nil {
 			t.Fatal(err)
 		}

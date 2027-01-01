@@ -178,7 +178,7 @@ describe("ProductDetailPage: only real data", () => {
     // registered as fabricated; the row states the real threshold and range
     for (const gone of [
       "Miễn phí vận chuyển cho đơn hàng từ 0Đ",
-      "SPX Express (1-2 ngày)",
+      "(1-2 ngày)",
       "Bảo hiểm thiết bị và bảo vệ người mua",
     ]) {
       expect(FABRICATED_PDP_TEXT).toContain(gone);

@@ -118,7 +118,7 @@ func TestOrderFactsFromNonOrderEnvelope(t *testing.T) {
 func TestOrderFactsSkipsOrderShipped(t *testing.T) {
 	payload, err := proto.Marshal(&orderv1.OrderShipped{
 		OrderId: "order-1", BuyerId: "buyer-1", SellerId: "seller-1",
-		Carrier: "GHN", TrackingCode: "GHN-1", ShippedAt: timestamppb.Now(),
+		Carrier: "Chuồn Chuồn", TrackingCode: "TRACK-1", ShippedAt: timestamppb.Now(),
 	})
 	require.NoError(t, err)
 	value, err := proto.Marshal(&eventsv1.EventEnvelope{

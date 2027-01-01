@@ -5420,7 +5420,7 @@ features:
     entry_route: /
     services: [gateway]
     acceptance:
-      - "When a visitor posts a `purchase` beacon with the payment type \"1\" or \"cod\" and the shipping tier \"SPX_STANDARD\", and another with \"COD\" and \"FREE\""
+      - "When a visitor posts a `purchase` beacon with the payment type \"1\" or \"cod\" and the shipping tier \"CARRIER_STANDARD\", and another with \"COD\" and \"FREE\""
       - "Then both events are published, the first with both fields empty and the second with both values"
     tags: [typed-values]
     status: not-testable

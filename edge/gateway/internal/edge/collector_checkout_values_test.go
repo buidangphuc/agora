@@ -11,7 +11,7 @@ func TestTrackKeepsOnlyTheCheckoutValuesOfTheContract(t *testing.T) {
 	for _, c := range []struct{ tier, payment, wantTier, wantPayment string }{
 		{"FREE", "COD", "FREE", "COD"},
 		{"STANDARD", "MOCK_MOMO", "STANDARD", "MOCK_MOMO"},
-		{"SPX_STANDARD", "1", "", ""},
+		{"CARRIER_STANDARD", "1", "", ""},
 		{"free", "cod", "", ""},
 		{"UNSPECIFIED", "UNSPECIFIED", "", ""},
 		{"", "", "", ""},

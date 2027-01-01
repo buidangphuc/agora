@@ -47,7 +47,7 @@ browser ─▶ buyer, seller, admin, shipping (Next.js SSR) ─▶ gateway (Conn
 | **listing** | Go | Listing write-model + owner enforcement, emits Kafka events | :50051 |
 | **search** | Go | Consumes `listing.events`, `order.events` and `engagement.events` → OpenSearch; search/suggest (read-model), saved searches | :50052 |
 | **engagement** | Go | Favorites, wishlist, collections, stats, reviews, Q&A, disputes, reports, follows, loyalty | :50054 |
-| **order** | Go | Distributed Saga purchase, cart, SPX shipment & RMA returns | :50055 |
+| **order** | Go | Distributed Saga purchase, cart, hand-over to parcels & RMA returns | :50055 |
 | **payment** | Go | Mock payment transactions, refund & seller wallet payouts | :50056 |
 | **chat** | Go | Buyer-seller chat threads & real-time messaging | :50057 |
 | **notification**| Go | In-app notification center | :50058 |

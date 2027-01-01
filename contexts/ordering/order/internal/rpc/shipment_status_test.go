@@ -19,7 +19,7 @@ func TestCreateShipment_CancelledOrderIsFailedPrecondition(t *testing.T) {
 	}
 	ships := fake.NewInMemoryShipmentRepository()
 	h := newHandler(t, newSvc(t, orders, nil, nil, ships, nil, nil, nil), nil, nil, withAudit(&fakeAudit{}))
-	_, err := h.CreateShipment(incomingPrincipalCtx("seller_1", "seller"), &orderv1.CreateShipmentRequest{OrderId: "ord_c", Carrier: "GHN"})
+	_, err := h.CreateShipment(incomingPrincipalCtx("seller_1", "seller"), &orderv1.CreateShipmentRequest{OrderId: "ord_c", Carrier: "Chuồn Chuồn"})
 	if status.Code(err) != codes.FailedPrecondition {
 		t.Fatalf("want FailedPrecondition, got %v", err)
 	}

@@ -144,7 +144,7 @@ func TestShipmentTrackingCodeIsOptionalAndUnique(t *testing.T) {
 	pool := pgPool(t)
 	insertPlainOrder(t, pool, "o1")
 	insert := func(id, code string) error {
-		_, err := pool.Exec(t.Context(), `INSERT INTO shipments (id, order_id, carrier, tracking_code) VALUES ($1, 'o1', 'SPX', NULLIF($2, ''))`, id, code)
+		_, err := pool.Exec(t.Context(), `INSERT INTO shipments (id, order_id, carrier, tracking_code) VALUES ($1, 'o1', 'Chuồn Chuồn', NULLIF($2, ''))`, id, code)
 		return err
 	}
 	for _, s := range [][2]string{{"s-1", "TRK"}, {"s-2", ""}, {"s-3", ""}} {

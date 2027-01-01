@@ -503,7 +503,7 @@ func TestCreateShipmentAdminWritesAuditEvent(t *testing.T) {
 	w := &fakeAudit{}
 	r := newOrderRig(t, w)
 	w.during = func() { r.noShipment(t, "ord_p") }
-	if _, err := r.h.CreateShipment(adminUser(), shipReq("ord_p", "SPX")); err != nil {
+	if _, err := r.h.CreateShipment(adminUser(), shipReq("ord_p", "Chuồn Chuồn")); err != nil {
 		t.Fatal(err)
 	}
 	wantAudit(t, w, auditCall{"admin_1", "shipment.admin_create", "order", "ord_p", nil})
@@ -517,7 +517,7 @@ func TestCreateShipmentSellerNotAudited(t *testing.T) {
 	for name, w := range map[string]*fakeAudit{"audit down": {err: errAuditDown}} {
 		t.Run(name, func(t *testing.T) {
 			r := newOrderRig(t, w)
-			if _, err := r.h.CreateShipment(sellerUser(), shipReq("ord_p", "SPX")); err != nil {
+			if _, err := r.h.CreateShipment(sellerUser(), shipReq("ord_p", "Chuồn Chuồn")); err != nil {
 				t.Fatal(err)
 			}
 			if w.n() != 0 {
@@ -533,7 +533,7 @@ func TestCreateShipmentAuditTimeoutBounded(t *testing.T) {
 	r := newOrderRig(t, w)
 	ctx, cancel := context.WithTimeout(adminUser(), 3*time.Second)
 	defer cancel()
-	_, err := r.h.CreateShipment(ctx, shipReq("ord_p", "SPX"))
+	_, err := r.h.CreateShipment(ctx, shipReq("ord_p", "Chuồn Chuồn"))
 	wantCode(t, err, codes.Unavailable)
 	if ctx.Err() != nil {
 		t.Fatalf("the audit write outlived the 3s budget: %v", ctx.Err())
@@ -545,7 +545,7 @@ func TestCreateShipmentAuditTimeoutBounded(t *testing.T) {
 func TestCreateShipmentAuditDownUnavailableNoChange(t *testing.T) {
 	w := &fakeAudit{err: errAuditDown}
 	r := newOrderRig(t, w)
-	_, err := r.h.CreateShipment(adminUser(), shipReq("ord_p", "SPX"))
+	_, err := r.h.CreateShipment(adminUser(), shipReq("ord_p", "Chuồn Chuồn"))
 	wantCode(t, err, codes.Unavailable)
 	r.noShipment(t, "ord_p")
 	if got := r.status(t, "ord_p"); got != store.OrderStatusPaid {
@@ -560,10 +560,10 @@ func TestCreateShipmentRefusedWritesNoAudit(t *testing.T) {
 		req  *orderv1.CreateShipmentRequest
 		want codes.Code
 	}{
-		"buyer":           {buyerUser(), shipReq("ord_p", "SPX"), codes.PermissionDenied},
-		"unauthenticated": {context.Background(), shipReq("ord_p", "SPX"), codes.Unauthenticated},
-		"empty order id":  {adminUser(), shipReq("", "SPX"), codes.InvalidArgument},
-		"unknown order":   {adminUser(), shipReq("nope", "SPX"), codes.NotFound},
+		"buyer":           {buyerUser(), shipReq("ord_p", "Chuồn Chuồn"), codes.PermissionDenied},
+		"unauthenticated": {context.Background(), shipReq("ord_p", "Chuồn Chuồn"), codes.Unauthenticated},
+		"empty order id":  {adminUser(), shipReq("", "Chuồn Chuồn"), codes.InvalidArgument},
+		"unknown order":   {adminUser(), shipReq("nope", "Chuồn Chuồn"), codes.NotFound},
 	} {
 		t.Run(name, func(t *testing.T) {
 			w := &fakeAudit{}
@@ -582,7 +582,7 @@ func TestCreateShipmentRefusedWritesNoAudit(t *testing.T) {
 func TestCreateShipmentAdminInvalidStatusAfterAudit(t *testing.T) {
 	w := &fakeAudit{}
 	r := newOrderRig(t, w)
-	_, err := r.h.CreateShipment(adminUser(), shipReq("ord_pending", "SPX"))
+	_, err := r.h.CreateShipment(adminUser(), shipReq("ord_pending", "Chuồn Chuồn"))
 	wantCode(t, err, codes.FailedPrecondition)
 	if w.n() != 1 {
 		t.Fatalf("audit calls = %d, want 1", w.n())

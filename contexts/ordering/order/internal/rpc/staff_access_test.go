@@ -55,7 +55,7 @@ func newStaffRig(t *testing.T, outbox *pgOutbox) staffRig {
 			t.Fatal(err)
 		}
 	}
-	if _, err := ships.CreateShipment(t.Context(), store.Shipment{ID: "shp_1", OrderID: "ord_done", Carrier: "SPX", TrackingCode: "T1"}); err != nil {
+	if _, err := ships.CreateShipment(t.Context(), store.Shipment{ID: "shp_1", OrderID: "ord_done", Carrier: "Chuồn Chuồn", TrackingCode: "T1"}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := returns.CreateReturn(t.Context(), store.OrderReturn{
@@ -116,7 +116,7 @@ var staffCalls = []staffCall{
 		return err
 	}},
 	{"CreateShipment", staffperm.OrderEdit, func(ctx context.Context, r staffRig) error {
-		_, err := r.h.CreateShipment(ctx, shipReq("ord_paid", "SPX"))
+		_, err := r.h.CreateShipment(ctx, shipReq("ord_paid", "Chuồn Chuồn"))
 		return err
 	}},
 	{"ForceFailSaga", staffperm.OrderForceCancel, func(ctx context.Context, r staffRig) error {
