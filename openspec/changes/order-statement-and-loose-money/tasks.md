@@ -2,11 +2,11 @@ Needs `seller-money-contract`, also for the seller and the time of a release in 
 
 ## 1. The statement
 
-- [ ] 1.1 Red: `store/order_statement_test.go`: `StatementFor` over the choice of the seller, the sale of the wrong seller, the worked order, a correction, both kinds of cash order, a lost cash parcel, an unpaid cancel and a batch of a kind without a line (unit)
-- [ ] 1.2 `store/order_statement.go`: `StatementRecord`, `StatementReader`, `OrderStatement`, `StatementFor`, `ErrNoStatement`
-- [ ] 1.3 Red: `store/order_statement_pg_test.go` over both stores: cash given back, release before and after the credit, a random series against the lines of the wallet, two sellers in one order, reads that write nothing, the plan of the three reads (integration)
-- [ ] 1.4 `OrderStatement` in the interface `SettlementLedger`, in `PostgresSettlementLedger` and in `store/fake/order_statement.go`; `GetOrderStatement` in `payment/settlement.go`
-- [ ] 1.5 Red then green: `rpc/order_statement_test.go` and `rpc/order_statement.go`: the answer on the wire, the table of callers, two sellers of one order read by both and by staff, a faulty order for its seller and for a stranger with the log beside it (unit)
+- [x] 1.1 Red: `store/order_statement_test.go`: `StatementFor` over the choice of the seller, the sale of the wrong seller, the worked order, a correction, both kinds of cash order, a lost cash parcel, an unpaid cancel and a batch of a kind without a line (unit)
+- [x] 1.2 `store/order_statement.go`: `StatementRecord`, `StatementReader`, `OrderStatement`, `StatementFor`, `ErrNoStatement`
+- [x] 1.3 Red: `store/order_statement_pg_test.go` over both stores: cash given back, release before and after the credit, a random series against the lines of the wallet, two sellers in one order, reads that write nothing, the plan of the three reads (integration)
+- [x] 1.4 `OrderStatement` in the interface `SettlementLedger`, in `PostgresSettlementLedger` and in `store/fake/order_statement.go`; `GetOrderStatement` in `payment/settlement.go`
+- [x] 1.5 Red then green: `rpc/order_statement_test.go` and `rpc/order_statement.go`: the answer on the wire, the table of callers, two sellers of one order read by both and by staff, a faulty order for its seller and for a stranger with the log beside it (unit)
 
 ## 2. Money that fits no order
 
