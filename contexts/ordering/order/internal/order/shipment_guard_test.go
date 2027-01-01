@@ -14,6 +14,9 @@ const onlinePaymentMethod = int32(2)
 
 func sendable(o store.Order) store.Order {
 	o.ShopID, o.ShipFromProvince, o.ShippingAddress.Province = "shop_"+o.SellerID, 1, 2
+	if o.Items == nil {
+		o.Items = oneLine(max(o.TotalAmount, 1))
+	}
 	return o
 }
 
@@ -21,7 +24,7 @@ func shipmentRigWith(t *testing.T, st store.OrderStatus, method int32, orderOpts
 	t.Helper()
 	pg := newPGOutbox(t.Context(), t)
 	orders := pg.orders(append([]store.OrderRepoOption{store.WithShippedOutbox(BuildShippedOutboxRow)}, orderOpts...)...)
-	if _, err := orders.CreateOrder(context.Background(), sendable(store.Order{ID: "ord_s", BuyerID: "b", SellerID: "s", Status: st, PaymentMethod: method})); err != nil {
+	if _, err := orders.CreateOrder(context.Background(), sendable(store.Order{Items: oneLine(1), ID: "ord_s", BuyerID: "b", SellerID: "s", Status: st, PaymentMethod: method})); err != nil {
 		t.Fatal(err)
 	}
 	return newSvc(t, orders, nil, nil, nil, nil, nil), orders, pg
@@ -151,7 +154,7 @@ func TestTheHandOverCommitsWithItsEvent(t *testing.T) {
 	failing := pg.orders(store.WithShippedOutbox(func(store.Order, string) (outbox.Row, error) {
 		return outbox.Row{}, errors.New("boom")
 	}))
-	if _, err := failing.CreateOrder(ctx, sendable(store.Order{ID: "ord_bad", BuyerID: "b", SellerID: "s", Status: store.OrderStatusPaid, PaymentMethod: onlinePaymentMethod})); err != nil {
+	if _, err := failing.CreateOrder(ctx, sendable(store.Order{Items: oneLine(1), ID: "ord_bad", BuyerID: "b", SellerID: "s", Status: store.OrderStatusPaid, PaymentMethod: onlinePaymentMethod})); err != nil {
 		t.Fatal(err)
 	}
 	badSvc := newSvc(t, failing, nil, nil, nil, nil, nil)

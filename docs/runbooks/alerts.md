@@ -25,6 +25,7 @@ Pipeline: Prometheus rules (`infra/gitops/platform/monitoring/alerts.yaml`) -> A
 | `RefundOnTheWayTooLong` | a refund has been on its way for more than 3 days, for 5m | `marketplace_order_undos_open{state="on_the_way"}` | warning |
 | `LooseRefundFailed` | a transfer of money that fits no order failed, for 5m | `marketplace_payment_unmatched_refunds_failed` | warning |
 | `XuReturnOwed` | cancels, decided returns or goodwill refunds have waited for more than an hour to give their xu back, for 5m | `marketplace_order_xu_owed` | warning |
+| `StockReturnOwed` | units of returns that the seller can sell again have waited for more than an hour to get back into the stock, for 5m | `marketplace_order_stock_owed` | warning |
 
 The gateway RED series only exist while the gateway exports OTLP to `otel-collector` (`OTEL_ENABLED=true`, which no environment sets today).
 
@@ -141,6 +142,13 @@ The provider has had the refund for more than 3 days. Ask the provider about it.
 1. Read the log of `order` for `the sweep retries it`; it names the `undo_id` (`cancel:<order_id>`, `return:<return_id>` or `rpc:<refund_id>`) and the error.
 2. If `promotion` does not answer, bring it back; the sweep then clears the rows.
 3. `NOT_FOUND` for one row means that `promotion` has no hold of that order. Compare `xu_holds` in `promotion_db` with `orders.xu_amount`; this is a bug.
+
+## StockReturnOwed
+The seller of a return said that units can be sold again, and `order` could not give them back through `listing` (`ReturnStock`) for more than an hour. The return reads OWED. Nothing is lost: the sweep of `order` repeats the same call, with the undo id as key.
+1. Read the log of `order` for the errors of the stock sweep; a refused return is logged with its `undo_id` and the code.
+2. If `listing` does not answer, bring it back; the sweep then clears the marks.
+3. A refusal of one return does not stop the others. `UNIMPLEMENTED` means that `listing` is older than `order`: release `listing`. Any other refusal is a bug; compare the reservations of the undo in `order_undo_lines` and `order_items` with `listing`.
+4. When the return read OWED for 3 days or more, no nightly run compares its units after the mark clears, whether the sweep or a person cleared it: RETURNED does not change `orders.updated_at`. Read `updated_at` of the order (`order_undos.order_id` of the `undo_id`), then run `/server reconcile -from <day> -to <day>` for that day in Vietnam time in the container of `order`, and read the `returned_stock` items, see `docs/runbooks/reconciliation.md`.
 
 ## Read fired alerts
 `kubectl -n marketplace logs deploy/webhook-logger --tail=50` (lines with `"event": "alert"`, `status` firing/resolved, `runbook`).

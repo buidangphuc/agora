@@ -7,6 +7,8 @@ import (
 	"sync"
 	"testing"
 
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -198,4 +200,16 @@ func (idleXu) ReturnXu(context.Context, *promotionv1.ReturnXuRequest, ...grpc.Ca
 
 func (idleXu) ReleaseXu(context.Context, *promotionv1.ReleaseXuRequest, ...grpc.CallOption) (*promotionv1.ReleaseXuResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "idle xu fake")
+}
+
+func oneLine(price int64) []store.OrderItem {
+	return []store.OrderItem{{ListingID: "lst_line", Quantity: 1, UnitPrice: price}}
+}
+
+func claimAmount(ctx context.Context, svc *order.OrderService, buyerID, orderID, reason string, amount int64) (store.OrderReturn, error) {
+	return svc.CreateReturnRequest(ctx, buyerID, orderID, reason, amount, orderv1.ReturnReason_RETURN_REASON_UNSPECIFIED)
+}
+
+func claimAll(ctx context.Context, svc *order.OrderService, buyerID, orderID, reason string) (store.OrderReturn, error) {
+	return svc.CreateReturnRequest(ctx, buyerID, orderID, reason, 0, orderv1.ReturnReason_RETURN_REASON_UNSPECIFIED)
 }

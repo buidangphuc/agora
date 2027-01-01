@@ -322,11 +322,7 @@ func TestShipmentAndRMA_E2E(t *testing.T) {
 	}
 
 	// 5. Buyer requests return / refund (RMA)
-	returnResp, err := orderClient.CreateReturnRequest(buyerCtx, &orderv1.CreateReturnRequestRequest{
-		OrderId:      orderID,
-		Reason:       "Sản phẩm bị lỗi kỹ thuật",
-		RefundAmount: createdOrder.GetTotalAmount(),
-	})
+	returnResp, err := orderClient.CreateReturnRequest(buyerCtx, claimUnits(orderID, "Sản phẩm bị lỗi kỹ thuật", createdOrder.GetTotalAmount()))
 	if err != nil {
 		t.Fatalf("CreateReturnRequest: %v", err)
 	}

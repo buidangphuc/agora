@@ -34,6 +34,7 @@ func newLateRig(t *testing.T) *lateRig {
 		{ID: "cod", Status: store.OrderStatusPending, PaymentMethod: store.CodPaymentMethod},
 	} {
 		o.BuyerID, o.SellerID, o.TotalAmount, o.ShipBy = "b", "s1", 10, &r.shipBy
+		o.Items = oneLine(10)
 		if _, err := orders.CreateOrder(t.Context(), o); err != nil {
 			t.Fatal(err)
 		}

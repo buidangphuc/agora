@@ -48,6 +48,11 @@ func (hitListing) CommitReservation(context.Context, *listingv1.CommitReservatio
 	return &listingv1.CommitReservationResponse{}, nil
 }
 
+func (hitListing) ReturnStock(context.Context, *listingv1.ReturnStockRequest, ...grpc.CallOption) (*listingv1.ReturnStockResponse, error) {
+	upstreamHits.Add(1)
+	return &listingv1.ReturnStockResponse{}, nil
+}
+
 type hitVoucher struct {
 	promotionv1.VoucherServiceClient
 }
@@ -152,6 +157,7 @@ func TestInternalRPCsAreNotRoutedAtTheEdge(t *testing.T) {
 			"/platform.listing.v1.ListingService/ReserveStock",
 			"/platform.listing.v1.ListingService/ReleaseStock",
 			"/platform.listing.v1.ListingService/CommitReservation",
+			"/platform.listing.v1.ListingService/ReturnStock",
 			"/platform.promotion.v1.VoucherService/CommitReservation",
 			"/platform.promotion.v1.VoucherService/ReleaseReservation",
 			"/platform.audit.v1.AuditService/WriteAuditEvent",

@@ -27,6 +27,31 @@ type Line struct {
 	Quantity, Net int64
 }
 
+// Spread gives each line its cumulative share of what was paid for goods, by its net price.
+func Spread(goods int64, nets []int64) ([]int64, error) {
+	var whole int64
+	for _, net := range nets {
+		if net < 0 || net > math.MaxInt64-whole {
+			return nil, fmt.Errorf("undocalc: a net price of %d", net)
+		}
+		whole += net
+	}
+	if goods < 0 || (goods > 0 && whole == 0) {
+		return nil, fmt.Errorf("undocalc: %d paid for goods worth %d", goods, whole)
+	}
+	return spread(goods, nets, whole), nil
+}
+
+func spread(goods int64, weights []int64, whole int64) []int64 {
+	out := make([]int64, len(weights))
+	var before int64
+	for i, w := range weights {
+		out[i] = Share(goods, before+w, whole) - Share(goods, before, whole)
+		before += w
+	}
+	return out
+}
+
 // Sale is what was sold and how it was paid.
 type Sale struct {
 	Lines                                                      []Line
@@ -43,6 +68,7 @@ type Done struct {
 	Units                       []int64
 	Goods, Shipping             int64
 	GoodsClosed, ShippingClosed bool
+	NotCounted                  []int64
 }
 
 // Ask is one undo. The reserved amounts belong to other open claims.
@@ -54,6 +80,8 @@ type Ask struct {
 	ShippingDue      bool
 	ReservedGoods    int64
 	ReservedShipping int64
+	GoodsAtMost      *int64
+	NotCounted       []int64
 }
 
 // Calc computes the undos of one sale.
@@ -73,6 +101,7 @@ func New(s Sale) (Calc, error) {
 		return Calc{}, errors.New("undocalc: a negative amount")
 	}
 	var lines int64
+	var nets []int64
 	for _, l := range s.Lines {
 		if l.Quantity < 1 || l.Net < 0 {
 			return Calc{}, fmt.Errorf("undocalc: a line of %d units worth %d", l.Quantity, l.Net)
@@ -81,6 +110,7 @@ func New(s Sale) (Calc, error) {
 			return Calc{}, errors.New("undocalc: the goods are too large")
 		}
 		lines += l.Net
+		nets = append(nets, l.Net)
 	}
 	if s.ShopDiscount > lines {
 		return Calc{}, errors.New("undocalc: the shop discount is above the goods")
@@ -100,13 +130,54 @@ func New(s Sale) (Calc, error) {
 		goodsVoucher: goodsVoucher, shipVoucher: s.PlatformVoucher - goodsVoucher,
 		xu: s.Xu, commission: s.Commission,
 	}
-	var before int64
 	for _, l := range s.Lines {
 		c.quantities = append(c.quantities, l.Quantity)
-		c.values = append(c.values, Share(c.goods, before+l.Net, lines)-Share(c.goods, before, lines))
-		before += l.Net
 	}
+	values, err := Spread(c.goods, nets)
+	if err != nil {
+		return Calc{}, err
+	}
+	c.values = values
 	return c, nil
+}
+
+// WithLines replaces the lines of the sale by the stored ones, whose values have to sum to GoodsPaid.
+func (c Calc) WithLines(quantities, values []int64) (Calc, error) {
+	if len(quantities) == 0 || len(quantities) != len(values) {
+		return Calc{}, fmt.Errorf("undocalc: %d quantities and %d values", len(quantities), len(values))
+	}
+	left := c.goods
+	for i, value := range values {
+		if quantities[i] < 1 || value < 0 || value > left {
+			return Calc{}, fmt.Errorf("undocalc: a line of %d units worth %d", quantities[i], value)
+		}
+		left -= value
+	}
+	if left != 0 {
+		return Calc{}, fmt.Errorf("undocalc: the lines are %d short of the goods", left)
+	}
+	c.quantities, c.values = slices.Clone(quantities), slices.Clone(values)
+	return c, nil
+}
+
+// LineParts spreads the goods of an undo of units over the lines by what those units are worth. done
+// is what was undone before it.
+func (c Calc) LineParts(done Done, units []int64, goods int64) []int64 {
+	worth := make([]int64, len(c.quantities))
+	var whole int64
+	for i, n := range units {
+		var before int64
+		if done.Units != nil {
+			before = done.Units[i]
+		}
+		worth[i] = c.worth(i, before, before+n)
+		whole += worth[i]
+	}
+	return spread(goods, worth, whole)
+}
+
+func (c Calc) worth(i int, before, after int64) int64 {
+	return Share(c.values[i], after, c.quantities[i]) - Share(c.values[i], before, c.quantities[i])
 }
 
 // LineValue is the part of the value of the sale that line i carries.
@@ -139,7 +210,8 @@ func (c Calc) Decide(done Done, ask Ask) (Parts, Done, error) {
 		return Parts{}, Done{}, err
 	}
 	after := slices.Clone(before)
-	var asked int64
+	notCounted := make([]int64, len(c.quantities))
+	var asked, uncounted int64
 	all := true
 	for i, quantity := range c.quantities {
 		var n int64
@@ -153,8 +225,20 @@ func (c Calc) Decide(done Done, ask Ask) (Parts, Done, error) {
 			return Parts{}, Done{}, fmt.Errorf("undocalc: %d units of line %d, %d are left", n, i, quantity-before[i])
 		}
 		after[i] += n
-		asked += Share(c.values[i], after[i], quantity) - Share(c.values[i], before[i], quantity)
-		all = all && after[i] == quantity
+		asked += c.worth(i, before[i], after[i])
+		var skipped int64
+		if ask.NotCounted != nil {
+			skipped = ask.NotCounted[i]
+		}
+		if skipped < 0 || skipped > n {
+			return Parts{}, Done{}, fmt.Errorf("undocalc: %d of %d units of line %d do not count", skipped, n, i)
+		}
+		if done.NotCounted != nil {
+			skipped += done.NotCounted[i]
+		}
+		notCounted[i] = skipped
+		uncounted += skipped
+		all = all && after[i] == quantity && skipped == 0
 	}
 
 	goods, shipping := c.goods-done.Goods, c.shipping-done.Shipping
@@ -166,6 +250,9 @@ func (c Calc) Decide(done Done, ask Ask) (Parts, Done, error) {
 		} else {
 			goods = asked + ask.FreeGoods
 		}
+		if ask.GoodsAtMost != nil {
+			goods = min(goods, *ask.GoodsAtMost)
+		}
 		due := ask.Shipping
 		if closesShipping {
 			due = c.shipping
@@ -175,8 +262,11 @@ func (c Calc) Decide(done Done, ask Ask) (Parts, Done, error) {
 
 	next := Done{
 		Units: after, Goods: done.Goods + goods, Shipping: done.Shipping + shipping,
-		GoodsClosed:    done.GoodsClosed || ask.Cancel || all,
+		GoodsClosed:    done.GoodsClosed || ask.Cancel || all || (c.goods > 0 && done.Goods+goods >= c.goods),
 		ShippingClosed: done.ShippingClosed || closesShipping,
+	}
+	if uncounted > 0 {
+		next.NotCounted = notCounted
 	}
 	p := Parts{Goods: goods, Shipping: shipping}
 	value, valueBefore, valueWhole := goods+shipping, done.Goods+done.Shipping, c.goods+c.shipping
@@ -202,6 +292,20 @@ func back(part, before, after, whole int64, closes bool) int64 {
 func (c Calc) check(done Done, ask Ask) ([]int64, error) {
 	if min(ask.FreeGoods, ask.Shipping, ask.ReservedGoods, ask.ReservedShipping) < 0 {
 		return nil, errors.New("undocalc: a negative ask")
+	}
+	if ask.GoodsAtMost != nil && *ask.GoodsAtMost < 0 {
+		return nil, errors.New("undocalc: a negative limit of goods")
+	}
+	if ask.NotCounted != nil && len(ask.NotCounted) != len(c.quantities) {
+		return nil, fmt.Errorf("undocalc: uncounted units of %d lines, the sale has %d", len(ask.NotCounted), len(c.quantities))
+	}
+	if done.NotCounted != nil && len(done.NotCounted) != len(c.quantities) {
+		return nil, fmt.Errorf("undocalc: uncounted units of %d lines, the sale has %d", len(done.NotCounted), len(c.quantities))
+	}
+	for i, n := range done.NotCounted {
+		if n < 0 || done.Units == nil || len(done.Units) != len(c.quantities) || n > done.Units[i] {
+			return nil, fmt.Errorf("undocalc: %d uncounted units of line %d", n, i)
+		}
 	}
 	if ask.Units != nil && len(ask.Units) != len(c.quantities) {
 		return nil, fmt.Errorf("undocalc: units of %d lines, the sale has %d", len(ask.Units), len(c.quantities))

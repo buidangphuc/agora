@@ -180,7 +180,7 @@ func TestOrderAndReturnRefusalsCarryAReason(t *testing.T) {
 	h := newHandler(t, newSvc(t, repo, nil, returns, nil, nil, nil), nil, nil)
 	buyer, seller := incomingPrincipalCtx("buyer_1", "buyer"), incomingPrincipalCtx("seller_1", "seller")
 	askReturn := func(orderID string, amount int64) error {
-		_, err := h.CreateReturnRequest(buyer, &orderv1.CreateReturnRequestRequest{OrderId: orderID, Reason: "broken", RefundAmount: amount})
+		_, err := h.CreateReturnRequest(buyer, claimAmount(orderID, "broken", amount))
 		return err
 	}
 	moveReturn := func(id string, to orderv1.ReturnStatus) error {

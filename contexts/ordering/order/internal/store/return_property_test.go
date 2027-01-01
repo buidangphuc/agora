@@ -100,7 +100,7 @@ func (s returnStep) onStore(ctx context.Context, returns *store.PostgresReturnRe
 	var err error
 	switch s.name {
 	case "request":
-		_, err = returns.CreateReturnCapped(ctx, store.OrderReturn{
+		_, err = claimAmount(ctx, returns, store.OrderReturn{
 			ID: s.id, OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID, Reason: "broken", RefundAmount: s.amount,
 		}, time.Now())
 	case "rule":
