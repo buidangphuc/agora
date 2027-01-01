@@ -5,7 +5,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -141,13 +140,6 @@ func TestEveryNoticeHasAnAudience(t *testing.T) {
 	}
 }
 
-var notYetWritten = []string{
-	"NOTIFICATION_CODE_DISPUTE_OPENED_SELLER", "NOTIFICATION_CODE_RULED_REFUND_BUYER",
-	"NOTIFICATION_CODE_RULED_REFUND_SELLER", "NOTIFICATION_CODE_SELLER_OWES_RULED_BUYER",
-	"NOTIFICATION_CODE_SELLER_OWES_RULED_SELLER", "NOTIFICATION_CODE_DISPUTE_NOT_UPHELD_BUYER",
-	"NOTIFICATION_CODE_DISPUTE_NOT_UPHELD_SELLER", "NOTIFICATION_CODE_DISPUTE_ENDED_BY_BUYER_SELLER",
-}
-
 func TestEveryCodeIsWritten(t *testing.T) {
 	files, err := filepath.Glob("*.go")
 	if err != nil {
@@ -170,7 +162,7 @@ func TestEveryCodeIsWritten(t *testing.T) {
 	codes := notificationv1.NotificationCode(0).Descriptor().Values()
 	for i := 1; i < codes.Len(); i++ {
 		name := string(codes.Get(i).Name())
-		if !written[name] && !slices.Contains(notYetWritten, name) {
+		if !written[name] {
 			t.Errorf("no handler writes %s", name)
 		}
 		delete(written, name)

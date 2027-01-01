@@ -28,7 +28,7 @@ Needs the commit of `dispute-contract`. Lanes 1, 2 and 3 run side by side and be
 
 ## 4. Alerts and e2e
 
-- [ ] 4.1 Red then green: `test_dispute_alerts.py` `test_each_alert_fires_alone`, `test_without_a_waiting_dispute_nothing_fires`, `test_the_runbook_names_each_alert`; the group in both rule files; the runbook (integration, promtool)
+- [x] 4.1 Red then green: `test_dispute_alerts.py` `test_each_alert_fires_alone`, `test_without_a_waiting_dispute_nothing_fires`, `test_the_runbook_names_each_alert`; the group in both rule files; the runbook (integration, promtool)
 - [ ] 4.2 The support files of section 6 of the design, the fixture that ends disputes, the changed steps of `dispute_cases_ui` and `dispute_access`
 - [ ] 4.3 Red on the plain contract commit, then green on the merged branch: `order/dispute_holds.feature` with its five scenarios
 - [ ] 4.4 `covered_by` of the scenarios in `FEATURES.yaml` of the owners: the first in `apps/admin` and `apps/buyer`, the second in `payment`, the third and fourth in `order`, the fifth in `engagement`; one owner per scenario, the others name it in `notes`

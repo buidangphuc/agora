@@ -75,8 +75,10 @@ Order-work notifications. In addition to `OrderShipped`, the `order.events` cons
 | `OrderCompleted` | `ORDER_COMPLETED_BUYER` | buyer | `order_id`, `deadline` (end of the return window) | `/account/orders/{order_id}` |
 
 Notices about money. `ReturnChanged`, `UndoDecided` and `UndoProgressed` are read by their `stage` (`internal/events/undo_notices.go`);
-the table of event, stage, reader and code is in the design of the change `undo-feedback-contract`. An unset or unknown stage tells
-nobody. Codes 9, 27, 28 and 100 to 118 have the type `MONEY`, which ignores the preferences. Whoever acted (`actor_is_buyer`,
+the table of event, stage, reader and code is in the design of the change `undo-feedback-contract`. Disputes and rulings
+(`internal/events/dispute_notices.go`, codes 130 to 137) follow the table of the design of the change `dispute-contract`, which is
+asked first; they are read from the same three events, and no event of `engagement` is read. An unset or unknown stage tells
+nobody. Codes 9, 27, 28, 100 to 118 and 130 to 137 have the type `MONEY`, which ignores the preferences. Whoever acted (`actor_is_buyer`,
 `actor_is_seller`) gets nothing. The notices of one event are written in one transaction. The notice of late money and that of a
 delay are written once per undo (marks `notification.order.late-money` and `notification.order.delay` in `processed_events`).
 
@@ -198,7 +200,7 @@ to exist.
 
 ## Spec and verification
 
-- Feature manifest: `FEATURES.yaml` (215 features: 5 `automated`, 210 `not-testable`). Each `automated` feature has a `covered_by` scenario in `e2e`.
+- Feature manifest: `FEATURES.yaml` (223 features: 5 `automated`, 218 `not-testable`). Each `automated` feature has a `covered_by` scenario in `e2e`.
 - Verify coverage: `make -C e2e features-check`; verify a change:
   `make -C e2e spec-check CHANGE=<id>`.
 - Changes go through OpenSpec (`openspec/changes/<id>` at the repo root), per the root README's ASDLC.

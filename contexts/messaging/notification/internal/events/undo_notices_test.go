@@ -247,6 +247,11 @@ func progressTable(e *orderv1.UndoProgressed) []told {
 		out = append(out, forBuyer(codeLate, buyerReturns, &set{Amount: amount}))
 	}
 	switch e.Stage {
+	case stageInDispute:
+		out = append(out, forSeller(codeDisputeOpened, sellerReturns, &set{Amount: money(e.Money)}))
+	case stageOwesRuled:
+		out = append(out, forBuyer(codeOwesRuledBuyer, buyerReturns, &set{Amount: money(e.Money)}),
+			forSeller(codeOwesRuledSeller, sellerReturns, &set{Amount: money(e.Money)}))
 	case stageSaysPaid:
 		out = append(out, forBuyer(codeSaysPaid, buyerReturns, &set{Amount: money(e.Money), Deadline: decideBy}))
 	case stageStuck, stageRefused:

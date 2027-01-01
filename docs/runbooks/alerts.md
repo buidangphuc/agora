@@ -25,6 +25,8 @@ Pipeline: Prometheus rules (`infra/gitops/platform/monitoring/alerts.yaml`) -> A
 | `RefundOnTheWayTooLong` | a refund has been on its way for more than 3 days, for 5m | `marketplace_order_undos_open{state="on_the_way"}` | warning |
 | `LooseRefundFailed` | a transfer of money that fits no order failed, for 5m | `marketplace_payment_unmatched_refunds_failed` | warning |
 | `XuReturnOwed` | cancels, decided returns or goodwill refunds have waited for more than an hour to give their xu back, for 5m | `marketplace_order_xu_owed` | warning |
+| `DisputeTooOld` | `order` has held money for a dispute for more than 5 days, for 5m | `marketplace_order_dispute_holds{state="old"}` | warning |
+| `DisputeHoldUnconfirmed` | `order` has held money for 24 hours without news of a dispute, for 5m | `marketplace_order_dispute_holds{state="unconfirmed"}` | warning |
 
 The gateway RED series only exist while the gateway exports OTLP to `otel-collector` (`OTEL_ENABLED=true`, which no environment sets today).
 
@@ -141,6 +143,25 @@ The provider has had the refund for more than 3 days. Ask the provider about it.
 1. Read the log of `order` for `the sweep retries it`; it names the `undo_id` (`cancel:<order_id>`, `return:<return_id>` or `rpc:<refund_id>`) and the error.
 2. If `promotion` does not answer, bring it back; the sweep then clears the rows.
 3. `NOT_FOUND` for one row means that `promotion` has no hold of that order. Compare `xu_holds` in `promotion_db` with `orders.xu_amount`; this is a bug.
+
+## DisputeTooOld
+`order` still holds money for a dispute that is older than 5 days: staff have not ruled, or a ruling was not applied.
+1. Open the work page of the admin app, queue "Đang khiếu nại", and take the oldest row and its dispute.
+2. The dispute is open: staff rule or reject it.
+3. The dispute is closed but the row stays: the ruling was not applied. Read the lag of the group `order.dispute`, then the header `dlq-error` in `engagement.events.order.dlq`. Leave the value of the record unprinted.
+4. The reason says that the ruling waits: open claims or earlier disputes of the same order have what is left, and nothing is broken. Open the order and end the open claim or the earlier dispute. Then send the record again: `KAFKA_BROKERS=<brokers> go run ./packages/go/cmd/dlq-redrive -dlq-topic engagement.events.order.dlq -dry-run`, and then the same command without `-dry-run`. It sends every waiting record of that topic back to `engagement.events`; what was applied already changes nothing. The ruling then gives what is left and the row goes. Too early does no harm, the record comes back to the dead letters. They keep it for 7 days, so send it again before that.
+5. Any other reason: fix the cause and send the record again in the same way. A ruling that cannot be calculated is a bug of `order` and is corrected by a release. Do not change rows by SQL, and do not close the hold: the server refuses it for a dispute that was announced.
+
+The open holds, read only, for a day without the app: `SELECT dispute_id, return_id, order_id, opened_at, confirmed_at FROM order_dispute_holds WHERE closed_at IS NULL ORDER BY opened_at;`
+
+## DisputeHoldUnconfirmed
+`order` holds money for a return, and no dispute was announced for 24 hours.
+1. Read the lag of the group `order.dispute`: every later dispute waits behind a record that is tried again. `audit` down stops it too, when a ruling for the buyer is first in line.
+2. Check the parked rows of `engagement`, see `OutboxRowsParked`.
+3. Only when the consumer `order.dispute` has no lag and `engagement` has no parked row: press "Đóng khoản giữ" in the queue "Đang khiếu nại". The page looks for an open dispute of this return.
+4. It links one: never close the hold. Its event did not arrive, so find the record in `engagement.events.order.dlq` and send it again with `dlq-redrive`, as under `DisputeTooOld`. Staff can rule on the dispute meanwhile, and the ruling ends the hold.
+5. It finds none: look at the disputes on the customer page of the buyer, which lists the closed ones too. A dispute that was opened since the hold and is closed already has its ruling in the dead letters: send both records again and do not close the hold.
+6. Only without any such dispute: close the hold with a note.
 
 ## Read fired alerts
 `kubectl -n marketplace logs deploy/webhook-logger --tail=50` (lines with `"event": "alert"`, `status` firing/resolved, `runbook`).
