@@ -397,6 +397,23 @@ features:
         - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestOnlyAKnownTargetOfTheSellerIsCorrected"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: payment.wallet-corrections-the-right-debit-of-an-open-payout-is-not-given-back
+    title: "Wallet corrections: The right debit of an open payout is not given back"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: The right debit of an open payout is not given back (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a payout of 200000 that is PENDING, and then PROCESSING, has the right batch, and a wrong booking above 0 names this batch, then one of -1000, and the batches of two other payouts of 200000, one in each state, are 220000 and each is corrected by +20000"
+      - "Then the amounts above 0 for the right batch are refused with ADJUSTMENT_PAYOUT_OPEN in both states and write nothing, and -1000 and both corrections of a wrong batch are booked"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/adjustment_cases_pg_test.go::TestARightDebitOfAnOpenPayoutIsNotGivenBack"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: payment.wallet-corrections-a-missing-booking-is-not-corrected
     title: "Wallet corrections: A missing booking is not corrected"
     persona: admin
@@ -746,6 +763,25 @@ features:
         - "contexts/payment/payment/internal/rpc/adjustment_test.go::TestAnUnknownTargetIsNotAudited"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: payment.wallet-corrections-an-unknown-seller-is-not-audited
+    title: "Wallet corrections: An unknown seller is not audited"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: An unknown seller is not audited (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a repayment and a write-off name a seller without an entry on the account SELLER, and others a seller with entries and an erased one"
+      - "Then the first two are refused with ADJUSTMENT_TARGET_UNKNOWN, no audit entry is written and nothing is booked, and the seller with entries and the erased one are found"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestADebtReasonNeedsASellerWithEntries"
+      unit:
+        - "contexts/payment/payment/internal/rpc/adjustment_test.go::TestAnUnknownSellerIsNotAudited"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: payment.wallet-corrections-an-internal-error-repeats-nothing
     title: "Wallet corrections: An internal error repeats nothing"
     persona: admin
@@ -876,7 +912,7 @@ features:
     services: [payment]
     acceptance:
       - "When a payout of 200000 in PROCESSING has a batch of 180000, staff correct it by -20000 through the item, and the payout is then COMPLETED, and in another case FAILED with a way back of 180000"
-      - "Then the first is not reported again, and the second is"
+      - "Then the first is not reported again, and the second is, with the amount +20000"
     tags: [wallet-corrections]
     status: not-testable
     tests:
@@ -967,6 +1003,23 @@ features:
     tests:
       integration:
         - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestEachRuleProposesItsAmount"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-a-failed-payout-proposes-its-amount
+    title: "Wallet corrections: A failed payout proposes its amount"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: A failed payout proposes its amount (change wallet-corrections)"
+    entry_route: /admin/adjustments
+    services: [payment]
+    acceptance:
+      - "When four payouts of 200000 FAILED: one without a way back, one that is unclaimed and has none either, one with a batch of 180000 and a right way back, and one with the same batch that was corrected by -20000 through its line before an item existed, and a right way back"
+      - "Then the amounts of the first three are +200000, 0 and -20000, and the last one is not reported"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestAFailedPayoutProposesItsAmount"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.wallet-corrections-a-second-fault-proposes-only-itself

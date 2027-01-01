@@ -2,7 +2,7 @@
 
 ### Requirement: Staff correct a wallet with one balanced batch
 
-`CreateAdjustment` SHALL store one correction and write one batch `adjustment:<id>` in one transaction. WRONG_BOOKING SHALL move the amount between the seller and ADJUSTMENT in either direction. DEBT_REPAID SHALL give it to the seller from BANK, and DEBT_WRITTEN_OFF from ADJUSTMENT, both above 0 only. A correction SHALL have no typed note. A wrong booking SHALL name exactly one target: a batch that has an entry of this seller, or an unresolved item of the nightly comparison that two runs confirmed and whose order or payout is his by a batch, a cash sale, a release or an undo. The correction SHALL take its order from the target, so that it is held and released with that order. A correction above 0 for a wrong booking SHALL be refused when the account of the seller is erased. A missing booking that its event would still write SHALL be refused with `ADJUSTMENT_BOOKING_MISSING`: an item of `settlement_entry` without the batch of the sale, of `cod_share` without the cash sale, and of `undo_batch` whose undo is not BOOKED. A refused correction SHALL write nothing.
+`CreateAdjustment` SHALL store one correction and write one batch `adjustment:<id>` in one transaction. WRONG_BOOKING SHALL move the amount between the seller and ADJUSTMENT in either direction. DEBT_REPAID SHALL give it to the seller from BANK, and DEBT_WRITTEN_OFF from ADJUSTMENT, both above 0 only. A correction SHALL have no typed note. A wrong booking SHALL name exactly one target: a batch that has an entry of this seller, or an unresolved item of the nightly comparison that two runs confirmed and whose order or payout is his by a batch, a cash sale, a release or an undo. The correction SHALL take its order from the target, so that it is held and released with that order. A correction above 0 for a wrong booking SHALL be refused when the account of the seller is erased. A missing booking that its event would still write SHALL be refused with `ADJUSTMENT_BOOKING_MISSING`: an item of `settlement_entry` without the batch of the sale, of `cod_share` without the cash sale, and of `undo_batch` whose undo is not BOOKED. A wrong booking above 0 that names the batch of a payout SHALL be refused with `ADJUSTMENT_PAYOUT_OPEN` while this payout is PENDING or PROCESSING and the batch has its seller and its amount. A refused correction SHALL write nothing.
 
 #### Scenario: Wallet corrections: Each reason has its accounts
 
@@ -15,6 +15,12 @@
 - **WHEN** a correction names an unknown batch, a batch of another seller, the batch of an unclaimed payout, an item that is resolved, one that only one run has seen, and an item of an order of another seller
 - **THEN** each is refused with `ADJUSTMENT_TARGET_UNKNOWN`, and no row, batch or event is written
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/adjustment_pg_test.go` `TestOnlyAKnownTargetOfTheSellerIsCorrected`
+
+#### Scenario: Wallet corrections: The right debit of an open payout is not given back
+
+- **WHEN** a payout of 200000 that is PENDING, and then PROCESSING, has the right batch, and a wrong booking above 0 names this batch, then one of -1000, and the batches of two other payouts of 200000, one in each state, are 220000 and each is corrected by +20000
+- **THEN** the amounts above 0 for the right batch are refused with `ADJUSTMENT_PAYOUT_OPEN` in both states and write nothing, and -1000 and both corrections of a wrong batch are booked
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/adjustment_cases_pg_test.go` `TestARightDebitOfAnOpenPayoutIsNotGivenBack`
 
 #### Scenario: Wallet corrections: A missing booking is not corrected
 
@@ -132,7 +138,7 @@ DEBT_WRITTEN_OFF SHALL be compared with the debt in the ledger under the lock of
 
 ### Requirement: A person with the permission corrects and is audited first
 
-`CreateAdjustment`, `ListAdjustments` and `ListReconciliationItems` SHALL be for staff with `wallet.adjust`, and nobody SHALL correct the own wallet. Missing or unfitting fields SHALL be `INVALID_ARGUMENT` before the audit. Batch ids and subjects SHALL be letters, digits and `._:/-`, at most 200. A missing expected balance SHALL be `INVALID_ARGUMENT`, and 0 SHALL be a balance. A target that does not exist SHALL be refused before the audit. `payment.wallet_adjust` SHALL be written before the change, and without it nothing SHALL change. The log SHALL NOT hold the id of the seller or an amount. No error text of these calls and of `ListSellerDebts`, internal errors included, SHALL repeat an id or an amount.
+`CreateAdjustment`, `ListAdjustments` and `ListReconciliationItems` SHALL be for staff with `wallet.adjust`, and nobody SHALL correct the own wallet. Missing or unfitting fields SHALL be `INVALID_ARGUMENT` before the audit. Batch ids and subjects SHALL be letters, digits and `._:/-`, at most 200. A missing expected balance SHALL be `INVALID_ARGUMENT`, and 0 SHALL be a balance. A target that does not exist, and for DEBT_REPAID and DEBT_WRITTEN_OFF a seller without an entry on the account SELLER in the ledger, SHALL be refused with `ADJUSTMENT_TARGET_UNKNOWN` before the audit. `payment.wallet_adjust` SHALL be written before the change, and without it nothing SHALL change. The log SHALL NOT hold the id of the seller or an amount. No error text of these calls and of `ListSellerDebts`, internal errors included, SHALL repeat an id or an amount.
 
 #### Scenario: Wallet corrections: Who may correct
 
@@ -151,6 +157,12 @@ DEBT_WRITTEN_OFF SHALL be compared with the debt in the ledger under the lock of
 - **WHEN** a correction names a batch and an item that do not exist, and then a batch of another seller
 - **THEN** all are refused with `ADJUSTMENT_TARGET_UNKNOWN`, and only the last one has an audit entry
 - **VERIFIED BY**: `contexts/payment/payment/internal/rpc/adjustment_test.go` `TestAnUnknownTargetIsNotAudited`
+
+#### Scenario: Wallet corrections: An unknown seller is not audited
+
+- **WHEN** a repayment and a write-off name a seller without an entry on the account SELLER, and others a seller with entries and an erased one
+- **THEN** the first two are refused with `ADJUSTMENT_TARGET_UNKNOWN`, no audit entry is written and nothing is booked, and the seller with entries and the erased one are found
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/adjustment_pg_test.go` `TestADebtReasonNeedsASellerWithEntries`, `contexts/payment/payment/internal/rpc/adjustment_test.go` `TestAnUnknownSellerIsNotAudited`
 
 #### Scenario: Wallet corrections: An internal error repeats nothing
 
@@ -201,7 +213,7 @@ A correction of a wrong booking SHALL store, with both texts, the item that it n
 #### Scenario: Wallet corrections: A corrected payout moves on
 
 - **WHEN** a payout of 200000 in PROCESSING has a batch of 180000, staff correct it by -20000 through the item, and the payout is then COMPLETED, and in another case FAILED with a way back of 180000
-- **THEN** the first is not reported again, and the second is
+- **THEN** the first is not reported again, and the second is, with the amount +20000
 - **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/wallet_test.go` `TestACorrectedPayoutMovesOn`
 
 #### Scenario: Wallet corrections: Another fault of the same undo is reported
@@ -230,13 +242,19 @@ A correction of a wrong booking SHALL store, with both texts, the item that it n
 
 ### Requirement: The open items are listed with the amount that the wallet lacks
 
-`ListReconciliationItems` SHALL list the unresolved items of `settlement_entry`, `cod_share`, `undo_batch`, `order_zero` and `payout_entry` that two runs confirmed and no correction of their seller settled, oldest first, of all or of one seller or order, each with its seller, its order and a proposed amount. The nightly run SHALL store this amount: what the seller should have by the rule less what he has, earlier corrections of the item and of the lines that it explains included, and 0 when only accounts of Agora are wrong. An item whose booking is missing SHALL say so. An item SHALL say that the comparison has to run again when the order was corrected for this seller after the run, when the amount belongs to other texts, or when it has no amount. An item with an amount of other texts SHALL stay in the lists of its seller and its order; one without an amount SHALL have no seller and the amount 0. An item SHALL say when the account of its seller is erased, and one of `order_zero` when another item of the order comes first. A cursor of another list SHALL be `INVALID_ARGUMENT`. The call SHALL change nothing, and `CreateAdjustment` SHALL NOT compare an amount with the proposal.
+`ListReconciliationItems` SHALL list the unresolved items of `settlement_entry`, `cod_share`, `undo_batch`, `order_zero` and `payout_entry` that two runs confirmed and no correction of their seller settled, oldest first, of all or of one seller or order, each with its seller, its order and a proposed amount. The nightly run SHALL store this amount: what the seller should have by the rule less what he has, earlier corrections of the item and of the lines that it explains included, and 0 when only accounts of Agora are wrong. For a payout that is REJECTED or FAILED the seller SHALL have its way back, unless it is unclaimed. An item whose booking is missing SHALL say so. An item SHALL say that the comparison has to run again when the order was corrected for this seller after the run, when the amount belongs to other texts, or when it has no amount. An item with an amount of other texts SHALL stay in the lists of its seller and its order; one without an amount SHALL have no seller and the amount 0. An item SHALL say when the account of its seller is erased, and one of `order_zero` when another item of the order comes first. A cursor of another list SHALL be `INVALID_ARGUMENT`. The call SHALL change nothing, and `CreateAdjustment` SHALL NOT compare an amount with the proposal.
 
 #### Scenario: Wallet corrections: Each rule proposes its amount
 
 - **WHEN** the run finds a sale of 476000 in place of 475000, a sale that was booked for another seller, a missing compensation of 475000, an undo with two batches that are 10000 and 500 too low, an order undone as a whole that leaves its seller 1, a payout of 200000 with a batch of 180000, and a sale whose xu and voucher accounts are exchanged
 - **THEN** the amounts are -1000, +475000 for the right seller, +475000, +10500, -1, -20000 and 0
 - **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/wallet_test.go` `TestEachRuleProposesItsAmount`
+
+#### Scenario: Wallet corrections: A failed payout proposes its amount
+
+- **WHEN** four payouts of 200000 FAILED: one without a way back, one that is unclaimed and has none either, one with a batch of 180000 and a right way back, and one with the same batch that was corrected by -20000 through its line before an item existed, and a right way back
+- **THEN** the amounts of the first three are +200000, 0 and -20000, and the last one is not reported
+- **VERIFIED BY**: `contexts/payment/payment/internal/reconcile/wallet_test.go` `TestAFailedPayoutProposesItsAmount`
 
 #### Scenario: Wallet corrections: A second fault proposes only itself
 
