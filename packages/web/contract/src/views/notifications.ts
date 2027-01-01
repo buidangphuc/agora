@@ -1,8 +1,31 @@
+import { formatDate } from "../date-time";
+import { ModerationReason } from "../generated/platform/listing/v1/listing_pb";
 import { ParcelReason } from "../generated/platform/logistics/v1/logistics_pb";
+import {
+  type Notification,
+  type NotificationAudience,
+  NotificationCode,
+  type NotificationParams,
+  type NotificationType,
+} from "../generated/platform/notification/v1/notification_pb";
+import {
+  CancelReason,
+  ReturnReason,
+  ReturnRejectReason,
+  UndoKind,
+} from "../generated/platform/order/v1/order_pb";
+import { PaymentMethod } from "../generated/platform/payment/v1/payment_pb";
+import { buyerCancelText, sellerCancelText } from "./cancelReasons";
+import { fill } from "./fill";
 import { DEFAULT_LANGUAGE, type Language, labelOf } from "./labels";
+import type { Labels } from "./labels/types";
+import { formatMoney, formatParts, formatXu } from "./money";
+import { isoTs } from "./orders";
 import { SHIPPING_BRAND, parcelReasonText } from "./parcels";
+import { deadlinePhrase, destinationText, phrase } from "./phrases";
 
 export interface ViewNoticeParams {
+  orderId?: string;
   listingId?: string;
   listingTitle?: string;
   senderName?: string;
@@ -11,11 +34,18 @@ export interface ViewNoticeParams {
   amount?: string;
   previousAmount?: string;
   xu?: string;
+  currency?: string;
   stock?: number;
+  deadline?: string;
   moderationReason?: string;
   trackingCode?: string;
+  carrierName?: string;
   parcelReason?: string;
   cancelReason?: string;
+  undoKind?: string;
+  returnReason?: string;
+  rejectReason?: string;
+  paymentMethod?: string;
 }
 
 export interface ViewNotice {
@@ -25,7 +55,66 @@ export interface ViewNotice {
   params?: ViewNoticeParams;
 }
 
-const PLACEHOLDER = /\{(\w+)\}/g;
+export interface ViewNotification extends ViewNotice {
+  id: string;
+  type: NotificationType;
+  audience: NotificationAudience;
+  linkUrl: string;
+  isRead: boolean;
+  createdAt: string;
+}
+
+const named = (names: Record<number, string>, value: number | undefined) =>
+  value === undefined ? undefined : (names[value] ?? "UNKNOWN");
+
+function mapParams(p: NotificationParams): ViewNoticeParams {
+  const values: ViewNoticeParams = {
+    orderId: p.orderId,
+    listingId: p.listingId,
+    listingTitle: p.listingTitle,
+    senderName: p.senderName,
+    messageExcerpt: p.messageExcerpt,
+    senderErased: p.senderErased,
+    amount: p.amount?.toString(),
+    previousAmount: p.previousAmount?.toString(),
+    xu: p.xu?.toString(),
+    currency: p.currency,
+    stock: p.stock,
+    deadline: p.deadline ? isoTs(p.deadline) : undefined,
+    moderationReason: named(ModerationReason, p.moderationReason),
+    trackingCode: p.trackingCode,
+    carrierName: p.carrierName,
+    parcelReason: named(ParcelReason, p.parcelReason),
+    cancelReason: named(CancelReason, p.cancelReason),
+    undoKind: named(UndoKind, p.undoKind),
+    returnReason: named(ReturnReason, p.returnReason),
+    rejectReason: named(ReturnRejectReason, p.rejectReason),
+    paymentMethod: named(PaymentMethod, p.paymentMethod),
+  };
+  return Object.fromEntries(
+    Object.entries(values).filter(([, value]) => value !== undefined),
+  );
+}
+
+export function mapNotification(n: Notification): ViewNotification {
+  return {
+    id: n.id,
+    title: n.title,
+    body: n.body,
+    type: n.type,
+    audience: n.audience,
+    linkUrl: n.linkUrl,
+    isRead: n.isRead,
+    createdAt: n.createdAt
+      ? formatDate(Number(n.createdAt.seconds) * 1000)
+      : "",
+    code: NotificationCode[n.code] ?? "UNKNOWN",
+    params: n.params ? mapParams(n.params) : undefined,
+  };
+}
+
+const positive = (value: string | undefined) =>
+  value !== undefined && BigInt(value) > 0n;
 
 function valuesOf(
   code: string,
@@ -35,14 +124,24 @@ function valuesOf(
   const number = new Intl.NumberFormat(language);
   const format = <T>(value: T | undefined, write: (value: T) => string) =>
     value === undefined ? undefined : write(value);
-  const price = (value: string) => `₫${number.format(BigInt(value))}`;
+  const deadline = (name: keyof Labels["phrase"]) =>
+    deadlinePhrase(name, params.deadline, language);
+  const parts =
+    positive(params.amount) || positive(params.xu)
+      ? formatParts(params.amount ?? 0, params.xu ?? 0, language)
+      : undefined;
+  const { undoKind, returnReason } = params;
   return {
+    orderId: params.orderId,
     listingTitle: params.listingTitle,
     senderName: params.senderName || undefined,
     messageExcerpt: params.messageExcerpt,
-    amount: format(params.amount, price),
-    previousAmount: format(params.previousAmount, price),
-    xu: format(params.xu, (value) => `${number.format(BigInt(value))} xu`),
+    amount: format(params.amount, (value) => formatMoney(value, language)),
+    previousAmount: format(params.previousAmount, (value) =>
+      formatMoney(value, language),
+    ),
+    xu: format(params.xu, (value) => formatXu(value, language)),
+    parts,
     stock: format(params.stock, (value) => number.format(value)),
     reason: format(params.moderationReason, (value) =>
       labelOf("moderationReason", value, language),
@@ -56,32 +155,46 @@ function valuesOf(
       ),
     ),
     cancelReason: format(params.cancelReason, (value) =>
-      labelOf(
-        code === "ORDER_ENDED_BY_DELIVERY_SELLER"
-          ? "deliveryEndSeller"
-          : "deliveryEndBuyer",
-        value,
+      (code.endsWith("_SELLER") ? sellerCancelText : buyerCancelText)(
+        CancelReason[value as keyof typeof CancelReason] ??
+          CancelReason.UNSPECIFIED,
         language,
       ),
     ),
+    rejectReason: format(params.rejectReason, (value) =>
+      labelOf("returnRejectReason", value, language),
+    ),
+    destination: format(params.paymentMethod, (value) =>
+      destinationText(value, language),
+    ),
+    undoReason:
+      undoKind === undefined || returnReason === undefined
+        ? undefined
+        : undoKind === "GOODWILL"
+          ? labelOf("undoKind", undoKind, language).toLocaleLowerCase(language)
+          : labelOf("returnReason", returnReason, language),
+    shipBy: deadline("SHIP_BY"),
+    before: deadline("BEFORE"),
+    latest: deadline("LATEST"),
+    disputeBefore: deadline("DISPUTE_BEFORE"),
+    disputeFrom: deadline("DISPUTE_FROM"),
+    objectBefore: deadline("OBJECT_BEFORE"),
+    returnUntil: deadline("RETURN_UNTIL"),
+    refundBack: parts ? phrase("REFUND_BACK", language, { parts }) : "",
+    xuBack: positive(params.xu)
+      ? phrase("XU_BACK", language, {
+          xu: formatXu(params.xu as string, language),
+        })
+      : "",
+    ofAmount: positive(params.amount)
+      ? phrase("OF_AMOUNT", language, {
+          amount: formatMoney(params.amount as string, language),
+        })
+      : "",
+    notCharged: phrase("CHARGE_NOT_TAKEN", language),
+    maybeCharged: phrase("CHARGE_MAYBE_PAID", language),
     brand: SHIPPING_BRAND[language],
   };
-}
-
-function moneyText(
-  params: ViewNoticeParams,
-  values: Record<string, string | undefined>,
-  language: Language,
-): string | undefined {
-  const given = (value?: string) => value !== undefined && value !== "0";
-  const money = given(params.amount);
-  const xu = given(params.xu);
-  if (!money && !xu) return undefined;
-  const kind = money && xu ? "MONEY_AND_XU" : money ? "MONEY" : "XU";
-  return labelOf("noticeMoney", kind, language).replace(
-    PLACEHOLDER,
-    (_, name: string) => values[name] ?? "",
-  );
 }
 
 export function noticeText(
@@ -95,15 +208,7 @@ export function noticeText(
 
   const values = valuesOf(code, params, language);
   const write = (set: "notificationTitle" | "notificationBody") => {
-    let missing = false;
-    const text = labelOf(set, code, language).replace(
-      PLACEHOLDER,
-      (_, name: string) => {
-        const value = values[name];
-        missing ||= value === undefined;
-        return value ?? "";
-      },
-    );
+    const { text, missing } = fill(labelOf(set, code, language), values);
     return missing ? labelOf(set, undefined, language) : text;
   };
 
@@ -121,14 +226,8 @@ export function noticeText(
     };
   }
 
-  const body = write("notificationBody");
-  const money =
-    code === "ORDER_ENDED_BY_DELIVERY_BUYER" &&
-    body !== labelOf("notificationBody", undefined, language)
-      ? moneyText(params, values, language)
-      : undefined;
   return {
     title: write("notificationTitle"),
-    body: money ? `${body} ${money}` : body,
+    body: write("notificationBody"),
   };
 }

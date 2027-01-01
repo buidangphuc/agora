@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 
+import type { ModerationReason } from "../generated/platform/listing/v1/listing_pb";
+import type { ParcelReason } from "../generated/platform/logistics/v1/logistics_pb";
 import {
   Notification,
   NotificationAudience,
@@ -8,6 +10,7 @@ import {
   NotificationType,
 } from "../generated/platform/notification/v1/notification_pb";
 import {
+  type CancelReason,
   ReturnReason,
   ReturnRejectReason,
   UndoKind,
@@ -444,11 +447,11 @@ describe("noticeText", () => {
       currency: "VND",
       stock: 1,
       deadline: { seconds: BigInt(Date.parse(DEADLINE) / 1000) },
-      moderationReason: 99,
+      moderationReason: 99 as ModerationReason,
       messageExcerpt: "chào",
       senderErased: false,
-      parcelReason: 99,
-      cancelReason: 99,
+      parcelReason: 99 as ParcelReason,
+      cancelReason: 99 as CancelReason,
       undoKind: 99 as UndoKind,
       returnReason: 99 as ReturnReason,
       rejectReason: 99 as ReturnRejectReason,
