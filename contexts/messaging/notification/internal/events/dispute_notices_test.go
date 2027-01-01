@@ -50,11 +50,20 @@ func stages() []orderv1.UndoStage {
 }
 
 func openedTold(amount int64, held bool) []told {
-	p := &set{Amount: money(amount)}
+	p := &set{}
+	if amount > 0 {
+		p.Amount = money(amount)
+	}
 	if held {
 		p.OrderMoneyHeld = proto.Bool(true)
 	}
 	return []told{forSeller(codeDisputeOpened, sellerReturns, p)}
+}
+
+func TestADisputeOfAClaimThatAskedForNothingNamesNoAmount(t *testing.T) {
+	c := claim(orderv1.ReturnStatus_RETURN_STATUS_REJECTED, stageInDispute)
+	c.PreviousStage, c.OrderMoneyHeld = stageRejected, true
+	requireTold(t, c, openedTold(0, true)...)
 }
 
 func notUpheldTold() []told {

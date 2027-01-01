@@ -70,6 +70,53 @@ describe("words of a dispute", () => {
     );
   });
 
+  it("adds no line about missing money to a disputed claim", () => {
+    for (const reader of READERS)
+      for (const asked of [80000, 0]) {
+        expect(undoFacts(claim({ asked }), reader)).toEqual([]);
+        expect(undoFacts(claim({ asked }), reader, "en")).toEqual([]);
+      }
+  });
+
+  it("names no amount for a claim that asked for nothing", () => {
+    const u = claim({ asked: 0 });
+    const words: Record<UndoReader, [string, string]> = {
+      buyer: [
+        "Agora đang xem xét khiếu nại của bạn.",
+        "Agora is looking at your dispute.",
+      ],
+      seller: [
+        "Người mua đã khiếu nại. Agora đang xem xét.",
+        "The buyer opened a dispute. Agora is looking at it.",
+      ],
+      staff: [
+        "Có khiếu nại đang chờ phán quyết.",
+        "A dispute is waiting for a ruling.",
+      ],
+    };
+    for (const reader of READERS) {
+      const [vi, en] = words[reader];
+      expect(sentence(u, reader)).toBe(vi);
+      expect(undoSentence(u, reader, PaymentMethod.COD, "en")).toBe(en);
+    }
+    const notice = (language: "vi" | "en") =>
+      noticeText(
+        { code: "DISPUTE_OPENED_SELLER", params: { orderId: "o1" } },
+        language,
+      ).body;
+    expect(notice("vi")).toBe(
+      "Đơn #o1: người mua đã khiếu nại. Agora đang xem xét.",
+    );
+    expect(notice("en")).toBe(
+      "Order #o1: the buyer opened a dispute. Agora is looking at it.",
+    );
+    expect(
+      body("DISPUTE_OPENED_SELLER", { orderMoneyHeld: true }),
+    ).toBe(
+      "Đơn #o1: người mua đã khiếu nại. Agora đang xem xét. Tiền của đơn này được giữ đến khi có kết quả.",
+    );
+  });
+
   it("shows a report during a dispute", () => {
     const line = "Người bán báo đã trả 75.290đ.";
     for (const reader of READERS) {
