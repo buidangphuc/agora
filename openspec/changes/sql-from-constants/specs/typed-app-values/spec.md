@@ -2,7 +2,7 @@
 
 ### Requirement: The SQL of a service types no code value
 
-The SQL in the Go sources of `order`, `audit`, `shop` and `notification` SHALL NOT compare or set a status, type, kind, state, reason or method with a number or word typed there, also where it is compared with a query parameter. A statement that a partial index serves SHALL keep its literal, built from the constant.
+The SQL in the Go sources of `order`, `audit`, `shop` and `notification` SHALL NOT compare or set a status, type, kind, state, reason or method with a number or word typed there, also where a query parameter stands left of it with `=`, `<>`, `!=` or `IN`. A statement that a partial index serves SHALL keep its literal, built from the constant.
 
 #### Scenario: Typed values: The guard reads the SQL of order, audit, shop and notification
 - **WHEN** the guard reads the SQL in the Go sources of `order`, `audit`, `shop` and `notification`
