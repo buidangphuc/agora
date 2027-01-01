@@ -23,7 +23,8 @@ None.
 - `notification-contract`: what is gone.
 - `payment-service-runtime`: what is gone.
 - `typed-app-values`: a notice has no stored sentence.
-- `return-refund-settlement`, `order-receipt-completion`, `order-staff-access`, `order-dispute-refund`, `undo-record`: they no longer name the older call and fields.
+- `return-refund-settlement`, `order-receipt-completion`, `order-staff-access`, `order-dispute-refund`, `undo-record`, `cod-platform-share`: they no longer name the older call and fields.
+- `notification-user-erasure`: a notice has no title and no body to empty.
 
 ## Impact
 

@@ -7,7 +7,7 @@ The buyer app and the seller app SHALL write the title and the body of a notice 
 #### Scenario: Typed values: The buyer app writes the words of a coded notice
 - **WHEN** a notice with a code and its parameters is listed
 - **THEN** the app shows a title and a body that hold the values
-- **VERIFIED BY**: `packages/web/contract/src/views/notifications.test.ts` `writes every code with its parameters in %s`; `apps/buyer/src/app/(shop)/notifications/page.test.tsx` `writes the words of a coded notice`; `apps/buyer/src/lib/gateway/notification.contract.test.ts` `notices map to plain codes and parameters`
+- **VERIFIED BY**: `packages/web/contract/src/views/notifications.test.ts` `writes every code with its parameters in %s`; `apps/buyer/src/app/(shop)/notifications/page.test.tsx` `writes the words of a coded notice`; `packages/web/contract/src/views/notifications.test.ts` `maps every parameter of the contract`
 
 #### Scenario: Typed values: A notice the app cannot write shows no placeholder
 - **WHEN** a notice has a code that the app does not know, or lacks a value
