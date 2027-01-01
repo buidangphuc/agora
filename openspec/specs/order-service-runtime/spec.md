@@ -141,40 +141,6 @@ Defines how `order` starts, loads its settings, refuses missing dependencies, re
 - **THEN** it returns an error that names `FLIPT_ADDR`
 - **VERIFIED BY**: `order` `internal/app` `TestRunRefusesEmptyFliptAddr`
 
-### Requirement: Errors map through one gRPC error table
-
-Every RPC handler SHALL return errors through `grpcx.Status` with one service `ErrorTable`. A Postgres unique violation (SQLSTATE 23505) SHALL map to `AlreadyExists`, `context.Canceled` to `Canceled` and `context.DeadlineExceeded` to `DeadlineExceeded`. An error with no table entry SHALL return `Internal` with the message "internal error" and SHALL NOT contain driver or upstream error text. A request without a principal or with an anonymous principal SHALL fail `Unauthenticated` on every RPC except `CalculateShippingFee`. The message texts that existing scenarios pin for client-visible failures SHALL be unchanged. The audit write bound is the fixed SDK 2 s; it is no longer configurable (the former `UPSTREAM_CALL_TIMEOUT_SECONDS` is removed).
-
-#### Scenario: A unique violation maps to AlreadyExists
-- **WHEN** a store call fails with a Postgres error of SQLSTATE 23505
-- **THEN** the handler returns `AlreadyExists`
-- **VERIFIED BY**: `order` `internal/rpc` `TestUniqueViolationMapsToAlreadyExists`
-
-#### Scenario: Context errors keep their gRPC codes
-- **WHEN** a store call returns `context.Canceled`, and another returns `context.DeadlineExceeded`
-- **THEN** the handler returns `Canceled` and `DeadlineExceeded` respectively
-- **VERIFIED BY**: `order` `internal/rpc` `TestContextErrorsKeepGRPCCodes`
-
-#### Scenario: An unexpected error does not leak its cause
-- **WHEN** a store call fails with the error text "pq: connection to 10.0.0.9 refused"
-- **THEN** the handler returns `Internal` with the message "internal error" and the message does not contain "10.0.0.9"
-- **VERIFIED BY**: `order` `internal/rpc` `TestHandlerInternalErrorsAreGenericAndDoNotLeakCause`
-
-#### Scenario: An anonymous principal is rejected
-- **WHEN** `GetCart` is called with principal id `anonymous`, and `ListBuyerOrders` is called with no principal
-- **THEN** both calls fail `Unauthenticated`
-- **VERIFIED BY**: `order` `internal/rpc` `TestAnonymousPrincipalUnauthenticated`
-
-#### Scenario: A buyer cannot read another buyer's order
-- **WHEN** buyer B calls `GetOrder` for an order between buyer A and seller S
-- **THEN** the call fails `PermissionDenied`
-- **VERIFIED BY**: `order` `internal/rpc` `TestGetOrderStrangerPermissionDenied`
-
-#### Scenario: Shipment tracking is no longer an anonymous exception
-- **WHEN** `GetShipmentTracking` is called with principal id `anonymous`, and with no principal
-- **THEN** both calls fail `Unauthenticated`, while `CalculateShippingFee` with principal id `anonymous` still succeeds
-- **VERIFIED BY**: `order` `internal/rpc` `TestGetShipmentTrackingAnonymousUnauthenticated`
-
 ### Requirement: CreateOrder validates the idempotency key with the SDK rule
 
 `CreateOrder` SHALL read the optional `idempotency-key` metadata, trim surrounding whitespace and validate the result with `idempotency.Validate`: 1 to 255 printable ASCII bytes. An invalid key SHALL fail `InvalidArgument` before any reservation. A valid key SHALL keep today's replay behaviour: a second call with the same buyer and key returns the first call's orders.
@@ -240,7 +206,7 @@ Every RPC handler SHALL return errors through `grpcx.Status` with one service `E
 
 ### Requirement: Admin actions and the dispute refund are audited first through the SDK gate
 
-`order` SHALL write the audit event of `ForceFailSaga`, admin `UpdateOrderStatus`, admin `DecideReturn`, `CloseCashClaim`, admin `CreateShipment` and of a dispute-driven return change through `auditx.Gate.Do` before the change. When the audit write fails or times out after 2 seconds, the RPC SHALL return `Unavailable` with the message `audit trail unavailable`, and the order, return or shipment SHALL be unchanged. The action's own error SHALL be returned unchanged when the audit write succeeds. Seller-path calls SHALL NOT write audit events and SHALL work while audit is down. The audit event actions, target types and metadata keys of the existing requirements SHALL be unchanged.
+`order` SHALL write the audit event of `ForceFailSaga`, admin `UpdateOrderStatus`, admin `DecideReturn`, `CloseCashClaim` and of a dispute-driven return change through `auditx.Gate.Do` before the change. When the audit write fails or times out after 2 seconds, the RPC SHALL return `Unavailable` with the message `audit trail unavailable`, and the order or return SHALL be unchanged. The action's own error SHALL be returned unchanged when the audit write succeeds. Seller-path calls SHALL NOT write audit events and SHALL work while audit is down. The audit event actions, target types and metadata keys of the existing requirements SHALL be unchanged.
 
 #### Scenario: Admin force-fail with audit down is refused and changes nothing
 - **WHEN** `audit` returns `Unavailable` and an admin holding `order.force_cancel` calls `ForceFailSaga` on a Pending order
@@ -248,14 +214,14 @@ Every RPC handler SHALL return errors through `grpcx.Status` with one service `E
 - **VERIFIED BY**: `order` `internal/rpc` `TestForceFailSagaAuditDownUnavailableNoChange`
 
 #### Scenario: An audit write that hangs is bounded
-- **WHEN** `audit` does not answer and an admin calls `CreateShipment`
-- **THEN** the call fails `Unavailable` within 3 seconds and no shipment exists
-- **VERIFIED BY**: `order` `internal/rpc` `TestCreateShipmentAuditTimeoutBounded`
+- **WHEN** `audit` does not answer and an admin calls `UpdateOrderStatus` to `Shipped`
+- **THEN** the call fails `Unavailable` within 3 seconds and the order is unchanged
+- **VERIFIED BY**: `order` `internal/rpc` `TestUpdateOrderStatusAuditTimeoutBounded`
 
 #### Scenario: A refused transition keeps its audit row and its own error
 - **WHEN** `audit` answers and an admin calls `UpdateOrderStatus` for a transition the table forbids
 - **THEN** the call fails `FailedPrecondition` and exactly one audit event exists for the order
-- **VERIFIED BY**: `order` `internal/rpc` `TestUpdateOrderStatusAdminInvalidTransitionAfterAudit`
+- **VERIFIED BY**: `order` `internal/rpc` `TestUpdateOrderStatusAdminInvalidTransitionAfterAudit`, `TestShippingACancelledOrderKeepsTheAuditRow`
 
 #### Scenario: A buyer cannot trigger an admin action
 - **WHEN** a buyer calls `ForceFailSaga` on the buyer's own order
@@ -453,7 +419,7 @@ The primary key of `processed_events` SHALL be `(consumer, event_id)`. The migra
 
 ### Requirement: Refusals a user can hit carry a stable reason
 
-A refusal that a buyer or seller can cause or hit in cart, checkout, order status, shipment or return RPCs SHALL carry exactly one `google.rpc.ErrorInfo` detail with domain `order` and a stable UPPER_SNAKE_CASE reason, next to the unchanged gRPC code and message. The reasons SHALL be: `PRICE_CHANGED`, `ADDRESS_CHANGED`, `ADDRESS_NOT_FOUND`, `ADDRESS_UNAVAILABLE`, `CART_EMPTY`, `OWN_LISTING`, `OUT_OF_STOCK`, `RESERVATION_LOST`, `VOUCHER_REJECTED`, `VOUCHER_COMBINATION_INVALID`, `PROMOTION_UNAVAILABLE`, `CHECKOUT_DISABLED`, `CHECKOUT_IN_PROGRESS`, `LISTING_NOT_FOUND`, `CART_ITEM_NOT_FOUND`, `BUNDLE_NOT_FOUND`, `BUNDLE_UNAVAILABLE`, `ORDER_STATUS_NOT_ALLOWED`, `TRACKING_CODE_NOT_ACCEPTED`, `SHIP_FROM_UNKNOWN`, `ORDER_NOT_DELIVERED`, `RETURN_WINDOW_CLOSED`, `ORDER_NOT_RETURNABLE`, `NOTHING_TO_RETURN`, `REFUND_AMOUNT_INVALID` and `RETURN_STATUS_NOT_ALLOWED`. The error behind a reason is logged, so it SHALL NOT contain a user id, contact data, a listing title or a voucher code typed by the buyer.
+A refusal that a buyer or seller can cause or hit in cart, checkout, order status or return RPCs SHALL carry exactly one `google.rpc.ErrorInfo` detail with domain `order` and a stable UPPER_SNAKE_CASE reason, next to the unchanged gRPC code and message. The reasons SHALL be: `PRICE_CHANGED`, `ADDRESS_CHANGED`, `ADDRESS_NOT_FOUND`, `ADDRESS_UNAVAILABLE`, `CART_EMPTY`, `OWN_LISTING`, `OUT_OF_STOCK`, `RESERVATION_LOST`, `VOUCHER_REJECTED`, `VOUCHER_COMBINATION_INVALID`, `PROMOTION_UNAVAILABLE`, `CHECKOUT_DISABLED`, `CHECKOUT_IN_PROGRESS`, `LISTING_NOT_FOUND`, `CART_ITEM_NOT_FOUND`, `BUNDLE_NOT_FOUND`, `BUNDLE_UNAVAILABLE`, `ORDER_STATUS_NOT_ALLOWED`, `SHIP_FROM_UNKNOWN`, `ORDER_NOT_DELIVERED`, `RETURN_WINDOW_CLOSED`, `ORDER_NOT_RETURNABLE`, `NOTHING_TO_RETURN`, `REFUND_AMOUNT_INVALID` and `RETURN_STATUS_NOT_ALLOWED`. The error behind a reason is logged, so it SHALL NOT contain a user id, contact data, a listing title or a voucher code typed by the buyer.
 
 #### Scenario: Refusal reasons: a refused checkout names its cause
 - **WHEN** `CreateOrder` or `PreviewCheckout` is refused for a changed price, a changed or missing address, an empty cart, an own listing, short stock, a lost reservation, a rejected or doubled voucher, or the kill-switch
@@ -476,8 +442,8 @@ A refusal that a buyer or seller can cause or hit in cart, checkout, order statu
 - **VERIFIED BY**: `order` `internal/rpc` `TestShipmentRefusalsCarryAReason`
 
 #### Scenario: Refusal reasons: hand-over and receipt refusals name their cause
-- **WHEN** a typed tracking code is refused, the place an order is sent from is not known, or a receipt is confirmed before the parcel is delivered
-- **THEN** the status carries `TRACKING_CODE_NOT_ACCEPTED`, `SHIP_FROM_UNKNOWN` or `ORDER_NOT_DELIVERED`
+- **WHEN** the place an order is sent from is not known, or a receipt is confirmed before the parcel is delivered
+- **THEN** the status carries `SHIP_FROM_UNKNOWN` or `ORDER_NOT_DELIVERED`
 - **VERIFIED BY**: `order` `internal/rpc` `TestHandOverAndReceiptRefusalsCarryAReason`
 
 #### Scenario: Refusal reasons: cart refusals name their cause
@@ -544,3 +510,32 @@ Starting the service SHALL NOT apply any migration: boot opens Postgres and serv
 - **WHEN** the repair script runs twice on orders handed over by an old pod and on an order with a system tracking code
 - **THEN** the first run marks only the SHIPPED and COMPLETED orders with a typed or empty code and no `delivered_at`, gives a SHIPPED one without a timer 7 days, and the second run changes no row
 - **VERIFIED BY**: `order` `internal/store` `TestTheRepairLeavesAnOrderOnTheRoadUntouched`
+
+### Requirement: Errors map through the one error table of the service
+
+Every RPC handler SHALL return errors through `grpcx.Status` with one service `ErrorTable`. A Postgres unique violation (SQLSTATE 23505) SHALL map to `AlreadyExists`, `context.Canceled` to `Canceled` and `context.DeadlineExceeded` to `DeadlineExceeded`. An error with no table entry SHALL return `Internal` with the message "internal error" and SHALL NOT contain driver or upstream error text. A request without a principal or with an anonymous principal SHALL fail `Unauthenticated` on every RPC except `CalculateShippingFee`. The message texts that existing scenarios pin for client-visible failures SHALL be unchanged. The audit write bound is the fixed SDK 2 s; it is no longer configurable (the former `UPSTREAM_CALL_TIMEOUT_SECONDS` is removed).
+
+#### Scenario: A unique violation maps to AlreadyExists
+- **WHEN** a store call fails with a Postgres error of SQLSTATE 23505
+- **THEN** the handler returns `AlreadyExists`
+- **VERIFIED BY**: `order` `internal/rpc` `TestUniqueViolationMapsToAlreadyExists`
+
+#### Scenario: Context errors keep their gRPC codes
+- **WHEN** a store call returns `context.Canceled`, and another returns `context.DeadlineExceeded`
+- **THEN** the handler returns `Canceled` and `DeadlineExceeded` respectively
+- **VERIFIED BY**: `order` `internal/rpc` `TestContextErrorsKeepGRPCCodes`
+
+#### Scenario: An unexpected error does not leak its cause
+- **WHEN** a store call fails with the error text "pq: connection to 10.0.0.9 refused"
+- **THEN** the handler returns `Internal` with the message "internal error" and the message does not contain "10.0.0.9"
+- **VERIFIED BY**: `order` `internal/rpc` `TestHandlerInternalErrorsAreGenericAndDoNotLeakCause`
+
+#### Scenario: An anonymous principal is rejected
+- **WHEN** `GetCart` is called with principal id `anonymous`, and `ListBuyerOrders` is called with no principal
+- **THEN** both calls fail `Unauthenticated`
+- **VERIFIED BY**: `order` `internal/rpc` `TestAnonymousPrincipalUnauthenticated`
+
+#### Scenario: A buyer cannot read another buyer's order
+- **WHEN** buyer B calls `GetOrder` for an order between buyer A and seller S
+- **THEN** the call fails `PermissionDenied`
+- **VERIFIED BY**: `order` `internal/rpc` `TestGetOrderStrangerPermissionDenied`
