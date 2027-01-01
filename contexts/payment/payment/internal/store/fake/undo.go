@@ -36,6 +36,7 @@ func (s *InMemorySettlementLedger) inUndoTx(run func(store.UndoTx) error) error 
 	s.payments.mu.RUnlock()
 	m := s.ledger.books
 	batches, order, at := maps.Clone(m.batches), slices.Clone(m.order), maps.Clone(m.at)
+	debts := maps.Clone(m.debts)
 	undos, cash, transfers, answers := maps.Clone(s.undos), maps.Clone(s.cashSales), maps.Clone(s.transfers), len(s.answers)
 	undoIDs, createdAt := len(s.undoIDs), maps.Clone(s.createdAt)
 
@@ -44,7 +45,7 @@ func (s *InMemorySettlementLedger) inUndoTx(run func(store.UndoTx) error) error 
 		s.payments.mu.Lock()
 		s.payments.data = payments
 		s.payments.mu.Unlock()
-		m.batches, m.order, m.at = batches, order, at
+		m.batches, m.order, m.at, m.debts = batches, order, at, debts
 		s.undos, s.cashSales, s.transfers, s.answers = undos, cash, transfers, s.answers[:answers]
 		s.undoIDs, s.createdAt = s.undoIDs[:undoIDs], createdAt
 	}

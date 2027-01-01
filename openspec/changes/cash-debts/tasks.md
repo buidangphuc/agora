@@ -3,17 +3,17 @@ One lane, in its own worktree. It owns `contexts/payment/**` and `docs/runbooks/
 
 ## 1. Table
 
-- [ ] 1.1 Compare the blocks of the deltas and the next free number of the migrations with `main`, and with M8 when it is merged; copy a changed block again, and take the step of the payout check from `main` ("Seams with M8"). New tests use `storetest.PostgresLedger` and the rigs, never a constructor
-- [ ] 1.2 Red: 19 tables in `store/schema_pg_test.go`; the rows that cannot be in `store/cash_debt_pg_test.go` `TestACashDebtRefusesRowsThatCannotBe` (integration)
-- [ ] 1.3 Migration `cash_debts` up and down
+- [x] 1.1 Compare the blocks of the deltas and the next free number of the migrations with `main`, and with M8 when it is merged; copy a changed block again, and take the step of the payout check from `main` ("Seams with M8"). New tests use `storetest.PostgresLedger` and the rigs, never a constructor
+- [x] 1.2 Red: 19 tables in `store/schema_pg_test.go`; the rows that cannot be in `store/cash_debt_pg_test.go` `TestACashDebtRefusesRowsThatCannotBe` (integration)
+- [x] 1.3 Migration `cash_debts` up and down
 
 ## 2. Opening and closing
 
-- [ ] 2.1 Red: `settlement/cash_debt_test.go` in both stores: every row of "Which message does what", messages twice and in every order, the corrected undo (unit with the fake, integration with Postgres)
-- [ ] 2.2 Red: `TestTheRulingsThatOrderSendsOpenADebt` in `settlement/order_contract_test.go` on the golden files of `order` (contract)
-- [ ] 2.3 Red: `TestAnUndoAndItsDebtAreOneTransaction` in `store/cash_debt_pg_test.go` (integration)
-- [ ] 2.4 `store/cash_debt.go` with `SetCashDebt` and the two writes, `UndoTx`, `BookUndoIn`, `MoveCashIn`; `store/fake/cash_debt.go`, the map and its copy for a failed run
-- [ ] 2.5 `settlement/handler.go`: the stage of `UndoDecided`, SELLER_OWES_RULED of `UndoProgressed`. `TestOneUndoStaysWithinItsStatements` stays at 14
+- [x] 2.1 Red: `settlement/cash_debt_test.go` in both stores: every row of "Which message does what", messages twice and in every order, the corrected undo (unit with the fake, integration with Postgres)
+- [x] 2.2 Red: `TestTheRulingsThatOrderSendsOpenADebt` in `settlement/order_contract_test.go` on the golden files of `order` (contract)
+- [x] 2.3 Red: `TestAnUndoAndItsDebtAreOneTransaction` in `store/cash_debt_pg_test.go` (integration)
+- [x] 2.4 `store/cash_debt.go` with `SetCashDebt` and the two writes, `UndoTx`, `BookUndoIn`, `MoveCashIn`; `store/fake/cash_debt.go`, the map and its copy for a failed run
+- [x] 2.5 `settlement/handler.go`: the stage of `UndoDecided`, SELLER_OWES_RULED of `UndoProgressed`. `TestOneUndoStaysWithinItsStatements` stays at 14
 
 ## 3. Funds
 

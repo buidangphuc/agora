@@ -106,9 +106,10 @@ func TestARulingThatDecidesTheRefundOpensTheDebt(t *testing.T) {
 		}); err != nil {
 			t.Fatal(err)
 		}
+		before := r.sumsByRef()
 		r.handle(messageRecord(t, m), messageRecord(t, m))
 		r.wantOpen(m, 75290)
-		if refs := r.sumsByRef(); len(refs) != 1 || refs[m.GetUndoId()] == nil {
+		if refs := r.sumsByRef(); len(refs) != len(before)+1 || refs[m.GetUndoId()] == nil {
 			t.Fatalf("ledger %v, want only the batch of the undo", refs)
 		}
 		if n := len(r.debts()); n != 1 {
