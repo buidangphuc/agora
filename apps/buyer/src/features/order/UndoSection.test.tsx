@@ -120,6 +120,18 @@ describe("UndoSection", () => {
     }
   });
 
+  it("gives an unknown stage no button", () => {
+    render(
+      section([
+        makeUndo({
+          stage: 99 as UndoStage,
+          actions: [UndoAction.CONFIRM_CASH, UndoAction.DISPUTE],
+        }),
+      ]),
+    );
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
+  });
+
   it("draws one button for each act of the buyer that is allowed", () => {
     render(
       section([

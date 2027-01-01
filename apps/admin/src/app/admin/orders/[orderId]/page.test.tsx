@@ -425,6 +425,7 @@ describe("the page of one order", () => {
     });
     const { container } = await open();
     expect(screen.getByText("Đã chấp nhận hoàn thiện chí")).toBeInTheDocument();
+    expect(shown("Đã chấp nhận hoàn thiện chí")).toHaveTextContent("20.000đ");
     expect(shown("Xu")).toHaveTextContent("1.500 xu");
     expect(
       screen.getByRole("heading", { name: "Hoàn tiền thiện chí" }),

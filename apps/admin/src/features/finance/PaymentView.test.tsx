@@ -105,6 +105,7 @@ describe("PaymentView", () => {
     ]) {
       expect(screen.getByText(text)).toBeInTheDocument();
     }
+    expect(screen.getByText("18.276đ")).toBeInTheDocument();
     expect(screen.queryByText("Đã hoàn tiền")).toBeNull();
     expect(screen.queryByText("Đã hoàn")).toBeNull();
   });

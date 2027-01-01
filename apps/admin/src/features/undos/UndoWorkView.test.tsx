@@ -40,8 +40,9 @@ vi.mock("@/features/orders/actions", () => ({
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 const toastError = vi.fn();
+const toastSuccess = vi.fn();
 vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
-  useToast: () => ({ success: vi.fn(), error: toastError }),
+  useToast: () => ({ success: toastSuccess, error: toastError }),
 }));
 
 beforeEach(() => vi.clearAllMocks());
@@ -194,6 +195,38 @@ describe("UndoWorkView", () => {
     await waitFor(() =>
       expect(dialog).toHaveTextContent("Không gửi lại được khoản hoàn này."),
     );
+  });
+
+  it("says that payment was asked again", async () => {
+    vi.mocked(retryUndoBookingAction).mockResolvedValue({
+      ok: true,
+      data: { message: "Đã gửi lại khoản hoàn sang thanh toán." },
+    });
+    const user = userEvent.setup();
+    render(view());
+    await user.click(screen.getByRole("button", { name: RETRY }));
+    await user.click(
+      screen.getByRole("button", { name: "Xác nhận ghi sổ lại" }),
+    );
+    await waitFor(() =>
+      expect(toastSuccess).toHaveBeenCalledWith(
+        "Đã gửi lại khoản hoàn sang thanh toán.",
+      ),
+    );
+  });
+
+  it("offers nothing for an unknown stage", () => {
+    render(
+      view({
+        items: [
+          item({
+            stage: 99 as UndoStage,
+            actions: [UndoAction.CLOSE_CASH, UndoAction.RETRY_BOOKING],
+          }),
+        ],
+      }),
+    );
+    expect(buttons("o-1")).toEqual([]);
   });
 
   it("a claim without an amount can still be rejected", async () => {

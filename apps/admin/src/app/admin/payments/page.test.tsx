@@ -231,7 +231,7 @@ describe("PaymentsPage", () => {
       "Chuyển khoản Ngân hàng (Demo)",
       "Đã chấp nhận hoàn một phần",
       "₫500.000",
-      "₫20.000",
+      "20.000đ",
       "Hoàn tiền thiện chí",
       "2026-12-02 00:30",
       "Đang chuyển",

@@ -399,6 +399,15 @@ describe("SellerReturns acts", () => {
     );
   });
 
+  it("says that the amount is being computed", async () => {
+    vi.mocked(quoteUndoAction).mockReturnValue(new Promise(() => {}));
+    renderUndos([approved()]);
+    await setupUser().click(screen.getByTestId("undo-action-refund"));
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      "Đang tính số tiền hoàn…",
+    );
+  });
+
   it("names the voucher part that Agora takes back online", async () => {
     quoted({ platformVoucher: 10377 });
     renderUndos([approved()]);

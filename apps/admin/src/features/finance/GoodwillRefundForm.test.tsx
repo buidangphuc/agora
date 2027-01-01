@@ -85,7 +85,7 @@ const sentIds = () =>
   vi.mocked(createGoodwillRefundAction).mock.calls.map((c) => c[1]);
 
 const ACCEPTED =
-  "Đã chấp nhận hoàn tiền. Khoản hoàn hiện ở đây khi hệ thống thanh toán ghi nhận.";
+  "Đã chấp nhận hoàn tiền. Khoản hoàn hiện ở trang thanh toán khi hệ thống thanh toán ghi nhận.";
 
 describe("GoodwillRefundForm", () => {
   it("keeps the refund id until it succeeded", async () => {

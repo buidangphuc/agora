@@ -424,7 +424,7 @@ describe("noticeText", () => {
           "trước 00:00:00 3/11/2026.",
         );
         expect(body("ORDER_COMPLETED_BUYER", params)).toContain(
-          "đến hết 3/11/2026.",
+          "đến 00:00:00 3/11/2026.",
         );
         expect(
           body("RETURN_REQUESTED_SELLER", { ...params, deadline: undefined }),
