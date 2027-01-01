@@ -44,7 +44,7 @@ def every_series(on):
     }
 
 
-def check(tmp_path, series, expected):
+def check(tmp_path, series, expected, at="10m"):
     case = {
         "rule_files": [str(RULES)],
         "evaluation_interval": "1m",
@@ -53,7 +53,7 @@ def check(tmp_path, series, expected):
                 "interval": "1m",
                 "input_series": [{"series": s, "values": v} for s, v in series.items()],
                 "alert_rule_test": [
-                    {"eval_time": "10m", "alertname": name, "exp_alerts": alerts}
+                    {"eval_time": at, "alertname": name, "exp_alerts": alerts}
                     for name, alerts in expected.items()
                 ],
             }
