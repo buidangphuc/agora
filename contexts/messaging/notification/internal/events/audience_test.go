@@ -5,12 +5,9 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strings"
 	"testing"
 	"time"
-
-	"google.golang.org/protobuf/reflect/protoreflect"
 
 	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/events"
 	chatv1 "github.com/buidangphuc/agora/packages/go/gen/platform/chat/v1"
@@ -40,6 +37,7 @@ func TestEveryNoticeHasAnAudience(t *testing.T) {
 	listing := events.NewListingHandler(pool, defaultThreshold, nil)
 	chat := events.NewChatHandler(pool, nil, nil)
 	referral := events.NewReferralHandler(pool, nil)
+	payment := events.NewPaymentHandler(pool, nil)
 	subscribe(t, pool, "sub", "l-1", priceDrop)
 	subscribe(t, pool, "sub", "l-1", backInStock)
 	decided := func(id string, status listingv1.ListingStatus) []byte {
@@ -77,6 +75,11 @@ func TestEveryNoticeHasAnAudience(t *testing.T) {
 		{order, envelopeOf(t, "u1", returnChangedType, claim(orderv1.ReturnStatus_RETURN_STATUS_PENDING, orderv1.UndoStage_UNDO_STAGE_RETURN_WAITING_SELLER))},
 		{order, envelopeOf(t, "u2", undoDecidedType, refund(orderv1.UndoActor_UNDO_ACTOR_SYSTEM, false))},
 		{order, envelopeOf(t, "u3", undoProgressType, progress(stagePaid, channelProvider, 70000))},
+		{payment, envelopeOf(t, "m1", payoutChangedType, payout("S1", paymentv1.PayoutStatus_PAYOUT_STATUS_PROCESSING))},
+		{payment, envelopeOf(t, "m2", balanceChangedType, &paymentv1.SellerBalanceChanged{
+			Id: "D1", SellerId: "S1", Change: paymentv1.SellerBalanceChange_SELLER_BALANCE_CHANGE_DEBT_OPENED, Amount: 70000,
+		})},
+		{payment, envelopeOf(t, "m3", unmatchedType, unmatched("U1", paymentv1.UndoTransferState_UNDO_TRANSFER_STATE_ON_THE_WAY, 1))},
 	}
 	for _, s := range steps {
 		mustDeliver(t, s.handler, s.raw)
@@ -126,6 +129,9 @@ func TestEveryNoticeHasAnAudience(t *testing.T) {
 		{"buyer-1", chatCode, toBuyer},
 		{"seller-1", chatCode, toSeller},
 		{"alice", notificationv1.NotificationCode_NOTIFICATION_CODE_REFERRAL_REWARD_RELEASED_REFERRER, toBuyer},
+		{"S1", codePayoutApproved, toSeller},
+		{"S1", codeDebtOpened, toSeller},
+		{"B1", codeUnmatched, toBuyer},
 	}
 	for _, w := range want {
 		if seen[w] == 0 {
@@ -141,22 +147,6 @@ func TestEveryNoticeHasAnAudience(t *testing.T) {
 	if err == nil {
 		t.Error("a notice without an audience is stored")
 	}
-}
-
-var codesWithoutAWriter = []string{
-	"NOTIFICATION_CODE_PAYOUT_APPROVED_SELLER",
-	"NOTIFICATION_CODE_PAYOUT_PAID_SELLER",
-	"NOTIFICATION_CODE_PAYOUT_FAILED_SELLER",
-	"NOTIFICATION_CODE_PAYOUT_REJECTED_SELLER",
-	"NOTIFICATION_CODE_MONEY_RELEASED_SELLER",
-	"NOTIFICATION_CODE_DEBT_OPENED_SELLER",
-	"NOTIFICATION_CODE_DEBT_CLOSED_SELLER",
-	"NOTIFICATION_CODE_WALLET_CREDITED_SELLER",
-	"NOTIFICATION_CODE_WALLET_DEBITED_SELLER",
-	"NOTIFICATION_CODE_UNMATCHED_MONEY_BUYER",
-	"NOTIFICATION_CODE_UNMATCHED_MONEY_ARRIVED_BUYER",
-	"NOTIFICATION_CODE_UNMATCHED_MONEY_BY_HAND_BUYER",
-	"NOTIFICATION_CODE_UNMATCHED_MONEY_DELAYED_BUYER",
 }
 
 func TestEveryCodeIsWritten(t *testing.T) {
@@ -181,19 +171,10 @@ func TestEveryCodeIsWritten(t *testing.T) {
 	codes := notificationv1.NotificationCode(0).Descriptor().Values()
 	for i := 1; i < codes.Len(); i++ {
 		name := string(codes.Get(i).Name())
-		listed := slices.Contains(codesWithoutAWriter, name)
-		switch {
-		case !written[name] && !listed:
+		if !written[name] {
 			t.Errorf("no handler writes %s", name)
-		case written[name] && listed:
-			t.Errorf("%s is written now: remove it from codesWithoutAWriter", name)
 		}
 		delete(written, name)
-	}
-	for _, name := range codesWithoutAWriter {
-		if codes.ByName(protoreflect.Name(name)) == nil {
-			t.Errorf("codesWithoutAWriter names %s, which is not in the contract", name)
-		}
 	}
 	delete(written, "NOTIFICATION_CODE_UNSPECIFIED")
 	for name := range written {

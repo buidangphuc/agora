@@ -30,6 +30,7 @@ const (
 	chatConsumerName    = "notification.chat"
 	orderConsumerName   = "notification.order"
 	parcelConsumerName  = "notification.parcel"
+	paymentConsumerName = "notification.payment"
 )
 
 var dedupe consume.Dedupe

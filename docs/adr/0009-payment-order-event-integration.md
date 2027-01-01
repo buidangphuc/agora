@@ -84,3 +84,13 @@ Status: accepted. Change: `direct-refund-event`.
   ([ADR-0029](0029-order-decides-every-undo.md)). `analytics` does not read `payment.events`, because only `order` knows the lines
   of the sale.
 - **A direct refund does not cancel the order.** The seller sees a warning on the order.
+
+## Addendum (2027-01): the seller's money on `payment.events`
+
+Status: accepted. Change: `notices-of-seller-money`.
+
+- **`payment.events` carries five types**: `PaymentSettled`, `UndoMoneyChanged`, `PayoutChanged`, `SellerBalanceChanged` and
+  `UnmatchedMoneyChanged`.
+- **Two groups read it.** `order.payment` parks in `payment.events.dlq`, `notification.payment` in
+  `payment.events.notification.dlq`. The two dead-letter topics are never shared.
+- **The new types have aggregates of their own**, so they never hold back an `UndoMoneyChanged` in the outbox.
