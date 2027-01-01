@@ -86,13 +86,13 @@ func AwardLimit(in UndoInput, ret OrderReturn) (Award, error) {
 	if ret.Undo != nil {
 		return Award{Limit: ret.Undo.Money, Fixed: true}, nil
 	}
-	view := in.behindEarlierHolds(ret)
+	view, money := in.behindEarlierHolds(ret)
 	award := FullAward(view, ret, orderv1.UndoActor_UNDO_ACTOR_DISPUTE)
 	if ret.Kind == orderv1.ReturnKind_RETURN_KIND_GOODS && len(award.Lines) == 0 {
 		return Award{}, nil
 	}
 	before := view.before(UndoAsk{})
-	before.ReservedGoods, before.ReservedShipping = view.reserved(ret.ID, view.awardUnits(&award), false)
+	before.ReservedGoods, before.ReservedShipping = money.reserved(ret.ID, money.awardUnits(&award), false)
 	d, err := PlanUndo(in.Order, UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_DISPUTE, Return: &ret, Award: &award}, before)
 	if err != nil {
 		return Award{}, err
@@ -103,10 +103,10 @@ func AwardLimit(in UndoInput, ret OrderReturn) (Award, error) {
 	return Award{Goods: d.Undo.Goods, Shipping: d.Undo.Shipping, Limit: d.Undo.Value}, nil
 }
 
-func (in UndoInput) behindEarlierHolds(ret OrderReturn) UndoInput {
+func (in UndoInput) behindEarlierHolds(ret OrderReturn) (view, money UndoInput) {
 	mine := ret.Holds.Open()
-	view := in
-	view.Claims = slices.Clone(in.Claims)
+	view, money = in, in
+	view.Claims, money.Claims = slices.Clone(in.Claims), slices.Clone(in.Claims)
 	for i, r := range view.Claims {
 		hold := r.Holds.Open()
 		if r.ID == ret.ID || r.Undo != nil || hold == nil {
@@ -116,9 +116,11 @@ func (in UndoInput) behindEarlierHolds(ret OrderReturn) UndoInput {
 			continue
 		}
 		view.Claims[i].Status = ReturnStatusPending
-		view.Claims[i].GoodsAmount, view.Claims[i].ShippingAmount = hold.AwardGoods, hold.AwardShipping
+		money.Claims[i] = view.Claims[i]
+		money.Claims[i].Kind = orderv1.ReturnKind_RETURN_KIND_REFUND_ONLY
+		money.Claims[i].GoodsAmount, money.Claims[i].ShippingAmount = hold.AwardGoods, hold.AwardShipping
 	}
-	return view
+	return view, money
 }
 
 func MayDispute(in UndoInput, ret OrderReturn, now time.Time) error {

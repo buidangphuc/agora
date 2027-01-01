@@ -33,7 +33,7 @@ Together they own `contexts/ordering/**`, `edge/gateway/**`, the line for `order
 ## 4. Rulings: what a claim reserves
 
 - [ ] 4.1 Red: `TestANewReturnCannotTakeWhatIsDisputed`, `TestADisputedReturnKeepsItsValue`, `TestTheValueOfARejectedCashReturnCanBeGivenLater`, `TestOnlyADisputeHoldsTheFee`; `events/dispute_test.go` `TestASmallGoodwillRefundDoesNotStopARuling` and `store/goodwill_test.go` `TestAClaimAskedAgainAfterARejectionIsReservedOnce` in their new words (integration)
-- [ ] 4.2 `UndoInput.reserved` with the awards of the holds, `AwardLimit` through it, `UndoAsk.At`; `goodwillReserves` goes; the twin in `store/fake/return.go`. The property tests `return_property_test.go`, `undo_property_test.go` and `undo_quote_property_test.go` stay green and get steps that hold, confirm and rule (property)
+- [ ] 4.2 `UndoInput.reserved` with the awards of the holds, `AwardLimit` through it (an earlier hold reserves its stored goods and shipping for a claim of any kind, its units leave only `Free`: `TestTheLimitOfAnAwardReservesWhatAnEarlierHoldStores` stays green), `UndoAsk.At`; `goodwillReserves` goes; the twin in `store/fake/return.go`. The property tests `return_property_test.go`, `undo_property_test.go` and `undo_quote_property_test.go` stay green and get steps that hold, confirm and rule (property)
 
 ## 5. Rulings: one transaction
 
