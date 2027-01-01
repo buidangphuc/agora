@@ -8,7 +8,7 @@ import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { focusRing } from "@fe-platform/ui/adapters/focus";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import React, { type MouseEvent, useRef } from "react";
+import React, { type MouseEvent, useEffect, useRef } from "react";
 
 import {
   markAllNotificationsReadAction,
@@ -24,9 +24,19 @@ export interface NotificationRow {
   isRead: boolean;
 }
 
+const MIDDLE_BUTTON = 1;
+
 function RowLink({ row }: { row: NotificationRow }) {
   const router = useRouter();
   const opening = useRef(false);
+  const mounted = useRef(false);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   async function markRead() {
     try {
@@ -44,7 +54,12 @@ function RowLink({ row }: { row: NotificationRow }) {
     if (opening.current) return;
     opening.current = true;
     await markRead();
-    if (row.href !== "#") router.push(row.href);
+    opening.current = false;
+    if (mounted.current && row.href !== "#") router.push(row.href);
+  }
+
+  function onAuxClick(e: MouseEvent<HTMLAnchorElement>) {
+    if (!row.isRead && e.button === MIDDLE_BUTTON) void markRead();
   }
 
   return (
@@ -52,6 +67,7 @@ function RowLink({ row }: { row: NotificationRow }) {
       href={row.href}
       data-testid="notification-item"
       onClick={onClick}
+      onAuxClick={onAuxClick}
       className={`flex items-start gap-3 p-4 transition duration-150 hover:bg-surface-muted ${focusRing} ${
         row.isRead ? "" : "bg-primary-50"
       }`}
@@ -77,9 +93,11 @@ function RowLink({ row }: { row: NotificationRow }) {
 export function NotificationList({
   notifications,
   hasUnread,
+  emptyText = "Chưa có thông báo nào.",
 }: {
   notifications: NotificationRow[];
   hasUnread: boolean;
+  emptyText?: string;
 }) {
   const toast = useToast();
   const { isRunning, run } = useAsyncAction();
@@ -109,7 +127,7 @@ export function NotificationList({
       )}
       <Card>
         {notifications.length === 0 ? (
-          <Empty description="Chưa có thông báo nào." />
+          <Empty description={emptyText} />
         ) : (
           <ul className="divide-y divide-border-subtle">
             {notifications.map((row) => (

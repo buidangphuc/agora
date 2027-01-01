@@ -2257,6 +2257,7 @@ features:
     tests:
       unit:
         - "apps/seller/src/app/seller/orders/[id]/page.test.tsx::a failed read of the undos offers nothing"
+        - "apps/seller/src/lib/gateway/undos.test.ts::a failed read with code %s is unavailable, not an empty list"
     notes: "feedback-in-apps: VERIFIED BY the tests above; no e2e scenario of the seller app."
 
   - id: seller.undo-screens.a-rejection-without-a-reason-is-not-sent

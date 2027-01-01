@@ -9,6 +9,7 @@ import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
 
 const audience = NotificationAudience.SELLER;
+const COUNT_TIMEOUT_MS = 2000;
 
 function notification() {
   return makeClients(getToken()).notification;
@@ -33,7 +34,11 @@ export async function listNotifications(
 
 export async function getUnreadCount(): Promise<number | null> {
   try {
-    return (await notification().getUnreadCount({ audience })).unreadCount;
+    const res = await notification().getUnreadCount(
+      { audience },
+      { timeoutMs: COUNT_TIMEOUT_MS },
+    );
+    return res.unreadCount;
   } catch {
     return null;
   }

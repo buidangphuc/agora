@@ -38,6 +38,7 @@ export default async function SellerNotificationsPage(props: {
         <div className="space-y-4">
           <NotificationList
             hasUnread={list.totalUnread > 0}
+            emptyText={page > 1 ? "Không còn thông báo nào." : undefined}
             notifications={list.notifications.map((n) => ({
               ...noticeText(n),
               id: n.id,

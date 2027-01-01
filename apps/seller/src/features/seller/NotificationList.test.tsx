@@ -46,8 +46,15 @@ describe("NotificationList", () => {
     expect(await violations(container)).toEqual([]);
     const user = setupUser();
     const link = screen.getByTestId("notification-item");
+    let marked!: (v: unknown) => void;
+    markAsRead.mockReturnValue(
+      new Promise((r) => {
+        marked = r;
+      }),
+    );
     await user.click(link);
     await user.click(link);
+    marked({ success: true });
     await waitFor(() => expect(push).toHaveBeenCalledWith("/seller/orders/O1"));
     expect(markAsRead).toHaveBeenCalledTimes(1);
     expect(markAsRead).toHaveBeenCalledWith({ id: "n1" });

@@ -145,12 +145,12 @@ describe("orders gateway wrapper", () => {
     await decideReturn(
       "r1",
       ReturnDecision.REJECT,
-      ReturnRejectReason.ITEM_USED,
+      ReturnRejectReason.GOODS_USED,
     );
     expect(order.decideReturn).toHaveBeenCalledWith({
       returnId: "r1",
       decision: ReturnDecision.REJECT,
-      rejectReason: ReturnRejectReason.ITEM_USED,
+      rejectReason: ReturnRejectReason.GOODS_USED,
     });
   });
 
