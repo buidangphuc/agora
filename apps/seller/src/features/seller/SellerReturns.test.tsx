@@ -1,3 +1,5 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import type { ViewQuote } from "@/lib/gateway/undos";
 import { setupUser } from "@/test/user";
 import {
@@ -333,6 +335,73 @@ describe("SellerReturns list", () => {
       expect(names()).toEqual(buttons);
     },
   );
+
+  it("keeps the report of the cash during a dispute", () => {
+    const disputed = (over: Partial<ViewUndo>) =>
+      owed({ stage: UndoStage.IN_DISPUTE, ...over });
+    renderUndos(
+      [
+        disputed({ key: "u1", returnId: "r1" }),
+        disputed({
+          key: "u2",
+          returnId: "r2",
+          cashReported: true,
+          actions: [],
+        }),
+      ],
+      PaymentMethod.COD,
+    );
+    const [owing, reported] = screen.getAllByTestId("seller-return");
+    for (const row of [owing, reported]) {
+      expect(within(row).getByTestId("undo-badge")).toHaveTextContent(
+        "Đang khiếu nại",
+      );
+    }
+    expect(
+      within(owing)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["Đã trả"]);
+    expect(within(reported).queryAllByRole("button")).toEqual([]);
+    expect(owing).not.toHaveTextContent("Người bán báo đã trả");
+    expect(reported).toHaveTextContent("Người bán báo đã trả 30.000đ.");
+  });
+
+  it("says that the money of the order is held only when the answer does", () => {
+    const disputed = (over: Partial<ViewUndo>) =>
+      undo({ stage: UndoStage.IN_DISPUTE, actions: [], ...over });
+    renderUndos([
+      disputed({ orderMoneyHeld: true }),
+      disputed({ key: "r2", returnId: "r2" }),
+      disputed({
+        key: "r3",
+        returnId: "r3",
+        channel: UndoChannel.SELLER_CASH,
+      }),
+    ]);
+    const held = "Tiền của đơn này được giữ đến khi có kết quả.";
+    expect(
+      screen
+        .getAllByTestId("seller-return")
+        .map((row) => row.textContent?.includes(held)),
+    ).toEqual([true, false, false]);
+  });
+
+  it("shows a dispute without the words of the buyer", () => {
+    renderUndos([undo({ stage: UndoStage.IN_DISPUTE, actions: [] })]);
+    expect(screen.getByTestId("undo-sentence")).toHaveTextContent(
+      "Người mua khiếu nại về khoản 82.396đ. Agora đang xem xét.",
+    );
+    const root = join(process.cwd(), "src");
+    const calling = readdirSync(root, { recursive: true, encoding: "utf8" })
+      .filter((f) => /\.tsx?$/.test(f) && !/\.test\./.test(f))
+      .filter((f) =>
+        /\b(create|get|list|listOrder|investigate|resolve)Disputes?\b/i.test(
+          readFileSync(join(root, f), "utf8"),
+        ),
+      );
+    expect(calling).toEqual([]);
+  });
 
   it("shows the automatic refund date of an approved return", () => {
     renderUndos([

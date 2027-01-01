@@ -62,6 +62,7 @@ describe("Wallet ledger type labels", () => {
       balance: 500000,
       withdrawable: 500000,
       held: 0,
+      heldForRulings: 0,
     });
   });
 

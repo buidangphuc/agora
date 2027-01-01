@@ -91,6 +91,7 @@ describe("/seller/wallet", () => {
       balance: 750000,
       withdrawable: 750000,
       held: 0,
+      heldForRulings: 0,
     });
     vi.mocked(listLedgerEntries).mockResolvedValue(entries(2) as never);
     render(await SellerWalletPage({ searchParams: Promise.resolve({}) }));
@@ -104,6 +105,7 @@ describe("/seller/wallet", () => {
       balance: 0,
       withdrawable: 0,
       held: 0,
+      heldForRulings: 0,
     });
     vi.mocked(listLedgerEntries).mockResolvedValue([]);
     render(await SellerWalletPage({ searchParams: Promise.resolve({}) }));
@@ -119,6 +121,7 @@ describe("/seller/wallet", () => {
       balance: 1,
       withdrawable: 1,
       held: 0,
+      heldForRulings: 0,
     });
     vi.mocked(listLedgerEntries).mockResolvedValue(entries(30) as never);
     render(
@@ -150,6 +153,7 @@ describe("/seller/wallet verification notice (seller-kyc-ui)", () => {
       balance: 750000,
       withdrawable: 750000,
       held: 0,
+      heldForRulings: 0,
     });
     vi.mocked(listLedgerEntries).mockResolvedValue([]);
     render(await SellerWalletPage({ searchParams: Promise.resolve({}) }));

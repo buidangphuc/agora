@@ -6,6 +6,7 @@ import { PayoutStatus } from "@fe-platform/contract/platform/payment/v1/payment_
 import { makeClients } from "./client.js";
 import {
   getOrderSettlement,
+  getWalletBalance,
   listPayoutHistory,
   requestPayout,
 } from "./payment.js";
@@ -28,6 +29,38 @@ function stubPayment(rpcs: Record<string, ReturnType<typeof vi.fn>>) {
 }
 
 beforeEach(() => vi.clearAllMocks());
+
+describe("getWalletBalance", () => {
+  it("maps the part that waits for a ruled cash", async () => {
+    const payment = stubPayment({
+      getWalletBalance: vi.fn().mockResolvedValue({
+        balance: 800000n,
+        withdrawable: 300000n,
+        held: 500000n,
+        heldForRulings: 75290n,
+      }),
+    });
+    expect(await getWalletBalance("s1")).toEqual({
+      balance: 800000,
+      withdrawable: 300000,
+      held: 500000,
+      heldForRulings: 75290,
+    });
+    expect(payment.getWalletBalance).toHaveBeenCalledWith({ sellerId: "s1" });
+  });
+
+  it("reads nothing as held when the call fails", async () => {
+    stubPayment({
+      getWalletBalance: vi.fn().mockRejectedValue(new Error("down")),
+    });
+    expect(await getWalletBalance("s1")).toEqual({
+      balance: 0,
+      withdrawable: 0,
+      held: 0,
+      heldForRulings: 0,
+    });
+  });
+});
 
 describe("requestPayout", () => {
   it("sends the bank details and the idempotency key", async () => {
