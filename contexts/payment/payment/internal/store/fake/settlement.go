@@ -91,9 +91,4 @@ func (s *InMemorySettlementLedger) OrderSettlement(_ context.Context, orderID st
 	return store.SettlementOf(s.ledger.books.ofOrder(orderID))
 }
 
-func (s *InMemorySettlementLedger) ReleaseOrder(_ context.Context, orderID, _ string, _ time.Time) error {
-	s.ledger.Release(orderID)
-	return nil
-}
-
 var _ store.SettlementLedger = (*InMemorySettlementLedger)(nil)
