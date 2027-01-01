@@ -32,12 +32,6 @@ function cashLines(quote: ViewQuote): string[] {
   ].filter(Boolean);
 }
 
-function shippingLines({ money, xu, shipping }: ViewQuote): string[] {
-  if (shipping === 0 || money + xu < shipping) return [];
-  const values = { shipping: formatMoney(shipping) };
-  return [fill(labelOf("undoFact", "SHIPPING"), values).text];
-}
-
 function refundLines(quote: ViewQuote): string[] {
   if (quote.channel === UndoChannel.SELLER_CASH) return cashLines(quote);
   return [
@@ -46,6 +40,25 @@ function refundLines(quote: ViewQuote): string[] {
       ? `Agora thu lại ${formatMoney(quote.platformVoucher)} tiền voucher sàn.`
       : "",
   ].filter(Boolean);
+}
+
+function quoteLines(quote: ViewQuote): string[] {
+  const { channel, money, xu, shipping } = quote;
+  const lines = refundLines(quote);
+  if (shipping === 0 || money + xu < shipping) return lines;
+  const fee = formatMoney(shipping);
+  if (channel === UndoChannel.SELLER_CASH && money < shipping) {
+    return [
+      ...lines,
+      `Trong tổng tiền hoàn ${formatMoney(money + xu)} có ${fee} phí vận chuyển.`,
+    ];
+  }
+  const [amount, ...rest] = lines;
+  return [
+    amount,
+    fill(labelOf("undoFact", "SHIPPING"), { shipping: fee }).text,
+    ...rest,
+  ];
 }
 
 export function RefundConfirmDialog({
@@ -107,9 +120,7 @@ export function RefundConfirmDialog({
       <div className="space-y-2 text-sm text-text-secondary" aria-live="polite">
         {result === null && <p>Đang tính số tiền hoàn…</p>}
         {result?.status === "ok" &&
-          [...refundLines(result.quote), ...shippingLines(result.quote)].map(
-            (line) => <p key={line}>{line}</p>,
-          )}
+          quoteLines(result.quote).map((line) => <p key={line}>{line}</p>)}
         {result?.status === "refused" && <p>{result.error}</p>}
         {result?.status === "unavailable" && (
           <>
