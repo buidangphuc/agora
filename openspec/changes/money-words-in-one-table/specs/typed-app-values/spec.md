@@ -45,7 +45,7 @@ the table SHALL NOT name a real wallet or card brand. For example, a flash sale 
 
 ### Requirement: The apps do not guess
 
-A user, payout, dispute, report, shop, KYC or referral reward status, a dispute ruling, a discount type, an xu entry kind, a consent purpose, an alert type, an order, return, payment or provider refund status, an unmatched money reason or a saga step that an app does not know SHALL be shown as "Không xác định" and SHALL offer no action that depends on that value. A screen
+A user, payout, dispute, report, shop, KYC or referral reward status, a dispute ruling, a discount type, an xu entry kind, a consent purpose, an alert type, an order, return, payment or provider refund status, an unmatched money reason or the state of a saga step that an app does not know SHALL be shown as "Không xác định" and SHALL offer no action that depends on that value. A saga step of a kind that an app does not know SHALL read "Bước không xác định". A screen
 that reacts to the result of an action SHALL compare a code of the result and not its message.
 
 #### Scenario: Typed values: An unknown status is not a normal one
