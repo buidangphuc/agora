@@ -49,6 +49,8 @@ const (
 	codeAlreadyRefunded  = notificationv1.NotificationCode_NOTIFICATION_CODE_ORDER_CANCELLED_ALREADY_REFUNDED_BUYER
 	codeByHand           = notificationv1.NotificationCode_NOTIFICATION_CODE_REFUND_PAID_BY_HAND_BUYER
 	codeBeforePayment    = notificationv1.NotificationCode_NOTIFICATION_CODE_ORDER_CANCELLED_BEFORE_PAYMENT_BUYER
+	codeNoGoods          = notificationv1.NotificationCode_NOTIFICATION_CODE_REFUND_REQUESTED_SELLER
+	codeNothingDue       = notificationv1.NotificationCode_NOTIFICATION_CODE_REFUND_NOTHING_DUE_BUYER
 	methodMomo           = paymentv1.PaymentMethod_PAYMENT_METHOD_MOCK_MOMO
 	methodCOD            = paymentv1.PaymentMethod_PAYMENT_METHOD_COD
 	methodVouchers       = paymentv1.PaymentMethod_PAYMENT_METHOD_NOT_NEEDED
@@ -150,6 +152,41 @@ func decidedFor(p paidBy, kind orderv1.UndoKind, reason orderv1.CancelReason, st
 	return e
 }
 
+func units(n int32) *int32 {
+	if n == 0 {
+		return nil
+	}
+	return proto.Int32(n)
+}
+
+func claimLines() []*orderv1.ReturnLineFact {
+	return []*orderv1.ReturnLineFact{{OrderItemId: "I1", Quantity: 2}, {OrderItemId: "I2", Quantity: 1}}
+}
+
+func undoLines() []*orderv1.UndoLineFact {
+	return []*orderv1.UndoLineFact{{OrderItemId: "I1", Quantity: 2}, {OrderItemId: "I2", Quantity: 1}}
+}
+
+func unitsIn(e *orderv1.UndoDecided) *int32 {
+	var n int32
+	for _, l := range e.Lines {
+		n += l.Quantity
+	}
+	return units(n)
+}
+
+func worthNothing(e *orderv1.UndoDecided, actor orderv1.UndoActor, asked int64) {
+	e.Value, e.Money, e.Xu, e.Actor, e.AskedValue, e.Lines = 0, 0, 0, actor, asked, undoLines()
+}
+
+var decisions = []func(*orderv1.UndoDecided){
+	func(*orderv1.UndoDecided) {},
+	func(e *orderv1.UndoDecided) { e.Lines = undoLines() },
+	func(e *orderv1.UndoDecided) { worthNothing(e, orderv1.UndoActor_UNDO_ACTOR_SYSTEM, 0) },
+	func(e *orderv1.UndoDecided) { worthNothing(e, orderv1.UndoActor_UNDO_ACTOR_DISPUTE, 0) },
+	func(e *orderv1.UndoDecided) { worthNothing(e, orderv1.UndoActor_UNDO_ACTOR_SYSTEM, 82396) },
+}
+
 func decidedTable(p paidBy, e *orderv1.UndoDecided) []told {
 	var amount *int64
 	if e.Money > 0 {
@@ -182,14 +219,18 @@ func decidedTable(p paidBy, e *orderv1.UndoDecided) []told {
 	case e.Kind == kindCancel && stage == stageBooking:
 		return []told{forBuyer(codeCancelRefund, buyerReturns, &set{CancelReason: reason, Amount: amount, Xu: money(e.Xu)}), toSellerCancel}
 	case (e.Kind == kindReturn || e.Kind == kindGoodwill) && stage == stageBooking:
-		return []told{
-			forBuyer(codeDecidedBuyer, buyerReturns, &set{Amount: amount, Xu: money(e.Xu)}),
-			forSeller(codeDecidedSeller, sellerReturns, &set{Amount: money(e.Money + e.Xu), UndoKind: e.Kind.Enum(), ReturnReason: e.ReturnReason.Enum()}),
+		seller := forSeller(codeDecidedSeller, sellerReturns, &set{Amount: money(e.Money + e.Xu), UndoKind: e.Kind.Enum(), ReturnReason: e.ReturnReason.Enum(), Units: unitsIn(e)})
+		switch {
+		case e.Kind != kindReturn || e.Value > 0:
+			return []told{forBuyer(codeDecidedBuyer, buyerReturns, &set{Amount: amount, Xu: money(e.Xu)}), seller}
+		case e.Actor == orderv1.UndoActor_UNDO_ACTOR_DISPUTE || e.AskedValue > 0:
+			return []told{forBuyer(codeNothingDue, buyerReturns, &set{}), seller}
 		}
+		return []told{seller}
 	case (e.Kind == kindReturn || e.Kind == kindGoodwill) && stage == stageOwes:
 		return []told{
 			forBuyer(codeOwesBuyer, buyerReturns, &set{Amount: money(e.Money), Xu: money(e.Xu), Deadline: decideBy}),
-			forSeller(codeOwesSeller, sellerReturns, &set{Amount: money(e.Money)}),
+			forSeller(codeOwesSeller, sellerReturns, &set{Amount: money(e.Money), Units: unitsIn(e)}),
 		}
 	}
 	return nil
@@ -225,6 +266,23 @@ func claim(status orderv1.ReturnStatus, stage orderv1.UndoStage) *orderv1.Return
 	e.Stage, e.DeadlineAt, e.Money, e.Xu = stage, decideBy, 100000, 5000
 	e.RejectReason = orderv1.ReturnRejectReason_RETURN_REJECT_REASON_GOODS_USED
 	return e
+}
+
+func claimTable(e *orderv1.ReturnChanged, want []told) []told {
+	switch {
+	case e.Status == orderv1.ReturnStatus_RETURN_STATUS_PENDING && e.Kind == orderv1.ReturnKind_RETURN_KIND_REFUND_ONLY:
+		return []told{forSeller(codeNoGoods, sellerReturns, &set{
+			Amount: money(120000), UndoKind: kindReturn.Enum(), ReturnReason: e.ReasonCode.Enum(), Deadline: decideBy,
+		})}
+	case e.Status == orderv1.ReturnStatus_RETURN_STATUS_PENDING && len(e.Lines) > 0:
+		return []told{forSeller(codeRequested, sellerReturns, &set{Amount: money(120000), Units: units(3), Deadline: decideBy})}
+	case e.Status == orderv1.ReturnStatus_RETURN_STATUS_APPROVED && e.Money == 0 && e.Xu == 0:
+		return []told{
+			forBuyer(codeNothingDue, buyerReturns, &set{}),
+			forSeller(codeScheduledSeller, sellerReturns, &set{Amount: money(0), Deadline: decideBy}),
+		}
+	}
+	return want
 }
 
 var lateStages = []orderv1.UndoStage{stageRefused, stageOnTheWay, stageStuck}
@@ -284,10 +342,22 @@ func TestEveryUndoEventGivesTheNoticesOfTheTable(t *testing.T) {
 		if !ok {
 			t.Errorf("the table does not name the status %s", name)
 		}
-		for _, f := range everyFlags {
-			e := claim(orderv1.ReturnStatus(v), row.stage)
-			e.ActorIsBuyer, e.ActorIsSeller, e.BuyerErased, e.SellerErased = f.actorBuyer, f.actorSeller, f.buyerErased, f.sellerErased
-			requireTold(t, e, heard(f, row.want)...)
+		for k := range orderv1.ReturnKind_name {
+			for _, nothing := range []bool{false, true} {
+				for _, f := range everyFlags {
+					e := claim(orderv1.ReturnStatus(v), row.stage)
+					e.Kind = orderv1.ReturnKind(k)
+					e.ReasonCode = orderv1.ReturnReason_RETURN_REASON_DAMAGED
+					if e.Kind == orderv1.ReturnKind_RETURN_KIND_GOODS {
+						e.Lines = claimLines()
+					}
+					if nothing {
+						e.Money, e.Xu = 0, 0
+					}
+					e.ActorIsBuyer, e.ActorIsSeller, e.BuyerErased, e.SellerErased = f.actorBuyer, f.actorSeller, f.buyerErased, f.sellerErased
+					requireTold(t, e, heard(f, claimTable(e, row.want))...)
+				}
+			}
 		}
 	}
 	for v := range orderv1.UndoStage_name {
@@ -299,10 +369,17 @@ func TestEveryUndoEventGivesTheNoticesOfTheTable(t *testing.T) {
 					if orderv1.UndoKind(k) != kindCancel && reason != 0 {
 						continue
 					}
-					for _, f := range everyFlags {
-						e := decidedFor(p, orderv1.UndoKind(k), reason, stage)
-						e.ActorIsBuyer, e.ActorIsSeller, e.BuyerErased, e.SellerErased = f.actorBuyer, f.actorSeller, f.buyerErased, f.sellerErased
-						requireTold(t, e, heard(f, decidedTable(p, e))...)
+					variants := decisions
+					if orderv1.UndoKind(k) != kindReturn {
+						variants = decisions[:1]
+					}
+					for _, variant := range variants {
+						for _, f := range everyFlags {
+							e := decidedFor(p, orderv1.UndoKind(k), reason, stage)
+							variant(e)
+							e.ActorIsBuyer, e.ActorIsSeller, e.BuyerErased, e.SellerErased = f.actorBuyer, f.actorSeller, f.buyerErased, f.sellerErased
+							requireTold(t, e, heard(f, decidedTable(p, e))...)
+						}
 					}
 				}
 			}
@@ -465,4 +542,61 @@ func TestEveryCodeOfAnOrderHasAnAudienceAndAType(t *testing.T) {
 			t.Errorf("%v: type %v, want %v", code, got, want)
 		}
 	}
+}
+
+func TestTheSellerKnowsWhetherGoodsCome(t *testing.T) {
+	pending := func(kind orderv1.ReturnKind) *orderv1.ReturnChanged {
+		e := claim(orderv1.ReturnStatus_RETURN_STATUS_PENDING, orderv1.UndoStage_UNDO_STAGE_RETURN_WAITING_SELLER)
+		e.Kind, e.ReasonCode = kind, orderv1.ReturnReason_RETURN_REASON_DAMAGED
+		return e
+	}
+	goods := pending(orderv1.ReturnKind_RETURN_KIND_GOODS)
+	goods.Lines = claimLines()
+	requireTold(t, goods, forSeller(codeRequested, sellerReturns, &set{Amount: money(120000), Units: units(3), Deadline: decideBy}))
+
+	damaged := pending(orderv1.ReturnKind_RETURN_KIND_REFUND_ONLY)
+	damaged.RefundAmount = 20000
+	requireTold(t, damaged, forSeller(codeNoGoods, sellerReturns, &set{
+		Amount: money(20000), UndoKind: kindReturn.Enum(), ReturnReason: orderv1.ReturnReason_RETURN_REASON_DAMAGED.Enum(), Deadline: decideBy,
+	}))
+
+	requireTold(t, pending(orderv1.ReturnKind_RETURN_KIND_UNSPECIFIED),
+		forSeller(codeRequested, sellerReturns, &set{Amount: money(120000), Deadline: decideBy}))
+}
+
+func TestAnAmountThatIsGoneIsTold(t *testing.T) {
+	for _, worth := range []int64{82396, 30000} {
+		approved := claim(orderv1.ReturnStatus_RETURN_STATUS_APPROVED, orderv1.UndoStage_UNDO_STAGE_REFUND_SCHEDULED)
+		approved.Money, approved.Xu = worth, 0
+		requireTold(t, approved,
+			forBuyer(codeScheduledBuyer, buyerReturns, &set{Amount: money(worth), Deadline: decideBy}),
+			forSeller(codeScheduledSeller, sellerReturns, &set{Amount: money(worth), Deadline: decideBy}))
+
+		decided := refund(orderv1.UndoActor_UNDO_ACTOR_SYSTEM, false)
+		worthNothing(decided, orderv1.UndoActor_UNDO_ACTOR_SYSTEM, worth)
+		requireTold(t, decided,
+			forBuyer(codeNothingDue, buyerReturns, &set{}),
+			forSeller(codeDecidedSeller, sellerReturns, &set{Amount: money(0), UndoKind: kindReturn.Enum(), ReturnReason: decided.ReturnReason.Enum(), Units: units(3)}))
+	}
+}
+
+func TestTheUnitsStandWithTheDecision(t *testing.T) {
+	two := []*orderv1.UndoLineFact{{OrderItemId: "I1", Quantity: 2}}
+	online := refund(orderv1.UndoActor_UNDO_ACTOR_STAFF, false)
+	online.Lines = two
+	reason := online.ReturnReason.Enum()
+	requireTold(t, online,
+		forBuyer(codeDecidedBuyer, buyerReturns, &set{Amount: money(100000), Xu: money(5000)}),
+		forSeller(codeDecidedSeller, sellerReturns, &set{Amount: money(105000), UndoKind: kindReturn.Enum(), ReturnReason: reason, Units: units(2)}))
+
+	cash := decidedFor(payments[1], kindReturn, 0, stageOwes)
+	cash.Actor, cash.Lines = orderv1.UndoActor_UNDO_ACTOR_STAFF, two
+	requireTold(t, cash,
+		forBuyer(codeOwesBuyer, buyerReturns, &set{Amount: money(100000), Xu: money(5000), Deadline: decideBy}),
+		forSeller(codeOwesSeller, sellerReturns, &set{Amount: money(100000), Units: units(2)}))
+
+	noGoods := refund(orderv1.UndoActor_UNDO_ACTOR_STAFF, false)
+	requireTold(t, noGoods,
+		forBuyer(codeDecidedBuyer, buyerReturns, &set{Amount: money(100000), Xu: money(5000)}),
+		forSeller(codeDecidedSeller, sellerReturns, &set{Amount: money(105000), UndoKind: kindReturn.Enum(), ReturnReason: reason}))
 }
