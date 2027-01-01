@@ -32,6 +32,6 @@ Needs the commit of `dispute-contract`. Lanes 1, 2 and 3 run side by side and be
 - [x] 4.2 The support files of section 6 of the design, the fixture that ends disputes, the changed steps of `dispute_cases_ui` and `dispute_access`
 - [ ] 4.3 Red on the plain contract commit, then green on the merged branch: `order/dispute_holds.feature` with its five scenarios (written, not run: the order service is not built on this branch; green waits for `dev`, task 4.6)
 - [x] 4.4 `covered_by` of the scenarios in `FEATURES.yaml` of the owners: the first in `apps/admin` and `apps/buyer`, the second in `payment`, the third and fourth in `order`, the fifth in `engagement`; one owner per scenario, the others name it in `notes`
-- [ ] 4.5 `pytest --collect-only`; `INCLUDE_UNTRACKED=1 PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
+- [x] 4.5 `pytest --collect-only`; `INCLUDE_UNTRACKED=1 PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
 - [ ] 4.6 After the merge, on `dev`: the features that the design lists
 - [x] 4.7 Search the main specs for each sentence that this change removes ("Yêu cầu trả hàng này chưa thể khiếu nại", "hệ thống không hoàn tiền", "hết hạn trả hàng"); a hit outside the deltas gets its delta
