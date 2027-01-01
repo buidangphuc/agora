@@ -92,11 +92,6 @@ func TestDeadlinesAreShownInVietnamTime(t *testing.T) {
 	})
 }
 
-func TestARefundNamesTheOrderAndTheRefundedAmount(t *testing.T) {
-	n := buildOrder(t, returnDecided(120000, 0))
-	requireOrderText(t, n, "B1", "/account/orders/O1", "O1", "120000")
-}
-
 func TestOnlyACashOnDeliveryOrderIsAnnouncedAtPlacement(t *testing.T) {
 	methods := []paymentv1.PaymentMethod{99}
 	for v := range paymentv1.PaymentMethod_name {

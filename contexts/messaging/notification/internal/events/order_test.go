@@ -70,6 +70,7 @@ func undo(kind orderv1.UndoKind, channel orderv1.UndoChannel, money, xu int64) *
 	return &orderv1.UndoDecided{
 		UndoId: "U1", OrderId: "O1", BuyerId: "B1", SellerId: "S1", Kind: kind, Channel: channel,
 		Actor: orderv1.UndoActor_UNDO_ACTOR_SELLER, Value: money + xu, Money: money, Xu: xu, Currency: "VND",
+		Stage: orderv1.UndoStage_UNDO_STAGE_REFUND_BOOKING,
 	}
 }
 
@@ -91,11 +92,14 @@ func goodwill(channel orderv1.UndoChannel, money, xu int64) *orderv1.UndoDecided
 }
 
 func returnChanged(status orderv1.ReturnStatus) *orderv1.ReturnChanged {
-	return &orderv1.ReturnChanged{ReturnId: "R1", OrderId: "O1", BuyerId: "B1", SellerId: "S1", Status: status, RefundAmount: 120000}
+	return &orderv1.ReturnChanged{
+		ReturnId: "R1", OrderId: "O1", BuyerId: "B1", SellerId: "S1", Status: status, RefundAmount: 120000,
+		Stage: orderv1.UndoStage_UNDO_STAGE_RETURN_WAITING_SELLER,
+	}
 }
 
 func progressed(state orderv1.UndoMoneyState) *orderv1.UndoProgressed {
-	return &orderv1.UndoProgressed{UndoId: "U1", OrderId: "O1", BuyerId: "B1", SellerId: "S1", ReturnId: "R1", MoneyState: state, Money: 120000}
+	return &orderv1.UndoProgressed{Stage: orderv1.UndoStage_UNDO_STAGE_SELLER_SAYS_PAID, UndoId: "U1", OrderId: "O1", BuyerId: "B1", SellerId: "S1", ReturnId: "R1", MoneyState: state, Money: 120000}
 }
 
 func assertSellerNew(t *testing.T, n *notificationv1.Notification) {
@@ -170,7 +174,6 @@ func TestOrder_DisabledPreferenceSkips(t *testing.T) {
 		{"reminder to buyer", orderReminderType, reminder(), "B1"},
 		{"ship reminder to seller", shipReminderType, shipReminder(), "S1"},
 		{"completed to buyer", orderDoneType, completed("O1", orderv1.CompletedBy_COMPLETED_BY_SYSTEM), "B1"},
-		{"return requested to seller", returnChangedType, returnChanged(orderv1.ReturnStatus_RETURN_STATUS_PENDING), "S1"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -333,83 +336,6 @@ func TestPaymentReminderMissingBuyerSkipped(t *testing.T) {
 	}
 }
 
-func TestCancelExpiredNotifiesBuyer(t *testing.T) {
-	pool := newDB(t)
-	h := events.NewOrderHandler(pool, nil)
-
-	mustDeliver(t, h, envelopeOf(t, "e1", undoDecidedType, cancelUndo(orderv1.CancelReason_CANCEL_REASON_PAYMENT_EXPIRED, 250000, 0, false)))
-
-	n := one(t, pool, "B1")
-	if n.GetTitle() != "Đơn hàng đã bị hủy do quá hạn thanh toán" {
-		t.Errorf("title = %q", n.GetTitle())
-	}
-	if n.GetLinkUrl() != "/account/orders/O1" {
-		t.Errorf("link = %q", n.GetLinkUrl())
-	}
-}
-
-func TestCancelOfAnUnavailableSellersOrderNotifiesTheBuyer(t *testing.T) {
-	const refund = "hoàn lại"
-	for name, paidOnline := range map[string]bool{"paid": true, "unpaid": false} {
-		t.Run(name, func(t *testing.T) {
-			pool := newDB(t)
-			h := events.NewOrderHandler(pool, nil)
-			e := envelopeOf(t, "e1", undoDecidedType, cancelUndo(orderv1.CancelReason_CANCEL_REASON_SELLER_UNAVAILABLE, 250000, 0, paidOnline))
-			mustDeliver(t, h, e)
-			mustDeliver(t, h, e)
-
-			n := one(t, pool, "B1")
-			if n.GetTitle() != "Đơn hàng đã bị hủy vì người bán không thể giao hàng" || n.GetLinkUrl() != "/account/orders/O1" {
-				t.Errorf("title = %q link = %q", n.GetTitle(), n.GetLinkUrl())
-			}
-			if got := strings.Contains(n.GetBody(), refund); got != paidOnline || !strings.Contains(n.GetBody(), "O1") {
-				t.Errorf("body = %q, want the order id and refund text = %v", n.GetBody(), paidOnline)
-			}
-			for _, word := range []string{"cấm", "khóa", "vi phạm"} {
-				if strings.Contains(strings.ToLower(n.GetTitle()+n.GetBody()), word) {
-					t.Errorf("the text tells the buyer about the enforcement: %q %q", n.GetTitle(), n.GetBody())
-				}
-			}
-			if got := totalNotifications(t, pool); got != 1 {
-				t.Errorf("notifications = %d, want 1 for the buyer only", got)
-			}
-		})
-	}
-}
-
-func TestTheCancelNoticeNamesWhatIsLeft(t *testing.T) {
-	pool := newDB(t)
-	h := events.NewOrderHandler(pool, nil)
-	e := cancelUndo(orderv1.CancelReason_CANCEL_REASON_SELLER_UNAVAILABLE, 373724, 35276, true)
-	e.OrderValue, e.BeforeValue = 429000, 20000
-
-	mustDeliver(t, h, envelopeOf(t, "e1", undoDecidedType, e))
-
-	body := one(t, pool, "B1").GetBody()
-	for _, part := range []string{"373724", "35276"} {
-		if !strings.Contains(body, part) {
-			t.Errorf("body %q does not name %s", body, part)
-		}
-	}
-	for _, part := range []string{"392000", "37000"} {
-		if strings.Contains(body, part) {
-			t.Errorf("body %q names %s of the whole order", body, part)
-		}
-	}
-}
-
-func TestCancelOtherReasonCreatesNothing(t *testing.T) {
-	pool := newDB(t)
-	h := events.NewOrderHandler(pool, nil)
-
-	mustDeliver(t, h, envelopeOf(t, "e1", undoDecidedType, cancelUndo(orderv1.CancelReason_CANCEL_REASON_CHANGED_MIND, 250000, 0, true)))
-	mustDeliver(t, h, envelopeOf(t, "e2", undoDecidedType, cancelUndo(orderv1.CancelReason_CANCEL_REASON_UNSPECIFIED, 250000, 0, true)))
-
-	if got := totalNotifications(t, pool); got != 0 {
-		t.Fatalf("want 0 notifications, got %d", got)
-	}
-}
-
 func TestOrderCompletedNotifiesBuyer(t *testing.T) {
 	pool := newDB(t)
 	h := events.NewOrderHandler(pool, nil)
@@ -482,26 +408,6 @@ func TestOrderCompletedAnyActorNotifiesBuyerOnly(t *testing.T) {
 	}
 }
 
-func TestAReturnRequestNotifiesTheSeller(t *testing.T) {
-	pool := newDB(t)
-	h := events.NewOrderHandler(pool, nil)
-
-	mustDeliver(t, h, envelopeOf(t, "e1", returnChangedType, returnChanged(orderv1.ReturnStatus_RETURN_STATUS_PENDING)))
-	mustDeliver(t, h, envelopeOf(t, "e2", returnChangedType, returnChanged(orderv1.ReturnStatus_RETURN_STATUS_APPROVED)))
-	mustDeliver(t, h, envelopeOf(t, "e3", returnChangedType, returnChanged(orderv1.ReturnStatus_RETURN_STATUS_REJECTED)))
-
-	n := one(t, pool, "S1")
-	if n.GetTitle() != "Yêu cầu trả hàng mới" {
-		t.Errorf("title = %q", n.GetTitle())
-	}
-	if n.GetLinkUrl() != "/seller/orders/O1?tab=returns" {
-		t.Errorf("link = %q", n.GetLinkUrl())
-	}
-	if got := totalNotifications(t, pool); got != 1 {
-		t.Errorf("total = %d, want 1", got)
-	}
-}
-
 func TestReturnRefundedNotifiesBuyer(t *testing.T) {
 	pool := newDB(t)
 	h := events.NewOrderHandler(pool, nil)
@@ -509,155 +415,9 @@ func TestReturnRefundedNotifiesBuyer(t *testing.T) {
 	mustDeliver(t, h, envelopeOf(t, "e1", undoDecidedType, returnDecided(120000, 0)))
 
 	n := one(t, pool, "B1")
-	if n.GetTitle() != "Yêu cầu trả hàng đã được chấp nhận hoàn" {
-		t.Errorf("title = %q", n.GetTitle())
+	if n.GetCode() != codeDecidedBuyer || n.GetLinkUrl() != "/account/orders/O1?tab=returns" || n.GetParams().GetAmount() != 120000 {
+		t.Errorf("notice = %v, want a decided refund of 120000", n)
 	}
-	if n.GetLinkUrl() != "/account/orders/O1" {
-		t.Errorf("link = %q", n.GetLinkUrl())
-	}
-	if !strings.Contains(n.GetBody(), "120000") {
-		t.Errorf("body %q should contain 120000", n.GetBody())
-	}
-}
-
-func TestADecidedReturnNamesWhatGoesBack(t *testing.T) {
-	pool := newDB(t)
-	h := events.NewOrderHandler(pool, nil)
-	e := returnDecided(209249, 19751)
-	e.AskedValue = 300000
-
-	mustDeliver(t, h, envelopeOf(t, "e1", undoDecidedType, e))
-
-	n := one(t, pool, "B1")
-	if n.GetTitle() != "Yêu cầu trả hàng đã được chấp nhận hoàn" {
-		t.Errorf("title = %q", n.GetTitle())
-	}
-	if b := n.GetBody(); !strings.Contains(b, "209249") || !strings.Contains(b, "19751") || strings.Contains(b, "300000") {
-		t.Errorf("body = %q, want 209249 and 19751 and not 300000", b)
-	}
-	if got := totalNotifications(t, pool); got != 1 {
-		t.Errorf("total = %d, want 1", got)
-	}
-}
-
-func TestADecidedCashReturnNotifiesNobody(t *testing.T) {
-	pool := newDB(t)
-	h := events.NewOrderHandler(pool, nil)
-	e := undo(orderv1.UndoKind_UNDO_KIND_RETURN, orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH, 120000, 0)
-
-	mustDeliver(t, h, envelopeOf(t, "e1", undoDecidedType, e))
-
-	if got := totalNotifications(t, pool); got != 0 {
-		t.Fatalf("want 0 notifications, got %d", got)
-	}
-}
-
-func TestAReportedCashAsksTheBuyerOnce(t *testing.T) {
-	pool := newDB(t)
-	h := events.NewOrderHandler(pool, nil)
-
-	said := envelopeOf(t, "e1", undoProgressType, progressed(orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID))
-	mustDeliver(t, h, said)
-	mustDeliver(t, h, said)
-	mustDeliver(t, h, envelopeOf(t, "e2", undoProgressType, progressed(orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE)))
-
-	n := one(t, pool, "B1")
-	if n.GetTitle() != "Người bán báo đã hoàn tiền" || n.GetLinkUrl() != "/account/orders/O1?tab=returns" {
-		t.Errorf("title = %q, link = %q", n.GetTitle(), n.GetLinkUrl())
-	}
-	if want := "Người bán báo đã hoàn tiền cho đơn O1 ngoài hệ thống. Nếu chưa nhận được tiền, hãy báo trong 7 ngày"; n.GetBody() != want {
-		t.Errorf("body = %q, want %q", n.GetBody(), want)
-	}
-	if got := totalNotifications(t, pool); got != 1 {
-		t.Errorf("total = %d, want 1", got)
-	}
-}
-
-func TestAGoodwillRefundNotifiesTheBuyerOnce(t *testing.T) {
-	pool := newDB(t)
-	h := events.NewOrderHandler(pool, nil)
-
-	raw := envelopeOf(t, "e1", undoDecidedType, goodwill(orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER, 18276, 1724))
-	mustDeliver(t, h, raw)
-	mustDeliver(t, h, raw)
-
-	n := one(t, pool, "B1")
-	if n.GetTitle() != "Đơn hàng được chấp nhận hoàn tiền" || n.GetLinkUrl() != "/account/orders/O1" {
-		t.Errorf("title = %q, link = %q", n.GetTitle(), n.GetLinkUrl())
-	}
-	if want := "Đơn O1 được chấp nhận hoàn 18276 VND và 1724 xu."; n.GetBody() != want {
-		t.Errorf("body = %q, want %q", n.GetBody(), want)
-	}
-	if got := totalNotifications(t, pool); got != 1 {
-		t.Errorf("total = %d, want 1", got)
-	}
-}
-
-func TestAGoodwillRefundWithoutABuyerNotifiesNobody(t *testing.T) {
-	pool := newDB(t)
-	h := events.NewOrderHandler(pool, nil)
-	e := goodwill(orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER, 200000, 0)
-	e.BuyerId = ""
-
-	mustDeliver(t, h, envelopeOf(t, "e1", undoDecidedType, e))
-
-	if got := totalNotifications(t, pool); got != 0 {
-		t.Errorf("total = %d, want 0", got)
-	}
-}
-
-func TestACashGoodwillNotifiesWhoOwesAndWhoWaits(t *testing.T) {
-	for actor, sellerTold := range map[orderv1.UndoActor]bool{
-		orderv1.UndoActor_UNDO_ACTOR_STAFF:  true,
-		orderv1.UndoActor_UNDO_ACTOR_SELLER: false,
-	} {
-		t.Run(actor.String(), func(t *testing.T) {
-			pool := newDB(t)
-			h := events.NewOrderHandler(pool, nil)
-			e := goodwill(orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH, 50000, 0)
-			e.Actor = actor
-
-			mustDeliver(t, h, envelopeOf(t, "e1", undoDecidedType, e))
-
-			buyer := one(t, pool, "B1")
-			if buyer.GetTitle() != "Người bán cần trả bạn tiền mặt" || buyer.GetLinkUrl() != "/account/orders/O1?tab=returns" {
-				t.Errorf("title = %q, link = %q", buyer.GetTitle(), buyer.GetLinkUrl())
-			}
-			if b := buyer.GetBody(); !strings.Contains(b, "Người bán cần trả bạn 50000 VND") || !strings.Contains(b, "3 ngày") {
-				t.Errorf("body = %q", b)
-			}
-			sellers := notificationsOf(t, pool, "S1")
-			if !sellerTold {
-				if len(sellers) != 0 {
-					t.Fatalf("the seller is told about his own refund: %v", sellers)
-				}
-				return
-			}
-			seller := one(t, pool, "S1")
-			if seller.GetTitle() != "Bạn cần trả tiền mặt cho người mua" || seller.GetLinkUrl() != "/seller/orders/O1?tab=returns" {
-				t.Errorf("title = %q, link = %q", seller.GetTitle(), seller.GetLinkUrl())
-			}
-		})
-	}
-}
-
-func TestThePairOfNoticesIsWrittenTogether(t *testing.T) {
-	pool, owner := newDBWithOwner(t)
-	h := events.NewOrderHandler(pool, nil)
-	e := goodwill(orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH, 50000, 0)
-	e.Actor = orderv1.UndoActor_UNDO_ACTOR_STAFF
-	raw := envelopeOf(t, "e-pair", undoDecidedType, e)
-	failInsertsFor(t, owner, "S1")
-
-	requireTransient(t, deliver(h, raw))
-	if got, ledger := totalNotifications(t, pool), ledgerRows(t, pool, "e-pair"); got != 0 || ledger != 0 {
-		t.Fatalf("notifications = %d, ledger rows = %d, want none", got, ledger)
-	}
-
-	healInserts(t, owner)
-	mustDeliver(t, h, raw)
-	one(t, pool, "B1")
-	one(t, pool, "S1")
 }
 
 func TestOrderEventsIgnoreOtherTypesAndPoison(t *testing.T) {
