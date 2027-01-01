@@ -176,6 +176,21 @@ describe("UndoSection", () => {
     expect(xuOnly).not.toHaveTextContent(/\dđ/);
   });
 
+  it("says which xu came back", () => {
+    const back = "20.000 xu đã được trả vào tài khoản xu của bạn.";
+    const refund = (xuReturned: boolean) =>
+      makeUndo({
+        stage: UndoStage.SELLER_SAYS_PAID,
+        money: 30000,
+        xu: 20000,
+        xuReturned,
+      });
+    const { rerender } = render(section([refund(true)]));
+    expect(screen.getByText(back)).toBeInTheDocument();
+    rerender(section([refund(false)]));
+    expect(screen.queryByText(back)).toBeNull();
+  });
+
   it("names a goodwill refund and offers only its cash steps", () => {
     render(
       section([

@@ -7,10 +7,10 @@ Needs `undo-feedback-contract`. Lanes 2, 3 and 4 run side by side and beside the
 
 ## 2. Buyer
 
-- [ ] 2.1 Red: `UndoSection.test.tsx` over all stages and actions, `page.test.tsx` with a failed read, `ReturnRequestModal.test.tsx` and `CancelDialog.test.tsx` with quotes that are late, refused and missing (component, axe)
-- [ ] 2.2 Red then green: `OrderDisputeList.test.tsx` without the two sentences and the prop `returns`
-- [ ] 2.3 The list, the two dialogs, the alert of a cancelled order, the link of the pay page, the badge by stage; the files that the design deletes
-- [ ] 2.4 Red then green: the inbox for the audience BUYER, MONEY under "Đơn hàng", the line in the preferences
+- [x] 2.1 Red: `UndoSection.test.tsx` over all stages and actions, `page.test.tsx` with a failed read, `ReturnRequestModal.test.tsx` and `CancelDialog.test.tsx` with quotes that are late, refused and missing (component, axe)
+- [x] 2.2 Red then green: `OrderDisputeList.test.tsx` without the two sentences and the prop `returns`
+- [x] 2.3 The list, the two dialogs, the alert of a cancelled order, the link of the pay page, the badge by stage; the files that the design deletes
+- [x] 2.4 Red then green: the inbox for the audience BUYER, MONEY under "Đơn hàng", the line in the preferences
 
 ## 3. Seller
 

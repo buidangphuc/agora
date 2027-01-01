@@ -40,6 +40,8 @@ Payment methods: the checkout offers the methods that `ListPaymentMethods` retur
 
 Order list: `/account/orders` marks an order "Đặt cùng lúc với đơn khác" when another order on the shown page has the same `checkout_id` (`src/features/order/OrderList.tsx`).
 
+Refunds: the tab "Trả hàng / Hoàn tiền" of `/account/orders/[id]` draws every cancel, return and goodwill refund from one `ListOrderUndos` (`src/lib/gateway/undos.ts`); stage, amounts, deadline and buttons come from it, and a failed read offers no act. The forms for a return and a cancel show the amounts of `QuoteUndo` (`src/features/order/undoActions.ts`). The page does not call `payment`. `/notifications` lists, counts and marks only the notices of the audience BUYER.
+
 Shipping: the "Vận chuyển" row of `/listing/[id]` names the sending province of the listing ("Gửi từ", for every visitor, left out when unknown) and asks `CalculateShippingFee` with that province and the province of the default address. `/account/orders/[id]` shows "Gửi từ" and "Dự kiến giao" when the order has them, no promised day once cancelled. For an order with a tracking number it reads the parcel with `GetTracking`, and it offers receipt and return only after delivery.
 
 Login: `/login` takes a phone number or a confirmed email address, `/register` a phone number, an email address and an optional display name; `@fe-platform/session/credentials` holds the rules of `identity`. `/account/security` shows the phone number and edits the display name (`src/features/account/ProfileBlock.tsx`). A `ResourceExhausted` login asks to wait a few seconds.
