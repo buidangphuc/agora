@@ -15,22 +15,21 @@ concurrency on every write path, what a cancel does to stock and vouchers, and h
 | `Pending` | `Paid` | system: the payment-settlement consumer only |
 | `Pending` | `Shipped` | seller (`CreateShipment` or `UpdateOrderStatus`), and only when `payment_method` is COD (`PAYMENT_METHOD_COD`, or the legacy value 0) |
 | `Paid` | `Shipped` | seller (`CreateShipment` or `UpdateOrderStatus`) |
-| `Shipped` | `Completed` | seller |
-| `Pending`, `Paid` | `Cancelled` | buyer (`CancelOrder`); admin (`ForceFailSaga`) |
+| `Shipped` | `Completed` | buyer (`ConfirmReceipt`); system (auto-complete sweep); only once the order is delivered |
+| `Shipped` | `Cancelled` | delivery: the parcel failed, only while the order is not delivered; staff (`ForceFailSaga`): only a hand-over older than 14 days without a delivery |
+| `Pending`, `Paid` | `Cancelled` | buyer (`CancelOrder`); staff (`ForceFailSaga`) |
 | `Pending` | `Cancelled` | system: the lifecycle sweep, unpaid-order expiry only (reason `PAYMENT_EXPIRED`) |
 | `Pending`, `Paid` | `Cancelled` | enforcement: the lifecycle sweep, only for a banned seller (reason `CANCEL_REASON_SELLER_UNAVAILABLE`) |
 
-`Completed` and `Cancelled` SHALL be terminal. An admin SHALL act with the seller's class on `UpdateOrderStatus`. A caller who
+`Completed` and `Cancelled` SHALL be terminal. An admin SHALL act with the seller's class on `UpdateOrderStatus`. Neither
+the seller nor an admin SHALL complete an order: asking for `Completed` SHALL get `PERMISSION_DENIED`. A caller who
 is not the order's buyer, seller or an admin SHALL get `PERMISSION_DENIED` before any status is revealed; a target the
 caller's class may never request through that RPC (for example `Paid` or `Cancelled`) SHALL get
 `PERMISSION_DENIED`; a target the class may request but not from the current status SHALL get `FAILED_PRECONDITION`. A
 rejected change SHALL leave the order unchanged. The `Pending` to `Shipped` COD rule SHALL be part of the compare-and-set
 write itself and SHALL be the same guard for `CreateShipment` and `UpdateOrderStatus`, so a non-COD `Pending` order is never
 `Shipped` by any caller or race and gets `FAILED_PRECONDITION` from both. `UpdateOrderStatus` to `Shipped` SHALL write the
-`OrderShipped` outbox row and create the shipment, with its first checkpoint and the optional tracking number as its
-`tracking_code`, in the same transaction as the status change. That request names no carrier, so the shipment's carrier
-SHALL be empty and its checkpoint SHALL name none; `CreateShipment` without a carrier SHALL use the default `SPX`.
-Orders already `Shipped` without a shipment SHALL NOT be backfilled.
+`OrderShipped` outbox row and create the shipment in the same transaction as the status change.
 
 #### Scenario: A completed order cannot be reopened
 
@@ -47,8 +46,8 @@ Orders already `Shipped` without a shipment SHALL NOT be backfilled.
 #### Scenario: Skipping from paid straight to completed is refused
 
 - **WHEN** the seller calls `UpdateOrderStatus` to `Completed` on their `Paid` order
-- **THEN** the call fails with `failed_precondition` and the order is still `Paid`
-- **VERIFIED BY**: `order` `internal/rpc` `TestUpdateOrderStatusAdminInvalidTransitionAfterAudit`
+- **THEN** the call fails with `permission_denied` and the order is still `Paid`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc` `TestUpdateOrderStatusAdminInvalidTransitionAfterAudit`
 
 #### Scenario: A stranger cannot change an order's status
 
@@ -69,8 +68,8 @@ Orders already `Shipped` without a shipment SHALL NOT be backfilled.
 #### Scenario: The seller ships a paid order
 
 - **WHEN** the seller calls `UpdateOrderStatus` to `Shipped` on their `Paid` order
-- **THEN** the order is `Shipped`, exactly one `OrderShipped` outbox row exists for it and `GetShipmentTracking` finds its shipment by the given tracking number
-- **VERIFIED BY**: `order` `internal/order` `TestUpdateOrderStatusShippedStoresTheGivenTrackingCode`
+- **THEN** the order is `Shipped` with the parcel code that `order` made, exactly one `OrderShipped` outbox row exists for it and a later `CreateShipment` is refused
+- **VERIFIED BY**: `contexts/ordering/order/internal/order` `TestEveryHandOverMakesOneCode`; `contexts/ordering/order/internal/order` `TestCreateShipmentAfterUpdateOrderStatusShippedRefused`
 
 #### Scenario: Fulfilment: UpdateOrderStatus ships a COD order from Pending
 - **WHEN** the seller calls `UpdateOrderStatus` to `Shipped` on their `Pending` COD order
@@ -113,6 +112,12 @@ Orders already `Shipped` without a shipment SHALL NOT be backfilled.
 - **AND** the payment expiry is refused and the order is still `Paid`
 - **VERIFIED BY**: `contexts/ordering/order/internal/order/transitions_test.go` `TestAllowedFrom_MatchesTheTableForEveryPair`, `contexts/ordering/order/internal/order/banned_seller_test.go` `TestPaymentExpiryNeverCancelsAPaidOrder`
 
+#### Scenario: Order follows parcel: A seller cannot complete an order
+
+- **WHEN** the seller of a delivered `Shipped` order calls `UpdateOrderStatus` to `Completed`
+- **THEN** the call fails with `permission_denied` and the order is still `Shipped`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order` `TestSellerAndStaffCannotComplete`; `e2e/tests/e2e/features/order/order_follows_parcel.feature` `Order follows parcel: A seller cannot complete an order`
+
 ### Requirement: Status changes are compare-and-set
 
 Every status write (`UpdateOrderStatus`, `CancelOrder`, `ForceFailSaga`, `CreateShipment` and the payment consumer)
@@ -120,7 +125,7 @@ SHALL apply only if the order is still in one of the statuses the transition all
 by the write itself and not by an earlier read. Of two racing conflicting writes exactly one SHALL succeed and the other
 SHALL fail with `FAILED_PRECONDITION` (or, for the consumer, be ignored). Writes that already emit an outbox event with
 the transition (`Paid`, `Shipped`) SHALL keep doing so in the same transaction, and `UpdateOrderStatus` to `Shipped` SHALL now emit `OrderShipped` too. For `CreateShipment` that transaction
-SHALL also contain the shipment row and its checkpoints, so the status write, the shipment and the `OrderShipped` row
+SHALL also contain the shipment row, without a checkpoint, so the status write, the shipment and the `OrderShipped` row
 commit together or not at all. The database SHALL reject any `orders.status` outside `Pending..Cancelled`
 (`orders_status_check`).
 
@@ -137,14 +142,14 @@ commit together or not at all. The database SHALL reject any `orders.status` out
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/status_cas_test.go` `TestUpdateOrderStatusFrom_Postgres`
 
 #### Scenario: Fulfilment: A duplicate tracking code leaves the order unshipped
-- **WHEN** the seller calls `CreateShipment` with a `tracking_code` that already belongs to another shipment, for their `Paid` order
-- **THEN** the call fails, the order is still `Paid`, no shipment row and no `OrderShipped` outbox row exists for it, and a retry with a fresh code ships it
-- **VERIFIED BY**: `order` `internal/order` `TestCreateShipment_DuplicateTrackingCodeLeavesOrderUnshipped_Postgres`
+- **WHEN** every one of the 5 parcel codes made for the `CreateShipment` of a `Paid` order is already in use
+- **THEN** the call fails, the order is still `Paid` without a code and no shipment row and no `OrderShipped` outbox row exists for it
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/handover_test.go` `TestFiveTakenCodesGiveUp`; `contexts/ordering/order/internal/rpc/shipment_guard_test.go` `TestFiveTakenCodesAnswerInternal`
 
 #### Scenario: Fulfilment: Status, shipment, checkpoints and outbox row commit together
 - **WHEN** the seller ships a `Paid` order
-- **THEN** the order status `Shipped`, one shipment row, its first checkpoint and one `OrderShipped` outbox row are all visible after the same single transaction, and when the outbox write is forced to fail none of the four is present
-- **VERIFIED BY**: `order` `internal/order` `TestCreateShipment_OutboxSameTransaction_Postgres`
+- **THEN** the order status `Shipped`, one shipment row without a checkpoint and one `OrderShipped` outbox row are all visible after the same single transaction, and when the outbox write is forced to fail none of them is present
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/shipment_guard_test.go` `TestCreateShipment_OutboxSameTransaction_Postgres`
 
 #### Scenario: Fulfilment: A losing status write creates no shipment
 - **WHEN** the buyer's cancel wins the compare-and-set while the seller's `CreateShipment` runs for the same order
@@ -156,9 +161,9 @@ commit together or not at all. The database SHALL reject any `orders.status` out
 A cancel SHALL first move the order to `Cancelled` with the compare-and-set write; only the caller that wins SHALL release
 the order's own reservations by their original reservation ids and then release the voucher hold placed for the order
 (`ReleaseReservation` on `<order id>`, and on `platform:<checkout id>` under the rule of the platform voucher requirement).
-The unpaid-order expiry sweep SHALL use the same path. A release that fails SHALL be recorded durably and retried by the
+The unpaid-order expiry sweep, a failed delivery and a force cancel SHALL use the same path; the stock of lost or damaged goods is the one exception (see "Lost goods are written off and paid by Agora"). A release that fails SHALL be recorded durably and retried by the
 `order` sweep until it succeeds; the sweep SHALL also release reservations still held by a `Cancelled` order (a crash
-between claim and release). A voucher SHALL be released however the order was paid. A voucher release failure SHALL be logged, SHALL NOT fail the cancel, and SHALL be retried by the lifecycle sweep until it succeeds (see "Every voucher call that an order owes is made"). A cancel of an order
+between claim and release). A voucher SHALL be released however the order was paid. A voucher release failure SHALL be logged, SHALL NOT fail the cancel, and SHALL be retried by the lifecycle sweep until it succeeds (see "Every voucher call that an order owes is made"). A buyer's cancel of an order
 that is not `Pending` or `Paid` SHALL fail with `FAILED_PRECONDITION` and release nothing.
 
 #### Scenario: Cancelling a paid order restores its stock once
@@ -229,88 +234,6 @@ the order is `Cancelled` SHALL be refused by `payment` (see `unpaid-order-paymen
 - **WHEN** a `PaymentSettled` event arrives for a COD order that is already `Shipped` and holds a shop voucher
 - **THEN** the order stays `Shipped` with no `paid_at`, no `CommitReservation` call is made and the event is acknowledged
 - **VERIFIED BY**: `order` `internal/events` `TestPaymentConsumer_ShippedOrderAcknowledgedWithoutChange`
-
-### Requirement: Shipment creation moves the order through the table
-
-`CreateShipment` SHALL, in ONE store transaction, move the order to `Shipped` with the compare-and-set write (from `Paid`,
-or from `Pending` only when the order is cash-on-delivery), insert the shipment and its checkpoints, and write the
-`OrderShipped` outbox row. The shipment SHALL be created only if the status write won. For an order in any other status, or
-a `Pending` order that is not cash-on-delivery, it SHALL fail with `FAILED_PRECONDITION`, create no shipment and leave the
-order unchanged. A failure of the shipment insert (for example a duplicate `tracking_code`) or of the outbox write SHALL roll
-the status change back. It SHALL NOT discard a failed status write.
-`tracking_code` is optional for `CreateShipment` and `UpdateOrderStatus`: when it is empty the shipment and the order SHALL
-store none and SHALL never carry an invented number. A present `tracking_code` SHALL be unique across shipments; a
-duplicate SHALL fail with `ALREADY_EXISTS` from both RPCs and leave the order unshipped.
-
-#### Scenario: Shipping a cancelled order is refused
-
-- **WHEN** the seller calls `CreateShipment` for an order the buyer has cancelled
-- **THEN** the call fails with `failed_precondition`, no shipment exists for the order, and the order is still `Cancelled`
-- **VERIFIED BY**: `order` `internal/order` `TestCreateShipment_CancelledOrderIsRefused`
-
-#### Scenario: Fulfilment: A paid order ships through one transaction
-- **WHEN** the seller calls `CreateShipment` for their `Paid` order
-- **THEN** the order is `Shipped`, `tracking_code` is returned, and `GetShipmentTracking` by order id returns the shipment with one checkpoint
-- **VERIFIED BY**: `order` `internal/order` `TestCreateShipment_PaidOrderShips`
-
-#### Scenario: Fulfilment: CreateShipment without a carrier uses the default
-- **WHEN** the seller calls `CreateShipment` without a carrier for their `Paid` order
-- **THEN** the shipment's carrier is `SPX` and its first checkpoint names it
-- **VERIFIED BY**: `order` `internal/order` `TestCreateShipmentWithoutACarrierUsesTheDefault`
-
-#### Scenario: Fulfilment: A non-seller cannot create a shipment
-- **WHEN** a buyer who is not the order's seller and not an admin calls `CreateShipment`
-- **THEN** the call fails with `permission_denied` and the order is unchanged
-- **VERIFIED BY**: `order` `internal/rpc` `TestCreateShipmentStrangerDenied`
-
-#### Scenario: Fulfilment: Shipping without a tracking code stores none
-- **WHEN** the seller ships two `Paid` orders without a tracking code, one through `CreateShipment` and one through `UpdateOrderStatus`
-- **THEN** both orders are `Shipped`, each has a shipment, and no shipment or order has a tracking code
-- **VERIFIED BY**: `order` `internal/order` `TestShippingWithoutATrackingCodeNeverInventsOne`
-
-#### Scenario: Fulfilment: The tracking code is optional in the database
-- **WHEN** shipments with and without a tracking code are stored for an order
-- **THEN** several shipments without a tracking code are accepted and a second shipment with an existing code is rejected
-- **VERIFIED BY**: `order` `internal/store` `TestShipmentTrackingCodeIsOptionalAndUnique`
-
-### Requirement: A cash-on-delivery order's vouchers are committed when it completes
-
-When a cash-on-delivery order (`payment_method` COD or the legacy value 0) moves to `Completed`, by the seller through
-`UpdateOrderStatus`, by the buyer through `ConfirmReceipt` or by the system through `AutoCompleteShipped`, `order` SHALL,
-after the winning compare-and-set write, call `CommitReservation` for `<order id>` when the order has a `voucher_code` and
-for `platform:<checkout id>` when it has a `platform_voucher_code` and a `checkout_id`. A call that loses the
-compare-and-set SHALL commit nothing. A commit failure SHALL be logged, SHALL NOT undo or fail the completion, and SHALL be retried by the lifecycle sweep (see "Every voucher call that an order owes is made"). An online
-order SHALL NOT be committed here (it commits on `PaymentSettled`). A COD order that is `Cancelled` SHALL NOT be committed.
-
-#### Scenario: Fulfilment: The buyer confirming a COD order commits its voucher
-- **WHEN** the buyer calls `ConfirmReceipt` for a `Shipped` COD order that holds a shop voucher and a platform voucher
-- **THEN** the order is `Completed` and `CommitReservation` is called once with the order id and once with `platform:<checkout id>`
-- **VERIFIED BY**: `order` `internal/order` `TestConfirmReceiptCommitsCODVouchers`
-
-#### Scenario: Fulfilment: The seller completing a COD order commits its voucher
-- **WHEN** the seller calls `UpdateOrderStatus` to `Completed` on a `Shipped` COD order that holds a shop voucher
-- **THEN** `CommitReservation` is called once with the order id
-- **VERIFIED BY**: `order` `internal/order` `TestSellerCompletionCommitsCODVoucher`
-
-#### Scenario: Fulfilment: The auto-complete sweep commits a COD order's voucher
-- **WHEN** `AutoCompleteShipped` completes a `Shipped` COD order that holds a shop voucher
-- **THEN** `CommitReservation` is called once with the order id, and a second sweep makes no commit call
-- **VERIFIED BY**: `order` `internal/order` `TestAutoCompleteCommitsCODVoucherOnce`
-
-#### Scenario: Fulfilment: An online order completing commits nothing
-- **WHEN** the buyer calls `ConfirmReceipt` for a `Shipped` online-pay order that holds a shop voucher
-- **THEN** the order is `Completed` and no `CommitReservation` call is made
-- **VERIFIED BY**: `order` `internal/order` `TestConfirmReceiptOnlineOrderCommitsNothing`
-
-#### Scenario: Fulfilment: A losing completion commits nothing
-- **WHEN** the buyer and the system race to complete the same COD order and one loses the compare-and-set
-- **THEN** `CommitReservation` is called once in total for the shop voucher
-- **VERIFIED BY**: `order` `internal/order` `TestConcurrentCODCompletionCommitsOnce`
-
-#### Scenario: Fulfilment: A commit failure does not undo the completion
-- **WHEN** `CommitReservation` fails with a transport error while the buyer confirms a COD order
-- **THEN** the call succeeds with the order `Completed`
-- **VERIFIED BY**: `order` `internal/order` `TestCODCommitFailureDoesNotFailCompletion`
 
 ### Requirement: A ban ends the seller's unshipped orders
 
@@ -525,3 +448,126 @@ When an order that holds a shop or platform voucher reaches `Paid`, reaches `Com
 - **WHEN** three orders owe a voucher commit and the call for the oldest one always ends with `DEADLINE_EXCEEDED`
 - **THEN** within a few ticks the other two are settled, and the oldest one still owes its commit
 - **VERIFIED BY**: `contexts/ordering/order/internal/order/voucher_settle_test.go` `TestAHoldThatAlwaysTimesOutDoesNotStopTheOthers`
+
+### Requirement: A delivery that fails ends the order
+
+`order` SHALL cancel a `Shipped` order whose parcel failed, through the one cancel path, for the reasons `PARCEL_RETURNED`, `PARCEL_LOST`, `PARCEL_DAMAGED` and `PICKUP_FAILED` only, with the actor `DELIVERY` in the undo. The request SHALL name the tracking code of the order. The compare-and-set SHALL refuse it when the code differs, when the order is delivered or when the order is not `Shipped`. An open return claim of a cancelled order SHALL be closed in the same transaction, before the undo is decided.
+
+#### Scenario: Order follows parcel: Three failed attempts end a cash order and bring the stock back
+
+- **WHEN** the parcel of a shipped cash order with xu, a voucher and a flash unit comes back
+- **THEN** the order is `Cancelled`, one undo of the actor DELIVERY moves no money and is borne by the seller, the xu, the voucher, the flash unit and the stock come back and no `OrderCompleted` is written
+- **VERIFIED BY**: `contexts/ordering/order/internal/order` `TestARefusedCashParcelEndsTheOrder`; `e2e/tests/e2e/features/order/order_follows_parcel.feature` `Order follows parcel: Three failed attempts end a cash order and bring the stock back`
+
+#### Scenario: Order follows parcel: A returned paid parcel gives the rest back
+
+- **WHEN** the parcel of a paid order comes back, with and without an earlier goodwill refund
+- **THEN** all undos of the order add up to what was paid
+- **VERIFIED BY**: `contexts/ordering/order/internal/order` `TestAReturnedPaidParcelGivesTheRestBack`
+
+#### Scenario: Order follows parcel: A parcel ends only its own order
+
+- **WHEN** a parcel names a wrong or an empty code, another reason, an unknown order or a delivered one
+- **THEN** nothing is cancelled
+- **VERIFIED BY**: `contexts/ordering/order/internal/order` `TestAParcelEndsOnlyItsOwnOrder`
+
+### Requirement: Lost goods are written off and paid by Agora
+
+A cancel for `PARCEL_LOST` or `PARCEL_DAMAGED` SHALL be borne by Agora and SHALL write the reservations of the order off instead of releasing their stock. No other cancel SHALL be borne by Agora. Both reasons SHALL be accepted only from `Shipped`.
+
+#### Scenario: Order follows parcel: Lost goods are written off
+
+- **WHEN** the parcel of a paid order is lost or damaged and the sweeps run
+- **THEN** the reservations are written off, no stock is released and the one undo is borne by Agora
+- **VERIFIED BY**: `contexts/ordering/order/internal/order` `TestALostParcelIsWrittenOff`
+
+#### Scenario: Order follows parcel: Only a shipped order is borne by Agora
+
+- **WHEN** a `Pending` or a `Paid` order is ended as lost
+- **THEN** the call is refused and no undo is written
+- **VERIFIED BY**: `contexts/ordering/order/internal/order` `TestOnlyAShippedOrderIsBorneByAgora`
+
+### Requirement: A cash-on-delivery order's vouchers are committed on receipt or by the sweep
+
+When a cash-on-delivery order (`payment_method` COD or the legacy value 0) moves to `Completed`, by the buyer through `ConfirmReceipt` or by the system through `AutoCompleteShipped`, `order` SHALL,
+after the winning compare-and-set write, call `CommitReservation` for `<order id>` when the order has a `voucher_code` and
+for `platform:<checkout id>` when it has a `platform_voucher_code` and a `checkout_id`. A call that loses the
+compare-and-set SHALL commit nothing. A commit failure SHALL be logged, SHALL NOT undo or fail the completion, and SHALL be retried by the lifecycle sweep (see "Every voucher call that an order owes is made"). An online
+order SHALL NOT be committed here (it commits on `PaymentSettled`). A COD order that is `Cancelled` SHALL NOT be committed.
+
+#### Scenario: Fulfilment: The buyer confirming a COD order commits its voucher
+- **WHEN** the buyer calls `ConfirmReceipt` for a `Shipped` COD order that holds a shop voucher and a platform voucher
+- **THEN** the order is `Completed` and `CommitReservation` is called once with the order id and once with `platform:<checkout id>`
+- **VERIFIED BY**: `order` `internal/order` `TestConfirmReceiptCommitsCODVouchers`
+
+#### Scenario: Fulfilment: The auto-complete sweep commits a COD order's voucher
+- **WHEN** `AutoCompleteShipped` completes a `Shipped` COD order that holds a shop voucher
+- **THEN** `CommitReservation` is called once with the order id, and a second sweep makes no commit call
+- **VERIFIED BY**: `order` `internal/order` `TestAutoCompleteCommitsCODVoucherOnce`
+
+#### Scenario: Fulfilment: An online order completing commits nothing
+- **WHEN** the buyer calls `ConfirmReceipt` for a `Shipped` online-pay order that holds a shop voucher
+- **THEN** the order is `Completed` and no `CommitReservation` call is made
+- **VERIFIED BY**: `order` `internal/order` `TestConfirmReceiptOnlineOrderCommitsNothing`
+
+#### Scenario: Fulfilment: A losing completion commits nothing
+- **WHEN** the buyer and the system race to complete the same COD order and one loses the compare-and-set
+- **THEN** `CommitReservation` is called once in total for the shop voucher
+- **VERIFIED BY**: `order` `internal/order` `TestConcurrentCODCompletionCommitsOnce`
+
+#### Scenario: Fulfilment: A commit failure does not undo the completion
+- **WHEN** `CommitReservation` fails with a transport error while the buyer confirms a COD order
+- **THEN** the call succeeds with the order `Completed`
+- **VERIFIED BY**: `order` `internal/order` `TestCODCommitFailureDoesNotFailCompletion`
+
+### Requirement: A shipment hands the order over with a code made by order
+
+`CreateShipment` and `UpdateOrderStatus` to `Shipped` SHALL, in ONE store transaction, move the order to `Shipped` with the compare-and-set write (from `Paid`, or from `Pending` only when the order is cash-on-delivery), insert the shipment and write the `OrderShipped` outbox row. The shipment SHALL be created only if the status write won. For an order in any other status, or a `Pending` order that is not cash-on-delivery, the call SHALL fail with `FAILED_PRECONDITION`, create no shipment and leave the order unchanged. A failure of the shipment insert or of the outbox write SHALL roll the status change back.
+
+`order` SHALL make the parcel code (`CC`, 9 random digits and a Luhn digit) and store it on the order, on the shipment and in the event. A code that is already in use SHALL be replaced by a new one and the whole transaction repeated, at most 5 transactions in total, after which the call SHALL fail with `INTERNAL`. No other failure SHALL be repeated. A `tracking_code` or `tracking_number` that is not blank SHALL be refused with `INVALID_ARGUMENT` / `TRACKING_CODE_NOT_ACCEPTED` after the access check and before the audit, on `UpdateOrderStatus` for every target status. The `carrier` of a request SHALL be ignored. The shipment SHALL have no carrier and no checkpoint.
+
+#### Scenario: Shipping a cancelled order is refused
+
+- **WHEN** the seller calls `CreateShipment` for an order the buyer has cancelled
+- **THEN** the call fails with `failed_precondition`, no shipment exists for the order, and the order is still `Cancelled`
+- **VERIFIED BY**: `order` `internal/order` `TestCreateShipment_CancelledOrderIsRefused`
+
+#### Scenario: Fulfilment: A paid order ships through one transaction
+- **WHEN** the seller calls `CreateShipment` for their `Paid` order
+- **THEN** the order is `Shipped`, the parcel code is returned as `tracking_code` and `GetShipmentTracking` by order id returns the shipment without a checkpoint
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/shipment_guard_test.go` `TestCreateShipment_PaidOrderShips`; `contexts/ordering/order/internal/rpc/order_test.go` `TestOrderHandler_Shipment`
+
+#### Scenario: Fulfilment: A non-seller cannot create a shipment
+- **WHEN** a buyer who is not the order's seller and not an admin calls `CreateShipment`
+- **THEN** the call fails with `permission_denied` and the order is unchanged
+- **VERIFIED BY**: `order` `internal/rpc` `TestCreateShipmentStrangerDenied`
+
+#### Scenario: Fulfilment: The tracking code is optional in the database
+- **WHEN** shipments with and without a tracking code are stored for an order
+- **THEN** several shipments without a tracking code are accepted and a second shipment with an existing code is rejected
+- **VERIFIED BY**: `order` `internal/store` `TestShipmentTrackingCodeIsOptionalAndUnique`
+
+#### Scenario: Hand-over: Every way of shipping makes one parcel code
+- **WHEN** one order is shipped with `CreateShipment` and another with `UpdateOrderStatus`
+- **THEN** each order, its shipment and its `OrderShipped` event hold the same code of the form `CC` and 10 digits with a right check digit
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/handover_test.go` `TestEveryHandOverMakesOneCode`
+
+#### Scenario: Hand-over: There is no carrier and no checkpoint
+- **WHEN** the seller ships an order
+- **THEN** the shipment and the event name no carrier and the shipment has no checkpoint
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/handover_test.go` `TestAHandOverHasNoCarrierAndNoCheckpoint`
+
+#### Scenario: Hand-over: A typed tracking code is refused
+- **WHEN** the seller or staff send a tracking code with `CreateShipment`, or a tracking number with `UpdateOrderStatus` to `Shipped` or `Completed`
+- **THEN** the call fails with `TRACKING_CODE_NOT_ACCEPTED`, no audit call is made and the order is unchanged; a blank code and a carrier alone are accepted
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/shipment_guard_test.go` `TestATypedCodeIsRefused`
+
+#### Scenario: Hand-over: A taken code is made again
+- **WHEN** the code that is made is already held by another order or shipment
+- **THEN** a new code is made and one shipment and one `OrderShipped` row exist
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/handover_test.go` `TestATakenCodeIsMadeAgain`
+
+#### Scenario: Hand-over: A lost claim is not repeated
+- **WHEN** the compare-and-set write of the hand-over is lost
+- **THEN** the call fails and the transaction runs once
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/handover_test.go` `TestALostClaimIsNotRepeated`

@@ -7,7 +7,7 @@ Says who may give money back without a request of the buyer, how much of an orde
 
 ### Requirement: Order decides a goodwill refund like every other undo
 
-`order` SHALL decide a goodwill refund under the lock of the order row and write one undo `rpc:<refund_id>` of kind GOODWILL with `UndoDecided` in the same transaction. The caller names the goods and the shipping to give back; the parts SHALL come from `undocalc`. The goods and the shipping SHALL each be at most what is left of them without the amounts of the returns that are PENDING or APPROVED; of an order without a paid time each SHALL also be at most what is left without the largest return that is REJECTED, so that claims for the same goods are not reserved twice; else the call SHALL fail with `FAILED_PRECONDITION`, reason `REFUND_ABOVE_REST` and both rests. The buyer SHALL have paid: the order has a paid time and is PAID, SHIPPED or COMPLETED, or it has none and is COMPLETED, else the reason is `ORDER_NOT_REFUNDABLE`. A refund of a PAID order that would leave all its goods undone, or nothing of an order whose vouchers paid all goods, SHALL fail with the reason `CANCEL_ORDER_INSTEAD`. A goodwill refund SHALL leave all goods undone only when goods were paid and the goods undone reach them; then the sold count SHALL fall as after a return. When vouchers paid all goods, no goodwill refund SHALL set `all_goods_undone` or take the voucher part of the goods back, because the buyer keeps the goods. A goodwill refund SHALL have no time limit and SHALL give no voucher back.
+`order` SHALL decide a goodwill refund under the lock of the order row and write one undo `rpc:<refund_id>` of kind GOODWILL with `UndoDecided` in the same transaction. The caller names the goods and the shipping to give back; the parts SHALL come from `undocalc`. The goods and the shipping SHALL each be at most what is left of them without the amounts of the returns that are PENDING or APPROVED; of an order without a paid time each SHALL also be at most what is left without the largest return that is REJECTED, so that claims for the same goods are not reserved twice; else the call SHALL fail with `FAILED_PRECONDITION`, reason `REFUND_ABOVE_REST` and both rests. The buyer SHALL have paid: the order has a paid time and is PAID, SHIPPED or COMPLETED, or it has none, is delivered and is SHIPPED or COMPLETED, else the reason is `ORDER_NOT_REFUNDABLE`. A refund of a PAID order that would leave all its goods undone, or nothing of an order whose vouchers paid all goods, SHALL fail with the reason `CANCEL_ORDER_INSTEAD`. A goodwill refund SHALL leave all goods undone only when goods were paid and the goods undone reach them; then the sold count SHALL fall as after a return. When vouchers paid all goods, no goodwill refund SHALL set `all_goods_undone` or take the voucher part of the goods back, because the buyer keeps the goods. A goodwill refund SHALL have no time limit and SHALL give no voucher back.
 
 #### Scenario: Goodwill: A part of an order is given back
 
@@ -43,7 +43,7 @@ Says who may give money back without a request of the buyer, how much of an orde
 
 #### Scenario: Goodwill: An order that nobody paid cannot be refunded
 
-- **WHEN** a refund is asked for an unpaid online order, a cash order that is placed or shipped, and a cancelled order that was paid
+- **WHEN** a refund is asked for an unpaid online order, a cash order that is placed or on the road, and a cancelled order that was paid
 - **THEN** each fails with `ORDER_NOT_REFUNDABLE` and writes nothing
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/goodwill_test.go` `TestAGoodwillRefundNeedsAPaidOrder`
 
@@ -64,6 +64,12 @@ Says who may give money back without a request of the buyer, how much of an orde
 - **WHEN** building or enqueueing `UndoDecided` fails during a goodwill refund of an online and of a cash order
 - **THEN** no undo, no claim and no event exist, and nothing of the order is undone
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/goodwill_test.go` `TestAFailedGoodwillRefundLeavesTheOrderUnchanged`
+
+#### Scenario: Goodwill: A cash order is refundable once delivered
+
+- **WHEN** a shipped and a completed cash order, each with and without a delivery, get a refund
+- **THEN** only the delivered ones are accepted
+- **VERIFIED BY**: `contexts/ordering/order/internal/store` `TestACashGoodwillNeedsADelivery`
 
 ### Requirement: A refund id is applied once
 

@@ -92,6 +92,11 @@ The service SHALL make one parcel to the buyer for each shipped order that carri
 - **THEN** one `ParcelMoved` reaches `logistics.events`
 - **VERIFIED BY**: `contexts/logistics/logistics/internal/app/app_test.go` `TestAShippedOrderBecomesAParcelThatIsAnnounced`
 
+#### Scenario: Logistics parcels: The event of order makes a parcel
+- **WHEN** the `OrderShipped` events that `order` produces, cash on delivery and paid online, are read
+- **THEN** each makes a parcel to the buyer with the code, parties, provinces, amounts, currency and promised time of the event
+- **VERIFIED BY**: `contexts/logistics/logistics/internal/events/order_contract_test.go` `TestOrderShippedOfOrderMakesAParcel`; `contexts/ordering/order/internal/events/order_shipped_contract_test.go` `TestTheHandOverMatchesTheGoldenFile`
+
 ### Requirement: Staff rights and audit
 
 Every staff call SHALL need its permission, and a move SHALL be audited before anything changes.

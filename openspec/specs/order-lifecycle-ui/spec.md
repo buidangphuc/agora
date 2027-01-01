@@ -7,7 +7,7 @@ Frontend order lifecycle: reasoned cancel, payment deadline and retry, confirm r
 
 ### Requirement: Cancel is offered only where the backend allows it and sends a reason code
 
-The buyer order detail SHALL offer "Hủy đơn" only for PENDING and PAID orders; a SHIPPED order SHALL offer "Yêu cầu trả hàng" and "Đã nhận được hàng" instead, and COMPLETED and CANCELLED orders SHALL offer no cancel. The cancel dialog SHALL send the label and a `CancelReason` code chosen from a fixed table (`changed_mind`, `wrong_item`, `damaged`, `delivery_delay`); the UI SHALL NOT be able to send `CANCEL_REASON_PAYMENT_EXPIRED` or `CANCEL_REASON_ADMIN_FORCE_FAIL`.
+The buyer order detail SHALL offer "Hủy đơn" only for PENDING and PAID orders; a SHIPPED order SHALL offer "Yêu cầu trả hàng" and "Đã nhận được hàng" instead, and only once its parcel is delivered, and COMPLETED and CANCELLED orders SHALL offer no cancel. The cancel dialog SHALL send the label and a `CancelReason` code chosen from a fixed table (`changed_mind`, `wrong_item`, `damaged`, `delivery_delay`); the UI SHALL NOT be able to send `CANCEL_REASON_PAYMENT_EXPIRED` or `CANCEL_REASON_ADMIN_FORCE_FAIL`.
 
 #### Scenario: Order lifecycle: cancel is offered only for pending and paid orders
 - **WHEN** the buyer order detail is rendered for orders in PENDING, PAID, SHIPPED, COMPLETED and CANCELLED
@@ -15,9 +15,15 @@ The buyer order detail SHALL offer "Hủy đơn" only for PENDING and PAID order
 - **VERIFIED BY**: `apps/buyer/src/features/order/OrderDetailView.test.tsx` `cancel only for pending and paid`
 
 #### Scenario: Order lifecycle: a shipped order offers receipt and return instead of cancel
-- **WHEN** the buyer order detail is rendered for a SHIPPED order
+- **WHEN** the buyer order detail is rendered for a delivered SHIPPED order
 - **THEN** "Hủy đơn" is absent and "Yêu cầu trả hàng" and "Đã nhận được hàng" are present
 - **VERIFIED BY**: `apps/buyer/src/features/order/OrderDetailView.test.tsx` `shipped offers receipt and return`
+
+#### Scenario: Order lifecycle: receipt and return wait for delivery
+
+- **WHEN** the detail and the list show a SHIPPED order that is not delivered
+- **THEN** neither "Đã nhận được hàng" nor "Yêu cầu trả hàng" is offered
+- **VERIFIED BY**: `apps/buyer/src/features/order/OrderDetailView.test.tsx` `a shipped order offers receipt and return only after delivery`; `apps/buyer/src/features/order/OrderList.test.tsx` `a row offers receipt only after delivery`; `apps/buyer/src/features/order/domain/lifecycle.test.ts` `no return and no receipt before delivery`
 
 #### Scenario: Order lifecycle: cancel sends the reason code with the label
 - **WHEN** `cancelOrderAction("o1", "wrong_item")` runs
@@ -95,7 +101,7 @@ An online-pay PENDING order with `payment_due_at` SHALL show "Hạn thanh toán:
 
 #### Scenario: Order lifecycle: the pay page of a non-pending order makes no payment call
 - **WHEN** the buyer opens the pay page of a PAID, a SHIPPED and a COMPLETED order, and of an order CANCELLED with `CANCEL_REASON_CHANGED_MIND` that never had a transaction
-- **THEN** the first three show "Đơn hàng đã được thanh toán" with a "Xem đơn hàng" link to `/account/orders/{id}`; the cancelled one shows "Đơn hàng đã bị hủy" and "Đơn hàng đã bị hủy và tồn kho đã được giải phóng." instead of a 404; none shows a payment button; the card shows the order's total and payment method; no payment is read or started
+- **THEN** the first three show "Đơn hàng đã được thanh toán" with a "Xem đơn hàng" link to `/account/orders/{id}`; the cancelled one shows "Đơn hàng đã bị hủy" and the shared words of its reason for the buyer ("Tồn kho sản phẩm đã được hoàn lại cho người bán.") instead of a 404; none shows a payment button; the card shows the order's total and payment method; no payment is read or started
 - **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `non-pending order renders its state without payment calls`
 
 #### Scenario: Order lifecycle: a payment refused after expiry refreshes the page
@@ -130,10 +136,10 @@ An online-pay PENDING order with `payment_due_at` SHALL show "Hạn thanh toán:
 
 ### Requirement: The buyer confirms receipt of a shipped order
 
-A SHIPPED order SHALL offer "Đã nhận được hàng" on the buyer detail and list, also while its return request is PENDING or APPROVED. Confirming SHALL call `ConfirmReceipt`, then show the order COMPLETED with the review buttons. IF the order is no longer SHIPPED THEN the UI SHALL show "Đơn hàng đã được hoàn thành." and refresh. A SHIPPED order with `auto_complete_at` SHALL state the automatic completion time.
+A SHIPPED order with a delivery time SHALL offer "Đã nhận được hàng" on the buyer detail and list, also while its return request is PENDING or APPROVED. Confirming SHALL call `ConfirmReceipt`, then show the order COMPLETED with the review buttons. IF the server answers `ORDER_NOT_DELIVERED` THEN the UI SHALL say that the order has not reached the buyer yet; IF the order is no longer SHIPPED THEN the UI SHALL show "Đơn hàng đã được hoàn thành." and refresh. A SHIPPED order with `auto_complete_at` SHALL state the automatic completion time.
 
 #### Scenario: Order lifecycle: a shipped order row offers receipt on the buyer list
-- **WHEN** the buyer order list is rendered with one SHIPPED, one PAID and one COMPLETED order
+- **WHEN** the buyer order list is rendered with one delivered SHIPPED, one PAID and one COMPLETED order
 - **THEN** only the SHIPPED row contains "Đã nhận được hàng"
 - **VERIFIED BY**: `apps/buyer/src/features/order/OrderList.test.tsx` `shipped row offers receipt`
 
@@ -156,6 +162,12 @@ A SHIPPED order SHALL offer "Đã nhận được hàng" on the buyer detail and
 - **WHEN** `confirmReceiptAction` gets `FAILED_PRECONDITION` from the server
 - **THEN** it returns the error "Đơn hàng đã được hoàn thành." and revalidates the buyer list and detail paths
 - **VERIFIED BY**: `apps/buyer/src/features/order/actions.test.ts` `confirm after auto-complete is explained`
+
+#### Scenario: Order lifecycle: a confirm before delivery is explained
+
+- **WHEN** `confirmReceiptAction` gets `ORDER_NOT_DELIVERED`
+- **THEN** it returns "Đơn hàng chưa được giao đến bạn. Hãy thử lại sau khi nhận được hàng." and revalidates the buyer list and detail paths
+- **VERIFIED BY**: `apps/buyer/src/features/order/actions.test.ts` `a confirm before delivery is not read as completed`
 
 #### Scenario: Order lifecycle: a refused confirm shows the server error
 - **WHEN** `confirmReceiptAction` gets `PERMISSION_DENIED` or any other error
@@ -184,10 +196,10 @@ A SHIPPED order SHALL offer "Đã nhận được hàng" on the buyer detail and
 
 ### Requirement: Returns follow the return window
 
-The buyer SHALL be offered "Yêu cầu trả hàng" for a SHIPPED order and for a COMPLETED order while `now < return_window_ends_at`, and SHALL NOT be offered it for a PAID order or from the instant `return_window_ends_at` is reached. A COMPLETED order with a window SHALL show "Có thể trả hàng đến <date>" while open and "Đã hết thời hạn trả hàng" after. A goodwill refund, of a cash order or of an order paid online, SHALL NOT take the offer away: the form starts at and allows no more than the order value less the order's `direct_refunded_amount`, with no offer when nothing is left. A cash order also lists a return row of kind `REFUND_ONLY` for it, and the offer is made again below those rows. A server refusal with `ErrorInfo.reason` `RETURN_WINDOW_CLOSED` of domain `order` SHALL be shown as a fixed Vietnamese message.
+The buyer SHALL be offered "Yêu cầu trả hàng" for a delivered SHIPPED order and for a delivered COMPLETED order while `now < return_window_ends_at`, SHALL NOT be offered it before delivery, and SHALL NOT be offered it for a PAID order or from the instant `return_window_ends_at` is reached. A COMPLETED order with a window SHALL show "Có thể trả hàng đến <date>" while a return is offered and "Đã hết thời hạn trả hàng" only once the window has ended. A goodwill refund, of a cash order or of an order paid online, SHALL NOT take the offer away: the form starts at and allows no more than the order value less the order's `direct_refunded_amount`, with no offer when nothing is left. A cash order also lists a return row of kind `REFUND_ONLY` for it, and the offer is made again below those rows. A server refusal with `ErrorInfo.reason` `RETURN_WINDOW_CLOSED` of domain `order` SHALL be shown as a fixed Vietnamese message.
 
 #### Scenario: Order lifecycle: a return is offered for shipped orders and inside the window
-- **WHEN** `canReturn` is evaluated for a SHIPPED order and for a COMPLETED order whose `return_window_ends_at` is one day after now
+- **WHEN** `canReturn` is evaluated for a delivered SHIPPED order and for a delivered COMPLETED order whose `return_window_ends_at` is one day after now
 - **THEN** it is true for both and the detail shows "Yêu cầu trả hàng" and, for the completed one, "Có thể trả hàng đến"
 - **VERIFIED BY**: `apps/buyer/src/features/order/domain/lifecycle.test.ts` `return offered when shipped or inside the window`; `apps/buyer/src/features/order/OrderDetailView.test.tsx` `return action and window text inside the window`
 
@@ -202,9 +214,15 @@ The buyer SHALL be offered "Yêu cầu trả hàng" for a SHIPPED order and for 
 - **VERIFIED BY**: `apps/buyer/src/features/order/domain/lifecycle.test.ts` `return window closes at its end instant`; `apps/buyer/src/features/order/OrderDetailView.test.tsx` `window closed text replaces the return action`
 
 #### Scenario: Order lifecycle: a completed order without a window leaves the decision to the server
-- **WHEN** `canReturn` is evaluated for a COMPLETED order with no `return_window_ends_at`
+- **WHEN** `canReturn` is evaluated for a delivered COMPLETED order with no `return_window_ends_at`
 - **THEN** it is true and no "Có thể trả hàng đến" text is shown
 - **VERIFIED BY**: `apps/buyer/src/features/order/domain/lifecycle.test.ts` `completed order without window is offered`; `apps/buyer/src/features/order/OrderDetailView.test.tsx` `completed order without window shows no return deadline`
+
+#### Scenario: Order lifecycle: a completed order that is not delivered is not called closed
+
+- **WHEN** the detail is rendered for a COMPLETED order without a delivery time whose `return_window_ends_at` is after now
+- **THEN** it shows neither "Yêu cầu trả hàng", "Có thể trả hàng đến" nor "Đã hết thời hạn trả hàng"
+- **VERIFIED BY**: `apps/buyer/src/features/order/OrderDetailView.test.tsx` `no closed text while the window is open`
 
 #### Scenario: Order lifecycle: a window-closed refusal is explained
 - **WHEN** `createReturnRequestAction` gets a refusal with `ErrorInfo.reason` `RETURN_WINDOW_CLOSED` of domain `order`

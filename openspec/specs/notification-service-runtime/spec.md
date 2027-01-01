@@ -7,7 +7,7 @@ Defines how `notification` starts, loads its settings, uses its dependencies, re
 
 ### Requirement: Settings load from the environment with no dependency enable flags
 
-`config.Load` SHALL build `Settings` from the SDK groups `Runtime`, `GRPC`, `Postgres`, `OTel`, `Kafka` and `LogKeyFP` plus the service fields `LOW_STOCK_THRESHOLD` (default 5), the topic, DLQ topic and consumer-group names of the listing, chat and order consumers (unchanged names and defaults), `UPSTREAM_SHOP_ADDR` and `UPSTREAM_IDENTITY_ADDR`. It SHALL fail before any resource is opened when `ENV`, `GRPC_PORT` or `DATABASE_URL` is unset, when `KAFKA_BROKERS` or `LOG_KEY_FP_SECRET` is unset in a strict ENV (staging, prod), when `UPSTREAM_SHOP_ADDR` or `UPSTREAM_IDENTITY_ADDR` is unset in any ENV (required, no default and no fallback mode), or when `LOW_STOCK_THRESHOLD` is not an integer in [0, 2147483647]. The service SHALL NOT read `DATABASE_ENABLED`, `KAFKA_ENABLED` or any other dependency enable flag; the only `*_ENABLED` keys are `OTEL_ENABLED` and `GRPC_REFLECTION_ENABLED` (default false, refused when `ENV` is strict). `.env.example` SHALL list exactly the keys `Settings` reads.
+`config.Load` SHALL build `Settings` from the SDK groups `Runtime`, `GRPC`, `Postgres`, `OTel`, `Kafka` and `LogKeyFP` plus the service fields `LOW_STOCK_THRESHOLD` (default 5), the topic, DLQ topic and consumer-group names of the listing, chat, order and parcel consumers (the parcel ones are `LOGISTICS_EVENTS_TOPIC`, `LOGISTICS_EVENTS_DLQ_TOPIC` and `NOTIFICATION_PARCEL_CONSUMER_GROUP`), `UPSTREAM_SHOP_ADDR` and `UPSTREAM_IDENTITY_ADDR`. It SHALL fail before any resource is opened when `ENV`, `GRPC_PORT` or `DATABASE_URL` is unset, when `KAFKA_BROKERS` or `LOG_KEY_FP_SECRET` is unset in a strict ENV (staging, prod), when `UPSTREAM_SHOP_ADDR` or `UPSTREAM_IDENTITY_ADDR` is unset in any ENV (required, no default and no fallback mode), or when `LOW_STOCK_THRESHOLD` is not an integer in [0, 2147483647]. The service SHALL NOT read `DATABASE_ENABLED`, `KAFKA_ENABLED` or any other dependency enable flag; the only `*_ENABLED` keys are `OTEL_ENABLED` and `GRPC_REFLECTION_ENABLED` (default false, refused when `ENV` is strict). `.env.example` SHALL list exactly the keys `Settings` reads.
 
 #### Scenario: A missing DATABASE_URL fails load
 - **WHEN** `Load` runs with `ENV=local`, `GRPC_PORT=50058` and no `DATABASE_URL`
@@ -153,7 +153,7 @@ Every notification RPC (`ListNotifications`, `MarkAsRead`, `GetUnreadCount`, `Su
 
 ### Requirement: Kafka consumers run on the SDK loop with a transactional ledger
 
-`notification` SHALL run three consumers, one consumer group each, on the SDK `consume.Consumer`: `listing.events` (group `notification.listing`), `chat.events` (`notification.chat`) and `order.events` (`notification.order`), each with its own DLQ topic. The handler SHALL record `(consumer, event_id)` in `processed_events` with `consume.Dedupe.Seen` inside the same database transaction as the notification and state writes. A redelivered event SHALL create no second notification. A handler error SHALL roll the transaction back, including the ledger row, so the retry creates the notification. A malformed envelope or an empty `event_id` SHALL be sent to the DLQ and its offset committed. The loop SHALL NOT commit past a record that is neither handled nor dead-lettered. Logs SHALL carry the keyed fingerprint `key_fp` and SHALL NOT carry the raw record key.
+`notification` SHALL run five consumers of domain events that create notifications, one consumer group each, on the SDK `consume.Consumer`: `listing.events` (group `notification.listing`), `chat.events` (`notification.chat`), `order.events` (`notification.order`), `logistics.events` (`notification.parcel`, DLQ `logistics.events.notification.dlq`) and `referral.events` (`notification.referral`), each with its own DLQ topic. The handler SHALL record `(consumer, event_id)` in `processed_events` with `consume.Dedupe.Seen` inside the same database transaction as the notification and state writes. A redelivered event SHALL create no second notification. A handler error SHALL roll the transaction back, including the ledger row, so the retry creates the notification. A malformed envelope or an empty `event_id` SHALL be sent to the DLQ and its offset committed. The loop SHALL NOT commit past a record that is neither handled nor dead-lettered. Logs SHALL carry the keyed fingerprint `key_fp` and SHALL NOT carry the raw record key.
 
 #### Scenario: A redelivered event notifies once
 - **WHEN** the same `ListingChanged`, chat or `OrderShipped` envelope (same `event_id`) is handled twice, including once after a process restart
@@ -187,12 +187,17 @@ Every notification RPC (`ListNotifications`, `MarkAsRead`, `GetUnreadCount`, `Su
 
 #### Scenario: Consumer settings keep their names and defaults
 - **WHEN** `Load` runs with none of the topic, DLQ or group variables set
-- **THEN** the topics are `listing.events`, `chat.events`, `order.events`, the DLQ topics add `.dlq`, and the groups are `notification.listing`, `notification.chat`, `notification.order`
+- **THEN** the topics are `listing.events`, `chat.events`, `order.events`, `logistics.events`, the DLQ topics add `.dlq` except `logistics.events.notification.dlq`, and the groups are `notification.listing`, `notification.chat`, `notification.order`, `notification.parcel`
 - **VERIFIED BY**: `notification` `internal/config` `TestConsumerSettingsDefaults`
+
+#### Scenario: A delivered parcel reaches the inbox
+- **WHEN** `app.Run` runs and a `ParcelMoved` of a delivered parcel is produced to `logistics.events`
+- **THEN** the buyer has one notice of a delivered parcel and nothing is dead-lettered
+- **VERIFIED BY**: `notification` `internal/app` `TestAParcelMoveReachesTheInbox`
 
 ### Requirement: Notification rules keep their behaviour on the new wiring
 
-The listing, chat and order consumers SHALL keep producing the notifications specified in `buyer-notifications` and `notification-order-work`, with all state in Postgres: the price drop and restock baselines in `listing_last_seen`, the low-stock state, and the ledger. A first-seen listing SHALL NOT fire. A recipient who disabled `NOTIFICATION_TYPE_CHAT` or `NOTIFICATION_TYPE_ORDER` SHALL receive no chat or order notification; listing alerts (price drop, back in stock, low stock) SHALL NOT consult preferences, as today. A chat or order event SHALL notify only its intended recipient, and an event for user A SHALL NOT create a row for user B.
+The listing, chat, order and parcel consumers SHALL keep producing the notifications specified in `buyer-notifications` and `notification-order-work`, with all state in Postgres: the price drop and restock baselines in `listing_last_seen`, the low-stock state, and the ledger. A first-seen listing SHALL NOT fire. A recipient who disabled `NOTIFICATION_TYPE_CHAT` or `NOTIFICATION_TYPE_ORDER` SHALL receive no chat or order notification; listing alerts (price drop, back in stock, low stock) SHALL NOT consult preferences, as today. A chat, order or parcel event SHALL notify only its intended recipients, and an event for user A SHALL NOT create a row for user B.
 
 #### Scenario: A price drop after a restart is still detected
 - **WHEN** a listing was seen at 2,000,000, the service restarts, and the price drops to 500,000 for a subscribed user

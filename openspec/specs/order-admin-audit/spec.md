@@ -75,7 +75,7 @@ Admin order, return, shipment and saga actions in `order` are written to the aud
 
 #### Scenario: Order audit: Invalid transition by an admin keeps the audit row
 - **WHEN** an admin requests Completed on a Paid order and the audit write succeeds
-- **THEN** the call returns `FailedPrecondition`, the order stays Paid and the audit call count is 1
+- **THEN** the call returns `PermissionDenied`, the order stays Paid and the audit call count is 1
 - **VERIFIED BY**: `order` `internal/rpc` `TestUpdateOrderStatusAdminInvalidTransitionAfterAudit`
 
 #### Scenario: Order audit: Status update refused without an audit client
@@ -117,45 +117,6 @@ Admin order, return, shipment and saga actions in `order` are written to the aud
 - **THEN** startup is refused with an error naming `UPSTREAM_AUDIT_ADDR` (there is no audit-less mode, so the call can never run unaudited)
 - **VERIFIED BY**: `order` `internal/config` `TestUpstreamAddressesRequiredInEveryEnv`
 
-### Requirement: Admin shipment creation is audited
-
-`OrderService.CreateShipment` SHALL, when the caller holds `order.edit`, write one `audit` event after validation and loading the order and before creating the shipment. The event SHALL have `action=shipment.admin_create`, `target_type=order`, `target_id` equal to the order id, `actor_id` equal to the caller's user id and `metadata` key `carrier` (the effective carrier, "SPX" when empty, truncated to 64 runes). The tracking code SHALL NOT be recorded. A caller without `order.edit` (a pure seller) SHALL cause no audit call. When the audit write fails or times out on the admin path, the RPC SHALL return `Unavailable` and no shipment SHALL be created.
-
-#### Scenario: Order audit: Admin creates a shipment
-- **WHEN** an admin with `order.edit` calls CreateShipment with carrier "SPX" on a Paid order of seller "sa"
-- **THEN** the call succeeds and exactly one `shipment.admin_create` event exists for the order with metadata `carrier`="SPX" and no tracking code key
-- **VERIFIED BY**: `order` `internal/rpc` `TestCreateShipmentAdminWritesAuditEvent`
-
-#### Scenario: Order audit: Seller creates a shipment unaudited
-- **WHEN** the seller calls CreateShipment on their own Paid order while `audit` is unreachable
-- **THEN** the call succeeds and zero audit calls are made
-- **VERIFIED BY**: `order` `internal/rpc` `TestCreateShipmentSellerNotAudited`
-
-#### Scenario: Order audit: Shipment refused while audit is down
-- **WHEN** an admin calls CreateShipment on a Paid order while `audit` is unreachable
-- **THEN** the call returns `Unavailable`, no shipment exists for the order and the order status is unchanged
-- **VERIFIED BY**: `order` `internal/rpc` `TestCreateShipmentAuditDownUnavailableNoChange`
-
-#### Scenario: Order audit: Long carrier name is truncated in the audit event
-- **WHEN** an admin creates a shipment with a 100-character carrier name
-- **THEN** the audit metadata `carrier` holds the first 64 characters and the call succeeds
-- **VERIFIED BY**: `order` `internal/rpc` `TestCreateShipmentAuditCarrierTruncated`
-
-#### Scenario: Order audit: Refused shipment calls write no event
-- **WHEN** a buyer calls CreateShipment, an unauthenticated caller calls it, an admin passes an empty order_id, and an admin passes an unknown order id
-- **THEN** the calls return `PermissionDenied`, `Unauthenticated`, `InvalidArgument` and `NotFound` and zero audit calls are made
-- **VERIFIED BY**: `order` `internal/rpc` `TestCreateShipmentRefusedWritesNoAudit`
-
-#### Scenario: Order audit: Shipment on a Cancelled order keeps the audit row
-- **WHEN** an admin creates a shipment for a Cancelled order (not shippable; a Pending order is shippable by COD hand-over) and the audit write succeeds
-- **THEN** the call returns `FailedPrecondition`, no shipment exists and the audit call count is 1
-- **VERIFIED BY**: `order` `internal/rpc` `TestCreateShipmentAdminInvalidStatusAfterAudit`
-
-#### Scenario: Order audit: Shipment refused without an audit client
-- **WHEN** `order` is started without `UPSTREAM_AUDIT_ADDR`, so that no admin `CreateShipment` call could run without an audit connection
-- **THEN** startup is refused with an error naming `UPSTREAM_AUDIT_ADDR` (there is no audit-less mode, so the call can never run unaudited)
-- **VERIFIED BY**: `order` `internal/config` `TestUpstreamAddressesRequiredInEveryEnv`
-
 ### Requirement: Admin order actions are visible in the audit log end to end
 
 Through the gateway with a real `audit`, each of the four audited admin actions SHALL produce exactly one event retrievable by `AuditService.QueryAuditLog` filtered by `target_type` and `target_id`, a pure seller performing the same call SHALL produce none, and while `audit` is stopped the admin action SHALL return `Unavailable` and leave the order unchanged.
@@ -176,8 +137,8 @@ Through the gateway with a real `audit`, each of the four audited admin actions 
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/order_admin_audit_test.go` `TestDecideReturnAdminWritesAuditEvent`
 
 #### Scenario: Order audit: Admin shipment appears in the audit log end to end
-- **WHEN** the seeded admin creates a shipment with carrier "SPX" on a Paid order and then queries the audit log for that order and action `shipment.admin_create`
-- **THEN** exactly one event is returned with metadata `carrier`="SPX"
+- **WHEN** the seeded admin creates a shipment on a Paid order and then queries the audit log for that order and action `shipment.admin_create`
+- **THEN** exactly one event is returned, without a carrier
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/order_admin_audit_test.go` `TestCreateShipmentAdminWritesAuditEvent`
 
 #### Scenario: Order audit: Seller actions are not audited end to end
@@ -218,3 +179,37 @@ Through the gateway with a real `audit`, each of the four audited admin actions 
 - **WHEN** `order` loads settings with `ENV=local` and `UPSTREAM_AUDIT_ADDR` unset, then with `ENV=local` and the address set to "audit:50066"
 - **THEN** the first load returns an error naming `UPSTREAM_AUDIT_ADDR` and the second returns `Audit.Addr` equal to "audit:50066"
 - **VERIFIED BY**: `order` `internal/config` `TestUpstreamAuditConfig`
+
+### Requirement: A shipment made by staff is audited without a carrier
+
+`OrderService.CreateShipment` SHALL, when the caller holds `order.edit`, write one `audit` event after validation and loading the order and before creating the shipment. The event SHALL have `action=shipment.admin_create`, `target_type=order`, `target_id` equal to the order id, `actor_id` equal to the caller's user id and no `metadata`. The tracking code SHALL NOT be recorded. A caller without `order.edit` (a pure seller) SHALL cause no audit call. When the audit write fails or times out on the admin path, the RPC SHALL return `Unavailable` and no shipment SHALL be created.
+
+#### Scenario: Order audit: Admin creates a shipment
+- **WHEN** an admin with `order.edit` calls CreateShipment with carrier "SPX" on a Paid order of seller "sa"
+- **THEN** the call succeeds and exactly one `shipment.admin_create` event exists for the order without metadata
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/order_admin_audit_test.go` `TestCreateShipmentAdminWritesAuditEvent`
+
+#### Scenario: Order audit: Seller creates a shipment unaudited
+- **WHEN** the seller calls CreateShipment on their own Paid order while `audit` is unreachable
+- **THEN** the call succeeds and zero audit calls are made
+- **VERIFIED BY**: `order` `internal/rpc` `TestCreateShipmentSellerNotAudited`
+
+#### Scenario: Order audit: Shipment refused while audit is down
+- **WHEN** an admin calls CreateShipment on a Paid order while `audit` is unreachable
+- **THEN** the call returns `Unavailable`, no shipment exists for the order and the order status is unchanged
+- **VERIFIED BY**: `order` `internal/rpc` `TestCreateShipmentAuditDownUnavailableNoChange`
+
+#### Scenario: Order audit: Refused shipment calls write no event
+- **WHEN** a buyer calls CreateShipment, an unauthenticated caller calls it, an admin passes an empty order_id, and an admin passes an unknown order id
+- **THEN** the calls return `PermissionDenied`, `Unauthenticated`, `InvalidArgument` and `NotFound` and zero audit calls are made
+- **VERIFIED BY**: `order` `internal/rpc` `TestCreateShipmentRefusedWritesNoAudit`
+
+#### Scenario: Order audit: Shipment on a Cancelled order keeps the audit row
+- **WHEN** an admin creates a shipment for a Cancelled order (not shippable; a Pending order is shippable by COD hand-over) and the audit write succeeds
+- **THEN** the call returns `FailedPrecondition`, no shipment exists and the audit call count is 1
+- **VERIFIED BY**: `order` `internal/rpc` `TestCreateShipmentAdminInvalidStatusAfterAudit`
+
+#### Scenario: Order audit: Shipment refused without an audit client
+- **WHEN** `order` is started without `UPSTREAM_AUDIT_ADDR`, so that no admin `CreateShipment` call could run without an audit connection
+- **THEN** startup is refused with an error naming `UPSTREAM_AUDIT_ADDR` (there is no audit-less mode, so the call can never run unaudited)
+- **VERIFIED BY**: `order` `internal/config` `TestUpstreamAddressesRequiredInEveryEnv`
