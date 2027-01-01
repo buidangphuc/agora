@@ -1,8 +1,11 @@
 import dataclasses
+import json
+import os
 import shutil
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import yaml
@@ -14,10 +17,20 @@ import ci as ci_run  # noqa: E402
 import deploy  # noqa: E402
 import gitea  # noqa: E402
 import pipeline  # noqa: E402
+import release_e2e  # noqa: E402
 
 CI = {"audit": "contexts/audit/ci.yaml", "growth": "contexts/growth/ci.yaml", "edge": "edge/gateway/ci.yaml"}
 WORKFLOWS = ROOT / ".gitea/workflows"
 INPUTS = {entry for entry in pipeline.BORROWED if entry.startswith("units.yaml: ")}
+NEWER_MAIN = getattr(pipeline, "newer_main", None)
+NEWEST = "f" * 40
+
+
+@pytest.fixture(autouse=True)
+def main_stays(monkeypatch, tmp_path):
+    monkeypatch.setattr(pipeline, "newer_main", lambda root: "", raising=False)
+    monkeypatch.setattr(release_e2e, "VENV", tmp_path / "ci-home/e2e-venv")
+    monkeypatch.delenv("GITHUB_OUTPUT", raising=False)
 
 
 def ci(root, name, text="checks: { go: default }\nenvironments: { dev: { deploy: auto } }\n"):
@@ -464,3 +477,249 @@ def test_the_switch_form_offers_every_environment():
     assert run["env"] == {"ENVIRONMENT": "${{ inputs.environment }}", "STATE": "${{ inputs.state }}"}
     assert "${{ inputs" not in commands(run)
     assert 'deploy.py "$ENVIRONMENT" --running "$STATE"' in commands(run)
+
+
+def main_moves(monkeypatch, after):
+    asked = []
+
+    def newer(root):
+        asked.append(root)
+        return NEWEST if len(asked) > after else ""
+
+    monkeypatch.setattr(pipeline, "newer_main", newer)
+    return asked
+
+
+def main_rests(monkeypatch):
+    monkeypatch.setattr(pipeline, "newer_main", lambda root: "")
+
+
+def untested(env="dev"):
+    file = release_e2e.VENV.with_name(f"untested-{env}.json")
+    return json.loads(file.read_text()) if file.exists() else []
+
+
+def leave_untested(text):
+    file = release_e2e.VENV.with_name("untested-dev.json")
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text(text)
+
+
+def e2e_names(steps):  # noqa: F811
+    return [docs for _, docs, _, _ in steps["e2e"]]
+
+
+def two_changes(repo, steps):  # noqa: F811
+    auto(repo)
+    edit(repo, "audit", "2")
+    edit(repo, "promotion", "2")
+    green(repo, "audit", "growth")
+    steps["e2e"].clear()
+
+
+def git_answers(monkeypatch, remote="", code=0, error=None):
+    seen = []
+
+    def run(cmd, check=True, env=None, cwd=None, timeout=None):
+        seen.append((cmd, env, timeout))
+        if "ls-remote" not in cmd:
+            return SimpleNamespace(returncode=0, stdout="a" * 40 + "\n")
+        if error:
+            raise error
+        return SimpleNamespace(returncode=code, stdout=f"{remote}\trefs/heads/main\n" if remote else "")
+
+    monkeypatch.setattr(gitea, "run", run)
+    monkeypatch.setattr(gitea, "git_env", lambda: {"ASKED": "gitea"})
+    monkeypatch.setattr(gitea, "remote", lambda name: f"fake://{name}")
+    return seen
+
+
+def test_a_main_with_another_commit_is_newer(monkeypatch, tmp_path):
+    seen = git_answers(monkeypatch, remote=NEWEST)
+    assert NEWER_MAIN(tmp_path) == NEWEST
+    (cmd, env, timeout), = [call for call in seen if "ls-remote" in call[0]]
+    assert cmd[-2:] == ["fake://agora", "refs/heads/main"] and env == {"ASKED": "gitea"} and 0 < timeout <= 15
+
+
+@pytest.mark.parametrize("answer", [{"remote": "a" * 40}, {}, {"remote": NEWEST, "code": 128}, {"error": subprocess.TimeoutExpired("git", 1)},
+                                    {"error": OSError("no git")}, {"error": SystemExit("gitea: not on this machine")}])
+def test_no_answer_and_the_same_commit_are_no_newer_main(monkeypatch, tmp_path, answer):
+    git_answers(monkeypatch, **answer)
+    assert NEWER_MAIN(tmp_path) == ""
+
+
+@pytest.mark.parametrize("after", [0, 1, 3])
+def test_a_build_stops_for_a_newer_main(repo, steps, monkeypatch, capsys, tmp_path, after):  # noqa: F811
+    out = tmp_path / "output"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(out))
+    main_moves(monkeypatch, after)
+    pipeline.build(root=repo)
+    printed = capsys.readouterr().out
+    assert len(steps["runs"]) == after
+    assert (f"pipeline: main is at {NEWEST[:9]}; its run builds the rest" in printed) == (after < 3)
+    assert (out.read_text() if out.exists() else "") == ("superseded=true\n" if after < 3 else "")
+
+
+def test_a_red_build_before_a_newer_main_is_still_an_error(repo, monkeypatch):
+    def broken(*args):
+        raise SystemExit("ci: build failed")
+
+    monkeypatch.setattr(ci_run, "build", broken)
+    main_moves(monkeypatch, 1)
+    with pytest.raises(SystemExit, match="no green build: [a-z]+$"):
+        pipeline.build(root=repo)
+
+
+def test_a_named_context_and_a_release_by_hand_do_not_stop_for_main(repo, steps, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(pipeline, "newer_main", lambda root: pytest.fail("asked for main"))
+    asked = []
+    monkeypatch.setattr(release_e2e, "check", lambda root, env, docs, running, stop_if=None: asked.append(stop_if) or "")
+    pipeline.build("audit", root=repo)
+    deploy.deploy("dev", ["platform", "audit"], root=repo)
+    assert (steps["built"], asked) == (["audit"], [None])
+
+
+@pytest.mark.parametrize("after, done", [(0, []), (1, ["audit"]), (2, ["audit", "growth"])])
+def test_an_automatic_run_stops_for_a_newer_main_and_the_next_one_tests_what_it_released(repo, steps, monkeypatch, capsys, after, done):  # noqa: F811
+    two_changes(repo, steps)
+    main_moves(monkeypatch, after)
+    capsys.readouterr()
+    assert released(repo, lambda: pipeline.auto("dev", repo)) == done
+    assert f"pipeline: main is at {NEWEST[:9]}; its run releases and tests the rest" in capsys.readouterr().out
+    assert (untested(), e2e_names(steps)) == (done, [])
+    main_rests(monkeypatch)
+    assert released(repo, lambda: pipeline.auto("dev", repo)) == [n for n in ("audit", "growth") if n not in done]
+    assert (e2e_names(steps), untested()) == ([["audit", "growth"]], [])
+
+
+def test_a_run_with_nothing_to_release_tests_what_is_remembered(repo, steps):  # noqa: F811
+    auto(repo)
+    steps["e2e"].clear()
+    leave_untested('["gone", "audit"]')
+    assert released(repo, lambda: pipeline.auto("dev", repo)) == []
+    assert (e2e_names(steps), untested()) == ([["audit"]], [])
+    assert auto(repo) == [] and len(steps["e2e"]) == 1
+
+
+@pytest.mark.parametrize("text", ["{", '{"audit": 1}', "[1, 2]", ""])
+def test_a_broken_list_of_untested_contexts_is_empty(repo, steps, text):  # noqa: F811
+    auto(repo)
+    steps["e2e"].clear()
+    leave_untested(text)
+    assert auto(repo) == [] and steps["e2e"] == []
+
+
+def test_a_red_e2e_is_not_repeated(repo, steps):  # noqa: F811
+    steps["red"] = ["test_a"]
+    with pytest.raises(SystemExit, match="the e2e in dev is red: test_a"):
+        auto(repo)
+    assert untested() == []
+    steps["e2e"].clear()
+    assert auto(repo) == [] and steps["e2e"] == []
+
+
+@pytest.mark.parametrize("error", [KeyboardInterrupt(), RuntimeError("kubectl"), SystemExit("deploy: stopped"), "the browser of the e2e could not be installed"])
+def test_an_e2e_that_did_not_end_is_run_again(repo, steps, monkeypatch, error):  # noqa: F811
+    def broken(root, env, docs, running, stop_if=None):
+        if isinstance(error, str):
+            return release_e2e.CouldNotRun(error)
+        raise error
+
+    with monkeypatch.context() as patch:
+        patch.setattr(release_e2e, "check", broken)
+        with pytest.raises(KeyboardInterrupt if isinstance(error, KeyboardInterrupt) else SystemExit):
+            auto(repo)
+    assert untested() == ["audit", "edge", "growth"]
+    assert auto(repo) == []
+    assert (e2e_names(steps), untested()) == ([["audit", "edge", "growth"]], [])
+
+
+def test_a_run_that_crashes_between_two_releases_keeps_the_first(repo, steps, monkeypatch):  # noqa: F811
+    two_changes(repo, steps)
+    release_one = deploy.deploy
+
+    def crashes(env, names, *args, **kw):
+        if names == ["growth"]:
+            raise RuntimeError("crash")
+        return release_one(env, names, *args, **kw)
+
+    monkeypatch.setattr(deploy, "deploy", crashes)
+    with pytest.raises(RuntimeError):
+        pipeline.auto("dev", repo)
+    assert untested() == ["audit"]
+
+
+def test_a_newer_main_during_the_e2e_ends_the_run_without_an_error(repo, steps, monkeypatch, capsys):  # noqa: F811
+    two_changes(repo, steps)
+    main_moves(monkeypatch, 3)
+
+    def cut(root, env, docs, running, stop_if=None):
+        assert stop_if()
+        raise release_e2e.Stopped
+
+    monkeypatch.setattr(release_e2e, "check", cut)
+    capsys.readouterr()
+    pipeline.auto("dev", repo)
+    out = capsys.readouterr().out
+    assert f"pipeline: main is at {NEWEST[:9]}" in out and "pipeline: done" not in out
+    assert untested() == ["audit", "growth"]
+
+
+def test_a_failure_before_a_newer_main_is_still_an_error(repo, steps, monkeypatch):  # noqa: F811
+    two_changes(repo, steps)
+    steps["fail"] = {steps["waited"] + 1: {"audit": "health Degraded"}}
+    main_moves(monkeypatch, 1)
+    with pytest.raises(SystemExit, match="not released: audit$"):
+        pipeline.auto("dev", repo)
+    assert steps["e2e"] == []
+
+
+def test_a_superseded_build_starts_no_automatic_run():
+    _, data = workflow("ci")
+    build, automatic = data["jobs"]["build"], data["jobs"]["automatic"]
+    (step,) = [s for s in build["steps"] if "pipeline.py ci" in s["run"]]
+    assert build["outputs"]["superseded"] == "${{ steps.%s.outputs.superseded }}" % step["id"]
+    assert automatic["if"] == "${{ always() && gitea.ref_name == 'main' && needs.build.outputs.superseded != 'true' }}"
+    assert "old_images.py clean" in commands(automatic)
+
+
+def test_the_automatic_run_checks_out_the_commit_that_was_built(tmp_path):
+    _, data = workflow("ci")
+    origin, home, out = tmp_path / "origin", tmp_path / "home", tmp_path / "output"
+    git(tmp_path, "init", "-q", "-b", "main", "origin")
+
+    def merge():
+        git(origin, "commit", "-q", "--allow-empty", "-m", "x")
+        return git(origin, "rev-parse", "HEAD")
+
+    def check_out(job, sha, **given):
+        (step,) = [s for s in data["jobs"][job]["steps"] if s.get("name") == "check out main"]
+        script = step["run"].replace("${{ gitea.server_url }}/${{ gitea.repository }}", str(origin)).replace("${{ gitea.sha }}", sha)
+        env = {**os.environ, "HOME": str(home), "CHECKOUT": job, "GITHUB_OUTPUT": str(out), **given}
+        subprocess.run(["bash", "-euc", script], env=env, check=True, capture_output=True)
+        return git(home / job, "rev-parse", "HEAD"), step
+
+    first = merge()
+    built, step = check_out("build", first)
+    assert data["jobs"]["build"]["outputs"]["commit"] == "${{ steps.%s.outputs.commit }}" % step["id"]
+    assert (built, out.read_text()) == (first, f"commit={first}\n")
+    assert data["jobs"]["automatic"]["env"]["BUILT"] == "${{ needs.build.outputs.commit }}"
+    second = merge()
+    assert check_out("automatic", first, BUILT=built)[0] == first
+    assert check_out("automatic", first, BUILT="")[0] == first
+    assert check_out("automatic", second, BUILT="")[0] == second
+
+
+def test_a_merge_after_the_build_stops_the_automatic_run(repo, steps, monkeypatch, capsys):  # noqa: F811
+    auto(repo)
+    edit(repo, "promotion", "2")
+    green(repo, "growth")
+    built = git(repo, "rev-parse", "HEAD")
+    merged = edit(repo, "audit", "2")
+    git(repo, "checkout", "-q", "--detach", built)
+    monkeypatch.setattr(pipeline, "newer_main", lambda root: "" if git(root, "rev-parse", "HEAD") == merged else merged)
+    steps["e2e"].clear()
+    capsys.readouterr()
+    assert released(repo, lambda: pipeline.auto("dev", repo)) == []
+    assert f"pipeline: main is at {merged[:9]}" in capsys.readouterr().out
+    assert (steps["e2e"], untested()) == ([], [])

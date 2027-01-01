@@ -477,18 +477,21 @@ def go_back(env, docs, bases, red, timeout):
     restore(env, docs, bases, {}, [], why, timeout, docs)
 
 
-def red_e2e(root, env, docs):
+def red_e2e(root, env, docs, stop_if=None):
     try:
         running = {s["name"] for doc in gitea.read(lambda tree: newest_releases(tree, env)).values() for s in doc.get("services", [])}
-        return release_e2e.check(root, env, docs, running)
+        return release_e2e.check(root, env, docs, running, stop_if)
+    except release_e2e.Stopped:
+        raise
     except (Exception, SystemExit) as error:
-        return f"it could not run: {error!r}"
+        return release_e2e.CouldNotRun(f"it could not run: {error!r}")
 
 
-def red_after_release(root, env, docs):
+def red_after_release(root, env, docs, stop_if=None):
     tested = {name: doc for name, doc in docs.items() if name != PLATFORM}
-    if tested and (red := red_e2e(root, env, tested)):
-        return f"the e2e in {env} is red: {red}; the release of {', '.join(tested)} stays in {env}, fix it forward with a new release"
+    if tested and (red := red_e2e(root, env, tested, stop_if)):
+        text = f"the e2e in {env} is red: {red}; the release of {', '.join(tested)} stays in {env}, fix it forward with a new release"
+        return release_e2e.CouldNotRun(text) if isinstance(red, release_e2e.CouldNotRun) else text
     return ""
 
 

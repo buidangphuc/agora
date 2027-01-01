@@ -56,7 +56,7 @@ def world(tmp_path, monkeypatch):
     monkeypatch.setattr("envlib.cluster.IMAGES_LOCK", tmp_path / "images.lock")
     monkeypatch.setattr("old_images.old_ones", lambda: pytest.fail("a test looks for old images on this machine"))
     monkeypatch.setattr(deploy, "migration_state", lambda env, database: ("1", False))
-    monkeypatch.setattr(release_e2e, "check", lambda root, env, docs, running: "")
+    monkeypatch.setattr(release_e2e, "check", lambda root, env, docs, running, stop_if=None: "")
     put_stores(status="healthy")
     return root
 
@@ -100,7 +100,7 @@ def steps(world, monkeypatch):
     monkeypatch.setattr(ci, "build", build)
     monkeypatch.setattr(deploy, "wait", wait)
 
-    def check(root, env, docs, running):
+    def check(root, env, docs, running, stop_if=None):
         seen["e2e"].append((env, sorted(docs), sorted(running), subject(world)))
         return seen["red"].pop(0) if seen["red"] else ""
 

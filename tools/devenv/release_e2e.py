@@ -24,8 +24,18 @@ LIMIT_SECONDS = 1200
 READY_SECONDS = 180
 WORKERS = 4
 NO_TESTS = 5
+POLL_SECONDS = 5
+TERM_SECONDS = 10
 STAGES = {"parallel": ("not destructive", WORKERS), "serial": ("destructive", 0)}
 HOSTS = {"BASE_URL": "buyer", "SELLER_BASE_URL": "seller", "ADMIN_BASE_URL": "admin", "SHIPPING_BASE_URL": "shipping", "GATEWAY_URL": "gateway"}
+
+
+class Stopped(Exception):
+    """The caller ended the run before it had a result."""
+
+
+class CouldNotRun(str):
+    """Why an e2e is red without a result of its scenarios."""
 
 
 def settings(root, env):
@@ -63,17 +73,22 @@ def stop(process):
     for how in (signal.SIGTERM, signal.SIGKILL):
         end_group(process.pid, how)
         with contextlib.suppress(subprocess.TimeoutExpired):
-            process.wait(timeout=10)
+            process.wait(timeout=TERM_SECONDS)
 
 
-def run(cmd, cwd, env, end):
+def run(cmd, cwd, env, end, stop_if=None):
     process = subprocess.Popen(cmd, cwd=cwd, env=env, start_new_session=True)
     GROUP.parent.mkdir(parents=True, exist_ok=True)
     GROUP.write_text(str(process.pid))
     try:
-        return process.wait(timeout=max(end - time.monotonic(), 1))
-    except subprocess.TimeoutExpired:
-        return None
+        while True:
+            left = max(end - time.monotonic(), 1)
+            with contextlib.suppress(subprocess.TimeoutExpired):
+                return process.wait(timeout=min(left, POLL_SECONDS) if stop_if else left)
+            if time.monotonic() >= end:
+                return None
+            if stop_if and stop_if():
+                raise Stopped
     finally:
         stop(process)
         GROUP.unlink(missing_ok=True)
@@ -107,7 +122,7 @@ def unpack(root, commit, folder):
     return folder / "tree"
 
 
-def check(root, env, docs, running):
+def check(root, env, docs, running, stop_if=None):
     """Why the release is red, or an empty text."""
     services = sorted(s["name"] for doc in docs.values() for s in doc.get("services", []))
     end = time.monotonic() + LIMIT_SECONDS
@@ -116,22 +131,25 @@ def check(root, env, docs, running):
         tree = unpack(root, newest(root, list(dict.fromkeys(doc["commit"] for doc in docs.values()))), Path(folder))
         given = settings(tree, env)
         if not is_ready(given["GATEWAY_URL"]):
-            return f"{given['GATEWAY_URL']} does not answer quickly"
+            return CouldNotRun(f"{given['GATEWAY_URL']} does not answer quickly")
         base = {**os.environ, "UV_PROJECT_ENVIRONMENT": str(VENV), "PLAYWRIGHT_SKIP_BROWSER_GC": "1"}
         if run(["uv", "sync", "--frozen", "--all-extras", "--quiet"], tree / "e2e", base, end) != 0:
-            return "the Python environment of the e2e could not be made"
+            return CouldNotRun("the Python environment of the e2e could not be made")
         if run([str(VENV / "bin/python"), "-m", "playwright", "install", "chromium"], tree / "e2e", base, end) != 0:
-            return "the browser of the e2e could not be installed"
+            return CouldNotRun("the browser of the e2e could not be installed")
         base |= {**given, "SEED_ADMIN_PASSWORD": admin_password(env), "PYTHONPATH": str(TOOLS)}
         ran = False
         for stage, (marker, workers) in STAGES.items():
+            cut = stop_if if workers else None
+            if stop_if and not workers and stop_if():
+                raise Stopped
             cache = Path(folder) / f"cache-{stage}"
             cmd = [str(VENV / "bin/python"), "-m", "pytest", "-q", "--tb=short", "-m", marker, "-o", f"cache_dir={cache}", "-p", "release_scenarios",
                    "--release", ",".join(services), "--running", ",".join(sorted(running)), f"--release-root={tree}"]
-            code = run([*cmd, "-n", str(workers), "--dist", "loadfile"], tree / "e2e", base, end)
+            code = run([*cmd, "-n", str(workers), "--dist", "loadfile"], tree / "e2e", base, end, cut)
             if code == 1:
                 print(f"deploy: e2e of {', '.join(docs)} in {env}: once more: {red_ones(cache)}", flush=True)
-                code = run([*cmd, "-n", "0", "--last-failed"], tree / "e2e", base, end)
+                code = run([*cmd, "-n", "0", "--last-failed"], tree / "e2e", base, end, cut)
             if code is None:
                 return f"not done after {LIMIT_SECONDS // 60} minutes"
             if code not in (0, NO_TESTS):
