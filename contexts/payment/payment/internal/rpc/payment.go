@@ -47,7 +47,15 @@ func NewHandler(svc *payment.Service, gate *auditx.Gate, payoutGate PayoutGate, 
 	if logger == nil {
 		return nil, errors.New("rpc: logger is required")
 	}
-	errs, err := grpcx.NewErrorTable(
+	errs, err := grpcx.NewErrorTable(errorRules()...)
+	if err != nil {
+		return nil, err
+	}
+	return &Handler{svc: svc, gate: gate, payout: payoutGate, logger: logger, errs: errs}, nil
+}
+
+func errorRules() []grpcx.Rule {
+	return []grpcx.Rule{
 		grpcx.Rule{Target: payment.ErrOrderNotFound, Code: codes.NotFound, Message: "order not found"},
 		grpcx.Rule{Target: payment.ErrTransactionNotFound, Code: codes.NotFound, Message: "transaction not found"},
 		grpcx.Rule{Target: payment.ErrNotOrderBuyer, Code: codes.PermissionDenied, Message: "only the order's buyer can pay for it"},
@@ -76,11 +84,7 @@ func NewHandler(svc *payment.Service, gate *auditx.Gate, payoutGate PayoutGate, 
 		grpcx.Rule{Target: payment.ErrPayoutEntryMissing, Code: codes.FailedPrecondition, Message: "payout has no pending ledger entry"},
 		grpcx.Rule{Target: payment.ErrFeeReferenceConflict, Code: codes.AlreadyExists, Message: "reference_id was already used with a different amount"},
 		grpcx.Rule{Target: payment.ErrInvalidPageToken, Code: codes.InvalidArgument, Message: "invalid page cursor"},
-	)
-	if err != nil {
-		return nil, err
 	}
-	return &Handler{svc: svc, gate: gate, payout: payoutGate, logger: logger, errs: errs}, nil
 }
 
 func Register(srv *grpc.Server, h *Handler) {
