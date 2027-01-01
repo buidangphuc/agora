@@ -54,7 +54,7 @@ beforeEach(() => {
         sellerId: "u-2",
         status: 1,
         totalAmount: 1000,
-        paymentMethodText: "COD",
+        paymentMethod: 1,
         itemCount: 1,
         createdAt: "2026-12-01T00:00:00.000Z",
         paidAt: "",

@@ -1,3 +1,4 @@
+import { getPaymentMethodText, orderStatusText } from "@/domain/labels";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Table } from "@fe-platform/ui/adapters/Table";
@@ -13,7 +14,6 @@ import {
   listHref,
   orderHref,
 } from "./domain/orderFilters";
-import { orderStatusLabel } from "./domain/orderLabels";
 
 const PATH = "/admin/orders";
 
@@ -61,7 +61,7 @@ export function OrderListView({
               {
                 key: "status",
                 title: "Trạng thái",
-                render: (o) => orderStatusLabel(o.status),
+                render: (o) => orderStatusText(o.status),
               },
               {
                 key: "total",
@@ -73,7 +73,7 @@ export function OrderListView({
                 key: "payment",
                 title: "Thanh toán",
                 hideBelow: "md",
-                render: (o) => o.paymentMethodText,
+                render: (o) => getPaymentMethodText(o.paymentMethod),
               },
               {
                 key: "items",

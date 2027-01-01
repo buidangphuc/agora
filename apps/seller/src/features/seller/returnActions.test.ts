@@ -40,7 +40,6 @@ const view = {
   kind: ReturnKind.GOODS as const,
   refundAmount: 1,
   status: ReturnStatus.REFUND_DECIDED,
-  statusText: "Đã chấp nhận hoàn tiền",
   canEscalate: false,
 };
 

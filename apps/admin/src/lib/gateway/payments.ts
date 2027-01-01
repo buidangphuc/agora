@@ -2,13 +2,12 @@ import "server-only";
 
 import { Code, ConnectError } from "@connectrpc/connect";
 import {
-  PaymentRefundSource,
+  type PaymentMethod,
+  type PaymentRefundSource,
   PaymentStatus,
-  ProviderRefundStatus,
+  type ProviderRefundStatus,
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { mapTransaction } from "@fe-platform/contract/views/payment";
-
-import { refundStatusText } from "@/features/admin/domain/refundParams";
 
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
@@ -17,19 +16,19 @@ const TIMEOUT_MS = 5000;
 
 export interface PaymentRefundRow {
   id: string;
-  sourceText: string;
+  source: PaymentRefundSource;
   amount: number;
   xuAmount: number;
   createdAt: string;
-  providerText: string;
+  providerStatus: ProviderRefundStatus;
 }
 
 export interface PaymentDetail {
   id: string;
   orderId: string;
   buyerId: string;
-  methodText: string;
-  statusText: string;
+  method: PaymentMethod;
+  status: PaymentStatus;
   refundable: boolean;
   amount: number;
   xuAmount: number;
@@ -65,13 +64,6 @@ export type GetSettlementResult =
   | { status: "ok"; settlement: SettlementView }
   | { status: "not_settled" | "unavailable" };
 
-const SOURCES: Record<PaymentRefundSource, string> = {
-  [PaymentRefundSource.UNSPECIFIED]: "Chưa xác định",
-  [PaymentRefundSource.SELLER_OR_ADMIN]: "Hoàn tiền thiện chí",
-  [PaymentRefundSource.RETURN]: "Trả hàng",
-  [PaymentRefundSource.ORDER_CANCEL]: "Hủy đơn",
-};
-
 const codeOf = (err: unknown) =>
   err instanceof ConnectError ? err.code : undefined;
 
@@ -92,8 +84,8 @@ export async function getPayment(
         id: t.id,
         orderId: t.orderId,
         buyerId: t.buyerId,
-        methodText: t.methodText,
-        statusText: t.statusText,
+        method: t.method,
+        status: t.status,
         refundable:
           t.status === PaymentStatus.PAID ||
           t.status === PaymentStatus.PARTIALLY_REFUNDED,
@@ -107,14 +99,11 @@ export async function getPayment(
         ),
         refunds: res.transaction.refunds.map((r) => ({
           id: r.id,
-          sourceText: SOURCES[r.source] ?? "Chưa xác định",
+          source: r.source,
           amount: Number(r.amount),
           xuAmount: Number(r.xuAmount),
           createdAt: r.createdAt?.toDate().toISOString() ?? "",
-          providerText:
-            r.providerStatus === ProviderRefundStatus.UNSPECIFIED
-              ? "—"
-              : refundStatusText(r.providerStatus, false),
+          providerStatus: r.providerStatus,
         })),
       },
     };

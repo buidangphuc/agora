@@ -103,7 +103,6 @@ describe("orders gateway wrapper", () => {
     expect(res).toMatchObject({
       id: "o1",
       status: OrderStatus.PENDING,
-      statusText: "Chờ xử lý",
       totalAmount: 120000,
       itemsSubtotal: 100000,
       shippingFee: 20000,

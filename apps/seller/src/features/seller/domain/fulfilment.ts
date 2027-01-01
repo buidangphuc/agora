@@ -4,9 +4,10 @@ import { ParcelReason } from "@fe-platform/contract/platform/logistics/v1/logist
 import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { sellerCancelNote } from "@fe-platform/contract/views/cancelReasons";
+import { labelOf } from "@fe-platform/contract/views/labels";
 import {
-  ORDER_STATUS_TEXT,
   orderStateText,
+  orderStatusText,
 } from "@fe-platform/contract/views/orders";
 import {
   SHIPPING_BRAND,
@@ -16,6 +17,8 @@ import {
 } from "@fe-platform/contract/views/parcels";
 import type { StepItem } from "@fe-platform/ui/adapters/Stepper";
 
+export { getPaymentMethodText } from "@fe-platform/contract/views/payment";
+
 /** Fulfilment steps for the Stepper; `aria-current="step"` marks the current one. */
 export function fulfilmentSteps(order: ViewOrder): StepItem[] {
   const cash =
@@ -24,20 +27,20 @@ export function fulfilmentSteps(order: ViewOrder): StepItem[] {
   const completed = order.status === OrderStatus.COMPLETED;
   const delivered = completed || Boolean(order.deliveredAt);
   const paid = {
-    title: ORDER_STATUS_TEXT[OrderStatus.PAID],
+    title: orderStatusText(OrderStatus.PAID),
     reached: Boolean(order.paidAt) || (cash && delivered),
   };
   const road = [
     {
-      title: ORDER_STATUS_TEXT[OrderStatus.SHIPPED],
+      title: orderStatusText(OrderStatus.SHIPPED),
       reached: completed || order.status === OrderStatus.SHIPPED,
     },
-    { title: "Đã giao", reached: delivered },
+    { title: labelOf("phrase", "ORDER_DELIVERED"), reached: delivered },
   ];
   const steps = [
-    { title: ORDER_STATUS_TEXT[OrderStatus.PENDING], reached: true },
+    { title: orderStatusText(OrderStatus.PENDING), reached: true },
     ...(cash ? [...road, paid] : [paid, ...road]),
-    { title: ORDER_STATUS_TEXT[OrderStatus.COMPLETED], reached: completed },
+    { title: orderStatusText(OrderStatus.COMPLETED), reached: completed },
   ];
   const last = steps.map((s) => s.reached).lastIndexOf(true);
   return steps.map((s, i) => ({

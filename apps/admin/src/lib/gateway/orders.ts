@@ -13,14 +13,13 @@ import {
   UndoBearer,
   UndoChannel,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
-import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import type { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import {
   type ViewOrder,
   fmtTs,
   isoTs,
   mapOrder,
 } from "@fe-platform/contract/views/orders";
-import { getPaymentMethodText } from "@fe-platform/contract/views/payment";
 import { type ViewUndo, mapUndo } from "@fe-platform/contract/views/undos";
 
 import type { RefundBearer } from "@/features/finance/domain/financeParams";
@@ -49,7 +48,7 @@ export interface StaffOrderRow {
   sellerId: string;
   status: OrderStatus;
   totalAmount: number;
-  paymentMethodText: string;
+  paymentMethod: PaymentMethod;
   itemCount: number;
   createdAt: string;
   paidAt: string;
@@ -141,7 +140,7 @@ export function listStaffOrders(filters: OrderListFilters, cursor: string) {
           sellerId: o.sellerId,
           status: o.status,
           totalAmount: Number(o.totalAmount),
-          paymentMethodText: getPaymentMethodText(o.paymentMethod),
+          paymentMethod: o.paymentMethod,
           itemCount: o.itemCount,
           createdAt: isoTs(o.createdAt),
           paidAt: isoTs(o.paidAt),
@@ -187,16 +186,7 @@ export function getStaffOrder(
   return call(async ({ order }) => {
     const res = await order.getOrder({ id }, CALL);
     return res.order
-      ? {
-          status: "ok" as const,
-          order: {
-            ...mapOrder(res.order),
-            paymentMethodText:
-              res.order.paymentMethod === PaymentMethod.UNSPECIFIED
-                ? "Chưa xác định"
-                : getPaymentMethodText(res.order.paymentMethod),
-          },
-        }
+      ? { status: "ok" as const, order: mapOrder(res.order) }
       : { status: "not_found" as const };
   });
 }

@@ -7,6 +7,7 @@ import {
   type PaymentTransaction,
   ProviderRefundStatus,
 } from "../generated/platform/payment/v1/payment_pb";
+import { type Language, labelOf } from "./labels";
 
 export interface ViewPaymentRefund {
   id: string;
@@ -26,9 +27,7 @@ export interface ViewPaymentTransaction {
   amount: number;
   currency: string;
   method: PaymentMethod;
-  methodText: string;
   status: PaymentStatus;
-  statusText: string;
   providerReference: string;
   createdAt: string;
   refundedAmount: number;
@@ -37,40 +36,18 @@ export interface ViewPaymentTransaction {
   refunds: ViewPaymentRefund[];
 }
 
-export function getPaymentMethodText(method: PaymentMethod): string {
-  switch (method) {
-    case PaymentMethod.COD:
-      return "Thanh toán khi nhận hàng (COD)";
-    case PaymentMethod.MOCK_MOMO:
-      return "Ví điện tử (Demo)";
-    case PaymentMethod.MOCK_BANK:
-      return "Chuyển khoản Ngân hàng (Demo)";
-    case PaymentMethod.MOCK_CARD:
-      return "Thẻ Tín dụng / Ghi nợ (Demo)";
-    case PaymentMethod.NOT_NEEDED:
-      return "Không cần thanh toán";
-    default:
-      return "Chưa xác định";
-  }
+export function getPaymentMethodText(
+  method: PaymentMethod,
+  language?: Language,
+): string {
+  return labelOf("paymentMethod", PaymentMethod[method], language);
 }
 
-export function getPaymentStatusText(status: PaymentStatus): string {
-  switch (status) {
-    case PaymentStatus.PENDING:
-      return "Chờ thanh toán";
-    case PaymentStatus.PAID:
-      return "Đã thanh toán";
-    case PaymentStatus.FAILED:
-      return "Thanh toán thất bại";
-    case PaymentStatus.PARTIALLY_REFUNDED:
-      return "Đã chấp nhận hoàn một phần";
-    case PaymentStatus.REFUNDED:
-      return "Đã chấp nhận hoàn toàn bộ";
-    case PaymentStatus.CANCELLED:
-      return "Đã hủy";
-    default:
-      return "Chưa xác định";
-  }
+export function getPaymentStatusText(
+  status: PaymentStatus,
+  language?: Language,
+): string {
+  return labelOf("paymentStatus", PaymentStatus[status], language);
 }
 
 function mapRefund(r: PaymentRefund): ViewPaymentRefund {
@@ -97,9 +74,7 @@ export function mapTransaction(t: PaymentTransaction): ViewPaymentTransaction {
     amount: Number(t.amount),
     currency: t.currency || "VND",
     method: t.method,
-    methodText: getPaymentMethodText(t.method),
     status: t.status,
-    statusText: getPaymentStatusText(t.status),
     providerReference: t.providerReference,
     createdAt,
     refundedAmount: Number(t.refundedAmount),

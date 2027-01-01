@@ -43,13 +43,6 @@ vi.mock("@/features/order/actions", () => ({
   bulkShipOrdersAction: vi.fn(),
 }));
 
-const STATUS_TEXT: Partial<Record<OrderStatus, string>> = {
-  [OrderStatus.PENDING]: "Chờ xử lý",
-  [OrderStatus.PAID]: "Đã thanh toán",
-  [OrderStatus.SHIPPED]: "Đang giao hàng",
-  [OrderStatus.COMPLETED]: "Đã hoàn thành",
-};
-
 function order(
   id: string,
   status: OrderStatus,
@@ -59,7 +52,6 @@ function order(
     id,
     sellerId: "me",
     status,
-    statusText: STATUS_TEXT[status] ?? "?",
     recipientName: `Khách ${id}`,
     phone: "0900000000",
     addressFull: "18 Tràng Tiền, Hoàn Kiếm, Hà Nội",
@@ -70,7 +62,7 @@ function order(
     shippingFee: 30000,
     discountAmount: 0,
     voucherCode: "",
-    paymentMethodText: "COD",
+    paymentMethod: PaymentMethod.COD,
     trackingNumber: "",
     createdAt: "01/10/2026",
     items: [
