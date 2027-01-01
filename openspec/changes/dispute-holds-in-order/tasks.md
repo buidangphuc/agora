@@ -58,8 +58,8 @@ Together they own `contexts/ordering/**`, `edge/gateway/**`, the line for `order
 
 ## 8. Queue: accounts and gateway
 
-- [ ] 8.1 Red then green: `store/user_erasure_test.go` `TestADisputedReturnIsAnObligationOfBoth` and `TestEraseUserMasksTheNoteOfAClosedHold`. `TestStaffEndTheRuledCashOfAnErasedBuyer` sets SELLER_OWES_RULED by SQL and needs no new code (integration)
-- [ ] 8.2 Red: `customer_care_policy_test.go`, `policy_test.go`, `write_once_test.go`; `CloseDisputeHold` leaves `internalRPCs` of `rpc_classification_test.go` (contract). Then the forwarder and the policy
+- [x] 8.1 Red then green: `store/user_erasure_test.go` `TestADisputedReturnIsAnObligationOfBoth` and `TestEraseUserMasksTheNoteOfAClosedHold`. `TestStaffEndTheRuledCashOfAnErasedBuyer` sets SELLER_OWES_RULED by SQL and needs no new code (integration)
+- [x] 8.2 Red: `customer_care_policy_test.go`, `policy_test.go`, `write_once_test.go`; `CloseDisputeHold` leaves `internalRPCs` of `rpc_classification_test.go` (contract). Then the forwarder and the policy
 
 ## 9. Manifests, after both lanes
 

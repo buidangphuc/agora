@@ -346,6 +346,22 @@ func (f *OrderForwarder) CloseCashClaim(
 	return connect.NewResponse(out), nil
 }
 
+func (f *OrderForwarder) CloseDisputeHold(
+	ctx context.Context,
+	req *connect.Request[orderv1.CloseDisputeHoldRequest],
+) (*connect.Response[orderv1.CloseDisputeHoldResponse], error) {
+	var out *orderv1.CloseDisputeHoldResponse
+	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.CloseDisputeHold(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
 func (f *OrderForwarder) CreateGoodwillRefund(
 	ctx context.Context,
 	req *connect.Request[orderv1.CreateGoodwillRefundRequest],
