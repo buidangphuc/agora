@@ -2,6 +2,7 @@ package rpc
 
 import (
 	"context"
+	"time"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -69,7 +70,7 @@ func (h *Handler) ListPayoutHistory(ctx context.Context, req *paymentv1.ListPayo
 }
 
 func toWirePayout(p store.PayoutRequest) *paymentv1.PayoutRequest {
-	wire := &paymentv1.PayoutRequest{
+	return &paymentv1.PayoutRequest{
 		Id:            p.ID,
 		SellerId:      p.SellerID,
 		Amount:        p.Amount,
@@ -78,11 +79,20 @@ func toWirePayout(p store.PayoutRequest) *paymentv1.PayoutRequest {
 		AccountName:   p.AccountName,
 		Status:        paymentv1.PayoutStatus(p.Status),
 		CreatedAt:     timestamppb.New(p.CreatedAt),
+		TransferCode:  p.TransferCode,
+		Failure:       p.Failure,
+		RejectReason:  p.RejectReason,
+		ApprovedAt:    wireTime(p.ApprovedAt),
+		PaidAt:        wireTime(p.PaidAt),
+		ResolvedAt:    wireTime(p.ResolvedAt),
+		AccountErased: p.AccountErased,
+		Unclaimed:     p.Unclaimed,
+	}
+}
 
-		ResolutionReason: p.ResolutionReason,
+func wireTime(at time.Time) *timestamppb.Timestamp {
+	if at.IsZero() {
+		return nil
 	}
-	if !p.ResolvedAt.IsZero() {
-		wire.ResolvedAt = timestamppb.New(p.ResolvedAt)
-	}
-	return wire
+	return timestamppb.New(at)
 }

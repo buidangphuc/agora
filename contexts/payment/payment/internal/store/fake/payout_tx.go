@@ -29,8 +29,11 @@ func (r *InMemoryWalletRepository) RequestPayoutTx(_ context.Context, p store.Pa
 			if x.Amount != p.Amount {
 				return store.PayoutRequest{}, store.ErrPayoutKeyConflict
 			}
-			return x, nil
+			return r.readLocked(x), nil
 		}
+	}
+	if l.money.erased[p.SellerID] {
+		return store.PayoutRequest{}, store.ErrSellerErased
 	}
 	if r.bannedLocked(p.SellerID) {
 		return store.PayoutRequest{}, store.ErrSellerBanned
@@ -54,11 +57,8 @@ func (r *InMemoryWalletRepository) RequestPayoutTx(_ context.Context, p store.Pa
 	return p, nil
 }
 
-func (r *InMemoryWalletRepository) ResolvePayoutTx(_ context.Context, id string, outcome store.PayoutStatus, reason string, resolver string, releaseBanned bool) (store.PayoutResolution, error) {
+func (r *InMemoryWalletRepository) ResolvePayoutTx(_ context.Context, id string, d store.PayoutDecision) (store.PayoutResolution, error) {
 	l := r.ledger
-	if outcome != store.PayoutStatusCompleted && outcome != store.PayoutStatusRejected {
-		return store.PayoutResolution{}, store.ErrInvalidPayoutOutcome
-	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	r.mu.Lock()
@@ -68,30 +68,62 @@ func (r *InMemoryWalletRepository) ResolvePayoutTx(_ context.Context, id string,
 	if !ok {
 		return store.PayoutResolution{}, store.ErrPayoutNotFound
 	}
-	if cur.Status == outcome {
+	cur = r.readLocked(cur)
+	next, repeat, err := store.NextPayout(cur, d, time.Now())
+	if err != nil {
+		return store.PayoutResolution{}, err
+	}
+	if repeat {
 		return store.PayoutResolution{PayoutRequest: cur, AlreadyResolved: true}, nil
 	}
-	if cur.Status != store.PayoutStatusPending {
-		return store.PayoutResolution{}, store.ErrPayoutNotResolvable
-	}
-	if outcome == store.PayoutStatusCompleted && !releaseBanned && r.bannedLocked(cur.SellerID) {
-		return store.PayoutResolution{}, store.ErrSellerBanned
-	}
-	if outcome == store.PayoutStatusCompleted && l.fundsLocked(cur.SellerID, &cur.CreatedAt).Short() {
-		return store.PayoutResolution{}, store.ErrSellerBalanceShort
-	}
-	if outcome == store.PayoutStatusRejected {
+	switch next.Status {
+	case store.PayoutStatusProcessing:
+		if cur.AccountErased {
+			return store.PayoutResolution{}, store.ErrPayoutAccountErased
+		}
+		if !d.ReleaseBanned && r.bannedLocked(cur.SellerID) {
+			return store.PayoutResolution{}, store.ErrSellerBanned
+		}
+		if l.fundsLocked(cur.SellerID, &cur.CreatedAt).Short() {
+			return store.PayoutResolution{}, store.ErrSellerBalanceShort
+		}
+	case store.PayoutStatusRejected, store.PayoutStatusFailed:
 		if _, requested := l.books.batches[books.PayoutBatch(cur.ID, cur.SellerID, cur.Amount).ID]; !requested {
 			return store.PayoutResolution{}, store.ErrPayoutEntryMissing
 		}
-		if _, err := l.books.write(books.PayoutBackBatch(cur.ID, cur.SellerID, cur.Amount)); err != nil {
+		back := books.PayoutBackBatch(cur.ID, cur.SellerID, cur.Amount)
+		if cur.AccountErased {
+			back = books.PayoutUnclaimedBatch(cur.ID, cur.SellerID, cur.Amount)
+		}
+		if _, err := l.books.write(back); err != nil {
 			return store.PayoutResolution{}, err
 		}
+		if store.SellerAmount(back) != 0 {
+			if err := l.money.afterEntries(store.Entered{SellerID: cur.SellerID, Batches: []books.Batch{back}}); err != nil {
+				return store.PayoutResolution{}, err
+			}
+		}
 	}
-	cur.Status = outcome
-	cur.ResolutionReason = reason
-	cur.ResolvedBy = resolver
-	cur.ResolvedAt = time.Now()
-	r.payouts[id] = cur
-	return store.PayoutResolution{PayoutRequest: cur}, nil
+	r.payouts[id] = next
+	if !next.AccountErased {
+		l.money.payouts = append(l.money.payouts, next)
+	}
+	return store.PayoutResolution{PayoutRequest: next}, nil
+}
+
+func (r *InMemoryWalletRepository) EraseAccount(_ context.Context, userID string) error {
+	l := r.ledger
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	l.money.erased[userID] = true
+	for id, p := range r.payouts {
+		if p.SellerID == userID {
+			p.AccountNumber, p.AccountName = "", ""
+			r.payouts[id] = p
+		}
+	}
+	return nil
 }

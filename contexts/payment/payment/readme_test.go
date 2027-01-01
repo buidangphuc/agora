@@ -144,7 +144,7 @@ func TestReadmeDocumentsPayoutObligationsAndErasure(t *testing.T) {
 			t.Errorf("README Contract section does not mention %q", want)
 		}
 	}
-	for _, want := range []string{"identity.events", "UserErased", "payment.erasure", "identity.events.payment.dlq", "PAYMENT_ERASURE_CONSUMER_GROUP", "PAYMENT_ERASURE_DLQ_TOPIC", "Đã xóa"} {
+	for _, want := range []string{"identity.events", "UserErased", "payment.erasure", "identity.events.payment.dlq", "PAYMENT_ERASURE_CONSUMER_GROUP", "PAYMENT_ERASURE_DLQ_TOPIC", "erased_accounts"} {
 		if !strings.Contains(md, want) {
 			t.Errorf("README does not mention %q", want)
 		}
@@ -211,7 +211,7 @@ func TestCommissionRateDocumentedInReadmeAndEnvExample(t *testing.T) {
 func TestReadmeDocumentsThePayoutQueue(t *testing.T) {
 	md := read(t, "README.md")
 	contract := section(t, md, "Contract")
-	for _, want := range []string{"ListPayouts", "ResolvePayout", "SELLER_BALANCE_SHORT", "PAYOUT_NOT_PENDING"} {
+	for _, want := range []string{"ListPayouts", "ResolvePayout", "SELLER_BALANCE_SHORT", "PAYOUT_STATE_CHANGED"} {
 		if !strings.Contains(contract, want) {
 			t.Errorf("README Contract section does not mention %q", want)
 		}

@@ -116,8 +116,22 @@ func TestTheOtherRefusalsSayWhy(t *testing.T) {
 	wantRefusal(t, "used payout key", err, codes.AlreadyExists, "PAYOUT_KEY_TAKEN")
 
 	unbooked := st.handlerWith(t, storeOverrides{wallets: entrylessWallets{st.wallets}})
-	_, err = unbooked.ResolvePayout(adminCtx(), &paymentv1.ResolvePayoutRequest{PayoutId: "p1", Outcome: rejected, Reason: "wrong account"})
+	_, err = unbooked.ResolvePayout(adminCtx(), &paymentv1.ResolvePayoutRequest{PayoutId: "p1", Outcome: rejected, RejectReason: paymentv1.PayoutRejectReason_PAYOUT_REJECT_REASON_OTHER})
 	wantRefusal(t, "payout without a booking", err, codes.FailedPrecondition, "PAYOUT_NOT_BOOKED")
+
+	q.credit(t, "seller-2", 500, true)
+	waiting := q.request(t, "seller-2", 100)
+	_, err = q.resolve(waiting, completed)
+	wantRefusal(t, "completion without an approval", err, codes.FailedPrecondition, "PAYOUT_STATE_CHANGED")
+	q.must(t, waiting, approved, failed)
+	_, err = q.resolve(waiting, completed)
+	wantRefusal(t, "transfer of a failed payout", err, codes.FailedPrecondition, "PAYOUT_MONEY_IS_BACK")
+	gone := q.request(t, "seller-2", 100)
+	if err := q.st.wallets.EraseAccount(context.Background(), "seller-2"); err != nil {
+		t.Fatal(err)
+	}
+	_, err = q.resolve(gone, approved)
+	wantRefusal(t, "approval for an erased account", err, codes.FailedPrecondition, "PAYOUT_ACCOUNT_ERASED")
 }
 
 func TestAnotherPersonLearnsNothing(t *testing.T) {

@@ -149,7 +149,7 @@ func TestAPayoutLineFollowsItsPayout(t *testing.T) {
 			return p.ID
 		}
 		resolve := func(id string, outcome store.PayoutStatus) {
-			if _, err := s.wallets.ResolvePayoutTx(ctx, id, outcome, "reviewed", "fp", false); err != nil {
+			if _, err := resolveAs(s.wallets, id, outcome); err != nil {
 				t.Fatal(err)
 			}
 		}

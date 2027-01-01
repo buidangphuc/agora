@@ -14,8 +14,12 @@ import (
 
 type entrylessWallets struct{ store.WalletRepository }
 
-func (entrylessWallets) ResolvePayoutTx(context.Context, string, store.PayoutStatus, string, string, bool) (store.PayoutResolution, error) {
+func (entrylessWallets) ResolvePayoutTx(context.Context, string, store.PayoutDecision) (store.PayoutResolution, error) {
 	return store.PayoutResolution{}, store.ErrPayoutEntryMissing
+}
+
+func (entrylessWallets) GetPayoutRequest(context.Context, string) (store.PayoutRequest, error) {
+	return store.PayoutRequest{ID: "p1", SellerID: "seller-1", Status: store.PayoutStatusPending}, nil
 }
 
 func wantStatus(t *testing.T, err error, code codes.Code, message string) {
@@ -69,7 +73,7 @@ func TestAPaymentThatCannotBePaidSaysWhy(t *testing.T) {
 func TestRejectingAPayoutWithoutItsLedgerEntrySaysSo(t *testing.T) {
 	st := newStores()
 	h := st.handlerWith(t, storeOverrides{wallets: entrylessWallets{st.wallets}})
-	_, err := h.ResolvePayout(adminCtx(), &paymentv1.ResolvePayoutRequest{PayoutId: "p1", Outcome: rejected, Reason: "wrong account"})
+	_, err := h.ResolvePayout(adminCtx(), &paymentv1.ResolvePayoutRequest{PayoutId: "p1", Outcome: rejected, RejectReason: paymentv1.PayoutRejectReason_PAYOUT_REJECT_REASON_OTHER})
 	wantStatus(t, err, codes.FailedPrecondition, "payout has no pending ledger entry")
 }
 

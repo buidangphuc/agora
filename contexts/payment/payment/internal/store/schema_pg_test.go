@@ -338,3 +338,96 @@ func TestTheMigrationOpensTheDebtsFromBefore(t *testing.T) {
 		t.Errorf("debts after the refused down = %q, want %q", got, want)
 	}
 }
+
+func TestThePayoutsOfBeforeKeepTheirFacts(t *testing.T) {
+	pool := openPool(t, testkit.MigratedDB(t).Owner)
+	files := func(pattern string) []string {
+		names, err := fs.Glob(os.DirFS(testkit.UnitMigrations(t)), pattern)
+		if err != nil || len(names) == 0 {
+			t.Fatalf("migrations %s = %v, %v", pattern, names, err)
+		}
+		return names
+	}
+	downs := files("*.down.sql")
+	slices.Reverse(downs)
+	for _, name := range downs {
+		mustExec(t, pool, migrationSQL(t, name))
+	}
+	for _, name := range files("*.up.sql") {
+		if name < "0013" {
+			mustExec(t, pool, migrationSQL(t, name))
+		}
+	}
+	mustExec(t, pool, `INSERT INTO payout_requests (id, seller_id, amount, bank_code, account_number, account_name, status, created_at, resolved_at, resolution_reason) VALUES
+		('pending', 's', 1, 'VCB', '0123', 'A', 1, '2026-01-01Z', NULL, NULL),
+		('paid', 's', 1, 'VCB', '0123', 'A', 3, '2026-01-01Z', '2026-01-02Z', 'sent'),
+		('paid-untimed', 's', 1, 'VCB', '0123', 'A', 3, '2026-01-03Z', NULL, NULL),
+		('refused', 's', 1, 'VCB', '0123', 'A', 4, '2026-01-01Z', '2026-01-02Z', 'wrong number'),
+		('gone', 'erased', 1, 'VCB', 'Đã xóa', 'Đã xóa', 3, '2026-01-01Z', '2026-01-02Z', NULL),
+		('gone-late', 'erased', 1, 'VCB', '0123', 'A', 1, '2026-01-04Z', NULL, NULL)`)
+	facts := func() string {
+		return scalar[string](t, pool, `SELECT string_agg(concat_ws(' ', id, account_number, account_name, reject_reason,
+			transfer_code ~ '^AGR[0-9A-HJKMNP-TV-Z]{12}$', to_char(approved_at AT TIME ZONE 'UTC', 'MM-DD'), to_char(paid_at AT TIME ZONE 'UTC', 'MM-DD')), '; ' ORDER BY id)
+			FROM payout_requests`)
+	}
+	up := migrationSQL(t, "0013_payout_states.up.sql")
+	mustExec(t, pool, up)
+	const want = "gone    t 01-02 01-02; gone-late    f; paid 0123 A  t 01-02 01-02; paid-untimed 0123 A  t 01-03 01-03; pending 0123 A  f; refused 0123 A other f"
+	if got := facts(); got != want {
+		t.Errorf("after up = %q, want %q", got, want)
+	}
+	if got := scalar[string](t, pool, `SELECT string_agg(user_id, ',') FROM erased_accounts`); got != "erased" {
+		t.Errorf("erased accounts = %q", got)
+	}
+	kept := func() string {
+		return scalar[string](t, pool, `SELECT string_agg(concat_ws(' ', id, transfer_code, reject_reason, approved_at, paid_at), '; ' ORDER BY id) FROM payout_requests`)
+	}
+	before := kept()
+	mustExec(t, pool, migrationSQL(t, "0013_payout_states.down.sql"))
+	if got := scalar[int](t, pool, `SELECT count(*) FROM payout_requests WHERE account_number = 'Đã xóa' AND account_name = 'Đã xóa' AND resolution_reason IS NULL`); got != 2 {
+		t.Errorf("rows of the erased account after down = %d, want 2", got)
+	}
+	mustExec(t, pool, up)
+	if got := kept(); got != before {
+		t.Errorf("facts after down and up = %q, want %q", got, before)
+	}
+}
+
+func TestAPayoutRowHoldsItsFacts(t *testing.T) {
+	pool := migratedPool(t)
+	const insert = `INSERT INTO payout_requests (id, seller_id, amount, bank_code, account_number, account_name, status,
+		transfer_code, approved_at, paid_at, failure, reject_reason, unclaimed)
+		VALUES ($1, 's', $2, 'VCB', '1', 'A', $3, $4, CASE WHEN $5 THEN now() END, CASE WHEN $6 THEN now() END, $7, $8, $9)`
+	type row struct {
+		amount, status  int
+		code            string
+		approved, paid  bool
+		failure, reject string
+		unclaimed       bool
+	}
+	const code = "AGR0123456789AB"
+	n := 0
+	args := func(r row) []any {
+		n++
+		return []any{fmt.Sprint(n), r.amount, r.status, r.code, r.approved, r.paid, r.failure, r.reject, r.unclaimed}
+	}
+	for what, r := range map[string]row{
+		"an amount of 0":                {0, 1, "", false, false, "", "", false},
+		"an unknown status":             {1, 5, "", false, false, "", "", false},
+		"processing without a code":     {1, 2, "", true, false, "", "", false},
+		"pending with a code":           {1, 1, code, false, false, "", "", false},
+		"a code of another form":        {1, 2, "AGR0123456789IL", true, false, "", "", false},
+		"completed without paid_at":     {1, 3, code, true, false, "", "", false},
+		"processing without approval":   {1, 2, code, false, false, "", "", false},
+		"rejected with an approval":     {1, 4, "", true, false, "", "other", false},
+		"a failure without its status":  {1, 2, code, true, false, "not_sent", "", false},
+		"failed without a failure":      {1, 20, code, true, false, "", "", false},
+		"a reason without its status":   {1, 1, "", false, false, "", "other", false},
+		"rejected without a reason":     {1, 4, "", false, false, "", "", false},
+		"unclaimed and did not go back": {1, 1, "", false, false, "", "", true},
+	} {
+		wantCode(t, pool, "23514", what, insert, args(r)...)
+	}
+	mustExec(t, pool, insert, args(row{1, 20, code, true, false, "not_sent", "", true})...)
+	wantCode(t, pool, "23505", "a code twice", insert, args(row{1, 2, code, true, false, "", "", false})...)
+}

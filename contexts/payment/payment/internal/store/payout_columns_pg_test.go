@@ -32,8 +32,7 @@ func TestAPayoutCarriesTheColumnsOfTheSellersMoney(t *testing.T) {
 	}
 
 	approved, paid := time.Date(2027, 1, 2, 3, 0, 0, 0, time.UTC), time.Date(2027, 1, 3, 3, 0, 0, 0, time.UTC)
-	mustExec(t, pool, `UPDATE payout_requests SET transfer_code = 'AGR0123456789AB', failure = 'returned_by_bank',
-		reject_reason = 'not_covered', approved_by = 'fp', approved_at = $1, paid_at = $2, unclaimed = true, version = 7, updated_at = $2
+	mustExec(t, pool, `UPDATE payout_requests SET status = 20, transfer_code = 'AGR0123456789AB', failure = 'returned_by_bank', approved_by = 'fp', approved_at = $1, paid_at = $2, unclaimed = true, version = 7, updated_at = $2
 		WHERE id = 'p1'`, approved, paid)
 	all, err := repo.ListPayoutRequestsBySellerID(t.Context(), "S")
 	if err != nil || len(all) != 1 {
@@ -41,8 +40,13 @@ func TestAPayoutCarriesTheColumnsOfTheSellersMoney(t *testing.T) {
 	}
 	p := all[0]
 	if p.TransferCode != "AGR0123456789AB" || p.Failure != paymentv1.PayoutFailure_PAYOUT_FAILURE_RETURNED_BY_BANK ||
-		p.RejectReason != paymentv1.PayoutRejectReason_PAYOUT_REJECT_REASON_NOT_COVERED || p.ApprovedBy != "fp" ||
+		p.RejectReason != 0 || p.ApprovedBy != "fp" ||
 		!p.ApprovedAt.Equal(approved) || !p.PaidAt.Equal(paid) || !p.Unclaimed || p.Version != 7 || !p.UpdatedAt.Equal(paid) {
 		t.Errorf("the payout reads %+v", p)
+	}
+
+	mustExec(t, pool, `UPDATE payout_requests SET status = 4, transfer_code = '', approved_at = NULL, failure = '', reject_reason = 'not_covered' WHERE id = 'p1'`)
+	if p, err = repo.GetPayoutRequest(t.Context(), "p1"); err != nil || p.RejectReason != paymentv1.PayoutRejectReason_PAYOUT_REJECT_REASON_NOT_COVERED {
+		t.Errorf("the rejected payout reads %+v, %v", p, err)
 	}
 }
