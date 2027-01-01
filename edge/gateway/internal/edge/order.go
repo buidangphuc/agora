@@ -446,3 +446,51 @@ func (f *OrderForwarder) PreviewCheckout(
 	}
 	return connect.NewResponse(out), nil
 }
+
+func (f *OrderForwarder) ListOrderUndos(
+	ctx context.Context,
+	req *connect.Request[orderv1.ListOrderUndosRequest],
+) (*connect.Response[orderv1.ListOrderUndosResponse], error) {
+	var out *orderv1.ListOrderUndosResponse
+	err := f.edge.callRead(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.ListOrderUndos(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
+func (f *OrderForwarder) QuoteUndo(
+	ctx context.Context,
+	req *connect.Request[orderv1.QuoteUndoRequest],
+) (*connect.Response[orderv1.QuoteUndoResponse], error) {
+	var out *orderv1.QuoteUndoResponse
+	err := f.edge.callRead(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.QuoteUndo(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
+func (f *OrderForwarder) ListUndoWork(
+	ctx context.Context,
+	req *connect.Request[orderv1.ListUndoWorkRequest],
+) (*connect.Response[orderv1.ListUndoWorkResponse], error) {
+	var out *orderv1.ListUndoWorkResponse
+	err := f.edge.callRead(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.ListUndoWork(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
