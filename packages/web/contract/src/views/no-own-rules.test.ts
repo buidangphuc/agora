@@ -1,0 +1,43 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const ROOT = resolve(__dirname, "../../../../..");
+const APPS = ["buyer", "seller", "admin"];
+
+const RULES: Record<string, RegExp> = {
+  "reads a money or booking state":
+    /\bUndo(?:Money|Booking)State\b|\b(?:money|booking)State\b/,
+  "decides by the status of a return":
+    /(?:[=!]==?|\bcase)\s*ReturnStatus\.|\bReturnStatus\.\w+\s*[=!]==?|\.includes\(\s*ReturnStatus\./,
+  "writes money of a refund by hand":
+    /\b(?:formatPrice|formatCurrency)\(\s*(?:undo|quote)\w*\.|\b(?:undo|quote)\w*\.(?:money|xu|asked|platformVoucher|sellerNet)\b[^\n]*(?:toLocaleString|Intl\.NumberFormat|₫|đ`)/,
+};
+
+const sources = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return sources(path);
+    return /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name)
+      ? [path]
+      : [];
+  });
+
+describe("no own rules", () => {
+  it("the apps hold no rule about undos", () => {
+    const files = APPS.map((app) => sources(join(ROOT, "apps", app, "src")));
+    for (const ofApp of files) expect(ofApp.length).toBeGreaterThan(50);
+
+    const found = files.flat().flatMap((file) =>
+      readFileSync(file, "utf8")
+        .split("\n")
+        .flatMap((line, i) =>
+          Object.entries(RULES)
+            .filter(([, rule]) => rule.test(line))
+            .map(([name]) => `${relative(ROOT, file)}:${i + 1} ${name}`),
+        ),
+    );
+
+    expect(found).toEqual([]);
+  });
+});
