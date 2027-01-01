@@ -249,7 +249,7 @@ func TestAnUndoSaysWhetherItClosesTheGoods(t *testing.T) {
 		!strings.Contains(comment, "all_goods_undone") {
 		t.Errorf("the comment of closes_goods is %q", comment)
 	}
-	want := "false for a goodwill refund when vouchers paid all goods: the buyer keeps them"
+	want := "all goods are undone with this undo or before; a goodwill refund never closes goods that vouchers paid"
 	if comment := fieldComment(t, "UndoDecided", 26); comment != want {
 		t.Errorf("the comment of all_goods_undone is %q", comment)
 	}
