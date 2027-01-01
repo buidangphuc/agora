@@ -97,7 +97,7 @@ func TestARefusedUndoIsTriedAgain(t *testing.T) {
 		t.Fatal(err)
 	}
 	booking, code, version, next := r.state(t)
-	if res.GetBookingState() != waitingState || res.GetUndoId() != r.undoID || booking != "waiting" || code != "" || version != 1 || next == nil || r.questions(t) != 1 {
+	if res.GetBookingState() != waitingState || res.GetUndoId() != r.undoID || booking != "waiting" || code != "above_payment" || version != 1 || next == nil || r.questions(t) != 1 {
 		t.Fatal(res, booking, code, version, next, r.questions(t))
 	}
 	if r.answer(t, 1, paymentv1.UndoBookingState_UNDO_BOOKING_STATE_REFUSED) {

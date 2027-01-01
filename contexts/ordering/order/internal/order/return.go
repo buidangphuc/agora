@@ -89,7 +89,7 @@ func (s *OrderService) GetReturnRequest(ctx context.Context, id string) (store.O
 	return s.returnRepo.GetReturn(ctx, id)
 }
 
-func (s *OrderService) DecideReturn(ctx context.Context, id string, decision orderv1.ReturnDecision, actor orderv1.UndoActor) (store.OrderReturn, error) {
+func (s *OrderService) DecideReturn(ctx context.Context, id string, decision orderv1.ReturnDecision, by store.By, opts ...store.TransitionOption) (store.OrderReturn, error) {
 	existing, err := s.returnRepo.GetReturn(ctx, id)
 	if err != nil {
 		return store.OrderReturn{}, err
@@ -112,9 +112,9 @@ func (s *OrderService) DecideReturn(ctx context.Context, id string, decision ord
 	// got there first makes this one lose (ErrInvalidReturnStatus).
 	var updated store.OrderReturn
 	if target == store.ReturnStatusRefundDecided {
-		updated, err = s.returnRepo.RefundReturn(ctx, id, actor)
+		updated, err = s.returnRepo.RefundReturn(ctx, id, by)
 	} else {
-		updated, err = s.returnRepo.TransitionReturn(ctx, id, existing.Status, target, actor)
+		updated, err = s.returnRepo.TransitionReturn(ctx, id, existing.Status, target, by, opts...)
 	}
 	if err != nil {
 		if errors.Is(err, store.ErrReturnStatusConflict) {

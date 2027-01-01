@@ -36,7 +36,7 @@ func (h *OrderHandler) RetryUndoBooking(ctx context.Context, req *orderv1.RetryU
 		Metadata: map[string]string{"undo_id": id, "booking_state": enumtext.Of(undo.Booking), "answer_code": undo.Code},
 	}, func(ctx context.Context) error {
 		var rerr error
-		state, rerr = h.svc.RetryUndo(ctx, id)
+		state, rerr = h.svc.RetryUndo(ctx, id, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_STAFF, ID: principal.ID})
 		return rerr
 	})
 	if err != nil {

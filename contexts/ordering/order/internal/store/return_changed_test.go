@@ -62,13 +62,13 @@ func TestAReturnTellsEachStatusOnce(t *testing.T) {
 	o := r.order(true)
 	first, second := r.pending(o, 1000), r.pending(o, 1000)
 	for range 2 {
-		_, _ = r.returns.TransitionReturn(t.Context(), first.ID, store.ReturnStatusPending, store.ReturnStatusApproved, orderv1.UndoActor_UNDO_ACTOR_SYSTEM)
+		_, _ = r.returns.TransitionReturn(t.Context(), first.ID, store.ReturnStatusPending, store.ReturnStatusApproved, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SYSTEM})
 	}
 	for range 2 {
-		_, _ = r.returns.RefundReturn(t.Context(), first.ID, orderv1.UndoActor_UNDO_ACTOR_STAFF)
+		_, _ = r.returns.RefundReturn(t.Context(), first.ID, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_STAFF})
 	}
 	for range 2 {
-		_, _ = r.returns.TransitionReturn(t.Context(), second.ID, store.ReturnStatusPending, store.ReturnStatusRejected, orderv1.UndoActor_UNDO_ACTOR_SELLER)
+		_, _ = r.returns.TransitionReturn(t.Context(), second.ID, store.ReturnStatusPending, store.ReturnStatusRejected, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER})
 	}
 
 	want := []string{

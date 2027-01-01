@@ -164,7 +164,7 @@ type OrderRepository interface {
 	ApplyUndoAnswer(ctx context.Context, a UndoAnswer, now time.Time) (bool, error)
 	AskUndosAgain(ctx context.Context, now time.Time, limit int) (int, error)
 	GetUndoState(ctx context.Context, undoID string) (UndoState, error)
-	RetryUndo(ctx context.Context, undoID string, now time.Time) (paymentv1.UndoBookingState, error)
+	RetryUndo(ctx context.Context, undoID string, by By, now time.Time) (paymentv1.UndoBookingState, error)
 }
 
 func (o Order) GoodsAmount() int64 { return goodsAmount(o.Value(), o.ShippingFee) }
@@ -258,12 +258,17 @@ type orderRepoConfig struct {
 	listingSalesOutbox ListingSalesOutboxBuilder
 	shippedOutbox      ShipmentOutboxBuilder
 	closedClaimOutbox  ReturnChangedOutboxBuilder
+	stageOutbox        StageOutboxBuilder
 
 	autoCompleteAfter, returnWindow, shipByAfter time.Duration
 }
 
 func WithShippedOutbox(b ShipmentOutboxBuilder) OrderRepoOption {
 	return func(c *orderRepoConfig) { c.shippedOutbox = b }
+}
+
+func WithStageOutbox(b StageOutboxBuilder) OrderRepoOption {
+	return func(c *orderRepoConfig) { c.stageOutbox = b }
 }
 
 func WithClosedClaimOutbox(b ReturnChangedOutboxBuilder) OrderRepoOption {
@@ -306,6 +311,7 @@ type PostgresOrderRepository struct {
 	listingSalesOutbox ListingSalesOutboxBuilder
 	shippedOutbox      ShipmentOutboxBuilder
 	closedClaimOutbox  ReturnChangedOutboxBuilder
+	stageOutbox        StageOutboxBuilder
 
 	autoCompleteAfter, returnWindow, shipByAfter time.Duration
 }
@@ -314,7 +320,7 @@ func NewPostgresOrderRepository(pool *pgxpool.Pool, ob *outbox.Store, opts ...Or
 	cfg := newOrderRepoConfig(opts)
 	return &PostgresOrderRepository{
 		pool: pool, outbox: ob, paidOutbox: cfg.paidOutbox, cancelledOutbox: cfg.cancelledOutbox, undoOutbox: cfg.undoOutbox, undoRepeatOutbox: cfg.undoRepeatOutbox, placedOutbox: cfg.placedOutbox, reminderOutbox: cfg.reminderOutbox, shipReminderOutbox: cfg.shipReminderOutbox,
-		completedOutbox: cfg.completedOutbox, listingSalesOutbox: cfg.listingSalesOutbox, shippedOutbox: cfg.shippedOutbox, closedClaimOutbox: cfg.closedClaimOutbox, autoCompleteAfter: cfg.autoCompleteAfter, returnWindow: cfg.returnWindow, shipByAfter: cfg.shipByAfter,
+		completedOutbox: cfg.completedOutbox, listingSalesOutbox: cfg.listingSalesOutbox, shippedOutbox: cfg.shippedOutbox, closedClaimOutbox: cfg.closedClaimOutbox, stageOutbox: cfg.stageOutbox, autoCompleteAfter: cfg.autoCompleteAfter, returnWindow: cfg.returnWindow, shipByAfter: cfg.shipByAfter,
 	}
 }
 

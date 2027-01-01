@@ -11,7 +11,6 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
-
 func (r *undoRig) goodwill(orderID, refundID string, goods, shipping int64) (store.Undo, error) {
 	return r.returns.RefundGoodwill(r.t.Context(), orderID, bySeller,
 		store.Goodwill{RefundID: refundID, Goods: goods, Shipping: shipping, Note: "late"}, time.Now())
@@ -93,7 +92,7 @@ func TestAGoodwillRefundCannotTakeTheValueOfAnOpenReturn(t *testing.T) {
 	wantLeft(t, err, 97000, 32000)
 	r.wantNothingUndone(o.ID)
 	r.mustGoodwill(o.ID, "b", 97000, 32000)
-	if _, err := r.returns.TransitionReturn(t.Context(), ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
+	if _, err := r.returns.TransitionReturn(t.Context(), ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER}); err != nil {
 		t.Fatal(err)
 	}
 	if u := r.decide(ret.ID); u.Value != 300000 {
@@ -341,7 +340,8 @@ func TestACashGoodwillIsAClaimOnTheCash(t *testing.T) {
 		store.WithReturnUndoOutbox(func(d store.DecidedUndo) (outbox.Row, []byte, error) {
 			return undoRow("UndoDecided", d.Undo.ID, d.Order.ID), []byte("x"), nil
 		}),
-		store.WithReturnChangedOutbox(func(ret store.OrderReturn, previous store.ReturnStatus, _ orderv1.UndoActor) (outbox.Row, error) {
+		store.WithReturnChangedOutbox(func(c store.ReturnChange) (outbox.Row, error) {
+			ret, previous := c.Return, c.Previous
 			if previous == store.ReturnStatusUnspecified {
 				asked++
 			}
@@ -395,7 +395,7 @@ func TestAReturnCanAskOnlyForWhatAGoodwillRefundLeft(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := r.returns.TransitionReturn(t.Context(), ret.ID, store.ReturnStatusPending, store.ReturnStatusRejected, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
+	if _, err := r.returns.TransitionReturn(t.Context(), ret.ID, store.ReturnStatusPending, store.ReturnStatusRejected, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER}); err != nil {
 		t.Fatal(err)
 	}
 	r.mustGoodwill(rejected.ID, uid("k"), 100000, 0)

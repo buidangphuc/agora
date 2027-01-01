@@ -54,10 +54,14 @@ func (r *PostgresOrderRepository) EraseUser(ctx context.Context, userID string) 
 		'{phone}', to_jsonb($2::text), false),
 		'{street}', to_jsonb($2::text), false),
 		'{ward_name}', to_jsonb($2::text), false),
-		'{province_name}', to_jsonb($2::text), false)
+		'{province_name}', to_jsonb($2::text), false),
+		buyer_erased = true
 		WHERE buyer_id = $1`
 	if _, err := tx.Exec(ctx, maskAddress, userID, erasedMask); err != nil {
 		return fmt.Errorf("erase user: mask addresses: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `UPDATE orders SET seller_erased = true WHERE seller_id = $1`, userID); err != nil {
+		return fmt.Errorf("erase user: mark seller orders: %w", err)
 	}
 	if _, err := tx.Exec(ctx, `UPDATE order_returns SET reason = $2 WHERE buyer_id = $1`, userID, erasedMask); err != nil {
 		return fmt.Errorf("erase user: mask return reasons: %w", err)

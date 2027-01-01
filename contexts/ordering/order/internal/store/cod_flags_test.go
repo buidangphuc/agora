@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
-	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
 type flagRig struct {
@@ -271,7 +270,7 @@ func TestErasingASellerRemovesTheFlags(t *testing.T) {
 	r.wantFlag("stays", 5, 5)
 }
 
-func (r *flagRig) settleGoodwill(seller string, n int, actor orderv1.UndoActor) []string {
+func (r *flagRig) settleGoodwill(seller string, n int, actor store.By) []string {
 	r.t.Helper()
 	var ids []string
 	for range n {
@@ -280,7 +279,7 @@ func (r *flagRig) settleGoodwill(seller string, n int, actor orderv1.UndoActor) 
 		if err != nil {
 			r.t.Fatal(err)
 		}
-		if _, err := r.returns.ReportCashPaid(r.t.Context(), u.ReturnID); err != nil {
+		if _, err := r.returns.ReportCashPaid(r.t.Context(), u.ReturnID, store.By{}); err != nil {
 			r.t.Fatal(err)
 		}
 		ids = append(ids, u.ReturnID)

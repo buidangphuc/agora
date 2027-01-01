@@ -14,16 +14,16 @@ import (
 )
 
 // ReportCashPaid records that the seller says he gave the buyer the cash of a decided return.
-func (r *PostgresReturnRepository) ReportCashPaid(ctx context.Context, returnID string) (OrderReturn, error) {
-	return r.moveCash(ctx, returnID, cashMove{
+func (r *PostgresReturnRepository) ReportCashPaid(ctx context.Context, returnID string, by By) (OrderReturn, error) {
+	return r.moveCash(ctx, returnID, by, cashMove{
 		from: []orderv1.UndoMoneyState{orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES},
 		to:   orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID, reported: true,
 	})
 }
 
 // ConfirmCash records that the buyer has the cash of a decided return.
-func (r *PostgresReturnRepository) ConfirmCash(ctx context.Context, returnID string) (OrderReturn, error) {
-	return r.moveCash(ctx, returnID, cashMove{from: []orderv1.UndoMoneyState{
+func (r *PostgresReturnRepository) ConfirmCash(ctx context.Context, returnID string, by By) (OrderReturn, error) {
+	return r.moveCash(ctx, returnID, by, cashMove{from: []orderv1.UndoMoneyState{
 		orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES,
 		orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID,
 		orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED,
@@ -31,8 +31,8 @@ func (r *PostgresReturnRepository) ConfirmCash(ctx context.Context, returnID str
 }
 
 // CloseCash ends a cash that the seller still owes without a payment.
-func (r *PostgresReturnRepository) CloseCash(ctx context.Context, returnID, note string) (OrderReturn, error) {
-	return r.moveCash(ctx, returnID, cashMove{from: []orderv1.UndoMoneyState{
+func (r *PostgresReturnRepository) CloseCash(ctx context.Context, returnID, note string, by By) (OrderReturn, error) {
+	return r.moveCash(ctx, returnID, by, cashMove{from: []orderv1.UndoMoneyState{
 		orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES,
 		orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED,
 	}, to: orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_CLOSED, note: note})
@@ -40,7 +40,7 @@ func (r *PostgresReturnRepository) CloseCash(ctx context.Context, returnID, note
 
 // FinishReportedCash ends a report that the buyer did not answer.
 func (r *PostgresReturnRepository) FinishReportedCash(ctx context.Context, returnID string) (OrderReturn, error) {
-	return r.moveCash(ctx, returnID, cashMove{
+	return r.moveCash(ctx, returnID, By{Role: orderv1.UndoActor_UNDO_ACTOR_SYSTEM}, cashMove{
 		from: []orderv1.UndoMoneyState{orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID},
 		to:   orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE,
 	})
@@ -66,7 +66,7 @@ type cashMove struct {
 	reported bool
 }
 
-func (r *PostgresReturnRepository) moveCash(ctx context.Context, returnID string, move cashMove) (OrderReturn, error) {
+func (r *PostgresReturnRepository) moveCash(ctx context.Context, returnID string, by By, move cashMove) (OrderReturn, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return OrderReturn{}, fmt.Errorf("begin tx: %w", err)
@@ -79,7 +79,8 @@ func (r *PostgresReturnRepository) moveCash(ctx context.Context, returnID string
 			return OrderReturn{}, err
 		}
 	}
-	if _, err := lockReturnOrder(ctx, tx, returnID); err != nil {
+	o, err := lockReturnOrder(ctx, tx, returnID)
+	if err != nil {
 		return OrderReturn{}, err
 	}
 	ret, err := lockReturn(ctx, tx, returnID)
@@ -101,7 +102,7 @@ func (r *PostgresReturnRepository) moveCash(ctx context.Context, returnID string
 	if !slices.Contains(move.from, u.MoneyState) {
 		return OrderReturn{}, ErrReturnStatusConflict
 	}
-	previous := u.MoneyState
+	before := u
 	u.MoneyState = move.to
 	if err := tx.QueryRow(ctx, `UPDATE order_undos SET money_state = $2, money_state_at = now(),
 			cash_reported_at = CASE WHEN $3 THEN now() ELSE cash_reported_at END,
@@ -114,14 +115,8 @@ func (r *PostgresReturnRepository) moveCash(ctx context.Context, returnID string
 	if err := tx.QueryRow(ctx, `UPDATE order_returns SET updated_at = now() WHERE id = $1 RETURNING updated_at`, returnID).Scan(&ret.UpdatedAt); err != nil {
 		return OrderReturn{}, fmt.Errorf("touch return %q: %w", returnID, err)
 	}
-	if r.progressedOutbox != nil {
-		row, err := r.progressedOutbox(u, ret, previous)
-		if err != nil {
-			return OrderReturn{}, fmt.Errorf("build undo progressed outbox row: %w", err)
-		}
-		if err := r.outbox.EnqueueTx(ctx, tx, row); err != nil {
-			return OrderReturn{}, err
-		}
+	if err := (stageWriter{r.outbox, r.progressedOutbox}).writeStageChange(ctx, tx, before, u, o, by, u.MoneyStateAt); err != nil {
+		return OrderReturn{}, err
 	}
 	if raisesFlag {
 		if err := r.codFlagRule.raise(ctx, tx, ret.SellerID); err != nil {

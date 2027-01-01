@@ -102,7 +102,7 @@ func runReturnRepoContract(t *testing.T, f returnFixture) {
 	t.Run("won approved to refunded writes one outbox row", func(t *testing.T) {
 		o := newReturnOrder(ctx, t, f, 500000)
 		r := newReturn(ctx, t, f, o, 200000)
-		if _, err := f.returns.TransitionReturn(ctx, r.ID, P, A, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
+		if _, err := f.returns.TransitionReturn(ctx, r.ID, P, A, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER}); err != nil {
 			t.Fatal(err)
 		}
 		if n := f.rows(t, o.ID, r.ID); n != 0 {
@@ -137,16 +137,16 @@ func runReturnRepoContract(t *testing.T, f returnFixture) {
 		if got, _ := f.returns.GetReturn(ctx, r.ID); got.Status != P {
 			t.Fatalf("status must stay PENDING: %v", got.Status)
 		}
-		if _, err := f.returns.TransitionReturn(ctx, r.ID, P, A, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
+		if _, err := f.returns.TransitionReturn(ctx, r.ID, P, A, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER}); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := f.returns.TransitionReturn(ctx, r.ID, A, J, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
+		if _, err := f.returns.TransitionReturn(ctx, r.ID, A, J, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER}); err != nil {
 			t.Fatal(err)
 		}
 		if n := f.rows(t, o.ID, r.ID); n != 0 {
 			t.Fatalf("approve/reject must write none, got %d", n)
 		}
-		if _, err := f.returns.TransitionReturn(ctx, "missing-"+r.ID, P, A, orderv1.UndoActor_UNDO_ACTOR_SELLER); !errors.Is(err, store.ErrReturnNotFound) {
+		if _, err := f.returns.TransitionReturn(ctx, "missing-"+r.ID, P, A, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER}); !errors.Is(err, store.ErrReturnNotFound) {
 			t.Fatalf("want not found, got %v", err)
 		}
 	})
@@ -154,7 +154,7 @@ func runReturnRepoContract(t *testing.T, f returnFixture) {
 	t.Run("eight concurrent refunds of one return give one winner and one row", func(t *testing.T) {
 		o := newReturnOrder(ctx, t, f, 500000)
 		r := newReturn(ctx, t, f, o, 200000)
-		if _, err := f.returns.TransitionReturn(ctx, r.ID, P, A, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
+		if _, err := f.returns.TransitionReturn(ctx, r.ID, P, A, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER}); err != nil {
 			t.Fatal(err)
 		}
 		var wg sync.WaitGroup
@@ -254,7 +254,7 @@ func runReturnRepoContract(t *testing.T, f returnFixture) {
 		}, time.Now()); !errors.Is(err, store.ErrReturnExceedsRemainder) {
 			t.Fatalf("a positive amount with nothing left: want ErrReturnExceedsRemainder, got %v", err)
 		}
-		if _, err := f.returns.TransitionReturn(ctx, first.ID, P, J, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
+		if _, err := f.returns.TransitionReturn(ctx, first.ID, P, J, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER}); err != nil {
 			t.Fatal(err)
 		}
 		again := newReturn(ctx, t, f, o, 300000)
@@ -304,7 +304,7 @@ func TestReturnRepoContract_Postgres(t *testing.T) {
 	f := returnFixture{orders: orders, returns: failing, rows: rows}
 	o := newReturnOrder(ctx, t, f, 500000)
 	r := newReturn(ctx, t, f, o, 200000)
-	if _, err := failing.TransitionReturn(ctx, r.ID, store.ReturnStatusPending, store.ReturnStatusApproved, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
+	if _, err := failing.TransitionReturn(ctx, r.ID, store.ReturnStatusPending, store.ReturnStatusApproved, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := refundReturn(ctx, failing, r.ID); err == nil {
@@ -319,7 +319,7 @@ func TestReturnRepoContract_Postgres(t *testing.T) {
 	// The currency reaches the builder from the order.
 	var payload []byte
 	ok := newReturn(ctx, t, returnFixture{orders: orders, returns: returns}, o, 100000)
-	if _, err := returns.TransitionReturn(ctx, ok.ID, store.ReturnStatusPending, store.ReturnStatusApproved, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
+	if _, err := returns.TransitionReturn(ctx, ok.ID, store.ReturnStatusPending, store.ReturnStatusApproved, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := refundReturn(ctx, returns, ok.ID); err != nil {
@@ -343,7 +343,7 @@ func TestADecidedReturnWritesOneUndoDecided_Postgres(t *testing.T) {
 	f := returnFixture{orders: orders, returns: returns}
 	o := newReturnOrder(ctx, t, f, 500000)
 	r := newReturn(ctx, t, f, o, 200000)
-	if _, err := returns.TransitionReturn(ctx, r.ID, store.ReturnStatusPending, store.ReturnStatusApproved, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
+	if _, err := returns.TransitionReturn(ctx, r.ID, store.ReturnStatusPending, store.ReturnStatusApproved, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := refundReturn(ctx, returns, r.ID); err != nil {

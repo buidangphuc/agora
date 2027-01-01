@@ -67,6 +67,7 @@ type OrderReturn struct {
 	ShippingAmount int64
 	Undo           *Undo
 	Kind           orderv1.ReturnKind
+	RejectReason   orderv1.ReturnRejectReason
 }
 
 type ReturnRepository interface {
@@ -94,12 +95,12 @@ type ReturnRepository interface {
 	// TransitionReturn approves or rejects: a compare-and-set that moves the return
 	// from `from` to `to` only if its status at the moment of the write is `from`. It
 	// returns ErrReturnNotFound or ErrReturnStatusConflict otherwise.
-	TransitionReturn(ctx context.Context, id string, from, to ReturnStatus, actor orderv1.UndoActor) (OrderReturn, error)
+	TransitionReturn(ctx context.Context, id string, from, to ReturnStatus, by By, opts ...TransitionOption) (OrderReturn, error)
 	// RefundReturn decides the refund of an APPROVED return, with its undo and events.
-	RefundReturn(ctx context.Context, id string, actor orderv1.UndoActor) (OrderReturn, error)
+	RefundReturn(ctx context.Context, id string, by By) (OrderReturn, error)
 	// RefundGoodwill gives money of an order back without a request, as one undo under the lock of the order row. A
 	// repeated refund id answers the stored undo.
-	RefundGoodwill(ctx context.Context, orderID string, actor orderv1.UndoActor, g Goodwill, now time.Time) (Undo, error)
+	RefundGoodwill(ctx context.Context, orderID string, by By, g Goodwill, now time.Time) (Undo, error)
 	// RuleReturn decides the refund of a PENDING, APPROVED or REJECTED return for a ruling.
 	// It returns false for a return whose refund is decided already.
 	RuleReturn(ctx context.Context, id string) (OrderReturn, bool, error)
@@ -112,19 +113,41 @@ type ReturnRepository interface {
 // currency is the order's currency.
 type ReturnOutboxBuilder func(ret OrderReturn, currency string) (outbox.Row, error)
 
-// ReturnChangedOutboxBuilder turns a return that got a status into the outbox row to persist with it.
-type ReturnChangedOutboxBuilder func(ret OrderReturn, previous ReturnStatus, actor orderv1.UndoActor) (outbox.Row, error)
+// ReturnChange is a status that a return got. Refund is what the refund would give now; it is set for an approval only.
+type ReturnChange struct {
+	Return   OrderReturn
+	Previous ReturnStatus
+	Order    Order
+	By       By
+	Refund   *Undo
+}
 
-// UndoProgressedOutboxBuilder turns a moved cash of an undo into the outbox row to persist with it.
-type UndoProgressedOutboxBuilder func(u Undo, ret OrderReturn, previous orderv1.UndoMoneyState) (outbox.Row, error)
+// ReturnChangedOutboxBuilder turns a return that got a status into the outbox row to persist with it.
+type ReturnChangedOutboxBuilder func(ReturnChange) (outbox.Row, error)
+
+type TransitionOption func(*transitionConfig)
+
+type transitionConfig struct{ reject orderv1.ReturnRejectReason }
+
+func WithRejectReason(r orderv1.ReturnRejectReason) TransitionOption {
+	return func(c *transitionConfig) { c.reject = r }
+}
+
+func ResolveRejectReason(opts ...TransitionOption) orderv1.ReturnRejectReason {
+	var c transitionConfig
+	for _, o := range opts {
+		o(&c)
+	}
+	return c.reject
+}
 
 // WithReturnChangedOutbox makes every status that a return gets write the row built by b in the same transaction.
 func WithReturnChangedOutbox(b ReturnChangedOutboxBuilder) ReturnRepoOption {
 	return func(c *returnRepoConfig) { c.changedOutbox = b }
 }
 
-// WithUndoProgressedOutbox makes every move of the cash of an undo write the row built by b in the same transaction.
-func WithUndoProgressedOutbox(b UndoProgressedOutboxBuilder) ReturnRepoOption {
+// WithUndoProgressedOutbox makes every change of stage of a cash undo write the row built by b in the same transaction.
+func WithUndoProgressedOutbox(b StageOutboxBuilder) ReturnRepoOption {
 	return func(c *returnRepoConfig) { c.progressedOutbox = b }
 }
 
@@ -136,7 +159,7 @@ type returnRepoConfig struct {
 	listingSalesOutbox ListingSalesOutboxBuilder
 	undoOutbox         UndoOutboxBuilder
 	changedOutbox      ReturnChangedOutboxBuilder
-	progressedOutbox   UndoProgressedOutboxBuilder
+	progressedOutbox   StageOutboxBuilder
 	autoApproveAfter   time.Duration
 	autoRefundAfter    time.Duration
 	codFlagRule        CodFlagRule
@@ -213,19 +236,20 @@ func NewPostgresReturnRepository(pool *pgxpool.Pool, ob *outbox.Store, opts ...R
 }
 
 const (
-	returnColumns = `id, order_id, buyer_id, seller_id, reason, refund_amount, status, created_at, updated_at, auto_approve_at, auto_refund_at, status_changed_at, reason_code, goods_amount, shipping_amount, kind`
+	returnColumns = `id, order_id, buyer_id, seller_id, reason, refund_amount, status, created_at, updated_at, auto_approve_at, auto_refund_at, status_changed_at, reason_code, goods_amount, shipping_amount, kind, reject_code`
 )
 
 func scanReturn(row pgx.Row, r *OrderReturn) error {
 	var statusInt int32
-	var code, kind string
+	var code, kind, reject string
 	if err := row.Scan(&r.ID, &r.OrderID, &r.BuyerID, &r.SellerID, &r.Reason, &r.RefundAmount, &statusInt, &r.CreatedAt, &r.UpdatedAt, &r.AutoApproveAt, &r.AutoRefundAt, &r.StatusChangedAt,
-		&code, &r.GoodsAmount, &r.ShippingAmount, &kind); err != nil {
+		&code, &r.GoodsAmount, &r.ShippingAmount, &kind, &reject); err != nil {
 		return err
 	}
 	r.ReasonCode, _ = enumtext.Parse[orderv1.ReturnReason](code)
 	r.Status = ReturnStatus(statusInt)
 	r.Kind, _ = enumtext.Parse[orderv1.ReturnKind](kind)
+	r.RejectReason, _ = enumtext.Parse[orderv1.ReturnRejectReason](reject)
 	return nil
 }
 
@@ -249,12 +273,12 @@ func PrepareReturn(ret *OrderReturn, autoApproveAfter time.Duration) {
 }
 
 const insertReturnSQL = `INSERT INTO order_returns (` + returnColumns + `)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`
 
 func insertReturnArgs(ret OrderReturn) []any {
 	return []any{
 		ret.ID, ret.OrderID, ret.BuyerID, ret.SellerID, ret.Reason, ret.RefundAmount, int32(ret.Status), ret.CreatedAt, ret.UpdatedAt,
-		ret.AutoApproveAt, ret.AutoRefundAt, ret.StatusChangedAt, enumtext.Of(ret.ReasonCode), ret.GoodsAmount, ret.ShippingAmount, enumtext.Of(ret.Kind),
+		ret.AutoApproveAt, ret.AutoRefundAt, ret.StatusChangedAt, enumtext.Of(ret.ReasonCode), ret.GoodsAmount, ret.ShippingAmount, enumtext.Of(ret.Kind), enumtext.Of(ret.RejectReason),
 	}
 }
 
@@ -280,8 +304,9 @@ func (r *PostgresReturnRepository) CreateReturnCapped(ctx context.Context, ret O
 	var status int32
 	var windowEndsAt, closedAt, deliveredAt *time.Time
 	var goodsLeft, shippingLeft int64
-	if err := tx.QueryRow(ctx, `SELECT currency, status, return_window_ends_at, returns_closed_at, delivered_at, goods_paid - undone_goods, shipping_paid - undone_shipping
-		FROM orders WHERE id = $1 FOR UPDATE`, ret.OrderID).Scan(&currency, &status, &windowEndsAt, &closedAt, &deliveredAt, &goodsLeft, &shippingLeft); err != nil {
+	o := Order{ID: ret.OrderID, BuyerID: ret.BuyerID, SellerID: ret.SellerID}
+	if err := tx.QueryRow(ctx, `SELECT currency, status, return_window_ends_at, returns_closed_at, delivered_at, goods_paid - undone_goods, shipping_paid - undone_shipping, buyer_erased, seller_erased
+		FROM orders WHERE id = $1 FOR UPDATE`, ret.OrderID).Scan(&currency, &status, &windowEndsAt, &closedAt, &deliveredAt, &goodsLeft, &shippingLeft, &o.BuyerErased, &o.SellerErased); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return OrderReturn{}, ErrOrderNotFound
 		}
@@ -303,7 +328,7 @@ func (r *PostgresReturnRepository) CreateReturnCapped(ctx context.Context, ret O
 	if _, err := tx.Exec(ctx, insertReturnSQL, insertReturnArgs(ret)...); err != nil {
 		return OrderReturn{}, fmt.Errorf("insert return request: %w", err)
 	}
-	if err := r.enqueueChanged(ctx, tx, ret, ReturnStatusUnspecified, orderv1.UndoActor_UNDO_ACTOR_BUYER); err != nil {
+	if err := r.enqueueChanged(ctx, tx, ReturnChange{Return: ret, Order: o, By: By{Role: orderv1.UndoActor_UNDO_ACTOR_BUYER, ID: ret.BuyerID}}); err != nil {
 		return OrderReturn{}, err
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -420,16 +445,17 @@ func (r *PostgresReturnRepository) listDue(ctx context.Context, q string, status
 }
 
 const moveReturnSQL = `UPDATE order_returns SET status = $3, updated_at = now(), status_changed_at = now(),
-		auto_refund_at = CASE WHEN $3 = 2 THEN now() + make_interval(secs => $4::float8) END
+		auto_refund_at = CASE WHEN $3 = 2 THEN now() + make_interval(secs => $4::float8) END,
+		reject_code = CASE WHEN $3 = 3 THEN $5::text ELSE reject_code END
 	WHERE id = $1 AND status = $2 RETURNING ` + returnColumns
 
-func (r *PostgresReturnRepository) moveReturn(ctx context.Context, tx pgx.Tx, id string, from, to ReturnStatus) (OrderReturn, error) {
+func (r *PostgresReturnRepository) moveReturn(ctx context.Context, tx pgx.Tx, id string, from, to ReturnStatus, reject orderv1.ReturnRejectReason) (OrderReturn, error) {
 	var ret OrderReturn
-	err := scanReturn(tx.QueryRow(ctx, moveReturnSQL, id, int32(from), int32(to), durSecs(r.autoRefundAfter)), &ret)
+	err := scanReturn(tx.QueryRow(ctx, moveReturnSQL, id, int32(from), int32(to), durSecs(r.autoRefundAfter), enumtext.Of(reject)), &ret)
 	return ret, err
 }
 
-func (r *PostgresReturnRepository) TransitionReturn(ctx context.Context, id string, from, to ReturnStatus, actor orderv1.UndoActor) (OrderReturn, error) {
+func (r *PostgresReturnRepository) TransitionReturn(ctx context.Context, id string, from, to ReturnStatus, by By, opts ...TransitionOption) (OrderReturn, error) {
 	allowed := from == ReturnStatusPending && (to == ReturnStatusApproved || to == ReturnStatusRejected) ||
 		from == ReturnStatusApproved && to == ReturnStatusRejected
 	tx, err := r.pool.Begin(ctx)
@@ -441,14 +467,18 @@ func (r *PostgresReturnRepository) TransitionReturn(ctx context.Context, id stri
 	// The status condition is decided by this UPDATE itself (row lock), never by
 	// an earlier read: of concurrent transitions of one return, one wins.
 	var ret OrderReturn
+	var o Order
 	if to == ReturnStatusApproved {
-		if err := lockLiveOrder(ctx, tx, id); err != nil {
+		if o, err = lockReturnOrder(ctx, tx, id); err != nil {
 			return OrderReturn{}, err
+		}
+		if o.Status == OrderStatusCancelled {
+			return OrderReturn{}, ErrOrderCancelled
 		}
 	}
 	err = pgx.ErrNoRows
 	if allowed {
-		ret, err = r.moveReturn(ctx, tx, id, from, to)
+		ret, err = r.moveReturn(ctx, tx, id, from, to, ResolveRejectReason(opts...))
 	}
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) || errors.Is(err, sql.ErrNoRows) {
@@ -463,7 +493,15 @@ func (r *PostgresReturnRepository) TransitionReturn(ctx context.Context, id stri
 		}
 		return OrderReturn{}, fmt.Errorf("transition return %q: %w", id, err)
 	}
-	if err := r.enqueueChanged(ctx, tx, ret, from, actor); err != nil {
+	change := ReturnChange{Return: ret, Previous: from, Order: o, By: by}
+	if to == ReturnStatusApproved {
+		if change.Refund, err = plannedRefund(ctx, tx, o, ret); err != nil {
+			return OrderReturn{}, err
+		}
+	} else if err := scanOrder(tx.QueryRow(ctx, `SELECT `+orderColumns+` FROM orders WHERE id = $1`, ret.OrderID), &change.Order); err != nil {
+		return OrderReturn{}, fmt.Errorf("read order %q: %w", ret.OrderID, err)
+	}
+	if err := r.enqueueChanged(ctx, tx, change); err != nil {
 		return OrderReturn{}, err
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -472,19 +510,17 @@ func (r *PostgresReturnRepository) TransitionReturn(ctx context.Context, id stri
 	return ret, nil
 }
 
-func lockLiveOrder(ctx context.Context, tx pgx.Tx, returnID string) error {
-	var status OrderStatus
-	err := tx.QueryRow(ctx, `SELECT status FROM orders
-		WHERE id = (SELECT order_id FROM order_returns WHERE id = $1) FOR UPDATE`, returnID).Scan(&status)
-	switch {
-	case errors.Is(err, pgx.ErrNoRows):
-		return ErrReturnNotFound
-	case err != nil:
-		return fmt.Errorf("lock order of return %q: %w", returnID, err)
-	case status == OrderStatusCancelled:
-		return ErrOrderCancelled
+func plannedRefund(ctx context.Context, tx pgx.Tx, o Order, ret OrderReturn) (*Undo, error) {
+	ask := UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_SELLER, Return: &ret}
+	before, err := beforeUndo(ctx, tx, o, ask)
+	if err != nil {
+		return nil, err
 	}
-	return nil
+	d, err := PlanUndo(o, ask, before)
+	if err != nil {
+		return nil, err
+	}
+	return &d.Undo, nil
 }
 
 func (r *PostgresReturnRepository) OrderCancelledOf(ctx context.Context, returnID string) (bool, error) {
@@ -527,7 +563,7 @@ func lockReturn(ctx context.Context, tx pgx.Tx, id string) (OrderReturn, error) 
 	return ret, nil
 }
 
-func (r *PostgresReturnRepository) RefundReturn(ctx context.Context, id string, actor orderv1.UndoActor) (OrderReturn, error) {
+func (r *PostgresReturnRepository) RefundReturn(ctx context.Context, id string, by By) (OrderReturn, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return OrderReturn{}, fmt.Errorf("begin tx: %w", err)
@@ -548,7 +584,7 @@ func (r *PostgresReturnRepository) RefundReturn(ctx context.Context, id string, 
 	if ret.Status != ReturnStatusApproved {
 		return OrderReturn{}, ErrReturnStatusConflict
 	}
-	if ret, err = r.decideRefund(ctx, tx, o, ret, actor); err != nil {
+	if ret, err = r.decideRefund(ctx, tx, o, ret, by); err != nil {
 		return OrderReturn{}, err
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -593,7 +629,7 @@ func (r *PostgresReturnRepository) RuleReturn(ctx context.Context, id string) (O
 			return OrderReturn{}, false, fmt.Errorf("split return %q: %w", id, err)
 		}
 	}
-	if ret, err = r.decideRefund(ctx, tx, o, ret, orderv1.UndoActor_UNDO_ACTOR_DISPUTE); err != nil {
+	if ret, err = r.decideRefund(ctx, tx, o, ret, By{Role: orderv1.UndoActor_UNDO_ACTOR_DISPUTE}); err != nil {
 		return OrderReturn{}, false, err
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -603,12 +639,12 @@ func (r *PostgresReturnRepository) RuleReturn(ctx context.Context, id string) (O
 }
 
 // decideRefund runs under the locks of the order row and of the return row.
-func (r *PostgresReturnRepository) decideRefund(ctx context.Context, tx pgx.Tx, o Order, before OrderReturn, actor orderv1.UndoActor) (OrderReturn, error) {
-	ret, err := r.moveReturn(ctx, tx, before.ID, before.Status, ReturnStatusRefundDecided)
+func (r *PostgresReturnRepository) decideRefund(ctx context.Context, tx pgx.Tx, o Order, before OrderReturn, by By) (OrderReturn, error) {
+	ret, err := r.moveReturn(ctx, tx, before.ID, before.Status, ReturnStatusRefundDecided, orderv1.ReturnRejectReason_RETURN_REJECT_REASON_UNSPECIFIED)
 	if err != nil {
 		return OrderReturn{}, fmt.Errorf("decide return %q: %w", before.ID, err)
 	}
-	d, err := undoWriter{r.outbox, r.undoOutbox}.decideUndo(ctx, tx, o, UndoAsk{Actor: actor, Return: &before})
+	d, err := undoWriter{r.outbox, r.undoOutbox}.decideUndo(ctx, tx, o, UndoAsk{Actor: by.Role, ByID: by.ID, Return: &before})
 	if err != nil {
 		return OrderReturn{}, err
 	}
@@ -618,17 +654,17 @@ func (r *PostgresReturnRepository) decideRefund(ctx context.Context, tx pgx.Tx, 
 			return OrderReturn{}, err
 		}
 	}
-	if err := r.enqueueChanged(ctx, tx, ret, before.Status, actor); err != nil {
+	if err := r.enqueueChanged(ctx, tx, ReturnChange{Return: ret, Previous: before.Status, Order: o, By: by}); err != nil {
 		return OrderReturn{}, err
 	}
 	return ret, nil
 }
 
-func (r *PostgresReturnRepository) enqueueChanged(ctx context.Context, tx pgx.Tx, ret OrderReturn, previous ReturnStatus, actor orderv1.UndoActor) error {
+func (r *PostgresReturnRepository) enqueueChanged(ctx context.Context, tx pgx.Tx, change ReturnChange) error {
 	if r.changedOutbox == nil {
 		return nil
 	}
-	row, err := r.changedOutbox(ret, previous, actor)
+	row, err := r.changedOutbox(change)
 	if err != nil {
 		return fmt.Errorf("build return changed outbox row: %w", err)
 	}

@@ -61,7 +61,7 @@ func TestListAutoCompletableSelectsDueUnblockedShipped(t *testing.T) {
 			t.Fatal(err)
 		}
 		if to != store.ReturnStatusPending {
-			if _, err := returns.TransitionReturn(ctx, ret.ID, store.ReturnStatusPending, to, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
+			if _, err := returns.TransitionReturn(ctx, ret.ID, store.ReturnStatusPending, to, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER}); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -121,7 +121,7 @@ func TestListAutoApprovableSelectsOnlyDuePending(t *testing.T) {
 			t.Fatal(err)
 		}
 		if to != store.ReturnStatusPending {
-			if ret, err = returns.TransitionReturn(ctx, ret.ID, store.ReturnStatusPending, to, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
+			if ret, err = returns.TransitionReturn(ctx, ret.ID, store.ReturnStatusPending, to, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER}); err != nil {
 				t.Fatal(err)
 			}
 		}

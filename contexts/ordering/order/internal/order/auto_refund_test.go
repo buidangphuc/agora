@@ -175,7 +175,7 @@ func TestAutoRefundMovesAreInTheReturnTable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := returns.InMemoryReturnRepository.TransitionReturn(ctx, ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
+	if _, err := returns.InMemoryReturnRepository.TransitionReturn(ctx, ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER}); err != nil {
 		t.Fatal(err)
 	}
 	n, err := newSvc(t, orders, nil, returns, nil, nil, nil, nil).AutoRefundReturns(ctx, time.Now().Add(2*time.Hour))

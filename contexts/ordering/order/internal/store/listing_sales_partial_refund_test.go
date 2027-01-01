@@ -30,7 +30,7 @@ func (r *salesRig) approvedReturn(o store.Order, amount int64) string {
 	if err != nil {
 		r.t.Fatal(err)
 	}
-	if _, err := r.returns.TransitionReturn(r.ctx, ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
+	if _, err := r.returns.TransitionReturn(r.ctx, ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER}); err != nil {
 		r.t.Fatal(err)
 	}
 	return ret.ID

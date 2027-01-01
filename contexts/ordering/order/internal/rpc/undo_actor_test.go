@@ -86,7 +86,7 @@ func TestTheEventKnowsThePartyBehindARole(t *testing.T) {
 		}
 	}
 	run(rmaSeller(), "seller_1", [2]bool{false, true})
-	run(member(staffID), staffID, [2]bool{false, true})
+	run(member("member-who-sells"), "member-who-sells", [2]bool{false, true})
 	run(member(staffID), "seller_1", [2]bool{false, false})
 
 	orderID, id := approved("seller_1")

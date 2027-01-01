@@ -45,6 +45,7 @@
         "unitPrice": "100000",
         "currency": "VND"
       }
-    ]
+    ],
+    "stage": "UNDO_STAGE_CANCELLED_NOT_COLLECTED"
   }
 }

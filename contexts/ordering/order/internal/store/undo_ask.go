@@ -151,7 +151,7 @@ func (r *PostgresOrderRepository) GetUndoState(ctx context.Context, undoID strin
 	return UndoState{ID: undoID, OrderID: u.question.OrderID, Booking: booking, Code: u.code, Repeatable: len(u.question.Body) > 0}, nil
 }
 
-func (r *PostgresOrderRepository) RetryUndo(ctx context.Context, undoID string, now time.Time) (paymentv1.UndoBookingState, error) {
+func (r *PostgresOrderRepository) RetryUndo(ctx context.Context, undoID string, by By, now time.Time) (paymentv1.UndoBookingState, error) {
 	const none = paymentv1.UndoBookingState_UNDO_BOOKING_STATE_UNSPECIFIED
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -174,9 +174,8 @@ func (r *PostgresOrderRepository) RetryUndo(ctx context.Context, undoID string, 
 	next := u.nextAsk
 	if booking == paymentv1.UndoBookingState_UNDO_BOOKING_STATE_REFUSED {
 		booking = paymentv1.UndoBookingState_UNDO_BOOKING_STATE_WAITING
-		if _, err := tx.Exec(ctx, `UPDATE order_undos SET booking_state = $2, answer_code = '', updated_at = $3 WHERE id = $1`,
-			undoID, enumtext.Of(booking), now); err != nil {
-			return none, fmt.Errorf("reopen undo %q: %w", undoID, err)
+		if err := r.reopenUndo(ctx, tx, undoID, by, now); err != nil {
+			return none, err
 		}
 	}
 	if booking == paymentv1.UndoBookingState_UNDO_BOOKING_STATE_WAITING {
@@ -190,4 +189,22 @@ func (r *PostgresOrderRepository) RetryUndo(ctx context.Context, undoID string, 
 		return none, fmt.Errorf("commit tx: %w", err)
 	}
 	return booking, nil
+}
+
+func (r *PostgresOrderRepository) reopenUndo(ctx context.Context, tx pgx.Tx, undoID string, by By, now time.Time) error {
+	var before Undo
+	if err := scanUndo(tx.QueryRow(ctx, `SELECT `+undoColumns+` FROM order_undos WHERE id = $1`, undoID), &before); err != nil {
+		return fmt.Errorf("read undo %q: %w", undoID, err)
+	}
+	after := before
+	after.Booking, after.BookingAt = paymentv1.UndoBookingState_UNDO_BOOKING_STATE_WAITING, now
+	if _, err := tx.Exec(ctx, `UPDATE order_undos SET booking_state = $2, booking_state_at = $3, updated_at = $3 WHERE id = $1`,
+		undoID, enumtext.Of(after.Booking), now); err != nil {
+		return fmt.Errorf("reopen undo %q: %w", undoID, err)
+	}
+	o, err := stageOrder(ctx, tx, before.OrderID)
+	if err != nil {
+		return err
+	}
+	return stageWriter{r.outbox, r.stageOutbox}.writeStageChange(ctx, tx, before, after, o, by, now)
 }

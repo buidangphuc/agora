@@ -87,7 +87,7 @@ func LeavesNothingToShip(o Order, d DecidedUndo) bool {
 	return o.Status == OrderStatusPaid && (d.Undo.AllGoodsUndone || o.GoodsPaid == 0 && d.ShippingUndone == o.ShippingPaid)
 }
 
-func (r *PostgresReturnRepository) RefundGoodwill(ctx context.Context, orderID string, actor orderv1.UndoActor, g Goodwill, now time.Time) (Undo, error) {
+func (r *PostgresReturnRepository) RefundGoodwill(ctx context.Context, orderID string, by By, g Goodwill, now time.Time) (Undo, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return Undo{}, fmt.Errorf("begin tx: %w", err)
@@ -123,7 +123,7 @@ func (r *PostgresReturnRepository) RefundGoodwill(ctx context.Context, orderID s
 	if err := CheckGoodwill(o, g, reservedGoods, reservedShipping); err != nil {
 		return Undo{}, err
 	}
-	ask := UndoAsk{Actor: actor, Goodwill: &g}
+	ask := UndoAsk{Actor: by.Role, ByID: by.ID, Goodwill: &g}
 	if o.PaidAt == nil {
 		claim := g.Claim(o)
 		claim.CreatedAt, claim.UpdatedAt, claim.StatusChangedAt = now, now, now

@@ -219,6 +219,10 @@ func TestEraseUser(t *testing.T) {
 		if got := r.text(`SELECT seller_id FROM orders WHERE id = 'o-b'`); got != "u-1" {
 			t.Fatalf("seller_id = %q, want u-1", got)
 		}
+		if n := r.count(`SELECT count(*) FROM orders WHERE id = 'o-b' AND seller_erased AND NOT buyer_erased`); n != 1 {
+			t.Fatal("the order is not marked with an erased seller")
+		}
+		r.exec(`UPDATE orders SET seller_erased = false WHERE id = 'o-b'`)
 		if after := r.fullSnapshot(); after != before {
 			t.Fatalf("buyer's rows changed when the seller was erased\nbefore: %s\nafter:  %s", before, after)
 		}

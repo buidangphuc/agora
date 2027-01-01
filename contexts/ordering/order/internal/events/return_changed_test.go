@@ -22,7 +22,10 @@ func TestBuildReturnChangedOutboxRow(t *testing.T) {
 		Reason: "typed text", RefundAmount: 500, GoodsAmount: 400, ShippingAmount: 100, StatusChangedAt: at,
 	}
 
-	row, err := events.BuildReturnChangedOutboxRow(ret, store.ReturnStatusApproved, orderv1.UndoActor_UNDO_ACTOR_STAFF)
+	row, err := events.BuildReturnChangedOutboxRow(store.ReturnChange{
+		Return: ret, Previous: store.ReturnStatusApproved, Order: store.Order{ID: "ord-1", BuyerID: "b", SellerID: "s"},
+		By: store.By{Role: orderv1.UndoActor_UNDO_ACTOR_STAFF, ID: "s"},
+	})
 	require.NoError(t, err)
 	assert.Equal(t, "return-changed:ret-1:refund_decided", row.EventID)
 	assert.Equal(t, "ord-1", row.AggregateID)
@@ -39,7 +42,7 @@ func TestBuildReturnChangedOutboxRow(t *testing.T) {
 		PreviousStatus: orderv1.ReturnStatus_RETURN_STATUS_APPROVED,
 		Kind:           orderv1.ReturnKind_RETURN_KIND_GOODS, Actor: orderv1.UndoActor_UNDO_ACTOR_STAFF,
 		ReasonCode: orderv1.ReturnReason_RETURN_REASON_DEFECTIVE, RefundAmount: 500, GoodsAmount: 400, ShippingAmount: 100,
-		ChangedAt: env.GetOccurredAt(),
+		ChangedAt: env.GetOccurredAt(), ActorIsSeller: true,
 	}
 	assert.True(t, proto.Equal(want, &got), "got %v", &got)
 	assert.Equal(t, at, env.GetOccurredAt().AsTime())

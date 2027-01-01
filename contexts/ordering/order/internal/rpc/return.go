@@ -149,7 +149,7 @@ func (h *OrderHandler) decide(
 		Metadata: map[string]string{"order_id": existing.OrderID, "to_status": target.String()},
 	}, func(ctx context.Context) error {
 		var derr error
-		updated, derr = h.svc.DecideReturn(ctx, existing.ID, decision, actor)
+		updated, derr = h.svc.DecideReturn(ctx, existing.ID, decision, store.By{Role: actor, ID: p.ID})
 		return derr
 	})
 	return updated, err
@@ -157,7 +157,7 @@ func (h *OrderHandler) decide(
 
 func (h *OrderHandler) ReportCashPaid(ctx context.Context, req *orderv1.ReportCashPaidRequest) (*orderv1.ReportCashPaidResponse, error) {
 	ret, err := h.partyCash(ctx, req.GetReturnId(), func(r store.OrderReturn) string { return r.SellerID },
-		"only the seller of the return can report its cash", h.svc.ReportCashPaid)
+		orderv1.UndoActor_UNDO_ACTOR_SELLER, "only the seller of the return can report its cash", h.svc.ReportCashPaid)
 	if err != nil {
 		return nil, err
 	}
@@ -166,7 +166,7 @@ func (h *OrderHandler) ReportCashPaid(ctx context.Context, req *orderv1.ReportCa
 
 func (h *OrderHandler) ConfirmCashReceived(ctx context.Context, req *orderv1.ConfirmCashReceivedRequest) (*orderv1.ConfirmCashReceivedResponse, error) {
 	ret, err := h.partyCash(ctx, req.GetReturnId(), func(r store.OrderReturn) string { return r.BuyerID },
-		"only the buyer of the return can confirm its cash", h.svc.ConfirmCashReceived)
+		orderv1.UndoActor_UNDO_ACTOR_BUYER, "only the buyer of the return can confirm its cash", h.svc.ConfirmCashReceived)
 	if err != nil {
 		return nil, err
 	}
@@ -174,8 +174,8 @@ func (h *OrderHandler) ConfirmCashReceived(ctx context.Context, req *orderv1.Con
 }
 
 func (h *OrderHandler) partyCash(
-	ctx context.Context, id string, party func(store.OrderReturn) string, denied string,
-	move func(context.Context, string) (store.OrderReturn, error),
+	ctx context.Context, id string, party func(store.OrderReturn) string, role orderv1.UndoActor, denied string,
+	move func(context.Context, string, store.By) (store.OrderReturn, error),
 ) (store.OrderReturn, error) {
 	principal, err := auth.RequirePrincipal(ctx)
 	if err != nil {
@@ -191,7 +191,7 @@ func (h *OrderHandler) partyCash(
 	if !isOneOf(principal.ID, party(existing)) {
 		return store.OrderReturn{}, status.Error(codes.PermissionDenied, denied)
 	}
-	moved, err := move(ctx, id)
+	moved, err := move(ctx, id, store.By{Role: role, ID: principal.ID})
 	if err != nil {
 		return store.OrderReturn{}, h.fail(ctx, err)
 	}
@@ -220,7 +220,7 @@ func (h *OrderHandler) CloseCashClaim(ctx context.Context, req *orderv1.CloseCas
 		Metadata: map[string]string{"order_id": existing.OrderID, "return_id": existing.ID},
 	}, func(ctx context.Context) error {
 		var cerr error
-		closed, cerr = h.svc.CloseCashClaim(ctx, existing.ID, note)
+		closed, cerr = h.svc.CloseCashClaim(ctx, existing.ID, note, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_STAFF, ID: principal.ID})
 		return cerr
 	})
 	if err != nil {

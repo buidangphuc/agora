@@ -18,7 +18,7 @@ func TestTheCashOfAGoodwillIsFollowedToItsEnd(t *testing.T) {
 		if _, err := r.outbox.pool.Exec(ctx, `UPDATE orders SET status = 4 WHERE id = $1`, o.ID); err != nil {
 			t.Fatal(err)
 		}
-		u, err := r.svc.CreateGoodwillRefund(ctx, o.ID, orderv1.UndoActor_UNDO_ACTOR_STAFF, store.Goodwill{RefundID: id, Goods: 100, Note: "n"})
+		u, err := r.svc.CreateGoodwillRefund(ctx, o.ID, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_STAFF}, store.Goodwill{RefundID: id, Goods: 100, Note: "n"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -26,10 +26,10 @@ func TestTheCashOfAGoodwillIsFollowedToItsEnd(t *testing.T) {
 	}
 
 	reported, _ := refund("a")
-	if _, err := r.svc.ReportCashPaid(ctx, reported.ID); err != nil {
+	if _, err := r.svc.ReportCashPaid(ctx, reported.ID, store.By{}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := r.svc.ConfirmCashReceived(ctx, reported.ID); err != nil {
+	if _, err := r.svc.ConfirmCashReceived(ctx, reported.ID, store.By{}); err != nil {
 		t.Fatal(err)
 	}
 	r.wantCash(t, reported.ID, orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE)

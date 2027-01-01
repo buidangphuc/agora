@@ -39,18 +39,18 @@ func PartsOfReturn(ret store.OrderReturn, o store.Order, all []store.OrderReturn
 }
 
 // ReportCashPaid records that the seller says he paid the cash of a decided return.
-func (s *OrderService) ReportCashPaid(ctx context.Context, id string) (store.OrderReturn, error) {
-	return openCash(s.returnRepo.ReportCashPaid(ctx, id))
+func (s *OrderService) ReportCashPaid(ctx context.Context, id string, by store.By) (store.OrderReturn, error) {
+	return openCash(s.returnRepo.ReportCashPaid(ctx, id, by))
 }
 
 // ConfirmCashReceived records that the buyer has the cash of a return.
-func (s *OrderService) ConfirmCashReceived(ctx context.Context, id string) (store.OrderReturn, error) {
-	return openCash(s.returnRepo.ConfirmCash(ctx, id))
+func (s *OrderService) ConfirmCashReceived(ctx context.Context, id string, by store.By) (store.OrderReturn, error) {
+	return openCash(s.returnRepo.ConfirmCash(ctx, id, by))
 }
 
 // CloseCashClaim ends a cash that the seller still owes without a payment.
-func (s *OrderService) CloseCashClaim(ctx context.Context, id, note string) (store.OrderReturn, error) {
-	return openCash(s.returnRepo.CloseCash(ctx, id, note))
+func (s *OrderService) CloseCashClaim(ctx context.Context, id, note string, by store.By) (store.OrderReturn, error) {
+	return openCash(s.returnRepo.CloseCash(ctx, id, note, by))
 }
 
 func openCash(ret store.OrderReturn, err error) (store.OrderReturn, error) {

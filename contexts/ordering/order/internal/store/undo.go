@@ -53,6 +53,7 @@ type UndoAsk struct {
 	Return   *OrderReturn
 	Goodwill *Goodwill
 	BorneBy  orderv1.UndoBearer
+	ByID     string
 }
 
 // Before is what stands in the way of an undo: the open returns, and whether an earlier undo closed the goods.
@@ -67,6 +68,8 @@ type DecidedUndo struct {
 	GoodsUndone, ShippingUndone, VoucherUndone int64
 	AskedValue                                 int64
 	ReturnReason                               orderv1.ReturnReason
+	By                                         By
+	ClosesGoods                                bool
 }
 
 type UndoOutboxBuilder func(DecidedUndo) (outbox.Row, []byte, error)
@@ -109,7 +112,7 @@ func PlanUndo(o Order, ask UndoAsk, before Before) (DecidedUndo, error) {
 		BorneBy: bearerOrSeller(ask.BorneBy),
 		Version: 1, Booking: paymentv1.UndoBookingState_UNDO_BOOKING_STATE_WAITING, BookingAt: now,
 	}
-	d := DecidedUndo{Order: o}
+	d := DecidedUndo{Order: o, By: By{Role: ask.Actor, ID: ask.ByID}}
 	calcAsk := undocalc.Ask{Cancel: true}
 	u.AllGoodsUndone = true
 	switch ret, g := ask.Return, ask.Goodwill; {
@@ -185,8 +188,7 @@ type undoWriter struct {
 	build  UndoOutboxBuilder
 }
 
-// decideUndo writes the undo of o. The caller holds the row lock of o and read o after taking it.
-func (w undoWriter) decideUndo(ctx context.Context, tx pgx.Tx, o Order, ask UndoAsk) (DecidedUndo, error) {
+func beforeUndo(ctx context.Context, tx pgx.Tx, o Order, ask UndoAsk) (Before, error) {
 	var before Before
 	var err error
 	switch {
@@ -196,10 +198,19 @@ func (w undoWriter) decideUndo(ctx context.Context, tx pgx.Tx, o Order, ask Undo
 		before.ReservedGoods, before.ReservedShipping, err = reservedAmounts(ctx, tx, o.ID, ask.Return.ID)
 	}
 	if err != nil {
-		return DecidedUndo{}, err
+		return Before{}, err
 	}
 	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM order_undos WHERE order_id = $1 AND all_goods_undone)`, o.ID).Scan(&before.GoodsClosed); err != nil {
-		return DecidedUndo{}, fmt.Errorf("read the closed goods of order %q: %w", o.ID, err)
+		return Before{}, fmt.Errorf("read the closed goods of order %q: %w", o.ID, err)
+	}
+	return before, nil
+}
+
+// decideUndo writes the undo of o. The caller holds the row lock of o and read o after taking it.
+func (w undoWriter) decideUndo(ctx context.Context, tx pgx.Tx, o Order, ask UndoAsk) (DecidedUndo, error) {
+	before, err := beforeUndo(ctx, tx, o, ask)
+	if err != nil {
+		return DecidedUndo{}, err
 	}
 	d, err := PlanUndo(o, ask, before)
 	if err != nil {
@@ -258,6 +269,13 @@ func reservedAmounts(ctx context.Context, tx pgx.Tx, orderID, exceptReturnID str
 const undoColumns = `id, order_id, COALESCE(return_id, ''), seq, kind, actor, channel, before_value, value, goods_value, shipping_value,
 	money, xu, platform_voucher, all_goods_undone, money_state, money_state_at, dispute_from, cash_reported_at, xu_owed, decided_at, borne_by,
 	version, booking_state, booking_state_at, answer_code, late_money, seller_net, note, cash_close_note`
+
+type withColumns struct {
+	row  pgx.Row
+	more []any
+}
+
+func (w withColumns) Scan(dest ...any) error { return w.row.Scan(append(dest, w.more...)...) }
 
 func scanUndo(row pgx.Row, u *Undo) error {
 	var kind, actor, channel, state, bearer, booking, code string

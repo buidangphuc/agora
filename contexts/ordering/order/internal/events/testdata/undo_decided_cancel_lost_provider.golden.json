@@ -46,6 +46,7 @@
       }
     ],
     "borneBy": "UNDO_BEARER_AGORA",
-    "platformVoucherGoods": "10000"
+    "platformVoucherGoods": "10000",
+    "stage": "UNDO_STAGE_REFUND_BOOKING"
   }
 }
