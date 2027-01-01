@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 	"math/rand/v2"
+	"slices"
 	"testing"
+	"time"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
@@ -15,11 +17,14 @@ import (
 var everyKind = []books.Kind{
 	books.KindSale, books.KindCodSale, books.KindUndo, books.KindCodUndo, books.KindCompensation,
 	books.KindCompensationCash, books.KindCompensationBack, books.KindPayout, books.KindPayoutBack, books.KindFee,
+	books.KindPayoutUnclaimed, books.KindAdjustment, books.KindRepayment, books.KindWriteOff,
 }
 
 var everyAccount = []books.Account{
-	books.Seller, books.BuyerMoney, books.Bank, books.Commission, books.XuCost, books.VoucherCost, books.Fee, books.Compensation,
+	books.Seller, books.BuyerMoney, books.Bank, books.Commission, books.XuCost, books.VoucherCost, books.Fee, books.Compensation, books.Adjustment,
 }
+
+var kindsWithoutALine = []books.Kind{books.KindPayoutUnclaimed}
 
 // randomBatch is a batch of the kind for the seller, as books builds it.
 func randomBatch(t *testing.T, r *rand.Rand, kind books.Kind, seller string, n int) books.Batch {
@@ -55,6 +60,12 @@ func randomBatch(t *testing.T, r *rand.Rand, kind books.Kind, seller string, n i
 		b = books.PayoutBackBatch(id, seller, money)
 	case books.KindFee:
 		b = books.FeeBatch(seller, id, money)
+	case books.KindPayoutUnclaimed:
+		b = books.PayoutUnclaimedBatch(id, seller, money)
+	case books.KindAdjustment:
+		b = books.CorrectionBatch(kind, id, seller, order, money-50000)
+	case books.KindRepayment, books.KindWriteOff:
+		b = books.CorrectionBatch(kind, id, seller, "", money)
 	}
 	if !ok || b.Kind != kind {
 		t.Fatalf("no batch of kind %s", kind)
@@ -114,7 +125,7 @@ func TestTheLinesAddUpToTheBalance(t *testing.T) {
 		for _, kind := range everyKind {
 			for _, account := range everyAccount {
 				typ, has := store.LineOf(kind, account)
-				if touched[kind][account] && account != books.Seller && !has {
+				if touched[kind][account] && account != books.Seller && !has && !slices.Contains(kindsWithoutALine, kind) {
 					t.Errorf("%s %s has no line", kind, account)
 				}
 				if has && (account == books.Seller || typ == paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_UNSPECIFIED ||
@@ -167,4 +178,44 @@ func TestAPayoutLineFollowsItsPayout(t *testing.T) {
 		resolve(paid, store.PayoutStatusCompleted)
 		want(paid, "PAYOUT -200000 COMPLETED")
 	})
+}
+
+func TestALineOfBothStoresNamesItsBatch(t *testing.T) {
+	eachBackend(t, func(t *testing.T, s stores) {
+		book(t, s, books.CorrectionBatch(books.KindAdjustment, "a", "S", "o1", -1000), books.PayoutBatch("p", "S", 200))
+		entries, _, err := s.ledger.ListEntries(context.Background(), "S", 0, 10)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got []string
+		for _, e := range entries {
+			got = append(got, fmt.Sprintf("%s %s %d %q", e.BatchID, e.Type, e.BatchAmount, e.OrderID))
+		}
+		slices.Sort(got)
+		want := []string{`adjustment:a ADJUSTMENT -1000 "o1"`, `payout:p PAYOUT -200 ""`}
+		if !slices.Equal(got, want) {
+			t.Errorf("lines = %v, want %v", got, want)
+		}
+	})
+}
+
+func TestEveryPayoutStatusHasALineStatus(t *testing.T) {
+	want := map[paymentv1.PayoutStatus]string{
+		paymentv1.PayoutStatus_PAYOUT_STATUS_PENDING:    "PENDING",
+		paymentv1.PayoutStatus_PAYOUT_STATUS_PROCESSING: "PENDING",
+		paymentv1.PayoutStatus_PAYOUT_STATUS_COMPLETED:  "COMPLETED",
+		paymentv1.PayoutStatus_PAYOUT_STATUS_REJECTED:   "REJECTED",
+		paymentv1.PayoutStatus_PAYOUT_STATUS_FAILED:     "FAILED",
+	}
+	values := paymentv1.PayoutStatus(0).Descriptor().Values()
+	for i := range values.Len() {
+		status := paymentv1.PayoutStatus(values.Get(i).Number())
+		if status == paymentv1.PayoutStatus_PAYOUT_STATUS_UNSPECIFIED {
+			continue
+		}
+		line := store.NewWalletEntry("s", "payout:p", "", "p", paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_PAYOUT, -1, -1, status, time.Time{})
+		if expected, ok := want[status]; !ok || line.Status != expected {
+			t.Errorf("line status of %s = %q, want %q", status, line.Status, expected)
+		}
+	}
 }
