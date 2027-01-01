@@ -69,7 +69,7 @@ func (r *InMemoryWalletRepository) ListPayoutRequestsBySellerID(_ context.Contex
 	return result, nil
 }
 
-func (r *InMemoryWalletRepository) ListPayoutsByStatus(_ context.Context, status store.PayoutStatus, after store.PayoutCursor, limit int) ([]store.PayoutRequest, int64, error) {
+func (r *InMemoryWalletRepository) ListPayouts(_ context.Context, f store.PayoutFilter, after store.PayoutCursor, limit int) ([]store.PayoutRequest, int64, error) {
 	r.ledger.mu.RLock()
 	defer r.ledger.mu.RUnlock()
 	r.mu.RLock()
@@ -81,11 +81,20 @@ func (r *InMemoryWalletRepository) ListPayoutsByStatus(_ context.Context, status
 	var total int64
 	var result []store.PayoutRequest
 	for _, p := range r.payouts {
-		if p.Status != status {
+		var matches bool
+		switch {
+		case f.TransferCode != "":
+			matches = p.TransferCode == f.TransferCode
+		case f.Unclaimed:
+			matches = p.Unclaimed
+		default:
+			matches = p.Status == f.Status
+		}
+		if !matches {
 			continue
 		}
 		total++
-		if order(p, after) > 0 {
+		if f.TransferCode != "" || order(p, after) > 0 {
 			result = append(result, r.readLocked(p))
 		}
 	}

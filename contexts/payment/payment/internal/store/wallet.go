@@ -75,13 +75,19 @@ type PayoutCursor struct {
 	ID        string
 }
 
+type PayoutFilter struct {
+	Status       PayoutStatus
+	TransferCode string
+	Unclaimed    bool
+}
+
 // WalletRepository stores payout requests (bank details + status). Money lives only
 // in the wallet ledger (LedgerRepository); this port never holds a balance.
 type WalletRepository interface {
 	GetPayoutRequest(ctx context.Context, id string) (PayoutRequest, error)
 	ListPayoutRequestsBySellerID(ctx context.Context, sellerID string) ([]PayoutRequest, error)
 	RequestPayoutTx(ctx context.Context, p PayoutRequest) (PayoutRequest, error)
-	ListPayoutsByStatus(ctx context.Context, status PayoutStatus, after PayoutCursor, limit int) ([]PayoutRequest, int64, error)
+	ListPayouts(ctx context.Context, f PayoutFilter, after PayoutCursor, limit int) ([]PayoutRequest, int64, error)
 	ResolvePayoutTx(ctx context.Context, id string, d PayoutDecision) (PayoutResolution, error)
 	BannedSellers(ctx context.Context, sellerIDs []string) (map[string]bool, error)
 }
@@ -144,18 +150,35 @@ func (r *PostgresWalletRepository) ListPayoutRequestsBySellerID(ctx context.Cont
 	return collectPayouts(rows)
 }
 
-func (r *PostgresWalletRepository) ListPayoutsByStatus(ctx context.Context, status PayoutStatus, after PayoutCursor, limit int) ([]PayoutRequest, int64, error) {
-	var total int64
-	if err := r.pool.QueryRow(ctx, `SELECT COUNT(*) FROM payout_requests WHERE status = $1`, int32(status)).Scan(&total); err != nil {
-		return nil, 0, fmt.Errorf("count payouts by status: %w", err)
-	}
-	const q = `SELECT ` + payoutColumns + ` FROM payout_requests
+func (r *PostgresWalletRepository) ListPayouts(ctx context.Context, f PayoutFilter, after PayoutCursor, limit int) ([]PayoutRequest, int64, error) {
+	count, page := `SELECT COUNT(*) FROM payout_requests WHERE status = $1`, `SELECT `+payoutColumns+` FROM payout_requests
 		WHERE status = $1 AND (created_at, id) > ($2, $3)
 		ORDER BY created_at, id
 		LIMIT $4`
-	rows, err := r.pool.Query(ctx, q, int32(status), after.CreatedAt, after.ID, limit)
+	match := []any{int32(f.Status)}
+	paged := []any{int32(f.Status), after.CreatedAt, after.ID, limit}
+	switch {
+	case f.TransferCode != "":
+		count = `SELECT COUNT(*) FROM payout_requests WHERE transfer_code = $1 AND transfer_code <> ''`
+		page = `SELECT ` + payoutColumns + ` FROM payout_requests WHERE transfer_code = $1 AND transfer_code <> ''`
+		match = []any{f.TransferCode}
+		paged = match
+	case f.Unclaimed:
+		count = `SELECT COUNT(*) FROM payout_requests WHERE unclaimed`
+		page = `SELECT ` + payoutColumns + ` FROM payout_requests
+			WHERE unclaimed AND (created_at, id) > ($1, $2)
+			ORDER BY created_at, id
+			LIMIT $3`
+		match = nil
+		paged = []any{after.CreatedAt, after.ID, limit}
+	}
+	var total int64
+	if err := r.pool.QueryRow(ctx, count, match...).Scan(&total); err != nil {
+		return nil, 0, fmt.Errorf("count payouts: %w", err)
+	}
+	rows, err := r.pool.Query(ctx, page, paged...)
 	if err != nil {
-		return nil, 0, fmt.Errorf("list payouts by status: %w", err)
+		return nil, 0, fmt.Errorf("list payouts: %w", err)
 	}
 	payouts, err := collectPayouts(rows)
 	return payouts, total, err

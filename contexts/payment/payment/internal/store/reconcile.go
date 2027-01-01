@@ -319,13 +319,13 @@ type payoutRow struct {
 	Status   PayoutStatus
 }
 
-// PayoutErrors checks the payouts requested or resolved in [from, to) and the
+// PayoutErrors checks the payouts changed in [from, to) and the
 // named ones against their batches.
 func (b *ReconcileBooks) PayoutErrors(ctx context.Context, from, to time.Time, payoutIDs []string) ([]BookError, error) {
 	var out []BookError
 	err := b.atOneMoment(ctx, func(tx pgx.Tx) error {
 		payouts, err := collect[payoutRow](ctx, tx, "payouts", `SELECT id, seller_id, amount, status FROM payout_requests
-			WHERE (created_at >= $1 AND created_at < $2) OR (resolved_at >= $1 AND resolved_at < $2) OR id = ANY($3)
+			WHERE (updated_at >= $1 AND updated_at < $2) OR id = ANY($3)
 			ORDER BY id`, from, to, payoutIDs)
 		if err != nil {
 			return err

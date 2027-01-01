@@ -50,7 +50,7 @@ func (s *Service) ListPayouts(ctx context.Context, status store.PayoutStatus, cu
 	if err != nil {
 		return nil, "", 0, err
 	}
-	payouts, total, err := s.walletRepo.ListPayoutsByStatus(ctx, status, after, pageSize+1)
+	payouts, total, err := s.walletRepo.ListPayouts(ctx, store.PayoutFilter{Status: status}, after, pageSize+1)
 	if err != nil {
 		return nil, "", 0, err
 	}
