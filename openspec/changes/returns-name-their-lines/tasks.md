@@ -8,7 +8,7 @@ Needs `return-lines-contract`. Three lanes, as in "Order of the work" of the des
 
 - [x] 1.1 Red first: `O/store/return_lines_pg_test.go` `TestAUnitCannotBeReturnedTwice`, one after the other and eight at once. It is red because a claim cannot name a line: today the second line covers the second claim. It stays red until 3.2 (Postgres)
 - [x] 1.2 The shared builders of orders, `user_erasure_test.go`, `migration_test.go` and every fixture without items give each order its lines; nothing else changes, all tests green
-- [ ] 1.3 Take in lane U
+- [x] 1.3 Take in lane U
 
 ## 2. Lines are kept
 
