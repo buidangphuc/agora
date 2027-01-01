@@ -57,4 +57,46 @@ describe("no own rules", () => {
 
     expect(found).toEqual([]);
   });
+
+  it.each([
+    "q.goodsLeft + q.shippingLeft",
+    "typed > left.claimLimit",
+    "typed > (left?.claimLimit ?? 0)",
+    "(left?.goodsLeft ?? 0) + (left?.shippingLeft ?? 0)",
+    "typed > Number(res.claimLimit)",
+    "Number(res.claimLimit) < typed",
+    "sum += q.goodsLeft",
+    "rest -= left.shippingLeft",
+  ])("refuses %s", (line) => {
+    expect(line).toMatch(RULES["adds or compares what is left of an order"]);
+  });
+
+  it.each([
+    "const limit = left ? left.claimLimit : null;",
+    "amountAsk(typed, left?.claimLimit ?? null)",
+    "shippingLeft: Number(res.shippingLeft),",
+    "<Row limit={q.claimLimit} />",
+    "const ask = () => q.goodsLeft;",
+  ])("allows %s", (line) => {
+    expect(line).not.toMatch(
+      RULES["adds or compares what is left of an order"],
+    );
+  });
+
+  it.each([
+    "l.unitPrice * n",
+    "Number(l.unitPrice) * n",
+    "n * Number(l.unitPrice)",
+    "(l.unitPrice ?? 0) * n",
+    "sum *= l.unitPrice",
+  ])("refuses the price %s", (line) => {
+    expect(line).toMatch(PRICE_OF_UNITS);
+  });
+
+  it.each(["formatMoney(l.unitPrice)", "unitPrice: Number(l.unitPrice),"])(
+    "allows the price %s",
+    (line) => {
+      expect(line).not.toMatch(PRICE_OF_UNITS);
+    },
+  );
 });

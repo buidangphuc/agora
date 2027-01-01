@@ -606,6 +606,25 @@ describe("words of an undo", () => {
     ).toEqual(["Trong đó có 32.000đ phí vận chuyển.", "Ví đã trừ 82.396đ."]);
   });
 
+  it("names the fee against the total when the money is smaller", () => {
+    const split = { money: 20000, xu: 62396, shipping: 32000 };
+    const fee = "Trong tổng tiền hoàn 82.396đ có 32.000đ phí vận chuyển.";
+    for (const over of [
+      {
+        ...split,
+        stage: UndoStage.SELLER_OWES_CASH,
+        channel: UndoChannel.SELLER_CASH,
+      },
+      { ...split, stage: UndoStage.MONEY_ON_THE_WAY },
+    ]) {
+      expect(undoFacts(undo(over), "buyer")).toEqual([fee]);
+      expect(undoFacts(undo(over), "seller")).toEqual([fee]);
+    }
+    expect(
+      undoFacts(undo({ ...split, money: 32000, xu: 50396 }), "seller"),
+    ).toEqual(["Trong đó có 32.000đ phí vận chuyển."]);
+  });
+
   it("a return of nothing says why", () => {
     const vouchers = "Voucher đã trả hết tiền hàng nên không có tiền hoàn lại.";
     const others =
