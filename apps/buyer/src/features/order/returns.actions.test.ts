@@ -126,7 +126,22 @@ describe("createReturnRequestAction refusals", () => {
       [
         "NOTHING_TO_RETURN",
         Code.FailedPrecondition,
-        "Đơn hàng không còn số tiền nào có thể hoàn.",
+        "Với lựa chọn này không còn số tiền nào có thể hoàn.",
+      ],
+      [
+        "CLAIMED_WITHOUT_GOODS",
+        Code.FailedPrecondition,
+        "Đơn này đã có yêu cầu hoàn tiền không trả hàng, nên bạn không thể gửi thêm yêu cầu trả hàng.",
+      ],
+      [
+        "RETURN_UNITS_TAKEN",
+        Code.FailedPrecondition,
+        "Một số sản phẩm đã nằm trong yêu cầu khác hoặc đã được trả. Hãy kiểm tra lại số lượng.",
+      ],
+      [
+        "REQUEST_KEY_TAKEN",
+        Code.FailedPrecondition,
+        "Yêu cầu này đã được gửi với nội dung khác. Hãy tải lại trang để xem.",
       ],
       [
         "REFUND_AMOUNT_INVALID",
@@ -178,7 +193,7 @@ describe("confirmCashReceivedAction", () => {
     [
       "RETURN_STATUS_NOT_ALLOWED",
       Code.FailedPrecondition,
-      "Yêu cầu trả hàng đã đổi trạng thái, không thể thực hiện thao tác này.",
+      "Yêu cầu đã đổi trạng thái, không thể thực hiện thao tác này.",
     ],
     ["", Code.PermissionDenied, "Bạn không có quyền thực hiện thao tác này."],
   ])("maps a refused cash confirmation: %s %s", async (reason, code, error) => {
