@@ -51,13 +51,8 @@ vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => toast,
 }));
 
-const {
-  APPROVE,
-  REJECT,
-  REFUND_NOW,
-  REPORT_CASH_PAID,
-  RECORD_GOODS_BACK,
-} = UndoAction;
+const { APPROVE, REJECT, REFUND_NOW, REPORT_CASH_PAID, RECORD_GOODS_BACK } =
+  UndoAction;
 
 function undo(over: Partial<ViewUndo> = {}): ViewUndo {
   return {
@@ -675,7 +670,12 @@ describe("SellerReturns lines and goods back", () => {
       undo({
         lines: [
           line(),
-          line({ orderItemId: "i2", title: "Nón", variantName: "", quantity: 1 }),
+          line({
+            orderItemId: "i2",
+            title: "Nón",
+            variantName: "",
+            quantity: 1,
+          }),
         ],
       }),
       undo({
@@ -712,7 +712,7 @@ describe("SellerReturns lines and goods back", () => {
       }),
     ]);
     const [first] = screen.getAllByTestId("seller-return");
-    expect(first).toHaveTextContent("Sản phẩm bị lỗi");
+    expect(first).toHaveTextContent("sản phẩm bị lỗi");
     expect(first).toHaveTextContent("Trả hàng");
     expect(first).toHaveTextContent("Áo thun (Đỏ) × 2");
     expect(first).toHaveTextContent("429.000đ");

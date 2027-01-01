@@ -2,6 +2,8 @@
 
 import type { QuoteResult, ViewQuote } from "@/lib/gateway/undos";
 import { UndoChannel } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { fill } from "@fe-platform/contract/views/fill";
+import { labelOf } from "@fe-platform/contract/views/labels";
 import {
   formatMoney,
   formatParts,
@@ -30,7 +32,13 @@ function cashLines(quote: ViewQuote): string[] {
   ].filter(Boolean);
 }
 
-function quoteLines(quote: ViewQuote): string[] {
+function shippingLines({ money, xu, shipping }: ViewQuote): string[] {
+  if (shipping === 0 || money + xu < shipping) return [];
+  const values = { shipping: formatMoney(shipping) };
+  return [fill(labelOf("undoFact", "SHIPPING"), values).text];
+}
+
+function refundLines(quote: ViewQuote): string[] {
   if (quote.channel === UndoChannel.SELLER_CASH) return cashLines(quote);
   return [
     `Hoàn ${formatParts(quote.money, quote.xu)} cho người mua. Ví của bạn bị trừ khi khoản hoàn được ghi sổ.`,
@@ -99,7 +107,9 @@ export function RefundConfirmDialog({
       <div className="space-y-2 text-sm text-text-secondary" aria-live="polite">
         {result === null && <p>Đang tính số tiền hoàn…</p>}
         {result?.status === "ok" &&
-          quoteLines(result.quote).map((line) => <p key={line}>{line}</p>)}
+          [...refundLines(result.quote), ...shippingLines(result.quote)].map(
+            (line) => <p key={line}>{line}</p>,
+          )}
         {result?.status === "refused" && <p>{result.error}</p>}
         {result?.status === "unavailable" && (
           <>

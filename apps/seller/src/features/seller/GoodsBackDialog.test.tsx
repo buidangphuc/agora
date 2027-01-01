@@ -148,9 +148,7 @@ describe("GoodsBackDialog", () => {
     ]);
     answer({ ok: true });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(toast.success).toHaveBeenCalledWith(
-      "Đã ghi nhận số lượng bán lại.",
-    );
+    expect(toast.success).toHaveBeenCalledWith("Đã ghi nhận số lượng bán lại.");
     view.rerender(
       returns({
         ...decided,

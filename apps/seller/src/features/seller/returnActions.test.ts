@@ -184,8 +184,7 @@ describe("quote of a claim", () => {
       );
       expect(await quoteUndoAction(ask)).toEqual({
         status: "refused",
-        error:
-          "Yêu cầu đã đổi trạng thái, không thể thực hiện thao tác này.",
+        error: "Yêu cầu đã đổi trạng thái, không thể thực hiện thao tác này.",
       });
     },
   );

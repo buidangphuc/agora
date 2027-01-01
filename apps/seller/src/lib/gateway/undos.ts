@@ -77,3 +77,10 @@ export async function quoteReturn(
     platformVoucher: Number(res.platformVoucher),
   };
 }
+
+export async function recordGoodsBack(
+  returnId: string,
+  lines: { orderItemId: string; quantity: number }[],
+): Promise<void> {
+  await gateway().order.recordGoodsBack({ returnId, lines });
+}

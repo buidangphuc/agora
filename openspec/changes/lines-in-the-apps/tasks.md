@@ -9,9 +9,9 @@ Needs `return-lines-contract`. Lanes 1, 2 and 3 run side by side and beside the 
 
 ## 2. Seller
 
-- [ ] 2.1 The text of GOODS_BACK_RECORDED in `refusals.ts`; merged before lane O
-- [ ] 2.2 Red: `GoodsBackDialog.test.tsx`, `SellerReturns.test.tsx` with the new action in every stage and with both kinds, `returnActions.test.ts` (component, axe)
-- [ ] 2.3 The dialog, the action, the shipping line of the refund dialog, the neutral words with the tests that hold the old ones
+- [x] 2.1 The text of GOODS_BACK_RECORDED in `refusals.ts`; merged before lane O
+- [x] 2.2 Red: `GoodsBackDialog.test.tsx`, `SellerReturns.test.tsx` with the new action in every stage and with both kinds, `returnActions.test.ts` (component, axe)
+- [x] 2.3 The dialog, the action, the shipping line of the refund dialog, the neutral words with the tests that hold the old ones
 
 ## 3. Admin
 

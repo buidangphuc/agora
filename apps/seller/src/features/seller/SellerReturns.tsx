@@ -20,10 +20,12 @@ import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { UndoCard } from "@fe-platform/ui/adapters/UndoCard";
 import React, { useState } from "react";
 
+import { GoodsBackDialog } from "./GoodsBackDialog";
 import { RefundConfirmDialog } from "./RefundConfirmDialog";
 import { RejectReturnDialog } from "./RejectReturnDialog";
 import {
   approveReturnAction,
+  recordGoodsBackAction,
   refundReturnAction,
   rejectReturnAction,
   reportCashPaidAction,
@@ -46,6 +48,11 @@ const ACTS = [
     testId: "undo-action-cash-paid",
     label: "REPORT_CASH_PAID",
   },
+  {
+    action: UndoAction.RECORD_GOODS_BACK,
+    testId: "undo-action-goods-back",
+    label: "RECORD_GOODS_BACK",
+  },
 ] as const;
 
 type Asking = { action: UndoAction; undo: ViewUndo };
@@ -63,6 +70,7 @@ export function SellerReturns({
   const { isRunning: pending, run } = useAsyncAction();
   const [busyKey, setBusyKey] = useState("");
   const [asking, setAsking] = useState<Asking | null>(null);
+  const [goodsBackError, setGoodsBackError] = useState("");
 
   async function act(
     key: string,
@@ -81,11 +89,36 @@ export function SellerReturns({
 
   function press(action: UndoAction, undo: ViewUndo) {
     if (action === UndoAction.APPROVE) {
-      void act(undo.key, "Đã duyệt yêu cầu trả hàng.", () =>
+      void act(undo.key, "Đã duyệt yêu cầu.", () =>
         approveReturnAction(undo.returnId, orderId),
       );
     } else {
+      setGoodsBackError("");
       setAsking({ action, undo });
+    }
+  }
+
+  async function sayGoodsBack(
+    undo: ViewUndo,
+    lines: { orderItemId: string; quantity: number }[],
+  ) {
+    if (pending) return;
+    setBusyKey(undo.key);
+    setGoodsBackError("");
+    const ran = await run(() =>
+      recordGoodsBackAction(undo.returnId, orderId, lines).catch(() => ({
+        ok: false as const,
+        error: "Chưa nhận được kết quả. Vui lòng thử lại.",
+      })),
+    );
+    if (!ran.ok) return;
+    setBusyKey("");
+    if (ran.value.ok) {
+      setAsking(null);
+      toast.success("Đã ghi nhận số lượng bán lại.");
+    } else {
+      setGoodsBackError(ran.value.error);
+      toast.error(ran.value.error);
     }
   }
 
@@ -149,7 +182,7 @@ export function SellerReturns({
           isRunning={pending}
           onClose={close}
           onConfirm={(reason) =>
-            act(asking.undo.key, "Đã từ chối yêu cầu trả hàng.", () =>
+            act(asking.undo.key, "Đã từ chối yêu cầu.", () =>
               rejectReturnAction(asking.undo.returnId, orderId, reason),
             )
           }
@@ -167,6 +200,16 @@ export function SellerReturns({
               refundReturnAction(asking.undo.returnId, orderId),
             )
           }
+        />
+      )}
+      {asking?.action === UndoAction.RECORD_GOODS_BACK && (
+        <GoodsBackDialog
+          key={asking.undo.key}
+          lines={asking.undo.lines}
+          isRunning={pending}
+          error={goodsBackError}
+          onClose={close}
+          onConfirm={(lines) => sayGoodsBack(asking.undo, lines)}
         />
       )}
       {asking?.action === UndoAction.REPORT_CASH_PAID && (
