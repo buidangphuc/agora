@@ -65,16 +65,24 @@ var workQueues = func() map[orderv1.UndoQueue]workQueue {
 	onTheWay, stuck := orderv1.UndoMoneyState_UNDO_MONEY_STATE_ON_THE_WAY, orderv1.UndoMoneyState_UNDO_MONEY_STATE_STUCK
 	owes, ruled := orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES, orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED
 	return map[orderv1.UndoQueue]workQueue{
-		orderv1.UndoQueue_UNDO_QUEUE_WAITING_SELLER: {"order_returns", fmt.Sprintf("status = %d", ReturnStatusPending),
-			"created_at", "COALESCE(auto_approve_at <= $1::timestamptz, false)"},
-		orderv1.UndoQueue_UNDO_QUEUE_NOT_BOOKED: {"order_undos", booking(paymentv1.UndoBookingState_UNDO_BOOKING_STATE_WAITING),
-			"booking_state_at", olderThan("booking_state_at", UndoAnswerLate)},
-		orderv1.UndoQueue_UNDO_QUEUE_REFUSED: {"order_undos", booking(paymentv1.UndoBookingState_UNDO_BOOKING_STATE_REFUSED),
-			"booking_state_at", always},
+		orderv1.UndoQueue_UNDO_QUEUE_WAITING_SELLER: {
+			"order_returns", fmt.Sprintf("status = %d", ReturnStatusPending),
+			"created_at", "COALESCE(auto_approve_at <= $1::timestamptz, false)",
+		},
+		orderv1.UndoQueue_UNDO_QUEUE_NOT_BOOKED: {
+			"order_undos", booking(paymentv1.UndoBookingState_UNDO_BOOKING_STATE_WAITING),
+			"booking_state_at", olderThan("booking_state_at", UndoAnswerLate),
+		},
+		orderv1.UndoQueue_UNDO_QUEUE_REFUSED: {
+			"order_undos", booking(paymentv1.UndoBookingState_UNDO_BOOKING_STATE_REFUSED),
+			"booking_state_at", always,
+		},
 		orderv1.UndoQueue_UNDO_QUEUE_STUCK:      {"order_undos", money(stuck, onTheWay, stuck), "money_state_at", always},
 		orderv1.UndoQueue_UNDO_QUEUE_ON_THE_WAY: {"order_undos", money(onTheWay, onTheWay, stuck), "money_state_at", olderThan("money_state_at", TransferLate)},
-		orderv1.UndoQueue_UNDO_QUEUE_SELLER_OWES: {"order_undos", money(owes, owes, ruled), "money_state_at",
-			"COALESCE(dispute_from <= $1::timestamptz, false)"},
+		orderv1.UndoQueue_UNDO_QUEUE_SELLER_OWES: {
+			"order_undos", money(owes, owes, ruled), "money_state_at",
+			"COALESCE(dispute_from <= $1::timestamptz, false)",
+		},
 		orderv1.UndoQueue_UNDO_QUEUE_OWES_RULED: {"order_undos", money(ruled, owes, ruled), "money_state_at", olderThan("money_state_at", ruledLateAfter)},
 	}
 }()

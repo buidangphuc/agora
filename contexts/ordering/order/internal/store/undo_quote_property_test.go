@@ -117,8 +117,10 @@ func TestTheDecisionGivesWhatTheQuoteSaid(t *testing.T) {
 					rt.Fatal(err)
 				}
 			case "goodwill":
-				g := store.Goodwill{RefundID: uid("k"), Goods: rapid.Int64Range(0, o.GoodsPaid).Draw(rt, "goods"),
-					Shipping: rapid.Int64Range(0, o.ShippingPaid).Draw(rt, "shipping"), Note: "n"}
+				g := store.Goodwill{
+					RefundID: uid("k"), Goods: rapid.Int64Range(0, o.GoodsPaid).Draw(rt, "goods"),
+					Shipping: rapid.Int64Range(0, o.ShippingPaid).Draw(rt, "shipping"), Note: "n",
+				}
 				if g.Goods+g.Shipping == 0 {
 					continue
 				}

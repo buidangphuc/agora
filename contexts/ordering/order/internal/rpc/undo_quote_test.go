@@ -21,7 +21,8 @@ func quoteReturn(orderID, returnID string) *orderv1.QuoteUndoRequest {
 
 func quoteGoodwill(orderID string, goods, shipping int64) *orderv1.QuoteUndoRequest {
 	return &orderv1.QuoteUndoRequest{OrderId: orderID, Ask: &orderv1.QuoteUndoRequest_Goodwill{
-		Goodwill: &orderv1.QuoteGoodwill{GoodsAmount: goods, ShippingAmount: shipping}}}
+		Goodwill: &orderv1.QuoteGoodwill{GoodsAmount: goods, ShippingAmount: shipping},
+	}}
 }
 
 func quoteCancel(orderID string) *orderv1.QuoteUndoRequest {
