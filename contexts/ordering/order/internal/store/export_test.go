@@ -20,3 +20,5 @@ var (
 	LateShipmentsSQL    = lateShipmentsSQL
 	VoucherUnsettledSQL = voucherUnsettledSQL
 )
+
+var InsertOrderTx = insertOrderTx

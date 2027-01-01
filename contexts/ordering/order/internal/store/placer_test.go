@@ -3,6 +3,7 @@ package store_test
 import (
 	"context"
 	"errors"
+	"math/rand/v2"
 	"testing"
 	"time"
 
@@ -176,4 +177,84 @@ func countOrders(t *testing.T, pool *pgxpool.Pool, ids ...string) int {
 		t.Fatalf("orphan order items: %d", items)
 	}
 	return n
+}
+
+func TestAPlacementKeepsTheValueOfItsLines(t *testing.T) {
+	ctx := t.Context()
+	pool := pgPool(t)
+	ob := newOutbox(t, pool)
+	orders := store.NewPostgresOrderRepository(pool, ob)
+	sagas := store.NewPostgresSagaRepository(pool)
+	rng := rand.New(rand.NewPCG(13, 13))
+
+	for range 50 {
+		listings := make([]string, 1+rng.IntN(4))
+		for i := range listings {
+			listings[i] = uid("l")
+		}
+		sagaID, reservations := newCheckout(ctx, t, sagas, listings...)
+		in := store.Order{BuyerID: "buyer_p", SellerID: uid("s"), ShippingFee: rng.Int64N(40000)}
+		var goods int64
+		for i, listing := range listings {
+			item := store.OrderItem{ListingID: listing, Quantity: 1 + rng.Int32N(3), UnitPrice: 1 + rng.Int64N(200000), ReservationID: reservations[i]}
+			net := item.UnitPrice * int64(item.Quantity)
+			if rng.IntN(2) == 0 {
+				item.BundleID, item.BundleDiscount = "bundle", rng.Int64N(net)
+				net -= item.BundleDiscount
+			}
+			goods += net
+			in.Items = append(in.Items, item)
+		}
+		in.ItemsSubtotal = goods
+		in.PlatformDiscountAmount = rng.Int64N(goods/2 + 1)
+		in.DiscountAmount = in.PlatformDiscountAmount + rng.Int64N(goods/3+1)
+		due := goods + in.ShippingFee - in.DiscountAmount
+		in.XuAmount = rng.Int64N(due/2 + 1)
+		in.TotalAmount = due - in.XuAmount
+
+		placed, err := store.NewPostgresOrderRepository(pool, ob).PlaceOrders(ctx, sagaID, []store.PlacedOrder{{Order: in, ReservationIDs: reservations}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := orders.GetOrder(ctx, placed[0].ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var sum int64
+		for i, item := range got.Items {
+			sum += item.GoodsValue
+			if item.ListingID != listings[i] || item.ReservationID != reservations[i] {
+				t.Fatalf("line %d is %s with reservation %q, want %s with %q", i, item.ListingID, item.ReservationID, listings[i], reservations[i])
+			}
+		}
+		if sum != got.GoodsPaid {
+			t.Fatalf("the lines of %+v sum to %d, goods paid %d", got.Items, sum, got.GoodsPaid)
+		}
+		var places string
+		if err := pool.QueryRow(ctx, `SELECT string_agg(position::text, ',' ORDER BY position) FROM order_items WHERE order_id = $1`, got.ID).Scan(&places); err != nil {
+			t.Fatal(err)
+		}
+		if want := "1,2,3,4"[:2*len(listings)-1]; places != want {
+			t.Fatalf("places %q, want %q", places, want)
+		}
+	}
+
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	short := order(uid("ord"), uid("s"))
+	short.ShippingAddress, short.Items[0].GoodsValue = nil, short.TotalAmount-1
+	if err := store.InsertOrderTx(ctx, tx, &short, nil); err == nil {
+		t.Fatal("line values 1 short of the goods were kept")
+	}
+
+	id := uid("ord")
+	if _, err := orders.CreateOrder(ctx, store.Order{ID: id, BuyerID: "buyer_p", SellerID: uid("s"), TotalAmount: 100}); err == nil {
+		t.Fatal("an order whose line values do not sum to its goods was kept")
+	}
+	if n := countOrders(t, pool, id); n != 0 {
+		t.Fatalf("the refused order left %d rows", n)
+	}
 }

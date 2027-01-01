@@ -65,3 +65,25 @@ func TestUnkeyedRetryAfterCompensationReservesAgainAndDecrementsOnce(t *testing.
 		t.Fatalf("each attempt must open its own saga, got %v", ids)
 	}
 }
+
+func TestEveryLineKeepsItsReservation(t *testing.T) {
+	ctx := context.Background()
+	domain := upstreamtest.NewDomain(map[string]int32{"lst_a": 10, "lst_b": 10})
+	saga := fake.NewInMemorySagaRepository()
+	cart := &fakeCartRepo{items: []store.CartItem{
+		{ID: "ci_a", ListingID: "lst_a", Quantity: 2, SellerID: "s1", UnitPrice: 1000},
+		{ID: "ci_b", ListingID: "lst_b", Quantity: 1, SellerID: "s1", UnitPrice: 1000},
+	}}
+	svc := newSvc(t, fake.NewInMemoryOrderRepository(), cart, nil, domain, nil, nil, order.WithSagaRepository(saga))
+
+	placed, err := svc.CreateOrdersFromCart(ctx, "buyer_1", addr(), nil, 1, "")
+	if err != nil || len(placed) != 1 || len(placed[0].Items) != 2 {
+		t.Fatalf("placed %+v, %v", placed, err)
+	}
+	for _, item := range placed[0].Items {
+		res, err := saga.GetReservation(ctx, item.ReservationID)
+		if err != nil || res.ListingID != item.ListingID || res.Quantity != item.Quantity {
+			t.Errorf("line of %s has reservation %q: %+v, %v", item.ListingID, item.ReservationID, res, err)
+		}
+	}
+}

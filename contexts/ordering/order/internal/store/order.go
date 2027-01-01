@@ -62,6 +62,8 @@ type OrderItem struct {
 	ImageURL       string
 	BundleID       string
 	BundleDiscount int64
+	GoodsValue     int64
+	ReservationID  string
 }
 
 type Order struct {
