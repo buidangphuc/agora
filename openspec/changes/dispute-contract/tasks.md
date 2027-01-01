@@ -20,12 +20,12 @@ Its own scenarios are contract and word tests. The e2e scenarios of the step are
 
 ## 3. Words
 
-- [ ] 3.1 Red: `views/disputes.test.ts` (new) for stage, facts, notices and awards; the stage and the codes in `undos.test.ts`, `notifications.test.ts` and `UndoCard.test.tsx`; in the last also the fact AWARDED for a part of 400000 of which 397000 were asked (unit, vitest)
-- [ ] 3.2 The label sets in Vietnamese and English as one block at the end of each set; `undos.ts`, `notifications.ts`, `disputes.ts`, the tone of the badge
-- [ ] 3.3 The sentence of SELLER_OWES_RULED in `UndoSection.test.tsx` of the buyer app and `SellerReturns.test.tsx` of the seller app
-- [ ] 3.4 `npm run check` of `packages/web` and of the three apps, because a missing text stops each of them
+- [x] 3.1 Red: `views/disputes.test.ts` (new) for stage, facts, notices and awards; the stage and the codes in `undos.test.ts`, `notifications.test.ts` and `UndoCard.test.tsx`; in the last also the fact AWARDED for a part of 400000 of which 397000 were asked (unit, vitest)
+- [x] 3.2 The label sets in Vietnamese and English as one block at the end of each set; `undos.ts`, `notifications.ts`, `disputes.ts`, the tone of the badge
+- [x] 3.3 The sentence of SELLER_OWES_RULED in `UndoSection.test.tsx` of the buyer app and `SellerReturns.test.tsx` of the seller app
+- [x] 3.4 `npm run check` of `packages/web` and of the three apps, because a missing text stops each of them
 
 ## 4. Proof and docs
 
-- [ ] 4.1 One entry per scenario in `contracts/FEATURES.yaml`; `contracts/README.md`, also its line about the codes 100 to 118
-- [ ] 4.2 `INCLUDE_UNTRACKED=1 PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
+- [x] 4.1 One entry per scenario in `contracts/FEATURES.yaml`; `contracts/README.md`, also its line about the codes 100 to 118
+- [x] 4.2 `INCLUDE_UNTRACKED=1 PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`

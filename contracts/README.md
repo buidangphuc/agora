@@ -49,6 +49,11 @@ and `OrderService.RetryUndoBooking`, which the gateway forwards. `order` fills `
 `UndoDecided`, `ReturnChanged` and `UndoProgressed` carry the stage. `notification.proto` declares the type
 `MONEY`, `NotificationAudience` and the codes 100 to 118, which `notification` writes.
 
+For a dispute, `order.proto` declares `OrderService.OpenDisputeHold` (internal, for `engagement`) and `CloseDisputeHold`
+(staff), the stage, queue and staff action of an open hold, and what `OrderUndo` and `ReturnChanged` say about it.
+`engagement.proto` declares the event `DisputeChanged` and the award of a `Dispute`, `payment.proto`
+`GetWalletBalanceResponse.held_for_rulings`, and `notification.proto` the codes 130 to 137. Nothing serves the two calls yet.
+
 Authorization is **not** declared in the proto. Each serving repo enforces scopes
 (`RequireScopes`) on the `Principal` forwarded as `x-principal-*` gRPC metadata
 (ADR-0003, ADR-0006). Consumers are all other units; each generates its own code from `contracts` (ADR-0021).
