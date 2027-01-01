@@ -23,7 +23,7 @@ func newAutoRefundRig(t *testing.T) *rcRig {
 		store.WithReturnUndoOutbox(events.BuildUndoDecidedOutboxRow),
 		store.WithReturnAutoApproveAfter(rcAutoApprove),
 		store.WithReturnAutoRefundAfter(3*24*time.Hour))
-	r.svc = newSvc(t, r.orders, nil, r.returns, nil, nil, nil, nil)
+	r.svc = newSvc(t, r.orders, nil, r.returns, nil, nil, nil)
 	return r
 }
 
@@ -178,7 +178,7 @@ func TestAutoRefundMovesAreInTheReturnTable(t *testing.T) {
 	if _, err := returns.InMemoryReturnRepository.TransitionReturn(ctx, ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER}); err != nil {
 		t.Fatal(err)
 	}
-	n, err := newSvc(t, orders, nil, returns, nil, nil, nil, nil).AutoRefundReturns(ctx, time.Now().Add(2*time.Hour))
+	n, err := newSvc(t, orders, nil, returns, nil, nil, nil).AutoRefundReturns(ctx, time.Now().Add(2*time.Hour))
 	if err != nil || n != 1 || len(returns.moves) != 1 {
 		t.Fatalf("refunded %d (%v) with moves %v, want one", n, err, returns.moves)
 	}

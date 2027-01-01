@@ -41,10 +41,6 @@ func (p *pgOutbox) returns(opts ...store.ReturnRepoOption) *store.PostgresReturn
 	return store.NewPostgresReturnRepository(p.pool, p.store, opts...)
 }
 
-func (p *pgOutbox) shipments() *store.PostgresShipmentRepository {
-	return store.NewPostgresShipmentRepository(p.pool, p.store)
-}
-
 func (p *pgOutbox) sagas() *store.PostgresSagaRepository {
 	return store.NewPostgresSagaRepository(p.pool)
 }

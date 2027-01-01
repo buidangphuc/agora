@@ -21,7 +21,7 @@ import (
 func sellerOrdersRig(t *testing.T, logger *slog.Logger) (*rpc.OrderHandler, *fake.InMemoryOrderRepository) {
 	t.Helper()
 	repo := fake.NewInMemoryOrderRepository()
-	return newHandler(t, newSvc(t, repo, nil, nil, nil, nil, nil, logger), nil, logger), repo
+	return newHandler(t, newSvc(t, repo, nil, nil, nil, nil, logger), nil, logger), repo
 }
 
 func seedSO(t *testing.T, repo *fake.InMemoryOrderRepository, seller string, st store.OrderStatus, title string, n int) {

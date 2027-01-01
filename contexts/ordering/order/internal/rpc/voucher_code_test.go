@@ -58,7 +58,7 @@ func twoShopCheckout(t *testing.T, promo *scopedPromotion) (*rpc.OrderHandler, *
 			t.Fatal(err)
 		}
 	}
-	svc := newSvc(t, orders, carts, nil, nil, upstreamtest.NewDomain(map[string]int32{"lst_a": 5, "lst_b": 5}), nil, nil,
+	svc := newSvc(t, orders, carts, nil, upstreamtest.NewDomain(map[string]int32{"lst_a": 5, "lst_b": 5}), nil, nil,
 		order.WithPromotionClient(promo))
 	return newHandler(t, svc, &fakeAddrClient{addrs: []*identityv1.Address{addrA()}}, nil), orders
 }

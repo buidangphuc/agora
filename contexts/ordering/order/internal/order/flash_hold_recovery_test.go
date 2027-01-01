@@ -52,7 +52,7 @@ func newHoldRig(t *testing.T) *holdRig {
 			t.Fatal(err)
 		}
 	}
-	r.svc = newSvc(t, r.orders, carts, nil, nil, r.domain, nil, nil,
+	r.svc = newSvc(t, r.orders, carts, nil, r.domain, nil, nil,
 		order.WithSagaRepository(r.sagas), order.WithOrderFlashSaleClient(r.flash),
 		order.WithReservationTTL(testTTL), order.WithReleaseRetry(time.Second, 1, time.Millisecond))
 	return r

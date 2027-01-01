@@ -233,7 +233,7 @@ func newFlashRig(t *testing.T, withFlash bool) *flashRig {
 	if withFlash {
 		opts = append(opts, order.WithOrderFlashSaleClient(r.flash))
 	}
-	r.svc = newSvc(t, r.orders, r.carts, nil, nil, r.domain, nil, nil, opts...)
+	r.svc = newSvc(t, r.orders, r.carts, nil, r.domain, nil, nil, opts...)
 	return r
 }
 
@@ -526,7 +526,7 @@ func TestNewOrderServiceRefusesNilDependencies(t *testing.T) {
 	}
 	build := func(addrClient identityv1.AddressServiceClient, domain upstream.DomainClient, opts ...order.OrderServiceOption) (*order.OrderService, error) {
 		return order.NewOrderService(fake.NewInMemoryOrderRepository(), fake.NewInMemoryCartRepository(), fake.NewInMemoryReturnRepository(),
-			fake.NewInMemoryShipmentRepository(), domain, addrClient, nil, opts...)
+			domain, addrClient, nil, opts...)
 	}
 	dom := upstreamtest.NewDomain(map[string]int32{})
 	if svc, err := build(idleAddress{}, dom, valid()...); err != nil || svc == nil {

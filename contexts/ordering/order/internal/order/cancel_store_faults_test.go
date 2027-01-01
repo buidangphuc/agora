@@ -32,7 +32,7 @@ func newCancelFaultRig(t *testing.T, reservations ...store.Reservation) *cancelF
 		orders: fake.NewInMemoryOrderRepository(), sagas: newFaultySagas(),
 		promo: newMsPromo(nil), flash: &holdFake{},
 	}
-	r.svc = newSvc(t, r.orders, nil, nil, nil, r.domain, nil, nil,
+	r.svc = newSvc(t, r.orders, nil, nil, r.domain, nil, nil,
 		order.WithSagaRepository(r.sagas), order.WithPromotionClient(r.promo), order.WithOrderFlashSaleClient(r.flash),
 		order.WithReleaseRetry(time.Second, 1, time.Millisecond))
 	if _, err := r.orders.CreateOrder(ctx, store.Order{

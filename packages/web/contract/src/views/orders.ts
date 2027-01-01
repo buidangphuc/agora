@@ -7,9 +7,6 @@ import {
   OrderStatus,
   ReturnKind,
   ReturnStatus,
-  type Shipment,
-  type ShipmentCheckpoint,
-  ShipmentStatus,
 } from "../generated/platform/order/v1/order_pb";
 import type { PaymentMethod } from "../generated/platform/payment/v1/payment_pb";
 import { getPaymentMethodText } from "./payment";
@@ -167,60 +164,9 @@ export function mapOrder(o: Order): ViewOrder {
   };
 }
 
-export interface ViewShipmentCheckpoint {
-  timestamp: string;
-  location: string;
-  description: string;
-}
-
-export interface ViewShipment {
-  id: string;
-  carrier: string;
-  trackingCode: string;
-  status: ShipmentStatus;
-  statusText: string;
-  checkpoints: ViewShipmentCheckpoint[];
-}
-
 export function fmtTs(ts?: { seconds: bigint }): string {
   if (!ts) return "";
   return formatDateTime(Number(ts.seconds) * 1000);
-}
-
-function getShipmentStatusText(s: ShipmentStatus): string {
-  switch (s) {
-    case ShipmentStatus.PENDING:
-      return "Chờ lấy hàng";
-    case ShipmentStatus.PICKED_UP:
-      return "Đã lấy hàng";
-    case ShipmentStatus.IN_TRANSIT:
-      return "Đang vận chuyển";
-    case ShipmentStatus.DELIVERED:
-      return "Đã giao hàng";
-    case ShipmentStatus.FAILED:
-      return "Giao hàng thất bại";
-    default:
-      return "Chưa xác định";
-  }
-}
-
-function mapCheckpoint(c: ShipmentCheckpoint): ViewShipmentCheckpoint {
-  return {
-    timestamp: fmtTs(c.timestamp),
-    location: c.location,
-    description: c.description,
-  };
-}
-
-export function mapShipment(s: Shipment): ViewShipment {
-  return {
-    id: s.id,
-    carrier: s.carrier,
-    trackingCode: s.trackingCode,
-    status: s.status,
-    statusText: getShipmentStatusText(s.status),
-    checkpoints: s.checkpoints.map(mapCheckpoint),
-  };
 }
 
 export interface ViewOrderReturn {

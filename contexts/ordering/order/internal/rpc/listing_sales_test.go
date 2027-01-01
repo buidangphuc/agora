@@ -99,7 +99,7 @@ func TestListingSales_UnchangedAfterOrderRPCsWithArbitraryInput(t *testing.T) {
 	pg := newPGOutbox(ctx, t)
 	orders := pg.orders(store.WithListingSalesOutbox(noopListingSalesRow))
 	returns := pg.returns(store.WithReturnListingSalesOutbox(noopListingSalesRow))
-	svc := newSvc(t, orders, nil, returns, nil, nil, nil, nil)
+	svc := newSvc(t, orders, nil, returns, nil, nil, nil)
 	h := newHandler(t, svc, nil, nil)
 
 	paid, err := orders.CreateOrder(ctx, store.Order{

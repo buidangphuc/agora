@@ -37,7 +37,7 @@ func TestAnOrderReturnsItsOriginAndPromisedDay(t *testing.T) {
 	domain := &movingShopDomain{Domain: upstreamtest.NewDomain(map[string]int32{"lst_1": 10}), from: identityv1.Province_PROVINCE_HA_NOI}
 	sagas := fake.NewInMemorySagaRepository()
 	sagas.BindOrders(orders)
-	svc := newSvc(t, orders, cart, nil, nil, domain, nil, discardLogger(),
+	svc := newSvc(t, orders, cart, nil, domain, nil, discardLogger(),
 		order.WithSagaRepository(sagas),
 		order.WithOrderPlacer(fake.NewInMemoryOrderPlacer(orders, sagas)),
 		order.WithClock(func() time.Time { return now }))

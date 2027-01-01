@@ -23,7 +23,7 @@ type xuRig struct {
 func newXuRig(t *testing.T) *xuRig {
 	t.Helper()
 	r := &xuRig{banRig: newBanRig(t), bank: newXuBank(0)}
-	r.svc = newSvc(t, r.orders, nil, r.returns, r.pg.shipments(), r.domain, nil, nil,
+	r.svc = newSvc(t, r.orders, nil, r.returns, r.domain, nil, nil,
 		order.WithSagaRepository(r.sagas), order.WithOrderFlashSaleClient(r.flash), order.WithPromotionClient(r.promo), order.WithXuClient(r.bank),
 		order.WithReleaseRetry(time.Second, 1, time.Millisecond))
 	return r

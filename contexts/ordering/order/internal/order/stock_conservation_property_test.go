@@ -178,7 +178,7 @@ func newStockWorld(t testing.TB) *stockWorld {
 		{ID: "ci_a", ListingID: "lst_a", Quantity: 2, SellerID: "sa", UnitPrice: 1000},
 		{ID: "ci_b", ListingID: "lst_b", Quantity: 1, SellerID: "sb", UnitPrice: 2000},
 	}}
-	w.svc = newSvc(t, tapedOrders{w.orders, w.tape}, tapedCart{cart, w.tape}, nil, nil, tapedDomain{listings, w.tape}, nil, slog.New(slog.DiscardHandler),
+	w.svc = newSvc(t, tapedOrders{w.orders, w.tape}, tapedCart{cart, w.tape}, nil, tapedDomain{listings, w.tape}, nil, slog.New(slog.DiscardHandler),
 		order.WithSagaRepository(tapedSagas{&recordingSagaRepo{SagaRepository: sagas}, w.tape}),
 		order.WithOrderPlacer(tapedPlacer{fake.NewInMemoryOrderPlacer(w.orders, sagas), w.tape, w.orders, ""}),
 		order.WithPromotionClient(tapedPromo{w.vouchers, w.tape}),

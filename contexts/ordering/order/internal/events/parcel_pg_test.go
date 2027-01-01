@@ -37,7 +37,7 @@ func (r *rig) parcelHandler() *events.ParcelHandler {
 		store.WithUndoOutbox(events.BuildUndoDecidedOutboxRow),
 		store.WithClosedClaimOutbox(events.BuildReturnChangedOutboxRow))
 	svc, err := order.NewOrderService(r.orders, store.NewPostgresCartRepository(r.pool), r.returns,
-		store.NewPostgresShipmentRepository(r.pool, r.ob), upstreamtest.NewDomain(nil), unusedAddress{}, quietLogger(),
+		upstreamtest.NewDomain(nil), unusedAddress{}, quietLogger(),
 		order.WithSagaRepository(store.NewPostgresSagaRepository(r.pool)), order.WithOrderShipper(r.orders),
 		order.WithPromotionClient(unusedPromotion{}), order.WithOrderFlashSaleClient(idleFlash{}), order.WithXuClient(unusedXu{}))
 	if err != nil {

@@ -81,11 +81,11 @@ func (m *mockOrderServiceRepo) UpdateOrderStatusFrom(_ context.Context, id strin
 }
 
 func etaService(t *testing.T, now time.Time) *order.OrderService {
-	return newSvc(t, nil, nil, nil, nil, nil, nil, nil, order.WithClock(func() time.Time { return now }))
+	return newSvc(t, nil, nil, nil, nil, nil, nil, order.WithClock(func() time.Time { return now }))
 }
 
 func TestOrderService_CalculateShippingFee(t *testing.T) {
-	s := newSvc(t, nil, nil, nil, nil, nil, nil, nil)
+	s := newSvc(t, nil, nil, nil, nil, nil, nil)
 
 	fee, isFree, _, _, _ := s.CalculateShippingFee(identityv1.Province_PROVINCE_HA_NOI, identityv1.Province_PROVINCE_HA_NOI, 600000)
 	if !isFree || fee != 0 {
@@ -190,7 +190,7 @@ func TestOrderService_GetOrder(t *testing.T) {
 			"ord_1": {ID: "ord_1", BuyerID: "buyer_1", TotalAmount: 100000, Status: store.OrderStatusPending},
 		},
 	}
-	s := newSvc(t, repo, nil, nil, nil, nil, nil, nil)
+	s := newSvc(t, repo, nil, nil, nil, nil, nil)
 	ctx := context.Background()
 
 	o, err := s.GetOrder(ctx, "ord_1")
@@ -213,7 +213,7 @@ func TestOrderService_CancelOrder(t *testing.T) {
 			"ord_cancel": {ID: "ord_cancel", BuyerID: "buyer_1", Status: store.OrderStatusPending},
 		},
 	}
-	s := newSvc(t, repo, nil, nil, nil, nil, nil, nil)
+	s := newSvc(t, repo, nil, nil, nil, nil, nil)
 	ctx := context.Background()
 
 	cancelled, err := s.CancelOrder(ctx, "ord_cancel")
@@ -256,7 +256,7 @@ func TestOrderService_ReturnRequest(t *testing.T) {
 		},
 	}
 	returnRepo := fake.NewInMemoryReturnRepository()
-	s := newSvc(t, orderRepo, nil, returnRepo, nil, nil, nil, nil)
+	s := newSvc(t, orderRepo, nil, returnRepo, nil, nil, nil)
 	ctx := context.Background()
 
 	t.Run("Create Return - Success", func(t *testing.T) {
@@ -337,82 +337,9 @@ func TestOrderService_ReturnRequest(t *testing.T) {
 	})
 }
 
-func TestOrderService_Shipment(t *testing.T) {
-	shipmentRepo := fake.NewInMemoryShipmentRepository()
-	orderRepo := fake.NewInMemoryOrderRepositoryWith(shipmentRepo)
-	if _, err := orderRepo.CreateOrder(context.Background(), sendable(store.Order{ID: "ord_to_ship", BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 300000, Status: store.OrderStatusPaid})); err != nil {
-		t.Fatal(err)
-	}
-	s := newSvc(t, orderRepo, nil, nil, shipmentRepo, nil, nil, nil)
-	ctx := context.Background()
-
-	var code string
-
-	t.Run("Create Shipment", func(t *testing.T) {
-		sh, err := s.CreateShipment(ctx, "ord_to_ship")
-		if err != nil {
-			t.Fatalf("CreateShipment failed: %v", err)
-		}
-		if sh.ID == "" {
-			t.Errorf("expected generated shipment ID")
-		}
-		if sh.Carrier != "" || sh.TrackingCode == "" {
-			t.Errorf("unexpected carrier/code: %q, %q", sh.Carrier, sh.TrackingCode)
-		}
-		if len(sh.Checkpoints) != 0 {
-			t.Errorf("expected no checkpoint, got %d", len(sh.Checkpoints))
-		}
-		code = sh.TrackingCode
-
-		// Order should now be marked SHIPPED
-		ord, _ := orderRepo.GetOrder(ctx, "ord_to_ship")
-		if ord.Status != store.OrderStatusShipped {
-			t.Errorf("expected order status SHIPPED, got %v", ord.Status)
-		}
-		if ord.TrackingNumber != code {
-			t.Errorf("expected order tracking number %s, got %s", code, ord.TrackingNumber)
-		}
-	})
-
-	t.Run("Get Shipment Tracking", func(t *testing.T) {
-		// By tracking code
-		byCode, err := s.GetShipmentTracking(ctx, code, "", "")
-		if err != nil {
-			t.Fatalf("GetShipmentTracking by code failed: %v", err)
-		}
-		if byCode.TrackingCode != code {
-			t.Errorf("expected %s, got %s", code, byCode.TrackingCode)
-		}
-
-		// By order id
-		byOrder, err := s.GetShipmentTracking(ctx, "", "ord_to_ship", "")
-		if err != nil {
-			t.Fatalf("GetShipmentTracking by order failed: %v", err)
-		}
-		if byOrder.OrderID != "ord_to_ship" {
-			t.Errorf("expected ord_to_ship, got %s", byOrder.OrderID)
-		}
-
-		// Add checkpoint
-		cp, err := s.AddShipmentCheckpoint(ctx, byCode.ID, "Bưu cục Cầu Giấy", "Đang giao hàng tới người nhận")
-		if err != nil {
-			t.Fatalf("AddShipmentCheckpoint failed: %v", err)
-		}
-		if cp.Location != "Bưu cục Cầu Giấy" {
-			t.Errorf("expected location Bưu cục Cầu Giấy, got %s", cp.Location)
-		}
-
-		// Check updated tracking
-		updated, _ := s.GetShipmentTracking(ctx, code, "", "")
-		if len(updated.Checkpoints) != 1 {
-			t.Errorf("expected 1 checkpoint, got %d", len(updated.Checkpoints))
-		}
-	})
-}
-
-// The shipment outbox builder receives the order's buyer and seller, so the
+// The hand-over outbox builder receives the order's buyer and seller, so the
 // OrderShipped event can name the user to notify.
-func TestOrderService_CreateShipmentCarriesOrderParties(t *testing.T) {
+func TestTheHandOverEventNamesItsParties(t *testing.T) {
 	outbox := newPGOutbox(t.Context(), t)
 	var seen store.Order
 	orderRepo := outbox.orders(
@@ -424,11 +351,10 @@ func TestOrderService_CreateShipmentCarriesOrderParties(t *testing.T) {
 	if _, err := orderRepo.CreateOrder(context.Background(), sendable(store.Order{ID: "ord_parties", BuyerID: "buyer_9", SellerID: "seller_9", Status: store.OrderStatusPaid})); err != nil {
 		t.Fatal(err)
 	}
-	shipmentRepo := outbox.shipments()
-	s := newSvc(t, orderRepo, nil, nil, shipmentRepo, nil, nil, nil)
+	s := newSvc(t, orderRepo, nil, nil, nil, nil, nil)
 
-	if _, err := s.CreateShipment(context.Background(), "ord_parties"); err != nil {
-		t.Fatalf("CreateShipment: %v", err)
+	if _, err := s.UpdateOrderStatus(context.Background(), "ord_parties", order.ActorSeller, store.OrderStatusShipped); err != nil {
+		t.Fatalf("ship: %v", err)
 	}
 	if seen.BuyerID != "buyer_9" || seen.SellerID != "seller_9" {
 		t.Errorf("builder saw buyer/seller %q/%q, want buyer_9/seller_9", seen.BuyerID, seen.SellerID)
@@ -451,7 +377,7 @@ func TestOrderService_RejectsBuyingOwnListing(t *testing.T) {
 		}
 	}
 	// nil domain client: the guard must trip before any stock call.
-	s := newSvc(t, orderRepo, cartRepo, nil, nil, nil, nil, nil)
+	s := newSvc(t, orderRepo, cartRepo, nil, nil, nil, nil)
 	_, err := s.CreateOrdersFromCart(ctx, "seller_1", store.Address{}, nil, 0, "")
 	if !errors.Is(err, order.ErrSelfPurchase) {
 		t.Fatalf("err = %v, want ErrSelfPurchase", err)

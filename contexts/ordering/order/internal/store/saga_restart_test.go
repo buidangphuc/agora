@@ -97,16 +97,16 @@ func TestSagaReservation_PersistsAcrossRestart_Postgres(t *testing.T) {
 	}
 }
 
-// SA-M8 (durable returns & shipments): a Postgres-backed integration check that
-// returns/shipments written by one repo instance are readable by a new instance
+// SA-M8 (durable returns): a Postgres-backed integration check that
+// returns written by one repo instance are readable by a new instance
 // over the same pool. It runs only when TEST_DATABASE_URL (or DATABASE_URL) points
 // at a reachable Postgres with the migrations applied; otherwise it skips, so the
 // unit suite stays green where no database is provisioned.
-func TestReturnsAndShipments_PersistAcrossRestart_Postgres(t *testing.T) {
+func TestReturnsPersistAcrossRestart_Postgres(t *testing.T) {
 	ctx := context.Background()
 	pool := pgPool(t)
 
-	// Seed an order to satisfy the FK on returns/shipments.
+	// Seed an order to satisfy the FK on returns.
 	orderRepo := store.NewPostgresOrderRepository(pool, newOutbox(t, pool))
 	order, err := orderRepo.CreateOrder(ctx, store.Order{
 		BuyerID: "buyer_m8", SellerID: "seller_m8", Status: store.OrderStatusCompleted,
@@ -116,7 +116,7 @@ func TestReturnsAndShipments_PersistAcrossRestart_Postgres(t *testing.T) {
 		t.Fatalf("seed order: %v", err)
 	}
 
-	// Instance 1 writes a return and a shipment.
+	// Instance 1 writes a return.
 	retRepoA := store.NewPostgresReturnRepository(pool, newOutbox(t, pool))
 	ret, err := retRepoA.CreateReturn(ctx, store.OrderReturn{
 		OrderID: order.ID, BuyerID: "buyer_m8", SellerID: "seller_m8",
@@ -125,19 +125,9 @@ func TestReturnsAndShipments_PersistAcrossRestart_Postgres(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create return: %v", err)
 	}
-	shipRepoA := store.NewPostgresShipmentRepository(pool, newOutbox(t, pool))
-	ship, err := shipRepoA.CreateShipment(ctx, store.Shipment{
-		OrderID: order.ID, Carrier: "Chuồn Chuồn", TrackingCode: "M8-" + order.ID,
-	})
-	if err != nil {
-		t.Fatalf("create shipment: %v", err)
-	}
 
 	// Instance 2 (fresh repos over the same pool) must read them back.
 	if got, err := store.NewPostgresReturnRepository(pool, newOutbox(t, pool)).GetReturn(ctx, ret.ID); err != nil || got.ID != ret.ID {
 		t.Fatalf("return not durable across restart: got %+v err %v", got, err)
-	}
-	if got, err := store.NewPostgresShipmentRepository(pool, newOutbox(t, pool)).GetShipment(ctx, ship.ID); err != nil || got.ID != ship.ID {
-		t.Fatalf("shipment not durable across restart: got %+v err %v", got, err)
 	}
 }

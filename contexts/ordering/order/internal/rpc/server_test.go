@@ -112,8 +112,7 @@ func setupServerWithStore(t *testing.T) (orderv1.CartServiceClient, orderv1.Orde
 	logger := discardLogger()
 
 	cartRepo := fake.NewInMemoryCartRepository()
-	shipmentRepo := fake.NewInMemoryShipmentRepository()
-	orderRepo := fake.NewInMemoryOrderRepositoryWith(shipmentRepo)
+	orderRepo := fake.NewInMemoryOrderRepository()
 
 	domain := &mockDomainClient{
 		listings: map[string]*listingv1.Listing{
@@ -158,7 +157,7 @@ func setupServerWithStore(t *testing.T) (orderv1.CartServiceClient, orderv1.Orde
 	returnRepo := fake.NewInMemoryReturnRepository()
 
 	cartSvc := newCart(t, cartRepo, orderRepo, domain, logger)
-	orderSvc := newSvc(t, orderRepo, cartRepo, returnRepo, shipmentRepo, domain, addrClient, logger)
+	orderSvc := newSvc(t, orderRepo, cartRepo, returnRepo, domain, addrClient, logger)
 
 	cartHandler := rpc.NewCartHandler(cartSvc, logger)
 	orderHandler := newHandler(t, orderSvc, addrClient, logger)
@@ -298,7 +297,7 @@ func TestShipmentAndRMA_E2E(t *testing.T) {
 	orderID := createdOrder.GetId()
 	sellerID := createdOrder.GetSellerId()
 
-	// 2. Seller creates shipment
+	// 2. Seller hands the order over
 	sellerCtx, sellerCancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer sellerCancel()
 	sellerMd := metadata.Pairs(
@@ -308,38 +307,12 @@ func TestShipmentAndRMA_E2E(t *testing.T) {
 	)
 	sellerCtx = metadata.NewOutgoingContext(sellerCtx, sellerMd)
 
-	shipResp, err := orderClient.CreateShipment(sellerCtx, &orderv1.CreateShipmentRequest{
-		OrderId: orderID,
-		Carrier: "Chuồn Chuồn",
-	})
+	shipResp, err := orderClient.UpdateOrderStatus(sellerCtx, ship(orderID))
 	if err != nil {
-		t.Fatalf("CreateShipment: %v", err)
+		t.Fatalf("UpdateOrderStatus: %v", err)
 	}
-	code := shipResp.GetShipment().GetTrackingCode()
-	if !parcelCode.MatchString(code) {
+	if code := shipResp.GetOrder().GetTrackingNumber(); !parcelCode.MatchString(code) {
 		t.Fatalf("expected a parcel code, got %q", code)
-	}
-
-	// 3. Buyer gets shipment tracking
-	trackResp, err := orderClient.GetShipmentTracking(buyerCtx, &orderv1.GetShipmentTrackingRequest{
-		OrderId: shipResp.GetShipment().GetOrderId(),
-	})
-	if err != nil {
-		t.Fatalf("GetShipmentTracking: %v", err)
-	}
-	if trackResp.GetShipment().GetOrderId() != orderID {
-		t.Fatalf("expected order id %s, got %s", orderID, trackResp.GetShipment().GetOrderId())
-	}
-	if len(trackResp.GetShipment().GetCheckpoints()) != 0 {
-		t.Fatalf("expected no checkpoint, got %d", len(trackResp.GetShipment().GetCheckpoints()))
-	}
-
-	byCode, err := orderClient.GetShipmentTracking(buyerCtx, &orderv1.GetShipmentTrackingRequest{TrackingCode: code})
-	if err != nil {
-		t.Fatalf("GetShipmentTracking by code: %v", err)
-	}
-	if byCode.GetShipment().GetOrderId() != orderID {
-		t.Fatalf("expected order id %s by code, got %s", orderID, byCode.GetShipment().GetOrderId())
 	}
 
 	// 4. The parcel arrives and the buyer confirms the receipt

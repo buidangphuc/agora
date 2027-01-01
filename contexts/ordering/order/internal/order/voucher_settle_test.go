@@ -17,7 +17,7 @@ import (
 func TestTheVoucherPassStopsWhilePromotionIsDown(t *testing.T) {
 	orders, promo := fake.NewInMemoryOrderRepository(), newFulPromo()
 	promo.commitErr = status.Error(codes.Unavailable, "promotion down")
-	svc := newSvc(t, orders, nil, nil, nil, nil, nil, nil, order.WithPromotionClient(promo))
+	svc := newSvc(t, orders, nil, nil, nil, nil, nil, order.WithPromotionClient(promo))
 	ctx := context.Background()
 	for i := range 150 {
 		id := fmt.Sprintf("o%03d", i)
@@ -39,7 +39,7 @@ func TestTheVoucherPassStopsWhilePromotionIsDown(t *testing.T) {
 func TestAHoldThatAlwaysTimesOutDoesNotStopTheOthers(t *testing.T) {
 	orders, promo := fake.NewInMemoryOrderRepository(), newFulPromo()
 	promo.commitFailFor = map[string]error{"o0": status.Error(codes.DeadlineExceeded, "row locked")}
-	svc := newSvc(t, orders, nil, nil, nil, nil, nil, nil, order.WithPromotionClient(promo))
+	svc := newSvc(t, orders, nil, nil, nil, nil, nil, order.WithPromotionClient(promo))
 	ctx := context.Background()
 	for i := range 3 {
 		id := fmt.Sprintf("o%d", i)

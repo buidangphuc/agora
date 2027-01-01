@@ -214,7 +214,7 @@ func TestCancelFlashAndVoucherReleaseFailureIsLoggedOnly(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	svc := newSvc(t, orders, carts, nil, nil, domain, nil, logs.logger(),
+	svc := newSvc(t, orders, carts, nil, domain, nil, logs.logger(),
 		order.WithSagaRepository(fake.NewInMemorySagaRepository()), order.WithPromotionClient(promo),
 		order.WithOrderFlashSaleClient(flash), order.WithReleaseRetry(time.Second, 2, time.Millisecond))
 	placed, err := svc.CreateOrdersFromCart(context.Background(), "buyer_1", addr(), nil, 1, "VOUCHER")

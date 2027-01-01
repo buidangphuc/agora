@@ -39,7 +39,6 @@ export type OrderErrorStatus =
   | "not_found"
   | "refused"
   | "ship_from_unknown"
-  | "tracking_code_not_accepted"
   | "unavailable";
 
 export type OrderFailure = { status: OrderErrorStatus };
@@ -90,8 +89,6 @@ function failure(err: unknown): OrderErrorStatus {
   switch (errorReason(err, "order")) {
     case "SHIP_FROM_UNKNOWN":
       return "ship_from_unknown";
-    case "TRACKING_CODE_NOT_ACCEPTED":
-      return "tracking_code_not_accepted";
   }
   switch (err.code) {
     case Code.Unauthenticated:

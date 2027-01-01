@@ -26,7 +26,7 @@ func TestOnlyACompletedMoneyPurchaseUnlocksXu(t *testing.T) {
 			bank := newXuBank(50000)
 			rig := twoSellerRig(t, 5)
 			orders, sagas := fake.NewInMemoryOrderRepository(), fake.NewInMemorySagaRepository()
-			svc := newSvc(t, orders, rig.cart, nil, nil, rig.domain, nil, nil,
+			svc := newSvc(t, orders, rig.cart, nil, rig.domain, nil, nil,
 				order.WithSagaRepository(sagas), order.WithOrderPlacer(fake.NewInMemoryOrderPlacer(orders, sagas)), order.WithXuClient(bank))
 			if tc.before != nil {
 				o := *tc.before

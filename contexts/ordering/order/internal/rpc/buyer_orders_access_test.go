@@ -12,7 +12,7 @@ import (
 func TestListBuyerOrdersReturnsOnlyTheCallersOrders(t *testing.T) {
 	ctx := context.Background()
 	orders := newPGOutbox(ctx, t).orders()
-	h := newHandler(t, newSvc(t, orders, nil, nil, nil, nil, nil, nil), nil, nil)
+	h := newHandler(t, newSvc(t, orders, nil, nil, nil, nil, nil), nil, nil)
 
 	statuses := []store.OrderStatus{
 		store.OrderStatusPending, store.OrderStatusPaid, store.OrderStatusShipped,

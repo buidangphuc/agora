@@ -30,7 +30,7 @@ func checkoutHandler(t *testing.T) (*rpc.OrderHandler, *upstreamtest.Domain, *fa
 			t.Fatal(err)
 		}
 	}
-	svc := newSvc(t, orders, carts, nil, nil, domain, nil, nil)
+	svc := newSvc(t, orders, carts, nil, domain, nil, nil)
 	return newHandler(t, svc, &fakeAddrClient{addrs: []*identityv1.Address{addrA()}}, nil), domain, orders
 }
 

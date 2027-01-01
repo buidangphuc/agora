@@ -113,7 +113,7 @@ Following the **Primitives → Components → Patterns → Templates** hierarchy
 ├──────────────────────────────────────────────────────────────────────────────┤
 │ 3. PATTERNS (Organisms & Domain Behaviors)                                   │
 │    • FilterSidebar (Category, Price Range, Rating, Tag and SKU Facets)       │
-│    • OrderTimeline (Shipment Checkpoints + Saga Steps)                       │
+│    • OrderTimeline (Moves of the parcel + Saga Steps)                       │
 │    • CartGroups (Shop Header + Items)                                        │
 │    • FlashSaleBlock (a stub today: always renders nothing)                   │
 ├──────────────────────────────────────────────────────────────────────────────┤
@@ -182,7 +182,7 @@ To avoid heavy `@ant-design` runtime dependencies while adopting its full enterp
 | `Descriptions` | Structured Key-Value specs & metadata | `@fe-platform/ui/adapters/Descriptions` |
 | `Result` | Post-action state (Order Success, Payment Fail) | `@fe-platform/ui/adapters/Result` |
 | `Statistic` | Executive KPI cards with trends & prefixes | `@fe-platform/ui/adapters/Statistic` |
-| `Timeline / Steps` | Sequential shipment & Saga checkpoints | `OrderTimeline.tsx` on `@fe-platform/ui/adapters/Timeline` |
+| `Timeline / Steps` | Sequential moves of the parcel & Saga checkpoints | `OrderTimeline.tsx` on `@fe-platform/ui/adapters/Timeline` |
 | `Workplace Dashboard` | Merchant center overview & fast actions | `apps/seller/src/app/seller/(dashboard)/page.tsx` + `SellerLayout` (`apps/seller/src/app/seller/layout.tsx`) |
 
 ---

@@ -39,7 +39,6 @@ export interface ViewNoticeParams {
   deadline?: string;
   moderationReason?: string;
   trackingCode?: string;
-  carrierName?: string;
   parcelReason?: string;
   cancelReason?: string;
   undoKind?: string;
@@ -81,7 +80,6 @@ function mapParams(p: NotificationParams): ViewNoticeParams {
     deadline: p.deadline ? isoTs(p.deadline) : undefined,
     moderationReason: named(ModerationReason, p.moderationReason),
     trackingCode: p.trackingCode,
-    carrierName: p.carrierName,
     parcelReason: named(ParcelReason, p.parcelReason),
     cancelReason: named(CancelReason, p.cancelReason),
     undoKind: named(UndoKind, p.undoKind),

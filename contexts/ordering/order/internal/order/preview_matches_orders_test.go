@@ -36,8 +36,7 @@ func TestPreviewTotalEqualsPlacedOrders_MultishopCheckout(t *testing.T) {
 		"TENPCT": {scope: promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP, sellerID: "sa"},
 		"FIXED":  {scope: promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP, sellerID: "sb", discount: 50000},
 	})}
-	svc := newSvc(t, fake.NewInMemoryOrderRepository(), carts, nil, nil,
-		upstreamtest.NewDomain(map[string]int32{"lst_a": 5, "lst_b": 5}),
+	svc := newSvc(t, fake.NewInMemoryOrderRepository(), carts, nil, upstreamtest.NewDomain(map[string]int32{"lst_a": 5, "lst_b": 5}),
 		&pvAddr{addrs: []*identityv1.Address{pvHome()}}, nil, order.WithPromotionClient(promo))
 	vouchers := order.WithVouchers([]*orderv1.ShopVoucher{{SellerId: "sa", Code: "TENPCT"}, {SellerId: "sb", Code: "FIXED"}}, "")
 

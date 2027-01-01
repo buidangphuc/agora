@@ -41,7 +41,7 @@ func TestUnkeyedRetryAfterCompensationReservesAgainAndDecrementsOnce(t *testing.
 		{ID: "ci_a", ListingID: "lst_a", Quantity: 2, SellerID: "s1", UnitPrice: 1000},
 		{ID: "ci_b", ListingID: "lst_b", Quantity: 1, SellerID: "s1", UnitPrice: 1000},
 	}}
-	svc := newSvc(t, orders, cart, nil, nil, domain, nil, nil, order.WithSagaRepository(saga))
+	svc := newSvc(t, orders, cart, nil, domain, nil, nil, order.WithSagaRepository(saga))
 
 	if _, err := svc.CreateOrdersFromCart(ctx, "buyer_1", addr(), nil, 1, ""); !errors.Is(err, order.ErrInsufficientStock) {
 		t.Fatalf("first attempt: want ErrInsufficientStock, got %v", err)

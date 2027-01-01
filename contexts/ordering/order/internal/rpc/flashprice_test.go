@@ -55,7 +55,7 @@ func flashLineHandler(t *testing.T, opts ...order.OrderServiceOption) *rpc.Order
 	}); err != nil {
 		t.Fatal(err)
 	}
-	svc := newSvc(t, fake.NewInMemoryOrderRepository(), carts, nil, nil, domain, nil, nil, opts...)
+	svc := newSvc(t, fake.NewInMemoryOrderRepository(), carts, nil, domain, nil, nil, opts...)
 	return newHandler(t, svc, &fakeAddrClient{addrs: []*identityv1.Address{addrA()}}, nil)
 }
 

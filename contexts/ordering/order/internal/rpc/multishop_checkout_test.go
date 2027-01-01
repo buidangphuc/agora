@@ -63,7 +63,7 @@ func voucherCheckout(t *testing.T) (*rpc.OrderHandler, *countingPromotion, *fake
 		t.Fatal(err)
 	}
 	promo := &countingPromotion{}
-	svc := newSvc(t, orders, carts, nil, nil, domain, nil, nil,
+	svc := newSvc(t, orders, carts, nil, domain, nil, nil,
 		order.WithSagaRepository(fake.NewInMemorySagaRepository()), order.WithPromotionClient(promo))
 	ac := &fakeAddrClient{addrs: []*identityv1.Address{addrA()}}
 	return newHandler(t, svc, ac, nil), promo, orders

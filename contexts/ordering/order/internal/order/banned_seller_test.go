@@ -59,7 +59,7 @@ func newBanRig(t *testing.T) *banRig {
 
 func (r *banRig) replica(t *testing.T) *order.OrderService {
 	t.Helper()
-	return newSvc(t, r.orders, nil, r.returns, r.pg.shipments(), r.domain, nil, nil,
+	return newSvc(t, r.orders, nil, r.returns, r.domain, nil, nil,
 		order.WithSagaRepository(r.sagas), order.WithOrderFlashSaleClient(r.flash), order.WithPromotionClient(r.promo),
 		order.WithReleaseRetry(time.Second, 1, time.Millisecond))
 }
@@ -367,7 +367,7 @@ func TestShippingRacesTheBanWithOneWinner(t *testing.T) {
 		wg.Go(func() {
 			<-start
 			time.Sleep(time.Duration(round%2) * raceStep)
-			_, shipErr = r.svc.CreateShipment(context.Background(), id)
+			_, shipErr = r.svc.UpdateOrderStatus(context.Background(), id, order.ActorSeller, store.OrderStatusShipped)
 		})
 		wg.Go(func() { <-start; cancelled, banErr = r.svc.CancelBannedSellerOrders(context.Background()) })
 		close(start)
@@ -379,24 +379,14 @@ func TestShippingRacesTheBanWithOneWinner(t *testing.T) {
 		if (shipErr == nil) == (cancelled == 1) {
 			t.Fatalf("round %d: ship error %v and %d cancelled, want one winner", round, shipErr, cancelled)
 		}
-		var shipments int
-		if err := r.pg.pool.QueryRow(t.Context(), `SELECT count(*) FROM shipments WHERE order_id = $1`, id).Scan(&shipments); err != nil {
-			t.Fatal(err)
-		}
 		if shipErr == nil {
 			r.wantKept(t, id, store.OrderStatusShipped)
-			if shipments != 1 {
-				t.Fatalf("round %d: %d shipments of the shipped order, want 1", round, shipments)
-			}
 			continue
 		}
 		if !errors.Is(shipErr, order.ErrInvalidStatus) {
 			t.Fatalf("round %d: ship error = %v, want ErrInvalidStatus", round, shipErr)
 		}
 		r.wantCancelled(t, id, orderv1.OrderStatus_ORDER_STATUS_PAID)
-		if shipments != 0 {
-			t.Fatalf("round %d: %d shipments of the cancelled order, want 0", round, shipments)
-		}
 	}
 }
 

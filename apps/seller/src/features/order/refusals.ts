@@ -9,10 +9,6 @@ const SELLER_REFUSALS: ReadonlyMap<string, string> = new Map([
     "Trạng thái hiện tại của đơn hàng không cho phép thao tác này.",
   ],
   [
-    "TRACKING_CODE_NOT_ACCEPTED",
-    "Không cần nhập mã vận đơn: mã được tạo khi giao hàng. Hãy tải lại trang.",
-  ],
-  [
     "SHIP_FROM_UNKNOWN",
     "Chưa xác định được nơi gửi của đơn hàng này. Vui lòng liên hệ Agora.",
   ],

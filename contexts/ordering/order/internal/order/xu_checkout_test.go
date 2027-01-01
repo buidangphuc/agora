@@ -255,7 +255,7 @@ func TestAnUnknownPlacementReleasesNoXu(t *testing.T) {
 	base := twoSellerRig(t, 5)
 	blind := blindOrders{fake.NewInMemoryOrderRepository()}
 	blind.SetMoneyPurchase("buyer_1", true)
-	svc := newSvc(t, blind, base.cart, nil, nil, base.domain, nil, nil,
+	svc := newSvc(t, blind, base.cart, nil, base.domain, nil, nil,
 		order.WithSagaRepository(sagas), order.WithXuClient(bank), order.WithOrderPlacer(refusingPlacer{errors.New("commit answer lost")}))
 	_, err := svc.CreateOrdersFromCart(context.Background(), "buyer_1", addr(), nil, 1, "", order.WithXu(1000, nil))
 	if !errors.Is(err, order.ErrPlacementUnknown) {

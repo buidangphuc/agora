@@ -31,7 +31,7 @@ func newKeyedRig(t *testing.T) *keyedRig {
 		sagas:  fake.NewInMemorySagaRepository(),
 		carts:  fake.NewInMemoryCartRepository(),
 	}
-	r.svc = newSvc(t, r.orders, r.carts, nil, nil, r.domain, nil, nil, order.WithSagaRepository(r.sagas))
+	r.svc = newSvc(t, r.orders, r.carts, nil, r.domain, nil, nil, order.WithSagaRepository(r.sagas))
 	return r
 }
 
@@ -262,7 +262,7 @@ func (c *failOnceCart) RemoveItems(ctx context.Context, userID string, ids []str
 func TestKeyedReplay_RetriesTheCartClear(t *testing.T) {
 	r := newKeyedRig(t)
 	cart := &failOnceCart{InMemoryCartRepository: r.carts}
-	r.svc = newSvc(t, r.orders, cart, nil, nil, r.domain, nil, nil, order.WithSagaRepository(r.sagas))
+	r.svc = newSvc(t, r.orders, cart, nil, r.domain, nil, nil, order.WithSagaRepository(r.sagas))
 	r.addToCart(t, "buyer_1")
 	if _, err := r.checkout("buyer_1", "K-cart"); err != nil {
 		t.Fatal(err)

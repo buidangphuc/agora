@@ -107,7 +107,7 @@ func TestSagaViewShowsOnlyRecordedFacts(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			svc := newSvc(t, nil, nil, nil, nil, nil, nil, nil, order.WithSagaRepository(recordedReservations{rows: tc.rows}))
+			svc := newSvc(t, nil, nil, nil, nil, nil, nil, order.WithSagaRepository(recordedReservations{rows: tc.rows}))
 
 			view, err := svc.SagaView(context.Background(), store.Order{
 				ID: "ord_1", Status: tc.status, PaymentMethod: tc.method, PaidAt: tc.paidAt, DeliveredAt: tc.deliveredAt, CreatedAt: *at(9, 0),
@@ -149,7 +149,7 @@ func TestSagaViewShowsOnlyRecordedFacts(t *testing.T) {
 }
 
 func TestSagaViewFailsWhenReservationsCannotBeRead(t *testing.T) {
-	svc := newSvc(t, nil, nil, nil, nil, nil, nil, nil, order.WithSagaRepository(recordedReservations{err: errStoreDown}))
+	svc := newSvc(t, nil, nil, nil, nil, nil, nil, order.WithSagaRepository(recordedReservations{err: errStoreDown}))
 	if view, err := svc.SagaView(context.Background(), store.Order{ID: "ord_1"}); !errors.Is(err, errStoreDown) || view.Steps != nil {
 		t.Fatalf("view = %+v, %v; want the store error", view, err)
 	}

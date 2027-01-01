@@ -59,8 +59,7 @@ func internalSvc(t testing.TB, opts ...OrderServiceOption) *OrderService {
 		WithXuClient(internalIdleXu{}),
 		WithOrderShipper(fake.NewInMemoryOrderRepository()),
 	}, opts...)
-	svc, err := NewOrderService(nil, nil, fake.NewInMemoryReturnRepository(), fake.NewInMemoryShipmentRepository(),
-		upstreamtest.NewDomain(map[string]int32{}), internalIdleAddress{}, nil, all...)
+	svc, err := NewOrderService(nil, nil, fake.NewInMemoryReturnRepository(), upstreamtest.NewDomain(map[string]int32{}), internalIdleAddress{}, nil, all...)
 	if err != nil {
 		t.Fatalf("NewOrderService: %v", err)
 	}

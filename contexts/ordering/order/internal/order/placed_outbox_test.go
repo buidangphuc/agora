@@ -51,7 +51,7 @@ func placedRig(t *testing.T, deadline time.Duration) (*checkoutRig, *pgOutbox) {
 			{ID: "ci_a", ListingID: "lst_a", Quantity: 2, SellerID: "sa", UnitPrice: 1000},
 		}},
 	}
-	r.svc = newSvc(t, r.orders, r.cart, nil, nil, r.domain, nil, nil,
+	r.svc = newSvc(t, r.orders, r.cart, nil, r.domain, nil, nil,
 		order.WithSagaRepository(r.sagas),
 		order.WithPaymentDeadline(deadline))
 	return r, outbox
@@ -136,7 +136,7 @@ func TestPaymentDueAtSnapshotSurvivesConfigChange(t *testing.T) {
 		t.Fatalf("order: %v %v", err, before.PaymentDueAt)
 	}
 	// "Restart" with PAYMENT_DEADLINE=1h over the same store.
-	restarted := newSvc(t, r.orders, r.cart, nil, nil, r.domain, nil, nil,
+	restarted := newSvc(t, r.orders, r.cart, nil, r.domain, nil, nil,
 		order.WithPaymentDeadline(time.Hour))
 	after, err := restarted.GetOrder(context.Background(), before.ID)
 	if err != nil || after.PaymentDueAt == nil {

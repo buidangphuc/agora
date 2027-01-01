@@ -8230,6 +8230,23 @@ features:
         - "contracts/platform/order/v1/old_books_contract_test.go::TestTheOlderListsAreGone"
     notes: "old-books-removal: VERIFIED BY the test above; no user journey."
 
+  - id: contracts.old-shipment-the-contract-declares-none-of-it
+    title: "Old shipment: The contract declares none of it"
+    persona: seller
+    priority: P1
+    summary: "Old shipment: The contract declares none of it (change old-shipment-removal)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptors of `order.proto` and `notification.proto` are read"
+      - "Then the two RPCs, the six messages and the enum are absent, and the three fields are absent and reserved"
+    tags: [unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/old_shipment_contract_test.go::TestTheOldShipmentIsGone"
+    notes: "old-shipment-removal: VERIFIED BY the test above; no user journey."
+
   - id: contracts.one-decider-one-decider-the-older-way-is-not-in-the-contract
     title: "One decider: The older way is not in the contract"
     persona: seller

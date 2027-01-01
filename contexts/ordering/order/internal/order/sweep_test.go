@@ -29,7 +29,7 @@ func newSweepRig(t *testing.T) *sweepRig {
 		sagas:  fake.NewInMemorySagaRepository(),
 		carts:  fake.NewInMemoryCartRepository(),
 	}
-	r.svc = newSvc(t, r.orders, r.carts, nil, nil, r.domain, nil, nil,
+	r.svc = newSvc(t, r.orders, r.carts, nil, r.domain, nil, nil,
 		order.WithSagaRepository(r.sagas), order.WithReservationTTL(testTTL),
 		order.WithReleaseRetry(time.Second, 1, time.Millisecond))
 	if _, err := r.carts.AddItem(context.Background(), store.CartItem{

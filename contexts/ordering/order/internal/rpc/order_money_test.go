@@ -32,7 +32,7 @@ func (b *moneyBooks) OrderMoneyByIDs(_ context.Context, ids []string) ([]store.O
 
 func moneyHandler(t *testing.T, b rpc.MoneyBooks) *rpc.OrderHandler {
 	t.Helper()
-	return newHandler(t, newSvc(t, nil, nil, nil, nil, nil, nil, nil), nil, nil).WithMoneyBooks(b)
+	return newHandler(t, newSvc(t, nil, nil, nil, nil, nil, nil), nil, nil).WithMoneyBooks(b)
 }
 
 func period(from, to time.Time) *orderv1.ListOrderMoneyRequest {
