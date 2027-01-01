@@ -8,7 +8,6 @@ import (
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/proto"
 
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/engagement"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/rpc"
@@ -70,18 +69,16 @@ func (r *returnFake) GetReturn(_ context.Context, id string) (string, orderv1.Re
 
 type factRepo struct {
 	*storetest.FakeDisputeRepository
-	facts []*engagementv1.DisputeResolved
 }
 
-func (f *factRepo) ResolveWithEvent(ctx context.Context, d store.Dispute, prev store.DisputeStatus, fact proto.Message) (store.Dispute, error) {
-	out, err := f.FakeDisputeRepository.ResolveWithEvent(ctx, d, prev, fact)
-	if err != nil {
-		return out, err
+func (f *factRepo) changes() []*engagementv1.DisputeChanged {
+	var out []*engagementv1.DisputeChanged
+	for _, e := range f.Events() {
+		if e.GetPreviousStatus() != engagementv1.DisputeStatus_DISPUTE_STATUS_UNSPECIFIED {
+			out = append(out, e)
+		}
 	}
-	if dr, ok := fact.(*engagementv1.DisputeResolved); ok {
-		f.facts = append(f.facts, dr)
-	}
-	return out, nil
+	return out
 }
 
 type escFixture struct {
@@ -156,8 +153,8 @@ func (f *escFixture) assertNoAuditNoFact(t *testing.T) {
 	if len(f.audit.generic) != 0 {
 		t.Fatalf("no audit event expected, got %+v", f.audit.generic)
 	}
-	if len(f.repo.facts) != 0 {
-		t.Fatalf("no DisputeResolved expected, got %v", f.repo.facts)
+	if len(f.repo.changes()) != 0 {
+		t.Fatalf("no DisputeChanged expected, got %v", f.repo.changes())
 	}
 }
 
@@ -361,10 +358,10 @@ func TestResolveDisputeOpenToRejectedAllowed(t *testing.T) {
 	if len(f.audit.generic) != 1 || f.audit.generic[0].Action != "dispute.resolve" {
 		t.Fatalf("want exactly 1 dispute.resolve event, got %+v", f.audit.generic)
 	}
-	if len(f.repo.facts) != 1 {
-		t.Fatalf("want exactly 1 DisputeResolved, got %d", len(f.repo.facts))
+	if len(f.repo.changes()) != 1 {
+		t.Fatalf("want exactly 1 DisputeChanged, got %d", len(f.repo.changes()))
 	}
-	if fact := f.repo.facts[0]; fact.GetStatus() != stRejected || fact.GetRuling() != rulingNone || fact.GetDisputeId() != id {
+	if fact := f.repo.changes()[0]; fact.GetStatus() != stRejected || fact.GetRuling() != rulingNone || fact.GetDisputeId() != id {
 		t.Fatalf("fact = %v", fact)
 	}
 }
@@ -491,16 +488,16 @@ func TestResolveDisputeBuyerFavourAuditAndEvent(t *testing.T) {
 		ev.Metadata["ruling"] != "buyer_favour" || ev.Metadata["return_id"] != "r-1" || ev.Metadata["status"] != "resolved" {
 		t.Fatalf("event = %+v", ev)
 	}
-	if len(f.repo.facts) != 1 {
-		t.Fatalf("want exactly 1 DisputeResolved, got %d", len(f.repo.facts))
+	if len(f.repo.changes()) != 1 {
+		t.Fatalf("want exactly 1 DisputeChanged, got %d", len(f.repo.changes()))
 	}
-	fact := f.repo.facts[0]
+	fact := f.repo.changes()[0]
 	if fact.GetDisputeId() != id || fact.GetOrderId() != "o-1" || fact.GetReturnId() != "r-1" ||
 		fact.GetStatus() != stResolved || fact.GetRuling() != rulingBuyer || fact.GetResolverId() != "adm-1" {
 		t.Fatalf("fact = %v", fact)
 	}
-	if fact.GetResolvedAt() == nil || fact.GetResolvedAt().AsTime().Before(before) {
-		t.Fatalf("resolved_at not set: %v", fact.GetResolvedAt())
+	if fact.GetChangedAt() == nil || fact.GetChangedAt().AsTime().Before(before) {
+		t.Fatalf("changed_at not set: %v", fact.GetChangedAt())
 	}
 }
 
@@ -511,10 +508,10 @@ func TestResolveDisputeRejectedEventNoRuling(t *testing.T) {
 	if _, err := f.rule(adminCtx(), id, stRejected, rulingNone); err != nil {
 		t.Fatalf("ResolveDispute: %v", err)
 	}
-	if len(f.repo.facts) != 1 {
-		t.Fatalf("want exactly 1 DisputeResolved, got %d", len(f.repo.facts))
+	if len(f.repo.changes()) != 1 {
+		t.Fatalf("want exactly 1 DisputeChanged, got %d", len(f.repo.changes()))
 	}
-	if fact := f.repo.facts[0]; fact.GetStatus() != stRejected || fact.GetRuling() != rulingNone {
+	if fact := f.repo.changes()[0]; fact.GetStatus() != stRejected || fact.GetRuling() != rulingNone {
 		t.Fatalf("fact = %v", fact)
 	}
 }
@@ -526,8 +523,8 @@ func TestResolveDisputeSellerFavourEvent(t *testing.T) {
 	if _, err := f.rule(adminCtx(), id, stResolved, rulingSeller); err != nil {
 		t.Fatalf("ResolveDispute: %v", err)
 	}
-	if len(f.repo.facts) != 1 || f.repo.facts[0].GetRuling() != rulingSeller {
-		t.Fatalf("facts = %v", f.repo.facts)
+	if len(f.repo.changes()) != 1 || f.repo.changes()[0].GetRuling() != rulingSeller {
+		t.Fatalf("facts = %v", f.repo.changes())
 	}
 	if f.audit.generic[0].Metadata["ruling"] != "seller_favour" {
 		t.Fatalf("audit metadata = %v", f.audit.generic[0].Metadata)
@@ -535,14 +532,14 @@ func TestResolveDisputeSellerFavourEvent(t *testing.T) {
 }
 
 // Scenario: Dispute escalation: Open dispute moves to investigating
-func TestResolveDisputeInvestigatingWritesNoFact(t *testing.T) {
+func TestResolveDisputeInvestigatingIsAnnounced(t *testing.T) {
 	f := newEscFixture(t)
 	id := f.seed(t, store.Dispute{ReturnID: "r-1", Status: store.DisputeStatusOpen})
 	if _, err := f.rule(adminCtx(), id, stInvestigating, rulingNone); err != nil {
 		t.Fatalf("ResolveDispute: %v", err)
 	}
-	if f.stored(t, id).Status != store.DisputeStatusInvestigating || len(f.repo.facts) != 0 {
-		t.Fatalf("status/facts wrong: %+v %v", f.stored(t, id), f.repo.facts)
+	if c := f.repo.changes(); f.stored(t, id).Status != store.DisputeStatusInvestigating || len(c) != 1 || c[0].GetStatus() != stInvestigating || c[0].GetVersion() != 2 {
+		t.Fatalf("status/facts wrong: %+v %v", f.stored(t, id), f.repo.changes())
 	}
 }
 

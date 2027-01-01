@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -233,8 +232,8 @@ func TestARulingWithAStalePreviousStatusWritesNothing(t *testing.T) {
 	if _, err := repo.UpdateDispute(callerCtx(), d, store.DisputeStatusInvestigating, "admin-1"); err == nil {
 		t.Fatal("second resolution on a closed dispute succeeded, want error")
 	}
-	if n := len(disputeFactPayloads(t, pool)); n != 1 {
-		t.Fatalf("DisputeResolved rows = %d, want 1", n)
+	if n := len(disputeFactPayloads(t, pool)); n != 2 {
+		t.Fatalf("DisputeChanged rows = %d, want 2", n)
 	}
 	got, _ := repo.GetDispute(callerCtx(), d.ID)
 	if got.Ruling != engagementv1.DisputeRuling_DISPUTE_RULING_BUYER_FAVOUR || got.Resolution != "refund" {
@@ -255,10 +254,10 @@ CREATE TRIGGER fail_dispute_update BEFORE UPDATE ON disputes FOR EACH ROW EXECUT
 		t.Fatal(err)
 	}
 	if _, err := repo.UpdateDispute(callerCtx(), d, store.DisputeStatusInvestigating, "admin-1"); err == nil {
-		t.Fatal("ResolveWithEvent succeeded despite failing update")
+		t.Fatal("UpdateDispute succeeded despite failing update")
 	}
-	if n := len(disputeFactPayloads(t, pool)); n != 0 {
-		t.Fatalf("DisputeResolved rows after failed update = %d, want 0", n)
+	if n := len(disputeFactPayloads(t, pool)); n != 1 {
+		t.Fatalf("DisputeChanged rows after failed update = %d, want 1", n)
 	}
 	if got, _ := repo.GetDispute(callerCtx(), d.ID); got.Status != store.DisputeStatusInvestigating {
 		t.Fatalf("status after failed update = %s, want INVESTIGATING", got.Status)
@@ -270,15 +269,15 @@ CREATE TRIGGER fail_dispute_update BEFORE UPDATE ON disputes FOR EACH ROW EXECUT
 	if _, err := repo.UpdateDispute(callerCtx(), d, store.DisputeStatusInvestigating, "admin-1"); err != nil {
 		t.Fatalf("retry on healthy store: %v", err)
 	}
-	if n := len(disputeFactPayloads(t, pool)); n != 1 {
-		t.Fatalf("DisputeResolved rows after retry = %d, want 1", n)
+	if n := len(disputeFactPayloads(t, pool)); n != 2 {
+		t.Fatalf("DisputeChanged rows after retry = %d, want 2", n)
 	}
 }
 
 func seedForList(t *testing.T, repo *store.PostgresDisputeRepository, n int, st func(i int) store.DisputeStatus, at func(i int) time.Time) {
 	t.Helper()
 	for i := 0; i < n; i++ {
-		if _, err := repo.CreateDispute(callerCtx(), disputeRow(fmt.Sprintf("d-%03d", i), "o-1", "", st(i), at(i))); err != nil {
+		if _, err := repo.CreateDispute(callerCtx(), disputeRow(fmt.Sprintf("d-%03d", i), "o-1", fmt.Sprintf("r-%03d", i), st(i), at(i))); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -303,7 +302,7 @@ func TestListDisputesByStatusOldestFirst(t *testing.T) {
 		{"d-b", store.DisputeStatusOpen, 20},
 	}
 	for _, r := range rows {
-		if _, err := repo.CreateDispute(ctx, disputeRow(r.id, "o-"+r.id, "", r.st, listBase.Add(time.Duration(r.at)*time.Minute))); err != nil {
+		if _, err := repo.CreateDispute(ctx, disputeRow(r.id, "o-"+r.id, "r-"+r.id, r.st, listBase.Add(time.Duration(r.at)*time.Minute))); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -398,7 +397,7 @@ func TestListDisputesByOrderNewestFirst(t *testing.T) {
 	repo := store.NewPostgresDisputeRepository(pool, testOutbox(t, pool))
 	ctx := callerCtx()
 	for i, o := range []string{"o-1", "o-2", "o-1", "o-1"} {
-		if _, err := repo.CreateDispute(ctx, disputeRow(fmt.Sprintf("d-%d", i), o, "", store.DisputeStatusOpen, listBase.Add(time.Duration(i)*time.Minute))); err != nil {
+		if _, err := repo.CreateDispute(ctx, disputeRow(fmt.Sprintf("d-%d", i), o, fmt.Sprintf("r-%d", i), store.DisputeStatusOpen, listBase.Add(time.Duration(i)*time.Minute))); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -437,8 +436,8 @@ func TestUpdateDisputeGuardedOnStatus(t *testing.T) {
 	if got.Status != store.DisputeStatusResolved || got.Ruling != engagementv1.DisputeRuling_DISPUTE_RULING_BUYER_FAVOUR || got.Resolution != "refund" {
 		t.Fatalf("stored = %+v, want RESOLVED with ruling BUYER_FAVOUR and resolution refund", got)
 	}
-	if n := len(disputeFactPayloads(t, pool)); n != 1 {
-		t.Fatalf("DisputeResolved rows = %d, want 1", n)
+	if n := len(disputeFactPayloads(t, pool)); n != 2 {
+		t.Fatalf("DisputeChanged rows = %d, want 2", n)
 	}
 }
 
@@ -449,6 +448,7 @@ func TestUpdateDisputeAppliesWhenStatusMatches(t *testing.T) {
 	d := seedInvestigating(t, repo)
 	d.Status = store.DisputeStatusInvestigating
 	d.Ruling = engagementv1.DisputeRuling_DISPUTE_RULING_UNSPECIFIED
+	d.AwardedValue = 0
 	d.Resolution = "new note"
 	updated, err := repo.UpdateDispute(callerCtx(), d, store.DisputeStatusInvestigating, "admin-1")
 	if err != nil {

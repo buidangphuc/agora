@@ -8,7 +8,6 @@ import (
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/proto"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 
@@ -137,40 +136,34 @@ func (a *disputeAuditFake) WriteAuditEvent(_ context.Context, ev auditx.Event) e
 	return nil
 }
 
-// disputeSpyRepo records call order and the facts handed to ResolveWithEvent;
-// facts are only kept when the wrapped repository accepted the update.
+// disputeSpyRepo records the order of the calls.
 type disputeSpyRepo struct {
 	*storetest.FakeDisputeRepository
 	log          *disputeCallLog
 	updateErr    error
-	resolveErr   error
 	beforeUpdate func()
-	facts        []*engagementv1.DisputeResolved
 }
 
-func (r *disputeSpyRepo) UpdateDispute(ctx context.Context, d store.Dispute, prev store.DisputeStatus) (store.Dispute, error) {
+func (r *disputeSpyRepo) UpdateDispute(ctx context.Context, d store.Dispute, prev store.DisputeStatus, resolverID string) (store.Dispute, error) {
 	r.log.calls = append(r.log.calls, "update")
-	if r.beforeUpdate != nil {
-		r.beforeUpdate()
+	if hook := r.beforeUpdate; hook != nil {
+		r.beforeUpdate = nil
+		hook()
 	}
 	if r.updateErr != nil {
 		return store.Dispute{}, r.updateErr
 	}
-	return r.FakeDisputeRepository.UpdateDispute(ctx, d, prev)
+	return r.FakeDisputeRepository.UpdateDispute(ctx, d, prev, resolverID)
 }
 
-func (r *disputeSpyRepo) ResolveWithEvent(ctx context.Context, d store.Dispute, prev store.DisputeStatus, fact proto.Message) (store.Dispute, error) {
-	r.log.calls = append(r.log.calls, "resolve")
-	if r.resolveErr != nil {
-		return store.Dispute{}, r.resolveErr
-	}
-	got, err := r.FakeDisputeRepository.ResolveWithEvent(ctx, d, prev, fact)
-	if err == nil {
-		if f, ok := fact.(*engagementv1.DisputeResolved); ok {
-			r.facts = append(r.facts, f)
+func (r *disputeSpyRepo) changes() []*engagementv1.DisputeChanged {
+	var out []*engagementv1.DisputeChanged
+	for _, e := range r.Events() {
+		if e.GetPreviousStatus() != engagementv1.DisputeStatus_DISPUTE_STATUS_UNSPECIFIED {
+			out = append(out, e)
 		}
 	}
-	return got, err
+	return out
 }
 
 type disputeFixture struct {
@@ -214,8 +207,8 @@ func (f *disputeFixture) assertUntouched(t *testing.T, id string, status store.D
 	if got.Status != status || got.Resolution != "" || got.Ruling != engagementv1.DisputeRuling_DISPUTE_RULING_UNSPECIFIED {
 		t.Fatalf("dispute must be unchanged: %+v", got)
 	}
-	if len(f.audit.events) != 0 || len(f.repo.facts) != 0 {
-		t.Fatalf("no audit event / fact expected, got %d / %d", len(f.audit.events), len(f.repo.facts))
+	if len(f.audit.events) != 0 || len(f.repo.changes()) != 0 {
+		t.Fatalf("no audit event / fact expected, got %d / %d", len(f.audit.events), len(f.repo.changes()))
 	}
 }
 
@@ -238,8 +231,8 @@ func TestResolveDisputeOpenToInvestigating(t *testing.T) {
 	if st := f.get(t.Context(), t, id); st.Status != store.DisputeStatusInvestigating || st.Resolution != "looking into it" {
 		t.Fatalf("persisted %+v", st)
 	}
-	if len(f.repo.facts) != 0 {
-		t.Fatalf("no DisputeResolved fact for a non-closing move, got %d", len(f.repo.facts))
+	if c := f.repo.changes(); len(c) != 1 || c[0].GetStatus() != engagementv1.DisputeStatus_DISPUTE_STATUS_INVESTIGATING {
+		t.Fatalf("want one INVESTIGATING change, got %v", c)
 	}
 }
 
@@ -270,8 +263,8 @@ func TestResolveDisputeWithoutReturnNoRulingNeeded(t *testing.T) {
 	if got.Status != store.DisputeStatusResolved {
 		t.Fatalf("status = %s", got.Status)
 	}
-	if len(f.repo.facts) != 1 || f.repo.facts[0].GetRuling() != engagementv1.DisputeRuling_DISPUTE_RULING_UNSPECIFIED {
-		t.Fatalf("facts = %v", f.repo.facts)
+	if len(f.repo.changes()) != 1 || f.repo.changes()[0].GetRuling() != engagementv1.DisputeRuling_DISPUTE_RULING_UNSPECIFIED {
+		t.Fatalf("facts = %v", f.repo.changes())
 	}
 }
 
@@ -282,7 +275,7 @@ func TestResolveDisputeAuditBeforeUpdateAndEvent(t *testing.T) {
 	if _, err := f.svc.ResolveDispute(context.Background(), "adm-1", id, store.DisputeStatusResolved, buyerFavour, " refund buyer "); err != nil {
 		t.Fatalf("ResolveDispute: %v", err)
 	}
-	if got := f.log.calls; len(got) != 2 || got[0] != "audit" || got[1] != "resolve" {
+	if got := f.log.calls; len(got) != 2 || got[0] != "audit" || got[1] != "update" {
 		t.Fatalf("call order = %v, want [audit resolve]", got)
 	}
 	if len(f.audit.events) != 1 {
@@ -301,17 +294,17 @@ func TestResolveDisputeAuditBeforeUpdateAndEvent(t *testing.T) {
 			t.Errorf("metadata[%s] = %q, want %q", k, ev.Metadata[k], v)
 		}
 	}
-	if len(f.repo.facts) != 1 {
-		t.Fatalf("want 1 fact, got %d", len(f.repo.facts))
+	if len(f.repo.changes()) != 1 {
+		t.Fatalf("want 1 fact, got %d", len(f.repo.changes()))
 	}
-	fact := f.repo.facts[0]
+	fact := f.repo.changes()[0]
 	if fact.GetDisputeId() != id || fact.GetOrderId() != "o-1" || fact.GetReturnId() != "r-1" ||
 		fact.GetStatus() != engagementv1.DisputeStatus_DISPUTE_STATUS_RESOLVED ||
 		fact.GetRuling() != buyerFavour || fact.GetResolverId() != "adm-1" {
 		t.Errorf("fact = %v", fact)
 	}
-	if fact.GetResolvedAt() == nil || time.Since(fact.GetResolvedAt().AsTime()) > time.Minute {
-		t.Errorf("resolved_at = %v", fact.GetResolvedAt())
+	if fact.GetChangedAt() == nil || time.Since(fact.GetChangedAt().AsTime()) > time.Minute {
+		t.Errorf("changed_at = %v", fact.GetChangedAt())
 	}
 }
 
@@ -323,8 +316,8 @@ func TestResolveDisputeSellerFavourFact(t *testing.T) {
 	if err != nil || got.Ruling != sellerFavour {
 		t.Fatalf("got %+v, %v", got, err)
 	}
-	if len(f.repo.facts) != 1 || f.repo.facts[0].GetRuling() != sellerFavour {
-		t.Fatalf("facts = %v", f.repo.facts)
+	if len(f.repo.changes()) != 1 || f.repo.changes()[0].GetRuling() != sellerFavour {
+		t.Fatalf("facts = %v", f.repo.changes())
 	}
 	if f.audit.events[0].Metadata["ruling"] != "seller_favour" {
 		t.Errorf("metadata = %v", f.audit.events[0].Metadata)
@@ -338,9 +331,9 @@ func TestResolveDisputeRejectedFactNoRuling(t *testing.T) {
 	if _, err := f.svc.ResolveDispute(context.Background(), "adm-1", id, store.DisputeStatusRejected, 0, "no merit"); err != nil {
 		t.Fatal(err)
 	}
-	if len(f.repo.facts) != 1 || f.repo.facts[0].GetStatus() != engagementv1.DisputeStatus_DISPUTE_STATUS_REJECTED ||
-		f.repo.facts[0].GetRuling() != engagementv1.DisputeRuling_DISPUTE_RULING_UNSPECIFIED {
-		t.Fatalf("facts = %v", f.repo.facts)
+	if len(f.repo.changes()) != 1 || f.repo.changes()[0].GetStatus() != engagementv1.DisputeStatus_DISPUTE_STATUS_REJECTED ||
+		f.repo.changes()[0].GetRuling() != engagementv1.DisputeRuling_DISPUTE_RULING_UNSPECIFIED {
+		t.Fatalf("facts = %v", f.repo.changes())
 	}
 	if f.audit.events[0].Metadata["ruling"] != "" {
 		t.Errorf("ruling metadata = %q", f.audit.events[0].Metadata["ruling"])
@@ -355,8 +348,8 @@ func TestResolveDisputeOpenToRejectedService(t *testing.T) {
 	if err != nil || got.Status != store.DisputeStatusRejected {
 		t.Fatalf("got %+v, %v", got, err)
 	}
-	if len(f.audit.events) != 1 || len(f.repo.facts) != 1 {
-		t.Fatalf("events=%d facts=%d", len(f.audit.events), len(f.repo.facts))
+	if len(f.audit.events) != 1 || len(f.repo.changes()) != 1 {
+		t.Fatalf("events=%d facts=%d", len(f.audit.events), len(f.repo.changes()))
 	}
 }
 
@@ -380,7 +373,7 @@ func TestResolveDisputeAuditDownNoEvent(t *testing.T) {
 			requireAuditUnavailable(t, err)
 			f.assertUntouched(t, id, store.DisputeStatusInvestigating)
 			for _, c := range f.log.calls {
-				if c == "update" || c == "resolve" {
+				if c == "update" {
 					t.Fatalf("repository written despite audit failure: %v", f.log.calls)
 				}
 			}
@@ -392,21 +385,21 @@ func TestResolveDisputeAuditDownNoEvent(t *testing.T) {
 func TestResolveDisputeUpdateFailureNoFactThenRetry(t *testing.T) {
 	f := newDisputeFixture()
 	id := f.seed(t.Context(), t, store.DisputeStatusInvestigating, "r-1")
-	f.repo.resolveErr = errors.New("db down")
+	f.repo.updateErr = errors.New("db down")
 	_, err := f.svc.ResolveDispute(context.Background(), "adm-1", id, store.DisputeStatusResolved, buyerFavour, "x")
 	if err == nil || status.Code(err) == codes.Unavailable || errors.Is(err, engagement.ErrInvalidTransition) {
 		t.Fatalf("want a plain internal error, got %v", err)
 	}
-	if len(f.repo.facts) != 0 || f.get(t.Context(), t, id).Status != store.DisputeStatusInvestigating {
+	if len(f.repo.changes()) != 0 || f.get(t.Context(), t, id).Status != store.DisputeStatusInvestigating {
 		t.Fatalf("failed update must leave dispute and facts untouched")
 	}
-	f.repo.resolveErr = nil
+	f.repo.updateErr = nil
 	got, err := f.svc.ResolveDispute(context.Background(), "adm-1", id, store.DisputeStatusResolved, buyerFavour, "x")
 	if err != nil || got.Status != store.DisputeStatusResolved {
 		t.Fatalf("retry = %+v, %v", got, err)
 	}
-	if len(f.repo.facts) != 1 {
-		t.Fatalf("want exactly 1 fact after retry, got %d", len(f.repo.facts))
+	if len(f.repo.changes()) != 1 {
+		t.Fatalf("want exactly 1 fact after retry, got %d", len(f.repo.changes()))
 	}
 	if len(f.audit.events) != 2 {
 		t.Fatalf("audit events = %d, want one per attempt", len(f.audit.events))
@@ -619,8 +612,7 @@ func TestResolveDisputeStaleInvestigatingUpdateRefused(t *testing.T) {
 		cur.Status = store.DisputeStatusResolved
 		cur.Ruling = buyerFavour
 		cur.Resolution = "admin A ruling"
-		fact := &engagementv1.DisputeResolved{DisputeId: id, OrderId: cur.OrderID, ReturnId: cur.ReturnID, Status: engagementv1.DisputeStatus_DISPUTE_STATUS_RESOLVED, Ruling: buyerFavour}
-		if _, err := f.repo.ResolveWithEvent(ctx, cur, store.DisputeStatusInvestigating, fact); err != nil {
+		if _, err := f.repo.UpdateDispute(ctx, cur, store.DisputeStatusInvestigating, "adm-a"); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -632,7 +624,7 @@ func TestResolveDisputeStaleInvestigatingUpdateRefused(t *testing.T) {
 	if got.Status != store.DisputeStatusResolved || got.Ruling != buyerFavour || got.Resolution != "admin A ruling" {
 		t.Fatalf("stored = %+v, want admin A's resolution untouched", got)
 	}
-	if len(f.repo.facts) != 1 {
-		t.Fatalf("DisputeResolved facts = %d, want 1", len(f.repo.facts))
+	if len(f.repo.changes()) != 1 {
+		t.Fatalf("DisputeChanged facts = %d, want 1", len(f.repo.changes()))
 	}
 }

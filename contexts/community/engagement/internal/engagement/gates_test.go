@@ -65,7 +65,7 @@ func TestGateWritesAuditBeforeStateChange(t *testing.T) {
 		if _, err := f.svc.ResolveDispute(ctx, "adm-1", id, store.DisputeStatusResolved, buyerFavour, "refund"); err != nil {
 			t.Fatal(err)
 		}
-		if got := f.log.calls; !reflect.DeepEqual(got, []string{"audit", "resolve"}) {
+		if got := f.log.calls; !reflect.DeepEqual(got, []string{"audit", "update"}) {
 			t.Fatalf("order = %v, want [audit resolve]", got)
 		}
 		if len(f.audit.events) != 1 {
@@ -117,7 +117,7 @@ func TestResolveDisputeAuditFailureFailsClosedOnGate(t *testing.T) {
 	requireAuditUnavailable(t, err)
 	f.assertUntouched(t, id, store.DisputeStatusInvestigating)
 	for _, c := range f.log.calls {
-		if c == "update" || c == "resolve" {
+		if c == "update" {
 			t.Fatalf("state change ran after a failed audit: %v", f.log.calls)
 		}
 	}
@@ -166,17 +166,17 @@ func TestGateActionErrorIsReturnedAndRetryWritesNewEvent(t *testing.T) {
 	t.Run("resolve dispute", func(t *testing.T) {
 		f := newDisputeFixture()
 		id := f.seed(ctx, t, store.DisputeStatusInvestigating, "r-1")
-		f.repo.resolveErr = boom
+		f.repo.updateErr = boom
 		_, err := f.svc.ResolveDispute(ctx, "adm-1", id, store.DisputeStatusResolved, buyerFavour, "x")
 		if !errors.Is(err, boom) || status.Code(err) == codes.Unavailable {
 			t.Fatalf("first call err = %v, want the store error unchanged", err)
 		}
-		f.repo.resolveErr = nil
+		f.repo.updateErr = nil
 		if _, err := f.svc.ResolveDispute(ctx, "adm-1", id, store.DisputeStatusResolved, buyerFavour, "x"); err != nil {
 			t.Fatalf("retry: %v", err)
 		}
-		if len(f.audit.events) != 2 || len(f.repo.facts) != 1 {
-			t.Fatalf("audit events = %d (want 2), facts = %d (want 1)", len(f.audit.events), len(f.repo.facts))
+		if len(f.audit.events) != 2 || len(f.repo.changes()) != 1 {
+			t.Fatalf("audit events = %d (want 2), facts = %d (want 1)", len(f.audit.events), len(f.repo.changes()))
 		}
 	})
 

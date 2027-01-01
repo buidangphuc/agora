@@ -120,7 +120,7 @@ func seedFullVictim(t *testing.T, pool *pgxpool.Pool) {
 func seedDispute(t *testing.T, pool *pgxpool.Pool, id, claimant, defendant, status string) {
 	t.Helper()
 	exec(t, pool, `INSERT INTO disputes (id, order_id, claimant_id, defendant_id, reason, evidence_urls, status, resolution, ruling, return_id, award_limit)
-		VALUES ($1,'o-1',$2,$3,'Hàng giả',ARRAY['https://e/1','https://e/2'],$4,'admin text',$5,'r-' || $1,500)`,
+		VALUES ($1::varchar,'o-1',$2,$3,'Hàng giả',ARRAY['https://e/1','https://e/2'],$4,'admin text',$5,'r-' || $1::varchar,500)`,
 		id, claimant, defendant, status, int32(engagementv1.DisputeRuling_DISPUTE_RULING_BUYER_FAVOUR))
 }
 

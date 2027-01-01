@@ -12,7 +12,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"pgregory.net/rapid"
 
+	"github.com/buidangphuc/agora/contexts/community/engagement/internal/engagement"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
@@ -169,5 +171,46 @@ func TestOnlyTheCallersOwnOpenDisputeIsFound(t *testing.T) {
 		if err != nil || got != c.want {
 			t.Errorf("%s of %s = %v, %v; want %v", c.returnID, c.claimant, got, err, c.want)
 		}
+	}
+}
+
+// Scenario: Dispute input: The database takes whatever passes the check
+func TestTheDatabaseTakesEveryTextThatPassesTheCheck(t *testing.T) {
+	pool := testPool(t)
+	repo := store.NewPostgresDisputeRepository(pool, testOutbox(t, pool))
+	var stored int
+	text := func(t *rapid.T, label string, limit int) string {
+		piece := rapid.SampledFrom([]string{"a", " ", "đ", "😀", "\x00", "\xff", "\n", "'", "\\"})
+		return rapid.OneOf(
+			rapid.StringOfN(rapid.Rune(), 0, 12, -1),
+			rapid.Map(rapid.SliceOfN(piece, 0, 8), func(p []string) string { return strings.Join(p, "") }),
+			rapid.Map(rapid.IntRange(limit-2, limit+2), func(n int) string { return strings.Repeat("ệ", n) }),
+		).Draw(t, label)
+	}
+	rapid.Check(t, func(rt *rapid.T) {
+		links := rapid.SliceOfN(rapid.Custom(func(t *rapid.T) string {
+			return "https://e/" + text(t, "path", 490)
+		}), 0, 11).Draw(rt, "links")
+		in, err := engagement.CheckDispute(engagement.DisputeInput{
+			OrderID: text(rt, "order", 64), ReturnID: text(rt, "return", 64), BuyerID: "buyer-1",
+			Reason: text(rt, "reason", 1000), EvidenceURLs: links,
+		})
+		if err != nil {
+			return
+		}
+		_, err = repo.CreateDispute(callerCtx(), store.Dispute{
+			OrderID: in.OrderID, ReturnID: in.ReturnID, ClaimantID: in.BuyerID, DefendantID: "seller-1",
+			Reason: in.Reason, EvidenceURLs: in.EvidenceURLs,
+		})
+		if errors.Is(err, store.ErrOpenDisputeExists) {
+			return
+		}
+		if err != nil {
+			rt.Fatalf("the database refused what passed the check: %v", err)
+		}
+		stored++
+	})
+	if stored == 0 {
+		t.Fatal("nothing passed the check")
 	}
 }

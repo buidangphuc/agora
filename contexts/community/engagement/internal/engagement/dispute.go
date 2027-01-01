@@ -6,9 +6,6 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
-	"time"
-
-	"google.golang.org/protobuf/types/known/timestamppb"
 
 	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
@@ -200,32 +197,9 @@ func (s *DisputeService) ResolveDispute(
 
 	var updated store.Dispute
 	err = s.gate.Do(ctx, ev, func(ctx context.Context) error {
-		if status == store.DisputeStatusInvestigating {
-			u, err := s.repo.UpdateDispute(ctx, existing, prev)
-			if err != nil {
-				if errors.Is(err, store.ErrDisputeNotInState) {
-					return err
-				}
-				return fmt.Errorf("update dispute: %w", err)
-			}
-			updated = u
-			return nil
-		}
-		factStatus := engagementv1.DisputeStatus_DISPUTE_STATUS_RESOLVED
-		if status == store.DisputeStatusRejected {
-			factStatus = engagementv1.DisputeStatus_DISPUTE_STATUS_REJECTED
-		}
-		u, err := s.repo.ResolveWithEvent(ctx, existing, prev, &engagementv1.DisputeResolved{
-			DisputeId:  id,
-			OrderId:    existing.OrderID,
-			ReturnId:   existing.ReturnID,
-			Status:     factStatus,
-			Ruling:     ruling,
-			ResolverId: actorID,
-			ResolvedAt: timestamppb.New(time.Now().UTC()),
-		})
+		u, err := s.repo.UpdateDispute(ctx, existing, prev, actorID)
 		if err != nil {
-			return fmt.Errorf("resolve dispute: %w", err)
+			return fmt.Errorf("update dispute: %w", err)
 		}
 		updated = u
 		return nil
