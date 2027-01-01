@@ -8,13 +8,13 @@ Needs all other changes of the step in the branch. Sections 1, 2, 4 and 5.1 to 5
 
 ## 2. e2e, in the PR of changes 1 to 8
 
-- [ ] 2.1 Page objects: states, buttons and dialogs of `admin_payouts_page.py`; new `admin_debts_page.py` and `admin_wallets_page.py`; the statement in `admin_payments_page.py` and `seller_order_detail_page.py`
-- [ ] 2.2 `admin/payout_queue.feature`: the two present scenarios in two steps, at the end of the first a transfer for a payout that was recorded as not sent, which keeps the dialog open with the transfer code, `canApprove` in place of `canComplete` in `payout_queue_steps.py`, and `Payout queue: The bank returns a payout that was paid` (e2e)
-- [ ] 2.3 `admin/finance_team.feature` and `admin/staff_groups.feature`: the reason as a choice, the outcome APPROVED (e2e)
-- [ ] 2.4 `admin/wallet_corrections.feature` `Wallet corrections: A correction opens a debt and a write-off closes it` (e2e)
-- [ ] 2.5 `seller/order_statement.feature` `Order statement: A cash order says what the seller has in hand` (e2e)
-- [ ] 2.6 `payment/psc_commission.feature` reads the statement (e2e)
-- [ ] 2.7 `pytest --collect-only`; an `automated` entry with `covered_by` for each scenario in `FEATURES.yaml` of `payment`, with the services that the scenario checks. No file of `e2e` names what section 3 removes
+- [x] 2.1 Page objects: states, buttons and dialogs of `admin_payouts_page.py`; new `admin_debts_page.py` and `admin_wallets_page.py`; the statement in `admin_payments_page.py` and `seller_order_detail_page.py`
+- [x] 2.2 `admin/payout_queue.feature`: the two present scenarios in two steps, at the end of the first a transfer for a payout that was recorded as not sent, which keeps the dialog open with the transfer code, `canApprove` in place of `canComplete` in `payout_queue_steps.py`, and `Payout queue: The bank returns a payout that was paid` (e2e)
+- [x] 2.3 `admin/finance_team.feature` and `admin/staff_groups.feature`: the reason as a choice, the outcome APPROVED (e2e)
+- [x] 2.4 `admin/wallet_corrections.feature` `Wallet corrections: A correction opens a debt and a write-off closes it` (e2e)
+- [x] 2.5 `seller/order_statement.feature` `Order statement: A cash order says what the seller has in hand` (e2e)
+- [x] 2.6 `payment/psc_commission.feature` reads the statement (e2e)
+- [x] 2.7 `pytest --collect-only`; an `automated` entry with `covered_by` for each scenario in `FEATURES.yaml` of `payment`, with the services that the scenario checks. No file of `e2e` names what section 3 removes
 
 ## 3. Removals, the last PR
 
@@ -28,7 +28,7 @@ Needs all other changes of the step in the branch. Sections 1, 2, 4 and 5.1 to 5
 ## 4. Docs, in the PR of changes 1 to 8
 
 - [ ] 4.1 `plans/money-flows/plan.md` and `plans/money-flows/run/wave-8.md`; the last PR adds the run on `dev` and the removals
-- [ ] 4.2 `docs/adr/0029`
+- [x] 4.2 `docs/adr/0029`
 - [ ] 4.3 `docs/legal/cau-hoi-dpo-phap-che.md` and its check table
 
 ## 5. Proof
