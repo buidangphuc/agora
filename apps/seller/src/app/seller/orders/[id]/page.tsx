@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { OrderDetailView } from "@/features/seller/OrderDetailView";
-import { OrderSettlementCard } from "@/features/seller/OrderSettlementCard";
+import { OrderStatementCard } from "@/features/seller/OrderStatementCard";
 import { PrintButton } from "@/features/seller/PrintButton";
 import { PrintStyles } from "@/features/seller/PrintStyles";
 import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
@@ -9,7 +9,7 @@ import { SellerReturns } from "@/features/seller/SellerReturns";
 import { ShipOrderButton } from "@/features/seller/ShipOrderButton";
 import { isShippable } from "@/features/seller/domain/orderStatus";
 import { getTracking } from "@/lib/gateway/orders";
-import { getOrderSettlement } from "@/lib/gateway/payment";
+import { getOrderStatement } from "@/lib/gateway/payment";
 import { getPrincipal } from "@/lib/gateway/session";
 import { type UndoList, listOrderUndos } from "@/lib/gateway/undos";
 import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
@@ -34,24 +34,17 @@ export default async function SellerOrderDetailPage(props: {
     return null;
   }
 
-  const settlementRead = (async () => {
-    try {
-      return { settlement: await getOrderSettlement(order.id), failed: false };
-    } catch {
-      return { settlement: null, failed: true };
-    }
-  })();
   const tab =
     searchParams.tab === "shipment" || searchParams.tab === "returns"
       ? searchParams.tab
       : "items";
-  const [tracking, undos] = await Promise.all([
+  const [tracking, undos, statement] = await Promise.all([
     tab === "shipment" && order.trackingNumber !== ""
       ? getTracking(order.id)
       : null,
     tab === "returns" ? listOrderUndos(order.id) : UNREAD,
+    getOrderStatement(order.id),
   ]);
-  const { settlement, failed } = await settlementRead;
   const base = `/seller/orders/${order.id}`;
 
   return (
@@ -76,11 +69,7 @@ export default async function SellerOrderDetailPage(props: {
         }
       />
       <div className="mb-6">
-        <OrderSettlementCard
-          settlement={settlement}
-          failed={failed}
-          retryHref={`/seller/orders/${order.id}`}
-        />
+        <OrderStatementCard read={statement} retryHref={base} />
       </div>
       <OrderDetailView
         order={order}

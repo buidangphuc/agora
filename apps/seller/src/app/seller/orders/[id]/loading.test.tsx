@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 
 import SellerOrderDetailLoading from "./loading";
 
-describe("Order page settlement card loading", () => {
-  it("Breakdown of a settled order: loading skeleton includes the settlement card skeleton", () => {
+describe("Order page statement card loading", () => {
+  it("has the skeleton of the statement card", () => {
     render(<SellerOrderDetailLoading />);
-    expect(screen.getByTestId("settlement-skeleton")).toBeInTheDocument();
+    expect(screen.getByTestId("statement-skeleton")).toBeInTheDocument();
   });
 });
