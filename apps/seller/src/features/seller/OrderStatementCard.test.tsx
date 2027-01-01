@@ -152,8 +152,26 @@ describe("OrderStatementCard", () => {
       ["Thực nhận qua ví", "₫30.000"],
     ]);
     expect(card()).toHaveTextContent(
-      "Trong đó ₫20.000 là phần người mua trả bằng xu.",
+      "Khi bán, người mua đã trả ₫20.000 của đơn này bằng xu.",
     );
+  });
+
+  it("names the xu of the sale, not a part of the net, after a full refund", () => {
+    draw(
+      statement([...SETTLED, [Type.REFUND_DEDUCTION, -296000]], {
+        xuCredited: 37000,
+      }),
+    );
+    expect(rows().at(-1)).toEqual(["Thực nhận qua ví", "₫0"]);
+    expect(card()).toHaveTextContent(
+      "Khi bán, người mua đã trả ₫37.000 của đơn này bằng xu.",
+    );
+    expect(card()).not.toHaveTextContent("Trong đó");
+  });
+
+  it("writes a fractional commission rate with a decimal comma", () => {
+    draw(statement(SETTLED, { commissionRatePercent: 2.5 }));
+    expect(rows()[1]).toEqual(["Phí hoa hồng (2,5%)", "-₫14.000"]);
   });
 
   it("says whether the money of the order is held", () => {

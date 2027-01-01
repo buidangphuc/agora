@@ -111,6 +111,8 @@ describe("Wallet ledger type labels", () => {
     expect(screen.getAllByText("Thử lại").length).toBeGreaterThan(0);
     expect(screen.queryByText("Phí hoa hồng")).toBeNull();
     expect(screen.queryByText("Thanh toán đơn hàng")).toBeNull();
+    expect(screen.queryByText("Chưa có giao dịch nào")).toBeNull();
+    expect(screen.queryByText("Không còn giao dịch nào")).toBeNull();
   });
 
   it("guest is redirected to login", async () => {
@@ -151,6 +153,16 @@ describe("Wallet ledger type labels", () => {
       "/seller/wallet?cursor=next-cursor&page=2",
     );
     expect(screen.queryByRole("link", { name: "Trang đầu" })).toBeNull();
+  });
+
+  it("the last page of the ledger offers only the way back", async () => {
+    vi.mocked(listLedgerEntries).mockResolvedValue(
+      ledgerPage([entry("e41", WalletTransactionType.PAYOUT, -1000)]),
+    );
+    await renderPage({ cursor: "c3", page: "3" });
+    expect(listLedgerEntries).toHaveBeenCalledWith("seller-1", "c3");
+    expect(link("Trang đầu")).toHaveAttribute("href", "/seller/wallet");
+    expect(screen.queryByRole("link", { name: "Trang sau" })).toBeNull();
   });
 
   it("keeps both addresses of the ledger and the history", async () => {
@@ -208,16 +220,32 @@ describe("Wallet ledger type labels", () => {
           "ord12345-3456",
         ),
         entry("e2", WalletTransactionType.PAYOUT, -1000),
+        entry(
+          "e3",
+          WalletTransactionType.REFUND_DEDUCTION,
+          -124000,
+          "refund12-3456",
+        ),
+        entry("e4", WalletTransactionType.ADJUSTMENT, 5000, "adjust12-3456"),
+        entry("e5", WalletTransactionType.DEBT_REPAID, 2000),
       ]),
     );
     await renderPage();
-    expect(link("Đơn #ord12345")).toHaveAttribute(
-      "href",
-      "/seller/orders/ord12345-3456",
-    );
-    const [, , payoutRow] = within(ledger()).getAllByRole("row");
-    expect(within(payoutRow).getByText("–")).toBeInTheDocument();
-    expect(within(payoutRow).queryByRole("link")).toBeNull();
+    const [, sale, payout, refund, correction, repayment] =
+      within(ledger()).getAllByRole("row");
+    for (const [row, orderId] of [
+      [sale, "ord12345-3456"],
+      [refund, "refund12-3456"],
+      [correction, "adjust12-3456"],
+    ] as const) {
+      expect(
+        within(row).getByRole("link", { name: `Đơn #${orderId.slice(0, 8)}` }),
+      ).toHaveAttribute("href", `/seller/orders/${orderId}`);
+    }
+    for (const row of [payout, repayment]) {
+      expect(within(row).getByText("–")).toBeInTheDocument();
+      expect(within(row).queryByRole("link")).toBeNull();
+    }
     expect(await violations(document.body)).toEqual([]);
   });
 
