@@ -44,7 +44,7 @@ M5 takes `UndoDecided` 32 to 39. `goods_closed` is true when an earlier undo of 
 
 ## Files
 
-- `[MOD]` `contracts/platform/order/v1/order.proto`, `lifecycle_compat_test.go` (`orderCompletedF`), `undo_contract_test.go`, `contracts/testdata/undo-series.json`
+- `[MOD]` `contracts/platform/order/v1/order.proto`, `lifecycle_compat_test.go` (`orderCompletedF`), `undo_contract_test.go`
 - `[MOD]` `O/events/order_completed.go`, one line in `O/events/undo.go`, `O/store/order_status.go` (`goods_closed` before the builder)
 - `[MOD]` `W/events/order.go`; `[NEW]` `W/events/cash_facts_test.go`
 - `[MOD]` `e2e/tests/e2e/features/analytics/net_order_facts.feature`, READMEs, `FEATURES.yaml`
@@ -53,12 +53,13 @@ M5 takes `UndoDecided` 32 to 39. `goods_closed` is true when an earlier undo of 
 
 - M5 moves while this is written. Task 1.1 compares the text of the block, the field numbers and `undoFacts` again and comes before any code of `order`.
 - Stock falls at the checkout and the cash sale is dated days later. A single day can look odd; over 30 days it evens out.
+- An order that the older `order` completed has no sale, and a later undo of it carries `cash_sale_at`. Its negative rows are not in `order_facts_net`, and the forecast takes no unit below 0. It ends with the return window of these orders.
 - Cash revenue jumps into the reports with the release. The note of the release says so.
 
 ## Migration Plan
 
-No migration. Release `ordering`, then `analytics`.
+No migration. Release `analytics`, then `ordering`; the proposal says what happens in between and after a rollback.
 
 ## Open Questions
 
-None.
+- For the owner, found by the privacy review: the feature store leaves out what a buyer bought before his last refusal of personalisation, by the time of the sale. A cash order is dated on its completion. A buyer who orders while he refuses and agrees again before the completion has that order in his features; an online order of the same moment is left out. Accepted until the owner says otherwise; the other way is to carry the time of the order.

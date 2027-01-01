@@ -35,12 +35,18 @@ The reports, the forecast, the feature store and the recommendations read `order
 ## Non-functional requirements
 
 - An order is counted once, as an online or as a cash sale.
-- For any mix of undos before and after the completion the net rows of a line are never below 0 and end at 0 when all goods are undone.
+- For an order whose sale is in the warehouse and any mix of undos before and after the completion the net rows of a line are never below 0 and end at 0 when all goods are undone.
 - No new topic, consumer, setting or call between services.
 
 ## Data classification
 
-personal: the buyer id of a cash order enters the warehouse, as that of an online order does. The erasure re-keys it in the same rows, also for an event that comes after it.
+personal, the same kinds as for an online order:
+
+- What: the buyer id with the lines of a cash order (listing, variant, quantity, price) in `OrderCompleted`, and one row per line in `order_facts`.
+- Who gets it: every consumer of `order.events` receives the record, and a dead-letter topic can hold a copy for 7 days; only `analytics` reads the lines. From the warehouse: the Parquet export, the feature store and the recommendations, and sums without ids in the reports. Not GA4.
+- Erasure: the rows are re-keyed to the pseudonym, also for an event that comes later. An account with an open order cannot be erased.
+- Retention: none for rows of orders, as today; question DL-10 of the DPO list.
+- Basis: the open questions DL-1 and DL-2 of the DPO list cover the use of order rows; this change widens it from online to cash orders.
 
 ## Threat model
 
@@ -52,4 +58,8 @@ personal: the buyer id of a cash order enters the warehouse, as that of an onlin
 
 ## Rollout and rollback
 
-`order` first, then `analytics`; an older `analytics` skips the new fields. A cash completion written by an older `order` has no lines and is skipped with a warning. Rollback of `analytics` stops new cash sales; rows that exist stay right, because corrections are then missing only for them: reset the demo data after such a rollback.
+`analytics` first, then `order`. The new `analytics` skips a cash completion of the older `order`, which has no lines, and counts it as a decode failure; an undo of the older `order` has no `cash_sale_at` and corrects nothing. The other order works too: completions that the older `analytics` reads in between give no sale.
+
+An undo can therefore name a sale that the warehouse never got: of an order completed before the release, or while `analytics` was rolled back. Its rows are negative without a PAID row, and `order_facts_net` shows no such order, so no report falls below its sales. The forecast reads the raw rows: the units of that listing on that day can be too low, never below 0.
+
+Rollback of `order` alone: later undos of cash sales are not corrected, so these sales stay too high. Rollback of `analytics` alone: the sales and corrections of that time are missing. After either one reset the demo data of both contexts together.

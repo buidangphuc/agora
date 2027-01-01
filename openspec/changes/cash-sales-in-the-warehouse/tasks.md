@@ -2,7 +2,7 @@
 
 - [ ] 1.1 Take `origin/main` into the branch. Compare the MODIFIED block with `openspec/specs/order-facts` and with the archived delta of M5; copy the newer text and put the two changed lines on it again. Check that `UndoDecided` 40 and `OrderCompleted` 12 to 15 are free, and that package R1 of logistics has no open branch on `order.proto`
 - [ ] 1.2 Red: the new fields in `lifecycle_compat_test.go` and `undo_contract_test.go` (contract)
-- [ ] 1.3 `order.proto`, `make proto`, `buf lint`, `buf breaking`; `contracts/testdata/undo-series.json` and the tests that read it
+- [ ] 1.3 `order.proto`, `make proto`, `buf lint`, `buf breaking`; the tests that read `contracts/testdata/undo-series.json` stay green without a change
 
 ## 2. order
 
