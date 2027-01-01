@@ -161,6 +161,20 @@ describe("tailwind preset", () => {
   });
 });
 
+describe("dialog", () => {
+  it("is never higher than the screen, so that its body scrolls", async () => {
+    const { css } = await postcss([
+      tailwind({
+        presets: [preset],
+        content: [{ raw: components.dialog.content, extension: "html" }],
+        corePlugins: { preflight: false },
+      }),
+    ]).process("@tailwind utilities;", { from: undefined });
+    expect(css).toContain("max-height: calc(100dvh - 2rem)");
+    expect(components.dialog.body).toContain("overflow-y-auto");
+  });
+});
+
 describe("semantic colours with an opacity modifier", () => {
   it("compile to color-mix with the modifier and to 100% without one", async () => {
     const { css } = await postcss([
