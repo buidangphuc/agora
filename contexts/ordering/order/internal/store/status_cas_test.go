@@ -176,7 +176,7 @@ func TestUpdateOrderStatusFrom_PendingToShippedRequiresCOD_Postgres(t *testing.T
 	}
 }
 
-func TestUpdateOrderStatusShippedWritesOutboxRowNoShipment_Postgres(t *testing.T) {
+func TestUpdateOrderStatusShippedWritesOneOutboxRow_Postgres(t *testing.T) {
 	ctx := context.Background()
 	pool := pgPool(t)
 	repo := store.NewPostgresOrderRepository(pool, newOutbox(t, pool), store.WithShippedOutbox(shippedRow))

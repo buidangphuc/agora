@@ -19,7 +19,7 @@ only `UserStatusChanged` (`order-lifecycle-guards`) and SHALL ignore the rest.
 #### Scenario: ORD-1 Buyer contact data is masked and accounting data is kept
 - **GIVEN** buyer U has 3 orders with recipient "Nguyễn Văn A", phone "0901234567" and a street address, one return with reason "Hàng bị vỡ", and 2 cart items
 - **WHEN** a `UserErased` event for U is consumed
-- **THEN** all 3 orders read recipient name, phone, street, ward name and province name "Đã xóa" and have no unit code, the return reason reads "Đã xóa", U has 0 cart items, and order ids, `buyer_id`, `seller_id`, `total_amount`, items are byte-identical to before, and the 3 orders are marked with an erased buyer and not with an erased seller
+- **THEN** all 3 orders read recipient name, phone, street, ward name and province name "Đã xóa" and have no unit code, the return reason reads "Đã xóa", U has 0 cart items, and order ids, `buyer_id`, `seller_id`, `total_amount` and items are byte-identical to before, and the 3 orders are marked with an erased buyer and not with an erased seller
 - **VERIFIED BY**: `contexts/ordering/order/internal/events/user_erased_contract_test.go` `TestTheErasureThatIdentityProducesMasksTheOrdersOfThatUser`; `contexts/ordering/order/internal/store/user_erasure_test.go` `TestEraseUser`
 
 #### Scenario: ORD-2 Another user's data is untouched

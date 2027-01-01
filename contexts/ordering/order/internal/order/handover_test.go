@@ -207,7 +207,7 @@ func TestEveryHandOverMakesOneCode(t *testing.T) {
 	}
 }
 
-func TestAHandOverWritesNoShipment(t *testing.T) {
+func TestAHandOverWritesOneEventWithTheCode(t *testing.T) {
 	ctx := context.Background()
 	r := newHandOverRig(t, nil)
 	r.add(t, sendable(store.Order{ID: "ord_s"}))

@@ -545,10 +545,10 @@ order SHALL NOT be committed here (it commits on `PaymentSettled`). A COD order 
 - **THEN** each order and its `OrderShipped` event hold the same code of the form `CC` and 10 digits with a right check digit
 - **VERIFIED BY**: `contexts/ordering/order/internal/order/handover_test.go` `TestEveryHandOverMakesOneCode`
 
-#### Scenario: Hand-over: No shipment is written
+#### Scenario: Hand-over: A hand-over writes one event with the code
 - **WHEN** the seller ships an order
 - **THEN** one `OrderShipped` row holds the code of the order
-- **VERIFIED BY**: `contexts/ordering/order/internal/order/handover_test.go` `TestAHandOverWritesNoShipment`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/handover_test.go` `TestAHandOverWritesOneEventWithTheCode`
 
 #### Scenario: Hand-over: A taken code is made again
 - **WHEN** the code that is made is already held by another order
