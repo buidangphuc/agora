@@ -52,7 +52,7 @@ def opens_the_inbox(world: World, prm, entry):
 def finds_both(world: World, prm):
     notices = (
         world.page.get_by_test_id("notification-item")
-        .filter(has_text=prm.orders["order"])
+        .filter(has_text=f"#{prm.orders['order'][:8]}")
         .filter(visible=True)
     )
     for title in ("Đơn hàng mới", "Một đơn của shop đã bị hủy"):

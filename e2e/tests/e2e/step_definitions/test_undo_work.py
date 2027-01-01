@@ -31,7 +31,7 @@ def _w(world: World) -> OicWorld:
 
 def _row(world: World) -> Locator:
     order_id = _w(world).orders["order"]
-    return world.page.locator("tbody tr").filter(has_text=order_id).filter(visible=True)
+    return world.page.locator("tbody tr").filter(has_text=f"#{order_id[:8]}").filter(visible=True)
 
 
 def _open_queue(world: World) -> None:

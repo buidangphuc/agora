@@ -5,8 +5,8 @@ import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 import { Tabs } from "@fe-platform/ui/adapters/Tabs";
 import { Tag } from "@fe-platform/ui/adapters/Tag";
 
-import { formatVnMinutes } from "@/domain/dateTime";
-import { orderHref } from "@/features/orders/domain/orderFilters";
+import { formatDateTime } from "@/domain/dateTime";
+import { OrderRef } from "@/features/orders/OrderRef";
 import type { UndoQueueCountRow, UndoWorkRow } from "@/lib/gateway/undos";
 
 import { UndoControls, type UndoRights, offeredActions } from "./UndoControls";
@@ -51,12 +51,7 @@ export function UndoWorkView({
     {
       key: "order",
       title: "Đơn hàng",
-      render: ({ undo }) =>
-        linkOrder ? (
-          <Link href={orderHref(undo.orderId)}>{undo.orderId}</Link>
-        ) : (
-          <span className="font-mono">{undo.orderId}</span>
-        ),
+      render: ({ undo }) => <OrderRef id={undo.orderId} link={linkOrder} />,
     },
     {
       key: "kind",
@@ -80,7 +75,7 @@ export function UndoWorkView({
       title: "Chờ từ",
       render: ({ since, late }) => (
         <span className="flex flex-col items-start gap-1">
-          <span>{formatVnMinutes(since)}</span>
+          <span>{since ? formatDateTime(since) : ""}</span>
           <span>{since ? ageText(since, now) : ""}</span>
           {late ? <Tag color="warning">Quá hạn</Tag> : null}
         </span>
