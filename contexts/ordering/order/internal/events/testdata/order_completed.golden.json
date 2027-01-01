@@ -18,6 +18,7 @@
       {"listingId": "listing-1", "variantId": "variant-1", "sellerId": "seller-1", "quantity": 2, "unitPrice": "100000", "currency": "VND"},
       {"listingId": "listing-2", "sellerId": "seller-1", "quantity": 1, "unitPrice": "100000", "currency": "VND"}
     ],
-    "goodsPaid": "270000"
+    "goodsPaid": "270000",
+    "placedAt": "2026-11-26T09:30:00Z"
   }
 }

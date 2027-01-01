@@ -19,6 +19,7 @@ func TestTheCompletedEventMatchesTheGoldenFileThatReferralReads(t *testing.T) {
 	windowEnd := completedAt.Add(15 * 24 * time.Hour)
 	o := goldenOrder()
 	o.CompletedAt, o.ReturnWindowEndsAt = &completedAt, &windowEnd
+	o.CreatedAt = completedAt.Add(-5 * 24 * time.Hour)
 	o.CompletedBy = int32(orderv1.CompletedBy_COMPLETED_BY_BUYER)
 	o.FillPaid()
 	row, err := events.BuildCompletedOutboxRow(o)
@@ -69,6 +70,13 @@ func TestACashCompletionCarriesItsSale(t *testing.T) {
 		t.Errorf("sums = %d paid, %d undone, closed %v", ev.GetGoodsPaid(), ev.GetGoodsUndone(), ev.GetGoodsClosed())
 	}
 
+	placedAt := time.Date(2026, 10, 15, 6, 0, 0, 0, time.UTC)
+	placed := cashSaleOrder(nil)
+	placed.CreatedAt = placedAt
+	if got := completedEvent(t, placed).GetPlacedAt(); got == nil || !placedAt.Equal(got.AsTime()) {
+		t.Errorf("placed_at = %v, want %v", got, placedAt)
+	}
+
 	closed := cashSaleOrder(nil)
 	closed.GoodsClosed = true
 	if !completedEvent(t, closed).GetGoodsClosed() {
@@ -80,10 +88,14 @@ func TestAnOnlineCompletionCarriesNoLines(t *testing.T) {
 	paidAt := time.Date(2026, 10, 10, 8, 0, 0, 0, time.UTC)
 	o := cashSaleOrder(&paidAt)
 	o.GoodsClosed = true
+	o.CreatedAt = paidAt.Add(-time.Hour)
 	ev := completedEvent(t, o)
 	if len(ev.GetItems()) != 0 || ev.GetGoodsPaid() != 0 || ev.GetGoodsUndone() != 0 || ev.GetGoodsClosed() {
 		t.Errorf("an online completion carries %d lines, %d paid, %d undone, closed %v",
 			len(ev.GetItems()), ev.GetGoodsPaid(), ev.GetGoodsUndone(), ev.GetGoodsClosed())
+	}
+	if ev.GetPlacedAt() != nil {
+		t.Errorf("an online completion carries placed_at %v", ev.GetPlacedAt())
 	}
 }
 
