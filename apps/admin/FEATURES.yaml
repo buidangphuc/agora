@@ -4429,7 +4429,7 @@ features:
     priority: P1
     summary: "Undo work: Staff find a return that waits (change feedback-in-apps)"
     entry_route: "/admin/undos"
-    services: [admin, gateway, order, audit]
+    services: [admin, buyer, gateway, order, audit]
     preconditions:
       login: admin
     acceptance:

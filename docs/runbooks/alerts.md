@@ -110,6 +110,7 @@ An undo has waited for more than 15 minutes, or Agora owes the seller the cash t
 1. Is `payment` running and reading `order.events`? Look for `consume: handler failed` in its log and for records in its dead-letter topic.
 2. Is the decision of the undo (event type `platform.order.v1.UndoDecided`, event id `undo-decided:<undo_id>`), or a later question (`undo-money-repeated:<undo_id>:<ask>`), still in `order_outbox_events`? A parked row has its own alert, `OutboxRowsParked`.
 3. Fix the cause, then use "Ghi sổ lại" in the queue (`RetryUndoBooking`) or wait for the next question.
+4. The second case, a booked undo whose paid cash `payment` has not confirmed (`booking_state` `booked`, `money_state` `cash_done` in the SQL above), is in no queue and has no button: call `OrderService.RetryUndoBooking` with its `undo_id`, or wait for the hourly question.
 
 ## UndoRefused
 `payment` answered that it cannot book the undo. Its order is not released and neither side can delete the account until this ends. `answer_code` names the cause:

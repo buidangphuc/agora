@@ -15480,13 +15480,14 @@ features:
     services: [order]
     acceptance:
       - "When the descriptor test reads `ReturnStatus` and `OrderReturn`"
-      - "Then `RETURN_STATUS_REFUND_DECIDED` is 6, the numbers 4 and 5 are reserved, `auto_refund_at` is field 11 of type Timestamp, and every earlier value and field is unchanged"
+      - "Then `RETURN_STATUS_REFUND_DECIDED` is 6, the numbers 4 and 5 are reserved, field 11 (`auto_refund_at`) is reserved, and every earlier value and field is unchanged"
     tags: [order, unit]
     status: not-testable
     tests:
       unit:
         - "contracts/platform/order/v1/lifecycle_compat_test.go::TestLifecycleContract_EnumsHaveFixedNamesAndNumbers"
         - "contracts/platform/order/v1/lifecycle_compat_test.go::TestLifecycleContract_ReturnAndEventAdditionsAreFixed"
+        - "contracts/platform/order/v1/older_feedback_contract_test.go::TestTheOlderFeedbackIsGone"
     notes: "return-endings (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."
 
   - id: contracts.net-facts-the-correction-fields-have-fixed-numbers

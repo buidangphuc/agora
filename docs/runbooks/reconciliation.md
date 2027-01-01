@@ -41,17 +41,19 @@ An order counts as paid online when it has a `paid_at`, whatever its payment met
 ### `cod_share`: the sale of a cash order is wrong
 `subject_id` is the order. Without a stored sale: the `OrderCompleted` event is stuck in the outbox of `order` or in the dead-letter topic of `payment.settlement`, same steps as `payment_order`. A sale for an order that is not completed, or another amount: a bug. Keep the item.
 
+The button "Ghi sổ lại" is shown only for a refused undo, one that has waited 15 minutes or more, or a transfer on its way for 3 days or more. For any other undo, staff with `refund.decide` call `OrderService.RetryUndoBooking` with the `undo_id`, the part of `subject_id` after the slash. "Ask again" below means the button where it is shown and this call otherwise.
+
 ### `undo_booking`: an undo of `order` and the one of `payment` differ
 `subject_id` is `<order>/<undo>`, or the order when its refunded money fits no undo.
-- No booking, or a version that `order` does not have: "Ghi sổ lại" on the order in the admin app (`RetryUndoBooking`).
+- No booking, or a version that `order` does not have: ask again.
 - A refused undo: the table of codes in `docs/runbooks/alerts.md`.
 - Other parts, a value before it that is not the sum of the earlier undos, an undo that `order` does not name, or a refunded amount that is not the sum of the undos: a bug. Keep the item.
 
 ### `undo_transfer`: the transfer of an undo does not fit
-`subject_id` is `<order>/<undo>`. An older state in `order`: "Ghi sổ lại" (`RetryUndoBooking`). Another amount, another state in `payment` or no transfer: a bug.
+`subject_id` is `<order>/<undo>`. An older state in `order`: ask again. Another amount, another state in `payment` or no transfer: a bug.
 
 ### `undo_batch`: the ledger of an undo is wrong
-`subject_id` is `<order>/<undo>`. When only the cash part of a compensation is missing: "Ghi sổ lại" (`RetryUndoBooking`) first, the question carries the state of the cash. Everything else: keep the item and open a bug.
+`subject_id` is `<order>/<undo>`. When only the cash part of a compensation is missing: ask again first, the question carries the state of the cash. Everything else: keep the item and open a bug.
 
 ### `released_order`: only one service released the order
 `subject_id` is the order. Released in `payment` only is a bug or a change by hand. Released in `order` only means that the `OrderReturnsClosed` was parked, and the money of the seller is held until it comes:

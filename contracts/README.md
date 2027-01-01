@@ -40,14 +40,14 @@ gateway and produces `UndoDecided`, and `payment` consumes it.
 and `OrderReturnsClosed.all_goods_undone`, which `referral` reads.
 
 `payment.proto` declares the event `UndoMoneyChanged`, the answer to an undo, and `order.proto` the event `UndoMoneyRepeated`
-and `OrderService.RetryUndoBooking`, which the gateway does not route. `order` fills `UndoDecided.platform_voucher_goods`.
+and `OrderService.RetryUndoBooking`, which the gateway forwards. `order` fills `UndoDecided.platform_voucher_goods`.
 `testdata/undo-series.json` holds random orders with the undos that `order` decides for them; `order` writes it
 (`UPDATE_GOLDEN=1`, `contexts/ordering/order/internal/events/undo_series_test.go`).
 
-`order.proto` declares `UndoStage` (where a claim, a refund or a cancel is), `OrderService.ListOrderUndos`, `QuoteUndo` and
-`ListUndoWork`, which answer `UNIMPLEMENTED` and which the gateway does not route yet, and `ReturnRejectReason`.
-`UndoDecided`, `ReturnChanged` and `UndoProgressed` have fields for the stage. `notification.proto` declares the type
-`MONEY`, `NotificationAudience` and the codes 100 to 118. No service writes or reads the new fields yet.
+`order.proto` declares `UndoStage` (where a claim, a refund or a cancel is), `ReturnRejectReason`,
+`OrderService.ListOrderUndos`, `QuoteUndo` and `ListUndoWork`, which `order` serves and the gateway forwards.
+`UndoDecided`, `ReturnChanged` and `UndoProgressed` carry the stage. `notification.proto` declares the type
+`MONEY`, `NotificationAudience` and the codes 100 to 118, which `notification` writes.
 
 Authorization is **not** declared in the proto. Each serving repo enforces scopes
 (`RequireScopes`) on the `Principal` forwarded as `x-principal-*` gRPC metadata

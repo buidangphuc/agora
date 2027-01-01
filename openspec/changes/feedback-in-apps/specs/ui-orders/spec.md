@@ -120,6 +120,18 @@ The detail of a CANCELLED order SHALL explain it with `buyerCancelNote` of the w
 - **THEN** it shows the words of a lost parcel without an amount and without a promise, and its link opens `/account/orders/{id}`
 - **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `a cancelled order leads to its money`
 
+### Requirement: The order detail explains the cancel of an unavailable seller's order
+
+The buyer order detail SHALL say in the "Đơn hàng đã hủy" alert that the seller cannot deliver when `cancel_reason` is
+`CANCEL_REASON_SELLER_UNAVAILABLE`. It SHALL name no money and no xu, whether or not the order was paid; the stage of the cancel beside it says where they are (`undo-screens`). It SHALL NOT say that the
+seller is banned.
+
+#### Scenario: Seller ban: The order detail names a neutral reason
+- **WHEN** the buyer opens an order `CANCELLED` with `CANCEL_REASON_SELLER_UNAVAILABLE`, one that was paid and one that was not
+- **THEN** both show "Người bán không thể giao đơn hàng này nên hệ thống đã hủy đơn."
+- **AND** neither names money
+- **VERIFIED BY**: `apps/buyer/src/features/order/OrderDetailView.test.tsx` `Seller ban: the order detail names a neutral reason - seller unavailable cancel`
+
 ## REMOVED Requirements
 
 ### Requirement: The order detail shows the money that goes back
