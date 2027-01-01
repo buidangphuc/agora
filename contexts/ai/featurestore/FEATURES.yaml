@@ -33,7 +33,7 @@ features:
       login: buyer
     acceptance:
       - When a new buyer views a listing three times and favourites it, the export cycle completes, and the materialisation job runs
-      - Then the online features of that buyer under user_activity@v3 have 3 views in the last 7 days and 1 current favourite, and the listing's item_popularity@v3 features have at least 3 views and at least 1 current favourite
+      - Then the online features of that buyer under user_activity@v4 have 3 views in the last 7 days and 1 current favourite, and the listing's item_popularity@v3 features have at least 3 views and at least 1 current favourite
     tags: [analytics, batch, integration]
     kind: ml_pipeline
     status: not-testable
@@ -77,7 +77,7 @@ features:
       login: buyer
     acceptance:
       - When the job runs with AS_OF set to a time just before a new buyer's first event
-      - Then that buyer has no user_activity@v3 row in the offline snapshot of that run
+      - Then that buyer has no user_activity@v4 row in the offline snapshot of that run
     tags: [analytics, batch, integration]
     status: not-testable
     tests:
@@ -134,7 +134,7 @@ features:
     preconditions:
       login: buyer
     acceptance:
-      - When after a run, one buyer's user_activity@v3 online view count is overwritten with a different value, and python -m featurestore parity runs
+      - When after a run, one buyer's user_activity@v4 online view count is overwritten with a different value, and python -m featurestore parity runs
       - Then the command exits non-zero and its output names that buyer
     tags: [analytics, batch, integration]
     status: not-testable
@@ -231,7 +231,7 @@ features:
       login: buyer
     acceptance:
       - When a new buyer who agreed to personalisation views a listing and pays one order, the export cycle completes, and the materialisation job runs
-      - Then the online paid_orders_30d of that buyer under user_activity@v3 is 1
+      - Then the online paid_orders_30d of that buyer under user_activity@v4 is 1
     tags: [analytics, batch, integration]
     status: not-testable
     tests:
@@ -292,7 +292,7 @@ features:
       login: buyer
     acceptance:
       - When the order facts hold a paid order line with no buyer_id, and the job runs
-      - Then no user_activity@v3 row has a paid_orders_30d that includes that order
+      - Then no user_activity@v4 row has a paid_orders_30d that includes that order
     tags: [analytics, batch, integration]
     status: not-testable
     tests:
@@ -310,7 +310,7 @@ features:
     preconditions:
       login: buyer
     acceptance:
-      - When after a run, one buyer's user_activity@v3 online paid_orders_30d is overwritten with a different value, and python -m featurestore parity runs
+      - When after a run, one buyer's user_activity@v4 online paid_orders_30d is overwritten with a different value, and python -m featurestore parity runs
       - Then the command exits non-zero and its output names that buyer and paid_orders_30d
     tags: [analytics, batch, integration]
     status: not-testable
@@ -318,6 +318,25 @@ features:
       unit:
         - "contexts/ai/featurestore/tests/test_materialize.py::test_tampered_paid_orders_fails_parity"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: featurestore.cash-order-paid-feature
+    title: "Cash sales: A completed cash order becomes a user feature"
+    persona: buyer
+    priority: P1
+    summary: "Cash sales: A completed cash order becomes a user feature"
+    entry_route: "/"
+    services: [featurestore, analytics]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When order_facts.parquet holds a cash sale of a buyer, completed 3 days ago and placed 8 days ago, and in another run has no column ordered_at"
+      - "Then paid_orders_30d is 1 in both runs"
+    tags: [analytics, batch, integration]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_materialize.py::test_a_completed_cash_order_counts_as_a_paid_order"
+    notes: "cash-sales-in-the-warehouse: VERIFIED BY the test above; no e2e scenario."
 
   - id: featurestore.fia-item-features
     title: "A listing's attributes become item features"
@@ -642,7 +661,7 @@ features:
       login: buyer
     acceptance:
       - "When a buyer who refused personalisation views and favourites a listing and pays one order, the export cycle completes, and the materialisation and dataset jobs run"
-      - "Then that buyer has no online user_activity@v3 or user_preferences@v2 row and no als_interactions@v4 row"
+      - "Then that buyer has no online user_activity@v4 or user_preferences@v2 row and no als_interactions@v4 row"
     tags: [featurestore, batch, consent]
     kind: ml_pipeline
     status: not-testable
@@ -669,7 +688,7 @@ features:
       login: buyer
     acceptance:
       - "When a buyer views, favourites, follows and orders, then refuses personalisation, then agrees again and does the same on another listing"
-      - "Then each count in the buyer's user_activity@v3 row is 1 and user_preferences@v2 names only the category of the second listing"
+      - "Then each count in the buyer's user_activity@v4 row is 1 and user_preferences@v2 names only the category of the second listing"
     tags: [featurestore, batch, consent]
     status: not-testable
     tests:
@@ -688,13 +707,32 @@ features:
       login: buyer
     acceptance:
       - "When a buyer has a favourite, a follow and a paid order, and either no tracking event or only events with a null consent or consent_version 0"
-      - "Then that buyer has no row in user_activity@v3 and user_preferences@v2"
+      - "Then that buyer has no row in user_activity@v4 and user_preferences@v2"
     tags: [featurestore, batch, consent]
     status: not-testable
     tests:
       unit:
         - "contexts/ai/featurestore/tests/test_consent_filter.py::test_activity_without_a_consented_event_gives_no_user_feature_row"
     notes: "recsys-consented-inputs: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: featurestore.consent-cash-order-placed-while-refusing
+    title: "Cash sales: A cash order placed while refusing stays out"
+    persona: buyer
+    priority: P0
+    summary: "Cash sales: A cash order placed while refusing stays out"
+    entry_route: "/"
+    services: [featurestore, analytics]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a buyer refuses personalisation, places a cash order, agrees again and then confirms the receipt"
+      - "Then paid_orders_30d of that buyer does not count the order, and a cash order placed after the new consent counts"
+    tags: [featurestore, batch, consent]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_consent_filter.py::test_a_cash_order_placed_while_refusing_is_left_out"
+    notes: "cash-sales-in-the-warehouse: VERIFIED BY the test above; no e2e scenario."
 
   - id: featurestore.old-favourites-and-follows
     title: "Old favourites and follows do not count"
@@ -764,7 +802,7 @@ features:
       login: buyer
     acceptance:
       - "When one run has per-user rows for 10 users, the next export has no consent columns or no user keys but the same item rows, and the job runs again"
-      - "Then the second run exits 0, deletes the online keys of those users, and prints to stderr that `user_activity@v3` and `user_preferences@v2` have no rows and had 10"
+      - "Then the second run exits 0, deletes the online keys of those users, and prints to stderr that `user_activity@v4` and `user_preferences@v2` have no rows and had 10"
     tags: [featurestore, batch, consent]
     status: not-testable
     tests:
@@ -1188,7 +1226,7 @@ features:
     entry_route: /
     services: [featurestore]
     acceptance:
-      - "When `materialize` runs on inputs where U's rows were re-keyed to `erased:<hex>` and Redis DB 2 still holds `fs:user_activity:v3:<U>` and `fs:user_preferences:v2:<U>` from the previous run"
+      - "When `materialize` runs on inputs where U's rows were re-keyed to `erased:<hex>` and Redis DB 2 still holds `fs:user_activity:v4:<U>` and `fs:user_preferences:v2:<U>` from the previous run"
       - "Then both keys are gone, no key with entity `erased:<hex>` exists, other users' keys are present, and the parity gate passes"
     tags: [user-erasure, analytics]
     status: not-testable

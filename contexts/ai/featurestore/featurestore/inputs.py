@@ -148,6 +148,8 @@ def connect(input_dir: Path, as_of: datetime) -> duckdb.DuckDBPyConnection:
             f"CREATE TEMP TABLE orders AS SELECT * REPLACE (occurred_at::TIMESTAMP AS occurred_at) "
             f"FROM read_parquet('{paths['orders']}') WHERE status = 'PAID' AND occurred_at::TIMESTAMP <= {a}"
         )
+        if "ordered_at" not in {r[0] for r in con.execute("DESCRIBE orders").fetchall()}:
+            con.execute("ALTER TABLE orders ADD COLUMN ordered_at TIMESTAMP")
 
     def create_listings():
         # Point in time: the table keeps one row per listing (its latest change), so a listing

@@ -46,7 +46,7 @@ ord AS (
   FROM orders o JOIN keys k ON k.user_key = o.buyer_id
   WHERE o.status = 'PAID'
     AND o.occurred_at > $as_of - INTERVAL 30 DAY AND o.occurred_at <= $as_of
-    AND (k.denied_at IS NULL OR o.occurred_at > k.denied_at)
+    AND (k.denied_at IS NULL OR COALESCE(o.ordered_at, o.occurred_at) > k.denied_at)
   GROUP BY o.buyer_id
 )
 SELECT k.user_key AS entity_id,
