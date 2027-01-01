@@ -96,3 +96,31 @@ func bySeller(e *orderv1.UndoDecided) *orderv1.UndoDecided {
 	e.ActorIsSeller = true
 	return e
 }
+
+func TestEveryNoticeOfAnOrderIsACode(t *testing.T) {
+	stuck := progressed(orderv1.UndoMoneyState(0))
+	for name, msg := range map[string]proto.Message{
+		"placed":         placed(paymentv1.PaymentMethod_PAYMENT_METHOD_COD),
+		"paid":           paid(),
+		"payment due":    reminder(),
+		"ship overdue":   shipReminder(),
+		"shipped":        shipped(),
+		"completed":      completed("O1", orderv1.CompletedBy_COMPLETED_BY_SYSTEM),
+		"return waiting": returnChanged(orderv1.ReturnStatus_RETURN_STATUS_PENDING),
+		"undo decided":   returnDecided(120000, 0),
+		"undo moved on":  stuck,
+	} {
+		t.Run(name, func(t *testing.T) {
+			notices := buildAll(t, msg)
+			if len(notices) == 0 {
+				t.Fatal("nobody told")
+			}
+			for _, n := range notices {
+				if n.GetCode() == notificationv1.NotificationCode_NOTIFICATION_CODE_UNSPECIFIED ||
+					n.GetParams().GetOrderId() == "" || n.GetTitle() != "" || n.GetBody() != "" {
+					t.Errorf("notice = %v, want a code with parameters and no sentence", n)
+				}
+			}
+		})
+	}
+}
