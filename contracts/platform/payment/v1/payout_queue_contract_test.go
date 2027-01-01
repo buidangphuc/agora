@@ -39,7 +39,9 @@ func TestPayoutQueueRulesAreDocumented(t *testing.T) {
 	monHas(t, "ResolvePayout", resolve, "payout.decide", "SELLER_BALANCE_SHORT", "SELLER_BANNED", "release_banned", "FAILED_PRECONDITION", "INVALID_ARGUMENT", "already_resolved",
 		"PENDING takes APPROVED or REJECTED", "PROCESSING takes COMPLETED or FAILED", "COMPLETED takes FAILED with RETURNED_BY_BANK",
 		"reject_reason", "failure", "transfer code", "made at the approval", "sent by nobody", "PAYOUT_STATE_CHANGED", "PAYOUT_MONEY_IS_BACK",
-		"PERMISSION_DENIED for the payout of the caller", "PENDING and PROCESSING only")
+		"PERMISSION_DENIED for the payout of the caller", "PENDING and PROCESSING only",
+		"PAYOUT_ACCOUNT_ERASED", "PAYOUT_NOT_BOOKED")
+	monHas(t, "RequestPayout", monComment(fd, monMethod(t, fd, "RequestPayout")), "account is erased", "PERMISSION_DENIED")
 	for _, gone := range []string{"payment:write", "PAYOUT_NOT_PENDING"} {
 		if strings.Contains(resolve, strings.ToLower(gone)) || strings.Contains(resolve, gone) {
 			t.Errorf("ResolvePayout comment still names %s", gone)
