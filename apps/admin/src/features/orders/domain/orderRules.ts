@@ -1,10 +1,10 @@
 import {
   OrderStatus,
+  ReturnReason,
   ReturnRejectReason,
   SagaStepKind,
   SagaStepStatus,
   UndoChannel,
-  UndoKind,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { labelOf } from "@fe-platform/contract/views/labels";
@@ -73,12 +73,10 @@ export function cashNoteError(note: string): string | undefined {
     : undefined;
 }
 
-export function returnReasonText(
-  undo: Pick<ViewUndo, "kind" | "returnNote">,
-): string {
-  return undo.kind === UndoKind.GOODWILL
-    ? labelOf("undoKind", UndoKind[undo.kind])
-    : undo.returnNote;
+export function returnReasonText(undo: Pick<ViewUndo, "returnReason">): string {
+  return undo.returnReason === ReturnReason.UNSPECIFIED
+    ? ""
+    : labelOf("returnReason", ReturnReason[undo.returnReason]);
 }
 
 export function returnPaymentText(undo: Pick<ViewUndo, "channel">): string {

@@ -5,13 +5,15 @@ import { Table } from "@fe-platform/ui/adapters/Table";
 import { formatDateTime } from "@/domain/dateTime";
 import type { StaffReturnRow } from "@/lib/gateway/orders";
 
+import { AmountCell } from "@/features/undos/AmountCell";
+import { ClaimCell } from "@/features/undos/ClaimCell";
+import { ReasonCell } from "@/features/undos/ReasonCell";
 import {
   UndoControls,
   type UndoRights,
   offeredActions,
 } from "@/features/undos/UndoControls";
 import { UndoStatus } from "@/features/undos/UndoStatus";
-import { amountText } from "@/features/undos/domain/amount";
 
 import { FilterForm } from "./FilterForm";
 import { OrderRef } from "./OrderRef";
@@ -20,7 +22,7 @@ import {
   listHref,
   type parseReturnFilters,
 } from "./domain/orderFilters";
-import { returnPaymentText, returnReasonText } from "./domain/orderRules";
+import { returnPaymentText } from "./domain/orderRules";
 
 const PATH = "/admin/returns";
 
@@ -78,6 +80,11 @@ export function ReturnQueueView({
                 render: (r) => <OrderRef id={r.orderId} link={linkOrder} />,
               },
               {
+                key: "claim",
+                title: "Yêu cầu",
+                render: (r) => <ClaimCell undo={r.undo} />,
+              },
+              {
                 key: "status",
                 title: "Trạng thái",
                 render: (r) => <UndoStatus undo={r.undo} />,
@@ -85,13 +92,13 @@ export function ReturnQueueView({
               {
                 key: "reason",
                 title: "Lý do",
-                render: (r) => returnReasonText(r.undo),
+                render: (r) => <ReasonCell undo={r.undo} />,
               },
               {
                 key: "amount",
                 title: "Số tiền",
                 align: "right",
-                render: (r) => amountText(r.undo),
+                render: (r) => <AmountCell undo={r.undo} />,
               },
               {
                 key: "payment",

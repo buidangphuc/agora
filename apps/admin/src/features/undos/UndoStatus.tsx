@@ -2,11 +2,12 @@ import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment
 import {
   type ViewUndo,
   undoBadge,
-  undoFacts,
   undoSentence,
 } from "@fe-platform/contract/views/undos";
 import { Tag } from "@fe-platform/ui/adapters/Tag";
 import { toneOf } from "@fe-platform/ui/adapters/UndoCard";
+
+import { splitFacts } from "./domain/facts";
 
 export function UndoStatus({ undo }: { undo: ViewUndo }) {
   return (
@@ -17,7 +18,7 @@ export function UndoStatus({ undo }: { undo: ViewUndo }) {
       <span data-testid="undo-sentence">
         {undoSentence(undo, "staff", PaymentMethod.UNSPECIFIED)}
       </span>
-      {undoFacts(undo, "staff").map((fact) => (
+      {splitFacts(undo).rest.map((fact) => (
         <span key={fact} className="text-text-secondary">
           {fact}
         </span>

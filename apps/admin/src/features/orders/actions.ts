@@ -34,7 +34,7 @@ const QUEUE = "/admin/returns";
 
 const FAILED: Record<Exclude<OrderErrorStatus, "unauthenticated">, string> = {
   forbidden: PERM,
-  not_found: "Không tìm thấy đơn hoặc yêu cầu trả hàng này.",
+  not_found: "Không tìm thấy đơn hoặc yêu cầu này.",
   refused:
     "Trạng thái hiện tại không cho phép thao tác này. Hãy tải lại trang.",
   ship_from_unknown:
@@ -47,8 +47,8 @@ const DECISIONS: Record<
   ReturnDecision,
   { decision: Decision; message: string }
 > = {
-  approve: { decision: Decision.APPROVE, message: "Đã duyệt trả hàng." },
-  reject: { decision: Decision.REJECT, message: "Đã từ chối trả hàng." },
+  approve: { decision: Decision.APPROVE, message: "Đã duyệt yêu cầu." },
+  reject: { decision: Decision.REJECT, message: "Đã từ chối yêu cầu." },
   refund: {
     decision: Decision.REFUND_NOW,
     message: "Đã chấp nhận hoàn tiền.",

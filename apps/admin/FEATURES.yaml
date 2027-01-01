@@ -8465,3 +8465,82 @@ features:
       unit:
         - "apps/admin/src/features/orders/OrderDetailView.shipFrom.test.tsx::leaves out what is missing or no longer promised"
     notes: "VERIFIED BY `apps/admin/src/features/orders/OrderDetailView.shipFrom.test.tsx` `leaves out what is missing or no longer promised`"
+
+  - id: admin.undo-screens.return-lines-each-app-shows-what-comes-back
+    title: "Return lines: Each app shows what comes back"
+    persona: admin
+    priority: P1
+    summary: "Return lines: Each app shows what comes back (change lines-in-the-apps)"
+    entry_route: "/admin/undos"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the queue of work is shown with an open return of two lines, a decided one, a claim without goods, a goodwill refund and a row without titles"
+      - "Then each row names whether goods come back with product, variant and units, a decided one also the values, and a row without titles the number of units"
+    tags: [return-lines]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/undos/UndoWorkView.test.tsx::shows what comes back"
+    notes: "lines-in-the-apps (undo-screens): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.undo-screens.return-lines-the-fee-is-read-before-the-answer
+    title: "Return lines: The fee is read before the answer"
+    persona: admin
+    priority: P1
+    summary: "Return lines: The fee is read before the answer (change lines-in-the-apps)"
+    entry_route: "/admin/returns"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When staff open a pending claim as defective that holds a shipping fee, in the queue and on the work page"
+      - "Then the reason, the claim, its lines and the fee stand in the row of the button that approves, in columns shown at every width"
+    tags: [return-lines]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/undos/UndoWorkView.test.tsx::names the claim and the fee at every width"
+        - "apps/admin/src/features/orders/ReturnQueueView.test.tsx::names the claim and the fee at every width"
+    notes: "lines-in-the-apps (undo-screens): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.undo-screens.return-lines-a-claim-without-goods-is-never-called-a-return
+    title: "Return lines: A claim without goods is never called a return"
+    persona: admin
+    priority: P1
+    summary: "Return lines: A claim without goods is never called a return (change lines-in-the-apps)"
+    entry_route: "/admin/undos"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When staff approve and reject a claim without goods, and act on one that has changed meanwhile"
+      - "Then no toast, question or error of them says \"trả hàng\""
+    tags: [return-lines]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/undos/UndoWorkView.test.tsx::calls a claim without goods a request"
+        - "apps/admin/src/features/orders/actions.test.ts::calls an answered claim a request"
+    notes: "lines-in-the-apps (undo-screens): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.undo-screens.return-lines-the-card-says-what-a-claim-without-goods-excludes
+    title: "Return lines: The card says what a claim without goods excludes"
+    persona: admin
+    priority: P1
+    summary: "Return lines: The card says what a claim without goods excludes (change lines-in-the-apps)"
+    entry_route: "/admin/returns"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When staff see a pending claim without goods in the queue and on the work page"
+      - "Then each says beside the amount that the shipping fee is not part of it, that a goodwill refund gives it and that no further return of goods can be requested"
+    tags: [return-lines]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/undos/UndoWorkView.test.tsx::says what a claim without goods excludes"
+        - "apps/admin/src/features/orders/ReturnQueueView.test.tsx::says what a claim without goods excludes"
+    notes: "lines-in-the-apps (undo-screens): VERIFIED BY the tests above; no e2e scenario."

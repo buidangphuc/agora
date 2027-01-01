@@ -7,7 +7,7 @@ export const REFUSED =
   "Đơn hàng không còn hoàn được khoản này. Hãy kiểm tra lại đơn.";
 
 export function aboveRestText(goodsLeft: number, shippingLeft: number) {
-  return `Chỉ còn hoàn được ${formatMoney(goodsLeft)} tiền hàng và ${formatMoney(shippingLeft)} phí vận chuyển. Phần đang có yêu cầu trả hàng (đơn tiền mặt: cả yêu cầu đã từ chối) không tính vào đây.`;
+  return `Chỉ còn hoàn được ${formatMoney(goodsLeft)} tiền hàng và ${formatMoney(shippingLeft)} phí vận chuyển. Phần đang có yêu cầu (đơn tiền mặt: cả yêu cầu đã từ chối) không tính vào đây.`;
 }
 
 export function refusedQuoteText(

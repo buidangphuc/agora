@@ -15,8 +15,8 @@ Needs `return-lines-contract`. Lanes 1, 2 and 3 run side by side and beside the 
 
 ## 3. Admin
 
-- [ ] 3.1 Red: `UndoWorkView.test.tsx`, `ReturnQueueView.test.tsx` and the order page with lines, without titles for `refund.view`, with the reason and the note (component, axe)
-- [ ] 3.2 The column "Yêu cầu" at every width, the fee, the neutral words with the tests that hold the old ones, the reason, the variant, `UndoControls` by name
+- [x] 3.1 Red: `UndoWorkView.test.tsx`, `ReturnQueueView.test.tsx` and the order page with lines, without titles for `refund.view`, with the reason and the note (component, axe)
+- [x] 3.2 The column "Yêu cầu" at every width, the fee, the neutral words with the tests that hold the old ones, the reason, the variant, `UndoControls` by name
 
 ## 4. After the lanes: source test, e2e and docs
 

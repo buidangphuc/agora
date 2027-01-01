@@ -194,7 +194,10 @@ export function OrderDetailView({
       <ul className="space-y-1 text-sm">
         {order.items.map((i) => (
           <li key={i.id}>
-            {i.title} × {i.quantity} · {formatPrice(i.unitPrice)}
+            {i.title}
+            {i.variantName ? ` (${i.variantName})` : ""}
+            {i.bundleId ? " · Combo" : ""} × {i.quantity} ·{" "}
+            {formatPrice(i.unitPrice)}
           </li>
         ))}
       </ul>
