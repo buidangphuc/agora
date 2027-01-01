@@ -117,3 +117,11 @@ func (s *Service) GetOrderSettlement(ctx context.Context, orderID string) (store
 	}
 	return s.settle.OrderSettlement(ctx, orderID)
 }
+
+// GetOrderStatement reads the wallet lines of an order for one seller without writing.
+func (s *Service) GetOrderStatement(ctx context.Context, orderID string, reader store.StatementReader) (store.OrderStatement, error) {
+	if s.settle == nil {
+		return store.OrderStatement{}, ErrSettlementNotConfigured
+	}
+	return s.settle.OrderStatement(ctx, orderID, reader)
+}

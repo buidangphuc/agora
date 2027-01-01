@@ -380,4 +380,3 @@ func TestTheStatementReadsOnlyItsOrder(t *testing.T) {
 		}
 	}
 }
-

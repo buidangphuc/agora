@@ -108,13 +108,13 @@ func TestWhoReadsAStatement(t *testing.T) {
 		order string
 		want  codes.Code
 	}{
-		"the seller":                 {userCtx("seller-S"), statementOrder, codes.OK},
-		"staff with payment.view":    {staffCtx("payment.view"), statementOrder, codes.OK},
-		"the buyer":                  {userCtx("buyer-S"), statementOrder, codes.NotFound},
-		"another seller":             {userCtx("seller-X"), statementOrder, codes.NotFound},
-		"staff with wallet.view":     {staffCtx("wallet.view"), statementOrder, codes.NotFound},
-		"a service":                  {principalCtx("seller-S", auth.TypeService, "payment:write", "payment.view"), statementOrder, codes.NotFound},
-		"a visitor":                  {principalCtx("anonymous", auth.TypeAnonymous), statementOrder, codes.Unauthenticated},
+		"the seller":                  {userCtx("seller-S"), statementOrder, codes.OK},
+		"staff with payment.view":     {staffCtx("payment.view"), statementOrder, codes.OK},
+		"the buyer":                   {userCtx("buyer-S"), statementOrder, codes.NotFound},
+		"another seller":              {userCtx("seller-X"), statementOrder, codes.NotFound},
+		"staff with wallet.view":      {staffCtx("wallet.view"), statementOrder, codes.NotFound},
+		"a service":                   {principalCtx("seller-S", auth.TypeService, "payment:write", "payment.view"), statementOrder, codes.NotFound},
+		"a visitor":                   {principalCtx("anonymous", auth.TypeAnonymous), statementOrder, codes.Unauthenticated},
 		"the seller without an order": {userCtx("seller-S"), "", codes.InvalidArgument},
 	} {
 		got, err := getStatement(tc.ctx, f, tc.order)
