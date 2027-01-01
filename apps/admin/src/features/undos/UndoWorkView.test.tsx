@@ -16,14 +16,19 @@ import {
   UndoQueue,
   UndoStage,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { type ViewUndo, mapUndo } from "@fe-platform/contract/views/undos";
+import { UndoCard } from "@fe-platform/ui/adapters/UndoCard";
 import { violations } from "@fe-platform/ui/testing/axe";
 
-import { decideReturnAction } from "@/features/orders/actions";
+import {
+  closeCashClaimAction,
+  decideReturnAction,
+} from "@/features/orders/actions";
 import type { UndoWorkRow } from "@/lib/gateway/undos";
 
 import { UndoWorkView } from "./UndoWorkView";
-import { retryUndoBookingAction } from "./actions";
+import { quoteUndoAction, retryUndoBookingAction } from "./actions";
 
 vi.mock("./actions", () => ({
   retryUndoBookingAction: vi.fn(),
@@ -34,8 +39,9 @@ vi.mock("@/features/orders/actions", () => ({
   closeCashClaimAction: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+const toastError = vi.fn();
 vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
-  useToast: () => ({ success: vi.fn(), error: vi.fn() }),
+  useToast: () => ({ success: vi.fn(), error: toastError }),
 }));
 
 beforeEach(() => vi.clearAllMocks());
@@ -239,6 +245,100 @@ describe("UndoWorkView", () => {
         ReturnRejectReason.GOODS_USED,
       ),
     );
+  });
+
+  it("keeps the text of a refused act when its row goes", async () => {
+    const REFUSED = "Trạng thái hiện tại không cho phép thao tác này.";
+    const acts = [
+      {
+        action: UndoAction.APPROVE,
+        call: decideReturnAction,
+        open: "undo-action-approve",
+        confirm: "Xác nhận duyệt",
+      },
+      {
+        action: UndoAction.RETRY_BOOKING,
+        call: retryUndoBookingAction,
+        open: "undo-action-retry-booking",
+        confirm: "Xác nhận ghi sổ lại",
+      },
+      {
+        action: UndoAction.REJECT,
+        call: decideReturnAction,
+        open: "undo-action-reject",
+        confirm: "Xác nhận từ chối",
+      },
+      {
+        action: UndoAction.REFUND_NOW,
+        call: decideReturnAction,
+        open: "undo-action-refund-now",
+        confirm: "Xác nhận hoàn tiền",
+      },
+      {
+        action: UndoAction.CLOSE_CASH,
+        call: closeCashClaimAction,
+        open: "undo-action-close-cash",
+        confirm: "Xác nhận",
+      },
+    ];
+    vi.mocked(quoteUndoAction).mockResolvedValue({
+      status: "ok",
+      quote: { money: 1000, xu: 0, cash: false } as never,
+    });
+    for (const act of acts) {
+      toastError.mockClear();
+      let answer: (v: { ok: false; error: string }) => void = () => {};
+      vi.mocked(act.call).mockReturnValue(
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+      );
+      const user = userEvent.setup();
+      const { rerender, unmount } = render(
+        view({ items: [item({ actions: [act.action] })] }),
+      );
+      await user.click(screen.getByTestId(act.open));
+      const dialog = screen.getByRole("dialog");
+      if (act.action === UndoAction.REJECT) {
+        await user.selectOptions(
+          within(dialog).getByLabelText(/Lý do từ chối/),
+          String(ReturnRejectReason.GOODS_USED),
+        );
+      }
+      if (act.action === UndoAction.CLOSE_CASH) {
+        await user.type(within(dialog).getByLabelText("Ghi chú"), "gone");
+      }
+      const confirm = within(dialog).getByRole("button", {
+        name: act.confirm,
+      });
+      await waitFor(() => expect(confirm).toBeEnabled());
+      await user.click(confirm);
+      rerender(view({ items: [] }));
+      answer({ ok: false, error: REFUSED });
+      await waitFor(() => expect(toastError).toHaveBeenCalledWith(REFUSED));
+      unmount();
+    }
+  });
+
+  it("colours a stage as the order page does", () => {
+    for (const stage of [
+      UndoStage.RETURN_WAITING_SELLER,
+      UndoStage.MONEY_PAID,
+      UndoStage.MONEY_STUCK,
+    ]) {
+      const card = render(
+        <UndoCard
+          undo={undo({ stage })}
+          reader="staff"
+          method={PaymentMethod.UNSPECIFIED}
+        />,
+      );
+      const wanted = screen.getByTestId("undo-badge").className;
+      card.unmount();
+      const table = render(view({ items: [item({ stage })] }));
+      expect(screen.getByTestId("undo-badge").className).toBe(wanted);
+      table.unmount();
+    }
   });
 
   it("draws a button only with the right of its call", () => {
