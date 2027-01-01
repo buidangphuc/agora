@@ -1,10 +1,12 @@
 package store_test
 
 import (
+	"errors"
 	"testing"
 	"time"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
 func (r *undoRig) givenAgain(returnID, where string) int {
@@ -65,5 +67,151 @@ func TestAClaimThatHeldAPartGivesNoTime(t *testing.T) {
 	r.settle(r.ask(moneyClaim(other, uid("k"), 397000)).ID)
 	if n := r.givenAgain(kept.ID, `dispute_again_until IS NULL`); n != 1 {
 		t.Error("a claim that ended with a refund gave time")
+	}
+}
+
+func (r *undoRig) refusedUnits(o store.Order, lines ...store.ClaimLine) store.OrderReturn {
+	r.t.Helper()
+	made := r.ask(goodsClaim(o, uid("k"), lines...))
+	r.move(made.ID, store.ReturnStatusRejected)
+	return r.stored(made.ID)
+}
+
+func allUnits(o store.Order) []store.ClaimLine {
+	var lines []store.ClaimLine
+	for _, item := range o.Items {
+		lines = append(lines, store.ClaimLine{ItemID: item.ID, Quantity: item.Quantity})
+	}
+	return lines
+}
+
+func twoUnits(in *store.Order) {
+	plainOrder(200000)(in)
+	in.Items = []store.OrderItem{{ListingID: "l", Quantity: 2, UnitPrice: 100000}}
+}
+
+func TestHeldUnitsAreNotFree(t *testing.T) {
+	r := newHoldRig(t)
+	o := r.reread(r.completed(twoUnits))
+	one := store.ClaimLine{ItemID: o.Items[0].ID, Quantity: 1}
+	both := store.ClaimLine{ItemID: o.Items[0].ID, Quantity: 2}
+	ret := r.refusedUnits(o, one)
+	r.mustHold(ret)
+	_, err := r.create(goodsClaim(o, uid("k"), both))
+	wantRefused(t, err, store.ErrReturnUnitsTaken)
+	r.refusedUnits(o, one)
+	mustExec(t, r.pool, `UPDATE order_dispute_holds SET closed_at = now(), close_reason = 'ruled_for_seller' WHERE return_id = $1`, ret.ID)
+	r.ask(goodsClaim(o, uid("k"), both))
+
+	other := r.reread(r.completed(twoUnits))
+	first := r.refusedUnits(other, store.ClaimLine{ItemID: other.Items[0].ID, Quantity: 1})
+	open := r.ask(goodsClaim(other, uid("k"), allUnits(other)...))
+	_, err = r.hold(first, uid("d"), time.Now())
+	wantRefused(t, err, store.ErrDisputeNotAllowed)
+	if u := r.settle(open.ID); u.Value != 200000 {
+		t.Errorf("the open return = %d", u.Value)
+	}
+}
+
+func TestTheLimitHoldsTheShippingOfARuling(t *testing.T) {
+	r := newHoldRig(t)
+	refused := func() (store.Order, store.OrderReturn) {
+		o := r.reread(r.completed())
+		claim := goodsClaim(o, uid("k"), allUnits(o)...)
+		claim.ReasonCode = orderv1.ReturnReason_RETURN_REASON_CHANGED_MIND
+		made := r.ask(claim)
+		if made.RefundAmount != 397000 {
+			t.Fatalf("asked = %d", made.RefundAmount)
+		}
+		r.move(made.ID, store.ReturnStatusRejected)
+		return o, r.stored(made.ID)
+	}
+	o, ret := refused()
+	if _, answer := r.mustHold(ret); answer.Award.Limit != 429000 {
+		t.Errorf("limit = %d", answer.Award.Limit)
+	}
+	_, err := r.goodwill(o.ID, uid("k"), 0, 32000)
+	var left *store.GoodwillLeft
+	if !errors.As(err, &left) || left.Shipping != 0 {
+		t.Errorf("the fee under a dispute = %v", err)
+	}
+	if u := r.rule(ret.ID); u.Value != 429000 {
+		t.Errorf("ruling = %d", u.Value)
+	}
+
+	o, ret = refused()
+	r.mustGoodwill(o.ID, uid("k"), 0, 32000)
+	if _, answer := r.mustHold(ret); answer.Award.Limit != 397000 {
+		t.Errorf("limit after the fee = %d", answer.Award.Limit)
+	}
+}
+
+func TestADisputedClaimWithoutGoodsGivesGoodsOnly(t *testing.T) {
+	r := newHoldRig(t)
+	o := r.completed()
+	ret := r.refusedClaim(o, 397000)
+	if _, answer := r.mustHold(ret); answer.Award.Limit != 397000 {
+		t.Errorf("limit = %d", answer.Award.Limit)
+	}
+	r.mustGoodwill(o.ID, uid("k"), 0, 32000)
+	u := r.rule(ret.ID)
+	if u.Goods != 397000 || u.Shipping != 0 || !u.AllGoodsUndone {
+		t.Errorf("ruling = %+v", u)
+	}
+}
+
+func TestADisputedClaimWithoutGoodsBlocksAReturn(t *testing.T) {
+	r := newHoldRig(t)
+	held := func() (store.Order, store.OrderReturn, store.ClaimLine) {
+		o := r.reread(r.completed())
+		ret := r.refusedClaim(o, 100000)
+		return o, ret, store.ClaimLine{ItemID: o.Items[0].ID, Quantity: 1}
+	}
+	blocked := func(o store.Order, unit store.ClaimLine) {
+		t.Helper()
+		_, err := r.create(goodsClaim(o, uid("k"), unit))
+		wantRefused(t, err, store.ErrClaimedWithoutGoods)
+	}
+	o, ret, unit := held()
+	d, _ := r.mustHold(ret)
+	blocked(o, unit)
+	r.announce(ret, d, 1)
+	blocked(o, unit)
+	_, err := r.create(moneyClaim(o, uid("k"), 297001))
+	wantRefused(t, err, store.ErrReturnExceedsRemainder)
+	second := r.ask(moneyClaim(o, uid("k"), 297000))
+	r.move(second.ID, store.ReturnStatusRejected)
+	r.rule(ret.ID)
+	blocked(o, unit)
+
+	o, ret, unit = held()
+	r.lostDispute(ret)
+	r.ask(goodsClaim(o, uid("k"), unit))
+}
+
+func TestADisputeThatCouldGiveOnlyTheFeeIsRefused(t *testing.T) {
+	r := newHoldRig(t)
+	for _, c := range []struct {
+		decided bool
+		want    int64
+	}{{false, 429000}, {true, 32000}} {
+		o := r.reread(r.completed())
+		ret := r.refusedUnits(o, allUnits(o)...)
+		claim := r.ask(moneyClaim(o, uid("k"), 397000))
+		_, err := r.hold(ret, uid("d"), time.Now())
+		wantRefused(t, err, store.ErrDisputeNotAllowed)
+		in, err := r.orders.ReadUndoInput(t.Context(), o.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		wantRefused(t, store.MayDispute(in, *in.Claim(ret.ID), time.Now()), store.ErrDisputeNotAllowed)
+		if c.decided {
+			r.settle(claim.ID)
+		} else {
+			r.move(claim.ID, store.ReturnStatusRejected)
+		}
+		if _, answer := r.mustHold(ret); answer.Award.Limit != c.want {
+			t.Errorf("decided %v: limit = %d, want %d", c.decided, answer.Award.Limit, c.want)
+		}
 	}
 }

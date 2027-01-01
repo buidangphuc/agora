@@ -639,3 +639,85 @@ func TestTimeGivenBackEndsWithTheState(t *testing.T) {
 		t.Errorf("releases = %d", n)
 	}
 }
+
+func (r *undoRig) lostDispute(ret store.OrderReturn) {
+	r.t.Helper()
+	mustExec(r.t, r.pool, `INSERT INTO order_dispute_holds (dispute_id, return_id, order_id, opened_at, asked_at, closed_at, close_reason, award_goods, award_shipping)
+		VALUES ($1, $2, $3, now(), now(), now(), 'ruled_for_seller', 0, 0)`, uid("d"), ret.ID, ret.OrderID)
+}
+
+func TestANewReturnCannotTakeWhatIsDisputed(t *testing.T) {
+	r := newHoldRig(t)
+	o := r.completed(plainOrder(500000))
+	r.mustHold(r.refusedClaim(o, 300000))
+	_, err := r.create(moneyClaim(o, uid("k"), 200001))
+	wantRefused(t, err, store.ErrReturnExceedsRemainder)
+	r.ask(moneyClaim(o, uid("k"), 200000))
+
+	other := r.completed(plainOrder(500000))
+	ret := r.refusedClaim(other, 300000)
+	all := r.ask(moneyClaim(other, uid("k"), 500000))
+	_, err = r.hold(ret, uid("d"), time.Now())
+	wantRefused(t, err, store.ErrDisputeNotAllowed)
+	if u := r.settle(all.ID); u.Value != 500000 {
+		t.Errorf("the claim of everything = %d", u.Value)
+	}
+}
+
+func TestADisputedReturnKeepsItsValue(t *testing.T) {
+	r := newHoldRig(t)
+	for name, o := range map[string]store.Order{
+		"online": r.completed(plainOrder(500000)),
+		"cash":   r.codCompleted(plainOrder(500000)),
+	} {
+		ret := r.refusedClaim(o, 300000)
+		r.mustHold(ret)
+		_, err := r.goodwill(o.ID, uid("k"), 200001, 0)
+		wantLeft(t, err, 200000, 0)
+		r.mustGoodwill(o.ID, uid("k"), 200000, 0)
+		if u := r.rule(ret.ID); u.Value != 300000 {
+			t.Errorf("%s: ruling = %d", name, u.Value)
+		}
+	}
+}
+
+func TestTheValueOfARejectedCashReturnCanBeGivenLater(t *testing.T) {
+	r := newHoldRig(t)
+	o := r.codCompleted(plainOrder(500000))
+	r.refusedClaim(o, 300000)
+	daysPass(t, r.pool, o.ID, 6)
+	_, err := r.goodwill(o.ID, uid("k"), 300000, 0)
+	wantLeft(t, err, 200000, 0)
+	daysPass(t, r.pool, o.ID, 2)
+	r.windowOver(o)
+	r.mustGoodwill(o.ID, uid("k"), 300000, 0)
+
+	other := r.codCompleted(plainOrder(500000))
+	r.lostDispute(r.refusedClaim(other, 300000))
+	r.mustGoodwill(other.ID, uid("k"), 300000, 0)
+}
+
+func TestOnlyADisputeHoldsTheFee(t *testing.T) {
+	r := newHoldRig(t)
+	refused := func() (store.Order, store.OrderReturn) {
+		o := r.reread(r.codCompleted())
+		return o, r.refusedUnits(o, allUnits(o)...)
+	}
+	o, ret := refused()
+	r.mustGoodwill(o.ID, uid("k"), 0, 32000)
+	r.mustHold(ret)
+	if u := r.rule(ret.ID); u.Value != 397000 {
+		t.Errorf("ruling after the fee was given = %d", u.Value)
+	}
+
+	o, ret = refused()
+	r.mustHold(ret)
+	_, err := r.goodwill(o.ID, uid("k"), 0, 32000)
+	var left *store.GoodwillLeft
+	if !errors.As(err, &left) || left.Shipping != 0 {
+		t.Errorf("the fee under a dispute = %v", err)
+	}
+	if u := r.rule(ret.ID); u.Value != 429000 {
+		t.Errorf("ruling of the held claim = %d", u.Value)
+	}
+}
