@@ -1,0 +1,91 @@
+## Context
+
+`G` = `edge/gateway/internal/edge`. Checked at `3b676138f`. Messages, permission, refusals and owners of files are in the design of `seller-money-contract`, which is right where the two differ.
+
+- Each call of `PaymentService` has a forwarder by hand in `G/payment.go`: `callRead` repeats on `UNAVAILABLE` up to `RETRY_MAX`, `callWrite` tries once (`G/forward.go:256,264`).
+- `adminProcedures` (`G/policy.go:36`) maps a call to its permission. `requireProcedureScope` runs before every forwarder: visitor 401, signed in without the permission 403, and a permission of staff counts only for a principal of type user. The map has 73 entries; the README says 72.
+- `internalRPCs` (`G/rpc_classification_test.go:14`) lists what the edge must not route. `seller-money-contract` puts the four new calls there.
+- `payment` refuses a visitor by itself: `auth.RequirePrincipal` answers UNAUTHENTICATED for none and for an anonymous one (`packages/go/pkg/auth/auth.go:94`).
+
+## The calls at the edge
+
+| Call | Forwarded | Gate at the edge | Who decides in `payment` |
+|---|---|---|---|
+| `CreateAdjustment` | once (`callWrite`) | `wallet.adjust` | `wallet.adjust`, not the own wallet |
+| `ListAdjustments` | read | `wallet.adjust` | `wallet.adjust` |
+| `ListSellerDebts` | read | `wallet.view` | `wallet.view` |
+| `GetOrderStatement` | read | none | the seller of the order or `payment.view`; visitor UNAUTHENTICATED; everybody else NOT_FOUND |
+| `ResolvePayout` | once, as today | `payout.decide`, as today | `payout.decide`; the path of a service goes |
+| `ListPayouts` | read, as today | `payout.view`, as today | the same |
+
+What the caller gets:
+
+| Case | HTTP | Calls to `payment` |
+|---|---|---|
+| Visitor at one of the three staff calls | 401 | 0 |
+| Seller, buyer, `admin` without the permission, a service with the name of the permission | 403 | 0 |
+| A refusal of `payment` | its code, message and reason (`ErrorInfo`) unchanged | 1 |
+| `payment` down, a read | 503 | 1 + `RETRY_MAX` |
+| `payment` down, `CreateAdjustment` or `ResolvePayout` | 503 | 1 |
+
+503 or 504 on a correction means "not known", not "not done". The client sends the same `idempotency_key` again. The gateway makes no key and compares none.
+
+## Code
+
+`G/policy.go`, a block beside the other calls of `payment`:
+
+```go
+paymentv1connect.PaymentServiceCreateAdjustmentProcedure: staffperm.WalletAdjust,
+paymentv1connect.PaymentServiceListAdjustmentsProcedure:  staffperm.WalletAdjust,
+paymentv1connect.PaymentServiceListSellerDebtsProcedure:  staffperm.WalletView,
+```
+
+`G/payment.go`: four methods in the form of `ListPayouts` and `ResolvePayout`. No check of their own.
+
+Tests:
+
+| File | Change |
+|---|---|
+| `policy_test.go` | the three procedures in `TestAdminProceduresPinnedSet` and in the map of `TestPromotionAndStaffPolicyEntries`; `wallet.view` and `wallet.adjust` in the admin of `TestRequireProcedureScope` |
+| `finance_policy_test.go` | the three in `financeProcedures`, the two permissions in `members` |
+| `write_once_test.go` | `ListAdjustments`, `ListSellerDebts`, `GetOrderStatement` in `repeatableReads`; `CreateAdjustment` and `ResolvePayout` in `moneyAndStockWrites`; the two permissions in the token |
+| `rpc_classification_test.go` | the four calls leave `internalRPCs`; the two permissions in the token |
+| `principal_all_rpcs_test.go` | the two permissions in the token and in the expected scopes |
+| `payout_queue_test.go` | the decision of the forward test is COMPLETED with `bank_reference`, and the typed `reason` goes, so that the removal of this field needs no edit here |
+| `seller_money_test.go` (new) | the calls of `payoutUpstream` for the four, and the three tests of the spec |
+
+## README of `gateway`
+
+- The paragraph of `ListPayouts` and `ResolvePayout` gets the three staff calls with their permission and "one attempt" for `CreateAdjustment`; a sentence says that `GetOrderStatement` is a read without a gate and that `payment` decides.
+- `PaymentService` `ResolvePayout` leaves the list of calls that answer 501. It is routed since `admin-payout-queue`.
+- The number of gated calls is counted from the map at the merge (76 from this change alone; M7 adds one) and the three names join the list.
+
+## README of `identity`
+
+No code: a token takes its permissions from the groups, the owner has the whole catalogue (`contexts/identity/identity/internal/authz/scopes.go`), and a group with a permission but without its view is refused for every entry of the catalogue.
+
+| Place | What it says |
+|---|---|
+| `StaffService.CreateStaffGroup` | `wallet.adjust` needs `wallet.view`. No group gets it by a migration: only an owner has it until he gives it. The person who decides payouts should not hold it too, while no second person is asked for (D6) |
+| `RequestAccountDeletion` | `WALLET_DEBT` ends when new sales cover the debt, or when staff with `wallet.adjust` book a repayment or a write-off in `payment`. A payout that is approved and not yet transferred counts as pending; one that failed is money in the wallet again |
+| Account erasure | the same for a request that waits: the next tick after the debt ended erases the account. A bank that returns a payout later does not come back to `identity`; `payment` keeps that money apart |
+
+## Files shared with M6 and M7
+
+| File | Other step | At the merge |
+|---|---|---|
+| `policy.go`, `policy_test.go`, README count | M7: `CloseDisputeHold` with `dispute.decide` | keep both blocks, count again |
+| `rpc_classification_test.go` | M7: its two calls of holds; M6: `RecordGoodsBack`, `ReturnStock` | each takes out only its own |
+| `write_once_test.go` | M7: `CloseDisputeHold`; M6: `RecordGoodsBack` | keep all lines |
+| `order.go` | M6 and M7 | M8 does not touch it |
+
+## Decisions
+
+- **No gate and no sign-in check for `GetOrderStatement`.** A gate would have to know whose order it is. `GetOrderSettlement` has a check for visitors at the edge (`G/payment.go:209`), but `payment` answers the same UNAUTHENTICATED, as for the reads of undos in `order`. One rule in one place.
+- **`ListAdjustments` needs `wallet.adjust`, not `wallet.view`.** The list shows notes and bank references of staff. Who only reads wallets sees the corrections as lines of the wallet.
+- **The requirement about finance rights no longer names `GetOrderSettlement`.** It states what holds at the end of the step. The older call keeps its rule and its test until the removals delete both.
+- **No rule against holding `payout.decide` and `wallet.adjust` together.** There may be one person for money today. The README warns; D6 is the real guard.
+
+## Owner questions
+
+None of its own. Q4 of `seller-money-contract` (the buyer does not read the statement) is kept in `payment`; another answer would change nothing at the edge.

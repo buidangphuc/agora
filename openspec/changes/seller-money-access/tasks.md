@@ -1,0 +1,22 @@
+Needs `seller-money-contract`. Runs beside the other lanes. Files: `edge/gateway/**` and `contexts/identity/identity/README.md`.
+
+## 1. Edge
+
+- [ ] 1.1 `make proto`; compare the blocks of the two deltas and the shared tests with `origin/main`, because M6 and M7 change `rpc_classification_test.go`, `write_once_test.go` and `policy_test.go` too
+- [ ] 1.2 Red: the three staff calls in `finance_policy_test.go` (`TestFinanceCallsNeedTheirPermission`) and `policy_test.go` (`TestAdminProceduresPinnedSet`, `TestPromotionAndStaffPolicyEntries`); the four calls out of `internalRPCs`; the reads and writes in `write_once_test.go`; `wallet.view` and `wallet.adjust` in the tokens of the four files that carry every permission (unit)
+- [ ] 1.3 Red: `seller_money_test.go` with `TestACorrectionReachesPaymentUnchangedAndOnce`, `TestTheStatementReachesPaymentWithTheCaller` and `TestACorrectionLeavesNoTextInTheLog` (unit)
+- [ ] 1.4 Green: three entries in `policy.go`, four forwarders in `payment.go`
+- [ ] 1.5 `payout_queue_test.go`: a decision with `bank_reference` in the place of the typed reason (unit)
+
+## 2. Docs
+
+- [ ] 2.1 README of `gateway`: the paragraph of the payouts, the sentence about the statement, `ResolvePayout` out of the list of 501, the number of gated calls counted from the map
+- [ ] 2.2 README of `identity`: the three places of the design
+- [ ] 2.3 One entry for each new scenario in `edge/gateway/FEATURES.yaml`, and the changed texts of `gateway.finance-rights-pinned-set` and the four of `payout-queue-edge`
+
+## 3. Proof
+
+- [ ] 3.1 `make check UNIT=gateway`; `go test ./contexts/identity/identity/internal/app/...` for the test that reads the README
+- [ ] 3.2 `INCLUDE_UNTRACKED=1 PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
+
+No e2e scenario of its own: `seller-money-e2e-and-removals` goes through the edge with each of the four calls (a correction that opens a debt, the write-off that closes it, the statement of a cash order) and keeps `Finance team: Rejects a payout`.
