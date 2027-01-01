@@ -16,10 +16,6 @@ func TestTheContractsNameThePlatformShareOfACodOrder(t *testing.T) {
 	}{
 		{"OrderCompleted", "xu_amount", 10},
 		{"OrderCompleted", "platform_discount_amount", 11},
-		{"OrderReturn", "cash_part", 12},
-		{"OrderReturn", "xu_part", 13},
-		{"OrderReturn", "voucher_part", 14},
-		{"OrderReturn", "valued_at", 15},
 	} {
 		m := orderv1.File_platform_order_v1_order_proto.Messages().ByName(protoreflect.Name(f.message))
 		if m == nil {

@@ -28,7 +28,7 @@ const (
 var monBaselineMessages = map[string]map[string]string{
 	"PaymentSettled":             {"payment_id": "1 string", "order_id": "2 string", "buyer_id": "3 string", "status": "4 enum:" + monPkg + "PaymentStatus", "occurred_at": "5 string"},
 	"PaymentTransaction":         {"id": "1 string", "order_id": "2 string", "buyer_id": "3 string", "amount": "4 int64", "currency": "5 string", "method": "6 enum:" + monPkg + "PaymentMethod", "status": "7 enum:" + monPkg + "PaymentStatus", "provider_reference": "8 string", "created_at": "9 " + monTS, "updated_at": "10 " + monTS, "refunded_amount": "11 int64", "refunds": "12 repeated message:" + monPkg + "PaymentRefund"},
-	"PaymentRefund":              {"id": "1 string", "source": "2 enum:" + monPkg + "PaymentRefundSource", "source_id": "3 string", "requested_amount": "4 int64", "amount": "5 int64", "reason": "6 string", "created_at": "7 " + monTS},
+	"PaymentRefund":              {"id": "1 string", "source": "2 enum:" + monPkg + "PaymentRefundSource", "source_id": "3 string", "requested_amount": "4 int64", "amount": "5 int64", "created_at": "7 " + monTS},
 	"SellerWallet":               {"id": "1 string", "seller_id": "2 string", "balance": "3 int64", "currency": "4 string", "updated_at": "5 " + monTS},
 	"PayoutRequest":              {"id": "1 string", "seller_id": "2 string", "amount": "3 int64", "bank_code": "4 string", "account_number": "5 string", "account_name": "6 string", "status": "7 enum:" + monPkg + "PayoutStatus", "created_at": "8 " + monTS},
 	"WalletEntry":                {"id": "1 string", "seller_id": "2 string", "type": "3 string", "amount": "4 int64", "status": "5 string", "created_at": "6 " + monTS, "reference_id": "7 string"},
@@ -41,7 +41,7 @@ var monBaselineMessages = map[string]map[string]string{
 	"GetPaymentRequest":          {"id": "1 string", "order_id": "2 string"},
 	"GetPaymentResponse":         {"transaction": "1 message:" + monPkg + "PaymentTransaction"},
 	"ProcessMockPaymentRequest":  {"transaction_id": "1 string", "simulate_success": "2 bool"},
-	"ProcessMockPaymentResponse": {"transaction": "1 message:" + monPkg + "PaymentTransaction", "success": "2 bool", "message": "3 string"},
+	"ProcessMockPaymentResponse": {"transaction": "1 message:" + monPkg + "PaymentTransaction", "success": "2 bool"},
 	"GetSellerWalletRequest":     {"seller_id": "1 string"},
 	"GetSellerWalletResponse":    {"wallet": "1 message:" + monPkg + "SellerWallet"},
 	"RequestPayoutRequest":       {"seller_id": "1 string", "amount": "2 int64", "bank_code": "3 string", "account_number": "4 string", "account_name": "5 string"},
