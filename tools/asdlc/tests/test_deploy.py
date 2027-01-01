@@ -538,6 +538,26 @@ def test_a_changed_address_builds_only_the_web_app_again(world, steps, monkeypat
     assert steps["built"] == ["admin"]
 
 
+def test_a_web_app_has_no_image_for_a_staging_that_is_off(world, steps, monkeypatch):
+    monkeypatch.setitem(PATHS, "admin", "apps/admin")
+    web_app(world)
+    staging(world, "https://api.staging.localtest.me")
+    gitea.publish(world)
+    turn("false", "staging")
+    ship("dev", ["admin", "audit"], root=world)
+    made = {name: list(build_of(world, name)["services"][0]["images"]) for name in ("admin", "audit")}
+    assert made == {"admin": ["dev"], "audit": ["dev", "staging"]}
+    green(world, "admin", "audit")
+    ship("dev", ["admin", "audit"], root=world)
+    assert steps["built"] == ["admin", "audit"]
+    put_stores("staging", status="healthy")
+    refused(world, "no image of admin for staging.*only while staging is on", deploy.deploy, "staging", ["admin"])
+    turn("true", "staging")
+    green(world, "admin", "audit")
+    assert steps["built"] == ["admin", "audit", "admin"]
+    assert list(build_of(world, "admin")["services"][0]["images"]) == ["dev", "staging"]
+
+
 def test_a_release_to_dev_is_followed_by_one_e2e_of_its_contexts(world, steps):
     ship("dev", ["platform", "audit", "growth"], root=world)
     assert steps["e2e"] == [("dev", ["audit", "growth"], ["audit", "promotion", "referral"], "dev: platform audit growth healthy")]

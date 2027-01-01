@@ -15,7 +15,7 @@ Details of the plane: `infra/cluster/README.md` "Releases per context".
 | Cluster | `make -C infra/cluster cluster-up` |
 | Build what a merge changed | the workflow `ci` after the merge, or `e2e/.venv/bin/python tools/devenv/pipeline.py ci [<context>]`; neither runs a test |
 | Release a context | `e2e/.venv/bin/python tools/devenv/deploy.py dev <context>...` takes the green build, builds nothing and runs the e2e of these contexts after they are healthy (`platform` is the release of the stores); after a merge the workflow does this itself |
-| Promote to `staging` | `e2e/.venv/bin/python tools/devenv/deploy.py staging <context>...` writes what is healthy in `dev`, with the images built for `staging`, and runs the e2e of these services before it says `healthy` |
+| Promote to `staging` | `e2e/.venv/bin/python tools/devenv/deploy.py staging <context>...` writes what is healthy in `dev`, with the images built for `staging`, and runs the e2e of these services before it says `healthy`. After a time with `staging` off, switch it on and run the workflow `ci` first: the web apps have no image for it |
 | Switch an environment on or off | `e2e/.venv/bin/python tools/devenv/deploy.py <env> --running on\|off`, or the form `switch` |
 | Status | `make -C infra/cluster status` |
 | Smoke | `curl --cacert ~/.config/agora/tls/ca.crt https://api.dev.localtest.me/healthz` prints `ok`; the `@smoke` scenarios run with every release to `dev` and every promotion |

@@ -115,14 +115,14 @@ def settings_of(root, env, name, names):
     return [f"{GITOPS}/chart", f"{GITOPS}/envs/common.yaml", f"{here}/values.yaml", *(f"{folder}/services/{s}.yaml" for folder in (GITOPS, here) for s in names)]
 
 
-def same_images(root, env, names, doc, build):
-    if doc.get("status") != "healthy" or not build or deploy.unbuilt(root, names, build):
+def same_images(root, env, names, doc, build, off):
+    if doc.get("status") != "healthy" or not build or deploy.unbuilt(root, names, build, off):
         return False
     made = {s["name"]: s["images"][env] for s in build["services"] if env in s["images"]}
     return made == {s["name"]: {key: s[key] for key in ("tag", "migrateTag")} for s in doc["services"]}
 
 
-def due(root, env, name, names, docs, build=None):
+def due(root, env, name, names, docs, build=None, off=()):
     tried = [c for d in docs for c in (d.get("commit"), d.get("rolledBackAt")) if c and deploy.ancestor(root, c, "HEAD")]
     if not tried or not deploy.ancestor(root, docs[0].get("commit", ""), "HEAD"):
         return True
@@ -137,7 +137,7 @@ def due(root, env, name, names, docs, build=None):
         return True
     if not names or not deploy.changed_services(root, names, {"commit": newest, "services": [{"name": s} for s in names]}):
         return False
-    if same_images(root, env, names, docs[0], build):
+    if same_images(root, env, names, docs[0], build, off):
         print(f"pipeline: {name} has the same images; not released", flush=True)
         return False
     return True
@@ -221,7 +221,8 @@ def auto(env, root=ae.REPO):
         return
     known = {deploy.PLATFORM: [], **services(root, env)}
     builds = gitea.read(lambda tree: {n: deploy.newest_build(root, tree, n) for n in known if n != deploy.PLATFORM}, deploy.BUILDS)
-    wanted = gitea.read(lambda tree: [n for n, names in known.items() if due(root, env, n, names, list(deploy.history(tree, env, n)), builds.get(n))])
+    turned_off = deploy.switched_off(root)
+    wanted = gitea.read(lambda tree: [n for n, names in known.items() if due(root, env, n, names, list(deploy.history(tree, env, n)), builds.get(n), turned_off)])
     waiting = [n for n in untested(env) if n in known and n != deploy.PLATFORM]
     failed, off, newest = [], False, ""
 
