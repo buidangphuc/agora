@@ -212,20 +212,23 @@ func TestEveryHandOverMakesOneCode(t *testing.T) {
 	}
 }
 
-func TestAHandOverHasNoCarrierAndNoCheckpoint(t *testing.T) {
+func TestAHandOverWritesNoShipment(t *testing.T) {
 	ctx := context.Background()
 	r := newHandOverRig(t, nil)
 	r.add(t, sendable(store.Order{ID: "ord_s"}))
-	created, err := r.svc.CreateShipment(ctx, "ord_s")
+	shipped, err := r.svc.UpdateOrderStatus(ctx, "ord_s", order.ActorSeller, store.OrderStatusShipped)
 	if err != nil {
 		t.Fatal(err)
 	}
-	sh, err := r.ships.GetShipmentByOrderID(ctx, "ord_s")
-	if err != nil || created.Carrier != "" || sh.Carrier != "" || len(sh.Checkpoints) != 0 {
-		t.Fatalf("shipment %v %+v", err, sh)
+	var shipments int
+	if err := r.pg.pool.QueryRow(t.Context(), `SELECT count(*) FROM shipments`).Scan(&shipments); err != nil {
+		t.Fatal(err)
 	}
-	if ev := r.shipped(t, "ord_s"); len(ev) != 1 || ev[0].GetCarrier() != "" {
-		t.Fatalf("events %v", ev)
+	if shipments != 0 {
+		t.Fatalf("%d shipments, want none", shipments)
+	}
+	if ev := r.shipped(t, "ord_s"); len(ev) != 1 || ev[0].GetTrackingCode() != shipped.TrackingNumber || shipped.TrackingNumber == "" {
+		t.Fatalf("events %v, want one with code %q", ev, shipped.TrackingNumber)
 	}
 }
 
