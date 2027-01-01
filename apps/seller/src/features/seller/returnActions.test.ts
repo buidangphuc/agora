@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { decideReturn, reportCashPaid } from "@/lib/gateway/orders";
-import { quoteReturn } from "@/lib/gateway/undos";
+import { quoteReturn, recordGoodsBack } from "@/lib/gateway/undos";
 import {
   ReturnDecision,
   ReturnKind,
@@ -16,6 +16,7 @@ import {
 import {
   approveReturnAction,
   quoteUndoAction,
+  recordGoodsBackAction,
   refundReturnAction,
   rejectReturnAction,
   reportCashPaidAction,
@@ -26,7 +27,10 @@ vi.mock("@/lib/gateway/orders", () => ({
   decideReturn: vi.fn(),
   reportCashPaid: vi.fn(),
 }));
-vi.mock("@/lib/gateway/undos", () => ({ quoteReturn: vi.fn() }));
+vi.mock("@/lib/gateway/undos", () => ({
+  quoteReturn: vi.fn(),
+  recordGoodsBack: vi.fn(),
+}));
 // A payment refund call must never be reachable from these actions.
 vi.mock("@/lib/gateway/payment", () => ({ requestPayout: vi.fn() }));
 vi.mock("@/lib/gateway/listings", () => ({}));
@@ -113,7 +117,7 @@ describe("seller return actions", () => {
     [
       "RETURN_STATUS_NOT_ALLOWED",
       Code.FailedPrecondition,
-      "Yêu cầu trả hàng đã đổi trạng thái, không thể thực hiện thao tác này.",
+      "Yêu cầu đã đổi trạng thái, không thể thực hiện thao tác này.",
     ],
     ["", Code.PermissionDenied, "Bạn không có quyền thực hiện thao tác này."],
   ])("maps a refused cash report: %s %s", async (reason, code, error) => {
@@ -137,7 +141,7 @@ describe("seller return actions", () => {
   it.each([
     [
       "RETURN_STATUS_NOT_ALLOWED",
-      "Yêu cầu trả hàng đã đổi trạng thái, không thể thực hiện thao tác này.",
+      "Yêu cầu đã đổi trạng thái, không thể thực hiện thao tác này.",
     ],
     [
       "ORDER_STATUS_NOT_ALLOWED",
@@ -181,7 +185,7 @@ describe("quote of a claim", () => {
       expect(await quoteUndoAction(ask)).toEqual({
         status: "refused",
         error:
-          "Yêu cầu trả hàng đã đổi trạng thái, không thể thực hiện thao tác này.",
+          "Yêu cầu đã đổi trạng thái, không thể thực hiện thao tác này.",
       });
     },
   );
@@ -193,5 +197,45 @@ describe("quote of a claim", () => {
   ])("any other failure is unavailable: %s", async (err) => {
     vi.mocked(quoteReturn).mockRejectedValue(err);
     expect(await quoteUndoAction(ask)).toEqual({ status: "unavailable" });
+  });
+});
+
+describe("goods back", () => {
+  const lines = [
+    { orderItemId: "i1", quantity: 1 },
+    { orderItemId: "i2", quantity: 0 },
+  ];
+  const NO_ANSWER = "Chưa nhận được kết quả. Vui lòng thử lại.";
+
+  it("records the numbers, then reads the page again", async () => {
+    vi.mocked(recordGoodsBack).mockResolvedValue();
+    expect(await recordGoodsBackAction("r1", "o1", lines)).toEqual({
+      ok: true,
+    });
+    expect(recordGoodsBack).toHaveBeenCalledWith("r1", lines);
+    expect(decideReturn).not.toHaveBeenCalled();
+    expect(revalidatePath).toHaveBeenCalledWith("/seller/orders/o1");
+  });
+
+  it.each([
+    [
+      refusal("GOODS_BACK_RECORDED", Code.FailedPrecondition),
+      "Bạn đã báo số lượng bán lại cho yêu cầu này. Muốn thay đổi, hãy sửa tồn kho của sản phẩm.",
+    ],
+    [
+      new ConnectError("no", Code.PermissionDenied),
+      "Bạn không có quyền thực hiện thao tác này.",
+    ],
+    [new ConnectError("down", Code.Unavailable), NO_ANSWER],
+    [new ConnectError("late", Code.DeadlineExceeded), NO_ANSWER],
+    [new ConnectError("?", Code.Unknown), NO_ANSWER],
+    [new Error("socket"), NO_ANSWER],
+  ])("says what happened: %s", async (err, error) => {
+    vi.mocked(recordGoodsBack).mockRejectedValue(err);
+    expect(await recordGoodsBackAction("r1", "o1", lines)).toEqual({
+      ok: false,
+      error,
+    });
+    expect(revalidatePath).toHaveBeenCalledWith("/seller/orders/o1");
   });
 });
