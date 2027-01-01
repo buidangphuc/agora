@@ -26,11 +26,11 @@ class SellerOrderReturnsPage(BasePage):
         return self.page.locator(f'[data-return-id="{return_id}"]').filter(visible=True)
 
     def status(self, return_id: str) -> Locator:
-        return self.row(return_id).get_by_test_id("return-status")
+        return self.row(return_id).get_by_test_id("undo-badge")
 
     def action(self, return_id: str, name: str) -> Locator:
         """`approve`, `reject`, `refund` or `cash-paid` button of one return."""
-        return self.row(return_id).get_by_test_id(f"return-{name}")
+        return self.row(return_id).get_by_test_id(f"undo-action-{name}")
 
     @property
     def refund_confirm(self) -> Locator:
@@ -41,7 +41,7 @@ class SellerOrderReturnsPage(BasePage):
         return self.page.get_by_test_id("return-cash-paid-confirm")
 
     def cash_state(self, return_id: str) -> Locator:
-        return self.row(return_id).get_by_test_id("return-cash-state")
+        return self.row(return_id).get_by_test_id("undo-sentence")
 
     @property
     def error_message(self) -> Locator:
@@ -53,6 +53,14 @@ class SellerOrderReturnsPage(BasePage):
         button.wait_for(state="visible")
         self.wait_until_interactive(button)
         button.click()
+
+    def reject(self, return_id: str, reason: str) -> None:
+        self.click_action(return_id, "reject")
+        self.page.get_by_label("Lý do từ chối").select_option(label=reason)
+        confirm = self.page.get_by_test_id("return-reject-confirm")
+        self.wait_until_interactive(confirm)
+        confirm.click()
+        confirm.wait_for(state="detached")
 
     def confirm_refund(self) -> None:
         self.refund_confirm.wait_for(state="visible")

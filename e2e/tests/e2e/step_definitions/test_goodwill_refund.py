@@ -58,7 +58,7 @@ def buyer_reads_the_claim(world: World, text: str) -> None:
     open_order_as_buyer(world)
     section = world.page.get_by_test_id("return-section").filter(visible=True)
     expect(section.get_by_text(text).first).to_be_visible(timeout=timeouts.NAVIGATION)
-    expect(section.get_by_test_id("return-cash-state")).to_be_visible(timeout=timeouts.DEFAULT)
+    expect(section.get_by_test_id("undo-sentence")).to_be_visible(timeout=timeouts.DEFAULT)
 
 
 @when("the seller reports the cash of the goodwill refund as paid")

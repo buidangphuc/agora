@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 from playwright.sync_api import Page, expect
 from pytest_bdd import given, parsers, then, when
 
@@ -13,6 +15,7 @@ from tests.e2e.support.oic_order_support import OicWorld
 from tests.e2e.support.world import World
 
 RETURNS_TAB = "Trả hàng / Hoàn tiền"
+ACCEPTED_BADGE = re.compile("Đã chấp nhận hoàn|Đang chuyển tiền|Tiền đã về")
 CONFIRM_TEXT = (
     "Xác nhận phán quyết người mua thắng? Yêu cầu trả hàng đang chờ hoặc bị từ chối sẽ được duyệt. "
     "Đơn đã thanh toán trực tuyến sẽ được hoàn tiền; với đơn COD, hệ thống không hoàn tiền."
@@ -134,11 +137,10 @@ def buyer_reloads_after_refund(world: World) -> None:
     open_order_as_buyer(world)
 
 
-@then(parsers.parse('the returns tab shows the return as "{status}"'))
-def return_text(world: World, status: str) -> None:
-    expect(world.page.get_by_test_id("return-status").first).to_have_text(
-        status, timeout=timeouts.DEFAULT
-    )
+@then("the returns tab shows the refund of the return as accepted")
+def return_text(world: World) -> None:
+    badge = world.page.get_by_test_id("undo-badge").filter(visible=True)
+    expect(badge.first).to_have_text(ACCEPTED_BADGE, timeout=timeouts.DEFAULT)
 
 
 @then(parsers.parse('the order detail dispute shows the ruling "{ruling}"'))

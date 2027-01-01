@@ -8,9 +8,9 @@ Feature: Order lifecycle events reach the right user's notification feed
     Given a seller "sa" who owns a listing "L" with stock 10
     And a buyer "b1"
     When "b1" places a MOCK_MOMO order for 1 of "L"
-    Then "sa" has no "Đơn hàng mới" notification linking to "/seller/orders/{order_id}"
+    Then "sa" has no new-order notice of the order
     When "b1" pays the order
-    Then "sa" has exactly one "Đơn hàng mới" notification linking to "/seller/orders/{order_id}"
+    Then "sa" has exactly one new-order notice of the order
 
   Scenario: Order work: A shipped order reaches the buyer feed once with its parcel code
     Given a seller "sa" who owns a listing "L" with stock 10

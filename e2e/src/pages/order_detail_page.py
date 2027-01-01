@@ -80,26 +80,26 @@ class OrderDetailPage(BasePage):
 
     @property
     def rma_status(self) -> Locator:
-        return self.page.get_by_test_id("return-status")
+        return self.return_statuses
 
     @property
     def return_statuses(self) -> Locator:
-        """One status label per return listed on the returns tab."""
-        return self.page.get_by_test_id("return-status")
+        """One status badge per card on the returns tab."""
+        return self.page.get_by_test_id("undo-badge").filter(visible=True)
 
     @property
     def return_cash_state(self) -> Locator:
-        return self.page.get_by_test_id("return-cash-state").filter(visible=True)
+        return self.page.get_by_test_id("undo-sentence").filter(visible=True)
 
     @property
     def return_cash_received(self) -> Locator:
-        return self.page.get_by_test_id("return-cash-received").filter(visible=True)
+        return self.page.get_by_test_id("undo-action-confirm-cash").filter(visible=True)
 
     def confirm_cash_received(self) -> None:
         self.return_cash_received.wait_for(state="visible")
         self.wait_until_interactive(self.return_cash_received)
         self.return_cash_received.click()
-        confirm = self.page.get_by_test_id("return-cash-received-confirm")
+        confirm = self.page.get_by_test_id("undo-action-confirm-cash-confirm")
         confirm.wait_for(state="visible")
         self.wait_until_interactive(confirm)
         confirm.click()

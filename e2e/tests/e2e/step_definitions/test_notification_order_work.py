@@ -24,10 +24,6 @@ scenarios("notification/order_work.feature")
 _METHOD = {"MOCK_MOMO": "PAYMENT_METHOD_MOCK_MOMO", "COD": "PAYMENT_METHOD_COD"}
 
 
-def _link(oic, template: str) -> str:
-    return template.replace("{order_id}", oic.orders.get("order", ""))
-
-
 @when(parsers.parse('"{b}" places a {method} order for {qty:d} of "{listing}"'))
 def when_place(oic, b, method, qty, listing):
     buyer = oic.actors[b]
@@ -49,18 +45,18 @@ def when_ships(oic, seller):
 
 
 # ── feeds ────────────────────────────────────────────────────────────────
-@then(
-    parsers.parse(
-        '"{who}" has exactly one "{title}" notification linking to "{link}"',
-    )
-)
-def then_exactly_one(oic, who, title, link):
-    actor, url = oic.actors[who], _link(oic, link)
-    found = nw.wait_count(oic, actor, title=title, link=url, timeout=nw.APPEAR_S)
-    assert found, f'{who} never received "{title}" -> {url}; feed={nw.feed(oic, actor)}'
-    found = nw.settle(oic, actor, title=title, link=url)
-    assert len(found) == 1, f"{who}: expected exactly one {title!r} for {url}, got {found}"
-    oic.data["notification"] = found[0]
+def _new_order(oic) -> dict[str, str]:
+    order_id = oic.orders["order"]
+    return {"code": nw.PLACED_SELLER, "order_id": order_id, "link": f"/seller/orders/{order_id}"}
+
+
+@then(parsers.parse('"{who}" has exactly one new-order notice of the order'))
+def then_exactly_one(oic, who):
+    actor, want = oic.actors[who], _new_order(oic)
+    found = nw.wait_count(oic, actor, timeout=nw.APPEAR_S, **want)
+    assert found, f"{who} never received {want}; feed={nw.feed(oic, actor)}"
+    found = nw.settle(oic, actor, **want)
+    assert len(found) == 1, f"{who}: expected exactly one {want}, got {found}"
 
 
 @then(parsers.parse('"{who}" has exactly one shipped notice with the parcel code of the order'))
@@ -76,8 +72,8 @@ def then_shipped_notice(oic, who):
     assert found[0].get("params", {}).get("trackingCode") == parcel_code, found[0]
 
 
-@then(parsers.parse('"{who}" has no "{title}" notification linking to "{link}"'))
-def then_none_titled_linked(oic, who, title, link):
-    url = _link(oic, link)
-    found = nw.settle(oic, oic.actors[who], title=title, link=url)
-    assert found == [], f"{who} unexpectedly has {title!r} for {url}: {found}"
+@then(parsers.parse('"{who}" has no new-order notice of the order'))
+def then_no_new_order(oic, who):
+    want = _new_order(oic)
+    found = nw.settle(oic, oic.actors[who], **want)
+    assert found == [], f"{who} unexpectedly has {want}: {found}"
