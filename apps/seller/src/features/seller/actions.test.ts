@@ -172,7 +172,7 @@ describe("seller-kyc-ui: requestPayoutAction error mapping", () => {
     ["SELLER_VERIFICATION_REQUIRED", "Cần xác minh danh tính để rút tiền"],
     [
       "FUNDS_ON_HOLD",
-      "Tiền của đơn hàng được giữ đến khi đơn hoàn tất và hết hạn trả hàng, chưa thể rút.",
+      "Số tiền này đang được giữ nên chưa thể rút. Xem lý do ở mục Đang giữ.",
     ],
     ["INSUFFICIENT_BALANCE", "Số dư không đủ để rút số tiền này."],
     ["SOMETHING_NEW", "Yêu cầu rút tiền thất bại."],

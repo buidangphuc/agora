@@ -3,21 +3,29 @@ package storetest
 import (
 	"cmp"
 	"context"
+	"errors"
 	"slices"
 	"sort"
 	"sync"
 	"time"
 
 	"github.com/google/uuid"
-	"google.golang.org/protobuf/proto"
 
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
+	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/pagination"
 )
 
 type FakeDisputeRepository struct {
-	mu   sync.RWMutex
-	data map[string]store.Dispute
+	mu     sync.RWMutex
+	data   map[string]store.Dispute
+	events []*engagementv1.DisputeChanged
+}
+
+func (r *FakeDisputeRepository) Events() []*engagementv1.DisputeChanged {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return slices.Clone(r.events)
 }
 
 func NewFakeDisputeRepository() *FakeDisputeRepository {
@@ -37,7 +45,7 @@ func (r *FakeDisputeRepository) CreateDispute(_ context.Context, d store.Dispute
 	if d.ID == "" {
 		d.ID = uuid.NewString()
 	}
-	now := time.Now().UTC()
+	now := time.Now().UTC().Truncate(time.Microsecond)
 	if d.CreatedAt.IsZero() {
 		d.CreatedAt = now
 	}
@@ -58,8 +66,22 @@ func (r *FakeDisputeRepository) CreateDispute(_ context.Context, d store.Dispute
 		}
 	}
 
+	d.Version = 1
 	r.data[d.ID] = d
+	r.events = append(r.events, store.DisputeChanged(d, "", ""))
 	return d, nil
+}
+
+func (r *FakeDisputeRepository) HasOpenDispute(_ context.Context, returnID, claimantID string) (bool, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	for _, d := range r.data {
+		if d.ReturnID == returnID && d.ClaimantID == claimantID && disputeIsOpen(d.Status) {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 func (r *FakeDisputeRepository) GetDispute(_ context.Context, id string) (store.Dispute, error) {
@@ -73,7 +95,7 @@ func (r *FakeDisputeRepository) GetDispute(_ context.Context, id string) (store.
 	return d, nil
 }
 
-func (r *FakeDisputeRepository) UpdateDispute(_ context.Context, d store.Dispute, prev store.DisputeStatus) (store.Dispute, error) {
+func (r *FakeDisputeRepository) UpdateDispute(_ context.Context, d store.Dispute, prev store.DisputeStatus, resolverID string) (store.Dispute, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -84,30 +106,20 @@ func (r *FakeDisputeRepository) UpdateDispute(_ context.Context, d store.Dispute
 	if existing.Status != prev {
 		return store.Dispute{}, store.ErrDisputeNotInState
 	}
+	if d.AwardedValue < 0 || d.AwardedValue > existing.AwardLimit ||
+		(d.AwardedValue != 0 && d.Ruling != engagementv1.DisputeRuling_DISPUTE_RULING_BUYER_FAVOUR) {
+		return store.Dispute{}, errors.New("disputes_award_check")
+	}
 
 	existing.Status = d.Status
 	existing.Resolution = d.Resolution
 	existing.Ruling = d.Ruling
-	existing.UpdatedAt = time.Now().UTC()
-	r.data[d.ID] = existing
-	return existing, nil
-}
-
-func (r *FakeDisputeRepository) ResolveWithEvent(_ context.Context, d store.Dispute, prev store.DisputeStatus, _ proto.Message) (store.Dispute, error) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-
-	existing, ok := r.data[d.ID]
-	if !ok {
-		return store.Dispute{}, store.ErrDisputeNotFound
+	existing.AwardedValue = d.AwardedValue
+	existing.UpdatedAt = time.Now().UTC().Truncate(time.Microsecond)
+	if d.Status != prev {
+		existing.Version++
+		r.events = append(r.events, store.DisputeChanged(existing, prev, resolverID))
 	}
-	if existing.Status != prev {
-		return store.Dispute{}, store.ErrDisputeNotInState
-	}
-	existing.Status = d.Status
-	existing.Resolution = d.Resolution
-	existing.Ruling = d.Ruling
-	existing.UpdatedAt = time.Now().UTC()
 	r.data[d.ID] = existing
 	return existing, nil
 }

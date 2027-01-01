@@ -61,7 +61,7 @@ def staff_reads_cash(world: World, plp) -> None:
     page.open()
     page.look_up_order(plp.orders["order"])
     expect(page.cash_sentence(_dong(plp.data["cash"]))).to_be_visible(timeout=timeouts.NAVIGATION)
-    expect(page.page.get_by_text(ui_payments.NO_ENTRY_TEXT)).to_be_visible()
+    expect(page.page.get_by_role("main").get_by_text(ui_payments.NO_ENTRY_TEXT)).to_be_visible()
 
 
 @then("the statement has no entry and a net of 0")

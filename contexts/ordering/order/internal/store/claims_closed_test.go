@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/events"
-	ordersvc "github.com/buidangphuc/agora/contexts/ordering/order/internal/order"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
@@ -67,7 +66,7 @@ func TestACancelClosesTheOpenClaims(t *testing.T) {
 			if ret.Status != want {
 				t.Errorf("claim %s = %v, want %v", id, ret.Status, want)
 			}
-			if want == store.ReturnStatusClosed && (ret.AutoRefundAt != nil || ordersvc.CanEscalate(ret, cancelled, time.Now())) {
+			if want == store.ReturnStatusClosed && (ret.AutoRefundAt != nil || store.CanEscalate(ret, cancelled, time.Now())) {
 				t.Errorf("closed claim %s still has a deadline or can be escalated", id)
 			}
 		}
@@ -104,7 +103,7 @@ func TestACancelClosesTheOpenClaims(t *testing.T) {
 		if _, err := returns.RefundReturn(ctx, id, bySeller); err == nil {
 			t.Errorf("refund of closed claim %s was accepted", id)
 		}
-		if _, _, err := returns.RuleReturn(ctx, id); err == nil {
+		if _, _, err := returns.RuleReturn(ctx, buyerWins(returns, id), time.Now()); err == nil {
 			t.Errorf("ruling on closed claim %s was accepted", id)
 		}
 	}

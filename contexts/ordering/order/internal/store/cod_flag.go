@@ -100,7 +100,7 @@ const countSettlementsSQL = `WITH w AS (
 			(SELECT max(resolved_at) FROM seller_cod_flags WHERE seller_id = $1)) AS start
 	), settled AS (
 		SELECT DISTINCT r.order_id AS id FROM order_returns r JOIN order_undos u ON u.return_id = r.id, w
-		WHERE r.seller_id = $1 AND u.cash_reported_at > w.start AND (u.kind = $3 OR u.kind = $4 AND u.actor = $5)
+		WHERE r.seller_id = $1 AND (u.cash_reported_at > w.start AND (u.kind = $3 OR u.kind = $4 AND u.actor = $5) OR u.ruled_at > w.start)
 	), delivered AS (
 		SELECT o.id FROM orders o, w
 		WHERE o.seller_id = $1 AND o.payment_method = ANY($6) AND o.completed_at > w.start
@@ -172,15 +172,15 @@ func (r *PostgresCodFlagRepository) addSettledReturns(ctx context.Context, flags
 	for _, f := range flags {
 		sellers = append(sellers, f.SellerID)
 	}
-	rows, err := r.pool.Query(ctx, `SELECT s.id, r.id, r.order_id, r.value, r.cash_reported_at
+	rows, err := r.pool.Query(ctx, `SELECT s.id, r.id, r.order_id, r.value, r.settled_at
 		FROM (SELECT DISTINCT unnest($1::text[]) AS id) s
 		CROSS JOIN LATERAL (
-			SELECT ret.id, ret.order_id, u.value, u.cash_reported_at FROM order_returns ret
+			SELECT ret.id, ret.order_id, u.value, GREATEST(u.cash_reported_at, u.ruled_at) AS settled_at FROM order_returns ret
 			JOIN order_undos u ON u.return_id = ret.id
-			WHERE ret.seller_id = s.id AND u.cash_reported_at IS NOT NULL AND (u.kind = $3 OR u.kind = $4 AND u.actor = $5)
-			ORDER BY u.cash_reported_at DESC, ret.id LIMIT $2
+			WHERE ret.seller_id = s.id AND (u.cash_reported_at IS NOT NULL AND (u.kind = $3 OR u.kind = $4 AND u.actor = $5) OR u.ruled_at IS NOT NULL)
+			ORDER BY settled_at DESC, ret.id LIMIT $2
 		) r
-		ORDER BY s.id, r.cash_reported_at DESC, r.id`, append([]any{sellers, maxSettledReturns}, flaggedUndos()...)...)
+		ORDER BY s.id, r.settled_at DESC, r.id`, append([]any{sellers, maxSettledReturns}, flaggedUndos()...)...)
 	if err != nil {
 		return fmt.Errorf("list the settled returns of the flags: %w", err)
 	}

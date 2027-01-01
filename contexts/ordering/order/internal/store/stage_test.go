@@ -5,7 +5,6 @@ import (
 	"testing"
 	"time"
 
-	ordering "github.com/buidangphuc/agora/contexts/ordering/order/internal/order"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
@@ -33,6 +32,7 @@ const (
 	stUncollect = orderv1.UndoStage_UNDO_STAGE_CANCELLED_NOT_COLLECTED
 	stDone      = orderv1.UndoStage_UNDO_STAGE_UNDO_DONE
 	stAlready   = orderv1.UndoStage_UNDO_STAGE_CANCELLED_ALREADY_REFUNDED
+	stDisputed  = orderv1.UndoStage_UNDO_STAGE_IN_DISPUTE
 )
 
 var claimStages = map[store.ReturnStatus]stage{
@@ -137,7 +137,7 @@ func TestEveryStateHasItsStage(t *testing.T) {
 			}
 			t.Fatalf("claim status %v has no row", status)
 		}
-		if got := store.StageOfClaim(status); got != want {
+		if got := store.StageOfClaim(store.OrderReturn{Status: status}); got != want {
 			t.Errorf("claim %v = %v, want %v", status, got, want)
 		}
 		reached[want] = true
@@ -182,10 +182,42 @@ func TestEveryStateHasItsStage(t *testing.T) {
 			}
 		}
 	}
+	reached[store.StageOfClaim(store.OrderReturn{Status: store.ReturnStatusRejected, Disputed: true})] = true
 	for s, name := range orderv1.UndoStage_name {
 		if s != 0 && !reached[stage(s)] {
 			t.Errorf("no state gives %s", name)
 		}
+	}
+}
+
+func TestAnOpenDisputeHasItsStage(t *testing.T) {
+	check := func(name string, got, without stage, disputed bool) {
+		t.Helper()
+		want := without
+		if disputed {
+			want = stDisputed
+		}
+		if got != want {
+			t.Errorf("%s, disputed %v: stage %v, want %v", name, disputed, got, want)
+		}
+	}
+	for _, disputed := range []bool{false, true} {
+		ret := store.OrderReturn{Status: store.ReturnStatusRejected, Disputed: disputed}
+		check("rejected claim", store.StageOfClaim(ret), stRejected, disputed)
+		for state, without := range map[money]stage{
+			orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES:      stOwes,
+			orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID: stSaysPaid,
+		} {
+			u := store.Undo{
+				Kind: orderv1.UndoKind_UNDO_KIND_RETURN, Channel: orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH,
+				MoneyState: state, Money: 10, Value: 10, Disputed: disputed,
+			}
+			check(state.String(), store.StageOfUndo(u), without, disputed)
+		}
+	}
+	none := store.StageDeadline(stDisputed, &store.OrderReturn{}, &store.Undo{}, store.Order{Status: store.OrderStatusShipped})
+	if none != nil {
+		t.Errorf("in dispute: deadline %v, want none", none)
 	}
 }
 
@@ -210,7 +242,7 @@ func TestTheDeadlineIsTheOneThatActs(t *testing.T) {
 	shipped := store.Order{Status: store.OrderStatusShipped}
 	for status, want := range map[store.ReturnStatus]time.Time{store.ReturnStatusPending: approve, store.ReturnStatusApproved: refund} {
 		ret := claim(status)
-		is("claim", store.StageDeadline(store.StageOfClaim(status), &ret, nil, shipped), want)
+		is("claim", store.StageDeadline(store.StageOfClaim(ret), &ret, nil, shipped), want)
 	}
 
 	rejected := claim(store.ReturnStatusRejected)
@@ -218,7 +250,7 @@ func TestTheDeadlineIsTheOneThatActs(t *testing.T) {
 	onTheRoad := deadline(shipped)
 	is("shipped", onTheRoad, at.Add(store.ReturnClaimWindow))
 	for _, now := range []time.Time{onTheRoad.Add(-time.Second), onTheRoad.Add(365 * 24 * time.Hour)} {
-		if !ordering.CanEscalate(rejected, shipped, now) {
+		if !store.CanEscalate(rejected, shipped, now) {
 			t.Errorf("shipped: no dispute at %v", now)
 		}
 	}
@@ -230,7 +262,7 @@ func TestTheDeadlineIsTheOneThatActs(t *testing.T) {
 			want = window
 		}
 		is(name, got, want)
-		if !ordering.CanEscalate(rejected, completed, got.Add(-time.Second)) || ordering.CanEscalate(rejected, completed, *got) {
+		if !store.CanEscalate(rejected, completed, got.Add(-time.Second)) || store.CanEscalate(rejected, completed, *got) {
 			t.Errorf("%s: the right to dispute does not end at %v", name, got)
 		}
 		if got.Before(*onTheRoad) {
@@ -245,17 +277,55 @@ func TestTheDeadlineIsTheOneThatActs(t *testing.T) {
 	ret := store.OrderReturn{Status: store.ReturnStatusRefundDecided, Undo: &owed}
 	got := store.StageDeadline(stOwes, &ret, &owed, shipped)
 	is("owed", got, from)
-	if ordering.CanEscalate(ret, shipped, got.Add(-time.Second)) || !ordering.CanEscalate(ret, shipped, *got) {
+	if store.CanEscalate(ret, shipped, got.Add(-time.Second)) || !store.CanEscalate(ret, shipped, *got) {
 		t.Errorf("owed: the right to dispute does not begin at %v", got)
 	}
 	said := store.Undo{MoneyState: orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID, MoneyStateAt: at}
 	ret.Undo = &said
 	got = store.StageDeadline(stSaysPaid, &ret, &said, shipped)
 	is("reported", got, at.Add(store.CashAnswerWindow))
-	if !ordering.CanEscalate(ret, shipped, got.Add(-time.Second)) || ordering.CanEscalate(ret, shipped, *got) {
+	if !store.CanEscalate(ret, shipped, got.Add(-time.Second)) || store.CanEscalate(ret, shipped, *got) {
 		t.Errorf("reported: the right to dispute does not end at %v", got)
 	}
 	for _, s := range []stage{stBooking, stOnTheWay, stStuck, stRefused, stPaid, stRuled, stCashShut, stUncollect, stDone, stAlready} {
 		none(s.String(), store.StageDeadline(s, &ret, &owed, shipped))
 	}
+
+	end := at.Add(store.ReturnClaimWindow)
+	later := end.Add(48 * time.Hour)
+	shown := func(s stage, ret store.OrderReturn, now time.Time) *time.Time {
+		return store.ShownDeadline(s, &ret, ret.Undo, shipped, now)
+	}
+	unconfirmed := store.Holds{{DisputeID: "d1", OpenedAt: at}}
+
+	held := claim(store.ReturnStatusRejected)
+	held.Holds = unconfirmed
+	is("rejection held before its end", shown(stRejected, held, end.Add(-time.Second)), end)
+	none("rejection held after its end", shown(stRejected, held, end))
+	is("the stored end of a held rejection", store.StageDeadline(stRejected, &held, nil, shipped), end)
+	none("rejection without a hold after its end", shown(stRejected, rejected, end))
+
+	report := said
+	report.Holds = unconfirmed
+	reported := store.OrderReturn{Status: store.ReturnStatusRefundDecided, Undo: &report, Holds: unconfirmed}
+	is("report held before its end", shown(stSaysPaid, reported, end.Add(-time.Second)), end)
+	none("report held after its end", shown(stSaysPaid, reported, end))
+	is("the stored end of a held report", store.StageDeadline(stSaysPaid, nil, &report, shipped), end)
+	is("report without a hold after its end", shown(stSaysPaid, store.OrderReturn{Status: store.ReturnStatusRefundDecided, Undo: &said}, end), end)
+
+	again := claim(store.ReturnStatusRejected)
+	again.DisputeAgainUntil = &later
+	is("more days after the own claim", deadline(shipped), end)
+	is("more days after the own claim", store.StageDeadline(stRejected, &again, nil, shipped), later)
+	again.DisputeAgainUntil, again.Holds = nil, store.Holds{{ClosedAt: &at, End: store.HoldClosedByStaff, Until: &later}}
+	is("time given back to a rejection", store.StageDeadline(stRejected, &again, nil, shipped), later)
+	again.Holds = store.Holds{{ClosedAt: &at, End: store.HoldRuledForSeller}}
+	none("a disputed rejection", store.StageDeadline(stRejected, &again, nil, shipped))
+
+	given := said
+	given.Holds = store.Holds{{ClosedAt: &at, End: store.HoldClosedByStaff, Until: &later}}
+	is("time given back to a report", store.StageDeadline(stSaysPaid, nil, &given, shipped), later)
+	unpaid := owed
+	unpaid.Holds = store.Holds{{ClosedAt: &end, End: store.HoldDisputeRejected}}
+	is("owed after a lost dispute", store.StageDeadline(stOwes, nil, &unpaid, shipped), end.Add(store.ApprovedCashGrace))
 }

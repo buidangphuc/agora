@@ -32,6 +32,7 @@ export function ReturnQueueView({
   filters,
   canDecide,
   canRetry,
+  canCloseHold,
   linkOrder,
   error,
 }: UndoRights & {
@@ -113,7 +114,7 @@ export function ReturnQueueView({
                 render: (r) =>
                   r.undo.openedAt ? formatDateTime(r.undo.openedAt) : "",
               },
-              ...(canDecide || canRetry
+              ...(canDecide || canRetry || canCloseHold
                 ? [
                     {
                       key: "actions",
@@ -124,6 +125,7 @@ export function ReturnQueueView({
                           actions={offeredActions(r.undo, {
                             canDecide,
                             canRetry,
+                            canCloseHold,
                           })}
                         />
                       ),

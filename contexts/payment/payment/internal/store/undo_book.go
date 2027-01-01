@@ -96,6 +96,8 @@ type UndoTx interface {
 	Write(b books.Batch) (bool, error)
 	OrderBatches(orderID string) ([]books.Batch, error)
 	Answer(a UndoAnswer) error
+	OpenCashDebt(r UndoRow, now time.Time) error
+	CloseCashDebt(undoID string, now time.Time) error
 }
 
 // ErrUndoDiffers: a booked undo came again with other parts.
@@ -184,6 +186,9 @@ func BookUndoIn(tx UndoTx, in UndoAsked, now time.Time) (UndoAnswer, error) {
 				return UndoAnswer{}, err
 			}
 		}
+		if err := SetCashDebt(tx, row, in.CashState, now); err != nil {
+			return UndoAnswer{}, err
+		}
 		return emit(tx, row)
 	}
 	next := UndoRow{Undo: u, Version: 1, State: undoBooked, CashState: row.CashState, ChangedAt: now}
@@ -206,6 +211,9 @@ func BookUndoIn(tx UndoTx, in UndoAsked, now time.Time) (UndoAnswer, error) {
 		return UndoAnswer{}, err
 	}
 	if err := tx.SaveUndo(next); err != nil {
+		return UndoAnswer{}, err
+	}
+	if err := SetCashDebt(tx, next, in.CashState, now); err != nil {
 		return UndoAnswer{}, err
 	}
 	return emit(tx, next)
@@ -409,7 +417,13 @@ func MoveCashIn(tx UndoTx, undoID string, state orderv1.UndoMoneyState, now time
 		return err
 	}
 	changed, err := storeCash(tx, &row, state, now)
-	if err != nil || !changed || !row.Booked() || !row.cashDone() || row.Undo.BorneBy != orderv1.UndoBearer_UNDO_BEARER_AGORA {
+	if err != nil {
+		return err
+	}
+	if err := SetCashDebt(tx, row, state, now); err != nil {
+		return err
+	}
+	if !changed || !row.Booked() || !row.cashDone() || row.Undo.BorneBy != orderv1.UndoBearer_UNDO_BEARER_AGORA {
 		return err
 	}
 	row.Version++

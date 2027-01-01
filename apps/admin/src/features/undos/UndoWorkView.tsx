@@ -16,6 +16,8 @@ import { UndoControls, type UndoRights, offeredActions } from "./UndoControls";
 import { UndoStatus } from "./UndoStatus";
 import {
   ageText,
+  disputeHref,
+  isDisputeQueue,
   isTransferQueue,
   queueHref,
   queueOf,
@@ -34,6 +36,7 @@ export function UndoWorkView({
   nextCursor,
   canDecide,
   canRetry,
+  canCloseHold,
   linkOrder,
   error,
 }: UndoRights & {
@@ -100,9 +103,24 @@ export function UndoWorkView({
               Xem khoản chuyển
             </Link>
           ) : null}
+          {isDisputeQueue(queue) &&
+          undo.disputeId &&
+          !undo.disputeUnconfirmed ? (
+            <Link
+              href={disputeHref(undo.disputeId)}
+              variant="secondary"
+              size="sm"
+            >
+              Xem khiếu nại
+            </Link>
+          ) : null}
           <UndoControls
             undo={undo}
-            actions={offeredActions(undo, { canDecide, canRetry })}
+            actions={offeredActions(undo, {
+              canDecide,
+              canRetry,
+              canCloseHold,
+            })}
           />
         </div>
       ),

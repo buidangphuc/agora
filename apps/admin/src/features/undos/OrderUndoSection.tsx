@@ -12,6 +12,7 @@ export function OrderUndoSection({
   method,
   canDecide,
   canRetry,
+  canCloseHold,
 }: UndoRights & { list: UndoList; method: PaymentMethod }) {
   if (list.status !== "ok") {
     return <ReadFailure text="Chưa tải được phần hoàn và trả." />;
@@ -26,7 +27,11 @@ export function OrderUndoSection({
   return (
     <div className="space-y-3">
       {list.undos.map((undo) => {
-        const actions = offeredActions(undo, { canDecide, canRetry });
+        const actions = offeredActions(undo, {
+          canDecide,
+          canRetry,
+          canCloseHold,
+        });
         return (
           <Card key={undo.key}>
             <UndoCard undo={undo} reader="staff" method={method}>

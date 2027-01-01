@@ -103,5 +103,5 @@
 #### Scenario: Return lines contract: No number of another branch is taken
 
 - **WHEN** `buf breaking` compares the contract with `main`, and the descriptor test reads `UndoStage`, `UndoQueue`, the fields from 43 on of `UndoDecided` and `ReturnChanged`, and the field 44 of `OrderUndo`
-- **THEN** nothing earlier is changed or missing, the stages 17 to 19 do not exist, and none of these fields is taken
+- **THEN** nothing earlier is changed or missing, the stages 17 to 19 do not exist, and none of these fields is taken except the fields 45 and 46 of `ReturnChanged`, which hold the names of disputes
 - **VERIFIED BY**: `contracts/platform/order/v1/return_lines_contract_test.go` `TestTheNumbersOfTheNextStepsStayFree`

@@ -68,6 +68,12 @@ const decided: ViewUndo = {
   bookingState: UndoBookingState.UNSPECIFIED,
   refusal: UndoRefusal.UNSPECIFIED,
   actions: [UndoAction.RECORD_GOODS_BACK],
+  cashReported: false,
+  awarded: 0,
+  disputeId: "",
+  disputeOpenedAt: "",
+  disputeUnconfirmed: false,
+  orderMoneyHeld: false,
   returnKind: ReturnKind.GOODS,
   lines: [
     {

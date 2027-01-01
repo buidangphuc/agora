@@ -62,17 +62,17 @@ func TestGateWritesAuditBeforeStateChange(t *testing.T) {
 	t.Run("resolve dispute", func(t *testing.T) {
 		f := newDisputeFixture()
 		id := f.seed(ctx, t, store.DisputeStatusInvestigating, "r-1")
-		if _, err := f.svc.ResolveDispute(ctx, "adm-1", id, store.DisputeStatusResolved, buyerFavour, "refund"); err != nil {
+		if _, err := f.svc.ResolveDispute(ctx, "adm-1", id, store.DisputeStatusResolved, buyerFavour, 429000, "refund"); err != nil {
 			t.Fatal(err)
 		}
-		if got := f.log.calls; !reflect.DeepEqual(got, []string{"audit", "resolve"}) {
+		if got := f.log.calls; !reflect.DeepEqual(got, []string{"audit", "update"}) {
 			t.Fatalf("order = %v, want [audit resolve]", got)
 		}
 		if len(f.audit.events) != 1 {
 			t.Fatalf("audit events = %d, want 1", len(f.audit.events))
 		}
 		requireEvent(t, f.audit.events[0], "adm-1", "dispute.resolve", "dispute", id,
-			"resolution", "order_id", "status", "ruling", "return_id")
+			"resolution", "order_id", "status", "ruling", "return_id", "awarded_value")
 	})
 
 	t.Run("close report", func(t *testing.T) {
@@ -113,11 +113,11 @@ func TestResolveDisputeAuditFailureFailsClosedOnGate(t *testing.T) {
 	f := newDisputeFixture()
 	id := f.seed(t.Context(), t, store.DisputeStatusInvestigating, "r-1")
 	f.audit.err = errors.New("audit down")
-	_, err := f.svc.ResolveDispute(context.Background(), "adm-1", id, store.DisputeStatusResolved, buyerFavour, "x")
+	_, err := f.svc.ResolveDispute(context.Background(), "adm-1", id, store.DisputeStatusResolved, buyerFavour, 429000, "x")
 	requireAuditUnavailable(t, err)
 	f.assertUntouched(t, id, store.DisputeStatusInvestigating)
 	for _, c := range f.log.calls {
-		if c == "update" || c == "resolve" {
+		if c == "update" {
 			t.Fatalf("state change ran after a failed audit: %v", f.log.calls)
 		}
 	}
@@ -166,17 +166,17 @@ func TestGateActionErrorIsReturnedAndRetryWritesNewEvent(t *testing.T) {
 	t.Run("resolve dispute", func(t *testing.T) {
 		f := newDisputeFixture()
 		id := f.seed(ctx, t, store.DisputeStatusInvestigating, "r-1")
-		f.repo.resolveErr = boom
-		_, err := f.svc.ResolveDispute(ctx, "adm-1", id, store.DisputeStatusResolved, buyerFavour, "x")
+		f.repo.updateErr = boom
+		_, err := f.svc.ResolveDispute(ctx, "adm-1", id, store.DisputeStatusResolved, buyerFavour, 429000, "x")
 		if !errors.Is(err, boom) || status.Code(err) == codes.Unavailable {
 			t.Fatalf("first call err = %v, want the store error unchanged", err)
 		}
-		f.repo.resolveErr = nil
-		if _, err := f.svc.ResolveDispute(ctx, "adm-1", id, store.DisputeStatusResolved, buyerFavour, "x"); err != nil {
+		f.repo.updateErr = nil
+		if _, err := f.svc.ResolveDispute(ctx, "adm-1", id, store.DisputeStatusResolved, buyerFavour, 429000, "x"); err != nil {
 			t.Fatalf("retry: %v", err)
 		}
-		if len(f.audit.events) != 2 || len(f.repo.facts) != 1 {
-			t.Fatalf("audit events = %d (want 2), facts = %d (want 1)", len(f.audit.events), len(f.repo.facts))
+		if len(f.audit.events) != 2 || len(f.repo.changes()) != 1 {
+			t.Fatalf("audit events = %d (want 2), facts = %d (want 1)", len(f.audit.events), len(f.repo.changes()))
 		}
 	})
 
@@ -211,16 +211,16 @@ func TestResolveDisputeAuditTimeoutUnavailable(t *testing.T) {
 	log := &disputeCallLog{}
 	repo := &disputeSpyRepo{FakeDisputeRepository: storetest.NewFakeDisputeRepository(), log: log}
 	w := &blockingWriter{}
-	svc := engagement.NewDisputeService(repo, auditx.NewGate(w, nil), nil)
+	svc := engagement.NewDisputeService(repo, heldBy("seller-1"), auditx.NewGate(w, nil), nil)
 	d, err := repo.CreateDispute(context.Background(), store.Dispute{
 		OrderID: "o-1", ClaimantID: "buyer-1", DefendantID: "seller-1", Reason: "r",
-		Status: store.DisputeStatusInvestigating, ReturnID: "r-1",
+		Status: store.DisputeStatusInvestigating, ReturnID: "r-1", AwardLimit: 429000,
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	start := time.Now()
-	_, err = svc.ResolveDispute(context.Background(), "adm-1", d.ID, store.DisputeStatusResolved, buyerFavour, "x")
+	_, err = svc.ResolveDispute(context.Background(), "adm-1", d.ID, store.DisputeStatusResolved, buyerFavour, 429000, "x")
 	requireAuditUnavailable(t, err)
 	if elapsed := time.Since(start); elapsed > 3*time.Second {
 		t.Fatalf("took %v, want within 2 s plus 1 s", elapsed)

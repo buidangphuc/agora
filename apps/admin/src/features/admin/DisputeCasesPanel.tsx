@@ -4,7 +4,7 @@ import { labelOf } from "@fe-platform/contract/views/labels";
 import { useAsyncAction } from "@fe-platform/ui";
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { customerHref } from "@/domain/customer";
 import { formatVnSeconds } from "@/domain/dateTime";
@@ -12,9 +12,15 @@ import { resolveDisputeAction } from "@/features/dispute/actions";
 import {
   type DisputeAction,
   allowedDisputeActions,
-  needsRuling,
 } from "@/features/dispute/domain/allowedActions";
+import {
+  awardError,
+  isWholeAward,
+  parseAward,
+} from "@/features/dispute/domain/award";
+import { ageText } from "@/features/undos/domain/queues";
 import type { DisputeRulingName, ViewDispute } from "@/lib/gateway/disputes";
+import { formatMoney } from "@fe-platform/contract/views/money";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Link } from "@fe-platform/ui/adapters/Link";
 
@@ -24,8 +30,11 @@ const FILTERS: [DisputeFilter, string][] = (
   ["open", "investigating", "resolved", "rejected"] as const
 ).map((status) => [status, labelOf("disputeStatus", status)]);
 
-const CONFIRM =
-  "Xác nhận phán quyết người mua thắng? Yêu cầu trả hàng đang chờ hoặc bị từ chối sẽ được duyệt. Đơn đã thanh toán trực tuyến sẽ được hoàn tiền; với đơn COD, hệ thống không hoàn tiền. Nếu đơn còn yêu cầu khác đang chờ và giữ hết tiền hàng, hãy xử lý yêu cầu đó trước.";
+const WHOLE =
+  " Đây là toàn bộ khoản có thể hoàn; số cuối cùng được tính lại khi áp dụng phán quyết.";
+
+const confirmText = (awarded: number, dispute: ViewDispute) =>
+  `Xác nhận người mua thắng và được nhận ${formatMoney(awarded)}? Đơn trả trực tuyến sẽ được hoàn tiền. Với đơn tiền mặt, người bán phải trả người mua và ví của người bán bị giữ đến khi người mua xác nhận.${isWholeAward(awarded, dispute) ? WHOLE : ""}`;
 
 const LABEL: Record<DisputeAction, string> = {
   investigate: "Bắt đầu điều tra",
@@ -58,35 +67,48 @@ function DisputeCard({
   dispute,
   detail,
   canDecide,
+  now,
+  card,
+  settled = false,
 }: {
   dispute: ViewDispute;
   detail: boolean;
   canDecide: boolean;
+  now: number;
+  card?: ReactNode;
+  settled?: boolean;
 }) {
   const router = useRouter();
   const [note, setNote] = useState(dispute.resolution);
   const [ruling, setRuling] = useState<DisputeRulingName>("");
+  const [amount, setAmount] = useState(String(dispute.awardLimit));
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState("");
   const { isRunning: pending, run } = useAsyncAction();
-  const actions = canDecide ? allowedDisputeActions(dispute) : [];
-  const withRuling = needsRuling(dispute);
+  const actions = canDecide ? allowedDisputeActions(dispute, settled) : [];
+  const waiting =
+    dispute.status === "OPEN" || dispute.status === "INVESTIGATING";
+  const awarded = dispute.awardFixed
+    ? dispute.awardLimit
+    : parseAward(amount, dispute.awardLimit);
   const noteId = `note-${dispute.id}${detail ? "-detail" : ""}`;
   const rulingId = `ruling-${dispute.id}${detail ? "-detail" : ""}`;
   const confirmId = `confirm-${dispute.id}${detail ? "-detail" : ""}`;
+  const noteHelpId = `${noteId}-help`;
+  const amountId = `amount-${dispute.id}`;
+  const amountHelpId = `${amountId}-help`;
 
   async function send(action: DisputeAction) {
     const result = await run(() => {
       setError("");
       const sendRuling =
-        action === "resolve" && withRuling && ruling !== ""
-          ? ruling
-          : undefined;
+        action === "resolve" && ruling !== "" ? ruling : undefined;
       return resolveDisputeAction({
         disputeId: dispute.id,
         status: TARGET[action],
         resolution: note,
         ...(sendRuling ? { ruling: sendRuling } : {}),
+        awardedValue: sendRuling === "BUYER_FAVOUR" ? (awarded ?? 0) : 0,
       });
     });
     if (!result.ok) return;
@@ -101,12 +123,17 @@ function DisputeCard({
 
   function onAction(action: DisputeAction) {
     setError("");
-    if (action === "resolve" && withRuling) {
+    if (action === "resolve") {
       if (ruling === "") {
         setError("Vui lòng chọn phán quyết.");
         return;
       }
       if (ruling === "BUYER_FAVOUR") {
+        if (awarded === null) {
+          setConfirming(false);
+          setError(awardError(dispute.awardLimit));
+          return;
+        }
         setConfirming(true);
         return;
       }
@@ -125,6 +152,9 @@ function DisputeCard({
           Bên bị khiếu nại: <Party id={dispute.defendantId} linked={detail} />
         </span>
         <span>{formatVnSeconds(dispute.createdAt)}</span>
+        {waiting ? (
+          <span>{`Chờ ${ageText(dispute.createdAt, now)}`}</span>
+        ) : null}
         {detail ? (
           <span>{`Trạng thái: ${labelOf("disputeStatus", dispute.status)}`}</span>
         ) : (
@@ -153,20 +183,28 @@ function DisputeCard({
           ))}
         </ul>
       ) : null}
+      {card ? <div className="mt-3">{card}</div> : null}
       {actions.length > 0 ? (
         <div className="mt-3 space-y-2">
+          {settled ? (
+            <p>Người mua đã xác nhận nhận tiền. Chỉ còn việc đóng khiếu nại.</p>
+          ) : null}
           <div>
             <label htmlFor={noteId} className="block text-xs">
               Ghi chú xử lý
             </label>
             <textarea
               id={noteId}
+              aria-describedby={noteHelpId}
               className="w-full rounded border p-1"
               value={note}
               onChange={(e) => setNote(e.target.value)}
             />
+            <p id={noteHelpId} className="text-xs text-text-secondary">
+              Người mua đọc được ghi chú này.
+            </p>
           </div>
-          {withRuling && actions.includes("resolve") ? (
+          {detail && actions.includes("resolve") ? (
             <div>
               <label htmlFor={rulingId} className="block text-xs">
                 Phán quyết
@@ -190,13 +228,40 @@ function DisputeCard({
               </select>
             </div>
           ) : null}
-          {confirming ? (
+          {detail &&
+          actions.includes("resolve") &&
+          ruling === "BUYER_FAVOUR" ? (
+            dispute.awardFixed ? (
+              <p>{`Số tiền người mua được nhận: ${formatMoney(dispute.awardLimit)}`}</p>
+            ) : (
+              <div>
+                <label htmlFor={amountId} className="block text-xs">
+                  Số tiền người mua được nhận
+                </label>
+                <input
+                  id={amountId}
+                  inputMode="numeric"
+                  aria-describedby={amountHelpId}
+                  className="rounded border p-1"
+                  value={amount}
+                  onChange={(e) => {
+                    setAmount(e.target.value);
+                    setConfirming(false);
+                  }}
+                />
+                <p id={amountHelpId} className="text-xs text-text-secondary">
+                  {`Gồm tiền và xu, nhiều nhất ${formatMoney(dispute.awardLimit)}.`}
+                </p>
+              </div>
+            )
+          ) : null}
+          {confirming && awarded !== null ? (
             <div
               role="alertdialog"
               aria-labelledby={confirmId}
               className="space-y-2"
             >
-              <p id={confirmId}>{CONFIRM}</p>
+              <p id={confirmId}>{confirmText(awarded, dispute)}</p>
               <div className="flex gap-2">
                 <Button
                   size="xs"
@@ -217,17 +282,23 @@ function DisputeCard({
             </div>
           ) : null}
           <div className="flex gap-2">
-            {actions.map((a) => (
-              <Button
-                key={a}
-                size="xs"
-                variant={a === "reject" ? "outline" : undefined}
-                disabled={pending}
-                onClick={() => onAction(a)}
-              >
-                {LABEL[a]}
-              </Button>
-            ))}
+            {actions.map((a) =>
+              a === "resolve" && !detail ? (
+                <Link key={a} href={`/admin/disputes?dispute=${dispute.id}`}>
+                  {LABEL[a]}
+                </Link>
+              ) : (
+                <Button
+                  key={a}
+                  size="xs"
+                  variant={a === "reject" ? "outline" : undefined}
+                  disabled={pending}
+                  onClick={() => onAction(a)}
+                >
+                  {LABEL[a]}
+                </Button>
+              ),
+            )}
           </div>
         </div>
       ) : null}
@@ -246,12 +317,18 @@ export function DisputeCasesPanel({
   status,
   detail,
   canDecide,
+  now,
+  card,
+  settled,
 }: {
   disputes: ViewDispute[];
   nextCursor: string;
   status: DisputeFilter;
   detail?: ViewDispute;
   canDecide: boolean;
+  now: number;
+  card?: ReactNode;
+  settled?: boolean;
 }) {
   return (
     <div className="mx-auto max-w-6xl p-6">
@@ -276,6 +353,9 @@ export function DisputeCasesPanel({
             dispute={detail}
             detail
             canDecide={canDecide}
+            now={now}
+            card={card}
+            settled={settled}
           />
         </ul>
       ) : null}
@@ -293,6 +373,7 @@ export function DisputeCasesPanel({
               dispute={d}
               detail={false}
               canDecide={canDecide}
+              now={now}
             />
           ))}
         </ul>

@@ -1,0 +1,25 @@
+{
+  "envelope": {
+    "eventId": "undo-progressed:return:return-8:2",
+    "type": "platform.order.v1.UndoProgressed",
+    "occurredAt": "2026-12-07T09:30:00Z"
+  },
+  "payload": {
+    "undoId": "return:return-8",
+    "orderId": "order-8",
+    "buyerId": "buyer-1",
+    "sellerId": "seller-1",
+    "returnId": "return-8",
+    "moneyState": "UNDO_MONEY_STATE_SELLER_SAYS_PAID",
+    "previousMoneyState": "UNDO_MONEY_STATE_SELLER_SAYS_PAID",
+    "money": "120000",
+    "changedAt": "2026-12-07T09:30:00Z",
+    "version": 2,
+    "stage": "UNDO_STAGE_IN_DISPUTE",
+    "previousStage": "UNDO_STAGE_SELLER_SAYS_PAID",
+    "actor": "UNDO_ACTOR_BUYER",
+    "paymentMethod": "PAYMENT_METHOD_COD",
+    "actorIsBuyer": true,
+    "channel": "UNDO_CHANNEL_SELLER_CASH"
+  }
+}

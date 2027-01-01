@@ -9,7 +9,7 @@ import { OrderDisputeList } from "./OrderDisputeList";
 //   <OrderDisputeList disputes={ViewDispute[]} failed?={boolean} />
 //   section heading "Khiếu nại"; one data-testid="dispute-item" per dispute in
 //   the given order, showing the status, the ruling (when set), resolution and
-//   reason as plain text; empty => "Chưa có khiếu nại";
+//   reason as plain text; empty => nothing is drawn;
 //   failed => "Không tải được danh sách khiếu nại." and no items.
 
 const base: ViewDispute = {
@@ -23,6 +23,9 @@ const base: ViewDispute = {
   evidenceUrls: [],
   status: "OPEN",
   ruling: "",
+  awardedValue: 0,
+  awardLimit: 0,
+  awardFixed: false,
   createdAt: "2026-10-22T00:00:00.000Z",
 };
 
@@ -56,10 +59,9 @@ describe("OrderDisputeList", () => {
     expect(within(items[1]).queryByText("Người bán thắng")).toBeNull();
   });
 
-  it("[Order has no disputes] shows the empty state", () => {
-    render(<OrderDisputeList disputes={[]} />);
-    expect(screen.getByText("Chưa có khiếu nại")).toBeInTheDocument();
-    expect(screen.queryAllByTestId("dispute-item")).toHaveLength(0);
+  it("[Order has no disputes] draws nothing without a dispute", () => {
+    const { container } = render(<OrderDisputeList disputes={[]} />);
+    expect(container).toBeEmptyDOMElement();
   });
 
   it("[Dispute list failure leaves the order page intact] shows only the error text when the load failed", () => {

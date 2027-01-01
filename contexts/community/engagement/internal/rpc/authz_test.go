@@ -35,6 +35,7 @@ type fixture struct {
 	h        *rpc.Handler
 	disputes *countingDisputes
 	orders   *orderFake
+	holds    *holdFake
 }
 
 // countingDisputes records how many disputes the service tried to store.
@@ -81,8 +82,9 @@ func newFixture(ctx context.Context, t *testing.T) (*fixture, string) {
 	t.Helper()
 	disputes := &countingDisputes{FakeDisputeRepository: storetest.NewFakeDisputeRepository()}
 	orders := &orderFake{orders: fakeOrders{"order-1": {buyer: "buyer-1", seller: "seller-1"}}}
+	holds := holdsOf(orders.orders, "r-1")
 	h := newHandler(t, deps{
-		disputes: engagement.NewDisputeService(disputes, permissiveGate(), nil),
+		disputes: engagement.NewDisputeService(disputes, holds, permissiveGate(), nil),
 		orders:   orders,
 	})
 	d, err := disputes.FakeDisputeRepository.CreateDispute(ctx, store.Dispute{
@@ -91,43 +93,40 @@ func newFixture(ctx context.Context, t *testing.T) (*fixture, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &fixture{h: h, disputes: disputes, orders: orders}, d.ID
+	return &fixture{h: h, disputes: disputes, orders: orders, holds: holds}, d.ID
 }
 
-func createDispute(ctx context.Context, f *fixture, orderID, defendant string) (*engagementv1.CreateDisputeResponse, error) {
-	return f.h.CreateDispute(ctx, &engagementv1.CreateDisputeRequest{OrderId: orderID, DefendantId: defendant, Reason: "broken"})
+func createDispute(ctx context.Context, f *fixture, orderID string) (*engagementv1.CreateDisputeResponse, error) {
+	return f.h.CreateDispute(ctx, &engagementv1.CreateDisputeRequest{OrderId: orderID, Reason: "broken", ReturnId: "r-1"})
 }
 
 func TestCreateDisputeVerifiesTheOrder(t *testing.T) {
 	cases := []struct {
-		name      string
-		ctx       context.Context
-		orderID   string
-		defendant string
-		orderErr  error
-		want      codes.Code
+		name     string
+		ctx      context.Context
+		orderID  string
+		orderErr error
+		want     codes.Code
 	}{
-		{"buyer disputes own order against its seller", userCtx("buyer-1"), "order-1", "seller-1", nil, codes.OK},
-		{"unknown order", userCtx("buyer-1"), "order-404", "seller-1", nil, codes.NotFound},
-		{"someone else's order", userCtx("buyer-2"), "order-1", "seller-1", nil, codes.NotFound},
-		{"seller cannot open against own order", userCtx("seller-1"), "order-1", "buyer-1", nil, codes.NotFound},
-		{"wrong defendant", userCtx("buyer-1"), "order-1", "seller-2", nil, codes.PermissionDenied},
-		{"order service down", userCtx("buyer-1"), "order-1", "seller-1", status.Error(codes.Unavailable, "down"), codes.Unavailable},
-		{"order lookup generic error", userCtx("buyer-1"), "order-1", "seller-1", errors.New("boom"), codes.Unavailable},
-		{"anonymous", anonCtx(), "order-1", "seller-1", nil, codes.Unauthenticated},
-		{"no principal", context.Background(), "order-1", "seller-1", nil, codes.Unauthenticated},
+		{"buyer disputes own order against its seller", userCtx("buyer-1"), "order-1", nil, codes.OK},
+		{"unknown order", userCtx("buyer-1"), "order-404", nil, codes.NotFound},
+		{"someone else's order", userCtx("buyer-2"), "order-1", nil, codes.NotFound},
+		{"seller cannot open against own order", userCtx("seller-1"), "order-1", nil, codes.NotFound},
+		{"order service down", userCtx("buyer-1"), "order-1", upstream.ErrHoldUnavailable, codes.Unavailable},
+		{"anonymous", anonCtx(), "order-1", nil, codes.Unauthenticated},
+		{"no principal", context.Background(), "order-1", nil, codes.Unauthenticated},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			f, _ := newFixture(t.Context(), t)
-			f.orders.err = c.orderErr
+			f.holds.err = c.orderErr
 			before := f.disputes.creates
-			res, err := createDispute(c.ctx, f, c.orderID, c.defendant)
+			res, err := createDispute(c.ctx, f, c.orderID)
 			if got := status.Code(err); got != c.want {
 				t.Fatalf("want %v, got %v (%v)", c.want, got, err)
 			}
 			if c.want == codes.OK {
-				if res.GetDispute().GetClaimantId() != "buyer-1" || res.GetDispute().GetStatus() != engagementv1.DisputeStatus_DISPUTE_STATUS_OPEN {
+				if res.GetDispute().GetClaimantId() != "buyer-1" || res.GetDispute().GetStatus() != engagementv1.DisputeStatus_DISPUTE_STATUS_OPEN || res.GetDispute().GetDefendantId() != "seller-1" {
 					t.Fatalf("unexpected dispute %v", res.GetDispute())
 				}
 				return
@@ -256,7 +255,7 @@ func TestIsShopReplyFailsClosedForUnknownListing(t *testing.T) {
 
 func resolve(ctx context.Context, f *fixture, id string) error {
 	_, err := f.h.ResolveDispute(ctx, &engagementv1.ResolveDisputeRequest{
-		DisputeId: id, Status: engagementv1.DisputeStatus_DISPUTE_STATUS_RESOLVED, Resolution: "refund",
+		DisputeId: id, Status: engagementv1.DisputeStatus_DISPUTE_STATUS_RESOLVED, Resolution: "refund", Ruling: rulingSeller,
 	})
 	return err
 }
@@ -330,7 +329,7 @@ func TestInternalErrorsAreGeneric(t *testing.T) {
 	qa := brokenQA{storetest.NewFakeQARepository()}
 	h := newHandler(t, deps{
 		qa:       engagement.NewQAService(qa, nil),
-		disputes: engagement.NewDisputeService(disputes, permissiveGate(), nil),
+		disputes: engagement.NewDisputeService(disputes, holdsOf(fakeOrders{"order-1": {buyer: "buyer-1", seller: "seller-1"}}, "r-1"), permissiveGate(), nil),
 		orders:   fakeOrders{"order-1": {buyer: "buyer-1", seller: "seller-1"}},
 	})
 	q, err := qa.CreateQuestion(context.Background(), store.ProductQuestion{ListingID: "l", UserID: "buyer-1", QuestionText: "q"})
@@ -343,7 +342,7 @@ func TestInternalErrorsAreGeneric(t *testing.T) {
 			return err
 		},
 		"CreateDispute": func() error {
-			_, err := createDispute(userCtx("buyer-1"), &fixture{h: h}, "order-1", "seller-1")
+			_, err := createDispute(userCtx("buyer-1"), &fixture{h: h}, "order-1")
 			return err
 		},
 		"GetDispute": func() error {

@@ -157,3 +157,17 @@ func TestPayoutObligationsStopCountingResolvedPayouts(t *testing.T) {
 		}
 	})
 }
+
+func TestPayoutObligationsCountTheCashDebt(t *testing.T) {
+	pool := migratedPool(t)
+	s := commissionStores(pool)
+	releasedSale(t, pool, "c-1", "S", 100000)
+	openDebt(t, s, "d-s", "S", 75290)
+	openDebt(t, s, "d-t", "T", 75290)
+	if got := obligations(t, pool, "S"); got.Available != 24710 || got.Held != 75290 || got.Debt != 0 {
+		t.Fatalf("PAY-13 S %+v, want available 24710 held 75290 debt 0", got)
+	}
+	if got := obligations(t, pool, "T"); got.Available != 0 || got.Held != 0 || got.Debt != 0 {
+		t.Fatalf("PAY-13 T %+v, want zeros", got)
+	}
+}

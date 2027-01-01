@@ -36,7 +36,7 @@ func TestResolveDisputeSucceedsAfterAuditRecovers(t *testing.T) {
 	if evs := f.audit.generic; len(evs) != 1 || evs[0].Action != "dispute.resolve" || evs[0].TargetID != id {
 		t.Errorf("audit events = %+v, want one dispute.resolve", evs)
 	}
-	if facts := f.repo.facts; len(facts) != 1 || facts[0].GetReturnId() != "r-1" || facts[0].GetRuling() != rulingBuyer {
-		t.Errorf("DisputeResolved facts = %v, want one for return r-1", facts)
+	if facts := f.repo.changes(); len(facts) != 1 || facts[0].GetReturnId() != "r-1" || facts[0].GetRuling() != rulingBuyer {
+		t.Errorf("DisputeChanged facts = %v, want one for return r-1", facts)
 	}
 }

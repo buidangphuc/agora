@@ -53,7 +53,7 @@ func TestInMemoryDisputeRepository(t *testing.T) {
 	// 3. Update dispute
 	fetched.Status = store.DisputeStatusResolved
 	fetched.Resolution = "Đồng ý hoàn tiền 100%"
-	updated, err := repo.UpdateDispute(ctx, fetched, store.DisputeStatusOpen)
+	updated, err := repo.UpdateDispute(ctx, fetched, store.DisputeStatusOpen, "adm-1")
 	if err != nil {
 		t.Fatalf("UpdateDispute: %v", err)
 	}
@@ -65,17 +65,9 @@ func TestInMemoryDisputeRepository(t *testing.T) {
 	}
 
 	// Update nonexistent dispute
-	_, err = repo.UpdateDispute(ctx, store.Dispute{ID: "nonexistent-id"}, store.DisputeStatusOpen)
+	_, err = repo.UpdateDispute(ctx, store.Dispute{ID: "nonexistent-id"}, store.DisputeStatusOpen, "adm-1")
 	if !errors.Is(err, store.ErrDisputeNotFound) {
 		t.Fatalf("expected ErrDisputeNotFound, got %v", err)
-	}
-}
-
-func disputeFact(d store.Dispute) *engagementv1.DisputeResolved {
-	return &engagementv1.DisputeResolved{
-		DisputeId: d.ID, OrderId: d.OrderID, ReturnId: d.ReturnID,
-		Status: engagementv1.DisputeStatus_DISPUTE_STATUS_RESOLVED,
-		Ruling: d.Ruling,
 	}
 }
 
@@ -127,14 +119,14 @@ func TestInMemoryCreateDisputeAfterClosedDisputeOnReturn(t *testing.T) {
 		t.Fatalf("OPEN duplicate: err=%v, want ErrOpenDisputeExists", err)
 	}
 	first.Status = store.DisputeStatusInvestigating
-	if _, err := repo.UpdateDispute(ctx, first, store.DisputeStatusOpen); err != nil {
+	if _, err := repo.UpdateDispute(ctx, first, store.DisputeStatusOpen, "adm-1"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := repo.CreateDispute(ctx, in); !errors.Is(err, store.ErrOpenDisputeExists) {
 		t.Fatalf("INVESTIGATING duplicate: err=%v, want ErrOpenDisputeExists", err)
 	}
 	first.Status = store.DisputeStatusRejected
-	if _, err := repo.UpdateDispute(ctx, first, store.DisputeStatusInvestigating); err != nil {
+	if _, err := repo.UpdateDispute(ctx, first, store.DisputeStatusInvestigating, "adm-1"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := repo.CreateDispute(ctx, in); err != nil {
@@ -146,20 +138,8 @@ func TestInMemoryCreateDisputeAfterClosedDisputeOnReturn(t *testing.T) {
 	}
 }
 
-// Scenario: Dispute escalation: Dispute without return_id is unchanged (in-memory mirror)
-func TestInMemoryDisputesWithoutReturnNeverCollide(t *testing.T) {
-	ctx := context.Background()
-	repo := storetest.NewFakeDisputeRepository()
-	in := store.Dispute{OrderID: "o-1", ClaimantID: "b", DefendantID: "s", Reason: "x"}
-	for i := 0; i < 3; i++ {
-		if _, err := repo.CreateDispute(ctx, in); err != nil {
-			t.Fatalf("create %d without return_id: %v", i, err)
-		}
-	}
-}
-
 // Scenario: Dispute escalation: Concurrent resolutions apply once (in-memory mirror)
-func TestInMemoryResolveWithEventCompareAndSetOnce(t *testing.T) {
+func TestInMemoryRulingCompareAndSetOnce(t *testing.T) {
 	ctx := context.Background()
 	repo := storetest.NewFakeDisputeRepository()
 	d, err := repo.CreateDispute(ctx, store.Dispute{OrderID: "o-1", ClaimantID: "b", DefendantID: "s", Reason: "x", ReturnID: "r-1", Status: store.DisputeStatusInvestigating})
@@ -176,7 +156,7 @@ func TestInMemoryResolveWithEventCompareAndSetOnce(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			_, err := repo.ResolveWithEvent(ctx, d, store.DisputeStatusInvestigating, disputeFact(d))
+			_, err := repo.UpdateDispute(ctx, d, store.DisputeStatusInvestigating, "adm-1")
 			if err == nil {
 				mu.Lock()
 				wins++
@@ -221,5 +201,48 @@ func TestInMemoryListByStatusOldestFirstAndPagination(t *testing.T) {
 	all, _, err := repo.ListByStatus(ctx, "", 100, "")
 	if err != nil || len(all) != 4 {
 		t.Fatalf("every status: len=%d err=%v, want 4", len(all), err)
+	}
+}
+
+func TestInMemoryDisputesAnnounceEveryChangeOfStatus(t *testing.T) {
+	ctx := context.Background()
+	repo := storetest.NewFakeDisputeRepository()
+	d, err := repo.CreateDispute(ctx, store.Dispute{OrderID: "o-1", ClaimantID: "b", DefendantID: "s", Reason: "x", ReturnID: "r-1", AwardLimit: 500})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := repo.HasOpenDispute(ctx, "r-1", "b"); err != nil || !got {
+		t.Fatalf("own open dispute = %v, %v", got, err)
+	}
+	if got, err := repo.HasOpenDispute(ctx, "r-1", "someone"); err != nil || got {
+		t.Fatalf("dispute of another = %v, %v", got, err)
+	}
+	d.Status, d.Resolution = store.DisputeStatusInvestigating, "first"
+	if d, err = repo.UpdateDispute(ctx, d, store.DisputeStatusOpen, "adm-1"); err != nil {
+		t.Fatal(err)
+	}
+	d.Resolution = "second"
+	if d, err = repo.UpdateDispute(ctx, d, store.DisputeStatusInvestigating, "adm-1"); err != nil {
+		t.Fatal(err)
+	}
+	d.Status, d.Ruling, d.AwardedValue = store.DisputeStatusResolved, engagementv1.DisputeRuling_DISPUTE_RULING_BUYER_FAVOUR, 501
+	if _, err := repo.UpdateDispute(ctx, d, store.DisputeStatusInvestigating, "adm-1"); err == nil {
+		t.Fatal("an award above the limit was stored")
+	}
+	d.AwardedValue = 500
+	if d, err = repo.UpdateDispute(ctx, d, store.DisputeStatusInvestigating, "adm-1"); err != nil {
+		t.Fatal(err)
+	}
+	events := repo.Events()
+	if len(events) != 3 || d.Version != 3 {
+		t.Fatalf("events = %v, version %d, want opened, investigating and ruled", events, d.Version)
+	}
+	for i, e := range events {
+		if e.GetVersion() != int32(i+1) {
+			t.Errorf("event %d has version %d", i, e.GetVersion())
+		}
+	}
+	if !events[2].GetWholeAward() || events[2].GetResolverId() != "adm-1" || events[0].GetResolverId() != "" {
+		t.Errorf("events = %v", events)
 	}
 }

@@ -12,7 +12,7 @@ type CodReturnRepository interface {
 	ReportCashPaid(ctx context.Context, returnID string, by By) (OrderReturn, error)
 	ConfirmCash(ctx context.Context, returnID string, by By) (OrderReturn, error)
 	CloseCash(ctx context.Context, returnID, note string, by By) (OrderReturn, error)
-	ListReportedCash(ctx context.Context, before time.Time, limit int) ([]string, error)
+	ListReportedCash(ctx context.Context, now time.Time, limit int) ([]string, error)
 	FinishReportedCash(ctx context.Context, returnID string) (OrderReturn, error)
 	ListXuOwed(ctx context.Context, afterID string, limit int) ([]Undo, error)
 	ClearXuOwed(ctx context.Context, undoID string) error

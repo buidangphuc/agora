@@ -2,7 +2,13 @@ import type { ViewDispute } from "@/lib/gateway/disputes";
 
 export type DisputeAction = "investigate" | "note" | "resolve" | "reject";
 
-export function allowedDisputeActions(d: ViewDispute): DisputeAction[] {
+export function allowedDisputeActions(
+  d: ViewDispute,
+  settled = false,
+): DisputeAction[] {
+  if (settled && (d.status === "OPEN" || d.status === "INVESTIGATING")) {
+    return ["reject"];
+  }
   switch (d.status) {
     case "OPEN":
       return ["investigate", "reject"];
@@ -11,8 +17,4 @@ export function allowedDisputeActions(d: ViewDispute): DisputeAction[] {
     default:
       return [];
   }
-}
-
-export function needsRuling(d: ViewDispute): boolean {
-  return d.returnId !== "";
 }

@@ -1,6 +1,10 @@
 import "server-only";
 
-import { codeOf } from "@fe-platform/contract/errors";
+import {
+  codeOf,
+  errorMetadata,
+  errorReason,
+} from "@fe-platform/contract/errors";
 import {
   type DisputeRulingName,
   type DisputeStatusName,
@@ -21,6 +25,7 @@ import {
   DisputeStatus,
   GetDisputeRequest,
   ListDisputesRequest,
+  ListOrderDisputesRequest,
   ResolveDisputeRequest,
 } from "@fe-platform/contract/platform/engagement/v1/engagement_pb";
 
@@ -89,6 +94,26 @@ async function fetchDisputes(
   }
 }
 
+export type OrderDisputes =
+  | { status: "ok"; disputes: ViewDispute[] }
+  | { status: "unauthenticated" | "unavailable" };
+
+export async function listOrderDisputes(
+  orderId: string,
+): Promise<OrderDisputes> {
+  try {
+    const res = await makeClients(getToken()).engagement.listOrderDisputes(
+      new ListOrderDisputesRequest({ orderId }),
+      { timeoutMs: TIMEOUT_MS },
+    );
+    return { status: "ok", disputes: res.disputes.map(mapDispute) };
+  } catch (err) {
+    return codeOf(err) === Code.Unauthenticated
+      ? { status: "unauthenticated" }
+      : { status: "unavailable" };
+  }
+}
+
 export type GetDisputeResult =
   | { status: "ok"; dispute: ViewDispute }
   | { status: "not_found" | "unauthenticated" | "forbidden" | "unavailable" };
@@ -117,6 +142,7 @@ export async function getDispute(id: string): Promise<GetDisputeResult> {
 
 export type ResolveDisputeResult =
   | { status: "ok"; dispute: ViewDispute }
+  | { status: "award_invalid"; limit: number; fixed: boolean }
   | {
       status:
         | "failed_precondition"
@@ -133,6 +159,7 @@ export async function resolveDispute(input: {
   status: Exclude<DisputeStatusName, "OPEN">;
   resolution: string;
   ruling?: Exclude<DisputeRulingName, "">;
+  awardedValue?: number;
 }): Promise<ResolveDisputeResult> {
   try {
     const res = await makeClients(getToken()).engagement.resolveDispute(
@@ -146,6 +173,7 @@ export async function resolveDispute(input: {
             : input.ruling === "SELLER_FAVOUR"
               ? DisputeRuling.SELLER_FAVOUR
               : DisputeRuling.UNSPECIFIED,
+        awardedValue: BigInt(input.awardedValue ?? 0),
       }),
       { timeoutMs: TIMEOUT_MS },
     );
@@ -159,8 +187,17 @@ export async function resolveDispute(input: {
         return { status: "permission_denied" };
       case Code.NotFound:
         return { status: "not_found" };
-      case Code.InvalidArgument:
-        return { status: "invalid_argument" };
+      case Code.InvalidArgument: {
+        if (errorReason(err, "engagement") !== "AWARD_INVALID") {
+          return { status: "invalid_argument" };
+        }
+        const metadata = errorMetadata(err, "engagement");
+        return {
+          status: "award_invalid",
+          limit: Number(metadata.award_limit ?? 0),
+          fixed: metadata.award_fixed === "true",
+        };
+      }
       case Code.Unauthenticated:
         return { status: "unauthenticated" };
       case Code.DeadlineExceeded:

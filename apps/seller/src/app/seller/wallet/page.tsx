@@ -19,6 +19,7 @@ import {
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
 import { getVerificationStatus } from "@/lib/gateway/verification";
 import { VerificationStatus } from "@fe-platform/contract/platform/verification/v1/verification_pb";
+import { formatMoney } from "@fe-platform/contract/views/money";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Card, CardContent } from "@fe-platform/ui/adapters/Card";
@@ -95,22 +96,27 @@ export default async function SellerWalletPage(props: {
                   <div className="flex flex-col gap-4 sm:flex-row sm:gap-10">
                     <Statistic
                       title="Có thể rút"
-                      value={formatPrice(balanceValue.withdrawable)}
+                      value={formatMoney(balanceValue.withdrawable)}
                     />
                     <Statistic
                       title="Đang giữ"
-                      value={formatPrice(balanceValue.held)}
+                      value={formatMoney(balanceValue.held)}
                     />
                     {balanceValue.balance < 0 && (
                       <Statistic
                         title="Đang nợ"
-                        value={formatPrice(-balanceValue.balance)}
+                        value={formatMoney(-balanceValue.balance)}
                       />
                     )}
                   </div>
+                  {balanceValue.heldForRulings > 0 && (
+                    <p className="text-sm">
+                      {`Trong đó ${formatMoney(balanceValue.heldForRulings)} chờ bạn trả tiền mặt theo phán quyết.`}
+                    </p>
+                  )}
                   <p className="text-xs text-text-secondary">
-                    Tiền của đơn hàng được giữ đến khi đơn hoàn tất và hết hạn
-                    trả hàng.
+                    Tiền của đơn hàng được giữ đến khi đơn hoàn tất, hết hạn trả
+                    hàng và không còn khiếu nại.
                   </p>
                 </div>
                 <PayoutButton

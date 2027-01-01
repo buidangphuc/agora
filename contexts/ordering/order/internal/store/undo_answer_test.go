@@ -249,3 +249,33 @@ func TestAnAnswerBeforeTheCashKeepsTheQuestion(t *testing.T) {
 		}
 	}
 }
+
+func TestAnAnswerBeforeTheRulingKeepsTheQuestion(t *testing.T) {
+	for name, c := range map[string]struct {
+		ruled   bool
+		booking paymentv1.UndoBookingState
+	}{"answer first": {false, bookedBooking}, "ruling first": {true, bookedBooking}, "refused": {true, refusedBooking}} {
+		r := newHoldRig(t)
+		ret := r.cashIn("owes")
+		answer := func() {
+			r.answer(store.UndoAnswer{UndoID: ret.Undo.ID, OrderID: ret.OrderID, Version: 1, Booking: c.booking, Code: map[bool]paymentv1.UndoRefusal{true: aboveReceipt}[c.booking == refusedBooking]}, time.Now())
+		}
+		rule := func() { r.rule(ret.ID) }
+		if c.ruled && c.booking == bookedBooking {
+			rule()
+			answer()
+		} else {
+			answer()
+			rule()
+		}
+		k := readKept(t, r.pool, ret.Undo.ID)
+		switch {
+		case c.booking == refusedBooking:
+			if k.NextAsk != nil {
+				t.Errorf("%s: next question = %v", name, k.NextAsk)
+			}
+		case k.NextAsk == nil || k.NextAsk.After(time.Now().Add(11*time.Minute)) || k.NextAsk.Before(time.Now().Add(9*time.Minute)):
+			t.Errorf("%s: next question = %v", name, k.NextAsk)
+		}
+	}
+}

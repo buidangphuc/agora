@@ -44,5 +44,9 @@ class SellerWalletPage(BasePage):
     def payout_toast(self) -> Locator:
         return self.page.get_by_text("Đã tạo lệnh rút tiền", exact=True)
 
+    @property
+    def ruled_cash_line(self) -> Locator:
+        return self.page.get_by_text("chờ bạn trả tiền mặt theo phán quyết.")
+
     def is_displayed(self) -> bool:
         return "/seller/wallet" in self.page.url

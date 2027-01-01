@@ -85,6 +85,7 @@ const queue = (rows: StaffReturnRow[], canDecide = true) => (
     filters={parseReturnFilters({ status: "approved" })}
     canDecide={canDecide}
     canRetry={false}
+    canCloseHold={false}
     linkOrder={false}
   />
 );
@@ -144,6 +145,31 @@ describe("ReturnQueueView", () => {
     rerender(queue(rows, false));
     expect(screen.queryAllByRole("button", { name: "Duyệt" })).toEqual([]);
   }, 30_000);
+
+  it("offers to close a dispute hold only with its right", () => {
+    const rows = [
+      row("held", {
+        stage: UndoStage.IN_DISPUTE,
+        actions: [UndoAction.CLOSE_DISPUTE_HOLD],
+      }),
+    ];
+    const view = (canCloseHold: boolean) => (
+      <ReturnQueueView
+        rows={rows}
+        nextCursor=""
+        filters={parseReturnFilters({ status: "approved" })}
+        canDecide={false}
+        canRetry={false}
+        canCloseHold={canCloseHold}
+        linkOrder={false}
+      />
+    );
+    const button = () => screen.queryByTestId("undo-action-close-hold");
+    const { rerender } = render(view(true));
+    expect(button()).not.toBeNull();
+    rerender(view(false));
+    expect(button()).toBeNull();
+  });
 
   it("names a goodwill refund and offers only its cash steps", async () => {
     const { container } = render(

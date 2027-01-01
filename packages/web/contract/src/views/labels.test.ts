@@ -144,6 +144,11 @@ const UNDO_FACTS: Record<keyof Labels["undoFact"], true> = {
   STOCK_OWED: true,
   STOCK_RETURNED: true,
   STOCK_WRITTEN_OFF: true,
+  DISPUTE_CASH_REPORTED: true,
+  ORDER_MONEY_HELD: true,
+  AWARDED_PART: true,
+  AWARDED: true,
+  DISPUTE_UNCONFIRMED: true,
 };
 
 const PHRASES: Record<keyof Labels["phrase"], true> = {
@@ -173,6 +178,14 @@ const PHRASES: Record<keyof Labels["phrase"], true> = {
   UNITS: true,
   OF_UNITS: true,
   GOODS_BACK: true,
+  ORDER_MONEY_HELD: true,
+  CASH_OWED_BUYER: true,
+  CASH_SAID_BUYER: true,
+  CASH_DISPUTE_BEFORE: true,
+  CASH_CLOSED_BUYER: true,
+  CASH_OWED_SELLER: true,
+  CASH_SAID_SELLER: true,
+  CASH_CLOSED_SELLER: true,
 };
 
 const RETURN_KIND_CHOICES: Record<keyof Labels["returnKindChoice"], true> = {
@@ -221,6 +234,10 @@ const NO_MONEY: Record<keyof Labels["noMoney"], true> = {
   BUYER_REFUND_BOOKING: true,
   SELLER_REFUND_BOOKING: true,
   STAFF_REFUND_BOOKING: true,
+  DISPUTE_OPENED_SELLER: true,
+  BUYER_IN_DISPUTE: true,
+  SELLER_IN_DISPUTE: true,
+  STAFF_IN_DISPUTE: true,
 };
 
 const PLAN_BENEFITS: Record<keyof Labels["planBenefit"], true> = {
@@ -434,6 +451,8 @@ describe("notice texts", () => {
     "correctionNote",
     "ofUnits",
     "goodsBack",
+    "cashForBuyer",
+    "cashForSeller",
   ];
   const placeholders = (text: string) =>
     [...text.matchAll(/\{([^{}]*)\}/g)].map((m) => m[1]).sort();

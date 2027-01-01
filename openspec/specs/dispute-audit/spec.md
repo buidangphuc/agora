@@ -7,11 +7,11 @@ Dispute resolution in `engagement` is audited before it is applied and fails clo
 
 ### Requirement: Dispute resolution is audited before it is applied
 
-`EngagementService.ResolveDispute` SHALL, after authorization, validation, loading the dispute and the closed check have passed, write exactly one `audit` event and only then update the dispute. The event SHALL have `action=dispute.resolve`, `target_type=dispute`, `target_id` equal to the dispute id, `actor_id` equal to the admin's user id from the verified Principal, and `metadata` holding `resolution` (trimmed request note), `order_id` (the dispute's order) and `status` (the requested status). The audit write SHALL use the `engagement` service principal with scope `audit.write`. A call refused before the audit step SHALL write no event.
+`EngagementService.ResolveDispute` SHALL, after authorization, validation, loading the dispute and the closed check have passed, write exactly one `audit` event and only then update the dispute. The event SHALL have `action=dispute.resolve`, `target_type=dispute`, `target_id` equal to the dispute id, `actor_id` equal to the admin's user id from the verified Principal, and `metadata` holding `resolution` (trimmed request note), `order_id` (the dispute's order), `status` (the requested status), `ruling`, `return_id` and `awarded_value` (empty without a ruling for the buyer). The audit write SHALL use the `engagement` service principal with scope `audit.write`. A call refused before the audit step SHALL write no event.
 
 #### Scenario: Dispute audit: Admin resolves a dispute and one event is written
-- **WHEN** an admin with user id "adm-1" calls ResolveDispute for open dispute "d-1" of order "o-1" with status resolved and resolution "refund buyer"
-- **THEN** the dispute status becomes resolved and exactly one WriteAuditEvent call is made with action `dispute.resolve`, target_type `dispute`, target_id "d-1", actor_id "adm-1", and metadata `resolution`="refund buyer", `order_id`="o-1", `status`="resolved"
+- **WHEN** an admin with user id "adm-1" calls ResolveDispute for investigating dispute "d-1" of order "o-1" with status resolved, a ruling for the buyer, an award of 200000 and resolution "refund buyer"
+- **THEN** the dispute status becomes resolved and exactly one WriteAuditEvent call is made with action `dispute.resolve`, target_type `dispute`, target_id "d-1", actor_id "adm-1", and metadata `resolution`="refund buyer", `order_id`="o-1", `status`="resolved", `ruling`="buyer_favour", `awarded_value`="200000"
 - **VERIFIED BY**: `engagement` `internal/rpc` `TestResolveDisputeWritesAuditEvent`
 
 #### Scenario: Dispute audit: Investigating dispute can be updated again with one event each

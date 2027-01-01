@@ -24,6 +24,9 @@ export interface ViewDispute {
   status: DisputeStatusName | "UNKNOWN";
   ruling: DisputeRulingName | "UNKNOWN";
   createdAt: string;
+  awardedValue: number;
+  awardLimit: number;
+  awardFixed: boolean;
 }
 
 const STATUS_NAMES: Record<DisputeStatus, ViewDispute["status"]> = {
@@ -54,6 +57,9 @@ export function mapDispute(d: Dispute): ViewDispute {
     evidenceUrls: d.evidenceUrls ?? [],
     status,
     ruling: rulingName(d.ruling),
+    awardedValue: Number(d.awardedValue),
+    awardLimit: Number(d.awardLimit),
+    awardFixed: d.awardFixed,
     createdAt: d.createdAt ? d.createdAt.toDate().toISOString() : "",
   };
 }

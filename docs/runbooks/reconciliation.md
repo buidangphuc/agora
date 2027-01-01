@@ -55,6 +55,9 @@ The button "Ghi sổ lại" is shown only for a refused undo, one that has waite
 ### `undo_batch`: the ledger of an undo is wrong
 `subject_id` is `<order>/<undo>`. When only the cash part of a compensation is missing: ask again first, the question carries the state of the cash. Everything else is a bug: open it, then correct the wallet. One item holds all faults of one undo, and one correction carries their sum.
 
+### `cash_debt`: the wallet of a seller is held for a ruling and should not be, or the other way round
+`subject_id` is `<order>/<undo>`. An open debt must exist exactly for the cash that `order` calls `SELLER_OWES_RULED`. Ask again: the question carries the state of the cash. Another amount, or an undo that `order` does not name: a bug. Keep the item.
+
 ### `released_order`: only one service released the order
 `subject_id` is the order. Released in `payment` only is a bug or a change by hand. Released in `order` only means that the `OrderReturnsClosed` was parked, and the money of the seller is held until it comes:
 1. `go run ./packages/go/cmd/dlq-redrive -dlq-topic order.events.payment-settlement.dlq -dry-run`, then without `-dry-run`. The topic keeps a record for about 7 days, the default of the broker: `infra/gitops/platform/infra/redpanda.yaml` sets no time for this topic. The nightly run reports the item after the first night, so there is time.

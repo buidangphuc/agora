@@ -51,7 +51,12 @@ func readUndoInput(ctx context.Context, q rowQuerier, o Order) (UndoInput, error
 	if err != nil {
 		return UndoInput{}, fmt.Errorf("read the undo lines of order %q: %w", o.ID, err)
 	}
+	holds, err := readHolds(ctx, q, []string{o.ID})
+	if err != nil {
+		return UndoInput{}, err
+	}
 	in.addLines(claimLines, undoLines)
+	in.addHolds(holds)
 	in.attach()
 	return in, nil
 }
@@ -126,7 +131,7 @@ func (in UndoInput) Claim(id string) *OrderReturn {
 	return nil
 }
 
-func (in UndoInput) reserved(except string, ask []int64, largestRejected bool) (goods, shipping int64) {
+func (in UndoInput) reserved(except string, ask []int64, held Holds, disputableAt *time.Time) (goods, shipping int64) {
 	undone, open := in.undone(), in.openUnits(except)
 	for i, item := range in.Order.Items {
 		from := undone[i]
@@ -146,9 +151,13 @@ func (in UndoInput) reserved(except string, ask []int64, largestRejected bool) (
 				goods += r.GoodsAmount
 			}
 		}
-		if largestRejected && r.Status == ReturnStatusRejected {
+		if disputableAt != nil && r.Status == ReturnStatusRejected && CanEscalate(r, in.Order, *disputableAt) {
 			largest = max(largest, FullAward(in, r, orderv1.UndoActor_UNDO_ACTOR_DISPUTE).Goods)
 		}
+	}
+	for _, hold := range held {
+		goods += hold.AwardGoods
+		shipping += hold.AwardShipping
 	}
 	return max(goods, largest), shipping
 }
@@ -167,9 +176,20 @@ func (in UndoInput) awardUnits(award *ClaimAward) []int64 {
 func (in UndoInput) held(ask UndoAsk) (goods, shipping int64) {
 	switch {
 	case ask.Goodwill != nil:
-		return in.reserved("", nil, in.Order.PaidAt == nil)
+		var disputableAt *time.Time
+		if in.Order.PaidAt == nil {
+			disputableAt = &ask.At
+		}
+		return in.reserved("", nil, in.openHolds(), disputableAt)
 	case ask.Return != nil:
-		return in.reserved(ask.Return.ID, in.awardUnits(ask.Award), false)
+		var holds Holds
+		switch claim := in.Claim(ask.Return.ID); {
+		case claim == nil:
+			holds = in.openHolds()
+		case claim.Status == ReturnStatusRejected:
+			_, holds = in.behindEarlierHolds(*claim)
+		}
+		return in.reserved(ask.Return.ID, in.awardUnits(ask.Award), holds, nil)
 	}
 	return 0, 0
 }
@@ -221,7 +241,7 @@ func PlanDecision(in UndoInput, ask UndoAsk) (DecidedUndo, error) {
 
 func PlanGoodwill(in UndoInput, actor orderv1.UndoActor, g Goodwill, now time.Time) (DecidedUndo, *OrderReturn, error) {
 	o := in.Order
-	ask := UndoAsk{Actor: actor, Goodwill: &g}
+	ask := UndoAsk{Actor: actor, Goodwill: &g, At: now}
 	reserved := in.before(ask)
 	if err := CheckGoodwill(o, g, reserved.ReservedGoods, reserved.ReservedShipping); err != nil {
 		return DecidedUndo{}, nil, err

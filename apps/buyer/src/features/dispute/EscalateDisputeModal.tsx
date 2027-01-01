@@ -3,7 +3,6 @@
 import { useAsyncAction } from "@fe-platform/ui";
 import React, { useState } from "react";
 
-import type { ViewDispute } from "@/lib/gateway/disputes";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { FormItem } from "@fe-platform/ui/adapters/FormItem";
 import { Modal } from "@fe-platform/ui/adapters/Modal";
@@ -19,20 +18,16 @@ export function EscalateDisputeModal({
   isOpen,
   onClose,
   orderId,
-  sellerId,
   returnId,
   title = "Khiếu nại lên Agora",
   description = "Mô tả vì sao bạn không đồng ý với quyết định của người bán.",
-  onCreated,
 }: {
   isOpen: boolean;
   onClose: () => void;
   orderId: string;
-  sellerId: string;
   returnId: string;
   title?: string;
   description?: string;
-  onCreated: (dispute: ViewDispute) => void;
 }) {
   const toast = useToast();
   const [reason, setReason] = useState("");
@@ -58,15 +53,13 @@ export function EscalateDisputeModal({
     void run(async () => {
       const res = await createDisputeAction({
         orderId,
-        defendantId: sellerId,
         returnId,
         reason: trimmed,
       });
-      if (res.ok && res.data) {
+      if (res.ok) {
         toast.success("Đã gửi khiếu nại lên Agora.");
-        onCreated(res.data);
         onClose();
-      } else if (!res.ok) {
+      } else {
         setError(res.error);
       }
     });

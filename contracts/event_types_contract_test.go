@@ -122,7 +122,7 @@ var consumedOverKafka = map[string][]string{
 		"platform.payment.v1.UnmatchedMoneyChanged",
 	},
 	"contexts/ordering/order": {
-		"platform.engagement.v1.DisputeResolved",
+		"platform.engagement.v1.DisputeChanged",
 		"platform.identity.v1.UserErased",
 		"platform.identity.v1.UserStatusChanged",
 		"platform.logistics.v1.ParcelMoved",

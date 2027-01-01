@@ -32,6 +32,7 @@
         "listingId": "listing-2",
         "quantity": 1
       }
-    ]
+    ],
+    "previousStage": "UNDO_STAGE_RETURN_WAITING_SELLER"
   }
 }

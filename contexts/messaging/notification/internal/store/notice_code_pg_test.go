@@ -49,6 +49,8 @@ func TestANoticeKeepsItsCodeAndEveryParameter(t *testing.T) {
 		AdjustmentReason:   paymentv1.AdjustmentReason_ADJUSTMENT_REASON_DEBT_REPAID.Enum(),
 		UnmatchedReason:    paymentv1.UnmatchedMoneyReason_UNMATCHED_MONEY_REASON_WRONG_AMOUNT.Enum(),
 		Units:              proto.Int32(3),
+		OrderMoneyHeld:     proto.Bool(true),
+		CashState:          orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_CLOSED.Enum(),
 	}
 	set := 0
 	params.ProtoReflect().Range(func(protoreflect.FieldDescriptor, protoreflect.Value) bool {

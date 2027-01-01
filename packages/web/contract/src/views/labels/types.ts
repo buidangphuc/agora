@@ -171,7 +171,11 @@ export interface Labels {
     | "BUYER_REFUND_SCHEDULED"
     | "BUYER_REFUND_BOOKING"
     | "SELLER_REFUND_BOOKING"
-    | "STAFF_REFUND_BOOKING",
+    | "STAFF_REFUND_BOOKING"
+    | "DISPUTE_OPENED_SELLER"
+    | "BUYER_IN_DISPUTE"
+    | "SELLER_IN_DISPUTE"
+    | "STAFF_IN_DISPUTE",
     string
   >;
   undoRefusal: Record<keyof typeof UndoRefusal, string>;
@@ -203,7 +207,12 @@ export interface Labels {
     | "GOODS_BACK_AWAITED"
     | "STOCK_OWED"
     | "STOCK_RETURNED"
-    | "STOCK_WRITTEN_OFF",
+    | "STOCK_WRITTEN_OFF"
+    | "DISPUTE_CASH_REPORTED"
+    | "ORDER_MONEY_HELD"
+    | "AWARDED_PART"
+    | "AWARDED"
+    | "DISPUTE_UNCONFIRMED",
     string
   >;
   phrase: Record<
@@ -232,7 +241,15 @@ export interface Labels {
     | "CORRECTION_NOTE"
     | "UNITS"
     | "OF_UNITS"
-    | "GOODS_BACK",
+    | "GOODS_BACK"
+    | "ORDER_MONEY_HELD"
+    | "CASH_OWED_BUYER"
+    | "CASH_SAID_BUYER"
+    | "CASH_DISPUTE_BEFORE"
+    | "CASH_CLOSED_BUYER"
+    | "CASH_OWED_SELLER"
+    | "CASH_SAID_SELLER"
+    | "CASH_CLOSED_SELLER",
     string
   >;
   quickReply: Record<keyof typeof QuickReply, string>;

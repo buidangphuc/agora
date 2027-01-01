@@ -22,7 +22,7 @@ vi.mock("./session.js", () => ({
 //                   status: "OPEN"|"INVESTIGATING"|"RESOLVED"|"REJECTED";
 //                   ruling: ""|"BUYER_FAVOUR"|"SELLER_FAVOUR";
 //                   createdAt: string /* ISO-8601 UTC, "" if unset */ }
-//   createDispute({orderId, defendantId, returnId, reason}) =>
+//   createDispute({orderId, returnId, reason}) =>
 //     {status:"ok", dispute} | {status: <lowercase ConnectError code name>}
 //       for failed_precondition|already_exists|permission_denied|not_found|
 //       invalid_argument|unauthenticated; any other failure or timeout => "unavailable"
@@ -122,23 +122,22 @@ describe("listOrderDisputes", () => {
 });
 
 describe("createDispute", () => {
-  it("sends order, defendant, return and reason with a 5 s timeout (Escalation creates a dispute)", async () => {
+  it("sends order, return and reason with a 5 s timeout (Escalation creates a dispute)", async () => {
     const m = stub({
       createDispute: vi.fn().mockResolvedValue({ dispute: pbDispute() }),
     });
     const res = await createDispute({
       orderId: "o-1",
-      defendantId: "s-1",
       returnId: "r-1",
       reason: "hang loi",
     });
     expect(m.createDispute).toHaveBeenCalledTimes(1);
     const [req, opts] = m.createDispute.mock.calls[0];
-    expect(req).toMatchObject({
+    expect({ ...req }).toEqual({
       orderId: "o-1",
-      defendantId: "s-1",
       returnId: "r-1",
       reason: "hang loi",
+      evidenceUrls: [],
     });
     expect(opts).toMatchObject({ timeoutMs: 5000 });
     expect(res.status).toBe("ok");
@@ -159,7 +158,6 @@ describe("createDispute", () => {
       stub({ createDispute: reject(code) });
       const res = await createDispute({
         orderId: "o-1",
-        defendantId: "s-1",
         returnId: "r-1",
         reason: "x",
       });

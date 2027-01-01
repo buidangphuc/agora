@@ -115,6 +115,9 @@ func tableRows() []tableRow {
 		{"ErrDisputeNotFound", store.ErrDisputeNotFound, codes.NotFound, "dispute not found"},
 		{"upstream.ErrOrderNotFound", upstream.ErrOrderNotFound, codes.NotFound, "order not found"},
 		{"upstream.ErrReturnNotFound", upstream.ErrReturnNotFound, codes.NotFound, "return not found"},
+		{"upstream.ErrDisputeOpen", upstream.ErrDisputeOpen, codes.AlreadyExists, "an open dispute already exists for this return"},
+		{"upstream.ErrDisputeNotAllowed", upstream.ErrDisputeNotAllowed, codes.FailedPrecondition, "return cannot be escalated"},
+		{"upstream.ErrHoldUnavailable", upstream.ErrHoldUnavailable, codes.Unavailable, "return verification unavailable"},
 		{"ErrDisputeClosed", engagement.ErrDisputeClosed, codes.FailedPrecondition, "dispute is already closed"},
 		{"ErrInvalidTransition", engagement.ErrInvalidTransition, codes.FailedPrecondition, "invalid dispute status transition"},
 		{"ErrDisputeNotInState", store.ErrDisputeNotInState, codes.FailedPrecondition, "dispute is not in the expected status"},
@@ -123,7 +126,6 @@ func tableRows() []tableRow {
 		{"ErrInvalidDisputeStatus", engagement.ErrInvalidDisputeStatus, codes.InvalidArgument, "invalid dispute status"},
 		text("ErrRulingRequired", engagement.ErrRulingRequired, codes.InvalidArgument),
 		text("ErrRulingNotAllowed", engagement.ErrRulingNotAllowed, codes.InvalidArgument),
-		text("ErrSameClaimantAndDef", engagement.ErrSameClaimantAndDef, codes.InvalidArgument),
 		text("ErrInvalidRating", engagement.ErrInvalidRating, codes.InvalidArgument),
 		text("ErrEmptyListing", engagement.ErrEmptyListing, codes.InvalidArgument),
 		text("ErrEmptyReviewID", engagement.ErrEmptyReviewID, codes.InvalidArgument),
@@ -136,7 +138,6 @@ func tableRows() []tableRow {
 		text("ErrEmptyDisputeID", engagement.ErrEmptyDisputeID, codes.InvalidArgument),
 		text("ErrEmptyOrderID", engagement.ErrEmptyOrderID, codes.InvalidArgument),
 		text("ErrEmptyClaimantID", engagement.ErrEmptyClaimantID, codes.InvalidArgument),
-		text("ErrEmptyDefendantID", engagement.ErrEmptyDefendantID, codes.InvalidArgument),
 		text("ErrEmptyReason", engagement.ErrEmptyReason, codes.InvalidArgument),
 		text("ErrEmptyCollectionName", engagement.ErrEmptyCollectionName, codes.InvalidArgument),
 		text("ErrEmptyCollectionID", engagement.ErrEmptyCollectionID, codes.InvalidArgument),
@@ -147,6 +148,13 @@ func tableRows() []tableRow {
 		text("ErrInvalidReportStatus", engagement.ErrInvalidReportStatus, codes.InvalidArgument),
 		text("ErrResolutionNoteRequired", engagement.ErrResolutionNoteRequired, codes.InvalidArgument),
 		text("ErrResolutionNoteTooLong", engagement.ErrResolutionNoteTooLong, codes.InvalidArgument),
+		text("ErrAwardInvalid", engagement.ErrAwardInvalid, codes.InvalidArgument),
+		text("ErrEmptyReturnID", engagement.ErrEmptyReturnID, codes.InvalidArgument),
+		text("ErrDisputeIDTooLong", engagement.ErrDisputeIDTooLong, codes.InvalidArgument),
+		text("ErrDisputeReasonTooLong", engagement.ErrDisputeReasonTooLong, codes.InvalidArgument),
+		text("ErrDisputeTextInvalid", engagement.ErrDisputeTextInvalid, codes.InvalidArgument),
+		text("ErrTooManyEvidenceLinks", engagement.ErrTooManyEvidenceLinks, codes.InvalidArgument),
+		text("ErrEvidenceLinkInvalid", engagement.ErrEvidenceLinkInvalid, codes.InvalidArgument),
 		text("ErrReportCapReached", engagement.ErrReportCapReached, codes.ResourceExhausted),
 	}
 }
@@ -249,7 +257,7 @@ func TestCreateDisputeOpenExistsKeepsMessage(t *testing.T) {
 	t.Run("open dispute on the return", func(t *testing.T) {
 		f := newEscFixture(t)
 		f.seed(t, store.Dispute{ReturnID: "r-1", Status: store.DisputeStatusOpen})
-		_, err := f.create(userCtx("buyer-1"), "o-1", "seller-1", "r-1")
+		_, err := f.create(userCtx("buyer-1"), "o-1", "r-1")
 		st := status.Convert(err)
 		if st.Code() != codes.AlreadyExists || st.Message() != want {
 			t.Fatalf("got %v %q", st.Code(), st.Message())
@@ -258,13 +266,9 @@ func TestCreateDisputeOpenExistsKeepsMessage(t *testing.T) {
 	t.Run("store error wraps SQLSTATE 23505", func(t *testing.T) {
 		repo := pgOpenDisputes{storetest.NewFakeDisputeRepository()}
 		h := newHandler(t, deps{
-			disputes: engagement.NewDisputeService(repo, permissiveGate(), nil),
-			orders:   fakeOrders{"o-1": {buyer: "buyer-1", seller: "seller-1"}},
-			returns: &returnFake{returns: map[string]returnInfo{
-				"r-1": {orderID: "o-1", status: 0, canEscalate: true},
-			}},
+			disputes: engagement.NewDisputeService(repo, holdsOf(fakeOrders{"o-1": {buyer: "buyer-1", seller: "seller-1"}}, "r-1"), permissiveGate(), nil),
 		})
-		_, err := h.CreateDispute(userCtx("buyer-1"), &engagementv1.CreateDisputeRequest{OrderId: "o-1", DefendantId: "seller-1", Reason: "r", ReturnId: "r-1"})
+		_, err := h.CreateDispute(userCtx("buyer-1"), &engagementv1.CreateDisputeRequest{OrderId: "o-1", Reason: "r", ReturnId: "r-1"})
 		st := status.Convert(err)
 		if st.Code() != codes.AlreadyExists || st.Message() != want {
 			t.Fatalf("got %v %q, want AlreadyExists %q", st.Code(), st.Message(), want)
@@ -283,9 +287,9 @@ func TestCreateDisputeOrderNotFoundKeepsMessage(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			f := newEscFixture(t)
-			_, err := f.create(c.ctx, c.order, "seller-1", "")
+			_, err := f.create(c.ctx, c.order, "r-1")
 			st := status.Convert(err)
-			if st.Code() != codes.NotFound || st.Message() != "order not found" {
+			if st.Code() != codes.NotFound || st.Message() != "return not found" {
 				t.Fatalf("got %v %q", st.Code(), st.Message())
 			}
 			if n := len(f.disputesOfOrder(t, c.order)); n != 0 {
@@ -300,7 +304,7 @@ func TestCreateDisputeReturnNotFoundKeepsMessage(t *testing.T) {
 	for _, rid := range []string{"r-missing", "r-other"} {
 		t.Run(rid, func(t *testing.T) {
 			f := newEscFixture(t)
-			_, err := f.create(userCtx("buyer-1"), "o-1", "seller-1", rid)
+			_, err := f.create(userCtx("buyer-1"), "o-1", rid)
 			st := status.Convert(err)
 			if st.Code() != codes.NotFound || st.Message() != "return not found" {
 				t.Fatalf("got %v %q", st.Code(), st.Message())
@@ -315,7 +319,7 @@ func TestCreateDisputeReturnNotFoundKeepsMessage(t *testing.T) {
 // Scenario: Engagement SDK: A return that cannot be escalated is refused
 func TestCreateDisputeReturnCannotEscalateKeepsMessage(t *testing.T) {
 	f := newEscFixture(t)
-	_, err := f.create(userCtx("buyer-1"), "o-1", "seller-1", "r-no")
+	_, err := f.create(userCtx("buyer-1"), "o-1", "r-no")
 	st := status.Convert(err)
 	if st.Code() != codes.FailedPrecondition || st.Message() != "return cannot be escalated" {
 		t.Fatalf("got %v %q", st.Code(), st.Message())
@@ -327,30 +331,16 @@ func TestCreateDisputeReturnCannotEscalateKeepsMessage(t *testing.T) {
 
 // Scenario: Engagement SDK: Failing order or return lookup is Unavailable
 func TestCreateDisputeLookupFailureKeepsMessage(t *testing.T) {
-	t.Run("order lookup", func(t *testing.T) {
-		f := newEscFixture(t)
-		f.orders.err = errors.New("connection refused")
-		_, err := f.create(userCtx("buyer-1"), "o-1", "seller-1", "")
-		st := status.Convert(err)
-		if st.Code() != codes.Unavailable || st.Message() != "order verification unavailable" {
-			t.Fatalf("got %v %q", st.Code(), st.Message())
-		}
-		if n := len(f.disputesOfOrder(t, "o-1")); n != 0 {
-			t.Fatalf("dispute rows = %d, want 0", n)
-		}
-	})
-	t.Run("return lookup", func(t *testing.T) {
-		f := newEscFixture(t)
-		f.returns.err = errors.New("connection refused")
-		_, err := f.create(userCtx("buyer-1"), "o-1", "seller-1", "r-1")
-		st := status.Convert(err)
-		if st.Code() != codes.Unavailable || st.Message() != "return verification unavailable" {
-			t.Fatalf("got %v %q", st.Code(), st.Message())
-		}
-		if n := len(f.disputesOfOrder(t, "o-1")); n != 0 {
-			t.Fatalf("dispute rows = %d, want 0", n)
-		}
-	})
+	f := newEscFixture(t)
+	f.holds.err = upstream.ErrHoldUnavailable
+	_, err := f.create(userCtx("buyer-1"), "o-1", "r-1")
+	st := status.Convert(err)
+	if st.Code() != codes.Unavailable || st.Message() != "return verification unavailable" {
+		t.Fatalf("got %v %q", st.Code(), st.Message())
+	}
+	if n := len(f.disputesOfOrder(t, "o-1")); n != 0 {
+		t.Fatalf("dispute rows = %d, want 0", n)
+	}
 }
 
 // Scenario: Engagement SDK: Order listing with a failing lookup is Unavailable
@@ -383,8 +373,8 @@ func TestDisputePartiesOnly(t *testing.T) {
 	f, id := newFixture(t.Context(), t)
 	stranger := userCtx("stranger-1")
 
-	_, err := createDispute(stranger, f, "order-1", "seller-1")
-	if st := status.Convert(err); st.Code() != codes.NotFound || st.Message() != "order not found" {
+	_, err := createDispute(stranger, f, "order-1")
+	if st := status.Convert(err); st.Code() != codes.NotFound || st.Message() != "return not found" {
 		t.Fatalf("CreateDispute: got %v %q", st.Code(), st.Message())
 	}
 	if f.disputes.creates != 0 {

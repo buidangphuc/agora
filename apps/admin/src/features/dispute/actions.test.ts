@@ -41,6 +41,9 @@ const dispute: ViewDispute = {
   evidenceUrls: [],
   status: "OPEN",
   ruling: "",
+  awardedValue: 0,
+  awardLimit: 0,
+  awardFixed: false,
   createdAt: "2026-10-22T00:00:00.000Z",
 };
 
@@ -133,6 +136,32 @@ describe("resolveDisputeAction", () => {
       resolution: "Spam",
     });
     expect(calls[1][0].ruling ?? "").toBe("");
+    expect(calls.map((c) => c[0].awardedValue)).toEqual([0, 0]);
+  });
+
+  it("names the limit of a refused award", async () => {
+    for (const [fixed, error] of [
+      [false, "Số tiền phải từ 1đ đến 150.000đ."],
+      [true, "Khoản tiền mặt này chỉ xử được trọn 150.000đ."],
+    ] as const) {
+      vi.mocked(resolveDispute).mockResolvedValue({
+        status: "award_invalid",
+        limit: 150000,
+        fixed,
+      });
+      expect(
+        await resolveDisputeAction({
+          disputeId: "d1",
+          status: "RESOLVED",
+          resolution: "x",
+          ruling: "BUYER_FAVOUR",
+          awardedValue: 160000,
+        }),
+      ).toEqual({ ok: false, error });
+    }
+    expect(vi.mocked(resolveDispute).mock.calls[0][0].awardedValue).toBe(
+      160000,
+    );
   });
 
   // Scenario: Server refuses the transition

@@ -50,6 +50,7 @@ const askToCancel = (status: OrderStatus, shippedAt = "") => {
       canForceCancel
       canDecide={false}
       canRetry={false}
+      canCloseHold={false}
       linkPayment={false}
     />,
   );

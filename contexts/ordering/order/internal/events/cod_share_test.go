@@ -49,7 +49,9 @@ func TestARulingDecidesACodReturn(t *testing.T) {
 		e.codOrderWithXu(orderID)
 		e.ret(returnID, orderID, 50000, from)
 		for _, eventID := range []string{"evt-" + name, "evt-again-" + name} {
-			mustOK(t, e.handle(buyerFavour(eventID, returnID, orderID)))
+			ev := buyerFavour(eventID, returnID, orderID)
+			ev.disputeID = "d-" + name
+			mustOK(t, e.handle(ev))
 		}
 		got, err := e.returns.GetReturn(context.Background(), returnID)
 		require.NoError(t, err)

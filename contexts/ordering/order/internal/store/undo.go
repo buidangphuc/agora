@@ -50,6 +50,10 @@ type Undo struct {
 	Asked                 int64
 	StockState            orderv1.UndoStockState
 	StockStateAt          time.Time
+	Disputed              bool
+	Holds                 Holds
+	AwardedValue          int64
+	RuledAt               *time.Time
 }
 
 type UndoLine struct {
@@ -69,6 +73,7 @@ type UndoAsk struct {
 	BorneBy  orderv1.UndoBearer
 	ByID     string
 	Award    *ClaimAward
+	At       time.Time
 }
 
 type AwardLine struct {
@@ -286,6 +291,9 @@ func PlanUndo(o Order, ask UndoAsk, before Before) (DecidedUndo, error) {
 	if u.Money == 0 {
 		u.MoneyState = orderv1.UndoMoneyState_UNDO_MONEY_STATE_NOTHING_TO_SEND
 	}
+	if u.MoneyState == orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED {
+		u.RuledAt = &now
+	}
 	u.XuOwed = u.Xu > 0
 	d.Undo, d.GoodsUndone, d.ShippingUndone, d.VoucherUndone = u, next.Goods, next.Shipping, calc.Undone(next).Voucher
 	d.ClosesGoods = next.GoodsClosed && !before.GoodsClosed
@@ -328,12 +336,12 @@ func (w undoWriter) writeUndo(ctx context.Context, tx pgx.Tx, d DecidedUndo) (De
 		returnID = &u.ReturnID
 	}
 	if err := tx.QueryRow(ctx, `INSERT INTO order_undos (id, order_id, seq, kind, return_id, actor, channel, before_value, value,
-			goods_value, shipping_value, money, xu, platform_voucher, all_goods_undone, money_state, money_state_at, dispute_from, xu_owed, decided_at, borne_by, note, platform_voucher_goods, next_ask_at, booking_state_at, asked_value, stock_state)
-		SELECT $1, $2, COALESCE(MAX(seq), 0) + 1, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26
+			goods_value, shipping_value, money, xu, platform_voucher, all_goods_undone, money_state, money_state_at, dispute_from, xu_owed, decided_at, borne_by, note, platform_voucher_goods, next_ask_at, booking_state_at, asked_value, stock_state, awarded_value, ruled_at)
+		SELECT $1, $2, COALESCE(MAX(seq), 0) + 1, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28
 		FROM order_undos WHERE order_id = $2 RETURNING seq`,
 		u.ID, o.ID, enumtext.Of(u.Kind), returnID, enumtext.Of(u.Actor), enumtext.Of(u.Channel), u.Before, u.Value,
 		u.Goods, u.Shipping, u.Money, u.Xu, u.Voucher, u.AllGoodsUndone, enumtext.Of(u.MoneyState), u.MoneyStateAt, u.DisputeFrom, u.XuOwed, u.DecidedAt, enumtext.Of(u.BorneBy), u.Note,
-		u.VoucherGoods, u.DecidedAt.Add(askAgainAfter), u.BookingAt, u.Asked, enumtext.Of(u.StockState)).Scan(&u.Seq); err != nil {
+		u.VoucherGoods, u.DecidedAt.Add(askAgainAfter), u.BookingAt, u.Asked, enumtext.Of(u.StockState), u.AwardedValue, u.RuledAt).Scan(&u.Seq); err != nil {
 		return DecidedUndo{}, fmt.Errorf("insert undo %q: %w", u.ID, err)
 	}
 	for _, line := range u.Lines {
@@ -362,7 +370,7 @@ func (w undoWriter) writeUndo(ctx context.Context, tx pgx.Tx, d DecidedUndo) (De
 const undoColumns = `id, order_id, COALESCE(return_id, ''), seq, kind, actor, channel, before_value, value, goods_value, shipping_value,
 	money, xu, platform_voucher, all_goods_undone, money_state, money_state_at, dispute_from, cash_reported_at, xu_owed, decided_at, borne_by,
 	version, booking_state, booking_state_at, answer_code, late_money, seller_net, note, cash_close_note,
-	COALESCE(length(decided_event), 0) > 0, asked_value, stock_state, stock_state_at`
+	COALESCE(length(decided_event), 0) > 0, asked_value, stock_state, stock_state_at, awarded_value, ruled_at`
 
 type withColumns struct {
 	row  pgx.Row
@@ -375,7 +383,7 @@ func scanUndo(row pgx.Row, u *Undo) error {
 	var kind, actor, channel, state, bearer, booking, code, stock string
 	if err := row.Scan(&u.ID, &u.OrderID, &u.ReturnID, &u.Seq, &kind, &actor, &channel, &u.Before, &u.Value, &u.Goods, &u.Shipping,
 		&u.Money, &u.Xu, &u.Voucher, &u.AllGoodsUndone, &state, &u.MoneyStateAt, &u.DisputeFrom, &u.CashReportedAt, &u.XuOwed, &u.DecidedAt, &bearer,
-		&u.Version, &booking, &u.BookingAt, &code, &u.LateMoney, &u.SellerNet, &u.Note, &u.CloseNote, &u.Repeatable, &u.Asked, &stock, &u.StockStateAt); err != nil {
+		&u.Version, &booking, &u.BookingAt, &code, &u.LateMoney, &u.SellerNet, &u.Note, &u.CloseNote, &u.Repeatable, &u.Asked, &stock, &u.StockStateAt, &u.AwardedValue, &u.RuledAt); err != nil {
 		return err
 	}
 	u.Kind, _ = enumtext.Parse[orderv1.UndoKind](kind)
@@ -394,10 +402,17 @@ func attachUndos(ctx context.Context, q rowQuerier, returns []OrderReturn) error
 	if len(returns) == 0 {
 		return nil
 	}
-	ids := make([]string, len(returns))
+	ids, orderIDs := make([]string, len(returns)), make([]string, len(returns))
 	at := make(map[string]int, len(returns))
 	for i, r := range returns {
-		ids[i], at[r.ID] = r.ID, i
+		ids[i], orderIDs[i], at[r.ID] = r.ID, r.OrderID, i
+	}
+	holds, err := readHolds(ctx, q, orderIDs)
+	if err != nil {
+		return err
+	}
+	for i := range returns {
+		returns[i].setHolds(holds[returns[i].ID])
 	}
 	rows, err := q.Query(ctx, `SELECT `+undoColumns+` FROM order_undos WHERE return_id = ANY($1)`, ids)
 	if err != nil {
@@ -409,6 +424,7 @@ func attachUndos(ctx context.Context, q rowQuerier, returns []OrderReturn) error
 		if err := scanUndo(rows, u); err != nil {
 			return fmt.Errorf("read the undo of a return: %w", err)
 		}
+		u.setHolds(holds[u.ReturnID])
 		returns[at[u.ReturnID]].Undo = u
 	}
 	if err := rows.Err(); err != nil && !errors.Is(err, pgx.ErrNoRows) {

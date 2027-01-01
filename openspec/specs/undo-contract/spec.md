@@ -66,7 +66,7 @@ Defines the event, the enums and the calls by which `order` announces an undo an
 #### Scenario: One decider contract: The new events have fixed names and numbers
 
 - **WHEN** the descriptor test reads `ReturnChanged`, `UndoProgressed`, `ReturnKind`, field 4 of `OrderReturnsClosed` and field 18 of `OrderReturn`
-- **THEN** each has the name, number and type of the designs of the changes `one-decider-contract` and `undo-feedback-contract`
+- **THEN** each has the name, number and type of the designs of the changes `one-decider-contract`, `undo-feedback-contract` and `dispute-contract`
 - **VERIFIED BY**: `contracts/platform/order/v1/goodwill_contract_test.go` `TestTheClaimEventsHaveFixedNamesAndNumbers`
 
 #### Scenario: One decider contract: The new events do not carry typed text
@@ -181,18 +181,18 @@ The tests of `order` SHALL keep one golden file of `UndoDecided` per kind and ch
 
 ### Requirement: An order names the stage of everything that takes it back
 
-`order.proto` SHALL define `UndoStage` with the 16 stages of the design of change `undo-feedback-contract`, and `OrderService.ListOrderUndos`, which answers for one order each claim, cancel and goodwill refund as an `OrderUndo` with its stage, the time that the stage names, the money and the xu that go back, the reasons as enums, whether staff paid the money by hand, whether its parts could not be calculated, and the actions that the caller may take. `UndoStage` SHALL have no value for a state that no code can write yet. The comment of the RPC SHALL name who may call it, and the comments of `OrderUndo` which fields only the seller and staff, and only staff, get.
+`order.proto` SHALL define `UndoStage` with the 16 stages of the design of change `undo-feedback-contract` and IN_DISPUTE as 20, and `OrderService.ListOrderUndos`, which answers for one order each claim, cancel and goodwill refund as an `OrderUndo` with its stage, the time that the stage names, the money and the xu that go back, the reasons as enums, whether staff paid the money by hand, whether its parts could not be calculated, while a dispute is open whether the seller reported the cash, what a ruling awarded, and the actions that the caller may take. It SHALL tell staff which dispute holds the money, since when, and whether the dispute was announced, and the seller and staff whether the money of the order waits for the ruling. `UndoStage` SHALL have no value for a state that no code can write yet. The comment of the RPC SHALL name who may call it, and the comments of `OrderUndo` which fields only the seller and staff, and only staff, get.
 
 #### Scenario: Stage contract: The stages and the list have fixed names and numbers
 
 - **WHEN** the descriptor test reads `UndoStage`, `UndoAction`, `OrderUndo` and the request and response of `ListOrderUndos`
-- **THEN** every value and field has the name, number and type of the design
+- **THEN** every value and field has the name, number and type of the designs of the changes `undo-feedback-contract` and `dispute-contract`: IN_DISPUTE and CLOSE_DISPUTE_HOLD are 20, and the fields 45 to 50 of `OrderUndo` are `cash_reported`, `awarded_value`, `dispute_id`, `dispute_opened_at`, `dispute_unconfirmed` and `order_money_held`
 - **VERIFIED BY**: `contracts/platform/order/v1/undo_stage_contract_test.go` `TestTheStagesHaveFixedNamesAndNumbers`
 
 #### Scenario: Stage contract: No stage is ahead of the code
 
-- **WHEN** the descriptor test looks for a stage of an open dispute, of goods on their way back or of a debt
-- **THEN** there is none, and the comment of the enum names the steps that add the first two; a value without a row in the table of the design fails the test
+- **WHEN** the descriptor test looks for a stage of goods on their way back or of a debt
+- **THEN** there is none, and the comment of the enum names the step that adds the first; a value without a row in the tables of the designs fails the test
 - **VERIFIED BY**: `contracts/platform/order/v1/undo_stage_contract_test.go` `TestNoStageIsAheadOfTheCode`
 
 ### Requirement: A refund can be quoted before it is asked for
@@ -213,12 +213,12 @@ The tests of `order` SHALL keep one golden file of `UndoDecided` per kind and ch
 
 ### Requirement: Staff read their work from queues
 
-`OrderService.ListUndoWork` SHALL take a queue of `UndoQueue` and a page, and SHALL answer rows with the time since when each is in the queue and whether it is late, and for each queue that the caller may open the count and the oldest time. The comment SHALL name the permission of each queue. `StaffReturnRow` SHALL carry the claim as an `OrderUndo`.
+`OrderService.ListUndoWork` SHALL take a queue of `UndoQueue` and a page, and SHALL answer rows with the time since when each is in the queue and whether it is late, and for each queue that the caller may open the count and the oldest time. The comment SHALL name the permission of each queue; IN_DISPUTE is 20 and needs `dispute.view`. `StaffReturnRow` SHALL carry the claim as an `OrderUndo`.
 
 #### Scenario: Stage contract: The queues have fixed names and numbers
 
 - **WHEN** the descriptor test reads `UndoQueue`, `UndoWork`, `UndoQueueCount`, the request and response of `ListUndoWork` and field 3 of `StaffReturnRow`
-- **THEN** each has the name, number and type of the design, and the comment of the RPC does not leave out a queue
+- **THEN** each has the name, number and type of the designs of the changes `undo-feedback-contract` and `dispute-contract`, and the comment of the RPC does not leave out a queue
 - **VERIFIED BY**: `contracts/platform/order/v1/undo_stage_contract_test.go` `TestTheQueuesHaveFixedNamesAndNumbers`
 
 ### Requirement: A rejection names its reason by a code
@@ -233,12 +233,12 @@ The tests of `order` SHALL keep one golden file of `UndoDecided` per kind and ch
 
 ### Requirement: The events of an undo carry its stage
 
-`UndoDecided`, `ReturnChanged` and `UndoProgressed` SHALL carry the stage, the time that the stage names, whether the person who acted is the buyer or the seller of the order, and whether the account of either was erased. `UndoProgressed` SHALL also carry the stage before, a version that rises with every change of stage, the channel and the actor; `UndoDecided` and `UndoProgressed` the payment method of the order; `ReturnChanged` of an approval the money and the xu as the refund would be then. None of the three SHALL carry the id of the person who acted, or typed text.
+`UndoDecided`, `ReturnChanged` and `UndoProgressed` SHALL carry the stage, the time that the stage names, whether the person who acted is the buyer or the seller of the order, and whether the account of either was erased. `UndoProgressed` SHALL also carry the stage before, a version that rises with every change of stage, the channel and the actor; `UndoDecided` and `UndoProgressed` the payment method of the order; `ReturnChanged` the stage before and, while a dispute is open, whether the money of the order waits for the ruling, and of an approval the money and the xu as the refund would be then. A dispute that opens or ends without a new status SHALL be told by `ReturnChanged` with the same status and an event id of its own, which its comment names. None of the three SHALL carry the id of the person who acted, or typed text.
 
 #### Scenario: Stage contract: The new fields have fixed names and numbers
 
-- **WHEN** the descriptor test reads the fields 32 to 39 of `UndoDecided`, 14 to 22 of `ReturnChanged` and 11 to 21 of `UndoProgressed`
-- **THEN** each has the name, number and type of the design, and no earlier field changed
+- **WHEN** the descriptor test reads the fields 32 to 39 of `UndoDecided`, 14 to 22, 45 and 46 of `ReturnChanged` and 11 to 21 of `UndoProgressed`
+- **THEN** each has the name, number and type of the designs of the changes `undo-feedback-contract` and `dispute-contract`, and no earlier field changed
 - **VERIFIED BY**: `contracts/platform/order/v1/undo_stage_contract_test.go` `TestTheEventsCarryTheStage`
 
 #### Scenario: Stage contract: An event does not name who acted
@@ -259,7 +259,7 @@ The tests of `order` SHALL keep one golden file of `UndoDecided` per kind and ch
 
 ### Requirement: One contract tells the state of a refund
 
-`ListOrderReturns` and the parts, deadlines and cash states of `OrderReturn` and `StaffReturnRow` SHALL be gone, their numbers and names reserved, and no reader of the contract SHALL use them. A column or another message MAY have the same name. `OrderReturn` SHALL keep `can_escalate`, which `engagement` reads before it stores a dispute.
+`ListOrderReturns` and the parts, deadlines and cash states of `OrderReturn` and `StaffReturnRow` SHALL be gone, their numbers and names reserved, and no reader of the contract SHALL use them. A column or another message MAY have the same name. `OrderReturn` SHALL NOT say whether a return can be disputed; its number 10 and the name `can_escalate` SHALL be reserved. `allowed_actions` of `ListOrderUndos` tells it to the buyer, and `OpenDisputeHold` decides it.
 
 #### Scenario: Older feedback: Nothing names what went
 
@@ -269,9 +269,9 @@ The tests of `order` SHALL keep one golden file of `UndoDecided` per kind and ch
 
 #### Scenario: Older feedback: A dispute can still be checked
 
-- **WHEN** `engagement` asks for a rejected return inside and outside the time for a dispute
-- **THEN** `GetReturnRequest` answers `can_escalate` true and false, and a dispute outside the time is refused
-- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/can_escalate_test.go` `TestCanEscalateRejectedOnShipped`, `contexts/community/engagement/internal/rpc/disputes_escalation_test.go` `TestCreateDisputeEscalatesRejectedReturn`
+- **WHEN** the buyer of a rejected return inside and outside the time for a dispute reads `ListOrderUndos` and then calls `CreateDispute`
+- **THEN** DISPUTE is offered and the dispute is stored in the first case, and it is not offered and refused with DISPUTE_NOT_ALLOWED in the second
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/undo_actions_pg_test.go` `TestAnActionIsOfferedExactlyWhenItIsAccepted`, `contexts/community/engagement/internal/rpc/disputes_escalation_test.go` `TestCreateDisputeEscalatesRejectedReturn`
 
 ### Requirement: Every return status has a word for the filter of staff
 

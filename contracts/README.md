@@ -58,6 +58,11 @@ A return names its goods: `CreateReturnRequest` and `QuoteUndo` carry the kind o
 reason, and `UndoDecided`, `ReturnChanged` and `OrderUndo` name the lines. `order.proto` also declares
 `OrderService.RecordGoodsBack`, and `listing.proto` `ListingService.ReturnStock`, which only a service calls. `notification.proto` adds the codes 120 and 121 and the parameter `units`.
 
+For a dispute, `order.proto` declares `OrderService.OpenDisputeHold` (internal, for `engagement`) and `CloseDisputeHold`
+(staff), the stage, queue and staff action of an open hold, and what `OrderUndo` and `ReturnChanged` say about it.
+`engagement.proto` declares the event `DisputeChanged` and the award of a `Dispute`, `payment.proto`
+`GetWalletBalanceResponse.held_for_rulings`, and `notification.proto` the codes 130 to 137. `order` serves both calls, and the gateway forwards `CloseDisputeHold`.
+
 Authorization is **not** declared in the proto. Each serving repo enforces scopes
 (`RequireScopes`) on the `Principal` forwarded as `x-principal-*` gRPC metadata
 (ADR-0003, ADR-0006). Consumers are all other units; each generates its own code from `contracts` (ADR-0021).

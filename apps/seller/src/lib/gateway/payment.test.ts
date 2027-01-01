@@ -190,7 +190,12 @@ const down = () =>
   vi.fn().mockRejectedValue(new ConnectError("down", Code.Unavailable));
 
 describe("getWalletBalance", () => {
-  const balance = { balance: -199000n, withdrawable: 0n, held: 5000n };
+  const balance = {
+    balance: -199000n,
+    withdrawable: 0n,
+    held: 5000n,
+    heldForRulings: 0n,
+  };
 
   it("maps the debt of a wallet", async () => {
     const payment = stubPayment({
@@ -207,6 +212,7 @@ describe("getWalletBalance", () => {
       balance: -199000,
       withdrawable: 0,
       held: 5000,
+      heldForRulings: 0,
       debt: {
         cause: SellerDebtCause.REFUND,
         orderId: "order-1",
@@ -214,6 +220,24 @@ describe("getWalletBalance", () => {
       },
     });
     expect(payment.getWalletBalance).toHaveBeenCalledWith({ sellerId: "s1" });
+  });
+
+  it("maps the part that waits for a ruled cash", async () => {
+    stubPayment({
+      getWalletBalance: vi.fn().mockResolvedValue({
+        balance: 800000n,
+        withdrawable: 300000n,
+        held: 500000n,
+        heldForRulings: 75290n,
+      }),
+    });
+    expect(await getWalletBalance("s1")).toStrictEqual({
+      balance: 800000,
+      withdrawable: 300000,
+      held: 500000,
+      heldForRulings: 75290,
+      debt: null,
+    });
   });
 
   it("has no debt when the answer has none", async () => {

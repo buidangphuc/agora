@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"time"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
@@ -110,14 +109,4 @@ func (s *OrderService) DecideReturn(ctx context.Context, id string, decision ord
 
 	s.returnXuInline(ctx, updated.Undo)
 	return updated, nil
-}
-
-// CanEscalate reports whether the buyer can dispute a return.
-func CanEscalate(ret store.OrderReturn, o store.Order, now time.Time) bool {
-	return store.CanEscalate(ret, o, now)
-}
-
-// CanEscalate evaluates CanEscalate against the service clock.
-func (s *OrderService) CanEscalate(ret store.OrderReturn, o store.Order) bool {
-	return CanEscalate(ret, o, s.now())
 }

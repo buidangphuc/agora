@@ -7,8 +7,9 @@ import { type ViewDispute, createDispute } from "@/lib/gateway/disputes";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 const CREATE_ERRORS = {
-  failed_precondition: "Yêu cầu trả hàng này chưa thể khiếu nại.",
-  already_exists: "Yêu cầu trả hàng này đã có khiếu nại đang xử lý.",
+  failed_precondition:
+    "Khoản này không còn khiếu nại được. Hãy tải lại trang để xem trạng thái mới.",
+  already_exists: "Khoản này đã có khiếu nại đang xử lý.",
   permission_denied: "Bạn không có quyền khiếu nại đơn hàng này.",
   not_found: "Không tìm thấy đơn hàng hoặc yêu cầu trả hàng này.",
   invalid_argument:
@@ -18,7 +19,6 @@ const CREATE_ERRORS = {
 
 export async function createDisputeAction(input: {
   orderId: string;
-  defendantId: string;
   returnId: string;
   reason: string;
 }): Promise<ActionResult<ViewDispute>> {

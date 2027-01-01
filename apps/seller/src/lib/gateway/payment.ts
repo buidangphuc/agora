@@ -62,6 +62,7 @@ export interface ViewWalletBalance {
   balance: number;
   withdrawable: number;
   held: number;
+  heldForRulings: number;
   debt: ViewWalletDebt | null;
 }
 
@@ -73,6 +74,7 @@ export async function getWalletBalance(
     balance: Number(res.balance),
     withdrawable: Number(res.withdrawable),
     held: Number(res.held),
+    heldForRulings: Number(res.heldForRulings),
     debt: res.debt
       ? {
           cause: res.debt.cause,

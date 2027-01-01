@@ -230,9 +230,11 @@ describe("the areas of the admin app", () => {
     );
   });
 
-  it("a customer care member gets the dispute page", () => {
+  it("a customer care member gets the dispute page and the work page", () => {
     const member = [...VISITOR, "dispute.view"];
-    expect(hrefs(member)).toEqual(["/admin/disputes"]);
+    expect(hrefs(member)).toEqual(["/admin/disputes", "/admin/undos"]);
+    expect(guardPath("/admin/undos", member)).toBe("allow");
+    expect(guardPath("/admin/returns", member)).toBe("deny");
     expect(menuFor(member)[0]?.area).toBe("Chăm sóc khách hàng");
     expect(menuFor(member)[0]?.pages[0]?.label).toBe("Khiếu nại");
     expect(startPageFor(member)).toBe("/admin/disputes");

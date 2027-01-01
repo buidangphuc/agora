@@ -411,3 +411,74 @@ func TestTheShipmentTablesGoAndComeBack(t *testing.T) {
 		t.Fatalf("after up again:\n%s", left)
 	}
 }
+
+func TestTheDisputeMigrationChecksItsRowsAndReverses(t *testing.T) {
+	dir, url := testkit.UnitMigrations(t), testkit.EmptyDB(t).Owner
+	pool := openPool(t, url)
+	if err := migrate.Up(t.Context(), url, upTo(t, dir, "0014")); err != nil {
+		t.Fatalf("migrate to 0014: %v", err)
+	}
+	mustExec(t, pool, `INSERT INTO orders (id, buyer_id, seller_id, total_amount) VALUES ('o', 'b', 's', 100)`)
+	for _, id := range []string{"r1", "r2", "r3"} {
+		mustExec(t, pool, `INSERT INTO order_returns (id, order_id, buyer_id, seller_id, reason, refund_amount, goods_amount, status, kind, dispute_again_until)
+			VALUES ($1, 'o', 'b', 's', '', 10, 10, 3, 'refund_only', now())`, id)
+	}
+	hold := `INSERT INTO order_dispute_holds (dispute_id, return_id, order_id, opened_at, asked_at, closed_at, close_reason, close_note,
+		dispute_until, award_goods, award_shipping) VALUES ($1, $2, 'o', now(), now(), %s, %s)`
+	for i, row := range []struct{ ret, closed, rest string }{
+		{"r1", "NULL", "'', '', NULL, 0, 0"},
+		{"r2", "now()", "'closed_by_staff', 'n', now(), 1, 1"},
+		{"r2", "now()", "'dispute_rejected', '', now(), 0, 0"},
+		{"r2", "now()", "'ruled_for_buyer', '', NULL, 0, 0"},
+		{"r2", "now()", "'ruled_for_seller', '', NULL, 0, 0"},
+		{"r2", "now()", "'cash_confirmed', '', NULL, 0, 0"},
+	} {
+		if _, err := pool.Exec(t.Context(), fmt.Sprintf(hold, row.closed, row.rest), fmt.Sprintf("ok%d", i), row.ret); err != nil {
+			t.Errorf("%s %s was refused: %v", row.closed, row.rest, err)
+		}
+	}
+	for i, row := range []struct{ ret, closed, rest, constraint string }{
+		{"r1", "NULL", "'', '', NULL, 0, 0", "order_dispute_holds_open_key"},
+		{"r3", "now()", "'', '', NULL, 0, 0", "order_dispute_holds_close_check"},
+		{"r3", "NULL", "'ruled_for_seller', '', NULL, 0, 0", "order_dispute_holds_close_check"},
+		{"r3", "now()", "'forgotten', '', NULL, 0, 0", "order_dispute_holds_reason_check"},
+		{"r3", "now()", "'ruled_for_buyer', 'n', NULL, 0, 0", "order_dispute_holds_staff_check"},
+		{"r3", "now()", "'closed_by_staff', '', NULL, 0, 0", "order_dispute_holds_staff_check"},
+		{"r3", "now()", "'ruled_for_seller', '', now(), 0, 0", "order_dispute_holds_staff_check"},
+		{"r3", "NULL", "'', '', now(), 0, 0", "order_dispute_holds_staff_check"},
+		{"r3", "NULL", "'', '', NULL, -1, 0", "order_dispute_holds_award_goods_check"},
+		{"r3", "NULL", "'', '', NULL, 0, -1", "order_dispute_holds_award_shipping_check"},
+	} {
+		_, err := pool.Exec(t.Context(), fmt.Sprintf(hold, row.closed, row.rest), fmt.Sprintf("bad%d", i), row.ret)
+		if err == nil || !strings.Contains(err.Error(), row.constraint) {
+			t.Errorf("%s %s: %v, want %s", row.closed, row.rest, err, row.constraint)
+		}
+	}
+	if n := countRows(t, pool, `SELECT count(*) FROM pg_indexes WHERE schemaname = current_schema()
+		AND indexname IN ('order_dispute_holds_open_key', 'order_dispute_holds_order_idx', 'order_dispute_holds_queue_idx')`); n != 3 {
+		t.Errorf("indexes of the holds = %d, want 3", n)
+	}
+	mustExec(t, pool, `INSERT INTO order_undos (id, order_id, seq, kind, return_id, actor, channel, before_value, value, goods_value,
+		shipping_value, money, xu, platform_voucher, all_goods_undone, money_state, money_state_at, decided_at) VALUES
+		('return:r1', 'o', 1, 'return', 'r1', 'seller', 'provider', 0, 10, 10, 0, 10, 0, 0, false, 'to_send', now(), now())`)
+	if n := countRows(t, pool, `SELECT count(*) FROM order_undos WHERE awarded_value = 0 AND ruled_at IS NULL`); n != 1 {
+		t.Error("an undo starts without an award")
+	}
+	if _, err := pool.Exec(t.Context(), `UPDATE order_undos SET awarded_value = -1`); err == nil || !strings.Contains(err.Error(), "order_undos_awarded_check") {
+		t.Errorf("a negative award: %v", err)
+	}
+
+	added := `SELECT count(*) FROM information_schema.columns WHERE table_schema = current_schema()
+		AND (table_name = 'order_dispute_holds' OR (table_name, column_name) IN
+		(('order_returns', 'dispute_again_until'), ('order_undos', 'awarded_value'), ('order_undos', 'ruled_at')))`
+	for _, file := range []string{"0014_dispute_holds.down.sql", "0014_dispute_holds.up.sql"} {
+		sql, err := os.ReadFile(filepath.Join(dir, file))
+		if err != nil {
+			t.Fatal(err)
+		}
+		mustExec(t, pool, string(sql))
+		if n := countRows(t, pool, added); (n == 0) != strings.Contains(file, ".down.") {
+			t.Fatalf("columns after %s = %d", file, n)
+		}
+	}
+}

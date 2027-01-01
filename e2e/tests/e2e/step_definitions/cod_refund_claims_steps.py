@@ -53,6 +53,8 @@ def buyer_reports(world: World, label: str) -> None:
     page.get_by_role("button", name=label).click()
     page.get_by_test_id("dispute-reason").fill("Tôi chưa nhận được tiền")
     page.get_by_test_id("dispute-submit").click()
+    w = world_of(world)
+    d.remember_order_disputes(w, w.actors["buyer"], w.orders["order"])
     expect(page.get_by_test_id("dispute-item").first).to_contain_text(
         "Đang chờ xử lý", timeout=timeouts.DEFAULT
     )
@@ -65,6 +67,7 @@ def admin_finds_dispute(world: World) -> None:
     body = {"orderId": w.orders["order"]}
     found = ok(post(w, buyer, d.ENGAGEMENT, "ListOrderDisputes", body)).get("disputes", [])
     assert len(found) == 1 and found[0]["returnId"] == w.data["return_id"], found
+    d.remember(found[0]["id"])
     sign_in(world, d.admin(w).token)
     goto(world, f"/admin/disputes?dispute={found[0]['id']}")
     expect(world.page.get_by_text(w.orders["order"]).first).to_be_visible(timeout=timeouts.DEFAULT)

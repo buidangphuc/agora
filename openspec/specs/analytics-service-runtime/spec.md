@@ -434,7 +434,7 @@ The listing consumer SHALL be a `consume.BatchConsumer` on `KAFKA_LISTING_TOPIC`
 - **VERIFIED BY**: `analytics` `internal/events` `TestMalformedEngagementRecordIsPermanent`
 
 #### Scenario: An engagement type without a fact is skipped
-- **WHEN** the engagement handler receives a well-formed envelope of type `ListingRatingChanged`, `DisputeResolved` or one it does not know
+- **WHEN** the engagement handler receives a well-formed envelope of type `ListingRatingChanged`, `DisputeChanged` or one it does not know
 - **THEN** it returns nil, writes no row and logs no dead-letter warning
 - **VERIFIED BY**: `analytics` `internal/events` `TestUnneededEngagementTypeIsSkipped`
 

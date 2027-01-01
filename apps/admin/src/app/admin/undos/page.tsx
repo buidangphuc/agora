@@ -33,7 +33,9 @@ export default async function UndosPage({
     return null;
   }
   const has = (scope: string) => principal.scopes.includes(scope);
-  if (!has("return.view") && !has("refund.view")) return <OrderForbidden />;
+  if (!has("return.view") && !has("refund.view") && !has("dispute.view")) {
+    return <OrderForbidden />;
+  }
 
   const summary = await listUndoWork(UndoQueue.UNSPECIFIED, "");
   if (summary.status === "unauthenticated") {
@@ -65,6 +67,7 @@ export default async function UndosPage({
       nextCursor={rows?.status === "ok" ? rows.nextCursor : ""}
       canDecide={has("return.decide")}
       canRetry={has("refund.decide")}
+      canCloseHold={has("dispute.decide")}
       linkOrder={has("order.view")}
       error={failed ? "unavailable" : undefined}
     />
