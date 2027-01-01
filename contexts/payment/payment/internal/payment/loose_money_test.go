@@ -106,7 +106,7 @@ func (r *attemptRig) onlyRefund() store.ProviderRefund {
 }
 
 func TestAWrongAmountIsToldUntilItIsBack(t *testing.T) {
-	eachAttemptBackend(t, func(t *testing.T, r *attemptRig) {
+	eachAttemptBackend(t, func(_ *testing.T, r *attemptRig) {
 		r.order("o1", 1000)
 		a := r.start("o1")
 		query := r.complete(a.ID, payment.MockWrongAmount)
@@ -123,7 +123,7 @@ func TestAWrongAmountIsToldUntilItIsBack(t *testing.T) {
 
 func TestTheWaysOutOfAStuckReturnAreTold(t *testing.T) {
 	ctx := context.Background()
-	start := func(t *testing.T, r *attemptRig, sent, asked *payment.RefundState) (string, func(int32, paymentv1.UndoTransferState) told) {
+	start := func(_ *testing.T, r *attemptRig, sent, asked *payment.RefundState) (string, func(int32, paymentv1.UndoTransferState) told) {
 		r.order("o1", 1000)
 		a := r.start("o1")
 		r.complete(a.ID, payment.MockWrongAmount)
@@ -170,7 +170,7 @@ func TestTheWaysOutOfAStuckReturnAreTold(t *testing.T) {
 
 func TestTheOrderOfLooseMoneyIsNamedOnlyWhenItIsKnown(t *testing.T) {
 	t.Run("two orders paid twice", func(t *testing.T) {
-		eachAttemptBackend(t, func(t *testing.T, r *attemptRig) {
+		eachAttemptBackend(t, func(_ *testing.T, r *attemptRig) {
 			r.order("o1", 1000)
 			r.order("o2", 700)
 			a := r.start("o1", "o2")
@@ -180,7 +180,7 @@ func TestTheOrderOfLooseMoneyIsNamedOnlyWhenItIsKnown(t *testing.T) {
 		})
 	})
 	t.Run("one of two orders does not wait", func(t *testing.T) {
-		eachAttemptBackend(t, func(t *testing.T, r *attemptRig) {
+		eachAttemptBackend(t, func(_ *testing.T, r *attemptRig) {
 			r.order("o1", 1000)
 			r.order("o2", 700)
 			a := r.start("o1", "o2")
