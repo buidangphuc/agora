@@ -23,7 +23,7 @@ The specs were attacked by three readers before the build: 29 findings, 13 of th
 | `make check` of `order`, `notification`, `payment`, `analytics`, `gateway` | green |
 | `go test` of `contracts` and `packages/go` | green, 54 packages |
 | `npm run check` of `packages/web` and the four apps | green |
-| `next build` of the buyer, seller and admin app | NEXTBUILD |
+| `next build` of the buyer, seller and admin app | green |
 | `pytest --collect-only`, `tools/ci/parts.py repo`, `buf breaking` against `main` | green |
 
 Not run, and why: e2e runs on `dev` after the merge. Task 5.4 of `feedback-in-apps` and task 1.9 of `feedback-removals` name the features. The screens were not opened in a browser.

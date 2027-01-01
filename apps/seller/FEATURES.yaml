@@ -8277,3 +8277,41 @@ features:
       unit:
         - "apps/seller/src/features/seller/OrderDetailView.shipFrom.test.tsx::leaves out what is missing or no longer promised"
     notes: "VERIFIED BY `apps/seller/src/features/seller/OrderDetailView.shipFrom.test.tsx` `leaves out what is missing or no longer promised`"
+  - id: seller.order-lifecycle.the-new-order-notification-opens-the-order
+    title: "Order lifecycle: the new-order notification opens the seller order"
+    persona: seller
+    priority: P1
+    summary: "Order lifecycle: the new-order notification opens the seller order (change feedback-in-apps)"
+    entry_route: "/seller/notifications"
+    services: [seller, notification]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a buyer places an order and the seller follows the notice of the new order in the seller app"
+      - "Then the seller lands on the page of that order with status 200"
+    tags: [seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/notifications/page.test.tsx::opens the order of a notice in the seller app"
+        - "apps/seller/src/app/seller/orders/[id]/page.route.test.tsx::renders the order named by the route id"
+        - "contexts/messaging/notification/internal/events/order_test.go::TestOrderPlacedCODNotifiesSeller"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: seller.undo-screens.the-apps-hold-no-rule-of-their-own
+    title: "Undo screens: The apps hold no rule of their own"
+    persona: seller
+    priority: P1
+    summary: "Undo screens: The apps hold no rule of their own (change feedback-in-apps)"
+    entry_route: "/seller/orders/{order_id}?tab=returns"
+    services: [seller, buyer, admin]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the source test looks in the three apps for an own comparison of a state, an own right to act or an amount written by hand"
+      - "Then it finds none, and a new one fails the test with its file and line"
+    tags: [seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/no-own-rules.test.ts::the apps hold no rule about undos"
+    notes: "VERIFIED BY the test above; no e2e scenario."
