@@ -181,23 +181,6 @@ func TestRequestPayoutSameKeyOtherAmountIsRefused(t *testing.T) {
 	}
 }
 
-func TestResolvePayoutReasonLengthCountsCharacters(t *testing.T) {
-	ctx := context.Background()
-	svc, _, ledger := setupWalletService()
-	credit(ctx, t, ledger, "seller-runes", 500000)
-	p, err := svc.RequestPayout(ctx, "seller-runes", 100000, "VCB", "1", "A", "k-1")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := svc.ResolvePayout(ctx, p.ID, store.PayoutStatusRejected, strings.Repeat("ế", 201), "fp", false); !errors.Is(err, payment.ErrResolutionReasonTooLong) {
-		t.Fatalf("201 characters: %v, want ErrResolutionReasonTooLong", err)
-	}
-	got, err := svc.ResolvePayout(ctx, p.ID, store.PayoutStatusRejected, strings.Repeat("ế", 200), "fp", false)
-	if err != nil || got.Status != store.PayoutStatusRejected {
-		t.Fatalf("200 characters (600 bytes): %+v err=%v, want accepted", got, err)
-	}
-}
-
 func TestRequestPayoutRejectsInvalidKeyInService(t *testing.T) {
 	ctx := context.Background()
 	svc, wallets, ledger := setupWalletService()
@@ -220,16 +203,13 @@ func TestResolvePayoutServiceValidatesInput(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.ResolvePayout(ctx, p.ID, store.PayoutStatusPending, "", "fp", false); !errors.Is(err, payment.ErrInvalidPayoutOutcome) {
-		t.Fatalf("pending outcome: %v, want ErrInvalidPayoutOutcome", err)
+	if _, err := svc.ResolvePayout(ctx, p.ID, store.PayoutDecision{}); !errors.Is(err, payment.ErrInvalidPayoutOutcome) {
+		t.Fatalf("no outcome: %v, want ErrInvalidPayoutOutcome", err)
 	}
-	if _, err := svc.ResolvePayout(ctx, p.ID, store.PayoutStatusRejected, strings.Repeat("r", 201), "fp", false); !errors.Is(err, payment.ErrResolutionReasonTooLong) {
-		t.Fatalf("long reason: %v, want ErrResolutionReasonTooLong", err)
-	}
-	if _, err := svc.ResolvePayout(ctx, "missing", store.PayoutStatusRejected, "", "fp", false); !errors.Is(err, payment.ErrPayoutNotFound) {
+	if _, err := decide(svc, "missing", store.PayoutStatusRejected); !errors.Is(err, payment.ErrPayoutNotFound) {
 		t.Fatalf("unknown payout: %v, want ErrPayoutNotFound", err)
 	}
-	got, err := svc.ResolvePayout(ctx, p.ID, store.PayoutStatusRejected, "bank refused", "fp", false)
+	got, err := decide(svc, p.ID, store.PayoutStatusRejected)
 	if err != nil || got.Status != store.PayoutStatusRejected {
 		t.Fatalf("resolve: %+v err=%v", got, err)
 	}

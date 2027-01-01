@@ -4,7 +4,7 @@ Feature: Settlement books a commission against the seller and refunds return it
   voucher, rounded half up, shipping and platform voucher outside the base), credits the platform
   voucher to the seller on top of the paid amount, returns the commission in proportion to each
   refund, holds a sale net of its commission, and reports gross, commission and net through
-  GetOrderSettlement. The stack quotes a 20000 shipping fee, so credits are compared with the
+  GetOrderStatement. The stack quotes a 20000 shipping fee, so credits are compared with the
   order's own total; commissions and reversals are the spec's figures.
   (payment-settlement-commission)
 
@@ -19,6 +19,6 @@ Feature: Settlement books a commission against the seller and refunds return it
     When the seller refunds 112000 of the payment with a fresh refund id
     Then within the settle window the seller has exactly 1 REFUND_DEDUCTION entry of -112000
     And within the settle window the seller has exactly 1 COMMISSION_REVERSAL entry of 5600
-    When the seller calls GetOrderSettlement for the order
-    Then the settlement reports commission 14000, commission reversed 5600, refund deducted 112000 and rate 500 bps
-    And the settlement net equals the seller's balance growth
+    When the seller reads the statement of the order
+    Then the statement totals COMMISSION -14000, COMMISSION_REVERSAL 5600 and REFUND_DEDUCTION -112000 at 500 bps
+    And the net of the statement equals the seller's balance growth

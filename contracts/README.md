@@ -49,6 +49,11 @@ and `OrderService.RetryUndoBooking`, which the gateway forwards. `order` fills `
 `UndoDecided`, `ReturnChanged` and `UndoProgressed` carry the stage. `notification.proto` declares the type
 `MONEY`, `NotificationAudience` and the codes 100 to 118, which `notification` writes.
 
+`payment.proto` declares the calls `CreateAdjustment`, `ListAdjustments`, `ListReconciliationItems`, `ListSellerDebts` and
+`GetOrderStatement`, which `payment` serves and the gateway forwards, and the events `PayoutChanged`, `SellerBalanceChanged`
+and `UnmatchedMoneyChanged`, which `payment` produces on `payment.events`. `notification` consumes them and writes the codes
+150 to 158 and 160 to 163 of `notification.proto`.
+
 A return names its goods: `CreateReturnRequest` and `QuoteUndo` carry the kind of the claim, the lines with their units and a
 reason, and `UndoDecided`, `ReturnChanged` and `OrderUndo` name the lines. `order.proto` also declares
 `OrderService.RecordGoodsBack`, and `listing.proto` `ListingService.ReturnStock`, which only a service calls. `notification.proto` adds the codes 120 and 121 and the parameter `units`.

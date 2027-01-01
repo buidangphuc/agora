@@ -3,6 +3,7 @@ package rpc_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -116,8 +117,22 @@ func TestTheOtherRefusalsSayWhy(t *testing.T) {
 	wantRefusal(t, "used payout key", err, codes.AlreadyExists, "PAYOUT_KEY_TAKEN")
 
 	unbooked := st.handlerWith(t, storeOverrides{wallets: entrylessWallets{st.wallets}})
-	_, err = unbooked.ResolvePayout(adminCtx(), &paymentv1.ResolvePayoutRequest{PayoutId: "p1", Outcome: rejected, Reason: "wrong account"})
+	_, err = unbooked.ResolvePayout(adminCtx(), &paymentv1.ResolvePayoutRequest{PayoutId: "p1", Outcome: rejected, RejectReason: paymentv1.PayoutRejectReason_PAYOUT_REJECT_REASON_OTHER})
 	wantRefusal(t, "payout without a booking", err, codes.FailedPrecondition, "PAYOUT_NOT_BOOKED")
+
+	q.credit(t, "seller-2", 500, true)
+	waiting := q.request(t, "seller-2", 100)
+	_, err = q.resolve(waiting, completed)
+	wantRefusal(t, "completion without an approval", err, codes.FailedPrecondition, "PAYOUT_STATE_CHANGED")
+	q.must(t, waiting, approved, failed)
+	_, err = q.resolve(waiting, completed)
+	wantRefusal(t, "transfer of a failed payout", err, codes.FailedPrecondition, "PAYOUT_MONEY_IS_BACK")
+	gone := q.request(t, "seller-2", 100)
+	if err := q.st.wallets.EraseAccount(context.Background(), "seller-2"); err != nil {
+		t.Fatal(err)
+	}
+	_, err = q.resolve(gone, approved)
+	wantRefusal(t, "approval for an erased account", err, codes.FailedPrecondition, "PAYOUT_ACCOUNT_ERASED")
 }
 
 func TestAnotherPersonLearnsNothing(t *testing.T) {
@@ -191,4 +206,43 @@ func bareRefusals(t *testing.T, root string) []string {
 		t.Fatal(err)
 	}
 	return found
+}
+
+type refusingCorrections struct {
+	store.CorrectionStore
+	err error
+}
+
+func (refusingCorrections) TargetExists(context.Context, store.AdjustmentAsked) (bool, error) {
+	return true, nil
+}
+
+func (r refusingCorrections) CreateAdjustment(context.Context, store.AdjustmentAsked) (store.AdjustmentResult, error) {
+	return store.AdjustmentResult{}, fmt.Errorf("create adjustment: %w", r.err)
+}
+
+func refusedCorrection(t *testing.T, cause error) error {
+	t.Helper()
+	h := newHandler(t, newStores().service(t, nil, payment.WithCorrections(refusingCorrections{err: cause})), permissiveAudit)
+	_, err := h.CreateAdjustment(adjusterCtx(), correction("seller-1", "sale:order-1", -10, 0, "k1"))
+	return err
+}
+
+func TestEachRefusedAdjustmentHasItsReason(t *testing.T) {
+	for reason, c := range map[string]struct {
+		cause error
+		code  codes.Code
+	}{
+		"ADJUSTMENT_KEY_TAKEN":       {store.ErrAdjustmentKeyTaken, codes.AlreadyExists},
+		"ADJUSTMENT_TARGET_UNKNOWN":  {store.ErrAdjustmentTarget, codes.FailedPrecondition},
+		"ADJUSTMENT_ALREADY_MADE":    {store.ErrAdjustmentAlreadyMade, codes.FailedPrecondition},
+		"ADJUSTMENT_OTHER_ITEM_OPEN": {store.ErrAdjustmentOtherItemOpen, codes.FailedPrecondition},
+		"ADJUSTMENT_BOOKING_MISSING": {store.ErrAdjustmentBookingMissing, codes.FailedPrecondition},
+		"ADJUSTMENT_PAYOUT_OPEN":     {store.ErrAdjustmentPayoutOpen, codes.FailedPrecondition},
+		"ADJUSTMENT_BALANCE_CHANGED": {store.ErrAdjustmentBalanceChanged, codes.FailedPrecondition},
+		"ADJUSTMENT_ABOVE_DEBT":      {store.ErrAdjustmentAboveDebt, codes.FailedPrecondition},
+		"ADJUSTMENT_SELLER_ERASED":   {store.ErrAdjustmentSellerErased, codes.FailedPrecondition},
+	} {
+		wantRefusal(t, reason, refusedCorrection(t, c.cause), c.code, reason)
+	}
 }

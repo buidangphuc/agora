@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 
 import { PayoutsView } from "@/features/admin/PayoutsView";
-import { parsePayoutParams } from "@/features/admin/domain/payoutParams";
+import {
+  parsePayoutParams,
+  payoutView,
+} from "@/features/admin/domain/payoutParams";
 import { OrderForbidden } from "@/features/orders/OrderRefusal";
 import { listPayouts } from "@/lib/gateway/payouts";
 import { requirePermission } from "@/lib/gateway/permission";
@@ -10,7 +13,8 @@ import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 export const metadata: Metadata = {
   title: "Yêu cầu rút tiền",
-  description: "Hoàn tất hoặc từ chối yêu cầu rút tiền của người bán.",
+  description:
+    "Duyệt, ghi nhận chuyển tiền hoặc từ chối yêu cầu rút tiền của người bán.",
   referrer: "no-referrer",
 };
 
@@ -36,7 +40,8 @@ export default async function PayoutsPage({
     canRefunds: principal.scopes.includes("refund.view"),
   };
   const { status, cursor } = parsePayoutParams(sp);
-  const result = await listPayouts(status, cursor);
+  const result = await listPayouts(payoutView(status), cursor);
+  const now = Date.now();
   if (result.status === "unauthenticated") {
     redirectGuestToLogin("/admin/payouts", sp);
     return null;
@@ -48,6 +53,7 @@ export default async function PayoutsPage({
         rows={[]}
         nextCursor=""
         status={status}
+        now={now}
         {...can}
         error="Không tải được danh sách yêu cầu rút tiền. Vui lòng thử lại sau."
       />
@@ -58,6 +64,7 @@ export default async function PayoutsPage({
       rows={result.rows}
       nextCursor={result.nextCursor}
       status={status}
+      now={now}
       {...can}
     />
   );

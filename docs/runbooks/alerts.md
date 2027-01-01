@@ -27,6 +27,8 @@ Pipeline: Prometheus rules (`infra/gitops/platform/monitoring/alerts.yaml`) -> A
 | `XuReturnOwed` | cancels, decided returns or goodwill refunds have waited for more than an hour to give their xu back, for 5m | `marketplace_order_xu_owed` | warning |
 | `StockReturnOwed` | units of returns that the seller can sell again have waited for more than an hour to get back into the stock, for 5m | `marketplace_order_stock_owed` | warning |
 
+After a wallet was corrected, `ReconciliationOpenItems` keeps firing until the next comparison has closed the item; `docs/runbooks/reconciliation.md` names the command that runs it at once.
+
 The gateway RED series only exist while the gateway exports OTLP to `otel-collector` (`OTEL_ENABLED=true`, which no environment sets today).
 
 The outbox series exist only for services that run with `OTEL_ENABLED=true`: in compose `identity`, `payment`, `listing`, `referral`, `order`, `engagement`, `chat`, `shop` and `logistics`, off by default.

@@ -193,11 +193,11 @@ func (r *walletRun) resolvePayout(t *rapid.T) {
 	switch {
 	case p.Status == outcome:
 	case p.Status != store.PayoutStatusPending:
-		want = store.ErrPayoutNotResolvable
+		want = store.ErrPayoutStateChanged
 	case outcome == store.PayoutStatusCompleted && r.balance+r.feesAfter(p) < r.held():
 		want = store.ErrSellerBalanceShort
 	}
-	got, err := r.wallets.ResolvePayoutTx(r.ctx, p.ID, outcome, "reviewed", "resolver-fp", false)
+	got, err := resolveAs(r.wallets, p.ID, outcome)
 	if !errors.Is(err, want) {
 		t.Fatalf("resolve %d payout as %d with balance %d, held %d: %v, want %v", p.Status, outcome, r.balance, r.held(), err, want)
 	}
@@ -302,7 +302,7 @@ func TestNoDebitExceedsTheWithdrawableMoney_Property(t *testing.T) {
 	t.Run("postgres", func(t *testing.T) {
 		limitRapid(t, 100, 25)
 		s, pool := commissionPostgres(t)
-		w := walletStores{stores: s, wallets: store.NewPostgresWalletRepository(pool)}
+		w := walletStores{stores: s, wallets: store.NewPostgresWalletRepository(pool, storetest.Money(pool))}
 		checkWallet(t, func() walletStores { return w })
 	})
 }

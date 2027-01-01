@@ -1,0 +1,18 @@
+{
+  "envelope": {
+    "eventId": "unmatched-money:receipt-1:2",
+    "type": "platform.payment.v1.UnmatchedMoneyChanged",
+    "occurredAt": "2026-12-01T09:30:00Z"
+  },
+  "payload": {
+    "id": "receipt-1",
+    "buyerId": "buyer-1",
+    "orderId": "order-4",
+    "amount": "392000",
+    "reason": "UNMATCHED_MONEY_REASON_ORDER_CANCELLED",
+    "state": "UNDO_TRANSFER_STATE_PAID",
+    "paymentMethod": "PAYMENT_METHOD_MOCK_BANK",
+    "version": 2,
+    "changedAt": "2026-12-01T09:30:00Z"
+  }
+}

@@ -35,6 +35,9 @@ var walletLines = []walletLine{
 	{books.KindPayout, books.Bank, paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_PAYOUT},
 	{books.KindPayoutBack, books.Bank, paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_PAYOUT},
 	{books.KindFee, books.Fee, paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_SUBSCRIPTION_FEE},
+	{books.KindAdjustment, books.Adjustment, paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_ADJUSTMENT},
+	{books.KindRepayment, books.Bank, paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_DEBT_REPAID},
+	{books.KindWriteOff, books.Adjustment, paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_DEBT_WRITTEN_OFF},
 }
 
 var payoutKinds = []string{string(books.KindPayout), string(books.KindPayoutBack)}
@@ -57,11 +60,12 @@ func walletLineColumns() (kinds, accounts []string, types []int32) {
 }
 
 // NewWalletEntry is one line of a batch as the seller reads it; payout is the status of the payout of a payout batch.
-func NewWalletEntry(sellerID, batchID, referenceID string, typ paymentv1.WalletTransactionType, amount int64, payout PayoutStatus, at time.Time) LedgerEntry {
+func NewWalletEntry(sellerID, batchID, orderID, referenceID string, typ paymentv1.WalletTransactionType, amount, batchAmount int64, payout PayoutStatus, at time.Time) LedgerEntry {
 	name := strings.ToUpper(enumtext.Of(typ))
 	return LedgerEntry{
 		ID: batchID + "/" + name, SellerID: sellerID, Type: name, Amount: amount,
 		Status: payoutLineStatus(payout), ReferenceID: referenceID, CreatedAt: at,
+		BatchID: batchID, OrderID: orderID, BatchAmount: batchAmount,
 	}
 }
 
@@ -71,6 +75,8 @@ func payoutLineStatus(s PayoutStatus) string {
 		return LedgerStatusPending
 	case PayoutStatusRejected:
 		return LedgerStatusRejected
+	case paymentv1.PayoutStatus_PAYOUT_STATUS_FAILED:
+		return LedgerStatusFailed
 	default:
 		return LedgerStatusCompleted
 	}

@@ -3,7 +3,10 @@ import "server-only";
 import { Code, ConnectError } from "@connectrpc/connect";
 
 import {
+  type PayoutFailure,
+  type PayoutRejectReason,
   PayoutStatus,
+  type SellerDebtCause,
   type WalletEntry,
   type WalletEntryStatus,
   type WalletTransactionType,
@@ -16,6 +19,10 @@ import type {
 } from "@/features/seller/domain/payout";
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
+
+function formatDay(at: { seconds: bigint } | undefined): string {
+  return at ? formatDate(Number(at.seconds) * 1000) : "";
+}
 
 function gateway() {
   return makeClients(getToken());
@@ -30,62 +37,71 @@ export interface ViewWalletEntry {
   amount: number;
   status: WalletEntryStatus;
   createdAt: string;
+  orderId: string;
 }
 
 function mapWalletEntry(e: WalletEntry): ViewWalletEntry {
-  let createdAt = "";
-  if (e.createdAt) {
-    createdAt = formatDate(Number(e.createdAt.seconds) * 1000);
-  }
   return {
     id: e.id,
     sellerId: e.sellerId,
     type: e.entryType,
     amount: Number(e.amount),
     status: e.entryStatus,
-    createdAt,
+    createdAt: formatDay(e.createdAt),
+    orderId: e.orderId,
   };
+}
+
+export interface ViewWalletDebt {
+  cause: SellerDebtCause;
+  orderId: string;
+  since: string;
 }
 
 export interface ViewWalletBalance {
   balance: number;
   withdrawable: number;
   held: number;
+  debt: ViewWalletDebt | null;
 }
 
-/** `throwOnError` surfaces a failed call instead of returning zeros. */
 export async function getWalletBalance(
   sellerId: string,
-  opts: { throwOnError?: boolean } = {},
 ): Promise<ViewWalletBalance> {
-  try {
-    const res = await gateway().payment.getWalletBalance({ sellerId });
-    return {
-      balance: Number(res.balance),
-      withdrawable: Number(res.withdrawable),
-      held: Number(res.held),
-    };
-  } catch (err) {
-    if (opts.throwOnError) throw err;
-    return { balance: 0, withdrawable: 0, held: 0 };
-  }
+  const res = await gateway().payment.getWalletBalance({ sellerId });
+  return {
+    balance: Number(res.balance),
+    withdrawable: Number(res.withdrawable),
+    held: Number(res.held),
+    debt: res.debt
+      ? {
+          cause: res.debt.cause,
+          orderId: res.debt.orderId,
+          since: formatDay(res.debt.openedAt),
+        }
+      : null,
+  };
 }
 
-/** `throwOnError` surfaces a failed call instead of returning []. */
+const LEDGER_PAGE_SIZE = 20;
+
+export interface LedgerPage {
+  entries: ViewWalletEntry[];
+  nextCursor: string;
+}
+
 export async function listLedgerEntries(
   sellerId: string,
-  opts: { throwOnError?: boolean } = {},
-): Promise<ViewWalletEntry[]> {
-  try {
-    const res = await gateway().payment.listLedgerEntries({
-      sellerId,
-      page: { cursor: "", pageSize: 30 },
-    });
-    return res.entries.map(mapWalletEntry);
-  } catch (err) {
-    if (opts.throwOnError) throw err;
-    return [];
-  }
+  cursor: string,
+): Promise<LedgerPage> {
+  const res = await gateway().payment.listLedgerEntries({
+    sellerId,
+    page: { cursor, pageSize: LEDGER_PAGE_SIZE },
+  });
+  return {
+    entries: res.entries.map(mapWalletEntry),
+    nextCursor: res.page?.nextCursor ?? "",
+  };
 }
 
 export async function requestPayout(
@@ -108,8 +124,11 @@ export interface ViewPayout {
   amount: number;
   bankCode: string;
   status: PayoutStatusName;
-  reason: string;
+  failure: PayoutFailure;
+  rejectReason: PayoutRejectReason;
   createdAt: string;
+  paidAt: string;
+  transferCode: string;
 }
 
 const PAYOUT_STATUS_NAMES: Record<PayoutStatus, PayoutStatusName> = {
@@ -118,6 +137,7 @@ const PAYOUT_STATUS_NAMES: Record<PayoutStatus, PayoutStatusName> = {
   [PayoutStatus.PROCESSING]: "PROCESSING",
   [PayoutStatus.COMPLETED]: "COMPLETED",
   [PayoutStatus.REJECTED]: "REJECTED",
+  [PayoutStatus.FAILED]: "FAILED",
 };
 
 export async function listPayoutHistory(
@@ -129,47 +149,61 @@ export async function listPayoutHistory(
     amount: Number(p.amount),
     bankCode: p.bankCode,
     status: PAYOUT_STATUS_NAMES[p.status] ?? "UNKNOWN",
-    reason: p.resolutionReason,
-    createdAt: p.createdAt
-      ? formatDate(Number(p.createdAt.seconds) * 1000)
-      : "",
+    failure: p.failure,
+    rejectReason: p.rejectReason,
+    createdAt: formatDay(p.createdAt),
+    paidAt: formatDay(p.paidAt),
+    transferCode: p.transferCode,
   }));
 }
 
-export interface ViewOrderSettlement {
-  credited: number;
-  commission: number;
-  commissionRatePercent: number;
-  commissionReversed: number;
-  refundDeducted: number;
-  xuClawback: number;
-  platformVoucherClawback: number;
-  compensation: number;
+export interface ViewStatement {
+  entries: ViewWalletEntry[];
+  totals: { type: WalletTransactionType; amount: number }[];
   net: number;
+  commissionRatePercent: number;
+  xuCredited: number;
+  releasedAt: string;
+  cash: { received: number; givenBack: number } | null;
 }
 
-/** Resolves null when the order is not settled yet; any other failure rejects. */
-export async function getOrderSettlement(
+export type StatementRead =
+  | { status: "ok"; statement: ViewStatement }
+  | { status: "none" }
+  | { status: "unavailable" };
+
+export async function getOrderStatement(
   orderId: string,
-): Promise<ViewOrderSettlement | null> {
+): Promise<StatementRead> {
   try {
-    const res = await gateway().payment.getOrderSettlement(
+    const res = await gateway().payment.getOrderStatement(
       { orderId },
       { timeoutMs: 2000 },
     );
     return {
-      credited: Number(res.credited),
-      commission: Number(res.commission),
-      commissionRatePercent: res.commissionRateBps / 100,
-      commissionReversed: Number(res.commissionReversed),
-      refundDeducted: Number(res.refundDeducted),
-      xuClawback: Number(res.xuClawback) || 0,
-      platformVoucherClawback: Number(res.platformVoucherClawback) || 0,
-      compensation: Number(res.compensation) || 0,
-      net: Number(res.net),
+      status: "ok",
+      statement: {
+        entries: res.entries.map(mapWalletEntry),
+        totals: res.totals.map((t) => ({
+          type: t.type,
+          amount: Number(t.amount),
+        })),
+        net: Number(res.net),
+        commissionRatePercent: res.commissionRateBps / 100,
+        xuCredited: Number(res.xuCredited),
+        releasedAt: formatDay(res.releasedAt),
+        cash: res.cash
+          ? {
+              received: Number(res.cash.received),
+              givenBack: Number(res.cash.givenBack),
+            }
+          : null,
+      },
     };
   } catch (err) {
-    if (err instanceof ConnectError && err.code === Code.NotFound) return null;
-    throw err;
+    if (err instanceof ConnectError && err.code === Code.NotFound) {
+      return { status: "none" };
+    }
+    return { status: "unavailable" };
   }
 }

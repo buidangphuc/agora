@@ -5,8 +5,6 @@ import (
 	"fmt"
 )
 
-const MaskedText = "Đã xóa"
-
 type PayoutObligations struct {
 	Available int64
 	Held      int64
@@ -31,11 +29,25 @@ func (r *PostgresLedgerRepository) PayoutObligations(ctx context.Context, userID
 	return out, nil
 }
 
-func (r *PostgresWalletRepository) EraseSellerPayouts(ctx context.Context, userID string) error {
-	const q = `UPDATE payout_requests SET account_number = $2, account_name = $2
-		WHERE seller_id = $1 AND (account_number <> $2 OR account_name <> $2)`
-	if _, err := r.pool.Exec(ctx, q, userID, MaskedText); err != nil {
-		return fmt.Errorf("mask seller payouts: %w", err)
+func (r *PostgresWalletRepository) EraseAccount(ctx context.Context, userID string) error {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin erasure tx: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	if err := lockSeller(ctx, tx, userID); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO erased_accounts (user_id) VALUES ($1) ON CONFLICT DO NOTHING`, userID); err != nil {
+		return fmt.Errorf("note the erased account: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `UPDATE payout_requests SET account_number = '', account_name = ''
+		WHERE seller_id = $1 AND (account_number <> '' OR account_name <> '')`, userID); err != nil {
+		return fmt.Errorf("empty the bank details: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit erasure: %w", err)
 	}
 	return nil
 }

@@ -13,6 +13,12 @@ import (
 	notificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/notification/v1"
 )
 
+var codeBlocks = [][2]int{
+	{1, 28},
+	{100, 118},
+	{150, 163},
+}
+
 var moneyCodes = []string{
 	"ORDER_CANCELLED_UNPAID_BUYER", "ORDER_CANCELLED_REFUND_BUYER", "ORDER_CANCELLED_SELLER",
 	"REFUND_SCHEDULED_BUYER", "REFUND_SCHEDULED_SELLER", "RETURN_REJECTED_BUYER", "REFUND_DECIDED_BUYER",
@@ -107,7 +113,8 @@ func TestTheMoneyNoticesHaveFixedNamesAndNumbers(t *testing.T) {
 	}
 	for i := range codes.Len() {
 		number := int(codes.Get(i).Number())
-		if number > 28 && (number < 100 || number > 118) && returnLineCodes[number] == "" {
+		inBlock := func(block [2]int) bool { return number >= block[0] && number <= block[1] }
+		if number != 0 && !slices.ContainsFunc(codeBlocks, inBlock) && returnLineCodes[number] == "" {
 			t.Errorf("NotificationCode %d is taken by %s", number, codes.Get(i).Name())
 		}
 	}

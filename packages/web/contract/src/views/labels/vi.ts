@@ -289,6 +289,19 @@ export const vi: Labels = {
     ORDER_CANCELLED_ALREADY_REFUNDED_BUYER: "Đơn hàng đã bị hủy",
     REFUND_PAID_BY_HAND_BUYER: "Tiền hoàn đã được chuyển khoản",
     ORDER_CANCELLED_BEFORE_PAYMENT_BUYER: "Đơn hàng đã bị hủy",
+    PAYOUT_APPROVED_SELLER: "Yêu cầu rút tiền đã được duyệt",
+    PAYOUT_PAID_SELLER: "Tiền rút đã được chuyển khoản",
+    PAYOUT_FAILED_SELLER: "Khoản rút tiền không thành công",
+    PAYOUT_REJECTED_SELLER: "Yêu cầu rút tiền bị từ chối",
+    MONEY_RELEASED_SELLER: "Tiền của đơn đã hết thời gian giữ",
+    DEBT_OPENED_SELLER: "Ví của bạn đang âm",
+    DEBT_CLOSED_SELLER: "Ví của bạn không còn âm",
+    WALLET_CREDITED_SELLER: "Agora đã cộng tiền vào ví của bạn",
+    WALLET_DEBITED_SELLER: "Agora đã trừ tiền trong ví của bạn",
+    UNMATCHED_MONEY_BUYER: "Khoản thanh toán của bạn sẽ được trả lại",
+    UNMATCHED_MONEY_ARRIVED_BUYER: "Khoản thanh toán đã được trả lại",
+    UNMATCHED_MONEY_BY_HAND_BUYER: "Khoản thanh toán đã được chuyển khoản lại",
+    UNMATCHED_MONEY_DELAYED_BUYER: "Khoản trả lại chậm hơn dự kiến",
     REFUND_REQUESTED_SELLER: "Yêu cầu hoàn tiền mới",
     REFUND_NOTHING_DUE_BUYER: "Yêu cầu của bạn đã được chấp nhận",
   },
@@ -364,6 +377,29 @@ export const vi: Labels = {
       "Đơn {orderId}: Agora đã chuyển khoản {amount} cho bạn.",
     ORDER_CANCELLED_BEFORE_PAYMENT_BUYER:
       "Đơn {orderId}: {cancelReason} {maybeCharged}{xuBack}",
+    PAYOUT_APPROVED_SELLER:
+      "Agora sẽ chuyển khoản {amount} đến tài khoản ngân hàng của bạn.",
+    PAYOUT_PAID_SELLER:
+      "Agora đã chuyển khoản {amount} cho bạn. Mã chuyển khoản có trong lịch sử rút tiền.",
+    PAYOUT_FAILED_SELLER:
+      "Khoản rút {amount} đã trở lại ví của bạn: {payoutFailure}.",
+    PAYOUT_REJECTED_SELLER:
+      "Khoản rút {amount} đã trở lại ví của bạn: {payoutRejectReason}.",
+    MONEY_RELEASED_SELLER: "Đơn {orderId}: {amount} trong ví không còn bị giữ.",
+    DEBT_OPENED_SELLER:
+      "Ví đang âm {amount}: {debtCause}{ofOrder}. Tiền bán hàng tiếp theo sẽ bù vào khoản này.",
+    DEBT_CLOSED_SELLER:
+      "Khoản âm trong ví, có lúc đến {amount}, đã được bù đủ.{correctionNote}",
+    WALLET_CREDITED_SELLER:
+      "Ví được cộng {amount}{ofOrder}: {adjustmentReason}.",
+    WALLET_DEBITED_SELLER: "Ví bị trừ {amount}{ofOrder}: {adjustmentReason}.",
+    UNMATCHED_MONEY_BUYER:
+      "Agora nhận được {amount}{ofOrder} và sẽ trả lại đủ: {unmatchedReason}.",
+    UNMATCHED_MONEY_ARRIVED_BUYER: "{amount}{ofOrder} đã về {destination}.",
+    UNMATCHED_MONEY_BY_HAND_BUYER:
+      "Agora đã chuyển khoản {amount}{ofOrder} cho bạn.",
+    UNMATCHED_MONEY_DELAYED_BUYER:
+      "Khoản {amount}{ofOrder} đang được Agora xử lý, bạn không cần làm gì.",
     REFUND_REQUESTED_SELLER:
       "Đơn {orderId} có yêu cầu hoàn {amount} và không trả hàng: {undoReason}. Hãy trả lời{before}.",
     REFUND_NOTHING_DUE_BUYER:
@@ -632,6 +668,8 @@ export const vi: Labels = {
     ORDER_DELIVERED: "Đã giao",
     PAID_BY_HAND: "Đã trả thủ công",
     ORDER_REFUND: "Hoàn tiền của đơn hàng",
+    OF_ORDER: " của đơn {orderId}",
+    CORRECTION_NOTE: " Lý do: {adjustmentReason}.",
     UNITS: "{units} sản phẩm",
     OF_UNITS: " ({units} sản phẩm)",
     GOODS_BACK:
@@ -736,6 +774,7 @@ export const vi: Labels = {
     PROCESSING: "Đang xử lý",
     COMPLETED: "Đã chuyển tiền",
     REJECTED: "Bị từ chối",
+    FAILED: "Không thành công",
   },
   walletTransactionType: {
     UNSPECIFIED: "Không xác định",
@@ -751,12 +790,16 @@ export const vi: Labels = {
     COD_PLATFORM_SHARE: "Agora trả phần xu và mã giảm giá sàn",
     COD_SHARE_REVERSAL: "Thu hồi phần xu và mã giảm giá sàn của đơn COD",
     COMPENSATION: "Agora bù khoản hoàn",
+    ADJUSTMENT: "Agora sửa bút toán",
+    DEBT_REPAID: "Chuyển khoản để trả nợ",
+    DEBT_WRITTEN_OFF: "Agora xóa nợ",
   },
   walletEntryStatus: {
     UNSPECIFIED: "Không xác định",
     PENDING: "Đang xử lý",
     COMPLETED: "Hoàn tất",
     REJECTED: "Bị từ chối",
+    FAILED: "Không thành công",
   },
   providerRefundStatus: {
     UNSPECIFIED: "Không xác định",
@@ -774,9 +817,63 @@ export const vi: Labels = {
     DUPLICATE_PAYMENT: "Người mua trả tiền hai lần",
     UNKNOWN_ATTEMPT: "Không rõ phiên thanh toán",
   },
+  payoutFailure: {
+    ACCOUNT_NOT_FOUND: "ngân hàng không tìm thấy số tài khoản",
+    ACCOUNT_CLOSED: "tài khoản nhận tiền đã đóng",
+    NAME_MISMATCH: "tên chủ tài khoản không khớp",
+    BANK_REFUSED: "ngân hàng từ chối giao dịch",
+    NOT_SENT: "Agora đã dừng lệnh trước khi chuyển",
+    RETURNED_BY_BANK: "ngân hàng trả lại tiền sau khi chuyển",
+    UNSPECIFIED: "chưa rõ lý do",
+  },
+  payoutRejectReason: {
+    WRONG_ACCOUNT: "thông tin tài khoản nhận tiền chưa đúng",
+    NOT_COVERED: "số dư có thể rút không đủ, vì tiền đã hoàn hoặc đang bị giữ",
+    UNDER_REVIEW: "Agora đang kiểm tra gian hàng của bạn",
+    ON_REQUEST: "bạn đã đề nghị hủy",
+    OTHER: "lý do khác, hãy liên hệ Agora",
+    UNSPECIFIED: "không nêu lý do",
+  },
+  sellerDebtCause: {
+    REFUND: "khoản hoàn cho người mua",
+    CORRECTION: "Agora sửa một bút toán sai",
+    UNSPECIFIED: "chưa rõ lý do",
+  },
+  adjustmentReason: {
+    WRONG_BOOKING: "Agora sửa một bút toán sai",
+    DEBT_REPAID: "Agora đã nhận tiền chuyển khoản để trả nợ",
+    DEBT_WRITTEN_OFF: "Agora xóa nợ",
+    UNSPECIFIED: "không nêu lý do",
+  },
+  unmatchedMoneyReasonBuyer: {
+    ORDER_CANCELLED: "đơn đã hủy trước khi tiền đến",
+    ORDER_NOT_PENDING: "đơn không còn chờ thanh toán",
+    ALREADY_PAID: "đơn đã được thanh toán trước đó",
+    WRONG_AMOUNT: "số tiền khác với số cần trả",
+    DUPLICATE_PAYMENT: "bạn đã trả hai lần",
+    UNKNOWN_ATTEMPT: "không tìm thấy lần thanh toán này",
+    UNSPECIFIED: "chưa rõ lý do",
+  },
+  reconciliationRule: {
+    SETTLEMENT_ENTRY: "Ghi có của đơn",
+    COD_SHARE: "Phần Agora trả của đơn COD",
+    UNDO_BATCH: "Bút toán của khoản hoàn",
+    ORDER_ZERO: "Đơn đã hoàn hết hàng",
+    PAYOUT_ENTRY: "Bút toán rút tiền",
+    UNSPECIFIED: "Không xác định",
+  },
+  payoutStatusStaff: {
+    PENDING: "Chờ duyệt",
+    PROCESSING: "Cần chuyển tiền",
+    COMPLETED: "Đã chuyển tiền",
+    FAILED: "Không thành công",
+    REJECTED: "Đã từ chối",
+    UNSPECIFIED: "Không xác định",
+  },
   erasedText: {
     MESSAGE: "Tin nhắn đã bị xóa",
     PERSON: "Người dùng đã xóa",
+    ACCOUNT: "Đã xóa",
   },
   unknown: "Không xác định",
 };

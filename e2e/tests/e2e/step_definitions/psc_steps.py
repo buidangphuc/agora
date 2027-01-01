@@ -2,8 +2,8 @@
 
 Black box through the gateway: orders are placed with real shop and platform vouchers and paid
 online, the seller's ledger is read with `ListLedgerEntries`, the breakdown with
-`GetOrderSettlement`, replays through the real `order.events` topic. Built on the multishop checkout steps (vouchers, cart, placing) and the
-payment-ledger steps (`plp_steps`): one world serves both, `plp` is an alias of `msw`.
+`GetOrderStatement`, replays through the real `order.events` topic. Built on the multishop checkout
+steps (vouchers, cart, placing) and the payment-ledger steps (`plp_steps`): one world serves both, `plp` is an alias of `msw`.
 Amounts the spec states for a 30000 shipping fee follow the stack's quoted fee (20000) here: the
 commission base excludes shipping, so commissions match the spec; payments and credits are
 compared with the order's own total.
@@ -11,7 +11,6 @@ compared with the order's own total.
 
 from __future__ import annotations
 
-import httpx
 import pytest
 from pytest_bdd import given, parsers, then
 
@@ -41,37 +40,6 @@ def _facts(w: o.OicWorld) -> dict:
     return w.data["psc"]
 
 
-def _principal(w: o.OicWorld, who: str) -> o.Actor | None:
-    if who == "the seller":
-        return _seller(w)
-    if who == "another seller":
-        return w.actors.get("other-seller") or o.register(w, "other-seller", "seller")
-    if who == "an admin":
-        return w.actors.get("admin") or o.login_admin(w)
-    if who == "an anonymous caller":
-        return None
-    return w.actors[who.strip('"')]
-
-
-def _get_settlement(w: o.OicWorld, who: str, order_id: str) -> httpx.Response:
-    return o.post(w, _principal(w, who), o.PAYMENT, "GetOrderSettlement", {"orderId": order_id})
-
-
-def _fields(resp: httpx.Response) -> dict[str, int]:
-    body = o.ok(resp)
-    return {
-        k: int(body.get(k, 0) or 0)
-        for k in (
-            "credited",
-            "commission",
-            "commissionReversed",
-            "refundDeducted",
-            "net",
-            "commissionRateBps",
-        )
-    }
-
-
 @given(parsers.parse('"{label}" places the order with the same selection'))
 def places_given(msw, label):
     _req(msw, label)["method"] = o.ONLINE
@@ -99,38 +67,39 @@ def pay_first_credited(plp, label):
     plp.data["credited"].append(credit)
 
 
-# ── GetOrderSettlement ───────────────────────────────────────────────────
-@any_step(
-    parsers.re(
-        r'(?P<who>the seller|another seller|an admin|an anonymous caller|"[^"]+") '
-        r"calls GetOrderSettlement for the order"
+# ── GetOrderStatement ────────────────────────────────────────────────────
+@any_step("the seller reads the statement of the order")
+def reads_statement(plp):
+    resp = o.post(
+        plp, _seller(plp), o.PAYMENT, "GetOrderStatement", {"orderId": plp.orders["order"]}
     )
-)
-def calls_get_settlement(plp, who):
-    resp = _get_settlement(plp, who, plp.orders["order"])
     plp.responses["last"] = resp
-    plp.data.setdefault("settlements", {})[who] = resp
 
 
 @then(
     parsers.parse(
-        "the settlement reports commission {commission:d}, commission reversed {reversed_:d}, "
-        "refund deducted {deducted:d} and rate {rate:d} bps"
+        "the statement totals COMMISSION {commission:d}, COMMISSION_REVERSAL {reversed_:d} "
+        "and REFUND_DEDUCTION {deducted:d} at {rate:d} bps"
     )
 )
-def settlement_reports(plp, commission, reversed_, deducted, rate):
-    got = _fields(_last(plp))
-    want = {
-        "commission": commission,
-        "commissionReversed": reversed_,
-        "refundDeducted": deducted,
-        "commissionRateBps": rate,
+def statement_totals(plp, commission, reversed_, deducted, rate):
+    body = o.ok(_last(plp))
+    got = {
+        t["type"].removeprefix("WALLET_TRANSACTION_TYPE_"): int(t.get("amount", 0))
+        for t in body.get("totals", [])
     }
-    assert {k: got[k] for k in want} == want, got
+    want = {
+        "ORDER_SETTLEMENT": plp.data["psc"]["credit"],
+        "COMMISSION": commission,
+        "COMMISSION_REVERSAL": reversed_,
+        "REFUND_DEDUCTION": deducted,
+    }
+    assert got == want, body
+    assert body.get("commissionRateBps") == rate, body
 
 
-@then("the settlement net equals the seller's balance growth")
-def settlement_net_is_balance(plp):
-    net = _fields(_last(plp))["net"]
+@then("the net of the statement equals the seller's balance growth")
+def statement_net_is_balance(plp):
+    net = int(o.ok(_last(plp)).get("net", 0))
     grew = p.balance(plp, _seller(plp)) - plp.data["balance0"]
     assert net == grew, f"net {net}, balance grew by {grew}: {p.ledger(plp, _seller(plp))}"

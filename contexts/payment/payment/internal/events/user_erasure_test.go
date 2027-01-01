@@ -16,6 +16,7 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/events"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 )
@@ -24,7 +25,7 @@ const (
 	userErasedType     = "platform.identity.v1.UserErased"
 	userRegisteredType = "platform.identity.v1.UserRegistered"
 	statusChangedType  = "platform.identity.v1.UserStatusChanged"
-	maskText           = "Đã xóa"
+	maskText           = ""
 	rawNumber          = "0123456789"
 	rawName            = "NGUYEN VAN A"
 )
@@ -44,7 +45,7 @@ func newRig(t *testing.T) *rig {
 		t.Fatalf("connect: %v", err)
 	}
 	t.Cleanup(pool.Close)
-	return &rig{t: t, pool: pool, w: store.NewPostgresWalletRepository(pool)}
+	return &rig{t: t, pool: pool, w: store.NewPostgresWalletRepository(pool, storetest.Money(pool))}
 }
 
 func (r *rig) exec(sql string, args ...any) {
@@ -62,8 +63,8 @@ func (r *rig) seedPayouts(seller string) {
 		SELECT batch_id, a.account, a.owner, 'o-' || $1, a.amount FROM b,
 			(VALUES ('seller', $1, 400000), ('buyer_money', '', -400000)) AS a (account, owner, amount)`, seller)
 	for i, st := range []int{1, 3, 4} {
-		r.exec(`INSERT INTO payout_requests (id, seller_id, amount, bank_code, account_number, account_name, status)
-			VALUES ($1,$2,1000,'VCB',$3,$4,$5)`, "p-"+seller+string(rune('1'+i)), seller, rawNumber, rawName, st)
+		r.exec(`INSERT INTO payout_requests (id, seller_id, amount, bank_code, account_number, account_name, status, transfer_code, approved_at, paid_at, reject_reason)
+			VALUES ($1,$2,1000,'VCB',$3,$4,$5::int, CASE WHEN $5::int IN (2, 3) THEN 'AGR' || upper(left(replace(gen_random_uuid()::text, '-', ''), 12)) ELSE '' END, CASE WHEN $5::int IN (2, 3) THEN now() END, CASE WHEN $5::int = 3 THEN now() END, CASE WHEN $5::int = 4 THEN 'other' ELSE '' END)`, "p-"+seller+string(rune('1'+i)), seller, rawNumber, rawName, st)
 	}
 }
 

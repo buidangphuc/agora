@@ -25,6 +25,7 @@ it.each([
   ["/seller/orders/O1?tab=returns", "seller/orders/[id]"],
   ["/seller/L1/edit", "seller/[id]/edit"],
   ["/seller/notifications", "seller/notifications"],
+  ["/seller/wallet", "seller/wallet"],
 ])("the notification link %s opens the page %s", (link, page) => {
   expect(pagesOf(link)).toEqual([page]);
 });

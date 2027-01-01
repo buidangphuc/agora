@@ -37,6 +37,7 @@ func TestEveryNoticeHasAnAudience(t *testing.T) {
 	listing := events.NewListingHandler(pool, defaultThreshold, nil)
 	chat := events.NewChatHandler(pool, nil, nil)
 	referral := events.NewReferralHandler(pool, nil)
+	payment := events.NewPaymentHandler(pool, nil)
 	subscribe(t, pool, "sub", "l-1", priceDrop)
 	subscribe(t, pool, "sub", "l-1", backInStock)
 	decided := func(id string, status listingv1.ListingStatus) []byte {
@@ -74,6 +75,11 @@ func TestEveryNoticeHasAnAudience(t *testing.T) {
 		{order, envelopeOf(t, "u1", returnChangedType, claim(orderv1.ReturnStatus_RETURN_STATUS_PENDING, orderv1.UndoStage_UNDO_STAGE_RETURN_WAITING_SELLER))},
 		{order, envelopeOf(t, "u2", undoDecidedType, refund(orderv1.UndoActor_UNDO_ACTOR_SYSTEM, false))},
 		{order, envelopeOf(t, "u3", undoProgressType, progress(stagePaid, channelProvider, 70000))},
+		{payment, envelopeOf(t, "m1", payoutChangedType, payout("S1", paymentv1.PayoutStatus_PAYOUT_STATUS_PROCESSING))},
+		{payment, envelopeOf(t, "m2", balanceChangedType, &paymentv1.SellerBalanceChanged{
+			Id: "D1", SellerId: "S1", Change: paymentv1.SellerBalanceChange_SELLER_BALANCE_CHANGE_DEBT_OPENED, Amount: 70000,
+		})},
+		{payment, envelopeOf(t, "m3", unmatchedType, unmatched("U1", paymentv1.UndoTransferState_UNDO_TRANSFER_STATE_ON_THE_WAY, 1))},
 	}
 	for _, s := range steps {
 		mustDeliver(t, s.handler, s.raw)
@@ -123,6 +129,9 @@ func TestEveryNoticeHasAnAudience(t *testing.T) {
 		{"buyer-1", chatCode, toBuyer},
 		{"seller-1", chatCode, toSeller},
 		{"alice", notificationv1.NotificationCode_NOTIFICATION_CODE_REFERRAL_REWARD_RELEASED_REFERRER, toBuyer},
+		{"S1", codePayoutApproved, toSeller},
+		{"S1", codeDebtOpened, toSeller},
+		{"B1", codeUnmatched, toBuyer},
 	}
 	for _, w := range want {
 		if seen[w] == 0 {

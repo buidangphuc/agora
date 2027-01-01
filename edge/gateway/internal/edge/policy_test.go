@@ -66,6 +66,10 @@ func TestAdminProceduresPinnedSet(t *testing.T) {
 		paymentv1connect.PaymentServiceResolvePayoutProcedure,
 		paymentv1connect.PaymentServiceListProviderRefundsProcedure,
 		paymentv1connect.PaymentServiceResolveProviderRefundProcedure,
+		paymentv1connect.PaymentServiceCreateAdjustmentProcedure,
+		paymentv1connect.PaymentServiceListAdjustmentsProcedure,
+		paymentv1connect.PaymentServiceListReconciliationItemsProcedure,
+		paymentv1connect.PaymentServiceListSellerDebtsProcedure,
 		verificationv1connect.VerificationServiceReviewKycProcedure,
 		verificationv1connect.VerificationServiceListKycSubmissionsProcedure, // verification-kyc-documents
 		verificationv1connect.VerificationServiceGetKycDocumentUrlProcedure,  // verification-kyc-documents
@@ -146,7 +150,7 @@ func TestPolicy_GetSearchPerformanceAdminOnly(t *testing.T) {
 func TestRequireProcedureScope(t *testing.T) {
 	anon := resolvedPrincipal{id: "anonymous", ptype: "anonymous", scopes: []string{"listing.read"}}
 	buyer := resolvedPrincipal{id: "u-1", ptype: "user", scopes: []string{"listing.read", "engagement:write"}}
-	admin := resolvedPrincipal{id: "u-2", ptype: "user", scopes: []string{"listing.read", "referral.view", "referral.decide", "audit.view", "insight.view", "voucher.edit", "campaign.view", "campaign.edit", "staff.manage", "shop.view", "shop.suspend", "eval.label", "eval.admin", "ai:use", "order.view", "return.view", "return.decide", "order.force_cancel", "cod_flag.view", "cod_flag.decide", "kyc.view", "kyc.open_document", "kyc.decide", "user.view", "user.set_status", "payout.view", "payout.decide", "refund.view", "refund.decide", "xu.view", "moderation.view", "moderation.decide", "report.view", "report.decide", "review.view", "review.hide", "dispute.view", "dispute.decide", "shipment.view", "shipment.edit"}}
+	admin := resolvedPrincipal{id: "u-2", ptype: "user", scopes: []string{"listing.read", "referral.view", "referral.decide", "audit.view", "insight.view", "voucher.edit", "campaign.view", "campaign.edit", "staff.manage", "shop.view", "shop.suspend", "eval.label", "eval.admin", "ai:use", "order.view", "return.view", "return.decide", "order.force_cancel", "cod_flag.view", "cod_flag.decide", "kyc.view", "kyc.open_document", "kyc.decide", "user.view", "user.set_status", "payout.view", "payout.decide", "wallet.view", "wallet.adjust", "refund.view", "refund.decide", "xu.view", "moderation.view", "moderation.decide", "report.view", "report.decide", "review.view", "review.hide", "dispute.view", "dispute.decide", "shipment.view", "shipment.edit"}}
 	service := resolvedPrincipal{id: "svc-order", ptype: "service", scopes: []string{"audit.write"}}
 
 	for proc := range adminProcedures {
@@ -211,6 +215,10 @@ func TestPromotionAndStaffPolicyEntries(t *testing.T) {
 		paymentv1connect.PaymentServiceResolvePayoutProcedure:                         staffperm.PayoutDecide,
 		paymentv1connect.PaymentServiceListProviderRefundsProcedure:                   staffperm.RefundView,
 		paymentv1connect.PaymentServiceResolveProviderRefundProcedure:                 staffperm.RefundDecide,
+		paymentv1connect.PaymentServiceCreateAdjustmentProcedure:                      staffperm.WalletAdjust,
+		paymentv1connect.PaymentServiceListAdjustmentsProcedure:                       staffperm.WalletAdjust,
+		paymentv1connect.PaymentServiceListReconciliationItemsProcedure:               staffperm.WalletAdjust,
+		paymentv1connect.PaymentServiceListSellerDebtsProcedure:                       staffperm.WalletView,
 		verificationv1connect.VerificationServiceReviewKycProcedure:                   staffperm.KycDecide,
 		verificationv1connect.VerificationServiceListKycSubmissionsProcedure:          staffperm.KycView,
 		verificationv1connect.VerificationServiceGetKycDocumentUrlProcedure:           staffperm.KycOpenDocument,

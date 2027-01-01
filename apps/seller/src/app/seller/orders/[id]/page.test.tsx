@@ -1,6 +1,5 @@
-import { formatPrice } from "@/components/ui/format";
 import { getTracking } from "@/lib/gateway/orders";
-import { getOrderSettlement } from "@/lib/gateway/payment";
+import { getOrderStatement } from "@/lib/gateway/payment";
 import { getPrincipal } from "@/lib/gateway/session";
 import { listOrderUndos } from "@/lib/gateway/undos";
 import {
@@ -40,7 +39,7 @@ vi.mock("@/lib/gateway/orders", () => ({
 }));
 vi.mock("@/lib/gateway/undos", () => ({ listOrderUndos: vi.fn() }));
 vi.mock("@/lib/gateway/payment", () => ({
-  getOrderSettlement: vi.fn(),
+  getOrderStatement: vi.fn(),
 }));
 vi.mock("./data", async () => {
   const actual = await vi.importActual<typeof import("./data")>("./data");
@@ -104,6 +103,7 @@ describe("Order lifecycle: only the buyer view offers the receipt button", () =>
       id: "seller-1",
       scopes: [],
     } as never);
+    vi.mocked(getOrderStatement).mockResolvedValue({ status: "none" });
     vi.mocked(getTracking).mockResolvedValue({ status: "waiting" });
   });
 
@@ -133,7 +133,7 @@ describe("Order lifecycle: only the buyer view offers the receipt button", () =>
   });
 });
 
-describe("Order page settlement card", () => {
+describe("Order page statement card", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(getPrincipal).mockReturnValue({
@@ -143,39 +143,44 @@ describe("Order page settlement card", () => {
     vi.mocked(getTracking).mockResolvedValue({ status: "waiting" });
   });
 
-  it("renders the settlement breakdown for the owning seller", async () => {
+  it("renders the statement of the order for the owning seller", async () => {
     vi.mocked(loadSellerOrder).mockResolvedValue(shippedOrder() as never);
-    vi.mocked(getOrderSettlement).mockResolvedValue({
-      credited: 310000,
-      commission: 14000,
-      commissionRatePercent: 5,
-      commissionReversed: 0,
-      refundDeducted: 0,
-      xuClawback: 0,
-      platformVoucherClawback: 0,
-      compensation: 0,
-      net: 296000,
+    vi.mocked(getOrderStatement).mockResolvedValue({
+      status: "ok",
+      statement: {
+        entries: [],
+        totals: [],
+        net: 0,
+        commissionRatePercent: 5,
+        xuCredited: 0,
+        releasedAt: "",
+        cash: { received: 250000, givenBack: 0 },
+      },
     });
     await renderPage();
-    expect(getOrderSettlement).toHaveBeenCalledWith("o1234567-aaaa");
-    expect(screen.getByText("Đối soát thanh toán")).toBeInTheDocument();
-    expect(screen.getByText(formatPrice(296000))).toBeInTheDocument();
+    expect(getOrderStatement).toHaveBeenCalledWith("o1234567-aaaa");
+    expect(screen.getByTestId("order-statement-card")).toHaveTextContent(
+      "Bạn đã nhận ₫250.000 tiền mặt của đơn này.",
+    );
   });
 
-  it("settlement error degrades only the card", async () => {
+  it("a failed statement degrades only the card", async () => {
     vi.mocked(loadSellerOrder).mockResolvedValue(shippedOrder() as never);
-    vi.mocked(getOrderSettlement).mockRejectedValue(new Error("UNAVAILABLE"));
+    vi.mocked(getOrderStatement).mockResolvedValue({ status: "unavailable" });
     await renderPage();
     expect(
-      screen.getByText("Không tải được đối soát thanh toán"),
+      screen.getByText("Chưa tải được đối soát thanh toán"),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Thử lại" })).toBeInTheDocument();
-    expect(screen.getAllByText(/Đơn hàng #o1234567/).length).toBeGreaterThan(0);
+    expect(screen.getByRole("link", { name: "Thử lại" })).toHaveAttribute(
+      "href",
+      "/seller/orders/o1234567-aaaa",
+    );
+    expect(screen.getByText("1 Lê Lợi")).toBeInTheDocument();
   });
 
   it("not-settled order shows the not-settled state and the rest of the page", async () => {
     vi.mocked(loadSellerOrder).mockResolvedValue(shippedOrder() as never);
-    vi.mocked(getOrderSettlement).mockResolvedValue(null);
+    vi.mocked(getOrderStatement).mockResolvedValue({ status: "none" });
     await renderPage();
     expect(
       screen.getByText("Đơn chưa được đối soát vào ví"),
@@ -187,10 +192,9 @@ describe("Order page settlement card", () => {
     vi.mocked(loadSellerOrder).mockResolvedValue(
       shippedOrder({ sellerId: "seller-2" }) as never,
     );
-    vi.mocked(getOrderSettlement).mockResolvedValue(null);
     await renderPage();
     expect(notFound).toHaveBeenCalled();
-    expect(getOrderSettlement).not.toHaveBeenCalled();
+    expect(getOrderStatement).not.toHaveBeenCalled();
   });
 });
 
@@ -244,6 +248,7 @@ describe("Order page returns tab", () => {
       id: "seller-1",
       scopes: [],
     } as never);
+    vi.mocked(getOrderStatement).mockResolvedValue({ status: "none" });
     vi.mocked(getTracking).mockResolvedValue({ status: "waiting" });
     vi.mocked(loadSellerOrder).mockResolvedValue(
       shippedOrder({ status: Status.COMPLETED, paidAt: "" }) as never,
@@ -291,6 +296,7 @@ describe("Order page parcel", () => {
       id: "seller-1",
       scopes: [],
     } as never);
+    vi.mocked(getOrderStatement).mockResolvedValue({ status: "none" });
     vi.mocked(getTracking).mockResolvedValue({ status: "waiting" });
     vi.mocked(listOrderUndos).mockResolvedValue(NO_UNDOS);
   });

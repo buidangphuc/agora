@@ -23,7 +23,7 @@ func commissionPostgres(t *testing.T) (stores, *pgxpool.Pool) {
 
 func commissionStores(pool *pgxpool.Pool) stores {
 	return stores{
-		wallets:  store.NewPostgresWalletRepository(pool),
+		wallets:  store.NewPostgresWalletRepository(pool, storetest.Money(pool)),
 		book:     func(b books.Batch) error { return storetest.Write(context.Background(), pool, b) },
 		settle:   storetest.PostgresLedger(pool),
 		ledger:   store.NewPostgresLedgerRepository(pool),

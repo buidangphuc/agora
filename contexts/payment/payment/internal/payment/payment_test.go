@@ -646,7 +646,7 @@ func TestCreatePaymentConcurrentCallsLeaveOneTransaction(t *testing.T) {
 	const workers = 8
 	var arrived sync.WaitGroup
 	arrived.Add(workers)
-	svc := newSvc(lookupBarrierRepo{store.NewPostgresPaymentRepository(pool), &arrived}, store.NewPostgresWalletRepository(pool), oc, nil,
+	svc := newSvc(lookupBarrierRepo{store.NewPostgresPaymentRepository(pool), &arrived}, store.NewPostgresWalletRepository(pool, storetest.Money(pool)), oc, nil,
 		withWriter(store.NewPgTxWriter(pool, outboxStore(t, pool))),
 		withLedger(store.NewPostgresLedgerRepository(pool)),
 		withSettlement(storetest.PostgresLedger(pool)))

@@ -331,6 +331,9 @@ func TestConsumerSettingsDefaults(t *testing.T) {
 		"LOGISTICS_EVENTS_TOPIC":              "logistics.events",
 		"LOGISTICS_EVENTS_DLQ_TOPIC":          "logistics.events.notification.dlq",
 		"NOTIFICATION_PARCEL_CONSUMER_GROUP":  "notification.parcel",
+		"PAYMENT_EVENTS_TOPIC":                "payment.events",
+		"PAYMENT_EVENTS_DLQ_TOPIC":            "payment.events.notification.dlq",
+		"NOTIFICATION_PAYMENT_CONSUMER_GROUP": "notification.payment",
 	}
 	keys := make([]string, 0, len(want))
 	for k := range want {

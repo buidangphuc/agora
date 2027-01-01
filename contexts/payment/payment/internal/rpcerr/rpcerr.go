@@ -16,7 +16,9 @@ const (
 	ReasonMethodDisabled       = "PAYMENT_METHOD_DISABLED"
 	ReasonRefundNotFailed      = "REFUND_NOT_FAILED"
 	ReasonRefundAlreadyPaid    = "REFUND_ALREADY_PAID"
-	ReasonPayoutNotPending     = "PAYOUT_NOT_PENDING"
+	ReasonPayoutStateChanged   = "PAYOUT_STATE_CHANGED"
+	ReasonPayoutMoneyIsBack    = "PAYOUT_MONEY_IS_BACK"
+	ReasonPayoutAccountErased  = "PAYOUT_ACCOUNT_ERASED"
 	ReasonSellerBanned         = "SELLER_BANNED"
 	ReasonDeadlinePassed       = "PAYMENT_DEADLINE_PASSED"
 	ReasonOrderNotAwaiting     = "ORDER_NOT_AWAITING_PAYMENT"
@@ -36,3 +38,15 @@ func New(code codes.Code, msg, reason string) error {
 	}
 	return st.Err()
 }
+
+const (
+	ReasonAdjustmentKeyTaken       = "ADJUSTMENT_KEY_TAKEN"
+	ReasonAdjustmentTargetUnknown  = "ADJUSTMENT_TARGET_UNKNOWN"
+	ReasonAdjustmentAlreadyMade    = "ADJUSTMENT_ALREADY_MADE"
+	ReasonAdjustmentOtherItemOpen  = "ADJUSTMENT_OTHER_ITEM_OPEN"
+	ReasonAdjustmentBookingMissing = "ADJUSTMENT_BOOKING_MISSING"
+	ReasonAdjustmentPayoutOpen     = "ADJUSTMENT_PAYOUT_OPEN"
+	ReasonAdjustmentBalanceChanged = "ADJUSTMENT_BALANCE_CHANGED"
+	ReasonAdjustmentAboveDebt      = "ADJUSTMENT_ABOVE_DEBT"
+	ReasonAdjustmentSellerErased   = "ADJUSTMENT_SELLER_ERASED"
+)

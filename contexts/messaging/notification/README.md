@@ -1,8 +1,8 @@
 # notification
 
 Go gRPC service (port `:50058`) that owns the in-app notification inbox, price-drop and
-back-in-stock alert subscriptions, and per-user notification preferences. It also runs five
-Kafka consumers that turn domain events into inbox notifications, a sixth that sends account mails and a seventh that erases a deleted user's rows. It is deployed in the root
+back-in-stock alert subscriptions, and per-user notification preferences. It also runs six
+Kafka consumers that turn domain events into inbox notifications, a seventh that sends account mails and an eighth that erases a deleted user's rows. It is deployed in the root
 compose stack. Bounded context: notifications. It owns the `notification_db` database.
 
 It also delivers account mails (the links that confirm an email address and reset a password) through a sender port. The only
@@ -60,6 +60,7 @@ Consumed only (it produces no events except dead-letter records). Each record va
 | `identity.events` | `platform.identity.v1.AccountMailRequested` | Fetches address and link token from `identity`, renders the text from the table by language and purpose (`internal/mail/template.go`, Vietnamese only) and hands it to the sender. Logs carry the mail id only. Own group `KAFKA_ACCOUNT_MAIL_CONSUMER_GROUP`, so a failing mail never delays erasure. A second delivery sends a second mail, and only its link then works. | `identity.events.notification-mail.dlq` |
 | `order.events` | `platform.order.v1.OrderShipped` | One `ORDER` notification to `buyer_id` with the code `ORDER_SHIPPED_BUYER` and `params` `order_id` and `tracking_code` (unset when blank); no carrier. Link `/account/orders/{order_id}`. The other order types are listed below. | `order.events.dlq` |
 | `logistics.events` (`LOGISTICS_EVENTS_TOPIC`) | `platform.logistics.v1.ParcelMoved` | Only parcels to the buyer. `OUT_FOR_DELIVERY`, `DELIVERED` and `DELIVERY_FAILED` tell the buyer (codes `PARCEL_OUT_FOR_DELIVERY_BUYER`, `PARCEL_DELIVERED_BUYER`, `PARCEL_DELIVERY_FAILED_BUYER`, the last with `parcel_reason`); `RETURNING` tells the buyer and the seller (`PARCEL_RETURNING_BUYER`, `PARCEL_RETURNING_SELLER`). `params` holds `order_id` and `tracking_code`. Every other state, and every other type, is ignored. Group `NOTIFICATION_PARCEL_CONSUMER_GROUP`. | `logistics.events.notification.dlq` (`LOGISTICS_EVENTS_DLQ_TOPIC`) |
+| `payment.events` (`PAYMENT_EVENTS_TOPIC`) | `platform.payment.v1.PayoutChanged`; `platform.payment.v1.SellerBalanceChanged`; `platform.payment.v1.UnmatchedMoneyChanged` | Notices about the money of a seller and money that fits no order (below). Every other type of the topic is acknowledged before the database is asked. Group `NOTIFICATION_PAYMENT_CONSUMER_GROUP`; a new group reads the topic from its beginning. | `payment.events.notification.dlq` (`PAYMENT_EVENTS_DLQ_TOPIC`) |
 | `referral.events` | `platform.referral.v1.ReferralRewardReleased` | One `PROMOTION` notification to the inviter (`referrer_id`) with `params.xu`, never the invited account. Link `/account/referral`. Other types are ignored. Topic, group `notification.referral` and DLQ are fixed. | `referral.events.notification.dlq` |
 
 Every notice is a `NotificationCode` with `NotificationParams` and no sentence of its own; the reader writes the words and the
@@ -82,13 +83,21 @@ nobody. Codes 9, 27, 28, 100 to 118, 120 and 121 have the type `MONEY`, which ig
 `actor_is_seller`) gets nothing. The notices of one event are written in one transaction. The notice of late money and that of a
 delay are written once per undo (marks `notification.order.late-money` and `notification.order.delay` in `processed_events`).
 
+The `payment.events` consumer (`internal/events/payment_notices.go`) gives each event at most one notice of type `MONEY`, for the
+seller or buyer that it names; the table of event, reader, code, parameters and link is in the design of the change
+`notices-of-seller-money`. Payouts are 150 to 153, a released order 154, a debt that opens and closes 155 and 156, a correction 157
+and 158 (by the sign of its amount), money that fits no order 160 to 163. Money that goes back is announced only by the event with
+version 1 and its delay only by the one with version 2, so a retry by staff tells nothing again. An event without a reader is
+acknowledged with a warning; a released order without its id is dead-lettered.
+
 Audience. Every notice is for the person as `BUYER` or as `SELLER`: codes of orders and parcels by the ending of their name, price
 drop, back in stock and referral reward for the buyer, low stock and listing decisions for the seller, a chat notice for the seller
 when its reader is the seller of the thread.
 
 Erased readers. No notice of `order.events` or `logistics.events` is stored for a reader who was erased: the event marks the account
 (`buyer_erased`, `seller_erased`), the erasure hash is looked up under the eraser's lock, and a parcel reader id of 64 hex characters
-(the hash that `logistics` sends) is dropped.
+(the hash that `logistics` sends) is dropped. For `payment.events` the erasure hash is looked up under the same lock. The hash is
+kept for 14 days, so put a dead-lettered event of `payment.events` back only within 14 days after its `changed_at`.
 
 Delivery discipline (`internal/events/`, on `packages/go/pkg/consume`): auto-commit is off, and an offset advances only after the record
 is applied or dead-lettered. A transient error is retried with backoff for 25 s from its first failure (one record per poll), then the record is dead-lettered; a `consume.Permanent` error (bad envelope or payload,
@@ -96,9 +105,9 @@ missing ids) goes to the DLQ at once. Chat, order, parcel and referral notificat
 with no stored setting counts as enabled), except those of type `MONEY`. Listing alerts, the low-stock notification and the moderation notice do not check prefs.
 
 Idempotency: a ledger keyed by (`consumer`, `event_id`) in `processed_events`, written in the same
-transaction as the effect. Consumer names: `notification.listing`, `notification.chat`, `notification.order`, `notification.parcel`, `notification.referral`.
+transaction as the effect. Consumer names: `notification.listing`, `notification.chat`, `notification.order`, `notification.parcel`, `notification.payment`, `notification.referral`.
 
-The consumers always start with the service. Brokers are shared by all seven; topic, DLQ and group are per consumer.
+The consumers always start with the service. Brokers are shared by all eight; topic, DLQ and group are per consumer.
 
 ## Data
 
@@ -110,7 +119,7 @@ The `notification-migrate` job in `infra/compose/services.yaml` runs before the 
 | Table | Notes |
 |---|---|
 | `notifications` | `id`, `user_id`, `type` (int), `link_url`, `is_read`, `created_at`, `actor_id` (sender of a chat notice, nullable), `code` (int), `params` (JSONB of `NotificationParams`), `audience` (1 buyer, 2 seller, required); indexes `(user_id, created_at DESC, id DESC)`, `(user_id, audience, created_at DESC, id DESC)` and `actor_id`. |
-| `notification_erased_users` | SHA-256 of an erased user id and `erased_at`. A late chat event of that sender stores a notice with only `sender_erased`, and no order or parcel notice is stored for that reader. Deleted after 14 days (at start and hourly). |
+| `notification_erased_users` | SHA-256 of an erased user id and `erased_at`. A late chat event of that sender stores a notice with only `sender_erased`, and no order, parcel or payment notice is stored for that reader. Deleted after 14 days (at start and hourly). |
 | `alert_subscriptions` | Unique `(user_id, listing_id, type)`; index `(listing_id, type)` used by the listing consumer. |
 | `notification_prefs` | One row per user: `prefs` JSONB and `updated_at`. |
 | `processed_events`, `listing_last_seen` | Durable consumer state: dedupe ledger `(consumer, event_id)`, and last `price` (BIGINT) and `stock` (INT) per listing, each nullable (null means unknown prior). |
@@ -151,6 +160,8 @@ is checked against `Settings` by a test.
 | `NOTIFICATION_ORDER_CONSUMER_GROUP` | `notification.order` | |
 | `LOGISTICS_EVENTS_TOPIC` / `LOGISTICS_EVENTS_DLQ_TOPIC` | `logistics.events` / `logistics.events.notification.dlq` | |
 | `NOTIFICATION_PARCEL_CONSUMER_GROUP` | `notification.parcel` | |
+| `PAYMENT_EVENTS_TOPIC` / `PAYMENT_EVENTS_DLQ_TOPIC` | `payment.events` / `payment.events.notification.dlq` | |
+| `NOTIFICATION_PAYMENT_CONSUMER_GROUP` | `notification.payment` | |
 | `IDENTITY_EVENTS_TOPIC` | `identity.events` | Erasure source topic. |
 | `KAFKA_ERASURE_CONSUMER_GROUP` | `notification.erasure` | |
 | `KAFKA_ACCOUNT_MAIL_CONSUMER_GROUP` | `notification.account-mail` | |
@@ -200,7 +211,7 @@ to exist.
 
 ## Spec and verification
 
-- Feature manifest: `FEATURES.yaml` (215 features: 5 `automated`, 210 `not-testable`). Each `automated` feature has a `covered_by` scenario in `e2e`.
+- Feature manifest: `FEATURES.yaml` (231 features: 5 `automated`, 226 `not-testable`). Each `automated` feature has a `covered_by` scenario in `e2e`.
 - Verify coverage: `make -C e2e features-check`; verify a change:
   `make -C e2e spec-check CHANGE=<id>`.
 - Changes go through OpenSpec (`openspec/changes/<id>` at the repo root), per the root README's ASDLC.

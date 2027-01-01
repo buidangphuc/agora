@@ -2,6 +2,8 @@ import type { PaymentLookupField } from "@/lib/gateway/payments";
 
 export const PAYMENTS_PATH = "/admin/payments";
 export const WALLETS_PATH = "/admin/wallets";
+export const DEBTS_PATH = "/admin/debts";
+export const ADJUSTMENTS_PATH = "/admin/adjustments";
 export const REFUND_REASON_MAX = 200;
 
 const MAX_ID = 128;
@@ -48,15 +50,48 @@ export function walletHref(seller: string, cursor = ""): string {
   return `${WALLETS_PATH}?${q}`;
 }
 
+const cursorOf = (v: string | string[] | undefined) => {
+  const cursor = first(v);
+  return cursor.length <= MAX_CURSOR ? cursor : "";
+};
+
+export function debtsHref(cursor = ""): string {
+  return cursor
+    ? `${DEBTS_PATH}?${new URLSearchParams({ cursor })}`
+    : DEBTS_PATH;
+}
+
+export function parseDebtParams(sp: Raw): { cursor: string } {
+  return { cursor: cursorOf(sp.cursor) };
+}
+
+export interface AdjustmentParams {
+  seller: string;
+  cursor: string;
+  items: string;
+}
+
+export function adjustmentsHref({ seller, cursor, items }: AdjustmentParams) {
+  const q = new URLSearchParams();
+  if (seller) q.set("seller", seller);
+  if (cursor) q.set("cursor", cursor);
+  if (items) q.set("items", items);
+  return q.size ? `${ADJUSTMENTS_PATH}?${q}` : ADJUSTMENTS_PATH;
+}
+
+export function parseAdjustmentParams(sp: Raw): AdjustmentParams {
+  return {
+    seller: idOf(sp.seller),
+    cursor: cursorOf(sp.cursor),
+    items: cursorOf(sp.items),
+  };
+}
+
 export function parseWalletParams(sp: Raw): {
   seller: string;
   cursor: string;
 } {
-  const cursor = first(sp.cursor);
-  return {
-    seller: idOf(sp.seller),
-    cursor: cursor.length <= MAX_CURSOR ? cursor : "",
-  };
+  return { seller: idOf(sp.seller), cursor: cursorOf(sp.cursor) };
 }
 
 export const REFUND_BEARERS = ["seller", "agora"] as const;

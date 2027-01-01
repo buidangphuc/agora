@@ -134,7 +134,9 @@ Nếu anh/chị thấy một câu ở mức B hoặc C phải lên mức A, xin 
 |---|---|
 | Đơn hàng, yêu cầu trả hàng | Sản phẩm, số tiền, thời gian, mã người mua và người bán. Họ tên, số điện thoại, địa chỉ và lý do trả hàng đã bị thay bằng chữ "Đã xóa". |
 | Thanh toán, hoàn tiền, sổ ví người bán | Số tiền, thời gian, mã tài khoản, lý do hoàn tiền |
-| Yêu cầu rút tiền | Số tiền, trạng thái, ngân hàng nào. Số tài khoản và tên chủ tài khoản ngân hàng đã bị thay. |
+| Yêu cầu rút tiền | Số tiền, trạng thái, ngân hàng nào, mã chuyển khoản do hệ thống tạo, lý do từ chối hoặc không thành công (chọn từ danh sách có sẵn). Số tài khoản và tên chủ tài khoản ngân hàng đã bị xóa. |
+| Điều chỉnh ví, khoản nợ của người bán | Số tiền, lý do, thời gian, mã tài khoản, mã đơn hàng. Không có mã giao dịch ngân hàng và không có ghi chú của nhân viên. |
+| Danh sách tài khoản đã xóa của phần thanh toán | Mã tài khoản và thời điểm xóa, để không báo tin cho người đã xóa tài khoản và không cộng tiền vào ví của họ |
 | Lịch sử đồng ý | Đồng ý hoặc từ chối việc gì, phiên bản nào, lúc nào |
 | Tin nhắn | Cuộc trò chuyện và thời gian; nội dung và tên người gửi của người đã xóa đã bị thay |
 | Giới thiệu bạn bè | Ai mời ai, mã mời, phần thưởng, đơn hàng liên quan, ghi chú của quản trị viên khi duyệt thưởng |
@@ -144,6 +146,7 @@ Nếu anh/chị thấy một câu ở mức B hoặc C phải lên mức A, xin 
 1. Từng loại trên phải giữ, hoặc được giữ, tối đa bao nhiêu năm? Tính từ ngày giao dịch hay ngày xóa tài khoản?
 2. Trong thời gian đó có được giữ mã tài khoản ban đầu không, hay phải thay bằng mã khác?
 3. Tin nhắn và quan hệ giới thiệu bạn bè có được coi là chứng từ không? Nếu không, có được giữ sau khi xóa tài khoản không?
+4. Ngân hàng có thể trả lại một khoản rút tiền sau khi người bán đã xóa tài khoản. Hiện số tiền đó nằm ở Agora, trong danh sách "Tiền trả về không có chủ", và không chi được. Agora phải giữ bao lâu, có phải tìm người nhận không, và sau đó được xử lý thế nào?
 
 **Lựa chọn**
 
@@ -151,7 +154,7 @@ Nếu anh/chị thấy một câu ở mức B hoặc C phải lên mức A, xin 
 - (b) Mỗi loại có một thời hạn, hết hạn thì tự xóa. Phải làm thêm công việc xóa định kỳ cho từng loại.
 - (c) Như (b), nhưng với tin nhắn và giới thiệu bạn bè thì xóa hoặc thay mã ngay khi xóa tài khoản.
 
-**Đề xuất:** (b), số năm do anh/chị quyết định. Chúng tôi không tự đề xuất con số. **Trong lúc chờ:** giữ (a).
+**Đề xuất:** (b), số năm do anh/chị quyết định. Chúng tôi không tự đề xuất con số. **Trong lúc chờ:** giữ (a); tiền trả về không có chủ vẫn để riêng, không chi và không tính là doanh thu.
 
 **Trả lời:**
 
@@ -729,7 +732,7 @@ Khi người mua rút lại đồng ý, trình duyệt ngừng gửi ngay. Máy 
 | Người mua và người bán | Tin nhắn | Trò chuyện về đơn hàng |
 | Người mua | Câu hỏi cho trợ lý | Trả lời, kiểm tra chất lượng |
 | Người bán | Ảnh giấy tờ, kết quả xác minh | Cho phép rút tiền |
-| Người bán | Tài khoản ngân hàng, sổ ví | Chi trả tiền bán hàng |
+| Người bán | Tài khoản ngân hàng (nhân viên có quyền xem rút tiền đọc được đủ số cho đến khi khoản rút kết thúc), sổ ví | Chi trả tiền bán hàng |
 | Người mời và người được mời | Quan hệ mời, phần thưởng | Trả thưởng, chống gian lận |
 | Người mua | Điểm danh, số xu, sổ xu | Chương trình điểm thưởng |
 | Người mua | Mã giảm giá đã lưu và thời điểm lưu | Hiện lại khi mua hàng |
@@ -760,6 +763,7 @@ Cạnh đánh giá và tin nhắn mới là tên hiển thị do người dùng 
 | Hội thoại tạm với trợ lý | 30 phút |
 | Điểm chấm trên hội thoại thật | 90 ngày |
 | Đơn hàng, thanh toán, sổ ví, rút tiền | **Chưa có thời hạn** |
+| Danh sách tài khoản đã xóa của phần thanh toán | **Chưa có thời hạn** |
 | Lần dùng mã giảm giá, giữ hàng khi đặt đơn | **Chưa có thời hạn** |
 | Mã giảm giá đã lưu (mã đã dừng hoặc hết hạn được gỡ ở lần lưu kế tiếp) | **Chưa có thời hạn** |
 | Tin nhắn, thông báo, lịch sử xem sản phẩm | **Chưa có thời hạn** |

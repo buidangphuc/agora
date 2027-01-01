@@ -14,7 +14,14 @@ import {
   ReturnRejectReason,
   UndoKind,
 } from "../generated/platform/order/v1/order_pb";
-import { PaymentMethod } from "../generated/platform/payment/v1/payment_pb";
+import {
+  AdjustmentReason,
+  PaymentMethod,
+  PayoutFailure,
+  PayoutRejectReason,
+  SellerDebtCause,
+  UnmatchedMoneyReason,
+} from "../generated/platform/payment/v1/payment_pb";
 import { buyerCancelText, sellerCancelText } from "./cancelReasons";
 import { fill } from "./fill";
 import { DEFAULT_LANGUAGE, type Language, labelOf } from "./labels";
@@ -45,6 +52,11 @@ export interface ViewNoticeParams {
   returnReason?: string;
   rejectReason?: string;
   paymentMethod?: string;
+  payoutFailure?: string;
+  payoutRejectReason?: string;
+  debtCause?: string;
+  adjustmentReason?: string;
+  unmatchedReason?: string;
   units?: number;
 }
 
@@ -87,6 +99,11 @@ function mapParams(p: NotificationParams): ViewNoticeParams {
     returnReason: named(ReturnReason, p.returnReason),
     rejectReason: named(ReturnRejectReason, p.rejectReason),
     paymentMethod: named(PaymentMethod, p.paymentMethod),
+    payoutFailure: named(PayoutFailure, p.payoutFailure),
+    payoutRejectReason: named(PayoutRejectReason, p.payoutRejectReason),
+    debtCause: named(SellerDebtCause, p.debtCause),
+    adjustmentReason: named(AdjustmentReason, p.adjustmentReason),
+    unmatchedReason: named(UnmatchedMoneyReason, p.unmatchedReason),
     units: p.units,
   };
   return Object.fromEntries(
@@ -127,12 +144,36 @@ function valuesOf(
       ? formatParts(params.amount ?? 0, params.xu ?? 0, language)
       : undefined;
   const { undoKind, returnReason } = params;
+  const orderId = format(
+    params.orderId || undefined,
+    (value) => `#${value.slice(0, 8)}`,
+  );
+  const adjustmentReason = format(params.adjustmentReason, (value) =>
+    labelOf("adjustmentReason", value, language),
+  );
   const ofUnits = (name: keyof Labels["phrase"]) =>
     params.units
       ? phrase(name, language, { units: number.format(params.units) })
       : "";
   return {
-    orderId: format(params.orderId, (value) => `#${value.slice(0, 8)}`),
+    orderId,
+    adjustmentReason,
+    payoutFailure: format(params.payoutFailure, (value) =>
+      labelOf("payoutFailure", value, language),
+    ),
+    payoutRejectReason: format(params.payoutRejectReason, (value) =>
+      labelOf("payoutRejectReason", value, language),
+    ),
+    debtCause: format(params.debtCause, (value) =>
+      labelOf("sellerDebtCause", value, language),
+    ),
+    unmatchedReason: format(params.unmatchedReason, (value) =>
+      labelOf("unmatchedMoneyReasonBuyer", value, language),
+    ),
+    ofOrder: orderId ? phrase("OF_ORDER", language, { orderId }) : "",
+    correctionNote: adjustmentReason
+      ? phrase("CORRECTION_NOTE", language, { adjustmentReason })
+      : "",
     listingTitle: params.listingTitle,
     senderName: params.senderName || undefined,
     messageExcerpt: params.messageExcerpt,

@@ -171,6 +171,7 @@ def test_the_new_dead_letter_topics_are_created_locally_every_consumer_dlq_has_a
         "chat.events.dlq",
         "order.events.dlq",
         "payment.events.dlq",
+        "payment.events.notification.dlq",
         "search-indexer.listing.events.dlq",
         "search-indexer.order.events.dlq",
         "search-indexer.engagement.events.dlq",

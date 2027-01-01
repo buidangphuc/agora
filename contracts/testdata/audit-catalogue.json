@@ -21,6 +21,7 @@
     "parcel.move",
     "payment.refund_resolve",
     "payment.resolve_payout",
+    "payment.wallet_adjust",
     "referral.reward_resolve",
     "report.resolve",
     "return.admin_status_update",

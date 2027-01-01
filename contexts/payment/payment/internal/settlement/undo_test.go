@@ -70,9 +70,9 @@ func newPGUndoRig(t *testing.T) undoRig {
 		t.Fatal(err)
 	}
 	p, l := store.NewPostgresPaymentRepository(pool), store.NewPostgresLedgerRepository(pool)
-	wallet := store.NewPostgresWalletRepository(pool)
+	wallet := store.NewPostgresWalletRepository(pool, storetest.Money(pool))
 	svc, err := payment.NewService(p, wallet, noOrders{}, quiet, store.NewPgTxWriter(pool, ob),
-		store.NewPgAttemptStore(pool, ob, events.UndoAnswerRow), l, storetest.PostgresLedger(pool),
+		store.NewPgAttemptStore(pool, ob, events.UndoAnswerRow, storetest.Money(pool)), l, storetest.PostgresLedger(pool),
 		payment.WithCommissionRate(500))
 	if err != nil {
 		t.Fatal(err)

@@ -48,7 +48,7 @@ func TestOneUndoStaysWithinItsStatements(t *testing.T) {
 	if answer.SellerNet != -400 {
 		t.Fatalf("seller net %d, want -400", answer.SellerNet)
 	}
-	if n := len(trace.sql); n > 14 {
-		t.Fatalf("%d statements, want at most 14:\n%s", n, strings.Join(trace.sql, "\n"))
+	if n := len(trace.sql); n > 16 {
+		t.Fatalf("%d statements, want at most 16:\n%s", n, strings.Join(trace.sql, "\n"))
 	}
 }

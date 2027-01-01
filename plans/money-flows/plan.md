@@ -156,7 +156,7 @@ ledger_entries    replaces wallet_ledger; append-only
                   UNIQUE (batch_id, account, owner_id); the sum of every batch is 0
 cash_debts        undo_id PK, seller_id, amount, closed_at      -- cash of a COD order that a ruling told him to pay
 wallet_adjustments  id, idempotency_key, seller_id, order_id, amount <> 0, reason_code, note, corrects_batch_id,
-                    reconciliation_item, bank_reference, requested_by, approved_by <> requested_by, state
+                    requested_by, approved_by <> requested_by          -- as specified for M8
 seller_debts      seller_id, opened_at, cause_batch_id, peak_amount, closed_at; one open row per seller
 ```
 
@@ -183,6 +183,11 @@ An adjustment about an order carries its `order_id`, so it is held and released 
 `commission_rate_bps`, `created_at`. `ledger_entries`: `batch_id`, `account` (`seller`, `buyer_money`, `bank`,
 `commission`, `xu_cost`, `voucher_cost`, `fee`, `compensation`), `owner_id`, `order_id`, `amount`.
 `provider_refunds` + `bank_reference`.
+
+**As built (M8).** `payout_requests` adds `transfer_code`, `failure`, `reject_reason`, `approved_by`, `approved_at`,
+`paid_at`, `unclaimed`, `version`, `updated_at`. New tables: `wallet_adjustments`, `wallet_adjustment_items`,
+`reconciliation_amounts`, `seller_debts`, `erased_accounts`. `provider_refunds` adds `version`, and the ledger has the
+account `adjustment`.
 
 **Open.** A release that got lost is sent again by hand. An undo that is wrong itself needs a release of `order` and a
 one-off command. Xu and stock are not compared yet.
@@ -247,12 +252,16 @@ NONE         NOT_COLLECTED ──late money found──▶ ON_THE_WAY           
 ### 6.3 Payout
 
 ```
-PENDING ──staff approve──▶ PROCESSING ──bank reference──▶ COMPLETED
+PENDING ──staff approve──▶ PROCESSING ──transfer code──▶ COMPLETED
    └──reject──▶ REJECTED        └──▶ FAILED ◀──bank sends it back──┘
 ```
 
 "Covered" and "not banned" are checked at PENDING to PROCESSING. REJECTED and FAILED give the money back once, with the key `payout:<id>:back`. A new try is a new request, so a wrong account number is never sent again.
 A payout that the bank sends back after its owner was erased goes to `ADJUSTMENT` under the same key and into the staff queue, not into a wallet without an owner.
+
+As built (M8): FAILED is reached from PROCESSING with one of the codes 1 to 5 (`ACCOUNT_NOT_FOUND`, `ACCOUNT_CLOSED`,
+`NAME_MISMATCH`, `BANK_REFUSED`, `NOT_SENT`) and from COMPLETED with `RETURNED_BY_BANK` only. A rejection is possible only
+from PENDING. The money of an erased owner stands with Agora, in the list of unclaimed money.
 
 ### 6.4 When the seller's money becomes free
 
@@ -355,7 +364,7 @@ A script computed these tables and ran 200,000 random orders, half of them with 
 | `UndoProgressed` | order.events, order | undo id, version, stage, previous stage, money, xu, `money_state`, `channel`, `deadline_at`, actor, payment method, which party acted and which account is erased; `borne_by`, `cash_debt`, `xu_returned`, `xu_expired` and a code wait for M7 | notification; payment (the cash part of a compensation when `money_state` is CASH_DONE) |
 | `ReturnChanged` | order.events, order | return id, version, status, previous status, actor, codes, amounts, lines, `deadline_at` | notification, logistics |
 | `UndoMoneyChanged` | payment.events, order | undo id, version, booking state, money state, `commission_back`, `seller_net`, `late_money`, code | order |
-| `PayoutChanged`, `SellerBalanceChanged`, `UnmatchedMoneyChanged` | payment.events, seller or order | ids, amount, state, code, version | notification |
+| `PayoutChanged`, `SellerBalanceChanged`, `UnmatchedMoneyChanged` | payment.events, seller; for `UnmatchedMoneyChanged` the id of the money | ids, amount, state, code, version | notification |
 | `DisputeChanged` | engagement.events, order | ids, status, ruling, `awarded_value`, version; no free text | order, notification |
 
 - `payment` answers **every** `UndoDecided`, also when no money moves. It books the exact amounts or answers REFUSED with a code. It never applies less in silence.
@@ -376,9 +385,11 @@ A script computed these tables and ran 200,000 random orders, half of them with 
 | order `ListOrderUndos`, `ListUndoWork` | parties, `return.view` or `refund.view`; `ListUndoWork` by queue with `return.view` or `refund.view` | stage, parts, deadline, `allowed_actions`; staff queues |
 | order `RetryUndoBooking`, `CloseDisputeHold` | `refund.decide`, `dispute.decide` | sections 6.2 and 6.4 |
 | order `OpenDisputeHold` | service `engagement` | section 6.4 |
-| payment `ResolvePayout` | `payout.decide` | approve, paid with reference, failed with code, reject |
+| payment `ResolvePayout` | `payout.decide`, staff only, never the own payout | approve, paid, failed with code, reject with code |
 | payment `CreateAdjustment`, `ListAdjustments` | new `wallet.adjust` | names the reconciliation item or the wrong batch |
-| payment `GetOrderStatement` | parties, `payment.view` | all entries of an order, COD too; replaces `GetOrderSettlement` |
+| payment `ListReconciliationItems` | `wallet.adjust` | the open items of the nightly comparison |
+| payment `ListSellerDebts` | `wallet.view` | the open debts, with the money of open payouts |
+| payment `GetOrderStatement` | a seller who has something of the order in the books, `payment.view` | all entries of an order, COD too; replaces `GetOrderSettlement` |
 | promotion `ReleaseReservation` (extended), listing `ReturnStock` | service `order` | keys: a shop voucher has the order id, a platform voucher `platform:<checkout_id>`; stock the undo id |
 
 Staff actions are audited first and fail closed, as today. No new synchronous call between services appears; `order` never calls `payment`.
@@ -451,6 +462,22 @@ Contract changes of a step are additive and go first. Deletions are the last PR 
 | `UndoProgressed` carries borne_by, cash_debt, xu_returned, xu_expired, code | not added | nobody reads them before M7 |
 | a line about the voucher | left out | `order` does not know what `promotion` did with it |
 
+### As built in M8
+
+| Plan | Here | Why |
+|---|---|---|
+| `sent_at` of a payout | `approved_at` and `paid_at` | two facts |
+| `state` of a correction | none | no second person yet (D6) |
+| a correction names an item of the comparison | or a batch; it settles that item, or the one that its batch explains, and those that staff name beside it | the ledger is append-only, so a wrong batch is found every night; the other items of the order stay visible |
+| the bank reference of a payout | a transfer code that the system makes at the approval | nobody types a reference (owner). A second transfer for one payout is no longer noticed by the system |
+| the bank reference of a correction | none; a correction carries the balance that the page showed, and another one is refused | nobody types a reference (owner). After the balance was read again the same transfer can be booked twice, and the list of corrections is the only sign |
+| a correction has a note | none; item, batch, reason and amount are filled in | the owner wants no typing, and a typed text could hold an account number |
+| a repayment ends a debt | it may be more than the debt or come without one | the rest goes into the wallet (owner) |
+| parties read the statement | the seller and staff, not the buyer | it shows commission and what the seller earns |
+| a statement of an order | of one seller of the order | a sale that was booked for the wrong seller leaves batches of two |
+| staff type a reason for a rejection | one of five codes | a notice holds no typed text |
+| all money that fits no order is told | not when nobody knows the payer, and not what a cancel already tells | nobody to tell, or told twice |
+
 ## 10. Every flow on the design
 
 | Flow | Undo | Money | Rest |
@@ -504,10 +531,13 @@ Contract changes of a step are additive and go first. Deletions are the last PR 
 | `notification` | every screen is right | notices | – |
 | `audit` | actions of users | – | actions of staff |
 
-**Reconciliation**, nightly, reports only: every undo has its booking with equal parts, and its batch when the sale was credited; the chain of undos has no gap; every batch sums to 0; provider part = transfer; xu and stock of undos = what `promotion` and `listing` recorded; a fully undone order leaves the seller 0, or the compensation of a parcel that Agora lost, or the shipping fee when it was not due; released orders agree on both sides; a completed payout has a bank reference, a failed one exactly one way back.
+**Reconciliation**, nightly, reports only: every undo has its booking with equal parts, and its batch when the sale was credited; the chain of undos has no gap; every batch sums to 0; provider part = transfer; xu and stock of undos = what `promotion` and `listing` recorded; a fully undone order leaves the seller 0, or the compensation of a parcel that Agora lost, or the shipping fee when it was not due; released orders agree on both sides; a completed payout has a transfer code, a failed one exactly one way back.
 A missing message is repeated, a wrong wallet gets an adjustment, a wrong undo is a bug.
 
 **Alerts:** undo not booked for 15 minutes; any REFUSED or STUCK; ON_THE_WAY for more than 3 days; dispute older than 5 days; hold without confirmation for 24 h.
+
+As built (M8): the nightly check of the kept shipping fee is in `order_zero` of `payment`, for a cash order with its xu
+and voucher part only.
 
 **As built (M6).**
 
@@ -518,7 +548,7 @@ A missing message is repeated, a wrong wallet gets an adjustment, a wrong undo i
 | The seller answers for the stock twice | the same numbers change nothing, other numbers are `GOODS_BACK_RECORDED` |
 | `listing` down when he answers | the return stays OWED; the sweep of `order` repeats the call with the undo id as key; alert `StockReturnOwed` after an hour |
 
-The nightly stock comparison has the rule `returned_stock`: `listing` has at least the units of the returns that are RETURNED and at most those of the RETURNED and OWED ones. It looks at the orders that changed in its period, so a mark that clears 3 days or more after the last change is checked by hand (`docs/runbooks/alerts.md`). The kept shipping fee is not compared here; that is a rule of `payment` and belongs to M8.
+The nightly stock comparison has the rule `returned_stock`: `listing` has at least the units of the returns that are RETURNED and at most those of the RETURNED and OWED ones. It looks at the orders that changed in its period, so a mark that clears 3 days or more after the last change is checked by hand (`docs/runbooks/alerts.md`). The kept shipping fee is not compared here; that is the rule `order_zero` of `payment`.
 
 ## 12. How to get there
 
@@ -536,20 +566,19 @@ Reader first, then writer, then delete. One draft PR per step, contract first, O
 | M8 Seller's money | payout states, adjustments, debts, statement, their notices; payment finding 2 | a failed payout gives the money back once | 11, 12; payouts in 7 |
 
 M1 to M5 go in this order. M6, M7 and M8 are independent of each other.
-
-After M5 one can stop with true amounts, one process for online and COD and one status; findings 4, 5, 9, 11, 12 and the notices of rulings and payouts are then still open.
+After M5 one can stop with true amounts, one process for online and COD and one status; findings 4, 5, 9 and the notices of rulings are then still open.
 
 **As built (M6).** The changes `return-lines-contract`, `stock-comes-back-by-part`, `returns-name-their-lines`, `notices-of-lines` and `lines-in-the-apps`. Contracts are additive: nothing was removed. Deviations from this plan beyond the blocks in sections 5, 7 and 11:
 - `analytics` keeps reading the sums of an undo, not its lines. "Units sold in 30 days" keep a returned unit until all goods of its order are back (`BACKLOG.md`).
 - A goodwill claim has an empty request key: the id of its undo already holds the refund id.
-- The notices name the units with the codes 120 and 121.
+- The codes 9, 107 and 109 name the units, and 120 and 121 are new.
 
 **Findings on `payment` taken over from the typed codes audit** (2026-12-31, on the owner's word):
 
 | # | Finding | Step |
 |---|---|---|
 | 1 | Sets of statuses and ledger types repeated by hand in SQL (`settlement.go:113,279`, `reconcile.go:68,88`, `ledger.go:286`); a set lives once in Go, and a test refuses raw words in SQL | M4 |
-| 2 | An erased payout account is recognised by the text "Đã xóa" (`payout_queue.go:54`): a flag instead | M8 |
+| 2 | An erased payout account is recognised by the text "Đã xóa" (`payout_queue.go:54`): a flag instead | M8, done |
 | 3 | The ban check compares a cut enum name with "banned" (`events/account_status.go:75`): switch on the enum | M4 |
 | 4 | Enums of the contract written again in the store, sources and types as plain strings | M4 |
 | 5 | `PaymentRefund.reason` mixes system codes and typed text | M5; the undo has `reason_code` and a note |
@@ -597,6 +626,17 @@ Settled by the owner on 2027-01-01 for M5:
 - The seller is not told of the cancel of an online order that was never paid.
 - Buyer and seller are both told when staff close a cash claim without a payment.
 - Notices for sellers leave the buyer app and show only in the inbox of the seller app.
+
+Settled by the owner on 2027-01-01 for M8:
+
+- Staff reject a payout with one of five reasons; there is no typed text.
+- Money that the bank returns for a deleted account stays with Agora in a list of its own. It is neither paid out nor income until the owner decides.
+- The seller is told of each order whose money is free, not once a day.
+- Nobody decides about the own payout.
+- The statement of an order is for its seller and for staff, not for the buyer.
+- Finance pages avoid typing ("hạn chế nhập tất cả chạy kiểu nút bấm"). The system gives each approved payout its transfer code, staff copy it into the transfer and confirm with one button. So a wrong code cannot be typed, and a second transfer is no longer noticed by a different code.
+- Corrections open from an item or a batch with amount and reason filled in. The amount can be changed, there is no note.
+- What a seller in debt pays above his debt, or after sales already covered it, goes into his wallet. An erased seller has no wallet: there the rest goes back by bank. No transfer reference is typed; a booking is refused when the balance changed since the page showed it.
 
 Settled by the owner on 2027-01-01 for M6:
 

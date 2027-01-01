@@ -10919,6 +10919,208 @@ features:
     status: not-testable
     notes: "VERIFIED BY `contracts/platform/payment/v1/monetization_compat_test.go` \"TestMonetization_AdSpendDocumentedReserved\". monetization-contract: not producible end to end."
 
+  - id: contracts.seller-money-payouts-have-fixed-names-and-numbers
+    title: "Seller money contract: Payouts have fixed names and numbers"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "Every addition to the payout states, reasons and messages has the name, number and type of the design"
+    tags: [seller-money-contract, contract]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/payment/v1/seller_money_contract_test.go::TestThePayoutStatesHaveFixedNamesAndNumbers"
+        - "contracts/platform/payment/v1/payout_queue_contract_test.go::TestPayoutQueueMessages"
+    notes: "seller-money-contract: no user journey; verified by the named tests."
+
+  - id: contracts.seller-money-the-rules-of-a-decision-are-documented
+    title: "Seller money contract: The rules of a decision are documented"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "ResolvePayout and ListPayouts name the right, the steps, the facts, the refusals and who reads the full account number"
+    tags: [seller-money-contract, contract]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/payment/v1/payout_queue_contract_test.go::TestPayoutQueueRulesAreDocumented"
+    notes: "seller-money-contract: no user journey; verified by the named tests."
+
+  - id: contracts.seller-money-the-five-calls-have-fixed-shapes
+    title: "Seller money contract: The five calls have fixed shapes"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "The calls of corrections, debts and the statement and their messages have the shapes of the design, and a correction has no typed note"
+    tags: [seller-money-contract, contract]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/payment/v1/seller_money_contract_test.go::TestTheCallsOfTheSellersMoneyHaveFixedShapes"
+        - "contracts/platform/identity/v1/trust_legal_compat_test.go::TestTrustLegal_GetPayoutObligationsExistsWithFixedMessages"
+    notes: "seller-money-contract: no user journey; verified by the named tests."
+
+  - id: contracts.seller-money-who-may-call-is-documented
+    title: "Seller money contract: Who may call is documented"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "The comments of the five calls name the permissions and the refusals"
+    tags: [seller-money-contract, contract]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/payment/v1/seller_money_contract_test.go::TestWhoMayCallIsDocumented"
+    notes: "seller-money-contract: no user journey; verified by the named tests."
+
+  - id: contracts.seller-money-the-events-carry-no-bank-detail
+    title: "Seller money contract: The events carry no bank detail"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "The three events name one reader and have no account, name, transfer code or bank reference"
+    tags: [seller-money-contract, contract]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/payment/v1/seller_money_contract_test.go::TestTheEventsNameOneReaderAndNoBankDetail"
+    notes: "seller-money-contract: no user journey; verified by the named tests."
+
+  - id: contracts.seller-money-the-codes-and-parameters-have-fixed-numbers
+    title: "Seller money contract: The codes and parameters have fixed numbers"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "The codes 150 to 158 and 160 to 163 and the parameters 30 to 34 have the names of the design"
+    tags: [seller-money-contract, contract]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/notification/v1/seller_money_notice_contract_test.go::TestTheNoticesOfTheSellersMoneyHaveFixedNamesAndNumbers"
+        - "contracts/platform/notification/v1/money_notice_contract_test.go::TestTheMoneyNoticesHaveFixedNamesAndNumbers"
+    notes: "seller-money-contract: no user journey; verified by the named tests."
+
+  - id: contracts.seller-money-a-notice-carries-no-typed-text
+    title: "Seller money contract: A notice carries no typed text"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "Every parameter of these codes is the id of an order, a number or an enum"
+    tags: [seller-money-contract, contract]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/notification/v1/seller_money_notice_contract_test.go::TestANoticeOfTheSellersMoneyCarriesNoTypedText"
+    notes: "seller-money-contract: no user journey; verified by the named tests."
+
+  - id: contracts.seller-money-every-value-and-every-notice-has-a-text
+    title: "Seller money contract: Every value and every notice has a text"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "The codes 150 to 158 and 160 to 163 hold their values with all parameters, read as an unknown notice without a required one, and are whole sentences without an optional one"
+    tags: [seller-money-contract, contract]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/notifications.test.ts::writes every code with its parameters in %s"
+        - "packages/web/contract/src/views/notifications.test.ts::leaves out an optional phrase in %s"
+        - "packages/web/contract/src/views/labels.test.ts::has a text for every value of the contract and no other"
+    notes: "seller-money-contract: no user journey; verified by the named tests."
+
+  - id: contracts.seller-money-nobody-reads-too-early-that-a-payout-was-transferred
+    title: "Seller money contract: Nobody reads too early that a payout was transferred"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "Only COMPLETED and code 151 say that a transfer took place, 150 says that Agora will transfer, and 154 does not say that the money can be withdrawn"
+    tags: [seller-money-contract, contract]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/seller-money.test.ts::says that a payout was transferred only when it was"
+    notes: "seller-money-contract: no user journey; verified by the named tests."
+
+  - id: contracts.seller-money-a-wrong-amount-says-nothing-about-the-order
+    title: "Seller money contract: A wrong amount says nothing about the order"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "Notice 160 for WRONG_AMOUNT says that the amount is not the one to pay and not whether the order is paid, with and without an order"
+    tags: [seller-money-contract, contract]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/seller-money.test.ts::says nothing about the order after a wrong amount"
+    notes: "seller-money-contract: no user journey; verified by the named tests."
+
+  - id: contracts.seller-money-a-part-of-a-debt-written-off-does-not-end-it
+    title: "Seller money contract: A part of a debt that is written off does not end it"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "Notice 157 for a partial write-off or a transfer without a debt does not say that a debt is gone, and only notice 156 says that the wallet is no longer below zero"
+    tags: [seller-money-contract, contract]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/seller-money.test.ts::does not say that a debt is gone after a partial write-off"
+    notes: "seller-money-contract: no user journey; verified by the named tests."
+
+  - id: contracts.seller-money-the-permission-stands-in-every-list
+    title: "Seller money contract: The permission stands in every list"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "The shared file, the code of the services and the labels of the admin app hold wallet.adjust"
+    tags: [seller-money-contract, contract]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/staffperm/catalogue_test.go::TestCatalogueEqualsTheContractFile"
+        - "apps/admin/src/domain/staffPermissions.contract.test.ts::the labels cover the contract file"
+    notes: "seller-money-contract: no user journey; verified by the named tests."
+
+  - id: contracts.seller-money-the-audit-action-stands-in-every-list
+    title: "Seller money contract: The audit action stands in every list"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "The comment, the shared list and the constants hold payment.wallet_adjust"
+    tags: [seller-money-contract, contract]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/gaps_contract_docs_test.go::TestAuditCatalogueListsThePayoutResolve"
+        - "packages/go/pkg/auditx/catalogue_test.go::TestTheCatalogueIsTheSharedList"
+    notes: "seller-money-contract: no user journey; verified by the named tests."
+
   - id: monetization.contract-rpc-and-messages-present-at-the-specified-numbers
     title: "RPC and messages present at the specified numbers"
     persona: guest

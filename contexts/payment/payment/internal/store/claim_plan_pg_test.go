@@ -14,6 +14,7 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/events"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 )
 
 type sqlRecorder struct {
@@ -73,7 +74,7 @@ func TestTheClaimsReadOnlyTheOpenRows(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	attempts := store.NewPgAttemptStore(pool, newOutbox(t, pool), events.UndoAnswerRow)
+	attempts := store.NewPgAttemptStore(pool, newOutbox(t, pool), events.UndoAnswerRow, storetest.Money(pool))
 	for name, claim := range map[string]func() error{
 		"provider_refunds": func() error {
 			_, err := attempts.ClaimProviderRefund(ctx, time.Now(), time.Now().Add(time.Minute))
@@ -119,7 +120,7 @@ func TestTheTransfersOfAnOrderAreFoundByItsUndos(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	attempts := store.NewPgAttemptStore(pool, newOutbox(t, pool), events.UndoAnswerRow)
+	attempts := store.NewPgAttemptStore(pool, newOutbox(t, pool), events.UndoAnswerRow, storetest.Money(pool))
 	if _, _, err := attempts.ListProviderRefunds(ctx, store.ProviderRefundFilter{OrderID: "o7"}, 20); err != nil {
 		t.Fatal(err)
 	}

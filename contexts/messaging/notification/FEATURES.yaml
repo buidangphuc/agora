@@ -715,6 +715,7 @@ features:
     acceptance:
       - "When the stored preferences of a buyer have ORDER and MONEY off, and a refund and a shipped order arrive"
       - "Then the notice about the refund is stored and the one about the shipping is not"
+      - "And with the same preferences of a seller the notice about a failed payout is stored"
     tags: [notification]
     status: not-testable
     tests:
@@ -3462,6 +3463,193 @@ features:
       unit:
         - "contexts/messaging/notification/internal/events/undo_notices_test.go::TestEveryUndoEventGivesTheNoticesOfTheTable"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.payment-notices.every-event-gives-the-notice-of-the-table
+    title: "Payment notices: Every event gives the notice of the table"
+    persona: seller
+    priority: P1
+    summary: "Payment notices: Every event gives the notice of the table (change notices-of-seller-money)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When the table test builds every status of a payout, every change of a balance and every state of loose money in the versions 1 to 5"
+      - "Then reader, code, parameters, type, audience and link are those of the table"
+    tags: [notification]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/payment_notices_test.go::TestEveryPaymentEventGivesTheNoticeOfTheTable"
+    notes: "VERIFIED BY the test above; no e2e scenario of its own."
+
+  - id: notification.payment-notices.what-payment-writes-is-what-is-read
+    title: "Payment notices: What payment writes is what is read"
+    persona: seller
+    priority: P1
+    summary: "Payment notices: What payment writes is what is read (change notices-of-seller-money)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When the consumer reads each golden file that the producer test of payment keeps"
+      - "Then each of the three new types gives the notice of the table to its reader and UndoMoneyChanged gives none"
+    tags: [notification]
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/messaging/notification/internal/events/payment_golden_test.go::TestTheGoldenEventsOfPaymentReachTheirReaders"
+    notes: "VERIFIED BY the test above; no e2e scenario of its own."
+
+  - id: notification.payment-notices.the-consumer-reads-what-payment-produces
+    title: "Payment notices: The consumer reads what payment produces"
+    persona: seller
+    priority: P1
+    summary: "Payment notices: The consumer reads what payment produces (change notices-of-seller-money)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When the event types that the Go code of notification names are compared with the contracts and the producers"
+      - "Then PayoutChanged, SellerBalanceChanged and UnmatchedMoneyChanged are among them and payment builds each"
+    tags: [notification]
+    status: not-testable
+    tests:
+      contract:
+        - "contracts/event_types_contract_test.go::TestEveryEventTypeInCodeNamesAContractMessageWithAProducer"
+    notes: "VERIFIED BY the test above; no e2e scenario of its own."
+
+  - id: notification.payment-notices.no-code-is-left-without-a-writer
+    title: "Payment notices: No code is left without a writer"
+    persona: seller
+    priority: P1
+    summary: "Payment notices: No code is left without a writer (change notices-of-seller-money)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When the codes of the contract are compared with the codes that the handlers write"
+      - "Then the codes 150 to 158 and 160 to 163 are all written and no list of exceptions names one of them"
+    tags: [notification]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/audience_test.go::TestEveryCodeIsWritten"
+    notes: "VERIFIED BY the test above; no e2e scenario of its own."
+
+  - id: notification.payment-notices.an-event-that-comes-twice
+    title: "Payment notices: An event that comes twice"
+    persona: seller
+    priority: P1
+    summary: "Payment notices: An event that comes twice (change notices-of-seller-money)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When a payout that was approved, paid and then returned by the bank arrives as three events, each twice"
+      - "Then the seller has three notices, 150, 151 and 152 in this order"
+    tags: [notification]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/payment_notices_pg_test.go::TestAPaymentEventIsToldOnce"
+    notes: "VERIFIED BY the test above; no e2e scenario of its own."
+
+  - id: notification.payment-notices.a-retry-by-staff-is-silent
+    title: "Payment notices: A retry by staff is silent"
+    persona: buyer
+    priority: P1
+    summary: "Payment notices: A retry by staff is silent (change notices-of-seller-money)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When loose money is on the way, stuck, on the way again, stuck again and then paid"
+      - "Then the buyer is told 160, 163 and 161 and nothing for the versions 3 and 4"
+    tags: [notification]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/payment_notices_test.go::TestARetryOfATransferIsToldOnce"
+    notes: "VERIFIED BY the test above; no e2e scenario of its own."
+
+  - id: notification.payment-notices.a-failed-write-is-retried
+    title: "Payment notices: A failed write is retried"
+    persona: seller
+    priority: P1
+    summary: "Payment notices: A failed write is retried (change notices-of-seller-money)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When storing the notice of a failed payout fails once and the event is delivered again"
+      - "Then the first delivery leaves neither notice nor mark and in the end the seller has one notice"
+    tags: [notification]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/payment_notices_pg_test.go::TestAFailedNoticeOfAPayoutIsRetried"
+    notes: "VERIFIED BY the test above; no e2e scenario of its own."
+
+  - id: notification.payment-notices.a-reader-who-was-erased
+    title: "Payment notices: A reader who was erased"
+    persona: seller
+    priority: P1
+    summary: "Payment notices: A reader who was erased (change notices-of-seller-money)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When a seller and a buyer are erased and an event for each arrives afterwards or at the same moment"
+      - "Then no erased person has a notice, every event is acknowledged and no log line holds an id"
+    tags: [notification]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/payment_notices_pg_test.go::TestAnErasedReaderOfPaymentGetsNoNotice"
+    notes: "VERIFIED BY the test above; no e2e scenario of its own."
+
+  - id: notification.payment-notices.nobody-to-tell
+    title: "Payment notices: Nobody to tell"
+    persona: buyer
+    priority: P1
+    summary: "Payment notices: Nobody to tell (change notices-of-seller-money)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When loose money without a buyer and a payout without a seller arrive"
+      - "Then both are acknowledged, only the mark is stored and the log has one warning for each"
+    tags: [notification]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/payment_notices_test.go::TestAPaymentEventWithoutAReaderIsAcknowledged"
+    notes: "VERIFIED BY the test above; no e2e scenario of its own."
+
+  - id: notification.payment-notices.a-broken-event-is-not-retried
+    title: "Payment notices: A broken event is not retried"
+    persona: seller
+    priority: P1
+    summary: "Payment notices: A broken event is not retried (change notices-of-seller-money)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When a payload that is no PayoutChanged, an envelope without an event id and a released order without its order id arrive"
+      - "Then each fails as permanent at the first attempt and stores nothing"
+    tags: [notification]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/payment_notices_test.go::TestABrokenPaymentEventIsPermanent"
+    notes: "VERIFIED BY the test above; no e2e scenario of its own."
+
+  - id: notification.notification-runtime.a-payout-reaches-the-inbox
+    title: "A payout reaches the inbox"
+    persona: seller
+    priority: P1
+    summary: "A payout reaches the inbox (change notices-of-seller-money)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When app.Run runs and a PaymentSettled, an UndoMoneyChanged and a PayoutChanged of a paid payout are produced to payment.events"
+      - "Then the seller has one notice of a paid payout within 30 s, nobody else has one and nothing is dead-lettered"
+    tags: [notification]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/app/broker_test.go::TestAPayoutReachesTheInbox"
+    notes: "VERIFIED BY the test above; no e2e scenario of its own."
 
   - id: notification.return-notices.the-seller-knows-whether-goods-come
     title: "Return notices: The seller knows whether goods come"

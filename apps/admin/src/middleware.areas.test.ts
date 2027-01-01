@@ -165,4 +165,13 @@ describe("admin middleware and the areas", () => {
     expect(html).toContain("Đăng xuất");
     expect(html).not.toContain("<a ");
   });
+
+  it("keeps the corrections for wallet.adjust", async () => {
+    const reader = [...VISITOR, "wallet.view"];
+    expect(await outcome("/admin/debts", reader)).toBe("pass");
+    expect(await outcome("/admin/adjustments", reader)).toBe("/forbidden");
+    expect(
+      await outcome("/admin/adjustments", [...reader, "wallet.adjust"]),
+    ).toBe("pass");
+  });
 });

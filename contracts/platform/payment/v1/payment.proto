@@ -46,6 +46,7 @@ enum PayoutStatus {
   PAYOUT_STATUS_PROCESSING = 2;
   PAYOUT_STATUS_COMPLETED = 3;
   PAYOUT_STATUS_REJECTED = 4;
+  PAYOUT_STATUS_FAILED = 20; // the transfer did not arrive; the money went back once
 }
 
 enum WalletTransactionType {
@@ -71,6 +72,9 @@ enum WalletTransactionType {
   WALLET_TRANSACTION_TYPE_COD_SHARE_REVERSAL = 11;
   // Agora pays the seller back what an undo cost him, or takes that back.
   WALLET_TRANSACTION_TYPE_COMPENSATION = 12;
+  WALLET_TRANSACTION_TYPE_ADJUSTMENT = 20;       // Agora corrects a wrong booking
+  WALLET_TRANSACTION_TYPE_DEBT_REPAID = 21;      // the seller paid a debt by bank transfer
+  WALLET_TRANSACTION_TYPE_DEBT_WRITTEN_OFF = 22; // Agora gave up a debt
 }
 
 enum WalletEntryStatus {
@@ -78,13 +82,35 @@ enum WalletEntryStatus {
   WALLET_ENTRY_STATUS_PENDING = 1;
   WALLET_ENTRY_STATUS_COMPLETED = 2;
   WALLET_ENTRY_STATUS_REJECTED = 3;
+  WALLET_ENTRY_STATUS_FAILED = 20; // both lines of a payout whose transfer failed
 }
 
-// How an admin or service resolves a PENDING payout.
+// The step that staff take on a payout.
 enum PayoutOutcome {
   PAYOUT_OUTCOME_UNSPECIFIED = 0;
   PAYOUT_OUTCOME_COMPLETED = 1;
   PAYOUT_OUTCOME_REJECTED = 2;
+  PAYOUT_OUTCOME_APPROVED = 20;
+  PAYOUT_OUTCOME_FAILED = 21;
+}
+
+enum PayoutFailure {
+  PAYOUT_FAILURE_UNSPECIFIED = 0;
+  PAYOUT_FAILURE_ACCOUNT_NOT_FOUND = 1;
+  PAYOUT_FAILURE_ACCOUNT_CLOSED = 2;
+  PAYOUT_FAILURE_NAME_MISMATCH = 3;
+  PAYOUT_FAILURE_BANK_REFUSED = 4;
+  PAYOUT_FAILURE_NOT_SENT = 5;         // approved, and stopped by staff before the transfer
+  PAYOUT_FAILURE_RETURNED_BY_BANK = 6; // after COMPLETED, and only then
+}
+
+enum PayoutRejectReason {
+  PAYOUT_REJECT_REASON_UNSPECIFIED = 0;
+  PAYOUT_REJECT_REASON_WRONG_ACCOUNT = 1;
+  PAYOUT_REJECT_REASON_NOT_COVERED = 2;
+  PAYOUT_REJECT_REASON_UNDER_REVIEW = 3;
+  PAYOUT_REJECT_REASON_ON_REQUEST = 4;
+  PAYOUT_REJECT_REASON_OTHER = 5;
 }
 
 // Where one try to pay stands. Money that arrives for a SUPERSEDED, FAILED or EXPIRED attempt is still
@@ -295,6 +321,15 @@ message PayoutRequest {
   string resolution_reason = 9;
   // Unset while the payout is not resolved.
   google.protobuf.Timestamp resolved_at = 10;
+  // Made by payment at the approval, the content of the bank transfer; empty before it and for a
+  // rejected payout. For the seller and staff with `payout.view`.
+  string transfer_code = 20;
+  PayoutFailure failure = 21;
+  PayoutRejectReason reject_reason = 22;
+  google.protobuf.Timestamp approved_at = 23;
+  google.protobuf.Timestamp paid_at = 24; // stays when the bank returns the money later
+  bool account_erased = 25;               // the owner is erased: account number and name are empty
+  bool unclaimed = 26;                    // the money went back to Agora, because its owner is erased
 }
 
 enum SellerFeeKind {
@@ -390,28 +425,33 @@ service PaymentService {
   // verification service cannot be reached the call fails closed with
   // UNAVAILABLE.
   // Requires RequestPayoutRequest.idempotency_key. A repeated key returns the first payout and
-  // debits the seller once.
+  // debits the seller once. A caller whose account is erased gets PERMISSION_DENIED.
   rpc RequestPayout(RequestPayoutRequest) returns (RequestPayoutResponse);
-  // ResolvePayout moves a PENDING payout to COMPLETED or REJECTED. A user with the permission
-  // `payout.decide`, or a service principal holding scope `payment:write`; any other principal gets
-  // PERMISSION_DENIED. release_banned needs a user with `payout.decide`. REJECTED
-  // returns the amount to the seller balance in the same transaction and needs a reason, which the
-  // seller reads. COMPLETED fails with FAILED_PRECONDITION, ErrorInfo reason SELLER_BALANCE_SHORT,
-  // while the seller balance, plus the plan fees taken since the request, minus the money on hold is
-  // below 0, and with reason SELLER_BANNED for a banned seller unless release_banned is set. Only a PENDING payout can be
-  // resolved: a second resolve with the same outcome returns the payout unchanged and sets
-  // already_resolved, with the other outcome it fails with FAILED_PRECONDITION, ErrorInfo reason
-  // PAYOUT_NOT_PENDING. An unknown
-  // payout is NOT_FOUND; an unspecified outcome and REJECTED without a reason are INVALID_ARGUMENT.
-  // The account number in the response is masked.
+  // ResolvePayout takes one step of a payout. Only a user with the permission `payout.decide`; any other
+  // principal, a service included, gets PERMISSION_DENIED. Every outcome is
+  // PERMISSION_DENIED for the payout of the caller. PENDING takes APPROVED or REJECTED; PROCESSING takes COMPLETED or FAILED;
+  // COMPLETED takes FAILED with RETURNED_BY_BANK only. REJECTED needs a reject_reason, FAILED a failure
+  // (RETURNED_BY_BANK for a COMPLETED payout and another one for PROCESSING), COMPLETED and APPROVED need no
+  // fact: the transfer code is made at the approval, is sent by nobody and stays on the payout. APPROVED
+  // fails with FAILED_PRECONDITION, ErrorInfo reason SELLER_BALANCE_SHORT, while the seller balance, plus
+  // the plan fees taken since the request, minus the money on hold is below 0, with reason SELLER_BANNED
+  // for a banned seller unless release_banned is set, and with reason PAYOUT_ACCOUNT_ERASED for an erased
+  // account. REJECTED and FAILED give the amount back once, in the same transaction, and fail with reason
+  // PAYOUT_NOT_BOOKED for a payout without its batch. A repeated step returns the payout unchanged and sets
+  // already_resolved. A payout that is in another state fails with FAILED_PRECONDITION, ErrorInfo reason
+  // PAYOUT_STATE_CHANGED, and COMPLETED for a payout that is FAILED with another failure than
+  // RETURNED_BY_BANK fails with reason PAYOUT_MONEY_IS_BACK. An unknown payout is NOT_FOUND; a missing or
+  // unfitting outcome or fact is INVALID_ARGUMENT. The account number in the response is complete for
+  // PENDING and PROCESSING only and masked for the other states.
   rpc ResolvePayout(ResolvePayoutRequest) returns (ResolvePayoutResponse);
-  // ListPayouts returns the payouts of one status, oldest first. Requires a user with the permission
-  // `payout.view`; any other principal gets PERMISSION_DENIED. The account number is complete only for a
-  // PENDING payout; it is masked for every other status. A missing status and a malformed cursor
-  // are INVALID_ARGUMENT.
+  // ListPayouts returns payouts, oldest first, by exactly one of status, transfer_code and unclaimed.
+  // Requires a user with the permission `payout.view`; any other principal gets PERMISSION_DENIED. The
+  // account number is complete for PENDING and PROCESSING only; it is masked for every other status. A
+  // request without exactly one of the three and a malformed cursor are INVALID_ARGUMENT.
   rpc ListPayouts(ListPayoutsRequest) returns (ListPayoutsResponse);
   // ListPayoutHistory returns the payouts of the caller. Another seller's history needs the permission
-  // `payout.view`, and the account number of a decided payout is then masked, as in ListPayouts.
+  // `payout.view`, and the account number of a payout that is not PENDING or PROCESSING is then masked, as
+  // in ListPayouts.
   rpc ListPayoutHistory(ListPayoutHistoryRequest) returns (ListPayoutHistoryResponse);
   // ListProviderRefunds returns the money that goes back through the provider, oldest first. Requires a user
   // with the permission `refund.view`. A malformed cursor is INVALID_ARGUMENT.
@@ -448,6 +488,32 @@ service PaymentService {
   // and nothing booked. A fee may use money on hold; one that would exceed the balance fails with
   // FAILED_PRECONDITION. Kind AD_SPEND is reserved.
   rpc ChargeSellerFee(ChargeSellerFeeRequest) returns (ChargeSellerFeeResponse);
+
+  // CreateAdjustment books a correction of a wallet. Requires a user with the permission `wallet.adjust`,
+  // never for the wallet of the caller (PERMISSION_DENIED); audited first as payment.wallet_adjust. A wrong
+  // booking names a batch or a reconciliation item; only the named items are settled, and ORDER_ZERO is
+  // never one of them: it is refused with ADJUSTMENT_OTHER_ITEM_OPEN while another item of its order is
+  // open. expected_balance is the wallet balance that the page showed, for every reason; another balance is
+  // ADJUSTMENT_BALANCE_CHANGED. A repeat with the same key and content returns the first adjustment with
+  // already_booked and the same settled_items; the key with other content is ADJUSTMENT_KEY_TAKEN. The other
+  // refusals are ADJUSTMENT_TARGET_UNKNOWN, ADJUSTMENT_ALREADY_MADE, ADJUSTMENT_BOOKING_MISSING,
+  // ADJUSTMENT_PAYOUT_OPEN, ADJUSTMENT_ABOVE_DEBT and ADJUSTMENT_SELLER_ERASED, all FAILED_PRECONDITION
+  // except ADJUSTMENT_KEY_TAKEN, which is ALREADY_EXISTS. A missing or unfitting field is INVALID_ARGUMENT.
+  rpc CreateAdjustment(CreateAdjustmentRequest) returns (CreateAdjustmentResponse);
+  // ListAdjustments returns corrections, newest first, of one seller or of all. Requires a user with the
+  // permission `wallet.adjust`. A malformed cursor is INVALID_ARGUMENT.
+  rpc ListAdjustments(ListAdjustmentsRequest) returns (ListAdjustmentsResponse);
+  // ListReconciliationItems returns the open items of the nightly comparison that a wallet can be corrected
+  // for. Requires a user with the permission `wallet.adjust`. A malformed cursor is INVALID_ARGUMENT.
+  rpc ListReconciliationItems(ListReconciliationItemsRequest) returns (ListReconciliationItemsResponse);
+  // ListSellerDebts returns the open debts of sellers, oldest first. Requires a user with the permission
+  // `wallet.view`. A malformed cursor is INVALID_ARGUMENT.
+  rpc ListSellerDebts(ListSellerDebtsRequest) returns (ListSellerDebtsResponse);
+  // GetOrderStatement returns the wallet lines of one order, always of one seller. Callable by a seller who
+  // has something of the order in the books and by a user with the permission `payment.view`. Everybody
+  // else, the buyer included, gets NOT_FOUND, as for an unknown order. The other sellers of the order are
+  // named to staff only.
+  rpc GetOrderStatement(GetOrderStatementRequest) returns (GetOrderStatementResponse);
 }
 
 message GetPayoutObligationsRequest {
@@ -477,6 +543,9 @@ message WalletEntry {
   string reference_id = 7;
   WalletTransactionType entry_type = 8;
   WalletEntryStatus entry_status = 9;
+  string batch_id = 20;
+  string order_id = 21;     // empty for a payout, a fee, a repayment and a write-off
+  int64 batch_amount = 22;  // what the whole batch moved in this wallet, with its sign; a correction of the line opens with it
 }
 
 message GetWalletBalanceRequest {
@@ -490,6 +559,7 @@ message GetWalletBalanceResponse {
   // Proceeds of orders that can still be returned, at most the balance. A plan fee may
   // use it, a payout may not.
   int64 held = 3;
+  WalletDebt debt = 20; // set while the balance is below 0; the amount is the balance
 }
 
 message ListLedgerEntriesRequest {
@@ -640,10 +710,12 @@ message ResolvePayoutRequest {
   PayoutOutcome outcome = 2;
   string reason = 3;
   // Pay out although the seller is banned. Only a user with the staff permission payout.decide may set it
-  // (PERMISSION_DENIED for a service), only with COMPLETED, and it is audited. Without
-  // it COMPLETED fails for a banned seller with FAILED_PRECONDITION, reason
+  // (PERMISSION_DENIED for a service), only with APPROVED, and it is audited. Without
+  // it APPROVED fails for a banned seller with FAILED_PRECONDITION, reason
   // SELLER_BANNED.
   bool release_banned = 4;
+  PayoutFailure failure = 21;            // required for FAILED; COMPLETED needs no fact, the payout has its code
+  PayoutRejectReason reject_reason = 22; // required for REJECTED
 }
 
 message ResolvePayoutResponse {
@@ -653,9 +725,12 @@ message ResolvePayoutResponse {
   bool already_resolved = 2;
 }
 
+// Exactly one of status, transfer_code and unclaimed.
 message ListPayoutsRequest {
   PayoutStatus status = 1;
   platform.common.v1.PageRequest page = 2;
+  string transfer_code = 20; // the payout with this code, in any status
+  bool unclaimed = 21;
 }
 
 message ListPayoutsResponse {
@@ -667,7 +742,8 @@ message PayoutQueueRow {
   PayoutRequest payout = 1;
   // Ledger balance of the seller, money on hold included. It may be negative.
   int64 seller_balance = 2;
-  // True when the payout is PENDING and ResolvePayout would accept COMPLETED now.
+  // True when the payout is PENDING and ResolvePayout would accept APPROVED now. It has the same value as
+  // can_approve until it is removed.
   bool can_complete = 3;
   // What the platform paid the seller for xu in the last 30 days, online and cash on delivery, less
   // what refunds took back. Integer VND.
@@ -676,9 +752,11 @@ message PayoutQueueRow {
   int32 xu_share_bps = 5;
   // True when both reach the limits of the service. It blocks nothing.
   bool needs_review = 6;
-  // The account of the seller is banned: COMPLETED needs release_banned. can_complete
-  // speaks of the money only.
+  // The account of the seller is banned: APPROVED needs release_banned. can_approve
+  // speaks of the money and the account only.
   bool seller_banned = 7;
+  bool can_approve = 20; // PENDING, covered, and the account is not erased
+  bool money_short = 21; // PROCESSING, and the balance no longer covers the held money
 }
 
 message ListPayoutHistoryRequest {
@@ -687,4 +765,203 @@ message ListPayoutHistoryRequest {
 
 message ListPayoutHistoryResponse {
   repeated PayoutRequest payouts = 1;
+}
+
+message WalletDebt {
+  SellerDebtCause cause = 1;
+  string order_id = 2; // may be empty
+  google.protobuf.Timestamp opened_at = 3;
+}
+
+enum SellerDebtCause {
+  SELLER_DEBT_CAUSE_UNSPECIFIED = 0;
+  SELLER_DEBT_CAUSE_REFUND = 1;     // an undo of an order
+  SELLER_DEBT_CAUSE_CORRECTION = 2; // an adjustment
+}
+
+message SellerDebt {
+  string id = 1;
+  string seller_id = 2;
+  int64 amount = 3; // now, from the ledger, above 0
+  int64 peak_amount = 4;
+  SellerDebtCause cause = 5;
+  string order_id = 6;
+  google.protobuf.Timestamp opened_at = 7;
+  int64 open_payouts = 8; // money of payouts in PENDING and PROCESSING, already taken from the wallet
+}
+
+message ListSellerDebtsRequest {
+  platform.common.v1.PageRequest page = 1;
+}
+
+message ListSellerDebtsResponse {
+  repeated SellerDebt debts = 1;
+  platform.common.v1.PageResponse page = 2;
+}
+
+enum AdjustmentReason {
+  ADJUSTMENT_REASON_UNSPECIFIED = 0;
+  ADJUSTMENT_REASON_WRONG_BOOKING = 1;
+  ADJUSTMENT_REASON_DEBT_REPAID = 2;
+  ADJUSTMENT_REASON_DEBT_WRITTEN_OFF = 3;
+}
+
+// The nightly rules that a wallet can be corrected for; the stored word is the name in small letters.
+enum ReconciliationRule {
+  RECONCILIATION_RULE_UNSPECIFIED = 0;
+  RECONCILIATION_RULE_SETTLEMENT_ENTRY = 1;
+  RECONCILIATION_RULE_COD_SHARE = 2;
+  RECONCILIATION_RULE_UNDO_BATCH = 3;
+  RECONCILIATION_RULE_ORDER_ZERO = 4;
+  RECONCILIATION_RULE_PAYOUT_ENTRY = 5;
+}
+
+message ReconciliationItem {
+  ReconciliationRule rule = 1;
+  string subject_id = 2;
+}
+
+message Adjustment {
+  string id = 1;
+  string seller_id = 2;
+  string order_id = 3;
+  int64 amount = 4; // above 0 into the wallet, below 0 out of it
+  AdjustmentReason reason = 5;
+  string corrects_batch_id = 6;
+  ReconciliationItem item = 7;
+  google.protobuf.Timestamp created_at = 8;
+}
+
+message CreateAdjustmentRequest {
+  string seller_id = 1;
+  int64 amount = 2; // not 0; above 0 for DEBT_REPAID and DEBT_WRITTEN_OFF
+  AdjustmentReason reason = 3;
+  string idempotency_key = 4; // 1 to 64 characters of [A-Za-z0-9._:-]
+  oneof target {              // required for WRONG_BOOKING, refused for the other two
+    string corrects_batch_id = 5;
+    ReconciliationItem item = 6;
+  }
+  optional int64 expected_balance = 7; // required for every reason, 0 included: the wallet balance that the page showed
+  // WRONG_BOOKING only, at most 20, none twice and not the target: other items of the same order that
+  // this correction repairs too; SETTLEMENT_ENTRY, COD_SHARE or UNDO_BATCH.
+  repeated ReconciliationItem also_settles = 8;
+}
+
+message CreateAdjustmentResponse {
+  Adjustment adjustment = 1;
+  bool already_booked = 2;
+  // What the nightly comparison will no longer report, also with already_booked; never ORDER_ZERO,
+  // which is judged by the amount.
+  repeated ReconciliationItem settled_items = 3;
+}
+
+message ListAdjustmentsRequest {
+  string seller_id = 1; // may be empty
+  platform.common.v1.PageRequest page = 2;
+}
+
+message ListAdjustmentsResponse {
+  repeated Adjustment adjustments = 1;
+  platform.common.v1.PageResponse page = 2;
+}
+
+// An item of the five rules that is unresolved, seen by two runs and not settled by a correction.
+message OpenReconciliationItem {
+  ReconciliationItem item = 1;
+  string seller_id = 2; // empty while the item has no amount yet
+  string order_id = 3;  // empty for PAYOUT_ENTRY
+  // What the wallet of this seller lacks, below 0 what it has too much; 0: the wallet is right and the
+  // fault is in the accounts of Agora.
+  int64 proposed_amount = 4;
+  bool booking_missing = 5; // its event would still write it: send the event again, do not correct
+  bool compare_again = 6;   // run the comparison first: a later correction, or a missing or older amount
+  google.protobuf.Timestamp first_seen = 7;
+  bool account_erased = 8;   // an amount above 0 is refused with ADJUSTMENT_SELLER_ERASED
+  bool other_item_first = 9; // ORDER_ZERO only: another item of this order is open, correct that one first
+}
+
+message ListReconciliationItemsRequest {
+  string seller_id = 1; // may be empty
+  string order_id = 2;  // may be empty
+  platform.common.v1.PageRequest page = 3;
+}
+
+message ListReconciliationItemsResponse {
+  repeated OpenReconciliationItem items = 1;
+  platform.common.v1.PageResponse page = 2;
+}
+
+message GetOrderStatementRequest {
+  string order_id = 1;
+}
+
+// The statement of one seller.
+message GetOrderStatementResponse {
+  string order_id = 1;
+  string seller_id = 2;
+  repeated WalletEntry entries = 3;  // every wallet line that this seller has of the order, oldest first
+  repeated StatementTotal totals = 4; // one per type that occurs, in the order of the first line
+  int64 net = 5;                     // the sum of entries, and of totals
+  int32 commission_rate_bps = 6;
+  int64 xu_credited = 7;                       // the part of the sale that the buyer paid with xu
+  google.protobuf.Timestamp released_at = 8;   // unset while the money of the order is held
+  StatementCash cash = 9;                      // set for a completed cash order of this seller
+  repeated string other_seller_ids = 10;       // for staff only: sellers who have batches of this order too
+}
+
+message StatementTotal {
+  WalletTransactionType type = 1;
+  int64 amount = 2;
+}
+
+message StatementCash {
+  int64 received = 1;   // in the hand of the seller; never in the wallet and never in net
+  int64 given_back = 2; // cash of undos that is known to be done
+}
+
+// Topic payment.events, key seller_id, event id "payout-changed:<payout_id>:<version>". Not written for an
+// erased seller.
+message PayoutChanged {
+  string payout_id = 1;
+  string seller_id = 2;
+  int64 amount = 3;
+  PayoutStatus status = 4;
+  PayoutFailure failure = 5;
+  PayoutRejectReason reject_reason = 6;
+  int32 version = 7;
+  google.protobuf.Timestamp changed_at = 8;
+}
+
+enum SellerBalanceChange {
+  SELLER_BALANCE_CHANGE_UNSPECIFIED = 0;
+  SELLER_BALANCE_CHANGE_ORDER_RELEASED = 1;
+  SELLER_BALANCE_CHANGE_DEBT_OPENED = 2;
+  SELLER_BALANCE_CHANGE_DEBT_CLOSED = 3;
+  SELLER_BALANCE_CHANGE_CORRECTED = 4;
+}
+
+// Only facts that the seller is told; not every entry of the ledger. Each happens once, so there is no
+// version. Topic payment.events, key seller_id, event id "seller-balance:<change>:<id>".
+message SellerBalanceChanged {
+  string id = 1; // the order, the debt or the adjustment
+  string seller_id = 2;
+  SellerBalanceChange change = 3;
+  int64 amount = 4; // released; the debt at its opening; the peak at its end; the correction with its sign
+  string order_id = 5; // may be empty
+  SellerDebtCause debt_cause = 6;
+  AdjustmentReason adjustment_reason = 7; // also when a correction opened or closed the debt
+  google.protobuf.Timestamp changed_at = 8;
+}
+
+// Topic payment.events, key id, event id "unmatched-money:<id>:<version>".
+message UnmatchedMoneyChanged {
+  string id = 1;
+  string buyer_id = 2;
+  string order_id = 3; // empty when the payment was for several orders
+  int64 amount = 4;
+  UnmatchedMoneyReason reason = 5;
+  UndoTransferState state = 6; // ON_THE_WAY, STUCK, PAID or PAID_BY_HAND
+  PaymentMethod payment_method = 7;
+  int32 version = 8; // from 1, one more with every change of state
+  google.protobuf.Timestamp changed_at = 9;
 }

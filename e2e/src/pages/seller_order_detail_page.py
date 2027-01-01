@@ -51,5 +51,17 @@ class SellerOrderDetailPage(BasePage):
     def not_found(self) -> Locator:
         return self.page.get_by_text("Không tìm thấy nội dung", exact=True)
 
+    @property
+    def statement_card(self) -> Locator:
+        return self.page.get_by_test_id("order-statement-card")
+
+    def cash_sentence(self, amount: str) -> Locator:
+        return self.statement_card.get_by_text(
+            re.compile(
+                rf"Bạn đã nhận \D*{re.escape(amount)}\D* tiền mặt của đơn này\. "
+                r"Khoản này không đi qua ví\."
+            )
+        )
+
     def is_displayed(self) -> bool:
         return "/seller/orders/" in self.page.url

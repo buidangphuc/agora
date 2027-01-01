@@ -1,0 +1,16 @@
+{
+  "envelope": {
+    "eventId": "seller-balance:debt_closed:debt-1",
+    "type": "platform.payment.v1.SellerBalanceChanged",
+    "occurredAt": "2026-12-01T09:30:00Z"
+  },
+  "payload": {
+    "id": "debt-1",
+    "sellerId": "seller-1",
+    "change": "SELLER_BALANCE_CHANGE_DEBT_CLOSED",
+    "amount": "88135",
+    "orderId": "order-2",
+    "debtCause": "SELLER_DEBT_CAUSE_REFUND",
+    "changedAt": "2026-12-01T09:30:00Z"
+  }
+}

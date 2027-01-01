@@ -58,7 +58,17 @@ func (h *Handler) GetWalletBalance(ctx context.Context, req *paymentv1.GetWallet
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
-	return &paymentv1.GetWalletBalanceResponse{Balance: funds.Balance, Withdrawable: funds.Withdrawable, Held: funds.HeldOfBalance()}, nil
+	res := &paymentv1.GetWalletBalanceResponse{Balance: funds.Balance, Withdrawable: funds.Withdrawable, Held: funds.HeldOfBalance()}
+	if funds.Balance < 0 {
+		debt, open, err := h.svc.OpenDebtOf(ctx, sellerID)
+		if err != nil {
+			return nil, h.failHiding(ctx, err, sellerID)
+		}
+		if open {
+			res.Debt = &paymentv1.WalletDebt{Cause: debt.Cause, OrderId: debt.OrderID, OpenedAt: timestamppb.New(debt.OpenedAt)}
+		}
+	}
+	return res, nil
 }
 
 func (h *Handler) ListLedgerEntries(ctx context.Context, req *paymentv1.ListLedgerEntriesRequest) (*paymentv1.ListLedgerEntriesResponse, error) {
@@ -103,5 +113,8 @@ func toWireLedgerEntry(e store.LedgerEntry) (*paymentv1.WalletEntry, error) {
 		EntryStatus: st,
 		CreatedAt:   timestamppb.New(e.CreatedAt),
 		ReferenceId: e.ReferenceID,
+		BatchId:     e.BatchID,
+		OrderId:     e.OrderID,
+		BatchAmount: e.BatchAmount,
 	}, nil
 }

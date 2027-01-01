@@ -14,8 +14,12 @@ import (
 
 type entrylessWallets struct{ store.WalletRepository }
 
-func (entrylessWallets) ResolvePayoutTx(context.Context, string, store.PayoutStatus, string, string, bool) (store.PayoutResolution, error) {
+func (entrylessWallets) ResolvePayoutTx(context.Context, string, store.PayoutDecision) (store.PayoutResolution, error) {
 	return store.PayoutResolution{}, store.ErrPayoutEntryMissing
+}
+
+func (entrylessWallets) GetPayoutRequest(context.Context, string) (store.PayoutRequest, error) {
+	return store.PayoutRequest{ID: "p1", SellerID: "seller-1", Status: store.PayoutStatusPending}, nil
 }
 
 func wantStatus(t *testing.T, err error, code codes.Code, message string) {
@@ -69,7 +73,7 @@ func TestAPaymentThatCannotBePaidSaysWhy(t *testing.T) {
 func TestRejectingAPayoutWithoutItsLedgerEntrySaysSo(t *testing.T) {
 	st := newStores()
 	h := st.handlerWith(t, storeOverrides{wallets: entrylessWallets{st.wallets}})
-	_, err := h.ResolvePayout(adminCtx(), &paymentv1.ResolvePayoutRequest{PayoutId: "p1", Outcome: rejected, Reason: "wrong account"})
+	_, err := h.ResolvePayout(adminCtx(), &paymentv1.ResolvePayoutRequest{PayoutId: "p1", Outcome: rejected, RejectReason: paymentv1.PayoutRejectReason_PAYOUT_REJECT_REASON_OTHER})
 	wantStatus(t, err, codes.FailedPrecondition, "payout has no pending ledger entry")
 }
 
@@ -87,5 +91,24 @@ func TestAnUnreachableOrderServiceIsUnavailableToTheSeller(t *testing.T) {
 	}
 	if stored.RefundedAmount != 0 || stored.Status != store.PaymentStatusPaid {
 		t.Fatalf("stored payment %+v, want PAID with nothing refunded", stored)
+	}
+}
+
+func TestARefusedCorrectionSaysOnlyWhatWentWrong(t *testing.T) {
+	for message, c := range map[string]struct {
+		cause error
+		code  codes.Code
+	}{
+		"the key was used for another correction":                                 {store.ErrAdjustmentKeyTaken, codes.AlreadyExists},
+		"no such seller, or no such batch or confirmed item of this seller":       {store.ErrAdjustmentTarget, codes.FailedPrecondition},
+		"the target was corrected before, or its order since the last comparison": {store.ErrAdjustmentAlreadyMade, codes.FailedPrecondition},
+		"another item of the order is open":                                       {store.ErrAdjustmentOtherItemOpen, codes.FailedPrecondition},
+		"the booking is missing, send its event again":                            {store.ErrAdjustmentBookingMissing, codes.FailedPrecondition},
+		"the seller has an open payout":                                           {store.ErrAdjustmentPayoutOpen, codes.FailedPrecondition},
+		"the balance is not the expected one":                                     {store.ErrAdjustmentBalanceChanged, codes.FailedPrecondition},
+		"the write-off is above the debt":                                         {store.ErrAdjustmentAboveDebt, codes.FailedPrecondition},
+		"the account of the seller is erased":                                     {store.ErrAdjustmentSellerErased, codes.FailedPrecondition},
+	} {
+		wantStatus(t, refusedCorrection(t, c.cause), c.code, message)
 	}
 }

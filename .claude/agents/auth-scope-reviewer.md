@@ -43,7 +43,7 @@ correctness — not general logic or style.
    `campaign.edit`; `identity` staff: `staff.manage`; `order`: `order.edit`,
    `order.force_cancel`, `return.decide`, `cod_flag.decide`; `verification`: `kyc.open_document`,
    `kyc.decide`; `identity` accounts: `user.set_status`; `payment`: `payout.decide`,
-   `refund.decide`, `payment.refund`, where a service with `payment:write` also resolves a payout; `listing`:
+   `refund.decide`, `payment.refund`, `wallet.adjust`, where no service decides a payout and nobody the own payout or wallet; `listing`:
    `moderation.decide`; `engagement`: `report.decide`, `review.hide`, `dispute.decide`; `referral`:
    `referral.decide`; `logistics`: `shipment.edit`), that
    does not write an `audit` event (`AuditService.WriteAuditEvent`) first, or that

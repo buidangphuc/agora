@@ -1,0 +1,16 @@
+{
+  "envelope": {
+    "eventId": "seller-balance:corrected:adjustment-1",
+    "type": "platform.payment.v1.SellerBalanceChanged",
+    "occurredAt": "2026-12-01T09:30:00Z"
+  },
+  "payload": {
+    "id": "adjustment-1",
+    "sellerId": "seller-1",
+    "change": "SELLER_BALANCE_CHANGE_CORRECTED",
+    "amount": "-4638",
+    "orderId": "order-3",
+    "adjustmentReason": "ADJUSTMENT_REASON_WRONG_BOOKING",
+    "changedAt": "2026-12-01T09:30:00Z"
+  }
+}

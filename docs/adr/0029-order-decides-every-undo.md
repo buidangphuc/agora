@@ -26,6 +26,8 @@ As built (point 3): the stage is not stored. `order/internal/store/stage.go` giv
 
 As built (feedback): `order` tells the stage, and `notification` reads only `order.events` for undos. `ListOrderUndos` and the queues of staff are the only reads of the state of a refund; the older list of returns, the stored notice texts and the free words of `payment` are gone from the contract.
 
+As built (seller's money): `payment` tells payouts, debts, corrections, released orders and money that fits no order with three events of its own on `payment.events`, and `notification` reads them in the group `notification.payment`. `order` ignores them. None of them is an undo, and none is stored in `order`.
+
 ## Transactions that change
 
 | One transaction today | After | What replaces it |
@@ -35,7 +37,7 @@ As built (feedback): `order` tells the stage, and `notification` reads only `ord
 | Return closed, parts and share reversal in `order` | Return closed, undo and one event | Same transaction |
 | Ruling: approve, then refund, two transactions | One | – |
 
-**Kept whole:** status of the order, claim, undo, sold count and outbox; payment row, undo, transfer request, ledger batch and outbox; receipt before settlement; payout state and its entries.
+**Kept whole:** status of the order, claim, undo, sold count and outbox; payment row, undo, transfer request, ledger batch and outbox; receipt before settlement; payout state, its entries, the debt of the seller and its event; a correction, its entries and the debt.
 
 ## While something is down
 

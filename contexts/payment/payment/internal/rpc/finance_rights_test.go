@@ -12,7 +12,6 @@ import (
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
-	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
@@ -79,9 +78,7 @@ func newFinanceWorld(t *testing.T) *financeWorld {
 		return res.GetPayout().GetId()
 	}
 	w.pending, w.completedID = request(), request()
-	if _, err := w.h.ResolvePayout(resolverServiceCtx("payment:write"), &paymentv1.ResolvePayoutRequest{PayoutId: w.completedID, Outcome: completed}); err != nil {
-		t.Fatalf("ResolvePayout: %v", err)
-	}
+	w.decide(t, w.completedID, approved, completed)
 	st.attempts.PutProviderRefund(store.ProviderRefund{
 		ID: "failed", Status: store.ProviderRefundFailed, PaymentID: w.txID, OrderID: "order-L",
 		Provider: "mock", ProviderTxnID: "T1", Amount: 5000, CreatedAt: time.Unix(100, 0),
@@ -90,8 +87,28 @@ func newFinanceWorld(t *testing.T) *financeWorld {
 	return w
 }
 
+func (w *financeWorld) decide(t *testing.T, id string, outcomes ...paymentv1.PayoutOutcome) {
+	t.Helper()
+	for _, outcome := range outcomes {
+		if _, err := w.h.ResolvePayout(staffCtx(staffperm.PayoutDecide), decision(id, outcome)); err != nil {
+			t.Fatalf("%s: %v", outcome, err)
+		}
+	}
+}
+
+func (w *financeWorld) requestPayout(t *testing.T, amount int64) string {
+	t.Helper()
+	req := bankReq("seller-L", amount)
+	req.AccountNumber = "0123456789"
+	res, err := w.h.RequestPayout(sellerCtx("seller-L"), req)
+	if err != nil {
+		t.Fatalf("RequestPayout: %v", err)
+	}
+	return res.GetPayout().GetId()
+}
+
 func (w *financeWorld) resolvePayout(ctx context.Context) error {
-	_, err := w.h.ResolvePayout(ctx, &paymentv1.ResolvePayoutRequest{PayoutId: w.pending, Outcome: completed})
+	_, err := w.h.ResolvePayout(ctx, decision(w.pending, approved))
 	return err
 }
 
@@ -269,34 +286,78 @@ func TestEveryFinanceDecisionIsAuditedFirst(t *testing.T) {
 	}
 }
 
-func TestTheServiceStillResolvesAPayout(t *testing.T) {
+func TestNoServiceResolvesAPayout(t *testing.T) {
 	w := newFinanceWorld(t)
-	if err := w.resolvePayout(resolverServiceCtx("payment:write")); err != nil {
-		t.Fatalf("service: %v", err)
+	services := map[string]context.Context{
+		"payment:write": resolverServiceCtx("payment:write"),
+		"payout.decide": resolverServiceCtx(staffperm.PayoutDecide),
+		"both":          resolverServiceCtx("payment:write", staffperm.PayoutDecide),
 	}
-	w = newFinanceWorld(t)
-	if err := w.st.wallets.ApplyAccountStatus(context.Background(), "seller-L", identityv1.UserStatus_USER_STATUS_BANNED, time.Now()); err != nil {
-		t.Fatal(err)
+	for name, ctx := range services {
+		for _, outcome := range []paymentv1.PayoutOutcome{approved, completed, failed, rejected} {
+			for _, release := range []bool{false, true} {
+				req := decision(w.pending, outcome)
+				req.ReleaseBanned = release
+				_, err := w.h.ResolvePayout(ctx, req)
+				wantCode(t, name+" "+outcome.String(), err, codes.PermissionDenied)
+			}
+		}
 	}
-	release := func(ctx context.Context) error {
-		_, err := w.h.ResolvePayout(ctx, &paymentv1.ResolvePayoutRequest{PayoutId: w.pending, Outcome: completed, ReleaseBanned: true})
-		return err
+	if len(w.events) != 0 {
+		t.Errorf("audit holds %v, want nothing", w.events)
 	}
-	wantCode(t, "service releases", release(resolverServiceCtx("payment:write", staffperm.PayoutDecide)), codes.PermissionDenied)
-	wantCode(t, "admin releases", release(principalCtx("root", auth.TypeUser, "admin")), codes.PermissionDenied)
-	if err := release(staffCtx(staffperm.PayoutDecide)); err != nil {
-		t.Fatalf("member releases: %v", err)
+}
+
+func TestNobodyDecidesTheOwnPayout(t *testing.T) {
+	w := newFinanceWorld(t)
+	processing := w.requestPayout(t, 50_000)
+	w.decide(t, processing, approved)
+	w.events = nil
+	own := principalCtx("seller-L", auth.TypeUser, "seller", "listing.write", staffperm.PayoutDecide)
+	balance := func() int64 {
+		got, err := w.st.ledger.Balance(context.Background(), "seller-L")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
 	}
+	before := balance()
+	back := decision(w.completedID, failed)
+	back.Failure = returned
+	for name, req := range map[string]*paymentv1.ResolvePayoutRequest{
+		"approve":          decision(w.pending, approved),
+		"reject":           decision(w.pending, rejected),
+		"complete":         decision(processing, completed),
+		"not sent":         decision(processing, failed),
+		"returned by bank": back,
+	} {
+		_, err := w.h.ResolvePayout(own, req)
+		wantCode(t, name, err, codes.PermissionDenied)
+	}
+	for id, want := range map[string]paymentv1.PayoutStatus{w.pending: pendingStatus, processing: processingStatus, w.completedID: completedStatus} {
+		if got := w.payoutStatus(t, id); got != want {
+			t.Errorf("payout is %s, want %s", got, want)
+		}
+	}
+	if len(w.events) != 0 || balance() != before {
+		t.Errorf("audit %v balance %d, want nothing and %d", w.events, balance(), before)
+	}
+	w.decide(t, w.pending, approved)
 }
 
 func TestThePayoutHistoryIsMaskedForStaff(t *testing.T) {
 	w := newFinanceWorld(t)
+	processing, refused, back := w.requestPayout(t, 20_000), w.requestPayout(t, 20_000), w.requestPayout(t, 20_000)
+	w.decide(t, processing, approved)
+	w.decide(t, refused, rejected)
+	w.decide(t, back, approved, failed)
+	const full, masked = "0123456789", "******6789"
 	for who, c := range map[string]struct {
-		ctx    context.Context
-		masked string
+		ctx   context.Context
+		final string
 	}{
-		"member": {staffCtx(staffperm.PayoutView), "******6789"},
-		"seller": {sellerCtx("seller-L"), "0123456789"},
+		"member": {staffCtx(staffperm.PayoutView), masked},
+		"seller": {sellerCtx("seller-L"), full},
 	} {
 		res, err := w.h.ListPayoutHistory(c.ctx, &paymentv1.ListPayoutHistoryRequest{SellerId: "seller-L"})
 		if err != nil {
@@ -306,8 +367,10 @@ func TestThePayoutHistoryIsMaskedForStaff(t *testing.T) {
 		for _, p := range res.GetPayouts() {
 			numbers[p.GetId()] = p.GetAccountNumber()
 		}
-		if numbers[w.pending] != "0123456789" || numbers[w.completedID] != c.masked {
-			t.Errorf("%s reads pending %s and completed %s, want 0123456789 and %s", who, numbers[w.pending], numbers[w.completedID], c.masked)
+		for id, want := range map[string]string{w.pending: full, processing: full, w.completedID: c.final, refused: c.final, back: c.final} {
+			if numbers[id] != want {
+				t.Errorf("%s reads %s of %s, want %s", who, numbers[id], id, want)
+			}
 		}
 	}
 }
