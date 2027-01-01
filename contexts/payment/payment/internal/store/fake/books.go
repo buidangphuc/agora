@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 )
 
 // memoryBooks is guarded by the mutex of InMemoryLedgerRepository.
@@ -15,10 +16,11 @@ type memoryBooks struct {
 	order    []string
 	at       map[string]time.Time
 	released map[string]bool
+	debts    map[string]store.CashDebt
 }
 
 func newMemoryBooks() *memoryBooks {
-	return &memoryBooks{batches: map[string]books.Batch{}, released: map[string]bool{}, at: map[string]time.Time{}}
+	return &memoryBooks{batches: map[string]books.Batch{}, released: map[string]bool{}, at: map[string]time.Time{}, debts: map[string]store.CashDebt{}}
 }
 
 func (m *memoryBooks) write(b books.Batch) (created bool, err error) {

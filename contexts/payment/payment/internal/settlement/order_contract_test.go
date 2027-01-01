@@ -3,6 +3,7 @@ package settlement_test
 import (
 	"context"
 	"maps"
+	"slices"
 	"testing"
 
 	"google.golang.org/protobuf/proto"
@@ -121,4 +122,28 @@ func TestAParcelThatNeverArrivedMovesTheRightMoney(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestTheRulingsThatOrderSendsOpenADebt(t *testing.T) {
+	eachUndoRig(t, func(t *testing.T, r undoRig) {
+		r.t = t
+		golden := func(name string, payload proto.Message) rec {
+			t.Helper()
+			return rec{Value: testkit.GoldenEvent(t, "../../../../ordering/order/internal/events/testdata/"+name+".golden.json", &eventsv1.EventEnvelope{}, payload)}
+		}
+		owed := undoOf(t, undoReturn, byCash, &orderv1.UndoDecided{
+			OrderId: "order-8", ReturnId: "return-8", SellerId: "seller-1", Value: 120000, GoodsValue: 120000, Money: 120000,
+			GoodsPaid: 270000, GoodsUndone: 120000, OrderValue: 300000, Stage: stageOwes,
+		})
+		r.handle(owed, golden("undo_decided_ruled_provider", &orderv1.UndoDecided{}))
+		r.wantNoDebt()
+		r.handle(golden("undo_decided_ruled_cash", &orderv1.UndoDecided{}), golden("undo_progressed_ruled", &orderv1.UndoProgressed{}))
+		want := []store.CashDebt{
+			{UndoID: "return:return-8", OrderID: "order-8", SellerID: "seller-1", Amount: 120000},
+			{UndoID: "return:return-9-order-8", OrderID: "order-8", SellerID: "seller-1", Amount: 120000},
+		}
+		if got := r.debts(); !slices.Equal(got, want) {
+			t.Fatalf("debts %+v, want %+v", got, want)
+		}
+	})
 }

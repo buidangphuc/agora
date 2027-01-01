@@ -41,6 +41,7 @@ type undoRig struct {
 	h       *settlement.Handler
 	answers func() []answer
 	wallet  sellerWallet
+	debts   func() []store.CashDebt
 }
 
 type sellerWallet interface {
@@ -59,7 +60,7 @@ func newUndoRig(t *testing.T) undoRig {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return undoRig{fixture: fixture{svc: svc, payments: p, ledger: l}, t: t, h: settlement.NewHandler(svc, quiet), answers: func() []answer { return fakeAnswers(settle) }, wallet: wallet}
+	return undoRig{fixture: fixture{svc: svc, payments: p, ledger: l}, t: t, h: settlement.NewHandler(svc, quiet), answers: func() []answer { return fakeAnswers(settle) }, wallet: wallet, debts: settle.CashDebts}
 }
 
 func newPGUndoRig(t *testing.T) undoRig {
@@ -77,7 +78,7 @@ func newPGUndoRig(t *testing.T) undoRig {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return undoRig{fixture: fixture{svc: svc, payments: p, ledger: l, pool: pool}, t: t, h: settlement.NewHandler(svc, quiet), answers: func() []answer { return pgAnswers(t, pool) }, wallet: wallet}
+	return undoRig{fixture: fixture{svc: svc, payments: p, ledger: l, pool: pool}, t: t, h: settlement.NewHandler(svc, quiet), answers: func() []answer { return pgAnswers(t, pool) }, wallet: wallet, debts: func() []store.CashDebt { return pgDebts(t, pool) }}
 }
 
 func eachUndoRig(t *testing.T, fn func(t *testing.T, r undoRig)) {
