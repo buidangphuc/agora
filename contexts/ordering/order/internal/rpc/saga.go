@@ -101,7 +101,7 @@ func (h *OrderHandler) ForceFailSaga(ctx context.Context, req *orderv1.ForceFail
 		Metadata: map[string]string{"fail_step": auditStep},
 	}, func(ctx context.Context) error {
 		var cerr error
-		cancelled, cerr = h.svc.CancelOrderWithReason(ctx, req.GetOrderId(), orderv1.CancelReason_CANCEL_REASON_ADMIN_FORCE_FAIL)
+		cancelled, cerr = h.svc.CancelOrderWithReason(ctx, req.GetOrderId(), orderv1.CancelReason_CANCEL_REASON_ADMIN_FORCE_FAIL, store.WithCancelBy(principal.ID))
 		return cerr
 	})
 	if err != nil {

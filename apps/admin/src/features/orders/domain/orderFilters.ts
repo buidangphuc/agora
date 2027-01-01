@@ -50,6 +50,7 @@ export const RETURN_STATUS_TABS = [
     label: "Đã chấp nhận hoàn",
     status: ReturnStatus.REFUND_DECIDED,
   },
+  { value: "closed", label: "Đã đóng", status: ReturnStatus.CLOSED },
 ] as const;
 
 export type OrderFilterError = "date" | "period" | "status";

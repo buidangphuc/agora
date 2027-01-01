@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
-import { canConfirmReceipt, canPayAgain, canReturn } from "./lifecycle";
+import {
+  canConfirmReceipt,
+  canPayAgain,
+  returnWindowClosed,
+} from "./lifecycle";
 import { orderDetailState } from "./orderDetail";
 import { makeOrder } from "./orderFixtures";
 
@@ -60,40 +64,15 @@ describe("lifecycle rules (pure, explicit now)", () => {
     });
   });
 
-  // Scenario: Order lifecycle: a return is offered for shipped orders and inside the window
-  it("return offered when shipped or inside the window", () => {
-    const now = new Date("2026-10-17T00:00:00.000Z");
-    const shipped = makeOrder("o3", OrderStatus.SHIPPED, {
-      deliveredAt: "2026-10-16T00:00:00.000Z",
-    });
-    const completed = makeOrder("o4", OrderStatus.COMPLETED, {
-      returnWindowEndsAt: "2026-10-18T00:00:00.000Z",
-    });
-    expect(canReturn(shipped, now)).toBe(true);
-    expect(canReturn(completed, now)).toBe(true);
-  });
-
-  // Scenario: Order lifecycle: a return is not offered on a paid order
-  it("no return before shipping", () => {
-    const now = new Date("2026-10-17T00:00:00.000Z");
-    for (const s of [
-      OrderStatus.PAID,
-      OrderStatus.PENDING,
-      OrderStatus.CANCELLED,
-    ]) {
-      expect(canReturn(makeOrder("o5", s), now)).toBe(false);
-    }
-  });
-
-  it("no return and no receipt before delivery", () => {
-    const now = new Date("2026-10-17T00:00:00.000Z");
+  it("no receipt before delivery", () => {
     const onTheRoad = makeOrder("o8", OrderStatus.SHIPPED);
-    expect(canReturn(onTheRoad, now)).toBe(false);
     expect(canConfirmReceipt(onTheRoad)).toBe(false);
+    const state = orderDetailState(onTheRoad, new Date(dueMs));
+    expect(state).toMatchObject({ receivable: false, returnClosed: false });
+    expect(state).not.toHaveProperty("returnable");
     const delivered = makeOrder("o8", OrderStatus.SHIPPED, {
       deliveredAt: "2026-10-16T00:00:00.000Z",
     });
-    expect(canReturn(delivered, now)).toBe(true);
     expect(canConfirmReceipt(delivered)).toBe(true);
     expect(canConfirmReceipt(makeOrder("o8", OrderStatus.COMPLETED))).toBe(
       false,
@@ -107,15 +86,7 @@ describe("lifecycle rules (pure, explicit now)", () => {
     const order = makeOrder("o6", OrderStatus.COMPLETED, {
       returnWindowEndsAt: end,
     });
-    expect(canReturn(order, new Date(endMs - 1))).toBe(true);
-    expect(canReturn(order, new Date(endMs))).toBe(false);
-  });
-
-  // Scenario: Order lifecycle: a completed order without a window leaves the decision to the server
-  it("completed order without window is offered", () => {
-    const order = makeOrder("o7", OrderStatus.COMPLETED, {
-      returnWindowEndsAt: "",
-    });
-    expect(canReturn(order, new Date("2030-01-01T00:00:00Z"))).toBe(true);
+    expect(returnWindowClosed(order, new Date(endMs - 1))).toBe(false);
+    expect(returnWindowClosed(order, new Date(endMs))).toBe(true);
   });
 });

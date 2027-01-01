@@ -295,7 +295,7 @@ page). Tab labels show counts via `Badge`; unread rows are marked by a brand `Ba
 hidden "Chưa đọc" label. The list SHALL be rendered on the server; only the row links, the "mark all read"
 control, the preferences form and the alert subscriptions are client islands. Read state SHALL come from the
 server only; nothing about it SHALL be simulated locally. The preferences form SHALL use `Checkbox`,
-with pending state and a toast on save, and SHALL offer no digest frequency, because no digest is ever sent.
+with pending state and a toast on save, SHALL offer no digest frequency, because no digest is ever sent, and SHALL say that notices about money are always sent. The page SHALL list only notices of the audience BUYER and count and mark only these. A notice of the type MONEY SHALL stand under "Đơn hàng".
 
 #### Scenario: Tab survives reload and sharing
 
@@ -321,6 +321,11 @@ with pending state and a toast on save, and SHALL offer no digest frequency, bec
 - **WHEN** a buyer opens the preferences form
 - **THEN** it offers the notification types and the save button, and no choice of a digest frequency
 - **VERIFIED BY**: `apps/buyer/src/app/(shop)/notifications/page.test.tsx` `offers no digest frequency`
+
+#### Scenario: Notices about money stand with the orders
+- **WHEN** a buyer who also sells has a notice about a refund as a buyer and one as a seller, and opens "Đơn hàng" and then marks all as read
+- **THEN** only the first is listed, in this tab, the preferences offer no switch for it, and the call names the audience BUYER
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/notifications/page.test.tsx` `notices about money stand with the orders`
 
 ### Requirement: Unread notifications can be marked as read
 

@@ -9,17 +9,13 @@ import (
 )
 
 type CodReturnRepository interface {
-	ReportCashPaid(ctx context.Context, returnID string) (OrderReturn, error)
-	ConfirmCash(ctx context.Context, returnID string) (OrderReturn, error)
-	CloseCash(ctx context.Context, returnID, note string) (OrderReturn, error)
+	ReportCashPaid(ctx context.Context, returnID string, by By) (OrderReturn, error)
+	ConfirmCash(ctx context.Context, returnID string, by By) (OrderReturn, error)
+	CloseCash(ctx context.Context, returnID, note string, by By) (OrderReturn, error)
 	ListReportedCash(ctx context.Context, before time.Time, limit int) ([]string, error)
 	FinishReportedCash(ctx context.Context, returnID string) (OrderReturn, error)
 	ListXuOwed(ctx context.Context, afterID string, limit int) ([]Undo, error)
 	ClearXuOwed(ctx context.Context, undoID string) error
-}
-
-type ReturnParts struct {
-	Cash, Xu, Voucher int64
 }
 
 func (r *PostgresReturnRepository) ListXuOwed(ctx context.Context, afterID string, limit int) ([]Undo, error) {

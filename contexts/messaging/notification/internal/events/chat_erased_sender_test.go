@@ -16,7 +16,7 @@ import (
 func requireErasedSender(t *testing.T, n *notificationv1.Notification) {
 	t.Helper()
 	want := &notificationv1.NotificationParams{SenderErased: proto.Bool(true)}
-	if n.GetCode() != chatCode || !proto.Equal(n.GetParams(), want) || n.GetTitle() != "" || n.GetBody() != "" {
+	if n.GetCode() != chatCode || !proto.Equal(n.GetParams(), want) {
 		t.Fatalf("notice = %v, want code %v with only sender_erased", n, chatCode)
 	}
 }

@@ -23,14 +23,15 @@ var deliveryReasons = []orderv1.CancelReason{
 
 func requireCoded(t *testing.T, n *notificationv1.Notification, code notificationv1.NotificationCode, params *notificationv1.NotificationParams) {
 	t.Helper()
-	if n.GetType() != notificationv1.NotificationType_NOTIFICATION_TYPE_ORDER {
+	want := notificationv1.NotificationType_NOTIFICATION_TYPE_ORDER
+	if code == codeEndedBuyer || code == codeEndedSeller {
+		want = notificationv1.NotificationType_NOTIFICATION_TYPE_MONEY
+	}
+	if n.GetType() != want {
 		t.Errorf("type = %v", n.GetType())
 	}
 	if n.GetCode() != code || !proto.Equal(n.GetParams(), params) {
 		t.Errorf("code/params = %v %v, want %v %v", n.GetCode(), n.GetParams(), code, params)
-	}
-	if n.GetTitle() != "" || n.GetBody() != "" {
-		t.Errorf("a coded notice carries text %q / %q", n.GetTitle(), n.GetBody())
 	}
 }
 

@@ -46,11 +46,12 @@ func notifyDecision(ctx context.Context, tx pgx.Tx, l *listingv1.Listing) error 
 		return nil
 	}
 	n := &notificationv1.Notification{
-		UserId:  l.GetSellerId(),
-		Code:    code,
-		Params:  params,
-		Type:    notificationv1.NotificationType_NOTIFICATION_TYPE_SYSTEM,
-		LinkUrl: "/seller/" + l.GetId() + "/edit",
+		UserId:   l.GetSellerId(),
+		Audience: notificationv1.NotificationAudience_NOTIFICATION_AUDIENCE_SELLER,
+		Code:     code,
+		Params:   params,
+		Type:     notificationv1.NotificationType_NOTIFICATION_TYPE_SYSTEM,
+		LinkUrl:  "/seller/" + l.GetId() + "/edit",
 	}
 	if _, err := store.NewNotifications(tx).CreateNotification(ctx, n); err != nil {
 		return fmt.Errorf("create decision notification: %w", err)

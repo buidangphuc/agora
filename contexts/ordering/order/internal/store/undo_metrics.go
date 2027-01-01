@@ -2,7 +2,9 @@ package store
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -10,17 +12,23 @@ import (
 	"go.opentelemetry.io/otel/metric"
 )
 
-const openUndosSQL = `SELECT 'waiting', count(*) FROM order_undos
-		WHERE booking_state <> 'booked' AND booking_state = 'waiting' AND decided_at < now() - interval '15 minutes'
+const (
+	UndoAnswerLate = 15 * time.Minute
+	TransferLate   = 3 * 24 * time.Hour
+)
+
+var openUndosSQL = fmt.Sprintf(`SELECT 'waiting', count(*) FROM order_undos
+		WHERE booking_state <> 'booked' AND booking_state = 'waiting' AND booking_state_at < now() - interval '%[1]d seconds'
 	UNION ALL SELECT 'waiting', count(*) FROM order_undos
 		WHERE next_ask_at IS NOT NULL AND booking_state = 'booked' AND borne_by = 'agora' AND money_state = 'cash_done'
-		AND money_state_at < now() - interval '15 minutes'
+		AND money_state_at < now() - interval '%[1]d seconds'
 	UNION ALL SELECT 'refused', count(*) FROM order_undos
 		WHERE booking_state <> 'booked' AND booking_state = 'refused'
 	UNION ALL SELECT 'stuck', count(*) FROM order_undos
 		WHERE money_state IN ('on_the_way', 'stuck') AND money_state = 'stuck'
 	UNION ALL SELECT 'on_the_way', count(*) FROM order_undos
-		WHERE money_state IN ('on_the_way', 'stuck') AND money_state = 'on_the_way' AND money_state_at < now() - interval '3 days'`
+		WHERE money_state IN ('on_the_way', 'stuck') AND money_state = 'on_the_way' AND money_state_at < now() - interval '%[2]d seconds'`,
+	int64(UndoAnswerLate/time.Second), int64(TransferLate/time.Second))
 
 func RegisterOpenUndoMetrics(meter metric.Meter, pool *pgxpool.Pool) (metric.Registration, error) {
 	open, err := meter.Int64ObservableGauge("order.undos_open", metric.WithUnit("{row}"),

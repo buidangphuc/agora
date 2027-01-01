@@ -131,7 +131,7 @@ func requireTransient(t *testing.T, err error) {
 
 func notificationsOf(t *testing.T, pool *pgxpool.Pool, user string) []*notificationv1.Notification {
 	t.Helper()
-	got, _, err := store.NewNotifications(pool).ListNotifications(context.Background(), user, 100, 0)
+	got, _, err := store.NewNotifications(pool).ListNotifications(context.Background(), user, 0, 100, 0)
 	if err != nil {
 		t.Fatalf("list notifications of %s: %v", user, err)
 	}

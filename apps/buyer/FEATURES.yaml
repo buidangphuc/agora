@@ -1492,12 +1492,12 @@ features:
       login: guest
     acceptance:
       - "When the app writes the notice to a buyer whose order ended"
-      - "Then the body names what goes back only when there is money or xu"
+      - "Then the body says what will be given back only when there is money or xu"
     tags: [typed-values, unit]
     status: not-testable
     tests:
       unit:
-        - "packages/web/contract/src/views/notifications.test.ts::adds the money that goes back for %o"
+        - "packages/web/contract/src/views/notifications.test.ts::adds what will be given back for %o"
     notes: "parcel-order-contract: VERIFIED BY the tests above; no e2e scenario yet."
 
   - id: account.typed-values-the-seller-reads-what-happens-to-the-stock
@@ -1538,6 +1538,230 @@ features:
         - "packages/web/contract/src/views/notifications.test.ts::writes the text of an unknown code for a code it does not know"
         - "packages/web/contract/src/views/notifications.test.ts::writes the text of an unknown code for a missing value"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: undo-words.every-stage-reads-in-its-own-words
+    title: "Undo words: Every stage reads in its own words"
+    persona: buyer
+    priority: P2
+    summary: "Undo words: Every stage reads in its own words (change undo-feedback-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Then each stage gives each reader a sentence without a placeholder in both languages"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/undos.test.ts::writes every stage for every reader in %s"
+        - "packages/web/contract/src/views/labels.test.ts::tells the values apart"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-words.a-missing-value-does-not-spoil-the-sentence
+    title: "Undo words: A missing value does not spoil the sentence"
+    persona: buyer
+    priority: P2
+    summary: "Undo words: A missing value does not spoil the sentence (change undo-feedback-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Then a sentence without a value is whole and an unknown stage reads as unknown"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/undos.test.ts::leaves out a phrase without a value"
+        - "packages/web/contract/src/views/undos.test.ts::reads an unknown stage as unknown"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-words.nobody-reads-too-early-that-money-arrived
+    title: "Undo words: Nobody reads too early that money arrived"
+    persona: buyer
+    priority: P2
+    summary: "Undo words: Nobody reads too early that money arrived (change undo-feedback-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Then only a paid refund and the notices 112 and 117 say that money arrived"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/undos.test.ts::says that money arrived only when it did"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-words.an-unpaid-cancel-promises-no-money
+    title: "Undo words: An unpaid cancel promises no money"
+    persona: buyer
+    priority: P2
+    summary: "Undo words: An unpaid cancel promises no money (change undo-feedback-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Then an unpaid cancel names the xu and no amount of money"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/undos.test.ts::an unpaid cancel names only the xu"
+        - "packages/web/contract/src/views/notifications.test.ts::an unpaid cancel names only the xu"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-words.a-cancel-after-a-full-refund-does-not-deny-the-payment
+    title: "Undo words: A cancel after a full refund does not deny the payment"
+    persona: buyer
+    priority: P2
+    summary: "Undo words: A cancel after a full refund does not deny the payment (change undo-feedback-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Then each reader reads that everything was accepted for a refund before"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/undos.test.ts::a cancel after a full refund does not deny the payment"
+        - "packages/web/contract/src/views/notifications.test.ts::a cancel after a full refund does not deny the payment"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-words.money-paid-by-hand-names-no-wallet
+    title: "Undo words: Money paid by hand names no wallet"
+    persona: buyer
+    priority: P2
+    summary: "Undo words: Money paid by hand names no wallet (change undo-feedback-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Then money paid by hand names no payment method of the order"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/undos.test.ts::money paid by hand names no payment method"
+        - "packages/web/contract/src/views/notifications.test.ts::money paid by hand names no payment method"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-words.the-seller-reads-what-left-the-wallet
+    title: "Undo words: The seller reads what left the wallet"
+    persona: buyer
+    priority: P2
+    summary: "Undo words: The seller reads what left the wallet (change undo-feedback-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Then only the seller reads what left or entered the wallet"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/undos.test.ts::the seller reads what left the wallet"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-words.staff-read-a-booking-that-the-stage-hides
+    title: "Undo words: Staff read a booking that the stage hides"
+    persona: buyer
+    priority: P2
+    summary: "Undo words: Staff read a booking that the stage hides (change undo-feedback-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Then only staff read a booking that is refused or awaited"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/undos.test.ts::staff read a booking that the stage hides"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-words.one-refund-is-written-in-one-way
+    title: "Undo words: One refund is written in one way"
+    persona: buyer
+    priority: P2
+    summary: "Undo words: One refund is written in one way (change undo-feedback-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Then money and xu are written in one way, also above 2^53"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/money.test.ts::writes money and xu in one way"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-words.every-parameter-reaches-the-text
+    title: "Undo words: Every parameter reaches the text"
+    persona: buyer
+    priority: P2
+    summary: "Undo words: Every parameter reaches the text (change undo-feedback-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Then no parameter is dropped and an unknown enum value reads as unknown"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/notifications.test.ts::maps every parameter of the contract"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-words.every-code-of-the-money-flows-has-a-text
+    title: "Undo words: Every code of the money flows has a text"
+    persona: buyer
+    priority: P2
+    summary: "Undo words: Every code of the money flows has a text (change undo-feedback-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Then every code has a title and a body that show no placeholder"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/notifications.test.ts::writes every code with its parameters in %s"
+        - "packages/web/contract/src/views/notifications.test.ts::shows no placeholder when a value is missing in %s"
+        - "packages/web/contract/src/views/notifications.test.ts::leaves out an optional phrase in %s"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-words.a-deadline-is-written-in-vietnam-time
+    title: "Undo words: A deadline is written in Vietnam time"
+    persona: buyer
+    priority: P2
+    summary: "Undo words: A deadline is written in Vietnam time (change undo-feedback-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Then a deadline is written in Vietnam time in any time zone"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/undos.test.ts::writes a deadline in Vietnam time"
+        - "packages/web/contract/src/views/notifications.test.ts::writes a deadline in Vietnam time"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
 
   - id: account.a-failed-mark-as-read-call-still-opens-the-notification
     title: "A failed mark-as-read call still opens the notification"
@@ -6249,15 +6473,281 @@ features:
     preconditions:
       login: buyer
     acceptance:
-      - "When the return section shows a REFUND_DECIDED return and a REJECTED return"
-      - "Then both use `OrderStatusBadge` with success and danger tones, and `data-testid=\"return-status\"` is kept"
+      - "When the returns tab shows a refund whose money arrived and a rejected return"
+      - "Then both are drawn by the badge of `UndoCard` with success and danger tones and the test id `undo-badge`"
     tags: [buyer]
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/features/order/OrderStatusBadge.test.tsx::maps return statuses to tones"
-        - "apps/buyer/src/features/order/ReturnRequestSection.test.tsx::lists every return of the order"
+        - "packages/web/ui/src/adapters/UndoCard.test.tsx::tones the badge of every stage"
+        - "apps/buyer/src/features/order/UndoSection.test.tsx::draws every stage for the buyer"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: buyer.undo-screens.every-stage-is-drawn-for-its-reader
+    title: "Undo screens: Every stage is drawn for its reader"
+    persona: buyer
+    priority: P1
+    summary: "Change feedback-in-apps."
+    entry_route: "/account/orders/{order_id}"
+    services: [buyer]
+    acceptance:
+      - "When the list is rendered for every stage, for an order paid online and one in cash"
+      - "Then badge, sentence and facts are those of the web contract, exactly the allowed actions have a button, and an unknown stage has a neutral text and no button"
+    tags: [undo-screens]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/UndoSection.test.tsx::draws every stage for the buyer"
+        - "apps/buyer/src/features/order/UndoSection.test.tsx::draws one button for each act of the buyer that is allowed"
+    notes: "Vitest only; no e2e scenario."
+
+  - id: buyer.undo-screens.one-refund-reads-the-same-online-and-in-cash
+    title: "Undo feedback: One refund reads the same online and in cash"
+    persona: buyer
+    priority: P1
+    summary: "Undo feedback: One refund reads the same online and in cash (change feedback-in-apps)"
+    entry_route: "/account/orders/{order_id}?tab=returns"
+    services: [buyer, seller, gateway, order, payment]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'When the same part of an online and of a cash order is returned and refunded'
+      - 'Then the buyer and the seller read the same amounts, and each ends in its own stage'
+    tags: [buyer]
+    status: automated
+    covered_by: "order/undo_feedback.feature::Undo feedback: One refund reads the same online and in cash"
+
+  - id: buyer.undo-screens.a-rejected-return-is-told
+    title: "Undo feedback: A rejected return is told with its reason and its deadline"
+    persona: buyer
+    priority: P1
+    summary: "Undo feedback: A rejected return is told with its reason and its deadline (change feedback-in-apps)"
+    entry_route: "/notifications"
+    services: [buyer, seller, gateway, order, notification]
+    preconditions:
+      login: buyer
+    acceptance:
+      - 'When the seller rejects a return and the buyer follows the notice'
+      - 'Then the notice and the order page name the reason and the last day to complain'
+    tags: [buyer]
+    status: automated
+    covered_by: "order/undo_feedback.feature::Undo feedback: A rejected return is told with its reason and its deadline"
+
+  - id: buyer.undo-screens.a-claim-without-an-amount
+    title: "Undo screens: A claim without an amount can still be rejected"
+    persona: buyer
+    priority: P1
+    summary: "Change feedback-in-apps."
+    entry_route: "/account/orders/{order_id}"
+    services: [buyer]
+    acceptance:
+      - "When the list has a claim whose parts are unknown beside a refund whose cash is owed"
+      - "Then the claim says that the amount is not computed, without an amount, and the other card is complete"
+    tags: [undo-screens]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/UndoSection.test.tsx::a claim without an amount names none"
+    notes: "Vitest only; no e2e scenario."
+
+  - id: buyer.undo-screens.a-cancelled-order-says-where-the-money-is
+    title: "Undo screens: A cancelled order says where the money is"
+    persona: buyer
+    priority: P1
+    summary: "Change feedback-in-apps."
+    entry_route: "/account/orders/{order_id}"
+    services: [buyer]
+    acceptance:
+      - "When a buyer opens orders cancelled by staff: paid and on its way back, in cash with xu, refunded before, and never paid online"
+      - "Then each reads the reason and where the money is, and none says that money arrived"
+    tags: [undo-screens]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/OrderDetailView.test.tsx::a cancelled order says where the money is"
+    notes: "Vitest only; no e2e scenario."
+
+  - id: buyer.undo-screens.an-outage-of-the-list
+    title: "Undo screens: An outage of the list"
+    persona: buyer
+    priority: P1
+    summary: "Change feedback-in-apps."
+    entry_route: "/account/orders/{order_id}"
+    services: [buyer]
+    acceptance:
+      - "When the undos of an order cannot be read"
+      - "Then the page says so with a way to try again, offers no return, cancel or act, and keeps items, address and tracking"
+    tags: [undo-screens]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/account/orders/[id]/page.test.tsx::a failed read of the undos offers nothing"
+        - "apps/buyer/src/features/order/UndoSection.test.tsx::claims nothing when the list was not read"
+      contract:
+        - "apps/buyer/src/lib/gateway/undos.contract.test.ts::says that the list was not read on code"
+    notes: "Vitest only; no e2e scenario."
+
+  - id: buyer.undo-screens.the-offer-follows-the-answer
+    title: "Undo screens: The offer follows the answer"
+    persona: buyer
+    priority: P1
+    summary: "Change feedback-in-apps."
+    entry_route: "/account/orders/{order_id}"
+    services: [buyer]
+    acceptance:
+      - "When orders are rendered with and without REQUEST_RETURN in the answer, and with a rejected return in the list"
+      - "Then the button is shown in header and tab exactly with the action"
+    tags: [undo-screens]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/OrderDetailView.test.tsx::offers a return as the answer says"
+        - "apps/buyer/src/features/order/UndoSection.test.tsx::offers a return again after a rejection"
+    notes: "Vitest only; no e2e scenario."
+
+  - id: buyer.undo-screens.the-window-stays-readable
+    title: "Undo screens: The window stays readable"
+    persona: buyer
+    priority: P1
+    summary: "Change feedback-in-apps."
+    entry_route: "/account/orders/{order_id}"
+    services: [buyer]
+    acceptance:
+      - "When completed orders are shown inside and after their return window, without one, and without a time of delivery"
+      - "Then the first shows the date, the second that the window ended, and the last two neither"
+    tags: [undo-screens]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/OrderDetailView.test.tsx::return action and window text inside the window"
+        - "apps/buyer/src/features/order/OrderDetailView.test.tsx::window closed text replaces the return action"
+        - "apps/buyer/src/features/order/OrderDetailView.test.tsx::completed order without window shows no return deadline"
+        - "apps/buyer/src/features/order/OrderDetailView.test.tsx::no closed text while the window is open"
+    notes: "Vitest only; no e2e scenario."
+
+  - id: buyer.undo-screens.a-refused-request-is-explained
+    title: "Undo screens: A refused request is explained"
+    persona: buyer
+    priority: P1
+    summary: "Change feedback-in-apps."
+    entry_route: "/account/orders/{order_id}"
+    services: [buyer]
+    acceptance:
+      - "When a return request is refused with a reason, and for an order of another buyer"
+      - "Then the action answers the fixed text of the reason, and the generic text for the last"
+    tags: [undo-screens]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/returns.actions.test.ts::window closed refusal is explained"
+        - "apps/buyer/src/features/order/returns.actions.test.ts::foreign order return is refused"
+    notes: "Vitest only; no e2e scenario."
+
+  - id: buyer.undo-forms.the-quote-follows-the-amount
+    title: "Undo forms: The quote follows the amount"
+    persona: buyer
+    priority: P1
+    summary: "Change feedback-in-apps."
+    entry_route: "/account/orders/{order_id}"
+    services: [buyer]
+    acceptance:
+      - "When a buyer types an amount and then another before the first answer came"
+      - "Then the form shows the parts of the last one, and the button is off until they came"
+    tags: [undo-forms]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/ReturnRequestModal.test.tsx::the quote follows the amount"
+    notes: "Vitest only; no e2e scenario."
+
+  - id: buyer.undo-forms.a-failed-quote-is-not-guessed
+    title: "Undo forms: A failed quote is not guessed"
+    persona: buyer
+    priority: P1
+    summary: "Change feedback-in-apps."
+    entry_route: "/account/orders/{order_id}"
+    services: [buyer]
+    acceptance:
+      - "When the quote of a return or of a cancel fails or is refused"
+      - "Then the dialog says so or shows the reason, no amount is shown and nothing can be sent"
+    tags: [undo-forms]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/ReturnRequestModal.test.tsx::a failed quote is not guessed"
+        - "apps/buyer/src/features/order/CancelDialog.test.tsx::a failed quote is not guessed"
+        - "apps/buyer/src/features/order/undoActions.test.ts::claims nothing when it fails"
+    notes: "Vitest only; no e2e scenario."
+
+  - id: buyer.undo-forms.a-cancel-names-what-comes-back
+    title: "Undo forms: A cancel names what comes back"
+    persona: buyer
+    priority: P1
+    summary: "Change feedback-in-apps."
+    entry_route: "/account/orders/{order_id}"
+    services: [buyer]
+    acceptance:
+      - "When the buyer opens the cancel dialog on a paid order, a cash order with xu and an unpaid online order"
+      - "Then it names the money and xu that are left, or that nothing was charged, or that a payment that was sent comes back"
+    tags: [undo-forms]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/CancelDialog.test.tsx::names what comes back"
+    notes: "Vitest only; no e2e scenario."
+
+  - id: buyer.undo-forms.the-world-changed-in-between
+    title: "Undo forms: The world changed in between"
+    persona: buyer
+    priority: P1
+    summary: "Change feedback-in-apps."
+    entry_route: "/account/orders/{order_id}"
+    services: [buyer]
+    acceptance:
+      - "When the call is refused although its quote was accepted"
+      - "Then the form stays open with the text of the reason and a new quote, and one call was made"
+    tags: [undo-forms]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/ReturnRequestModal.test.tsx::asks again when the call is refused"
+    notes: "Vitest only; no e2e scenario."
+
+  - id: buyer.undo-screens.the-pay-page-of-a-cancelled-order
+    title: "The pay page of a cancelled order leads to its money"
+    persona: buyer
+    priority: P1
+    summary: "Change feedback-in-apps."
+    entry_route: "/checkout/pay/{order_id}"
+    services: [buyer]
+    acceptance:
+      - "When the buyer opens the pay page of a cancelled order"
+      - "Then it shows the reason without an amount and its link opens the page of the order"
+    tags: [undo-screens]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx::a cancelled order leads to its money"
+    notes: "Vitest only; no e2e scenario."
+
+  - id: buyer.undo-screens.notices-about-money
+    title: "Notices about money stand with the orders"
+    persona: buyer
+    priority: P1
+    summary: "Change feedback-in-apps."
+    entry_route: "/notifications"
+    services: [buyer]
+    acceptance:
+      - "When a buyer has a notice about money and marks all as read"
+      - "Then it stands under \"Đơn hàng\", no switch turns it off, and list and mark name the audience BUYER"
+    tags: [ui-account]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/notifications/page.test.tsx::notices about money stand with the orders"
+        - "apps/buyer/src/lib/gateway/notification.test.ts::the list asks for the notices of a buyer"
+        - "apps/buyer/src/lib/gateway/notification.test.ts::all notifications send an empty id to MarkAsRead"
+    notes: "Vitest only; no e2e scenario."
 
   - id: uior.an-unknown-status-does-not-break-the-row
     title: "An unknown status does not break the row"
@@ -6638,15 +7128,14 @@ features:
       login: buyer
     acceptance:
       - "When a buyer opens \"Yêu cầu trả hàng\", chooses a reason, keeps the default amount and submits"
-      - "Then the submit button shows a pending state, then the Modal closes, a success toast shows, and the section shows the return with a \"pending\" `OrderStatusBadge`"
+      - "Then the submit button shows a pending state, then the Modal closes, a success toast shows, and the section shows the return with the badge \"Chờ người bán trả lời\""
     tags: [buyer]
     status: automated
     covered_by: "frontend/orders_ui.feature::The return Modal validates and then submits"
     tests:
       unit:
-        - "apps/buyer/src/features/order/ReturnRequestSection.test.tsx::disables the form and the submit button while pending"
-        - "apps/buyer/src/features/order/ReturnRequestSection.test.tsx::submits a return request from the Modal and then shows its status"
-        - "apps/buyer/src/features/order/OrderStatusBadge.test.tsx::maps return statuses to tones"
+        - "apps/buyer/src/features/order/ReturnRequestModal.test.tsx::sends a valid return and closes"
+        - "apps/buyer/src/features/order/UndoSection.test.tsx::draws every stage for the buyer"
     notes: "The scenario submits a real return in the browser; the pending form, the toast and the badge tone are in the tests above."
 
   - id: uior.validation-blocks-an-invalid-form
@@ -6659,13 +7148,13 @@ features:
     preconditions:
       login: buyer
     acceptance:
-      - "When a buyer submits with no reason, or with an amount greater than the order total"
+      - "When a buyer submits with no reason, or with an amount greater than what the quote leaves"
       - "Then the corresponding `FormItem` shows an inline error, no action is called, and the Modal stays open"
     tags: [buyer]
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/features/order/ReturnRequestSection.test.tsx::blocks an invalid form with inline errors and calls no action"
+        - "apps/buyer/src/features/order/ReturnRequestModal.test.tsx::blocks an invalid form with inline errors and calls no action"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uior.a-failed-submission-keeps-the-modal-open
@@ -6684,7 +7173,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/features/order/ReturnRequestSection.test.tsx::keeps the Modal open and toasts the error when the action fails"
+        - "apps/buyer/src/features/order/ReturnRequestModal.test.tsx::keeps the Modal open and toasts the error when the action fails"
         - "contexts/ordering/order/internal/order/return_refund_test.go::TestCreateReturnRequest_Cap"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
@@ -6915,8 +7404,8 @@ features:
     preconditions:
       login: buyer
     acceptance:
-      - "When the existing component tests for `OrderTimeline` and `ReturnRequestSection` are run against the rebuilt components"
-      - "Then they pass without changes to their selectors (`order-timeline`, `timeline-checkpoint`, `timeline-saga`, `timeline-saga-step`, `timeline-empty`, `return-section`, `return-reason`, `return-amount`, `return-submit`, `return-status`, `return-refund`)"
+      - "When the component tests for `OrderTimeline`, `UndoSection` and `ReturnRequestModal` are run against the rebuilt components"
+      - "Then they pass with the selectors `order-timeline`, `timeline-checkpoint`, `timeline-saga`, `timeline-saga-step`, `timeline-empty`, `return-section`, `return-reason`, `return-amount`, `return-submit`, `undo-badge`, `undo-sentence`"
     tags: [buyer]
     status: not-testable
     tests:
@@ -7171,7 +7660,7 @@ features:
     tags: [buyer, order]
     status: automated
     covered_by: "frontend/orders_ui.feature::The return Modal validates and then submits"
-    notes: "No lower test covers createReturnRequest of lib/gateway/orders-returns.ts, the call from the storefront to the gateway."
+    notes: "`apps/buyer/src/lib/gateway/undos.contract.test.ts` covers the call from the storefront to the gateway."
 
   - id: orders.detail-forbidden
     title: Another buyer's order shows a 403 page
@@ -11176,7 +11665,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/features/order/ReturnRequestSection.test.tsx::names a goodwill refund and offers only its cash steps"
+        - "apps/buyer/src/features/order/UndoSection.test.tsx::names a goodwill refund and offers only its cash steps"
     notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-ai-interaction-events.a-reply-with-product-cards-reports-shown-once
@@ -11880,7 +12369,7 @@ features:
       unit:
         - "apps/buyer/src/features/order/OrderDetailView.test.tsx::a shipped order offers receipt and return only after delivery"
         - "apps/buyer/src/features/order/OrderList.test.tsx::a row offers receipt only after delivery"
-        - "apps/buyer/src/features/order/domain/lifecycle.test.ts::no return and no receipt before delivery"
+        - "apps/buyer/src/features/order/domain/lifecycle.test.ts::no receipt before delivery"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.olc-cancel-sends-the-reason-code-with-the-label
@@ -12139,45 +12628,13 @@ features:
     acceptance:
       - "When the buyer opens an order `CANCELLED` with `CANCEL_REASON_SELLER_UNAVAILABLE`, one that was paid and one that was not"
       - "Then both show \"Người bán không thể giao đơn hàng này nên hệ thống đã hủy đơn.\""
-      - "And only the paid order adds \"Số tiền đã thanh toán sẽ được hoàn lại.\""
+      - "And neither names money"
     tags: [buyer, order, unit]
     status: not-testable
     tests:
       unit:
         - "apps/buyer/src/features/order/OrderDetailView.test.tsx::Seller ban: the order detail names a neutral reason - seller unavailable cancel"
     notes: "banned-seller-orders (ui-orders): VERIFIED BY the tests above; no e2e scenario."
-
-  - id: uior.provider-refund.the-order-shows-whether-the-money-was-sent
-    title: "Provider refund: the order shows whether the money was sent"
-    persona: buyer
-    priority: P1
-    entry_route: "/account/orders/{order_id}"
-    services: [buyer, gateway, payment]
-    acceptance:
-      - "When an order has one refund that the provider confirmed and one that is under way"
-      - "Then the detail shows \"Đã chuyển tiền về\" and \"Đang chuyển tiền về\" with their amounts"
-    tags: [provider-refunds]
-    status: not-testable
-    tests:
-      unit:
-        - "apps/buyer/src/features/payment/OrderRefunds.test.tsx::says whether the money is on its way or was sent"
-    notes: "Change provider-refunds. VERIFIED BY the tests above; no e2e scenario."
-
-  - id: uior.provider-refund.a-failed-transfer-is-not-shown-as-an-error
-    title: "Provider refund: a failed transfer is not shown as an error"
-    persona: buyer
-    priority: P1
-    entry_route: "/account/orders/{order_id}"
-    services: [buyer, gateway, payment]
-    acceptance:
-      - "When a transfer has failed 10 times"
-      - "Then the buyer reads \"Đang chuyển tiền về\" and no error"
-    tags: [provider-refunds]
-    status: not-testable
-    tests:
-      unit:
-        - "apps/buyer/src/features/payment/OrderRefunds.test.tsx::does not tell the buyer about a try that failed"
-    notes: "Change provider-refunds. VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.olc-a-failed-payment-can-be-retried-from-the-order-list
     title: "Order lifecycle: a failed payment can be retried from the order list"
@@ -12385,56 +12842,6 @@ features:
         - "contexts/ordering/order/internal/order/sweep_receipt_test.go::TestSweepLifecycleCompletesAShippedOrderPastItsDeadline"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: frontend.olc-a-return-is-offered-for-shipped-orders-and-inside-the-window
-    title: "Order lifecycle: a return is offered for shipped orders and inside the window"
-    persona: buyer
-    priority: P2
-    summary: "Unit-verified scenario of change frontend-order-lifecycle."
-    entry_route: /
-    services: [buyer]
-    acceptance:
-      - "Order lifecycle: a return is offered for shipped orders and inside the window"
-    tags: [buyer, order, unit]
-    status: not-testable
-    notes: "VERIFIED BY `apps/buyer/src/features/order/domain/lifecycle.test.ts` `return offered when shipped or inside the window`; `apps/buyer/src/features/order/OrderDetailView.test.tsx` `return action and window text inside the window`. Not producible end to end through the browser (unit level)."
-
-  - id: frontend.olc-a-goodwill-refund-keeps-the-return-request
-    title: "Order lifecycle: a goodwill refund keeps the return request"
-    persona: buyer
-    priority: P1
-    summary: "Order lifecycle: a goodwill refund keeps the return request (change goodwill-refund)"
-    entry_route: "/account/orders/{id}"
-    services: [buyer]
-    acceptance:
-      - "When orders of 50000 inside their window have 20000 or 50000 given back as goodwill refunds, on a cash order with a return row and on an order paid online without one"
-      - "Then after 20000 \"Yêu cầu trả hàng\" is offered for 30000 in the header and in the returns tab, and after 50000 nothing is offered"
-    tags: [goodwill-refund]
-    status: not-testable
-    tests:
-      unit:
-        - "apps/buyer/src/features/order/OrderActionButtons.test.tsx::still offers a return for what a goodwill refund left"
-        - "apps/buyer/src/features/order/OrderActionButtons.test.tsx::offers no return when a goodwill refund left nothing"
-        - "apps/buyer/src/features/order/ReturnRequestSection.test.tsx::offers a return below goodwill refunds, limited to what is left"
-        - "apps/buyer/src/features/order/OrderActionButtons.test.tsx::limits an online order to what a goodwill refund left without a row"
-        - "apps/buyer/src/features/order/OrderActionButtons.test.tsx::offers no return on an online order given back in full"
-        - "apps/buyer/src/features/order/ReturnRequestSection.test.tsx::limits an online order to what a goodwill refund left without a row"
-        - "apps/buyer/src/features/order/ReturnRequestSection.test.tsx::offers no return on an online order given back in full"
-        - "apps/buyer/src/features/order/OrderDetailView.test.tsx::offers no return on a shipped order given back in full"
-    notes: "goodwill-refund (order-lifecycle-ui): VERIFIED BY the tests above; no e2e scenario."
-
-  - id: frontend.olc-a-return-is-not-offered-on-a-paid-order
-    title: "Order lifecycle: a return is not offered on a paid order"
-    persona: buyer
-    priority: P2
-    summary: "Unit-verified scenario of change frontend-order-lifecycle."
-    entry_route: /
-    services: [buyer]
-    acceptance:
-      - "Order lifecycle: a return is not offered on a paid order"
-    tags: [buyer, order, unit]
-    status: not-testable
-    notes: "VERIFIED BY `apps/buyer/src/features/order/domain/lifecycle.test.ts` `no return before shipping`. Not producible end to end through the browser (unit level)."
-
   - id: frontend.olc-the-return-window-closes-at-its-end-instant
     title: "Order lifecycle: the return window closes at its end instant"
     persona: buyer
@@ -12463,19 +12870,6 @@ features:
       unit:
         - "apps/buyer/src/features/order/OrderDetailView.test.tsx::no closed text while the window is open"
     notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: frontend.olc-a-completed-order-without-a-window-leaves-the-decision-to-the-server
-    title: "Order lifecycle: a completed order without a window leaves the decision to the server"
-    persona: buyer
-    priority: P2
-    summary: "Unit-verified scenario of change frontend-order-lifecycle."
-    entry_route: /
-    services: [buyer]
-    acceptance:
-      - "Order lifecycle: a completed order without a window leaves the decision to the server"
-    tags: [buyer, order, unit]
-    status: not-testable
-    notes: "VERIFIED BY `apps/buyer/src/features/order/domain/lifecycle.test.ts` `completed order without window is offered`; `apps/buyer/src/features/order/OrderDetailView.test.tsx` `completed order without window shows no return deadline`. Not producible end to end through the browser (unit level)."
 
   - id: frontend.olc-a-window-closed-refusal-is-explained
     title: "Order lifecycle: a window-closed refusal is explained"
@@ -12540,30 +12934,6 @@ features:
       unit:
         - "contexts/ordering/order/internal/rpc/return_window_test.go::TestCreateReturnRequestWindowClosedIsFailedPrecondition"
     notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: frontend.olc-the-new-order-notification-opens-the-seller-order
-    title: "Order lifecycle: the new-order notification opens the seller order"
-    persona: seller
-    priority: P1
-    summary: "End-to-end scenario of change frontend-order-lifecycle (initiative q10-order-lifecycle)."
-    entry_route: "/notifications"
-    services: [buyer, gateway, order, payment, notification]
-    preconditions:
-      login: seller
-      data: "Registers its own seller, listing and buyer through the gateway."
-    acceptance:
-      - "Order lifecycle: the new-order notification opens the seller order"
-    tags: [seller, order]
-    status: not-testable
-    tests:
-      unit:
-        - "apps/buyer/src/app/(shop)/notifications/page.test.tsx::[Order lifecycle: the new-order notification opens the seller order] a /seller link opens on the seller app, buyer links stay relative"
-        - "apps/seller/src/app/seller/orders/[id]/page.route.test.tsx::renders the order named by the route id"
-      contract:
-        - "apps/seller/src/app/notificationLinks.contract.test.ts::the notification link %s opens the page %s"
-      integration:
-        - "contexts/messaging/notification/internal/events/order_test.go::TestOrderPlacedCODNotifiesSeller"
-    notes: "VERIFIED BY the tests above. The notification is delivered on the stack in notification/order_work.feature::Order work: A paid online order reaches the seller feed once end to end."
 
   - id: frontend.olc-the-payment-reminder-opens-the-pay-page
     title: "Order lifecycle: the payment reminder opens the pay page"
@@ -14130,7 +14500,7 @@ features:
       - "A link that only looks like a seller path stays on the buyer app"
     tags: [buyer, notifications, unit]
     status: not-testable
-    notes: "VERIFIED BY `apps/buyer/src/app/(shop)/notifications/page.test.tsx` `[Order lifecycle: the new-order notification opens the seller order] a /seller link opens on the seller app, buyer links stay relative`. Unit level; not producible end to end."
+    notes: "VERIFIED BY `apps/buyer/src/app/(shop)/notifications/page.test.tsx` `renders the link of a notice unchanged`. Unit level; not producible end to end."
 
   # ---- frontend-referral-invite (q7-q37-referral-welcome)
 
@@ -17819,24 +18189,23 @@ features:
         - "packages/web/contract/src/views/cancelReasons.test.ts::a parcel reason reads as its notice in %s"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: typed.cancel-words-money-is-named-only-when-the-order-had-it
-    title: "Cancel words: money is named only when the order had it"
+  - id: typed.cancel-words-the-note-names-no-money
+    title: "Cancel words: the note names no money"
     persona: buyer
     priority: P2
-    summary: "Cancel words: money is named only when the order had it (change parcel-in-the-apps)"
+    summary: "Cancel words: the note names no money (change parcel-in-the-apps)"
     entry_route: /account/orders
     services: [buyer]
     preconditions:
       login: buyer
     acceptance:
-      - "When a parcel reason cancels orders paid and unpaid, with and without xu"
-      - "Then the note names only what the order had"
+      - "When a parcel reason cancels an order, paid or not, with or without xu"
+      - "Then the note is the text of the reason alone, without an amount and without a promise"
     tags: [buyer]
     status: not-testable
     tests:
       unit:
-        - "packages/web/contract/src/views/cancelReasons.test.ts::names money only when the order was paid or used xu"
-        - "packages/web/contract/src/views/cancelReasons.test.ts::names only the rest after a goodwill refund"
+        - "packages/web/contract/src/views/cancelReasons.test.ts::names no money for any order"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.typed-saga-steps-in-vietnamese
@@ -19258,13 +19627,13 @@ features:
     preconditions:
       login: buyer
     acceptance:
-      - "When the buyer opens the returns tab with an `APPROVED` return whose `auto_refund_at` is 2026-12-26T03:00:00Z and a `REFUND_DECIDED` return with owed cash"
-      - "Then the first shows the date 26/12/2026 with the time 10:00, the second reads `Đã chấp nhận hoàn tiền` and names the cash that the seller owes, and neither has a refund control"
+      - "When the buyer opens the returns tab with an `APPROVED` return whose deadline is 2026-12-26T03:00:00Z and a decided return with owed cash"
+      - "Then the first shows the date 26/12/2026 with the time 10:00, the second reads `Chờ trả tiền mặt` and names the cash that the seller owes, and neither has a refund control"
     tags: [buyer, unit]
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/features/order/ReturnRequestSection.test.tsx::dates the refund online and the latest approval of a cash refund"
+        - "apps/buyer/src/features/order/UndoSection.test.tsx::dates an approved return and names owed cash"
     notes: "return-endings (seller-return-refund-ui): VERIFIED BY the tests above; no e2e scenario."
 
   - id: uior.return-endings-a-return-settled-outside-has-its-own-badge
@@ -19277,14 +19646,13 @@ features:
     preconditions:
       login: buyer
     acceptance:
-      - "When `OrderStatusBadge` is rendered for a REFUND_DECIDED return in the buyer app and in the seller app"
-      - "Then it shows the success tone with the text `Đã chấp nhận hoàn tiền`, not the neutral tag of an unknown status"
+      - "When `UndoCard` is rendered for the buyer and for the seller for a cash refund that the buyer confirmed"
+      - "Then its badge shows the success tone with the text `Đã xong`, not the neutral tag of an unknown stage"
     tags: [buyer, unit]
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/features/order/OrderStatusBadge.test.tsx::maps return statuses to tones"
-        - "apps/seller/src/features/order/OrderStatusBadge.test.tsx::maps return statuses to tones"
+        - "packages/web/ui/src/adapters/UndoCard.test.tsx::tones the badge of every stage"
     notes: "return-endings (ui-orders): VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.cod-claims-the-button-names-the-missing-money
@@ -19295,30 +19663,31 @@ features:
     entry_route: /account/orders
     services: [buyer]
     acceptance:
-      - "When the buyer opens the returns tab with an escalable REFUND_DECIDED or REJECTED return"
+      - "When the buyer opens the returns tab with a return whose cash is owed and with a rejected one, both with DISPUTE"
       - "Then the button reads \"Chưa nhận được tiền\" for the first and \"Khiếu nại lên Agora\" for the second, and the modal does not say that the buyer disagrees with a decision in the first"
     tags: [cod-refund-claims]
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/features/order/ReturnRequestSection.test.tsx::names the claim of an escalable return"
+        - "apps/buyer/src/features/order/UndoSection.test.tsx::names the claim of an escalable return"
     notes: "cod-refund-abuse (dispute-cases-ui): VERIFIED BY the tests above; no e2e scenario."
 
-  - id: frontend.cod-claims-a-won-dispute-over-cash-says-that-agora-holds-no-money
-    title: "COD claims: A won dispute over cash says that Agora holds no money"
+  - id: frontend.cod-claims-the-refund-and-not-the-dispute-tells-the-money
+    title: "COD claims: The refund and not the dispute tells the money"
     persona: buyer
     priority: P2
-    summary: "COD claims: A won dispute over cash says that Agora holds no money (change cod-refund-abuse)"
+    summary: "The card of the refund says what the seller owes; the dispute says nothing about money."
     entry_route: /account/orders
     services: [buyer]
     acceptance:
       - "When a dispute won by the buyer names a cash return, then one refunded online"
-      - "Then the first entry shows the note and the second does not"
+      - "Then neither entry has a sentence about money or xu, and the card of the first says that Agora requires the seller to pay the cash"
     tags: [cod-refund-claims]
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/features/dispute/OrderDisputeList.test.tsx::says that Agora holds no cash only for a won claim on a cash return"
+        - "apps/buyer/src/features/dispute/OrderDisputeList.test.tsx::says nothing about money"
+        - "apps/buyer/src/features/order/UndoSection.test.tsx::names the cash of a ruling"
     notes: "cod-refund-abuse (dispute-cases-ui): VERIFIED BY the tests above; no e2e scenario."
 
   - id: chat.clp-older-page-above
@@ -19715,8 +20084,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/features/payment/OrderRefunds.test.tsx::shows the money and the xu of each refund"
-        - "apps/seller/src/features/seller/SellerReturns.test.tsx::names the money and the xu of a refund"
+        - "apps/buyer/src/features/order/UndoSection.test.tsx::shows the money and the xu of each refund"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: buyer.cod-platform-share.cps-15-the-buyer-reads-that-the-xu-came-back
@@ -19726,14 +20094,14 @@ features:
     entry_route: "/account/orders/[id]"
     services: [buyer]
     acceptance:
-      - "When the buyer opens a decided return with 20000 xu and one that is not decided yet, and the seller reports the cash of the first as paid"
-      - "Then the first says that 20000 xu are back, the second does not, and the notification names 20000 xu"
+      - "When the buyer opens a decided return with 20000 xu that `promotion` took back into the account, and one that is not decided yet, and the decision of the first is told"
+      - "Then the first says that 20000 xu are back, the second does not, and the notice of the decision names 20000 xu"
     tags: [cod-platform-share]
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/features/order/ReturnRequestSection.test.tsx::says which xu came back"
-        - "contexts/messaging/notification/internal/events/cod_return_text_test.go::TestASettledReturnNamesItsXu"
+        - "apps/buyer/src/features/order/UndoSection.test.tsx::says which xu came back"
+        - "contexts/messaging/notification/internal/events/undo_notices_test.go::TestEveryUndoEventGivesTheNoticesOfTheTable"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: buyer.checkout-xu-ui.cxu-3-the-switch-shows-what-it-takes-off
@@ -19853,6 +20221,8 @@ features:
         - "apps/buyer/src/features/order/OrderList.test.tsx::names the xu used on an order"
         - "apps/buyer/src/features/order/OrderActionButtons.test.tsx::names the money and the xu that a cancel gives back"
         - "apps/buyer/src/features/order/OrderActionButtons.test.tsx::limits a return by the order value and names both parts"
+        - "apps/buyer/src/features/order/CancelDialog.test.tsx::names what comes back"
+        - "apps/buyer/src/features/order/ReturnRequestModal.test.tsx::opens with all that is left and names what comes back"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: buyer.checkout-xu-ui.cxu-10-the-history-leads-to-the-order

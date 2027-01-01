@@ -80,15 +80,3 @@ func (r *InMemoryReturnRepository) ListStaffReturns(_ context.Context, f store.S
 	})
 	return out, next, nil
 }
-
-func (r *InMemoryReturnRepository) ListReturnsByOrders(_ context.Context, orderIDs []string) ([]store.OrderReturn, error) {
-	r.mu.RLock()
-	defer r.mu.RUnlock()
-	var out []store.OrderReturn
-	for _, ret := range r.returns {
-		if slices.Contains(orderIDs, ret.OrderID) {
-			out = append(out, ret)
-		}
-	}
-	return out, nil
-}

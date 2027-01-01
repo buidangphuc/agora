@@ -121,7 +121,7 @@ def return_section_shows_pending(world: World) -> None:
     detail = _detail(world)
     expect(detail.rma_dialog).to_have_count(0, timeout=timeouts.DEFAULT)
     detail.tab("Trả hàng / Hoàn tiền").click()
-    expect(detail.rma_status).to_have_text("Chờ duyệt", timeout=timeouts.DEFAULT)
+    expect(detail.rma_status).to_have_text("Chờ người bán trả lời", timeout=timeouts.DEFAULT)
 
 
 @then("the 403 page is shown with a link back to my orders")

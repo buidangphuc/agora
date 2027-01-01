@@ -82,6 +82,7 @@ func TestEachDecisionSendsTheSellerOneNotice(t *testing.T) {
 			want := &notificationv1.Notification{
 				Id: got.GetId(), CreatedAt: got.GetCreatedAt(), UserId: "seller_a", Code: code, Params: params,
 				Type: notificationv1.NotificationType_NOTIFICATION_TYPE_SYSTEM, LinkUrl: "/seller/listing_1/edit",
+				Audience: notificationv1.NotificationAudience_NOTIFICATION_AUDIENCE_SELLER,
 			}
 			if !proto.Equal(got, want) {
 				t.Fatalf("notice = %v, want %v", got, want)

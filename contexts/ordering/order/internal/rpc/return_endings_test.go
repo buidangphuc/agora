@@ -52,23 +52,29 @@ func TestAutoRefundDateOnTheWire(t *testing.T) {
 	online := e.returnIn(t, true, approvedSt)
 	cash := e.returnIn(t, false, approvedSt)
 
+	row := func(ctx context.Context, id string) *orderv1.OrderUndo {
+		t.Helper()
+		res, err := e.h.ListOrderUndos(ctx, &orderv1.ListOrderUndosRequest{OrderId: e.read(t, rmaSeller(), id).GetOrderId()})
+		if err != nil || len(res.GetUndos()) != 1 {
+			t.Fatalf("ListOrderUndos = %v (%v)", res, err)
+		}
+		return res.GetUndos()[0]
+	}
 	for name, ctx := range map[string]context.Context{"buyer": buyerCtxForRMA(), "seller": rmaSeller()} {
-		got := e.read(t, ctx, online)
-		if want := got.GetUpdatedAt().AsTime().Add(72 * time.Hour); got.GetAutoRefundAt() == nil || !got.GetAutoRefundAt().AsTime().Equal(want) {
-			t.Fatalf("%s reads auto_refund_at %v, want %v", name, got.GetAutoRefundAt(), want)
+		want := e.read(t, ctx, online).GetUpdatedAt().AsTime().Add(72 * time.Hour)
+		if got := row(ctx, online).GetDeadlineAt(); got == nil || !got.AsTime().Equal(want) {
+			t.Fatalf("%s reads the deadline %v, want %v", name, got, want)
 		}
-		if at := e.read(t, ctx, cash).GetAutoRefundAt(); at == nil {
-			t.Fatalf("%s reads no auto_refund_at on a cash return", name)
+		want = e.read(t, ctx, cash).GetUpdatedAt().AsTime().Add(72 * time.Hour)
+		if got := row(ctx, cash).GetDeadlineAt(); got == nil || !got.AsTime().Equal(want) {
+			t.Fatalf("%s reads the deadline %v on a cash return, want %v", name, got, want)
 		}
 	}
-	listed, err := e.h.ListOrderReturns(buyerCtxForRMA(), &orderv1.ListOrderReturnsRequest{OrderId: e.read(t, rmaSeller(), online).GetOrderId()})
-	if err != nil || len(listed.GetReturns()) != 1 || listed.GetReturns()[0].GetAutoRefundAt() == nil {
-		t.Fatalf("ListOrderReturns = %v (%v), want the deadline", listed, err)
-	}
+	waiting := row(rmaSeller(), online)
 	if err := e.setStatus(rmaSeller(), online, decidedSt); err != nil {
 		t.Fatal(err)
 	}
-	if at := e.read(t, rmaSeller(), online).GetAutoRefundAt(); at != nil {
-		t.Fatalf("auto_refund_at = %v after the refund", at)
+	if got := row(rmaSeller(), online); got.GetStage() == waiting.GetStage() || got.GetDeadlineAt() != nil {
+		t.Fatalf("after the refund the row is %v", got)
 	}
 }

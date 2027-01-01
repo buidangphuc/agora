@@ -52,7 +52,7 @@ func (f *fakeInbox) CreateNotification(_ context.Context, n *notificationv1.Noti
 	return n, nil
 }
 
-func (f *fakeInbox) ListNotifications(_ context.Context, userID string, limit, offset int) ([]*notificationv1.Notification, int32, error) {
+func (f *fakeInbox) ListNotifications(_ context.Context, userID string, _ notificationv1.NotificationAudience, limit, offset int) ([]*notificationv1.Notification, int32, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.enter()
@@ -82,7 +82,7 @@ func (f *fakeInbox) ListNotifications(_ context.Context, userID string, limit, o
 	return out, unread, nil
 }
 
-func (f *fakeInbox) MarkAsRead(_ context.Context, id, userID string) error {
+func (f *fakeInbox) MarkAsRead(_ context.Context, id, userID string, _ notificationv1.NotificationAudience) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.enter()
@@ -106,7 +106,7 @@ func (f *fakeInbox) MarkAsRead(_ context.Context, id, userID string) error {
 	return inbox.ErrNotFound
 }
 
-func (f *fakeInbox) GetUnreadCount(_ context.Context, userID string) (int32, error) {
+func (f *fakeInbox) GetUnreadCount(_ context.Context, userID string, _ notificationv1.NotificationAudience) (int32, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.enter()
@@ -299,6 +299,6 @@ func dial(t *testing.T, h *rpc.Handler) notificationv1.NotificationServiceClient
 
 func seed(f *fakeInbox, user string, ids ...string) {
 	for _, id := range ids {
-		_, _ = f.CreateNotification(context.Background(), &notificationv1.Notification{Id: id, UserId: user, Title: "t " + id})
+		_, _ = f.CreateNotification(context.Background(), &notificationv1.Notification{Id: id, UserId: user})
 	}
 }

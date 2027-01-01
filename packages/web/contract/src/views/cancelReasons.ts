@@ -111,37 +111,10 @@ export function sellerCancelText(reason: number, lang: Lang): string {
   return textOf(SELLER_CANCEL_TEXT[lang], reason);
 }
 
-const MONEY_BACK: readonly CancelReason[] = [
-  CancelReason.SELLER_UNAVAILABLE,
-  CancelReason.PARCEL_RETURNED,
-  CancelReason.PARCEL_LOST,
-  CancelReason.PARCEL_DAMAGED,
-  CancelReason.PICKUP_FAILED,
-];
-
 export function buyerCancelNote(
-  order: Pick<
-    ViewOrder,
-    | "cancelReason"
-    | "paidAt"
-    | "totalAmount"
-    | "xuAmount"
-    | "directRefundedAmount"
-  >,
+  order: Pick<ViewOrder, "cancelReason">,
 ): string {
-  const note = buyerCancelText(order.cancelReason, "vi");
-  if (!MONEY_BACK.includes(order.cancelReason)) return note;
-  const back = [
-    order.paidAt && order.totalAmount > 0 ? "số tiền đã thanh toán" : "",
-    order.xuAmount > 0 ? "số xu đã dùng" : "",
-  ]
-    .filter(Boolean)
-    .join(" và ");
-  if (back && order.directRefundedAmount)
-    return `${note} Phần còn lại của ${back} (nếu còn) sẽ được hoàn lại.`;
-  return back
-    ? `${note} ${back.charAt(0).toUpperCase()}${back.slice(1)} sẽ được hoàn lại.`
-    : note;
+  return buyerCancelText(order.cancelReason, "vi");
 }
 
 export function sellerCancelNote(

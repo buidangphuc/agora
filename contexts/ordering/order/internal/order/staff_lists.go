@@ -4,16 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 )
 
 type StaffReturn struct {
-	Return      store.OrderReturn
-	Parts       store.ReturnParts
-	CanEscalate bool
-	PaidOnline  bool
+	Return store.OrderReturn
+	Undo   UndoView
 }
 
 func (s *OrderService) ListStaffOrders(ctx context.Context, f store.StaffOrdersFilter) ([]store.StaffOrderRow, *store.StaffCursor, error) {
@@ -25,10 +22,13 @@ func (s *OrderService) ListStaffOrders(ctx context.Context, f store.StaffOrdersF
 }
 
 func (s *OrderService) ListStaffReturns(ctx context.Context, f store.StaffReturnsFilter) ([]StaffReturn, *store.StaffCursor, error) {
-	orderRepo, ok := s.orderRepo.(store.StaffOrderLister)
-	returnRepo, ok2 := s.returnRepo.(store.StaffReturnLister)
-	if !ok || !ok2 {
-		return nil, nil, errors.New("repositories do not support staff lists")
+	returnRepo, ok := s.returnRepo.(store.StaffReturnLister)
+	if !ok {
+		return nil, nil, errors.New("return repository does not support staff lists")
+	}
+	reader, err := s.workReader()
+	if err != nil {
+		return nil, nil, err
 	}
 	page, next, err := returnRepo.ListStaffReturns(ctx, f)
 	if err != nil || len(page) == 0 {
@@ -38,36 +38,17 @@ func (s *OrderService) ListStaffReturns(ctx context.Context, f store.StaffReturn
 	for i, r := range page {
 		ids[i] = r.OrderID
 	}
-	slices.Sort(ids)
-	ids = slices.Compact(ids)
-	orders, err := orderRepo.ListOrdersByIDs(ctx, ids)
+	views, err := s.undoViews(ctx, reader, ids)
 	if err != nil {
 		return nil, nil, err
-	}
-	all, err := returnRepo.ListReturnsByOrders(ctx, ids)
-	if err != nil {
-		return nil, nil, err
-	}
-	orderByID := make(map[string]store.Order, len(orders))
-	for _, o := range orders {
-		orderByID[o.ID] = o
-	}
-	returnsByOrder := map[string][]store.OrderReturn{}
-	for _, r := range all {
-		returnsByOrder[r.OrderID] = append(returnsByOrder[r.OrderID], r)
 	}
 	out := make([]StaffReturn, len(page))
 	for i, r := range page {
-		o, found := orderByID[r.OrderID]
+		view, found := views[r.ID]
 		if !found {
-			return nil, nil, fmt.Errorf("order %s of return %s: %w", r.OrderID, r.ID, store.ErrOrderNotFound)
+			return nil, nil, fmt.Errorf("return %s of order %s is gone", r.ID, r.OrderID)
 		}
-		out[i] = StaffReturn{
-			Return:      r,
-			Parts:       PartsOfReturn(r, o, returnsByOrder[r.OrderID]),
-			CanEscalate: s.CanEscalate(r, o),
-			PaidOnline:  o.PaidAt != nil,
-		}
+		out[i] = StaffReturn{Return: r, Undo: view}
 	}
 	return out, next, nil
 }

@@ -15,6 +15,7 @@ import { getPrincipal } from "@/lib/gateway/session";
 import { setupUser } from "@/test/user";
 import {
   AlertType,
+  NotificationAudience,
   NotificationType,
 } from "@fe-platform/contract/platform/notification/v1/notification_pb";
 import { violations } from "@fe-platform/ui/testing/axe";
@@ -63,12 +64,13 @@ function note(
 ): ViewNotification {
   return {
     id: `n${i}`,
-    title: `Thông báo ${i}`,
-    body: `Nội dung ${i}`,
     type,
+    audience: NotificationAudience.BUYER,
     linkUrl: `/x/${i}`,
     isRead,
     createdAt: "04/10/2026",
+    code: "ORDER_SHIPPED_BUYER",
+    params: { trackingCode: `TRK-${i}.` },
   };
 }
 
@@ -149,15 +151,11 @@ describe("/notifications", () => {
       notifications: [
         {
           ...note(1, NotificationType.CHAT),
-          title: "",
-          body: "",
           code: "CHAT_MESSAGE_RECIPIENT",
           params: { senderName: "Shop An", messageExcerpt: "Còn hàng không?" },
         },
         {
           ...note(2, NotificationType.SYSTEM),
-          title: "",
-          body: "",
           code: "LISTING_APPROVED_SELLER",
           params: { listingTitle: "Áo thun" },
         },
@@ -188,7 +186,7 @@ describe("/notifications", () => {
       within(tabs).getByRole("link", { name: /Đơn hàng/ }),
     ).toHaveAttribute("href", "/notifications?tab=order");
     expect(screen.getAllByTestId("notification-item")).toHaveLength(2);
-    expect(screen.queryByText("Thông báo 2")).toBeNull();
+    expect(screen.queryByText(/TRK-2\./)).toBeNull();
   });
 
   it("an unknown tab falls back to all", async () => {
@@ -217,27 +215,45 @@ describe("/notifications", () => {
     expect(screen.getAllByText("Chưa đọc")).toHaveLength(1);
   });
 
-  it("[Order lifecycle: the new-order notification opens the seller order] a /seller link opens on the seller app, buyer links stay relative", async () => {
-    vi.stubEnv("NEXT_PUBLIC_SELLER_APP_URL", "");
+  it("renders the link of a notice unchanged", async () => {
     vi.mocked(listNotifications).mockResolvedValue({
       notifications: [
-        { ...note(1, NotificationType.ORDER), linkUrl: "/seller/orders/o1" },
+        { ...note(1, NotificationType.ORDER), linkUrl: "/sellers/x" },
         { ...note(2, NotificationType.ORDER), linkUrl: "/checkout/pay/o2" },
-        { ...note(3, NotificationType.ORDER), linkUrl: "/sellers/x" },
+        { ...note(3, NotificationType.ORDER), linkUrl: "/seller/orders/o1" },
         { ...note(4, NotificationType.ORDER), linkUrl: "" },
       ],
       totalUnread: 0,
     });
     render(await NotificationsPage({}));
-    const items = screen.getAllByTestId("notification-item");
-    expect(items[0]).toHaveAttribute(
-      "href",
-      "http://localhost:3001/seller/orders/o1",
+    expect(
+      screen
+        .getAllByTestId("notification-item")
+        .map((item) => item.getAttribute("href")),
+    ).toEqual(["/sellers/x", "/checkout/pay/o2", "/seller/orders/o1", "#"]);
+  });
+
+  it("notices about money stand with the orders", async () => {
+    vi.mocked(listNotifications).mockResolvedValue({
+      notifications: [note(1, NotificationType.MONEY, false)],
+      totalUnread: 1,
+    });
+    vi.mocked(markAllNotificationsReadAction).mockResolvedValue({ ok: true });
+    render(
+      await NotificationsPage({
+        searchParams: Promise.resolve({ tab: "order" }),
+      }),
     );
-    expect(items[1]).toHaveAttribute("href", "/checkout/pay/o2");
-    expect(items[2]).toHaveAttribute("href", "/sellers/x");
-    expect(items[3]).toHaveAttribute("href", "#");
-    vi.unstubAllEnvs();
+    const item = screen.getByTestId("notification-item");
+    expect(item).toHaveAttribute("data-type", "money");
+    expect(item).toHaveTextContent("Đơn hàng");
+    expect(
+      screen.getByText("Thông báo về tiền, hoàn và trả luôn được gửi."),
+    ).toBeInTheDocument();
+    const group = screen.getByRole("group", { name: "Loại thông báo" });
+    expect(within(group).getAllByRole("checkbox")).toHaveLength(2);
+    await setupUser().click(screen.getByRole("button", { name: MARK_ALL }));
+    expect(markAllNotificationsReadAction).toHaveBeenCalledTimes(1);
   });
 
   it("clicking an unread row marks that notification as read and opens it", async () => {

@@ -65,6 +65,9 @@ and undone and whether all goods are undone, and the batches of the balanced led
 every batch sums to 0). It answers with `UndoMoneyChanged` on `payment.events`, and `order` repeats a request for an
 answer with `UndoMoneyRepeated` on `order.events`.
 
+`order` computes one stage of a claim, a refund or a cancel from its own rows, never stores it, and puts it into
+`ReturnChanged`, `UndoDecided` and `UndoProgressed` and into `ListOrderUndos` and the queues of staff.
+
 ---
 
 ## 2. Transactional outbox

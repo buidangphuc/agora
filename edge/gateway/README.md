@@ -56,6 +56,8 @@ The moderation procedures need a staff permission too, and `admin` opens none of
 
 `OrderService.CreateGoodwillRefund` is a write that is sent once, without an edge scope gate: the seller of the order may call it, and `order` checks him or `payment.refund`. `OrderService.RetryUndoBooking` needs `refund.decide`, is a write that is sent once, and `order` checks it again.
 
+`OrderService.ListOrderUndos`, `QuoteUndo` and `ListUndoWork` are reads that may be repeated, without an edge scope gate: buyers, sellers and staff with different permissions call them, and `order` decides.
+
 `SharingService.ListMyShareLinks` (read) and `DeleteShareLink` (write, one attempt) are forwarded with the verified principal and no edge scope gate; `referral` checks the owner.
 
 `ReferralService.ListHeldRewards` (read) and `ResolveHeldReward` (write, one attempt) are forwarded for `referral.view` and `referral.decide`; `referral` checks the permission again.

@@ -91,6 +91,10 @@ func TestTheUndosMatchTheGoldenFilesThatReadersUse(t *testing.T) {
 				t.Fatal(err)
 			}
 			d.Undo.Seq, d.Undo.DecidedAt = 1, paidAt.Add(72*time.Hour)
+			if c.ask.Goodwill != nil && d.Undo.DisputeFrom != nil {
+				from := d.Undo.DecidedAt.Add(store.ApprovedCashGrace)
+				d.Undo.DisputeFrom = &from
+			}
 			row, _, err := events.BuildUndoDecidedOutboxRow(d)
 			if err != nil {
 				t.Fatal(err)

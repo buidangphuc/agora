@@ -21,13 +21,6 @@ export {
   createOrder,
   previewCheckout,
 } from "./orders-checkout.js";
-export {
-  type ViewOrderReturn,
-  confirmCashReceived,
-  createReturnRequest,
-  getReturnStatusText,
-  listOrderReturns,
-} from "./orders-returns.js";
 export type { ViewOrder, ViewOrderItem } from "./orders-shared.js";
 export {
   type TrackingResult,

@@ -91,7 +91,7 @@ func (r *undoRig) approved(o store.Order, amount int64) store.OrderReturn {
 	if err != nil {
 		r.t.Fatal(err)
 	}
-	if ret, err = r.returns.TransitionReturn(r.t.Context(), ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
+	if ret, err = r.returns.TransitionReturn(r.t.Context(), ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER}); err != nil {
 		r.t.Fatal(err)
 	}
 	return ret
@@ -234,11 +234,11 @@ func TestDecisionsAtOnceWriteOneUndo(t *testing.T) {
 	ret := r.approved(o, 82396)
 	decisions := []func(context.Context) error{
 		func(ctx context.Context) error {
-			_, err := r.returns.RefundReturn(ctx, ret.ID, orderv1.UndoActor_UNDO_ACTOR_SELLER)
+			_, err := r.returns.RefundReturn(ctx, ret.ID, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER})
 			return err
 		},
 		func(ctx context.Context) error {
-			_, err := r.returns.RefundReturn(ctx, ret.ID, orderv1.UndoActor_UNDO_ACTOR_SYSTEM)
+			_, err := r.returns.RefundReturn(ctx, ret.ID, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SYSTEM})
 			return err
 		},
 		func(ctx context.Context) error { _, _, err := r.returns.RuleReturn(ctx, ret.ID); return err },
@@ -268,7 +268,7 @@ func (r *undoRig) rejected(o store.Order, amount int64) store.OrderReturn {
 	if err != nil {
 		r.t.Fatal(err)
 	}
-	if ret, err = r.returns.TransitionReturn(r.t.Context(), ret.ID, store.ReturnStatusPending, store.ReturnStatusRejected, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
+	if ret, err = r.returns.TransitionReturn(r.t.Context(), ret.ID, store.ReturnStatusPending, store.ReturnStatusRejected, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER}); err != nil {
 		r.t.Fatal(err)
 	}
 	return ret

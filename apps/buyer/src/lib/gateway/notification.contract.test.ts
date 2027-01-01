@@ -94,7 +94,7 @@ it("notices map to plain codes and parameters", async () => {
                 stock: 0,
               },
             },
-            { id: "n2", title: "Đơn mới", body: "Có đơn" },
+            { id: "n2" },
             { id: "n3", code: 99 as NotificationCode },
           ],
           totalUnread: 3,
@@ -112,8 +112,6 @@ it("notices map to plain codes and parameters", async () => {
     stock: 0,
   });
   expect(notifications[1]).toMatchObject({
-    title: "Đơn mới",
-    body: "Có đơn",
     code: "UNSPECIFIED",
     params: undefined,
   });

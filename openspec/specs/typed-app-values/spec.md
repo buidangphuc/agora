@@ -414,33 +414,14 @@ empty.
 - **THEN** the contract test fails
 - **VERIFIED BY**: `contracts/refusal_reasons_contract_test.go` `TestEveryEmittedRefusalReasonIsInTheTableTheAppsRead`
 
-### Requirement: A notice is a code with parameters
-
-`notification` SHALL store and answer the notices of listings, chat messages, referral rewards, parcels, shipped orders and cancels by delivery as a `NotificationCode` and `NotificationParams`, with an empty title and body. The other notices of orders SHALL keep their title and body, with the code unset and no params. A stored parameter that a version does not know SHALL be skipped, and a value that cannot be read SHALL be an error.
-
-#### Scenario: Typed values: A notice keeps its code and every parameter
-- **WHEN** a notice with a code and every parameter is stored and listed, among them a stock of 0 and an amount above 2^53
-- **THEN** the code and the parameters read back unchanged
-- **VERIFIED BY**: `contexts/messaging/notification/internal/store/notice_code_pg_test.go` `TestANoticeKeepsItsCodeAndEveryParameter`
-
-#### Scenario: Typed values: An order notice has no code and no parameters
-- **WHEN** a notice with a title and a body is stored and listed
-- **THEN** its code is unspecified, it has no params and its texts are unchanged
-- **VERIFIED BY**: `contexts/messaging/notification/internal/store/notice_code_pg_test.go` `TestAnOrderNoticeReadsBackWithoutParameters`
-
-#### Scenario: Typed values: Parameters of a newer version are read
-- **WHEN** a stored notice has a parameter that this version does not know, and another has a value that is no set of parameters
-- **THEN** the first is listed with the known parameters and the second is an error
-- **VERIFIED BY**: `contexts/messaging/notification/internal/store/notice_code_pg_test.go` `TestStoredParametersOfANewerVersionAreRead`
-
 ### Requirement: The buyer app writes the words of a notice
 
-The buyer app SHALL write the title and the body of a coded notice from the label tables in the chosen language, with numbers formatted for that language, and SHALL fill the placeholders in one pass. A notice with an unset code SHALL show its stored title and body. A code that the app does not know, or a missing value of a placeholder, SHALL give the text of the unset code, and no placeholder SHALL stay unfilled. A chat notice without a sender name SHALL be titled as a new message, and one of an erased sender SHALL also say that the content was deleted.
+The buyer app and the seller app SHALL write the title and the body of a notice from the label tables in the chosen language, with numbers formatted for that language, and SHALL fill the placeholders in one pass. A code that is unset or that the app does not know, or a missing value of a placeholder, SHALL give the text of the unset code, and no placeholder SHALL stay unfilled. A chat notice without a sender name SHALL be titled as a new message, and one of an erased sender SHALL also say that the content was deleted.
 
 #### Scenario: Typed values: The buyer app writes the words of a coded notice
 - **WHEN** a notice with a code and its parameters is listed
 - **THEN** the app shows a title and a body that hold the values
-- **VERIFIED BY**: `packages/web/contract/src/views/notifications.test.ts` `writes every code with its parameters in %s`; `apps/buyer/src/app/(shop)/notifications/page.test.tsx` `writes the words of a coded notice`; `apps/buyer/src/lib/gateway/notification.contract.test.ts` `notices map to plain codes and parameters`
+- **VERIFIED BY**: `packages/web/contract/src/views/notifications.test.ts` `writes every code with its parameters in %s`; `apps/buyer/src/app/(shop)/notifications/page.test.tsx` `writes the words of a coded notice`; `packages/web/contract/src/views/notifications.test.ts` `maps every parameter of the contract`
 
 #### Scenario: Typed values: A notice the app cannot write shows no placeholder
 - **WHEN** a notice has a code that the app does not know, or lacks a value
@@ -465,7 +446,7 @@ The buyer app SHALL write the title and the body of a coded notice from the labe
 
 ### Requirement: The words of a parcel notice
 
-The app SHALL write the title and body of every parcel notice from its code and parameters, with the shipping brand, the tracking code and the reason in words. The notice to a buyer whose order ended SHALL name the money that goes back only when there is money or xu. The notice to the seller SHALL name no money.
+The app SHALL write the title and body of every parcel notice from its code and parameters, with the shipping brand, the tracking code and the reason in words. The notice to a buyer whose order ended SHALL say what will be given back only when there is money or xu, and SHALL NOT say that it was given back. The notice to the seller SHALL name no money.
 
 #### Scenario: Typed values: A parcel notice names the brand and the reason
 
@@ -476,8 +457,8 @@ The app SHALL write the title and body of every parcel notice from its code and 
 #### Scenario: Typed values: The money sentence stands only with money or xu
 
 - **WHEN** the app writes the notice to a buyer whose order ended, with money, xu, both or none
-- **THEN** the body names what goes back, and with none it has no money sentence and is still readable
-- **VERIFIED BY**: `packages/web/contract/src/views/notifications.test.ts` `adds the money that goes back for %o`
+- **THEN** the body says "Bạn sẽ được hoàn" with what goes back, and with none it has no money sentence and is still readable
+- **VERIFIED BY**: `packages/web/contract/src/views/notifications.test.ts` `adds what will be given back for %o`
 
 #### Scenario: Typed values: The seller reads what happens to the stock
 
@@ -485,7 +466,7 @@ The app SHALL write the title and body of every parcel notice from its code and 
 - **THEN** the body says that the stock is not added back and names no money
 - **VERIFIED BY**: `packages/web/contract/src/views/notifications.test.ts` `tells the seller what happens to the stock and no money`
 
-### Requirement: A cancelled order is explained by its reason
+### Requirement: The reason explains a cancelled order
 
 The web contract SHALL hold one text for every `CancelReason`, per reader and per language, and the apps SHALL explain a cancelled order with no other words; the choices a buyer picks from are not part of this.
 
@@ -498,7 +479,7 @@ The web contract SHALL hold one text for every `CancelReason`, per reader and pe
 | seller unavailable | the seller cannot deliver | the shop cannot deliver |
 | parcel returned, lost, damaged, pickup failed | the `deliveryEndBuyer` words of the notice | the `deliveryEndSeller` words of the notice |
 
-No text SHALL say that stock was added back for a lost or damaged parcel, a forced cancel or an unspecified reason. The note on the buyer screen SHALL add that money or xu are returned only for a cancel by the seller being unavailable or by a parcel reason, and only for what the order had: money when it was paid and its total is above zero, xu when it used xu. After a goodwill refund the note SHALL speak only of the rest.
+No text SHALL say that stock was added back for a lost or damaged parcel, a forced cancel or an unspecified reason. The note SHALL name no money and no xu; the stage of the cancel does (`undo-words`).
 
 #### Scenario: Cancel words: every reason has its text
 - **WHEN** an app asks for the text of any cancel reason in Vietnamese or English
@@ -520,7 +501,26 @@ No text SHALL say that stock was added back for a lost or damaged parcel, a forc
 - **THEN** each reader reads the same sentence as in the notice
 - **VERIFIED BY**: `packages/web/contract/src/views/cancelReasons.test.ts` `a parcel reason reads as its notice in %s`
 
-#### Scenario: Cancel words: money is named only when the order had it
+#### Scenario: Cancel words: the note names no money
 - **WHEN** a parcel reason cancels a paid order, a cash order, a cash order with xu, a paid order with xu, and a paid order with a goodwill refund
-- **THEN** the buyer note names the paid money, nothing, the xu, both, and only what is left
-- **VERIFIED BY**: `packages/web/contract/src/views/cancelReasons.test.ts` `names money only when the order was paid or used xu`, `names only the rest after a goodwill refund`
+- **THEN** the buyer note is the text of the reason alone for each of the five, without an amount and without a promise
+- **VERIFIED BY**: `packages/web/contract/src/views/cancelReasons.test.ts` `names no money for any order`
+
+### Requirement: Every notice is a code with parameters
+
+`notification` SHALL store and answer every notice, also those of parcels, orders and money, as a `NotificationCode` and `NotificationParams`, and SHALL write no sentence. A stored parameter that a version does not know SHALL be skipped, and a value that cannot be read SHALL be an error.
+
+#### Scenario: Typed values: A notice keeps its code and every parameter
+- **WHEN** a notice with a code and every parameter is stored and listed, among them a stock of 0 and an amount above 2^53
+- **THEN** the code and the parameters read back unchanged
+- **VERIFIED BY**: `contexts/messaging/notification/internal/store/notice_code_pg_test.go` `TestANoticeKeepsItsCodeAndEveryParameter`
+
+#### Scenario: Typed values: Parameters of a newer version are read
+- **WHEN** a stored notice has a parameter that this version does not know, and another has a value that is no set of parameters
+- **THEN** the first is listed with the known parameters and the second is an error
+- **VERIFIED BY**: `contexts/messaging/notification/internal/store/notice_code_pg_test.go` `TestStoredParametersOfANewerVersionAreRead`
+
+#### Scenario: Typed values: An order notice is a code too
+- **WHEN** each event of an order that tells somebody is consumed
+- **THEN** the notice has a code and parameters, and no sentence
+- **VERIFIED BY**: `contexts/messaging/notification/internal/events/order_build_test.go` `TestEveryNoticeOfAnOrderIsACode`

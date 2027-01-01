@@ -10,22 +10,19 @@ import "server-only";
 import { Timestamp } from "@bufbuild/protobuf";
 import { createPromiseClient } from "@connectrpc/connect";
 
-import { formatDate } from "@/domain/dateTime";
-import { ModerationReason } from "@fe-platform/contract/platform/listing/v1/listing_pb";
-import { ParcelReason } from "@fe-platform/contract/platform/logistics/v1/logistics_pb";
 import { NotificationService } from "@fe-platform/contract/platform/notification/v1/notification_connect";
 import {
   type AlertSubscription,
   AlertType,
-  type Notification,
-  NotificationCode,
-  type NotificationParams,
+  NotificationAudience,
   type NotificationPrefs,
   NotificationType,
 } from "@fe-platform/contract/platform/notification/v1/notification_pb";
-import { CancelReason } from "@fe-platform/contract/platform/order/v1/order_pb";
 
-import type { ViewNoticeParams } from "@fe-platform/contract/views/notifications";
+import {
+  type ViewNotification,
+  mapNotification,
+} from "@fe-platform/contract/views/notifications";
 import { gatewayTransport } from "@fe-platform/gateway-server";
 import { getToken } from "./session.js";
 
@@ -38,71 +35,12 @@ function notification() {
 }
 
 export { AlertType, NotificationType };
-
-export interface ViewNotification {
-  id: string;
-  title: string;
-  body: string;
-  type: NotificationType;
-  linkUrl: string;
-  isRead: boolean;
-  createdAt: string;
-  code?: string;
-  params?: ViewNoticeParams;
-}
+export type { ViewNotification };
 
 export interface ViewAlertSubscription {
   id: string;
   listingId: string;
   type: AlertType;
-}
-
-function tsToString(seconds?: bigint): string {
-  if (!seconds) return "";
-  return formatDate(Number(seconds) * 1000);
-}
-
-function mapParams(p: NotificationParams): ViewNoticeParams {
-  const reason = p.moderationReason;
-  const parcel = p.parcelReason;
-  const cancel = p.cancelReason;
-  const values: ViewNoticeParams = {
-    listingId: p.listingId,
-    listingTitle: p.listingTitle,
-    senderName: p.senderName,
-    messageExcerpt: p.messageExcerpt,
-    senderErased: p.senderErased,
-    amount: p.amount?.toString(),
-    previousAmount: p.previousAmount?.toString(),
-    xu: p.xu?.toString(),
-    stock: p.stock,
-    moderationReason:
-      reason === undefined
-        ? undefined
-        : (ModerationReason[reason] ?? "UNKNOWN"),
-    trackingCode: p.trackingCode,
-    parcelReason:
-      parcel === undefined ? undefined : (ParcelReason[parcel] ?? "UNKNOWN"),
-    cancelReason:
-      cancel === undefined ? undefined : (CancelReason[cancel] ?? "UNKNOWN"),
-  };
-  return Object.fromEntries(
-    Object.entries(values).filter(([, value]) => value !== undefined),
-  );
-}
-
-function mapNotification(n: Notification): ViewNotification {
-  return {
-    id: n.id,
-    title: n.title,
-    body: n.body,
-    type: n.type,
-    linkUrl: n.linkUrl,
-    isRead: n.isRead,
-    createdAt: tsToString(n.createdAt?.seconds),
-    code: NotificationCode[n.code] ?? "UNKNOWN",
-    params: n.params ? mapParams(n.params) : undefined,
-  };
 }
 
 function mapSubscription(s: AlertSubscription): ViewAlertSubscription {
@@ -118,7 +56,10 @@ export async function listNotifications(
 ): Promise<{ notifications: ViewNotification[]; totalUnread: number }> {
   // Errors propagate (empty != failed) so the route's error.tsx can offer a
   // retry instead of rendering an outage as "no notifications yet".
-  const res = await notification().listNotifications({ pageSize });
+  const res = await notification().listNotifications({
+    pageSize,
+    audience: NotificationAudience.BUYER,
+  });
   return {
     notifications: res.notifications.map(mapNotification),
     totalUnread: res.totalUnread,
@@ -130,7 +71,10 @@ export async function markNotificationRead(id: string): Promise<void> {
 }
 
 export async function markAllNotificationsRead(): Promise<void> {
-  await notification().markAsRead({ id: "" });
+  await notification().markAsRead({
+    id: "",
+    audience: NotificationAudience.BUYER,
+  });
 }
 
 // ── Price-drop / back-in-stock alert subscriptions ──────────────────────────

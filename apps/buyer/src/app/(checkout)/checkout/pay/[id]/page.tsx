@@ -78,14 +78,15 @@ export default async function PayPage(props: {
           <Result
             status="warning"
             title="Đơn hàng đã hết hạn thanh toán"
-            extra={accountLink("/account/orders")}
+            subTitle={buyerCancelNote(order)}
+            extra={accountLink(`/account/orders/${order.id}`)}
           />
         ) : (
           <Result
             status="warning"
             title="Đơn hàng đã bị hủy"
             subTitle={buyerCancelNote(order)}
-            extra={accountLink("/account/orders")}
+            extra={accountLink(`/account/orders/${order.id}`)}
           />
         );
     } else {

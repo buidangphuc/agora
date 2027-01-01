@@ -58,6 +58,17 @@ describe("admin middleware and the areas", () => {
     expect(await outcome("/admin/orders/o-1", ["order.view"])).toBe("pass");
   });
 
+  it("opens the work page with return.view or refund.view", async () => {
+    for (const permission of ["return.view", "refund.view"]) {
+      const member = [...VISITOR, permission];
+      expect(await outcome("/admin/undos", member)).toBe("pass");
+      expect(await outcome("/", member)).toBe("/admin/undos");
+    }
+    expect(await outcome("/admin/undos", [...VISITOR, "order.view"])).toBe(
+      "/forbidden",
+    );
+  });
+
   it("leads the old document tab to its page", async () => {
     const verifier = [...VISITOR, "kyc.view"];
     const moved = async (path: string) => {

@@ -7,6 +7,8 @@ waits for hydration first (`BasePage.wait_until_interactive`), never a sleep.
 
 from __future__ import annotations
 
+import re
+
 from playwright.sync_api import expect
 from pytest_bdd import given, parsers, then, when
 
@@ -29,6 +31,7 @@ _ACTIONS = {
     "Hoàn tiền": "refund",
     "Đã trả": "cash-paid",
 }
+_BADGES = {"Đã chấp nhận hoàn": re.compile("Đã chấp nhận hoàn|Đang chuyển tiền|Tiền đã về")}
 
 
 def _sign_in(world: World, actor) -> None:
@@ -100,7 +103,7 @@ _READS_AND_OFFERS = parsers.re(
 def reads_and_offers(world: World, prm, name, label, actions) -> None:  # noqa: F811
     page = _returns_page(world)
     rid = _rid(prm, name)
-    expect(page.status(rid)).to_contain_text(label, timeout=timeouts.NAVIGATION)
+    expect(page.status(rid)).to_contain_text(_BADGES.get(label, label), timeout=timeouts.NAVIGATION)
     want = {_ACTIONS[a.strip()] for a in actions.split(",") if a.strip()}
     for action in _ACTIONS.values():
         button = page.action(rid, action)
@@ -113,11 +116,11 @@ def reads_and_offers(world: World, prm, name, label, actions) -> None:  # noqa: 
 @then(parsers.parse('the return "{name}" reads "{label}" on the buyer\'s page'))
 def buyer_reads(world: World, prm, name, label) -> None:  # noqa: F811
     statuses = world.get_page(PageName.ORDER_DETAIL).return_statuses
-    expect(statuses.first).to_contain_text(label, timeout=timeouts.NAVIGATION)
+    expect(statuses.first).to_contain_text(_BADGES.get(label, label), timeout=timeouts.NAVIGATION)
 
 
 @then(parsers.parse('the buyer\'s page has no "{label}" button'))
 def buyer_no_refund(world: World, label) -> None:
     page = world.get_page(PageName.ORDER_DETAIL)
     expect(page.return_refund_buttons).to_have_count(0)
-    expect(world.page.get_by_test_id("return-refund")).to_have_count(0)
+    expect(world.page.get_by_test_id("undo-action-refund")).to_have_count(0)

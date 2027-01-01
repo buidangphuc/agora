@@ -184,7 +184,7 @@ func (r *InMemoryReturnRepository) ListReturnsByOrder(_ context.Context, orderID
 	return res, nil
 }
 
-func (r *InMemoryReturnRepository) TransitionReturn(ctx context.Context, id string, from, to store.ReturnStatus, _ orderv1.UndoActor) (store.OrderReturn, error) {
+func (r *InMemoryReturnRepository) TransitionReturn(ctx context.Context, id string, from, to store.ReturnStatus, _ store.By, opts ...store.TransitionOption) (store.OrderReturn, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -200,10 +200,13 @@ func (r *InMemoryReturnRepository) TransitionReturn(ctx context.Context, id stri
 	if ret.Status != from || !allowed {
 		return store.OrderReturn{}, store.ErrReturnStatusConflict
 	}
+	if to == store.ReturnStatusRejected {
+		ret.RejectReason = store.ResolveRejectReason(opts...)
+	}
 	return r.move(ret, to), nil
 }
 
-func (r *InMemoryReturnRepository) RefundReturn(ctx context.Context, id string, actor orderv1.UndoActor) (store.OrderReturn, error) {
+func (r *InMemoryReturnRepository) RefundReturn(ctx context.Context, id string, by store.By) (store.OrderReturn, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	ret, ok := r.returns[id]
@@ -216,7 +219,7 @@ func (r *InMemoryReturnRepository) RefundReturn(ctx context.Context, id string, 
 	if ret.Status != store.ReturnStatusApproved {
 		return store.OrderReturn{}, store.ErrReturnStatusConflict
 	}
-	return r.decide(ctx, ret, actor)
+	return r.decide(ctx, ret, by.Role)
 }
 
 func (r *InMemoryReturnRepository) RuleReturn(ctx context.Context, id string) (store.OrderReturn, bool, error) {
@@ -288,7 +291,7 @@ func (r *InMemoryReturnRepository) goodsClosed(orderID string) bool {
 	return false
 }
 
-func (r *InMemoryReturnRepository) RefundGoodwill(ctx context.Context, orderID string, actor orderv1.UndoActor, g store.Goodwill, _ time.Time) (store.Undo, error) {
+func (r *InMemoryReturnRepository) RefundGoodwill(ctx context.Context, orderID string, by store.By, g store.Goodwill, _ time.Time) (store.Undo, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.orderSource == nil {
@@ -313,7 +316,7 @@ func (r *InMemoryReturnRepository) RefundGoodwill(ctx context.Context, orderID s
 	if err := store.CheckGoodwill(o, g, reservedGoods, reservedShipping); err != nil {
 		return store.Undo{}, err
 	}
-	ask := store.UndoAsk{Actor: actor, Goodwill: &g}
+	ask := store.UndoAsk{Actor: by.Role, ByID: by.ID, Goodwill: &g}
 	if o.PaidAt == nil {
 		claim := g.Claim(o)
 		ask.Return = &claim
@@ -338,18 +341,18 @@ func (r *InMemoryReturnRepository) RefundGoodwill(ctx context.Context, orderID s
 	return u, nil
 }
 
-func (r *InMemoryReturnRepository) ReportCashPaid(_ context.Context, id string) (store.OrderReturn, error) {
+func (r *InMemoryReturnRepository) ReportCashPaid(_ context.Context, id string, _ store.By) (store.OrderReturn, error) {
 	return r.moveCash(id, orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID,
 		orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES)
 }
 
-func (r *InMemoryReturnRepository) ConfirmCash(_ context.Context, id string) (store.OrderReturn, error) {
+func (r *InMemoryReturnRepository) ConfirmCash(_ context.Context, id string, _ store.By) (store.OrderReturn, error) {
 	return r.moveCash(id, orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE,
 		orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES, orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID,
 		orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED)
 }
 
-func (r *InMemoryReturnRepository) CloseCash(_ context.Context, id, _ string) (store.OrderReturn, error) {
+func (r *InMemoryReturnRepository) CloseCash(_ context.Context, id, _ string, _ store.By) (store.OrderReturn, error) {
 	return r.moveCash(id, orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_CLOSED,
 		orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES, orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED)
 }

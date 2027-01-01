@@ -55,8 +55,8 @@ func TestTheGaugeCountsEachOpenState(t *testing.T) {
 		r.refund(id)
 		mustExec(t, r.pool, `UPDATE order_undos SET `+set+` WHERE id = $1`, "return:"+id)
 	}
-	cancel(`decided_at = now() - interval '14 minutes'`)
-	cancel(`decided_at = now() - interval '16 minutes'`)
+	cancel(`booking_state_at = now() - interval '14 minutes'`)
+	cancel(`booking_state_at = now() - interval '16 minutes'`)
 	cancel(`booking_state = 'refused', answer_code = 'above_payment', next_ask_at = NULL`)
 	cancel(`booking_state = 'booked', money_state = 'stuck', money_state_at = now()`)
 	cancel(`booking_state = 'booked', money_state = 'on_the_way', money_state_at = now() - interval '2 days'`)

@@ -4,14 +4,20 @@ import { revalidatePath } from "next/cache";
 
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
-import { formatPrice } from "@/components/ui/format";
 import { orderHref } from "@/features/orders/domain/orderFilters";
+import {
+  CANCEL_INSTEAD,
+  NOT_REFUNDABLE,
+  REFUSED,
+  aboveRestText,
+} from "@/features/undos/domain/quoteText";
 import {
   type GoodwillRefundResult,
   createGoodwillRefund,
 } from "@/lib/gateway/orders";
 import { requirePermission } from "@/lib/gateway/permission";
 
+import { formatMoney } from "./domain/amounts";
 import {
   PAYMENTS_PATH,
   type RefundBearer,
@@ -29,7 +35,8 @@ const PERM = "Bạn không có quyền thực hiện thao tác này.";
 const INVALID = "Dữ liệu không hợp lệ; chưa hoàn tiền.";
 const ACCEPTED = "Đã chấp nhận hoàn tiền.";
 const PAID_BY_AGORA = "Agora bù cho người bán số tiền này.";
-const BOOKED_LATER = "Khoản hoàn hiện ở đây khi hệ thống thanh toán ghi nhận.";
+const BOOKED_LATER =
+  "Khoản hoàn hiện ở trang thanh toán khi hệ thống thanh toán ghi nhận.";
 
 function acceptedText(
   seesReturns: boolean,
@@ -39,7 +46,7 @@ function acceptedText(
   if (cash.money === 0) {
     return `${ACCEPTED} Người mua nhận lại bằng xu, không có tiền mặt phải trả.`;
   }
-  const owed = `${ACCEPTED} Người bán cần trả ${formatPrice(cash.money)} tiền mặt cho người mua`;
+  const owed = `${ACCEPTED} Người bán cần trả ${formatMoney(cash.money)} tiền mặt cho người mua`;
   return seesReturns
     ? `${owed}; theo dõi ở yêu cầu ${cash.returnId} trên trang đơn hàng.`
     : `${owed}.`;
@@ -51,11 +58,11 @@ type Failure = Exclude<
 >;
 
 const FAILED: Record<Failure, string> = {
-  cancel_instead: "Đơn chưa gửi và sẽ không còn gì. Hãy hủy đơn.",
-  not_refundable: "Người mua chưa trả tiền cho đơn này, hoặc đơn đã hủy.",
+  cancel_instead: CANCEL_INSTEAD,
+  not_refundable: NOT_REFUNDABLE,
   id_taken:
     "Yêu cầu này đã được ghi nhận với số tiền hoặc người chịu khác. Hãy đóng biểu mẫu và kiểm tra lại.",
-  refused: "Đơn hàng không còn hoàn được khoản này. Hãy kiểm tra lại đơn.",
+  refused: REFUSED,
   invalid: INVALID,
   not_found: "Không tìm thấy đơn hàng này.",
   forbidden: PERM,
@@ -130,7 +137,7 @@ export async function createGoodwillRefundAction(
     return {
       ok: false,
       stale: true,
-      error: `Chỉ còn hoàn được ${formatPrice(res.goodsLeft)} tiền hàng và ${formatPrice(res.shippingLeft)} phí vận chuyển. Phần đang có yêu cầu trả hàng (đơn tiền mặt: cả yêu cầu đã từ chối) không tính vào đây.`,
+      error: aboveRestText(res.goodsLeft, res.shippingLeft),
     };
   }
   if (STALE.includes(res.status)) {

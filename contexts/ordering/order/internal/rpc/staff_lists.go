@@ -53,7 +53,8 @@ func (h *OrderHandler) ListOrdersForStaff(ctx context.Context, req *orderv1.List
 }
 
 func (h *OrderHandler) ListReturnsForStaff(ctx context.Context, req *orderv1.ListReturnsForStaffRequest) (*orderv1.ListReturnsForStaffResponse, error) {
-	if _, err := requireStaff(ctx, staffperm.ReturnView); err != nil {
+	principal, err := requireStaff(ctx, staffperm.ReturnView)
+	if err != nil {
 		return nil, err
 	}
 	statuses, err := staffStatuses[store.ReturnStatus](req.GetStatuses(), orderv1.ReturnStatus_name)
@@ -73,10 +74,8 @@ func (h *OrderHandler) ListReturnsForStaff(ctx context.Context, req *orderv1.Lis
 	}
 	out := &orderv1.ListReturnsForStaffResponse{Page: staffPage(next)}
 	for _, r := range rows {
-		w := toWireOrderReturn(r.Return)
-		w.CanEscalate = r.CanEscalate
-		setReturnParts(w, r.Parts)
-		out.Returns = append(out.Returns, &orderv1.StaffReturnRow{ReturnRequest: w, PaidOnline: r.PaidOnline})
+		v := r.Undo
+		out.Returns = append(out.Returns, &orderv1.StaffReturnRow{Undo: h.undoFor(readerOf(principal, v.Order), v.Order, v.Row)})
 	}
 	return out, nil
 }

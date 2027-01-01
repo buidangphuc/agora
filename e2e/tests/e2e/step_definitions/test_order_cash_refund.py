@@ -43,7 +43,7 @@ def buyer_confirms(world: World) -> None:
 @then(parsers.parse('the buyer reads "{text}" and has no button for the cash'))
 def buyer_cash_done(world: World, text: str) -> None:
     page = world.get_page(PageName.ORDER_DETAIL)
-    expect(page.return_cash_state).to_contain_text(text, timeout=timeouts.NAVIGATION)
+    expect(page.return_statuses).to_have_text(text, timeout=timeouts.NAVIGATION)
     expect(page.return_cash_received).to_have_count(0)
 
 
@@ -53,6 +53,6 @@ def buyer_cash_done(world: World, text: str) -> None:
 def seller_cash_done(world: World, prm, text: str, name: str) -> None:  # noqa: F811
     page = _returns_page(world)
     rid = _rid(prm, name)
-    expect(page.cash_state(rid)).to_contain_text(text, timeout=timeouts.NAVIGATION)
+    expect(page.status(rid)).to_have_text(text, timeout=timeouts.NAVIGATION)
     for action in ("approve", "reject", "refund", "cash-paid"):
         expect(page.action(rid, action)).to_have_count(0)

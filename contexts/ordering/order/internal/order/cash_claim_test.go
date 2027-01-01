@@ -45,7 +45,7 @@ func TestAReportWithoutAnAnswerEndsAfterSevenDays(t *testing.T) {
 	ctx := context.Background()
 	r := newCashSweepRig(t)
 	ret := r.newReturn(t, r.shipped(t, false).ID, store.ReturnStatusRefundDecided)
-	if _, err := r.svc.ReportCashPaid(ctx, ret.ID); err != nil {
+	if _, err := r.svc.ReportCashPaid(ctx, ret.ID, store.By{}); err != nil {
 		t.Fatal(err)
 	}
 	r.svc.SweepLifecycle(ctx, time.Now().Add(6*day))
@@ -61,10 +61,10 @@ func TestARuledCashIsEndedOnlyByTheBuyerOrStaff(t *testing.T) {
 		want orderv1.UndoMoneyState
 	}{
 		"the buyer confirms": {func(s *order.OrderService, id string) (store.OrderReturn, error) {
-			return s.ConfirmCashReceived(ctx, id)
+			return s.ConfirmCashReceived(ctx, id, store.By{})
 		}, orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE},
 		"staff close": {func(s *order.OrderService, id string) (store.OrderReturn, error) {
-			return s.CloseCashClaim(ctx, id, "the seller cannot be reached")
+			return s.CloseCashClaim(ctx, id, "the seller cannot be reached", store.By{})
 		}, orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_CLOSED},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -73,7 +73,7 @@ func TestARuledCashIsEndedOnlyByTheBuyerOrStaff(t *testing.T) {
 			if _, _, err := r.returns.RuleReturn(ctx, ret.ID); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := r.svc.ReportCashPaid(ctx, ret.ID); !errors.Is(err, order.ErrInvalidReturnStatus) {
+			if _, err := r.svc.ReportCashPaid(ctx, ret.ID, store.By{}); !errors.Is(err, order.ErrInvalidReturnStatus) {
 				t.Fatalf("report of a ruled cash = %v, want ErrInvalidReturnStatus", err)
 			}
 			r.svc.SweepLifecycle(ctx, time.Now().Add(365*day))
@@ -115,7 +115,7 @@ func TestASilentSellerCanBeDisputedAndIsNotPaidOut(t *testing.T) {
 	if _, err := r.outbox.pool.Exec(ctx, `UPDATE order_undos SET booking_state = 'booked' WHERE order_id = $1`, o.ID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := r.svc.ConfirmCashReceived(ctx, ret.ID); err != nil {
+	if _, err := r.svc.ConfirmCashReceived(ctx, ret.ID, store.By{}); err != nil {
 		t.Fatal(err)
 	}
 	r.svc.SweepLifecycle(ctx, time.Now().Add(34*day))

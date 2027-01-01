@@ -42,11 +42,12 @@ func TestTheGoldenEventOfChatNotifiesItsRecipient(t *testing.T) {
 	mustDeliver(t, events.NewChatHandler(&scriptedPool{tx: tx}, names, nil), value)
 
 	want := &notificationv1.Notification{
-		UserId:  "buyer-1",
-		Code:    chatCode,
-		Params:  &notificationv1.NotificationParams{SenderName: proto.String("Shop One"), MessageExcerpt: proto.String("Dạ còn hàng bạn nhé")},
-		Type:    notificationv1.NotificationType_NOTIFICATION_TYPE_CHAT,
-		LinkUrl: "/chat/t1",
+		UserId:   "buyer-1",
+		Audience: notificationv1.NotificationAudience_NOTIFICATION_AUDIENCE_BUYER,
+		Code:     chatCode,
+		Params:   &notificationv1.NotificationParams{SenderName: proto.String("Shop One"), MessageExcerpt: proto.String("Dạ còn hàng bạn nhé")},
+		Type:     notificationv1.NotificationType_NOTIFICATION_TYPE_CHAT,
+		LinkUrl:  "/chat/t1",
 	}
 	if len(tx.created) != 1 || !proto.Equal(tx.created[0], want) {
 		t.Fatalf("notifications = %v, want one %v", tx.created, want)

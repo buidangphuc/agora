@@ -2,10 +2,7 @@ import { render, screen } from "@testing-library/react";
 import React from "react";
 import { describe, expect, it } from "vitest";
 
-import {
-  OrderStatus,
-  ReturnStatus,
-} from "@fe-platform/contract/platform/order/v1/order_pb";
+import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { components } from "@fe-platform/tokens";
 
 import { OrderStatusBadge, orderStatusTone } from "./OrderStatusBadge";
@@ -17,21 +14,6 @@ describe("OrderStatusBadge", () => {
     expect(orderStatusTone({ status: OrderStatus.SHIPPED })).toBe("info");
     expect(orderStatusTone({ status: OrderStatus.COMPLETED })).toBe("success");
     expect(orderStatusTone({ status: OrderStatus.CANCELLED })).toBe("neutral");
-  });
-
-  it("maps return statuses to tones", () => {
-    expect(
-      orderStatusTone({ kind: "return", status: ReturnStatus.PENDING }),
-    ).toBe("warning");
-    expect(
-      orderStatusTone({ kind: "return", status: ReturnStatus.APPROVED }),
-    ).toBe("info");
-    expect(
-      orderStatusTone({ kind: "return", status: ReturnStatus.REJECTED }),
-    ).toBe("danger");
-    expect(
-      orderStatusTone({ kind: "return", status: ReturnStatus.REFUND_DECIDED }),
-    ).toBe("success");
   });
 
   it("renders the label with the tone classes, no emoji and no brand colour", () => {
@@ -49,20 +31,6 @@ describe("OrderStatusBadge", () => {
     }
     expect(badge.textContent).toMatch(/^[\p{L}\s]+$/u);
     expect(badge.className).not.toMatch(/action-primary|brand/);
-  });
-
-  it("keeps a testid on return badges", () => {
-    render(
-      <OrderStatusBadge
-        kind="return"
-        status={ReturnStatus.REFUND_DECIDED}
-        label="Đã chấp nhận hoàn tiền"
-        data-testid="return-status"
-      />,
-    );
-    expect(screen.getByTestId("return-status")).toHaveTextContent(
-      "Đã chấp nhận hoàn tiền",
-    );
   });
 
   it("renders an unknown status as a neutral tag with its text", () => {

@@ -4416,6 +4416,166 @@ features:
         - "contracts/platform/order/v1/undo_contract_test.go::TestUndoDecidedHasFixedNamesAndNumbers"
     notes: "undo-contract: contract only, no user journey yet; VERIFIED BY the tests above."
 
+  - id: undo-contract.the-stages-and-the-list-have-fixed-names-and-numbers
+    title: "Stage contract: The stages and the list have fixed names and numbers"
+    persona: guest
+    priority: P2
+    summary: "Stage contract: The stages and the list have fixed names and numbers (change undo-feedback-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "Then every value and field of the stages and the list has the name, number and type of the design"
+    tags: [undo-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/undo_stage_contract_test.go::TestTheStagesHaveFixedNamesAndNumbers"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-contract.no-stage-is-ahead-of-the-code
+    title: "Stage contract: No stage is ahead of the code"
+    persona: guest
+    priority: P2
+    summary: "Stage contract: No stage is ahead of the code (change undo-feedback-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "Then there is no stage of a dispute, of goods on their way back or of a debt"
+    tags: [undo-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/undo_stage_contract_test.go::TestNoStageIsAheadOfTheCode"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-contract.the-quote-has-fixed-names-and-numbers
+    title: "Stage contract: The quote has fixed names and numbers"
+    persona: guest
+    priority: P2
+    summary: "Stage contract: The quote has fixed names and numbers (change undo-feedback-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "Then the quote has the names, numbers and types of the design"
+    tags: [undo-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/undo_stage_contract_test.go::TestTheQuoteHasFixedNamesAndNumbers"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-contract.the-queues-have-fixed-names-and-numbers
+    title: "Stage contract: The queues have fixed names and numbers"
+    persona: guest
+    priority: P2
+    summary: "Stage contract: The queues have fixed names and numbers (change undo-feedback-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "Then the queues and the work of staff have the names, numbers and types of the design"
+    tags: [undo-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/undo_stage_contract_test.go::TestTheQueuesHaveFixedNamesAndNumbers"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-contract.the-reason-of-a-rejection-is-an-enum-everywhere
+    title: "Stage contract: The reason of a rejection is an enum everywhere"
+    persona: guest
+    priority: P2
+    summary: "Stage contract: The reason of a rejection is an enum everywhere (change undo-feedback-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "Then every field of a rejection has the type ReturnRejectReason"
+    tags: [undo-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/undo_stage_contract_test.go::TestARejectionNamesItsReasonByACode"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-contract.the-new-fields-have-fixed-names-and-numbers
+    title: "Stage contract: The new fields have fixed names and numbers"
+    persona: guest
+    priority: P2
+    summary: "Stage contract: The new fields have fixed names and numbers (change undo-feedback-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "Then the new fields of the three events have the names, numbers and types of the design"
+    tags: [undo-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/undo_stage_contract_test.go::TestTheEventsCarryTheStage"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-contract.an-event-does-not-name-who-acted
+    title: "Stage contract: An event does not name who acted"
+    persona: guest
+    priority: P2
+    summary: "Stage contract: An event does not name who acted (change undo-feedback-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "Then no event has an actor, a note or a text"
+    tags: [undo-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/undo_stage_contract_test.go::TestTheEventsNameNoActorAndNoText"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: undo-contract.the-flag-for-the-goods-is-a-field-of-its-own
+    title: "Stage contract: The flag for the goods is a field of its own"
+    persona: guest
+    priority: P2
+    summary: "Stage contract: The flag for the goods is a field of its own (change undo-feedback-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "Then closes_goods is a bool of its own and all_goods_undone is not changed"
+    tags: [undo-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/undo_stage_contract_test.go::TestAnUndoSaysWhetherItClosesTheGoods"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: notification-contract.the-codes-and-parameters-have-fixed-names-and-numbers
+    title: "Money notices: The codes and parameters have fixed names and numbers"
+    persona: guest
+    priority: P2
+    summary: "Money notices: The codes and parameters have fixed names and numbers (change undo-feedback-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "Then each type, audience, code and parameter has the name, number and type of the design"
+    tags: [notification-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/notification/v1/money_notice_contract_test.go::TestTheMoneyNoticesHaveFixedNamesAndNumbers"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: notification-contract.a-parameter-does-not-carry-typed-text
+    title: "Money notices: A parameter does not carry typed text"
+    persona: guest
+    priority: P2
+    summary: "Money notices: A parameter does not carry typed text (change undo-feedback-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "Then each parameter of a money notice is an id of an order, a number, a time or an enum"
+    tags: [notification-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/notification/v1/money_notice_contract_test.go::TestAMoneyNoticeCarriesNoTypedText"
+    notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
   - id: undo-contract.the-event-does-not-carry-typed-text
     title: "Undo contract: The event does not carry typed text"
     persona: guest
@@ -4579,7 +4739,7 @@ features:
     services: [contracts]
     acceptance:
       - "When the descriptor test reads the requests of the four RPCs"
-      - "Then they hold a return id, a decision or a note and no amount or status"
+      - "Then they hold a return id, a decision with the code of a rejection or a note, and no amount or status"
     tags: [undo-contract, unit]
     status: not-testable
     tests:
@@ -4588,22 +4748,38 @@ features:
     notes: "undo-contract: contract only, no user journey yet; VERIFIED BY the tests above."
 
   - id: undo-contract.a-value-of-the-contract-does-not-read-as-unknown
-    title: "Undo contract: A value of the contract does not read as unknown"
+    title: "Older feedback: A status does not read as unknown"
     persona: guest
     priority: P2
-    summary: "Undo contract: A value of the contract does not read as unknown (change undo-contract)"
+    summary: "Older feedback: A status does not read as unknown (change feedback-removals)"
     entry_route: /
     services: [contracts]
     acceptance:
-      - "When the test walks every ReturnStatus and the five cash states of the three apps"
-      - "Then each has its own text and REFUND_DECIDED reads Đã chấp nhận hoàn tiền"
+      - "When the test walks every value of ReturnStatus and a number that is not in the contract"
+      - "Then each value has its own word, and only the number reads Chưa xác định"
     tags: [undo-contract, unit]
     status: not-testable
     tests:
       unit:
         - "packages/web/contract/src/views/enum-coverage.test.ts::has its own text for every value of the contract"
-        - "packages/web/contract/src/views/orders.test.ts::names every cash state for buyer, seller and staff"
     notes: "undo-contract: contract only, no user journey yet; VERIFIED BY the tests above."
+
+  - id: undo-contract.older-feedback-nothing-names-what-went
+    title: "Older feedback: Nothing names what went"
+    persona: guest
+    priority: P2
+    summary: "Older feedback: Nothing names what went (change feedback-removals)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the test reads the descriptors and searches the code for the removed call and names"
+      - "Then they do not exist, their numbers are reserved, and a file that still names one fails"
+    tags: [feedback-removals, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/older_feedback_contract_test.go::TestTheOlderFeedbackIsGone"
+    notes: "feedback-removals: VERIFIED BY the tests above; no e2e scenario."
 
   - id: one-decider-contract.the-request-and-the-response-have-fixed-names-and-numbers
     title: "One decider contract: The request and the response have fixed names and numbers"
@@ -4688,25 +4864,6 @@ features:
     tests:
       unit:
         - "contracts/platform/order/v1/goodwill_contract_test.go::TestTheNumbersOfLogisticsStayFree"
-    notes: "one-decider-contract: contract only, no user journey yet; VERIFIED BY the tests above."
-
-  - id: one-decider-contract.a-kind-does-not-read-as-unknown
-    title: "One decider contract: A kind does not read as unknown"
-    persona: guest
-    priority: P2
-    summary: "One decider contract: A kind does not read as unknown (change one-decider-contract)"
-    entry_route: /
-    services: [contracts]
-    acceptance:
-      - "When the test walks every ReturnKind and maps a return of each"
-      - "Then each kind has its own word and a return without a kind reads Trả hàng"
-      - "And a kind that the build does not know reads Chưa xác định"
-    tags: [one-decider-contract, unit]
-    status: not-testable
-    tests:
-      unit:
-        - "packages/web/contract/src/views/orders.test.ts::names every kind of return"
-        - "packages/web/contract/src/views/orders.test.ts::reads a kind that this build does not know as unknown"
     notes: "one-decider-contract: contract only, no user journey yet; VERIFIED BY the tests above."
 
   - id: order-lifecycle-contract.order-with-lifecycle-fields-round-trips
@@ -15323,13 +15480,14 @@ features:
     services: [order]
     acceptance:
       - "When the descriptor test reads `ReturnStatus` and `OrderReturn`"
-      - "Then `RETURN_STATUS_REFUND_DECIDED` is 6, the numbers 4 and 5 are reserved, `auto_refund_at` is field 11 of type Timestamp, and every earlier value and field is unchanged"
+      - "Then `RETURN_STATUS_REFUND_DECIDED` is 6, the numbers 4 and 5 are reserved, field 11 (`auto_refund_at`) is reserved, and every earlier value and field is unchanged"
     tags: [order, unit]
     status: not-testable
     tests:
       unit:
         - "contracts/platform/order/v1/lifecycle_compat_test.go::TestLifecycleContract_EnumsHaveFixedNamesAndNumbers"
         - "contracts/platform/order/v1/lifecycle_compat_test.go::TestLifecycleContract_ReturnAndEventAdditionsAreFixed"
+        - "contracts/platform/order/v1/older_feedback_contract_test.go::TestTheOlderFeedbackIsGone"
     notes: "return-endings (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."
 
   - id: contracts.net-facts-the-correction-fields-have-fixed-numbers

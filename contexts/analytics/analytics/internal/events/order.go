@@ -89,11 +89,10 @@ func undoFacts(env *eventsv1.EventEnvelope) ([]*warehouse.OrderFactRecord, error
 		OrderID: ev.GetOrderId(), BuyerID: ev.GetBuyerId(), Currency: ev.GetCurrency(),
 		Status: status, OccurredAt: ev.GetSalePaidAt().AsTime().UTC(), RecordedAt: eventTime(env, ev.GetDecidedAt()),
 	}
-	closesVouchered := ev.GetAllGoodsUndone() && (ev.GetOrderValue() == 0 || ev.GetBeforeValue() < ev.GetOrderValue() || ev.GetPlatformVoucherGoods() > 0)
 	rows := lineFacts(env, correction, ev.GetOrderItems(), func(it *orderv1.OrderLineItemFact) (int32, int64) {
 		value := lineValue(it)
 		if paid == 0 {
-			if closesVouchered {
+			if ev.GetClosesGoods() {
 				return -it.GetQuantity(), -value
 			}
 			return 0, 0

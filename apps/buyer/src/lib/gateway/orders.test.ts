@@ -6,9 +6,6 @@ import {
   CancelReason,
   CheckoutVoucherScope,
   OrderStatus,
-  ReturnKind,
-  ReturnStatus,
-  UndoMoneyState,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 
@@ -22,7 +19,6 @@ import {
   getOrderResult,
   listBuyerOrders,
   listBuyerOrdersResult,
-  listOrderReturns,
   previewCheckout,
 } from "./orders.js";
 
@@ -332,42 +328,6 @@ describe("orders gateway wrapper", () => {
         ),
     });
     await expect(confirmReceipt("o1")).rejects.toBeInstanceOf(ConnectError);
-  });
-
-  it("listOrderReturns maps the returns through the gateway", async () => {
-    const listOrderReturnsRpc = vi.fn().mockResolvedValue({
-      returns: [
-        {
-          id: "r1",
-          orderId: "o1",
-          reason: "hỏng",
-          refundAmount: 200000n,
-          status: ReturnStatus.REFUND_DECIDED,
-          canEscalate: false,
-        },
-      ],
-    });
-    stubOrder({ listOrderReturns: listOrderReturnsRpc });
-    const res = await listOrderReturns("o1");
-    expect(listOrderReturnsRpc).toHaveBeenCalledWith({ orderId: "o1" });
-    expect(res).toEqual([
-      {
-        id: "r1",
-        orderId: "o1",
-        reason: "hỏng",
-        kind: ReturnKind.GOODS,
-        refundAmount: 200000,
-        status: ReturnStatus.REFUND_DECIDED,
-        statusText: "Đã chấp nhận hoàn tiền",
-        canEscalate: false,
-        autoRefundAt: "",
-        cashPart: 0,
-        xuPart: 0,
-        voucherPart: 0,
-        valuedAt: "",
-        moneyState: UndoMoneyState.UNSPECIFIED,
-      },
-    ]);
   });
 
   it("Checkout coherence: two shops show two groups with their own shipping", async () => {

@@ -9,7 +9,10 @@ import (
 	notificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/notification/v1"
 )
 
-var ErrNilPrefs = errors.New("prefs payload is required")
+var (
+	ErrNilPrefs       = errors.New("prefs payload is required")
+	ErrMoneyMandatory = errors.New("notices about money cannot be switched off")
+)
 
 type Repository interface {
 	Get(ctx context.Context, userID string) (*notificationv1.NotificationPrefs, error)
@@ -65,5 +68,10 @@ func (s *Service) Update(ctx context.Context, userID string, prefs *notification
 	if prefs.TypeEnabled == nil {
 		prefs.TypeEnabled = map[string]bool{}
 	}
+	money := notificationv1.NotificationType_NOTIFICATION_TYPE_MONEY.String()
+	if on, ok := prefs.TypeEnabled[money]; ok && !on {
+		return nil, ErrMoneyMandatory
+	}
+	delete(prefs.TypeEnabled, money)
 	return s.repo.Upsert(ctx, userID, prefs)
 }

@@ -22,7 +22,7 @@ func lockSender(ctx context.Context, q Querier, userID string) error {
 	return nil
 }
 
-func LockSenderAndCheckErased(ctx context.Context, q Querier, userID string) (bool, error) {
+func LockUserAndCheckErased(ctx context.Context, q Querier, userID string) (bool, error) {
 	if err := lockSender(ctx, q, userID); err != nil {
 		return false, err
 	}

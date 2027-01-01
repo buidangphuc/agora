@@ -49,7 +49,7 @@ func TestInboxStoreMapsOnlyAMissingNotificationToNotFound(t *testing.T) {
 		{"mark all with the database down", &execResult{err: down}, "", []any{"u1"}, down},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			err := inboxStore{store.NewNotifications(tc.q)}.MarkAsRead(context.Background(), tc.id, "u1")
+			err := inboxStore{store.NewNotifications(tc.q)}.MarkAsRead(context.Background(), tc.id, "u1", 0)
 			if !errors.Is(err, tc.want) {
 				t.Fatalf("error = %v, want %v", err, tc.want)
 			}

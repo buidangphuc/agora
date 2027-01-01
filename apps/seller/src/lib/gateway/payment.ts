@@ -1,16 +1,5 @@
 import "server-only";
 
-import {
-  type ViewPaymentTransaction,
-  mapTransaction,
-} from "@fe-platform/contract/views/payment";
-export {
-  type ViewPaymentRefund,
-  type ViewPaymentTransaction,
-  getPaymentMethodText,
-  getPaymentStatusText,
-} from "@fe-platform/contract/views/payment";
-
 import { Code, ConnectError } from "@connectrpc/connect";
 
 import {
@@ -30,21 +19,6 @@ import { getToken } from "./session.js";
 
 function gateway() {
   return makeClients(getToken());
-}
-
-export async function getPayment(
-  id?: string,
-  orderId?: string,
-): Promise<ViewPaymentTransaction | null> {
-  try {
-    const res = await gateway().payment.getPayment({
-      id: id ?? "",
-      orderId: orderId ?? "",
-    });
-    return res.transaction ? mapTransaction(res.transaction) : null;
-  } catch {
-    return null;
-  }
 }
 
 // ── Seller wallet (balance + ledger + payout) ───────────────────────────────

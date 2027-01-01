@@ -19,6 +19,7 @@ import {
   PaymentMethod,
   PaymentStatus,
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import { buyerCancelText } from "@fe-platform/contract/views/cancelReasons";
 
 import { startPaymentAction } from "@/features/payment/actions";
 import PaymentNotFound from "../not-found";
@@ -255,8 +256,36 @@ describe("/checkout/pay/[id]", () => {
     expect(screen.getByText("Agora đã hủy đơn hàng này.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Xem đơn hàng" })).toHaveAttribute(
       "href",
-      "/account/orders",
+      "/account/orders/order-12345678",
     );
+    noPaymentCalls();
+  });
+
+  it("a cancelled order leads to its money", async () => {
+    for (const cancelReason of [
+      CancelReason.PARCEL_LOST,
+      CancelReason.PAYMENT_EXPIRED,
+    ]) {
+      vi.mocked(getOrder).mockResolvedValue(
+        order(OrderStatus.CANCELLED, {
+          cancelReason,
+          paidAt: "24/12/2026 09:00",
+        }),
+      );
+      const { unmount } = render(
+        await PayPage({
+          params: Promise.resolve({ id: "order-12345678" }),
+        }),
+      );
+      expect(
+        screen.getByText(buyerCancelText(cancelReason, "vi")),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: "Xem đơn hàng" }),
+      ).toHaveAttribute("href", "/account/orders/order-12345678");
+      expect(document.body.textContent).not.toMatch(/sẽ được hoàn|\d+đ/);
+      unmount();
+    }
     noPaymentCalls();
   });
 

@@ -1,6 +1,7 @@
 package rpc_test
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -16,12 +17,13 @@ func TestReportedCashCanBeDisputed(t *testing.T) {
 	check := func(want bool) {
 		t.Helper()
 		got := e.read(t, buyerCtxForRMA(), id)
-		listed, err := e.h.ListOrderReturns(buyerCtxForRMA(), &orderv1.ListOrderReturnsRequest{OrderId: got.GetOrderId()})
-		if err != nil || len(listed.GetReturns()) != 1 {
-			t.Fatalf("ListOrderReturns = %v (%v)", listed, err)
+		listed, err := e.h.ListOrderUndos(buyerCtxForRMA(), &orderv1.ListOrderUndosRequest{OrderId: got.GetOrderId()})
+		if err != nil || len(listed.GetUndos()) != 1 {
+			t.Fatalf("ListOrderUndos = %v (%v)", listed, err)
 		}
-		if got.GetCanEscalate() != want || listed.GetReturns()[0].GetCanEscalate() != want {
-			t.Fatalf("can_escalate = %v alone and %v in the list, want %v", got.GetCanEscalate(), listed.GetReturns()[0].GetCanEscalate(), want)
+		offered := slices.Contains(listed.GetUndos()[0].GetAllowedActions(), orderv1.UndoAction_UNDO_ACTION_DISPUTE)
+		if got.GetCanEscalate() != want || offered != want {
+			t.Fatalf("can_escalate = %v alone and dispute offered %v in the list, want %v", got.GetCanEscalate(), offered, want)
 		}
 	}
 	check(true)

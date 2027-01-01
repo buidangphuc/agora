@@ -40,12 +40,16 @@ const REQUIRED_TEST_IDS = [
   "return-reason",
   "return-amount",
   "return-submit",
-  "return-status",
+  "undo-badge",
+  "undo-sentence",
 ];
+
+const SHARED_CARD = "../../packages/web/ui/src/adapters/UndoCard.tsx";
 
 describe("order screens source guards", () => {
   const files = sources();
   const all = files.map((f) => f.text).join("\n");
+  const withCard = `${all}\n${readFileSync(join(process.cwd(), SHARED_CARD), "utf8")}`;
 
   it("adds no tracking hooks", () => {
     expect(all).not.toMatch(
@@ -65,7 +69,7 @@ describe("order screens source guards", () => {
 
   it("keeps every existing e2e test id", () => {
     for (const id of REQUIRED_TEST_IDS) {
-      expect(all, id).toContain(`"${id}"`);
+      expect(withCard, id).toContain(`"${id}"`);
     }
   });
 

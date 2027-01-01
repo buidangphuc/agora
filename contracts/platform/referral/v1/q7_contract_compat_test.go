@@ -1026,10 +1026,10 @@ func TestQ7_MissingServerOwnedNoteIsCaught(t *testing.T) {
 var orderExisting = []string{
 	"CreateOrder", "GetOrder", "ListBuyerOrders", "ListSellerOrders", "UpdateOrderStatus",
 	"CancelOrder", "ConfirmReceipt", "CalculateShippingFee", "PreviewCheckout", "GetSagaState", "ForceFailSaga",
-	"CreateReturnRequest", "GetReturnRequest", "ListOrderReturns", "CreateShipment",
+	"CreateReturnRequest", "GetReturnRequest", "CreateShipment",
 	"GetShipmentTracking", "GetUserObligations", "ListOrderMoney", "ListSellerCodFlags", "ResolveSellerCodFlag",
 	"ListOrdersForStaff", "ListReturnsForStaff",
-	"DecideReturn", "ReportCashPaid", "ConfirmCashReceived", "CloseCashClaim", "CreateGoodwillRefund", "RetryUndoBooking", "GetDeliveryDetails",
+	"DecideReturn", "ReportCashPaid", "ConfirmCashReceived", "CloseCashClaim", "CreateGoodwillRefund", "RetryUndoBooking", "GetDeliveryDetails", "ListOrderUndos", "QuoteUndo", "ListUndoWork",
 }
 
 // Scenario: Q7 referral welcome contract: HasCompletedOrder RPC exists

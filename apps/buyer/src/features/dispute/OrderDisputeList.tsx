@@ -2,19 +2,11 @@ import { labelOf } from "@fe-platform/contract/views/labels";
 import React from "react";
 
 import type { ViewDispute } from "@/lib/gateway/disputes";
-import type { ViewOrderReturn } from "@/lib/gateway/orders";
-import { isCashState } from "@fe-platform/contract/views/orders";
-
-type ClaimedReturn = Pick<ViewOrderReturn, "id" | "status" | "moneyState"> &
-  Partial<Pick<ViewOrderReturn, "xuPart" | "valuedAt">>;
-
 export function OrderDisputeList({
   disputes,
-  returns = [],
   failed = false,
 }: {
   disputes: ViewDispute[];
-  returns?: ClaimedReturn[];
   failed?: boolean;
 }) {
   return (
@@ -42,23 +34,6 @@ export function OrderDisputeList({
                   {labelOf("disputeRuling", d.ruling)}
                 </p>
               )}
-              {d.ruling === "BUYER_FAVOUR" &&
-                returns.some(
-                  (r) => r.id === d.returnId && r.valuedAt && r.xuPart,
-                ) && (
-                  <p className="text-text-secondary">
-                    Phần trả bằng xu đã được trả về tài khoản xu của bạn
-                  </p>
-                )}
-              {d.ruling === "BUYER_FAVOUR" &&
-                returns.some(
-                  (r) => r.id === d.returnId && isCashState(r.moneyState),
-                ) && (
-                  <p className="text-text-secondary">
-                    Agora không giữ tiền của đơn COD nên không thể hoàn thay
-                    người bán
-                  </p>
-                )}
               {d.resolution !== "" && (
                 <p className="text-text-secondary">{d.resolution}</p>
               )}

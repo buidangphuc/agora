@@ -167,6 +167,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		store.WithCancelledOutbox(events.BuildCancelledOutboxRow),
 		store.WithUndoOutbox(events.BuildUndoDecidedOutboxRow),
 		store.WithClosedClaimOutbox(events.BuildReturnChangedOutboxRow),
+		store.WithStageOutbox(events.BuildUndoProgressedOutboxRow),
 		store.WithUndoRepeatOutbox(events.BuildUndoMoneyRepeatedOutboxRow),
 		store.WithPlacedOutbox(events.BuildPlacedOutboxRow),
 		store.WithReminderOutbox(events.BuildPaymentReminderOutboxRow),

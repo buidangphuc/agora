@@ -22,13 +22,6 @@ const PARCEL = [
 ] as const;
 const STOCK_BACK = /Tồn kho (sản phẩm )?(được cộng lại|đã được hoàn lại)/;
 
-const paid = {
-  paidAt: "01:30:00 2/1/2026",
-  totalAmount: 1000,
-  xuAmount: 0,
-};
-const cod = { paidAt: "", totalAmount: 1000, xuAmount: 0 };
-
 describe("cancel reason words", () => {
   it.each(LANGS)("has words for every reason in %s", (lang) => {
     for (const reason of REASONS) {
@@ -50,9 +43,7 @@ describe("cancel reason words", () => {
       CancelReason.PARCEL_LOST,
       CancelReason.PARCEL_DAMAGED,
     ]) {
-      expect(buyerCancelNote({ ...paid, cancelReason })).not.toMatch(
-        STOCK_BACK,
-      );
+      expect(buyerCancelNote({ cancelReason })).not.toMatch(STOCK_BACK);
       expect(sellerCancelNote({ cancelReason })).not.toMatch(STOCK_BACK);
       expect(sellerCancelText(cancelReason, "en")).toContain("not added back");
     }
@@ -68,9 +59,7 @@ describe("cancel reason words", () => {
       CancelReason.UNSPECIFIED,
       CancelReason.ADMIN_FORCE_FAIL,
     ]) {
-      expect(buyerCancelNote({ ...paid, cancelReason })).not.toMatch(
-        STOCK_BACK,
-      );
+      expect(buyerCancelNote({ cancelReason })).not.toMatch(STOCK_BACK);
       expect(sellerCancelNote({ cancelReason })).not.toMatch(STOCK_BACK);
     }
   });
@@ -86,49 +75,27 @@ describe("cancel reason words", () => {
     }
   });
 
-  it("names money only when the order was paid or used xu", () => {
+  it("names no money for any order", () => {
+    const paid = { paidAt: "2026-10-01T00:00:00.000Z", totalAmount: 1000 };
+    const orders = [
+      { ...paid, xuAmount: 0 },
+      { paidAt: "", totalAmount: 1000, xuAmount: 0 },
+      { paidAt: "", totalAmount: 1000, xuAmount: 5 },
+      { ...paid, xuAmount: 5 },
+      { ...paid, xuAmount: 500, directRefundedAmount: 400 },
+    ];
     for (const [cancelReason] of PARCEL) {
-      const text = buyerCancelText(cancelReason, "vi");
-      expect(buyerCancelNote({ ...paid, cancelReason })).toBe(
-        `${text} Số tiền đã thanh toán sẽ được hoàn lại.`,
-      );
-      expect(buyerCancelNote({ ...cod, cancelReason })).toBe(text);
-      expect(buyerCancelNote({ ...cod, xuAmount: 5, cancelReason })).toBe(
-        `${text} Số xu đã dùng sẽ được hoàn lại.`,
-      );
-      expect(buyerCancelNote({ ...paid, xuAmount: 5, cancelReason })).toBe(
-        `${text} Số tiền đã thanh toán và số xu đã dùng sẽ được hoàn lại.`,
-      );
+      for (const order of orders) {
+        expect(buyerCancelNote({ ...order, cancelReason })).toBe(
+          buyerCancelText(cancelReason, "vi"),
+        );
+      }
       expect(sellerCancelNote({ cancelReason })).toBe(
         sellerCancelText(cancelReason, "vi"),
       );
     }
     expect(
-      buyerCancelNote({
-        ...paid,
-        cancelReason: CancelReason.SELLER_UNAVAILABLE,
-      }),
-    ).toBe(
-      "Người bán không thể giao đơn hàng này nên hệ thống đã hủy đơn. Số tiền đã thanh toán sẽ được hoàn lại.",
-    );
-    expect(
-      buyerCancelNote({ ...paid, cancelReason: CancelReason.CHANGED_MIND }),
-    ).toBe("Tồn kho sản phẩm đã được hoàn lại cho người bán.");
-    expect(
-      buyerCancelNote({ ...paid, cancelReason: CancelReason.PAYMENT_EXPIRED }),
-    ).toBe("Đơn hàng đã hết hạn thanh toán và được hệ thống hủy tự động.");
-  });
-
-  it("names only the rest after a goodwill refund", () => {
-    const note = buyerCancelNote({
-      cancelReason: CancelReason.PARCEL_LOST,
-      paidAt: "2026-10-01T00:00:00.000Z",
-      totalAmount: 100000,
-      xuAmount: 500,
-      directRefundedAmount: 40000,
-    });
-    expect(note).toContain(
-      "Phần còn lại của số tiền đã thanh toán và số xu đã dùng (nếu còn) sẽ được hoàn lại.",
-    );
+      buyerCancelNote({ cancelReason: CancelReason.SELLER_UNAVAILABLE }),
+    ).toBe("Người bán không thể giao đơn hàng này nên hệ thống đã hủy đơn.");
   });
 });

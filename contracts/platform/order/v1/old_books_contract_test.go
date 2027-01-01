@@ -47,12 +47,12 @@ func TestTheOlderListsAreGone(t *testing.T) {
 		6: "string seller_id", 7: "int64 items_subtotal", 8: "int64 shop_discount_amount",
 		9: "int64 platform_discount_amount", 11: "bool paid_online",
 	})
-	if hits := namesInTheCode(t, "../../../..", []string{"apps", "contexts", "edge", "packages", "e2e"}); len(hits) > 0 {
+	if hits := namesInTheCode(t, "../../../..", []string{"apps", "contexts", "edge", "packages", "e2e"}, func(string) *regexp.Regexp { return olderListNames }); len(hits) > 0 {
 		t.Errorf("code still names the older lists:\n%s", strings.Join(hits, "\n"))
 	}
 }
 
-func namesInTheCode(t *testing.T, root string, tops []string) []string {
+func namesInTheCode(t *testing.T, root string, tops []string, pattern func(ext string) *regexp.Regexp) []string {
 	t.Helper()
 	skipped := []string{"node_modules", ".next", ".venv", "gen", "dist", "migrations", "testdata", "__pycache__"}
 	var hits []string
@@ -74,7 +74,7 @@ func namesInTheCode(t *testing.T, root string, tops []string) []string {
 			if err != nil {
 				return err
 			}
-			for _, name := range olderListNames.FindAllString(string(code), -1) {
+			for _, name := range pattern(filepath.Ext(path)).FindAllString(string(code), -1) {
 				hits = append(hits, path+" "+name)
 			}
 			return nil

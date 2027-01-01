@@ -127,10 +127,11 @@ describe("Direct refund on the seller order", () => {
     });
 
     expect(screen.getByRole("status")).toHaveTextContent(
-      `Bạn hoặc Agora đã hoàn ${formatPrice(200000)} cho đơn này. Kiểm tra trước khi gửi hàng.`,
+      "Bạn hoặc Agora đã chấp nhận hoàn 200.000đ cho đơn này. Kiểm tra trước khi gửi hàng.",
     );
-    const label = screen.getByText("Đã hoàn thiện chí");
+    const label = screen.getByText("Đã chấp nhận hoàn thiện chí");
     expect(dong(label.parentElement?.textContent)).toBe(200000);
+    expect(label.parentElement).toHaveTextContent("200.000đ");
     expect(await violations(container)).toEqual([]);
   });
 
@@ -143,14 +144,15 @@ describe("Direct refund on the seller order", () => {
     });
 
     expect(screen.queryByText(/Kiểm tra trước khi gửi hàng/)).toBeNull();
-    const label = screen.getByText("Đã hoàn thiện chí");
+    const label = screen.getByText("Đã chấp nhận hoàn thiện chí");
     expect(dong(label.parentElement?.textContent)).toBe(200000);
+    expect(label.parentElement).toHaveTextContent("200.000đ");
   });
 
   it("shows no refund when nothing was given back", () => {
     view(mixed);
     expect(screen.queryByRole("status")).toBeNull();
-    expect(screen.queryByText("Đã hoàn thiện chí")).toBeNull();
+    expect(screen.queryByText("Đã chấp nhận hoàn thiện chí")).toBeNull();
   });
 });
 

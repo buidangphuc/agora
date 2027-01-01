@@ -14,9 +14,9 @@ Feature: The seller handles returns and sees the refund the payment applied
     When the seller reloads the page
     Then the return "R1" reads "Đã duyệt" and offers the actions "Hoàn tiền, Từ chối"
     When the seller clicks "Hoàn tiền" on the return "R1" and confirms
-    Then the return "R1" reads "Đã chấp nhận hoàn tiền" and offers the actions ""
+    Then the return "R1" reads "Đã chấp nhận hoàn" and offers the actions ""
     And within the settle window the payment read by "b1" is PARTIALLY_REFUNDED with 200000 refunded
     When "b1" opens the returns tab of the order
     And the page is reloaded
-    Then the return "R1" reads "Đã chấp nhận hoàn tiền" on the buyer's page
+    Then the return "R1" reads "Đã chấp nhận hoàn" on the buyer's page
     And the buyer's page has no "Hoàn tiền" button

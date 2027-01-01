@@ -166,7 +166,7 @@ booked by the next body of its order under the same id. An undo borne by Agora a
 `UndoProgressed` says `CASH_DONE`. A free order that is placed after its booked unpaid cancel gets no payment.
 
 `GetPayment.refunds` lists the booked undos that have a payment, oldest first: id the undo id, source `ORDER_CANCEL`, `RETURN` or
-`SELLER_OR_ADMIN` (goodwill), reason `order_cancelled`, `return_refunded` or `goodwill`.
+`SELLER_OR_ADMIN` (goodwill).
 
 ### Refusal reasons
 

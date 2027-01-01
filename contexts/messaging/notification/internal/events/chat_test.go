@@ -48,9 +48,6 @@ func TestChat_NotifiesRecipientOnly(t *testing.T) {
 	if n.GetCode() != chatCode || !proto.Equal(n.GetParams(), want) {
 		t.Errorf("code = %v params = %v, want %v %v", n.GetCode(), n.GetParams(), chatCode, want)
 	}
-	if n.GetTitle() != "" || n.GetBody() != "" {
-		t.Errorf("title = %q body = %q, want a coded notice", n.GetTitle(), n.GetBody())
-	}
 	if got := len(notificationsOf(t, pool, "seller-1")); got != 0 {
 		t.Errorf("the sender must not be notified, got %d", got)
 	}

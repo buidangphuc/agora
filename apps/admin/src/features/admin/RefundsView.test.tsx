@@ -73,7 +73,7 @@ describe("RefundsView", () => {
       }),
     ]);
     const [, failed, loose] = screen.getAllByRole("row");
-    expect(failed).toHaveTextContent("₫5.000");
+    expect(failed).toHaveTextContent("5.000đ");
     expect(failed).toHaveTextContent("Hoàn tiền của đơn hàng");
     expect(failed).toHaveTextContent("10 lần thử, cổng thanh toán từ chối");
     expect(loose).toHaveTextContent("Người mua trả tiền hai lần");
@@ -126,6 +126,9 @@ describe("RefundsView", () => {
     });
     show([row()]);
     await press("Đã trả thủ công");
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      /Chỉ xác nhận sau khi đã chuyển [\d.]+đ cho người mua\./,
+    );
     fireEvent.change(screen.getByLabelText("Mã giao dịch ngân hàng"), {
       target: { value: "FT1" },
     });

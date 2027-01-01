@@ -5,7 +5,6 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/events"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
-	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
 func TestEveryMoveStampsTheTimeOfTheStatus(t *testing.T) {
@@ -53,7 +52,7 @@ func TestASettlementOutsideIsAnnouncedOnce(t *testing.T) {
 	}
 	reported := func(id string) int {
 		return countRows(t, r.pool, `SELECT count(*) FROM order_outbox_events WHERE event_id = $1`,
-			events.UndoProgressedEventID("return:"+id, orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID))
+			events.UndoProgressedEventID("return:"+id, 2))
 	}
 	rows := reported(ret.ID)
 	if wins != 1 || rows != 1 || r.refundRows(ret.ID) != 0 {

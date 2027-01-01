@@ -143,8 +143,8 @@ correction row SHALL carry the sale time as `occurred_at`, the buyer and seller 
 - An event without `sale_paid_at` (a cash order, an unpaid cancel) gives no row and is no failure.
 - With `goods_paid` above 0, `line_amount` = -(target(`goods_undone`) - target(`goods_undone` - `goods_value`)), where
   target(x) = floor(line value * x / `goods_paid`). The quantity is reversed only by the event whose sum reaches `goods_paid`.
-- With `goods_paid` 0 (vouchers paid all goods) the whole line and its quantity are reversed once, by the event that has `all_goods_undone` and whose
-  `before_value` is below `order_value`, or whose `order_value` is 0. Every other event of such an order gives no row, a goodwill refund of its whole shipping included.
+- With `goods_paid` 0 (vouchers paid all goods) the whole line and its quantity are reversed once, by the event that has `closes_goods`.
+  `analytics` SHALL NOT find it out from amounts or from `all_goods_undone`. Every other event of such an order gives no row, a goodwill refund of its whole shipping included.
 - A line whose amount and quantity do not change gets no row, so an undo of shipping corrects nothing.
 - An event with a sale but without lines is skipped with a warning and counted as a decode failure. One whose `goods_undone` is below its `goods_value` or
   above `goods_paid` is a decode failure.
@@ -170,14 +170,19 @@ correction row SHALL carry the sale time as `occurred_at`, the buyer and seller 
 - **VERIFIED BY**: `contexts/analytics/analytics/internal/events/undo_facts_test.go` `TestOnlyTheUndoCorrectsASale`
 
 #### Scenario: Net order facts: Goods that vouchers paid leave the sale once
-- **WHEN** an order with `goods_paid` 0 and a shipping of 30000 gets a goodwill refund of 10000, then a return of the rest that has `all_goods_undone`, and an order of value 0 is cancelled
+- **WHEN** an order with `goods_paid` 0 and a shipping of 30000 gets a goodwill refund of 10000, then a return of the rest that has `closes_goods`, and an order of value 0 is cancelled with `closes_goods`
 - **THEN** the first event gives no row, the second reverses every line with its quantity, a later undo of the order gives no row, the cancel reverses the lines of the other order, and nothing is divided by 0
 - **VERIFIED BY**: `contexts/analytics/analytics/internal/events/undo_facts_test.go` `TestGoodsPaidByVouchersLeaveTheSaleOnce`
 
 #### Scenario: Net order facts: Goods that the buyer keeps stay sold
-- **WHEN** an order with `goods_paid` 0 and a shipping of 30000 gets a goodwill refund of 30000 without `all_goods_undone`
+- **WHEN** an order with `goods_paid` 0 and a shipping of 30000 gets a goodwill refund of 30000 without `closes_goods`
 - **THEN** no row is written and the net sale keeps its lines and quantities
 - **VERIFIED BY**: `contexts/analytics/analytics/internal/events/undo_facts_test.go` `TestAGoodwillRefundKeepsGoodsThatVouchersPaid`
+
+#### Scenario: Net order facts: Goods of a shop voucher leave with a late cancel
+- **WHEN** an order with `goods_paid` 0, a shipping of 30000 and no platform voucher gets a goodwill refund of 30000 and is then cancelled because its parcel was lost, and in another case a cancel has `all_goods_undone` without `closes_goods`
+- **THEN** the cancel of the first reverses every line with its quantity once, and the second gives no row
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/undo_facts_test.go` `TestGoodsOfAShopVoucherLeaveWithALateCancel`
 
 #### Scenario: Net order facts: A refund of shipping corrects nothing
 - **WHEN** an undo has a `goods_value` of 0 and a `shipping_value` of 35000

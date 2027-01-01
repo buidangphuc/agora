@@ -81,11 +81,11 @@ On `identity.events/UserErased` `notification` SHALL delete the `mock_mails` row
 
 ### Requirement: An erased user leaves the chat notices of other people
 
-`notification` SHALL store the sender of a chat message as `actor_id` of the notice. On `UserErased` it SHALL, in the erasure transaction, set every notice with that `actor_id` to an empty title and body, the code `NOTIFICATION_CODE_CHAT_MESSAGE_RECIPIENT`, params that hold only `sender_erased`, and `actor_id` NULL, and SHALL store the lowercase hex SHA-256 of the user id with the time in `notification_erased_users`. The chat handler SHALL look for that hash under a lock per sender that the erasure takes before its writes; WHEN it is there, THE SYSTEM SHALL store the notice with that code, params that hold only `sender_erased`, and without `actor_id`. A hash SHALL be deleted 14 days after it was written. Migration 0002 SHALL give the chat notices that exist before it the neutral title and body, because their sender is unknown.
+`notification` SHALL store the sender of a chat message as `actor_id` of the notice. On `UserErased` it SHALL, in the erasure transaction, set every notice with that `actor_id` to the code `NOTIFICATION_CODE_CHAT_MESSAGE_RECIPIENT`, params that hold only `sender_erased`, and `actor_id` NULL, and SHALL store the lowercase hex SHA-256 of the user id with the time in `notification_erased_users`. The chat handler SHALL look for that hash under a lock per sender that the erasure takes before its writes; WHEN it is there, THE SYSTEM SHALL store the notice with that code, params that hold only `sender_erased`, and without `actor_id`. A hash SHALL be deleted 14 days after it was written. Migration 0002 SHALL give the chat notices that exist before it a neutral text, because their sender is unknown; migration 0005 drops the texts.
 
 #### Scenario: Sender erasure: The notices of the recipient lose name and text
 - **WHEN** A sent chat messages to B and C, D sent one to B, B has an order notice, and A is erased
-- **THEN** no notice of B or C holds the name or text of A in title, body or params, their number and links are unchanged, and the notice from D and the order notice are unchanged
+- **THEN** no notice of B or C holds the name or text of A in its params, their number and links are unchanged, and the notice from D and the order notice are unchanged
 - **VERIFIED BY**: `contexts/messaging/notification/internal/store/erase_sender_pg_test.go` `TestErasingASenderNeutralisesTheNoticesOfOthers`
 
 #### Scenario: Sender erasure: A late message stores no name and no text
@@ -110,5 +110,27 @@ On `identity.events/UserErased` `notification` SHALL delete the `mock_mails` row
 
 #### Scenario: Sender erasure: Older chat notices become neutral
 - **WHEN** migration 0002 runs on a database with a chat notice and an order notice
-- **THEN** the chat notice has the neutral title and body, and the order notice is unchanged
+- **THEN** the chat notice has the neutral text, and the order notice is unchanged
 - **VERIFIED BY**: `contexts/messaging/notification/internal/store/erase_sender_pg_test.go` `TestMigration0002NeutralisesOlderChatNotices`
+
+### Requirement: An erased person gets no new notice
+
+Before `notification` stores a notice of an order, a parcel, a refund or a cancel, it SHALL check under the lock of the eraser whether the reader was erased, and SHALL then store none for that reader. It SHALL also store none for a reader whose account the event itself marks as erased, however old the erasure is, and none of a parcel whose reader id is the hash that `logistics` sends for an erased person. The other reader of the same event SHALL still be told.
+
+#### Scenario: Notification erasure: Money that moves after an erasure
+
+- **WHEN** a buyer is erased and an `UndoProgressed` of an old order arrives afterwards, and in another case at the same moment, 20 times
+- **THEN** that buyer does not have a notice in the end, the event is acknowledged, no log line holds the id, and the seller of a second event still gets the own notice
+- **VERIFIED BY**: `contexts/messaging/notification/internal/events/undo_notices_pg_test.go` `TestAnErasedReaderGetsNoNotice`
+
+#### Scenario: Notification erasure: Cash that moves after the mark was purged
+
+- **WHEN** a buyer was erased 20 days ago and the hash is purged, then the seller reports the cash of one order and staff close that of another, and in another case a claim reaches an erased seller, each event marked by `order`
+- **THEN** no notice is stored for the erased person, no log line holds the id, and the other party of the closed cash is told
+- **VERIFIED BY**: `contexts/messaging/notification/internal/events/undo_notices_pg_test.go` `TestCashThatMovesAfterTheMarkWasPurged`
+
+#### Scenario: Notification erasure: A parcel that moves after an erasure
+
+- **WHEN** the buyer of a cancelled order is erased and its parcel then goes back to the shop, once in an event from before with the real id and once with the hash of `logistics`, 20 days after the erasure
+- **THEN** no notice is stored for the buyer or for the hash, both events are acknowledged, no log line holds either, and the seller is told that the parcel comes back
+- **VERIFIED BY**: `contexts/messaging/notification/internal/events/parcel_erased_pg_test.go` `TestAParcelTellsNoErasedPerson`

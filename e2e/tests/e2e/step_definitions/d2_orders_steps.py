@@ -178,7 +178,8 @@ def detail_cancelled(world: World) -> None:
     expect(toast(page, "Đã hủy đơn hàng thành công")).to_be_visible(timeout=timeouts.NAVIGATION)
     expect(page.get_by_test_id("order-status")).to_have_text("Đã hủy", timeout=timeouts.DEFAULT)
     order_id = world.state.extra["d2_order_id"]
-    cancels = [body for body in world.state.extra["d2_posts"] if order_id in body]
+    posts = world.state.extra["d2_posts"]
+    cancels = [body for body in posts if order_id in body and '"ask"' not in body]
     assert len(cancels) == 1, world.state.extra["d2_posts"]
     assert d2.order_statuses(world)[order_id] == "ORDER_STATUS_CANCELLED"
 

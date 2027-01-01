@@ -23,7 +23,18 @@ import type {
   AlertType,
   NotificationCode,
 } from "../../generated/platform/notification/v1/notification_pb";
-import type { ProviderRefundError } from "../../generated/platform/payment/v1/payment_pb";
+import type {
+  ReturnReason,
+  ReturnRejectReason,
+  UndoAction,
+  UndoKind,
+  UndoQueue,
+  UndoStage,
+} from "../../generated/platform/order/v1/order_pb";
+import type {
+  ProviderRefundError,
+  UndoRefusal,
+} from "../../generated/platform/payment/v1/payment_pb";
 import type {
   AdCampaignStatus,
   CampaignStatus,
@@ -58,21 +69,7 @@ export type ServiceHealthStatus =
   | "NO_DATA"
   | "UNKNOWN";
 
-export type MoneyNoticeCode =
-  | "ORDER_PLACED_SELLER"
-  | "ORDER_PAYMENT_DUE_BUYER"
-  | "ORDER_SHIP_OVERDUE_SELLER"
-  | "ORDER_CANCELLED_PAYMENT_EXPIRED_BUYER"
-  | "ORDER_CANCELLED_SELLER_UNAVAILABLE_BUYER"
-  | "ORDER_COMPLETED_BUYER"
-  | "ORDER_REFUNDED_BUYER"
-  | "RETURN_REQUESTED_SELLER"
-  | "RETURN_REFUNDED_BUYER"
-  | "RETURN_REFUNDED_XU_BUYER"
-  | "RETURN_REFUNDED_MONEY_AND_XU_BUYER"
-  | "RETURN_SETTLED_OUTSIDE_BUYER";
-
-type NoticeCode = Exclude<keyof typeof NotificationCode, MoneyNoticeCode>;
+type NoticeCode = keyof typeof NotificationCode;
 
 type DeliveryEnd =
   | "PARCEL_RETURNED"
@@ -119,7 +116,54 @@ export interface Labels {
   chatNotice: Record<"UNNAMED" | "ERASED", string>;
   deliveryEndBuyer: Record<DeliveryEnd, string>;
   deliveryEndSeller: Record<DeliveryEnd, string>;
-  noticeMoney: Record<"MONEY" | "XU" | "MONEY_AND_XU", string>;
+  undoStage: Record<keyof typeof UndoStage, string>;
+  undoStageBuyer: Record<keyof typeof UndoStage, string>;
+  undoStageSeller: Record<keyof typeof UndoStage, string>;
+  undoStageStaff: Record<keyof typeof UndoStage, string>;
+  undoKind: Record<keyof typeof UndoKind, string>;
+  returnReason: Record<keyof typeof ReturnReason, string>;
+  returnRejectReason: Record<keyof typeof ReturnRejectReason, string>;
+  undoRefusal: Record<keyof typeof UndoRefusal, string>;
+  undoQueue: Record<keyof typeof UndoQueue, string>;
+  undoAction: Record<keyof typeof UndoAction, string>;
+  refundDestination: Record<
+    "MOCK_MOMO" | "MOCK_BANK" | "MOCK_CARD" | "OTHER",
+    string
+  >;
+  undoFact: Record<
+    | "XU_COMING"
+    | "XU_RETURNED"
+    | "LESS_THAN_ASKED"
+    | "LATE_MONEY"
+    | "BORNE_BY_AGORA"
+    | "WALLET"
+    | "WALLET_ADDED"
+    | "PARTS_UNKNOWN"
+    | "BOOKING_REFUSED"
+    | "BOOKING_WAITING",
+    string
+  >;
+  phrase: Record<
+    | "BEFORE"
+    | "AT"
+    | "AT_NONE"
+    | "LATEST"
+    | "DISPUTE_BEFORE"
+    | "DISPUTE_FROM"
+    | "OBJECT_BEFORE"
+    | "EXPECTED"
+    | "OF_AMOUNT"
+    | "XU_BACK"
+    | "SHIP_BY"
+    | "RETURN_UNTIL"
+    | "REFUND_BACK"
+    | "PARTS_BOTH"
+    | "CHARGE_MAYBE_PAID"
+    | "CHARGE_NOT_TAKEN"
+    | "ARRIVAL_BY_HAND"
+    | "ARRIVAL_TO",
+    string
+  >;
   quickReply: Record<keyof typeof QuickReply, string>;
   planAnalytics: Record<keyof typeof PlanAnalytics, string>;
   providerRefundError: Record<keyof typeof ProviderRefundError, string>;

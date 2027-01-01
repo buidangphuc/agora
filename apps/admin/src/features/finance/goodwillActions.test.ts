@@ -53,7 +53,7 @@ describe("goodwill refund actions", () => {
     ).toEqual({
       ok: true,
       message:
-        "Đã chấp nhận hoàn tiền. Khoản hoàn hiện ở đây khi hệ thống thanh toán ghi nhận.",
+        "Đã chấp nhận hoàn tiền. Khoản hoàn hiện ở trang thanh toán khi hệ thống thanh toán ghi nhận.",
     });
     expect(createGoodwillRefund).toHaveBeenCalledWith(
       "o1",
@@ -80,12 +80,12 @@ describe("goodwill refund actions", () => {
     expect(await ask()).toEqual({
       ok: true,
       message:
-        "Đã chấp nhận hoàn tiền. Người bán cần trả ₫20.000 tiền mặt cho người mua; theo dõi ở yêu cầu r-9 trên trang đơn hàng.",
+        "Đã chấp nhận hoàn tiền. Người bán cần trả 20.000đ tiền mặt cho người mua; theo dõi ở yêu cầu r-9 trên trang đơn hàng.",
     });
     expect(await ask()).toEqual({
       ok: true,
       message:
-        "Đã chấp nhận hoàn tiền. Người bán cần trả ₫20.000 tiền mặt cho người mua.",
+        "Đã chấp nhận hoàn tiền. Người bán cần trả 20.000đ tiền mặt cho người mua.",
     });
 
     vi.mocked(createGoodwillRefund).mockResolvedValue({
@@ -105,7 +105,7 @@ describe("goodwill refund actions", () => {
     ).toEqual({
       ok: true,
       message:
-        "Đã chấp nhận hoàn tiền. Khoản hoàn hiện ở đây khi hệ thống thanh toán ghi nhận. Agora bù cho người bán số tiền này.",
+        "Đã chấp nhận hoàn tiền. Khoản hoàn hiện ở trang thanh toán khi hệ thống thanh toán ghi nhận. Agora bù cho người bán số tiền này.",
     });
     expect(createGoodwillRefund).toHaveBeenLastCalledWith(
       "o1",
@@ -154,8 +154,8 @@ describe("goodwill refund actions", () => {
     });
     const above = await ask();
     expect(above).toMatchObject({ ok: false, stale: true });
-    expect(above.ok ? "" : above.error).toContain("₫97.000 tiền hàng");
-    expect(above.ok ? "" : above.error).toContain("₫32.000 phí vận chuyển");
+    expect(above.ok ? "" : above.error).toContain("97.000đ tiền hàng");
+    expect(above.ok ? "" : above.error).toContain("32.000đ phí vận chuyển");
     expect(above.ok ? "" : above.error).toContain(
       "Phần đang có yêu cầu trả hàng (đơn tiền mặt: cả yêu cầu đã từ chối) không tính vào đây.",
     );

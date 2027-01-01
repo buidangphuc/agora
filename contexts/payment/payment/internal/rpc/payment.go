@@ -314,7 +314,6 @@ func toWireRefunds(rs []store.Refund) []*paymentv1.PaymentRefund {
 			RequestedAmount: r.RequestedAmount,
 			Amount:          r.Amount,
 			XuAmount:        r.XuAmount,
-			Reason:          r.Reason,
 			CreatedAt:       timestamppb.New(r.CreatedAt),
 			ProviderStatus:  r.ProviderStatus,
 		})

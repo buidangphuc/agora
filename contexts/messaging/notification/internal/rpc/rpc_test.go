@@ -393,3 +393,37 @@ func TestListNotificationsAnonymousUnauthenticated(t *testing.T) {
 	_, err := e.h.ListNotifications(asAnonymous(), &notificationv1.ListNotificationsRequest{})
 	wantCode(t, "anonymous", err, codes.Unauthenticated)
 }
+
+func TestMoneyCannotBeSwitchedOff(t *testing.T) {
+	e := newEnv(t)
+	money := notificationv1.NotificationType_NOTIFICATION_TYPE_MONEY.String()
+	chat := notificationv1.NotificationType_NOTIFICATION_TYPE_CHAT.String()
+	update := func(values map[string]bool) error {
+		_, err := e.h.UpdateNotificationPrefs(asUser("u1"), &notificationv1.UpdateNotificationPrefsRequest{
+			Prefs: &notificationv1.NotificationPrefs{TypeEnabled: values},
+		})
+		return err
+	}
+	stored := func() map[string]bool {
+		res, err := e.h.GetNotificationPrefs(asUser("u1"), &notificationv1.GetNotificationPrefsRequest{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res.GetPrefs().GetTypeEnabled()
+	}
+
+	wantCode(t, "switch money off", update(map[string]bool{money: false, chat: false}), codes.InvalidArgument)
+	if !stored()[chat] {
+		t.Errorf("a refused update stored %v", stored())
+	}
+
+	if err := update(map[string]bool{money: true, chat: false}); err != nil {
+		t.Fatal(err)
+	}
+	if got := stored(); got[chat] {
+		t.Errorf("chat = on, want off: %v", got)
+	}
+	if _, ok := stored()[money]; ok {
+		t.Errorf("money is stored as a choice: %v", stored())
+	}
+}

@@ -1,8 +1,8 @@
 "use client";
 
+import { formatMoney } from "@/features/finance/domain/amounts";
 import { useState } from "react";
 
-import { formatPrice } from "@/components/ui/format";
 import type { ProviderRefundRow } from "@/lib/gateway/providerRefunds";
 import { useAsyncAction } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
@@ -96,7 +96,7 @@ export function RefundRowControls({ refund }: { refund: ProviderRefundRow }) {
         }}
         size="sm"
         title="Ghi nhận trả tiền thủ công"
-        description={`Chỉ xác nhận sau khi đã chuyển ${formatPrice(refund.amount)} cho người mua. Hệ thống sẽ không gửi khoản này nữa.`}
+        description={`Chỉ xác nhận sau khi đã chuyển ${formatMoney(refund.amount)} cho người mua. Hệ thống sẽ không gửi khoản này nữa.`}
         footer={
           <>
             <Button

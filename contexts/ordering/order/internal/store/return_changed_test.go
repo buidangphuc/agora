@@ -1,6 +1,7 @@
 package store_test
 
 import (
+	"errors"
 	"slices"
 	"testing"
 
@@ -61,13 +62,13 @@ func TestAReturnTellsEachStatusOnce(t *testing.T) {
 	o := r.order(true)
 	first, second := r.pending(o, 1000), r.pending(o, 1000)
 	for range 2 {
-		_, _ = r.returns.TransitionReturn(t.Context(), first.ID, store.ReturnStatusPending, store.ReturnStatusApproved, orderv1.UndoActor_UNDO_ACTOR_SYSTEM)
+		_, _ = r.returns.TransitionReturn(t.Context(), first.ID, store.ReturnStatusPending, store.ReturnStatusApproved, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SYSTEM})
 	}
 	for range 2 {
-		_, _ = r.returns.RefundReturn(t.Context(), first.ID, orderv1.UndoActor_UNDO_ACTOR_STAFF)
+		_, _ = r.returns.RefundReturn(t.Context(), first.ID, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_STAFF})
 	}
 	for range 2 {
-		_, _ = r.returns.TransitionReturn(t.Context(), second.ID, store.ReturnStatusPending, store.ReturnStatusRejected, orderv1.UndoActor_UNDO_ACTOR_SELLER)
+		_, _ = r.returns.TransitionReturn(t.Context(), second.ID, store.ReturnStatusPending, store.ReturnStatusRejected, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER})
 	}
 
 	want := []string{
@@ -81,4 +82,45 @@ func TestAReturnTellsEachStatusOnce(t *testing.T) {
 	if got := r.told(o.ID); !slices.Equal(got, want) {
 		t.Fatalf("events =\n%q\nwant\n%q", got, want)
 	}
+}
+
+func TestAnApprovalNamesTheExpectedParts(t *testing.T) {
+	r := newToldRig(t)
+	for _, by := range []store.By{bySeller, bySystem} {
+		o := r.order(false)
+		ret := r.requested(o, 82396)
+		approved, err := r.returns.TransitionReturn(t.Context(), ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved, by)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := toldEvents[orderv1.ReturnChanged](r, o.ID)
+		ev := got[len(got)-1]
+		if ev.GetStage() != stScheduled || ev.GetMoney() != 75290 || ev.GetXu() != 7106 || approved.AutoRefundAt == nil ||
+			!ev.GetDeadlineAt().AsTime().Equal(*approved.AutoRefundAt) || ev.GetActor() != by.Role {
+			t.Fatalf("event = %v", ev)
+		}
+	}
+
+	o := r.order(false)
+	ret := r.requested(o, 82396)
+	mustExec(t, r.pool, `UPDATE orders SET platform_discount_amount = -1 WHERE id = $1`, o.ID)
+	_, err := r.returns.TransitionReturn(t.Context(), ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved, bySeller)
+	if !errors.Is(err, store.ErrUndoImpossible) {
+		t.Fatalf("err = %v, want ErrUndoImpossible", err)
+	}
+	kept, err := r.returns.GetReturn(t.Context(), ret.ID)
+	if err != nil || kept.Status != store.ReturnStatusPending || len(toldEvents[orderv1.ReturnChanged](r, o.ID)) != 1 {
+		t.Fatalf("return = %+v, %v", kept, err)
+	}
+}
+
+func (r *toldRig) requested(o store.Order, amount int64) store.OrderReturn {
+	r.t.Helper()
+	ret, err := requestOnShipped(r.t.Context(), r.pool, r.returns, store.OrderReturn{
+		OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID, Reason: "broken", RefundAmount: amount,
+	}, 0)
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	return ret
 }
