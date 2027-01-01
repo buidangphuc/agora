@@ -122,7 +122,7 @@ features:
     tests:
       unit:
         - "contexts/community/engagement/internal/rpc/disputes_escalation_test.go::TestCreateDisputeEscalatesRejectedReturn"
-        - "contexts/community/engagement/internal/rpc/disputes_escalation_test.go::TestResolveDisputeInvestigatingWritesNoFact"
+        - "contexts/community/engagement/internal/rpc/disputes_escalation_test.go::TestResolveDisputeInvestigatingIsAnnounced"
         - "contexts/community/engagement/internal/rpc/disputes_escalation_test.go::TestResolveDisputeBuyerFavourAuditAndEvent"
         - "contexts/community/engagement/internal/rpc/disputes_audit_test.go::TestResolveDisputeAuditsEveryStatus"
         - "contexts/community/engagement/internal/rpc/disputes_escalation_test.go::TestGetDisputeCarriesReturnAndRuling"
@@ -3247,7 +3247,7 @@ features:
     status: not-testable
     tests:
       integration:
-        - "contexts/community/engagement/internal/store/facts_pg_test.go::TestResolveWithEventEnqueuesOneDisputeResolved"
+        - "contexts/community/engagement/internal/store/facts_pg_test.go::TestARulingEnqueuesOneDisputeChanged"
         - "contexts/community/engagement/internal/app/broker_test.go::TestTheRunningServicePublishesEachFactOnceToItsTopic"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
@@ -3334,7 +3334,7 @@ features:
     tests:
       unit:
         - "contexts/community/engagement/internal/rpc/disputes_escalation_test.go::TestCreateDisputeEscalatesRejectedReturn"
-        - "contexts/community/engagement/internal/rpc/disputes_escalation_test.go::TestResolveDisputeInvestigatingWritesNoFact"
+        - "contexts/community/engagement/internal/rpc/disputes_escalation_test.go::TestResolveDisputeInvestigatingIsAnnounced"
         - "contexts/community/engagement/internal/rpc/disputes_escalation_test.go::TestResolveDisputeBuyerFavourAuditAndEvent"
         - "contexts/community/engagement/internal/rpc/disputes_audit_test.go::TestResolveDisputeAuditsEveryStatus"
         - "contexts/community/engagement/internal/rpc/disputes_escalation_test.go::TestGetDisputeCarriesReturnAndRuling"
@@ -3359,7 +3359,7 @@ features:
     status: not-testable
     tests:
       contract:
-        - "contexts/community/engagement/internal/rpc/disputes_escalation_test.go::TestResolveDisputeInvestigatingWritesNoFact"
+        - "contexts/community/engagement/internal/rpc/disputes_escalation_test.go::TestResolveDisputeInvestigatingIsAnnounced"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.dispute-escalation.buyer-cannot-rule
