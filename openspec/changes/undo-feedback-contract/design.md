@@ -448,7 +448,7 @@ Two placeholders choose between two phrases:
 | XU_RETURNED | buyer | {xu} đã được trả vào tài khoản xu của bạn. |
 | LESS_THAN_ASKED: decided, `asked_value` above money plus xu | all | Yêu cầu {asked}, chấp nhận {total} vì phần còn lại của đơn không đủ. |
 | LATE_MONEY: channel NONE, money above 0 | buyer | Tiền đến sau khi đơn đã hủy nên được trả lại đủ. |
-| BORNE_BY_AGORA: the channel is not NONE | seller, staff | Agora chịu khoản hoàn này. |
+| BORNE_BY_AGORA: the channel is not NONE and the stage is neither CANCELLED_NOT_COLLECTED nor CANCELLED_ALREADY_REFUNDED | seller, staff | Agora chịu khoản hoàn này. |
 | WALLET: `seller_net` below 0, in every stage and channel | seller | Ví đã trừ {amount}. |
 | WALLET_ADDED: `seller_net` above 0, in every stage and channel | seller | Ví được cộng {amount}. |
 | PARTS_UNKNOWN: `parts_unknown` | all | Chưa tính được số tiền hoàn. |

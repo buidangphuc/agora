@@ -44,9 +44,10 @@ The buyer's section SHALL NOT offer any refund control: refunding is an act of t
 
 ### Requirement: OrderStatusBadge is the single status presentation
 
-`OrderStatusBadge` SHALL be a `Tag`-based component used wherever an order status or the stage of a cancel, a return or a refund is shown
-(list rows, detail header, returns tab). It SHALL map `OrderStatus` (PENDING, PAID, SHIPPED, COMPLETED,
-CANCELLED) and `UndoStage` to semantic tones from design tokens
+`OrderStatusBadge` SHALL be a `Tag`-based component used wherever an order status is shown (list rows, detail header).
+The stage of a cancel, a return or a refund SHALL be shown by the badge of the shared card `UndoCard`, test id `undo-badge`,
+which owns the tone of a stage. Both badges SHALL map their value, `OrderStatus` (PENDING, PAID, SHIPPED, COMPLETED,
+CANCELLED) or `UndoStage`, to semantic tones from design tokens
 (warning, info, success, danger, neutral), render the status text (for an order the text of `orderStateText`, which reads "Đã giao" for a SHIPPED order with a delivery time, with the tone of the status; for a stage the short word of `undo-words`), use no emoji, no arbitrary font sizes
 (12px), and not use the brand colour. An unknown status or stage SHALL render a neutral tag with its text.
 
@@ -59,8 +60,8 @@ CANCELLED) and `UndoStage` to semantic tones from design tokens
 #### Scenario: Return statuses use the same component
 
 - **WHEN** the returns tab shows a refund whose money arrived and a rejected return
-- **THEN** both use `OrderStatusBadge` with success and danger tones and the test id `undo-badge`, which replaces `return-status`
-- **VERIFIED BY**: `apps/buyer/src/features/order/OrderStatusBadge.test.tsx` `maps stages to tones`, `apps/buyer/src/features/order/UndoSection.test.tsx` `draws every stage for the buyer`
+- **THEN** both are drawn by the badge of `UndoCard` with success and danger tones and the test id `undo-badge`, which replaces `return-status`
+- **VERIFIED BY**: `packages/web/ui/src/adapters/UndoCard.test.tsx` `tones the badge of every stage`, `apps/buyer/src/features/order/UndoSection.test.tsx` `draws every stage for the buyer`
 
 #### Scenario: An unknown status does not break the row
 
@@ -70,9 +71,9 @@ CANCELLED) and `UndoStage` to semantic tones from design tokens
 
 #### Scenario: Return endings: A return settled outside has its own badge
 
-- **WHEN** `OrderStatusBadge` is rendered in the buyer app and in the seller app for a cash refund that the buyer confirmed
-- **THEN** it shows the success tone with the text `Đã xong`, not the neutral tag of an unknown stage
-- **VERIFIED BY**: `apps/buyer/src/features/order/OrderStatusBadge.test.tsx` `maps stages to tones`, `apps/seller/src/features/order/OrderStatusBadge.test.tsx` `maps stages to tones`
+- **WHEN** `UndoCard` is rendered for the buyer and for the seller for a cash refund that the buyer confirmed
+- **THEN** its badge shows the success tone with the text `Đã xong`, not the neutral tag of an unknown stage
+- **VERIFIED BY**: `packages/web/ui/src/adapters/UndoCard.test.tsx` `tones the badge of every stage`
 
 #### Scenario: A delivered order reads Đã giao
 

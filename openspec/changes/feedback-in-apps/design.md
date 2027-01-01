@@ -83,9 +83,9 @@ export interface UndoCardProps { undo: ViewUndo; reader: UndoReader; method: Pay
 | Block | Component | Content |
 |---|---|---|
 | title | `Descriptions` title | `undoKind`: "Hủy đơn", "Trả hàng", "Hoàn tiền thiện chí" |
-| badge | `OrderStatusBadge` kind `undo` | `undoBadge(stage)`; tone: warning while somebody has to act (1, 10, 12), info on its way (2, 5, 6, 8, 11), danger for 3 and 7 for staff, warning for 7 for the others, success for 9 and 15, neutral for the rest |
+| badge | `Tag` of `UndoCard`, `data-testid="undo-badge"` | `undoBadge(stage)`; the card owns the tone of a stage: warning while somebody has to act (1, 10, 12), info on its way (2, 5, 6, 8, 11), danger for 3 and 7 for staff, warning for 7 for the others, success for 9 and 15, neutral for the rest |
 | sentence | text, `data-testid="undo-sentence"` | `undoSentence(undo, reader, method)` |
-| rows | `Descriptions` | "Lý do" (the reason of return, cancel or rejection; the note of the buyer below it), "Yêu cầu" (asked value, only for a claim), "Hoàn" (`formatParts`, with "dự kiến" while estimated; "Chưa tính được" for `parts_unknown`; no row when money and xu are 0), "Gửi lúc" |
+| rows | `Descriptions` | "Lý do" (the reason of the return or of the cancel; the note of the buyer below it; the reason of a rejection stands only in the sentence), "Yêu cầu" (asked value, only for a claim), "Hoàn" (`formatParts`, with "dự kiến" while estimated; "Chưa tính được" for `parts_unknown`; no row when money and xu are 0), "Gửi lúc" |
 | facts | text | `undoFacts` |
 | buttons | `Button` | one for each allowed action, in the order of `UndoAction`, words of `undoAction`; DISPUTE reads "Chưa nhận được tiền" in the stages SELLER_OWES_CASH and SELLER_SAYS_PAID; `data-testid="undo-action-<name>"` |
 
@@ -139,12 +139,12 @@ export interface UndoCardProps { undo: ViewUndo; reader: UndoReader; method: Pay
 
 Buyer:
 - `[NEW]` `B/lib/gateway/undos.ts`, `B/features/order/{UndoSection,CancelDialog}.tsx`, `B/features/order/undoActions.ts`
-- `[MOD]` `B/features/order/{ReturnRequestModal,OrderActionButtons,OrderDetailView}.tsx`, `B/features/notification/**`, `B/lib/gateway/notification.ts`, `B/features/dispute/OrderDisputeList.tsx` with its test, the order page, the pay page, `OrderStatusBadge.tsx` (kind `undo` instead of `return`), `orderGuards.test.ts` (`undo-badge` instead of `return-status`)
+- `[MOD]` `B/features/order/{ReturnRequestModal,OrderActionButtons,OrderDetailView}.tsx`, `B/features/notification/**`, `B/lib/gateway/notification.ts`, `B/features/dispute/OrderDisputeList.tsx` with its test, the order page, the pay page, `OrderStatusBadge.tsx` (kind `return` goes), `orderGuards.test.ts` (`undo-badge` instead of `return-status`)
 - `[DEL]` `B/features/order/{ReturnRequestSection,ReturnCash,ReturnState}.tsx`, `B/features/order/domain/{returnLimit,refundParts}.ts`, `canReturn`, `B/features/payment/OrderRefunds.tsx`, `B/lib/gateway/orders-returns.ts` (what is left moves to `undos.ts`)
 
 Seller:
 - `[NEW]` `S/lib/gateway/{undos,notification}.ts`, `S/features/seller/{RejectReturnDialog,NotificationList}.tsx`, `S/app/seller/notifications/page.tsx`
-- `[MOD]` `S/features/seller/{SellerReturns,OrderDetailView,nav,SellerSidebar,SellerNavDrawer}.tsx`, `S/app/seller/layout.tsx`, the order page
+- `[MOD]` `S/features/order/OrderStatusBadge.tsx` (kind `return` goes), `S/features/seller/{SellerReturns,OrderDetailView,nav,SellerSidebar,SellerNavDrawer}.tsx`, `S/app/seller/layout.tsx`, the order page
 - `[DEL]` `S/features/seller/domain/returnRefund.ts`; `getPayment` where only the join used it
 
 Admin:
