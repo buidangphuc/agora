@@ -31,6 +31,7 @@ func NewInMemorySettlementLedger(payments *InMemoryPaymentRepository, ledger *In
 	}
 	payments.cancelledUnpaid = s.cancelledUnpaid
 	payments.lateArrived, payments.transferMoved = s.lateArrived, s.transferMoved
+	payments.looseMoved = ledger.TellUnmatched
 	return s
 }
 

@@ -179,11 +179,13 @@ func (s *PgAttemptStore) SettleReceipt(ctx context.Context, in ReceiptSettlement
 		if err := insertUnmatched(ctx, tx, u); err != nil {
 			return err
 		}
-		if u.Reason != UnmatchedOrderCancelled {
-			continue
+		if u.Reason == UnmatchedOrderCancelled {
+			i := slices.IndexFunc(a.Items, func(it AttemptItem) bool { return it.TransactionID == u.TransactionID })
+			if err := tellLateMoney(ctx, tx, s.outbox, s.answer, a.Items[i].OrderID, u); err != nil {
+				return err
+			}
 		}
-		i := slices.IndexFunc(a.Items, func(it AttemptItem) bool { return it.TransactionID == u.TransactionID })
-		if err := tellLateMoney(ctx, tx, s.outbox, s.answer, a.Items[i].OrderID, u); err != nil {
+		if err := tellLoose(ctx, tx, s.money, UnmatchedRefundID(u.ID)); err != nil {
 			return err
 		}
 	}
@@ -242,8 +244,8 @@ func (s *PgAttemptStore) settleItem(ctx context.Context, tx pgx.Tx, r Receipt, i
 }
 
 func insertUnmatched(ctx context.Context, tx pgx.Tx, u Unmatched) error {
-	if _, err := tx.Exec(ctx, `INSERT INTO unmatched_money (id, provider, provider_txn_id, transaction_id, amount, reason)
-		VALUES ($1, $2, $3, $4, $5, $6)`, u.ID, u.Provider, u.ProviderTxnID, nullIfEmpty(u.TransactionID), u.Amount, wordOf(u.Reason)); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO unmatched_money (id, provider, provider_txn_id, transaction_id, amount, reason, created_at)
+		VALUES ($1, $2, $3, $4, $5, $6, clock_timestamp())`, u.ID, u.Provider, u.ProviderTxnID, nullIfEmpty(u.TransactionID), u.Amount, wordOf(u.Reason)); err != nil {
 		return fmt.Errorf("insert unmatched money: %w", err)
 	}
 	return requestProviderRefund(ctx, tx, u.Provider, u.ProviderTxnID, UnmatchedRefundID(u.ID), &u.ID, u.Amount)

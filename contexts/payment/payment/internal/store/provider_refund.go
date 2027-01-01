@@ -43,6 +43,7 @@ type ProviderRefund struct {
 	PaymentID       string
 	OrderID         string
 	UnmatchedReason UnmatchedReason
+	Version         int32
 }
 
 type RefundTry struct {
@@ -82,7 +83,7 @@ type ProviderRefundStore interface {
 func UnmatchedRefundID(unmatchedID string) string { return "unmatched:" + unmatchedID }
 
 const providerRefundSelect = `SELECT p.id, p.provider, p.provider_txn_id, p.amount, p.status, p.provider_refund_ref, p.tries, p.next_try_at,
-	p.last_error_code, p.paid_by_hand, p.note, p.bank_reference, p.created_at, COALESCE(t.id, ''), COALESCE(t.order_id, ''), COALESCE(u.reason, '')
+	p.last_error_code, p.paid_by_hand, p.note, p.bank_reference, p.created_at, COALESCE(t.id, ''), COALESCE(t.order_id, ''), COALESCE(u.reason, ''), p.version
 	FROM provider_refunds p
 	LEFT JOIN payment_undos r ON r.transfer_id = p.id AND p.unmatched_id IS NULL
 	LEFT JOIN unmatched_money u ON u.id = p.unmatched_id
@@ -117,7 +118,7 @@ func loadProviderRefunds(ctx context.Context, q DBTX, where string, args ...any)
 		var p ProviderRefund
 		var status, reason string
 		err := row.Scan(&p.ID, &p.Provider, &p.ProviderTxnID, &p.Amount, &status, &p.ProviderRef, &p.Tries, &p.NextTryAt,
-			&p.LastErrorCode, &p.PaidByHand, &p.Note, &p.BankReference, &p.CreatedAt, &p.PaymentID, &p.OrderID, &reason)
+			&p.LastErrorCode, &p.PaidByHand, &p.Note, &p.BankReference, &p.CreatedAt, &p.PaymentID, &p.OrderID, &reason, &p.Version)
 		p.Status, p.UnmatchedReason = parseWord[ProviderRefundStatus](status), parseWord[UnmatchedReason](reason)
 		return p, err
 	})
@@ -156,15 +157,19 @@ func (s *PgAttemptStore) MarkRefundSent(ctx context.Context, id string) (bool, e
 }
 
 func (s *PgAttemptStore) SaveRefundTry(ctx context.Context, id string, t RefundTry) error {
+	moved := TransferStateOf(t.Status, false) != transferOnItsWay
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, `UPDATE provider_refunds SET status = $2,
+		tag, err := tx.Exec(ctx, `UPDATE provider_refunds SET status = $2, version = version + $8::boolean::int,
 				provider_refund_ref = CASE WHEN $3 = '' THEN provider_refund_ref ELSE $3 END,
 				last_error_code = $4, tries = $5, next_try_at = $6, updated_at = now()
-			WHERE id = $1 AND status = ANY($7)`, id, wordOf(t.Status), t.ProviderRef, t.ErrorCode, t.Tries, t.NextTryAt, openTransfers)
+			WHERE id = $1 AND status = ANY($7)`, id, wordOf(t.Status), t.ProviderRef, t.ErrorCode, t.Tries, t.NextTryAt, openTransfers, moved)
 		if err != nil || tag.RowsAffected() == 0 {
 			return err
 		}
-		return tellTransfer(ctx, tx, s.outbox, s.answer, id, t.Status, false)
+		if err := tellTransfer(ctx, tx, s.outbox, s.answer, id, t.Status, false); err != nil || !moved {
+			return err
+		}
+		return tellLoose(ctx, tx, s.money, id)
 	})
 	if err != nil {
 		return fmt.Errorf("save provider refund try: %w", err)
@@ -201,14 +206,17 @@ func (s *PgAttemptStore) DecideProviderRefund(ctx context.Context, id string, d 
 	var decided bool
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		tag, err := tx.Exec(ctx, `UPDATE provider_refunds SET status = $2, paid_by_hand = $3, note = $4, resolved_by = $5,
-				next_try_at = $6, bank_reference = $7, tries = 0, updated_at = now()
+				next_try_at = $6, bank_reference = $7, tries = 0, version = version + 1, updated_at = now()
 			WHERE id = $1 AND status = $8`, id, wordOf(d.Status), d.PaidByHand, d.Note, d.DecidedBy, d.NextTryAt, d.BankReference,
 			wordOf(ProviderRefundFailed))
 		if err != nil || tag.RowsAffected() == 0 {
 			return err
 		}
 		decided = true
-		return tellTransfer(ctx, tx, s.outbox, s.answer, id, d.Status, d.PaidByHand)
+		if err := tellTransfer(ctx, tx, s.outbox, s.answer, id, d.Status, d.PaidByHand); err != nil {
+			return err
+		}
+		return tellLoose(ctx, tx, s.money, id)
 	})
 	if err != nil {
 		return ProviderRefund{}, fmt.Errorf("decide provider refund: %w", err)
