@@ -62,13 +62,17 @@ Consumed only (it produces no events except dead-letter records). Each record va
 | `logistics.events` (`LOGISTICS_EVENTS_TOPIC`) | `platform.logistics.v1.ParcelMoved` | Only parcels to the buyer. `OUT_FOR_DELIVERY`, `DELIVERED` and `DELIVERY_FAILED` tell the buyer (codes `PARCEL_OUT_FOR_DELIVERY_BUYER`, `PARCEL_DELIVERED_BUYER`, `PARCEL_DELIVERY_FAILED_BUYER`, the last with `parcel_reason`); `RETURNING` tells the buyer and the seller (`PARCEL_RETURNING_BUYER`, `PARCEL_RETURNING_SELLER`). `params` holds `order_id` and `tracking_code`. Every other state, and every other type, is ignored. Group `NOTIFICATION_PARCEL_CONSUMER_GROUP`. | `logistics.events.notification.dlq` (`LOGISTICS_EVENTS_DLQ_TOPIC`) |
 | `referral.events` | `platform.referral.v1.ReferralRewardReleased` | One `PROMOTION` notification to the inviter (`referrer_id`) with `params.xu`, never the invited account. Link `/account/referral`. Other types are ignored. Topic, group `notification.referral` and DLQ are fixed. | `referral.events.notification.dlq` |
 
-Notices of listings, chat messages, referral rewards, parcels, shipped orders, claims, refunds and cancels are a `NotificationCode`
-with `NotificationParams` and an empty title and body; the reader writes the words. The notices for a new order, the payment
-reminder, the late shipment and the completed order still have a title and a body and no code.
+Every notice is a `NotificationCode` with `NotificationParams` and an empty title and body; the reader writes the words and the
+dates. The Go code of `internal/events` holds no Vietnamese text (`no_sentence_test.go`).
 
-Order-work notifications. In addition to `OrderShipped`, the `order.events` consumer turns `OrderPlaced` (COD orders),
-`OrderPaidEvent`, `OrderPaymentReminder`, `OrderShipReminder` and `OrderCompleted` into `ORDER` notifications. Their payment
-deadline, return deadline and ship-by date are formatted in `Asia/Ho_Chi_Minh`; the zone database is embedded (`time/tzdata`).
+Order-work notifications. In addition to `OrderShipped`, the `order.events` consumer writes these `ORDER` notices:
+
+| Event | Code | Reader | `params` | Link |
+|---|---|---|---|---|
+| `OrderPlaced` (COD), `OrderPaidEvent` | `ORDER_PLACED_SELLER` | seller | `order_id`, `amount` (money and xu), `currency`, `deadline` (ship by) | `/seller/orders/{order_id}` |
+| `OrderPaymentReminder` | `ORDER_PAYMENT_DUE_BUYER` | buyer | `order_id`, `amount`, `currency`, `deadline` (pay by) | `/checkout/pay/{order_id}` |
+| `OrderShipReminder` | `ORDER_SHIP_OVERDUE_SELLER` | seller | `order_id`, `deadline` (ship by, when set) | `/seller/orders/{order_id}` |
+| `OrderCompleted` | `ORDER_COMPLETED_BUYER` | buyer | `order_id`, `deadline` (end of the return window) | `/account/orders/{order_id}` |
 
 Notices about money. `ReturnChanged`, `UndoDecided` and `UndoProgressed` are read by their `stage` (`internal/events/undo_notices.go`);
 the table of event, stage, reader and code is in the design of the change `undo-feedback-contract`. An unset or unknown stage tells

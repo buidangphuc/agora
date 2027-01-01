@@ -42,22 +42,21 @@ features:
         - "contexts/messaging/notification/internal/store/notice_code_pg_test.go::TestANoticeKeepsItsCodeAndEveryParameter"
     notes: "VERIFIED BY the test above; no e2e scenario."
 
-  - id: notification.typed-values.an-order-notice-has-no-code-and-no-parameters
-    title: "Typed values: An order notice has no code and no parameters"
+  - id: notification.typed-values.an-order-notice-is-a-code-too
+    title: "Typed values: An order notice is a code too"
     persona: buyer
     priority: P2
-    summary: "Typed values: An order notice has no code and no parameters (change notices-as-codes)"
+    summary: "Typed values: An order notice is a code too (change notices-of-money)"
     entry_route: /notifications
     services: [notification]
     acceptance:
-      - "Then its code is unspecified, it has no params and its texts are unchanged"
-    tags: [notification]
+      - "Then the notice has a code and parameters, and no sentence"
+    tags: [notification, unit]
     status: not-testable
     tests:
       unit:
-        - "contexts/messaging/notification/internal/store/notice_code_pg_test.go::TestAnOrderNoticeReadsBackWithoutParameters"
-    notes: "VERIFIED BY the test above; no e2e scenario."
-
+        - "contexts/messaging/notification/internal/events/order_build_test.go::TestEveryNoticeOfAnOrderIsACode"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: notification.typed-values.parameters-of-a-newer-version-are-read
     title: "Typed values: Parameters of a newer version are read"
     persona: buyer
@@ -1124,13 +1123,12 @@ features:
     entry_route: /notifications
     services: [order, notification]
     acceptance:
-      - "When an `OrderShipReminder` with `ship_by` 2026-11-02T17:00:00Z is consumed, and another one without `ship_by`"
-      - "Then the first body contains \"00:00 03/11/2026\" and the second contains no date"
+      - "Then the first notice has the ship-by time as its deadline, which the app writes in Vietnam time, and the second has no deadline"
     tags: [seller]
     status: not-testable
     tests:
       unit:
-        - "contexts/messaging/notification/internal/events/order_text_test.go::TestAShipReminderNamesTheOrderAndItsShipByTime"
+        - "contexts/messaging/notification/internal/events/order_test.go::TestAShipReminderCarriesItsShipByTime"
     notes: "order-visibility-fixes (notification-order-work): VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.order-work.a-ship-reminder-without-seller-id-is-skipped
@@ -1208,33 +1206,6 @@ features:
         - "contexts/ordering/order/internal/app/wiring_test.go::TestRunSweepRemindsTheSellerOfALateOrderOnce"
         - "contexts/messaging/notification/internal/events/order_test.go::TestShipReminderNotifiesTheSellerOnce"
 
-  - id: notification.order-work.completed-buyer
-    title: "Order work: A completed order reaches the buyer feed end to end"
-    persona: buyer
-    priority: P1
-    summary: "Order work: A completed order reaches the buyer feed end to end (notification-order-work, initiative q10-order-lifecycle)."
-    entry_route: /notifications
-    services: [order, notification]
-    preconditions:
-      login: buyer
-    api:
-      exercised: [order.v1.ConfirmReceipt, notification.v1.ListNotifications]
-    acceptance:
-      - "Order work: A completed order reaches the buyer feed end to end"
-    tags: [buyer]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/ordering/order/internal/order/confirm_receipt_test.go::TestConfirmReceipt_ConcurrentConfirmsEmitOneOrderCompleted"
-      contract:
-        - "contexts/ordering/order/internal/events/envelope_test.go::TestCompletedEnvelopeMatchesContract"
-      integration:
-        - "contexts/messaging/notification/internal/events/order_test.go::TestOrderCompletedNotifiesBuyer"
-        - "contexts/messaging/notification/internal/events/order_test.go::TestOrderCompletedAnyActorNotifiesBuyerOnly"
-        - "contexts/messaging/notification/internal/events/scenarios_test.go::TestEventsNeverCreateRowsForOtherUsers"
-        - "contexts/messaging/notification/internal/events/scenarios_test.go::TestRedeliveredEventNotifiesOnce_Postgres"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: notification.order-work.low-stock-seller
     title: "Order work: Selling stock down notifies the seller once end to end"
     persona: seller
@@ -1269,8 +1240,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/messaging/notification/internal/events/order_text_test.go::TestANewOrderNamesItsIdAndAmountWithCurrency"
-        - "contexts/messaging/notification/internal/events/order_text_test.go::TestANewOrderNamesItsShipByDateInVietnam"
+        - "contexts/messaging/notification/internal/events/order_test.go::TestOrderPlacedCODNotifiesSeller"
     notes: "VERIFIED BY notification internal/events TestOrderPlacedCODNotifiesSeller. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-an-online-order-notifies-its-seller-at-payment
     title: "Order work: An online order notifies its seller at payment"
@@ -1286,8 +1256,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/messaging/notification/internal/events/order_text_test.go::TestANewOrderNamesItsIdAndAmountWithCurrency"
-        - "contexts/messaging/notification/internal/events/order_text_test.go::TestANewOrderNamesItsShipByDateInVietnam"
+        - "contexts/messaging/notification/internal/events/order_test.go::TestOrderPaidNotifiesSeller"
     notes: "VERIFIED BY notification internal/events TestOrderPaidNotifiesSeller. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-another-seller-receives-no-order-notification
     title: "Order work: Another seller receives no order notification"
@@ -1315,7 +1284,8 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/messaging/notification/internal/events/order_text_test.go::TestOnlyACashOnDeliveryOrderIsAnnouncedAtPlacement"
+        - "contexts/messaging/notification/internal/events/order_test.go::TestOnlyACashOnDeliveryOrderIsAnnouncedAtPlacement"
+        - "contexts/messaging/notification/internal/events/order_test.go::TestOrderPlacedOnlineCreatesNothing"
     notes: "VERIFIED BY notification internal/events TestOrderPlacedOnlineCreatesNothing. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-a-redelivered-order-event-does-not-notify-twice
     title: "Order work: A redelivered order event does not notify twice"
@@ -1373,136 +1343,67 @@ features:
       unit:
         - "contexts/messaging/notification/internal/events/prefs_gate_test.go::TestOnlyReadablePreferencesDecideWhetherToNotify"
     notes: "VERIFIED BY notification internal/events TestOrderPaidRespectsTypePreference. Not producible end to end through the gateway (unit level)."
-  - id: notification.ow-a-payment-reminder-notifies-the-buyer-with-a-pay-link
-    title: "Order work: A payment reminder notifies the buyer with a pay link"
-    kind: async_event
-    persona: seller
+  - id: notification.order-work.a-reminder-carries-a-code-an-amount-and-a-time
+    title: "Order work: A reminder carries a code, an amount and a time"
+    persona: buyer
     priority: P2
-    summary: "Unit-verified scenario of change notification-order-work."
-    entry_route: /
+    summary: "Order work: A reminder carries a code, an amount and a time (change notices-of-money)"
+    entry_route: /notifications
     services: [notification]
     acceptance:
-      - "Order work: A payment reminder notifies the buyer with a pay link"
-    tags: [unit]
+      - "Then the buyer has one notice with code 2, the order, the amount, the time to pay by and the link to the pay page"
+    tags: [notification, unit]
     status: not-testable
     tests:
       unit:
-        - "contexts/messaging/notification/internal/events/order_text_test.go::TestDeadlinesAreShownInVietnamTime"
-    notes: "VERIFIED BY notification internal/events TestPaymentReminderNotifiesBuyer. Not producible end to end through the gateway (unit level)."
-  - id: notification.ow-an-expiry-cancel-notifies-the-buyer
-    title: "Order work: An expiry cancel notifies the buyer"
-    persona: seller
+        - "contexts/messaging/notification/internal/events/order_test.go::TestPaymentReminderNotifiesBuyer"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: notification.order-work.an-event-without-a-reader-is-skipped
+    title: "Order work: An event without a reader is skipped"
+    persona: buyer
     priority: P2
-    summary: "Unit-verified scenario of change notification-order-work."
-    entry_route: /
+    summary: "Order work: An event without a reader is skipped (change notices-of-money)"
+    entry_route: /notifications
     services: [notification]
     acceptance:
-      - "Order work: An expiry cancel notifies the buyer"
-    tags: [unit]
-    status: not-testable
-    notes: "VERIFIED BY notification internal/events TestCancelExpiredNotifiesBuyer. Not producible end to end through the gateway (unit level)."
-
-  - id: notification.ow-a-reminder-without-buyer-id-is-skipped
-    title: "Order work: A reminder without buyer_id is skipped"
-    kind: async_event
-    persona: seller
-    priority: P2
-    summary: "Unit-verified scenario of change notification-order-work."
-    entry_route: /
-    services: [notification]
-    acceptance:
-      - "Order work: A reminder without buyer_id is skipped"
-    tags: [unit]
+      - "Then no notice is stored, nothing goes to the dead-letter topic, and one warning each has no user id"
+    tags: [notification, unit]
     status: not-testable
     tests:
       unit:
         - "contexts/messaging/notification/internal/events/order_build_test.go::TestAnOrderEventWithoutItsRecipientIsSkippedWithOneWarning"
-    notes: "VERIFIED BY notification internal/events TestPaymentReminderMissingBuyerSkipped. Not producible end to end through the gateway (unit level)."
-  - id: notification.ow-a-reminder-is-created-for-the-buyer-only
-    title: "Order work: A reminder is created for the buyer only"
-    persona: seller
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: notification.order-work.the-service-writes-no-sentence
+    title: "Order work: The service writes no sentence"
+    persona: buyer
     priority: P2
-    summary: "Unit-verified scenario of change notification-order-work."
-    entry_route: /
+    summary: "Order work: The service writes no sentence (change notices-of-money)"
+    entry_route: /notifications
     services: [notification]
     acceptance:
-      - "Order work: A reminder is created for the buyer only"
-    tags: [unit]
+      - "Then there is no Vietnamese letter in the event handlers"
+    tags: [notification, unit]
     status: not-testable
-    notes: "VERIFIED BY notification internal/events TestPaymentReminderNotifiesBuyer. Not producible end to end through the gateway (unit level)."
-  - id: notification.ow-a-completed-order-prompts-the-buyer-to-review
-    title: "Order work: A completed order prompts the buyer to review"
-    persona: seller
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/no_sentence_test.go::TestTheHandlersWriteNoSentence"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: notification.order-work.a-completed-order-prompts-a-review-once
+    title: "Order work: A completed order prompts a review once"
+    persona: buyer
     priority: P2
-    summary: "Unit-verified scenario of change notification-order-work."
-    entry_route: /
+    summary: "Order work: A completed order prompts a review once (change notices-of-money)"
+    entry_route: /notifications
     services: [notification]
     acceptance:
-      - "Order work: A completed order prompts the buyer to review"
-    tags: [unit]
+      - "Then each buyer has one notice with code 7 and the end of the return window, and no seller has one"
+    tags: [notification, unit]
     status: not-testable
-    notes: "VERIFIED BY notification internal/events TestOrderCompletedNotifiesBuyer. Not producible end to end through the gateway (unit level)."
-  - id: notification.ow-completion-by-the-buyer-or-the-seller-notifies-the-buyer-too
-    title: "Order work: Completion by the buyer or the seller notifies the buyer too"
-    persona: seller
-    priority: P2
-    summary: "Unit-verified scenario of change notification-order-work."
-    entry_route: /
-    services: [notification]
-    acceptance:
-      - "Order work: Completion by the buyer or the seller notifies the buyer too"
-    tags: [unit]
-    status: not-testable
-    notes: "VERIFIED BY notification internal/events TestOrderCompletedAnyActorNotifiesBuyerOnly. Not producible end to end through the gateway (unit level)."
-  - id: notification.ow-a-return-request-notifies-the-seller-with-the-returns-link
-    title: "Order work: A return request notifies the seller with the returns link"
-    persona: seller
-    priority: P2
-    summary: "Unit-verified scenario of change notification-order-work."
-    entry_route: /
-    services: [notification]
-    acceptance:
-      - "Order work: A return request notifies the seller with the returns link"
-    tags: [unit]
-    status: not-testable
-    notes: "VERIFIED BY notification internal/events TestAReturnRequestNotifiesTheSeller. Not producible end to end through the gateway (unit level)."
-  - id: notification.ow-a-refunded-return-notifies-the-buyer
-    title: "Order work: A refunded return notifies the buyer"
-    persona: seller
-    priority: P2
-    summary: "Unit-verified scenario of change notification-order-work."
-    entry_route: /
-    services: [notification]
-    acceptance:
-      - "Order work: A refunded return notifies the buyer"
-    tags: [unit]
-    status: not-testable
-    notes: "VERIFIED BY notification internal/events TestADecidedReturnNamesWhatGoesBack. Not producible end to end through the gateway (unit level)."
-
-  - id: notification.ow-a-redelivered-return-request-does-not-notify-twice
-    title: "Order work: A redelivered return request does not notify twice"
-    persona: seller
-    priority: P2
-    summary: "Unit-verified scenario of change notification-order-work."
-    entry_route: /
-    services: [notification]
-    acceptance:
-      - "Order work: A redelivered return request does not notify twice"
-    tags: [unit]
-    status: not-testable
-    notes: "VERIFIED BY notification internal/events TestAReturnRequestNotifiesTheSellerOnce. Not producible end to end through the gateway (unit level)."
-  - id: notification.ow-a-notification-failure-leaves-the-event-unrecorded
-    title: "Order work: A notification failure leaves the event unrecorded"
-    persona: seller
-    priority: P2
-    summary: "Unit-verified scenario of change notification-order-work."
-    entry_route: /
-    services: [notification]
-    acceptance:
-      - "Order work: A notification failure leaves the event unrecorded"
-    tags: [unit]
-    status: not-testable
-    notes: "VERIFIED BY notification internal/events TestOrderCompletedTransientFailureRetries. Not producible end to end through the gateway (unit level)."
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/order_test.go::TestOrderCompletedNotifiesBuyer"
+        - "contexts/messaging/notification/internal/events/order_test.go::TestOrderCompletedTransientFailureRetries"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: notification.ow-stock-falling-to-the-threshold-notifies-the-seller-once
     title: "Order work: Stock falling to the threshold notifies the seller once"
     persona: seller
@@ -3274,6 +3175,21 @@ features:
     status: not-testable
     notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY notification `internal/rpc` `TestListNotificationsTotalUnreadIsPerUser`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
 
+  - id: notification.unread-badge.an-anonymous-caller-is-unauthenticated
+    title: "An anonymous caller is unauthenticated"
+    persona: buyer
+    priority: P2
+    summary: "An anonymous caller is unauthenticated (change notices-of-money)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "Then the call fails Unauthenticated"
+    tags: [notification, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/rpc/rpc_test.go::TestListNotificationsAnonymousUnauthenticated"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: notification.runtime-integrity.a-created-notification-has-a-full-uuid-id
     title: "A created notification has a full UUID id"
     persona: buyer
@@ -3345,34 +3261,6 @@ features:
     status: not-testable
     notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY notification `internal/store` `TestCreateNotificationDuplicateIdRefused`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
 
-  - id: notification-order-work.order-work-payment-and-return-deadlines-are-shown-in-vietnam-time
-    title: "Order work: Payment and return deadlines are shown in Vietnam time"
-    persona: buyer
-    priority: P2
-    summary: "Order work: Payment and return deadlines are shown in Vietnam time (change vietnam-time-and-frontend-guards)"
-    entry_route: /
-    services: [notification]
-    acceptance:
-      - "When an `OrderPaymentReminder` with `payment_due_at` 2026-01-01T18:30:00Z and an `OrderCompleted` with `return_window_ends_at` 2026-01-01T18:30:00Z are consumed"
-      - "Then the reminder body contains `01:30 02/01/2026` and the completion body contains `02/01/2026`"
-    tags: [notification-order-work, unit]
-    status: not-testable
-    notes: "vietnam-time-and-frontend-guards (notification-order-work): VERIFIED BY `contexts/messaging/notification/internal/events/order_test.go` `TestOrderDatesAreShownInVietnamTime`. Unit level; no e2e scenario."
-
-  - id: notification-order-work.order-work-the-zone-of-the-host-is-not-used-for-a-deadline
-    title: "Order work: The zone of the host is not used for a deadline"
-    persona: buyer
-    priority: P2
-    summary: "Order work: The zone of the host is not used for a deadline (change vietnam-time-and-frontend-guards)"
-    entry_route: /
-    services: [notification]
-    acceptance:
-      - "When an `OrderPaymentReminder` with `payment_due_at` 2026-01-01T18:30:00Z is consumed on a host in UTC-5"
-      - "Then the reminder body does not contain `18:30`, `13:30` or `01/01/2026`"
-    tags: [notification-order-work, unit]
-    status: not-testable
-    notes: "vietnam-time-and-frontend-guards (notification-order-work): VERIFIED BY `contexts/messaging/notification/internal/events/order_test.go` `TestOrderDatesDoNotFollowTheHostZone`. Unit level; no e2e scenario."
-
   - id: notification.notification-order-work.order-work-a-new-order-names-its-value-with-xu
     title: "Order work: A new order names its value with xu"
     persona: seller
@@ -3381,12 +3269,12 @@ features:
     services: [notification]
     acceptance:
       - "When a COD `OrderPlaced` with 60000 dong and 40000 xu, and an `OrderPaidEvent` with 0 dong and 100000 xu are consumed"
-      - "Then the body of each notification names 100000 VND"
+      - "Then each notification has the amount 100000"
     tags: [xu-settlement]
     status: not-testable
     tests:
       unit:
-        - "contexts/messaging/notification/internal/events/order_text_test.go::TestANewOrderNamesItsValueWithXu"
+        - "contexts/messaging/notification/internal/events/order_test.go::TestANewOrderNamesItsValueWithXu"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: referral-reward-notification.the-inviter-hears-about-a-reward-once

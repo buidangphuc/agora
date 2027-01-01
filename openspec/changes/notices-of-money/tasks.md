@@ -15,11 +15,11 @@ Needs `undo-feedback-contract`. Runs beside `order-tells-the-stage` and the app 
 
 ## 3. Codes for the rest
 
-- [ ] 3.1 Red then green: codes 1, 2, 3 and 7 (`order_test.go`, `order_build_test.go`); the sentences, `vntime.go` and their text tests go
-- [ ] 3.2 A source test refuses a Vietnamese letter in the Go code of `N/events` outside tests
+- [x] 3.1 Red then green: codes 1, 2, 3 and 7 (`order_test.go`, `order_build_test.go`); the sentences, `vntime.go` and their text tests go
+- [x] 3.2 A source test refuses a Vietnamese letter in the Go code of `N/events` outside tests
 
 ## 4. Docs and proof
 
-- [ ] 4.1 README of `notification` (events, codes, audience, preferences); `docs/architecture/DATA_ARCHITECTURE.md`
-- [ ] 4.2 `FEATURES.yaml`: one entry per scenario; the entries of the removed scenarios go, with `Counts-Fall:` in the commit
-- [ ] 4.3 `make check UNIT=contexts/messaging/notification`; `go test ./contracts/...`; `PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
+- [x] 4.1 README of `notification` (events, codes, audience, preferences); `docs/architecture/DATA_ARCHITECTURE.md`
+- [x] 4.2 `FEATURES.yaml`: one entry per scenario; the entries of the removed scenarios go, with `Counts-Fall:` in the commit
+- [x] 4.3 `make check UNIT=contexts/messaging/notification`; `go test ./contracts/...`; `PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
