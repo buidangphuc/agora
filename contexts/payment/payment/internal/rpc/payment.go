@@ -203,11 +203,11 @@ func (h *Handler) ProcessMockPayment(ctx context.Context, req *paymentv1.Process
 	if err := requireBuyer(principal, existing.BuyerID); err != nil {
 		return nil, err
 	}
-	tx, success, msg, err := h.svc.ProcessMockPayment(ctx, req.GetTransactionId(), req.GetSimulateSuccess())
+	tx, success, err := h.svc.ProcessMockPayment(ctx, req.GetTransactionId(), req.GetSimulateSuccess())
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
-	return &paymentv1.ProcessMockPaymentResponse{Transaction: toWireTransaction(tx), Success: success, Message: msg}, nil
+	return &paymentv1.ProcessMockPaymentResponse{Transaction: toWireTransaction(tx), Success: success}, nil
 }
 
 func (h *Handler) GetSellerWallet(ctx context.Context, req *paymentv1.GetSellerWalletRequest) (*paymentv1.GetSellerWalletResponse, error) {

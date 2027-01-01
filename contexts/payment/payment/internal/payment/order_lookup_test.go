@@ -28,7 +28,7 @@ func TestOnlyAnAnswerFromTheOrderServiceMeansTheOrderIsMissing(t *testing.T) {
 	}
 	calls := map[string]func(context.Context, *payment.Service) error{
 		"pay": func(ctx context.Context, s *payment.Service) error {
-			_, _, _, err := s.ProcessMockPayment(ctx, "p1", true)
+			_, _, err := s.ProcessMockPayment(ctx, "p1", true)
 			return err
 		},
 		"read the seller": func(ctx context.Context, s *payment.Service) error {

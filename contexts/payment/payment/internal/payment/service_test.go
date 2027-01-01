@@ -134,7 +134,7 @@ func TestMockDataProviderSettlesThroughRealPath(t *testing.T) {
 	r := newRig(t, "payment-provider")
 	tx := r.pending(ctx, t, "order-fx-1")
 
-	updated, ok, _, err := r.svc.ProcessMockPayment(ctx, tx.ID, true)
+	updated, ok, err := r.svc.ProcessMockPayment(ctx, tx.ID, true)
 	if err != nil || !ok {
 		t.Fatalf("scenario 'The fixture provider settles through the real path': ok=%v err=%v", ok, err)
 	}
@@ -162,7 +162,7 @@ func TestMockDataProviderFailureWritesNoOutbox(t *testing.T) {
 	r := newRig(t, "payment-provider")
 	tx := r.pending(ctx, t, "order-fx-2")
 
-	updated, ok, _, err := r.svc.ProcessMockPayment(ctx, tx.ID, false)
+	updated, ok, err := r.svc.ProcessMockPayment(ctx, tx.ID, false)
 	if err != nil {
 		t.Fatalf("scenario 'A simulated failure sets FAILED and writes no outbox row': %v", err)
 	}
@@ -187,7 +187,7 @@ func TestLiveProviderRefusesMockPayment(t *testing.T) {
 		r := newRig(t, "")
 		tx := r.pending(ctx, t, "order-live")
 
-		_, _, _, err := r.svc.ProcessMockPayment(ctx, tx.ID, simulate)
+		_, _, err := r.svc.ProcessMockPayment(ctx, tx.ID, simulate)
 		if !errors.Is(err, payment.ErrMockDisabled) {
 			t.Fatalf("scenario 'Without the adapter the mock RPC is refused' (simulate=%v): err=%v, want ErrMockDisabled", simulate, err)
 		}
@@ -211,7 +211,7 @@ func TestService_Settle_WritesPaymentAndOutboxAtomically(t *testing.T) {
 		r := newRig(t, "payment-provider")
 		tx := r.pending(ctx, t, "order-settle-1")
 
-		updated, ok, _, err := r.svc.ProcessMockPayment(ctx, tx.ID, true)
+		updated, ok, err := r.svc.ProcessMockPayment(ctx, tx.ID, true)
 		if err != nil || !ok {
 			t.Fatalf("ProcessMockPayment: ok=%v err=%v", ok, err)
 		}
@@ -248,7 +248,7 @@ func TestService_Settle_WritesPaymentAndOutboxAtomically(t *testing.T) {
 		r.writer.FailWrite = true
 		tx := r.pending(ctx, t, "order-settle-2")
 
-		if _, _, _, err := r.svc.ProcessMockPayment(ctx, tx.ID, true); err == nil {
+		if _, _, err := r.svc.ProcessMockPayment(ctx, tx.ID, true); err == nil {
 			t.Fatal("expected an error when the transactional write fails")
 		}
 		stored, _ := r.payments.GetTransaction(ctx, tx.ID)
