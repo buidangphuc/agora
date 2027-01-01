@@ -625,6 +625,25 @@ features:
         - "contexts/analytics/analytics/internal/query/net_orders_test.go::TestCancelledPurchaseIsNotCreditedToAClick"
     notes: "order-facts-corrections (order-facts): VERIFIED BY the test above; no e2e scenario."
 
+  - id: analytics.cash-sales-a-cash-order-is-credited-to-the-click-before-it-was-placed
+    title: "Cash sales: A cash order is credited to the click before it was placed"
+    persona: admin
+    priority: P2
+    summary: "Cash sales: A cash order is credited to the click before it was placed (change cash-sales-in-the-warehouse)"
+    entry_route: /platform.analytics.v1.AnalyticsQueryService/
+    services: [analytics]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a buyer clicks a recommended listing on Monday, places a cash order of it an hour later, clicks it again in another row on Thursday and confirms the receipt the same day"
+      - "Then the row of the first click counts the purchase, that of the second does not, and neither does before the receipt"
+    tags: [analytics, order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/query/net_orders_test.go::TestACashOrderIsCreditedToTheClickBeforeItWasPlaced"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
   - id: analytics.demand-forecast
     title: "A forecast key is served as written"
     persona: seller
@@ -6583,6 +6602,44 @@ features:
         - "contexts/analytics/analytics/internal/warehouse/duckdb/order_facts_net_test.go::TestACashSaleOfAnErasedBuyerKeepsThePseudonym"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: analytics.cash-sales-the-time-of-the-order-is-kept-beside-the-time-of-the-sale
+    title: "Cash sales: The time of the order is kept beside the time of the sale"
+    persona: seller
+    priority: P2
+    summary: "Cash sales: The time of the order is kept beside the time of the sale (change cash-sales-in-the-warehouse)"
+    entry_route: /seller/analytics
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a cash order placed on 2026-12-15 is completed on 2026-12-20, and another order is placed and paid online on 2026-12-18"
+      - "Then `order_facts_net` has `occurred_at` 2026-12-20 and `ordered_at` 2026-12-15 for the first, and 2026-12-18 in both for the second"
+    tags: [seller, order]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/order_facts_net_test.go::TestTheOrderTimeOfACashSaleIsItsPlacement"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.cash-sales-a-completion-without-the-time-of-the-order-still-counts
+    title: "Cash sales: A completion without the time of the order still counts"
+    persona: seller
+    priority: P2
+    summary: "Cash sales: A completion without the time of the order still counts (change cash-sales-in-the-warehouse)"
+    entry_route: /seller/analytics
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When `analytics` reads a cash completion that has lines and no `placed_at`"
+      - "Then the sale is stored, and `ordered_at` of the view is the time of the sale"
+    tags: [seller, order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/events/cash_facts_test.go::TestACashCompletionWithoutAPlacementIsStored"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
   - id: analytics.stock-sales-days-without-stock-do-not-slow-the-pace
     title: "Stock sales: Days without stock do not slow the pace"
     persona: seller
@@ -7692,6 +7749,25 @@ features:
     tags: [analytics, experiment-reports, unit]
     status: not-testable
     notes: "analytics-experiment-reports: VERIFIED BY contexts/analytics/analytics/internal/query/reports_test.go TestExperiment_OrderBeforeExposureDoesNotConvert. Not verifiable end to end: it needs a stubbed store fault, a repository fixture, a frozen clock or a code-level check that no public-edge call can produce."
+
+  - id: analytics.cash-sales-a-cash-order-placed-before-the-exposure-does-not-convert
+    title: "Cash sales: A cash order placed before the exposure does not convert"
+    persona: admin
+    priority: P2
+    summary: "Cash sales: A cash order placed before the exposure does not convert (change cash-sales-in-the-warehouse)"
+    entry_route: /platform.analytics.v1.AnalyticsQueryService/
+    services: [analytics]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a visitor places a cash order at T - 1 day, is first exposed at T and confirms the receipt at T + 2 days, and another is exposed at T, places one at T + 6 days and confirms it at T + 10 days"
+      - "Then the first is exposed and not converted, and the second is converted"
+    tags: [analytics, experiment-reports, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/query/reports_test.go::TestExperiment_ACashOrderConvertsByItsPlacement"
+    notes: "VERIFIED BY the test above; no e2e scenario."
 
   - id: analytics.aer-wilson-interval-for-a-known-sample
     title: "Wilson interval for a known sample"
