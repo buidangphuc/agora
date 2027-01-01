@@ -18,7 +18,7 @@ One lane owns this change: `contexts/payment/**` and `docs/runbooks/reconciliati
 
 | File | What | Also changed by M8 |
 |---|---|---|
-| `contexts/payment/migrations/payment/0012_cash_debts.{up,down}.sql` | the table of the contract | M8 takes 0012 and 0013 in its own branch. The second to merge takes the next free number |
+| `contexts/payment/migrations/payment/<next>_cash_debts.{up,down}.sql` | the table of the contract | M8 takes 0012 and 0013 in its own branch. The second to merge takes the next free number |
 | `P/store/cash_debt.go` (new) | `SetCashDebt`, the two writes of `pgUndoTx`, `OrdersWithOpenDebt` | no |
 | `P/store/undo_book.go` | two methods in `UndoTx`, one call in `MoveCashIn`, two in `BookUndoIn` | perhaps one call of its debt hook |
 | `P/store/ledger.go` | `sellerFundsSQL`, `queryFunds` | other functions; by agreement never these two |

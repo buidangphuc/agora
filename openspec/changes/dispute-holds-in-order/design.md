@@ -243,11 +243,11 @@ A record that is sent again from the DLQ meets step 3 in the first two cases and
 | `Whole` of the ruling | `PlanUndo` for the return | `Undo.AwardedValue` |
 |---|---|---|
 | true | nothing changes: goods and shipping are all that the claim can get now, also when that is more than `Award` | the larger of `Award` and the value of the undo |
-| false | `Part`: first the same cut to what the claim can get now, then `goods = min(Award, goods)` and `shipping = min(Award - goods, shipping)`; `AllGoodsUndone` and `closes_goods` false, whatever the amounts say | `Award`, also when the undo gives less |
+| false | `Part`: first the same cut to what the claim can get now, then `goods = min(Award, goods)` and `shipping = min(Award - goods, shipping)`; `AllGoodsUndone` and `closes_goods` false for this undo, whatever the amounts say | `Award`, also when the undo gives less |
 
 `order` does not compare the award with its own limit. The limit can have moved since staff saw it, and a part could then close the sale or a whole award leave it open.
 `RuledAt` is `decided_at` when the undo starts in SELLER_OWES_RULED. For cash that is decided already the amounts stay, whatever the event says.
-A later undo that takes no goods reaches the sum of the goods after a part that equals them. For a return with goods paid and for a goodwill refund `AllGoodsUndone` therefore also needs goods above 0 in this undo, or an earlier undo that closed the goods.
+A later undo that takes no goods reaches the sum of the goods after a part that equals them. For a return with goods paid and for a goodwill refund `AllGoodsUndone` therefore also needs goods above 0 in this undo, or an earlier undo that closed the goods. A later undo that gives back the rest of the goods closes them by amount.
 
 | Ruling on the return of 429000 of 392000 dong and 37000 xu, 397000 of it goods | Goods, shipping | Money, xu, voucher | `all_goods_undone` |
 |---|---|---|---|
@@ -403,12 +403,12 @@ M6 (`../agora-m6/openspec/changes/returns-name-their-lines`) is expected on `mai
 | `AwardLimit` plans with the stored claim | it plans with `FullAward` and the actor DISPUTE, which makes the shipping due. So the limit of a whole return out of a change of mind is 429000 where the buyer asked for 397000, and the hold reserves the 32000 too |
 | `reserved` sums amounts | `Free` also counts the units of an open hold as taken: for a new claim, and for the limit of a hold that was opened later. Not for the decision of another claim |
 | - | `Free` counts the units of a part as taken, as those of every undo |
-| `AllGoodsUndone` needs goods above 0 | `undocalc` of M6 closes the goods also when the amount undone reaches the goods paid. That rule must not act while an undo of the order has units that do not count |
+| `AllGoodsUndone` needs goods above 0 | it stays in `PlanUndo`, for an order with goods paid, and covers `closes_goods` too: `undocalc` would answer "closed" for a refund of the shipping after a part that equals the goods. `undocalc` itself stays as M6 leaves it: `Partial` closes nothing, and after it an undo closes the goods only by amount |
 | a limit of 0 cannot be disputed | the same: a return of goods that vouchers paid wholly has the value 0 and no shipping due |
 
 The two golden files of a ruling, `undo_decided_ruled_provider.golden.json` and `undo_decided_ruled_cash.golden.json`, then carry lines of two units, in one of the two files with `counts_as_undone` false. `notification` compares the units ("After M6" of `notices-of-disputes`).
 
-The blocks that both steps change are merged by hand (table "Seams" of the contract). Three sentences of M6 get an exception: a rejected return frees its units and its amount "unless a dispute holds it", a ruling "gives the units that are free" "or the part that staff awarded", and the goods close by amount "unless units of the order do not count". The last one stands in `undo-record` twice: "One undo closes the goods of an order" and "The shipping fee follows the fault".
+The blocks that both steps change are merged by hand (table "Seams" of the contract). Two sentences of M6 get an exception: a rejected return frees its units and its amount "unless a dispute holds it", and a ruling "gives the units that are free" "or the part that staff awarded". When goods are closed stays the rule of M6.
 `in.before(UndoAsk{})` keeps its signature for `writeCompleted` (`O/store/order_status.go`).
 
 ## Tests
@@ -434,6 +434,6 @@ The store takes `now`, and the tests move the stored times back, as those of tod
 1. **`ShownDeadline` stands beside `StageDeadline`.** One function would need `now` in the builders of three events, which never meet the case, and T4 needs the end that is not shown.
 2. **A hold that a late announcement opens keeps its place by `opened_at`.** When staff had closed it and another return was disputed in between, it stands before that one again. The later ruling then gives less than its limit, or nothing. This needs a hold closed by staff for a dispute that existed, which the page of staff checks before it offers the close.
 3. **`order` keeps the planned question by comparing `ruled_at` with `decided_at`**, and needs no mark of its own for it.
-4. **A later undo without goods does not close the goods after a part that equals them.** A goodwill refund of the shipping would else take the sale off afterwards. After M6 the wider rule about units that do not count replaces it.
+4. **A later undo without goods does not close the goods after a part that equals them.** A goodwill refund of the shipping would else take the sale off afterwards. One that gives back the rest of the goods does close them. Both stay true after M6.
 5. **RETRY_BOOKING stays in IN_DISPUTE.** The table of stages in the contract shows no action for staff there and means those of the dispute.
 6. **A difference between the clocks of the service and of Postgres is not corrected.** Times of holds come from the service, times of states from the database, as today for the sweeps.

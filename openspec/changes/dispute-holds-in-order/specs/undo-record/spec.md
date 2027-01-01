@@ -30,7 +30,7 @@
 
 ### Requirement: One undo closes the goods of an order
 
-`order` SHALL set `UndoDecided.closes_goods` for the undo that closes the goods of an order that were open before it: a cancel, a return or a goodwill refund that takes all that was paid for goods, and, when vouchers paid all goods, a cancel or a return that `all_goods_undone` marks. A part that a ruling awards SHALL NOT set it, whatever its amount is (`order-dispute-refund`), and neither SHALL a later undo that takes no goods after such a part. A goodwill refund of the shipping alone SHALL NOT set it, and a later undo of goods that are closed SHALL NOT set it again.
+`order` SHALL set `UndoDecided.closes_goods` for the undo that closes the goods of an order that were open before it: a cancel, a return or a goodwill refund that takes all that was paid for goods, and, when vouchers paid all goods, a cancel or a return that `all_goods_undone` marks. A part that a ruling awards SHALL NOT set it, whatever its amount is (`order-dispute-refund`), and, when goods were paid, neither SHALL a later undo that takes no goods after such a part. A later return or goodwill refund that gives back the rest of the goods after a part SHALL set it. A goodwill refund of the shipping alone SHALL NOT set it, and a later undo of goods that are closed SHALL NOT set it again.
 
 #### Scenario: Undo record: The goods are closed once
 

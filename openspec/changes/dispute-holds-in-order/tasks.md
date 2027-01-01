@@ -68,9 +68,9 @@ Together they own `contexts/ordering/**`, `edge/gateway/**`, the line for `order
 
 ## 10. After M6, when it is merged to `main`
 
-- [ ] 10.1 Take `main` in; the migration keeps the highest number; merge the blocks that both steps change by the table "Seams" of the contract, with the three exceptions of the design; the exception about units that do not count also goes into a block of "The shipping fee follows the fault" of M6
+- [ ] 10.1 Take `main` in; the migration keeps the highest number; merge the blocks that both steps change by the table "Seams" of the contract, with the two exceptions of the design; the one about units also goes into a block of "A unit is returned once" of M6
 - [ ] 10.2 Red: `store/dispute_units_pg_test.go` (new) `TestHeldUnitsAreNotFree`, `TestTheUnitsOfAPartAreTakenAndNotUndone`, `TestTheLimitHoldsTheShippingOfARuling` (integration)
-- [ ] 10.3 The table "After M6" of the design: `AwardLimit` and a whole award through `FullAward`, a part through the function beside it, held units in `Free`, the goods do not close by amount while units do not count; the twins
+- [ ] 10.3 The table "After M6" of the design: `AwardLimit` and a whole award through `FullAward`, a part through the function beside it, held units in `Free`; the condition for an undo without goods stays in `PlanUndo`, and `undocalc` does not change; the twins
 - [ ] 10.4 `TestUnitsNeverPassTheLine` of M6 gets steps that hold and rule a part (property); the entries of "Dispute units" in `FEATURES.yaml`. Until this task is done M7 is not merged, if M6 is on `main`
 
 ## 11. Proof
