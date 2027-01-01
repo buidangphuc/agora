@@ -3,6 +3,7 @@ package duckdb
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
@@ -132,6 +133,7 @@ func (w *Writer) WriteOrderFacts(ctx context.Context, batch []*warehouse.OrderFa
 			nullIfEmpty(buyer),
 			r.LineAmount,
 			r.RecordedAt,
+			nullIfZero(r.OrderedAt),
 		); err != nil {
 			_ = tx.Rollback()
 			return fmt.Errorf("insert order fact row %s: %w", r.EventID, err)
@@ -204,6 +206,13 @@ func (w *Writer) UpsertListingSellers(ctx context.Context, batch []*warehouse.Li
 		return fmt.Errorf("commit listing_sellers batch: %w", err)
 	}
 	return nil
+}
+
+func nullIfZero(t time.Time) any {
+	if t.IsZero() {
+		return nil
+	}
+	return t
 }
 
 // nullIfEmpty maps "" to SQL NULL so "unattributed" has one representation.

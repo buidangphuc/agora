@@ -198,6 +198,22 @@ def test_withdrawn_buyer_has_no_user_feature_row(dirs, settings, redis):
     assert user_rows(settings, redis, "user_preferences") == {}
 
 
+def test_a_cash_order_placed_while_refusing_is_left_out(dirs, settings, redis):
+    """Scenario: Cash sales: A cash order placed while refusing stays out."""
+    events = [
+        ev("first", "view", "u1", "L1", d(9)),
+        ev("deny-1", "view", "u1", "L1", d(7), consent=D),
+        ev("deny-2", "view", "u1", "L1", d(5), consent=D),
+        ev("again", "view", "u1", "L1", d(3)),
+    ]
+    refused = order("refused", "u1", d(2), ordered_at=d(6))
+    write_inputs(dirs[0], events, [], [refused])
+    assert user_rows(settings, redis, "user_activity")["u1"]["paid_orders_30d"] == 0
+
+    write_inputs(dirs[0], events, [], [refused, order("later", "u1", d(1), ordered_at=d(2, 12))])
+    assert user_rows(settings, redis, "user_activity")["u1"]["paid_orders_30d"] == 1
+
+
 def test_activity_without_a_consented_event_gives_no_user_feature_row(dirs, settings, redis):
     """Scenario: A buyer without a consented event has no user features."""
     unknown = activity("u-null", "L1", h(20), (None, 1))

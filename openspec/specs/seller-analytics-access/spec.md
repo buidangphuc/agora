@@ -8,7 +8,7 @@ from `analytics`.
 
 ### Requirement: A seller can read only their own analytics
 
-`GetSellerFunnel`, `GetRevenueBreakdown` and `GetDemandForecast` SHALL require an
+`GetSellerFunnel`, `GetRevenueBreakdown`, `GetDemandForecast` and `GetStockReport` SHALL require an
 authenticated principal and SHALL serve a request only when the principal is a user whose
 id equals the requested `seller_id`, or carries the permission `insight.view`. An anonymous caller
 SHALL get `Unauthenticated`; any other caller SHALL get `PermissionDenied` with no data.
@@ -38,3 +38,9 @@ gateway-forwarded principal; the gateway stays a plain forwarder.
 - **WHEN** a principal with the permission `insight.view` requests `GetSellerFunnel` for any seller
 - **THEN** the funnel is returned
 - **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/handler_test.go` `TestAdminReadsAnySeller`
+
+#### Scenario: A seller cannot read another seller's stock
+
+- **WHEN** seller A requests `GetStockReport` with seller B's id, and an anonymous caller requests it
+- **THEN** the first gets `PermissionDenied`, the second `Unauthenticated`, and no stock is read
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/stock_test.go` `TestStockReportAccess`

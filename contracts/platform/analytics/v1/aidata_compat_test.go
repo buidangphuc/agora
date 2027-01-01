@@ -91,6 +91,7 @@ var aiBaselineRpcs = map[string][2]string{
 	"GetSellerFunnel":              {"GetSellerFunnelRequest", "GetSellerFunnelResponse"},
 	"GetRevenueBreakdown":          {"GetRevenueBreakdownRequest", "GetRevenueBreakdownResponse"},
 	"GetDemandForecast":            {"GetDemandForecastRequest", "GetDemandForecastResponse"},
+	"GetStockReport":               {"GetStockReportRequest", "GetStockReportResponse"},
 	"GetPlatformOrderSummary":      {"GetPlatformOrderSummaryRequest", "GetPlatformOrderSummaryResponse"},
 	"ListRecentOrders":             {"ListRecentOrdersRequest", "ListRecentOrdersResponse"},
 	"GetTrackingQualityReport":     {"GetTrackingQualityReportRequest", "GetTrackingQualityReportResponse"},

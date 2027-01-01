@@ -175,7 +175,7 @@ def test_a_user_view_that_becomes_empty_is_accepted_with_a_warning(dirs, env, re
     pq.write_table(broken(pq.read_table(path)), path)
     assert materialize(env, redis, **SECOND) == 0
     err = capsys.readouterr().err
-    assert "warning: user_activity@v3 has no rows, the previous run had 10" in err
+    assert "warning: user_activity@v4 has no rows, the previous run had 10" in err
     assert "warning: user_preferences@v2 has no rows, the previous run had 10" in err
     assert "item_popularity" not in err
     assert list(redis.scan_iter("fs:user_*:v*:u*")) == []

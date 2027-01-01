@@ -1,6 +1,6 @@
 """Tower inputs from the featurestore's offline snapshots (governed, versioned, point in time).
 
-The towers read ``item_popularity@v3`` and ``user_activity@v3`` snapshots written by
+The towers read ``item_popularity@v3`` and ``user_activity@v4`` snapshots written by
 ``python -m featurestore materialize`` to ``<offline dir>/<view>/v<n>/as_of=<YYYYMMDDTHHMMSSZ>.parquet``
 (the entity column is ``listing_id`` / ``user_key``). The job mounts that offline dir read-only, like the
 dataset. The latest ``as_of`` in the directory is used, or an explicit file; with none the run refuses to
@@ -136,7 +136,7 @@ def item_features(row: dict[str, Any], attributes: dict[str, Any] | None = None)
 
 
 def user_features(row: dict[str, Any], preferences: dict[str, Any] | None = None) -> dict[str, Any]:
-    """UserTower inputs from a ``user_activity@v3`` row (``{}`` for a user with no activity row) and,
+    """UserTower inputs from a ``user_activity@v4`` row (``{}`` for a user with no activity row) and,
     when given, the ``user_preferences@v2`` row (``preferred_categories``, comma-joined). Average order
     value has no view and is left out (the tower reads it as 0)."""
     activity = _num(row, "views_7d") + _num(row, "clicks_7d") + _num(row, "add_to_cart_7d")

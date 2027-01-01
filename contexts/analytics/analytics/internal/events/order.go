@@ -17,17 +17,20 @@ import (
 
 // EventEnvelope.Type discriminators of the order events that become order facts.
 const (
-	OrderPaidEventType   = "platform.order.v1.OrderPaidEvent"
-	UndoDecidedEventType = "platform.order.v1.UndoDecided"
+	OrderPaidEventType      = "platform.order.v1.OrderPaidEvent"
+	OrderCompletedEventType = "platform.order.v1.OrderCompleted"
+	UndoDecidedEventType    = "platform.order.v1.UndoDecided"
 )
 
-// ErrCorrectionWithoutLines marks an undo of a sale that names no line of the
-// sale, so there is nothing to correct; the consumer skips and counts it.
-var ErrCorrectionWithoutLines = errors.New("order correction carries no lines")
+// ErrCorrectionWithoutLines marks an undo of a sale, or the completion of a cash
+// order, that names no line, so there is nothing to write; the consumer skips and
+// counts it.
+var ErrCorrectionWithoutLines = errors.New("order event carries no lines of the sale")
 
 // OrderFactsFromEnvelope decodes an order event into order_facts rows: one row per
-// line of a sale or of an undo of a sale. ok is false for an
-// envelope of another type.
+// line of a sale or of an undo of a sale. The completion of a cash order is its
+// sale; that of an order paid online gives no row. ok is false for an envelope of
+// another type.
 func OrderFactsFromEnvelope(value []byte) (records []*warehouse.OrderFactRecord, ok bool, err error) {
 	var env eventsv1.EventEnvelope
 	if err := proto.Unmarshal(value, &env); err != nil {
@@ -36,6 +39,8 @@ func OrderFactsFromEnvelope(value []byte) (records []*warehouse.OrderFactRecord,
 	switch env.GetType() {
 	case OrderPaidEventType:
 		records, err = paidFacts(&env)
+	case OrderCompletedEventType:
+		records, err = completedFacts(&env)
 	case UndoDecidedEventType:
 		records, err = undoFacts(&env)
 	default:
@@ -60,9 +65,40 @@ func paidFacts(env *eventsv1.EventEnvelope) ([]*warehouse.OrderFactRecord, error
 		OrderID: ope.GetOrderId(), BuyerID: ope.GetBuyerId(), Currency: ope.GetCurrency(),
 		Status: warehouse.OrderFactPaid, OccurredAt: occurredAt, RecordedAt: occurredAt,
 	}
-	return lineFacts(env, sale, ope.GetItems(), func(it *orderv1.OrderLineItemFact) (int32, int64) {
-		return it.GetQuantity(), lineValue(it)
-	}), nil
+	return lineFacts(env.GetEventId(), sale, ope.GetItems(), soldLine), nil
+}
+
+func completedFacts(env *eventsv1.EventEnvelope) ([]*warehouse.OrderFactRecord, error) {
+	var ev orderv1.OrderCompleted
+	if err := proto.Unmarshal(env.GetPayload(), &ev); err != nil {
+		return nil, fmt.Errorf("unmarshal OrderCompleted: %w", err)
+	}
+	if ev.GetPaidOnline() {
+		return nil, nil
+	}
+	if len(ev.GetItems()) == 0 {
+		return nil, fmt.Errorf("OrderCompleted: %w", ErrCorrectionWithoutLines)
+	}
+	paid, undone := ev.GetGoodsPaid(), ev.GetGoodsUndone()
+	if undone < 0 || undone > paid {
+		return nil, errors.New("OrderCompleted: the goods sums do not fit")
+	}
+	completedAt := eventTime(env, nil)
+	if ev.GetCompletedAt() != nil {
+		completedAt = ev.GetCompletedAt().AsTime().UTC()
+	}
+	sale := warehouse.OrderFactRecord{
+		OrderID: ev.GetOrderId(), BuyerID: ev.GetBuyerId(), Currency: ev.GetCurrency(),
+		Status: warehouse.OrderFactPaid, OccurredAt: completedAt, RecordedAt: eventTime(env, ev.GetCompletedAt()),
+	}
+	correction := sale
+	correction.Status, correction.OrderedAt = warehouse.OrderFactRefunded, time.Time{}
+	if ev.GetPlacedAt() != nil {
+		sale.OrderedAt = ev.GetPlacedAt().AsTime().UTC()
+	}
+	rows := lineFacts(env.GetEventId(), sale, ev.GetItems(), soldLine)
+	return append(rows, changed(lineFacts(env.GetEventId()+"-undone", correction, ev.GetItems(),
+		reversal(0, undone, paid, ev.GetGoodsClosed())))...), nil
 }
 
 func undoFacts(env *eventsv1.EventEnvelope) ([]*warehouse.OrderFactRecord, error) {
@@ -70,7 +106,11 @@ func undoFacts(env *eventsv1.EventEnvelope) ([]*warehouse.OrderFactRecord, error
 	if err := proto.Unmarshal(env.GetPayload(), &ev); err != nil {
 		return nil, fmt.Errorf("unmarshal UndoDecided: %w", err)
 	}
-	if ev.GetSalePaidAt() == nil {
+	soldAt := ev.GetSalePaidAt()
+	if soldAt == nil {
+		soldAt = ev.GetCashSaleAt()
+	}
+	if soldAt == nil {
 		return nil, nil
 	}
 	if len(ev.GetOrderItems()) == 0 {
@@ -87,12 +127,18 @@ func undoFacts(env *eventsv1.EventEnvelope) ([]*warehouse.OrderFactRecord, error
 	}
 	correction := warehouse.OrderFactRecord{
 		OrderID: ev.GetOrderId(), BuyerID: ev.GetBuyerId(), Currency: ev.GetCurrency(),
-		Status: status, OccurredAt: ev.GetSalePaidAt().AsTime().UTC(), RecordedAt: eventTime(env, ev.GetDecidedAt()),
+		Status: status, OccurredAt: soldAt.AsTime().UTC(), RecordedAt: eventTime(env, ev.GetDecidedAt()),
 	}
-	rows := lineFacts(env, correction, ev.GetOrderItems(), func(it *orderv1.OrderLineItemFact) (int32, int64) {
+	return changed(lineFacts(env.GetEventId(), correction, ev.GetOrderItems(), reversal(before, after, paid, ev.GetClosesGoods()))), nil
+}
+
+func soldLine(it *orderv1.OrderLineItemFact) (int32, int64) { return it.GetQuantity(), lineValue(it) }
+
+func reversal(before, after, paid int64, closes bool) func(*orderv1.OrderLineItemFact) (int32, int64) {
+	return func(it *orderv1.OrderLineItemFact) (int32, int64) {
 		value := lineValue(it)
 		if paid == 0 {
-			if ev.GetClosesGoods() {
+			if closes {
 				return -it.GetQuantity(), -value
 			}
 			return 0, 0
@@ -102,8 +148,11 @@ func undoFacts(env *eventsv1.EventEnvelope) ([]*warehouse.OrderFactRecord, error
 			return -it.GetQuantity(), amount
 		}
 		return 0, amount
-	})
-	return slices.DeleteFunc(rows, func(r *warehouse.OrderFactRecord) bool { return r.Quantity == 0 && r.LineAmount == 0 }), nil
+	}
+}
+
+func changed(rows []*warehouse.OrderFactRecord) []*warehouse.OrderFactRecord {
+	return slices.DeleteFunc(rows, func(r *warehouse.OrderFactRecord) bool { return r.Quantity == 0 && r.LineAmount == 0 })
 }
 
 func refundedShare(value, refunded, goods int64) int64 {
@@ -113,7 +162,7 @@ func refundedShare(value, refunded, goods int64) int64 {
 }
 
 func lineFacts(
-	env *eventsv1.EventEnvelope,
+	eventID string,
 	order warehouse.OrderFactRecord,
 	items []*orderv1.OrderLineItemFact,
 	line func(*orderv1.OrderLineItemFact) (quantity int32, amount int64),
@@ -124,7 +173,7 @@ func lineFacts(
 	records := make([]*warehouse.OrderFactRecord, 0, len(items))
 	for idx, it := range items {
 		row := order
-		row.EventID = fmt.Sprintf("%s-%d", env.GetEventId(), idx)
+		row.EventID = fmt.Sprintf("%s-%d", eventID, idx)
 		row.ListingID = it.GetListingId()
 		row.VariantID = it.GetVariantId()
 		row.SellerID = it.GetSellerId()

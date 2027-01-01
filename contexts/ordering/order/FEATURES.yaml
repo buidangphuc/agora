@@ -8261,6 +8261,64 @@ features:
     tags: [go-sdk, unit]
     status: not-testable
     notes: "VERIFIED BY order `internal/rpc` `TestForceFailSagaAuditDownUnavailableNoChange`. Not producible end to end through the gateway (unit level)."
+  - id: order.cash-sales-the-completion-carries-the-lines-and-the-sums
+    title: "Cash sales: The completion carries the lines and the sums"
+    persona: seller
+    priority: P2
+    summary: "Cash sales: The completion carries the lines and the sums (change cash-sales-in-the-warehouse)"
+    entry_route: /seller/analytics
+    services: [order]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a cash order of two lines with `goods_paid` 500000 is completed after a return of 200000"
+      - "Then its `OrderCompleted` has both lines, `goods_paid` 500000, `goods_undone` 200000 and `goods_closed` false"
+    tags: [seller, order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/events/completed_contract_test.go::TestACashCompletionCarriesItsSale"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cash-sales-an-online-order-is-not-counted-twice
+    title: "Cash sales: An online order is not counted twice"
+    persona: seller
+    priority: P2
+    summary: "Cash sales: An online order is not counted twice (change cash-sales-in-the-warehouse)"
+    entry_route: /seller/analytics
+    services: [order]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When an order paid online is completed"
+      - "Then its `OrderCompleted` carries no lines, and `analytics` keeps only the rows of `OrderPaidEvent`"
+    tags: [seller, order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/events/completed_contract_test.go::TestAnOnlineCompletionCarriesNoLines"
+        - "contexts/analytics/analytics/internal/events/cash_facts_test.go::TestAnOnlineCompletionWritesNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cash-sales-a-return-at-the-moment-of-the-completion-counts-once
+    title: "Cash sales: A return at the moment of the completion counts once"
+    persona: seller
+    priority: P2
+    summary: "Cash sales: A return at the moment of the completion counts once (change cash-sales-in-the-warehouse)"
+    entry_route: /seller/analytics
+    services: [order]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the completion and the decision of a return of one cash order run at the same time"
+      - "Then either the completion carries the amount and the undo has no `cash_sale_at`, or the completion does not carry it and the undo has `cash_sale_at`"
+    tags: [seller, order]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/cash_sale_pg_test.go::TestACompletionAndAReturnCountTheGoodsOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: order.gosdk-an-audit-write-that-hangs-is-bounded
     title: "An audit write that hangs is bounded"
     persona: admin
