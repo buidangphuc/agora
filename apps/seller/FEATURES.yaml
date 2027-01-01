@@ -485,7 +485,7 @@ features:
       unit:
         - "apps/seller/src/features/seller/ShipOrderButton.test.tsx::ships directly, pending then success toast, without inventing a tracking number"
         - "apps/seller/src/features/seller/ShipOrderButton.test.tsx::confirms, then closes with a toast"
-        - "contexts/ordering/order/internal/order/shipment_guard_test.go::TestEveryHandOverMakesOneCode"
+        - "contexts/ordering/order/internal/order/handover_test.go::TestEveryHandOverMakesOneCode"
       contract:
         - "contexts/ordering/order/internal/rpc/order_test.go::TestOrderHandler_UpdateOrderStatus_Authz"
     notes: "VERIFIED BY the tests above; no e2e scenario."

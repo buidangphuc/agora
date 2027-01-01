@@ -135,8 +135,8 @@ write itself and SHALL be the same guard for `CreateShipment` and `UpdateOrderSt
 #### Scenario: The seller ships a paid order
 
 - **WHEN** the seller calls `UpdateOrderStatus` to `Shipped` on their `Paid` order
-- **THEN** the order is `Shipped`, exactly one `OrderShipped` outbox row exists for it and a later `CreateShipment` is refused
-- **VERIFIED BY**: `contexts/ordering/order/internal/order` `TestCreateShipmentAfterUpdateOrderStatusShippedRefused`
+- **THEN** the order is `Shipped` with the parcel code that `order` made, exactly one `OrderShipped` outbox row exists for it and a later `CreateShipment` is refused
+- **VERIFIED BY**: `contexts/ordering/order/internal/order` `TestEveryHandOverMakesOneCode`; `contexts/ordering/order/internal/order` `TestCreateShipmentAfterUpdateOrderStatusShippedRefused`
 
 #### Scenario: Fulfilment: UpdateOrderStatus ships a COD order from Pending
 - **WHEN** the seller calls `UpdateOrderStatus` to `Shipped` on their `Pending` COD order

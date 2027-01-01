@@ -1,7 +1,7 @@
 ## 1. Consumer
 
 - [x] 1.1 Red and green: settings, table, refusals, metrics
-- [ ] 1.2 Wiring in `app`, the event type contract test, the real-store tests (after lane F)
+- [x] 1.2 Wiring in `app`, the event type contract test, the real-store tests (after lane F)
 
 ## 2. Reports
 

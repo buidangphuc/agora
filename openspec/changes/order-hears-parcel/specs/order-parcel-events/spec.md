@@ -15,7 +15,7 @@
 #### Scenario: Parcel events: a final state moves the order by the table
 - **WHEN** a parcel to the buyer reaches `DELIVERED`, `RETURNED`, `CANCELLED`, `LOST` or `DAMAGED`, and the event arrives twice
 - **THEN** the order moves as the table says once, and a state that does not fit the order is refused
-- **VERIFIED BY**: `contexts/ordering/order/internal/events/parcel_test.go` `TestParcelStatesMoveAnOrderByTheTable`
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/parcel_test.go` `TestParcelStatesMoveAnOrderByTheTable`; `contexts/ordering/order/internal/events/parcel_pg_test.go` `TestParcelStatesMoveARealOrder`; `contexts/ordering/order/internal/app/broker_test.go` `TestRunFollowsAParcelFromTheBroker`
 
 #### Scenario: Parcel events: a parcel to the shop changes nothing
 - **WHEN** a parcel to the shop reaches a final state

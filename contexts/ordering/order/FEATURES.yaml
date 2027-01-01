@@ -608,6 +608,8 @@ features:
     tests:
       integration:
         - "contexts/ordering/order/internal/events/parcel_test.go::TestParcelStatesMoveAnOrderByTheTable"
+        - "contexts/ordering/order/internal/events/parcel_pg_test.go::TestParcelStatesMoveARealOrder"
+        - "contexts/ordering/order/internal/app/broker_test.go::TestRunFollowsAParcelFromTheBroker"
     notes: "order-hears-parcel (order-parcel-events): VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.parcel-events-a-parcel-to-the-shop-changes-nothing
@@ -1779,7 +1781,7 @@ features:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder]
     acceptance:
       - "When the seller calls `UpdateOrderStatus` to `Shipped` on their `Paid` order"
-      - "Then the order is `Shipped`, one `OrderShipped` row exists and a later `CreateShipment` is refused"
+      - "Then the order is `Shipped` with the parcel code that `order` made, one `OrderShipped` row exists and a later `CreateShipment` is refused"
     tags: [order]
     status: not-testable
     tests:
@@ -14434,6 +14436,7 @@ features:
     tests:
       integration:
         - "contexts/ordering/order/internal/store/claims_closed_test.go::TestACancelClosesTheOpenClaims"
+        - "contexts/ordering/order/internal/app/wiring_test.go::TestAClosedClaimIsAnnouncedByTheRunningService"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.undo-record.undo-record-a-cancel-and-a-decision-at-once

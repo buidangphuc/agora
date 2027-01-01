@@ -23,6 +23,7 @@ BORROWED = {
     "units.yaml: eval {analytics}/internal/export/testdata/",
     "units.yaml: featurestore {analytics}/internal/export/testdata/",
     "units.yaml: gateway {chat}/internal/events/testdata/",
+    "units.yaml: logistics {order}/internal/events/testdata/",
     "units.yaml: order {payment}/internal/payment/testdata/",
     "units.yaml: payment {identity}/internal/identity/testdata/",
     "units.yaml: payment {order}/internal/events/testdata/",

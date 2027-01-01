@@ -23,6 +23,7 @@ neutral "order cancelled". Access stays buyer-or-admin.
 
 - **WHEN** the buyer reads the saga view of an order whose online payment succeeded
 - **THEN** the payment step is `SUCCESS` with a timestamp and no compensation is reported
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/saga_view_test.go` `TestSagaView_PaidOrderShowsPaymentTime`
 
 #### Scenario: A cancelled order with released stock shows completed compensation
 
