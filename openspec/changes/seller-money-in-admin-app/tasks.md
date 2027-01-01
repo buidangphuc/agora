@@ -2,17 +2,17 @@ Needs `seller-money-contract`. Runs beside changes 2 to 7. Merges directly after
 
 ## 1. Calls
 
-- [ ] 1.1 Red: `lib/gateway/payouts.test.ts`: one call with a status, with `unclaimed` and with a code; the mapping of every new field; the four decisions; `names every refusal of a payout` over the contract's table, which does not wait for the rows of `refusal-reasons.json` (unit)
-- [ ] 1.2 `lib/gateway/payouts.ts`
+- [x] 1.1 Red: `lib/gateway/payouts.test.ts`: one call with a status, with `unclaimed` and with a code; the mapping of every new field; the four decisions; `names every refusal of a payout` over the contract's table, which does not wait for the rows of `refusal-reasons.json` (unit)
+- [x] 1.2 `lib/gateway/payouts.ts`
 - [ ] 1.3 Red then green: `lib/gateway/{adjustments,debts,reconciliationItems}.test.ts`, the further items and the list of settled items, the debt, the two ids and the batch amount of a line in `lib/gateway/wallets.test.ts` (new), `getOrderStatement` with the other sellers in `payments.test.ts`; `getSettlement` goes (unit)
-- [ ] 1.4 Red then green: `domain/moneyIds.test.ts` and `domain/moneyIds.ts`: length, trimming, each allowed sign, a space, a letter with an accent, a line break; the form of a transfer code, in small letters too (unit)
+- [x] 1.4 Red then green: `domain/moneyIds.test.ts` and `domain/moneyIds.ts`: length, trimming, each allowed sign, a space, a letter with an accent, a line break; the form of a transfer code, in small letters too (unit)
 
 ## 2. Payouts
 
-- [ ] 2.1 Red then green: `domain/payoutParams.test.ts` with six views; `rejectReasonError` goes
-- [ ] 2.2 Red: `payoutActions.test.ts`: permission, wrong values, each answer of the table in section 5 with its text and whether the list is read again (unit)
-- [ ] 2.3 Red: `PayoutsView.test.tsx` with the balance and its badge, `PayoutRowControls.test.tsx` with the three warnings, the code and its copy button also when the clipboard is refused, money that is back and the own payout, `PayoutSearch.test.tsx`, `payouts/page.test.tsx` (component, axe for each dialog)
-- [ ] 2.4 Actions, table, dialogs, search, page. The tests `marks a payout with a high income from xu` and `names the bank in the list and in the transfer dialog` keep their names: other main specs name them. The first now has `canApprove` in place of `canComplete`, and two enabled buttons "Duyệt"
+- [x] 2.1 Red then green: `domain/payoutParams.test.ts` with six views; `rejectReasonError` goes
+- [x] 2.2 Red: `payoutActions.test.ts`: permission, wrong values, each answer of the table in section 5 with its text and whether the list is read again (unit)
+- [x] 2.3 Red: `PayoutsView.test.tsx` with the balance and its badge, `PayoutRowControls.test.tsx` with the three warnings, the code and its copy button also when the clipboard is refused, money that is back and the own payout, `PayoutSearch.test.tsx`, `payouts/page.test.tsx` (component, axe for each dialog)
+- [x] 2.4 Actions, table, dialogs, search, page. The tests `marks a payout with a high income from xu` and `names the bank in the list and in the transfer dialog` keep their names: other main specs name them. The first now has `canApprove` in place of `canComplete`, and two enabled buttons "Duyệt"
 
 ## 3. Corrections and debts
 

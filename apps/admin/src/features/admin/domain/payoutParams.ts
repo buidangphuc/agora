@@ -1,16 +1,29 @@
+import type { PayoutView } from "@/lib/gateway/payouts";
 import { labelOf } from "@fe-platform/contract/views/labels";
 
 export { payoutBankName } from "@fe-platform/contract/views/payout-banks";
 
-export const PAYOUT_FILTERS = [
-  { status: "PENDING", label: labelOf("payoutStatus", "PENDING") },
-  { status: "COMPLETED", label: labelOf("payoutStatus", "COMPLETED") },
-  { status: "REJECTED", label: labelOf("payoutStatus", "REJECTED") },
+const STATUSES = [
+  "PENDING",
+  "PROCESSING",
+  "COMPLETED",
+  "FAILED",
+  "REJECTED",
 ] as const;
 
-export type PayoutFilter = (typeof PAYOUT_FILTERS)[number]["status"];
+export type PayoutFilter = (typeof STATUSES)[number] | "UNCLAIMED";
 
-export const REJECT_REASON_MAX = 200;
+export const PAYOUT_FILTERS: { status: PayoutFilter; label: string }[] = [
+  ...STATUSES.map((status) => ({
+    status,
+    label: labelOf("payoutStatusStaff", status),
+  })),
+  { status: "UNCLAIMED", label: "Tiền trả về không có chủ" },
+];
+
+export function payoutView(filter: PayoutFilter): PayoutView {
+  return filter === "UNCLAIMED" ? { unclaimed: true } : { status: filter };
+}
 
 const MAX_CURSOR = 512;
 const VISIBLE_DIGITS = 4;
@@ -46,12 +59,4 @@ export function maskAccountNumber(number: string): string {
   return hidden > 0
     ? "*".repeat(hidden) + number.slice(hidden)
     : "*".repeat(number.length);
-}
-
-export function rejectReasonError(reason: string): string | null {
-  const length = [...reason.trim()].length;
-  if (length === 0) return "Vui lòng nhập lý do từ chối.";
-  return length > REJECT_REASON_MAX
-    ? `Lý do từ chối tối đa ${REJECT_REASON_MAX} ký tự.`
-    : null;
 }
