@@ -72,6 +72,7 @@ func UndoActions(c Caller, ret *OrderReturn, u *Undo, o Order, planned bool, now
 		add(c.Buyer && moves(orderv1.UndoAction_UNDO_ACTION_CONFIRM_CASH), orderv1.UndoAction_UNDO_ACTION_CONFIRM_CASH)
 		add(c.can(staffperm.ReturnDecide) && moves(orderv1.UndoAction_UNDO_ACTION_CLOSE_CASH), orderv1.UndoAction_UNDO_ACTION_CLOSE_CASH)
 	}
+	add(c.Seller && u != nil && u.StockState == orderv1.UndoStockState_UNDO_STOCK_STATE_WAITING_SELLER, orderv1.UndoAction_UNDO_ACTION_RECORD_GOODS_BACK)
 	if ret != nil && c.Buyer {
 		claim := *ret
 		claim.Undo = u

@@ -2,6 +2,7 @@ package rpc
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"google.golang.org/grpc/codes"
@@ -83,6 +84,7 @@ func (h *OrderHandler) undoFor(reader undoReader, o store.Order, row order.UndoR
 		ret = c
 		w.ReturnId, w.Stage, w.StageAt = c.ID, store.StageOfClaim(c.Status), timestamppb.New(c.StatusChangedAt)
 		w.AskedValue, w.ReturnReason, w.RejectReason = c.RefundAmount, c.ReasonCode, c.RejectReason
+		w.ReturnKind = c.Kind
 		if reader.can {
 			w.ReturnNote = c.Reason
 		}
@@ -92,21 +94,23 @@ func (h *OrderHandler) undoFor(reader undoReader, o store.Order, row order.UndoR
 		}
 	}
 	if e := row.Estimate; e != nil {
-		w.Money, w.Xu, w.Estimated = e.Money, e.Xu, true
+		w.Money, w.Xu, w.ShippingValue, w.Estimated = e.Money, e.Xu, e.Shipping, true
 	}
 	if u := row.Undo; u != nil {
 		w.UndoId, w.Kind, w.Stage, w.Channel = u.ID, u.Kind, store.StageOfUndo(*u), u.Channel
 		w.StageAt = timestamppb.New(stageAt(w.Stage, *u))
-		w.Money, w.Xu = u.MoneyBack(), u.Xu
+		w.Money, w.Xu, w.ShippingValue = u.MoneyBack(), u.Xu, u.Shipping
+		w.AskedValue = u.Asked
 		w.XuReturned = u.Xu > 0 && !u.XuOwed
 		w.PaidByHand = w.Stage == orderv1.UndoStage_UNDO_STAGE_MONEY_PAID && u.MoneyState == orderv1.UndoMoneyState_UNDO_MONEY_STATE_PAID_BY_HAND
 		if u.Kind == orderv1.UndoKind_UNDO_KIND_GOODWILL {
-			w.AskedValue = 0
+			w.AskedValue, w.ReturnKind = 0, orderv1.ReturnKind_RETURN_KIND_UNSPECIFIED
 		}
 		if u.Kind == orderv1.UndoKind_UNDO_KIND_CANCEL {
 			w.CancelReason = orderv1.CancelReason(o.CancelReason)
 		}
 		if reader.seller {
+			w.StockState = u.StockState
 			w.BorneBy, w.PlatformVoucher, w.SellerNet = u.BorneBy, u.Voucher, u.SellerNet
 		}
 		if reader.staff {
@@ -116,9 +120,36 @@ func (h *OrderHandler) undoFor(reader undoReader, o store.Order, row order.UndoR
 			}
 		}
 	}
+	w.Lines = undoLines(reader, o, row)
 	if deadline := store.StageDeadline(w.Stage, ret, row.Undo, o); deadline != nil {
 		w.DeadlineAt = timestamppb.New(*deadline)
 	}
 	w.AllowedActions = h.svc.Actions(reader.caller, row, o)
 	return w
+}
+
+func undoLines(reader undoReader, o store.Order, row order.UndoRow) []*orderv1.UndoLine {
+	var out []*orderv1.UndoLine
+	add := func(itemID string, quantity int32) *orderv1.UndoLine {
+		line := &orderv1.UndoLine{OrderItemId: itemID, Quantity: quantity}
+		if i := slices.IndexFunc(o.Items, func(item store.OrderItem) bool { return item.ID == itemID }); i >= 0 && reader.can {
+			line.Title, line.VariantName = o.Items[i].Title, o.Items[i].VariantName
+		}
+		out = append(out, line)
+		return line
+	}
+	if u := row.Undo; u != nil {
+		for _, l := range u.Lines {
+			line := add(l.ItemID, l.Quantity)
+			line.GoodsValue = l.GoodsValue
+			if reader.seller {
+				line.RestockQuantity = l.Restock
+			}
+		}
+		return out
+	}
+	for _, l := range row.Claim.Lines {
+		add(l.ItemID, l.Quantity)
+	}
+	return out
 }
