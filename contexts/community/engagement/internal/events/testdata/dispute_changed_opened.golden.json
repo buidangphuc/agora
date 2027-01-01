@@ -1,0 +1,15 @@
+{
+  "envelope": {
+    "eventId": "dispute-changed:dispute-1:1",
+    "type": "platform.engagement.v1.DisputeChanged",
+    "occurredAt": "2026-12-10T10:00:00Z"
+  },
+  "payload": {
+    "disputeId": "dispute-1",
+    "orderId": "order-7",
+    "returnId": "return-7",
+    "status": "DISPUTE_STATUS_OPEN",
+    "version": 1,
+    "changedAt": "2026-12-10T10:00:00Z"
+  }
+}
