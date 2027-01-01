@@ -2,7 +2,7 @@ Needs `return-lines-contract`. Lanes 1, 2 and 3 run side by side and beside the 
 
 ## 1. Buyer
 
-- [ ] 1.1 The texts of CLAIMED_WITHOUT_GOODS, RETURN_UNITS_TAKEN, REQUEST_KEY_TAKEN and NOTHING_TO_RETURN in `refusals.ts`; merged before lane O, whose table asks for them
+- [x] 1.1 The texts of CLAIMED_WITHOUT_GOODS, RETURN_UNITS_TAKEN, REQUEST_KEY_TAKEN and NOTHING_TO_RETURN in `refusals.ts`; merged before lane O, whose table asks for them
 - [ ] 1.2 Red: `ReturnRequestModal.test.tsx` with both kinds, a blocked return, every reason, units, late, refused and missing quotes, missing fields, limits after a refusal, one key for one content until the request arrived (component, axe, 375 px); `page.test.tsx` `keeps the open return form and its key` for an order and for undos that cannot be read
 - [ ] 1.3 The form above the page, `ClaimContent`, the action with its `unknown` answer; `RETURN_REASONS` goes
 - [ ] 1.4 Red then green: lines and titles in `UndoSection.test.tsx`; the line about the window in `OrderDetailView.test.tsx`, which holds for both kinds
