@@ -4,6 +4,7 @@ package upstreamtest
 
 import (
 	"context"
+	"maps"
 	"sync"
 
 	"google.golang.org/grpc"
@@ -55,8 +56,13 @@ type Domain struct {
 	// gRPC call to a stopped listing service, then fail with DeadlineExceeded.
 	ReleaseHang bool
 
+	// ReturnErr is called before ReturnStock has an effect; ReturnLost after it, to lose the answer.
+	ReturnErr  func(key string) error
+	ReturnLost func(key string) error
+	returns    map[string]map[string]int32
+
 	Calls struct {
-		Reserve, Commit, Release int
+		Reserve, Commit, Release, Return int
 	}
 	// ReleaseCtxErrs counts ReleaseStock calls made on an already-done context.
 	ReleaseCtxErrs int
@@ -217,4 +223,80 @@ func (d *Domain) ReleaseStock(ctx context.Context, req *listingv1.ReleaseStockRe
 		d.stock[r.key] += r.qty
 	}
 	return &listingv1.ReleaseStockResponse{Success: true}, nil
+}
+
+// ReturnStock puts units of committed reservations back once per key, all items or none.
+func (d *Domain) ReturnStock(_ context.Context, req *listingv1.ReturnStockRequest, _ ...grpc.CallOption) (*listingv1.ReturnStockResponse, error) {
+	d.mu.Lock()
+	d.Calls.Return++
+	d.mu.Unlock()
+	key := req.GetReturnKey()
+	if d.ReturnErr != nil {
+		if err := d.ReturnErr(key); err != nil {
+			return nil, err
+		}
+	}
+	if err := d.applyReturn(key, req.GetItems()); err != nil {
+		return nil, err
+	}
+	if d.ReturnLost != nil {
+		if err := d.ReturnLost(key); err != nil {
+			return nil, err
+		}
+	}
+	return &listingv1.ReturnStockResponse{}, nil
+}
+
+// Returned reports how many units of a reservation came back.
+func (d *Domain) Returned(id string) int32 {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.returned(id)
+}
+
+func (d *Domain) returned(id string) int32 {
+	var n int32
+	for _, items := range d.returns {
+		n += items[id]
+	}
+	return n
+}
+
+func (d *Domain) applyReturn(key string, items []*listingv1.ReturnedUnits) error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if key == "" || len(items) == 0 || len(items) > 200 {
+		return status.Error(codes.InvalidArgument, "return_key and 1 to 200 items are required")
+	}
+	units := map[string]int32{}
+	for _, it := range items {
+		if _, twice := units[it.GetReservationId()]; twice || it.GetReservationId() == "" || it.GetQuantity() < 1 {
+			return status.Error(codes.InvalidArgument, "each reservation once, with a quantity of at least 1")
+		}
+		units[it.GetReservationId()] = it.GetQuantity()
+	}
+	for id := range units {
+		if _, ok := d.reservations[id]; !ok {
+			return status.Error(codes.NotFound, "reservation not found")
+		}
+	}
+	if stored, ok := d.returns[key]; ok {
+		if !maps.Equal(stored, units) {
+			return status.Error(codes.FailedPrecondition, "the return key stands for other items")
+		}
+		return nil
+	}
+	for id, n := range units {
+		if r := d.reservations[id]; r.state != StateCommitted || d.returned(id)+n > r.qty {
+			return status.Error(codes.FailedPrecondition, "the units cannot be returned")
+		}
+	}
+	if d.returns == nil {
+		d.returns = map[string]map[string]int32{}
+	}
+	d.returns[key] = units
+	for id, n := range units {
+		d.stock[d.reservations[id].key] += n
+	}
+	return nil
 }
