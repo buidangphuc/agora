@@ -425,22 +425,24 @@ service PaymentService {
   // verification service cannot be reached the call fails closed with
   // UNAVAILABLE.
   // Requires RequestPayoutRequest.idempotency_key. A repeated key returns the first payout and
-  // debits the seller once.
+  // debits the seller once. A caller whose account is erased gets PERMISSION_DENIED.
   rpc RequestPayout(RequestPayoutRequest) returns (RequestPayoutResponse);
   // ResolvePayout takes one step of a payout. Only a user with the permission `payout.decide`; any other
-  // principal, a service included, gets PERMISSION_DENIED, and so does every outcome (PERMISSION_DENIED for
-  // the payout of the caller). PENDING takes APPROVED or REJECTED; PROCESSING takes COMPLETED or FAILED;
+  // principal, a service included, gets PERMISSION_DENIED. Every outcome is
+  // PERMISSION_DENIED for the payout of the caller. PENDING takes APPROVED or REJECTED; PROCESSING takes COMPLETED or FAILED;
   // COMPLETED takes FAILED with RETURNED_BY_BANK only. REJECTED needs a reject_reason, FAILED a failure
   // (RETURNED_BY_BANK for a COMPLETED payout and another one for PROCESSING), COMPLETED and APPROVED need no
   // fact: the transfer code is made at the approval, is sent by nobody and stays on the payout. APPROVED
   // fails with FAILED_PRECONDITION, ErrorInfo reason SELLER_BALANCE_SHORT, while the seller balance, plus
-  // the plan fees taken since the request, minus the money on hold is below 0, and with reason SELLER_BANNED
-  // for a banned seller unless release_banned is set. REJECTED and FAILED give the amount back once, in the
-  // same transaction. A repeated step returns the payout unchanged and sets already_resolved. A payout that
-  // is in another state fails with FAILED_PRECONDITION, ErrorInfo reason PAYOUT_STATE_CHANGED, and COMPLETED
-  // for a payout whose money already went back with reason PAYOUT_MONEY_IS_BACK. An unknown payout is
-  // NOT_FOUND; a missing or unfitting outcome or fact is INVALID_ARGUMENT. The account number in the
-  // response is complete for PENDING and PROCESSING only and masked for the other states.
+  // the plan fees taken since the request, minus the money on hold is below 0, with reason SELLER_BANNED
+  // for a banned seller unless release_banned is set, and with reason PAYOUT_ACCOUNT_ERASED for an erased
+  // account. REJECTED and FAILED give the amount back once, in the same transaction, and fail with reason
+  // PAYOUT_NOT_BOOKED for a payout without its batch. A repeated step returns the payout unchanged and sets
+  // already_resolved. A payout that is in another state fails with FAILED_PRECONDITION, ErrorInfo reason
+  // PAYOUT_STATE_CHANGED, and COMPLETED for a payout that is FAILED with another failure than
+  // RETURNED_BY_BANK fails with reason PAYOUT_MONEY_IS_BACK. An unknown payout is NOT_FOUND; a missing or
+  // unfitting outcome or fact is INVALID_ARGUMENT. The account number in the response is complete for
+  // PENDING and PROCESSING only and masked for the other states.
   rpc ResolvePayout(ResolvePayoutRequest) returns (ResolvePayoutResponse);
   // ListPayouts returns payouts, oldest first, by exactly one of status, transfer_code and unclaimed.
   // Requires a user with the permission `payout.view`; any other principal gets PERMISSION_DENIED. The
@@ -740,7 +742,8 @@ message PayoutQueueRow {
   PayoutRequest payout = 1;
   // Ledger balance of the seller, money on hold included. It may be negative.
   int64 seller_balance = 2;
-  // True when the payout is PENDING and ResolvePayout would accept COMPLETED now.
+  // True when the payout is PENDING and ResolvePayout would accept APPROVED now. It has the same value as
+  // can_approve until it is removed.
   bool can_complete = 3;
   // What the platform paid the seller for xu in the last 30 days, online and cash on delivery, less
   // what refunds took back. Integer VND.
@@ -749,8 +752,8 @@ message PayoutQueueRow {
   int32 xu_share_bps = 5;
   // True when both reach the limits of the service. It blocks nothing.
   bool needs_review = 6;
-  // The account of the seller is banned: COMPLETED needs release_banned. can_complete
-  // speaks of the money only.
+  // The account of the seller is banned: APPROVED needs release_banned. can_approve
+  // speaks of the money and the account only.
   bool seller_banned = 7;
   bool can_approve = 20; // PENDING, covered, and the account is not erased
   bool money_short = 21; // PROCESSING, and the balance no longer covers the held money
