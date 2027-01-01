@@ -1,8 +1,11 @@
 package store
 
 import (
+	"context"
 	"fmt"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
@@ -48,4 +51,18 @@ func (p *pgUndoTx) CloseCashDebt(undoID string, now time.Time) error {
 		return fmt.Errorf("close cash debt: %w", err)
 	}
 	return nil
+}
+
+// OrdersWithOpenDebt returns the ids, after the given one, of the orders with an open cash debt.
+func (b *ReconcileBooks) OrdersWithOpenDebt(ctx context.Context, after string, limit int) ([]string, error) {
+	rows, err := b.pool.Query(ctx, `SELECT DISTINCT order_id FROM cash_debts
+		WHERE closed_at IS NULL AND order_id > $1 ORDER BY order_id LIMIT $2`, after, limit)
+	if err != nil {
+		return nil, fmt.Errorf("read orders with an open debt: %w", err)
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("read orders with an open debt: %w", err)
+	}
+	return ids, nil
 }

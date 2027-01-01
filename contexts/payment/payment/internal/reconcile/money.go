@@ -31,6 +31,7 @@ const (
 	RuleLedgerBatch     = "ledger_batch"
 	RuleReleasedOrder   = "released_order"
 	RulePayoutEntry     = "payout_entry"
+	RuleCashDebt        = "cash_debt"
 
 	batch       = 200
 	callTimeout = 10 * time.Second
@@ -40,6 +41,7 @@ const (
 var Rules = []string{
 	RuleOrderPayment, RulePaymentOrder, RuleSettlementEntry, RuleCodShare, RuleUndoBooking, RuleUndoTransfer,
 	RuleUndoBatch, RuleOrderZero, RuleLedgerBatch, RuleReleasedOrder, RulePayoutEntry,
+	RuleCashDebt,
 }
 
 type Orders interface {
@@ -56,7 +58,7 @@ func Money(orders Orders, books *store.ReconcileBooks) job.Check {
 	return func(ctx context.Context, p job.Period, open []job.Subject) ([]job.Difference, error) {
 		c := &check{orders: orders, books: books}
 		for _, step := range []func(context.Context, job.Period, []job.Subject) error{
-			c.changedOrders, c.settledPayments, c.undoneOrders, c.openItems, c.ownBooks,
+			c.changedOrders, c.settledPayments, c.undoneOrders, c.openDebts, c.openItems, c.ownBooks,
 		} {
 			if err := step(ctx, p, open); err != nil {
 				return nil, err
@@ -140,7 +142,7 @@ func (c *check) openItems(ctx context.Context, _ job.Period, open []job.Subject)
 	for _, s := range open {
 		switch s.Rule {
 		case RuleOrderPayment, RulePaymentOrder, RuleSettlementEntry, RuleCodShare, RuleOrderZero, RuleReleasedOrder,
-			RuleUndoBooking, RuleUndoTransfer, RuleUndoBatch:
+			RuleUndoBooking, RuleUndoTransfer, RuleUndoBatch, RuleCashDebt:
 			order, _, _ := strings.Cut(s.ID, "/")
 			orders = append(orders, order)
 		}
@@ -206,6 +208,9 @@ func (c *check) compare(ctx context.Context, orders []*orderv1.OrderMoney, asked
 		}
 		for _, u := range stored.Undos[id] {
 			c.differ(RuleUndoBooking, undoSubject(u), undoText(u), "no order")
+			if u.CashDebt > 0 {
+				c.differ(RuleCashDebt, undoSubject(u), debtText(u.CashDebt), "no order")
+			}
 		}
 		if stored.Released[id] {
 			c.differ(RuleReleasedOrder, id, "released", "no order")
@@ -266,6 +271,7 @@ func (c *check) compareOrder(v orderView) {
 	c.compareBookings(v)
 	c.compareTransfers(v)
 	c.compareUndoBatches(v)
+	c.compareCashDebts(v)
 	c.compareZero(v)
 	o := v.order
 	if closed := o.GetReturnsClosedAt() != nil; closed != v.released {
