@@ -17,9 +17,9 @@ Needs `seller-money-contract`. Runs beside the other lanes. Order of the merges:
 
 ## 3. Service and RPC
 
-- [ ] 3.1 Red: `rpc/adjustment_test.go`: callers, own wallet, fields, an unknown target without an audit entry, audit first and its metadata, the nine refusals, a cursor of another list, an internal error of each of the four calls without a value in its text, no seller and no amount in the log; `rpc/debts_test.go`; `rpc/wallet_balance_test.go` with the debt (unit)
-- [ ] 3.2 `payment/adjustment.go`, `WithCorrections`, `rpc/{adjustment,adjustment_errors,debts,reconciliation_items}.go`, field 20 in `rpc/wallet_ledger.go`; the constants `ADJUSTMENT_*` in a block of their own at the end of `rpcerr/rpcerr.go`, their cases in `rpc/{refusal_reasons,error_table}_test.go`, the rows `ADJUSTMENT_*` of `refusal-reasons.json`; `payment.wallet_adjust` leaves `auditNamesWithoutAWriter`; `go test ./contracts/...`
-- [ ] 3.3 Red then green: `app/corrections_wiring_test.go`, then `app/app.go` (integration)
+- [x] 3.1 Red: `rpc/adjustment_test.go`: callers, own wallet, fields, an unknown target without an audit entry, audit first and its metadata, the nine refusals, a cursor of another list, an internal error of each of the four calls without a value in its text, no seller and no amount in the log; `rpc/debts_test.go`; `rpc/wallet_balance_test.go` with the debt (unit)
+- [x] 3.2 `payment/adjustment.go`, `WithCorrections`, `rpc/{adjustment,adjustment_errors,debts,reconciliation_items}.go`, field 20 in `rpc/wallet_ledger.go`; the constants `ADJUSTMENT_*` in a block of their own at the end of `rpcerr/rpcerr.go`, their cases in `rpc/{refusal_reasons,error_table}_test.go`, the rows `ADJUSTMENT_*` of `refusal-reasons.json`; `payment.wallet_adjust` leaves `auditNamesWithoutAWriter`; `go test ./contracts/...`
+- [x] 3.3 Red then green: `app/corrections_wiring_test.go`, then `app/app.go` (integration)
 
 ## 4. Nightly comparison
 
