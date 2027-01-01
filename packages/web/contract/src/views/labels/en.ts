@@ -292,6 +292,12 @@ export const en: Labels = {
     BASIC: "Basic statistics",
     ADVANCED: "Advanced statistics",
   },
+  providerRefundError: {
+    UNSPECIFIED: "Unknown reason",
+    NO_ANSWER: "The payment provider did not answer",
+    NO_PROVIDER: "The payment provider is no longer configured",
+    REFUSED: "The payment provider refused",
+  },
   planBenefit: {
     LISTINGS: "Up to {count} listings",
     LISTINGS_UNLIMITED: "Unlimited listings",
