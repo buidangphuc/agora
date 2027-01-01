@@ -143,3 +143,32 @@ func TestUpdateOrderStatus_BuyerCannotComplete(t *testing.T) {
 		t.Errorf("order is %v, want Shipped", got.Status)
 	}
 }
+
+func TestUpdateOrderStatusOnlyHandsOver(t *testing.T) {
+	ctx := context.Background()
+	actors := []order.Actor{order.ActorNone, order.ActorBuyer, order.ActorSeller, order.ActorSystem, order.ActorDispute,
+		order.ActorEnforcement, order.ActorDelivery, order.ActorStaff}
+	for _, actor := range actors {
+		for _, from := range allStatuses {
+			for _, to := range allStatuses {
+				if actor == order.ActorSeller && to == store.OrderStatusShipped {
+					continue
+				}
+				orders := fake.NewInMemoryOrderRepository()
+				if _, err := orders.CreateOrder(ctx, sendable(store.Order{ID: "o", BuyerID: "b", SellerID: "s", Status: from, TrackingNumber: "CC0000000018"})); err != nil {
+					t.Fatal(err)
+				}
+				if from == store.OrderStatusShipped {
+					deliver(t, orders, "o")
+				}
+				svc := newSvc(t, orders, nil, nil, nil, nil, nil, nil)
+				if _, err := svc.UpdateOrderStatus(ctx, "o", actor, to); !errors.Is(err, order.ErrActorForbidden) {
+					t.Errorf("%v moves %v to %v: %v, want ErrActorForbidden", actor, from, to, err)
+				}
+				if got, err := orders.GetOrder(ctx, "o"); err != nil || got.Status != from {
+					t.Errorf("%v asked for %v: order = %v, %v, want %v", actor, to, got.Status, err, from)
+				}
+			}
+		}
+	}
+}
