@@ -1,3 +1,7 @@
+## Purpose
+
+Alerts and runbook steps for disputes that wait too long and holds that no dispute confirmed.
+
 ## ADDED Requirements
 
 ### Requirement: A dispute that waits raises an alert

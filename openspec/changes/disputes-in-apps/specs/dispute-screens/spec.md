@@ -1,3 +1,7 @@
+## Purpose
+
+What buyers and sellers read about a dispute on the refund card and the wallet page, and how a dispute holds and moves the money end to end.
+
 ## ADDED Requirements
 
 ### Requirement: Both parties read a dispute on the card of its refund

@@ -1,3 +1,7 @@
+## Purpose
+
+The shared contract of disputes: the calls that hold money for a dispute, the event that announces each change, the held amount in the wallet answer and the audit action that closes a hold.
+
 ## ADDED Requirements
 
 ### Requirement: Money is held for a dispute by name

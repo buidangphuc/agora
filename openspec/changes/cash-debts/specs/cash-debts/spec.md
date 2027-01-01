@@ -1,3 +1,7 @@
+## Purpose
+
+`payment` keeps the cash that a ruling told a seller to pay as a debt that holds his wallet until the cash is done or closed.
+
 ## ADDED Requirements
 
 ### Requirement: A ruling on cash opens one debt of the seller

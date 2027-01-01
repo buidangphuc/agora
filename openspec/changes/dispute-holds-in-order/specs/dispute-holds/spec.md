@@ -1,3 +1,7 @@
+## Purpose
+
+`order` holds the money of a return before a dispute exists, follows the dispute to its end, and lets staff close a hold that no dispute confirmed.
+
 ## ADDED Requirements
 
 ### Requirement: A dispute holds the money before it exists
