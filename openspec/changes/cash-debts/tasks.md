@@ -17,23 +17,23 @@ One lane, in its own worktree. It owns `contexts/payment/**` and `docs/runbooks/
 
 ## 3. Funds
 
-- [ ] 3.1 Red: the cases of "Worked numbers" in `store/cash_debt_pg_test.go` and `store/payout_obligations_test.go`; `TestAPendingPayoutMustCoverTheCashDebt` at the step that checks the money on `main`; the race of a payout and a ruling; the generic plan (integration)
-- [ ] 3.2 Red: opening and closing a debt as steps of `store/wallet_property_test.go` (property)
-- [ ] 3.3 `sellerFundsSQL`, `queryFunds`, `Withdrawal`, `fundsLocked`; 1,000 closed debts in `TestFundsOfAManyOrderSellerAreFast`
-- [ ] 3.4 Red then green: `rpc/cash_debt_wallet_test.go`, the field of `GetWalletBalance` (unit, integration)
+- [x] 3.1 Red: the cases of "Worked numbers" in `store/cash_debt_pg_test.go` and `store/payout_obligations_test.go`; `TestAPendingPayoutMustCoverTheCashDebt` at the step that checks the money on `main`; the race of a payout and a ruling; the generic plan (integration)
+- [x] 3.2 Red: opening and closing a debt as steps of `store/wallet_property_test.go` (property)
+- [x] 3.3 `sellerFundsSQL`, `queryFunds`, `Withdrawal`, `fundsLocked`; 1,000 closed debts in `TestFundsOfAManyOrderSellerAreFast`
+- [x] 3.4 Red then green: `rpc/cash_debt_wallet_test.go`, the field of `GetWalletBalance` (unit, integration)
 
 ## 4. Nightly rule
 
-- [ ] 4.1 Red: `reconcile/cash_debt_test.go`; a ruled and a confirmed cash return in `cashSeries` of `reconcile/money_test.go` (integration)
-- [ ] 4.2 `ReconciledUndo.CashDebt`, `OrdersWithOpenDebt`, `reconcile/cash_debt.go`, the five lines in `money.go`
-- [ ] 4.3 `docs/runbooks/reconciliation.md`: the part `cash_debt`
+- [x] 4.1 Red: `reconcile/cash_debt_test.go`; a ruled and a confirmed cash return in `cashSeries` of `reconcile/money_test.go` (integration)
+- [x] 4.2 `ReconciledUndo.CashDebt`, `OrdersWithOpenDebt`, `reconcile/cash_debt.go`, the five lines in `money.go`
+- [x] 4.3 `docs/runbooks/reconciliation.md`: the part `cash_debt`
 
 ## 5. Manifests and proof
 
-- [ ] 5.1 `FEATURES.yaml` of `payment`: one entry per scenario, in one block
-- [ ] 5.2 `README.md` of `payment`: the hold, `GetWalletBalance`, `GetPayoutObligations`, the line of consumed events, twelve rules, the table `cash_debts`, the number of the last migration
-- [ ] 5.3 `make check UNIT=payment` with no skipped test
-- [ ] 5.4 `INCLUDE_UNTRACKED=1 PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
+- [x] 5.1 `FEATURES.yaml` of `payment`: one entry per scenario, in one block
+- [x] 5.2 `README.md` of `payment`: the hold, `GetWalletBalance`, `GetPayoutObligations`, the line of consumed events, twelve rules, the table `cash_debts`, the number of the last migration
+- [x] 5.3 `make check UNIT=payment` with no skipped test
+- [x] 5.4 `INCLUDE_UNTRACKED=1 PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
 
 ## 6. e2e
 
