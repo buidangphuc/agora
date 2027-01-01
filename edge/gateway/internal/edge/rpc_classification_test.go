@@ -28,13 +28,8 @@ var internalRPCs = []string{
 	"platform.order.v1.OrderService/HasCompletedOrder",
 	"platform.order.v1.OrderService/ListOrderMoney",
 	"platform.payment.v1.PaymentService/ChargeSellerFee",
-	"platform.payment.v1.PaymentService/CreateAdjustment",
-	"platform.payment.v1.PaymentService/GetOrderStatement",
 	"platform.payment.v1.PaymentService/GetPayoutObligations",
 	"platform.payment.v1.PaymentService/HandleProviderCallback",
-	"platform.payment.v1.PaymentService/ListAdjustments",
-	"platform.payment.v1.PaymentService/ListReconciliationItems",
-	"platform.payment.v1.PaymentService/ListSellerDebts",
 	"platform.promotion.v1.FlashSaleService/CommitFlashSaleStock",
 	"platform.promotion.v1.FlashSaleService/ReleaseFlashSaleStock",
 	"platform.promotion.v1.FlashSaleService/ReserveFlashSaleStock",
@@ -57,7 +52,7 @@ func TestEveryContractRPCIsEitherRoutedOrInternal(t *testing.T) {
 	srv := httptest.NewServer(edge.NewMux(clients, e, nil, edge.CockpitConfig{}, slog.New(slog.DiscardHandler)))
 	t.Cleanup(srv.Close)
 
-	admin := "Bearer " + f.token(t, "admin", "promotion.admin", "insight.view", "audit.view", "referral.view", "referral.decide", "plan.view", "voucher.view", "voucher.edit", "campaign.view", "campaign.edit", "staff.manage", "shop.view", "shop.suspend", "eval.label", "eval.admin", "ai:use", "order.view", "return.view", "return.decide", "order.force_cancel", "cod_flag.view", "cod_flag.decide", "kyc.view", "kyc.open_document", "kyc.decide", "user.view", "user.set_status", "payout.view", "payout.decide", "refund.view", "refund.decide", "xu.view", "moderation.view", "moderation.decide", "report.view", "report.decide", "review.view", "review.hide", "dispute.view", "dispute.decide", "shipment.view", "shipment.edit")
+	admin := "Bearer " + f.token(t, "admin", "promotion.admin", "insight.view", "audit.view", "referral.view", "referral.decide", "plan.view", "voucher.view", "voucher.edit", "campaign.view", "campaign.edit", "staff.manage", "shop.view", "shop.suspend", "eval.label", "eval.admin", "ai:use", "order.view", "return.view", "return.decide", "order.force_cancel", "cod_flag.view", "cod_flag.decide", "kyc.view", "kyc.open_document", "kyc.decide", "user.view", "user.set_status", "payout.view", "payout.decide", "wallet.view", "wallet.adjust", "refund.view", "refund.decide", "xu.view", "moderation.view", "moderation.decide", "report.view", "report.decide", "review.view", "review.hide", "dispute.view", "dispute.decide", "shipment.view", "shipment.edit")
 	callers := []struct {
 		name   string
 		header map[string]string
