@@ -35,6 +35,8 @@ def check_at(tmp_path, series, at, fired):
 
 @pytest.mark.parametrize("fired", list(ALERTS))
 def test_each_alert_fires_alone(tmp_path, fired):
+    check_at(tmp_path, every_series(fired), "4m", None)
+    check_at(tmp_path, every_series(fired), "6m", fired)
     check_at(tmp_path, every_series(fired), "10m", fired)
     check_at(tmp_path, every_series(fired), "20m", None)
 
