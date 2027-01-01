@@ -33,6 +33,9 @@ const entry = (id: string): LedgerRow => ({
   amount: 1000,
   referenceId: `ref-${id}`,
   createdAt: "2026-12-01T17:30:00.000Z",
+  batchId: "",
+  orderId: "",
+  batchAmount: 1000,
 });
 
 const open = async (sp: Record<string, string> = {}) => {
@@ -54,6 +57,7 @@ beforeEach(() => {
     balance: -5000,
     withdrawable: 7000,
     held: 3000,
+    debt: null,
   });
   vi.mocked(listSellerLedger).mockImplementation(async (_seller, cursor) =>
     cursor

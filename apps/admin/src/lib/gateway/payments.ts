@@ -6,11 +6,13 @@ import {
   type PaymentRefundSource,
   PaymentStatus,
   type ProviderRefundStatus,
+  type WalletTransactionType,
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { mapTransaction } from "@fe-platform/contract/views/payment";
 
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
+import { type LedgerRow, toLedgerRow } from "./wallets.js";
 
 const TIMEOUT_MS = 5000;
 
@@ -63,6 +65,23 @@ export type GetPaymentResult =
 export type GetSettlementResult =
   | { status: "ok"; settlement: SettlementView }
   | { status: "not_settled" | "unavailable" };
+
+export interface StatementDetail {
+  orderId: string;
+  sellerId: string;
+  entries: LedgerRow[];
+  totals: { type: WalletTransactionType; amount: number }[];
+  net: number;
+  commissionRatePercent: number;
+  xuCredited: number;
+  releasedAt: string;
+  cash: { received: number; givenBack: number } | null;
+  otherSellerIds: string[];
+}
+
+export type GetStatementResult =
+  | { status: "ok"; statement: StatementDetail }
+  | { status: "not_found" | "unauthenticated" | "unavailable" };
 
 const codeOf = (err: unknown) =>
   err instanceof ConnectError ? err.code : undefined;
@@ -149,5 +168,48 @@ export async function getSettlement(
     return {
       status: codeOf(err) === Code.NotFound ? "not_settled" : "unavailable",
     };
+  }
+}
+
+export async function getOrderStatement(
+  orderId: string,
+): Promise<GetStatementResult> {
+  try {
+    const res = await makeClients(getToken()).payment.getOrderStatement(
+      { orderId },
+      { timeoutMs: TIMEOUT_MS },
+    );
+    return {
+      status: "ok",
+      statement: {
+        orderId: res.orderId,
+        sellerId: res.sellerId,
+        entries: res.entries.map(toLedgerRow),
+        totals: res.totals.map((t) => ({
+          type: t.type,
+          amount: Number(t.amount),
+        })),
+        net: Number(res.net),
+        commissionRatePercent: res.commissionRateBps / 100,
+        xuCredited: Number(res.xuCredited),
+        releasedAt: res.releasedAt?.toDate().toISOString() ?? "",
+        cash: res.cash
+          ? {
+              received: Number(res.cash.received),
+              givenBack: Number(res.cash.givenBack),
+            }
+          : null,
+        otherSellerIds: res.otherSellerIds,
+      },
+    };
+  } catch (err) {
+    switch (codeOf(err)) {
+      case Code.NotFound:
+        return { status: "not_found" };
+      case Code.Unauthenticated:
+        return { status: "unauthenticated" };
+      default:
+        return { status: "unavailable" };
+    }
   }
 }
