@@ -75,12 +75,6 @@ func (s *OrderService) CreateReturnRequest(
 	return created, nil
 }
 
-// ListOrderReturns lists an order's returns, newest first. Authorisation (the
-// order's buyer, seller or an admin) is the caller's job.
-func (s *OrderService) ListOrderReturns(ctx context.Context, orderID string) ([]store.OrderReturn, error) {
-	return s.returnRepo.ListReturnsByOrder(ctx, orderID)
-}
-
 func (s *OrderService) GetReturnRequest(ctx context.Context, id string) (store.OrderReturn, error) {
 	return s.returnRepo.GetReturn(ctx, id)
 }

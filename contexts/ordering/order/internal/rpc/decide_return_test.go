@@ -50,7 +50,7 @@ func TestDecideReturnIsOneCallForBothWaysOfPaying(t *testing.T) {
 			if !paid {
 				wantState, wantRows = orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES, 0
 			}
-			if got.GetStatus() != decidedSt || got.GetMoneyState() != wantState || (got.GetValuedAt() != nil) == paid {
+			if got.GetStatus() != decidedSt || e.cash(t, id) != wantState {
 				t.Fatalf("return = %v, want REFUND_DECIDED with money_state %v", got, wantState)
 			}
 			if n := e.refundRows(t.Context()); n != wantRows {

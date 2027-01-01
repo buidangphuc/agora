@@ -18,10 +18,6 @@ type CodReturnRepository interface {
 	ClearXuOwed(ctx context.Context, undoID string) error
 }
 
-type ReturnParts struct {
-	Cash, Xu, Voucher int64
-}
-
 func (r *PostgresReturnRepository) ListXuOwed(ctx context.Context, afterID string, limit int) ([]Undo, error) {
 	rows, err := r.pool.Query(ctx, `SELECT `+undoColumns+` FROM order_undos WHERE xu_owed AND id > $1 ORDER BY id LIMIT $2`, afterID, limit)
 	if err != nil {

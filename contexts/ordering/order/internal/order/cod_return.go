@@ -7,36 +7,7 @@ import (
 	"time"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
-	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
-
-// PartsOfReturn gives the cash, the xu and the voucher of a return of an order that was never paid online: the decided
-// parts, else a preview.
-func PartsOfReturn(ret store.OrderReturn, o store.Order, all []store.OrderReturn) store.ReturnParts {
-	if u := ret.Undo; u != nil {
-		if u.Channel != orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH {
-			return store.ReturnParts{}
-		}
-		return store.ReturnParts{Cash: u.Money, Xu: u.Xu, Voucher: u.Voucher}
-	}
-	if o.PaidAt != nil {
-		return store.ReturnParts{}
-	}
-	var before store.Before
-	for _, other := range all {
-		if other.Undo != nil && other.Undo.AllGoodsUndone {
-			before.GoodsClosed = true
-		}
-		if other.ID != ret.ID && (other.Status == store.ReturnStatusPending || other.Status == store.ReturnStatusApproved) {
-			before.ReservedGoods, before.ReservedShipping = before.ReservedGoods+other.GoodsAmount, before.ReservedShipping+other.ShippingAmount
-		}
-	}
-	d, err := store.PlanUndo(o, store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_SELLER, Return: &ret}, before)
-	if err != nil {
-		return store.ReturnParts{}
-	}
-	return store.ReturnParts{Cash: d.Undo.Money, Xu: d.Undo.Xu, Voucher: d.Undo.Voucher}
-}
 
 // ReportCashPaid records that the seller says he paid the cash of a decided return.
 func (s *OrderService) ReportCashPaid(ctx context.Context, id string, by store.By) (store.OrderReturn, error) {

@@ -74,14 +74,8 @@ func (h *OrderHandler) ListReturnsForStaff(ctx context.Context, req *orderv1.Lis
 	}
 	out := &orderv1.ListReturnsForStaffResponse{Page: staffPage(next)}
 	for _, r := range rows {
-		w := toWireOrderReturn(r.Return)
-		w.CanEscalate = r.CanEscalate
-		setReturnParts(w, r.Parts)
-		row := &orderv1.StaffReturnRow{ReturnRequest: w, PaidOnline: r.PaidOnline}
-		if v := r.Undo; v != nil {
-			row.Undo = h.undoFor(readerOf(principal, v.Order), v.Order, v.Row)
-		}
-		out.Returns = append(out.Returns, row)
+		v := r.Undo
+		out.Returns = append(out.Returns, &orderv1.StaffReturnRow{Undo: h.undoFor(readerOf(principal, v.Order), v.Order, v.Row)})
 	}
 	return out, nil
 }

@@ -1,6 +1,7 @@
 package rpc_test
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -114,23 +115,24 @@ func TestCanEscalateFalseUnlessRejected(t *testing.T) {
 	}
 }
 
-// Scenario: Order receipt: ListOrderReturns computes can_escalate per return
-func TestListOrderReturnsCanEscalatePerReturn(t *testing.T) {
-	e := newWindowEnv(t)
-	o := e.order(t, store.OrderStatusShipped)
-	pending := e.newReturn(t, o.ID)
-	rejected := e.newReturn(t, o.ID)
-	e.setTo(t, rejected, orderv1.ReturnStatus_RETURN_STATUS_REJECTED)
-	resp, err := e.h.ListOrderReturns(incomingPrincipalCtx("buyer_1", "buyer"), &orderv1.ListOrderReturnsRequest{OrderId: o.ID})
-	if err != nil {
-		t.Fatal(err)
+func TestTheListOffersADisputePerReturn(t *testing.T) {
+	e := newUndoViewRig(t)
+	o := e.delivered(t, true)
+	pending := e.claim(t, o.ID, 5000)
+	rejected := e.claim(t, o.ID, 5000)
+	e.decide(rmaSeller(), t, rejected, reject)
+	offered := map[string]bool{}
+	for _, u := range e.list(buyerCtxForRMA(), t, o.ID).GetUndos() {
+		offered[u.GetReturnId()] = slices.Contains(u.GetAllowedActions(), orderv1.UndoAction_UNDO_ACTION_DISPUTE)
 	}
-	got := map[string]bool{}
-	for _, r := range resp.GetReturns() {
-		got[r.GetId()] = r.GetCanEscalate()
-	}
-	if len(got) != 2 || !got[rejected] || got[pending] {
-		t.Fatalf("want rejected=true pending=false, got %v", got)
+	for id, want := range map[string]bool{pending: false, rejected: true} {
+		got, err := e.h.GetReturnRequest(buyerCtxForRMA(), &orderv1.GetReturnRequestRequest{Id: id})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if offered[id] != want || got.GetReturnRequest().GetCanEscalate() != want {
+			t.Errorf("%s: dispute offered %v, can_escalate %v, want %v", id, offered[id], got.GetReturnRequest().GetCanEscalate(), want)
+		}
 	}
 }
 

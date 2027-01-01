@@ -78,7 +78,10 @@ func TestOnlineAndCashOrdersReadTheSame(t *testing.T) {
 			a.GetEstimated() != b.GetEstimated() {
 			t.Errorf("row %d: online %v, cash %v", i, a, b)
 		}
-		if a.GetKind() != orderv1.UndoKind_UNDO_KIND_GOODWILL && (a.GetStage() != b.GetStage() || a.GetChannel() != b.GetChannel()) {
+		if a.GetChannel() != orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER || b.GetChannel() != orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH {
+			t.Errorf("row %d: channels %v and %v", i, a.GetChannel(), b.GetChannel())
+		}
+		if a.GetKind() != orderv1.UndoKind_UNDO_KIND_GOODWILL && a.GetStage() != b.GetStage() {
 			t.Errorf("row %d: online %v, cash %v", i, a, b)
 		}
 	}

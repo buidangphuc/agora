@@ -86,11 +86,40 @@ func newStaffRig(t *testing.T, outbox *pgOutbox) staffRig {
 		t.Fatal(err)
 	}
 	w := &fakeAudit{}
-	svc := newSvc(t, orders, nil, returns, ships, nil, nil, nil, order.WithCodFlags(flags))
+	svc := newSvc(t, undoReading{orders, returns}, nil, returns, ships, nil, nil, nil, order.WithCodFlags(flags))
 	return staffRig{
 		h: newHandler(t, svc, nil, nil, withAudit(w)), audit: w,
 		orders: orders, ships: ships, returns: returns, flags: flags, flagID: flagID,
 	}
+}
+
+type undoReading struct {
+	*fake.InMemoryOrderRepository
+	returns *fake.InMemoryReturnRepository
+}
+
+func (u undoReading) ReadUndoInputs(ctx context.Context, ids []string) (map[string]store.UndoInput, error) {
+	out := map[string]store.UndoInput{}
+	for _, id := range ids {
+		o, err := u.GetOrder(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		claims, err := u.returns.ListReturnsByOrder(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		out[id] = store.UndoInput{Order: o, Claims: claims}
+	}
+	return out, nil
+}
+
+func (u undoReading) CountUndoWork(context.Context, []orderv1.UndoQueue) ([]store.WorkCount, error) {
+	return nil, nil
+}
+
+func (u undoReading) ListUndoWork(context.Context, orderv1.UndoQueue, *store.StaffCursor, int, time.Time) ([]store.WorkRow, error) {
+	return nil, nil
 }
 
 type staffCall struct {
@@ -129,10 +158,6 @@ var staffCalls = []staffCall{
 	}},
 	{"GetReturnRequest", staffperm.ReturnView, func(ctx context.Context, r staffRig) error {
 		_, err := r.h.GetReturnRequest(ctx, &orderv1.GetReturnRequestRequest{Id: "ret_1"})
-		return err
-	}},
-	{"ListOrderReturns", staffperm.ReturnView, func(ctx context.Context, r staffRig) error {
-		_, err := r.h.ListOrderReturns(ctx, &orderv1.ListOrderReturnsRequest{OrderId: "ord_done"})
 		return err
 	}},
 	{"DecideReturn", staffperm.ReturnDecide, func(ctx context.Context, r staffRig) error {
@@ -201,8 +226,8 @@ func TestEachPermissionOpensItsOwnCalls(t *testing.T) {
 func TestTheOwnersOfAnOrderNeedNoPermission(t *testing.T) {
 	outbox := newPGOutbox(t.Context(), t)
 	allowed := map[string][]string{
-		"buyer_1":  {"GetOrder", "GetShipmentTracking", "GetSagaState", "GetReturnRequest", "ListOrderReturns"},
-		"seller_1": {"GetOrder", "GetShipmentTracking", "UpdateOrderStatus", "CreateShipment", "GetReturnRequest", "ListOrderReturns", "DecideReturn", "CreateGoodwillRefund"},
+		"buyer_1":  {"GetOrder", "GetShipmentTracking", "GetSagaState", "GetReturnRequest"},
+		"seller_1": {"GetOrder", "GetShipmentTracking", "UpdateOrderStatus", "CreateShipment", "GetReturnRequest", "DecideReturn", "CreateGoodwillRefund"},
 	}
 	for user, names := range allowed {
 		for _, rc := range staffCalls {

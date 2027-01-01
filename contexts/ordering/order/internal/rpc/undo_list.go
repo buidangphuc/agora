@@ -86,6 +86,10 @@ func (h *OrderHandler) undoFor(reader undoReader, o store.Order, row order.UndoR
 		if reader.can {
 			w.ReturnNote = c.Reason
 		}
+		w.Channel = orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH
+		if o.PaidAt != nil {
+			w.Channel = orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER
+		}
 	}
 	if e := row.Estimate; e != nil {
 		w.Money, w.Xu, w.Estimated = e.Money, e.Xu, true

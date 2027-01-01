@@ -40,9 +40,21 @@ func (e rmaEnv) owedReturn(t *testing.T) string {
 	return id
 }
 
+func (e rmaEnv) cash(t *testing.T, id string) orderv1.UndoMoneyState {
+	t.Helper()
+	ret, err := e.outbox.returns().GetReturn(t.Context(), id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ret.Undo == nil || ret.Undo.Channel != orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH {
+		return orderv1.UndoMoneyState_UNDO_MONEY_STATE_UNSPECIFIED
+	}
+	return ret.Undo.MoneyState
+}
+
 func (e rmaEnv) wantMoney(t *testing.T, id string, want orderv1.UndoMoneyState) {
 	t.Helper()
-	if got := e.read(t, rmaSeller(), id).GetMoneyState(); got != want {
+	if got := e.cash(t, id); got != want {
 		t.Fatalf("money_state = %v, want %v", got, want)
 	}
 }
@@ -101,13 +113,13 @@ func TestACashCloseIsAuditedFirst(t *testing.T) {
 	orderID := e.read(t, rmaSeller(), id).GetOrderId()
 
 	seen := orderv1.UndoMoneyState_UNDO_MONEY_STATE_UNSPECIFIED
-	audit.during = func() { seen = e.read(t, rmaSeller(), id).GetMoneyState() }
+	audit.during = func() { seen = e.cash(t, id) }
 	resp, err := e.h.CloseCashClaim(staff, &orderv1.CloseCashClaimRequest{ReturnId: id, Note: "  the seller left  "})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if resp.GetReturnRequest().GetMoneyState() != closedSt || seen != owesSt {
-		t.Fatalf("money_state = %v, %v at audit time; want CASH_CLOSED audited while SELLER_OWES", resp.GetReturnRequest().GetMoneyState(), seen)
+	if resp.GetReturnRequest().GetId() != id || e.cash(t, id) != closedSt || seen != owesSt {
+		t.Fatalf("money_state = %v, %v at audit time; want CASH_CLOSED audited while SELLER_OWES", e.cash(t, id), seen)
 	}
 	wantAudit(t, audit, auditCall{
 		"ops", "return.cash_close", "return_request", id,
