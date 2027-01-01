@@ -75,7 +75,7 @@ func TestTheClaimEventsHaveFixedNamesAndNumbers(t *testing.T) {
 		9: "ReturnReason reason_code", 10: "int64 refund_amount", 11: "int64 goods_amount",
 		12: "int64 shipping_amount", 13: "Timestamp changed_at", 14: "UndoStage stage", 15: "Timestamp deadline_at",
 		16: "int64 money", 17: "int64 xu", 18: "ReturnRejectReason reject_reason", 19: "bool actor_is_buyer",
-		20: "bool actor_is_seller", 21: "bool buyer_erased", 22: "bool seller_erased",
+		20: "bool actor_is_seller", 21: "bool buyer_erased", 22: "bool seller_erased", 40: "repeated ReturnLineFact lines",
 	})
 	assertShape(t, "UndoProgressed", messageFields(t, "UndoProgressed"), map[int]string{
 		1: "string undo_id", 2: "string order_id", 3: "string buyer_id", 4: "string seller_id", 5: "string return_id",
@@ -97,7 +97,9 @@ func TestTheNewEventsCarryNoTypedText(t *testing.T) {
 					t.Errorf("%s has %q", event, f)
 				}
 			}
-			if name, ok := strings.CutPrefix(f, "string "); ok && !strings.HasSuffix(name, "_id") {
+		}
+		for _, name := range stringFields(t, event) {
+			if !strings.HasSuffix(name, "_id") {
 				t.Errorf("%s has the text field %q", event, name)
 			}
 		}
