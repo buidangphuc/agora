@@ -106,7 +106,7 @@ The forms for a return, a cancel and a goodwill refund and the confirmation of a
 
 - **WHEN** the form opens for an order with a pending claim without goods, for one whose claim was rejected and for one with a goodwill refund
 - **THEN** the first has the choice of a return off, reads "Đơn này đã có yêu cầu hoàn tiền không trả hàng, nên bạn không thể gửi thêm yêu cầu trả hàng.", has the other kind chosen with its limit and no list of quantities, and the other two offer both kinds
-- **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestModal.test.tsx` `a blocked return is explained`
+- **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestModal.test.tsx` `a blocked return is explained`, `offers both kinds after`
 
 #### Scenario: Return lines: The card says what a claim without goods excludes
 
@@ -150,9 +150,9 @@ The return form SHALL send one request key for one content, until the request is
 
 #### Scenario: Return lines: Another content is another request
 
-- **WHEN** the buyer changes the units after a lost answer, and in another case closes the form, opens it again and enters the same content
-- **THEN** the first call after the change has a new key, and the second case sends the key of the lost one
-- **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestModal.test.tsx` `one content has one key`
+- **WHEN** the buyer changes the units after a lost answer, and in another case closes the form, opens it again and sends what it still shows, also when what is left already counts the lost request
+- **THEN** the first call after the change has a new key; the reopened form keeps kind, reason, units, amount, note and the message that the result is not known, and sends the key of the lost one
+- **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestModal.test.tsx` `one content has one key`, `a lost request that is already counted can be sent again`
 
 #### Scenario: Return lines: A request that arrived is not sent again
 

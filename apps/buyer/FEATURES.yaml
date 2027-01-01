@@ -20717,13 +20717,14 @@ features:
     entry_route: "/account/orders/{order_id}"
     services: [buyer]
     acceptance:
-      - "When the buyer changes the units after a lost answer, and in another case closes the form and enters the same content"
-      - "Then the changed content has a new key, and the same content sends the key of the lost one"
+      - "When the buyer changes the units after a lost answer, and in another case closes the form, opens it again and sends what it still shows, also when what is left already counts the lost request"
+      - "Then the changed content has a new key, and the reopened form keeps its content and its message and sends the key of the lost one"
     tags: [return-lines]
     status: not-testable
     tests:
       unit:
         - "apps/buyer/src/features/order/ReturnRequestModal.test.tsx::one content has one key"
+        - "apps/buyer/src/features/order/ReturnRequestModal.test.tsx::a lost request that is already counted can be sent again"
     notes: "Vitest only; no e2e scenario."
 
   - id: buyer.return-lines.a-request-that-arrived-is-not-sent-again
@@ -20786,13 +20787,14 @@ features:
     entry_route: "/account/orders/{order_id}"
     services: [buyer]
     acceptance:
-      - "When the form opens for an order with a pending claim without goods"
-      - "Then the return of goods is off with its sentence, the other kind is chosen with its limit and no list of quantities stands"
+      - "When the form opens for an order with a pending claim without goods, for one whose claim was rejected and for one with a goodwill refund"
+      - "Then the first has the return of goods off with its sentence, the other kind chosen with its limit and no list of quantities, and the other two offer both kinds"
     tags: [return-lines]
     status: not-testable
     tests:
       unit:
         - "apps/buyer/src/features/order/ReturnRequestModal.test.tsx::a blocked return is explained"
+        - "apps/buyer/src/features/order/ReturnRequestModal.test.tsx::offers both kinds after"
     notes: "Vitest only; no e2e scenario."
 
   - id: buyer.return-lines.the-card-shows-what-comes-back

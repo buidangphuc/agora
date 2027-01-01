@@ -599,7 +599,9 @@ describe("ReturnRequestModal", () => {
       const { claim } = ask;
       const over =
         claim.kind === "GOODS"
-          ? claim.lines.some((l) => l.quantity > (world.left[l.orderItemId] ?? 0))
+          ? claim.lines.some(
+              (l) => l.quantity > (world.left[l.orderItemId] ?? 0),
+            )
           : claim.amount > world.claimLimit;
       return over ? { status: "refused", error: "đã giữ hết" } : priced(ask);
     });
@@ -653,7 +655,9 @@ describe("ReturnRequestModal", () => {
     await waitFor(() => expect(dialog()).toHaveTextContent(UNKNOWN_TEXT));
     await reopen(second.user);
     await waitFor(() =>
-      expect(dialog()).toHaveTextContent("Không còn tiền hàng nào có thể hoàn."),
+      expect(dialog()).toHaveTextContent(
+        "Không còn tiền hàng nào có thể hoàn.",
+      ),
     );
     await repeat(second.user, 4);
   });

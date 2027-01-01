@@ -118,6 +118,7 @@ export function ReturnRequestForm({
   const [tried, setTried] = useState(false);
   const [failure, setFailure] = useState("");
   const [known, setKnown] = useState<ViewQuote | null>(null);
+  const [first, setFirst] = useState<ViewQuote | null>(null);
   const [refused, setRefused] = useState<object | null>(null);
   const [request, setRequest] = useState<SentRequest | null>(null);
   const { isRunning: pending, run } = useAsyncAction();
@@ -141,6 +142,7 @@ export function ReturnRequestForm({
   const leftResult = leftQuote.result;
   if (isOpen && leftResult?.status === "ok" && known !== leftResult.quote) {
     setKnown(leftResult.quote);
+    if (!first) setFirst(leftResult.quote);
   }
   const leftFailed = leftResult !== null && leftResult.status !== "ok";
   const left = leftFailed ? null : known;
@@ -152,27 +154,34 @@ export function ReturnRequestForm({
       ? chosenReason
       : "";
 
-  const maxOf = (id: string) =>
-    left?.lines.find((line) => line.orderItemId === id)?.left ?? 0;
-  const inAll = orderLines.reduce((sum, line) => sum + maxOf(line.id), 0);
+  const leftIn = (answer: ViewQuote | null, id: string) =>
+    answer?.lines.find((line) => line.orderItemId === id)?.left ?? 0;
+  const maxOf = (id: string) => leftIn(left, id);
+  const firstInAll = orderLines.reduce(
+    (sum, line) => sum + leftIn(first, line.id),
+    0,
+  );
   const unitsOf = (id: string) =>
-    units[id] ?? (inAll === 1 && maxOf(id) === 1 ? 1 : 0);
+    units[id] ?? (firstInAll === 1 && leftIn(first, id) === 1 ? 1 : 0);
   const chosen = orderLines
     .map((line) => ({ orderItemId: line.id, quantity: unitsOf(line.id) }))
     .filter((line) => line.quantity > 0);
   const above = chosen.some((line) => line.quantity > maxOf(line.orderItemId));
   const amount = amountAsk(typed, left ? left.claimLimit : null);
 
-  let claim: ClaimContent | null = null;
+  let draft: ClaimContent | null = null;
   if (left && reason) {
-    if (kind === "GOODS") {
-      if (chosen.length > 0 && !above) {
-        claim = { kind, reason, lines: chosen };
-      }
-    } else if (amount.ok) {
-      claim = { kind, reason, amount: Number(typed.trim()) };
-    }
+    draft =
+      kind === "GOODS"
+        ? { kind, reason, lines: chosen }
+        : { kind, reason, amount: Number(typed.trim()) };
   }
+  const repeat =
+    draft !== null &&
+    request?.lost === true &&
+    request.content === JSON.stringify(draft);
+  const sendable = kind === "GOODS" ? chosen.length > 0 && !above : amount.ok;
+  const claim = repeat || sendable ? draft : null;
 
   const contentQuote = useQuote(
     isOpen && claim ? { orderId, ask: "newReturn", claim } : null,
@@ -188,9 +197,9 @@ export function ReturnRequestForm({
 
   const missing: Field | undefined = !reason
     ? "reason"
-    : kind === "GOODS" && (chosen.length === 0 || above)
+    : kind === "GOODS" && !claim
       ? "lines"
-      : kind === "REFUND_ONLY" && !amount.ok
+      : kind === "REFUND_ONLY" && !claim
         ? "amount"
         : reason === "OTHER" && !detail.trim()
           ? "note"
@@ -199,6 +208,7 @@ export function ReturnRequestForm({
   const notes = kindNote(kind, blocked);
   const alerts = [
     ...new Set([
+      repeat ? NO_ANSWER : "",
       failure,
       result?.status === "refused" ? result.error : "",
       leftResult?.status === "refused" ? leftResult.error : "",
@@ -214,10 +224,11 @@ export function ReturnRequestForm({
     setTried(false);
     setFailure("");
     setKnown(null);
+    setFirst(null);
   }
 
   function open() {
-    reset();
+    if (!request?.lost) reset();
     setOpen(true);
   }
 
@@ -251,7 +262,7 @@ export function ReturnRequestForm({
       focus(missing);
       return;
     }
-    if (!claim || !quote) return;
+    if (!claim || (!quote && !repeat)) return;
     const sent = claim;
     const content = JSON.stringify(sent);
     const same = request?.content === content ? request : null;
@@ -313,7 +324,7 @@ export function ReturnRequestForm({
             <Button
               data-testid="return-submit"
               isLoading={pending}
-              disabled={!left || (!missing && !quote)}
+              disabled={!left || (!missing && !quote && !repeat)}
               onClick={submit}
             >
               Gửi yêu cầu
