@@ -146,7 +146,7 @@ enum NotificationCode {
   // A claim is accepted and gives neither money nor xu.
   // order_id.
   NOTIFICATION_CODE_REFUND_NOTHING_DUE_BUYER = 121;
-  // order_id, amount (what is disputed), order_money_held?.
+  // order_id, amount? (what is disputed, left out when the claim asked for nothing), order_money_held?.
   NOTIFICATION_CODE_DISPUTE_OPENED_SELLER = 130;
   // order_id, amount? (money), xu?; at least one of the two.
   NOTIFICATION_CODE_RULED_REFUND_BUYER = 131;

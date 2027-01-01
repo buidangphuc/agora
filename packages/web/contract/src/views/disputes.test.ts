@@ -108,11 +108,9 @@ describe("words of a dispute", () => {
       "Đơn #o1: người mua đã khiếu nại. Agora đang xem xét.",
     );
     expect(notice("en")).toBe(
-      "Order #o1: the buyer opened a dispute. Agora is looking at it.",
+      "Order #o1: a dispute is open. Agora is looking at it.",
     );
-    expect(
-      body("DISPUTE_OPENED_SELLER", { orderMoneyHeld: true }),
-    ).toBe(
+    expect(body("DISPUTE_OPENED_SELLER", { orderMoneyHeld: true })).toBe(
       "Đơn #o1: người mua đã khiếu nại. Agora đang xem xét. Tiền của đơn này được giữ đến khi có kết quả.",
     );
   });

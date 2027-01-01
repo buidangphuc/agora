@@ -205,7 +205,7 @@ message GetWalletBalanceResponse {  // existing
 
 | Code | Parameters | Link |
 |---|---|---|
-| 130 `DISPUTE_OPENED_SELLER` | order_id, amount (what is disputed), order_money_held? | seller, returns |
+| 130 `DISPUTE_OPENED_SELLER` | order_id, amount? (what is disputed, left out when the claim asked for nothing), order_money_held? | seller, returns |
 | 131 `RULED_REFUND_BUYER` | order_id, amount? (money), xu?; at least one of the two | buyer, returns |
 | 132 `RULED_REFUND_SELLER` | order_id, amount (money and xu) | seller, returns |
 | 133 `SELLER_OWES_RULED_BUYER` | order_id, amount (cash), xu? | buyer, returns |
@@ -508,7 +508,7 @@ Whoever acted and whoever is erased hears nothing (`tell`). First row that match
 
 | Event | Case | Buyer | Seller |
 |---|---|---|---|
-| `ReturnChanged` | stage IN_DISPUTE | - | 130: amount = `refund_amount`; `order_money_held` when the event has it |
+| `ReturnChanged` | stage IN_DISPUTE | - | 130: amount = `refund_amount`, left out when 0; `order_money_held` when the event has it |
 | | `previous_stage` IN_DISPUTE, stage RETURN_REJECTED | 135 | 136 |
 | `UndoDecided` | actor DISPUTE, stage REFUND_BOOKING, money or xu above 0 | 131 | 132; not 106 and 107 |
 | | actor DISPUTE, stage SELLER_OWES_RULED | 133 with xu | 134 |
@@ -533,7 +533,7 @@ Whoever acted and whoever is erased hears nothing (`tell`). First row that match
 | IN_DISPUTE | Agora đang xem xét khiếu nại của bạn về khoản {disputed}. | Người mua khiếu nại về khoản {disputed}. Agora đang xem xét. | Có khiếu nại về khoản {disputed}, đang chờ phán quyết. |
 | SELLER_OWES_RULED, changed | Agora yêu cầu người bán trả bạn {money} tiền mặt. Khi đã nhận đủ, hãy bấm "Đã nhận tiền". | Agora yêu cầu bạn trả {money} tiền mặt cho người mua. Ví của bạn bị giữ tới {money} đến khi người mua xác nhận đã nhận. | as today |
 
-`{disputed}` is `asked` without an undo and `money` with one. "Giữ tới" stays true when the wallet has less than the cash.
+`{disputed}` is `asked` without an undo and `money` with one. Without an undo and with `asked` 0 the three sentences and the body of 130 name no amount. A stage IN_DISPUTE never adds NOTHING_DUE or NOTHING_MORE. "Giữ tới" stays true when the wallet has less than the cash.
 
 An `awarded_value` above 0 always gives exactly one of AWARDED_PART and AWARDED. The second is needed because the `asked_value` of a part has no fee: a part of 400000 of a return of 429000 asked for 397000.
 

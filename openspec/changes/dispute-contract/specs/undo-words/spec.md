@@ -2,13 +2,25 @@
 
 ### Requirement: A dispute reads the same for everybody whom it concerns
 
-The words of IN_DISPUTE SHALL name the amount that is disputed: what the claim asked for, or the cash when the refund is decided. They SHALL NOT say who is right. While the stage hides the state of the cash, a line SHALL say that the seller reported it. Only the seller of an order that was paid online and is not released SHALL read that the money of the order is held. A hold whose dispute was not announced SHALL be named to staff only, and the words SHALL NOT say that no dispute exists.
+The words of IN_DISPUTE SHALL name the amount that is disputed: what the claim asked for, or the cash when the refund is decided. When the claim asked for nothing and nothing is decided, the sentences and the notice 130 SHALL name no amount. A claim in IN_DISPUTE SHALL NOT have a line that says that no money or no more money comes back. They SHALL NOT say who is right. While the stage hides the state of the cash, a line SHALL say that the seller reported it. Only the seller of an order that was paid online and is not released SHALL read that the money of the order is held. A hold whose dispute was not announced SHALL be named to staff only, and the words SHALL NOT say that no dispute exists.
 
 #### Scenario: Dispute words: The disputed amount is named
 
 - **WHEN** a rejected claim of 80000 and a decided cash refund of 75290 with 7106 xu, both in IN_DISPUTE, are written for each reader
 - **THEN** the first names 80.000đ and the second 75.290đ, none names a deadline, and the xu of the second still have their line for the buyer
 - **VERIFIED BY**: `packages/web/contract/src/views/disputes.test.ts` `names the disputed amount`
+
+#### Scenario: Dispute words: No line says that a disputed claim gives nothing
+
+- **WHEN** the lines of a claim in IN_DISPUTE that asked 80000, and of one that asked 0, are written for each reader
+- **THEN** there are none
+- **VERIFIED BY**: `packages/web/contract/src/views/disputes.test.ts` `adds no line about missing money to a disputed claim`
+
+#### Scenario: Dispute words: A claim that asked for nothing names no amount
+
+- **WHEN** a claim in IN_DISPUTE that asked 0 is written for each reader, and the notice 130 without an amount, in both languages
+- **THEN** each says that there is a dispute and names no amount
+- **VERIFIED BY**: `packages/web/contract/src/views/disputes.test.ts` `names no amount for a claim that asked for nothing`, `contexts/messaging/notification/internal/events/dispute_notices_test.go` `TestADisputeOfAClaimThatAskedForNothingNamesNoAmount`
 
 #### Scenario: Dispute words: A report during a dispute is not hidden
 

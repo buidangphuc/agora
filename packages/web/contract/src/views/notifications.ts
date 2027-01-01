@@ -232,6 +232,9 @@ function noMoneyNotice(
   code: string,
   { amount, xu }: ViewNoticeParams,
 ): keyof Labels["noMoney"] | undefined {
+  if (code === "DISPUTE_OPENED_SELLER") {
+    return amount === undefined ? code : undefined;
+  }
   if (positive(amount) || positive(xu)) return undefined;
   if (code === "RETURN_REQUESTED_SELLER") {
     return amount === undefined ? undefined : code;

@@ -4702,6 +4702,41 @@ features:
         - "packages/web/contract/src/views/disputes.test.ts::names the disputed amount"
     notes: "dispute-contract: VERIFIED BY the tests above; the e2e scenarios of the step come with disputes-in-apps."
 
+  - id: undo-words.no-line-says-that-a-disputed-claim-gives-nothing
+    title: "Dispute words: No line says that a disputed claim gives nothing"
+    persona: guest
+    priority: P2
+    summary: "Dispute words: No line says that a disputed claim gives nothing (change dispute-contract)"
+    entry_route: /
+    services: [buyer, seller, admin, notification]
+    acceptance:
+      - "When the lines of a claim in IN_DISPUTE that asked 80000, and of one that asked 0, are written for each reader"
+      - "Then there are none"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/disputes.test.ts::adds no line about missing money to a disputed claim"
+    notes: "dispute-contract: VERIFIED BY the tests above; the e2e scenarios of the step come with disputes-in-apps."
+
+  - id: undo-words.a-claim-that-asked-for-nothing-names-no-amount
+    title: "Dispute words: A claim that asked for nothing names no amount"
+    persona: guest
+    priority: P2
+    summary: "Dispute words: A claim that asked for nothing names no amount (change dispute-contract)"
+    entry_route: /
+    services: [buyer, seller, admin, notification]
+    acceptance:
+      - "When a claim in IN_DISPUTE that asked 0 is written for each reader, and the notice 130 without an amount, in both languages"
+      - "Then each says that there is a dispute and names no amount"
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/disputes.test.ts::names no amount for a claim that asked for nothing"
+        - "contexts/messaging/notification/internal/events/dispute_notices_test.go::TestADisputeOfAClaimThatAskedForNothingNamesNoAmount"
+    notes: "dispute-contract: VERIFIED BY the tests above; the e2e scenarios of the step come with disputes-in-apps."
+
   - id: undo-words.a-report-during-a-dispute-is-not-hidden
     title: "Dispute words: A report during a dispute is not hidden"
     persona: guest

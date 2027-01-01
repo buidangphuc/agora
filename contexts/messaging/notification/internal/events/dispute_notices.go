@@ -5,8 +5,8 @@ import (
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
-func disputeOpened(order string, amount int64, held bool) *notice {
-	params := &notificationv1.NotificationParams{OrderId: &order, Amount: &amount}
+func disputeOpened(order string, amount *int64, held bool) *notice {
+	params := &notificationv1.NotificationParams{OrderId: &order, Amount: amount}
 	if held {
 		params.OrderMoneyHeld = &held
 	}
@@ -32,7 +32,7 @@ func disputeOfClaim(e *orderv1.ReturnChanged) (buyer, seller *notice, mine bool)
 	order := e.GetOrderId()
 	switch {
 	case e.GetStage() == orderv1.UndoStage_UNDO_STAGE_IN_DISPUTE:
-		return nil, disputeOpened(order, e.GetRefundAmount(), e.GetOrderMoneyHeld()), true
+		return nil, disputeOpened(order, positive(e.GetRefundAmount()), e.GetOrderMoneyHeld()), true
 	case e.GetPreviousStage() == orderv1.UndoStage_UNDO_STAGE_IN_DISPUTE && e.GetStage() == orderv1.UndoStage_UNDO_STAGE_RETURN_REJECTED:
 		buyer, seller = notUpheld(func() *notificationv1.NotificationParams {
 			return &notificationv1.NotificationParams{OrderId: &order}
@@ -68,7 +68,7 @@ func disputeOfCash(e *orderv1.UndoProgressed) (buyer, seller *notice, mine bool)
 	order, amount, stage := e.GetOrderId(), e.GetMoney(), e.GetStage()
 	switch stage {
 	case orderv1.UndoStage_UNDO_STAGE_IN_DISPUTE:
-		return nil, disputeOpened(order, amount, false), true
+		return nil, disputeOpened(order, &amount, false), true
 	case orderv1.UndoStage_UNDO_STAGE_SELLER_OWES_RULED:
 		buyer, seller = owesRuled(order, amount, 0, nil)
 		return buyer, seller, true

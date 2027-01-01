@@ -186,7 +186,7 @@ const MONEY_CASES: MoneyCase[] = [
   [
     "DISPUTE_OPENED_SELLER",
     { ...ORDER, amount: "1000", orderMoneyHeld: true },
-    ["orderMoneyHeld"],
+    ["amount", "orderMoneyHeld"],
   ],
   [
     "RULED_REFUND_BUYER",

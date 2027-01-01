@@ -569,6 +569,11 @@ export const vi: Labels = {
     BUYER_REFUND_BOOKING: "Yêu cầu đã được chấp nhận.",
     SELLER_REFUND_BOOKING: "Yêu cầu đã được chấp nhận. Đang ghi sổ.",
     STAFF_REFUND_BOOKING: "Đang chờ thanh toán ghi sổ.",
+    DISPUTE_OPENED_SELLER:
+      "Đơn {orderId}: người mua đã khiếu nại. Agora đang xem xét.{orderMoneyHeld}",
+    BUYER_IN_DISPUTE: "Agora đang xem xét khiếu nại của bạn.",
+    SELLER_IN_DISPUTE: "Người mua đã khiếu nại. Agora đang xem xét.",
+    STAFF_IN_DISPUTE: "Có khiếu nại đang chờ phán quyết.",
   },
   undoRefusal: {
     UNSPECIFIED: "chưa rõ lý do",

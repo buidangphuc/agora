@@ -38,7 +38,7 @@ The first row that matches wins:
 
 | # | Event | Condition | Buyer | Seller |
 |---|---|---|---|---|
-| 1 | `ReturnChanged` | `stage` IN_DISPUTE | - | 130: amount `refund_amount`, `order_money_held` when the event says true |
+| 1 | `ReturnChanged` | `stage` IN_DISPUTE | - | 130: amount `refund_amount` (left out when 0), `order_money_held` when the event says true |
 | 2 | | `previous_stage` IN_DISPUTE, `stage` RETURN_REJECTED | 135 | 136 |
 | 3 | `UndoDecided` | `actor` DISPUTE, `stage` REFUND_BOOKING, `money` or `xu` above 0 | 131: amount `money` and xu `xu`, each only above 0 | 132: amount `money + xu` |
 | 4 | | `actor` DISPUTE, `stage` SELLER_OWES_RULED | 133: amount `money`, xu only above 0 | 134: amount `money` |

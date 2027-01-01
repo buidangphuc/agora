@@ -166,7 +166,11 @@ export interface Labels {
     | "BUYER_REFUND_SCHEDULED"
     | "BUYER_REFUND_BOOKING"
     | "SELLER_REFUND_BOOKING"
-    | "STAFF_REFUND_BOOKING",
+    | "STAFF_REFUND_BOOKING"
+    | "DISPUTE_OPENED_SELLER"
+    | "BUYER_IN_DISPUTE"
+    | "SELLER_IN_DISPUTE"
+    | "STAFF_IN_DISPUTE",
     string
   >;
   undoRefusal: Record<keyof typeof UndoRefusal, string>;

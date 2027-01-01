@@ -192,6 +192,12 @@ const NO_MONEY_STAGES: Record<
 const givesNothing = (u: ViewUndo) =>
   u.kind === UndoKind.RETURN && !u.partsUnknown && u.money + u.xu === 0;
 
+const AMOUNTLESS_DISPUTE = {
+  buyer: "BUYER_IN_DISPUTE",
+  seller: "SELLER_IN_DISPUTE",
+  staff: "STAFF_IN_DISPUTE",
+} as const;
+
 const refusalText = (u: ViewUndo, language: Language) =>
   labelOf("undoRefusal", UndoRefusal[u.refusal], language);
 
@@ -205,9 +211,12 @@ export function undoSentence(
   const parts = formatParts(u.money, u.xu, language);
   const at = (name: keyof Labels["phrase"]) =>
     deadlinePhrase(name, u.deadlineAt, language);
-  const nothing = givesNothing(u)
-    ? NO_MONEY_STAGES[reader][u.stage]
-    : undefined;
+  const nothing =
+    u.stage === UndoStage.IN_DISPUTE && !u.undoId && u.asked === 0
+      ? AMOUNTLESS_DISPUTE[reader]
+      : givesNothing(u)
+        ? NO_MONEY_STAGES[reader][u.stage]
+        : undefined;
   const template = nothing
     ? labelOf("noMoney", nothing, language)
     : labelOf(SENTENCES[reader], UndoStage[u.stage], language);
@@ -253,7 +262,7 @@ export function undoFacts(
     u.stage !== UndoStage.RETURN_REJECTED &&
     u.stage !== UndoStage.RETURN_CLOSED;
   const claim = u.kind === UndoKind.RETURN && open;
-  const nothing = claim && givesNothing(u);
+  const nothing = claim && u.stage !== UndoStage.IN_DISPUTE && givesNothing(u);
   const withoutGoods = claim && u.returnKind === ReturnKind.REFUND_ONLY;
   const stock = (state: UndoStockState) => !buyer && u.stockState === state;
   const withFee =

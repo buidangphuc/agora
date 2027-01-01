@@ -62,7 +62,7 @@ func openedTold(amount int64, held bool) []told {
 
 func TestADisputeOfAClaimThatAskedForNothingNamesNoAmount(t *testing.T) {
 	c := claim(orderv1.ReturnStatus_RETURN_STATUS_REJECTED, stageInDispute)
-	c.PreviousStage, c.OrderMoneyHeld = stageRejected, true
+	c.PreviousStage, c.OrderMoneyHeld, c.RefundAmount = stageRejected, true, 0
 	requireTold(t, c, openedTold(0, true)...)
 }
 

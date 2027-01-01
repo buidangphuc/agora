@@ -582,6 +582,11 @@ export const en: Labels = {
     BUYER_REFUND_BOOKING: "Your request was accepted.",
     SELLER_REFUND_BOOKING: "The request was accepted. Being booked.",
     STAFF_REFUND_BOOKING: "Waiting for payment to book it.",
+    DISPUTE_OPENED_SELLER:
+      "Order {orderId}: a dispute is open. Agora is looking at it.{orderMoneyHeld}",
+    BUYER_IN_DISPUTE: "Agora is looking at your dispute.",
+    SELLER_IN_DISPUTE: "The buyer opened a dispute. Agora is looking at it.",
+    STAFF_IN_DISPUTE: "A dispute is waiting for a ruling.",
   },
   undoRefusal: {
     UNSPECIFIED: "reason unknown",

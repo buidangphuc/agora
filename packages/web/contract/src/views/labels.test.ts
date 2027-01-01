@@ -227,6 +227,10 @@ const NO_MONEY: Record<keyof Labels["noMoney"], true> = {
   BUYER_REFUND_BOOKING: true,
   SELLER_REFUND_BOOKING: true,
   STAFF_REFUND_BOOKING: true,
+  DISPUTE_OPENED_SELLER: true,
+  BUYER_IN_DISPUTE: true,
+  SELLER_IN_DISPUTE: true,
+  STAFF_IN_DISPUTE: true,
 };
 
 const PLAN_BENEFITS: Record<keyof Labels["planBenefit"], true> = {
