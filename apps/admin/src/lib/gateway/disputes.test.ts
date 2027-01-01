@@ -12,6 +12,7 @@ import {
   getDispute,
   listDisputes,
   listDisputesOfUser,
+  listOrderDisputes,
   resolveDispute,
 } from "./disputes.js";
 
@@ -79,6 +80,39 @@ describe("listDisputesOfUser", () => {
     expect(req.userId).toBe("u-1");
     expect(req.status).toBe(DisputeStatus.UNSPECIFIED);
     expect(req.page).toMatchObject({ cursor: "", pageSize: 20 });
+  });
+});
+
+describe("listOrderDisputes", () => {
+  it("reads the disputes of one order", async () => {
+    const m = stub({
+      listOrderDisputes: vi.fn().mockResolvedValue({ disputes: [pbDispute()] }),
+    });
+    const res = await listOrderDisputes("o-1");
+    expect(res).toMatchObject({
+      status: "ok",
+      disputes: [{ id: "d-1", returnId: "r-1", status: "OPEN" }],
+    });
+    const [req, opts] = m.listOrderDisputes.mock.calls[0];
+    expect(req.orderId).toBe("o-1");
+    expect(opts).toMatchObject({ timeoutMs: 5000 });
+  });
+
+  it("listOrderDisputes never reads a failure as no dispute", async () => {
+    for (const code of [
+      Code.Unavailable,
+      Code.DeadlineExceeded,
+      Code.PermissionDenied,
+      Code.NotFound,
+      Code.Internal,
+    ]) {
+      stub({ listOrderDisputes: reject(code) });
+      expect(await listOrderDisputes("o-1")).toEqual({ status: "unavailable" });
+    }
+    stub({ listOrderDisputes: reject(Code.Unauthenticated) });
+    expect(await listOrderDisputes("o-1")).toEqual({
+      status: "unauthenticated",
+    });
   });
 });
 

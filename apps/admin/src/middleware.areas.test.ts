@@ -69,6 +69,13 @@ describe("admin middleware and the areas", () => {
     );
   });
 
+  it("opens the work page with dispute.view", async () => {
+    const member = [...VISITOR, "dispute.view"];
+    expect(await outcome("/admin/undos", member)).toBe("pass");
+    expect(await outcome("/", member)).toBe("/admin/disputes");
+    expect(await outcome("/admin/returns", member)).toBe("/forbidden");
+  });
+
   it("leads the old document tab to its page", async () => {
     const verifier = [...VISITOR, "kyc.view"];
     const moved = async (path: string) => {

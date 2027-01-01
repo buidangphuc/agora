@@ -106,6 +106,36 @@ describe("the work page", () => {
       "/admin/undos?queue=not_booked",
     );
 
+    member("dispute.view", "dispute.decide");
+    vi.mocked(listUndoWork).mockImplementation(async (queue) => ({
+      status: "ok",
+      items:
+        queue === UndoQueue.UNSPECIFIED
+          ? []
+          : [
+              {
+                ...row,
+                undo: {
+                  ...row.undo,
+                  stage: UndoStage.IN_DISPUTE,
+                  disputeUnconfirmed: true,
+                  actions: [UndoAction.CLOSE_DISPUTE_HOLD],
+                },
+              },
+            ],
+      nextCursor: "",
+      counts: [{ queue: UndoQueue.IN_DISPUTE, count: 1, oldestSince: "" }],
+    }));
+    await open();
+    expect(listUndoWork).toHaveBeenLastCalledWith(UndoQueue.IN_DISPUTE, "");
+    expect(screen.queryByRole("link", { name: /tiền mặt/ })).toBeNull();
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "Đóng khoản giữ",
+    ]);
+    member("dispute.view");
+    await open();
+    expect(screen.queryAllByRole("button")).toEqual([]);
+
     vi.mocked(listUndoWork).mockClear();
     member("order.view");
     await open();
