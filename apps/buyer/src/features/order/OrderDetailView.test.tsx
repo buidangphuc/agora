@@ -734,4 +734,3 @@ describe("OrderDetailView accessibility", () => {
     expect(await violations(document.body)).toEqual([]);
   });
 });
-

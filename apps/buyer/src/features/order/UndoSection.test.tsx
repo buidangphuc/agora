@@ -262,9 +262,7 @@ describe("UndoSection", () => {
       expect(confirmCashReceivedAction).toHaveBeenCalledWith("o1", "r1"),
     );
     expect(toast.success).toHaveBeenCalled();
-    rerender(
-      section([makeUndo({ stage: UndoStage.UNDO_DONE, money: 30000 })]),
-    );
+    rerender(section([makeUndo({ stage: UndoStage.UNDO_DONE, money: 30000 })]));
     expect(screen.queryByRole("button", RECEIVED)).toBeNull();
     expect(screen.getByTestId("undo-badge")).toHaveTextContent("Đã xong");
   });
@@ -369,7 +367,7 @@ describe("UndoSection", () => {
       expect(screen.getByRole("dialog", ESCALATE)).toHaveTextContent(
         "không đồng ý",
       );
-      await user.click(screen.getByRole("button", { name: "Đóng" }));
+      await user.keyboard("{Escape}");
       rerender(section([rejected({ stage: UndoStage.SELLER_OWES_CASH })]));
       await user.click(screen.getByRole("button", MISSING));
       const dialog = screen.getByRole("dialog", MISSING);

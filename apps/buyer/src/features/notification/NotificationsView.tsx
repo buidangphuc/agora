@@ -1,4 +1,3 @@
-import { sellerAppUrl } from "@/domain/apps";
 import { PAGE_SIZE, paginate } from "@/features/account/domain/pagination";
 import type {
   ViewNotification,
@@ -32,12 +31,6 @@ function hrefFor(tab: NotificationTab, page: number): string {
   if (page > 1) params.set("page", String(page));
   const query = params.toString();
   return query ? `/notifications?${query}` : "/notifications";
-}
-
-function notificationHref(linkUrl: string): string {
-  if (!linkUrl) return "#";
-  if (/^\/seller(?:[/?#]|$)/.test(linkUrl)) return sellerAppUrl(linkUrl);
-  return linkUrl;
 }
 
 /**
@@ -100,7 +93,7 @@ export function NotificationsView({
                 <li key={n.id}>
                   <NotificationRowLink
                     id={n.id}
-                    href={notificationHref(n.linkUrl)}
+                    href={n.linkUrl || "#"}
                     isRead={n.isRead}
                     type={typeSlug(n.type)}
                     className={`flex items-start gap-3 p-4 transition duration-150 hover:bg-surface-muted ${focusRing} ${

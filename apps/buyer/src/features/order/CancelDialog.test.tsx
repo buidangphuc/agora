@@ -23,11 +23,7 @@ vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => toast,
 }));
 
-function quoted(
-  money: number,
-  xu: number,
-  channel: UndoChannel,
-): QuoteResult {
+function quoted(money: number, xu: number, channel: UndoChannel): QuoteResult {
   return {
     status: "ok",
     quote: {
@@ -45,12 +41,7 @@ function quoted(
 
 async function openDialog(method = PaymentMethod.MOCK_MOMO) {
   const view = render(
-    <OrderActions
-      orderId="o1"
-      method={method}
-      canCancel
-      canReturn={false}
-    />,
+    <OrderActions orderId="o1" method={method} canCancel canReturn={false} />,
   );
   await setupUser().click(screen.getByRole("button", { name: "Hủy đơn" }));
   return { ...view, dialog: screen.getByRole("dialog") };

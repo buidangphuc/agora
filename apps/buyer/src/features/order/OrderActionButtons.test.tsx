@@ -143,7 +143,9 @@ describe("OrderActions cancel", () => {
     await user.click(screen.getByTestId("cancel-confirm"));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("no"));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByTestId("cancel-confirm")).toBeEnabled();
+    await waitFor(() =>
+      expect(screen.getByTestId("cancel-confirm")).toBeEnabled(),
+    );
   });
 
   it("the dialog sends the chosen option value, not the label (Order lifecycle: cancel sends the reason code with the label)", async () => {
@@ -191,7 +193,9 @@ describe("OrderActions cancel", () => {
     );
     expect(toast.success).not.toHaveBeenCalled();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByTestId("cancel-confirm")).toBeEnabled();
+    await waitFor(() =>
+      expect(screen.getByTestId("cancel-confirm")).toBeEnabled(),
+    );
   });
 
   it("does not offer cancel when the order is not cancellable", () => {

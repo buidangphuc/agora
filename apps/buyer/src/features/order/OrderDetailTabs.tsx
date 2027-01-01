@@ -3,20 +3,21 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import { Tabs } from "@fe-platform/ui/adapters/Tabs";
-import { useReturnState } from "./ReturnState";
 import { type OrderDetailTab, parseDetailTab } from "./domain/detailTab";
 
 /**
  * Hành trình / Trả hàng tabs of the order detail. Both panels stay mounted so
- * the timeline fetch and the return state survive a tab switch; the active tab
+ * the timeline fetch and the dialogs of the returns survive a tab switch; the active tab
  * is mirrored to `?tab=` with history.replaceState (no server round trip).
  */
 export function OrderDetailTabs({
   initialTab,
+  undoCount = 0,
   timeline,
   returns,
 }: {
   initialTab: OrderDetailTab;
+  undoCount?: number;
   timeline: React.ReactNode;
   returns: React.ReactNode;
 }) {
@@ -32,14 +33,12 @@ export function OrderDetailTabs({
   }, []);
 
   // A return requested from the header Modal shows up in the returns panel: bring that
-  // panel forward so the buyer sees the "pending" badge instead of an unchanged timeline.
-  const [requested] = useReturnState();
-  const hasReturn = requested.length > 0;
-  const hadReturn = useRef(hasReturn);
+  // panel forward so the buyer sees it instead of an unchanged timeline.
+  const before = useRef(undoCount);
   useEffect(() => {
-    if (hasReturn && !hadReturn.current) change("returns");
-    hadReturn.current = hasReturn;
-  }, [hasReturn, change]);
+    if (undoCount > before.current) change("returns");
+    before.current = undoCount;
+  }, [undoCount, change]);
 
   return (
     <Tabs

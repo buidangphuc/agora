@@ -14,6 +14,7 @@ import { NotificationService } from "@fe-platform/contract/platform/notification
 import {
   type AlertSubscription,
   AlertType,
+  NotificationAudience,
   type NotificationPrefs,
   NotificationType,
 } from "@fe-platform/contract/platform/notification/v1/notification_pb";
@@ -55,7 +56,10 @@ export async function listNotifications(
 ): Promise<{ notifications: ViewNotification[]; totalUnread: number }> {
   // Errors propagate (empty != failed) so the route's error.tsx can offer a
   // retry instead of rendering an outage as "no notifications yet".
-  const res = await notification().listNotifications({ pageSize });
+  const res = await notification().listNotifications({
+    pageSize,
+    audience: NotificationAudience.BUYER,
+  });
   return {
     notifications: res.notifications.map(mapNotification),
     totalUnread: res.totalUnread,
@@ -67,7 +71,10 @@ export async function markNotificationRead(id: string): Promise<void> {
 }
 
 export async function markAllNotificationsRead(): Promise<void> {
-  await notification().markAsRead({ id: "" });
+  await notification().markAsRead({
+    id: "",
+    audience: NotificationAudience.BUYER,
+  });
 }
 
 // ── Price-drop / back-in-stock alert subscriptions ──────────────────────────

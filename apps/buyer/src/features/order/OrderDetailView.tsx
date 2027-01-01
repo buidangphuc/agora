@@ -4,6 +4,7 @@ import { formatPrice, formatXu } from "@/components/ui/format";
 import { formatDateTime, formatNumericDate } from "@/domain/dateTime";
 import type { ViewDispute } from "@/lib/gateway/disputes";
 import type { ViewOrder, ViewOrderItem } from "@/lib/gateway/orders";
+import type { UndoList } from "@/lib/gateway/undos";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Breadcrumb } from "@fe-platform/ui/adapters/Breadcrumb";
 import { Card } from "@fe-platform/ui/adapters/Card";
@@ -12,12 +13,13 @@ import { Link } from "@fe-platform/ui/adapters/Link";
 import { PriceTag } from "@fe-platform/ui/adapters/PriceTag";
 import { Stepper } from "@fe-platform/ui/adapters/Stepper";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
+import { CancelledNote } from "./CancelledNote";
 import { ConfirmReceiptButton } from "./ConfirmReceiptButton";
 import { OrderActions, ReviewButton } from "./OrderActionButtons";
 import { OrderDetailTabs } from "./OrderDetailTabs";
 import { OrderItemThumb } from "./OrderItemThumb";
 import { OrderStatusBadge } from "./OrderStatusBadge";
-import { ReturnRequestSection } from "./ReturnRequestSection";
+import { UndoSection } from "./UndoSection";
 import type { OrderDetailTab } from "./domain/detailTab";
 import { orderDetailState } from "./domain/orderDetail";
 
@@ -94,7 +96,7 @@ function itemColumns(
 export function OrderDetailView({
   order,
   timeline,
-  refunds = null,
+  undos,
   tab = "timeline",
   disputes = [],
   disputesFailed = false,
@@ -102,7 +104,7 @@ export function OrderDetailView({
   order: ViewOrder;
   /** The (Suspense-wrapped) order timeline. */
   timeline: React.ReactNode;
-  refunds?: React.ReactNode;
+  undos: UndoList;
   tab?: OrderDetailTab;
   disputes?: ViewDispute[];
   disputesFailed?: boolean;
@@ -111,8 +113,6 @@ export function OrderDetailView({
     cancelled,
     shipped,
     completed,
-    cancellable,
-    returnable,
     receivable,
     returnClosed,
     stateText,
@@ -122,6 +122,9 @@ export function OrderDetailView({
     cancelNote,
     steps,
   } = orderDetailState(order, new Date());
+  const listed = undos.status === "ok" ? undos.undos : [];
+  const returnable = undos.status === "ok" && undos.canRequestReturn;
+  const cancellable = undos.status === "ok" && undos.canCancel;
 
   const recipient = [
     { key: "recipient", label: "Người nhận", children: order.recipientName },
@@ -271,11 +274,7 @@ export function OrderDetailView({
               )}
               <OrderActions
                 orderId={order.id}
-                orderTotal={order.orderValue}
-                directRefunded={order.directRefundedAmount}
-                money={order.totalAmount}
-                xu={order.xuAmount}
-                paid={order.paidAt !== ""}
+                method={order.paymentMethod}
                 primaryReorder
                 canCancel={cancellable}
                 canReturn={returnable}
@@ -287,11 +286,7 @@ export function OrderDetailView({
 
       <section aria-label="Tiến trình đơn hàng">
         {cancelled ? (
-          <Alert
-            type="warning"
-            title="Đơn hàng đã hủy"
-            description={cancelNote}
-          />
+          <CancelledNote order={order} note={cancelNote} undos={listed} />
         ) : (
           <Card padded>
             <div className="hidden sm:block">
@@ -319,7 +314,6 @@ export function OrderDetailView({
             caption="Danh sách sản phẩm của đơn hàng"
           />
           <Descriptions items={amounts} column={1} />
-          {refunds}
         </section>
 
         <div className="min-w-0">
@@ -333,16 +327,14 @@ export function OrderDetailView({
 
       <OrderDetailTabs
         initialTab={tab}
+        undoCount={listed.length}
         timeline={timeline}
         returns={
-          <ReturnRequestSection
+          <UndoSection
             orderId={order.id}
-            orderTotal={order.orderValue}
-            directRefunded={order.directRefundedAmount}
-            money={order.totalAmount}
-            xu={order.xuAmount}
-            canRequest={returnable}
             sellerId={order.sellerId}
+            method={order.paymentMethod}
+            list={undos}
             disputes={disputes}
             disputesFailed={disputesFailed}
           />

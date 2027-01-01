@@ -3,16 +3,21 @@
 import { useAsyncAction } from "@fe-platform/ui";
 import React, { useState } from "react";
 
-import type { ViewOrderReturn } from "@/lib/gateway/orders";
-import { ReturnReason } from "@fe-platform/contract/platform/order/v1/order_pb";
+import type { ViewQuote } from "@/lib/gateway/undos";
+import {
+  ReturnReason,
+  UndoChannel,
+} from "@fe-platform/contract/platform/order/v1/order_pb";
+import { formatMoney, formatParts } from "@fe-platform/contract/views/money";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { FormItem } from "@fe-platform/ui/adapters/FormItem";
 import { Input } from "@fe-platform/ui/adapters/Input";
 import { Modal } from "@fe-platform/ui/adapters/Modal";
 import { Select } from "@fe-platform/ui/adapters/Select";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
+import { QuoteFailure } from "./QuoteFailure";
 import { createReturnRequestAction } from "./actions";
-import { refundPartsText, splitRefund } from "./domain/refundParts";
+import { useQuote } from "./useQuote";
 
 export const RETURN_REASONS = [
   {
@@ -40,69 +45,78 @@ export const RETURN_REASONS = [
 const textareaClass =
   "block w-full rounded-lg border border-border-subtle bg-surface-card px-3.5 py-2 text-sm text-text-primary shadow-2xs transition duration-150 placeholder:text-text-disabled focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:cursor-not-allowed disabled:opacity-50";
 
+const TYPING_PAUSE = 400;
+const WHOLE_AMOUNT = /^[1-9]\d*$/;
+
 interface Errors {
   reason?: string;
   detail?: string;
-  amount?: string;
 }
 
-export function validateReturnForm(
-  reasonKey: string,
-  detail: string,
-  amount: number,
-  orderTotal: number,
-): Errors {
+export function validateReturnForm(reasonKey: string, detail: string): Errors {
   const errors: Errors = {};
   if (!reasonKey) errors.reason = "Vui lòng chọn lý do trả hàng.";
   if (reasonKey === "other" && !detail.trim()) {
     errors.detail = "Vui lòng mô tả lý do.";
   }
-  if (!(amount > 0)) {
-    errors.amount = "Số tiền hoàn phải lớn hơn 0.";
-  } else if (amount > orderTotal) {
-    errors.amount = "Số tiền hoàn không được vượt quá tổng đơn hàng.";
-  }
   return errors;
 }
 
-/** RMA form in a Modal: validation inline, pending state, toasts. */
+/** RMA form in a Modal: the amounts are those of the quote of `order`. */
 export function ReturnRequestModal({
   isOpen,
   onClose,
   orderId,
-  orderTotal,
-  limit = orderTotal,
-  money = orderTotal,
-  xu = 0,
-  onCreated,
 }: {
   isOpen: boolean;
   onClose: () => void;
   orderId: string;
-  /** The order value, money and xu. */
-  orderTotal: number;
-  limit?: number;
-  money?: number;
-  xu?: number;
-  onCreated: (ret: ViewOrderReturn) => void;
 }) {
   const toast = useToast();
   const [reasonKey, setReasonKey] = useState("");
   const [detail, setDetail] = useState("");
-  const [amount, setAmount] = useState(String(limit));
+  const [typed, setTyped] = useState<string | null>(null);
   const [errors, setErrors] = useState<Errors>({});
+  const [failure, setFailure] = useState("");
+  const [known, setKnown] = useState<ViewQuote | null>(null);
+  const [wasOpen, setWasOpen] = useState(isOpen);
   const { isRunning: pending, run } = useAsyncAction();
 
-  const back = refundPartsText(splitRefund({ money, xu }, Number(amount)));
+  if (wasOpen !== isOpen) {
+    setWasOpen(isOpen);
+    if (isOpen) {
+      setReasonKey("");
+      setDetail("");
+      setTyped(null);
+      setErrors({});
+      setFailure("");
+      setKnown(null);
+    }
+  }
+
+  const invalid = typed !== null && !WHOLE_AMOUNT.test(typed);
+  const { result, askAgain } = useQuote(
+    isOpen && !invalid
+      ? { orderId, ask: "newReturn", amount: Number(typed ?? 0) }
+      : null,
+    typed === null ? 0 : TYPING_PAUSE,
+  );
+  const quote = result?.status === "ok" ? result.quote : null;
+  if (quote && known !== quote) setKnown(quote);
+
+  const limit = known ? known.goodsLeft + known.shippingLeft : undefined;
+  const amount = typed ?? (known ? String(known.asked) : "");
+  let amountError: string | undefined;
+  if (invalid) amountError = "Số tiền hoàn phải lớn hơn 0.";
+  else if (result?.status === "refused") amountError = result.error;
 
   function close() {
     if (!pending) onClose();
   }
 
   function submit() {
-    if (pending) return;
-    const value = Number(amount);
-    const found = validateReturnForm(reasonKey, detail, value, limit);
+    if (pending || !quote) return;
+    const found = validateReturnForm(reasonKey, detail);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
 
@@ -110,14 +124,17 @@ export function ReturnRequestModal({
     const reason =
       reasonKey === "other" ? detail.trim() : (chosen?.label ?? reasonKey);
     const code = chosen?.code ?? ReturnReason.UNSPECIFIED;
+    const value = Number(amount);
+    setFailure("");
     void run(async () => {
       const res = await createReturnRequestAction(orderId, reason, value, code);
-      if (res.ok && res.data) {
+      if (res.ok) {
         toast.success("Đã gửi yêu cầu trả hàng / hoàn tiền.");
-        onCreated(res.data);
         onClose();
-      } else if (!res.ok) {
+      } else {
+        setFailure(res.error);
         toast.error(res.error);
+        askAgain();
       }
     });
   }
@@ -137,6 +154,7 @@ export function ReturnRequestModal({
           <Button
             data-testid="return-submit"
             isLoading={pending}
+            disabled={!quote}
             onClick={submit}
           >
             Gửi yêu cầu trả hàng
@@ -179,11 +197,11 @@ export function ReturnRequestModal({
         <Input
           required
           label="Số tiền hoàn (₫)"
-          error={errors.amount}
+          error={amountError}
           helperText={
-            errors.amount
+            amountError || limit === undefined
               ? undefined
-              : `Tối đa ${limit.toLocaleString("vi-VN")}₫`
+              : `Tối đa ${formatMoney(limit)}`
           }
           data-testid="return-amount"
           type="number"
@@ -191,10 +209,23 @@ export function ReturnRequestModal({
           max={limit}
           value={amount}
           disabled={pending}
-          onChange={(e) => setAmount(e.target.value)}
+          onChange={(e) => setTyped(e.target.value)}
         />
-        {xu > 0 && back !== "" && (
-          <p className="text-sm text-text-secondary">{back}</p>
+        {quote && (
+          <div className="text-sm text-text-secondary">
+            <p>Bạn nhận lại {formatParts(quote.money, quote.xu)}.</p>
+            {quote.channel === UndoChannel.SELLER_CASH && quote.money > 0 && (
+              <p>Người bán trả bạn {formatMoney(quote.money)} tiền mặt.</p>
+            )}
+          </div>
+        )}
+        {result?.status === "unavailable" && (
+          <QuoteFailure onRetry={askAgain} />
+        )}
+        {failure && (
+          <p role="alert" className="text-sm text-text-primary">
+            {failure}
+          </p>
         )}
       </div>
     </Modal>

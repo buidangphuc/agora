@@ -12,8 +12,8 @@ import { OrderService } from "@fe-platform/contract/platform/order/v1/order_conn
 import {
   CreateReturnRequestResponse,
   ListOrderUndosResponse,
-  QuoteUndoResponse,
   type QuoteUndoRequest,
+  QuoteUndoResponse,
   ReturnReason,
   UndoAction,
   UndoChannel,
@@ -149,12 +149,7 @@ describe("the undos over the generated contract", () => {
         return new CreateReturnRequestResponse({ returnRequest: { id: "r1" } });
       },
     });
-    await createReturnRequest(
-      "o1",
-      "Hàng lỗi",
-      150000,
-      ReturnReason.DEFECTIVE,
-    );
+    await createReturnRequest("o1", "Hàng lỗi", 150000, ReturnReason.DEFECTIVE);
     expect(sent).toEqual([
       {
         orderId: "o1",
