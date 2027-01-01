@@ -236,13 +236,13 @@ describe("/checkout/pay/[id]", () => {
     expect(await outcome()).toBeNull();
     expect(screen.getByText("Đơn hàng đã bị hủy")).toBeInTheDocument();
     expect(
-      screen.getByText("Đơn hàng đã bị hủy và tồn kho đã được giải phóng."),
+      screen.getByText("Tồn kho sản phẩm đã được hoàn lại cho người bán."),
     ).toBeInTheDocument();
     expect(screen.getByText("330.000")).toBeInTheDocument();
     noPaymentCalls();
   });
 
-  it("an order cancelled by an admin failure explains the released stock", async () => {
+  it("an order cancelled by an admin failure is explained by its reason", async () => {
     vi.mocked(getOrder).mockResolvedValue(
       order(OrderStatus.CANCELLED, {
         cancelReason: CancelReason.ADMIN_FORCE_FAIL,
@@ -253,12 +253,21 @@ describe("/checkout/pay/[id]", () => {
       screen.getByRole("heading", { name: "Đơn hàng đã bị hủy" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Đơn hàng đã bị hủy và tồn kho đã được giải phóng."),
+      screen.getByText("Agora đã hủy đơn hàng này."),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Xem đơn hàng" })).toHaveAttribute(
       "href",
       "/account/orders",
     );
+    noPaymentCalls();
+  });
+
+  it("a lost parcel is not said to release stock", async () => {
+    vi.mocked(getOrder).mockResolvedValue(
+      order(OrderStatus.CANCELLED, { cancelReason: CancelReason.PARCEL_LOST }),
+    );
+    expect(await outcome()).toBeNull();
+    expect(screen.queryByText(/tồn kho/i)).toBeNull();
     noPaymentCalls();
   });
 
