@@ -81,7 +81,9 @@ const (
 func TestResolveDisputeWritesAuditEvent(t *testing.T) {
 	f := newDisputeAuditFixture(t)
 	id := f.seed(t, store.DisputeStatusInvestigating)
-	if err := f.resolve(adminCtxAs("adm-1"), id, stResolved, "refund buyer"); err != nil {
+	if _, err := f.h.ResolveDispute(adminCtxAs("adm-1"), &engagementv1.ResolveDisputeRequest{
+		DisputeId: id, Status: stResolved, Ruling: rulingBuyer, AwardedValue: 200000, Resolution: "refund buyer",
+	}); err != nil {
 		t.Fatalf("ResolveDispute: %v", err)
 	}
 	if f.stored(t, id).Status != store.DisputeStatusResolved {
@@ -94,7 +96,7 @@ func TestResolveDisputeWritesAuditEvent(t *testing.T) {
 	if ev.Action != "dispute.resolve" || ev.TargetType != "dispute" || ev.TargetID != id || ev.ActorID != "adm-1" {
 		t.Errorf("unexpected event %+v", ev)
 	}
-	if m := ev.Metadata; len(m) != 6 || m["awarded_value"] != "" || m["ruling"] != "seller_favour" || m["return_id"] != "" || m["resolution"] != "refund buyer" || m["order_id"] != "o-1" || m["status"] != "resolved" {
+	if m := ev.Metadata; len(m) != 6 || m["awarded_value"] != "200000" || m["ruling"] != "buyer_favour" || m["return_id"] != "" || m["resolution"] != "refund buyer" || m["order_id"] != "o-1" || m["status"] != "resolved" {
 		t.Errorf("metadata = %v", m)
 	}
 }

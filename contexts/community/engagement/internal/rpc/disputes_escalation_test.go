@@ -1,8 +1,10 @@
 package rpc_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"log/slog"
 	"slices"
 	"strings"
 	"testing"
@@ -554,9 +556,15 @@ func TestResolveDisputeDeniedWritesNoAuditNoFact(t *testing.T) {
 // Scenario: Dispute escalation: Buyer-favour ruling writes the audit event and one fact
 func TestResolveDisputeBuyerFavourAuditAndEvent(t *testing.T) {
 	f := newEscFixture(t)
-	id := f.seed(t, store.Dispute{ReturnID: "r-1", Status: store.DisputeStatusInvestigating})
+	id := f.seed(t, store.Dispute{ReturnID: "r-1", Status: store.DisputeStatusOpen})
+	if _, err := f.rule(adminCtxAs("adm-1"), id, stInvestigating, rulingNone); err != nil {
+		t.Fatalf("investigate: %v", err)
+	}
+	f.audit.generic = nil
 	before := time.Now().Add(-time.Minute)
-	res, err := f.rule(adminCtxAs("adm-1"), id, stResolved, rulingBuyer)
+	res, err := f.h.ResolveDispute(adminCtxAs("adm-1"), &engagementv1.ResolveDisputeRequest{
+		DisputeId: id, Status: stResolved, Ruling: rulingBuyer, AwardedValue: 200000, Resolution: "note",
+	})
 	if err != nil {
 		t.Fatalf("ResolveDispute: %v", err)
 	}
@@ -571,13 +579,16 @@ func TestResolveDisputeBuyerFavourAuditAndEvent(t *testing.T) {
 	}
 	ev := f.audit.generic[0]
 	if ev.Action != "dispute.resolve" || ev.TargetID != id || ev.ActorID != "adm-1" ||
-		ev.Metadata["ruling"] != "buyer_favour" || ev.Metadata["return_id"] != "r-1" || ev.Metadata["status"] != "resolved" {
+		ev.Metadata["ruling"] != "buyer_favour" || ev.Metadata["return_id"] != "r-1" || ev.Metadata["status"] != "resolved" || ev.Metadata["awarded_value"] != "200000" {
 		t.Fatalf("event = %+v", ev)
 	}
-	if len(f.repo.changes()) != 1 {
-		t.Fatalf("want exactly 1 DisputeChanged, got %d", len(f.repo.changes()))
+	if len(f.repo.changes()) != 2 {
+		t.Fatalf("want 1 DisputeChanged of the investigation and 1 of the ruling, got %d", len(f.repo.changes()))
 	}
-	fact := f.repo.changes()[0]
+	fact := f.repo.changes()[1]
+	if fact.GetPreviousStatus() != stInvestigating || fact.GetAwardedValue() != 200000 || fact.GetWholeAward() || fact.GetVersion() != 3 {
+		t.Fatalf("fact = %v", fact)
+	}
 	if fact.GetDisputeId() != id || fact.GetOrderId() != "o-1" || fact.GetReturnId() != "r-1" ||
 		fact.GetStatus() != stResolved || fact.GetRuling() != rulingBuyer || fact.GetResolverId() != "adm-1" {
 		t.Fatalf("fact = %v", fact)
@@ -839,6 +850,44 @@ func TestTheSellerGetsNoTypedText(t *testing.T) {
 			if (c.typed && !read) || (!c.typed && !empty) {
 				t.Fatalf("%s: typed fields = %v", name, d)
 			}
+		}
+	}
+}
+
+type hangingRepo struct{ store.DisputeRepository }
+
+func (hangingRepo) CreateDispute(ctx context.Context, _ store.Dispute) (store.Dispute, error) {
+	<-ctx.Done()
+	return store.Dispute{}, ctx.Err()
+}
+
+// Scenario: Dispute hold: A write that hangs is given up
+func TestAWriteThatHangsIsGivenUp(t *testing.T) {
+	var out bytes.Buffer
+	holds := holdsOf(fakeOrders{"o-1": {buyer: "buyer-1", seller: "seller-1"}}, "r-1")
+	svc := engagement.NewDisputeService(hangingRepo{storetest.NewFakeDisputeRepository()}, holds, permissiveGate(),
+		slog.New(slog.NewTextHandler(&out, nil)))
+	h := newHandler(t, deps{disputes: svc})
+	answer := make(chan error, 1)
+	start := time.Now()
+	go func() {
+		_, err := h.CreateDispute(userCtx("buyer-1"), &engagementv1.CreateDisputeRequest{OrderId: "o-1", ReturnId: "r-1", Reason: "broken"})
+		answer <- err
+	}()
+	select {
+	case err := <-answer:
+		if status.Code(err) != codes.DeadlineExceeded {
+			t.Fatalf("err = %v, want DeadlineExceeded", err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("the write has no limit of its own")
+	}
+	if took := time.Since(start); took < 1900*time.Millisecond {
+		t.Fatalf("gave up after %v, want 2s", took)
+	}
+	for _, want := range []string{"level=ERROR", "return_id=r-1", "dispute_id="} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("log %q does not hold %q", out.String(), want)
 		}
 	}
 }

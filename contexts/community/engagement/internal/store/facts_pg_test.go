@@ -243,7 +243,7 @@ func TestARulingEnqueuesOneDisputeChanged(t *testing.T) {
 
 	rows := factsOfType(t, pool, disputeChangedType)
 	if len(rows) != 2 || rows[1].aggregateType != "Dispute" || rows[1].aggregateID != d.OrderID ||
-		rows[1].env.GetEventId() != "dispute-changed:"+d.ID+":2" {
+		rows[1].env.GetEventId() != "dispute-changed:"+d.ID+":2" || rows[1].env.GetPrincipal() != nil {
 		t.Fatalf("DisputeChanged rows = %+v, want the opening and one ruling keyed by the order", rows)
 	}
 	got := disputeFactPayloads(t, pool)[1]
@@ -302,15 +302,29 @@ func TestAnOpenedDisputeIsAnnouncedWithoutItsBuyer(t *testing.T) {
 }
 
 func TestTheEventTellsAPartFromTheWhole(t *testing.T) {
+	buyer := engagementv1.DisputeRuling_DISPUTE_RULING_BUYER_FAVOUR
+	seller := engagementv1.DisputeRuling_DISPUTE_RULING_SELLER_FAVOUR
 	for name, c := range map[string]struct {
+		fixed   bool
+		ruling  engagementv1.DisputeRuling
 		awarded int64
 		whole   bool
-	}{"a part": {499, false}, "the whole": {500, true}} {
+	}{
+		"a part":              {false, buyer, 200000, false},
+		"the whole":           {false, buyer, 429000, true},
+		"a fixed limit":       {true, buyer, 429000, true},
+		"a ruling for seller": {false, seller, 0, false},
+	} {
 		t.Run(name, func(t *testing.T) {
 			pool := testPool(t)
 			repo := store.NewPostgresDisputeRepository(pool, testOutbox(t, pool))
-			d := seedInvestigating(t, repo)
-			d.AwardedValue = c.awarded
+			row := disputeRow("d-1", "o-1", "r-1", store.DisputeStatusInvestigating, time.Now())
+			row.AwardLimit, row.AwardFixed = 429000, c.fixed
+			d, err := repo.CreateDispute(callerCtx(), row)
+			if err != nil {
+				t.Fatal(err)
+			}
+			d.Status, d.Ruling, d.AwardedValue = store.DisputeStatusResolved, c.ruling, c.awarded
 			if _, err := repo.UpdateDispute(callerCtx(), d, store.DisputeStatusInvestigating, "admin-1"); err != nil {
 				t.Fatal(err)
 			}

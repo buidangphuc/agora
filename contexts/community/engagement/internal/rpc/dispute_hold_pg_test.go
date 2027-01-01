@@ -25,6 +25,7 @@ type takeoverOrder struct {
 	asked      []string
 	confirmed  bool
 	loseAnswer bool
+	fixed      bool
 	working    func(ctx context.Context)
 }
 
@@ -46,7 +47,7 @@ func (o *takeoverOrder) OpenDisputeHold(ctx context.Context, _, _, disputeID, _ 
 	if ctx.Err() != nil {
 		return "", 0, false, upstream.ErrHoldUnavailable
 	}
-	return "seller-1", heldLimit, false, nil
+	return "seller-1", heldLimit, o.fixed, nil
 }
 
 func (o *takeoverOrder) calls() []string {
@@ -57,13 +58,17 @@ func (o *takeoverOrder) calls() []string {
 
 type stoppingRepo struct {
 	store.DisputeRepository
-	stop bool
+	stop   bool
+	before func()
 }
 
 func (r *stoppingRepo) CreateDispute(ctx context.Context, d store.Dispute) (store.Dispute, error) {
 	if r.stop {
 		r.stop = false
 		return store.Dispute{}, errors.New("the process stopped")
+	}
+	if r.before != nil {
+		r.before()
 	}
 	return r.DisputeRepository.CreateDispute(ctx, d)
 }
@@ -262,11 +267,13 @@ func TestACallerWhoLeavesStillGetsHisDispute(t *testing.T) {
 			ctx, cancel := leaving()
 			defer cancel()
 			var duringErr error
-			f.order.working = func(own context.Context) {
-				cancel()
-				if seenByOrder {
+			if seenByOrder {
+				f.order.working = func(own context.Context) {
+					cancel()
 					duringErr = own.Err()
 				}
+			} else {
+				f.repo.before = cancel
 			}
 			if _, err := f.create(ctx); err != nil {
 				t.Fatalf("CreateDispute: %v", err)
@@ -279,5 +286,22 @@ func TestACallerWhoLeavesStillGetsHisDispute(t *testing.T) {
 				t.Fatalf("the next try = %v, want AlreadyExists", err)
 			}
 		})
+	}
+}
+
+// Scenario: Dispute escalation: Buyer escalates a rejected return
+func TestTheFixedAwardOfOrderIsStored(t *testing.T) {
+	f := newHoldFixture(t)
+	f.order.fixed = true
+	res, err := f.create(userCtx("buyer-1"))
+	if err != nil {
+		t.Fatalf("CreateDispute: %v", err)
+	}
+	var stored bool
+	if err := f.owner.QueryRow(context.Background(), `SELECT award_fixed FROM disputes WHERE id = $1`, res.GetDispute().GetId()).Scan(&stored); err != nil {
+		t.Fatal(err)
+	}
+	if !res.GetDispute().GetAwardFixed() || !stored {
+		t.Fatalf("award_fixed: answer = %v, stored = %v, want true", res.GetDispute().GetAwardFixed(), stored)
 	}
 }

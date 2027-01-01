@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"google.golang.org/protobuf/proto"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
@@ -455,7 +457,17 @@ func TestEraseKeepsOpenDisputeResolvable(t *testing.T) {
 	if _, err := repo.UpdateDispute(callerCtx(), d, store.DisputeStatusInvestigating, "admin-1"); err != nil {
 		t.Fatalf("resolve after erase: %v", err)
 	}
-	if n := len(disputeFactPayloads(t, pool)); n != 1 {
-		t.Fatalf("DisputeChanged rows = %d, want 1", n)
+	rows := factsOfType(t, pool, disputeChangedType)
+	if len(rows) != 1 || rows[0].aggregateID != d.OrderID || rows[0].env.GetPrincipal() != nil {
+		t.Fatalf("DisputeChanged rows = %+v, want one of the order without a principal", rows)
+	}
+	raw, err := proto.Marshal(rows[0].env)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, party := range []string{victim, "erased", "seller-1"} {
+		if strings.Contains(string(raw), party) {
+			t.Fatal("the event names a party of the dispute")
+		}
 	}
 }

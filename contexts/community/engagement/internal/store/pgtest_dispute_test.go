@@ -83,6 +83,9 @@ func TestCreateDisputeUniqueOpenPerReturnConcurrent(t *testing.T) {
 	if n := disputeCount(t, pool, `return_id=$1`, "r-1"); n != 1 {
 		t.Fatalf("dispute rows for r-1 = %d, want 1", n)
 	}
+	if n := len(disputeFactPayloads(t, pool)); n != 1 {
+		t.Fatalf("DisputeChanged rows = %d, want 1", n)
+	}
 }
 
 // Scenario: Dispute escalation: Second dispute on the same return is refused while one is open
@@ -460,6 +463,31 @@ func TestUpdateDisputeAppliesWhenStatusMatches(t *testing.T) {
 	got, _ := repo.GetDispute(callerCtx(), d.ID)
 	if got.Resolution != "new note" {
 		t.Fatalf("stored resolution = %q, want new note", got.Resolution)
+	}
+	if updated.Version != d.Version || got.Version != d.Version {
+		t.Fatalf("version = %d and %d, want %d", updated.Version, got.Version, d.Version)
+	}
+	if n := len(disputeFactPayloads(t, pool)); n != 1 {
+		t.Fatalf("DisputeChanged rows = %d, want only the opening", n)
+	}
+}
+
+// Scenario: Dispute escalation: Open dispute can be rejected as spam
+func TestRejectingAnOpenDisputeNamesWhereItCameFrom(t *testing.T) {
+	pool := testPool(t)
+	repo := store.NewPostgresDisputeRepository(pool, testOutbox(t, pool))
+	d, err := repo.CreateDispute(callerCtx(), disputeRow("d-1", "o-1", "r-1", store.DisputeStatusOpen, time.Now()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	d.Status = store.DisputeStatusRejected
+	if _, err := repo.UpdateDispute(callerCtx(), d, store.DisputeStatusOpen, "admin-1"); err != nil {
+		t.Fatal(err)
+	}
+	facts := disputeFactPayloads(t, pool)
+	if len(facts) != 2 || facts[1].GetPreviousStatus() != engagementv1.DisputeStatus_DISPUTE_STATUS_OPEN ||
+		facts[1].GetStatus() != engagementv1.DisputeStatus_DISPUTE_STATUS_REJECTED || facts[1].GetVersion() != 2 {
+		t.Fatalf("facts = %v", facts)
 	}
 }
 
