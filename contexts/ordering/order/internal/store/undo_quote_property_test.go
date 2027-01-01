@@ -56,9 +56,9 @@ func TestTheDecisionGivesWhatTheQuoteSaid(t *testing.T) {
 			return in
 		}
 		value := total + xu
-		var approved []string
+		var approved, rejected []string
 		for range rapid.IntRange(1, 8).Draw(rt, "steps") {
-			switch rapid.SampledFrom([]string{"claim", "claim", "decide", "goodwill", "cancel"}).Draw(rt, "step") {
+			switch rapid.SampledFrom([]string{"claim", "claim", "decide", "reject", "rule", "goodwill", "cancel"}).Draw(rt, "step") {
 			case "claim":
 				asked := rapid.Int64Range(0, value).Draw(rt, "claim")
 				claim, quoteErr := store.PlanClaim(read(), asked, time.Now())
@@ -82,12 +82,7 @@ func TestTheDecisionGivesWhatTheQuoteSaid(t *testing.T) {
 				id := approved[0]
 				approved = approved[1:]
 				in := read()
-				var claim *store.OrderReturn
-				for i := range in.Claims {
-					if in.Claims[i].ID == id {
-						claim = &in.Claims[i]
-					}
-				}
+				claim := in.Claim(id)
 				if claim.Status != store.ReturnStatusApproved {
 					continue
 				}
@@ -98,6 +93,28 @@ func TestTheDecisionGivesWhatTheQuoteSaid(t *testing.T) {
 				}
 				if quoteOf(plan.Undo) != quoteOf(*got.Undo) {
 					rt.Fatalf("decision quoted %+v, made %+v", plan.Undo, got.Undo)
+				}
+			case "reject":
+				if len(approved) == 0 {
+					continue
+				}
+				id := approved[0]
+				approved = approved[1:]
+				if claim := read().Claim(id); claim.Status != store.ReturnStatusApproved {
+					continue
+				}
+				if _, err := r.returns.TransitionReturn(ctx, id, store.ReturnStatusApproved, store.ReturnStatusRejected, bySeller); err != nil {
+					rt.Fatal(err)
+				}
+				rejected = append(rejected, id)
+			case "rule":
+				if len(rejected) == 0 {
+					continue
+				}
+				id := rejected[0]
+				rejected = rejected[1:]
+				if _, _, err := r.returns.RuleReturn(ctx, id); err != nil && !errors.Is(err, store.ErrNoReturnableRemainder) && !errors.Is(err, store.ErrOrderCancelled) {
+					rt.Fatal(err)
 				}
 			case "goodwill":
 				g := store.Goodwill{RefundID: uid("k"), Goods: rapid.Int64Range(0, o.GoodsPaid).Draw(rt, "goods"),

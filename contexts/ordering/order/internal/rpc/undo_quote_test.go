@@ -43,7 +43,20 @@ func TestTheBuyerSeesMoneyAndXuBeforeAsking(t *testing.T) {
 	if n := e.count(t, `SELECT count(*) FROM order_returns WHERE order_id = $1`, o.ID); n != 0 {
 		t.Fatalf("a quote wrote %d claims", n)
 	}
-	_, err = e.h.QuoteUndo(buyerCtxForRMA(), quoteNew(o.ID, 429001))
+	part, err := e.h.QuoteUndo(buyerCtxForRMA(), quoteNew(o.ID, 82396))
+	if err != nil || part.GetMoney() != 75290 || part.GetXu() != 7106 {
+		t.Fatalf("a part = %v, %v", part, err)
+	}
+	other := e.delivered(t, true)
+	if _, err := e.returns.RefundGoodwill(t.Context(), other.ID, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_STAFF},
+		store.Goodwill{RefundID: "g0", Goods: 20000, Note: "n"}, now()); err != nil {
+		t.Fatal(err)
+	}
+	rest, err := e.h.QuoteUndo(buyerCtxForRMA(), quoteNew(other.ID, 0))
+	if err != nil || rest.GetAskedValue() != 409000 {
+		t.Fatalf("what is left = %v, %v", rest, err)
+	}
+	_, err = e.h.QuoteUndo(buyerCtxForRMA(), quoteNew(o.ID, 500000))
 	wantReason(t, err, codes.InvalidArgument, "REFUND_AMOUNT_INVALID")
 
 	seller, err := e.h.QuoteUndo(rmaSeller(), quoteGoodwill(o.ID, 0, 0))
@@ -56,15 +69,19 @@ func TestACancelAfterAGoodwillRefundNamesTheRest(t *testing.T) {
 	e := newUndoViewRig(t)
 	o := e.placed(t, true)
 	if _, err := e.returns.RefundGoodwill(t.Context(), o.ID, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_STAFF},
-		store.Goodwill{RefundID: "g1", Goods: 100000, Note: "n"}, now()); err != nil {
+		store.Goodwill{RefundID: "g1", Goods: 20000, Note: "n"}, now()); err != nil {
 		t.Fatal(err)
 	}
 	got, err := e.h.QuoteUndo(buyerCtxForRMA(), quoteCancel(o.ID))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.GetGoodsValue()+got.GetShippingValue() != 329000 || got.GetGoodsLeft() != o.GoodsPaid-100000 || got.GetMoney()+got.GetXu() != 329000 {
+	if got.GetMoney() != 373724 || got.GetXu() != 35276 || got.GetGoodsLeft() != o.GoodsPaid-20000 {
 		t.Fatalf("quote = %v", got)
+	}
+	unpaid, err := e.h.QuoteUndo(buyerCtxForRMA(), quoteCancel(e.placed(t, false).ID))
+	if err != nil || unpaid.GetMoney() != 0 || unpaid.GetXu() != 37000 {
+		t.Fatalf("unpaid = %v, %v", unpaid, err)
 	}
 	shipped := e.delivered(t, true)
 	_, err = e.h.QuoteUndo(buyerCtxForRMA(), quoteCancel(shipped.ID))
