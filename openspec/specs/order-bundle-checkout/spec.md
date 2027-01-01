@@ -171,9 +171,9 @@ its tag is dropped and the same error returned, and the check SHALL NOT index in
 
 #### Scenario: A return refunds the allocated bundle price
 
-- **WHEN** the buyer requests a return without an amount on a paid bundle order with `total_amount` 120000
-- **THEN** the return `refund_amount` is 120000 and a request above 120000 fails with INVALID_ARGUMENT
-- **VERIFIED BY**: `contexts/ordering/order/internal/order/bundle_test.go` `TestBundleReturnRefundsOrderTotal`, `contexts/ordering/order/internal/rpc/return_window_test.go` `TestCreateReturnRequestAboveCapIsInvalidArgument`
+- **WHEN** the buyer of a delivered bundle order with `total_amount` 120000 returns the listing of 50000 of the two-listing bundle, and then the other one
+- **THEN** the returns are worth 40000 and 80000, the prices less the share of each line in the discount, and a claim without goods above what is left fails with INVALID_ARGUMENT
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/bundle_test.go` `TestAPartOfABundleIsReturnedAtItsShare`, `contexts/ordering/order/internal/rpc/return_window_test.go` `TestCreateReturnRequestAboveCapIsInvalidArgument`
 
 #### Scenario: Fulfilment: A bundle whose lines vanished at the second read is reported dropped
 - **WHEN** every cart line of a bundle is removed between the first and the second cart read of `CreateOrder`

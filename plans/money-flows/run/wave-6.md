@@ -15,7 +15,7 @@ Branch `feat/return-lines`. Built 2027-01-01 to 2027-01-02. The gated commit is 
 | `notification` | `notices-of-lines` | 1, approved | none | none |
 | Buyer, seller, admin | `lines-in-the-apps` | 2 for each app | 3 majors | none that stayed |
 | e2e, source test, docs | `lines-in-the-apps` | 1 for each of 3 lanes | 2 majors | the seller approves and refunds through the gateway in the browser scenario |
-| The merged branch | all | 5 lenses, 1 round of fixes | 2 majors, 5 minors, 1 more refuted | a goodwill refund keeps the flag of closed goods |
+| The merged branch | all | 5 lenses, 1 round of fixes | 1 major, 4 minors, 1 more refuted | a goodwill refund keeps the flag of closed goods |
 
 The specifications were attacked in three rounds before the build: 36, 10 and 9 findings. Seven questions went to the owner; two answers went against the proposal and made the rules simpler.
 
