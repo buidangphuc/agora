@@ -55,6 +55,9 @@ type CorrectionStore interface {
 	TargetExists(ctx context.Context, in AdjustmentAsked) (bool, error)
 	CreateAdjustment(ctx context.Context, in AdjustmentAsked) (AdjustmentResult, error)
 	ListAdjustments(ctx context.Context, sellerID string, after ListPosition, limit int) ([]Adjustment, int64, error)
+	ListOpenDebts(ctx context.Context, after ListPosition, limit int) ([]OpenDebt, int64, error)
+	OpenDebtOf(ctx context.Context, sellerID string) (SellerDebt, bool, error)
+	ListOpenItems(ctx context.Context, f ItemFilter, after ListPosition, limit int) ([]OpenItem, int64, error)
 }
 
 var (
