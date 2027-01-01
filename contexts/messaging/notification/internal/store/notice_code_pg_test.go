@@ -12,6 +12,7 @@ import (
 	logisticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/logistics/v1"
 	notificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/notification/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 
 	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/store"
 )
@@ -35,11 +36,15 @@ func TestANoticeKeepsItsCodeAndEveryParameter(t *testing.T) {
 		Deadline:         timestamppb.New(time.Date(2026, 12, 31, 1, 2, 3, 4000, time.UTC)),
 		ModerationReason: listingv1.ModerationReason_MODERATION_REASON_COUNTERFEIT.Enum(),
 		MessageExcerpt:   proto.String(""), SenderErased: proto.Bool(false),
-		ParcelReason: logisticsv1.ParcelReason_PARCEL_REASON_NO_ANSWER.Enum(),
-		CancelReason: orderv1.CancelReason_CANCEL_REASON_PARCEL_LOST.Enum(),
+		ParcelReason:  logisticsv1.ParcelReason_PARCEL_REASON_NO_ANSWER.Enum(),
+		CancelReason:  orderv1.CancelReason_CANCEL_REASON_PARCEL_LOST.Enum(),
+		UndoKind:      orderv1.UndoKind_UNDO_KIND_GOODWILL.Enum(),
+		ReturnReason:  orderv1.ReturnReason_RETURN_REASON_DAMAGED.Enum(),
+		RejectReason:  orderv1.ReturnRejectReason_RETURN_REJECT_REASON_GOODS_USED.Enum(),
+		PaymentMethod: paymentv1.PaymentMethod_PAYMENT_METHOD_MOCK_MOMO.Enum(),
 	}
-	if fields := params.ProtoReflect().Descriptor().Fields(); fields.Len() != 17 {
-		t.Fatalf("NotificationParams has %d fields, this test sets 17", fields.Len())
+	if fields := params.ProtoReflect().Descriptor().Fields(); fields.Len() != 21 {
+		t.Fatalf("NotificationParams has %d fields, this test sets 21", fields.Len())
 	}
 	code := notificationv1.NotificationCode_NOTIFICATION_CODE_LISTING_REJECTED_SELLER
 	if _, err := repo.CreateNotification(context.Background(), &notificationv1.Notification{UserId: "alice", Code: code, Params: params}); err != nil {

@@ -260,6 +260,17 @@ service OrderService {
   // RetryUndoBooking asks payment about an undo again. For a user with refund.decide, audited first as order.undo_retry. A REFUSED undo
   // goes back to WAITING; every other one keeps its state and is asked about too. Never books anything itself. NOT_FOUND for an unknown undo.
   rpc RetryUndoBooking(RetryUndoBookingRequest) returns (RetryUndoBookingResponse);
+  // ListOrderUndos lists what takes back a part of an order: each claim with its refund once decided, each cancel and each goodwill refund, newest
+  // first. For the buyer, the seller and a user with return.view or refund.view; everybody else gets PERMISSION_DENIED. A read that fails
+  // fails the call. A claim whose refund cannot be calculated is a row with parts_unknown.
+  rpc ListOrderUndos(ListOrderUndosRequest) returns (ListOrderUndosResponse);
+  // QuoteUndo says what a refund would give back now, with the calculation of the decision. It writes nothing and holds nothing: the decision
+  // can differ when something else is decided in between. It fails with the reasons of the call that it previews. new_return and cancel: the buyer.
+  // return_id: the seller and a user with return.decide. goodwill: the seller and a user with payment.refund.
+  rpc QuoteUndo(QuoteUndoRequest) returns (QuoteUndoResponse);
+  // ListUndoWork is what staff have to look at, oldest first. The queues WAITING_SELLER, SELLER_OWES and OWES_RULED need return.view, the others
+  // refund.view. counts names only the queues that the caller may open.
+  rpc ListUndoWork(ListUndoWorkRequest) returns (ListUndoWorkResponse);
   // CreateGoodwillRefund gives back a part of an order without a request of the buyer. Allowed for the seller of the order and
   // for a user with payment.refund, whose call is audited first. The caller chooses refund_id: a repeat with the same order, amounts and
   // bearer answers the stored refund, any other use of the id is ALREADY_EXISTS. FAILED_PRECONDITION with reason ORDER_NOT_REFUNDABLE,
@@ -365,6 +376,7 @@ message StaffReturnRow {
   OrderReturn return_request = 1;
   // How the money of a decided return goes back: through the payment provider when true, in cash from the seller when false.
   bool paid_online = 2;
+  OrderUndo undo = 3;
 }
 
 message ListReturnsForStaffResponse {
@@ -612,6 +624,164 @@ enum UndoMoneyState {
   UNDO_MONEY_STATE_PAID_BY_HAND = 12;
 }
 
+// Where a claim, a refund or a cancel is. order computes it at read and puts it into its events; no other code derives it.
+// A dispute that is open (M7) and goods on their way back (logistics wave 3) get their own values with those steps.
+enum UndoStage {
+  UNDO_STAGE_UNSPECIFIED = 0;
+  UNDO_STAGE_RETURN_WAITING_SELLER = 1;
+  UNDO_STAGE_REFUND_SCHEDULED = 2;        // approved; decided at the latest at the deadline
+  UNDO_STAGE_RETURN_REJECTED = 3;
+  UNDO_STAGE_RETURN_CLOSED = 4;           // the order was cancelled; the cancel gives back what is left
+  UNDO_STAGE_REFUND_BOOKING = 5;          // decided, payment has not booked it
+  UNDO_STAGE_MONEY_ON_THE_WAY = 6;
+  UNDO_STAGE_MONEY_STUCK = 7;             // booked, every try to send failed
+  UNDO_STAGE_REFUND_REFUSED = 8;          // payment did not book it, nobody was charged
+  UNDO_STAGE_MONEY_PAID = 9;              // confirmed by the provider, or paid by hand with a bank reference
+  UNDO_STAGE_SELLER_OWES_CASH = 10;
+  UNDO_STAGE_SELLER_SAYS_PAID = 11;
+  UNDO_STAGE_SELLER_OWES_RULED = 12;
+  UNDO_STAGE_CASH_CLOSED = 13;            // staff ended the cash without a payment
+  UNDO_STAGE_CANCELLED_NOT_COLLECTED = 14;
+  UNDO_STAGE_UNDO_DONE = 15;              // nothing is left to do about its money
+  UNDO_STAGE_CANCELLED_ALREADY_REFUNDED = 16; // a cancel after earlier refunds took everything; those have their own stages
+}
+
+// What the caller of a read may do next. The calls themselves decide again.
+enum UndoAction {
+  UNDO_ACTION_UNSPECIFIED = 0;
+  UNDO_ACTION_APPROVE = 1;
+  UNDO_ACTION_REJECT = 2;
+  UNDO_ACTION_REFUND_NOW = 3;
+  UNDO_ACTION_REPORT_CASH_PAID = 4;
+  UNDO_ACTION_CONFIRM_CASH = 5;
+  UNDO_ACTION_DISPUTE = 6;        // order allows it; whether a dispute is open already is known to engagement (until M7)
+  UNDO_ACTION_CLOSE_CASH = 7;
+  UNDO_ACTION_RETRY_BOOKING = 8;
+  UNDO_ACTION_REQUEST_RETURN = 9; // of the order, not of one undo
+  UNDO_ACTION_CANCEL_ORDER = 10;  // of the order, for its buyer
+}
+
+enum ReturnRejectReason {
+  RETURN_REJECT_REASON_UNSPECIFIED = 0;
+  RETURN_REJECT_REASON_NOT_AS_CLAIMED = 1;
+  RETURN_REJECT_REASON_GOODS_USED = 2;
+  RETURN_REJECT_REASON_NOT_ENOUGH_PROOF = 3;
+  RETURN_REJECT_REASON_SETTLED_WITH_BUYER = 4;
+  RETURN_REJECT_REASON_OTHER = 5;
+}
+
+enum UndoQueue {
+  UNDO_QUEUE_UNSPECIFIED = 0;
+  UNDO_QUEUE_WAITING_SELLER = 1;
+  UNDO_QUEUE_NOT_BOOKED = 2;
+  UNDO_QUEUE_REFUSED = 3;
+  UNDO_QUEUE_STUCK = 4;
+  UNDO_QUEUE_ON_THE_WAY = 5;
+  UNDO_QUEUE_SELLER_OWES = 6;
+  UNDO_QUEUE_OWES_RULED = 7;
+}
+
+message ListOrderUndosRequest {
+  string order_id = 1;
+}
+
+message ListOrderUndosResponse {
+  repeated OrderUndo undos = 1;
+  repeated UndoAction order_actions = 2; // REQUEST_RETURN, CANCEL_ORDER; only for the buyer
+}
+
+message OrderUndo {
+  string undo_id = 1;   // empty until the refund of a claim is decided
+  string return_id = 2; // empty for a cancel and for a goodwill refund that goes back through the provider
+  string order_id = 3;
+  UndoKind kind = 4;    // RETURN for a claim that is not decided
+  UndoStage stage = 5;
+  google.protobuf.Timestamp opened_at = 6;   // of the request, else of the decision
+  google.protobuf.Timestamp stage_at = 7;
+  google.protobuf.Timestamp deadline_at = 8; // its meaning is fixed by the stage; unset when nothing ends or begins
+  int64 asked_value = 9; // what the claim asked for, money plus xu; 0 without a claim
+  // What goes back. For an order that was never paid it is the money that came late, 0 when none did.
+  int64 money = 10;
+  int64 xu = 11;
+  bool estimated = 12;   // not decided: money and xu are what the refund would give now
+  bool xu_returned = 13; // promotion took the xu back into the account of the buyer
+  UndoChannel channel = 14;
+  CancelReason cancel_reason = 15;
+  ReturnReason return_reason = 16;
+  string return_note = 17; // what the buyer typed; not for staff without return.view
+  ReturnRejectReason reject_reason = 18;
+  repeated UndoAction allowed_actions = 19;
+  // For the seller and staff.
+  UndoBearer borne_by = 20;
+  int64 platform_voucher = 21;
+  int64 seller_net = 22; // what the wallet got or gave; 0 until payment booked it. Above 0 for an order that Agora lost before its cash was collected
+  // For staff.
+  UndoActor actor = 23;
+  platform.payment.v1.UndoBookingState booking_state = 24;
+  platform.payment.v1.UndoRefusal refusal = 25;
+  string staff_note = 26; // of a goodwill refund or of the close of a cash
+  // For all readers.
+  bool paid_by_hand = 27;  // MONEY_PAID by a bank transfer of staff, not through the payment method of the order
+  bool parts_unknown = 28; // not decided, and the refund cannot be calculated: money and xu are 0 and mean nothing
+}
+
+message QuoteUndoRequest {
+  string order_id = 1;
+  oneof ask {
+    QuoteNewReturn new_return = 2;
+    string return_id = 3; // the refund of this claim, decided now
+    QuoteGoodwill goodwill = 4;
+    QuoteCancel cancel = 5;
+  }
+}
+
+message QuoteNewReturn {
+  int64 amount = 1; // money plus xu; 0 asks for all that is left
+}
+
+// 0 and 0 asks only what is left.
+message QuoteGoodwill {
+  int64 goods_amount = 1;
+  int64 shipping_amount = 2;
+}
+
+message QuoteCancel {}
+
+message QuoteUndoResponse {
+  int64 asked_value = 1;
+  int64 goods_value = 2;
+  int64 shipping_value = 3;
+  int64 money = 4; // 0 when nothing was collected
+  int64 xu = 5;
+  UndoChannel channel = 6;
+  int64 goods_left = 7;    // before this refund, without what other open claims reserve
+  int64 shipping_left = 8;
+  int64 platform_voucher = 9; // 0 for the buyer
+}
+
+message ListUndoWorkRequest {
+  UndoQueue queue = 1; // UNSPECIFIED answers the counts only
+  platform.common.v1.PageRequest page = 2;
+}
+
+message UndoWork {
+  OrderUndo undo = 1;
+  google.protobuf.Timestamp since = 2; // in this queue
+  bool late = 3;                       // over the limit of its queue; the alerts count with the same limits
+}
+
+message UndoQueueCount {
+  UndoQueue queue = 1;
+  int32 count = 2; // 1000 means 1000 or more
+  google.protobuf.Timestamp oldest_since = 3;
+}
+
+message ListUndoWorkResponse {
+  repeated UndoWork items = 1;
+  platform.common.v1.PageResponse page = 2; // total is -1
+  repeated UndoQueueCount counts = 3;
+}
+
 enum ShipmentStatus {
   SHIPMENT_STATUS_UNSPECIFIED = 0;
   SHIPMENT_STATUS_PENDING = 1;     // Shipment label created / waiting pickup
@@ -677,6 +847,7 @@ message GetReturnRequestResponse {
 message DecideReturnRequest {
   string return_id = 1;
   ReturnDecision decision = 2;
+  ReturnRejectReason reject_reason = 3; // required for REJECT, refused for every other decision
 }
 
 message DecideReturnResponse {
@@ -1158,12 +1329,23 @@ message UndoDecided {
   repeated OrderLineItemFact order_items = 29; // the lines of the whole order, as in OrderPaidEvent
   UndoBearer borne_by = 30;
   int64 platform_voucher_goods = 31; // the part of platform_voucher that paid goods; the rest paid shipping
+  UndoStage stage = 32;
+  google.protobuf.Timestamp deadline_at = 33; // its meaning is fixed by the stage; unset when nothing ends or begins
+  platform.payment.v1.PaymentMethod payment_method = 34; // of the order
+  // Whether the person who acted is a party of the order, in whatever role.
+  bool actor_is_buyer = 35;
+  bool actor_is_seller = 36;
+  // The account of the party is erased: nobody may be told in that name.
+  bool buyer_erased = 37;
+  bool seller_erased = 38;
+  // The goods are undone with this undo and were not before; at most one undo of an order. all_goods_undone does not tell this.
+  bool closes_goods = 39;
 }
 
 // The same undo again, for payment only, when no answer came or money is still on its way.
 // Topic order.events, key order id, event id "undo-money-repeated:<undo_id>:<ask>".
 message UndoMoneyRepeated {
-  UndoDecided undo = 1;           // the body of the first event, byte for byte
+  UndoDecided undo = 1;           // the body of the first event, byte for byte; its stage is the one of the decision, not of today
   int32 ask = 2;                  // 1, 2, 3 per undo
   UndoMoneyState money_state = 3; // as order has it now; payment reads CASH_DONE and CASH_CLOSED from it
 }
@@ -1272,9 +1454,21 @@ message ReturnChanged {
   int64 goods_amount = 11;
   int64 shipping_amount = 12;
   google.protobuf.Timestamp changed_at = 13;
+  UndoStage stage = 14;                       // UNSPECIFIED for REFUND_DECIDED: UndoDecided tells it
+  google.protobuf.Timestamp deadline_at = 15; // its meaning is fixed by the stage; unset when nothing ends or begins
+  // Only for APPROVED, as the refund would be now.
+  int64 money = 16;
+  int64 xu = 17;
+  ReturnRejectReason reject_reason = 18;
+  // Whether the person who acted is a party of the order, in whatever role.
+  bool actor_is_buyer = 19;
+  bool actor_is_seller = 20;
+  // The account of the party is erased: nobody may be told in that name.
+  bool buyer_erased = 21;
+  bool seller_erased = 22;
 }
 
-// The cash of an undo moved. Topic order.events, key order id, event id "undo-progressed:<undo_id>:<money_state>".
+// The stage of an undo changed after its decision. Topic order.events, key order id, event id "undo-progressed:<undo_id>:<version>".
 message UndoProgressed {
   string undo_id = 1;
   string order_id = 2;
@@ -1283,9 +1477,22 @@ message UndoProgressed {
   string return_id = 5;
   UndoMoneyState money_state = 6;
   UndoMoneyState previous_money_state = 7;
-  int64 money = 8;                  // the cash the seller owes or owed
+  int64 money = 8;                  // what goes back: the cash that the seller owes, the money that came late, else the money part
   int64 xu = 9;                     // the xu that Agora returned with the decision
   google.protobuf.Timestamp changed_at = 10;
+  int32 version = 11;               // rises with every change of stage
+  UndoStage stage = 12;
+  UndoStage previous_stage = 13;
+  google.protobuf.Timestamp deadline_at = 14; // its meaning is fixed by the stage; unset when nothing ends or begins
+  UndoActor actor = 15;
+  platform.payment.v1.PaymentMethod payment_method = 16; // of the order
+  // Whether the person who acted is a party of the order, in whatever role.
+  bool actor_is_buyer = 17;
+  bool actor_is_seller = 18;
+  UndoChannel channel = 19; // NONE says that the money came after the cancel
+  // The account of the party is erased: nobody may be told in that name.
+  bool buyer_erased = 20;
+  bool seller_erased = 21;
 }
 
 // A listing's sold count changed. Published on `order.events` (key = listing_id) as the

@@ -6,6 +6,7 @@ import "google/protobuf/timestamp.proto";
 import "platform/listing/v1/listing.proto";
 import "platform/logistics/v1/logistics.proto";
 import "platform/order/v1/order.proto";
+import "platform/payment/v1/payment.proto";
 
 service NotificationService {
   rpc ListNotifications(ListNotificationsRequest) returns (ListNotificationsResponse);
@@ -30,6 +31,13 @@ enum NotificationType {
   NOTIFICATION_TYPE_CHAT = 4;
   NOTIFICATION_TYPE_PRICE_DROP = 5;
   NOTIFICATION_TYPE_BACK_IN_STOCK = 6;
+  NOTIFICATION_TYPE_MONEY = 7; // of a claim, a refund or a cancel; cannot be switched off
+}
+
+enum NotificationAudience {
+  NOTIFICATION_AUDIENCE_UNSPECIFIED = 0;
+  NOTIFICATION_AUDIENCE_BUYER = 1;
+  NOTIFICATION_AUDIENCE_SELLER = 2;
 }
 
 enum AlertType {
@@ -56,7 +64,7 @@ enum NotificationCode {
   NOTIFICATION_CODE_ORDER_COMPLETED_BUYER = 7;
   // order_id, amount, xu, currency; amount is the money part, without xu.
   NOTIFICATION_CODE_ORDER_REFUNDED_BUYER = 8;
-  // order_id.
+  // order_id, amount (money and xu), deadline? (answer by).
   NOTIFICATION_CODE_RETURN_REQUESTED_SELLER = 9;
   // order_id, amount; money only.
   NOTIFICATION_CODE_RETURN_REFUNDED_BUYER = 10;
@@ -97,7 +105,46 @@ enum NotificationCode {
   NOTIFICATION_CODE_ORDER_ENDED_BY_DELIVERY_BUYER = 27;
   // order_id, cancel_reason.
   NOTIFICATION_CODE_ORDER_ENDED_BY_DELIVERY_SELLER = 28;
-  // Numbers from 100 on are free for the notices of the money flows.
+  // The notices of the money flows. A parameter with ? is optional: the text is whole without it. Of amount? and xu? in 101, 103 and 106
+  // at least one is there.
+  // order_id, cancel_reason, xu?.
+  NOTIFICATION_CODE_ORDER_CANCELLED_UNPAID_BUYER = 100;
+  // order_id, cancel_reason, amount? (money), xu?.
+  NOTIFICATION_CODE_ORDER_CANCELLED_REFUND_BUYER = 101;
+  // order_id, cancel_reason.
+  NOTIFICATION_CODE_ORDER_CANCELLED_SELLER = 102;
+  // order_id, amount? (money), xu?, deadline?.
+  NOTIFICATION_CODE_REFUND_SCHEDULED_BUYER = 103;
+  // order_id, amount (money and xu), deadline?.
+  NOTIFICATION_CODE_REFUND_SCHEDULED_SELLER = 104;
+  // order_id, reject_reason, deadline? (dispute by).
+  NOTIFICATION_CODE_RETURN_REJECTED_BUYER = 105;
+  // order_id, amount? (money), xu?.
+  NOTIFICATION_CODE_REFUND_DECIDED_BUYER = 106;
+  // order_id, amount (money and xu), undo_kind, return_reason.
+  NOTIFICATION_CODE_REFUND_DECIDED_SELLER = 107;
+  // order_id, amount (cash), xu?, deadline? (dispute from).
+  NOTIFICATION_CODE_SELLER_OWES_CASH_BUYER = 108;
+  // order_id, amount (cash).
+  NOTIFICATION_CODE_SELLER_OWES_CASH_SELLER = 109;
+  // order_id, amount (cash), deadline? (object by).
+  NOTIFICATION_CODE_SELLER_SAYS_PAID_BUYER = 110;
+  // order_id.
+  NOTIFICATION_CODE_REFUND_DELAYED_BUYER = 111;
+  // order_id, amount (money), payment_method.
+  NOTIFICATION_CODE_REFUND_ARRIVED_BUYER = 112;
+  // order_id, amount? (money).
+  NOTIFICATION_CODE_LATE_MONEY_BUYER = 113;
+  // order_id, amount (cash).
+  NOTIFICATION_CODE_CASH_CLOSED_BUYER = 114;
+  // order_id, amount (cash).
+  NOTIFICATION_CODE_CASH_CLOSED_SELLER = 115;
+  // order_id, cancel_reason.
+  NOTIFICATION_CODE_ORDER_CANCELLED_ALREADY_REFUNDED_BUYER = 116;
+  // order_id, amount (money).
+  NOTIFICATION_CODE_REFUND_PAID_BY_HAND_BUYER = 117;
+  // order_id, cancel_reason, xu?.
+  NOTIFICATION_CODE_ORDER_CANCELLED_BEFORE_PAYMENT_BUYER = 118;
 }
 
 // The values a reader puts into the words of a NotificationCode. None of them is a sentence of the service;
@@ -124,6 +171,10 @@ message NotificationParams {
   optional bool sender_erased = 15;
   optional platform.logistics.v1.ParcelReason parcel_reason = 16;
   optional platform.order.v1.CancelReason cancel_reason = 17;
+  optional platform.order.v1.UndoKind undo_kind = 18;
+  optional platform.order.v1.ReturnReason return_reason = 19;
+  optional platform.order.v1.ReturnRejectReason reject_reason = 20;
+  optional platform.payment.v1.PaymentMethod payment_method = 21;
 }
 
 message Notification {
@@ -138,11 +189,13 @@ message Notification {
   // Unset for the notices of orders, which have title and body.
   NotificationCode code = 9;
   NotificationParams params = 10;
+  NotificationAudience audience = 11;
 }
 
 message ListNotificationsRequest {
   int32 page_size = 1;
   int32 page_number = 2;
+  NotificationAudience audience = 3; // UNSPECIFIED: both; total_unread counts the same rows
 }
 
 message ListNotificationsResponse {
@@ -152,13 +205,16 @@ message ListNotificationsResponse {
 
 message MarkAsReadRequest {
   string id = 1; // if empty, mark all as read
+  NotificationAudience audience = 2; // only with an empty id; UNSPECIFIED: both
 }
 
 message MarkAsReadResponse {
   bool success = 1;
 }
 
-message GetUnreadCountRequest {}
+message GetUnreadCountRequest {
+  NotificationAudience audience = 1; // UNSPECIFIED: both
+}
 
 message GetUnreadCountResponse {
   int32 unread_count = 1;
