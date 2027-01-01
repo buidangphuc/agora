@@ -7544,11 +7544,11 @@ features:
       - "When a member confirms \"Ngân hàng trả lại tiền\" on a COMPLETED row"
       - "Then one call has the outcome FAILED with the code RETURNED_BY_BANK, and the dialog had named the transfer code and the day of the transfer"
     tags: [seller-money]
-    status: planned
+    status: automated
+    covered_by: "admin/payout_queue.feature::Payout queue: The bank returns a payout that was paid"
     tests:
       unit:
         - "apps/admin/src/features/admin/PayoutRowControls.test.tsx::records that the bank returned the money"
-    notes: "The change seller-money-e2e-and-removals writes admin/payout_queue.feature::Payout queue: The bank returns a payout that was paid."
 
   - id: admin.admin-payout-queue-ui.payout-queue-a-wallet-below-zero-is-shown-before-the-transfer
     title: "Payout queue: A wallet below zero is shown before the transfer"
@@ -8114,11 +8114,11 @@ features:
       - "When the answer has no entry, 500000 of cash received and 20000 given back"
       - "Then the statement names both amounts as cash outside the wallet, the net reads 0, and it says that no entry passed the wallet"
     tags: [seller-money]
-    status: planned
+    status: automated
+    covered_by: "seller/order_statement.feature::Order statement: A cash order says what the seller has in hand"
     tests:
       unit:
         - "apps/admin/src/features/finance/StatementView.test.tsx::names the cash of a cash order"
-    notes: "The change seller-money-e2e-and-removals writes seller/order_statement.feature::Order statement: A cash order says what the seller has in hand."
 
   - id: admin.admin-finance-lookup-ui.order-statement-totals-and-entries
     title: "Order statement: Totals and entries"
@@ -8362,8 +8362,8 @@ features:
       - "When a member takes more out of a wallet than it holds by correcting a line, and then writes off the whole debt from the list of debts"
       - "Then the debt appears in the list with the cause of a correction, and is gone after the write-off of all of it"
     tags: [seller-money]
-    status: planned
-    notes: "The change seller-money-e2e-and-removals writes admin/wallet_corrections.feature::Wallet corrections: A correction opens a debt and a write-off closes it."
+    status: automated
+    covered_by: "admin/wallet_corrections.feature::Wallet corrections: A correction opens a debt and a write-off closes it"
 
   - id: admin.admin-finance-lookup-ui.wallet-correction-only-with-the-permission
     title: "Wallet correction: Only with the permission"

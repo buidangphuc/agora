@@ -175,9 +175,9 @@ def waits_for_transfer(world: World, plp, amount: int) -> None:
     payout["code"] = row["payout"]["transferCode"]
     entries = p.rows(plp, _seller(plp), "PAYOUT", -amount)
     assert [e.get("entryStatus") for e in entries] == ["WALLET_ENTRY_STATUS_PENDING"], entries
-    assert ow.wait_count(
-        plp, _seller(plp), code=NOTICE.format("PAYOUT_APPROVED_SELLER")
-    ), "the seller was not told of the approval"
+    assert ow.wait_count(plp, _seller(plp), code=NOTICE.format("PAYOUT_APPROVED_SELLER")), (
+        "the seller was not told of the approval"
+    )
     assert not _notices(world, plp, "PAYOUT_PAID_SELLER")
 
 
@@ -264,6 +264,8 @@ def _decisions(world: World, payout: dict, count: int) -> dict[str, dict]:
     while len(events) < count and time.monotonic() < deadline:
         events = aud.events_for(world, "payout", payout["id"], action=RESOLVE_ACTION)
         time.sleep(0 if len(events) >= count else 1)
+    time.sleep(ow.SETTLE_S)
+    events = aud.events_for(world, "payout", payout["id"], action=RESOLVE_ACTION)
     assert len(events) == count, events
     assert payout["number"] not in str(events), "bank details reached the audit log"
     if payout.get("code"):
@@ -394,7 +396,12 @@ def payout_approved_and_paid(world: World, plp) -> None:
 
 @when("an admin records on the payout page that the bank returned the payout")
 def record_return(world: World, plp) -> None:
-    page = _open_row(world, plp, plp.data["api_payout"], ui.RETURNED, "completed")
+    payout = plp.data["api_payout"]
+    sign_in_admin_app(world, _admin(world, plp).token)
+    page = AdminPayoutsPage(world.page)
+    page.open()
+    page.press(page.find_by_code(payout["code"], payout["name"]), ui.RETURNED)
+    expect(page.dialog).to_be_visible(timeout=timeouts.DEFAULT)
     _confirm(page, ui.CONFIRM_RETURNED, ui.RETURNED_TOAST)
 
 
