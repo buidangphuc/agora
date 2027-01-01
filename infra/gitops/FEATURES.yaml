@@ -1638,6 +1638,24 @@ features:
     tests:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_the_same_images_are_released_with_new_settings_or_after_a_release_that_did_not_end"
+  - id: gitops.ctxci-no-web-image-for-staging-off
+    title: "A web app has no image for a staging that is off"
+    persona: admin
+    priority: P1
+    summary: "A web app has no image for a staging that is off"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and the files of the repository."
+    acceptance:
+      - "When `staging` is off while a web app and a Go service are built, and is switched on later"
+      - "Then the web app is built for `dev` only, its promotion is refused with the step to take, and the next run after the switch builds it for both"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_web_app_has_no_image_for_a_staging_that_is_off"
   - id: gitops.ctxci-manual-context-waits-form
     title: "A manual context waits for the form"
     persona: admin

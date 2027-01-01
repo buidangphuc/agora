@@ -86,11 +86,12 @@ def build_and_keep(root, name, services, again):
         sys.exit("ci: uncommitted changes; a build names the commit it was made from")
     commit = gitea.run(["git", "rev-parse", "HEAD"], cwd=root).stdout.strip()
     old = gitea.read(lambda tree: deploy.newest_build(root, tree, name), deploy.BUILDS)
-    changed = list(services) if again else deploy.unbuilt(root, services, old)
+    off = deploy.switched_off(root)
+    changed = list(services) if again else deploy.unbuilt(root, services, old, off)
     if not changed:
         return False
     print(f"ci: {name}: {' '.join(changed)}", flush=True)
-    targets = {service: deploy.environments_of(root, service) for service in changed}
+    targets = {service: deploy.image_environments(root, service, off) for service in changed}
     addresses = {env: addresses_of(root, env, [s for s in changed if env in targets[s]]) for env in deploy.environments(root)}
     built = {**{s["name"]: s["images"] for s in (old or {}).get("services", [])}, **build(root, targets, commit, addresses)}
     doc = {"context": name, "commit": commit, "services": [{"name": s, "images": built[s]} for s in services]}
