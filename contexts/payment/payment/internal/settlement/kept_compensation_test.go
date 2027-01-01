@@ -125,3 +125,26 @@ func TestThePaymentOfAnOrderThatVouchersPaid(t *testing.T) {
 		}
 	})
 }
+
+func TestTheLastGoodwillOnGoodsThatVouchersPaidTakesTheCompensationBack(t *testing.T) {
+	eachUndoRig(t, func(t *testing.T, r undoRig) {
+		r.t = t
+		tx := r.paid(t, "o", 30000)
+		credit := paidBreakdownRecord(t, "o", 30000, breakdown{items: amt(100000), shipping: amt(30000), shop: amt(0), platform: amt(100000)}, "s1")
+		first := undo{order: "o", channel: byProvider, value: 10000, shipping: 10000, bearer: agora, orderValue: 30000}
+		back := undo{
+			order: "o", returnID: "r", kind: undoReturn, channel: byProvider, voucher: 100000, orderValue: 30000,
+			before: 10000, voucherUndone: 100000, allGoods: true,
+		}
+		last := undo{
+			order: "o", channel: byProvider, value: 20000, shipping: 20000, orderValue: 30000,
+			before: 10000, voucherUndone: 100000, allGoods: true,
+		}
+		r.handle(credit, goodwillRecord(t, "g1", first), back.record(t), goodwillRecord(t, "g2", last))
+		r.wantBalance(0)
+		r.wantStatus(tx.ID, store.PaymentStatusRefunded, 30000)
+		if got := r.compensation(); got != 0 {
+			t.Fatalf("compensation %d", got)
+		}
+	})
+}
