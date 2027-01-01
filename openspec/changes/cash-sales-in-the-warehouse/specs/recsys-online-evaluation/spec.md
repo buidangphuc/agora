@@ -23,7 +23,8 @@ Each row has:
 - `purchases`: net order lines (`order_facts_net`) whose `buyer_id` equals the click's `user_key`, on a clicked listing, with
   the order time (`ordered_at`) within `RECS_ATTRIBUTION_WINDOW_HOURS` after the click and the time of the sale not after the
   end of the report. The order time is the payment of an online order and the placement of a cash order, so a cash order
-  counts for the click that led to it, from its completion on.
+  counts for the click that led to it, when it is completed before the end of the report and the click is in its window.
+  An order that the timer completes, 7 days after the delivery, is later than the longest window and never counts here.
   A line is credited once, to the earliest attributable click. `purchase` tracking events SHALL NOT count, and order
   lines with no `buyer_id` SHALL NOT be attributed;
 - `ctr`: clicks over item impressions;

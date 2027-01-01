@@ -22,6 +22,7 @@ None.
 - `recsys-online-evaluation`, `analytics-experiment-reports`: a cash order is credited by its placement.
 - `feature-materialization`, `recommendations`: `user_activity@v4`; the consent cut uses the placement.
 - `ops-cockpit`: what a sale is.
+- `ml-stores-erasure`: the name of the view.
 
 ## Impact
 
@@ -62,7 +63,7 @@ personal, the same kinds as for an online order:
 
 ## Rollout and rollback
 
-`analytics` first, then `order`. The new `analytics` skips a cash completion of the older `order`, which has no lines, and counts it as a decode failure; an undo of the older `order` has no `cash_sale_at` and corrects nothing. The other order works too: completions that the older `analytics` reads in between give no sale.
+`analytics` first, then `order`. The new `analytics` skips a cash completion of the older `order`, which has no lines, and counts it as a decode failure; an undo of the older `order` has no `cash_sale_at` and corrects nothing. `featurestore` writes `user_activity@v4` before the next run of `recsys`; the nightly jobs run in that order. The other order of `analytics` and `order` works too: completions that the older `analytics` reads in between give no sale.
 
 An undo can therefore name a sale that the warehouse never got: of an order completed before the release, or while `analytics` was rolled back. Its rows are negative without a PAID row, and `order_facts_net` shows no such order, so no report falls below its sales. The forecast reads the raw rows: the units of that listing on that day can be too low, never below 0.
 

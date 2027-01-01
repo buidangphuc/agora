@@ -259,8 +259,8 @@ message ExperimentVariantRow {
 
 message GetExperimentReadoutResponse {
   repeated ExperimentVariantRow variants = 1;
-  // Conversion window: an order within 7 days after the first exposure, by the payment of
-  // an online order and the placement of a completed cash order.
+  // Conversion window: a paid order within 7 days after the first exposure. An online order
+  // counts by its payment, a cash order by its placement once it is completed.
   uint32 window_days = 2;
 }
 

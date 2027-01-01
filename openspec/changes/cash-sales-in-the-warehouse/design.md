@@ -52,7 +52,7 @@ M5 takes `UndoDecided` 32 to 39. `goods_closed` is true when an earlier undo of 
 | experiment readout | `ordered_at` |
 | `user_activity` of the feature store | 30 days and `AS_OF`: `occurred_at`; after the last refusal: COALESCE(`ordered_at`, `occurred_at`) |
 
-A cash order is completed days after the click, so a report that ends before the completion does not show it yet, and the conversion of recent clicks is too low for it.
+A cash order is completed days after the click, so these reports see it only when the buyer confirms the receipt within the window of the report, at most 7 days after the click. An order that the timer completes, 7 days after its delivery, never appears in them, and the conversion rate leaves it out. Accepted: no cash order appeared there before. A longer window is a change of its own.
 The SQL of `user_activity` changes, so it becomes version 4 and version 3 goes, as the registry asks. An export without the column is read as NULL.
 
 ## Files
