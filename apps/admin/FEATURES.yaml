@@ -7840,12 +7840,12 @@ features:
       login: admin
     acceptance:
       - "When five members hold one view permission each"
-      - "Then each sees the item of the own permission and is refused on the other four pages; the member with `refund.view` sees it in \"Hoàn và trả\" beside the work page and starts on that one"
+      - "Then each sees the items of the own permission and is refused on the pages of the others; the member with `wallet.view` sees the wallet and the debts, starts on the wallet and is refused on `/admin/adjustments`; the member with `refund.view` sees it in \"Hoàn và trả\" beside the work page and starts on that one"
     tags: [finance]
     status: not-testable
     tests:
       unit:
-        - "apps/admin/src/domain/areas.test.ts::each finance member sees one page"
+        - "apps/admin/src/domain/areas.test.ts::each finance member sees the pages of one permission"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin.finance-rights-finance-pages-view-only
