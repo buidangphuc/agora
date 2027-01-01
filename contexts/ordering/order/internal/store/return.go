@@ -447,8 +447,7 @@ func (r *PostgresReturnRepository) moveReturn(ctx context.Context, tx pgx.Tx, id
 }
 
 func (r *PostgresReturnRepository) TransitionReturn(ctx context.Context, id string, from, to ReturnStatus, by By, opts ...TransitionOption) (OrderReturn, error) {
-	allowed := from == ReturnStatusPending && (to == ReturnStatusApproved || to == ReturnStatusRejected) ||
-		from == ReturnStatusApproved && to == ReturnStatusRejected
+	allowed := to != ReturnStatusRefundDecided && ReturnMayMove(from, to, MoverSeller)
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return OrderReturn{}, fmt.Errorf("begin tx: %w", err)

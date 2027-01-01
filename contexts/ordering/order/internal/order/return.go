@@ -129,28 +129,9 @@ func (s *OrderService) DecideReturn(ctx context.Context, id string, decision ord
 	return updated, nil
 }
 
-// CanEscalate reports whether the buyer can dispute a return: a rejection while the order is
-// shipped, inside the return window or fresh; cash that the seller still owes after his grace
-// time; and a fresh report that the cash was paid.
+// CanEscalate reports whether the buyer can dispute a return.
 func CanEscalate(ret store.OrderReturn, o store.Order, now time.Time) bool {
-	if u := ret.Undo; u != nil {
-		switch u.MoneyState {
-		case orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES:
-			return u.DisputeFrom != nil && !now.Before(*u.DisputeFrom)
-		case orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID:
-			return now.Before(u.MoneyStateAt.Add(store.CashAnswerWindow))
-		}
-		return false
-	}
-	if ret.Status == store.ReturnStatusRejected {
-		switch o.Status {
-		case store.OrderStatusShipped:
-			return true
-		case store.OrderStatusCompleted:
-			return now.Before(ret.StatusChangedAt.Add(store.ReturnClaimWindow)) || (o.ReturnWindowEndsAt != nil && now.Before(*o.ReturnWindowEndsAt))
-		}
-	}
-	return false
+	return store.CanEscalate(ret, o, now)
 }
 
 // CanEscalate evaluates CanEscalate against the service clock.

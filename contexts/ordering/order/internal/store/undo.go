@@ -44,6 +44,7 @@ type Undo struct {
 	Refusal               paymentv1.UndoRefusal
 	LateMoney, SellerNet  int64
 	Note, CloseNote       string
+	Repeatable            bool
 }
 
 // UndoAsk is one decision. Return is the claim of a return as it was before the decision, or the claim written with a
@@ -235,12 +236,14 @@ func (w undoWriter) writeUndo(ctx context.Context, tx pgx.Tx, d DecidedUndo) (De
 	if err := w.outbox.EnqueueTx(ctx, tx, row); err != nil {
 		return DecidedUndo{}, err
 	}
+	u.Repeatable = len(body) > 0
 	return d, nil
 }
 
 const undoColumns = `id, order_id, COALESCE(return_id, ''), seq, kind, actor, channel, before_value, value, goods_value, shipping_value,
 	money, xu, platform_voucher, all_goods_undone, money_state, money_state_at, dispute_from, cash_reported_at, xu_owed, decided_at, borne_by,
-	version, booking_state, booking_state_at, answer_code, late_money, seller_net, note, cash_close_note`
+	version, booking_state, booking_state_at, answer_code, late_money, seller_net, note, cash_close_note,
+	COALESCE(length(decided_event), 0) > 0`
 
 type withColumns struct {
 	row  pgx.Row
@@ -253,7 +256,7 @@ func scanUndo(row pgx.Row, u *Undo) error {
 	var kind, actor, channel, state, bearer, booking, code string
 	if err := row.Scan(&u.ID, &u.OrderID, &u.ReturnID, &u.Seq, &kind, &actor, &channel, &u.Before, &u.Value, &u.Goods, &u.Shipping,
 		&u.Money, &u.Xu, &u.Voucher, &u.AllGoodsUndone, &state, &u.MoneyStateAt, &u.DisputeFrom, &u.CashReportedAt, &u.XuOwed, &u.DecidedAt, &bearer,
-		&u.Version, &booking, &u.BookingAt, &code, &u.LateMoney, &u.SellerNet, &u.Note, &u.CloseNote); err != nil {
+		&u.Version, &booking, &u.BookingAt, &code, &u.LateMoney, &u.SellerNet, &u.Note, &u.CloseNote, &u.Repeatable); err != nil {
 		return err
 	}
 	u.Kind, _ = enumtext.Parse[orderv1.UndoKind](kind)

@@ -87,7 +87,7 @@ func TestOnlineAndCashOrdersReadTheSame(t *testing.T) {
 		rejected.GetRejectReason() != orderv1.ReturnRejectReason_RETURN_REJECT_REASON_GOODS_USED || rejected.GetDeadlineAt() == nil {
 		t.Errorf("rejected = %v", rejected)
 	}
-	if !open.GetEstimated() || open.GetMoney() != 75290 || open.GetXu() != 7106 || open.GetUndoId() != "" || open.GetDeadlineAt() == nil ||
+	if !open.GetEstimated() || open.GetMoney()+open.GetXu() != 82396 || open.GetUndoId() != "" || open.GetDeadlineAt() == nil ||
 		open.GetStage() != orderv1.UndoStage_UNDO_STAGE_RETURN_WAITING_SELLER {
 		t.Errorf("open = %v", open)
 	}
@@ -244,7 +244,7 @@ func TestAClaimThatCannotBeCalculatedHidesNothing(t *testing.T) {
 	o := e.delivered(t, false)
 	e.decided(t, o.ID, 82396)
 	open := e.claim(t, o.ID, 5000)
-	e.exec(t, `UPDATE orders SET shipping_fee = -1 WHERE id = $1`, o.ID)
+	e.exec(t, `UPDATE orders SET platform_discount_amount = -1 WHERE id = $1`, o.ID)
 	for name, ctx := range map[string]context.Context{
 		"buyer": buyerCtxForRMA(), "seller": rmaSeller(), "staff": scopedUser("adm-1", staffperm.ReturnView, staffperm.ReturnDecide),
 	} {

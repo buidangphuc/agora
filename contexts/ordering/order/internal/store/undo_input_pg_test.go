@@ -39,7 +39,7 @@ func TestTheListNeedsAFixedNumberOfQueries(t *testing.T) {
 	returns := store.NewPostgresReturnRepository(pool, ob)
 	counted := func(refunds int) int64 {
 		t.Helper()
-		id := completedOrder(t, pool, orders, time.Now())
+		id := completedOrder(t, pool, orders, time.Now().Add(time.Hour))
 		for range refunds {
 			if _, err := returns.RefundGoodwill(t.Context(), id, byStaff, store.Goodwill{RefundID: uid("g"), Goods: 1, Note: "n"}, time.Now()); err != nil {
 				t.Fatal(err)

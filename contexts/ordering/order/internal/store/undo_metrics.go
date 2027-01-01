@@ -3,11 +3,18 @@ package store
 import (
 	"context"
 	"log/slog"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/metric"
+)
+
+// UndoAnswerLate and TransferLate are the limits of the alerts and of the queues.
+const (
+	UndoAnswerLate = 15 * time.Minute
+	TransferLate   = 3 * 24 * time.Hour
 )
 
 const openUndosSQL = `SELECT 'waiting', count(*) FROM order_undos
