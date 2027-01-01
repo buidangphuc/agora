@@ -560,6 +560,18 @@ Settled by the owner on 2027-01-01 for M5:
 - Buyer and seller are both told when staff close a cash claim without a payment.
 - Notices for sellers leave the buyer app and show only in the inbox of the seller app.
 
+Settled by the owner on 2027-01-01 for M7:
+
+- A dispute that Agora ended cannot be opened again for the same rejection or the same report of paid cash. Cash that the seller still owes can be disputed again 3 days after each rejected dispute.
+- When the buyer confirms the cash during his dispute, the money of the seller is free at once. Staff only close the dispute.
+- A ruling for everything gives all that the claim can get when it is applied, also when that is more than staff saw.
+- A seller cannot give the value of a rejected cash return as goodwill while the buyer can still dispute it.
+- A rejected return that could bring the buyer nothing, because vouchers paid the goods, cannot be disputed.
+- A buyer can delete his account while a seller owes him cash by ruling. Staff settle the cash with the seller.
+- The seller reads neither the text of the dispute nor the note of staff, on no page and through no API.
+- The fee of a seller plan may be taken from money that is held for a ruling.
+- The seller gets no notice when the buyer confirms cash that a ruling ordered. He sees it in the wallet.
+
 D1, D3, D4 and D9 were shown to the owner in short form in the logistics session on 2026-12-31 ("theo bên họ hết"). Later that day the owner said to build. D2 and D3 touch people outside: legal should confirm D2, and D3 needs a line in the terms for sellers before a launch.
 
 ## 14. Left out

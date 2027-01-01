@@ -692,6 +692,8 @@ One release: `payment` and `notification` first, then `order`, then `engagement`
 
 ## Owner questions
 
+Settled by the owner on 2027-01-01: every default below stands.
+
 | # | Question | Default in this design | Alternative |
 |---|---|---|---|
 | Q1 | May a buyer dispute the same return again after Agora rejected the dispute? | A rejection of the return and a report of paid cash: no. Cash that the seller still owes: yes, again 3 days after each rejected dispute, else a seller who stays silent never pays | Never again; then such cash can only be closed by staff |
