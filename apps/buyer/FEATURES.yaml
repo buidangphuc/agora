@@ -20781,6 +20781,23 @@ features:
         - "apps/buyer/src/features/order/returns.actions.test.ts::does not know the result after"
     notes: "Vitest only; no e2e scenario."
 
+  - id: buyer.return-lines.a-cut-connection-may-have-arrived
+    title: "Return lines: A cut connection may have arrived"
+    persona: buyer
+    priority: P1
+    summary: "Change lines-in-the-apps."
+    entry_route: "/account/orders/{order_id}"
+    services: [buyer]
+    acceptance:
+      - "When the call that creates the claim fails with a cut connection, an internal error or a cancelled call"
+      - "Then the action says that the result is unknown"
+    tags: [return-lines]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/returns.actions.test.ts::does not know the result after %s"
+    notes: "Vitest only; no e2e scenario."
+
   - id: buyer.return-lines.the-reason-changes-the-amount
     title: "Return lines: The reason changes the amount"
     persona: buyer

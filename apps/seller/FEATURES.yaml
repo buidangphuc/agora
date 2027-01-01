@@ -2318,6 +2318,25 @@ features:
         - "apps/seller/src/features/seller/GoodsBackDialog.test.tsx::sends nothing for sale and shows a refusal"
     notes: "lines-in-the-apps: VERIFIED BY the tests above."
 
+  - id: seller.goods-back.a-cut-connection-is-not-a-refusal
+    title: "Goods back: A cut connection is not a refusal"
+    persona: seller
+    priority: P1
+    summary: "Change lines-in-the-apps."
+    entry_route: "/seller/orders/{order_id}?tab=returns"
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When recording the goods back fails with a code that does not prove that nothing arrived"
+      - "Then the seller reads that no result came and can send again"
+    tags: [seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/returnActions.test.ts::says what happened: %s"
+    notes: "Vitest only; no e2e scenario."
+
   - id: seller.goods-back.every-action-of-the-seller-has-a-button
     title: "Goods back: Every action of the seller has a button"
     persona: seller
@@ -2374,6 +2393,25 @@ features:
       unit:
         - "apps/seller/src/features/seller/SellerReturns.test.tsx::names the fee before the answer"
     notes: "lines-in-the-apps: VERIFIED BY the tests above."
+
+  - id: seller.return-lines.a-claim-worth-nothing-promises-the-seller-no-money
+    title: "Return lines: A claim worth nothing promises the seller no money"
+    persona: seller
+    priority: P1
+    summary: "Change lines-in-the-apps."
+    entry_route: "/seller/orders/{order_id}?tab=returns"
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the seller opens the confirmation of a claim with no money and no xu"
+      - "Then it says why no money comes back and names no amount of 0"
+    tags: [seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::says that a claim worth nothing gives no money %s: channel %s, asked %s, voucher %s"
+    notes: "Vitest only; no e2e scenario."
 
   - id: seller.return-lines.a-claim-without-goods-is-never-called-a-return
     title: "Return lines: A claim without goods is never called a return"

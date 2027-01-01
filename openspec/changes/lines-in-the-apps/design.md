@@ -48,7 +48,7 @@ recordGoodsBackAction(returnId: string, orderId: string, lines: { orderItemId: s
 - Lines of an ask stand in the order of the lines of the order and hold only those above 0, so the key of `useQuote` is stable.
 - `whatIsLeft` is an empty `QuoteNewReturn`. `useQuote` runs twice in the form, once for each ask; `askAgain` of both is called after a refused request, and that of `whatIsLeft` after a refused quote of the content.
 - `repeated` is true when the claim of the answer is not PENDING.
-- `unknown` is set for UNAVAILABLE, DEADLINE_EXCEEDED, UNKNOWN and a thrown error: the claim may exist.
+- `unknown` is what `mayHaveArrived` of the shared order errors says: every code, and a thrown error, except INVALID_ARGUMENT, FAILED_PRECONDITION, ALREADY_EXISTS, PERMISSION_DENIED, UNAUTHENTICATED, NOT_FOUND, RESOURCE_EXHAUSTED, OUT_OF_RANGE and UNIMPLEMENTED, whether or not it carries a reason: the claim may exist. `recordGoodsBackAction` asks the same.
 
 ## 4. Backend calls and error matrix
 

@@ -60,6 +60,9 @@ describe("createReturnRequestAction", () => {
     ["unavailable", new ConnectError("x", Code.Unavailable)],
     ["a timeout", new ConnectError("x", Code.DeadlineExceeded)],
     ["unknown", new ConnectError("x", Code.Unknown)],
+    ["a cut connection", new ConnectError("x", Code.Aborted)],
+    ["an internal error", new ConnectError("x", Code.Internal)],
+    ["a cancelled call", new ConnectError("x", Code.Canceled)],
     ["a thrown error", new Error("boom")],
   ])("does not know the result after %s", async (_, error) => {
     vi.mocked(createReturnRequest).mockRejectedValue(error);

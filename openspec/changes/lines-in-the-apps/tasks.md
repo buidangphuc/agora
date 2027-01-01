@@ -17,6 +17,7 @@ Needs `return-lines-contract`. Lanes 1, 2 and 3 run side by side and beside the 
 
 - [x] 3.1 Red: `UndoWorkView.test.tsx`, `ReturnQueueView.test.tsx` and the order page with lines, without titles for `refund.view`, with the reason and the note (component, axe)
 - [x] 3.2 The column "Yêu cầu" at every width, the fee, the neutral words with the tests that hold the old ones, the reason, the variant, `UndoControls` by name
+- [x] 3.3 Red then green: a lost answer by `mayHaveArrived` in buyer and seller; the confirmations of a claim worth nothing; the request source label; the sentence of the ruling confirmation
 
 ## 4. After the lanes: source test, e2e and docs
 

@@ -727,7 +727,7 @@ export const vi: Labels = {
   paymentRefundSource: {
     UNSPECIFIED: "Không xác định",
     SELLER_OR_ADMIN: "Hoàn tiền thiện chí",
-    RETURN: "Trả hàng",
+    RETURN: "Yêu cầu của người mua",
     ORDER_CANCEL: "Hủy đơn",
   },
   payoutStatus: {
