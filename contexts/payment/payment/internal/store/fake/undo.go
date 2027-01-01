@@ -21,7 +21,10 @@ type fakeTransfer struct {
 }
 
 // memoryUndoTx runs under the settling mutex and the mutexes of the settlement ledger and of the ledger; a failed run restores what it changed.
-type memoryUndoTx struct{ s *InMemorySettlementLedger }
+type memoryUndoTx struct {
+	s    *InMemorySettlementLedger
+	took *[]books.Batch
+}
 
 func (s *InMemorySettlementLedger) inUndoTx(run func(store.UndoTx) error) error {
 	s.payments.settling.Lock()
@@ -39,8 +42,19 @@ func (s *InMemorySettlementLedger) inUndoTx(run func(store.UndoTx) error) error 
 	undos, cash, transfers, answers := maps.Clone(s.undos), maps.Clone(s.cashSales), maps.Clone(s.transfers), len(s.answers)
 	undoIDs, createdAt := len(s.undoIDs), maps.Clone(s.createdAt)
 
-	err := run(memoryUndoTx{s})
+	restore := s.ledger.money.save()
+
+	var took []books.Batch
+	err := run(memoryUndoTx{s: s, took: &took})
+	if err == nil {
+		var entered store.Entered
+		var wrote bool
+		if entered, wrote, err = store.EnteredOf(took); wrote {
+			err = s.ledger.money.afterEntries(entered)
+		}
+	}
 	if err != nil {
+		restore()
 		s.payments.mu.Lock()
 		s.payments.data = payments
 		s.payments.mu.Unlock()
@@ -247,7 +261,13 @@ func (t memoryUndoTx) InsertCashSale(sale store.CodSale) (bool, error) {
 	return true, nil
 }
 
-func (t memoryUndoTx) Write(b books.Batch) (bool, error) { return t.s.ledger.books.write(b) }
+func (t memoryUndoTx) Write(b books.Batch) (bool, error) {
+	created, err := t.s.ledger.books.write(b)
+	if err == nil && created && store.HasSellerLine(b) {
+		*t.took = append(*t.took, b)
+	}
+	return created, err
+}
 
 func (t memoryUndoTx) OrderBatches(orderID string) ([]books.Batch, error) {
 	return t.s.ledger.books.ofOrder(orderID), nil

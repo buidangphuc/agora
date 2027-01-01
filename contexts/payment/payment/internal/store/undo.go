@@ -25,12 +25,40 @@ type pgUndoTx struct {
 	tx     pgx.Tx
 	outbox *outbox.Store
 	answer AnswerFn
+	took   []books.Batch
 }
 
 func (s *PostgresSettlementLedger) inUndoTx(ctx context.Context, run func(UndoTx) error) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		return run(&pgUndoTx{ctx: ctx, tx: tx, outbox: s.outbox, answer: s.answer})
+		undo := &pgUndoTx{ctx: ctx, tx: tx, outbox: s.outbox, answer: s.answer}
+		if err := run(undo); err != nil {
+			return err
+		}
+		entered, wrote, err := EnteredOf(undo.took)
+		if err != nil || !wrote {
+			return err
+		}
+		return s.money.AfterEntries(ctx, tx, entered)
 	})
+}
+
+// EnteredOf is what one transaction wrote in the wallet of its one seller, false when it wrote nothing there.
+func EnteredOf(took []books.Batch) (Entered, bool, error) {
+	if len(took) == 0 {
+		return Entered{}, false, nil
+	}
+	e := Entered{SellerID: took[0].SellerID, Batches: took}
+	for _, b := range took {
+		if b.SellerID != e.SellerID {
+			return Entered{}, false, fmt.Errorf("one transaction wrote entries of two sellers, batch %s", b.ID)
+		}
+	}
+	return e, true, nil
+}
+
+// HasSellerLine says that b moves money of its seller.
+func HasSellerLine(b books.Batch) bool {
+	return slices.ContainsFunc(b.Lines, func(l books.Line) bool { return l.Account == books.Seller })
 }
 
 func (s *PostgresSettlementLedger) BookUndo(ctx context.Context, in UndoAsked) (UndoAnswer, error) {
@@ -61,9 +89,15 @@ func lockOrder(ctx context.Context, q DBTX, orderID string) error {
 	return nil
 }
 
-func (p *pgUndoTx) LockOrder(orderID string) error    { return lockOrder(p.ctx, p.tx, orderID) }
-func (p *pgUndoTx) LockSeller(sellerID string) error  { return lockSeller(p.ctx, p.tx, sellerID) }
-func (p *pgUndoTx) Write(b books.Batch) (bool, error) { return books.Write(p.ctx, p.tx, b) }
+func (p *pgUndoTx) LockOrder(orderID string) error   { return lockOrder(p.ctx, p.tx, orderID) }
+func (p *pgUndoTx) LockSeller(sellerID string) error { return lockSeller(p.ctx, p.tx, sellerID) }
+func (p *pgUndoTx) Write(b books.Batch) (bool, error) {
+	created, err := books.Write(p.ctx, p.tx, b)
+	if err == nil && created && HasSellerLine(b) {
+		p.took = append(p.took, b)
+	}
+	return created, err
+}
 
 func (p *pgUndoTx) payment(sql string, args ...any) (PaymentTransaction, bool, error) {
 	var t PaymentTransaction

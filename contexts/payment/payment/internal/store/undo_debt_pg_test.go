@@ -41,6 +41,7 @@ func TestAnUndoBelowZeroOpensADebt(t *testing.T) {
 		if _, err := payments.UpdateTransactionStatus(t.Context(), tx.ID, store.PaymentStatusPaid, "MOCK"); err != nil {
 			t.Fatal(err)
 		}
+		payments.LinkReceipt(tx.ID, "mock", "txn-"+tx.ID, tx.Amount)
 		if _, err := settlement.CreditSettlement(t.Context(), "o", "s1", store.Commissionable{}); err != nil {
 			t.Fatal(err)
 		}
