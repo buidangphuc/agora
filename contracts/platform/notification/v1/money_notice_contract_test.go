@@ -155,3 +155,29 @@ func TestAMoneyNoticeCarriesNoTypedText(t *testing.T) {
 		}
 	}
 }
+
+func TestTheSentencesAndUnusedCodesAreGone(t *testing.T) {
+	m := notificationv1.File_platform_notification_v1_notification_proto.Messages().ByName("Notification")
+	for number, name := range map[protoreflect.FieldNumber]protoreflect.Name{3: "title", 4: "body"} {
+		if m.Fields().ByNumber(number) != nil || m.Fields().ByName(name) != nil {
+			t.Errorf("Notification still has %d %s", number, name)
+		}
+		if !m.ReservedRanges().Has(number) || !m.ReservedNames().Has(name) {
+			t.Errorf("Notification does not reserve %d %s", number, name)
+		}
+	}
+	e := notificationv1.NotificationCode(0).Descriptor()
+	for number, name := range map[protoreflect.EnumNumber]string{
+		5: "ORDER_CANCELLED_PAYMENT_EXPIRED_BUYER", 6: "ORDER_CANCELLED_SELLER_UNAVAILABLE_BUYER",
+		8: "ORDER_REFUNDED_BUYER", 10: "RETURN_REFUNDED_BUYER", 11: "RETURN_REFUNDED_XU_BUYER",
+		12: "RETURN_REFUNDED_MONEY_AND_XU_BUYER", 13: "RETURN_SETTLED_OUTSIDE_BUYER",
+	} {
+		full := protoreflect.Name("NOTIFICATION_CODE_" + name)
+		if e.Values().ByNumber(number) != nil || e.Values().ByName(full) != nil {
+			t.Errorf("NotificationCode still has %d %s", number, name)
+		}
+		if !e.ReservedRanges().Has(number) || !e.ReservedNames().Has(full) {
+			t.Errorf("NotificationCode does not reserve %d %s", number, name)
+		}
+	}
+}

@@ -4,16 +4,19 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"regexp"
 	"sort"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/config"
+	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
@@ -519,5 +522,57 @@ func TestListNotificationsTotalUnreadCountsUnreadOnly_Postgres(t *testing.T) {
 	}
 	if _, total, _ := repo.ListNotifications(ctx, "alice", 0, 10, 0); total != 1 {
 		t.Fatalf("after marking read total = %d, want 1", total)
+	}
+}
+
+func TestTheSentencesAreDropped(t *testing.T) {
+	ctx := context.Background()
+	dir := os.DirFS(testkit.UnitMigrations(t))
+	upTo := func(last string) fstest.MapFS {
+		out := fstest.MapFS{}
+		names, err := fs.Glob(dir, "*.sql")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, name := range names {
+			if name[:4] > last {
+				continue
+			}
+			data, err := fs.ReadFile(dir, name)
+			if err != nil {
+				t.Fatal(err)
+			}
+			out[name] = &fstest.MapFile{Data: data}
+		}
+		return out
+	}
+	db := testkit.EmptyDB(t)
+	if err := migrate.Up(ctx, db.Owner, upTo("0004")); err != nil {
+		t.Fatalf("migrate to 0004: %v", err)
+	}
+	pool := openPool(t, db.App)
+	if _, err := pool.Exec(ctx, `INSERT INTO notifications (id, user_id, title, body, type, code, params, audience)
+		VALUES ('n', 'b', 'name', 'text', 1, 7, '{"orderId":"O1"}', 1)`); err != nil {
+		t.Fatal(err)
+	}
+	if err := migrate.Up(ctx, db.Owner, upTo("9999")); err != nil {
+		t.Fatalf("migrate to the end: %v", err)
+	}
+	for name, p := range map[string]*pgxpool.Pool{"with notices": pool, "empty": notifDB(t)} {
+		var columns int
+		if err := p.QueryRow(ctx, `SELECT count(*) FROM information_schema.columns
+			WHERE table_name = 'notifications' AND column_name IN ('title', 'body')`).Scan(&columns); err != nil {
+			t.Fatal(err)
+		}
+		if columns != 0 {
+			t.Errorf("%s: %d sentence columns are left", name, columns)
+		}
+	}
+	var kept string
+	if err := pool.QueryRow(ctx, `SELECT concat_ws('|', code, params->>'orderId', audience) FROM notifications`).Scan(&kept); err != nil {
+		t.Fatal(err)
+	}
+	if kept != "7|O1|1" {
+		t.Errorf("notice = %q, want code, parameters and audience", kept)
 	}
 }

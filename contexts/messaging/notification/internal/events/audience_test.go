@@ -2,6 +2,10 @@ package events_test
 
 import (
 	"context"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
 	"testing"
 	"time"
 
@@ -130,8 +134,41 @@ func TestEveryNoticeHasAnAudience(t *testing.T) {
 		t.Errorf("unexpected notice %v", s)
 	}
 
-	_, err = pool.Exec(context.Background(), `INSERT INTO notifications (id, user_id, title, body, type) VALUES ('x', 'u', '', '', 1)`)
+	_, err = pool.Exec(context.Background(), `INSERT INTO notifications (id, user_id, type) VALUES ('x', 'u', 1)`)
 	if err == nil {
 		t.Error("a notice without an audience is stored")
+	}
+}
+
+func TestEveryCodeIsWritten(t *testing.T) {
+	files, err := filepath.Glob("*.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	use := regexp.MustCompile(`\bNotificationCode_(NOTIFICATION_CODE_\w+)`)
+	written := map[string]bool{}
+	for _, f := range files {
+		if strings.HasSuffix(f, "_test.go") {
+			continue
+		}
+		raw, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, m := range use.FindAllStringSubmatch(string(raw), -1) {
+			written[m[1]] = true
+		}
+	}
+	codes := notificationv1.NotificationCode(0).Descriptor().Values()
+	for i := 1; i < codes.Len(); i++ {
+		name := string(codes.Get(i).Name())
+		if !written[name] {
+			t.Errorf("no handler writes %s", name)
+		}
+		delete(written, name)
+	}
+	delete(written, "NOTIFICATION_CODE_UNSPECIFIED")
+	for name := range written {
+		t.Errorf("a handler writes %s, which is not in the contract", name)
 	}
 }

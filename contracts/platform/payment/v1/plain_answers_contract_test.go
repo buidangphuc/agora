@@ -1,10 +1,14 @@
 package paymentv1_test
 
 import (
+	"io/fs"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
 	"testing"
 
 	"google.golang.org/protobuf/reflect/protoreflect"
-	"google.golang.org/protobuf/types/descriptorpb"
 )
 
 func TestPlainAnswersShape(t *testing.T) {
@@ -35,14 +39,52 @@ func TestPlainAnswersShape(t *testing.T) {
 	}
 }
 
-func TestPlainAnswersMarksWhatGoes(t *testing.T) {
+func TestTheOlderWordsAreGone(t *testing.T) {
 	fd, _ := monFile(t)
-	for message, field := range map[string]string{
-		"ProviderRefund": "last_error_code", "PaymentRefund": "reason", "ProcessMockPaymentResponse": "message",
+	for message, gone := range map[string]struct {
+		number protoreflect.FieldNumber
+		name   protoreflect.Name
+	}{
+		"PaymentRefund": {6, "reason"}, "ProviderRefund": {9, "last_error_code"}, "ProcessMockPaymentResponse": {3, "message"},
 	} {
-		f := monMsg(t, fd, message).Fields().ByName(protoreflect.Name(field))
-		if o, _ := f.Options().(*descriptorpb.FieldOptions); f == nil || !o.GetDeprecated() {
-			t.Errorf("%s.%s is not deprecated", message, field)
+		m := monMsg(t, fd, message)
+		if m.Fields().ByNumber(gone.number) != nil || m.Fields().ByName(gone.name) != nil {
+			t.Errorf("%s still has %d %s", message, gone.number, gone.name)
+		}
+		if !m.ReservedRanges().Has(gone.number) || !m.ReservedNames().Has(gone.name) {
+			t.Errorf("%s does not reserve %d %s", message, gone.number, gone.name)
+		}
+	}
+	accessor := regexp.MustCompile(`\bGetLastErrorCode\b`)
+	jsonName := regexp.MustCompile(`\blastErrorCode\b`)
+	skipped := []string{"node_modules", ".next", ".venv", "gen", "generated", "dist", "migrations", "testdata", "__pycache__"}
+	for _, top := range []string{"apps", "contexts", "edge", "packages", "e2e", "tools/seed"} {
+		err := filepath.WalkDir(filepath.Join("../../../..", top), func(path string, d fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			if d.IsDir() {
+				if slices.Contains(skipped, d.Name()) {
+					return filepath.SkipDir
+				}
+				return nil
+			}
+			pattern := jsonName
+			switch filepath.Ext(path) {
+			case ".go":
+				pattern = accessor
+			case ".ts", ".tsx", ".py", ".feature":
+			default:
+				return nil
+			}
+			code, err := os.ReadFile(path)
+			if pattern.Match(code) {
+				t.Errorf("%s still names %s", path, pattern.Find(code))
+			}
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
 		}
 	}
 }
