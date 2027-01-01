@@ -290,7 +290,7 @@ export const en: Labels = {
     ORDER_CANCELLED_ALREADY_REFUNDED_BUYER: "Order cancelled",
     REFUND_PAID_BY_HAND_BUYER: "Your refund was transferred",
     ORDER_CANCELLED_BEFORE_PAYMENT_BUYER: "Order cancelled",
-    DISPUTE_OPENED_SELLER: "The buyer disputes to Agora",
+    DISPUTE_OPENED_SELLER: "The buyer opened a dispute with Agora",
     RULED_REFUND_BUYER: "Agora upheld your dispute",
     RULED_REFUND_SELLER: "Agora upheld the dispute of the buyer",
     SELLER_OWES_RULED_BUYER: "The seller has to pay you cash",
