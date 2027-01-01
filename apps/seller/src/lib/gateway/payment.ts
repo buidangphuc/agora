@@ -118,6 +118,7 @@ const PAYOUT_STATUS_NAMES: Record<PayoutStatus, PayoutStatusName> = {
   [PayoutStatus.PROCESSING]: "PROCESSING",
   [PayoutStatus.COMPLETED]: "COMPLETED",
   [PayoutStatus.REJECTED]: "REJECTED",
+  [PayoutStatus.FAILED]: "FAILED",
 };
 
 export async function listPayoutHistory(

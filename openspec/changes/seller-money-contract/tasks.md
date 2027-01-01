@@ -13,11 +13,11 @@ Stands on `main` at `0b4efec27`. First of the step: every other change of `desig
 
 ## 2. Words
 
-- [ ] 2.1 Red: `views/seller-money.test.ts`, the new sets in `views/labels.test.ts`, the new codes and parameters in `views/notifications.test.ts`, the arrival words of 161 in `views/undos.test.ts` (unit, vitest)
-- [ ] 2.2 The label sets, phrases and notices of the design in Vietnamese and English; `mapParams` and `valuesOf` in `views/notifications.ts`
-- [ ] 2.3 Texts that must stay true in each case: `says nothing about the order after a wrong amount`, `does not say that a debt is gone after a partial write-off` (unit, vitest)
-- [ ] 2.4 FAILED in `PAYOUT_STATUS_NAMES` and `PAYOUT_STATUS_COLORS` of `apps/seller`, with its case in `payment.test.ts`
-- [ ] 2.5 Check of this package: `npm run check` of `packages/web` and the four apps, because a missing text stops each of them
+- [x] 2.1 Red: `views/seller-money.test.ts`, the new sets in `views/labels.test.ts`, the new codes and parameters in `views/notifications.test.ts`, the arrival words of 161 in `views/undos.test.ts` (unit, vitest)
+- [x] 2.2 The label sets, phrases and notices of the design in Vietnamese and English; `mapParams` and `valuesOf` in `views/notifications.ts`
+- [x] 2.3 Texts that must stay true in each case: `says nothing about the order after a wrong amount`, `does not say that a debt is gone after a partial write-off` (unit, vitest)
+- [x] 2.4 FAILED in `PAYOUT_STATUS_NAMES` and `PAYOUT_STATUS_COLORS` of `apps/seller`, with its case in `payment.test.ts`
+- [x] 2.5 Check of this package: `npm run check` of `packages/web` and the four apps, because a missing text stops each of them
 
 ## 3. Base of `payment`
 

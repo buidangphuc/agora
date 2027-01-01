@@ -16,6 +16,7 @@ export type PayoutStatusName =
   | "PROCESSING"
   | "COMPLETED"
   | "REJECTED"
+  | "FAILED"
   | "UNKNOWN";
 
 export const PAYOUT_STATUS_COLORS: Record<
@@ -26,6 +27,7 @@ export const PAYOUT_STATUS_COLORS: Record<
   PROCESSING: "info",
   COMPLETED: "success",
   REJECTED: "danger",
+  FAILED: "danger",
   UNKNOWN: "neutral",
 };
 

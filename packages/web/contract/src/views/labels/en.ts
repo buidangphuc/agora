@@ -290,6 +290,19 @@ export const en: Labels = {
     ORDER_CANCELLED_ALREADY_REFUNDED_BUYER: "Order cancelled",
     REFUND_PAID_BY_HAND_BUYER: "Your refund was transferred",
     ORDER_CANCELLED_BEFORE_PAYMENT_BUYER: "Order cancelled",
+    PAYOUT_APPROVED_SELLER: "Payout approved",
+    PAYOUT_PAID_SELLER: "Payout transferred",
+    PAYOUT_FAILED_SELLER: "Payout failed",
+    PAYOUT_REJECTED_SELLER: "Payout rejected",
+    MONEY_RELEASED_SELLER: "Money of an order is no longer held",
+    DEBT_OPENED_SELLER: "Your wallet is below zero",
+    DEBT_CLOSED_SELLER: "Your wallet is no longer below zero",
+    WALLET_CREDITED_SELLER: "Agora added money to your wallet",
+    WALLET_DEBITED_SELLER: "Agora took money from your wallet",
+    UNMATCHED_MONEY_BUYER: "Your payment will be returned",
+    UNMATCHED_MONEY_ARRIVED_BUYER: "Your payment was returned",
+    UNMATCHED_MONEY_BY_HAND_BUYER: "Your payment was transferred back",
+    UNMATCHED_MONEY_DELAYED_BUYER: "The return of your payment is delayed",
   },
   notificationBody: {
     ORDER_SHIPPED_BUYER:
@@ -366,6 +379,32 @@ export const en: Labels = {
       "Order {orderId}: Agora transferred {amount} to you.",
     ORDER_CANCELLED_BEFORE_PAYMENT_BUYER:
       "Order {orderId}: {cancelReason} {maybeCharged}{xuBack}",
+    PAYOUT_APPROVED_SELLER:
+      "Agora will transfer {amount} to your bank account.",
+    PAYOUT_PAID_SELLER:
+      "Agora transferred {amount} to you. The transfer code is in your payout history.",
+    PAYOUT_FAILED_SELLER:
+      "The payout of {amount} is back in your wallet: {payoutFailure}.",
+    PAYOUT_REJECTED_SELLER:
+      "The payout of {amount} is back in your wallet: {payoutRejectReason}.",
+    MONEY_RELEASED_SELLER:
+      "Order {orderId}: {amount} in your wallet is no longer held.",
+    DEBT_OPENED_SELLER:
+      "Your wallet is {amount} below zero: {debtCause}{ofOrder}. Your next sales will cover it.",
+    DEBT_CLOSED_SELLER:
+      "The debt in your wallet, {amount} at its highest, is covered.{correctionNote}",
+    WALLET_CREDITED_SELLER:
+      "Your wallet got {amount}{ofOrder}: {adjustmentReason}.",
+    WALLET_DEBITED_SELLER:
+      "Your wallet gave {amount}{ofOrder}: {adjustmentReason}.",
+    UNMATCHED_MONEY_BUYER:
+      "Agora received {amount}{ofOrder} and will return all of it: {unmatchedReason}.",
+    UNMATCHED_MONEY_ARRIVED_BUYER:
+      "{amount}{ofOrder} arrived in {destination}.",
+    UNMATCHED_MONEY_BY_HAND_BUYER:
+      "Agora transferred {amount}{ofOrder} to you.",
+    UNMATCHED_MONEY_DELAYED_BUYER:
+      "Agora is working on {amount}{ofOrder}. You do not need to do anything.",
   },
   deliveryEndBuyer: {
     PARCEL_RETURNED:
@@ -570,6 +609,8 @@ export const en: Labels = {
     ORDER_DELIVERED: "Delivered",
     PAID_BY_HAND: "Paid by hand",
     ORDER_REFUND: "Refund of the order",
+    OF_ORDER: " of order {orderId}",
+    CORRECTION_NOTE: " Reason: {adjustmentReason}.",
   },
   chatNotice: {
     UNNAMED: "New message",
@@ -670,6 +711,7 @@ export const en: Labels = {
     PROCESSING: "Processing",
     COMPLETED: "Transferred",
     REJECTED: "Rejected",
+    FAILED: "Failed",
   },
   walletTransactionType: {
     UNSPECIFIED: "Unknown",
@@ -686,12 +728,16 @@ export const en: Labels = {
     COD_SHARE_REVERSAL:
       "Xu and platform voucher part of a cash order taken back",
     COMPENSATION: "Agora compensates a refund",
+    ADJUSTMENT: "Correction by Agora",
+    DEBT_REPAID: "Transfer meant for a debt",
+    DEBT_WRITTEN_OFF: "Debt written off",
   },
   walletEntryStatus: {
     UNSPECIFIED: "Unknown",
     PENDING: "Processing",
     COMPLETED: "Completed",
     REJECTED: "Rejected",
+    FAILED: "Failed",
   },
   providerRefundStatus: {
     UNSPECIFIED: "Unknown",
@@ -709,9 +755,64 @@ export const en: Labels = {
     DUPLICATE_PAYMENT: "Buyer paid twice",
     UNKNOWN_ATTEMPT: "Payment session not found",
   },
+  payoutFailure: {
+    ACCOUNT_NOT_FOUND: "the bank did not find the account",
+    ACCOUNT_CLOSED: "the account is closed",
+    NAME_MISMATCH: "the name of the account does not match",
+    BANK_REFUSED: "the bank refused the transfer",
+    NOT_SENT: "Agora stopped it before the transfer",
+    RETURNED_BY_BANK: "the bank returned the money after the transfer",
+    UNSPECIFIED: "reason unknown",
+  },
+  payoutRejectReason: {
+    WRONG_ACCOUNT: "the bank details are not right",
+    NOT_COVERED:
+      "the money that can be paid out does not cover it, because it was refunded or is on hold",
+    UNDER_REVIEW: "Agora is reviewing your shop",
+    ON_REQUEST: "you asked to cancel it",
+    OTHER: "another reason, please contact Agora",
+    UNSPECIFIED: "no reason given",
+  },
+  sellerDebtCause: {
+    REFUND: "a refund to the buyer",
+    CORRECTION: "Agora corrected a wrong booking",
+    UNSPECIFIED: "reason unknown",
+  },
+  adjustmentReason: {
+    WRONG_BOOKING: "Agora corrected a wrong booking",
+    DEBT_REPAID: "Agora received a transfer meant for a debt",
+    DEBT_WRITTEN_OFF: "a write-off by Agora",
+    UNSPECIFIED: "no reason given",
+  },
+  unmatchedMoneyReasonBuyer: {
+    ORDER_CANCELLED: "the order was cancelled before the money came",
+    ORDER_NOT_PENDING: "the order no longer waits for a payment",
+    ALREADY_PAID: "the order was paid before",
+    WRONG_AMOUNT: "the amount is not the one to pay",
+    DUPLICATE_PAYMENT: "you paid twice",
+    UNKNOWN_ATTEMPT: "the payment was not found",
+    UNSPECIFIED: "reason unknown",
+  },
+  reconciliationRule: {
+    SETTLEMENT_ENTRY: "Credit of the order",
+    COD_SHARE: "Agora's part of a cash order",
+    UNDO_BATCH: "Booking of a refund",
+    ORDER_ZERO: "Order with all goods undone",
+    PAYOUT_ENTRY: "Booking of a payout",
+    UNSPECIFIED: "Unknown",
+  },
+  payoutStatusStaff: {
+    PENDING: "To approve",
+    PROCESSING: "To transfer",
+    COMPLETED: "Transferred",
+    FAILED: "Failed",
+    REJECTED: "Rejected",
+    UNSPECIFIED: "Unknown",
+  },
   erasedText: {
     MESSAGE: "This message was deleted",
     PERSON: "Deleted user",
+    ACCOUNT: "Erased",
   },
   unknown: "Unknown",
 };

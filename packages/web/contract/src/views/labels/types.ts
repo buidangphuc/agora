@@ -38,12 +38,17 @@ import type {
   UndoStage,
 } from "../../generated/platform/order/v1/order_pb";
 import type {
+  AdjustmentReason,
   PaymentMethod,
   PaymentRefundSource,
   PaymentStatus,
+  PayoutFailure,
+  PayoutRejectReason,
   PayoutStatus,
   ProviderRefundError,
   ProviderRefundStatus,
+  ReconciliationRule,
+  SellerDebtCause,
   UndoRefusal,
   UnmatchedMoneyReason,
   WalletEntryStatus,
@@ -178,7 +183,9 @@ export interface Labels {
     | "ARRIVAL_TO"
     | "ORDER_DELIVERED"
     | "PAID_BY_HAND"
-    | "ORDER_REFUND",
+    | "ORDER_REFUND"
+    | "OF_ORDER"
+    | "CORRECTION_NOTE",
     string
   >;
   quickReply: Record<keyof typeof QuickReply, string>;
@@ -206,7 +213,14 @@ export interface Labels {
   walletEntryStatus: Record<keyof typeof WalletEntryStatus, string>;
   providerRefundStatus: Record<keyof typeof ProviderRefundStatus, string>;
   unmatchedMoneyReason: Record<keyof typeof UnmatchedMoneyReason, string>;
-  erasedText: Record<"MESSAGE" | "PERSON", string>;
+  payoutStatusStaff: Record<keyof typeof PayoutStatus, string>;
+  payoutFailure: Record<keyof typeof PayoutFailure, string>;
+  payoutRejectReason: Record<keyof typeof PayoutRejectReason, string>;
+  sellerDebtCause: Record<keyof typeof SellerDebtCause, string>;
+  adjustmentReason: Record<keyof typeof AdjustmentReason, string>;
+  unmatchedMoneyReasonBuyer: Record<keyof typeof UnmatchedMoneyReason, string>;
+  reconciliationRule: Record<keyof typeof ReconciliationRule, string>;
+  erasedText: Record<"MESSAGE" | "PERSON" | "ACCOUNT", string>;
   unknown: string;
 }
 
