@@ -16,30 +16,6 @@ type Caller struct {
 
 func (c Caller) can(permission string) bool { return c.Can != nil && c.Can(permission) }
 
-// CanEscalate reports whether the buyer can dispute a return: a rejection while the order is
-// shipped, inside the return window or fresh; cash that the seller still owes after his grace
-// time; and a fresh report that the cash was paid.
-func CanEscalate(ret OrderReturn, o Order, now time.Time) bool {
-	if u := ret.Undo; u != nil {
-		switch u.MoneyState {
-		case orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES:
-			return u.DisputeFrom != nil && !now.Before(*u.DisputeFrom)
-		case orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID:
-			return now.Before(u.MoneyStateAt.Add(CashAnswerWindow))
-		}
-		return false
-	}
-	if ret.Status == ReturnStatusRejected {
-		switch o.Status {
-		case OrderStatusShipped:
-			return true
-		case OrderStatusCompleted:
-			return now.Before(ret.StatusChangedAt.Add(ReturnClaimWindow)) || (o.ReturnWindowEndsAt != nil && now.Before(*o.ReturnWindowEndsAt))
-		}
-	}
-	return false
-}
-
 func retryHelps(u Undo, now time.Time) bool {
 	switch {
 	case !u.Repeatable:

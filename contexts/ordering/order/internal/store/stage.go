@@ -80,22 +80,46 @@ func StageDeadline(stage orderv1.UndoStage, ret *OrderReturn, u *Undo, o Order) 
 		if o.Status != OrderStatusShipped && o.Status != OrderStatusCompleted {
 			return nil
 		}
+		if ret.Holds.SettledSince(ret.StatusChangedAt) {
+			return nil
+		}
 		end := ret.StatusChangedAt.Add(ReturnClaimWindow)
 		if o.Status == OrderStatusCompleted && o.ReturnWindowEndsAt != nil && o.ReturnWindowEndsAt.After(end) {
 			end = *o.ReturnWindowEndsAt
 		}
-		return &end
+		return laterOf(laterOf(&end, ret.DisputeAgainUntil), ret.Holds.Until())
 	case orderv1.UndoStage_UNDO_STAGE_SELLER_OWES_CASH:
-		return u.DisputeFrom
+		return owedDisputeFrom(u.Holds, u)
 	case orderv1.UndoStage_UNDO_STAGE_SELLER_SAYS_PAID:
 		end := u.MoneyStateAt.Add(CashAnswerWindow)
-		return &end
+		return laterOf(&end, u.Holds.Until())
 	}
 	return nil
 }
 
 func ShownDeadline(stage orderv1.UndoStage, ret *OrderReturn, u *Undo, o Order, now time.Time) *time.Time {
-	return StageDeadline(stage, ret, u, o)
+	end := StageDeadline(stage, ret, u, o)
+	if end == nil || end.After(now) {
+		return end
+	}
+	var holds Holds
+	switch {
+	case ret != nil:
+		holds = ret.Holds
+	case u != nil:
+		holds = u.Holds
+	}
+	if open := holds.Open(); stage == orderv1.UndoStage_UNDO_STAGE_RETURN_REJECTED || open != nil && open.ConfirmedAt == nil {
+		return nil
+	}
+	return end
+}
+
+func laterOf(a, b *time.Time) *time.Time {
+	if b != nil && b.After(*a) {
+		return b
+	}
+	return a
 }
 
 func (o Order) MoneyHeld() bool {

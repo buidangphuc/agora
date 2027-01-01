@@ -1,10 +1,13 @@
 package store
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"slices"
 	"time"
+
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
 type HoldEnd string
@@ -28,11 +31,115 @@ var (
 	ErrDisputeNotAllowed = errors.New("this return cannot be disputed")
 )
 
-func AwardLimit(UndoInput, OrderReturn) (Award, error) { return Award{}, nil }
+func CanEscalate(ret OrderReturn, o Order, now time.Time) bool {
+	if open := ret.Holds.Open(); open != nil {
+		return open.ConfirmedAt == nil
+	}
+	if o.ReturnsClosedAt != nil || o.Status == OrderStatusCancelled {
+		return false
+	}
+	if until := ret.Holds.Until(); until != nil && until.After(now) {
+		return true
+	}
+	if u := ret.Undo; u != nil {
+		switch u.MoneyState {
+		case orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES:
+			from := owedDisputeFrom(ret.Holds, u)
+			return from != nil && !now.Before(*from)
+		case orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID:
+			return !ret.Holds.SettledSince(u.MoneyStateAt) && now.Before(u.MoneyStateAt.Add(CashAnswerWindow))
+		}
+		return false
+	}
+	if ret.Status != ReturnStatusRejected || ret.Holds.SettledSince(ret.StatusChangedAt) {
+		return false
+	}
+	switch o.Status {
+	case OrderStatusShipped:
+		return true
+	case OrderStatusCompleted:
+		return now.Before(ret.StatusChangedAt.Add(ReturnClaimWindow)) ||
+			(o.ReturnWindowEndsAt != nil && now.Before(*o.ReturnWindowEndsAt)) ||
+			(ret.DisputeAgainUntil != nil && now.Before(*ret.DisputeAgainUntil))
+	}
+	return false
+}
 
-func MayDispute(UndoInput, OrderReturn, time.Time) error { return nil }
+func owedDisputeFrom(h Holds, u *Undo) *time.Time {
+	from, rejected := u.DisputeFrom, h.RejectedAt()
+	if from == nil || rejected == nil {
+		return from
+	}
+	if again := rejected.Add(ApprovedCashGrace); again.After(*from) {
+		return &again
+	}
+	return from
+}
 
-func HoldClosable(DisputeHold, time.Time) bool { return false }
+func AwardLimit(in UndoInput, ret OrderReturn) (Award, error) {
+	if ret.Undo != nil {
+		return Award{Limit: ret.Undo.Money, Fixed: true}, nil
+	}
+	view := in.behindEarlierHolds(ret)
+	award := FullAward(view, ret, orderv1.UndoActor_UNDO_ACTOR_DISPUTE)
+	if ret.Kind == orderv1.ReturnKind_RETURN_KIND_GOODS && len(award.Lines) == 0 {
+		return Award{}, nil
+	}
+	before := view.before(UndoAsk{})
+	before.ReservedGoods, before.ReservedShipping = view.reserved(ret.ID, view.awardUnits(&award), false)
+	d, err := PlanUndo(in.Order, UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_DISPUTE, Return: &ret, Award: &award}, before)
+	if err != nil {
+		return Award{}, err
+	}
+	if d.Undo.Goods == 0 && in.Order.UndoneGoods < in.Order.GoodsPaid {
+		return Award{}, nil
+	}
+	return Award{Goods: d.Undo.Goods, Shipping: d.Undo.Shipping, Limit: d.Undo.Value}, nil
+}
+
+func (in UndoInput) behindEarlierHolds(ret OrderReturn) UndoInput {
+	mine := ret.Holds.Open()
+	view := in
+	view.Claims = slices.Clone(in.Claims)
+	for i, r := range view.Claims {
+		hold := r.Holds.Open()
+		if r.ID == ret.ID || r.Undo != nil || hold == nil {
+			continue
+		}
+		if mine != nil && cmp.Or(hold.OpenedAt.Compare(mine.OpenedAt), cmp.Compare(r.ID, ret.ID)) > 0 {
+			continue
+		}
+		view.Claims[i].Status = ReturnStatusPending
+		view.Claims[i].GoodsAmount, view.Claims[i].ShippingAmount = hold.AwardGoods, hold.AwardShipping
+	}
+	return view
+}
+
+func MayDispute(in UndoInput, ret OrderReturn, now time.Time) error {
+	if ret.Holds.Shown() {
+		return ErrDisputeOpen
+	}
+	if !CanEscalate(ret, in.Order, now) {
+		return ErrDisputeNotAllowed
+	}
+	if ret.Undo != nil {
+		return nil
+	}
+	award, err := AwardLimit(in, ret)
+	switch {
+	case errors.Is(err, ErrUndoImpossible):
+		return ErrDisputeNotAllowed
+	case err != nil:
+		return err
+	case award.Limit < 1:
+		return ErrDisputeNotAllowed
+	}
+	return nil
+}
+
+func HoldClosable(h DisputeHold, now time.Time) bool {
+	return h.ClosedAt == nil && h.ConfirmedAt == nil && now.Sub(h.OpenedAt) >= HoldUnconfirmedLate
+}
 
 type DisputeHold struct {
 	DisputeID, ReturnID, OrderID string
