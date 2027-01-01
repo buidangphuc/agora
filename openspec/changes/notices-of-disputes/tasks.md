@@ -26,8 +26,8 @@ Needs `dispute-contract`. Runs beside `dispute-holds-in-order`, `disputes-hold-f
 
 Done once, by whoever merges the two, after the lanes of M7. It may change the files that "After M6" of the design names outside `contexts/messaging/**`.
 
-- [ ] 5.1 Red: `TestARulingAsksTheSellerForTheGoods` in `events/dispute_notices_test.go` (unit); `units` of 132 and 134 in `contracts/platform/notification/v1/dispute_notice_contract_test.go` (contract); both texts with and without units in `views/disputes.test.ts` of `packages/web/contract` (unit, vitest)
-- [ ] 5.2 Green: `units` in `rulingOnClaim`, the comments of both codes and `make proto`, `{goodsBack}` in the Vietnamese and English words
-- [ ] 5.3 With "After M6" of `dispute-holds-in-order`: the two golden files of a ruling carry lines, and `order_golden_test.go` compares the units (contract)
-- [ ] 5.4 The ruling of value 0 leaves `undoNotices`, `TestEveryUndoEventGivesTheNoticesOfTheTable` and `TestAReturnThatGivesNothingIsToldOnce`
-- [ ] 5.5 The three edits of the delta that the design names, the entry in `FEATURES.yaml`, `README.md`; 4.3 again, and `npm run check` of `packages/web` and the three apps
+- [x] 5.1 Red: `TestARulingAsksTheSellerForTheGoods` in `events/dispute_notices_test.go` (unit); `units` of 132 and 134 in `contracts/platform/notification/v1/dispute_notice_contract_test.go` (contract); both texts with and without units in `views/disputes.test.ts` of `packages/web/contract` (unit, vitest)
+- [x] 5.2 Green: `units` in `rulingOnClaim`, the comments of both codes and `make proto`, `{goodsBack}` in the Vietnamese and English words
+- [x] 5.3 With "After M6" of `dispute-holds-in-order`: the two golden files of a ruling carry lines, and `order_golden_test.go` compares the units (contract)
+- [x] 5.4 The ruling of value 0 leaves `undoNotices`, `TestEveryUndoEventGivesTheNoticesOfTheTable` and `TestAReturnThatGivesNothingIsToldOnce`
+- [x] 5.5 The three edits of the delta that the design names, the entry in `FEATURES.yaml`, `README.md`; 4.3 again, and `npm run check` of `packages/web` and the three apps

@@ -381,11 +381,11 @@ export const vi: Labels = {
     RULED_REFUND_BUYER:
       "Đơn {orderId} được chấp nhận hoàn {parts} theo phán quyết.",
     RULED_REFUND_SELLER:
-      "Đơn {orderId}: người mua sẽ được hoàn {amount} theo phán quyết.",
+      "Đơn {orderId}: người mua sẽ được hoàn {amount} theo phán quyết.{goodsBack}",
     SELLER_OWES_RULED_BUYER:
       'Đơn {orderId}: Agora yêu cầu người bán trả bạn {amount}. Khi đã nhận đủ, hãy bấm "Đã nhận tiền".{xuBack}',
     SELLER_OWES_RULED_SELLER:
-      "Đơn {orderId}: hãy trả {amount} cho người mua. Ví của bạn bị giữ tới {amount} đến khi người mua xác nhận đã nhận.",
+      "Đơn {orderId}: hãy trả {amount} cho người mua. Ví của bạn bị giữ tới {amount} đến khi người mua xác nhận đã nhận.{goodsBack}",
     DISPUTE_NOT_UPHELD_BUYER:
       "Đơn {orderId}: Agora đã xem xét và không chấp nhận khiếu nại của bạn.{cashForBuyer}",
     DISPUTE_NOT_UPHELD_SELLER:

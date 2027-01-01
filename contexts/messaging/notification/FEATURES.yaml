@@ -3488,8 +3488,8 @@ features:
     entry_route: /notifications
     services: [notification]
     acceptance:
-      - "When a return of goods that vouchers paid is asked for, approved by the timer and decided, every event twice, and another one is decided by a ruling without an approval"
-      - "Then each buyer has one notice 121 and none of 103 and 106, and no notice is stored without an amount that its text needs"
+      - "When a return of goods that vouchers paid is asked for, approved by the timer and decided, every event twice"
+      - "Then the buyer has one notice 121 and none of 103 and 106, and no notice is stored without an amount that its text needs"
     tags: [notification]
     status: not-testable
     tests:
@@ -3683,3 +3683,20 @@ features:
       contract:
         - "contexts/messaging/notification/internal/events/order_golden_test.go::TestTheGoldenDisputesOfOrderReachTheirReaders"
     notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: notification.dispute-notices-a-ruling-asks-the-seller-for-the-goods
+    title: "Dispute notices: A ruling asks the seller for the goods"
+    persona: seller
+    priority: P1
+    summary: "Dispute notices: A ruling asks the seller for the goods (change notices-of-disputes)"
+    entry_route: /
+    services: [notification]
+    acceptance:
+      - "When a ruling with returned lines gives a refund through the provider, and one makes the seller owe cash"
+      - "Then the sellers have 132 and 134 with the units of the lines, and the buyers no units"
+    tags: [notification, dispute]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/dispute_notices_test.go::TestARulingAsksTheSellerForTheGoods"
+    notes: "VERIFIED BY the tests above; no e2e scenario."

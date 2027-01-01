@@ -150,11 +150,11 @@ enum NotificationCode {
   NOTIFICATION_CODE_DISPUTE_OPENED_SELLER = 130;
   // order_id, amount? (money), xu?; at least one of the two.
   NOTIFICATION_CODE_RULED_REFUND_BUYER = 131;
-  // order_id, amount (money and xu).
+  // order_id, amount (money and xu), units?.
   NOTIFICATION_CODE_RULED_REFUND_SELLER = 132;
   // order_id, amount (cash), xu?.
   NOTIFICATION_CODE_SELLER_OWES_RULED_BUYER = 133;
-  // order_id, amount (cash).
+  // order_id, amount (cash), units?.
   NOTIFICATION_CODE_SELLER_OWES_RULED_SELLER = 134;
   // order_id; amount? and cash_state? together: SELLER_OWES, SELLER_SAYS_PAID (then also deadline) or CASH_CLOSED.
   NOTIFICATION_CODE_DISPUTE_NOT_UPHELD_BUYER = 135;

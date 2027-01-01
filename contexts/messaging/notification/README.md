@@ -78,7 +78,7 @@ Notices about money. `ReturnChanged`, `UndoDecided` and `UndoProgressed` are rea
 the table of event, stage, reader and code is in the design of the change `undo-feedback-contract`, with the rows that the design of
 the change `return-lines-contract` changes: a new claim without goods gives the seller code 120 instead of 9, a claim that gives back
 neither money nor xu gives the buyer code 121, and codes 9, 107 and 109 carry the returned `units`. Disputes and rulings
-(`internal/events/dispute_notices.go`, codes 130 to 137) follow the table of the design of the change `dispute-contract`, which is
+(`internal/events/dispute_notices.go`, codes 130 to 137) follow the table of the design of the change `dispute-contract` (132 and 134 of a decision carry the returned `units`), which is
 asked first; they are read from the same three events, and no event of `engagement` is read. An unset or unknown stage tells
 nobody. Codes 9, 27, 28, 100 to 118, 120 and 121 and 130 to 137 have the type `MONEY`, which ignores the preferences. Whoever acted (`actor_is_buyer`,
 `actor_is_seller`) gets nothing. The notices of one event are written in one transaction. The notice of late money and that of a
@@ -202,7 +202,7 @@ to exist.
 
 ## Spec and verification
 
-- Feature manifest: `FEATURES.yaml` (228 features: 5 `automated`, 223 `not-testable`). Each `automated` feature has a `covered_by` scenario in `e2e`.
+- Feature manifest: `FEATURES.yaml` (229 features: 5 `automated`, 224 `not-testable`). Each `automated` feature has a `covered_by` scenario in `e2e`.
 - Verify coverage: `make -C e2e features-check`; verify a change:
   `make -C e2e spec-check CHANGE=<id>`.
 - Changes go through OpenSpec (`openspec/changes/<id>` at the repo root), per the root README's ASDLC.

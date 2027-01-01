@@ -18,13 +18,13 @@ func notUpheld(params func() *notificationv1.NotificationParams) (buyer, seller 
 		&notice{notificationv1.NotificationCode_NOTIFICATION_CODE_DISPUTE_NOT_UPHELD_SELLER, params()}
 }
 
-func owesRuled(order string, amount, xu int64) (buyer, seller *notice) {
+func owesRuled(order string, amount, xu int64, units *int32) (buyer, seller *notice) {
 	return &notice{
 		notificationv1.NotificationCode_NOTIFICATION_CODE_SELLER_OWES_RULED_BUYER,
 		&notificationv1.NotificationParams{OrderId: &order, Amount: &amount, Xu: positive(xu)},
 	}, &notice{
 		notificationv1.NotificationCode_NOTIFICATION_CODE_SELLER_OWES_RULED_SELLER,
-		&notificationv1.NotificationParams{OrderId: &order, Amount: &amount},
+		&notificationv1.NotificationParams{OrderId: &order, Amount: &amount, Units: units},
 	}
 }
 
@@ -55,10 +55,10 @@ func rulingOnClaim(e *orderv1.UndoDecided) (buyer, seller *notice, mine bool) {
 			&notificationv1.NotificationParams{OrderId: &order, Amount: positive(money), Xu: positive(xu)},
 		}, &notice{
 			notificationv1.NotificationCode_NOTIFICATION_CODE_RULED_REFUND_SELLER,
-			&notificationv1.NotificationParams{OrderId: &order, Amount: &total},
+			&notificationv1.NotificationParams{OrderId: &order, Amount: &total, Units: unitsOf(e.GetLines())},
 		}, true
 	case e.GetStage() == orderv1.UndoStage_UNDO_STAGE_SELLER_OWES_RULED:
-		buyer, seller = owesRuled(order, money, xu)
+		buyer, seller = owesRuled(order, money, xu, unitsOf(e.GetLines()))
 		return buyer, seller, true
 	}
 	return nil, nil, false
@@ -70,7 +70,7 @@ func disputeOfCash(e *orderv1.UndoProgressed) (buyer, seller *notice, mine bool)
 	case orderv1.UndoStage_UNDO_STAGE_IN_DISPUTE:
 		return nil, disputeOpened(order, amount, false), true
 	case orderv1.UndoStage_UNDO_STAGE_SELLER_OWES_RULED:
-		buyer, seller = owesRuled(order, amount, 0)
+		buyer, seller = owesRuled(order, amount, 0, nil)
 		return buyer, seller, true
 	}
 	if e.GetActor() == orderv1.UndoActor_UNDO_ACTOR_DISPUTE {

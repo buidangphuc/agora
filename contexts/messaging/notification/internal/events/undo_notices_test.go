@@ -239,7 +239,7 @@ func decidedTable(p paidBy, e *orderv1.UndoDecided) []told {
 	case e.Actor == orderv1.UndoActor_UNDO_ACTOR_DISPUTE && stage == stageOwesRuled:
 		return []told{
 			forBuyer(codeOwesRuledBuyer, buyerReturns, &set{Amount: money(e.Money), Xu: xu}),
-			forSeller(codeOwesRuledSeller, sellerReturns, &set{Amount: money(e.Money)}),
+			forSeller(codeOwesRuledSeller, sellerReturns, &set{Amount: money(e.Money), Units: unitsIn(e)}),
 		}
 	}
 	return nil

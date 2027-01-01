@@ -192,7 +192,7 @@ func undoNotices(e *orderv1.UndoDecided) (buyer, seller *notice) {
 		}
 		if kind == orderv1.UndoKind_UNDO_KIND_RETURN && e.GetValue() == 0 {
 			buyer = nil
-			if e.GetActor() == orderv1.UndoActor_UNDO_ACTOR_DISPUTE || e.GetAskedValue() > 0 {
+			if e.GetAskedValue() > 0 {
 				buyer = nothingDue(order)
 			}
 		}
