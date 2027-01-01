@@ -3,19 +3,17 @@ import type { Metadata } from "next";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Result } from "@fe-platform/ui/adapters/Result";
 
+import { goodwillOf } from "@/features/finance/domain/goodwillOffer";
 import { OrderDetailView } from "@/features/orders/OrderDetailView";
 import {
   OrderForbidden,
   OrderUnavailable,
 } from "@/features/orders/OrderRefusal";
 import { orderHref } from "@/features/orders/domain/orderFilters";
-import {
-  getOrderSaga,
-  getStaffOrder,
-  listReturnsOfOrder,
-} from "@/lib/gateway/orders";
+import { getOrderSaga, getStaffOrder } from "@/lib/gateway/orders";
 import { requirePermission } from "@/lib/gateway/permission";
 import { getToken } from "@/lib/gateway/session";
+import { listOrderUndos, quoteUndo } from "@/lib/gateway/undos";
 
 export const metadata: Metadata = {
   title: "Chi tiết đơn hàng",
@@ -63,25 +61,25 @@ export default async function OrderPage({
     );
   }
 
-  const [saga, returns] = await Promise.all([
+  const has = (scope: string) => principal.scopes.includes(scope);
+  const [saga, undos, quoted] = await Promise.all([
     getOrderSaga(id),
-    principal.scopes.includes("return.view") ? listReturnsOfOrder(id) : null,
+    has("return.view") || has("refund.view") ? listOrderUndos(id) : null,
+    has("payment.refund")
+      ? quoteUndo({ orderId: id, goods: 0, shipping: 0 })
+      : null,
   ]);
 
   return (
     <OrderDetailView
       order={found.order}
       steps={saga.status === "ok" ? saga.steps : "unavailable"}
-      returns={
-        returns === null
-          ? null
-          : returns.status === "ok"
-            ? returns.returns
-            : "unavailable"
-      }
+      undos={undos}
+      goodwill={goodwillOf(quoted)}
+      canDecide={has("return.decide")}
+      canRetry={has("refund.decide")}
       canEdit={principal.scopes.includes("order.edit")}
       canForceCancel={principal.scopes.includes("order.force_cancel")}
-      canRefund={principal.scopes.includes("payment.refund")}
       linkPayment={principal.scopes.includes("payment.view")}
     />
   );

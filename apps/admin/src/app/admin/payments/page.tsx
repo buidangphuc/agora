@@ -13,6 +13,7 @@ import {
   parsePaymentParams,
   paymentsHref,
 } from "@/features/finance/domain/financeParams";
+import { goodwillOf } from "@/features/finance/domain/goodwillOffer";
 import {
   OrderForbidden,
   OrderUnavailable,
@@ -20,6 +21,7 @@ import {
 import { getPayment, getSettlement } from "@/lib/gateway/payments";
 import { requirePermission } from "@/lib/gateway/permission";
 import { getToken } from "@/lib/gateway/session";
+import { quoteUndo } from "@/lib/gateway/undos";
 
 export const metadata: Metadata = {
   title: "Tra cứu thanh toán",
@@ -56,6 +58,15 @@ export default async function PaymentsPage({
     found?.status === "ok" && principal.scopes.includes("wallet.view")
       ? await getSettlement(found.payment.orderId)
       : null;
+  const offer = goodwillOf(
+    found?.status === "ok" && principal.scopes.includes("payment.refund")
+      ? await quoteUndo({
+          orderId: found.payment.orderId,
+          goods: 0,
+          shipping: 0,
+        })
+      : null,
+  );
 
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-6">
@@ -97,7 +108,11 @@ export default async function PaymentsPage({
           payment={found.payment}
           settlement={settlement}
           linkBuyer={principal.scopes.includes("user.view")}
-          canRefund={principal.scopes.includes("payment.refund")}
+          refund={
+            offer === "form" && principal.scopes.includes("order.view")
+              ? "link"
+              : offer
+          }
         />
       ) : null}
     </div>

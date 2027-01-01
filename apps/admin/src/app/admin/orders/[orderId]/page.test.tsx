@@ -92,7 +92,9 @@ beforeEach(() => {
   });
   vi.mocked(getStaffOrder).mockResolvedValue({
     status: "ok",
-    order: mapOrder(new Order({ id: "o-1", status: OrderStatus.PAID })),
+    order: mapOrder(
+      new Order({ id: "o-1", buyerId: "u-1", status: OrderStatus.PAID }),
+    ),
   });
   vi.mocked(getOrderSaga).mockResolvedValue({ status: "ok", steps: [] });
   vi.mocked(listOrderUndos).mockResolvedValue({ status: "ok", undos: [] });

@@ -8,8 +8,10 @@ import { Button } from "@fe-platform/ui/adapters/Button";
 import { Modal } from "@fe-platform/ui/adapters/Modal";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 
-import { formatPrice } from "@/components/ui/format";
+import { QuoteNotice } from "@/features/undos/QuoteNotice";
+import { useQuote } from "@/features/undos/useQuote";
 
+import { formatMoney, formatParts } from "./domain/amounts";
 import {
   REFUND_BEARERS,
   REFUND_REASON_MAX,
@@ -53,6 +55,13 @@ export function GoodwillRefundForm({ orderId }: { orderId: string }) {
   const id = `goodwill-refund-${orderId}`;
   const goods = amountOf(amounts.goods);
   const shipping = amountOf(amounts.shipping);
+  const valid = isRefundPart(goods) && isRefundPart(shipping);
+  const { result, again } = useQuote(
+    orderId,
+    refundId !== null && valid ? { goods, shipping } : null,
+  );
+  const quote = result?.status === "ok" ? result.quote : null;
+  const waiting = valid && goods + shipping > 0 && quote === null;
 
   function open() {
     setRefundId(globalThis.crypto.randomUUID());
@@ -64,6 +73,7 @@ export function GoodwillRefundForm({ orderId }: { orderId: string }) {
     setAmountError("");
     setNoteError("");
     setError("");
+    again();
   }
 
   function close() {
@@ -110,7 +120,11 @@ export function GoodwillRefundForm({ orderId }: { orderId: string }) {
       toast.success(res.message);
       return;
     }
-    if (res.stale) toast.error(res.error);
+    if (res.stale) {
+      toast.error(res.error);
+      setConfirming(false);
+      again();
+    }
     setError(res.error);
   }
 
@@ -133,7 +147,11 @@ export function GoodwillRefundForm({ orderId }: { orderId: string }) {
               >
                 Quay lại
               </Button>
-              <Button onClick={submit} isLoading={pending} disabled={pending}>
+              <Button
+                onClick={submit}
+                isLoading={pending}
+                disabled={pending || quote === null}
+              >
                 Xác nhận hoàn tiền
               </Button>
             </>
@@ -142,7 +160,9 @@ export function GoodwillRefundForm({ orderId }: { orderId: string }) {
               <Button variant="outline" onClick={close}>
                 Huỷ
               </Button>
-              <Button onClick={review}>Hoàn tiền</Button>
+              <Button onClick={review} disabled={waiting}>
+                Hoàn tiền
+              </Button>
             </>
           )
         }
@@ -150,10 +170,14 @@ export function GoodwillRefundForm({ orderId }: { orderId: string }) {
         <div className="space-y-3">
           {confirming ? (
             <p>
-              Hoàn <strong>{formatPrice(goods)}</strong> tiền hàng và{" "}
-              <strong>{formatPrice(shipping)}</strong> phí vận chuyển cho người
-              mua? Người chịu khoản hoàn: {bearer ? BEARERS[bearer] : ""}. Thao
-              tác không hoàn tác được.
+              Hoàn <strong>{formatMoney(goods)}</strong> tiền hàng và{" "}
+              <strong>{formatMoney(shipping)}</strong> phí vận chuyển cho người
+              mua?{" "}
+              {quote
+                ? `Người mua nhận lại ${formatParts(quote.money, quote.xu)}. `
+                : ""}
+              Người chịu khoản hoàn: {bearer ? BEARERS[bearer] : ""}. Thao tác
+              không hoàn tác được.
             </p>
           ) : (
             <>
@@ -178,6 +202,21 @@ export function GoodwillRefundForm({ orderId }: { orderId: string }) {
                   />
                 </div>
               ))}
+              {quote ? (
+                <div className="text-sm">
+                  <p>
+                    Còn hoàn được: {formatMoney(quote.goodsLeft)} tiền hàng,{" "}
+                    {formatMoney(quote.shippingLeft)} phí vận chuyển.
+                  </p>
+                  {goods + shipping > 0 ? (
+                    <p>
+                      Người mua nhận lại {formatParts(quote.money, quote.xu)}.
+                    </p>
+                  ) : null}
+                </div>
+              ) : valid ? (
+                <QuoteNotice result={result} onRetry={again} />
+              ) : null}
               {amountError ? (
                 <p id={`${id}-amount-error`} className="text-sm text-danger">
                   {amountError}

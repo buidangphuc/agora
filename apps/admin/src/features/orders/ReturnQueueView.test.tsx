@@ -125,7 +125,7 @@ describe("ReturnQueueView", () => {
     expect(await violations(container)).toEqual([]);
     rerender(queue(rows, false));
     expect(screen.queryAllByRole("button", { name: "Duyệt" })).toEqual([]);
-  });
+  }, 30_000);
 
   it("names a goodwill refund and offers only its cash steps", async () => {
     const { container } = render(

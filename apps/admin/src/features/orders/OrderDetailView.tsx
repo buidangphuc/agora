@@ -1,7 +1,4 @@
-import type {
-  ViewOrder,
-  ViewOrderReturn,
-} from "@fe-platform/contract/views/orders";
+import type { ViewOrder } from "@fe-platform/contract/views/orders";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
 import { Link } from "@fe-platform/ui/adapters/Link";
@@ -10,19 +7,21 @@ import { formatPrice } from "@/components/ui/format";
 import { customerHref } from "@/domain/customer";
 import { formatNumericDate, formatVnMinutes } from "@/domain/dateTime";
 import { GoodwillRefundForm } from "@/features/finance/GoodwillRefundForm";
+import { formatXu } from "@/features/finance/domain/amounts";
 import { paymentsHref } from "@/features/finance/domain/financeParams";
+import { OrderUndoSection } from "@/features/undos/OrderUndoSection";
+import { ReadFailure } from "@/features/undos/ReadFailure";
+import type { UndoRights } from "@/features/undos/UndoControls";
 import type { OrderSagaStep } from "@/lib/gateway/orders";
+import type { UndoList } from "@/lib/gateway/undos";
 
 import { OrderControls } from "./OrderControls";
 import { SAGA_STEP_STATES, SAGA_STEP_TITLES } from "./domain/orderLabels";
 import {
-  getReturnReasonText,
   isCancelled,
   isShipped,
   orderMoves,
   orderStateText,
-  staffCashText,
-  takesGoodwillRefund,
 } from "./domain/orderRules";
 
 export type Section<T> = T | "unavailable";
@@ -42,18 +41,20 @@ const Failed = () => (
 export function OrderDetailView({
   order,
   steps,
-  returns,
+  undos,
   canEdit,
   canForceCancel,
-  canRefund,
+  goodwill,
   linkPayment,
-}: {
+  canDecide,
+  canRetry,
+}: UndoRights & {
   order: ViewOrder;
   steps: Section<OrderSagaStep[]>;
-  returns: Section<ViewOrderReturn[]> | null;
+  undos: UndoList | null;
   canEdit: boolean;
   canForceCancel: boolean;
-  canRefund: boolean;
+  goodwill: "form" | "none" | "unavailable";
   linkPayment: boolean;
 }) {
   const { status } = order;
@@ -73,8 +74,11 @@ export function OrderDetailView({
           shipped={isShipped(status)}
         />
       ) : null}
-      {canRefund && takesGoodwillRefund(order) ? (
+      {goodwill === "form" ? (
         <GoodwillRefundForm key={order.id} orderId={order.id} />
+      ) : null}
+      {goodwill === "unavailable" ? (
+        <ReadFailure text="Chưa tính được số tiền hoàn." />
       ) : null}
       {linkPayment ? (
         <Link
@@ -122,7 +126,7 @@ export function OrderDetailView({
               label: "Giảm giá của sàn",
               children: formatPrice(order.platformDiscountAmount),
             },
-            { key: "xu", label: "Xu", children: formatPrice(order.xuAmount) },
+            { key: "xu", label: "Xu", children: formatXu(order.xuAmount) },
             {
               key: "total",
               label: "Người mua trả",
@@ -140,7 +144,7 @@ export function OrderDetailView({
             },
             {
               key: "refunded",
-              label: "Đã hoàn thiện chí",
+              label: "Đã chấp nhận hoàn thiện chí",
               children: formatPrice(order.directRefundedAmount ?? 0),
             },
             {
@@ -211,29 +215,15 @@ export function OrderDetailView({
           ))}
         </ol>
       )}
-      {returns === null ? null : (
+      {undos === null ? null : (
         <>
-          <Heading>Trả hàng</Heading>
-          {returns === "unavailable" ? (
-            <Failed />
-          ) : returns.length === 0 ? (
-            <p className="text-sm text-text-secondary">
-              Không có yêu cầu trả hàng.
-            </p>
-          ) : (
-            <ul className="space-y-1 text-sm">
-              {returns.map((r) => {
-                const cash = staffCashText(r.moneyState, r.cashPart);
-                return (
-                  <li key={r.id}>
-                    {r.id} · {r.statusText} · {formatPrice(r.refundAmount)} ·{" "}
-                    {getReturnReasonText(r)}
-                    {cash ? ` · ${cash}` : ""}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+          <Heading>Hoàn và trả</Heading>
+          <OrderUndoSection
+            list={undos}
+            method={order.paymentMethod}
+            canDecide={canDecide}
+            canRetry={canRetry}
+          />
         </>
       )}
     </div>

@@ -45,10 +45,12 @@ const askToCancel = (status: OrderStatus, shippedAt = "") => {
     <OrderDetailView
       order={{ ...mapOrder(new Order({ id: "o-1", status })), shippedAt }}
       steps={[]}
-      returns={null}
+      undos={null}
       canEdit={false}
       canForceCancel
-      canRefund={false}
+      goodwill="none"
+      canDecide={false}
+      canRetry={false}
       linkPayment={false}
     />,
   );
