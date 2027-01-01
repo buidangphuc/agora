@@ -560,6 +560,40 @@ describe("words of an undo", () => {
     }
   });
 
+  it("names no shipping fee of money that was not collected", () => {
+    const unpaid = {
+      kind: UndoKind.CANCEL,
+      stage: UndoStage.CANCELLED_NOT_COLLECTED,
+      channel: UndoChannel.NONE,
+      money: 0,
+      shipping: 32000,
+    };
+    for (const reader of READERS) {
+      for (const xu of [0, 7106, 40000]) {
+        expect(
+          undoFacts(undo({ ...unpaid, xu }), reader).join(" "),
+        ).not.toContain("vận chuyển");
+      }
+      expect(
+        undoFacts(
+          undo({ money: 10000, xu: 7106, shipping: 32000 }),
+          reader,
+        ).join(" "),
+      ).not.toContain("vận chuyển");
+      expect(
+        undoFacts(
+          undo({
+            ...unpaid,
+            stage: UndoStage.MONEY_ON_THE_WAY,
+            money: 429000,
+            xu: 0,
+          }),
+          reader,
+        ),
+      ).toContain("Trong đó có 32.000đ phí vận chuyển.");
+    }
+  });
+
   it("a return of nothing says why", () => {
     const vouchers = "Voucher đã trả hết tiền hàng nên không có tiền hoàn lại.";
     const others =

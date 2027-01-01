@@ -174,6 +174,7 @@ const RETURN_KIND_CHOICES: Record<keyof Labels["returnKindChoice"], true> = {
 
 const RETURN_KIND_NOTES: Record<keyof Labels["returnKindNote"], true> = {
   REFUND_ONLY: true,
+  REFUND_ONLY_BLOCKED: true,
   GOODS_BLOCKED: true,
 };
 

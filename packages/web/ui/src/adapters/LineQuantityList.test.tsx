@@ -89,6 +89,57 @@ describe("LineQuantityList", () => {
     ]);
   });
 
+  it.each([
+    { max: 2, typed: 2 },
+    { max: 0, typed: 0 },
+  ])("keeps a number above a limit of $max until it is lowered", async (row) => {
+    const user = setupUser();
+    const onChange = vi.fn();
+    function Lowered() {
+      const [value, setValue] = useState(3);
+      return (
+        <LineQuantityList
+          label="Sản phẩm trả"
+          lines={[{ id: "a", name: "Áo thun", max: row.max, value }]}
+          limitText={limitText}
+          onChange={(id, next) => {
+            onChange(id, next);
+            setValue(next);
+          }}
+        />
+      );
+    }
+    const { container } = render(<Lowered />);
+    const field = screen.getByRole("spinbutton");
+    expect(field).toHaveValue("3");
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    expect(await violations(container)).toEqual([]);
+    await user.click(field);
+    await user.tab();
+    expect(onChange).not.toHaveBeenCalled();
+    await user.clear(field);
+    await user.type(field, String(row.typed));
+    await user.tab();
+    expect(onChange.mock.calls).toEqual([["a", row.typed]]);
+  });
+
+  it("lowers a number above the limit by a step", async () => {
+    const user = setupUser();
+    const onChange = vi.fn();
+    render(
+      <LineQuantityList
+        label="Sản phẩm trả"
+        lines={[{ id: "a", name: "Áo thun", max: 2, value: 5 }]}
+        limitText={limitText}
+        onChange={onChange}
+      />,
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Giảm số lượng Áo thun" }),
+    );
+    expect(onChange.mock.calls).toEqual([["a", 2]]);
+  });
+
   it("wraps a long name in a narrow screen", () => {
     render(
       <LineQuantityList

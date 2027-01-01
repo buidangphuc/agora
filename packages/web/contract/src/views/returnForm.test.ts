@@ -96,18 +96,40 @@ describe("words of the return form", () => {
     ).toEqual(["Voucher đã trả hết tiền hàng nên không có tiền hoàn lại."]);
   });
 
+  it("keeps the shipping fee next to the whole it is part of", () => {
+    expect(
+      quoteLines(
+        claim({
+          channel: UndoChannel.SELLER_CASH,
+          money: 10000,
+          xu: 50000,
+          asked: 30000,
+          goods: 30000,
+          shipping: 30000,
+        }),
+      ),
+    ).toEqual([
+      "Bạn nhận lại 10.000đ và 50.000 xu, dự kiến.",
+      "Trong đó có 30.000đ phí vận chuyển.",
+      "Người bán trả bạn 10.000đ tiền mặt.",
+    ]);
+  });
+
   it("says what a claim without goods excludes", () => {
     const without =
       "Không gồm phí vận chuyển. Sau khi gửi, bạn không thể gửi thêm yêu cầu trả hàng cho đơn này, trừ khi yêu cầu này bị từ chối.";
     const blocked =
       "Đơn này đã có yêu cầu hoàn tiền không trả hàng, nên bạn không thể gửi thêm yêu cầu trả hàng.";
     expect(kindNote("REFUND_ONLY", false)).toEqual([without]);
-    expect(kindNote("REFUND_ONLY", true)).toEqual([blocked, without]);
+    expect(kindNote("REFUND_ONLY", true)).toEqual([
+      blocked,
+      "Không gồm phí vận chuyển.",
+    ]);
     expect(kindNote("GOODS", true)).toEqual([blocked]);
     expect(kindNote("GOODS", false)).toEqual([]);
-    for (const note of kindNote("REFUND_ONLY", true, "en")) {
-      expect(note).toContain("cannot request a further return");
-    }
+    const [first, second] = kindNote("REFUND_ONLY", true, "en");
+    expect(first).toContain("cannot request a further return");
+    expect(second).toBe("Does not include the shipping fee.");
   });
 
   it("checks the amount against the limit", () => {
