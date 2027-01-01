@@ -12,11 +12,11 @@ Its own scenarios are contract and word tests. The e2e scenarios of the step are
 
 ## 2. What keeps the other units green
 
-- [ ] 2.1 Red then green in `order`: the rows of a disputed claim and a disputed cash in `store/stage_test.go`, the field `Disputed`, the first row of `StageOfClaim`, which now takes the return, and of `StageOfUndo`; its caller in `rpc/undo_list.go` (unit)
-- [ ] 2.2 Red then green in `order`: `events/dispute_events_test.go` (new) with the golden files of `ReturnChanged`, `UndoProgressed` and a ruling in `UndoDecided`, the event id `return-disputed`, `previous_stage` and `order_money_held` in the builders, `WasDisputed`, `DisputeID` and `At` in `ReturnChange` (contract)
-- [ ] 2.3 Red then green in `engagement`: `events/dispute_changed.go` with its test and six golden files of the whole envelope, without a principal (contract)
-- [ ] 2.4 `notification`: 22 fields in `notice_code_pg_test.go`, `ruled_provider` and `ruled_cash` in `order_golden_test.go` with the codes of today, IN_DISPUTE in `namedStages`, the codes 130 to 137 in `notYetWritten` of `audience_test.go`
-- [ ] 2.5 Both RPCs in `internalRPCs` of `rpc_classification_test.go`; `go test` of `contracts`, `edge/gateway`, `order`, `engagement` and `notification` green
+- [x] 2.1 Red then green in `order`: the rows of a disputed claim and a disputed cash in `store/stage_test.go`, the field `Disputed`, the first row of `StageOfClaim`, which now takes the return, and of `StageOfUndo`; its caller in `rpc/undo_list.go` (unit)
+- [x] 2.2 Red then green in `order`: `events/dispute_events_test.go` (new) with the golden files of `ReturnChanged`, `UndoProgressed` and a ruling in `UndoDecided`, the event id `return-disputed`, `previous_stage` and `order_money_held` in the builders, `WasDisputed`, `DisputeID` and `At` in `ReturnChange` (contract)
+- [x] 2.3 Red then green in `engagement`: `events/dispute_changed.go` with its test and six golden files of the whole envelope, without a principal (contract)
+- [x] 2.4 `notification`: 22 fields in `notice_code_pg_test.go`, `ruled_provider` and `ruled_cash` in `order_golden_test.go` with the codes of today, IN_DISPUTE in `namedStages`, the codes 130 to 137 in `notYetWritten` of `audience_test.go`
+- [x] 2.5 Both RPCs in `internalRPCs` of `rpc_classification_test.go`; `go test` of `contracts`, `edge/gateway`, `order`, `engagement` and `notification` green
 
 ## 3. Words
 
