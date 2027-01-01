@@ -76,7 +76,7 @@ The unit may be sold twice. Compare the stock of the listing with what the shop 
 
 ### `undelivered_order`: an order hangs on the road
 `subject_id` is the order. It is SHIPPED, was handed over more than 14 days ago, and neither a delivery nor an end of its parcel was heard. The rule reads every such order, whatever the period. Search in this order:
-1. `ParcelNotCreated`: there is no parcel.
+1. `ParcelNotCreated` or `ParcelHandOverWaiting`: there is no parcel.
 2. `ParcelEventRefused`: `order` refused the news of the parcel.
 3. `ParcelEventWaiting`: `order` has not applied it yet.
 4. A parcel that really is still on its way.

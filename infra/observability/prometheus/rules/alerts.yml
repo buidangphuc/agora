@@ -66,6 +66,13 @@ groups:
         annotations:
           summary: "{{ $labels.exported_job }} refused the news of a parcel; its order does not follow"
           runbook: docs/runbooks/alerts.md
+      - alert: ParcelHandOverWaiting
+        expr: max by (exported_job) (marketplace_logistics_parcel_event_age_seconds) > 900
+        for: 5m
+        labels: { severity: warning, service: "{{ $labels.exported_job }}" }
+        annotations:
+          summary: "{{ $labels.exported_job }} has not made the parcel of a shipped order for {{ $value }} seconds; all later ones wait"
+          runbook: docs/runbooks/alerts.md
       - alert: ParcelEventWaiting
         expr: max by (exported_job) (marketplace_order_parcel_event_age_seconds) > 900
         for: 5m

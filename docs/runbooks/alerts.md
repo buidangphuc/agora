@@ -14,6 +14,7 @@ Pipeline: Prometheus rules (`infra/gitops/platform/monitoring/alerts.yaml`) -> A
 | `Ga4ReconcileDivergence` | GA4 vs first-party event count diverges > 35% for 5m (`ga4_reconcile_diff_ratio > 0.35`, `analytics`) | `ga4_reconcile_diff_ratio` | warning |
 | `OutboxRowsParked` | a service has had a parked outbox row for 5m | `marketplace_outbox_rows{state="parked"}` | warning |
 | `ParcelNotCreated` | `logistics` refused a shipped order for good in the last 24 h | `marketplace_logistics_parcel_events_refused_total` | warning |
+| `ParcelHandOverWaiting` | `logistics` has not made the parcel of a shipped order for 15 minutes, for 5m | `marketplace_logistics_parcel_event_age_seconds` | warning |
 | `ParcelEventRefused` | `order` refused the news of a parcel for good in the last 24 h | `marketplace_order_parcel_events_refused_total` | warning |
 | `ParcelEventWaiting` | `order` has not applied a parcel event for 15 minutes, for 5m | `marketplace_order_parcel_event_age_seconds` | warning |
 | `ReconciliationOpenItems` | a nightly comparison has an open difference for 5m, see `docs/runbooks/reconciliation.md` | `marketplace_reconciliation_open_items` | warning |
@@ -52,13 +53,21 @@ Kafka refused an event of the service for good, for example because it is too la
 6. Check that `marketplace_outbox_rows{state="parked", exported_job="<service>"}` is back at 0 and that the alert is resolved.
 
 ## ParcelNotCreated
-`logistics` refused an `OrderShipped` for good, so that order has no parcel. The record is in `order.events.logistics.dlq` for 7 days. An outage does not end here: the consumer tries an event again until it is stored, and logs `consume: handler failed` while it waits.
+`logistics` refused an `OrderShipped` for good, so that order has no parcel. The record is in `order.events.logistics.dlq` for 7 days. An outage does not end here: the consumer tries an event again until it is stored, and logs `consume: handler failed` while it waits, see `ParcelHandOverWaiting`.
 
 1. Read the reason in the header `dlq-error`: `rpk topic consume order.events.logistics.dlq -X brokers=redpanda:9092 -o start -f '%o %h{%k=%v; }\n'`, run where `rpk` reaches the broker (in compose, `exec redpanda`). Leave the value of the record unprinted: it holds account ids.
 2. Fix the cause first. `missing or malformed OrderShipped fields` or `unmarshal` is a bug of the producer in `order` or a contract that `logistics` does not know yet; the same record is refused again until the service that reads it is fixed. A database error of class 22, 23 or 54, or a parcel code that is already taken, needs the row or the schema looked at.
 3. Count what would be sent: `KAFKA_BROKERS=<brokers> go run ./packages/go/cmd/dlq-redrive -dlq-topic order.events.logistics.dlq -dry-run`.
 4. Run the same command without `-dry-run`. It sends the records back to `order.events`, so every consumer of that topic reads them again. On a cluster it needs the right to produce to `order.events`, which only `order` has.
 5. Check that the parcel is there (the parcel list of the app `shipping`, searched by order id) and that `order.events.logistics.dlq` got no new record. The alert ends 24 h after the last refusal.
+
+## ParcelHandOverWaiting
+`logistics` has tried the same `OrderShipped` for more than 15 minutes. One record is handled at a time, so every later shipped order waits behind it. Nothing is lost: the parcel appears later, as long as Kafka still keeps the event.
+
+1. Read `consume: handler failed` in the log of `logistics`.
+2. `logistics_db` down or slow: bring it back. The parcel is made on the next try.
+3. The broker down or `logistics` not running: bring it back. The gauge is only as fresh as the last attempt, so check that `logistics` still exports.
+4. An error that no retry can fix is a bug of the classification in `logistics`: release a fix. Do not skip the offset.
 
 ## ParcelEventRefused
 `order` refused a `ParcelMoved` for good, so that order does not follow its parcel. The record is in `logistics.events.order.dlq` for 7 days. An outage does not end here, see `ParcelEventWaiting`.
