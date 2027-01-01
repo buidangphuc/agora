@@ -24,13 +24,11 @@ type BookedBatch struct {
 	At time.Time
 }
 
-// StatementUndo is an undo that names a seller; GivenBack is its money when it is booked and its cash is done.
 type StatementUndo struct {
 	SellerID  string
 	GivenBack int64
 }
 
-// StatementRecord is what the tables hold about one order, for all its sellers: batches by time then id, undos by seq then id.
 type StatementRecord struct {
 	OrderID    string
 	Batches    []BookedBatch
@@ -40,7 +38,6 @@ type StatementRecord struct {
 	Undos      []StatementUndo
 }
 
-// StatementReader is who asks; Staff holds payment.view.
 type StatementReader struct {
 	UserID string
 	Staff  bool
@@ -65,7 +62,6 @@ type OrderStatement struct {
 	OtherSellerIDs    []string
 }
 
-// StatementFor picks the seller whose statement the reader may see and builds it from the rows that name this seller.
 func StatementFor(r StatementRecord, reader StatementReader) (OrderStatement, error) {
 	sellerID := statementSeller(r, reader)
 	if sellerID == "" {
@@ -224,7 +220,6 @@ func readStatement(ctx context.Context, tx pgx.Tx, orderID string) (StatementRec
 	return r, nil
 }
 
-// OrderStatement reads one snapshot of the books and writes nothing.
 func (s *PostgresSettlementLedger) OrderStatement(ctx context.Context, orderID string, reader StatementReader) (OrderStatement, error) {
 	var record StatementRecord
 	err := pgx.BeginTxFunc(ctx, s.pool, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {

@@ -132,6 +132,9 @@ func TestWhoReadsAStatement(t *testing.T) {
 		if status.Code(err) != tc.want || (got != nil) != (tc.want == codes.OK) {
 			t.Errorf("%s: %v %v, want %v", name, got, err, tc.want)
 		}
+		if tc.want == codes.NotFound && status.Convert(err).Message() != "statement not found" {
+			t.Errorf("%s: message %q", name, status.Convert(err).Message())
+		}
 	}
 }
 
