@@ -539,12 +539,7 @@ Known limits:
 | 4 | The seller says once per return how many units can be sold again. Later he corrects the stock of the product as today. |
 | 5 | When Agora gave the shipping fee as goodwill and the buyer then returns all goods out of a change of mind, the whole order is undone and the seller does not keep the compensation. In the other order he keeps it. This is what `payment` books today. |
 | 6 | "Units sold in 30 days" stay as they are until all goods of an order are back. No change in `analytics`. |
-
-## Open question
-
-| # | Question | Options | Default in this design |
-|---|---|---|---|
-| 7 | A return of goods is rejected, the buyer then asks for money without goods, and staff rule for the buyer on the rejected return. Does the ruling still give the return? | a) yes, what is left of the order after the claim without goods, because staff see both. While an open claim holds all the goods, the ruling waits until that claim is decided. When it holds a part, the ruling gives the rest at once and uses up the units; if the claim is then rejected, the buyer has to ask for that part again, as money. b) no, the block also stops a ruling, and staff use a goodwill refund | a |
+| 7 | A return of goods is rejected, the buyer then asks for money without goods, and staff rule for the buyer on the rejected return: the ruling gives what is left of the order after the claim without goods. While an open claim holds all the goods, the ruling waits until that claim is decided. When it holds a part, the ruling gives the rest at once and uses up the units; if the claim is then rejected, the buyer asks for that part again, as money. |
 
 ## What M6 changes, for M7 and M8
 

@@ -568,6 +568,7 @@ Settled by the owner on 2027-01-01 for M6:
 - The seller says once per return how many units can be sold again.
 - When Agora gave the shipping fee as goodwill and the buyer later returns all goods out of a change of mind, the whole order is undone and the seller does not keep the compensation. In the other order he keeps it.
 - "Units sold in 30 days" stay as they are until all goods of an order are back.
+- A ruling for the buyer on a rejected return still gives what is left when he asked for money without goods in between. It waits while that claim is open and holds all the goods.
 
 D1, D3, D4 and D9 were shown to the owner in short form in the logistics session on 2026-12-31 ("theo bên họ hết"). Later that day the owner said to build. D2 and D3 touch people outside: legal should confirm D2, and D3 needs a line in the terms for sellers before a launch.
 
