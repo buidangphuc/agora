@@ -2398,7 +2398,7 @@ features:
     entry_route: /admin/orders
     services: [order]
     acceptance:
-      - "When every RPC above is called on a foreign order by a visitor, a stranger, a caller with `admin` and `order.admin`, a service with all eight names, and by eight members with one permission each"
+      - "When every RPC above is called on a foreign order by a visitor, a stranger, a caller with `admin` and `order.admin`, a service with the names of all these permissions, and by one member for each permission"
       - "Then exactly the calls of the held permission succeed, the visitor gets `UNAUTHENTICATED` and all others `PERMISSION_DENIED`"
     tags: [staff, order]
     status: not-testable
@@ -7212,7 +7212,8 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "Dispute refund: Rejected return of an online-paid order is refunded"
+      - "When a `DisputeChanged` event (RESOLVED, BUYER_FAVOUR) names a REJECTED return of a Paid-online order whose remaining returnable amount covers the return"
+      - "Then the return ends REFUND_DECIDED and exactly one `UndoDecided` outbox row exists for it with what the claim asked for as its asked value and the award of the event as its value"
     tags: [order, dispute, unit]
     status: not-testable
     notes: "VERIFIED BY order `internal/events` `TestDisputeBuyerFavourRejectedReturnRefunded`. Not producible end to end through the gateway (unit level)."
@@ -7252,7 +7253,8 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "Dispute refund: Return already refunded is left unchanged"
+      - "When a BUYER_FAVOUR event names a return that is already REFUND_DECIDED and paid online"
+      - "Then the event is acknowledged, the return stays REFUND_DECIDED, the outbox still holds exactly one `UndoDecided` row and zero audit calls are made"
     tags: [order, dispute, unit]
     status: not-testable
     notes: "VERIFIED BY order `internal/events` `TestDisputeBuyerFavourAlreadyRefundedNoop`. Not producible end to end through the gateway (unit level)."
@@ -7312,7 +7314,8 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "Dispute refund: Audit event names the resolving admin"
+      - "When a BUYER_FAVOUR event with `resolver_id`=\"admin-1\", `dispute_id`=\"d-1\" and an award of 300000 names a REJECTED return \"r-1\" of order \"o-1\""
+      - "Then exactly one audit call is made before the first return change, with action `return.dispute_refund`, target `return_request`/\"r-1\", actor \"admin-1\" and metadata `order_id`=\"o-1\", `dispute_id`=\"d-1\", `ruling`=\"DISPUTE_RULING_BUYER_FAVOUR\", `from_status`=\"RETURN_STATUS_REJECTED\", `awarded_value`=\"300000\""
     tags: [order, dispute, unit]
     status: not-testable
     notes: "VERIFIED BY order `internal/events` `TestDisputeRefundWritesAuditBeforeChange`. Not producible end to end through the gateway (unit level)."
@@ -7383,7 +7386,8 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "Dispute refund: Event without resolver is a permanent error"
+      - "When a BUYER_FAVOUR event arrives with an empty `resolver_id`, and another with an award of 0"
+      - "Then the handler returns an error wrapping `ErrPermanent` for each, zero audit calls are made, and the return and its hold are unchanged"
     tags: [order, dispute, unit]
     status: not-testable
     notes: "VERIFIED BY order `internal/events` `TestDisputeRefundMissingResolverPermanent`. Not producible end to end through the gateway (unit level)."
@@ -7397,9 +7401,13 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "Dispute refund: Seller-favour ruling moves no return and no money"
+      - "When a `DisputeChanged` event (RESOLVED, SELLER_FAVOUR) names a REJECTED return"
+      - "Then the event is acknowledged, the return stays REJECTED, and zero audit calls and zero undos are written"
     tags: [order, dispute, unit]
     status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/dispute_test.go::TestDisputeSellerFavourNoop"
     notes: "VERIFIED BY order `internal/events` `TestDisputeSellerFavourNoop`. Not producible end to end through the gateway (unit level)."
 
   - id: order.dispute-refund-rejected-dispute-moves-no-return-and-no-money
@@ -7410,9 +7418,13 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "Dispute refund: Rejected dispute moves no return and no money"
+      - "When a `DisputeChanged` event with `status=REJECTED` names a rejected return, a cash that was reported before the dispute and an owed cash"
+      - "Then the return stays REJECTED, the reported cash is CASH_DONE, the owed cash stays SELLER_OWES, no undo is written and nothing is audited"
     tags: [order, dispute, unit]
     status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/dispute_test.go::TestDisputeRejectedStatusNoop"
     notes: "VERIFIED BY order `internal/events` `TestDisputeRejectedStatusNoop`. Not producible end to end through the gateway (unit level)."
 
   - id: order.dispute-refund-dispute-without-a-return-is-ignored
@@ -7423,9 +7435,13 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "Dispute refund: Dispute without a return is ignored"
+      - "When an event arrives with an empty `return_id`"
+      - "Then the handler returns an error wrapping `ErrPermanent`, and nothing is audited, held or changed"
     tags: [order, dispute, unit]
     status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/dispute_test.go::TestDisputeNoReturnIdNoop"
     notes: "VERIFIED BY order `internal/events` `TestDisputeNoReturnIdNoop`. Not producible end to end through the gateway (unit level)."
 
   - id: order.dispute-refund-other-event-types-are-ignored
@@ -7436,9 +7452,13 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "Dispute refund: Other event types are ignored"
+      - "When envelopes of the types `platform.engagement.v1.ReviewCreated` and `platform.engagement.v1.DisputeResolved` reach the consumer"
+      - "Then it returns nil and writes no dedupe row"
     tags: [order, dispute, unit]
     status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/dispute_test.go::TestDisputeConsumerIgnoresOtherTypes"
     notes: "VERIFIED BY order `internal/events` `TestDisputeConsumerIgnoresOtherTypes`. Not producible end to end through the gateway (unit level)."
 
   - id: order.dispute-refund-seller-favour-ruling-leaves-the-return-untouched-end-to-end
@@ -7449,12 +7469,13 @@ features:
     entry_route: /
     services: [order, engagement, payment, audit]
     acceptance:
-      - "Dispute refund: Seller-favour ruling leaves the return untouched end to end"
+      - "When the golden `DisputeChanged` of `engagement` for a ruling for the seller reaches the consumer of a REJECTED return"
+      - "Then the return is still REJECTED, its hold is closed, and no `return.dispute_refund` was audited"
     tags: [order, dispute, e2e]
     status: not-testable
     tests:
-      integration:
-        - "contexts/ordering/order/internal/events/dispute_test.go::TestDisputeSellerFavourNoop"
+      unit:
+        - "contexts/ordering/order/internal/events/dispute_contract_test.go::TestTheEventsOfEngagementAreRead"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.delivery-details-an-order-that-was-not-handed-over-has-a-fixed-reason
@@ -7616,7 +7637,8 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "Dispute refund: Redelivered event refunds once"
+      - "When the same BUYER_FAVOUR envelope (same event id) is delivered twice, and once more after its row in `processed_events` was lost"
+      - "Then the return is REFUND_DECIDED, exactly one `UndoDecided` outbox row and exactly one audit call exist"
     tags: [order, dispute, unit]
     status: not-testable
     tests:
@@ -7684,7 +7706,8 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "Dispute refund: Malformed envelope is dead-lettered"
+      - "When a record that is not a valid `EventEnvelope`, or whose payload is not a `DisputeChanged`, reaches the handler"
+      - "Then the handler returns an error wrapping `ErrPermanent` and nothing is audited or changed"
     tags: [order, dispute, unit]
     status: not-testable
     notes: "VERIFIED BY order `internal/events` `TestDisputeMalformedRecordPermanent`. Not producible end to end through the gateway (unit level)."
@@ -13181,8 +13204,8 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When a BUYER_FAVOUR event names a cash return that is REFUND_DECIDED, with its cash in SELLER_OWES or SELLER_SAYS_PAID"
-      - "Then the event is acknowledged and recorded as processed, the cash keeps its state, and zero transitions, audit calls and outbox rows are made"
+      - "When a BUYER_FAVOUR event names a cash return that is REFUND_DECIDED, with its cash in SELLER_OWES_RULED, CASH_DONE or CASH_CLOSED"
+      - "Then the event is acknowledged and recorded as processed, the cash keeps its state, an open hold is closed, and zero transitions, audit calls and outbox rows are made"
     tags: [order, unit]
     status: not-testable
     tests:
@@ -13769,7 +13792,7 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When a `DisputeResolved` event with SELLER_FAVOUR, one that is not RESOLVED, and one without a `return_id` arrive"
+      - "When a `DisputeChanged` event with SELLER_FAVOUR, and one with the status REJECTED, name a PENDING return, an APPROVED one and a refund that was paid online"
       - "Then each is acknowledged, no permission of a user is involved, and no return, undo or audit entry is written"
     tags: [undo-record]
     status: not-testable
@@ -13787,7 +13810,7 @@ features:
     services: [order]
     acceptance:
       - "When BUYER_FAVOUR events name a PENDING, an APPROVED and a REJECTED return of cancelled orders, followed by one of a completed order"
-      - "Then the first three are acknowledged and recorded as processed without an audit call, an undo or a dead letter, and the fourth is refunded"
+      - "Then the first three are acknowledged and recorded as processed without an audit call, an undo, an open hold or a dead letter, and the fourth is refunded"
     tags: [order-reads-answers]
     status: not-testable
     tests:
@@ -13871,9 +13894,9 @@ features:
     entry_route: "/"
     services: [order]
     acceptance:
-      - "Given an online order and a completed cash order, each of 392000 dong and 37000 xu, whose returns of 429000 were rejected and disputed"
-      - "When the seller gives 1 of the goods of each back and staff then rule for the buyer"
-      - "Then each ruling gives 428999 with 391999 dong and 37000 xu, the cash of the second is owed by ruling, and no record goes to the DLQ"
+      - "Given an online order and a completed cash order, each of 392000 dong and 37000 xu, whose returns of all units as defective, 429000 with the shipping, were rejected and are not disputed yet"
+      - "When the seller asks to give 1 of the goods of each back, and the returns are then disputed and ruled for the buyer"
+      - "Then the online refund is accepted and its ruling gives 428999 with 391999 dong, the cash refund fails with `REFUND_ABOVE_REST` and its ruling gives 429000 with 392000 dong owed by ruling, both give 37000 xu, and no record goes to the DLQ"
     tags: [goodwill-refund]
     status: not-testable
     tests:
@@ -13906,8 +13929,8 @@ features:
     entry_route: "/"
     services: [order]
     acceptance:
-      - "When a BUYER_FAVOUR event names a REJECTED return of an order whose other returns hold all of its value"
-      - "Then the handler returns an error wrapping `ErrPermanent`, the return stays REJECTED, no undo and no event is written, and `Run` produces the record to the DLQ topic once"
+      - "When a BUYER_FAVOUR event names a REJECTED return of an order whose other returns are decided and took all of its value"
+      - "Then the handler returns an error wrapping `ErrPermanent`, the return stays REJECTED, its hold is closed, no undo and no event is written, and `Run` produces the record to the DLQ topic once"
     tags: [goodwill-refund]
     status: not-testable
     tests:
@@ -14785,7 +14808,7 @@ features:
     entry_route: "/"
     services: [order]
     acceptance:
-      - "When the table test walks every claim status and every kind, channel, money state, booking state, refusal code, value and value undone before that the database allows for an undo"
+      - "When the table test walks every claim status and every kind, channel, money state, booking state, refusal code, value and value undone before that the database allows for an undo, each with and without a confirmed dispute"
       - "Then each gives the stage of the table, none gives UNSPECIFIED, and every stage of the contract is reached; a new state without a row fails the test"
     tags: [order, undo]
     status: not-testable
@@ -14854,7 +14877,7 @@ features:
     services: [order]
     acceptance:
       - "When the deadline of each stage is compared with the time at which the sweep acts or the right to dispute begins or ends, for shipped, completed and cancelled orders"
-      - "Then they are equal, except that the right to dispute a rejection on a shipped order has no end and is only never over before the deadline, a stage without such a time has none, and the deadline of a rejection does not move to an earlier time when the order completes"
+      - "Then they are equal, except that the right to dispute a rejection on a shipped order has no end and is only never over before the deadline, a stage without such a time has none, a rejection whose dispute was lost has none, owed cash after a rejected dispute names the third day after it, time that a closed hold gave is counted, a rejection and a report with an unconfirmed hold keep their deadline until it passes and have none after it, and the deadline of a rejection does not move to an earlier time when the order completes"
     tags: [order, undo]
     status: not-testable
     tests:
@@ -15041,8 +15064,8 @@ features:
     entry_route: "/"
     services: [order]
     acceptance:
-      - "When the buyer, the seller, a member with `return.view`, one with `refund.view` and a member of staff who is also the seller list an order with every kind of undo"
-      - "Then each gets exactly the fields of the table of the design, the note of the buyer does not reach the member with `refund.view` alone, and no note of staff reaches a party"
+      - "When the buyer, the seller, a member with `return.view`, one with `refund.view`, one with `dispute.view` and a member of staff who is also the seller list an order with every kind of undo"
+      - "Then each gets exactly the fields of the table of the design, the note of the buyer does not reach the members with `refund.view` or `dispute.view` alone, and no note of staff reaches a party"
     tags: [order, undo]
     status: not-testable
     tests:
@@ -15144,7 +15167,7 @@ features:
     entry_route: "/"
     services: [order]
     acceptance:
-      - "When orders with 1 and with 30 undos and claims are listed"
+      - "When orders with 1 and with 30 undos, claims and holds are listed"
       - "Then both make the same number of queries"
     tags: [order, undo]
     status: not-testable
@@ -15161,8 +15184,8 @@ features:
     entry_route: "/"
     services: [order]
     acceptance:
-      - "When the test walks every state of a claim and an undo, on an order on the road, a delivered, a completed and a cancelled one, for the buyer, the seller, staff with each permission and a stranger, and makes the call of every action"
-      - "Then an action is offered exactly when the call is accepted, and a refused call changes nothing; RETRY_BOOKING and DISPUTE are accepted whenever they are offered, and may be accepted where they are not"
+      - "When the test walks every state of a claim and an undo, without a hold, with an unconfirmed one of 1 second, of 2 minutes and of 24 hours, with a confirmed one and after a lost dispute, on an order on the road, a delivered, a completed and a cancelled one, for the buyer, the seller, staff with each permission and a stranger, and makes the call of every action, for DISPUTE `OpenDisputeHold` by the service with `order.dispute_hold` and the id of the caller as the buyer"
+      - "Then an action is offered exactly when the call is accepted, and a refused call changes nothing; RETRY_BOOKING is accepted whenever it is offered, and may be accepted where it is not; the state with the unconfirmed hold of 1 second is the one exception by name: there DISPUTE is accepted from the buyer and not offered"
     tags: [order, undo]
     status: not-testable
     tests:
@@ -15263,8 +15286,8 @@ features:
     entry_route: "/"
     services: [order]
     acceptance:
-      - "When 25 undos and claims of every state are read queue by queue and page by page"
-      - "Then each open one appears once in its queue, oldest first, with the same stage as `ListOrderUndos`, closed ones do not appear, and the counts equal the rows"
+      - "When 25 undos, claims and holds of every state are read queue by queue and page by page"
+      - "Then each open one appears once in its queue, a disputed cash also in the queue of its cash, oldest first, with the same stage as `ListOrderUndos`, closed ones do not appear, and the counts equal the rows"
     tags: [order, undo]
     status: not-testable
     tests:
@@ -15331,8 +15354,8 @@ features:
     entry_route: "/"
     services: [order]
     acceptance:
-      - "When a member with `return.view`, one with `refund.view`, one with `order.view`, the seller and a service ask for each queue and for the counts"
-      - "Then the first two get their queues and counts of these only, a queue of the other right and all calls of the last three fail with `PERMISSION_DENIED`, and an unknown queue or cursor fails with `INVALID_ARGUMENT`"
+      - "When a member with `return.view`, one with `refund.view`, one with `dispute.view`, one with `order.view`, the seller and a service ask for each queue and for the counts"
+      - "Then the first three get their queues and counts of these only, a queue of another right and all calls of the last three fail with `PERMISSION_DENIED`, and an unknown queue or cursor fails with `INVALID_ARGUMENT`"
     tags: [order, undo]
     status: not-testable
     tests:
@@ -15348,7 +15371,7 @@ features:
     entry_route: "/"
     services: [order]
     acceptance:
-      - "When each statement of the queues and of the counts is explained with a generic plan and 100000 closed undos"
+      - "When each statement of the queues and of the counts is explained with a generic plan, 100000 closed undos and 10000 closed holds"
       - "Then each uses its partial index or the index of claims by status, and none does a sequential scan"
     tags: [order, undo]
     status: not-testable
@@ -15535,7 +15558,7 @@ features:
     entry_route: "/"
     services: [order]
     acceptance:
-      - "When a completed cash order of 500000 has a claim of 300000 rejected and a second claim of 300000 rejected or still open, and the seller refunds 200001 and then 200000 of the goods"
+      - "When a completed cash order of 500000 has a claim of 300000 without goods rejected and a second one of 300000 rejected or still open, both inside the time for a dispute, and the seller refunds 200001 and then 200000 of the goods"
       - "Then the first fails with `REFUND_ABOVE_REST` and `goods_left` 200000 and the second succeeds"
     tags: [goodwill-refund]
     status: not-testable
@@ -17023,6 +17046,1017 @@ features:
     tests:
       unit:
         - "contexts/ordering/order/internal/events/dispute_test.go::TestARejectedClaimWithoutGoodsGetsWhatAReturnLeft"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-hold-the-seven-days-stand-still
+    title: "Dispute hold: The seven days stand still"
+    persona: buyer
+    priority: P1
+    summary: "Dispute hold: The seven days stand still (change dispute-holds-in-order, capability cash-refund-claims)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When 100 reported cash claims are held for 8 days and one further claim without a hold is 8 days old, and the sweep runs once with a batch of 100"
+      - "Then the one without a hold is CASH_DONE and the 100 are still SELLER_SAYS_PAID"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/dispute_hold_pg_test.go::TestHeldCashDoesNotStarveTheSweep"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-hold-a-dispute-between-list-and-move-wins
+    title: "Dispute hold: A dispute between list and move wins"
+    persona: buyer
+    priority: P1
+    summary: "Dispute hold: A dispute between list and move wins (change dispute-holds-in-order, capability cash-refund-claims)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the sweep has listed a reported cash and the hold is opened before the sweep moves it"
+      - "Then the cash stays SELLER_SAYS_PAID"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/dispute_hold_pg_test.go::TestTheSweepChecksTheHoldAgain"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-hold-the-buyer-confirms-during-the-dispute
+    title: "Dispute hold: The buyer confirms during the dispute"
+    persona: buyer
+    priority: P1
+    summary: "Dispute hold: The buyer confirms during the dispute (change dispute-holds-in-order, capability cash-refund-claims)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the buyer confirms cash with a confirmed hold, and staff rule for him afterwards"
+      - "Then the cash is CASH_DONE, the hold is closed, the order can be released, one `UndoProgressed` has the stage before IN_DISPUTE and the actor BUYER, and the ruling changes nothing"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/dispute_hold_pg_test.go::TestTheBuyerConfirmsDuringTheDispute"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-hold-the-seller-reports-during-the-dispute
+    title: "Dispute hold: The seller reports during the dispute"
+    persona: buyer
+    priority: P1
+    summary: "Dispute hold: The seller reports during the dispute (change dispute-holds-in-order, capability cash-refund-claims)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the seller reports owed cash with a confirmed hold, and staff close another one"
+      - "Then the first is SELLER_SAYS_PAID, its stage stays IN_DISPUTE with `cash_reported`, and no event is written; the close fails with `RETURN_STATUS_NOT_ALLOWED`"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/rpc/dispute_hold_pg_test.go::TestTheSellerReportsDuringTheDispute"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-hold-an-open-dispute-stops-the-release
+    title: "Dispute hold: An open dispute stops the release"
+    persona: buyer
+    priority: P1
+    summary: "Dispute hold: An open dispute stops the release (change dispute-holds-in-order, capability dispute-holds)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Given a completed order paid online whose return was rejected"
+      - "When the buyer disputes on day 6, the return window ends, and the sweep runs on day 8 and on day 30"
+      - "Then no `OrderReturnsClosed` exists and `returns_closed_at` is empty"
+      - "And the event is written with the first run after staff ruled for the seller"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/dispute_hold_pg_test.go::TestAnOpenDisputeStopsTheRelease"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-hold-the-answer-names-what-can-be-awarded
+    title: "Dispute hold: The answer names what can be awarded"
+    persona: buyer
+    priority: P1
+    summary: "Dispute hold: The answer names what can be awarded (change dispute-holds-in-order, capability dispute-holds)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Given a delivered order of 392000 dong and 37000 xu, once online and once in cash"
+      - "When a rejected return of 429000, on an equal order one of 82396, and on a third, in cash, a decided return of 82396 that the seller reported as paid are held"
+      - "Then the limits are 429000, 82396 and 75290, only the last is fixed, and each answer names the seller"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/dispute_hold_pg_test.go::TestTheHoldNamesWhatCanBeAwarded"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-hold-two-disputes-share-what-is-left
+    title: "Dispute hold: Two disputes share what is left"
+    persona: buyer
+    priority: P1
+    summary: "Dispute hold: Two disputes share what is left (change dispute-holds-in-order, capability dispute-holds)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Given an online order of 500000 with three rejected returns: R1 of 300000, R2 of 300000 and R3 of 500000"
+      - "When the buyer disputes R1, R2 and R3 in this order, and staff give everything for R2 first and then for R1"
+      - "Then the limits are 300000 and 200000, the hold of R3 is refused with `DISPUTE_NOT_ALLOWED`, and the rulings give 200000 and 300000"
+      - "And after R1 is lost on an equal order, R3 can be disputed with the limit 300000"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/dispute_hold_pg_test.go::TestTwoDisputesShareWhatIsLeft"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-hold-a-second-try-takes-the-hold-over
+    title: "Dispute hold: A second try takes the hold over"
+    persona: buyer
+    priority: P1
+    summary: "Dispute hold: A second try takes the hold over (change dispute-holds-in-order, capability dispute-holds)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the buyer tries with the dispute id d1 on day 6 and with d2 on day 8 after a rejection, without an announcement in between"
+      - "Then one open hold exists, it names d2, its age counts from day 6, and no event was written"
+      - "And a try after the announcement of d2 fails with `DISPUTE_OPEN`"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/dispute_hold_pg_test.go::TestASecondTryTakesTheHoldOver"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-hold-the-hold-and-the-release-never-both-win
+    title: "Dispute hold: The hold and the release never both win"
+    persona: buyer
+    priority: P1
+    summary: "Dispute hold: The hold and the release never both win (change dispute-holds-in-order, capability dispute-holds)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a hold and the sweep reach 20 orders at the end of their time at the same moment"
+      - "Then each order has either the hold or the event, a refused hold reads `DISPUTE_NOT_ALLOWED`, and no call ends in a deadlock"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/dispute_hold_pg_test.go::TestAHoldAndTheReleaseNeverBothWin"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-hold-only-engagement-can-hold
+    title: "Dispute hold: Only engagement can hold"
+    persona: buyer
+    priority: P1
+    summary: "Dispute hold: Only engagement can hold (change dispute-holds-in-order, capability dispute-holds)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a visitor, the buyer, a member with `dispute.decide` and `order.dispute_hold` in the token, and a service with `order.read` call it, and then a service with `order.dispute_hold`"
+      - "Then the visitor gets `UNAUTHENTICATED`, the next three `PERMISSION_DENIED`, nothing is held for them, and the last one holds"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/rpc/dispute_hold_test.go::TestOnlyEngagementCanHold"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-hold-what-does-not-fit-is-refused
+    title: "Dispute hold: What does not fit is refused"
+    persona: buyer
+    priority: P1
+    summary: "Dispute hold: What does not fit is refused (change dispute-holds-in-order, capability dispute-holds)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a call leaves out a field, names an unknown return, another order, another buyer, a pending return, a return of a released order, and a dispute id that stands for the hold of another return"
+      - "Then the codes are `INVALID_ARGUMENT`, three times `NOT_FOUND`, twice `FAILED_PRECONDITION` with `DISPUTE_NOT_ALLOWED`, and `INVALID_ARGUMENT`, and nothing is held"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/rpc/dispute_hold_pg_test.go::TestWhatCannotBeHeldIsRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-right-every-state-has-its-answer
+    title: "Dispute right: Every state has its answer"
+    persona: buyer
+    priority: P1
+    summary: "Dispute right: Every state has its answer (change dispute-holds-in-order, capability dispute-holds)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the table test walks rejected, owed, reported and ruled returns on shipped, completed, released and cancelled orders, with no hold, an unconfirmed, a confirmed, a ruled one and one that staff closed, before and after each limit"
+      - "Then each gives the answer of the table of the design"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/dispute_hold_test.go::TestWhenAReturnCanBeDisputed"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-right-a-lost-dispute-is-not-repeated
+    title: "Dispute right: A lost dispute is not repeated"
+    persona: buyer
+    priority: P1
+    summary: "Dispute right: A lost dispute is not repeated (change dispute-holds-in-order, capability dispute-holds)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a dispute about a rejection ends for the seller on day 3, and another is rejected by staff on day 3"
+      - "Then neither return offers DISPUTE again, its deadline is empty, and a new hold fails with `DISPUTE_NOT_ALLOWED`"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/dispute_hold_pg_test.go::TestALostDisputeIsNotRepeated"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-right-a-later-report-can-be-disputed-again
+    title: "Dispute right: A later report can be disputed again"
+    persona: buyer
+    priority: P1
+    summary: "Dispute right: A later report can be disputed again (change dispute-holds-in-order, capability dispute-holds)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Given owed cash whose dispute staff rejected"
+      - "When the seller reports the cash as paid"
+      - "Then DISPUTE is offered for 7 days"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/dispute_hold_pg_test.go::TestALaterReportCanBeDisputedAgain"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-right-owed-cash-can-be-disputed-again
+    title: "Dispute right: Owed cash can be disputed again"
+    persona: buyer
+    priority: P1
+    summary: "Dispute right: Owed cash can be disputed again (change dispute-holds-in-order, capability dispute-holds)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When staff reject a dispute about owed cash on day 10, and the seller stays silent"
+      - "Then DISPUTE is not offered and a hold is refused until day 13, which is the deadline of the stage, and both work from then on"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/dispute_ruling_pg_test.go::TestOwedCashCanBeDisputedAgainAfterThreeDays"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-right-a-report-during-the-dispute-keeps-its-seven-days
+    title: "Dispute right: A report during the dispute keeps its seven days"
+    persona: buyer
+    priority: P1
+    summary: "Dispute right: A report during the dispute keeps its seven days (change dispute-holds-in-order, capability dispute-holds)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Given owed cash that the buyer disputed on day 3 and that the seller reported as paid on day 5"
+      - "When staff reject the dispute on day 15, and the sweep runs on day 16 and on day 23"
+      - "Then the cash stays SELLER_SAYS_PAID with the deadline day 22, told by one `UndoProgressed` with the actor DISPUTE, DISPUTE is offered until then, and the sweep ends it on day 23 only"
+      - "And the order is not released before day 22, and cash that was reported before the try is CASH_DONE at once"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/dispute_ruling_pg_test.go::TestAReportDuringTheDisputeKeepsItsSevenDays"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-right-the-time-of-a-failed-try-is-given-back
+    title: "Dispute right: The time of a failed try is given back"
+    persona: buyer
+    priority: P1
+    summary: "Dispute right: The time of a failed try is given back (change dispute-holds-in-order, capability dispute-holds)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a buyer tries 5 days after a rejection, staff close the hold on day 9 without a dispute, and the order is completed with its window over"
+      - "Then DISPUTE is offered until day 11 and not after it, and the order is released with the first run after day 11"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/dispute_hold_pg_test.go::TestTheTimeOfAFailedTryIsGivenBack"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-right-time-that-was-given-back-ends-with-the-state
+    title: "Dispute right: Time that was given back ends with the state"
+    persona: buyer
+    priority: P1
+    summary: "Dispute right: Time that was given back ends with the state (change dispute-holds-in-order, capability dispute-holds)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Given reported cash with time given back"
+      - "When the buyer confirms the cash on the next day"
+      - "Then DISPUTE is not offered, and the order can be released at once"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/dispute_hold_pg_test.go::TestTimeGivenBackEndsWithTheState"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-hold-the-announcement-shows-the-dispute
+    title: "Dispute hold: The announcement shows the dispute"
+    persona: buyer
+    priority: P1
+    summary: "Dispute hold: The announcement shows the dispute (change dispute-holds-in-order, capability dispute-holds)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a rejected return and a reported cash are held, and then their disputes are announced"
+      - "Then the stages stay RETURN_REJECTED and SELLER_SAYS_PAID until the announcement and are IN_DISPUTE after it, and the outbox holds one `ReturnChanged` with the id `return-disputed:<return_id>:<dispute_id>:opened` and one `UndoProgressed`, each with the stage before"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/dispute_hold_pg_test.go::TestTheAnnouncementShowsTheDispute"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-hold-the-stored-dispute-wins-over-the-last-try
+    title: "Dispute hold: The stored dispute wins over the last try"
+    persona: buyer
+    priority: P1
+    summary: "Dispute hold: The stored dispute wins over the last try (change dispute-holds-in-order, capability dispute-holds)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When two tries hold with d1 and then d2, and the dispute that was stored is d1"
+      - "Then the announcement of d1 confirms the hold, which then names d1, and the ruling of d1 closes it"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/dispute_hold_pg_test.go::TestTheStoredDisputeWinsOverTheLastTry"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-hold-a-late-announcement-opens-the-hold-again
+    title: "Dispute hold: A late announcement opens the hold again"
+    persona: buyer
+    priority: P1
+    summary: "Dispute hold: A late announcement opens the hold again (change dispute-holds-in-order, capability dispute-holds)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When staff closed the hold, and the announcement arrives one hour later, once alone and once after a further try of the buyer"
+      - "Then one confirmed hold names the announced dispute, no second open hold exists, and the time given back is empty"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/dispute_hold_pg_test.go::TestALateAnnouncementOpensTheHoldAgain"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-hold-a-repeated-announcement-holds-nothing
+    title: "Dispute hold: A repeated announcement holds nothing"
+    persona: buyer
+    priority: P1
+    summary: "Dispute hold: A repeated announcement holds nothing (change dispute-holds-in-order, capability dispute-holds)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When OPEN arrives again after the ruling of its dispute, while a later dispute about the same return has an unconfirmed hold"
+      - "Then the later hold keeps its dispute id and stays unconfirmed, and no event is written"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/dispute_hold_pg_test.go::TestARepeatedAnnouncementHoldsNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-hold-the-announcement-waits-for-nobody
+    title: "Dispute hold: The announcement waits for nobody"
+    persona: buyer
+    priority: P1
+    summary: "Dispute hold: The announcement waits for nobody (change dispute-holds-in-order, capability dispute-holds)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When `audit` is down and OPEN arrives"
+      - "Then the hold is confirmed and the event is marked as processed"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/dispute_test.go::TestAnAnnouncementNeedsNoAudit"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-hold-a-ruling-ends-a-hold-that-staff-closed
+    title: "Dispute hold: A ruling ends a hold that staff closed"
+    persona: buyer
+    priority: P1
+    summary: "Dispute hold: A ruling ends a hold that staff closed (change dispute-holds-in-order, capability dispute-holds)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When staff closed an unconfirmed hold with a note and its dispute is then ruled for the buyer, for the seller or rejected without an announcement before it, and in another case the buyer confirmed the cash after the close and the announcement came late"
+      - "Then each ruling is applied at the first attempt, the row has its reason and version and no note, no second row exists, and a ruling of another order behind it is applied"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/dispute_ruling_pg_test.go::TestARulingEndsAHoldThatStaffClosed"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-hold-a-ruling-after-the-confirmed-cash-keeps-the-reason
+    title: "Dispute hold: A ruling after the confirmed cash keeps the reason"
+    persona: buyer
+    priority: P1
+    summary: "Dispute hold: A ruling after the confirmed cash keeps the reason (change dispute-holds-in-order, capability dispute-holds)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the buyer confirmed the cash during the dispute, and staff then reject the dispute"
+      - "Then the hold keeps the reason `cash_confirmed` and has the version of the rejection, the cash stays CASH_DONE, and no event is written"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/dispute_ruling_pg_test.go::TestARulingAfterTheConfirmedCashKeepsTheReason"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-hold-staff-close-a-hold-without-a-dispute
+    title: "Dispute hold: Staff close a hold without a dispute"
+    persona: buyer
+    priority: P1
+    summary: "Dispute hold: Staff close a hold without a dispute (change dispute-holds-in-order, capability dispute-holds)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a member with `dispute.decide` closes an unconfirmed hold that is 24 hours old, one of 23 hours, a confirmed one of 30 days, and a return without a hold"
+      - "Then the first is closed with the note, and the others fail with `DISPUTE_HOLD_NOT_CLOSABLE` and keep their state"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/rpc/dispute_hold_pg_test.go::TestStaffCloseAHoldWithoutADispute"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-hold-the-close-is-audited-first
+    title: "Dispute hold: The close is audited first"
+    persona: buyer
+    priority: P1
+    summary: "Dispute hold: The close is audited first (change dispute-holds-in-order, capability dispute-holds)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the close is asked for, then once while `audit` is down, then with a blank note and with one of 501 characters"
+      - "Then the first has one audit entry without the note, the second is `UNAVAILABLE`, the last two are `INVALID_ARGUMENT`, and the last three leave the hold open"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/rpc/dispute_hold_pg_test.go::TestTheCloseOfAHoldIsAuditedFirst"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-hold-nobody-else-closes-it
+    title: "Dispute hold: Nobody else closes it"
+    persona: buyer
+    priority: P1
+    summary: "Dispute hold: Nobody else closes it (change dispute-holds-in-order, capability dispute-holds)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a visitor, the buyer, the seller, a member with `dispute.view` and `return.decide`, and a service with `dispute.decide` call it"
+      - "Then the visitor gets `UNAUTHENTICATED`, the others `PERMISSION_DENIED`, and nothing is audited"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/rpc/dispute_hold_test.go::TestNobodyElseClosesAHold"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-hold-the-gauge-and-the-queue-use-the-same-limits
+    title: "Dispute hold: The gauge and the queue use the same limits"
+    persona: buyer
+    priority: P1
+    summary: "Dispute hold: The gauge and the queue use the same limits (change dispute-holds-in-order, capability dispute-holds)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When holds were opened 23 hours, 25 hours, 4 days and 6 days ago, the third and the fourth confirmed, and another of 9 days is closed"
+      - "Then `old` is 1, `unconfirmed` is 1, and exactly the second and the fourth are late in the queue"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/dispute_metrics_test.go::TestTheGaugeAndTheQueueOfDisputesUseTheSameLimits"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-hold-the-gauge-writes-a-zero
+    title: "Dispute hold: The gauge writes a zero"
+    persona: buyer
+    priority: P1
+    summary: "Dispute hold: The gauge writes a zero (change dispute-holds-in-order, capability dispute-holds)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When no hold is open, and then the read of the database fails"
+      - "Then both states are exported as 0, and after the failure neither is exported and one WARN line says so"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/dispute_metrics_test.go::TestTheGaugeOfDisputesWritesAZero"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goodwill-the-value-of-a-rejected-cash-return-can-be-given-later
+    title: "Goodwill: The value of a rejected cash return can be given later"
+    persona: buyer
+    priority: P1
+    summary: "Goodwill: The value of a rejected cash return can be given later (change dispute-holds-in-order, capability goodwill-refunds)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Given a completed cash order of 500000 whose claim of 300000 without goods was rejected"
+      - "When the seller refunds 300000 of the goods on day 6, again on day 8 after the return window, and for an equal order on the day after the buyer lost his dispute"
+      - "Then the first fails with `REFUND_ABOVE_REST` and `goods_left` 200000, and the other two succeed"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/dispute_hold_pg_test.go::TestTheValueOfARejectedCashReturnCanBeGivenLater"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goodwill-a-disputed-return-keeps-its-value
+    title: "Goodwill: A disputed return keeps its value"
+    persona: buyer
+    priority: P1
+    summary: "Goodwill: A disputed return keeps its value (change dispute-holds-in-order, capability goodwill-refunds)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Given an online and a cash order of 500000, each with a rejected claim of 300000 without goods and an open hold"
+      - "When the seller refunds 200001 and then 200000 of the goods, and staff then rule for the buyer"
+      - "Then the first fails with `REFUND_ABOVE_REST`, the second succeeds, and the ruling gives 300000 on both orders"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/dispute_hold_pg_test.go::TestADisputedReturnKeepsItsValue"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.goodwill-only-a-dispute-holds-the-fee
+    title: "Goodwill: Only a dispute holds the fee"
+    persona: buyer
+    priority: P1
+    summary: "Goodwill: Only a dispute holds the fee (change dispute-holds-in-order, capability goodwill-refunds)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Given two completed cash orders with 397000 for goods and 32000 for shipping, whose returns of all goods as defective, 429000 with the shipping, were rejected"
+      - "When the seller gives the 32000 as goodwill, on the first before the buyer disputes and on the second after it, and staff award everything on both"
+      - "Then the first refund is accepted and its ruling gives 397000, the second fails with `REFUND_ABOVE_REST` and `shipping_left` 0 and its ruling gives 429000"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/dispute_hold_pg_test.go::TestOnlyADisputeHoldsTheFee"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-ruling-a-ruling-for-the-seller-ends-the-hold
+    title: "Dispute ruling: A ruling for the seller ends the hold"
+    persona: buyer
+    priority: P1
+    summary: "Dispute ruling: A ruling for the seller ends the hold (change dispute-holds-in-order, capability order-dispute-refund)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When staff rule for the seller on a disputed rejection, a reported cash and an owed cash"
+      - "Then the return stays REJECTED, the cash becomes CASH_DONE and CASH_CLOSED, the holds are closed, and one event for each names the stage before IN_DISPUTE and the actor DISPUTE"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/dispute_ruling_pg_test.go::TestARulingForTheSellerEndsTheHold"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-ruling-a-seller-who-bears-nothing-is-still-compensated
+    title: "Dispute ruling: A seller who bears nothing is still compensated"
+    persona: buyer
+    priority: P1
+    summary: "Dispute ruling: A seller who bears nothing is still compensated (change dispute-holds-in-order, capability order-dispute-refund)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Given reported cash of a goodwill refund borne by AGORA"
+      - "When staff rule for the seller"
+      - "Then the cash is CASH_DONE and `payment` is asked about it as after a confirmation of the buyer"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/dispute_ruling_pg_test.go::TestALostDisputeStillAsksForTheCompensation"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-ruling-a-ruling-after-day-7-still-changes-the-cash
+    title: "Dispute ruling: A ruling after day 7 still changes the cash"
+    persona: buyer
+    priority: P1
+    summary: "Dispute ruling: A ruling after day 7 still changes the cash (change dispute-holds-in-order, capability order-dispute-refund)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Given a completed cash order whose seller reported the cash of a return as paid"
+      - "When the buyer disputes on day 6, the sweep runs on day 8, and staff rule for the buyer on day 9"
+      - "Then the cash is SELLER_SAYS_PAID until the ruling and SELLER_OWES_RULED after it, its amounts have not changed, one `UndoProgressed` has the actor DISPUTE and the stage before IN_DISPUTE, and the seller cannot report it again"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/dispute_hold_pg_test.go::TestARulingAfterDaySevenStillChangesTheCash"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-ruling-a-part-is-awarded
+    title: "Dispute ruling: A part is awarded"
+    persona: buyer
+    priority: P1
+    summary: "Dispute ruling: A part is awarded (change dispute-holds-in-order, capability order-dispute-refund)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Given a rejected return of all goods out of a change of mind, 397000, of an order of 392000 dong and 37000 xu, paid online and disputed"
+      - "When staff award 100000, which the event names as a part"
+      - "Then the undo has the value 100000 with 91376 dong, 8624 xu and a voucher part of 12594, it asked for 397000 and was awarded 100000, 329000 of the order are not undone, and `all_goods_undone` is false"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/dispute_ruling_pg_test.go::TestAPartIsAwarded"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-ruling-a-part-above-the-goods-gives-some-of-the-shipping
+    title: "Dispute ruling: A part above the goods gives some of the shipping"
+    persona: buyer
+    priority: P1
+    summary: "Dispute ruling: A part above the goods gives some of the shipping (change dispute-holds-in-order, capability order-dispute-refund)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Given a rejected return of all goods as defective, 429000 with the shipping of 32000, of an order of 392000 dong and 37000 xu, paid online and disputed"
+      - "When staff award 400000, which the event names as a part"
+      - "Then the undo has 397000 of goods and 3000 of shipping, with 365502 dong, 34498 xu and a voucher part of 50000, it was awarded 400000, `all_goods_undone` and `closes_goods` are true, and 29000 of the shipping are not undone"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/dispute_ruling_pg_test.go::TestAPartIsAwarded"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-ruling-an-award-that-equals-the-goods-closes-them-and-gives-no-fee
+    title: "Dispute ruling: An award that equals the goods closes them and gives no fee"
+    persona: buyer
+    priority: P1
+    summary: "Dispute ruling: An award that equals the goods closes them and gives no fee (change dispute-holds-in-order, capability order-dispute-refund)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Given two equal orders with 397000 for goods and 32000 for shipping, each with a rejected and disputed return of all goods as defective, 429000"
+      - "When staff award the part of 397000 on the first and everything on the second, and the seller then gives the shipping of the first back as goodwill"
+      - "Then both rulings have `all_goods_undone` and `closes_goods` and the sold count falls once for each order; the first gives no shipping and the second 32000, and the goodwill refund is accepted without `closes_goods`"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/dispute_ruling_pg_test.go::TestAnAwardThatEqualsTheGoodsClosesThem"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-ruling-everything-means-everything-at-the-ruling
+    title: "Dispute ruling: Everything means everything at the ruling"
+    persona: buyer
+    priority: P1
+    summary: "Dispute ruling: Everything means everything at the ruling (change dispute-holds-in-order, capability order-dispute-refund)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Given two equal orders of 500000, each with a rejected return of 300000 that was disputed while another return of 400000 was open, so that the limit is 100000"
+      - "When the open return is rejected on both, and staff then award 100000, once as `whole_award` and once without the flag"
+      - "Then the first ruling gives 300000 with `awarded_value` 300000, and the second 100000 with `awarded_value` 100000 and `all_goods_undone` false"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/dispute_ruling_pg_test.go::TestAWholeAwardGivesWhatTheClaimCanGetNow"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-ruling-every-state-has-its-row
+    title: "Dispute ruling: Every state has its row"
+    persona: buyer
+    priority: P1
+    summary: "Dispute ruling: Every state has its row (change dispute-holds-in-order, capability order-dispute-refund)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When rulings for the buyer, for the seller and a rejected dispute reach a return in every status and every state of its cash, online and cash, with an open hold, with an unconfirmed one and without one"
+      - "Then claim, cash, hold and events are those of the table of the design"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/dispute_ruling_pg_test.go::TestEveryRulingHasItsRow"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-ruling-one-broken-order-does-not-stop-the-others
+    title: "Dispute ruling: One broken order does not stop the others"
+    persona: buyer
+    priority: P1
+    summary: "Dispute ruling: One broken order does not stop the others (change dispute-holds-in-order, capability order-dispute-refund)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a ruling names a return whose undo cannot be calculated, and a ruling about another order follows"
+      - "Then the first goes to the DLQ after one attempt and its hold stays open, and the second is applied"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/events/dispute_loop_test.go::TestARulingThatCannotBeCalculatedIsParked"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-refund-a-confirmed-dispute-with-nothing-left-tells-no-defeat
+    title: "Dispute refund: A confirmed dispute with nothing left tells no defeat"
+    persona: buyer
+    priority: P1
+    summary: "Dispute refund: A confirmed dispute with nothing left tells no defeat (change dispute-holds-in-order, capability order-dispute-refund)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Given a rejected return whose unconfirmed hold staff closed, an order that was then given back in full as goodwill, and the late announcement that opened the hold again"
+      - "When staff rule for the buyer"
+      - "Then the stage goes from IN_DISPUTE to RETURN_REJECTED, the hold reads `ruled_for_buyer`, the outbox holds no `ReturnChanged` with the id `...:closed`, and the record is in the DLQ once"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/dispute_ruling_pg_test.go::TestARulingWithNothingLeftTellsNoDefeat"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.returns-closed-the-hold-is-read-through-its-index
+    title: "Returns closed: The hold is read through its index"
+    persona: buyer
+    priority: P1
+    summary: "Returns closed: The hold is read through its index (change dispute-holds-in-order, capability order-receipt-completion)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the query of the sweep and the one of the reported cash are explained with a generic plan"
+      - "Then they use `orders_returns_unclosed_idx` and `order_undos_reported_idx`, and both read the holds through `order_dispute_holds_order_idx`"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/index_plan_pg_test.go::TestTheSweepsWithALiteralUseTheirPartialIndex"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.the-close-of-a-hold-is-refused-while-audit-is-down
+    title: "The close of a hold is refused while audit is down"
+    persona: buyer
+    priority: P1
+    summary: "The close of a hold is refused while audit is down (change dispute-holds-in-order, capability order-service-runtime)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When `audit` returns `Unavailable` and a member with `dispute.decide` closes a hold that can be closed"
+      - "Then the call fails `Unavailable` with the message \"audit trail unavailable\" and the hold stays open"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/rpc/dispute_hold_pg_test.go::TestTheCloseOfAHoldIsAuditedFirst"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.order-rights-the-dispute-team-reads-the-order-it-rules-on
+    title: "Order rights: The dispute team reads the order it rules on"
+    persona: buyer
+    priority: P1
+    summary: "Order rights: The dispute team reads the order it rules on (change dispute-holds-in-order, capability order-staff-access)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a member with `dispute.view` alone lists the undos of a foreign order and then calls `GetReturnRequest`, `GetOrder` and `CloseDisputeHold`, and a member with `dispute.decide` alone closes a hold that can be closed and lists the undos"
+      - "Then the list and the close succeed, and every other call fails with `PERMISSION_DENIED`"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/rpc/staff_access_test.go::TestEachPermissionOpensItsOwnCalls"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-hold-the-note-of-a-closed-hold-is-masked
+    title: "Dispute hold: The note of a closed hold is masked"
+    persona: buyer
+    priority: P1
+    summary: "Dispute hold: The note of a closed hold is masked (change dispute-holds-in-order, capability order-user-erasure)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When staff closed a hold with a note, and the buyer or the seller of the order is erased"
+      - "Then the note reads \"Đã xóa\", the times and the reason of the hold are unchanged, and the note of an order without that user is not touched"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/user_erasure_test.go::TestEraseUserMasksTheNoteOfAClosedHold"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.obl-13-a-disputed-return-keeps-both-accounts
+    title: "OBL-13 A disputed return keeps both accounts"
+    persona: buyer
+    priority: P1
+    summary: "OBL-13 A disputed return keeps both accounts (change dispute-holds-in-order, capability order-user-obligations)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a rejected return, and one whose reported cash is disputed, have an open hold, confirmed or not, and the service asks for the buyer and for the seller"
+      - "Then `open_returns` is 2 for each, and after both disputes were lost it is 0 for each"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/user_erasure_test.go::TestADisputedReturnIsAnObligationOfBoth"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.obl-14-an-erased-buyer-does-not-keep-the-cash-open-for-ever
+    title: "OBL-14 An erased buyer does not keep the cash open for ever"
+    persona: buyer
+    priority: P1
+    summary: "OBL-14 An erased buyer does not keep the cash open for ever (change dispute-holds-in-order, capability order-user-obligations)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Given a buyer to whom a seller owes cash by ruling"
+      - "When the service asks for the buyer, the buyer is erased, and staff then close the cash"
+      - "Then the buyer reads 0, the undo stays in the queue OWES_RULED until the close, and after it the cash is CASH_CLOSED, one `UndoProgressed` has `buyer_erased` true, and `open_returns` of the seller is 0"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/user_erasure_test.go::TestStaffEndTheRuledCashOfAnErasedBuyer"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-hold-a-new-return-cannot-take-what-is-disputed
+    title: "Dispute hold: A new return cannot take what is disputed"
+    persona: buyer
+    priority: P1
+    summary: "Dispute hold: A new return cannot take what is disputed (change dispute-holds-in-order, capability return-refund-settlement)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Given an order of 500000 with a rejected claim without goods of 300000"
+      - "When the buyer disputes it and then claims 200001 and 200000 without goods, and on an equal order claims 500000 without goods first and disputes after it"
+      - "Then the first fails with `INVALID_ARGUMENT` and the second is accepted, and on the other order the hold is refused with `DISPUTE_NOT_ALLOWED` and the claim of 500000 can be decided in full"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/dispute_hold_pg_test.go::TestANewReturnCannotTakeWhatIsDisputed"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-lost-rulings-raise-the-flag
+    title: "COD claims: Lost rulings raise the flag"
+    persona: buyer
+    priority: P1
+    summary: "COD claims: Lost rulings raise the flag (change dispute-holds-in-order, capability seller-cod-flags)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a seller who never reports anything loses rulings on the cash of five delivered cash orders, two of them goodwill refunds that staff decided"
+      - "Then one OPEN flag with the counts 5 and 5 exists and lists the five with the times of the rulings"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/cod_flags_test.go::TestLostRulingsRaiseTheFlag"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.cod-claims-a-report-and-its-ruling-count-once
+    title: "COD claims: A report and its ruling count once"
+    persona: buyer
+    priority: P1
+    summary: "COD claims: A report and its ruling count once (change dispute-holds-in-order, capability seller-cod-flags)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a seller reports the cash of four orders and loses a dispute about each of them"
+      - "Then the settled count is 4 and no flag exists, and the fifth ruling, at the same time as a report of a sixth order, raises one flag without a deadlock"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/cod_flags_test.go::TestAReportAndItsRulingCountOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-follow-up-a-ruling-on-cash-is-told-twice
+    title: "Undo follow-up: A ruling on cash is told twice"
+    persona: buyer
+    priority: P1
+    summary: "Undo follow-up: A ruling on cash is told twice (change dispute-holds-in-order, capability undo-follow-up)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Given a booked undo with owed cash, borne by the seller"
+      - "When a ruling for the buyer moves the cash and the buyer confirms it a day later"
+      - "Then one question goes out 10 minutes after each of the two, with SELLER_OWES_RULED and CASH_DONE, and no other"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/undo_ask_test.go::TestARulingOnCashIsToldTwice"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-follow-up-an-answer-that-crosses-a-ruling-does-not-stop-the-question
+    title: "Undo follow-up: An answer that crosses a ruling does not stop the question"
+    persona: buyer
+    priority: P1
+    summary: "Undo follow-up: An answer that crosses a ruling does not stop the question (change dispute-holds-in-order, capability undo-follow-up)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the cash becomes SELLER_OWES_RULED while the answer BOOKED to its decision is on its way, in both orders of arrival, and in a third case the undo is REFUSED"
+      - "Then the next question is due 10 minutes after the ruling in the first two cases, and none is planned in the third"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/undo_answer_test.go::TestAnAnswerBeforeTheRulingKeepsTheQuestion"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-record-a-dispute-about-a-rejection-is-told-at-both-ends
+    title: "Undo record: A dispute about a rejection is told at both ends"
+    persona: buyer
+    priority: P1
+    summary: "Undo record: A dispute about a rejection is told at both ends (change dispute-holds-in-order, capability undo-record)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a rejected return is disputed, announced twice and then lost"
+      - "Then the outbox holds three `ReturnChanged`: the rejection, the opening with the stage IN_DISPUTE, and the end with the stage RETURN_REJECTED and the stage before IN_DISPUTE, with three different ids and rising times"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/dispute_hold_pg_test.go::TestADisputeAboutARejectionIsToldAtBothEnds"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-list-a-dispute-reads-the-same-for-everybody
+    title: "Undo list: A dispute reads the same for everybody"
+    persona: buyer
+    priority: P1
+    summary: "Undo list: A dispute reads the same for everybody (change dispute-holds-in-order, capability undo-stages)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Given a rejected return and a reported cash, each with a confirmed hold, and a third return with an unconfirmed one"
+      - "When the buyer, the seller and a member with `dispute.view` list the orders"
+      - "Then the first two are IN_DISPUTE since the confirmation, without a deadline, the second with `cash_reported`, the third keeps its stage, only the member gets the dispute id, the time of the first try and the mark of the third, and `order_money_held` is true for the seller and the member on the first, which was paid online, and never for the buyer"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/rpc/dispute_hold_pg_test.go::TestADisputeReadsTheSameForEverybody"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-stages-an-answer-during-a-dispute-does-not-end-it
+    title: "Undo stages: An answer during a dispute does not end it"
+    persona: buyer
+    priority: P1
+    summary: "Undo stages: An answer during a dispute does not end it (change dispute-holds-in-order, capability undo-stages)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Given owed cash with a confirmed hold whose undo waits for `payment`"
+      - "When `payment` refuses the undo, staff ask again, and `payment` books it"
+      - "Then the stage stays IN_DISPUTE and no `UndoProgressed` is written"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/dispute_hold_pg_test.go::TestAnAnswerDuringADisputeDoesNotEndIt"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.undo-stages-an-answer-and-a-dispute-at-once
+    title: "Undo stages: An answer and a dispute at once"
+    persona: buyer
+    priority: P1
+    summary: "Undo stages: An answer and a dispute at once (change dispute-holds-in-order, capability undo-stages)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When an answer of `payment` and the announcement or the ruling of a dispute about the same undo run at the same time, 20 times"
+      - "Then no call fails with an internal error or a deadlock, the versions have no gap, and the last event has the stored stage"
+    tags: [order, dispute]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/dispute_hold_pg_test.go::TestAnAnswerAndADisputeAtOnce"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.dispute-units-held-units-are-not-free

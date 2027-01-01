@@ -63,8 +63,8 @@ Together they own `contexts/ordering/**`, `edge/gateway/**`, the line for `order
 
 ## 9. Manifests, after both lanes
 
-- [ ] 9.1 README of `order` (RPCs, moves of a return, claims on cash, consumed events, audit, tables, the gauge) and of `gateway`
-- [ ] 9.2 One entry per new scenario in the `FEATURES.yaml` of `order` and `gateway`, in one block; the entries of changed scenarios get their new words. The seven scenarios "Dispute units" wait for 10
+- [x] 9.1 README of `order` (RPCs, moves of a return, claims on cash, consumed events, audit, tables, the gauge) and of `gateway`
+- [x] 9.2 One entry per new scenario in the `FEATURES.yaml` of `order` and `gateway`, in one block; the entries of changed scenarios get their new words. The seven scenarios "Dispute units" wait for 10
 
 ## 10. After M6, when it is merged to `main`
 
