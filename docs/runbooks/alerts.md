@@ -154,9 +154,11 @@ The seller of a return said that units can be sold again, and `order` could not 
 `order` refused a `DisputeResolved` for the buyer for good: another claim of the order that is still open holds all the goods that were paid, so the rejected return stays rejected. No alert fires for it. The record is in `engagement.events.order.dlq` for 7 days.
 
 1. Read the reason in the header `dlq-error`: `rpk topic consume engagement.events.order.dlq -X brokers=redpanda:9092 -o start -f '%o %h{%k=%v; }\n'`, run where `rpk` reaches the broker (in compose, `exec redpanda`). Leave the value of the record unprinted: it holds account ids.
-2. Bring the open claim of that order to its end: reject it, or approve it and decide its refund. An approved claim without a refund is still open. After a rejection the ruling gives the goods; after a refund it gives what is left, which can be the shipping fee alone.
+2. Bring the open claim of that order to its end: reject it, or approve it and decide its refund. An approved claim without a refund is still open. After a rejection the ruling gives the goods. After a refund it depends on the open claim:
+   - A claim without goods: the ruling gives what is left, which can be the shipping fee alone.
+   - A return of the same units, or of all units: no unit is free, so the ruling stays refused and the rejected claim stays REJECTED. Do not redrive; if the shipping fee is still owed, give it as a goodwill refund.
 3. Count what would be sent: `KAFKA_BROKERS=<brokers> go run ./packages/go/cmd/dlq-redrive -dlq-topic engagement.events.order.dlq -dry-run`, then run it without `-dry-run`. It sends every record not yet sent from that topic back to `engagement.events`, so the other consumers of `engagement.events` (the search indexer and `analytics`) read them again. On a cluster it needs the right to produce to `engagement.events`, which only `engagement` has.
-4. Check that the return is decided. A record that is refused again is back in the dead-letter topic with its new reason.
+4. Check that the return is decided. A record that is refused again is back in the dead-letter topic with its new reason. In the second case of step 2 a return that stays REJECTED is the expected end.
 
 ## Read fired alerts
 `kubectl -n marketplace logs deploy/webhook-logger --tail=50` (lines with `"event": "alert"`, `status` firing/resolved, `runbook`).
