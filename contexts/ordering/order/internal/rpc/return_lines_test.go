@@ -15,15 +15,10 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
-func (r *undoViewRig) twoLines(t *testing.T) store.Order {
+func (r *undoViewRig) shipped(t *testing.T, o store.Order) store.Order {
 	t.Helper()
-	o, err := r.orders.CreateOrder(t.Context(), store.Order{
-		BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 330000, ShippingFee: 30000, Currency: "VND",
-		Items: []store.OrderItem{
-			{ListingID: "l1", Title: "Cup", VariantName: "Red", Quantity: 2, UnitPrice: 100000},
-			{ListingID: "l2", Title: "Pot", Quantity: 1, UnitPrice: 100000},
-		},
-	})
+	o.BuyerID, o.SellerID, o.Currency = "buyer_1", "seller_1", "VND"
+	o, err := r.orders.CreateOrder(t.Context(), o)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -36,6 +31,17 @@ func (r *undoViewRig) twoLines(t *testing.T) store.Order {
 	}
 	deliver(t, r.orders, o.ID)
 	return r.get(t, o.ID)
+}
+
+func (r *undoViewRig) twoLines(t *testing.T) store.Order {
+	t.Helper()
+	return r.shipped(t, store.Order{
+		TotalAmount: 330000, ShippingFee: 30000,
+		Items: []store.OrderItem{
+			{ListingID: "l1", Title: "Cup", VariantName: "Red", Quantity: 2, UnitPrice: 100000},
+			{ListingID: "l2", Title: "Pot", Quantity: 1, UnitPrice: 100000},
+		},
+	})
 }
 
 func units(item store.OrderItem, quantity int32) *orderv1.OrderItemUnits {

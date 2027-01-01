@@ -290,3 +290,142 @@ func TestStaffReadWhyACashClaimWasClosed(t *testing.T) {
 		t.Errorf("closed goodwill of staff = %v", gift)
 	}
 }
+
+func (r *undoViewRig) claimed(t *testing.T, req *orderv1.CreateReturnRequestRequest) string {
+	t.Helper()
+	res, err := r.h.CreateReturnRequest(buyerCtxForRMA(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return res.GetReturnRequest().GetId()
+}
+
+func rowOfReturn(t *testing.T, undos []*orderv1.OrderUndo, returnID string) *orderv1.OrderUndo {
+	t.Helper()
+	for _, u := range undos {
+		if u.GetReturnId() == returnID {
+			return u
+		}
+	}
+	t.Fatalf("no row of %s in %v", returnID, undos)
+	return nil
+}
+
+func TestTheShippingFeeStandsBesideTheAmount(t *testing.T) {
+	e := newUndoViewRig(t)
+	all := func(code orderv1.ReturnReason) (store.Order, string) {
+		o := e.twoLines(t)
+		return o, e.claimed(t, claimFor(claimAll(o.ID, "broken", o.Items), code))
+	}
+	fee := func(orderID, returnID string) int64 {
+		t.Helper()
+		seller := rowOfReturn(t, e.list(rmaSeller(), t, orderID).GetUndos(), returnID)
+		buyer := rowOfReturn(t, e.list(buyerCtxForRMA(), t, orderID).GetUndos(), returnID)
+		if seller.GetShippingValue() != buyer.GetShippingValue() {
+			t.Errorf("seller reads %d and buyer %d", seller.GetShippingValue(), buyer.GetShippingValue())
+		}
+		return seller.GetShippingValue()
+	}
+	o, id := all(orderv1.ReturnReason_RETURN_REASON_DEFECTIVE)
+	if got := fee(o.ID, id); got != 30000 {
+		t.Errorf("defective = %d", got)
+	}
+	o, id = all(orderv1.ReturnReason_RETURN_REASON_CHANGED_MIND)
+	if got := fee(o.ID, id); got != 0 {
+		t.Errorf("changed mind = %d", got)
+	}
+	o = e.twoLines(t)
+	first := e.claimed(t, claimUnits(o.ID, "broken", []*orderv1.OrderItemUnits{units(o.Items[0], 2)}))
+	e.decide(rmaSeller(), t, first, approve)
+	e.decide(rmaSeller(), t, first, refundNow)
+	last := e.claimed(t, claimUnits(o.ID, "broken", []*orderv1.OrderItemUnits{units(o.Items[1], 1)}))
+	if got := fee(o.ID, first); got != 0 {
+		t.Errorf("the decided return = %d", got)
+	}
+	if got := fee(o.ID, last); got != 30000 {
+		t.Errorf("the last return = %d", got)
+	}
+	row := rowOfReturn(t, e.list(rmaSeller(), t, o.ID).GetUndos(), last)
+	if row.GetMoney()+row.GetXu() != 130000 {
+		t.Errorf("the last return holds the fee: %v", row)
+	}
+	o = e.twoLines(t)
+	if got := fee(o.ID, e.claimed(t, claimAmount(o.ID, "lost", 300000))); got != 0 {
+		t.Errorf("without goods = %d", got)
+	}
+}
+
+func TestEachReaderGetsTheLines(t *testing.T) {
+	e := newUndoViewRig(t)
+	o := e.shipped(t, store.Order{
+		TotalAmount: 430000, ShippingFee: 30000,
+		Items: []store.OrderItem{
+			{ListingID: "l1", Title: "Cup", VariantName: "Red", Quantity: 3, UnitPrice: 100000},
+			{ListingID: "l2", Title: "Pot", Quantity: 1, UnitPrice: 100000},
+		},
+	})
+	back := e.claimed(t, claimUnits(o.ID, "broken", []*orderv1.OrderItemUnits{units(o.Items[0], 1)}))
+	e.decide(rmaSeller(), t, back, approve)
+	e.decide(rmaSeller(), t, back, refundNow)
+	e.exec(t, `UPDATE order_undos SET stock_state = 'returned', stock_state_at = now() WHERE return_id = $1`, back)
+	e.exec(t, `UPDATE order_undo_lines SET restock_quantity = 1 WHERE undo_id = 'return:' || $1`, back)
+	open := e.claimed(t, claimUnits(o.ID, "broken", []*orderv1.OrderItemUnits{units(o.Items[0], 1), units(o.Items[1], 1)}))
+	money := e.claimed(t, claimAmount(o.ID, "lost", 1000))
+
+	for name, c := range map[string]struct {
+		ctx           context.Context
+		titles, stock bool
+	}{
+		"buyer":         {buyerCtxForRMA(), true, false},
+		"seller":        {rmaSeller(), true, true},
+		"return viewer": {scopedUser("adm-1", staffperm.ReturnView), true, true},
+		"refund viewer": {scopedUser("adm-2", staffperm.RefundView), false, true},
+	} {
+		rows := e.list(c.ctx, t, o.ID).GetUndos()
+		decided, pending, without := rowOfReturn(t, rows, back), rowOfReturn(t, rows, open), rowOfReturn(t, rows, money)
+		if without.GetReturnKind() != orderv1.ReturnKind_RETURN_KIND_REFUND_ONLY || len(without.GetLines()) != 0 || without.GetAskedValue() != 1000 ||
+			without.GetStockState() != 0 {
+			t.Errorf("%s without goods: %v", name, without)
+		}
+		title := ""
+		if c.titles {
+			title = "Cup"
+		}
+		if decided.GetReturnKind() != orderv1.ReturnKind_RETURN_KIND_GOODS || decided.GetAskedValue() != 100000 || len(decided.GetLines()) != 1 {
+			t.Fatalf("%s decided: %v", name, decided)
+		}
+		line := decided.GetLines()[0]
+		if line.GetOrderItemId() != o.Items[0].ID || line.GetQuantity() != 1 || line.GetGoodsValue() != 100000 || line.GetTitle() != title ||
+			(line.GetVariantName() != "") != c.titles {
+			t.Errorf("%s decided line: %v", name, line)
+		}
+		wantState := orderv1.UndoStockState_UNDO_STOCK_STATE_UNSPECIFIED
+		if c.stock {
+			wantState = orderv1.UndoStockState_UNDO_STOCK_STATE_RETURNED
+		}
+		if decided.GetStockState() != wantState || (line.RestockQuantity != nil) != c.stock || c.stock && line.GetRestockQuantity() != 1 {
+			t.Errorf("%s stock: %v", name, decided)
+		}
+		if len(pending.GetLines()) != 2 || pending.GetLines()[1].GetOrderItemId() != o.Items[1].ID || pending.GetLines()[1].GetQuantity() != 1 ||
+			pending.GetLines()[1].GetGoodsValue() != 0 || pending.GetStockState() != 0 {
+			t.Errorf("%s pending: %v", name, pending)
+		}
+	}
+
+	queue, err := e.h.ListUndoWork(scopedUser("adm-1", staffperm.ReturnView), &orderv1.ListUndoWorkRequest{Queue: orderv1.UndoQueue_UNDO_QUEUE_WAITING_SELLER})
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, item := range queue.GetItems() {
+		if item.GetUndo().GetReturnId() == open {
+			found = true
+			if lines := item.GetUndo().GetLines(); len(lines) != 2 || lines[0].GetTitle() != "Cup" {
+				t.Errorf("queue: %v", item.GetUndo())
+			}
+		}
+	}
+	if !found {
+		t.Errorf("no row of %s in %v", open, queue)
+	}
+}

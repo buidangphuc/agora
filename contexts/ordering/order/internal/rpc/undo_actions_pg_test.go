@@ -6,13 +6,15 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
 type actionState struct {
-	name string
-	make func(t *testing.T, e *undoViewRig) (orderID, returnID string)
+	name  string
+	waits bool
+	make  func(t *testing.T, e *undoViewRig) (orderID, returnID string)
 }
 
 func actionStates() []actionState {
@@ -46,7 +48,27 @@ func actionStates() []actionState {
 			return o.ID, id
 		}
 	}
+	goodsClaim := func(paid bool, state string, decisions ...orderv1.ReturnDecision) func(*testing.T, *undoViewRig) (string, string) {
+		return func(t *testing.T, e *undoViewRig) (string, string) {
+			o := e.delivered(t, paid)
+			id := e.claim(t, o.ID, 0)
+			for _, d := range decisions {
+				e.decide(rmaSeller(), t, id, d)
+			}
+			if state != "" {
+				e.exec(t, `UPDATE order_undos SET stock_state = $2, stock_state_at = now() WHERE return_id = $1`, id, state)
+			}
+			return o.ID, id
+		}
+	}
 	return []actionState{
+		{name: "goods pending", make: goodsClaim(true, "")},
+		{name: "goods approved", make: goodsClaim(true, "", approve)},
+		{name: "goods back online", waits: true, make: goodsClaim(true, "", approve, refundNow)},
+		{name: "goods back in cash", waits: true, make: goodsClaim(false, "", approve, refundNow)},
+		{name: "goods owed", make: goodsClaim(true, "owed", approve, refundNow)},
+		{name: "goods returned", make: goodsClaim(false, "returned", approve, refundNow)},
+		{name: "goods written off", make: goodsClaim(true, "written_off", approve, refundNow)},
 		{name: "pending", make: claim()},
 		{name: "approved", make: claim(approve)},
 		{name: "rejected", make: claim(reject)},
@@ -183,6 +205,10 @@ func TestAnActionIsOfferedExactlyWhenItIsAccepted(t *testing.T) {
 			}
 			orderID, returnID := state.make(t, e)
 			_, actions := offered(orderID, returnID)
+			records := state.waits && caller.name == "seller"
+			if slices.Contains(actions, orderv1.UndoAction_UNDO_ACTION_RECORD_GOODS_BACK) != records {
+				t.Errorf("%s, %s: offered %v, want the goods back %v", state.name, caller.name, actions, records)
+			}
 			if slices.Contains(actions, orderv1.UndoAction_UNDO_ACTION_DISPUTE) {
 				got, err := e.h.GetReturnRequest(caller.ctx(), &orderv1.GetReturnRequestRequest{Id: returnID})
 				if caller.name != "buyer" || err != nil || !got.GetReturnRequest().GetCanEscalate() {
@@ -293,6 +319,26 @@ func TestABuyerCanAskForWhatIsLeft(t *testing.T) {
 	e.decided(t, part.ID, 5000)
 	whole := e.delivered(t, true)
 	e.decided(t, whole.ID, 0)
+	mind := e.delivered(t, true)
+	back := e.claimed(t, claimFor(claimAll(mind.ID, "mind", mind.Items), orderv1.ReturnReason_RETURN_REASON_CHANGED_MIND))
+	e.decide(rmaSeller(), t, back, approve)
+	e.decide(rmaSeller(), t, back, refundNow)
+	without := e.delivered(t, true)
+	e.decided(t, without.ID, without.GoodsPaid)
+	some := e.delivered(t, true)
+	e.claim(t, some.ID, 5000)
+	oneByOne := func(orderID string, item store.OrderItem) {
+		for range item.Quantity {
+			e.claimed(t, claimUnits(orderID, "broken", []*orderv1.OrderItemUnits{units(item, 1)}))
+		}
+	}
+	split := e.shipped(t, store.Order{TotalAmount: 100000, Items: []store.OrderItem{{ListingID: "l", Quantity: 3, UnitPrice: 33334}}})
+	oneByOne(split.ID, split.Items[0])
+	free := e.shipped(t, store.Order{
+		TotalAmount: 30000, ShippingFee: 30000, DiscountAmount: 100000, PlatformDiscountAmount: 100000,
+		Items: []store.OrderItem{{ListingID: "l", Quantity: 2, UnitPrice: 50000}},
+	})
+	oneByOne(free.ID, free.Items[0])
 	late := e.delivered(t, true)
 	e.exec(t, `UPDATE orders SET status = 4, return_window_ends_at = now() - interval '1 day' WHERE id = $1`, late.ID)
 	road := e.placed(t, true)
@@ -300,7 +346,12 @@ func TestABuyerCanAskForWhatIsLeft(t *testing.T) {
 	for name, c := range map[string]struct {
 		id   string
 		want bool
-	}{"rejected": {rejected.ID, true}, "a part": {part.ID, true}, "the whole": {whole.ID, false}, "late": {late.ID, false}, "on the road": {road.ID, false}} {
+	}{
+		"rejected": {rejected.ID, true}, "a part": {part.ID, true}, "the whole": {whole.ID, false}, "a change of mind": {mind.ID, false},
+		"refunded without goods": {without.ID, false}, "claimed without goods for a part": {some.ID, true},
+		"three open claims": {split.ID, false}, "paid by vouchers and all claimed": {free.ID, false},
+		"late": {late.ID, false}, "on the road": {road.ID, false},
+	} {
 		if got := asks(c.id); got != c.want {
 			t.Errorf("%s = %v", name, got)
 		}
