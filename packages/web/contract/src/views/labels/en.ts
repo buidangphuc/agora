@@ -605,6 +605,8 @@ export const en: Labels = {
     BOOKING_REFUSED: "Payment refused to book it: {refusal}.",
     BOOKING_WAITING: "Waiting for payment to book it.",
     SHIPPING: "This includes a shipping fee of {shipping}.",
+    SHIPPING_OF_TOTAL:
+      "The total refund of {total} includes a shipping fee of {shipping}.",
     NOTHING_DUE: "Vouchers paid all the goods, so no money comes back.",
     NOTHING_MORE:
       "The value of the order is in other refunds, so this request gives no more money.",

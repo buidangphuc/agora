@@ -64,6 +64,12 @@
 - **THEN** the first two say "Trong đó có 32.000đ phí vận chuyển." for each reader, and the others do not
 - **VERIFIED BY**: `packages/web/ui/src/adapters/UndoCard.test.tsx` `names the shipping fee`
 
+#### Scenario: Return words: The fee is named against the total when the money is smaller
+
+- **WHEN** the card of a return with money 20000, xu 62396 and shipping 32000 is written for buyer and seller with the cash owed and with the money on the way, and for the seller with money 32000
+- **THEN** the first cards say "Trong tổng tiền hoàn 82.396đ có 32.000đ phí vận chuyển." and the last says "Trong đó có 32.000đ phí vận chuyển."
+- **VERIFIED BY**: `packages/web/contract/src/views/undos.test.ts` `names the fee against the total when the money is smaller`
+
 #### Scenario: Return words: An empty number is not 0
 
 - **WHEN** a row without a value is drawn, 0 is typed into it, and in two more rows the first step goes up and down

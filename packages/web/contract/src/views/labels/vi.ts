@@ -591,6 +591,8 @@ export const vi: Labels = {
     BOOKING_REFUSED: "Thanh toán từ chối ghi sổ: {refusal}.",
     BOOKING_WAITING: "Đang chờ thanh toán ghi sổ.",
     SHIPPING: "Trong đó có {shipping} phí vận chuyển.",
+    SHIPPING_OF_TOTAL:
+      "Trong tổng tiền hoàn {total} có {shipping} phí vận chuyển.",
     NOTHING_DUE: "Voucher đã trả hết tiền hàng nên không có tiền hoàn lại.",
     NOTHING_MORE:
       "Giá trị của đơn đã nằm trong khoản hoàn khác nên yêu cầu này không có thêm tiền.",

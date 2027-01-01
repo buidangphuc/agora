@@ -5,12 +5,14 @@ import { describe, expect, it } from "vitest";
 import {
   ReturnKind,
   ReturnReason,
+  ReturnStatus,
   UndoChannel,
 } from "../generated/platform/order/v1/order_pb";
 import { labelOf } from "./labels";
 import {
   type QuotedClaim,
   RETURN_ASKS,
+  alreadyAnswered,
   amountAsk,
   kindNote,
   quoteLines,
@@ -168,5 +170,13 @@ describe("words of the return form", () => {
     for (const typed of ["", "0", "1", "100000"]) {
       expect(amountAsk(typed, null).ok).toBe(false);
     }
+  });
+});
+
+describe("alreadyAnswered", () => {
+  it("is every claim that no longer waits", () => {
+    expect(alreadyAnswered(ReturnStatus.PENDING)).toBe(false);
+    expect(alreadyAnswered(ReturnStatus.APPROVED)).toBe(true);
+    expect(alreadyAnswered(ReturnStatus.REJECTED)).toBe(true);
   });
 });

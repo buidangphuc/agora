@@ -545,6 +545,17 @@ describe("UndoWorkView", () => {
     expect(buttons("o-1")).toEqual(["Duyệt", "Từ chối"]);
   });
 
+  it("keeps the fee against the total with the amount", () => {
+    const fee = "Trong tổng tiền hoàn 82.396đ có 32.000đ phí vận chuyển.";
+    render(
+      view({
+        items: [item(claim({ orderId: "o-1", money: 20000, xu: 62396 }))],
+      }),
+    );
+    expect(cellOf("o-1", "Hoàn")).toHaveTextContent(fee);
+    expect(screen.getAllByText(fee)).toHaveLength(1);
+  });
+
   it("says what a claim without goods excludes", () => {
     render(
       view({

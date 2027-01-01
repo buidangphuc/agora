@@ -2394,6 +2394,23 @@ features:
         - "apps/seller/src/features/seller/SellerReturns.test.tsx::calls a claim without goods a request"
     notes: "lines-in-the-apps: VERIFIED BY the tests above."
 
+  - id: seller.return-lines.the-card-says-what-a-claim-without-goods-excludes
+    title: "Return lines: The card says what a claim without goods excludes"
+    persona: seller
+    priority: P1
+    summary: "Change lines-in-the-apps."
+    entry_route: "/seller/orders/{order_id}?tab=returns"
+    services: [seller]
+    acceptance:
+      - "When the returns of an order show a pending claim without goods"
+      - "Then the card says that the fee is not part of it and that no further return of goods can be requested"
+    tags: [seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::says what a claim without goods excludes"
+    notes: "Vitest only; no e2e scenario."
+
   - id: seller.seller-inbox.the-notices-of-the-shop
     title: "Seller inbox: The notices of the shop"
     persona: seller
