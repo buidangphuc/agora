@@ -1317,7 +1317,7 @@ message UndoDecided {
   int64 goods_undone = 23;            // sums over the order, this undo and earlier goodwill refunds included
   int64 shipping_undone = 24;
   int64 platform_voucher_undone = 25;
-  bool all_goods_undone = 26; // false for a goodwill refund when vouchers paid all goods: the buyer keeps them
+  bool all_goods_undone = 26; // all goods are undone with this undo or before; a goodwill refund never closes goods that vouchers paid
   google.protobuf.Timestamp sale_paid_at = 27; // unset when the order was never paid online
   // What the claim is worth at the decision before the caps: of a return of goods the value of its units and, when shipping is due, all the
   // shipping that was paid, also when another undo gave it back already; of a claim without goods its amount; 0 for CANCEL, equal to value
