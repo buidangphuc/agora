@@ -56,7 +56,7 @@ func seedDisputes(t *testing.T, repo store.DisputeRepository, n int) {
 		at := base.Add(time.Duration(i) * time.Second)
 		d := store.Dispute{
 			ID: fmt.Sprintf("d-%03d", i), OrderID: "o-1", ClaimantID: "buyer-1", DefendantID: "seller-1",
-			Reason: "x", Status: store.DisputeStatusOpen, CreatedAt: at, UpdatedAt: at,
+			Reason: "x", ReturnID: fmt.Sprintf("r-%03d", i), Status: store.DisputeStatusOpen, CreatedAt: at, UpdatedAt: at,
 		}
 		if _, err := repo.CreateDispute(callerCtx(), d); err != nil {
 			t.Fatal(err)
@@ -183,7 +183,7 @@ func TestDisputeCursorFormatUnchanged(t *testing.T) {
 			for _, r := range rows {
 				d := store.Dispute{
 					ID: r.id, OrderID: "o-" + r.id, ClaimantID: "buyer-1", DefendantID: "seller-1",
-					Reason: "x", Status: store.DisputeStatusOpen, CreatedAt: r.at, UpdatedAt: r.at,
+					Reason: "x", ReturnID: "r-" + r.id, Status: store.DisputeStatusOpen, CreatedAt: r.at, UpdatedAt: r.at,
 				}
 				if _, err := repo.CreateDispute(context.Background(), d); err != nil {
 					t.Fatal(err)

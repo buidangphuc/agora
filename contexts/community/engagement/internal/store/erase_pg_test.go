@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"google.golang.org/protobuf/proto"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
@@ -119,8 +121,8 @@ func seedFullVictim(t *testing.T, pool *pgxpool.Pool) {
 
 func seedDispute(t *testing.T, pool *pgxpool.Pool, id, claimant, defendant, status string) {
 	t.Helper()
-	exec(t, pool, `INSERT INTO disputes (id, order_id, claimant_id, defendant_id, reason, evidence_urls, status, resolution, ruling)
-		VALUES ($1,'o-1',$2,$3,'Hàng giả',ARRAY['https://e/1','https://e/2'],$4,'admin text',$5)`,
+	exec(t, pool, `INSERT INTO disputes (id, order_id, claimant_id, defendant_id, reason, evidence_urls, status, resolution, ruling, return_id, award_limit)
+		VALUES ($1::varchar,'o-1',$2,$3,'Hàng giả',ARRAY['https://e/1','https://e/2'],$4,'admin text',$5,'r-' || $1::varchar,500)`,
 		id, claimant, defendant, status, int32(engagementv1.DisputeRuling_DISPUTE_RULING_BUYER_FAVOUR))
 }
 
@@ -452,10 +454,20 @@ func TestEraseKeepsOpenDisputeResolvable(t *testing.T) {
 		t.Fatalf("dispute = %+v, %v; want still INVESTIGATING", d, err)
 	}
 	d.Status = store.DisputeStatusResolved
-	if _, err := repo.ResolveWithEvent(callerCtx(), d, store.DisputeStatusInvestigating, resolvedFact(d)); err != nil {
+	if _, err := repo.UpdateDispute(callerCtx(), d, store.DisputeStatusInvestigating, "admin-1"); err != nil {
 		t.Fatalf("resolve after erase: %v", err)
 	}
-	if n := len(disputeFactPayloads(t, pool)); n != 1 {
-		t.Fatalf("DisputeResolved rows = %d, want 1", n)
+	rows := factsOfType(t, pool, disputeChangedType)
+	if len(rows) != 1 || rows[0].aggregateID != d.OrderID || rows[0].env.GetPrincipal() != nil {
+		t.Fatalf("DisputeChanged rows = %+v, want one of the order without a principal", rows)
+	}
+	raw, err := proto.Marshal(rows[0].env)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, party := range []string{victim, "erased", "seller-1"} {
+		if strings.Contains(string(raw), party) {
+			t.Fatal("the event names a party of the dispute")
+		}
 	}
 }

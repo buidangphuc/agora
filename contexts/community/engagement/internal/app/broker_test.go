@@ -53,10 +53,8 @@ func TestTheRunningServicePublishesEachFactOnceToItsTopic(t *testing.T) {
 	ruled := dispute
 	ruled.Status = store.DisputeStatusResolved
 	ruled.Ruling = engagementv1.DisputeRuling_DISPUTE_RULING_BUYER_FAVOUR
-	if _, err := disputes.ResolveWithEvent(admin, ruled, dispute.Status, &engagementv1.DisputeResolved{
-		DisputeId: dispute.ID, OrderId: "order-1", ReturnId: "return-1", Ruling: ruled.Ruling,
-	}); err != nil {
-		t.Fatalf("ResolveWithEvent: %v", err)
+	if _, err := disputes.UpdateDispute(admin, ruled, dispute.Status, "admin-1"); err != nil {
+		t.Fatalf("UpdateDispute: %v", err)
 	}
 
 	testkit.Eventually(t, 30*time.Second, func() bool {
@@ -65,22 +63,23 @@ func TestTheRunningServicePublishesEachFactOnceToItsTopic(t *testing.T) {
 			FROM engagement_outbox_events`).Scan(&published, &other); err != nil {
 			t.Fatal(err)
 		}
-		return published == 3 && other == 0
+		return published == 4 && other == 0
 	})
 	r.stop(t)
 	testkit.Produce(t, brokers, s.Events.EventsTopic, "end", nil)
 
 	want := map[string]string{
-		"platform.engagement.v1.SellerFollowed":  "seller-1",
-		"platform.engagement.v1.FavoriteAdded":   "listing-1",
-		"platform.engagement.v1.DisputeResolved": dispute.ID,
+		"platform.engagement.v1.SellerFollowed": "seller-1",
+		"platform.engagement.v1.FavoriteAdded":  "listing-1",
+		"platform.engagement.v1.DisputeChanged": "order-1",
 	}
-	records := testkit.ReadAll(t, brokers, s.Events.EventsTopic, len(want)+1, 30*time.Second)
-	if last := records[len(want)]; string(last.Key) != "end" {
-		t.Fatalf("the topic holds more than %d facts", len(want))
+	const total = 4
+	records := testkit.ReadAll(t, brokers, s.Events.EventsTopic, total+1, 30*time.Second)
+	if last := records[total]; string(last.Key) != "end" {
+		t.Fatalf("the topic holds more than %d facts", total)
 	}
-	ids := map[string]bool{}
-	for _, rec := range records[:len(want)] {
+	ids, seen := map[string]bool{}, map[string]bool{}
+	for _, rec := range records[:total] {
 		env := &eventsv1.EventEnvelope{}
 		if err := proto.Unmarshal(rec.Value, env); err != nil {
 			t.Fatal(err)
@@ -88,10 +87,10 @@ func TestTheRunningServicePublishesEachFactOnceToItsTopic(t *testing.T) {
 		if key, known := want[env.GetType()]; !known || string(rec.Key) != key {
 			t.Errorf("fact %s has the key %q, want %q", env.GetType(), rec.Key, key)
 		}
-		delete(want, env.GetType())
+		seen[env.GetType()] = true
 		ids[env.GetEventId()] = true
 	}
-	if len(want) != 0 || len(ids) != 3 {
-		t.Errorf("missing facts %v, distinct event ids %d, want all 3", want, len(ids))
+	if len(seen) != len(want) || len(ids) != total {
+		t.Errorf("seen facts %v, distinct event ids %d, want all of %v and %d ids", seen, len(ids), want, total)
 	}
 }

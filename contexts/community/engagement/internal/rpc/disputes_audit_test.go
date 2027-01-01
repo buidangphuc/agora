@@ -29,7 +29,7 @@ func newDisputeAuditFixture(t *testing.T) *disputeAuditFixture {
 	audit := &auditSpy{}
 	orders := &orderFake{orders: fakeOrders{"order-1": {buyer: "buyer-1", seller: "seller-1"}}}
 	h := newHandler(t, deps{
-		disputes: engagement.NewDisputeService(repo, auditx.NewGate(audit, nil), nil),
+		disputes: engagement.NewDisputeService(repo, holdsOf(orders.orders, "r-1"), auditx.NewGate(audit, nil), nil),
 		orders:   orders,
 	})
 	return &disputeAuditFixture{h: h, repo: repo, audit: audit}
@@ -38,7 +38,7 @@ func newDisputeAuditFixture(t *testing.T) *disputeAuditFixture {
 func (f *disputeAuditFixture) seed(t *testing.T, st store.DisputeStatus) string {
 	t.Helper()
 	d, err := f.repo.CreateDispute(context.Background(), store.Dispute{
-		OrderID: "o-1", ClaimantID: "buyer-1", DefendantID: "seller-1", Reason: "r", Status: st,
+		OrderID: "o-1", ClaimantID: "buyer-1", DefendantID: "seller-1", Reason: "r", Status: st, AwardLimit: heldLimit,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -47,7 +47,11 @@ func (f *disputeAuditFixture) seed(t *testing.T, st store.DisputeStatus) string 
 }
 
 func (f *disputeAuditFixture) resolve(ctx context.Context, id string, st engagementv1.DisputeStatus, note string) error {
-	_, err := f.h.ResolveDispute(ctx, &engagementv1.ResolveDisputeRequest{DisputeId: id, Status: st, Resolution: note})
+	req := &engagementv1.ResolveDisputeRequest{DisputeId: id, Status: st, Resolution: note}
+	if st == stResolved {
+		req.Ruling = rulingSeller
+	}
+	_, err := f.h.ResolveDispute(ctx, req)
 	return err
 }
 
@@ -77,7 +81,9 @@ const (
 func TestResolveDisputeWritesAuditEvent(t *testing.T) {
 	f := newDisputeAuditFixture(t)
 	id := f.seed(t, store.DisputeStatusInvestigating)
-	if err := f.resolve(adminCtxAs("adm-1"), id, stResolved, "refund buyer"); err != nil {
+	if _, err := f.h.ResolveDispute(adminCtxAs("adm-1"), &engagementv1.ResolveDisputeRequest{
+		DisputeId: id, Status: stResolved, Ruling: rulingBuyer, AwardedValue: 200000, Resolution: "refund buyer",
+	}); err != nil {
 		t.Fatalf("ResolveDispute: %v", err)
 	}
 	if f.stored(t, id).Status != store.DisputeStatusResolved {
@@ -90,7 +96,7 @@ func TestResolveDisputeWritesAuditEvent(t *testing.T) {
 	if ev.Action != "dispute.resolve" || ev.TargetType != "dispute" || ev.TargetID != id || ev.ActorID != "adm-1" {
 		t.Errorf("unexpected event %+v", ev)
 	}
-	if m := ev.Metadata; len(m) != 5 || m["ruling"] != "" || m["return_id"] != "" || m["resolution"] != "refund buyer" || m["order_id"] != "o-1" || m["status"] != "resolved" {
+	if m := ev.Metadata; len(m) != 6 || m["awarded_value"] != "200000" || m["ruling"] != "buyer_favour" || m["return_id"] != "" || m["resolution"] != "refund buyer" || m["order_id"] != "o-1" || m["status"] != "resolved" {
 		t.Errorf("metadata = %v", m)
 	}
 }
@@ -170,7 +176,7 @@ func TestResolveDisputeAuditDownIsUnavailable(t *testing.T) {
 func TestDisputeReadWriteIndependentOfAudit(t *testing.T) {
 	f := newDisputeAuditFixture(t)
 	f.audit.err = errors.New("audit down")
-	res, err := f.h.CreateDispute(userCtx("buyer-1"), &engagementv1.CreateDisputeRequest{OrderId: "order-1", DefendantId: "seller-1", Reason: "broken"})
+	res, err := f.h.CreateDispute(userCtx("buyer-1"), &engagementv1.CreateDisputeRequest{OrderId: "order-1", Reason: "broken", ReturnId: "r-1"})
 	if err != nil {
 		t.Fatalf("CreateDispute: %v", err)
 	}

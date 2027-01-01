@@ -5,10 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strconv"
 	"strings"
 	"time"
 
-	"google.golang.org/protobuf/types/known/timestamppb"
+	"github.com/google/uuid"
 
 	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
@@ -21,73 +22,96 @@ var (
 	ErrEmptyDisputeID       = errors.New("dispute_id is required")
 	ErrEmptyOrderID         = errors.New("order_id is required")
 	ErrEmptyClaimantID      = errors.New("claimant_id is required")
-	ErrEmptyDefendantID     = errors.New("defendant_id is required")
 	ErrEmptyReason          = errors.New("reason is required")
 	ErrInvalidDisputeStatus = errors.New("invalid dispute status")
-	ErrSameClaimantAndDef   = errors.New("claimant and defendant cannot be the same")
 	ErrDisputeClosed        = errors.New("dispute is already closed")
 	ErrInvalidTransition    = errors.New("invalid dispute status transition")
 	ErrRulingRequired       = errors.New("ruling is required to resolve a return-linked dispute")
 	ErrRulingNotAllowed     = errors.New("ruling is only allowed when resolving")
+	ErrAwardInvalid         = errors.New("awarded_value is outside what can be awarded")
 )
+
+type AwardError struct {
+	Limit int64
+	Fixed bool
+}
+
+func (e *AwardError) Error() string { return ErrAwardInvalid.Error() }
+
+func (e *AwardError) Unwrap() error { return ErrAwardInvalid }
+
+func awardAccepted(d store.Dispute, value int64) bool {
+	if d.Status != store.DisputeStatusResolved || d.Ruling != engagementv1.DisputeRuling_DISPUTE_RULING_BUYER_FAVOUR {
+		return value == 0
+	}
+	if d.AwardFixed {
+		return value > 0 && value == d.AwardLimit
+	}
+	return value > 0 && value <= d.AwardLimit
+}
+
+type DisputeHolds interface {
+	OpenDisputeHold(ctx context.Context, returnID, orderID, disputeID, buyerID string) (sellerID string, awardLimit int64, awardFixed bool, err error)
+}
+
+const disputeWriteTimeout = 2 * time.Second
 
 type DisputeService struct {
 	repo   store.DisputeRepository
+	holds  DisputeHolds
 	gate   *auditx.Gate
 	logger *slog.Logger
 }
 
-func NewDisputeService(repo store.DisputeRepository, gate *auditx.Gate, logger *slog.Logger) *DisputeService {
+func NewDisputeService(repo store.DisputeRepository, holds DisputeHolds, gate *auditx.Gate, logger *slog.Logger) *DisputeService {
 	if logger == nil {
 		logger = slog.Default()
 	}
-	return &DisputeService{repo: repo, gate: gate, logger: logger}
+	return &DisputeService{repo: repo, holds: holds, gate: gate, logger: logger}
 }
 
-func (s *DisputeService) CreateDispute(
-	ctx context.Context,
-	orderID, claimantID, defendantID, returnID, reason string,
-	evidenceURLs []string,
-) (store.Dispute, error) {
-	orderID = strings.TrimSpace(orderID)
-	if orderID == "" {
-		return store.Dispute{}, ErrEmptyOrderID
+func (s *DisputeService) CreateDispute(ctx context.Context, in DisputeInput) (store.Dispute, error) {
+	in, err := CheckDispute(in)
+	if err != nil {
+		return store.Dispute{}, err
 	}
-	claimantID = strings.TrimSpace(claimantID)
-	if claimantID == "" {
+	if in.BuyerID == "" {
 		return store.Dispute{}, ErrEmptyClaimantID
 	}
-	defendantID = strings.TrimSpace(defendantID)
-	if defendantID == "" {
-		return store.Dispute{}, ErrEmptyDefendantID
-	}
-	if claimantID == defendantID {
-		return store.Dispute{}, ErrSameClaimantAndDef
-	}
-	reason = strings.TrimSpace(reason)
-	if reason == "" {
-		return store.Dispute{}, ErrEmptyReason
-	}
-
-	cleanedURLs := make([]string, 0, len(evidenceURLs))
-	for _, u := range evidenceURLs {
-		if trimmed := strings.TrimSpace(u); trimmed != "" {
-			cleanedURLs = append(cleanedURLs, trimmed)
-		}
-	}
-
-	d := store.Dispute{
-		OrderID:      orderID,
-		ClaimantID:   claimantID,
-		DefendantID:  defendantID,
-		Reason:       reason,
-		ReturnID:     strings.TrimSpace(returnID),
-		EvidenceURLs: cleanedURLs,
-		Status:       store.DisputeStatusOpen,
-	}
-
-	saved, err := s.repo.CreateDispute(ctx, d)
+	open, err := s.repo.HasOpenDispute(ctx, in.ReturnID, in.BuyerID)
 	if err != nil {
+		return store.Dispute{}, fmt.Errorf("create dispute: %w", err)
+	}
+	if open {
+		return store.Dispute{}, store.ErrOpenDisputeExists
+	}
+
+	id := uuid.NewString()
+	own := context.WithoutCancel(ctx)
+	sellerID, limit, fixed, err := s.holds.OpenDisputeHold(own, in.ReturnID, in.OrderID, id, in.BuyerID)
+	if err != nil {
+		return store.Dispute{}, fmt.Errorf("hold the money: %w", err)
+	}
+
+	write, cancel := context.WithTimeout(own, disputeWriteTimeout)
+	defer cancel()
+	saved, err := s.repo.CreateDispute(write, store.Dispute{
+		ID:           id,
+		OrderID:      in.OrderID,
+		ClaimantID:   in.BuyerID,
+		DefendantID:  sellerID,
+		Reason:       in.Reason,
+		ReturnID:     in.ReturnID,
+		EvidenceURLs: in.EvidenceURLs,
+		Status:       store.DisputeStatusOpen,
+		AwardLimit:   limit,
+		AwardFixed:   fixed,
+	})
+	if err != nil {
+		if !errors.Is(err, store.ErrOpenDisputeExists) {
+			s.logger.ErrorContext(ctx, "the dispute is not stored, its hold stays open",
+				"return_id", in.ReturnID, "dispute_id", id)
+		}
 		return store.Dispute{}, fmt.Errorf("create dispute: %w", err)
 	}
 	return saved, nil
@@ -147,6 +171,7 @@ func (s *DisputeService) ResolveDispute(
 	id string,
 	status store.DisputeStatus,
 	ruling engagementv1.DisputeRuling,
+	awardedValue int64,
 	resolution string,
 ) (store.Dispute, error) {
 	id = strings.TrimSpace(id)
@@ -174,8 +199,9 @@ func (s *DisputeService) ResolveDispute(
 	if ruling != engagementv1.DisputeRuling_DISPUTE_RULING_UNSPECIFIED && status != store.DisputeStatusResolved {
 		return store.Dispute{}, ErrRulingNotAllowed
 	}
-	if status == store.DisputeStatusResolved && existing.ReturnID != "" &&
-		ruling == engagementv1.DisputeRuling_DISPUTE_RULING_UNSPECIFIED {
+	if status == store.DisputeStatusResolved &&
+		ruling != engagementv1.DisputeRuling_DISPUTE_RULING_BUYER_FAVOUR &&
+		ruling != engagementv1.DisputeRuling_DISPUTE_RULING_SELLER_FAVOUR {
 		return store.Dispute{}, ErrRulingRequired
 	}
 
@@ -183,6 +209,15 @@ func (s *DisputeService) ResolveDispute(
 	existing.Status = status
 	existing.Resolution = strings.TrimSpace(resolution)
 	existing.Ruling = ruling
+	if !awardAccepted(existing, awardedValue) {
+		return store.Dispute{}, &AwardError{Limit: existing.AwardLimit, Fixed: existing.AwardFixed}
+	}
+	existing.AwardedValue = awardedValue
+
+	awarded := ""
+	if ruling == engagementv1.DisputeRuling_DISPUTE_RULING_BUYER_FAVOUR {
+		awarded = strconv.FormatInt(awardedValue, 10)
+	}
 
 	ev := auditx.Event{
 		ActorID:    actorID,
@@ -190,42 +225,20 @@ func (s *DisputeService) ResolveDispute(
 		TargetType: auditx.TargetDispute,
 		TargetID:   id,
 		Metadata: map[string]string{
-			"resolution": existing.Resolution,
-			"order_id":   existing.OrderID,
-			"status":     strings.ToLower(string(status)),
-			"ruling":     rulingLabel(ruling),
-			"return_id":  existing.ReturnID,
+			"resolution":    existing.Resolution,
+			"order_id":      existing.OrderID,
+			"status":        strings.ToLower(string(status)),
+			"ruling":        rulingLabel(ruling),
+			"return_id":     existing.ReturnID,
+			"awarded_value": awarded,
 		},
 	}
 
 	var updated store.Dispute
 	err = s.gate.Do(ctx, ev, func(ctx context.Context) error {
-		if status == store.DisputeStatusInvestigating {
-			u, err := s.repo.UpdateDispute(ctx, existing, prev)
-			if err != nil {
-				if errors.Is(err, store.ErrDisputeNotInState) {
-					return err
-				}
-				return fmt.Errorf("update dispute: %w", err)
-			}
-			updated = u
-			return nil
-		}
-		factStatus := engagementv1.DisputeStatus_DISPUTE_STATUS_RESOLVED
-		if status == store.DisputeStatusRejected {
-			factStatus = engagementv1.DisputeStatus_DISPUTE_STATUS_REJECTED
-		}
-		u, err := s.repo.ResolveWithEvent(ctx, existing, prev, &engagementv1.DisputeResolved{
-			DisputeId:  id,
-			OrderId:    existing.OrderID,
-			ReturnId:   existing.ReturnID,
-			Status:     factStatus,
-			Ruling:     ruling,
-			ResolverId: actorID,
-			ResolvedAt: timestamppb.New(time.Now().UTC()),
-		})
+		u, err := s.repo.UpdateDispute(ctx, existing, prev, actorID)
 		if err != nil {
-			return fmt.Errorf("resolve dispute: %w", err)
+			return fmt.Errorf("update dispute: %w", err)
 		}
 		updated = u
 		return nil
