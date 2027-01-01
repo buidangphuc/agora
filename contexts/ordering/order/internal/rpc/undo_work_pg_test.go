@@ -202,3 +202,43 @@ func TestOneClaimDoesNotCloseThePage(t *testing.T) {
 		t.Fatalf("%d returns", seen)
 	}
 }
+
+func TestTheDisputeQueueListsOpenHolds(t *testing.T) {
+	e := newUndoViewRig(t)
+	open := func(age string, confirmed bool) string {
+		t.Helper()
+		o := e.delivered(t, true)
+		id := e.claim(t, o.ID, 1000)
+		e.decide(rmaSeller(), t, id, reject)
+		e.hold(t, o.ID, id, "d-"+id)
+		e.exec(t, `UPDATE order_dispute_holds SET opened_at = now() - $2::interval WHERE return_id = $1`, id, age)
+		if confirmed {
+			e.exec(t, `UPDATE order_dispute_holds SET confirmed_at = now() WHERE return_id = $1`, id)
+		}
+		return id
+	}
+	fresh := open("1 hour", true)
+	old := open("6 days", true)
+	silent := open("25 hours", false)
+	waiting := open("23 hours", false)
+	third := open("2 hours", true)
+	closed := open("7 days", false)
+	e.exec(t, `UPDATE order_dispute_holds SET closed_at = now(), close_reason = 'closed_by_staff', close_note = 'n' WHERE return_id = $1`, closed)
+
+	items, counts := e.work(scopedUser("adm-1", staffperm.DisputeView), t, orderv1.UndoQueue_UNDO_QUEUE_IN_DISPUTE)
+	var got []string
+	var late []bool
+	for _, item := range items {
+		got = append(got, item.GetUndo().GetReturnId())
+		late = append(late, item.GetLate())
+		if item.GetUndo().GetDisputeId() != "d-"+item.GetUndo().GetReturnId() {
+			t.Errorf("row = %v", item.GetUndo())
+		}
+	}
+	if !slices.Equal(got, []string{old, silent, waiting, third, fresh}) || !slices.Equal(late, []bool{true, true, false, false, false}) {
+		t.Errorf("queue = %v, late %v", got, late)
+	}
+	if len(counts) != 1 || counts[0].GetCount() != 5 || counts[0].GetOldestSince() == nil {
+		t.Errorf("counts = %v", counts)
+	}
+}

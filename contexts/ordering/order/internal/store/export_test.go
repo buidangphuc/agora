@@ -24,3 +24,5 @@ var (
 var InsertOrderTx = insertOrderTx
 
 var ReportedCashSQL = reportedCashSQL
+
+var OpenHoldsSQL = openHoldsSQL

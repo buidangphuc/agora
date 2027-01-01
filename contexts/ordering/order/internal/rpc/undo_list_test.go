@@ -6,6 +6,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -427,5 +428,61 @@ func TestEachReaderGetsTheLines(t *testing.T) {
 	}
 	if !found {
 		t.Errorf("no row of %s in %v", open, queue)
+	}
+}
+
+func TestADisputeIsShownToItsReaders(t *testing.T) {
+	e := newUndoViewRig(t)
+	o := e.delivered(t, true)
+	id := e.claim(t, o.ID, 82396)
+	e.decide(rmaSeller(), t, id, reject)
+	e.hold(t, o.ID, id, "d-1")
+	staff := scopedUser("adm-1", staffperm.DisputeView)
+	row := func(ctx context.Context) *orderv1.OrderUndo {
+		t.Helper()
+		rows := e.list(ctx, t, o.ID).GetUndos()
+		if len(rows) != 1 {
+			t.Fatalf("%d rows", len(rows))
+		}
+		return rows[0]
+	}
+	u := row(staff)
+	if u.GetStage() == orderv1.UndoStage_UNDO_STAGE_IN_DISPUTE || u.GetDisputeId() != "d-1" || u.GetDisputeOpenedAt() == nil ||
+		!u.GetDisputeUnconfirmed() || u.GetOrderMoneyHeld() || u.GetReturnNote() != "" {
+		t.Errorf("before the announcement = %v", u)
+	}
+	e.exec(t, `UPDATE order_dispute_holds SET confirmed_at = now() - interval '1 hour' WHERE return_id = $1`, id)
+	for name, c := range map[string]struct {
+		ctx         context.Context
+		held, staff bool
+	}{"buyer": {buyerCtxForRMA(), false, false}, "seller": {rmaSeller(), true, false}, "staff": {staff, true, true}} {
+		u := row(c.ctx)
+		if u.GetStage() != orderv1.UndoStage_UNDO_STAGE_IN_DISPUTE || u.GetStageAt().AsTime().After(time.Now().Add(-59*time.Minute)) ||
+			u.GetDeadlineAt() != nil || u.GetCashReported() || u.GetOrderMoneyHeld() != c.held ||
+			(u.GetDisputeId() != "") != c.staff || (u.GetDisputeOpenedAt() != nil) != c.staff || u.GetDisputeUnconfirmed() {
+			t.Errorf("%s = %v", name, u)
+		}
+	}
+
+	cash := e.delivered(t, false)
+	said := e.decided(t, cash.ID, 82396)
+	e.exec(t, `UPDATE order_undos SET money_state = 'seller_says_paid', money_state_at = now(), awarded_value = 5 WHERE return_id = $1`, said)
+	e.hold(t, cash.ID, said, "d-2")
+	e.exec(t, `UPDATE order_dispute_holds SET confirmed_at = now() WHERE return_id = $1`, said)
+	got := e.list(rmaSeller(), t, cash.ID).GetUndos()[0]
+	if !got.GetCashReported() || got.GetAwardedValue() != 5 || got.GetOrderMoneyHeld() {
+		t.Errorf("cash = %v", got)
+	}
+}
+
+func TestAPastDeadlineIsNotShownWhileAHoldWaits(t *testing.T) {
+	e := newUndoViewRig(t)
+	o := e.delivered(t, true)
+	id := e.claim(t, o.ID, 82396)
+	e.decide(rmaSeller(), t, id, reject)
+	e.hold(t, o.ID, id, "d-1")
+	e.exec(t, `UPDATE order_returns SET status_changed_at = now() - interval '8 days' WHERE id = $1`, id)
+	if u := e.list(buyerCtxForRMA(), t, o.ID).GetUndos()[0]; u.GetDeadlineAt() != nil {
+		t.Errorf("deadline = %v", u.GetDeadlineAt())
 	}
 }

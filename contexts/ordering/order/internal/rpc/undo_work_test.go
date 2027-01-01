@@ -20,13 +20,14 @@ func TestARightOpensOnlyItsQueues(t *testing.T) {
 		ctx  context.Context
 		open []orderv1.UndoQueue
 	}{
-		"return viewer": {scopedUser("adm-1", staffperm.ReturnView), returnQueues},
-		"refund viewer": {scopedUser("adm-2", staffperm.RefundView), refundQueues},
-		"order viewer":  {scopedUser("adm-3", staffperm.OrderView), nil},
-		"seller":        {rmaSeller(), nil},
-		"service":       {serviceCtx(append(staffperm.All(), "order.read")...), nil},
+		"return viewer":  {scopedUser("adm-1", staffperm.ReturnView), returnQueues},
+		"refund viewer":  {scopedUser("adm-2", staffperm.RefundView), refundQueues},
+		"order viewer":   {scopedUser("adm-3", staffperm.OrderView), nil},
+		"dispute viewer": {scopedUser("adm-4", staffperm.DisputeView), []orderv1.UndoQueue{orderv1.UndoQueue_UNDO_QUEUE_IN_DISPUTE}},
+		"seller":         {rmaSeller(), nil},
+		"service":        {serviceCtx(append(staffperm.All(), "order.read")...), nil},
 	} {
-		for queue := orderv1.UndoQueue(0); queue <= 7; queue++ {
+		for _, queue := range []orderv1.UndoQueue{0, 1, 2, 3, 4, 5, 6, 7, orderv1.UndoQueue_UNDO_QUEUE_IN_DISPUTE} {
 			res, err := e.h.ListUndoWork(c.ctx, &orderv1.ListUndoWorkRequest{Queue: queue})
 			if c.open == nil || queue != 0 && !slices.Contains(c.open, queue) {
 				if codeOf(err) != codes.PermissionDenied {
