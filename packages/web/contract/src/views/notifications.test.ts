@@ -15,7 +15,14 @@ import {
   ReturnRejectReason,
   UndoKind,
 } from "../generated/platform/order/v1/order_pb";
-import { PaymentMethod } from "../generated/platform/payment/v1/payment_pb";
+import {
+  type AdjustmentReason,
+  PaymentMethod,
+  type PayoutFailure,
+  type PayoutRejectReason,
+  type SellerDebtCause,
+  type UnmatchedMoneyReason,
+} from "../generated/platform/payment/v1/payment_pb";
 import { labelOf } from "./labels";
 import {
   type ViewNoticeParams,
@@ -165,6 +172,51 @@ const MONEY_CASES: MoneyCase[] = [
     { ...ORDER, cancelReason: "CHANGED_MIND", xu: "7" },
     ["xu"],
   ],
+  ["PAYOUT_APPROVED_SELLER", { amount: "1000" }, []],
+  ["PAYOUT_PAID_SELLER", { amount: "1000" }, []],
+  [
+    "PAYOUT_FAILED_SELLER",
+    { amount: "1000", payoutFailure: "ACCOUNT_CLOSED" },
+    [],
+  ],
+  [
+    "PAYOUT_REJECTED_SELLER",
+    { amount: "1000", payoutRejectReason: "NOT_COVERED" },
+    [],
+  ],
+  ["MONEY_RELEASED_SELLER", { ...ORDER, amount: "1000" }, []],
+  [
+    "DEBT_OPENED_SELLER",
+    { ...ORDER, amount: "1000", debtCause: "REFUND" },
+    ["orderId"],
+  ],
+  [
+    "DEBT_CLOSED_SELLER",
+    { amount: "1000", adjustmentReason: "WRONG_BOOKING" },
+    ["adjustmentReason"],
+  ],
+  [
+    "WALLET_CREDITED_SELLER",
+    { ...ORDER, amount: "1000", adjustmentReason: "WRONG_BOOKING" },
+    ["orderId"],
+  ],
+  [
+    "WALLET_DEBITED_SELLER",
+    { ...ORDER, amount: "1000", adjustmentReason: "WRONG_BOOKING" },
+    ["orderId"],
+  ],
+  [
+    "UNMATCHED_MONEY_BUYER",
+    { ...ORDER, amount: "1000", unmatchedReason: "WRONG_AMOUNT" },
+    ["orderId"],
+  ],
+  [
+    "UNMATCHED_MONEY_ARRIVED_BUYER",
+    { ...ORDER, amount: "1000", paymentMethod: "MOCK_BANK" },
+    ["orderId"],
+  ],
+  ["UNMATCHED_MONEY_BY_HAND_BUYER", { ...ORDER, amount: "1000" }, ["orderId"]],
+  ["UNMATCHED_MONEY_DELAYED_BUYER", { ...ORDER, amount: "1000" }, ["orderId"]],
 ];
 
 const ONE_OF_AMOUNT_AND_XU = [
@@ -465,6 +517,11 @@ describe("noticeText", () => {
       returnReason: 99 as ReturnReason,
       rejectReason: 99 as ReturnRejectReason,
       paymentMethod: 99 as PaymentMethod,
+      payoutFailure: 99 as PayoutFailure,
+      payoutRejectReason: 99 as PayoutRejectReason,
+      debtCause: 99 as SellerDebtCause,
+      adjustmentReason: 99 as AdjustmentReason,
+      unmatchedReason: 99 as UnmatchedMoneyReason,
     });
     const view = mapNotification(
       new Notification({
@@ -496,6 +553,11 @@ describe("noticeText", () => {
       rejectReason: "UNKNOWN",
       paymentMethod: "UNKNOWN",
       cancelReason: "UNKNOWN",
+      payoutFailure: "UNKNOWN",
+      payoutRejectReason: "UNKNOWN",
+      debtCause: "UNKNOWN",
+      adjustmentReason: "UNKNOWN",
+      unmatchedReason: "UNKNOWN",
     });
     expect(mapNotification(new Notification({ id: "n2" })).params).toBe(
       undefined,

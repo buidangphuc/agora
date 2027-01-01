@@ -42,12 +42,17 @@ import {
   UndoStage,
 } from "../generated/platform/order/v1/order_pb";
 import {
+  AdjustmentReason,
   PaymentMethod,
   PaymentRefundSource,
   PaymentStatus,
+  PayoutFailure,
+  PayoutRejectReason,
   PayoutStatus,
   ProviderRefundError,
   ProviderRefundStatus,
+  ReconciliationRule,
+  SellerDebtCause,
   UndoRefusal,
   UnmatchedMoneyReason,
   WalletEntryStatus,
@@ -150,6 +155,8 @@ const PHRASES: Record<keyof Labels["phrase"], true> = {
   ORDER_DELIVERED: true,
   PAID_BY_HAND: true,
   ORDER_REFUND: true,
+  OF_ORDER: true,
+  CORRECTION_NOTE: true,
 };
 
 const PLAN_BENEFITS: Record<keyof Labels["planBenefit"], true> = {
@@ -163,6 +170,7 @@ const PLAN_BENEFITS: Record<keyof Labels["planBenefit"], true> = {
 const ERASED_TEXTS: Record<keyof Labels["erasedText"], true> = {
   MESSAGE: true,
   PERSON: true,
+  ACCOUNT: true,
 };
 
 type UnionSet =
@@ -234,6 +242,13 @@ const ENUMS: Record<Exclude<LabelSet, UnionSet>, EnumType> = {
   paymentStatus: proto3.getEnumType(PaymentStatus),
   paymentRefundSource: proto3.getEnumType(PaymentRefundSource),
   payoutStatus: proto3.getEnumType(PayoutStatus),
+  payoutStatusStaff: proto3.getEnumType(PayoutStatus),
+  payoutFailure: proto3.getEnumType(PayoutFailure),
+  payoutRejectReason: proto3.getEnumType(PayoutRejectReason),
+  sellerDebtCause: proto3.getEnumType(SellerDebtCause),
+  adjustmentReason: proto3.getEnumType(AdjustmentReason),
+  unmatchedMoneyReasonBuyer: proto3.getEnumType(UnmatchedMoneyReason),
+  reconciliationRule: proto3.getEnumType(ReconciliationRule),
   walletTransactionType: proto3.getEnumType(WalletTransactionType),
   walletEntryStatus: proto3.getEnumType(WalletEntryStatus),
   providerRefundStatus: proto3.getEnumType(ProviderRefundStatus),
@@ -338,6 +353,8 @@ describe("notice texts", () => {
     "undoReason",
     "notCharged",
     "maybeCharged",
+    "ofOrder",
+    "correctionNote",
   ];
   const placeholders = (text: string) =>
     [...text.matchAll(/\{([^{}]*)\}/g)].map((m) => m[1]).sort();
