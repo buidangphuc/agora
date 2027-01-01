@@ -48,5 +48,5 @@ Needs `return-lines-contract`. Three lanes, as in "Order of the work" of the des
 ## 7. Lane G: gateway, alert, nightly comparison
 - [x] 7.1 Red then green: the route in the gateway with its three tests, its README and its `FEATURES.yaml`
 - [x] 7.2 Red then green: `StockReturnOwed` in both alert files, `infra/observability/tests/test_stock_owed_alert.py`, `docs/runbooks/alerts.md`
-- [ ] 7.3 After merge A of lane O, red then green: `returned_stock`, the statement with its two sums and its plan test, `docs/runbooks/reconciliation.md` (unit, Postgres)
+- [x] 7.3 After merge A of lane O, red then green: `returned_stock`, the statement with its two sums and its plan test, `docs/runbooks/reconciliation.md` (unit, Postgres)
 - [ ] 7.4 `make check UNIT=gateway`, `go test ./contexts/ordering/order/internal/reconcile/...`; the name of the gauge in the alert is that of 5.3
