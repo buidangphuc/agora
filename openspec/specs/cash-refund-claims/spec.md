@@ -71,13 +71,13 @@ While an undo of an order is in SELLER_OWES, SELLER_SAYS_PAID or SELLER_OWES_RUL
 
 ### Requirement: The three apps show the cash and its next step
 
-The returns tab of buyer and seller and the return queue of staff SHALL show the state of the cash in the words of the web contract. The seller SHALL get "Đã trả" in SELLER_OWES, the buyer "Đã nhận tiền" in every open state, and staff with `return.decide` "Đóng khoản tiền mặt" with a required note in SELLER_OWES and SELLER_OWES_RULED, each behind a confirmation. A refused or failed call SHALL show an error and keep the state of the server.
+The returns tab of buyer and seller and the queues of staff SHALL show the stage of the cash in the words of the web contract. "Đã trả", "Đã nhận tiền" and "Đóng khoản tiền mặt" SHALL be offered exactly when the answer of `order` allows the act, each behind a confirmation; closing SHALL need a note. A refused or failed call SHALL show an error and keep the state of the server.
 
 #### Scenario: Cash refund: Each reader gets one next step
 
 - **WHEN** the returns tab of the seller, the one of the buyer and the staff queue are rendered for each of the five cash states
 - **THEN** each shows its text, and the button only in the states above
-- **VERIFIED BY**: `apps/seller/src/features/seller/SellerReturns.test.tsx` `offers to report the cash only while it is owed`, `apps/buyer/src/features/order/ReturnRequestSection.test.tsx` `offers to confirm the cash while it is open`, `apps/admin/src/features/orders/ReturnQueueView.test.tsx` `offers to close the cash only while it is owed`
+- **VERIFIED BY**: `apps/seller/src/features/seller/SellerReturns.test.tsx` `offers to report the cash only while it is owed`, `apps/buyer/src/features/order/UndoSection.test.tsx` `offers to confirm the cash while it is open`, `apps/admin/src/features/orders/ReturnQueueView.test.tsx` `offers to close the cash only while it is owed`
 
 #### Scenario: Cash refund: A refused step shows the error
 
@@ -88,5 +88,5 @@ The returns tab of buyer and seller and the return queue of staff SHALL show the
 #### Scenario: Cash refund: The seller pays and the buyer confirms
 
 - **WHEN** a buyer returns part of a cash-on-delivery order, the seller approves it, refunds it and clicks "Đã trả", and the buyer clicks "Đã nhận tiền"
-- **THEN** both read "Đã xong khoản tiền mặt" after a reload, and neither page has a button left for this return
+- **THEN** both read "Đã xong" after a reload, and neither page has a button left for this return
 - **VERIFIED BY**: `e2e/tests/e2e/features/order/cash_refund.feature` `Cash refund: The seller pays and the buyer confirms`

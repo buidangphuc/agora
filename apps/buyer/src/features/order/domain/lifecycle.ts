@@ -47,11 +47,3 @@ export function returnWindowClosed(order: ViewOrder, now: Date): boolean {
   const end = instant(order.returnWindowEndsAt);
   return end !== null && now.getTime() >= end;
 }
-
-/** Return action: delivered and shipped, or completed inside the window (no window = server decides). */
-export function canReturn(order: ViewOrder, now: Date): boolean {
-  if (!order.deliveredAt) return false;
-  if (order.status === OrderStatus.SHIPPED) return true;
-  if (order.status !== OrderStatus.COMPLETED) return false;
-  return !returnWindowClosed(order, now);
-}

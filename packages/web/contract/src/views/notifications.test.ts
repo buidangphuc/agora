@@ -1,7 +1,27 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
+import type { ModerationReason } from "../generated/platform/listing/v1/listing_pb";
+import type { ParcelReason } from "../generated/platform/logistics/v1/logistics_pb";
+import {
+  Notification,
+  NotificationAudience,
+  NotificationCode,
+  NotificationParams,
+  NotificationType,
+} from "../generated/platform/notification/v1/notification_pb";
+import {
+  type CancelReason,
+  ReturnReason,
+  ReturnRejectReason,
+  UndoKind,
+} from "../generated/platform/order/v1/order_pb";
+import { PaymentMethod } from "../generated/platform/payment/v1/payment_pb";
 import { labelOf } from "./labels";
-import { type ViewNoticeParams, noticeText } from "./notifications";
+import {
+  type ViewNoticeParams,
+  mapNotification,
+  noticeText,
+} from "./notifications";
 
 const LANGUAGES = ["vi", "en"] as const;
 
@@ -38,13 +58,125 @@ const CASES: [string, ViewNoticeParams][] = [
   ],
   ["PARCEL_RETURNING_BUYER", { trackingCode: "CC1" }],
   ["PARCEL_RETURNING_SELLER", { trackingCode: "CC1" }],
-  ["ORDER_ENDED_BY_DELIVERY_BUYER", { cancelReason: "PARCEL_LOST" }],
-  ["ORDER_ENDED_BY_DELIVERY_SELLER", { cancelReason: "PARCEL_LOST" }],
 ];
 
+const DEADLINE = "2026-11-02T17:00:00.000Z";
+const ORDER = { orderId: "o1" };
+
+type MoneyCase = [string, ViewNoticeParams, (keyof ViewNoticeParams)[]];
+
+const MONEY_CASES: MoneyCase[] = [
+  [
+    "ORDER_PLACED_SELLER",
+    { ...ORDER, amount: "1000", deadline: DEADLINE },
+    ["deadline"],
+  ],
+  [
+    "ORDER_PAYMENT_DUE_BUYER",
+    { ...ORDER, amount: "1000", deadline: DEADLINE },
+    ["deadline"],
+  ],
+  ["ORDER_SHIP_OVERDUE_SELLER", { ...ORDER, deadline: DEADLINE }, ["deadline"]],
+  ["ORDER_COMPLETED_BUYER", { ...ORDER, deadline: DEADLINE }, ["deadline"]],
+  [
+    "RETURN_REQUESTED_SELLER",
+    { ...ORDER, amount: "1000", deadline: DEADLINE },
+    ["deadline"],
+  ],
+  [
+    "ORDER_ENDED_BY_DELIVERY_BUYER",
+    { ...ORDER, cancelReason: "PARCEL_LOST", amount: "1000", xu: "7" },
+    ["amount", "xu"],
+  ],
+  [
+    "ORDER_ENDED_BY_DELIVERY_SELLER",
+    { ...ORDER, cancelReason: "PARCEL_LOST" },
+    [],
+  ],
+  [
+    "ORDER_CANCELLED_UNPAID_BUYER",
+    { ...ORDER, cancelReason: "CHANGED_MIND", xu: "7" },
+    ["xu"],
+  ],
+  [
+    "ORDER_CANCELLED_REFUND_BUYER",
+    { ...ORDER, cancelReason: "CHANGED_MIND", amount: "1000", xu: "7" },
+    ["amount", "xu"],
+  ],
+  ["ORDER_CANCELLED_SELLER", { ...ORDER, cancelReason: "CHANGED_MIND" }, []],
+  [
+    "REFUND_SCHEDULED_BUYER",
+    { ...ORDER, amount: "1000", xu: "7", deadline: DEADLINE },
+    ["amount", "xu", "deadline"],
+  ],
+  [
+    "REFUND_SCHEDULED_SELLER",
+    { ...ORDER, amount: "1000", deadline: DEADLINE },
+    ["deadline"],
+  ],
+  [
+    "RETURN_REJECTED_BUYER",
+    { ...ORDER, rejectReason: "GOODS_USED", deadline: DEADLINE },
+    ["deadline"],
+  ],
+  [
+    "REFUND_DECIDED_BUYER",
+    { ...ORDER, amount: "1000", xu: "7" },
+    ["amount", "xu"],
+  ],
+  [
+    "REFUND_DECIDED_SELLER",
+    {
+      ...ORDER,
+      amount: "1000",
+      undoKind: "RETURN",
+      returnReason: "DAMAGED",
+    },
+    [],
+  ],
+  [
+    "SELLER_OWES_CASH_BUYER",
+    { ...ORDER, amount: "1000", xu: "7", deadline: DEADLINE },
+    ["xu", "deadline"],
+  ],
+  ["SELLER_OWES_CASH_SELLER", { ...ORDER, amount: "1000" }, []],
+  [
+    "SELLER_SAYS_PAID_BUYER",
+    { ...ORDER, amount: "1000", deadline: DEADLINE },
+    ["deadline"],
+  ],
+  ["REFUND_DELAYED_BUYER", { ...ORDER }, []],
+  [
+    "REFUND_ARRIVED_BUYER",
+    { ...ORDER, amount: "1000", paymentMethod: "MOCK_MOMO" },
+    [],
+  ],
+  ["LATE_MONEY_BUYER", { ...ORDER, amount: "1000" }, ["amount"]],
+  ["CASH_CLOSED_BUYER", { ...ORDER, amount: "1000" }, []],
+  ["CASH_CLOSED_SELLER", { ...ORDER, amount: "1000" }, []],
+  [
+    "ORDER_CANCELLED_ALREADY_REFUNDED_BUYER",
+    { ...ORDER, cancelReason: "CHANGED_MIND" },
+    [],
+  ],
+  ["REFUND_PAID_BY_HAND_BUYER", { ...ORDER, amount: "1000" }, []],
+  [
+    "ORDER_CANCELLED_BEFORE_PAYMENT_BUYER",
+    { ...ORDER, cancelReason: "CHANGED_MIND", xu: "7" },
+    ["xu"],
+  ],
+];
+
+const ONE_OF_AMOUNT_AND_XU = [
+  "ORDER_CANCELLED_REFUND_BUYER",
+  "REFUND_SCHEDULED_BUYER",
+  "REFUND_DECIDED_BUYER",
+];
+
+const ARRIVAL =
+  /đã về|đã hoàn xong|\barrived\b|\breached\b|refunded .*in full/i;
+
 const notice = (code: string, params?: ViewNoticeParams) => ({
-  title: "",
-  body: "",
   code,
   params,
 });
@@ -53,7 +185,7 @@ describe("noticeText", () => {
   it.each(LANGUAGES)(
     "writes every code with its parameters in %s",
     (language) => {
-      for (const [code, params] of CASES) {
+      for (const [code, params] of [...CASES, ...MONEY_CASES]) {
         const text = noticeText(notice(code, params), language);
         expect(text.title, code).not.toBe(
           labelOf("notificationTitle", undefined, language),
@@ -82,14 +214,52 @@ describe("noticeText", () => {
         const empty = noticeText(notice(code), language);
         expect(`${empty.title} ${empty.body}`, code).not.toMatch(/\{|\}/);
       }
+      const unknown = labelOf("notificationBody", undefined, language);
+      for (const [code, params, optional] of MONEY_CASES) {
+        const required = (
+          Object.keys(params) as (keyof ViewNoticeParams)[]
+        ).filter((key) => !optional.includes(key) && key !== "orderId");
+        for (const key of required) {
+          const text = noticeText(
+            notice(code, { ...params, [key]: undefined }),
+            language,
+          );
+          expect(text.body, `${code} ${key}`).toBe(unknown);
+        }
+      }
+      for (const [code, params] of MONEY_CASES.filter(([c]) =>
+        ONE_OF_AMOUNT_AND_XU.includes(c),
+      )) {
+        const none = noticeText(
+          notice(code, { ...params, amount: undefined, xu: undefined }),
+          language,
+        );
+        expect(none.body, code).toBe(unknown);
+      }
     },
   );
 
+  it.each(LANGUAGES)("leaves out an optional phrase in %s", (language) => {
+    const unknown = labelOf("notificationBody", undefined, language);
+    for (const [code, params, optional] of MONEY_CASES) {
+      const full = noticeText(notice(code, params), language).body;
+      for (const key of optional) {
+        const text = noticeText(
+          notice(code, { ...params, [key]: undefined }),
+          language,
+        ).body;
+        expect(text, `${code} ${key}`).not.toBe(unknown);
+        expect(text, `${code} ${key}`).not.toMatch(/\{|\}| {2}| [.,:]/);
+        expect(text.length, `${code} ${key}`).toBeLessThan(full.length);
+      }
+    }
+  });
+
   it("formats price, xu and stock", () => {
     expect(noticeText(notice(...CASES[0])).body).toBe(
-      "Sản phẩm bạn theo dõi đã giảm giá còn ₫29.990.000 (trước đó ₫31.000.000).",
+      "Sản phẩm bạn theo dõi đã giảm giá còn 29.990.000đ (trước đó 31.000.000đ).",
     );
-    expect(noticeText(notice(...CASES[0]), "en").body).toContain("₫29,990,000");
+    expect(noticeText(notice(...CASES[0]), "en").body).toContain("29,990,000đ");
     expect(noticeText(notice(...CASES[7])).body).toContain("10.000 xu");
     expect(
       noticeText(
@@ -116,12 +286,12 @@ describe("noticeText", () => {
   });
 
   it.each([
-    [{ amount: "50000", xu: "2000" }, " Bạn được hoàn ₫50.000 và 2.000 xu."],
-    [{ amount: "50000", xu: "0" }, " Bạn được hoàn ₫50.000."],
-    [{ xu: "2000" }, " Bạn được hoàn 2.000 xu."],
+    [{ amount: "50000", xu: "2000" }, " Bạn sẽ được hoàn 50.000đ và 2.000 xu."],
+    [{ amount: "50000", xu: "0" }, " Bạn sẽ được hoàn 50.000đ."],
+    [{ xu: "2000" }, " Bạn sẽ được hoàn 2.000 xu."],
     [{ amount: "0" }, ""],
     [{}, ""],
-  ])("adds the money that goes back for %o", (money, sentence) => {
+  ])("adds what will be given back for %o", (money, sentence) => {
     expect(
       noticeText(
         notice("ORDER_ENDED_BY_DELIVERY_BUYER", {
@@ -143,10 +313,12 @@ describe("noticeText", () => {
     ).toBe("Kiện hàng bị thất lạc. Tồn kho không được cộng lại.");
   });
 
-  it("keeps the stored texts of a notice without a code", () => {
-    const stored = { title: "Đơn mới", body: "Bạn có đơn {mới}" };
+  it("writes the text of the unset code for a notice without a code", () => {
     for (const code of ["UNSPECIFIED", undefined]) {
-      expect(noticeText({ ...stored, code })).toEqual(stored);
+      expect(noticeText({ code })).toEqual({
+        title: "Thông báo",
+        body: "Nội dung này chưa hiển thị được.",
+      });
     }
   });
 
@@ -199,5 +371,125 @@ describe("noticeText", () => {
     expect(
       noticeText(notice("CHAT_MESSAGE_RECIPIENT", { senderErased: true })),
     ).toEqual({ title: "Tin nhắn mới", body: "Nội dung đã bị xóa" });
+  });
+
+  const body = (code: string, params: ViewNoticeParams) =>
+    noticeText(notice(code, params)).body;
+
+  it("an unpaid cancel names only the xu", () => {
+    const params = { ...ORDER, cancelReason: "CHANGED_MIND", xu: "5000" };
+    const cash = body("ORDER_CANCELLED_UNPAID_BUYER", params);
+    expect(cash).toContain("Bạn chưa bị thu tiền.");
+    const online = body("ORDER_CANCELLED_BEFORE_PAYMENT_BUYER", params);
+    expect(online).toContain("Agora chưa nhận được thanh toán.");
+    expect(online).not.toContain("chưa bị thu");
+    for (const text of [cash, online]) {
+      expect(text).toContain("5.000 xu");
+      expect(text).not.toMatch(/\d[\d.]*đ/);
+    }
+  });
+
+  it("a cancel after a full refund does not deny the payment", () => {
+    const text = body("ORDER_CANCELLED_ALREADY_REFUNDED_BUYER", {
+      ...ORDER,
+      cancelReason: "CHANGED_MIND",
+      amount: "1000",
+    });
+    expect(text).toContain("đã được chấp nhận hoàn trước đó");
+    expect(text).not.toMatch(/chưa bị thu|chưa nhận được|\d[\d.]*đ/);
+    expect(text).not.toMatch(ARRIVAL);
+  });
+
+  it("money paid by hand names no payment method", () => {
+    const params = { ...ORDER, amount: "75290", paymentMethod: "MOCK_MOMO" };
+    expect(body("REFUND_ARRIVED_BUYER", params)).toBe(
+      "Đơn o1: 75.290đ đã về ví điện tử của bạn.",
+    );
+    expect(body("REFUND_PAID_BY_HAND_BUYER", params)).toBe(
+      "Đơn o1: Agora đã chuyển khoản 75.290đ cho bạn.",
+    );
+  });
+
+  describe("time zones", () => {
+    const zone = process.env.TZ;
+    afterEach(() => {
+      process.env.TZ = zone;
+    });
+
+    it("writes a deadline in Vietnam time", () => {
+      for (const tz of ["UTC", "America/Los_Angeles"]) {
+        process.env.TZ = tz;
+        const params = { ...ORDER, amount: "1000", deadline: DEADLINE };
+        expect(body("RETURN_REQUESTED_SELLER", params)).toContain(
+          "trước 00:00:00 3/11/2026.",
+        );
+        expect(body("ORDER_COMPLETED_BUYER", params)).toContain(
+          "đến 00:00:00 3/11/2026.",
+        );
+        expect(
+          body("RETURN_REQUESTED_SELLER", { ...params, deadline: undefined }),
+        ).toBe("Đơn o1 có yêu cầu trả hàng 1.000đ. Hãy trả lời.");
+      }
+    });
+  });
+
+  it("maps every parameter of the contract", () => {
+    const params = new NotificationParams({
+      orderId: "o1",
+      listingId: "l1",
+      listingTitle: "Áo",
+      senderName: "an",
+      trackingCode: "CC1",
+      carrierName: "Chuồn Chuồn",
+      amount: 5n,
+      previousAmount: 6n,
+      xu: 7n,
+      currency: "VND",
+      stock: 1,
+      deadline: { seconds: BigInt(Date.parse(DEADLINE) / 1000) },
+      moderationReason: 99 as ModerationReason,
+      messageExcerpt: "chào",
+      senderErased: false,
+      parcelReason: 99 as ParcelReason,
+      cancelReason: 99 as CancelReason,
+      undoKind: 99 as UndoKind,
+      returnReason: 99 as ReturnReason,
+      rejectReason: 99 as ReturnRejectReason,
+      paymentMethod: 99 as PaymentMethod,
+    });
+    const view = mapNotification(
+      new Notification({
+        id: "n1",
+        type: NotificationType.MONEY,
+        audience: NotificationAudience.SELLER,
+        linkUrl: "/seller/orders/o1",
+        code: NotificationCode.REFUND_DECIDED_SELLER,
+        params,
+      }),
+    );
+    expect(view).toMatchObject({
+      id: "n1",
+      type: NotificationType.MONEY,
+      audience: NotificationAudience.SELLER,
+      linkUrl: "/seller/orders/o1",
+      code: "REFUND_DECIDED_SELLER",
+    });
+    expect(Object.keys(view.params ?? {}).sort()).toEqual(
+      NotificationParams.fields
+        .list()
+        .map((f) => f.localName)
+        .sort(),
+    );
+    expect(view.params).toMatchObject({
+      deadline: DEADLINE,
+      undoKind: "UNKNOWN",
+      returnReason: "UNKNOWN",
+      rejectReason: "UNKNOWN",
+      paymentMethod: "UNKNOWN",
+      cancelReason: "UNKNOWN",
+    });
+    expect(mapNotification(new Notification({ id: "n2" })).params).toBe(
+      undefined,
+    );
   });
 });

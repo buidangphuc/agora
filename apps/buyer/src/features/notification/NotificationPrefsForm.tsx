@@ -72,6 +72,9 @@ export function NotificationPrefsForm({
               />
             ))}
           </fieldset>
+          <p className="text-sm text-text-secondary">
+            Thông báo về tiền, hoàn và trả luôn được gửi.
+          </p>
 
           <Button type="submit" isLoading={pending} fullWidth="mobile">
             Lưu tùy chọn

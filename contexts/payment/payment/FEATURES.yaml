@@ -9157,3 +9157,20 @@ features:
       unit:
         - "contexts/payment/payment/internal/config/xu_review_test.go::TestTheXuReviewLimitsAreChecked"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.older-feedback-payment-has-no-free-word-left
+    title: "Older feedback: Payment has no free word left"
+    persona: guest
+    priority: P2
+    summary: "Older feedback: Payment has no free word left (change feedback-removals)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the descriptor test reads the three messages and searches the code for the names that no other message has"
+      - "Then the fields do not exist, their numbers are reserved, and a file that still names one fails"
+    tags: [feedback-removals, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/payment/v1/plain_answers_contract_test.go::TestTheOlderWordsAreGone"
+    notes: "feedback-removals: VERIFIED BY the tests above; no e2e scenario."

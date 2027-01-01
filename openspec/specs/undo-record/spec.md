@@ -12,7 +12,7 @@ Says how `order` decides every cancel and return as one record with fixed amount
 #### Scenario: Undo record: One call for both ways of paying
 
 - **WHEN** the seller approves and then refunds a return of an order paid online and one of a cash-on-delivery order
-- **THEN** both read `REFUND_DECIDED`, the second with `money_state` SELLER_OWES
+- **THEN** both read `REFUND_DECIDED`, and the undo of the second is in SELLER_OWES
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/decide_return_test.go` `TestDecideReturnIsOneCallForBothWaysOfPaying`
 
 #### Scenario: Undo record: A decision out of order is refused
@@ -41,7 +41,7 @@ Says how `order` decides every cancel and return as one record with fixed amount
 
 ### Requirement: Every change of a claim and of its cash is said once
 
-`order` SHALL write one `ReturnChanged` in the transaction that gives a return a status: PENDING with its request, APPROVED, REJECTED, REFUND_DECIDED and CLOSED, with the previous status and who did it. It SHALL write one `UndoProgressed` in the transaction that moves the cash of an undo, with the previous state, the cash and the xu. The event ids SHALL be `return-changed:<return_id>:<status>` and `undo-progressed:<undo_id>:<money_state>`. For a decision, `UndoDecided` SHALL come before `ReturnChanged`. A cancel SHALL close each PENDING or APPROVED claim of its order with the actor of the cancel, and that `ReturnChanged` SHALL come before the `UndoDecided` of the cancel. A change that is refused or already made SHALL write none.
+`order` SHALL write one `ReturnChanged` in the transaction that gives a return a status: PENDING with its request, APPROVED, REJECTED, REFUND_DECIDED and CLOSED, with the previous status and who did it. It SHALL write one `UndoProgressed` in the transaction that moves the cash of an undo, with the previous state, the cash and the xu, and one for every other change of its stage (`undo-stages`). The event ids SHALL be `return-changed:<return_id>:<status>` and `undo-progressed:<undo_id>:<version>`, where the version counts the stages of the undo from 1 at its decision. For a decision, `UndoDecided` SHALL come before `ReturnChanged`. A cancel SHALL close each PENDING or APPROVED claim of its order with the actor of the cancel, and that `ReturnChanged` SHALL come before the `UndoDecided` of the cancel. A change that is refused or already made SHALL write none.
 
 #### Scenario: Undo record: A return tells its way
 
@@ -52,7 +52,7 @@ Says how `order` decides every cancel and return as one record with fixed amount
 #### Scenario: Undo record: The cash tells its way
 
 - **WHEN** the cash of one undo is reported and confirmed, of another reported and ended by the sweep, and of a third closed by staff
-- **THEN** each move wrote one `UndoProgressed` with the previous state, the cash and the xu, and a refused report wrote none
+- **THEN** each move wrote one `UndoProgressed` with the previous state, the cash, the xu and the next version, and a refused report wrote none
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/cash_claim_test.go` `TestEachMoveOfTheCashIsToldOnce`
 
 #### Scenario: Undo record: A cancel closes the open claims
@@ -130,3 +130,13 @@ When an order is cancelled, the refund of a return is decided or a goodwill refu
 - **WHEN** the write of a cancel names the bearer AGORA, for an order paid online, for one bought cash on delivery, and once names none
 - **THEN** the first two undos and their events have the bearer AGORA with the channels PROVIDER and NONE and the same parts as without a bearer, and the third has the bearer SELLER
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/undo_test.go` `TestACancelCanBeBorneByAgora`
+
+### Requirement: One undo closes the goods of an order
+
+`order` SHALL set `UndoDecided.closes_goods` for the undo that closes the goods of an order that were open before it: a cancel, a return or a goodwill refund that takes all that was paid for goods, and, when vouchers paid all goods, a cancel or a return that `all_goods_undone` marks. A goodwill refund of the shipping alone SHALL NOT set it, and a later undo of goods that are closed SHALL NOT set it again.
+
+#### Scenario: Undo record: The goods are closed once
+
+- **WHEN** an order with 30000 shipping whose goods a shop voucher paid wholly gets a goodwill refund of 30000 and is then cancelled because its parcel was lost, another one is returned in full, and a paid order of 392000 dong and 37000 xu gets a goodwill refund of 20000 and is then cancelled
+- **THEN** the flag is false for both goodwill refunds and true for the two cancels and the return, and an undo after goods that are closed does not have it
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/undo_plan_test.go` `TestOneUndoClosesTheGoods`, `contexts/ordering/order/internal/events/undo_test.go` `TestTheEventSaysWhichUndoClosesTheGoods`

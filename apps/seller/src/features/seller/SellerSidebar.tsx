@@ -31,7 +31,13 @@ function writePreference(collapsed: boolean) {
  * 64px collapsed. Server output is always the expanded state; the stored
  * preference (or "collapsed by default on tablet") applies after hydration.
  */
-export function SellerSidebar({ shop }: { shop: SellerShopInfo }) {
+export function SellerSidebar({
+  shop,
+  unread,
+}: {
+  shop: SellerShopInfo;
+  unread?: number | null;
+}) {
   const [collapsed, setCollapsed] = useState(false);
 
   useEffect(() => {
@@ -60,7 +66,7 @@ export function SellerSidebar({ shop }: { shop: SellerShopInfo }) {
         }`}
       >
         <ShopCard shop={shop} compact={collapsed} />
-        <SellerNavList collapsed={collapsed} />
+        <SellerNavList collapsed={collapsed} unread={unread} />
         <div className="space-y-2 border-t border-border-subtle pt-4">
           <button
             type="button"

@@ -37,26 +37,28 @@ func TestAReturnShowsItsPartsBeforeItIsDecided(t *testing.T) {
 	second := e.createReturn(t.Context(), t, cod, 50000)
 	online := e.createReturn(t.Context(), t, shipped(true), 50000)
 
-	list, err := e.h.ListOrderReturns(rmaSeller(), &orderv1.ListOrderReturnsRequest{OrderId: cod})
-	if err != nil {
-		t.Fatal(err)
-	}
-	listed := map[string]*orderv1.OrderReturn{}
-	for _, r := range list.GetReturns() {
-		listed[r.GetId()] = r
-	}
-	for name, r := range map[string]*orderv1.OrderReturn{
-		"valued, listed": listed[first], "valued, read": e.read(t, rmaSeller(), first),
-		"pending, listed": listed[second], "pending, read": e.read(t, rmaSeller(), second),
+	onlineOrder := e.read(t, rmaSeller(), online).GetOrderId()
+	for _, want := range []struct {
+		order, id string
+		estimated bool
+		channel   orderv1.UndoChannel
+	}{
+		{cod, first, false, orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH},
+		{cod, second, true, orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH},
+		{onlineOrder, online, true, orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER},
 	} {
-		if r.GetCashPart() != 30000 || r.GetXuPart() != 20000 {
-			t.Errorf("%s: %d cash and %d xu, want 30000 and 20000", name, r.GetCashPart(), r.GetXuPart())
+		list, err := e.h.ListOrderUndos(rmaSeller(), &orderv1.ListOrderUndosRequest{OrderId: want.order})
+		if err != nil {
+			t.Fatal(err)
 		}
-		if (r.GetValuedAt() != nil) != (r.GetId() == first) {
-			t.Errorf("%s: valued at %v", name, r.GetValuedAt())
+		var row *orderv1.OrderUndo
+		for _, u := range list.GetUndos() {
+			if u.GetReturnId() == want.id {
+				row = u
+			}
 		}
-	}
-	if r := e.read(t, rmaSeller(), online); r.GetCashPart() != 0 || r.GetXuPart() != 0 || r.GetValuedAt() != nil {
-		t.Errorf("the return of an order paid online carries parts: %v", r)
+		if row.GetMoney() != 30000 || row.GetXu() != 20000 || row.GetEstimated() != want.estimated || row.GetChannel() != want.channel {
+			t.Errorf("row = %v, want 30000 and 20000 xu, estimated %v on %v", row, want.estimated, want.channel)
+		}
 	}
 }

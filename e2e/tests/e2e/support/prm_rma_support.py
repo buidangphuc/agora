@@ -29,6 +29,7 @@ REFUND_DECIDED = "RETURN_STATUS_REFUND_DECIDED"
 APPROVE = "RETURN_DECISION_APPROVE"
 REJECT = "RETURN_DECISION_REJECT"
 REFUND_NOW = "RETURN_DECISION_REFUND_NOW"
+REJECT_OTHER = "RETURN_REJECT_REASON_OTHER"
 SRC_RETURN = "PAYMENT_REFUND_SOURCE_RETURN"
 PAY_PARTIAL = "PAYMENT_STATUS_PARTIALLY_REFUNDED"
 PAY_REFUNDED = "PAYMENT_STATUS_REFUNDED"
@@ -69,8 +70,13 @@ def new_return(
     return ok(request_return(w, buyer, order_id, amount, reason)).get("returnRequest", {})
 
 
-def decide_return(w: OicWorld, actor: Actor, return_id: str, decision: str) -> httpx.Response:
-    return post(w, actor, ORDER, "DecideReturn", {"returnId": return_id, "decision": decision})
+def decide_return(
+    w: OicWorld, actor: Actor, return_id: str, decision: str, reject_reason: str | None = None
+) -> httpx.Response:
+    body = {"returnId": return_id, "decision": decision}
+    if decision == REJECT:
+        body["rejectReason"] = reject_reason or REJECT_OTHER
+    return post(w, actor, ORDER, "DecideReturn", body)
 
 
 def report_cash_paid(w: OicWorld, seller: Actor, return_id: str) -> httpx.Response:

@@ -47,8 +47,10 @@ class OrderService(BaseService):
         """The ``returnRequest`` object (buyer or seller of the order may read it)."""
         return self.post(ep.ORDER_RETURN_GET, {"id": return_id}).get("returnRequest", {})
 
-    def decide_return(self, return_id: str, decision: str) -> dict[str, Any]:
-        return self.post(
-            ep.ORDER_RETURN_DECIDE,
-            {"returnId": return_id, "decision": decision},
-        )
+    def decide_return(
+        self, return_id: str, decision: str, reject_reason: str | None = None
+    ) -> dict[str, Any]:
+        body = {"returnId": return_id, "decision": decision}
+        if decision == "RETURN_DECISION_REJECT":
+            body["rejectReason"] = reject_reason or "RETURN_REJECT_REASON_OTHER"
+        return self.post(ep.ORDER_RETURN_DECIDE, body)

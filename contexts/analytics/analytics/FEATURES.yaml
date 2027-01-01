@@ -387,7 +387,7 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - "When an order with `goods_paid` 0 and a shipping of 30000 gets a goodwill refund of 10000, then a return of the rest that has `all_goods_undone`, and an order of value 0 is cancelled"
+      - "When an order with `goods_paid` 0 and a shipping of 30000 gets a goodwill refund of 10000, then a return of the rest that has `closes_goods`, and an order of value 0 is cancelled with `closes_goods`"
       - "Then the first event gives no row, the second reverses every line with its quantity, a later undo of the order gives no row, the cancel reverses the lines of the other order, and nothing is divided by 0"
     tags: [analytics, order, unit]
     status: not-testable
@@ -406,7 +406,7 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - "When an order with `goods_paid` 0 and a shipping of 30000 gets a goodwill refund of 30000 without `all_goods_undone`"
+      - "When an order with `goods_paid` 0 and a shipping of 30000 gets a goodwill refund of 30000 without `closes_goods`"
       - "Then no row is written and the net sale keeps its lines and quantities"
     tags: [analytics, order, unit]
     status: not-testable
@@ -414,6 +414,25 @@ features:
       unit:
         - "contexts/analytics/analytics/internal/events/undo_facts_test.go::TestAGoodwillRefundKeepsGoodsThatVouchersPaid"
     notes: "undo-readers (order-facts): VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.net-facts-shop-voucher-goods-leave-with-a-late-cancel
+    title: "Net order facts: Goods of a shop voucher leave with a late cancel"
+    persona: seller
+    priority: P1
+    summary: "Net order facts: Goods of a shop voucher leave with a late cancel (change order-tells-the-stage)"
+    entry_route: "/seller/analytics"
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When an order with `goods_paid` 0, a shipping of 30000 and no platform voucher gets a goodwill refund of 30000 and is then cancelled because its parcel was lost, and in another case a cancel has `all_goods_undone` without `closes_goods`"
+      - "Then the cancel of the first reverses every line with its quantity once, and the second gives no row"
+    tags: [analytics, order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/events/undo_facts_test.go::TestGoodsOfAShopVoucherLeaveWithALateCancel"
+    notes: "order-tells-the-stage (order-facts): VERIFIED BY the test above; no e2e scenario."
 
   - id: analytics.net-facts-shipping-refund-corrects-nothing
     title: "Net order facts: A refund of shipping corrects nothing"

@@ -80,117 +80,81 @@ func TestTheStaffListsRefuseBadFilters(t *testing.T) {
 	})
 }
 
-type queueRig struct {
-	orders  *countingOrders
-	returns *countingReturns
-}
-
 type countingOrders struct {
-	*fake.InMemoryOrderRepository
+	*store.PostgresOrderRepository
 	calls *atomic.Int64
 }
 
 func (c *countingOrders) GetOrder(ctx context.Context, id string) (store.Order, error) {
 	c.calls.Add(1)
-	return c.InMemoryOrderRepository.GetOrder(ctx, id)
+	return c.PostgresOrderRepository.GetOrder(ctx, id)
 }
 
-func (c *countingOrders) ListOrdersByIDs(ctx context.Context, ids []string) ([]store.Order, error) {
+func (c *countingOrders) ReadUndoInputs(ctx context.Context, ids []string) (map[string]store.UndoInput, error) {
 	c.calls.Add(1)
-	return c.InMemoryOrderRepository.ListOrdersByIDs(ctx, ids)
+	return c.PostgresOrderRepository.ReadUndoInputs(ctx, ids)
 }
 
 type countingReturns struct {
-	*fake.InMemoryReturnRepository
+	*store.PostgresReturnRepository
 	calls *atomic.Int64
 }
 
 func (c *countingReturns) GetReturn(ctx context.Context, id string) (store.OrderReturn, error) {
 	c.calls.Add(1)
-	return c.InMemoryReturnRepository.GetReturn(ctx, id)
+	return c.PostgresReturnRepository.GetReturn(ctx, id)
 }
 
 func (c *countingReturns) ListReturnsByOrder(ctx context.Context, id string) ([]store.OrderReturn, error) {
 	c.calls.Add(1)
-	return c.InMemoryReturnRepository.ListReturnsByOrder(ctx, id)
+	return c.PostgresReturnRepository.ListReturnsByOrder(ctx, id)
 }
 
 func (c *countingReturns) ListStaffReturns(ctx context.Context, f store.StaffReturnsFilter) ([]store.OrderReturn, *store.StaffCursor, error) {
 	c.calls.Add(1)
-	return c.InMemoryReturnRepository.ListStaffReturns(ctx, f)
-}
-
-func (c *countingReturns) ListReturnsByOrders(ctx context.Context, ids []string) ([]store.OrderReturn, error) {
-	c.calls.Add(1)
-	return c.InMemoryReturnRepository.ListReturnsByOrders(ctx, ids)
-}
-
-func newQueueRig(t *testing.T) queueRig {
-	t.Helper()
-	orders := fake.NewInMemoryOrderRepository()
-	returns := fake.NewInMemoryReturnRepository()
-	returns.SetOrderSource(orders)
-	calls := &atomic.Int64{}
-	return queueRig{&countingOrders{orders, calls}, &countingReturns{returns, calls}}
-}
-
-func (r queueRig) add(t *testing.T, orderID string, paid bool, sts ...store.ReturnStatus) {
-	t.Helper()
-	o := store.Order{ID: orderID, BuyerID: "buyer_1", SellerID: "seller_1", Status: store.OrderStatusShipped, TotalAmount: 900000, XuAmount: 90000, PlatformDiscountAmount: 30000}
-	if paid {
-		at := time.Now()
-		o.PaidAt = &at
-	}
-	if _, err := r.orders.CreateOrder(t.Context(), o); err != nil {
-		t.Fatal(err)
-	}
-	for i, st := range sts {
-		ret := store.OrderReturn{ID: orderID + "_ret_" + string(rune('a'+i)), OrderID: orderID, BuyerID: "buyer_1", SellerID: "seller_1", Reason: "r", RefundAmount: 100000, Status: st}
-		if _, err := r.returns.CreateReturn(t.Context(), ret); err != nil {
-			t.Fatal(err)
-		}
-	}
+	return c.PostgresReturnRepository.ListStaffReturns(ctx, f)
 }
 
 func TestAQueueRowEqualsTheReturnOfTheOrder(t *testing.T) {
-	r := newQueueRig(t)
-	r.add(t, "ord_cash", false, store.ReturnStatusPending, store.ReturnStatusRejected)
-	r.add(t, "ord_paid", true, store.ReturnStatusPending)
-	h := newHandler(t, newSvc(t, r.orders, nil, r.returns, nil, nil, nil, nil), nil, nil)
+	r := newUndoViewRig(t)
 	member := scopedUser("member_1", staffperm.ReturnView)
-	for orderID, paid := range map[string]bool{"ord_cash": false, "ord_paid": true} {
-		of, err := h.ListOrderReturns(member, &orderv1.ListOrderReturnsRequest{OrderId: orderID})
+	for paid, channel := range map[bool]orderv1.UndoChannel{
+		true:  orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER,
+		false: orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH,
+	} {
+		o := r.delivered(t, paid)
+		r.claim(t, o.ID, 82396)
+		r.decide(rmaSeller(), t, r.claim(t, o.ID, 5000), reject)
+		r.decided(t, o.ID, 7000)
+		queue, err := r.h.ListReturnsForStaff(member, &orderv1.ListReturnsForStaffRequest{OrderId: o.ID})
 		if err != nil {
 			t.Fatal(err)
 		}
-		queue, err := h.ListReturnsForStaff(member, &orderv1.ListReturnsForStaffRequest{OrderId: orderID})
-		if err != nil {
-			t.Fatal(err)
+		want := map[string]*orderv1.OrderUndo{}
+		for _, u := range r.list(member, t, o.ID).GetUndos() {
+			want[u.GetReturnId()] = u
 		}
-		if len(queue.GetReturns()) != len(of.GetReturns()) || queue.GetPage().GetTotal() != -1 {
-			t.Fatalf("%s: queue = %v", orderID, queue)
-		}
-		want := map[string]*orderv1.OrderReturn{}
-		for _, w := range of.GetReturns() {
-			want[w.GetId()] = w
+		if len(queue.GetReturns()) != 3 || len(want) != 3 || queue.GetPage().GetTotal() != -1 {
+			t.Fatalf("paid %v: queue = %v", paid, queue)
 		}
 		for _, row := range queue.GetReturns() {
-			got := row.GetReturnRequest()
-			if !proto.Equal(got, want[got.GetId()]) || row.GetPaidOnline() != paid {
-				t.Fatalf("%s: row = %v, want %v paid %v", orderID, row, want[got.GetId()], paid)
+			got := row.GetUndo()
+			if !proto.Equal(got, want[got.GetReturnId()]) || got.GetChannel() != channel {
+				t.Fatalf("paid %v: row = %v, want %v on %v", paid, got, want[got.GetReturnId()], channel)
 			}
 		}
 	}
 }
 
 func TestAPageOfReturnsNeedsAFixedNumberOfReads(t *testing.T) {
-	r := newQueueRig(t)
-	for i := range 25 {
-		r.add(t, "ord_"+string(rune('a'+i)), i%2 == 0, store.ReturnStatusPending)
+	r := newUndoViewRig(t)
+	for i := range 20 {
+		r.claim(t, r.delivered(t, i%2 == 0).ID, 5000)
 	}
-	h := newHandler(t, newSvc(t, r.orders, nil, r.returns, nil, nil, nil, nil), nil, nil)
+	calls := &atomic.Int64{}
+	h := newHandler(t, newSvc(t, &countingOrders{r.orders, calls}, nil, &countingReturns{r.returns, calls}, nil, nil, nil, nil), nil, nil)
 	reads := func(size int32) int64 {
-		r.orders.calls.Store(0)
+		calls.Store(0)
 		resp, err := h.ListReturnsForStaff(scopedUser("member_1", staffperm.ReturnView),
 			&orderv1.ListReturnsForStaffRequest{Page: &commonv1.PageRequest{PageSize: size}})
 		if err != nil {
@@ -199,7 +163,7 @@ func TestAPageOfReturnsNeedsAFixedNumberOfReads(t *testing.T) {
 		if len(resp.GetReturns()) != int(size) {
 			t.Fatalf("returns = %d, want %d", len(resp.GetReturns()), size)
 		}
-		return r.orders.calls.Load()
+		return calls.Load()
 	}
 	if one, many := reads(1), reads(20); one != many || one == 0 {
 		t.Fatalf("reads = %d for 1 and %d for 20", one, many)

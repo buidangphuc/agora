@@ -92,8 +92,8 @@ Nếu anh/chị thấy một câu ở mức B hoặc C phải lên mức A, xin 
 | Thời hạn yêu cầu trả hàng | 15 ngày kể từ khi đơn hoàn tất |
 | Người bán không trả lời yêu cầu trả hàng | Tự chấp nhận sau 3 ngày |
 | Hoàn tiền cho đơn trả tiền trực tuyến | Tự hoàn sau 3 ngày kể từ khi yêu cầu trả hàng được chấp nhận |
-| Hoàn tiền cho đơn trả tiền mặt khi nhận hàng | Sàn không giữ khoản tiền này. Người bán tự trả ngoài hệ thống rồi đánh dấu đã trả. Hiện người mua chưa có nút để khiếu nại rằng chưa nhận được tiền trong trường hợp này. |
-| Khiếu nại lên Agora | Chỉ mở được khi người bán từ chối yêu cầu trả hàng |
+| Hoàn tiền cho đơn trả tiền mặt khi nhận hàng | Sàn không giữ khoản tiền này. Người bán tự trả ngoài hệ thống rồi đánh dấu đã trả. Người mua bấm "Đã nhận tiền" để xác nhận, hoặc "Chưa nhận được tiền" để khiếu nại lên Agora. |
+| Khiếu nại lên Agora | Mở được khi người bán từ chối yêu cầu trả hàng, hoặc khi người mua chưa nhận được tiền mặt mà người bán phải trả |
 
 **Cần từ anh/chị**
 

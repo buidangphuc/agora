@@ -2131,6 +2131,40 @@ features:
         - "edge/gateway/internal/edge/finance_policy_test.go::TestFinanceCallsNeedTheirPermission"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: gateway.undo-edge-the-three-reads-reach-order-with-the-caller
+    title: "Undo edge: The three reads reach order with the caller"
+    persona: admin
+    priority: P1
+    summary: "Undo edge: The three reads reach order with the caller (change order-tells-the-stage)"
+    entry_route: "/"
+    services: [gateway]
+    acceptance:
+      - "When a visitor, a buyer and a member with `refund.view` call the three through the gateway"
+      - "Then `order` gets each call with the principal of the caller and its answer, also `PERMISSION_DENIED`, reaches the caller unchanged"
+    tags: [staff, undo]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/order_undo_test.go::TestTheReadsOfUndosReachOrderWithTheCaller"
+    notes: "order-tells-the-stage (edge-route-policy): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gateway.undo-edge-only-reads-are-repeated
+    title: "Undo edge: Only reads are repeated"
+    persona: admin
+    priority: P1
+    summary: "Undo edge: Only reads are repeated (change order-tells-the-stage)"
+    entry_route: "/"
+    services: [gateway]
+    acceptance:
+      - "When `order` answers `UNAVAILABLE` to the three"
+      - "Then each is tried again, and the calls that change an undo still reach `order` once"
+    tags: [staff, undo]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/write_once_test.go::TestOnlyRepeatableReadsAreRetriedOnUnavailable"
+    notes: "order-tells-the-stage (edge-route-policy): VERIFIED BY the tests above; no e2e scenario."
+
   - id: gateway.moderation-rights-gate-of-each-procedure
     title: "Moderation edge: The gate of each procedure"
     persona: admin

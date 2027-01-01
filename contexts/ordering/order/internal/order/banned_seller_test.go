@@ -445,7 +445,7 @@ func TestABanDoesNotDisturbReturnsOfShippedOrders(t *testing.T) {
 			t.Fatal(err)
 		}
 		if approve {
-			if _, err := r.returns.TransitionReturn(ctx, ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
+			if _, err := r.returns.TransitionReturn(ctx, ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER}); err != nil {
 				t.Fatal(err)
 			}
 		}

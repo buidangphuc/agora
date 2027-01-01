@@ -43,6 +43,7 @@ export function CloseCashControl({ returnId }: { returnId: string }) {
     const res = ran.value;
     if (!res.ok) {
       setError(res.error);
+      toast.error(res.error);
       return;
     }
     setOpen(false);
@@ -51,7 +52,12 @@ export function CloseCashControl({ returnId }: { returnId: string }) {
 
   return (
     <>
-      <Button type="button" variant="secondary" onClick={show}>
+      <Button
+        type="button"
+        variant="secondary"
+        onClick={show}
+        data-testid="undo-action-close-cash"
+      >
         {TITLE}
       </Button>
       {open ? (

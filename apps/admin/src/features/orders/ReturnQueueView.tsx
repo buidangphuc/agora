@@ -2,26 +2,25 @@ import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Table } from "@fe-platform/ui/adapters/Table";
 
-import { formatPrice } from "@/components/ui/format";
 import { formatVnMinutes } from "@/domain/dateTime";
 import type { StaffReturnRow } from "@/lib/gateway/orders";
 
-import { CloseCashControl } from "./CloseCashControl";
+import {
+  UndoControls,
+  type UndoRights,
+  offeredActions,
+} from "@/features/undos/UndoControls";
+import { UndoStatus } from "@/features/undos/UndoStatus";
+import { amountText } from "@/features/undos/domain/amount";
+
 import { FilterForm } from "./FilterForm";
-import { ReturnControls } from "./ReturnControls";
 import {
   RETURN_STATUS_TABS,
   listHref,
   orderHref,
   type parseReturnFilters,
 } from "./domain/orderFilters";
-import {
-  canCloseCash,
-  getReturnReasonText,
-  getReturnStatusText,
-  returnDecisions,
-  staffCashText,
-} from "./domain/orderRules";
+import { returnPaymentText, returnReasonText } from "./domain/orderRules";
 
 const PATH = "/admin/returns";
 
@@ -30,20 +29,20 @@ export function ReturnQueueView({
   nextCursor,
   filters,
   canDecide,
+  canRetry,
   linkOrder,
   error,
-}: {
+}: UndoRights & {
   rows: StaffReturnRow[];
   nextCursor: string;
   filters: ReturnType<typeof parseReturnFilters>;
-  canDecide: boolean;
   linkOrder: boolean;
   error?: "unavailable";
 }) {
   const { params, status, cursor } = filters;
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-6">
-      <h1 className="text-2xl font-bold text-text-primary">Trả hàng</h1>
+      <h1 className="text-2xl font-bold text-text-primary">Yêu cầu trả hàng</h1>
       <nav
         aria-label="Trạng thái trả hàng"
         className="flex flex-wrap gap-3 text-sm"
@@ -86,58 +85,44 @@ export function ReturnQueueView({
               {
                 key: "status",
                 title: "Trạng thái",
-                render: (r) => {
-                  const cash = staffCashText(r.moneyState, r.cashPart);
-                  return (
-                    <>
-                      {getReturnStatusText(r.status)}
-                      {cash ? (
-                        <span className="block text-text-secondary">
-                          {cash}
-                        </span>
-                      ) : null}
-                    </>
-                  );
-                },
+                render: (r) => <UndoStatus undo={r.undo} />,
               },
               {
                 key: "reason",
                 title: "Lý do",
-                render: (r) => getReturnReasonText(r),
+                render: (r) => returnReasonText(r.undo),
               },
               {
                 key: "amount",
                 title: "Số tiền",
                 align: "right",
-                render: (r) => formatPrice(r.refundAmount),
+                render: (r) => amountText(r.undo),
               },
               {
                 key: "payment",
                 title: "Thanh toán",
                 hideBelow: "md",
-                render: (r) => (r.paidOnline ? "Trực tuyến" : "Khi nhận hàng"),
+                render: (r) => returnPaymentText(r.undo),
               },
               {
                 key: "created",
                 title: "Gửi lúc",
                 hideBelow: "sm",
-                render: (r) => formatVnMinutes(r.createdAt),
+                render: (r) => formatVnMinutes(r.undo.openedAt),
               },
-              ...(canDecide
+              ...(canDecide || canRetry
                 ? [
                     {
                       key: "actions",
                       title: "Thao tác",
                       render: (r: StaffReturnRow) => (
-                        <>
-                          <ReturnControls
-                            returnId={r.id}
-                            decisions={returnDecisions(r.status)}
-                          />
-                          {canCloseCash(r.moneyState) ? (
-                            <CloseCashControl returnId={r.id} />
-                          ) : null}
-                        </>
+                        <UndoControls
+                          undo={r.undo}
+                          actions={offeredActions(r.undo, {
+                            canDecide,
+                            canRetry,
+                          })}
+                        />
                       ),
                     },
                   ]

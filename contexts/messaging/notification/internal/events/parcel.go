@@ -2,7 +2,10 @@ package events
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"log/slog"
+	"slices"
 
 	"github.com/jackc/pgx/v5"
 
@@ -33,6 +36,16 @@ func NewParcelHandler(pool TxBeginner, logger *slog.Logger) consume.Handler {
 			if err != nil {
 				return err
 			}
+			notices = slices.DeleteFunc(notices, func(n *notificationv1.Notification) bool {
+				if isUserHash(n.GetUserId()) {
+					logger.InfoContext(ctx, "notification skipped: reader erased", "code", n.GetCode().String(), "event", env.GetType())
+				}
+				return isUserHash(n.GetUserId())
+			})
+			notices, err = forPeopleNotErased(ctx, tx, logger, env.GetType(), notices)
+			if err != nil {
+				return err
+			}
 			for _, n := range notices {
 				if err := notifyRespectingPrefs(ctx, tx, logger, n); err != nil {
 					return err
@@ -41,6 +54,11 @@ func NewParcelHandler(pool TxBeginner, logger *slog.Logger) consume.Handler {
 			return nil
 		})
 	}
+}
+
+func isUserHash(id string) bool {
+	raw, err := hex.DecodeString(id)
+	return err == nil && len(raw) == sha256.Size
 }
 
 type parcelNotice struct {

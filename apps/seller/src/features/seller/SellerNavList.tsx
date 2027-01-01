@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { NavIcon, SELLER_NAV, isNavActive } from "./nav";
+import { NOTIFICATIONS_HREF, NavIcon, SELLER_NAV, isNavActive } from "./nav";
 
 /**
  * The seller links. Shared by the desktop sidebar and the mobile Drawer.
@@ -13,13 +13,19 @@ import { NavIcon, SELLER_NAV, isNavActive } from "./nav";
 export function SellerNavList({
   collapsed = false,
   onNavigate,
-}: { collapsed?: boolean; onNavigate?: () => void }) {
+  unread = null,
+}: {
+  collapsed?: boolean;
+  onNavigate?: () => void;
+  unread?: number | null;
+}) {
   const pathname = usePathname() ?? "";
   return (
     <nav aria-label="Kênh người bán">
       <ul className="space-y-1.5">
         {SELLER_NAV.map((item) => {
           const active = isNavActive(item.href, pathname);
+          const count = item.href === NOTIFICATIONS_HREF ? (unread ?? 0) : 0;
           return (
             <li key={item.href}>
               <Link
@@ -37,6 +43,19 @@ export function SellerNavList({
               >
                 <NavIcon name={item.icon} />
                 <span className={collapsed ? "sr-only" : ""}>{item.label}</span>
+                {count > 0 && (
+                  <>
+                    {" "}
+                    <span
+                      className={`rounded-full bg-action-primary px-1.5 text-xs font-semibold text-white ${
+                        collapsed ? "" : "ml-auto"
+                      }`}
+                    >
+                      {count > 99 ? "99+" : count}
+                    </span>
+                    <span className="sr-only"> chưa đọc</span>
+                  </>
+                )}
               </Link>
             </li>
           );

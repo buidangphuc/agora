@@ -3,7 +3,6 @@ package rpc_test
 import (
 	"context"
 	"testing"
-	"time"
 
 	"google.golang.org/protobuf/proto"
 
@@ -206,43 +205,6 @@ func TestReturnRefund_Handler(t *testing.T) {
 		_, err = e.h.CreateReturnRequest(buyer, &orderv1.CreateReturnRequestRequest{OrderId: o.ID, Reason: "r", RefundAmount: 100000})
 		wantCode(t, err, codes.InvalidArgument)
 	})
-}
-
-func TestListOrderReturns_Handler(t *testing.T) {
-	e := newRMAEnv(t.Context(), t)
-	o := e.order(t.Context(), t, true)
-	first := e.createReturn(t.Context(), t, o.ID, 200000)
-	time.Sleep(2 * time.Millisecond)
-	second := e.createReturn(t.Context(), t, o.ID, 100000)
-
-	for name, ctx := range map[string]context.Context{
-		"buyer":  incomingPrincipalCtx("buyer_1", "buyer"),
-		"seller": incomingPrincipalCtx("seller_1", "seller"),
-		"admin":  adminCtx(),
-	} {
-		resp, err := e.h.ListOrderReturns(ctx, &orderv1.ListOrderReturnsRequest{OrderId: o.ID})
-		if err != nil {
-			t.Fatalf("%s: %v", name, err)
-		}
-		got := resp.GetReturns()
-		if len(got) != 2 || got[0].GetId() != second || got[1].GetId() != first {
-			t.Fatalf("%s: newest first: %v", name, got)
-		}
-		if got[1].GetReason() != "broken" || got[1].GetRefundAmount() != 200000 || got[1].GetStatus() != orderv1.ReturnStatus_RETURN_STATUS_PENDING {
-			t.Fatalf("%s: fields %v", name, got[1])
-		}
-	}
-
-	_, err := e.h.ListOrderReturns(incomingPrincipalCtx("other_buyer", "buyer"), &orderv1.ListOrderReturnsRequest{OrderId: o.ID})
-	wantCode(t, err, codes.PermissionDenied)
-	_, err = e.h.ListOrderReturns(incomingPrincipalCtx("buyer_1", "buyer"), &orderv1.ListOrderReturnsRequest{OrderId: "missing"})
-	wantCode(t, err, codes.NotFound)
-	_, err = e.h.ListOrderReturns(incomingPrincipalCtx("buyer_1", "buyer"), &orderv1.ListOrderReturnsRequest{})
-	wantCode(t, err, codes.InvalidArgument)
-	_, err = e.h.ListOrderReturns(context.Background(), &orderv1.ListOrderReturnsRequest{OrderId: o.ID})
-	if err == nil {
-		t.Fatal("no principal must be refused")
-	}
 }
 
 func TestGetOrder_PaidAtOnTheWire(t *testing.T) {

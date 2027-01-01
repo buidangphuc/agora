@@ -21,6 +21,7 @@ export const NOTIFICATION_TABS: { id: NotificationTab; label: string }[] = [
 export function groupOf(type: NotificationType): NotificationGroup {
   switch (type) {
     case NotificationType.ORDER:
+    case NotificationType.MONEY:
       return "order";
     case NotificationType.CHAT:
       return "chat";

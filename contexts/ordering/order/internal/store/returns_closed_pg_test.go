@@ -215,16 +215,16 @@ func TestTheClosingSaysWhetherAllGoodsWereUndone(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := returns.TransitionReturn(t.Context(), ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
+		if _, err := returns.TransitionReturn(t.Context(), ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER}); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := returns.RefundReturn(t.Context(), ret.ID, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
+		if _, err := returns.RefundReturn(t.Context(), ret.ID, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER}); err != nil {
 			t.Fatal(err)
 		}
 	}
 	decide(partial, 1000)
 	decide(all, 1000)
-	if _, err := returns.RefundGoodwill(t.Context(), all, orderv1.UndoActor_UNDO_ACTOR_STAFF,
+	if _, err := returns.RefundGoodwill(t.Context(), all, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_STAFF},
 		store.Goodwill{RefundID: uid("g"), Goods: 2000, Note: "n"}, now); err != nil {
 		t.Fatal(err)
 	}

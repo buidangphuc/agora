@@ -10,7 +10,7 @@ import { requirePermission } from "@/lib/gateway/permission";
 import { getToken } from "@/lib/gateway/session";
 
 export const metadata: Metadata = {
-  title: "Trả hàng",
+  title: "Yêu cầu trả hàng",
   referrer: "no-referrer",
 };
 
@@ -43,6 +43,7 @@ export default async function ReturnsPage({
       nextCursor={ok?.nextCursor ?? ""}
       filters={filters}
       canDecide={principal.scopes.includes("return.decide")}
+      canRetry={principal.scopes.includes("refund.decide")}
       linkOrder={principal.scopes.includes("order.view")}
       error={ok ? undefined : "unavailable"}
     />

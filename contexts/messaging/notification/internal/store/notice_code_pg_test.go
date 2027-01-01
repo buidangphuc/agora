@@ -12,13 +12,14 @@ import (
 	logisticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/logistics/v1"
 	notificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/notification/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 
 	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/store"
 )
 
 func listOne(t *testing.T, repo *store.Notifications, user string) *notificationv1.Notification {
 	t.Helper()
-	got, _, err := repo.ListNotifications(context.Background(), user, 10, 0)
+	got, _, err := repo.ListNotifications(context.Background(), user, 0, 10, 0)
 	if err != nil || len(got) != 1 {
 		t.Fatalf("list = %v err = %v, want one", got, err)
 	}
@@ -35,14 +36,18 @@ func TestANoticeKeepsItsCodeAndEveryParameter(t *testing.T) {
 		Deadline:         timestamppb.New(time.Date(2026, 12, 31, 1, 2, 3, 4000, time.UTC)),
 		ModerationReason: listingv1.ModerationReason_MODERATION_REASON_COUNTERFEIT.Enum(),
 		MessageExcerpt:   proto.String(""), SenderErased: proto.Bool(false),
-		ParcelReason: logisticsv1.ParcelReason_PARCEL_REASON_NO_ANSWER.Enum(),
-		CancelReason: orderv1.CancelReason_CANCEL_REASON_PARCEL_LOST.Enum(),
+		ParcelReason:  logisticsv1.ParcelReason_PARCEL_REASON_NO_ANSWER.Enum(),
+		CancelReason:  orderv1.CancelReason_CANCEL_REASON_PARCEL_LOST.Enum(),
+		UndoKind:      orderv1.UndoKind_UNDO_KIND_GOODWILL.Enum(),
+		ReturnReason:  orderv1.ReturnReason_RETURN_REASON_DAMAGED.Enum(),
+		RejectReason:  orderv1.ReturnRejectReason_RETURN_REJECT_REASON_GOODS_USED.Enum(),
+		PaymentMethod: paymentv1.PaymentMethod_PAYMENT_METHOD_MOCK_MOMO.Enum(),
 	}
-	if fields := params.ProtoReflect().Descriptor().Fields(); fields.Len() != 17 {
-		t.Fatalf("NotificationParams has %d fields, this test sets 17", fields.Len())
+	if fields := params.ProtoReflect().Descriptor().Fields(); fields.Len() != 21 {
+		t.Fatalf("NotificationParams has %d fields, this test sets 21", fields.Len())
 	}
 	code := notificationv1.NotificationCode_NOTIFICATION_CODE_LISTING_REJECTED_SELLER
-	if _, err := repo.CreateNotification(context.Background(), &notificationv1.Notification{UserId: "alice", Code: code, Params: params}); err != nil {
+	if _, err := repo.CreateNotification(context.Background(), &notificationv1.Notification{UserId: "alice", Audience: notificationv1.NotificationAudience_NOTIFICATION_AUDIENCE_BUYER, Code: code, Params: params}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -61,8 +66,8 @@ func TestAnOrderNoticeReadsBackWithoutParameters(t *testing.T) {
 
 	got := listOne(t, repo, "alice")
 
-	if got.GetCode() != 0 || got.Params != nil || got.GetTitle() != "order" || got.GetBody() != "b-order" {
-		t.Fatalf("notice = %v, want its texts without code and params", got)
+	if got.GetCode() != 0 || got.Params != nil || got.GetLinkUrl() != "/order" {
+		t.Fatalf("notice = %v, want it without code and params", got)
 	}
 }
 
@@ -70,7 +75,7 @@ func TestStoredParametersOfANewerVersionAreRead(t *testing.T) {
 	pool := notifDB(t)
 	insert := func(id, user, params string) {
 		t.Helper()
-		if _, err := pool.Exec(context.Background(), `INSERT INTO notifications (id, user_id, title, body, type, code, params) VALUES ($1, $2, '', '', 1, 15, $3)`, id, user, params); err != nil {
+		if _, err := pool.Exec(context.Background(), `INSERT INTO notifications (id, user_id, type, code, params, audience) VALUES ($1, $2, 1, 15, $3, 1)`, id, user, params); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -81,7 +86,7 @@ func TestStoredParametersOfANewerVersionAreRead(t *testing.T) {
 	if got := listOne(t, repo, "alice").GetParams().GetListingId(); got != "L1" {
 		t.Fatalf("listing id = %q, want L1", got)
 	}
-	if got, _, err := repo.ListNotifications(context.Background(), "bob", 10, 0); err == nil {
+	if got, _, err := repo.ListNotifications(context.Background(), "bob", 0, 10, 0); err == nil {
 		t.Fatalf("an unreadable value was read as %v", got)
 	}
 }

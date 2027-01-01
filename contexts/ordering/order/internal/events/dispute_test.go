@@ -403,7 +403,7 @@ func TestDisputeBuyerFavourAlreadyRefundedNoop(t *testing.T) {
 	e := newDEnv(t)
 	e.order("o-1", true)
 	e.ret("r-1", "o-1", 400000, store.ReturnStatusApproved)
-	if _, err := e.returns.RefundReturn(context.Background(), "r-1", orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
+	if _, err := e.returns.RefundReturn(context.Background(), "r-1", store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -424,7 +424,7 @@ func TestDisputeBuyerFavourDecidedCashNoop(t *testing.T) {
 	e := newDEnv(t)
 	e.order("o-1", false)
 	e.ret("r-1", "o-1", 400000, store.ReturnStatusApproved)
-	if _, err := e.returns.RefundReturn(context.Background(), "r-1", orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
+	if _, err := e.returns.RefundReturn(context.Background(), "r-1", store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -633,7 +633,7 @@ func TestDisputePendingCASLostContinues(t *testing.T) {
 	var once sync.Once
 	e.returns.beforeRule = func(id string) {
 		once.Do(func() {
-			if _, err := e.returns.TransitionReturn(context.Background(), id, store.ReturnStatusPending, store.ReturnStatusApproved, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
+			if _, err := e.returns.TransitionReturn(context.Background(), id, store.ReturnStatusPending, store.ReturnStatusApproved, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER}); err != nil {
 				t.Error(err)
 			}
 		})
@@ -657,7 +657,7 @@ func TestDisputeRefundCASLostAcknowledged(t *testing.T) {
 	var once sync.Once
 	e.returns.beforeRule = func(id string) {
 		once.Do(func() {
-			if _, err := e.returns.RefundReturn(context.Background(), id, orderv1.UndoActor_UNDO_ACTOR_SELLER); err != nil {
+			if _, err := e.returns.RefundReturn(context.Background(), id, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER}); err != nil {
 				t.Error(err)
 			}
 		})
@@ -781,7 +781,7 @@ func TestASmallGoodwillRefundDoesNotStopARuling(t *testing.T) {
 			require.NoError(t, err)
 		}
 		e.ret("r-"+id, id, 429000, store.ReturnStatusRejected)
-		_, err = e.returns.RefundGoodwill(ctx, id, orderv1.UndoActor_UNDO_ACTOR_SELLER,
+		_, err = e.returns.RefundGoodwill(ctx, id, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER},
 			store.Goodwill{RefundID: "g-" + id, Goods: 1, Note: "late"}, time.Now())
 		value, money := int64(428999), int64(391999)
 		if paid {
@@ -816,7 +816,7 @@ func TestAGoodwillRefundCannotEmptyARulingOnACashOrder(t *testing.T) {
 	require.NoError(t, err)
 	e.ret("r-1", "o-1", 400000, store.ReturnStatusRejected)
 	refund := func(id string, goods int64) error {
-		_, err := e.returns.RefundGoodwill(ctx, "o-1", orderv1.UndoActor_UNDO_ACTOR_SELLER,
+		_, err := e.returns.RefundGoodwill(ctx, "o-1", store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER},
 			store.Goodwill{RefundID: id, Goods: goods, Note: "late"}, time.Now())
 		return err
 	}
@@ -833,7 +833,7 @@ func TestAGoodwillRefundCannotEmptyARulingOnACashOrder(t *testing.T) {
 	require.NotNil(t, got.Undo)
 	assert.Equal(t, int64(400000), got.Undo.Money)
 	assert.Equal(t, orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED, got.Undo.MoneyState)
-	_, err = e.returns.ReportCashPaid(ctx, "r-1")
+	_, err = e.returns.ReportCashPaid(ctx, "r-1", store.By{})
 	assert.ErrorIs(t, err, store.ErrReturnStatusConflict)
 }
 
@@ -849,7 +849,7 @@ func TestTwoRejectedClaimsOfTheSameGoodsAreReservedOnce(t *testing.T) {
 	e.ret("r-1", "o-1", 600000, store.ReturnStatusRejected)
 	e.ret("r-2", "o-1", 600000, store.ReturnStatusRejected)
 	refund := func(id string, goods int64) error {
-		_, err := e.returns.RefundGoodwill(ctx, "o-1", orderv1.UndoActor_UNDO_ACTOR_SELLER,
+		_, err := e.returns.RefundGoodwill(ctx, "o-1", store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER},
 			store.Goodwill{RefundID: id, Goods: goods, Note: "late"}, time.Now())
 		return err
 	}

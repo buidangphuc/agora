@@ -18,6 +18,7 @@ vi.mock("./actions", () => ({
   createReturnRequestAction: vi.fn(),
   confirmReceiptAction: vi.fn(),
 }));
+vi.mock("@/features/order/undoActions", () => ({ quoteUndoAction: vi.fn() }));
 vi.mock("@/features/review/ReviewModal", () => ({ ReviewModal: () => null }));
 
 const SHARED_CHECKOUT = "Đặt cùng lúc với đơn khác";

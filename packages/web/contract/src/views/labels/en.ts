@@ -266,6 +266,30 @@ export const en: Labels = {
     LISTING_BANNED_SELLER: "Your listing was locked",
     CHAT_MESSAGE_RECIPIENT: "New message from {senderName}",
     REFERRAL_REWARD_RELEASED_REFERRER: "You received a referral reward",
+    ORDER_PLACED_SELLER: "New order",
+    ORDER_PAYMENT_DUE_BUYER: "Payment is due soon",
+    ORDER_SHIP_OVERDUE_SELLER: "An order is overdue for shipping",
+    ORDER_COMPLETED_BUYER: "Order completed",
+    RETURN_REQUESTED_SELLER: "New return request",
+    ORDER_CANCELLED_UNPAID_BUYER: "Order cancelled",
+    ORDER_CANCELLED_REFUND_BUYER: "Order cancelled, you will be refunded",
+    ORDER_CANCELLED_SELLER: "An order of your shop was cancelled",
+    REFUND_SCHEDULED_BUYER: "Your return request was accepted",
+    REFUND_SCHEDULED_SELLER: "A return request was approved for you",
+    RETURN_REJECTED_BUYER: "Your return request was rejected",
+    REFUND_DECIDED_BUYER: "Your refund was accepted",
+    REFUND_DECIDED_SELLER: "An order of your shop has a refund",
+    SELLER_OWES_CASH_BUYER: "The seller has to pay you in cash",
+    SELLER_OWES_CASH_SELLER: "You have to pay the buyer in cash",
+    SELLER_SAYS_PAID_BUYER: "The seller reports paying in cash",
+    REFUND_DELAYED_BUYER: "Your refund is delayed",
+    REFUND_ARRIVED_BUYER: "Your refund arrived",
+    LATE_MONEY_BUYER: "A late payment will be returned",
+    CASH_CLOSED_BUYER: "The cash amount was closed",
+    CASH_CLOSED_SELLER: "You no longer owe a cash amount",
+    ORDER_CANCELLED_ALREADY_REFUNDED_BUYER: "Order cancelled",
+    REFUND_PAID_BY_HAND_BUYER: "Your refund was transferred",
+    ORDER_CANCELLED_BEFORE_PAYMENT_BUYER: "Order cancelled",
   },
   notificationBody: {
     ORDER_SHIPPED_BUYER:
@@ -280,7 +304,7 @@ export const en: Labels = {
       "Parcel {trackingCode} could not be delivered and is going back to the shop.",
     PARCEL_RETURNING_SELLER:
       "Parcel {trackingCode} could not be delivered and is on its way back to your shop.",
-    ORDER_ENDED_BY_DELIVERY_BUYER: "{cancelReason}",
+    ORDER_ENDED_BY_DELIVERY_BUYER: "{cancelReason}{refundBack}",
     ORDER_ENDED_BY_DELIVERY_SELLER: "{cancelReason}",
     UNSPECIFIED: "This notice cannot be shown here.",
     LISTING_PRICE_DROPPED_SUBSCRIBER:
@@ -297,6 +321,51 @@ export const en: Labels = {
     CHAT_MESSAGE_RECIPIENT: "{messageExcerpt}",
     REFERRAL_REWARD_RELEASED_REFERRER:
       "You got {xu} because a friend completed a first order.",
+    ORDER_PLACED_SELLER: "Order {orderId} worth {amount}.{shipBy}",
+    ORDER_PAYMENT_DUE_BUYER:
+      "Order {orderId} ({amount}) has to be paid{before}.",
+    ORDER_SHIP_OVERDUE_SELLER: "Order {orderId} has not been shipped.{shipBy}",
+    ORDER_COMPLETED_BUYER:
+      "Order {orderId} is completed. Review the products.{returnUntil}",
+    RETURN_REQUESTED_SELLER:
+      "Order {orderId} has a return request of {amount}. Answer it{before}.",
+    ORDER_CANCELLED_UNPAID_BUYER:
+      "Order {orderId}: {cancelReason} {notCharged}{xuBack}",
+    ORDER_CANCELLED_REFUND_BUYER:
+      "Order {orderId}: {cancelReason} You will get back {parts}.",
+    ORDER_CANCELLED_SELLER:
+      "Order {orderId}: {cancelReason} If you have not sent the goods, do not send them.",
+    REFUND_SCHEDULED_BUYER:
+      "Order {orderId}: a refund of about {parts} is fixed{latest}.",
+    REFUND_SCHEDULED_SELLER:
+      "Order {orderId}: a refund of {amount} is fixed{latest}.",
+    RETURN_REJECTED_BUYER: "Order {orderId}: {rejectReason}.{disputeBefore}",
+    REFUND_DECIDED_BUYER:
+      "A refund of {parts} was accepted for order {orderId}.",
+    REFUND_DECIDED_SELLER:
+      "A refund of {amount} to the buyer was accepted for order {orderId}: {undoReason}.",
+    SELLER_OWES_CASH_BUYER:
+      "Order {orderId}: the seller has to pay you {amount} in cash.{disputeFrom}{xuBack}",
+    SELLER_OWES_CASH_SELLER:
+      'Order {orderId}: pay {amount} to the buyer, then press "Paid".',
+    SELLER_SAYS_PAID_BUYER:
+      "Order {orderId}: the seller reports having paid {amount}.{objectBefore}",
+    REFUND_DELAYED_BUYER:
+      "Order {orderId}: Agora is on it, you need to do nothing.",
+    REFUND_ARRIVED_BUYER:
+      "Order {orderId}: {amount} has reached {destination}.",
+    LATE_MONEY_BUYER:
+      "The payment{ofAmount} for order {orderId} came after the order was cancelled and will be returned in full.",
+    CASH_CLOSED_BUYER:
+      "Order {orderId}: Agora closed the {amount} that the seller had to pay you.",
+    CASH_CLOSED_SELLER:
+      "Order {orderId}: Agora closed the {amount} that you had to pay the buyer.",
+    ORDER_CANCELLED_ALREADY_REFUNDED_BUYER:
+      "Order {orderId}: {cancelReason} Everything in it was accepted for a refund before.",
+    REFUND_PAID_BY_HAND_BUYER:
+      "Order {orderId}: Agora transferred {amount} to you.",
+    ORDER_CANCELLED_BEFORE_PAYMENT_BUYER:
+      "Order {orderId}: {cancelReason} {maybeCharged}{xuBack}",
   },
   deliveryEndBuyer: {
     PARCEL_RETURNED:
@@ -313,10 +382,191 @@ export const en: Labels = {
     PARCEL_DAMAGED: "The parcel was damaged. The stock was not added back.",
     PICKUP_FAILED: "The goods were not picked up. The stock was added back.",
   },
-  noticeMoney: {
-    MONEY: "You get back {amount}.",
-    XU: "You get back {xu}.",
-    MONEY_AND_XU: "You get back {amount} and {xu}.",
+  undoStage: {
+    UNSPECIFIED: "Unknown",
+    RETURN_WAITING_SELLER: "Waiting for the seller",
+    REFUND_SCHEDULED: "Approved",
+    RETURN_REJECTED: "Rejected",
+    RETURN_CLOSED: "Closed",
+    REFUND_BOOKING: "Refund accepted",
+    MONEY_ON_THE_WAY: "Money on the way",
+    MONEY_STUCK: "Transfer delayed",
+    REFUND_REFUSED: "Being checked",
+    MONEY_PAID: "Money arrived",
+    SELLER_OWES_CASH: "Waiting for cash",
+    SELLER_SAYS_PAID: "Seller reports paid",
+    SELLER_OWES_RULED: "Owed by ruling",
+    CASH_CLOSED: "Closed by Agora",
+    CANCELLED_NOT_COLLECTED: "No payment received",
+    UNDO_DONE: "Finished",
+    CANCELLED_ALREADY_REFUNDED: "Nothing left to refund",
+  },
+  undoStageBuyer: {
+    UNSPECIFIED: "This status cannot be read yet.",
+    RETURN_WAITING_SELLER:
+      "Your request was sent. The seller has to answer{before}.",
+    REFUND_SCHEDULED:
+      "Your request was accepted. The refund{expected} is fixed{latest}.",
+    RETURN_REJECTED:
+      "Your request was rejected: {rejectReason}.{disputeBefore}",
+    RETURN_CLOSED: "The request was closed because the order was cancelled.",
+    REFUND_BOOKING: "A refund of {parts} was accepted.",
+    MONEY_ON_THE_WAY: "{money} is on the way to {destination}.",
+    MONEY_STUCK:
+      "The money is taking longer than expected. Agora is on it, you need to do nothing.",
+    REFUND_REFUSED:
+      "The refund is taking longer than expected. Agora is on it, you need to do nothing.",
+    MONEY_PAID: "{money} {arrival}.",
+    SELLER_OWES_CASH: "The seller has to pay you {money} in cash.{disputeFrom}",
+    SELLER_SAYS_PAID: "The seller reports having paid {money}.{objectBefore}",
+    SELLER_OWES_RULED: "Agora requires the seller to pay you {money}.",
+    CASH_CLOSED: "Agora closed this cash amount of {money}.",
+    CANCELLED_NOT_COLLECTED: "The order was cancelled. {charge}",
+    UNDO_DONE: "This refund is finished.",
+    CANCELLED_ALREADY_REFUNDED:
+      "The order was cancelled. Everything in it was accepted for a refund before.",
+  },
+  undoStageSeller: {
+    UNSPECIFIED: "This status cannot be read yet.",
+    RETURN_WAITING_SELLER: "Waiting for your answer{before}.",
+    REFUND_SCHEDULED:
+      "You can refund now. The system fixes the refund{latest}.",
+    RETURN_REJECTED: "Rejected: {rejectReason}.",
+    RETURN_CLOSED: "The request was closed because the order was cancelled.",
+    REFUND_BOOKING:
+      "A refund of {total} was accepted. It is being booked, your wallet is not charged yet.",
+    MONEY_ON_THE_WAY: "The money is being sent to the buyer.",
+    MONEY_STUCK: "Agora is handling the transfer, you need to do nothing.",
+    REFUND_REFUSED:
+      "Agora is checking this refund. Your wallet is not charged yet.",
+    MONEY_PAID: "{money} was refunded to the buyer in full.",
+    SELLER_OWES_CASH: 'Pay {money} in cash to the buyer, then press "Paid".',
+    SELLER_SAYS_PAID: "Waiting for the buyer to confirm receipt of {money}.",
+    SELLER_OWES_RULED: "Agora requires you to pay the buyer {money}.",
+    CASH_CLOSED: "Agora closed this cash amount of {money}.",
+    CANCELLED_NOT_COLLECTED:
+      "The order was cancelled, no money was received from the buyer.",
+    UNDO_DONE: "This refund is finished.",
+    CANCELLED_ALREADY_REFUNDED:
+      "The order was cancelled. Everything in it was accepted for a refund before.",
+  },
+  undoStageStaff: {
+    UNSPECIFIED: "This status cannot be read yet.",
+    RETURN_WAITING_SELLER: "The seller has not answered. Answer due{at}.",
+    REFUND_SCHEDULED: "Approved. The system fixes the refund{latest}.",
+    RETURN_REJECTED: "Rejected: {rejectReason}.",
+    RETURN_CLOSED: "The request was closed because the order was cancelled.",
+    REFUND_BOOKING: "Waiting for payment to book {total}.",
+    MONEY_ON_THE_WAY: "Sending {money} to the buyer.",
+    MONEY_STUCK:
+      "The transfer of {money} failed, handle it on the Refunds page.",
+    REFUND_REFUSED: "Payment refused to book it: {refusal}.",
+    MONEY_PAID: "{money} has been refunded in full.",
+    SELLER_OWES_CASH: "The seller has not paid {money} in cash.",
+    SELLER_SAYS_PAID:
+      "The seller reports having paid {money}, waiting for the buyer to confirm.",
+    SELLER_OWES_RULED: "The seller has to pay {money} by ruling.",
+    CASH_CLOSED: "The cash amount of {money} was closed.",
+    CANCELLED_NOT_COLLECTED: "The order was cancelled, no money was received.",
+    UNDO_DONE: "This refund is finished.",
+    CANCELLED_ALREADY_REFUNDED:
+      "The order was cancelled. Everything in it was accepted for a refund before.",
+  },
+  undoKind: {
+    UNSPECIFIED: "Refund",
+    CANCEL: "Cancellation",
+    RETURN: "Return",
+    GOODWILL: "Goodwill refund",
+  },
+  returnReason: {
+    UNSPECIFIED: "return",
+    CHANGED_MIND: "the buyer changed their mind",
+    DEFECTIVE: "defective product",
+    WRONG_ITEM: "wrong product sent",
+    NOT_RECEIVED: "goods not received",
+    DAMAGED: "damaged product",
+    OTHER: "another reason",
+  },
+  returnRejectReason: {
+    UNSPECIFIED: "no reason given",
+    NOT_AS_CLAIMED: "the goods do not have the reported problem",
+    GOODS_USED: "the goods have been used",
+    NOT_ENOUGH_PROOF: "not enough information to confirm it",
+    SETTLED_WITH_BUYER: "both sides agreed on something else",
+    OTHER: "another reason",
+  },
+  undoRefusal: {
+    UNSPECIFIED: "reason unknown",
+    INVALID_UNDO: "the refund record is not valid, tell engineering",
+    NO_SETTLED_PAYMENT: "no collected payment was found",
+    SALE_MISMATCH: "the order does not match the collected payment",
+    ABOVE_PAYMENT: "more than is left of the collected payment",
+    ABOVE_RECEIPT: "more than the money received",
+  },
+  undoQueue: {
+    UNSPECIFIED: "Unknown",
+    WAITING_SELLER: "Waiting for the seller",
+    NOT_BOOKED: "Waiting to be booked",
+    REFUSED: "Booking refused",
+    STUCK: "Transfer failed",
+    ON_THE_WAY: "Money on the way",
+    SELLER_OWES: "Waiting for cash",
+    OWES_RULED: "Owed by ruling",
+  },
+  undoAction: {
+    UNSPECIFIED: "Unknown",
+    APPROVE: "Approve",
+    REJECT: "Reject",
+    REFUND_NOW: "Refund now",
+    REPORT_CASH_PAID: "Paid",
+    CONFIRM_CASH: "Money received",
+    DISPUTE: "Dispute with Agora",
+    CLOSE_CASH: "Close the cash amount",
+    RETRY_BOOKING: "Book again",
+    REQUEST_RETURN: "Request a return",
+    CANCEL_ORDER: "Cancel order",
+  },
+  refundDestination: {
+    MOCK_MOMO: "your e-wallet",
+    MOCK_BANK: "your bank account",
+    MOCK_CARD: "your card",
+    OTHER: "the source you paid from",
+  },
+  undoFact: {
+    XU_COMING: "{xu} will come back to your xu account.",
+    XU_RETURNED: "{xu} was returned to your xu account.",
+    LESS_THAN_ASKED:
+      "Asked {asked}, accepted {total} because what is left of the order is not enough.",
+    LATE_MONEY:
+      "The money came in after the order was cancelled, so it goes back in full.",
+    BORNE_BY_AGORA: "Agora bears this refund.",
+    WALLET: "Your wallet was charged {amount}.",
+    WALLET_ADDED: "{amount} was added to your wallet.",
+    PARTS_UNKNOWN: "The refund amount could not be calculated yet.",
+    BOOKING_REFUSED: "Payment refused to book it: {refusal}.",
+    BOOKING_WAITING: "Waiting for payment to book it.",
+  },
+  phrase: {
+    BEFORE: " before {deadline}",
+    AT: ": {deadline}",
+    AT_NONE: " not set yet",
+    LATEST: " by {deadline} at the latest",
+    DISPUTE_BEFORE: " You can dispute it before {deadline}.",
+    DISPUTE_FROM:
+      " If you have not received it, you can dispute from {deadline}.",
+    OBJECT_BEFORE: " If you have not received it, say so before {deadline}.",
+    EXPECTED: " of {parts}",
+    OF_AMOUNT: " of {amount}",
+    XU_BACK: " {xu} will come back to your xu account.",
+    SHIP_BY: " Ship by: {deadline}.",
+    RETURN_UNTIL: " You can return it until {deadline}.",
+    REFUND_BACK: " You will get back {parts}.",
+    PARTS_BOTH: "{money} and {xu}",
+    CHARGE_MAYBE_PAID:
+      "Agora has not received a payment. If you paid, the money will be returned in full.",
+    CHARGE_NOT_TAKEN: "You have not been charged.",
+    ARRIVAL_BY_HAND: "was transferred to you by Agora",
+    ARRIVAL_TO: "has reached {destination}",
   },
   chatNotice: {
     UNNAMED: "New message",

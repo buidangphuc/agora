@@ -516,6 +516,6 @@ func (*mockOrderServiceRepo) GetUndoState(context.Context, string) (store.UndoSt
 	return store.UndoState{}, store.ErrUndoNotFound
 }
 
-func (*mockOrderServiceRepo) RetryUndo(context.Context, string, time.Time) (paymentv1.UndoBookingState, error) {
+func (*mockOrderServiceRepo) RetryUndo(context.Context, string, store.By, time.Time) (paymentv1.UndoBookingState, error) {
 	return 0, store.ErrUndoNotFound
 }

@@ -77,18 +77,26 @@ func TestOnlyTheUndoCorrectsASale(t *testing.T) {
 func TestGoodsPaidByVouchersLeaveTheSaleOnce(t *testing.T) {
 	goodwill, ret, cancel := orderv1.UndoKind_UNDO_KIND_GOODWILL, orderv1.UndoKind_UNDO_KIND_RETURN, orderv1.UndoKind_UNDO_KIND_CANCEL
 	assert.Empty(t, cFacts(t, uVouchered("g", goodwill, 0, false)))
+	closing := uVouchered("r", ret, 10000, true)
+	closing.ClosesGoods = true
 	assert.Equal(t, []uFact{{"l-1", "REFUNDED", -2, -400000}, {"l-2", "REFUNDED", -1, -100000}},
-		uFacts(cFacts(t, uVouchered("r", ret, 10000, true))))
+		uFacts(cFacts(t, closing)))
 	assert.Empty(t, cFacts(t, uVouchered("c", cancel, 30000, true)))
 
 	free := uVouchered("f", cancel, 0, true)
-	free.OrderValue = 0
+	free.OrderValue, free.ClosesGoods = 0, true
 	assert.Equal(t, []uFact{{"l-1", "CANCELLED", -2, -400000}, {"l-2", "CANCELLED", -1, -100000}}, uFacts(cFacts(t, free)))
+}
 
-	afterGoodwill := uVouchered("w", cancel, 30000, true)
-	afterGoodwill.PlatformVoucher, afterGoodwill.PlatformVoucherGoods = 500000, 500000
-	assert.Equal(t, []uFact{{"l-1", "CANCELLED", -2, -400000}, {"l-2", "CANCELLED", -1, -100000}},
-		uFacts(cFacts(t, afterGoodwill)))
+func TestGoodsOfAShopVoucherLeaveWithALateCancel(t *testing.T) {
+	cancel := orderv1.UndoKind_UNDO_KIND_CANCEL
+	first := uVouchered("g", orderv1.UndoKind_UNDO_KIND_GOODWILL, 0, false)
+	first.Value, first.ShippingValue = 30000, 30000
+	assert.Empty(t, cFacts(t, first))
+	late := uVouchered("c", cancel, 30000, true)
+	late.ClosesGoods = true
+	assert.Equal(t, []uFact{{"l-1", "CANCELLED", -2, -400000}, {"l-2", "CANCELLED", -1, -100000}}, uFacts(cFacts(t, late)))
+	assert.Empty(t, cFacts(t, uVouchered("d", cancel, 30000, true)))
 }
 
 func TestAGoodwillRefundKeepsGoodsThatVouchersPaid(t *testing.T) {

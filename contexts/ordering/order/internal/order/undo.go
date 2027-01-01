@@ -16,6 +16,6 @@ func (s *OrderService) GetUndoState(ctx context.Context, undoID string) (store.U
 	return s.orderRepo.GetUndoState(ctx, undoID)
 }
 
-func (s *OrderService) RetryUndo(ctx context.Context, undoID string) (paymentv1.UndoBookingState, error) {
-	return s.orderRepo.RetryUndo(ctx, undoID, s.now())
+func (s *OrderService) RetryUndo(ctx context.Context, undoID string, by store.By) (paymentv1.UndoBookingState, error) {
+	return s.orderRepo.RetryUndo(ctx, undoID, by, s.now())
 }

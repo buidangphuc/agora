@@ -39,8 +39,8 @@ func (e *Eraser) Erase(ctx context.Context, userID string) (int64, error) {
 	if err != nil {
 		return 0, err
 	}
-	if _, err := tx.Exec(ctx, `UPDATE notifications SET title = $2, body = $3, code = $4, params = $5, actor_id = NULL WHERE actor_id = $1`,
-		userID, "", "", int(notificationv1.NotificationCode_NOTIFICATION_CODE_CHAT_MESSAGE_RECIPIENT), erased); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE notifications SET code = $2, params = $3, actor_id = NULL WHERE actor_id = $1`,
+		userID, int(notificationv1.NotificationCode_NOTIFICATION_CODE_CHAT_MESSAGE_RECIPIENT), erased); err != nil {
 		return 0, fmt.Errorf("neutralise chat notices: %w", err)
 	}
 	var total int64

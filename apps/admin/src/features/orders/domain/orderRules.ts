@@ -1,26 +1,20 @@
 import {
   OrderStatus,
-  ReturnStatus,
-  UndoMoneyState,
+  ReturnRejectReason,
+  UndoChannel,
+  UndoKind,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
-import {
-  STAFF_CASH_TEXT,
-  type ViewOrder,
-  getCashText,
-} from "@fe-platform/contract/views/orders";
+import { labelOf } from "@fe-platform/contract/views/labels";
+import type { ViewOrder } from "@fe-platform/contract/views/orders";
+import type { ViewUndo } from "@fe-platform/contract/views/undos";
 
 export type ReturnDecision = "approve" | "reject" | "refund";
 
 export {
-  getReturnReasonText,
   getReturnStatusText,
   orderStateText,
 } from "@fe-platform/contract/views/orders";
-
-export function staffCashText(state: UndoMoneyState, cash: number) {
-  return getCashText(STAFF_CASH_TEXT, state, cash);
-}
 
 export const HANGS_AFTER_DAYS = 14;
 
@@ -48,16 +42,6 @@ export function orderMoves(
   };
 }
 
-export function takesGoodwillRefund(
-  order: Pick<ViewOrder, "status" | "paidAt" | "deliveredAt">,
-) {
-  const onTheRoad =
-    order.status === OrderStatus.SHIPPED ||
-    order.status === OrderStatus.COMPLETED;
-  if (order.paidAt) return onTheRoad || order.status === OrderStatus.PAID;
-  return onTheRoad && Boolean(order.deliveredAt);
-}
-
 export function isShipped(status: OrderStatus) {
   return status === OrderStatus.SHIPPED;
 }
@@ -66,16 +50,13 @@ export function isCancelled(status: OrderStatus) {
   return status === OrderStatus.CANCELLED;
 }
 
-export function returnDecisions(status: ReturnStatus): ReturnDecision[] {
-  switch (status) {
-    case ReturnStatus.PENDING:
-      return ["approve", "reject"];
-    case ReturnStatus.APPROVED:
-      return ["reject", "refund"];
-    default:
-      return [];
-  }
-}
+export const REJECT_REASONS = [
+  ReturnRejectReason.NOT_AS_CLAIMED,
+  ReturnRejectReason.GOODS_USED,
+  ReturnRejectReason.NOT_ENOUGH_PROOF,
+  ReturnRejectReason.SETTLED_WITH_BUYER,
+  ReturnRejectReason.OTHER,
+];
 
 export const CASH_NOTE_MAX = 500;
 
@@ -87,9 +68,16 @@ export function cashNoteError(note: string): string | undefined {
     : undefined;
 }
 
-export function canCloseCash(state: UndoMoneyState) {
-  return (
-    state === UndoMoneyState.SELLER_OWES ||
-    state === UndoMoneyState.SELLER_OWES_RULED
-  );
+export function returnReasonText(
+  undo: Pick<ViewUndo, "kind" | "returnNote">,
+): string {
+  return undo.kind === UndoKind.GOODWILL
+    ? labelOf("undoKind", UndoKind[undo.kind])
+    : undo.returnNote;
+}
+
+export function returnPaymentText(undo: Pick<ViewUndo, "channel">): string {
+  return undo.channel === UndoChannel.SELLER_CASH
+    ? "Khi nhận hàng"
+    : "Trực tuyến";
 }

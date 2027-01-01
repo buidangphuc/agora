@@ -23,6 +23,7 @@ import {
 } from "@fe-platform/contract/platform/identity/v1/identity_connect";
 import { ListingService } from "@fe-platform/contract/platform/listing/v1/listing_connect";
 import { LogisticsService } from "@fe-platform/contract/platform/logistics/v1/logistics_connect";
+import { NotificationService } from "@fe-platform/contract/platform/notification/v1/notification_connect";
 import {
   CartService,
   OrderService,
@@ -45,6 +46,7 @@ const SERVICES = {
   order: OrderService,
   logistics: LogisticsService,
   payment: PaymentService,
+  notification: NotificationService,
   chat: ChatService,
   ai: AIService,
   recommendation: RecommendationService,

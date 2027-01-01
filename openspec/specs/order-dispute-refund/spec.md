@@ -147,7 +147,7 @@ The `order` dispute consumer SHALL, on a `DisputeResolved` event with `status=RE
 
 #### Scenario: Dispute refund: The cash of a ruled return is owed by ruling
 - **WHEN** a BUYER_FAVOUR event names a PENDING, an APPROVED and a REJECTED return of an order with no `paid_at`
-- **THEN** each return ends REFUND_DECIDED with `money_state` SELLER_OWES_RULED, never in SELLER_OWES, and one `UndoDecided` with the channel SELLER_CASH exists for it
+- **THEN** each return ends REFUND_DECIDED with its undo in SELLER_OWES_RULED, never in SELLER_OWES, and one `UndoDecided` with the channel SELLER_CASH exists for it
 - **VERIFIED BY**: `contexts/ordering/order/internal/events/dispute_test.go` `TestDisputeBuyerFavourCashIsOwedByRuling`
 
 #### Scenario: Dispute refund: Return already refunded is left unchanged

@@ -64,7 +64,6 @@ describe("payment gateway wrapper", () => {
               requestedAmount: 300000n,
               amount: 100000n,
               xuAmount: 20000n,
-              reason: "return_refunded",
             },
           ],
         },
@@ -84,7 +83,6 @@ describe("payment gateway wrapper", () => {
         requestedAmount: 300000,
         amount: 100000,
         xuAmount: 20000,
-        reason: "return_refunded",
       },
     ]);
   });

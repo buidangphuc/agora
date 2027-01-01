@@ -117,7 +117,7 @@ func TestThreeWaysAtOnceDecideAReturnOnce(t *testing.T) {
 				if actor == orderv1.UndoActor_UNDO_ACTOR_DISPUTE {
 					_, _, err = r.returns.RuleReturn(context.Background(), id)
 				} else {
-					_, err = r.returns.RefundReturn(context.Background(), id, actor)
+					_, err = r.returns.RefundReturn(context.Background(), id, store.By{Role: actor})
 				}
 				if err != nil && !errors.Is(err, store.ErrReturnStatusConflict) {
 					t.Error(err)
@@ -145,7 +145,7 @@ func TestARejectAgainstTheSweepHasOneWinner(t *testing.T) {
 		start := make(chan struct{})
 		wg.Go(func() {
 			<-start
-			_, rejected = r.returns.TransitionReturn(context.Background(), id, store.ReturnStatusApproved, store.ReturnStatusRejected, orderv1.UndoActor_UNDO_ACTOR_SELLER)
+			_, rejected = r.returns.TransitionReturn(context.Background(), id, store.ReturnStatusApproved, store.ReturnStatusRejected, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER})
 		})
 		wg.Go(func() { <-start; _, decided = refundReturn(context.Background(), r.returns, id) })
 		close(start)

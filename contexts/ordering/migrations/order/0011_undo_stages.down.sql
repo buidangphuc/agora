@@ -1,0 +1,10 @@
+DROP INDEX order_undos_owed_idx;
+DROP INDEX order_undos_booking_open_idx;
+ALTER TABLE orders
+    DROP COLUMN seller_erased,
+    DROP COLUMN buyer_erased;
+ALTER TABLE order_returns
+    DROP COLUMN reject_code;
+ALTER TABLE order_undos
+    DROP COLUMN booking_state_at,
+    DROP COLUMN version;

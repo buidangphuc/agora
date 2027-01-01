@@ -18,7 +18,6 @@ scenarios("order/banned_seller_orders.feature")
 BANK = "PAYMENT_METHOD_MOCK_BANK"
 COD = "PAYMENT_METHOD_COD"
 REASON = "CANCEL_REASON_SELLER_UNAVAILABLE"
-TITLE = "Đơn hàng đã bị hủy vì người bán không thể giao hàng"
 EFFECT_S = 60.0
 HOLD_S = 5 * ol.SWEEP_S
 
@@ -119,12 +118,18 @@ def then_refunded(oic, slot):
 )
 def then_notified(oic, buyer, x, y, z):
     b = oic.actors[buyer]
-    links = [f"/account/orders/{oic.orders[slot]}" for slot in (x, y, z)]
-    for link in links:
-        assert ow.wait_count(oic, b, title=TITLE, link=link), f"no notification for {link}"
-    ow.settle(oic, b, title=TITLE, link=links[-1])
-    for link in links:
-        assert len(ow.matching(oic, b, title=TITLE, link=link)) == 1, link
+    codes = (
+        ow.CANCELLED_REFUND_BUYER,
+        ow.CANCELLED_UNPAID_BUYER,
+        ow.CANCELLED_BEFORE_PAYMENT_BUYER,
+    )
+    wanted = [(oic.orders[slot], code) for slot, code in zip((x, y, z), codes, strict=True)]
+    for order_id, code in wanted:
+        assert ow.wait_count(oic, b, code=code, order_id=order_id), f"no {code} of {order_id}"
+    ow.settle(oic, b, order_id=wanted[-1][0])
+    for order_id, code in wanted:
+        told = [n["code"] for n in ow.matching(oic, b, order_id=order_id)]
+        assert [c for c in told if c in ow.CANCELLED_BUYER] == [code], (order_id, told)
 
 
 @then(parsers.parse('"{buyer}" still sees the order "{slot}" Paid'))

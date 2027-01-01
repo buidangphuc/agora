@@ -62,7 +62,7 @@ describe("CodFlagsView", () => {
   it("shows the counts, the share, the returns and the link to the seller", () => {
     show([row()]);
     const [, first] = screen.getAllByRole("row");
-    for (const text of ["5 / 24", "21%", "o-77", "₫120.000"]) {
+    for (const text of ["5 / 24", "21%", "o-77", "120.000đ"]) {
       expect(first).toHaveTextContent(text);
     }
     expect(first).toHaveTextContent("2026-12-25 00:30");

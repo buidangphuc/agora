@@ -8,21 +8,9 @@ import {
   OrderStatus,
   ReturnKind,
   ReturnStatus,
-  UndoMoneyState,
 } from "../generated/platform/order/v1/order_pb";
 import { PaymentMethod } from "../generated/platform/payment/v1/payment_pb";
-import {
-  BUYER_CASH_TEXT,
-  RETURN_KIND_TEXT,
-  SELLER_CASH_TEXT,
-  STAFF_CASH_TEXT,
-  getCashText,
-  getReturnKindText,
-  getReturnStatusText,
-  isCashState,
-  mapOrder,
-  mapReturn,
-} from "./orders";
+import { getReturnStatusText, mapOrder, mapReturn } from "./orders";
 
 const at = (sec: number) => new Timestamp({ seconds: BigInt(sec) });
 
@@ -243,135 +231,10 @@ describe("return view", () => {
     ]);
   });
 
-  it("names every kind of return", () => {
-    const kinds = Object.values(ReturnKind).filter(
-      (k): k is ReturnKind => typeof k === "number",
-    );
-    const named = kinds.filter(
-      (k): k is Exclude<ReturnKind, ReturnKind.UNSPECIFIED> =>
-        k !== ReturnKind.UNSPECIFIED,
-    );
-    expect(named.map((k) => RETURN_KIND_TEXT[k])).toEqual([
-      "Trả hàng",
-      "Hoàn tiền thiện chí",
-    ]);
-    for (const kind of named) {
-      expect(mapReturn(new OrderReturn({ kind })).kind).toBe(kind);
-    }
-    const unset = mapReturn(new OrderReturn()).kind;
-    expect(unset).toBe(ReturnKind.GOODS);
-    expect(RETURN_KIND_TEXT[unset]).toBe("Trả hàng");
-  });
-
-  it("reads a kind that this build does not know as unknown", () => {
-    const { kind } = mapReturn(new OrderReturn({ kind: 99 as ReturnKind }));
-    expect(getReturnKindText(kind)).toBe("Chưa xác định");
-    expect(getReturnKindText(ReturnKind.GOODS)).toBe("Trả hàng");
-    expect(getReturnKindText(ReturnKind.REFUND_ONLY)).toBe(
-      "Hoàn tiền thiện chí",
-    );
-  });
-
-  it("maps the refund deadline to ISO-8601, and an unset one to empty", () => {
-    const deadline = mapReturn(
-      new OrderReturn({
-        status: ReturnStatus.APPROVED,
-        autoRefundAt: Timestamp.fromDate(new Date("2026-12-26T03:00:00Z")),
-      }),
-    );
-    expect(deadline.autoRefundAt).toBe("2026-12-26T03:00:00.000Z");
-    expect(ret(ReturnStatus.APPROVED, false).autoRefundAt).toBe("");
-  });
-
-  it("maps the parts of a cash return and when they became final", () => {
-    const valued = mapReturn(
-      new OrderReturn({
-        status: ReturnStatus.APPROVED,
-        cashPart: 30000n,
-        xuPart: 20000n,
-        voucherPart: 5000n,
-        valuedAt: Timestamp.fromDate(new Date("2026-12-26T03:00:00Z")),
-      }),
-    );
-    expect(valued).toMatchObject({
-      cashPart: 30000,
-      xuPart: 20000,
-      voucherPart: 5000,
-      valuedAt: "2026-12-26T03:00:00.000Z",
-    });
-    expect(ret(ReturnStatus.APPROVED, false)).toMatchObject({
-      xuPart: 0,
-      valuedAt: "",
-    });
-  });
-});
-
-describe("cash of a return", () => {
-  const texts = (table: Record<number, string>) =>
-    Object.fromEntries(
-      Object.entries(table).map(([state, text]) => [
-        UndoMoneyState[Number(state)],
-        text,
-      ]),
-    );
-
-  it("names every cash state for buyer, seller and staff", () => {
-    expect(texts(BUYER_CASH_TEXT)).toEqual({
-      SELLER_OWES: "Người bán cần trả bạn {tiền} tiền mặt",
-      SELLER_SAYS_PAID: "Người bán báo đã trả {tiền}",
-      SELLER_OWES_RULED: "Agora yêu cầu người bán trả bạn {tiền}",
-      CASH_DONE: "Đã xong khoản tiền mặt",
-      CASH_CLOSED: "Agora đã đóng khoản tiền mặt này",
-    });
-    expect(texts(SELLER_CASH_TEXT)).toEqual({
-      SELLER_OWES: 'Trả {tiền} tiền mặt cho người mua, rồi bấm "Đã trả"',
-      SELLER_SAYS_PAID: "Chờ người mua xác nhận",
-      SELLER_OWES_RULED: "Agora yêu cầu bạn trả {tiền} cho người mua",
-      CASH_DONE: "Đã xong khoản tiền mặt",
-      CASH_CLOSED: "Agora đã đóng khoản tiền mặt này",
-    });
-    expect(texts(STAFF_CASH_TEXT)).toEqual({
-      SELLER_OWES: "Người bán chưa trả",
-      SELLER_SAYS_PAID: "Người bán báo đã trả",
-      SELLER_OWES_RULED: "Phải trả theo phán quyết",
-      CASH_DONE: "Đã xong",
-      CASH_CLOSED: "Agora đã đóng",
-    });
-  });
-
-  it("takes no state of a provider refund for cash", () => {
-    const cash = Object.values(UndoMoneyState).filter(
-      (state): state is UndoMoneyState =>
-        typeof state === "number" && isCashState(state),
-    );
-    expect(cash.map((state) => UndoMoneyState[state]).sort()).toEqual([
-      "CASH_CLOSED",
-      "CASH_DONE",
-      "SELLER_OWES",
-      "SELLER_OWES_RULED",
-      "SELLER_SAYS_PAID",
-    ]);
-  });
-
-  it("maps the cash state of a return", () => {
-    const owed = mapReturn(
-      new OrderReturn({ moneyState: UndoMoneyState.SELLER_OWES }),
-    );
-    expect(owed.moneyState).toBe(UndoMoneyState.SELLER_OWES);
-    expect(mapReturn(new OrderReturn()).moneyState).toBe(
-      UndoMoneyState.UNSPECIFIED,
-    );
-  });
-
-  it("puts the cash into the text of a state, and has none without cash", () => {
+  it("maps the kind of a return, and an unset one to goods", () => {
     expect(
-      getCashText(BUYER_CASH_TEXT, UndoMoneyState.SELLER_OWES, 30000),
-    ).toBe("Người bán cần trả bạn 30.000₫ tiền mặt");
-    for (const state of [
-      UndoMoneyState.UNSPECIFIED,
-      UndoMoneyState.NOTHING_TO_SEND,
-    ]) {
-      expect(getCashText(BUYER_CASH_TEXT, state, 30000)).toBe("");
-    }
+      mapReturn(new OrderReturn({ kind: ReturnKind.REFUND_ONLY })).kind,
+    ).toBe(ReturnKind.REFUND_ONLY);
+    expect(mapReturn(new OrderReturn()).kind).toBe(ReturnKind.GOODS);
   });
 });

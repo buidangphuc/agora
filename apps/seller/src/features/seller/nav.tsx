@@ -13,6 +13,7 @@ export type IconName =
   | "layers"
   | "megaphone"
   | "orders"
+  | "bell"
   | "chart"
   | "wallet"
   | "star"
@@ -23,11 +24,14 @@ export type IconName =
   | "chevron-right"
   | "logout";
 
+export const NOTIFICATIONS_HREF = "/seller/notifications";
+
 /** The seller cockpit navigation, in display order. */
 export const SELLER_NAV: SellerNavItem[] = [
   { href: "/seller", label: "Tất cả sản phẩm", icon: "package" },
   { href: "/seller/new", label: "Thêm sản phẩm mới", icon: "plus" },
   { href: "/seller/orders", label: "Quản lý đơn hàng", icon: "orders" },
+  { href: NOTIFICATIONS_HREF, label: "Thông báo", icon: "bell" },
   { href: "/seller/bundles", label: "Combo sản phẩm", icon: "layers" },
   { href: "/seller/ads", label: "Quảng cáo", icon: "megaphone" },
   { href: "/seller/marketing", label: "Marketing", icon: "megaphone" },
@@ -48,6 +52,7 @@ const PATHS: Record<IconName, string> = {
     "M11 5L6 9H2v6h4l5 4V5zM19.07 4.93a10 10 0 010 14.14M15.54 8.46a5 5 0 010 7.07",
   orders:
     "M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2M9 2h6a1 1 0 011 1v2a1 1 0 01-1 1H9a1 1 0 01-1-1V3a1 1 0 011-1z",
+  bell: "M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0",
   chart: "M18 20V10M12 20V4M6 20v-6",
   wallet:
     "M3 7a2 2 0 012-2h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V7zM3 9h18M16 14h2",

@@ -14,7 +14,13 @@ import { NavIcon } from "./nav";
  * Drawer. The Drawer closes on navigation (link click or route change) and on
  * Escape, and focus returns to the menu button (Drawer / useDialog).
  */
-export function SellerNavDrawer({ shop }: { shop: SellerShopInfo }) {
+export function SellerNavDrawer({
+  shop,
+  unread,
+}: {
+  shop: SellerShopInfo;
+  unread?: number | null;
+}) {
   const pathname = usePathname();
   // The Drawer is open for the route it was opened on, so any navigation
   // closes it without an effect.
@@ -49,7 +55,7 @@ export function SellerNavDrawer({ shop }: { shop: SellerShopInfo }) {
       >
         <div className="space-y-6">
           <ShopCard shop={shop} />
-          <SellerNavList onNavigate={() => setOpenedOn(null)} />
+          <SellerNavList onNavigate={() => setOpenedOn(null)} unread={unread} />
           <SellerLogoutButton />
         </div>
       </Drawer>

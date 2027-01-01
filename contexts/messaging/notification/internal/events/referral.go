@@ -36,11 +36,12 @@ func NewReferralHandler(pool TxBeginner, logger *slog.Logger) consume.Handler {
 				return consume.Permanent(errMissing("ReferralRewardReleased referrer_id or amount_xu"))
 			}
 			return notifyRespectingPrefs(ctx, tx, logger, &notificationv1.Notification{
-				UserId:  ev.GetReferrerId(),
-				Code:    notificationv1.NotificationCode_NOTIFICATION_CODE_REFERRAL_REWARD_RELEASED_REFERRER,
-				Params:  &notificationv1.NotificationParams{Xu: &ev.AmountXu},
-				Type:    notificationv1.NotificationType_NOTIFICATION_TYPE_PROMOTION,
-				LinkUrl: "/account/referral",
+				UserId:   ev.GetReferrerId(),
+				Audience: notificationv1.NotificationAudience_NOTIFICATION_AUDIENCE_BUYER,
+				Code:     notificationv1.NotificationCode_NOTIFICATION_CODE_REFERRAL_REWARD_RELEASED_REFERRER,
+				Params:   &notificationv1.NotificationParams{Xu: &ev.AmountXu},
+				Type:     notificationv1.NotificationType_NOTIFICATION_TYPE_PROMOTION,
+				LinkUrl:  "/account/referral",
 			})
 		})
 	}

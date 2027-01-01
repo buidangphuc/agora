@@ -50,7 +50,7 @@ func TestTheQuestionHoldsTheFirstBody(t *testing.T) {
 	r := newAskRig(t)
 	o := r.order(true)
 	r.decide(r.approved(o, 100000).ID)
-	if _, err := r.returns.RefundGoodwill(t.Context(), o.ID, orderv1.UndoActor_UNDO_ACTOR_STAFF,
+	if _, err := r.returns.RefundGoodwill(t.Context(), o.ID, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_STAFF},
 		store.Goodwill{RefundID: uid("g"), Goods: 20000, Note: "late"}, time.Now()); err != nil {
 		t.Fatal(err)
 	}

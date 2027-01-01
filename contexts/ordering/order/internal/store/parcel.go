@@ -27,7 +27,7 @@ func (r *PostgresOrderRepository) MarkDelivered(ctx context.Context, orderID, co
 	return tag.RowsAffected() == 1, nil
 }
 
-func (r *PostgresOrderRepository) closeClaims(ctx context.Context, tx pgx.Tx, o Order) error {
+func (r *PostgresOrderRepository) closeClaims(ctx context.Context, tx pgx.Tx, o Order, by By) error {
 	rows, err := tx.Query(ctx, `SELECT id, status FROM order_returns WHERE order_id = $1 AND status IN (1, 2) ORDER BY id FOR UPDATE`, o.ID)
 	if err != nil {
 		return fmt.Errorf("lock open claims of order %q: %w", o.ID, err)
@@ -51,13 +51,13 @@ func (r *PostgresOrderRepository) closeClaims(ctx context.Context, tx pgx.Tx, o 
 	}
 	for _, c := range open {
 		var ret OrderReturn
-		if err := scanReturn(tx.QueryRow(ctx, moveReturnSQL, c.id, int32(c.status), int32(ReturnStatusClosed), nil), &ret); err != nil {
+		if err := scanReturn(tx.QueryRow(ctx, moveReturnSQL, c.id, int32(c.status), int32(ReturnStatusClosed), nil, ""), &ret); err != nil {
 			return fmt.Errorf("close claim %q: %w", c.id, err)
 		}
 		if r.closedClaimOutbox == nil {
 			continue
 		}
-		row, err := r.closedClaimOutbox(ret, c.status, CancelActor(o.CancelReason))
+		row, err := r.closedClaimOutbox(ReturnChange{Return: ret, Previous: c.status, Order: o, By: by})
 		if err != nil {
 			return fmt.Errorf("build return changed outbox row: %w", err)
 		}

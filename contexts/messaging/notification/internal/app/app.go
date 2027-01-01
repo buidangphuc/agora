@@ -28,6 +28,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/prefs"
 	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/store"
+	notificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/notification/v1"
 )
 
 const (
@@ -45,8 +46,8 @@ const (
 
 type inboxStore struct{ *store.Notifications }
 
-func (s inboxStore) MarkAsRead(ctx context.Context, id, userID string) error {
-	err := s.Notifications.MarkAsRead(ctx, id, userID)
+func (s inboxStore) MarkAsRead(ctx context.Context, id, userID string, audience notificationv1.NotificationAudience) error {
+	err := s.Notifications.MarkAsRead(ctx, id, userID, audience)
 	if errors.Is(err, store.ErrNotFound) {
 		return inbox.ErrNotFound
 	}

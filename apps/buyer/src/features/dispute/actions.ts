@@ -27,6 +27,7 @@ export async function createDisputeAction(input: {
   try {
     res = await createDispute(input);
   } catch {
+    revalidatePath(orderPath);
     return fail(CREATE_ERRORS.unavailable);
   }
   if (res.status === "ok") {
@@ -34,6 +35,6 @@ export async function createDisputeAction(input: {
     return ok(res.dispute);
   }
   if (res.status === "unauthenticated") return redirectGuestToLogin(orderPath);
-  if (res.status === "already_exists") revalidatePath(orderPath);
+  revalidatePath(orderPath);
   return fail(CREATE_ERRORS[res.status]);
 }

@@ -2100,7 +2100,7 @@ features:
       - And the seller approves the return "R1"
       - When the seller opens the returns tab of the order
       - And the seller clicks "Hoàn tiền" on the return "R1" and confirms
-      - Then the return "R1" reads "Đã chấp nhận hoàn tiền" and offers the actions ""
+      - Then the return "R1" reads "Đã chấp nhận hoàn" and offers the actions ""
       - And within the settle window the payment read by "b1" is PARTIALLY_REFUNDED with 200000 refunded
     tags: [seller]
     status: automated
@@ -2121,7 +2121,7 @@ features:
       - And "b1" has paid an order of the listing and the seller is credited
       - And "b1" requests the return "R1" of 200000
       - When the seller opens the returns tab of the order
-      - And the seller clicks "Từ chối" on the return "R1"
+      - And the seller clicks "Từ chối" on the return "R1", chooses a reason and confirms
       - Then the return "R1" reads "Đã từ chối" and offers the actions ""
       - And the payment read by "b1" is PAID with 0 refunded
     tags: [seller]
@@ -2142,12 +2142,13 @@ features:
       login: seller
     acceptance:
       - "When the seller opens the returns tab of a cash-on-delivery order, never paid online, whose return is `APPROVED`, clicks `Hoàn tiền` and confirms"
-      - "Then the confirmation names the cash and not the xu, the return reads `Đã chấp nhận hoàn tiền`, and `Đã trả` is offered"
+      - "Then the confirmation of 82396 names 75.290đ in cash and, as what leaves the wallet, 7.106 xu, 10.377đ voucher and 17.483đ together, and the return offers `Đã trả` once the cash is owed"
     tags: [seller]
     status: not-testable
     tests:
       unit:
         - "apps/seller/src/features/seller/SellerReturns.test.tsx::refunds a cash return after a confirmation that names the cash"
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::says what leaves the wallet of a cash refund"
         - "apps/seller/src/features/seller/returnActions.test.ts::calls decideReturn only, then revalidates"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
@@ -2180,59 +2181,198 @@ features:
         - "contexts/ordering/order/internal/rpc/return_refund_test.go::TestReturnRefund_Handler"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: frontend.srru-a-refunded-return-shows-processing-until-the-payment-applies
-    title: A refunded return shows processing until the payment applies it
+  - id: seller.undo-screens.every-stage-is-drawn-for-the-seller
+    title: "Undo screens: Every stage is drawn for its reader"
     persona: seller
     priority: P1
-    summary: A refunded return shows processing until the payment applies it
+    summary: "Undo screens: Every stage is drawn for its reader (change feedback-in-apps)"
     entry_route: "/seller/orders/{order_id}?tab=returns"
-    services: [seller, gateway, order, payment]
+    services: [seller]
     preconditions:
       login: seller
     acceptance:
-      - "When `payment` is stopped and the seller refunds an approved return of 200000 on a credited paid order of"
-      - "Then the return reads `Đã chấp nhận hoàn tiền` and `Đang xử lý hoàn tiền`, and the payment summary says the payment could"
-      - "And after `payment` is started again and the page is reloaded within the settle window, the return reads"
-    tags: [seller]
+      - "When the returns tab is rendered for every stage, for an order paid online and one in cash"
+      - "Then badge, sentence and facts are those of the web contract, exactly the allowed actions have a button, and an unknown stage has a neutral text and no button"
+    tags: [seller, unit]
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/features/seller/SellerReturns.test.tsx::reads processing and says the payment is unavailable when it cannot be read"
-        - "apps/seller/src/features/seller/SellerReturns.test.tsx::reads processing until the payment lists the refund"
-        - "apps/seller/src/features/seller/SellerReturns.test.tsx::reads the applied amount once the payment lists the refund"
-      integration:
-        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnUndo_RefundsOnceAndRedeliveryIsNoop"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::draws every stage for the seller"
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::gives an unknown stage no button"
+    notes: "feedback-in-apps: VERIFIED BY the tests above; no e2e scenario of the seller app."
 
-  - id: frontend.srru-a-return-refunded-only-in-part-says-how-much-was-refunded
-    title: A return refunded only in part says how much was refunded
+  - id: seller.undo-screens.a-claim-without-an-amount-can-still-be-rejected
+    title: "Undo screens: A claim without an amount can still be rejected"
     persona: seller
     priority: P1
-    summary: A return refunded only in part says how much was refunded
+    summary: "Undo screens: A claim without an amount can still be rejected (change feedback-in-apps)"
     entry_route: "/seller/orders/{order_id}?tab=returns"
-    services: [seller, gateway, order, payment]
+    services: [seller]
     preconditions:
       login: seller
     acceptance:
-      - Given a seller with a listing whose order pays 500000
-      - And "b1" has paid an order of the listing and the seller is credited
-      - And "b1" requests the return "R1" of 300000
-      - And the seller rejects the return "R1"
-      - And the seller gives 400000 back as a goodwill refund
-      - And "b1" opens a dispute on the rejected return "R1"
-      - And staff rule for the buyer, which gives the 100000 that are left
-      - And the seller opens the returns tab of the order
-      - When the page is reloaded until the return "R1" shows the refund state "Chỉ hoàn được 100.000₫"
-      - Then the payment summary reads "500.000₫" refunded of "500.000₫"
-    tags: [seller]
+      - "When the list has a claim whose parts are unknown beside a refund whose cash is owed"
+      - "Then the claim names no amount and offers only a rejection, and the other card is complete"
+    tags: [seller, unit]
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/features/seller/SellerReturns.test.tsx::says how much was refunded when the applied amount is lower"
-        - "apps/seller/src/lib/gateway/payment.test.ts::getPayment maps the refunded amount and the refunds"
-      integration:
-        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnUndo_ClampsAfterADirectRefund"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::a claim without an amount can still be rejected"
+    notes: "feedback-in-apps: VERIFIED BY the tests above; no e2e scenario of the seller app."
+
+  - id: seller.undo-forms.a-failed-quote-is-not-guessed
+    title: "Undo forms: A failed quote is not guessed"
+    persona: seller
+    priority: P1
+    summary: "Undo forms: A failed quote is not guessed (change feedback-in-apps)"
+    entry_route: "/seller/orders/{order_id}?tab=returns"
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the quote of the confirmation fails, and in another case is refused"
+      - "Then the dialog says that the amount could not be computed and offers to try again, or shows the reason of the refusal, and nothing can be sent"
+    tags: [seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::a failed quote is not guessed"
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::drops the quote of a dialog that was closed"
+    notes: "feedback-in-apps: VERIFIED BY the tests above; no e2e scenario of the seller app."
+
+  - id: seller.undo-screens.an-outage-of-the-list
+    title: "Undo screens: An outage of the list"
+    persona: seller
+    priority: P1
+    summary: "Undo screens: An outage of the list (change feedback-in-apps)"
+    entry_route: "/seller/orders/{order_id}?tab=returns"
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the list of undos cannot be read"
+      - "Then the tab says so with a way to try again, offers no button of an undo and no empty text, and the rest of the page stays"
+    tags: [seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/orders/[id]/page.test.tsx::a failed read of the undos offers nothing"
+        - "apps/seller/src/lib/gateway/undos.test.ts::a failed read with code %s is unavailable, not an empty list"
+    notes: "feedback-in-apps: VERIFIED BY the tests above; no e2e scenario of the seller app."
+
+  - id: seller.undo-screens.a-rejection-without-a-reason-is-not-sent
+    title: "Return endings: A rejection without a reason is not sent"
+    persona: seller
+    priority: P1
+    summary: "Return endings: A rejection without a reason is not sent (change feedback-in-apps)"
+    entry_route: "/seller/orders/{order_id}?tab=returns"
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the seller confirms a rejection without a reason, and then with one"
+      - "Then the first shows an error at the field and makes no call, and the second sends the reason once"
+    tags: [seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/RejectReturnDialog.test.tsx::needs a reason"
+        - "apps/seller/src/features/seller/returnActions.test.ts::sends the reason of a rejection"
+    notes: "feedback-in-apps: VERIFIED BY the tests above; no e2e scenario of the seller app."
+
+  - id: seller.seller-inbox.the-notices-of-the-shop
+    title: "Seller inbox: The notices of the shop"
+    persona: seller
+    priority: P1
+    summary: "Seller inbox: The notices of the shop (change feedback-in-apps)"
+    entry_route: "/seller/notifications"
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a seller with 25 notices as a seller, 2 of them unread, and 3 as a buyer opens the page and goes to its second page"
+      - "Then 20 and 5 notices are listed, none of the buyer, the unread ones are marked for screen readers, and the menu reads 2"
+    tags: [seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/notifications/page.test.tsx::lists the notices of the shop"
+        - "apps/seller/src/app/seller/notifications/page.test.tsx::opens the order of a notice in the seller app"
+    notes: "feedback-in-apps: VERIFIED BY the tests above; no e2e scenario of the seller app."
+
+  - id: seller.seller-inbox.reading-leaves-the-other-inbox-alone
+    title: "Seller inbox: Reading leaves the other inbox alone"
+    persona: seller
+    priority: P1
+    summary: "Seller inbox: Reading leaves the other inbox alone (change feedback-in-apps)"
+    entry_route: "/seller/notifications"
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the seller opens an unread notice, and then presses the mark of all twice"
+      - "Then the notice is marked once and its page opens, and one call marks the audience SELLER only"
+    tags: [seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/NotificationList.test.tsx::marks only the notices of the shop"
+    notes: "feedback-in-apps: VERIFIED BY the tests above; no e2e scenario of the seller app."
+
+  - id: seller.seller-inbox.each-link-opens-a-page-that-exists
+    title: "Seller inbox: Each link opens a page that exists"
+    persona: seller
+    priority: P1
+    summary: "Seller inbox: Each link opens a page that exists (change feedback-in-apps)"
+    entry_route: "/seller/notifications"
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the links of the notices of a seller and of a chat notice are walked"
+      - "Then each path is a page of the seller app, and a chat link leads to the buyer app"
+    tags: [seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/notificationLinks.contract.test.ts::the notification link %s opens the page %s"
+        - "apps/seller/src/app/notificationLinks.contract.test.ts::opens a link of the shop here and a chat link on the buyer app"
+    notes: "feedback-in-apps: VERIFIED BY the tests above; no e2e scenario of the seller app."
+
+  - id: seller.seller-inbox.a-seller-hears-of-a-cancel
+    title: "Seller inbox: A seller hears of a cancel in the seller app"
+    persona: seller
+    priority: P1
+    summary: "Seller inbox: A seller hears of a cancel in the seller app (change feedback-in-apps)"
+    entry_route: "/seller/notifications"
+    services: [seller, gateway, order, notification]
+    preconditions:
+      login: seller
+    acceptance:
+      - 'When a buyer cancels a paid order and the seller opens the inbox'
+      - 'Then the new order and the cancel are listed, and the buyer is not told of the own cancel'
+    tags: [seller]
+    status: automated
+    covered_by: "seller/seller_inbox.feature::Seller inbox: A seller hears of a cancel in the seller app"
+
+  - id: seller.seller-inbox.not-loaded-is-not-empty
+    title: "Seller inbox: Not loaded is not empty"
+    persona: seller
+    priority: P1
+    summary: "Seller inbox: Not loaded is not empty (change feedback-in-apps)"
+    entry_route: "/seller/notifications"
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the list fails, the count fails, and a person without a shop opens the page"
+      - "Then the page says that the notices were not loaded with a way to try again, the menu shows no number, and the person gets the page to open a shop"
+    tags: [seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/notifications/page.test.tsx::a failed read is not an empty inbox"
+    notes: "feedback-in-apps: VERIFIED BY the tests above; no e2e scenario of the seller app."
 
   - id: frontend.srru-the-buyer-sees-the-return-status-without-a-refund-button
     title: The buyer sees the return status without a refund button
@@ -2251,7 +2391,7 @@ features:
       - And the seller decides the refund of the return "R1"
       - When "b1" opens the returns tab of the order
       - And the page is reloaded
-      - Then the return "R1" reads "Đã chấp nhận hoàn tiền" on the buyer's page
+      - Then the return "R1" reads "Đã chấp nhận hoàn" on the buyer's page
       - And the buyer's page has no "Hoàn tiền" button
     tags: [seller]
     status: automated
@@ -8105,7 +8245,7 @@ features:
     services: [seller]
     acceptance:
       - "When the seller opens an approved return with 30000 cash and 20000 xu, and one without xu"
-      - "Then the first names 30000 cash and says that Agora returns 20000 xu, and the second shows no xu"
+      - "Then the confirmation of the first names 30000 cash and the 20000 xu that leave the wallet for the buyer, and the second shows no xu"
     tags: [cod-platform-share]
     status: not-testable
     tests:
@@ -8250,3 +8390,41 @@ features:
       unit:
         - "apps/seller/src/features/seller/OrderDetailView.shipFrom.test.tsx::leaves out what is missing or no longer promised"
     notes: "VERIFIED BY `apps/seller/src/features/seller/OrderDetailView.shipFrom.test.tsx` `leaves out what is missing or no longer promised`"
+  - id: seller.order-lifecycle.the-new-order-notification-opens-the-order
+    title: "Order lifecycle: the new-order notification opens the seller order"
+    persona: seller
+    priority: P1
+    summary: "Order lifecycle: the new-order notification opens the seller order (change feedback-in-apps)"
+    entry_route: "/seller/notifications"
+    services: [seller, notification]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a buyer places an order and the seller follows the notice of the new order in the seller app"
+      - "Then the seller lands on the page of that order with status 200"
+    tags: [seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/notifications/page.test.tsx::opens the order of a notice in the seller app"
+        - "apps/seller/src/app/seller/orders/[id]/page.route.test.tsx::renders the order named by the route id"
+        - "contexts/messaging/notification/internal/events/order_test.go::TestOrderPlacedCODNotifiesSeller"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: seller.undo-screens.the-apps-hold-no-rule-of-their-own
+    title: "Undo screens: The apps hold no rule of their own"
+    persona: seller
+    priority: P1
+    summary: "Undo screens: The apps hold no rule of their own (change feedback-in-apps)"
+    entry_route: "/seller/orders/{order_id}?tab=returns"
+    services: [seller, buyer, admin]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the source test looks in the three apps for an own comparison of a state, an own right to act or an amount written by hand"
+      - "Then it finds none, and a new one fails the test with its file and line"
+    tags: [seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/no-own-rules.test.ts::the apps hold no rule about undos"
+    notes: "VERIFIED BY the test above; no e2e scenario."

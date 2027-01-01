@@ -2,7 +2,6 @@ package events
 
 import (
 	"context"
-	"fmt"
 	"log/slog"
 	"strings"
 
@@ -67,34 +66,58 @@ func NewOrderHandler(pool TxBeginner, logger *slog.Logger) consume.Handler {
 			if err != nil {
 				return err
 			}
-			for _, n := range notices {
-				if err := notifyRespectingPrefs(ctx, tx, logger, n); err != nil {
-					return err
-				}
+			notices, err = forPeopleNotErased(ctx, tx, logger, env.GetType(), notices)
+			if err != nil {
+				return err
 			}
-			return nil
+			return storeOnce(ctx, tx, logger, msg, notices)
 		})
 	}
 }
 
-func orderNotification(user, title, body, link string) *notificationv1.Notification {
-	return &notificationv1.Notification{
-		UserId:  user,
-		Title:   title,
-		Body:    body,
-		Type:    notificationv1.NotificationType_NOTIFICATION_TYPE_ORDER,
-		LinkUrl: link,
+func audienceOf(code notificationv1.NotificationCode) notificationv1.NotificationAudience {
+	name := notificationv1.NotificationCode_name[int32(code)]
+	switch {
+	case strings.HasSuffix(name, "_BUYER"):
+		return notificationv1.NotificationAudience_NOTIFICATION_AUDIENCE_BUYER
+	case strings.HasSuffix(name, "_SELLER"):
+		return notificationv1.NotificationAudience_NOTIFICATION_AUDIENCE_SELLER
 	}
+	return notificationv1.NotificationAudience_NOTIFICATION_AUDIENCE_UNSPECIFIED
 }
 
 func codedOrderNotice(user string, code notificationv1.NotificationCode, params *notificationv1.NotificationParams, link string) *notificationv1.Notification {
 	return &notificationv1.Notification{
-		UserId:  user,
-		Code:    code,
-		Params:  params,
-		Type:    notificationv1.NotificationType_NOTIFICATION_TYPE_ORDER,
-		LinkUrl: link,
+		UserId:   user,
+		Audience: audienceOf(code),
+		Code:     code,
+		Params:   params,
+		Type:     kindOf(code),
+		LinkUrl:  link,
 	}
+}
+
+func storeOnce(ctx context.Context, tx pgx.Tx, logger *slog.Logger, msg proto.Message, notices []*notificationv1.Notification) error {
+	for _, n := range notices {
+		mark := onceOf(n.GetCode())
+		if mark != "" {
+			undo, _ := msg.(interface{ GetUndoId() string })
+			seen, err := dedupe.Seen(ctx, tx, mark, undo.GetUndoId())
+			if err != nil {
+				return err
+			}
+			if seen {
+				continue
+			}
+		}
+		if err := notifyRespectingPrefs(ctx, tx, logger, n); err != nil {
+			return err
+		}
+		if mark != "" {
+			return nil
+		}
+	}
+	return nil
 }
 
 // build maps a decoded order event to its notifications; none means nobody to notify.
@@ -103,8 +126,9 @@ func buildOrderNotification(ctx context.Context, logger *slog.Logger, msg proto.
 		logger.WarnContext(ctx, "order event missing recipient; skipping", "event", what)
 		return nil, nil
 	}
-	one := func(user, title, body, link string) []*notificationv1.Notification {
-		return []*notificationv1.Notification{orderNotification(user, title, body, link)}
+	unstaged := func(what string) ([]*notificationv1.Notification, error) {
+		logger.InfoContext(ctx, "order event without a known stage; nobody told", "event", what)
+		return nil, nil
 	}
 	switch e := msg.(type) {
 	case *orderv1.OrderShipped:
@@ -134,159 +158,53 @@ func buildOrderNotification(ctx context.Context, logger *slog.Logger, msg proto.
 		if e.GetBuyerId() == "" {
 			return skip("OrderPaymentReminder")
 		}
-		return one(e.GetBuyerId(), "Đơn hàng sắp hết hạn thanh toán",
-			fmt.Sprintf("Đơn %s (%d %s) cần thanh toán trước %s", e.GetOrderId(), e.GetTotalAmount(), e.GetCurrency(),
-				formatVN(e.GetPaymentDueAt(), "15:04 02/01/2006")),
-			"/checkout/pay/"+e.GetOrderId()), nil
+		amount, currency := e.GetTotalAmount(), e.GetCurrency()
+		return []*notificationv1.Notification{codedOrderNotice(e.GetBuyerId(),
+			notificationv1.NotificationCode_NOTIFICATION_CODE_ORDER_PAYMENT_DUE_BUYER,
+			&notificationv1.NotificationParams{OrderId: &e.OrderId, Amount: &amount, Currency: &currency, Deadline: e.GetPaymentDueAt()},
+			"/checkout/pay/"+e.GetOrderId())}, nil
 	case *orderv1.OrderShipReminder:
 		if e.GetSellerId() == "" {
 			return skip("OrderShipReminder")
 		}
-		body := "Đơn " + e.GetOrderId() + " chưa được gửi"
-		if e.GetShipBy() != nil {
-			body += ". Hạn gửi hàng: " + formatVN(e.GetShipBy(), "15:04 02/01/2006")
-		}
-		return one(e.GetSellerId(), "Đơn hàng đã quá hạn gửi", body, "/seller/orders/"+e.GetOrderId()), nil
+		return []*notificationv1.Notification{codedOrderNotice(e.GetSellerId(),
+			notificationv1.NotificationCode_NOTIFICATION_CODE_ORDER_SHIP_OVERDUE_SELLER,
+			&notificationv1.NotificationParams{OrderId: &e.OrderId, Deadline: e.GetShipBy()},
+			"/seller/orders/"+e.GetOrderId())}, nil
 	case *orderv1.OrderCompleted:
 		if e.GetBuyerId() == "" {
 			return skip("OrderCompleted")
 		}
-		return one(e.GetBuyerId(), "Đơn hàng đã hoàn tất",
-			fmt.Sprintf("Đơn %s đã hoàn tất. Hãy đánh giá sản phẩm; có thể trả hàng đến hết %s", e.GetOrderId(),
-				formatVN(e.GetReturnWindowEndsAt(), "02/01/2006")),
-			"/account/orders/"+e.GetOrderId()), nil
+		return []*notificationv1.Notification{codedOrderNotice(e.GetBuyerId(),
+			notificationv1.NotificationCode_NOTIFICATION_CODE_ORDER_COMPLETED_BUYER,
+			&notificationv1.NotificationParams{OrderId: &e.OrderId, Deadline: e.GetReturnWindowEndsAt()},
+			"/account/orders/"+e.GetOrderId())}, nil
 	case *orderv1.ReturnChanged:
-		if e.GetStatus() != orderv1.ReturnStatus_RETURN_STATUS_PENDING {
-			return nil, nil
+		if !knownStage(e.GetStage()) {
+			return unstaged("ReturnChanged")
 		}
-		if e.GetSellerId() == "" {
-			return skip("ReturnChanged")
-		}
-		return one(e.GetSellerId(), "Yêu cầu trả hàng mới",
-			"Đơn "+e.GetOrderId()+" có yêu cầu trả hàng mới", "/seller/orders/"+e.GetOrderId()+"?tab=returns"), nil
+		buyer, seller := returnNotices(e)
+		return tell(ctx, logger, "ReturnChanged", e, only(buyer), seller), nil
 	case *orderv1.UndoDecided:
-		return undoNotices(ctx, logger, e), nil
+		if !knownStage(e.GetStage()) {
+			return unstaged("UndoDecided")
+		}
+		buyer, seller := undoNotices(e)
+		return tell(ctx, logger, "UndoDecided", e, only(buyer), seller), nil
 	case *orderv1.UndoProgressed:
-		if e.GetMoneyState() != orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID {
-			return nil, nil
+		if !knownStage(e.GetStage()) {
+			return unstaged("UndoProgressed")
 		}
-		if e.GetBuyerId() == "" {
-			return skip("UndoProgressed")
-		}
-		return one(e.GetBuyerId(), "Người bán báo đã hoàn tiền",
-			"Người bán báo đã hoàn tiền cho đơn "+e.GetOrderId()+" ngoài hệ thống. "+returnedXuText(e.GetXu())+"Nếu chưa nhận được tiền, hãy báo trong 7 ngày",
-			"/account/orders/"+e.GetOrderId()+"?tab=returns"), nil
+		buyer, seller := progressNotices(e)
+		return tell(ctx, logger, "UndoProgressed", e, buyer, seller), nil
 	}
 	return nil, nil
 }
 
-func undoNotices(ctx context.Context, logger *slog.Logger, e *orderv1.UndoDecided) []*notificationv1.Notification {
-	var notices []*notificationv1.Notification
-	addNotice := func(n *notificationv1.Notification) {
-		if n.GetUserId() == "" {
-			logger.WarnContext(ctx, "order event missing recipient; skipping", "event", "UndoDecided")
-			return
-		}
-		notices = append(notices, n)
-	}
-	add := func(user, title, body, link string) {
-		addNotice(orderNotification(user, title, body, link))
-	}
-	id, order := e.GetOrderId(), "/account/orders/"+e.GetOrderId()
-	accepted := "Đơn " + id + " được chấp nhận hoàn " + partsText(e.GetMoney(), e.GetXu(), e.GetCurrency()) + "."
-	switch {
-	case e.GetKind() == orderv1.UndoKind_UNDO_KIND_CANCEL && endedByDelivery(e.GetCancelReason()):
-		addNotice(codedOrderNotice(e.GetBuyerId(),
-			notificationv1.NotificationCode_NOTIFICATION_CODE_ORDER_ENDED_BY_DELIVERY_BUYER, returnedToBuyer(e), order))
-		addNotice(codedOrderNotice(e.GetSellerId(),
-			notificationv1.NotificationCode_NOTIFICATION_CODE_ORDER_ENDED_BY_DELIVERY_SELLER,
-			&notificationv1.NotificationParams{OrderId: &e.OrderId, CancelReason: &e.CancelReason}, "/seller/orders/"+id))
-	case e.GetKind() == orderv1.UndoKind_UNDO_KIND_CANCEL:
-		if title, body := cancelText(e); title != "" {
-			add(e.GetBuyerId(), title, body, order)
-		}
-	case e.GetKind() == orderv1.UndoKind_UNDO_KIND_RETURN && e.GetChannel() == orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER:
-		add(e.GetBuyerId(), "Yêu cầu trả hàng đã được chấp nhận hoàn", accepted, order)
-	case e.GetKind() == orderv1.UndoKind_UNDO_KIND_GOODWILL && e.GetMoney() == 0 &&
-		(e.GetChannel() == orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER || e.GetChannel() == orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH):
-		add(e.GetBuyerId(), "Đơn hàng được chấp nhận hoàn xu", accepted, order)
-	case e.GetKind() == orderv1.UndoKind_UNDO_KIND_GOODWILL && e.GetChannel() == orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER:
-		add(e.GetBuyerId(), "Đơn hàng được chấp nhận hoàn tiền", accepted, order)
-	case e.GetKind() == orderv1.UndoKind_UNDO_KIND_GOODWILL && e.GetChannel() == orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH:
-		cash := partsText(e.GetMoney(), 0, e.GetCurrency())
-		add(e.GetBuyerId(), "Người bán cần trả bạn tiền mặt",
-			"Người bán cần trả bạn "+cash+" tiền mặt cho đơn "+id+". "+returnedXuText(e.GetXu())+"Nếu chưa nhận được, hãy khiếu nại sau 3 ngày.",
-			order+"?tab=returns")
-		if e.GetActor() == orderv1.UndoActor_UNDO_ACTOR_STAFF {
-			add(e.GetSellerId(), "Bạn cần trả tiền mặt cho người mua",
-				"Agora đã chấp nhận hoàn "+cash+" cho đơn "+id+`. Trả tiền mặt cho người mua, rồi bấm "Đã trả".`,
-				"/seller/orders/"+id+"?tab=returns")
-		}
-	}
-	return notices
-}
-
-func endedByDelivery(reason orderv1.CancelReason) bool {
-	switch reason {
-	case orderv1.CancelReason_CANCEL_REASON_PARCEL_RETURNED,
-		orderv1.CancelReason_CANCEL_REASON_PARCEL_LOST,
-		orderv1.CancelReason_CANCEL_REASON_PARCEL_DAMAGED,
-		orderv1.CancelReason_CANCEL_REASON_PICKUP_FAILED:
-		return true
-	}
-	return false
-}
-
-func returnedToBuyer(e *orderv1.UndoDecided) *notificationv1.NotificationParams {
-	params := &notificationv1.NotificationParams{OrderId: &e.OrderId, CancelReason: &e.CancelReason}
-	if e.GetSalePaidAt() != nil && e.GetMoney() > 0 {
-		params.Amount, params.Currency = &e.Money, &e.Currency
-	}
-	if e.GetXu() > 0 {
-		params.Xu = &e.Xu
-	}
-	return params
-}
-
-func cancelText(e *orderv1.UndoDecided) (title, body string) {
-	switch e.GetCancelReason() {
-	case orderv1.CancelReason_CANCEL_REASON_PAYMENT_EXPIRED:
-		return "Đơn hàng đã bị hủy do quá hạn thanh toán",
-			"Đơn " + e.GetOrderId() + " đã bị hủy vì không được thanh toán đúng hạn"
-	case orderv1.CancelReason_CANCEL_REASON_SELLER_UNAVAILABLE:
-		body = "Đơn " + e.GetOrderId() + " đã bị hủy vì người bán không thể giao hàng"
-		if e.GetSalePaidAt() != nil && e.GetMoney()+e.GetXu() > 0 {
-			body += ". " + partsText(e.GetMoney(), e.GetXu(), e.GetCurrency()) + " sẽ được hoàn lại"
-		}
-		return "Đơn hàng đã bị hủy vì người bán không thể giao hàng", body
-	}
-	return "", ""
-}
-
-func returnedXuText(xu int64) string {
-	if xu == 0 {
-		return ""
-	}
-	return fmt.Sprintf("%d xu được trả về tài khoản xu của bạn. ", xu)
-}
-
-func partsText(money, xu int64, currency string) string {
-	switch {
-	case xu == 0:
-		return fmt.Sprintf("%d %s", money, currency)
-	case money == 0:
-		return fmt.Sprintf("%d xu", xu)
-	default:
-		return fmt.Sprintf("%d %s và %d xu", money, currency, xu)
-	}
-}
-
 func sellerNewOrder(seller, orderID string, amount int64, currency string, shipBy *timestamppb.Timestamp) *notificationv1.Notification {
-	body := fmt.Sprintf("Đơn %s trị giá %d %s", orderID, amount, currency)
-	if shipBy != nil {
-		body += ". Hạn gửi hàng: " + formatVN(shipBy, "02/01/2006")
-	}
-	return orderNotification(seller, "Đơn hàng mới", body, "/seller/orders/"+orderID)
+	return codedOrderNotice(seller, notificationv1.NotificationCode_NOTIFICATION_CODE_ORDER_PLACED_SELLER,
+		&notificationv1.NotificationParams{OrderId: &orderID, Amount: &amount, Currency: &currency, Deadline: shipBy},
+		"/seller/orders/"+orderID)
 }
 
 // Run consumes order.events until ctx is cancelled.

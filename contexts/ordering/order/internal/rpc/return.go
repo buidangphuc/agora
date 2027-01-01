@@ -102,11 +102,20 @@ func (h *OrderHandler) DecideReturn(ctx context.Context, req *orderv1.DecideRetu
 	default:
 		return nil, status.Error(codes.InvalidArgument, "decision is required")
 	}
+	reason := req.GetRejectReason()
+	_, known := orderv1.ReturnRejectReason_name[int32(reason)]
+	rejects := req.GetDecision() == orderv1.ReturnDecision_RETURN_DECISION_REJECT
+	switch {
+	case rejects && (reason == orderv1.ReturnRejectReason_RETURN_REJECT_REASON_UNSPECIFIED || !known):
+		return nil, status.Error(codes.InvalidArgument, "reject_reason is required to reject a return")
+	case !rejects && reason != orderv1.ReturnRejectReason_RETURN_REJECT_REASON_UNSPECIFIED:
+		return nil, status.Error(codes.InvalidArgument, "reject_reason belongs to a rejection only")
+	}
 	existing, access, err := h.decidableReturn(ctx, principal, req.GetReturnId())
 	if err != nil {
 		return nil, err
 	}
-	updated, err := h.decide(ctx, principal, access, existing, req.GetDecision(), target)
+	updated, err := h.decide(ctx, principal, access, existing, req.GetDecision(), target, reason)
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
@@ -138,18 +147,23 @@ func (h *OrderHandler) loadReturn(ctx context.Context, id string) (store.OrderRe
 
 func (h *OrderHandler) decide(
 	ctx context.Context, p auth.Principal, a access, existing store.OrderReturn, decision orderv1.ReturnDecision, target orderv1.ReturnStatus,
+	reason orderv1.ReturnRejectReason,
 ) (store.OrderReturn, error) {
 	actor := orderv1.UndoActor_UNDO_ACTOR_SELLER
 	if a == asStaff {
 		actor = orderv1.UndoActor_UNDO_ACTOR_STAFF
 	}
+	metadata := map[string]string{"order_id": existing.OrderID, "to_status": target.String()}
+	if reason != orderv1.ReturnRejectReason_RETURN_REJECT_REASON_UNSPECIFIED {
+		metadata["reject_reason"] = reason.String()
+	}
 	var updated store.OrderReturn
 	err := h.audited(ctx, a == asStaff, auditx.Event{
 		ActorID: p.ID, Action: auditx.ActionReturnAdminStatusUpdate, TargetType: auditx.TargetReturnRequest, TargetID: existing.ID,
-		Metadata: map[string]string{"order_id": existing.OrderID, "to_status": target.String()},
+		Metadata: metadata,
 	}, func(ctx context.Context) error {
 		var derr error
-		updated, derr = h.svc.DecideReturn(ctx, existing.ID, decision, actor)
+		updated, derr = h.svc.DecideReturn(ctx, existing.ID, decision, store.By{Role: actor, ID: p.ID}, store.WithRejectReason(reason))
 		return derr
 	})
 	return updated, err
@@ -157,7 +171,7 @@ func (h *OrderHandler) decide(
 
 func (h *OrderHandler) ReportCashPaid(ctx context.Context, req *orderv1.ReportCashPaidRequest) (*orderv1.ReportCashPaidResponse, error) {
 	ret, err := h.partyCash(ctx, req.GetReturnId(), func(r store.OrderReturn) string { return r.SellerID },
-		"only the seller of the return can report its cash", h.svc.ReportCashPaid)
+		orderv1.UndoActor_UNDO_ACTOR_SELLER, "only the seller of the return can report its cash", h.svc.ReportCashPaid)
 	if err != nil {
 		return nil, err
 	}
@@ -166,7 +180,7 @@ func (h *OrderHandler) ReportCashPaid(ctx context.Context, req *orderv1.ReportCa
 
 func (h *OrderHandler) ConfirmCashReceived(ctx context.Context, req *orderv1.ConfirmCashReceivedRequest) (*orderv1.ConfirmCashReceivedResponse, error) {
 	ret, err := h.partyCash(ctx, req.GetReturnId(), func(r store.OrderReturn) string { return r.BuyerID },
-		"only the buyer of the return can confirm its cash", h.svc.ConfirmCashReceived)
+		orderv1.UndoActor_UNDO_ACTOR_BUYER, "only the buyer of the return can confirm its cash", h.svc.ConfirmCashReceived)
 	if err != nil {
 		return nil, err
 	}
@@ -174,8 +188,8 @@ func (h *OrderHandler) ConfirmCashReceived(ctx context.Context, req *orderv1.Con
 }
 
 func (h *OrderHandler) partyCash(
-	ctx context.Context, id string, party func(store.OrderReturn) string, denied string,
-	move func(context.Context, string) (store.OrderReturn, error),
+	ctx context.Context, id string, party func(store.OrderReturn) string, role orderv1.UndoActor, denied string,
+	move func(context.Context, string, store.By) (store.OrderReturn, error),
 ) (store.OrderReturn, error) {
 	principal, err := auth.RequirePrincipal(ctx)
 	if err != nil {
@@ -191,7 +205,7 @@ func (h *OrderHandler) partyCash(
 	if !isOneOf(principal.ID, party(existing)) {
 		return store.OrderReturn{}, status.Error(codes.PermissionDenied, denied)
 	}
-	moved, err := move(ctx, id)
+	moved, err := move(ctx, id, store.By{Role: role, ID: principal.ID})
 	if err != nil {
 		return store.OrderReturn{}, h.fail(ctx, err)
 	}
@@ -220,7 +234,7 @@ func (h *OrderHandler) CloseCashClaim(ctx context.Context, req *orderv1.CloseCas
 		Metadata: map[string]string{"order_id": existing.OrderID, "return_id": existing.ID},
 	}, func(ctx context.Context) error {
 		var cerr error
-		closed, cerr = h.svc.CloseCashClaim(ctx, existing.ID, note)
+		closed, cerr = h.svc.CloseCashClaim(ctx, existing.ID, note, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_STAFF, ID: principal.ID})
 		return cerr
 	})
 	if err != nil {
@@ -229,61 +243,18 @@ func (h *OrderHandler) CloseCashClaim(ctx context.Context, req *orderv1.CloseCas
 	return &orderv1.CloseCashClaimResponse{ReturnRequest: h.wireReturn(ctx, closed)}, nil
 }
 
-// ListOrderReturns lists an order's returns, newest first, to the order's buyer,
-// its seller or staff with return.view; everyone else gets PERMISSION_DENIED.
-func (h *OrderHandler) ListOrderReturns(ctx context.Context, req *orderv1.ListOrderReturnsRequest) (*orderv1.ListOrderReturnsResponse, error) {
-	principal, err := auth.RequirePrincipal(ctx)
-	if err != nil {
-		return nil, err
-	}
-	if req.GetOrderId() == "" {
-		return nil, status.Error(codes.InvalidArgument, "order_id is required")
-	}
-	o, err := h.svc.GetOrder(ctx, req.GetOrderId())
-	if err != nil {
-		if errors.Is(err, store.ErrOrderNotFound) {
-			return nil, status.Error(codes.NotFound, "order not found")
-		}
-		return nil, h.fail(ctx, err)
-	}
-	if accessTo(principal, staffperm.ReturnView, o.BuyerID, o.SellerID) == refused {
-		return nil, status.Error(codes.PermissionDenied, "cannot list the returns of another user's order")
-	}
-	returns, err := h.svc.ListOrderReturns(ctx, o.ID)
-	if err != nil {
-		return nil, h.fail(ctx, err)
-	}
-	out := make([]*orderv1.OrderReturn, 0, len(returns))
-	for _, r := range returns {
-		w := toWireOrderReturn(r)
-		w.CanEscalate = h.svc.CanEscalate(r, o)
-		setReturnParts(w, order.PartsOfReturn(r, o, returns))
-		out = append(out, w)
-	}
-	return &orderv1.ListOrderReturnsResponse{Returns: out}, nil
-}
-
 // wireReturn converts a return and computes can_escalate from its order; a
 // failed order lookup leaves can_escalate false.
 func (h *OrderHandler) wireReturn(ctx context.Context, r store.OrderReturn) *orderv1.OrderReturn {
 	w := toWireOrderReturn(r)
 	if o, err := h.svc.GetOrder(ctx, r.OrderID); err == nil {
 		w.CanEscalate = h.svc.CanEscalate(r, o)
-		if o.PaidAt == nil {
-			if all, err := h.svc.ListOrderReturns(ctx, o.ID); err == nil {
-				setReturnParts(w, order.PartsOfReturn(r, o, all))
-			}
-		}
 	}
 	return w
 }
 
-func setReturnParts(w *orderv1.OrderReturn, p store.ReturnParts) {
-	w.CashPart, w.XuPart, w.VoucherPart = p.Cash, p.Xu, p.Voucher
-}
-
 func toWireOrderReturn(r store.OrderReturn) *orderv1.OrderReturn {
-	w := &orderv1.OrderReturn{
+	return &orderv1.OrderReturn{
 		Id:           r.ID,
 		OrderId:      r.OrderID,
 		BuyerId:      r.BuyerID,
@@ -296,12 +267,4 @@ func toWireOrderReturn(r store.OrderReturn) *orderv1.OrderReturn {
 		CreatedAt:    timestamppb.New(r.CreatedAt),
 		UpdatedAt:    timestamppb.New(r.UpdatedAt),
 	}
-	if r.Status == store.ReturnStatusApproved && r.AutoRefundAt != nil {
-		w.AutoRefundAt = timestamppb.New(*r.AutoRefundAt)
-	}
-	if r.Undo != nil && r.Undo.Channel == orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH {
-		w.ValuedAt = timestamppb.New(r.Undo.DecidedAt)
-		w.MoneyState = r.Undo.MoneyState
-	}
-	return w
 }

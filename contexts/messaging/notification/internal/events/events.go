@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/protobuf/proto"
@@ -85,18 +86,42 @@ func notifyRespectingPrefs(ctx context.Context, tx pgx.Tx, logger *slog.Logger, 
 }
 
 func notifyFromRespectingPrefs(ctx context.Context, tx pgx.Tx, logger *slog.Logger, n *notificationv1.Notification, actorID string) error {
-	prefs, err := store.NewPrefs(tx).Get(ctx, n.GetUserId())
-	if err != nil && !errors.Is(err, store.ErrPrefsNotFound) {
-		return fmt.Errorf("read prefs: %w", err)
-	}
-	if enabled, ok := prefs.GetTypeEnabled()[n.GetType().String()]; ok && !enabled {
-		logger.InfoContext(ctx, "notification skipped: type disabled by user", "type", n.GetType().String())
-		return nil
+	if n.GetType() != notificationv1.NotificationType_NOTIFICATION_TYPE_MONEY {
+		prefs, err := store.NewPrefs(tx).Get(ctx, n.GetUserId())
+		if err != nil && !errors.Is(err, store.ErrPrefsNotFound) {
+			return fmt.Errorf("read prefs: %w", err)
+		}
+		if enabled, ok := prefs.GetTypeEnabled()[n.GetType().String()]; ok && !enabled {
+			logger.InfoContext(ctx, "notification skipped: type disabled by user", "type", n.GetType().String())
+			return nil
+		}
 	}
 	if _, err := store.NewNotifications(tx).CreateNotificationFrom(ctx, n, actorID); err != nil {
 		return fmt.Errorf("create notification: %w", err)
 	}
 	return nil
+}
+
+func forPeopleNotErased(ctx context.Context, tx pgx.Tx, logger *slog.Logger, event string, notices []*notificationv1.Notification) ([]*notificationv1.Notification, error) {
+	var readers []string
+	for _, n := range notices {
+		readers = append(readers, n.GetUserId())
+	}
+	slices.Sort(readers)
+	erased := map[string]bool{}
+	for _, reader := range slices.Compact(readers) {
+		gone, err := store.LockUserAndCheckErased(ctx, tx, reader)
+		if err != nil {
+			return nil, err
+		}
+		erased[reader] = gone
+	}
+	return slices.DeleteFunc(notices, func(n *notificationv1.Notification) bool {
+		if erased[n.GetUserId()] {
+			logger.InfoContext(ctx, "notification skipped: reader erased", "code", n.GetCode().String(), "event", event)
+		}
+		return erased[n.GetUserId()]
+	}), nil
 }
 
 func errMissing(what string) error {

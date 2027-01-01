@@ -29,6 +29,7 @@ vi.mock("@/features/order/actions", () => ({
   cancelOrderAction: vi.fn(),
   createReturnRequestAction: vi.fn(),
 }));
+vi.mock("@/features/order/undoActions", () => ({ quoteUndoAction: vi.fn() }));
 vi.mock("@/features/review/ReviewModal", () => ({ ReviewModal: () => null }));
 
 const orders = [

@@ -1,4 +1,7 @@
-import { ReturnDecision } from "@fe-platform/contract/platform/order/v1/order_pb";
+import {
+  ReturnDecision,
+  ReturnRejectReason,
+} from "@fe-platform/contract/platform/order/v1/order_pb";
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -79,9 +82,31 @@ describe("order actions", () => {
     expect(closeCashClaim).not.toHaveBeenCalled();
   });
 
+  it("rejects with a reason and never without one", async () => {
+    vi.mocked(decideReturn).mockResolvedValue({ status: "ok" });
+    expect((await decideReturnAction("r-1", "reject")).ok).toBe(false);
+    expect(
+      (
+        await decideReturnAction(
+          "r-1",
+          "reject",
+          ReturnRejectReason.UNSPECIFIED,
+        )
+      ).ok,
+    ).toBe(false);
+    expect(decideReturn).not.toHaveBeenCalled();
+    expect(
+      (await decideReturnAction("r-1", "reject", ReturnRejectReason.OTHER)).ok,
+    ).toBe(true);
+    expect(decideReturn).toHaveBeenCalledWith(
+      "r-1",
+      ReturnDecision.REJECT,
+      ReturnRejectReason.OTHER,
+    );
+  });
+
   it.each([
     ["approve", ReturnDecision.APPROVE],
-    ["reject", ReturnDecision.REJECT],
     ["refund", ReturnDecision.REFUND_NOW],
   ] as const)("decides a return: %s", async (choice, decision) => {
     vi.mocked(decideReturn).mockResolvedValue({ status: "ok" });

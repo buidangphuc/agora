@@ -10,7 +10,6 @@ import {
   type Shipment,
   type ShipmentCheckpoint,
   ShipmentStatus,
-  UndoMoneyState,
 } from "../generated/platform/order/v1/order_pb";
 import type { PaymentMethod } from "../generated/platform/payment/v1/payment_pb";
 import { getPaymentMethodText } from "./payment";
@@ -233,15 +232,6 @@ export interface ViewOrderReturn {
   statusText: string;
   kind: Exclude<ReturnKind, ReturnKind.UNSPECIFIED>;
   canEscalate: boolean;
-  autoRefundAt: string;
-  /** The parts of a return of an order never paid online; 0 for one paid online. */
-  cashPart: number;
-  xuPart: number;
-  voucherPart: number;
-  /** Empty until the parts are final. */
-  valuedAt: string;
-  /** UNSPECIFIED unless the refund of a cash return is decided. */
-  moneyState: UndoMoneyState;
 }
 
 export function getReturnStatusText(s: ReturnStatus): string {
@@ -261,79 +251,6 @@ export function getReturnStatusText(s: ReturnStatus): string {
   }
 }
 
-export const RETURN_KIND_TEXT: Record<
-  Exclude<ReturnKind, ReturnKind.UNSPECIFIED>,
-  string
-> = {
-  [ReturnKind.GOODS]: "Trả hàng",
-  [ReturnKind.REFUND_ONLY]: "Hoàn tiền thiện chí",
-};
-
-export function getReturnKindText(kind: ViewOrderReturn["kind"]): string {
-  return Object.hasOwn(RETURN_KIND_TEXT, kind)
-    ? RETURN_KIND_TEXT[kind]
-    : "Chưa xác định";
-}
-
-export function getReturnReasonText(
-  r: Pick<ViewOrderReturn, "kind" | "reason">,
-): string {
-  return r.kind === ReturnKind.REFUND_ONLY
-    ? getReturnKindText(r.kind)
-    : r.reason;
-}
-
-export type CashState = Exclude<
-  UndoMoneyState,
-  | UndoMoneyState.UNSPECIFIED
-  | UndoMoneyState.NOTHING_TO_SEND
-  | UndoMoneyState.TO_SEND
-  | UndoMoneyState.NOT_COLLECTED
-  | UndoMoneyState.ON_THE_WAY
-  | UndoMoneyState.PAID
-  | UndoMoneyState.STUCK
-  | UndoMoneyState.PAID_BY_HAND
->;
-
-export const BUYER_CASH_TEXT: Record<CashState, string> = {
-  [UndoMoneyState.SELLER_OWES]: "Người bán cần trả bạn {tiền} tiền mặt",
-  [UndoMoneyState.SELLER_SAYS_PAID]: "Người bán báo đã trả {tiền}",
-  [UndoMoneyState.SELLER_OWES_RULED]: "Agora yêu cầu người bán trả bạn {tiền}",
-  [UndoMoneyState.CASH_DONE]: "Đã xong khoản tiền mặt",
-  [UndoMoneyState.CASH_CLOSED]: "Agora đã đóng khoản tiền mặt này",
-};
-
-export const SELLER_CASH_TEXT: Record<CashState, string> = {
-  [UndoMoneyState.SELLER_OWES]:
-    'Trả {tiền} tiền mặt cho người mua, rồi bấm "Đã trả"',
-  [UndoMoneyState.SELLER_SAYS_PAID]: "Chờ người mua xác nhận",
-  [UndoMoneyState.SELLER_OWES_RULED]:
-    "Agora yêu cầu bạn trả {tiền} cho người mua",
-  [UndoMoneyState.CASH_DONE]: "Đã xong khoản tiền mặt",
-  [UndoMoneyState.CASH_CLOSED]: "Agora đã đóng khoản tiền mặt này",
-};
-
-export const STAFF_CASH_TEXT: Record<CashState, string> = {
-  [UndoMoneyState.SELLER_OWES]: "Người bán chưa trả",
-  [UndoMoneyState.SELLER_SAYS_PAID]: "Người bán báo đã trả",
-  [UndoMoneyState.SELLER_OWES_RULED]: "Phải trả theo phán quyết",
-  [UndoMoneyState.CASH_DONE]: "Đã xong",
-  [UndoMoneyState.CASH_CLOSED]: "Agora đã đóng",
-};
-
-export function isCashState(state: UndoMoneyState): state is CashState {
-  return Object.hasOwn(STAFF_CASH_TEXT, state);
-}
-
-export function getCashText(
-  texts: Record<CashState, string>,
-  state: UndoMoneyState,
-  cash: number,
-): string {
-  if (!isCashState(state)) return "";
-  return texts[state].replace("{tiền}", `${cash.toLocaleString("vi-VN")}₫`);
-}
-
 export function mapReturn(r: OrderReturn): ViewOrderReturn {
   return {
     id: r.id,
@@ -344,11 +261,5 @@ export function mapReturn(r: OrderReturn): ViewOrderReturn {
     statusText: getReturnStatusText(r.status),
     kind: r.kind || ReturnKind.GOODS,
     canEscalate: r.canEscalate,
-    autoRefundAt: isoTs(r.autoRefundAt),
-    cashPart: Number(r.cashPart) || 0,
-    xuPart: Number(r.xuPart) || 0,
-    voucherPart: Number(r.voucherPart) || 0,
-    valuedAt: isoTs(r.valuedAt),
-    moneyState: r.moneyState ?? UndoMoneyState.UNSPECIFIED,
   };
 }

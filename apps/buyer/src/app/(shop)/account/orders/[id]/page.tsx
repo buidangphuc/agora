@@ -1,4 +1,3 @@
-import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Suspense } from "react";
@@ -9,13 +8,10 @@ import {
   OrderTimelineSection,
   OrderTimelineSkeleton,
 } from "@/features/order/OrderTimelineSection";
-import { ReturnStateProvider } from "@/features/order/ReturnState";
 import { parseDetailTab } from "@/features/order/domain/detailTab";
-import { OrderRefunds } from "@/features/payment/OrderRefunds";
 import { listOrderDisputes } from "@/lib/gateway/disputes";
-import { listOrderReturns } from "@/lib/gateway/orders";
-import { getPayment } from "@/lib/gateway/payment";
 import { getPrincipal } from "@/lib/gateway/session";
+import { listOrderUndos } from "@/lib/gateway/undos";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Result } from "@fe-platform/ui/adapters/Result";
 
@@ -80,30 +76,25 @@ export default async function BuyerOrderDetailPage(props: {
   }
 
   // Server data, so the returns are still listed after a reload.
-  const [returns, disputeRes, payment] = await Promise.all([
-    listOrderReturns(res.order.id),
+  const [undos, disputeRes] = await Promise.all([
+    listOrderUndos(res.order.id),
     listOrderDisputes(res.order.id),
-    res.order.paymentMethod === PaymentMethod.COD
-      ? null
-      : getPayment(undefined, res.order.id),
   ]);
 
   return (
     <section className="py-4 md:py-8">
-      <ReturnStateProvider initialReturns={returns}>
-        <OrderDetailView
-          order={res.order}
-          tab={parseDetailTab(searchParams.tab)}
-          disputes={disputeRes.status === "ok" ? disputeRes.disputes : []}
-          refunds={<OrderRefunds refunds={payment?.refunds ?? []} />}
-          disputesFailed={disputeRes.status !== "ok"}
-          timeline={
-            <Suspense fallback={<OrderTimelineSkeleton />}>
-              <OrderTimelineSection order={res.order} />
-            </Suspense>
-          }
-        />
-      </ReturnStateProvider>
+      <OrderDetailView
+        order={res.order}
+        undos={undos}
+        tab={parseDetailTab(searchParams.tab)}
+        disputes={disputeRes.status === "ok" ? disputeRes.disputes : []}
+        disputesFailed={disputeRes.status !== "ok"}
+        timeline={
+          <Suspense fallback={<OrderTimelineSkeleton />}>
+            <OrderTimelineSection order={res.order} />
+          </Suspense>
+        }
+      />
     </section>
   );
 }

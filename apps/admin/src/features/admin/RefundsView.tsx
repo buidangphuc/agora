@@ -1,5 +1,5 @@
-import { formatPrice } from "@/components/ui/format";
 import { formatVnMinutes } from "@/domain/dateTime";
+import { formatMoney } from "@/features/finance/domain/amounts";
 import type { ProviderRefundRow } from "@/lib/gateway/providerRefunds";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
@@ -31,7 +31,7 @@ const columns: TableColumn<ProviderRefundRow>[] = [
     align: "right",
     render: (r) => (
       <span className="whitespace-nowrap font-semibold tabular-nums">
-        {formatPrice(r.amount)}
+        {formatMoney(r.amount)}
       </span>
     ),
   },

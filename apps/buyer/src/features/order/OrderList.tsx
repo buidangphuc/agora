@@ -165,11 +165,7 @@ function OrderRow({
           )}
           <OrderActions
             orderId={order.id}
-            orderTotal={order.orderValue}
-            directRefunded={order.directRefundedAmount}
-            money={order.totalAmount}
-            xu={order.xuAmount}
-            paid={order.paidAt !== ""}
+            method={order.paymentMethod}
             canCancel={canCancelFromList(order.status)}
             canReturn={false}
           />

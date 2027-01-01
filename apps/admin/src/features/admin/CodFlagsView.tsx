@@ -1,5 +1,5 @@
-import { formatPrice } from "@/components/ui/format";
 import { formatVnMinutes } from "@/domain/dateTime";
+import { formatMoney } from "@/features/finance/domain/amounts";
 import type { CodFlagRow } from "@/lib/gateway/codFlags";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
@@ -69,7 +69,7 @@ const COLUMNS: TableColumn<CodFlagRow>[] = [
         {f.returns.map((r) => (
           <li key={r.id}>
             <span className="font-mono">{r.orderId}</span>
-            {` · ${formatPrice(r.amount)} · ${formatVnMinutes(r.settledAt)}`}
+            {` · ${formatMoney(r.amount)} · ${formatVnMinutes(r.settledAt)}`}
           </li>
         ))}
       </ul>

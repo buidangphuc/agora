@@ -6,24 +6,22 @@ import { errorMetadata, errorReason } from "@fe-platform/contract/errors";
 import {
   OrderStatus,
   type ReturnDecision,
-  ReturnKind,
+  type ReturnRejectReason,
   ReturnStatus,
   type SagaStepKind,
   type SagaStepStatus,
   UndoBearer,
   UndoChannel,
-  type UndoMoneyState,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import {
   type ViewOrder,
-  type ViewOrderReturn,
   fmtTs,
   isoTs,
   mapOrder,
-  mapReturn,
 } from "@fe-platform/contract/views/orders";
 import { getPaymentMethodText } from "@fe-platform/contract/views/payment";
+import { type ViewUndo, mapUndo } from "@fe-platform/contract/views/undos";
 
 import type { RefundBearer } from "@/features/finance/domain/financeParams";
 
@@ -61,16 +59,7 @@ export interface StaffOrderRow {
 export interface StaffReturnRow {
   id: string;
   orderId: string;
-  buyerId: string;
-  sellerId: string;
-  reason: string;
-  kind: ViewOrderReturn["kind"];
-  refundAmount: number;
-  status: ReturnStatus;
-  createdAt: string;
-  paidOnline: boolean;
-  cashPart: number;
-  moneyState: UndoMoneyState;
+  undo: ViewUndo;
 }
 
 export interface OrderSagaStep {
@@ -180,26 +169,17 @@ export function listStaffReturns(filters: ReturnListFilters, cursor: string) {
     return {
       status: "ok" as const,
       nextCursor: res.page?.nextCursor ?? "",
-      rows: res.returns.flatMap(({ returnRequest: r, paidOnline }) =>
-        r
-          ? [
-              {
-                id: r.id,
-                orderId: r.orderId,
-                buyerId: r.buyerId,
-                sellerId: r.sellerId,
-                reason: r.reason,
-                kind: r.kind || ReturnKind.GOODS,
-                refundAmount: Number(r.refundAmount),
-                status: r.status,
-                createdAt: isoTs(r.createdAt),
-                paidOnline,
-                cashPart: Number(r.cashPart),
-                moneyState: r.moneyState,
-              } satisfies StaffReturnRow,
-            ]
-          : [],
-      ),
+      rows: res.returns.flatMap(({ undo }) => {
+        if (!undo) return [];
+        const view = mapUndo(undo);
+        return [
+          {
+            id: view.returnId,
+            orderId: view.orderId,
+            undo: view,
+          } satisfies StaffReturnRow,
+        ];
+      }),
     };
   });
 }
@@ -241,15 +221,6 @@ export function getOrderSaga(
   });
 }
 
-export function listReturnsOfOrder(
-  orderId: string,
-): Promise<{ status: "ok"; returns: ViewOrderReturn[] } | OrderFailure> {
-  return call(async ({ order }) => {
-    const res = await order.listOrderReturns({ orderId }, CALL);
-    return { status: "ok" as const, returns: res.returns.map(mapReturn) };
-  });
-}
-
 export function handOverOrder(id: string) {
   return call(async ({ order }) => {
     const res = await order.updateOrderStatus(
@@ -270,9 +241,13 @@ export function forceCancelOrder(orderId: string) {
   });
 }
 
-export function decideReturn(returnId: string, decision: ReturnDecision) {
+export function decideReturn(
+  returnId: string,
+  decision: ReturnDecision,
+  rejectReason?: ReturnRejectReason,
+) {
   return call(async ({ order }) => {
-    await order.decideReturn({ returnId, decision }, CALL);
+    await order.decideReturn({ returnId, decision, rejectReason }, CALL);
     return { status: "ok" as const };
   });
 }

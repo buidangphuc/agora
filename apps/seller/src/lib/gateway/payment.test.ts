@@ -1,17 +1,11 @@
 import { Code, ConnectError } from "@connectrpc/connect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  PaymentMethod,
-  PaymentRefundSource,
-  PaymentStatus,
-  PayoutStatus,
-} from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import { PayoutStatus } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 
 import { makeClients } from "./client.js";
 import {
   getOrderSettlement,
-  getPayment,
   listPayoutHistory,
   requestPayout,
 } from "./payment.js";
@@ -25,7 +19,6 @@ vi.mock("./session.js", () => ({
 function stubPayment(rpcs: Record<string, ReturnType<typeof vi.fn>>) {
   const payment = {
     getOrderSettlement: vi.fn(),
-    getPayment: vi.fn(),
     listPayoutHistory: vi.fn(),
     requestPayout: vi.fn(),
     ...rpcs,
@@ -34,69 +27,7 @@ function stubPayment(rpcs: Record<string, ReturnType<typeof vi.fn>>) {
   return payment;
 }
 
-const protoTx = {
-  id: "tx1",
-  orderId: "o1",
-  buyerId: "b1",
-  amount: 120000n,
-  currency: "VND",
-  method: PaymentMethod.MOCK_MOMO,
-  status: PaymentStatus.PENDING,
-  providerReference: "ref1",
-  createdAt: { seconds: 1_700_000_000 },
-  refundedAmount: 0n,
-  refunds: [],
-};
-
 beforeEach(() => vi.clearAllMocks());
-
-describe("payment gateway wrapper", () => {
-  it("getPayment maps the refunded amount and the refunds", async () => {
-    stubPayment({
-      getPayment: vi.fn().mockResolvedValue({
-        transaction: {
-          ...protoTx,
-          status: PaymentStatus.PARTIALLY_REFUNDED,
-          refundedAmount: 100000n,
-          refundedXu: 20000n,
-          refunds: [
-            {
-              id: "f1",
-              source: PaymentRefundSource.RETURN,
-              sourceId: "r1",
-              requestedAmount: 300000n,
-              amount: 100000n,
-              xuAmount: 20000n,
-              reason: "return_refunded",
-            },
-          ],
-        },
-      }),
-    });
-    const tx = await getPayment(undefined, "o1");
-    expect(tx).toMatchObject({
-      refundedAmount: 100000,
-      refundedXu: 20000,
-      statusText: "Đã chấp nhận hoàn một phần",
-    });
-    expect(tx?.refunds).toEqual([
-      {
-        id: "f1",
-        source: PaymentRefundSource.RETURN,
-        sourceId: "r1",
-        requestedAmount: 300000,
-        amount: 100000,
-        xuAmount: 20000,
-        reason: "return_refunded",
-      },
-    ]);
-  });
-
-  it("getPayment returns null on error", async () => {
-    stubPayment({ getPayment: vi.fn().mockRejectedValue(new Error("x")) });
-    await expect(getPayment("tx1")).resolves.toBeNull();
-  });
-});
 
 describe("requestPayout", () => {
   it("sends the bank details and the idempotency key", async () => {

@@ -29,9 +29,8 @@ func TestAMockPaymentAnswersWithoutASentence(t *testing.T) {
 		if res.GetSuccess() != c.success || res.GetTransaction().GetId() != c.id {
 			t.Errorf("%s: success %v of %s", c.what, res.GetSuccess(), res.GetTransaction().GetId())
 		}
-		message := res.ProtoReflect().Descriptor().Fields().ByName(protoreflect.Name("message"))
-		if got := res.ProtoReflect().Get(message).String(); got != "" {
-			t.Errorf("%s: the response holds the sentence %q", c.what, got)
+		if res.ProtoReflect().Descriptor().Fields().ByName(protoreflect.Name("message")) != nil {
+			t.Errorf("%s: the response has a field for a sentence", c.what)
 		}
 	}
 }

@@ -51,7 +51,6 @@ type StaffOrderLister interface {
 
 type StaffReturnLister interface {
 	ListStaffReturns(ctx context.Context, f StaffReturnsFilter) ([]OrderReturn, *StaffCursor, error)
-	ListReturnsByOrders(ctx context.Context, orderIDs []string) ([]OrderReturn, error)
 }
 
 var (
@@ -221,24 +220,4 @@ func (r *PostgresReturnRepository) ListStaffReturns(ctx context.Context, f Staff
 	out = out[:f.Size]
 	last := out[len(out)-1]
 	return out, &StaffCursor{CreatedAt: last.CreatedAt, ID: last.ID}, nil
-}
-
-func (r *PostgresReturnRepository) ListReturnsByOrders(ctx context.Context, orderIDs []string) ([]OrderReturn, error) {
-	rows, err := r.pool.Query(ctx, `SELECT `+returnColumns+` FROM order_returns WHERE order_id = ANY($1)`, orderIDs)
-	if err != nil {
-		return nil, fmt.Errorf("list returns by orders: %w", err)
-	}
-	defer rows.Close()
-	var out []OrderReturn
-	for rows.Next() {
-		var ret OrderReturn
-		if err := scanReturn(rows, &ret); err != nil {
-			return nil, err
-		}
-		out = append(out, ret)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return out, attachUndos(ctx, r.pool, out)
 }

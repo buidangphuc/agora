@@ -18,6 +18,7 @@ breaking:
       - platform/identity/v1/identity.proto
       - platform/notification/v1/notification.proto
       - platform/order/v1/order.proto
+      - platform/payment/v1/payment.proto
       - platform/promotion/v1/promotion.proto
     MESSAGE_NO_DELETE:
       - platform/payment/v1/payment.proto
@@ -27,6 +28,7 @@ breaking:
       - platform/order/v1/order.proto
       - platform/promotion/v1/promotion.proto
     ENUM_VALUE_NO_DELETE:
+      - platform/notification/v1/notification.proto
       - platform/order/v1/order.proto
       - platform/payment/v1/payment.proto
     ENUM_NO_DELETE:

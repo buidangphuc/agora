@@ -95,7 +95,7 @@ Decided by the owner on 2027-01-01. Staff with `order.force_cancel` call `ForceF
 3. An error that no retry can fix is a bug of the classification in `order`: release a fix. Do not skip the offset.
 
 ## The undos behind UndoNotBooked, UndoRefused, RefundStuck and RefundOnTheWayTooLong
-All four read `order_db`. This lists the undos that are not finished, with the database of `order`:
+All four read `order_db`. In the admin app, open Hoàn và trả > Việc cần xử lý: the queue "Chờ ghi sổ" for `UndoNotBooked`, "Bị từ chối ghi sổ" for `UndoRefused`, "Chuyển tiền thất bại" for `RefundStuck` and "Đang chuyển tiền" for `RefundOnTheWayTooLong`. The 15 minutes of a waiting undo count from its last change of booking, so "Ghi sổ lại" starts them again. Without the app, this lists the undos that are not finished, with the database of `order`:
 
 ```sql
 SELECT id, order_id, booking_state, answer_code, money_state, decided_at FROM order_undos
@@ -109,7 +109,8 @@ WHERE booking_state <> 'booked' OR money_state IN ('stuck', 'on_the_way')
 An undo has waited for more than 15 minutes, or Agora owes the seller the cash that he paid out and `payment` has not confirmed that it knows.
 1. Is `payment` running and reading `order.events`? Look for `consume: handler failed` in its log and for records in its dead-letter topic.
 2. Is the decision of the undo (event type `platform.order.v1.UndoDecided`, event id `undo-decided:<undo_id>`), or a later question (`undo-money-repeated:<undo_id>:<ask>`), still in `order_outbox_events`? A parked row has its own alert, `OutboxRowsParked`.
-3. Fix the cause, then call `RetryUndoBooking` or wait for the next question.
+3. Fix the cause, then use "Ghi sổ lại" in the queue (`RetryUndoBooking`) or wait for the next question.
+4. The second case, a booked undo whose paid cash `payment` has not confirmed (`booking_state` `booked`, `money_state` `cash_done` in the SQL above), is in no queue and has no button: call `OrderService.RetryUndoBooking` with its `undo_id`, or wait for the hourly question.
 
 ## UndoRefused
 `payment` answered that it cannot book the undo. Its order is not released and neither side can delete the account until this ends. `answer_code` names the cause:
@@ -123,14 +124,14 @@ An undo has waited for more than 15 minutes, or Agora owes the seller the cash t
 | `invalid_undo` | the ids, kind, channel or parts of the undo do not fit together | always a bug of `order`, see below |
 
 Tell the two kinds apart by comparing the parts of the undo with the order and its earlier undos (`ListOrderMoney`), not with the payment.
-- The amounts are right: the cause is on the side of `payment`. Repair it there and call `RetryUndoBooking`.
+- The amounts are right: the cause is on the side of `payment`. Repair it there and use "Ghi sổ lại".
 - The amounts are wrong, and always for `invalid_undo`: a repeat sends the same wrong body. It is a bug of `order` and is corrected by a release that brings a one-off command for the undos it names. Do not change the rows by SQL, the stored body is a protobuf message. When the order has a later undo, correct nothing without the owner.
 
 ## RefundStuck
-Every try to send the money to the buyer failed. Find the failed refund of the order in the refund list of the admin app, repair the cause and choose to retry, or pay by hand with the bank reference. `payment` then answers by itself; call `RetryUndoBooking` if `order` still reads `stuck`.
+Every try to send the money to the buyer failed. Find the failed refund of the order in the refund list of the admin app, repair the cause and choose to retry, or pay by hand with the bank reference. `payment` then answers by itself, and `order` also asks it again every 24 hours while the transfer is stuck. The button "Ghi sổ lại" is not offered for a stuck transfer; if `order` still reads `stuck` and you cannot wait, call `OrderService.RetryUndoBooking` with the `undo_id`.
 
 ## RefundOnTheWayTooLong
-The provider has had the refund for more than 3 days. Ask the provider about it. When it is done and `order` still reads `on_the_way`, call `RetryUndoBooking`.
+The provider has had the refund for more than 3 days. Ask the provider about it. When it is done and `order` still reads `on_the_way`, use "Ghi sổ lại".
 
 ## LooseRefundFailed
 `payment` took money that fits no order and could not send it back. No undo of `order` points to it. In the admin app, list the failed provider refunds that have no order, repair the cause and send them again.

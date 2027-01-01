@@ -7,7 +7,9 @@ import {
 } from "@fe-platform/contract/platform/logistics/v1/logistics_pb";
 import {
   OrderStatus,
+  ReturnDecision,
   ReturnKind,
+  ReturnRejectReason,
   ReturnStatus,
   UndoMoneyState,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
@@ -15,9 +17,9 @@ import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment
 
 import { makeClients } from "./client.js";
 import {
+  decideReturn,
   getOrder,
   getTracking,
-  listOrderReturns,
   listSellerOrders,
   listSellerOrdersPage,
   shipOrder,
@@ -129,6 +131,28 @@ describe("orders gateway wrapper", () => {
     await expect(shipOrder("o1")).rejects.toThrow("update order status failed");
   });
 
+  it("decideReturn sends the reason of a rejection", async () => {
+    const decide = vi.fn().mockResolvedValue({
+      returnRequest: {
+        id: "r1",
+        orderId: "o1",
+        status: ReturnStatus.REJECTED,
+        kind: ReturnKind.UNSPECIFIED,
+      },
+    });
+    stubOrder({ decideReturn: decide });
+    await decideReturn(
+      "r1",
+      ReturnDecision.REJECT,
+      ReturnRejectReason.GOODS_USED,
+    );
+    expect(decide).toHaveBeenCalledWith({
+      returnId: "r1",
+      decision: ReturnDecision.REJECT,
+      rejectReason: ReturnRejectReason.GOODS_USED,
+    });
+  });
+
   it("tells a missing parcel from an outage", async () => {
     const parcel = (direction: ParcelDirection, code: string) => ({
       code,
@@ -169,42 +193,6 @@ describe("orders gateway wrapper", () => {
       vi.fn().mockRejectedValue(new ConnectError("down", Code.Unavailable)),
     );
     await expect(getTracking("o1")).resolves.toEqual({ status: "unavailable" });
-  });
-
-  it("listOrderReturns maps the returns through the gateway", async () => {
-    const listOrderReturnsRpc = vi.fn().mockResolvedValue({
-      returns: [
-        {
-          id: "r1",
-          orderId: "o1",
-          reason: "hỏng",
-          refundAmount: 200000n,
-          status: ReturnStatus.REFUND_DECIDED,
-          canEscalate: false,
-        },
-      ],
-    });
-    stubOrder({ listOrderReturns: listOrderReturnsRpc });
-    const res = await listOrderReturns("o1");
-    expect(listOrderReturnsRpc).toHaveBeenCalledWith({ orderId: "o1" });
-    expect(res).toEqual([
-      {
-        id: "r1",
-        orderId: "o1",
-        reason: "hỏng",
-        kind: ReturnKind.GOODS,
-        refundAmount: 200000,
-        status: ReturnStatus.REFUND_DECIDED,
-        statusText: "Đã chấp nhận hoàn tiền",
-        canEscalate: false,
-        autoRefundAt: "",
-        cashPart: 0,
-        xuPart: 0,
-        voucherPart: 0,
-        valuedAt: "",
-        moneyState: UndoMoneyState.UNSPECIFIED,
-      },
-    ]);
   });
 });
 

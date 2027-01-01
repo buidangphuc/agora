@@ -2,9 +2,9 @@ import { setupUser } from "@/test/user";
 import {
   CancelReason,
   OrderStatus,
-  ReturnKind,
-  ReturnStatus,
-  UndoMoneyState,
+  UndoChannel,
+  UndoKind,
+  UndoStage,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { buyerCancelText } from "@fe-platform/contract/views/cancelReasons";
@@ -14,12 +14,28 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OrderDetailView } from "./OrderDetailView";
-import { ReturnStateProvider } from "./ReturnState";
 import { cancelOrderAction } from "./actions";
 import { orderSteps } from "./domain/orderDetail";
-import { makeOrder } from "./domain/orderFixtures";
+import { makeOrder, makeUndo, makeUndoList } from "./domain/orderFixtures";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+}));
+vi.mock("./undoActions", () => ({
+  quoteUndoAction: vi.fn(async () => ({
+    status: "ok",
+    quote: {
+      asked: 120000,
+      money: 120000,
+      xu: 0,
+      goods: 100000,
+      shipping: 20000,
+      channel: 1,
+      goodsLeft: 100000,
+      shippingLeft: 20000,
+    },
+  })),
+}));
 vi.mock("./actions", () => ({
   reorderAction: vi.fn(),
   cancelOrderAction: vi.fn(),
@@ -33,14 +49,19 @@ vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => toast,
 }));
 
-function view(order = makeOrder("order-1234-abcd")) {
+const CANCEL = makeUndoList([], { canCancel: true });
+const RETURN = makeUndoList([], { canRequestReturn: true });
+
+function view(
+  order = makeOrder("order-1234-abcd"),
+  undos: React.ComponentProps<typeof OrderDetailView>["undos"] = makeUndoList(),
+) {
   return (
-    <ReturnStateProvider>
-      <OrderDetailView
-        order={order}
-        timeline={<div data-testid="timeline-slot">timeline</div>}
-      />
-    </ReturnStateProvider>
+    <OrderDetailView
+      order={order}
+      undos={undos}
+      timeline={<div data-testid="timeline-slot">timeline</div>}
+    />
   );
 }
 
@@ -121,7 +142,7 @@ describe("OrderDetailView", () => {
   });
 
   it("offers Mua lại and Hủy đơn but not a return on a pending order", () => {
-    render(view());
+    render(view(undefined, CANCEL));
     expect(screen.getByRole("button", { name: "Mua lại" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Hủy đơn" })).toBeInTheDocument();
     expect(
@@ -130,7 +151,7 @@ describe("OrderDetailView", () => {
   });
 
   it("offers a return and review, but no cancel, on a completed order", () => {
-    render(view(makeOrder("o1", OrderStatus.COMPLETED)));
+    render(view(makeOrder("o1", OrderStatus.COMPLETED), RETURN));
     expect(
       screen.getAllByRole("button", { name: "Yêu cầu trả hàng" }).length,
     ).toBeGreaterThan(0);
@@ -138,6 +159,32 @@ describe("OrderDetailView", () => {
       screen.getByRole("button", { name: "Đánh giá" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Hủy đơn" })).toBeNull();
+  });
+
+  it("offers a return as the answer says", () => {
+    const rejected = makeUndo({ stage: UndoStage.RETURN_REJECTED });
+    for (const status of [
+      OrderStatus.SHIPPED,
+      OrderStatus.COMPLETED,
+      OrderStatus.CANCELLED,
+    ]) {
+      for (const canRequestReturn of [true, false]) {
+        const { unmount } = render(
+          view(
+            makeOrder("o1", status, { deliveredAt: DELIVERED }),
+            makeUndoList([rejected], { canRequestReturn }),
+          ),
+        );
+        expect(
+          screen.queryAllByRole("button", {
+            name: "Yêu cầu trả hàng",
+            hidden: true,
+          }),
+          `${status} ${canRequestReturn}`,
+        ).toHaveLength(canRequestReturn ? 2 : 0);
+        unmount();
+      }
+    }
   });
 
   it("a completed order reads Đã hoàn thành", () => {
@@ -203,11 +250,86 @@ describe("OrderDetailView", () => {
     expect(screen.queryByRole("button", { name: "Hủy đơn" })).toBeNull();
   });
 
+  it("a cancelled order says where the money is", () => {
+    const cancel = (over: Parameters<typeof makeUndo>[0]) =>
+      makeUndo({
+        kind: UndoKind.CANCEL,
+        returnId: "",
+        key: "u1",
+        undoId: "u1",
+        cancelReason: CancelReason.ADMIN_FORCE_FAIL,
+        asked: 0,
+        ...over,
+      });
+    const cases: [ReturnType<typeof makeUndo>, PaymentMethod, string[]][] = [
+      [
+        cancel({ stage: UndoStage.MONEY_ON_THE_WAY, money: 120000 }),
+        PaymentMethod.MOCK_MOMO,
+        ["120.000đ đang được chuyển về ví điện tử của bạn."],
+      ],
+      [
+        cancel({
+          stage: UndoStage.CANCELLED_NOT_COLLECTED,
+          channel: UndoChannel.NONE,
+          money: 0,
+          xu: 5000,
+        }),
+        PaymentMethod.COD,
+        ["Bạn chưa bị thu tiền.", "5.000 xu sẽ về tài khoản xu của bạn."],
+      ],
+      [
+        cancel({ stage: UndoStage.CANCELLED_ALREADY_REFUNDED, money: 0 }),
+        PaymentMethod.MOCK_MOMO,
+        ["Mọi khoản của đơn đã được chấp nhận hoàn trước đó."],
+      ],
+      [
+        cancel({
+          stage: UndoStage.CANCELLED_NOT_COLLECTED,
+          channel: UndoChannel.NONE,
+          money: 0,
+        }),
+        PaymentMethod.MOCK_MOMO,
+        ["Agora chưa nhận được thanh toán. Nếu bạn đã trả tiền"],
+      ],
+    ];
+    for (const [undo, paymentMethod, texts] of cases) {
+      const { unmount } = render(
+        view(
+          makeOrder("o1", OrderStatus.CANCELLED, {
+            cancelReason: CancelReason.ADMIN_FORCE_FAIL,
+            paymentMethod,
+          }),
+          makeUndoList([undo]),
+        ),
+      );
+      const alert = within(
+        screen.getByRole("region", { name: "Tiến trình đơn hàng" }),
+      );
+      const note = buyerCancelText(CancelReason.ADMIN_FORCE_FAIL, "vi");
+      expect(alert.getByText(note)).toBeInTheDocument();
+      const region = screen.getByRole("region", {
+        name: "Tiến trình đơn hàng",
+      });
+      for (const text of texts) expect(region).toHaveTextContent(text);
+      expect(region).not.toHaveTextContent("đã về");
+      if (!texts[0].startsWith("Bạn chưa")) {
+        expect(region).not.toHaveTextContent("chưa bị thu");
+      }
+      expect(
+        alert.getByRole("link", { name: "Xem phần hoàn và trả" }),
+      ).toHaveAttribute("href", "/account/orders/o1?tab=returns");
+      unmount();
+    }
+  });
+
   it("cancel calls cancelOrderAction once and the badge follows the revalidated order", async () => {
     vi.mocked(cancelOrderAction).mockResolvedValue({ ok: true });
-    const { rerender } = render(view());
+    const { rerender } = render(view(undefined, CANCEL));
     const user = setupUser();
     await user.click(screen.getByRole("button", { name: "Hủy đơn" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("cancel-confirm")).toBeEnabled(),
+    );
     await user.click(screen.getByTestId("cancel-confirm"));
 
     await waitFor(() => expect(cancelOrderAction).toHaveBeenCalledTimes(1));
@@ -226,7 +348,7 @@ describe("OrderDetailView", () => {
     render(view(makeOrder("o1", OrderStatus.COMPLETED)));
     const panel = screen.getByTestId("return-section");
     expect(
-      within(panel).getByText("Chưa có yêu cầu trả hàng"),
+      within(panel).getByText("Chưa có yêu cầu trả hàng hay hoàn tiền"),
     ).toBeInTheDocument();
   });
 });
@@ -312,20 +434,21 @@ describe("OrderDetailView lifecycle", () => {
   afterEach(() => vi.useRealTimers());
 
   it("Order lifecycle: cancel is offered only for pending and paid orders - cancel only for pending and paid", () => {
-    const expected: [OrderStatus, boolean][] = [
-      [OrderStatus.PENDING, true],
-      [OrderStatus.PAID, true],
-      [OrderStatus.SHIPPED, false],
-      [OrderStatus.COMPLETED, false],
-      [OrderStatus.CANCELLED, false],
-    ];
-    for (const [status, offered] of expected) {
-      const { unmount } = render(view(makeOrder("o1", status)));
-      expect(
-        screen.queryAllByRole("button", { name: "Hủy đơn" }).length > 0,
-        `status ${status}`,
-      ).toBe(offered);
-      unmount();
+    for (const status of [
+      OrderStatus.PENDING,
+      OrderStatus.PAID,
+      OrderStatus.SHIPPED,
+    ]) {
+      for (const canCancel of [true, false]) {
+        const { unmount } = render(
+          view(makeOrder("o1", status), makeUndoList([], { canCancel })),
+        );
+        expect(
+          screen.queryAllByRole("button", { name: "Hủy đơn" }).length > 0,
+          `status ${status} ${canCancel}`,
+        ).toBe(canCancel);
+        unmount();
+      }
     }
   });
 
@@ -362,7 +485,10 @@ describe("OrderDetailView lifecycle", () => {
 
   it("Order lifecycle: a shipped order offers receipt and return instead of cancel - shipped offers receipt and return", () => {
     render(
-      view(makeOrder("o1", OrderStatus.SHIPPED, { deliveredAt: DELIVERED })),
+      view(
+        makeOrder("o1", OrderStatus.SHIPPED, { deliveredAt: DELIVERED }),
+        RETURN,
+      ),
     );
     expect(screen.queryByRole("button", { name: "Hủy đơn" })).toBeNull();
     expect(
@@ -461,7 +587,6 @@ describe("OrderDetailView lifecycle", () => {
   it("Seller ban: the order detail names a neutral reason - seller unavailable cancel", () => {
     const reason =
       "Người bán không thể giao đơn hàng này nên hệ thống đã hủy đơn.";
-    const refund = "Số tiền đã thanh toán sẽ được hoàn lại.";
     const cancelled = (paidAt: string) =>
       view(
         makeOrder("o1", OrderStatus.CANCELLED, {
@@ -470,7 +595,8 @@ describe("OrderDetailView lifecycle", () => {
         }),
       );
     const first = render(cancelled("24/12/2026 09:00"));
-    expect(screen.getByText(`${reason} ${refund}`)).toBeInTheDocument();
+    expect(screen.getByText(reason)).toBeInTheDocument();
+    expect(screen.queryByText(/hoàn lại/)).toBeNull();
     first.unmount();
 
     render(cancelled(""));
@@ -495,40 +621,13 @@ describe("OrderDetailView lifecycle", () => {
     expect(screen.queryByText(/Tự động hoàn thành vào/)).toBeNull();
   });
 
-  it("offers no return on a shipped order given back in full", () => {
-    render(
-      view(
-        makeOrder("o1", OrderStatus.SHIPPED, {
-          directRefundedAmount: 120000,
-          deliveredAt: DELIVERED,
-        }),
-      ),
-    );
-    expect(
-      screen.queryByRole("button", { name: "Yêu cầu trả hàng" }),
-    ).toBeNull();
-    expect(
-      within(screen.getByTestId("return-section")).queryByRole("button", {
-        name: "Yêu cầu trả hàng",
-        hidden: true,
-      }),
-    ).toBeNull();
-  });
-
   it("Order lifecycle: a return is offered for shipped orders and inside the window - return action and window text inside the window", () => {
-    const first = render(
-      view(makeOrder("o1", OrderStatus.SHIPPED, { deliveredAt: DELIVERED })),
-    );
-    expect(
-      screen.getAllByRole("button", { name: "Yêu cầu trả hàng" }).length,
-    ).toBeGreaterThan(0);
-    first.unmount();
-
     render(
       view(
         makeOrder("o1", OrderStatus.COMPLETED, {
           returnWindowEndsAt: iso(NOW.getTime() + DAY),
         }),
+        RETURN,
       ),
     );
     expect(
@@ -543,10 +642,8 @@ describe("OrderDetailView lifecycle", () => {
       returnWindowEndsAt: iso(end),
     });
     vi.setSystemTime(end - 1);
-    const first = render(view(order));
-    expect(
-      screen.getAllByRole("button", { name: "Yêu cầu trả hàng" }).length,
-    ).toBeGreaterThan(0);
+    const first = render(view(order, RETURN));
+    expect(screen.queryByText(/Đã hết thời hạn trả hàng/)).toBeNull();
     first.unmount();
 
     vi.setSystemTime(end);
@@ -559,9 +656,13 @@ describe("OrderDetailView lifecycle", () => {
 
   it("Order lifecycle: a completed order without a window leaves the decision to the server - completed order without window shows no return deadline", () => {
     render(
-      view(makeOrder("o1", OrderStatus.COMPLETED, { returnWindowEndsAt: "" })),
+      view(
+        makeOrder("o1", OrderStatus.COMPLETED, { returnWindowEndsAt: "" }),
+        RETURN,
+      ),
     );
     expect(screen.queryByText(/Có thể trả hàng đến/)).toBeNull();
+    expect(screen.queryByText(/Đã hết thời hạn trả hàng/)).toBeNull();
     expect(
       screen.getAllByRole("button", { name: "Yêu cầu trả hàng" }).length,
     ).toBeGreaterThan(0);
@@ -584,39 +685,16 @@ describe("OrderDetailView lifecycle", () => {
   });
 
   it.each([
-    ["PENDING", ReturnStatus.PENDING],
-    ["APPROVED", ReturnStatus.APPROVED],
+    ["PENDING", UndoStage.RETURN_WAITING_SELLER],
+    ["APPROVED", UndoStage.REFUND_SCHEDULED],
   ])(
     "Order lifecycle: a shipped order with an open return still offers receipt - receipt offered while a return is open (%s)",
-    async (_n, status) => {
+    async (_n, stage) => {
       render(
-        <ReturnStateProvider
-          initialReturns={[
-            {
-              id: "r1",
-              orderId: "o1",
-              reason: "lỗi",
-              kind: ReturnKind.GOODS as const,
-              refundAmount: 1000,
-              status,
-              statusText: "x",
-              canEscalate: false,
-              autoRefundAt: "",
-              cashPart: 0,
-              xuPart: 0,
-              voucherPart: 0,
-              valuedAt: "",
-              moneyState: UndoMoneyState.UNSPECIFIED,
-            },
-          ]}
-        >
-          <OrderDetailView
-            order={makeOrder("o1", OrderStatus.SHIPPED, {
-              deliveredAt: DELIVERED,
-            })}
-            timeline={<div>timeline</div>}
-          />
-        </ReturnStateProvider>,
+        view(
+          makeOrder("o1", OrderStatus.SHIPPED, { deliveredAt: DELIVERED }),
+          makeUndoList([makeUndo({ stage })]),
+        ),
       );
       const buttons = screen.getAllByRole("button", {
         name: "Đã nhận được hàng",
@@ -656,20 +734,13 @@ describe("OrderDetailView accessibility", () => {
     expect(await violations(document.body)).toEqual([]);
   });
 
-  it("the return dialog with every field refused has no axe violations", async () => {
-    const user = setupUser();
-    render(view(makeOrder("o1", OrderStatus.COMPLETED)));
-    await user.click(
-      screen.getAllByRole("button", { name: "Yêu cầu trả hàng" })[0],
+  it("keeps the tab when a list that failed is read at the next try", () => {
+    const order = makeOrder("order-1234-abcd");
+    const { rerender } = render(view(order, { status: "unavailable" }));
+    rerender(view(order, makeUndoList([makeUndo()])));
+    expect(screen.getByRole("tab", { name: "Hành trình" })).toHaveAttribute(
+      "aria-selected",
+      "true",
     );
-    await user.clear(screen.getByRole("spinbutton"));
-    await user.click(screen.getByTestId("return-submit"));
-    expect(
-      screen.getByText("Vui lòng chọn lý do trả hàng."),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("Số tiền hoàn phải lớn hơn 0."),
-    ).toBeInTheDocument();
-    expect(await violations(document.body)).toEqual([]);
   });
 });

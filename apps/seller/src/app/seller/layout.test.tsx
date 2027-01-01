@@ -30,6 +30,9 @@ vi.mock("@/features/auth/actions", () => ({ logoutAction: vi.fn() }));
 vi.mock("@/features/seller/onboarding", () => ({
   acceptSellerTerms: vi.fn(),
 }));
+vi.mock("@/lib/gateway/notification", () => ({
+  getUnreadCount: vi.fn(async () => null),
+}));
 vi.mock("@/lib/gateway/account", () => ({ getAccountName: vi.fn() }));
 vi.mock("@/lib/gateway/session", () => ({
   getPrincipal: vi.fn(),

@@ -1,20 +1,16 @@
 "use client";
 
+import type { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { useAsyncAction } from "@fe-platform/ui";
 import { useRouter } from "next/navigation";
 import React, { useState } from "react";
 
 import { ReviewModal } from "@/features/review/ReviewModal";
 import { Button, type ButtonVariant } from "@fe-platform/ui/adapters/Button";
-import { Modal } from "@fe-platform/ui/adapters/Modal";
-import { Select } from "@fe-platform/ui/adapters/Select";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
+import { CancelDialog } from "./CancelDialog";
 import { ReturnRequestModal } from "./ReturnRequestModal";
-import { useReturnState } from "./ReturnState";
-import { cancelOrderAction, reorderAction } from "./actions";
-import { CANCEL_REASONS } from "./domain/cancelReasons";
-import { refundPartsText } from "./domain/refundParts";
-import { returnLimit } from "./domain/returnLimit";
+import { reorderAction } from "./actions";
 
 /** Re-adds the order's items to the cart, then goes to /cart. */
 function useReorder(orderId: string) {
@@ -84,13 +80,7 @@ export function ReviewButton({
 
 export interface OrderActionsProps {
   orderId: string;
-  /** The order value, money and xu: the limit of a return. */
-  orderTotal: number;
-  directRefunded?: number;
-  money?: number;
-  xu?: number;
-  /** Money comes back only for an order that was paid. */
-  paid?: boolean;
+  method: PaymentMethod;
   /** Detail header: "Mua lại" is the primary action; list rows use outline. */
   primaryReorder?: boolean;
   canCancel: boolean;
@@ -104,43 +94,17 @@ export interface OrderActionsProps {
  */
 export function OrderActions({
   orderId,
-  orderTotal,
-  directRefunded,
-  money = orderTotal,
-  xu = 0,
-  paid = false,
+  method,
   primaryReorder = false,
   canCancel,
   canReturn,
 }: OrderActionsProps) {
-  const toast = useToast();
   const reorder = useReorder(orderId);
   const [cancelOpen, setCancelOpen] = useState(false);
-  const [reason, setReason] = useState(CANCEL_REASONS[0].value);
-  const { isRunning: cancelling, run: runCancel } = useAsyncAction();
+  const cancel = useAsyncAction();
   const [returnOpen, setReturnOpen] = useState(false);
-  const [returns, addReturn] = useReturnState();
 
-  const busy = reorder.pending || cancelling;
-  const limit = returnLimit(orderTotal, returns, directRefunded);
-  const cancelBack = refundPartsText({ money: paid ? money : 0, xu });
-
-  function closeCancel() {
-    if (!cancelling) setCancelOpen(false);
-  }
-
-  function confirmCancel() {
-    if (cancelling) return;
-    void runCancel(async () => {
-      const res = await cancelOrderAction(orderId, reason);
-      if (res.ok) {
-        toast.success("Đã hủy đơn hàng thành công.");
-        setCancelOpen(false);
-      } else {
-        toast.error(res.error);
-      }
-    });
-  }
+  const busy = reorder.pending || cancel.isRunning;
 
   return (
     <>
@@ -149,13 +113,13 @@ export function OrderActions({
         size={primaryReorder ? "md" : "sm"}
         fullWidth="mobile"
         isLoading={reorder.pending}
-        disabled={cancelling}
+        disabled={cancel.isRunning}
         onClick={reorder.reorder}
       >
         Mua lại
       </Button>
 
-      {canReturn && limit > 0 && (
+      {canReturn && (
         <Button
           variant="outline"
           size={primaryReorder ? "md" : "sm"}
@@ -179,53 +143,18 @@ export function OrderActions({
         </Button>
       )}
 
-      <Modal
+      <CancelDialog
         isOpen={cancelOpen}
-        onClose={closeCancel}
-        size="sm"
-        title="Hủy đơn hàng"
-        description="Hệ thống sẽ hoàn lại tồn kho cho người bán. Vui lòng chọn lý do hủy."
-        footer={
-          <>
-            <Button
-              variant="outline"
-              disabled={cancelling}
-              onClick={closeCancel}
-            >
-              Không hủy
-            </Button>
-            <Button
-              variant="danger"
-              data-testid="cancel-confirm"
-              isLoading={cancelling}
-              onClick={confirmCancel}
-            >
-              Xác nhận hủy đơn
-            </Button>
-          </>
-        }
-      >
-        {cancelBack !== "" && (
-          <p className="mb-4 text-sm text-text-primary">{cancelBack}</p>
-        )}
-        <Select
-          label="Lý do hủy đơn"
-          value={reason}
-          disabled={cancelling}
-          options={CANCEL_REASONS.map(({ value, label }) => ({ value, label }))}
-          onChange={(e) => setReason(e.target.value)}
-        />
-      </Modal>
+        onClose={() => setCancelOpen(false)}
+        orderId={orderId}
+        method={method}
+        action={cancel}
+      />
 
       <ReturnRequestModal
         isOpen={returnOpen}
         onClose={() => setReturnOpen(false)}
         orderId={orderId}
-        orderTotal={orderTotal}
-        limit={limit}
-        money={money}
-        xu={xu}
-        onCreated={addReturn}
       />
     </>
   );

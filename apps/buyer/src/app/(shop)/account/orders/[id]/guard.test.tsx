@@ -11,8 +11,9 @@ vi.mock("@/lib/gateway/orders", () => ({
   getOrderResult: vi.fn(),
   getTracking: vi.fn(),
   getSagaState: vi.fn(),
-  listOrderReturns: vi.fn(),
 }));
+vi.mock("@/lib/gateway/undos", () => ({ listOrderUndos: vi.fn() }));
+vi.mock("@/features/order/undoActions", () => ({ quoteUndoAction: vi.fn() }));
 vi.mock("@/lib/gateway/session", () => ({ getPrincipal: vi.fn() }));
 vi.mock("next/navigation", () => ({
   redirect: vi.fn((url: string) => {

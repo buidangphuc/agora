@@ -1,7 +1,7 @@
 """Helpers for notification-order-work (initiative q10-order-lifecycle).
 
 Reads a user's notification feed through the gateway (``ListNotifications``) and polls it for
-an exact count of notifications matching a title and link, or a code and order. Reuses ``oic_order_support``.
+an exact count of notifications matching a code, an order and a link. Reuses ``oic_order_support``.
 """
 
 from __future__ import annotations
@@ -16,6 +16,19 @@ APPEAR_S = 45.0  # a notification must show within this after the triggering cal
 SETTLE_S = 6.0  # a duplicate or a wrong recipient would land inside this window
 POLL_S = 1.0
 SHIPPED_BUYER = "NOTIFICATION_CODE_ORDER_SHIPPED_BUYER"
+PLACED_SELLER = "NOTIFICATION_CODE_ORDER_PLACED_SELLER"
+CANCELLED_UNPAID_BUYER = "NOTIFICATION_CODE_ORDER_CANCELLED_UNPAID_BUYER"
+CANCELLED_REFUND_BUYER = "NOTIFICATION_CODE_ORDER_CANCELLED_REFUND_BUYER"
+CANCELLED_SELLER = "NOTIFICATION_CODE_ORDER_CANCELLED_SELLER"
+CANCELLED_BEFORE_PAYMENT_BUYER = "NOTIFICATION_CODE_ORDER_CANCELLED_BEFORE_PAYMENT_BUYER"
+REFUND_DECIDED_BUYER = "NOTIFICATION_CODE_REFUND_DECIDED_BUYER"
+RETURN_REJECTED_BUYER = "NOTIFICATION_CODE_RETURN_REJECTED_BUYER"
+CANCELLED_BUYER = (
+    CANCELLED_UNPAID_BUYER,
+    CANCELLED_REFUND_BUYER,
+    CANCELLED_BEFORE_PAYMENT_BUYER,
+    "NOTIFICATION_CODE_ORDER_CANCELLED_ALREADY_REFUNDED_BUYER",
+)
 
 
 def feed(w: s.OicWorld, actor: s.Actor) -> list[dict[str, Any]]:
@@ -27,15 +40,12 @@ def matching(
     w: s.OicWorld,
     actor: s.Actor,
     *,
-    title: str | None = None,
     link: str | None = None,
     code: str | None = None,
     order_id: str | None = None,
 ) -> list[dict[str, Any]]:
     out = []
     for n in feed(w, actor):
-        if title is not None and n.get("title") != title:
-            continue
         if link is not None and n.get("linkUrl") != link:
             continue
         if code is not None and n.get("code") != code:

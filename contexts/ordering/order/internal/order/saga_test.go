@@ -353,6 +353,6 @@ func (*fakeOrderRepo) GetUndoState(context.Context, string) (store.UndoState, er
 	return store.UndoState{}, store.ErrUndoNotFound
 }
 
-func (*fakeOrderRepo) RetryUndo(context.Context, string, time.Time) (paymentv1.UndoBookingState, error) {
+func (*fakeOrderRepo) RetryUndo(context.Context, string, store.By, time.Time) (paymentv1.UndoBookingState, error) {
 	return 0, store.ErrUndoNotFound
 }

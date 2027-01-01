@@ -7,10 +7,10 @@ import (
 )
 
 func TestASettledReturnNamesItsXu(t *testing.T) {
-	event := progressed(orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID)
-	event.Xu = 20000
-	want := "Người bán báo đã hoàn tiền cho đơn O1 ngoài hệ thống. 20000 xu được trả về tài khoản xu của bạn. Nếu chưa nhận được tiền, hãy báo trong 7 ngày"
-	if got := buildOrder(t, event).GetBody(); got != want {
-		t.Errorf("body %q, want %q", got, want)
+	e := goodwill(orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH, 50000, 20000)
+	e.Stage = orderv1.UndoStage_UNDO_STAGE_SELLER_OWES_CASH
+	got := buildAll(t, e)
+	if len(got) != 2 || got[0].GetParams().GetXu() != 20000 {
+		t.Errorf("notices = %v, want the one of the buyer to name 20000 xu", got)
 	}
 }

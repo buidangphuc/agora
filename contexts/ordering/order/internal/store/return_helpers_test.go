@@ -8,12 +8,12 @@ import (
 )
 
 func refundReturn(ctx context.Context, returns store.ReturnRepository, id string) (store.OrderReturn, error) {
-	return returns.RefundReturn(ctx, id, orderv1.UndoActor_UNDO_ACTOR_SELLER)
+	return returns.RefundReturn(ctx, id, store.By{Role: orderv1.UndoActor_UNDO_ACTOR_SELLER})
 }
 
 func settleCash(ctx context.Context, returns store.ReturnRepository, id string) (store.OrderReturn, error) {
 	if _, err := refundReturn(ctx, returns, id); err != nil {
 		return store.OrderReturn{}, err
 	}
-	return returns.ReportCashPaid(ctx, id)
+	return returns.ReportCashPaid(ctx, id, store.By{})
 }

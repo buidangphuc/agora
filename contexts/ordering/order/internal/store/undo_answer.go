@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
@@ -50,43 +52,81 @@ func MoneyStateAfter(channel orderv1.UndoChannel, current orderv1.UndoMoneyState
 	return current
 }
 
-const answeredMoneySQL = `(CASE channel WHEN 'provider' THEN COALESCE(NULLIF($9::text, ''), money_state)
-	WHEN 'none' THEN COALESCE(NULLIF($10::text, ''), money_state) ELSE money_state END)`
+type answeredUndo struct {
+	Undo
+	answerVersion  int32
+	commissionBack int64
+	nextAsk        *time.Time
+}
 
-const answeredBookingSQL = `(CASE WHEN booking_state = 'booked' THEN 'booked' ELSE $4::text END)`
-
-const applyUndoAnswerSQL = `UPDATE order_undos SET
-		booking_state = ` + answeredBookingSQL + `,
-		answer_code = CASE WHEN ` + answeredBookingSQL + ` = 'booked' THEN '' ELSE $5::text END,
-		answer_version = $3, commission_back = $6, seller_net = $7, late_money = $8,
-		money_state = ` + answeredMoneySQL + `,
-		money_state_at = CASE WHEN ` + answeredMoneySQL + ` <> money_state THEN $11::timestamptz ELSE money_state_at END,
-		next_ask_at = CASE
-			WHEN ` + answeredBookingSQL + ` <> 'booked' THEN NULL
-			WHEN ` + answeredMoneySQL + ` IN ('on_the_way', 'stuck') THEN $12::timestamptz
-			WHEN borne_by = 'agora' AND money_state = 'cash_done' AND NOT $14::boolean THEN $13::timestamptz
-		END,
-		updated_at = $11::timestamptz
-	WHERE id = $1 AND order_id = $2 AND answer_version < $3`
+func answerUndo(u answeredUndo, a UndoAnswer, now time.Time) answeredUndo {
+	before := u.Undo
+	if u.Booking != paymentv1.UndoBookingState_UNDO_BOOKING_STATE_BOOKED {
+		u.Booking, u.Refusal = a.Booking, a.Code
+	}
+	if u.Booking == paymentv1.UndoBookingState_UNDO_BOOKING_STATE_BOOKED {
+		u.Refusal = paymentv1.UndoRefusal_UNDO_REFUSAL_UNSPECIFIED
+	}
+	if u.Booking != before.Booking {
+		u.BookingAt = now
+	}
+	u.answerVersion, u.commissionBack, u.SellerNet, u.LateMoney = a.Version, a.CommissionBack, a.SellerNet, a.LateMoney
+	u.MoneyState = MoneyStateAfter(u.Channel, u.MoneyState, a.Transfer)
+	if u.MoneyState != before.MoneyState {
+		u.MoneyStateAt = now
+	}
+	u.nextAsk = nil
+	var wait time.Duration
+	switch {
+	case u.Booking != paymentv1.UndoBookingState_UNDO_BOOKING_STATE_BOOKED:
+	case u.MoneyState == orderv1.UndoMoneyState_UNDO_MONEY_STATE_ON_THE_WAY, u.MoneyState == orderv1.UndoMoneyState_UNDO_MONEY_STATE_STUCK:
+		wait = askAgainForTransfer
+	case u.BorneBy == orderv1.UndoBearer_UNDO_BEARER_AGORA && before.MoneyState == orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE && !a.CashDone:
+		wait = askAgainAfter
+	}
+	if wait > 0 {
+		next := now.Add(wait)
+		u.nextAsk = &next
+	}
+	return u
+}
 
 func (r *PostgresOrderRepository) ApplyUndoAnswer(ctx context.Context, a UndoAnswer, now time.Time) (bool, error) {
-	provider := MoneyStateAfter(orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER, orderv1.UndoMoneyState_UNDO_MONEY_STATE_UNSPECIFIED, a.Transfer)
-	none := MoneyStateAfter(orderv1.UndoChannel_UNDO_CHANNEL_NONE, orderv1.UndoMoneyState_UNDO_MONEY_STATE_UNSPECIFIED, a.Transfer)
-	tag, err := r.pool.Exec(ctx, applyUndoAnswerSQL, a.UndoID, a.OrderID, a.Version, enumtext.Of(a.Booking), enumtext.Of(a.Code),
-		a.CommissionBack, a.SellerNet, a.LateMoney, enumtext.Of(provider), enumtext.Of(none),
-		now, now.Add(askAgainForTransfer), now.Add(askAgainAfter), a.CashDone)
+	tx, err := r.pool.Begin(ctx)
 	if err != nil {
-		return false, fmt.Errorf("keep the answer to undo %q: %w", a.UndoID, err)
+		return false, fmt.Errorf("begin tx: %w", err)
 	}
-	if tag.RowsAffected() == 1 {
-		return true, nil
-	}
-	var known bool
-	if err := r.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM order_undos WHERE id = $1 AND order_id = $2)`, a.UndoID, a.OrderID).Scan(&known); err != nil {
-		return false, fmt.Errorf("read undo %q: %w", a.UndoID, err)
-	}
-	if !known {
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var u answeredUndo
+	row := tx.QueryRow(ctx, `SELECT `+undoColumns+`, answer_version FROM order_undos WHERE id = $1 AND order_id = $2 FOR UPDATE`, a.UndoID, a.OrderID)
+	err = scanUndo(withColumns{row, []any{&u.answerVersion}}, &u.Undo)
+	if errors.Is(err, pgx.ErrNoRows) {
 		return false, ErrUndoNotFound
 	}
-	return false, nil
+	if err != nil {
+		return false, fmt.Errorf("lock undo %q: %w", a.UndoID, err)
+	}
+	if a.Version <= u.answerVersion {
+		return false, nil
+	}
+	after := answerUndo(u, a, now)
+	if _, err := tx.Exec(ctx, `UPDATE order_undos SET booking_state = $2, booking_state_at = $3, answer_code = $4, answer_version = $5,
+			commission_back = $6, seller_net = $7, late_money = $8, money_state = $9, money_state_at = $10, next_ask_at = $11, updated_at = $12
+		WHERE id = $1`, a.UndoID, enumtext.Of(after.Booking), after.BookingAt, enumtext.Of(after.Refusal), after.answerVersion,
+		after.commissionBack, after.SellerNet, after.LateMoney, enumtext.Of(after.MoneyState), after.MoneyStateAt, after.nextAsk, now); err != nil {
+		return false, fmt.Errorf("keep the answer to undo %q: %w", a.UndoID, err)
+	}
+	o, err := stageOrder(ctx, tx, a.OrderID)
+	if err != nil {
+		return false, err
+	}
+	by := By{Role: orderv1.UndoActor_UNDO_ACTOR_SYSTEM}
+	if err := (stageWriter{r.outbox, r.stageOutbox}).writeStageChange(ctx, tx, u.Undo, after.Undo, o, by, now); err != nil {
+		return false, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return false, fmt.Errorf("commit tx: %w", err)
+	}
+	return true, nil
 }

@@ -76,7 +76,9 @@ func TestUndoDecidedHasFixedNamesAndNumbers(t *testing.T) {
 		20: "Timestamp decided_at", 21: "int64 order_value", 22: "int64 goods_paid", 23: "int64 goods_undone",
 		24: "int64 shipping_undone", 25: "int64 platform_voucher_undone", 26: "bool all_goods_undone",
 		27: "Timestamp sale_paid_at", 28: "int64 asked_value", 29: "repeated OrderLineItemFact order_items",
-		30: "UndoBearer borne_by", 31: "int64 platform_voucher_goods",
+		30: "UndoBearer borne_by", 31: "int64 platform_voucher_goods", 32: "UndoStage stage", 33: "Timestamp deadline_at",
+		34: "PaymentMethod payment_method", 35: "bool actor_is_buyer", 36: "bool actor_is_seller", 37: "bool buyer_erased",
+		38: "bool seller_erased", 39: "bool closes_goods",
 	})
 	assertShape(t, "UndoKind", enumValues(t, "UndoKind"),
 		numbered("UNDO_KIND_", "UNSPECIFIED", "CANCEL", "RETURN", "GOODWILL"))
@@ -123,9 +125,7 @@ func TestTheUndoContractChangesNoEarlierNumber(t *testing.T) {
 	assertShape(t, "OrderReturn", messageFields(t, "OrderReturn"), map[int]string{
 		1: "string id", 2: "string order_id", 3: "string buyer_id", 4: "string seller_id", 5: "string reason",
 		6: "int64 refund_amount", 7: "ReturnStatus status", 8: "Timestamp created_at", 9: "Timestamp updated_at",
-		10: "bool can_escalate", 11: "Timestamp auto_refund_at", 12: "int64 cash_part", 13: "int64 xu_part",
-		14: "int64 voucher_part", 15: "Timestamp valued_at", 16: "ReturnReason reason_code",
-		17: "UndoMoneyState money_state", 18: "ReturnKind kind",
+		10: "bool can_escalate", 16: "ReturnReason reason_code", 18: "ReturnKind kind",
 	})
 }
 
@@ -135,7 +135,7 @@ func TestADecisionNamesNoAmount(t *testing.T) {
 
 	service := orderv1.File_platform_order_v1_order_proto.Services().ByName("OrderService")
 	requests := map[string]map[int]string{
-		"DecideReturn":        {1: "string return_id", 2: "ReturnDecision decision"},
+		"DecideReturn":        {1: "string return_id", 2: "ReturnDecision decision", 3: "ReturnRejectReason reject_reason"},
 		"ReportCashPaid":      {1: "string return_id"},
 		"ConfirmCashReceived": {1: "string return_id"},
 		"CloseCashClaim":      {1: "string return_id", 2: "string note"},
