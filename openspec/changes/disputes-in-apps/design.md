@@ -9,7 +9,7 @@ Checked against `main` at `0b4efec27` on 2027-01-01. The design of `dispute-cont
 |---|---|---|---|---|
 | buyer | `apps/buyer/**` | `dispute-contract` | M6: return form, card and `UndoSection.tsx` | M7 deletes lines in `UndoSection.tsx` and adds none beside them; the rest is in `features/dispute/**` |
 | seller | `apps/seller/**` | `dispute-contract` | M6: `SellerReturns.tsx`; M8: wallet page, `lib/gateway/payment.ts`, `features/seller/actions.ts` | no change of `SellerReturns.tsx`, only of its test; one line and one sentence on the wallet page, one field in the gateway view, one text |
-| admin | `apps/admin/**` | `dispute-contract` | M6: view of a return; M8: finance pages, `domain/areas.ts` | new file `CloseHoldControl.tsx`; one value in `areas.ts`; finance pages untouched |
+| admin | `apps/admin/**` | `dispute-contract` | M6: view of a return; M8: finance pages, `domain/areas.ts` | new file `CloseHoldControl.tsx`; one value in `areas.ts`; finance pages untouched, but for one line on `/admin/wallets` when M8 is merged first (section 8) |
 | e2e and infra | `e2e/**`, `infra/observability/**`, `infra/gitops/platform/monitoring/alerts.yaml`, `docs/runbooks/alerts.md` | everything of the step but the removals | M6, M8: `prm_rma_support.py`, `seller_wallet_page.py`, `alerts.yml` | new files for feature, steps, support and alert test; the rules stand in their own group at the end |
 
 The alerts need only the name of the gauge, so their part of the last lane can be built at any time. The three app lanes share no file. Each writes the README and `FEATURES.yaml` of its app.
@@ -218,8 +218,10 @@ Features to run on `dev`: `order/{dispute_holds,dispute_refund,cod_refund_claims
 ## 8. Seams with M6 and M8
 
 - M6 draws lines on the return card. The card on `/admin/disputes` is the same `UndoCard`, so it shows them without a change.
-- With M6 the limit holds the shipping fee that a ruling gives. The form reads only `awardLimit`, so it can be above what the buyer asked for; the confirmation names the amount.
+- With M6 the limit of a return of all goods holds the shipping fee, whatever the reason; that of a claim without goods never does. The form reads only `awardLimit`, so it can be above what the buyer asked for; the confirmation names the amount.
 - M8 rebuilds the wallet and payout pages. Its version has to keep the line, the sentence and the text of `FUNDS_ON_HOLD`; the test names stand in `dispute-screens`.
+- `/admin/wallets` needs below "Đang giữ" the line "Trong đó {số} chờ trả tiền mặt theo phán quyết." while `held_for_rulings` is above 0. Whoever of M7 and M8 merges second adds it, with the test `names the part that waits for a ruling` in `wallets/page.test.tsx` (task 3.6 of `seller-money-in-admin-app`).
+- With M8 an approved payout that a ruling leaves uncovered still goes out, and the payout page of M8 warns staff with `money_short`.
 - Two requirements of `dispute-cases-ui` are removed and said again under a new title, because scenarios go and a MODIFIED block may not drop one.
 - The blocks of `undo-screens` and `admin-area-navigation` may be changed by M6 or M8 too. Whoever archives second copies the then present text again.
 
@@ -229,6 +231,6 @@ Features to run on `dev`: `order/{dispute_holds,dispute_refund,cod_refund_claims
 2. **Both the dialog and the action look for a dispute.** The dialog needs it to show the link, the action because a dialog can stand open.
 3. **The text of `FUNDS_ON_HOLD` changes.** The contract design names only the sentence on the wallet page; the refusal repeated the old one.
 4. **"Giải quyết" in the list opens the dispute.** Only the opened form has the card and the settled case. The rows of the list have the same form today, without the card, so a ruling from there would pass over both.
-5. **The admin wallet page does not split the held amount.** M8 owns it; the queue "Phải trả theo phán quyết" shows the cash that is owed.
+5. **The admin wallet page does not split the held amount until M7 and M8 are both there.** The second to merge adds the line (section 8); until then the queue "Phải trả theo phán quyết" shows the cash that is owed.
 6. **The tests end their disputes.** Without it the new alert and the queue of `dev` would be about test data.
 7. **A dispute that is closed already does not stop the close in the page**, as the contract design says. Its ruling still works without a hold, but the money may be released before. The runbook has the step for it.

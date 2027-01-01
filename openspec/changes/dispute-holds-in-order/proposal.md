@@ -29,9 +29,9 @@ initiative: money-flows
 - `cash-refund-claims`: cash during a dispute and the seven days.
 - `order-receipt-completion`: the release waits for the hold; `can_escalate` follows the one rule.
 - `undo-stages`: IN_DISPUTE in the stage, the list, the actions, the queues and the events.
-- `undo-record`: the events of a dispute about a rejection; an award does not close the goods.
+- `undo-record`: the events of a dispute about a rejection.
 - `undo-follow-up`: a ruling on cash is told a second time.
-- `goodwill-refunds`, `return-refund-settlement`: what a rejected and a held claim reserve.
+- `goodwill-refunds`, `return-refund-settlement`: what a rejected and a held claim reserve. With M6 a disputed claim without goods also blocks a return of goods.
 - `seller-cod-flags`: lost rulings count.
 - `order-user-obligations`, `order-user-erasure`: holds and their note.
 - `order-staff-access`, `order-service-runtime`: who reads and closes a hold, and the audited calls.

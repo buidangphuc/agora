@@ -24,6 +24,7 @@ Needs the commit of `dispute-contract`. Lanes 1, 2 and 3 run side by side and be
 - [ ] 3.5 Page, panel, action and gateway file; `needsRuling` goes with its tests
 - [ ] 3.6 Red then green: `refusals.contract.test.ts` with both reasons and the first test as in the design (contract)
 - [ ] 3.7 `FEATURES.yaml` (the entries of the scenarios that go, and the new ones), README rows of both pages; `npm run check`
+- [ ] 3.8 Only when `seller-money-in-admin-app` of M8 is on `main` before this merge: red then green, `wallets/page.test.tsx` `names the part that waits for a ruling`, then the line below "Đang giữ" (component, axe). Else M8 does it with its task 3.6
 
 ## 4. Alerts and e2e
 

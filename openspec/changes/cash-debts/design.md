@@ -167,11 +167,12 @@ M7 writes no line in the payout code: `checkPayoutCovered` and `Short()` read th
 |---|---|---|
 | step of the check | COMPLETED | APPROVED |
 | field of the queue | `can_complete` | `can_approve`; `can_complete` is removed |
-| a ruling after that step | the money is out | the same: COMPLETED is recorded with its bank reference and without a check, and the debt holds what is left and what comes later |
+| a ruling after that step | the money is out | the payout still goes out: COMPLETED is recorded without a check of the money, and the debt holds what is left and what comes later. Until then staff read `PayoutQueueRow.money_short` (21) as a badge, with a pointer to the failure NOT_SENT |
 | a payout that fails after its approval | does not exist | the money is back in the wallet, and the debt holds it at once |
 
-So with M8 a ruling no longer stops a payout that staff approved already. In the case of 300000 above, a payout that was approved before the ruling goes out; 69517 stay in the wallet, all of it held.
+So with M8 a ruling no longer stops a payout that staff approved already. In the case of 300000 above, a payout that was approved before the ruling goes out; 69517 stay in the wallet, all of it held, and the row has `money_short` until the transfer.
 The requirement and its scenario name the rule and not the step. `TestAPendingPayoutMustCoverTheCashDebt` calls the step that checks: whoever merges second sets it to the one of `main`, COMPLETED or APPROVED, with the field of the queue. The amounts stay.
+The new tests get their stores from `storetest.PostgresLedger` and the rigs and call no constructor: M8 gives `NewPgAttemptStore`, `NewPostgresSettlementLedger` and `NewPostgresWalletRepository` one more argument.
 `money-reconciliation` "The money of an order is compared undo by undo" is in a delta of both steps. Whoever archives second merges both texts.
 
 ## Nightly rule `cash_debt`
@@ -219,4 +220,4 @@ An erased buyer cannot confirm the cash any more. `payment` does not notice: the
 4. **`payment` confirms no debt to `order`.** One more field and version in `UndoMoneyChanged` would heal within an hour what the second message heals within ten minutes and the nightly rule within a day.
 5. **The plan names `cash_debts(undo_id, seller_id, amount, closed_at)`.** `order_id` and `opened_at` are added: the comparison pages by order, and staff see how long it waits.
 6. **The refusal `FUNDS_ON_HOLD` keeps its code and its English message**, "amount is held while its orders can be returned", which a step of `payout_hold.feature` compares word by word and no person reads. The Vietnamese text of the seller app names only the return window today (`apps/seller/src/features/seller/actions.ts:93`); `disputes-in-apps` owns it.
-7. **No field in the payout queue.** `SELLER_BALANCE_SHORT` and the present field of the queue already tell staff that the money does not cover the payout; the row belongs to M8.
+7. **No field in the payout queue.** `SELLER_BALANCE_SHORT` and the present field of the queue already tell staff that the money does not cover the payout. The row belongs to M8, which adds `money_short` for a payout that is approved.

@@ -4,7 +4,7 @@
 
 `order` SHALL refuse a `CreateReturnRequest` with `INVALID_ARGUMENT` when its refund amount exceeds the order's
 returnable remainder: the value of the order minus what is undone of it (`undo-record`), minus the amounts of its returns that are
-`PENDING` or `APPROVED`, and minus what its open holds reserve (`dispute-holds`). A ruling on a rejected return SHALL give at most what is left beside the open returns and the holds that were opened before its own, and SHALL be refused only when that is 0 (`order-dispute-refund`).
+`PENDING` or `APPROVED`, and minus what its open holds reserve (`dispute-holds`). A ruling on a rejected return SHALL give at most what is left beside the open returns and the holds that were opened before its own, and SHALL be refused only when that is 0 or open returns and earlier holds have all the goods that are left (`order-dispute-refund`).
 
 - A request without an amount SHALL default to the remainder. A remainder of 0 SHALL refuse the request with
   `FAILED_PRECONDITION`.

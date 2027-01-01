@@ -336,6 +336,7 @@ The minute without a button is the time in which the message travels. `OpenDispu
 For a return without an undo every yes, also of the rows 2 and 4, needs a limit of at least 1: a hold of 0 could never be ruled for the buyer. So a return whose goods vouchers paid wholly and which brings no shipping fee back cannot be disputed (Q6).
 Row 5 does not cover SELLER_OWES: a rejected dispute leaves the cash owed, and a seller who stays silent must not win by it. After a rejection the buyer can also answer a later report, because a new state has begun.
 When two rejected returns want the same goods, the first dispute holds them and the second is limited to the rest, or refused when there is none.
+The limit is also 0 while open claims and earlier holds leave no goods although goods that were paid are not undone, also when some of the shipping fee is left. A ruling would use up the return for the fee alone. So the buyer disputes again when the open claim is decided or rejected.
 
 **The seven days stand still.** When staff close an unconfirmed hold: `held` = now minus the later of `opened_at` and the start of the state.
 `dispute_until` = end of the time as it was (the stored end of the stage also when the card shows none, see "Stages"; never before `opened_at`) + `held` for REJECTED and SELLER_SAYS_PAID, and empty for SELLER_OWES, which has no end. `StageDeadline`, `MayDispute`, the sweep and the release read it. A confirmed hold gives no time back, because its end settles what was disputed.
@@ -357,7 +358,7 @@ One case is not settled by it: **the seller reported the cash after the buyer's 
 | | the same, cash order, money part 0 | REFUND_DECIDED, undo in NOTHING_TO_SEND | ruled_for_buyer | the same | 131, 132 |
 | | SELLER_OWES, SELLER_SAYS_PAID | SELLER_OWES_RULED, `ruled_at`, COD flag; amounts stay | ruled_for_buyer | `UndoProgressed`, actor DISPUTE | 133, 134 |
 | | SELLER_OWES_RULED, CASH_DONE, CASH_CLOSED, refund through the provider | nothing | ruled_for_buyer | - | - |
-| | nothing is left of the order | claim stays REJECTED | ruled_for_buyer | -, also when the hold was confirmed | -: 135 would tell the winner that he lost. The record goes to the DLQ |
+| | the limit is 0 by now: nothing is left, or open claims and earlier holds have all the goods that are left | claim stays REJECTED | ruled_for_buyer | -, also when the hold was confirmed | -: 135 would tell the winner that he lost. The record goes to the DLQ |
 | | the undo cannot be calculated | nothing | **stays open** | - | -; the record goes to the DLQ, once |
 | ruling for the seller | PENDING, APPROVED | nothing | ruled_for_seller | - | - |
 | | REJECTED | its value is free again | ruled_for_seller | `ReturnChanged`, actor DISPUTE | 135, 136 |
@@ -381,27 +382,30 @@ One case is not settled by it: **the seller reported the cash after the buyer's 
 - A ruling for the buyer that changes something is audited first as `return.dispute_refund`, now with `awarded_value` in the metadata and also for cash. The other outcomes are named by `dispute.resolve` of `engagement` and need no audit here, so they do not wait for `audit`.
 - A cancelled order cannot have a hold: a claim needs `delivered_at`, and a delivered order cannot be cancelled. The rule for the release of a cancelled order does not change.
 
-**The awarded value.** `award_limit` is the value of the undo that `PlanUndo` with the actor DISPUTE gives for the claim at that moment; with M6 it holds the shipping fee that a ruling always gives. For cash that is decided it is the money part of the undo, and `award_fixed` is true, because the amounts of an undo never change.
+**The awarded value.** `award_limit` is the value of the undo that `PlanUndo` with the actor DISPUTE gives for the claim at that moment. With M6 a claim without goods has a limit of goods only. The limit of a return of goods holds the shipping fee when every unit of the order counts as undone after it, whatever its reason is. For cash that is decided it is the money part of the undo, and `award_fixed` is true, because the amounts of an undo never change.
 The limit is what the claim can get beside all open claims and beside the holds that were opened before its own. Opening and ruling use this one function (`AwardLimit`), so a later hold never takes from an earlier one. The amount that the buyer asked for does not cap it.
 `engagement` stores the limit of the opening and says with `whole_award` whether staff gave all of it. `order` follows the flag and does not compare amounts, because its own limit can move while the dispute is open:
 
 | `whole_award` | What `order` gives | Units and sale |
 |---|---|---|
 | true | all that the claim can get at the ruling, like every decision without an award. It is more than `awarded_value` when another claim ended in between, for example the shipping fee that became due | as every refund |
-| false | the award, goods first, then shipping; cut when it no longer fits | `all_goods_undone` and `closes_goods` false whatever the amounts say, no shipping is made due, and the lines of M6 have `counts_as_undone` false. Otherwise a part that equals the goods would take the sale off the sold count and void the referral reward. A later undo that gives back the rest of the goods closes them by amount |
+| false | the award, goods first, then shipping; cut when it no longer fits | the lines of M6 have `counts_as_undone` false: no fee is due by them, now or later, and their units cannot be claimed again. The goods are closed by the one rule for every undo: a part closes them only when the undone goods reach the goods paid |
 
-Both pass through the one function that writes the undo of a claim (`UndoAsk`). The claim keeps what the buyer asked for, and `asked_value` too. `OrderUndo.awarded_value` is the award of staff, and for a whole award the value of the undo when that is higher, so that nobody reads of a part that was not decided.
+Both pass through the one function that writes the undo of a claim (`UndoAsk`). The claim keeps what the buyer asked for. `asked_value` is the stored amount for a claim without goods; with M6 it is for a return of goods the value of its units plus the shipping that is due, before the caps. So a part of a return has no fee in it. `OrderUndo.awarded_value` is the award of staff, and for a whole award the value of the undo when that is higher, so that nobody reads of a part that was not decided.
 
 **What a claim reserves.** One function in `O/store/undo_input.go` and its twin in `fake/return.go`:
 
-| Claim | Against a new return | Against goodwill | Against the decision of another claim |
-|---|---|---|---|
-| PENDING, APPROVED | yes | yes | yes |
-| REJECTED with an open hold: `award_goods` and `award_shipping` of the hold, not the amounts of the claim | yes, with M6 also its units | yes | no; but against the limit of a hold that was opened later |
-| REJECTED of a cash order that can still be disputed (`MayDispute`) | no | yes, the largest one | no |
-| every other | no | no | no |
+| Claim | Against a new claim | Against goodwill | Against the decision of an open claim | Against the limit and the ruling of a rejected claim |
+|---|---|---|---|---|
+| PENDING, APPROVED | yes, with M6 also its units | yes | as `main` has it: yes, with M6 no | yes |
+| REJECTED with an open hold: `award_goods` and `award_shipping` of the hold, not the amounts of the claim | yes, with M6 also its units | yes, goods and fee | no | yes, when its hold was opened before |
+| REJECTED of a cash order that can still be disputed (`CanEscalate`) | no | yes, the goods of the largest one; never the fee | no | no |
+| every other | no | no | no | no |
 
-Last column: counting a held claim there would decide an approved return for 0. It is not needed either: the limit left room for the claims that were open, and a later claim found the value reserved. So the value of a rejected cash return can be given as goodwill again when the dispute is lost or the time to dispute is over.
+Fourth column: counting a held claim there would decide an approved return for 0. It is not needed either: the limit left room for the claims that were open, and a later claim found the value reserved.
+A rejection holds no fee, because goodwill is the way to give the fee. An open hold reserves what a ruling would give now, the fee included.
+With M6 a claim without goods blocks every return of goods of its order while it is PENDING, APPROVED or decided. M7 adds: also while it is REJECTED and has an open hold, confirmed or not. Every other rejected or closed claim and a goodwill refund block nothing.
+So the value of a rejected cash return can be given as goodwill again when the dispute is lost or the time to dispute is over.
 
 **COD flag.** An order counts as settled when its cash was reported by today's rule, or when `ruled_at` lies in the window, whoever decided the undo; each order counts once. Limits stay. The time shown in the list is the later of `cash_reported_at` and `ruled_at`. A ruling raises the flag in its own transaction, as a report does.
 
@@ -642,13 +646,18 @@ One release: `payment` and `notification` first, then `order`, then `engagement`
 
 ## Seams with M6 and M8
 
-- M6 merges first. M7 then takes `main` in: its migration gets the next number, `award_limit` and a whole award use `FullAward` with the actor DISPUTE, a part has `counts_as_undone` false and makes no shipping due, and the units of a held claim are not free for a new claim. The units of a part cannot be claimed again.
-- M6 decides when goods are closed, and M7 changes nothing in `undocalc`. A part has `ClaimAward.Partial`: this undo closes neither goods nor shipping, by units or by amount. Its units stay used up and never count, so a later undo closes the goods only by amount. When a later return or goodwill refund gives back the rest of the goods, the buyer has the money of all goods back and the sale is undone. One rule stays in `PlanUndo` of `order`: when goods were paid, an undo that takes no goods closes nothing.
+- M6 merges first. M7 then takes `main` in: its migration gets the next number, and `award_limit` and a whole award use `FullAward` with the actor DISPUTE. A part lowers the two amounts of `ClaimAward{Goods, Shipping, ShippingDue, Lines}` and sets `ShippingDue` and each `CountsAsUndone` to false. There is no flag for a part. The units of a held claim are not free for a new claim.
+- M6 decides when goods are closed, by one rule for every undo: every unit counts as undone or, when goods were paid, the undone goods reach them. M7 changes nothing in `undocalc` and adds no condition in `PlanUndo`. So a part that equals all goods paid closes them: `all_goods_undone` and `closes_goods` are true, and the sold count, the referral reward and `analytics` agree. The fee never follows from it.
+- A later claim without goods blocks a new return and no ruling. So a return that was rejected before it can still be disputed, and a ruling gives what is left. This is the default of the open question 7 of M6; when the owner decides otherwise, `AwardLimit` is the one place to change.
+- M6 lets a ruling wait in the DLQ while open claims hold all the goods, and staff send it again. With M7 the dispute waits instead: it is refused at the opening. Only a hold that a late announcement opened can still meet this case. The ruling then ends it as for "nothing left", and the record that is sent again changes nothing; staff settle it by hand.
 - M6 tells a ruling of value 0 as 121. M7 makes it impossible: such a claim has a limit of 0 and cannot be disputed. At the merge the case leaves the scenario "Return notices: A return that gives nothing is told once" of the requirement `money-notices` "A notice of a claim says what comes back", the table and the test. 121 stays for a decision of value 0 that asked for more.
 - With M6, 132 and 134 from `UndoDecided` with lines get its optional parameter `units` (22) and its phrase GOODS_BACK, as 107 and 109 have it. Without them the seller is never asked about the goods of a ruling. This changes the code table, words, golden files and one scenario in the same merge. 134 from `UndoProgressed` has no units: 109 has asked already.
-- A ruling stays one function. M6 gives it lines, M7 the award; both are fields of `UndoAsk`.
+- A ruling stays one function. M6 gives it lines, M7 the award; both travel in `ClaimAward` to `decideRefund`.
 - M6 does not touch `returns_closed.go`, `CanEscalate`, DISPUTE or `RuleReturn` beyond the call of that function.
 - M8 only calls `queryFunds`. Its payouts get the hold without a line.
+- With M8 an approved payout that a ruling leaves uncovered still goes out. M8 warns staff before the transfer: `PayoutQueueRow.money_short` (21), a badge in the queue and a pointer to the failure NOT_SENT. M7 adds nothing there.
+- `/admin/wallets` gets the line "Trong đó {số} chờ trả tiền mặt theo phán quyết." below "Đang giữ" while `held_for_rulings` is above 0. Whoever of M7 and M8 merges second adds it (M8: task 3.6 of `seller-money-in-admin-app`).
+- The new tests of `payment` go through `storetest.PostgresLedger` and the rigs and call no constructor, because M8 gives three of them one more argument. `TestAPendingPayoutMustCoverTheCashDebt` checks at COMPLETED on `main` today and at APPROVED after M8; whoever merges second changes it.
 - These requirements are in a delta of M7 and of a sister. Whoever archives second merges both texts and does not copy its own block over the other:
 
 | Requirement | Change of M7 | Sister | What M7 adds |
@@ -656,10 +665,12 @@ One release: `payment` and `notification` first, then `order`, then `engagement`
 | `notification-contract` A notice about money has its own type, reader and code | `dispute-contract` | M6 `return-lines-contract` | the codes 130 to 137, the parameters 25 (a flag) and 26, and the scenario "Dispute notices: The codes have fixed names, numbers and readers" |
 | `undo-contract` A claim and its cash travel in two events | `dispute-contract` | M6 `return-lines-contract` | `dispute-contract` in the list of designs that hold the fields and numbers |
 | `undo-words` Both inboxes read a notice through one mapper | `dispute-contract` | M6 `return-lines-contract` | the codes 130 to 137 |
-| `order-dispute-refund` A ruling on a rejected return gives what is left | `dispute-holds-in-order` | M6 `returns-name-their-lines` | everything or the part that staff awarded, up to the limit of the hold; the hold is closed with the ruling, also when nothing is left; the scenario "Dispute refund: A confirmed dispute with nothing left tells no defeat" |
-| `return-refund-settlement` A return asks for at most what the order still allows | `dispute-holds-in-order` | M6 `returns-name-their-lines` | open holds reserve against a new return, and not against the decision of an open one; the scenario "Dispute hold: A new return cannot take what is disputed" |
-| `undo-record` One undo closes the goods of an order | `dispute-holds-in-order` | M6 `returns-name-their-lines` | a part never sets the flag, and neither does a later undo that takes no goods; one that gives back the rest of the goods sets it. The rule of M6 stays as it is |
-| `undo-record` A unit is returned once (new in M6) | `dispute-holds-in-order`, added at the merge | M6 `returns-name-their-lines` | the units of a rejected claim are free "unless a dispute holds them" |
+| `order-dispute-refund` A ruling on a rejected return gives what is left | `dispute-holds-in-order` | M6 `returns-name-their-lines` | everything or the part that staff awarded, up to the limit, which also leaves room for the holds that were opened before; the hold is closed with the ruling, also when nothing is left or open claims hold all the goods; the scenario "Dispute refund: A confirmed dispute with nothing left tells no defeat". In "Return lines: A ruling waits for a claim that holds all goods" of M6 the event that is sent again changes nothing. What came after it is now the scenario "Dispute units: A dispute that could give only the fee is refused" |
+| `return-refund-settlement` A return asks for at most what the order still allows | `dispute-holds-in-order` | M6 `returns-name-their-lines` | open holds reserve against a new claim, and not against the decision of an open one; a rejected claim without goods blocks a return while a dispute holds it; a ruling leaves room for earlier holds; the scenario "Dispute hold: A new return cannot take what is disputed" |
+| `goodwill-refunds` Order decides a goodwill refund like every other undo | `dispute-holds-in-order` | M6 `returns-name-their-lines` | an open hold reserves the goods and the fee that a ruling would give; a rejected claim of a cash order holds its goods only while the buyer can dispute it; the scenarios "The value of a rejected cash return can be given later", "A disputed return keeps its value" and "Only a dispute holds the fee" |
+| `undo-record` What an order gives back never passes what was paid | `dispute-holds-in-order`, added at the merge | M6 `returns-name-their-lines` | an open hold reserves what it stores against a new claim, a goodwill refund and the ruling on a claim that was disputed later |
+| `undo-record` The shipping fee follows the fault (new in M6) | `dispute-holds-in-order`, added at the merge | M6 `returns-name-their-lines` | a part makes no fee due; only a part above the goods of its claim holds some of the shipping, up to the amount that staff awarded |
+| `undo-record` A unit is returned once (new in M6) | `dispute-holds-in-order`, added at the merge | M6 `returns-name-their-lines` | the units of a rejected claim are free "unless a dispute holds it" |
 | `undo-stages` The allowed actions are the rules of the writes | `dispute-holds-in-order` | M6 `returns-name-their-lines` | the rules of DISPUTE, CLOSE_CASH, CLOSE_DISPUTE_HOLD and of the cash in IN_DISPUTE; the states of a hold in the scenario |
 | `undo-stages` The parties and staff read one list per order | `dispute-holds-in-order` | M6 `returns-name-their-lines` | readers with `dispute.view`; the fields of a dispute and who gets each |
 | `money-notices` Each stage tells the people it concerns | `notices-of-disputes` | M6 `notices-of-lines` | the table of `dispute-contract`, which is read first |
@@ -667,7 +678,9 @@ One release: `payment` and `notification` first, then `order`, then `engagement`
 | `undo-screens` One list shows everything that takes back an order | `disputes-removals` | M6 `lines-in-the-apps` | the buyer and the seller app decide nothing by the status of a dispute |
 | `money-reconciliation` The money of an order is compared undo by undo | `cash-debts` | M8 `wallet-corrections` | the row `cash_debt`, every order with an open cash debt, and two scenarios |
 
-- Two sentences contradict today: M6 says that a rejected return frees its units and its amount. M7 adds "unless a dispute holds it".
+- Two sentences contradict today: M6 says that a rejected return frees its units and its amount, and that a rejected claim blocks no return. M7 adds "unless a dispute holds it" to both.
+- `undo-record` "One undo closes the goods of an order" and `undo-calculation` "The value of a line is fixed once" are in no delta of M7: it follows both as they are.
+- After M6 a scenario of M7 that names only an amount, such as "a return of 300000 of an order of 500000", is about a claim without goods. One of 429000 or 82396 is a return of units of the worked order.
 
 ## Decisions
 
@@ -688,7 +701,6 @@ One release: `payment` and `notification` first, then `order`, then `engagement`
 15. **No notice when the seller reports during a dispute.** The stage does not change, so there is no event. The card says it at once, and a rejected dispute tells it with 7 full days.
 16. **A ruling for the buyer that finds nothing tells nobody.** Since a hold reserves its award this needs a hold that staff closed before. The record in the DLQ tells staff, who settle it by hand.
 17. **The admin app keeps its copy of the steps of a dispute** (OPEN, INVESTIGATING). It goes with the service cases (N-43). The copies about what can be disputed go now.
-18. **`analytics` keeps its rule.** It takes the units of an order off when `goods_undone` reaches `goods_paid`, also by a part that equals all goods, while `order` keeps the sold count until a later undo closes the goods. The revenue is right in both; only the count of units differs, and only for a part of exactly that amount.
 
 ## Owner questions
 

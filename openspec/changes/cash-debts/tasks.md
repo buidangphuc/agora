@@ -3,7 +3,7 @@ One lane, in its own worktree. It owns `contexts/payment/**` and `docs/runbooks/
 
 ## 1. Table
 
-- [ ] 1.1 Compare the blocks of the deltas and the next free number of the migrations with `main`, and with M8 when it is merged; copy a changed block again, and take the step of the payout check from `main` ("Seams with M8")
+- [ ] 1.1 Compare the blocks of the deltas and the next free number of the migrations with `main`, and with M8 when it is merged; copy a changed block again, and take the step of the payout check from `main` ("Seams with M8"). New tests use `storetest.PostgresLedger` and the rigs, never a constructor
 - [ ] 1.2 Red: 19 tables in `store/schema_pg_test.go`; the rows that cannot be in `store/cash_debt_pg_test.go` `TestACashDebtRefusesRowsThatCannotBe` (integration)
 - [ ] 1.3 Migration `cash_debts` up and down
 

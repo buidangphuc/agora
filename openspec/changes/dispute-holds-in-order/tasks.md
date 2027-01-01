@@ -32,13 +32,13 @@ Together they own `contexts/ordering/**`, `edge/gateway/**`, the line for `order
 
 ## 4. Rulings: what a claim reserves
 
-- [ ] 4.1 Red: `TestANewReturnCannotTakeWhatIsDisputed`, `TestADisputedReturnKeepsItsValue`, `TestTheValueOfARejectedCashReturnCanBeGivenLater`; `events/dispute_test.go` `TestASmallGoodwillRefundDoesNotStopARuling` and `store/goodwill_test.go` `TestAClaimAskedAgainAfterARejectionIsReservedOnce` in their new words (integration)
+- [ ] 4.1 Red: `TestANewReturnCannotTakeWhatIsDisputed`, `TestADisputedReturnKeepsItsValue`, `TestTheValueOfARejectedCashReturnCanBeGivenLater`, `TestOnlyADisputeHoldsTheFee`; `events/dispute_test.go` `TestASmallGoodwillRefundDoesNotStopARuling` and `store/goodwill_test.go` `TestAClaimAskedAgainAfterARejectionIsReservedOnce` in their new words (integration)
 - [ ] 4.2 `UndoInput.reserved` with the awards of the holds, `AwardLimit` through it, `UndoAsk.At`; `goodwillReserves` goes; the twin in `store/fake/return.go`. The property tests `return_property_test.go`, `undo_property_test.go` and `undo_quote_property_test.go` stay green and get steps that hold, confirm and rule (property)
 
 ## 5. Rulings: one transaction
 
 - [ ] 5.1 Red: `store/dispute_ruling_pg_test.go` `TestEveryRulingHasItsRow` with every row of both tables of the design: a hold that staff closed, a hold closed as `cash_confirmed`, two disputed claims that are both ruled for the buyer, nothing left with a confirmed hold; `TestARulingEndsAHoldThatStaffClosed`, `TestARulingAfterTheConfirmedCashKeepsTheReason`, `TestARulingWithNothingLeftTellsNoDefeat`, `TestAReportDuringTheDisputeKeepsItsSevenDays` (integration)
-- [ ] 5.2 Red: in the same file `TestAPartIsAwarded`, `TestAnAwardThatEqualsTheGoodsDoesNotEndTheSale`, `TestAWholeAwardGivesWhatTheClaimCanGetNow`, `TestALostDisputeStillAsksForTheCompensation`; `TestOwedCashCanBeDisputedAgainAfterThreeDays` (integration)
+- [ ] 5.2 Red: in the same file `TestAPartIsAwarded`, `TestAnAwardThatEqualsTheGoodsClosesThem`, `TestAWholeAwardGivesWhatTheClaimCanGetNow`, `TestALostDisputeStillAsksForTheCompensation`; `TestOwedCashCanBeDisputedAgainAfterThreeDays` (integration)
 - [ ] 5.3 `store/dispute_ruling.go` with `RuleReturn` in place of the stub; `UndoAsk.Award` and `Part` in `PlanUndo`; the twin. Both tests of 1.4 green
 - [ ] 5.4 Red: `store/undo_answer_test.go` `TestAnAnswerBeforeTheRulingKeepsTheQuestion`, `order/undo_ask_test.go` `TestARulingOnCashIsToldTwice` (integration). Then `next_ask_at` and `answerUndo`
 - [ ] 5.5 Red: `TestAnAnswerDuringADisputeDoesNotEndIt`, `TestAnAnswerAndADisputeAtOnce` (integration). Then the hold in `ApplyUndoAnswer` and `reopenUndo`
@@ -64,13 +64,13 @@ Together they own `contexts/ordering/**`, `edge/gateway/**`, the line for `order
 ## 9. Manifests, after both lanes
 
 - [ ] 9.1 README of `order` (RPCs, moves of a return, claims on cash, consumed events, audit, tables, the gauge) and of `gateway`
-- [ ] 9.2 One entry per new scenario in the `FEATURES.yaml` of `order` and `gateway`, in one block; the entries of changed scenarios get their new words. The three scenarios "Dispute units" wait for 10
+- [ ] 9.2 One entry per new scenario in the `FEATURES.yaml` of `order` and `gateway`, in one block; the entries of changed scenarios get their new words. The seven scenarios "Dispute units" wait for 10
 
 ## 10. After M6, when it is merged to `main`
 
-- [ ] 10.1 Take `main` in; the migration keeps the highest number; merge the blocks that both steps change by the table "Seams" of the contract, with the two exceptions of the design; the one about units also goes into a block of "A unit is returned once" of M6
-- [ ] 10.2 Red: `store/dispute_units_pg_test.go` (new) `TestHeldUnitsAreNotFree`, `TestTheUnitsOfAPartAreTakenAndNotUndone`, `TestTheLimitHoldsTheShippingOfARuling` (integration)
-- [ ] 10.3 The table "After M6" of the design: `AwardLimit` and a whole award through `FullAward`, a part through the function beside it, held units in `Free`; the condition for an undo without goods stays in `PlanUndo`, and `undocalc` does not change; the twins
+- [ ] 10.1 Take `main` in; the migration keeps the highest number; merge the blocks that both steps change by the table "Seams" of the contract, with the three exceptions of the design. Three blocks of `undo-record` are new in the delta: "A unit is returned once", "What an order gives back never passes what was paid" and "The shipping fee follows the fault"
+- [ ] 10.2 Red: `store/dispute_units_pg_test.go` (new) `TestHeldUnitsAreNotFree`, `TestTheUnitsOfAPartAreTakenAndNotUndone`, `TestTheLimitHoldsTheShippingOfARuling`, `TestADisputedClaimWithoutGoodsGivesGoodsOnly`, `TestADisputedClaimWithoutGoodsBlocksAReturn`, `TestADisputeThatCouldGiveOnlyTheFeeIsRefused`, `TestARulingWhileOpenClaimsHoldAllGoodsEndsTheDispute`; `TestARulingWaitsForAClaimThatHoldsAllGoods` of M6 in its new words (integration)
+- [ ] 10.3 The table "After M6" of the design: `AwardLimit` and a whole award through `FullAward`, a part through the function beside it, `RefundDecision.Awarded`, held units in `Free`, the held claim in `ClaimedWithoutGoods`, a limit of 0 when open claims hold all goods; `undocalc` and `PlanUndo` do not change; the twins
 - [ ] 10.4 `TestUnitsNeverPassTheLine` of M6 gets steps that hold and rule a part (property); the entries of "Dispute units" in `FEATURES.yaml`. Until this task is done M7 is not merged, if M6 is on `main`
 
 ## 11. Proof
