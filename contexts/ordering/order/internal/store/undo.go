@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/undocalc"
@@ -37,6 +38,12 @@ type Undo struct {
 	XuOwed                bool
 	DecidedAt             time.Time
 	BorneBy               orderv1.UndoBearer
+	Version               int32
+	Booking               paymentv1.UndoBookingState
+	BookingAt             time.Time
+	Refusal               paymentv1.UndoRefusal
+	LateMoney, SellerNet  int64
+	Note, CloseNote       string
 }
 
 // UndoAsk is one decision. Return is the claim of a return as it was before the decision, or the claim written with a
@@ -100,6 +107,7 @@ func PlanUndo(o Order, ask UndoAsk, before Before) (DecidedUndo, error) {
 		ID: "cancel:" + o.ID, OrderID: o.ID, Kind: orderv1.UndoKind_UNDO_KIND_CANCEL, Actor: ask.Actor,
 		Before: o.UndoneGoods + o.UndoneShipping, MoneyStateAt: now, DecidedAt: now,
 		BorneBy: bearerOrSeller(ask.BorneBy),
+		Version: 1, Booking: paymentv1.UndoBookingState_UNDO_BOOKING_STATE_WAITING, BookingAt: now,
 	}
 	d := DecidedUndo{Order: o}
 	calcAsk := undocalc.Ask{Cancel: true}
@@ -107,6 +115,7 @@ func PlanUndo(o Order, ask UndoAsk, before Before) (DecidedUndo, error) {
 	switch ret, g := ask.Return, ask.Goodwill; {
 	case g != nil:
 		u.ID, u.Kind, u.BorneBy = g.UndoID(), orderv1.UndoKind_UNDO_KIND_GOODWILL, g.Bearer()
+		u.Note = g.Note
 		if ret != nil {
 			u.ReturnID = ret.ID
 		}
@@ -205,17 +214,13 @@ func (w undoWriter) decideUndo(ctx context.Context, tx pgx.Tx, o Order, ask Undo
 	if u.ReturnID != "" {
 		returnID = &u.ReturnID
 	}
-	var note string
-	if ask.Goodwill != nil {
-		note = ask.Goodwill.Note
-	}
 	if err := tx.QueryRow(ctx, `INSERT INTO order_undos (id, order_id, seq, kind, return_id, actor, channel, before_value, value,
-			goods_value, shipping_value, money, xu, platform_voucher, all_goods_undone, money_state, money_state_at, dispute_from, xu_owed, decided_at, borne_by, note, platform_voucher_goods, next_ask_at)
-		SELECT $1, $2, COALESCE(MAX(seq), 0) + 1, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23
+			goods_value, shipping_value, money, xu, platform_voucher, all_goods_undone, money_state, money_state_at, dispute_from, xu_owed, decided_at, borne_by, note, platform_voucher_goods, next_ask_at, booking_state_at)
+		SELECT $1, $2, COALESCE(MAX(seq), 0) + 1, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24
 		FROM order_undos WHERE order_id = $2 RETURNING seq`,
 		u.ID, o.ID, enumtext.Of(u.Kind), returnID, enumtext.Of(u.Actor), enumtext.Of(u.Channel), u.Before, u.Value,
-		u.Goods, u.Shipping, u.Money, u.Xu, u.Voucher, u.AllGoodsUndone, enumtext.Of(u.MoneyState), u.MoneyStateAt, u.DisputeFrom, u.XuOwed, u.DecidedAt, enumtext.Of(u.BorneBy), note,
-		u.VoucherGoods, u.DecidedAt.Add(askAgainAfter)).Scan(&u.Seq); err != nil {
+		u.Goods, u.Shipping, u.Money, u.Xu, u.Voucher, u.AllGoodsUndone, enumtext.Of(u.MoneyState), u.MoneyStateAt, u.DisputeFrom, u.XuOwed, u.DecidedAt, enumtext.Of(u.BorneBy), u.Note,
+		u.VoucherGoods, u.DecidedAt.Add(askAgainAfter), u.BookingAt).Scan(&u.Seq); err != nil {
 		return DecidedUndo{}, fmt.Errorf("insert undo %q: %w", u.ID, err)
 	}
 	if w.build == nil {
@@ -251,12 +256,14 @@ func reservedAmounts(ctx context.Context, tx pgx.Tx, orderID, exceptReturnID str
 }
 
 const undoColumns = `id, order_id, COALESCE(return_id, ''), seq, kind, actor, channel, before_value, value, goods_value, shipping_value,
-	money, xu, platform_voucher, all_goods_undone, money_state, money_state_at, dispute_from, cash_reported_at, xu_owed, decided_at, borne_by`
+	money, xu, platform_voucher, all_goods_undone, money_state, money_state_at, dispute_from, cash_reported_at, xu_owed, decided_at, borne_by,
+	version, booking_state, booking_state_at, answer_code, late_money, seller_net, note, cash_close_note`
 
 func scanUndo(row pgx.Row, u *Undo) error {
-	var kind, actor, channel, state, bearer string
+	var kind, actor, channel, state, bearer, booking, code string
 	if err := row.Scan(&u.ID, &u.OrderID, &u.ReturnID, &u.Seq, &kind, &actor, &channel, &u.Before, &u.Value, &u.Goods, &u.Shipping,
-		&u.Money, &u.Xu, &u.Voucher, &u.AllGoodsUndone, &state, &u.MoneyStateAt, &u.DisputeFrom, &u.CashReportedAt, &u.XuOwed, &u.DecidedAt, &bearer); err != nil {
+		&u.Money, &u.Xu, &u.Voucher, &u.AllGoodsUndone, &state, &u.MoneyStateAt, &u.DisputeFrom, &u.CashReportedAt, &u.XuOwed, &u.DecidedAt, &bearer,
+		&u.Version, &booking, &u.BookingAt, &code, &u.LateMoney, &u.SellerNet, &u.Note, &u.CloseNote); err != nil {
 		return err
 	}
 	u.Kind, _ = enumtext.Parse[orderv1.UndoKind](kind)
@@ -264,6 +271,8 @@ func scanUndo(row pgx.Row, u *Undo) error {
 	u.Channel, _ = enumtext.Parse[orderv1.UndoChannel](channel)
 	u.MoneyState, _ = enumtext.Parse[orderv1.UndoMoneyState](state)
 	u.BorneBy, _ = enumtext.Parse[orderv1.UndoBearer](bearer)
+	u.Booking, _ = enumtext.Parse[paymentv1.UndoBookingState](booking)
+	u.Refusal, _ = enumtext.Parse[paymentv1.UndoRefusal](code)
 	return nil
 }
 

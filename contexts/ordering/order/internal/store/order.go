@@ -119,6 +119,8 @@ type Order struct {
 	ShippingPaid         int64
 	UndoneGoods          int64
 	UndoneShipping       int64
+	BuyerErased          bool
+	SellerErased         bool
 	ShipFromProvince     int32
 	EstimatedDeliveryAt  *time.Time
 	// CompletedBy is the orderv1.CompletedBy of the write that won the move to
@@ -319,13 +321,13 @@ func NewPostgresOrderRepository(pool *pgxpool.Pool, ob *outbox.Store, opts ...Or
 const orderItemColumns = `id, order_id, listing_id, variant_id, title, variant_name, quantity, unit_price, image_url, bundle_id, bundle_discount`
 
 var orderColumns = `id, buyer_id, seller_id, status, total_amount, currency, shipping_address, tracking_number, created_at, updated_at, shipping_fee, items_subtotal, payment_method, voucher_code, discount_amount, paid_at, payment_due_at, cancel_reason, payment_reminder_sent_at, shipped_at, auto_complete_at, completed_at, return_window_ends_at, ship_by, checkout_id, platform_voucher_code, platform_discount_amount, voucher_settle_state, flash_release_owed, ship_reminder_sent_at, xu_amount, (SELECT COALESCE(SUM(u.value), 0)::BIGINT FROM order_undos u WHERE u.order_id = orders.id AND u.kind = '` +
-	enumtext.Of(orderv1.UndoKind_UNDO_KIND_GOODWILL) + `'), shop_id, ship_from_province, estimated_delivery_at, goods_paid, shipping_paid, undone_goods, undone_shipping, delivered_at`
+	enumtext.Of(orderv1.UndoKind_UNDO_KIND_GOODWILL) + `'), shop_id, ship_from_province, estimated_delivery_at, goods_paid, shipping_paid, undone_goods, undone_shipping, delivered_at, buyer_erased, seller_erased`
 
 func scanOrder(row pgx.Row, o *Order) error {
 	var addrRaw []byte
 	var statusInt int32
 	var paidAt, dueAt, remindedAt *time.Time
-	if err := row.Scan(&o.ID, &o.BuyerID, &o.SellerID, &statusInt, &o.TotalAmount, &o.Currency, &addrRaw, &o.TrackingNumber, &o.CreatedAt, &o.UpdatedAt, &o.ShippingFee, &o.ItemsSubtotal, &o.PaymentMethod, &o.VoucherCode, &o.DiscountAmount, &paidAt, &dueAt, &o.CancelReason, &remindedAt, &o.ShippedAt, &o.AutoCompleteAt, &o.CompletedAt, &o.ReturnWindowEndsAt, &o.ShipBy, &o.CheckoutID, &o.PlatformVoucherCode, &o.PlatformDiscountAmount, &o.VoucherSettleState, &o.FlashReleaseOwed, &o.ShipReminderSentAt, &o.XuAmount, &o.DirectRefundedAmount, &o.ShopID, &o.ShipFromProvince, &o.EstimatedDeliveryAt, &o.GoodsPaid, &o.ShippingPaid, &o.UndoneGoods, &o.UndoneShipping, &o.DeliveredAt); err != nil {
+	if err := row.Scan(&o.ID, &o.BuyerID, &o.SellerID, &statusInt, &o.TotalAmount, &o.Currency, &addrRaw, &o.TrackingNumber, &o.CreatedAt, &o.UpdatedAt, &o.ShippingFee, &o.ItemsSubtotal, &o.PaymentMethod, &o.VoucherCode, &o.DiscountAmount, &paidAt, &dueAt, &o.CancelReason, &remindedAt, &o.ShippedAt, &o.AutoCompleteAt, &o.CompletedAt, &o.ReturnWindowEndsAt, &o.ShipBy, &o.CheckoutID, &o.PlatformVoucherCode, &o.PlatformDiscountAmount, &o.VoucherSettleState, &o.FlashReleaseOwed, &o.ShipReminderSentAt, &o.XuAmount, &o.DirectRefundedAmount, &o.ShopID, &o.ShipFromProvince, &o.EstimatedDeliveryAt, &o.GoodsPaid, &o.ShippingPaid, &o.UndoneGoods, &o.UndoneShipping, &o.DeliveredAt, &o.BuyerErased, &o.SellerErased); err != nil {
 		return err
 	}
 	o.PaidAt = paidAt

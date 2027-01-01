@@ -133,9 +133,6 @@ func (s *OrderService) DecideReturn(ctx context.Context, id string, decision ord
 	return updated, nil
 }
 
-// cashAnswerWindow is how long the buyer has to dispute a report that the cash was paid.
-const cashAnswerWindow = 7 * 24 * time.Hour
-
 // CanEscalate reports whether the buyer can dispute a return: a rejection while the order is
 // shipped, inside the return window or fresh; cash that the seller still owes after his grace
 // time; and a fresh report that the cash was paid.
@@ -145,7 +142,7 @@ func CanEscalate(ret store.OrderReturn, o store.Order, now time.Time) bool {
 		case orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES:
 			return u.DisputeFrom != nil && !now.Before(*u.DisputeFrom)
 		case orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID:
-			return now.Before(u.MoneyStateAt.Add(cashAnswerWindow))
+			return now.Before(u.MoneyStateAt.Add(store.CashAnswerWindow))
 		}
 		return false
 	}

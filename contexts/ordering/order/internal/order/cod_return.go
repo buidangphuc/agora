@@ -61,7 +61,7 @@ func openCash(ret store.OrderReturn, err error) (store.OrderReturn, error) {
 }
 
 func (s *OrderService) FinishReportedCash(ctx context.Context, now time.Time) (int, error) {
-	due, err := s.returnRepo.ListReportedCash(ctx, now.Add(-cashAnswerWindow), lifecycleBatch)
+	due, err := s.returnRepo.ListReportedCash(ctx, now.Add(-store.CashAnswerWindow), lifecycleBatch)
 	if err != nil {
 		return 0, err
 	}
