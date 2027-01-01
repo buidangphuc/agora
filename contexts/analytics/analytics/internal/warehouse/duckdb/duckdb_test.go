@@ -986,3 +986,24 @@ func TestUpsertListingSellers_AResentListingKeepsOneRow(t *testing.T) {
 	upsertOne(t, w, "L1", "LISTING_STATUS_PUBLISHED", at.Add(time.Hour))
 	wantStatus(t, w, "L1", "LISTING_STATUS_PUBLISHED")
 }
+
+func TestOpenMigratesOrderFactsWithoutOrderTimeColumn(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "w.duckdb")
+	w := openAt(t, path, time.Now())
+	if _, err := w.DB().Exec("ALTER TABLE order_facts DROP COLUMN ordered_at"); err != nil {
+		t.Fatal(err)
+	}
+	at := time.Date(2026, 9, 1, 10, 0, 0, 0, time.UTC)
+	if _, err := w.DB().Exec(`INSERT INTO order_facts (event_id, order_id, listing_id, variant_id, seller_id, quantity, unit_price, currency, occurred_at, status, line_amount)
+		VALUES ('old', 'o0', 'l0', '', 's', 1, 1, 'VND', ?, 'PAID', 1)`, at); err != nil {
+		t.Fatal(err)
+	}
+	w.Close()
+
+	w2 := openAt(t, path, time.Now())
+	defer w2.Close()
+	var ordered time.Time
+	if err := w2.DB().QueryRow("SELECT ordered_at FROM order_facts_net").Scan(&ordered); err != nil || !ordered.Equal(at) {
+		t.Fatalf("ordered_at of an old row = %v, %v, want %v", ordered, err, at)
+	}
+}

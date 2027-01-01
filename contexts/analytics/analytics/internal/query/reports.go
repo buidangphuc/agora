@@ -167,7 +167,7 @@ SELECT f.variant, count(*) AS exposed,
        count(*) FILTER (WHERE EXISTS (
          SELECT 1 FROM %[2]s o
          WHERE o.buyer_id = f.user_key
-           AND o.occurred_at >= f.fe AND o.occurred_at <= f.fe + to_days(CAST(? AS INTEGER)))) AS converted
+           AND o.ordered_at >= f.fe AND o.ordered_at <= f.fe + to_days(CAST(? AS INTEGER)))) AS converted
 FROM first_exp f
 WHERE f.variant IS NOT NULL AND f.variant <> '%[4]s'
 GROUP BY f.variant

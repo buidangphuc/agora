@@ -10,9 +10,9 @@
 # export is absent) and the parameter $as_of (see featurestore/inputs.py). Feature types: int, float, string.
 views:
   - name: user_activity
-    version: 3
+    version: 4
     entity: user_key
-    sql: sql/user_activity_v3.sql
+    sql: sql/user_activity_v4.sql
     features:
       views_7d: int
       clicks_7d: int

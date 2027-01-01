@@ -581,7 +581,7 @@ be written before the serving pointer moves, so a generation is complete or not 
 number of items indexed.
 
 The stage SHALL read only governed inputs: the catalogue and item features from the latest `item_popularity@v3`
-featurestore snapshot, user features from the latest `user_activity@v3` snapshot, and the training pairs from the run's own
+featurestore snapshot, user features from the latest `user_activity@v4` snapshot, and the training pairs from the run's own
 `als_interactions` dataset. With no snapshot the run SHALL exit 2 before Spark starts and register nothing. Item category and
 price are not in those views yet; the towers read them as 0 and nothing substitutes a constant.
 
@@ -963,7 +963,8 @@ input of recommendations: the datasets `als_interactions` and `rank_training` an
 `user_preferences`.
 
 The same boundary SHALL apply to every other record of the user in such an input: a favourite, a follow, a review or a
-paid order counts only when the user has a consented event and the record is after the user's latest denied event. A user
+paid order counts only when the user has a consented event and the record is after the user's latest denied event. A cash order is
+as old as its placement, not as its completion. A user
 without a consented event SHALL have no row in a per-user view or dataset. Favourites and follows older than 13 months SHALL
 NOT count in `user_activity`, so that deleting an old denied event cannot bring back what it excluded.
 
@@ -974,19 +975,19 @@ featurestore registry holds, and every per-user one SHALL apply this rule. Per-l
 #### Scenario: A buyer who refused personalisation has no user features
 
 - **WHEN** a buyer who refused personalisation views and favourites a listing and pays one order, the export cycle completes, and the materialisation and dataset jobs run
-- **THEN** that buyer has no online `user_activity@v3` or `user_preferences@v2` row and no `als_interactions@v4` row
+- **THEN** that buyer has no online `user_activity@v4` or `user_preferences@v2` row and no `als_interactions@v4` row
 - **VERIFIED BY**: `contexts/ai/featurestore/tests/test_consent_filter.py` `test_denied_buyer_has_no_user_feature_row`; `contexts/ai/featurestore/tests/test_consent_filter.py` `test_withdrawn_buyer_has_no_user_feature_row`; `contexts/ai/featurestore/tests/test_consent_filter.py` `test_denied_buyer_has_no_interaction_rows`; `edge/gateway/internal/edge/consent_cookie_test.go` `TestConsentStamp_RejectedBuyerIsFlaggedPersonalizationDenied`; `contexts/analytics/analytics/internal/export/export_test.go` `TestExport_ExportedFileHasConsentAndContextColumns`; `contexts/analytics/analytics/internal/events/tracking_test.go` `TestConsentAndClientIdArePersisted`
 
 #### Scenario: A buyer who agreed again has features from later activity only
 
 - **WHEN** a buyer views, favourites, follows and orders, then refuses personalisation, then agrees again and does the same on another listing
-- **THEN** each count in the buyer's `user_activity@v3` row is 1 and `user_preferences@v2` names only the category of the second listing
+- **THEN** each count in the buyer's `user_activity@v4` row is 1 and `user_preferences@v2` names only the category of the second listing
 - **VERIFIED BY**: `contexts/ai/featurestore/tests/test_consent_filter.py` `test_buyer_who_agreed_again_keeps_only_later_user_features`
 
 #### Scenario: A buyer without a consented event has no user features
 
 - **WHEN** a buyer has a favourite, a follow and a paid order, and either no tracking event or only events with a null consent or `consent_version` 0
-- **THEN** that buyer has no row in `user_activity@v3` and `user_preferences@v2`
+- **THEN** that buyer has no row in `user_activity@v4` and `user_preferences@v2`
 - **VERIFIED BY**: `contexts/ai/featurestore/tests/test_consent_filter.py` `test_activity_without_a_consented_event_gives_no_user_feature_row`
 
 #### Scenario: Old favourites and follows do not count
@@ -1000,3 +1001,8 @@ featurestore registry holds, and every per-user one SHALL apply this rule. Per-l
 - **WHEN** a default path of the recsys configuration names a definition that is missing from the registry, or a per-user one without the consent rule
 - **THEN** the recsys test suite fails naming the setting
 - **VERIFIED BY**: `contexts/ai/recsys/tests/test_config.py` `test_default_paths_name_registered_sources_and_users_need_consent`
+
+#### Scenario: Cash sales: A cash order placed while refusing stays out
+- **WHEN** a buyer places a cash order, sends an event that refuses personalisation after it, agrees again and then confirms the receipt
+- **THEN** `paid_orders_30d` of that buyer does not count the order, and a cash order placed after the new consent counts
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_consent_filter.py` `test_a_cash_order_placed_while_refusing_is_left_out`

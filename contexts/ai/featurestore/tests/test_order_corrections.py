@@ -30,7 +30,7 @@ def test_correction_rows_leave_the_features_unchanged(dirs, settings, redis):
     after = job.materialize(settings, views, redis)["_rows"]
 
     assert after == before
-    assert before["user_activity@v3"][0]["paid_orders_30d"] == 2
+    assert before["user_activity@v4"][0]["paid_orders_30d"] == 2
     con = inputs.connect(dirs[0], AS_OF)
     assert con.execute("SELECT event_id FROM orders ORDER BY event_id").fetchall() == [
         ("p1",),

@@ -347,7 +347,7 @@ pur AS (
   SELECT k.placement_id, k.model_version, k.mature
   FROM %[2]s o JOIN clk k
     ON o.buyer_id = k.user_key AND o.listing_id = k.listing_id
-   AND o.occurred_at BETWEEN k.occurred_at AND k.occurred_at + to_hours(CAST(? AS BIGINT))
+   AND o.ordered_at BETWEEN k.occurred_at AND k.occurred_at + to_hours(CAST(? AS BIGINT))
   WHERE COALESCE(o.buyer_id, '') <> '' AND o.occurred_at <= ?
   QUALIFY row_number() OVER (PARTITION BY o.order_id, o.listing_id, o.variant_id ORDER BY k.occurred_at, k.event_id) = 1
 ),

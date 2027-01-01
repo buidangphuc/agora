@@ -11,7 +11,7 @@ from test_row_counts import FIRST, SECOND, THIRD, materialize, views
 from featurestore import cli, online
 
 RECSYS = Path(__file__).resolve().parents[4] / "contexts/ai/recsys"
-VIEWS = (("item_popularity", 3), ("user_activity", 3), ("item_attributes", 2))
+VIEWS = (("item_popularity", 3), ("user_activity", 4), ("item_attributes", 2))
 ACCEPTED = "as_of=20261009T120000Z.parquet"
 
 
@@ -126,7 +126,7 @@ def test_an_accepted_run_after_a_refused_one_is_published(dirs, env, redis, recs
     names, attributes = recsys(dirs[1])
     assert set(names.values()) == {"as_of=20261009T130000Z.parquet"}
     assert len(attributes) == 2
-    assert redis.get("fs:user_activity:v3:u9") is None
+    assert redis.get("fs:user_activity:v4:u9") is None
 
 
 def test_a_refused_repeat_keeps_the_accepted_manifest_as_the_baseline(dirs, env, redis, capsys):

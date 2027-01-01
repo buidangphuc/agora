@@ -55,7 +55,7 @@ def test_user_activity_features_and_windows(dirs, settings, redis):
         fact("f6", "seller_unfollowed", "u1", h(1), seller="S2"),
     ]
     write_inputs(dirs[0], events, facts)
-    rows = rows_by_id(run(settings, redis)["user_activity@v3"])
+    rows = rows_by_id(run(settings, redis)["user_activity@v4"])
     assert rows["u1"] == {
         "entity_id": "u1",
         "views_7d": 3,
@@ -82,7 +82,7 @@ def test_paid_orders_30d_window_edges_and_future(dirs, settings, redis):
         order("fut", "u1", h(-1)),  # after AS_OF
     ]
     write_inputs(dirs[0], [ev("e1", "view", "u1", "L1", h(1))], [], orders)
-    rows = rows_by_id(run(settings, redis)["user_activity@v3"])
+    rows = rows_by_id(run(settings, redis)["user_activity@v4"])
     assert rows["u1"]["paid_orders_30d"] == 3
 
 
@@ -95,7 +95,7 @@ def test_paid_orders_30d_counts_distinct_orders_not_lines(dirs, settings, redis)
         order("c1", "u2", h(2), order_id="C", status="CANCELLED"),
     ]
     write_inputs(dirs[0], [ev(f"e-{u}", "view", u, "L1", h(1)) for u in ("u1", "u2")], [], orders)
-    rows = rows_by_id(run(settings, redis)["user_activity@v3"])
+    rows = rows_by_id(run(settings, redis)["user_activity@v4"])
     assert rows["u1"]["paid_orders_30d"] == 2
     assert rows["u2"]["paid_orders_30d"] == 0
 
@@ -103,13 +103,13 @@ def test_paid_orders_30d_counts_distinct_orders_not_lines(dirs, settings, redis)
 def test_order_without_buyer_counts_for_nobody(dirs, settings, redis):
     orders = [order("n1", None, h(2)), order("n2", "", h(2)), order("k1", "u1", h(2))]
     write_inputs(dirs[0], [ev("e1", "view", "u1", "L1", h(1))], [], orders)
-    rows = rows_by_id(run(settings, redis)["user_activity@v3"])
+    rows = rows_by_id(run(settings, redis)["user_activity@v4"])
     assert set(rows) == {"u1"} and rows["u1"]["paid_orders_30d"] == 1
 
 
 def test_buyer_whose_only_recent_activity_is_an_order_has_a_row(dirs, settings, redis):
     write_inputs(dirs[0], [ev("e1", "view", "buyer", "L1", d(20))], [], [order("o1", "buyer", h(3))])
-    rows = rows_by_id(run(settings, redis)["user_activity@v3"])
+    rows = rows_by_id(run(settings, redis)["user_activity@v4"])
     assert rows["buyer"] == {
         "entity_id": "buyer",
         "views_7d": 0,
@@ -130,10 +130,25 @@ def test_order_facts_without_buyer_column_exits_2(dirs, env, redis, capsys):
     assert "buyer_id" in cap.err
 
 
+def test_a_completed_cash_order_counts_as_a_paid_order(dirs, settings, redis):
+    orders = [
+        order("cash", "u1", d(3), ordered_at=d(8)),
+        order("slow", "u2", d(3), ordered_at=d(35)),
+    ]
+    write_inputs(dirs[0], [ev(f"e-{u}", "view", u, "L1", h(1)) for u in ("u1", "u2")], [], orders)
+    rows = rows_by_id(run(settings, redis)["user_activity@v4"])
+    assert (rows["u1"]["paid_orders_30d"], rows["u2"]["paid_orders_30d"]) == (1, 1)
+
+    path = dirs[0] / "order_facts.parquet"
+    pq.write_table(pq.read_table(path).drop_columns(["ordered_at"]), path)
+    rows = rows_by_id(run(settings, redis)["user_activity@v4"])
+    assert (rows["u1"]["paid_orders_30d"], rows["u2"]["paid_orders_30d"]) == (1, 1)
+
+
 def test_tampered_paid_orders_fails_parity(dirs, env, redis, capsys):
     write_inputs(dirs[0], [ev("e1", "view", "buyer", "L1", h(1))], [], [order("o1", "buyer", h(3))])
     assert cli.main(["materialize"], env, redis) == 0
-    key = "fs:user_activity:v3:buyer"
+    key = "fs:user_activity:v4:buyer"
     row = json.loads(redis.get(key))
     assert row["paid_orders_30d"] == 1
     row["paid_orders_30d"] = 7
@@ -185,7 +200,7 @@ def test_as_of_excludes_later_rows(dirs, settings, redis):
     ]
     facts = [fact("f1", "favorite_added", "late-fav", h(1), listing="L1", ing=h(-2))]
     write_inputs(dirs[0], events, facts)
-    assert set(rows_by_id(run(settings, redis)["user_activity@v3"])) == {"early"}
+    assert set(rows_by_id(run(settings, redis)["user_activity@v4"])) == {"early"}
 
 
 def test_snapshot_manifest_and_online(dirs, settings, redis):
@@ -193,7 +208,7 @@ def test_snapshot_manifest_and_online(dirs, settings, redis):
     views = registry.load_registry(settings.registry_dir)
     job.materialize(settings, views, redis, now=datetime(2026, 10, 9, 12, 5, 0))
     out = dirs[1]
-    snap = out / "user_activity/v3/as_of=20261009T120000Z.parquet"
+    snap = out / "user_activity/v4/as_of=20261009T120000Z.parquet"
     snap_row = pq.read_table(snap).to_pylist()[0]
     assert snap_row["user_key"] == "u1" and snap_row["views_7d"] == 1 and "entity_id" not in snap_row
     item = pq.read_table(out / "item_popularity/v3/as_of=20261009T120000Z.parquet").to_pylist()[0]
@@ -203,19 +218,19 @@ def test_snapshot_manifest_and_online(dirs, settings, redis):
     by = {v["name"]: v for v in m["views"]}
     assert by["user_activity"]["rows"] == 1 and len(by["user_activity"]["definition_sha256"]) == 64
     assert "order_facts.parquet" in {i["name"] for i in m["inputs"]}
-    assert json.loads(redis.get("fs:user_activity:v3:u1"))["views_7d"] == 1
-    assert redis.get("fs:user_activity:current") == "3"
+    assert json.loads(redis.get("fs:user_activity:v4:u1"))["views_7d"] == 1
+    assert redis.get("fs:user_activity:current") == "4"
     meta = json.loads(redis.get("fs:user_activity:meta"))
     assert meta["as_of"] == m["as_of"] and meta["materialized_at"] == "2026-10-09T12:05:00Z"
     assert meta["input_watermark"] <= meta["as_of"]
-    assert 0 < redis.ttl("fs:user_activity:v3:u1") <= 172800
+    assert 0 < redis.ttl("fs:user_activity:v4:u1") <= 172800
 
 
 def test_two_runs_keep_both_snapshots(dirs, env, redis):
     write_inputs(dirs[0], [ev("e1", "view", "u1", "L1", h(1))], [])
     for a in ("2026-10-09T12:00:00Z", "2026-10-09T13:00:00Z"):
         assert cli.main(["materialize"], {**env, "AS_OF": a}, redis) == 0
-    for view, ver in (("user_activity", "v3"), ("item_popularity", "v3")):
+    for view, ver in (("user_activity", "v4"), ("item_popularity", "v3")):
         assert len(list((dirs[1] / view / ver).glob("as_of=*.parquet"))) == 2
     assert manifest_of(dirs[1], "20261009T130000Z")["as_of"] == "2026-10-09T13:00:00Z"
 
@@ -224,7 +239,7 @@ def test_parity_ok_then_tampered_exits_3(dirs, env, redis, capsys):
     write_inputs(dirs[0], [ev("e1", "view", "buyer", "L1", h(1))], [])
     assert cli.main(["materialize"], env, redis) == 0
     assert cli.main(["parity"], env, redis) == 0
-    key = "fs:user_activity:v3:buyer"
+    key = "fs:user_activity:v4:buyer"
     row = json.loads(redis.get(key))
     row["views_7d"] = 99
     redis.set(key, json.dumps(row))
@@ -237,7 +252,7 @@ def test_parity_ok_then_tampered_exits_3(dirs, env, redis, capsys):
 def test_missing_online_row_is_a_mismatch(dirs, env, redis):
     write_inputs(dirs[0], [ev("e1", "view", "buyer", "L1", h(1))], [])
     assert cli.main(["materialize"], env, redis) == 0
-    redis.delete("fs:user_activity:v3:buyer")
+    redis.delete("fs:user_activity:v4:buyer")
     assert cli.main(["parity"], env, redis) == 3
 
 
@@ -247,7 +262,7 @@ def test_missing_input_exits_2(env, redis):
 
 def test_hash_guard_exits_4(dirs, env, redis, registry_copy, monkeypatch):
     write_inputs(dirs[0], [ev("e1", "view", "u1", "L1", h(1))], [])
-    sql = registry_copy / "sql/user_activity_v3.sql"
+    sql = registry_copy / "sql/user_activity_v4.sql"
     sql.write_text(sql.read_text() + "\n-- edited without a version bump\n")
     orig = Settings.from_env.__func__
     monkeypatch.setattr(
@@ -278,7 +293,7 @@ def test_committed_lock_matches_registry(settings):
     views = registry.load_registry(settings.registry_dir)
     registry.check_lock(settings.registry_dir, views)
     assert {v.key for v in views} == {
-        "user_activity@v3",
+        "user_activity@v4",
         "item_popularity@v3",
         "item_attributes@v1",
         "item_attributes@v2",

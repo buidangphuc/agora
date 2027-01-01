@@ -91,7 +91,7 @@ _FIELDS: list[tuple[str, str, str, Callable[[str], Any]]] = [
     # on these only. *_PATH (an explicit file) wins over the latest as_of=*.parquet under *_DIR.
     ("item_features_dir", "ITEM_FEATURES_DIR", "/features/item_popularity/v3", _as_str),
     ("item_features_path", "ITEM_FEATURES_PATH", "", _as_str),
-    ("user_features_dir", "USER_FEATURES_DIR", "/features/user_activity/v3", _as_str),
+    ("user_features_dir", "USER_FEATURES_DIR", "/features/user_activity/v4", _as_str),
     ("user_features_path", "USER_FEATURES_PATH", "", _as_str),
     # Attribute snapshots (item_attributes@v1: category, price; user_preferences@v2: preferred categories).
     # Optional: without an item snapshot the towers read category/price/preferences as 0, unless
@@ -195,7 +195,7 @@ class Settings:
     two_tower_dim: int = 32
     item_features_dir: str = "/features/item_popularity/v3"
     item_features_path: str = ""
-    user_features_dir: str = "/features/user_activity/v3"
+    user_features_dir: str = "/features/user_activity/v4"
     user_features_path: str = ""
     item_attributes_dir: str = "/features/item_attributes/v1"
     item_attributes_path: str = ""

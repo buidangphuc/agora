@@ -33,6 +33,7 @@ type paidLine struct {
 type paidOrder struct {
 	id    string
 	at    time.Time
+	cash  bool
 	lines []paidLine
 }
 
@@ -51,6 +52,7 @@ func drawPaidOrders(t *rapid.T) []paidOrder {
 		orders[i] = paidOrder{
 			id:    fmt.Sprintf("order-%d", i),
 			at:    sep(2, 17).Add(time.Duration(rapid.IntRange(-2, 2).Draw(t, "seconds from midnight in Vietnam")) * time.Second),
+			cash:  rapid.Bool().Draw(t, "cash"),
 			lines: rapid.SliceOfN(line, 1, 5).Draw(t, "lines"),
 		}
 	}
@@ -65,14 +67,22 @@ func paidEnvelope(t *rapid.T, o paidOrder) []byte {
 			SellerId: paidSellers[l.seller], Quantity: l.quantity, UnitPrice: l.price,
 		}
 	}
-	payload, err := proto.Marshal(&orderv1.OrderPaidEvent{
+	kind := events.OrderPaidEventType
+	var sale proto.Message = &orderv1.OrderPaidEvent{
 		OrderId: o.id, BuyerId: "buyer", Currency: "VND", PaidAt: timestamppb.New(o.at), Items: items,
-	})
+	}
+	if o.cash {
+		kind = events.OrderCompletedEventType
+		sale = &orderv1.OrderCompleted{
+			OrderId: o.id, BuyerId: "buyer", Currency: "VND", CompletedAt: timestamppb.New(o.at), Items: items,
+		}
+	}
+	payload, err := proto.Marshal(sale)
 	if err != nil {
 		t.Fatal(err)
 	}
 	envelope, err := proto.Marshal(&eventsv1.EventEnvelope{
-		EventId: "event-" + o.id, Type: events.OrderPaidEventType, OccurredAt: timestamppb.New(o.at), Payload: payload,
+		EventId: "event-" + o.id, Type: kind, OccurredAt: timestamppb.New(o.at), Payload: payload,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -166,9 +176,17 @@ func TestRevenueIsTheSumOfEveryPaidLineHoweverTheEventsArrive(t *testing.T) {
 			if want := wantSellerDays(orders, i); !slices.Equal(b.Days, want) {
 				t.Fatalf("days of %s = %+v, want %+v", seller, b.Days, want)
 			}
+			var days, bestSellers int64
 			for _, d := range b.Days {
-				allSellers += d.Revenue
+				days += d.Revenue
 			}
+			for _, sku := range b.TopSkus {
+				bestSellers += sku.Revenue
+			}
+			if bestSellers != days {
+				t.Fatalf("best sellers of %s add up to %d, the days to %d", seller, bestSellers, days)
+			}
+			allSellers += days
 		}
 
 		s, err := repo.PlatformOrderSummary(ctx, sep(1, 0))

@@ -339,3 +339,63 @@ func TestListingReplay_EndsBehindATransactionMarker(t *testing.T) {
 	assert.Equal(t, int32(0), *warn.Partition)
 	assert.Equal(t, *warn.EndOffset-2, *warn.LastOffset, "only the marker is between the last record and the end")
 }
+
+func stockEvent(t *testing.T, eventID, listing string, stock int32, at time.Time) *kgo.Record {
+	t.Helper()
+	value := marshal(t, &eventsv1.EventEnvelope{
+		EventId:    eventID,
+		Type:       "platform.listing.v1.ListingStockChanged",
+		Payload:    marshal(t, &listingv1.ListingStockChanged{ListingId: listing, Stock: stock}),
+		OccurredAt: timestamppb.New(at),
+	})
+	return &kgo.Record{Key: []byte(listing), Value: value}
+}
+
+func readStock(t *testing.T, path string) map[string]int32 {
+	t.Helper()
+	w, err := duckdb.Open(context.Background(), path)
+	require.NoError(t, err)
+	defer w.Close()
+	rows, err := w.DB().QueryContext(context.Background(), "SELECT event_id, stock FROM stock_facts")
+	require.NoError(t, err)
+	defer rows.Close()
+	out := map[string]int32{}
+	for rows.Next() {
+		var id string
+		var stock int32
+		require.NoError(t, rows.Scan(&id, &stock))
+		require.NotContains(t, out, id)
+		out[id] = stock
+	}
+	require.NoError(t, rows.Err())
+	return out
+}
+
+func TestListingReplay_FillsStockFactsOnce(t *testing.T) {
+	brokers := testkit.Redpanda(t)
+	s := baseSettings(t, brokers, map[string]string{"LOG_LEVEL": "warn"})
+	stored, err := duckdb.Open(context.Background(), s.Warehouse.DuckDBPath)
+	require.NoError(t, err)
+	require.NoError(t, stored.WriteStockFacts(context.Background(), []*warehouse.StockFactRecord{
+		{EventID: "s1/", ListingID: "L1", Stock: 5, OccurredAt: replayT1},
+		{EventID: "s2/", ListingID: "L1", Stock: 4, OccurredAt: replayT2},
+	}))
+	require.NoError(t, stored.Close())
+	produce(t, brokers, s.Kafka.ListingTopic,
+		stockEvent(t, "s1", "L1", 5, replayT1),
+		stockEvent(t, "s2", "L1", 4, replayT2),
+		stockEvent(t, "s3", "L2", 9, replayT1),
+		&kgo.Record{Key: []byte("bad"), Value: []byte{0xff, 0xff, 0xff, 0xff, 0x01}},
+		stockEvent(t, "s4", "L2", 0, replayT2),
+		stockEvent(t, "s5", "L3", 1, replayT1),
+	)
+	logs := captureStdout(t)
+	want := map[string]int32{"s1/": 5, "s2/": 4, "s3/": 9, "s4/": 0, "s5/": 1}
+
+	require.NoError(t, runReplay(t, s))
+	assert.Equal(t, want, readStock(t, s.Warehouse.DuckDBPath))
+	require.NoError(t, runReplay(t, s))
+	assert.Equal(t, want, readStock(t, s.Warehouse.DuckDBPath))
+
+	assert.Contains(t, logs(), "decode listing record failed")
+}

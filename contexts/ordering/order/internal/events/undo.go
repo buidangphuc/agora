@@ -63,6 +63,8 @@ func BuildUndoDecidedOutboxRow(d store.DecidedUndo) (outbox.Row, []byte, error) 
 	}
 	if o.PaidAt != nil {
 		event.SalePaidAt = timestamppb.New(o.PaidAt.UTC())
+	} else if o.Status == store.OrderStatusCompleted && o.CompletedAt != nil {
+		event.CashSaleAt = timestamppb.New(o.CompletedAt.UTC())
 	}
 	payload, err := proto.Marshal(event)
 	if err != nil {

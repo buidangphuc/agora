@@ -210,6 +210,13 @@ func (r *PostgresOrderRepository) writeCompleted(ctx context.Context, tx pgx.Tx,
 	if r.completedOutbox == nil {
 		return nil
 	}
+	if o.PaidAt == nil {
+		in, err := readUndoInput(ctx, tx, o)
+		if err != nil {
+			return err
+		}
+		o.GoodsClosed = in.before(UndoAsk{}).GoodsClosed
+	}
 	row, err := r.completedOutbox(o)
 	if err != nil {
 		return fmt.Errorf("build order completed outbox row: %w", err)
