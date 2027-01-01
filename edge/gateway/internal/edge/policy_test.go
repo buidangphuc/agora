@@ -60,6 +60,7 @@ func TestAdminProceduresPinnedSet(t *testing.T) {
 		orderv1connect.OrderServiceListOrdersForStaffProcedure,  // order-team-rights
 		orderv1connect.OrderServiceListReturnsForStaffProcedure, // order-team-rights
 		orderv1connect.OrderServiceCloseCashClaimProcedure,
+		orderv1connect.OrderServiceCloseDisputeHoldProcedure,
 		orderv1connect.OrderServiceGetDeliveryDetailsProcedure,
 		orderv1connect.OrderServiceRetryUndoBookingProcedure,
 		paymentv1connect.PaymentServiceListPayoutsProcedure,
@@ -250,6 +251,7 @@ func TestPromotionAndStaffPolicyEntries(t *testing.T) {
 		orderv1connect.OrderServiceListOrdersForStaffProcedure:                        staffperm.OrderView,
 		orderv1connect.OrderServiceListReturnsForStaffProcedure:                       staffperm.ReturnView,
 		orderv1connect.OrderServiceCloseCashClaimProcedure:                            staffperm.ReturnDecide,
+		orderv1connect.OrderServiceCloseDisputeHoldProcedure:                          staffperm.DisputeDecide,
 		orderv1connect.OrderServiceGetDeliveryDetailsProcedure:                        staffperm.ShipmentView,
 		orderv1connect.OrderServiceForceFailSagaProcedure:                             staffperm.OrderForceCancel,
 		orderv1connect.OrderServiceListSellerCodFlagsProcedure:                        staffperm.CodFlagView,
