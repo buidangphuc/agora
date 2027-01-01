@@ -252,9 +252,7 @@ describe("/checkout/pay/[id]", () => {
     expect(
       screen.getByRole("heading", { name: "Đơn hàng đã bị hủy" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText("Agora đã hủy đơn hàng này."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Agora đã hủy đơn hàng này.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Xem đơn hàng" })).toHaveAttribute(
       "href",
       "/account/orders",

@@ -3,7 +3,6 @@ import { PayButton } from "@/features/payment/PayButton";
 import { type ViewOrder, listBuyerOrdersResult } from "@/lib/gateway/orders";
 import { getPayment } from "@/lib/gateway/payment";
 import { getPrincipal } from "@/lib/gateway/session";
-import { buyerCancelNote } from "@fe-platform/contract/views/cancelReasons";
 import {
   CancelReason,
   OrderStatus,
@@ -12,6 +11,7 @@ import {
   PaymentMethod,
   PaymentStatus,
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import { buyerCancelNote } from "@fe-platform/contract/views/cancelReasons";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import {
