@@ -128,6 +128,7 @@ const UNDO_FACTS: Record<keyof Labels["undoFact"], true> = {
   BOOKING_REFUSED: true,
   BOOKING_WAITING: true,
   SHIPPING: true,
+  SHIPPING_OF_TOTAL: true,
   NOTHING_DUE: true,
   NOTHING_MORE: true,
   WITHOUT_GOODS_BUYER: true,

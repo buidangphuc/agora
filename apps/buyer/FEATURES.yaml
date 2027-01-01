@@ -20617,6 +20617,25 @@ features:
         - "packages/web/ui/src/adapters/UndoCard.test.tsx::names the shipping fee"
     notes: "return-lines-contract: VERIFIED BY the tests above; no e2e scenario yet."
 
+  - id: undo-words.return-lines-the-fee-is-named-against-the-total
+    title: "Return words: The fee is named against the total when the money is smaller"
+    persona: buyer
+    priority: P2
+    summary: "Return words: The fee is named against the total when the money is smaller (change return-lines-contract)"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the card of a return with money 20000, xu 62396 and shipping 32000 is written for buyer and seller with the cash owed and with the money on the way, and for the seller with money 32000"
+      - "Then the first cards say \"Trong tổng tiền hoàn 82.396đ có 32.000đ phí vận chuyển.\" and the last says \"Trong đó có 32.000đ phí vận chuyển.\""
+    tags: [undo-words, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/undos.test.ts::names the fee against the total when the money is smaller"
+    notes: "return-lines-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
   - id: undo-words.return-lines-an-empty-number-is-not-0
     title: "Return words: An empty number is not 0"
     persona: buyer

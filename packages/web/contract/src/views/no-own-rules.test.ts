@@ -15,15 +15,19 @@ const RULES: Record<string, RegExp> = {
 };
 
 const LEFT = String.raw`(?:goodsLeft|shippingLeft|claimLimit)\b`;
-const OPERATOR = String.raw`(?:\+|(?<!-)-(?!-)|[!=]==?|<=?|(?<!=)>=?)`;
+const OPERATOR = String.raw`(?:\+=?|(?<!-)-(?!-)=?|[!=]==?|<=?|(?<!=)>=?)`;
+const BEFORE_NAME = String.raw`(?:(?:Number|Math\.\w+)?\(\s*)*(?:\w+[?!]?\.)*`;
+const AFTER_NAME = String.raw`(?:\s*\?\?\s*\d+)?(?:\s*\))*`;
 
 RULES["reads where the returned goods are for the stock"] =
   /\bstockState\b|\bUndoStockState\b/;
 RULES["adds or compares what is left of an order"] = new RegExp(
-  String.raw`\b${LEFT}\s*${OPERATOR}|${OPERATOR}\s*(?:\w+\??\.)*${LEFT}`,
+  String.raw`\b${LEFT}${AFTER_NAME}\s*${OPERATOR}|${OPERATOR}\s*${BEFORE_NAME}${LEFT}`,
 );
 
-const PRICE_OF_UNITS = /\bunitPrice\b\s*\*|\*\s*(?:\w+\??\.)*unitPrice\b/;
+const PRICE_OF_UNITS = new RegExp(
+  String.raw`\bunitPrice\b${AFTER_NAME}\s*\*|\*=?\s*${BEFORE_NAME}unitPrice\b`,
+);
 const OF_A_RETURN = /(?:return|undo|goodsback)[^/]*$/i;
 
 const sources = (dir: string): string[] =>

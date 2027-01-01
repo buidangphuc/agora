@@ -188,6 +188,7 @@ export interface Labels {
     | "BOOKING_REFUSED"
     | "BOOKING_WAITING"
     | "SHIPPING"
+    | "SHIPPING_OF_TOTAL"
     | "NOTHING_DUE"
     | "NOTHING_MORE"
     | "WITHOUT_GOODS_BUYER"

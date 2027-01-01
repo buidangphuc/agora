@@ -243,14 +243,14 @@ export function undoFacts(
   const nothing = claim && givesNothing(u);
   const withoutGoods = claim && u.returnKind === ReturnKind.REFUND_ONLY;
   const stock = (state: UndoStockState) => !buyer && u.stockState === state;
+  const withFee =
+    open &&
+    u.shipping > 0 &&
+    total >= u.shipping &&
+    u.stage !== UndoStage.CANCELLED_NOT_COLLECTED;
   const facts: [keyof Labels["undoFact"], boolean][] = [
-    [
-      "SHIPPING",
-      open &&
-        u.shipping > 0 &&
-        total >= u.shipping &&
-        u.stage !== UndoStage.CANCELLED_NOT_COLLECTED,
-    ],
+    ["SHIPPING", withFee && u.money >= u.shipping],
+    ["SHIPPING_OF_TOTAL", withFee && u.money < u.shipping],
     [
       "XU_COMING",
       buyer &&

@@ -617,7 +617,10 @@ describe("words of an undo", () => {
       },
       { ...split, stage: UndoStage.MONEY_ON_THE_WAY },
     ]) {
-      expect(undoFacts(undo(over), "buyer")).toEqual([fee]);
+      expect(undoFacts(undo(over), "buyer")).toEqual([
+        fee,
+        "62.396 xu sẽ về tài khoản xu của bạn.",
+      ]);
       expect(undoFacts(undo(over), "seller")).toEqual([fee]);
     }
     expect(

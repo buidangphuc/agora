@@ -5,9 +5,13 @@ import { type ViewUndo, undoFacts } from "@fe-platform/contract/views/undos";
 
 export function splitFacts(undo: ViewUndo) {
   const feeTexts = [
-    fill(labelOf("undoFact", "SHIPPING"), {
-      shipping: formatMoney(undo.shipping),
-    }).text,
+    ...(["SHIPPING", "SHIPPING_OF_TOTAL"] as const).map(
+      (name) =>
+        fill(labelOf("undoFact", name), {
+          shipping: formatMoney(undo.shipping),
+          total: formatMoney(undo.money + undo.xu),
+        }).text,
+    ),
     labelOf("undoFact", "WITHOUT_GOODS_STAFF"),
   ];
   const facts = undoFacts(undo, "staff");

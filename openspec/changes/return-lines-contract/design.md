@@ -415,7 +415,8 @@ New and changed entries of `V/labels/{types,vi,en}.ts`. English says the same wi
 | | DAMAGED | Sản phẩm bị hư hỏng khi nhận |
 | | OTHER | Lý do khác |
 | `undoAction` | RECORD_GOODS_BACK | Nhập lại kho |
-| `undoFact` | SHIPPING, all readers: `shipping_value` above 0, not rejected, not closed | Trong đó có {shipping} phí vận chuyển. |
+| `undoFact` | SHIPPING, all readers: `shipping_value` above 0 and not above the money, not rejected, not closed | Trong đó có {shipping} phí vận chuyển. |
+| | SHIPPING_OF_TOTAL, the same, with the money below `shipping_value` and money plus xu not below it | Trong tổng tiền hoàn {total} có {shipping} phí vận chuyển. |
 | | NOTHING_DUE, all readers: a claim with asked 0, money and xu 0, not rejected, not closed, parts known | Voucher đã trả hết tiền hàng nên không có tiền hoàn lại. |
 | | NOTHING_MORE, all readers: the same with asked above 0, not decided. Decided, LESS_THAN_ASKED says it | Giá trị của đơn đã nằm trong khoản hoàn khác nên yêu cầu này không có thêm tiền. |
 | | WITHOUT_GOODS_BUYER: a claim of kind REFUND_ONLY, not rejected, not closed | Không gồm phí vận chuyển. Bạn không thể gửi thêm yêu cầu trả hàng cho đơn này. |
