@@ -15311,6 +15311,23 @@ features:
         - "contexts/ordering/order/internal/store/undo_work_pg_test.go::TestPageAndAlertUseTheSameLimits"
     notes: "order-tells-the-stage (undo-stages): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: order.undo-queues-a-repeat-starts-the-wait-again
+    title: "Undo queues: A repeat starts the wait again"
+    persona: admin
+    priority: P1
+    summary: "Undo queues: A repeat starts the wait again (change order-tells-the-stage)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When an undo has waited for payment for 16 minutes and staff repeat it"
+      - "Then it stays in NOT_BOOKED with the time of the repeat, is not late, offers no RETRY_BOOKING, the gauge does not count it, and no UndoProgressed is written"
+    tags: [order, undo]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/rpc/undo_work_pg_test.go::TestARepeatStartsTheWaitAgain"
+    notes: "order-tells-the-stage (undo-stages): VERIFIED BY the tests above; no e2e scenario."
+
   - id: order.undo-queues-one-claim-does-not-close-the-page
     title: "Undo queues: One claim does not close the page"
     persona: admin

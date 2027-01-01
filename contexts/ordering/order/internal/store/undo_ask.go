@@ -172,6 +172,11 @@ func (r *PostgresOrderRepository) RetryUndo(ctx context.Context, undoID string, 
 	}
 	booking, _ := enumtext.Parse[paymentv1.UndoBookingState](u.booking)
 	next := u.nextAsk
+	if booking == paymentv1.UndoBookingState_UNDO_BOOKING_STATE_WAITING {
+		if _, err := tx.Exec(ctx, `UPDATE order_undos SET booking_state_at = $2, updated_at = $2 WHERE id = $1`, undoID, now); err != nil {
+			return none, fmt.Errorf("restart the wait of undo %q: %w", undoID, err)
+		}
+	}
 	if booking == paymentv1.UndoBookingState_UNDO_BOOKING_STATE_REFUSED {
 		booking = paymentv1.UndoBookingState_UNDO_BOOKING_STATE_WAITING
 		if err := r.reopenUndo(ctx, tx, undoID, by, now); err != nil {
