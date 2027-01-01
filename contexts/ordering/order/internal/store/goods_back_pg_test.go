@@ -163,6 +163,9 @@ func TestASilentSellerHoldsNothingBack(t *testing.T) {
 	o := r.sold()
 	u := r.returned(o)
 	pool := r.pool
+	if _, err := pool.Exec(t.Context(), `UPDATE order_undos SET booking_state = 'booked' WHERE id = $1`, u.ID); err != nil {
+		t.Fatal(err)
+	}
 	returns := store.NewPostgresReturnRepository(r.pool, newOutbox(t, r.pool), store.WithReturnsClosedOutbox(events.BuildReturnsClosedOutboxRow))
 	if _, err := pool.Exec(t.Context(), `UPDATE orders SET status = 4, return_window_ends_at = now() - interval '1 minute' WHERE id = $1`, o.ID); err != nil {
 		t.Fatal(err)

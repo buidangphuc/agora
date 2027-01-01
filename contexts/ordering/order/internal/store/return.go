@@ -108,6 +108,7 @@ type ReturnRepository interface {
 	ListAutoApprovable(ctx context.Context, now time.Time, limit int) ([]OrderReturn, error)
 	ListAutoRefundable(ctx context.Context, now time.Time, limit int) ([]OrderReturn, error)
 	CodReturnRepository
+	GoodsBackRepository
 }
 
 // ReturnOutboxBuilder turns a created return into the outbox row to persist with it;

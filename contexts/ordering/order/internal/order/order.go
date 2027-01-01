@@ -63,6 +63,8 @@ type OrderService struct {
 	owedVoucherAfter store.VoucherSettleCursor
 	voucherMu        sync.Mutex
 	owedXu           string
+	owedMuStock      sync.Mutex
+	owedStock        string
 
 	// placer places a checkout's orders and binds their reservations atomically
 	// (design D6). Resolved in NewOrderService.

@@ -74,7 +74,7 @@ func TestAWrongAnswerIsRefused(t *testing.T) {
 	rejected := r.claim(t, r.soldTwoLines(t, true).ID, 0)
 	r.decide(rmaSeller(), t, rejected, reject)
 	closed := r.claim(t, r.soldTwoLines(t, true).ID, 0)
-	r.exec(t, `UPDATE order_returns SET status = 'CLOSED' WHERE id = $1`, closed)
+	r.exec(t, `UPDATE order_returns SET status = $2 WHERE id = $1`, closed, store.ReturnStatusClosed)
 	money := r.claim(t, r.soldTwoLines(t, true).ID, 500)
 	r.decide(rmaSeller(), t, money, approve)
 	r.decide(rmaSeller(), t, money, refundNow)

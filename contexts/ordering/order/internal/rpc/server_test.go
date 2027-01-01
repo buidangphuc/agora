@@ -362,3 +362,7 @@ func unitsOfOrder(o *orderv1.Order) []*orderv1.OrderItemUnits {
 	}
 	return lines
 }
+
+func (m *mockDomainClient) ReturnStock(context.Context, *listingv1.ReturnStockRequest, ...grpc.CallOption) (*listingv1.ReturnStockResponse, error) {
+	return &listingv1.ReturnStockResponse{}, nil
+}

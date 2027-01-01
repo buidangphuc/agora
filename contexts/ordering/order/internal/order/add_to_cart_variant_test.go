@@ -4,6 +4,8 @@ import (
 	"context"
 	"testing"
 
+	"google.golang.org/grpc"
+
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store/fake"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
@@ -86,4 +88,8 @@ func TestAddToCartWithoutAListingInTheAnswerAddsNothing(t *testing.T) {
 	if items, err := carts.GetCart(context.Background(), "b1"); err != nil || len(items) != 0 {
 		t.Errorf("cart = %+v, %v; want empty", items, err)
 	}
+}
+
+func (f *flashDomain) ReturnStock(context.Context, *listingv1.ReturnStockRequest, ...grpc.CallOption) (*listingv1.ReturnStockResponse, error) {
+	return &listingv1.ReturnStockResponse{}, nil
 }

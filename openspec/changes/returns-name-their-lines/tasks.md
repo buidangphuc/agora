@@ -37,9 +37,9 @@ Needs `return-lines-contract`. Three lanes, as in "Order of the work" of the des
 
 ## 5. Goods back
 
-- [ ] 5.1 Red: `goods_back_pg_test.go`, `goods_back_test.go` in `order` and `rpc`, `principal_test.go` (Postgres, unit)
-- [ ] 5.2 `RecordGoodsBack`, the inline call, `SweepOwedStock` with its component, `upstreamtest` with `ReturnStock`
-- [ ] 5.3 The gauge `order.stock_owed`, with its test
+- [x] 5.1 Red: `goods_back_pg_test.go`, `goods_back_test.go` in `order` and `rpc`, `principal_test.go` (Postgres, unit)
+- [x] 5.2 `RecordGoodsBack`, the inline call, `SweepOwedStock` with its component, `upstreamtest` with `ReturnStock`
+- [x] 5.3 The gauge `order.stock_owed`, with its test
 
 ## 6. Proof and docs
 
