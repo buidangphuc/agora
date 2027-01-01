@@ -41,9 +41,5 @@ class SellerOrdersPage(BasePage):
     def detail_links(self) -> Locator:
         return self.page.get_by_role("link", name="Chi tiết")
 
-    @property
-    def fulfill_button(self) -> Locator:
-        return self.page.get_by_role("button", name="Xác nhận gửi").first
-
     def is_displayed(self) -> bool:
         return "/seller/orders" in self.page.url

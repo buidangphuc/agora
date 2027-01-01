@@ -26,9 +26,9 @@ def when_cod(oic, name: str, shop: str, amount: int) -> None:  # noqa: F811
     oic.orders[shop] = orders[0]["id"]
 
 
-@when(parsers.parse('the shop "{shop}" ships and completes the order'))
-def when_complete(oic, shop: str) -> None:  # noqa: F811
-    s.put_in_status(oic, oic.orders[shop], oic.actors["bo"], oic.actors[shop], s.COMPLETED)
+@when(parsers.parse('the shop "{shop}" ships the order and "{name}" receives it'))
+def when_complete(oic, shop: str, name: str) -> None:  # noqa: F811
+    s.put_in_status(oic, oic.orders[shop], oic.actors[name], oic.actors[shop], s.COMPLETED)
 
 
 @when(

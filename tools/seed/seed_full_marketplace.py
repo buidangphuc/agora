@@ -19,9 +19,11 @@ import datetime
 import json
 import os
 import random
+import subprocess
 import sys
 import time
 import uuid
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 try:
@@ -38,6 +40,21 @@ DEFAULT_GATEWAY_URL = os.environ.get("GATEWAY_URL", "http://localhost:8080")
 DEFAULT_PASSWORD = "pass123"
 ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "admin@agora.test")
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "admin-dev-password-123")
+SHIPPING_EMAIL = os.getenv("SHIPPING_EMAIL", "shipping@agora.test")
+SHIPPING_PASSWORD = os.getenv("SHIPPING_PASSWORD", "shipping-dev-password-123")
+SHIPPING_STAFF_SCRIPT = Path(__file__).resolve().with_name("seed_shipping_staff.py")
+ORDER_SVC = "/platform.order.v1.OrderService"
+LOGISTICS_SVC = "/platform.logistics.v1.LogisticsService"
+PARCEL_DELIVERED = "PARCEL_STATE_DELIVERED"
+TOWARDS_DOOR = (
+    PARCEL_DELIVERED,
+    "PARCEL_STATE_OUT_FOR_DELIVERY",
+    "PARCEL_STATE_IN_TRANSIT",
+    "PARCEL_STATE_PICKED_UP",
+)
+ORDER_COMPLETED = "ORDER_STATUS_COMPLETED"
+MAX_MOVES = 50
+PARCEL_WAIT_S = 45.0
 
 CATEGORIES = [
     {"id": "cat-electronics", "name": "Điện Tử & Thiết Bị Số"},
@@ -1158,6 +1175,9 @@ class MarketplaceSeeder:
         self.created_vouchers: List[Dict[str, Any]] = []
         self.created_orders: List[Dict[str, Any]] = []
         self.emitted_tracking_events: List[Dict[str, Any]] = []
+        self.completed_orders = 0
+        self.refused_checkouts = 0
+        self.unpaid_orders = 0
 
     def check_health(self) -> bool:
         if self.client.dry_run:
@@ -1473,13 +1493,112 @@ class MarketplaceSeeder:
 
         print(f"✓ Emitted {len(self.emitted_tracking_events)} tracking beacons across views, impressions, clicks, adds & purchases.")
 
-    def _complete_order_for_review(self, buyer_token: str, listing: Dict[str, Any]) -> Optional[str]:
-        """Place a one-item COD order for the buyer and have the listing's seller complete it.
+    def shipping_staff_token(self) -> str:
+        code, res = self.client.post(
+            "/platform.identity.v1.AuthService/Login", {"identifier": ADMIN_EMAIL, "password": ADMIN_PASSWORD}
+        )
+        owner = res.get("result", res).get("token") if isinstance(res, dict) else None
+        if code != 200 or not owner:
+            raise SystemExit(f"could not sign in the admin: HTTP {code} {res}")
+        env = {
+            **os.environ,
+            "GW": self.client.base_url,
+            "OWNER_TOKEN": owner,
+            "SHIPPING_EMAIL": SHIPPING_EMAIL,
+            "SHIPPING_PASSWORD": SHIPPING_PASSWORD,
+        }
+        if subprocess.run([sys.executable, str(SHIPPING_STAFF_SCRIPT)], env=env).returncode != 0:
+            raise SystemExit("could not seed the shipping staff")
+        code, res = self.client.post(
+            "/platform.identity.v1.AuthService/Login",
+            {"identifier": SHIPPING_EMAIL, "password": SHIPPING_PASSWORD},
+        )
+        token = res.get("result", res).get("token") if isinstance(res, dict) else None
+        if code != 200 or not token:
+            raise SystemExit(f"could not sign in the shipping staff: HTTP {code} {res}")
+        return token
 
-        Returns the order id, or None when the order could not be placed/completed.
-        """
-        s_token = self.seller_tokens.get(listing.get("seller_user"))
-        if not s_token:
+    def _must(self, path: str, payload: dict, token: str, order: str) -> Dict[str, Any]:
+        code, res = self.client.post(path, payload, token=token)
+        if code != 200 or not isinstance(res, dict):
+            raise SystemExit(f"order {order}: {path.rsplit('/', 1)[-1]} HTTP {code} {res}")
+        return res
+
+    def _wait(self, path: str, payload: dict, token: str, order: str, pick) -> Any:
+        deadline = time.monotonic() + PARCEL_WAIT_S
+        while True:
+            res = self._must(path, payload, token, order)
+            found = pick(res)
+            if found:
+                return found
+            if time.monotonic() >= deadline:
+                raise SystemExit(f"order {order}: {path.rsplit('/', 1)[-1]} still answers {res}")
+            time.sleep(0.5)
+
+    def complete_orders(self, orders: List[Tuple[str, str, str]]):
+        """Ship, deliver and receive cash orders, each `(order_id, seller token, buyer token)`."""
+        if self.client.dry_run or not orders:
+            return
+        staff = self.shipping_staff_token()
+        for order_id, seller_token, _ in orders:
+            self._must(f"{ORDER_SVC}/UpdateOrderStatus", {"id": order_id, "status": 3}, seller_token, order_id)
+
+        def to_buyer(res):
+            parcels = res.get("parcels", [])
+            return next((p for p in parcels if p.get("direction") == "PARCEL_DIRECTION_TO_BUYER"), None)
+
+        ids = [order_id for order_id, _, _ in orders]
+        parcels = [
+            self._wait(f"{LOGISTICS_SVC}/ListParcels", {"search": order_id}, staff, order_id, to_buyer)
+            for order_id in ids
+        ]
+        self._deliver(ids, parcels, staff)
+        for order_id, _, buyer_token in orders:
+            self._wait(
+                f"{ORDER_SVC}/GetOrder",
+                {"id": order_id},
+                buyer_token,
+                order_id,
+                lambda res: res.get("order", {}).get("deliveredAt"),
+            )
+        for order_id, _, buyer_token in orders:
+            code, res = self.client.post(f"{ORDER_SVC}/ConfirmReceipt", {"id": order_id}, token=buyer_token)
+            if code == 200:
+                continue
+            order = self._must(f"{ORDER_SVC}/GetOrder", {"id": order_id}, buyer_token, order_id)
+            if order.get("order", {}).get("status") != ORDER_COMPLETED:
+                raise SystemExit(f"order {order_id}: ConfirmReceipt HTTP {code} {res}")
+
+    def _deliver(self, ids: List[str], parcels: List[Dict[str, Any]], staff: str):
+        while waiting := [i for i, p in enumerate(parcels) if p["state"] != PARCEL_DELIVERED]:
+            for start in range(0, len(waiting), MAX_MOVES):
+                group = waiting[start : start + MAX_MOVES]
+                moves = []
+                for i in group:
+                    allowed = parcels[i].get("allowedMoves", [])
+                    target = next((t for t in TOWARDS_DOOR if t in allowed), None)
+                    if not target:
+                        raise SystemExit(f"order {ids[i]}: the parcel cannot be delivered: {parcels[i]}")
+                    moves.append(
+                        {
+                            "code": parcels[i]["code"],
+                            "toState": target,
+                            "expectedVersion": parcels[i]["version"],
+                            "requestKey": str(uuid.uuid4()),
+                        }
+                    )
+                named = ", ".join(ids[i] for i in group)
+                res = self._must(f"{LOGISTICS_SVC}/MoveParcels", {"moves": moves}, staff, named)
+                results = res.get("results", [])
+                for n, i in enumerate(group):
+                    result = results[n] if n < len(results) else {}
+                    if "parcel" not in result:
+                        raise SystemExit(f"order {ids[i]}: the move was refused: {result.get('refusal') or res}")
+                    parcels[i] = result["parcel"]
+
+    def _complete_order_for_review(self, buyer_token: str, listing: Dict[str, Any]) -> Optional[str]:
+        """Place a one-item COD order for the buyer; returns its id, or None when the seller has no token."""
+        if not self.seller_tokens.get(listing.get("seller_user")):
             return None
         self.client.post("/platform.order.v1.CartService/ClearCart", {}, token=buyer_token)
         variant_id = listing["variants"][0]["sku"] if listing.get("variants") else ""
@@ -1488,20 +1607,15 @@ class MarketplaceSeeder:
             {"listing_id": listing["id"], "variant_id": variant_id, "quantity": 1},
             token=buyer_token,
         )
-        _, res = self.client.post(
-            "/platform.order.v1.OrderService/CreateOrder", {"payment_method": 1}, token=buyer_token
+        code, res = self.client.post(
+            f"{ORDER_SVC}/CreateOrder", {"payment_method": 1}, token=buyer_token
         )  # 1: COD
-        orders = res.get("orders", []) if isinstance(res, dict) else []
-        if len(orders) != 1 or not orders[0].get("id"):
+        if self.client.dry_run:
             return None
-        order_id = orders[0]["id"]
-        for target in (3, 4):  # ORDER_STATUS_SHIPPED, ORDER_STATUS_COMPLETED (seller token)
-            self.client.post(
-                "/platform.order.v1.OrderService/UpdateOrderStatus",
-                {"id": order_id, "status": target, "tracking_number": f"SPX-VN-{uuid.uuid4().hex[:8].upper()}"},
-                token=s_token,
-            )
-        return order_id
+        orders = res.get("orders", []) if isinstance(res, dict) else []
+        if code != 200 or len(orders) != 1 or not orders[0].get("id"):
+            raise SystemExit(f"listing {listing['id']}: review order not placed: CreateOrder HTTP {code} {res}")
+        return orders[0]["id"]
 
     def seed_order_history_and_reviews(self, days: int = 30):
         print(f"\n🛒 [6/6] Simulating {days}-Day Order History, Reviews & DuckDB Warehouse Outbox Events...")
@@ -1509,13 +1623,14 @@ class MarketplaceSeeder:
 
         # 1. Seed Verified Product Reviews
         buyer_keys = list(self.buyer_tokens.keys())
+        reviews = []
         for idx, listing in enumerate(self.created_listings[:15]):
             rating, comment = random.choice(AUTHENTIC_REVIEWS)
             buyer_idx = idx % len(buyer_keys)
             b_token = self.buyer_tokens[buyer_keys[buyer_idx]]
 
             # CreateReview requires the caller's COMPLETED order containing the listing:
-            # place a COD order for just this listing, the seller ships + completes it.
+            # place a COD order for just this listing, then take it through its parcel.
             order_id = self._complete_order_for_review(b_token, listing)
             if order_id:
                 review_payload = {
@@ -1524,12 +1639,20 @@ class MarketplaceSeeder:
                     "comment": comment,
                     "order_id": order_id,
                 }
-                self.client.post("/platform.engagement.v1.EngagementService/CreateReview", review_payload, token=b_token)
+                s_token = self.seller_tokens[listing["seller_user"]]
+                reviews.append(((order_id, s_token, b_token), review_payload))
             self.client.post("/platform.engagement.v1.EngagementService/RecordView", {"listing_id": listing["id"]})
             self.client.post("/platform.engagement.v1.EngagementService/AddFavorite", {"listing_id": listing["id"]}, token=b_token)
 
+        self.complete_orders([order for order, _ in reviews])
+        for (order_id, _, b_token), review_payload in reviews:
+            self._must("/platform.engagement.v1.EngagementService/CreateReview", review_payload, b_token, order_id)
+
         # 2. Simulate 30-day realistic order flow
         order_count = 0
+        shipments: List[Tuple[str, str, str]] = []
+        unpaid: Dict[str, str] = {}
+        refused: List[str] = []
         for day_offset in range(days, -1, -1):
             order_date = now - datetime.timedelta(days=day_offset, hours=random.randint(1, 20), minutes=random.randint(0, 50))
             daily_orders = random.randint(2, 6)
@@ -1565,33 +1688,34 @@ class MarketplaceSeeder:
                 if isinstance(res, dict) and "orders" in res and res["orders"]:
                     order_id = res["orders"][0].get("id", order_id)
 
-                # Advance every placed order to COMPLETED along the order transition
-                # table: the order's seller ships it (PENDING -> SHIPPED, cash on
-                # delivery) and then completes it (SHIPPED -> COMPLETED). A buyer may
-                # not set these statuses, so the seller's token is used.
+                # Only cash orders are taken through their parcel: an online order is never
+                # paid here, so it cannot be handed over and stays pending.
                 seller_by_listing = {l["id"]: l.get("seller_user") for l in self.created_listings}
                 placed = res.get("orders", []) if isinstance(res, dict) else []
+                if not self.client.dry_run and (code != 200 or not placed):
+                    refused.append(f"CreateOrder HTTP {code} {res}")
+                status_by_listing = {}
+                order_by_listing = {}
                 for placed_order in placed:
                     items = placed_order.get("items") or []
                     seller_user = seller_by_listing.get(items[0].get("listingId")) if items else None
                     s_token = self.seller_tokens.get(seller_user) if seller_user else None
-                    if not s_token:
-                        continue
-                    for target in (3, 4):  # ORDER_STATUS_SHIPPED, ORDER_STATUS_COMPLETED
-                        self.client.post(
-                            "/platform.order.v1.OrderService/UpdateOrderStatus",
-                            {
-                                "id": placed_order.get("id"),
-                                "status": target,
-                                "tracking_number": f"SPX-VN-{uuid.uuid4().hex[:8].upper()}",
-                            },
-                            token=s_token,
-                        )
+                    status = "ORDER_STATUS_PENDING"
+                    if s_token and order_payload["payment_method"] == 1:
+                        shipments.append((placed_order.get("id"), s_token, b_token))
+                        status = ORDER_COMPLETED
+                    else:
+                        unpaid[placed_order.get("id")] = b_token
+                    for item in items:
+                        status_by_listing[item.get("listingId")] = status
+                        order_by_listing[item.get("listingId")] = placed_order.get("id")
 
                 # Record order simulation row for DuckDB / reporting
                 for it in order_items:
+                    if not self.client.dry_run and it["id"] not in status_by_listing:
+                        continue
                     self.created_orders.append({
-                        "order_id": order_id,
+                        "order_id": order_by_listing.get(it["id"], order_id),
                         "buyer_id": buyer_id,
                         "seller_id": it["seller_id"],
                         "listing_id": it["id"],
@@ -1600,11 +1724,28 @@ class MarketplaceSeeder:
                         "unit_price": it["price"],
                         "currency": "VND",
                         "occurred_at": order_date.strftime("%Y-%m-%dT%H:%M:%SZ"),
-                        "status": "ORDER_STATUS_COMPLETED",
+                        "status": status_by_listing.get(it["id"], ORDER_COMPLETED),
                     })
 
-        print(f"✓ Created {order_count} completed orders with 30-day realistic time-series demand distribution.")
-        print(f"✓ Added 15+ verified reviews, ratings, favorites & view engagements.")
+        if refused and not shipments and not unpaid:
+            raise SystemExit(f"no checkout was placed, {len(refused)} refused: {refused[0]}")
+        self.complete_orders(shipments)
+        for order_id, b_token in unpaid.items():
+            status = self._must(f"{ORDER_SVC}/GetOrder", {"id": order_id}, b_token, order_id)["order"]["status"]
+            for row in self.created_orders:
+                if row["order_id"] == order_id:
+                    row["status"] = status
+        self.completed_orders = order_count if self.client.dry_run else len(shipments)
+        self.unpaid_orders = len(unpaid)
+        self.refused_checkouts = len(refused)
+        print(f"✓ Simulated {order_count} checkouts with 30-day realistic time-series demand distribution.")
+        print(
+            f"✓ Completed orders: {self.completed_orders}; unpaid orders: {self.unpaid_orders}; "
+            f"refused checkouts: {self.refused_checkouts}."
+        )
+        if refused:
+            print(f"⚠️ First refusal: {refused[0]}")
+        print(f"✓ Added {len(reviews)} verified reviews, ratings, favorites & view engagements.")
 
     def export_dataset(self, file_path: str):
         print(f"\n💾 Exporting complete generated marketplace dataset to: {file_path}")
@@ -1681,6 +1822,9 @@ def main():
     print(f"  • Vouchers:        {len(seeder.created_vouchers)} platform & shop voucher campaigns")
     print(f"  • Telemetry:       {len(seeder.emitted_tracking_events)} GA4 ecommerce interaction beacons")
     print(f"  • Simulated Orders:{len(seeder.created_orders)} 30-day historical order line facts")
+    print(f"  • Completed Orders:{seeder.completed_orders}")
+    print(f"  • Unpaid Orders:   {seeder.unpaid_orders}")
+    print(f"  • Refused Checkouts:{seeder.refused_checkouts}")
     print("=" * 70)
 
 

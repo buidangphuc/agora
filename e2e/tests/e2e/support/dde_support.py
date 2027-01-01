@@ -1,7 +1,7 @@
 """Gateway flows for engagement-dispute-escalation (initiative q6-trust-enforcement).
 
 Black box through the public edge with real, distinct users. The returns come from the prm_rma
-helpers and the audit trail is read with QueryAuditLog as admin. Timers come from compose/standing.yaml (auto-complete 12s, return window 20s).
+helpers and the audit trail is read with QueryAuditLog as admin. Timers come from compose/standing.yaml (auto-complete 12s after delivery, return window 20s).
 """
 
 from __future__ import annotations
@@ -40,7 +40,7 @@ def order_with_return(w: OicWorld, order: str, state: str, ret: str) -> tuple[st
     """A shipped COD order of the scenario's seller with one return in `state`.
 
     Everything runs back to back: a rejected return escalates only while the order is shipped or
-    inside the 20 s return window that follows the 12 s auto-complete.
+    inside the 20 s return window that follows the auto-complete, which comes 12 s after delivery.
     """
     seller, buyer = w.actors["seller"], w.actors["buyer"]
     order_id = o.place_order(w, buyer, "L", 1)

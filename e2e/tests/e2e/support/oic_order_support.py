@@ -271,7 +271,8 @@ def put_in_status(w: OicWorld, order_id: str, buyer: Actor, seller: Actor, targe
     """Drive a fresh Pending order to ``target`` along legal paths only.
 
     Paid: online mock payment (settlement consumer) of an order placed with ``ONLINE``.
-    Shipped/Completed: the seller, on a ``COD`` order.
+    Shipped: the seller, on a ``COD`` order.
+    Completed: its parcel is then delivered and the buyer confirms receipt.
     """
     if target == PENDING:
         return
@@ -282,7 +283,9 @@ def put_in_status(w: OicWorld, order_id: str, buyer: Actor, seller: Actor, targe
     if target in (SHIPPED, COMPLETED):
         ok(post(w, seller, ORDER, "UpdateOrderStatus", {"id": order_id, "status": SHIPPED}))
         if target == COMPLETED:
-            ok(post(w, seller, ORDER, "UpdateOrderStatus", {"id": order_id, "status": COMPLETED}))
+            from tests.e2e.support import parcel_support
+
+            parcel_support.receive((order_id, buyer.token))
         return
     raise ValueError(target)
 

@@ -15,6 +15,7 @@ from pytest_bdd import given, parsers, then, when
 
 from tests.e2e.support import oic_order_support as o
 from tests.e2e.support import order_lifecycle_support as ol
+from tests.e2e.support import parcel_support
 from tests.e2e.support import plp_support as p
 from tests.e2e.support import srm_support as srm
 from tests.e2e.support.oic_order_support import OicWorld, ok, post
@@ -80,11 +81,12 @@ def a_buyer(cod_world, name):
     p.buyer(cod_world, name)
 
 
-@given(parsers.parse('"{buyer}" has a shipped COD order "{label}" of {qty:d} of "{listing}"'))
-def has_shipped_cod(cod_world, buyer, label, qty, listing):
+@given(parsers.parse('"{buyer}" has a delivered COD order "{label}" of {qty:d} of "{listing}"'))
+def has_delivered_cod(cod_world, buyer, label, qty, listing):
     w = cod_world
     order_id = ol.place(w, w.actors[buyer], listing, qty, COD)
     ol.ship(w, order_id, w.listings[listing]["seller"])
+    parcel_support.deliver((order_id, w.actors[buyer].token))
     w.orders[label] = order_id
     w.data.setdefault("order_listing", {})[label] = listing
     w.data["shipped_t"] = time.time()

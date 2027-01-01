@@ -6,12 +6,14 @@ from playwright.sync_api import expect
 from pytest_bdd import given, parsers, then, when
 
 from config.settings import get_settings
+from src.api.services import OrderService
 from src.constants import PageName, timeouts
 from src.models import User
 from src.pages import OrderDetailPage, OrdersListPage
 from src.utils import data as fake
 from src.utils import get_test_data_manager
-from tests.e2e.flows import complete_order_as_seller, create_order_via_api, login_via_api
+from tests.e2e.flows import create_order_via_api, login_via_api
+from tests.e2e.support import parcel_support
 from tests.e2e.support.world import World
 
 SETTINGS = get_settings()
@@ -37,10 +39,12 @@ def _place_order(world: World) -> str:
     return order_id
 
 
-def _complete(world: World, order_id: str) -> None:
-    """Ship and complete the order as its seller, then act as the buyer again."""
+def _deliver(world: World, order_id: str) -> None:
+    """Ship the order as its seller and deliver its parcel; nobody confirms receipt."""
     seller = world.state.seeded_seller or get_test_data_manager().get_user_by_role("seller")
-    complete_order_as_seller(world, seller, order_id, restore_token=_buyer(world).token)
+    assert seller.token, "no seeded seller; tag the scenario @needsListing"
+    OrderService(token=seller.token).update_order_status(order_id, "ORDER_STATUS_SHIPPED")
+    parcel_support.deliver((order_id, _buyer(world).token))
 
 
 def _orders(world: World) -> OrdersListPage:
@@ -58,7 +62,7 @@ def _url(world: World, path: str) -> str:
 # ── Given: order data ────────────────────────────────────────────────────
 @given("the buyer has a delivered order")
 def buyer_has_delivered_order(world: World) -> None:
-    _complete(world, _place_order(world))
+    _deliver(world, _place_order(world))
 
 
 @given("an order belongs to a different buyer")

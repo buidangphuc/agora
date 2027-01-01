@@ -98,7 +98,7 @@ def audit_names_member(world: World) -> None:
     b = st.bag(world)
     for target_type, target_id, action in (
         ("order", b["paid_order"], "order.staff_view"),
-        ("order", b["paid_order"], "shipment.admin_create"),
+        ("order", b["paid_order"], "order.admin_status_update"),
         ("return_request", b["return_id"], "return.admin_status_update"),
     ):
         found = aud.events_for(world, target_type, target_id, action=action)

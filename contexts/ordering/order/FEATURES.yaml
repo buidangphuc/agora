@@ -823,7 +823,7 @@ features:
     priority: P2
     summary: "Direct refund: The refund reaches the seller, the buyer and the figures (change direct-refund-event)"
     entry_route: /seller/orders
-    services: [payment, order, analytics, notification, gateway]
+    services: [payment, order, analytics, notification, gateway, logistics]
     preconditions:
       login: seller
     acceptance:
@@ -11608,7 +11608,7 @@ features:
     priority: P1
     summary: "Scenario of change order-fulfilment-integrity."
     entry_route: /
-    services: [order, promotion]
+    services: [order, promotion, logistics]
     acceptance:
       - "When the buyer calls `ConfirmReceipt` for a `Shipped` COD order that holds a shop voucher and a platform voucher"
       - "Then the order is `Completed` and `CommitReservation` is called once with the order id and once with `platform:<checkout id>`"

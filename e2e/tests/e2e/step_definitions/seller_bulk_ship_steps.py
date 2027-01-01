@@ -6,6 +6,7 @@ cancel go through the real gateway API; the batch itself runs through the real p
 
 from __future__ import annotations
 
+import re
 import uuid
 
 from playwright.sync_api import expect
@@ -14,7 +15,7 @@ from pytest_bdd import given, parsers, then, when
 from src.api.services import AddressService, CartService, OrderService
 from src.constants import timeouts
 from src.core.base_page import goto_streamed
-from src.pages.seller_bulk_ship_page import CANCELLED_REASON, SellerBulkShipPage
+from src.pages.seller_bulk_ship_page import SellerBulkShipPage
 from tests.e2e.support import d2_support as d2
 from tests.e2e.support.apps import app_url
 from tests.e2e.support.world import World
@@ -84,19 +85,17 @@ def select_all(world: World) -> None:
     _check(world, _st(world)["orders"])
 
 
-@when(
-    parsers.parse(
-        'the seller types the tracking number "{prefix}" for the first order and confirms'
-    )
-)
-def ship_with_tracking(world: World, prefix: str) -> None:
-    st = _st(world)
-    st["tracking"] = f"{prefix}-{uuid.uuid4().hex[:6]}".upper()
+@when("the seller confirms the bulk hand-over")
+def confirm_hand_over(world: World) -> None:
     page = _page(world)
     page.ship_button.click()
     expect(page.modal).to_be_visible(timeout=timeouts.DEFAULT)
-    page.modal.get_by_label(f"Mã vận đơn #{st['orders'][0][:8]}").fill(st["tracking"])
     page.confirm_button.click()
+
+
+def _order_of_seller(world: World, order_id: str) -> dict:
+    token = _st(world)["seller"]["token"]
+    return OrderService(token=token).get_order(order_id)["order"]
 
 
 @then("the bulk-ship result list shows no failure reason")
@@ -104,7 +103,8 @@ def no_failure(world: World) -> None:
     results = _page(world).results
     expect(results).to_be_visible(timeout=timeouts.NAVIGATION)
     expect(results.get_by_role("listitem")).to_have_count(len(_st(world)["orders"]))
-    expect(results).not_to_contain_text(CANCELLED_REASON)
+    statuses = [_order_of_seller(world, o)["status"] for o in _st(world)["orders"]]
+    assert statuses == ["ORDER_STATUS_SHIPPED"] * len(statuses), statuses
 
 
 @then(parsers.parse('{count:d} of the bulk-ship orders show "Đang giao" on the order list'))
@@ -115,8 +115,10 @@ def shipped_on_list(world: World, count: int) -> None:
     assert len(shipped) == count, shipped
 
 
-@then("the first bulk-ship order shows the typed tracking number on its detail page")
-def tracking_on_detail(world: World) -> None:
-    st = _st(world)
-    world.page.goto(app_url(world.settings, f"/seller/orders/{st['orders'][0]}"))
-    expect(world.page.locator("body")).to_contain_text(st["tracking"], timeout=timeouts.NAVIGATION)
+@then("the first bulk-ship order shows its parcel code on its detail page")
+def parcel_code_on_detail(world: World) -> None:
+    order_id = _st(world)["orders"][0]
+    code = _order_of_seller(world, order_id).get("trackingNumber", "")
+    assert re.fullmatch(r"CC[0-9]{10}", code), code
+    world.page.goto(app_url(world.settings, f"/seller/orders/{order_id}"))
+    expect(world.page.locator("body")).to_contain_text(code, timeout=timeouts.NAVIGATION)

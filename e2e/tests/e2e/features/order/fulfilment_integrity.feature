@@ -13,6 +13,7 @@ Feature: Shipping and voucher settlement of an order stay consistent
     And "b1" has a Pending order for 1 of "L" placed with the voucher
     And the voucher is used 0 times
     When "sa" calls UpdateOrderStatus to Shipped on the order
+    And the parcel of the order is delivered
     And "b1" confirms receipt of the order
     Then the order read by "b1" is Completed
     And the voucher ends up used 1 times

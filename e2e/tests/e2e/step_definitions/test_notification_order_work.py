@@ -9,6 +9,8 @@ vacuously.
 
 from __future__ import annotations
 
+import re
+
 from pytest_bdd import parsers, scenarios, then, when
 
 from tests.e2e.step_definitions.oic_order_steps import *  # noqa: F401,F403
@@ -41,8 +43,8 @@ def when_pays(oic, b):
     s.wait_status(oic, buyer, oic.orders["order"], s.PAID)
 
 
-@when(parsers.parse('"{seller}" ships the order without a tracking code'))
-def when_ships_without_code(oic, seller):
+@when(parsers.parse('"{seller}" ships the order'))
+def when_ships(oic, seller):
     ol.ship(oic, oic.orders["order"], oic.actors[seller])
 
 
@@ -61,10 +63,17 @@ def then_exactly_one(oic, who, title, link):
     oic.data["notification"] = found[0]
 
 
-@then("that notification does not mention a tracking code")
-def then_no_tracking_code(oic):
-    body = oic.data["notification"].get("body", "")
-    assert body and "Mã vận đơn" not in body, oic.data["notification"]
+@then(parsers.parse('"{who}" has exactly one shipped notice with the parcel code of the order'))
+def then_shipped_notice(oic, who):
+    actor, order_id = oic.actors[who], oic.orders["order"]
+    want = {"code": nw.SHIPPED_BUYER, "order_id": order_id}
+    found = nw.wait_count(oic, actor, timeout=nw.APPEAR_S, **want)
+    assert found, f"{who} has no shipped notice of {order_id}; feed={nw.feed(oic, actor)}"
+    found = nw.settle(oic, actor, **want)
+    assert len(found) == 1, f"{who}: expected one shipped notice of {order_id}, got {found}"
+    parcel_code = s.get_order(oic, actor, order_id).get("trackingNumber", "")
+    assert re.fullmatch(r"CC[0-9]{10}", parcel_code), parcel_code
+    assert found[0].get("params", {}).get("trackingCode") == parcel_code, found[0]
 
 
 @then(parsers.parse('"{who}" has no "{title}" notification linking to "{link}"'))

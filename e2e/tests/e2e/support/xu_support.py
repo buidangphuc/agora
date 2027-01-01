@@ -4,6 +4,7 @@ import uuid
 
 from config.settings import get_settings
 from tests.e2e.support import oic_order_support as s
+from tests.e2e.support import parcel_support
 from tests.e2e.support import referral_support as rf
 from tests.e2e.support.srm_support import eventually
 
@@ -32,12 +33,17 @@ def wait_balance(
     eventually(reached, f"a balance of {want} xu", timeout_s, 0.5)
 
 
-def first_purchase(w: s.OicWorld, buyer: s.Actor) -> None:
+def shipped_purchase(w: s.OicWorld, buyer: s.Actor) -> str:
     name = f"first-{uuid.uuid4().hex[:8]}"
     seller = s.register(w, name, "seller")
     s.create_listing(w, name, seller, 1, price=50000)
     order_id = s.place_order(w, buyer, name, 1)
-    s.put_in_status(w, order_id, buyer, seller, s.COMPLETED)
+    s.put_in_status(w, order_id, buyer, seller, s.SHIPPED)
+    return order_id
+
+
+def first_purchase(w: s.OicWorld, buyer: s.Actor) -> None:
+    parcel_support.receive((shipped_purchase(w, buyer), buyer.token))
 
 
 def earn(w: s.OicWorld, buyer: s.Actor, amount: int) -> None:
@@ -59,6 +65,6 @@ def earn(w: s.OicWorld, buyer: s.Actor, amount: int) -> None:
         for _ in range(rewards)
     ]
     rf.wait_invited(w, buyer, rewards)
-    for friend in friends:
-        first_purchase(w, friend)
+    orders = [(shipped_purchase(w, friend), friend.token) for friend in friends]
+    parcel_support.receive(*orders)
     wait_balance(w, buyer, amount, release_s + BALANCE_WAIT_S)

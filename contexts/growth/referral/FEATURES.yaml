@@ -1730,6 +1730,7 @@ features:
   - identity
   - order
   - gateway
+  - logistics
   acceptance:
   - Given an invitee whose first order created a pending reward
   - When the invitee returns that whole order in cash and confirms the cash, and the order is closed

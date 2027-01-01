@@ -7,7 +7,7 @@ Feature: Seller bulk ship on /seller/orders (seller-bulk-ship, initiative seller
     Given a bulk-ship seller has 3 shippable orders
     When the seller opens the order list
     And the seller selects all the bulk-ship orders
-    And the seller types the tracking number "T1" for the first order and confirms
+    And the seller confirms the bulk hand-over
     Then the bulk-ship result list shows no failure reason
     And 3 of the bulk-ship orders show "Đang giao" on the order list
-    And the first bulk-ship order shows the typed tracking number on its detail page
+    And the first bulk-ship order shows its parcel code on its detail page
