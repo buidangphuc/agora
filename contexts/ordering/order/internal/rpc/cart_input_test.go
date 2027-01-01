@@ -43,7 +43,7 @@ func newCartInputRig(t *testing.T) *cartInputRig {
 		if _, err := r.carts.AddItem(ctx, store.CartItem{ID: "line_" + user, UserID: user, ListingID: "lst_1", Quantity: 2, UnitPrice: 1000}); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := orders.CreateOrder(ctx, store.Order{ID: "ord_" + user, BuyerID: user}); err != nil {
+		if _, err := orders.CreateOrder(ctx, store.Order{Items: oneLine(1), ID: "ord_" + user, BuyerID: user}); err != nil {
 			t.Fatal(err)
 		}
 	}

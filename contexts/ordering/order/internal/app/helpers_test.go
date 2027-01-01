@@ -7,6 +7,9 @@ import (
 	"testing"
 	"time"
 
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
@@ -163,5 +166,12 @@ func setDatabaseAvailable(t *testing.T, url string, available bool) {
 		if _, err := admin.Exec(context.Background(), q); err != nil {
 			t.Fatalf("%s: %v", q, err)
 		}
+	}
+}
+
+func claimAmount(orderID, reason string, amount int64) *orderv1.CreateReturnRequestRequest {
+	return &orderv1.CreateReturnRequestRequest{
+		OrderId: orderID, Reason: reason, RefundAmount: amount, Kind: orderv1.ReturnKind_RETURN_KIND_REFUND_ONLY,
+		ReasonCode: orderv1.ReturnReason_RETURN_REASON_DAMAGED, RequestKey: uuid.NewString(),
 	}
 }

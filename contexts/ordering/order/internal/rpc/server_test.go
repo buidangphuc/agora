@@ -322,11 +322,7 @@ func TestShipmentAndRMA_E2E(t *testing.T) {
 	}
 
 	// 5. Buyer requests return / refund (RMA)
-	returnResp, err := orderClient.CreateReturnRequest(buyerCtx, &orderv1.CreateReturnRequestRequest{
-		OrderId:      orderID,
-		Reason:       "Sản phẩm bị lỗi kỹ thuật",
-		RefundAmount: createdOrder.GetTotalAmount(),
-	})
+	returnResp, err := orderClient.CreateReturnRequest(buyerCtx, claimUnits(orderID, "Sản phẩm bị lỗi kỹ thuật", unitsOfOrder(createdOrder)))
 	if err != nil {
 		t.Fatalf("CreateReturnRequest: %v", err)
 	}
@@ -357,4 +353,12 @@ func TestShipmentAndRMA_E2E(t *testing.T) {
 	if updateReturnResp.GetReturnRequest().GetStatus() != orderv1.ReturnStatus_RETURN_STATUS_APPROVED {
 		t.Fatalf("expected APPROVED status, got %v", updateReturnResp.GetReturnRequest().GetStatus())
 	}
+}
+
+func unitsOfOrder(o *orderv1.Order) []*orderv1.OrderItemUnits {
+	var lines []*orderv1.OrderItemUnits
+	for _, item := range o.GetItems() {
+		lines = append(lines, &orderv1.OrderItemUnits{OrderItemId: item.GetId(), Quantity: item.GetQuantity()})
+	}
+	return lines
 }

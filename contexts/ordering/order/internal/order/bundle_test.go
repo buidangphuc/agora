@@ -702,11 +702,11 @@ func TestBundleReturnRefundsOrderTotal(t *testing.T) {
 	if total != 120000+orders[0].ShippingFee {
 		t.Fatalf("order total = %d, want bundle price plus shipping", total)
 	}
-	ret, err := svc.CreateReturnRequest(ctx, "buyer_1", id, "r", 0, 0)
+	ret, err := claimAll(ctx, svc, "buyer_1", id, "r")
 	if err != nil || ret.RefundAmount != total {
 		t.Fatalf("refund = %+v %v, want %d", ret, err, total)
 	}
-	if _, err := svc.CreateReturnRequest(ctx, "buyer_1", id, "r", total+1, 0); !errors.Is(err, order.ErrInvalidRefundAmount) {
+	if _, err := claimAmount(ctx, svc, "buyer_1", id, "r", total+1); !errors.Is(err, order.ErrNothingToReturn) {
 		t.Fatalf("above total: err = %v, want ErrInvalidRefundAmount", err)
 	}
 }

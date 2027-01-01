@@ -48,7 +48,7 @@ func callContext(t *testing.T, id, kind, scopes string) context.Context {
 func settleCashReturn(t *testing.T, client orderv1.OrderServiceClient, orderID string) {
 	t.Helper()
 	created, err := client.CreateReturnRequest(userContext(t, "b"),
-		&orderv1.CreateReturnRequestRequest{OrderId: orderID, Reason: "damaged", RefundAmount: 100000})
+		claimAmount(orderID, "damaged", 100000))
 	if err != nil {
 		t.Fatalf("request a return: %v", err)
 	}

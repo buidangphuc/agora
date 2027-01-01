@@ -1032,7 +1032,7 @@ features:
     tests:
       unit:
         - "contexts/ordering/order/internal/order/return_refund_test.go::TestCreateReturnRequest_Cap"
-        - "contexts/ordering/order/internal/store/return_remainder_test.go::TestReturnRemainderIsNeverExceededOrNegative"
+        - "contexts/ordering/order/internal/store/claim_table_test.go::TestEveryClaimFollowsTheTable"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.rrs-a-rejected-return-frees-its-amount-for-a-new-return

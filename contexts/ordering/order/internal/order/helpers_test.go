@@ -7,6 +7,9 @@ import (
 	"sync"
 	"testing"
 
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+
+	"github.com/google/uuid"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -198,4 +201,33 @@ func (idleXu) ReturnXu(context.Context, *promotionv1.ReturnXuRequest, ...grpc.Ca
 
 func (idleXu) ReleaseXu(context.Context, *promotionv1.ReleaseXuRequest, ...grpc.CallOption) (*promotionv1.ReleaseXuResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "idle xu fake")
+}
+
+func oneLine(price int64) []store.OrderItem {
+	return []store.OrderItem{{ListingID: "lst_line", Quantity: 1, UnitPrice: price}}
+}
+
+func claimAmount(ctx context.Context, svc *order.OrderService, buyerID, orderID, reason string, amount int64) (store.OrderReturn, error) {
+	return svc.CreateReturnRequest(ctx, buyerID, orderID, store.ClaimAsk{
+		Kind: orderv1.ReturnKind_RETURN_KIND_REFUND_ONLY, Reason: orderv1.ReturnReason_RETURN_REASON_DAMAGED,
+		Note: reason, Amount: amount, Key: uuid.NewString(),
+	})
+}
+
+func claimAll(ctx context.Context, svc *order.OrderService, buyerID, orderID, reason string) (store.OrderReturn, error) {
+	in, err := svc.ReadUndoInput(ctx, orderID)
+	var items []store.OrderItem
+	if err == nil {
+		items = in.Order.Items
+	} else if o, err := svc.GetOrder(ctx, orderID); err == nil {
+		items = o.Items
+	}
+	ask := store.ClaimAsk{
+		Kind: orderv1.ReturnKind_RETURN_KIND_GOODS, Reason: orderv1.ReturnReason_RETURN_REASON_DEFECTIVE,
+		Note: reason, Key: uuid.NewString(),
+	}
+	for _, item := range items {
+		ask.Lines = append(ask.Lines, store.ClaimLine{ItemID: item.ID, Quantity: item.Quantity})
+	}
+	return svc.CreateReturnRequest(ctx, buyerID, orderID, ask)
 }

@@ -125,6 +125,9 @@ func newHandOverRig(t *testing.T, domain upstream.DomainClient, opts ...order.Or
 func (r handOverRig) add(t *testing.T, o store.Order) {
 	t.Helper()
 	o.BuyerID, o.SellerID = "b", "s"
+	if o.Items == nil {
+		o.Items = oneLine(1)
+	}
 	if o.Status == 0 {
 		o.Status, o.PaymentMethod = store.OrderStatusPaid, onlinePaymentMethod
 	}
@@ -280,7 +283,7 @@ func (c *conflictingShipper) ShipOrder(context.Context, string, []store.OrderSta
 
 func TestALostClaimIsNotRepeated(t *testing.T) {
 	orders := fake.NewInMemoryOrderRepository()
-	if _, err := orders.CreateOrder(context.Background(), sendable(store.Order{ID: "ord_s", SellerID: "s", Status: store.OrderStatusPaid})); err != nil {
+	if _, err := orders.CreateOrder(context.Background(), sendable(store.Order{Items: oneLine(1), ID: "ord_s", SellerID: "s", Status: store.OrderStatusPaid})); err != nil {
 		t.Fatal(err)
 	}
 	shipper := &conflictingShipper{}

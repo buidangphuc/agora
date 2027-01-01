@@ -19,7 +19,7 @@ func TestADeliveryIsMarkedOnce(t *testing.T) {
 	orders := store.NewPostgresOrderRepository(pool, newOutbox(t, pool), store.WithAutoCompleteAfter(parcelWindow))
 	ctx := t.Context()
 	place := func(method int32, path ...store.OrderStatus) store.Order {
-		o, err := orders.CreateOrder(ctx, store.Order{BuyerID: uid("b"), SellerID: uid("s"), TotalAmount: 5000, Currency: "VND", PaymentMethod: method})
+		o, err := orders.CreateOrder(ctx, store.Order{Items: oneLine(5000), BuyerID: uid("b"), SellerID: uid("s"), TotalAmount: 5000, Currency: "VND", PaymentMethod: method})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -152,7 +152,7 @@ func TestAReturnNeedsADelivery(t *testing.T) {
 	r := newUndoRig(t)
 	ctx := t.Context()
 	ask := func(returns store.ReturnRepository, o store.Order) error {
-		_, err := returns.CreateReturnCapped(ctx, store.OrderReturn{OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID, Reason: "x", RefundAmount: 100}, time.Now())
+		_, err := claimAmount(ctx, returns, store.OrderReturn{OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID, Reason: "x", RefundAmount: 100}, time.Now())
 		return err
 	}
 	o := r.ship(r.order(true))
@@ -166,7 +166,7 @@ func TestAReturnNeedsADelivery(t *testing.T) {
 
 	orders, returns := sweepStores()
 	returns.SetOrderSource(orders)
-	mem, err := orders.CreateOrder(ctx, store.Order{BuyerID: "b", SellerID: "s", TotalAmount: 1000, Currency: "VND"})
+	mem, err := orders.CreateOrder(ctx, store.Order{Items: oneLine(1000), BuyerID: "b", SellerID: "s", TotalAmount: 1000, Currency: "VND"})
 	if err != nil {
 		t.Fatal(err)
 	}

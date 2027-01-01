@@ -106,7 +106,7 @@ func TestAReturnAndTheSweepNeverBothWin(t *testing.T) {
 	var wg sync.WaitGroup
 	for _, id := range ids {
 		wg.Go(func() {
-			_, err := returns.CreateReturnCapped(t.Context(), store.OrderReturn{
+			_, err := claimAmount(t.Context(), returns, store.OrderReturn{
 				OrderID: id, BuyerID: "buyer_p", SellerID: "s1", Reason: "r", RefundAmount: 1000,
 			}, end.Add(-time.Millisecond))
 			if err != nil && !errors.Is(err, store.ErrReturnWindowClosed) {
@@ -136,7 +136,7 @@ func TestAReturnIsCheckedAgainUnderTheLock(t *testing.T) {
 	pool, orders, returns := closingRepos(t)
 	now := time.Now()
 	request := func(id string, at time.Time) error {
-		_, err := returns.CreateReturnCapped(t.Context(), store.OrderReturn{
+		_, err := claimAmount(t.Context(), returns, store.OrderReturn{
 			OrderID: id, BuyerID: "buyer_p", SellerID: "s1", Reason: "r", RefundAmount: 1000,
 		}, at)
 		return err
@@ -209,7 +209,7 @@ func TestTheClosingSaysWhetherAllGoodsWereUndone(t *testing.T) {
 	mustExec(t, pool, `UPDATE orders SET total_amount = 0, discount_amount = 3000, platform_discount_amount = 3000 WHERE id = $1`, vouchers)
 
 	decide := func(orderID string, amount int64) {
-		ret, err := returns.CreateReturnCapped(t.Context(), store.OrderReturn{
+		ret, err := claimAmount(t.Context(), returns, store.OrderReturn{
 			OrderID: orderID, BuyerID: "buyer_p", SellerID: "s1", Reason: "r", RefundAmount: amount,
 		}, now)
 		if err != nil {

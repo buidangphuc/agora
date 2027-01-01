@@ -57,7 +57,7 @@ func runStatusCASContract(t *testing.T, repo store.OrderRepository, outboxRows f
 	}
 
 	for range 4 {
-		o3, err := repo.CreateOrder(ctx, store.Order{BuyerID: "b", SellerID: "s", TotalAmount: 10})
+		o3, err := repo.CreateOrder(ctx, store.Order{Items: oneLine(10), BuyerID: "b", SellerID: "s", TotalAmount: 10})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -91,7 +91,7 @@ func runStatusCASContract(t *testing.T, repo store.OrderRepository, outboxRows f
 	}
 
 	// Two racing cancels: exactly one wins.
-	o2, _ := repo.CreateOrder(ctx, store.Order{BuyerID: "b", SellerID: "s", TotalAmount: 10})
+	o2, _ := repo.CreateOrder(ctx, store.Order{Items: oneLine(10), BuyerID: "b", SellerID: "s", TotalAmount: 10})
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 	wins, conflicts := 0, 0
@@ -146,7 +146,7 @@ func TestUpdateOrderStatusFrom_PendingToShippedRequiresCOD_Postgres(t *testing.T
 	pool := pgPool(t)
 	repo := store.NewPostgresOrderRepository(pool, newOutbox(t, pool))
 	create := func(method int32, st store.OrderStatus) store.Order {
-		o, err := repo.CreateOrder(ctx, store.Order{BuyerID: "b", SellerID: "s", TotalAmount: 10, PaymentMethod: method, Status: st})
+		o, err := repo.CreateOrder(ctx, store.Order{Items: oneLine(10), BuyerID: "b", SellerID: "s", TotalAmount: 10, PaymentMethod: method, Status: st})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -180,7 +180,7 @@ func TestUpdateOrderStatusShippedWritesOneOutboxRow_Postgres(t *testing.T) {
 	ctx := context.Background()
 	pool := pgPool(t)
 	repo := store.NewPostgresOrderRepository(pool, newOutbox(t, pool), store.WithShippedOutbox(shippedRow))
-	o, err := repo.CreateOrder(ctx, store.Order{BuyerID: "b", SellerID: "s", TotalAmount: 10, PaymentMethod: 2, Status: store.OrderStatusPaid})
+	o, err := repo.CreateOrder(ctx, store.Order{Items: oneLine(10), BuyerID: "b", SellerID: "s", TotalAmount: 10, PaymentMethod: 2, Status: store.OrderStatusPaid})
 	if err != nil {
 		t.Fatal(err)
 	}

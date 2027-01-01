@@ -68,18 +68,19 @@ type OrderReturn struct {
 	Undo           *Undo
 	Kind           orderv1.ReturnKind
 	RejectReason   orderv1.ReturnRejectReason
+	Lines          []ClaimLine
+	RequestKey     string
+}
+
+type ClaimLine struct {
+	ItemID   string
+	Quantity int32
 }
 
 type ReturnRepository interface {
 	// CreateReturn inserts a return without the per-order cap (fixtures only; the
 	// service uses CreateReturnCapped).
 	CreateReturn(ctx context.Context, ret OrderReturn) (OrderReturn, error)
-	// CreateReturnCapped inserts ret only if its RefundAmount fits the order's
-	// returnable remainder: what was paid, less what is undone and the amounts of the
-	// open returns. A RefundAmount <= 0 means "the remainder".
-	// The check and the insert are serialised per order (the order row is locked
-	// FOR UPDATE in Postgres, the repository mutex in memory). It returns
-	// ErrReturnExceedsRemainder, ErrNoReturnableRemainder or ErrOrderNotFound.
 	CreateReturnCapped(ctx context.Context, ret OrderReturn, now time.Time) (OrderReturn, error)
 	ListClosableOrders(ctx context.Context, now time.Time, limit int) ([]string, error)
 	ListClosableCancelledOrders(ctx context.Context, limit int) ([]string, error)
@@ -204,27 +205,6 @@ func CheckReturnable(o Order, now time.Time) error {
 	return checkReturnable(o.Status, o.ReturnWindowEndsAt, nil, o.DeliveredAt, now)
 }
 
-// ReturnRemainder applies the cap rule to the sum of the order's non-rejected
-// returns, returning the amount to store. A positive amount above the remainder
-// (including a remainder of 0) is ErrReturnExceedsRemainder; a defaulted amount
-// with nothing left is ErrNoReturnableRemainder.
-func ReturnRemainder(requested, orderTotal, taken int64) (int64, error) {
-	remaining := orderTotal - taken
-	if remaining < 0 {
-		remaining = 0
-	}
-	if requested <= 0 {
-		if remaining == 0 {
-			return 0, ErrNoReturnableRemainder
-		}
-		return remaining, nil
-	}
-	if requested > remaining {
-		return 0, fmt.Errorf("%w: requested %d, remaining %d", ErrReturnExceedsRemainder, requested, remaining)
-	}
-	return requested, nil
-}
-
 type PostgresReturnRepository struct {
 	pool   *pgxpool.Pool
 	outbox *outbox.Store
@@ -236,14 +216,14 @@ func NewPostgresReturnRepository(pool *pgxpool.Pool, ob *outbox.Store, opts ...R
 }
 
 const (
-	returnColumns = `id, order_id, buyer_id, seller_id, reason, refund_amount, status, created_at, updated_at, auto_approve_at, auto_refund_at, status_changed_at, reason_code, goods_amount, shipping_amount, kind, reject_code`
+	returnColumns = `id, order_id, buyer_id, seller_id, reason, refund_amount, status, created_at, updated_at, auto_approve_at, auto_refund_at, status_changed_at, reason_code, goods_amount, shipping_amount, kind, reject_code, request_key`
 )
 
 func scanReturn(row pgx.Row, r *OrderReturn) error {
 	var statusInt int32
 	var code, kind, reject string
 	if err := row.Scan(&r.ID, &r.OrderID, &r.BuyerID, &r.SellerID, &r.Reason, &r.RefundAmount, &statusInt, &r.CreatedAt, &r.UpdatedAt, &r.AutoApproveAt, &r.AutoRefundAt, &r.StatusChangedAt,
-		&code, &r.GoodsAmount, &r.ShippingAmount, &kind, &reject); err != nil {
+		&code, &r.GoodsAmount, &r.ShippingAmount, &kind, &reject, &r.RequestKey); err != nil {
 		return err
 	}
 	r.ReasonCode, _ = enumtext.Parse[orderv1.ReturnReason](code)
@@ -261,7 +241,10 @@ func PrepareReturn(ret *OrderReturn, autoApproveAfter time.Duration) {
 		ret.Status = ReturnStatusPending
 	}
 	if ret.Kind == orderv1.ReturnKind_RETURN_KIND_UNSPECIFIED {
-		ret.Kind = orderv1.ReturnKind_RETURN_KIND_GOODS
+		ret.Kind = orderv1.ReturnKind_RETURN_KIND_REFUND_ONLY
+		if len(ret.Lines) > 0 {
+			ret.Kind = orderv1.ReturnKind_RETURN_KIND_GOODS
+		}
 	}
 	ret.CreatedAt = time.Now()
 	ret.UpdatedAt = ret.CreatedAt
@@ -273,24 +256,49 @@ func PrepareReturn(ret *OrderReturn, autoApproveAfter time.Duration) {
 }
 
 const insertReturnSQL = `INSERT INTO order_returns (` + returnColumns + `)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)`
 
 func insertReturnArgs(ret OrderReturn) []any {
 	return []any{
 		ret.ID, ret.OrderID, ret.BuyerID, ret.SellerID, ret.Reason, ret.RefundAmount, int32(ret.Status), ret.CreatedAt, ret.UpdatedAt,
-		ret.AutoApproveAt, ret.AutoRefundAt, ret.StatusChangedAt, enumtext.Of(ret.ReasonCode), ret.GoodsAmount, ret.ShippingAmount, enumtext.Of(ret.Kind), enumtext.Of(ret.RejectReason),
+		ret.AutoApproveAt, ret.AutoRefundAt, ret.StatusChangedAt, enumtext.Of(ret.ReasonCode), ret.GoodsAmount, ret.ShippingAmount, enumtext.Of(ret.Kind), enumtext.Of(ret.RejectReason), ret.RequestKey,
 	}
 }
 
 func (r *PostgresReturnRepository) CreateReturn(ctx context.Context, ret OrderReturn) (OrderReturn, error) {
 	PrepareReturn(&ret, r.autoApproveAfter)
-	if _, err := r.pool.Exec(ctx, insertReturnSQL, insertReturnArgs(ret)...); err != nil {
-		return OrderReturn{}, fmt.Errorf("insert return request: %w", err)
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return OrderReturn{}, fmt.Errorf("begin tx: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if err := insertReturn(ctx, tx, ret); err != nil {
+		return OrderReturn{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return OrderReturn{}, fmt.Errorf("commit tx: %w", err)
 	}
 	return ret, nil
 }
 
+func insertReturn(ctx context.Context, tx pgx.Tx, ret OrderReturn) error {
+	if _, err := tx.Exec(ctx, insertReturnSQL, insertReturnArgs(ret)...); err != nil {
+		return fmt.Errorf("insert return request: %w", err)
+	}
+	for _, line := range ret.Lines {
+		if _, err := tx.Exec(ctx, `INSERT INTO order_return_lines (return_id, order_item_id, quantity) VALUES ($1, $2, $3)`,
+			ret.ID, line.ItemID, line.Quantity); err != nil {
+			return fmt.Errorf("insert the lines of return %q: %w", ret.ID, err)
+		}
+	}
+	return nil
+}
+
 func (r *PostgresReturnRepository) CreateReturnCapped(ctx context.Context, ret OrderReturn, now time.Time) (OrderReturn, error) {
+	ask := AskOfClaim(ret)
+	if err := ask.CheckContent(); err != nil {
+		return OrderReturn{}, err
+	}
 	PrepareReturn(&ret, r.autoApproveAfter)
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -298,8 +306,6 @@ func (r *PostgresReturnRepository) CreateReturnCapped(ctx context.Context, ret O
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	// The order row lock serialises every capped create of this order, so the sum
-	// below always sees the returns committed before it.
 	var o Order
 	if err := scanOrder(tx.QueryRow(ctx, `SELECT `+orderColumns+` FROM orders WHERE id = $1 FOR UPDATE`, ret.OrderID), &o); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -311,13 +317,16 @@ func (r *PostgresReturnRepository) CreateReturnCapped(ctx context.Context, ret O
 	if err != nil {
 		return OrderReturn{}, err
 	}
-	claim, err := PlanClaim(in, ret.RefundAmount, now)
+	if made, ok, err := in.Repeated(ask); ok || err != nil {
+		return made, err
+	}
+	claim, err := PlanClaim(in, ask, now)
 	if err != nil {
 		return OrderReturn{}, err
 	}
-	ret.RefundAmount, ret.GoodsAmount, ret.ShippingAmount = claim.RefundAmount, claim.GoodsAmount, claim.ShippingAmount
-	if _, err := tx.Exec(ctx, insertReturnSQL, insertReturnArgs(ret)...); err != nil {
-		return OrderReturn{}, fmt.Errorf("insert return request: %w", err)
+	ret.RefundAmount, ret.GoodsAmount, ret.ShippingAmount, ret.Lines = claim.RefundAmount, claim.GoodsAmount, claim.ShippingAmount, claim.Lines
+	if err := insertReturn(ctx, tx, ret); err != nil {
+		return OrderReturn{}, err
 	}
 	if err := r.enqueueChanged(ctx, tx, ReturnChange{Return: ret, Order: o, By: By{Role: orderv1.UndoActor_UNDO_ACTOR_BUYER, ID: ret.BuyerID}}); err != nil {
 		return OrderReturn{}, err
@@ -326,12 +335,6 @@ func (r *PostgresReturnRepository) CreateReturnCapped(ctx context.Context, ret O
 		return OrderReturn{}, fmt.Errorf("commit tx: %w", err)
 	}
 	return ret, nil
-}
-
-// SplitClaim splits the amount of a claim into goods first, then shipping.
-func SplitClaim(amount, goodsLeft int64) (goods, shipping int64) {
-	goods = min(amount, max(0, goodsLeft))
-	return goods, amount - goods
 }
 
 func (r *PostgresReturnRepository) GetReturn(ctx context.Context, id string) (OrderReturn, error) {
@@ -505,7 +508,12 @@ func plannedRefund(ctx context.Context, tx pgx.Tx, o Order, ret OrderReturn) (*U
 	if err != nil {
 		return nil, err
 	}
-	d, err := PlanDecision(in, UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_SELLER, Return: &ret})
+	claim := in.Claim(ret.ID)
+	if claim == nil {
+		return nil, ErrReturnNotFound
+	}
+	award := FullAward(in, *claim, orderv1.UndoActor_UNDO_ACTOR_SELLER)
+	d, err := PlanDecision(in, UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_SELLER, Return: claim, Award: &award})
 	if err != nil {
 		return nil, err
 	}
@@ -573,7 +581,16 @@ func (r *PostgresReturnRepository) RefundReturn(ctx context.Context, id string, 
 	if ret.Status != ReturnStatusApproved {
 		return OrderReturn{}, ErrReturnStatusConflict
 	}
-	if ret, err = r.decideRefund(ctx, tx, o, ret, by); err != nil {
+	in, err := readUndoInput(ctx, tx, o)
+	if err != nil {
+		return OrderReturn{}, err
+	}
+	claim := in.Claim(id)
+	if claim == nil {
+		return OrderReturn{}, ErrReturnNotFound
+	}
+	d := RefundDecision{Order: o, Claim: *claim, By: by, Award: FullAward(in, *claim, by.Role)}
+	if ret, err = r.decideRefund(ctx, tx, d); err != nil {
 		return OrderReturn{}, err
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -603,23 +620,23 @@ func (r *PostgresReturnRepository) RuleReturn(ctx context.Context, id string) (O
 	if o.Status == OrderStatusCancelled {
 		return OrderReturn{}, false, ErrOrderCancelled
 	}
-	if ret.Status == ReturnStatusRejected {
-		in, err := readUndoInput(ctx, tx, o)
-		if err != nil {
-			return OrderReturn{}, false, err
-		}
-		reservedGoods, reservedShipping := in.reserved(id, nil)
-		goodsLeft := o.GoodsPaid - o.UndoneGoods
-		left := goodsLeft + o.ShippingPaid - o.UndoneShipping
-		if _, err := ReturnRemainder(0, left, reservedGoods+reservedShipping); err != nil {
-			return OrderReturn{}, false, err
-		}
-		ret.GoodsAmount, ret.ShippingAmount = SplitClaim(ret.RefundAmount, goodsLeft-reservedGoods)
-		if _, err := tx.Exec(ctx, `UPDATE order_returns SET goods_amount = $2, shipping_amount = $3 WHERE id = $1`, id, ret.GoodsAmount, ret.ShippingAmount); err != nil {
-			return OrderReturn{}, false, fmt.Errorf("split return %q: %w", id, err)
-		}
+	in, err := readUndoInput(ctx, tx, o)
+	if err != nil {
+		return OrderReturn{}, false, err
 	}
-	if ret, err = r.decideRefund(ctx, tx, o, ret, By{Role: orderv1.UndoActor_UNDO_ACTOR_DISPUTE}); err != nil {
+	claim := in.Claim(id)
+	if claim == nil {
+		return OrderReturn{}, false, ErrReturnNotFound
+	}
+	d := RefundDecision{Order: o, Claim: *claim, By: By{Role: orderv1.UndoActor_UNDO_ACTOR_DISPUTE}}
+	if claim.Status == ReturnStatusRejected {
+		if d.Award, err = PlanRuling(in, *claim); err != nil {
+			return OrderReturn{}, false, err
+		}
+	} else {
+		d.Award = FullAward(in, *claim, d.By.Role)
+	}
+	if ret, err = r.decideRefund(ctx, tx, d); err != nil {
 		return OrderReturn{}, false, err
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -628,17 +645,33 @@ func (r *PostgresReturnRepository) RuleReturn(ctx context.Context, id string) (O
 	return ret, true, nil
 }
 
+type RefundDecision struct {
+	Order Order
+	Claim OrderReturn
+	By    By
+	Award ClaimAward
+}
+
 // decideRefund runs under the locks of the order row and of the return row.
-func (r *PostgresReturnRepository) decideRefund(ctx context.Context, tx pgx.Tx, o Order, before OrderReturn, by By) (OrderReturn, error) {
+func (r *PostgresReturnRepository) decideRefund(ctx context.Context, tx pgx.Tx, dec RefundDecision) (OrderReturn, error) {
+	o, before, by := dec.Order, dec.Claim, dec.By
+	in, err := readUndoInput(ctx, tx, o)
+	if err != nil {
+		return OrderReturn{}, err
+	}
+	planned, err := PlanDecision(in, UndoAsk{Actor: by.Role, ByID: by.ID, Return: &before, Award: &dec.Award})
+	if err != nil {
+		return OrderReturn{}, err
+	}
 	ret, err := r.moveReturn(ctx, tx, before.ID, before.Status, ReturnStatusRefundDecided, orderv1.ReturnRejectReason_RETURN_REJECT_REASON_UNSPECIFIED)
 	if err != nil {
 		return OrderReturn{}, fmt.Errorf("decide return %q: %w", before.ID, err)
 	}
-	d, err := undoWriter{r.outbox, r.undoOutbox}.decideUndo(ctx, tx, o, UndoAsk{Actor: by.Role, ByID: by.ID, Return: &before})
+	d, err := undoWriter{r.outbox, r.undoOutbox}.writeUndo(ctx, tx, planned)
 	if err != nil {
 		return OrderReturn{}, err
 	}
-	ret.Undo = &d.Undo
+	ret.Undo, ret.Lines = &d.Undo, before.Lines
 	if r.listingSalesOutbox != nil && d.Undo.AllGoodsUndone {
 		if err := r.reverseSales(ctx, tx, o); err != nil {
 			return OrderReturn{}, err
@@ -653,6 +686,22 @@ func (r *PostgresReturnRepository) decideRefund(ctx context.Context, tx pgx.Tx, 
 func (r *PostgresReturnRepository) enqueueChanged(ctx context.Context, tx pgx.Tx, change ReturnChange) error {
 	if r.changedOutbox == nil {
 		return nil
+	}
+	if change.Return.Kind == orderv1.ReturnKind_RETURN_KIND_GOODS {
+		if len(change.Order.Items) == 0 {
+			items, err := loadOrderItems(ctx, tx, change.Order.ID)
+			if err != nil {
+				return fmt.Errorf("read the items of order %q: %w", change.Order.ID, err)
+			}
+			change.Order.Items = items
+		}
+		if len(change.Return.Lines) == 0 {
+			lines, err := readClaimLines(ctx, tx, `r.id = $1`, change.Return.ID)
+			if err != nil {
+				return fmt.Errorf("read the lines of return %q: %w", change.Return.ID, err)
+			}
+			change.Return.Lines = lines[change.Return.ID]
+		}
 	}
 	row, err := r.changedOutbox(change)
 	if err != nil {

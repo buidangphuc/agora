@@ -49,6 +49,21 @@ func (r *PostgresOrderRepository) closeClaims(ctx context.Context, tx pgx.Tx, o 
 	if err := rows.Err(); err != nil {
 		return fmt.Errorf("read open claims of order %q: %w", o.ID, err)
 	}
+	var lines map[string][]ClaimLine
+	if r.closedClaimOutbox != nil && len(open) > 0 {
+		ids := make([]string, len(open))
+		for i, c := range open {
+			ids[i] = c.id
+		}
+		if lines, err = readClaimLines(ctx, tx, `r.id = ANY($1)`, ids); err != nil {
+			return fmt.Errorf("read the lines of the open claims of order %q: %w", o.ID, err)
+		}
+		if len(o.Items) == 0 {
+			if o.Items, err = loadOrderItems(ctx, tx, o.ID); err != nil {
+				return fmt.Errorf("read the items of order %q: %w", o.ID, err)
+			}
+		}
+	}
 	for _, c := range open {
 		var ret OrderReturn
 		if err := scanReturn(tx.QueryRow(ctx, moveReturnSQL, c.id, int32(c.status), int32(ReturnStatusClosed), nil, ""), &ret); err != nil {
@@ -57,6 +72,7 @@ func (r *PostgresOrderRepository) closeClaims(ctx context.Context, tx pgx.Tx, o 
 		if r.closedClaimOutbox == nil {
 			continue
 		}
+		ret.Lines = lines[c.id]
 		row, err := r.closedClaimOutbox(ReturnChange{Return: ret, Previous: c.status, Order: o, By: by})
 		if err != nil {
 			return fmt.Errorf("build return changed outbox row: %w", err)

@@ -33,6 +33,7 @@ func TestOnlyACompletedMoneyPurchaseUnlocksXu(t *testing.T) {
 				if o.BuyerID == "" {
 					o.BuyerID = "buyer_1"
 				}
+				o.Items = oneLine(max(o.TotalAmount, 1))
 				if _, err := orders.CreateOrder(ctx, o); err != nil {
 					t.Fatal(err)
 				}
