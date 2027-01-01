@@ -61,6 +61,14 @@ def test_a_name_beside_a_digit_or_a_sign_is_found(sample):
     assert findings("a.txt", sample)
 
 
+@pytest.mark.parametrize("sample", [
+    "VNPOST", "VnPost", "vnpost", "VIETTEL POST", "ViettelPost", "VIETTEL_POST", "viettel-post", "NINJA VAN", "NinjaVan",
+    "ghn", "Ghtk", "spx_standard", "j&t", "GIAO HÀNG NHANH", "GiaoHàngNhanh", "GIAO HÀNG TIẾT KIỆM",
+])
+def test_other_spellings_of_a_name_are_found(sample):
+    assert findings("a.txt", sample)
+
+
 @pytest.mark.parametrize("sample", ["Giao hàng nhanh trong ngày", "GHNX", "aSPX", "Đơn GHNđ"])
 def test_ordinary_words_pass(sample):
     assert findings("a.txt", sample) == []

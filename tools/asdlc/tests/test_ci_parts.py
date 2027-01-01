@@ -135,6 +135,10 @@ def test_the_checks_of_the_repository_run_unless_the_tree_was_green(monkeypatch,
     assert wanted in capsys.readouterr().out
 
 
+def test_carrier_names_are_refused_for_every_change():
+    assert "python3 tools/asdlc/carrier_names.py" in parts.repo_checks("base").values()
+
+
 def test_the_checks_of_the_repository_exist():
     for command in parts.repo_checks("base").values():
         assert (ROOT / command.split()[1]).is_file(), command
