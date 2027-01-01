@@ -461,7 +461,7 @@ describe("UndoWorkView", () => {
         queue: UndoQueue.IN_DISPUTE,
         counts: [{ queue: UndoQueue.IN_DISPUTE, count: 3, oldestSince: "" }],
         items: [
-          held(announced("a", "d-1")),
+          { ...held(announced("a", "d-1")), since: ago(6 * DAY) },
           {
             ...held(announced("b", "d 2")),
             since: ago(2 * 60 * 60 * 1000),
@@ -474,6 +474,8 @@ describe("UndoWorkView", () => {
     const rows = screen.getAllByRole("row").slice(1);
     const link = (row: HTMLElement) =>
       within(row).queryByRole("link", { name: "Xem khiếu nại" });
+    expect(rows[0]).toHaveTextContent("6 ngày");
+    expect(rows[0]).toHaveTextContent("Quá hạn");
     expect(link(rows[0])).toHaveAttribute(
       "href",
       "/admin/disputes?dispute=d-1",
@@ -551,12 +553,46 @@ describe("UndoWorkView", () => {
     expect(closeDisputeHoldAction).not.toHaveBeenCalled();
   });
 
+  it("reads the dispute again after a refused close", async () => {
+    const STORED =
+      "Khiếu nại này đã được lưu. Hãy xử lý khiếu nại thay vì đóng khoản giữ.";
+    const UNCHECKED = "Chưa kiểm tra được khiếu nại. Hãy thử lại.";
+    for (const [error, second] of [
+      [STORED, { status: "open", disputeId: "d-9" }],
+      [UNCHECKED, { status: "unknown" }],
+    ] as const) {
+      vi.mocked(findDisputeOfHoldAction)
+        .mockResolvedValueOnce({ status: "none" })
+        .mockResolvedValueOnce(second);
+      vi.mocked(closeDisputeHoldAction).mockResolvedValueOnce({
+        ok: false,
+        error,
+      });
+      const user = userEvent.setup();
+      const { unmount } = render(view({ items: [held()] }));
+      await user.click(screen.getByTestId("undo-action-close-hold"));
+      await user.type(await screen.findByLabelText("Ghi chú"), "lost event");
+      await user.click(screen.getByRole("button", { name: "Xác nhận" }));
+      const dialog = screen.getByRole("dialog");
+      await waitFor(() =>
+        expect(screen.queryByRole("button", { name: "Xác nhận" })).toBeNull(),
+      );
+      await waitFor(() => expect(dialog).toHaveTextContent(error));
+      expect(within(dialog).getAllByText(error)).toHaveLength(1);
+      expect(dialog).not.toHaveTextContent("Chưa thấy khiếu nại nào đang mở");
+      expect(
+        within(dialog)
+          .queryByRole("link", { name: "Xem khiếu nại" })
+          ?.getAttribute("href") ?? null,
+      ).toBe(second.status === "open" ? "/admin/disputes?dispute=d-9" : null);
+      expect(toastError).toHaveBeenCalledWith(error);
+      unmount();
+    }
+  });
+
   it("closes a hold once with its note", async () => {
     vi.mocked(findDisputeOfHoldAction).mockResolvedValue({ status: "none" });
-    let answer: (v: {
-      ok: true;
-      data: { message: string };
-    }) => void = () => {};
+    let answer: (v: { ok: true; data: { message: string } }) => void = () => {};
     vi.mocked(closeDisputeHoldAction).mockReturnValue(
       new Promise((resolve) => {
         answer = resolve;
