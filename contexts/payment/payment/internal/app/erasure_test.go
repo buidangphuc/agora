@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
@@ -57,8 +58,13 @@ func seedPayout(t *testing.T, url, id, seller string) {
 
 func isMasked(t *testing.T, url, id string) bool {
 	t.Helper()
+	conn, err := pgx.Connect(context.Background(), url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = conn.Close(context.Background()) }()
 	var n int
-	if err := dial(t, url).QueryRow(context.Background(),
+	if err := conn.QueryRow(context.Background(),
 		`SELECT count(*) FROM payout_requests WHERE id=$1 AND account_number=$2 AND account_name=$2`, id, maskText).Scan(&n); err != nil {
 		t.Fatal(err)
 	}
