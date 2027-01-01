@@ -34,8 +34,8 @@ func TestTheGoldenUndosOfOrderReachTheirReaders(t *testing.T) {
 		"goodwill_provider":        {buyer(codeDecidedBuyer), seller(codeDecidedSeller)},
 		"return_cash":              {buyer(codeOwesBuyer)},
 		"return_provider":          {buyer(codeDecidedBuyer)},
-		"ruled_cash":               {buyer(codeOwesRuledBuyer), seller(codeOwesRuledSeller)},
-		"ruled_provider":           {buyer(codeRuledBuyer), seller(codeRuledSeller)},
+		"ruled_cash":               {buyer(codeOwesRuledBuyer), {user: "seller-1", code: codeOwesRuledSeller, units: 2}},
+		"ruled_provider":           {buyer(codeRuledBuyer), {user: "seller-1", code: codeRuledSeller, units: 2}},
 	}
 
 	const prefix = "../../../../ordering/order/internal/events/testdata/undo_decided_"
@@ -55,7 +55,10 @@ func TestTheGoldenUndosOfOrderReachTheirReaders(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			got := deliverGolden(t, prefix+name+".golden.json", &orderv1.UndoDecided{}, nil)
 			for i := range got {
-				got[i].amount, got[i].units = 0, 0
+				got[i].amount = 0
+				if !strings.HasPrefix(name, "ruled_") {
+					got[i].units = 0
+				}
 			}
 			if !slices.Equal(got, want[name]) {
 				t.Errorf("told = %v, want %v", got, want[name])

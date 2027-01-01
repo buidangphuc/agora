@@ -129,6 +129,24 @@ describe("words of a dispute", () => {
     }
   });
 
+  it("asks the seller for the goods of a ruling only when units come back", () => {
+    const back =
+      " Khi nhận lại 2 sản phẩm, hãy báo bao nhiêu sản phẩm bán lại được.";
+    for (const code of ["RULED_REFUND_SELLER", "SELLER_OWES_RULED_SELLER"]) {
+      const bare = body(code, { amount: "75290" });
+      expect(bare).not.toMatch(/sản phẩm|\{|\}/);
+      expect(body(code, { amount: "75290", units: 2 })).toBe(`${bare}${back}`);
+      const english = (units?: number) =>
+        noticeText(
+          { code, params: { orderId: "o1", amount: "75290", units } },
+          "en",
+        ).body;
+      expect(english(2)).toBe(
+        `${english()} When the goods are back (units: 2), say how many can be sold again.`,
+      );
+    }
+  });
+
   it("a lost dispute names what became of the cash", () => {
     const codes: [string, string, string, string, string][] = [
       [

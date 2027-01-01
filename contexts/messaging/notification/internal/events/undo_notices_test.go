@@ -227,7 +227,7 @@ func decidedTable(p paidBy, e *orderv1.UndoDecided) []told {
 		switch {
 		case e.Kind != kindReturn || e.Value > 0:
 			return []told{forBuyer(codeDecidedBuyer, buyerReturns, &set{Amount: amount, Xu: money(e.Xu)}), seller}
-		case e.Actor == orderv1.UndoActor_UNDO_ACTOR_DISPUTE || e.AskedValue > 0:
+		case e.AskedValue > 0:
 			return []told{forBuyer(codeNothingDue, buyerReturns, &set{}), seller}
 		}
 		return []told{seller}

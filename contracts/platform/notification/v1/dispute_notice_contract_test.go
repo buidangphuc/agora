@@ -37,6 +37,11 @@ func TestTheDisputeNoticesHaveFixedNamesAndNumbers(t *testing.T) {
 			t.Errorf("the comment of %s does not name its parameters: %q", name, comments[name])
 		}
 	}
+	for _, name := range []string{"RULED_REFUND_SELLER", "SELLER_OWES_RULED_SELLER"} {
+		if !strings.Contains(comments[name], "units?") {
+			t.Errorf("the comment of %s does not name units: %q", name, comments[name])
+		}
+	}
 	for number, want := range map[int]string{
 		25: "optional bool order_money_held",
 		26: "optional platform.order.v1.UndoMoneyState cash_state",

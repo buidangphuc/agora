@@ -195,6 +195,19 @@ func TestARulingReplacesTheNoticeOfARefund(t *testing.T) {
 	requireTold(t, ruled(stageOwesRuled, 70000, 0), owesRuledTold(70000, nil)...)
 }
 
+func TestARulingAsksTheSellerForTheGoods(t *testing.T) {
+	online := ruled(stageBooking, 100000, 5000)
+	online.Lines = undoLines()
+	requireTold(t, online,
+		forBuyer(codeRuledBuyer, buyerReturns, &set{Amount: money(100000), Xu: money(5000)}),
+		forSeller(codeRuledSeller, sellerReturns, &set{Amount: money(105000), Units: unitsIn(online)}))
+	cash := ruled(stageOwesRuled, 70000, 0)
+	cash.Lines = undoLines()
+	requireTold(t, cash,
+		forBuyer(codeOwesRuledBuyer, buyerReturns, &set{Amount: money(70000)}),
+		forSeller(codeOwesRuledSeller, sellerReturns, &set{Amount: money(70000), Units: unitsIn(cash)}))
+}
+
 func endOfCash(stage orderv1.UndoStage, state orderv1.UndoMoneyState, amount int64) *orderv1.UndoProgressed {
 	e := progress(stage, channelCash, amount)
 	e.Actor, e.PreviousStage, e.MoneyState = actorDispute, stageInDispute, state
