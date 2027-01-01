@@ -677,6 +677,25 @@ features:
       - "apps/buyer/src/app/(shop)/shop/[id]/page.test.tsx::draws a seller without a shop as before"
   notes: "VERIFIED BY `apps/buyer/src/app/(shop)/shop/[id]/page.test.tsx` `draws a seller without a shop as before`"
 
+- id: shop-screens.shop-address-the-redirect-comes-before-the-page
+  title: "Shop address: The redirect comes before the page"
+  persona: buyer
+  priority: P2
+  summary: "Scenario of change shop-address-redirects-first, capability shop-screens."
+  entry_route: /
+  services: [buyer]
+  acceptance:
+    - "When a visitor opens `/shop/<owner id>` or `/shop/<slug>`"
+    - "Then the server answers 307 with the address of the shop id, and the page is loaded once"
+  tags: [shop-address-redirects-first]
+  status: not-testable
+  tests:
+    unit:
+      - "apps/buyer/src/app/(shop)/shop/[id]/layout.test.tsx::leads an owner id to the shop id and keeps the query"
+      - "apps/buyer/src/app/(shop)/shop/[id]/layout.test.tsx::leads a slug to the shop id, also without the path header"
+      - "apps/buyer/src/app/(shop)/shop/[id]/layout.test.tsx::no loading boundary above the layout sends a page before the redirect"
+  notes: "VERIFIED BY the tests above; the e2e scenario `Shop address: An old share link` covers the address."
+
 - id: shop-screens.shop-address-no-answer
   title: "Shop address: No answer"
   persona: buyer
