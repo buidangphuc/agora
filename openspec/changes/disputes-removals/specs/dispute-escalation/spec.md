@@ -7,7 +7,8 @@
 #### Scenario: Dispute escalation: Buyer escalates a rejected return
 - **WHEN** the buyer of order "o-1" calls CreateDispute with order_id "o-1", a reason and return_id "r-1", and `order` holds the money and answers the seller, a limit of 429000 and that a part can be awarded
 - **THEN** the call returns OK with a dispute in status OPEN and version 1, return_id "r-1", claimant the buyer, defendant that seller, award_limit 429000 and award_fixed false, and `order` received exactly 1 call, whose dispute id is the id of the stored dispute
-- **VERIFIED BY**: `contexts/community/engagement/internal/rpc/disputes_escalation_test.go` `TestCreateDisputeEscalatesRejectedReturn`
+- **AND** when `order` answers that only the whole can be awarded, the answer and the stored row have award_fixed true
+- **VERIFIED BY**: `contexts/community/engagement/internal/rpc/disputes_escalation_test.go` `TestCreateDisputeEscalatesRejectedReturn`; `contexts/community/engagement/internal/rpc/dispute_hold_pg_test.go` `TestTheFixedAwardOfOrderIsStored`
 
 #### Scenario: Dispute escalation: Return that cannot be escalated is refused
 - **WHEN** the buyer calls CreateDispute and `order` refuses the hold with `FAILED_PRECONDITION`
@@ -66,7 +67,7 @@
 #### Scenario: Dispute escalation: Buyer-favour ruling writes the audit event and one fact
 - **WHEN** admin "adm-1" resolves INVESTIGATING dispute "d-1" (order "o-1", return "r-1", limit 429000) with status RESOLVED, ruling BUYER_FAVOUR and an award of 200000
 - **THEN** exactly one `dispute.resolve` audit event is written before the update with metadata ruling "buyer_favour", awarded_value "200000" and return_id "r-1", and exactly one DisputeChanged row exists with status RESOLVED, previous status INVESTIGATING, ruling BUYER_FAVOUR, awarded value 200000, whole_award false, version 3 and resolver_id "adm-1", and its envelope has no principal
-- **VERIFIED BY**: `engagement` `internal/rpc` `TestResolveDisputeBuyerFavourAuditAndEvent`
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestResolveDisputeBuyerFavourAuditAndEvent`; `contexts/community/engagement/internal/store/facts_pg_test.go` `TestARulingEnqueuesOneDisputeChanged`
 
 #### Scenario: Dispute escalation: The event of a new dispute does not hold its buyer
 - **WHEN** a signed-in buyer opens a dispute with a reason and a link
