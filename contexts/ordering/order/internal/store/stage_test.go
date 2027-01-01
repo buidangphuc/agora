@@ -33,6 +33,7 @@ const (
 	stUncollect = orderv1.UndoStage_UNDO_STAGE_CANCELLED_NOT_COLLECTED
 	stDone      = orderv1.UndoStage_UNDO_STAGE_UNDO_DONE
 	stAlready   = orderv1.UndoStage_UNDO_STAGE_CANCELLED_ALREADY_REFUNDED
+	stDisputed  = orderv1.UndoStage_UNDO_STAGE_IN_DISPUTE
 )
 
 var claimStages = map[store.ReturnStatus]stage{
@@ -137,7 +138,7 @@ func TestEveryStateHasItsStage(t *testing.T) {
 			}
 			t.Fatalf("claim status %v has no row", status)
 		}
-		if got := store.StageOfClaim(status); got != want {
+		if got := store.StageOfClaim(store.OrderReturn{Status: status}); got != want {
 			t.Errorf("claim %v = %v, want %v", status, got, want)
 		}
 		reached[want] = true
@@ -182,10 +183,42 @@ func TestEveryStateHasItsStage(t *testing.T) {
 			}
 		}
 	}
+	reached[store.StageOfClaim(store.OrderReturn{Status: store.ReturnStatusRejected, Disputed: true})] = true
 	for s, name := range orderv1.UndoStage_name {
 		if s != 0 && !reached[stage(s)] {
 			t.Errorf("no state gives %s", name)
 		}
+	}
+}
+
+func TestAnOpenDisputeHasItsStage(t *testing.T) {
+	check := func(name string, got, without stage, disputed bool) {
+		t.Helper()
+		want := without
+		if disputed {
+			want = stDisputed
+		}
+		if got != want {
+			t.Errorf("%s, disputed %v: stage %v, want %v", name, disputed, got, want)
+		}
+	}
+	for _, disputed := range []bool{false, true} {
+		ret := store.OrderReturn{Status: store.ReturnStatusRejected, Disputed: disputed}
+		check("rejected claim", store.StageOfClaim(ret), stRejected, disputed)
+		for state, without := range map[money]stage{
+			orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES:      stOwes,
+			orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID: stSaysPaid,
+		} {
+			u := store.Undo{
+				Kind: orderv1.UndoKind_UNDO_KIND_RETURN, Channel: orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH,
+				MoneyState: state, Money: 10, Value: 10, Disputed: disputed,
+			}
+			check(state.String(), store.StageOfUndo(u), without, disputed)
+		}
+	}
+	none := store.StageDeadline(stDisputed, &store.OrderReturn{}, &store.Undo{}, store.Order{Status: store.OrderStatusShipped})
+	if none != nil {
+		t.Errorf("in dispute: deadline %v, want none", none)
 	}
 }
 
@@ -210,7 +243,7 @@ func TestTheDeadlineIsTheOneThatActs(t *testing.T) {
 	shipped := store.Order{Status: store.OrderStatusShipped}
 	for status, want := range map[store.ReturnStatus]time.Time{store.ReturnStatusPending: approve, store.ReturnStatusApproved: refund} {
 		ret := claim(status)
-		is("claim", store.StageDeadline(store.StageOfClaim(status), &ret, nil, shipped), want)
+		is("claim", store.StageDeadline(store.StageOfClaim(ret), &ret, nil, shipped), want)
 	}
 
 	rejected := claim(store.ReturnStatusRejected)
