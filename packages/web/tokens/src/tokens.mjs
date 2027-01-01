@@ -231,7 +231,7 @@ export const components = {
   dialog: {
     overlay: "fixed inset-0 z-50 bg-surface-overlay",
     content:
-      "fixed inset-4 z-50 m-auto flex h-fit w-auto flex-col overflow-hidden rounded-2xl bg-surface-card text-text-primary border border-border-subtle p-0 shadow-pop",
+      "fixed inset-4 z-50 m-auto flex h-fit max-h-[calc(100dvh-2rem)] w-auto flex-col overflow-hidden rounded-2xl bg-surface-card text-text-primary border border-border-subtle p-0 shadow-pop",
     size: {
       sm: "max-w-md",
       md: "max-w-lg",
