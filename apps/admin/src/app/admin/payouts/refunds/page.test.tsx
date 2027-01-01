@@ -46,6 +46,19 @@ describe("RefundsPage", () => {
     expect(listProviderRefunds).toHaveBeenLastCalledWith("unmatched", "c1");
   });
 
+  it("lists the transfers of one order", async () => {
+    await open({ order: "o-1", filter: "unmatched" });
+    expect(listProviderRefunds).toHaveBeenLastCalledWith("all", "", "o-1");
+    expect(screen.getByText("Đơn hàng: o-1")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Bỏ lọc đơn hàng" }),
+    ).toHaveAttribute("href", "/admin/payouts/refunds?filter=failed");
+    expect(
+      screen.getByText("Không có khoản hoàn tiền nào."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("link", { current: true })).toBeNull();
+  });
+
   it("lists nothing without refund.view or a session", async () => {
     vi.mocked(getPrincipal).mockReturnValue({
       id: "u1",

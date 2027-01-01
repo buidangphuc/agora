@@ -33,8 +33,10 @@ export default async function RefundsPage({
     canDecide: principal.scopes.includes("refund.decide"),
     canPayouts: principal.scopes.includes("payout.view"),
   };
-  const { filter, cursor } = parseRefundParams(sp);
-  const result = await listProviderRefunds(filter, cursor);
+  const { filter, cursor, order } = parseRefundParams(sp);
+  const result = order
+    ? await listProviderRefunds("all", cursor, order)
+    : await listProviderRefunds(filter, cursor);
   if (result.status === "unauthenticated") {
     redirectGuestToLogin("/admin/payouts/refunds", sp);
     return null;
@@ -46,6 +48,7 @@ export default async function RefundsPage({
         rows={[]}
         nextCursor=""
         filter={filter}
+        order={order}
         {...can}
         error="Không tải được danh sách hoàn tiền. Vui lòng thử lại sau."
       />
@@ -56,6 +59,7 @@ export default async function RefundsPage({
       rows={result.rows}
       nextCursor={result.nextCursor}
       filter={filter}
+      order={order}
       {...can}
     />
   );

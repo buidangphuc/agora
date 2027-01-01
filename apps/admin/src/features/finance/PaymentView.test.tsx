@@ -1,6 +1,8 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { PaymentStatus } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import { getPaymentStatusText } from "@fe-platform/contract/views/payment";
 import { violations } from "@fe-platform/ui/testing/axe";
 
 import { formatPrice } from "@/components/ui/format";
@@ -20,7 +22,7 @@ const payment: PaymentDetail = {
   orderId: "o-1",
   buyerId: "buyer-1",
   methodText: "Ví",
-  statusText: "Đã hoàn một phần",
+  statusText: "Đã chấp nhận hoàn một phần",
   amount: 392000,
   xuAmount: 37000,
   refundedAmount: 18276,
@@ -59,5 +61,38 @@ describe("PaymentView", () => {
       expect(screen.getByText(formatPrice(amount))).toBeInTheDocument();
     }
     expect(await violations(container)).toEqual([]);
+  });
+
+  it("calls a booked refund booked", () => {
+    render(
+      <PaymentView
+        payment={{
+          ...payment,
+          statusText: getPaymentStatusText(PaymentStatus.PARTIALLY_REFUNDED),
+          refunds: [
+            {
+              id: "r-1",
+              sourceText: "Trả hàng",
+              amount: 18276,
+              xuAmount: 0,
+              createdAt: "",
+              providerText: "Thất bại",
+            },
+          ],
+        }}
+        settlement={null}
+        linkBuyer={false}
+        canRefund={false}
+      />,
+    );
+    for (const text of [
+      "Đã chấp nhận hoàn một phần",
+      "Đã ghi hoàn",
+      "Đã ghi hoàn bằng xu",
+    ]) {
+      expect(screen.getByText(text)).toBeInTheDocument();
+    }
+    expect(screen.queryByText("Đã hoàn tiền")).toBeNull();
+    expect(screen.queryByText("Đã hoàn")).toBeNull();
   });
 });

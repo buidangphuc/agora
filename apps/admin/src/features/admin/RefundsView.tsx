@@ -1,6 +1,8 @@
 import { formatPrice } from "@/components/ui/format";
 import { formatVnMinutes } from "@/domain/dateTime";
 import type { ProviderRefundRow } from "@/lib/gateway/providerRefunds";
+import { ProviderRefundError } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import { labelOf } from "@fe-platform/contract/views/labels";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
@@ -63,9 +65,9 @@ const columns: TableColumn<ProviderRefundRow>[] = [
     render: (r) => (
       <div>
         <p>{refundStatusText(r.status, r.paidByHand)}</p>
-        {r.lastErrorCode ? (
+        {r.lastError !== ProviderRefundError.UNSPECIFIED ? (
           <p className="text-xs text-text-secondary">
-            {r.tries} lần thử, lỗi {r.lastErrorCode}
+            {`${r.tries} lần thử, ${labelOf("providerRefundError", ProviderRefundError[r.lastError])}`}
           </p>
         ) : null}
         {r.bankReference ? (
@@ -94,6 +96,7 @@ export function RefundsView({
   rows,
   nextCursor,
   filter,
+  order = "",
   error,
   canDecide,
   canPayouts,
@@ -101,6 +104,7 @@ export function RefundsView({
   rows: ProviderRefundRow[];
   nextCursor: string;
   filter: RefundFilter;
+  order?: string;
   error?: string;
   canDecide: boolean;
   canPayouts: boolean;
@@ -119,12 +123,20 @@ export function RefundsView({
             href={refundsHref(f.name)}
             variant="secondary"
             size="sm"
-            aria-current={f.name === filter ? "true" : undefined}
+            aria-current={!order && f.name === filter ? "true" : undefined}
           >
             {f.label}
           </Link>
         ))}
       </nav>
+      {order ? (
+        <p className="flex items-center gap-3 text-sm text-text-secondary">
+          <span className="break-all">{`Đơn hàng: ${order}`}</span>
+          <Link href={refundsHref("failed")} variant="secondary" size="sm">
+            Bỏ lọc đơn hàng
+          </Link>
+        </p>
+      ) : null}
       {error ? (
         <p role="alert" className="text-sm text-text-secondary">
           {error}
@@ -143,7 +155,7 @@ export function RefundsView({
       {nextCursor ? (
         <div className="flex justify-end">
           <Link
-            href={refundsHref(filter, nextCursor)}
+            href={refundsHref(filter, nextCursor, order)}
             variant="secondary"
             size="sm"
             fullWidth="mobile"

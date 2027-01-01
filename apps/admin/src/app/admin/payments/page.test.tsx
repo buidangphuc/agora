@@ -40,7 +40,7 @@ const payment: PaymentDetail = {
   orderId: "o-1",
   buyerId: "buyer-1",
   methodText: "Chuyển khoản Ngân hàng (Demo)",
-  statusText: "Đã hoàn một phần",
+  statusText: "Đã chấp nhận hoàn một phần",
   refundable: true,
   amount: 500000,
   xuAmount: 20000,
@@ -50,10 +50,9 @@ const payment: PaymentDetail = {
   refunds: [
     {
       id: "r-1",
-      sourceText: "Người bán hoặc nhân viên",
+      sourceText: "Hoàn tiền thiện chí",
       amount: 100000,
       xuAmount: 0,
-      reason: "Hàng lỗi",
       createdAt: "2026-12-01T17:30:00.000Z",
       providerText: "Đang chuyển",
     },
@@ -138,11 +137,10 @@ describe("PaymentsPage", () => {
     for (const text of [
       "o-1",
       "Chuyển khoản Ngân hàng (Demo)",
-      "Đã hoàn một phần",
+      "Đã chấp nhận hoàn một phần",
       "₫500.000",
       "₫20.000",
-      "Hàng lỗi",
-      "Người bán hoặc nhân viên",
+      "Hoàn tiền thiện chí",
       "2026-12-02 00:30",
       "Đang chuyển",
     ]) {
@@ -189,7 +187,7 @@ describe("PaymentsPage", () => {
 
     member("payment.view");
     await open({ order: "o-1" });
-    expect(screen.getByText("Đã hoàn một phần")).toBeInTheDocument();
+    expect(screen.getByText("Đã chấp nhận hoàn một phần")).toBeInTheDocument();
     expect(screen.queryByText("Quyết toán đơn hàng")).toBeNull();
     expect(screen.queryByRole("link", { name: "buyer-1" })).toBeNull();
     expect(getSettlement).not.toHaveBeenCalled();

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ErrorInfo } from "@fe-platform/contract/errors";
 import {
+  ProviderRefundError,
   ProviderRefundResolution,
   ProviderRefundStatus,
   UnmatchedMoneyReason,
@@ -62,7 +63,7 @@ describe("listProviderRefunds", () => {
             unmatchedReason: UnmatchedMoneyReason.UNSPECIFIED,
             providerTxnId: "T1",
             tries: 10,
-            lastErrorCode: "REFUSED",
+            lastError: ProviderRefundError.REFUSED,
             paidByHand: false,
             note: "",
             bankReference: "FT1",
@@ -97,6 +98,18 @@ describe("listProviderRefunds", () => {
         .mockRejectedValue(new ConnectError("x", code)),
     });
     expect(await listProviderRefunds("failed", "")).toEqual({ status });
+  });
+
+  it("asks for the transfers of one order", async () => {
+    const payment = {
+      listProviderRefunds: vi.fn().mockResolvedValue({ refunds: [] }),
+    };
+    stub(payment);
+    await listProviderRefunds("all", "", "o-1");
+    expect(payment.listProviderRefunds.mock.calls[0][0]).toMatchObject({
+      orderId: "o-1",
+      status: ProviderRefundStatus.UNSPECIFIED,
+    });
   });
 });
 

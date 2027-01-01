@@ -43,6 +43,7 @@ export type ResolvePayoutStatus =
   | "handled"
   | "balance_short"
   | "seller_banned"
+  | "not_booked"
   | "refused"
   | "not_found"
   | "unauthenticated"
@@ -73,6 +74,7 @@ function resolveFailure(err: unknown): ResolvePayoutStatus {
       if (reason === "PAYOUT_NOT_PENDING") return "handled";
       if (reason === "SELLER_BALANCE_SHORT") return "balance_short";
       if (reason === "SELLER_BANNED") return "seller_banned";
+      if (reason === "PAYOUT_NOT_BOOKED") return "not_booked";
       return "refused";
     }
     default:
