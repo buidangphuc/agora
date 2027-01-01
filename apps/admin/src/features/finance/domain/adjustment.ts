@@ -1,6 +1,7 @@
 import {
   AdjustmentReason,
   ReconciliationRule,
+  SellerDebtCause,
   type WalletTransactionType,
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { labelOf } from "@fe-platform/contract/views/labels";
@@ -109,6 +110,9 @@ export const itemText = (item: ReconciliationItemRef) =>
 
 export const reasonText = (reason: AdjustmentReason) =>
   labelOf("adjustmentReason", AdjustmentReason[reason]);
+
+export const debtCauseText = (cause: SellerDebtCause) =>
+  labelOf("sellerDebtCause", SellerDebtCause[cause]);
 
 const isId = (value: unknown) =>
   typeof value === "string" && bookingIdError(value) === null;

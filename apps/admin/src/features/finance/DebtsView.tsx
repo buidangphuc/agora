@@ -9,10 +9,9 @@ import { orderHref } from "@/features/orders/domain/orderFilters";
 import { ReadFailure } from "@/features/undos/ReadFailure";
 import { ageText } from "@/features/undos/domain/queues";
 import type { DebtRow, ListDebtsResult } from "@/lib/gateway/debts";
-import { SellerDebtCause } from "@fe-platform/contract/platform/payment/v1/payment_pb";
-import { labelOf } from "@fe-platform/contract/views/labels";
 
 import { AdjustmentButton } from "./AdjustmentDesk";
+import { debtCauseText } from "./domain/adjustment";
 import { debtsHref, walletHref } from "./domain/financeParams";
 
 const WAIT = "Hãy xử lý yêu cầu rút tiền trước khi xóa nợ.";
@@ -71,7 +70,7 @@ export function DebtsView({
       title: "Nguyên nhân",
       render: (d) => (
         <div>
-          <span>{labelOf("sellerDebtCause", SellerDebtCause[d.cause])}</span>
+          <span>{debtCauseText(d.cause)}</span>
           {d.orderId ? (
             <span className="block break-all text-xs">
               {linkOrders ? (

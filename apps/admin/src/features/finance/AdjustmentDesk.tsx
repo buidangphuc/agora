@@ -25,6 +25,7 @@ import { Modal } from "@fe-platform/ui/adapters/Modal";
 import { RadioGroup } from "@fe-platform/ui/adapters/Radio";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 
+import { walletMoney } from "@/components/walletMoney";
 import {
   createAdjustmentAction,
   furtherItemsAction,
@@ -44,7 +45,6 @@ import {
   ruleText,
   sameItem,
 } from "./domain/adjustment";
-import { walletMoney } from "./domain/amounts";
 import { ledgerTypeLabel } from "./domain/ledgerLabels";
 
 const NO_ANSWER =

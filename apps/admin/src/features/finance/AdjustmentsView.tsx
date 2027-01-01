@@ -11,9 +11,9 @@ import type {
 } from "@/lib/gateway/adjustments";
 import type { ListOpenItemsResult } from "@/lib/gateway/reconciliationItems";
 
+import { walletMoney } from "@/components/walletMoney";
 import { OpenItemsTable } from "./OpenItemsTable";
 import { correctedText, reasonText } from "./domain/adjustment";
-import { walletMoney } from "./domain/amounts";
 import {
   type AdjustmentParams,
   adjustmentsHref,

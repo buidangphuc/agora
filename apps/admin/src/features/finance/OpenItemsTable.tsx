@@ -6,9 +6,9 @@ import { orderHref } from "@/features/orders/domain/orderFilters";
 import { ageText } from "@/features/undos/domain/queues";
 import type { OpenItemRow } from "@/lib/gateway/reconciliationItems";
 
+import { walletMoney } from "@/components/walletMoney";
 import { AdjustmentButton } from "./AdjustmentDesk";
 import { ruleText } from "./domain/adjustment";
-import { walletMoney } from "./domain/amounts";
 import { walletHref } from "./domain/financeParams";
 
 function instead(row: OpenItemRow): string {

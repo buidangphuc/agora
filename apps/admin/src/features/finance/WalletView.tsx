@@ -1,8 +1,3 @@
-import {
-  SellerDebtCause,
-  type WalletTransactionType,
-} from "@fe-platform/contract/platform/payment/v1/payment_pb";
-import { labelOf } from "@fe-platform/contract/views/labels";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Statistic } from "@fe-platform/ui/adapters/Statistic";
@@ -22,9 +17,10 @@ import type {
   WalletDebtView,
 } from "@/lib/gateway/wallets";
 
+import { walletMoney as money } from "@/components/walletMoney";
 import { AdjustmentButton } from "./AdjustmentDesk";
 import { OpenItemsTable } from "./OpenItemsTable";
-import { walletMoney as money } from "./domain/amounts";
+import { debtCauseText } from "./domain/adjustment";
 import { adjustmentsHref, walletHref } from "./domain/financeParams";
 
 const orderColumn = (linkOrders: boolean): TableColumn<LedgerRow> => ({
@@ -54,7 +50,7 @@ const correctColumn = (
           sellerId: seller,
           batchId: e.batchId,
           orderId: e.orderId,
-          type: e.type as WalletTransactionType,
+          type: e.type,
           amount: e.amount,
           batchAmount: e.batchAmount,
           balance,
@@ -84,8 +80,8 @@ function Debt({
   return (
     <p className="text-sm">
       Đang nợ {formatPrice(amount)} từ{" "}
-      {formatVnMinutes(debt.openedAt).slice(0, 10)}:{" "}
-      {labelOf("sellerDebtCause", SellerDebtCause[debt.cause])}.{" "}
+      {formatVnMinutes(debt.openedAt).slice(0, 10)}: {debtCauseText(debt.cause)}
+      .{" "}
       {debt.orderId ? (
         linkOrders ? (
           <Link href={orderHref(debt.orderId)}>{debt.orderId}</Link>
