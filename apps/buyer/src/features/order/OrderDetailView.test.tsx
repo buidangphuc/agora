@@ -733,4 +733,14 @@ describe("OrderDetailView accessibility", () => {
     render(view(makeOrder("o1", status, { trackingNumber: "TRK9" })));
     expect(await violations(document.body)).toEqual([]);
   });
+
+  it("keeps the tab when a list that failed is read at the next try", () => {
+    const order = makeOrder("order-1234-abcd");
+    const { rerender } = render(view(order, { status: "unavailable" }));
+    rerender(view(order, makeUndoList([makeUndo()])));
+    expect(screen.getByRole("tab", { name: "Hành trình" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  });
 });

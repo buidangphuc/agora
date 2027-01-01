@@ -9,6 +9,7 @@ import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment
 import {
   type ViewUndo,
   undoBadge,
+  undoFacts,
   undoSentence,
 } from "@fe-platform/contract/views/undos";
 import { violations } from "@fe-platform/ui/testing/axe";
@@ -90,7 +91,16 @@ describe("UndoSection", () => {
   it("draws every stage for the buyer", async () => {
     for (const method of [PaymentMethod.MOCK_MOMO, PaymentMethod.COD]) {
       for (const stage of [...ALL_STAGES, 99 as UndoStage]) {
-        const undo = makeUndo({ stage });
+        const undo = makeUndo({
+          stage,
+          undoId: "n1",
+          asked: 90000,
+          xu: 20000,
+          channel:
+            method === PaymentMethod.COD
+              ? UndoChannel.SELLER_CASH
+              : UndoChannel.NONE,
+        });
         const { container, unmount } = render(section([undo], { method }));
         expect(screen.getByTestId("undo-badge")).toHaveTextContent(
           undoBadge(stage),
@@ -98,6 +108,11 @@ describe("UndoSection", () => {
         expect(screen.getByTestId("undo-sentence")).toHaveTextContent(
           undoSentence(undo, "buyer", method),
         );
+        const facts = undoFacts(undo, "buyer");
+        expect(facts.length).toBeGreaterThan(0);
+        for (const fact of facts) {
+          expect(screen.getByTestId("undo-card")).toHaveTextContent(fact);
+        }
         expect(screen.queryAllByRole("button")).toHaveLength(0);
         expect(await violations(container)).toEqual([]);
         unmount();
@@ -208,6 +223,24 @@ describe("UndoSection", () => {
     expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([
       "Đã nhận tiền",
     ]);
+  });
+
+  it("words the unpaid cash for a goodwill refund too", async () => {
+    render(
+      section([
+        makeUndo({
+          kind: UndoKind.GOODWILL,
+          stage: UndoStage.SELLER_OWES_CASH,
+          channel: UndoChannel.SELLER_CASH,
+          asked: 0,
+          actions: [UndoAction.DISPUTE],
+        }),
+      ]),
+    );
+    await setupUser().click(screen.getByRole("button", MISSING));
+    const dialog = screen.getByRole("dialog", MISSING);
+    expect(dialog).toHaveTextContent("chưa trả tiền");
+    expect(dialog).not.toHaveTextContent("yêu cầu trả hàng");
   });
 
   it("dates an approved return and names owed cash", () => {

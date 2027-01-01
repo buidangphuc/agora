@@ -248,4 +248,44 @@ describe("ReturnRequestModal", () => {
     await ready();
     expect(amount()).toHaveValue(82396);
   });
+
+  it("names a refusal once when the next quote is refused too", async () => {
+    vi.mocked(quoteUndoAction)
+      .mockResolvedValueOnce(quoted(82396))
+      .mockResolvedValue({ status: "refused", error: "hết hạn trả hàng" });
+    vi.mocked(createReturnRequestAction).mockResolvedValue({
+      ok: false,
+      error: "hết hạn trả hàng",
+    });
+    open();
+    await ready();
+    const user = setupUser();
+    await user.selectOptions(reason(), "changed_mind");
+    await user.click(submit());
+    await waitFor(() => expect(quoteUndoAction).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(submit()).toBeDisabled());
+    const dialog = screen.getByRole("dialog");
+    await waitFor(() =>
+      expect(dialog).not.toHaveTextContent("Đang tính số tiền hoàn…"),
+    );
+    expect(within(dialog).getAllByText("hết hạn trả hàng")).toHaveLength(1);
+  });
+
+  it("announces the quote while it is pending and when it arrives", async () => {
+    let resolve: (r: QuoteResult) => void = () => {};
+    vi.mocked(quoteUndoAction).mockReturnValue(
+      new Promise((r) => {
+        resolve = r;
+      }),
+    );
+    open();
+    const live = screen
+      .getByRole("dialog")
+      .querySelector('[aria-live="polite"]');
+    expect(live).toHaveTextContent("Đang tính số tiền hoàn…");
+    await waitFor(() => expect(quoteUndoAction).toHaveBeenCalled());
+    await act(async () => resolve(quoted(82396)));
+    expect(live).toHaveTextContent("Bạn nhận lại 82.396đ.");
+    expect(live).not.toHaveTextContent("Đang tính");
+  });
 });

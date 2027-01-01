@@ -2,7 +2,7 @@ import { setupUser } from "@/test/user";
 import { UndoChannel } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { violations } from "@fe-platform/ui/testing/axe";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { QuoteResult } from "@/lib/gateway/undos";
@@ -114,5 +114,60 @@ describe("CancelDialog", () => {
     await waitFor(() => expect(quoteUndoAction).toHaveBeenCalledTimes(2));
     expect(within(dialog).getByRole("alert")).toHaveTextContent("no");
     expect(toast.error).toHaveBeenCalledWith("no");
+  });
+
+  it("names a refusal once when the next quote is refused too", async () => {
+    vi.mocked(quoteUndoAction)
+      .mockResolvedValueOnce(quoted(64800, 0, UndoChannel.PROVIDER))
+      .mockResolvedValue({ status: "refused", error: "không hủy được" });
+    vi.mocked(cancelOrderAction).mockResolvedValue({
+      ok: false,
+      error: "không hủy được",
+    });
+    const { dialog } = await openDialog();
+    await waitFor(() => expect(confirm()).toBeEnabled());
+    await setupUser().click(confirm());
+    await waitFor(() => expect(quoteUndoAction).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(confirm()).toBeDisabled());
+    await waitFor(() =>
+      expect(dialog).not.toHaveTextContent("Đang tính số tiền hoàn…"),
+    );
+    expect(within(dialog).getAllByRole("alert")).toHaveLength(1);
+    expect(within(dialog).getByRole("alert")).toHaveTextContent(
+      "không hủy được",
+    );
+  });
+
+  it("starts with the default reason when it is opened again", async () => {
+    vi.mocked(quoteUndoAction).mockResolvedValue(
+      quoted(64800, 0, UndoChannel.PROVIDER),
+    );
+    const { dialog } = await openDialog();
+    const user = setupUser();
+    const select = () => screen.getByRole("combobox") as HTMLSelectElement;
+    const initial = select().value;
+    const other = Array.from(select().options)
+      .map((o) => o.value)
+      .find((v) => v !== initial) as string;
+    await user.selectOptions(select(), other);
+    await user.click(within(dialog).getByRole("button", { name: "Không hủy" }));
+    await user.click(screen.getByRole("button", { name: "Hủy đơn" }));
+    expect(select().value).toBe(initial);
+  });
+
+  it("announces the quote while it is pending and when it arrives", async () => {
+    let resolve: (r: QuoteResult) => void = () => {};
+    vi.mocked(quoteUndoAction).mockReturnValue(
+      new Promise((r) => {
+        resolve = r;
+      }),
+    );
+    const { dialog } = await openDialog();
+    const live = dialog.querySelector('[aria-live="polite"]');
+    expect(live).toHaveTextContent("Đang tính số tiền hoàn…");
+    await waitFor(() => expect(quoteUndoAction).toHaveBeenCalled());
+    await act(async () => resolve(quoted(64800, 0, UndoChannel.PROVIDER)));
+    expect(live).toHaveTextContent("Bạn nhận lại 64.800đ.");
+    expect(live).not.toHaveTextContent("Đang tính");
   });
 });

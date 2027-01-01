@@ -71,6 +71,22 @@ describe("OrderDetailTabs", () => {
     expect(screen.getByText("returns body")).toBeVisible();
   });
 
+  it("does not count a list that was not read as no undo", () => {
+    const tabs = (undoCount?: number) => (
+      <OrderDetailTabs
+        initialTab="timeline"
+        undoCount={undoCount}
+        timeline={<p>timeline body</p>}
+        returns={<p>returns body</p>}
+      />
+    );
+    const { rerender } = render(tabs(undefined));
+    rerender(tabs(1));
+    expect(screen.getByText("returns body")).not.toBeVisible();
+    rerender(tabs(2));
+    expect(screen.getByText("returns body")).toBeVisible();
+  });
+
   it("parses unknown tab values as timeline", () => {
     expect(parseDetailTab("returns")).toBe("returns");
     expect(parseDetailTab("x")).toBe("timeline");
