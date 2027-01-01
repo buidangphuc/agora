@@ -36,7 +36,7 @@
 
 ### Requirement: The parties and staff read one list per order
 
-`OrderService.ListOrderUndos` SHALL answer the buyer, the seller and a user with `return.view`, `refund.view` or `dispute.view` every claim of the order with its refund and every cancel and goodwill refund without a claim, newest first, each with its stage, deadline, money and xu. For a claim that is not decided the money and the xu SHALL be what the refund would give now, marked as estimated. For an order that was never paid the money SHALL be what came late, else 0. The list SHALL come from one snapshot, and a failure of any read SHALL fail the call. A claim whose refund cannot be calculated SHALL stay in the list, marked and without an amount, with only the actions that need no calculation. The buyer SHALL NOT get the bearer, the voucher part, the net of the seller or a note of staff, and the seller no booking state, no refusal and no note of staff. While a dispute is shown, every reader SHALL get whether the seller reported the cash, and with an undo that a ruling wrote what was awarded. Only staff SHALL get the id of the dispute, since when it holds the money, and whether it is not announced yet, and only while the hold is open. Only the seller and staff SHALL get whether the money of the order waits for the ruling: in IN_DISPUTE, for an order that was paid online and is not released. The note of the buyer SHALL reach staff with `return.view` only. The note that staff get SHALL be the reason of the close of a cash, and without one the note of the goodwill refund.
+`OrderService.ListOrderUndos` SHALL answer the buyer, the seller and a user with `return.view`, `refund.view` or `dispute.view` every claim of the order with its refund and every cancel and goodwill refund without a claim, newest first, each with its stage, deadline, money and xu, with the part that is the shipping fee, and a return with its kind and its lines: those of the claim, and once it is decided those of the undo with their value. For a claim that is not decided the money, the xu and the shipping fee SHALL be what the refund would give now, marked as estimated. For an order that was never paid the money SHALL be what came late, else 0. The list SHALL come from one snapshot, and a failure of any read SHALL fail the call. A claim whose refund cannot be calculated SHALL stay in the list, marked and without an amount, with only the actions that need no calculation. The buyer SHALL NOT get the bearer, the voucher part, the net of the seller or a note of staff, and the seller no booking state, no refusal and no note of staff. The seller and staff SHALL get the state of the stock and the units that can be sold again, and the buyer SHALL NOT. The titles of the lines SHALL go to the parties and to staff with `return.view` only. While a dispute is shown, every reader SHALL get whether the seller reported the cash, and with an undo that a ruling wrote what was awarded. Only staff SHALL get the id of the dispute, since when it holds the money, and whether it is not announced yet, and only while the hold is open. Only the seller and staff SHALL get whether the money of the order waits for the ruling: in IN_DISPUTE, for an order that was paid online and is not released. The note of the buyer SHALL reach staff with `return.view` only. The note that staff get SHALL be the reason of the close of a cash, and without one the note of the goodwill refund.
 
 #### Scenario: Undo list: Online and cash orders read the same
 
@@ -88,6 +88,18 @@
 - **THEN** both make the same number of queries
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/undo_input_pg_test.go` `TestTheListNeedsAFixedNumberOfQueries`
 
+#### Scenario: Return lines: The seller reads the fee before he answers
+
+- **WHEN** the seller and the buyer list an order whose units are all in one pending claim as defective, one with the same claim out of a change of mind, one whose first claim was decided and whose second one returns the last unit, and one with a pending claim of all goods without goods coming back
+- **THEN** the first row has 32000 as shipping fee, the second 0, and in the third the decided row keeps its 0 and the pending one names the fee, with money and xu that hold it, and the last has 0
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/undo_list_test.go` `TestTheShippingFeeStandsBesideTheAmount`
+
+#### Scenario: Return lines: Each reader gets the lines that concern him
+
+- **WHEN** the buyer, the seller, a member with `return.view` and one with `refund.view` list an order with a claim of two lines, a decided return whose stock went back and a claim without goods
+- **THEN** all four read lines and units, the last one without titles, only the seller and staff the state of the stock and the units that can be sold again, the claim without goods has no line, and the queues of staff show the same
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/undo_list_test.go` `TestEachReaderGetsTheLines`
+
 #### Scenario: Undo list: A dispute reads the same for everybody
 
 - **GIVEN** a rejected return and a reported cash, each with a confirmed hold, and a third return with an unconfirmed one
@@ -97,7 +109,7 @@
 
 ### Requirement: The allowed actions are the rules of the writes
 
-`order` SHALL name for each row the actions that the caller may take, and for the buyer whether a return can be requested and the order be cancelled. It SHALL take them from the functions that guard the writes and SHALL keep no second table. RETRY_BOOKING SHALL be offered only for a refused undo, one without an answer for 15 minutes and one whose money is on its way for 3 days. DISPUTE SHALL be offered to the buyer by the rule of `dispute-holds`, CLOSE_CASH not while a hold is open, and CLOSE_DISPUTE_HOLD to staff with `dispute.decide`. In IN_DISPUTE the buyer SHALL keep CONFIRM_CASH and the seller REPORT_CASH_PAID by the state of the cash. Every write SHALL check again.
+`order` SHALL name for each row the actions that the caller may take, and for the buyer whether a return can be requested, of goods or without, and the order be cancelled. RECORD_GOODS_BACK SHALL be offered to the seller while the stock of a return waits for his word, in every stage. It SHALL take them from the functions that guard the writes and SHALL keep no second table. RETRY_BOOKING SHALL be offered only for a refused undo, one without an answer for 15 minutes and one whose money is on its way for 3 days. DISPUTE SHALL be offered to the buyer by the rule of `dispute-holds`, CLOSE_CASH not while a hold is open, and CLOSE_DISPUTE_HOLD to staff with `dispute.decide`. In IN_DISPUTE the buyer SHALL keep CONFIRM_CASH and the seller REPORT_CASH_PAID by the state of the cash. Every write SHALL check again.
 
 #### Scenario: Undo actions: Offered exactly when accepted
 
@@ -107,8 +119,8 @@
 
 #### Scenario: Undo actions: A buyer can ask for what is left
 
-- **WHEN** a buyer lists a delivered order with a rejected return, one with a refund of a part, one that was given back in full, one after its return window, and one on the road
-- **THEN** REQUEST_RETURN is offered for the first two and not for the others
+- **WHEN** a buyer lists a delivered order with a rejected return, one with a refund of a part, one that was given back in full, one whose goods all came back out of a change of mind, one whose goods were all refunded without coming back, one with a claim without goods for a part, one of three units worth 100000 in three open claims of one unit each, one whose goods vouchers paid and whose units are all in open claims, one after its return window, and one on the road
+- **THEN** REQUEST_RETURN is offered for the first two and for the one with a claim for a part, and not for the others
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/undo_actions_pg_test.go` `TestABuyerCanAskForWhatIsLeft`
 
 ### Requirement: Staff find open work in queues

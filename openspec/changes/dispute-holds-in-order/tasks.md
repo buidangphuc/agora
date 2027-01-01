@@ -12,7 +12,7 @@ Together they own `contexts/ordering/**`, `edge/gateway/**`, the line for `order
 
 ## 1. Base: what compiles
 
-- [ ] 1.1 Compare every block of the deltas with `main` and copy a changed one again; the next free number of the migration
+- [x] 1.1 Compare every block of the deltas with `main` and copy a changed one again; the next free number of the migration
 - [ ] 1.2 `store/dispute_hold.go` with `DisputeHold`, `Holds`, `HoldAsk`, `Award`, `HoldAnswer`, `DisputeNews`, `Ruling`, `DisputeHoldRepository` and its four methods as the stubs of the design; the new signature of `RuleReturn` with its callers; `store/fake/dispute.go`. `go vet ./...` and every test of today green (unit, integration)
 - [ ] 1.3 Red: up, down and up in `store/migration_test.go`; the rows that the constraints refuse, a note beside `ruled_for_buyer` among them (integration). Then migration `0014_dispute_holds`
 - [ ] 1.4 Red, each on its assertion and not on a compile error: `store/dispute_hold_pg_test.go` `TestAnOpenDisputeStopsTheRelease` (the order is released) and `TestARulingAfterDaySevenStillChangesTheCash` (the sweep has ended the cash) (integration). Their first half turns green with 3, their rulings with 5
