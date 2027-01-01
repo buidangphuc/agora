@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 )
 
 // memoryBooks is guarded by the mutex of InMemoryLedgerRepository.
@@ -76,6 +77,24 @@ func (r *InMemoryLedgerRepository) Release(orderID, sellerID string, at time.Tim
 	defer r.mu.Unlock()
 	if _, ok := r.books.released[orderID]; !ok {
 		r.books.released[orderID] = release{SellerID: sellerID, At: at}
+	}
+}
+
+func (r *InMemoryLedgerRepository) releaseAndTell(orderID, sellerID string, at time.Time) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if _, ok := r.books.released[orderID]; ok {
+		return
+	}
+	r.books.released[orderID] = release{SellerID: sellerID, At: at}
+	var amount int64
+	for _, b := range r.books.ofOrder(orderID) {
+		if b.SellerID == sellerID {
+			amount += store.SellerAmount(b)
+		}
+	}
+	if amount > 0 {
+		r.money.tellBalance(store.ReleaseOf(orderID, sellerID, amount, at))
 	}
 }
 
