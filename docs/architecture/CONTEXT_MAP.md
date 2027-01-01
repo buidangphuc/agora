@@ -87,7 +87,7 @@ Two facts follow:
 | `listing.events` | listing | search, engagement, notification, analytics |
 | `order.events` | order | payment, notification, referral, search, analytics, logistics |
 | `logistics.events` | logistics | order, notification (`ParcelMoved`) |
-| `payment.events` | payment | order (`PaymentSettled`, `UndoMoneyChanged`) |
+| `payment.events` | payment | order (`PaymentSettled`, `UndoMoneyChanged`), notification (`PayoutChanged`, `SellerBalanceChanged`, `UnmatchedMoneyChanged`) |
 | `engagement.events` | engagement | order, search, analytics |
 | `referral.events` | referral | `ReferralAttributed`, `ReferralRejected`: promotion. `ReferralRewardReleased`: notification, promotion |
 | `shop.events` | shop | listing, promotion |
@@ -107,7 +107,7 @@ Two facts follow:
 | Payment | Promotion & Growth | Customer/supplier for seller fees |
 | Identity & Trust (KYC) | Payment | Customer/supplier: payout gate |
 | Ordering, Community | Catalog & Discovery (search) | Conformist read model fed by events |
-| Catalog & Discovery, Ordering, Logistics, Promotion & Growth | Messaging | Conformist consumer |
+| Catalog & Discovery, Ordering, Payment, Logistics, Promotion & Growth | Messaging | Conformist consumer |
 | Ordering | Logistics | Customer/supplier: a parcel is made from `OrderShipped`; `ParcelMoved` flows back and moves the order |
 | Ordering | Community | Customer/supplier; `DisputeResolved` flows back |
 | Shop | Catalog & Discovery, Messaging, Promotion & Growth | Published language (`shop.events`) and open host service; all fall back when it is down |
