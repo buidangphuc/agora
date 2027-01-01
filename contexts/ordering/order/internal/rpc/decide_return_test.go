@@ -228,6 +228,10 @@ func TestARejectionNamesItsReason(t *testing.T) {
 		if told != c.reason {
 			t.Fatalf("event reason = %v, want %v", told, c.reason)
 		}
+		listed, err := env.h.ListOrderUndos(rmaSeller(), &orderv1.ListOrderUndosRequest{OrderId: got.OrderID})
+		if err != nil || len(listed.GetUndos()) != 1 || listed.GetUndos()[0].GetRejectReason() != c.reason {
+			t.Fatalf("listed = %v, %v, want %v", listed, err, c.reason)
+		}
 		if audit.n() != c.audits {
 			t.Fatalf("audit calls = %d, want %d", audit.n(), c.audits)
 		}
