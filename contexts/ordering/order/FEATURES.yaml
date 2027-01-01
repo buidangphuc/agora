@@ -183,7 +183,7 @@ features:
       login: seller
       data: A paid order of the seller with a PENDING return requested by the buyer.
     api:
-      exercised: [order.v1.ListOrderReturns, order.v1.DecideReturn, payment.v1.GetPayment]
+      exercised: [order.v1.ListOrderUndos, order.v1.DecideReturn, payment.v1.GetPayment]
     ui:
       key_elements:
         returns: "testid:seller-returns"
@@ -1073,7 +1073,7 @@ features:
       - And "b1" has paid an order of the listing
       - When "b1" sends 8 concurrent return requests of 100000
       - Then exactly 5 of the calls succeed and the others fail with "invalid_argument"
-      - And ListOrderReturns lists 5 returns totalling 500000
+      - And the order has five returns totalling 500000
     tags: [order, fintech]
     status: not-testable
     tests:
@@ -1101,52 +1101,6 @@ features:
     tests:
       unit:
         - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnUndo_UnapplicableFactsAreDeadLettered"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: order.rrs-the-seller-lists-the-returns-of-their-order
-    title: The seller lists the returns of their order
-    persona: seller
-    priority: P1
-    summary: The seller lists the returns of their order
-    entry_route: "/seller/orders/{order_id}"
-    services: [order, payment, gateway]
-    preconditions:
-      login: seller
-    acceptance:
-      - Given a seller with a listing whose order pays 500000
-      - And "b1" has paid an order of the listing
-      - And "b1" requests the return "R1" of 200000
-      - And "b1" requests the return "R2" of 100000
-      - When the seller lists the returns of the order through the gateway
-      - Then both returns are listed newest first, each with its reason, refund amount and status
-    tags: [order, fintech]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/ordering/order/internal/rpc/return_refund_test.go::TestListOrderReturns_Handler"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: order.rrs-another-buyer-cannot-list-the-returns-of-an-order
-    title: Another buyer cannot list the returns of an order
-    persona: seller
-    priority: P1
-    summary: Another buyer cannot list the returns of an order
-    entry_route: "/seller/orders/{order_id}"
-    services: [order, payment, gateway]
-    preconditions:
-      login: seller
-    acceptance:
-      - Given a seller with a listing whose order pays 500000
-      - And "b1" has paid an order of the listing
-      - And "b1" requests the return "R1" of 200000
-      - And a buyer "b2"
-      - When "b2" lists the returns of the order through the gateway
-      - Then the call fails with "permission_denied"
-    tags: [order, fintech]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/ordering/order/internal/rpc/return_refund_test.go::TestListOrderReturns_Handler"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.return-refund-settlement.a-return-that-finds-less-in-the-payment-is-cut
@@ -2615,7 +2569,7 @@ features:
     services: [order]
     acceptance:
       - "When 25 returns are read page by page"
-      - "Then each appears once, oldest first, as ListOrderReturns gives it"
+      - "Then each appears once, oldest first, as ListOrderUndos gives it to staff"
     tags: [staff, order]
     status: not-testable
     tests:
@@ -5796,6 +5750,24 @@ features:
         - "contexts/ordering/order/internal/rpc/can_escalate_test.go::TestCanEscalateRejectedOnShipped"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: order.older-feedback-a-dispute-can-still-be-checked
+    title: "Older feedback: A dispute can still be checked"
+    persona: buyer
+    priority: P2
+    summary: "Older feedback: A dispute can still be checked (change feedback-removals)"
+    entry_route: /
+    services: [order, engagement]
+    acceptance:
+      - "When engagement asks for a rejected return inside and outside the time for a dispute"
+      - "Then GetReturnRequest answers can_escalate true and false, and a dispute outside the time is refused"
+    tags: [feedback-removals, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/can_escalate_test.go::TestCanEscalateRejectedOnShipped"
+        - "contexts/community/engagement/internal/rpc/disputes_escalation_test.go::TestCreateDisputeEscalatesRejectedReturn"
+    notes: "feedback-removals: VERIFIED BY the tests above; no e2e scenario."
+
   - id: order.receipt-a-rejected-return-inside-the-window-after-completion-can-escalate
     title: "Order receipt: A rejected return inside the window after completion can escalate"
     persona: buyer
@@ -5843,18 +5815,18 @@ features:
     status: not-testable
     notes: "VERIFIED BY order `internal/rpc` `TestCanEscalateFalseUnlessRejected`. Not producible end to end through the gateway (unit level)."
 
-  - id: order.receipt-listorderreturns-computes-can-escalate-per-return
-    title: "Order receipt: ListOrderReturns computes can_escalate per return"
+  - id: order.receipt-the-list-offers-a-dispute-per-return
+    title: "Order receipt: The list offers a dispute per return"
     persona: buyer
     priority: P2
     summary: "Unit-verified scenario of change order-receipt-completion."
     entry_route: /
     services: [order]
     acceptance:
-      - "Order receipt: ListOrderReturns computes can_escalate per return"
+      - "Order receipt: The list offers a dispute per return"
     tags: [buyer, order, unit]
     status: not-testable
-    notes: "VERIFIED BY order `internal/rpc` `TestListOrderReturnsCanEscalatePerReturn`. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY order `internal/rpc` `TestTheListOffersADisputePerReturn`. Not producible end to end through the gateway (unit level)."
 
   - id: order.receipt-a-client-sent-can-escalate-is-ignored
     title: "Order receipt: A client-sent can_escalate is ignored"
@@ -14016,7 +13988,7 @@ features:
     services: [order]
     acceptance:
       - "When the cash of a return is in SELLER_SAYS_PAID for 6 days, then for 8 days before the sweep ran"
-      - "Then `can_escalate` is true, then false, and `GetReturnRequest` and `ListOrderReturns` give the same answer"
+      - "Then `can_escalate` is true, then false, and `ListOrderUndos` offers DISPUTE in the first case only"
     tags: [undo-record]
     status: not-testable
     tests:
@@ -14057,7 +14029,7 @@ features:
     tests:
       unit:
         - "contexts/ordering/order/internal/order/can_escalate_test.go::TestCanEscalateTable"
-        - "contexts/ordering/order/internal/rpc/return_refund_test.go::TestListOrderReturns_Handler"
+        - "contexts/ordering/order/internal/rpc/undo_list_test.go::TestNobodyElseReadsTheUndos"
     notes: "undo-record: VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.order-rights-the-cash-steps-of-the-parties-are-not-open-to-staff
@@ -15065,7 +15037,7 @@ features:
     acceptance:
       - "Given the same delivered order of 392000 dong and 37000 xu once paid online and once in cash, each with a goodwill refund of 20000, an open return of 82396 and a rejected one"
       - "When the buyer lists both"
-      - "Then both lists have the same three rows with the same kinds, amounts and estimates, and differ only in channel, stage and deadline of the goodwill refund"
+      - "Then both lists have the same three rows with the same kinds, amounts and estimates, and differ only in the channel, which is that of the way of paying, and in the stage and deadline of the goodwill refund"
     tags: [order, undo]
     status: not-testable
     tests:
@@ -16550,11 +16522,11 @@ features:
     title: "CPS-13 The parts are known before the return is valued"
     persona: seller
     priority: P1
-    entry_route: "/platform.order.v1.OrderService/DecideReturn"
+    entry_route: "/platform.order.v1.OrderService/ListOrderUndos"
     services: [order]
     acceptance:
       - "When a seller lists a pending return of 50000 of an order with 60000 dong cash and 40000 xu, after a decided one of 50000"
-      - "Then it carries 30000 cash and 20000 xu without a time, and the return of an order paid online carries none"
+      - "Then its row has 30000 money and 20000 xu, both estimated, with the channel SELLER_CASH, and the return of an order paid online has the same parts with the channel PROVIDER"
     tags: [cod-platform-share]
     status: not-testable
     tests:

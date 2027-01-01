@@ -4748,22 +4748,38 @@ features:
     notes: "undo-contract: contract only, no user journey yet; VERIFIED BY the tests above."
 
   - id: undo-contract.a-value-of-the-contract-does-not-read-as-unknown
-    title: "Undo contract: A value of the contract does not read as unknown"
+    title: "Older feedback: A status does not read as unknown"
     persona: guest
     priority: P2
-    summary: "Undo contract: A value of the contract does not read as unknown (change undo-contract)"
+    summary: "Older feedback: A status does not read as unknown (change feedback-removals)"
     entry_route: /
     services: [contracts]
     acceptance:
-      - "When the test walks every ReturnStatus and the five cash states of the three apps"
-      - "Then each has its own text and REFUND_DECIDED reads Đã chấp nhận hoàn tiền"
+      - "When the test walks every value of ReturnStatus and a number that is not in the contract"
+      - "Then each value has its own word, and only the number reads Chưa xác định"
     tags: [undo-contract, unit]
     status: not-testable
     tests:
       unit:
         - "packages/web/contract/src/views/enum-coverage.test.ts::has its own text for every value of the contract"
-        - "packages/web/contract/src/views/orders.test.ts::names every cash state for buyer, seller and staff"
     notes: "undo-contract: contract only, no user journey yet; VERIFIED BY the tests above."
+
+  - id: undo-contract.older-feedback-nothing-names-what-went
+    title: "Older feedback: Nothing names what went"
+    persona: guest
+    priority: P2
+    summary: "Older feedback: Nothing names what went (change feedback-removals)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the test reads the descriptors and searches the code for the removed call and names"
+      - "Then they do not exist, their numbers are reserved, and a file that still names one fails"
+    tags: [feedback-removals, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/older_feedback_contract_test.go::TestTheOlderFeedbackIsGone"
+    notes: "feedback-removals: VERIFIED BY the tests above; no e2e scenario."
 
   - id: one-decider-contract.the-request-and-the-response-have-fixed-names-and-numbers
     title: "One decider contract: The request and the response have fixed names and numbers"
@@ -4848,25 +4864,6 @@ features:
     tests:
       unit:
         - "contracts/platform/order/v1/goodwill_contract_test.go::TestTheNumbersOfLogisticsStayFree"
-    notes: "one-decider-contract: contract only, no user journey yet; VERIFIED BY the tests above."
-
-  - id: one-decider-contract.a-kind-does-not-read-as-unknown
-    title: "One decider contract: A kind does not read as unknown"
-    persona: guest
-    priority: P2
-    summary: "One decider contract: A kind does not read as unknown (change one-decider-contract)"
-    entry_route: /
-    services: [contracts]
-    acceptance:
-      - "When the test walks every ReturnKind and maps a return of each"
-      - "Then each kind has its own word and a return without a kind reads Trả hàng"
-      - "And a kind that the build does not know reads Chưa xác định"
-    tags: [one-decider-contract, unit]
-    status: not-testable
-    tests:
-      unit:
-        - "packages/web/contract/src/views/orders.test.ts::names every kind of return"
-        - "packages/web/contract/src/views/orders.test.ts::reads a kind that this build does not know as unknown"
     notes: "one-decider-contract: contract only, no user journey yet; VERIFIED BY the tests above."
 
   - id: order-lifecycle-contract.order-with-lifecycle-fields-round-trips

@@ -42,7 +42,7 @@
 
 - **GIVEN** the same delivered order of 392000 dong and 37000 xu once paid online and once in cash, each with a goodwill refund of 20000, an open return of 82396 and a rejected one
 - **WHEN** the buyer lists both
-- **THEN** both lists have the same three rows with the same kinds, amounts and estimates, and differ only in channel, stage and deadline of the goodwill refund
+- **THEN** both lists have the same three rows with the same kinds, amounts and estimates, and differ only in the channel, which is that of the way of paying, and in the stage and deadline of the goodwill refund
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/undo_list_test.go` `TestOnlineAndCashOrdersReadTheSame`
 
 #### Scenario: Undo list: Each reader gets the own fields

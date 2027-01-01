@@ -57,6 +57,42 @@ features:
       unit:
         - "contexts/messaging/notification/internal/events/order_build_test.go::TestEveryNoticeOfAnOrderIsACode"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.older-feedback-the-sentences-are-gone
+    title: "Older feedback: The sentences are gone"
+    persona: guest
+    priority: P2
+    summary: "Older feedback: The sentences are gone (change feedback-removals)"
+    entry_route: /
+    services: [notification]
+    acceptance:
+      - "When the descriptor test reads the contract and every migration runs on an empty database and on one with notices"
+      - "Then the sentence fields, codes and columns do not exist, and the notices keep code, parameters and audience"
+    tags: [feedback-removals, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/notification/v1/money_notice_contract_test.go::TestTheSentencesAndUnusedCodesAreGone"
+        - "contexts/messaging/notification/internal/store/store_pg_test.go::TestTheSentencesAreDropped"
+    notes: "feedback-removals: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.older-feedback-no-code-is-left-unwritten
+    title: "Older feedback: No code is left unwritten"
+    persona: guest
+    priority: P2
+    summary: "Older feedback: No code is left unwritten (change feedback-removals)"
+    entry_route: /
+    services: [notification]
+    acceptance:
+      - "When the test compares the codes of the contract with those that the handlers build"
+      - "Then both sets are equal, and a code that nobody writes fails the test"
+    tags: [feedback-removals, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/audience_test.go::TestEveryCodeIsWritten"
+    notes: "feedback-removals: VERIFIED BY the tests above; no e2e scenario."
+
   - id: notification.typed-values.parameters-of-a-newer-version-are-read
     title: "Typed values: Parameters of a newer version are read"
     persona: buyer
@@ -2612,7 +2648,7 @@ features:
     services: [notification]
     acceptance:
       - "When A sent chat messages to B and C, D sent one to B, B has an order notice, and A is erased"
-      - "Then no notice of B or C holds the name or text of A in title, body or params, their number and links are unchanged, and the notice from D and the order notice are unchanged"
+      - "Then no notice of B or C holds the name or text of A in its params, their number and links are unchanged, and the notice from D and the order notice are unchanged"
     tags: [user-erasure, notification]
     status: not-testable
     tests:

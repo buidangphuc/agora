@@ -331,7 +331,7 @@ A script computed these tables and ran 200,000 random orders, half of them with 
 | Event | Topic, key | Carries | Read by |
 |---|---|---|---|
 | `UndoDecided` | order.events, order | all fields of the undo, its lines, order value and goods value, goods and shipping undone so far, `all_goods_undone`, `sale_paid_at` | payment, analytics, notification |
-| `UndoProgressed` | order.events, order | undo id, version, stage, previous stage, money, `money_state`, `borne_by`, `cash_debt` open or closed, `xu_returned`, `xu_expired`, `deadline_at`, code | notification; payment (cash debts, and the cash part of a compensation when `money_state` is CASH_DONE) |
+| `UndoProgressed` | order.events, order | undo id, version, stage, previous stage, money, xu, `money_state`, `channel`, `deadline_at`, actor, payment method, which party acted and which account is erased; `borne_by`, `cash_debt`, `xu_returned`, `xu_expired` and a code wait for M7 | notification; payment (the cash part of a compensation when `money_state` is CASH_DONE) |
 | `ReturnChanged` | order.events, order | return id, version, status, previous status, actor, codes, amounts, lines, `deadline_at` | notification, logistics |
 | `UndoMoneyChanged` | payment.events, order | undo id, version, booking state, money state, `commission_back`, `seller_net`, `late_money`, code | order |
 | `PayoutChanged`, `SellerBalanceChanged`, `UnmatchedMoneyChanged` | payment.events, seller or order | ids, amount, state, code, version | notification |
@@ -352,7 +352,7 @@ A script computed these tables and ran 200,000 random orders, half of them with 
 | order `CreateGoodwillRefund` | seller, `payment.refund` | replaces `payment.RefundPayment`. Only when the buyer has paid: `paid_at` is set, or a COD order is COMPLETED (from logistics wave 1: delivered). Refuses the whole rest of an order not yet shipped: cancel it. On a COD order it writes, in the same transaction, a claim of kind REFUND_ONLY that is already REFUND_DECIDED (request key = refund id, no lines), and the undo carries its `return_id`, so the buyer can dispute the cash |
 | order `ReportCashPaid`, `ConfirmCashReceived`, `CloseCashClaim` | seller; buyer; `return.decide` | COD |
 | order `RecordGoodsBack` | seller | units that can be sold again |
-| order `ListOrderUndos`, `ListUndoWork` | parties; `return.view` | stage, parts, deadline, `allowed_actions`; staff queues |
+| order `ListOrderUndos`, `ListUndoWork` | parties, `return.view` or `refund.view`; `ListUndoWork` by queue with `return.view` or `refund.view` | stage, parts, deadline, `allowed_actions`; staff queues |
 | order `RetryUndoBooking`, `CloseDisputeHold` | `refund.decide`, `dispute.decide` | sections 6.2 and 6.4 |
 | order `OpenDisputeHold` | service `engagement` | section 6.4 |
 | payment `ResolvePayout` | `payout.decide` | approve, paid with reference, failed with code, reject |
@@ -415,6 +415,20 @@ Contract changes of a step are additive and go first. Deletions are the last PR 
 - One event may create several notices, one per reader, in the one transaction with the duplicate mark. The type MONEY cannot be switched off. The seller app gets its own inbox.
 - Staff get no personal notices. They get one area "Hoàn và trả" with queues, counts and age, and alerts.
 - A read that fails says "Chưa tải được", never "chưa có yêu cầu".
+
+### As built in M5
+
+| Plan | Here | Why |
+|---|---|---|
+| a seller hears of every cancel | not of an online order that was never paid | he was never told that it exists (`N/events/order.go:121`) |
+| the seller hears of an approval by the timer | also of one by staff | the same: he did not do it himself |
+| "Bạn chưa bị thu tiền" for every unpaid cancel | only for COD and for an order that vouchers paid; else "Agora chưa nhận được thanh toán. Nếu bạn đã trả tiền, tiền sẽ được trả lại đủ." | `order` knows only that it heard of no payment. The bank of the buyer may have taken the money seconds before |
+| MONEY_PAID names the payment method | not when staff paid by hand | that is a bank transfer, made because the way back was closed |
+| CASH_CLOSED has no row | stage and notices for both | staff ended a debt between them |
+| REFUND_REFUSED "as MONEY_STUCK" | one notice 111 per undo for both | the buyer has nothing to do either way |
+| "{xu} đã về, dùng đến {ngày}" | "đã được trả vào tài khoản xu", with a link to the xu page | `ReturnXu` names no end date, and old xu can expire at once. The xu page shows both |
+| `UndoProgressed` carries borne_by, cash_debt, xu_returned, xu_expired, code | not added | nobody reads them before M7 |
+| a line about the voucher | left out | `order` does not know what `promotion` did with it |
 
 ## 10. Every flow on the design
 
@@ -504,6 +518,8 @@ After M5 one can stop with true amounts, one process for online and COD and one 
 | 6 | Refusals of `payment` without a reason code | M5 |
 | 7 | Finished sentences in two responses | M3 and M5 |
 | 8 | The raw error of the provider on the staff page | M5 |
+
+M5 did findings 5 to 8, without the erased account. 5 and 7 were smaller than written: the free words could go from the contract without a new code.
 
 **Logistics** (draft, already changed to follow this one): its wave 1 calls `decideUndo` (CANCEL, actor DELIVERY) in the cancel transaction; its wave 3 needs M4, M6 and M7.
 **Typed codes:** its C1 comes before M2, because claims use `ReturnReason` and notices use `NotificationCode`. C2, C4, C7 and labels that no money step touches run beside M1 to M4, except the label of the provider error, which is M5 here. C3 takes what is left of the `order` SQL after M4. C5 for money notices and M5 are one piece of work.
