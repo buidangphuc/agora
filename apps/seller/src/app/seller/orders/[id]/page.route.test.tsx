@@ -26,7 +26,7 @@ vi.mock("@/lib/gateway/orders", () => ({
 }));
 vi.mock("@/lib/gateway/undos", () => ({ listOrderUndos: vi.fn() }));
 vi.mock("@/lib/gateway/payment", () => ({
-  getOrderSettlement: vi.fn(async () => null),
+  getOrderStatement: vi.fn(async () => ({ status: "none" })),
 }));
 vi.mock("@/features/seller/actions", () => ({
   shipOrderAction: vi.fn(),
