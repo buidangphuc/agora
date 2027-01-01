@@ -14,6 +14,18 @@ const RULES: Record<string, RegExp> = {
     /\b(?:formatPrice|formatCurrency)\(\s*(?:undo|quote)\w*\.|\b(?:undo|quote)\w*\.(?:money|xu|asked|platformVoucher|sellerNet)\b[^\n]*(?:toLocaleString|Intl\.NumberFormat|₫|đ`)/,
 };
 
+const LEFT = String.raw`(?:goodsLeft|shippingLeft|claimLimit)\b`;
+const OPERATOR = String.raw`(?:\+|(?<!-)-(?!-)|[!=]==?|<=?|(?<!=)>=?)`;
+
+RULES["reads where the returned goods are for the stock"] =
+  /\bstockState\b|\bUndoStockState\b/;
+RULES["adds or compares what is left of an order"] = new RegExp(
+  String.raw`\b${LEFT}\s*${OPERATOR}|${OPERATOR}\s*(?:\w+\??\.)*${LEFT}`,
+);
+
+const PRICE_OF_UNITS = /\bunitPrice\b\s*\*|\*\s*(?:\w+\??\.)*unitPrice\b/;
+const OF_A_RETURN = /(?:return|undo|goodsback)[^/]*$/i;
+
 const sources = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
@@ -22,6 +34,11 @@ const sources = (dir: string): string[] =>
       ? [path]
       : [];
   });
+
+const rulesOf = (file: string): Record<string, RegExp> =>
+  OF_A_RETURN.test(file)
+    ? { ...RULES, "prices returned units by hand": PRICE_OF_UNITS }
+    : RULES;
 
 describe("no own rules", () => {
   it("the apps hold no rule about undos", () => {
@@ -32,7 +49,7 @@ describe("no own rules", () => {
       readFileSync(file, "utf8")
         .split("\n")
         .flatMap((line, i) =>
-          Object.entries(RULES)
+          Object.entries(rulesOf(file))
             .filter(([, rule]) => rule.test(line))
             .map(([name]) => `${relative(ROOT, file)}:${i + 1} ${name}`),
         ),
