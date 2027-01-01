@@ -1,19 +1,20 @@
 ## Context
 
-`N` = `contexts/messaging/notification/internal`. Codes, parameters, links, the table event -> notice -> reader and all words are in the design of `undo-feedback-contract`. This file says how `notification` keeps them. It stands on `N` after lane N of L3: `codedOrderNotice`, `N/events/parcel.go`, code 4, and 27 and 28 for a cancel by a parcel.
+`N` = `contexts/messaging/notification/internal`. Codes, parameters, links, the table event -> notice -> reader and all words are in the design of `undo-feedback-contract`. This file says how `notification` keeps them. Lines on `main` at `8a8abd10d`.
 
-Files that L3 changes and this lane too: `N/events/{order,events,export_test}.go`, `N/app/app.go`, five test files of `N/events`, README, FEATURES.
+What L3 left in `N`:
+- `N/events/order.go`: `codedOrderNotice` writes the codes 4, 27 and 28, always with the type ORDER. `undoNotices` exists already, with sentences for all but the cancel by a parcel; the builder below replaces it, and `returnedToBuyer` and `endedByDelivery` with it.
+- `N/events/parcel.go`: a second consumer, `notification.parcel` on `logistics.events`, which writes 22 to 26 through `codedOrderNotice` and `notifyRespectingPrefs`. It needs an audience as well, and the guard for erased readers.
 
-Spec blocks to write again on the text of L3 in task 1.1, because its change `parcel-notices` modifies, replaces or adds them:
+How the blocks of L3 change:
 
 | Spec | Block | What this change does to it |
 |---|---|---|
-| `notification-order-work` | "A buyer is notified of the payment reminder and the expiry cancel" | removed here, whatever its text is then |
-| `notification-order-work` | "A late seller is reminded once of the shipment" (new in L3, replaces "A seller is notified once of a late shipment") | MODIFIED: code 3 with order and deadline instead of a title and a body |
-| `notification-order-work` | "Both parties are told when a delivery ends the order" (new in L3) | MODIFIED: type MONEY instead of ORDER |
-| `typed-app-values` | "A notice is a code with parameters" | removed here and said again without an exception under a new title; the scenarios that L3 adds move along |
-
-The two blocks that are new in L3 are not in this delta yet, because `main` does not have them.
+| `notification-order-work` | "A buyer is notified of the payment reminder and the expiry cancel" | removed |
+| `notification-order-work` | "A late seller is reminded once of the shipment" | MODIFIED: code 3 with order and deadline instead of a title and a body |
+| `notification-order-work` | "Both parties are told when a delivery ends the order" | MODIFIED: type MONEY, and told whatever the preferences say |
+| `typed-app-values` | "A notice is a code with parameters" | removed and said again without an exception under a new title, parcels and shipped orders included |
+| `notification-service-runtime` | "Notification rules keep their behaviour on the new wiring" | MODIFIED: switching ORDER off does not stop a notice about money |
 
 ## Migration `0004_notice_audience.up.sql`
 
@@ -37,7 +38,7 @@ type notice struct {
 	Once   string // the name of its mark; "" for a notice that hangs on the event
 }
 func returnNotices(e *orderv1.ReturnChanged) (buyer, seller *notice)
-func undoNotices(e *orderv1.UndoDecided) (buyer, seller *notice)
+func undoNotices(e *orderv1.UndoDecided) (buyer, seller *notice)                 // takes the name of the function of today
 func progressNotices(e *orderv1.UndoProgressed) (buyer []notice, seller *notice) // buyer: candidates in order; the handler stores one
 ```
 
@@ -67,7 +68,7 @@ So the buyer of an unpaid cancel first reads that a late payment came and goes b
 | `OrderShipReminder` | 3 | order_id, deadline `ship_by` when set |
 | `OrderCompleted` | 7 | order_id, deadline `return_window_ends_at` |
 
-`orderNotification`, `partsText`, `returnedXuText`, `cancelText` and `N/events/vntime.go` go. Dates are formatted by the page, in Vietnam time.
+`orderNotification`, `partsText`, `returnedXuText`, `cancelText` and `N/events/vntime.go` go, with `order_text_test.go`, `cod_return_text_test.go` and `xu_refund_text_test.go`. `cancel_delivery_test.go` and `parcel_test.go` stay. Dates are formatted by the page, in Vietnam time.
 
 ## Preferences
 
@@ -89,8 +90,10 @@ A person who switched ORDER off hears of refunds again from this release on. Tha
 
 ## Erased readers
 
-Before a notice of `order.events` is stored, the handler asks `LockUserAndCheckErased` (today `LockSenderAndCheckErased`, used for the sender of a chat message) for its reader and drops the notice when the person is erased. With two readers it locks the smaller id first. The eraser takes the same lock, marks the id and deletes the notices, so there is no gap.
-That mark is deleted after 14 days as today (`notification-user-erasure`), and a refund can move later: a buyer may delete the account while a seller still owes the cash (`O/store/user_erasure.go:18-31`). So it covers only the events that were written before `order` heard of the erasure. For every later one `order` sends `buyer_erased` and `seller_erased`, which have no end, and the notice is dropped before anything is asked.
+Before a notice of `order.events` is stored, the handler asks `LockUserAndCheckErased` (today `LockSenderAndCheckErased`, used for the sender of a chat message) for its reader and drops the notice when the person is erased. The handler of parcels asks the same. With two readers it locks the smaller id first. The eraser takes the same lock, marks the id and deletes the notices, so there is no gap.
+That mark is deleted after 14 days as today (`notification-user-erasure`), and a refund can move later: a buyer may delete the account while a seller still owes the cash (`UserObligations`, `O/store/user_erasure.go:18`). So it covers only the events that were written before `order` heard of the erasure. For every later one `order` sends `buyer_erased` and `seller_erased`, which have no end, and the notice is dropped before anything is asked.
+
+`logistics` has no such mark. After an erasure it sends the hash of the person in `buyer_id` or `seller_id` of `ParcelMoved` (`userHash`, SHA-256 in lowercase hex, the same function as `senderHash` here). That happens when staff cancel an order that hangs, the person is erased, and the parcel then moves. The notice would be stored for an id that nobody has and that no erasure deletes. So the parcel handler drops a notice whose reader id has 64 hex characters: no user id has this form, they are UUIDs. It needs no lookup and has no end. The other reader is still told.
 
 ## Decisions
 

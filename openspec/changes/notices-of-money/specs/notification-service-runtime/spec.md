@@ -98,3 +98,52 @@ Every notification RPC (`ListNotifications`, `MarkAsRead`, `GetUnreadCount`, `Su
 - **WHEN** a store call fails with SQLSTATE 23505
 - **THEN** the caller receives `AlreadyExists`
 - **VERIFIED BY**: `notification` `internal/rpc` `TestUniqueViolationMapsToAlreadyExists`
+
+### Requirement: Notification rules keep their behaviour on the new wiring
+
+The listing, chat, order and parcel consumers SHALL keep producing the notifications specified in `buyer-notifications`, `notification-order-work` and `money-notices`, with all state in Postgres: the price drop and restock baselines in `listing_last_seen`, the low-stock state, and the ledger. A first-seen listing SHALL NOT fire. A recipient who disabled `NOTIFICATION_TYPE_CHAT` or `NOTIFICATION_TYPE_ORDER` SHALL receive no notification of that type, while a notice about money SHALL be stored whatever the preferences say (`money-notices`); listing alerts (price drop, back in stock, low stock) SHALL NOT consult preferences, as today. A chat, order or parcel event SHALL notify only its intended recipients, and an event for user A SHALL NOT create a row for user B.
+
+#### Scenario: A price drop after a restart is still detected
+- **WHEN** a listing was seen at 2,000,000, the service restarts, and the price drops to 500,000 for a subscribed user
+- **THEN** that user receives one price-drop notification
+- **VERIFIED BY**: `notification` `internal/events` `TestPriceDropDetectedAfterRestart`
+
+#### Scenario: A first-seen listing creates nothing
+- **WHEN** the first snapshot of a listing arrives with any price and stock
+- **THEN** no notification is created and the baseline is stored
+- **VERIFIED BY**: `notification` `internal/events` `TestPriceFirstSeen_CreatesNone`
+
+#### Scenario: A disabled notification type is skipped
+- **WHEN** the recipient has disabled `NOTIFICATION_TYPE_CHAT` and a chat event for them is handled
+- **THEN** no notification is created and the event is recorded as processed
+- **VERIFIED BY**: `notification` `internal/events` `TestChat_DisabledPreferenceSkips`
+
+#### Scenario: A disabled order notification type is skipped
+- **WHEN** the buyer has disabled `NOTIFICATION_TYPE_ORDER` and an `OrderShipped` event for them is handled
+- **THEN** no notification is created and the event is recorded as processed
+- **VERIFIED BY**: `notification` `internal/events` `TestOrder_DisabledPreferenceSkips`
+
+#### Scenario: A listing alert ignores preferences
+- **WHEN** a user who disabled every notification type is subscribed to a listing whose price then drops
+- **THEN** the user receives one price-drop notification, and the same holds for back in stock and low stock
+- **VERIFIED BY**: `notification` `internal/events` `TestListingAlertsIgnorePrefs`
+
+#### Scenario: An event for user A never creates a row for user B
+- **WHEN** an `OrderShipped` event with buyer "B1" and seller "S1" and a chat event whose recipient is "U1" are handled
+- **THEN** access is denied by construction for everyone else: "S1" and every user other than "B1" and "U1" have no notification row, and no row has a `user_id` that is not the event's intended recipient
+- **VERIFIED BY**: `notification` `internal/events` `TestEventsNeverCreateRowsForOtherUsers`
+
+#### Scenario: The low-stock state survives a restart
+- **WHEN** a listing crosses the low-stock threshold, the service restarts, and the same low level arrives again
+- **THEN** the seller has exactly one low-stock notification
+- **VERIFIED BY**: `notification` `internal/events` `TestLowStockStateSurvivesRestart`
+
+#### Scenario: Only the buyer of a shipped order is notified
+- **WHEN** an `OrderShipped` event with buyer "B1" and seller "S1" is handled
+- **THEN** "B1" has one `NOTIFICATION_TYPE_ORDER` notification linking to `/account/orders/<order_id>` and "S1" has none
+- **VERIFIED BY**: `notification` `internal/events` `TestOrderShipped_NotifiesBuyer`
+
+#### Scenario: An order event for a different seller notifies nobody else
+- **WHEN** an `OrderPlaced` COD event for seller "S1" is handled
+- **THEN** seller "S2" and the buyer have no notification, and `notifications` holds no row for any user other than "S1"
+- **VERIFIED BY**: `notification` `internal/events` `TestOrderPlacedOtherSellerNotNotified`

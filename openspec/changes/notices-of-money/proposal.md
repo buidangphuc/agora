@@ -12,7 +12,7 @@ initiative: money-flows
 - **BREAKING** Every notice of an order is a code with parameters. The service writes no sentence any more.
 - The type MONEY cannot be switched off.
 - Every notice has an audience, buyer or seller. The list, the unread count and "mark all as read" can be asked for one of them.
-- An erased person gets no notice any more, also when money of an old order still moves.
+- An erased person gets no notice any more, also when money or the parcel of an old order still moves.
 
 ## Capabilities
 
@@ -22,13 +22,13 @@ initiative: money-flows
 
 ### Modified Capabilities
 - `notification-order-work`: the notices of an order are codes; the requirements about refunds, returns and cancels move to `money-notices`.
-- `notification-service-runtime`: audience in list, count and mark; MONEY in the preferences.
+- `notification-service-runtime`: audience in list, count and mark; MONEY in the preferences and in the gate of the handlers.
 - `notification-user-erasure`: no notice after an erasure.
 - `typed-app-values`: no exception for the notices of orders.
 
 ## Impact
 
-`contexts/messaging/notification`, `contexts/messaging/migrations/notification/0004_notice_audience`. `contexts/messaging/chat` does not change. No new consumer, topic or setting; `notification` still reads refunds from `order.events` only.
+`contexts/messaging/notification`, `contexts/messaging/migrations/notification/0004_notice_audience`. `contexts/messaging/chat` does not change. No new consumer, topic or setting; `notification` still reads refunds from `order.events` only. The consumer of `logistics.events` that L3 added gets the audience and the guard for erased readers.
 
 ## Non-goals
 
@@ -53,7 +53,7 @@ personal data: the user id of the reader, order id, amounts, times and enums, fo
 |---|---|---|
 | Person | Repudiation: "nobody told me about my money" | MONEY ignores a stored switch, and `UpdateNotificationPrefs` refuses to switch it off |
 | Seller and buyer in one account | Information disclosure: a notice for the shop shows in the buyer app that another person of the family uses | The audience is stored with the notice and filtered in SQL |
-| Erased person | Information disclosure: a notice is stored for an id after its erasure and nothing deletes it | The event says that a party was erased, without an end (`order-tells-the-stage`); for events from before, the reader is checked against the erased ids under the same lock that the eraser takes |
+| Erased person | Information disclosure: a notice is stored for an id after its erasure and nothing deletes it | The event says that a party was erased, without an end (`order-tells-the-stage`); a parcel event then has a hash in place of the id, which is recognised by its form; for events from before, the reader is checked against the erased ids under the same lock that the eraser takes |
 | Logs | Information disclosure: ids of people | A skipped notice logs the code and the event type, no user id and no order id |
 
 ## Rollout and rollback
