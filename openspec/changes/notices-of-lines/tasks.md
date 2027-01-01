@@ -8,6 +8,6 @@ Needs `return-lines-contract`; task 2.1 also lane O of `returns-name-their-lines
 
 ## 2. Proof and docs
 
-- [ ] 2.1 After the merge of lane O: `order_golden_test.go` reads the lines of the decided returns and the two files `return_changed_*.golden.json`
-- [ ] 2.2 One entry per scenario in `contexts/messaging/notification/FEATURES.yaml`; README, table of the notices
-- [ ] 2.3 `make check UNIT=notification`; `INCLUDE_UNTRACKED=1 PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
+- [x] 2.1 After the merge of lane O: `order_golden_test.go` reads the lines of the decided returns and the two files `return_changed_*.golden.json`
+- [x] 2.2 One entry per scenario in `contexts/messaging/notification/FEATURES.yaml`; README, table of the notices
+- [x] 2.3 `make check UNIT=notification`; `INCLUDE_UNTRACKED=1 PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
