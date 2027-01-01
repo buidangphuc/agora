@@ -26,8 +26,11 @@ Each row has:
 - `clicks`: counted clicks, as defined above;
 - `add_to_carts`: add-to-cart events by the same `user_key` on a clicked listing, within
   `RECS_ATTRIBUTION_WINDOW_HOURS` after the click;
-- `purchases`: paid order lines (order facts with status PAID) whose `buyer_id` equals the click's `user_key`, on a
-  clicked listing, paid within `RECS_ATTRIBUTION_WINDOW_HOURS` after the click and not after the end of the report.
+- `purchases`: net order lines (`order_facts_net`) whose `buyer_id` equals the click's `user_key`, on a clicked listing, with
+  the order time (`ordered_at`) within `RECS_ATTRIBUTION_WINDOW_HOURS` after the click and the time of the sale not after the
+  end of the report. The order time is the payment of an online order and the placement of a cash order, so a cash order
+  counts for the click that led to it, when it is completed before the end of the report and the click is in its window.
+  An order that the timer completes, 7 days after the delivery, is later than the longest window and never counts here.
   A line is credited once, to the earliest attributable click. `purchase` tracking events SHALL NOT count, and order
   lines with no `buyer_id` SHALL NOT be attributed;
 - `ctr`: clicks over item impressions;
@@ -111,3 +114,8 @@ impressions served by the fallback: those whose `model_version` (`<generation>/<
 - **WHEN** the tiers of the ladder in `ai` and the fallback rule of `analytics` are compared with `contracts/testdata/recommendation-tiers.json`
 - **THEN** `ai` sends exactly these tiers, and `analytics` counts exactly those marked as fallback
 - **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/recommendation/test_tiers_contract.py` `test_the_tiers_are_those_that_analytics_reads`, `contexts/analytics/analytics/internal/rpc/fallback_share_test.go` `TestFallbackShareReadsTheTierOfTheModelVersion`
+
+#### Scenario: Cash sales: A cash order is credited to the click before it was placed
+- **WHEN** a buyer clicks a recommended listing on Monday, places a cash order of it an hour later, clicks it again in another row on Thursday and confirms the receipt the same day
+- **THEN** the row of the first click counts the purchase, that of the second does not, and neither does before the receipt
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/query/net_orders_test.go` `TestACashOrderIsCreditedToTheClickBeforeItWasPlaced`

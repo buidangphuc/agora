@@ -33,11 +33,15 @@ All three hold, else stop and say which one does not:
    estimated time. Copy `wave.js` into the scratchpad of the session, because the Workflow
    tool reads scripts only from the folders of the session, and run it with `scriptPath` = that copy and `args`:
    ```json
-   {"wave": 4, "plan": "plans/<id>", "base": "<sha of origin/main>", "note": "<what else runs now>",
+   {"wave": 4, "plan": "plans/<id>", "base": "<sha of origin/main>", "index": "/abs/agora-index", "note": "<what else runs now>",
     "lanes": [{"key": "T2", "wt": "/abs/agora-w4-reset", "br": "feat/password-reset",
                "stages": ["Build package T2 completely, test-first, including the e2e files."],
                "lens": "<how this package can fail: races, money, access, leaks>"}]}
    ```
+   Coders run as `lean-coder` (Sonnet, low effort) and reviewers as `lean-reader`, from `~/.claude/agents`: they start with about 12,000 tokens and not
+   100,000, because they load no connectors, skills or browser tools. Without these files the lanes run with the default agent. Use the same two types with
+   `agentType` in every other Workflow that reads or writes code, and keep the default agent only for a step that needs another tool.
+   `index` is a checkout of `origin/main` with a `.codegraph/` index. Before a wave bring it to `origin/main` and run `codegraph sync` there; leave `index` out when there is none.
    Split a package into a backend and a web stage when one agent cannot finish it. Write the `lens` per lane; it steers the review.
    Done when every lane returns `stopped: null`. Settle any other value yourself or with the owner; `rounds` means that findings are open after round 3.
    To go on after a stop, start a new run with only the unfinished lanes: `built` holds the stages that are done, `reports` their reports, and `stages` what is

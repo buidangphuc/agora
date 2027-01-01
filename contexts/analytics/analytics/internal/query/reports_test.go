@@ -431,3 +431,22 @@ func TestAiSurface_EmptyWindowReturnsNoRows(t *testing.T) {
 		t.Fatalf("got %+v, want none", got)
 	}
 }
+
+func TestExperiment_ACashOrderConvertsByItsPlacement(t *testing.T) {
+	days := func(n int) time.Time { return expT.AddDate(0, 0, n) }
+	repo := searchRepo(t, []*warehouse.TrackingRecord{
+		exp("e1", "u1", "F", "a", expT),
+		exp("e2", "u2", "F", "b", expT),
+	},
+		cashPaid("p1", "u1", "L", days(-1), days(2)),
+		cashPaid("p2", "u2", "L", days(6), days(10)),
+	)
+	from, to := expWindow()
+	by := readout(t, repo, "F", from, to)
+	if by["a"].Exposed != 1 || by["a"].Converted != 0 {
+		t.Errorf("placed before the exposure: %+v, want exposed 1 and converted 0", by["a"])
+	}
+	if by["b"].Exposed != 1 || by["b"].Converted != 1 {
+		t.Errorf("placed after the exposure: %+v, want exposed 1 and converted 1", by["b"])
+	}
+}

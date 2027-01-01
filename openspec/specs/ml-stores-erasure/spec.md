@@ -44,7 +44,7 @@ A long-running `python -m recsys.erasure` process SHALL consume `identity.events
 The featurestore input views `events`, `facts` and `orders` SHALL exclude rows whose `user_key`, `user_id` or `buyer_id` starts with `erased:`. After writing the new rows and before moving the `current` and `meta` pointers, `materialize` SHALL delete every online key of the views `user_activity` and `user_preferences` whose entity is absent from the new snapshot. A run refused for its row counts publishes no snapshot and SHALL delete no online key; the keys of a user erased since the last accepted run SHALL then go with the next accepted run, or when their `FEATURESTORE_ONLINE_TTL_SECONDS` (48 h) ends, whichever is first. The offline snapshot and the `als_interactions@v3` dataset SHALL contain no `erased:` entity.
 
 #### Scenario: AUE-24 A user erased upstream disappears from the online store
-- **WHEN** `materialize` runs on inputs where U's rows were re-keyed to `erased:<hex>` and Redis DB 2 still holds `fs:user_activity:v3:<U>` and `fs:user_preferences:v2:<U>` from the previous run
+- **WHEN** `materialize` runs on inputs where U's rows were re-keyed to `erased:<hex>` and Redis DB 2 still holds `fs:user_activity:v4:<U>` and `fs:user_preferences:v2:<U>` from the previous run
 - **THEN** both keys are gone, no key with entity `erased:<hex>` exists, other users' keys are present, and the parity gate passes
 - **VERIFIED BY**: `contexts/ai/featurestore/tests/test_erasure_reconcile.py` `test_erased_user_disappears_from_online_store_AUE_24`
 

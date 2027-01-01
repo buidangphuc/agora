@@ -67,7 +67,7 @@ def test_no_snapshot_refuses_to_run_naming_the_setting(tmp_path):
     assert "item_popularity@v3" in str(exc.value)
     with pytest.raises(ConfigError, match="USER_FEATURES_PATH="):
         features.resolve_snapshot(
-            str(tmp_path), str(tmp_path / "x.parquet"), "user_activity", 3, "USER_FEATURES"
+            str(tmp_path), str(tmp_path / "x.parquet"), "user_activity", 4, "USER_FEATURES"
         )
 
 
@@ -76,12 +76,12 @@ def test_stage_resolves_both_snapshots_or_refuses(tmp_path):
     with pytest.raises(ConfigError):
         stage.resolve_inputs(settings)
     _write(tmp_path / "item" / "as_of=20261005T000000Z.parquet", [["a", 1, 0, 0, 0, 0, None, 0.0]], ITEM_COLS)
-    with pytest.raises(ConfigError, match="user_activity@v3"):
+    with pytest.raises(ConfigError, match="user_activity@v4"):
         stage.resolve_inputs(settings)
     _write(tmp_path / "user" / "as_of=20261005T000000Z.parquet", [["u", 1, 0, 0, 0, 0, 0]], USER_COLS)
     inputs = stage.resolve_inputs(settings)
     assert inputs.lineage["items"]["view"] == "item_popularity"
-    assert inputs.lineage["users"]["version"] == 3
+    assert inputs.lineage["users"]["version"] == 4
 
 
 def test_item_features_map_the_view_and_are_bounded():

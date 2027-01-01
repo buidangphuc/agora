@@ -30,3 +30,13 @@ Feature: Cancelled and refunded orders correct the seller's figures
     And the seller's figures reach 200000 revenue, 1 unit and 1 order
     When the seller opens the revenue by day of the last 7 days
     Then the revenue table has one row, the Vietnam date of the sale, with 200000 revenue and 1 order
+
+  Scenario: Cash sales: A completed cash order counts for the seller
+    Given a new seller with a listing "L" priced 300000
+    And "b1" places a cash order of 2 units of "L"
+    When that cash order is delivered
+    Then the seller's figures stay at 0 for 5 seconds
+    When "b1" confirms the receipt of that cash order
+    Then the seller's figures reach 600000 revenue, 2 units and 1 order
+    When the seller opens the revenue by day of the last 7 days
+    Then the revenue table has one row, the Vietnam date of the sale, with 600000 revenue and 1 order

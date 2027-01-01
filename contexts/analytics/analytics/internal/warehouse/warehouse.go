@@ -163,6 +163,7 @@ type OrderFactRecord struct {
 	BuyerID    string
 	LineAmount int64
 	RecordedAt time.Time
+	OrderedAt  time.Time
 }
 
 // OrderFactsTableName is the canonical table for authoritative line-item purchase facts.
@@ -187,6 +188,7 @@ var OrderFactsSchema = []Column{
 	{"buyer_id", "VARCHAR"},
 	{"line_amount", "BIGINT"},
 	{"recorded_at", "TIMESTAMP"},
+	{"ordered_at", "TIMESTAMP"},
 }
 
 // OrderFactsColumnNames returns the ordered column names of order_facts.

@@ -1,14 +1,17 @@
-import { Timestamp } from "@bufbuild/protobuf";
+import { Duration, Timestamp } from "@bufbuild/protobuf";
 import { createRouterTransport } from "@connectrpc/connect";
 import { expect, it, vi } from "vitest";
 
 import { AnalyticsQueryService } from "@fe-platform/contract/platform/analytics/v1/analytics_connect";
 import {
+  AbcClass,
   type GetDemandForecastRequest,
   GetDemandForecastResponse,
   type GetRevenueBreakdownRequest,
   GetRevenueBreakdownResponse,
   GetSellerFunnelResponse,
+  type GetStockReportRequest,
+  GetStockReportResponse,
 } from "@fe-platform/contract/platform/analytics/v1/analytics_pb";
 
 const wire = vi.hoisted(() => ({ transport: {} as unknown }));
@@ -22,6 +25,7 @@ import {
   getDemandForecast,
   getRevenueBreakdown,
   getSellerFunnel,
+  getStockReport,
 } from "./analytics.js";
 
 it("funnel and revenue read generated responses", async () => {
@@ -123,4 +127,92 @@ it("getDemandForecast reads a generated GetDemandForecastResponse", async () => 
   expect(requests.map((r) => r.toJson())).toEqual([
     { sellerId: "s1", listingId: "l1", horizonDays: 14 },
   ]);
+});
+
+it("getStockReport reads a generated GetStockReportResponse", async () => {
+  const requests: GetStockReportRequest[] = [];
+  const at = (iso: string) => Timestamp.fromDate(new Date(iso));
+  wire.transport = createRouterTransport(({ service }) => {
+    service(AnalyticsQueryService, {
+      getStockReport: (req) => {
+        requests.push(req);
+        return new GetStockReportResponse({
+          rows: [
+            {
+              listingId: "l1",
+              variantId: "v2",
+              stock: 0,
+              outOfStockSince: at("2026-12-31T22:00:00.000Z"),
+              outOfStockTime: new Duration({ seconds: 5400n }),
+              knownSince: at("2026-12-20T03:00:00.000Z"),
+              units30d: 40n,
+              revenue30d: 4000000n,
+              daysOfCover: 12.5,
+              abcClass: AbcClass.B,
+            },
+            {
+              listingId: "l2",
+              stock: 2,
+              knownSince: at("2026-10-01T00:00:00.000Z"),
+            },
+          ],
+          unitCount: 3,
+          outOfStockCount: 1,
+          unsoldCount: 2,
+        });
+      },
+    });
+  });
+
+  await expect(getStockReport("s1")).resolves.toEqual({
+    rows: [
+      {
+        listingId: "l1",
+        variantId: "v2",
+        stock: 0,
+        outOfStockSince: "2026-12-31T22:00:00.000Z",
+        outOfStockHours: 1.5,
+        knownSince: "2026-12-20T03:00:00.000Z",
+        units30d: 40,
+        revenue30d: 4000000,
+        daysOfCover: 12.5,
+        abcClass: "B",
+      },
+      {
+        listingId: "l2",
+        variantId: "",
+        stock: 2,
+        outOfStockSince: null,
+        outOfStockHours: 0,
+        knownSince: "2026-10-01T00:00:00.000Z",
+        units30d: 0,
+        revenue30d: 0,
+        daysOfCover: null,
+        abcClass: null,
+      },
+    ],
+    unitCount: 3,
+    outOfStockCount: 1,
+    unsoldCount: 2,
+  });
+  await getStockReport("s1", "unsold");
+  expect(requests.map((r) => r.toJson())).toEqual([
+    { sellerId: "s1" },
+    {
+      sellerId: "s1",
+      view: "STOCK_REPORT_VIEW_UNSOLD",
+    },
+  ]);
+});
+
+it("getStockReport throws when the call fails", async () => {
+  wire.transport = createRouterTransport(({ service }) => {
+    service(AnalyticsQueryService, {
+      getStockReport: () => {
+        throw new Error("down");
+      },
+    });
+  });
+
+  await expect(getStockReport("s1")).rejects.toThrow();
 });

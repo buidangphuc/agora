@@ -29,6 +29,10 @@ func TestSellerRPCAccess(t *testing.T) {
 			_, err := fsvc.GetDemandForecast(ctx, &analyticsv1.GetDemandForecastRequest{SellerId: s, ListingId: "lst-a"})
 			return err
 		},
+		"stock": func(ctx context.Context, s string) error {
+			_, err := svc.GetStockReport(ctx, &analyticsv1.GetStockReportRequest{SellerId: s})
+			return err
+		},
 	}
 	cases := []struct {
 		name string
@@ -58,6 +62,10 @@ func TestSellerRPCAccess_DeniedBeforeValidation(t *testing.T) {
 	_, err := svc.GetSellerFunnel(asPrincipal("seller-2", "user", ""), &analyticsv1.GetSellerFunnelRequest{})
 	if status.Code(err) != codes.PermissionDenied {
 		t.Errorf("code = %v, want PermissionDenied before validation", status.Code(err))
+	}
+	_, err = svc.GetStockReport(asPrincipal("seller-2", "user", ""), &analyticsv1.GetStockReportRequest{SellerId: "seller-1", Limit: 101})
+	if status.Code(err) != codes.PermissionDenied {
+		t.Errorf("stock: code = %v, want PermissionDenied before validation", status.Code(err))
 	}
 	if repo.calls != 0 {
 		t.Errorf("repository called %d times, want 0", repo.calls)

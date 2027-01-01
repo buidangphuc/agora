@@ -10,7 +10,9 @@ import {
   getDemandForecast,
   getRevenueBreakdown,
   getSellerFunnel,
+  getStockReport,
 } from "@/lib/gateway/analytics";
+import { getListings } from "@/lib/gateway/listings";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
 import SellerAnalyticsPage from "./page";
 
@@ -27,6 +29,10 @@ vi.mock("@/lib/gateway/analytics", () => ({
   getSellerFunnel: vi.fn(),
   getRevenueBreakdown: vi.fn(),
   getDemandForecast: vi.fn(),
+  getStockReport: vi.fn(),
+}));
+vi.mock("@/lib/gateway/listings", () => ({
+  getListings: vi.fn(),
 }));
 
 const iso = (daysAgo: number) =>
@@ -52,6 +58,47 @@ const warmForecast = {
   isColdStart: false,
   generatedAt: "2026-11-13T18:30:00.000Z",
 };
+
+const stockReport = {
+  rows: [
+    {
+      listingId: "l9",
+      variantId: "v2",
+      stock: 0,
+      outOfStockSince: "2026-12-31T22:00:00.000Z",
+      outOfStockHours: 5,
+      knownSince: "2026-10-01T00:00:00.000Z",
+      units30d: 3,
+      revenue30d: 300000,
+      daysOfCover: null,
+      abcClass: "A" as const,
+    },
+    {
+      listingId: "l8",
+      variantId: "",
+      stock: 7,
+      outOfStockSince: null,
+      outOfStockHours: 0,
+      knownSince: "2026-10-01T00:00:00.000Z",
+      units30d: 0,
+      revenue30d: 0,
+      daysOfCover: null,
+      abcClass: null,
+    },
+  ],
+  unitCount: 2,
+  outOfStockCount: 1,
+  unsoldCount: 0,
+};
+const stockRows = () =>
+  within(screen.getByRole("table", { name: "Tồn kho" }))
+    .getAllByRole("row")
+    .slice(1)
+    .map((row) =>
+      within(row)
+        .getAllByRole("cell")
+        .map((c) => c.textContent),
+    );
 
 const sku = (n: number, rev: number) => ({
   sku: `SKU-${n}`,
@@ -85,6 +132,13 @@ beforeEach(() => {
       listingId,
     }),
   );
+  vi.mocked(getStockReport).mockResolvedValue({
+    rows: [],
+    unitCount: 0,
+    outOfStockCount: 0,
+    unsoldCount: 0,
+  });
+  vi.mocked(getListings).mockResolvedValue(new Map());
 });
 
 describe("/seller/analytics", () => {
@@ -325,5 +379,105 @@ describe("/seller/analytics forecast card", () => {
     });
     expect(out).toBeNull();
     expect(getDemandForecast).not.toHaveBeenCalled();
+  });
+});
+
+describe("/seller/analytics stock card", () => {
+  it("a failed stock report leaves the other cards", async () => {
+    vi.mocked(getStockReport).mockRejectedValue(new Error("down"));
+    await renderPage({ range: "30d" });
+    const card = within(screen.getByTestId("stock-card"));
+    expect(
+      card.getByText("Không tải được dữ liệu tồn kho."),
+    ).toBeInTheDocument();
+    expect(card.getByRole("link", { name: "Thử lại" })).toHaveAttribute(
+      "href",
+      "/seller/analytics?range=30d",
+    );
+    expect(card.queryByRole("table")).toBeNull();
+    expect(screen.getByTestId("stock-card").textContent).not.toMatch(/\d/);
+    expect(screen.getAllByRole("progressbar")).toHaveLength(4);
+    expect(
+      screen.getByRole("table", { name: "Doanh thu theo ngày" }),
+    ).toBeInTheDocument();
+    expect(sections()).toHaveLength(1);
+    expect(getListings).not.toHaveBeenCalled();
+  });
+
+  it("stock rows show the listing id when the names fail", async () => {
+    vi.mocked(getStockReport).mockResolvedValue(stockReport);
+    vi.mocked(getListings).mockRejectedValue(new Error("down"));
+    await renderPage();
+    expect(stockRows().map((r) => r.slice(0, 3))).toEqual([
+      ["l9", "v2", "0"],
+      ["l8", "–", "7"],
+    ]);
+  });
+
+  it("asks for the stock of the session's seller only", async () => {
+    vi.mocked(getStockReport).mockResolvedValue(stockReport);
+    vi.mocked(getListings).mockResolvedValue(
+      new Map([
+        ["l9", { title: "Áo thun", variants: [{ id: "v2", name: "Đỏ" }] }],
+      ]) as unknown as Awaited<ReturnType<typeof getListings>>,
+    );
+    await renderPage({ seller_id: "other" } as { range?: string });
+    expect(vi.mocked(getStockReport).mock.calls).toEqual([
+      ["me"],
+      ["me", "unsold"],
+    ]);
+    expect(getListings).toHaveBeenCalledTimes(1);
+    expect([...vi.mocked(getListings).mock.calls[0][0]]).toEqual(["l9", "l8"]);
+    expect(stockRows().map((r) => r.slice(0, 2))).toEqual([
+      ["Áo thun", "Đỏ"],
+      ["l8", "–"],
+    ]);
+  });
+
+  it("names the goods of both lists with one call", async () => {
+    vi.mocked(getStockReport).mockImplementation(async (_id, view) =>
+      view === "unsold"
+        ? {
+            ...stockReport,
+            unsoldCount: 1,
+            rows: [{ ...stockReport.rows[1], listingId: "l7", stock: 40 }],
+          }
+        : { ...stockReport, unsoldCount: 1 },
+    );
+    vi.mocked(getListings).mockResolvedValue(
+      new Map([["l7", { title: "Ví da", variants: [] }]]) as unknown as Awaited<
+        ReturnType<typeof getListings>
+      >,
+    );
+    await renderPage();
+    expect(getListings).toHaveBeenCalledTimes(1);
+    expect([...vi.mocked(getListings).mock.calls[0][0]]).toEqual([
+      "l9",
+      "l8",
+      "l7",
+    ]);
+    const table = screen.getByRole("table", {
+      name: "Không bán được trong 30 ngày",
+    });
+    expect(within(table).getByText("Ví da")).toBeInTheDocument();
+  });
+
+  it("a failed list of unsold goods leaves the stock table", async () => {
+    vi.mocked(getStockReport).mockImplementation(async (_id, view) => {
+      if (view === "unsold") throw new Error("down");
+      return { ...stockReport, unsoldCount: 2 };
+    });
+    await renderPage({ range: "30d" });
+    expect(stockRows()).toHaveLength(2);
+    const card = within(screen.getByTestId("stock-card"));
+    expect(
+      card.getByText("Không tải được danh sách hàng không bán được."),
+    ).toBeInTheDocument();
+    expect(card.getByRole("link", { name: "Thử lại" })).toHaveAttribute(
+      "href",
+      "/seller/analytics?range=30d",
+    );
+    expect(card.getAllByRole("table")).toHaveLength(1);
+    expect(card.queryByText("Không tải được dữ liệu tồn kho.")).toBeNull();
   });
 });
