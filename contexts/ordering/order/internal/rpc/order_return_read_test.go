@@ -65,7 +65,9 @@ func TestGetReturnRequestUnknownNotFound(t *testing.T) {
 
 func TestDecideReturnServicePrincipalDenied(t *testing.T) {
 	e, id := newReturnReadEnv(t)
-	err := e.setStatus(incomingPrincipalCtx("buyer_1", "buyer"), id, orderv1.ReturnStatus_RETURN_STATUS_APPROVED)
+	err := e.setStatus(serviceCtx("order.read"), id, orderv1.ReturnStatus_RETURN_STATUS_APPROVED)
+	wantCode(t, err, codes.PermissionDenied)
+	err = e.setStatus(incomingPrincipalCtx("buyer_1", "buyer"), id, orderv1.ReturnStatus_RETURN_STATUS_APPROVED)
 	wantCode(t, err, codes.PermissionDenied)
 	resp, err := e.getReturn(adminCtx(), id)
 	if err != nil {
