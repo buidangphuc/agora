@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 
+import { awardError } from "@/features/dispute/domain/award";
+
 import { type ActionResult, fail, ok } from "@/lib/action-result";
 import {
   type DisputeRulingName,
@@ -24,6 +26,7 @@ export async function resolveDisputeAction(input: {
   status: Exclude<DisputeStatusName, "OPEN">;
   resolution: string;
   ruling?: Exclude<DisputeRulingName, "">;
+  awardedValue?: number;
 }): Promise<ActionResult<ViewDispute>> {
   const { principal, allowed } = requirePermission("dispute.decide");
   if (!principal) return redirectGuestToLogin("/admin/disputes");
@@ -31,7 +34,11 @@ export async function resolveDisputeAction(input: {
 
   let res: Awaited<ReturnType<typeof resolveDispute>>;
   try {
-    res = await resolveDispute(input);
+    res = await resolveDispute({
+      ...input,
+      awardedValue:
+        input.ruling === "BUYER_FAVOUR" ? (input.awardedValue ?? 0) : 0,
+    });
   } catch {
     return fail(AUDIT_ERROR);
   }
@@ -42,6 +49,8 @@ export async function resolveDisputeAction(input: {
     case "timeout":
       revalidatePath("/admin/disputes");
       return fail(TIMEOUT_ERROR);
+    case "award_invalid":
+      return fail(awardError(res.limit, res.fixed));
     case "unavailable":
       return fail(AUDIT_ERROR);
     case "unauthenticated":

@@ -8,6 +8,7 @@ import type { ViewDispute } from "@/lib/gateway/disputes";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
 import { listOrderUndos } from "@/lib/gateway/undos";
 import {
+  OrderUndo,
   UndoKind,
   UndoStage,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
@@ -63,7 +64,7 @@ const disputeRow: ViewDispute = {
   createdAt: "2026-10-20T00:00:00.000Z",
 };
 const undo = (returnId: string, stage: UndoStage): ViewUndo => ({
-  ...mapUndo({ actions: [] } as never),
+  ...mapUndo(new OrderUndo()),
   key: returnId,
   returnId,
   orderId: "o-1",
