@@ -1,7 +1,6 @@
 import { formatDateTime } from "@fe-platform/contract/date-time";
 import {
   ReturnReason,
-  ReturnRejectReason,
   UndoKind,
   UndoStage,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
@@ -51,9 +50,6 @@ function toneOf(stage: UndoStage, reader: UndoReader): TagColor {
 }
 
 function reasonOf(undo: ViewUndo, reader: UndoReader): string {
-  if (undo.stage === UndoStage.RETURN_REJECTED) {
-    return labelOf("returnRejectReason", ReturnRejectReason[undo.rejectReason]);
-  }
   if (undo.kind === UndoKind.CANCEL) {
     const text = reader === "buyer" ? buyerCancelText : sellerCancelText;
     return text(undo.cancelReason, "vi");
@@ -113,7 +109,9 @@ export function UndoCard({ undo, reader, method, children }: UndoCardProps) {
       <Descriptions
         title={labelOf("undoKind", UndoKind[undo.kind])}
         extra={
-          <Tag color={toneOf(undo.stage, reader)}>{undoBadge(undo.stage)}</Tag>
+          <Tag color={toneOf(undo.stage, reader)} data-testid="undo-badge">
+            {undoBadge(undo.stage)}
+          </Tag>
         }
         items={rowsOf(undo, reader)}
       />

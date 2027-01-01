@@ -181,7 +181,9 @@ export function undoFacts(
       "BORNE_BY_AGORA",
       !buyer &&
         u.borneBy === UndoBearer.AGORA &&
-        u.channel !== UndoChannel.NONE,
+        u.channel !== UndoChannel.NONE &&
+        u.stage !== UndoStage.CANCELLED_NOT_COLLECTED &&
+        u.stage !== UndoStage.CANCELLED_ALREADY_REFUNDED,
     ],
     ["WALLET", reader === "seller" && u.sellerNet < 0],
     ["WALLET_ADDED", reader === "seller" && u.sellerNet > 0],
