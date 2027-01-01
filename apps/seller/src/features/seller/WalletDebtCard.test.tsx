@@ -9,7 +9,7 @@ const NEXT =
   "Tiền bán hàng tiếp theo sẽ bù vào khoản này. Nếu muốn trả ngay, hãy liên hệ Agora.";
 const debt = {
   cause: SellerDebtCause.REFUND,
-  orderId: "abcdef12-3456",
+  orderId: "ord12345-3456",
   since: "3/1/2027",
 };
 const card = () => screen.getByTestId("wallet-debt");
@@ -20,9 +20,9 @@ describe("WalletDebtCard", () => {
     expect(card()).toHaveTextContent("Đang nợ ₫199.000 từ 3/1/2027");
     expect(card()).toHaveTextContent("Lý do: khoản hoàn cho người mua.");
     expect(card()).toHaveTextContent(NEXT);
-    expect(screen.getByRole("link", { name: "Đơn #abcdef12" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Đơn #ord12345" })).toHaveAttribute(
       "href",
-      "/seller/orders/abcdef12-3456",
+      "/seller/orders/ord12345-3456",
     );
     expect(await violations(document.body)).toEqual([]);
   });

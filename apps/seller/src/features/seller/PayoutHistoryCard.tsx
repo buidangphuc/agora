@@ -14,7 +14,7 @@ import { Tag } from "@fe-platform/ui/adapters/Tag";
 import { LinkButton } from "./LinkButton";
 import { SellerPagination } from "./SellerPagination";
 import { slicePage } from "./domain/listParams";
-import { PAYOUT_STATUS_COLORS } from "./domain/payout";
+import { PAYOUT_STATUS_COLORS, payoutReason } from "./domain/payout";
 
 const PAGE_SIZE = 10;
 
@@ -39,17 +39,33 @@ const columns: TableColumn<ViewPayout>[] = [
     key: "status",
     title: "Trạng thái",
     render: (p) => {
+      const reason = payoutReason(p.status, p.failure, p.rejectReason);
       return (
         <div className="space-y-1">
           <Tag color={PAYOUT_STATUS_COLORS[p.status]}>
             {labelOf("payoutStatus", p.status)}
           </Tag>
-          {p.status === "REJECTED" && p.reason ? (
-            <p className="text-sm text-text-secondary">{p.reason}</p>
+          {reason ? (
+            <p className="text-sm text-text-secondary">Lý do: {reason}.</p>
           ) : null}
         </div>
       );
     },
+  },
+  {
+    key: "transfer",
+    title: "Chuyển khoản",
+    render: (p) =>
+      p.paidAt ? (
+        <div className="space-y-1">
+          <p>{p.paidAt}</p>
+          <p className="break-all text-sm text-text-secondary">
+            Mã chuyển khoản: {p.transferCode}
+          </p>
+        </div>
+      ) : (
+        "–"
+      ),
   },
 ];
 

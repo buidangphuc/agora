@@ -1,3 +1,8 @@
+import {
+  PayoutFailure,
+  PayoutRejectReason,
+} from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import { labelOf } from "@fe-platform/contract/views/labels";
 import { isPayoutBank } from "@fe-platform/contract/views/payout-banks";
 
 export interface PayoutDetails {
@@ -30,6 +35,20 @@ export const PAYOUT_STATUS_COLORS: Record<
   FAILED: "danger",
   UNKNOWN: "neutral",
 };
+
+export function payoutReason(
+  status: PayoutStatusName,
+  failure: PayoutFailure,
+  rejectReason: PayoutRejectReason,
+): string | null {
+  if (status === "FAILED") {
+    return labelOf("payoutFailure", PayoutFailure[failure]);
+  }
+  if (status === "REJECTED") {
+    return labelOf("payoutRejectReason", PayoutRejectReason[rejectReason]);
+  }
+  return null;
+}
 
 const ACCOUNT_NAME_MAX = 128;
 

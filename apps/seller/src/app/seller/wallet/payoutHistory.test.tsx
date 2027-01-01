@@ -44,6 +44,11 @@ const payout = (over = {}) => ({
   ...over,
 });
 
+const paid = {
+  paidAt: "6/1/2027",
+  transferCode: "AGR0TEST0TEST01",
+};
+
 const open = async (sp = {}) =>
   render(await SellerWalletPage({ searchParams: Promise.resolve(sp) }));
 const history = () => screen.getByRole("table", { name: "Lịch sử rút tiền" });
@@ -112,10 +117,6 @@ describe("Payout history", () => {
     expect(within(completed).getByText("Đã chuyển tiền")).toBeInTheDocument();
   });
 
-  const paid = {
-    paidAt: "6/1/2027",
-    transferCode: "AGR0TEST0TEST01",
-  };
   const rows = () => within(history()).getAllByRole("row").slice(1);
 
   it("names the day and the code of a transfer only after it was made", async () => {

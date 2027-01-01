@@ -131,7 +131,7 @@ describe("Wallet ledger type labels", () => {
     held: 0,
     debt: {
       cause: SellerDebtCause.REFUND,
-      orderId: "abcdef12-3456",
+      orderId: "ord12345-3456",
       since: "3/1/2027",
     },
   });
@@ -205,15 +205,15 @@ describe("Wallet ledger type labels", () => {
           "e1",
           WalletTransactionType.ORDER_SETTLEMENT,
           310000,
-          "abcdef12-3456",
+          "ord12345-3456",
         ),
         entry("e2", WalletTransactionType.PAYOUT, -1000),
       ]),
     );
     await renderPage();
-    expect(link("Đơn #abcdef12")).toHaveAttribute(
+    expect(link("Đơn #ord12345")).toHaveAttribute(
       "href",
-      "/seller/orders/abcdef12-3456",
+      "/seller/orders/ord12345-3456",
     );
     const [, , payoutRow] = within(ledger()).getAllByRole("row");
     expect(within(payoutRow).getByText("–")).toBeInTheDocument();
