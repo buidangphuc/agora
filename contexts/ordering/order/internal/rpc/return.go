@@ -30,10 +30,6 @@ func (h *OrderHandler) CreateReturnRequest(ctx context.Context, req *orderv1.Cre
 	if req.GetOrderId() == "" {
 		return nil, status.Error(codes.InvalidArgument, "order_id is required")
 	}
-	if req.GetReason() == "" {
-		return nil, status.Error(codes.InvalidArgument, "reason is required")
-	}
-
 	if _, known := orderv1.ReturnReason_name[int32(req.GetReasonCode())]; !known {
 		return nil, status.Error(codes.InvalidArgument, "unknown reason_code")
 	}
@@ -48,9 +44,6 @@ func (h *OrderHandler) CreateReturnRequest(ctx context.Context, req *orderv1.Cre
 		}
 		if errors.Is(err, order.ErrUnauthorizedReturn) {
 			return nil, status.Error(codes.PermissionDenied, "only the buyer can request a return for this order")
-		}
-		if errors.Is(err, order.ErrInvalidReturnReason) {
-			return nil, status.Error(codes.InvalidArgument, "return reason is required")
 		}
 		if errors.Is(err, store.ErrInvalidClaim) {
 			return nil, status.Error(codes.InvalidArgument, err.Error())

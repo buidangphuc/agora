@@ -61,6 +61,15 @@ func aboveRestRefusal(err error) grpcx.Rule {
 	return rule
 }
 
+func unitsTakenRefusal(err error) grpcx.Rule {
+	rule := refusal(store.ErrReturnUnitsTaken, codes.FailedPrecondition, "", "RETURN_UNITS_TAKEN")
+	var taken *store.UnitsTaken
+	if errors.As(err, &taken) {
+		rule.Metadata = map[string]string{"order_item_id": taken.ItemID, "quantity_left": strconv.FormatInt(int64(taken.Left), 10)}
+	}
+	return rule
+}
+
 func errorRules() []grpcx.Rule {
 	return []grpcx.Rule{
 		{Target: store.ErrOrderNotFound, Code: codes.NotFound, Message: "order not found"},
@@ -107,11 +116,14 @@ func errorRules() []grpcx.Rule {
 		refusal(store.ErrOrderNotRefundable, codes.FailedPrecondition, "", "ORDER_NOT_REFUNDABLE"),
 		refusal(store.ErrCancelInstead, codes.FailedPrecondition, "", "CANCEL_ORDER_INSTEAD"),
 		refusal(store.ErrRefundIDTaken, codes.AlreadyExists, "", "REFUND_ID_TAKEN"),
+		refusal(store.ErrClaimedWithoutGoods, codes.FailedPrecondition, "", "CLAIMED_WITHOUT_GOODS"),
+		refusal(store.ErrRequestKeyTaken, codes.AlreadyExists, "", "REQUEST_KEY_TAKEN"),
+		refusal(store.ErrGoodsBackRecorded, codes.FailedPrecondition, "", "GOODS_BACK_RECORDED"),
 	}
 }
 
 func fail(ctx context.Context, logger *slog.Logger, err error, first ...grpcx.Rule) error {
-	table, terr := grpcx.NewErrorTable(append(append(first, buyerLimitRefusal(err), aboveRestRefusal(err)), errorRules()...)...)
+	table, terr := grpcx.NewErrorTable(append(append(first, buyerLimitRefusal(err), aboveRestRefusal(err), unitsTakenRefusal(err)), errorRules()...)...)
 	if terr != nil {
 		err = errors.Join(terr, err)
 	}

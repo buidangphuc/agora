@@ -75,6 +75,12 @@ func (h *OrderHandler) QuoteUndo(ctx context.Context, req *orderv1.QuoteUndoRequ
 	if principal.ID != o.BuyerID {
 		res.PlatformVoucher = q.Undo.Voucher
 	}
+	for _, line := range q.Lines {
+		res.Lines = append(res.Lines, &orderv1.QuoteLine{
+			OrderItemId: line.ItemID, Quantity: line.Quantity, QuantityLeft: line.Left, GoodsValue: line.GoodsValue,
+		})
+	}
+	res.ClaimLimit, res.GoodsBlocked = q.ClaimLimit, q.GoodsBlocked
 	return res, nil
 }
 

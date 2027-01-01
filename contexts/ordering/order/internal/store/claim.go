@@ -25,6 +25,7 @@ var (
 	ErrClaimedWithoutGoods = errors.New("money without goods is already claimed on the order")
 	ErrReturnUnitsTaken    = errors.New("the units are not free to return")
 	ErrRequestKeyTaken     = errors.New("the request key stands for another claim")
+	ErrGoodsBackRecorded   = errors.New("other numbers of the goods that came back are stored")
 )
 
 type UnitsTaken struct {

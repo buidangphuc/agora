@@ -23,7 +23,6 @@ var (
 	ErrInsufficientStock     = errors.New("insufficient stock for item")
 	ErrSelfPurchase          = errors.New("cannot buy your own listing")
 	ErrInvalidStatus         = errors.New("invalid order status transition")
-	ErrInvalidReturnReason   = errors.New("return reason is required")
 	ErrInvalidRefundAmount   = errors.New("invalid refund amount")
 	ErrUnauthorizedReturn    = errors.New("only buyer can request return for this order")
 	ErrOrderCannotBeReturned = errors.New("order cannot be returned in current status")

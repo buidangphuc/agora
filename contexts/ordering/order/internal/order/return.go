@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
@@ -14,9 +13,6 @@ import (
 // ── RMA / Return Management ──
 
 func (s *OrderService) CreateReturnRequest(ctx context.Context, buyerID, orderID string, ask store.ClaimAsk) (store.OrderReturn, error) {
-	if strings.TrimSpace(ask.Note) == "" {
-		return store.OrderReturn{}, ErrInvalidReturnReason
-	}
 	if orderID == "" {
 		return store.OrderReturn{}, store.ErrOrderNotFound
 	}
