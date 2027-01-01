@@ -3,14 +3,20 @@ import type { ViewOrder } from "@/lib/gateway/orders";
 import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { violations } from "@fe-platform/ui/testing/axe";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BulkShipBar } from "./BulkShipBar";
 import { BulkShipSelectionProvider } from "./BulkShipSelection";
 import { SellerOrdersTable } from "./SellerOrdersTable";
 
 vi.mock("@/features/order/actions", () => ({
-  updateOrderStatusAction: vi.fn(),
+  shipOrderAction: vi.fn(),
   bulkShipOrdersAction: vi.fn(),
 }));
 vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
@@ -77,9 +83,6 @@ describe("BulkShipModal", () => {
       screen.getByRole("checkbox", { name: "Chọn tất cả đơn có thể gửi" }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Gửi hàng loạt" }));
-    fireEvent.change(screen.getByLabelText("Mã vận đơn #ord00001"), {
-      target: { value: "  T1  " },
-    });
     fireEvent.click(
       screen.getByRole("button", { name: "Xác nhận gửi hàng loạt" }),
     );
@@ -89,13 +92,7 @@ describe("BulkShipModal", () => {
     );
     expect(bulkShipOrdersAction).toHaveBeenCalledTimes(1);
     const sent = vi.mocked(bulkShipOrdersAction).mock.calls[0][0];
-    expect(sent.map((o) => o.orderId)).toEqual([
-      "ord00001",
-      "ord00002",
-      "ord00003",
-    ]);
-    expect(sent[0].trackingNumber?.trim()).toBe("T1");
-    expect(sent[1].trackingNumber || undefined).toBeUndefined();
+    expect(sent).toEqual(["ord00001", "ord00002", "ord00003"]);
 
     expect(
       screen.getByRole("checkbox", { name: "Chọn đơn #ord00002" }),
@@ -107,6 +104,28 @@ describe("BulkShipModal", () => {
       screen.getByRole("checkbox", { name: "Chọn đơn #ord00003" }),
     ).not.toBeChecked();
     expect(screen.getByText("Đã chọn 1 đơn")).toBeInTheDocument();
+  });
+});
+
+describe("BulkShipModal dialog", () => {
+  it("lists the chosen orders and has no field", () => {
+    const orders = [order("ord00001"), order("ord00002")];
+    render(
+      <BulkShipSelectionProvider>
+        <BulkShipBar orders={orders} />
+        <SellerOrdersTable orders={orders} />
+      </BulkShipSelectionProvider>,
+    );
+    fireEvent.click(screen.getAllByLabelText("Chọn đơn #ord00002")[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Gửi hàng loạt" }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).queryByRole("textbox")).toBeNull();
+    const list = within(dialog).getByRole("list", { name: "Các đơn sẽ gửi" });
+    expect(
+      within(list)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+    ).toEqual(["#ord00002 · Khach ord00002"]);
   });
 });
 

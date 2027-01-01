@@ -39,6 +39,7 @@ func (r *undoRig) codCompleted(change ...func(*store.Order)) store.Order {
 	r.t.Helper()
 	o := r.order(false, append([]func(*store.Order){func(o *store.Order) { o.PaymentMethod = store.CodPaymentMethod }}, change...)...)
 	o = r.ship(o)
+	deliver(r.t, r.orders, o.ID)
 	o, err := r.orders.UpdateOrderStatusFrom(r.t.Context(), o.ID, store.OrderStatusCompleted, []store.OrderStatus{store.OrderStatusShipped}, "")
 	if err != nil {
 		r.t.Fatal(err)
@@ -183,6 +184,7 @@ func TestAGoodwillRefundNeedsAPaidOrder(t *testing.T) {
 func TestGoodwillAndReturnsAtOnceKeepTheCaps(t *testing.T) {
 	r := newUndoRig(t)
 	o := r.ship(r.order(true))
+	deliver(t, r.orders, o.ID)
 	first, second := r.approved(o, 100000), r.approved(o, 100000)
 	var wg sync.WaitGroup
 	start := make(chan struct{})
@@ -293,6 +295,7 @@ func TestGoodsGivenBackLeaveTheSoldCountOnce(t *testing.T) {
 	r := &undoRig{t: t, pool: s.pool, orders: s.orders, returns: s.returns}
 	o := s.paidOrderOf("L", 120, 20)
 	r.ship(o)
+	deliver(t, s.orders, o.ID)
 	if _, err := s.orders.UpdateOrderStatusFrom(s.ctx, o.ID, store.OrderStatusCompleted, []store.OrderStatus{store.OrderStatusShipped}, ""); err != nil {
 		t.Fatal(err)
 	}
@@ -381,6 +384,7 @@ func TestAReturnCanAskOnlyForWhatAGoodwillRefundLeft(t *testing.T) {
 		return r.returns.CreateReturnCapped(t.Context(), store.OrderReturn{OrderID: o.ID, BuyerID: o.BuyerID, SellerID: o.SellerID, Reason: "r", RefundAmount: amount}, time.Now())
 	}
 	o := r.ship(r.order(true, plain))
+	deliver(t, r.orders, o.ID)
 	r.mustGoodwill(o.ID, uid("k"), 100000, 0)
 	if _, err := ask(o, 500000); !errors.Is(err, store.ErrReturnExceedsRemainder) {
 		t.Fatalf("the whole order: %v", err)
@@ -390,6 +394,7 @@ func TestAReturnCanAskOnlyForWhatAGoodwillRefundLeft(t *testing.T) {
 	}
 
 	rejected := r.ship(r.order(true, plain))
+	deliver(t, r.orders, rejected.ID)
 	ret, err := ask(rejected, 500000)
 	if err != nil {
 		t.Fatal(err)

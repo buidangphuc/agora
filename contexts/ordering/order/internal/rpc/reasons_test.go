@@ -164,9 +164,9 @@ func TestOrderAndReturnRefusalsCarryAReason(t *testing.T) {
 	closed := time.Now().Add(-time.Hour)
 	repo := &mockOrderServiceRepo{orders: map[string]store.Order{
 		"cancelled": {ID: "cancelled", BuyerID: "buyer_1", SellerID: "seller_1", Status: store.OrderStatusCancelled, TotalAmount: 1000},
-		"shipped":   {ID: "shipped", BuyerID: "buyer_1", SellerID: "seller_1", Status: store.OrderStatusShipped, TotalAmount: 1000},
-		"returned":  {ID: "returned", BuyerID: "buyer_1", SellerID: "seller_1", Status: store.OrderStatusShipped, TotalAmount: 1000},
-		"late":      {ID: "late", BuyerID: "buyer_1", SellerID: "seller_1", Status: store.OrderStatusCompleted, TotalAmount: 1000, ReturnWindowEndsAt: &closed},
+		"shipped":   {ID: "shipped", BuyerID: "buyer_1", SellerID: "seller_1", Status: store.OrderStatusShipped, TotalAmount: 1000, DeliveredAt: &closed},
+		"returned":  {ID: "returned", BuyerID: "buyer_1", SellerID: "seller_1", Status: store.OrderStatusShipped, TotalAmount: 1000, DeliveredAt: &closed},
+		"late":      {ID: "late", BuyerID: "buyer_1", SellerID: "seller_1", Status: store.OrderStatusCompleted, TotalAmount: 1000, DeliveredAt: &closed, ReturnWindowEndsAt: &closed},
 	}}
 	returns := fake.NewInMemoryReturnRepository()
 	for _, r := range []store.OrderReturn{
@@ -190,6 +190,10 @@ func TestOrderAndReturnRefusalsCarryAReason(t *testing.T) {
 	_, confirmErr := h.ConfirmReceipt(buyer, &orderv1.ConfirmReceiptRequest{Id: "cancelled"})
 	_, updateErr := h.UpdateOrderStatus(seller, &orderv1.UpdateOrderStatusRequest{Id: "cancelled", Status: orderv1.OrderStatus_ORDER_STATUS_COMPLETED})
 
+	if status.Code(updateErr) != codes.PermissionDenied {
+		t.Errorf("seller completes = %v, want PermissionDenied", updateErr)
+	}
+
 	for _, tc := range []struct {
 		name    string
 		err     error
@@ -199,7 +203,6 @@ func TestOrderAndReturnRefusalsCarryAReason(t *testing.T) {
 	}{
 		{"cancel", cancelErr, codes.FailedPrecondition, "order cannot be cancelled in its current status", "ORDER_STATUS_NOT_ALLOWED"},
 		{"confirm receipt", confirmErr, codes.FailedPrecondition, "order is not shipped", "ORDER_STATUS_NOT_ALLOWED"},
-		{"seller update", updateErr, codes.FailedPrecondition, "invalid order status transition", "ORDER_STATUS_NOT_ALLOWED"},
 		{"return window", askReturn("late", 100), codes.FailedPrecondition, "return window closed", "RETURN_WINDOW_CLOSED"},
 		{"return status", askReturn("cancelled", 100), codes.FailedPrecondition, "order cannot be returned in its current status", "ORDER_NOT_RETURNABLE"},
 		{"nothing left", askReturn("returned", 0), codes.FailedPrecondition, "order has no returnable amount left", "NOTHING_TO_RETURN"},
@@ -214,14 +217,8 @@ func TestOrderAndReturnRefusalsCarryAReason(t *testing.T) {
 
 func TestShipmentRefusalsCarryAReason(t *testing.T) {
 	r := newOrderRig(t, &fakeAudit{})
-	r.add(t, "ord_other", store.OrderStatusPaid)
 	r.add(t, "ord_gone", store.OrderStatusCancelled)
-	if _, err := r.h.CreateShipment(sellerUser(), shipReq("ord_other", "SPX")); err != nil {
-		t.Fatal(err)
-	}
-	_, err := r.h.CreateShipment(sellerUser(), shipReq("ord_p", "SPX"))
-	wantRefusal(t, err, codes.AlreadyExists, "tracking code is already in use", "TRACKING_CODE_TAKEN")
-	_, err = r.h.CreateShipment(sellerUser(), &orderv1.CreateShipmentRequest{OrderId: "ord_gone", Carrier: "SPX", TrackingCode: "TRK-2"})
+	_, err := r.h.CreateShipment(sellerUser(), &orderv1.CreateShipmentRequest{OrderId: "ord_gone", Carrier: "Chuồn Chuồn"})
 	wantRefusal(t, err, codes.FailedPrecondition, "order cannot be shipped in its current status", "ORDER_STATUS_NOT_ALLOWED")
 }
 

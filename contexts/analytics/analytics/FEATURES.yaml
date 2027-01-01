@@ -159,7 +159,7 @@ features:
     priority: P1
     summary: "A partial return lowers the revenue and keeps the units (change order-facts-corrections)"
     entry_route: /seller/analytics
-    services: [order, analytics, gateway]
+    services: [order, analytics, gateway, logistics]
     preconditions:
       login: seller
     acceptance:

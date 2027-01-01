@@ -14,6 +14,7 @@ from typing import Any
 import httpx
 
 from tests.e2e.support import oic_order_support as o
+from tests.e2e.support import parcel_support
 from tests.e2e.support import plp_stack as stack
 from tests.e2e.support import plp_support as p
 from tests.e2e.support.oic_order_support import Actor, OicWorld, ok, post
@@ -44,10 +45,18 @@ def ship_if_paid(w: OicWorld, buyer: Actor, order_id: str) -> None:
         ok(post(w, seller, ORDER, "UpdateOrderStatus", {"id": order_id, "status": o.SHIPPED}))
 
 
+def deliver_if_shipped(w: OicWorld, buyer: Actor, order_id: str) -> None:
+    """A return is asked for after delivery."""
+    order = o.get_order(w, buyer, order_id)
+    if order.get("status") == o.SHIPPED and not order.get("deliveredAt"):
+        parcel_support.deliver((order_id, buyer.token))
+
+
 def request_return(
     w: OicWorld, buyer: Actor, order_id: str, amount: int | None, reason: str | None = None
 ) -> httpx.Response:
     ship_if_paid(w, buyer, order_id)
+    deliver_if_shipped(w, buyer, order_id)
     body: dict[str, Any] = {"orderId": order_id, "reason": reason or f"e2e-{uuid.uuid4().hex[:8]}"}
     if amount is not None:
         body["refundAmount"] = amount

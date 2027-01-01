@@ -16,6 +16,7 @@ import httpx
 
 from config.settings import get_settings
 from tests.e2e.support import oic_order_support as o
+from tests.e2e.support import parcel_support
 from tests.e2e.support.oic_order_support import Actor, OicWorld, code_of, ok, post
 
 PAYMENT = o.PAYMENT
@@ -227,9 +228,9 @@ def require_return_wait(margin_s: float = 10.0) -> float:
     return window
 
 
-def ship_and_complete(w: OicWorld, seller: Actor, order_id: str) -> None:
-    for status in (o.SHIPPED, o.COMPLETED):
-        ok(post(w, seller, o.ORDER, "UpdateOrderStatus", {"id": order_id, "status": status}))
+def ship_and_complete(w: OicWorld, seller: Actor, buyer: Actor, order_id: str) -> None:
+    ok(post(w, seller, o.ORDER, "UpdateOrderStatus", {"id": order_id, "status": o.SHIPPED}))
+    parcel_support.receive((order_id, buyer.token))
 
 
 def wait_released(w: OicWorld, seller: Actor, held_before: int, timeout: float) -> None:
@@ -252,7 +253,7 @@ def credit_and_release(w: OicWorld, seller: Actor, b: Actor, listing: str, price
     wait_rows(w, seller, SETTLEMENT, price, seen + 1)
     before = held(w, seller)
     assert before > 0, f"the fresh sale is not held: {ledger(w, seller)}"
-    ship_and_complete(w, seller, order_id)
+    ship_and_complete(w, seller, b, order_id)
     wait_released(w, seller, before, window + SETTLE_WAIT_S)
     w.data.setdefault("tx", {})[order_id] = tx_id
     return order_id

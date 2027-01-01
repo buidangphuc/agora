@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/twmb/franz-go/pkg/kgo"
+	"go.opentelemetry.io/otel"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
@@ -88,6 +89,11 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	cfg := s.Logistics
 	shipped := events.NewOrderConsumer(parcels, logger)
 	shipped.ReportRefusals(ctx)
+	waiting, err := shipped.RegisterMetrics(otel.Meter("logistics/events"))
+	if err != nil {
+		return fmt.Errorf("parcel event gauge: %w", err)
+	}
+	stack.Push(func(context.Context) error { return waiting.Unregister() })
 	orders, err := consumer(s.Kafka, &stack, producer, cfg.OrderGroup, cfg.OrderTopic,
 		shipped.Handle, orderOptions(cfg, logger))
 	if err != nil {

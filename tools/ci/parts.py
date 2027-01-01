@@ -138,6 +138,7 @@ def repo_checks(base):
         "drift": "python3 tools/asdlc/repo_doctor.py",
         "ci.yaml and contexts": "python3 tools/devenv/pipeline.py check",
         "proof lines": "python3 tools/asdlc/spec_proofs.py",
+        "no real carrier names": "python3 tools/asdlc/carrier_names.py",
         "new migrations": f"python3 tools/asdlc/sql_check.py --base {base}",
         "routing": "python3 tools/asdlc/asdlc_config.py --check",
         "feature manifests": "python3 e2e/scripts/features.py --strict",

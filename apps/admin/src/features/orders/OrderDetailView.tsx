@@ -1,7 +1,6 @@
 import type {
   ViewOrder,
   ViewOrderReturn,
-  ViewShipment,
 } from "@fe-platform/contract/views/orders";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
@@ -9,21 +8,19 @@ import { Link } from "@fe-platform/ui/adapters/Link";
 
 import { formatPrice } from "@/components/ui/format";
 import { customerHref } from "@/domain/customer";
-import { formatNumericDate } from "@/domain/dateTime";
+import { formatNumericDate, formatVnMinutes } from "@/domain/dateTime";
 import { GoodwillRefundForm } from "@/features/finance/GoodwillRefundForm";
 import { paymentsHref } from "@/features/finance/domain/financeParams";
 import type { OrderSagaStep } from "@/lib/gateway/orders";
 
 import { OrderControls } from "./OrderControls";
-import {
-  SAGA_STEP_STATES,
-  SAGA_STEP_TITLES,
-  orderStatusLabel,
-} from "./domain/orderLabels";
+import { SAGA_STEP_STATES, SAGA_STEP_TITLES } from "./domain/orderLabels";
 import {
   getReturnReasonText,
   isCancelled,
+  isShipped,
   orderMoves,
+  orderStateText,
   staffCashText,
   takesGoodwillRefund,
 } from "./domain/orderRules";
@@ -44,7 +41,6 @@ const Failed = () => (
 
 export function OrderDetailView({
   order,
-  shipment,
   steps,
   returns,
   canEdit,
@@ -53,7 +49,6 @@ export function OrderDetailView({
   linkPayment,
 }: {
   order: ViewOrder;
-  shipment: Section<ViewShipment | null>;
   steps: Section<OrderSagaStep[]>;
   returns: Section<ViewOrderReturn[]> | null;
   canEdit: boolean;
@@ -62,7 +57,7 @@ export function OrderDetailView({
   linkPayment: boolean;
 }) {
   const { status } = order;
-  const moves = orderMoves(status, order.paymentMethod);
+  const moves = orderMoves(order);
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-6">
@@ -74,11 +69,11 @@ export function OrderDetailView({
         <OrderControls
           orderId={order.id}
           canShip={canEdit && moves.ship}
-          canComplete={canEdit && moves.complete}
           canCancel={canForceCancel && moves.cancel}
+          shipped={isShipped(status)}
         />
       ) : null}
-      {canRefund && takesGoodwillRefund(status, order.paidAt) ? (
+      {canRefund && takesGoodwillRefund(order) ? (
         <GoodwillRefundForm key={order.id} orderId={order.id} />
       ) : null}
       {linkPayment ? (
@@ -96,7 +91,7 @@ export function OrderDetailView({
             {
               key: "status",
               label: "Trạng thái",
-              children: orderStatusLabel(status),
+              children: orderStateText(order),
             },
             {
               key: "buyer",
@@ -173,6 +168,24 @@ export function OrderDetailView({
                   },
                 ]
               : []),
+            ...(order.trackingNumber
+              ? [
+                  {
+                    key: "tracking",
+                    label: "Mã vận đơn",
+                    children: order.trackingNumber,
+                  },
+                ]
+              : []),
+            ...(order.deliveredAt
+              ? [
+                  {
+                    key: "delivered",
+                    label: "Đã giao lúc",
+                    children: formatVnMinutes(order.deliveredAt),
+                  },
+                ]
+              : []),
           ]}
         />
       </Card>
@@ -184,16 +197,6 @@ export function OrderDetailView({
           </li>
         ))}
       </ul>
-      <Heading>Vận chuyển</Heading>
-      {shipment === "unavailable" ? (
-        <Failed />
-      ) : shipment ? (
-        <p className="text-sm">
-          {shipment.carrier} · {shipment.trackingCode} · {shipment.statusText}
-        </p>
-      ) : (
-        <p className="text-sm text-text-secondary">Chưa có vận đơn.</p>
-      )}
       <Heading>Các bước xử lý</Heading>
       {steps === "unavailable" ? (
         <Failed />

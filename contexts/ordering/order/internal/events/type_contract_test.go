@@ -28,7 +28,7 @@ func TestEveryOrderEventIsTypedAsItsPayloadMessage(t *testing.T) {
 		{&orderv1.OrderPaymentReminder{}, func() (outbox.Row, error) { return events.BuildPaymentReminderOutboxRow(o) }},
 		{&orderv1.OrderShipReminder{}, func() (outbox.Row, error) { return events.BuildShipReminderOutboxRow(o) }},
 		{&orderv1.OrderShipped{}, func() (outbox.Row, error) {
-			return events.BuildShippedOutboxRow(store.Shipment{ID: "shp-1", OrderID: "ord-1", BuyerID: "b", SellerID: "s", CreatedAt: at})
+			return events.BuildShippedOutboxRow(o, "CC1234567897")
 		}},
 		{&orderv1.OrderCompleted{}, func() (outbox.Row, error) { return events.BuildCompletedOutboxRow(o) }},
 		{&orderv1.UndoMoneyRepeated{}, func() (outbox.Row, error) {

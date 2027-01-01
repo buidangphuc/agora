@@ -33,7 +33,7 @@ func TestAllowedFromCancelledSystemIsPendingOnly(t *testing.T) {
 // Scenario "Order expiry: A seller or admin cannot request Cancelled through UpdateOrderStatus".
 func TestUpdateOrderStatusCancelledStillForbidden(t *testing.T) {
 	svc, orders, outbox, o := newCancelOutboxRig(t)
-	_, err := svc.UpdateOrderStatus(context.Background(), o.ID, order.ActorSeller, store.OrderStatusCancelled, "")
+	_, err := svc.UpdateOrderStatus(context.Background(), o.ID, order.ActorSeller, store.OrderStatusCancelled)
 	if !errors.Is(err, order.ErrActorForbidden) {
 		t.Fatalf("want ErrActorForbidden, got %v", err)
 	}
@@ -98,7 +98,7 @@ func TestCancelShippedOrderKeepsReasonUnset(t *testing.T) {
 	svc, orders, outbox, o := newCancelOutboxRig(t)
 	ctx := context.Background()
 	if _, err := orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped,
-		[]store.OrderStatus{store.OrderStatusPending}, "TRK"); err != nil {
+		[]store.OrderStatus{store.OrderStatusPending}, "TRK-"+o.ID); err != nil {
 		t.Fatal(err)
 	}
 	_, err := svc.CancelOrderWithReason(ctx, o.ID, orderv1.CancelReason_CANCEL_REASON_CHANGED_MIND)

@@ -8,10 +8,9 @@ import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import {
   type OrderErrorStatus,
   closeCashClaim,
-  completeOrder,
-  createShipment,
   decideReturn,
   forceCancelOrder,
+  handOverOrder,
 } from "@/lib/gateway/orders";
 import { requirePermission } from "@/lib/gateway/permission";
 
@@ -31,6 +30,10 @@ const FAILED: Record<Exclude<OrderErrorStatus, "unauthenticated">, string> = {
   not_found: "Không tìm thấy đơn hoặc yêu cầu trả hàng này.",
   refused:
     "Trạng thái hiện tại không cho phép thao tác này. Hãy tải lại trang.",
+  ship_from_unknown:
+    "Chưa xác định được nơi gửi của đơn hàng này. Vui lòng liên hệ kỹ thuật.",
+  tracking_code_not_accepted:
+    "Không cần nhập mã vận đơn: mã được tạo khi giao hàng. Hãy tải lại trang.",
   unavailable:
     "Hệ thống đơn hàng hoặc nhật ký kiểm toán đang gián đoạn. Vui lòng thử lại sau.",
 };
@@ -75,32 +78,15 @@ async function run<T extends { status: "ok" } | { status: OrderErrorStatus }>(
 const text = (v: unknown, max = 128): v is string =>
   typeof v === "string" && v.length > 0 && v.length <= max;
 
-export async function createShipmentAction(
-  orderId: string,
-  carrier: string,
-  trackingCode: string,
-): Promise<OrderActionResult> {
-  return run(
-    "order.edit",
-    orderHref(String(orderId)),
-    text(orderId) &&
-      text(carrier, 64) &&
-      typeof trackingCode === "string" &&
-      trackingCode.length <= 128,
-    () => createShipment(orderId, carrier, trackingCode.trim()),
-    () => "Đã tạo vận đơn.",
-  );
-}
-
-export async function completeOrderAction(
+export async function handOverOrderAction(
   orderId: string,
 ): Promise<OrderActionResult> {
   return run(
     "order.edit",
     orderHref(String(orderId)),
     text(orderId),
-    () => completeOrder(orderId),
-    () => "Đã đánh dấu hoàn thành.",
+    () => handOverOrder(orderId),
+    (r) => `Đã bàn giao. Mã vận đơn: ${r.trackingNumber}.`,
   );
 }
 

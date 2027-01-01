@@ -4442,7 +4442,7 @@ features:
     services: [contracts]
     acceptance:
       - "When buf breaking and the descriptor test read ReturnStatus and OrderReturn"
-      - "Then no earlier name, number or type changes and RETURN_STATUS_REFUND_DECIDED is 6"
+      - "Then no earlier name, number or type changes, RETURN_STATUS_REFUND_DECIDED is 6 and RETURN_STATUS_CLOSED is 7"
     tags: [undo-contract, unit]
     status: not-testable
     tests:
@@ -15772,6 +15772,63 @@ features:
         - "contracts/logistics_contract_test.go::TestOrderCarriesWhatTheParcelNeeds"
     notes: "logistics-contract: no user journey; verified by the named test."
 
+  - id: contracts.logistics-contract-the-notices-of-a-parcel-have-fixed-numbers
+    title: "Logistics contract: The notices of a parcel have fixed numbers"
+    persona: buyer
+    priority: P2
+    summary: "Logistics contract: The notices of a parcel have fixed numbers (change parcel-order-contract)"
+    entry_route: /
+    services: [contracts]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the descriptor test reads NotificationCode"
+      - "Then the numbers 22 to 28 hold the notices of a parcel"
+    tags: [logistics-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/logistics_contract_test.go::TestParcelNoticesHaveFixedNumbers"
+    notes: "parcel-order-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: contracts.logistics-contract-the-reasons-of-a-notice-are-enums
+    title: "Logistics contract: The reasons of a notice are enums"
+    persona: buyer
+    priority: P2
+    summary: "Logistics contract: The reasons of a notice are enums (change parcel-order-contract)"
+    entry_route: /
+    services: [contracts]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the descriptor test reads NotificationParams"
+      - "Then parcel_reason is 16 and cancel_reason is 17, both optional enums and not text"
+    tags: [logistics-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/texts_as_codes_contract_test.go::TestTextsLeaveTheServicesAsFields"
+    notes: "parcel-order-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
+  - id: contracts.logistics-contract-a-stored-notice-keeps-the-reasons
+    title: "Logistics contract: A stored notice keeps the reasons"
+    persona: buyer
+    priority: P2
+    summary: "Logistics contract: A stored notice keeps the reasons (change parcel-order-contract)"
+    entry_route: /
+    services: [notification]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When notification stores a notice with every parameter"
+      - "Then the parcel reason and the cancel reason are read back unchanged"
+    tags: [logistics-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/store/notice_code_pg_test.go::TestANoticeKeepsItsCodeAndEveryParameter"
+    notes: "parcel-order-contract: VERIFIED BY the tests above; no e2e scenario yet."
+
   - id: contracts.logistics-contract-the-shipping-permissions-are-in-the-catalogue
     title: "Logistics contract: The shipping permissions are in the catalogue"
     persona: admin
@@ -15789,6 +15846,64 @@ features:
       unit:
         - "packages/go/pkg/staffperm/catalogue_test.go::TestCatalogueEqualsTheContractFile"
     notes: "logistics-contract: no user journey; verified by the named test."
+
+  - id: contracts.delivery-details-the-call-has-fixed-names-and-numbers
+    title: "Delivery details: The call has fixed names and numbers"
+    persona: admin
+    priority: P1
+    summary: "Delivery details: The call has fixed names and numbers (change delivery-details)"
+    entry_route: /
+    services: [contracts]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the descriptor test reads OrderService.GetDeliveryDetails and its messages"
+      - "Then the request holds the order id, the response holds recipient_name, phone, street, ward_name, province, erased and items with the numbers 1 to 7"
+    tags: [delivery-details, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/delivery_details_contract_test.go::TestDeliveryDetailsHaveFixedNamesAndNumbers"
+    notes: "delivery-details: no user journey; verified by the named test."
+
+  - id: contracts.delivery-details-an-item-carries-no-price
+    title: "Delivery details: An item carries no price"
+    persona: admin
+    priority: P1
+    summary: "Delivery details: An item carries no price (change delivery-details)"
+    entry_route: /
+    services: [contracts]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the descriptor test reads DeliveryItem"
+      - "Then it holds the title, the variant name and the quantity, and does not hold a price or any other field"
+    tags: [delivery-details, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/delivery_details_contract_test.go::TestDeliveryItemsCarryNoPrice"
+    notes: "delivery-details: no user journey; verified by the named test."
+
+  - id: contracts.delivery-details-the-catalogue-lists-the-delivery-view
+    title: "Delivery details: The catalogue lists the delivery view"
+    persona: admin
+    priority: P1
+    summary: "Delivery details: The catalogue lists the delivery view (change delivery-details)"
+    entry_route: /
+    services: [contracts]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the catalogue tests compare the comment, the shared list and the constants"
+      - "Then all of them hold order.delivery_view, the header states the number of actions, and a list without it is rejected"
+    tags: [delivery-details, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/auditx/catalogue_test.go::TestTheCatalogueIsTheSharedList"
+        - "contracts/platform/audit/v1/auditquery_roundtrip_test.go::TestWriteAuditEventRequest_Comment_Scenarios_NamingRuleCatalogueAndAdminPathWording"
+    notes: "delivery-details: no user journey; verified by the named test."
 
   - id: contracts.logistics-contract-a-parcel-move-is-in-the-audit-catalogue
     title: "Logistics contract: A parcel move is in the audit catalogue"

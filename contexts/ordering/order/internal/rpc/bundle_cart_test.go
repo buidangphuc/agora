@@ -14,6 +14,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/upstream/upstreamtest"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
+	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
@@ -47,7 +48,10 @@ func (d *bundleDomain) GetBundle(_ context.Context, req *listingv1.GetBundleRequ
 }
 
 func bundleListing(id string, price int64) *listingv1.Listing {
-	return &listingv1.Listing{Id: id, Title: id, Price: price, SellerId: "s1", Stock: 20, Status: listingv1.ListingStatus_LISTING_STATUS_PUBLISHED}
+	return &listingv1.Listing{
+		Id: id, Title: id, Price: price, SellerId: "s1", Stock: 20, Status: listingv1.ListingStatus_LISTING_STATUS_PUBLISHED,
+		ShopId: "shop_s1", ShipFromProvince: identityv1.Province_PROVINCE_HA_NOI,
+	}
 }
 
 type bundleRPCRig struct {

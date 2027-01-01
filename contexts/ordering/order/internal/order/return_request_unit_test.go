@@ -38,11 +38,11 @@ func TestReturnRequestIsAcceptedOnlyForTheBuyerInTime(t *testing.T) {
 		{name: "no order id", status: store.OrderStatusShipped, now: end, orderID: "none", want: store.ErrOrderNotFound},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			ctx := context.Background()
+			ctx, at := context.Background(), time.Now()
 			orders, returns := fake.NewInMemoryOrderRepository(), fake.NewInMemoryReturnRepository()
 			svc := newSvc(t, orders, nil, returns, nil, nil, nil, nil, order.WithClock(func() time.Time { return tc.now }))
 			if _, err := orders.CreateOrder(ctx, store.Order{
-				ID: "o-1", BuyerID: "buyer_1", SellerID: "seller_1", Status: tc.status, TotalAmount: 5000, ReturnWindowEndsAt: tc.window,
+				ID: "o-1", BuyerID: "buyer_1", SellerID: "seller_1", Status: tc.status, TotalAmount: 5000, ReturnWindowEndsAt: tc.window, DeliveredAt: &at,
 			}); err != nil {
 				t.Fatal(err)
 			}

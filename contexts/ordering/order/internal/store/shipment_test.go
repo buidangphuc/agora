@@ -17,8 +17,8 @@ func TestInMemoryShipmentRepository(t *testing.T) {
 	// 1. Create Shipment
 	s := store.Shipment{
 		OrderID:      "order-abc",
-		Carrier:      "SPX",
-		TrackingCode: "SPX-VN-123456",
+		Carrier:      "Chuồn Chuồn",
+		TrackingCode: "TRACK-VN-123456",
 		Checkpoints: []store.ShipmentCheckpoint{
 			{
 				Timestamp:   time.Now(),
@@ -47,15 +47,15 @@ func TestInMemoryShipmentRepository(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetShipment failed: %v", err)
 	}
-	if got.TrackingCode != "SPX-VN-123456" {
-		t.Errorf("expected tracking code SPX-VN-123456, got %s", got.TrackingCode)
+	if got.TrackingCode != "TRACK-VN-123456" {
+		t.Errorf("expected tracking code TRACK-VN-123456, got %s", got.TrackingCode)
 	}
 	if len(got.Checkpoints) != 1 {
 		t.Errorf("expected 1 checkpoint loaded, got %d", len(got.Checkpoints))
 	}
 
 	// 3. Get Shipment by Tracking Code
-	byTracking, err := repo.GetShipmentByTrackingCode(ctx, "SPX-VN-123456")
+	byTracking, err := repo.GetShipmentByTrackingCode(ctx, "TRACK-VN-123456")
 	if err != nil {
 		t.Fatalf("GetShipmentByTrackingCode failed: %v", err)
 	}

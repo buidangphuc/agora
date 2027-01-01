@@ -34,24 +34,6 @@ func requireOrderText(t *testing.T, n *notificationv1.Notification, user, link s
 	}
 }
 
-func TestAShippedOrderNamesItsCarrierOrTheGenericOne(t *testing.T) {
-	for carrier, named := range map[string]string{
-		"":      "đơn vị vận chuyển",
-		"   ":   "đơn vị vận chuyển",
-		" GHN ": "GHN",
-	} {
-		t.Run(carrier, func(t *testing.T) {
-			event := shipped()
-			event.Carrier = carrier
-			n := buildOrder(t, event)
-			if want := "Đơn hàng đã được giao cho " + named; n.GetTitle() != want {
-				t.Errorf("title = %q, want %q", n.GetTitle(), want)
-			}
-			requireOrderText(t, n, "buyer-1", "/account/orders/ord-1", "GHN-VN-123")
-		})
-	}
-}
-
 func TestANewOrderNamesItsIdAndAmountWithCurrency(t *testing.T) {
 	for name, event := range map[string]proto.Message{
 		"cash on delivery": placed(paymentv1.PaymentMethod_PAYMENT_METHOD_COD),
@@ -127,18 +109,6 @@ func TestOnlyACashOnDeliveryOrderIsAnnouncedAtPlacement(t *testing.T) {
 				t.Fatalf("seller told at placement: %v, want %v", announced, want)
 			}
 		})
-	}
-}
-
-func TestAShippedOrderWithoutATrackingCodeNamesTheOrderInstead(t *testing.T) {
-	for _, code := range []string{"", "  \t"} {
-		event := shipped()
-		event.TrackingCode = code
-		n := buildOrder(t, event)
-		requireOrderText(t, n, "buyer-1", "/account/orders/ord-1", "ord-1")
-		if strings.Contains(n.GetBody(), "Mã vận đơn") {
-			t.Errorf("tracking code %q: body %q mentions a tracking code", code, n.GetBody())
-		}
 	}
 }
 

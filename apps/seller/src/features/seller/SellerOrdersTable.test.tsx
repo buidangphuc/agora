@@ -7,7 +7,7 @@ import { BulkShipSelectionProvider } from "./BulkShipSelection";
 import { SellerOrdersTable } from "./SellerOrdersTable";
 
 vi.mock("@/features/order/actions", () => ({
-  updateOrderStatusAction: vi.fn(),
+  shipOrderAction: vi.fn(),
   bulkShipOrdersAction: vi.fn(),
 }));
 vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
@@ -73,6 +73,24 @@ describe("SellerOrdersTable selection", () => {
       .filter((n) => n?.startsWith("Chọn đơn #"))
       .sort();
     expect(names).toEqual(["Chọn đơn #cod00001", "Chọn đơn #paid0001"]);
+  });
+});
+
+describe("SellerOrdersTable status", () => {
+  it("a delivered order reads Đã giao", () => {
+    render(
+      <BulkShipSelectionProvider>
+        <SellerOrdersTable
+          orders={[
+            {
+              ...order("shp00001", OrderStatus.SHIPPED, PaymentMethod.COD),
+              deliveredAt: "2026-10-03T03:00:00.000Z",
+            },
+          ]}
+        />
+      </BulkShipSelectionProvider>,
+    );
+    expect(screen.getByText("Đã giao")).toBeInTheDocument();
   });
 });
 

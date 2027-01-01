@@ -291,6 +291,8 @@ OpenSpec changes, one per lane so that deltas do not meet: `parcel-order-contrac
 
 ## L3. The order follows its parcel
 
+The lane briefs in [lanes/](lanes/README.md) are newer than this section and win over it.
+
 **Goal.** An order completes only after its parcel was delivered, and ends as cancelled with its money, xu, voucher and stock back when the parcel does not arrive. Nobody types a code.
 
 **Fixed.** `order` is the only writer. `UndoActor` DELIVERY = 7. `CancelReason` 9 to 12, `Order.delivered_at` = 34 and `OrderShipped` 7 to 14 exist. Status stays SHIPPED after delivery. `order` never calls `logistics`.
@@ -466,6 +468,8 @@ Files: `O/rpc/delivery_details.go`, `O/order/delivery_details.go`, `O/store/deli
 
 ## L5. Buyer and seller see the parcel
 
+The lane briefs in [lanes/](lanes/README.md) are newer than this section and win over it.
+
 **Goal.** Buyer and seller read where the parcel is, are told when it moves or the order ends, and no screen says "paid" or "delivered" before it is true. Existing components only.
 
 ### W. Words and shared views: `packages/web/contract/src/views`
@@ -619,3 +623,7 @@ They win over the text above. Two readers checked the draft, one against the cod
 - Red-first tests for the points above: logistics_db down for longer than 5 minutes and the parcel still appears; an order shipped by the old version after the migration completes; the repair statement leaves an order on the road untouched; a poison record does not stop the next one; a cancel by delivery with a PENDING, an APPROVED and an already decided return; CANCEL borne by Agora is booked by payment with an exact seller amount.
 - The late event after an outage. `at` is occurred_at, so when `order` hears DELIVERED more than 7 days late, auto_complete_at is already past and the next sweep completes the order at once; the buyer never sees the 'delivered, confirm or return' step. The return window from COMPLETED still protects him. State it as accepted, or use the later of occurred_at and now for the timer.
 - Pre-start checks to add to the four listed: that the release of a COMMITTED voucher in `promotion` is on main (D1 depends on it, it exists on the M3 branches), and that M4 releases or holds the seller's money of a CANCELLED order whose undo is BOOKED, because until now no order was cancelled after its hand-over.
+
+## Open after the L3 and L5 review
+
+- A SHIPPED order whose goods a shop voucher paid wholly keeps its units and sales in `analytics` when staff gave the shipping back as goodwill and the parcel is then lost: `UndoDecided` has `before_value` = `order_value` and `platform_voucher_goods` = 0. Later: an explicit flag on `UndoDecided` that says this undo closes the goods (`packages/go/pkg/undocalc` computes it as `closedGoods`), used by `undoFacts` in place of its three conditions.

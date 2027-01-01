@@ -1,6 +1,7 @@
 package store_test
 
 import (
+	"errors"
 	"math/rand/v2"
 	"testing"
 	"time"
@@ -310,5 +311,19 @@ func TestPlanUndoTakesTheBearerOfACancel(t *testing.T) {
 		if got.Undo.BorneBy != want {
 			t.Fatalf("named %v: borne by %v", named, got.Undo.BorneBy)
 		}
+	}
+}
+
+func TestAnUndoThatCannotBeCalculatedIsNamed(t *testing.T) {
+	broken := workedOrder()
+	broken.UndoneGoods = -1
+	if _, err := store.PlanUndo(broken, store.UndoAsk{}, store.Before{}); !errors.Is(err, store.ErrUndoImpossible) {
+		t.Errorf("undo of an order with impossible amounts = %v, want ErrUndoImpossible", err)
+	}
+	if _, err := store.PlanUndo(workedOrder(), store.UndoAsk{}, store.Before{}); err != nil {
+		t.Errorf("undo of a sound order = %v", err)
+	}
+	if store.HangsAfter != 14*24*time.Hour {
+		t.Errorf("an order hangs after %v, want 14 days", store.HangsAfter)
 	}
 }

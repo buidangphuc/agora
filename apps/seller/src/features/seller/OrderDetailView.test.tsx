@@ -4,7 +4,10 @@ import { describe, expect, it } from "vitest";
 
 import { formatPrice } from "@/components/ui/format";
 import type { ViewOrder, ViewOrderItem } from "@/lib/gateway/orders";
-import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
+import {
+  CancelReason,
+  OrderStatus,
+} from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { OrderDetailView } from "./OrderDetailView";
 
@@ -69,12 +72,7 @@ const mixed: ViewOrder = {
 
 const view = (order: ViewOrder) =>
   render(
-    <OrderDetailView
-      order={order}
-      shipment={null}
-      tab="items"
-      tabHref={(t) => `?tab=${t}`}
-    />,
+    <OrderDetailView order={order} tab="items" tabHref={(t) => `?tab=${t}`} />,
   );
 
 const row = (id: string) =>
@@ -153,6 +151,19 @@ describe("Direct refund on the seller order", () => {
     view(mixed);
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.queryByText("Đã hoàn thiện chí")).toBeNull();
+  });
+});
+
+describe("A cancelled seller order", () => {
+  it("a lost parcel does not say that stock went back", () => {
+    view({
+      ...mixed,
+      status: OrderStatus.CANCELLED,
+      cancelReason: CancelReason.PARCEL_LOST,
+    });
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Tồn kho không được cộng lại",
+    );
   });
 });
 

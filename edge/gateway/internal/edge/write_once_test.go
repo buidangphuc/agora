@@ -94,6 +94,7 @@ var repeatableReads = []string{
 	"platform.notification.v1.NotificationService/ListNotifications",
 	"platform.order.v1.CartService/GetCart",
 	"platform.order.v1.OrderService/CalculateShippingFee",
+	"platform.order.v1.OrderService/GetDeliveryDetails",
 	"platform.order.v1.OrderService/GetOrder",
 	"platform.order.v1.OrderService/GetReturnRequest",
 	"platform.order.v1.OrderService/GetSagaState",

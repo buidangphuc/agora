@@ -45,12 +45,7 @@ const base: ViewOrder = {
 
 const view = (order: ViewOrder) =>
   render(
-    <OrderDetailView
-      order={order}
-      shipment={null}
-      tab="items"
-      tabHref={(t) => `?tab=${t}`}
-    />,
+    <OrderDetailView order={order} tab="items" tabHref={(t) => `?tab=${t}`} />,
   );
 
 const shown = (label: string) =>

@@ -45,8 +45,12 @@ func (r receiptRig) shipped(ctx context.Context, t *testing.T, paid bool) store.
 		}
 		from = store.OrderStatusPaid
 	}
-	o, err = r.orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, []store.OrderStatus{from}, "T")
+	o, err = r.orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, []store.OrderStatus{from}, "TRK-"+o.ID)
 	if err != nil {
+		t.Fatal(err)
+	}
+	deliver(t, r.orders, o.ID)
+	if o, err = r.orders.GetOrder(ctx, o.ID); err != nil {
 		t.Fatal(err)
 	}
 	return o
@@ -228,12 +232,11 @@ func TestConfirmReceipt_CODMarkedNotPaidOnline(t *testing.T) {
 func TestUpdateOrderStatus_SellerCompletionEmitsSellerOrderCompleted(t *testing.T) {
 	r := newReceiptRig(t.Context(), t)
 	o := r.shipped(t.Context(), t, true)
-	if _, err := r.svc.UpdateOrderStatus(context.Background(), o.ID, order.ActorSeller, store.OrderStatusCompleted, ""); err != nil {
-		t.Fatal(err)
+	if _, err := r.svc.UpdateOrderStatus(context.Background(), o.ID, order.ActorSeller, store.OrderStatusCompleted); !errors.Is(err, order.ErrActorForbidden) {
+		t.Fatalf("want ErrActorForbidden, got %v", err)
 	}
-	facts := r.completedFacts(t, o.ID)
-	if len(facts) != 1 || facts[0].GetCompletedBy() != orderv1.CompletedBy_COMPLETED_BY_SELLER {
-		t.Fatalf("want one SELLER OrderCompleted, got %v", facts)
+	if facts := r.completedFacts(t, o.ID); len(facts) != 0 {
+		t.Fatalf("a refused completion emitted %v", facts)
 	}
 }
 
@@ -249,8 +252,8 @@ func TestUpdateOrderStatus_RefusedSellerCompletionEmitsNothing(t *testing.T) {
 	if _, err := r.orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusPaid, []store.OrderStatus{store.OrderStatusPending}, ""); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := r.svc.UpdateOrderStatus(ctx, o.ID, order.ActorSeller, store.OrderStatusCompleted, ""); !errors.Is(err, order.ErrInvalidStatus) {
-		t.Fatalf("want ErrInvalidStatus, got %v", err)
+	if _, err := r.svc.UpdateOrderStatus(ctx, o.ID, order.ActorSeller, store.OrderStatusCompleted); !errors.Is(err, order.ErrActorForbidden) {
+		t.Fatalf("want ErrActorForbidden, got %v", err)
 	}
 	if n := len(r.completedFacts(t, o.ID)); n != 0 {
 		t.Fatalf("refused completion emitted %d OrderCompleted", n)

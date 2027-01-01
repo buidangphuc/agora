@@ -58,6 +58,9 @@ type Events struct {
 	EngagementDLQ   string `env:"ENGAGEMENT_EVENTS_DLQ_TOPIC" default:"engagement.events.order.dlq"`
 	ErasureGroup    string `env:"ORDER_ERASURE_CONSUMER_GROUP" default:"order.erasure"`
 	ErasureDLQ      string `env:"ORDER_ERASURE_DLQ_TOPIC" default:"identity.events.order.dlq"`
+	LogisticsTopic  string `env:"LOGISTICS_EVENTS_TOPIC" default:"logistics.events"`
+	LogisticsGroup  string `env:"ORDER_LOGISTICS_CONSUMER_GROUP" default:"order.logistics"`
+	LogisticsDLQ    string `env:"LOGISTICS_EVENTS_DLQ_TOPIC" default:"logistics.events.order.dlq"`
 }
 
 type Reservation struct {

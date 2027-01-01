@@ -45,7 +45,8 @@ const (
 	// ReservationStatusReleaseFailed: release attempt failed; parked for the sweep.
 	ReservationStatusReleaseFailed ReservationStatus = 5
 	// ReservationStatusFailed: ReserveStock itself was rejected (no stock held).
-	ReservationStatusFailed ReservationStatus = 6
+	ReservationStatusFailed     ReservationStatus = 6
+	ReservationStatusWrittenOff ReservationStatus = 7
 )
 
 // Saga is the durable header row for one checkout attempt.

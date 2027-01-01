@@ -57,6 +57,7 @@ func (s appSeed) order(t *testing.T, qty int32, path ...store.OrderStatus) store
 	ctx := context.Background()
 	o, err := s.orders.CreateOrder(ctx, store.Order{
 		BuyerID: "b", SellerID: "s", TotalAmount: 500000, Currency: "VND",
+		ShopID: "shop_s", ShipFromProvince: 1, ShippingAddress: store.Address{Province: 2},
 		Items: []store.OrderItem{{ListingID: "L", VariantID: "v", Quantity: qty, UnitPrice: 100000}},
 	})
 	if err != nil {
@@ -64,10 +65,23 @@ func (s appSeed) order(t *testing.T, qty int32, path ...store.OrderStatus) store
 	}
 	from := store.OrderStatusPending
 	for _, to := range path {
-		if o, err = s.orders.UpdateOrderStatusFrom(ctx, o.ID, to, []store.OrderStatus{from}, ""); err != nil {
+		code := ""
+		if to == store.OrderStatusShipped {
+			code = "TRK-" + o.ID
+		}
+		if o, err = s.orders.UpdateOrderStatusFrom(ctx, o.ID, to, []store.OrderStatus{from}, code); err != nil {
 			t.Fatalf("move to %v: %v", to, err)
 		}
 		from = to
+	}
+	return o
+}
+
+func (s appSeed) deliveredOrder(t *testing.T, qty int32, path ...store.OrderStatus) store.Order {
+	t.Helper()
+	o := s.order(t, qty, path...)
+	if marked, err := s.orders.MarkDelivered(context.Background(), o.ID, o.TrackingNumber, time.Now()); err != nil || !marked {
+		t.Fatalf("deliver order %s: %v, %v", o.ID, marked, err)
 	}
 	return o
 }
@@ -151,9 +165,41 @@ func TestRunRefundingAReturnPublishesTheReducedSoldCount(t *testing.T) {
 	}
 }
 
+func TestAClosedClaimIsAnnouncedByTheRunningService(t *testing.T) {
+	seed := newAppSeed(t)
+	o := seed.order(t, 1, store.OrderStatusPaid)
+	ret, err := seed.returns.CreateReturn(context.Background(), store.OrderReturn{
+		OrderID: o.ID, BuyerID: "b", SellerID: "s", Reason: "damaged", RefundAmount: 100000, Status: store.ReturnStatusPending,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := startSweeping(t, seed.url, func(*config.Settings) {})
+
+	if _, err := orderv1.NewOrderServiceClient(r.conn).CancelOrder(userContext(t, "b"), &orderv1.CancelOrderRequest{Id: o.ID}); err != nil {
+		t.Fatalf("cancel the order: %v", err)
+	}
+
+	rows := seed.outboxPayloads(t, o.ID, "ReturnChanged")
+	if len(rows) != 1 {
+		t.Fatalf("ReturnChanged rows = %d, want 1", len(rows))
+	}
+	var env eventsv1.EventEnvelope
+	var ev orderv1.ReturnChanged
+	if err := proto.Unmarshal(rows[0], &env); err != nil {
+		t.Fatal(err)
+	}
+	if err := proto.Unmarshal(env.GetPayload(), &ev); err != nil {
+		t.Fatal(err)
+	}
+	if ev.GetReturnId() != ret.ID || ev.GetStatus() != orderv1.ReturnStatus_RETURN_STATUS_CLOSED {
+		t.Errorf("ReturnChanged = %v, want return %s CLOSED", &ev, ret.ID)
+	}
+}
+
 func TestRunSweepApprovesAReturnLeftUnansweredPastTheWindow(t *testing.T) {
 	seed := newAppSeed(t)
-	o := seed.order(t, 1, store.OrderStatusPaid, store.OrderStatusShipped)
+	o := seed.deliveredOrder(t, 1, store.OrderStatusPaid, store.OrderStatusShipped)
 	r := startSweeping(t, seed.url, func(s *config.Settings) { s.Lifecycle.ReturnAutoApproveAfter = "1s" })
 	client := orderv1.NewOrderServiceClient(r.conn)
 
@@ -171,7 +217,7 @@ func TestRunSweepApprovesAReturnLeftUnansweredPastTheWindow(t *testing.T) {
 
 func TestRunSweepRefundsAnApprovedReturnLeftPastTheDeadline(t *testing.T) {
 	seed := newAppSeed(t)
-	o := seed.order(t, 1, store.OrderStatusPaid, store.OrderStatusShipped)
+	o := seed.deliveredOrder(t, 1, store.OrderStatusPaid, store.OrderStatusShipped)
 	r := startSweeping(t, seed.url, func(s *config.Settings) { s.Lifecycle.ReturnAutoRefundAfter = "1s" })
 	client := orderv1.NewOrderServiceClient(r.conn)
 

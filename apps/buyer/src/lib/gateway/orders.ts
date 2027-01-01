@@ -30,11 +30,12 @@ export {
 } from "./orders-returns.js";
 export type { ViewOrder, ViewOrderItem } from "./orders-shared.js";
 export {
+  type TrackingResult,
   type ViewSagaStep,
-  type ViewShipment,
-  type ViewShipmentCheckpoint,
+  type ViewTracking,
+  type ViewTrackingStep,
   getSagaState,
-  getShipmentTracking,
+  getTracking,
 } from "./orders-tracking.js";
 
 export async function getOrder(id: string): Promise<ViewOrder | null> {

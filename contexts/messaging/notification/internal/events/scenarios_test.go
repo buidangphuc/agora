@@ -9,6 +9,7 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/events"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
+	logisticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/logistics/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
@@ -27,6 +28,7 @@ func TestRedeliveredEventNotifiesOnce_Postgres(t *testing.T) {
 	}{
 		{"chat", events.NewChatHandler(pool, nil, nil), "evt-chat", chatEnvelope(t, "evt-chat", sellerReply()), "buyer-1"},
 		{"order", events.NewOrderHandler(pool, nil), "evt-order", envelopeOf(t, "evt-order", orderShippedType, shipped()), "buyer-1"},
+		{"parcel", events.NewParcelHandler(pool, nil), "evt-parcel", envelopeOf(t, "evt-parcel", parcelMovedType, moved(logisticsv1.ParcelState_PARCEL_STATE_DELIVERED)), "B1"},
 		{"listing", newListing(pool), "evt-listing", priceEvent(t, "evt-listing", "listing_1", 80), "user_a"},
 	}
 	for _, c := range cases {
@@ -139,6 +141,9 @@ func TestEventsNeverCreateRowsForOtherUsers(t *testing.T) {
 			func(t *testing.T) []byte { return chatEnvelope(t, "e1", sellerReply()) }, "buyer-1",
 		},
 		{"shipped", order, func(t *testing.T) []byte { return envelopeOf(t, "e1", orderShippedType, shipped()) }, "buyer-1"},
+		{"parcel", func(p *pgxpool.Pool) consume.Handler { return events.NewParcelHandler(p, nil) }, func(t *testing.T) []byte {
+			return envelopeOf(t, "e1", parcelMovedType, moved(logisticsv1.ParcelState_PARCEL_STATE_DELIVERED))
+		}, "B1"},
 		{"placed COD", order, func(t *testing.T) []byte {
 			return envelopeOf(t, "e1", orderPlacedType, placed(paymentv1.PaymentMethod_PAYMENT_METHOD_COD))
 		}, "S1"},

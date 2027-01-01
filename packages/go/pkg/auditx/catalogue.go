@@ -16,6 +16,7 @@ const (
 	ActionLabelerCreate           = "labeler.create"
 	ActionListingModerate         = "listing.moderate"
 	ActionOrderAdminStatusUpdate  = "order.admin_status_update"
+	ActionOrderDeliveryView       = "order.delivery_view"
 	ActionOrderForceFail          = "order.force_fail"
 	ActionOrderGoodwillRefund     = "order.goodwill_refund"
 	ActionOrderStaffView          = "order.staff_view"
@@ -83,6 +84,7 @@ var actions = []string{
 	ActionLabelerCreate,
 	ActionListingModerate,
 	ActionOrderAdminStatusUpdate,
+	ActionOrderDeliveryView,
 	ActionOrderForceFail,
 	ActionOrderGoodwillRefund,
 	ActionOrderStaffView,

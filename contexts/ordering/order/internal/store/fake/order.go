@@ -217,22 +217,6 @@ func (r *InMemoryOrderRepository) UpdateOrderStatusFrom(_ context.Context, id st
 	return r.updateStatusLocked(id, to, allowedFrom, trackingNumber, store.ResolveStatusOptions(opts...))
 }
 
-func (r *InMemoryOrderRepository) ShipOrder(_ context.Context, id string, allowedFrom []store.OrderStatus, s store.Shipment) (store.Order, store.Shipment, error) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	r.ships.mu.Lock()
-	defer r.ships.mu.Unlock()
-	if r.ships.hasTrackingCodeLocked(s.TrackingCode) {
-		return store.Order{}, store.Shipment{}, store.ErrDuplicateTrackingCode
-	}
-	o, err := r.updateStatusLocked(id, store.OrderStatusShipped, allowedFrom, s.TrackingCode, store.ResolveStatusOptions())
-	if err != nil {
-		return store.Order{}, store.Shipment{}, err
-	}
-	s.OrderID, s.BuyerID, s.SellerID = o.ID, o.BuyerID, o.SellerID
-	return o, r.ships.insertLocked(s), nil
-}
-
 func (r *InMemoryOrderRepository) updateStatusLocked(id string, to store.OrderStatus, allowedFrom []store.OrderStatus, trackingNumber string, cfg store.StatusSettings) (store.Order, error) {
 	o, ok := r.orders[id]
 	if !ok {
@@ -249,6 +233,12 @@ func (r *InMemoryOrderRepository) updateStatusLocked(id string, to store.OrderSt
 		return store.Order{}, store.ErrStatusConflict
 	}
 	if to == store.OrderStatusShipped && o.Status == store.OrderStatusPending && o.PaymentMethod != store.CodPaymentMethod && o.PaymentMethod != 0 {
+		return store.Order{}, store.ErrStatusConflict
+	}
+	if to == store.OrderStatusCompleted && o.DeliveredAt == nil ||
+		to == store.OrderStatusCancelled && o.Status == store.OrderStatusShipped && o.DeliveredAt != nil ||
+		cfg.ParcelCode != "" && o.TrackingNumber != cfg.ParcelCode ||
+		hangsTooShort(o, to, cfg.CancelReason) {
 		return store.Order{}, store.ErrStatusConflict
 	}
 	o.Status = to
@@ -271,7 +261,7 @@ func (r *InMemoryOrderRepository) updateStatusLocked(id string, to store.OrderSt
 	if to == store.OrderStatusShipped {
 		shippedAt := o.UpdatedAt
 		o.ShippedAt = &shippedAt
-		o.AutoCompleteAt = store.StampAfter(shippedAt, r.autoCompleteAfter)
+		o.AutoCompleteAt = nil
 	}
 	if to == store.OrderStatusCompleted {
 		completedAt := o.UpdatedAt
@@ -291,8 +281,8 @@ func (r *InMemoryOrderRepository) updateStatusLocked(id string, to store.OrderSt
 		}
 	}
 	r.orders[id] = o
-	if to == store.OrderStatusCancelled && o.XuAmount > 0 {
-		d, err := store.PlanUndo(o, store.UndoAsk{Actor: orderv1.UndoActor_UNDO_ACTOR_BUYER, BorneBy: cfg.CancelBearer}, store.Before{})
+	if to == store.OrderStatusCancelled {
+		d, err := store.PlanUndo(o, store.UndoAsk{Actor: store.CancelActor(o.CancelReason), BorneBy: cfg.CancelBearer}, store.Before{})
 		if err != nil {
 			return store.Order{}, err
 		}
@@ -441,13 +431,13 @@ func (r *InMemoryOrderRepository) SetReturnSource(src store.ReturnRepository) {
 	r.returnSource = src
 }
 
-// ListAutoCompletable: SHIPPED orders with auto_complete_at <= now and no blocking
+// ListAutoCompletable: delivered SHIPPED orders with auto_complete_at <= now and no blocking
 // return (PENDING, or APPROVED when the order has paid_at), oldest deadline first.
 func (r *InMemoryOrderRepository) ListAutoCompletable(ctx context.Context, now time.Time, limit int) ([]store.Order, error) {
 	r.mu.RLock()
 	var due []store.Order
 	for _, o := range r.orders {
-		if o.Status == store.OrderStatusShipped && o.AutoCompleteAt != nil && !o.AutoCompleteAt.After(now) {
+		if o.Status == store.OrderStatusShipped && o.DeliveredAt != nil && o.AutoCompleteAt != nil && !o.AutoCompleteAt.After(now) {
 			due = append(due, o)
 		}
 	}
@@ -589,4 +579,36 @@ func (r *InMemoryOrderRepository) AddUndone(orderID string, goods, shipping int6
 		o.UndoneGoods, o.UndoneShipping = o.UndoneGoods+goods, o.UndoneShipping+shipping
 		r.orders[orderID] = o
 	}
+}
+
+func hangsTooShort(o store.Order, to store.OrderStatus, reason int32) bool {
+	if to != store.OrderStatusCancelled || o.Status != store.OrderStatusShipped ||
+		orderv1.CancelReason(reason) != orderv1.CancelReason_CANCEL_REASON_ADMIN_FORCE_FAIL {
+		return false
+	}
+	since := o.UpdatedAt
+	if o.ShippedAt != nil {
+		since = *o.ShippedAt
+	}
+	return time.Since(since) <= store.HangsAfter
+}
+
+func (r *InMemoryOrderRepository) MarkDelivered(_ context.Context, orderID, code string, at time.Time) (bool, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	o, ok := r.orders[orderID]
+	if !ok || code == "" || o.TrackingNumber != code || o.DeliveredAt != nil ||
+		o.Status != store.OrderStatusShipped && o.Status != store.OrderStatusCompleted {
+		return false, nil
+	}
+	o.DeliveredAt, o.UpdatedAt = &at, time.Now()
+	if o.Status == store.OrderStatusShipped {
+		from := at
+		if from.Before(o.UpdatedAt) {
+			from = o.UpdatedAt
+		}
+		o.AutoCompleteAt = store.StampAfter(from, r.autoCompleteAfter)
+	}
+	r.orders[orderID] = o
+	return true, nil
 }

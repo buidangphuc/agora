@@ -16,7 +16,14 @@ func settleRepo(t *testing.T) (*store.PostgresOrderRepository, store.SagaReposit
 
 func mustMove(t *testing.T, repo store.OrderRepository, id string, to store.OrderStatus, from ...store.OrderStatus) store.Order {
 	t.Helper()
-	o, err := repo.UpdateOrderStatusFrom(context.Background(), id, to, from, "")
+	code := ""
+	switch to {
+	case store.OrderStatusShipped:
+		code = "TRK-" + id
+	case store.OrderStatusCompleted:
+		deliver(t, repo, id)
+	}
+	o, err := repo.UpdateOrderStatusFrom(context.Background(), id, to, from, code)
 	if err != nil {
 		t.Fatalf("move %s to %v: %v", id, to, err)
 	}

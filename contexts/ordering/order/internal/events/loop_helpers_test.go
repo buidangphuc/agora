@@ -47,6 +47,9 @@ func newLoopEnv(t *testing.T) *loopEnv {
 		EngagementTopic: "engagement.events." + id,
 		DisputeGroup:    "order.dispute." + id,
 		EngagementDLQ:   "engagement.events.order.dlq." + id,
+		LogisticsTopic:  "logistics.events." + id,
+		LogisticsGroup:  "order.logistics." + id,
+		LogisticsDLQ:    "logistics.events.order.dlq." + id,
 	}
 	return &loopEnv{brokers: brokers, s: s, fp: fp}
 }

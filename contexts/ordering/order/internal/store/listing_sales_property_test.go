@@ -95,7 +95,14 @@ func (r *salesRig) moveSoldOrder(t *rapid.T, o *soldOrder, to store.OrderStatus)
 		store.OrderStatusCompleted: codFromShipped,
 		store.OrderStatusCancelled: fromPendingPaid,
 	}[to]
-	_, err := r.orders.UpdateOrderStatusFrom(r.ctx, o.id, to, from, "")
+	code := ""
+	if to == store.OrderStatusShipped {
+		code = "TRK-" + o.id
+	}
+	if to == store.OrderStatusCompleted {
+		deliver(t, r.orders, o.id)
+	}
+	_, err := r.orders.UpdateOrderStatusFrom(r.ctx, o.id, to, from, code)
 	if !o.canMoveTo(to) {
 		if !errors.Is(err, store.ErrStatusConflict) {
 			t.Fatalf("move from %v to %v: %v, want ErrStatusConflict", o.status, to, err)

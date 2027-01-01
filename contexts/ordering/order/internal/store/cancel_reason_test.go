@@ -64,7 +64,7 @@ func runCancelReasonContract(t *testing.T, repo store.OrderRepository, rows canc
 
 	t.Run("refused cancel of a shipped order leaves the reason unset", func(t *testing.T) { // Order expiry: Cancel of a shipped order is refused
 		o := newCancelOrder(ctx, t, repo)
-		if _, err := repo.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, fromPending, "TRK"); err != nil {
+		if _, err := repo.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, fromPending, "TRK-"+o.ID); err != nil {
 			t.Fatal(err)
 		}
 		_, err := repo.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusCancelled, fromPendingPaid, "",

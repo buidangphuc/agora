@@ -74,13 +74,20 @@ func (r *banRig) placeWith(t *testing.T, o store.Order, path ...store.OrderStatu
 	ctx := context.Background()
 	o.BuyerID, o.TotalAmount, o.Currency = "b1", 5000, "VND"
 	o.Items = []store.OrderItem{{ListingID: "lst_1", Quantity: 1, UnitPrice: 5000}}
-	saved, err := r.orders.CreateOrder(ctx, o)
+	saved, err := r.orders.CreateOrder(ctx, sendable(o))
 	if err != nil {
 		t.Fatal(err)
 	}
 	from := store.OrderStatusPending
 	for _, to := range path {
-		if _, err := r.orders.UpdateOrderStatusFrom(ctx, saved.ID, to, []store.OrderStatus{from}, ""); err != nil {
+		code := ""
+		switch to {
+		case store.OrderStatusShipped:
+			code = "TRK-" + saved.ID
+		case store.OrderStatusCompleted:
+			deliver(t, r.orders, saved.ID)
+		}
+		if _, err := r.orders.UpdateOrderStatusFrom(ctx, saved.ID, to, []store.OrderStatus{from}, code); err != nil {
 			t.Fatal(err)
 		}
 		from = to
@@ -360,7 +367,7 @@ func TestShippingRacesTheBanWithOneWinner(t *testing.T) {
 		wg.Go(func() {
 			<-start
 			time.Sleep(time.Duration(round%2) * raceStep)
-			_, shipErr = r.svc.CreateShipment(context.Background(), id, "SPX", "")
+			_, shipErr = r.svc.CreateShipment(context.Background(), id)
 		})
 		wg.Go(func() { <-start; cancelled, banErr = r.svc.CancelBannedSellerOrders(context.Background()) })
 		close(start)

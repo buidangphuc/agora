@@ -11,6 +11,7 @@ import {
   PaymentMethod,
   PaymentStatus,
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import { buyerCancelNote } from "@fe-platform/contract/views/cancelReasons";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import {
@@ -83,7 +84,7 @@ export default async function PayPage(props: {
           <Result
             status="warning"
             title="Đơn hàng đã bị hủy"
-            subTitle="Đơn hàng đã bị hủy và tồn kho đã được giải phóng."
+            subTitle={buyerCancelNote(order)}
             extra={accountLink("/account/orders")}
           />
         );

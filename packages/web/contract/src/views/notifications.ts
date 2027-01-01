@@ -1,4 +1,6 @@
+import { ParcelReason } from "../generated/platform/logistics/v1/logistics_pb";
 import { DEFAULT_LANGUAGE, type Language, labelOf } from "./labels";
+import { SHIPPING_BRAND, parcelReasonText } from "./parcels";
 
 export interface ViewNoticeParams {
   listingId?: string;
@@ -11,6 +13,9 @@ export interface ViewNoticeParams {
   xu?: string;
   stock?: number;
   moderationReason?: string;
+  trackingCode?: string;
+  parcelReason?: string;
+  cancelReason?: string;
 }
 
 export interface ViewNotice {
@@ -23,6 +28,7 @@ export interface ViewNotice {
 const PLACEHOLDER = /\{(\w+)\}/g;
 
 function valuesOf(
+  code: string,
   params: ViewNoticeParams,
   language: Language,
 ): Record<string, string | undefined> {
@@ -41,7 +47,41 @@ function valuesOf(
     reason: format(params.moderationReason, (value) =>
       labelOf("moderationReason", value, language),
     ),
+    trackingCode: params.trackingCode,
+    parcelReason: format(params.parcelReason, (value) =>
+      parcelReasonText(
+        ParcelReason[value as keyof typeof ParcelReason] ??
+          ParcelReason.UNSPECIFIED,
+        language,
+      ),
+    ),
+    cancelReason: format(params.cancelReason, (value) =>
+      labelOf(
+        code === "ORDER_ENDED_BY_DELIVERY_SELLER"
+          ? "deliveryEndSeller"
+          : "deliveryEndBuyer",
+        value,
+        language,
+      ),
+    ),
+    brand: SHIPPING_BRAND[language],
   };
+}
+
+function moneyText(
+  params: ViewNoticeParams,
+  values: Record<string, string | undefined>,
+  language: Language,
+): string | undefined {
+  const given = (value?: string) => value !== undefined && value !== "0";
+  const money = given(params.amount);
+  const xu = given(params.xu);
+  if (!money && !xu) return undefined;
+  const kind = money && xu ? "MONEY_AND_XU" : money ? "MONEY" : "XU";
+  return labelOf("noticeMoney", kind, language).replace(
+    PLACEHOLDER,
+    (_, name: string) => values[name] ?? "",
+  );
 }
 
 export function noticeText(
@@ -53,7 +93,7 @@ export function noticeText(
     return { title: notice.title, body: notice.body };
   }
 
-  const values = valuesOf(params, language);
+  const values = valuesOf(code, params, language);
   const write = (set: "notificationTitle" | "notificationBody") => {
     let missing = false;
     const text = labelOf(set, code, language).replace(
@@ -81,8 +121,14 @@ export function noticeText(
     };
   }
 
+  const body = write("notificationBody");
+  const money =
+    code === "ORDER_ENDED_BY_DELIVERY_BUYER" &&
+    body !== labelOf("notificationBody", undefined, language)
+      ? moneyText(params, values, language)
+      : undefined;
   return {
     title: write("notificationTitle"),
-    body: write("notificationBody"),
+    body: money ? `${body} ${money}` : body,
   };
 }

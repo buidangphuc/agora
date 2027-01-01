@@ -22,7 +22,7 @@ vi.mock("@/lib/gateway/session", () => ({
 vi.mock("@/lib/gateway/orders", () => ({
   getOrder: vi.fn(),
   listSellerOrders: vi.fn(),
-  getShipmentTracking: vi.fn(async () => null),
+  getTracking: vi.fn(async () => ({ status: "waiting" })),
   listOrderReturns: vi.fn(async () => []),
 }));
 vi.mock("@/lib/gateway/payment", () => ({

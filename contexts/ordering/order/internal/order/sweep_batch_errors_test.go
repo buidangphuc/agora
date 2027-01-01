@@ -70,7 +70,7 @@ func (r *batchRig) requireOrders(t *testing.T, first, others store.OrderStatus) 
 }
 
 func dueForCompletion(o *store.Order, at time.Time) {
-	o.Status, o.AutoCompleteAt = store.OrderStatusShipped, &at
+	o.Status, o.AutoCompleteAt, o.DeliveredAt = store.OrderStatusShipped, &at, &at
 }
 
 func TestAutoCompleteGoesOnAfterAFailedOrder(t *testing.T) {

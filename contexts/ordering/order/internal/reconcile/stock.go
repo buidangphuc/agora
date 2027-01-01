@@ -1,4 +1,5 @@
-// Package reconcile compares the stock reservations of orders with listing.
+// Package reconcile compares the stock reservations of orders with listing and
+// finds the orders that hang on the road.
 package reconcile
 
 import (
@@ -19,17 +20,19 @@ import (
 const (
 	RuleCancelledOrderStock = "cancelled_order_stock"
 	RuleLiveOrderStock      = "live_order_stock"
+	RuleUndeliveredOrder    = "undelivered_order"
 
 	batch       = 200
 	callTimeout = 10 * time.Second
 )
 
 // Rules are the rules of Stock.
-var Rules = []string{RuleCancelledOrderStock, RuleLiveOrderStock}
+var Rules = []string{RuleCancelledOrderStock, RuleLiveOrderStock, RuleUndeliveredOrder}
 
 type Reservations interface {
 	OrderReservationsUpdated(ctx context.Context, from, to time.Time, after store.OrderReservation, limit int) ([]store.OrderReservation, error)
 	OrderReservationsByID(ctx context.Context, ids []string) ([]store.OrderReservation, error)
+	UndeliveredOrders(ctx context.Context) ([]store.UndeliveredOrder, error)
 }
 
 type Listing interface {
@@ -58,9 +61,11 @@ func Stock(ours Reservations, listing Listing) job.Check {
 			}
 			after = rows[len(rows)-1]
 		}
-		ids := make([]string, len(open))
-		for i, s := range open {
-			ids[i] = s.ID[strings.LastIndex(s.ID, "/")+1:]
+		var ids []string
+		for _, s := range open {
+			if s.Rule != RuleUndeliveredOrder {
+				ids = append(ids, s.ID[strings.LastIndex(s.ID, "/")+1:])
+			}
 		}
 		for chunk := range slices.Chunk(ids, batch) {
 			rows, err := ours.OrderReservationsByID(ctx, chunk)
@@ -70,6 +75,17 @@ func Stock(ours Reservations, listing Listing) job.Check {
 			if err := compare(rows); err != nil {
 				return nil, err
 			}
+		}
+		hanging, err := ours.UndeliveredOrders(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, o := range hanging {
+			found = append(found, job.Difference{
+				Subject: job.Subject{Rule: RuleUndeliveredOrder, ID: o.ID},
+				Ours:    "order SHIPPED since " + o.ShippedAt.UTC().Format(time.DateOnly),
+				Theirs:  "no delivery and no end of the parcel was heard",
+			})
 		}
 		return found, nil
 	}
@@ -96,9 +112,13 @@ func compareStock(ctx context.Context, listing Listing, rows []store.OrderReserv
 	var found []job.Difference
 	for _, r := range rows {
 		if rule, ok := brokenRule(r, theirs[r.ID]); ok {
+			ours := fmt.Sprintf("order %s, %d unit(s)", statusName(r.OrderStatus), r.Quantity)
+			if r.Status == store.ReservationStatusWrittenOff {
+				ours += ", written off"
+			}
 			found = append(found, job.Difference{
 				Subject: job.Subject{Rule: rule, ID: r.OrderID + "/" + r.ID},
-				Ours:    fmt.Sprintf("order %s, %d unit(s)", statusName(r.OrderStatus), r.Quantity),
+				Ours:    ours,
 				Theirs:  reservationText(theirs[r.ID]),
 			})
 		}
@@ -107,7 +127,7 @@ func compareStock(ctx context.Context, listing Listing, rows []store.OrderReserv
 }
 
 func brokenRule(r store.OrderReservation, s *listingv1.ReservationState) (string, bool) {
-	if r.OrderStatus == store.OrderStatusCancelled {
+	if r.OrderStatus == store.OrderStatusCancelled && r.Status != store.ReservationStatusWrittenOff {
 		held := s != nil && s.GetStatus() != listingv1.ReservationStatus_RESERVATION_STATUS_RELEASED
 		return RuleCancelledOrderStock, held
 	}

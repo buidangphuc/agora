@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"sync/atomic"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
 	"go.opentelemetry.io/otel"
@@ -23,6 +25,7 @@ import (
 const (
 	orderShippedType = "platform.order.v1.OrderShipped"
 	userErasedType   = "platform.identity.v1.UserErased"
+	orderAttemptTime = 30 * time.Second
 )
 
 type ParcelCreator interface {
@@ -84,6 +87,7 @@ type OrderConsumer struct {
 	parcels ParcelCreator
 	logger  *slog.Logger
 	refused metric.Int64Counter
+	waiting atomic.Int64
 }
 
 func NewOrderConsumer(parcels ParcelCreator, logger *slog.Logger) *OrderConsumer {
@@ -99,6 +103,22 @@ func (c *OrderConsumer) ReportRefusals(ctx context.Context) {
 	c.refused.Add(ctx, 0)
 }
 
+func (c *OrderConsumer) RegisterMetrics(meter metric.Meter) (metric.Registration, error) {
+	age, err := meter.Float64ObservableGauge("logistics.parcel_event_age", metric.WithUnit("s"),
+		metric.WithDescription("Age of the shipped order that fails now, 0 when none does"))
+	if err != nil {
+		return nil, err
+	}
+	return meter.RegisterCallback(func(_ context.Context, o metric.Observer) error {
+		var seconds float64
+		if since := c.waiting.Load(); since != 0 {
+			seconds = time.Since(time.Unix(0, since)).Seconds()
+		}
+		o.ObserveFloat64(age, seconds)
+		return nil
+	}, age)
+}
+
 func (c *OrderConsumer) refuse(ctx context.Context, err error) error {
 	c.refused.Add(ctx, 1)
 	return consume.Permanent(err)
@@ -107,25 +127,38 @@ func (c *OrderConsumer) refuse(ctx context.Context, err error) error {
 func (c *OrderConsumer) Handle(ctx context.Context, rec consume.Record) error {
 	defer func() {
 		if v := recover(); v != nil {
+			c.waiting.Store(0)
 			c.refused.Add(ctx, 1)
 			panic(v)
 		}
 	}()
+	attempt, cancel := context.WithTimeout(ctx, orderAttemptTime)
+	defer cancel()
+	retry, err := c.hear(attempt, rec)
+	if retry {
+		c.waiting.Store(rec.Timestamp.UnixNano())
+		return err
+	}
+	c.waiting.Store(0)
+	return err
+}
+
+func (c *OrderConsumer) hear(ctx context.Context, rec consume.Record) (retry bool, err error) {
 	var ev orderv1.OrderShipped
 	eventID, ok, err := envelope(rec, orderShippedType, &ev)
 	if err != nil {
-		return c.refuse(ctx, err)
+		return false, c.refuse(ctx, err)
 	}
 	if !ok {
-		return nil
+		return false, nil
 	}
 	if withoutParcelFields(&ev) {
 		c.logger.InfoContext(ctx, "shipped order skipped: no parcel fields", "order_id", ev.GetOrderId(), "event_id", eventID)
-		return nil
+		return false, nil
 	}
 	if !clean(ev.GetOrderId(), ev.GetBuyerId(), ev.GetSellerId(), ev.GetShopId(), ev.GetTrackingCode(), ev.GetCurrency()) ||
 		ev.GetFromProvince() == 0 || ev.GetToProvince() == 0 || ev.GetAmountToCollect() < 0 || ev.GetGoodsValue() < 0 {
-		return c.refuse(ctx, unreadable("missing or malformed OrderShipped fields"))
+		return false, c.refuse(ctx, unreadable("missing or malformed OrderShipped fields"))
 	}
 	p := parcel.Parcel{
 		Code: ev.GetTrackingCode(), Direction: parcel.ToBuyer, OrderID: ev.GetOrderId(),
@@ -139,9 +172,9 @@ func (c *OrderConsumer) Handle(ctx context.Context, rec consume.Record) error {
 	}
 	_, err = c.parcels.Create(ctx, eventID, p)
 	if errors.Is(err, parcel.ErrCodeTaken) || refusedByDatabase(err) {
-		return c.refuse(ctx, err)
+		return false, c.refuse(ctx, err)
 	}
-	return err
+	return err != nil, err
 }
 
 type ErasureConsumer struct{ store Eraser }

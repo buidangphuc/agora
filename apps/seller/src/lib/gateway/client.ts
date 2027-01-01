@@ -22,6 +22,7 @@ import {
   AuthService,
 } from "@fe-platform/contract/platform/identity/v1/identity_connect";
 import { ListingService } from "@fe-platform/contract/platform/listing/v1/listing_connect";
+import { LogisticsService } from "@fe-platform/contract/platform/logistics/v1/logistics_connect";
 import {
   CartService,
   OrderService,
@@ -42,6 +43,7 @@ const SERVICES = {
   engagement: EngagementService,
   cart: CartService,
   order: OrderService,
+  logistics: LogisticsService,
   payment: PaymentService,
   chat: ChatService,
   ai: AIService,

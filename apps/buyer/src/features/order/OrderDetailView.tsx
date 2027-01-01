@@ -113,6 +113,9 @@ export function OrderDetailView({
     completed,
     cancellable,
     returnable,
+    receivable,
+    returnClosed,
+    stateText,
     isOnlinePending,
     payable,
     confirming,
@@ -211,7 +214,7 @@ export function OrderDetailView({
                 </h1>
                 <OrderStatusBadge
                   status={order.status}
-                  label={order.statusText}
+                  label={stateText}
                   data-testid="order-status"
                 />
               </div>
@@ -238,18 +241,16 @@ export function OrderDetailView({
                   Tự động hoàn thành vào {formatDateTime(order.autoCompleteAt)}
                 </p>
               )}
-              {completed &&
-                order.returnWindowEndsAt !== "" &&
-                (returnable ? (
-                  <p className="text-sm text-text-secondary">
-                    Có thể trả hàng đến{" "}
-                    {formatDateTime(order.returnWindowEndsAt)}
-                  </p>
-                ) : (
-                  <p className="text-sm text-text-secondary">
-                    Đã hết thời hạn trả hàng
-                  </p>
-                ))}
+              {completed && returnable && order.returnWindowEndsAt !== "" && (
+                <p className="text-sm text-text-secondary">
+                  Có thể trả hàng đến {formatDateTime(order.returnWindowEndsAt)}
+                </p>
+              )}
+              {completed && returnClosed && (
+                <p className="text-sm text-text-secondary">
+                  Đã hết thời hạn trả hàng
+                </p>
+              )}
               <div className="pt-2">
                 <PriceTag price={order.totalAmount} size="xl" />
               </div>
@@ -265,7 +266,9 @@ export function OrderDetailView({
                   Thanh toán lại
                 </Link>
               )}
-              {shipped && <ConfirmReceiptButton orderId={order.id} size="md" />}
+              {receivable && (
+                <ConfirmReceiptButton orderId={order.id} size="md" />
+              )}
               <OrderActions
                 orderId={order.id}
                 orderTotal={order.orderValue}

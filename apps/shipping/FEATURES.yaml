@@ -198,6 +198,66 @@ features:
         - "apps/shipping/src/features/parcels/screens.test.tsx::shows the history and one button per allowed move"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: shipping-app.receiver-and-items
+    title: "Shipping app: One parcel shows the receiver and the items"
+    persona: admin
+    priority: P1
+    summary: "Shipping app: One parcel shows the receiver and the items (change delivery-details)"
+    entry_route: "/parcels/{code}"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When staff open one parcel"
+      - "Then the page asks for the order of the parcel and shows name, phone, address and the items"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/app/parcelPage.test.tsx::asks for the delivery details of the order of the parcel"
+        - "apps/shipping/src/features/parcels/delivery.test.tsx::shows the receiver and what is in the parcel"
+    notes: "delivery-details: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: shipping-app.address-does-not-load
+    title: "Shipping app: The parcel works without the address"
+    persona: admin
+    priority: P1
+    summary: "Shipping app: The parcel works without the address (change delivery-details)"
+    entry_route: "/parcels/{code}"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the delivery details cannot be read"
+      - "Then the page says Chưa tải được địa chỉ and the parcel and its moves still work"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/app/parcelPage.test.tsx::keeps the parcel when the call fails"
+        - "apps/shipping/src/app/parcelPage.test.tsx::shows the parcel before the address arrives"
+        - "apps/shipping/src/features/parcels/delivery.test.tsx::keeps the parcel and its moves when the address does not load"
+    notes: "delivery-details: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: shipping-app.erased-receiver
+    title: "Shipping app: A receiver who deleted the account"
+    persona: admin
+    priority: P1
+    summary: "Shipping app: A receiver who deleted the account (change delivery-details)"
+    entry_route: "/parcels/{code}"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the answer says that the buyer is erased"
+      - "Then the page says so in words and still lists the items"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/shipping/src/features/parcels/delivery.test.tsx::says that the buyer deleted the account"
+    notes: "delivery-details: VERIFIED BY the tests above; no e2e scenario."
+
   - id: shipping-app.incidents
     title: "Shipping app: Incidents"
     persona: admin
@@ -476,4 +536,45 @@ features:
         - "apps/shipping/src/app/titleSuffix.test.ts::root layout denies indexing (SEO-43)"
         - "apps/shipping/src/app/referrerMetadata.test.ts::every page with a screen and the root declare no-referrer"
         - "apps/shipping/next.config.test.ts::sends X-Robots-Tag noindex, nofollow on every route"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: shipping-app.a-real-carrier-name-is-refused
+    title: "Shipping app: A real carrier name is refused"
+    persona: admin
+    priority: P2
+    summary: "Change no-carrier-names."
+    entry_route: "/parcels"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a tracked file holds the name of a real carrier"
+      - "Then the check fails and names the file and the line"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_no_carrier_names.py::test_no_tracked_file_names_a_real_carrier"
+        - "tools/asdlc/tests/test_no_carrier_names.py::test_each_name_is_found_with_its_line"
+        - "tools/asdlc/tests/test_no_carrier_names.py::test_a_name_beside_a_digit_or_a_sign_is_found"
+        - "tools/asdlc/tests/test_no_carrier_names.py::test_other_spellings_of_a_name_are_found"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: shipping-app.ordinary-words-pass
+    title: "Shipping app: Ordinary words pass"
+    persona: admin
+    priority: P2
+    summary: "Change no-carrier-names."
+    entry_route: "/parcels"
+    services: [shipping]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a sentence speaks of fast delivery in ordinary words"
+      - "Then the check passes"
+    tags: [shipping]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_no_carrier_names.py::test_ordinary_words_pass"
     notes: "VERIFIED BY the tests above; no e2e scenario."

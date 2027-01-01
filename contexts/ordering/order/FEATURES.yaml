@@ -146,10 +146,10 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.shipment-tracking
-    title: SPX shipment tracking
+    title: Shipment tracking by the parcel code
     persona: buyer
     priority: P2
-    summary: A paid order, or a cash-on-delivery order still pending, generates a shipment with a trackable checkpoint timeline.
+    summary: A paid order, or a cash-on-delivery order still pending, generates a shipment found by the parcel code that order makes.
     entry_route: "/account/orders/{order_id}"
     related_routes: ["/seller/orders/{order_id}"]
     services: [order]
@@ -161,7 +161,7 @@ features:
     acceptance:
       - Given a buyer has a paid order, or a pending cash-on-delivery order
       - When the order is shipped
-      - Then the order detail shows the SPX tracking timeline
+      - Then the order detail shows the parcel code
     tags: [buyer]
     status: not-testable
     tests:
@@ -542,13 +542,288 @@ features:
         - "contexts/ordering/order/internal/reconcile/stock_test.go::TestAnUnreachableListingServiceFailsTheRun"
     notes: "stock-reconciliation (stock-reconciliation): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: order.stock-reconciliation-a-lost-parcel-gives-no-item
+    title: "Stock reconciliation: A lost parcel gives no item"
+    persona: admin
+    priority: P2
+    summary: "Stock reconciliation: A lost parcel gives no item (change order-hears-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the reservation of a cancelled order is written off and committed in `listing`"
+      - "Then nothing is found"
+    tags: [stock-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/reconcile/stock_test.go::TestALostParcelGivesNoItem"
+    notes: "order-hears-parcel (stock-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.stock-reconciliation-stock-of-a-lost-parcel-given-back-is-found
+    title: "Stock reconciliation: Stock of a lost parcel given back is found"
+    persona: admin
+    priority: P2
+    summary: "Stock reconciliation: Stock of a lost parcel given back is found (change order-hears-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a written-off reservation is released or unknown in `listing`"
+      - "Then `live_order_stock` names it"
+    tags: [stock-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/reconcile/stock_test.go::TestStockOfALostParcelGivenBackIsFound"
+    notes: "order-hears-parcel (stock-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.stock-reconciliation-an-order-that-hangs-on-the-road-is-found
+    title: "Stock reconciliation: An order that hangs on the road is found"
+    persona: admin
+    priority: P2
+    summary: "Stock reconciliation: An order that hangs on the road is found (change order-hears-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a SHIPPED order without delivery was handed over 15 days ago and did not change in the period"
+      - "Then `undelivered_order` names it, not one of 13 days, a delivered or a cancelled one, and the item closes after the delivery"
+    tags: [stock-reconciliation]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/reconcile/stock_test.go::TestAnOrderThatHangsOnTheRoadIsFound"
+    notes: "order-hears-parcel (stock-reconciliation): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.parcel-events-a-final-state-moves-the-order-by-the-table
+    title: "Parcel events: a final state moves the order by the table"
+    persona: admin
+    priority: P2
+    summary: "Parcel events: a final state moves the order by the table (change order-hears-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a parcel to the buyer reaches `DELIVERED`, `RETURNED`, `CANCELLED`, `LOST` or `DAMAGED`, and the event arrives twice"
+      - "Then the order moves as the table says once, and a state that does not fit the order is refused"
+    tags: [order-parcel-events]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/parcel_test.go::TestParcelStatesMoveAnOrderByTheTable"
+        - "contexts/ordering/order/internal/events/parcel_pg_test.go::TestParcelStatesMoveARealOrder"
+        - "contexts/ordering/order/internal/app/broker_test.go::TestRunFollowsAParcelFromTheBroker"
+    notes: "order-hears-parcel (order-parcel-events): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.parcel-events-a-parcel-to-the-shop-changes-nothing
+    title: "Parcel events: a parcel to the shop changes nothing"
+    persona: admin
+    priority: P2
+    summary: "Parcel events: a parcel to the shop changes nothing (change order-hears-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a parcel to the shop reaches a final state"
+      - "Then no order is read or changed"
+    tags: [order-parcel-events]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/parcel_test.go::TestAParcelToTheShopChangesNothing"
+    notes: "order-hears-parcel (order-parcel-events): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.parcel-events-a-state-that-order-does-not-know-is-skipped
+    title: "Parcel events: a state that order does not know is skipped"
+    persona: admin
+    priority: P2
+    summary: "Parcel events: a state that order does not know is skipped (change order-hears-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When an event carries the state 0 or one the enum does not have"
+      - "Then it is acknowledged with a warning and no order is read"
+    tags: [order-parcel-events]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/parcel_test.go::TestAnUnknownStateIsAcknowledgedWithAWarning"
+    notes: "order-hears-parcel (order-parcel-events): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.parcel-events-a-parcel-of-another-code-is-refused
+    title: "Parcel events: a parcel of another code is refused"
+    persona: admin
+    priority: P2
+    summary: "Parcel events: a parcel of another code is refused (change order-hears-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the code of the event is not the tracking code of the order"
+      - "Then the event is refused and the order is unchanged"
+    tags: [order-parcel-events]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/parcel_test.go::TestAParcelOfAnotherCodeIsRefused"
+    notes: "order-hears-parcel (order-parcel-events): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.parcel-events-an-erased-buyer-does-not-stop-the-parcel
+    title: "Parcel events: an erased buyer does not stop the parcel"
+    persona: admin
+    priority: P2
+    summary: "Parcel events: an erased buyer does not stop the parcel (change order-hears-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the ids of the event are not those of the order"
+      - "Then the order follows the parcel"
+    tags: [order-parcel-events]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/parcel_test.go::TestAnErasedBuyerDoesNotStopTheParcel"
+    notes: "order-hears-parcel (order-parcel-events): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.parcel-events-a-lost-race-is-decided-again
+    title: "Parcel events: a lost race is decided again"
+    persona: admin
+    priority: P2
+    summary: "Parcel events: a lost race is decided again (change order-hears-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When another write moves the order between the read and the write"
+      - "Then the order is read and decided again, at most 3 times, after which the event is refused"
+    tags: [order-parcel-events]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/parcel_test.go::TestALostRaceIsDecidedAgain"
+    notes: "order-hears-parcel (order-parcel-events): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.parcel-events-the-cancel-of-a-shipped-order-says-it-was-shipped
+    title: "Parcel events: the cancel of a shipped order says it was shipped"
+    persona: admin
+    priority: P2
+    summary: "Parcel events: the cancel of a shipped order says it was shipped (change order-hears-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When an order that was handed over is cancelled, paid or not"
+      - "Then `OrderCancelled.previous_status` is `ORDER_STATUS_SHIPPED`"
+    tags: [order-parcel-events]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/envelope_test.go::TestCancelledEnvelopeMatchesContract"
+    notes: "order-hears-parcel (order-parcel-events): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.parcel-events-a-refused-event-does-not-stop-the-next-one
+    title: "Parcel events: a refused event does not stop the next one"
+    persona: admin
+    priority: P2
+    summary: "Parcel events: a refused event does not stop the next one (change order-hears-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the order of the first record refuses the change in the database"
+      - "Then that record alone is on `logistics.events.order.dlq` and the next one is applied"
+    tags: [order-parcel-events]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/parcel_loop_test.go::TestAPoisonOrderDoesNotStopTheNextOne"
+    notes: "order-hears-parcel (order-parcel-events): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.parcel-events-an-outage-loses-no-event
+    title: "Parcel events: an outage loses no event"
+    persona: admin
+    priority: P2
+    summary: "Parcel events: an outage loses no event (change order-hears-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the database fails 12 times and then answers"
+      - "Then the event is applied and nothing is dead-lettered"
+    tags: [order-parcel-events]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/parcel_loop_test.go::TestADatabaseOutageLosesNoParcelEvent"
+    notes: "order-hears-parcel (order-parcel-events): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.parcel-events-only-an-outage-is-tried-again
+    title: "Parcel events: only an outage is tried again"
+    persona: admin
+    priority: P2
+    summary: "Parcel events: only an outage is tried again (change order-hears-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the write fails with a database error of class 22, 23 or 54, or with an undo that cannot be calculated"
+      - "Then the event is refused; every other error is tried again"
+    tags: [order-parcel-events]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/parcel_test.go::TestOnlyAnOutageIsTriedAgain"
+    notes: "order-hears-parcel (order-parcel-events): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.parcel-events-an-unreadable-event-is-refused
+    title: "Parcel events: an unreadable event is refused"
+    persona: admin
+    priority: P2
+    summary: "Parcel events: an unreadable event is refused (change order-hears-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the envelope or the payload is broken, a required field is missing or the order is not there"
+      - "Then the event is refused and no order is changed"
+    tags: [order-parcel-events]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/parcel_test.go::TestAnUnreadableParcelEventIsRefused"
+    notes: "order-hears-parcel (order-parcel-events): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.parcel-events-refused-and-waiting-events-are-measured
+    title: "Parcel events: refused and waiting events are measured"
+    persona: admin
+    priority: P2
+    summary: "Parcel events: refused and waiting events are measured (change order-hears-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When an event is refused, and another fails in an outage and later succeeds"
+      - "Then `order.parcel_events_refused` counts the refusal and `order.parcel_event_age` is above 0 only during the outage"
+    tags: [order-parcel-events]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/parcel_metrics_test.go::TestRefusedAndWaitingParcelEventsAreMeasured"
+    notes: "order-hears-parcel (order-parcel-events): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.parcel-events-a-refusal-and-a-long-wait-raise-an-alert
+    title: "Parcel events: a refusal and a long wait raise an alert"
+    persona: admin
+    priority: P2
+    summary: "Parcel events: a refusal and a long wait raise an alert (change order-hears-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a refusal is counted, or an event has waited for more than 15 minutes, for 5 minutes"
+      - "Then `ParcelEventRefused` or `ParcelEventWaiting` fires, and `ParcelEventWaiting` ends when the age is 0"
+    tags: [order-parcel-events]
+    status: not-testable
+    tests:
+      integration:
+        - "infra/observability/tests/test_order_parcel_alerts.py::test_a_refused_parcel_event_fires"
+        - "infra/observability/tests/test_order_parcel_alerts.py::test_a_waiting_parcel_event_fires_and_ends_at_zero"
+    notes: "order-hears-parcel (order-parcel-events): VERIFIED BY the tests above; no e2e scenario."
+
   - id: order.direct-refund-the-refund-reaches-the-seller-the-buyer-and-the-figures
     title: "Direct refund: The refund reaches the seller, the buyer and the figures"
     persona: seller
     priority: P2
     summary: "Direct refund: The refund reaches the seller, the buyer and the figures (change direct-refund-event)"
     entry_route: /seller/orders
-    services: [payment, order, analytics, notification, gateway]
+    services: [payment, order, analytics, notification, gateway, logistics]
     preconditions:
       login: seller
     acceptance:
@@ -1469,13 +1744,29 @@ features:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder]
     acceptance:
       - "When the seller calls `UpdateOrderStatus` to `Completed` on their `Paid` order"
-      - "Then the call fails with `failed_precondition` and the order is still `Paid`"
+      - "Then the call fails with `permission_denied` and the order is still `Paid`"
     tags: [order]
     status: not-testable
     tests:
       unit:
-        - "contexts/ordering/order/internal/order/transitions_test.go::TestUpdateOrderStatus_EveryPairForTheSeller"
+        - "contexts/ordering/order/internal/rpc/order_admin_audit_test.go::TestUpdateOrderStatusAdminInvalidTransitionAfterAudit"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.follows-parcel-a-seller-cannot-complete
+    title: "Order follows parcel: A seller cannot complete an order"
+    persona: seller
+    priority: P1
+    summary: "Order follows parcel: A seller cannot complete an order (change order-follows-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the seller of a delivered `Shipped` order calls `UpdateOrderStatus` to `Completed`"
+      - "Then the call fails with `permission_denied` and the order is still `Shipped`"
+    tags: [order]
+    status: automated
+    covered_by: "order/order_follows_parcel.feature::Order follows parcel: A seller cannot complete an order"
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/parcel_test.go::TestSellerAndStaffCannotComplete"
   - id: order.oic-lifecycle-the-seller-ships-a-paid-order
     title: "The seller ships a paid order"
     persona: buyer
@@ -1490,11 +1781,13 @@ features:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder]
     acceptance:
       - "When the seller calls `UpdateOrderStatus` to `Shipped` on their `Paid` order"
-      - "Then the order is `Shipped`"
+      - "Then the order is `Shipped` with the parcel code that `order` made, one `OrderShipped` row exists and a later `CreateShipment` is refused"
     tags: [order]
     status: not-testable
     tests:
       unit:
+        - "contexts/ordering/order/internal/order/shipment_guard_test.go::TestCreateShipmentAfterUpdateOrderStatusShippedRefused"
+        - "contexts/ordering/order/internal/order/handover_test.go::TestEveryHandOverMakesOneCode"
         - "contexts/ordering/order/internal/rpc/order_test.go::TestOrderHandler_UpdateOrderStatus_Authz"
       integration:
         - "contexts/ordering/order/internal/store/status_cas_test.go::TestUpdateOrderStatusShippedWritesOutboxRowNoShipment_Postgres"
@@ -1897,7 +2190,7 @@ features:
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder]
     acceptance:
-      - "When the admin calls `ForceFailSaga` on a buyer's `Shipped` order"
+      - "When the admin calls `ForceFailSaga` on a buyer's `Shipped` order handed over less than 14 days ago, or delivered"
       - "Then the call fails with `failed_precondition` and the order is still `Shipped`"
     tags: [order]
     status: not-testable
@@ -1905,8 +2198,138 @@ features:
       unit:
         - "contexts/ordering/order/internal/rpc/saga_view_test.go::TestForceFailSaga_ShippedOrderRefused"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.follows-parcel-staff-cancel-a-hand-over-that-hangs
+    title: "Order follows parcel: Staff cancel a hand-over that hangs"
+    persona: admin
+    priority: P1
+    summary: "Order follows parcel: Staff cancel a hand-over that hangs (change order-follows-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When staff force cancel an order that was handed over 15 days ago without a delivery"
+      - "Then the audit row is written first and the order is `Cancelled` by the actor STAFF with its stock back"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/parcel_test.go::TestStaffCancelAnOrderThatHangs"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.follows-parcel-a-refused-cash-parcel-ends-the-order
+    title: "Order follows parcel: Three failed attempts end a cash order and bring the stock back"
+    persona: buyer
+    priority: P1
+    summary: "Order follows parcel: Three failed attempts end a cash order and bring the stock back (change order-follows-parcel)"
+    entry_route: /
+    services: [order, logistics, listing]
+    acceptance:
+      - "When the parcel of a shipped cash order with xu, a voucher and a flash unit comes back"
+      - "Then the order is `Cancelled`, one undo of the actor DELIVERY moves no money, the xu, voucher, flash unit and stock come back and no `OrderCompleted` is written"
+    tags: [order]
+    status: automated
+    covered_by: "order/order_follows_parcel.feature::Order follows parcel: Three failed attempts end a cash order and bring the stock back"
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/parcel_test.go::TestARefusedCashParcelEndsTheOrder"
+  - id: order.follows-parcel-a-returned-paid-parcel
+    title: "Order follows parcel: A returned paid parcel gives the rest back"
+    persona: buyer
+    priority: P1
+    summary: "Order follows parcel: A returned paid parcel gives the rest back (change order-follows-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the parcel of a paid order comes back, with and without an earlier goodwill refund"
+      - "Then all undos of the order add up to what was paid"
+    tags: [order]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/parcel_test.go::TestAReturnedPaidParcelGivesTheRestBack"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.follows-parcel-a-parcel-ends-only-its-own-order
+    title: "Order follows parcel: A parcel ends only its own order"
+    persona: buyer
+    priority: P1
+    summary: "Order follows parcel: A parcel ends only its own order (change order-follows-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a parcel names a wrong or an empty code, another reason, an unknown order or a delivered one"
+      - "Then nothing is cancelled"
+    tags: [order]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/parcel_test.go::TestAParcelEndsOnlyItsOwnOrder"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.follows-parcel-lost-goods-are-written-off
+    title: "Order follows parcel: Lost goods are written off"
+    persona: buyer
+    priority: P1
+    summary: "Order follows parcel: Lost goods are written off (change order-follows-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the parcel of a paid order is lost or damaged and the sweeps run"
+      - "Then the reservations are written off, no stock is released and the one undo is borne by Agora"
+    tags: [order]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/parcel_test.go::TestALostParcelIsWrittenOff"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.follows-parcel-only-a-shipped-order-is-borne-by-agora
+    title: "Order follows parcel: Only a shipped order is borne by Agora"
+    persona: buyer
+    priority: P1
+    summary: "Order follows parcel: Only a shipped order is borne by Agora (change order-follows-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a `Pending` or a `Paid` order is ended as lost"
+      - "Then the call is refused and no undo is written"
+    tags: [order]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/parcel_test.go::TestOnlyAShippedOrderIsBorneByAgora"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   # ---- port-order-inventory-correctness / order-upstream-principals (written from the spec; planned until the code lands).
+
+  - id: order.saga-a-lost-parcel-ends-the-compensation-without-stock-coming-back
+    title: "A lost parcel ends the compensation without stock coming back"
+    persona: buyer
+    priority: P2
+    summary: "A lost parcel ends the compensation without stock coming back (change order-hears-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the saga view of a cancelled order with a written-off reservation is read"
+      - "Then compensation is `COMPENSATED` and its detail says that no stock was returned"
+    tags: [order]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/sagaview_test.go::TestSagaViewShowsOnlyRecordedFacts"
+    notes: "order-hears-parcel (order): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.saga-a-delivered-cash-order-shows-the-money-as-collected
+    title: "A delivered cash order shows the money as collected"
+    persona: buyer
+    priority: P2
+    summary: "A delivered cash order shows the money as collected (change order-hears-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the saga view of a delivered, not completed cash-on-delivery order is read"
+      - "Then payment is `SUCCESS` without a time"
+    tags: [order]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/sagaview_test.go::TestSagaViewShowsOnlyRecordedFacts"
+    notes: "order-hears-parcel (order): VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.oic-upstream-a-buyer-checkout-commits-stock-as-the-order-serv
     title: "A buyer checkout commits stock as the order service"
@@ -2493,7 +2916,7 @@ features:
       - "Order audit: Invalid transition by an admin keeps the audit row"
     tags: [security, audit, unit]
     status: not-testable
-    notes: "VERIFIED BY order internal/rpc TestUpdateOrderStatusAdminInvalidTransitionAfterAudit. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY order internal/rpc TestUpdateOrderStatusAdminInvalidTransitionAfterAudit. The call is `PermissionDenied`. Not producible end to end through the gateway (unit level)."
   - id: order.oaa-admin-approves-a-return
     title: "Order audit: Admin approves a return"
     persona: admin
@@ -2618,18 +3041,6 @@ features:
     tags: [security, audit, unit]
     status: not-testable
     notes: "REMOVED: no audit-less or promotion-less mode; scenario removed by order-go-sdk-v1"
-  - id: order.oaa-long-carrier-name-is-truncated-in-the-audit-event
-    title: "Order audit: Long carrier name is truncated in the audit event"
-    persona: admin
-    priority: P2
-    summary: "Unit-verified scenario of change order-admin-audit."
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "Order audit: Long carrier name is truncated in the audit event"
-    tags: [security, audit, unit]
-    status: not-testable
-    notes: "VERIFIED BY order internal/rpc TestCreateShipmentAuditCarrierTruncated. Not producible end to end through the gateway (unit level)."
   - id: order.oaa-refused-shipment-calls-write-no-event
     title: "Order audit: Refused shipment calls write no event"
     persona: admin
@@ -2787,8 +3198,8 @@ features:
     api:
       exercised: [order.v1.OrderService, audit.v1.AuditService.QueryAuditLog]
     acceptance:
-      - "When the seeded admin creates a shipment with carrier \"SPX\" on a Paid order and then queries the audit log for that order and action `shipment.admin_create`"
-      - "Then exactly one event is returned with metadata `carrier`=\"SPX\""
+      - "When the seeded admin creates a shipment on a Paid order and then queries the audit log for that order and action `shipment.admin_create`"
+      - "Then exactly one event is returned, without a carrier"
     tags: [security, audit]
     status: not-testable
     tests:
@@ -4665,6 +5076,22 @@ features:
       integration:
         - "contexts/ordering/order/internal/order/confirm_receipt_test.go::TestConfirmReceipt_BuyerConfirmsShippedOrder"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.follows-parcel-receipt-needs-a-delivery
+    title: "Order receipt: An order that is not delivered cannot be confirmed"
+    persona: buyer
+    priority: P1
+    summary: "Order receipt: An order that is not delivered cannot be confirmed (change order-follows-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the buyer calls `ConfirmReceipt` before and after the delivery"
+      - "Then the first call is refused as not delivered and the second completes the order"
+    tags: [order]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/parcel_test.go::TestReceiptNeedsADelivery"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.receipt-another-user-cannot-confirm-receipt
     title: "Order receipt: Another user cannot confirm receipt"
@@ -4756,7 +5183,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.receipt-shipping-stamps-the-auto-complete-deadline
-    title: "Order receipt: Shipping stamps the auto-complete deadline"
+    title: "Order receipt: The delivery stamps the auto-complete deadline"
     persona: buyer
     priority: P1
     summary: "End-to-end scenario of change order-receipt-completion (initiative q10-order-lifecycle)."
@@ -4768,7 +5195,7 @@ features:
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.DecideReturn]
     acceptance:
-      - "Order receipt: Shipping stamps the auto-complete deadline"
+      - "Order receipt: The delivery stamps the auto-complete deadline"
     tags: [buyer, order, lifecycle]
     status: not-testable
     tests:
@@ -4798,6 +5225,22 @@ features:
         - "contexts/ordering/order/internal/order/sweep_receipt_test.go::TestSweepAutoCompleteIdempotent"
         - "contexts/ordering/order/internal/app/auto_complete_window_test.go::TestRunSweepCompletesAShippedOrderLeftPastTheConfiguredWindow"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.follows-parcel-completes-by-the-timer
+    title: "Order follows parcel: A delivered order shows its delivery and completes by the timer"
+    persona: buyer
+    priority: P1
+    summary: "Order follows parcel: A delivered order shows its delivery and completes by the timer (change order-follows-parcel)"
+    entry_route: /
+    services: [order, logistics, buyer]
+    acceptance:
+      - "When the sweep runs while a shipped order is on the road, then after its delivery inside and past the window"
+      - "Then the order stays `Shipped` on the road and inside the window, and reads `Completed` past it"
+    tags: [order]
+    status: automated
+    covered_by: "order/order_follows_parcel.feature::Order follows parcel: A delivered order shows its delivery and completes by the timer"
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/parcel_test.go::TestAnOrderOnTheRoadNeverCompletes"
 
   - id: order.receipt-a-shipped-order-inside-its-window-is-not-completed
     title: "Order receipt: A shipped order inside its window is not completed"
@@ -4862,14 +5305,14 @@ features:
     notes: "VERIFIED BY order `internal/order` `TestSweepCompletesCODOrderWithApprovedReturn`. Not producible end to end through the gateway (unit level)."
 
   - id: order.receipt-seller-completion-clears-the-auto-complete-deadline
-    title: "Order receipt: Seller completion clears the auto-complete deadline"
+    title: "Order receipt: Completion clears the auto-complete deadline"
     persona: buyer
     priority: P2
     summary: "Unit-verified scenario of change order-receipt-completion."
     entry_route: /
     services: [order]
     acceptance:
-      - "Order receipt: Seller completion clears the auto-complete deadline"
+      - "Order receipt: Completion clears the auto-complete deadline"
     tags: [buyer, order, unit]
     status: not-testable
     notes: "VERIFIED BY order `internal/store` `TestCompletionClearsAutoCompleteAt`. Not producible end to end through the gateway (unit level)."
@@ -4952,7 +5395,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.receipt-seller-completion-still-works-and-emits-ordercompleted
-    title: "Order receipt: Seller completion still works and emits OrderCompleted"
+    title: "Order receipt: A seller completion is refused and emits nothing"
     persona: buyer
     priority: P1
     summary: "End-to-end scenario of change order-receipt-completion (initiative q10-order-lifecycle)."
@@ -4964,7 +5407,7 @@ features:
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.DecideReturn]
     acceptance:
-      - "Order receipt: Seller completion still works and emits OrderCompleted"
+      - "Order receipt: A seller completion is refused and emits nothing"
     tags: [buyer, order, lifecycle]
     status: not-testable
     tests:
@@ -5059,6 +5502,22 @@ features:
     tests:
       integration:
         - "contexts/ordering/order/internal/order/return_window_test.go::TestCreateReturnOnShippedOrderAcceptedAndAnnounced"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.follows-parcel-a-return-needs-a-delivery
+    title: "Order receipt: A return needs a delivery"
+    persona: buyer
+    priority: P1
+    summary: "Order receipt: A return needs a delivery (change order-follows-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the buyer asks for a return of a shipped order before its delivery, then after it"
+      - "Then the first request is refused as not delivered and the second is accepted"
+    tags: [order]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/parcel_test.go::TestAReturnNeedsADelivery"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.receipt-return-inside-the-window-after-completion-is-accepted
@@ -7084,6 +7543,121 @@ features:
       integration:
         - "contexts/ordering/order/internal/events/dispute_test.go::TestDisputeSellerFavourNoop"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.delivery-details-an-order-that-was-not-handed-over-has-a-fixed-reason
+    title: "Delivery details: An order that was not handed over has a fixed reason"
+    persona: admin
+    priority: P1
+    summary: "Delivery details: An order that was not handed over has a fixed reason (change delivery-details)"
+    entry_route: /
+    services: [order]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When order refuses with ErrNotHandedOver"
+      - "Then the status is FailedPrecondition with the reason ORDER_NOT_HANDED_OVER of the domain order"
+    tags: [delivery-details, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/delivery_refusal_test.go::TestAnOrderThatWasNotHandedOverHasItsReason"
+    notes: "delivery-details: no user journey; verified by the named test."
+
+  - id: order.shipment-staff-read
+    title: "Delivery details: Shipment staff read the address of a shipped order"
+    persona: admin
+    priority: P1
+    summary: "Delivery details: Shipment staff read the address of a shipped order (change delivery-details)"
+    entry_route: "/"
+    services: [order]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When staff with shipment.view ask for the delivery details of a SHIPPED order"
+      - "Then they read the recipient, phone, street, ward, province and the items, after order.delivery_view was written with the order id only"
+    tags: [delivery-details, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/delivery_details_test.go::TestStaffWhoSeeShipmentsReadTheDeliveryDetails"
+    notes: "delivery-details: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.nobody-else-reads
+    title: "Delivery details: Nobody else reads an address"
+    persona: admin
+    priority: P1
+    summary: "Delivery details: Nobody else reads an address (change delivery-details)"
+    entry_route: "/"
+    services: [order]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a visitor, the buyer, the seller, staff without shipment.view or a service asks"
+      - "Then the call is refused with Unauthenticated for a visitor and PermissionDenied for the others, and nothing is audited"
+    tags: [delivery-details, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/delivery_details_test.go::TestNobodyElseReadsTheDeliveryDetails"
+    notes: "delivery-details: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.only-while-shipped
+    title: "Delivery details: An address is readable only while the order is shipped"
+    persona: admin
+    priority: P1
+    summary: "Delivery details: An address is readable only while the order is shipped (change delivery-details)"
+    entry_route: "/"
+    services: [order]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When staff ask for an order that is pending, paid, completed or cancelled"
+      - "Then the call is refused with ORDER_NOT_HANDED_OVER and no address"
+    tags: [delivery-details, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/delivery_details_test.go::TestDeliveryDetailsOnlyWhileTheOrderIsShipped"
+    notes: "delivery-details: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.no-audit-no-address
+    title: "Delivery details: No address without an audit row"
+    persona: admin
+    priority: P1
+    summary: "Delivery details: No address without an audit row (change delivery-details)"
+    entry_route: "/"
+    services: [order]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the audit write fails"
+      - "Then the call is Unavailable and answers no address"
+    tags: [delivery-details, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/delivery_details_test.go::TestNoAddressWhenTheAuditIsDown"
+    notes: "delivery-details: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.erased-buyer
+    title: "Delivery details: An erased buyer is known by the stored address"
+    persona: admin
+    priority: P1
+    summary: "Delivery details: An erased buyer is known by the stored address (change delivery-details)"
+    entry_route: "/"
+    services: [order]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the buyer deleted the account, or another buyer typed the mask as name and street"
+      - "Then only the erased one answers erased with empty texts and the items"
+    tags: [delivery-details, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/delivery_details_test.go::TestAnErasedBuyerIsKnownByTheStoredAddress"
+        - "contexts/ordering/order/internal/rpc/delivery_details_test.go::TestAnErasedBuyerHasNoDeliveryText"
+    notes: "delivery-details: VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.finance-staff-access.finance-rights-each-permission-opens-its-own-calls
     title: "Finance rights: Each permission opens its own calls"
@@ -10929,13 +11503,13 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When the seller calls `CreateShipment` with a `tracking_code` that already belongs to another shipment, for their `Paid` order"
-      - "Then the call fails, the order is still `Paid`, no shipment row and no `OrderShipped` outbox row exists for it, and a retry with a fresh code ships it"
+      - "When every one of the 5 parcel codes made for the `CreateShipment` of a `Paid` order is already in use"
+      - "Then the call fails, the order is still `Paid` without a code and no shipment row and no `OrderShipped` outbox row exists for it"
     tags: [order]
     status: not-testable
     tests:
       unit:
-        - "contexts/ordering/order/internal/order/shipment_guard_test.go::TestCreateShipment_DuplicateTrackingCodeLeavesOrderUnshipped_Postgres"
+        - "contexts/ordering/order/internal/order/handover_test.go::TestFiveTakenCodesGiveUp"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.ofi-status-shipment-checkpoints-and-outbox-row-commi
     title: "Fulfilment: Status, shipment, checkpoints and outbox row commit together"
@@ -10946,7 +11520,7 @@ features:
     services: [order]
     acceptance:
       - "When the seller ships a `Paid` order"
-      - "Then the order status `Shipped`, one shipment row, its first checkpoint and one `OrderShipped` outbox row are all visible after the same single transaction, and when the outbox write is forced to fail none of the four is present"
+      - "Then the order status `Shipped`, one shipment row, no checkpoint and one `OrderShipped` outbox row are all visible after the same single transaction, and when the outbox write is forced to fail none of them is present"
     tags: [order, unit]
     status: not-testable
     notes: "VERIFIED BY order `internal/order` `TestCreateShipment_OutboxSameTransaction_Postgres`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
@@ -11011,7 +11585,7 @@ features:
     services: [order]
     acceptance:
       - "When the seller calls `CreateShipment` for their `Paid` order"
-      - "Then the order is `Shipped`, `tracking_code` is returned, and `GetShipmentTracking` by order id returns the shipment with one checkpoint"
+      - "Then the order is `Shipped`, the parcel code is returned as `tracking_code`, and `GetShipmentTracking` by order id returns the shipment without a checkpoint"
     tags: [order, unit]
     status: not-testable
     notes: "VERIFIED BY order `internal/order` `TestCreateShipment_PaidOrderShips`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
@@ -11034,7 +11608,7 @@ features:
     priority: P1
     summary: "Scenario of change order-fulfilment-integrity."
     entry_route: /
-    services: [order, promotion]
+    services: [order, promotion, logistics]
     acceptance:
       - "When the buyer calls `ConfirmReceipt` for a `Shipped` COD order that holds a shop voucher and a platform voucher"
       - "Then the order is `Completed` and `CommitReservation` is called once with the order id and once with `platform:<checkout id>`"
@@ -11042,19 +11616,6 @@ features:
     status: automated
     covered_by: "order/fulfilment_integrity.feature::Fulfilment: The buyer confirming a COD order commits its voucher"
     notes: "VERIFIED BY order `internal/order` `TestConfirmReceiptCommitsCODVouchers`."
-  - id: order.ofi-the-seller-completing-a-cod-order-commits-its-vo
-    title: "Fulfilment: The seller completing a COD order commits its voucher"
-    persona: seller
-    priority: P1
-    summary: "Unit-verified scenario of change order-fulfilment-integrity."
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "When the seller calls `UpdateOrderStatus` to `Completed` on a `Shipped` COD order that holds a shop voucher"
-      - "Then `CommitReservation` is called once with the order id"
-    tags: [order, unit]
-    status: not-testable
-    notes: "VERIFIED BY order `internal/order` `TestSellerCompletionCommitsCODVoucher`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
   - id: order.ofi-the-auto-complete-sweep-commits-a-cod-order-s-vo
     title: "Fulfilment: The auto-complete sweep commits a COD order's voucher"
     persona: buyer
@@ -12273,33 +12834,198 @@ features:
     status: not-testable
     notes: "VERIFIED BY `contexts/ordering/order/internal/store/listing_sales_partial_refund_test.go` `TestListingSales_ConcurrentPartialRefundsReverseTheCountOnce`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
 
-  - id: order.ofi-shipping-without-a-tracking-code-stores-none
-    title: "Fulfilment: Shipping without a tracking code stores none"
+  - id: order.hand-over-makes-one-code
+    title: "Hand-over: Every way of shipping makes one parcel code"
     persona: seller
     priority: P1
-    summary: "Unit-verified scenario of change order-shipment-and-partial-refund."
+    summary: "Scenario of change parcel-hand-over, capability order-lifecycle-guards."
     entry_route: /
     services: [order]
     acceptance:
-      - "When the seller ships two `Paid` orders without a tracking code, one through `CreateShipment` and one through `UpdateOrderStatus`"
-      - "Then both orders are `Shipped`, each has a shipment, and no shipment or order has a tracking code"
+      - "When one order is shipped with `CreateShipment` and another with `UpdateOrderStatus`"
+      - "Then each order, shipment and `OrderShipped` event hold the same code"
     tags: [order, unit]
     status: not-testable
-    notes: "VERIFIED BY order `internal/order` `TestShippingWithoutATrackingCodeNeverInventsOne`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
-
-  - id: order.ofi-createshipment-without-a-carrier-uses-the-default
-    title: "Fulfilment: CreateShipment without a carrier uses the default"
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/handover_test.go::TestEveryHandOverMakesOneCode"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.hand-over-has-no-carrier
+    title: "Hand-over: There is no carrier and no checkpoint"
     persona: seller
     priority: P1
-    summary: "Unit-verified scenario of change order-shipment-and-partial-refund."
+    summary: "Scenario of change parcel-hand-over, capability order-lifecycle-guards."
     entry_route: /
     services: [order]
     acceptance:
-      - "When the seller calls `CreateShipment` without a carrier for their `Paid` order"
-      - "Then the shipment's carrier is `SPX` and its first checkpoint names it"
+      - "When the seller ships an order"
+      - "Then the shipment and the event name no carrier and there is no checkpoint"
     tags: [order, unit]
     status: not-testable
-    notes: "VERIFIED BY order `internal/order` `TestCreateShipmentWithoutACarrierUsesTheDefault`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/handover_test.go::TestAHandOverHasNoCarrierAndNoCheckpoint"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.hand-over-refuses-a-typed-code
+    title: "Hand-over: A typed tracking code is refused"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change parcel-hand-over, capability order-lifecycle-guards."
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the seller or staff send a tracking code or number"
+      - "Then the call is refused before the audit and the order is unchanged"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/shipment_guard_test.go::TestATypedCodeIsRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.hand-over-makes-a-taken-code-again
+    title: "Hand-over: A taken code is made again"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change parcel-hand-over, capability order-lifecycle-guards."
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the code that is made is already in use"
+      - "Then a new code is made and one shipment and one event exist"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/handover_test.go::TestATakenCodeIsMadeAgain"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.hand-over-does-not-repeat-a-lost-claim
+    title: "Hand-over: A lost claim is not repeated"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change parcel-hand-over, capability order-lifecycle-guards."
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the compare-and-set write of the hand-over is lost"
+      - "Then the call fails and the transaction runs once"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/handover_test.go::TestALostClaimIsNotRepeated"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.hand-over-reads-the-listing-as-the-service
+    title: "A hand-over reads the listing as the service"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change parcel-hand-over, capability order-service-runtime."
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the hand-over reads a listing in the request of a user"
+      - "Then the call carries `service-order` with `listing.read` only"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/upstream/principal_test.go::TestAHandOverReadsTheListingAsTheService"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.hand-over-origin-read-once
+    title: "Shipping origin: a missing origin is read once from the listing"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change parcel-hand-over, capability shipping-origin."
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When staff ship an order without shop or sending province"
+      - "Then the listing is read once, the event holds both and the order row is unchanged"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/handover_test.go::TestTheOriginIsReadOnceFromListing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.hand-over-unknown-origin
+    title: "Shipping origin: an unknown origin refuses the hand-over"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change parcel-hand-over, capability shipping-origin."
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the listing is not found or lacks a value, or the address has no province"
+      - "Then the call fails with `SHIP_FROM_UNKNOWN` and nothing is written"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/handover_test.go::TestAnUnknownOriginIsRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.hand-over-listing-outage
+    title: "Shipping origin: a listing outage is not an unknown origin"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change parcel-hand-over, capability shipping-origin."
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When `listing` is unavailable during the hand-over"
+      - "Then the call fails with the status of the outage"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/handover_test.go::TestAListingOutageIsNotAnUnknownOrigin"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.hand-over-cancelled-order
+    title: "Shipping origin: a cancelled order keeps its refusal"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change parcel-hand-over, capability shipping-origin."
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a cancelled order without shop or province is shipped"
+      - "Then the refusal is the one of its status and no listing is read"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/handover_test.go::TestACancelledOrderKeepsItsRefusal"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.checkout-refuses-without-origin
+    title: "Shipping origin: checkout refuses a cart without an origin"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change parcel-hand-over, capability shipping-origin."
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the listing of a cart line names no shop or no sending province"
+      - "Then no order is placed and nothing is held"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/handover_test.go::TestCheckoutRefusesACartWithoutAnOrigin"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.preview-answers-without-origin
+    title: "Shipping origin: a preview without an origin still answers"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change parcel-hand-over, capability shipping-origin."
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the buyer previews the same cart"
+      - "Then the preview gives its quote"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/handover_test.go::TestAPreviewWithoutAnOriginStillAnswers"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.ofi-the-tracking-code-is-optional-in-the-database
     title: "Fulfilment: The tracking code is optional in the database"
@@ -12433,11 +13159,67 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When a seller ships with a tracking code that is in use, or ships a cancelled order"
-      - "Then the calls fail with reasons `TRACKING_CODE_TAKEN` and `ORDER_STATUS_NOT_ALLOWED`"
+      - "When a seller ships a cancelled order"
+      - "Then the call fails with reason `ORDER_STATUS_NOT_ALLOWED`"
     tags: [order, unit]
     status: not-testable
     notes: "order-refusal-reasons (order-service-runtime): VERIFIED BY order `internal/rpc` `TestShipmentRefusalsCarryAReason`. Unit level; no e2e scenario."
+
+  - id: order-service-runtime.refusal-reasons-hand-over-and-receipt-refusals-name-their-cause
+    title: "Refusal reasons: hand-over and receipt refusals name their cause"
+    persona: seller
+    priority: P1
+    summary: "Refusal reasons: hand-over and receipt refusals name their cause (change parcel-order-contract)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a typed tracking code is refused, the place an order is sent from is not known, or a receipt is confirmed before the parcel is delivered"
+      - "Then the status carries `TRACKING_CODE_NOT_ACCEPTED`, `SHIP_FROM_UNKNOWN` or `ORDER_NOT_DELIVERED`"
+    tags: [order, unit]
+    status: not-testable
+    notes: "parcel-order-contract (order-service-runtime): VERIFIED BY order `internal/rpc` `TestHandOverAndReceiptRefusalsCarryAReason`. Unit level; no e2e scenario."
+
+  - id: order-service-runtime.parcel-migration-old-orders-are-delivered-at-their-hand-over-and-the-step-reverses
+    title: "Parcel migration: old orders are delivered at their hand-over and the step reverses"
+    persona: admin
+    priority: P1
+    summary: "Parcel migration: old orders are delivered at their hand-over and the step reverses (change parcel-order-contract)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When `0010_parcel` runs on two shipped orders with one typed code and a pending order, and then its down step runs on rows with the new values"
+      - "Then both shipped orders are delivered at their hand-over with an empty code, the pending one is untouched, a second use of a code is refused, and down leaves only the earlier values"
+    tags: [order, unit]
+    status: not-testable
+    notes: "parcel-order-contract (order-service-runtime): VERIFIED BY order `internal/store` `TestTheParcelMigrationMarksOldOrdersAndReverses`. Unit level; no e2e scenario."
+
+  - id: order-service-runtime.parcel-migration-an-order-reads-when-it-was-delivered
+    title: "Parcel migration: an order reads when it was delivered"
+    persona: buyer
+    priority: P1
+    summary: "Parcel migration: an order reads when it was delivered (change parcel-order-contract)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When `GetOrder` reads an order with and without `delivered_at`"
+      - "Then the field carries the stored time, or is unset"
+    tags: [order, unit]
+    status: not-testable
+    notes: "parcel-order-contract (order-service-runtime): VERIFIED BY order `internal/rpc` `TestOrderHandler_GetOrder_DeliveredAt`. Unit level; no e2e scenario."
+
+  - id: order-service-runtime.parcel-migration-the-repair-leaves-an-order-on-the-road-untouched
+    title: "Parcel migration: the repair leaves an order on the road untouched"
+    persona: admin
+    priority: P1
+    summary: "Parcel migration: the repair leaves an order on the road untouched (change parcel-order-contract)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the repair script runs twice on orders handed over by an old pod and on an order with a system tracking code"
+      - "Then the first run marks only the SHIPPED and COMPLETED orders with a typed or empty code and no `delivered_at`, gives a SHIPPED one without a timer 7 days, and the second run changes no row"
+    tags: [order, unit]
+    status: not-testable
+    notes: "parcel-order-contract (order-service-runtime): VERIFIED BY order `internal/store` `TestTheRepairLeavesAnOrderOnTheRoadUntouched`. Unit level; no e2e scenario."
 
   - id: order-service-runtime.refusal-reasons-cart-refusals-name-their-cause
     title: "Refusal reasons: cart refusals name their cause"
@@ -13632,12 +14414,29 @@ features:
     services: [order]
     acceptance:
       - "When an order with a PENDING and an APPROVED return is CANCELLED, and the seller and staff approve the first, refund the second and reject both"
-      - "Then approving and refunding fail with `RETURN_STATUS_NOT_ALLOWED`, no undo is written, and the rejections succeed"
+      - "Then approving, refunding and rejecting fail with `RETURN_STATUS_NOT_ALLOWED` and no undo is written for a claim"
     tags: [order-reads-answers]
     status: not-testable
     tests:
       integration:
         - "contexts/ordering/order/internal/store/cancelled_order_test.go::TestACancelledOrderTakesNoMoreReturns"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.follows-parcel-a-cancel-closes-the-open-claims
+    title: "Undo record: A cancel closes the open claims"
+    persona: buyer
+    priority: P1
+    summary: "Undo record: A cancel closes the open claims (change order-follows-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When an order with a pending, an approved, a rejected and a decided claim is cancelled"
+      - "Then the two open claims read CLOSED with one `ReturnChanged` each before the undo and nothing changes them afterwards"
+    tags: [order]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/claims_closed_test.go::TestACancelClosesTheOpenClaims"
+        - "contexts/ordering/order/internal/app/wiring_test.go::TestAClosedClaimIsAnnouncedByTheRunningService"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.undo-record.undo-record-a-cancel-and-a-decision-at-once
@@ -14194,7 +14993,7 @@ features:
     entry_route: "/"
     services: [order]
     acceptance:
-      - "When a refund is asked for an unpaid online order, a cash order that is placed or shipped, and a cancelled order that was paid"
+      - "When a refund is asked for an unpaid online order, a cash order that is placed or on the road, and a cancelled order that was paid"
       - "Then each fails with `ORDER_NOT_REFUNDABLE` and writes nothing"
     tags: [goodwill-refund]
     status: not-testable
@@ -14202,6 +15001,22 @@ features:
       integration:
         - "contexts/ordering/order/internal/store/goodwill_test.go::TestAGoodwillRefundNeedsAPaidOrder"
     notes: "goodwill-refund (goodwill-refunds): VERIFIED BY the tests above; no e2e scenario."
+  - id: order.follows-parcel-a-cash-order-is-refundable-once-delivered
+    title: "Goodwill: A cash order is refundable once delivered"
+    persona: seller
+    priority: P1
+    summary: "Goodwill: A cash order is refundable once delivered (change order-follows-parcel)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a shipped and a completed cash order, each with and without a delivery, get a refund"
+      - "Then only the delivered ones are accepted"
+    tags: [order]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/parcel_test.go::TestACashGoodwillNeedsADelivery"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.goodwill-refunds.goodwill-refunds-and-returns-at-once-keep-the-caps
     title: "Goodwill: Refunds and returns at once keep the caps"

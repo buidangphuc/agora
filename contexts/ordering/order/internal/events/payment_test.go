@@ -421,7 +421,7 @@ func TestPaymentConsumer_ShippedOrderAcknowledgedWithoutChange(t *testing.T) {
 	ctx := context.Background()
 	r := newRig(t)
 	o := r.createOrder(store.Order{VoucherCode: "COD10", PaymentMethod: store.CodPaymentMethod})
-	if _, err := r.orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, []store.OrderStatus{store.OrderStatusPending}, "TRK"); err != nil {
+	if _, err := r.orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, []store.OrderStatus{store.OrderStatusPending}, "TRK-"+o.ID); err != nil {
 		t.Fatalf("ship: %v", err)
 	}
 	promo := &committer{}

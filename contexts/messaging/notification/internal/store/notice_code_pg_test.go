@@ -9,7 +9,9 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
+	logisticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/logistics/v1"
 	notificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/notification/v1"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 
 	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/store"
 )
@@ -27,15 +29,17 @@ func TestANoticeKeepsItsCodeAndEveryParameter(t *testing.T) {
 	repo := store.NewNotifications(notifDB(t))
 	params := &notificationv1.NotificationParams{
 		OrderId: proto.String("O1"), ListingId: proto.String("L1"), ListingTitle: proto.String(`Giày "$&" {reason}`),
-		SenderName: proto.String("an"), TrackingCode: proto.String("T1"), CarrierName: proto.String("GHN"),
+		SenderName: proto.String("an"), TrackingCode: proto.String("T1"), CarrierName: proto.String("Chuồn Chuồn"),
 		Amount: proto.Int64(1<<53 + 1), PreviousAmount: proto.Int64(1 << 62), Xu: proto.Int64(10000),
 		Currency: proto.String("VND"), Stock: proto.Int32(0),
 		Deadline:         timestamppb.New(time.Date(2026, 12, 31, 1, 2, 3, 4000, time.UTC)),
 		ModerationReason: listingv1.ModerationReason_MODERATION_REASON_COUNTERFEIT.Enum(),
 		MessageExcerpt:   proto.String(""), SenderErased: proto.Bool(false),
+		ParcelReason: logisticsv1.ParcelReason_PARCEL_REASON_NO_ANSWER.Enum(),
+		CancelReason: orderv1.CancelReason_CANCEL_REASON_PARCEL_LOST.Enum(),
 	}
-	if fields := params.ProtoReflect().Descriptor().Fields(); fields.Len() != 15 {
-		t.Fatalf("NotificationParams has %d fields, this test sets 15", fields.Len())
+	if fields := params.ProtoReflect().Descriptor().Fields(); fields.Len() != 17 {
+		t.Fatalf("NotificationParams has %d fields, this test sets 17", fields.Len())
 	}
 	code := notificationv1.NotificationCode_NOTIFICATION_CODE_LISTING_REJECTED_SELLER
 	if _, err := repo.CreateNotification(context.Background(), &notificationv1.Notification{UserId: "alice", Code: code, Params: params}); err != nil {

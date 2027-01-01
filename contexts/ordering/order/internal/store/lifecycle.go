@@ -93,7 +93,7 @@ func (r *PostgresOrderRepository) clearOwed(ctx context.Context, column, id stri
 
 func (r *PostgresOrderRepository) ListAutoCompletable(ctx context.Context, now time.Time, limit int) ([]Order, error) {
 	q := `SELECT ` + orderColumns + ` FROM orders
-		WHERE status = $1 AND auto_complete_at IS NOT NULL AND auto_complete_at <= $2
+		WHERE status = $1 AND delivered_at IS NOT NULL AND auto_complete_at IS NOT NULL AND auto_complete_at <= $2
 		  AND NOT EXISTS (SELECT 1 FROM order_returns r WHERE r.order_id = orders.id
 		                  AND (r.status = $3 OR (r.status = $4 AND orders.paid_at IS NOT NULL)))
 		ORDER BY auto_complete_at, id LIMIT $5`

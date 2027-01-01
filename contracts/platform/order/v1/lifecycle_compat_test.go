@@ -517,7 +517,7 @@ func TestLifecycleContract_EnumsHaveFixedNamesAndNumbers(t *testing.T) {
 		},
 		"ReturnStatus": {
 			"RETURN_STATUS_UNSPECIFIED=0", "RETURN_STATUS_PENDING=1", "RETURN_STATUS_APPROVED=2",
-			"RETURN_STATUS_REJECTED=3", "RETURN_STATUS_REFUND_DECIDED=6",
+			"RETURN_STATUS_REJECTED=3", "RETURN_STATUS_REFUND_DECIDED=6", "RETURN_STATUS_CLOSED=7",
 		},
 	}
 	for name, want := range cases {
@@ -883,7 +883,7 @@ func TestLifecycleContract_DerivationRulesAreDocumented(t *testing.T) {
 		{"Order", "payment_due_at", []string{"created_at + 24h", "unset for COD", "before the deploy"}},
 		{"Order", "ship_by", []string{"2 days"}},
 		{"Order", "return_window_ends_at", []string{"15 days"}},
-		{"Order", "auto_complete_at", []string{"7 days"}},
+		{"Order", "auto_complete_at", []string{"delivered_at", "7 days"}},
 		{"OrderReturn", "can_escalate", []string{"server-computed", "REJECTED", "SHIPPED", "cash", "approval", "7 days", "3 days"}},
 	}
 	for _, c := range cases {

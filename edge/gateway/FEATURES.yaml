@@ -2359,6 +2359,44 @@ features:
         - "edge/gateway/internal/edge/order_staff_policy_test.go::TestOrderProceduresNeedTheirPermission"
         - "edge/gateway/internal/edge/policy_test.go::TestAdminProceduresPinnedSet"
 
+  - id: gateway.delivery-details-only-shipment-view-passes-the-edge
+    title: "Delivery details: Only shipment.view passes the edge"
+    persona: admin
+    priority: P1
+    summary: "Delivery details: Only shipment.view passes the edge (change delivery-details)"
+    entry_route: /
+    services: [gateway]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When holders of one permission each, a seller, a token with the old admin scopes and a visitor call GetDeliveryDetails through the gateway"
+      - "Then only the holder of shipment.view reaches order, a visitor gets HTTP 401 and all others HTTP 403"
+    tags: [delivery-details, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/order_staff_policy_test.go::TestOrderProceduresNeedTheirPermission"
+    notes: "delivery-details: no user journey; verified by the named test."
+
+  - id: gateway.delivery-details-the-edge-repeats-the-read-when-order-is-down
+    title: "Delivery details: The edge repeats the read when order is down"
+    persona: admin
+    priority: P1
+    summary: "Delivery details: The edge repeats the read when order is down (change delivery-details)"
+    entry_route: /
+    services: [gateway]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When order answers UNAVAILABLE to GetDeliveryDetails"
+      - "Then the gateway calls it again, as for other reads"
+    tags: [delivery-details, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/write_once_test.go::TestOnlyRepeatableReadsAreRetriedOnUnavailable"
+    notes: "delivery-details: no user journey; verified by the named test."
+
   - id: gateway.order-edge-reads-are-repeated-changes-are-not
     title: "Order edge: Reads are repeated, changes are not"
     persona: admin
@@ -5382,7 +5420,7 @@ features:
     entry_route: /
     services: [gateway]
     acceptance:
-      - "When a visitor posts a `purchase` beacon with the payment type \"1\" or \"cod\" and the shipping tier \"SPX_STANDARD\", and another with \"COD\" and \"FREE\""
+      - "When a visitor posts a `purchase` beacon with the payment type \"1\" or \"cod\" and the shipping tier \"CARRIER_STANDARD\", and another with \"COD\" and \"FREE\""
       - "Then both events are published, the first with both fields empty and the second with both values"
     tags: [typed-values]
     status: not-testable

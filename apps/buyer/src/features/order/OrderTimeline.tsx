@@ -1,11 +1,22 @@
 import React from "react";
 
 import type { Tone } from "@/components/ui/tones";
-import type { ViewSagaStep, ViewShipment } from "@/lib/gateway/orders";
+import { formatDateTime } from "@/domain/dateTime";
+import type {
+  TrackingResult,
+  ViewSagaStep,
+  ViewTracking,
+} from "@/lib/gateway/orders";
+import { ParcelReason } from "@fe-platform/contract/platform/logistics/v1/logistics_pb";
 import {
   SagaStepKind,
   SagaStepStatus,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
+import {
+  SHIPPING_BRAND,
+  parcelReasonText,
+  parcelStateText,
+} from "@fe-platform/contract/views/parcels";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
 import { Timeline, type TimelineItem } from "@fe-platform/ui/adapters/Timeline";
@@ -36,13 +47,19 @@ function isFailure(step: ViewSagaStep): boolean {
   return step.status === SagaStepStatus.COMPENSATED;
 }
 
-function checkpointItems(shipment: ViewShipment): TimelineItem[] {
-  // The gateway returns checkpoints oldest first; show the newest on top.
-  return [...shipment.checkpoints].reverse().map((c, i) => ({
-    key: `${c.timestamp}-${i}`,
+function checkpointItems(parcel: ViewTracking): TimelineItem[] {
+  return [...parcel.steps].reverse().map((step, i) => ({
+    key: `${step.occurredAt}-${i}`,
     testId: "timeline-checkpoint",
-    title: c.description || "Cập nhật",
-    description: [c.location, c.timestamp].filter(Boolean).join(" · "),
+    title: parcelStateText(step.state, "vi"),
+    description: [
+      step.reason !== ParcelReason.UNSPECIFIED
+        ? parcelReasonText(step.reason, "vi")
+        : "",
+      step.occurredAt ? formatDateTime(step.occurredAt) : "",
+    ]
+      .filter(Boolean)
+      .join(" · "),
     tone: i === 0 ? "primary" : "neutral",
     current: i === 0,
   }));
@@ -78,22 +95,26 @@ function sagaItems(steps: ViewSagaStep[]): TimelineItem[] {
 }
 
 /**
- * Order timeline on `Timeline`: shipment checkpoints (newest first), else the
+ * Order timeline on `Timeline`: the moves of the parcel (newest first), else the
  * saga steps with an explicit failure checkpoint, else Empty. Server-compatible.
  * Pass `orderId` to offer "Mua lại" in the failure alert.
  */
 export function OrderTimeline({
-  shipment,
+  tracking,
+  awaitsParcel = false,
   sagaSteps,
   orderId,
 }: {
-  shipment: ViewShipment | null;
+  tracking: TrackingResult | null;
+  awaitsParcel?: boolean;
   sagaSteps: ViewSagaStep[];
   orderId?: string;
 }) {
-  const hasCheckpoints = (shipment?.checkpoints.length ?? 0) > 0;
+  const parcel = tracking?.status === "ok" ? tracking.parcel : null;
+  const waiting = tracking?.status === "waiting" && awaitsParcel;
+  const unavailable = tracking?.status === "unavailable";
   const hasSaga = sagaSteps.length > 0;
-  const failure = !hasCheckpoints
+  const failure = !parcel
     ? sagaSteps.find((s) => isFailure(s) && s.detail) ||
       sagaSteps.find(isFailure)
     : undefined;
@@ -107,15 +128,15 @@ export function OrderTimeline({
         <h2 className="text-lg font-semibold text-text-primary">
           Hành trình đơn hàng
         </h2>
-        {shipment && (
+        {parcel && (
           <p className="mt-1 break-words text-sm text-text-secondary">
-            {shipment.carrier || "Đơn vị vận chuyển"} · Mã vận đơn:{" "}
+            {SHIPPING_BRAND.vi} · Mã vận đơn:{" "}
             <span className="font-semibold text-text-primary">
-              {shipment.trackingCode || "—"}
+              {parcel.code || "—"}
             </span>{" "}
             ·{" "}
             <span className="font-medium text-text-primary">
-              {shipment.statusText}
+              {parcelStateText(parcel.state, "vi")}
             </span>
           </p>
         )}
@@ -135,17 +156,26 @@ export function OrderTimeline({
         </div>
       )}
 
-      <div className="mt-6">
-        {!hasCheckpoints && !hasSaga ? (
-          <div data-testid="timeline-empty">
-            <Empty description="Chưa có thông tin vận chuyển cho đơn hàng này." />
-          </div>
-        ) : hasCheckpoints && shipment ? (
-          <Timeline items={checkpointItems(shipment)} />
-        ) : (
+      <div className="mt-6 flex flex-col gap-4">
+        {waiting && (
+          <p className="text-sm text-text-secondary">Đang chờ tạo kiện</p>
+        )}
+        {unavailable && (
+          <Alert type="warning" description="Chưa tải được hành trình" />
+        )}
+        {parcel ? (
+          <Timeline items={checkpointItems(parcel)} />
+        ) : hasSaga ? (
           <div data-testid="timeline-saga">
             <Timeline items={sagaItems(sagaSteps)} />
           </div>
+        ) : (
+          !waiting &&
+          !unavailable && (
+            <div data-testid="timeline-empty">
+              <Empty description="Chưa có thông tin vận chuyển cho đơn hàng này." />
+            </div>
+          )
         )}
       </div>
     </div>

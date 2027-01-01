@@ -42,7 +42,7 @@ export default async function BuyerOrderDetailPage(props: {
       searchParams,
     );
 
-  // Resolve ownership first: nothing else (shipment, saga, items) is fetched
+  // Resolve ownership first: nothing else (parcel, saga, items) is fetched
   // or rendered unless the order is the caller's own.
   const res = await loadOrderResult(params.id);
 
@@ -99,7 +99,7 @@ export default async function BuyerOrderDetailPage(props: {
           disputesFailed={disputeRes.status !== "ok"}
           timeline={
             <Suspense fallback={<OrderTimelineSkeleton />}>
-              <OrderTimelineSection orderId={res.order.id} />
+              <OrderTimelineSection order={res.order} />
             </Suspense>
           }
         />

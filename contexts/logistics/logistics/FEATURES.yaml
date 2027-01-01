@@ -183,6 +183,25 @@ features:
     unit:
       - "contexts/logistics/logistics/internal/events/consumers_test.go::TestAShippedOrderMakesAParcel"
   notes: "logistics-parcels: no user journey until the app exists and order fills the parcel fields; verified by the named test."
+- id: logistics.parcels-the-event-of-order-makes-a-parcel
+  title: "Logistics parcels: The event of order makes a parcel"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change parcel-hand-over.
+  entry_route: /
+  services: [order, logistics]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When the OrderShipped events that order produces are read"
+    - "Then each makes a parcel with the values of the event"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/logistics/logistics/internal/events/order_contract_test.go::TestOrderShippedOfOrderMakesAParcel"
+      - "contexts/ordering/order/internal/events/order_shipped_contract_test.go::TestTheHandOverMatchesTheGoldenFile"
+  notes: "parcel-hand-over: a contract of two units; no user journey of its own."
 - id: logistics.parcels-one-parcel-for-each-order
   title: "Logistics parcels: One parcel for each order"
   persona: admin
@@ -327,6 +346,96 @@ features:
     unit:
       - "infra/observability/tests/test_parcel_alert.py::test_a_refused_shipped_order_fires"
   notes: "logistics-never-loses-a-hand-over: a fault inside the service that no user journey can cause; verified by the named test."
+- id: logistics.parcels-a-waiting-shipped-order-is-measured
+  title: "Logistics parcels: A waiting shipped order is measured"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change hand-over-waits-with-a-sign.
+  entry_route: /
+  services: [logistics]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When the store fails for an OrderShipped, then stores it, or a record is refused for good"
+    - "Then logistics.parcel_event_age is above 0 only during the outage"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/logistics/logistics/internal/events/waiting_test.go::TestAWaitingShippedOrderIsMeasured"
+  notes: "hand-over-waits-with-a-sign: a fault inside the service that no user journey can cause; verified by the named test."
+- id: logistics.parcels-a-panic-ends-the-wait
+  title: "Logistics parcels: A panic ends the wait"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change hand-over-waits-with-a-sign.
+  entry_route: /
+  services: [logistics]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When the handler panics for an OrderShipped that was waiting"
+    - "Then the age is 0"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/logistics/logistics/internal/events/waiting_test.go::TestAPanicEndsTheWaitOfAShippedOrder"
+  notes: "hand-over-waits-with-a-sign: a fault inside the service that no user journey can cause; verified by the named test."
+- id: logistics.parcels-a-blocked-store-is-given-up-and-measured
+  title: "Logistics parcels: A blocked store is given up and measured"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change hand-over-waits-with-a-sign.
+  entry_route: /
+  services: [logistics]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When the store does not answer"
+    - "Then the attempt ends after 30 seconds with an error that is tried again, and the age is reported"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/logistics/logistics/internal/events/waiting_test.go::TestABlockedShippedOrderIsGivenUpAndMeasured"
+  notes: "hand-over-waits-with-a-sign: a fault inside the service that no user journey can cause; verified by the named test."
+- id: logistics.parcels-the-running-service-reports-the-age
+  title: "Logistics parcels: The running service reports the age"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change hand-over-waits-with-a-sign.
+  entry_route: /
+  services: [logistics]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When the service runs"
+    - "Then it reports the counter of refusals and the age"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/logistics/logistics/internal/app/parcel_metrics_wiring_test.go::TestRunReportsTheParcelEventMeasures"
+  notes: "hand-over-waits-with-a-sign: a fault inside the service that no user journey can cause; verified by the named test."
+- id: logistics.parcels-a-waiting-hand-over-raises-an-alert
+  title: "Logistics parcels: A waiting hand-over raises an alert"
+  persona: admin
+  priority: P1
+  summary: Unit-verified scenario of change hand-over-waits-with-a-sign.
+  entry_route: /
+  services: [logistics]
+  preconditions:
+    login: guest
+  acceptance:
+    - "When the age stays above 900 seconds for 5 minutes"
+    - "Then ParcelHandOverWaiting fires, and ends when the age is 0"
+  tags: [logistics-parcels, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "infra/observability/tests/test_parcel_alert.py::test_a_waiting_hand_over_fires"
+  notes: "hand-over-waits-with-a-sign: a fault inside the service that no user journey can cause; verified by the named test."
 - id: logistics.parcels-the-new-parcel-is-announced
   title: "Logistics parcels: The new parcel is announced"
   persona: admin

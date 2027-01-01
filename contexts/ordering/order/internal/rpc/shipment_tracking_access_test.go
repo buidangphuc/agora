@@ -15,7 +15,7 @@ func trackingRig(t *testing.T) (orderRig, store.Shipment) {
 	t.Helper()
 	r := newOrderRig(t, &fakeAudit{})
 	sh, err := r.ships.CreateShipment(context.Background(), store.Shipment{
-		OrderID: "ord_p", Carrier: "SPX", TrackingCode: "SPX-TRACK-1",
+		OrderID: "ord_p", Carrier: "Chuồn Chuồn", TrackingCode: "TRACK-1",
 		Checkpoints: []store.ShipmentCheckpoint{{Location: "Hub A", Description: "picked up"}},
 	})
 	if err != nil {
@@ -40,7 +40,7 @@ func TestGetShipmentTrackingBuyerAndSellerAllowed(t *testing.T) {
 		t.Fatalf("buyer checkpoints = %d, want 2", got)
 	}
 	seller := scopedUser("sa", "order.read")
-	resp, err = r.h.GetShipmentTracking(seller, &orderv1.GetShipmentTrackingRequest{TrackingCode: "SPX-TRACK-1"})
+	resp, err = r.h.GetShipmentTracking(seller, &orderv1.GetShipmentTrackingRequest{TrackingCode: "TRACK-1"})
 	if err != nil {
 		t.Fatalf("seller by tracking_code: %v", err)
 	}
@@ -66,7 +66,7 @@ func TestGetShipmentTrackingStrangerPermissionDenied(t *testing.T) {
 	for _, req := range []*orderv1.GetShipmentTrackingRequest{
 		{OrderId: "ord_p"},
 		{ShipmentId: sh.ID},
-		{TrackingCode: "SPX-TRACK-1"},
+		{TrackingCode: "TRACK-1"},
 	} {
 		resp, err := r.h.GetShipmentTracking(stranger, req)
 		wantCode(t, err, codes.PermissionDenied)
@@ -78,13 +78,13 @@ func TestGetShipmentTrackingStrangerPermissionDenied(t *testing.T) {
 
 func TestGetShipmentTrackingServiceWithoutScopeDenied(t *testing.T) {
 	r, _ := trackingRig(t)
-	_, err := r.h.GetShipmentTracking(serviceCtx("order.write"), &orderv1.GetShipmentTrackingRequest{TrackingCode: "SPX-TRACK-1"})
+	_, err := r.h.GetShipmentTracking(serviceCtx("order.write"), &orderv1.GetShipmentTrackingRequest{TrackingCode: "TRACK-1"})
 	wantCode(t, err, codes.PermissionDenied)
 }
 
 func TestGetShipmentTrackingAnonymousUnauthenticated(t *testing.T) {
 	r, _ := trackingRig(t)
-	req := &orderv1.GetShipmentTrackingRequest{TrackingCode: "SPX-TRACK-1"}
+	req := &orderv1.GetShipmentTrackingRequest{TrackingCode: "TRACK-1"}
 	_, err := r.h.GetShipmentTracking(context.Background(), req)
 	wantCode(t, err, codes.Unauthenticated)
 	anon := withPrincipal(context.Background(), &commonv1.Principal{Id: "anonymous", Type: commonv1.PrincipalType_PRINCIPAL_TYPE_ANONYMOUS})

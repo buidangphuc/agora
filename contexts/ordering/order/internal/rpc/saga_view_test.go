@@ -181,7 +181,7 @@ func TestForceFailSaga_ShippedOrderRefused(t *testing.T) {
 	if _, err := r.orders.UpdateOrderStatusFrom(context.Background(), r.order.ID, store.OrderStatusPaid, []store.OrderStatus{store.OrderStatusPending}, ""); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := r.orders.UpdateOrderStatusFrom(context.Background(), r.order.ID, store.OrderStatusShipped, []store.OrderStatus{store.OrderStatusPaid}, "T"); err != nil {
+	if _, err := r.orders.UpdateOrderStatusFrom(context.Background(), r.order.ID, store.OrderStatusShipped, []store.OrderStatus{store.OrderStatusPaid}, "TRK-"+r.order.ID); err != nil {
 		t.Fatal(err)
 	}
 	_, err := r.h.ForceFailSaga(adminCtx(), &orderv1.ForceFailSagaRequest{OrderId: r.order.ID, FailStep: "shipping"})
@@ -190,6 +190,23 @@ func TestForceFailSaga_ShippedOrderRefused(t *testing.T) {
 	}
 	if o, _ := r.orders.GetOrder(context.Background(), r.order.ID); o.Status != store.OrderStatusShipped {
 		t.Fatalf("order %v", o.Status)
+	}
+
+	delivered, err := r.orders.GetOrder(context.Background(), r.order.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	since := time.Now().Add(-store.HangsAfter - time.Hour)
+	delivered.ShippedAt, delivered.DeliveredAt = &since, &since
+	if _, err := r.orders.CreateOrder(context.Background(), delivered); err != nil {
+		t.Fatal(err)
+	}
+	_, err = r.h.ForceFailSaga(adminCtx(), &orderv1.ForceFailSagaRequest{OrderId: r.order.ID, FailStep: "shipping"})
+	if status.Code(err) != codes.FailedPrecondition {
+		t.Fatalf("delivered: want FailedPrecondition, got %v", err)
+	}
+	if o, _ := r.orders.GetOrder(context.Background(), r.order.ID); o.Status != store.OrderStatusShipped {
+		t.Fatalf("delivered order %v", o.Status)
 	}
 }
 

@@ -11158,7 +11158,7 @@ features:
     priority: P1
     summary: "Scenario of change phone-email-login (user-display-name)."
     entry_route: /
-    services: [identity, engagement, chat, gateway]
+    services: [identity, engagement, chat, gateway, logistics]
     acceptance:
       - "When a buyer sets a name on the account page, writes a review and a chat message, and a buyer without a name does the same"
       - "Then the review and the message carry the name of the first buyer and no name for the second"

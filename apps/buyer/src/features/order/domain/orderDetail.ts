@@ -1,51 +1,53 @@
 import type { ViewOrder } from "@/lib/gateway/orders";
-import {
-  CancelReason,
-  OrderStatus,
-} from "@fe-platform/contract/platform/order/v1/order_pb";
+import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import { buyerCancelNote } from "@fe-platform/contract/views/cancelReasons";
+import { orderStateText } from "@fe-platform/contract/views/orders";
 import type { StepItem } from "@fe-platform/ui/adapters/Stepper";
-import { awaitsPayment, canPayAgain, canReturn } from "./lifecycle";
+import {
+  awaitsPayment,
+  canConfirmReceipt,
+  canPayAgain,
+  canReturn,
+  returnWindowClosed,
+} from "./lifecycle";
 
 /** Cancel on the detail is offered while the order is pending or paid. */
 export function canCancelFromDetail(status: OrderStatus): boolean {
   return status === OrderStatus.PENDING || status === OrderStatus.PAID;
 }
 
-const STEP_TITLES = [
-  "Đã đặt hàng",
-  "Đã thanh toán",
-  "Đóng gói",
-  "Đang vận chuyển",
-  "Đã nhận hàng",
+const PAID_LAST: readonly PaymentMethod[] = [
+  PaymentMethod.UNSPECIFIED,
+  PaymentMethod.COD,
 ];
 
-/** The step the order is on (1-based); a completed order has finished all five. */
-function currentStep(status: OrderStatus): number {
-  switch (status) {
-    case OrderStatus.COMPLETED:
-      return 6;
-    case OrderStatus.SHIPPED:
-      return 4;
-    case OrderStatus.PAID:
-      return 3;
-    case OrderStatus.PENDING:
-      return 2;
-    default:
-      return 1;
-  }
-}
-
-export function orderSteps(status: OrderStatus): StepItem[] {
-  const current = currentStep(status);
-  return STEP_TITLES.map((title, i) => {
-    const n = i + 1;
-    return {
-      id: n,
-      title,
-      status: n < current ? "complete" : n === current ? "current" : "upcoming",
-    };
-  });
+export function orderSteps(order: ViewOrder): StepItem[] {
+  const paidLast = PAID_LAST.includes(order.paymentMethod);
+  const delivered =
+    Boolean(order.deliveredAt) || order.status === OrderStatus.COMPLETED;
+  const packed =
+    order.status === OrderStatus.SHIPPED ||
+    order.status === OrderStatus.COMPLETED;
+  const paid = {
+    title: "Đã thanh toán",
+    done: paidLast ? delivered : order.paidAt !== "",
+  };
+  const journey = [
+    { title: "Đóng gói", done: packed },
+    { title: "Đang vận chuyển", done: delivered },
+    { title: "Đã giao", done: delivered },
+  ];
+  const steps = [
+    { title: "Đã đặt hàng", done: true },
+    ...(paidLast ? [...journey, paid] : [paid, ...journey]),
+  ];
+  const current = steps.findIndex((s) => !s.done);
+  return steps.map((s, i) => ({
+    id: i + 1,
+    title: s.title,
+    status: s.done ? "complete" : i === current ? "current" : "upcoming",
+  }));
 }
 
 export interface OrderDetailState {
@@ -54,34 +56,15 @@ export interface OrderDetailState {
   completed: boolean;
   cancellable: boolean;
   returnable: boolean;
+  receivable: boolean;
+  returnClosed: boolean;
+  stateText: string;
   isOnlinePending: boolean;
   payable: boolean;
   /** A free order that payment has not confirmed yet. */
   confirming: boolean;
   cancelNote: string;
   steps: StepItem[];
-}
-
-function cancelNote(order: ViewOrder): string {
-  switch (order.cancelReason) {
-    case CancelReason.PAYMENT_EXPIRED:
-      return "Đơn hàng đã hết hạn thanh toán và được hệ thống hủy tự động.";
-    case CancelReason.SELLER_UNAVAILABLE: {
-      const note =
-        "Người bán không thể giao đơn hàng này nên hệ thống đã hủy đơn.";
-      const back = [
-        order.paidAt && order.totalAmount > 0 ? "số tiền đã thanh toán" : "",
-        order.xuAmount > 0 ? "số xu đã dùng" : "",
-      ]
-        .filter(Boolean)
-        .join(" và ");
-      return back
-        ? `${note} ${back.charAt(0).toUpperCase()}${back.slice(1)} sẽ được hoàn lại.`
-        : note;
-    }
-    default:
-      return "Tồn kho sản phẩm đã được hoàn lại cho người bán.";
-  }
 }
 
 export function orderDetailState(
@@ -96,12 +79,15 @@ export function orderDetailState(
     completed: order.status === OrderStatus.COMPLETED,
     cancellable: canCancelFromDetail(order.status),
     returnable: canReturn(order, now),
+    receivable: canConfirmReceipt(order),
+    returnClosed: returnWindowClosed(order, now),
+    stateText: orderStateText(order),
     isOnlinePending,
     payable: isOnlinePending && canPayAgain(order, now),
     confirming:
       order.status === OrderStatus.PENDING &&
       order.paymentMethod === PaymentMethod.NOT_NEEDED,
-    cancelNote: cancelled ? cancelNote(order) : "",
-    steps: orderSteps(order.status),
+    cancelNote: cancelled ? buyerCancelNote(order) : "",
+    steps: orderSteps(order),
   };
 }

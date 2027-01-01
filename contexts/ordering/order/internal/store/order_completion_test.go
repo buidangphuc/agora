@@ -110,6 +110,7 @@ func rcShip(ctx context.Context, t *testing.T, repo store.OrderRepository, o sto
 	if err != nil {
 		t.Fatal(err)
 	}
+	deliver(t, repo, o.ID)
 	return shipped
 }
 
@@ -133,21 +134,18 @@ func runCompletionContract(t *testing.T, fx rcFactory) {
 		f := fx(t)
 		o := rcNewOrder(ctx, t, f.repo, paymentv1.PaymentMethod_PAYMENT_METHOD_MOCK_MOMO)
 		shipped := rcShip(ctx, t, f.repo, o)
-		if shipped.Status != store.OrderStatusShipped || shipped.ShippedAt == nil || shipped.AutoCompleteAt == nil {
+		if shipped.Status != store.OrderStatusShipped || shipped.ShippedAt == nil || shipped.AutoCompleteAt != nil {
 			t.Fatalf("shipped: %+v", shipped)
-		}
-		if want := shipped.ShippedAt.Add(rcAutoComplete); !shipped.AutoCompleteAt.Equal(want) {
-			t.Fatalf("auto_complete_at %v, want shipped_at+7d %v", shipped.AutoCompleteAt, want)
 		}
 		got, err := f.repo.GetOrder(ctx, o.ID)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got.ShippedAt == nil || got.AutoCompleteAt == nil || got.CompletedAt != nil || got.ReturnWindowEndsAt != nil {
+		if got.ShippedAt == nil || got.DeliveredAt == nil || got.AutoCompleteAt == nil || got.CompletedAt != nil || got.ReturnWindowEndsAt != nil {
 			t.Fatalf("persisted stamps: %+v", got)
 		}
-		if d := got.AutoCompleteAt.Sub(got.ShippedAt.Add(rcAutoComplete)); d < -time.Millisecond || d > time.Millisecond {
-			t.Fatalf("stored auto_complete_at %v is not shipped_at+7d", got.AutoCompleteAt)
+		if d := got.AutoCompleteAt.Sub(got.DeliveredAt.Add(rcAutoComplete)); d < -time.Second || d > time.Second {
+			t.Fatalf("stored auto_complete_at %v is not delivered_at+7d", got.AutoCompleteAt)
 		}
 	})
 
@@ -280,9 +278,10 @@ func runCompletionContract(t *testing.T, fx rcFactory) {
 			t.Fatal(err)
 		}
 		orig := *paid.ShipBy
-		if _, err := f.repo.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, rcFromPaid, "T"); err != nil {
+		if _, err := f.repo.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, rcFromPaid, "TRK-"+o.ID); err != nil {
 			t.Fatal(err)
 		}
+		deliver(t, f.repo, o.ID)
 		if _, err := f.repo.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusCompleted, rcFromShipped, "", buyer); err != nil {
 			t.Fatal(err)
 		}

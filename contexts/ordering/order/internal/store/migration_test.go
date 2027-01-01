@@ -144,7 +144,7 @@ func TestShipmentTrackingCodeIsOptionalAndUnique(t *testing.T) {
 	pool := pgPool(t)
 	insertPlainOrder(t, pool, "o1")
 	insert := func(id, code string) error {
-		_, err := pool.Exec(t.Context(), `INSERT INTO shipments (id, order_id, carrier, tracking_code) VALUES ($1, 'o1', 'SPX', NULLIF($2, ''))`, id, code)
+		_, err := pool.Exec(t.Context(), `INSERT INTO shipments (id, order_id, carrier, tracking_code) VALUES ($1, 'o1', 'Chuồn Chuồn', NULLIF($2, ''))`, id, code)
 		return err
 	}
 	for _, s := range [][2]string{{"s-1", "TRK"}, {"s-2", ""}, {"s-3", ""}} {
@@ -199,32 +199,97 @@ func TestProcessedEventsPrimaryKey(t *testing.T) {
 	}
 }
 
+func upTo(t *testing.T, dir, last string) fs.FS {
+	t.Helper()
+	files := fstest.MapFS{}
+	all, err := filepath.Glob(dir + "/*.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range all {
+		if name := filepath.Base(f); name[:4] <= last {
+			data, err := os.ReadFile(f)
+			if err != nil {
+				t.Fatal(err)
+			}
+			files[name] = &fstest.MapFile{Data: data}
+		}
+	}
+	return files
+}
+
+func TestTheParcelMigrationMarksOldOrdersAndReverses(t *testing.T) {
+	dir, url := testkit.UnitMigrations(t), testkit.EmptyDB(t).Owner
+	pool := openPool(t, url)
+	if err := migrate.Up(t.Context(), url, upTo(t, dir, "0009")); err != nil {
+		t.Fatalf("migrate to 0009: %v", err)
+	}
+	mustExec(t, pool, `INSERT INTO orders (id, buyer_id, seller_id, total_amount, status, tracking_number, shipped_at, completed_at, updated_at) VALUES
+		('road', 'b', 's', 100, 3, 'TYPED', '2026-01-01Z', NULL, '2026-01-09Z'),
+		('done', 'b', 's', 100, 4, 'TYPED', NULL, '2026-01-02Z', '2026-01-09Z'),
+		('new', 'b', 's', 100, 1, '', NULL, NULL, '2026-01-09Z')`)
+	if err := migrate.Up(t.Context(), url, upTo(t, dir, "0010")); err != nil {
+		t.Fatalf("migrate to 0010: %v", err)
+	}
+	for _, q := range []string{
+		`id = 'road' AND delivered_at = '2026-01-01Z' AND tracking_number = ''`,
+		`id = 'done' AND delivered_at = '2026-01-02Z' AND tracking_number = ''`,
+		`id = 'new' AND delivered_at IS NULL`,
+	} {
+		if n := countRows(t, pool, `SELECT count(*) FROM orders WHERE updated_at = '2026-01-09Z' AND `+q); n != 1 {
+			t.Errorf("no order with %s", q)
+		}
+	}
+	if indexDef(t, pool, "orders_tracking_number_key") == "" {
+		t.Fatal("the tracking number is not unique")
+	}
+	mustExec(t, pool, `UPDATE orders SET tracking_number = 'CC1' WHERE id = 'road'`)
+	if _, err := pool.Exec(t.Context(), `UPDATE orders SET tracking_number = 'CC1' WHERE id = 'done'`); err == nil {
+		t.Fatal("two orders carry one tracking number")
+	}
+
+	mustExec(t, pool, `INSERT INTO order_undos (id, order_id, seq, kind, actor, channel, before_value, value, goods_value,
+		shipping_value, money, xu, platform_voucher, all_goods_undone, money_state, money_state_at, decided_at)
+		VALUES ('cancel:road', 'road', 1, 'cancel', 'delivery', 'none', 0, 0, 0, 0, 0, 0, 0, true, 'nothing_to_send', now(), now())`)
+	mustExec(t, pool, `INSERT INTO order_reservations (id, saga_id, order_id, listing_id, quantity, status, expires_at) VALUES ('res', 'sg', 'road', 'l', 1, 7, now())`)
+	for i, reason := range []int{9, 10, 11, 12} {
+		mustExec(t, pool, `INSERT INTO orders (id, buyer_id, seller_id, total_amount, status, cancel_reason) VALUES ($1, 'b', 's', 100, 5, $2)`, fmt.Sprintf("c%d", i), reason)
+	}
+	mustExec(t, pool, `INSERT INTO order_returns (id, order_id, buyer_id, seller_id, reason, refund_amount, goods_amount, status) VALUES ('ret', 'done', 'b', 's', '', 1, 1, 7)`)
+
+	down, err := os.ReadFile(filepath.Join(dir, "0010_parcel.down.sql"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustExec(t, pool, string(down))
+	for q, want := range map[string]int{
+		`SELECT count(*) FROM order_undos WHERE actor = 'system'`:                                                                                          1,
+		`SELECT count(*) FROM order_reservations WHERE status = 4`:                                                                                         1,
+		`SELECT count(*) FROM orders WHERE cancel_reason = 5`:                                                                                              4,
+		`SELECT count(*) FROM order_returns WHERE status = 3`:                                                                                              1,
+		`SELECT count(*) FROM pg_indexes WHERE indexname = 'orders_tracking_number_key' AND schemaname = current_schema()`:                                 0,
+		`SELECT count(*) FROM information_schema.columns WHERE table_name = 'orders' AND column_name = 'delivered_at' AND table_schema = current_schema()`: 0,
+	} {
+		if n := countRows(t, pool, q); n != want {
+			t.Errorf("%s = %d, want %d", q, n, want)
+		}
+	}
+	up, err := os.ReadFile(filepath.Join(dir, "0010_parcel.up.sql"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustExec(t, pool, string(up))
+}
+
 func TestTheUndoMigrationFillsWhatWasPaidAndReverses(t *testing.T) {
 	migrationsDir, url := testkit.UnitMigrations(t), testkit.EmptyDB(t).Owner
 	pool := openPool(t, url)
-	upTo := func(last string) fs.FS {
-		files := fstest.MapFS{}
-		all, err := filepath.Glob(migrationsDir + "/*.sql")
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, f := range all {
-			if name := filepath.Base(f); name[:4] <= last {
-				data, err := os.ReadFile(f)
-				if err != nil {
-					t.Fatal(err)
-				}
-				files[name] = &fstest.MapFile{Data: data}
-			}
-		}
-		return files
-	}
-	if err := migrate.Up(t.Context(), url, upTo("0005")); err != nil {
+	if err := migrate.Up(t.Context(), url, upTo(t, migrationsDir, "0005")); err != nil {
 		t.Fatalf("migrate up: %v", err)
 	}
 	mustExec(t, pool, `INSERT INTO orders (id, buyer_id, seller_id, total_amount, xu_amount, shipping_fee) VALUES ('o', 'b', 's', 900, 100, 30)`)
 	mustExec(t, pool, `INSERT INTO order_returns (id, order_id, buyer_id, seller_id, reason, refund_amount, status) VALUES ('r', 'o', 'b', 's', '', 50, 4)`)
-	if err := migrate.Up(t.Context(), url, upTo("0006")); err != nil {
+	if err := migrate.Up(t.Context(), url, upTo(t, migrationsDir, "0006")); err != nil {
 		t.Fatalf("migrate to 0006: %v", err)
 	}
 	if n := countRows(t, pool, `SELECT count(*) FROM orders WHERE goods_paid = 970 AND shipping_paid = 30`); n != 1 {

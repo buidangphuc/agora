@@ -31,7 +31,11 @@ func shipOrder(t *testing.T, orders *fake.InMemoryOrderRepository, paid bool) st
 		}
 		from = store.OrderStatusPaid
 	}
-	if o, err = orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, []store.OrderStatus{from}, "T"); err != nil {
+	if o, err = orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, []store.OrderStatus{from}, "TRK-"+o.ID); err != nil {
+		t.Fatal(err)
+	}
+	deliver(t, orders, o.ID)
+	if o, err = orders.GetOrder(ctx, o.ID); err != nil {
 		t.Fatal(err)
 	}
 	return o

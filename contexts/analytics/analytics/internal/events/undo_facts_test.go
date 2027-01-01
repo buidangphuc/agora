@@ -84,6 +84,11 @@ func TestGoodsPaidByVouchersLeaveTheSaleOnce(t *testing.T) {
 	free := uVouchered("f", cancel, 0, true)
 	free.OrderValue = 0
 	assert.Equal(t, []uFact{{"l-1", "CANCELLED", -2, -400000}, {"l-2", "CANCELLED", -1, -100000}}, uFacts(cFacts(t, free)))
+
+	afterGoodwill := uVouchered("w", cancel, 30000, true)
+	afterGoodwill.PlatformVoucher, afterGoodwill.PlatformVoucherGoods = 500000, 500000
+	assert.Equal(t, []uFact{{"l-1", "CANCELLED", -2, -400000}, {"l-2", "CANCELLED", -1, -100000}},
+		uFacts(cFacts(t, afterGoodwill)))
 }
 
 func TestAGoodwillRefundKeepsGoodsThatVouchersPaid(t *testing.T) {

@@ -80,18 +80,21 @@ func TestPaidEnvelopeCarriesSellerAndShipBy(t *testing.T) {
 func TestCancelledEnvelopeMatchesContract(t *testing.T) {
 	cancelledAt := time.Date(2026, 10, 8, 9, 30, 0, 0, time.UTC)
 	for _, tc := range []struct {
-		name   string
-		paidAt *time.Time
-		want   orderv1.OrderStatus
+		name              string
+		paidAt, shippedAt *time.Time
+		want              orderv1.OrderStatus
 	}{
-		{"from pending", nil, orderv1.OrderStatus_ORDER_STATUS_PENDING},
-		{"from paid", &cancelledAt, orderv1.OrderStatus_ORDER_STATUS_PAID},
+		{"from pending", nil, nil, orderv1.OrderStatus_ORDER_STATUS_PENDING},
+		{"from paid", &cancelledAt, nil, orderv1.OrderStatus_ORDER_STATUS_PAID},
+		{"from shipped, paid", &cancelledAt, &cancelledAt, orderv1.OrderStatus_ORDER_STATUS_SHIPPED},
+		{"from shipped, not paid", nil, &cancelledAt, orderv1.OrderStatus_ORDER_STATUS_SHIPPED},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			order := sampleOrder()
 			order.Status = store.OrderStatusCancelled
 			order.UpdatedAt = cancelledAt
 			order.PaidAt = tc.paidAt
+			order.ShippedAt = tc.shippedAt
 
 			row, err := events.BuildCancelledOutboxRow(order)
 			require.NoError(t, err)
@@ -352,15 +355,14 @@ func TestPaymentReminderEventIDIsDeterministicPerOrder(t *testing.T) {
 // Scenario: The event envelope contract is unchanged
 func TestBuildShippedOutboxRow(t *testing.T) {
 	at := time.Date(2026, 10, 8, 9, 30, 0, 0, time.UTC)
-	row, err := events.BuildShippedOutboxRow(store.Shipment{
-		ID: "shp-1", OrderID: "ord-1", Carrier: "GHN", TrackingCode: "GHN-123",
-		BuyerID: "buyer-1", SellerID: "seller-1", CreatedAt: at,
-	})
+	row, err := events.BuildShippedOutboxRow(store.Order{
+		ID: "ord-1", BuyerID: "buyer-1", SellerID: "seller-1", ShippedAt: &at,
+	}, "CC1234567897")
 	require.NoError(t, err)
 	assert.Equal(t, "ord-1", row.AggregateID)
 	assert.Equal(t, "Order", row.AggregateType)
 	assert.Equal(t, events.OrderShippedEventType, row.EventType)
-	assert.Equal(t, events.OrderShippedEventID("shp-1"), row.EventID)
+	assert.Equal(t, events.OrderShippedEventID("ord-1"), row.EventID)
 
 	var ev orderv1.OrderShipped
 	env := decodeEnvelope(t, row.Payload, &ev)
@@ -369,7 +371,7 @@ func TestBuildShippedOutboxRow(t *testing.T) {
 	assert.Equal(t, "ord-1", ev.GetOrderId())
 	assert.Equal(t, "buyer-1", ev.GetBuyerId())
 	assert.Equal(t, "seller-1", ev.GetSellerId())
-	assert.Equal(t, "GHN", ev.GetCarrier())
-	assert.Equal(t, "GHN-123", ev.GetTrackingCode())
+	assert.Empty(t, ev.GetCarrier())
+	assert.Equal(t, "CC1234567897", ev.GetTrackingCode())
 	assert.True(t, at.Equal(ev.GetShippedAt().AsTime()))
 }

@@ -5,12 +5,10 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
@@ -54,12 +52,15 @@ type Shipment struct {
 	// them from the order so the OrderShipped outbox row can name the buyer to notify.
 	BuyerID  string
 	SellerID string
+
+	ShopID           string
+	ShipFromProvince int32
 }
 
-// ShipmentOutboxBuilder turns a shipment that is being created into the outbox row
+// ShipmentOutboxBuilder turns an order that is being handed over into the outbox row
 // to persist in the SAME transaction (ADR-0013). Injected by internal/events so the
 // repository stays free of an events dependency (same shape as PaidOutboxBuilder).
-type ShipmentOutboxBuilder func(s Shipment) (outbox.Row, error)
+type ShipmentOutboxBuilder func(o Order, parcelCode string) (outbox.Row, error)
 
 type ShipmentRepository interface {
 	CreateShipment(ctx context.Context, s Shipment) (Shipment, error)
@@ -126,46 +127,6 @@ func (r *PostgresShipmentRepository) CreateShipment(ctx context.Context, s Shipm
 		return Shipment{}, fmt.Errorf("commit tx: %w", err)
 	}
 	return s, nil
-}
-
-func insertShipmentTx(ctx context.Context, tx pgx.Tx, s *Shipment) error {
-	if s.ID == "" {
-		s.ID = uuid.NewString()
-	}
-	if s.Status == 0 {
-		s.Status = ShipmentStatusPending
-	}
-	s.CreatedAt = time.Now()
-	s.UpdatedAt = time.Now()
-
-	const qShipment = `INSERT INTO shipments (id, order_id, carrier, tracking_code, status, created_at, updated_at)
-		VALUES ($1, $2, $3, NULLIF($4, ''), $5, $6, $7)`
-	if _, err := tx.Exec(ctx, qShipment, s.ID, s.OrderID, s.Carrier, s.TrackingCode, int32(s.Status), s.CreatedAt, s.UpdatedAt); err != nil {
-		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == "23505" && strings.Contains(pgErr.ConstraintName, "tracking_code") {
-			return ErrDuplicateTrackingCode
-		}
-		return fmt.Errorf("insert shipment: %w", err)
-	}
-
-	for i := range s.Checkpoints {
-		cp := &s.Checkpoints[i]
-		if cp.ID == "" {
-			cp.ID = uuid.NewString()
-		}
-		cp.ShipmentID = s.ID
-		if cp.Timestamp.IsZero() {
-			cp.Timestamp = time.Now()
-		}
-		cp.CreatedAt = time.Now()
-
-		const qCp = `INSERT INTO shipment_checkpoints (` + checkpointColumns + `)
-			VALUES ($1, $2, $3, $4, $5, $6)`
-		if _, err := tx.Exec(ctx, qCp, cp.ID, cp.ShipmentID, cp.Timestamp, cp.Location, cp.Description, cp.CreatedAt); err != nil {
-			return fmt.Errorf("insert checkpoint: %w", err)
-		}
-	}
-	return nil
 }
 
 func (r *PostgresShipmentRepository) GetShipment(ctx context.Context, id string) (Shipment, error) {

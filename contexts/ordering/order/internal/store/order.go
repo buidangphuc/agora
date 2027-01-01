@@ -24,6 +24,8 @@ var ErrOrderNotFound = errors.New("order not found")
 // is no longer in one of the allowed source statuses at the moment of the write.
 var ErrStatusConflict = errors.New("order status changed concurrently")
 
+var ErrOrderNotDelivered = errors.New("the order is not delivered yet")
+
 type OrderStatus int32
 
 const (
@@ -96,6 +98,7 @@ type Order struct {
 	// ShippedAt is stamped by the move to Shipped; AutoCompleteAt is ShippedAt plus
 	// the auto-complete duration and is cleared by the move to Completed.
 	ShippedAt      *time.Time
+	DeliveredAt    *time.Time
 	AutoCompleteAt *time.Time
 	// CompletedAt and ReturnWindowEndsAt are stamped by the move to Completed.
 	CompletedAt        *time.Time
@@ -252,12 +255,17 @@ type orderRepoConfig struct {
 	completedOutbox    CompletedOutboxBuilder
 	listingSalesOutbox ListingSalesOutboxBuilder
 	shippedOutbox      ShipmentOutboxBuilder
+	closedClaimOutbox  ReturnChangedOutboxBuilder
 
 	autoCompleteAfter, returnWindow, shipByAfter time.Duration
 }
 
 func WithShippedOutbox(b ShipmentOutboxBuilder) OrderRepoOption {
 	return func(c *orderRepoConfig) { c.shippedOutbox = b }
+}
+
+func WithClosedClaimOutbox(b ReturnChangedOutboxBuilder) OrderRepoOption {
+	return func(c *orderRepoConfig) { c.closedClaimOutbox = b }
 }
 
 // WithPaidOutbox makes every first transition to PAID write an outbox row built
@@ -295,6 +303,7 @@ type PostgresOrderRepository struct {
 	completedOutbox    CompletedOutboxBuilder
 	listingSalesOutbox ListingSalesOutboxBuilder
 	shippedOutbox      ShipmentOutboxBuilder
+	closedClaimOutbox  ReturnChangedOutboxBuilder
 
 	autoCompleteAfter, returnWindow, shipByAfter time.Duration
 }
@@ -303,20 +312,20 @@ func NewPostgresOrderRepository(pool *pgxpool.Pool, ob *outbox.Store, opts ...Or
 	cfg := newOrderRepoConfig(opts)
 	return &PostgresOrderRepository{
 		pool: pool, outbox: ob, paidOutbox: cfg.paidOutbox, cancelledOutbox: cfg.cancelledOutbox, undoOutbox: cfg.undoOutbox, undoRepeatOutbox: cfg.undoRepeatOutbox, placedOutbox: cfg.placedOutbox, reminderOutbox: cfg.reminderOutbox, shipReminderOutbox: cfg.shipReminderOutbox,
-		completedOutbox: cfg.completedOutbox, listingSalesOutbox: cfg.listingSalesOutbox, shippedOutbox: cfg.shippedOutbox, autoCompleteAfter: cfg.autoCompleteAfter, returnWindow: cfg.returnWindow, shipByAfter: cfg.shipByAfter,
+		completedOutbox: cfg.completedOutbox, listingSalesOutbox: cfg.listingSalesOutbox, shippedOutbox: cfg.shippedOutbox, closedClaimOutbox: cfg.closedClaimOutbox, autoCompleteAfter: cfg.autoCompleteAfter, returnWindow: cfg.returnWindow, shipByAfter: cfg.shipByAfter,
 	}
 }
 
 const orderItemColumns = `id, order_id, listing_id, variant_id, title, variant_name, quantity, unit_price, image_url, bundle_id, bundle_discount`
 
 var orderColumns = `id, buyer_id, seller_id, status, total_amount, currency, shipping_address, tracking_number, created_at, updated_at, shipping_fee, items_subtotal, payment_method, voucher_code, discount_amount, paid_at, payment_due_at, cancel_reason, payment_reminder_sent_at, shipped_at, auto_complete_at, completed_at, return_window_ends_at, ship_by, checkout_id, platform_voucher_code, platform_discount_amount, voucher_settle_state, flash_release_owed, ship_reminder_sent_at, xu_amount, (SELECT COALESCE(SUM(u.value), 0)::BIGINT FROM order_undos u WHERE u.order_id = orders.id AND u.kind = '` +
-	enumtext.Of(orderv1.UndoKind_UNDO_KIND_GOODWILL) + `'), shop_id, ship_from_province, estimated_delivery_at, goods_paid, shipping_paid, undone_goods, undone_shipping`
+	enumtext.Of(orderv1.UndoKind_UNDO_KIND_GOODWILL) + `'), shop_id, ship_from_province, estimated_delivery_at, goods_paid, shipping_paid, undone_goods, undone_shipping, delivered_at`
 
 func scanOrder(row pgx.Row, o *Order) error {
 	var addrRaw []byte
 	var statusInt int32
 	var paidAt, dueAt, remindedAt *time.Time
-	if err := row.Scan(&o.ID, &o.BuyerID, &o.SellerID, &statusInt, &o.TotalAmount, &o.Currency, &addrRaw, &o.TrackingNumber, &o.CreatedAt, &o.UpdatedAt, &o.ShippingFee, &o.ItemsSubtotal, &o.PaymentMethod, &o.VoucherCode, &o.DiscountAmount, &paidAt, &dueAt, &o.CancelReason, &remindedAt, &o.ShippedAt, &o.AutoCompleteAt, &o.CompletedAt, &o.ReturnWindowEndsAt, &o.ShipBy, &o.CheckoutID, &o.PlatformVoucherCode, &o.PlatformDiscountAmount, &o.VoucherSettleState, &o.FlashReleaseOwed, &o.ShipReminderSentAt, &o.XuAmount, &o.DirectRefundedAmount, &o.ShopID, &o.ShipFromProvince, &o.EstimatedDeliveryAt, &o.GoodsPaid, &o.ShippingPaid, &o.UndoneGoods, &o.UndoneShipping); err != nil {
+	if err := row.Scan(&o.ID, &o.BuyerID, &o.SellerID, &statusInt, &o.TotalAmount, &o.Currency, &addrRaw, &o.TrackingNumber, &o.CreatedAt, &o.UpdatedAt, &o.ShippingFee, &o.ItemsSubtotal, &o.PaymentMethod, &o.VoucherCode, &o.DiscountAmount, &paidAt, &dueAt, &o.CancelReason, &remindedAt, &o.ShippedAt, &o.AutoCompleteAt, &o.CompletedAt, &o.ReturnWindowEndsAt, &o.ShipBy, &o.CheckoutID, &o.PlatformVoucherCode, &o.PlatformDiscountAmount, &o.VoucherSettleState, &o.FlashReleaseOwed, &o.ShipReminderSentAt, &o.XuAmount, &o.DirectRefundedAmount, &o.ShopID, &o.ShipFromProvince, &o.EstimatedDeliveryAt, &o.GoodsPaid, &o.ShippingPaid, &o.UndoneGoods, &o.UndoneShipping, &o.DeliveredAt); err != nil {
 		return err
 	}
 	o.PaidAt = paidAt

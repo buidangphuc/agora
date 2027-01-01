@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"slices"
+	"strings"
 	"time"
 
 	"google.golang.org/grpc"
@@ -185,6 +186,9 @@ func (h *OrderHandler) UpdateOrderStatus(ctx context.Context, req *orderv1.Updat
 	if access == refused {
 		return nil, status.Error(codes.PermissionDenied, "only the seller or staff with order.edit can update order status")
 	}
+	if strings.TrimSpace(req.GetTrackingNumber()) != "" {
+		return nil, h.fail(ctx, order.ErrTrackingCodeNotAccepted)
+	}
 
 	var updated store.Order
 	err = h.audited(ctx, access == asStaff, auditx.Event{
@@ -192,7 +196,7 @@ func (h *OrderHandler) UpdateOrderStatus(ctx context.Context, req *orderv1.Updat
 		Metadata: map[string]string{"seller_id": existing.SellerID, "to_status": req.GetStatus().String()},
 	}, func(ctx context.Context) error {
 		var uerr error
-		updated, uerr = h.svc.UpdateOrderStatus(ctx, req.GetId(), order.ActorSeller, store.OrderStatus(req.GetStatus()), req.GetTrackingNumber())
+		updated, uerr = h.svc.UpdateOrderStatus(ctx, req.GetId(), order.ActorSeller, store.OrderStatus(req.GetStatus()))
 		return uerr
 	})
 	if err != nil {
@@ -202,32 +206,6 @@ func (h *OrderHandler) UpdateOrderStatus(ctx context.Context, req *orderv1.Updat
 		return nil, h.fail(ctx, err, statusRefusal("invalid order status transition"))
 	}
 	return &orderv1.UpdateOrderStatusResponse{Order: toWireOrder(updated)}, nil
-}
-
-// ConfirmReceipt lets the order's buyer (only) complete a Shipped order.
-func (h *OrderHandler) ConfirmReceipt(ctx context.Context, req *orderv1.ConfirmReceiptRequest) (*orderv1.ConfirmReceiptResponse, error) {
-	principal, err := auth.RequirePrincipal(ctx)
-	if err != nil {
-		return nil, err
-	}
-	if req.GetId() == "" {
-		return nil, status.Error(codes.InvalidArgument, "order id is required")
-	}
-	existing, err := h.svc.GetOrder(ctx, req.GetId())
-	if err != nil {
-		if errors.Is(err, store.ErrOrderNotFound) {
-			return nil, status.Error(codes.NotFound, "order not found")
-		}
-		return nil, h.fail(ctx, err)
-	}
-	if existing.BuyerID != principal.ID {
-		return nil, status.Error(codes.PermissionDenied, "only the buyer can confirm receipt")
-	}
-	done, err := h.svc.ConfirmReceipt(ctx, req.GetId())
-	if err != nil {
-		return nil, h.fail(ctx, err, statusRefusal("order is not shipped"))
-	}
-	return &orderv1.ConfirmReceiptResponse{Order: toWireOrder(done)}, nil
 }
 
 func (h *OrderHandler) CancelOrder(ctx context.Context, req *orderv1.CancelOrderRequest) (*orderv1.CancelOrderResponse, error) {
@@ -319,6 +297,7 @@ func toWireOrder(o store.Order) *orderv1.Order {
 		ShipFromProvince:    identityv1.Province(o.ShipFromProvince),
 		ShipFromName:        adminunits.ProvinceName(identityv1.Province(o.ShipFromProvince)),
 		EstimatedDeliveryAt: ts(o.EstimatedDeliveryAt),
+		DeliveredAt:         ts(o.DeliveredAt),
 		Status:              orderv1.OrderStatus(o.Status),
 		CancelReason:        orderv1.CancelReason(o.CancelReason),
 		TotalAmount:         o.TotalAmount,

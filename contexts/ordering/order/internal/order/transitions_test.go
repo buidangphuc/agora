@@ -23,10 +23,9 @@ func legal(from, to store.OrderStatus, actor order.Actor) bool {
 		a        order.Actor
 	}
 	table := map[k]bool{
-		{store.OrderStatusPending, store.OrderStatusPaid, order.ActorSystem}:      true,
-		{store.OrderStatusPending, store.OrderStatusShipped, order.ActorSeller}:   true,
-		{store.OrderStatusPaid, store.OrderStatusShipped, order.ActorSeller}:      true,
-		{store.OrderStatusShipped, store.OrderStatusCompleted, order.ActorSeller}: true,
+		{store.OrderStatusPending, store.OrderStatusPaid, order.ActorSystem}:    true,
+		{store.OrderStatusPending, store.OrderStatusShipped, order.ActorSeller}: true,
+		{store.OrderStatusPaid, store.OrderStatusShipped, order.ActorSeller}:    true,
 		// Order receipt: buyer (ConfirmReceipt) and system (auto-complete sweep) complete from Shipped only
 		{store.OrderStatusShipped, store.OrderStatusCompleted, order.ActorBuyer}:  true,
 		{store.OrderStatusShipped, store.OrderStatusCompleted, order.ActorSystem}: true,
@@ -36,12 +35,16 @@ func legal(from, to store.OrderStatus, actor order.Actor) bool {
 		{store.OrderStatusPending, store.OrderStatusCancelled, order.ActorSystem}:      true,
 		{store.OrderStatusPending, store.OrderStatusCancelled, order.ActorEnforcement}: true,
 		{store.OrderStatusPaid, store.OrderStatusCancelled, order.ActorEnforcement}:    true,
+		{store.OrderStatusShipped, store.OrderStatusCancelled, order.ActorDelivery}:    true,
+		{store.OrderStatusShipped, store.OrderStatusCancelled, order.ActorStaff}:       true,
+		{store.OrderStatusPending, store.OrderStatusCancelled, order.ActorStaff}:       true,
+		{store.OrderStatusPaid, store.OrderStatusCancelled, order.ActorStaff}:          true,
 	}
 	return table[k{from, to, actor}]
 }
 
 func TestAllowedFrom_MatchesTheTableForEveryPair(t *testing.T) {
-	for _, actor := range []order.Actor{order.ActorNone, order.ActorBuyer, order.ActorSeller, order.ActorSystem, order.ActorEnforcement} {
+	for _, actor := range []order.Actor{order.ActorNone, order.ActorBuyer, order.ActorSeller, order.ActorSystem, order.ActorEnforcement, order.ActorDelivery, order.ActorStaff} {
 		for _, to := range allStatuses {
 			allowed := map[store.OrderStatus]bool{}
 			for _, f := range order.AllowedFrom(to, actor) {
@@ -65,11 +68,11 @@ func TestUpdateOrderStatus_EveryPairForTheSeller(t *testing.T) {
 	for _, from := range allStatuses {
 		for _, to := range allStatuses {
 			orders := fake.NewInMemoryOrderRepository()
-			if _, err := orders.CreateOrder(ctx, store.Order{ID: "o", BuyerID: "b", SellerID: "s", Status: from}); err != nil {
+			if _, err := orders.CreateOrder(ctx, sendable(store.Order{ID: "o", BuyerID: "b", SellerID: "s", Status: from})); err != nil {
 				t.Fatal(err)
 			}
 			svc := newSvc(t, orders, nil, nil, nil, nil, nil, nil)
-			_, err := svc.UpdateOrderStatus(ctx, "o", order.ActorSeller, to, "")
+			_, err := svc.UpdateOrderStatus(ctx, "o", order.ActorSeller, to)
 			sellerMayRequest := to != store.OrderStatusCancelled && len(order.AllowedFrom(to, order.ActorSeller)) > 0
 			switch {
 			case !sellerMayRequest:
@@ -100,7 +103,10 @@ func TestUpdateOrderStatus_EveryPairForTheSeller(t *testing.T) {
 // Scenario: Order receipt: The table allows buyer and system to complete only from shipped.
 func TestTransitionsCompletedActors(t *testing.T) {
 	shipped := []store.OrderStatus{store.OrderStatusShipped}
-	for _, actor := range []order.Actor{order.ActorBuyer, order.ActorSystem, order.ActorSeller} {
+	if got := order.AllowedFrom(store.OrderStatusCompleted, order.ActorSeller); len(got) != 0 {
+		t.Errorf("AllowedFrom(Completed, seller) = %v, want none", got)
+	}
+	for _, actor := range []order.Actor{order.ActorBuyer, order.ActorSystem} {
 		got := order.AllowedFrom(store.OrderStatusCompleted, actor)
 		if len(got) != 1 || got[0] != shipped[0] {
 			t.Errorf("AllowedFrom(Completed, %v) = %v, want exactly %v", actor, got, shipped)
@@ -128,12 +134,43 @@ func TestUpdateOrderStatus_BuyerCannotComplete(t *testing.T) {
 		t.Fatal(err)
 	}
 	svc := newSvc(t, orders, nil, nil, nil, nil, nil, nil)
-	_, err := svc.UpdateOrderStatus(ctx, "o", order.ActorBuyer, store.OrderStatusCompleted, "")
+	_, err := svc.UpdateOrderStatus(ctx, "o", order.ActorBuyer, store.OrderStatusCompleted)
 	if !errors.Is(err, order.ErrActorForbidden) {
 		t.Errorf("want ErrActorForbidden, got %v", err)
 	}
 	got, _ := orders.GetOrder(ctx, "o")
 	if got.Status != store.OrderStatusShipped {
 		t.Errorf("order is %v, want Shipped", got.Status)
+	}
+}
+
+func TestUpdateOrderStatusOnlyHandsOver(t *testing.T) {
+	ctx := context.Background()
+	actors := []order.Actor{
+		order.ActorNone, order.ActorBuyer, order.ActorSeller, order.ActorSystem, order.ActorDispute,
+		order.ActorEnforcement, order.ActorDelivery, order.ActorStaff,
+	}
+	for _, actor := range actors {
+		for _, from := range allStatuses {
+			for _, to := range allStatuses {
+				if actor == order.ActorSeller && to == store.OrderStatusShipped {
+					continue
+				}
+				orders := fake.NewInMemoryOrderRepository()
+				if _, err := orders.CreateOrder(ctx, sendable(store.Order{ID: "o", BuyerID: "b", SellerID: "s", Status: from, TrackingNumber: "CC0000000018"})); err != nil {
+					t.Fatal(err)
+				}
+				if from == store.OrderStatusShipped {
+					deliver(t, orders, "o")
+				}
+				svc := newSvc(t, orders, nil, nil, nil, nil, nil, nil)
+				if _, err := svc.UpdateOrderStatus(ctx, "o", actor, to); !errors.Is(err, order.ErrActorForbidden) {
+					t.Errorf("%v moves %v to %v: %v, want ErrActorForbidden", actor, from, to, err)
+				}
+				if got, err := orders.GetOrder(ctx, "o"); err != nil || got.Status != from {
+					t.Errorf("%v asked for %v: order = %v, %v, want %v", actor, to, got.Status, err, from)
+				}
+			}
+		}
 	}
 }

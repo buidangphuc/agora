@@ -13,6 +13,7 @@
     "labeler.create",
     "listing.moderate",
     "order.admin_status_update",
+    "order.delivery_view",
     "order.force_fail",
     "order.goodwill_refund",
     "order.staff_view",

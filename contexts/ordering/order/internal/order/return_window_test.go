@@ -48,7 +48,7 @@ func (r *returnRig) order(t *testing.T, to store.OrderStatus) store.Order {
 		t.Fatal(err)
 	}
 	step := func(to store.OrderStatus, from store.OrderStatus) {
-		if o, err = r.orders.UpdateOrderStatusFrom(ctx, o.ID, to, []store.OrderStatus{from}, "T"); err != nil {
+		if o, err = r.orders.UpdateOrderStatusFrom(ctx, o.ID, to, []store.OrderStatus{from}, "TRK-"+o.ID); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -61,9 +61,14 @@ func (r *returnRig) order(t *testing.T, to store.OrderStatus) store.Order {
 	case store.OrderStatusShipped:
 		step(store.OrderStatusPaid, store.OrderStatusPending)
 		step(to, store.OrderStatusPaid)
+		deliver(t, r.orders, o.ID)
+		if o, err = r.orders.GetOrder(ctx, o.ID); err != nil {
+			t.Fatal(err)
+		}
 	case store.OrderStatusCompleted:
 		step(store.OrderStatusPaid, store.OrderStatusPending)
 		step(store.OrderStatusShipped, store.OrderStatusPaid)
+		deliver(t, r.orders, o.ID)
 		if o, err = r.svc.ConfirmReceipt(ctx, o.ID); err != nil {
 			t.Fatal(err)
 		}

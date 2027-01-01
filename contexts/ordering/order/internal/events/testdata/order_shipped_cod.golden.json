@@ -1,0 +1,22 @@
+{
+  "envelope": {
+    "eventId": "1df0a2f2-a79d-5719-a443-f4f333858c07",
+    "type": "platform.order.v1.OrderShipped",
+    "occurredAt": "2026-12-01T09:30:00Z"
+  },
+  "payload": {
+    "orderId": "order-1",
+    "buyerId": "buyer-1",
+    "sellerId": "seller-1",
+    "trackingCode": "CC1234567897",
+    "shippedAt": "2026-12-01T09:30:00Z",
+    "shopId": "shop-1",
+    "fromProvince": "PROVINCE_HA_NOI",
+    "toProvince": "PROVINCE_CAO_BANG",
+    "paymentMethod": "PAYMENT_METHOD_COD",
+    "amountToCollect": "300000",
+    "goodsValue": "280000",
+    "currency": "VND",
+    "promisedAt": "2026-12-05T09:30:00Z"
+  }
+}

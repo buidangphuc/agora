@@ -28,7 +28,8 @@ var managedKeys = []string{
 	"OUTBOX_BATCH_SIZE", "OUTBOX_CLAIM_LOCK", "OUTBOX_CLAIM_LOCK_SECONDS", "OUTBOX_MAX_ATTEMPTS",
 	"RESERVATION_TTL", "RESERVATION_SWEEP_INTERVAL", "PAYMENT_DEADLINE", "PAYMENT_REMINDER_BEFORE",
 	"LIFECYCLE_SWEEP_INTERVAL", "AUTO_COMPLETE_AFTER", "RETURN_WINDOW", "RETURN_AUTO_APPROVE_AFTER",
-	"RETURN_AUTO_REFUND_AFTER", "SHIP_BY_AFTER", "COD_REFUND_FLAG_WINDOW", "COD_REFUND_FLAG_MIN", "COD_REFUND_FLAG_PERCENT", "MOCK_DATA", "ORDER_ERASURE_CONSUMER_GROUP", "ORDER_ERASURE_DLQ_TOPIC",
+	"RETURN_AUTO_REFUND_AFTER", "SHIP_BY_AFTER", "COD_REFUND_FLAG_WINDOW", "COD_REFUND_FLAG_MIN", "COD_REFUND_FLAG_PERCENT", "MOCK_DATA", "ORDER_ERASURE_CONSUMER_GROUP", "ORDER_ERASURE_DLQ_TOPIC", "LOGISTICS_EVENTS_TOPIC",
+	"ORDER_LOGISTICS_CONSUMER_GROUP", "LOGISTICS_EVENTS_DLQ_TOPIC",
 }
 
 var removedKeys = []string{
@@ -511,6 +512,9 @@ func TestKafkaEngagementConsumerSettings(t *testing.T) {
 		"EngagementTopic": "engagement.events",
 		"DisputeGroup":    "order.dispute",
 		"EngagementDLQ":   "engagement.events.order.dlq",
+		"LogisticsTopic":  "logistics.events",
+		"LogisticsGroup":  "order.logistics",
+		"LogisticsDLQ":    "logistics.events.order.dlq",
 	}
 	for field, want := range defaults {
 		if got := str(t, s, "Events", field); got != want {
@@ -519,13 +523,16 @@ func TestKafkaEngagementConsumerSettings(t *testing.T) {
 	}
 
 	overrides := map[string]string{
-		"PAYMENT_EVENTS_TOPIC":         "pay.custom",
-		"ORDER_PAYMENT_CONSUMER_GROUP": "payg.custom",
-		"PAYMENT_EVENTS_DLQ_TOPIC":     "paydlq.custom",
-		"ORDER_EVENTS_TOPIC":           "ord.custom",
-		"ENGAGEMENT_EVENTS_TOPIC":      "eng.custom",
-		"ORDER_DISPUTE_CONSUMER_GROUP": "grp.custom",
-		"ENGAGEMENT_EVENTS_DLQ_TOPIC":  "dlq.custom",
+		"PAYMENT_EVENTS_TOPIC":           "pay.custom",
+		"ORDER_PAYMENT_CONSUMER_GROUP":   "payg.custom",
+		"PAYMENT_EVENTS_DLQ_TOPIC":       "paydlq.custom",
+		"ORDER_EVENTS_TOPIC":             "ord.custom",
+		"ENGAGEMENT_EVENTS_TOPIC":        "eng.custom",
+		"ORDER_DISPUTE_CONSUMER_GROUP":   "grp.custom",
+		"ENGAGEMENT_EVENTS_DLQ_TOPIC":    "dlq.custom",
+		"LOGISTICS_EVENTS_TOPIC":         "log.custom",
+		"ORDER_LOGISTICS_CONSUMER_GROUP": "logg.custom",
+		"LOGISTICS_EVENTS_DLQ_TOPIC":     "logdlq.custom",
 	}
 	for k, v := range overrides {
 		t.Setenv(k, v)
@@ -539,6 +546,9 @@ func TestKafkaEngagementConsumerSettings(t *testing.T) {
 		"EngagementTopic": "eng.custom",
 		"DisputeGroup":    "grp.custom",
 		"EngagementDLQ":   "dlq.custom",
+		"LogisticsTopic":  "log.custom",
+		"LogisticsGroup":  "logg.custom",
+		"LogisticsDLQ":    "logdlq.custom",
 	}
 	for field, want := range set {
 		if got := str(t, s, "Events", field); got != want {

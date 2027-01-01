@@ -140,3 +140,39 @@ Every state, reason, direction and refusal SHALL read from one table per enum, a
 - **WHEN** a page of the app is served
 - **THEN** it denies indexing and sends no referrer
 - **VERIFIED BY**: `apps/shipping/src/app/titleSuffix.test.ts` `root layout denies indexing (SEO-43)`, `apps/shipping/src/app/referrerMetadata.test.ts` `every page with a screen and the root declare no-referrer`, `apps/shipping/next.config.test.ts` `sends X-Robots-Tag noindex, nofollow on every route`
+
+### Requirement: The parcel page shows where the parcel goes
+
+The page of one parcel SHALL show the receiver and the items from `order`, loaded apart from the parcel, without a cache. The lists SHALL NOT ask for them.
+
+#### Scenario: Shipping app: One parcel shows the receiver and the items
+
+- **WHEN** staff open one parcel
+- **THEN** the page asks for the order of the parcel and shows name, phone, address and the items
+- **VERIFIED BY**: `apps/shipping/src/app/parcelPage.test.tsx` `asks for the delivery details of the order of the parcel`, `apps/shipping/src/features/parcels/delivery.test.tsx` `shows the receiver and what is in the parcel`
+
+#### Scenario: Shipping app: The parcel works without the address
+
+- **WHEN** the delivery details cannot be read or are slow to answer
+- **THEN** the parcel and its moves are sent without waiting for the address, and after a failed read the page says Chưa tải được địa chỉ
+- **VERIFIED BY**: `apps/shipping/src/app/parcelPage.test.tsx` `keeps the parcel when the call fails`, `apps/shipping/src/app/parcelPage.test.tsx` `shows the parcel before the address arrives`, `apps/shipping/src/features/parcels/delivery.test.tsx` `keeps the parcel and its moves when the address does not load`
+
+#### Scenario: Shipping app: A receiver who deleted the account
+
+- **WHEN** the answer says that the buyer is erased
+- **THEN** the page says so in words and still lists the items
+- **VERIFIED BY**: `apps/shipping/src/features/parcels/delivery.test.tsx` `says that the buyer deleted the account`
+
+### Requirement: No real carrier is named
+
+No tracked file SHALL name a real carrier, outside the plans, the archived changes, the lock files, binary files, the check and its test. A name SHALL count when no letter stands directly before or after it, also written joined or with an underscore or a hyphen. Its capitals SHALL NOT count, except in the two Vietnamese names that are made of ordinary words, so that the words for fast delivery in a sentence pass. The check SHALL run for every change. The refusal SHALL name the file and the line.
+
+#### Scenario: Shipping app: A real carrier name is refused
+- **WHEN** a tracked file holds the name of a real carrier, also beside a digit or an underscore
+- **THEN** the check fails and names the file and the line
+- **VERIFIED BY**: `tools/asdlc/tests/test_no_carrier_names.py` `test_no_tracked_file_names_a_real_carrier`, `test_each_name_is_found_with_its_line`, `test_a_name_beside_a_digit_or_a_sign_is_found`, `test_other_spellings_of_a_name_are_found`
+
+#### Scenario: Shipping app: Ordinary words pass
+- **WHEN** a sentence speaks of fast delivery in ordinary words
+- **THEN** the check passes
+- **VERIFIED BY**: `tools/asdlc/tests/test_no_carrier_names.py` `test_ordinary_words_pass`

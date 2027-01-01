@@ -81,7 +81,7 @@ func TestUndoDecidedHasFixedNamesAndNumbers(t *testing.T) {
 	assertShape(t, "UndoKind", enumValues(t, "UndoKind"),
 		numbered("UNDO_KIND_", "UNSPECIFIED", "CANCEL", "RETURN", "GOODWILL"))
 	assertShape(t, "UndoActor", enumValues(t, "UndoActor"),
-		numbered("UNDO_ACTOR_", "UNSPECIFIED", "BUYER", "SELLER", "STAFF", "SYSTEM", "DISPUTE", "ENFORCEMENT"))
+		numbered("UNDO_ACTOR_", "UNSPECIFIED", "BUYER", "SELLER", "STAFF", "SYSTEM", "DISPUTE", "ENFORCEMENT", "DELIVERY"))
 	assertShape(t, "UndoChannel", enumValues(t, "UndoChannel"),
 		numbered("UNDO_CHANNEL_", "UNSPECIFIED", "PROVIDER", "SELLER_CASH", "NONE"))
 	assertShape(t, "UndoMoneyState", enumValues(t, "UndoMoneyState"),
@@ -118,7 +118,7 @@ func TestTheUndoContractChangesNoEarlierNumber(t *testing.T) {
 	assertShape(t, "ReturnStatus", enumValues(t, "ReturnStatus"),
 		map[int]string{
 			0: "RETURN_STATUS_UNSPECIFIED", 1: "RETURN_STATUS_PENDING", 2: "RETURN_STATUS_APPROVED",
-			3: "RETURN_STATUS_REJECTED", 6: "RETURN_STATUS_REFUND_DECIDED",
+			3: "RETURN_STATUS_REJECTED", 6: "RETURN_STATUS_REFUND_DECIDED", 7: "RETURN_STATUS_CLOSED",
 		})
 	assertShape(t, "OrderReturn", messageFields(t, "OrderReturn"), map[int]string{
 		1: "string id", 2: "string order_id", 3: "string buyer_id", 4: "string seller_id", 5: "string reason",

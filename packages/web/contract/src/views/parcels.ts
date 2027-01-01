@@ -1,9 +1,11 @@
 import {
+  type GetTrackingResponse,
   MoveRefusal,
   ParcelDirection,
   ParcelReason,
   ParcelState,
 } from "../generated/platform/logistics/v1/logistics_pb";
+import { isoTs } from "./orders";
 
 type Lang = "vi" | "en";
 
@@ -162,4 +164,36 @@ export function parcelMoveText(to: number, lang: Lang, from?: number): string {
     return RETRY_TEXT[lang];
   }
   return textOf(PARCEL_MOVE_TEXT[lang], to);
+}
+
+export interface ViewTrackingStep {
+  state: ParcelState;
+  reason: ParcelReason;
+  occurredAt: string;
+}
+
+export interface ViewTracking {
+  code: string;
+  direction: ParcelDirection;
+  state: ParcelState;
+  attempts: number;
+  promisedAt: string;
+  deliveredAt: string;
+  steps: ViewTrackingStep[];
+}
+
+export function mapTracking(res: GetTrackingResponse): ViewTracking[] {
+  return res.parcels.map((p) => ({
+    code: p.code,
+    direction: p.direction,
+    state: p.state,
+    attempts: p.attempts,
+    promisedAt: isoTs(p.promisedAt),
+    deliveredAt: isoTs(p.deliveredAt),
+    steps: p.steps.map((s) => ({
+      state: s.state,
+      reason: s.reason,
+      occurredAt: isoTs(s.occurredAt),
+    })),
+  }));
 }

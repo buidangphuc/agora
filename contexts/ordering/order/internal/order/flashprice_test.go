@@ -44,6 +44,7 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/order"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
@@ -67,7 +68,21 @@ func (d *pricedDomain) GetListing(_ context.Context, req *listingv1.GetListingRe
 	if !ok {
 		return nil, status.Error(codes.NotFound, "listing not found")
 	}
-	return &listingv1.GetListingResponse{Listing: l}, nil
+	return &listingv1.GetListingResponse{Listing: withOrigin(l)}, nil
+}
+
+func withOrigin(l *listingv1.Listing) *listingv1.Listing {
+	if l == nil {
+		return nil
+	}
+	cp := proto.Clone(l).(*listingv1.Listing)
+	if cp.ShopId == "" {
+		cp.ShopId = "shop_" + cp.SellerId
+	}
+	if cp.ShipFromProvince == 0 {
+		cp.ShipFromProvince = identityv1.Province_PROVINCE_HA_NOI
+	}
+	return cp
 }
 
 // holdFake models the promotion service's FlashSaleService for one checkout. Events go to

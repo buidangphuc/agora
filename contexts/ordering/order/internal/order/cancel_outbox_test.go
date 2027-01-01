@@ -99,7 +99,7 @@ func TestCancelOrder_RefusedCancelEmitsNothing(t *testing.T) {
 	if _, err := orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusPaid, []store.OrderStatus{store.OrderStatusPending}, ""); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, []store.OrderStatus{store.OrderStatusPaid}, "TRK"); err != nil {
+	if _, err := orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, []store.OrderStatus{store.OrderStatusPaid}, "TRK-"+o.ID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := svc.CancelOrder(ctx, o.ID); !errors.Is(err, order.ErrInvalidStatus) {

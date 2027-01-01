@@ -234,6 +234,7 @@ func TestOrderService_ReturnRequest(t *testing.T) {
 				BuyerID:     "buyer_1",
 				SellerID:    "seller_1",
 				TotalAmount: 500000,
+				DeliveredAt: &paidAt,
 				Status:      store.OrderStatusCompleted,
 				PaidAt:      &paidAt,
 			},
@@ -242,6 +243,7 @@ func TestOrderService_ReturnRequest(t *testing.T) {
 				BuyerID:     "buyer_1",
 				SellerID:    "seller_1",
 				TotalAmount: 500000,
+				DeliveredAt: &paidAt,
 				Status:      store.OrderStatusCompleted,
 			},
 			"ord_pending": {
@@ -338,45 +340,48 @@ func TestOrderService_ReturnRequest(t *testing.T) {
 func TestOrderService_Shipment(t *testing.T) {
 	shipmentRepo := fake.NewInMemoryShipmentRepository()
 	orderRepo := fake.NewInMemoryOrderRepositoryWith(shipmentRepo)
-	if _, err := orderRepo.CreateOrder(context.Background(), store.Order{ID: "ord_to_ship", BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 300000, Status: store.OrderStatusPaid}); err != nil {
+	if _, err := orderRepo.CreateOrder(context.Background(), sendable(store.Order{ID: "ord_to_ship", BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 300000, Status: store.OrderStatusPaid})); err != nil {
 		t.Fatal(err)
 	}
 	s := newSvc(t, orderRepo, nil, nil, shipmentRepo, nil, nil, nil)
 	ctx := context.Background()
 
+	var code string
+
 	t.Run("Create Shipment", func(t *testing.T) {
-		sh, err := s.CreateShipment(ctx, "ord_to_ship", "GHN", "GHN-VN-12345")
+		sh, err := s.CreateShipment(ctx, "ord_to_ship")
 		if err != nil {
 			t.Fatalf("CreateShipment failed: %v", err)
 		}
 		if sh.ID == "" {
 			t.Errorf("expected generated shipment ID")
 		}
-		if sh.Carrier != "GHN" || sh.TrackingCode != "GHN-VN-12345" {
-			t.Errorf("unexpected carrier/code: %s, %s", sh.Carrier, sh.TrackingCode)
+		if sh.Carrier != "" || sh.TrackingCode == "" {
+			t.Errorf("unexpected carrier/code: %q, %q", sh.Carrier, sh.TrackingCode)
 		}
-		if len(sh.Checkpoints) != 1 {
-			t.Errorf("expected 1 initial checkpoint, got %d", len(sh.Checkpoints))
+		if len(sh.Checkpoints) != 0 {
+			t.Errorf("expected no checkpoint, got %d", len(sh.Checkpoints))
 		}
+		code = sh.TrackingCode
 
 		// Order should now be marked SHIPPED
 		ord, _ := orderRepo.GetOrder(ctx, "ord_to_ship")
 		if ord.Status != store.OrderStatusShipped {
 			t.Errorf("expected order status SHIPPED, got %v", ord.Status)
 		}
-		if ord.TrackingNumber != "GHN-VN-12345" {
-			t.Errorf("expected order tracking number GHN-VN-12345, got %s", ord.TrackingNumber)
+		if ord.TrackingNumber != code {
+			t.Errorf("expected order tracking number %s, got %s", code, ord.TrackingNumber)
 		}
 	})
 
 	t.Run("Get Shipment Tracking", func(t *testing.T) {
 		// By tracking code
-		byCode, err := s.GetShipmentTracking(ctx, "GHN-VN-12345", "", "")
+		byCode, err := s.GetShipmentTracking(ctx, code, "", "")
 		if err != nil {
 			t.Fatalf("GetShipmentTracking by code failed: %v", err)
 		}
-		if byCode.TrackingCode != "GHN-VN-12345" {
-			t.Errorf("expected GHN-VN-12345, got %s", byCode.TrackingCode)
+		if byCode.TrackingCode != code {
+			t.Errorf("expected %s, got %s", code, byCode.TrackingCode)
 		}
 
 		// By order id
@@ -398,9 +403,9 @@ func TestOrderService_Shipment(t *testing.T) {
 		}
 
 		// Check updated tracking
-		updated, _ := s.GetShipmentTracking(ctx, "GHN-VN-12345", "", "")
-		if len(updated.Checkpoints) != 2 {
-			t.Errorf("expected 2 checkpoints, got %d", len(updated.Checkpoints))
+		updated, _ := s.GetShipmentTracking(ctx, code, "", "")
+		if len(updated.Checkpoints) != 1 {
+			t.Errorf("expected 1 checkpoint, got %d", len(updated.Checkpoints))
 		}
 	})
 }
@@ -409,20 +414,20 @@ func TestOrderService_Shipment(t *testing.T) {
 // OrderShipped event can name the user to notify.
 func TestOrderService_CreateShipmentCarriesOrderParties(t *testing.T) {
 	outbox := newPGOutbox(t.Context(), t)
-	var seen store.Shipment
+	var seen store.Order
 	orderRepo := outbox.orders(
-		store.WithShippedOutbox(func(sh store.Shipment) (outboxsdk.Row, error) {
-			seen = sh
-			return outboxsdk.Row{EventID: "e1", AggregateType: "Order", AggregateID: sh.OrderID, EventType: "platform.order.v1.OrderShipped", Payload: []byte("x")}, nil
+		store.WithShippedOutbox(func(o store.Order, _ string) (outboxsdk.Row, error) {
+			seen = o
+			return outboxsdk.Row{EventID: "e1", AggregateType: "Order", AggregateID: o.ID, EventType: "platform.order.v1.OrderShipped", Payload: []byte("x")}, nil
 		}),
 	)
-	if _, err := orderRepo.CreateOrder(context.Background(), store.Order{ID: "ord_parties", BuyerID: "buyer_9", SellerID: "seller_9", Status: store.OrderStatusPaid}); err != nil {
+	if _, err := orderRepo.CreateOrder(context.Background(), sendable(store.Order{ID: "ord_parties", BuyerID: "buyer_9", SellerID: "seller_9", Status: store.OrderStatusPaid})); err != nil {
 		t.Fatal(err)
 	}
 	shipmentRepo := outbox.shipments()
 	s := newSvc(t, orderRepo, nil, nil, shipmentRepo, nil, nil, nil)
 
-	if _, err := s.CreateShipment(context.Background(), "ord_parties", "GHN", "GHN-1"); err != nil {
+	if _, err := s.CreateShipment(context.Background(), "ord_parties"); err != nil {
 		t.Fatalf("CreateShipment: %v", err)
 	}
 	if seen.BuyerID != "buyer_9" || seen.SellerID != "seller_9" {

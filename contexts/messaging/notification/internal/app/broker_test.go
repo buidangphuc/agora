@@ -9,6 +9,7 @@ import (
 
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
+	logisticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/logistics/v1"
 	notificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/notification/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
@@ -82,6 +83,45 @@ func TestOrderAndListingTopicsEachReachTheirOwnHandler(t *testing.T) {
 		if records := testkit.ReadAll(t, brokers, dlq, 2, 30*time.Second); string(records[1].Key) != "end" {
 			t.Errorf("%s received a dead-lettered record", dlq)
 		}
+	}
+}
+
+func TestAParcelMoveReachesTheInbox(t *testing.T) {
+	url := migratedURL(t)
+	brokers := testkit.Redpanda(t)
+	s := notifSettings(testkit.FreePort(t), url, brokers)
+	n := s.Notification
+	testkit.Produce(t, brokers, n.ParcelDLQTopic, "begin", nil)
+	r := start(t, s)
+	waitServing(t, r)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	c := notificationv1.NewNotificationServiceClient(r.conn)
+	testkit.Produce(t, brokers, n.ParcelTopic, "order-1", domainEvent(t, "evt-delivered", &logisticsv1.ParcelMoved{
+		Code: "CC1234567897", Direction: logisticsv1.ParcelDirection_PARCEL_DIRECTION_TO_BUYER,
+		OrderId: "order-1", BuyerId: "buyer-1", SellerId: "seller-1",
+		State: logisticsv1.ParcelState_PARCEL_STATE_DELIVERED,
+	}))
+
+	var got []*notificationv1.Notification
+	testkit.Eventually(t, 40*time.Second, func() bool {
+		res, err := c.ListNotifications(asUser(ctx, "buyer-1"), &notificationv1.ListNotificationsRequest{PageSize: 10, PageNumber: 1})
+		if err != nil {
+			t.Fatalf("ListNotifications: %v", err)
+		}
+		got = res.GetNotifications()
+		return len(got) > 0
+	})
+	if len(got) != 1 || got[0].GetCode() != notificationv1.NotificationCode_NOTIFICATION_CODE_PARCEL_DELIVERED_BUYER {
+		t.Errorf("inbox = %v, want one delivered parcel", got)
+	}
+
+	r.cancel()
+	<-r.done
+	testkit.Produce(t, brokers, n.ParcelDLQTopic, "end", nil)
+	if records := testkit.ReadAll(t, brokers, n.ParcelDLQTopic, 2, 30*time.Second); string(records[1].Key) != "end" {
+		t.Errorf("%s received a dead-lettered record", n.ParcelDLQTopic)
 	}
 }
 

@@ -18,12 +18,10 @@ import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment
 import {
   type ViewOrder,
   type ViewOrderReturn,
-  type ViewShipment,
   fmtTs,
   isoTs,
   mapOrder,
   mapReturn,
-  mapShipment,
 } from "@fe-platform/contract/views/orders";
 import { getPaymentMethodText } from "@fe-platform/contract/views/payment";
 
@@ -42,6 +40,8 @@ export type OrderErrorStatus =
   | "forbidden"
   | "not_found"
   | "refused"
+  | "ship_from_unknown"
+  | "tracking_code_not_accepted"
   | "unavailable";
 
 export type OrderFailure = { status: OrderErrorStatus };
@@ -98,6 +98,12 @@ export interface ReturnListFilters {
 
 function failure(err: unknown): OrderErrorStatus {
   if (!(err instanceof ConnectError)) return "unavailable";
+  switch (errorReason(err, "order")) {
+    case "SHIP_FROM_UNKNOWN":
+      return "ship_from_unknown";
+    case "TRACKING_CODE_NOT_ACCEPTED":
+      return "tracking_code_not_accepted";
+  }
   switch (err.code) {
     case Code.Unauthenticated:
       return "unauthenticated";
@@ -218,17 +224,6 @@ export function getStaffOrder(
   });
 }
 
-export function getOrderShipment(
-  orderId: string,
-): Promise<{ status: "ok"; shipment: ViewShipment } | OrderFailure> {
-  return call(async ({ order }) => {
-    const res = await order.getShipmentTracking({ orderId }, CALL);
-    return res.shipment
-      ? { status: "ok" as const, shipment: mapShipment(res.shipment) }
-      : { status: "not_found" as const };
-  });
-}
-
 export function getOrderSaga(
   orderId: string,
 ): Promise<{ status: "ok"; steps: OrderSagaStep[] } | OrderFailure> {
@@ -255,21 +250,16 @@ export function listReturnsOfOrder(
   });
 }
 
-export function createShipment(
-  orderId: string,
-  carrier: string,
-  trackingCode: string,
-) {
+export function handOverOrder(id: string) {
   return call(async ({ order }) => {
-    await order.createShipment({ orderId, carrier, trackingCode }, CALL);
-    return { status: "ok" as const };
-  });
-}
-
-export function completeOrder(id: string) {
-  return call(async ({ order }) => {
-    await order.updateOrderStatus({ id, status: OrderStatus.COMPLETED }, CALL);
-    return { status: "ok" as const };
+    const res = await order.updateOrderStatus(
+      { id, status: OrderStatus.SHIPPED },
+      CALL,
+    );
+    return {
+      status: "ok" as const,
+      trackingNumber: res.order?.trackingNumber ?? "",
+    };
   });
 }
 

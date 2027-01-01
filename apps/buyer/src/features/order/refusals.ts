@@ -61,6 +61,14 @@ const BUYER_REFUSALS: ReadonlyMap<string, string> = new Map([
     "ORDER_NOT_RETURNABLE",
     "Đơn hàng ở trạng thái hiện tại không thể trả hàng.",
   ],
+  [
+    "ORDER_NOT_DELIVERED",
+    "Đơn hàng chưa được giao đến bạn. Hãy thử lại sau khi nhận được hàng.",
+  ],
+  [
+    "SHIP_FROM_UNKNOWN",
+    "Một sản phẩm trong giỏ hiện chưa thể giao. Vui lòng bỏ sản phẩm đó rồi thử lại.",
+  ],
   ["NOTHING_TO_RETURN", "Đơn hàng không còn số tiền nào có thể hoàn."],
   [
     "REFUND_AMOUNT_INVALID",

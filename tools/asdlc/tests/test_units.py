@@ -228,7 +228,7 @@ def test_the_cockpit_answer_of_the_gateway_is_an_input_of_the_admin_app():
 
 def test_a_golden_event_is_an_input_of_the_units_that_read_it():
     for golden, readers in {
-        "{order}/internal/events/testdata/order_paid.golden.json": {"order", "payment"},
+        "{order}/internal/events/testdata/order_paid.golden.json": {"order", "payment", "logistics"},
         "{payment}/internal/payment/testdata/payment_settled.golden.json": {"order", "payment"},
         "{identity}/internal/identity/testdata/user_erased.golden.json": {"identity", "payment"},
     }.items():

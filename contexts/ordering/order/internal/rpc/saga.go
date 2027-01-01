@@ -66,7 +66,8 @@ func (h *OrderHandler) sagaStateOf(ctx context.Context, ord store.Order) (*order
 // release, voucher release) and returns the persisted saga view. fail_step must
 // be empty, "payment" or "shipping" (checked before any write). success is true
 // only when every reservation of the order was released; a parked release answers
-// success=false saying the release is pending retry.
+// success=false saying the release is pending retry. A shipped order is cancelled
+// only when it was not delivered and was handed over more than store.HangsAfter ago.
 func (h *OrderHandler) ForceFailSaga(ctx context.Context, req *orderv1.ForceFailSagaRequest) (*orderv1.ForceFailSagaResponse, error) {
 	principal, err := auth.RequirePrincipal(ctx)
 	if err != nil {

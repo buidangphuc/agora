@@ -3,6 +3,7 @@ import { formatDateTime } from "@/domain/dateTime";
 import type { ViewOrder } from "@/lib/gateway/orders";
 import { shopLabel } from "@/lib/gateway/shops";
 import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { orderStateText } from "@fe-platform/contract/views/orders";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
 import { Link } from "@fe-platform/ui/adapters/Link";
@@ -14,7 +15,11 @@ import { OrderActions, ReviewButton } from "./OrderActionButtons";
 import { OrderItemThumb } from "./OrderItemThumb";
 import { OrderStatusBadge } from "./OrderStatusBadge";
 import { ordersHref } from "./OrderStatusTabs";
-import { awaitsPayment, canPayAgain } from "./domain/lifecycle";
+import {
+  awaitsPayment,
+  canConfirmReceipt,
+  canPayAgain,
+} from "./domain/lifecycle";
 import type { OrderStatusKey } from "./domain/paginateOrders";
 
 /** Cancel is offered on the list only while the order is still pending. */
@@ -55,7 +60,7 @@ function OrderRow({
           {sharedCheckout && <Tag>Đặt cùng lúc với đơn khác</Tag>}
           <OrderStatusBadge
             status={order.status}
-            label={order.statusText}
+            label={orderStateText(order)}
             data-testid="order-status"
           />
           <span className="text-sm text-text-secondary">
@@ -155,7 +160,7 @@ function OrderRow({
               Thanh toán lại
             </Link>
           )}
-          {order.status === OrderStatus.SHIPPED && (
+          {canConfirmReceipt(order) && (
             <ConfirmReceiptButton orderId={order.id} />
           )}
           <OrderActions

@@ -87,7 +87,7 @@ func (r *InMemoryReturnRepository) CloseReturns(context.Context, string, time.Ti
 	return false, nil
 }
 
-func (r *InMemoryReturnRepository) CreateReturnCapped(ctx context.Context, ret store.OrderReturn, _ time.Time) (store.OrderReturn, error) {
+func (r *InMemoryReturnRepository) CreateReturnCapped(ctx context.Context, ret store.OrderReturn, now time.Time) (store.OrderReturn, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.orderSource == nil {
@@ -95,6 +95,9 @@ func (r *InMemoryReturnRepository) CreateReturnCapped(ctx context.Context, ret s
 	}
 	o, err := r.orderSource.GetOrder(ctx, ret.OrderID)
 	if err != nil {
+		return store.OrderReturn{}, err
+	}
+	if err := store.CheckReturnable(o, now); err != nil {
 		return store.OrderReturn{}, err
 	}
 	o.FillPaid()

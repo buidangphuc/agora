@@ -166,6 +166,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		store.WithPaidOutbox(events.BuildPaidOutboxRow),
 		store.WithCancelledOutbox(events.BuildCancelledOutboxRow),
 		store.WithUndoOutbox(events.BuildUndoDecidedOutboxRow),
+		store.WithClosedClaimOutbox(events.BuildReturnChangedOutboxRow),
 		store.WithUndoRepeatOutbox(events.BuildUndoMoneyRepeatedOutboxRow),
 		store.WithPlacedOutbox(events.BuildPlacedOutboxRow),
 		store.WithReminderOutbox(events.BuildPaymentReminderOutboxRow),
@@ -253,6 +254,18 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		return err
 	}
 
+	parcelClient, err := kafkax.NewConsumerClient(s.Kafka, s.Events.LogisticsGroup, []string{s.Events.LogisticsTopic}, kgo.AllowAutoTopicCreation())
+	if err != nil {
+		return fmt.Errorf("kafka: %w", err)
+	}
+	stack.Push(kafkax.Closer(parcelClient))
+	parcelHandler := events.NewParcelHandler(orderRepo, orderSvc, pool, logger)
+	parcelHandler.ReportRefusals(ctx)
+	parcelConsumer, err := events.NewParcelConsumer(parcelClient, parcelHandler.Handle, pub, fp, s)
+	if err != nil {
+		return err
+	}
+
 	erasureSettings := s
 	if erasureSettings.Events.ErasureGroup == "" {
 		erasureSettings.Events.ErasureGroup = defaultErasureGroup
@@ -307,6 +320,11 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		return fmt.Errorf("open undos gauge: %w", err)
 	}
 	stack.Push(func(context.Context) error { return openUndos.Unregister() })
+	parcelAge, err := parcelHandler.RegisterMetrics(otel.Meter("order/parcels"))
+	if err != nil {
+		return fmt.Errorf("parcel event gauge: %w", err)
+	}
+	stack.Push(func(context.Context) error { return parcelAge.Unregister() })
 	nightly, err := lifecycle.Every(reconcile.TickInterval, reconciliation.Tick, lifecycle.RunAtStart(), lifecycle.WithLogger(logger))
 	if err != nil {
 		return err
@@ -324,6 +342,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		wrapComponent("payment-consumer", paymentConsumer),
 		wrapComponent("dispute-consumer", disputeConsumer),
 		wrapComponent("erasure-consumer", erasureConsumer),
+		wrapComponent("parcel-consumer", parcelConsumer),
 		wrapComponent("reservation-sweep", reservations),
 		wrapComponent("flash-release-sweep", flashReleases),
 		wrapComponent("lifecycle-sweep", lifecycles),

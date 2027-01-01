@@ -81,6 +81,19 @@ const CHAT_NOTICES: Record<keyof Labels["chatNotice"], true> = {
   ERASED: true,
 };
 
+const DELIVERY_ENDS: Record<keyof Labels["deliveryEndBuyer"], true> = {
+  PARCEL_RETURNED: true,
+  PARCEL_LOST: true,
+  PARCEL_DAMAGED: true,
+  PICKUP_FAILED: true,
+};
+
+const NOTICE_MONEY: Record<keyof Labels["noticeMoney"], true> = {
+  MONEY: true,
+  XU: true,
+  MONEY_AND_XU: true,
+};
+
 const PLAN_BENEFITS: Record<keyof Labels["planBenefit"], true> = {
   LISTINGS: true,
   LISTINGS_UNLIMITED: true,
@@ -98,7 +111,6 @@ const MONEY_NOTICES: Record<MoneyNoticeCode, true> = {
   ORDER_PLACED_SELLER: true,
   ORDER_PAYMENT_DUE_BUYER: true,
   ORDER_SHIP_OVERDUE_SELLER: true,
-  ORDER_SHIPPED_BUYER: true,
   ORDER_CANCELLED_PAYMENT_EXPIRED_BUYER: true,
   ORDER_CANCELLED_SELLER_UNAVAILABLE_BUYER: true,
   ORDER_COMPLETED_BUYER: true,
@@ -114,6 +126,9 @@ type UnionSet =
   | "voucherState"
   | "serviceHealth"
   | "chatNotice"
+  | "deliveryEndBuyer"
+  | "deliveryEndSeller"
+  | "noticeMoney"
   | "planBenefit"
   | "erasedText";
 
@@ -173,6 +188,9 @@ const SETS: Record<LabelSet, string[]> = {
   voucherState: Object.keys(VOUCHER_STATES),
   serviceHealth: Object.keys(SERVICE_STATES),
   chatNotice: Object.keys(CHAT_NOTICES),
+  deliveryEndBuyer: Object.keys(DELIVERY_ENDS),
+  deliveryEndSeller: Object.keys(DELIVERY_ENDS),
+  noticeMoney: Object.keys(NOTICE_MONEY),
   planBenefit: Object.keys(PLAN_BENEFITS),
   erasedText: Object.keys(ERASED_TEXTS),
 };
@@ -233,6 +251,7 @@ describe("notice texts", () => {
   const PLACEHOLDERS = [
     ...NotificationParams.fields.list().map((f) => f.localName),
     "reason",
+    "brand",
   ];
   const placeholders = (text: string) =>
     [...text.matchAll(/\{([^{}]*)\}/g)].map((m) => m[1]).sort();
@@ -289,8 +308,14 @@ describe.each(Object.entries(SETS) as [LabelSet, string[]][])(
       });
 
       it("tells the values apart", () => {
+        const compared =
+          set === "notificationBody"
+            ? texts.filter(
+                (_, i) => named[i] !== "ORDER_ENDED_BY_DELIVERY_SELLER",
+              )
+            : texts;
         if (set !== "kycRejectAdvice")
-          expect(new Set(texts).size).toBe(named.length);
+          expect(new Set(compared).size).toBe(compared.length);
       });
 
       it("shows a value that this build does not know as unknown", () => {

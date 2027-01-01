@@ -7,6 +7,7 @@ from pytest_bdd import given, parsers, then, when
 from config.settings import get_settings
 from tests.e2e.support import oic_order_support as s
 from tests.e2e.support import order_lifecycle_support as ol
+from tests.e2e.support import parcel_support
 from tests.e2e.support import prm_rma_support as rma
 from tests.e2e.support import referral_support as rf
 
@@ -47,7 +48,7 @@ def _complete_order(oic, name: str) -> str:
     seller = oic.actors[SELLER]
     order_id = ol.place(oic, buyer, LISTING, 1, "PAYMENT_METHOD_COD")
     ol.ship(oic, order_id, seller)
-    s.ok(s.post(oic, buyer, s.ORDER, "ConfirmReceipt", {"id": order_id}))
+    parcel_support.receive((order_id, buyer.token))
     s.wait_status(oic, buyer, order_id, s.COMPLETED)
     oic.data.setdefault("ref_orders", {}).setdefault(name, []).append(order_id)
     return order_id

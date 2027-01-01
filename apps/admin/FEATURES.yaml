@@ -4356,8 +4356,8 @@ features:
     preconditions:
       login: admin
     acceptance:
-      - "When a member with `order.view` and `payment.refund` opens a completed cash order, a shipped cash order, a paid order and a cancelled one, and a member without `payment.refund` opens the first"
-      - "Then the form is offered on the first and the third page only, and not to the second member"
+      - "When a member with `order.view` and `payment.refund` opens a delivered cash order, a shipped cash order on the road and then delivered, a paid order and a cancelled one, and a member without `payment.refund` opens the first"
+      - "Then the form is offered on the delivered cash orders and the paid order only, not on the order on the road or the cancelled one, and not to the second member"
     tags: [goodwill-refund]
     status: not-testable
     tests:
@@ -7862,6 +7862,67 @@ features:
       unit:
         - "apps/admin/src/app/admin/orders/[orderId]/page.test.tsx::shows no action and no returns with order.view alone"
     notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: admin.order-page-one-button-hands-an-order-over
+    title: "Order page: One button hands an order over"
+    persona: admin
+    priority: P1
+    summary: "Order page: One button hands an order over (change parcel-in-the-apps)"
+    entry_route: /admin/orders
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with `order.edit` presses the hand-over button of an order, twice in a row"
+      - "Then one call hands the order over without a code, the page names the tracking code and offers no completion"
+    tags: [order-team-rights]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/orders/OrderControls.test.tsx::hands over with one button and no field"
+        - "apps/admin/src/features/orders/OrderControls.test.tsx::two clicks hand over once"
+        - "apps/admin/src/lib/gateway/orders.test.ts::hands over through UpdateOrderStatus without a code"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.order-page-the-code-and-the-time-of-delivery
+    title: "Order page: The code and the time of delivery"
+    persona: admin
+    priority: P1
+    summary: "Order page: The code and the time of delivery (change parcel-in-the-apps)"
+    entry_route: /admin/orders
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member opens a delivered order with a tracking code"
+      - "Then the page reads \"Đã giao\" and shows the code and the time of delivery, and no shipment is read"
+    tags: [order-team-rights]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/orders/[orderId]/page.test.tsx::shows the code and the time of delivery"
+        - "apps/admin/src/app/admin/orders/[orderId]/page.test.tsx::reads Đã giao after delivery"
+        - "apps/admin/src/app/admin/orders/[orderId]/page.test.tsx::reads no shipment"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: admin.order-page-a-shipped-order-that-hangs
+    title: "Order page: A shipped order that hangs"
+    persona: admin
+    priority: P1
+    summary: "Order page: A shipped order that hangs (change parcel-in-the-apps)"
+    entry_route: /admin/orders
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the page rules see a shipped order handed over 13 days ago, 15 days ago, 15 days ago and delivered, and one without a time of hand-over"
+      - "Then only the order handed over 15 days ago and not delivered can be force cancelled"
+    tags: [order-team-rights]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/orders/domain/orderRules.test.ts::a shipped order can be force cancelled only when it hangs"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin.order-page-cancelled-with-a-release-that-waits
     title: "Order page: Cancelled with a release that waits"

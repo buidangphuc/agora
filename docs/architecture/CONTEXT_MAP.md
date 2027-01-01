@@ -86,7 +86,7 @@ Two facts follow:
 |---|---|---|
 | `listing.events` | listing | search, engagement, notification, analytics |
 | `order.events` | order | payment, notification, referral, search, analytics, logistics |
-| `logistics.events` | logistics | none yet |
+| `logistics.events` | logistics | order, notification (`ParcelMoved`) |
 | `payment.events` | payment | order (`PaymentSettled`, `UndoMoneyChanged`) |
 | `engagement.events` | engagement | order, search, analytics |
 | `referral.events` | referral | `ReferralAttributed`, `ReferralRejected`: promotion. `ReferralRewardReleased`: notification, promotion |
@@ -107,8 +107,8 @@ Two facts follow:
 | Payment | Promotion & Growth | Customer/supplier for seller fees |
 | Identity & Trust (KYC) | Payment | Customer/supplier: payout gate |
 | Ordering, Community | Catalog & Discovery (search) | Conformist read model fed by events |
-| Catalog & Discovery, Ordering, Promotion & Growth | Messaging | Conformist consumer |
-| Ordering | Logistics | Customer/supplier: a parcel is made from `OrderShipped` |
+| Catalog & Discovery, Ordering, Logistics, Promotion & Growth | Messaging | Conformist consumer |
+| Ordering | Logistics | Customer/supplier: a parcel is made from `OrderShipped`; `ParcelMoved` flows back and moves the order |
 | Ordering | Community | Customer/supplier; `DisputeResolved` flows back |
 | Shop | Catalog & Discovery, Messaging, Promotion & Growth | Published language (`shop.events`) and open host service; all fall back when it is down |
 | AI | Catalog & Discovery | Customer/supplier for screening, tags and embeddings; the assistant reads the catalog back |

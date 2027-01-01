@@ -37,13 +37,17 @@ def refused_as_held(plp):
     assert p.payout_history(plp, plp.actors["seller"]) == []
 
 
-@when(parsers.parse('the order of "{listing}" is shipped and completed and its return window ends'))
+@when(
+    parsers.parse(
+        'the order of "{listing}" is shipped, delivered and completed and its return window ends'
+    )
+)
 def order_is_released(plp, listing):
     window = p.require_return_wait()
     seller = plp.actors["seller"]
     order_id = next(e["order"] for e in plp.data["paid"] if e["listing"] == listing)
     before = p.held(plp, seller)
-    p.ship_and_complete(plp, seller, order_id)
+    p.ship_and_complete(plp, seller, plp.actors["b1"], order_id)
     p.wait_released(plp, seller, before, window + p.SETTLE_WAIT_S)
 
 

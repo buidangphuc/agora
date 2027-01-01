@@ -10,6 +10,7 @@ import { OPERATOR_FIELDS } from "@/features/legal/operator";
 import { SearchBar } from "@/features/search/SearchBar";
 import { getCart } from "@/lib/gateway/cart";
 import { getPrincipal } from "@/lib/gateway/session";
+import { SHIPPING_BRAND } from "@fe-platform/contract/views/parcels";
 import { Link } from "@fe-platform/ui/adapters/Link";
 
 async function AuthNav() {
@@ -426,16 +427,7 @@ export async function ConsumerShell({ children }: { children: ReactNode }) {
             </h4>
             <div className="grid grid-cols-2 gap-2 text-text-secondary text-xs font-medium">
               <span className="p-1.5 border border-border-subtle rounded bg-surface-card text-center font-bold text-action-primary shadow-2xs">
-                SPX Express
-              </span>
-              <span className="p-1.5 border border-border-subtle rounded bg-surface-card text-center shadow-2xs">
-                GHTK
-              </span>
-              <span className="p-1.5 border border-border-subtle rounded bg-surface-card text-center shadow-2xs">
-                GHN
-              </span>
-              <span className="p-1.5 border border-border-subtle rounded bg-surface-card text-center shadow-2xs">
-                Viettel Post
+                {SHIPPING_BRAND.vi}
               </span>
             </div>
           </div>

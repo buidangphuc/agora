@@ -49,13 +49,13 @@ func newStaffRig(t *testing.T, outbox *pgOutbox) staffRig {
 	for id, st := range map[string]store.OrderStatus{
 		"ord_paid": store.OrderStatusPaid, "ord_done": store.OrderStatusShipped, "ord_open": store.OrderStatusPending,
 	} {
-		if _, err := orders.CreateOrder(t.Context(), store.Order{
+		if _, err := orders.CreateOrder(t.Context(), sendable(store.Order{
 			ID: id, BuyerID: "buyer_1", SellerID: "seller_1", Status: st, TotalAmount: 500000, PaidAt: &paid,
-		}); err != nil {
+		})); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if _, err := ships.CreateShipment(t.Context(), store.Shipment{ID: "shp_1", OrderID: "ord_done", Carrier: "SPX", TrackingCode: "T1"}); err != nil {
+	if _, err := ships.CreateShipment(t.Context(), store.Shipment{ID: "shp_1", OrderID: "ord_done", Carrier: "Chuồn Chuồn", TrackingCode: "T1"}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := returns.CreateReturn(t.Context(), store.OrderReturn{
@@ -116,7 +116,7 @@ var staffCalls = []staffCall{
 		return err
 	}},
 	{"CreateShipment", staffperm.OrderEdit, func(ctx context.Context, r staffRig) error {
-		_, err := r.h.CreateShipment(ctx, shipReq("ord_paid", "SPX"))
+		_, err := r.h.CreateShipment(ctx, shipReq("ord_paid", "Chuồn Chuồn"))
 		return err
 	}},
 	{"ForceFailSaga", staffperm.OrderForceCancel, func(ctx context.Context, r staffRig) error {
@@ -269,7 +269,7 @@ func TestEveryStaffChangeIsAuditedFirst(t *testing.T) {
 		"CreateShipment": {
 			func(r staffRig) string { return orderStatus(r, "ord_paid") },
 			func(staffRig) auditCall {
-				return auditCall{"member_1", "shipment.admin_create", "order", "ord_paid", map[string]string{"carrier": "SPX"}}
+				return auditCall{"member_1", "shipment.admin_create", "order", "ord_paid", nil}
 			},
 		},
 		"CloseCashClaim": {

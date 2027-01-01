@@ -29,6 +29,7 @@ type draftListingServer struct {
 func (s *draftListingServer) GetListing(_ context.Context, in *listingv1.GetListingRequest) (*listingv1.GetListingResponse, error) {
 	return &listingv1.GetListingResponse{Listing: &listingv1.Listing{
 		Id: in.GetId(), SellerId: "s1", Price: 1000, Stock: 5, Status: listingv1.ListingStatus_LISTING_STATUS_DRAFT,
+		ShopId: "shop_s1", ShipFromProvince: identityv1.Province_PROVINCE_HA_NOI,
 	}}, nil
 }
 

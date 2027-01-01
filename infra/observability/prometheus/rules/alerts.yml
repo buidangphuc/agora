@@ -56,6 +56,30 @@ groups:
         annotations:
           summary: "{{ $labels.exported_job }} refused a shipped order; it has no parcel"
           runbook: docs/runbooks/alerts.md
+      - alert: ParcelEventRefused
+        expr: >-
+          max by (exported_job) (increase(marketplace_order_parcel_events_refused_total[24h]) > 0
+          or (marketplace_order_parcel_events_refused_total > 0
+          unless marketplace_order_parcel_events_refused_total offset 24h))
+        for: 1m
+        labels: { severity: warning, service: "{{ $labels.exported_job }}" }
+        annotations:
+          summary: "{{ $labels.exported_job }} refused the news of a parcel; its order does not follow"
+          runbook: docs/runbooks/alerts.md
+      - alert: ParcelHandOverWaiting
+        expr: max by (exported_job) (marketplace_logistics_parcel_event_age_seconds) > 900
+        for: 5m
+        labels: { severity: warning, service: "{{ $labels.exported_job }}" }
+        annotations:
+          summary: "{{ $labels.exported_job }} has not made the parcel of a shipped order for {{ $value }} seconds; all later ones wait"
+          runbook: docs/runbooks/alerts.md
+      - alert: ParcelEventWaiting
+        expr: max by (exported_job) (marketplace_order_parcel_event_age_seconds) > 900
+        for: 5m
+        labels: { severity: warning, service: "{{ $labels.exported_job }}" }
+        annotations:
+          summary: "{{ $labels.exported_job }} has not applied a parcel event for {{ $value }} seconds; all later ones wait"
+          runbook: docs/runbooks/alerts.md
   - name: marketplace-reconciliation
     rules:
       - alert: ReconciliationOpenItems

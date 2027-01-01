@@ -32,12 +32,13 @@ func (s *OrderService) CreateReturnRequest(
 		return store.OrderReturn{}, ErrUnauthorizedReturn
 	}
 
-	if order.Status != store.OrderStatusShipped && order.Status != store.OrderStatusCompleted {
+	switch err := store.CheckReturnable(order, s.now()); {
+	case errors.Is(err, store.ErrOrderNotReturnable):
 		return store.OrderReturn{}, fmt.Errorf("%w: status %v", ErrOrderCannotBeReturned, order.Status)
-	}
-	if order.Status == store.OrderStatusCompleted && order.ReturnWindowEndsAt != nil &&
-		!s.now().Before(*order.ReturnWindowEndsAt) {
+	case errors.Is(err, store.ErrReturnWindowClosed):
 		return store.OrderReturn{}, ErrReturnWindowClosed
+	case err != nil:
+		return store.OrderReturn{}, err
 	}
 
 	req := store.OrderReturn{
@@ -64,7 +65,7 @@ func (s *OrderService) CreateReturnRequest(
 			return store.OrderReturn{}, ErrOrderCannotBeReturned
 		case errors.Is(err, store.ErrReturnWindowClosed):
 			return store.OrderReturn{}, ErrReturnWindowClosed
-		case errors.Is(err, store.ErrOrderNotFound):
+		case errors.Is(err, store.ErrOrderNotFound), errors.Is(err, store.ErrOrderNotDelivered):
 			return store.OrderReturn{}, err
 		}
 		return store.OrderReturn{}, fmt.Errorf("create return in repo: %w", err)

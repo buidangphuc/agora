@@ -22,6 +22,37 @@ vi.mock("@/features/review/ReviewModal", () => ({ ReviewModal: () => null }));
 
 const SHARED_CHECKOUT = "Đặt cùng lúc với đơn khác";
 
+describe("OrderList after delivery", () => {
+  const rows = () =>
+    render(
+      <OrderList
+        orders={[
+          makeOrder("o-road", OrderStatus.SHIPPED),
+          makeOrder("o-there", OrderStatus.SHIPPED, {
+            deliveredAt: "2026-10-16T00:00:00.000Z",
+          }),
+        ]}
+        status="all"
+        shopNames={new Map()}
+      />,
+    );
+
+  it("a row offers receipt only after delivery", () => {
+    rows();
+    const [road, there] = screen.getAllByTestId("order-card");
+    const name = "Đã nhận được hàng";
+    expect(within(road).queryByRole("button", { name })).toBeNull();
+    expect(within(there).getByRole("button", { name })).toBeInTheDocument();
+  });
+
+  it("the badge reads Đã giao after delivery", () => {
+    rows();
+    const [road, there] = screen.getAllByTestId("order-status");
+    expect(road).toHaveTextContent("Đang giao hàng");
+    expect(there).toHaveTextContent("Đã giao");
+  });
+});
+
 describe("OrderList", () => {
   it("renders a card per order with badge, items, total and actions", () => {
     render(
@@ -283,7 +314,9 @@ describe("OrderList lifecycle", () => {
     render(
       <OrderList
         orders={[
-          makeOrder("o-shipped", OrderStatus.SHIPPED),
+          makeOrder("o-shipped", OrderStatus.SHIPPED, {
+            deliveredAt: "2026-10-16T00:00:00.000Z",
+          }),
           makeOrder("o-paid", OrderStatus.PAID),
           makeOrder("o-done", OrderStatus.COMPLETED),
         ]}

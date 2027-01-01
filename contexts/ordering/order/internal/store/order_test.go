@@ -58,15 +58,15 @@ func TestInMemoryOrderRepository(t *testing.T) {
 		}
 
 		// Update Order Status
-		updated, err := repo.UpdateOrderStatusFrom(ctx, created.ID, store.OrderStatusPaid, []store.OrderStatus{store.OrderStatusPending}, "SPX123456")
+		updated, err := repo.UpdateOrderStatusFrom(ctx, created.ID, store.OrderStatusPaid, []store.OrderStatus{store.OrderStatusPending}, "TRACK123456")
 		if err != nil {
 			t.Fatalf("unexpected error updating status: %v", err)
 		}
 		if updated.Status != store.OrderStatusPaid {
 			t.Errorf("expected status PAID, got %v", updated.Status)
 		}
-		if updated.TrackingNumber != "SPX123456" {
-			t.Errorf("expected SPX123456, got %s", updated.TrackingNumber)
+		if updated.TrackingNumber != "TRACK123456" {
+			t.Errorf("expected TRACK123456, got %s", updated.TrackingNumber)
 		}
 	})
 }

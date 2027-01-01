@@ -38,7 +38,7 @@ type shopCart struct {
 func (c *shopCart) GetListing(_ context.Context, in *listingv1.GetListingRequest, _ ...grpc.CallOption) (*listingv1.GetListingResponse, error) {
 	for _, l := range c.lines {
 		if l.ListingID == in.GetId() {
-			return &listingv1.GetListingResponse{Listing: &listingv1.Listing{Id: l.ListingID, Price: l.UnitPrice, SellerId: l.SellerID, Stock: 100}}, nil
+			return &listingv1.GetListingResponse{Listing: &listingv1.Listing{Id: l.ListingID, Price: l.UnitPrice, SellerId: l.SellerID, Stock: 100, ShopId: "shop_" + l.SellerID, ShipFromProvince: identityv1.Province_PROVINCE_HA_NOI}}, nil
 		}
 	}
 	return nil, status.Error(codes.NotFound, "listing not found")

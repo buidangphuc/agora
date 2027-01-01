@@ -368,8 +368,8 @@ off, `/checkout` SHALL render a `Result status="info"` ("Thanh toán tạm thờ
 #### Scenario: Saga compensation is explained
 
 - **WHEN** the payment step is forced to fail and the saga cancels the order
-- **THEN** the page shows an `Alert` stating that stock was released and the order was cancelled
-- **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `an order cancelled by an admin failure explains the released stock`, `contexts/ordering/order/internal/rpc/cancel_reason_test.go` `TestForceFailSagaStoresAdminReason`, `contexts/ordering/order/internal/rpc/saga_view_test.go` `TestForceFailSaga_CleanFailReportsSuccess`
+- **THEN** the page says that the order was cancelled, with the shared words of its reason for the buyer ("Agora đã hủy đơn hàng này.")
+- **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `an order cancelled by an admin failure is explained by its reason`, `contexts/ordering/order/internal/rpc/cancel_reason_test.go` `TestForceFailSagaStoresAdminReason`, `contexts/ordering/order/internal/rpc/saga_view_test.go` `TestForceFailSaga_CleanFailReportsSuccess`
 
 #### Scenario: Unknown order id
 

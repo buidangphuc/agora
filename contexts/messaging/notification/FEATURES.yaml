@@ -240,7 +240,7 @@ features:
     title: Shipping the order notifies the buyer
     persona: buyer
     priority: P1
-    summary: When the seller creates a shipment, the buyer gets one ORDER notification naming the carrier and tracking code and linking to the order.
+    summary: When the seller creates a shipment, the buyer gets one ORDER notification, a code with the order and the tracking code, linking to the order.
     entry_route: /notifications
     related_routes: ["/account/orders/{order_id}"]
     services: [notification, order]
@@ -260,12 +260,211 @@ features:
       unit:
         - "contexts/ordering/order/internal/order/shipment_guard_test.go::TestCreateShipment_PaidOrderShips"
         - "contexts/ordering/order/internal/events/envelope_test.go::TestBuildShippedOutboxRow"
-        - "contexts/messaging/notification/internal/events/order_text_test.go::TestAShippedOrderNamesItsCarrierOrTheGenericOne"
       integration:
         - "contexts/ordering/order/internal/events/relayer_test.go::TestRelayerKeepsPerOrderSequence"
         - "contexts/messaging/notification/internal/events/order_test.go::TestOrderShipped_NotifiesBuyer"
         - "contexts/messaging/notification/internal/events/order_test.go::TestOrderShipped_OnlyBuyerOfTheShippedOrderIsNotified"
         - "contexts/messaging/notification/internal/events/scenarios_test.go::TestRedeliveredEventNotifiesOnce_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.order-work.a-shipped-order-reaches-the-buyer-feed-once-with-its-parcel-code
+    title: "Order work: A shipped order reaches the buyer feed once with its parcel code"
+    persona: buyer
+    priority: P1
+    summary: "Order work: A shipped order reaches the buyer feed once with its parcel code (change parcel-notices)"
+    entry_route: /notifications
+    services: [order, notification]
+    acceptance:
+      - "When an OrderShipped event with a tracking code is consumed"
+      - "Then the buyer has one coded notice with the order and the tracking code and no title or body"
+    tags: [buyer]
+    status: automated
+    covered_by: "notification/order_work.feature::Order work: A shipped order reaches the buyer feed once with its parcel code"
+    kind: async_event
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/order_test.go::TestOrderShipped_NotifiesBuyer"
+
+  - id: notification.order-work.a-shipped-order-with-a-blank-tracking-code-carries-only-the-order-id
+    title: "Order work: A shipped order with a blank tracking code carries only the order id"
+    persona: buyer
+    priority: P2
+    summary: "Order work: A shipped order with a blank tracking code carries only the order id (change parcel-notices)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When an OrderShipped event whose tracking code is empty or only blanks is consumed"
+      - "Then the coded notice carries the order id and no tracking code"
+    tags: [buyer]
+    status: not-testable
+    kind: async_event
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/order_test.go::TestAShippedOrderWithABlankTrackingCodeCarriesOnlyTheOrderID"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.order-work.each-state-of-a-parcel-gives-its-notices
+    title: "Order work: Each state of a parcel gives its notices"
+    persona: buyer
+    priority: P1
+    summary: "Order work: Each state of a parcel gives its notices (change parcel-notices)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When a ParcelMoved to the buyer is consumed in any state"
+      - "Then the codes, readers, parameters and links are those of the requirement"
+    tags: [buyer]
+    status: not-testable
+    kind: async_event
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/parcel_test.go::TestAParcelMoveGivesTheNoticesOfTheTable"
+        - "contexts/messaging/notification/internal/events/parcel_test.go::TestAFailedDeliveryNamesItsReason"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.order-work.a-repeated-parcel-event-notifies-once
+    title: "Order work: A repeated parcel event notifies once"
+    persona: buyer
+    priority: P1
+    summary: "Order work: A repeated parcel event notifies once (change parcel-notices)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When the same RETURNING event is delivered twice"
+      - "Then the buyer and the seller have one notice each"
+    tags: [buyer]
+    status: not-testable
+    kind: async_event
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/parcel_test.go::TestARepeatedParcelMoveNotifiesOnce"
+        - "contexts/messaging/notification/internal/events/parcel_test.go::TestAFailedNoticeOfAParcelLeavesNone"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.order-work.a-parcel-to-the-shop-notifies-nobody
+    title: "Order work: A parcel to the shop notifies nobody"
+    persona: seller
+    priority: P1
+    summary: "Order work: A parcel to the shop notifies nobody (change parcel-notices)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When a ParcelMoved of another direction is consumed"
+      - "Then no notification is created"
+    tags: [seller]
+    status: not-testable
+    kind: async_event
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/parcel_test.go::TestAParcelMoveGivesTheNoticesOfTheTable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.order-work.a-parcel-event-without-an-id-is-refused
+    title: "Order work: A parcel event without an id is refused"
+    persona: buyer
+    priority: P1
+    summary: "Order work: A parcel event without an id is refused (change parcel-notices)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When a ParcelMoved in a state of the table has no order id, parcel code or reader id"
+      - "Then it is dead-lettered and no notification is created"
+    tags: [buyer]
+    status: not-testable
+    kind: async_event
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/parcel_test.go::TestAParcelMoveWithoutItsIdsIsPermanent"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.order-work.a-paid-order-ended-by-delivery-tells-both-people
+    title: "Order work: A paid order ended by delivery tells both people"
+    persona: buyer
+    priority: P1
+    summary: "Order work: A paid order ended by delivery tells both people (change parcel-notices)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When a cancel by delivery of an order paid online is consumed"
+      - "Then the buyer notice names the amount and the seller notice does not"
+    tags: [buyer]
+    status: not-testable
+    kind: async_event
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/cancel_delivery_test.go::TestACancelByDeliveryTellsBothPeople"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.order-work.a-cod-order-ended-by-delivery-promises-no-money
+    title: "Order work: A COD order ended by delivery promises no money"
+    persona: buyer
+    priority: P1
+    summary: "Order work: A COD order ended by delivery promises no money (change parcel-notices)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When a cancel by delivery without sale_paid_at is consumed"
+      - "Then neither notice carries an amount"
+    tags: [buyer]
+    status: not-testable
+    kind: async_event
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/cancel_delivery_test.go::TestACancelByDeliveryTellsBothPeople"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.order-work.xu-of-an-order-ended-by-delivery-go-back
+    title: "Order work: Xu of an order ended by delivery go back"
+    persona: buyer
+    priority: P1
+    summary: "Order work: Xu of an order ended by delivery go back (change parcel-notices)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When a cancel by delivery with xu above 0 is consumed, paid or not"
+      - "Then the buyer notice carries the xu"
+    tags: [buyer]
+    status: not-testable
+    kind: async_event
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/cancel_delivery_test.go::TestACancelByDeliveryTellsBothPeople"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.order-work.a-missing-reader-does-not-silence-the-other-one
+    title: "Order work: A missing reader does not silence the other one"
+    persona: seller
+    priority: P1
+    summary: "Order work: A missing reader does not silence the other one (change parcel-notices)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When a cancel by delivery without a buyer id is consumed"
+      - "Then the seller is told and one warning without a user id is logged"
+    tags: [seller]
+    status: not-testable
+    kind: async_event
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/cancel_delivery_test.go::TestACancelByDeliveryWithoutABuyerStillTellsTheSeller"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.a-delivered-parcel-reaches-the-inbox
+    title: "A delivered parcel reaches the inbox"
+    persona: buyer
+    priority: P1
+    summary: "A delivered parcel reaches the inbox (change parcel-notices)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When a ParcelMoved of a delivered parcel is produced to logistics.events"
+      - "Then the buyer has one notice of a delivered parcel and nothing is dead-lettered"
+    tags: [buyer]
+    status: not-testable
+    kind: async_event
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/app/broker_test.go::TestAParcelMoveReachesTheInbox"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   # ---- notification-delivery-hardening (planned until the stack run flips them) ----
@@ -317,6 +516,23 @@ features:
       - When notification restarts and the seller lowers the price to 500,000
       - Then the buyer receives the price-drop notification
     tags: [buyer, destructive]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/listing_test.go::TestPriceDropDetectedAfterRestart"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.a-price-drop-after-a-restart-is-still-detected
+    title: "A price drop after a restart is still detected"
+    persona: buyer
+    priority: P1
+    summary: "A price drop after a restart is still detected (change parcel-notices)"
+    entry_route: /notifications
+    services: [notification]
+    acceptance:
+      - "When a listing was seen at 2,000,000, the service restarts and the price drops to 500,000"
+      - "Then the subscribed user receives one price-drop notification"
+    tags: [buyer]
     status: not-testable
     tests:
       integration:
@@ -419,23 +635,6 @@ features:
       unit:
         - "contexts/messaging/notification/internal/names/names_test.go::TestResolve_UnreachableUpstream"
     notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: notification.a-shipment-without-a-tracking-code-names-the-order-instead
-    title: "A shipment without a tracking code names the order instead"
-    persona: buyer
-    priority: P2
-    summary: "A shipment without a tracking code names the order instead (change order-visibility-fixes)"
-    entry_route: /notifications
-    services: [order, notification]
-    acceptance:
-      - "When an `OrderShipped` event with an empty or blank tracking code is consumed"
-      - "Then the body of the buyer's notification names the order, is not empty and does not contain \"Mã vận đơn\""
-    tags: [buyer]
-    status: not-testable
-    tests:
-      unit:
-        - "contexts/messaging/notification/internal/events/order_text_test.go::TestAShippedOrderWithoutATrackingCodeNamesTheOrderInstead"
-    notes: "order-visibility-fixes (buyer-notifications): VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.order-shipped-atomic
     title: The shipment event is written with the shipment
@@ -613,29 +812,27 @@ features:
         - "contexts/payment/payment/internal/settlement/settlement_test.go::TestConsumer_IgnoresOrderShipReminder"
     notes: "order-visibility-fixes (notification-order-work): VERIFIED BY the tests above; no e2e scenario."
 
-  - id: notification.order-work.a-late-seller-is-reminded-once-and-ships-without-a-tracking-code
-    title: "Order work: A late seller is reminded once and ships without a tracking code"
+  - id: notification.order-work.a-late-seller-is-reminded-once
+    title: "Order work: A late seller is reminded once"
     persona: seller
     priority: P2
-    summary: "Order work: A late seller is reminded once and ships without a tracking code (change order-visibility-fixes)"
+    summary: "Order work: A late seller is reminded once (change parcel-notices)"
     entry_route: /notifications
     services: [order, notification]
     preconditions:
       login: seller
     api:
-      exercised: [order.v1.CreateOrder, order.v1.UpdateOrderStatus, notification.v1.ListNotifications]
+      exercised: [order.v1.CreateOrder, notification.v1.ListNotifications]
     acceptance:
-      - "When the ship-by date of a cash-on-delivery order passes, two sweeps run, and the seller then ships the order without a tracking code"
+      - "When the ship-by date of a cash-on-delivery order passes and two sweeps run"
       - "Then the seller's `ListNotifications` returns exactly one \"Đơn hàng đã quá hạn gửi\" notification for the order, and none before the date"
-      - "And the buyer's list returns one shipped notification that does not mention a tracking code"
     tags: [seller]
-    status: automated
+    status: not-testable
     kind: async_event
     tests:
       integration:
         - "contexts/ordering/order/internal/app/wiring_test.go::TestRunSweepRemindsTheSellerOfALateOrderOnce"
         - "contexts/messaging/notification/internal/events/order_test.go::TestShipReminderNotifiesTheSellerOnce"
-    covered_by: "notification/order_work.feature::Order work: A shipment without a tracking code reaches the buyer feed once"
 
   - id: notification.order-work.unpaid-buyer
     title: "Order work: An unpaid order reminds and then expires its buyer end to end"
