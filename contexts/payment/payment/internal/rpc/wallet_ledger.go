@@ -58,7 +58,10 @@ func (h *Handler) GetWalletBalance(ctx context.Context, req *paymentv1.GetWallet
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
-	return &paymentv1.GetWalletBalanceResponse{Balance: funds.Balance, Withdrawable: funds.Withdrawable, Held: funds.HeldOfBalance()}, nil
+	return &paymentv1.GetWalletBalanceResponse{
+		Balance: funds.Balance, Withdrawable: funds.Withdrawable,
+		Held: funds.HeldOfBalance(), HeldForRulings: funds.HeldForRulingsOfBalance(),
+	}, nil
 }
 
 func (h *Handler) ListLedgerEntries(ctx context.Context, req *paymentv1.ListLedgerEntriesRequest) (*paymentv1.ListLedgerEntriesResponse, error) {
