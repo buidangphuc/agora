@@ -516,18 +516,6 @@ describe("ReturnRequestModal", () => {
     expect(await violations(document.body)).toEqual([]);
   });
 
-  it.each(["a rejected claim", "a goodwill refund"])(
-    "offers both kinds after %s",
-    async () => {
-      render(tree(["r1"]));
-      await setupUser().click(opener());
-      await loaded();
-      expect(goodsChoice()).toBeEnabled();
-      expect(moneyChoice()).toBeEnabled();
-      expect(dialog()).not.toHaveTextContent(BLOCKED_TEXT);
-    },
-  );
-
   it("every line can be reached and told apart", async () => {
     window.innerWidth = 375;
     const lines = Array.from({ length: 20 }, (_, i) =>

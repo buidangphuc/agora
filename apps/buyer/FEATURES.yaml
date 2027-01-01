@@ -20794,7 +20794,7 @@ features:
     tests:
       unit:
         - "apps/buyer/src/features/order/ReturnRequestModal.test.tsx::a blocked return is explained"
-        - "apps/buyer/src/features/order/ReturnRequestModal.test.tsx::offers both kinds after"
+        - "apps/buyer/src/app/(shop)/account/orders/[id]/page.test.tsx::offers both kinds after"
     notes: "Vitest only; no e2e scenario."
 
   - id: buyer.return-lines.the-card-shows-what-comes-back

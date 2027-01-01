@@ -24,6 +24,7 @@ import { listOrderUndos } from "@/lib/gateway/undos";
 import {
   OrderStatus,
   UndoChannel,
+  UndoKind,
   UndoStage,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 
@@ -133,6 +134,51 @@ describe("/account/orders/[id] page", () => {
     expect(screen.getByText("Áo thun")).toBeInTheDocument();
     expect(screen.getByText("1 Main, HCM")).toBeInTheDocument();
     expect(screen.getByTestId("timeline-section")).toBeInTheDocument();
+  });
+
+  it.each([
+    [
+      "a rejected claim",
+      makeUndo({
+        kind: UndoKind.RETURN,
+        stage: UndoStage.RETURN_REJECTED,
+      }),
+    ],
+    [
+      "a goodwill refund",
+      makeUndo({ kind: UndoKind.GOODWILL, stage: UndoStage.UNDO_DONE }),
+    ],
+  ])("offers both kinds after %s", async (_, undo) => {
+    vi.mocked(getOrderResult).mockResolvedValue({
+      kind: "ok",
+      order: makeOrder("o1", OrderStatus.COMPLETED),
+    });
+    vi.mocked(listOrderUndos).mockResolvedValue(
+      makeUndoList([undo], { canRequestReturn: true }),
+    );
+    vi.mocked(quoteUndoAction).mockResolvedValue({
+      status: "ok",
+      quote: {
+        asked: 0,
+        money: 0,
+        xu: 0,
+        goods: 0,
+        shipping: 0,
+        channel: UndoChannel.PROVIDER,
+        goodsLeft: 100000,
+        shippingLeft: 0,
+        lines: [{ orderItemId: "o1-it1", left: 2 }],
+        claimLimit: 100000,
+        goodsBlocked: false,
+      },
+    });
+    await renderPage();
+    await setupUser().click(
+      screen.getByRole("button", { name: "Yêu cầu trả hàng" }),
+    );
+    await screen.findByRole("spinbutton", { name: "Số lượng Áo thun (Đỏ)" });
+    expect(screen.getByTestId("return-kind-goods")).toBeEnabled();
+    expect(screen.getByTestId("return-kind-refund-only")).toBeEnabled();
   });
 
   it("keeps the open return form and its key", async () => {

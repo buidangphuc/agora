@@ -82,7 +82,7 @@ recordGoodsBackAction(returnId: string, orderId: string, lines: { orderItemId: s
 | amount, only REFUND_ONLY | `Input`, `return-amount` | empty at first; help, error and whether the field stands come from `amountAsk(typed, claimLimit)`. The limit is the same for every reason, 397.000đ for the worked order of 429.000đ |
 | note | textarea, `return-reason-detail` | "Mô tả thêm", required for OTHER, at most 500 characters |
 | quote | text, `aria-live="polite"`, `return-quote` | before a reason and a unit or an amount: "Chọn lý do và sản phẩm để xem số tiền hoàn." or "Chọn lý do và nhập số tiền để xem số tiền hoàn."; while it runs "Đang tính số tiền hoàn…"; then `quoteLines` |
-| send | `Button`, `return-submit` | "Gửi yêu cầu". While something is missing it is on, and a click shows the errors at the fields and calls nothing. When nothing is missing it is off until the quote shown is the one for this content, and after a refused or failed quote |
+| send | `Button`, `return-submit` | "Gửi yêu cầu". While something is missing it is on, and a click shows the errors at the fields and calls nothing. When nothing is missing it is off until the quote shown is the one for this content, and after a refused or failed quote, except the unchanged content of a lost answer, which goes with its key |
 
 Success: toast "Đã gửi yêu cầu." and the returns tab. The header keeps "Yêu cầu trả hàng", offered as REQUEST_RETURN says. The line beside it becomes "Có thể gửi yêu cầu trả hàng / hoàn tiền đến {date}", because the action is also offered when only a claim without goods is possible. One part of a bundle can be returned alone; the remaining part keeps its price.
 
@@ -134,6 +134,6 @@ Lane E searches the whole suite for every text that this step changes (the title
 
 **`V/no-own-rules.test.ts`** gets three patterns over the three apps: `stockState` or `UndoStockState`; a sum or comparison of `goodsLeft`, `shippingLeft` or `claimLimit` (an app passes them to `amountAsk` and `quoteLines` and draws the answer); `unitPrice` multiplied in a file whose name has Return, Undo or GoodsBack. The admin goodwill form compares nothing today and stays.
 
-- INV-1: no form sends a claim whose quote is not shown. Test: `ReturnRequestModal.test.tsx`.
+- INV-1: no form sends a claim whose quote is not shown, except the unchanged content of a lost answer, which goes with its key. Test: `ReturnRequestModal.test.tsx`.
 - INV-2: one content has one key until the request is known to have arrived. Test: `ReturnRequestModal.test.tsx`, the page test.
 - INV-3: every action that `order` offers the seller has a button. Test: `SellerReturns.test.tsx`.
