@@ -2535,8 +2535,8 @@ features:
     entry_route: /seller/wallet
     services: [payment]
     acceptance:
-      - "When the messages of any life of a cash are read in any order, some twice and some never, and the last question comes at the end"
-      - "Then a debt of the cash is open exactly when that question says SELLER_OWES_RULED and no end was read before it"
+      - "When the messages of any life of a cash are read in any order, some twice and some never, and the last question, which may be an old SELLER_OWES_RULED, comes at the end"
+      - "Then a debt of the cash is open exactly when that question says SELLER_OWES_RULED and no end was read once `payment` knew the undo"
     tags: [fintech]
     status: not-testable
     tests:
@@ -2603,7 +2603,7 @@ features:
     entry_route: /seller/wallet
     services: [payment]
     acceptance:
-      - "When a seller with 100000 free asks for all of it while a debt of 75290 opens, many times"
+      - "When a seller with 100000 free asks for all of it while a debt of 75290 opens, in each of the two orders"
       - "Then each time the payout was written first and the debt finds an empty wallet, or the payout is refused as held, and never both"
     tags: [fintech]
     status: not-testable

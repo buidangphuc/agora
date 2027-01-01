@@ -76,7 +76,7 @@ UPDATE cash_debts SET closed_at = $2 WHERE undo_id = $1 AND closed_at IS NULL
 ```
 
 - The amount is `money` of the undo, the cash alone. Its xu and its voucher part left the wallet with the batch of the undo; holding the value would take them twice.
-- The parts of a booked undo never change, so the update does nothing there. It is for an undo that `payment` refused and that came again with corrected parts under the same id (`TestACorrectedUndoIsBookedUnderItsId`).
+- The parts of a booked undo never change, so the update does nothing there. It is for an undo that `payment` refused and that came again with corrected parts under the same id (`TestACorrectedUndoIsBookedUnderItsId`). A correction to no cash or to no seller runs no statement and leaves the debt: closing it would stop a later correction from opening it again. The nightly rule reports it, and it is a fault that staff fix by hand.
 - The function does not ask for the booking, the channel or the bearer. A seller who pays cash for a goodwill refund that Agora bears owes the buyer the cash too; he gets it back as `compensation_cash` with CASH_DONE, as today.
 
 ### Which message does what

@@ -2,7 +2,7 @@
 
 ### Requirement: A ruling on cash opens one debt of the seller
 
-`payment` SHALL keep at most one cash debt per undo, with the order, the seller and the cash part of the undo, never its xu or voucher. It SHALL open the debt when `UndoDecided` has the stage SELLER_OWES_RULED, and when `UndoProgressed` or `UndoMoneyRepeated` has the money state SELLER_OWES_RULED. No other stage and no other money state SHALL open one, and neither SHALL an undo without a seller or without cash. The debt SHALL NOT depend on whether `payment` booked or refused the undo. An open debt SHALL take the amount of its undo when a refused undo comes again with corrected parts. The undo and its debt SHALL be written in one transaction. A debt SHALL write no ledger batch.
+`payment` SHALL keep at most one cash debt per undo, with the order, the seller and the cash part of the undo, never its xu or voucher. It SHALL open the debt when `UndoDecided` has the stage SELLER_OWES_RULED, and when `UndoProgressed` or `UndoMoneyRepeated` has the money state SELLER_OWES_RULED. No other stage and no other money state SHALL open one, and neither SHALL an undo without a seller or without cash. The debt SHALL NOT depend on whether `payment` booked or refused the undo. An open debt SHALL take the amount of its undo when a refused undo comes again with corrected parts. A correction that leaves no cash or no seller SHALL leave the open debt as it is; the nightly rule reports it and staff fix it by hand. The undo and its debt SHALL be written in one transaction. A debt SHALL write no ledger batch.
 
 #### Scenario: Cash debt: A ruling that decides the refund opens it
 - **WHEN** a ruling decides a cash return of 75290 cash and 7106 xu, and its `UndoDecided` is read twice
@@ -64,8 +64,8 @@ CASH_DONE and CASH_CLOSED SHALL close the debt, whichever message brings them, a
 - **VERIFIED BY**: `contexts/payment/payment/internal/settlement/cash_debt_test.go` `TestAQuestionHealsALostStateOfTheCash`
 
 #### Scenario: Cash debt: No order of messages leaves a wrong debt
-- **WHEN** the messages of any life of a cash are read in any order, some twice and some never, and the last question comes at the end
-- **THEN** a debt of the cash is open exactly when that question says SELLER_OWES_RULED and no end was read before it
+- **WHEN** the messages of any life of a cash are read in any order, some twice and some never, and the last question, which may be an old SELLER_OWES_RULED, comes at the end
+- **THEN** a debt of the cash is open exactly when that question says SELLER_OWES_RULED and no end was read once `payment` knew the undo
 - **VERIFIED BY**: `contexts/payment/payment/internal/settlement/cash_debt_test.go` `TestNoOrderOfMessagesLeavesAWrongDebt`
 
 ### Requirement: An open cash debt holds the wallet of the seller
@@ -88,7 +88,7 @@ The open cash debts of a seller SHALL count as held money, from whatever order t
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/cash_debt_pg_test.go` `TestAPendingPayoutMustCoverTheCashDebt`
 
 #### Scenario: Cash debt: A payout and a ruling at once
-- **WHEN** a seller with 100000 free asks for all of it while a debt of 75290 opens, many times
+- **WHEN** a seller with 100000 free asks for all of it while a debt of 75290 opens, in each of the two orders
 - **THEN** each time the payout was written first and the debt finds an empty wallet, or the payout is refused as held, and never both
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/cash_debt_pg_test.go` `TestAPayoutAndARulingAtOnce`
 
