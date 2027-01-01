@@ -103,6 +103,10 @@ func TestEveryNoticeHasAnAudience(t *testing.T) {
 	}
 
 	want := []stored{
+		{"S1", codePlaced, toSeller},
+		{"B1", codePaymentDue, toBuyer},
+		{"S1", codeShipOverdue, toSeller},
+		{"B1", codeCompleted, toBuyer},
 		{"buyer-1", notificationv1.NotificationCode_NOTIFICATION_CODE_ORDER_SHIPPED_BUYER, toBuyer},
 		{"B1", notificationv1.NotificationCode_NOTIFICATION_CODE_PARCEL_OUT_FOR_DELIVERY_BUYER, toBuyer},
 		{"B1", notificationv1.NotificationCode_NOTIFICATION_CODE_PARCEL_DELIVERED_BUYER, toBuyer},

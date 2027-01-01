@@ -2,7 +2,6 @@ package events
 
 import (
 	"context"
-	"fmt"
 	"log/slog"
 	"strings"
 
@@ -76,17 +75,6 @@ func NewOrderHandler(pool TxBeginner, logger *slog.Logger) consume.Handler {
 	}
 }
 
-func orderNotification(user string, audience notificationv1.NotificationAudience, title, body, link string) *notificationv1.Notification {
-	return &notificationv1.Notification{
-		UserId:   user,
-		Audience: audience,
-		Title:    title,
-		Body:     body,
-		Type:     notificationv1.NotificationType_NOTIFICATION_TYPE_ORDER,
-		LinkUrl:  link,
-	}
-}
-
 func audienceOf(code notificationv1.NotificationCode) notificationv1.NotificationAudience {
 	name := notificationv1.NotificationCode_name[int32(code)]
 	switch {
@@ -142,11 +130,6 @@ func buildOrderNotification(ctx context.Context, logger *slog.Logger, msg proto.
 		logger.InfoContext(ctx, "order event without a known stage; nobody told", "event", what)
 		return nil, nil
 	}
-	const buyer = notificationv1.NotificationAudience_NOTIFICATION_AUDIENCE_BUYER
-	const seller = notificationv1.NotificationAudience_NOTIFICATION_AUDIENCE_SELLER
-	one := func(user string, audience notificationv1.NotificationAudience, title, body, link string) []*notificationv1.Notification {
-		return []*notificationv1.Notification{orderNotification(user, audience, title, body, link)}
-	}
 	switch e := msg.(type) {
 	case *orderv1.OrderShipped:
 		if e.GetOrderId() == "" || e.GetBuyerId() == "" {
@@ -175,27 +158,27 @@ func buildOrderNotification(ctx context.Context, logger *slog.Logger, msg proto.
 		if e.GetBuyerId() == "" {
 			return skip("OrderPaymentReminder")
 		}
-		return one(e.GetBuyerId(), buyer, "Đơn hàng sắp hết hạn thanh toán",
-			fmt.Sprintf("Đơn %s (%d %s) cần thanh toán trước %s", e.GetOrderId(), e.GetTotalAmount(), e.GetCurrency(),
-				formatVN(e.GetPaymentDueAt(), "15:04 02/01/2006")),
-			"/checkout/pay/"+e.GetOrderId()), nil
+		amount, currency := e.GetTotalAmount(), e.GetCurrency()
+		return []*notificationv1.Notification{codedOrderNotice(e.GetBuyerId(),
+			notificationv1.NotificationCode_NOTIFICATION_CODE_ORDER_PAYMENT_DUE_BUYER,
+			&notificationv1.NotificationParams{OrderId: &e.OrderId, Amount: &amount, Currency: &currency, Deadline: e.GetPaymentDueAt()},
+			"/checkout/pay/"+e.GetOrderId())}, nil
 	case *orderv1.OrderShipReminder:
 		if e.GetSellerId() == "" {
 			return skip("OrderShipReminder")
 		}
-		body := "Đơn " + e.GetOrderId() + " chưa được gửi"
-		if e.GetShipBy() != nil {
-			body += ". Hạn gửi hàng: " + formatVN(e.GetShipBy(), "15:04 02/01/2006")
-		}
-		return one(e.GetSellerId(), seller, "Đơn hàng đã quá hạn gửi", body, "/seller/orders/"+e.GetOrderId()), nil
+		return []*notificationv1.Notification{codedOrderNotice(e.GetSellerId(),
+			notificationv1.NotificationCode_NOTIFICATION_CODE_ORDER_SHIP_OVERDUE_SELLER,
+			&notificationv1.NotificationParams{OrderId: &e.OrderId, Deadline: e.GetShipBy()},
+			"/seller/orders/"+e.GetOrderId())}, nil
 	case *orderv1.OrderCompleted:
 		if e.GetBuyerId() == "" {
 			return skip("OrderCompleted")
 		}
-		return one(e.GetBuyerId(), buyer, "Đơn hàng đã hoàn tất",
-			fmt.Sprintf("Đơn %s đã hoàn tất. Hãy đánh giá sản phẩm; có thể trả hàng đến hết %s", e.GetOrderId(),
-				formatVN(e.GetReturnWindowEndsAt(), "02/01/2006")),
-			"/account/orders/"+e.GetOrderId()), nil
+		return []*notificationv1.Notification{codedOrderNotice(e.GetBuyerId(),
+			notificationv1.NotificationCode_NOTIFICATION_CODE_ORDER_COMPLETED_BUYER,
+			&notificationv1.NotificationParams{OrderId: &e.OrderId, Deadline: e.GetReturnWindowEndsAt()},
+			"/account/orders/"+e.GetOrderId())}, nil
 	case *orderv1.ReturnChanged:
 		if !knownStage(e.GetStage()) {
 			return unstaged("ReturnChanged")
@@ -219,11 +202,9 @@ func buildOrderNotification(ctx context.Context, logger *slog.Logger, msg proto.
 }
 
 func sellerNewOrder(seller, orderID string, amount int64, currency string, shipBy *timestamppb.Timestamp) *notificationv1.Notification {
-	body := fmt.Sprintf("Đơn %s trị giá %d %s", orderID, amount, currency)
-	if shipBy != nil {
-		body += ". Hạn gửi hàng: " + formatVN(shipBy, "02/01/2006")
-	}
-	return orderNotification(seller, notificationv1.NotificationAudience_NOTIFICATION_AUDIENCE_SELLER, "Đơn hàng mới", body, "/seller/orders/"+orderID)
+	return codedOrderNotice(seller, notificationv1.NotificationCode_NOTIFICATION_CODE_ORDER_PLACED_SELLER,
+		&notificationv1.NotificationParams{OrderId: &orderID, Amount: &amount, Currency: &currency, Deadline: shipBy},
+		"/seller/orders/"+orderID)
 }
 
 // Run consumes order.events until ctx is cancelled.
