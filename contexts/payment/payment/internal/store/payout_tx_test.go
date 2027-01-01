@@ -12,6 +12,8 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
 const payoutSeller = "S"
@@ -31,11 +33,11 @@ func payoutReq(seller, key string, amount int64) store.PayoutRequest {
 }
 
 func requestPayout(pool *pgxpool.Pool, p store.PayoutRequest) (store.PayoutRequest, error) {
-	return store.NewPostgresWalletRepository(pool).RequestPayoutTx(context.Background(), p)
+	return store.NewPostgresWalletRepository(pool, storetest.Money(pool)).RequestPayoutTx(context.Background(), p)
 }
 
 func resolvePayout(pool *pgxpool.Pool, id string, outcome store.PayoutStatus) (store.PayoutResolution, error) {
-	return store.NewPostgresWalletRepository(pool).ResolvePayoutTx(context.Background(), id, outcome, "reviewed", "resolver-fp", false)
+	return resolveAs(store.NewPostgresWalletRepository(pool, storetest.Money(pool)), id, outcome)
 }
 
 func mustRequestPayout(t *testing.T, pool *pgxpool.Pool, key string, amount int64) store.PayoutRequest {
@@ -214,9 +216,20 @@ func TestResolvePayoutCompletedMovesRowAndLedgerEntry(t *testing.T) {
 	if got := obligations(t, pool, payoutSeller); got.Pending != 2 {
 		t.Fatalf("pending payouts before resolve = %d, want 2", got.Pending)
 	}
-	got, err := resolvePayout(pool, p.ID, store.PayoutStatusCompleted)
+	repo := store.NewPostgresWalletRepository(pool, storetest.Money(pool))
+	if _, err := repo.ResolvePayoutTx(context.Background(), p.ID, approves()); err != nil {
+		t.Fatalf("approve: %v", err)
+	}
+	if s := payoutStatus(t, pool, p.ID); s != int(store.PayoutStatusProcessing) {
+		t.Fatalf("payout status %d after the approval, want PROCESSING", s)
+	}
+	wantPayoutLines(t, pool, p.ID, store.LedgerStatusPending)
+	if n := obligations(t, pool, payoutSeller).Pending; n != 2 {
+		t.Fatalf("pending payouts after the approval = %d, want 2", n)
+	}
+	got, err := repo.ResolvePayoutTx(context.Background(), p.ID, completes())
 	if err != nil {
-		t.Fatalf("resolve: %v", err)
+		t.Fatalf("complete: %v", err)
 	}
 	if got.Status != store.PayoutStatusCompleted || got.ResolvedBy != "resolver-fp" {
 		t.Fatalf("returned %+v, want COMPLETED resolved by resolver-fp", got)
@@ -233,9 +246,6 @@ func TestResolvePayoutCompletedMovesRowAndLedgerEntry(t *testing.T) {
 	}
 	if got := obligations(t, pool, payoutSeller); got.Pending != 1 {
 		t.Fatalf("pending payouts after COMPLETED = %d, want 1", got.Pending)
-	}
-	if reason := scalar[string](t, pool, `SELECT resolution_reason FROM payout_requests WHERE id = $1`, p.ID); reason != "reviewed" {
-		t.Fatalf("resolution_reason %q, want reviewed", reason)
 	}
 	if by := scalar[string](t, pool, `SELECT resolved_by FROM payout_requests WHERE id = $1`, p.ID); by != "resolver-fp" {
 		t.Fatalf("resolved_by %q, want resolver-fp", by)
@@ -325,17 +335,28 @@ func TestResolvePayoutSameOutcomeTwiceIsNoop(t *testing.T) {
 	pool := payoutPool(t)
 	before := ledgerBalance(t, pool, payoutSeller)
 	p := mustRequestPayout(t, pool, "k-1", 200000)
+	repo := store.NewPostgresWalletRepository(pool, storetest.Money(pool))
 	for i := 0; i < 2; i++ {
-		got, err := resolvePayout(pool, p.ID, store.PayoutStatusRejected)
+		d := rejects()
+		if i == 1 {
+			d.RejectReason = paymentv1.PayoutRejectReason_PAYOUT_REJECT_REASON_WRONG_ACCOUNT
+		}
+		got, err := repo.ResolvePayoutTx(context.Background(), p.ID, d)
 		if err != nil {
 			t.Fatalf("resolve #%d: %v", i+1, err)
 		}
 		if got.ID != p.ID || got.Status != store.PayoutStatusRejected {
 			t.Fatalf("resolve #%d returned %+v", i+1, got)
 		}
+		if got.RejectReason != paymentv1.PayoutRejectReason_PAYOUT_REJECT_REASON_OTHER {
+			t.Fatalf("resolve #%d reason = %v, want OTHER", i+1, got.RejectReason)
+		}
 		if want := i == 1; got.AlreadyResolved != want {
 			t.Fatalf("resolve #%d already resolved = %t, want %t", i+1, got.AlreadyResolved, want)
 		}
+	}
+	if code := scalar[string](t, pool, `SELECT reject_reason FROM payout_requests WHERE id = $1`, p.ID); code != "other" {
+		t.Fatalf("stored reason %q, want other", code)
 	}
 	if n := payoutBatches(t, pool, p.ID, books.KindPayoutBack); n != 1 {
 		t.Fatalf("reversal entries = %d, want 1", n)
@@ -356,11 +377,11 @@ func TestResolvePayoutOtherOutcomeIsRefused(t *testing.T) {
 		t.Fatal(err)
 	}
 	balance := ledgerBalance(t, pool, payoutSeller)
-	if _, err := resolvePayout(pool, completed.ID, store.PayoutStatusRejected); !errors.Is(err, store.ErrPayoutNotResolvable) {
-		t.Fatalf("COMPLETED then REJECTED: %v, want ErrPayoutNotResolvable", err)
+	if _, err := resolvePayout(pool, completed.ID, store.PayoutStatusRejected); !errors.Is(err, store.ErrPayoutStateChanged) {
+		t.Fatalf("COMPLETED then REJECTED: %v, want ErrPayoutStateChanged", err)
 	}
-	if _, err := resolvePayout(pool, rejected.ID, store.PayoutStatusCompleted); !errors.Is(err, store.ErrPayoutNotResolvable) {
-		t.Fatalf("REJECTED then COMPLETED: %v, want ErrPayoutNotResolvable", err)
+	if _, err := resolvePayout(pool, rejected.ID, store.PayoutStatusCompleted); !errors.Is(err, store.ErrPayoutStateChanged) {
+		t.Fatalf("REJECTED then COMPLETED: %v, want ErrPayoutStateChanged", err)
 	}
 	if s := payoutStatus(t, pool, completed.ID); s != payoutCompleted {
 		t.Fatalf("completed payout moved to %d", s)
@@ -375,17 +396,18 @@ func TestResolvePayoutOtherOutcomeIsRefused(t *testing.T) {
 
 func TestResolvePayoutConcurrentOppositeOutcomes(t *testing.T) {
 	pool := payoutPool(t)
-	for i := 0; i < 50; i++ {
-		p := mustRequestPayout(t, pool, fmt.Sprintf("k-%d", i), 1000)
+	repo := store.NewPostgresWalletRepository(pool, storetest.Money(pool))
+	ctx := context.Background()
+	race := func(id string, decisions [2]store.PayoutDecision) {
+		t.Helper()
 		var wg sync.WaitGroup
 		errs := make([]error, 2)
-		outcomes := []store.PayoutStatus{store.PayoutStatusCompleted, store.PayoutStatusRejected}
-		for j := range outcomes {
+		for j, d := range decisions {
 			wg.Add(1)
-			go func(j int) {
+			go func() {
 				defer wg.Done()
-				_, errs[j] = resolvePayout(pool, p.ID, outcomes[j])
-			}(j)
+				_, errs[j] = repo.ResolvePayoutTx(ctx, id, d)
+			}()
 		}
 		wg.Wait()
 		wins := 0
@@ -393,46 +415,36 @@ func TestResolvePayoutConcurrentOppositeOutcomes(t *testing.T) {
 			switch {
 			case err == nil:
 				wins++
-			case errors.Is(err, store.ErrPayoutNotResolvable):
+			case errors.Is(err, store.ErrPayoutStateChanged), errors.Is(err, store.ErrPayoutMoneyIsBack):
 			default:
-				t.Fatalf("run %d outcome %v: %v", i, outcomes[j], err)
+				t.Fatalf("payout %s outcome %v: %v", id, decisions[j].Outcome, err)
 			}
 		}
 		if wins != 1 {
-			t.Fatalf("run %d: %d resolves succeeded, want exactly 1", i, wins)
+			t.Fatalf("payout %s: %d resolves succeeded, want exactly 1", id, wins)
 		}
-		reversals := payoutBatches(t, pool, p.ID, books.KindPayoutBack)
-		switch payoutStatus(t, pool, p.ID) {
-		case payoutCompleted:
-			if reversals != 0 {
-				t.Fatalf("run %d: COMPLETED payout with %d reversals", i, reversals)
-			}
-		case payoutRejected:
-			if reversals != 1 {
-				t.Fatalf("run %d: REJECTED payout with %d reversals", i, reversals)
-			}
-		default:
-			t.Fatalf("run %d: payout left unresolved", i)
+		want := 0
+		if s := store.PayoutStatus(payoutStatus(t, pool, id)); s == store.PayoutStatusRejected || s == store.PayoutStatusFailed {
+			want = 1
+		}
+		if n := payoutBatches(t, pool, id, books.KindPayoutBack); n != want {
+			t.Fatalf("payout %s in status %d has %d ways back, want %d", id, payoutStatus(t, pool, id), n, want)
 		}
 	}
-}
-
-func TestResolvePayoutProcessingIsRefused(t *testing.T) {
-	pool := payoutPool(t)
-	p := mustRequestPayout(t, pool, "k-1", 100000)
-	mustExec(t, pool, `UPDATE payout_requests SET status = 2 WHERE id = $1`, p.ID)
-	balance := ledgerBalance(t, pool, payoutSeller)
-	for _, outcome := range []store.PayoutStatus{store.PayoutStatusCompleted, store.PayoutStatusRejected} {
-		if _, err := resolvePayout(pool, p.ID, outcome); !errors.Is(err, store.ErrPayoutNotResolvable) {
-			t.Fatalf("outcome %v on PROCESSING: %v, want ErrPayoutNotResolvable", outcome, err)
+	for i := range 50 {
+		p := mustRequestPayout(t, pool, fmt.Sprintf("pending-%d", i), 1000)
+		race(p.ID, [2]store.PayoutDecision{approves(), rejects()})
+		if s := store.PayoutStatus(payoutStatus(t, pool, p.ID)); s != store.PayoutStatusProcessing && s != store.PayoutStatusRejected {
+			t.Fatalf("run %d: status %d after approval against rejection", i, s)
 		}
-	}
-	if s := payoutStatus(t, pool, p.ID); s != 2 {
-		t.Fatalf("payout status %d, want 2", s)
-	}
-	wantPayoutLines(t, pool, p.ID, store.LedgerStatusPending)
-	if after := ledgerBalance(t, pool, payoutSeller); after != balance {
-		t.Fatalf("balance changed from %d to %d", balance, after)
+		p = mustRequestPayout(t, pool, fmt.Sprintf("sent-%d", i), 1000)
+		if _, err := repo.ResolvePayoutTx(ctx, p.ID, approves()); err != nil {
+			t.Fatal(err)
+		}
+		race(p.ID, [2]store.PayoutDecision{completes(), fails(paymentv1.PayoutFailure_PAYOUT_FAILURE_NOT_SENT)})
+		if s := store.PayoutStatus(payoutStatus(t, pool, p.ID)); s != store.PayoutStatusCompleted && s != store.PayoutStatusFailed {
+			t.Fatalf("run %d: status %d after completion against failure", i, s)
+		}
 	}
 }
 

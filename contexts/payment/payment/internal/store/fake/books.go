@@ -15,12 +15,17 @@ type memoryBooks struct {
 	batches  map[string]books.Batch
 	order    []string
 	at       map[string]time.Time
-	released map[string]bool
+	released map[string]release
 	debts    map[string]store.CashDebt
 }
 
+type release struct {
+	SellerID string
+	At       time.Time
+}
+
 func newMemoryBooks() *memoryBooks {
-	return &memoryBooks{batches: map[string]books.Batch{}, released: map[string]bool{}, at: map[string]time.Time{}, debts: map[string]store.CashDebt{}}
+	return &memoryBooks{batches: map[string]books.Batch{}, released: map[string]release{}, at: map[string]time.Time{}, debts: map[string]store.CashDebt{}}
 }
 
 func (m *memoryBooks) write(b books.Batch) (created bool, err error) {
@@ -68,10 +73,30 @@ func (r *InMemoryLedgerRepository) Book(b books.Batch) (created bool, err error)
 }
 
 // Release ends the hold of an order.
-func (r *InMemoryLedgerRepository) Release(orderID string) {
+func (r *InMemoryLedgerRepository) Release(orderID, sellerID string, at time.Time) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	r.books.released[orderID] = true
+	if _, ok := r.books.released[orderID]; !ok {
+		r.books.released[orderID] = release{SellerID: sellerID, At: at}
+	}
+}
+
+func (r *InMemoryLedgerRepository) releaseAndTell(orderID, sellerID string, at time.Time) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if _, ok := r.books.released[orderID]; ok {
+		return
+	}
+	r.books.released[orderID] = release{SellerID: sellerID, At: at}
+	var amount int64
+	for _, b := range r.books.ofOrder(orderID) {
+		if b.SellerID == sellerID {
+			amount += store.SellerAmount(b)
+		}
+	}
+	if amount > 0 {
+		r.money.tellBalance(store.ReleaseOf(orderID, sellerID, amount, at))
+	}
 }
 
 // BookReleased books a sale of amount of an order whose returns are closed. Test seeding only.
@@ -81,6 +106,6 @@ func (r *InMemoryLedgerRepository) BookReleased(sellerID string, amount int64) e
 	if _, err := r.Book(sale); err != nil {
 		return err
 	}
-	r.Release(orderID)
+	r.Release(orderID, sellerID, time.Now())
 	return nil
 }

@@ -33,7 +33,7 @@ Defines the proto contract for monetization: the price breakdown on the order pa
 
 #### Scenario: Four new types at 4 to 7
 - **WHEN** the descriptor of `platform.payment.v1.WalletTransactionType` is inspected
-- **THEN** it has `COMMISSION=4`, `COMMISSION_REVERSAL=5`, `SUBSCRIPTION_FEE=6` and `AD_SPEND=7`, exactly 8 values in total, and values 0 to 3 are identical to the baseline pinned in the test
+- **THEN** it has `COMMISSION=4`, `COMMISSION_REVERSAL=5`, `SUBSCRIPTION_FEE=6` and `AD_SPEND=7`, exactly 16 values in total with those of the later steps, and values 0 to 3 are identical to the baseline pinned in the test
 - **VERIFIED BY**: `contracts/platform/payment/v1/monetization_compat_test.go` "TestMonetization_WalletTypesShape"
 
 #### Scenario: Old consumer meets a new type

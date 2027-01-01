@@ -20,7 +20,7 @@ import (
 const (
 	identityTopic = "identity.events"
 	erasureDLQ    = "identity.events.payment.dlq"
-	maskText      = "Đã xóa"
+	maskText      = ""
 )
 
 func erasureSettings(port int, url, brokers string) config.Settings {

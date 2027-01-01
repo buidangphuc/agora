@@ -3,20 +3,15 @@ import { LinkButton } from "@/features/seller/LinkButton";
 import { PayoutButton } from "@/features/seller/PayoutButton";
 import { PayoutHistoryCard } from "@/features/seller/PayoutHistoryCard";
 import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
-import { SellerPagination } from "@/features/seller/SellerPagination";
+import { WalletDebtCard } from "@/features/seller/WalletDebtCard";
+import { WalletLedgerCard } from "@/features/seller/WalletLedgerCard";
 import { WalletVerificationNotice } from "@/features/seller/WalletVerificationNotice";
-import {
-  ledgerStatusLabel,
-  ledgerTypeLabel,
-} from "@/features/seller/domain/ledgerLabels";
 import {
   type SearchParams,
   buildListHref,
   parseListParams,
-  slicePage,
 } from "@/features/seller/domain/listParams";
 import {
-  type ViewWalletEntry,
   getWalletBalance,
   listLedgerEntries,
   listPayoutHistory,
@@ -27,46 +22,14 @@ import { VerificationStatus } from "@fe-platform/contract/platform/verification/
 import { formatMoney } from "@fe-platform/contract/views/money";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@fe-platform/ui/adapters/Card";
+import { Card, CardContent } from "@fe-platform/ui/adapters/Card";
 import { Statistic } from "@fe-platform/ui/adapters/Statistic";
-import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = { title: "Ví người bán" };
 
-const LEDGER_PAGE_SIZE = 20;
-
-function formatSignedAmount(amount: number): string {
-  return amount < 0 ? `-${formatPrice(-amount)}` : formatPrice(amount);
-}
-
-const columns: TableColumn<ViewWalletEntry>[] = [
-  { key: "type", title: "Loại", render: (e) => ledgerTypeLabel(e.type) },
-  {
-    key: "amount",
-    title: "Số tiền",
-    align: "right",
-    render: (e) => (
-      <span className="font-semibold tabular-nums">
-        {formatSignedAmount(e.amount)}
-      </span>
-    ),
-  },
-  {
-    key: "status",
-    title: "Trạng thái",
-    render: (e) => ledgerStatusLabel(e.status),
-  },
-  { key: "createdAt", title: "Ngày", dataIndex: "createdAt" },
-];
-
-/** Wallet: balance Statistic, payout confirm Modal, payout history, ledger Table + ?page= Pagination. */
+/** Wallet: balance Statistic, payout confirm Modal, payout history, ledger Table + ?cursor= pages. */
 export default async function SellerWalletPage(props: {
   searchParams?: Promise<SearchParams>;
 }) {
@@ -75,11 +38,13 @@ export default async function SellerWalletPage(props: {
   if (!me) redirectGuestToLogin("/seller/wallet", searchParams);
   if (!hasScope("listing.write")) return null;
 
-  const { page } = parseListParams(searchParams);
+  const params = parseListParams(searchParams);
+  const { cursor } = params;
+  const page = cursor ? params.page : 1;
   const payoutsPage = parseListParams({ page: searchParams?.payouts }).page;
   const [balance, entries, verification, payouts] = await Promise.allSettled([
-    getWalletBalance(me.id, { throwOnError: true }),
-    listLedgerEntries(me.id, { throwOnError: true }),
+    getWalletBalance(me.id),
+    listLedgerEntries(me.id, cursor),
     getVerificationStatus(me.id),
     listPayoutHistory(me.id),
   ]);
@@ -89,12 +54,17 @@ export default async function SellerWalletPage(props: {
     verification.value.status !== VerificationStatus.VERIFIED;
   const balanceValue = balance.status === "fulfilled" ? balance.value : null;
   const ledger = entries.status === "fulfilled" ? entries.value : null;
-  const hrefFor = (ledgerPage: number, historyPage: number) =>
+  const hrefFor = (
+    ledgerCursor: string,
+    ledgerPage: number,
+    historyPage: number,
+  ) =>
     buildListHref("/seller/wallet", {
+      cursor: ledgerCursor,
       page: ledgerPage,
       payouts: historyPage > 1 ? historyPage : undefined,
     });
-  const here = hrefFor(page, payoutsPage);
+  const here = hrefFor(cursor, page, payoutsPage);
 
   return (
     <>
@@ -159,51 +129,26 @@ export default async function SellerWalletPage(props: {
         </CardContent>
       </Card>
 
+      {balanceValue && (
+        <WalletDebtCard
+          balance={balanceValue.balance}
+          debt={balanceValue.debt}
+        />
+      )}
+
       <PayoutHistoryCard
         payouts={payouts.status === "fulfilled" ? payouts.value : null}
         page={payoutsPage}
-        hrefFor={(p) => hrefFor(page, p)}
+        hrefFor={(p) => hrefFor(cursor, page, p)}
         retryHref={here}
       />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            Lịch sử giao dịch{ledger ? ` (${ledger.length})` : ""}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            {ledger === null ? (
-              <Alert
-                type="error"
-                description="Không tải được lịch sử giao dịch."
-                action={
-                  <LinkButton href={here} size="sm">
-                    Thử lại
-                  </LinkButton>
-                }
-              />
-            ) : (
-              <>
-                <Table
-                  caption="Lịch sử giao dịch ví"
-                  columns={columns}
-                  dataSource={slicePage(ledger, page, LEDGER_PAGE_SIZE)}
-                  rowKey="id"
-                  emptyText="Chưa có giao dịch nào"
-                />
-                <SellerPagination
-                  current={page}
-                  total={ledger.length}
-                  pageSize={LEDGER_PAGE_SIZE}
-                  hrefFor={(p) => hrefFor(p, payoutsPage)}
-                />
-              </>
-            )}
-          </div>
-        </CardContent>
-      </Card>
+      <WalletLedgerCard
+        ledger={ledger}
+        cursor={cursor}
+        page={page}
+        hrefFor={(c, p) => hrefFor(c, p, payoutsPage)}
+      />
     </>
   );
 }

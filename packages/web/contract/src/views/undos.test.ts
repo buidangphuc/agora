@@ -198,13 +198,22 @@ describe("words of an undo", () => {
       trackingCode: "CC1",
       parcelReason: "NO_ANSWER",
     };
-    const arrived = ["REFUND_ARRIVED_BUYER", "REFUND_PAID_BY_HAND_BUYER"];
+    const arrived = [
+      "REFUND_ARRIVED_BUYER",
+      "REFUND_PAID_BY_HAND_BUYER",
+      "UNMATCHED_MONEY_ARRIVED_BUYER",
+    ];
     for (const language of LANGUAGES) {
       for (const code of Object.values(NotificationCode)) {
         if (typeof code !== "string" || arrived.includes(code)) continue;
         const text = noticeText({ code, params }, language);
         expect(`${text.title} ${text.body}`, code).not.toMatch(ARRIVAL);
       }
+      const returned = noticeText(
+        { code: "UNMATCHED_MONEY_ARRIVED_BUYER", params },
+        language,
+      );
+      expect(returned.body).toMatch(ARRIVAL);
     }
     expect(
       undoSentence(

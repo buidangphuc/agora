@@ -184,6 +184,25 @@ func TestTheDatabaseRefusesAnUnbalancedBatch(t *testing.T) {
 	}
 }
 
+func TestAPayoutComesBackInOneWayOnly(t *testing.T) {
+	p := pool(t)
+	back := func(id string) books.Batch { return books.PayoutBackBatch(id, "s", 100) }
+	unclaimed := func(id string) books.Batch { return books.PayoutUnclaimedBatch(id, "s", 100) }
+	for _, c := range []struct{ first, second books.Batch }{{back("p"), unclaimed("p")}, {unclaimed("q"), back("q")}} {
+		if created, err := write(p, c.first); err != nil || !created {
+			t.Fatalf("%s = %v, %v", c.first.Kind, created, err)
+		}
+		if _, err := write(p, c.second); !errors.Is(err, books.ErrBatchConflict) {
+			t.Errorf("%s after %s = %v, want the conflict", c.second.Kind, c.first.Kind, err)
+		}
+		stored := count(t, p, `SELECT count(*) FROM ledger_batches b JOIN ledger_entries e USING (batch_id)
+			WHERE b.batch_id = $1 AND b.kind = $2`, c.first.ID, string(c.first.Kind))
+		if stored != 2 {
+			t.Errorf("%s: %d entries stored, want 2", c.first.Kind, stored)
+		}
+	}
+}
+
 func TestEveryKindAndAccountIsStored(t *testing.T) {
 	p := pool(t)
 	u := books.Undo{ID: "rpc:1", OrderID: "o", SellerID: "s", Channel: byProvider, Money: 1, Goods: 1}
@@ -198,6 +217,10 @@ func TestEveryKindAndAccountIsStored(t *testing.T) {
 	all := []books.Batch{
 		online, cod, undo, codUndo, comp, compCash, compBack,
 		books.PayoutBatch("p", "s", 1), books.PayoutBackBatch("p", "s", 1), books.FeeBatch("s", "r", 1),
+		books.PayoutUnclaimedBatch("q", "s", 1),
+		books.CorrectionBatch(books.KindAdjustment, "a", "s", "o", -1),
+		books.CorrectionBatch(books.KindRepayment, "b", "s", "", 1),
+		books.CorrectionBatch(books.KindWriteOff, "c", "s", "", 1),
 	}
 	kinds := map[books.Kind]bool{}
 	for _, b := range all {

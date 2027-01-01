@@ -7,9 +7,10 @@
 #   • payment.events        — PRODUCE: allow ONLY principal payment (the sole
 #                             writer via its transactional outbox, AD4); deny all
 #                             other producers.
-#                             CONSUME: allow group order.payment.
+#                             CONSUME: allow groups order.payment, notification.payment.
 #   • payment.events.dlq    — PRODUCE/CONSUME: allow ONLY order (parks and
 #                             replays poison PaymentSettled records, AD1).
+#   • payment.events.notification.dlq — PRODUCE/CONSUME: allow ONLY notification.
 #   • analytics.ga4-relay.dlq — PRODUCE/CONSUME: allow ONLY ga4-relay or analytics
 #                             (parks retries-exhausted purchase relays).
 #   • order.events — PRODUCE: allow ONLY principal order; deny all other producers
@@ -97,7 +98,7 @@ spec:
 # PostSync hook: re-runs on every sync once the broker is Healthy; `rpk topic create`
 # is idempotent for existing topics (errors tolerated per topic). Event topics follow
 # <domain>.events with a .dlq park for consumers that dead-letter poison records.
-#   payment.events   produced by payment (outbox)      consumed by order (+ .dlq)
+#   payment.events   produced by payment (outbox)      consumed by order (+ .dlq), notification (+ .notification.dlq)
 #   order.events     produced by order (outbox)        consumed by notification, analytics (+ .dlq)
 #   analytics.ga4-relay.dlq  owner: analytics (ga4-relay parks retries-exhausted records)
 #   chat.events      produced by chat                  consumed by notification (+ .dlq), gateway (live rooms)
@@ -145,6 +146,7 @@ spec:
                        identity.events.search.dlq identity.events.shop.dlq \
                        identity.events.logistics.dlq order.events.logistics.dlq \
                        logistics.events.notification.dlq logistics.events.order.dlq \
+                       payment.events.notification.dlq \
                        shop.events.listing.dlq shop.events.promotion.dlq \
                        identity.events.analytics-relay.dlq identity.events.eval.dlq \
                        identity.events.analytics.dlq identity.events.recsys.dlq identity.events.ai.dlq \

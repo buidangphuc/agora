@@ -18,6 +18,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/reconcile"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	job "github.com/buidangphuc/agora/packages/go/pkg/reconcile"
@@ -316,8 +317,8 @@ func (r *moneyRig) release(o *orderv1.OrderMoney) {
 
 func (r *moneyRig) payout(id string, status store.PayoutStatus) {
 	r.t.Helper()
-	r.exec(`INSERT INTO payout_requests (id, seller_id, amount, bank_code, account_number, account_name, status)
-		VALUES ($1, 's', 10, 'VCB', '1', 'A', $2)`, id, int32(status))
+	r.exec(`INSERT INTO payout_requests (id, seller_id, amount, bank_code, account_number, account_name, status, transfer_code, approved_at, paid_at, reject_reason)
+		VALUES ($1, 's', 10, 'VCB', '1', 'A', $2::int, CASE WHEN $2::int IN (2, 3) THEN 'AGR' || upper(left(replace(gen_random_uuid()::text, '-', ''), 12)) ELSE '' END, CASE WHEN $2::int IN (2, 3) THEN now() END, CASE WHEN $2::int = 3 THEN now() END, CASE WHEN $2::int = 4 THEN 'other' ELSE '' END)`, id, int32(status))
 	r.write(books.PayoutBatch(id, "s", 10), true)
 	if status == store.PayoutStatusRejected {
 		r.write(books.PayoutBackBatch(id, "s", 10), true)
@@ -473,7 +474,35 @@ func TestConsistentBooksGiveNoItem(t *testing.T) {
 	r.payout("p1", store.PayoutStatusPending)
 	r.payout("p2", store.PayoutStatusCompleted)
 	r.payout("p3", store.PayoutStatusRejected)
+	r.corrected()
 	r.want()
+}
+
+func (r *moneyRig) funded() {
+	r.t.Helper()
+	r.write(books.Sale{OrderID: "funds", SellerID: "s", Money: 1000}.Batch())
+}
+
+func (r *moneyRig) corrected() {
+	r.t.Helper()
+	r.online("corrected", orderCompleted, simple(1000)).SellerId = "s"
+	r.write(books.FeeBatch("debtor", "d1", 1000), true)
+	corrections := store.NewPostgresCorrections(r.pool, storetest.Money(r.pool))
+	book := func(key, seller string, reason paymentv1.AdjustmentReason, amount int64, batchID string) {
+		var balance int64
+		if err := r.pool.QueryRow(r.t.Context(), `SELECT COALESCE(SUM(amount), 0)::BIGINT FROM ledger_entries
+			WHERE account = 'seller' AND owner_id = $1`, seller).Scan(&balance); err != nil {
+			r.t.Fatal(err)
+		}
+		if _, err := corrections.CreateAdjustment(r.t.Context(), store.AdjustmentAsked{
+			Key: key, SellerID: seller, Amount: amount, Reason: reason, CorrectsBatchID: batchID, ExpectedBalance: balance, RequestedBy: "fp",
+		}); err != nil {
+			r.t.Fatal(err)
+		}
+	}
+	book("k1", "s", paymentv1.AdjustmentReason_ADJUSTMENT_REASON_WRONG_BOOKING, -100, "sale:corrected")
+	book("k2", "debtor", paymentv1.AdjustmentReason_ADJUSTMENT_REASON_DEBT_REPAID, 400, "")
+	book("k3", "debtor", paymentv1.AdjustmentReason_ADJUSTMENT_REASON_DEBT_WRITTEN_OFF, 600, "")
 }
 
 func TestAnOrderWithoutItsMoneyIsFound(t *testing.T) {
@@ -539,6 +568,7 @@ func TestAWrongSettlementIsFound(t *testing.T) {
 
 func TestAWrongPayoutBookingIsFound(t *testing.T) {
 	r := newMoneyRig(t)
+	r.funded()
 	r.payout("none", store.PayoutStatusPending)
 	r.drop("payout:none")
 	r.payout("kept", store.PayoutStatusRejected)
@@ -563,6 +593,7 @@ func TestAnUnbalancedBatchIsFound(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = owner.Close(context.Background()) })
+	r.funded()
 	r.payout("sum", store.PayoutStatusPending)
 	if _, err := owner.Exec(t.Context(), `ALTER TABLE ledger_entries DISABLE TRIGGER ledger_entries_balance_check`); err != nil {
 		t.Fatal(err)

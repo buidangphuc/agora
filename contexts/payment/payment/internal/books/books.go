@@ -22,6 +22,7 @@ const (
 	VoucherCost  Account = "voucher_cost"
 	Fee          Account = "fee"
 	Compensation Account = "compensation"
+	Adjustment   Account = "adjustment"
 )
 
 type Kind string
@@ -37,6 +38,10 @@ const (
 	KindPayout           Kind = "payout"
 	KindPayoutBack       Kind = "payout_back"
 	KindFee              Kind = "fee"
+	KindPayoutUnclaimed  Kind = "payout_unclaimed"
+	KindAdjustment       Kind = "adjustment"
+	KindRepayment        Kind = "repayment"
+	KindWriteOff         Kind = "write_off"
 )
 
 type Line struct {

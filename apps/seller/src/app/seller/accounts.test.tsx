@@ -3,7 +3,7 @@ import {
   WalletTransactionType,
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { KycRejectReason } from "@fe-platform/contract/platform/verification/v1/verification_pb";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { listBundlesBySeller } from "@/lib/gateway/listings";
@@ -82,6 +82,7 @@ function entries(n: number) {
     amount: 1000 + i,
     status: WalletEntryStatus.COMPLETED,
     createdAt: "01/10/2026",
+    orderId: "",
   }));
 }
 
@@ -92,8 +93,12 @@ describe("/seller/wallet", () => {
       withdrawable: 750000,
       held: 0,
       heldForRulings: 0,
+      debt: null,
     });
-    vi.mocked(listLedgerEntries).mockResolvedValue(entries(2) as never);
+    vi.mocked(listLedgerEntries).mockResolvedValue({
+      entries: entries(2),
+      nextCursor: "",
+    } as never);
     render(await SellerWalletPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByText("Có thể rút")).toBeInTheDocument();
     expect(screen.getByText("750.000đ")).toBeInTheDocument();
@@ -106,8 +111,12 @@ describe("/seller/wallet", () => {
       withdrawable: 0,
       held: 0,
       heldForRulings: 0,
+      debt: null,
     });
-    vi.mocked(listLedgerEntries).mockResolvedValue([]);
+    vi.mocked(listLedgerEntries).mockResolvedValue({
+      entries: [],
+      nextCursor: "",
+    });
     render(await SellerWalletPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByRole("button", { name: "Rút tiền" })).toHaveAttribute(
       "aria-disabled",
@@ -116,29 +125,12 @@ describe("/seller/wallet", () => {
     expect(screen.getByText("Chưa có giao dịch nào")).toBeInTheDocument();
   });
 
-  it("slices the ledger by ?page= and links neighbours", async () => {
-    vi.mocked(getWalletBalance).mockResolvedValue({
-      balance: 1,
-      withdrawable: 1,
-      held: 0,
-      heldForRulings: 0,
-    });
-    vi.mocked(listLedgerEntries).mockResolvedValue(entries(30) as never);
-    render(
-      await SellerWalletPage({ searchParams: Promise.resolve({ page: "2" }) }),
-    );
-    const table = screen.getByRole("table", { name: "Lịch sử giao dịch ví" });
-    expect(within(table).getAllByRole("row")).toHaveLength(11); // header + 10
-    expect(within(table).getByText("₫1.020")).toBeInTheDocument();
-    const nav = screen.getByRole("navigation", { name: "Phân trang" });
-    expect(
-      within(nav).getByRole("link", { name: "Trang trước" }),
-    ).toHaveAttribute("href", "/seller/wallet");
-  });
-
   it("an unreadable balance is an Alert with retry, not a fake zero", async () => {
     vi.mocked(getWalletBalance).mockRejectedValue(new Error("down"));
-    vi.mocked(listLedgerEntries).mockResolvedValue([]);
+    vi.mocked(listLedgerEntries).mockResolvedValue({
+      entries: [],
+      nextCursor: "",
+    });
     render(await SellerWalletPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByText("Không tải được số dư ví.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Rút tiền" })).toBeNull();
@@ -154,8 +146,12 @@ describe("/seller/wallet verification notice (seller-kyc-ui)", () => {
       withdrawable: 750000,
       held: 0,
       heldForRulings: 0,
+      debt: null,
     });
-    vi.mocked(listLedgerEntries).mockResolvedValue([]);
+    vi.mocked(listLedgerEntries).mockResolvedValue({
+      entries: [],
+      nextCursor: "",
+    });
     render(await SellerWalletPage({ searchParams: Promise.resolve({}) }));
   }
 

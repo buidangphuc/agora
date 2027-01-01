@@ -29,6 +29,8 @@ Pipeline: Prometheus rules (`infra/gitops/platform/monitoring/alerts.yaml`) -> A
 | `DisputeTooOld` | `order` has held money for a dispute for more than 5 days, for 5m | `marketplace_order_dispute_holds{state="old"}` | warning |
 | `DisputeHoldUnconfirmed` | `order` has held money for 24 hours without news of a dispute, for 5m | `marketplace_order_dispute_holds{state="unconfirmed"}` | warning |
 
+After a wallet was corrected, `ReconciliationOpenItems` keeps firing until the next comparison has closed the item; `docs/runbooks/reconciliation.md` names the command that runs it at once.
+
 The gateway RED series only exist while the gateway exports OTLP to `otel-collector` (`OTEL_ENABLED=true`, which no environment sets today).
 
 The outbox series exist only for services that run with `OTEL_ENABLED=true`: in compose `identity`, `payment`, `listing`, `referral`, `order`, `engagement`, `chat`, `shop` and `logistics`, off by default.

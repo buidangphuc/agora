@@ -92,6 +92,11 @@ The open cash debts of a seller SHALL count as held money, from whatever order t
 - **THEN** a payout of 200000 passes the check; one of 300000 is refused with `SELLER_BALANCE_SHORT`, stays pending and reads as not covered in the payout queue, and after its rejection 224710 can be withdrawn
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/cash_debt_pg_test.go` `TestAPendingPayoutMustCoverTheCashDebt`
 
+#### Scenario: Cash debt: A payout that was approved before the ruling
+- **WHEN** two sellers each have 369517, of which 69517 is held, and a payout of 300000, one of them approved, a debt of 75290 then opens for both, and the approved payout is completed and returned by the bank
+- **THEN** the pending payout cannot be approved; the approved one has a balance of 69517, all held, and `money_short`, and is completed; and after its way back 224710 can be withdrawn and 75290 waits for the ruling
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/payout_queue_test.go` `TestARulingAfterTheApprovalMarksThePayout`
+
 #### Scenario: Cash debt: A payout and a ruling at once
 - **WHEN** a seller with 100000 free asks for all of it while a debt of 75290 opens, in each of the two orders
 - **THEN** each time the payout was written first and the debt finds an empty wallet, or the payout is refused as held, and never both

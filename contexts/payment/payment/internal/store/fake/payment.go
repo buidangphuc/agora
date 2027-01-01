@@ -21,6 +21,7 @@ type InMemoryPaymentRepository struct {
 	late          map[string]lateMoney
 	lateArrived   func(orderID string, u store.Unmatched)
 	transferMoved func(id string, status store.ProviderRefundStatus, byHand bool)
+	looseMoved    func(store.UnmatchedChange)
 }
 
 func NewInMemoryPaymentRepository() *InMemoryPaymentRepository {

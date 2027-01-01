@@ -31,7 +31,7 @@ export default async function SellerNotificationsPage(props: {
     <>
       <SellerPageHeader
         title="Thông báo"
-        description="Đơn hàng, khoản hoàn và tin nhắn của shop."
+        description="Đơn hàng, khoản hoàn, ví và tin nhắn của shop."
         trail={[]}
       />
       {list ? (

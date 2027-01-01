@@ -28,6 +28,7 @@ const (
 	LedgerStatusPending   = "PENDING"
 	LedgerStatusCompleted = "COMPLETED"
 	LedgerStatusRejected  = "REJECTED"
+	LedgerStatusFailed    = "FAILED"
 )
 
 // LedgerEntry is a single append-only movement in a seller's wallet ledger. A
@@ -45,7 +46,10 @@ type LedgerEntry struct {
 	ReferenceID string
 	CreatedAt   time.Time
 	// RateBps is the commission rate applied (COMMISSION rows only; 0 = NULL).
-	RateBps int32
+	RateBps     int32
+	BatchID     string
+	OrderID     string
+	BatchAmount int64
 }
 
 // ErrReferenceRequired is returned for a fee without a reference.
@@ -250,7 +254,8 @@ func (r *PostgresLedgerRepository) ListEntries(ctx context.Context, sellerID str
 		return nil, 0, fmt.Errorf("count wallet lines: %w", err)
 	}
 
-	const q = `SELECT b.batch_id, l.type, b.reference_id, b.created_at, (-SUM(e.amount))::BIGINT, COALESCE(p.status, 0)` + walletLinesFrom + `
+	const q = `SELECT b.batch_id, l.type, b.reference_id, b.created_at, (-SUM(e.amount))::BIGINT, COALESCE(p.status, 0),
+		b.order_id, (SUM(-SUM(e.amount)) OVER (PARTITION BY b.batch_id))::BIGINT` + walletLinesFrom + `
 		LEFT JOIN payout_requests p ON b.kind = ANY($5) AND p.id = b.reference_id
 		WHERE b.seller_id = $1 GROUP BY b.batch_id, l.type, p.status
 		ORDER BY b.created_at DESC, b.batch_id DESC, l.type
@@ -263,15 +268,15 @@ func (r *PostgresLedgerRepository) ListEntries(ctx context.Context, sellerID str
 
 	var result []LedgerEntry
 	for rows.Next() {
-		var batchID, referenceID string
+		var batchID, referenceID, orderID string
 		var typ, payout int32
 		var at time.Time
-		var amount int64
-		if err := rows.Scan(&batchID, &typ, &referenceID, &at, &amount, &payout); err != nil {
+		var amount, batchAmount int64
+		if err := rows.Scan(&batchID, &typ, &referenceID, &at, &amount, &payout, &orderID, &batchAmount); err != nil {
 			return nil, 0, fmt.Errorf("scan wallet line: %w", err)
 		}
-		result = append(result, NewWalletEntry(sellerID, batchID, referenceID,
-			paymentv1.WalletTransactionType(typ), amount, PayoutStatus(payout), at))
+		result = append(result, NewWalletEntry(sellerID, batchID, orderID, referenceID,
+			paymentv1.WalletTransactionType(typ), amount, batchAmount, PayoutStatus(payout), at))
 	}
 	return result, total, rows.Err()
 }

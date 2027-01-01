@@ -67,7 +67,7 @@ features:
     priority: P2
     summary: A seller withdraws wallet balance and sees it in payout history.
     entry_route: /seller/analytics
-    services: [payment, buyer]
+    services: [payment, buyer, seller, admin, audit, notification, gateway]
     preconditions:
       login: seller
       data: The seller is VERIFIED through the real KYC RPCs (payment-payout-kyc-gate); an unverified seller is refused FAILED_PRECONDITION.
@@ -82,6 +82,150 @@ features:
     covered_by: "admin/payout_queue.feature::Payout queue: An admin completes one payout and rejects the other"
     notes: Sale proceeds are held until the order can no longer be returned (seller-payout-holdback), so the step ships and completes the order and waits; needs compose/standing.yaml (RETURN_WINDOW 20s) or it fails fast naming it.
 
+  - id: payment.seller-money-journeys.a-payout-is-approved-and-paid
+    title: "Seller money journeys: A payout is approved and paid, another is rejected"
+    persona: admin
+    priority: P1
+    summary: "A payout is approved and paid, another is rejected (change seller-money-e2e-and-removals)"
+    entry_route: /admin/payouts
+    services: [payment, admin, seller, audit, notification, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a seller requests two payouts, and an admin approves and pays the first and rejects the second"
+      - "Then the first is COMPLETED, the second rejected, and the seller reads the transfer code and the reason"
+    tags: [staff, fintech, destructive]
+    status: automated
+    covered_by: "admin/payout_queue.feature::Payout queue: An admin completes one payout and rejects the other"
+
+  - id: payment.seller-money-journeys.the-bank-returns-a-paid-payout
+    title: "Seller money journeys: The bank returns a paid payout"
+    persona: admin
+    priority: P1
+    summary: "The bank returns a paid payout (change seller-money-e2e-and-removals)"
+    entry_route: /admin/payouts
+    services: [payment, admin, notification, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When an admin records that the bank returned a paid payout, and the same call is sent again"
+      - "Then the money is back in the wallet once and the seller is told once"
+    tags: [staff, fintech, destructive]
+    status: automated
+    covered_by: "admin/payout_queue.feature::Payout queue: The bank returns a payout that was paid"
+
+  - id: payment.seller-money-journeys.a-transfer-recorded-too-late-keeps-its-dialog
+    title: "Seller money journeys: A transfer recorded too late keeps its dialog"
+    persona: admin
+    priority: P1
+    summary: "A transfer recorded too late keeps its dialog (change seller-money-e2e-and-removals)"
+    entry_route: /admin/payouts
+    services: [payment, admin, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When an admin confirms a transfer that a colleague has recorded as not sent"
+      - "Then the dialog stays open with the transfer code and says that the money is back"
+    tags: [staff, fintech, destructive]
+    status: automated
+    covered_by: "admin/payout_queue.feature::Payout queue: An admin completes one payout and rejects the other"
+
+  - id: payment.seller-money-journeys.a-banned-seller-is-released-at-the-approval
+    title: "Seller money journeys: A banned seller is released at the approval"
+    persona: admin
+    priority: P1
+    summary: "A banned seller is released at the approval (change seller-money-e2e-and-removals)"
+    entry_route: /admin/payouts
+    services: [payment, identity, admin, audit, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When an admin approves the payout of a banned seller with the release and records the transfer"
+      - "Then the payout is COMPLETED and only the audit entry of the approval holds the release"
+    tags: [staff, fintech, destructive]
+    status: automated
+    covered_by: "admin/payout_queue.feature::Payout queue: The money of a banned seller"
+
+  - id: payment.seller-money-journeys.another-team-cannot-decide
+    title: "Seller money journeys: Another team cannot decide"
+    persona: admin
+    priority: P1
+    summary: "Another team cannot decide (change seller-money-e2e-and-removals)"
+    entry_route: /admin/payouts
+    services: [payment, identity, admin, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member of the voucher team opens the page and calls ListPayouts and ResolvePayout with APPROVED"
+      - "Then the page refuses and both calls answer HTTP 403"
+    tags: [staff, destructive]
+    status: automated
+    covered_by: "admin/finance_team.feature::Finance team: Rejects a payout"
+
+  - id: payment.seller-money-journeys.a-correction-opens-a-debt-and-a-write-off-closes-it
+    title: "Seller money journeys: A correction opens a debt and a write-off closes it"
+    persona: admin
+    priority: P1
+    summary: "A correction opens a debt and a write-off closes it (change seller-money-e2e-and-removals)"
+    entry_route: /admin/wallets
+    services: [payment, admin, seller, notification, audit, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member corrects a sale by more than the wallet holds, and then writes off the debt"
+      - "Then the seller reads the debt and then none, and is told once of each"
+    tags: [staff, fintech]
+    status: automated
+    covered_by: "admin/wallet_corrections.feature::Wallet corrections: A correction opens a debt and a write-off closes it"
+
+  - id: payment.seller-money-journeys.a-member-who-only-reads-wallets-corrects-nothing
+    title: "Seller money journeys: A member who only reads wallets corrects nothing"
+    persona: admin
+    priority: P1
+    summary: "A member who only reads wallets corrects nothing (change seller-money-e2e-and-removals)"
+    entry_route: /admin/wallets
+    services: [payment, identity, gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member with wallet.view and without wallet.adjust calls CreateAdjustment"
+      - "Then the call fails with HTTP 403 and the balance stays"
+    tags: [staff, fintech]
+    status: automated
+    covered_by: "admin/wallet_corrections.feature::Wallet corrections: A correction opens a debt and a write-off closes it"
+
+  - id: payment.seller-money-journeys.a-cash-order-says-what-the-seller-has-in-hand
+    title: "Seller money journeys: A cash order says what the seller has in hand"
+    persona: seller
+    priority: P1
+    summary: "A cash order says what the seller has in hand (change seller-money-e2e-and-removals)"
+    entry_route: "/seller/orders/{order_id}"
+    services: [payment, order, seller, admin, gateway]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the seller, a member with payment.view and the buyer ask for the statement of a completed cash order"
+      - "Then the seller and the member read the cash and no entry, and the buyer gets HTTP 404"
+    tags: [seller, fintech]
+    status: automated
+    covered_by: "seller/order_statement.feature::Order statement: A cash order says what the seller has in hand"
+
+  - id: payment.seller-money-journeys.the-statement-adds-up-to-the-wallet
+    title: "Seller money journeys: The statement adds up to the wallet"
+    persona: seller
+    priority: P1
+    summary: "The statement adds up to the wallet (change seller-money-e2e-and-removals)"
+    entry_route: /seller/wallet
+    services: [payment, order, gateway]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a part of a credited order is refunded and the seller reads its statement"
+      - "Then the totals name commission, reversal and deduction and the net is what the balance grew by"
+    tags: [fintech]
+    status: automated
+    covered_by: "payment/psc_commission.feature::A 40% partial refund returns 40% of the commission"
+
   - id: payment.finance-rights-team-rejects-a-payout
     title: "Finance rights: The team works, another team cannot"
     persona: admin
@@ -92,8 +236,8 @@ features:
     preconditions:
       login: admin
     acceptance:
-      - "When a member with payout.view and payout.decide rejects a pending payout, and a voucher member opens the page and calls the API"
-      - "Then the payout is rejected, and the voucher member is refused on the page and with HTTP 403"
+      - "When the owner makes a group with `payout.view` and `payout.decide` and one with `voucher.view`, and a member of each opens `/admin/payouts`"
+      - "Then the first rejects a pending payout on the page, and the second is refused on the page and by the API"
     tags: [staff, destructive]
     status: automated
     covered_by: "admin/finance_team.feature::Finance team: Rejects a payout"
@@ -108,7 +252,7 @@ features:
     preconditions:
       login: admin
     acceptance:
-      - "When a member holding exactly one of the eight permissions, a principal with only admin and promotion.admin, and a service with all eight names call each of the calls"
+      - "When a member holding exactly one of the nine permissions, a principal with only `admin` and `promotion.admin`, and a service with all nine names call each of the calls"
       - "Then the member gets the calls of that permission and is refused on all others, and the other two are refused on all"
     tags: [staff]
     status: not-testable
@@ -116,6 +260,8 @@ features:
       unit:
         - "contexts/payment/payment/internal/rpc/finance_rights_test.go::TestEachFinancePermissionOpensItsOwnCalls"
         - "contexts/growth/promotion/internal/rpc/xu_test.go::TestXuLiabilityNeedsXuView"
+        - "contexts/payment/payment/internal/rpc/adjustment_test.go::TestOnlyWalletAdjustOpensCorrections"
+        - "contexts/payment/payment/internal/rpc/debts_test.go::TestDebtsNeedWalletView"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.finance-rights-view-does-not-decide
@@ -128,13 +274,14 @@ features:
     preconditions:
       login: admin
     acceptance:
-      - "When a member with payout.view only resolves a payout, and one with refund.view only resolves a refund"
-      - "Then both are refused, nothing changes and no audit entry is written"
+      - "When a member with `payout.view` only resolves a payout, one with `refund.view` only resolves a refund, and one with `wallet.view` only corrects a wallet"
+      - "Then all three are refused, nothing changes and no audit entry is written"
     tags: [staff]
     status: not-testable
     tests:
       unit:
         - "contexts/payment/payment/internal/rpc/finance_rights_test.go::TestAViewPermissionDecidesNothing"
+        - "contexts/payment/payment/internal/rpc/adjustment_test.go::TestOnlyWalletAdjustOpensCorrections"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.finance-rights-decision-audited
@@ -147,13 +294,14 @@ features:
     preconditions:
       login: admin
     acceptance:
-      - "When a member resolves a payout, resolves a provider refund and refunds a payment, first with the audit store down and then up"
-      - "Then each call is UNAVAILABLE and changes nothing, and then writes exactly one audit entry before the change"
+      - "When a member with the permission resolves a payout, resolves a provider refund and corrects a wallet, first with the audit store down and then with it up"
+      - "Then each call is `UNAVAILABLE` and changes nothing, and then writes exactly one audit entry with the member as actor before the change"
     tags: [staff]
     status: not-testable
     tests:
       unit:
         - "contexts/payment/payment/internal/rpc/finance_rights_test.go::TestEveryFinanceDecisionIsAuditedFirst"
+        - "contexts/payment/payment/internal/rpc/adjustment_test.go::TestACorrectionIsAuditedFirst"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.finance-rights-service-path
@@ -166,13 +314,14 @@ features:
     preconditions:
       login: admin
     acceptance:
-      - "When a service with payment:write resolves a payout, and resolves one of a banned seller with release_banned"
-      - "Then the first succeeds and the second is refused"
+      - "When a service with `payment:write`, and one that also has the names `payout.decide` and `wallet.adjust`, try each outcome of a payout, the approval also with `release_banned`, and a correction"
+      - "Then every call is `PERMISSION_DENIED`, nothing changes and no audit entry is written"
     tags: [staff]
     status: not-testable
     tests:
       unit:
-        - "contexts/payment/payment/internal/rpc/finance_rights_test.go::TestTheServiceStillResolvesAPayout"
+        - "contexts/payment/payment/internal/rpc/finance_rights_test.go::TestNoServiceResolvesAPayout"
+        - "contexts/payment/payment/internal/rpc/adjustment_test.go::TestOnlyWalletAdjustOpensCorrections"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.finance-rights-history-masked
@@ -185,13 +334,1020 @@ features:
     preconditions:
       login: admin
     acceptance:
-      - "When a member with payout.view and the seller read the payout history that holds a pending and a completed payout"
-      - "Then the member sees the full account number only on the pending one, and the seller on both"
+      - "When a member with `payout.view` and the seller read the payout history that holds a pending, an approved, a completed, a failed and a rejected payout"
+      - "Then the member sees the full account number on the first two only, and the seller on all five"
     tags: [staff]
     status: not-testable
     tests:
       unit:
         - "contexts/payment/payment/internal/rpc/finance_rights_test.go::TestThePayoutHistoryIsMaskedForStaff"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.finance-rights-nobody-decides-own-payout
+    title: "Finance rights: Nobody decides about the own payout"
+    persona: admin
+    priority: P1
+    summary: "Finance rights: Nobody decides about the own payout (change seller-money-access)"
+    entry_route: /admin/payouts
+    services: [payment]
+    acceptance:
+      - "When a member with `payout.decide` who also sells approves and rejects the own pending payout, completes and fails the own approved one, and records a return by the bank for the own completed one, and then approves the payout of another seller"
+      - "Then each of the first five is `PERMISSION_DENIED` without an audit entry, a change of the payout or a booking, and the last is approved with one audit entry"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/finance_rights_test.go::TestNobodyDecidesTheOwnPayout"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-each-reason-has-its-accounts
+    title: "Wallet corrections: Each reason has its accounts"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: Each reason has its accounts (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a sale of 475000 is corrected by -495000, 5000 of the debt are repaid and 15000 are written off"
+      - "Then three batches stand in the ledger, SELLER -495000 with ADJUSTMENT +495000 and the order of the sale, SELLER +5000 with BANK -5000, SELLER +15000 with ADJUSTMENT -15000, the first row names its batch and the two others the debt, and the balance is 0"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/adjustment_test.go::TestEveryReasonHasItsKind"
+      integration:
+        - "contexts/payment/payment/internal/store/adjustment_cases_pg_test.go::TestEachReasonHasItsAccounts"
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestACorrectionIsOneBalancedBatch"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-a-target-of-nobody-or-of-another-seller-is-refused
+    title: "Wallet corrections: A target of nobody or of another seller is refused"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: A target of nobody or of another seller is refused (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a correction names an unknown batch, a batch of another seller, the batch of an unclaimed payout, an item that is resolved, one that only one run has seen, and an item of an order of another seller"
+      - "Then each is refused with ADJUSTMENT_TARGET_UNKNOWN, and no row, batch or event is written"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestOnlyAKnownTargetOfTheSellerIsCorrected"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-the-right-debit-of-an-open-payout-is-not-given-back
+    title: "Wallet corrections: The right debit of an open payout is not given back"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: The right debit of an open payout is not given back (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a payout of 200000 that is PENDING, and then PROCESSING, has the right batch, and a wrong booking above 0 names this batch, then one of -1000, and the batches of two other payouts of 200000, one in each state, are 220000 and each is corrected by +20000"
+      - "Then the amounts above 0 for the right batch are refused with ADJUSTMENT_PAYOUT_OPEN in both states and write nothing, and -1000 and both corrections of a wrong batch are booked"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/adjustment_cases_pg_test.go::TestARightDebitOfAnOpenPayoutIsNotGivenBack"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-a-missing-booking-is-not-corrected
+    title: "Wallet corrections: A missing booking is not corrected"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: A missing booking is not corrected (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a correction names the confirmed item of a paid order without its sale, of a completed cash order without its cash sale, and of an undo that is refused, and then of a booked undo without its compensation"
+      - "Then the first three are refused with ADJUSTMENT_BOOKING_MISSING, and the last one is booked"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestAMissingBookingIsNotCorrected"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-a-sale-for-the-wrong-seller-takes-two-corrections
+    title: "Wallet corrections: A sale for the wrong seller takes two corrections"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: A sale for the wrong seller takes two corrections (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When the sale of 475000 of an order of seller B was booked for seller A, the order is released for B, and staff correct B by +475000 through the item and then A by -475000 through the batch of the sale"
+      - "Then both are booked with the order, B has 475000 and A has 0, and neither the release nor the corrections write ORDER_RELEASED"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/adjustment_cases_pg_test.go::TestASaleForTheWrongSellerTakesTwoCorrections"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-a-correction-is-held-with-its-order
+    title: "Wallet corrections: A correction is held with its order"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: A correction is held with its order (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a sale that can still be returned is corrected by +1000, and the order is released afterwards"
+      - "Then the withdrawable amount is unchanged by the correction and has the 1000 after the release"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/adjustment_cases_pg_test.go::TestACorrectionIsHeldWithItsOrder"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-an-erased-seller-gets-no-money
+    title: "Wallet corrections: An erased seller gets no money"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: An erased seller gets no money (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When the wallet of an erased seller is corrected by +1000 and by -1000"
+      - "Then the first is refused with ADJUSTMENT_SELLER_ERASED, the second is booked, and no event is written"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestAnErasedSellerAndHisCorrections"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-a-failed-event-leaves-nothing
+    title: "Wallet corrections: A failed event leaves nothing"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: A failed event leaves nothing (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When the event of a correction cannot be stored"
+      - "Then the call fails, and no row, item, batch or debt is stored"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestAFailedOutboxWriteKeepsNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-a-repeat-books-nothing
+    title: "Wallet corrections: A repeat books nothing"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: A repeat books nothing (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a write-off of the whole debt is sent eight times at once and again after the debt is closed, then with another amount, a wrong booking with a further item is repeated as it was and with another list of further items, and a key is used for two sellers at the same time"
+      - "Then one batch and one event exist, every equal call has the same answer with the same settled items, the others are refused with ADJUSTMENT_KEY_TAKEN, and of the two sellers one is booked"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestTwoCorrectionsAtOnce"
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestWhatACorrectionSettles"
+        - "contexts/payment/payment/internal/store/adjustment_cases_pg_test.go::TestARepeatedWriteOffBooksNothing"
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestACorrectionIsBookedOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-two-members-correct-one-item
+    title: "Wallet corrections: Two members correct one item"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: Two members correct one item (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When two members correct the same open item of a seller at the same time with two keys"
+      - "Then one correction is booked and the other is refused with ADJUSTMENT_ALREADY_MADE"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestTwoCorrectionsAtOnce"
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestEachThingIsCorrectedOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-two-members-correct-one-line
+    title: "Wallet corrections: Two members correct one line"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: Two members correct one line (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When two members correct the same sale by -1000 at the same time with two keys, a third one corrects it through its item, and the batch of the first correction is then corrected by +400, twice"
+      - "Then one correction of the sale is booked and the two others are refused with ADJUSTMENT_ALREADY_MADE, and of the last two one is booked"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestTwoCorrectionsAtOnce"
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestEachThingIsCorrectedOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-an-item-waits-for-the-next-comparison
+    title: "Wallet corrections: An item waits for the next comparison"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: An item waits for the next comparison (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When an order has two confirmed items of two undos, 10000 and 500 too low, staff correct the first by +10000, and the second is named before and after the next comparison"
+      - "Then it is refused with ADJUSTMENT_ALREADY_MADE before, and booked after"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestAnItemWaitsForTheNextComparison"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-a-line-that-was-corrected-before-its-item-is-not-booked-twice
+    title: "Wallet corrections: A line that was corrected before its item is not booked twice"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: A line that was corrected before its item is not booked twice (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When the sale of an order is 1000 too high, no run has seen it, staff correct its line by -1000, the comparison runs twice, and the item is then named with -1000; and in another case the line is corrected by -900, the comparison runs twice, and the item is named twice with what it proposes"
+      - "Then in the first case no run reports the sale, the list is empty and the item is refused with ADJUSTMENT_TARGET_UNKNOWN; in the second the item proposes -100, which is booked once and then refused with ADJUSTMENT_ALREADY_MADE; and both sellers have 475000"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestALineCorrectedBeforeItsItemIsNotBookedTwice"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-one-fault-of-an-undo-is-not-booked-through-the-order-too
+    title: "Wallet corrections: One fault of an undo is not booked through the order too"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: One fault of an undo is not booked through the order too (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When an order that was undone as a whole leaves its seller 1 dong by a wrong undo, both undo_batch and order_zero are confirmed, and staff name order_zero with -1, with and without the undo as a further item, then the undo with -1, and after the next run the undo and the order again"
+      - "Then the order is refused with ADJUSTMENT_OTHER_ITEM_OPEN both times and writes nothing, the undo is booked once, after the run neither item is open and both calls are refused with ADJUSTMENT_TARGET_UNKNOWN, and the seller has 0"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestOneFaultIsNotBookedThroughTheOrderToo"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-more-than-the-debt-is-not-written-off
+    title: "Wallet corrections: More than the debt is not written off"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: More than the debt is not written off (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a seller owes 20000 and 20001 are written off, then a sale of 30000 comes in and 20000 are written off"
+      - "Then both are refused with ADJUSTMENT_ABOVE_DEBT, and the balance is 10000"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestARepaymentAndAWriteOff"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-what-is-paid-above-the-debt-stays-in-the-wallet
+    title: "Wallet corrections: What is paid above the debt stays in the wallet"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: What is paid above the debt stays in the wallet (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a seller who owes 20000 repays 30000, another one repays 20000 after a sale of 30000 covered his debt of 20000, and an erased seller who owes 20000 repays 20001 and then 20000"
+      - "Then the first has 10000 and one event DEBT_CLOSED, the second has 30000, a repayment without a debt and one event CORRECTED, and of the third only the second call is booked, the first is ADJUSTMENT_SELLER_ERASED"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestARepaymentAndAWriteOff"
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestAnErasedSellerAndHisCorrections"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-a-write-off-waits-for-the-payouts
+    title: "Wallet corrections: A write-off waits for the payouts"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: A write-off waits for the payouts (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a seller with a payout of 475000 that is PENDING, and then PROCESSING, owes 475000 after a refund, and the debt is written off, and 1000 are repaid"
+      - "Then the write-off is refused with ADJUSTMENT_PAYOUT_OPEN in both states, the repayment is booked, and once the payout has come back the debt is closed and a write-off is refused with ADJUSTMENT_ABOVE_DEBT"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/adjustment_cases_pg_test.go::TestAWriteOffWaitsForThePayouts"
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestTheBalanceThatStaffSawIsTheLastCheck"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-a-debt-without-a-row-is-repaid
+    title: "Wallet corrections: A debt without a row is repaid"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: A debt without a row is repaid (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a seller is at -2000 without an open debt, 2001 are written off, and he then repays 500 and 1600"
+      - "Then the write-off is refused and stores no debt, the first repayment opens the debt with the newest batch that took from him and tells CORRECTED, and the second closes it with DEBT_CLOSED and leaves 100 in the wallet"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/adjustment_cases_pg_test.go::TestADebtWithoutARowIsRepaid"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-two-members-book-one-transfer
+    title: "Wallet corrections: Two members book one transfer"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: Two members book one transfer (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a seller owes 20000, two members send a repayment of 10000 at the same time with two keys and the expected balance -20000, and the one who was refused sends it again with -10000"
+      - "Then one is booked and the other is refused with ADJUSTMENT_BALANCE_CHANGED, the last one is booked and the balance is 0, and the list has two repayments of 10000"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestTwoCorrectionsAtOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-a-changed-balance-stops-every-reason
+    title: "Wallet corrections: A changed balance stops every reason"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: A changed balance stops every reason (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a sale leaves 5000 to a seller at -20000 after his page was read, and a wrong booking, a repayment and a write-off are sent with -20000, then the write-off of 15000 with -15000, the same call again, and a correction of a seller at 0 with the expected balance 0"
+      - "Then the first three are refused with ADJUSTMENT_BALANCE_CHANGED and write no row, batch, debt or event, the write-off is booked, its repeat answers it with already_booked although the balance is now 0, and the last one is booked"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/adjustment_cases_pg_test.go::TestAChangedBalanceStopsEveryReason"
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestTheBalanceThatStaffSawIsTheLastCheck"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-who-may-correct
+    title: "Wallet corrections: Who may correct"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: Who may correct (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a visitor, the seller, a member with wallet.view only, a service with the name of the permission, and a member with wallet.adjust create and list corrections and list the open items, and the last one corrects his own wallet"
+      - "Then the visitor gets UNAUTHENTICATED, only the member with wallet.adjust is served, and his own wallet is PERMISSION_DENIED"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/adjustment_test.go::TestOnlyWalletAdjustOpensCorrections"
+        - "contexts/payment/payment/internal/rpc/adjustment_test.go::TestNobodyCorrectsTheOwnWallet"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-unfitting-fields-are-refused-before-the-audit
+    title: "Wallet corrections: Unfitting fields are refused before the audit"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: Unfitting fields are refused before the audit (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a correction has an amount of 0, no key, no expected balance, a wrong booking without a target, a repayment with a target or below 0, a write-off with a target, a batch or a subject with a space in it, 21 further items, one of order_zero or payout_entry, one that is named twice, one that is the target, or a repayment with further items"
+      - "Then each is INVALID_ARGUMENT, and no audit entry is written"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/adjustment_test.go::TestACorrectionNeedsItsFields"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-an-unknown-target-is-not-audited
+    title: "Wallet corrections: An unknown target is not audited"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: An unknown target is not audited (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a correction names a batch and an item that do not exist, and then a batch of another seller"
+      - "Then all are refused with ADJUSTMENT_TARGET_UNKNOWN, and only the last one has an audit entry"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/adjustment_test.go::TestAnUnknownTargetIsNotAudited"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-an-unknown-seller-is-not-audited
+    title: "Wallet corrections: An unknown seller is not audited"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: An unknown seller is not audited (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a repayment and a write-off name a seller without an entry on the account SELLER, and others a seller with entries and an erased one"
+      - "Then the first two are refused with ADJUSTMENT_TARGET_UNKNOWN, no audit entry is written and nothing is booked, and the seller with entries and the erased one are found"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestADebtReasonNeedsASellerWithEntries"
+      unit:
+        - "contexts/payment/payment/internal/rpc/adjustment_test.go::TestAnUnknownSellerIsNotAudited"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-an-internal-error-repeats-nothing
+    title: "Wallet corrections: An internal error repeats nothing"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: An internal error repeats nothing (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When the store fails with an error that holds the id of a batch, during CreateAdjustment, ListAdjustments, ListReconciliationItems and ListSellerDebts"
+      - "Then each answer is INTERNAL with the text \"internal error\", and the log of payment has the cause without the batch and the seller"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/adjustment_test.go::TestAnInternalErrorRepeatsNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-the-audit-comes-first
+    title: "Wallet corrections: The audit comes first"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: The audit comes first (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a repayment is sent while the audit service is down, and again when it is up"
+      - "Then the first is UNAVAILABLE and books nothing, the second has one audit entry with the seller as its target and the reason, the amount and the key, and the log holds neither the seller nor the amount"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/adjustment_test.go::TestACorrectionIsAuditedFirst"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-every-refusal-has-its-reason
+    title: "Wallet corrections: Every refusal has its reason"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: Every refusal has its reason (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When each of the nine refusals of a correction is caused"
+      - "Then the answer has the code and the reason of the shared list, and its message has no id and no amount"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/adjustment_test.go::TestEachRefusedCorrectionSaysWhy"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-corrections-are-listed-newest-first
+    title: "Wallet corrections: Corrections are listed newest first"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: Corrections are listed newest first (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When 25 corrections of two sellers are listed page by page, all and of one seller, and with a broken cursor"
+      - "Then each list has every correction once, newest first, with its target and without the persons, and the broken cursor is INVALID_ARGUMENT"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/adjustment_test.go::TestTheListOfCorrectionsNamesNoPersonWhoDecided"
+      integration:
+        - "contexts/payment/payment/internal/store/debts_pg_test.go::TestTheCorrectionsNewestFirst"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-a-corrected-item-closes
+    title: "Wallet corrections: A corrected item closes"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: A corrected item closes (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When the sale of an order is 1000 too high, two runs have seen it, staff correct it by -1000 through the item, and the comparison runs again"
+      - "Then the answer names the item, no difference is found, the item is resolved, and the open items of the rule are 0"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestACorrectedItemCloses"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-only-what-staff-name-is-settled
+    title: "Wallet corrections: Only what staff name is settled"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: Only what staff name is settled (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When two undos of one order have a batch that is 10000 too low for the seller, staff correct the first by +10000 through its line, and the comparison runs again"
+      - "Then the answer names the item of the first undo only, and undo_batch still reports the second"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestOnlyTheNamedItemsAreSettled"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-one-fault-under-two-rules
+    title: "Wallet corrections: One fault under two rules"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: One fault under two rules (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a correction through the item of a sale names an item of undo_batch of the same order as a further one, and others name one of another order, one that a single run has seen, and one whose undo is not BOOKED"
+      - "Then the first answers both items and neither is reported again, and each of the others is refused and writes nothing"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestFurtherItemsAreSettledByName"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-a-corrected-payout-moves-on
+    title: "Wallet corrections: A corrected payout moves on"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: A corrected payout moves on (change wallet-corrections)"
+    entry_route: /admin/adjustments
+    services: [payment]
+    acceptance:
+      - "When a payout of 200000 in PROCESSING has a batch of 180000, staff correct it by -20000 through the item, and the payout is then COMPLETED, and in another case FAILED with a way back of 180000"
+      - "Then the first is not reported again, and the second is, with the amount +20000"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestACorrectedPayoutMovesOn"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-another-fault-of-the-same-undo-is-reported
+    title: "Wallet corrections: Another fault of the same undo is reported"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: Another fault of the same undo is reported (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When an undo that was corrected gets a second wrong batch after the correction"
+      - "Then undo_batch names the undo again with both faults"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestAnotherFaultIsReportedAgain"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-two-faults-of-one-undo-have-one-text
+    title: "Wallet corrections: Two faults of one undo have one text"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: Two faults of one undo have one text (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When an undo has two wrong batches and the comparison runs 20 times"
+      - "Then each run finds one difference for the undo with both faults and the same two texts"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestASubjectHasOneDifference"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-a-correction-with-a-wrong-amount-is-seen
+    title: "Wallet corrections: A correction with a wrong amount is seen"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: A correction with a wrong amount is seen (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When an order that was undone as a whole leaves its seller 1 dong by a wrong undo, and staff correct the undo by -1, and in another case by -2; an order that was undone at Agora's cost has no compensation of 475000, and staff correct the undo by +475000; an order that was undone as a whole leaves its seller 1000 after a mistaken correction of its right sale by +1000, staff correct it by -1000 through its item of order_zero, and then correct that correction by +1000; the commission of a sale was 1000 too high, staff corrected it by +1000, and the order is undone as a whole at the seller's cost, and in another case at Agora's cost"
+      - "Then order_zero names the order with -2, the one whose correction was taken back, with the two texts of the first night, and the one at the seller's cost, which has 1000 too much, and none of the others"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestACorrectedOrderEndsAtZero"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-a-refused-correction-settles-nothing
+    title: "Wallet corrections: A refused correction settles nothing"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: A refused correction settles nothing (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a correction through an open item is refused because its event cannot be stored, and the comparison runs again"
+      - "Then no text is stored as settled, and the item is still reported"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestARefusedCorrectionSettlesNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-each-rule-proposes-its-amount
+    title: "Wallet corrections: Each rule proposes its amount"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: Each rule proposes its amount (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When the run finds a sale of 476000 in place of 475000, a sale that was booked for another seller, a missing compensation of 475000, an undo with two batches that are 10000 and 500 too low, an order undone as a whole that leaves its seller 1, a payout of 200000 with a batch of 180000, and a sale whose xu and voucher accounts are exchanged"
+      - "Then the amounts are -1000, +475000 for the right seller, +475000, +10500, -1, -20000 and 0"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestEachRuleProposesItsAmount"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-a-failed-payout-proposes-its-amount
+    title: "Wallet corrections: A failed payout proposes its amount"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: A failed payout proposes its amount (change wallet-corrections)"
+    entry_route: /admin/adjustments
+    services: [payment]
+    acceptance:
+      - "When four payouts of 200000 FAILED: one without a way back, one that is unclaimed and has none either, one with a batch of 180000 and a right way back, and one with the same batch that was corrected by -20000 through its line before an item existed, and a right way back"
+      - "Then the amounts of the first three are +200000, 0 and -20000, and the last one is not reported"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestAFailedPayoutProposesItsAmount"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-a-second-fault-proposes-only-itself
+    title: "Wallet corrections: A second fault proposes only itself"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: A second fault proposes only itself (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When an item of undo_batch was corrected by +10000 and this correction by -400, and a second batch of the undo then turns out 500 too low"
+      - "Then the item is listed again after two runs with the amount +900"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestASecondFaultProposesOnlyItself"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-the-list-of-the-open-items
+    title: "Wallet corrections: The list of the open items"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: The list of the open items (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When staff list 25 confirmed items of two sellers page by page, and of one seller and one order, beside an item that one run has seen, a resolved one, one of ledger_batch and one whose booking is missing, then correct one of two items of an order and list again"
+      - "Then each confirmed item of the five rules stands there once, oldest first, with its seller and its order, the one without a booking says so, and after the correction the corrected one is gone and the other one of the order asks for a new comparison"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/reconciliation_items_pg_test.go::TestTheOpenItemsOldestFirstAndFiltered"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-an-item-with-an-older-amount-keeps-its-seller
+    title: "Wallet corrections: An item with an older amount keeps its seller"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: An item with an older amount keeps its seller (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When the amount of a confirmed item belongs to other texts than the item, another confirmed item has no amount, and staff list all items, those of the seller, those of each order, and one page with the cursor of the list of corrections"
+      - "Then the first stands in the list of all, of its seller and of its order with its seller, the second in the list of all and of its order without a seller and with the amount 0, both ask for a new comparison, and the foreign cursor is INVALID_ARGUMENT"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/adjustment_test.go::TestACursorOfAnotherListIsRefused"
+      integration:
+        - "contexts/payment/payment/internal/store/reconciliation_items_pg_test.go::TestWhatAnOpenItemSays"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-the-list-says-what-the-call-would-refuse
+    title: "Wallet corrections: The list says what the call would refuse"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: The list says what the call would refuse (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a confirmed item lacks 1000 for an erased seller, another one has 1000 too much for him, and an order has open items of undo_batch and order_zero, in another case with the amount 0 at the undo"
+      - "Then the first two say that the account is erased, order_zero says that another item comes first, and in the other case it does not"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/reconciliation_items_pg_test.go::TestWhatAnOpenItemSays"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-debts-are-listed-oldest-first
+    title: "Wallet corrections: Debts are listed oldest first"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: Debts are listed oldest first (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When 25 sellers fall into debt one after another, one of them has a payout of 100000 that waits for a decision, one raises his debt, one closes it, and the list is read page by page"
+      - "Then it has the 24 open debts once each, oldest first, with amounts equal to the ledger, the higher peak, and 100000 of open payouts for the first"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/debts_pg_test.go::TestAFaultyDebtDoesNotEndTheList"
+        - "contexts/payment/payment/internal/store/debts_pg_test.go::TestTheOpenDebtsOldestFirst"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-who-reads-debts
+    title: "Wallet corrections: Who reads debts"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: Who reads debts (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a seller, a member with payout.view only and one with wallet.view call ListSellerDebts"
+      - "Then only the last one gets the list"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/debts_test.go::TestDebtsNeedWalletView"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-the-wallet-names-its-debt
+    title: "Wallet corrections: The wallet names its debt"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: The wallet names its debt (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a seller with a debt after a refund, one without a debt, and one below 0 whose row is missing read their balance"
+      - "Then the first has the cause REFUND, the order and the day, the second has no debt, and the third has the amounts and no debt"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/wallet_balance_test.go::TestTheWalletNamesItsDebt"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-the-running-service-answers
+    title: "Wallet corrections: The running service answers"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: The running service answers (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When the service starts with its real wiring and staff correct a wallet and list debts"
+      - "Then both calls are served"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/app/corrections_wiring_test.go::TestTheRunningServiceCorrectsAWallet"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-the-lists-use-their-indexes
+    title: "Wallet corrections: The lists use their indexes"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: The lists use their indexes (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When the plans of the reads of debts, corrections, open items and settled texts are asked for with 100000 batches and 20000 corrections stored"
+      - "Then each uses the index of the design, and none scans a whole table"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/debts_pg_test.go::TestTheReadsOfCorrectionsUseTheirIndexes"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-no-writer-is-forgotten
+    title: "Wallet corrections: No writer is forgotten"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: No writer is forgotten (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When the test reads the Go sources of payment"
+      - "Then each function that writes a batch is in the list, each transaction in it has exactly one call, and a writer that is missing fails the test"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/debt_writers_test.go::TestEveryWriterOfASellerEntryLooksAtTheDebt"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-a-refund-after-the-payout-opens-a-debt
+    title: "Wallet corrections: A refund after the payout opens a debt"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: A refund after the payout opens a debt (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When an order is credited, released and paid out, then refunded at the seller's cost, and in another case at Agora's cost, and a new sale follows"
+      - "Then the first opens one debt with the cause REFUND and the order, which the sale closes, with one event each, and the second opens none"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/undo_debt_pg_test.go::TestARefundAfterThePayout"
+        - "contexts/payment/payment/internal/store/undo_debt_pg_test.go::TestAnUndoBelowZeroOpensADebt"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-a-release-is-told-once
+    title: "Wallet corrections: A release is told once"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: A release is told once (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When an order with a net of 368515 is released three times, an order is released before its credit, a cancelled one and a cash order without xu and voucher are released, an order whose sale was booked for another seller is released, and the first order is corrected by +1000 after its event was purged from the outbox"
+      - "Then the first two have one event each with their net, the others have none, and the correction writes CORRECTED only"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/released_order_pg_test.go::TestAReleaseBeforeItsCreditAndTheSilentOnes"
+        - "contexts/payment/payment/internal/store/released_order_pg_test.go::TestAReleaseTellsOnceWithTheEntriesOfItsSeller"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.money-reconciliation-the-seller-keeps-exactly-the-shipping-that-was-not-undone
+    title: "Money reconciliation: The seller keeps exactly the shipping that was not undone"
+    persona: admin
+    priority: P1
+    summary: "Money reconciliation: The seller keeps exactly the shipping that was not undone (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When all goods of the worked order of 397000 goods and 32000 shipping, credited with 456650, are returned without the fee; on a second one Agora had given 20000 before; a third is a completed cash order with 37000 xu and a voucher of 50000, and its return takes back 34240 xu and the whole voucher; a fourth had goods of 100000 and shipping of 30000 paid by a voucher of 130000; and on a fifth, equal to the first, the undo took 1 dong too much from the seller"
+      - "Then the sellers end with 32000, 53393, 2760, 30000 and 31999, order_zero names the fifth only and proposes +1, and order_zero finds nothing after staff corrected its undo by +1 through the item of undo_batch"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestTheSellerKeepsTheShippingThatWasNotUndone"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.money-reconciliation-a-correction-without-its-batch-is-found
+    title: "Money reconciliation: A correction without its batch is found"
+    persona: admin
+    priority: P1
+    summary: "Money reconciliation: A correction without its batch is found (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a correction has no batch, one of another amount, or one with another order, and a batch of a repayment has no correction"
+      - "Then adjustment_entry names each of the four"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestACorrectionWithoutItsBatchIsFound"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.money-reconciliation-a-correction-brings-its-old-order-back
+    title: "Money reconciliation: A correction brings its old order back"
+    persona: admin
+    priority: P1
+    summary: "Money reconciliation: A correction brings its old order back (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When an order was undone as a whole 60 days ago and ended at 0, and staff correct its sale by -5000 today"
+      - "Then order_zero names the order in the next run"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestACorrectionBringsItsOrder"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.money-reconciliation-a-debt-that-does-not-fit-the-ledger-is-found
+    title: "Money reconciliation: A debt that does not fit the ledger is found"
+    persona: admin
+    priority: P1
+    summary: "Money reconciliation: A debt that does not fit the ledger is found (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a seller is below 0 without an open debt and sells again between two runs without getting above 0, another has an open debt with a peak below what he owes, and a third has an open debt and a balance above 0"
+      - "Then seller_debt names the three, the first under the same batch in both runs, and finds nothing for a seller whose debt fits"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestADebtThatDoesNotFitIsFound"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.money-reconciliation-money-of-an-erased-account-is-found
+    title: "Money reconciliation: Money of an erased account is found"
+    persona: admin
+    priority: P1
+    summary: "Money reconciliation: Money of an erased account is found (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When an erased seller has a balance of 5000, and staff then take it out with a correction that names the batch of the item"
+      - "Then erased_wallet names his last batch, and nothing after the correction"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestMoneyOfAnErasedAccountIsFound"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.money-reconciliation-no-text-names-a-seller
+    title: "Money reconciliation: No text names a seller"
+    persona: admin
+    priority: P1
+    summary: "Money reconciliation: No text names a seller (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When every rule finds a difference, also a sale that was booked for another seller"
+      - "Then no subject and no text holds the id of a seller, and the wrong sale reads as one of another seller"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestNoTextNamesASeller"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.finance-rights-nobody-corrects-the-own-wallet
+    title: "Finance rights: Nobody corrects the own wallet"
+    persona: admin
+    priority: P1
+    summary: "Finance rights: Nobody corrects the own wallet (change finance-staff-access)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a member with wallet.adjust who also sells corrects the own wallet, and then the wallet of another seller"
+      - "Then the first is PERMISSION_DENIED without an audit entry and without a booking, and the second is booked"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/adjustment_test.go::TestNobodyCorrectsTheOwnWallet"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.payout-hold-from-sale-to-payout
@@ -1388,6 +2544,262 @@ features:
         - "contexts/payment/payment/internal/store/ledger_lines_test.go::TestAPayoutLineFollowsItsPayout"
     notes: "balanced-ledger: VERIFIED BY the test above; no e2e scenario."
 
+  - id: payment.balanced-ledger.a-payout-comes-back-in-one-way-only
+    title: "Balanced ledger: A payout comes back in one way only"
+    persona: seller
+    priority: P1
+    summary: "Balanced ledger: A payout comes back in one way only (change seller-money-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When the batch that gives a payout back to its seller is stored and the one that gives it to ADJUSTMENT follows, and in another case the other way round"
+      - "Then the second fails with the conflict error each time, and the stored batch is unchanged"
+    tags: [balanced-ledger, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/books/write_pg_test.go::TestAPayoutComesBackInOneWayOnly"
+    notes: "seller-money-contract: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.balanced-ledger.every-status-of-a-payout-has-its-own-word-in-the-wallet
+    title: "Balanced ledger: Every status of a payout has its own word in the wallet"
+    persona: seller
+    priority: P1
+    summary: "Balanced ledger: Every status of a payout has its own word in the wallet (change seller-money-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When the line status is asked for each value of PayoutStatus"
+      - "Then PENDING and PROCESSING give PENDING, COMPLETED, REJECTED and FAILED give their own, and a value without a rule fails the test"
+    tags: [balanced-ledger, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/ledger_lines_test.go::TestEveryPayoutStatusHasALineStatus"
+    notes: "seller-money-contract: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.balanced-ledger.a-line-names-its-batch-and-its-order
+    title: "Balanced ledger: A line names its batch and its order"
+    persona: seller
+    priority: P1
+    summary: "Balanced ledger: A line names its batch and its order (change seller-money-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a seller with a sale, a payout and a correction of an order lists his wallet"
+      - "Then each line has the id of its batch, both lines of the sale of 500000 with a commission of 25000 have a batch amount of 475000, the lines of the sale and the correction have the order, and the line of the payout has none"
+    tags: [balanced-ledger, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/wallet_ledger_test.go::TestALineNamesItsBatchAndItsOrder"
+    notes: "seller-money-contract: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.seller-money-contract.a-rule-that-staff-name-is-one-that-the-night-compares
+    title: "Seller money contract: A rule that staff name is one that the night compares"
+    persona: admin
+    priority: P1
+    summary: "Seller money contract: A rule that staff name is one that the night compares (change seller-money-contract)"
+    entry_route: /admin/adjustments
+    services: [payment]
+    acceptance:
+      - "When the words of ReconciliationRule are compared with the rules of the nightly comparison of payment"
+      - "Then each word is the name of a rule, and a name that no rule has fails the test"
+    tags: [seller-money, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/reconcile/rules_contract_test.go::TestEveryRuleOfTheContractExists"
+    notes: "seller-money-contract: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.seller-money-contract.the-events-match-what-notification-reads
+    title: "Seller money contract: The events match what notification reads"
+    persona: seller
+    priority: P1
+    summary: "Seller money contract: The events match what notification reads (change seller-money-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When the producer test builds a payout that was approved, paid, failed and rejected, a released order, a debt that opened and one that closed, a correction, and loose money that goes back and that arrived"
+      - "Then each equals its golden file, which the consumer test of notification reads, and its event id follows from the fact and its version"
+    tags: [seller-money, unit]
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/payment/payment/internal/events/seller_money_test.go::TestTheEventsOfTheSellersMoneyMatchTheGoldenFiles"
+    notes: "seller-money-contract: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.seller-money-contract.an-erased-reader-gets-no-event
+    title: "Seller money contract: An erased reader gets no event"
+    persona: seller
+    priority: P1
+    summary: "Seller money contract: An erased reader gets no event (change seller-money-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a payout of an erased seller changes, his debt opens, and loose money of an erased buyer moves, 30 days after the erasure"
+      - "Then the changes are stored, no event is written for any of them, and the same changes of two other people write one event each"
+    tags: [seller-money, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/seller_money_pg_test.go::TestAnErasedReaderGetsNoEvent"
+    notes: "seller-money-contract: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.seller-money-contract.the-table-of-a-debt
+    title: "Seller money contract: The table of a debt"
+    persona: seller
+    priority: P1
+    summary: "Seller money contract: The table of a debt (change seller-money-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When the rule runs for a balance of 100, 0, -100 and -250, each with no open row and with one whose peak is 200, for an undo and for a correction"
+      - "Then rows and events are those of the table of the design, and the peak ends at 250 and never falls"
+    tags: [seller-money, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/seller_debt_test.go::TestTheTableOfADebt"
+    notes: "seller-money-contract: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.seller-money-contract.a-debt-that-nobody-had-noted-gets-its-row
+    title: "Seller money contract: A debt that nobody had noted gets its row"
+    persona: seller
+    priority: P1
+    summary: "Seller money contract: A debt that nobody had noted gets its row (change seller-money-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a seller stands at -5000 without an open row, and then a sale of 3000, a payout of 3000 that comes back, or a correction of +3000 is booked, and in another case OpenDebtRow runs for a repayment"
+      - "Then each of the first three commits and opens one row with a peak of 2000 and the newest batch that took from him as its cause, with one event, and the last opens a row with a peak of 5000 and no event"
+    tags: [seller-money, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/seller_debt_pg_test.go::TestADebtThatNobodyNotedGetsItsRow"
+    notes: "seller-money-contract: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.seller-money-contract.a-writer-that-waited-closes-the-debt-after-it-was-opened
+    title: "Seller money contract: A writer that waited closes the debt after it was opened"
+    persona: seller
+    priority: P1
+    summary: "Seller money contract: A writer that waited closes the debt after it was opened (change seller-money-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a credit starts, waits for the seller lock while another transaction opens a debt, and then covers it"
+      - "Then it commits, and the debt closes at a time that is not before its opening"
+    tags: [seller-money, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/seller_debt_pg_test.go::TestAWriterThatWaitedClosesTheDebtInOrder"
+    notes: "seller-money-contract: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.seller-money-contract.only-the-late-credit-tells-a-release-again
+    title: "Seller money contract: Only the late credit tells a release again"
+    persona: seller
+    priority: P1
+    summary: "Seller money contract: Only the late credit tells a release again (change seller-money-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When an order is released before its sale is credited, and later a compensation and a correction of +1000 of this order are booked"
+      - "Then the credit writes ORDER_RELEASED once, the correction writes CORRECTED only, and the compensation writes nothing"
+    tags: [seller-money, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/seller_debt_pg_test.go::TestOnlyTheLateCreditTellsTheRelease"
+    notes: "seller-money-contract: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.seller-money-contract.the-in-memory-books-keep-what-the-tables-keep
+    title: "Seller money contract: The in-memory books keep what the tables keep"
+    persona: seller
+    priority: P1
+    summary: "Seller money contract: The in-memory books keep what the tables keep (change seller-money-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When an order is released twice with two times in memory, and a run that opened a debt and recorded an event is restored"
+      - "Then seller and time are those of the first release, and the debt and the event are gone"
+    tags: [seller-money, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/fake/seller_money_test.go::TestTheTwinKeepsTheFirstRelease"
+        - "contexts/payment/payment/internal/store/fake/seller_money_test.go::TestTheTwinForgetsAFailedRun"
+    notes: "seller-money-contract: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.seller-money-contract.a-minus-and-a-plus-in-one-transaction-open-nothing
+    title: "Seller money contract: A minus and a plus in one transaction open nothing"
+    persona: seller
+    priority: P1
+    summary: "Seller money contract: A minus and a plus in one transaction open nothing (change seller-money-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When one transaction writes an undo of -88135 and its compensation of +88135 for a seller with a balance of 0"
+      - "Then no row and no event is written"
+    tags: [seller-money, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/seller_debt_pg_test.go::TestABalancedTransactionOpensNoDebt"
+    notes: "seller-money-contract: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.seller-money-contract.one-open-row-however-many-writers
+    title: "Seller money contract: One open row however many writers"
+    persona: seller
+    priority: P1
+    summary: "Seller money contract: One open row however many writers (change seller-money-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When eight transactions take 1000 each from a seller with a balance of 0 at the same time"
+      - "Then one row is open with a peak of 8000, and one event says that the debt opened"
+    tags: [seller-money, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/seller_debt_pg_test.go::TestOneDebtIsOpenPerSeller"
+    notes: "seller-money-contract: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.seller-money-contract.rows-that-cannot-be-are-refused
+    title: "Seller money contract: Rows that cannot be are refused"
+    persona: seller
+    priority: P1
+    summary: "Seller money contract: Rows that cannot be are refused (change seller-money-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a second open debt of a seller, a correction of 0, one with two targets or none, a write-off without a debt, a repayment with a target, one of -100, a second correction of one batch, and a correction whose two persons are the same are inserted directly, and then a repayment with and one without an open debt"
+      - "Then each of the first inserts fails with a violation of its constraint, and both repayments are stored"
+    tags: [seller-money, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/schema_pg_test.go::TestTheTablesOfTheSellersMoneyRefuseRowsThatCannotBe"
+    notes: "seller-money-contract: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.seller-money-contract.debts-from-before-get-a-row
+    title: "Seller money contract: Debts from before get a row"
+    persona: seller
+    priority: P1
+    summary: "Seller money contract: Debts from before get a row (change seller-money-contract)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When the migration runs on a database with one seller at -5000 and one at +5000"
+      - "Then the first has one open row with a peak of 5000 and his last batch below 0 as its cause, and the second has none"
+    tags: [seller-money, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/schema_pg_test.go::TestTheMigrationOpensTheDebtsFromBefore"
+    notes: "seller-money-contract: VERIFIED BY the tests above; no e2e scenario."
+
   - id: payment.payout-after-returns.refusal
     title: "Payout refusal: Too much and held"
     persona: seller
@@ -1410,13 +2822,14 @@ features:
     entry_route: /seller/wallet
     services: [payment]
     acceptance:
-      - "Payout cover: A plan fee took held money"
+      - "When a seller with 100000 free and 400000 held asks for 100000, and a plan fee of 199000 is charged"
+      - "Then the payout can be approved and `can_approve` is true"
     tags: [fintech]
     status: not-testable
     tests:
       unit:
         - "contexts/payment/payment/internal/store/payout_cover_test.go::TestAFeeAfterTheRequestDoesNotBlockThePayout"
-    notes: "VERIFIED BY the test above; no e2e scenario."
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.payout-after-returns.payout-cover-refund
     title: "Payout cover: A refund still blocks"
@@ -1425,13 +2838,14 @@ features:
     entry_route: /seller/wallet
     services: [payment]
     acceptance:
-      - "Payout cover: A refund still blocks"
+      - "When the released sale behind a requested payout is refunded in full"
+      - "Then the approval is refused with `SELLER_BALANCE_SHORT` and `can_approve` is false"
     tags: [fintech]
     status: not-testable
     tests:
       unit:
         - "contexts/payment/payment/internal/store/payout_cover_test.go::TestARefundAfterTheRequestBlocksThePayout"
-    notes: "VERIFIED BY the test above; no e2e scenario."
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.payout-after-returns.wallet-split
     title: "Wallet: Free and held money"
@@ -2661,6 +4075,23 @@ features:
     tests:
       integration:
         - "contexts/payment/payment/internal/store/cash_debt_pg_test.go::TestAPendingPayoutMustCoverTheCashDebt"
+    notes: "Change cash-debts: VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: payment.cash-debt-a-payout-that-was-approved-before-the-ruling
+    title: "Cash debt: A payout that was approved before the ruling"
+    persona: seller
+    priority: P1
+    summary: "Cash debt: A payout that was approved before the ruling (change cash-debts)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When two sellers each have 369517, of which 69517 is held, and a payout of 300000, one of them approved, a debt of 75290 then opens for both, and the approved payout is completed and returned by the bank"
+      - "Then the pending payout cannot be approved; the approved one has a balance of 69517, all held, and `money_short`, and is completed; and after its way back 224710 can be withdrawn and 75290 waits for the ruling"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/payout_queue_test.go::TestARulingAfterTheApprovalMarksThePayout"
     notes: "Change cash-debts: VERIFIED BY the tests above; no e2e scenario of its own."
 
   - id: payment.cash-debt-a-payout-and-a-ruling-at-once
@@ -5029,9 +6460,9 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "Given seller S has 3 payout requests (PENDING, COMPLETED, REJECTED) with account number \"0123456789\" and account name \"NGUYEN VAN A\", and ledger entries summing to 400000"
+      - "Given seller S has 3 payout requests (PENDING, COMPLETED, REJECTED) with account number \"0123456789\" and account name \"NGUYEN VAN A\", a correction, and ledger entries summing to 400000"
       - "When a `UserErased` event for S is consumed"
-      - "Then the 3 payout requests read `account_number` and `account_name` \"Đã xóa\", and their ids, `bank_code`, `amount`, `status` and S's ledger sum of 400000 are unchanged"
+      - "Then S stands in `erased_accounts`, `account_number` and `account_name` of the 3 payout requests are empty, and their ids, `bank_code`, `amount`, `status`, `transfer_code`, the correction and S's ledger sum of 400000 are unchanged"
     tags: [payment, user-erasure]
     status: not-testable
     tests:
@@ -5039,7 +6470,7 @@ features:
         - "contexts/payment/payment/internal/events/user_erased_contract_test.go::TestTheErasureThatIdentityProducesErasesThePayoutsOfThatUser"
       integration:
         - "contexts/payment/payment/internal/store/payout_erasure_test.go::TestEraseSellerPayouts"
-    notes: "commerce-user-erasure: VERIFIED BY the tests above; no e2e scenario."
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.per-2-another-seller-s-payouts-are-untouched
     title: "PER-2 Another seller's payouts are untouched"
@@ -5057,7 +6488,7 @@ features:
     tests:
       integration:
         - "contexts/payment/payment/internal/store/payout_erasure_test.go::TestEraseSellerPayouts"
-    notes: "commerce-user-erasure: VERIFIED BY the tests above; no e2e scenario."
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.per-3-a-redelivered-event-changes-nothing
     title: "PER-3 A redelivered event changes nothing"
@@ -5073,8 +6504,9 @@ features:
     tags: [payment, user-erasure]
     status: not-testable
     tests:
-      integration:
+      unit:
         - "contexts/payment/payment/internal/events/user_erasure_test.go::TestErasureConsumerRedeliveryChangesNothing"
+      integration:
         - "contexts/payment/payment/internal/store/payout_erasure_test.go::TestEraseSellerPayouts"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
@@ -5087,10 +6519,15 @@ features:
     services: [payment]
     acceptance:
       - "When a `UserErased` event for a buyer with payment transactions but no payout requests is consumed"
-      - "Then the handler completes OK and no payment transaction or ledger row changes"
+      - "Then the handler completes OK, the buyer stands in `erased_accounts` and no payment transaction or ledger row changes"
     tags: [payment, user-erasure, unit]
     status: not-testable
-    notes: "VERIFIED BY contexts/payment/payment/internal/store TestEraseSellerPayouts. Not producible black box: needs injected store faults, a database, captured logs or Kafka records the public edge cannot reach."
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/payout_erasure_test.go::TestEraseSellerPayouts"
+      unit:
+        - "contexts/payment/payment/internal/events/user_erasure_test.go::TestErasureConsumerUserWithoutPayoutsIsNoop"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.per-5-a-malformed-event-is-parked-not-applied
     title: "PER-5 A malformed event is parked, not applied"
@@ -5107,7 +6544,8 @@ features:
     tests:
       unit:
         - "contexts/payment/payment/internal/events/user_erasure_unit_test.go::TestOnlyAMalformedErasureEventIsPermanent"
-    notes: "VERIFIED BY contexts/payment/payment/internal/app TestErasureConsumerParksMalformed. Not producible black box: needs injected store faults, a database, captured logs or Kafka records the public edge cannot reach."
+        - "contexts/payment/payment/internal/app/erasure_test.go::TestErasureConsumerParksMalformed"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.per-6-a-store-error-is-retried-and-leaves-no-partial-erasure
     title: "PER-6 A store error is retried and leaves no partial erasure"
@@ -5117,15 +6555,17 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "Given the payment database fails during the update"
+      - "Given the payment database fails during the update of the payouts"
       - "When a `UserErased` event for S is consumed"
-      - "Then no payout request is masked until the database recovers, the record is retried, and afterwards all of S's payout requests are masked and the DLQ is empty"
+      - "Then S is not marked and no payout request is emptied until the database recovers, the record is retried, and afterwards S is marked, all of S's payout requests are emptied and the DLQ is empty"
     tags: [payment, user-erasure, unit]
     status: not-testable
     tests:
       unit:
         - "contexts/payment/payment/internal/events/user_erasure_unit_test.go::TestOnlyAMalformedErasureEventIsPermanent"
-    notes: "VERIFIED BY contexts/payment/payment/internal/store TestEraseSellerPayoutsRollsBack. Not producible black box: needs injected store faults, a database, captured logs or Kafka records the public edge cannot reach."
+      integration:
+        - "contexts/payment/payment/internal/store/payout_erasure_test.go::TestEraseSellerPayoutsRollsBack"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.per-7-other-identity-events-are-ignored
     title: "PER-7 Other identity events are ignored"
@@ -5136,13 +6576,14 @@ features:
     services: [payment]
     acceptance:
       - "When a `UserRegistered` or `UserStatusChanged` event for S is consumed"
-      - "Then no payout request changes"
+      - "Then no payout request changes and S is not marked"
     tags: [payment, user-erasure, unit]
     status: not-testable
     tests:
       unit:
         - "contexts/payment/payment/internal/events/user_erasure_unit_test.go::TestOnlyAMalformedErasureEventIsPermanent"
-    notes: "VERIFIED BY contexts/payment/payment/internal/app TestErasureConsumerIgnoresOtherEvents. Not producible black box: needs injected store faults, a database, captured logs or Kafka records the public edge cannot reach."
+        - "contexts/payment/payment/internal/app/erasure_test.go::TestErasureConsumerIgnoresOtherEvents"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.per-8-payout-history-shows-the-mask
     title: "PER-8 Payout history shows the mask"
@@ -5153,15 +6594,16 @@ features:
     services: [payment]
     acceptance:
       - "Given S's data was erased"
-      - "When an admin lists S's payout history"
-      - "Then each entry shows `account_number` and `account_name` \"Đã xóa\" with its original amount and status"
+      - "When a member with `payout.view` lists S's payout history"
+      - "Then each entry has `account_erased` true and an empty `account_number` and `account_name` with its original amount and status"
     tags: [payment, user-erasure]
     status: not-testable
     tests:
-      integration:
+      unit:
         - "contexts/payment/payment/internal/rpc/payout_obligations_test.go::TestListPayoutHistoryShowsMaskAfterErasure"
+      integration:
         - "contexts/payment/payment/internal/store/payout_erasure_test.go::TestEraseSellerPayouts"
-    notes: "commerce-user-erasure: VERIFIED BY the tests above; no e2e scenario."
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.payout-requires-kyc
     title: Payouts require a VERIFIED seller
@@ -5916,6 +7358,453 @@ features:
         - "contexts/payment/payment/internal/store/commission_settlement_test.go::TestCommissionSettlement_PlatformVoucherAndShippingOutsideBase"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: payment.order-statement-the-worked-order-with-a-return
+    title: "Order statement: The worked order with a return"
+    persona: seller
+    priority: P2
+    summary: "Order statement: The worked order with a return (change order-statement-and-loose-money)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When the seller reads the statement of the order of 392000 dong and 37000 xu with a voucher of 50000 and a commission of 22350 at 500 basis points, after a return of 82396"
+      - "Then it has ORDER_SETTLEMENT +479000, COMMISSION -22350, REFUND_DEDUCTION -75290, COMMISSION_REVERSAL +4638, PLATFORM_VOUCHER_CLAWBACK -10377 and XU_CLAWBACK -7106 in this order, a total for each, a net of 368515, a rate of 500 and 37000 paid with xu"
+    tags: [order-statement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/order_statement_test.go::TestTheStatementOfTheWorkedOrder"
+        - "contexts/payment/payment/internal/rpc/order_statement_test.go::TestTheSellerReadsTheStatement"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.order-statement-corrections-and-compensations-are-lines-too
+    title: "Order statement: Corrections and compensations are lines too"
+    persona: seller
+    priority: P2
+    summary: "Order statement: Corrections and compensations are lines too (change order-statement-and-loose-money)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When an order has a goodwill refund that Agora bears, a later undo that takes the compensation back, and a correction of -1000"
+      - "Then the statement has both COMPENSATION lines with one total of 0, and an ADJUSTMENT line of -1000 that counts in the net"
+    tags: [order-statement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/order_statement_test.go::TestEveryKindOfAnOrderIsInItsStatement"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.order-statement-statement-and-wallet-agree-for-any-order
+    title: "Order statement: Statement and wallet agree for any order"
+    persona: seller
+    priority: P2
+    summary: "Order statement: Statement and wallet agree for any order (change order-statement-and-loose-money)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When random orders, online and cash, are credited, undone and compensated in both stores, and each statement is compared with the lines of the wallet"
+      - "Then the lines of the order are the same in both, the net equals the SELLER entries of the order that the seller owns, the totals add up to the net, and both stores give the same statement"
+    tags: [order-statement]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/order_statement_pg_test.go::TestTheStatementAgreesWithTheWallet"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.order-statement-an-account-without-a-line-fails
+    title: "Order statement: An account without a line fails"
+    persona: seller
+    priority: P2
+    summary: "Order statement: An account without a line fails (change order-statement-and-loose-money)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When an order has a batch of a kind and account that the table of lines does not name"
+      - "Then no statement is given, the seller gets INTERNAL with a fixed text that holds neither the order id nor the batch id, and the log of payment names the batch and the account"
+    tags: [order-statement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/order_statement_test.go::TestAnAccountWithoutALineFailsTheStatement"
+        - "contexts/payment/payment/internal/rpc/order_statement_test.go::TestAFaultyStatementSaysNothingOfTheOrder"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.order-statement-reading-writes-nothing
+    title: "Order statement: Reading writes nothing"
+    persona: seller
+    priority: P2
+    summary: "Order statement: Reading writes nothing (change order-statement-and-loose-money)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When the seller and staff read the statement of an order with a return ten times each"
+      - "Then every answer is the same, and balance, lines, batches and outbox rows are those from before"
+    tags: [order-statement]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/order_statement_pg_test.go::TestReadingAStatementWritesNothing"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.order-statement-one-order-is-found-by-its-indexes
+    title: "Order statement: One order is found by its indexes"
+    persona: seller
+    priority: P2
+    summary: "Order statement: One order is found by its indexes (change order-statement-and-loose-money)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When the reads of a statement are explained with a generic plan on 50000 orders"
+      - "Then the plans use ledger_batches_order_idx and payment_undos_order_idx and scan none of the tables as a whole"
+    tags: [order-statement]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/order_statement_pg_test.go::TestTheStatementReadsOnlyItsOrder"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.order-statement-a-sale-for-the-wrong-seller-and-its-two-corrections
+    title: "Order statement: A sale for the wrong seller and its two corrections"
+    persona: seller
+    priority: P2
+    summary: "Order statement: A sale for the wrong seller and its two corrections (change order-statement-and-loose-money)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When the sale of an order of B, 500000 with a commission of 25000, was booked for A, the order is released for B, B is corrected by +475000 and then A by -475000, and A, B and a member with payment.view read the statement before and after the corrections"
+      - "Then before them A has a net of 475000 and B no line and a net of 0; after them A has ORDER_SETTLEMENT +500000, COMMISSION -25000, ADJUSTMENT -475000 and a net of 0, and B has only ADJUSTMENT +475000, which is his net; staff read that of B with A as the other seller each time, and neither A nor B is told of the other"
+    tags: [order-statement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/order_statement_test.go::TestTwoSellersOfOneOrderReadTheirOwnStatements"
+      integration:
+        - "contexts/payment/payment/internal/store/order_statement_pg_test.go::TestTheStatementOfEachSellerAgreesWithHisWallet"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.order-statement-which-seller-staff-read
+    title: "Order statement: Which seller staff read"
+    persona: seller
+    priority: P2
+    summary: "Order statement: Which seller staff read (change order-statement-and-loose-money)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When the cash sale, the release, the first batch and the first undo of an order name four sellers, and these rows are taken away one after the other in this order"
+      - "Then staff read the statement of the seller of the cash sale, of the release, of the first batch and of the first undo in turn, and NOT_FOUND when no row is left"
+    tags: [order-statement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/order_statement_test.go::TestWhichSellerStaffRead"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.order-statement-staff-who-sell-read-their-own
+    title: "Order statement: Staff who sell read their own"
+    persona: seller
+    priority: P2
+    summary: "Order statement: Staff who sell read their own (change order-statement-and-loose-money)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a member with payment.view has a batch of an order whose release names another seller with a batch"
+      - "Then the statement is that of the member, and it names the other seller"
+    tags: [order-statement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/order_statement_test.go::TestStaffWhoSellReadTheirOwnStatement"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.order-statement-a-fault-of-one-seller-fails-only-his-statement
+    title: "Order statement: A fault of one seller fails only his statement"
+    persona: seller
+    priority: P2
+    summary: "Order statement: A fault of one seller fails only his statement (change order-statement-and-loose-money)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When an order has a batch of A without a fault and a batch of B with an account that has no line, and A and B read the statement"
+      - "Then the call of B fails with INTERNAL, and A reads his lines and his net"
+    tags: [order-statement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/order_statement_test.go::TestAFaultOfOneSellerFailsOnlyHisStatement"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.order-statement-a-cash-order-without-xu-and-voucher
+    title: "Order statement: A cash order without xu and voucher"
+    persona: seller
+    priority: P2
+    summary: "Order statement: A cash order without xu and voucher (change order-statement-and-loose-money)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a cash order of 300000 without xu and voucher is completed and a return of 100000 is booked, and later its cash is done"
+      - "Then the statement has no line and a net of 0, 300000 received, and 0 given back at first and 100000 in the end"
+    tags: [order-statement]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/order_statement_pg_test.go::TestTheCashOfAnOrderStandsBesideItsLines"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.order-statement-cash-that-nobody-gave-back-is-not-counted
+    title: "Order statement: Cash that nobody gave back is not counted"
+    persona: seller
+    priority: P2
+    summary: "Order statement: Cash that nobody gave back is not counted (change order-statement-and-loose-money)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When staff close the cash claim of one return of a cash order, the seller still owes the cash of a second, and a third undo was refused by payment"
+      - "Then the statement says that 0 was given back"
+    tags: [order-statement]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/order_statement_pg_test.go::TestOnlyCashThatIsDoneWasGivenBack"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.order-statement-a-cash-order-with-xu-and-voucher
+    title: "Order statement: A cash order with xu and voucher"
+    persona: seller
+    priority: P2
+    summary: "Order statement: A cash order with xu and voucher (change order-statement-and-loose-money)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a cash order with 7106 xu and a voucher of 10377 is completed"
+      - "Then the statement has one COD_PLATFORM_SHARE line of +17483, which is the net, 7106 paid with xu, and the cash beside it"
+    tags: [order-statement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/order_statement_test.go::TestACashOrderWithXuAndVoucherHasLinesAndCash"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.order-statement-orders-without-a-sale
+    title: "Order statement: Orders without a sale"
+    persona: seller
+    priority: P2
+    summary: "Order statement: Orders without a sale (change order-statement-and-loose-money)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When a cash parcel with goods of 300000 was lost by Agora, and another order was cancelled before it was paid"
+      - "Then the first has one COMPENSATION line of +300000 and no cash, and the second has no line, a net of 0 and no cash"
+    tags: [order-statement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/order_statement_test.go::TestOrdersWithoutASaleHaveAStatement"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.order-statement-the-release-shows
+    title: "Order statement: The release shows"
+    persona: seller
+    priority: P2
+    summary: "Order statement: The release shows (change order-statement-and-loose-money)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When the statement of a credited order is read before its release, after it and after a second release with a later time, and that of an order whose release came before its credit"
+      - "Then the first is without a time, the second and the third have the time of the first release and the same lines, and the last order has its time before and after the credit"
+    tags: [order-statement]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/order_statement_pg_test.go::TestTheStatementSaysWhenTheOrderWasReleased"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.order-statement-who-reads-it
+    title: "Order statement: Who reads it"
+    persona: seller
+    priority: P2
+    summary: "Order statement: Who reads it (change order-statement-and-loose-money)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When the seller, a member with payment.view, the buyer, another seller, a member with wallet.view alone, a service with payment:write and a visitor ask for the same order, and the seller asks without an order id"
+      - "Then the first two get the statement, the next four get NOT_FOUND, the visitor gets UNAUTHENTICATED and the last call INVALID_ARGUMENT"
+    tags: [order-statement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/order_statement_test.go::TestWhoReadsAStatement"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.order-statement-a-stranger-learns-nothing
+    title: "Order statement: A stranger learns nothing"
+    persona: seller
+    priority: P2
+    summary: "Order statement: A stranger learns nothing (change order-statement-and-loose-money)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When another seller asks for a credited order, for an order that is paid and not credited yet, for an order with a batch that has no line, and for an id that does not exist"
+      - "Then the four answers have the same code and the same text"
+    tags: [order-statement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/order_statement_test.go::TestAStrangerCannotTellAnOrderFromNone"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.order-statement-a-refused-undo-opens-nothing-of-another-seller
+    title: "Order statement: A refused undo opens nothing of another seller"
+    persona: seller
+    priority: P2
+    summary: "Order statement: A refused undo opens nothing of another seller (change order-statement-and-loose-money)"
+    entry_route: /seller/wallet
+    services: [payment]
+    acceptance:
+      - "When an undo that names seller B is refused for the credited order of seller A, and both ask for the statement"
+      - "Then A reads the lines of the sale, and B reads a statement of his own without a line, with a net of 0 and without a word of A"
+    tags: [order-statement]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/order_statement_test.go::TestARefusedUndoOfAnotherSellerOpensNothing"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.loose-money-a-wrong-amount-goes-back
+    title: "Loose money: A wrong amount goes back"
+    persona: buyer
+    priority: P2
+    summary: "Loose money: A wrong amount goes back (change order-statement-and-loose-money)"
+    entry_route: /account/orders
+    services: [payment]
+    acceptance:
+      - "When 1001 dong arrive for a payment of 1000 for one order, the same callback arrives ten times more, and the provider then confirms the return"
+      - "Then there are two events for the money, version 1 with ON_THE_WAY and version 2 with PAID, both with the buyer, the order, 1001 and WRONG_AMOUNT"
+    tags: [loose-money]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/loose_money_test.go::TestAWrongAmountIsToldUntilItIsBack"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.loose-money-the-ways-out-of-a-stuck-return
+    title: "Loose money: The ways out of a stuck return"
+    persona: buyer
+    priority: P2
+    summary: "Loose money: The ways out of a stuck return (change order-statement-and-loose-money)"
+    entry_route: /account/orders
+    services: [payment]
+    acceptance:
+      - "When the provider refuses the return until it is stuck and staff send it again or record it by hand"
+      - "Then each change of the announced state is one event with the next version, and a try that will be repeated writes none"
+    tags: [loose-money]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/loose_money_test.go::TestTheWaysOutOfAStuckReturnAreTold"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.loose-money-the-order-is-named-only-when-it-is-known
+    title: "Loose money: The order is named only when it is known"
+    persona: buyer
+    priority: P2
+    summary: "Loose money: The order is named only when it is known (change order-statement-and-loose-money)"
+    entry_route: /account/orders
+    services: [payment]
+    acceptance:
+      - "When a payment for two orders is paid twice, and in another case one of its two orders no longer waits for a payment"
+      - "Then the event of the second payment names no order and the whole amount, and that of the other case names the one order and its part"
+    tags: [loose-money]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/loose_money_test.go::TestTheOrderOfLooseMoneyIsNamedOnlyWhenItIsKnown"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.loose-money-late-money-of-a-cancel-is-told-once
+    title: "Loose money: Late money of a cancel is told once"
+    persona: buyer
+    priority: P2
+    summary: "Loose money: Late money of a cancel is told once (change order-statement-and-loose-money)"
+    entry_route: /account/orders
+    services: [payment]
+    acceptance:
+      - "When two payments for one cancelled order arrive, before or after its cancel is read"
+      - "Then the undo tells the way back of the first and UnmatchedMoneyChanged exists for the second only"
+    tags: [loose-money]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/loose_money_test.go::TestLateMoneyOfACancelIsToldOnce"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.loose-money-two-receipts-and-a-cancel-at-once
+    title: "Loose money: Two receipts and a cancel at once"
+    persona: buyer
+    priority: P2
+    summary: "Loose money: Two receipts and a cancel at once (change order-statement-and-loose-money)"
+    entry_route: /account/orders
+    services: [payment]
+    acceptance:
+      - "When two receipts of one cancelled order and the undo of its cancel are handled at the same time, 50 times"
+      - "Then in every run the undo names one of the two transfers, and the events are about the other one"
+    tags: [loose-money]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/loose_money_test.go::TestTwoReceiptsAndACancelAtOnce"
+        - "contexts/payment/payment/internal/payment/loose_money_test.go::TestTheAgeOfLooseMoneyFollowsTheCommits"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.loose-money-money-of-an-unknown-payment-tells-nobody
+    title: "Loose money: Money of an unknown payment tells nobody"
+    persona: buyer
+    priority: P2
+    summary: "Loose money: Money of an unknown payment tells nobody (change order-statement-and-loose-money)"
+    entry_route: /account/orders
+    services: [payment]
+    acceptance:
+      - "When money arrives for an attempt that does not exist, and its return fails for good"
+      - "Then the row and its transfer are in the list of staff, and no event is written"
+    tags: [loose-money]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/loose_money_test.go::TestMoneyOfAnUnknownPaymentTellsNobody"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.loose-money-the-refund-of-an-undo-is-not-loose
+    title: "Loose money: The refund of an undo is not loose"
+    persona: buyer
+    priority: P2
+    summary: "Loose money: The refund of an undo is not loose (change order-statement-and-loose-money)"
+    entry_route: /account/orders
+    services: [payment]
+    acceptance:
+      - "When the transfer of a booked return fails for good, is sent again and arrives"
+      - "Then the undo is answered each time, and there is no UnmatchedMoneyChanged"
+    tags: [loose-money]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/loose_money_test.go::TestTheRefundOfAnUndoIsNotLoose"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.loose-money-row-and-event-are-stored-together
+    title: "Loose money: Row and event are stored together"
+    persona: buyer
+    priority: P2
+    summary: "Loose money: Row and event are stored together (change order-statement-and-loose-money)"
+    entry_route: /account/orders
+    services: [payment]
+    acceptance:
+      - "When the write to the outbox fails while a receipt with a wrong amount is applied, and later while its transfer ends"
+      - "Then nothing of the failed step is stored, and the next sweep does it with one event"
+    tags: [loose-money]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/loose_money_test.go::TestLooseMoneyAndItsEventAreStoredTogether"
+    notes: "order-statement-and-loose-money: VERIFIED BY the tests above; no e2e scenario."
+
   - id: payment-settlement-commission.commission-rounds-half-up-to-whole-vnd
     title: "Commission rounds half up to whole VND"
     persona: seller
@@ -6100,7 +7989,7 @@ features:
       login: seller
       data: Registers its own seller, buyer(s), listing and vouchers through the gateway.
     api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
+      exercised: [payment.v1.GetOrderStatement, payment.v1.ListLedgerEntries]
     acceptance:
       - "A 40% partial refund returns 40% of the commission"
     tags: [fintech, monetization]
@@ -6696,10 +8585,10 @@ features:
     notes: "Change payment-money-integrity; idempotency_key is required (1-64 of [A-Za-z0-9._:-]), debit keyed on seller and key, unique index (seller_id, idempotency_key); the same key with another amount is ALREADY_EXISTS. Decision R10: RequestPayout requires the same key with the same format and replay rule. VERIFIED BY payment tests `TestRequestPayoutRepeatedKeyDebitsOnce`, `TestRequestPayoutTxConcurrentSameKeyDebitsOnce`, `TestRequestPayoutReplayAfterBalanceDropReturnsFirst`, `TestRequestPayoutDifferentKeysDebitTwice`, `TestRequestPayoutRejectsMissingOrMalformedKey`, `TestRequestPayoutKeyIsScopedPerSeller`, `TestRequestPayoutSameKeyOtherAmountIsRefused`, `TestRequestPayoutTxSameKeyOtherAmountIsConflict`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
 
   - id: payment.pmi-resolve-payout
-    title: "An administrator or service resolves a pending payout"
+    title: "Staff take a payout through its states"
     persona: admin
     priority: P1
-    summary: "An administrator or service resolves a pending payout (change payment-money-integrity)."
+    summary: "Staff take a payout through its states (change payout-states)."
     entry_route: /
     services: [payment]
     api:
@@ -6714,13 +8603,12 @@ features:
       - "An unknown payout is not found and an invalid outcome is rejected"
       - "A seller cannot resolve their own payout"
       - "An anonymous caller is refused"
-      - "A payout in PROCESSING is not resolvable"
       - "A completed payout is no longer pending"
       - "A rejected payout is no longer pending and its money is available again"
       - "A PROCESSING payout still counts"
     tags: [fintech, monetization, unit]
     status: not-testable
-    notes: "Change payment-money-integrity; admin or a service with payment:write; columns resolution_reason, resolved_at and resolved_by (resolver fingerprint); the resolve is audited; REJECTED without a PENDING entry is FAILED_PRECONDITION. VERIFIED BY payment tests `TestResolvePayoutCompletedMovesRowAndLedgerEntry`, `TestResolvePayoutRejectedReturnsAmountAtomically`, `TestResolvePayoutRolledBackWhenReversalFails`, `TestResolvePayoutSameOutcomeTwiceIsNoop`, `TestResolvePayoutOtherOutcomeIsRefused`, `TestResolvePayoutConcurrentOppositeOutcomes`, `TestResolvePayoutUnknownAndInvalid`, `TestResolvePayoutRefusesSellerAndUnscopedService`, `TestResolvePayoutAnonymousRefused`, `TestResolvePayoutProcessingIsRefused`, `TestPayoutObligationsStopCountingResolvedPayouts`, `TestPayoutObligationsBalances`, `TestResolvePayoutRejectedWithoutPendingEntryIsRefused`, `TestResolvePayoutIsAuditedWithResolver`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
+    notes: "A user with payout.decide only, never the seller of the payout; five states; the resolve is audited and the way back is one batch. VERIFIED BY the tests of the scenarios named above, each in its own entry. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
 
   - id: payment.banned-money.a-request-before-the-ban
     title: "Banned money: A request before the ban"
@@ -6730,14 +8618,14 @@ features:
     entry_route: /admin/payouts
     services: [payment]
     acceptance:
-      - "When a seller asks for a payout, is banned, and an admin completes it without and then with the release"
-      - "Then the first call is refused with SELLER_BANNED, the second pays and its audit entry holds release_banned"
+      - "When a seller asks for a payout, is banned, and a member with `payout.decide` approves it without and then with the release"
+      - "Then the first call is refused with `SELLER_BANNED`, the second moves it to PROCESSING and its audit entry holds `release_banned`"
     tags: [fintech, unit]
     status: not-testable
     tests:
       unit:
         - "contexts/payment/payment/internal/rpc/banned_seller_test.go::TestThePayoutOfABannedSellerNeedsARelease"
-    notes: "banned-seller-money: VERIFIED BY the tests above; no e2e scenario."
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.banned-money.rejecting-works
     title: "Banned money: Rejecting works"
@@ -6747,14 +8635,14 @@ features:
     entry_route: /admin/payouts
     services: [payment]
     acceptance:
-      - "When an admin rejects the payout of a banned seller"
+      - "When a member with `payout.decide` rejects the payout of a banned seller"
       - "Then the amount is back in the balance"
     tags: [fintech, unit]
     status: not-testable
     tests:
       unit:
         - "contexts/payment/payment/internal/rpc/banned_seller_test.go::TestThePayoutOfABannedSellerCanBeRejected"
-    notes: "banned-seller-money: VERIFIED BY the tests above; no e2e scenario."
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.banned-money.a-new-request
     title: "Banned money: A new request"
@@ -6765,13 +8653,13 @@ features:
     services: [payment]
     acceptance:
       - "When a banned seller asks for a payout, and repeats a key from before the ban"
-      - "Then the first is refused with SELLER_BANNED, the second returns the first payout"
+      - "Then the first is refused with `SELLER_BANNED`, the second returns the first payout"
     tags: [fintech, unit]
     status: not-testable
     tests:
       unit:
         - "contexts/payment/payment/internal/rpc/banned_seller_test.go::TestABannedSellerCannotAskForAPayout"
-    notes: "banned-seller-money: VERIFIED BY the tests above; no e2e scenario."
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.banned-money.a-service-cannot-release
     title: "Banned money: A service cannot release"
@@ -6781,14 +8669,14 @@ features:
     entry_route: /admin/payouts
     services: [payment]
     acceptance:
-      - "When a service with payment:write completes with the release, and an admin rejects with it"
-      - "Then the first gets PERMISSION_DENIED, the second INVALID_ARGUMENT, and nothing is audited"
+      - "When a service with `payment:write`, also one that has the name `payout.decide`, approves with the release, and a member with `payout.decide` rejects and completes with it"
+      - "Then the first gets `PERMISSION_DENIED`, the others `INVALID_ARGUMENT`, and nothing is audited"
     tags: [fintech, unit]
     status: not-testable
     tests:
       unit:
         - "contexts/payment/payment/internal/rpc/banned_seller_test.go::TestOnlyAPersonReleasesMoneyOfABannedSeller"
-    notes: "banned-seller-money: VERIFIED BY the tests above; no e2e scenario."
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.banned-money.old-and-late-events
     title: "Banned money: Old and late events"
@@ -6798,15 +8686,15 @@ features:
     entry_route: /admin/payouts
     services: [payment]
     acceptance:
-      - "When a ban was sent before the first start of the group, an older active arrives later, and then the ban is lifted"
+      - "When a ban was sent before the first start of the group, an older `active` arrives later, and then the ban is lifted"
       - "Then the seller is banned until the last event"
     tags: [fintech, unit]
     status: not-testable
     tests:
-      unit:
+      integration:
         - "contexts/payment/payment/internal/events/account_status_kafka_test.go::TestABanBeforeTheFirstStartIsApplied"
         - "contexts/payment/payment/internal/store/account_status_pg_test.go::TestAnOlderStatusChangesNothing"
-    notes: "banned-seller-money: VERIFIED BY the tests above; no e2e scenario."
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.banned-money.a-ban-at-the-moment-of-the-decision
     title: "Banned money: A ban at the moment of the decision"
@@ -6816,14 +8704,14 @@ features:
     entry_route: /admin/payouts
     services: [payment]
     acceptance:
-      - "When 20 decisions and bans run at the same time"
-      - "Then no payout is completed after the ban is stored"
+      - "When 20 approvals and bans run at the same time"
+      - "Then no payout is approved after the ban is stored"
     tags: [fintech, unit]
     status: not-testable
     tests:
-      unit:
+      integration:
         - "contexts/payment/payment/internal/store/account_status_pg_test.go::TestABanAndADecisionDoNotOverlap"
-    notes: "banned-seller-money: VERIFIED BY the tests above; no e2e scenario."
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.banned-money.erasure
     title: "Banned money: Erasure"
@@ -6840,7 +8728,7 @@ features:
     tests:
       unit:
         - "contexts/payment/payment/internal/events/account_status_test.go::TestTheErasureDeletesTheStatus"
-    notes: "banned-seller-money: VERIFIED BY the tests above; no e2e scenario."
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.payout-queue.a-rejection-without-a-reason-is-refused
     title: "Payout queue: A rejection without a reason is refused"
@@ -6850,8 +8738,8 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "When an admin resolves a PENDING payout REJECTED with an empty or blank reason"
-      - "Then the call fails with INVALID_ARGUMENT, no audit event is written and the payout stays PENDING"
+      - "When a member with `payout.decide` rejects a PENDING payout without a code, and in another call with typed text only"
+      - "Then both calls fail with `INVALID_ARGUMENT`, no audit event is written and the payout still reads PENDING"
     tags: [payout-queue, unit]
     status: not-testable
     tests:
@@ -6867,8 +8755,8 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "When an admin rejects a payout with a reason and the seller calls ListPayoutHistory"
-      - "Then the payout reads REJECTED with that reason and a resolve time"
+      - "When one payout is rejected with WRONG_ACCOUNT, one is completed and one is returned by the bank, and the seller calls `ListPayoutHistory`"
+      - "Then the first has its reason and no transfer code, the second its transfer code and time of transfer, the third both and the reason RETURNED_BY_BANK, each has a time of decision, and a PENDING payout has none of them"
     tags: [payout-queue, unit]
     status: not-testable
     tests:
@@ -6884,8 +8772,8 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "When the sale behind a PENDING payout is refunded and an admin resolves the payout"
-      - "Then COMPLETED fails with SELLER_BALANCE_SHORT and REJECTED brings the balance to 0"
+      - "When a seller with a released credit of 100 requests a payout of 100, the sale is refunded in full, and a member with `payout.decide` approves the payout and then rejects it"
+      - "Then the approval fails with `FAILED_PRECONDITION` reason `SELLER_BALANCE_SHORT` and the payout still reads PENDING, and the rejection succeeds and the balance is 0"
     tags: [payout-queue, unit]
     status: not-testable
     tests:
@@ -6902,8 +8790,8 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "When the seller in debt also has a new sale of an order that can still be returned"
-      - "Then COMPLETED still fails with SELLER_BALANCE_SHORT"
+      - "When the same seller also has a new sale of 200 inside the hold window and a member with `payout.decide` approves the payout"
+      - "Then the call fails with `FAILED_PRECONDITION` reason `SELLER_BALANCE_SHORT`"
     tags: [payout-queue, unit]
     status: not-testable
     tests:
@@ -6920,8 +8808,8 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "When half of the money of two PENDING payouts is refunded and one payout is rejected"
-      - "Then the other payout can be completed"
+      - "When a seller with a released credit of 100 requests two payouts of 50, 50 of the sale is refunded, and a member with `payout.decide` rejects one payout"
+      - "Then the approval of the other payout was refused before the rejection and succeeds after it"
     tags: [payout-queue, unit]
     status: not-testable
     tests:
@@ -6937,8 +8825,8 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "When a COMPLETED payout is resolved COMPLETED again after its sale was refunded"
-      - "Then the call returns the payout and the ledger does not change"
+      - "When a payout is approved, the sale is refunded in full afterwards, and the payout is completed twice"
+      - "Then both calls return the COMPLETED payout, the ledger does not change, and the seller is in debt"
     tags: [payout-queue, unit]
     status: not-testable
     tests:
@@ -6955,13 +8843,14 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "When a payout is resolved between two pages of ListPayouts"
-      - "Then every other payout is listed once, oldest first"
+      - "When 5 payouts are PENDING, two of them requested at the same instant, a member with `payout.view` reads a page of 2, the first payout is rejected, and the member reads the next pages"
+      - "Then the pages list the 5 payouts once each, oldest first"
     tags: [payout-queue, unit]
     status: not-testable
     tests:
-      unit:
+      integration:
         - "contexts/payment/payment/internal/store/payout_queue_test.go::TestListPayoutsByStatusPagesOldestFirst"
+      unit:
         - "contexts/payment/payment/internal/rpc/payout_queue_test.go::TestListPayoutsPagesWithTheCursor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
@@ -6973,14 +8862,15 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "When an admin lists PENDING payouts of a covered seller and of a seller in debt"
-      - "Then each row has the seller balance, and can_complete is true only for the covered one"
+      - "When seller A has a covered PENDING payout and one in PROCESSING, seller B one whose money was refunded and a new sale on hold, and the erased seller C a covered PENDING one"
+      - "Then all rows carry their seller's ledger balance, and `can_approve` is true only for the first one of A"
     tags: [payout-queue, unit]
     status: not-testable
     tests:
-      unit:
+      integration:
         - "contexts/payment/payment/internal/store/payout_queue_test.go::TestSellerFundsMatchesTheResolveRule"
-        - "contexts/payment/payment/internal/rpc/payout_queue_test.go::TestListPayoutsReturnsBalanceAndCanComplete"
+      unit:
+        - "contexts/payment/payment/internal/rpc/payout_queue_test.go::TestListPayoutsReturnsBalanceAndCanApprove"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.payout-queue.only-an-admin-may-list-payouts
@@ -6991,8 +8881,8 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "When a seller, a service and an anonymous caller call ListPayouts"
-      - "Then they get PERMISSION_DENIED, PERMISSION_DENIED and UNAUTHENTICATED"
+      - "When a seller, a service principal with `payment:write` and a caller without a principal call `ListPayouts`"
+      - "Then the first two get `PERMISSION_DENIED` and the last gets `UNAUTHENTICATED`"
     tags: [payout-queue, unit]
     status: not-testable
     tests:
@@ -7008,8 +8898,8 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "When a second admin resolves a payout with the outcome it already has"
-      - "Then the answer has already_resolved true, and the first answer had it false"
+      - "When one member with `payout.decide` approves, completes or rejects a payout and a second member does the same with the same facts"
+      - "Then the first answer has `already_resolved` false and the second has it true"
     tags: [payout-queue, unit]
     status: not-testable
     tests:
@@ -7026,8 +8916,8 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "When an admin completes a payout and lists COMPLETED payouts"
-      - "Then the answer and the row show only the last 4 digits of the account number"
+      - "When a payout with the account number \"0123456789\" is listed as PENDING, approved, listed as PROCESSING, completed, and listed as COMPLETED, and two others are rejected and returned by the bank"
+      - "Then the PENDING and the PROCESSING row and the answer of the approval carry the full number, and the answers and rows of COMPLETED, REJECTED and FAILED carry \"******6789\""
     tags: [payout-queue, unit]
     status: not-testable
     tests:
@@ -7044,8 +8934,8 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "When an admin calls ListPayouts without a status, with an unknown status or with a malformed cursor"
-      - "Then the call fails with INVALID_ARGUMENT"
+      - "When a member with `payout.view` calls `ListPayouts` without a filter, with a status and a code, with an unknown status, with a code that is too short, with one that has a sign that no code has, and with a malformed cursor"
+      - "Then each call fails with `INVALID_ARGUMENT`"
     tags: [payout-queue, unit]
     status: not-testable
     tests:
@@ -7068,6 +8958,434 @@ features:
     tests:
       unit:
         - "contexts/payment/payment/internal/store/schema_pg_test.go::TestMigrationsApplyUpDownUp"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  # ---- payout-states
+
+  - id: payment.payment-payout-obligations.a-failed-payout-is-no-longer-pending-and-its-money-is-available-again
+    title: "A failed payout is no longer pending and its money is available again"
+    persona: seller
+    priority: P1
+    summary: "A failed payout is no longer pending and its money is available again (change payout-states)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "Given seller S with a payout of 200000 in PROCESSING and a remaining available balance of 100000"
+      - "When the payout is resolved FAILED"
+      - "Then `pending_payouts` is 0 and `available_balance` is 300000"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/payout_obligations_test.go::TestPayoutObligationsStopCountingResolvedPayouts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.per-9-a-typed-text-does-not-erase-an-account
+    title: "PER-9 A typed text does not erase an account"
+    persona: seller
+    priority: P1
+    summary: "PER-9 A typed text does not erase an account (change payout-states)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a seller who is not erased asks for a payout with the account number and the name \"Đã xóa\", and the payout is listed and rejected"
+      - "Then the row reads `account_erased` false, and the money is back in the wallet of the seller"
+    tags: [payment, user-erasure]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/payout_erasure_test.go::TestATypedTextDoesNotEraseAnAccount"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.per-10-an-erasure-and-a-payout-that-comes-back-do-not-overlap
+    title: "PER-10 An erasure and a payout that comes back do not overlap"
+    persona: seller
+    priority: P1
+    summary: "PER-10 An erasure and a payout that comes back do not overlap (change payout-states)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When the erasure of a seller and the return of his completed payout by the bank run at the same time, 20 times"
+      - "Then each time either the money is in the wallet and the payout is not unclaimed, or it is on ADJUSTMENT and the payout is unclaimed, and one way back exists"
+    tags: [payment, user-erasure]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/payout_erasure_test.go::TestAnErasureAndAPayoutThatComesBackDoNotOverlap"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.per-11-a-request-and-an-erasure-leave-no-bank-details
+    title: "PER-11 A request and an erasure leave no bank details"
+    persona: seller
+    priority: P1
+    summary: "PER-11 A request and an erasure leave no bank details (change payout-states)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a seller with withdrawable money asks for a payout and his account is erased at the same time, 20 times"
+      - "Then each time either the payout is stored and its account number and name are empty, or the request is refused and no payout is stored"
+    tags: [payment, user-erasure]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/payout_erasure_test.go::TestARequestAndAnErasureLeaveNoBankDetails"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.per-12-an-erased-seller-cannot-ask-for-a-payout
+    title: "PER-12 An erased seller cannot ask for a payout"
+    persona: seller
+    priority: P1
+    summary: "PER-12 An erased seller cannot ask for a payout (change payout-states)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When an erased seller with a positive balance asks for a payout with a new key, and repeats a key from before the erasure"
+      - "Then the first fails with `PERMISSION_DENIED` without a reason and stores nothing, and the second returns the first payout with empty bank details"
+    tags: [payment, user-erasure]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/payout_resolve_test.go::TestAnErasedSellerCannotAskForAPayout"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.payout-states.payouts-are-found-by-code-and-as-unclaimed
+    title: "Payout states: Payouts are found by code and as unclaimed"
+    persona: admin
+    priority: P1
+    summary: "Payout states: Payouts are found by code and as unclaimed (change payout-states)"
+    entry_route: /admin/payouts
+    services: [payment]
+    acceptance:
+      - "When two payouts of two sellers were paid, one of them was returned after its owner was erased, and staff search for the code of each, once in small letters and with spaces around it, and then for the unclaimed ones"
+      - "Then each code finds its own payout in its state, the last list holds only the returned one, and an unknown code gives an empty list"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/payout_queue_test.go::TestPayoutsAreFoundByCodeAndAsUnclaimed"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.payout-states.the-reads-use-their-indexes
+    title: "Payout states: The reads use their indexes"
+    persona: admin
+    priority: P1
+    summary: "Payout states: The reads use their indexes (change payout-states)"
+    entry_route: /admin/payouts
+    services: [payment]
+    acceptance:
+      - "When 100000 payouts are stored and the plans of a page by status, by code and of the unclaimed, and of the nightly read are made without knowing the parameters"
+      - "Then none of them scans the whole table"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/payout_queue_test.go::TestThePayoutReadsUseTheirIndexes"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.payout-states.an-approved-payout-that-is-no-longer-covered-is-marked
+    title: "Payout states: An approved payout that is no longer covered is marked"
+    persona: admin
+    priority: P1
+    summary: "Payout states: An approved payout that is no longer covered is marked (change payout-states)"
+    entry_route: /admin/payouts
+    services: [payment]
+    acceptance:
+      - "When a seller has 300000 that are free and a sale of 100000 on hold, his payout of 300000 is approved, and a refund of 50000 of an older order is then booked; and in another case nothing is booked"
+      - "Then the first row in PROCESSING has a balance of 50000, `money_short` true and is not below 0, the second has `money_short` false, and both can be completed"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/payout_queue_test.go::TestAnApprovedPayoutThatIsNoLongerCoveredIsMarked"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.payout-states.a-ban-after-the-approval
+    title: "Banned money: A ban after the approval"
+    persona: admin
+    priority: P1
+    summary: "Banned money: A ban after the approval (change payout-states)"
+    entry_route: /admin/payouts
+    services: [payment]
+    acceptance:
+      - "When the sellers of two payouts in PROCESSING are banned, and staff complete one and end the other with NOT_SENT, both without a release"
+      - "Then the list showed both as banned, the first reads COMPLETED, and the money of the second is back in the balance"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/banned_seller_test.go::TestABanAfterTheApprovalStopsNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.payout-states.a-payout-that-comes-back-gives-the-money-back-once
+    title: "Payout states: A payout that comes back gives the money back once"
+    persona: admin
+    priority: P1
+    summary: "Payout states: A payout that comes back gives the money back once (change payout-states)"
+    entry_route: /admin/payouts
+    services: [payment]
+    acceptance:
+      - "When a payout of 200000 is completed and then reported FAILED with RETURNED_BY_BANK twice, and a second completed payout is reported so by eight calls at the same time"
+      - "Then each payout reads FAILED with its transfer code and time of transfer, has exactly one batch `payout:<payout_id>:back` of +200000 for the seller, and all calls but the first of each answer `already_resolved` true"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/payout_states_pg_test.go::TestAPayoutThatComesBackGivesTheMoneyBackOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.payout-states.every-outcome-in-every-status
+    title: "Payout states: Every outcome in every status"
+    persona: admin
+    priority: P1
+    summary: "Payout states: Every outcome in every status (change payout-states)"
+    entry_route: /admin/payouts
+    services: [payment]
+    acceptance:
+      - "When a payout in PENDING, PROCESSING, COMPLETED, REJECTED, FAILED with NOT_SENT and FAILED with RETURNED_BY_BANK gets APPROVED, REJECTED, COMPLETED, FAILED with NOT_SENT and FAILED with RETURNED_BY_BANK"
+      - "Then five of the 30 calls move the payout, a repeat of the own outcome changes nothing, COMPLETED after NOT_SENT is `PAYOUT_MONEY_IS_BACK`, every other call is `PAYOUT_STATE_CHANGED`, and the Postgres store and the one in memory answer the same"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/payout_states_test.go::TestTheTableOfAPayout"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.payout-states.the-approval-makes-the-transfer-code
+    title: "Payout states: The approval makes the transfer code"
+    persona: admin
+    priority: P1
+    summary: "Payout states: The approval makes the transfer code (change payout-states)"
+    entry_route: /admin/payouts
+    services: [payment]
+    acceptance:
+      - "When a payout is approved, approved again, completed and returned by the bank, 1000 others are approved, and one is rejected"
+      - "Then the first has one code from its approval on that no later step changes, every code has the form of the contract and none occurs twice, and the rejected payout has none"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/payout_resolve_test.go::TestTheApprovalMakesTheTransferCode"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.payout-states.a-transfer-for-a-payout-that-was-recorded-as-not-sent
+    title: "Payout states: A transfer for a payout that was recorded as not sent"
+    persona: admin
+    priority: P1
+    summary: "Payout states: A transfer for a payout that was recorded as not sent (change payout-states)"
+    entry_route: /admin/payouts
+    services: [payment]
+    acceptance:
+      - "When one member records NOT_SENT for an approved payout of 100000 and another member then completes it"
+      - "Then the second call fails with `FAILED_PRECONDITION` reason `PAYOUT_MONEY_IS_BACK`, the payout stays FAILED with its code and without a time of transfer, the 100000 are in the wallet once, and the error text has neither the amount nor the code"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/payout_resolve_test.go::TestATransferForAFailedPayoutSaysThatTheMoneyIsBack"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.payout-states.each-outcome-needs-its-own-facts
+    title: "Payout states: Each outcome needs its own facts"
+    persona: admin
+    priority: P1
+    summary: "Payout states: Each outcome needs its own facts (change payout-states)"
+    entry_route: /admin/payouts
+    services: [payment]
+    acceptance:
+      - "When FAILED and REJECTED come without a code and with an unknown one, and APPROVED and COMPLETED with a failure and with a reject reason"
+      - "Then each call fails with `INVALID_ARGUMENT`, no audit event is written and the payout does not change"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/payout_resolve_test.go::TestEachOutcomeNeedsItsFacts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.payout-states.nobody-decides-the-own-payout
+    title: "Payout states: Nobody decides the own payout"
+    persona: admin
+    priority: P1
+    summary: "Payout states: Nobody decides the own payout (change payout-states)"
+    entry_route: /admin/payouts
+    services: [payment]
+    acceptance:
+      - "When a member with `payout.decide` who also sells approves and rejects his PENDING payout, completes one and reports NOT_SENT for one in PROCESSING, and reports RETURNED_BY_BANK for a COMPLETED one"
+      - "Then each call fails with `PERMISSION_DENIED`, no audit event is written, no payout and no balance changes, and another member with `payout.decide` can approve the first one"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/finance_rights_test.go::TestNobodyDecidesTheOwnPayout"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.payout-states.money-of-an-erased-owner-goes-to-agora
+    title: "Payout states: Money of an erased owner goes to Agora"
+    persona: admin
+    priority: P1
+    summary: "Payout states: Money of an erased owner goes to Agora (change payout-states)"
+    entry_route: /admin/payouts
+    services: [payment]
+    acceptance:
+      - "When a completed payout of 200000 is returned by the bank after its owner was erased, a PENDING payout of an erased owner is approved and then rejected, and the return is reported again"
+      - "Then the approval fails with `FAILED_PRECONDITION` reason `PAYOUT_ACCOUNT_ERASED`, each way back has +200000 on ADJUSTMENT and no entry of a seller, both payouts are unclaimed, no event is written, and the repeat changes nothing"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/payout_states_pg_test.go::TestThePayoutOfAnErasedOwnerIsUnclaimed"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.payout-states.a-way-back-closes-a-debt
+    title: "Payout states: A way back closes a debt"
+    persona: admin
+    priority: P1
+    summary: "Payout states: A way back closes a debt (change payout-states)"
+    entry_route: /admin/payouts
+    services: [payment]
+    acceptance:
+      - "When a seller is at -50000 with an open debt, because money of a sale went back after he asked for a payout of 200000, and the payout is rejected"
+      - "Then his balance is 150000, his debt is closed, and the transaction writes one event of the payout and one of the closed debt"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/payout_states_pg_test.go::TestAWayBackClosesTheDebt"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.payout-states.a-way-back-opens-a-debt-that-nobody-noted
+    title: "Payout states: A way back opens a debt that nobody noted"
+    persona: admin
+    priority: P1
+    summary: "Payout states: A way back opens a debt that nobody noted (change payout-states)"
+    entry_route: /admin/payouts
+    services: [payment]
+    acceptance:
+      - "When a seller is at -150000 without an open debt, and his payout of 100000 is rejected"
+      - "Then the rejection succeeds, his balance is -50000, one debt is open with a peak of 50000 and the newest batch that took money from him as its cause, and its opening is told once"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/payout_states_pg_test.go::TestAWayBackOpensADebtThatNobodyNoted"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.payout-states.each-step-is-told-once
+    title: "Payout states: Each step is told once"
+    persona: admin
+    priority: P1
+    summary: "Payout states: Each step is told once (change payout-states)"
+    entry_route: /admin/payouts
+    services: [payment]
+    acceptance:
+      - "When a payout is approved, completed and returned by the bank, and each call comes twice"
+      - "Then the outbox holds three events of the payout with the versions 2, 3 and 4, and none has the transfer code"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/payout_states_pg_test.go::TestEachStepOfAPayoutIsToldOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.payout-states.no-step-without-its-event
+    title: "Payout states: No step without its event"
+    persona: admin
+    priority: P1
+    summary: "Payout states: No step without its event (change payout-states)"
+    entry_route: /admin/payouts
+    services: [payment]
+    acceptance:
+      - "When the write to the outbox fails while a payout is rejected"
+      - "Then the call fails, the payout reads PENDING with version 1 and no way back exists"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/payout_states_pg_test.go::TestAPayoutDoesNotMoveWithoutItsEvent"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.payout-states.the-database-refuses-a-payout-without-its-facts
+    title: "Payout states: The database refuses a payout without its facts"
+    persona: admin
+    priority: P1
+    summary: "Payout states: The database refuses a payout without its facts (change payout-states)"
+    entry_route: /admin/payouts
+    services: [payment]
+    acceptance:
+      - "When a payout of 0, one with an unknown status, one COMPLETED without a transfer code, one with a code of another form, two with one code, one COMPLETED without a time of transfer, one in PROCESSING without a time of approval, one PENDING with a transfer code, one FAILED without a code, one PENDING with a code and one PENDING that is unclaimed are stored directly"
+      - "Then each write fails with a violation of its constraint"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/schema_pg_test.go::TestAPayoutRowHoldsItsFacts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.payout-states.payouts-from-before-keep-their-facts
+    title: "Payout states: Payouts from before keep their facts"
+    persona: admin
+    priority: P1
+    summary: "Payout states: Payouts from before keep their facts (change payout-states)"
+    entry_route: /admin/payouts
+    services: [payment]
+    acceptance:
+      - "When the migration runs on a PENDING, a COMPLETED and a REJECTED payout and on one whose bank details were erased"
+      - "Then status and amount of each are unchanged, the COMPLETED one has a transfer code and the times of approval and transfer, the REJECTED one the code OTHER, and the last one empty bank details and a row in `erased_accounts`"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/schema_pg_test.go::TestThePayoutsOfBeforeKeepTheirFacts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.payout-states.a-wrong-way-back-is-found
+    title: "Payout states: A wrong way back is found"
+    persona: admin
+    priority: P1
+    summary: "Payout states: A wrong way back is found (change payout-states)"
+    entry_route: /admin/payouts
+    services: [payment]
+    acceptance:
+      - "When a FAILED payout has no way back, one in PROCESSING has one, an unclaimed one came back to the seller, one that is not unclaimed came back to ADJUSTMENT, a COMPLETED one has no transfer code, and one of each status is right"
+      - "Then `payout_entry` names the first five and none of the others, and no text holds the id of the seller"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/payout_test.go::TestAWrongWayBackIsFound"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.payout-states.the-text-of-a-wrong-payout-stays-while-it-moves
+    title: "Payout states: The text of a wrong payout stays while it moves"
+    persona: admin
+    priority: P1
+    summary: "Payout states: The text of a wrong payout stays while it moves (change payout-states)"
+    entry_route: /admin/payouts
+    services: [payment]
+    acceptance:
+      - "When a payout of 200000 in PROCESSING has a batch of 180000, is completed, and then reads FAILED with a missing way back"
+      - "Then `payout_entry` gives the same two texts before and after the completion, and other texts, which name the way back too, after the last step"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/payout_test.go::TestTheTextOfAWrongPayoutStaysWhileItMoves"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.payout-states.a-payout-that-comes-back-later-is-compared-again
+    title: "Payout states: A payout that comes back later is compared again"
+    persona: admin
+    priority: P1
+    summary: "Payout states: A payout that comes back later is compared again (change payout-states)"
+    entry_route: /admin/payouts
+    services: [payment]
+    acceptance:
+      - "When a payout was requested and paid 30 days ago, the bank returns it today, and its way back is missing"
+      - "Then the comparison of today names it"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/payout_test.go::TestAPayoutThatComesBackLaterIsComparedAgain"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.pmi-platform-voucher-clawback
@@ -7106,11 +9424,14 @@ features:
     services: [payment]
     acceptance:
       - "Given seller S has 2 PENDING payouts"
-      - "When one is resolved COMPLETED"
-      - "Then `GetPayoutObligations` for S reports `pending_payouts` 1"
+      - "When one is approved and then completed"
+      - "Then `GetPayoutObligations` for S reports `pending_payouts` 2 after the approval and 1 after the completion"
     tags: [fintech, unit]
     status: not-testable
-    notes: "VERIFIED BY payment `internal/store` `TestPayoutObligationsStopCountingResolvedPayouts`. Service-level only, no e2e scenario."
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/payout_obligations_test.go::TestPayoutObligationsStopCountingResolvedPayouts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.payment-payout-obligations.a-rejected-payout-is-no-longer-pending-and-its-money-is-available-agai
     title: "A rejected payout is no longer pending and its money is available again"
@@ -7120,12 +9441,15 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "Given seller S with a 200000 PENDING payout and a remaining available balance of 100000 whose returns are closed"
+      - "Given seller S with a 200000 PENDING payout and a remaining available balance of 100000 outside the hold window"
       - "When the payout is resolved REJECTED"
       - "Then `pending_payouts` is 0 and `available_balance` is 300000"
     tags: [fintech, unit]
     status: not-testable
-    notes: "VERIFIED BY payment `internal/store` `TestPayoutObligationsStopCountingResolvedPayouts`. Service-level only, no e2e scenario."
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/payout_obligations_test.go::TestPayoutObligationsStopCountingResolvedPayouts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.payment-payout-obligations.a-processing-payout-still-counts
     title: "A PROCESSING payout still counts"
@@ -7140,7 +9464,10 @@ features:
       - "Then `pending_payouts` is 1"
     tags: [fintech, unit]
     status: not-testable
-    notes: "VERIFIED BY payment `internal/store` `TestPayoutObligationsBalances`. Service-level only, no e2e scenario."
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/payout_obligations_test.go::TestPayoutObligationsBalances"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.seller-commission.the-net-of-a-fully-refunded-voucher-order-is-zero
     title: "The net of a fully refunded voucher order is zero"
@@ -7370,11 +9697,14 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "When an admin resolves a PENDING payout of 200000 with outcome COMPLETED"
-      - "Then the payout reads COMPLETED, its `PAYOUT` ledger entry reads COMPLETED, the balance is unchanged and `GetPayoutObligations.pending_payouts` for the seller drops by 1"
+      - "When a member with `payout.decide` approves a PENDING payout of 200000 and then completes it"
+      - "Then the payout reads PROCESSING and its `PAYOUT` line PENDING after the first call, both read COMPLETED after the second, the balance is unchanged and `GetPayoutObligations.pending_payouts` for the seller drops by 1 at the second"
     tags: [fintech, unit]
     status: not-testable
-    notes: "VERIFIED BY payment `internal/store` `TestResolvePayoutCompletedMovesRowAndLedgerEntry`. Service-level only, no e2e scenario."
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/payout_tx_test.go::TestResolvePayoutCompletedMovesRowAndLedgerEntry"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.seller-payout-holdback.rejecting-a-payout-returns-the-amount-in-the-same-transaction
     title: "Rejecting a payout returns the amount in the same transaction"
@@ -7384,11 +9714,14 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "When a service principal resolves a PENDING payout of 200000 with outcome REJECTED and a reason"
-      - "Then the payout reads REJECTED, the original `PAYOUT` entry reads REJECTED, exactly one `PAYOUT` entry of +200000 with status REJECTED and reference `payout-reject:<payout_id>` exists, and the balance is back to its value before the request"
+      - "When a member with `payout.decide` rejects a PENDING payout of 200000 with a code"
+      - "Then the payout reads REJECTED, its `PAYOUT` line reads REJECTED, exactly one line of +200000 with status REJECTED and the payout as its reference exists, and the balance is back to its value before the request"
     tags: [fintech, unit]
     status: not-testable
-    notes: "VERIFIED BY payment `internal/store` `TestResolvePayoutRejectedReturnsAmountAtomically`. Service-level only, no e2e scenario."
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/payout_tx_test.go::TestResolvePayoutRejectedReturnsAmountAtomically"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.seller-payout-holdback.a-failure-while-returning-the-amount-leaves-the-payout-pending
     title: "A failure while returning the amount leaves the payout PENDING"
@@ -7398,11 +9731,14 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "When the reversal insert of a REJECTED resolve fails"
-      - "Then the call returns an error and the payout row and its ledger entry still read PENDING"
+      - "When the write of the way back of a rejection fails"
+      - "Then the call returns an error, and the payout and its ledger line still read PENDING"
     tags: [fintech, unit]
     status: not-testable
-    notes: "VERIFIED BY payment `internal/store` `TestResolvePayoutRolledBackWhenReversalFails`. Service-level only, no e2e scenario."
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/payout_tx_test.go::TestResolvePayoutRolledBackWhenReversalFails"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.seller-payout-holdback.resolving-twice-with-the-same-outcome-is-a-no-op
     title: "Resolving twice with the same outcome is a no-op"
@@ -7412,11 +9748,14 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "When the same payout is resolved REJECTED twice"
-      - "Then the second call succeeds, exactly one reversal entry exists and the balance was restored once"
+      - "When the same payout is rejected twice, the second time with another code"
+      - "Then the second call succeeds, the first code stays, exactly one way back exists and the balance was restored once"
     tags: [fintech, unit]
     status: not-testable
-    notes: "VERIFIED BY payment `internal/store` `TestResolvePayoutSameOutcomeTwiceIsNoop`. Service-level only, no e2e scenario."
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/payout_tx_test.go::TestResolvePayoutSameOutcomeTwiceIsNoop"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.seller-payout-holdback.resolving-with-the-other-outcome-is-refused
     title: "Resolving with the other outcome is refused"
@@ -7426,11 +9765,15 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "When a payout already COMPLETED is resolved REJECTED, and a payout already REJECTED is resolved COMPLETED"
-      - "Then each call fails with `FAILED_PRECONDITION` and nothing changes"
+      - "When a COMPLETED payout is rejected, a REJECTED one is completed, and a PENDING one is completed without an approval"
+      - "Then each call fails with `FAILED_PRECONDITION` reason `PAYOUT_STATE_CHANGED` and nothing changes"
     tags: [fintech, unit]
     status: not-testable
-    notes: "VERIFIED BY payment `internal/store` `TestResolvePayoutOtherOutcomeIsRefused`. Service-level only, no e2e scenario."
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/payout_tx_test.go::TestResolvePayoutOtherOutcomeIsRefused"
+        - "contexts/payment/payment/internal/rpc/payout_queue_test.go::TestResolvePayoutOtherOutcomeCarriesItsReason"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.seller-payout-holdback.concurrent-opposite-resolves-leave-exactly-one-outcome
     title: "Concurrent opposite resolves leave exactly one outcome"
@@ -7440,11 +9783,14 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "When a COMPLETED and a REJECTED resolve of one payout run concurrently, repeated 50 times"
-      - "Then in every run exactly one succeeds, the other fails with `FAILED_PRECONDITION`, and the ledger is consistent with the winner (never both a COMPLETED entry and a reversal)"
+      - "When an approval and a rejection of one PENDING payout, and a completion and a failure of one in PROCESSING, run at the same time, 50 times each"
+      - "Then in every run exactly one succeeds, the other fails with `FAILED_PRECONDITION`, and a way back exists exactly when the payout is REJECTED or FAILED"
     tags: [fintech, unit]
     status: not-testable
-    notes: "VERIFIED BY payment `internal/store` `TestResolvePayoutConcurrentOppositeOutcomes` (Postgres integration). Service-level only, no e2e scenario."
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/payout_tx_test.go::TestResolvePayoutConcurrentOppositeOutcomes"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.seller-payout-holdback.an-unknown-payout-is-not-found-and-an-invalid-outcome-is-rejected
     title: "An unknown payout is not found and an invalid outcome is rejected"
@@ -7455,10 +9801,13 @@ features:
     services: [payment]
     acceptance:
       - "When ResolvePayout is called for an unknown payout id, and in another call with outcome unspecified"
-      - "Then the calls fail with `NOT_FOUND` and `INVALID_ARGUMENT`"
+      - "Then the calls fail with `NOT_FOUND` and `INVALID_ARGUMENT`, no audit event is written, and no text has the id"
     tags: [fintech, unit]
     status: not-testable
-    notes: "VERIFIED BY payment `internal/rpc` `TestResolvePayoutUnknownAndInvalid`. Service-level only, no e2e scenario."
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/payout_resolve_test.go::TestResolvePayoutUnknownAndInvalid"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.seller-payout-holdback.a-seller-cannot-resolve-their-own-payout
     title: "A seller cannot resolve their own payout"
@@ -7468,25 +9817,15 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "When the seller who owns a PENDING payout calls ResolvePayout with outcome REJECTED, and in another call a SERVICE principal without `payment:write` calls it"
-      - "Then both calls fail with `PERMISSION_DENIED` and the payout still reads PENDING"
+      - "When the seller who owns a PENDING payout rejects it, and a service with `payment:write`, one with the name `payout.decide` and one with both try each outcome, with and without `release_banned`"
+      - "Then all calls fail with `PERMISSION_DENIED`, no audit event is written and the payout still reads PENDING"
     tags: [fintech, unit]
     status: not-testable
-    notes: "VERIFIED BY payment `internal/rpc` `TestResolvePayoutRefusesSellerAndUnscopedService`. Service-level only, no e2e scenario."
-
-  - id: payment.seller-payout-holdback.a-payout-in-processing-is-not-resolvable
-    title: "A payout in PROCESSING is not resolvable"
-    persona: seller
-    priority: P1
-    summary: "Unit-verified scenario of change payment-money-integrity."
-    entry_route: /
-    services: [payment]
-    acceptance:
-      - "When an admin resolves a payout whose status is PROCESSING"
-      - "Then the call fails with `FAILED_PRECONDITION` and nothing changes"
-    tags: [fintech, unit]
-    status: not-testable
-    notes: "VERIFIED BY payment `internal/store` `TestResolvePayoutProcessingIsRefused`. Service-level only, no e2e scenario."
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/payout_resolve_test.go::TestResolvePayoutRefusesSellerAndUnscopedService"
+        - "contexts/payment/payment/internal/rpc/finance_rights_test.go::TestNoServiceResolvesAPayout"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.seller-payout-holdback.rejecting-a-payout-without-a-pending-ledger-entry-is-refused
     title: "Rejecting a payout without a pending ledger entry is refused"
@@ -7496,14 +9835,15 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "When a PENDING payout whose batch `payout:<payout_id>` does not exist is resolved REJECTED"
-      - "Then the call fails with `FAILED_PRECONDITION`, no reversal entry exists and the payout still reads PENDING"
+      - "When a PENDING payout whose batch `payout:<payout_id>` does not exist is rejected"
+      - "Then the call fails with `FAILED_PRECONDITION`, no way back exists and the payout still reads PENDING"
     tags: [fintech, unit]
     status: not-testable
     tests:
       unit:
         - "contexts/payment/payment/internal/rpc/error_table_test.go::TestRejectingAPayoutWithoutItsLedgerEntrySaysSo"
-    notes: "VERIFIED BY payment `internal/store` `TestResolvePayoutRejectedWithoutPendingEntryIsRefused`. Service-level only, no e2e scenario."
+        - "contexts/payment/payment/internal/store/payout_tx_test.go::TestResolvePayoutRejectedWithoutPendingEntryIsRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.seller-payout-holdback.a-resolve-is-audited-and-records-its-resolver
     title: "A resolve is audited and records its resolver"
@@ -7513,11 +9853,14 @@ features:
     entry_route: /
     services: [payment]
     acceptance:
-      - "When an admin resolves a PENDING payout with outcome COMPLETED"
-      - "Then one audit event for the resolve is recorded through the audit gate and the payout row carries the admin's fingerprint"
+      - "When a member with `payout.decide` approves, completes and then reports the return of a payout"
+      - "Then three audit events name the outcome, the last one the code of the reason, none holds the transfer code or an account, and the payout carries the fingerprint of the member as approver and resolver"
     tags: [fintech, unit]
     status: not-testable
-    notes: "VERIFIED BY payment `internal/rpc` `TestResolvePayoutIsAuditedWithResolver`. Service-level only, no e2e scenario."
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/payout_resolve_test.go::TestResolvePayoutIsAuditedWithResolver"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.one-decider-the-same-partial-return-takes-the-same-voucher-share-online-and-by-cas
     title: "The same partial return takes the same voucher share online and by cash on delivery"
@@ -7979,8 +10322,8 @@ features:
     priority: P1
     entry_route: /
     acceptance:
-      - "WHEN a call without a principal reaches ResolvePayout"
-      - "THEN the call fails with `UNAUTHENTICATED`"
+      - "When a call without a principal reaches ResolvePayout"
+      - "Then the call fails with `UNAUTHENTICATED`"
     tags: [payment-money-integrity]
     status: not-testable
     tests:

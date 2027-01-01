@@ -42,7 +42,7 @@ func TestAPayoutIsMarkedAtBothLimits(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	rows, _, _, err := svc.ListPayouts(t.Context(), store.PayoutStatusPending, "", 20)
+	rows, _, _, err := svc.ListPayouts(t.Context(), store.PayoutFilter{Status: store.PayoutStatusPending}, "", 20)
 	if err != nil || len(rows) != len(ledger.income) {
 		t.Fatalf("%d rows, %v, want %d", len(rows), err, len(ledger.income))
 	}
@@ -52,8 +52,8 @@ func TestAPayoutIsMarkedAtBothLimits(t *testing.T) {
 	}{"both-limits": {3000, true}, "share-too-low": {2999, false}, "income-too-low": {10000, false}, "only-xu": {10000, true}, "no-xu": {0, false}, "refunded": {0, false}}
 	for _, r := range rows {
 		w := want[r.Payout.SellerID]
-		if r.XuShareBps != w.share || r.NeedsReview != w.marked || r.XuIncome != ledger.income[r.Payout.SellerID].Xu || !r.CanComplete {
-			t.Errorf("%s: share %d, marked %v, income %d, can complete %v, want %d and %v", r.Payout.SellerID, r.XuShareBps, r.NeedsReview, r.XuIncome, r.CanComplete, w.share, w.marked)
+		if r.XuShareBps != w.share || r.NeedsReview != w.marked || r.XuIncome != ledger.income[r.Payout.SellerID].Xu || !r.CanApprove {
+			t.Errorf("%s: share %d, marked %v, income %d, can approve %v, want %d and %v", r.Payout.SellerID, r.XuShareBps, r.NeedsReview, r.XuIncome, r.CanApprove, w.share, w.marked)
 		}
 	}
 	if ledger.calls != 1 {

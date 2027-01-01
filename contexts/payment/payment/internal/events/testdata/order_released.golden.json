@@ -1,0 +1,15 @@
+{
+  "envelope": {
+    "eventId": "seller-balance:order_released:order-1",
+    "type": "platform.payment.v1.SellerBalanceChanged",
+    "occurredAt": "2026-12-01T09:30:00Z"
+  },
+  "payload": {
+    "id": "order-1",
+    "sellerId": "seller-1",
+    "change": "SELLER_BALANCE_CHANGE_ORDER_RELEASED",
+    "amount": "392000",
+    "orderId": "order-1",
+    "changedAt": "2026-12-01T09:30:00Z"
+  }
+}

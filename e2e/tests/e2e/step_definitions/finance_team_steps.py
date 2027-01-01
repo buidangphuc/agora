@@ -17,7 +17,11 @@ from src.pages.admin_payments_page import AdminPaymentsPage
 from src.pages.admin_payouts_page import AdminPayoutsPage
 from tests.e2e.flows.auth_flow import admin_url, sign_in_admin_app
 from tests.e2e.step_definitions.payout_queue_steps import *  # noqa: F401,F403
-from tests.e2e.step_definitions.payout_queue_steps import RESOLVE_ACTION, _history
+from tests.e2e.step_definitions.payout_queue_steps import (
+    RESOLVE_ACTION,
+    WRONG_ACCOUNT_TEXT,
+    _history,
+)
 from tests.e2e.step_definitions.plp_steps import _actor, _paid
 from tests.e2e.support import audit_support as aud
 from tests.e2e.support import plp_support as p
@@ -46,18 +50,14 @@ def payment_member(world: World) -> None:
     )
 
 
-@when(
-    parsers.parse(
-        'the payout team member rejects the payout on the payout page with the reason "{reason}"'
-    )
-)
-def reject_payout(world: World, plp, reason: str) -> None:
+@when("the payout team member rejects the payout on the payout page for wrong bank details")
+def reject_payout(world: World, plp) -> None:
     sign_in_admin_app(world, st.bag(world)["decider"]["token"])
     page = AdminPayoutsPage(world.page)
     page.open()
-    page.press(page.find_row(plp.data["banned_payout"]["name"]), ui.REJECT)
+    page.press(page.find_row(plp.data["api_payout"]["name"]), ui.REJECT)
     expect(page.dialog).to_be_visible(timeout=timeouts.DEFAULT)
-    page.dialog.get_by_label(ui.REASON_FIELD).fill(reason)
+    page.choose_reason(WRONG_ACCOUNT_TEXT)
     page.press(page.dialog, ui.CONFIRM_REJECT)
     expect(page.page.get_by_text(ui.REJECTED_TOAST).first).to_be_visible(
         timeout=timeouts.NAVIGATION
@@ -66,14 +66,14 @@ def reject_payout(world: World, plp, reason: str) -> None:
 
 @then("the payout of the seller is rejected")
 def payout_rejected(plp) -> None:
-    payout_id = plp.data["banned_payout"]["id"]
+    payout_id = plp.data["api_payout"]["id"]
     found = [x for x in _history(plp) if x["id"] == payout_id]
     assert [x["status"] for x in found] == ["PAYOUT_STATUS_REJECTED"], found
 
 
 @then("audit names the payout team member for the decision of the payout")
 def payout_audited(world: World, plp) -> None:
-    payout_id = plp.data["banned_payout"]["id"]
+    payout_id = plp.data["api_payout"]["id"]
     assert ue.wait_until(
         lambda: aud.events_for(world, "payout", payout_id, action=RESOLVE_ACTION), 20
     ), "no audit event"
@@ -100,8 +100,8 @@ def payout_calls_refused(world: World, plp) -> None:
     calls = {
         LIST_PAYOUTS: {"status": "PAYOUT_STATUS_PENDING"},
         st.RESOLVE_PAYOUT: {
-            "payoutId": plp.data["banned_payout"]["id"],
-            "outcome": "PAYOUT_OUTCOME_COMPLETED",
+            "payoutId": plp.data["api_payout"]["id"],
+            "outcome": "PAYOUT_OUTCOME_APPROVED",
         },
     }
     for url, body in calls.items():

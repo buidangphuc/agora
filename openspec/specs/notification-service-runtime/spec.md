@@ -153,7 +153,7 @@ Every notification RPC (`ListNotifications`, `MarkAsRead`, `GetUnreadCount`, `Su
 
 ### Requirement: Kafka consumers run on the SDK loop with a transactional ledger
 
-`notification` SHALL run five consumers of domain events that create notifications, one consumer group each, on the SDK `consume.Consumer`: `listing.events` (group `notification.listing`), `chat.events` (`notification.chat`), `order.events` (`notification.order`), `logistics.events` (`notification.parcel`, DLQ `logistics.events.notification.dlq`) and `referral.events` (`notification.referral`), each with its own DLQ topic. The handler SHALL record `(consumer, event_id)` in `processed_events` with `consume.Dedupe.Seen` inside the same database transaction as the notification and state writes. A redelivered event SHALL create no second notification. A handler error SHALL roll the transaction back, including the ledger row, so the retry creates the notification. A malformed envelope or an empty `event_id` SHALL be sent to the DLQ and its offset committed. The loop SHALL NOT commit past a record that is neither handled nor dead-lettered. Logs SHALL carry the keyed fingerprint `key_fp` and SHALL NOT carry the raw record key.
+`notification` SHALL run six consumers of domain events that create notifications, one consumer group each, on the SDK `consume.Consumer`: `listing.events` (group `notification.listing`), `chat.events` (`notification.chat`), `order.events` (`notification.order`), `logistics.events` (`notification.parcel`, DLQ `logistics.events.notification.dlq`), `payment.events` (`notification.payment`, DLQ `payment.events.notification.dlq`) and `referral.events` (`notification.referral`), each with its own DLQ topic. The handler SHALL record `(consumer, event_id)` in `processed_events` with `consume.Dedupe.Seen` inside the same database transaction as the notification and state writes. A redelivered event SHALL create no second notification. A handler error SHALL roll the transaction back, including the ledger row, so the retry creates the notification. A malformed envelope or an empty `event_id` SHALL be sent to the DLQ and its offset committed. The loop SHALL NOT commit past a record that is neither handled nor dead-lettered. Logs SHALL carry the keyed fingerprint `key_fp` and SHALL NOT carry the raw record key.
 
 #### Scenario: A redelivered event notifies once
 - **WHEN** the same `ListingChanged`, chat or `OrderShipped` envelope (same `event_id`) is handled twice, including once after a process restart
@@ -187,13 +187,18 @@ Every notification RPC (`ListNotifications`, `MarkAsRead`, `GetUnreadCount`, `Su
 
 #### Scenario: Consumer settings keep their names and defaults
 - **WHEN** `Load` runs with none of the topic, DLQ or group variables set
-- **THEN** the topics are `listing.events`, `chat.events`, `order.events`, `logistics.events`, the DLQ topics add `.dlq` except `logistics.events.notification.dlq`, and the groups are `notification.listing`, `notification.chat`, `notification.order`, `notification.parcel`
+- **THEN** the topics are `listing.events`, `chat.events`, `order.events`, `logistics.events`, `payment.events`, the DLQ topics add `.dlq` except `logistics.events.notification.dlq` and `payment.events.notification.dlq`, and the groups are `notification.listing`, `notification.chat`, `notification.order`, `notification.parcel`, `notification.payment`
 - **VERIFIED BY**: `notification` `internal/config` `TestConsumerSettingsDefaults`
 
 #### Scenario: A delivered parcel reaches the inbox
 - **WHEN** `app.Run` runs and a `ParcelMoved` of a delivered parcel is produced to `logistics.events`
 - **THEN** the buyer has one notice of a delivered parcel and nothing is dead-lettered
 - **VERIFIED BY**: `notification` `internal/app` `TestAParcelMoveReachesTheInbox`
+
+#### Scenario: A payout reaches the inbox
+- **WHEN** `app.Run` runs and a `PaymentSettled`, an `UndoMoneyChanged` and a `PayoutChanged` of a paid payout are produced to `payment.events`
+- **THEN** `ListNotifications` for the seller returns one notice of a paid payout within 30 s, nobody else has one, and nothing is dead-lettered
+- **VERIFIED BY**: `contexts/messaging/notification/internal/app/broker_test.go` `TestAPayoutReachesTheInbox`
 
 ### Requirement: Notification rules keep their behaviour on the new wiring
 

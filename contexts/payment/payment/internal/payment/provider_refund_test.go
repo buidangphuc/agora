@@ -389,7 +389,7 @@ func newStuckRig(t *testing.T) *stuckRig {
 	if _, err := storetest.Decided(context.Background(), r.svc, tx.ID, "R", 911); err != nil {
 		t.Fatal(err)
 	}
-	r.svc = newSvc(r.payments, store.NewPostgresWalletRepository(r.pool), r.orders, nil, withAttempts(r.attempts),
+	r.svc = newSvc(r.payments, store.NewPostgresWalletRepository(r.pool, storetest.Money(r.pool)), r.orders, nil, withAttempts(r.attempts),
 		withOptions(payment.WithProvider(scriptedProvider{fixtureProvider(), &r.sent, &r.asked}), payment.WithClock(r.clock.Now)))
 	return r
 }

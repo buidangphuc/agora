@@ -28,6 +28,9 @@ type Notification struct {
 	ParcelTopic          string `env:"LOGISTICS_EVENTS_TOPIC" default:"logistics.events"`
 	ParcelDLQTopic       string `env:"LOGISTICS_EVENTS_DLQ_TOPIC" default:"logistics.events.notification.dlq"`
 	ParcelConsumerGroup  string `env:"NOTIFICATION_PARCEL_CONSUMER_GROUP" default:"notification.parcel"`
+	PaymentTopic         string `env:"PAYMENT_EVENTS_TOPIC" default:"payment.events"`
+	PaymentDLQTopic      string `env:"PAYMENT_EVENTS_DLQ_TOPIC" default:"payment.events.notification.dlq"`
+	PaymentConsumerGroup string `env:"NOTIFICATION_PAYMENT_CONSUMER_GROUP" default:"notification.payment"`
 
 	IdentityTopic        string `env:"IDENTITY_EVENTS_TOPIC" default:"identity.events"`
 	ErasureConsumerGroup string `env:"KAFKA_ERASURE_CONSUMER_GROUP" default:"notification.erasure"`

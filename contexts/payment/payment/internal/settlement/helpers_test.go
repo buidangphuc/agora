@@ -269,8 +269,8 @@ func newPGFixture(t *testing.T) fixture {
 	}
 	p := store.NewPostgresPaymentRepository(pool)
 	l := store.NewPostgresLedgerRepository(pool)
-	svc, err := payment.NewService(p, store.NewPostgresWalletRepository(pool), noOrders{}, quiet,
-		store.NewPgTxWriter(pool, ob), store.NewPgAttemptStore(pool, ob, events.UndoAnswerRow), l, storetest.PostgresLedger(pool), payment.WithCommissionRate(0))
+	svc, err := payment.NewService(p, store.NewPostgresWalletRepository(pool, storetest.Money(pool)), noOrders{}, quiet,
+		store.NewPgTxWriter(pool, ob), store.NewPgAttemptStore(pool, ob, events.UndoAnswerRow, storetest.Money(pool)), l, storetest.PostgresLedger(pool), payment.WithCommissionRate(0))
 	if err != nil {
 		t.Fatal(err)
 	}

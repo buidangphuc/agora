@@ -11,6 +11,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/payment"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/storetest"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
 const payoutDebtor = "seller-debt"
@@ -29,7 +30,7 @@ func newPayoutRig(t *testing.T) payoutRig {
 	pool := migratedPool(t)
 	r := payoutRig{
 		payments: store.NewPostgresPaymentRepository(pool),
-		wallets:  store.NewPostgresWalletRepository(pool),
+		wallets:  store.NewPostgresWalletRepository(pool, storetest.Money(pool)),
 		ledger:   store.NewPostgresLedgerRepository(pool),
 		settle:   storetest.PostgresLedger(pool),
 		pool:     pool,
@@ -80,7 +81,7 @@ func (r payoutRig) request(t *testing.T, key string, amount int64) string {
 }
 
 func (r payoutRig) resolve(id string, outcome store.PayoutStatus) (store.PayoutResolution, error) {
-	return r.svc.ResolvePayout(context.Background(), id, outcome, "reviewed", "fp", false)
+	return decide(r.svc, id, outcome)
 }
 
 func (r payoutRig) mustResolve(t *testing.T, id string, outcome store.PayoutStatus) {
@@ -152,4 +153,21 @@ func TestResolvePayoutRepeatOfCompletedIsNotChecked(t *testing.T) {
 	r.refund(t, "o-1", 100)
 	r.mustResolve(t, id, store.PayoutStatusCompleted)
 	r.wantBalance(t, -100)
+}
+
+func decide(svc *payment.Service, id string, outcome store.PayoutStatus) (store.PayoutResolution, error) {
+	ctx := context.Background()
+	d := store.PayoutDecision{Outcome: paymentv1.PayoutOutcome_PAYOUT_OUTCOME_COMPLETED, ActorFP: "fp"}
+	if outcome == store.PayoutStatusRejected {
+		d.Outcome, d.RejectReason = paymentv1.PayoutOutcome_PAYOUT_OUTCOME_REJECTED, paymentv1.PayoutRejectReason_PAYOUT_REJECT_REASON_OTHER
+		return svc.ResolvePayout(ctx, id, d)
+	}
+	got, err := svc.ResolvePayout(ctx, id, d)
+	if !errors.Is(err, payment.ErrPayoutStateChanged) {
+		return got, err
+	}
+	if _, err := svc.ResolvePayout(ctx, id, store.PayoutDecision{Outcome: paymentv1.PayoutOutcome_PAYOUT_OUTCOME_APPROVED, ActorFP: "fp"}); err != nil {
+		return store.PayoutResolution{}, err
+	}
+	return svc.ResolvePayout(ctx, id, d)
 }

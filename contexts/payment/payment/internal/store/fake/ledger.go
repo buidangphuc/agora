@@ -18,11 +18,13 @@ type InMemoryLedgerRepository struct {
 	seq          int64 // monotonic tiebreaker so ordering is deterministic in tests
 	seqByID      map[string]int64
 	books        *memoryBooks
+	money        *memoryMoney
 	payoutStatus func(string) store.PayoutStatus
 }
 
 func NewInMemoryLedgerRepository() *InMemoryLedgerRepository {
-	return &InMemoryLedgerRepository{books: newMemoryBooks()}
+	b := newMemoryBooks()
+	return &InMemoryLedgerRepository{books: b, money: newMemoryMoney(b)}
 }
 
 // ChargeFee mirrors the Postgres version under one write lock.
@@ -84,9 +86,15 @@ func (r *InMemoryLedgerRepository) linesLocked(b books.Batch) []store.LedgerEntr
 	if (b.Kind == books.KindPayout || b.Kind == books.KindPayoutBack) && r.payoutStatus != nil {
 		payout = r.payoutStatus(b.ReferenceID)
 	}
+	var moved int64
+	for _, l := range b.Lines {
+		if l.Account == books.Seller {
+			moved += l.Amount
+		}
+	}
 	var out []store.LedgerEntry
 	for _, typ := range slices.Sorted(maps.Keys(amounts)) {
-		out = append(out, store.NewWalletEntry(b.SellerID, b.ID, b.ReferenceID, typ, amounts[typ], payout, r.books.at[b.ID]))
+		out = append(out, store.NewWalletEntry(b.SellerID, b.ID, b.OrderID, b.ReferenceID, typ, amounts[typ], moved, payout, r.books.at[b.ID]))
 	}
 	return out
 }
@@ -110,7 +118,7 @@ func (r *InMemoryLedgerRepository) fundsLocked(sellerID string, since *time.Time
 		}
 	}
 	for order, net := range orders {
-		if order != "" && !r.books.released[order] {
+		if _, ok := r.books.released[order]; order != "" && !ok {
 			w.Held += max(0, net)
 		}
 	}

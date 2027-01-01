@@ -3361,7 +3361,7 @@ features:
       data: "None: static check of the repository, no stack."
     acceptance:
       - "When `infra/gitops/platform/infra/redpanda.yaml` is read"
-      - "Then `analytics.events.dlq`, `listing.events.analytics.dlq`, `identity.events.dlq`, `identity.events.referral.dlq`, `logistics.events.notification.dlq` and `logistics.events.order.dlq` are each created with `retention.ms=604800000` and altered to the same value"
+      - "Then `analytics.events.dlq`, `listing.events.analytics.dlq`, `identity.events.dlq`, `identity.events.referral.dlq`, `logistics.events.notification.dlq`, `logistics.events.order.dlq` and `payment.events.notification.dlq` are each created with `retention.ms=604800000` and altered to the same value"
     tags: [ops, unit]
     status: not-testable
     tests:

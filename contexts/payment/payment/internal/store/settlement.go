@@ -54,18 +54,20 @@ type SettlementLedger interface {
 	// OrderSettlement reads the seller's money movements of the order's settled payment
 	// without writing. ErrNotSettled when the order has no settled payment or no credit yet.
 	OrderSettlement(ctx context.Context, orderID string) (OrderSettlementView, error)
+	OrderStatement(ctx context.Context, orderID string, reader StatementReader) (OrderStatement, error)
 }
 
 // ── Postgres Implementation ──────────────────────────────────────────
 
 type PostgresSettlementLedger struct {
+	money  *SellerMoney
 	pool   *pgxpool.Pool
 	outbox *outbox.Store
 	answer AnswerFn
 }
 
-func NewPostgresSettlementLedger(pool *pgxpool.Pool, ob *outbox.Store, answer AnswerFn) *PostgresSettlementLedger {
-	return &PostgresSettlementLedger{pool: pool, outbox: ob, answer: answer}
+func NewPostgresSettlementLedger(pool *pgxpool.Pool, ob *outbox.Store, answer AnswerFn, money *SellerMoney) *PostgresSettlementLedger {
+	return &PostgresSettlementLedger{money: money, pool: pool, outbox: ob, answer: answer}
 }
 
 const settledTxSQL = `SELECT ` + txColumns + ` FROM payment_transactions

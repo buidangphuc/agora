@@ -7,10 +7,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeClients } from "@/lib/gateway/client";
 import { ErrorInfo } from "@fe-platform/contract/errors";
 import { UserStatusReason } from "@fe-platform/contract/platform/identity/v1/identity_pb";
+import { AdjustmentReason } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 
 import { loginAction } from "@/features/auth/actions";
 import { changePasswordAction } from "@/features/auth/changePasswordActions";
 import { createCampaignAction } from "@/features/campaigns/actions";
+import { createAdjustmentAction } from "@/features/finance/adjustmentActions";
 import { deleteVoucherAction } from "@/features/vouchers/actions";
 
 import { resolveDisputeAction } from "@/features/dispute/actions";
@@ -23,7 +25,7 @@ import {
 
 import { resolveCodFlagAction } from "./codFlagActions";
 import { reviewKycAction } from "./kycActions";
-import { completePayoutAction } from "./payoutActions";
+import { approvePayoutAction } from "./payoutActions";
 import { retryRefundAction } from "./refundActions";
 import { setUserStatusAction } from "./userActions";
 
@@ -43,6 +45,7 @@ vi.mock("@/lib/gateway/session", () => ({
       "payout.decide",
       "refund.decide",
       "cod_flag.decide",
+      "wallet.adjust",
       "kyc.decide",
       "user.set_status",
       "voucher.edit",
@@ -103,7 +106,26 @@ async function payoutText(err: ConnectError) {
   vi.mocked(makeClients).mockReturnValue({
     payment: { resolvePayout },
   } as never);
-  const res = await completePayoutAction("p1");
+  const res = await approvePayoutAction("p1");
+  return res.ok ? "" : res.error;
+}
+
+async function adjustmentText(err: ConnectError) {
+  const createAdjustment = vi.fn().mockRejectedValue(err);
+  vi.mocked(makeClients).mockReturnValue({
+    payment: { createAdjustment },
+  } as never);
+  const res = await createAdjustmentAction(
+    {
+      key: "retry-key-0001",
+      sellerId: "s1",
+      amount: -1000,
+      reason: AdjustmentReason.WRONG_BOOKING,
+      expectedBalance: 0,
+      batchId: "sale:o1",
+    },
+    "o1",
+  );
   return res.ok ? "" : res.error;
 }
 
@@ -301,7 +323,11 @@ describe("refusal reasons the services send to an admin", () => {
   it.each(rows)("$reason has its own text", async (row) => {
     const shown =
       shownBy[`${row.domain}/${row.reason}`] ??
-      (row.reason.startsWith("REFUND_") ? refundText : shownBy[row.domain]);
+      (row.reason.startsWith("REFUND_")
+        ? refundText
+        : row.reason.startsWith("ADJUSTMENT_")
+          ? adjustmentText
+          : shownBy[row.domain]);
     const text = await shown(refused(row));
     const unknown = await shown(
       refused({

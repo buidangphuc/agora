@@ -49,6 +49,11 @@ and `OrderService.RetryUndoBooking`, which the gateway forwards. `order` fills `
 `UndoDecided`, `ReturnChanged` and `UndoProgressed` carry the stage. `notification.proto` declares the type
 `MONEY`, `NotificationAudience` and the codes 100 to 118, which `notification` writes.
 
+`payment.proto` declares the calls `CreateAdjustment`, `ListAdjustments`, `ListReconciliationItems`, `ListSellerDebts` and
+`GetOrderStatement`, which `payment` serves and the gateway forwards, and the events `PayoutChanged`, `SellerBalanceChanged`
+and `UnmatchedMoneyChanged`, which `payment` produces on `payment.events`. `notification` consumes them and writes the codes
+150 to 158 and 160 to 163 of `notification.proto`.
+
 A return names its goods: `CreateReturnRequest` and `QuoteUndo` carry the kind of the claim, the lines with their units and a
 reason, and `UndoDecided`, `ReturnChanged` and `OrderUndo` name the lines. `order.proto` also declares
 `OrderService.RecordGoodsBack`, and `listing.proto` `ListingService.ReturnStock`, which only a service calls. `notification.proto` adds the codes 120 and 121 and the parameter `units`.
@@ -56,7 +61,7 @@ reason, and `UndoDecided`, `ReturnChanged` and `OrderUndo` name the lines. `orde
 For a dispute, `order.proto` declares `OrderService.OpenDisputeHold` (internal, for `engagement`) and `CloseDisputeHold`
 (staff), the stage, queue and staff action of an open hold, and what `OrderUndo` and `ReturnChanged` say about it.
 `engagement.proto` declares the event `DisputeChanged` and the award of a `Dispute`, `payment.proto`
-`GetWalletBalanceResponse.held_for_rulings`, and `notification.proto` the codes 130 to 137. Nothing serves the two calls yet.
+`GetWalletBalanceResponse.held_for_rulings`, and `notification.proto` the codes 130 to 137. `order` serves both calls, and the gateway forwards `CloseDisputeHold`.
 
 Authorization is **not** declared in the proto. Each serving repo enforces scopes
 (`RequireScopes`) on the `Principal` forwarded as `x-principal-*` gRPC metadata

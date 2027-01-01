@@ -1873,6 +1873,143 @@ features:
         - "apps/seller/src/app/seller/wallet/page.test.tsx::shows the debt of a negative balance"
     notes: "VERIFIED BY the test above; no e2e scenario."
 
+  - id: seller-money.a-debt-names-its-cause-and-its-order
+    title: "Seller wallet: A debt names its cause and its order"
+    persona: seller
+    priority: P1
+    summary: "Seller wallet: A debt names its cause and its order (change seller-money-in-seller-app)"
+    entry_route: "/seller/wallet"
+    services: [seller, payment]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a seller has a balance of -199000 since 3/1/2027 because of the refund of an order"
+      - "Then the card says \"Đang nợ ₫199.000 từ 3/1/2027\", \"Lý do: khoản hoàn cho người mua.\" with a link to the order, and \"Tiền bán hàng tiếp theo sẽ bù vào khoản này. Nếu muốn trả ngay, hãy liên hệ Agora.\""
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/WalletDebtCard.test.tsx::names the debt, its day, its cause and its order"
+        - "apps/seller/src/lib/gateway/payment.test.ts::maps the debt of a wallet"
+    notes: "VERIFIED BY the tests above; no e2e scenario of the seller app."
+
+  - id: seller-money.a-debt-without-its-cause-keeps-its-amount
+    title: "Seller wallet: A debt without its cause keeps its amount"
+    persona: seller
+    priority: P1
+    summary: "Seller wallet: A debt without its cause keeps its amount (change seller-money-in-seller-app)"
+    entry_route: "/seller/wallet"
+    services: [seller, payment]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the balance is -199000 and the answer has no debt, and in another case a cause that this build does not know and no order"
+      - "Then the first card says \"Đang nợ ₫199.000\" and \"Chưa tải được lý do.\", and the second \"Lý do: chưa rõ lý do.\" without a link"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/WalletDebtCard.test.tsx::keeps the amount when the cause is missing"
+    notes: "VERIFIED BY the tests above; no e2e scenario of the seller app."
+
+  - id: seller-money.a-part-that-is-written-off-leaves-the-card
+    title: "Seller wallet: A part that is written off leaves the card"
+    persona: seller
+    priority: P1
+    summary: "Seller wallet: A part that is written off leaves the card (change seller-money-in-seller-app)"
+    entry_route: "/seller/wallet"
+    services: [seller, payment]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When Agora writes off 5000 of a debt of 20000"
+      - "Then the card says \"Đang nợ ₫15.000\" with the same day and cause, and the ledger has the line \"Agora xóa nợ\" with \"₫5.000\""
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/wallet/wallet.test.tsx::keeps the debt card after a part was written off"
+    notes: "VERIFIED BY the tests above; no e2e scenario of the seller app."
+
+  - id: seller-money.no-debt-no-card
+    title: "Seller wallet: No debt, no card"
+    persona: seller
+    priority: P1
+    summary: "Seller wallet: No debt, no card (change seller-money-in-seller-app)"
+    entry_route: "/seller/wallet"
+    services: [seller, payment]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the balance is 0, or above 0"
+      - "Then the page has no card about a debt"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/wallet/wallet.test.tsx::shows no debt card from a balance of 0"
+    notes: "VERIFIED BY the tests above; no e2e scenario of the seller app."
+
+  - id: seller-money.a-balance-that-was-not-read-is-not-no-debt
+    title: "Seller wallet: A balance that was not read is not \"no debt\""
+    persona: seller
+    priority: P1
+    summary: "Seller wallet: A balance that was not read is not \"no debt\" (change seller-money-in-seller-app)"
+    entry_route: "/seller/wallet"
+    services: [seller, payment]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When GetWalletBalance fails and the other reads succeed"
+      - "Then the page says \"Không tải được số dư ví.\" with \"Thử lại\", shows no amount for it, no debt card and no payout button, and the payout history and the ledger stay"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/wallet/wallet.test.tsx::a failed balance does not read as no debt"
+    notes: "VERIFIED BY the tests above; no e2e scenario of the seller app."
+
+  - id: seller-money.a-notice-about-the-wallet-opens-it
+    title: "Seller wallet: A notice about the wallet opens it"
+    persona: seller
+    priority: P1
+    summary: "Seller wallet: A notice about the wallet opens it (change seller-money-in-seller-app)"
+    entry_route: "/seller/notifications"
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the seller opens the inbox and follows a notice with the link /seller/wallet"
+      - "Then the description of the inbox names the wallet, and the link is the wallet page of the seller app"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/notifications/page.test.tsx::names the wallet in its description"
+      contract:
+        - "apps/seller/src/app/notificationLinks.contract.test.ts::the notification link %s opens the page %s"
+    notes: "VERIFIED BY the tests above; no e2e scenario of the seller app."
+
+  - id: seller-money.nobody-reads-the-debt-of-another-seller
+    title: "Seller wallet: Nobody reads the debt of another seller"
+    persona: seller
+    priority: P1
+    summary: "Seller wallet: Nobody reads the debt of another seller (change seller-money-in-seller-app)"
+    entry_route: "/seller/wallet"
+    services: [seller, payment]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a seller opens /seller/wallet?seller=<another seller>, and a guest opens the page"
+      - "Then every read names the id of the session, and the guest is redirected to login before any read"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/wallet/wallet.test.tsx::reads only the wallet of the session"
+        - "apps/seller/src/app/seller/wallet/wallet.test.tsx::guest is redirected to login"
+    notes: "VERIFIED BY the tests above; no e2e scenario of the seller app."
+
   - id: seller-payout.more-than-is-free
     title: "Wallet: More than is free"
     persona: seller
@@ -1988,14 +2125,54 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - "When a seller with a completed and a rejected payout opens the wallet"
-      - "Then the history shows both rows, the second with its reason"
+      - "When a seller with a completed payout and a payout rejected with the reason WRONG_ACCOUNT opens the wallet"
+      - "Then the history shows both rows, the second with \"Bị từ chối\" and \"Lý do: thông tin tài khoản nhận tiền chưa đúng.\""
     tags: [payout-queue]
     status: not-testable
     tests:
       unit:
         - "apps/seller/src/app/seller/wallet/payoutHistory.test.tsx::lists the payouts with their status and reject reason"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller-money.a-paid-payout-names-its-day-and-its-code
+    title: "Seller wallet: A paid payout names its day and its code"
+    persona: seller
+    priority: P1
+    summary: "Seller wallet: A paid payout names its day and its code (change seller-money-in-seller-app)"
+    entry_route: "/seller/wallet"
+    services: [seller, payment]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the history has a payout that waits, one in PROCESSING with a transfer code and one that was transferred on 6/1/2027 with the code \"AGR0TEST0TEST01\""
+      - "Then only the third shows \"6/1/2027\" as the day of the transfer and \"Mã chuyển khoản: AGR0TEST0TEST01\", and the second reads \"Đang xử lý\""
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/wallet/payoutHistory.test.tsx::names the day and the code of a transfer only after it was made"
+        - "apps/seller/src/lib/gateway/payment.test.ts::maps the reasons and the transfer of a payout and drops the account details"
+    notes: "VERIFIED BY the tests above; no e2e scenario of the seller app."
+
+  - id: seller-money.a-failed-payout-says-why
+    title: "Seller wallet: A failed payout says why"
+    persona: seller
+    priority: P1
+    summary: "Seller wallet: A failed payout says why (change seller-money-in-seller-app)"
+    entry_route: "/seller/wallet"
+    services: [seller, payment]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When one payout failed with NAME_MISMATCH and another was returned by the bank after its transfer"
+      - "Then both read \"Không thành công\" with their own reason, and only the second still shows the day and the transfer code"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/wallet/payoutHistory.test.tsx::says why a payout failed"
+        - "apps/seller/src/features/seller/domain/payout.test.ts::has a reason in words for every code"
+    notes: "VERIFIED BY the tests above; no e2e scenario of the seller app."
 
   - id: seller-payout.a-failed-history-leaves-the-wallet-usable
     title: "Seller payout: A failed history leaves the wallet usable"
@@ -3647,21 +3824,18 @@ features:
       login: seller
       data: Registers its own seller, buyer, listing and voucher through the gateway.
     api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
+      exercised: [payment.v1.GetOrderStatement, payment.v1.ListLedgerEntries]
     acceptance:
-      - "Breakdown of a settled order"
+      - "When the owning seller opens /seller/orders/[id] of an order paid online with items_subtotal 300 000, shipping 30 000 and shop voucher 20 000 (credited 310 000, commission 14 000 at 500 bps) that was released on 5/1/2027"
+      - "Then the card shows \"Thanh toán đơn hàng\" \"₫310.000\", \"Phí hoa hồng (5%)\" \"-₫14.000\", \"Thực nhận qua ví\" \"₫296.000\" and \"Tiền của đơn này không còn bị giữ từ 5/1/2027.\", and the table \"Bút toán của đơn\" has the two lines"
     tags: [seller, fintech]
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/lib/gateway/payment.test.ts::Breakdown of a settled order: maps amounts and rate bps to percent, 2 s timeout"
-        - "apps/seller/src/features/seller/OrderSettlementCard.test.tsx::Breakdown of a settled order: renders credited, commission with rate, net and zero refunds"
+        - "apps/seller/src/lib/gateway/payment.test.ts::maps the statement of an order with a limit of 2 s"
+        - "apps/seller/src/features/seller/OrderStatementCard.test.tsx::shows the totals, the net and the lines of an order"
       contract:
-        - "contexts/payment/payment/internal/rpc/get_order_settlement_test.go::TestGetOrderSettlement_SellerReadsTheBreakdownOfASettledOrder"
-        - "edge/gateway/internal/edge/payment_settlement_test.go::TestGetOrderSettlementForwardsSellerReadAndBreakdown"
-        - "apps/seller/src/lib/gateway/payment.contract.test.ts::getOrderSettlement reads a generated GetOrderSettlementResponse"
-      integration:
-        - "contexts/payment/payment/internal/store/commission_settlement_test.go::TestCommissionSettlement_BooksFivePercentOnSubtotalMinusShopVoucher"
+        - "apps/seller/src/lib/gateway/payment.contract.test.ts::getOrderStatement reads a generated GetOrderStatementResponse"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-fee-breakdown-ui.breakdown-after-a-partial-refund
@@ -3675,36 +3849,109 @@ features:
       login: seller
       data: Registers its own seller, buyer, listing and voucher through the gateway.
     api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
+      exercised: [payment.v1.GetOrderStatement, payment.v1.ListLedgerEntries]
     acceptance:
-      - "Breakdown after a partial refund"
+      - "When the owning seller opens the order page after a 40% partial return refund has been booked (commission returned 5 600, refund 124 000)"
+      - "Then the card shows \"Hoàn phí hoa hồng\" \"₫5.600\", \"Hoàn tiền cho người mua\" \"-₫124.000\" and the net \"₫177.600\", equal to the net of the answer"
     tags: [seller, fintech]
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/features/seller/OrderSettlementCard.test.tsx::Breakdown after a partial refund: renders commission returned, refunds deducted and net"
-      contract:
-        - "contexts/payment/payment/internal/rpc/get_order_settlement_test.go::TestGetOrderSettlement_BreakdownReflectsAPartialRefund"
-      integration:
-        - "contexts/payment/payment/internal/store/commission_settlement_test.go::TestReversal_PartialRefundReturnsProportionOfCommission"
+        - "apps/seller/src/features/seller/OrderStatementCard.test.tsx::shows what a partial refund took and gave back"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller.balanced-ledger.the-rows-add-up-to-the-net
     title: "Balanced ledger: The rows add up to the net"
     persona: seller
     priority: P1
-    summary: "The settlement card adds up."
+    summary: "The statement card adds up."
     entry_route: /seller/orders/{id}
     services: [seller, gateway, payment]
     acceptance:
       - "When the seller opens an order with a platform voucher after a goodwill refund that Agora bears"
-      - "Then the card names the voucher part and the compensation, and all rows add up to the net"
+      - "Then the card has the rows \"Thu hồi hỗ trợ mã giảm giá sàn\" and \"Agora bù khoản hoàn\", and all rows add up to the net"
     tags: [fintech, unit]
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/features/seller/OrderSettlementCard.test.tsx::adds up to the net with a voucher part and a compensation"
+        - "apps/seller/src/features/seller/OrderStatementCard.test.tsx::adds up to the net with a voucher part and a compensation"
     notes: "balanced-ledger: VERIFIED BY the test above; no e2e scenario."
+
+  - id: seller-money.a-cash-order-says-what-the-seller-has-in-hand
+    title: "Seller wallet: A cash order says what the seller has in hand"
+    persona: seller
+    priority: P1
+    summary: "Seller wallet: A cash order says what the seller has in hand (change seller-money-in-seller-app)"
+    entry_route: "/seller/orders/{id}"
+    services: [seller, gateway, payment]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the seller opens a completed cash order of 500 000 without xu and voucher, and one of which 100 000 was given back in cash"
+      - "Then the first card says \"Bạn đã nhận ₫500.000 tiền mặt của đơn này. Khoản này không đi qua ví.\" and \"Đơn này không có bút toán nào qua ví.\", without a net, the second also says \"Bạn đã trả lại người mua ₫100.000 tiền mặt.\", and neither says \"Đơn chưa được đối soát vào ví\""
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/OrderStatementCard.test.tsx::says what the seller of a cash order has in hand"
+    notes: "VERIFIED BY the tests above; no e2e scenario of the seller app."
+
+  - id: seller-money.a-cash-order-with-xu-has-both
+    title: "Seller wallet: A cash order with xu has both"
+    persona: seller
+    priority: P1
+    summary: "Seller wallet: A cash order with xu has both (change seller-money-in-seller-app)"
+    entry_route: "/seller/orders/{id}"
+    services: [seller, gateway, payment]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the seller opens a completed cash order for which Agora credited a part that the buyer paid with xu"
+      - "Then the card has the sentence about the cash, the row \"Agora trả phần xu và mã giảm giá sàn\", the net of the wallet alone, and the part paid with xu"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/OrderStatementCard.test.tsx::keeps the cash out of the net of the wallet"
+    notes: "VERIFIED BY the tests above; no e2e scenario of the seller app."
+
+  - id: seller-money.the-card-says-whether-the-money-is-held
+    title: "Seller wallet: The card says whether the money is held"
+    persona: seller
+    priority: P1
+    summary: "Seller wallet: The card says whether the money is held (change seller-money-in-seller-app)"
+    entry_route: "/seller/orders/{id}"
+    services: [seller, gateway, payment]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the seller opens an order with a net above 0 that is not released, one that is, and one that was refunded as a whole"
+      - "Then the first says \"Tiền của đơn này trong ví còn đang bị giữ.\", the second that it is no longer held and since which day, and the third neither"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/OrderStatementCard.test.tsx::says whether the money of the order is held"
+    notes: "VERIFIED BY the tests above; no e2e scenario of the seller app."
+
+  - id: seller-money.an-order-that-was-booked-for-the-wrong-seller-shows-its-correction
+    title: "Seller wallet: An order that was booked for the wrong seller shows its correction"
+    persona: seller
+    priority: P1
+    summary: "Seller wallet: An order that was booked for the wrong seller shows its correction (change seller-money-in-seller-app)"
+    entry_route: "/seller/orders/{id}"
+    services: [seller, gateway, payment]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the sale of an order was booked for another seller, and the owning seller opens the order after Agora credited him 296 000 by a correction"
+      - "Then the card has the one row \"Agora sửa bút toán\" \"₫296.000\" and the same net, no row for a commission, and nothing about the other seller"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/OrderStatementCard.test.tsx::shows an order that has only a correction"
+    notes: "VERIFIED BY the tests above; no e2e scenario of the seller app."
 
   - id: seller-fee-breakdown-ui.unsettled-order-shows-the-not-settled-state
     title: "Unsettled order shows the not-settled state"
@@ -3717,15 +3964,15 @@ features:
       login: seller
       data: Registers its own seller, buyer, listing and voucher through the gateway.
     api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
+      exercised: [payment.v1.GetOrderStatement, payment.v1.ListLedgerEntries]
     acceptance:
-      - "Unsettled order shows the not-settled state"
+      - "When the owning seller opens the page of an order that is paid and not credited yet, whose GetOrderStatement returns NOT_FOUND"
+      - "Then the card shows \"Đơn chưa được đối soát vào ví\" and no amount rows, and the rest of the order page renders"
     tags: [seller, fintech]
     status: not-testable
     tests:
       unit:
-        - "apps/seller/src/features/seller/OrderSettlementCard.test.tsx::Unsettled order shows the not-settled state: message and no amount rows"
-        - "contexts/payment/payment/internal/rpc/get_order_settlement_test.go::TestGetOrderSettlement_UnsettledOrderIsNotFound"
+        - "apps/seller/src/features/seller/OrderStatementCard.test.tsx::says that an order has not settled and shows no amount"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-fee-breakdown-ui.another-sellers-order-is-not-found-and-nothing-is-fetched
@@ -3739,15 +3986,15 @@ features:
       login: seller
       data: Registers its own seller, buyer, listing and voucher through the gateway.
     api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
+      exercised: [payment.v1.GetOrderStatement, payment.v1.ListLedgerEntries]
     acceptance:
-      - "Another seller's order is not found and nothing is fetched"
+      - "When a seller opens /seller/orders/[id] of an order that belongs to a different seller"
+      - "Then the response is the not-found page and no GetOrderStatement call is made"
     tags: [seller, fintech]
     status: not-testable
     tests:
       unit:
         - "apps/seller/src/app/seller/orders/[id]/page.test.tsx::another seller's order is not found and nothing is fetched"
-        - "contexts/payment/payment/internal/rpc/get_order_settlement_test.go::TestGetOrderSettlement_AnotherSellerAndABuyerGetNotFound"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-fee-breakdown-ui.guest-cannot-see-the-breakdown
@@ -3761,9 +4008,10 @@ features:
       login: seller
       data: Registers its own seller, buyer, listing and voucher through the gateway.
     api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
+      exercised: [payment.v1.GetOrderStatement, payment.v1.ListLedgerEntries]
     acceptance:
-      - "Guest cannot see the breakdown"
+      - "When a visitor without a session requests /seller/orders/[id]"
+      - "Then the visitor is redirected to login and the response contains no settlement amounts"
     tags: [seller, fintech]
     status: not-testable
     tests:
@@ -3782,15 +4030,54 @@ features:
       login: seller
       data: Registers its own seller, buyer, listing and voucher through the gateway.
     api:
-      exercised: [payment.v1.GetOrderSettlement, payment.v1.ListLedgerEntries]
+      exercised: [payment.v1.GetOrderStatement, payment.v1.ListLedgerEntries]
     acceptance:
-      - "Commission rows are labelled"
+      - "When the seller opens /seller/wallet after an order settled with commission 14 000"
+      - "Then the ledger shows a row \"Thanh toán đơn hàng\" and a row \"Phí hoa hồng\" with amount \"-₫14.000\", and the text \"COMMISSION\" appears in no cell"
     tags: [seller, fintech]
     status: not-testable
     tests:
       unit:
         - "apps/seller/src/app/seller/wallet/wallet.test.tsx::ledger rows show Vietnamese types and statuses"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller-money.the-ledger-goes-on-after-its-first-page
+    title: "Seller wallet: The ledger goes on after its first page"
+    persona: seller
+    priority: P1
+    summary: "Seller wallet: The ledger goes on after its first page (change seller-money-in-seller-app)"
+    entry_route: "/seller/wallet"
+    services: [seller, payment]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a seller with 45 lines opens the wallet on the second page of the payout history and presses \"Trang sau\" of the ledger twice"
+      - "Then the pages have 20, 20 and 5 lines, each page asks with the cursor of the one before, the last has no \"Trang sau\", \"Trang đầu\" leads to the first, and the payout history stays on its second page"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/wallet/wallet.test.tsx::the ledger goes on with the cursor of the server"
+    notes: "VERIFIED BY the tests above; no e2e scenario of the seller app."
+
+  - id: seller-money.a-line-leads-to-its-order
+    title: "Seller wallet: A line leads to its order"
+    persona: seller
+    priority: P1
+    summary: "Seller wallet: A line leads to its order (change seller-money-in-seller-app)"
+    entry_route: "/seller/wallet"
+    services: [seller, payment]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the ledger has a refund of an order, a correction of an order, a payout and a repayment"
+      - "Then the first two link to /seller/orders/<order> and name the order, and the other two have no link"
+    tags: [fintech]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/wallet/wallet.test.tsx::a line links to its order"
+    notes: "VERIFIED BY the tests above; no e2e scenario of the seller app."
 
   - id: seller-fee-breakdown-ui.zero-commission-is-shown-not-hidden
     title: "Zero commission is shown, not hidden"
@@ -3800,11 +4087,14 @@ features:
     entry_route: /seller
     services: [seller]
     acceptance:
-      - "When the response has commission 0 and commission_rate_bps 0 (an order settled before commission existed)"
-      - "Then the card shows commission \"₫0\" with rate \"0%\" and net equal to credited"
+      - "When the answer has the credit of a sale, no COMMISSION among its totals and commission_rate_bps 0"
+      - "Then the card shows \"Phí hoa hồng (0%)\" with \"₫0\" and a net equal to the credit"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY `apps/seller/src/features/seller/OrderSettlementCard.test.tsx` `Zero commission is shown, not hidden: renders 0% and a zero amount`. Not producible end to end through the gateway (component, mapper or injected-failure level)."
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/OrderStatementCard.test.tsx::shows a sale without a commission with 0% and a zero amount"
+    notes: "VERIFIED BY the tests above; no e2e scenario of the seller app."
 
   - id: seller-fee-breakdown-ui.settlement-service-failure-degrades-only-the-card
     title: "Settlement service failure degrades only the card"
@@ -3814,10 +4104,14 @@ features:
     entry_route: /seller
     services: [seller]
     acceptance:
-      - "When `GetOrderSettlement` fails with UNAVAILABLE or exceeds the 2 s timeout while the order itself loads"
-      - "Then the card shows an error alert \"Không tải được đối soát thanh toán\" with a \"Thử lại\" link, the order items, totals and tabs still render, and the page responds 200"
+      - "When GetOrderStatement fails with UNAVAILABLE or exceeds the 2 s timeout while the order itself loads"
+      - "Then the card shows an error alert \"Chưa tải được đối soát thanh toán\" with a \"Thử lại\" link and no amount, the order items, totals and tabs still render, and the page responds 200"
     tags: [unit]
     status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/orders/[id]/page.test.tsx::a failed statement degrades only the card"
+        - "apps/seller/src/lib/gateway/payment.test.ts::a statement that fails or takes too long is unavailable"
     notes: "VERIFIED BY `apps/seller/src/app/seller/orders/[id]/page.test.tsx` `settlement error degrades only the card`. Not producible end to end through the gateway (component, mapper or injected-failure level)."
 
   - id: seller-fee-breakdown-ui.large-amounts-keep-integer-precision
@@ -3828,10 +4122,13 @@ features:
     entry_route: /seller
     services: [seller]
     acceptance:
-      - "When the response holds credited 9 007 199 254 740 000 (below 2^53) and commission 450 359 962 737 000"
+      - "When the response holds a credit of 9 007 199 254 740 000 (below 2^53) and a commission of -450 359 962 737 000"
       - "Then the card renders both exactly as formatted integer VND with no fractional digit"
     tags: [unit]
     status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/lib/gateway/payment.test.ts::maps int64 amounts of a statement without rounding"
     notes: "VERIFIED BY `apps/seller/src/lib/gateway/payment.test.ts` `maps int64 settlement amounts without rounding`. Not producible end to end through the gateway (component, mapper or injected-failure level)."
 
   - id: seller-fee-breakdown-ui.every-known-type-has-a-label
@@ -3842,10 +4139,13 @@ features:
     entry_route: /seller
     services: [seller]
     acceptance:
-      - "When the label function receives each of the seven known type strings"
-      - "Then it returns the Vietnamese label listed above for each, and none returns the raw string"
+      - "When the label function receives each named value of WalletTransactionType and of WalletEntryStatus"
+      - "Then it returns a Vietnamese label of its own for each"
     tags: [unit]
     status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/domain/ledgerLabels.test.ts::has its own Vietnamese label for every value of the contract"
     notes: "VERIFIED BY `apps/seller/src/features/seller/domain/ledgerLabels.test.ts` `labels every known type`. Not producible end to end through the gateway (component, mapper or injected-failure level)."
 
   - id: seller-fee-breakdown-ui.unknown-or-empty-type-falls-back
@@ -3856,10 +4156,13 @@ features:
     entry_route: /seller
     services: [seller]
     acceptance:
-      - "When a ledger entry has type \"FUTURE_TYPE\" or an empty type"
-      - "Then the cell shows \"FUTURE_TYPE\" or \"—\" respectively and the page does not error"
+      - "When a ledger entry has a type or status that this build does not know, or none"
+      - "Then the cell shows \"Không xác định\" and the page does not error"
     tags: [unit]
     status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/domain/ledgerLabels.test.ts::shows a value that this build does not know as unknown"
     notes: "VERIFIED BY `apps/seller/src/features/seller/domain/ledgerLabels.test.ts` `falls back for unknown and empty types`. Not producible end to end through the gateway (component, mapper or injected-failure level)."
 
   - id: seller-fee-breakdown-ui.ledger-load-failure-keeps-the-existing-error-state
@@ -3870,10 +4173,13 @@ features:
     entry_route: /seller
     services: [seller]
     acceptance:
-      - "When `ListLedgerEntries` fails while the wallet page loads"
-      - "Then the page shows \"Không tải được lịch sử giao dịch\" with \"Thử lại\" and no label is rendered from stale data"
+      - "When ListLedgerEntries fails while the wallet page loads, or refuses the cursor in the address"
+      - "Then the page shows \"Không tải được lịch sử giao dịch\" with \"Thử lại\", which leads to the first page, says nowhere that there are no lines, and no label is rendered from stale data"
     tags: [unit]
     status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/wallet/wallet.test.tsx::ledger error keeps the retry state"
     notes: "VERIFIED BY `apps/seller/src/app/seller/wallet/wallet.test.tsx` `ledger error keeps the retry state`. Not producible end to end through the gateway (component, mapper or injected-failure level)."
 
   - id: seller-fee-breakdown-ui.guest-cannot-see-the-ledger
@@ -3884,10 +4190,13 @@ features:
     entry_route: /seller
     services: [seller]
     acceptance:
-      - "When a visitor without a session requests `/seller/wallet`"
+      - "When a visitor without a session requests /seller/wallet"
       - "Then the visitor is redirected to login and the response contains no ledger rows"
     tags: [unit]
     status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/wallet/wallet.test.tsx::guest is redirected to login"
     notes: "VERIFIED BY `apps/seller/src/app/seller/wallet/wallet.test.tsx` `guest is redirected to login`. Not producible end to end through the gateway (component, mapper or injected-failure level)."
 
   - id: uisl.seller-plan-ui-paid-plan-prices-show-as-whole-vnd-per-term

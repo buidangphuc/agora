@@ -1,12 +1,18 @@
-import { render, screen, within } from "@testing-library/react";
+import { PayoutFailure } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { redirect } from "next/navigation";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { payoutRow } from "@/features/admin/testing/payoutRow";
 import { listPayouts } from "@/lib/gateway/payouts";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
 import PayoutsPage from "./page";
 
-vi.mock("next/navigation", () => ({ redirect: vi.fn(), notFound: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  redirect: vi.fn(),
+  notFound: vi.fn(),
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
 vi.mock("@/lib/gateway/session", () => ({
   getPrincipal: vi.fn(),
   getToken: vi.fn(),
@@ -14,6 +20,7 @@ vi.mock("@/lib/gateway/session", () => ({
 vi.mock("@/lib/gateway/payouts", () => ({
   listPayouts: vi.fn(),
   resolvePayout: vi.fn(),
+  findPayout: vi.fn(),
 }));
 
 const open = async (sp = {}) =>
@@ -34,11 +41,13 @@ beforeEach(() => {
   });
 });
 
+afterEach(cleanup);
+
 describe("PayoutsPage", () => {
   it("lists the pending payouts by default", async () => {
     await open();
     expect(listPayouts).toHaveBeenCalledTimes(1);
-    expect(listPayouts).toHaveBeenCalledWith("PENDING", "");
+    expect(listPayouts).toHaveBeenCalledWith({ status: "PENDING" }, "");
     expect(
       screen.getByRole("heading", { name: "Yêu cầu rút tiền" }),
     ).toBeInTheDocument();
@@ -48,20 +57,13 @@ describe("PayoutsPage", () => {
   });
 
   it("marks a payout with a high income from xu", async () => {
-    const row = {
-      id: "p1",
-      sellerId: "seller-1",
+    const row = payoutRow({
       amount: 500000,
-      bankCode: "VCB",
-      accountNumber: "0123456789",
-      accountName: "Người bán",
-      createdAt: "2026-12-25T03:00:00.000Z",
       sellerBalance: 2000000,
-      canComplete: true,
       xuIncome: 1500000,
       xuSharePercent: 45.6,
       needsReview: true,
-    };
+    });
     vi.mocked(listPayouts).mockResolvedValue({
       status: "ok",
       rows: [
@@ -85,8 +87,8 @@ describe("PayoutsPage", () => {
     ).toHaveAttribute("href", "/admin/users?query=seller-1");
     expect(plain).toHaveTextContent("₫20.000 (1%)");
     expect(plain).not.toHaveTextContent("Cần kiểm tra");
-    expect(screen.getAllByRole("button", { name: "Hoàn tất" })).toHaveLength(2);
-    for (const button of screen.getAllByRole("button", { name: "Hoàn tất" })) {
+    expect(screen.getAllByRole("button", { name: "Duyệt" })).toHaveLength(2);
+    for (const button of screen.getAllByRole("button", { name: "Duyệt" })) {
       expect(button).toBeEnabled();
     }
   });
@@ -100,22 +102,11 @@ describe("PayoutsPage", () => {
     vi.mocked(listPayouts).mockResolvedValue({
       status: "ok",
       rows: [
-        {
-          id: "p-1",
-          sellerId: "seller-1",
-          amount: 1000,
-          bankCode: "VCB",
-          accountName: "A",
-          accountNumber: "0123456789",
-          status: "PENDING",
-          createdAt: "2026-10-05T17:00:00.000Z",
-          sellerBalance: 0,
-          canComplete: true,
-          sellerBanned: false,
+        payoutRow({
           xuIncome: 1500000,
           xuSharePercent: 45.6,
           needsReview: true,
-        } as never,
+        }),
       ],
       nextCursor: "",
     });
@@ -126,7 +117,7 @@ describe("PayoutsPage", () => {
 
   it("forwards the status and the cursor", async () => {
     await open({ status: "rejected", cursor: "c1" });
-    expect(listPayouts).toHaveBeenCalledWith("REJECTED", "c1");
+    expect(listPayouts).toHaveBeenCalledWith({ status: "REJECTED" }, "c1");
   });
 
   it("does not list payouts without payout.view", async () => {
@@ -165,5 +156,69 @@ describe("PayoutsPage", () => {
       "Không tải được danh sách yêu cầu rút tiền. Vui lòng thử lại sau.",
     );
     expect(screen.queryByText("Không có yêu cầu rút tiền nào.")).toBeNull();
+  });
+
+  it("lists the payouts to transfer with their age", async () => {
+    vi.mocked(listPayouts).mockResolvedValue({
+      status: "ok",
+      rows: [
+        payoutRow({
+          status: "PROCESSING",
+          approvedAt: new Date(Date.now() - 2 * 3_600_000).toISOString(),
+        }),
+      ],
+      nextCursor: "",
+    });
+    await open({ status: "processing" });
+    expect(listPayouts).toHaveBeenCalledWith({ status: "PROCESSING" }, "");
+    expect(screen.getByText(/\(2 giờ\)/)).toBeInTheDocument();
+    await open({ status: "nope" });
+    expect(listPayouts).toHaveBeenLastCalledWith({ status: "PENDING" }, "");
+  });
+
+  it("lists the money without an owner", async () => {
+    vi.mocked(listPayouts).mockResolvedValue({
+      status: "ok",
+      rows: [
+        payoutRow({
+          status: "FAILED",
+          unclaimed: true,
+          accountErased: true,
+          accountName: "",
+          accountNumber: "",
+          transferCode: "AGR0TEST0TEST01",
+          failure: PayoutFailure.RETURNED_BY_BANK,
+        }),
+      ],
+      nextCursor: "",
+    });
+    await open({ status: "unclaimed" });
+    expect(vi.mocked(listPayouts).mock.calls).toEqual([
+      [{ unclaimed: true }, ""],
+    ]);
+    const [, row] = screen.getAllByRole("row");
+    expect(row).toHaveTextContent("Đã xóa");
+    expect(row).toHaveTextContent("AGR0TEST0TEST01");
+    expect(row).toHaveTextContent("ngân hàng trả lại tiền sau khi chuyển");
+    expect(within(row as HTMLElement).queryByRole("button")).toBeNull();
+  });
+
+  it("tells a failed list of unclaimed money from an empty one", async () => {
+    vi.mocked(listPayouts).mockResolvedValue({ status: "unavailable" });
+    await open({ status: "unclaimed" });
+    expect(screen.getByRole("alert")).toHaveTextContent("Không tải được");
+    expect(
+      screen.queryByText("Không có khoản tiền nào không có chủ."),
+    ).toBeNull();
+    cleanup();
+    vi.mocked(listPayouts).mockResolvedValue({
+      status: "ok",
+      rows: [],
+      nextCursor: "",
+    });
+    await open({ status: "unclaimed" });
+    expect(
+      screen.getByText("Không có khoản tiền nào không có chủ."),
+    ).toBeInTheDocument();
   });
 });

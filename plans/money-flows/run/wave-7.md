@@ -52,7 +52,7 @@ Not run, and why: e2e runs on `dev` after the merge. Section 6 of the design of 
 
 ## Open
 
-- M6 is merged to `main` first. `payment` has migration 0012 here and in M8: whoever merges second renumbers.
+- M6 and M8 are merged to `main` first, so this branch took both in. The migration of `payment` is `0014_cash_debts`, after `0012_seller_money` and `0013_payout_states` of M8. A pending payout must cover a cash debt at its approval, a payout that was approved before the ruling goes out with the mark `money_short`, and `/admin/wallets` names the part of the held money that waits for a ruling.
 - `notification` and `payment` go out before `order`, and `order` before `engagement` and the apps. The whole step is one release.
 - A ruling that waits sits in `engagement.events.order.dlq` for 7 days. `DisputeTooOld` fires before they end and the runbook says what to do; there is no automatic retry and no staff action that sends a ruling again.
 - A cash debt whose undo was corrected to no cash has no tool for staff. The nightly rule reports it.

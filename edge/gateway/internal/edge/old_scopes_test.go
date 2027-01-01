@@ -50,7 +50,8 @@ func TestTheOldScopesOpenNothing(t *testing.T) {
 func TestAServiceWithAStaffNameIsRefused(t *testing.T) {
 	f := newCockpitFixture(t)
 	up := &reviewUpstream{}
-	mux := edge.NewMux(&upstream.Clients{Referral: up}, f.edge, noPub{}, edge.CockpitConfig{}, slog.New(slog.DiscardHandler))
+	payment := &payoutUpstream{}
+	mux := edge.NewMux(&upstream.Clients{Referral: up, Payment: payment}, f.edge, noPub{}, edge.CockpitConfig{}, slog.New(slog.DiscardHandler))
 	req := httptest.NewRequest(http.MethodPost, listHeldPath, strings.NewReader(listHeldBody))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+f.tokenFor(t, "svc-1", "service", staffperm.ReferralView))
@@ -58,5 +59,21 @@ func TestAServiceWithAStaffNameIsRefused(t *testing.T) {
 	mux.ServeHTTP(w, req)
 	if w.Code != http.StatusForbidden || up.lists.Load() != 0 {
 		t.Errorf("service = %d with %d upstream calls, want 403 with none", w.Code, up.lists.Load())
+	}
+
+	for method, permission := range map[string]string{
+		"CreateAdjustment":        staffperm.WalletAdjust,
+		"ListAdjustments":         staffperm.WalletAdjust,
+		"ListReconciliationItems": staffperm.WalletAdjust,
+		"ListSellerDebts":         staffperm.WalletView,
+	} {
+		req := httptest.NewRequest(http.MethodPost, "/platform.payment.v1.PaymentService/"+method, strings.NewReader(`{}`))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+f.tokenFor(t, "svc-1", "service", permission))
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, req)
+		if w.Code != http.StatusForbidden || payment.money.Load() != 0 {
+			t.Errorf("%s by a service = %d with %d upstream calls, want 403 with none", method, w.Code, payment.money.Load())
+		}
 	}
 }

@@ -5,6 +5,8 @@ Locators come from the visible Vietnamese texts; no data-testid is assumed.
 
 from __future__ import annotations
 
+import re
+
 from playwright.sync_api import Locator, expect
 
 from src.constants import timeouts
@@ -20,6 +22,7 @@ CONFIRM_REFUND = "Xác nhận hoàn tiền"
 ACCEPTED = "Đã chấp nhận hoàn tiền."
 GOODWILL_REASON = "Hoàn tiền thiện chí"
 SELLER_BEARS = "Người bán"
+NO_ENTRY_TEXT = "Đơn này không có bút toán nào qua ví."
 
 
 class AdminPaymentsPage(BasePage):
@@ -56,3 +59,11 @@ class AdminPaymentsPage(BasePage):
         confirm.click()
         expect(confirm).to_have_count(0, timeout=timeouts.NAVIGATION)
         expect(self.page.get_by_text(ACCEPTED).first).to_be_visible(timeout=timeouts.NAVIGATION)
+
+    def cash_sentence(self, amount: str) -> Locator:
+        return self.page.get_by_text(
+            re.compile(
+                rf"Người bán đã nhận \D*{re.escape(amount)}\D* tiền mặt của đơn này\. "
+                r"Khoản này không đi qua ví\."
+            )
+        )

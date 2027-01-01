@@ -14,7 +14,7 @@ import (
 
 func TestAnOlderStatusChangesNothing(t *testing.T) {
 	pool := migratedPool(t)
-	w := store.NewPostgresWalletRepository(pool)
+	w := store.NewPostgresWalletRepository(pool, storetest.Money(pool))
 	ctx := context.Background()
 	at := time.Date(2026, 1, 2, 0, 0, 0, 0, time.UTC)
 	banned := func() bool {
@@ -42,7 +42,7 @@ func TestAnOlderStatusChangesNothing(t *testing.T) {
 
 func TestABanAndADecisionDoNotOverlap(t *testing.T) {
 	pool := migratedPool(t)
-	w := store.NewPostgresWalletRepository(pool)
+	w := store.NewPostgresWalletRepository(pool, storetest.Money(pool))
 	ctx := context.Background()
 	books := stores{
 		settle:   storetest.PostgresLedger(pool),
@@ -78,7 +78,7 @@ func TestABanAndADecisionDoNotOverlap(t *testing.T) {
 	}
 	done := make(chan error, 1)
 	go func() {
-		_, err := w.ResolvePayoutTx(ctx, held, store.PayoutStatusCompleted, "", "fp", false)
+		_, err := w.ResolvePayoutTx(ctx, held, approves())
 		done <- err
 	}()
 	select {

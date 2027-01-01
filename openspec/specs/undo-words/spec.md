@@ -23,12 +23,12 @@ Fixes the words, amounts and times that the apps use for a stage and a notice, o
 
 ### Requirement: The word follows the fact
 
-The words of a stage and of a notice SHALL say that money arrived ("đã về", "đã hoàn xong") only for MONEY_PAID and the codes 112 and 117, and that a seller paid only as his own claim ("người bán báo"). A refund that is decided SHALL read as accepted or as coming, and one that is booked as on its way. Money that staff paid by hand SHALL read as a bank transfer of Agora and never name the payment method of the order. No text SHALL say that the money of an order was taken when it was not, or that nothing was taken when an online payment may still come or earlier refunds gave it back.
+The words of a stage and of a notice SHALL say that money arrived ("đã về", "đã hoàn xong") only for MONEY_PAID and the codes 112, 117, 161 and 162, and that a seller paid only as his own claim ("người bán báo"). A refund that is decided SHALL read as accepted or as coming, and one that is booked as on its way. Money that staff paid by hand SHALL read as a bank transfer of Agora and never name the payment method of the order. No text SHALL say that the money of an order was taken when it was not, or that nothing was taken when an online payment may still come or earlier refunds gave it back.
 
 #### Scenario: Undo words: Nobody reads too early that money arrived
 
 - **WHEN** the test searches every sentence, fact and notice in both languages for the words of arrival
-- **THEN** only the texts of MONEY_PAID and of the codes 112 and 117 have them, and never one of a decided, booked, stuck or refused refund
+- **THEN** only the texts of MONEY_PAID and of the codes 112, 117, 161 and 162 have them, and never one of a decided, booked, stuck or refused refund
 - **VERIFIED BY**: `packages/web/contract/src/views/undos.test.ts` `says that money arrived only when it did`
 
 #### Scenario: Undo words: An unpaid cancel promises no money

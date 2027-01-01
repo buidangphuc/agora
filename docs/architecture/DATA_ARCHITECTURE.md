@@ -43,7 +43,7 @@ the cluster. The value of every record is an `EventEnvelope`.
 |---|---|---|
 | `listing.events` | `listing` | `search.indexer` (`search-indexer.listing.events.dlq`), `engagement.feed` and `notification.listing` (both `listing.events.dlq`), `analytics.listing-attrs` (`listing.events.analytics.dlq`) |
 | `order.events` | `order` | `payment.settlement` (`order.events.payment-settlement.dlq`), `notification.order` (`order.events.dlq`), `referral.order` (`order.events.referral.dlq`), `search.indexer` (`search-indexer.order.events.dlq`), `logistics.orders` (`order.events.logistics.dlq`), `analytics.tracking` (`analytics.events.dlq`), `analytics.ga4-relay` (`analytics.ga4-relay.dlq`) |
-| `payment.events` | `payment` | `order.payment` (`payment.events.dlq`) |
+| `payment.events` | `payment` | `order.payment` (`payment.events.dlq`), `notification.payment` (`payment.events.notification.dlq`) |
 | `engagement.events` | `engagement` | `order.dispute` (`engagement.events.order.dlq`), `search.indexer` (`search-indexer.engagement.events.dlq`), `analytics.engagement` (`engagement.events.analytics.dlq`) |
 | `shop.events` | `shop` | `listing.shop` (`shop.events.listing.dlq`), `promotion.shop` (`shop.events.promotion.dlq`) |
 | `logistics.events` | `logistics` | `order.logistics` (`logistics.events.order.dlq`), `notification.parcel` (`logistics.events.notification.dlq`) |

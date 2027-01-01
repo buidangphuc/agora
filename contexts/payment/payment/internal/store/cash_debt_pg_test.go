@@ -131,7 +131,7 @@ func TestAPendingPayoutMustCoverTheCashDebt(t *testing.T) {
 		if got := canComplete(t, s, p); got != covered {
 			t.Fatalf("%s: covered = %v", seller, got)
 		}
-		_, err = wallets.ResolvePayoutTx(ctx, p.ID, store.PayoutStatusCompleted, "reviewed", "fp", false)
+		_, err = wallets.ResolvePayoutTx(ctx, p.ID, approves())
 		if covered {
 			if err != nil {
 				t.Fatal(err)
@@ -139,12 +139,12 @@ func TestAPendingPayoutMustCoverTheCashDebt(t *testing.T) {
 			continue
 		}
 		if !errors.Is(err, store.ErrSellerBalanceShort) {
-			t.Fatalf("complete: %v, want ErrSellerBalanceShort", err)
+			t.Fatalf("approve: %v, want ErrSellerBalanceShort", err)
 		}
 		if got, err := wallets.GetPayoutRequest(ctx, p.ID); err != nil || got.Status != store.PayoutStatusPending {
 			t.Fatalf("payout %+v, %v", got, err)
 		}
-		if _, err := wallets.ResolvePayoutTx(ctx, p.ID, store.PayoutStatusRejected, "reviewed", "fp", false); err != nil {
+		if _, err := wallets.ResolvePayoutTx(ctx, p.ID, rejects()); err != nil {
 			t.Fatal(err)
 		}
 		wantFunds(t, s, seller, 369517, 144807, 224710)
@@ -240,7 +240,7 @@ func TestTheFundsReadOnlyTheOpenDebts(t *testing.T) {
 func TestAnErasedSellerKeepsHisCashDebt(t *testing.T) {
 	ctx := context.Background()
 	s, wallets := coverStores(t)
-	erase := wallets.(*store.PostgresWalletRepository).EraseSellerPayouts
+	erase := wallets.(*store.PostgresWalletRepository).EraseAccount
 	openDebt(t, s, "before", "S", 75290)
 	if err := erase(ctx, "S"); err != nil {
 		t.Fatal(err)

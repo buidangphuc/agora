@@ -31,6 +31,7 @@ func NewInMemorySettlementLedger(payments *InMemoryPaymentRepository, ledger *In
 	}
 	payments.cancelledUnpaid = s.cancelledUnpaid
 	payments.lateArrived, payments.transferMoved = s.lateArrived, s.transferMoved
+	payments.looseMoved = ledger.TellUnmatched
 	return s
 }
 
@@ -89,11 +90,6 @@ func (s *InMemorySettlementLedger) OrderSettlement(_ context.Context, orderID st
 	s.ledger.mu.RLock()
 	defer s.ledger.mu.RUnlock()
 	return store.SettlementOf(s.ledger.books.ofOrder(orderID))
-}
-
-func (s *InMemorySettlementLedger) ReleaseOrder(_ context.Context, orderID, _ string, _ time.Time) error {
-	s.ledger.Release(orderID)
-	return nil
 }
 
 var _ store.SettlementLedger = (*InMemorySettlementLedger)(nil)

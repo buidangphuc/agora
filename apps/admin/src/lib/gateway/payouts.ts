@@ -1,10 +1,14 @@
 import "server-only";
 
+import type { Timestamp } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { errorReason } from "@fe-platform/contract/errors";
 
 import {
+  PayoutFailure,
   PayoutOutcome,
+  type PayoutQueueRow,
+  PayoutRejectReason,
   PayoutStatus,
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 
@@ -14,25 +18,46 @@ import { getToken } from "./session.js";
 const TIMEOUT_MS = 5000;
 const PAGE_SIZE = 20;
 
-export type PayoutStatusName = "PENDING" | "COMPLETED" | "REJECTED";
-export type PayoutOutcomeName = "COMPLETED" | "REJECTED";
+export type PayoutStatusName =
+  | "PENDING"
+  | "PROCESSING"
+  | "COMPLETED"
+  | "FAILED"
+  | "REJECTED";
+
+export type PayoutView = { status: PayoutStatusName } | { unclaimed: true };
 
 export interface PayoutRow {
   id: string;
   sellerId: string;
+  status: PayoutStatusName | "UNSPECIFIED";
   amount: number;
   bankCode: string;
   accountNumber: string;
   accountName: string;
+  accountErased: boolean;
   createdAt: string;
+  approvedAt: string;
+  paidAt: string;
+  transferCode: string;
+  failure: PayoutFailure;
+  rejectReason: PayoutRejectReason;
+  unclaimed: boolean;
   sellerBalance: number;
-  canComplete: boolean;
+  canApprove: boolean;
+  moneyShort: boolean;
+  sellerBanned: boolean;
   /** Paid by the platform for xu in the last 30 days. */
   xuIncome: number;
   xuSharePercent: number;
   needsReview: boolean;
-  sellerBanned?: boolean;
 }
+
+export type PayoutDecision =
+  | { outcome: "APPROVED"; releaseBanned: boolean }
+  | { outcome: "COMPLETED" }
+  | { outcome: "FAILED"; failure: PayoutFailure }
+  | { outcome: "REJECTED"; rejectReason: PayoutRejectReason };
 
 export type ListPayoutsResult =
   | { status: "ok"; rows: PayoutRow[]; nextCursor: string }
@@ -41,6 +66,9 @@ export type ListPayoutsResult =
 export type ResolvePayoutStatus =
   | "ok"
   | "handled"
+  | "changed"
+  | "money_is_back"
+  | "account_erased"
   | "balance_short"
   | "seller_banned"
   | "not_booked"
@@ -51,9 +79,14 @@ export type ResolvePayoutStatus =
   | "unavailable"
   | "unknown";
 
-const OUTCOMES: Record<PayoutOutcomeName, PayoutOutcome> = {
-  COMPLETED: PayoutOutcome.COMPLETED,
-  REJECTED: PayoutOutcome.REJECTED,
+const REFUSALS: Record<string, ResolvePayoutStatus> = {
+  PAYOUT_NOT_PENDING: "handled",
+  PAYOUT_STATE_CHANGED: "changed",
+  PAYOUT_MONEY_IS_BACK: "money_is_back",
+  PAYOUT_ACCOUNT_ERASED: "account_erased",
+  SELLER_BALANCE_SHORT: "balance_short",
+  SELLER_BANNED: "seller_banned",
+  PAYOUT_NOT_BOOKED: "not_booked",
 };
 
 function resolveFailure(err: unknown): ResolvePayoutStatus {
@@ -70,51 +103,62 @@ function resolveFailure(err: unknown): ResolvePayoutStatus {
     case Code.InvalidArgument:
       return "refused";
     case Code.FailedPrecondition: {
-      const reason = errorReason(err);
-      if (reason === "PAYOUT_NOT_PENDING") return "handled";
-      if (reason === "SELLER_BALANCE_SHORT") return "balance_short";
-      if (reason === "SELLER_BANNED") return "seller_banned";
-      if (reason === "PAYOUT_NOT_BOOKED") return "not_booked";
-      return "refused";
+      const reason = errorReason(err) ?? "";
+      return Object.hasOwn(REFUSALS, reason) ? REFUSALS[reason] : "refused";
     }
     default:
       return "unknown";
   }
 }
 
-export async function listPayouts(
-  status: PayoutStatusName,
+function toRow({ payout, ...row }: PayoutQueueRow): PayoutRow[] {
+  if (!payout) return [];
+  const iso = (at?: Timestamp) => at?.toDate().toISOString() ?? "";
+  const status = PayoutStatus[payout.status] as PayoutRow["status"] | undefined;
+  return [
+    {
+      id: payout.id,
+      sellerId: payout.sellerId,
+      status: status ?? "UNSPECIFIED",
+      amount: Number(payout.amount),
+      bankCode: payout.bankCode,
+      accountNumber: payout.accountNumber,
+      accountName: payout.accountName,
+      accountErased: payout.accountErased ?? false,
+      createdAt: iso(payout.createdAt),
+      approvedAt: iso(payout.approvedAt),
+      paidAt: iso(payout.paidAt),
+      transferCode: payout.transferCode ?? "",
+      failure: payout.failure ?? PayoutFailure.UNSPECIFIED,
+      rejectReason: payout.rejectReason ?? PayoutRejectReason.UNSPECIFIED,
+      unclaimed: payout.unclaimed ?? false,
+      sellerBalance: Number(row.sellerBalance),
+      canApprove: row.canApprove ?? false,
+      moneyShort: row.moneyShort ?? false,
+      sellerBanned: row.sellerBanned ?? false,
+      xuIncome: Number(row.xuIncome) || 0,
+      xuSharePercent: (row.xuShareBps ?? 0) / 100,
+      needsReview: row.needsReview ?? false,
+    },
+  ];
+}
+
+async function readPayouts(
+  filter:
+    | { status: PayoutStatus }
+    | { unclaimed: true }
+    | { transferCode: string },
   cursor: string,
 ): Promise<ListPayoutsResult> {
   try {
     const res = await makeClients(getToken()).payment.listPayouts(
-      { status: PayoutStatus[status], page: { cursor, pageSize: PAGE_SIZE } },
+      { ...filter, page: { cursor, pageSize: PAGE_SIZE } },
       { timeoutMs: TIMEOUT_MS },
     );
     return {
       status: "ok",
       nextCursor: res.page?.nextCursor ?? "",
-      rows: res.rows.flatMap(({ payout, ...row }) =>
-        payout
-          ? [
-              {
-                id: payout.id,
-                sellerId: payout.sellerId,
-                amount: Number(payout.amount),
-                bankCode: payout.bankCode,
-                accountNumber: payout.accountNumber,
-                accountName: payout.accountName,
-                createdAt: payout.createdAt?.toDate().toISOString() ?? "",
-                sellerBalance: Number(row.sellerBalance),
-                canComplete: row.canComplete,
-                xuIncome: Number(row.xuIncome) || 0,
-                xuSharePercent: (row.xuShareBps ?? 0) / 100,
-                needsReview: row.needsReview ?? false,
-                sellerBanned: row.sellerBanned,
-              },
-            ]
-          : [],
-      ),
+      rows: res.rows.flatMap(toRow),
     };
   } catch (err) {
     const status = resolveFailure(err);
@@ -127,20 +171,46 @@ export async function listPayouts(
   }
 }
 
+export function listPayouts(
+  view: PayoutView,
+  cursor: string,
+): Promise<ListPayoutsResult> {
+  return readPayouts(
+    "unclaimed" in view ? view : { status: PayoutStatus[view.status] },
+    cursor,
+  );
+}
+
+export function findPayout(transferCode: string): Promise<ListPayoutsResult> {
+  return readPayouts({ transferCode }, "");
+}
+
+function requestOf(decision: PayoutDecision) {
+  switch (decision.outcome) {
+    case "APPROVED":
+      return {
+        outcome: PayoutOutcome.APPROVED,
+        ...(decision.releaseBanned ? { releaseBanned: true } : {}),
+      };
+    case "COMPLETED":
+      return { outcome: PayoutOutcome.COMPLETED };
+    case "FAILED":
+      return { outcome: PayoutOutcome.FAILED, failure: decision.failure };
+    case "REJECTED":
+      return {
+        outcome: PayoutOutcome.REJECTED,
+        rejectReason: decision.rejectReason,
+      };
+  }
+}
+
 export async function resolvePayout(
   payoutId: string,
-  outcome: PayoutOutcomeName,
-  reason: string,
-  releaseBanned = false,
+  decision: PayoutDecision,
 ): Promise<ResolvePayoutStatus> {
   try {
     const res = await makeClients(getToken()).payment.resolvePayout(
-      {
-        payoutId,
-        outcome: OUTCOMES[outcome],
-        reason,
-        ...(releaseBanned ? { releaseBanned } : {}),
-      },
+      { payoutId, ...requestOf(decision) },
       { timeoutMs: TIMEOUT_MS },
     );
     return res.alreadyResolved ? "handled" : "ok";

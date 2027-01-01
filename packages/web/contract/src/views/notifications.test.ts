@@ -16,7 +16,14 @@ import {
   UndoKind,
   type UndoMoneyState,
 } from "../generated/platform/order/v1/order_pb";
-import { PaymentMethod } from "../generated/platform/payment/v1/payment_pb";
+import {
+  type AdjustmentReason,
+  PaymentMethod,
+  type PayoutFailure,
+  type PayoutRejectReason,
+  type SellerDebtCause,
+  type UnmatchedMoneyReason,
+} from "../generated/platform/payment/v1/payment_pb";
 import { labelOf } from "./labels";
 import {
   type ViewNoticeParams,
@@ -171,6 +178,51 @@ const MONEY_CASES: MoneyCase[] = [
     { ...ORDER, cancelReason: "CHANGED_MIND", xu: "7" },
     ["xu"],
   ],
+  ["PAYOUT_APPROVED_SELLER", { amount: "1000" }, []],
+  ["PAYOUT_PAID_SELLER", { amount: "1000" }, []],
+  [
+    "PAYOUT_FAILED_SELLER",
+    { amount: "1000", payoutFailure: "ACCOUNT_CLOSED" },
+    [],
+  ],
+  [
+    "PAYOUT_REJECTED_SELLER",
+    { amount: "1000", payoutRejectReason: "NOT_COVERED" },
+    [],
+  ],
+  ["MONEY_RELEASED_SELLER", { ...ORDER, amount: "1000" }, []],
+  [
+    "DEBT_OPENED_SELLER",
+    { ...ORDER, amount: "1000", debtCause: "REFUND" },
+    ["orderId"],
+  ],
+  [
+    "DEBT_CLOSED_SELLER",
+    { amount: "1000", adjustmentReason: "WRONG_BOOKING" },
+    ["adjustmentReason"],
+  ],
+  [
+    "WALLET_CREDITED_SELLER",
+    { ...ORDER, amount: "1000", adjustmentReason: "WRONG_BOOKING" },
+    ["orderId"],
+  ],
+  [
+    "WALLET_DEBITED_SELLER",
+    { ...ORDER, amount: "1000", adjustmentReason: "WRONG_BOOKING" },
+    ["orderId"],
+  ],
+  [
+    "UNMATCHED_MONEY_BUYER",
+    { ...ORDER, amount: "1000", unmatchedReason: "WRONG_AMOUNT" },
+    ["orderId"],
+  ],
+  [
+    "UNMATCHED_MONEY_ARRIVED_BUYER",
+    { ...ORDER, amount: "1000", paymentMethod: "MOCK_BANK" },
+    ["orderId"],
+  ],
+  ["UNMATCHED_MONEY_BY_HAND_BUYER", { ...ORDER, amount: "1000" }, ["orderId"]],
+  ["UNMATCHED_MONEY_DELAYED_BUYER", { ...ORDER, amount: "1000" }, ["orderId"]],
   [
     "REFUND_REQUESTED_SELLER",
     {
@@ -285,6 +337,12 @@ describe("noticeText", () => {
           expect(text.body, `${code} ${key}`).toBe(unknown);
         }
       }
+      expect(
+        noticeText(
+          notice("MONEY_RELEASED_SELLER", { amount: "1000" }),
+          language,
+        ).body,
+      ).toBe(unknown);
       for (const [code, params] of MONEY_CASES) {
         const without = { ...params, amount: undefined, xu: undefined };
         const zero = { ...params, amount: "0", xu: "0" };
@@ -495,6 +553,58 @@ describe("noticeText", () => {
     );
   });
 
+  it.each([
+    [
+      "PAYOUT_FAILED_SELLER",
+      { amount: "5000", payoutFailure: "ACCOUNT_CLOSED" },
+      "Khoản rút 5.000đ đã trở lại ví của bạn: tài khoản nhận tiền đã đóng.",
+      "The payout of 5,000đ is back in your wallet: the account is closed.",
+    ],
+    [
+      "PAYOUT_REJECTED_SELLER",
+      { amount: "5000", payoutRejectReason: "NOT_COVERED" },
+      "Khoản rút 5.000đ đã trở lại ví của bạn: số dư có thể rút không đủ, vì tiền đã hoàn hoặc đang bị giữ.",
+      "The payout of 5,000đ is back in your wallet: the money that can be paid out does not cover it, because it was refunded or is on hold.",
+    ],
+    [
+      "DEBT_OPENED_SELLER",
+      { ...ORDER, amount: "5000", debtCause: "REFUND" },
+      "Ví đang âm 5.000đ: khoản hoàn cho người mua của đơn #o1. Tiền bán hàng tiếp theo sẽ bù vào khoản này.",
+      "Your wallet is 5,000đ below zero: a refund to the buyer of order #o1. Your next sales will cover it.",
+    ],
+    [
+      "DEBT_OPENED_SELLER",
+      { amount: "5000", debtCause: "REFUND" },
+      "Ví đang âm 5.000đ: khoản hoàn cho người mua. Tiền bán hàng tiếp theo sẽ bù vào khoản này.",
+      "Your wallet is 5,000đ below zero: a refund to the buyer. Your next sales will cover it.",
+    ],
+    [
+      "DEBT_CLOSED_SELLER",
+      { amount: "5000", adjustmentReason: "WRONG_BOOKING" },
+      "Khoản âm trong ví, có lúc đến 5.000đ, đã được bù đủ. Lý do: Agora sửa một bút toán sai.",
+      "The debt in your wallet, 5,000đ at its highest, is covered. Reason: Agora corrected a wrong booking.",
+    ],
+    [
+      "DEBT_CLOSED_SELLER",
+      { amount: "5000" },
+      "Khoản âm trong ví, có lúc đến 5.000đ, đã được bù đủ.",
+      "The debt in your wallet, 5,000đ at its highest, is covered.",
+    ],
+  ])("writes the whole body of %s for %o", (code, params, vi, en) => {
+    expect(body(code, params)).toBe(vi);
+    expect(noticeText(notice(code, params), "en").body).toBe(en);
+  });
+
+  it("reads an empty order id as no order", () => {
+    const debt = { orderId: "", amount: "5000", debtCause: "REFUND" };
+    expect(body("DEBT_OPENED_SELLER", debt)).toBe(
+      body("DEBT_OPENED_SELLER", { ...debt, orderId: undefined }),
+    );
+    expect(body("MONEY_RELEASED_SELLER", { orderId: "", amount: "5000" })).toBe(
+      labelOf("notificationBody", undefined),
+    );
+  });
+
   describe("time zones", () => {
     const zone = process.env.TZ;
     afterEach(() => {
@@ -540,6 +650,11 @@ describe("noticeText", () => {
       returnReason: 99 as ReturnReason,
       rejectReason: 99 as ReturnRejectReason,
       paymentMethod: 99 as PaymentMethod,
+      payoutFailure: 99 as PayoutFailure,
+      payoutRejectReason: 99 as PayoutRejectReason,
+      debtCause: 99 as SellerDebtCause,
+      adjustmentReason: 99 as AdjustmentReason,
+      unmatchedReason: 99 as UnmatchedMoneyReason,
       units: 2,
       orderMoneyHeld: true,
       cashState: 99 as UndoMoneyState,
@@ -574,6 +689,11 @@ describe("noticeText", () => {
       rejectReason: "UNKNOWN",
       paymentMethod: "UNKNOWN",
       cancelReason: "UNKNOWN",
+      payoutFailure: "UNKNOWN",
+      payoutRejectReason: "UNKNOWN",
+      debtCause: "UNKNOWN",
+      adjustmentReason: "UNKNOWN",
+      unmatchedReason: "UNKNOWN",
       units: 2,
       cashState: "UNKNOWN",
       orderMoneyHeld: true,
