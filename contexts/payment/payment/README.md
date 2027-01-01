@@ -272,7 +272,7 @@ The service never migrates at startup.
 | Table | Holds | Used by |
 |---|---|---|
 | `payment_transactions` | status 1 PENDING, 2 PAID, 3 FAILED, 4 REFUNDED, 5 PARTIALLY_REFUNDED, 6 CANCELLED; `refunded_amount` and `refunded_xu`; `xu_amount`, the part the buyer paid with xu. Unique index on `order_id` where `status <> 6`; CHECKs tie status 4 and 5 to both refunded parts | payment RPCs, `CreatePayment` |
-| `cod_sales` | every completed cash-on-delivery order with its cash, xu and voucher part | settlement consumer, `ListPayouts` |
+| `cod_sales` | every completed cash-on-delivery order with its cash, xu and voucher part | settlement consumer, `ListPayouts`, `GetOrderStatement` |
 | `payout_requests` | bank details, status, `idempotency_key`, `resolution_reason`, `resolved_by`, `resolved_at`. Unique `(seller_id, idempotency_key)`; index `(status, created_at, id)` | `RequestPayout`, `ResolvePayout`, `ListPayouts`, `ListPayoutHistory` |
 | `released_orders` | orders that can no longer be returned: order id, seller id, time | settlement consumer, hold-back, `GetOrderStatement` |
 | `seller_debts` | one row per time a wallet was below 0: cause, peak, opened and closed; at most one open per seller | filled by `0012`; `AfterEntries` writes it once the payout states and the wallet corrections call it, no code does yet |
