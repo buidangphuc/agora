@@ -132,8 +132,9 @@ func TestAPlacedOrderCarriesItsXu(t *testing.T) {
 			t.Fatalf("saga holds xu = %v, err=%v, want %v", got.XuHeld, err, held)
 		}
 	}
-	placed, err := orders.PlaceOrders(t.Context(), sg.ID, []store.PlacedOrder{{Order: store.Order{Items: oneLine(700),
-		ID: "o1", BuyerID: "b1", SellerID: "s1", PaymentMethod: onlineMethod, CheckoutID: sg.ID,
+	placed, err := orders.PlaceOrders(t.Context(), sg.ID, []store.PlacedOrder{{Order: store.Order{
+		Items: oneLine(700),
+		ID:    "o1", BuyerID: "b1", SellerID: "s1", PaymentMethod: onlineMethod, CheckoutID: sg.ID,
 		ItemsSubtotal: 1000, ShippingFee: 200, DiscountAmount: 100, XuAmount: 400, TotalAmount: 700,
 	}}})
 	if err != nil || len(placed) != 1 {

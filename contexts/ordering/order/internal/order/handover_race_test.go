@@ -28,8 +28,9 @@ func (r paysAfterRead) GetOrder(ctx context.Context, id string) (store.Order, er
 func TestAPaymentBetweenTheReadAndTheHandOverIsNotShippedUnchecked(t *testing.T) {
 	ctx := context.Background()
 	repo := fake.NewInMemoryOrderRepository()
-	if _, err := repo.CreateOrder(ctx, store.Order{Items: oneLine(1),
-		ID: "ord_race", BuyerID: "b", SellerID: "s", Status: store.OrderStatusPending, PaymentMethod: onlinePaymentMethod,
+	if _, err := repo.CreateOrder(ctx, store.Order{
+		Items: oneLine(1),
+		ID:    "ord_race", BuyerID: "b", SellerID: "s", Status: store.OrderStatusPending, PaymentMethod: onlinePaymentMethod,
 	}); err != nil {
 		t.Fatal(err)
 	}

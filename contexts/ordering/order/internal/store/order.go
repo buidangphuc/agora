@@ -397,9 +397,9 @@ func insertOrderTx(ctx context.Context, tx pgx.Tx, order *Order, flashHeld *bool
 			item.ID = uuid.NewString()
 		}
 		item.OrderID = order.ID
-		const qItem = `INSERT INTO order_items (id, order_id, listing_id, variant_id, title, variant_name, quantity, unit_price, image_url, bundle_id, bundle_discount)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`
-		if _, err := tx.Exec(ctx, qItem, item.ID, item.OrderID, item.ListingID, item.VariantID, item.Title, item.VariantName, item.Quantity, item.UnitPrice, item.ImageURL, item.BundleID, item.BundleDiscount); err != nil {
+		const qItem = `INSERT INTO order_items (id, order_id, listing_id, variant_id, title, variant_name, quantity, unit_price, image_url, bundle_id, bundle_discount, position, goods_value)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`
+		if _, err := tx.Exec(ctx, qItem, item.ID, item.OrderID, item.ListingID, item.VariantID, item.Title, item.VariantName, item.Quantity, item.UnitPrice, item.ImageURL, item.BundleID, item.BundleDiscount, i+1, int64(0)); err != nil {
 			return fmt.Errorf("insert order item: %w", err)
 		}
 	}

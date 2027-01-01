@@ -71,8 +71,8 @@ func TestTheReturnLinesMigrationFillsOldOrdersAndReverses(t *testing.T) {
 	}
 	mustExec(t, pool, string(down))
 	if n := countRows(t, pool, `SELECT count(*) FROM information_schema.columns WHERE table_schema = current_schema()
-		AND column_name IN ('position', 'goods_value', 'reservation_id', 'request_key', 'asked_value', 'stock_state', 'stock_state_at')
-		AND table_name IN ('order_items', 'order_returns', 'order_undos')`); n != 0 {
+		AND (table_name, column_name) IN (('order_items', 'position'), ('order_items', 'goods_value'), ('order_items', 'reservation_id'),
+		('order_returns', 'request_key'), ('order_undos', 'asked_value'), ('order_undos', 'stock_state'), ('order_undos', 'stock_state_at'))`); n != 0 {
 		t.Fatalf("columns left after down = %d", n)
 	}
 	up, err := os.ReadFile(filepath.Join(dir, "0013_return_lines.up.sql"))
