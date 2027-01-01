@@ -567,6 +567,20 @@ func TestShippingFollowsTheUnits(t *testing.T) {
 	}
 }
 
+func TestAnAwardGivesTheShippingItNames(t *testing.T) {
+	calc := worked(t)
+	atMost := int64(397000)
+	parts, next := decide(t, calc, undocalc.Done{}, undocalc.Ask{
+		Units: []int64{3, 1}, NotCounted: []int64{3, 1}, GoodsAtMost: &atMost, Shipping: 3000,
+	})
+	want := undocalc.Parts{
+		Goods: 397000, Shipping: 3000, Money: 365502, Xu: 34498, Voucher: 50000, GoodsVoucher: 50000, Commission: 22350,
+	}
+	if parts != want || !next.GoodsClosed || next.ShippingClosed {
+		t.Fatalf("the award gives %+v, %+v", parts, next)
+	}
+}
+
 func TestAnySeriesByStoredLinesClosesTheOrder(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
 		s := anySale(t)
@@ -614,6 +628,9 @@ func TestAnySeriesByStoredLinesClosesTheOrder(t *testing.T) {
 					ask.GoodsAtMost = new(rapid.Int64Range(0, calc.GoodsPaid()).Draw(t, "at most"))
 				}
 			}
+			if !cancelled && rapid.IntRange(0, 3).Draw(t, "names shipping") == 0 {
+				ask.Shipping = rapid.Int64Range(0, calc.ShippingPaid()).Draw(t, "shipping")
+			}
 			got, next, err := calc.Decide(done, ask)
 			if err != nil {
 				t.Fatalf("%+v after %+v: %v", ask, done, err)
@@ -630,7 +647,7 @@ func TestAnySeriesByStoredLinesClosesTheOrder(t *testing.T) {
 			for i := range n {
 				all = all && next.Units != nil && next.Units[i] == quantities[i] && (next.NotCounted == nil || next.NotCounted[i] == 0)
 			}
-			if !cancelled && got.Shipping > 0 && !all {
+			if !cancelled && ask.Shipping == 0 && got.Shipping > 0 && !all {
 				t.Fatalf("%+v gives shipping before every unit counts: %+v", ask, next)
 			}
 			if calc.GoodsPaid() > 0 && next.Goods == calc.GoodsPaid() && !next.GoodsClosed || (all && !next.GoodsClosed) {
