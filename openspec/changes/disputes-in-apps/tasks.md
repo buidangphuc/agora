@@ -2,11 +2,11 @@ Needs the commit of `dispute-contract`. Lanes 1, 2 and 3 run side by side and be
 
 ## 1. Buyer
 
-- [ ] 1.1 Red: `UndoSection.test.tsx`: `shows the escalate button when DISPUTE is allowed`, `follows the answer and not the list of disputes`, `keeps the form of a failed dispute open when the offer goes`, `keeps the steps of the cash during a dispute`, `draws the whole card when the disputes were not read` (component, axe)
-- [ ] 1.2 Red: `actions.test.ts` and `EscalateDisputeModal.test.tsx` with the new texts and without a defendant; `OrderDisputeList.test.tsx` `draws nothing without a dispute`; `lib/gateway/disputes.test.ts` with the exact request (component, unit)
-- [ ] 1.3 `UndoSection`, the form, the history, action and gateway file; `domain/allowedActions.ts` and its test go; `sellerId` goes along the way
-- [ ] 1.4 Red then green: `refusals.contract.test.ts` with a row DISPUTE_OPEN and DISPUTE_NOT_ALLOWED planted in the test, so that it proves the texts before `engagement` adds its rows (contract)
-- [ ] 1.5 `FEATURES.yaml`, README of the app; `npm run check`
+- [x] 1.1 Red: `UndoSection.test.tsx`: `shows the escalate button when DISPUTE is allowed`, `follows the answer and not the list of disputes`, `keeps the form of a failed dispute open when the offer goes`, `keeps the steps of the cash during a dispute`, `draws the whole card when the disputes were not read` (component, axe)
+- [x] 1.2 Red: `actions.test.ts` and `EscalateDisputeModal.test.tsx` with the new texts and without a defendant; `OrderDisputeList.test.tsx` `draws nothing without a dispute`; `lib/gateway/disputes.test.ts` with the exact request (component, unit)
+- [x] 1.3 `UndoSection`, the form, the history, action and gateway file; `domain/allowedActions.ts` and its test go; `sellerId` goes along the way
+- [x] 1.4 Red then green: `refusals.contract.test.ts` with a row DISPUTE_OPEN and DISPUTE_NOT_ALLOWED planted in the test, so that it proves the texts before `engagement` adds its rows (contract)
+- [x] 1.5 `FEATURES.yaml`, README of the app; `npm run check`
 
 ## 2. Seller
 

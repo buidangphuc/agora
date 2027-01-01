@@ -9,6 +9,8 @@ export function OrderDisputeList({
   disputes: ViewDispute[];
   failed?: boolean;
 }) {
+  if (!failed && disputes.length === 0) return null;
+
   return (
     <section aria-label="Khiếu nại" className="space-y-3">
       <h3 className="text-sm font-bold text-text-primary">Khiếu nại</h3>
@@ -16,8 +18,6 @@ export function OrderDisputeList({
         <p className="text-sm text-text-secondary">
           Không tải được danh sách khiếu nại.
         </p>
-      ) : disputes.length === 0 ? (
-        <p className="text-sm text-text-secondary">Chưa có khiếu nại</p>
       ) : (
         <ul className="space-y-3">
           {disputes.map((d) => (

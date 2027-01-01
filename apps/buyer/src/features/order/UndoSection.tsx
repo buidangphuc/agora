@@ -20,7 +20,6 @@ import React, { useState } from "react";
 import { RetryButton } from "@/features/account/RetryButton";
 import { EscalateDisputeModal } from "@/features/dispute/EscalateDisputeModal";
 import { OrderDisputeList } from "@/features/dispute/OrderDisputeList";
-import { isOpenDispute } from "@/features/dispute/domain/allowedActions";
 import type { ViewDispute } from "@/lib/gateway/disputes";
 import type { UndoList, ViewUndo } from "@/lib/gateway/undos";
 
@@ -100,35 +99,24 @@ function ConfirmCashModal({
 
 export function UndoSection({
   orderId,
-  sellerId,
   method,
   list,
   disputes = [],
   disputesFailed = false,
 }: {
   orderId: string;
-  sellerId: string;
   method: PaymentMethod;
   list: UndoList;
   disputes?: ViewDispute[];
   disputesFailed?: boolean;
 }) {
-  const [created, setCreated] = useState<ViewDispute[]>([]);
   const [escalating, setEscalating] = useState<ViewUndo | null>(null);
   const [receiving, setReceiving] = useState<ViewUndo | null>(null);
-
-  const allDisputes = [
-    ...created.filter((c) => !disputes.some((d) => d.id === c.id)),
-    ...disputes,
-  ];
-  const disputed = (undo: ViewUndo) =>
-    allDisputes.some((d) => d.returnId === undo.returnId && isOpenDispute(d));
 
   const buttonsOf = (undo: ViewUndo) => {
     if (!isKnownStage(undo.stage)) return null;
     const confirm = undo.actions.includes(UndoAction.CONFIRM_CASH);
-    const dispute =
-      undo.actions.includes(UndoAction.DISPUTE) && !disputed(undo);
+    const dispute = undo.actions.includes(UndoAction.DISPUTE);
     if (!confirm && !dispute) return null;
     return (
       <>
@@ -175,7 +163,7 @@ export function UndoSection({
         ))
       )}
 
-      <OrderDisputeList disputes={allDisputes} failed={disputesFailed} />
+      <OrderDisputeList disputes={disputes} failed={disputesFailed} />
 
       {receiving !== null && (
         <ConfirmCashModal undo={receiving} onClose={() => setReceiving(null)} />
@@ -186,10 +174,8 @@ export function UndoSection({
           isOpen
           onClose={() => setEscalating(null)}
           orderId={orderId}
-          sellerId={sellerId}
           returnId={escalating.returnId}
           {...claimOf(escalating)}
-          onCreated={(d) => setCreated((cur) => [d, ...cur])}
         />
       )}
     </div>

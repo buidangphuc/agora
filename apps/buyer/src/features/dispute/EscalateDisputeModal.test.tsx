@@ -140,9 +140,8 @@ describe("EscalateDisputeModal", () => {
   );
 
   it("[Double click sends one request] is single-flight", async () => {
-    let resolve: (
-      v: Awaited<ReturnType<typeof createDisputeAction>>,
-    ) => void = () => {};
+    let resolve: (v: Awaited<ReturnType<typeof createDisputeAction>>) => void =
+      () => {};
     vi.mocked(createDisputeAction).mockReturnValue(
       new Promise((r) => {
         resolve = r;
