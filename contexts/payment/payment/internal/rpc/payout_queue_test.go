@@ -205,12 +205,11 @@ func TestAResolvedPayoutShowsAtMostTheLastFourOfALongerAccountNumber(t *testing.
 	f := newQueueFixture(t)
 	f.credit(t, "seller-a", 500, true)
 	for number, want := range map[string]string{
-		"7":              "*",
-		"1234":           "****",
-		"12345":          "*2345",
-		"số9":            "***",
-		"tàikhoản":       "****hoản",
-		store.MaskedText: store.MaskedText,
+		"7":        "*",
+		"1234":     "****",
+		"12345":    "*2345",
+		"số9":      "***",
+		"tàikhoản": "****hoản",
 	} {
 		req := bankReq("seller-a", 10)
 		req.AccountNumber = number

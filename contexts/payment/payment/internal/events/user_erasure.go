@@ -15,16 +15,16 @@ import (
 
 const userErasedType = "platform.identity.v1.UserErased"
 
-type SellerPayoutEraser interface {
-	EraseSellerPayouts(ctx context.Context, userID string) error
+type AccountEraser interface {
+	EraseAccount(ctx context.Context, userID string) error
 }
 
 type ErasureConsumer struct {
-	store  SellerPayoutEraser
+	store  AccountEraser
 	logger *slog.Logger
 }
 
-func NewErasureConsumer(store SellerPayoutEraser, logger *slog.Logger) *ErasureConsumer {
+func NewErasureConsumer(store AccountEraser, logger *slog.Logger) *ErasureConsumer {
 	if logger == nil {
 		logger = slog.Default()
 	}
@@ -51,8 +51,8 @@ func (c *ErasureConsumer) Handle(ctx context.Context, rec consume.Record) error 
 		c.logger.WarnContext(ctx, "payout erasure rejected: missing user_id", "event_id", env.GetEventId())
 		return permanent("UserErased missing user_id")
 	}
-	if err := c.store.EraseSellerPayouts(ctx, ev.GetUserId()); err != nil {
-		return fmt.Errorf("erase seller payouts: %w", err)
+	if err := c.store.EraseAccount(ctx, ev.GetUserId()); err != nil {
+		return fmt.Errorf("erase the account: %w", err)
 	}
 	c.logger.InfoContext(ctx, "payout erasure applied", "event_id", env.GetEventId())
 	return nil

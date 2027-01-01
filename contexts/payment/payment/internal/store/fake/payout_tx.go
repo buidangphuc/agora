@@ -32,6 +32,9 @@ func (r *InMemoryWalletRepository) RequestPayoutTx(_ context.Context, p store.Pa
 			return r.readLocked(x), nil
 		}
 	}
+	if l.money.erased[p.SellerID] {
+		return store.PayoutRequest{}, store.ErrSellerErased
+	}
 	if r.bannedLocked(p.SellerID) {
 		return store.PayoutRequest{}, store.ErrSellerBanned
 	}
@@ -106,4 +109,21 @@ func (r *InMemoryWalletRepository) ResolvePayoutTx(_ context.Context, id string,
 		l.money.payouts = append(l.money.payouts, next)
 	}
 	return store.PayoutResolution{PayoutRequest: next}, nil
+}
+
+func (r *InMemoryWalletRepository) EraseAccount(_ context.Context, userID string) error {
+	l := r.ledger
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	l.money.erased[userID] = true
+	for id, p := range r.payouts {
+		if p.SellerID == userID {
+			p.AccountNumber, p.AccountName = "", ""
+			r.payouts[id] = p
+		}
+	}
+	return nil
 }

@@ -18,6 +18,7 @@ var (
 	ErrPayoutStateChanged   = errors.New("the payout is no longer in a state for this step")
 	ErrPayoutMoneyIsBack    = errors.New("the money of this payout is back already")
 	ErrPayoutAccountErased  = errors.New("the account of the payout is erased")
+	ErrSellerErased         = errors.New("the account is erased")
 	ErrInvalidPayoutOutcome = errors.New("payout outcome must be approved, completed, failed or rejected")
 	ErrPayoutKeyRequired    = errors.New("payout idempotency key is required")
 	ErrPayoutKeyConflict    = errors.New("payout idempotency key was already used with a different amount")
@@ -50,6 +51,13 @@ func (r *PostgresWalletRepository) RequestPayoutTx(ctx context.Context, p Payout
 		return existing, nil
 	case !errors.Is(err, ErrPayoutNotFound):
 		return PayoutRequest{}, err
+	}
+	erased, err := AccountErased(ctx, tx, p.SellerID)
+	if err != nil {
+		return PayoutRequest{}, err
+	}
+	if erased {
+		return PayoutRequest{}, ErrSellerErased
 	}
 	if err := checkNotBanned(ctx, tx, p.SellerID); err != nil {
 		return PayoutRequest{}, err

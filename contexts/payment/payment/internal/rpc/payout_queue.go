@@ -51,9 +51,6 @@ func toAdminPayout(p store.PayoutRequest) *paymentv1.PayoutRequest {
 }
 
 func maskAccountNumber(number string) string {
-	if number == store.MaskedText {
-		return number
-	}
 	runes := []rune(number)
 	hidden := len(runes) - visibleAccountDigits
 	if hidden <= 0 {
