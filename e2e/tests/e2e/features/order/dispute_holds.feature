@@ -14,7 +14,9 @@ Feature: An open dispute holds the money and its end moves it
   Scenario: Disputes: A ruling on reported cash holds the wallet until the buyer confirms
     Given a seller with a credited online sale
     And a cash return of 100000 that the seller decided and reported as paid
-    When the buyer disputes it through the API and staff rule for the buyer with the whole limit
+    When the buyer disputes it through the API
+    Then while the dispute is open the seller card never says the order money is held
+    When staff rule for the buyer with the whole limit
     Then the refund is owed by the ruling and the wallet holds its cash
     And the wallet page names the held cash and the seller card never says the order money is held
     And the notices 133 and 134 exist once

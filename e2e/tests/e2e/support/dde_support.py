@@ -7,6 +7,7 @@ helpers and the audit trail is read with QueryAuditLog as admin. Timers come fro
 from __future__ import annotations
 
 import logging
+import time
 from typing import Any
 
 import httpx
@@ -53,6 +54,21 @@ def order_with_return(w: OicWorld, order: str, state: str, ret: str) -> tuple[st
 
 def remember(dispute_id: str) -> None:
     OPENED.append(dispute_id)
+
+
+def remember_order_disputes(
+    w: OicWorld, actor: Actor, order_id: str, timeout: float = 30.0
+) -> list[dict]:
+    body = {"orderId": order_id}
+    deadline = time.monotonic() + timeout
+    while True:
+        found = ok(post(w, actor, ENGAGEMENT, "ListOrderDisputes", body)).get("disputes", [])
+        if found or time.monotonic() >= deadline:
+            break
+        time.sleep(1)
+    for dispute in found:
+        remember(dispute["id"])
+    return found
 
 
 def create_dispute(
@@ -118,10 +134,14 @@ def end_opened_disputes() -> None:
     if not ids:
         return
     w = OicWorld()
+    failures: list[str] = []
     for dispute_id in ids:
         try:
             staff = admin(w)
             if get_dispute(w, staff, dispute_id).get("status") in (OPEN, INVESTIGATING):
                 ok(resolve(w, staff, dispute_id, REJECTED))
-        except Exception:
-            LOGGER.exception("dispute %s was left open", dispute_id)
+        except Exception as failure:
+            failures.append(type(failure).__name__)
+    if failures:
+        kinds = ", ".join(sorted(set(failures)))
+        LOGGER.warning("%d disputes may be left open: %s", len(failures), kinds)

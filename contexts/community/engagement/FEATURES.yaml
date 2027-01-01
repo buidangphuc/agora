@@ -519,13 +519,13 @@ features:
     services: [engagement, order, gateway]
     preconditions:
       login: buyer
-      seed_tag: needsOrder
     api:
       exercised: [engagement.v1.CreateDispute]
     acceptance:
       - Given a buyer who placed an order on a seller's listing and a second buyer who did not
       - When a buyer who did not place the order opens a dispute on it
       - Then the gateway answers HTTP 404
+      - And the buyer still reads a dispute as allowed on that return
     tags: [engagement, authz]
     status: automated
     covered_by: "security/dispute_access.feature::A stranger cannot open a dispute on someone else's order"

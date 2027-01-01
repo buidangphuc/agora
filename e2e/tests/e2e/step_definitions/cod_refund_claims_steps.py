@@ -53,6 +53,8 @@ def buyer_reports(world: World, label: str) -> None:
     page.get_by_role("button", name=label).click()
     page.get_by_test_id("dispute-reason").fill("Tôi chưa nhận được tiền")
     page.get_by_test_id("dispute-submit").click()
+    w = world_of(world)
+    d.remember_order_disputes(w, w.actors["buyer"], w.orders["order"])
     expect(page.get_by_test_id("dispute-item").first).to_contain_text(
         "Đang chờ xử lý", timeout=timeouts.DEFAULT
     )

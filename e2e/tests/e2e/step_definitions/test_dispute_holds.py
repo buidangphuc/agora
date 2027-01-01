@@ -45,12 +45,9 @@ def dispute_in_browser(world: World, dh: OicWorld) -> None:
     button.click()
     world.page.get_by_test_id("dispute-reason").fill("Hàng không đúng mô tả")
     world.page.get_by_test_id("dispute-submit").click()
-    expect(world.page.get_by_test_id("dispute-item").first).to_be_visible(timeout=timeouts.DEFAULT)
-    body = {"orderId": dh.orders["order"]}
-    found = ok(post(dh, dh.actors["buyer"], d.ENGAGEMENT, "ListOrderDisputes", body))
-    (dispute,) = found["disputes"]
+    (dispute,) = d.remember_order_disputes(dh, dh.actors["buyer"], dh.orders["order"])
     dh.data["dispute_id"] = dispute["id"]
-    d.remember(dispute["id"])
+    expect(world.page.get_by_test_id("dispute-item").first).to_be_visible(timeout=timeouts.DEFAULT)
 
 
 @then("both parties read the dispute before the ruling and the seller has one notice 130")
@@ -79,7 +76,9 @@ def staff_award(world: World, dh: OicWorld, amount: int) -> None:
     sign_in_admin_app(world, member["token"])
     h.queue_link(world, world.page, dh.data["dispute_id"]).click()
     card = detail_card(world.page)
-    card.get_by_role("button", name="Bắt đầu điều tra", exact=True).click()
+    start = card.get_by_role("button", name="Bắt đầu điều tra", exact=True)
+    world.get_page(PageName.ORDER_DETAIL).wait_until_interactive(start)
+    start.click()
     resolve = card.get_by_role("button", name="Giải quyết", exact=True)
     expect(resolve).to_be_visible(timeout=timeouts.NAVIGATION)
     choose_ruling(card, "Người mua thắng")
@@ -118,9 +117,22 @@ def cash_return(dh: OicWorld) -> None:
     h.reported_cash_return(dh)
 
 
-@when("the buyer disputes it through the API and staff rule for the buyer with the whole limit")
-def ruled_for_buyer(dh: OicWorld) -> None:
+@when("the buyer disputes it through the API")
+def disputed_through_api(dh: OicWorld) -> None:
     h.open_dispute(dh)
+
+
+@then("while the dispute is open the seller card never says the order money is held")
+def not_held_in_dispute(world: World, dh: OicWorld) -> None:
+    undo = h.wait_stage(dh, dh.actors["seller"], h.IN_DISPUTE)
+    assert not undo.get("orderMoneyHeld"), undo
+    card = h.open_card(world, dh, "seller")
+    expect(card.get_by_test_id("undo-badge")).to_have_text("Đang khiếu nại")
+    expect(card).not_to_contain_text(HELD_SENTENCE)
+
+
+@when("staff rule for the buyer with the whole limit")
+def ruled_for_buyer(dh: OicWorld) -> None:
     h.rule(dh, "BUYER_FAVOUR")
 
 
