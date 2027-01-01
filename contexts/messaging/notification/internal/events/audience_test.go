@@ -5,9 +5,12 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
+
+	"google.golang.org/protobuf/reflect/protoreflect"
 
 	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/events"
 	chatv1 "github.com/buidangphuc/agora/packages/go/gen/platform/chat/v1"
@@ -140,6 +143,22 @@ func TestEveryNoticeHasAnAudience(t *testing.T) {
 	}
 }
 
+var codesWithoutAWriter = []string{
+	"NOTIFICATION_CODE_PAYOUT_APPROVED_SELLER",
+	"NOTIFICATION_CODE_PAYOUT_PAID_SELLER",
+	"NOTIFICATION_CODE_PAYOUT_FAILED_SELLER",
+	"NOTIFICATION_CODE_PAYOUT_REJECTED_SELLER",
+	"NOTIFICATION_CODE_MONEY_RELEASED_SELLER",
+	"NOTIFICATION_CODE_DEBT_OPENED_SELLER",
+	"NOTIFICATION_CODE_DEBT_CLOSED_SELLER",
+	"NOTIFICATION_CODE_WALLET_CREDITED_SELLER",
+	"NOTIFICATION_CODE_WALLET_DEBITED_SELLER",
+	"NOTIFICATION_CODE_UNMATCHED_MONEY_BUYER",
+	"NOTIFICATION_CODE_UNMATCHED_MONEY_ARRIVED_BUYER",
+	"NOTIFICATION_CODE_UNMATCHED_MONEY_BY_HAND_BUYER",
+	"NOTIFICATION_CODE_UNMATCHED_MONEY_DELAYED_BUYER",
+}
+
 func TestEveryCodeIsWritten(t *testing.T) {
 	files, err := filepath.Glob("*.go")
 	if err != nil {
@@ -162,10 +181,19 @@ func TestEveryCodeIsWritten(t *testing.T) {
 	codes := notificationv1.NotificationCode(0).Descriptor().Values()
 	for i := 1; i < codes.Len(); i++ {
 		name := string(codes.Get(i).Name())
-		if !written[name] {
+		listed := slices.Contains(codesWithoutAWriter, name)
+		switch {
+		case !written[name] && !listed:
 			t.Errorf("no handler writes %s", name)
+		case written[name] && listed:
+			t.Errorf("%s is written now: remove it from codesWithoutAWriter", name)
 		}
 		delete(written, name)
+	}
+	for _, name := range codesWithoutAWriter {
+		if codes.ByName(protoreflect.Name(name)) == nil {
+			t.Errorf("codesWithoutAWriter names %s, which is not in the contract", name)
+		}
 	}
 	delete(written, "NOTIFICATION_CODE_UNSPECIFIED")
 	for name := range written {

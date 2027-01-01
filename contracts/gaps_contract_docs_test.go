@@ -119,8 +119,8 @@ func catalogueProblems(src string, actions []string) []string {
 		return []string{"audit catalogue: WriteAuditEventRequest not found"}
 	}
 	var problems []string
-	if !strings.Contains(c, "Action catalogue (46)") {
-		problems = append(problems, "audit catalogue: header is not 'Action catalogue (46)'")
+	if !strings.Contains(c, "Action catalogue (47)") {
+		problems = append(problems, "audit catalogue: header is not 'Action catalogue (47)'")
 	}
 	for _, a := range actions {
 		if !strings.Contains(c, a) {
@@ -280,10 +280,10 @@ func TestTrustLegalContract_AuditCatalogueCounts26(t *testing.T) {
 func TestAuditCatalogueListsThePayoutResolve(t *testing.T) {
 	const action = "payment.resolve_payout"
 	audit := readSrc(t, auditPath)
-	for _, p := range catalogueProblems(audit, []string{action, "return.cod_flag_resolve", "voucher.delete"}) {
+	for _, p := range catalogueProblems(audit, []string{action, "payment.wallet_adjust", "return.cod_flag_resolve", "voucher.delete"}) {
 		t.Error(p)
 	}
-	lacking := "// Action catalogue (46):\n//   review.hide\nmessage WriteAuditEventRequest {\n}\n"
+	lacking := "// Action catalogue (47):\n//   review.hide\nmessage WriteAuditEventRequest {\n}\n"
 	if got := catalogueProblems(lacking, []string{action}); len(got) != 1 || !strings.Contains(got[0], action) {
 		t.Errorf("problems of a catalogue without %s = %v, want exactly that one", action, got)
 	}

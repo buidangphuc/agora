@@ -42,6 +42,7 @@
     {"name": "user.view", "area": "user", "sensitive": false, "owner_only": false, "view": ""},
     {"name": "voucher.edit", "area": "promotion", "sensitive": false, "owner_only": false, "view": "voucher.view"},
     {"name": "voucher.view", "area": "promotion", "sensitive": false, "owner_only": false, "view": ""},
+    {"name": "wallet.adjust", "area": "finance", "sensitive": true, "owner_only": false, "view": "wallet.view"},
     {"name": "wallet.view", "area": "finance", "sensitive": false, "owner_only": false, "view": ""},
     {"name": "xu.view", "area": "finance", "sensitive": false, "owner_only": false, "view": ""}
   ]

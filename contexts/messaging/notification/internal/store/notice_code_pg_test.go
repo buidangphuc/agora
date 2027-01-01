@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
@@ -36,15 +37,25 @@ func TestANoticeKeepsItsCodeAndEveryParameter(t *testing.T) {
 		Deadline:         timestamppb.New(time.Date(2026, 12, 31, 1, 2, 3, 4000, time.UTC)),
 		ModerationReason: listingv1.ModerationReason_MODERATION_REASON_COUNTERFEIT.Enum(),
 		MessageExcerpt:   proto.String(""), SenderErased: proto.Bool(false),
-		ParcelReason:  logisticsv1.ParcelReason_PARCEL_REASON_NO_ANSWER.Enum(),
-		CancelReason:  orderv1.CancelReason_CANCEL_REASON_PARCEL_LOST.Enum(),
-		UndoKind:      orderv1.UndoKind_UNDO_KIND_GOODWILL.Enum(),
-		ReturnReason:  orderv1.ReturnReason_RETURN_REASON_DAMAGED.Enum(),
-		RejectReason:  orderv1.ReturnRejectReason_RETURN_REJECT_REASON_GOODS_USED.Enum(),
-		PaymentMethod: paymentv1.PaymentMethod_PAYMENT_METHOD_MOCK_MOMO.Enum(),
+		ParcelReason:       logisticsv1.ParcelReason_PARCEL_REASON_NO_ANSWER.Enum(),
+		CancelReason:       orderv1.CancelReason_CANCEL_REASON_PARCEL_LOST.Enum(),
+		UndoKind:           orderv1.UndoKind_UNDO_KIND_GOODWILL.Enum(),
+		ReturnReason:       orderv1.ReturnReason_RETURN_REASON_DAMAGED.Enum(),
+		RejectReason:       orderv1.ReturnRejectReason_RETURN_REJECT_REASON_GOODS_USED.Enum(),
+		PaymentMethod:      paymentv1.PaymentMethod_PAYMENT_METHOD_MOCK_MOMO.Enum(),
+		PayoutFailure:      paymentv1.PayoutFailure_PAYOUT_FAILURE_ACCOUNT_CLOSED.Enum(),
+		PayoutRejectReason: paymentv1.PayoutRejectReason_PAYOUT_REJECT_REASON_ON_REQUEST.Enum(),
+		DebtCause:          paymentv1.SellerDebtCause_SELLER_DEBT_CAUSE_REFUND.Enum(),
+		AdjustmentReason:   paymentv1.AdjustmentReason_ADJUSTMENT_REASON_DEBT_REPAID.Enum(),
+		UnmatchedReason:    paymentv1.UnmatchedMoneyReason_UNMATCHED_MONEY_REASON_WRONG_AMOUNT.Enum(),
 	}
-	if fields := params.ProtoReflect().Descriptor().Fields(); fields.Len() != 20 {
-		t.Fatalf("NotificationParams has %d fields, this test sets 20", fields.Len())
+	set := 0
+	params.ProtoReflect().Range(func(protoreflect.FieldDescriptor, protoreflect.Value) bool {
+		set++
+		return true
+	})
+	if fields := params.ProtoReflect().Descriptor().Fields(); fields.Len() != set {
+		t.Fatalf("NotificationParams has %d fields, this test sets %d", fields.Len(), set)
 	}
 	code := notificationv1.NotificationCode_NOTIFICATION_CODE_LISTING_REJECTED_SELLER
 	if _, err := repo.CreateNotification(context.Background(), &notificationv1.Notification{UserId: "alice", Audience: notificationv1.NotificationAudience_NOTIFICATION_AUDIENCE_BUYER, Code: code, Params: params}); err != nil {
