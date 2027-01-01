@@ -15,7 +15,8 @@ import (
 type QueuedPayout struct {
 	Payout        store.PayoutRequest
 	SellerBalance int64
-	CanComplete   bool
+	CanApprove    bool
+	MoneyShort    bool
 	XuIncome      int64
 	XuShareBps    int32
 	NeedsReview   bool
@@ -45,12 +46,17 @@ func (x xuReview) judge(income store.XuIncome) (shareBps int32, review bool) {
 	return int32(bps), x.percent > 0 && bps >= int64(x.percent)*100 && income.Xu >= x.min
 }
 
-func (s *Service) ListPayouts(ctx context.Context, status store.PayoutStatus, cursor string, pageSize int) ([]QueuedPayout, string, int64, error) {
+func (s *Service) ListPayouts(ctx context.Context, f store.PayoutFilter, cursor string, pageSize int) ([]QueuedPayout, string, int64, error) {
 	after, err := decodePayoutCursor(cursor)
 	if err != nil {
 		return nil, "", 0, err
 	}
-	payouts, total, err := s.walletRepo.ListPayouts(ctx, store.PayoutFilter{Status: status}, after, pageSize+1)
+	if f.TransferCode != "" {
+		if f.TransferCode, err = checkTransferCode(f.TransferCode); err != nil {
+			return nil, "", 0, err
+		}
+	}
+	payouts, total, err := s.walletRepo.ListPayouts(ctx, f, after, pageSize+1)
 	if err != nil {
 		return nil, "", 0, err
 	}
@@ -84,12 +90,13 @@ func (s *Service) ListPayouts(ctx context.Context, status store.PayoutStatus, cu
 	}
 	rows := make([]QueuedPayout, 0, len(payouts))
 	for i, p := range payouts {
-		f, income := funds[i], incomes[p.SellerID]
+		money, income := funds[i], incomes[p.SellerID]
 		share, review := s.xuReview.judge(income)
 		rows = append(rows, QueuedPayout{
 			Payout:        p,
-			SellerBalance: f.Balance,
-			CanComplete:   p.Status == store.PayoutStatusPending && !f.Short(),
+			SellerBalance: money.Balance,
+			CanApprove:    p.Status == store.PayoutStatusPending && !p.AccountErased && !money.Short(),
+			MoneyShort:    p.Status == store.PayoutStatusProcessing && money.Short(),
 			XuIncome:      income.Xu,
 			XuShareBps:    share,
 			NeedsReview:   review,
