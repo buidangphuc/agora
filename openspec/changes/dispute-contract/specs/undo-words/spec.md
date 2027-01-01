@@ -80,6 +80,6 @@ An award above 0 SHALL always give exactly one line that names it and the ruling
 
 #### Scenario: Undo words: Every code of the money flows has a text
 
-- **WHEN** the codes 1 to 3, 7, 9, 27, 100 to 118 and 130 to 137 are written with all parameters that the contract names, again without each required one, and again without each optional one
+- **WHEN** the codes 1 to 3, 7, 9, 27, 100 to 118, 120, 121 and 130 to 137 are written with all parameters that the contract names, again without each required one, and again without each optional one
 - **THEN** the first give a title and a body that hold the values, the second the text of an unknown notice, the third a whole sentence without the phrase, and none shows a placeholder
 - **VERIFIED BY**: `packages/web/contract/src/views/notifications.test.ts` `writes every code with its parameters in %s`, `packages/web/contract/src/views/notifications.test.ts` `shows no placeholder when a value is missing in %s`, `packages/web/contract/src/views/notifications.test.ts` `leaves out an optional phrase in %s`

@@ -56,7 +56,7 @@
 
 ### Requirement: Each stage tells the people it concerns
 
-`notification` SHALL build the notices of a claim, a refund and a cancel from the stage in `ReturnChanged`, `UndoDecided` and `UndoProgressed`, by the tables of the designs of the changes `undo-feedback-contract` and `dispute-contract`, the second one first. Each fact SHALL have one event that tells it. A notice SHALL be a code with parameters and hold no sentence and no typed text. The amounts and the deadline SHALL be those of the event; `notification` SHALL compute none. A stage that is unset or not in the table SHALL give no notice and no error.
+`notification` SHALL build the notices of a claim, a refund and a cancel from the stage in `ReturnChanged`, `UndoDecided` and `UndoProgressed`, by the table of the design of change `undo-feedback-contract` with the rows that the design of change `return-lines-contract` changes, and by the table of the design of change `dispute-contract`, which goes before both. Each fact SHALL have one event that tells it. A notice SHALL be a code with parameters and hold no sentence and no typed text. The amounts and the deadline SHALL be those of the event; `notification` SHALL compute none. A stage that is unset or not in the table SHALL give no notice and no error.
 
 #### Scenario: Money notices: Every event gives the notices of the table
 

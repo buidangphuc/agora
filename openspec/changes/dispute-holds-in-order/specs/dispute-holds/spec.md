@@ -93,7 +93,7 @@ One function SHALL say whether the buyer can dispute a return. The offer in `Lis
 
 - **WHEN** staff reject a dispute about owed cash on day 10, and the seller stays silent
 - **THEN** DISPUTE is not offered and a hold is refused until day 13, which is the deadline of the stage, and both work from then on
-- **VERIFIED BY**: `contexts/ordering/order/internal/store/dispute_hold_pg_test.go` `TestOwedCashCanBeDisputedAgainAfterThreeDays`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/dispute_ruling_pg_test.go` `TestOwedCashCanBeDisputedAgainAfterThreeDays`
 
 #### Scenario: Dispute right: A report during the dispute keeps its seven days
 

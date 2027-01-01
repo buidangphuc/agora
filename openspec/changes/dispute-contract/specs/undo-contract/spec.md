@@ -2,7 +2,7 @@
 
 ### Requirement: A claim and its cash travel in two events
 
-`order.proto` SHALL define `ReturnChanged` with the ids, the new and the previous status, the kind, the actor, the reason code and the amounts of a return, and `UndoProgressed` with the ids, the new and the previous state of the money, the money that goes back and the xu of an undo. Neither SHALL carry typed text. `OrderReturnsClosed` SHALL say whether all goods of the order were undone. `OrderReturn` SHALL carry its kind.
+`order.proto` SHALL define `ReturnChanged` with the ids, the new and the previous status, the kind, the actor, the reason code, the amounts and the returned lines with their units of a return, and `UndoProgressed` with the ids, the new and the previous state of the money, the money that goes back and the xu of an undo. Neither SHALL carry typed text or the title of a product. `OrderReturnsClosed` SHALL say whether all goods of the order were undone. `OrderReturn` SHALL carry its kind.
 
 #### Scenario: One decider contract: The new events have fixed names and numbers
 
@@ -21,6 +21,12 @@
 - **WHEN** `buf breaking` compares the contract with `main`, and the descriptor test reads `CancelReason`, `UndoActor`, `Order` and `OrderShipped`
 - **THEN** nothing earlier is changed or missing, and the values 9 to 12 of `CancelReason`, the value 7 of `UndoActor`, field 34 of `Order` and the fields 7 to 14 of `OrderShipped` are free or hold the names of logistics
 - **VERIFIED BY**: `contracts/platform/order/v1/goodwill_contract_test.go` `TestTheNumbersOfLogisticsStayFree`
+
+#### Scenario: Return lines contract: A claim names its lines in every status
+
+- **WHEN** the descriptor test reads the field 40 of `ReturnChanged` and `ReturnLineFact`
+- **THEN** they have the names, numbers and types of the design, and a line does not carry an amount or a title
+- **VERIFIED BY**: `contracts/platform/order/v1/return_lines_contract_test.go` `TestTheEventsNameTheReturnedLines`
 
 ### Requirement: An order names the stage of everything that takes it back
 

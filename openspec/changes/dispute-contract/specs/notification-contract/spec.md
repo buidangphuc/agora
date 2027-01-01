@@ -2,7 +2,7 @@
 
 ### Requirement: A notice about money has its own type, reader and code
 
-`notification.proto` SHALL define the type `NOTIFICATION_TYPE_MONEY` with the comment that it cannot be switched off, `NotificationAudience` with buyer and seller, the audience of a notice and of the list, the count and the mark of all, and the codes 100 to 118 and 130 to 137 with a comment that names their parameters and says which are optional. The parameters 18 to 21 and 26 SHALL be enums, and 25 a flag. The numbers 29 to 99 SHALL stay free for logistics.
+`notification.proto` SHALL define the type `NOTIFICATION_TYPE_MONEY` with the comment that it cannot be switched off, `NotificationAudience` with buyer and seller, the audience of a notice and of the list, the count and the mark of all, and the codes 100 to 118, 120, 121 and 130 to 137 with a comment that names their parameters and says which are optional. The parameters 18 to 21 and 26 SHALL be enums, the parameter 22 SHALL be a count of units and the parameter 25 a flag. The numbers 29 to 99 SHALL stay free for logistics.
 
 #### Scenario: Money notices: The codes and parameters have fixed names and numbers
 
@@ -12,7 +12,7 @@
 
 #### Scenario: Money notices: A parameter does not carry typed text
 
-- **WHEN** the descriptor test walks the parameters that the comments of the codes 9, 100 to 118 and 130 to 137 name
+- **WHEN** the descriptor test walks the parameters that the comments of the codes 9, 100 to 118, 120, 121 and 130 to 137 name
 - **THEN** each is an id of an order, a number, a time, a flag or an enum, and none is a note, a bank account or a person
 - **VERIFIED BY**: `contracts/platform/notification/v1/money_notice_contract_test.go` `TestAMoneyNoticeCarriesNoTypedText`
 
