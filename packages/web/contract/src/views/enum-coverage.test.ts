@@ -39,7 +39,11 @@ interface Screen {
 const screens: Record<string, Screen> = {
   order: {
     type: proto3.getEnumType(OrderStatus),
-    show: (status) => mapOrder(new Order({ status })).statusText,
+    show: (status) =>
+      labelOf(
+        "orderStatus",
+        OrderStatus[mapOrder(new Order({ status })).status],
+      ),
     texts: {
       PENDING: "Chờ xử lý",
       PAID: "Đã thanh toán",
@@ -61,7 +65,11 @@ const screens: Record<string, Screen> = {
   },
   return: {
     type: proto3.getEnumType(ReturnStatus),
-    show: (status) => mapReturn(new OrderReturn({ status })).statusText,
+    show: (status) =>
+      labelOf(
+        "returnStatus",
+        ReturnStatus[mapReturn(new OrderReturn({ status })).status],
+      ),
     texts: {
       PENDING: "Chờ duyệt",
       APPROVED: "Đã duyệt",
@@ -73,7 +81,12 @@ const screens: Record<string, Screen> = {
   payment: {
     type: proto3.getEnumType(PaymentStatus),
     show: (status) =>
-      mapTransaction(new PaymentTransaction({ status })).statusText,
+      labelOf(
+        "paymentStatus",
+        PaymentStatus[
+          mapTransaction(new PaymentTransaction({ status })).status
+        ],
+      ),
     texts: {
       PENDING: "Chờ thanh toán",
       PAID: "Đã thanh toán",

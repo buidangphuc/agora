@@ -12,7 +12,7 @@ import {
   ShipmentStatus,
 } from "../generated/platform/order/v1/order_pb";
 import type { PaymentMethod } from "../generated/platform/payment/v1/payment_pb";
-import { getPaymentMethodText } from "./payment";
+import { type Language, labelOf } from "./labels";
 
 export interface ViewOrderItem {
   id: string;
@@ -32,7 +32,6 @@ export interface ViewOrder {
   buyerId: string;
   sellerId: string;
   status: OrderStatus;
-  statusText: string;
   /** The money the buyer pays; `orderValue` adds the xu. */
   totalAmount: number;
   xuAmount: number;
@@ -40,7 +39,6 @@ export interface ViewOrder {
   itemsSubtotal: number;
   shippingFee: number;
   paymentMethod: PaymentMethod;
-  paymentMethodText: string;
   currency: string;
   discountAmount: number;
   voucherCode: string;
@@ -73,21 +71,20 @@ export function isoTs(ts?: { seconds: bigint }): string {
   return ts ? new Date(Number(ts.seconds) * 1000).toISOString() : "";
 }
 
-export const ORDER_STATUS_TEXT: Record<OrderStatus, string> = {
-  [OrderStatus.UNSPECIFIED]: "Không xác định",
-  [OrderStatus.PENDING]: "Chờ xử lý",
-  [OrderStatus.PAID]: "Đã thanh toán",
-  [OrderStatus.SHIPPED]: "Đang giao hàng",
-  [OrderStatus.COMPLETED]: "Đã hoàn thành",
-  [OrderStatus.CANCELLED]: "Đã hủy",
-};
+export function orderStatusText(
+  status: OrderStatus,
+  language?: Language,
+): string {
+  return labelOf("orderStatus", OrderStatus[status], language);
+}
 
-export function orderStateText(o: {
-  status: OrderStatus;
-  deliveredAt?: string;
-}): string {
-  if (o.status === OrderStatus.SHIPPED && o.deliveredAt) return "Đã giao";
-  return ORDER_STATUS_TEXT[o.status] ?? "Không xác định";
+export function orderStateText(
+  o: { status: OrderStatus; deliveredAt?: string },
+  language?: Language,
+): string {
+  if (o.status === OrderStatus.SHIPPED && o.deliveredAt)
+    return labelOf("phrase", "ORDER_DELIVERED", language);
+  return orderStatusText(o.status, language);
 }
 
 function mapOrderItem(it: OrderItem): ViewOrderItem {
@@ -129,17 +126,12 @@ export function mapOrder(o: Order): ViewOrder {
     buyerId: o.buyerId,
     sellerId: o.sellerId,
     status: o.status,
-    statusText: orderStateText({
-      status: o.status,
-      deliveredAt: isoTs(o.deliveredAt),
-    }),
     totalAmount: Number(o.totalAmount),
     xuAmount,
     orderValue: Number(o.totalAmount) + xuAmount,
     itemsSubtotal,
     shippingFee,
     paymentMethod: o.paymentMethod,
-    paymentMethodText: getPaymentMethodText(o.paymentMethod),
     currency: o.currency || "VND",
     discountAmount: Number(o.discountAmount) || 0,
     voucherCode: o.voucherCode || "",
@@ -229,26 +221,15 @@ export interface ViewOrderReturn {
   reason: string;
   refundAmount: number;
   status: ReturnStatus;
-  statusText: string;
   kind: Exclude<ReturnKind, ReturnKind.UNSPECIFIED>;
   canEscalate: boolean;
 }
 
-export function getReturnStatusText(s: ReturnStatus): string {
-  switch (s) {
-    case ReturnStatus.PENDING:
-      return "Chờ duyệt";
-    case ReturnStatus.APPROVED:
-      return "Đã duyệt";
-    case ReturnStatus.REJECTED:
-      return "Đã từ chối";
-    case ReturnStatus.REFUND_DECIDED:
-      return "Đã chấp nhận hoàn tiền";
-    case ReturnStatus.CLOSED:
-      return "Đã đóng";
-    default:
-      return "Chưa xác định";
-  }
+export function getReturnStatusText(
+  s: ReturnStatus,
+  language?: Language,
+): string {
+  return labelOf("returnStatus", ReturnStatus[s], language);
 }
 
 export function mapReturn(r: OrderReturn): ViewOrderReturn {
@@ -258,7 +239,6 @@ export function mapReturn(r: OrderReturn): ViewOrderReturn {
     reason: r.reason,
     refundAmount: Number(r.refundAmount),
     status: r.status,
-    statusText: getReturnStatusText(r.status),
     kind: r.kind || ReturnKind.GOODS,
     canEscalate: r.canEscalate,
   };
