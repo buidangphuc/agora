@@ -24,16 +24,30 @@ import type {
   NotificationCode,
 } from "../../generated/platform/notification/v1/notification_pb";
 import type {
+  OrderStatus,
   ReturnReason,
   ReturnRejectReason,
+  ReturnStatus,
+  SagaStepKind,
+  SagaStepStatus,
+  SellerCodFlagOutcome,
+  SellerCodFlagStatus,
   UndoAction,
   UndoKind,
   UndoQueue,
   UndoStage,
 } from "../../generated/platform/order/v1/order_pb";
 import type {
+  PaymentMethod,
+  PaymentRefundSource,
+  PaymentStatus,
+  PayoutStatus,
   ProviderRefundError,
+  ProviderRefundStatus,
   UndoRefusal,
+  UnmatchedMoneyReason,
+  WalletEntryStatus,
+  WalletTransactionType,
 } from "../../generated/platform/payment/v1/payment_pb";
 import type {
   AdCampaignStatus,
@@ -63,19 +77,12 @@ import type {
 import type { VoucherState } from "../vouchers";
 
 export type ServiceHealthStatus =
-  | "HEALTHY"
-  | "DEGRADED"
-  | "IDLE"
-  | "NO_DATA"
-  | "UNKNOWN";
+  "HEALTHY" | "DEGRADED" | "IDLE" | "NO_DATA" | "UNKNOWN";
 
 type NoticeCode = keyof typeof NotificationCode;
 
 type DeliveryEnd =
-  | "PARCEL_RETURNED"
-  | "PARCEL_LOST"
-  | "PARCEL_DAMAGED"
-  | "PICKUP_FAILED";
+  "PARCEL_RETURNED" | "PARCEL_LOST" | "PARCEL_DAMAGED" | "PICKUP_FAILED";
 
 export interface Labels {
   kycDocumentType: Record<keyof typeof KycDocumentType, string>;
@@ -161,7 +168,10 @@ export interface Labels {
     | "CHARGE_MAYBE_PAID"
     | "CHARGE_NOT_TAKEN"
     | "ARRIVAL_BY_HAND"
-    | "ARRIVAL_TO",
+    | "ARRIVAL_TO"
+    | "ORDER_DELIVERED"
+    | "PAID_BY_HAND"
+    | "ORDER_REFUND",
     string
   >;
   quickReply: Record<keyof typeof QuickReply, string>;
@@ -175,6 +185,20 @@ export interface Labels {
     | "PRIORITY_SUPPORT",
     string
   >;
+  orderStatus: Record<keyof typeof OrderStatus, string>;
+  returnStatus: Record<keyof typeof ReturnStatus, string>;
+  sagaStepKind: Record<keyof typeof SagaStepKind, string>;
+  sagaStepStatus: Record<keyof typeof SagaStepStatus, string>;
+  sellerCodFlagStatus: Record<keyof typeof SellerCodFlagStatus, string>;
+  sellerCodFlagOutcome: Record<keyof typeof SellerCodFlagOutcome, string>;
+  paymentMethod: Record<keyof typeof PaymentMethod, string>;
+  paymentStatus: Record<keyof typeof PaymentStatus, string>;
+  paymentRefundSource: Record<keyof typeof PaymentRefundSource, string>;
+  payoutStatus: Record<keyof typeof PayoutStatus, string>;
+  walletTransactionType: Record<keyof typeof WalletTransactionType, string>;
+  walletEntryStatus: Record<keyof typeof WalletEntryStatus, string>;
+  providerRefundStatus: Record<keyof typeof ProviderRefundStatus, string>;
+  unmatchedMoneyReason: Record<keyof typeof UnmatchedMoneyReason, string>;
   erasedText: Record<"MESSAGE" | "PERSON", string>;
   unknown: string;
 }
