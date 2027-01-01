@@ -86,6 +86,27 @@ func TestANewUnitIsJudgedByItsOwnDays(t *testing.T) {
 	}
 }
 
+func TestSalesBeforeTheStockWasKnownDoNotRaiseThePace(t *testing.T) {
+	s := newStockShop(t)
+	s.stocked("lst-a", 30, 10*stockDay)
+	s.stocked("lst-b", 30, 10*stockDay)
+	s.sale("lst-a", "", 20, 1000, ago(stockDay))
+	s.sale("lst-a", "", 40, 1000, ago(15*stockDay))
+	s.sale("lst-b", "", 40, 1000, ago(15*stockDay))
+
+	r := s.report(20)
+
+	for id, want := range map[string]struct {
+		units int64
+		cover string
+	}{"lst-a": {60, "15.0000"}, "lst-b": {40, "unset"}} {
+		row := rowOf(t, r, id)
+		if got := coverOf(row); row.Units30d != want.units || got != want.cover {
+			t.Errorf("%s: units = %d, days of cover = %s, want %d, %s", id, row.Units30d, got, want.units, want.cover)
+		}
+	}
+}
+
 func TestDaysOfCoverNeedEnoughData(t *testing.T) {
 	s := newStockShop(t)
 	s.stocked("lst-young", 30, 6*stockDay)
