@@ -11,10 +11,15 @@ import (
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
-var stages = numbered("UNDO_STAGE_", "UNSPECIFIED", "RETURN_WAITING_SELLER", "REFUND_SCHEDULED", "RETURN_REJECTED",
+var stages = withDispute(numbered("UNDO_STAGE_", "UNSPECIFIED", "RETURN_WAITING_SELLER", "REFUND_SCHEDULED", "RETURN_REJECTED",
 	"RETURN_CLOSED", "REFUND_BOOKING", "MONEY_ON_THE_WAY", "MONEY_STUCK", "REFUND_REFUSED", "MONEY_PAID",
 	"SELLER_OWES_CASH", "SELLER_SAYS_PAID", "SELLER_OWES_RULED", "CASH_CLOSED", "CANCELLED_NOT_COLLECTED",
-	"UNDO_DONE", "CANCELLED_ALREADY_REFUNDED")
+	"UNDO_DONE", "CANCELLED_ALREADY_REFUNDED"), "UNDO_STAGE_IN_DISPUTE")
+
+func withDispute(values map[int]string, name string) map[int]string {
+	values[20] = name
+	return values
+}
 
 func protoSource(t *testing.T) string {
 	t.Helper()
@@ -86,9 +91,9 @@ func assertRPC(t *testing.T, name string) {
 
 func TestTheStagesHaveFixedNamesAndNumbers(t *testing.T) {
 	assertShape(t, "UndoStage", enumValues(t, "UndoStage"), stages)
-	assertShape(t, "UndoAction", enumValues(t, "UndoAction"), numbered("UNDO_ACTION_", "UNSPECIFIED", "APPROVE",
-		"REJECT", "REFUND_NOW", "REPORT_CASH_PAID", "CONFIRM_CASH", "DISPUTE", "CLOSE_CASH", "RETRY_BOOKING",
-		"REQUEST_RETURN", "CANCEL_ORDER"))
+	assertShape(t, "UndoAction", enumValues(t, "UndoAction"), withDispute(numbered("UNDO_ACTION_", "UNSPECIFIED",
+		"APPROVE", "REJECT", "REFUND_NOW", "REPORT_CASH_PAID", "CONFIRM_CASH", "DISPUTE", "CLOSE_CASH", "RETRY_BOOKING",
+		"REQUEST_RETURN", "CANCEL_ORDER"), "UNDO_ACTION_CLOSE_DISPUTE_HOLD"))
 	assertShape(t, "OrderUndo", messageFields(t, "OrderUndo"), map[int]string{
 		1: "string undo_id", 2: "string return_id", 3: "string order_id", 4: "UndoKind kind", 5: "UndoStage stage",
 		6: "Timestamp opened_at", 7: "Timestamp stage_at", 8: "Timestamp deadline_at", 9: "int64 asked_value",
@@ -97,7 +102,9 @@ func TestTheStagesHaveFixedNamesAndNumbers(t *testing.T) {
 		18: "ReturnRejectReason reject_reason", 19: "repeated UndoAction allowed_actions", 20: "UndoBearer borne_by",
 		21: "int64 platform_voucher", 22: "int64 seller_net", 23: "UndoActor actor",
 		24: "UndoBookingState booking_state", 25: "UndoRefusal refusal", 26: "string staff_note",
-		27: "bool paid_by_hand", 28: "bool parts_unknown",
+		27: "bool paid_by_hand", 28: "bool parts_unknown", 45: "bool cash_reported", 46: "int64 awarded_value",
+		47: "string dispute_id", 48: "Timestamp dispute_opened_at", 49: "bool dispute_unconfirmed",
+		50: "bool order_money_held",
 	})
 	assertRPC(t, "ListOrderUndos")
 	assertShape(t, "ListOrderUndosRequest", messageFields(t, "ListOrderUndosRequest"), map[int]string{1: "string order_id"})
@@ -105,7 +112,7 @@ func TestTheStagesHaveFixedNamesAndNumbers(t *testing.T) {
 		1: "repeated OrderUndo undos", 2: "repeated UndoAction order_actions",
 	})
 	comment := leadingComment(t, "rpc ListOrderUndos(")
-	for _, who := range []string{"buyer", "seller", "return.view", "refund.view", "PERMISSION_DENIED"} {
+	for _, who := range []string{"buyer", "seller", "return.view", "refund.view", "dispute.view", "PERMISSION_DENIED"} {
 		if !strings.Contains(comment, who) {
 			t.Errorf("the comment of ListOrderUndos does not name %s", who)
 		}
@@ -121,7 +128,7 @@ func TestTheStagesHaveFixedNamesAndNumbers(t *testing.T) {
 func TestNoStageIsAheadOfTheCode(t *testing.T) {
 	values := enumValues(t, "UndoStage")
 	for _, name := range values {
-		for _, ahead := range []string{"DISPUTE", "ON_THE_WAY_BACK", "RETURNING", "DEBT"} {
+		for _, ahead := range []string{"ON_THE_WAY_BACK", "RETURNING", "DEBT"} {
 			if strings.Contains(name, ahead) {
 				t.Errorf("UndoStage has %s", name)
 			}
@@ -168,8 +175,8 @@ func TestTheQuoteHasFixedNamesAndNumbers(t *testing.T) {
 
 func TestTheQueuesHaveFixedNamesAndNumbers(t *testing.T) {
 	queues := []string{"WAITING_SELLER", "NOT_BOOKED", "REFUSED", "STUCK", "ON_THE_WAY", "SELLER_OWES", "OWES_RULED"}
-	assertShape(t, "UndoQueue", enumValues(t, "UndoQueue"),
-		numbered("UNDO_QUEUE_", append([]string{"UNSPECIFIED"}, queues...)...))
+	assertShape(t, "UndoQueue", enumValues(t, "UndoQueue"), withDispute(
+		numbered("UNDO_QUEUE_", append([]string{"UNSPECIFIED"}, queues...)...), "UNDO_QUEUE_IN_DISPUTE"))
 	assertRPC(t, "ListUndoWork")
 	assertShape(t, "ListUndoWorkRequest", messageFields(t, "ListUndoWorkRequest"), map[int]string{
 		1: "UndoQueue queue", 2: "PageRequest page",
@@ -185,7 +192,7 @@ func TestTheQueuesHaveFixedNamesAndNumbers(t *testing.T) {
 	})
 	assertFields(t, "StaffReturnRow", map[int]string{3: "OrderUndo undo"})
 	comment := leadingComment(t, "rpc ListUndoWork(")
-	for _, part := range append([]string{"return.view", "refund.view"}, "WAITING_SELLER", "SELLER_OWES", "OWES_RULED", "others") {
+	for _, part := range append([]string{"return.view", "refund.view"}, "WAITING_SELLER", "SELLER_OWES", "OWES_RULED", "IN_DISPUTE", "dispute.view", "others") {
 		if !strings.Contains(comment, part) {
 			t.Errorf("the comment of ListUndoWork does not name %s", part)
 		}
@@ -218,7 +225,7 @@ func TestTheEventsCarryTheStage(t *testing.T) {
 	assertFields(t, "ReturnChanged", map[int]string{
 		14: "UndoStage stage", 15: "Timestamp deadline_at", 16: "int64 money", 17: "int64 xu",
 		18: "ReturnRejectReason reject_reason", 19: "bool actor_is_buyer", 20: "bool actor_is_seller",
-		21: "bool buyer_erased", 22: "bool seller_erased",
+		21: "bool buyer_erased", 22: "bool seller_erased", 45: "UndoStage previous_stage", 46: "bool order_money_held",
 	})
 	assertFields(t, "UndoProgressed", map[int]string{
 		11: "int32 version", 12: "UndoStage stage", 13: "UndoStage previous_stage", 14: "Timestamp deadline_at",

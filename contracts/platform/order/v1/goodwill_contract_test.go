@@ -75,7 +75,8 @@ func TestTheClaimEventsHaveFixedNamesAndNumbers(t *testing.T) {
 		9: "ReturnReason reason_code", 10: "int64 refund_amount", 11: "int64 goods_amount",
 		12: "int64 shipping_amount", 13: "Timestamp changed_at", 14: "UndoStage stage", 15: "Timestamp deadline_at",
 		16: "int64 money", 17: "int64 xu", 18: "ReturnRejectReason reject_reason", 19: "bool actor_is_buyer",
-		20: "bool actor_is_seller", 21: "bool buyer_erased", 22: "bool seller_erased",
+		20: "bool actor_is_seller", 21: "bool buyer_erased", 22: "bool seller_erased", 45: "UndoStage previous_stage",
+		46: "bool order_money_held",
 	})
 	assertShape(t, "UndoProgressed", messageFields(t, "UndoProgressed"), map[int]string{
 		1: "string undo_id", 2: "string order_id", 3: "string buyer_id", 4: "string seller_id", 5: "string return_id",

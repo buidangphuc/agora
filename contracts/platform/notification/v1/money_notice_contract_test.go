@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -100,7 +101,7 @@ func TestTheMoneyNoticesHaveFixedNamesAndNumbers(t *testing.T) {
 	}
 	for i := range codes.Len() {
 		number := int(codes.Get(i).Number())
-		if number > 28 && (number < 100 || number > 118) {
+		if number > 28 && (number < 100 || number > 118) && (number < 130 || number > 149) {
 			t.Errorf("NotificationCode %d is taken by %s", number, codes.Get(i).Name())
 		}
 	}
@@ -134,7 +135,7 @@ func TestAMoneyNoticeCarriesNoTypedText(t *testing.T) {
 	params := notificationv1.File_platform_notification_v1_notification_proto.Messages().ByName("NotificationParams").Fields()
 	comments := codeComments(t)
 	words := regexp.MustCompile(`\w+`)
-	for _, name := range append([]string{"RETURN_REQUESTED_SELLER"}, moneyCodes...) {
+	for _, name := range slices.Concat([]string{"RETURN_REQUESTED_SELLER"}, moneyCodes, disputeCodes) {
 		named := 0
 		for _, word := range words.FindAllString(comments[name], -1) {
 			f := params.ByName(protoreflect.Name(word))
@@ -143,7 +144,7 @@ func TestAMoneyNoticeCarriesNoTypedText(t *testing.T) {
 			}
 			named++
 			switch {
-			case f.Kind() == protoreflect.EnumKind, f.Kind() == protoreflect.Int64Kind, f.Kind() == protoreflect.Int32Kind:
+			case f.Kind() == protoreflect.EnumKind, f.Kind() == protoreflect.Int64Kind, f.Kind() == protoreflect.Int32Kind, f.Kind() == protoreflect.BoolKind:
 			case f.Kind() == protoreflect.MessageKind && f.Message().FullName() == "google.protobuf.Timestamp":
 			case word == "order_id":
 			default:
