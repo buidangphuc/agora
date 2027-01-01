@@ -142,3 +142,19 @@ groups:
         annotations:
           summary: "{{ $labels.exported_job }} owes the xu of {{ $value }} {{ $labels.kind }}(s) for more than an hour"
           runbook: docs/runbooks/alerts.md
+  - name: marketplace-dispute
+    rules:
+      - alert: DisputeTooOld
+        expr: max by (exported_job) (marketplace_order_dispute_holds{state="old"}) > 0
+        for: 5m
+        labels: { severity: warning, service: "{{ $labels.exported_job }}" }
+        annotations:
+          summary: "{{ $labels.exported_job }} holds money for {{ $value }} dispute(s) that are older than 5 days"
+          runbook: docs/runbooks/alerts.md
+      - alert: DisputeHoldUnconfirmed
+        expr: max by (exported_job) (marketplace_order_dispute_holds{state="unconfirmed"}) > 0
+        for: 5m
+        labels: { severity: warning, service: "{{ $labels.exported_job }}" }
+        annotations:
+          summary: "{{ $labels.exported_job }} has held money for {{ $value }} return(s) for 24 hours without news of a dispute"
+          runbook: docs/runbooks/alerts.md

@@ -14615,6 +14615,58 @@ features:
         - "infra/observability/tests/test_undo_alerts.py::test_without_open_undos_nothing_fires"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: order.dispute-alerts.dispute-alerts-each-alert-fires-alone
+    title: "Dispute alerts: Each alert fires alone"
+    persona: buyer
+    priority: P1
+    summary: "Dispute alerts: Each alert fires alone (change disputes-in-apps)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When one of the two series is 1 for 10 minutes on two instances and the other is 0, and then both are 0"
+      - "Then only its alert fires, once, with the number in its summary and the runbook, the other does not fire, and at the end none does"
+    tags: [disputes-in-apps]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/observability/tests/test_dispute_alerts.py::test_each_alert_fires_alone"
+        - "infra/observability/tests/test_dispute_alerts.py::test_without_a_waiting_dispute_nothing_fires"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-alerts.dispute-alerts-the-cluster-has-the-same-rules
+    title: "Dispute alerts: The cluster has the same rules"
+    persona: buyer
+    priority: P1
+    summary: "Dispute alerts: The cluster has the same rules (change disputes-in-apps)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the rules of compose and the copy for the cluster are compared"
+      - "Then they are equal"
+    tags: [disputes-in-apps]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/observability/tests/test_outbox_alert.py::test_the_cluster_copy_equals_the_rule_file"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.dispute-alerts.dispute-alerts-every-alert-has-its-row-in-the-runbook
+    title: "Dispute alerts: Every alert has its row in the runbook"
+    persona: buyer
+    priority: P1
+    summary: "Dispute alerts: Every alert has its row in the runbook (change disputes-in-apps)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the test reads the names of the group `marketplace-dispute` and `docs/runbooks/alerts.md`"
+      - "Then each name has a row in the table and a section of its own"
+    tags: [disputes-in-apps]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/observability/tests/test_dispute_alerts.py::test_the_runbook_names_each_alert"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: order.undo-contract.one-decider-contract-the-request-and-the-response-have-fixed
     title: "One decider contract: The request and the response have fixed names and numbers"
     persona: buyer
