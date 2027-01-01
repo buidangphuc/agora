@@ -126,7 +126,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: edge.internal-rpcs-not-routed
-    title: Internal stock and voucher saga RPCs are not routed at the edge
+    title: Internal stock and voucher saga RPCs answer 501 at the edge
     persona: seller
     priority: P0
     kind: authz

@@ -12,6 +12,7 @@ reservation SHALL fail with `FAILED_PRECONDITION` and leave stock unchanged; res
 fail with `INVALID_ARGUMENT`. Stock SHALL never be negative.
 
 #### Scenario: A checkout holds the ordered quantity exactly once
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/checkout_sequence_test.go` `TestCheckoutCallSequence`; `contexts/catalog/listing/internal/listing/reservation_test.go` `TestReserveStockIdempotent`
 
 - **WHEN** a buyer checks out quantity 2 of a listing whose stock is 10 through the gateway
 - **THEN** the listing's stock read through the gateway is 8
@@ -31,6 +32,7 @@ and a release of an unknown id SHALL succeed without changing stock. A release w
 - **VERIFIED BY**: `contexts/catalog/listing/internal/listing/reservation_test.go` `TestSweepOnlyRestoresActiveReservations`
 
 #### Scenario: A cancelled order's stock is returned once even after the TTL sweep
+- **VERIFIED BY**: `contexts/catalog/listing/internal/listing/reservation_test.go` `TestSweepOnlyRestoresActiveReservations`; `contexts/ordering/order/internal/order/sweep_test.go` `TestSweep_ReleasesReservationsOfCancelledOrders`; `contexts/catalog/listing/internal/store/pg_reservation_test.go` `TestPG_ReleaseReservation`
 
 - **WHEN** a buyer cancels a `Pending` order for quantity 2 of a listing with stock 10, and more than the configured
   reservation TTL plus two sweep intervals then pass

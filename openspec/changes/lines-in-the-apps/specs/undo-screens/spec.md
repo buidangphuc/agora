@@ -112,7 +112,7 @@ The forms for a return, a cancel and a goodwill refund and the confirmation of a
 
 - **WHEN** the buyer, the seller and staff open an order with a pending claim of 397000 without goods, staff also in the queue and on the work page
 - **THEN** each reads beside the amount that the shipping fee is not part of it and that no further return of goods can be requested, and staff that a goodwill refund gives the fee
-- **VERIFIED BY**: `apps/buyer/src/features/order/UndoSection.test.tsx` `says what a claim without goods excludes`, `apps/seller/src/features/seller/SellerReturns.test.tsx` `says what a claim without goods excludes`, `apps/admin/src/features/undos/UndoWorkView.test.tsx` `says what a claim without goods excludes`, `apps/admin/src/features/orders/ReturnQueueView.test.tsx` `says what a claim without goods excludes`
+- **VERIFIED BY**: `apps/buyer/src/features/order/UndoSection.test.tsx` `says what a claim without goods excludes`, `packages/web/ui/src/adapters/UndoCard.test.tsx` `titles a claim without goods and says what it excludes`, `apps/admin/src/features/undos/UndoWorkView.test.tsx` `says what a claim without goods excludes`, `apps/admin/src/features/orders/ReturnQueueView.test.tsx` `says what a claim without goods excludes`
 
 ### Requirement: A return is offered when the server allows it
 
