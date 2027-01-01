@@ -4528,6 +4528,23 @@ features:
         - "contracts/platform/order/v1/undo_stage_contract_test.go::TestTheEventsNameNoActorAndNoText"
     notes: "undo-feedback-contract: VERIFIED BY the tests above; no e2e scenario yet."
 
+  - id: dispute-contract.the-event-has-fixed-names-and-numbers
+    title: "Dispute contract: The event has fixed names and numbers"
+    persona: guest
+    priority: P2
+    summary: "Dispute contract: The event has fixed names and numbers (change dispute-contract)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test reads DisputeChanged and its comment"
+      - "Then it has exactly the eleven fields of the design, its strings are ids only, and the comment names topic, key, event id and type"
+    tags: [dispute-contract, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/engagement/v1/dispute_changed_contract_test.go::TestDisputeChangedHasFixedNamesAndNumbers"
+    notes: "dispute-contract: VERIFIED BY the tests above; the e2e scenarios of the step come with disputes-in-apps."
+
   - id: dispute-contract.the-two-calls-have-fixed-names-and-numbers
     title: "Dispute contract: The two calls have fixed names and numbers"
     persona: guest
