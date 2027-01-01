@@ -142,7 +142,7 @@ func MayDispute(in UndoInput, ret OrderReturn, now time.Time) error  // nil, Err
 - It keeps its signature, so `GetReturnRequest` goes on answering `can_escalate` until `disputes-removals`.
 - `MayDispute` = `CanEscalate`, and for a return without an undo, in every row that says yes, a limit of at least 1. An undo that cannot be calculated is `ErrDisputeNotAllowed`.
 - `AwardLimit` of a return with an undo: its `Money`, fixed, both parts 0. Without one: the claim is split again over what is left beside the open claims and the holds that were opened before its own, and `PlanDecision` with the actor DISPUTE gives goods and shipping. A return without a hold stands behind every open hold. Equal times go by return id. Nothing left gives 0. So do goods of 0 while goods that were paid are not undone: open claims or earlier holds have them all, and the shipping alone is no award.
-- `extendDisputes` in `dispute_hold.go` sets `dispute_again_until` as the contract says (Q9). Every transaction that ends a claim without an undo calls it with the `UndoInput` read under the lock, before its status changes: `DecideReturn` with a rejection, and any other that the code of M6 has. It compares `AwardLimit` with and without the claim.
+- `extendDisputes` in `dispute_hold.go` sets `dispute_again_until` as the contract says (Q9). Every transaction that ends a claim without an undo calls it with the `UndoInput` read under the lock, before its status changes: `DecideReturn` with a rejection, and any other that the code of M6 has. It compares `AwardLimit` with and without the claim. `CloseDisputeHold` does the same for a hold that it closes, with `ExtendedDisputesByClose`.
 - `RuleReturn` of a REJECTED return calls the same function. So a later hold never takes from an earlier one, whichever is ruled first. The stored `refund_amount` is only what the split starts from; it is no cap of its own, and with M6 the limit of a return of goods can be above it.
 
 | Reader | Uses |
@@ -162,7 +162,7 @@ func MayDispute(in UndoInput, ret OrderReturn, now time.Time) error  // nil, Err
 | SELLER_OWES_CASH | `dispute_from`, or `RejectedAt()` + 3 days when it is later |
 | SELLER_SAYS_PAID | 7 days after the report, or `Until` when it is later |
 
-`ShownDeadline(stage, ret, u, o, now)` is what `ListOrderUndos`, the queues and the staff list answer: `StageDeadline`, but none while an unconfirmed hold is open and that time has passed, and none for RETURN_REJECTED when it has passed. The time stands still then and the button works, so a date in the past would be false. Only this function takes `now`. T4 takes `StageDeadline`, because it needs the end that the card no longer shows. The events take `StageDeadline` too: each is written when its stage begins, so its end is ahead.
+`ShownDeadline(stage, ret, u, o, now)` is what `ListOrderUndos`, the queues and the staff list answer: `StageDeadline`, but none while an unconfirmed hold is open and that time has passed, and none for RETURN_REJECTED when it has passed. The time stands still then and the button works, so a date in the past would be false. Only this function takes `now`. T4 takes `StageDeadline`, because it needs the end that the card no longer shows. The events take `StageDeadline` too: each is written when its stage begins, so its end is ahead. Two cases have no date for RETURN_REJECTED although the end is ahead: `OrderService.ShownDeadline` answers none while `MayDispute` refuses, and `ReturnChanged` of a rejection carries none when the return was disputed (`WasDisputed`) or nothing is left for it to dispute (`ReturnChange.NothingLeft`, from `NothingLeftToDispute`).
 
 Constants in `dispute_hold.go`: `DisputeLate` 5 days, `HoldUnconfirmedLate` 24 hours, `DisputeAgainAfter` 1 minute. `HoldClosable(h, now)` = open, not confirmed and opened `HoldUnconfirmedLate` ago or more; the action, the handler and T4 use it.
 
@@ -275,6 +275,7 @@ dispute_until = later(StageDeadline, opened_at) + held              REJECTED, SE
 
 `StageDeadline` is the stored end; `ShownDeadline` is none by then.
 Rejected on day 0, tried on day 5, closed on day 9: 7 + 4 = day 11. Tried again on day 10 and closed on day 12: 11 + 2 = day 13.
+A closed hold can leave room to the other rejected returns of the order: each that could get nothing with the hold open and can get something without it may be disputed again for 7 days (`ExtendedDisputesByClose`, written to `dispute_again_until` in the same transaction).
 The time belongs to the state: `moveCash` and `RuleReturn` empty `dispute_until` of every hold of the return when they end it. Else an order whose buyer confirmed his cash would wait for a dispute that he can no longer open.
 
 ## T5 the cash during a dispute

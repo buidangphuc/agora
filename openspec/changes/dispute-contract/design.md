@@ -609,8 +609,9 @@ Confirmation before a ruling for the buyer: "Xác nhận người mua thắng v�
 | gauge, every scrape | `order_dispute_holds_queue_idx` |
 | open debts of a seller | `cash_debts_open_idx` |
 | open dispute of a return | `uq_disputes_open_return` |
+| end of the time of the holds of a return, on a ruling (`EndHoldTimeSQL`) and on a move of the cash (`EndCashHoldsSQL`): by `order_id` and `return_id` | `order_dispute_holds_order_idx` |
 
-The plan tests of `order` (`index_plan_pg_test.go`, `TestTheQueuesReadOnlyTheirIndexes`) get a row for each of the first three, with a generic plan. In the sweep the condition stands in SQL, because 100 held rows would fill every batch, and again under the order lock, because a hold may open between list and move.
+The plan tests of `order` (`index_plan_pg_test.go`, `TestTheQueuesReadOnlyTheirIndexes`) get a row for each of the first three and for each of the two updates, with a generic plan. In the sweep the condition stands in SQL, because 100 held rows would fill every batch, and again under the order lock, because a hold may open between list and move.
 
 ## Alerts
 
