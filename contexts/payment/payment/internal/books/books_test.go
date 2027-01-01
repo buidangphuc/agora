@@ -164,16 +164,31 @@ func TestTheBatchesOfTheSellersMoney(t *testing.T) {
 		batch                      books.Batch
 		lines                      row
 	}{
-		{"an unclaimed payout", "payout:p:back", "p", "", books.KindPayoutUnclaimed,
-			books.PayoutUnclaimedBatch("p", "s", 500), row{books.Adjustment: 500, books.Bank: -500}},
-		{"a correction into the wallet", "adjustment:a", "a", "o", books.KindAdjustment,
-			books.CorrectionBatch(books.KindAdjustment, "a", "s", "o", 300), row{books.Seller: 300, books.Adjustment: -300}},
-		{"a correction out of the wallet", "adjustment:a", "a", "", books.KindAdjustment,
-			books.CorrectionBatch(books.KindAdjustment, "a", "s", "", -300), row{books.Seller: -300, books.Adjustment: 300}},
-		{"a repayment", "adjustment:a", "a", "", books.KindRepayment,
-			books.CorrectionBatch(books.KindRepayment, "a", "s", "", 200), row{books.Seller: 200, books.Bank: -200}},
-		{"a write-off", "adjustment:a", "a", "", books.KindWriteOff,
-			books.CorrectionBatch(books.KindWriteOff, "a", "s", "", 100), row{books.Seller: 100, books.Adjustment: -100}},
+		{
+			"an unclaimed payout", "payout:p:back", "p", "", books.KindPayoutUnclaimed,
+			books.PayoutUnclaimedBatch("p", "s", 500),
+			row{books.Adjustment: 500, books.Bank: -500},
+		},
+		{
+			"a correction into the wallet", "adjustment:a", "a", "o", books.KindAdjustment,
+			books.CorrectionBatch(books.KindAdjustment, "a", "s", "o", 300),
+			row{books.Seller: 300, books.Adjustment: -300},
+		},
+		{
+			"a correction out of the wallet", "adjustment:a", "a", "", books.KindAdjustment,
+			books.CorrectionBatch(books.KindAdjustment, "a", "s", "", -300),
+			row{books.Seller: -300, books.Adjustment: 300},
+		},
+		{
+			"a repayment", "adjustment:a", "a", "", books.KindRepayment,
+			books.CorrectionBatch(books.KindRepayment, "a", "s", "", 200),
+			row{books.Seller: 200, books.Bank: -200},
+		},
+		{
+			"a write-off", "adjustment:a", "a", "", books.KindWriteOff,
+			books.CorrectionBatch(books.KindWriteOff, "a", "s", "", 100),
+			row{books.Seller: 100, books.Adjustment: -100},
+		},
 	} {
 		b := c.batch
 		want(t, c.name, amounts(t, b, true), c.lines)
