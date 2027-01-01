@@ -728,6 +728,45 @@ describe("SellerReturns lines and goods back", () => {
     );
   });
 
+  it.each([
+    [
+      "cash with xu",
+      { channel: UndoChannel.SELLER_CASH, money: 75290, xu: 7106 },
+      [
+        "Bạn sẽ trả 75.290đ tiền mặt cho người mua. Agora không chuyển khoản tiền này.",
+        "Trong đó có 32.000đ phí vận chuyển.",
+        "Ví của bạn bị trừ thêm 7.106đ: 7.106 xu trả lại cho người mua.",
+      ],
+    ],
+    [
+      "cash below the fee",
+      { channel: UndoChannel.SELLER_CASH, money: 20000, xu: 62396 },
+      [
+        "Bạn sẽ trả 20.000đ tiền mặt cho người mua. Agora không chuyển khoản tiền này.",
+        "Ví của bạn bị trừ thêm 62.396đ: 62.396 xu trả lại cho người mua.",
+        "Trong tổng tiền hoàn 82.396đ có 32.000đ phí vận chuyển.",
+      ],
+    ],
+    [
+      "online with a voucher",
+      { money: 82396, xu: 0, platformVoucher: 10377 },
+      [
+        "Hoàn 82.396đ cho người mua. Ví của bạn bị trừ khi khoản hoàn được ghi sổ.",
+        "Trong đó có 32.000đ phí vận chuyển.",
+        "Agora thu lại 10.377đ tiền voucher sàn.",
+      ],
+    ],
+  ])("puts the fee next to its amount: %s", async (_, over, lines) => {
+    quoted({ shipping: 32000, ...over });
+    renderUndos([approved()]);
+    await setupUser().click(screen.getByTestId("undo-action-refund"));
+    const dialog = screen.getByRole("dialog");
+    await waitFor(() => expect(dialog).toHaveTextContent("phí vận chuyển"));
+    expect(
+      [...dialog.querySelectorAll("[aria-live] p")].map((p) => p.textContent),
+    ).toEqual(lines);
+  });
+
   it("calls a claim without goods a request", async () => {
     vi.mocked(approveReturnAction).mockResolvedValue({ ok: true });
     vi.mocked(rejectReturnAction).mockResolvedValue({ ok: true });
