@@ -102,11 +102,20 @@ func (h *OrderHandler) DecideReturn(ctx context.Context, req *orderv1.DecideRetu
 	default:
 		return nil, status.Error(codes.InvalidArgument, "decision is required")
 	}
+	reason := req.GetRejectReason()
+	_, known := orderv1.ReturnRejectReason_name[int32(reason)]
+	rejects := req.GetDecision() == orderv1.ReturnDecision_RETURN_DECISION_REJECT
+	switch {
+	case rejects && (reason == orderv1.ReturnRejectReason_RETURN_REJECT_REASON_UNSPECIFIED || !known):
+		return nil, status.Error(codes.InvalidArgument, "reject_reason is required to reject a return")
+	case !rejects && reason != orderv1.ReturnRejectReason_RETURN_REJECT_REASON_UNSPECIFIED:
+		return nil, status.Error(codes.InvalidArgument, "reject_reason belongs to a rejection only")
+	}
 	existing, access, err := h.decidableReturn(ctx, principal, req.GetReturnId())
 	if err != nil {
 		return nil, err
 	}
-	updated, err := h.decide(ctx, principal, access, existing, req.GetDecision(), target)
+	updated, err := h.decide(ctx, principal, access, existing, req.GetDecision(), target, reason)
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
@@ -138,18 +147,23 @@ func (h *OrderHandler) loadReturn(ctx context.Context, id string) (store.OrderRe
 
 func (h *OrderHandler) decide(
 	ctx context.Context, p auth.Principal, a access, existing store.OrderReturn, decision orderv1.ReturnDecision, target orderv1.ReturnStatus,
+	reason orderv1.ReturnRejectReason,
 ) (store.OrderReturn, error) {
 	actor := orderv1.UndoActor_UNDO_ACTOR_SELLER
 	if a == asStaff {
 		actor = orderv1.UndoActor_UNDO_ACTOR_STAFF
 	}
+	metadata := map[string]string{"order_id": existing.OrderID, "to_status": target.String()}
+	if reason != orderv1.ReturnRejectReason_RETURN_REJECT_REASON_UNSPECIFIED {
+		metadata["reject_reason"] = reason.String()
+	}
 	var updated store.OrderReturn
 	err := h.audited(ctx, a == asStaff, auditx.Event{
 		ActorID: p.ID, Action: auditx.ActionReturnAdminStatusUpdate, TargetType: auditx.TargetReturnRequest, TargetID: existing.ID,
-		Metadata: map[string]string{"order_id": existing.OrderID, "to_status": target.String()},
+		Metadata: metadata,
 	}, func(ctx context.Context) error {
 		var derr error
-		updated, derr = h.svc.DecideReturn(ctx, existing.ID, decision, store.By{Role: actor, ID: p.ID})
+		updated, derr = h.svc.DecideReturn(ctx, existing.ID, decision, store.By{Role: actor, ID: p.ID}, store.WithRejectReason(reason))
 		return derr
 	})
 	return updated, err
