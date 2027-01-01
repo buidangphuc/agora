@@ -291,4 +291,42 @@ func TestTheDeadlineIsTheOneThatActs(t *testing.T) {
 	for _, s := range []stage{stBooking, stOnTheWay, stStuck, stRefused, stPaid, stRuled, stCashShut, stUncollect, stDone, stAlready} {
 		none(s.String(), store.StageDeadline(s, &ret, &owed, shipped))
 	}
+
+	end := at.Add(store.ReturnClaimWindow)
+	later := end.Add(48 * time.Hour)
+	shown := func(s stage, ret store.OrderReturn, now time.Time) *time.Time {
+		return store.ShownDeadline(s, &ret, ret.Undo, shipped, now)
+	}
+	unconfirmed := store.Holds{{DisputeID: "d1", OpenedAt: at}}
+
+	held := claim(store.ReturnStatusRejected)
+	held.Holds = unconfirmed
+	is("rejection held before its end", shown(stRejected, held, end.Add(-time.Second)), end)
+	none("rejection held after its end", shown(stRejected, held, end))
+	is("the stored end of a held rejection", store.StageDeadline(stRejected, &held, nil, shipped), end)
+	none("rejection without a hold after its end", shown(stRejected, rejected, end))
+
+	report := said
+	report.Holds = unconfirmed
+	reported := store.OrderReturn{Status: store.ReturnStatusRefundDecided, Undo: &report, Holds: unconfirmed}
+	is("report held before its end", shown(stSaysPaid, reported, end.Add(-time.Second)), end)
+	none("report held after its end", shown(stSaysPaid, reported, end))
+	is("the stored end of a held report", store.StageDeadline(stSaysPaid, nil, &report, shipped), end)
+	is("report without a hold after its end", shown(stSaysPaid, store.OrderReturn{Status: store.ReturnStatusRefundDecided, Undo: &said}, end), end)
+
+	again := claim(store.ReturnStatusRejected)
+	again.DisputeAgainUntil = &later
+	is("more days after the own claim", deadline(shipped), end)
+	is("more days after the own claim", store.StageDeadline(stRejected, &again, nil, shipped), later)
+	again.DisputeAgainUntil, again.Holds = nil, store.Holds{{ClosedAt: &at, End: store.HoldClosedByStaff, Until: &later}}
+	is("time given back to a rejection", store.StageDeadline(stRejected, &again, nil, shipped), later)
+	again.Holds = store.Holds{{ClosedAt: &at, End: store.HoldRuledForSeller}}
+	none("a disputed rejection", store.StageDeadline(stRejected, &again, nil, shipped))
+
+	given := said
+	given.Holds = store.Holds{{ClosedAt: &at, End: store.HoldClosedByStaff, Until: &later}}
+	is("time given back to a report", store.StageDeadline(stSaysPaid, nil, &given, shipped), later)
+	unpaid := owed
+	unpaid.Holds = store.Holds{{ClosedAt: &end, End: store.HoldDisputeRejected}}
+	is("owed after a lost dispute", store.StageDeadline(stOwes, nil, &unpaid, shipped), end.Add(store.ApprovedCashGrace))
 }

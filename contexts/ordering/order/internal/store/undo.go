@@ -51,6 +51,9 @@ type Undo struct {
 	StockState            orderv1.UndoStockState
 	StockStateAt          time.Time
 	Disputed              bool
+	Holds                 Holds
+	AwardedValue          int64
+	RuledAt               *time.Time
 }
 
 type UndoLine struct {

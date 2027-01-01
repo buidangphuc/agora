@@ -94,6 +94,10 @@ func StageDeadline(stage orderv1.UndoStage, ret *OrderReturn, u *Undo, o Order) 
 	return nil
 }
 
+func ShownDeadline(stage orderv1.UndoStage, ret *OrderReturn, u *Undo, o Order, now time.Time) *time.Time {
+	return StageDeadline(stage, ret, u, o)
+}
+
 func (o Order) MoneyHeld() bool {
 	return o.PaidAt != nil && o.PaymentMethod != int32(paymentv1.PaymentMethod_PAYMENT_METHOD_NOT_NEEDED) && o.ReturnsClosedAt == nil
 }

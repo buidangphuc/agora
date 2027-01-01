@@ -71,6 +71,9 @@ type OrderReturn struct {
 	Lines          []ClaimLine
 	RequestKey     string
 	Disputed       bool
+	Holds          Holds
+
+	DisputeAgainUntil *time.Time
 }
 
 type ClaimLine struct {

@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"time"
 )
@@ -15,6 +16,23 @@ const (
 	HoldCashConfirmed   HoldEnd = "cash_confirmed"
 	HoldClosedByStaff   HoldEnd = "closed_by_staff"
 )
+
+const (
+	DisputeLate         = 5 * 24 * time.Hour
+	HoldUnconfirmedLate = 24 * time.Hour
+	DisputeAgainAfter   = time.Minute
+)
+
+var (
+	ErrDisputeOpen       = errors.New("a dispute about this return is open already")
+	ErrDisputeNotAllowed = errors.New("this return cannot be disputed")
+)
+
+func AwardLimit(UndoInput, OrderReturn) (Award, error) { return Award{}, nil }
+
+func MayDispute(UndoInput, OrderReturn, time.Time) error { return nil }
+
+func HoldClosable(DisputeHold, time.Time) bool { return false }
 
 type DisputeHold struct {
 	DisputeID, ReturnID, OrderID string
