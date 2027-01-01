@@ -1,8 +1,8 @@
 INSERT INTO erased_accounts (user_id) SELECT DISTINCT seller_id FROM payout_requests WHERE account_number = 'Đã xóa' AND account_name = 'Đã xóa' ON CONFLICT DO NOTHING;
 UPDATE payout_requests SET account_number = '', account_name = '' WHERE seller_id IN (SELECT user_id FROM erased_accounts);
 UPDATE payout_requests SET transfer_code = 'AGR' || upper(left(replace(gen_random_uuid()::text, '-', ''), 12)),
-    approved_at = COALESCE(resolved_at, created_at), paid_at = COALESCE(resolved_at, created_at) WHERE status = 3;
-UPDATE payout_requests SET reject_reason = 'other' WHERE status = 4;
+    approved_at = COALESCE(resolved_at, created_at), paid_at = COALESCE(resolved_at, created_at) WHERE status = 3 AND transfer_code = '';
+UPDATE payout_requests SET reject_reason = 'other' WHERE status = 4 AND reject_reason = '';
 ALTER TABLE payout_requests
     DROP COLUMN resolution_reason,
     ADD CONSTRAINT payout_requests_amount_check CHECK (amount > 0),
