@@ -61,7 +61,7 @@ class AdminPaymentsPage(BasePage):
         expect(self.page.get_by_text(ACCEPTED).first).to_be_visible(timeout=timeouts.NAVIGATION)
 
     def cash_sentence(self, amount: str) -> Locator:
-        return self.page.get_by_text(
+        return self.page.get_by_role("main").get_by_text(
             re.compile(
                 rf"Người bán đã nhận \D*{re.escape(amount)}\D* tiền mặt của đơn này\. "
                 r"Khoản này không đi qua ví\."
