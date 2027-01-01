@@ -54,6 +54,9 @@ type SettlementLedger interface {
 	// OrderSettlement reads the seller's money movements of the order's settled payment
 	// without writing. ErrNotSettled when the order has no settled payment or no credit yet.
 	OrderSettlement(ctx context.Context, orderID string) (OrderSettlementView, error)
+	// OrderStatement reads every wallet line of the order of one seller without writing. ErrNoStatement when payment has
+	// nothing about the order for this reader.
+	OrderStatement(ctx context.Context, orderID string, reader StatementReader) (OrderStatement, error)
 }
 
 // ── Postgres Implementation ──────────────────────────────────────────

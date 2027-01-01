@@ -289,9 +289,6 @@ func TestReadingAStatementWritesNothing(t *testing.T) {
 	pool := migratedPool(t)
 	s := commissionStores(pool)
 	tx, _ := settle(t, s, "o", "s", 100000, withBreakdown(100000, 0, 500))
-	if err := s.receive(tx); err != nil {
-		t.Fatal(err)
-	}
 	if _, err := s.settle.BookUndo(ctx, storetest.Undo(tx, "return:r", 40000, "s", 0)); err != nil {
 		t.Fatal(err)
 	}
