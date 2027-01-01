@@ -55,7 +55,7 @@ func NewHandler(svc *payment.Service, gate *auditx.Gate, payoutGate PayoutGate, 
 }
 
 func errorRules() []grpcx.Rule {
-	return append(payoutErrorRules(), []grpcx.Rule{
+	return append(append(payoutRules(), adjustmentRules()...), []grpcx.Rule{
 		{Target: payment.ErrInsufficientBalance, Code: codes.FailedPrecondition, Message: "insufficient wallet balance", Reason: rpcerr.ReasonInsufficientBalance, Domain: rpcerr.Domain},
 		{Target: payment.ErrPaymentMethodDisabled, Code: codes.FailedPrecondition, Message: "payment method is not available", Reason: rpcerr.ReasonMethodDisabled, Domain: rpcerr.Domain},
 		{Target: payment.ErrRefundNotFailed, Code: codes.FailedPrecondition, Message: "refund has not failed", Reason: rpcerr.ReasonRefundNotFailed, Domain: rpcerr.Domain},

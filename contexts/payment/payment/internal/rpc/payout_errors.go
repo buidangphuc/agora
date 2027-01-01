@@ -8,7 +8,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
 )
 
-func payoutErrorRules() []grpcx.Rule {
+func payoutRules() []grpcx.Rule {
 	return []grpcx.Rule{
 		{Target: payment.ErrFundsOnHold, Code: codes.FailedPrecondition, Message: payment.ErrFundsOnHold.Error(), Reason: rpcerr.ReasonFundsOnHold, Domain: rpcerr.Domain},
 		{Target: payment.ErrPayoutNotResolvable, Code: codes.FailedPrecondition, Message: "payout is not pending", Reason: rpcerr.ReasonPayoutNotPending, Domain: rpcerr.Domain},
