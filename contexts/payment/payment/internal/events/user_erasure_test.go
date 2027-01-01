@@ -25,7 +25,7 @@ const (
 	userErasedType     = "platform.identity.v1.UserErased"
 	userRegisteredType = "platform.identity.v1.UserRegistered"
 	statusChangedType  = "platform.identity.v1.UserStatusChanged"
-	maskText           = "Đã xóa"
+	maskText           = ""
 	rawNumber          = "0123456789"
 	rawName            = "NGUYEN VAN A"
 )

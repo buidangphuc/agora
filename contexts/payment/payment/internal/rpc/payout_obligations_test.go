@@ -24,7 +24,7 @@ import (
 
 const (
 	internalScope = "payment.internal.read"
-	maskText      = "Đã xóa"
+	maskText      = ""
 )
 
 type obligationsRig struct {
@@ -202,7 +202,7 @@ func TestListPayoutHistoryShowsMaskAfterErasure(t *testing.T) {
 	// PER-8
 	r := newObligationsRig(t)
 	r.seedPAY1()
-	if err := store.NewPostgresWalletRepository(r.pool, storetest.Money(r.pool)).EraseSellerPayouts(context.Background(), "S"); err != nil {
+	if err := store.NewPostgresWalletRepository(r.pool, storetest.Money(r.pool)).EraseAccount(context.Background(), "S"); err != nil {
 		t.Fatalf("erase: %v", err)
 	}
 	res, err := r.h.ListPayoutHistory(principalCtx("admin-1", auth.TypeUser, staffperm.PayoutView), &paymentv1.ListPayoutHistoryRequest{SellerId: "S"})

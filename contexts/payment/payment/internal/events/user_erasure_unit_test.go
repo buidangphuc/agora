@@ -20,7 +20,7 @@ type recordingEraser struct {
 	users []string
 }
 
-func (e *recordingEraser) EraseSellerPayouts(_ context.Context, userID string) error {
+func (e *recordingEraser) EraseAccount(_ context.Context, userID string) error {
 	e.users = append(e.users, userID)
 	return e.err
 }
