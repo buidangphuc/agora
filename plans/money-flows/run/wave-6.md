@@ -30,7 +30,9 @@ The specifications were attacked in three rounds before the build: 36, 10 and 9 
 | `pytest e2e/unit` | 88 passed |
 | `pytest --collect-only`, `tools/ci/parts.py repo`, `buf breaking` against `main` | green |
 
-Not run, and why: e2e runs on `dev` after the merge. Task 4.8 of `lines-in-the-apps` names the features. The form and the dialog of task 4.7 were not opened in a browser; that is done on `dev` too.
+On `dev`, 2027-01-02, release of `c2fa3f7ac` (M6 and M8 together): 25 of the 26 scenarios of task 4.8 green. The last one, one of two units comes back, was red because its locator took the cookie banner for the return dialog; it is green with the locator fixed. The form and the dialog were opened at 1280 and 375 px.
+
+The release of the merge commit itself, `b068abda6`, ended green but left `order` and the three apps on their old images, because `main` had moved on. An e2e run against that state says nothing about the step.
 
 ## Defects that got past a check
 
@@ -39,6 +41,8 @@ Not run, and why: e2e runs on `dev` after the merge. Task 4.8 of `lines-in-the-a
 | A cut connection did not count as a lost answer, so the buyer was not told that a repeat is safe | the review of the merged branch | the table test of the action | it listed the codes of the design, and the transport and the gateway use others |
 | The seller kept Agora's compensation when a goodwill refund emptied an order whose goods vouchers had paid | two lenses of the merged branch | the attack on the specification | two requirements contradicted each other in two changes |
 | The dialog of a refund was empty for a claim worth nothing | two lenses of the merged branch | the lane reviews of the apps | the case was new in the card and the notices, and the dialog was not in the design |
+| A dialog higher than the screen did not scroll, so its buttons were out of reach on a phone | the look at 375 px on `dev` | the checks of the shared dialog | jsdom has no layout; the token test now compiles the height limit |
+| The browser scenario was red on `dev` | the release e2e | the review of the e2e lane | it ran nowhere before the merge, and the cookie banner has the role dialog too |
 
 ## Lessons
 
@@ -46,6 +50,7 @@ Not run, and why: e2e runs on `dev` after the merge. Task 4.8 of `lines-in-the-a
 |---|---|---|
 | A new state has to be listed with every screen that draws it, also those the step does not change | later steps put this table into the contract design | this record |
 | An error is a refusal only when its code says so; every other one may have arrived | `mayHaveArrived` decides for the apps | `packages/web/contract/src/order-errors.ts` |
+| A green job `automatic` does not mean that the commit is on `dev`: a newer `main` takes over the rest | compare the images of `dev` before an e2e run by hand | this record |
 
 ## Open
 
