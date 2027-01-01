@@ -96,10 +96,11 @@ export function kindNote(
   goodsBlocked: boolean,
   language: Language = DEFAULT_LANGUAGE,
 ): string[] {
-  if (kind === "REFUND_ONLY") {
-    return [labelOf("returnKindNote", "REFUND_ONLY", language)];
-  }
-  return goodsBlocked
-    ? [labelOf("returnKindNote", "GOODS_BLOCKED", language)]
-    : [];
+  const notes: [keyof Labels["returnKindNote"], boolean][] = [
+    ["GOODS_BLOCKED", goodsBlocked],
+    ["REFUND_ONLY", kind === "REFUND_ONLY"],
+  ];
+  return notes
+    .filter(([, shown]) => shown)
+    .map(([name]) => labelOf("returnKindNote", name, language));
 }

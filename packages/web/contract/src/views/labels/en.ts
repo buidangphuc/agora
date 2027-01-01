@@ -512,9 +512,9 @@ export const en: Labels = {
   },
   returnKindNote: {
     REFUND_ONLY:
-      "The shipping fee is not part of it. Once sent, you cannot request a return for this order unless this request is rejected.",
+      "The shipping fee is not part of it. Once sent, you cannot request a further return for this order unless this request is rejected.",
     GOODS_BLOCKED:
-      "This order already has a request for a refund without return, so you cannot request a return.",
+      "This order already has a request for a refund without return, so you cannot request a further return.",
   },
   returnReasonChoice: {
     CHANGED_MIND: "I changed my mind and do not want the goods",
@@ -608,17 +608,17 @@ export const en: Labels = {
     NOTHING_MORE:
       "The value of the order is in other refunds, so this request gives no more money.",
     WITHOUT_GOODS_BUYER:
-      "The shipping fee is not part of it. You cannot request a return for this order.",
+      "The shipping fee is not part of it. You cannot request a further return for this order.",
     WITHOUT_GOODS_SELLER:
-      "The shipping fee is not part of it. The buyer cannot request a return for this order.",
+      "The shipping fee is not part of it. The buyer cannot request a further return for this order.",
     WITHOUT_GOODS_STAFF:
-      "The shipping fee is not part of it. Only a goodwill refund gives this fee back. The buyer cannot request a return for this order.",
+      "The shipping fee is not part of it. Only a goodwill refund gives this fee back. The buyer cannot request a further return for this order.",
     GOODS_BACK_ASKED:
       "When the goods are back, say how many units can be sold again.",
     GOODS_BACK_AWAITED:
       "The seller has not said how many units can be sold again.",
-    STOCK_OWED: "{units} units are going back into stock.",
-    STOCK_RETURNED: "{units} units were recorded for sale again.",
+    STOCK_OWED: "Units going back into stock: {units}.",
+    STOCK_RETURNED: "Units recorded for sale again: {units}.",
     STOCK_WRITTEN_OFF: "No unit can be sold again.",
   },
   phrase: {
@@ -645,10 +645,10 @@ export const en: Labels = {
     ORDER_DELIVERED: "Delivered",
     PAID_BY_HAND: "Paid by hand",
     ORDER_REFUND: "Refund of the order",
-    UNITS: "{units} units",
-    OF_UNITS: " ({units} units)",
+    UNITS: "Units: {units}",
+    OF_UNITS: " (units: {units})",
     GOODS_BACK:
-      " When the {units} units are back, say how many can be sold again.",
+      " When the goods are back (units: {units}), say how many can be sold again.",
   },
   chatNotice: {
     UNNAMED: "New message",

@@ -613,7 +613,8 @@ describe("noticeText", () => {
 
   it("writes one returned unit in English without a plural", () => {
     const params = { ...ORDER, amount: "1000", units: 1 };
-    const english = (code: string) => noticeText(notice(code, params), "en").body;
+    const english = (code: string) =>
+      noticeText(notice(code, params), "en").body;
     expect(english("RETURN_REQUESTED_SELLER")).toContain(" (units: 1)");
     expect(english("SELLER_OWES_CASH_SELLER")).toContain(
       " When the goods are back (units: 1), say how many can be sold again.",

@@ -51,8 +51,7 @@ and `OrderService.RetryUndoBooking`, which the gateway forwards. `order` fills `
 
 A return names its goods: `CreateReturnRequest` and `QuoteUndo` carry the kind of the claim, the lines with their units and a
 reason, and `UndoDecided`, `ReturnChanged` and `OrderUndo` name the lines. `order.proto` also declares
-`OrderService.RecordGoodsBack`, and `listing.proto` `ListingService.ReturnStock`, which only a service calls; both are not
-served yet. `notification.proto` adds the codes 120 and 121 and the parameter `units`.
+`OrderService.RecordGoodsBack`, and `listing.proto` `ListingService.ReturnStock`, which only a service calls. `notification.proto` adds the codes 120 and 121 and the parameter `units`.
 
 Authorization is **not** declared in the proto. Each serving repo enforces scopes
 (`RequireScopes`) on the `Principal` forwarded as `x-principal-*` gRPC metadata

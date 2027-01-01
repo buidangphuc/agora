@@ -70,6 +70,7 @@ export function QuantityPicker({
   // batched updates) step from the right number rather than a stale render.
   const latest = useRef(current);
   latest.current = current;
+  const startedEmpty = useRef(value === null);
 
   const commit = (next: number) => {
     const n = clamp(next, min, max);
@@ -105,7 +106,7 @@ export function QuantityPicker({
   const settle = () => {
     if (draft === null) return;
     if (draft === "") {
-      if (latest.current !== null) commit(min);
+      if (!startedEmpty.current) commit(min);
     } else if (Number(draft) < min) {
       commit(min);
     }
