@@ -11,10 +11,13 @@ import (
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
-type quoted struct{ value, goods, shipping, money, xu, voucher int64 }
+type quoted struct {
+	value, goods, shipping, money, xu, voucher int64
+	channel                                    orderv1.UndoChannel
+}
 
 func quoteOf(u store.Undo) quoted {
-	return quoted{u.Value, u.Goods, u.Shipping, u.Money, u.Xu, u.Voucher}
+	return quoted{u.Value, u.Goods, u.Shipping, u.Money, u.Xu, u.Voucher, u.Channel}
 }
 
 func sameRefusal(rt *rapid.T, step string, quote, call error) bool {

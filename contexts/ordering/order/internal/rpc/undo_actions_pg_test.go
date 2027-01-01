@@ -6,7 +6,6 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
@@ -193,15 +192,87 @@ func TestAnActionIsOfferedExactlyWhenItIsAccepted(t *testing.T) {
 		}
 	}
 
-	for name, st := range map[string]store.OrderStatus{"pending": store.OrderStatusPending, "shipped": store.OrderStatusShipped} {
-		o := e.placed(t, false)
-		e.exec(t, `UPDATE orders SET status = $2 WHERE id = $1`, o.ID, int32(st))
-		has := slices.Contains(e.list(buyerCtxForRMA(), t, o.ID).GetOrderActions(), orderv1.UndoAction_UNDO_ACTION_CANCEL_ORDER)
-		_, err := e.h.CancelOrder(buyerCtxForRMA(), &orderv1.CancelOrderRequest{Id: o.ID})
-		if has != (err == nil) {
-			t.Errorf("%s: cancel offered %v, %v", name, has, err)
+	for _, state := range orderActionStates() {
+		for _, caller := range actionCallers() {
+			for action, write := range map[orderv1.UndoAction]func(context.Context, string) error{
+				orderv1.UndoAction_UNDO_ACTION_CANCEL_ORDER: func(ctx context.Context, id string) error {
+					_, err := e.h.CancelOrder(ctx, &orderv1.CancelOrderRequest{Id: id})
+					return err
+				},
+				orderv1.UndoAction_UNDO_ACTION_REQUEST_RETURN: func(ctx context.Context, id string) error {
+					_, err := e.h.CreateReturnRequest(ctx, &orderv1.CreateReturnRequestRequest{OrderId: id, Reason: "broken"})
+					return err
+				},
+			} {
+				orderID := state.make(t, e)
+				res, err := e.h.ListOrderUndos(caller.ctx(), &orderv1.ListOrderUndosRequest{OrderId: orderID})
+				has := err == nil && slices.Contains(res.GetOrderActions(), action)
+				before := e.orderSnapshot(t, orderID)
+				err = write(caller.ctx(), orderID)
+				at := fmt.Sprintf("%s, %s, %s (offered %v): %v", state.name, caller.name, action, has, err)
+				switch {
+				case has != (err == nil):
+					t.Error(at)
+				case !has && e.orderSnapshot(t, orderID) != before:
+					t.Error(at)
+				}
+			}
 		}
 	}
+}
+
+type orderActionState struct {
+	name string
+	make func(t *testing.T, e *undoViewRig) string
+}
+
+func orderActionStates() []orderActionState {
+	moved := func(paid bool, set string) func(*testing.T, *undoViewRig) string {
+		return func(t *testing.T, e *undoViewRig) string {
+			o := e.placed(t, paid)
+			e.exec(t, `UPDATE orders SET `+set+` WHERE id = $1`, o.ID)
+			return o.ID
+		}
+	}
+	completed := func(ends string) func(*testing.T, *undoViewRig) string {
+		return func(t *testing.T, e *undoViewRig) string {
+			o := e.delivered(t, true)
+			e.exec(t, `UPDATE orders SET status = 4, return_window_ends_at = now() `+ends+` WHERE id = $1`, o.ID)
+			return o.ID
+		}
+	}
+	return []orderActionState{
+		{"pending", func(t *testing.T, e *undoViewRig) string { return e.placed(t, false).ID }},
+		{"paid", func(t *testing.T, e *undoViewRig) string { return e.placed(t, true).ID }},
+		{"on the road", moved(true, "status = 3")},
+		{"delivered", func(t *testing.T, e *undoViewRig) string { return e.delivered(t, true).ID }},
+		{"completed", completed("+ interval '1 day'")},
+		{"completed after the window", completed("- interval '1 day'")},
+		{"cancelled", func(t *testing.T, e *undoViewRig) string {
+			o := e.placed(t, true)
+			if _, err := e.h.CancelOrder(buyerCtxForRMA(), &orderv1.CancelOrderRequest{Id: o.ID}); err != nil {
+				t.Fatal(err)
+			}
+			return o.ID
+		}},
+		{"fully refunded", func(t *testing.T, e *undoViewRig) string {
+			o := e.delivered(t, true)
+			e.decided(t, o.ID, 0)
+			return o.ID
+		}},
+	}
+}
+
+func (r *undoViewRig) orderSnapshot(t *testing.T, orderID string) string {
+	t.Helper()
+	var s string
+	if err := r.outbox.pool.QueryRow(context.Background(), `SELECT o.status::text
+		|| ' ' || (SELECT count(*) FROM order_returns WHERE order_id = o.id)
+		|| ' ' || (SELECT count(*) FROM order_undos WHERE order_id = o.id)
+		FROM orders o WHERE o.id = $1`, orderID).Scan(&s); err != nil {
+		t.Fatal(err)
+	}
+	return s
 }
 
 func TestABuyerCanAskForWhatIsLeft(t *testing.T) {
