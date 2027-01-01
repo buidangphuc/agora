@@ -316,8 +316,8 @@ func (r *moneyRig) release(o *orderv1.OrderMoney) {
 
 func (r *moneyRig) payout(id string, status store.PayoutStatus) {
 	r.t.Helper()
-	r.exec(`INSERT INTO payout_requests (id, seller_id, amount, bank_code, account_number, account_name, status)
-		VALUES ($1, 's', 10, 'VCB', '1', 'A', $2)`, id, int32(status))
+	r.exec(`INSERT INTO payout_requests (id, seller_id, amount, bank_code, account_number, account_name, status, transfer_code, approved_at, paid_at, reject_reason)
+		VALUES ($1, 's', 10, 'VCB', '1', 'A', $2::int, CASE WHEN $2::int IN (2, 3) THEN 'AGR' || upper(left(replace(gen_random_uuid()::text, '-', ''), 12)) ELSE '' END, CASE WHEN $2::int IN (2, 3) THEN now() END, CASE WHEN $2::int = 3 THEN now() END, CASE WHEN $2::int = 4 THEN 'other' ELSE '' END)`, id, int32(status))
 	r.write(books.PayoutBatch(id, "s", 10), true)
 	if status == store.PayoutStatusRejected {
 		r.write(books.PayoutBackBatch(id, "s", 10), true)

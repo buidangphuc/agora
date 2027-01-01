@@ -10,11 +10,15 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/books"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/enumtext"
 )
 
 var (
-	ErrPayoutNotResolvable  = errors.New("payout is not pending")
-	ErrInvalidPayoutOutcome = errors.New("payout outcome must be completed or rejected")
+	ErrPayoutStateChanged   = errors.New("the payout is no longer in a state for this step")
+	ErrPayoutMoneyIsBack    = errors.New("the money of this payout is back already")
+	ErrPayoutAccountErased  = errors.New("the account of the payout is erased")
+	ErrInvalidPayoutOutcome = errors.New("payout outcome must be approved, completed, failed or rejected")
 	ErrPayoutKeyRequired    = errors.New("payout idempotency key is required")
 	ErrPayoutKeyConflict    = errors.New("payout idempotency key was already used with a different amount")
 	ErrPayoutEntryMissing   = errors.New("payout has no ledger batch")
@@ -87,10 +91,66 @@ func payoutByKey(ctx context.Context, q DBTX, sellerID, key string) (PayoutReque
 	return p, nil
 }
 
-func (r *PostgresWalletRepository) ResolvePayoutTx(ctx context.Context, id string, outcome PayoutStatus, reason string, resolver string, releaseBanned bool) (PayoutResolution, error) {
-	if outcome != PayoutStatusCompleted && outcome != PayoutStatusRejected {
-		return PayoutResolution{}, ErrInvalidPayoutOutcome
+type PayoutDecision struct {
+	Outcome       paymentv1.PayoutOutcome
+	ReleaseBanned bool
+	TransferCode  string
+	Failure       paymentv1.PayoutFailure
+	RejectReason  paymentv1.PayoutRejectReason
+	ActorFP       string
+}
+
+func NextPayout(cur PayoutRequest, d PayoutDecision, now time.Time) (PayoutRequest, bool, error) {
+	var from, to PayoutStatus
+	switch d.Outcome {
+	case paymentv1.PayoutOutcome_PAYOUT_OUTCOME_APPROVED:
+		from, to = PayoutStatusPending, PayoutStatusProcessing
+	case paymentv1.PayoutOutcome_PAYOUT_OUTCOME_COMPLETED:
+		from, to = PayoutStatusProcessing, PayoutStatusCompleted
+	case paymentv1.PayoutOutcome_PAYOUT_OUTCOME_REJECTED:
+		if enumtext.Of(d.RejectReason) == "" {
+			return PayoutRequest{}, false, ErrInvalidPayoutOutcome
+		}
+		from, to = PayoutStatusPending, PayoutStatusRejected
+	case paymentv1.PayoutOutcome_PAYOUT_OUTCOME_FAILED:
+		if enumtext.Of(d.Failure) == "" {
+			return PayoutRequest{}, false, ErrInvalidPayoutOutcome
+		}
+		from, to = PayoutStatusProcessing, PayoutStatusFailed
+		if d.Failure == paymentv1.PayoutFailure_PAYOUT_FAILURE_RETURNED_BY_BANK {
+			from = PayoutStatusCompleted
+		}
+	default:
+		return PayoutRequest{}, false, ErrInvalidPayoutOutcome
 	}
+	switch {
+	case cur.Status == to:
+		return cur, true, nil
+	case cur.Status == from:
+	case to == PayoutStatusCompleted && cur.Status == PayoutStatusFailed && cur.Failure != paymentv1.PayoutFailure_PAYOUT_FAILURE_RETURNED_BY_BANK:
+		return PayoutRequest{}, false, ErrPayoutMoneyIsBack
+	default:
+		return PayoutRequest{}, false, ErrPayoutStateChanged
+	}
+	next := cur
+	next.Status, next.Version, next.UpdatedAt = to, cur.Version+1, now
+	if to == PayoutStatusProcessing {
+		next.ApprovedBy, next.ApprovedAt, next.TransferCode = d.ActorFP, now, d.TransferCode
+		return next, false, nil
+	}
+	next.ResolvedBy, next.ResolvedAt = d.ActorFP, now
+	switch to {
+	case PayoutStatusCompleted:
+		next.PaidAt = now
+	case PayoutStatusRejected:
+		next.RejectReason, next.Unclaimed = d.RejectReason, cur.AccountErased
+	case PayoutStatusFailed:
+		next.Failure, next.Unclaimed = d.Failure, cur.AccountErased
+	}
+	return next, false, nil
+}
+
+func (r *PostgresWalletRepository) ResolvePayoutTx(ctx context.Context, id string, d PayoutDecision) (PayoutResolution, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return PayoutResolution{}, fmt.Errorf("begin resolve tx: %w", err)
@@ -109,41 +169,54 @@ func (r *PostgresWalletRepository) ResolvePayoutTx(ctx context.Context, id strin
 	}
 	var cur PayoutRequest
 	if err := scanPayout(tx.QueryRow(ctx, `SELECT `+payoutColumns+` FROM payout_requests WHERE id = $1 FOR UPDATE`, id), &cur); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return PayoutResolution{}, ErrPayoutNotFound
-		}
 		return PayoutResolution{}, fmt.Errorf("lock payout: %w", err)
 	}
-	if cur.Status == outcome {
+	var now time.Time
+	if err := tx.QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&now); err != nil {
+		return PayoutResolution{}, fmt.Errorf("read the time: %w", err)
+	}
+	next, repeat, err := NextPayout(cur, d, now)
+	if err != nil {
+		return PayoutResolution{}, err
+	}
+	if repeat {
 		return PayoutResolution{PayoutRequest: cur, AlreadyResolved: true}, nil
 	}
-	if cur.Status != PayoutStatusPending {
-		return PayoutResolution{}, ErrPayoutNotResolvable
-	}
-	if outcome == PayoutStatusCompleted && !releaseBanned {
-		if err := checkNotBanned(ctx, tx, cur.SellerID); err != nil {
-			return PayoutResolution{}, err
+	switch next.Status {
+	case PayoutStatusProcessing:
+		if !d.ReleaseBanned {
+			if err := checkNotBanned(ctx, tx, cur.SellerID); err != nil {
+				return PayoutResolution{}, err
+			}
 		}
-	}
-	if outcome == PayoutStatusCompleted {
 		if err := checkPayoutCovered(ctx, tx, PayoutRef{SellerID: cur.SellerID, RequestedAt: cur.CreatedAt}); err != nil {
 			return PayoutResolution{}, err
 		}
-	}
-	if outcome == PayoutStatusRejected {
+	case PayoutStatusRejected, PayoutStatusFailed:
 		if err := returnPayout(ctx, tx, cur); err != nil {
 			return PayoutResolution{}, err
 		}
 	}
-	const upd = `UPDATE payout_requests SET status = $1, resolution_reason = NULLIF($2, ''), resolved_by = NULLIF($3, ''), resolved_at = NOW() WHERE id = $4 RETURNING ` + payoutColumns
+	const upd = `UPDATE payout_requests SET status = $2, approved_by = $3, approved_at = $4, transfer_code = $5, failure = $6,
+		reject_reason = $7, resolved_by = NULLIF($8, ''), resolved_at = $9, paid_at = $10, unclaimed = $11, version = $12, updated_at = $13
+		WHERE id = $1 RETURNING ` + payoutColumns
 	var out PayoutRequest
-	if err := scanPayout(tx.QueryRow(ctx, upd, int32(outcome), reason, resolver, id), &out); err != nil {
+	if err := scanPayout(tx.QueryRow(ctx, upd, id, int32(next.Status), next.ApprovedBy, nullTime(next.ApprovedAt), next.TransferCode,
+		enumtext.Of(next.Failure), enumtext.Of(next.RejectReason), next.ResolvedBy, nullTime(next.ResolvedAt), nullTime(next.PaidAt),
+		next.Unclaimed, next.Version, next.UpdatedAt), &out); err != nil {
 		return PayoutResolution{}, fmt.Errorf("resolve payout: %w", err)
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return PayoutResolution{}, fmt.Errorf("commit resolve: %w", err)
 	}
 	return PayoutResolution{PayoutRequest: out}, nil
+}
+
+func nullTime(t time.Time) *time.Time {
+	if t.IsZero() {
+		return nil
+	}
+	return &t
 }
 
 func returnPayout(ctx context.Context, tx pgx.Tx, p PayoutRequest) error {

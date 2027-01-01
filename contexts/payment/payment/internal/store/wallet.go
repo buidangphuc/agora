@@ -26,6 +26,7 @@ const (
 	PayoutStatusProcessing  = paymentv1.PayoutStatus_PAYOUT_STATUS_PROCESSING
 	PayoutStatusCompleted   = paymentv1.PayoutStatus_PAYOUT_STATUS_COMPLETED
 	PayoutStatusRejected    = paymentv1.PayoutStatus_PAYOUT_STATUS_REJECTED
+	PayoutStatusFailed      = paymentv1.PayoutStatus_PAYOUT_STATUS_FAILED
 )
 
 var openPayouts = []int32{int32(PayoutStatusPending), int32(PayoutStatusProcessing)}
@@ -41,27 +42,27 @@ type SellerWallet struct {
 }
 
 type PayoutRequest struct {
-	ID               string
-	SellerID         string
-	Amount           int64
-	BankCode         string
-	AccountNumber    string
-	AccountName      string
-	Status           PayoutStatus
-	CreatedAt        time.Time
-	IdempotencyKey   string
-	ResolutionReason string
-	ResolvedBy       string
-	ResolvedAt       time.Time
-	TransferCode     string
-	Failure          paymentv1.PayoutFailure
-	RejectReason     paymentv1.PayoutRejectReason
-	ApprovedBy       string
-	ApprovedAt       time.Time
-	PaidAt           time.Time
-	Unclaimed        bool
-	Version          int32
-	UpdatedAt        time.Time
+	ID             string
+	SellerID       string
+	Amount         int64
+	BankCode       string
+	AccountNumber  string
+	AccountName    string
+	Status         PayoutStatus
+	CreatedAt      time.Time
+	IdempotencyKey string
+	ResolvedBy     string
+	ResolvedAt     time.Time
+	TransferCode   string
+	Failure        paymentv1.PayoutFailure
+	RejectReason   paymentv1.PayoutRejectReason
+	ApprovedBy     string
+	ApprovedAt     time.Time
+	PaidAt         time.Time
+	Unclaimed      bool
+	Version        int32
+	UpdatedAt      time.Time
+	AccountErased  bool
 }
 
 type PayoutResolution struct {
@@ -81,7 +82,7 @@ type WalletRepository interface {
 	ListPayoutRequestsBySellerID(ctx context.Context, sellerID string) ([]PayoutRequest, error)
 	RequestPayoutTx(ctx context.Context, p PayoutRequest) (PayoutRequest, error)
 	ListPayoutsByStatus(ctx context.Context, status PayoutStatus, after PayoutCursor, limit int) ([]PayoutRequest, int64, error)
-	ResolvePayoutTx(ctx context.Context, id string, outcome PayoutStatus, reason string, resolver string, releaseBanned bool) (PayoutResolution, error)
+	ResolvePayoutTx(ctx context.Context, id string, d PayoutDecision) (PayoutResolution, error)
 	BannedSellers(ctx context.Context, sellerIDs []string) (map[string]bool, error)
 }
 
@@ -96,14 +97,14 @@ func NewPostgresWalletRepository(pool *pgxpool.Pool, money *SellerMoney) *Postgr
 	return &PostgresWalletRepository{pool: pool, money: money}
 }
 
-const payoutColumns = `id, seller_id, amount, bank_code, account_number, account_name, status, created_at, COALESCE(idempotency_key, ''), COALESCE(resolution_reason, ''), COALESCE(resolved_by, ''), resolved_at,
+const payoutColumns = `id, seller_id, amount, bank_code, account_number, account_name, status, created_at, COALESCE(idempotency_key, ''), COALESCE(resolved_by, ''), resolved_at,
 	transfer_code, failure, reject_reason, approved_by, approved_at, paid_at, unclaimed, version, updated_at`
 
 func scanPayout(row pgx.Row, p *PayoutRequest) error {
 	var statusInt int32
 	var failure, rejectReason string
 	var resolvedAt, approvedAt, paidAt *time.Time
-	if err := row.Scan(&p.ID, &p.SellerID, &p.Amount, &p.BankCode, &p.AccountNumber, &p.AccountName, &statusInt, &p.CreatedAt, &p.IdempotencyKey, &p.ResolutionReason, &p.ResolvedBy, &resolvedAt,
+	if err := row.Scan(&p.ID, &p.SellerID, &p.Amount, &p.BankCode, &p.AccountNumber, &p.AccountName, &statusInt, &p.CreatedAt, &p.IdempotencyKey, &p.ResolvedBy, &resolvedAt,
 		&p.TransferCode, &failure, &rejectReason, &p.ApprovedBy, &approvedAt, &paidAt, &p.Unclaimed, &p.Version, &p.UpdatedAt); err != nil {
 		return err
 	}

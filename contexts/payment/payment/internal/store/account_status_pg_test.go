@@ -78,7 +78,7 @@ func TestABanAndADecisionDoNotOverlap(t *testing.T) {
 	}
 	done := make(chan error, 1)
 	go func() {
-		_, err := w.ResolvePayoutTx(ctx, held, store.PayoutStatusCompleted, "", "fp", false)
+		_, err := w.ResolvePayoutTx(ctx, held, approves())
 		done <- err
 	}()
 	select {

@@ -78,8 +78,6 @@ func toWirePayout(p store.PayoutRequest) *paymentv1.PayoutRequest {
 		AccountName:   p.AccountName,
 		Status:        paymentv1.PayoutStatus(p.Status),
 		CreatedAt:     timestamppb.New(p.CreatedAt),
-
-		ResolutionReason: p.ResolutionReason,
 	}
 	if !p.ResolvedAt.IsZero() {
 		wire.ResolvedAt = timestamppb.New(p.ResolvedAt)

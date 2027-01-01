@@ -25,7 +25,7 @@ func TestListPayoutsByStatusPagesOldestFirst(t *testing.T) {
 		mustExec(t, pool, `UPDATE payout_requests SET created_at = $1 WHERE id = $2`, base.Add(minutes*time.Minute), p.ID)
 	}
 	mustRequestPayout(t, pool, "k-resolved", 1000)
-	mustExec(t, pool, `UPDATE payout_requests SET status = 4 WHERE idempotency_key = 'k-resolved'`)
+	mustExec(t, pool, `UPDATE payout_requests SET status = 4, reject_reason = 'other' WHERE idempotency_key = 'k-resolved'`)
 
 	var got []string
 	var after store.PayoutCursor

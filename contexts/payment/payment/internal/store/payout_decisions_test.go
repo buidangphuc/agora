@@ -2,6 +2,7 @@ package store_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync/atomic"
 	"testing"
@@ -43,4 +44,21 @@ func completePayout(t *testing.T, repo store.WalletRepository, id string) store.
 		t.Fatalf("complete %s: %v", id, err)
 	}
 	return out.PayoutRequest
+}
+
+func resolveAs(repo store.WalletRepository, id string, outcome store.PayoutStatus) (store.PayoutResolution, error) {
+	ctx := context.Background()
+	if outcome == store.PayoutStatusRejected {
+		return repo.ResolvePayoutTx(ctx, id, rejects())
+	}
+	cur, err := repo.GetPayoutRequest(ctx, id)
+	if err != nil {
+		return store.PayoutResolution{}, err
+	}
+	if cur.Status == store.PayoutStatusPending {
+		if _, err := repo.ResolvePayoutTx(ctx, id, approves()); err != nil && !errors.Is(err, store.ErrPayoutStateChanged) {
+			return store.PayoutResolution{}, err
+		}
+	}
+	return repo.ResolvePayoutTx(ctx, id, completes())
 }

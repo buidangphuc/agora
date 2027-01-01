@@ -49,7 +49,7 @@ func TestAFeeAfterTheRequestDoesNotBlockThePayout(t *testing.T) {
 	if !canComplete(t, s, p) {
 		t.Fatal("can_complete = false, want true")
 	}
-	if _, err := wallets.ResolvePayoutTx(ctx, p.ID, store.PayoutStatusCompleted, "reviewed", "fp", false); err != nil {
+	if _, err := resolveAs(wallets, p.ID, store.PayoutStatusCompleted); err != nil {
 		t.Fatalf("complete: %v", err)
 	}
 }
@@ -69,7 +69,7 @@ func TestARefundAfterTheRequestBlocksThePayout(t *testing.T) {
 	if canComplete(t, s, p) {
 		t.Fatal("can_complete = true, want false")
 	}
-	if _, err := wallets.ResolvePayoutTx(ctx, p.ID, store.PayoutStatusCompleted, "reviewed", "fp", false); !errors.Is(err, store.ErrSellerBalanceShort) {
+	if _, err := resolveAs(wallets, p.ID, store.PayoutStatusCompleted); !errors.Is(err, store.ErrSellerBalanceShort) {
 		t.Fatalf("complete: %v, want ErrSellerBalanceShort", err)
 	}
 }

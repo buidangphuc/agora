@@ -63,8 +63,8 @@ func (r *rig) seedPayouts(seller string) {
 		SELECT batch_id, a.account, a.owner, 'o-' || $1, a.amount FROM b,
 			(VALUES ('seller', $1, 400000), ('buyer_money', '', -400000)) AS a (account, owner, amount)`, seller)
 	for i, st := range []int{1, 3, 4} {
-		r.exec(`INSERT INTO payout_requests (id, seller_id, amount, bank_code, account_number, account_name, status)
-			VALUES ($1,$2,1000,'VCB',$3,$4,$5)`, "p-"+seller+string(rune('1'+i)), seller, rawNumber, rawName, st)
+		r.exec(`INSERT INTO payout_requests (id, seller_id, amount, bank_code, account_number, account_name, status, transfer_code, approved_at, paid_at, reject_reason)
+			VALUES ($1,$2,1000,'VCB',$3,$4,$5::int, CASE WHEN $5::int IN (2, 3) THEN 'AGR' || upper(left(replace(gen_random_uuid()::text, '-', ''), 12)) ELSE '' END, CASE WHEN $5::int IN (2, 3) THEN now() END, CASE WHEN $5::int = 3 THEN now() END, CASE WHEN $5::int = 4 THEN 'other' ELSE '' END)`, "p-"+seller+string(rune('1'+i)), seller, rawNumber, rawName, st)
 	}
 }
 

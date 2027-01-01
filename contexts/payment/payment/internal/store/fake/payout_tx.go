@@ -54,11 +54,8 @@ func (r *InMemoryWalletRepository) RequestPayoutTx(_ context.Context, p store.Pa
 	return p, nil
 }
 
-func (r *InMemoryWalletRepository) ResolvePayoutTx(_ context.Context, id string, outcome store.PayoutStatus, reason string, resolver string, releaseBanned bool) (store.PayoutResolution, error) {
+func (r *InMemoryWalletRepository) ResolvePayoutTx(_ context.Context, id string, d store.PayoutDecision) (store.PayoutResolution, error) {
 	l := r.ledger
-	if outcome != store.PayoutStatusCompleted && outcome != store.PayoutStatusRejected {
-		return store.PayoutResolution{}, store.ErrInvalidPayoutOutcome
-	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	r.mu.Lock()
@@ -68,19 +65,22 @@ func (r *InMemoryWalletRepository) ResolvePayoutTx(_ context.Context, id string,
 	if !ok {
 		return store.PayoutResolution{}, store.ErrPayoutNotFound
 	}
-	if cur.Status == outcome {
+	next, repeat, err := store.NextPayout(cur, d, time.Now())
+	if err != nil {
+		return store.PayoutResolution{}, err
+	}
+	if repeat {
 		return store.PayoutResolution{PayoutRequest: cur, AlreadyResolved: true}, nil
 	}
-	if cur.Status != store.PayoutStatusPending {
-		return store.PayoutResolution{}, store.ErrPayoutNotResolvable
-	}
-	if outcome == store.PayoutStatusCompleted && !releaseBanned && r.bannedLocked(cur.SellerID) {
-		return store.PayoutResolution{}, store.ErrSellerBanned
-	}
-	if outcome == store.PayoutStatusCompleted && l.fundsLocked(cur.SellerID, &cur.CreatedAt).Short() {
-		return store.PayoutResolution{}, store.ErrSellerBalanceShort
-	}
-	if outcome == store.PayoutStatusRejected {
+	switch next.Status {
+	case store.PayoutStatusProcessing:
+		if !d.ReleaseBanned && r.bannedLocked(cur.SellerID) {
+			return store.PayoutResolution{}, store.ErrSellerBanned
+		}
+		if l.fundsLocked(cur.SellerID, &cur.CreatedAt).Short() {
+			return store.PayoutResolution{}, store.ErrSellerBalanceShort
+		}
+	case store.PayoutStatusRejected, store.PayoutStatusFailed:
 		if _, requested := l.books.batches[books.PayoutBatch(cur.ID, cur.SellerID, cur.Amount).ID]; !requested {
 			return store.PayoutResolution{}, store.ErrPayoutEntryMissing
 		}
@@ -88,10 +88,6 @@ func (r *InMemoryWalletRepository) ResolvePayoutTx(_ context.Context, id string,
 			return store.PayoutResolution{}, err
 		}
 	}
-	cur.Status = outcome
-	cur.ResolutionReason = reason
-	cur.ResolvedBy = resolver
-	cur.ResolvedAt = time.Now()
-	r.payouts[id] = cur
-	return store.PayoutResolution{PayoutRequest: cur}, nil
+	r.payouts[id] = next
+	return store.PayoutResolution{PayoutRequest: next}, nil
 }

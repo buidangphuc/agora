@@ -2,7 +2,6 @@ package rpc
 
 import (
 	"context"
-	"strings"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -15,11 +14,6 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
-var payoutOutcomeFromWire = map[paymentv1.PayoutOutcome]store.PayoutStatus{
-	paymentv1.PayoutOutcome_PAYOUT_OUTCOME_COMPLETED: store.PayoutStatusCompleted,
-	paymentv1.PayoutOutcome_PAYOUT_OUTCOME_REJECTED:  store.PayoutStatusRejected,
-}
-
 func (h *Handler) ResolvePayout(ctx context.Context, req *paymentv1.ResolvePayoutRequest) (*paymentv1.ResolvePayoutResponse, error) {
 	principal, err := auth.RequirePrincipal(ctx)
 	if err != nil {
@@ -31,19 +25,12 @@ func (h *Handler) ResolvePayout(ctx context.Context, req *paymentv1.ResolvePayou
 	if req.GetPayoutId() == "" {
 		return nil, status.Error(codes.InvalidArgument, "payout_id is required")
 	}
-	outcome, ok := payoutOutcomeFromWire[req.GetOutcome()]
-	if !ok {
-		return nil, status.Error(codes.InvalidArgument, "outcome must be COMPLETED or REJECTED")
-	}
-	if outcome == store.PayoutStatusRejected && strings.TrimSpace(req.GetReason()) == "" {
-		return nil, status.Error(codes.InvalidArgument, "reason is required to reject a payout")
-	}
 	release := req.GetReleaseBanned()
 	if release && !isStaff(principal, staffperm.PayoutDecide) {
 		return nil, status.Error(codes.PermissionDenied, "only staff with payout.decide can release the money of a banned seller")
 	}
-	if release && outcome != store.PayoutStatusCompleted {
-		return nil, status.Error(codes.InvalidArgument, "release_banned is only for COMPLETED")
+	if release && req.GetOutcome() != paymentv1.PayoutOutcome_PAYOUT_OUTCOME_APPROVED {
+		return nil, status.Error(codes.InvalidArgument, "release_banned is only for APPROVED")
 	}
 	var resolved store.PayoutResolution
 	ev := auditx.Event{
@@ -58,7 +45,10 @@ func (h *Handler) ResolvePayout(ctx context.Context, req *paymentv1.ResolvePayou
 	}
 	err = h.gate.Do(ctx, ev, func(ctx context.Context) error {
 		var rerr error
-		resolved, rerr = h.svc.ResolvePayout(ctx, req.GetPayoutId(), outcome, req.GetReason(), logx.PrincipalFP(principal.ID), release)
+		resolved, rerr = h.svc.ResolvePayout(ctx, req.GetPayoutId(), store.PayoutDecision{
+			Outcome: req.GetOutcome(), ReleaseBanned: release, Failure: req.GetFailure(), RejectReason: req.GetRejectReason(),
+			ActorFP: logx.PrincipalFP(principal.ID),
+		})
 		return rerr
 	})
 	if err != nil {

@@ -14,7 +14,7 @@ import (
 
 type entrylessWallets struct{ store.WalletRepository }
 
-func (entrylessWallets) ResolvePayoutTx(context.Context, string, store.PayoutStatus, string, string, bool) (store.PayoutResolution, error) {
+func (entrylessWallets) ResolvePayoutTx(context.Context, string, store.PayoutDecision) (store.PayoutResolution, error) {
 	return store.PayoutResolution{}, store.ErrPayoutEntryMissing
 }
 
