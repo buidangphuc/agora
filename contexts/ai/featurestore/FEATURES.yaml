@@ -725,7 +725,7 @@ features:
     preconditions:
       login: buyer
     acceptance:
-      - "When a buyer refuses personalisation, places a cash order, agrees again and then confirms the receipt"
+      - "When a buyer places a cash order, sends an event that refuses personalisation after it, agrees again and then confirms the receipt"
       - "Then paid_orders_30d of that buyer does not count the order, and a cash order placed after the new consent counts"
     tags: [featurestore, batch, consent]
     status: not-testable
