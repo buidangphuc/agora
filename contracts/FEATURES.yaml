@@ -4440,7 +4440,7 @@ features:
     entry_route: /
     services: [contracts]
     acceptance:
-      - "Then there is no stage of a dispute, of goods on their way back or of a debt"
+      - "Then there is no stage of goods on their way back or of a debt"
     tags: [undo-contract, unit]
     status: not-testable
     tests:
@@ -4857,7 +4857,7 @@ features:
     entry_route: /
     services: [contracts]
     acceptance:
-      - "Then each parameter of a money notice is an id of an order, a number, a time or an enum"
+      - "Then each parameter of a money notice is an id of an order, a number, a time, a flag or an enum"
     tags: [notification-contract, unit]
     status: not-testable
     tests:
