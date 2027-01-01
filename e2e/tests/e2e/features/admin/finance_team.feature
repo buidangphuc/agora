@@ -12,7 +12,7 @@ Feature: Finance team
     And the seller is verified through the KYC RPCs
     And the seller has requested a payout of 100000
     And a payout team member and a voucher team member created through the gateway
-    When the payout team member rejects the payout on the payout page with the reason "Sai số tài khoản"
+    When the payout team member rejects the payout on the payout page for wrong bank details
     Then the payout of the seller is rejected
     And audit names the payout team member for the decision of the payout
     And the payout page says "Không có quyền" to the voucher member

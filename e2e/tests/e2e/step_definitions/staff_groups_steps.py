@@ -121,7 +121,7 @@ def calls_refused(world: World) -> None:
     calls = {
         ue.LIST_USERS: {},
         st.LIST_CAMPAIGNS: {},
-        st.RESOLVE_PAYOUT: {"payoutId": "none", "outcome": "PAYOUT_OUTCOME_PAID"},
+        st.RESOLVE_PAYOUT: {"payoutId": "none", "outcome": "PAYOUT_OUTCOME_APPROVED"},
     }
     for path, body in calls.items():
         resp = ue.call(path, body, token)
