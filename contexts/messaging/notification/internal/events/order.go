@@ -87,6 +87,16 @@ func orderNotification(user, title, body, link string) *notificationv1.Notificat
 	}
 }
 
+func codedOrderNotice(user string, code notificationv1.NotificationCode, params *notificationv1.NotificationParams, link string) *notificationv1.Notification {
+	return &notificationv1.Notification{
+		UserId:  user,
+		Code:    code,
+		Params:  params,
+		Type:    notificationv1.NotificationType_NOTIFICATION_TYPE_ORDER,
+		LinkUrl: link,
+	}
+}
+
 // build maps a decoded order event to its notifications; none means nobody to notify.
 func buildOrderNotification(ctx context.Context, logger *slog.Logger, msg proto.Message) ([]*notificationv1.Notification, error) {
 	skip := func(what string) ([]*notificationv1.Notification, error) {
@@ -101,15 +111,12 @@ func buildOrderNotification(ctx context.Context, logger *slog.Logger, msg proto.
 		if e.GetOrderId() == "" || e.GetBuyerId() == "" {
 			return nil, consume.Permanent(errMissing("OrderShipped order_id or buyer_id"))
 		}
-		carrier := strings.TrimSpace(e.GetCarrier())
-		if carrier == "" {
-			carrier = "đơn vị vận chuyển"
-		}
-		body := "Đơn " + e.GetOrderId() + " đã được người bán gửi đi"
+		params := &notificationv1.NotificationParams{OrderId: &e.OrderId}
 		if code := strings.TrimSpace(e.GetTrackingCode()); code != "" {
-			body = "Mã vận đơn: " + code
+			params.TrackingCode = &code
 		}
-		return one(e.GetBuyerId(), "Đơn hàng đã được giao cho "+carrier, body, "/account/orders/"+e.GetOrderId()), nil
+		return []*notificationv1.Notification{codedOrderNotice(e.GetBuyerId(),
+			notificationv1.NotificationCode_NOTIFICATION_CODE_ORDER_SHIPPED_BUYER, params, "/account/orders/"+e.GetOrderId())}, nil
 	case *orderv1.OrderPlaced:
 		if e.GetPaymentMethod() != paymentv1.PaymentMethod_PAYMENT_METHOD_COD {
 			return nil, nil
@@ -175,16 +182,25 @@ func buildOrderNotification(ctx context.Context, logger *slog.Logger, msg proto.
 
 func undoNotices(ctx context.Context, logger *slog.Logger, e *orderv1.UndoDecided) []*notificationv1.Notification {
 	var notices []*notificationv1.Notification
-	add := func(user, title, body, link string) {
-		if user == "" {
+	addNotice := func(n *notificationv1.Notification) {
+		if n.GetUserId() == "" {
 			logger.WarnContext(ctx, "order event missing recipient; skipping", "event", "UndoDecided")
 			return
 		}
-		notices = append(notices, orderNotification(user, title, body, link))
+		notices = append(notices, n)
+	}
+	add := func(user, title, body, link string) {
+		addNotice(orderNotification(user, title, body, link))
 	}
 	id, order := e.GetOrderId(), "/account/orders/"+e.GetOrderId()
 	accepted := "Đơn " + id + " được chấp nhận hoàn " + partsText(e.GetMoney(), e.GetXu(), e.GetCurrency()) + "."
 	switch {
+	case e.GetKind() == orderv1.UndoKind_UNDO_KIND_CANCEL && endedByDelivery(e.GetCancelReason()):
+		addNotice(codedOrderNotice(e.GetBuyerId(),
+			notificationv1.NotificationCode_NOTIFICATION_CODE_ORDER_ENDED_BY_DELIVERY_BUYER, returnedToBuyer(e), order))
+		addNotice(codedOrderNotice(e.GetSellerId(),
+			notificationv1.NotificationCode_NOTIFICATION_CODE_ORDER_ENDED_BY_DELIVERY_SELLER,
+			&notificationv1.NotificationParams{OrderId: &e.OrderId, CancelReason: &e.CancelReason}, "/seller/orders/"+id))
 	case e.GetKind() == orderv1.UndoKind_UNDO_KIND_CANCEL:
 		if title, body := cancelText(e); title != "" {
 			add(e.GetBuyerId(), title, body, order)
@@ -208,6 +224,28 @@ func undoNotices(ctx context.Context, logger *slog.Logger, e *orderv1.UndoDecide
 		}
 	}
 	return notices
+}
+
+func endedByDelivery(reason orderv1.CancelReason) bool {
+	switch reason {
+	case orderv1.CancelReason_CANCEL_REASON_PARCEL_RETURNED,
+		orderv1.CancelReason_CANCEL_REASON_PARCEL_LOST,
+		orderv1.CancelReason_CANCEL_REASON_PARCEL_DAMAGED,
+		orderv1.CancelReason_CANCEL_REASON_PICKUP_FAILED:
+		return true
+	}
+	return false
+}
+
+func returnedToBuyer(e *orderv1.UndoDecided) *notificationv1.NotificationParams {
+	params := &notificationv1.NotificationParams{OrderId: &e.OrderId, CancelReason: &e.CancelReason}
+	if e.GetSalePaidAt() != nil && e.GetMoney() > 0 {
+		params.Amount, params.Currency = &e.Money, &e.Currency
+	}
+	if e.GetXu() > 0 {
+		params.Xu = &e.Xu
+	}
+	return params
 }
 
 func cancelText(e *orderv1.UndoDecided) (title, body string) {
