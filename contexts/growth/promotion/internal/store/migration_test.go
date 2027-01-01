@@ -322,3 +322,15 @@ func TestCreatesWorkWithoutTheOutboxTable(t *testing.T) {
 		t.Fatalf("create campaign with a key: created=%v err=%v", created, err)
 	}
 }
+
+func TestThePlanTableHoldsNoSentence(t *testing.T) {
+	pool := newTestPool(t)
+	if got := columnsOf(t, pool, "subscription_plans"); slices.Contains(got, "features") {
+		t.Errorf("subscription_plans columns = %v, want no features", got)
+	}
+	_, err := pool.Exec(t.Context(), `UPDATE subscription_plans SET features = '{x}' WHERE id = 'plan_pro'`)
+	var pgErr *pgconn.PgError
+	if !errors.As(err, &pgErr) || pgErr.Code != "42703" {
+		t.Fatalf("writing a sentence for a plan: err = %v, want SQLSTATE 42703", err)
+	}
+}

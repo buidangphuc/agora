@@ -402,7 +402,7 @@ func (r *PostgresReturnRepository) ListReturnsByOrder(ctx context.Context, order
 func (r *PostgresReturnRepository) ListAutoApprovable(ctx context.Context, now time.Time, limit int) ([]OrderReturn, error) {
 	const q = `SELECT ` + returnColumns + ` FROM order_returns
 		WHERE status = $1 AND auto_approve_at IS NOT NULL AND auto_approve_at <= $2
-		  AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.id = order_returns.order_id AND o.status = 5)
+		  AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.id = order_returns.order_id AND o.status = $4)
 		ORDER BY auto_approve_at, id LIMIT $3`
 	return r.listDue(ctx, q, ReturnStatusPending, now, limit, "auto-approvable")
 }
@@ -410,13 +410,13 @@ func (r *PostgresReturnRepository) ListAutoApprovable(ctx context.Context, now t
 func (r *PostgresReturnRepository) ListAutoRefundable(ctx context.Context, now time.Time, limit int) ([]OrderReturn, error) {
 	const q = `SELECT ` + returnColumns + ` FROM order_returns
 		WHERE status = $1 AND auto_refund_at IS NOT NULL AND auto_refund_at <= $2
-		  AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.id = order_returns.order_id AND o.status = 5)
+		  AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.id = order_returns.order_id AND o.status = $4)
 		ORDER BY auto_refund_at, id LIMIT $3`
 	return r.listDue(ctx, q, ReturnStatusApproved, now, limit, "auto-refundable")
 }
 
 func (r *PostgresReturnRepository) listDue(ctx context.Context, q string, status ReturnStatus, now time.Time, limit int, what string) ([]OrderReturn, error) {
-	rows, err := r.pool.Query(ctx, q, int32(status), now, limit)
+	rows, err := r.pool.Query(ctx, q, int32(status), now, limit, int32(OrderStatusCancelled))
 	if err != nil {
 		return nil, fmt.Errorf("list %s returns: %w", what, err)
 	}
@@ -435,10 +435,10 @@ func (r *PostgresReturnRepository) listDue(ctx context.Context, q string, status
 	return res, attachUndos(ctx, r.pool, res)
 }
 
-const moveReturnSQL = `UPDATE order_returns SET status = $3, updated_at = now(), status_changed_at = now(),
-		auto_refund_at = CASE WHEN $3 = 2 THEN now() + make_interval(secs => $4::float8) END,
-		reject_code = CASE WHEN $3 = 3 THEN $5::text ELSE reject_code END
-	WHERE id = $1 AND status = $2 RETURNING ` + returnColumns
+var moveReturnSQL = fmt.Sprintf(`UPDATE order_returns SET status = $3, updated_at = now(), status_changed_at = now(),
+		auto_refund_at = CASE WHEN $3 = %[1]d THEN now() + make_interval(secs => $4::float8) END,
+		reject_code = CASE WHEN $3 = %[2]d THEN $5::text ELSE reject_code END
+	WHERE id = $1 AND status = $2 RETURNING `, ReturnStatusApproved, ReturnStatusRejected) + returnColumns
 
 func (r *PostgresReturnRepository) moveReturn(ctx context.Context, tx pgx.Tx, id string, from, to ReturnStatus, reject orderv1.ReturnRejectReason) (OrderReturn, error) {
 	var ret OrderReturn
@@ -514,7 +514,7 @@ func plannedRefund(ctx context.Context, tx pgx.Tx, o Order, ret OrderReturn) (*U
 
 func (r *PostgresReturnRepository) OrderCancelledOf(ctx context.Context, returnID string) (bool, error) {
 	var cancelled bool
-	err := r.pool.QueryRow(ctx, `SELECT o.status = 5 FROM order_returns r JOIN orders o ON o.id = r.order_id WHERE r.id = $1`, returnID).Scan(&cancelled)
+	err := r.pool.QueryRow(ctx, `SELECT o.status = $2 FROM order_returns r JOIN orders o ON o.id = r.order_id WHERE r.id = $1`, returnID, int32(OrderStatusCancelled)).Scan(&cancelled)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, ErrReturnNotFound
 	}

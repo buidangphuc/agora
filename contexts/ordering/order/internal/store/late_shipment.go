@@ -12,8 +12,11 @@ import (
 )
 
 const lateShipment = `ship_by < $1 AND ship_reminder_sent_at IS NULL
-	AND (status = $2 OR (status = $3 AND payment_method IN (0, $4)))
+	AND (status = $2 OR (status = $3 AND payment_method = ANY($4)))
 	AND NOT EXISTS (SELECT 1 FROM seller_enforcement e WHERE e.seller_id = orders.seller_id AND e.banned)`
+
+var lateShipmentsSQL = `SELECT ` + orderColumns + fmt.Sprintf(` FROM orders WHERE status IN (%s) AND `, sqlNumbers(unshippedStatuses)) + lateShipment + `
+		ORDER BY ship_by, id LIMIT $5`
 
 type ShipReminderOutboxBuilder func(order Order) (outbox.Row, error)
 
@@ -22,9 +25,7 @@ func WithShipReminderOutbox(b ShipReminderOutboxBuilder) OrderRepoOption {
 }
 
 func (r *PostgresOrderRepository) FindLateShipments(ctx context.Context, now time.Time, limit int) ([]Order, error) {
-	q := `SELECT ` + orderColumns + ` FROM orders WHERE status IN (1, 2) AND ` + lateShipment + `
-		ORDER BY ship_by, id LIMIT $5`
-	rows, err := r.pool.Query(ctx, q, now, int32(OrderStatusPaid), int32(OrderStatusPending), CodPaymentMethod, limit)
+	rows, err := r.pool.Query(ctx, lateShipmentsSQL, now, int32(OrderStatusPaid), int32(OrderStatusPending), cashMethods, limit)
 	if err != nil {
 		return nil, fmt.Errorf("find late shipments: %w", err)
 	}
@@ -48,7 +49,7 @@ func (r *PostgresOrderRepository) MarkShipReminderSent(ctx context.Context, id s
 	defer func() { _ = tx.Rollback(ctx) }()
 	q := `UPDATE orders SET ship_reminder_sent_at = $1 WHERE id = $5 AND ` + lateShipment + ` RETURNING ` + orderColumns
 	var o Order
-	if err := scanOrder(tx.QueryRow(ctx, q, now, int32(OrderStatusPaid), int32(OrderStatusPending), CodPaymentMethod, id), &o); err != nil {
+	if err := scanOrder(tx.QueryRow(ctx, q, now, int32(OrderStatusPaid), int32(OrderStatusPending), cashMethods, id), &o); err != nil {
 		if !errors.Is(err, pgx.ErrNoRows) {
 			return Order{}, fmt.Errorf("mark ship reminder sent: %w", err)
 		}
