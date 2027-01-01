@@ -106,7 +106,7 @@ func TestASilentSellerCanBeDisputedAndIsNotPaidOut(t *testing.T) {
 	if got.Status != store.ReturnStatusRefundDecided {
 		t.Fatalf("return = %+v, want REFUND_DECIDED", got)
 	}
-	if order.CanEscalate(got, r.order(t, o.ID), approvedAt.Add(3*day-time.Second)) || !order.CanEscalate(got, r.order(t, o.ID), approvedAt.Add(3*day)) {
+	if store.CanEscalate(got, r.order(t, o.ID), approvedAt.Add(3*day-time.Second)) || !store.CanEscalate(got, r.order(t, o.ID), approvedAt.Add(3*day)) {
 		t.Fatalf("can_escalate must turn true on the third day after %v, undo = %+v", approvedAt, got.Undo)
 	}
 	if n := r.closedEvents(t, o.ID); n != 0 {

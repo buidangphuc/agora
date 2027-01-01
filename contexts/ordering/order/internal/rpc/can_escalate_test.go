@@ -37,6 +37,22 @@ func (e *windowEnv) get(t *testing.T, id string) *orderv1.OrderReturn {
 	return resp.GetReturnRequest()
 }
 
+func (e *windowEnv) offersDispute(t *testing.T, id string) bool {
+	t.Helper()
+	res, err := e.h.ListOrderUndos(incomingPrincipalCtx("buyer_1", "buyer"),
+		&orderv1.ListOrderUndosRequest{OrderId: e.get(t, id).GetOrderId()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, u := range res.GetUndos() {
+		if u.GetReturnId() == id {
+			return slices.Contains(u.GetAllowedActions(), orderv1.UndoAction_UNDO_ACTION_DISPUTE)
+		}
+	}
+	t.Fatalf("return %s is not listed", id)
+	return false
+}
+
 // Scenario: Order receipt: A rejected return on a shipped order can escalate
 func TestCanEscalateRejectedOnShipped(t *testing.T) {
 	e := newWindowEnv(t)
@@ -44,23 +60,8 @@ func TestCanEscalateRejectedOnShipped(t *testing.T) {
 	id := e.newReturn(t, o.ID)
 	e.setTo(t, id, orderv1.ReturnStatus_RETURN_STATUS_REJECTED)
 	r := e.get(t, id)
-	if r.GetStatus() != orderv1.ReturnStatus_RETURN_STATUS_REJECTED || !r.GetCanEscalate() {
-		t.Fatalf("want REJECTED with can_escalate true, got %v %v", r.GetStatus(), r.GetCanEscalate())
-	}
-}
-
-// Scenario: Order receipt: A rejected return on a shipped order can escalate (DecideReturn response)
-func TestCanEscalateOnDecideReturnResponse(t *testing.T) {
-	e := newWindowEnv(t)
-	o := e.order(t, store.OrderStatusShipped)
-	id := e.newReturn(t, o.ID)
-	resp, err := e.h.DecideReturn(incomingPrincipalCtx("seller_1", "seller"),
-		decision(id, reject))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !resp.GetReturnRequest().GetCanEscalate() {
-		t.Fatal("DecideReturn response must carry can_escalate true")
+	if r.GetStatus() != orderv1.ReturnStatus_RETURN_STATUS_REJECTED || !e.offersDispute(t, id) {
+		t.Fatalf("want REJECTED with DISPUTE offered, got %v", r.GetStatus())
 	}
 }
 
@@ -71,8 +72,8 @@ func TestCanEscalateRejectedInsideWindow(t *testing.T) {
 	e.now = o.ReturnWindowEndsAt.Add(-time.Second)
 	id := e.newReturn(t, o.ID)
 	e.setTo(t, id, orderv1.ReturnStatus_RETURN_STATUS_REJECTED)
-	if !e.get(t, id).GetCanEscalate() {
-		t.Fatal("want can_escalate true inside the window")
+	if !e.offersDispute(t, id) {
+		t.Fatal("want DISPUTE offered inside the window")
 	}
 }
 
@@ -83,13 +84,13 @@ func TestCanEscalateFalseAfterWindowCloses(t *testing.T) {
 	e.now = o.ReturnWindowEndsAt.Add(-time.Second)
 	id := e.newReturn(t, o.ID)
 	e.setTo(t, id, orderv1.ReturnStatus_RETURN_STATUS_REJECTED)
-	if !e.get(t, id).GetCanEscalate() {
-		t.Fatal("precondition: true inside the window")
+	if !e.offersDispute(t, id) {
+		t.Fatal("precondition: offered inside the window")
 	}
 	e.now = o.ReturnWindowEndsAt.Add(time.Second)
 	r := e.get(t, id)
-	if r.GetStatus() != orderv1.ReturnStatus_RETURN_STATUS_REJECTED || r.GetCanEscalate() {
-		t.Fatalf("want REJECTED with can_escalate false after window, got %v", r.GetCanEscalate())
+	if r.GetStatus() != orderv1.ReturnStatus_RETURN_STATUS_REJECTED || e.offersDispute(t, id) {
+		t.Fatalf("want REJECTED with no DISPUTE after window, got %v", r.GetStatus())
 	}
 }
 
@@ -105,11 +106,11 @@ func TestCanEscalateFalseUnlessRejected(t *testing.T) {
 	rejected := e.newReturn(t, o.ID)
 	e.setTo(t, rejected, orderv1.ReturnStatus_RETURN_STATUS_REJECTED)
 	// control: the same order does escalate a rejected return, so false above is not vacuous
-	if !e.get(t, rejected).GetCanEscalate() {
+	if !e.offersDispute(t, rejected) {
 		t.Fatal("control: rejected return on shipped order must escalate")
 	}
 	for name, id := range map[string]string{"pending": pending, "approved": approved, "refunded": refunded} {
-		if e.get(t, id).GetCanEscalate() {
+		if e.offersDispute(t, id) {
 			t.Fatalf("%s return must not escalate", name)
 		}
 	}
@@ -126,28 +127,8 @@ func TestTheListOffersADisputePerReturn(t *testing.T) {
 		offered[u.GetReturnId()] = slices.Contains(u.GetAllowedActions(), orderv1.UndoAction_UNDO_ACTION_DISPUTE)
 	}
 	for id, want := range map[string]bool{pending: false, rejected: true} {
-		got, err := e.h.GetReturnRequest(buyerCtxForRMA(), &orderv1.GetReturnRequestRequest{Id: id})
-		if err != nil {
-			t.Fatal(err)
+		if offered[id] != want {
+			t.Errorf("%s: dispute offered %v, want %v", id, offered[id], want)
 		}
-		if offered[id] != want || got.GetReturnRequest().GetCanEscalate() != want {
-			t.Errorf("%s: dispute offered %v, can_escalate %v, want %v", id, offered[id], got.GetReturnRequest().GetCanEscalate(), want)
-		}
-	}
-}
-
-// Scenario: Order receipt: A client-sent can_escalate is ignored
-// CreateReturnRequestRequest has no can_escalate field, so the wire cannot carry it;
-// the created PENDING return must read false, and a REJECTED one must be server computed.
-func TestCreateReturnIgnoresClientCanEscalate(t *testing.T) {
-	e := newWindowEnv(t)
-	o := e.order(t, store.OrderStatusShipped)
-	resp, err := e.h.CreateReturnRequest(incomingPrincipalCtx("buyer_1", "buyer"),
-		claimAmount(o.ID, "broken", 100000))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if resp.GetReturnRequest().GetStatus() != orderv1.ReturnStatus_RETURN_STATUS_PENDING || resp.GetReturnRequest().GetCanEscalate() {
-		t.Fatalf("want PENDING with can_escalate false, got %v", resp.GetReturnRequest())
 	}
 }

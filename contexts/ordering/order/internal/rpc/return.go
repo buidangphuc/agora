@@ -52,7 +52,7 @@ func (h *OrderHandler) CreateReturnRequest(ctx context.Context, req *orderv1.Cre
 	}
 
 	return &orderv1.CreateReturnRequestResponse{
-		ReturnRequest: h.wireReturn(ctx, ret),
+		ReturnRequest: toWireOrderReturn(ret),
 	}, nil
 }
 
@@ -81,12 +81,12 @@ func (h *OrderHandler) GetReturnRequest(ctx context.Context, req *orderv1.GetRet
 		return nil, h.fail(ctx, err)
 	}
 
-	if accessTo(principal, staffperm.ReturnView, ret.BuyerID, ret.SellerID) == refused && !isServiceWithScope(principal, "order.read") {
+	if accessTo(principal, staffperm.ReturnView, ret.BuyerID, ret.SellerID) == refused {
 		return nil, status.Error(codes.PermissionDenied, "cannot view another user's return request")
 	}
 
 	return &orderv1.GetReturnRequestResponse{
-		ReturnRequest: h.wireReturn(ctx, ret),
+		ReturnRequest: toWireOrderReturn(ret),
 	}, nil
 }
 
@@ -126,7 +126,7 @@ func (h *OrderHandler) DecideReturn(ctx context.Context, req *orderv1.DecideRetu
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
-	return &orderv1.DecideReturnResponse{ReturnRequest: h.wireReturn(ctx, updated)}, nil
+	return &orderv1.DecideReturnResponse{ReturnRequest: toWireOrderReturn(updated)}, nil
 }
 
 func (h *OrderHandler) decidableReturn(ctx context.Context, p auth.Principal, id string) (store.OrderReturn, access, error) {
@@ -182,7 +182,7 @@ func (h *OrderHandler) ReportCashPaid(ctx context.Context, req *orderv1.ReportCa
 	if err != nil {
 		return nil, err
 	}
-	return &orderv1.ReportCashPaidResponse{ReturnRequest: h.wireReturn(ctx, ret)}, nil
+	return &orderv1.ReportCashPaidResponse{ReturnRequest: toWireOrderReturn(ret)}, nil
 }
 
 func (h *OrderHandler) ConfirmCashReceived(ctx context.Context, req *orderv1.ConfirmCashReceivedRequest) (*orderv1.ConfirmCashReceivedResponse, error) {
@@ -191,7 +191,7 @@ func (h *OrderHandler) ConfirmCashReceived(ctx context.Context, req *orderv1.Con
 	if err != nil {
 		return nil, err
 	}
-	return &orderv1.ConfirmCashReceivedResponse{ReturnRequest: h.wireReturn(ctx, ret)}, nil
+	return &orderv1.ConfirmCashReceivedResponse{ReturnRequest: toWireOrderReturn(ret)}, nil
 }
 
 func (h *OrderHandler) partyCash(
@@ -247,17 +247,7 @@ func (h *OrderHandler) CloseCashClaim(ctx context.Context, req *orderv1.CloseCas
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
-	return &orderv1.CloseCashClaimResponse{ReturnRequest: h.wireReturn(ctx, closed)}, nil
-}
-
-// wireReturn converts a return and computes can_escalate from its order; a
-// failed order lookup leaves can_escalate false.
-func (h *OrderHandler) wireReturn(ctx context.Context, r store.OrderReturn) *orderv1.OrderReturn {
-	w := toWireOrderReturn(r)
-	if o, err := h.svc.GetOrder(ctx, r.OrderID); err == nil {
-		w.CanEscalate = h.svc.CanEscalate(r, o)
-	}
-	return w
+	return &orderv1.CloseCashClaimResponse{ReturnRequest: toWireOrderReturn(closed)}, nil
 }
 
 func toWireOrderReturn(r store.OrderReturn) *orderv1.OrderReturn {

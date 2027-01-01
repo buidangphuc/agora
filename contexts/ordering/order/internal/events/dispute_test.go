@@ -644,7 +644,7 @@ func TestDisputeNoReturnIdNoop(t *testing.T) {
 // Scenario: Dispute refund: Other event types are ignored
 func TestDisputeConsumerIgnoresOtherTypes(t *testing.T) {
 	e := newDEnv(t)
-	for _, kind := range []string{"platform.engagement.v1.ReviewCreated", "platform.engagement.v1.DisputeResolved"} {
+	for _, kind := range []string{"platform.engagement.v1.ReviewCreated", "platform.engagement.v1.ReviewHidden"} {
 		value, err := proto.Marshal(&eventsv1.EventEnvelope{EventId: "evt-x", Type: kind, Payload: []byte{0x0a, 0x01, 0x78}})
 		if err != nil {
 			t.Fatal(err)

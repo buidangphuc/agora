@@ -6,7 +6,6 @@ import (
 
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 
-	"github.com/buidangphuc/agora/contexts/ordering/order/internal/order"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 )
 
@@ -73,7 +72,7 @@ func TestCanEscalateTable(t *testing.T) {
 	for _, c := range held {
 		t.Run(c.name, func(t *testing.T) {
 			ret := store.OrderReturn{Status: rejected, StatusChangedAt: now.Add(-c.age), Holds: c.holds, DisputeAgainUntil: c.again}
-			if got := order.CanEscalate(ret, store.Order{Status: completed, ReturnWindowEndsAt: &past}, now); got != c.want {
+			if got := store.CanEscalate(ret, store.Order{Status: completed, ReturnWindowEndsAt: &past}, now); got != c.want {
 				t.Fatalf("CanEscalate = %v, want %v", got, c.want)
 			}
 		})
@@ -81,7 +80,7 @@ func TestCanEscalateTable(t *testing.T) {
 	for _, c := range aged {
 		t.Run(c.name, func(t *testing.T) {
 			o := store.Order{Status: c.os, ReturnWindowEndsAt: &past}
-			if got := order.CanEscalate(store.OrderReturn{Status: c.rs, Undo: c.undo, StatusChangedAt: now.Add(-c.age)}, o, now); got != c.want {
+			if got := store.CanEscalate(store.OrderReturn{Status: c.rs, Undo: c.undo, StatusChangedAt: now.Add(-c.age)}, o, now); got != c.want {
 				t.Fatalf("CanEscalate = %v, want %v", got, c.want)
 			}
 		})
@@ -107,7 +106,7 @@ func TestCanEscalateTable(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			got := order.CanEscalate(store.OrderReturn{Status: c.rs, StatusChangedAt: now.Add(-8 * day)}, store.Order{Status: c.os, ReturnWindowEndsAt: c.window}, now)
+			got := store.CanEscalate(store.OrderReturn{Status: c.rs, StatusChangedAt: now.Add(-8 * day)}, store.Order{Status: c.os, ReturnWindowEndsAt: c.window}, now)
 			if got != c.want {
 				t.Fatalf("CanEscalate=%v want %v", got, c.want)
 			}

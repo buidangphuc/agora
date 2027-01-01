@@ -5,7 +5,6 @@ import (
 	"testing"
 	"time"
 
-	ordering "github.com/buidangphuc/agora/contexts/ordering/order/internal/order"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
@@ -251,7 +250,7 @@ func TestTheDeadlineIsTheOneThatActs(t *testing.T) {
 	onTheRoad := deadline(shipped)
 	is("shipped", onTheRoad, at.Add(store.ReturnClaimWindow))
 	for _, now := range []time.Time{onTheRoad.Add(-time.Second), onTheRoad.Add(365 * 24 * time.Hour)} {
-		if !ordering.CanEscalate(rejected, shipped, now) {
+		if !store.CanEscalate(rejected, shipped, now) {
 			t.Errorf("shipped: no dispute at %v", now)
 		}
 	}
@@ -263,7 +262,7 @@ func TestTheDeadlineIsTheOneThatActs(t *testing.T) {
 			want = window
 		}
 		is(name, got, want)
-		if !ordering.CanEscalate(rejected, completed, got.Add(-time.Second)) || ordering.CanEscalate(rejected, completed, *got) {
+		if !store.CanEscalate(rejected, completed, got.Add(-time.Second)) || store.CanEscalate(rejected, completed, *got) {
 			t.Errorf("%s: the right to dispute does not end at %v", name, got)
 		}
 		if got.Before(*onTheRoad) {
@@ -278,14 +277,14 @@ func TestTheDeadlineIsTheOneThatActs(t *testing.T) {
 	ret := store.OrderReturn{Status: store.ReturnStatusRefundDecided, Undo: &owed}
 	got := store.StageDeadline(stOwes, &ret, &owed, shipped)
 	is("owed", got, from)
-	if ordering.CanEscalate(ret, shipped, got.Add(-time.Second)) || !ordering.CanEscalate(ret, shipped, *got) {
+	if store.CanEscalate(ret, shipped, got.Add(-time.Second)) || !store.CanEscalate(ret, shipped, *got) {
 		t.Errorf("owed: the right to dispute does not begin at %v", got)
 	}
 	said := store.Undo{MoneyState: orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID, MoneyStateAt: at}
 	ret.Undo = &said
 	got = store.StageDeadline(stSaysPaid, &ret, &said, shipped)
 	is("reported", got, at.Add(store.CashAnswerWindow))
-	if !ordering.CanEscalate(ret, shipped, got.Add(-time.Second)) || ordering.CanEscalate(ret, shipped, *got) {
+	if !store.CanEscalate(ret, shipped, got.Add(-time.Second)) || store.CanEscalate(ret, shipped, *got) {
 		t.Errorf("reported: the right to dispute does not end at %v", got)
 	}
 	for _, s := range []stage{stBooking, stOnTheWay, stStuck, stRefused, stPaid, stRuled, stCashShut, stUncollect, stDone, stAlready} {

@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/events"
-	ordersvc "github.com/buidangphuc/agora/contexts/ordering/order/internal/order"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
@@ -67,7 +66,7 @@ func TestACancelClosesTheOpenClaims(t *testing.T) {
 			if ret.Status != want {
 				t.Errorf("claim %s = %v, want %v", id, ret.Status, want)
 			}
-			if want == store.ReturnStatusClosed && (ret.AutoRefundAt != nil || ordersvc.CanEscalate(ret, cancelled, time.Now())) {
+			if want == store.ReturnStatusClosed && (ret.AutoRefundAt != nil || store.CanEscalate(ret, cancelled, time.Now())) {
 				t.Errorf("closed claim %s still has a deadline or can be escalated", id)
 			}
 		}
