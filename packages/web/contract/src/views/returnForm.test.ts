@@ -102,9 +102,12 @@ describe("words of the return form", () => {
     const blocked =
       "Đơn này đã có yêu cầu hoàn tiền không trả hàng, nên bạn không thể gửi thêm yêu cầu trả hàng.";
     expect(kindNote("REFUND_ONLY", false)).toEqual([without]);
-    expect(kindNote("REFUND_ONLY", true)).toEqual([without]);
+    expect(kindNote("REFUND_ONLY", true)).toEqual([blocked, without]);
     expect(kindNote("GOODS", true)).toEqual([blocked]);
     expect(kindNote("GOODS", false)).toEqual([]);
+    for (const note of kindNote("REFUND_ONLY", true, "en")) {
+      expect(note).toContain("cannot request a further return");
+    }
   });
 
   it("checks the amount against the limit", () => {

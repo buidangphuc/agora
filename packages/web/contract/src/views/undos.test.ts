@@ -520,6 +520,30 @@ describe("words of an undo", () => {
     }
   });
 
+  it("writes one unit in English without a plural", () => {
+    const line = {
+      orderItemId: "i1",
+      title: "",
+      variantName: "",
+      quantity: 1,
+      goodsValue: 1,
+      restock: 1,
+    };
+    expect(lineText(line, "en")).toBe("Units: 1");
+    const fact = (stockState: UndoStockState) =>
+      undoFacts(
+        undo({ returnKind: ReturnKind.GOODS, stockState, lines: [line] }),
+        "seller",
+        "en",
+      );
+    expect(fact(UndoStockState.OWED)).toContain(
+      "Units going back into stock: 1.",
+    );
+    expect(fact(UndoStockState.RETURNED)).toContain(
+      "Units recorded for sale again: 1.",
+    );
+  });
+
   it("names the shipping fee of a claim with goods", () => {
     const fee = "Trong đó có 32.000đ phí vận chuyển.";
     for (const reader of READERS) {
@@ -609,6 +633,13 @@ describe("words of an undo", () => {
       ]) {
         expect(card(over, reader).join(" ")).not.toContain("Không gồm phí");
       }
+      expect(
+        undoFacts(
+          undo({ returnKind: ReturnKind.REFUND_ONLY }),
+          reader,
+          "en",
+        ).join(" "),
+      ).toContain("cannot request a further return for this order.");
     }
   });
 });

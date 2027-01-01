@@ -155,4 +155,30 @@ describe("QuantityPicker", () => {
     expect(screen.getByRole("spinbutton")).toHaveValue("");
     expect(onChange).not.toHaveBeenCalled();
   });
+
+  it("does not turn a cleared number of an empty field into the lowest one", async () => {
+    const user = setupUser();
+    const onChange = vi.fn();
+    function Harness() {
+      const [v, setV] = useState<number | null>(null);
+      return (
+        <QuantityPicker
+          value={v}
+          min={0}
+          max={3}
+          onChange={(next) => {
+            onChange(next);
+            setV(next);
+          }}
+        />
+      );
+    }
+    render(<Harness />);
+    const input = screen.getByRole("spinbutton");
+    await user.type(input, "2");
+    await user.clear(input);
+    await user.tab();
+    expect(input).toHaveValue("2");
+    expect(onChange.mock.calls).toEqual([[2]]);
+  });
 });
