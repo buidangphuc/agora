@@ -117,7 +117,7 @@ The `notification-migrate` job in `infra/compose/services.yaml` runs before the 
 | Table | Notes |
 |---|---|
 | `notifications` | `id`, `user_id`, `type` (int), `link_url`, `is_read`, `created_at`, `actor_id` (sender of a chat notice, nullable), `code` (int), `params` (JSONB of `NotificationParams`), `audience` (1 buyer, 2 seller, required); indexes `(user_id, created_at DESC, id DESC)`, `(user_id, audience, created_at DESC, id DESC)` and `actor_id`. |
-| `notification_erased_users` | SHA-256 of an erased user id and `erased_at`. A late chat event of that sender stores a notice with only `sender_erased`, and no order or parcel notice is stored for that reader. Deleted after 14 days (at start and hourly). |
+| `notification_erased_users` | SHA-256 of an erased user id and `erased_at`. A late chat event of that sender stores a notice with only `sender_erased`, and no order, parcel or payment notice is stored for that reader. Deleted after 14 days (at start and hourly). |
 | `alert_subscriptions` | Unique `(user_id, listing_id, type)`; index `(listing_id, type)` used by the listing consumer. |
 | `notification_prefs` | One row per user: `prefs` JSONB and `updated_at`. |
 | `processed_events`, `listing_last_seen` | Durable consumer state: dedupe ledger `(consumer, event_id)`, and last `price` (BIGINT) and `stock` (INT) per listing, each nullable (null means unknown prior). |
