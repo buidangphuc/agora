@@ -136,9 +136,7 @@ function ItemsPanel({ order }: { order: ViewOrder }) {
                 {
                   key: "directRefund",
                   label: "Đã chấp nhận hoàn thiện chí",
-                  children: (
-                    <PriceTag price={order.directRefundedAmount} size="sm" />
-                  ),
+                  children: formatMoney(order.directRefundedAmount),
                 },
               ]
             : []),
