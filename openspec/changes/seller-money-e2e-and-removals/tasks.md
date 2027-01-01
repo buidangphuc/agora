@@ -27,7 +27,7 @@ Needs all other changes of the step in the branch. Sections 1, 2, 4 and 5.1 to 5
 
 ## 4. Docs, in the PR of changes 1 to 8
 
-- [ ] 4.1 `plans/money-flows/plan.md` and `plans/money-flows/run/wave-8.md`; the last PR adds the run on `dev` and the removals
+- [x] 4.1 `plans/money-flows/plan.md` and `plans/money-flows/run/wave-8.md`; the last PR adds the run on `dev` and the removals
 - [x] 4.2 `docs/adr/0029`
 - [x] 4.3 `docs/legal/cau-hoi-dpo-phap-che.md` and its check table
 
