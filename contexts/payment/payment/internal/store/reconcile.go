@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -313,10 +314,12 @@ func (b *ReconcileBooks) BatchErrors(ctx context.Context, from, to time.Time, ba
 }
 
 type payoutRow struct {
-	ID       string
-	SellerID string
-	Amount   int64
-	Status   PayoutStatus
+	ID           string
+	SellerID     string
+	Amount       int64
+	Status       PayoutStatus
+	TransferCode string
+	Unclaimed    bool
 }
 
 // PayoutErrors checks the payouts changed in [from, to) and the
@@ -324,7 +327,7 @@ type payoutRow struct {
 func (b *ReconcileBooks) PayoutErrors(ctx context.Context, from, to time.Time, payoutIDs []string) ([]BookError, error) {
 	var out []BookError
 	err := b.atOneMoment(ctx, func(tx pgx.Tx) error {
-		payouts, err := collect[payoutRow](ctx, tx, "payouts", `SELECT id, seller_id, amount, status FROM payout_requests
+		payouts, err := collect[payoutRow](ctx, tx, "payouts", `SELECT id, seller_id, amount, status, transfer_code, unclaimed FROM payout_requests
 			WHERE (updated_at >= $1 AND updated_at < $2) OR id = ANY($3)
 			ORDER BY id`, from, to, payoutIDs)
 		if err != nil {
@@ -351,20 +354,40 @@ func (b *ReconcileBooks) PayoutErrors(ctx context.Context, from, to time.Time, p
 }
 
 func (p payoutRow) check(stored map[string]books.Batch) []BookError {
-	debit, back := books.PayoutBatch(p.ID, p.SellerID, p.Amount), books.PayoutBackBatch(p.ID, p.SellerID, p.Amount)
-	gotDebit, hasDebit := stored[debit.ID]
-	gotBack, hasBack := stored[back.ID]
-	rejected := p.Status == PayoutStatusRejected
-	if hasDebit && gotDebit.SameContent(debit) && hasBack == rejected && (!hasBack || gotBack.SameContent(back)) {
+	var ours, theirs []string
+	wrong := func(want, got string) {
+		ours, theirs = append(ours, want), append(theirs, got)
+	}
+	debit := books.PayoutBatch(p.ID, p.SellerID, p.Amount)
+	if got, found := stored[debit.ID]; !found || !got.SameContent(debit) {
+		wrong(fmt.Sprintf("payout of %d", p.Amount), p.describe(got, found, "batch", "no batch"))
+	}
+	if p.Status == PayoutStatusCompleted && p.TransferCode == "" {
+		wrong("a transfer code", "none")
+	}
+	back, owed := books.PayoutBackBatch(p.ID, p.SellerID, p.Amount), "back to the seller"
+	if p.Unclaimed {
+		back, owed = books.PayoutUnclaimedBatch(p.ID, p.SellerID, p.Amount), "back to Agora"
+	}
+	got, found := stored[back.ID]
+	switch cameBack := p.Status == PayoutStatusRejected || p.Status == PayoutStatusFailed; {
+	case cameBack && (!found || got.Kind != back.Kind || !got.SameContent(back)):
+		wrong(fmt.Sprintf("%s: %d", owed, p.Amount), p.describe(got, found, string(got.Kind), "nothing came back"))
+	case !cameBack && found:
+		wrong("nothing came back", p.describe(got, found, string(got.Kind), ""))
+	}
+	if len(ours) == 0 {
 		return nil
 	}
-	status := ""
-	if rejected {
-		status = ", rejected"
+	return []BookError{{ID: p.ID, Ours: strings.Join(ours, "; "), Theirs: strings.Join(theirs, "; ")}}
+}
+
+func (p payoutRow) describe(got books.Batch, found bool, what, missing string) string {
+	switch {
+	case !found:
+		return missing
+	case got.SellerID != p.SellerID:
+		return fmt.Sprintf("batch of another seller: %v", got.Lines)
 	}
-	return []BookError{{
-		ID:     p.ID,
-		Ours:   fmt.Sprintf("payout of %d%s", p.Amount, status),
-		Theirs: fmt.Sprintf("debit %v, reversal %v", gotDebit.Lines, gotBack.Lines),
-	}}
+	return fmt.Sprintf("%s of %v", what, got.Lines)
 }
