@@ -83,6 +83,7 @@ const queue = (rows: StaffReturnRow[], canDecide = true) => (
     filters={parseReturnFilters({ status: "approved" })}
     canDecide={canDecide}
     canRetry={false}
+    canCloseHold={false}
     linkOrder={false}
   />
 );

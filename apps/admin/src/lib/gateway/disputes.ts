@@ -21,6 +21,7 @@ import {
   DisputeStatus,
   GetDisputeRequest,
   ListDisputesRequest,
+  ListOrderDisputesRequest,
   ResolveDisputeRequest,
 } from "@fe-platform/contract/platform/engagement/v1/engagement_pb";
 
@@ -86,6 +87,26 @@ async function fetchDisputes(
       default:
         return { status: "unavailable" };
     }
+  }
+}
+
+export type OrderDisputes =
+  | { status: "ok"; disputes: ViewDispute[] }
+  | { status: "unauthenticated" | "unavailable" };
+
+export async function listOrderDisputes(
+  orderId: string,
+): Promise<OrderDisputes> {
+  try {
+    const res = await makeClients(getToken()).engagement.listOrderDisputes(
+      new ListOrderDisputesRequest({ orderId }),
+      { timeoutMs: TIMEOUT_MS },
+    );
+    return { status: "ok", disputes: res.disputes.map(mapDispute) };
+  } catch (err) {
+    return codeOf(err) === Code.Unauthenticated
+      ? { status: "unauthenticated" }
+      : { status: "unavailable" };
   }
 }
 
