@@ -98,14 +98,15 @@ func NewPostgresWalletRepository(pool *pgxpool.Pool, money *SellerMoney) *Postgr
 }
 
 const payoutColumns = `id, seller_id, amount, bank_code, account_number, account_name, status, created_at, COALESCE(idempotency_key, ''), COALESCE(resolved_by, ''), resolved_at,
-	transfer_code, failure, reject_reason, approved_by, approved_at, paid_at, unclaimed, version, updated_at`
+	transfer_code, failure, reject_reason, approved_by, approved_at, paid_at, unclaimed, version, updated_at,
+	EXISTS (SELECT 1 FROM erased_accounts e WHERE e.user_id = payout_requests.seller_id)`
 
 func scanPayout(row pgx.Row, p *PayoutRequest) error {
 	var statusInt int32
 	var failure, rejectReason string
 	var resolvedAt, approvedAt, paidAt *time.Time
 	if err := row.Scan(&p.ID, &p.SellerID, &p.Amount, &p.BankCode, &p.AccountNumber, &p.AccountName, &statusInt, &p.CreatedAt, &p.IdempotencyKey, &p.ResolvedBy, &resolvedAt,
-		&p.TransferCode, &failure, &rejectReason, &p.ApprovedBy, &approvedAt, &paidAt, &p.Unclaimed, &p.Version, &p.UpdatedAt); err != nil {
+		&p.TransferCode, &failure, &rejectReason, &p.ApprovedBy, &approvedAt, &paidAt, &p.Unclaimed, &p.Version, &p.UpdatedAt, &p.AccountErased); err != nil {
 		return err
 	}
 	p.Status = PayoutStatus(statusInt)

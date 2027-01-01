@@ -184,6 +184,9 @@ func (r *PostgresWalletRepository) ResolvePayoutTx(ctx context.Context, id strin
 	}
 	switch next.Status {
 	case PayoutStatusProcessing:
+		if cur.AccountErased {
+			return PayoutResolution{}, ErrPayoutAccountErased
+		}
 		if !d.ReleaseBanned {
 			if err := checkNotBanned(ctx, tx, cur.SellerID); err != nil {
 				return PayoutResolution{}, err
@@ -193,7 +196,7 @@ func (r *PostgresWalletRepository) ResolvePayoutTx(ctx context.Context, id strin
 			return PayoutResolution{}, err
 		}
 	case PayoutStatusRejected, PayoutStatusFailed:
-		if err := returnPayout(ctx, tx, cur); err != nil {
+		if err := r.returnPayout(ctx, tx, cur); err != nil {
 			return PayoutResolution{}, err
 		}
 	}
@@ -205,6 +208,9 @@ func (r *PostgresWalletRepository) ResolvePayoutTx(ctx context.Context, id strin
 		enumtext.Of(next.Failure), enumtext.Of(next.RejectReason), next.ResolvedBy, nullTime(next.ResolvedAt), nullTime(next.PaidAt),
 		next.Unclaimed, next.Version, next.UpdatedAt), &out); err != nil {
 		return PayoutResolution{}, fmt.Errorf("resolve payout: %w", err)
+	}
+	if err := r.money.TellPayout(ctx, tx, out); err != nil {
+		return PayoutResolution{}, err
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return PayoutResolution{}, fmt.Errorf("commit resolve: %w", err)
@@ -219,7 +225,7 @@ func nullTime(t time.Time) *time.Time {
 	return &t
 }
 
-func returnPayout(ctx context.Context, tx pgx.Tx, p PayoutRequest) error {
+func (r *PostgresWalletRepository) returnPayout(ctx context.Context, tx pgx.Tx, p PayoutRequest) error {
 	var requested bool
 	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM ledger_batches WHERE batch_id = $1)`,
 		books.PayoutBatch(p.ID, p.SellerID, p.Amount).ID).Scan(&requested); err != nil {
@@ -228,8 +234,21 @@ func returnPayout(ctx context.Context, tx pgx.Tx, p PayoutRequest) error {
 	if !requested {
 		return ErrPayoutEntryMissing
 	}
-	_, err := books.Write(ctx, tx, books.PayoutBackBatch(p.ID, p.SellerID, p.Amount))
-	return err
+	back := wayBack(p)
+	if _, err := books.Write(ctx, tx, back); err != nil {
+		return err
+	}
+	if SellerAmount(back) == 0 {
+		return nil
+	}
+	return r.money.AfterEntries(ctx, tx, Entered{SellerID: p.SellerID, Batches: []books.Batch{back}})
+}
+
+func wayBack(p PayoutRequest) books.Batch {
+	if p.AccountErased {
+		return books.PayoutUnclaimedBatch(p.ID, p.SellerID, p.Amount)
+	}
+	return books.PayoutBackBatch(p.ID, p.SellerID, p.Amount)
 }
 
 func checkPayoutCovered(ctx context.Context, q DBTX, p PayoutRef) error {

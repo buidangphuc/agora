@@ -28,7 +28,14 @@ func NewInMemoryWalletRepository(ledger *InMemoryLedgerRepository) *InMemoryWall
 	return r
 }
 
+func (r *InMemoryWalletRepository) readLocked(p store.PayoutRequest) store.PayoutRequest {
+	p.AccountErased = r.ledger.money.erased[p.SellerID]
+	return p
+}
+
 func (r *InMemoryWalletRepository) GetPayoutRequest(_ context.Context, id string) (store.PayoutRequest, error) {
+	r.ledger.mu.RLock()
+	defer r.ledger.mu.RUnlock()
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 
@@ -36,17 +43,19 @@ func (r *InMemoryWalletRepository) GetPayoutRequest(_ context.Context, id string
 	if !ok {
 		return store.PayoutRequest{}, store.ErrPayoutNotFound
 	}
-	return p, nil
+	return r.readLocked(p), nil
 }
 
 func (r *InMemoryWalletRepository) ListPayoutRequestsBySellerID(_ context.Context, sellerID string) ([]store.PayoutRequest, error) {
+	r.ledger.mu.RLock()
+	defer r.ledger.mu.RUnlock()
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 
 	var result []store.PayoutRequest
 	for _, p := range r.payouts {
 		if p.SellerID == sellerID {
-			result = append(result, p)
+			result = append(result, r.readLocked(p))
 		}
 	}
 	// Sort by CreatedAt desc
@@ -61,6 +70,8 @@ func (r *InMemoryWalletRepository) ListPayoutRequestsBySellerID(_ context.Contex
 }
 
 func (r *InMemoryWalletRepository) ListPayoutsByStatus(_ context.Context, status store.PayoutStatus, after store.PayoutCursor, limit int) ([]store.PayoutRequest, int64, error) {
+	r.ledger.mu.RLock()
+	defer r.ledger.mu.RUnlock()
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 
@@ -75,7 +86,7 @@ func (r *InMemoryWalletRepository) ListPayoutsByStatus(_ context.Context, status
 		}
 		total++
 		if order(p, after) > 0 {
-			result = append(result, p)
+			result = append(result, r.readLocked(p))
 		}
 	}
 	slices.SortFunc(result, func(a, b store.PayoutRequest) int {
