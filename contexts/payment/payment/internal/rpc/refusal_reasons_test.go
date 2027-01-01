@@ -116,7 +116,7 @@ func TestTheOtherRefusalsSayWhy(t *testing.T) {
 	wantRefusal(t, "used payout key", err, codes.AlreadyExists, "PAYOUT_KEY_TAKEN")
 
 	unbooked := st.handlerWith(t, storeOverrides{wallets: entrylessWallets{st.wallets}})
-	_, err = unbooked.ResolvePayout(adminCtx(), &paymentv1.ResolvePayoutRequest{PayoutId: "p1", Outcome: rejected, Reason: "wrong account"})
+	_, err = unbooked.ResolvePayout(adminCtx(), &paymentv1.ResolvePayoutRequest{PayoutId: "p1", Outcome: rejected, RejectReason: paymentv1.PayoutRejectReason_PAYOUT_REJECT_REASON_OTHER})
 	wantRefusal(t, "payout without a booking", err, codes.FailedPrecondition, "PAYOUT_NOT_BOOKED")
 }
 
