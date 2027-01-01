@@ -56,17 +56,13 @@ func (s *OrderService) CreateReturnRequest(
 	// exceed the order value.
 	created, err := s.returnRepo.CreateReturnCapped(ctx, req, s.now())
 	if err != nil {
-		switch {
-		case errors.Is(err, store.ErrReturnExceedsRemainder):
-			return store.OrderReturn{}, fmt.Errorf("%w: %w", ErrInvalidRefundAmount, err)
-		case errors.Is(err, store.ErrNoReturnableRemainder):
-			return store.OrderReturn{}, ErrNothingToReturn
-		case errors.Is(err, store.ErrOrderNotReturnable):
-			return store.OrderReturn{}, ErrOrderCannotBeReturned
-		case errors.Is(err, store.ErrReturnWindowClosed):
-			return store.OrderReturn{}, ErrReturnWindowClosed
-		case errors.Is(err, store.ErrOrderNotFound), errors.Is(err, store.ErrOrderNotDelivered):
-			return store.OrderReturn{}, err
+		for _, known := range []error{
+			store.ErrReturnExceedsRemainder, store.ErrNoReturnableRemainder, store.ErrOrderNotReturnable,
+			store.ErrReturnWindowClosed, store.ErrOrderNotFound, store.ErrOrderNotDelivered,
+		} {
+			if errors.Is(err, known) {
+				return store.OrderReturn{}, claimError(err)
+			}
 		}
 		return store.OrderReturn{}, fmt.Errorf("create return in repo: %w", err)
 	}

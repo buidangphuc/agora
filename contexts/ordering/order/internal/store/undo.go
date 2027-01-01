@@ -189,35 +189,22 @@ type undoWriter struct {
 	build  UndoOutboxBuilder
 }
 
-func beforeUndo(ctx context.Context, tx pgx.Tx, o Order, ask UndoAsk) (Before, error) {
-	var before Before
-	var err error
-	switch {
-	case ask.Goodwill != nil:
-		before.ReservedGoods, before.ReservedShipping, err = reservedAmounts(ctx, tx, o.ID, "", goodwillReserves(o)...)
-	case ask.Return != nil:
-		before.ReservedGoods, before.ReservedShipping, err = reservedAmounts(ctx, tx, o.ID, ask.Return.ID)
-	}
-	if err != nil {
-		return Before{}, err
-	}
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM order_undos WHERE order_id = $1 AND all_goods_undone)`, o.ID).Scan(&before.GoodsClosed); err != nil {
-		return Before{}, fmt.Errorf("read the closed goods of order %q: %w", o.ID, err)
-	}
-	return before, nil
-}
-
 // decideUndo writes the undo of o. The caller holds the row lock of o and read o after taking it.
 func (w undoWriter) decideUndo(ctx context.Context, tx pgx.Tx, o Order, ask UndoAsk) (DecidedUndo, error) {
-	before, err := beforeUndo(ctx, tx, o, ask)
+	in, err := readUndoInput(ctx, tx, o)
 	if err != nil {
 		return DecidedUndo{}, err
 	}
-	d, err := PlanUndo(o, ask, before)
+	d, err := PlanDecision(in, ask)
 	if err != nil {
 		return DecidedUndo{}, err
 	}
-	u := &d.Undo
+	return w.writeUndo(ctx, tx, d)
+}
+
+// writeUndo writes a planned undo under the row lock of its order.
+func (w undoWriter) writeUndo(ctx context.Context, tx pgx.Tx, d DecidedUndo) (DecidedUndo, error) {
+	o, u := d.Order, &d.Undo
 	if _, err := tx.Exec(ctx, `UPDATE orders SET undone_goods = undone_goods + $2, undone_shipping = undone_shipping + $3, updated_at = now() WHERE id = $1`,
 		o.ID, u.Goods, u.Shipping); err != nil {
 		return DecidedUndo{}, fmt.Errorf("count the undo of order %q: %w", o.ID, err)
@@ -249,22 +236,6 @@ func (w undoWriter) decideUndo(ctx context.Context, tx pgx.Tx, o Order, ask Undo
 		return DecidedUndo{}, err
 	}
 	return d, nil
-}
-
-func reservedAmounts(ctx context.Context, tx pgx.Tx, orderID, exceptReturnID string, also ...ReturnStatus) (goods, shipping int64, err error) {
-	open := []int32{int32(ReturnStatusPending), int32(ReturnStatusApproved)}
-	largest := []int32{}
-	for _, s := range also {
-		largest = append(largest, int32(s))
-	}
-	if err := tx.QueryRow(ctx, `SELECT
-		GREATEST(COALESCE(SUM(goods_amount) FILTER (WHERE status = ANY($3)), 0), COALESCE(MAX(goods_amount) FILTER (WHERE status = ANY($4)), 0))::BIGINT,
-		GREATEST(COALESCE(SUM(shipping_amount) FILTER (WHERE status = ANY($3)), 0), COALESCE(MAX(shipping_amount) FILTER (WHERE status = ANY($4)), 0))::BIGINT
-		FROM order_returns WHERE order_id = $1 AND id <> $2`,
-		orderID, exceptReturnID, open, largest).Scan(&goods, &shipping); err != nil {
-		return 0, 0, fmt.Errorf("sum the open returns of order %q: %w", orderID, err)
-	}
-	return goods, shipping, nil
 }
 
 const undoColumns = `id, order_id, COALESCE(return_id, ''), seq, kind, actor, channel, before_value, value, goods_value, shipping_value,

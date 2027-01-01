@@ -116,32 +116,26 @@ func (r *PostgresReturnRepository) RefundGoodwill(ctx context.Context, orderID s
 		return Undo{}, fmt.Errorf("read undo %q: %w", g.UndoID(), err)
 	}
 
-	reservedGoods, reservedShipping, err := reservedAmounts(ctx, tx, o.ID, "", goodwillReserves(o)...)
+	in, err := readUndoInput(ctx, tx, o)
 	if err != nil {
 		return Undo{}, err
 	}
-	if err := CheckGoodwill(o, g, reservedGoods, reservedShipping); err != nil {
+	d, claim, err := PlanGoodwill(in, by.Role, g, now)
+	if err != nil {
 		return Undo{}, err
 	}
-	ask := UndoAsk{Actor: by.Role, ByID: by.ID, Goodwill: &g}
-	if o.PaidAt == nil {
-		claim := g.Claim(o)
-		claim.CreatedAt, claim.UpdatedAt, claim.StatusChangedAt = now, now, now
-		if _, err := tx.Exec(ctx, insertReturnSQL, insertReturnArgs(claim)...); err != nil {
+	d.By.ID = by.ID
+	if claim != nil {
+		if _, err := tx.Exec(ctx, insertReturnSQL, insertReturnArgs(*claim)...); err != nil {
 			return Undo{}, fmt.Errorf("insert the claim of order %q: %w", o.ID, err)
 		}
-		ask.Return = &claim
 	}
-	d, err := undoWriter{r.outbox, r.undoOutbox}.decideUndo(ctx, tx, o, ask)
-	if err != nil {
+	if d, err = (undoWriter{r.outbox, r.undoOutbox}).writeUndo(ctx, tx, d); err != nil {
 		var pg *pgconn.PgError
 		if errors.As(err, &pg) && pg.ConstraintName == "order_undos_pkey" {
 			return Undo{}, ErrRefundIDTaken
 		}
 		return Undo{}, err
-	}
-	if LeavesNothingToShip(o, d) {
-		return Undo{}, ErrCancelInstead
 	}
 	if r.listingSalesOutbox != nil && d.Undo.AllGoodsUndone {
 		if err := r.reverseSales(ctx, tx, o); err != nil {
