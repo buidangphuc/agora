@@ -126,16 +126,16 @@ export default async function SellerWalletPage(props: {
                   <div className="flex flex-col gap-4 sm:flex-row sm:gap-10">
                     <Statistic
                       title="Có thể rút"
-                      value={formatPrice(balanceValue.withdrawable)}
+                      value={formatMoney(balanceValue.withdrawable)}
                     />
                     <Statistic
                       title="Đang giữ"
-                      value={formatPrice(balanceValue.held)}
+                      value={formatMoney(balanceValue.held)}
                     />
                     {balanceValue.balance < 0 && (
                       <Statistic
                         title="Đang nợ"
-                        value={formatPrice(-balanceValue.balance)}
+                        value={formatMoney(-balanceValue.balance)}
                       />
                     )}
                   </div>
