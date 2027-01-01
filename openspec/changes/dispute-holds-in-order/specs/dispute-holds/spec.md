@@ -54,13 +54,27 @@
 
 ### Requirement: A rejection and a report can each be disputed once
 
-One function SHALL say whether the buyer can dispute a return. The offer in `ListOrderUndos` and the check of `OpenDisputeHold` SHALL both use it. It SHALL say no while a confirmed hold is open, for a released and for a cancelled order, and when a dispute about the present rejection or the present report of paid cash already ended by a ruling or by a rejection of the dispute. Else it SHALL say yes for a rejection on a SHIPPED order, or on a COMPLETED one for 7 days and while the return window is open; for owed cash from 3 days after the approval, and after a rejected dispute again from 3 days after its end; and for reported cash for 7 days. For a return without an undo it SHALL say yes only when the limit of `OpenDisputeHold` is at least 1. When staff closed a hold without a dispute, the time that it took SHALL be added, until the state of the return changes. When the seller reported the cash after the last try and staff reject the dispute, the buyer SHALL have 7 days from then to dispute the report. An unconfirmed hold SHALL NOT take the right away: DISPUTE SHALL be offered again 1 minute after the last try, and the call SHALL be accepted at once.
+One function SHALL say whether the buyer can dispute a return. The offer in `ListOrderUndos` and the check of `OpenDisputeHold` SHALL both use it. It SHALL say no while a confirmed hold is open, for a released and for a cancelled order, and when a dispute about the present rejection or the present report of paid cash already ended by a ruling or by a rejection of the dispute. Else it SHALL say yes for a rejection on a SHIPPED order, or on a COMPLETED one for 7 days and while the return window is open; for owed cash from 3 days after the approval, and after a rejected dispute again from 3 days after its end; and for reported cash for 7 days. For a return without an undo it SHALL say yes only when the limit of `OpenDisputeHold` is at least 1. When a claim without goods held all the goods of the order and ends without a refund, the 7 days of a rejection SHALL count from that end. When staff closed a hold without a dispute, the time that it took SHALL be added, until the state of the return changes. When the seller reported the cash after the last try and staff reject the dispute, the buyer SHALL have 7 days from then to dispute the report. An unconfirmed hold SHALL NOT take the right away: DISPUTE SHALL be offered again 1 minute after the last try, and the call SHALL be accepted at once.
 
 #### Scenario: Dispute right: Every state has its answer
 
 - **WHEN** the table test walks rejected, owed, reported and ruled returns on shipped, completed, released and cancelled orders, with no hold, an unconfirmed, a confirmed, a ruled one and one that staff closed, before and after each limit
 - **THEN** each gives the answer of the table of the design
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/dispute_hold_test.go` `TestWhenAReturnCanBeDisputed`
+
+#### Scenario: Dispute right: A claim that held all goods gives seven more days
+
+- **GIVEN** a completed order with its window over, a return rejected on day 0 and a claim without goods for everything, asked on day 1
+- **WHEN** the seller rejects that claim on day 9
+- **THEN** DISPUTE is not offered for the return and a hold is refused until then, both work until day 16 and not after it, and the order is released with the first run after day 16
+- **AND** a return whose dispute was lost before gets no more time
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/dispute_units_pg_test.go` `TestAClaimThatHeldAllGoodsGivesSevenMoreDays`
+
+#### Scenario: Dispute right: A claim that held a part gives no time
+
+- **WHEN** the claim without goods held only a part of the goods, or ends with a refund
+- **THEN** the 7 days of the rejected return stay as they were
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/dispute_units_pg_test.go` `TestAClaimThatHeldAPartGivesNoTime`
 
 #### Scenario: Dispute right: A lost dispute is not repeated
 

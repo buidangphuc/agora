@@ -135,13 +135,14 @@ func MayDispute(in UndoInput, ret OrderReturn, now time.Time) error  // nil, Err
 | 3 | `returns_closed_at` is set, or the order is CANCELLED | no |
 | 4 | `Holds.Until()` is after now | yes |
 | 5 | REJECTED with `SettledSince(status_changed_at)`, or SELLER_SAYS_PAID with `SettledSince(money_state_at)` | no |
-| 6 | REJECTED: order SHIPPED; or COMPLETED, and the rejection is younger than 7 days or the return window is open. OPEN (Q9 of the contract): the rule of `main` stays until the owner answers, and a change is built last (task 10.5) | yes |
+| 6 | REJECTED: order SHIPPED; or COMPLETED, and the rejection is younger than 7 days, or the return window is open, or `DisputeAgainUntil` is after now | yes |
 | 7 | SELLER_OWES from the later of `dispute_from` and `RejectedAt()` + `ApprovedCashGrace` (3 days) on; SELLER_SAYS_PAID for 7 days | yes |
 | 8 | everything else | no |
 
 - It keeps its signature, so `GetReturnRequest` goes on answering `can_escalate` until `disputes-removals`.
 - `MayDispute` = `CanEscalate`, and for a return without an undo, in every row that says yes, a limit of at least 1. An undo that cannot be calculated is `ErrDisputeNotAllowed`.
 - `AwardLimit` of a return with an undo: its `Money`, fixed, both parts 0. Without one: the claim is split again over what is left beside the open claims and the holds that were opened before its own, and `PlanDecision` with the actor DISPUTE gives goods and shipping. A return without a hold stands behind every open hold. Equal times go by return id. Nothing left gives 0. So do goods of 0 while goods that were paid are not undone: open claims or earlier holds have them all, and the shipping alone is no award.
+- `extendDisputes` in `dispute_hold.go` sets `dispute_again_until` as the contract says (Q9). Every transaction that ends a claim without an undo calls it with the `UndoInput` read under the lock, before its status changes: `DecideReturn` with a rejection, and any other that the code of M6 has. It compares `AwardLimit` with and without the claim.
 - `RuleReturn` of a REJECTED return calls the same function. So a later hold never takes from an earlier one, whichever is ruled first. The stored `refund_amount` is only what the split starts from; it is no cap of its own, and with M6 the limit of a return of goods can be above it.
 
 | Reader | Uses |
@@ -157,11 +158,11 @@ func MayDispute(in UndoInput, ret OrderReturn, now time.Time) error  // nil, Err
 | Stage | `StageDeadline`, the stored end |
 |---|---|
 | IN_DISPUTE | none |
-| RETURN_REJECTED | none when `SettledSince(status_changed_at)`; else as today, or `Until` when it is later |
+| RETURN_REJECTED | none when `SettledSince(status_changed_at)`; else the latest of today's time, `DisputeAgainUntil` and `Until` |
 | SELLER_OWES_CASH | `dispute_from`, or `RejectedAt()` + 3 days when it is later |
 | SELLER_SAYS_PAID | 7 days after the report, or `Until` when it is later |
 
-`ShownDeadline(stage, ret, u, o, now)` is what `ListOrderUndos`, the queues and the staff list answer: `StageDeadline`, but none while an unconfirmed hold is open and that time has passed. The time stands still then and the button works, so a date in the past would be false. Only this function takes `now`. T4 takes `StageDeadline`, because it needs the end that the card no longer shows. The events take `StageDeadline` too: each is written when its stage begins, so its end is ahead.
+`ShownDeadline(stage, ret, u, o, now)` is what `ListOrderUndos`, the queues and the staff list answer: `StageDeadline`, but none while an unconfirmed hold is open and that time has passed, and none for RETURN_REJECTED when it has passed. The time stands still then and the button works, so a date in the past would be false. Only this function takes `now`. T4 takes `StageDeadline`, because it needs the end that the card no longer shows. The events take `StageDeadline` too: each is written when its stage begins, so its end is ahead.
 
 Constants in `dispute_hold.go`: `DisputeLate` 5 days, `HoldUnconfirmedLate` 24 hours, `DisputeAgainAfter` 1 minute. `HoldClosable(h, now)` = open, not confirmed and opened `HoldUnconfirmedLate` ago or more; the action, the handler and T4 use it.
 

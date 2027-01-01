@@ -259,6 +259,8 @@ CREATE UNIQUE INDEX order_dispute_holds_open_key ON order_dispute_holds (return_
 CREATE INDEX order_dispute_holds_order_idx ON order_dispute_holds (order_id);
 CREATE INDEX order_dispute_holds_queue_idx ON order_dispute_holds (opened_at, return_id) WHERE closed_at IS NULL;
 
+ALTER TABLE order_returns ADD COLUMN dispute_again_until TIMESTAMPTZ;
+
 ALTER TABLE order_undos
     ADD COLUMN awarded_value BIGINT NOT NULL DEFAULT 0 CONSTRAINT order_undos_awarded_check CHECK (awarded_value >= 0),
     ADD COLUMN ruled_at      TIMESTAMPTZ;
@@ -268,6 +270,7 @@ ALTER TABLE order_undos
 - Closed rows stay. They tell a late OPEN from a new one, and they say that a matter was disputed already.
 - `dispute_until` gives the buyer time after a hold: back what an unconfirmed hold took, or the 7 days for a report that came during the dispute. A close by staff and a rejected dispute set it. It is emptied when the state ends: the buyer confirms the cash, or a ruling moves it. Otherwise a settled order would stay held.
 - `award_goods` and `award_shipping` are the two parts of the `award_limit` that the last try or the announcement got; both are 0 when the refund is decided already. They are what an open hold reserves.
+- `dispute_again_until` of a rejected return is the end of the 7 days that follow a claim without goods which held all the goods (Q9). NULL for every other return.
 - `awarded_value` is set only on an undo that the ruling writes. `ruled_at` is set whenever a ruling makes the seller owe cash.
 
 ### `engagement_db`, migration `0002_dispute_awards`
@@ -329,15 +332,17 @@ The minute without a button is the time in which the message travels. `OpenDispu
 | 3 | the order is released (`returns_closed_at`) or cancelled | no |
 | 4 | a closed hold has `dispute_until` after now | yes |
 | 5 | REJECTED or SELLER_SAYS_PAID, and a hold that ended by a ruling or a rejected dispute closed after this state began (`status_changed_at`, `money_state_at`) | no: each of the two is disputed once |
-| 6 | REJECTED, order SHIPPED; or COMPLETED and the rejection is younger than 7 days or the return window is open. **OPEN, waits for the owner (Q9)**: today's rule stands until then, and a change of this row is built last | yes |
+| 6 | REJECTED, order SHIPPED; or COMPLETED and the rejection is younger than 7 days, or the return window is open, or `order_returns.dispute_again_until` is after now (Q9) | yes |
 | 7 | SELLER_OWES from `dispute_from` on, and after a rejected dispute from 3 days after its end on (`ApprovedCashGrace`); SELLER_SAYS_PAID for 7 days | yes |
 | 8 | everything else | no |
 
 For a return without an undo every yes, also of the rows 2 and 4, needs a limit of at least 1: a hold of 0 could never be ruled for the buyer. So a return whose goods vouchers paid wholly and which brings no shipping fee back cannot be disputed (Q6).
 Row 5 does not cover SELLER_OWES: a rejected dispute leaves the cash owed, and a seller who stays silent must not win by it. After a rejection the buyer can also answer a later report, because a new state has begun.
 When two rejected returns want the same goods, the first dispute holds them and the second is limited to the rest, or refused when there is none.
-The limit is also 0 while open claims and earlier holds leave no goods although goods that were paid are not undone, also when some of the shipping fee is left. A ruling would use up the return for the fee alone. So the buyer disputes again when the open claim is decided or rejected, if the time of row 6 still runs then.
-**OPEN (Q9).** The 7 days of row 6 can run out while the buyer's own claim without goods holds all the goods. He is refused during that time and is too late after it.
+The limit is also 0 while open claims and earlier holds leave no goods although goods that were paid are not undone, also when some of the shipping fee is left. A ruling would use up the return for the fee alone. So the buyer disputes again when the open claim is rejected, and row 6 gives him the time for it.
+**7 more days after the buyer's own claim (Q9).** While a claim without goods holds all the goods, the limit of a rejected return is 0 and its 7 days run on. So the 7 days count from the later of the rejection and the end of the last claim that held all the goods.
+The transaction that ends a claim without writing an undo decides it, under the lock of the order: for each other REJECTED return of the order that row 5 does not refuse, when `AwardLimit` was 0 with the claim and is at least 1 without it, `dispute_again_until` = now + 7 days. Each later claim sets it again. A claim that ends with a refund sets nothing: the goods are undone then.
+`StageDeadline` of RETURN_REJECTED is the latest of the times that row 6 reads, and the release waits for `dispute_again_until`. While the claim is open the order is held by the claim, and `ShownDeadline` shows no date that is past. There is no event and no notice of its own: the notice of the rejected claim reaches the buyer at that moment.
 
 **The seven days stand still.** When staff close an unconfirmed hold: `held` = now minus the later of `opened_at` and the start of the state.
 `dispute_until` = end of the time as it was (the stored end of the stage also when the card shows none, see "Stages"; never before `opened_at`) + `held` for REJECTED and SELLER_SAYS_PAID, and empty for SELLER_OWES, which has no end. `StageDeadline`, `MayDispute`, the sweep and the release read it. A confirmed hold gives no time back, because its end settles what was disputed.
@@ -710,7 +715,7 @@ One release: `payment` and `notification` first, then `order`, then `engagement`
 
 ## Owner questions
 
-Q1 to Q8 were settled by the owner on 2027-01-01: every default below stands. **Q9 is OPEN and waits for the owner.** Row 6 of "When a return can be disputed" is built last, after his answer.
+All nine were settled by the owner on 2027-01-01: every default below stands. For Q9 he said 7 more days.
 
 | # | Question | Default in this design | Alternative |
 |---|---|---|---|
@@ -722,4 +727,4 @@ Q1 to Q8 were settled by the owner on 2027-01-01: every default below stands. **
 | Q6 | May a buyer dispute a rejected return that would bring him nothing, because vouchers paid the goods? | No: Agora could award nothing | Yes; staff then rule about the goods only |
 | Q7 | Staff award everything, and by the time the ruling is applied the buyer can get more, for example the shipping fee because the other goods came back too. Does he get it? | Yes, everything means everything | No, never more than the amount that staff saw |
 | Q8 | May a buyer delete his account while a seller owes him cash by ruling? | Yes; staff then settle the cash with the seller | No, not until he confirms the cash or staff close it |
-| Q9, OPEN | A return was rejected, and the buyer's own claim without goods holds all the goods. He cannot dispute the return meanwhile, and its 7 days can run out. What then? | Not decided. Answer A, extend: the days in which such a claim held all the goods do not count, and the order is not released before the longer time ends | Not decided. Answer B, accept the lapse: the 7 days run on, and after them he can only dispute the claim without goods, if it is rejected |
+| Q9 | A return was rejected, and the buyer's own claim without goods holds all the goods. He cannot dispute the return meanwhile, and its 7 days can run out. What then? | 7 more days from the end of that claim, when it ends without a refund. The seller's money is held that much longer | The 7 days run on, and after them he can only dispute the claim without goods, if it is rejected |
