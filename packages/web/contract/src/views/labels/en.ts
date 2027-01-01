@@ -792,7 +792,7 @@ export const en: Labels = {
   paymentRefundSource: {
     UNSPECIFIED: "Unknown",
     SELLER_OR_ADMIN: "Goodwill refund",
-    RETURN: "Return",
+    RETURN: "Request of the buyer",
     ORDER_CANCEL: "Order cancelled",
   },
   payoutStatus: {

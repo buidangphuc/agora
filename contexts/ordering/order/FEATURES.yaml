@@ -15375,6 +15375,25 @@ features:
         - "contexts/ordering/order/internal/events/undo_test.go::TestTheEventSaysWhichUndoClosesTheGoods"
     notes: "order-tells-the-stage (undo-record): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: order.return-lines-a-goodwill-refund-keeps-the-closed-goods-of-vouchers
+    title: "Return lines: A goodwill refund keeps the closed goods of vouchers"
+    persona: seller
+    priority: P1
+    summary: "Return lines: A goodwill refund keeps the closed goods of vouchers (change returns-name-their-lines)"
+    entry_route: "/"
+    services: [order]
+    acceptance:
+      - "When an order with 30000 shipping whose goods a platform voucher paid wholly gets a goodwill refund of 10000, a return of every unit out of a change of mind with the value 0, and a goodwill refund of 20000"
+      - "Then `all_goods_undone` is false for the first undo and true for the other two, only the return closes the goods, and the sold count falls once"
+    tags: [return-lines]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/store/undo_plan_test.go::TestAGoodwillRefundKeepsTheClosedGoodsOfVouchers"
+      integration:
+        - "contexts/ordering/order/internal/store/goodwill_test.go::TestAGoodwillRefundAfterEveryUnitOfGoodsThatVouchersPaidCameBack"
+    notes: "returns-name-their-lines (undo-record): VERIFIED BY the tests above; no e2e scenario."
+
   - id: order.undo-follow-up-an-answer-that-changes-the-stage-is-told-on
     title: "Undo follow-up: An answer that changes the stage is told on"
     persona: seller

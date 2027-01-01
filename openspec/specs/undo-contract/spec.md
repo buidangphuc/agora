@@ -7,7 +7,7 @@ Defines the event, the enums and the calls by which `order` announces an undo an
 
 ### Requirement: One event carries every decided undo
 
-`order.proto` SHALL define `UndoDecided` with the id, the order, both parties, the kind (cancel, return or goodwill), the actor, the channel, who bears it, the reason code, the value and its parts, the sums undone so far, the value and the goods value of the order, the part of the platform voucher that paid goods, the lines of the order and the paid time. Every fixed set in it SHALL be an enum. `UndoActor` SHALL name DELIVERY as 7 for an order that ended because its parcel did not arrive, and `ReturnStatus` SHALL name `RETURN_STATUS_CLOSED` as 7 for a claim that was closed by that cancel and refunds nothing. It SHALL carry no typed text and no contact data.
+`order.proto` SHALL define `UndoDecided` with the id, the order, both parties, the kind (cancel, return or goodwill), the actor, the channel, who bears it, the reason code, the value and its parts, the sums undone so far, the value and the goods value of the order, the part of the platform voucher that paid goods, the lines of the order and the paid time. For a return it SHALL also name the kind of the claim and, when goods came back, each returned line with its units, its part of the goods value and whether its units count as undone. Every fixed set in it SHALL be an enum. `UndoActor` SHALL name DELIVERY as 7 for an order that ended because its parcel did not arrive, and `ReturnStatus` SHALL name `RETURN_STATUS_CLOSED` as 7 for a claim that was closed by that cancel and refunds nothing. It SHALL carry no typed text, no title of a product and no contact data, also not inside a line.
 
 #### Scenario: Undo contract: The event has fixed names and numbers
 
@@ -26,6 +26,12 @@ Defines the event, the enums and the calls by which `order` announces an undo an
 - **WHEN** `buf breaking` compares the contract with `main`, and the descriptor test reads the values 0 to 5 of `ReturnStatus` and the fields 1 to 16 of `OrderReturn`
 - **THEN** no name, number or type is changed or missing, `RETURN_STATUS_REFUND_DECIDED` is 6 and `RETURN_STATUS_CLOSED` is 7
 - **VERIFIED BY**: `contracts/platform/order/v1/undo_contract_test.go` `TestTheUndoContractChangesNoEarlierNumber`
+
+#### Scenario: Return lines contract: The event names the returned lines
+
+- **WHEN** the descriptor test reads the fields 41 and 42 of `UndoDecided` and `UndoLineFact`
+- **THEN** they have the names, numbers and types of the design of change `return-lines-contract`, the field 40 is still `cash_sale_at`, and the only strings of a line are ids
+- **VERIFIED BY**: `contracts/platform/order/v1/return_lines_contract_test.go` `TestTheEventsNameTheReturnedLines`
 
 ### Requirement: A return is decided and its cash is followed by name
 
@@ -55,7 +61,7 @@ Defines the event, the enums and the calls by which `order` announces an undo an
 
 ### Requirement: A claim and its cash travel in two events
 
-`order.proto` SHALL define `ReturnChanged` with the ids, the new and the previous status, the kind, the actor, the reason code and the amounts of a return, and `UndoProgressed` with the ids, the new and the previous state of the money, the money that goes back and the xu of an undo. Neither SHALL carry typed text. `OrderReturnsClosed` SHALL say whether all goods of the order were undone. `OrderReturn` SHALL carry its kind.
+`order.proto` SHALL define `ReturnChanged` with the ids, the new and the previous status, the kind, the actor, the reason code, the amounts and the returned lines with their units of a return, and `UndoProgressed` with the ids, the new and the previous state of the money, the money that goes back and the xu of an undo. Neither SHALL carry typed text or the title of a product. `OrderReturnsClosed` SHALL say whether all goods of the order were undone. `OrderReturn` SHALL carry its kind.
 
 #### Scenario: One decider contract: The new events have fixed names and numbers
 
@@ -74,6 +80,12 @@ Defines the event, the enums and the calls by which `order` announces an undo an
 - **WHEN** `buf breaking` compares the contract with `main`, and the descriptor test reads `CancelReason`, `UndoActor`, `Order` and `OrderShipped`
 - **THEN** nothing earlier is changed or missing, and the values 9 to 12 of `CancelReason`, the value 7 of `UndoActor`, field 34 of `Order` and the fields 7 to 14 of `OrderShipped` are free or hold the names of logistics
 - **VERIFIED BY**: `contracts/platform/order/v1/goodwill_contract_test.go` `TestTheNumbersOfLogisticsStayFree`
+
+#### Scenario: Return lines contract: A claim names its lines in every status
+
+- **WHEN** the descriptor test reads the field 40 of `ReturnChanged` and `ReturnLineFact`
+- **THEN** they have the names, numbers and types of the design, and a line does not carry an amount or a title
+- **VERIFIED BY**: `contracts/platform/order/v1/return_lines_contract_test.go` `TestTheEventsNameTheReturnedLines`
 
 ### Requirement: Payment answers an undo in one event
 
@@ -105,7 +117,7 @@ Defines the event, the enums and the calls by which `order` announces an undo an
 
 ### Requirement: What order decides is kept for the tests of payment
 
-The repository SHALL hold a file of random orders with the undos that `order` decides for them, written by the calculation and the event builder of `order`. A test of `order` SHALL fail when the file is not what they give. The file SHALL hold orders of each kind that has a rule of its own: vouchers that pay all goods or everything, xu only, cash with and without xu and voucher, an unpaid cancel, a claim that was cut, and a cancel after the order was fully undone with a refund that Agora bears.
+The repository SHALL hold a file of random orders with the undos that `order` decides for them, written by the calculation and the event builder of `order`. A test of `order` SHALL fail when the file is not what they give. The file SHALL hold orders of each kind that has a rule of its own: vouchers that pay all goods or everything, xu only, cash with and without xu and voucher, an unpaid cancel, a claim that was cut, a cancel after the order was fully undone with a refund that Agora bears, all goods returned without the shipping fee, the same after a goodwill refund that Agora bears, the last return with the shipping fee, a return of value 0, and all goods refunded without coming back. Its returns of goods SHALL carry their lines.
 
 #### Scenario: Answer contract: The series are what order decides
 
@@ -185,13 +197,19 @@ The tests of `order` SHALL keep one golden file of `UndoDecided` per kind and ch
 
 ### Requirement: A refund can be quoted before it is asked for
 
-`OrderService.QuoteUndo` SHALL take an order and exactly one of a new return by amount, a claim, a goodwill refund and a cancel, and SHALL answer the parts of that refund, its channel and what is left of goods and shipping. The comment SHALL say that it writes and holds nothing, that the decision can differ, and which reasons it fails with.
+`OrderService.QuoteUndo` SHALL take an order and exactly one of a new return, a claim, a goodwill refund and a cancel, and SHALL answer the parts of that refund, its channel and what is left of goods and shipping. A new return SHALL be named by the same kind, reason, lines and amount as in `CreateReturnRequest`, and the answer SHALL give for every line of the order the units that can still be returned, for a claim without goods the highest amount, and whether a claim without goods blocks a return of goods. The comment SHALL say that it writes and holds nothing, that the decision can differ, and which reasons it fails with.
 
 #### Scenario: Stage contract: The quote has fixed names and numbers
 
 - **WHEN** the descriptor test reads `QuoteUndoRequest`, its four cases and `QuoteUndoResponse`
 - **THEN** they have the names, numbers and types of the design, and the request does not name a buyer, a seller or a bearer
 - **VERIFIED BY**: `contracts/platform/order/v1/undo_stage_contract_test.go` `TestTheQuoteHasFixedNamesAndNumbers`
+
+#### Scenario: Return lines contract: The quote and the request are the same claim
+
+- **WHEN** the descriptor test compares `QuoteNewReturn` with `CreateReturnRequestRequest`
+- **THEN** kind, reason, lines and amount have the same types in both, and a field of a claim that only one of them has, other than the order, the note and the request key, is not allowed
+- **VERIFIED BY**: `contracts/platform/order/v1/return_lines_contract_test.go` `TestTheQuoteAndTheRequestAreTheSameClaim`
 
 ### Requirement: Staff read their work from queues
 
@@ -264,3 +282,51 @@ The web contract SHALL give every `ReturnStatus` its own Vietnamese word for the
 - **WHEN** the test walks every value of `ReturnStatus` and a number that is not in the contract
 - **THEN** each value has its own word, and only the number reads "Không xác định"
 - **VERIFIED BY**: `packages/web/contract/src/views/enum-coverage.test.ts` `has its own text for every value of the contract`
+
+### Requirement: A claim names its goods
+
+`CreateReturnRequestRequest` SHALL carry a `ReturnKind`, the lines of the order with their units, an amount, a reason code and a request key. Its comments SHALL say that GOODS names lines and no amount, that REFUND_ONLY names an amount of goods without the shipping fee and no lines, that GOODS is refused while a claim without goods stands, which fields are required, what a repeat with the same key does, and every reason of a refusal. `contracts/testdata/return-asks.json` SHALL hold the pairs of a kind and a reason that are accepted.
+
+#### Scenario: Return lines contract: The request has fixed names and numbers
+
+- **WHEN** the descriptor test reads `CreateReturnRequestRequest`, `OrderItemUnits`, `QuoteNewReturn`, `QuoteLine` and the fields 10 to 12 of `QuoteUndoResponse`
+- **THEN** each field has the name, number and type of the design, and no earlier field is changed or missing
+- **VERIFIED BY**: `contracts/platform/order/v1/return_lines_contract_test.go` `TestAClaimNamesItsGoods`
+
+#### Scenario: Return lines contract: A pair that is not in the table is refused by the check
+
+- **WHEN** the test reads `return-asks.json` and looks for GOODS with NOT_RECEIVED, REFUND_ONLY with CHANGED_MIND, a pair with an unknown name and a pair that stands twice
+- **THEN** the file has the ten pairs of the design, and each of the four is not there
+- **VERIFIED BY**: `contracts/platform/order/v1/return_lines_contract_test.go` `TestTheAsksAreThoseOfTheDesign`
+
+### Requirement: Goods that came back are reported by line
+
+`OrderService.RecordGoodsBack` SHALL take a return and the units of each of its lines that can be sold again, and SHALL answer an `UndoStockState`. `OrderUndo` SHALL carry the kind of the claim, its lines, that state and the part that is the shipping fee. The comment of the RPC SHALL say who may call it, how often, and with which reasons it fails; the comments of `OrderUndo` and `UndoLine` SHALL name the fields that not every reader gets. `ListingService.ReturnStock` SHALL take a key and the units of each reservation, and its comment SHALL say that only a service may call it and when it is refused.
+
+#### Scenario: Return lines contract: The stock has fixed names and numbers
+
+- **WHEN** the descriptor test reads `UndoStockState`, the value 11 of `UndoAction`, `RecordGoodsBack`, `ReturnStock`, their messages, `UndoLine`, the fields 40 to 43 of `OrderUndo` and the field 4 of `ReservationState`
+- **THEN** each has the name, number and type of the design
+- **VERIFIED BY**: `contracts/platform/order/v1/return_lines_contract_test.go` `TestTheStockOfAReturnHasFixedNames`, `contracts/platform/listing/v1/return_stock_contract_test.go` `TestReturnStockHasFixedNames`
+
+#### Scenario: Return lines contract: No number of another branch is taken
+
+- **WHEN** `buf breaking` compares the contract with `main`, and the descriptor test reads `UndoStage`, `UndoQueue`, the fields from 43 on of `UndoDecided` and `ReturnChanged`, and the field 44 of `OrderUndo`
+- **THEN** nothing earlier is changed or missing, the stages 17 to 19 do not exist, and none of these fields is taken
+- **VERIFIED BY**: `contracts/platform/order/v1/return_lines_contract_test.go` `TestTheNumbersOfTheNextStepsStayFree`
+
+### Requirement: The events of a claim are kept for their readers
+
+The tests of `order` SHALL keep one golden file of `ReturnChanged` for a new and for an approved return of goods, and the golden files of a decided return SHALL carry its lines, so that `notification` is tested on what `order` really sends.
+
+#### Scenario: Return lines: A claim matches its golden file
+
+- **WHEN** the producer test builds `ReturnChanged` of a new and of an approved return of two lines, and `UndoDecided` of the decided one, online and in cash
+- **THEN** each equals its golden file, and a field that is missing or changed fails the test
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/return_changed_test.go` `TestTheClaimsMatchTheGoldenFiles`
+
+#### Scenario: Return lines: A closed claim names its lines too
+
+- **WHEN** an order with an open return of goods, on data from before its delivery was known, is cancelled
+- **THEN** the `ReturnChanged` of the status CLOSED has the lines of the claim, and the `UndoDecided` of the cancel has none
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/return_changed_test.go` `TestAClosedClaimNamesItsLines`

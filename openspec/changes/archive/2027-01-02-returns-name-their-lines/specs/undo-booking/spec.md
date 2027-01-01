@@ -21,3 +21,9 @@ When goods were paid, all of them are undone by returns or claims without goods 
 - **WHEN** all units of an order come back out of a change of mind, once with its goods of 100000 paid by a voucher and 30000 shipping paid, and once with a voucher of 130000 that paid everything
 - **THEN** the first payment stays PAID and the second reads REFUNDED, both undos have the value 0, and the sellers give back the voucher of the goods and keep the shipping
 - **VERIFIED BY**: `contexts/payment/payment/internal/settlement/kept_compensation_test.go` `TestThePaymentOfAnOrderThatVouchersPaid`
+
+#### Scenario: Return lines: The last goodwill on goods that vouchers paid takes the compensation back
+
+- **WHEN** vouchers paid the goods of 100000 of an order with 30000 shipping, Agora gives 10000 back as goodwill, all units come back out of a change of mind, and the seller gives 20000 back as goodwill
+- **THEN** the seller ends with 0, the compensation of 10000 is not kept, and the payment reads REFUNDED
+- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/kept_compensation_test.go` `TestTheLastGoodwillOnGoodsThatVouchersPaidTakesTheCompensationBack`

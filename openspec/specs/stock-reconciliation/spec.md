@@ -13,6 +13,7 @@ The comparison of reservations in `listing` with the orders that hold them: its 
 |---|---|
 | `cancelled_order_stock` | the reservation of a `CANCELLED` order is released or unknown in `listing`, unless it is written off |
 | `live_order_stock` | the reservation of any other order, and a written-off one, is committed in `listing` with the same quantity |
+| `returned_stock` | the units that came back to `listing` for the reservation of any other order are at least those of its returns in RETURNED and at most those in RETURNED and OWED |
 
 #### Scenario: Stock reconciliation: Matching reservations give no item
 - **WHEN** a paid order has a committed reservation and a cancelled order a released one
@@ -49,9 +50,21 @@ The comparison of reservations in `listing` with the orders that hold them: its 
 - **THEN** `live_order_stock` names it
 - **VERIFIED BY**: `contexts/ordering/order/internal/reconcile/stock_test.go` `TestStockOfALostParcelGivenBackIsFound`
 
+#### Scenario: Stock reconciliation: Units that came back are compared
+
+- **WHEN** a return reads RETURNED with 1 unit and `listing` has none, one and two units back, and another one is OWED while `listing` has its unit already
+- **THEN** `returned_stock` names the first and the third case, and neither the second nor the owed one; a partial return breaks no other rule
+- **VERIFIED BY**: `contexts/ordering/order/internal/reconcile/stock_test.go` `TestUnitsThatCameBackAreCompared`
+
+#### Scenario: Stock reconciliation: The units of a page are read by key
+
+- **WHEN** the two reads of reservations are explained with a generic plan, on 100000 orders with returned units
+- **THEN** neither scans `order_undos`, `order_undo_lines` or `order_items` as a whole, and an order with two returns of one line has both in its sums
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/order_stock_pg_test.go` `TestTheReturnedUnitsAreReadByKey`
+
 ### Requirement: Only a service reads reservations
 
-`ListingService.BatchGetReservations` SHALL answer only a service principal with scope `listing.write`, for 1 to 200 ids.
+`ListingService.BatchGetReservations` SHALL answer only a service principal with scope `listing.write`, for 1 to 200 ids, and SHALL name for each reservation its status, its quantity and the units that came back.
 
 #### Scenario: Stock reconciliation: Reservations are read by id
 - **WHEN** `order` asks for an active, a committed, a released and an unknown reservation
@@ -62,6 +75,12 @@ The comparison of reservations in `listing` with the orders that hold them: its 
 - **WHEN** a visitor, a seller and a service without the scope ask, and a service with it asks for no id and for 201 ids
 - **THEN** they get `UNAUTHENTICATED`, `PERMISSION_DENIED`, `PERMISSION_DENIED` and twice `INVALID_ARGUMENT`
 - **VERIFIED BY**: `contexts/catalog/listing/internal/rpc/batch_get_reservations_test.go` `TestOnlyAServiceReadsReservations`
+
+#### Scenario: Stock reconciliation: The units that came back are named
+
+- **WHEN** 2 units of one committed reservation came back under two keys and none of another, and `order` asks for both
+- **THEN** the first has the quantity 3 and 2 returned units, the second no returned unit
+- **VERIFIED BY**: `contexts/catalog/listing/internal/store/batch_get_reservations_test.go` `TestReservationsNameTheUnitsThatCameBack`
 
 ### Requirement: An order that hangs on the road is reported
 

@@ -259,9 +259,6 @@ func PlanUndo(o Order, ask UndoAsk, before Before) (DecidedUndo, error) {
 		return DecidedUndo{}, fmt.Errorf("undo of order %q: %w: %w", o.ID, ErrUndoImpossible, err)
 	}
 	u.AllGoodsUndone = next.GoodsClosed
-	if ask.Goodwill != nil {
-		u.AllGoodsUndone = o.GoodsPaid > 0 && next.GoodsClosed
-	}
 	u.StockState, u.StockStateAt = orderv1.UndoStockState_UNDO_STOCK_STATE_NONE, now
 	if ask.Goodwill == nil && ask.Return != nil && len(ask.Award.Lines) > 0 {
 		values := calc.LineParts(done, calcAsk.Units, parts.Goods)

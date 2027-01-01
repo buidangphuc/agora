@@ -102,7 +102,7 @@ When an order is cancelled, the refund of a return is decided or a goodwill refu
 
 ### Requirement: One undo closes the goods of an order
 
-`order` SHALL set `UndoDecided.closes_goods` for the undo that closes the goods of an order that were open before it: a cancel, a return after which every unit of the order counts as undone and, when goods were paid, a return, a claim without goods or a goodwill refund with which the undone goods reach what was paid for them. `all_goods_undone` SHALL follow the same rule and SHALL stay true for later undos, except that a goodwill refund never has it when vouchers paid all goods. Shipping that is given back SHALL NOT close the goods, and goods that are closed by amount SHALL NOT make the shipping due. A goodwill refund of the shipping alone SHALL NOT set it, and a later undo of goods that are closed SHALL NOT set it again.
+`order` SHALL set `UndoDecided.closes_goods` for the undo that closes the goods of an order that were open before it: a cancel, a return after which every unit of the order counts as undone and, when goods were paid, a return, a claim without goods or a goodwill refund with which the undone goods reach what was paid for them. `all_goods_undone` SHALL follow the same rule and SHALL stay true for later undos. A goodwill refund SHALL NOT close goods that vouchers paid, and once every unit of them is back it SHALL keep the flag. Shipping that is given back SHALL NOT close the goods, and goods that are closed by amount SHALL NOT make the shipping due. A goodwill refund of the shipping alone SHALL NOT close open goods, and a later undo of goods that are closed SHALL NOT set it again.
 
 #### Scenario: Undo record: The goods are closed once
 
@@ -121,6 +121,12 @@ When an order is cancelled, the refund of a return is decided or a goodwill refu
 - **WHEN** the buyer of the worked order claims 397000 as not received without goods and it is decided, and another buyer claims 1 without goods on an order whose goods a platform voucher of 100000 paid, with 30000 shipping
 - **THEN** the first undo closes the goods, gives no shipping, takes the voucher of 50000 back and lowers the sold count once, and the seller keeps 32000; the second claim fails with `NOTHING_TO_RETURN`
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/undo_lines_pg_test.go` `TestMoneyWithoutGoodsClosesTheGoodsAndNotTheFee`
+
+#### Scenario: Return lines: A goodwill refund keeps the closed goods of vouchers
+
+- **WHEN** an order with 30000 shipping whose goods a platform voucher paid wholly gets a goodwill refund of 10000, a return of every unit out of a change of mind with the value 0, and a goodwill refund of 20000
+- **THEN** `all_goods_undone` is false for the first undo and true for the other two, only the return closes the goods, and the sold count falls once
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/undo_plan_test.go` `TestAGoodwillRefundKeepsTheClosedGoodsOfVouchers`, `contexts/ordering/order/internal/store/goodwill_test.go` `TestAGoodwillRefundAfterEveryUnitOfGoodsThatVouchersPaidCameBack`
 
 ## ADDED Requirements
 

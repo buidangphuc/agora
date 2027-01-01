@@ -8714,6 +8714,26 @@ features:
         - "apps/admin/src/features/orders/ReturnQueueView.test.tsx::names the claim and the fee at every width"
     notes: "lines-in-the-apps (undo-screens): VERIFIED BY the tests above; no e2e scenario."
 
+  - id: admin.undo-screens.undo-forms-a-claim-worth-nothing-promises-no-money
+    title: "Undo forms: A claim worth nothing promises no money"
+    persona: admin
+    priority: P1
+    summary: "Change lines-in-the-apps."
+    entry_route: "/admin/undos"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When staff open the confirmation of a claim with no money"
+      - "Then it says why no money comes back and names no cash of 0"
+    tags: [return-lines]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/undos/UndoWorkView.test.tsx::says that a claim worth nothing gives no money: cash %s, asked %s"
+        - "apps/admin/src/features/undos/UndoWorkView.test.tsx::names only the xu when a cash order gives no money"
+    notes: "Vitest only; no e2e scenario."
+
   - id: admin.undo-screens.return-lines-a-claim-without-goods-is-never-called-a-return
     title: "Return lines: A claim without goods is never called a return"
     persona: admin

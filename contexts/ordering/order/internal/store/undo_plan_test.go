@@ -394,3 +394,36 @@ func TestPlanUndoOnStoredLines(t *testing.T) {
 		t.Fatalf("a line of another order = %v, want ErrUndoImpossible", err)
 	}
 }
+
+func TestAGoodwillRefundKeepsTheClosedGoodsOfVouchers(t *testing.T) {
+	seller := orderv1.UndoActor_UNDO_ACTOR_SELLER
+	goodwill := func(shipping int64) store.UndoAsk {
+		return store.UndoAsk{Actor: seller, Goodwill: &store.Goodwill{RefundID: "g", Shipping: shipping, Note: "n"}}
+	}
+	vouchered := workedOrder()
+	vouchered.TotalAmount, vouchered.XuAmount, vouchered.ShippingFee, vouchered.DiscountAmount, vouchered.PlatformDiscountAmount = 30000, 0, 30000, 100000, 100000
+	vouchered.GoodsPaid, vouchered.ShippingPaid = 0, 30000
+	back := everyUnit(vouchered, 0)
+	back.ShippingDue = false
+	o, before := vouchered, store.Before{}
+	for i, step := range []struct {
+		ask                      store.UndoAsk
+		value                    int64
+		allGoods, closesTheGoods bool
+	}{
+		{goodwill(10000), 10000, false, false},
+		{store.UndoAsk{Actor: seller, Return: &store.OrderReturn{ID: "r1"}, Award: back}, 0, true, true},
+		{goodwill(20000), 20000, true, false},
+	} {
+		d, err := store.PlanUndo(valued(o), step.ask, before)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if d.Undo.Value != step.value || d.Undo.AllGoodsUndone != step.allGoods || d.ClosesGoods != step.closesTheGoods {
+			t.Fatalf("step %d: value %d, all goods %v, closes %v", i, d.Undo.Value, d.Undo.AllGoodsUndone, d.ClosesGoods)
+		}
+		o.UndoneGoods += d.Undo.Goods
+		o.UndoneShipping += d.Undo.Shipping
+		before.GoodsClosed = before.GoodsClosed || d.Undo.AllGoodsUndone
+	}
+}

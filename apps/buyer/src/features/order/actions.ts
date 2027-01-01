@@ -23,7 +23,10 @@ import {
   confirmCashReceived,
   createReturnRequest,
 } from "@/lib/gateway/undos";
-import { orderErrorReason } from "@fe-platform/contract/order-errors";
+import {
+  mayHaveArrived,
+  orderErrorReason,
+} from "@fe-platform/contract/order-errors";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { findCancelReason } from "./domain/cancelReasons";
 import { UNAVAILABLE_RETRY_MESSAGE } from "./domain/shippingCopy";
@@ -187,12 +190,6 @@ export async function reorderAction(
   }
 }
 
-const LOST_ANSWER: readonly Code[] = [
-  Code.Unavailable,
-  Code.DeadlineExceeded,
-  Code.Unknown,
-];
-
 export async function createReturnRequestAction(
   orderId: string,
   claim: ClaimContent,
@@ -211,9 +208,7 @@ export async function createReturnRequestAction(
     return { ok: true, repeated };
   } catch (err: unknown) {
     const refusal = { ok: false as const, error: buyerOrderError(err) };
-    return LOST_ANSWER.includes(ConnectError.from(err).code)
-      ? { ...refusal, unknown: true }
-      : refusal;
+    return mayHaveArrived(err) ? { ...refusal, unknown: true } : refusal;
   } finally {
     revalidateBuyerOrder(orderId);
   }

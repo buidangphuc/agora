@@ -570,3 +570,26 @@ func TestARejectedReturnDoesNotHoldTheFee(t *testing.T) {
 		t.Fatalf("%d undone in all", got)
 	}
 }
+
+func TestAGoodwillRefundAfterEveryUnitOfGoodsThatVouchersPaidCameBack(t *testing.T) {
+	s := newSalesRig(t)
+	r := &undoRig{t: t, pool: s.pool, orders: s.orders, returns: s.returns}
+	o := r.delivered(vouchersPaidGoods, func(in *store.Order) {
+		in.Items = []store.OrderItem{{ListingID: "L", Quantity: 2, UnitPrice: 50000}}
+	})
+	if u := r.mustGoodwill(o.ID, uid("k"), 0, 10000); u.AllGoodsUndone {
+		t.Fatalf("goodwill before the return = %+v", u)
+	}
+	ret := r.ask(changedMind(goodsClaim(o, "all", unitsOf(o, 0, 2))))
+	if _, err := r.returns.TransitionReturn(t.Context(), ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved, bySeller); err != nil {
+		t.Fatal(err)
+	}
+	if u := r.decide(ret.ID); u.Value != 0 || !u.AllGoodsUndone {
+		t.Fatalf("return = %+v", u)
+	}
+	s.wantSold("L", 0, 2, 0)
+	if u := r.mustGoodwill(o.ID, uid("k"), 0, 20000); u.Value != 20000 || !u.AllGoodsUndone {
+		t.Fatalf("goodwill after the return = %+v", u)
+	}
+	s.wantSold("L", 0, 2, 0)
+}

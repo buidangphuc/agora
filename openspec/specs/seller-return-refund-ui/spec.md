@@ -11,14 +11,18 @@ claims money moved unless the payment says so.
 
 The seller's order page (`/seller/orders/{id}?tab=returns`) SHALL list the order's returns, refunds and cancel, read through the gateway
 with `ListOrderUndos` (`undo-screens`). Each SHALL show its reason, its amounts, its stage and the sentence for the seller, and SHALL offer exactly the
-actions that the answer allows: `Duyệt`, `Từ chối`, `Hoàn tiền` and `Đã trả`, however the order was paid.
+actions that the answer allows: `Duyệt`, `Từ chối`, `Hoàn tiền`, `Đã trả` and `Nhập lại kho`, however the order was paid.
 
 `Từ chối` SHALL ask for one of the reasons of `ReturnRejectReason` before it can be sent. `Hoàn tiền` SHALL ask for a confirmation with the amounts of
-`QuoteUndo`. When the seller owes the money in cash, that confirmation SHALL name the cash, say that Agora does not transfer it, and name the xu and the voucher part that Agora takes from the wallet beside it. Once the refund is booked, the row SHALL say what the wallet paid, however the order was paid.
+`QuoteUndo`, and the shipping fee when it is part of them. When the seller owes the money in cash, that confirmation SHALL name the cash, say that Agora does not transfer it, and name the xu and the voucher part that Agora takes from the wallet beside it. When the claim gives neither money nor xu, that confirmation SHALL say why in the words of the card in place of the amount, and SHALL keep the sentence of the platform voucher when it is above 0. Once the refund is booked, the row SHALL say what the wallet paid, however the order was paid.
 
 The time at which the system decides SHALL be the deadline of the answer, shown in Vietnam time. The page SHALL compute no date of its own.
 
-Each action SHALL call only `DecideReturn` or `ReportCashPaid` through the gateway. The storefront SHALL NOT call `CreateGoodwillRefund`
+Before `Duyệt` the row SHALL name the shipping fee when it is part of the amount.
+
+`Nhập lại kho` SHALL ask for the number of units of each line that can be sold again, SHALL suggest none, and SHALL be sent only when every line has one.
+
+Each action SHALL call only `DecideReturn`, `ReportCashPaid` or `RecordGoodsBack` through the gateway. The storefront SHALL NOT call `CreateGoodwillRefund`
 for a return, and no storefront code SHALL report a refund as done without a gateway call. When an action fails, the
 page SHALL show the error and the stage as the gateway reports it.
 
@@ -69,6 +73,36 @@ page SHALL show the error and the stage as the gateway reports it.
 - **WHEN** the seller confirms `Từ chối` without a reason, and then with "hàng đã qua sử dụng"
 - **THEN** the first shows an error at the field and makes no call, and the second sends GOODS_USED once
 - **VERIFIED BY**: `apps/seller/src/features/seller/RejectReturnDialog.test.tsx` `needs a reason`, `apps/seller/src/features/seller/returnActions.test.ts` `sends the reason of a rejection`
+
+#### Scenario: Goods back: The seller says what can be sold again
+
+- **WHEN** the seller opens `Nhập lại kho` for a return of two lines, types 1 into one line, then 0 into the other, and confirms twice
+- **THEN** the button is off until both lines have a number, one call with both numbers is made, the page is read again and the row reads what `order` answers about the stock
+- **VERIFIED BY**: `apps/seller/src/features/seller/GoodsBackDialog.test.tsx` `asks for every line and sends once`
+
+#### Scenario: Goods back: Nothing can be sold again
+
+- **WHEN** the seller chooses "Không có sản phẩm nào bán lại được" and confirms, and in another case the call is refused because he answered before
+- **THEN** the first sends 0 for every line, the second shows the text of GOODS_BACK_RECORDED and the row as the gateway reports it
+- **VERIFIED BY**: `apps/seller/src/features/seller/GoodsBackDialog.test.tsx` `sends nothing for sale and shows a refusal`
+
+#### Scenario: Goods back: A cut connection is not a refusal
+
+- **WHEN** `RecordGoodsBack` fails with a code that does not prove that nothing arrived, such as ABORTED, INTERNAL or CANCELLED
+- **THEN** the seller reads "Chưa nhận được kết quả. Vui lòng thử lại."
+- **VERIFIED BY**: `apps/seller/src/features/seller/returnActions.test.ts` `says what happened`
+
+#### Scenario: Return lines: A claim worth nothing promises the seller no money
+
+- **WHEN** the seller opens the confirmation of a claim with 0 money and 0 xu, online and in cash, with and without a platform voucher
+- **THEN** it says that vouchers paid the goods or that the value is in another refund, names no amount of 0, and keeps the voucher sentence when it is above 0
+- **VERIFIED BY**: `apps/seller/src/features/seller/SellerReturns.test.tsx` `says that a claim worth nothing gives no money`
+
+#### Scenario: Goods back: Every action of the seller has a button
+
+- **WHEN** the list is rendered with each action that `order` can offer a seller, in every stage of a decided return
+- **THEN** each has one button, and a claim without goods and a goodwill refund never have `Nhập lại kho`
+- **VERIFIED BY**: `apps/seller/src/features/seller/SellerReturns.test.tsx` `every offered action has a button`
 
 ### Requirement: The buyer follows a return without a refund control
 

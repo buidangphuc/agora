@@ -590,6 +590,69 @@ describe("SellerReturns acts", () => {
     expect(screen.getByRole("dialog")).not.toHaveTextContent("Ví của bạn");
   });
 
+  it.each([
+    [
+      "online",
+      UndoChannel.PROVIDER,
+      0,
+      0,
+      "Voucher đã trả hết tiền hàng nên không có tiền hoàn lại.",
+    ],
+    [
+      "in cash",
+      UndoChannel.SELLER_CASH,
+      0,
+      0,
+      "Voucher đã trả hết tiền hàng nên không có tiền hoàn lại.",
+    ],
+    [
+      "online",
+      UndoChannel.PROVIDER,
+      50000,
+      0,
+      "Giá trị của đơn đã nằm trong khoản hoàn khác nên yêu cầu này không có thêm tiền.",
+    ],
+    [
+      "in cash",
+      UndoChannel.SELLER_CASH,
+      50000,
+      0,
+      "Giá trị của đơn đã nằm trong khoản hoàn khác nên yêu cầu này không có thêm tiền.",
+    ],
+    [
+      "online",
+      UndoChannel.PROVIDER,
+      0,
+      9000,
+      "Voucher đã trả hết tiền hàng nên không có tiền hoàn lại.",
+    ],
+    [
+      "in cash",
+      UndoChannel.SELLER_CASH,
+      0,
+      9000,
+      "Voucher đã trả hết tiền hàng nên không có tiền hoàn lại.",
+    ],
+  ])(
+    "says that a claim worth nothing gives no money %s: channel %s, asked %s, voucher %s",
+    async (_, channel, asked, platformVoucher, sentence) => {
+      quoted({ channel, asked, platformVoucher, money: 0, xu: 0, goods: 0 });
+      renderUndos([approved()]);
+      await setupUser().click(screen.getByTestId("undo-action-refund"));
+      const dialog = screen.getByRole("dialog");
+      await waitFor(() => expect(dialog).toHaveTextContent(sentence));
+      expect(dialog).not.toHaveTextContent(/(^|[^\d.])0đ/);
+      expect(dialog).not.toHaveTextContent("cho người mua. Ví");
+      if (platformVoucher === 0) {
+        expect(dialog).not.toHaveTextContent("Ví của bạn");
+        expect(dialog).not.toHaveTextContent("voucher sàn");
+      } else {
+        expect(dialog).toHaveTextContent("9.000đ");
+        expect(dialog).toHaveTextContent("voucher sàn");
+      }
+    },
+  );
+
   it("a failed quote is not guessed", async () => {
     vi.mocked(quoteUndoAction)
       .mockResolvedValueOnce({ status: "unavailable" })

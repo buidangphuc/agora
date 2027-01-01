@@ -1794,6 +1794,23 @@ features:
         - "contexts/payment/payment/internal/settlement/kept_compensation_test.go::TestThePaymentOfAnOrderThatVouchersPaid"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: payment.return-lines-the-last-goodwill-on-goods-that-vouchers-paid-takes-the-compensation-back
+    title: "Return lines: The last goodwill on goods that vouchers paid takes the compensation back"
+    persona: seller
+    priority: P1
+    summary: "Return lines: The last goodwill on goods that vouchers paid takes the compensation back (change returns-name-their-lines)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When vouchers paid the goods of 100000 of an order with 30000 shipping, Agora gives 10000 back as goodwill, all units come back out of a change of mind, and the seller gives 20000 back as goodwill"
+      - "Then the seller ends with 0, the compensation of 10000 is not kept, and the payment reads REFUNDED"
+    tags: [return-lines]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/kept_compensation_test.go::TestTheLastGoodwillOnGoodsThatVouchersPaidTakesTheCompensationBack"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: payment.undo-answers-an-event-without-the-breakdown-is-parked
     title: "An event without the breakdown is parked"
     persona: seller

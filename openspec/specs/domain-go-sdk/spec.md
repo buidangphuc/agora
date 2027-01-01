@@ -180,7 +180,7 @@ Defines how `listing` runs on the Go SDK: settings, required dependencies, healt
 
 ### Requirement: listing serves gRPC with the SDK chain, principal checks and error table
 
-`listing` SHALL build its server with `grpcx.NewServer` and register `ListingService` on it, resolving the caller from the gateway-forwarded `x-principal-id`, `x-principal-type` and `x-principal-scopes` metadata with the SDK `auth` interceptor. The authorization matrix SHALL stay as it is: `listing.read` for reads, `listing.write` for writes of the owner (only the owner for update and delete), a user with `moderation.decide` for `ModerateListing` and `moderation.view` for `ListModerationQueue`, and a SERVICE principal with `listing.write` for `ReserveStock`, `ReleaseStock` and `CommitReservation`. No principal SHALL give `Unauthenticated`; a missing scope or a principal of the wrong type SHALL give `PermissionDenied`. Every handler SHALL return errors through `grpcx.Status` with one ordered error table: domain sentinels keep their current codes and messages; a PostgreSQL unique violation (SQLSTATE 23505) SHALL give `AlreadyExists`; a cancelled context SHALL give `Canceled`; an expired deadline SHALL give `DeadlineExceeded`; any other error SHALL give `Internal` "internal error" with no driver or upstream text. gRPC reflection SHALL be off unless `GRPC_REFLECTION_ENABLED=true`.
+`listing` SHALL build its server with `grpcx.NewServer` and register `ListingService` on it, resolving the caller from the gateway-forwarded `x-principal-id`, `x-principal-type` and `x-principal-scopes` metadata with the SDK `auth` interceptor. The authorization matrix SHALL be: `listing.read` for reads, `listing.write` for writes of the owner (only the owner for update and delete), a user with `moderation.decide` for `ModerateListing` and `moderation.view` for `ListModerationQueue`, and a SERVICE principal with `listing.write` for `ReserveStock`, `ReleaseStock`, `CommitReservation` and `ReturnStock`. No principal SHALL give `Unauthenticated`; a missing scope or a principal of the wrong type SHALL give `PermissionDenied`. Every handler SHALL return errors through `grpcx.Status` with one ordered error table: domain sentinels keep their current codes and messages; a PostgreSQL unique violation (SQLSTATE 23505) SHALL give `AlreadyExists`; a cancelled context SHALL give `Canceled`; an expired deadline SHALL give `DeadlineExceeded`; any other error SHALL give `Internal` "internal error" with no driver or upstream text. gRPC reflection SHALL be off unless `GRPC_REFLECTION_ENABLED=true`.
 
 #### Scenario: Domain SDK: A call without a principal is Unauthenticated
 - **WHEN** an RPC that requires a scope (CreateListing, UpdateListing, ModerateListing, ReserveStock) is called with no `x-principal-id`
@@ -221,6 +221,11 @@ Defines how `listing` runs on the Go SDK: settings, required dependencies, healt
 - **WHEN** the server is built from settings with `GRPC_REFLECTION_ENABLED` unset and a client lists services over reflection
 - **THEN** the call returns `Unimplemented`
 - **VERIFIED BY**: `listing` `internal/app` `TestReflectionOffByDefault`
+
+#### Scenario: Stock return: A user principal cannot return units
+- **WHEN** the seller of a listing, a principal of type `user` with `listing.write`, calls ReturnStock for a committed reservation of it
+- **THEN** it returns `PermissionDenied` and the stock is unchanged
+- **VERIFIED BY**: `contexts/catalog/listing/internal/rpc/return_stock_test.go` `TestOnlyAServiceReturnsUnits`
 
 ### Requirement: Upstream calls use the SDK clients and moderation fails closed
 

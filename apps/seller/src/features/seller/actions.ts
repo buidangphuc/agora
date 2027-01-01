@@ -31,7 +31,10 @@ import {
   recordGoodsBack,
 } from "@/lib/gateway/undos";
 import { errorReason } from "@fe-platform/contract/errors";
-import { orderErrorReason } from "@fe-platform/contract/order-errors";
+import {
+  mayHaveArrived,
+  orderErrorReason,
+} from "@fe-platform/contract/order-errors";
 import { ListingStatus } from "@fe-platform/contract/platform/listing/v1/listing_pb";
 import {
   ReturnDecision,
@@ -225,8 +228,6 @@ export async function reportCashPaidAction(
   return moveReturn(orderId, () => reportCashPaid(returnId));
 }
 
-const NO_ANSWER_CODES = [Code.Unavailable, Code.DeadlineExceeded, Code.Unknown];
-
 export async function recordGoodsBackAction(
   returnId: string,
   orderId: string,
@@ -236,7 +237,7 @@ export async function recordGoodsBackAction(
     orderId,
     () => recordGoodsBack(returnId, lines),
     (err) =>
-      NO_ANSWER_CODES.includes(ConnectError.from(err).code)
+      mayHaveArrived(err)
         ? "Chưa nhận được kết quả. Vui lòng thử lại."
         : sellerOrderError(err),
   );
