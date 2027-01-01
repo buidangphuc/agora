@@ -4,9 +4,13 @@ import "testing"
 
 func TestReturnStockHasFixedNames(t *testing.T) {
 	fd, _ := tcFile(t, listingProto)
-	tcRPCs(t, fd, "ListingService", map[string][2]string{
-		"ReturnStock": {"ReturnStockRequest", "ReturnStockResponse"},
-	})
+	rpc := fd.Services().ByName("ListingService").Methods().ByName("ReturnStock")
+	if rpc == nil {
+		t.Fatal("ListingService has no ReturnStock")
+	}
+	if rpc.Input().Name() != "ReturnStockRequest" || rpc.Output().Name() != "ReturnStockResponse" {
+		t.Errorf("ReturnStock is %s -> %s", rpc.Input().Name(), rpc.Output().Name())
+	}
 	tcShape(t, fd, "ReturnedUnits", map[string]string{"reservation_id": "1 string", "quantity": "2 int32"})
 	tcShape(t, fd, "ReturnStockRequest", map[string]string{
 		"return_key": "1 string",

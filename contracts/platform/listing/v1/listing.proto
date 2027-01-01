@@ -95,6 +95,12 @@ service ListingService {
   // order can compare them with its orders. Unknown ids are left out.
   // INVALID_ARGUMENT for no id or more than 200.
   rpc BatchGetReservations(BatchGetReservationsRequest) returns (BatchGetReservationsResponse);
+  // ReturnStock puts units of committed reservations back on sale, once per return_key: all items or none. The reservation keeps its status and its
+  // quantity. A repeat with the same key and the same items changes nothing. A deleted listing or variant takes no stock and is no error.
+  // INVALID_ARGUMENT for an empty key, no item, more than 200, a reservation named twice or a quantity below 1. NOT_FOUND for an unknown
+  // reservation. FAILED_PRECONDITION for one that is not committed, for more units than are left of it, and for a known key with other items.
+  // Service only, needs listing.write, not routed at the edge.
+  rpc ReturnStock(ReturnStockRequest) returns (ReturnStockResponse);
 
   // ── Featured products of a shop ──
   // SetFeaturedListings replaces the featured products of a shop in the given order. Requires
@@ -406,7 +412,20 @@ message ReservationState {
   string reservation_id = 1;
   ReservationStatus status = 2;
   int32 quantity = 3;
+  int32 returned_quantity = 4; // units that ReturnStock gave back
 }
+
+message ReturnedUnits {
+  string reservation_id = 1;
+  int32 quantity = 2;
+}
+
+message ReturnStockRequest {
+  string return_key = 1; // the id of the undo in order
+  repeated ReturnedUnits items = 2;
+}
+
+message ReturnStockResponse {}
 
 message BatchGetReservationsRequest {
   repeated string reservation_ids = 1;
