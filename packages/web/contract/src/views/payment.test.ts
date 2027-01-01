@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import {
   PaymentMethod,
+  PaymentRefundSource,
   PaymentStatus,
   WalletTransactionType,
 } from "../generated/platform/payment/v1/payment_pb";
+import { labelOf } from "./labels";
 import { ledgerTypeLabel } from "./ledger-labels";
 import { getPaymentMethodText, getPaymentStatusText } from "./payment";
 
@@ -18,6 +20,22 @@ describe("payment label helpers", () => {
     expect(getPaymentStatusText(PaymentStatus.PAID)).toBe("Đã thanh toán");
     expect(getPaymentStatusText(PaymentStatus.PARTIALLY_REFUNDED)).toBe(
       "Đã chấp nhận hoàn một phần",
+    );
+  });
+
+  it("names an order that needs no payment", () => {
+    expect(getPaymentMethodText(PaymentMethod.NOT_NEEDED)).toBe(
+      "Không cần thanh toán",
+    );
+  });
+
+  it.each([
+    [PaymentRefundSource.SELLER_OR_ADMIN, "Hoàn tiền thiện chí"],
+    [PaymentRefundSource.RETURN, "Trả hàng"],
+    [PaymentRefundSource.ORDER_CANCEL, "Hủy đơn"],
+  ])("names the source %s of a refund", (source, text) => {
+    expect(labelOf("paymentRefundSource", PaymentRefundSource[source])).toBe(
+      text,
     );
   });
 
