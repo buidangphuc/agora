@@ -67,6 +67,9 @@ func TestEveryNoticeHasAnAudience(t *testing.T) {
 		{chat, chatEnvelope(t, "c1", sellerReply())},
 		{chat, chatEnvelope(t, "c2", reply())},
 		{referral, envelopeOf(t, "r1", rewardReleasedType, rewardReleased())},
+		{order, envelopeOf(t, "u1", returnChangedType, claim(orderv1.ReturnStatus_RETURN_STATUS_PENDING, orderv1.UndoStage_UNDO_STAGE_RETURN_WAITING_SELLER))},
+		{order, envelopeOf(t, "u2", undoDecidedType, refund(orderv1.UndoActor_UNDO_ACTOR_SYSTEM, false))},
+		{order, envelopeOf(t, "u3", undoProgressType, progress(stagePaid, channelProvider, 70000))},
 	}
 	for _, s := range steps {
 		mustDeliver(t, s.handler, s.raw)
@@ -86,16 +89,6 @@ func TestEveryNoticeHasAnAudience(t *testing.T) {
 			t.Fatal(err)
 		}
 		s.code, s.audience = notificationv1.NotificationCode(code), notificationv1.NotificationAudience(audience)
-		if s.code == notificationv1.NotificationCode_NOTIFICATION_CODE_UNSPECIFIED {
-			want := toSeller
-			if s.user == "B1" || s.user == "buyer-1" {
-				want = toBuyer
-			}
-			if s.audience != want {
-				t.Errorf("%s %s: audience %v, want %v", s.user, link, s.audience, want)
-			}
-			continue
-		}
 		seen[s]++
 	}
 	if err := rows.Err(); err != nil {
@@ -103,6 +96,10 @@ func TestEveryNoticeHasAnAudience(t *testing.T) {
 	}
 
 	want := []stored{
+		{"S1", codeRequested, toSeller},
+		{"B1", codeDecidedBuyer, toBuyer},
+		{"S1", codeDecidedSeller, toSeller},
+		{"B1", codeArrived, toBuyer},
 		{"S1", codePlaced, toSeller},
 		{"B1", codePaymentDue, toBuyer},
 		{"S1", codeShipOverdue, toSeller},
