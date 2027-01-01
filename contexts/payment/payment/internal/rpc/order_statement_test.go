@@ -25,7 +25,7 @@ func getStatement(ctx context.Context, f settlementFixture, orderID string) (*pa
 	return f.h.GetOrderStatement(ctx, &paymentv1.GetOrderStatementRequest{OrderId: orderID})
 }
 
-func mustStatement(t *testing.T, ctx context.Context, f settlementFixture, orderID string) *paymentv1.GetOrderStatementResponse {
+func mustStatement(ctx context.Context, t *testing.T, f settlementFixture, orderID string) *paymentv1.GetOrderStatementResponse {
 	t.Helper()
 	got, err := getStatement(ctx, f, orderID)
 	if err != nil {
@@ -50,22 +50,33 @@ func lineTypes(res *paymentv1.GetOrderStatementResponse) []paymentv1.WalletTrans
 }
 
 func faultyBatch(orderID, seller string) books.Batch {
-	return books.Batch{ID: "faulty-batch", Kind: books.KindSale, SellerID: seller, OrderID: orderID, ReferenceID: "faulty",
-		Lines: []books.Line{{Account: books.Seller, Amount: 5}, {Account: books.Fee, Amount: -5}}}
+	return books.Batch{
+		ID: "faulty-batch", Kind: books.KindSale, SellerID: seller, OrderID: orderID, ReferenceID: "faulty",
+		Lines: []books.Line{{Account: books.Seller, Amount: 5}, {Account: books.Fee, Amount: -5}},
+	}
 }
 
 func TestTheSellerReadsTheStatement(t *testing.T) {
 	f := newSettlementFixture(t)
-	sale, _ := books.Sale{OrderID: statementOrder, SellerID: "seller-S", Money: 392000, Xu: 37000, Voucher: 50000,
-		Commission: 22350, RateBps: 500}.Batch()
+	sale, _ := books.Sale{
+		OrderID: statementOrder, SellerID: "seller-S", Money: 392000, Xu: 37000, Voucher: 50000,
+		Commission: 22350, RateBps: 500,
+	}.Batch()
 	f.book(t, sale)
-	f.book(t, books.Batch{ID: "undo:r", Kind: books.KindUndo, SellerID: "seller-S", OrderID: statementOrder, ReferenceID: "r",
-		Lines: []books.Line{{Account: books.Seller, Amount: -88135}, {Account: books.BuyerMoney, Amount: 75290},
-			{Account: books.XuCost, Amount: 7106}, {Account: books.VoucherCost, Amount: 10377}, {Account: books.Commission, Amount: -4638}}})
+	f.book(t, books.Batch{
+		ID: "undo:r", Kind: books.KindUndo, SellerID: "seller-S", OrderID: statementOrder, ReferenceID: "r",
+		Lines: []books.Line{
+			{Account: books.Seller, Amount: -88135},
+			{Account: books.BuyerMoney, Amount: 75290},
+			{Account: books.XuCost, Amount: 7106},
+			{Account: books.VoucherCost, Amount: 10377},
+			{Account: books.Commission, Amount: -4638},
+		},
+	})
 	released := time.Date(2027, 1, 1, 10, 0, 0, 0, time.UTC)
 	f.st.ledger.Release(statementOrder, "seller-S", released)
 
-	got := mustStatement(t, userCtx("seller-S"), f, statementOrder)
+	got := mustStatement(userCtx("seller-S"), t, f, statementOrder)
 	want := []paymentv1.WalletTransactionType{
 		paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_ORDER_SETTLEMENT,
 		paymentv1.WalletTransactionType_WALLET_TRANSACTION_TYPE_COMMISSION,
@@ -94,7 +105,7 @@ func TestTheSellerReadsTheStatement(t *testing.T) {
 	if err := f.st.settlement.CreditCodShare(context.Background(), store.CodSale{OrderID: "cash", SellerID: "seller-S", Cash: 300000}); err != nil {
 		t.Fatal(err)
 	}
-	cash := mustStatement(t, userCtx("seller-S"), f, "cash")
+	cash := mustStatement(userCtx("seller-S"), t, f, "cash")
 	if cash.GetCash().GetReceived() != 300000 || cash.GetCash().GetGivenBack() != 0 || len(cash.GetEntries()) != 0 || cash.GetReleasedAt() != nil {
 		t.Fatalf("cash statement %v", cash)
 	}
@@ -164,9 +175,9 @@ func TestTwoSellersOfOneOrderReadTheirOwnStatements(t *testing.T) {
 	staff := staffCtx("payment.view")
 	check := func(netA, netB int64) {
 		t.Helper()
-		a := mustStatement(t, userCtx("seller-A"), f, statementOrder)
-		b := mustStatement(t, userCtx("seller-B"), f, statementOrder)
-		seen := mustStatement(t, staff, f, statementOrder)
+		a := mustStatement(userCtx("seller-A"), t, f, statementOrder)
+		b := mustStatement(userCtx("seller-B"), t, f, statementOrder)
+		seen := mustStatement(staff, t, f, statementOrder)
 		if a.GetSellerId() != "seller-A" || a.GetNet() != netA || b.GetSellerId() != "seller-B" || b.GetNet() != netB ||
 			seen.GetSellerId() != "seller-B" || seen.GetNet() != netB || !slices.Equal(seen.GetOtherSellerIds(), []string{"seller-A"}) ||
 			len(a.GetOtherSellerIds()) != 0 || len(b.GetOtherSellerIds()) != 0 {
@@ -177,8 +188,8 @@ func TestTwoSellersOfOneOrderReadTheirOwnStatements(t *testing.T) {
 	f.book(t, books.CorrectionBatch(books.KindAdjustment, "to-b", "seller-B", statementOrder, 475000))
 	f.book(t, books.CorrectionBatch(books.KindAdjustment, "from-a", "seller-A", statementOrder, -475000))
 	check(0, 475000)
-	a := mustStatement(t, userCtx("seller-A"), f, statementOrder)
-	if len(a.GetEntries()) != 3 || len(mustStatement(t, userCtx("seller-B"), f, statementOrder).GetEntries()) != 1 {
+	a := mustStatement(userCtx("seller-A"), t, f, statementOrder)
+	if len(a.GetEntries()) != 3 || len(mustStatement(userCtx("seller-B"), t, f, statementOrder).GetEntries()) != 1 {
 		t.Fatalf("a %v", a)
 	}
 }
@@ -193,10 +204,10 @@ func TestARefusedUndoOfAnotherSellerOpensNothing(t *testing.T) {
 	if err != nil || answer.State != paymentv1.UndoBookingState_UNDO_BOOKING_STATE_REFUSED {
 		t.Fatalf("%+v %v", answer, err)
 	}
-	if a := mustStatement(t, userCtx("seller-S"), f, statementOrder); len(a.GetEntries()) != 2 || a.GetNet() != 296000 {
+	if a := mustStatement(userCtx("seller-S"), t, f, statementOrder); len(a.GetEntries()) != 2 || a.GetNet() != 296000 {
 		t.Fatalf("a %v", a)
 	}
-	b := mustStatement(t, userCtx("seller-B"), f, statementOrder)
+	b := mustStatement(userCtx("seller-B"), t, f, statementOrder)
 	if b.GetSellerId() != "seller-B" || len(b.GetEntries()) != 0 || b.GetNet() != 0 || len(b.GetOtherSellerIds()) != 0 ||
 		strings.Contains(b.String(), "seller-S") {
 		t.Fatalf("b %v", b)
