@@ -7,9 +7,9 @@ When a seller with an unusual share of cash-on-delivery refunds gets a flag, and
 
 ### Requirement: A high share of refunds outside the system raises one flag
 
-When a seller reports the cash of a return as paid (`ReportCashPaid`), `order` SHALL count, in the same transaction, the seller's settled and delivered orders since the start of the
+When a seller reports the cash of a return as paid (`ReportCashPaid`), and when a ruling makes him owe cash, `order` SHALL count, in the same transaction, the seller's settled and delivered orders since the start of the
 window. The window SHALL start at the later of now minus `COD_REFUND_FLAG_WINDOW` and the seller's last resolved flag. Settled orders are the distinct
-orders with the undo of a return, or of a goodwill refund that the seller decided, whose cash was reported as paid after that start. A goodwill refund that staff decided SHALL NOT count. Delivered orders are the distinct cash-on-delivery orders completed after it, plus the
+orders with the undo of a return, or of a goodwill refund that the seller decided, whose cash was reported as paid after that start, and the orders whose cash a ruling made him owe after it, whoever decided the refund; each order SHALL count once. A goodwill refund that staff decided SHALL NOT count by a report. Delivered orders are the distinct cash-on-delivery orders completed after it, plus the
 settled orders not among them. With at least `COD_REFUND_FLAG_MIN` settled orders and a share above `COD_REFUND_FLAG_PERCENT` percent it SHALL create the
 seller's OPEN flag, or refresh the counts of the one that exists. A seller SHALL have at most one OPEN flag. Settlements of one seller SHALL be
 serialised. No penalty SHALL be automatic, and an online refund SHALL NOT count.
@@ -54,10 +54,22 @@ serialised. No penalty SHALL be automatic, and an online refund SHALL NOT count.
 - **THEN** one OPEN flag with the counts 5 and 5 exists and lists the five
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/cod_flags_test.go` `TestGoodwillRefundsOfTheSellerRaiseTheFlag`
 
+#### Scenario: COD claims: Lost rulings raise the flag
+
+- **WHEN** a seller who never reports anything loses rulings on the cash of five delivered cash orders, two of them goodwill refunds that staff decided
+- **THEN** one OPEN flag with the counts 5 and 5 exists and lists the five with the times of the rulings
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/cod_flags_test.go` `TestLostRulingsRaiseTheFlag`
+
+#### Scenario: COD claims: A report and its ruling count once
+
+- **WHEN** a seller reports the cash of four orders and loses a dispute about each of them
+- **THEN** the settled count is 4 and no flag exists, and the fifth ruling, at the same time as a report of a sixth order, raises one flag without a deadlock
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/cod_flags_test.go` `TestAReportAndItsRulingCountOnce`
+
 ### Requirement: Only an admin reads and resolves the flags
 
 `OrderService.ListSellerCodFlags` SHALL return the flags of the requested status, OPEN or RESOLVED, oldest first and paged, each with its counts, the start of the window and up to 20
-of the seller's latest returns with cash reported as paid (return, order, amount, time). `ResolveSellerCodFlag` SHALL close an OPEN flag with the outcome DISMISSED or
+of the seller's latest returns with cash reported as paid or owed by a ruling (return, order, amount, the later of the two times). `ResolveSellerCodFlag` SHALL close an OPEN flag with the outcome DISMISSED or
 ACTIONED and a note of 1 to 500 characters. The list SHALL require the staff permission `cod_flag.view` and the resolve
 `cod_flag.decide`; the scopes `admin` and `order.admin` SHALL open neither. The resolve SHALL be audited first as
 `return.cod_flag_resolve` on the seller, SHALL be a compare-and-set from OPEN and SHALL answer `FAILED_PRECONDITION` with reason `COD_FLAG_NOT_OPEN` for a

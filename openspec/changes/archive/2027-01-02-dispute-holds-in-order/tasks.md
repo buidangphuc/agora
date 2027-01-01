@@ -68,7 +68,7 @@ Together they own `contexts/ordering/**`, `edge/gateway/**`, the line for `order
 
 ## 10. After M6, when it is merged to `main`
 
-- [ ] 10.1 Take `main` in; the migration keeps the highest number; merge the blocks that both steps change by the table "Seams" of the contract, with the three exceptions of the design. Three blocks of `undo-record` are new in the delta: "A unit is returned once", "What an order gives back never passes what was paid" and "The shipping fee follows the fault"
+- [x] 10.1 Take `main` in; the migration keeps the highest number; merge the blocks that both steps change by the table "Seams" of the contract, with the three exceptions of the design. Three blocks of `undo-record` are new in the delta: "A unit is returned once", "What an order gives back never passes what was paid" and "The shipping fee follows the fault"
 - [x] 10.2 Red: `store/dispute_units_pg_test.go` (new) `TestHeldUnitsAreNotFree`, `TestTheUnitsOfAPartAreTakenAndNotUndone`, `TestTheLimitHoldsTheShippingOfARuling`, `TestADisputedClaimWithoutGoodsGivesGoodsOnly`, `TestADisputedClaimWithoutGoodsBlocksAReturn`, `TestADisputeThatCouldGiveOnlyTheFeeIsRefused`, `TestARulingWithAHoldWaitsForOpenClaims`; `TestARulingWaitsForAClaimThatHoldsAllGoods` of M6 stays as it is and green (integration)
 - [x] 10.3 The table "After M6" of the design: `AwardLimit` and a whole award through `FullAward`, a part through the function beside it, `RefundDecision.Awarded`, held units in `Free`, the held claim in `ClaimedWithoutGoods`, a limit of 0 when open claims hold all goods; `ErrRulingWaits` in place of the refusal of M6; `undocalc` and `PlanUndo` do not change; `TestAPartIsAwarded` green again, its 400000 with 3000 of shipping; the twins
 - [x] 10.4 `TestUnitsNeverPassTheLine` of M6 gets steps that hold and rule a part (property); the entries of "Dispute units" in `FEATURES.yaml`. Until this task is done M7 is not merged, if M6 is on `main`
@@ -76,6 +76,6 @@ Together they own `contexts/ordering/**`, `edge/gateway/**`, the line for `order
 
 ## 11. Proof
 
-- [ ] 11.1 `make check UNIT=contexts/ordering/order` and `make check UNIT=edge/gateway`, with no skipped test; again after 10
-- [ ] 11.2 `INCLUDE_UNTRACKED=1 PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
-- [ ] 11.3 e2e: nothing of its own here. The five scenarios of `e2e/tests/e2e/features/order/dispute_holds.feature` and `dispute_refund.feature` are written red and proven on `dev` by the e2e lane of `disputes-in-apps`, which needs this change
+- [x] 11.1 `make check UNIT=contexts/ordering/order` and `make check UNIT=edge/gateway`, with no skipped test; again after 10
+- [x] 11.2 `INCLUDE_UNTRACKED=1 PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
+- [x] 11.3 e2e: nothing of its own here. The five scenarios of `e2e/tests/e2e/features/order/dispute_holds.feature` and `dispute_refund.feature` are written red and proven on `dev` by the e2e lane of `disputes-in-apps`, which needs this change

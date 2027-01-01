@@ -8,7 +8,7 @@ Reports the wallet money and pending payouts of a seller, so that an account wit
 ### Requirement: GetPayoutObligations reports a user's wallet money and pending payouts
 
 `PaymentService.GetPayoutObligations` SHALL return, for the requested `user_id` as seller, `available_balance` (the
-ledger balance minus the held amount, never below 0), `held_balance` (proceeds of orders that can still be returned, at most the balance),
+ledger balance minus the held amount, never below 0), `held_balance` (proceeds of orders that can still be returned and the open cash debts of the seller, at most the balance),
 `pending_payouts` (payout requests in status PENDING or PROCESSING) and `debt_balance` (the amount by which the sum of the
 ledger is below 0, as a positive number, otherwise 0). It SHALL accept only a SERVICE principal
 with scope `payment.internal.read` and SHALL NOT be routed at the gateway.
@@ -78,6 +78,12 @@ with scope `payment.internal.read` and SHALL NOT be routed at the gateway.
 - **WHEN** the service calls `GetPayoutObligations` for S
 - **THEN** `debt_balance` is 0
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/payout_obligations_test.go` `TestPayoutObligationsBalances`
+
+#### Scenario: PAY-13 An open cash debt is held
+- **GIVEN** S has released ledger credits of 100000 and an open cash debt of 75290, and T has an open cash debt and no ledger entry
+- **WHEN** the service calls `GetPayoutObligations` for S and for T
+- **THEN** S has `available_balance` 24710, `held_balance` 75290 and `debt_balance` 0, and T has 0 in each
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/payout_obligations_test.go` `TestPayoutObligationsCountTheCashDebt`
 
 ### Requirement: A resolved payout stops counting as pending
 

@@ -215,17 +215,18 @@ the credited seller exactly as `seller-refund-deduction` requires. This SHALL ho
 A `CreateReturnRequest` of kind GOODS SHALL name units and no amount, and `order` SHALL compute its amount (`undo-record`). One of kind REFUND_ONLY
 SHALL name an amount and no units, and `order` SHALL refuse it with `INVALID_ARGUMENT` and reason `REFUND_AMOUNT_INVALID` when the amount exceeds the order's
 returnable remainder: the goods of the order that are not undone (`undo-record`) and not reserved by its returns that are
-`PENDING` or `APPROVED`, whatever its reason is. The shipping fee SHALL NOT be part of it. A ruling on a rejected return SHALL give at most what is left, and SHALL be refused when nothing is or open claims hold all the goods that are left (`order-dispute-refund`).
+`PENDING` or `APPROVED`, whatever its reason is, and not reserved by an open hold (`dispute-holds`). The shipping fee SHALL NOT be part of it. A ruling on a rejected return SHALL give at most what is left beside the open returns and the holds that were opened before its own, and SHALL be refused when nothing is or open returns and earlier holds have all the goods that are left (`order-dispute-refund`).
 
 - A request SHALL name a kind, a reason that fits it by `contracts/testdata/return-asks.json` and a request key; one that does not, or that
   names an amount with GOODS or units with REFUND_ONLY, SHALL fail with `INVALID_ARGUMENT`.
 - A return of goods SHALL fail with `FAILED_PRECONDITION` and reason `CLAIMED_WITHOUT_GOODS` while a claim without goods of the buyer on the
-  order is `PENDING`, `APPROVED` or `REFUND_DECIDED`, whatever units it names. A rejected or closed claim and a goodwill refund SHALL NOT block it.
+  order is `PENDING`, `APPROVED` or `REFUND_DECIDED`, whatever units it names. A rejected or closed claim and a goodwill refund SHALL NOT block it, unless a dispute holds the rejected one.
 - A request that would give nothing SHALL fail with `FAILED_PRECONDITION` and reason `NOTHING_TO_RETURN`, except a return of goods that vouchers
   paid wholly: it has the value 0 and is decided like every other.
 - A claim without goods on an order whose goods vouchers paid SHALL therefore always fail with `NOTHING_TO_RETURN`.
 - The checks SHALL be serialised per order, so concurrent requests never exceed the order value.
-- A rejected return SHALL free its units and its amount for later returns.
+- A rejected return SHALL free its units and its amount for later returns, unless a dispute holds it, and again when the buyer lost the dispute.
+- A held return SHALL NOT reduce a return that is already open when that one is decided.
 
 `payment` SHALL book the undo of a return with exactly the value that `order` decided, whatever other undos of the order are booked, or refuse it with a code (`undo-booking`). It SHALL NOT cut it.
 
@@ -315,3 +316,10 @@ returnable remainder: the goods of the order that are not undone (`undo-record`)
 - **WHEN** the seller gave 100000 of goodwill for an order of one unit of 100000 with 30000 shipping, and the buyer returns the unit out of a change of mind, and then as defective
 - **THEN** the first fails with `NOTHING_TO_RETURN` although the unit is free, and the second is accepted with 0 goods and 30000 shipping
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/return_lines_pg_test.go` `TestTheGoodsAreRefundedAndTheFeeIsNot`
+
+#### Scenario: Dispute hold: A new return cannot take what is disputed
+
+- **GIVEN** an order of 500000 with a rejected claim without goods of 300000
+- **WHEN** the buyer disputes it and then claims 200001 and 200000 without goods, and on an equal order claims 500000 without goods first and disputes after it
+- **THEN** the first fails with `INVALID_ARGUMENT` and the second is accepted, and on the other order the hold is refused with `DISPUTE_NOT_ALLOWED` and the claim of 500000 can be decided in full
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/dispute_hold_pg_test.go` `TestANewReturnCannotTakeWhatIsDisputed`

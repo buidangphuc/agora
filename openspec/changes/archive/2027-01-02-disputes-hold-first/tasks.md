@@ -37,4 +37,4 @@ The e2e scenarios of the step belong to the e2e lane of `disputes-in-apps`. It a
 - [x] 6.2 `FEATURES.yaml`: one entry per scenario, those of dropped scenarios go, the count in the README
 - [x] 6.3 `make check UNIT=contexts/community/engagement` green with no skipped test
 - [x] 6.4 `INCLUDE_UNTRACKED=1 PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
-- [ ] 6.5 On the merged branch of the step: `go test ./contracts/...`, which needs the lanes of `order` and of the apps (event types, refusal reasons)
+- [x] 6.5 On the merged branch of the step: `go test ./contracts/...`, which needs the lanes of `order` and of the apps (event types, refusal reasons)

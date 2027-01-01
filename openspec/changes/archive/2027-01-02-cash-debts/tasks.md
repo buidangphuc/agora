@@ -37,4 +37,4 @@ One lane, in its own worktree. It owns `contexts/payment/**` and `docs/runbooks/
 
 ## 6. e2e
 
-- [ ] 6.1 Nothing of its own here. The scenario `Disputes: A ruling on reported cash holds the wallet until the buyer confirms` is written red and proven on `dev` by the e2e lane of `disputes-in-apps`, which needs this change
+- [x] 6.1 Nothing of its own here. The scenario `Disputes: A ruling on reported cash holds the wallet until the buyer confirms` is written red and proven on `dev` by the e2e lane of `disputes-in-apps`, which needs this change

@@ -7,7 +7,8 @@ Says who may give money back without a request of the buyer, how much of an orde
 
 ### Requirement: Order decides a goodwill refund like every other undo
 
-`order` SHALL decide a goodwill refund under the lock of the order row and write one undo `rpc:<refund_id>` of kind GOODWILL with `UndoDecided` in the same transaction. The caller names the goods and the shipping to give back; the parts SHALL come from `undocalc`. The goods and the shipping SHALL each be at most what is left of them without what the claims that are PENDING or APPROVED reserve (`undo-record`). Of an order without a paid time the goods SHALL also be at most what is left without the largest claim that is REJECTED, counted with the goods that a ruling would give for it now, so that claims for the same goods are not reserved twice; a rejected claim SHALL NOT hold the shipping. Else the call SHALL fail with `FAILED_PRECONDITION`, reason `REFUND_ABOVE_REST` and both rests. The buyer SHALL have paid: the order has a paid time and is PAID, SHIPPED or COMPLETED, or it has none, is delivered and is SHIPPED or COMPLETED, else the reason is `ORDER_NOT_REFUNDABLE`. A refund of a PAID order that would leave all its goods undone, or nothing of an order whose vouchers paid all goods, SHALL fail with the reason `CANCEL_ORDER_INSTEAD`. A goodwill refund SHALL close the goods only when goods were paid and the goods undone reach them; then the sold count SHALL fall as after a return. When vouchers paid all goods, a goodwill refund SHALL NOT close the goods or take the voucher part of the goods back, because the buyer keeps the goods; once every unit is back it SHALL keep `all_goods_undone`. A goodwill refund SHALL have no time limit and SHALL give no voucher back.
+`order` SHALL decide a goodwill refund under the lock of the order row and write one undo `rpc:<refund_id>` of kind GOODWILL with `UndoDecided` in the same transaction. The caller names the goods and the shipping to give back; the parts SHALL come from `undocalc`. The goods and the shipping SHALL each be at most what is left of them without what the claims that are PENDING or APPROVED reserve (`undo-record`) and what the open holds reserve (`dispute-holds`). Of an order without a paid time the goods SHALL also be at most what is left without the largest REJECTED claim that the buyer can still dispute, counted with the goods that a ruling would give for it now, so that claims for the same goods are not reserved twice; a claim that is only rejected SHALL NOT hold the shipping. Else the call SHALL fail with `FAILED_PRECONDITION`, reason `REFUND_ABOVE_REST` and both rests. The buyer SHALL have paid: the order has a paid time and is PAID, SHIPPED or COMPLETED, or it has none, is delivered and is SHIPPED or COMPLETED, else the reason is `ORDER_NOT_REFUNDABLE`. A refund of a PAID order that would leave all its goods undone, or nothing of an order whose vouchers paid all goods, SHALL fail with the reason `CANCEL_ORDER_INSTEAD`. A goodwill refund SHALL close the goods only when goods were paid and the goods undone reach them; then the sold count SHALL fall as after a return. When vouchers paid all goods, a goodwill refund SHALL NOT close the goods or take the voucher part of the goods back, because the buyer keeps the goods;
+once every unit is back it SHALL keep `all_goods_undone`. A goodwill refund SHALL have no time limit and SHALL give no voucher back.
 
 #### Scenario: Goodwill: A part of an order is given back
 
@@ -24,7 +25,7 @@ Says who may give money back without a request of the buyer, how much of an orde
 
 #### Scenario: Goodwill: Claims of the same goods are reserved once
 
-- **WHEN** a completed cash order of 500000 has a claim of 300000 without goods rejected and a second one of 300000 rejected or still open, and the seller refunds 200001 and then 200000 of the goods
+- **WHEN** a completed cash order of 500000 has a claim of 300000 without goods rejected and a second one of 300000 rejected or still open, both inside the time for a dispute, and the seller refunds 200001 and then 200000 of the goods
 - **THEN** the first fails with `REFUND_ABOVE_REST` and `goods_left` 200000 and the second succeeds
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/goodwill_test.go` `TestAClaimAskedAgainAfterARejectionIsReservedOnce`
 
@@ -76,6 +77,27 @@ Says who may give money back without a request of the buyer, how much of an orde
 - **WHEN** a return of all units of the worked order of 397000 goods and 32000 shipping, bought in cash, is rejected, and staff give the 32000 as goodwill: after the same units were claimed again out of a change of mind and decided, on an equal order after 397000 without goods were decided, and on a third with no other claim, whose return staff then rule for the buyer
 - **THEN** all three goodwill refunds are accepted, and the ruling on the third gives 397000 goods and no shipping, 429000 in all
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/goodwill_test.go` `TestARejectedReturnDoesNotHoldTheFee`
+
+#### Scenario: Goodwill: The value of a rejected cash return can be given later
+
+- **GIVEN** a completed cash order of 500000 whose claim of 300000 without goods was rejected
+- **WHEN** the seller refunds 300000 of the goods on day 6, again on day 8 after the return window, and for an equal order on the day after the buyer lost his dispute
+- **THEN** the first fails with `REFUND_ABOVE_REST` and `goods_left` 200000, and the other two succeed
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/dispute_hold_pg_test.go` `TestTheValueOfARejectedCashReturnCanBeGivenLater`
+
+#### Scenario: Goodwill: A disputed return keeps its value
+
+- **GIVEN** an online and a cash order of 500000, each with a rejected claim of 300000 without goods and an open hold
+- **WHEN** the seller refunds 200001 and then 200000 of the goods, and staff then rule for the buyer
+- **THEN** the first fails with `REFUND_ABOVE_REST`, the second succeeds, and the ruling gives 300000 on both orders
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/dispute_hold_pg_test.go` `TestADisputedReturnKeepsItsValue`
+
+#### Scenario: Goodwill: Only a dispute holds the fee
+
+- **GIVEN** two completed cash orders with 397000 for goods and 32000 for shipping, whose returns of all goods as defective, 429000 with the shipping, were rejected
+- **WHEN** the seller gives the 32000 as goodwill, on the first before the buyer disputes and on the second after it, and staff award everything on both
+- **THEN** the first refund is accepted and its ruling gives 397000, the second fails with `REFUND_ABOVE_REST` and `shipping_left` 0 and its ruling gives 429000
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/dispute_hold_pg_test.go` `TestOnlyADisputeHoldsTheFee`
 
 ### Requirement: A refund id is applied once
 
