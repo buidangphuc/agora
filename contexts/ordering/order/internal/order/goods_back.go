@@ -50,7 +50,9 @@ func (s *OrderService) returnUnits(ctx context.Context, owed store.OwedStock) er
 	if _, err := s.domainClient.ReturnStock(ctx, req); err != nil {
 		return err
 	}
-	if err := s.returnRepo.MarkStockReturned(context.WithoutCancel(ctx), owed.UndoID); err != nil {
+	mark, cancel := context.WithTimeout(context.WithoutCancel(ctx), s.releaseCfg.inlineTimeout)
+	defer cancel()
+	if err := s.returnRepo.MarkStockReturned(mark, owed.UndoID); err != nil {
 		return fmt.Errorf("keep the returned stock: %w", err)
 	}
 	return nil
