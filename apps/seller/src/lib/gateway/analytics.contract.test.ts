@@ -4,6 +4,7 @@ import { expect, it, vi } from "vitest";
 
 import { AnalyticsQueryService } from "@fe-platform/contract/platform/analytics/v1/analytics_connect";
 import {
+  AbcClass,
   type GetDemandForecastRequest,
   GetDemandForecastResponse,
   type GetRevenueBreakdownRequest,
@@ -144,6 +145,10 @@ it("getStockReport reads a generated GetStockReportResponse", async () => {
               outOfStockSince: at("2026-12-31T22:00:00.000Z"),
               outOfStockTime: new Duration({ seconds: 5400n }),
               knownSince: at("2026-12-20T03:00:00.000Z"),
+              units30d: 40n,
+              revenue30d: 4000000n,
+              daysOfCover: 12.5,
+              abcClass: AbcClass.B,
             },
             {
               listingId: "l2",
@@ -153,6 +158,7 @@ it("getStockReport reads a generated GetStockReportResponse", async () => {
           ],
           unitCount: 3,
           outOfStockCount: 1,
+          unsoldCount: 2,
         });
       },
     });
@@ -167,6 +173,10 @@ it("getStockReport reads a generated GetStockReportResponse", async () => {
         outOfStockSince: "2026-12-31T22:00:00.000Z",
         outOfStockHours: 1.5,
         knownSince: "2026-12-20T03:00:00.000Z",
+        units30d: 40,
+        revenue30d: 4000000,
+        daysOfCover: 12.5,
+        abcClass: "B",
       },
       {
         listingId: "l2",
@@ -175,12 +185,24 @@ it("getStockReport reads a generated GetStockReportResponse", async () => {
         outOfStockSince: null,
         outOfStockHours: 0,
         knownSince: "2026-10-01T00:00:00.000Z",
+        units30d: 0,
+        revenue30d: 0,
+        daysOfCover: null,
+        abcClass: null,
       },
     ],
     unitCount: 3,
     outOfStockCount: 1,
+    unsoldCount: 2,
   });
-  expect(requests.map((r) => r.toJson())).toEqual([{ sellerId: "s1" }]);
+  await getStockReport("s1", "unsold");
+  expect(requests.map((r) => r.toJson())).toEqual([
+    { sellerId: "s1" },
+    {
+      sellerId: "s1",
+      view: "STOCK_REPORT_VIEW_UNSOLD",
+    },
+  ]);
 });
 
 it("getStockReport throws when the call fails", async () => {

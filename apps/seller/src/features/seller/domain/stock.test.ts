@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { knownForWholeWindow, outOfStockText } from "./stock";
+import { coverText, knownForWholeWindow, outOfStockText } from "./stock";
 
 describe("outOfStockText", () => {
   it.each([
@@ -28,5 +28,17 @@ describe("knownForWholeWindow", () => {
 
   it("is false for a younger unit", () => {
     expect(knownForWholeWindow("2026-12-01T00:00:01.000Z", now)).toBe(false);
+  });
+});
+
+describe("coverText", () => {
+  it.each([
+    [null, "–"],
+    [0.4, "dưới 1 ngày"],
+    [1, "khoảng 1 ngày"],
+    [12.8, "khoảng 12 ngày"],
+    [1200.5, "khoảng 1.200 ngày"],
+  ])("writes %s days as %s", (days, text) => {
+    expect(coverText(days)).toBe(text);
   });
 });

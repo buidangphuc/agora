@@ -89,6 +89,8 @@ export function AnalyticsView({
     items: StockItem[];
     unitCount: number;
     outOfStockCount: number;
+    unsoldCount: number;
+    unsold: StockItem[] | null;
   } | null;
 }) {
   const days = revenue ? daysInRange(revenue.days, range, now) : [];

@@ -10,10 +10,13 @@ import (
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 )
 
-const stockReportWindow = 720 * time.Hour
+const (
+	stockReportWindow = 720 * time.Hour
+	minDaysWithStock  = 7 * 24 * time.Hour
+)
 
 //nolint:gosec // only fixed identifiers are interpolated
-var stockReportSQL = fmt.Sprintf(`
+var stockUnitsSQL = fmt.Sprintf(`
 WITH span AS (
   SELECT CAST(? AS TIMESTAMP) AS window_start, CAST(? AS TIMESTAMP) AS window_end
 ), unit AS (
@@ -43,25 +46,65 @@ WITH span AS (
   JOIN unit u ON u.listing_id = h.listing_id AND u.variant_id = h.variant_id
   CROSS JOIN span
   GROUP BY h.listing_id, h.variant_id
+), sale AS (
+  SELECT s.listing_id, COALESCE(s.variant_id, '') AS variant_id,
+    CAST(sum(s.quantity) AS BIGINT) AS units,
+    CAST(sum(s.line_amount) AS BIGINT) AS revenue
+  FROM %[5]s s
+  CROSS JOIN span
+  WHERE s.seller_id = ? AND s.occurred_at >= span.window_start AND s.occurred_at <= span.window_end
+  GROUP BY 1, 2
+), sold AS (
+  SELECT u.listing_id, u.variant_id, u.stock,
+    r.zero_since AS out_since,
+    a.out_us, a.known_since,
+    COALESCE(s.units, 0) AS units_30d,
+    COALESCE(s.revenue, 0) AS revenue_30d,
+    epoch_us(span.window_end) - epoch_us(greatest(a.known_since, span.window_start)) - a.out_us AS stocked_us,
+    u.stock > 0 AND a.known_since <= span.window_start AND COALESCE(s.units, 0) = 0 AS unsold_30d
+  FROM unit u
+  JOIN age a ON a.listing_id = u.listing_id AND a.variant_id = u.variant_id
+  LEFT JOIN run r ON r.listing_id = u.listing_id AND r.variant_id = u.variant_id
+  LEFT JOIN sale s ON s.listing_id = u.listing_id AND s.variant_id = u.variant_id
+  CROSS JOIN span
+), ranked AS (
+  SELECT *,
+    COALESCE(sum(greatest(revenue_30d, 0)) OVER (
+      ORDER BY revenue_30d DESC, listing_id, variant_id ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
+    ), 0) AS revenue_before,
+    sum(greatest(revenue_30d, 0)) OVER () AS revenue_total,
+    count(*) OVER () AS units,
+    count(*) FILTER (WHERE stock = 0) OVER () AS units_out,
+    count(*) FILTER (WHERE unsold_30d) OVER () AS units_unsold
+  FROM sold
 )
-SELECT u.listing_id, u.variant_id, u.stock,
-  r.zero_since AS out_since,
-  a.out_us, a.known_since,
-  count(*) OVER () AS units,
-  count(*) FILTER (WHERE u.stock = 0) OVER () AS units_out
-FROM unit u
-JOIN age a ON a.listing_id = u.listing_id AND a.variant_id = u.variant_id
-LEFT JOIN run r ON r.listing_id = u.listing_id AND r.variant_id = u.variant_id
-ORDER BY u.stock <> 0, out_since, u.stock, u.listing_id, u.variant_id
-LIMIT ?`, warehouse.StockCurrentViewName, warehouse.ListingSellersTableName, warehouse.StockSpellsViewName, warehouse.StockFactsTableName)
+SELECT listing_id, variant_id, stock, out_since, out_us, known_since, units_30d, revenue_30d,
+  CASE WHEN stock > 0 AND units_30d > 0 AND stocked_us >= %[6]d
+    THEN CAST(stock AS DOUBLE) * stocked_us / %[7]d / units_30d END AS days_of_cover,
+  CASE
+    WHEN revenue_30d <= 0 THEN ''
+    WHEN revenue_before * 100 < revenue_total * 80 THEN 'A'
+    WHEN revenue_before * 100 < revenue_total * 95 THEN 'B'
+    ELSE 'C'
+  END AS abc_class,
+  unsold_30d, units, units_out, units_unsold
+FROM ranked
+`, warehouse.StockCurrentViewName, warehouse.ListingSellersTableName, warehouse.StockSpellsViewName,
+	warehouse.StockFactsTableName, warehouse.OrderFactsNetViewName,
+	minDaysWithStock.Microseconds(), (24 * time.Hour).Microseconds())
+
+var stockReportSQL = map[StockView]string{
+	StockViewUrgent: stockUnitsSQL + "ORDER BY stock <> 0, out_since, stock, listing_id, variant_id\nLIMIT ?",
+	StockViewUnsold: stockUnitsSQL + "ORDER BY NOT unsold_30d, stock DESC, listing_id, variant_id\nLIMIT ?",
+}
 
 // StockReport reads the units of the seller's published listings from
-// stock_current, their time out of stock from stock_spells and the start of the
-// present run from stock_facts.
-func (r *DuckDBRepository) StockReport(ctx context.Context, sellerID string, now time.Time, limit int) (StockReport, error) {
-	rows, err := r.db.QueryContext(ctx, stockReportSQL,
+// stock_current, their time out of stock from stock_spells, the start of the
+// present run from stock_facts and their sales from order_facts_net.
+func (r *DuckDBRepository) StockReport(ctx context.Context, sellerID string, now time.Time, view StockView, limit int) (StockReport, error) {
+	rows, err := r.db.QueryContext(ctx, stockReportSQL[view],
 		now.Add(-stockReportWindow).UTC(), now.UTC(), sellerID,
-		listingv1.ListingStatus_LISTING_STATUS_PUBLISHED.String(), limit)
+		listingv1.ListingStatus_LISTING_STATUS_PUBLISHED.String(), sellerID, limit)
 	if err != nil {
 		return StockReport{}, fmt.Errorf("stock report query: %w", err)
 	}
@@ -73,15 +116,23 @@ func (r *DuckDBRepository) StockReport(ctx context.Context, sellerID string, now
 			row   StockRow
 			since sql.NullTime
 			outUS int64
+			cover sql.NullFloat64
 		)
 		if err := rows.Scan(&row.ListingID, &row.VariantID, &row.Stock, &since, &outUS, &row.KnownSince,
-			&report.Units, &report.OutOfStock); err != nil {
+			&row.Units30d, &row.Revenue30d, &cover, &row.AbcClass, &row.Unsold30d,
+			&report.Units, &report.OutOfStock, &report.Unsold); err != nil {
 			return StockReport{}, fmt.Errorf("scan stock row: %w", err)
 		}
 		if since.Valid {
 			row.OutOfStockSince = &since.Time
 		}
 		row.OutOfStock = time.Duration(outUS) * time.Microsecond
+		if cover.Valid {
+			row.DaysOfCover = &cover.Float64
+		}
+		if view == StockViewUnsold && !row.Unsold30d {
+			continue
+		}
 		report.Rows = append(report.Rows, row)
 	}
 	if err := rows.Err(); err != nil {

@@ -59,7 +59,7 @@ func (s *stockShop) fact(listing, variant string, stock int32, at time.Time) {
 
 func (s *stockShop) report(limit int) query.StockReport {
 	s.t.Helper()
-	r, err := query.NewDuckDBRepository(s.w.DB()).StockReport(context.Background(), "seller-1", stockNow, limit)
+	r, err := query.NewDuckDBRepository(s.w.DB()).StockReport(context.Background(), "seller-1", stockNow, query.StockViewUrgent, limit)
 	if err != nil {
 		s.t.Fatal(err)
 	}

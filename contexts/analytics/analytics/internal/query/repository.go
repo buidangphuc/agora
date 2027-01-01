@@ -99,13 +99,40 @@ type StockRow struct {
 	OutOfStockSince *time.Time
 	OutOfStock      time.Duration // within the window of the report
 	KnownSince      time.Time
+	Units30d        int64 // net units sold within the window
+	Revenue30d      int64 // minor units, net, within the window
+	DaysOfCover     *float64
+	AbcClass        AbcClass
+	Unsold30d       bool
 }
+
+// AbcClass is the part of the seller's revenue in which the revenue of a unit
+// starts.
+type AbcClass string
+
+// The classes; AbcClassNone is a unit without revenue.
+const (
+	AbcClassNone AbcClass = ""
+	AbcClassA    AbcClass = "A"
+	AbcClassB    AbcClass = "B"
+	AbcClassC    AbcClass = "C"
+)
+
+// StockView chooses the units of a stock report and their order.
+type StockView int
+
+// The views of a stock report.
+const (
+	StockViewUrgent StockView = iota // sold out first, then the lowest stock
+	StockViewUnsold                  // only unsold units, the highest stock first
+)
 
 // StockReport is the first rows of a seller's stock and the counts over all units.
 type StockReport struct {
 	Rows       []StockRow
 	Units      int
 	OutOfStock int
+	Unsold     int
 }
 
 // Repository is the read-only warehouse seam the query service depends on. Two
@@ -124,9 +151,9 @@ type Repository interface {
 	PlatformOrderSummary(ctx context.Context, since time.Time) (OrderSummary, error)
 	// RecentOrders returns up to limit paid orders, newest first.
 	RecentOrders(ctx context.Context, limit int) ([]RecentOrder, error)
-	// StockReport returns up to limit units of sellerID's published listings, sold
-	// out first, with the time out of stock in the 720 hours before now.
-	StockReport(ctx context.Context, sellerID string, now time.Time, limit int) (StockReport, error)
+	// StockReport returns up to limit units of sellerID's published listings in the
+	// order of view, with their stock and sales in the 720 hours before now.
+	StockReport(ctx context.Context, sellerID string, now time.Time, view StockView, limit int) (StockReport, error)
 }
 
 // TypeQuality is one event type's quality numbers over the report window.

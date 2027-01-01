@@ -35,18 +35,26 @@ export default async function SellerAnalyticsPage(props: {
   if (!hasScope("listing.write")) return null;
 
   const range = parseRange(searchParams.range);
-  const [funnel, revenue, scoped, stockReport] = await Promise.allSettled([
-    getSellerFunnel(me.id, { throwOnError: true }),
-    getRevenueBreakdown(me.id, { throwOnError: true }),
-    getRevenueBreakdown(me.id, { throwOnError: true, ...rangeWindow(range) }),
-    getStockReport(me.id),
-  ]);
+  const [funnel, revenue, scoped, stockReport, unsoldReport] =
+    await Promise.allSettled([
+      getSellerFunnel(me.id, { throwOnError: true }),
+      getRevenueBreakdown(me.id, { throwOnError: true }),
+      getRevenueBreakdown(me.id, { throwOnError: true, ...rangeWindow(range) }),
+      getStockReport(me.id),
+      getStockReport(me.id, "unsold"),
+    ]);
 
   const stockRows =
     stockReport.status === "fulfilled" ? stockReport.value.rows : [];
+  const unsoldRows =
+    unsoldReport.status === "fulfilled" ? unsoldReport.value.rows : null;
+  const namedRows =
+    stockReport.status === "fulfilled"
+      ? [...stockRows, ...(unsoldRows ?? [])]
+      : [];
   const pendingNames =
-    stockRows.length > 0
-      ? getListings(stockRows.map((r) => r.listingId)).catch(
+    namedRows.length > 0
+      ? getListings(new Set(namedRows.map((r) => r.listingId))).catch(
           () => new Map<string, ViewListing>(),
         )
       : new Map<string, ViewListing>();
@@ -68,19 +76,21 @@ export default async function SellerAnalyticsPage(props: {
   }
 
   const names = await pendingNames;
+  const named = (r: (typeof stockRows)[number]) => {
+    const listing = names.get(r.listingId);
+    return {
+      ...r,
+      title: listing?.title ?? r.listingId,
+      variantName:
+        listing?.variants.find((v) => v.id === r.variantId)?.name ?? "",
+    };
+  };
   const stock =
     stockReport.status === "fulfilled"
       ? {
           ...stockReport.value,
-          items: stockRows.map((r) => {
-            const listing = names.get(r.listingId);
-            return {
-              ...r,
-              title: listing?.title ?? r.listingId,
-              variantName:
-                listing?.variants.find((v) => v.id === r.variantId)?.name ?? "",
-            };
-          }),
+          items: stockRows.map(named),
+          unsold: unsoldRows?.map(named) ?? null,
         }
       : null;
 

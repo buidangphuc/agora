@@ -329,7 +329,7 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - "When `analytics` reads the undo of an unpaid cancel, of a cash return and of a goodwill refund in cash"
+      - "When `analytics` reads the undo of an unpaid cancel, and of a return and a goodwill refund of a cash order that is not completed"
       - "Then no row is written and no decode failure is counted"
     tags: [analytics, order, unit]
     status: not-testable
@@ -6430,6 +6430,347 @@ features:
     tests:
       unit:
         - "contexts/analytics/analytics/internal/rpc/stock_test.go::TestStockReportAccess"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.cash-sales-a-completed-cash-order-counts-for-the-seller
+    title: "Cash sales: A completed cash order counts for the seller"
+    persona: seller
+    priority: P1
+    summary: "Cash sales: A completed cash order counts for the seller (change cash-sales-in-the-warehouse)"
+    entry_route: /seller/analytics
+    services: [order, analytics, gateway, logistics, seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "Given a seller without a sale and a cash order of 2 units of 300000"
+      - "When the parcel is delivered and the buyer confirms the receipt"
+      - "Then the revenue of the seller reads 600000 with 2 units and 1 order on the present day in Vietnam, and it read 0 before the receipt"
+    tags: [seller, order]
+    status: automated
+    covered_by: "analytics/net_order_facts.feature::Cash sales: A completed cash order counts for the seller"
+    notes: "A lower test would miss the way from the receipt over order.events to the figures of the seller."
+
+  - id: analytics.cash-sales-what-was-undone-before-is-taken-off-at-once
+    title: "Cash sales: What was undone before is taken off at once"
+    persona: seller
+    priority: P2
+    summary: "Cash sales: What was undone before is taken off at once (change cash-sales-in-the-warehouse)"
+    entry_route: /seller/analytics
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When `analytics` reads the completion of a cash order of 2 units of 250000 with `goods_undone` 200000"
+      - "Then the net view shows 2 units and 300000 for it"
+    tags: [seller, order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/events/cash_facts_test.go::TestEarlierUndosAreTakenOffTheCashSale"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: analytics.cash-sales-an-order-whose-goods-all-came-back-is-no-sale
+    title: "Cash sales: An order whose goods all came back is no sale"
+    persona: seller
+    priority: P2
+    summary: "Cash sales: An order whose goods all came back is no sale (change cash-sales-in-the-warehouse)"
+    entry_route: /seller/analytics
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a cash order is completed after a return of all goods, and in another case vouchers paid all goods and `goods_closed` is true"
+      - "Then the net view has no row for either order, and nothing is divided by 0"
+    tags: [seller, order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/events/cash_facts_test.go::TestACashOrderReturnedInFullIsNoSale"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: analytics.cash-sales-a-return-after-the-completion-lowers-the-day-of-the-sale
+    title: "Cash sales: A return after the completion lowers the day of the sale"
+    persona: seller
+    priority: P2
+    summary: "Cash sales: A return after the completion lowers the day of the sale (change cash-sales-in-the-warehouse)"
+    entry_route: /seller/analytics
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a cash order completed on 2026-12-20 gets a return of 40 percent of its goods value on 2026-12-24"
+      - "Then the revenue of 2026-12-20 falls by 40 percent of the line value, and that of 2026-12-24 does not change"
+    tags: [seller, order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/events/cash_facts_test.go::TestALaterUndoCorrectsTheDayOfTheCashSale"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: analytics.cash-sales-any-split-of-undos-around-the-completion-sums-to-the-line-value
+    title: "Cash sales: Any split of undos around the completion sums to the line value"
+    persona: seller
+    priority: P2
+    summary: "Cash sales: Any split of undos around the completion sums to the line value (change cash-sales-in-the-warehouse)"
+    entry_route: /seller/analytics
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When all goods of a cash order are undone in any mix of steps before and after its completion"
+      - "Then the rows of each line sum to 0 units and 0 dong, and no partial sum in the order of the events is below 0"
+    tags: [seller, order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/events/cash_facts_test.go::TestAnySplitAroundTheCompletionSumsToZero"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: analytics.cash-sales-a-redelivered-completion-adds-nothing
+    title: "Cash sales: A redelivered completion adds nothing"
+    persona: seller
+    priority: P2
+    summary: "Cash sales: A redelivered completion adds nothing (change cash-sales-in-the-warehouse)"
+    entry_route: /seller/analytics
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the same `OrderCompleted` is consumed twice"
+      - "Then `order_facts` holds each of its rows once"
+    tags: [seller, order]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/order_facts_net_test.go::TestARedeliveredCashSaleAddsNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: analytics.cash-sales-a-cash-completion-without-lines-is-skipped-and-counted
+    title: "Cash sales: A cash completion without lines is skipped and counted"
+    persona: seller
+    priority: P2
+    summary: "Cash sales: A cash completion without lines is skipped and counted (change cash-sales-in-the-warehouse)"
+    entry_route: /seller/analytics
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When `analytics` reads an `OrderCompleted` with `paid_online` false and no line, or with `goods_undone` above `goods_paid`"
+      - "Then the first gives no row, a warning without raw ids and one more decode failure, and the second is a decode failure"
+    tags: [seller, order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/events/cash_facts_test.go::TestACashCompletionThatCannotBeReadIsCounted"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: analytics.cash-sales-a-buyer-erased-before-the-completion-stays-unknown
+    title: "Cash sales: A buyer erased before the completion stays unknown"
+    persona: seller
+    priority: P2
+    summary: "Cash sales: A buyer erased before the completion stays unknown (change cash-sales-in-the-warehouse)"
+    entry_route: /seller/analytics
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a cash order is completed after its buyer was erased in the warehouse"
+      - "Then its rows carry the pseudonym and never the user id"
+    tags: [seller, order]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/order_facts_net_test.go::TestACashSaleOfAnErasedBuyerKeepsThePseudonym"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: analytics.stock-sales-days-without-stock-do-not-slow-the-pace
+    title: "Stock sales: Days without stock do not slow the pace"
+    persona: seller
+    priority: P2
+    summary: "Stock sales: Days without stock do not slow the pace (change seller-stock-sales)"
+    entry_route: /seller/analytics
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a unit has stock 20, sold 40 units in the window and was sold out for 10 of the 30 days"
+      - "Then `days_of_cover` is 10 and not 15"
+    tags: [seller, stock]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/analytics/analytics/internal/query/stock_sales_test.go::TestDaysWithoutStockDoNotSlowThePace"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: analytics.stock-sales-a-new-product-is-judged-by-its-own-days
+    title: "Stock sales: A new product is judged by its own days"
+    persona: seller
+    priority: P2
+    summary: "Stock sales: A new product is judged by its own days (change seller-stock-sales)"
+    entry_route: /seller/analytics
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a unit is known for 10 days, had stock all the time, sold 20 units and has stock 30"
+      - "Then `days_of_cover` is 15"
+    tags: [seller, stock]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/analytics/analytics/internal/query/stock_sales_test.go::TestANewUnitIsJudgedByItsOwnDays"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: analytics.stock-sales-too-little-time-gives-no-days-of-cover
+    title: "Stock sales: Too little time gives no days of cover"
+    persona: seller
+    priority: P2
+    summary: "Stock sales: Too little time gives no days of cover (change seller-stock-sales)"
+    entry_route: /seller/analytics
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a unit had stock for 6 days, or sold nothing, or has stock 0"
+      - "Then `days_of_cover` is not set in any of the three cases"
+    tags: [seller, stock]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/analytics/analytics/internal/query/stock_sales_test.go::TestDaysOfCoverNeedEnoughData"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: analytics.stock-sales-cancelled-sales-do-not-count
+    title: "Stock sales: Cancelled sales do not count"
+    persona: seller
+    priority: P2
+    summary: "Stock sales: Cancelled sales do not count (change seller-stock-sales)"
+    entry_route: /seller/analytics
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a unit sold 5 units in the window and the order of 3 of them was cancelled"
+      - "Then `units_30d` is 2 and `revenue_30d` is the value of 2"
+    tags: [seller, stock]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/analytics/analytics/internal/query/stock_sales_test.go::TestStockSalesAreNet"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: analytics.stock-sales-the-best-unit-is-always-a
+    title: "Stock sales: The best unit is always A"
+    persona: seller
+    priority: P2
+    summary: "Stock sales: The best unit is always A (change seller-stock-sales)"
+    entry_route: /seller/analytics
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a seller has one unit with 90 percent of the revenue, one with 7 and one with 3, and one without a sale"
+      - "Then their classes are A, B, C and none"
+    tags: [seller, stock]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/analytics/analytics/internal/query/stock_sales_test.go::TestAUnitHasTheClassInWhichItsRevenueStarts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: analytics.stock-sales-another-seller-does-not-change-the-class
+    title: "Stock sales: Another seller does not change the class"
+    persona: seller
+    priority: P2
+    summary: "Stock sales: Another seller does not change the class (change seller-stock-sales)"
+    entry_route: /seller/analytics
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When another seller sells a hundred times more"
+      - "Then the classes of the first seller do not change"
+    tags: [seller, stock]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/analytics/analytics/internal/query/stock_sales_test.go::TestClassesCompareOneSellerOnly"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: analytics.stock-sales-unsold-goods-are-listed-by-stock
+    title: "Stock sales: Unsold goods are listed by stock"
+    persona: seller
+    priority: P2
+    summary: "Stock sales: Unsold goods are listed by stock (change seller-stock-sales)"
+    entry_route: /seller/analytics
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a seller has two unsold units with stock 5 and 80, one that sold yesterday and one that is known for 12 days without a sale"
+      - "Then the view UNSOLD has the unit with 80 and then that with 5, and `unsold_count` is 2"
+    tags: [seller, stock]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/analytics/analytics/internal/query/stock_sales_test.go::TestUnsoldGoodsAreListedByStock"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: analytics.stock-sales-an-unknown-view-is-refused
+    title: "Stock sales: An unknown view is refused"
+    persona: seller
+    priority: P2
+    summary: "Stock sales: An unknown view is refused (change seller-stock-sales)"
+    entry_route: /seller/analytics
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the call has a `view` that the contract does not know"
+      - "Then it fails with INVALID_ARGUMENT"
+    tags: [seller, stock]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/rpc/stock_test.go::TestStockReportRefusesAnUnknownView"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: analytics.stock-facts-the-time-of-a-unit-ends-when-it-leaves-the-listing
+    title: "Stock facts: The time of a unit ends when it leaves the listing"
+    persona: seller
+    priority: P2
+    summary: "Stock facts: The time of a unit ends when it leaves the listing (change stock-history)"
+    entry_route: /seller/analytics
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a listing without variants has stock 0 at 08:00, gets the variant `v1` at 10:00 and loses it at 15:00 with stock 0 again"
+      - "Then the rows of the listing itself run from 08:00 to 10:00 and from 15:00 without an end, and that of `v1` ends at 15:00"
+    tags: [seller, stock]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/stock_test.go::TestASpellEndsWhenTheUnitLeavesTheListing"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.stock-report-a-unit-that-came-back-counts-from-its-return
+    title: "Stock report: A unit that came back counts from its return"
+    persona: seller
+    priority: P2
+    summary: "Stock report: A unit that came back counts from its return (change seller-stock-report)"
+    entry_route: /seller/analytics
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a listing without variants was sold out 20 days ago, had a variant with stock from 19 days to 1 day ago and is sold out without variants since"
+      - "Then `out_of_stock_since` is 1 day ago and `out_of_stock_time` is 2 days"
+    tags: [seller, stock]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/analytics/analytics/internal/query/stock_test.go::TestAUnitThatCameBackCountsFromItsReturn"
     notes: "VERIFIED BY the test above; no e2e scenario."
 
   - id: analytics.aue-1-a-usererased-event-purges-the-user

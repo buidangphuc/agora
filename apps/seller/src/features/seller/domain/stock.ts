@@ -12,3 +12,9 @@ export function outOfStockText(hours: number): string {
 export function knownForWholeWindow(knownSince: string, now: number): boolean {
   return now - Date.parse(knownSince) >= WINDOW_MS;
 }
+
+export function coverText(days: number | null): string {
+  if (days === null) return "–";
+  if (days < 1) return "dưới 1 ngày";
+  return `khoảng ${Math.floor(days).toLocaleString("vi-VN")} ngày`;
+}

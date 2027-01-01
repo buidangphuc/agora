@@ -10,7 +10,7 @@ import {
 import { Empty } from "@fe-platform/ui/adapters/Empty";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 import { LinkButton } from "./LinkButton";
-import { knownForWholeWindow, outOfStockText } from "./domain/stock";
+import { coverText, knownForWholeWindow, outOfStockText } from "./domain/stock";
 
 export interface StockItem extends ViewStockRow {
   title: string;
@@ -24,7 +24,7 @@ const outOfStock = (item: StockItem) => {
     : `${text} (từ ${formatNumericDate(item.knownSince)})`;
 };
 
-const columns: TableColumn<StockItem>[] = [
+const unitColumns: TableColumn<StockItem>[] = [
   { key: "title", title: "Sản phẩm", dataIndex: "title" },
   {
     key: "variant",
@@ -37,6 +37,10 @@ const columns: TableColumn<StockItem>[] = [
     align: "right",
     render: (i) => i.stock.toLocaleString("vi-VN"),
   },
+];
+
+const columns: TableColumn<StockItem>[] = [
+  ...unitColumns,
   {
     key: "since",
     title: "Hết hàng từ",
@@ -44,7 +48,25 @@ const columns: TableColumn<StockItem>[] = [
       i.outOfStockSince ? formatDateTime(i.outOfStockSince) : "–",
   },
   { key: "time", title: "Hết hàng trong 30 ngày qua", render: outOfStock },
+  {
+    key: "sold",
+    title: "Đã bán 30 ngày",
+    align: "right",
+    render: (i) => i.units30d.toLocaleString("vi-VN"),
+  },
+  {
+    key: "cover",
+    title: "Đủ bán trong",
+    render: (i) => coverText(i.daysOfCover),
+  },
+  {
+    key: "class",
+    title: "Nhóm doanh thu",
+    render: (i) => i.abcClass ?? "–",
+  },
 ];
+
+const UNSOLD_TITLE = "Không bán được trong 30 ngày";
 
 export function StockCard({
   report,
@@ -54,9 +76,17 @@ export function StockCard({
     items: StockItem[];
     unitCount: number;
     outOfStockCount: number;
+    unsoldCount: number;
+    unsold: StockItem[] | null;
   } | null;
   retryHref: string;
 }) {
+  const retry = (
+    <LinkButton href={retryHref} size="sm">
+      Thử lại
+    </LinkButton>
+  );
+
   return (
     <Card data-testid="stock-card">
       <CardHeader>
@@ -67,11 +97,7 @@ export function StockCard({
           <Alert
             type="error"
             description="Không tải được dữ liệu tồn kho."
-            action={
-              <LinkButton href={retryHref} size="sm">
-                Thử lại
-              </LinkButton>
-            }
+            action={retry}
           />
         ) : report.unitCount === 0 ? (
           <Empty description="Chưa có sản phẩm đang bán" />
@@ -86,6 +112,25 @@ export function StockCard({
               dataSource={report.items}
               rowKey={(i) => `${i.listingId}/${i.variantId}`}
             />
+            <h4 className="pt-4 font-semibold text-sm text-text-primary">
+              {UNSOLD_TITLE}
+            </h4>
+            {report.unsold === null ? (
+              <Alert
+                type="error"
+                description="Không tải được danh sách hàng không bán được."
+                action={retry}
+              />
+            ) : report.unsoldCount === 0 ? (
+              <Empty description="Mọi sản phẩm còn hàng đều có người mua trong 30 ngày qua, hoặc mới đăng bán" />
+            ) : (
+              <Table
+                caption={UNSOLD_TITLE}
+                columns={unitColumns}
+                dataSource={report.unsold}
+                rowKey={(i) => `${i.listingId}/${i.variantId}`}
+              />
+            )}
           </div>
         )}
       </CardContent>

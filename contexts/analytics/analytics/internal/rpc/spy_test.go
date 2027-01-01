@@ -14,6 +14,7 @@ type spyRepo struct {
 	stock      query.StockReport
 	lastNow    time.Time
 	lastLimit  int
+	lastView   query.StockView
 	err        error
 	onCall     func(ctx context.Context) error
 }
@@ -50,8 +51,8 @@ func (s *spyRepo) RecentOrders(ctx context.Context, _ int) ([]query.RecentOrder,
 	return nil, s.enter(ctx, "")
 }
 
-func (s *spyRepo) StockReport(ctx context.Context, seller string, now time.Time, limit int) (query.StockReport, error) {
-	s.lastNow, s.lastLimit = now, limit
+func (s *spyRepo) StockReport(ctx context.Context, seller string, now time.Time, view query.StockView, limit int) (query.StockReport, error) {
+	s.lastNow, s.lastView, s.lastLimit = now, view, limit
 	return s.stock, s.enter(ctx, seller)
 }
 

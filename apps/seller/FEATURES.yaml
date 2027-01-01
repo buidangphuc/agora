@@ -7313,6 +7313,63 @@ features:
         - "apps/seller/src/app/seller/analytics/analytics.test.tsx::asks for the stock of the session's seller only"
     notes: "VERIFIED BY the test above; no e2e scenario."
 
+  - id: seller.stock-sales-the-card-shows-the-days-that-the-stock-lasts
+    title: "Stock sales: The card shows the days that the stock lasts"
+    persona: seller
+    priority: P2
+    summary: "Stock sales: The card shows the days that the stock lasts (change seller-stock-sales)"
+    entry_route: /seller/analytics
+    services: [seller, gateway, analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the report has the days of cover 12.8, 0.4 and none"
+      - "Then the card shows \"khoảng 12 ngày\", \"dưới 1 ngày\" and \"–\""
+    tags: [seller, stock]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/StockCard.test.tsx::shows the days that the stock lasts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.stock-sales-one-failed-table-leaves-the-other
+    title: "Stock sales: One failed table leaves the other"
+    persona: seller
+    priority: P2
+    summary: "Stock sales: One failed table leaves the other (change seller-stock-sales)"
+    entry_route: /seller/analytics
+    services: [seller, gateway, analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the call for the unsold goods fails and the first one answers"
+      - "Then the first table stands, and the second shows its error with \"Thử lại\" and no number"
+    tags: [seller, stock]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/analytics/analytics.test.tsx::a failed list of unsold goods leaves the stock table"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.stock-report-a-unit-first-seen-without-stock-sold-out-earlier
+    title: "Stock report: A unit first seen without stock sold out earlier"
+    persona: seller
+    priority: P2
+    summary: "Stock report: A unit first seen without stock sold out earlier (change seller-stock-report)"
+    entry_route: /seller/analytics
+    services: [seller, gateway, analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When `out_of_stock_since` of a unit equals its `known_since`"
+      - "Then the cell \"Hết hàng từ\" starts with \"trước\", and that of a unit which was seen in stock does not"
+    tags: [seller, stock]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/StockCard.test.tsx::a unit first seen without stock sold out earlier"
+    notes: "VERIFIED BY the test above; no e2e scenario."
+
   - id: seller.forecast-card.values-are-rendered-exactly-as-served
     title: "Values are rendered exactly as served"
     persona: seller

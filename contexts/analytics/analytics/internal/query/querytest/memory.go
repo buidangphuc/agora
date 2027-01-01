@@ -229,7 +229,7 @@ func (m *MemoryRepository) RecentOrders(_ context.Context, limit int) ([]query.R
 }
 
 // StockReport is always empty: the fake keeps no stock facts.
-func (m *MemoryRepository) StockReport(context.Context, string, time.Time, int) (query.StockReport, error) {
+func (m *MemoryRepository) StockReport(context.Context, string, time.Time, query.StockView, int) (query.StockReport, error) {
 	return query.StockReport{}, nil
 }
 

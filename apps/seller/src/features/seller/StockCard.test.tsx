@@ -16,6 +16,10 @@ const item = (over: Partial<StockItem>): StockItem => ({
   outOfStockSince: "2026-12-28T17:30:00.000Z",
   outOfStockHours: 84,
   knownSince: "2026-10-01T00:00:00.000Z",
+  units30d: 0,
+  revenue30d: 0,
+  daysOfCover: null,
+  abcClass: null,
   ...over,
 });
 
@@ -27,13 +31,20 @@ const young = item({
   knownSince: "2026-12-20T03:00:00.000Z",
 });
 
-const show = (items: StockItem[], unitCount = items.length) =>
+const show = (
+  items: StockItem[],
+  unitCount = items.length,
+  unsold: StockItem[] | null = [],
+  unsoldCount = unsold?.length ?? 0,
+) =>
   render(
     <StockCard
       report={{
         items,
         unitCount,
         outOfStockCount: items.filter((i) => i.stock === 0).length,
+        unsoldCount,
+        unsold,
       }}
       retryHref={retryHref}
     />,
@@ -69,6 +80,9 @@ describe("StockCard", () => {
       "0",
       since,
       "3 ngày 12 giờ",
+      "0",
+      "–",
+      "–",
     ]);
     expect(cells(second)).toEqual([
       "Nón",
@@ -76,6 +90,9 @@ describe("StockCard", () => {
       "0",
       since,
       "5 giờ (từ 20/12/2026)",
+      "0",
+      "–",
+      "–",
     ]);
   });
 
@@ -98,7 +115,91 @@ describe("StockCard", () => {
     ).toBeInTheDocument();
     const [, first, second] = screen.getAllByRole("row");
     expect(cells(first)[1]).toBe("v9");
-    expect(cells(second)).toEqual(["Áo thun", "Xanh", "8", "–", "0 giờ"]);
+    expect(cells(second)).toEqual([
+      "Áo thun",
+      "Xanh",
+      "8",
+      "–",
+      "0 giờ",
+      "0",
+      "–",
+      "–",
+    ]);
+  });
+
+  it("shows the days that the stock lasts", () => {
+    show([
+      item({
+        variantId: "a",
+        stock: 9,
+        units30d: 1234,
+        daysOfCover: 12.8,
+        abcClass: "A",
+      }),
+      item({
+        variantId: "b",
+        stock: 1,
+        units30d: 60,
+        daysOfCover: 0.4,
+        abcClass: "B",
+      }),
+      item({ variantId: "c", stock: 3 }),
+    ]);
+    const table = screen.getByRole("table", { name: "Tồn kho" });
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((h) => h.textContent)
+        .slice(5),
+    ).toEqual(["Đã bán 30 ngày", "Đủ bán trong", "Nhóm doanh thu"]);
+    const [, ...rows] = within(table).getAllByRole("row");
+    expect(rows.map((r) => cells(r).slice(5))).toEqual([
+      ["1.234", "khoảng 12 ngày", "A"],
+      ["60", "dưới 1 ngày", "B"],
+      ["0", "–", "–"],
+    ]);
+  });
+
+  it("lists the goods that nobody bought for 30 days", () => {
+    show([soldOut], 3, [
+      item({ listingId: "l7", title: "Ví", stock: 1200 }),
+      item({ listingId: "l6", title: "Dép", variantName: "40", stock: 5 }),
+    ]);
+    const name = "Không bán được trong 30 ngày";
+    expect(screen.getByRole("heading", { name })).toBeInTheDocument();
+    const table = screen.getByRole("table", { name });
+    const [head, ...rows] = within(table).getAllByRole("row");
+    expect(
+      within(head)
+        .getAllByRole("columnheader")
+        .map((h) => h.textContent),
+    ).toEqual(["Sản phẩm", "Phân loại", "Tồn kho"]);
+    expect(rows.map(cells)).toEqual([
+      ["Ví", "–", "1.200"],
+      ["Dép", "40", "5"],
+    ]);
+  });
+
+  it("says that every product in stock has a buyer or is new", () => {
+    show([soldOut]);
+    expect(
+      screen.getByText(
+        "Mọi sản phẩm còn hàng đều có người mua trong 30 ngày qua, hoặc mới đăng bán",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole("table")).toHaveLength(1);
+  });
+
+  it("a failed list of unsold goods shows its error and the retry link", () => {
+    show([soldOut], 1, null, 4);
+    expect(
+      screen.getByText("Không tải được danh sách hàng không bán được."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Thử lại" })).toHaveAttribute(
+      "href",
+      retryHref,
+    );
+    expect(screen.getAllByRole("table")).toHaveLength(1);
   });
 
   it("says that nothing is on sale", () => {
@@ -122,7 +223,9 @@ describe("StockCard", () => {
 
   it("has no axe violations", async () => {
     vi.useRealTimers();
-    const { container } = show([soldOut, young]);
+    const { container } = show([soldOut, young], 3, [
+      item({ listingId: "l7", title: "Ví", stock: 4 }),
+    ]);
     expect(await violations(container)).toEqual([]);
   });
 });

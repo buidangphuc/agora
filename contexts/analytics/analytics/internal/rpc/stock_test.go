@@ -77,12 +77,13 @@ func TestStockReportMapsTheRows(t *testing.T) {
 	now := time.Date(2026, 12, 31, 19, 0, 0, 0, time.FixedZone("ICT", 7*60*60))
 	since := time.Date(2026, 12, 31, 7, 0, 0, 0, time.UTC)
 	known := time.Date(2026, 12, 20, 0, 0, 0, 0, time.UTC)
+	cover := 12.5
 	repo := &spyRepo{stock: query.StockReport{
 		Rows: []query.StockRow{
 			{ListingID: "lst-a", VariantID: "v2", OutOfStockSince: &since, OutOfStock: 5 * time.Hour, KnownSince: known},
-			{ListingID: "lst-b", Stock: 2, KnownSince: known},
+			{ListingID: "lst-b", Stock: 2, KnownSince: known, Units30d: 4, Revenue30d: 4000, DaysOfCover: &cover, AbcClass: query.AbcClassB, Unsold30d: true},
 		},
-		Units: 48, OutOfStock: 3,
+		Units: 48, OutOfStock: 3, Unsold: 6,
 	}}
 	h := mustHandler(repo, rpc.WithClock(func() time.Time { return now }))
 
@@ -104,5 +105,38 @@ func TestStockReportMapsTheRows(t *testing.T) {
 	}
 	if second.GetStock() != 2 || second.OutOfStockSince != nil {
 		t.Errorf("second row = %v", second)
+	}
+	if resp.GetUnsoldCount() != 6 || first.DaysOfCover != nil || first.GetAbcClass() != analyticsv1.AbcClass_ABC_CLASS_UNSPECIFIED {
+		t.Errorf("unsold count = %d, first row = %v", resp.GetUnsoldCount(), first)
+	}
+	if second.GetUnits_30D() != 4 || second.GetRevenue_30D() != 4000 || second.DaysOfCover == nil || second.GetDaysOfCover() != 12.5 ||
+		second.GetAbcClass() != analyticsv1.AbcClass_ABC_CLASS_B || !second.GetUnsold_30D() {
+		t.Errorf("sales of the second row = %v", second)
+	}
+}
+
+func TestStockReportReadsTheAskedView(t *testing.T) {
+	admin := asPrincipal("admin-1", "user", "insight.view")
+	for view, want := range map[analyticsv1.StockReportView]query.StockView{
+		analyticsv1.StockReportView_STOCK_REPORT_VIEW_UNSPECIFIED: query.StockViewUrgent,
+		analyticsv1.StockReportView_STOCK_REPORT_VIEW_URGENT:      query.StockViewUrgent,
+		analyticsv1.StockReportView_STOCK_REPORT_VIEW_UNSOLD:      query.StockViewUnsold,
+	} {
+		repo := &spyRepo{}
+		_, err := mustHandler(repo).GetStockReport(admin, &analyticsv1.GetStockReportRequest{SellerId: "seller-1", View: view})
+		if err != nil || repo.calls != 1 || repo.lastView != want {
+			t.Errorf("%v: err = %v, read with %v, want %v", view, err, repo.lastView, want)
+		}
+	}
+}
+
+func TestStockReportRefusesAnUnknownView(t *testing.T) {
+	repo := &spyRepo{}
+
+	_, err := mustHandler(repo).GetStockReport(asPrincipal("admin-1", "user", "insight.view"),
+		&analyticsv1.GetStockReportRequest{SellerId: "seller-1", View: analyticsv1.StockReportView(99)})
+
+	if status.Code(err) != codes.InvalidArgument || repo.calls != 0 {
+		t.Fatalf("code = %v with %d reads, want InvalidArgument with 0", status.Code(err), repo.calls)
 	}
 }

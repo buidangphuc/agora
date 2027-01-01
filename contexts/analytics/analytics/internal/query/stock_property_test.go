@@ -73,7 +73,7 @@ func stockReportOf(t *rapid.T, w *duckdb.Writer, shop string, events []stockEven
 			batch = nil
 		}
 	}
-	r, err := query.NewDuckDBRepository(w.DB()).StockReport(ctx, shop, stockNow, limit)
+	r, err := query.NewDuckDBRepository(w.DB()).StockReport(ctx, shop, stockNow, query.StockViewUrgent, limit)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -186,6 +186,94 @@ func TestStockReportMatchesTheRulesHoweverTheEventsArrive(t *testing.T) {
 		}
 		if want := stockLines(stockModel(events, limit)); !slices.Equal(stockLines(got), want) {
 			t.Fatalf("report = %q, want %q", stockLines(got), want)
+		}
+	})
+}
+
+func TestStockRevenueAndClassesAgreeWithTheRevenueBreakdown(t *testing.T) {
+	w, err := duckdb.Open(context.Background(), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer w.Close()
+	shops := 0
+	rapid.Check(t, func(t *rapid.T) {
+		ctx := context.Background()
+		shops++
+		shop := fmt.Sprintf("sales-%04d:", shops)
+		var sellers []*warehouse.ListingSellerRecord
+		var stocks []*warehouse.StockFactRecord
+		for _, id := range []string{"lst-a", "lst-b", "lst-c"} {
+			sellers = append(sellers, &warehouse.ListingSellerRecord{
+				ListingID: shop + id, SellerID: shop, Status: listingv1.ListingStatus_LISTING_STATUS_PUBLISHED.String(), UpdatedAt: stockNow,
+			})
+			for _, v := range []string{"v1", "v2"} {
+				stocks = append(stocks, &warehouse.StockFactRecord{
+					EventID: shop + id + "/" + v, ListingID: shop + id, VariantID: v, Stock: 5, OccurredAt: ago(1000 * time.Hour),
+				})
+			}
+		}
+		var sales []*warehouse.OrderFactRecord
+		for i := range rapid.IntRange(1, 12).Draw(t, "sales") {
+			quantity := rapid.Int32Range(1, 4).Draw(t, "quantity")
+			price := rapid.SampledFrom([]int64{1, 5, 15, 80}).Draw(t, "price")
+			sale := &warehouse.OrderFactRecord{
+				EventID: fmt.Sprintf("%ssale-%d", shop, i), OrderID: fmt.Sprintf("%sorder-%d", shop, i),
+				ListingID: shop + rapid.SampledFrom([]string{"lst-a", "lst-b", "lst-c"}).Draw(t, "listing"),
+				VariantID: rapid.SampledFrom([]string{"v1", "v2"}).Draw(t, "variant"),
+				SellerID:  rapid.SampledFrom([]string{shop, shop, shop + "other"}).Draw(t, "seller"),
+				Quantity:  quantity, UnitPrice: price, LineAmount: int64(quantity) * price, Currency: "VND",
+				OccurredAt: ago(time.Duration(rapid.IntRange(-2, 200).Draw(t, "sixths of a day ago")) * 4 * time.Hour),
+				Status:     warehouse.OrderFactPaid,
+			}
+			sales = append(sales, sale)
+			if rapid.Bool().Draw(t, "cancelled") {
+				back := *sale
+				back.EventID, back.Quantity, back.LineAmount, back.Status = sale.EventID+"-back", -quantity, -sale.LineAmount, warehouse.OrderFactCancelled
+				back.OccurredAt = sale.OccurredAt.Add(time.Hour)
+				sales = append(sales, &back)
+			}
+		}
+		if err := w.UpsertListingSellers(ctx, sellers); err != nil {
+			t.Fatal(err)
+		}
+		if err := w.WriteStockFacts(ctx, stocks); err != nil {
+			t.Fatal(err)
+		}
+		if err := w.WriteOrderFacts(ctx, sales); err != nil {
+			t.Fatal(err)
+		}
+		repo := query.NewDuckDBRepository(w.DB())
+
+		report, err := repo.StockReport(ctx, shop, stockNow, query.StockViewUrgent, 100)
+		if err != nil {
+			t.Fatal(err)
+		}
+		breakdown, err := repo.RevenueBreakdown(ctx, shop, stockNow.Add(-stockWindow), stockNow, 100)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		var units, days int64
+		for _, row := range report.Rows {
+			units += row.Revenue30d
+		}
+		for _, d := range breakdown.Days {
+			days += d.Revenue
+		}
+		if units != days {
+			t.Fatalf("revenue of the units = %d, of the days = %d", units, days)
+		}
+		rank := map[query.AbcClass]int{query.AbcClassA: 0, query.AbcClassB: 1, query.AbcClassC: 2, query.AbcClassNone: 3}
+		for _, a := range report.Rows {
+			if (a.AbcClass == query.AbcClassNone) != (a.Revenue30d <= 0) {
+				t.Fatalf("class %q with revenue %d", a.AbcClass, a.Revenue30d)
+			}
+			for _, b := range report.Rows {
+				if rank[a.AbcClass] < rank[b.AbcClass] && a.Revenue30d < b.Revenue30d {
+					t.Fatalf("class %q has revenue %d, class %q has %d", a.AbcClass, a.Revenue30d, b.AbcClass, b.Revenue30d)
+				}
+			}
 		}
 	})
 }
