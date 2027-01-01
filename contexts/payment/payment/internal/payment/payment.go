@@ -118,19 +118,20 @@ func (s *Service) MockSettlementEnabled() bool {
 	return mock
 }
 
-var errMockDisabled = status.Error(codes.FailedPrecondition, "mock payments are disabled")
+// ErrMockDisabled: the mock settlement needs the mock provider.
+var ErrMockDisabled = errors.New("mock payments are disabled")
 
 func (s *Service) ProcessMockPayment(
 	ctx context.Context,
 	transactionID string,
 	simulateSuccess bool,
-) (store.PaymentTransaction, bool, string, error) {
-	refuse := func(err error) (store.PaymentTransaction, bool, string, error) {
-		return store.PaymentTransaction{}, false, "", err
+) (store.PaymentTransaction, bool, error) {
+	refuse := func(err error) (store.PaymentTransaction, bool, error) {
+		return store.PaymentTransaction{}, false, err
 	}
 	mock, ok := s.provider.(*mockProvider)
 	if !ok {
-		return refuse(errMockDisabled)
+		return refuse(ErrMockDisabled)
 	}
 	tx, err := s.paymentRepo.GetTransaction(ctx, transactionID)
 	if err != nil {
@@ -144,8 +145,8 @@ func (s *Service) ProcessMockPayment(
 	if simulateSuccess {
 		if err := s.requirePayableOrder(ctx, tx); err != nil {
 			if errors.Is(err, ErrOrderNotAwaitingPayment) {
-				if paid, ok, msg, rerr := s.lostSettleRace(ctx, tx.ID); rerr == nil && ok {
-					return paid, true, msg, nil
+				if paid, ok, rerr := s.lostSettleRace(ctx, tx.ID); rerr == nil && ok {
+					return paid, true, nil
 				}
 			}
 			return refuse(err)
@@ -180,16 +181,14 @@ func (s *Service) ProcessMockPayment(
 	}
 	switch {
 	case simulateSuccess && cur.Status == store.PaymentStatusPaid && cur.ProviderReference == res.ProviderTxnID:
-		return cur, true, mockPaidMessage, nil
+		return cur, true, nil
 	case !simulateSuccess && cur.Status == store.PaymentStatusFailed:
-		return cur, false, "Giao dịch thanh toán bị từ chối.", nil
+		return cur, false, nil
 	case cur.Status == store.PaymentStatusPending || cur.Status == store.PaymentStatusFailed:
 		return refuse(ErrOrderNotAwaitingPayment)
 	}
 	return mockAnswer(cur)
 }
-
-const mockPaidMessage = "Thanh toán giả lập thành công!"
 
 func (s *Service) requirePayableOrder(ctx context.Context, tx store.PaymentTransaction) error {
 	resp, err := s.orderClient.GetOrder(ctx, &orderv1.GetOrderRequest{Id: tx.OrderID})
@@ -209,21 +208,21 @@ func (s *Service) requirePayableOrder(ctx context.Context, tx store.PaymentTrans
 	}
 }
 
-func mockAnswer(tx store.PaymentTransaction) (store.PaymentTransaction, bool, string, error) {
+func mockAnswer(tx store.PaymentTransaction) (store.PaymentTransaction, bool, error) {
 	switch tx.Status {
 	case store.PaymentStatusPaid:
-		return tx, true, "Đơn hàng đã được thanh toán trước đó", nil
+		return tx, true, nil
 	case store.PaymentStatusCancelled:
-		return store.PaymentTransaction{}, false, "", ErrPaymentCancelled
+		return store.PaymentTransaction{}, false, ErrPaymentCancelled
 	default:
-		return store.PaymentTransaction{}, false, "", ErrPaymentRefunded
+		return store.PaymentTransaction{}, false, ErrPaymentRefunded
 	}
 }
 
-func (s *Service) lostSettleRace(ctx context.Context, txID string) (store.PaymentTransaction, bool, string, error) {
+func (s *Service) lostSettleRace(ctx context.Context, txID string) (store.PaymentTransaction, bool, error) {
 	cur, err := s.paymentRepo.GetTransaction(ctx, txID)
 	if err != nil {
-		return store.PaymentTransaction{}, false, "", err
+		return store.PaymentTransaction{}, false, err
 	}
 	return mockAnswer(cur)
 }

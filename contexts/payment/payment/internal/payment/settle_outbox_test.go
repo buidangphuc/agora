@@ -42,7 +42,7 @@ func TestService_Settle_OutboxBehaviour(t *testing.T) {
 			Status:  store.PaymentStatusPending,
 		})
 
-		updated, ok, _, err := svc.ProcessMockPayment(ctx, tx.ID, true)
+		updated, ok, err := svc.ProcessMockPayment(ctx, tx.ID, true)
 		if err != nil {
 			t.Fatalf("ProcessMockPayment failed: %v", err)
 		}
@@ -122,7 +122,7 @@ func TestService_Settle_OutboxBehaviour(t *testing.T) {
 			Status:  store.PaymentStatusPending,
 		})
 
-		_, _, _, err := svc.ProcessMockPayment(ctx, tx.ID, true)
+		_, _, err := svc.ProcessMockPayment(ctx, tx.ID, true)
 		if err == nil {
 			t.Fatal("expected settle to fail when the transaction cannot commit")
 		}

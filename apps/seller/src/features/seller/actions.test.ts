@@ -1,8 +1,12 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { proto3 } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import {
   createBundle,
   listMyListings,
@@ -184,6 +188,47 @@ describe("seller-kyc-ui: requestPayoutAction error mapping", () => {
       expect(revalidatePath).not.toHaveBeenCalled();
     },
   );
+
+  it("names each refused payout", async () => {
+    const rows: {
+      domain: string;
+      reason: string;
+      code: keyof typeof Code;
+      audience: string[];
+    }[] = JSON.parse(
+      readFileSync(
+        join(
+          __dirname,
+          "../../../../../contracts/testdata/refusal-reasons.json",
+        ),
+        "utf8",
+      ),
+    );
+    const texts: string[] = [];
+    for (const row of rows) {
+      if (row.domain !== "payment" || !row.audience.includes("seller"))
+        continue;
+      vi.mocked(requestPayout).mockRejectedValue(
+        new ConnectError("raw server text", Code[row.code], undefined, [
+          new ErrorInfo({ reason: row.reason, domain: row.domain }),
+        ]),
+      );
+      const res = await requestPayoutAction("s1", PAYOUT, "key-1");
+      texts.push(res.ok ? "" : res.error);
+      expect(res).not.toHaveProperty("unanswered");
+    }
+    expect(texts).toContain("Ngân hàng này chưa được hỗ trợ.");
+    expect(texts).toContain(
+      "Yêu cầu này đã được gửi với số tiền khác. Hãy tải lại trang và kiểm tra lịch sử rút tiền.",
+    );
+    expect(new Set(texts).size).toBe(texts.length);
+    for (const generic of [
+      "",
+      "Yêu cầu rút tiền thất bại.",
+      GENERIC_ERROR_MESSAGE,
+    ])
+      expect(texts).not.toContain(generic);
+  });
 
   it("Verification outage during payout shows a retry message: UNAVAILABLE", async () => {
     vi.mocked(requestPayout).mockRejectedValue(

@@ -3,6 +3,7 @@ import "server-only";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { errorReason } from "@fe-platform/contract/errors";
 import {
+  type ProviderRefundError,
   ProviderRefundResolution,
   ProviderRefundStatus,
   type UnmatchedMoneyReason,
@@ -26,7 +27,7 @@ export interface ProviderRefundRow {
   unmatchedReason: UnmatchedMoneyReason;
   providerTxnId: string;
   tries: number;
-  lastErrorCode: string;
+  lastError: ProviderRefundError;
   paidByHand: boolean;
   note: string;
   bankReference: string;
@@ -75,6 +76,7 @@ function failure(err: unknown): Exclude<ResolveRefundStatus, "ok"> {
 export async function listProviderRefunds(
   filter: RefundFilterName,
   cursor: string,
+  orderId?: string,
 ): Promise<ListProviderRefundsResult> {
   try {
     const res = await makeClients(getToken()).payment.listProviderRefunds(
@@ -84,6 +86,7 @@ export async function listProviderRefunds(
             ? ProviderRefundStatus.FAILED
             : ProviderRefundStatus.UNSPECIFIED,
         unmatchedOnly: filter === "unmatched",
+        ...(orderId ? { orderId } : {}),
         page: { cursor, pageSize: PAGE_SIZE },
       },
       { timeoutMs: TIMEOUT_MS },
@@ -99,7 +102,7 @@ export async function listProviderRefunds(
         unmatchedReason: r.unmatchedReason,
         providerTxnId: r.providerTxnId,
         tries: r.tries,
-        lastErrorCode: r.lastErrorCode,
+        lastError: r.lastError,
         paidByHand: r.paidByHand,
         note: r.note,
         bankReference: r.bankReference,

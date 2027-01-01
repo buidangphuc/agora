@@ -34,6 +34,7 @@ const FAILED: Record<
     "Số dư của người bán không đủ cho yêu cầu này, chỉ có thể từ chối.",
   seller_banned:
     "Người bán vừa bị khoá. Danh sách đã được tải lại, hãy kiểm tra trước khi giải ngân.",
+  not_booked: "Yêu cầu rút tiền này chưa được ghi sổ. Hãy báo kỹ thuật.",
   refused: REFUSED,
   not_found: "Không tìm thấy yêu cầu rút tiền này.",
   forbidden: PERM,

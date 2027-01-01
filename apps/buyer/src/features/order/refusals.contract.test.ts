@@ -99,6 +99,19 @@ describe("refusal reasons the services send to a buyer", () => {
     },
   );
 
+  it("every payment refusal has its text", () => {
+    const texts = shown
+      .filter((row) => row.domain === "payment")
+      .map((row) => [row.reason, buyerPaymentRefusal(refused(row))]);
+    expect(Object.fromEntries(texts)).toEqual({
+      CHECKOUT_MIXED: "Các đơn này không thể thanh toán cùng nhau.",
+      ORDER_NOT_AWAITING_PAYMENT: "Đơn này không còn chờ thanh toán.",
+      PAYMENT_DEADLINE_PASSED: "Đơn đã hết hạn thanh toán.",
+      PAYMENT_METHOD_DISABLED:
+        "Phương thức thanh toán của đơn hàng hiện không khả dụng.",
+    });
+  });
+
   it.each(shown.filter((row) => row.domain === "engagement"))(
     "$reason of engagement has its own text",
     async (row) => {

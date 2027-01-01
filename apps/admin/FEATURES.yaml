@@ -7311,6 +7311,58 @@ features:
         - "apps/admin/src/features/admin/refundActions.test.ts::claims nothing when the answer is"
     notes: "Change provider-refunds. VERIFIED BY the tests above; no e2e scenario."
 
+  - id: admin-refund-tab.a-failed-try-reads-in-words
+    title: "Refund tab: a failed try reads in words"
+    persona: admin
+    priority: P2
+    summary: "Scenario of change payment-plain-answers, capability admin-payout-queue-ui."
+    entry_route: "/admin/payouts/refunds"
+    services: [admin, payment]
+    acceptance:
+      - "When rows have failed because of no answer, no provider and a refusal"
+      - "Then each shows its number of tries and its Vietnamese reason, and no code"
+    tags: [payment]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/RefundsView.test.tsx::writes the reason of a failed try in words"
+    notes: "VERIFIED BY `apps/admin/src/features/admin/RefundsView.test.tsx` `writes the reason of a failed try in words`"
+
+  - id: admin-refund-tab.one-order
+    title: "Refund tab: one order"
+    persona: admin
+    priority: P2
+    summary: "Scenario of change payment-plain-answers, capability admin-payout-queue-ui."
+    entry_route: "/admin/payouts/refunds"
+    services: [admin, payment]
+    acceptance:
+      - "When a member opens the tab with an order in the address, and then removes that filter"
+      - "Then only the transfers of this order are listed in every status, then the default filter applies again"
+    tags: [payment]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/payouts/refunds/page.test.tsx::lists the transfers of one order"
+    notes: "VERIFIED BY `apps/admin/src/app/admin/payouts/refunds/page.test.tsx` `lists the transfers of one order`"
+
+  - id: payment-service-runtime.a-booked-refund-is-not-called-refunded
+    title: "Payment codes: A booked refund is not called refunded"
+    persona: admin
+    priority: P2
+    summary: "Scenario of change payment-plain-answers, capability payment-service-runtime."
+    entry_route: "/admin/payments"
+    services: [admin, payment]
+    acceptance:
+      - "When a payment with a booked refund whose transfer failed is shown to staff"
+      - "Then the page says that the refund was accepted and booked, and not that the money arrived"
+    tags: [payment]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/payment.test.ts::a booked refund is not called refunded"
+        - "apps/admin/src/features/finance/PaymentView.test.tsx::calls a booked refund booked"
+    notes: "VERIFIED BY `packages/web/contract/src/views/payment.test.ts` `a booked refund is not called refunded` and `apps/admin/src/features/finance/PaymentView.test.tsx` `calls a booked refund booked`"
+
   - id: admin.finance-rights-payment-lookup-by-order-and-by-payment
     title: "Payment lookup: By order and by payment"
     persona: admin

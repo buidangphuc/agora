@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ProviderRefundRow } from "@/lib/gateway/providerRefunds";
 import {
+  ProviderRefundError,
   ProviderRefundStatus,
   UnmatchedMoneyReason,
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
@@ -28,7 +29,7 @@ const row = (over: Partial<ProviderRefundRow> = {}): ProviderRefundRow => ({
   unmatchedReason: UnmatchedMoneyReason.UNSPECIFIED,
   providerTxnId: "T1",
   tries: 10,
-  lastErrorCode: "REFUSED",
+  lastError: ProviderRefundError.REFUSED,
   paidByHand: false,
   note: "",
   bankReference: "",
@@ -68,17 +69,33 @@ describe("RefundsView", () => {
         orderId: "",
         status: ProviderRefundStatus.SUCCEEDED,
         unmatchedReason: UnmatchedMoneyReason.DUPLICATE_PAYMENT,
-        lastErrorCode: "",
+        lastError: ProviderRefundError.UNSPECIFIED,
       }),
     ]);
     const [, failed, loose] = screen.getAllByRole("row");
     expect(failed).toHaveTextContent("₫5.000");
     expect(failed).toHaveTextContent("Hoàn tiền của đơn hàng");
-    expect(failed).toHaveTextContent("10 lần thử, lỗi REFUSED");
+    expect(failed).toHaveTextContent("10 lần thử, cổng thanh toán từ chối");
     expect(loose).toHaveTextContent("Người mua trả tiền hai lần");
     expect(loose).toHaveTextContent("Đã hoàn");
     expect(screen.getAllByRole("button", { name: "Gửi lại" })).toHaveLength(1);
     expect(await violations(container)).toEqual([]);
+  });
+
+  it("writes the reason of a failed try in words", () => {
+    show([
+      row({ id: "a", tries: 3, lastError: ProviderRefundError.NO_ANSWER }),
+      row({ id: "b", tries: 4, lastError: ProviderRefundError.NO_PROVIDER }),
+      row({ id: "c", tries: 10, lastError: ProviderRefundError.REFUSED }),
+    ]);
+    for (const text of [
+      "3 lần thử, cổng thanh toán không trả lời",
+      "4 lần thử, cổng thanh toán không còn được cấu hình",
+      "10 lần thử, cổng thanh toán từ chối",
+    ]) {
+      expect(screen.getByText(text)).toBeInTheDocument();
+    }
+    expect(document.body.textContent).not.toMatch(/REFUSED|NO_ANSWER|PROVIDER/);
   });
 
   it("links the tabs, the filters and the next page", () => {

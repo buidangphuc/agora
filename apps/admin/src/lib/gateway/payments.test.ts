@@ -1,5 +1,6 @@
 import { Code, ConnectError } from "@connectrpc/connect";
 import {
+  PaymentRefundSource,
   PaymentStatus,
   PaymentTransaction,
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
@@ -69,21 +70,23 @@ describe("the payment calls of the admin app", () => {
     expect(await getSettlement("o-1")).toEqual({ status: "unavailable" });
   });
 
-  it("names the reason of each refund in words", async () => {
+  it("names the reason of each refund from its source", async () => {
     payment.mockResolvedValue({
       transaction: new PaymentTransaction({
         id: "p-1",
         refunds: [
-          "goodwill",
-          "return_refunded",
-          "order_cancelled",
-          "Hàng lỗi",
-        ].map((reason, i) => ({ id: `r-${i}`, reason })),
+          PaymentRefundSource.SELLER_OR_ADMIN,
+          PaymentRefundSource.RETURN,
+          PaymentRefundSource.ORDER_CANCEL,
+          PaymentRefundSource.UNSPECIFIED,
+        ].map((source, i) => ({ id: `r-${i}`, source })),
       }),
     });
     const found = await getPayment("payment", "p-1");
     expect(
-      found.status === "ok" ? found.payment.refunds.map((r) => r.reason) : [],
-    ).toEqual(["Hoàn tiền thiện chí", "Trả hàng", "Hủy đơn", "Hàng lỗi"]);
+      found.status === "ok"
+        ? found.payment.refunds.map((r) => r.sourceText)
+        : [],
+    ).toEqual(["Hoàn tiền thiện chí", "Trả hàng", "Hủy đơn", "Chưa xác định"]);
   });
 });

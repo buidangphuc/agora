@@ -28,7 +28,7 @@ func (h *Handler) ListProviderRefunds(ctx context.Context, req *paymentv1.ListPr
 	if _, known := paymentv1.ProviderRefundStatus_name[int32(wanted)]; !known {
 		return nil, status.Error(codes.InvalidArgument, "unknown status")
 	}
-	rows, next, total, err := h.svc.ListProviderRefunds(ctx, wanted, req.GetUnmatchedOnly(), req.GetPage().GetCursor(),
+	rows, next, total, err := h.svc.ListProviderRefunds(ctx, wanted, req.GetUnmatchedOnly(), req.GetOrderId(), req.GetPage().GetCursor(),
 		pagination.Clamp(int(req.GetPage().GetPageSize()), 20, 100))
 	if err != nil {
 		return nil, h.fail(ctx, err)
@@ -112,7 +112,7 @@ func toWireProviderRefund(r store.ProviderRefund) *paymentv1.ProviderRefund {
 	return &paymentv1.ProviderRefund{
 		Id: r.ID, Provider: r.Provider, ProviderTxnId: r.ProviderTxnID, Amount: r.Amount,
 		Status: r.Status, OrderId: r.OrderID, UnmatchedReason: r.UnmatchedReason,
-		Tries: int32(max(0, min(r.Tries, math.MaxInt32))), LastErrorCode: r.LastErrorCode, PaidByHand: r.PaidByHand, Note: r.Note, BankReference: r.BankReference,
+		Tries: int32(max(0, min(r.Tries, math.MaxInt32))), LastError: payment.RefundError(r.LastErrorCode), PaidByHand: r.PaidByHand, Note: r.Note, BankReference: r.BankReference,
 		CreatedAt: timestamppb.New(r.CreatedAt),
 	}
 }

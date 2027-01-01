@@ -50,7 +50,6 @@ var textFieldsOfFixedSetNames = map[string]string{
 	"order.v1.OrderShipped.carrier":                          "logistics wave 1 replaces the carrier strings",
 	"order.v1.Shipment.carrier":                              "logistics wave 1 replaces the carrier strings",
 	"payment.v1.HandleProviderCallbackResponse.content_type": "money design (M-steps), which owns payment.proto: MIME type",
-	"payment.v1.PaymentRefund.reason":                        "money design (M-steps), which owns payment.proto: refund reason",
 	"payment.v1.PayoutRequest.resolution_reason":             "money design (M-steps), which owns payment.proto: staff note on a payout",
 	"payment.v1.ResolvePayoutRequest.reason":                 "money design (M-steps), which owns payment.proto: staff note on a payout",
 	"shop.v1.GetShopImageUploadUrlRequest.content_type":      "MIME type, an open standard set",

@@ -330,6 +330,12 @@ export const vi: Labels = {
     BASIC: "Thống kê cơ bản",
     ADVANCED: "Thống kê nâng cao",
   },
+  providerRefundError: {
+    UNSPECIFIED: "chưa rõ lý do",
+    NO_ANSWER: "cổng thanh toán không trả lời",
+    NO_PROVIDER: "cổng thanh toán không còn được cấu hình",
+    REFUSED: "cổng thanh toán từ chối",
+  },
   planBenefit: {
     LISTINGS: "Đăng tối đa {count} tin",
     LISTINGS_UNLIMITED: "Đăng tin không giới hạn",

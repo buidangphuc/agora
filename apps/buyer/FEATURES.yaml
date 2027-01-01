@@ -4970,6 +4970,25 @@ features:
         - "contexts/ordering/order/internal/order/multiseller_test.go::TestCheckout_SecondSellerOutOfStock_PlacesNothing"
     notes: "The e2e measures that the order button does not move when the alert appears, which jsdom cannot. The alert actions, the enabled button and the unchanged cart are proven by the tests above."
 
+  - id: payment-service-runtime.the-apps-have-a-text-for-each
+    title: "Payment reasons: The apps have a text for each"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change payment-plain-answers, capability payment-service-runtime."
+    entry_route: "/checkout/pay/{id}"
+    services: [buyer, seller, admin, payment]
+    acceptance:
+      - "When each reason of payment is given to the app that the table names as its audience"
+      - "Then buyer, seller and staff read a text of its own, and an unknown reason reads as the generic one"
+    tags: [payment]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/refusals.contract.test.ts::every payment refusal has its text"
+        - "apps/seller/src/features/seller/actions.test.ts::names each refused payout"
+        - "apps/admin/src/features/admin/refusals.contract.test.ts::payment/PAYOUT_NOT_BOOKED"
+    notes: "VERIFIED BY `apps/buyer/src/features/order/refusals.contract.test.ts` `every payment refusal has its text` and `apps/seller/src/features/seller/actions.test.ts` `names each refused payout` and `apps/admin/src/features/admin/refusals.contract.test.ts` `payment/PAYOUT_NOT_BOOKED`"
+
   - id: payment.result-outcomes
     title: Payment outcome shown as a Result
     persona: buyer

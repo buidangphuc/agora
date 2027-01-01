@@ -47,40 +47,54 @@ func NewHandler(svc *payment.Service, gate *auditx.Gate, payoutGate PayoutGate, 
 	if logger == nil {
 		return nil, errors.New("rpc: logger is required")
 	}
-	errs, err := grpcx.NewErrorTable(
-		grpcx.Rule{Target: payment.ErrOrderNotFound, Code: codes.NotFound, Message: "order not found"},
-		grpcx.Rule{Target: payment.ErrTransactionNotFound, Code: codes.NotFound, Message: "transaction not found"},
-		grpcx.Rule{Target: payment.ErrNotOrderBuyer, Code: codes.PermissionDenied, Message: "only the order's buyer can pay for it"},
-		grpcx.Rule{Target: payment.ErrInvalidOrderState, Code: codes.FailedPrecondition},
-		grpcx.Rule{Target: payment.ErrPaymentRefunded, Code: codes.FailedPrecondition},
-		grpcx.Rule{Target: payment.ErrPaymentCancelled, Code: codes.FailedPrecondition},
-		grpcx.Rule{Target: payment.ErrOrderNotAwaitingPayment, Code: codes.FailedPrecondition, Message: "order is not awaiting payment"},
-		grpcx.Rule{Target: payment.ErrAttemptNotFound, Code: codes.NotFound, Message: "payment attempt not found"},
-		grpcx.Rule{Target: payment.ErrOrderCount, Code: codes.InvalidArgument, Message: payment.ErrOrderCount.Error()},
-		grpcx.Rule{Target: payment.ErrMixedCheckout, Code: codes.FailedPrecondition, Message: payment.ErrMixedCheckout.Error()},
-		grpcx.Rule{Target: payment.ErrPaymentDeadline, Code: codes.FailedPrecondition, Message: payment.ErrPaymentDeadline.Error()},
-		grpcx.Rule{Target: payment.ErrProviderUnavailable, Code: codes.Unavailable, Message: "payment provider unavailable"},
-		grpcx.Rule{Target: payment.ErrUnknownProvider, Code: codes.NotFound, Message: "unknown payment provider"},
-		grpcx.Rule{Target: payment.ErrProviderRefundNotFound, Code: codes.NotFound, Message: "refund not found"},
-		grpcx.Rule{Target: payment.ErrRefundNoteRequired, Code: codes.InvalidArgument, Message: payment.ErrRefundNoteRequired.Error()},
-		grpcx.Rule{Target: payment.ErrRefundNoteTooLong, Code: codes.InvalidArgument, Message: payment.ErrRefundNoteTooLong.Error()},
-		grpcx.Rule{Target: payment.ErrBankReference, Code: codes.InvalidArgument, Message: payment.ErrBankReference.Error()},
-		grpcx.Rule{Target: payment.ErrPayoutNotFound, Code: codes.NotFound, Message: "payout not found"},
-		grpcx.Rule{Target: payment.ErrInvalidPayoutOutcome, Code: codes.InvalidArgument, Message: "outcome must be COMPLETED or REJECTED"},
-		grpcx.Rule{Target: payment.ErrResolutionReasonTooLong, Code: codes.InvalidArgument, Message: "reason must be at most 200 characters"},
-		grpcx.Rule{Target: payment.ErrUnknownBank, Code: codes.InvalidArgument},
-		grpcx.Rule{Target: payment.ErrInvalidPayoutKey, Code: codes.InvalidArgument, Message: payment.ErrInvalidPayoutKey.Error()},
-		grpcx.Rule{Target: payment.ErrOrderServiceUnavailable, Code: codes.Unavailable},
-		grpcx.Rule{Target: payment.ErrInvalidAmount, Code: codes.InvalidArgument},
-		grpcx.Rule{Target: payment.ErrPayoutKeyConflict, Code: codes.AlreadyExists, Message: "idempotency_key was already used with a different amount"},
-		grpcx.Rule{Target: payment.ErrPayoutEntryMissing, Code: codes.FailedPrecondition, Message: "payout has no pending ledger entry"},
-		grpcx.Rule{Target: payment.ErrFeeReferenceConflict, Code: codes.AlreadyExists, Message: "reference_id was already used with a different amount"},
-		grpcx.Rule{Target: payment.ErrInvalidPageToken, Code: codes.InvalidArgument, Message: "invalid page cursor"},
-	)
+	errs, err := grpcx.NewErrorTable(errorRules()...)
 	if err != nil {
 		return nil, err
 	}
 	return &Handler{svc: svc, gate: gate, payout: payoutGate, logger: logger, errs: errs}, nil
+}
+
+func errorRules() []grpcx.Rule {
+	return []grpcx.Rule{
+		{Target: payment.ErrFundsOnHold, Code: codes.FailedPrecondition, Message: payment.ErrFundsOnHold.Error(), Reason: rpcerr.ReasonFundsOnHold, Domain: rpcerr.Domain},
+		{Target: payment.ErrInsufficientBalance, Code: codes.FailedPrecondition, Message: "insufficient wallet balance", Reason: rpcerr.ReasonInsufficientBalance, Domain: rpcerr.Domain},
+		{Target: payment.ErrPaymentMethodDisabled, Code: codes.FailedPrecondition, Message: "payment method is not available", Reason: rpcerr.ReasonMethodDisabled, Domain: rpcerr.Domain},
+		{Target: payment.ErrPayoutNotResolvable, Code: codes.FailedPrecondition, Message: "payout is not pending", Reason: rpcerr.ReasonPayoutNotPending, Domain: rpcerr.Domain},
+		{Target: payment.ErrSellerBalanceShort, Code: codes.FailedPrecondition, Message: "seller balance does not cover the payout", Reason: rpcerr.ReasonSellerBalanceShort, Domain: rpcerr.Domain},
+		{Target: payment.ErrSellerBanned, Code: codes.FailedPrecondition, Message: payment.ErrSellerBanned.Error(), Reason: rpcerr.ReasonSellerBanned, Domain: rpcerr.Domain},
+		{Target: payment.ErrRefundNotFailed, Code: codes.FailedPrecondition, Message: "refund has not failed", Reason: rpcerr.ReasonRefundNotFailed, Domain: rpcerr.Domain},
+		{Target: payment.ErrRefundAlreadyPaid, Code: codes.FailedPrecondition, Message: "the provider paid this refund or is still paying it", Reason: rpcerr.ReasonRefundAlreadyPaid, Domain: rpcerr.Domain},
+		{Target: payment.ErrOrderNotFound, Code: codes.NotFound, Message: "order not found"},
+		{Target: payment.ErrTransactionNotFound, Code: codes.NotFound, Message: "transaction not found"},
+		{Target: payment.ErrNotOrderBuyer, Code: codes.PermissionDenied, Message: "only the order's buyer can pay for it"},
+		{Target: payment.ErrInvalidOrderState, Code: codes.FailedPrecondition, Reason: rpcerr.ReasonOrderNotAwaiting, Domain: rpcerr.Domain},
+		{Target: payment.ErrPaymentRefunded, Code: codes.FailedPrecondition, Reason: rpcerr.ReasonOrderNotAwaiting, Domain: rpcerr.Domain},
+		{Target: payment.ErrPaymentCancelled, Code: codes.FailedPrecondition, Reason: rpcerr.ReasonOrderNotAwaiting, Domain: rpcerr.Domain},
+		{Target: payment.ErrOrderNotAwaitingPayment, Code: codes.FailedPrecondition, Message: "order is not awaiting payment", Reason: rpcerr.ReasonOrderNotAwaiting, Domain: rpcerr.Domain},
+		{Target: payment.ErrAttemptNotFound, Code: codes.NotFound, Message: "payment attempt not found"},
+		{Target: payment.ErrOrderCount, Code: codes.InvalidArgument, Message: payment.ErrOrderCount.Error()},
+		{Target: payment.ErrMixedCheckout, Code: codes.FailedPrecondition, Message: payment.ErrMixedCheckout.Error(), Reason: rpcerr.ReasonCheckoutMixed, Domain: rpcerr.Domain},
+		{Target: payment.ErrPaymentDeadline, Code: codes.FailedPrecondition, Message: payment.ErrPaymentDeadline.Error(), Reason: rpcerr.ReasonDeadlinePassed, Domain: rpcerr.Domain},
+		{Target: payment.ErrProviderUnavailable, Code: codes.Unavailable, Message: "payment provider unavailable"},
+		{Target: payment.ErrUnknownProvider, Code: codes.NotFound, Message: "unknown payment provider"},
+		{Target: payment.ErrProviderRefundNotFound, Code: codes.NotFound, Message: "refund not found"},
+		{Target: payment.ErrRefundNoteRequired, Code: codes.InvalidArgument, Message: payment.ErrRefundNoteRequired.Error()},
+		{Target: payment.ErrRefundNoteTooLong, Code: codes.InvalidArgument, Message: payment.ErrRefundNoteTooLong.Error()},
+		{Target: payment.ErrBankReference, Code: codes.InvalidArgument, Message: payment.ErrBankReference.Error()},
+		{Target: payment.ErrPayoutNotFound, Code: codes.NotFound, Message: "payout not found"},
+		{Target: payment.ErrInvalidPayoutOutcome, Code: codes.InvalidArgument, Message: "outcome must be COMPLETED or REJECTED"},
+		{Target: payment.ErrResolutionReasonTooLong, Code: codes.InvalidArgument, Message: "reason must be at most 200 characters"},
+		{Target: payment.ErrUnknownBank, Code: codes.InvalidArgument, Reason: rpcerr.ReasonBankNotSupported, Domain: rpcerr.Domain},
+		{Target: payment.ErrInvalidPayoutKey, Code: codes.InvalidArgument, Message: payment.ErrInvalidPayoutKey.Error()},
+		{Target: payment.ErrOrderServiceUnavailable, Code: codes.Unavailable},
+		{Target: payment.ErrInvalidAmount, Code: codes.InvalidArgument},
+		{Target: payment.ErrPayoutKeyConflict, Code: codes.AlreadyExists, Message: "idempotency_key was already used with a different amount", Reason: rpcerr.ReasonPayoutKeyTaken, Domain: rpcerr.Domain},
+		{Target: payment.ErrPayoutEntryMissing, Code: codes.FailedPrecondition, Message: "payout has no pending ledger entry", Reason: rpcerr.ReasonPayoutNotBooked, Domain: rpcerr.Domain},
+		{Target: payment.ErrFeeReferenceConflict, Code: codes.AlreadyExists, Message: "reference_id was already used with a different amount", Reason: rpcerr.ReasonFeeReferenceTaken, Domain: rpcerr.Domain},
+		{Target: payment.ErrMockDisabled, Code: codes.FailedPrecondition, Reason: rpcerr.ReasonMockDisabled, Domain: rpcerr.Domain},
+		{Target: payment.ErrNoProvider, Code: codes.FailedPrecondition, Reason: rpcerr.ReasonProviderMissing, Domain: rpcerr.Domain},
+		{Target: payment.ErrInvalidPageToken, Code: codes.InvalidArgument, Message: "invalid page cursor"},
+	}
 }
 
 func Register(srv *grpc.Server, h *Handler) {
@@ -88,30 +102,6 @@ func Register(srv *grpc.Server, h *Handler) {
 }
 
 func (h *Handler) fail(ctx context.Context, err error) error {
-	if errors.Is(err, payment.ErrFundsOnHold) {
-		return rpcerr.New(codes.FailedPrecondition, payment.ErrFundsOnHold.Error(), rpcerr.ReasonFundsOnHold)
-	}
-	if errors.Is(err, payment.ErrInsufficientBalance) {
-		return rpcerr.New(codes.FailedPrecondition, "insufficient wallet balance", rpcerr.ReasonInsufficientBalance)
-	}
-	if errors.Is(err, payment.ErrPaymentMethodDisabled) {
-		return rpcerr.New(codes.FailedPrecondition, "payment method is not available", rpcerr.ReasonMethodDisabled)
-	}
-	if errors.Is(err, payment.ErrPayoutNotResolvable) {
-		return rpcerr.New(codes.FailedPrecondition, "payout is not pending", rpcerr.ReasonPayoutNotPending)
-	}
-	if errors.Is(err, payment.ErrSellerBalanceShort) {
-		return rpcerr.New(codes.FailedPrecondition, "seller balance does not cover the payout", rpcerr.ReasonSellerBalanceShort)
-	}
-	if errors.Is(err, payment.ErrSellerBanned) {
-		return rpcerr.New(codes.FailedPrecondition, payment.ErrSellerBanned.Error(), rpcerr.ReasonSellerBanned)
-	}
-	if errors.Is(err, payment.ErrRefundNotFailed) {
-		return rpcerr.New(codes.FailedPrecondition, "refund has not failed", rpcerr.ReasonRefundNotFailed)
-	}
-	if errors.Is(err, payment.ErrRefundAlreadyPaid) {
-		return rpcerr.New(codes.FailedPrecondition, "the provider paid this refund or is still paying it", rpcerr.ReasonRefundAlreadyPaid)
-	}
 	return grpcx.Status(ctx, h.logger, err, h.errs)
 }
 
@@ -201,7 +191,7 @@ func (h *Handler) ProcessMockPayment(ctx context.Context, req *paymentv1.Process
 		return nil, err
 	}
 	if !h.svc.MockSettlementEnabled() {
-		return nil, status.Error(codes.FailedPrecondition, "mock payments are disabled")
+		return nil, h.fail(ctx, payment.ErrMockDisabled)
 	}
 	if req.GetTransactionId() == "" {
 		return nil, status.Error(codes.InvalidArgument, "transaction_id is required")
@@ -213,11 +203,11 @@ func (h *Handler) ProcessMockPayment(ctx context.Context, req *paymentv1.Process
 	if err := requireBuyer(principal, existing.BuyerID); err != nil {
 		return nil, err
 	}
-	tx, success, msg, err := h.svc.ProcessMockPayment(ctx, req.GetTransactionId(), req.GetSimulateSuccess())
+	tx, success, err := h.svc.ProcessMockPayment(ctx, req.GetTransactionId(), req.GetSimulateSuccess())
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
-	return &paymentv1.ProcessMockPaymentResponse{Transaction: toWireTransaction(tx), Success: success, Message: msg}, nil
+	return &paymentv1.ProcessMockPaymentResponse{Transaction: toWireTransaction(tx), Success: success}, nil
 }
 
 func (h *Handler) GetSellerWallet(ctx context.Context, req *paymentv1.GetSellerWalletRequest) (*paymentv1.GetSellerWalletResponse, error) {
@@ -250,7 +240,7 @@ func (h *Handler) RequestPayout(ctx context.Context, req *paymentv1.RequestPayou
 		return nil, status.Error(codes.InvalidArgument, "bank_code, account_number, and account_name are required")
 	}
 	if !payment.KnownBank(req.GetBankCode()) {
-		return nil, status.Error(codes.InvalidArgument, payment.ErrUnknownBank.Error())
+		return nil, h.fail(ctx, payment.ErrUnknownBank)
 	}
 	if err := h.payout.Require(ctx, sellerID); err != nil {
 		return nil, err

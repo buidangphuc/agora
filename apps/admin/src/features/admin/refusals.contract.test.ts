@@ -229,6 +229,14 @@ describe("refusal reasons the services send to an admin", () => {
     );
   });
 
+  it("payment/PAYOUT_NOT_BOOKED", async () => {
+    const row = rows.find((r) => r.reason === "PAYOUT_NOT_BOOKED");
+    expect(row).toBeDefined();
+    expect(await payoutText(refused(row as RefusalRow))).toBe(
+      "Yêu cầu rút tiền này chưa được ghi sổ. Hãy báo kỹ thuật.",
+    );
+  });
+
   it.each(rows)("$reason has its own text", async (row) => {
     const shown =
       shownBy[`${row.domain}/${row.reason}`] ??

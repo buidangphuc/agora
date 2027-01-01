@@ -33,7 +33,7 @@ func TestTheSettledEventMatchesTheGoldenFileThatOrderReads(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if _, ok, _, err := svc.ProcessMockPayment(ctx, "payment-1", true); err != nil || !ok {
+	if _, ok, err := svc.ProcessMockPayment(ctx, "payment-1", true); err != nil || !ok {
 		t.Fatalf("settle: %v, %v", ok, err)
 	}
 

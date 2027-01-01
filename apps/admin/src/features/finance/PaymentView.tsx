@@ -14,7 +14,7 @@ import type {
 import { GoodwillRefundForm } from "./GoodwillRefundForm";
 
 const columns: TableColumn<PaymentRefundRow>[] = [
-  { key: "source", title: "Nguồn", render: (r) => r.sourceText },
+  { key: "source", title: "Lý do", render: (r) => r.sourceText },
   {
     key: "amount",
     title: "Số tiền",
@@ -35,7 +35,6 @@ const columns: TableColumn<PaymentRefundRow>[] = [
       </span>
     ),
   },
-  { key: "reason", title: "Lý do", render: (r) => r.reason },
   {
     key: "created",
     title: "Thời gian",
@@ -145,12 +144,12 @@ export function PaymentView({
             },
             {
               key: "refunded",
-              label: "Đã hoàn",
+              label: "Đã ghi hoàn",
               children: formatPrice(payment.refundedAmount),
             },
             {
               key: "refundedXu",
-              label: "Đã hoàn bằng xu",
+              label: "Đã ghi hoàn bằng xu",
               children: formatPrice(payment.refundedXu),
             },
           ]}

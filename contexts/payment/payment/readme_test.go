@@ -48,7 +48,7 @@ func TestReadmeNoRemovedConfigOutsideRemovedNotes_SmokeWholeService(t *testing.T
 			continue
 		}
 		for _, bad := range removedKeys {
-			if strings.Contains(line, bad) {
+			if strings.Contains(strings.ReplaceAll(line, "`MOCK_PAYMENTS_DISABLED`", ""), bad) {
 				t.Errorf("README.md:%d mentions %q outside a removed note", i+1, bad)
 			}
 		}

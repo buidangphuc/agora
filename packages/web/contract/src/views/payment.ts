@@ -64,9 +64,9 @@ export function getPaymentStatusText(status: PaymentStatus): string {
     case PaymentStatus.FAILED:
       return "Thanh toán thất bại";
     case PaymentStatus.PARTIALLY_REFUNDED:
-      return "Đã hoàn một phần";
+      return "Đã chấp nhận hoàn một phần";
     case PaymentStatus.REFUNDED:
-      return "Đã hoàn tiền";
+      return "Đã chấp nhận hoàn toàn bộ";
     case PaymentStatus.CANCELLED:
       return "Đã hủy";
     default:

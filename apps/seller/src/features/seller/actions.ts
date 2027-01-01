@@ -53,7 +53,7 @@ import {
   updateShop,
 } from "@/lib/gateway/shop-owner";
 import {
-  DiscountType,
+  type DiscountType,
   VoucherScope,
 } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 import { ShopTheme } from "@fe-platform/contract/platform/shop/v1/shop_pb";
@@ -86,6 +86,11 @@ const PAYOUT_REFUSALS = new Map([
   ],
   ["INSUFFICIENT_BALANCE", "Số dư không đủ để rút số tiền này."],
   ["SELLER_BANNED", "Tài khoản đã bị khoá nên không thể rút tiền."],
+  ["BANK_NOT_SUPPORTED", "Ngân hàng này chưa được hỗ trợ."],
+  [
+    "PAYOUT_KEY_TAKEN",
+    "Yêu cầu này đã được gửi với số tiền khác. Hãy tải lại trang và kiểm tra lịch sử rút tiền.",
+  ],
 ]);
 const PAYOUT_FAILED = "Yêu cầu rút tiền thất bại.";
 const PAYOUT_VERIFY_RETRY =
@@ -100,9 +105,9 @@ const DEFINITE_REFUSALS = new Set([
 
 function payoutFailure(err: unknown): PayoutResult {
   const code = err instanceof ConnectError ? err.code : Code.Unknown;
-  if (code === Code.FailedPrecondition) {
-    return fail(PAYOUT_REFUSALS.get(errorReason(err)) ?? PAYOUT_FAILED);
-  }
+  const refusal = PAYOUT_REFUSALS.get(errorReason(err));
+  if (refusal) return fail(refusal);
+  if (code === Code.FailedPrecondition) return fail(PAYOUT_FAILED);
   if (DEFINITE_REFUSALS.has(code)) return fail(GENERIC_ERROR_MESSAGE);
   const error =
     code === Code.Unavailable ? PAYOUT_VERIFY_RETRY : PAYOUT_UNANSWERED;

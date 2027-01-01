@@ -198,7 +198,7 @@ func (s *Service) GetPaymentAttempt(ctx context.Context, id string) (store.Attem
 func (s *Service) CompleteMockPayment(ctx context.Context, attemptID string, outcome MockOutcome) (store.Attempt, string, error) {
 	mock, ok := s.provider.(*mockProvider)
 	if !ok {
-		return store.Attempt{}, "", errMockDisabled
+		return store.Attempt{}, "", ErrMockDisabled
 	}
 	a, err := s.attempts.GetAttempt(ctx, attemptID)
 	if err != nil {

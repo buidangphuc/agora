@@ -116,7 +116,7 @@ func TestSettleLosingToVoidIsRefused(t *testing.T) {
 			t.Errorf("void: %v", err)
 		}
 	}
-	_, _, _, err := svc.ProcessMockPayment(ctx, "p1", true)
+	_, _, err := svc.ProcessMockPayment(ctx, "p1", true)
 	if !errors.Is(err, payment.ErrPaymentCancelled) {
 		t.Fatalf("settle losing to the void: %v, want ErrPaymentCancelled", err)
 	}
@@ -136,7 +136,7 @@ func TestProcessMockPaymentRereadsCancelledOrder(t *testing.T) {
 		f := newCancelFixture(t)
 		f.order("o4", orderv1.OrderStatus_ORDER_STATUS_CANCELLED)
 		f.tx(ctx, t, "P-4", "o4", 1000, st)
-		_, _, _, err := f.svc.ProcessMockPayment(context.Background(), "P-4", true)
+		_, _, err := f.svc.ProcessMockPayment(context.Background(), "P-4", true)
 		if !errors.Is(err, payment.ErrPaymentCancelled) {
 			t.Fatalf("from %v: %v, want ErrPaymentCancelled", st, err)
 		}
@@ -156,7 +156,7 @@ func TestProcessMockPaymentOrderUnreachableDoesNotSettle(t *testing.T) {
 	f := newCancelFixture(t)
 	f.tx(ctx, t, "p1", "o1", 1000, store.PaymentStatusPending)
 	f.orders.err = status.Error(codes.Unavailable, "down")
-	_, _, _, err := f.svc.ProcessMockPayment(context.Background(), "p1", true)
+	_, _, err := f.svc.ProcessMockPayment(context.Background(), "p1", true)
 	if !errors.Is(err, payment.ErrOrderServiceUnavailable) {
 		t.Fatalf("got %v, want ErrOrderServiceUnavailable", err)
 	}
@@ -173,7 +173,7 @@ func TestProcessMockPaymentRefusesCancelledTransaction(t *testing.T) {
 		f := newCancelFixture(t)
 		f.order("o1", orderv1.OrderStatus_ORDER_STATUS_PENDING)
 		f.tx(ctx, t, "p1", "o1", 1000, store.PaymentStatusCancelled)
-		_, _, _, err := f.svc.ProcessMockPayment(context.Background(), "p1", success)
+		_, _, err := f.svc.ProcessMockPayment(context.Background(), "p1", success)
 		if !errors.Is(err, payment.ErrPaymentCancelled) {
 			t.Fatalf("success=%v: %v, want ErrPaymentCancelled", success, err)
 		}
@@ -190,7 +190,7 @@ func TestFailedTransactionCanBeResettledBeforeCancel(t *testing.T) {
 	f := newCancelFixture(t)
 	f.order("o1", orderv1.OrderStatus_ORDER_STATUS_PENDING)
 	f.tx(ctx, t, "p1", "o1", 1000, store.PaymentStatusFailed)
-	got, ok, _, err := f.svc.ProcessMockPayment(ctx, "p1", true)
+	got, ok, err := f.svc.ProcessMockPayment(ctx, "p1", true)
 	if err != nil || !ok || got.Status != store.PaymentStatusPaid {
 		t.Fatalf("retry: %+v ok=%v err=%v", got, ok, err)
 	}
@@ -285,7 +285,7 @@ func settleAndCancelRace(t *testing.T, svc *payment.Service, ledger store.Settle
 		var wg sync.WaitGroup
 		var settleErr, cancelErr error
 		wg.Add(2)
-		go func() { defer wg.Done(); _, _, _, settleErr = svc.ProcessMockPayment(ctx, id, true) }()
+		go func() { defer wg.Done(); _, _, settleErr = svc.ProcessMockPayment(ctx, id, true) }()
 		go func() { defer wg.Done(); cancelErr = svc.BookUndo(ctx, cancel) }()
 		wg.Wait()
 		if cancelErr != nil {
@@ -370,7 +370,7 @@ func TestProcessMockPaymentRefusesNonPendingOrder(t *testing.T) {
 		f := newCancelFixture(t)
 		f.order("o7", st)
 		f.tx(ctx, t, "P-7", "o7", 1000, store.PaymentStatusPending)
-		_, _, _, err := f.svc.ProcessMockPayment(ctx, "P-7", true)
+		_, _, err := f.svc.ProcessMockPayment(ctx, "P-7", true)
 		if !errors.Is(err, payment.ErrOrderNotAwaitingPayment) {
 			t.Fatalf("order %v: %v, want ErrOrderNotAwaitingPayment", st, err)
 		}
@@ -389,7 +389,7 @@ func TestProcessMockPaymentRefusesStrayTransactionOfPaidOrder(t *testing.T) {
 	f := newCancelFixture(t)
 	f.order("o8", orderv1.OrderStatus_ORDER_STATUS_PAID)
 	f.tx(ctx, t, "P-8", "o8", 1000, store.PaymentStatusFailed)
-	_, _, _, err := f.svc.ProcessMockPayment(ctx, "P-8", true)
+	_, _, err := f.svc.ProcessMockPayment(ctx, "P-8", true)
 	if !errors.Is(err, payment.ErrOrderNotAwaitingPayment) {
 		t.Fatalf("got %v, want ErrOrderNotAwaitingPayment", err)
 	}
@@ -404,7 +404,7 @@ func TestProcessMockPaymentSettlesPendingOrder(t *testing.T) {
 	f := newCancelFixture(t)
 	f.order("o9", orderv1.OrderStatus_ORDER_STATUS_PENDING)
 	f.tx(ctx, t, "P-9", "o9", 1000, store.PaymentStatusPending)
-	got, ok, _, err := f.svc.ProcessMockPayment(ctx, "P-9", true)
+	got, ok, err := f.svc.ProcessMockPayment(ctx, "P-9", true)
 	if err != nil || !ok || got.Status != store.PaymentStatusPaid {
 		t.Fatalf("settle: %+v ok=%v err=%v", got, ok, err)
 	}

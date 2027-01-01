@@ -20,7 +20,6 @@ export interface PaymentRefundRow {
   sourceText: string;
   amount: number;
   xuAmount: number;
-  reason: string;
   createdAt: string;
   providerText: string;
 }
@@ -68,15 +67,9 @@ export type GetSettlementResult =
 
 const SOURCES: Record<PaymentRefundSource, string> = {
   [PaymentRefundSource.UNSPECIFIED]: "Chưa xác định",
-  [PaymentRefundSource.SELLER_OR_ADMIN]: "Người bán hoặc nhân viên",
+  [PaymentRefundSource.SELLER_OR_ADMIN]: "Hoàn tiền thiện chí",
   [PaymentRefundSource.RETURN]: "Trả hàng",
   [PaymentRefundSource.ORDER_CANCEL]: "Hủy đơn",
-};
-
-const REASONS: Record<string, string> = {
-  goodwill: "Hoàn tiền thiện chí",
-  return_refunded: "Trả hàng",
-  order_cancelled: "Hủy đơn",
 };
 
 const codeOf = (err: unknown) =>
@@ -117,9 +110,6 @@ export async function getPayment(
           sourceText: SOURCES[r.source] ?? "Chưa xác định",
           amount: Number(r.amount),
           xuAmount: Number(r.xuAmount),
-          reason: Object.hasOwn(REASONS, r.reason)
-            ? REASONS[r.reason]
-            : r.reason,
           createdAt: r.createdAt?.toDate().toISOString() ?? "",
           providerText:
             r.providerStatus === ProviderRefundStatus.UNSPECIFIED
