@@ -56,7 +56,7 @@ def world(tmp_path, monkeypatch):
     monkeypatch.setattr("envlib.cluster.IMAGES_LOCK", tmp_path / "images.lock")
     monkeypatch.setattr("old_images.old_ones", lambda: pytest.fail("a test looks for old images on this machine"))
     monkeypatch.setattr(deploy, "migration_state", lambda env, database: ("1", False))
-    monkeypatch.setattr(release_e2e, "check", lambda root, env, docs, running: "")
+    monkeypatch.setattr(release_e2e, "check", lambda root, env, docs, running, stop_if=None: "")
     put_stores(status="healthy")
     return root
 
@@ -100,7 +100,7 @@ def steps(world, monkeypatch):
     monkeypatch.setattr(ci, "build", build)
     monkeypatch.setattr(deploy, "wait", wait)
 
-    def check(root, env, docs, running):
+    def check(root, env, docs, running, stop_if=None):
         seen["e2e"].append((env, sorted(docs), sorted(running), subject(world)))
         return seen["red"].pop(0) if seen["red"] else ""
 
@@ -536,6 +536,26 @@ def test_a_changed_address_builds_only_the_web_app_again(world, steps, monkeypat
     steps["built"].clear()
     ship("dev", ["admin", "audit"], root=world)
     assert steps["built"] == ["admin"]
+
+
+def test_a_web_app_has_no_image_for_a_staging_that_is_off(world, steps, monkeypatch):
+    monkeypatch.setitem(PATHS, "admin", "apps/admin")
+    web_app(world)
+    staging(world, "https://api.staging.localtest.me")
+    gitea.publish(world)
+    turn("false", "staging")
+    ship("dev", ["admin", "audit"], root=world)
+    made = {name: list(build_of(world, name)["services"][0]["images"]) for name in ("admin", "audit")}
+    assert made == {"admin": ["dev"], "audit": ["dev", "staging"]}
+    green(world, "admin", "audit")
+    ship("dev", ["admin", "audit"], root=world)
+    assert steps["built"] == ["admin", "audit"]
+    put_stores("staging", status="healthy")
+    refused(world, "no image of admin for staging.*only while staging is on", deploy.deploy, "staging", ["admin"])
+    turn("true", "staging")
+    green(world, "admin", "audit")
+    assert steps["built"] == ["admin", "audit", "admin"]
+    assert list(build_of(world, "admin")["services"][0]["images"]) == ["dev", "staging"]
 
 
 def test_a_release_to_dev_is_followed_by_one_e2e_of_its_contexts(world, steps):

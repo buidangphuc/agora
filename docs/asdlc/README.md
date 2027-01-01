@@ -166,6 +166,7 @@ The git hooks are on after `tools/githooks/install.sh`; a Claude Code session ru
 | Only the owner merges | `guard-flow.py` asks the owner before `gh pr merge`, agents only | unreviewed code on `main`; no environment changes yet |
 | A change is archived when every scenario is proven | `spec_sync.py --strict` (CI, `repo`) | red job, when run |
 | Nothing is pushed, merged or archived without the owner | nothing: discipline | the owner reverts it |
+| Merge when your own branch is green; do not wait for `dev` or for another session. `dev` drops the older run and tests the newest `main` | `pipeline.py` (`newer_main`), the condition of `automatic` in `.gitea/workflows/ci.yaml`; `test_pipeline.py`. Not waiting: nothing, discipline | waiting only delays the e2e |
 
 ### Phase 8: Release
 
