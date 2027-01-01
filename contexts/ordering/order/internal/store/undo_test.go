@@ -247,7 +247,7 @@ func TestDecisionsAtOnceWriteOneUndo(t *testing.T) {
 			return err
 		},
 		func(ctx context.Context) error {
-			_, _, err := r.returns.RuleReturn(ctx, buyerWins(ret.ID), time.Now())
+			_, _, err := r.returns.RuleReturn(ctx, buyerWins(r.returns, ret.ID), time.Now())
 			return err
 		},
 	}
@@ -284,7 +284,7 @@ func (r *undoRig) rejected(o store.Order, amount int64) store.OrderReturn {
 
 func (r *undoRig) rule(id string) store.Undo {
 	r.t.Helper()
-	ret, _, err := r.returns.RuleReturn(r.t.Context(), buyerWins(id), time.Now())
+	ret, _, err := r.returns.RuleReturn(r.t.Context(), buyerWins(r.returns, id), time.Now())
 	if err != nil {
 		r.t.Fatal(err)
 	}

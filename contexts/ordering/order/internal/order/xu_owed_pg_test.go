@@ -182,7 +182,7 @@ func TestEveryKindOfUndoReturnsItsXu(t *testing.T) {
 		ruled := r.paidOnline(t, xu, shipped...)
 		returnID := r.approvedReturn(t, ruled, 2000)
 		sent := w.sent()
-		if ret, _, err = r.returns.RuleReturn(ctx, buyerWins(returnID), time.Now()); err != nil {
+		if ret, _, err = r.returns.RuleReturn(ctx, buyerWins(r.returns, returnID), time.Now()); err != nil {
 			t.Fatal(err)
 		}
 		expect(ruled, "return:"+ret.ID, ret.Undo)

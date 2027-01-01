@@ -340,7 +340,7 @@ func TestGoodwillRefundsOfTheSellerRaiseTheFlag(t *testing.T) {
 
 func (r *flagRig) loses(returnID string) {
 	r.t.Helper()
-	if _, _, err := r.returns.RuleReturn(r.t.Context(), buyerWins(returnID), time.Now()); err != nil {
+	if _, _, err := r.returns.RuleReturn(r.t.Context(), buyerWins(r.returns, returnID), time.Now()); err != nil {
 		r.t.Fatal(err)
 	}
 }
@@ -389,12 +389,10 @@ func TestLostRulingsRaiseTheFlag(t *testing.T) {
 func TestAReportAndItsRulingCountOnce(t *testing.T) {
 	r := newFlagRig(t)
 	r.deliver("s-once", 14)
-	var ids []string
 	for range 4 {
 		id := r.approvedReturn(r.cashOrder("s-once", store.OrderStatusCompleted), "s-once")
 		r.settle(id)
 		r.loses(id)
-		ids = append(ids, id)
 	}
 	r.wantNoFlag("s-once")
 	fifth := r.approvedReturn(r.cashOrder("s-once", store.OrderStatusCompleted), "s-once")

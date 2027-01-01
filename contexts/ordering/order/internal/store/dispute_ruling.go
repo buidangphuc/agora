@@ -30,7 +30,7 @@ func (p RulingPlan) Holds() Holds {
 
 func PlanDisputeRuling(in UndoInput, r Ruling, now time.Time) (RulingPlan, error) {
 	claim := in.Claim(r.ReturnID)
-	if claim == nil {
+	if claim == nil || claim.OrderID != r.OrderID {
 		return RulingPlan{}, ErrReturnNotFound
 	}
 	plan := RulingPlan{Claim: *claim}

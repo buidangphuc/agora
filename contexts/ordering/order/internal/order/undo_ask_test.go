@@ -195,7 +195,7 @@ func TestARulingOnCashIsToldTwice(t *testing.T) {
 	orderID, u := r.cashRefund("R1", orderv1.UndoBearer_UNDO_BEARER_SELLER)
 	start := time.Now().Truncate(time.Microsecond)
 	r.answer(orderID, u.ID, 1, start, nil)
-	ruling := store.Ruling{DisputeNews: store.DisputeNews{DisputeID: "d-1", ReturnID: u.ReturnID, Version: 2, At: start}, End: store.HoldRuledForBuyer, Whole: true}
+	ruling := store.Ruling{DisputeNews: store.DisputeNews{DisputeID: "d-1", OrderID: orderID, ReturnID: u.ReturnID, Version: 2, At: start}, End: store.HoldRuledForBuyer, Whole: true}
 	if _, _, err := r.returns.RuleReturn(t.Context(), ruling, start); err != nil {
 		t.Fatal(err)
 	}
