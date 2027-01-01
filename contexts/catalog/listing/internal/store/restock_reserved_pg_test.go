@@ -109,3 +109,28 @@ func restockBlind(t *testing.T, pool *pgxpool.Pool, delta int32) error {
 	_, err := modWriter(t, pool).UpdateTx(t.Context(), edit, modEv("L1"))
 	return err
 }
+
+func TestAUnitThatIsBackIsNotCountedTwice_Postgres(t *testing.T) {
+	for item, variant := range map[string]string{"listing": "", "variant": "V1"} {
+		t.Run(item, func(t *testing.T) {
+			repo, pool := newPGRepo(t.Context(), t)
+			seedStocked(t, repo, "L1", 10, store.Variant{ID: "V1", Name: "one", Stock: 10})
+			sell(t, repo, "R1", "L1", variant, 4)
+			if err := repo.ReturnStock(t.Context(), "K1", []store.ReturnedUnits{units("R1", 2)}); err != nil {
+				t.Fatalf("return: %v", err)
+			}
+			if err := restock(t, repo, pool, variant, math.MaxInt32-10); err != nil {
+				t.Fatalf("a restock that leaves room for the 2 units that are out: %v", err)
+			}
+			if err := restock(t, repo, pool, variant, 1); !errors.Is(err, store.ErrStockOverflow) {
+				t.Fatalf("a restock that leaves no room = %v, want ErrStockOverflow", err)
+			}
+			if err := repo.ReturnStock(t.Context(), "K2", []store.ReturnedUnits{units("R1", 2)}); err != nil {
+				t.Fatalf("return the rest: %v", err)
+			}
+			if got := stockOf(t, repo, variant); got != math.MaxInt32 {
+				t.Fatalf("stock = %d, want the maximum", got)
+			}
+		})
+	}
+}

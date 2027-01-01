@@ -34,8 +34,8 @@ func TestMigrationsBuildV1Outbox(t *testing.T) {
 	ctx := t.Context()
 	pool := openPool(ctx, t, testkit.MigratedDB(t).Owner)
 
-	if v := readVersion(t, pool); v.version != 5 || v.dirty {
-		t.Errorf("schema_migrations = %+v, want version 5 and clean", v)
+	if v := readVersion(t, pool); v.version != 6 || v.dirty {
+		t.Errorf("schema_migrations = %+v, want version 6 and clean", v)
 	}
 
 	type column struct {
@@ -207,5 +207,27 @@ func TestTheShopMigrationMarksHeldSellers(t *testing.T) {
 		if _, err := pool.Exec(t.Context(), q); err != nil {
 			t.Errorf("%s: %v", q, err)
 		}
+	}
+}
+
+func TestMigrationsBuildReservationReturns(t *testing.T) {
+	ctx := t.Context()
+	pool := openPool(ctx, t, testkit.MigratedDB(t).Owner)
+	var indexes []string
+	rows, err := pool.Query(ctx, `SELECT indexname::text FROM pg_indexes WHERE schemaname = current_schema() AND tablename = 'reservation_returns' ORDER BY 1`)
+	if err != nil {
+		t.Fatalf("indexes: %v", err)
+	}
+	for rows.Next() {
+		var n string
+		if err := rows.Scan(&n); err != nil {
+			t.Fatalf("scan index: %v", err)
+		}
+		indexes = append(indexes, n)
+	}
+	rows.Close()
+	want := []string{"reservation_returns_key_idx", "reservation_returns_pkey"}
+	if !slices.Equal(indexes, want) {
+		t.Fatalf("indexes = %v, want %v", indexes, want)
 	}
 }
