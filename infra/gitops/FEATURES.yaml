@@ -1686,12 +1686,213 @@ features:
       data: "None: scratch git repositories and the files of the repository."
     acceptance:
       - "When the workflow `ci` is read"
-      - "Then it starts on a push to `main` and by hand for all changed contexts or for one, no run is in a group, because Gitea cancels a waiting run of a group and the runner takes one job at a time anyway, and its second job is an automatic run that starts also when a context is red"
+      - "Then it starts on a push to `main` and by hand for all changed contexts or for one, no run is in a group, because Gitea cancels a waiting run of a group and the runner takes one job at a time anyway, and its second job is an automatic run that starts also when a context is red, but not after a superseded build"
     tags: [ops]
     status: not-testable
     tests:
       unit:
         - "tools/asdlc/tests/test_pipeline.py::test_a_merge_starts_the_ci"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.newest-a-build-stops-for-a-newer-main
+    title: "A build stops for a newer main"
+    persona: admin
+    priority: P1
+    summary: "A build stops for a newer main"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and the files of the repository."
+    acceptance:
+      - "When `main` moves before, between or after the builds of a run"
+      - "Then the build stops before the next context without an error and says so to the workflow"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_a_build_stops_for_a_newer_main"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.newest-a-superseded-build-starts-no-automatic-run
+    title: "A superseded build starts no automatic run"
+    persona: admin
+    priority: P1
+    summary: "A superseded build starts no automatic run"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and the files of the repository."
+    acceptance:
+      - "When the workflow `ci` is read"
+      - "Then the job `automatic` does not run after a superseded build, and still cleans old images when it runs"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_a_superseded_build_starts_no_automatic_run"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.newest-the-next-run-tests-what-an-older-one-released
+    title: "The next run tests what an older one released"
+    persona: admin
+    priority: P1
+    summary: "The next run tests what an older one released"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and the files of the repository."
+    acceptance:
+      - "When `main` moves before, between or after the releases of an automatic run"
+      - "Then the run ends without an error and without an e2e, and the next one tests everything that both released"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_an_automatic_run_stops_for_a_newer_main_and_the_next_one_tests_what_it_released"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.newest-a-run-with-nothing-to-release-tests-what-is-remembered
+    title: "A run with nothing to release tests what is remembered"
+    persona: admin
+    priority: P1
+    summary: "A run with nothing to release tests what is remembered"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and the files of the repository."
+    acceptance:
+      - "When an automatic run has nothing to release and a context is listed as untested"
+      - "Then its e2e runs, a context that no longer exists is dropped, and the list is empty"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_a_run_with_nothing_to_release_tests_what_is_remembered"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.newest-an-e2e-that-did-not-end-is-run-again
+    title: "An e2e that did not end is run again"
+    persona: admin
+    priority: P1
+    summary: "An e2e that did not end is run again"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and the files of the repository."
+    acceptance:
+      - "When the e2e is interrupted, crashes or could not run"
+      - "Then the contexts stay listed and the next run tests them"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_an_e2e_that_did_not_end_is_run_again"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.newest-a-red-e2e-is-not-repeated
+    title: "A red e2e is not repeated"
+    persona: admin
+    priority: P1
+    summary: "A red e2e is not repeated"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and the files of the repository."
+    acceptance:
+      - "When the e2e of an automatic run is red"
+      - "Then the run fails and the list is empty"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_a_red_e2e_is_not_repeated"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.newest-no-answer-is-no-newer-main
+    title: "No answer is no newer main"
+    persona: admin
+    priority: P1
+    summary: "No answer is no newer main"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and the files of the repository."
+    acceptance:
+      - "When Gitea does not answer, answers with an error or names the commit of the checkout"
+      - "Then the run goes on"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_no_answer_and_the_same_commit_are_no_newer_main"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.newest-a-release-by-hand-does-not-stop-for-main
+    title: "A release by hand does not stop for main"
+    persona: admin
+    priority: P1
+    summary: "A release by hand does not stop for main"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and the files of the repository."
+    acceptance:
+      - "When a context is built by name or released by hand"
+      - "Then `main` is not asked"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_pipeline.py::test_a_named_context_and_a_release_by_hand_do_not_stop_for_main"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.newest-only-the-parallel-stage-is-cut
+    title: "Only the parallel stage is cut"
+    persona: admin
+    priority: P1
+    summary: "Only the parallel stage is cut"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and the files of the repository."
+    acceptance:
+      - "When `main` moves while the e2e runs"
+      - "Then the parallel stage ends and the serial stage is not started, but a serial stage that runs is not cut"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_release_e2e.py::test_only_the_parallel_stage_can_be_cut"
+        - "tools/asdlc/tests/test_release_e2e.py::test_a_stop_before_the_serial_stage_starts_none"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.newest-a-cut-run-ends-with-its-children
+    title: "A cut run ends with its children"
+    persona: admin
+    priority: P1
+    summary: "A cut run ends with its children"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and the files of the repository."
+    acceptance:
+      - "When a stage is cut and its processes ignore the end signal"
+      - "Then they are killed"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_release_e2e.py::test_a_run_that_is_told_to_stop_ends_with_its_children"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gitops.ctxci-form-stops-automatic-run-never-lost

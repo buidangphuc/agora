@@ -818,7 +818,7 @@ The forms `deploy` and `rollback` SHALL accept further contexts for the same cal
 #### Scenario: A merge starts the CI
 
 - **WHEN** the workflow `ci` is read
-- **THEN** it starts on a push to `main` and by hand for all changed contexts or for one, no run is in a group, because Gitea cancels a waiting run of a group and the runner takes one job at a time anyway, and its second job is an automatic run that starts also when a context is red
+- **THEN** it starts on a push to `main` and by hand for all changed contexts or for one, no run is in a group, because Gitea cancels a waiting run of a group and the runner takes one job at a time anyway, and its second job is an automatic run that starts also when a context is red, but not after a superseded build
 - **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_a_merge_starts_the_ci`
 
 #### Scenario: A form is one job that nothing cancels
@@ -1006,7 +1006,7 @@ No pod of an environment SHALL be able to use a Secret of another one.
 After the CI of a merge, `pipeline.py auto <env>` SHALL release every `auto` context whose code or settings changed after the newest commit that was tried in that environment, one after
 another. A context without a green build SHALL be named and left as it is, which is no error of this run, because the CI is red for it. A context that failed SHALL wait for a newer change, and one that was rolled back for a
 change that is merged after the rollback. A release that was interrupted SHALL be started again. One context that fails
-SHALL NOT keep another from its release, and SHALL make the run fail. `auto` SHALL be allowed for `dev` only. `platform` SHALL be released first when its stores changed, and nothing after it when it fails. One run SHALL be followed by one e2e of all contexts that it released ("A release to dev is followed by its e2e" of `release-e2e`).
+SHALL NOT keep another from its release, and SHALL make the run fail. `auto` SHALL be allowed for `dev` only. `platform` SHALL be released first when its stores changed, and nothing after it when it fails. One run that is not superseded SHALL be followed by one e2e of all contexts that it released and of those that an older run left untested ("A release to dev is followed by its e2e" of `release-e2e`, "dev takes the newest main").
 
 #### Scenario: Only changed contexts are released
 
@@ -1171,3 +1171,67 @@ After every automatic release the registry and the cluster SHALL keep, for each 
 - **WHEN** a release or a rollback needs an image that is not in the registry
 - **THEN** the command fails, names the image, and no release file changes
 - **VERIFIED BY**: `tools/asdlc/tests/test_old_images.py` `test_a_release_whose_image_is_gone_is_refused`, `tools/asdlc/tests/test_old_images.py` `test_a_rollback_to_a_deleted_image_changes_nothing`, `tools/asdlc/tests/test_old_images.py` `test_a_service_without_a_database_can_go_back`
+
+### Requirement: dev takes the newest main
+
+When `refs/heads/main` of Gitea is another commit than the checkout, `pipeline.py ci` for all changed contexts and `pipeline.py auto` SHALL stop before the next context, without an error unless one happened before. A release that has begun SHALL end as usual. The e2e of an automatic run SHALL be cut in its parallel stage only. Every context that an automatic run released SHALL be tested by an e2e that ends, in this run or a later one. The forms, `deploy.py` by hand and a named context SHALL NOT stop.
+
+#### Scenario: A build stops for a newer main
+
+- **WHEN** `main` moves before, between or after the builds of a run
+- **THEN** the build stops before the next context without an error and says so to the workflow
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_a_build_stops_for_a_newer_main`
+
+#### Scenario: A superseded build starts no automatic run
+
+- **WHEN** the workflow `ci` is read
+- **THEN** the job `automatic` does not run after a superseded build, and still cleans old images when it runs
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_a_superseded_build_starts_no_automatic_run`
+
+#### Scenario: The next run tests what an older one released
+
+- **WHEN** `main` moves before, between or after the releases of an automatic run
+- **THEN** the run ends without an error and without an e2e, and the next one tests everything that both released
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_an_automatic_run_stops_for_a_newer_main_and_the_next_one_tests_what_it_released`
+
+#### Scenario: A run with nothing to release tests what is remembered
+
+- **WHEN** an automatic run has nothing to release and a context is listed as untested
+- **THEN** its e2e runs, a context that no longer exists is dropped, and the list is empty
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_a_run_with_nothing_to_release_tests_what_is_remembered`
+
+#### Scenario: An e2e that did not end is run again
+
+- **WHEN** the e2e is interrupted, crashes or could not run
+- **THEN** the contexts stay listed and the next run tests them
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_an_e2e_that_did_not_end_is_run_again`
+
+#### Scenario: A red e2e is not repeated
+
+- **WHEN** the e2e of an automatic run is red
+- **THEN** the run fails and the list is empty
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_a_red_e2e_is_not_repeated`
+
+#### Scenario: No answer is no newer main
+
+- **WHEN** Gitea does not answer, answers with an error or names the commit of the checkout
+- **THEN** the run goes on
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_no_answer_and_the_same_commit_are_no_newer_main`
+
+#### Scenario: A release by hand does not stop for main
+
+- **WHEN** a context is built by name or released by hand
+- **THEN** `main` is not asked
+- **VERIFIED BY**: `tools/asdlc/tests/test_pipeline.py` `test_a_named_context_and_a_release_by_hand_do_not_stop_for_main`
+
+#### Scenario: Only the parallel stage is cut
+
+- **WHEN** `main` moves while the e2e runs
+- **THEN** the parallel stage ends and the serial stage is not started, but a serial stage that runs is not cut
+- **VERIFIED BY**: `tools/asdlc/tests/test_release_e2e.py` `test_only_the_parallel_stage_can_be_cut`, `tools/asdlc/tests/test_release_e2e.py` `test_a_stop_before_the_serial_stage_starts_none`
+
+#### Scenario: A cut run ends with its children
+
+- **WHEN** a stage is cut and its processes ignore the end signal
+- **THEN** they are killed
+- **VERIFIED BY**: `tools/asdlc/tests/test_release_e2e.py` `test_a_run_that_is_told_to_stop_ends_with_its_children`
