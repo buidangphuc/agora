@@ -491,7 +491,7 @@ func disputeAgain(ctx context.Context, tx pgx.Tx, ids []string) error {
 	if len(ids) == 0 {
 		return nil
 	}
-	if _, err := tx.Exec(ctx, `UPDATE order_returns SET dispute_again_until = now() + make_interval(secs => $2), updated_at = now() WHERE id = ANY($1)`,
+	if _, err := tx.Exec(ctx, `UPDATE order_returns SET dispute_again_until = GREATEST(dispute_again_until, now() + make_interval(secs => $2)), updated_at = now() WHERE id = ANY($1)`,
 		ids, ReturnClaimWindow.Seconds()); err != nil {
 		return fmt.Errorf("give time to dispute again: %w", err)
 	}

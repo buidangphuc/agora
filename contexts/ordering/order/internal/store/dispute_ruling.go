@@ -20,6 +20,7 @@ type RulingPlan struct {
 	Cash   orderv1.UndoMoneyState
 	Lost   bool
 	After  error
+	Again  []string
 }
 
 func (p RulingPlan) Holds() Holds {
@@ -74,7 +75,11 @@ func PlanDisputeRuling(in UndoInput, r Ruling, now time.Time) (RulingPlan, error
 	}
 	if r.End != HoldRuledForBuyer {
 		plan.Lost = claim.Status == ReturnStatusRejected && claim.Holds.Shown()
-		return plan, nil
+		var err error
+		if claim.Status == ReturnStatusRejected {
+			plan.Again, err = ExtendedDisputesByClose(in, plan.Hold)
+		}
+		return plan, err
 	}
 	dec := RefundDecision{Order: in.Order, Claim: *claim, By: By{Role: orderv1.UndoActor_UNDO_ACTOR_DISPUTE}, Awarded: r.Award}
 	var err error
@@ -189,6 +194,9 @@ func (r *PostgresReturnRepository) RuleReturn(ctx context.Context, ruling Ruling
 		return OrderReturn{}, false, fmt.Errorf("end the time of the holds of return %q: %w", ret.ID, err)
 	}
 	if err := writeHold(ctx, tx, plan.Hold, ""); err != nil {
+		return OrderReturn{}, false, err
+	}
+	if err := disputeAgain(ctx, tx, plan.Again); err != nil {
 		return OrderReturn{}, false, err
 	}
 	holds := plan.Holds()

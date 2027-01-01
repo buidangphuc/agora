@@ -59,8 +59,10 @@ func (r *InMemoryReturnRepository) disputeAgain(ids []string) {
 	until := time.Now().Add(store.ReturnClaimWindow)
 	for _, id := range ids {
 		ret := r.returns[id]
-		ret.DisputeAgainUntil = &until
-		r.returns[id] = ret
+		if ret.DisputeAgainUntil == nil || ret.DisputeAgainUntil.Before(until) {
+			ret.DisputeAgainUntil = &until
+			r.returns[id] = ret
+		}
 	}
 }
 
@@ -151,6 +153,7 @@ func (r *InMemoryReturnRepository) RuleReturn(ctx context.Context, ruling store.
 	}
 	r.holds = cleared(r.holds, ruling.ReturnID)
 	r.putHold(plan.Hold)
+	r.disputeAgain(plan.Again)
 	if plan.After != nil {
 		return store.OrderReturn{}, false, plan.After
 	}
