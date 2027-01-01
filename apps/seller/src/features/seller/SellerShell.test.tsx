@@ -171,9 +171,7 @@ describe("seller inbox in the menu", () => {
   it("follows the orders and shows the unread count", () => {
     render(<SellerSidebar shop={shop} unread={2} />);
     const links = within(screen.getByRole("navigation")).getAllByRole("link");
-    const orders = links.findIndex(
-      (a) => a.textContent === "Quản lý đơn hàng",
-    );
+    const orders = links.findIndex((a) => a.textContent === "Quản lý đơn hàng");
     expect(links[orders + 1]).toBe(inbox());
     expect(inbox()).toHaveAttribute("href", "/seller/notifications");
     expect(inbox()).toHaveAccessibleName("Thông báo 2 chưa đọc");

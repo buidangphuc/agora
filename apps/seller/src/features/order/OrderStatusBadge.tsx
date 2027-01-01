@@ -1,7 +1,4 @@
-import {
-  OrderStatus,
-  ReturnStatus,
-} from "@fe-platform/contract/platform/order/v1/order_pb";
+import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { Tag, type TagColor } from "@fe-platform/ui/adapters/Tag";
 import React from "react";
 
@@ -13,44 +10,31 @@ const orderTone: Partial<Record<OrderStatus, TagColor>> = {
   [OrderStatus.CANCELLED]: "neutral",
 };
 
-const returnTone: Partial<Record<ReturnStatus, TagColor>> = {
-  [ReturnStatus.PENDING]: "warning",
-  [ReturnStatus.APPROVED]: "info",
-  [ReturnStatus.REJECTED]: "danger",
-  [ReturnStatus.REFUND_DECIDED]: "success",
-};
-
-export type OrderStatusBadgeProps = (
-  | { kind?: "order"; status: OrderStatus }
-  | { kind: "return"; status: ReturnStatus }
-) & {
+export interface OrderStatusBadgeProps {
+  status: OrderStatus;
   /** The status text from the view model (`statusText`). */
   label: string;
   "data-testid"?: string;
-};
+}
 
 /** Tone of a status; anything unrecognised is neutral. */
-export function orderStatusTone(
-  props: Pick<OrderStatusBadgeProps, "kind" | "status">,
-): TagColor {
-  const tone =
-    props.kind === "return"
-      ? returnTone[props.status as ReturnStatus]
-      : orderTone[props.status as OrderStatus];
-  return tone ?? "neutral";
+export function orderStatusTone({
+  status,
+}: Pick<OrderStatusBadgeProps, "status">): TagColor {
+  return orderTone[status] ?? "neutral";
 }
 
 /**
- * The one place an order or return status is presented: a `Tag` in a semantic
- * tone (never the brand colour). Server-compatible.
+ * The one place an order status is presented: a `Tag` in a semantic tone
+ * (never the brand colour). Server-compatible.
  */
 export function OrderStatusBadge({
   label,
+  status,
   "data-testid": testId,
-  ...status
 }: OrderStatusBadgeProps) {
   return (
-    <Tag color={orderStatusTone(status)} data-testid={testId}>
+    <Tag color={orderStatusTone({ status })} data-testid={testId}>
       {label}
     </Tag>
   );

@@ -2,7 +2,7 @@ import { readdirSync } from "node:fs";
 import { relative } from "node:path";
 import { expect, it } from "vitest";
 
-import { notificationHref } from "@/features/seller/domain/notificationHref";
+import { notificationHref } from "@/features/seller/notificationHref";
 
 const pages = readdirSync(__dirname, { recursive: true, withFileTypes: true })
   .filter((entry) => entry.isFile() && entry.name === "page.tsx")

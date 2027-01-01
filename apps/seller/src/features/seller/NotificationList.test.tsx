@@ -48,9 +48,7 @@ describe("NotificationList", () => {
     const link = screen.getByTestId("notification-item");
     await user.click(link);
     await user.click(link);
-    await waitFor(() =>
-      expect(push).toHaveBeenCalledWith("/seller/orders/O1"),
-    );
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/seller/orders/O1"));
     expect(markAsRead).toHaveBeenCalledTimes(1);
     expect(markAsRead).toHaveBeenCalledWith({ id: "n1" });
 

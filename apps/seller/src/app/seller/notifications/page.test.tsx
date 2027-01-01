@@ -145,9 +145,7 @@ describe("seller notifications page", () => {
       "/seller/notifications",
     );
     expect(screen.queryByText("Chưa có thông báo nào.")).toBeNull();
-    expect(
-      screen.getByRole("link", { name: "Thông báo" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Thông báo" })).toBeInTheDocument();
     expect(await violations(failed.container)).toEqual([]);
     failed.unmount();
 

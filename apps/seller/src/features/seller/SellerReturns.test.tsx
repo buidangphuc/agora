@@ -151,7 +151,7 @@ beforeEach(() => vi.clearAllMocks());
 describe("SellerReturns list", () => {
   const OPEN: Partial<Record<UndoStage, UndoAction[]>> = {
     [UndoStage.RETURN_WAITING_SELLER]: [APPROVE, REJECT],
-    [UndoStage.REFUND_SCHEDULED]: [REFUND_NOW, REJECT],
+    [UndoStage.REFUND_SCHEDULED]: [REJECT, REFUND_NOW],
     [UndoStage.SELLER_OWES_CASH]: [REPORT_CASH_PAID],
   };
   const LABEL: Partial<Record<UndoAction, string>> = {
@@ -213,7 +213,7 @@ describe("SellerReturns list", () => {
     expect(rows.map((r) => r.dataset.returnId)).toEqual(["r1", "r2", "r3"]);
     for (const [row, ids] of [
       [rows[0], ["undo-action-approve", "undo-action-reject"]],
-      [rows[1], ["undo-action-refund", "undo-action-reject"]],
+      [rows[1], ["undo-action-reject", "undo-action-refund"]],
       [rows[2], ["undo-action-cash-paid"]],
     ] as const) {
       expect(
@@ -303,22 +303,14 @@ describe("SellerReturns list", () => {
       'Trả 30.000đ tiền mặt cho người mua, rồi bấm "Đã trả".',
       ["Đã trả"],
     ],
-    [
-      UndoStage.SELLER_SAYS_PAID,
-      "Chờ người mua xác nhận đã nhận 30.000đ.",
-      [],
-    ],
+    [UndoStage.SELLER_SAYS_PAID, "Chờ người mua xác nhận đã nhận 30.000đ.", []],
     [
       UndoStage.SELLER_OWES_RULED,
       "Agora yêu cầu bạn trả 30.000đ cho người mua.",
       [],
     ],
     [UndoStage.UNDO_DONE, "Khoản hoàn này đã xong.", []],
-    [
-      UndoStage.CASH_CLOSED,
-      "Agora đã đóng khoản tiền mặt 30.000đ này.",
-      [],
-    ],
+    [UndoStage.CASH_CLOSED, "Agora đã đóng khoản tiền mặt 30.000đ này.", []],
   ])(
     "offers to report the cash only while it is owed: %s",
     (stage, text, buttons) => {
@@ -467,7 +459,10 @@ describe("SellerReturns acts", () => {
   it("a failed quote is not guessed", async () => {
     vi.mocked(quoteUndoAction)
       .mockResolvedValueOnce({ status: "unavailable" })
-      .mockResolvedValueOnce({ status: "refused", error: "Đã đổi trạng thái." });
+      .mockResolvedValueOnce({
+        status: "refused",
+        error: "Đã đổi trạng thái.",
+      });
     renderUndos([approved()]);
     const user = setupUser();
     await user.click(screen.getByTestId("undo-action-refund"));
@@ -480,9 +475,7 @@ describe("SellerReturns acts", () => {
     expect(await violations(dialog)).toEqual([]);
 
     await user.click(within(dialog).getByRole("button", { name: "Thử lại" }));
-    await waitFor(() =>
-      expect(dialog).toHaveTextContent("Đã đổi trạng thái."),
-    );
+    await waitFor(() => expect(dialog).toHaveTextContent("Đã đổi trạng thái."));
     expect(confirmButton()).toBeDisabled();
     expect(dialog).not.toHaveTextContent("75.290đ");
     expect(refundReturnAction).not.toHaveBeenCalled();

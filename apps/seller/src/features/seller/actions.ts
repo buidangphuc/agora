@@ -24,9 +24,18 @@ import {
   reportCashPaid,
 } from "@/lib/gateway/orders";
 import { requestPayout } from "@/lib/gateway/payment";
+import {
+  type QuoteAsk,
+  type QuoteResult,
+  quoteReturn,
+} from "@/lib/gateway/undos";
 import { errorReason } from "@fe-platform/contract/errors";
+import { orderErrorReason } from "@fe-platform/contract/order-errors";
 import { ListingStatus } from "@fe-platform/contract/platform/listing/v1/listing_pb";
-import { ReturnDecision } from "@fe-platform/contract/platform/order/v1/order_pb";
+import {
+  ReturnDecision,
+  ReturnRejectReason,
+} from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PlanTier } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 import type { ViewShop } from "@fe-platform/contract/views/shops";
 
@@ -168,9 +177,16 @@ export async function approveReturnAction(
 export async function rejectReturnAction(
   returnId: string,
   orderId: string,
+  reason: ReturnRejectReason,
 ): Promise<ActionResult<ViewOrderReturn>> {
+  if (
+    reason === ReturnRejectReason.UNSPECIFIED ||
+    ReturnRejectReason[reason] === undefined
+  ) {
+    return fail(GENERIC_ERROR_MESSAGE);
+  }
   return moveReturn(orderId, () =>
-    decideReturn(returnId, ReturnDecision.REJECT),
+    decideReturn(returnId, ReturnDecision.REJECT, reason),
   );
 }
 
@@ -181,6 +197,23 @@ export async function refundReturnAction(
   return moveReturn(orderId, () =>
     decideReturn(returnId, ReturnDecision.REFUND_NOW),
   );
+}
+
+export async function quoteUndoAction(ask: QuoteAsk): Promise<QuoteResult> {
+  try {
+    return {
+      status: "ok",
+      quote: await quoteReturn(ask.orderId, ask.returnId),
+    };
+  } catch (err) {
+    const { code } = ConnectError.from(err);
+    const refused =
+      (code === Code.FailedPrecondition || code === Code.InvalidArgument) &&
+      orderErrorReason(err) !== "";
+    return refused
+      ? { status: "refused", error: sellerOrderError(err) }
+      : { status: "unavailable" };
+  }
 }
 
 export async function reportCashPaidAction(

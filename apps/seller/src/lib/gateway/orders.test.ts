@@ -17,7 +17,6 @@ import { makeClients } from "./client.js";
 import {
   getOrder,
   getTracking,
-  listOrderReturns,
   listSellerOrders,
   listSellerOrdersPage,
   shipOrder,
@@ -169,42 +168,6 @@ describe("orders gateway wrapper", () => {
       vi.fn().mockRejectedValue(new ConnectError("down", Code.Unavailable)),
     );
     await expect(getTracking("o1")).resolves.toEqual({ status: "unavailable" });
-  });
-
-  it("listOrderReturns maps the returns through the gateway", async () => {
-    const listOrderReturnsRpc = vi.fn().mockResolvedValue({
-      returns: [
-        {
-          id: "r1",
-          orderId: "o1",
-          reason: "hỏng",
-          refundAmount: 200000n,
-          status: ReturnStatus.REFUND_DECIDED,
-          canEscalate: false,
-        },
-      ],
-    });
-    stubOrder({ listOrderReturns: listOrderReturnsRpc });
-    const res = await listOrderReturns("o1");
-    expect(listOrderReturnsRpc).toHaveBeenCalledWith({ orderId: "o1" });
-    expect(res).toEqual([
-      {
-        id: "r1",
-        orderId: "o1",
-        reason: "hỏng",
-        kind: ReturnKind.GOODS,
-        refundAmount: 200000,
-        status: ReturnStatus.REFUND_DECIDED,
-        statusText: "Đã chấp nhận hoàn tiền",
-        canEscalate: false,
-        autoRefundAt: "",
-        cashPart: 0,
-        xuPart: 0,
-        voucherPart: 0,
-        valuedAt: "",
-        moneyState: UndoMoneyState.UNSPECIFIED,
-      },
-    ]);
   });
 });
 
