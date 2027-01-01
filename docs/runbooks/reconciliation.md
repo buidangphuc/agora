@@ -90,6 +90,7 @@ The unit may be sold twice. Compare the stock of the listing with what the shop 
 - `listing` has fewer than `order` reads as returned: the shop misses stock. Compare with what the shop has on the shelf and tell the seller, who raises the stock. No tool sends the units again.
 - `listing` has more: the units may be sold twice. A bug; keep the item, tell the seller to compare the stock.
 - Units that stay owed are not an item. They raise `StockReturnOwed`, see `docs/runbooks/alerts.md`.
+- The nightly run does not see a mark that turns from OWED to RETURNED 3 days or more after the last change of the order. Check that order by hand, see `StockReturnOwed` in `docs/runbooks/alerts.md`.
 
 ## `ReconciliationNotRunning`
 

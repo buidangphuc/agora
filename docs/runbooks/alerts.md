@@ -148,6 +148,7 @@ The seller of a return said that units can be sold again, and `order` could not 
 1. Read the log of `order` for the errors of the stock sweep; a refused return is logged with its `undo_id` and the code.
 2. If `listing` does not answer, bring it back; the sweep then clears the marks.
 3. A refusal of one return does not stop the others. `UNIMPLEMENTED` means that `listing` is older than `order`: release `listing`. Any other refusal is a bug; compare the reservations of the undo in `order_undo_lines` and `order_items` with `listing`.
+4. When the return read OWED for 3 days or more, no nightly run compares its units after the mark clears, whether the sweep or a person cleared it: RETURNED does not change `orders.updated_at`. Read `updated_at` of the order (`order_undos.order_id` of the `undo_id`), then run `/server reconcile -from <day> -to <day>` for that day in Vietnam time in the container of `order`, and read the `returned_stock` items, see `docs/runbooks/reconciliation.md`.
 
 ## Read fired alerts
 `kubectl -n marketplace logs deploy/webhook-logger --tail=50` (lines with `"event": "alert"`, `status` firing/resolved, `runbook`).
