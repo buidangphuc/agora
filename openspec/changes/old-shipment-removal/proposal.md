@@ -21,6 +21,10 @@
 - Rollback to the previous version keeps working: no migration, and the tables stay.
 - The unique index `orders_tracking_number_key` alone keeps parcel codes unique.
 
+## Data classification
+
+No new data. One read of parcel data is removed; the rows that stay hold no personal data.
+
 ## Threat model
 
 - Surface shrinks: one read of shipment data and one write path are removed.

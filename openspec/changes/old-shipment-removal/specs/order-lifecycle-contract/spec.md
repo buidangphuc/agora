@@ -6,5 +6,5 @@ The contract SHALL NOT declare `CreateShipment`, `GetShipmentTracking`, their me
 
 #### Scenario: Old shipment: The contract declares none of it
 - **WHEN** the descriptors of `order.proto` and `notification.proto` are read
-- **THEN** the two RPCs, the six messages and the enum are absent, and the three fields are absent and reserved
+- **THEN** the two RPCs, the six messages and the enum do not exist, and the three fields do not exist and are reserved
 - **VERIFIED BY**: `contracts/platform/order/v1/old_shipment_contract_test.go` `TestTheOldShipmentIsGone`

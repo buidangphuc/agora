@@ -8239,7 +8239,7 @@ features:
     services: [contracts]
     acceptance:
       - "When the descriptors of `order.proto` and `notification.proto` are read"
-      - "Then the two RPCs, the six messages and the enum are absent, and the three fields are absent and reserved"
+      - "Then the two RPCs, the six messages and the enum do not exist, and the three fields do not exist and are reserved"
     tags: [unit]
     status: not-testable
     tests:
