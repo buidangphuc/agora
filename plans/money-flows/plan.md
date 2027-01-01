@@ -132,7 +132,7 @@ States and answers are the only fields of an undo that change after it is writte
 
 | Table | Built |
 |---|---|
-| `order_items` | + `position`, `goods_value`, `reservation_id`, all filled for older orders. A bundle line and a plain line of one listing are two lines with two reservations, and the order of the lines decides the rounding |
+| `order_items` | + `position`, `goods_value`, `reservation_id`. `position` and `goods_value` are filled for older orders, `reservation_id` where a reservation of the order matches the line, else empty. A bundle line and a plain line of one listing are two lines with two reservations, and the order of the lines decides the rounding |
 | `order_returns` | + `request_key`, unique per order. Older claims for goods became `refund_only`, as they have no lines |
 | `order_return_lines`, `order_undo_lines` | new; `restock_quantity` is empty until the seller answers |
 | `order_undos` | + `asked_value`, `stock_state` (`none`, `waiting_seller`, `owed`, `returned`, `written_off`; only a return is not `none`), `stock_state_at` |
@@ -342,7 +342,7 @@ A script computed these tables and ran 200,000 random orders, half of them with 
 - Shipping is due on a claim for goods when after it every unit counts as undone and the fault is not the buyer's; `OTHER` is the buyer's fault. A ruling gives it whatever the reason.
 - While a claim without goods is pending, approved or decided, no return of goods can be asked on the order (`CLAIMED_WITHOUT_GOODS`).
 - What other open claims reserve is taken off from a new claim, a goodwill refund and a ruling on a rejected claim, not at the decision of an open one.
-- A rejected claim reserves nothing. A ruling on it gives what is still free and waits while open claims hold all the goods.
+- A rejected claim reserves nothing, except on a cash order: there a goodwill refund leaves free the goods that a ruling on the largest rejected claim could still give, never the shipping fee. A ruling on a rejected claim gives what is still free and waits while open claims hold all the goods.
 - The sum of all undos still never passes what the buyer gave.
 
 ## 8. Contracts
@@ -537,11 +537,12 @@ Reader first, then writer, then delete. One draft PR per step, contract first, O
 
 M1 to M5 go in this order. M6, M7 and M8 are independent of each other.
 
+After M5 one can stop with true amounts, one process for online and COD and one status; findings 4, 5, 9, 11, 12 and the notices of rulings and payouts are then still open.
+
 **As built (M6).** The changes `return-lines-contract`, `stock-comes-back-by-part`, `returns-name-their-lines`, `notices-of-lines` and `lines-in-the-apps`. Contracts are additive: nothing was removed. Deviations from this plan beyond the blocks in sections 5, 7 and 11:
 - `analytics` keeps reading the sums of an undo, not its lines. "Units sold in 30 days" keep a returned unit until all goods of its order are back (`BACKLOG.md`).
 - A goodwill claim has an empty request key: the id of its undo already holds the refund id.
 - The notices name the units with the codes 120 and 121.
-After M5 one can stop with true amounts, one process for online and COD and one status; findings 4, 5, 9, 11, 12 and the notices of rulings and payouts are then still open.
 
 **Findings on `payment` taken over from the typed codes audit** (2026-12-31, on the owner's word):
 
