@@ -90,7 +90,8 @@ func TestSalesBeforeTheStockWasKnownDoNotRaiseThePace(t *testing.T) {
 	s := newStockShop(t)
 	s.stocked("lst-a", 30, 10*stockDay)
 	s.stocked("lst-b", 30, 10*stockDay)
-	s.sale("lst-a", "", 20, 1000, ago(stockDay))
+	s.sale("lst-a", "", 19, 1000, ago(stockDay))
+	s.sale("lst-a", "", 1, 1000, ago(10*stockDay))
 	s.sale("lst-a", "", 40, 1000, ago(15*stockDay))
 	s.sale("lst-b", "", 40, 1000, ago(15*stockDay))
 
