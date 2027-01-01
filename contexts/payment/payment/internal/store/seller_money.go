@@ -46,6 +46,14 @@ func NewSellerMoney(ob *outbox.Store, rows SellerMoneyRows) *SellerMoney {
 	return &SellerMoney{outbox: ob, rows: rows}
 }
 
+func (m *SellerMoney) TellPayout(ctx context.Context, tx pgx.Tx, p PayoutRequest) error {
+	return tell(ctx, tx, m.outbox, p.SellerID, p, m.rows.Payout)
+}
+
+func (m *SellerMoney) TellUnmatched(ctx context.Context, tx pgx.Tx, c UnmatchedChange) error {
+	return tell(ctx, tx, m.outbox, c.BuyerID, c, m.rows.Unmatched)
+}
+
 func (m *SellerMoney) TellBalance(ctx context.Context, tx pgx.Tx, c BalanceChange) error {
 	return tell(ctx, tx, m.outbox, c.SellerID, c, m.rows.Balance)
 }

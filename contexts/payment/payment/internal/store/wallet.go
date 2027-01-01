@@ -53,6 +53,15 @@ type PayoutRequest struct {
 	ResolutionReason string
 	ResolvedBy       string
 	ResolvedAt       time.Time
+	TransferCode     string
+	Failure          paymentv1.PayoutFailure
+	RejectReason     paymentv1.PayoutRejectReason
+	ApprovedBy       string
+	ApprovedAt       time.Time
+	PaidAt           time.Time
+	Unclaimed        bool
+	Version          int32
+	UpdatedAt        time.Time
 }
 
 type PayoutResolution struct {

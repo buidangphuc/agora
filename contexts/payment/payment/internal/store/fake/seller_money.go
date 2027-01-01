@@ -106,6 +106,28 @@ func (m *memoryMoney) tellBalance(c store.BalanceChange) {
 	}
 }
 
+func (r *InMemoryLedgerRepository) Erase(userID string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.money.erased[userID] = true
+}
+
+func (r *InMemoryLedgerRepository) TellPayout(p store.PayoutRequest) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if !r.money.erased[p.SellerID] {
+		r.money.payouts = append(r.money.payouts, p)
+	}
+}
+
+func (r *InMemoryLedgerRepository) TellUnmatched(c store.UnmatchedChange) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if !r.money.erased[c.BuyerID] {
+		r.money.loose = append(r.money.loose, c)
+	}
+}
+
 // AfterEntries mirrors SellerMoney.AfterEntries for batches that are booked already.
 func (r *InMemoryLedgerRepository) AfterEntries(e store.Entered) error {
 	r.mu.Lock()
