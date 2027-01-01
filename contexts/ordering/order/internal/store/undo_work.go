@@ -181,6 +181,19 @@ func (r *PostgresOrderRepository) ReadUndoInputs(ctx context.Context, orderIDs [
 		return nil, fmt.Errorf("read undos: %w", err)
 	}
 
+	items, err := queryOrderItems(ctx, tx, `SELECT `+orderItemColumns+` FROM order_items WHERE order_id = ANY($1) ORDER BY order_id, position`, orderIDs)
+	if err != nil {
+		return nil, fmt.Errorf("read items: %w", err)
+	}
+	claimLines, err := readClaimLines(ctx, tx, `r.order_id = ANY($1)`, orderIDs)
+	if err != nil {
+		return nil, fmt.Errorf("read return lines: %w", err)
+	}
+	undoLines, err := readUndoLines(ctx, tx, `u.order_id = ANY($1)`, orderIDs)
+	if err != nil {
+		return nil, fmt.Errorf("read undo lines: %w", err)
+	}
+
 	out := make(map[string]UndoInput, len(orders))
 	for _, o := range orders {
 		out[o.ID] = UndoInput{Order: o}
@@ -195,7 +208,13 @@ func (r *PostgresOrderRepository) ReadUndoInputs(ctx context.Context, orderIDs [
 		in.Undos = append(in.Undos, u)
 		out[u.OrderID] = in
 	}
+	for _, item := range items {
+		in := out[item.OrderID]
+		in.Order.Items = append(in.Order.Items, item)
+		out[item.OrderID] = in
+	}
 	for id, in := range out {
+		in.addLines(claimLines, undoLines)
 		in.attach()
 		out[id] = in
 	}

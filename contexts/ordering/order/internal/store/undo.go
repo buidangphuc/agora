@@ -254,7 +254,7 @@ func (w undoWriter) writeUndo(ctx context.Context, tx pgx.Tx, d DecidedUndo) (De
 const undoColumns = `id, order_id, COALESCE(return_id, ''), seq, kind, actor, channel, before_value, value, goods_value, shipping_value,
 	money, xu, platform_voucher, all_goods_undone, money_state, money_state_at, dispute_from, cash_reported_at, xu_owed, decided_at, borne_by,
 	version, booking_state, booking_state_at, answer_code, late_money, seller_net, note, cash_close_note,
-	COALESCE(length(decided_event), 0) > 0`
+	COALESCE(length(decided_event), 0) > 0, asked_value, stock_state, stock_state_at`
 
 type withColumns struct {
 	row  pgx.Row
@@ -264,10 +264,10 @@ type withColumns struct {
 func (w withColumns) Scan(dest ...any) error { return w.row.Scan(append(dest, w.more...)...) }
 
 func scanUndo(row pgx.Row, u *Undo) error {
-	var kind, actor, channel, state, bearer, booking, code string
+	var kind, actor, channel, state, bearer, booking, code, stock string
 	if err := row.Scan(&u.ID, &u.OrderID, &u.ReturnID, &u.Seq, &kind, &actor, &channel, &u.Before, &u.Value, &u.Goods, &u.Shipping,
 		&u.Money, &u.Xu, &u.Voucher, &u.AllGoodsUndone, &state, &u.MoneyStateAt, &u.DisputeFrom, &u.CashReportedAt, &u.XuOwed, &u.DecidedAt, &bearer,
-		&u.Version, &booking, &u.BookingAt, &code, &u.LateMoney, &u.SellerNet, &u.Note, &u.CloseNote, &u.Repeatable); err != nil {
+		&u.Version, &booking, &u.BookingAt, &code, &u.LateMoney, &u.SellerNet, &u.Note, &u.CloseNote, &u.Repeatable, &u.Asked, &stock, &u.StockStateAt); err != nil {
 		return err
 	}
 	u.Kind, _ = enumtext.Parse[orderv1.UndoKind](kind)
@@ -277,6 +277,7 @@ func scanUndo(row pgx.Row, u *Undo) error {
 	u.BorneBy, _ = enumtext.Parse[orderv1.UndoBearer](bearer)
 	u.Booking, _ = enumtext.Parse[paymentv1.UndoBookingState](booking)
 	u.Refusal, _ = enumtext.Parse[paymentv1.UndoRefusal](code)
+	u.StockState, _ = enumtext.Parse[orderv1.UndoStockState](stock)
 	return nil
 }
 

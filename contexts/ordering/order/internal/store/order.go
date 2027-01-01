@@ -430,7 +430,11 @@ func (r *PostgresOrderRepository) loadItems(ctx context.Context, orderID string)
 
 func loadOrderItems(ctx context.Context, q rowQuerier, orderID string) ([]OrderItem, error) {
 	const sqlQ = `SELECT ` + orderItemColumns + ` FROM order_items WHERE order_id = $1 ORDER BY position`
-	rows, err := q.Query(ctx, sqlQ, orderID)
+	return queryOrderItems(ctx, q, sqlQ, orderID)
+}
+
+func queryOrderItems(ctx context.Context, q rowQuerier, sqlQ string, arg any) ([]OrderItem, error) {
+	rows, err := q.Query(ctx, sqlQ, arg)
 	if err != nil {
 		return nil, err
 	}

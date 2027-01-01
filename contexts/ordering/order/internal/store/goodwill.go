@@ -101,9 +101,6 @@ func (r *PostgresReturnRepository) RefundGoodwill(ctx context.Context, orderID s
 		}
 		return Undo{}, fmt.Errorf("lock order %q: %w", orderID, err)
 	}
-	if o.Items, err = loadOrderItems(ctx, tx, o.ID); err != nil {
-		return Undo{}, fmt.Errorf("load items of order %q: %w", o.ID, err)
-	}
 
 	var applied Undo
 	err = scanUndo(tx.QueryRow(ctx, `SELECT `+undoColumns+` FROM order_undos WHERE id = $1`, g.UndoID()), &applied)

@@ -40,8 +40,71 @@ func readUndoInput(ctx context.Context, q rowQuerier, o Order) (UndoInput, error
 	}); err != nil {
 		return UndoInput{}, fmt.Errorf("read the undos of order %q: %w", o.ID, err)
 	}
+	if in.Order.Items, err = loadOrderItems(ctx, q, o.ID); err != nil {
+		return UndoInput{}, fmt.Errorf("read the items of order %q: %w", o.ID, err)
+	}
+	claimLines, err := readClaimLines(ctx, q, `r.order_id = $1`, o.ID)
+	if err != nil {
+		return UndoInput{}, fmt.Errorf("read the return lines of order %q: %w", o.ID, err)
+	}
+	undoLines, err := readUndoLines(ctx, q, `u.order_id = $1`, o.ID)
+	if err != nil {
+		return UndoInput{}, fmt.Errorf("read the undo lines of order %q: %w", o.ID, err)
+	}
+	in.addLines(claimLines, undoLines)
 	in.attach()
 	return in, nil
+}
+
+func readClaimLines(ctx context.Context, q rowQuerier, where string, arg any) (map[string][]ClaimLine, error) {
+	rows, err := q.Query(ctx, `SELECT l.return_id, l.order_item_id, l.quantity FROM order_return_lines l JOIN order_returns r ON r.id = l.return_id WHERE `+where, arg)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string][]ClaimLine{}
+	var id string
+	var line ClaimLine
+	_, err = pgx.ForEachRow(rows, []any{&id, &line.ItemID, &line.Quantity}, func() error {
+		out[id] = append(out[id], line)
+		return nil
+	})
+	return out, err
+}
+
+func readUndoLines(ctx context.Context, q rowQuerier, where string, arg any) (map[string][]UndoLine, error) {
+	rows, err := q.Query(ctx, `SELECT l.undo_id, l.order_item_id, l.quantity, l.goods_value, l.counts_as_undone, l.restock_quantity
+		FROM order_undo_lines l JOIN order_undos u ON u.id = l.undo_id WHERE `+where, arg)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string][]UndoLine{}
+	for rows.Next() {
+		var id string
+		var line UndoLine
+		if err := rows.Scan(&id, &line.ItemID, &line.Quantity, &line.GoodsValue, &line.CountsAsUndone, &line.Restock); err != nil {
+			return nil, err
+		}
+		out[id] = append(out[id], line)
+	}
+	return out, rows.Err()
+}
+
+func (in *UndoInput) addLines(claims map[string][]ClaimLine, undos map[string][]UndoLine) {
+	at := make(map[string]int, len(in.Order.Items))
+	for i, item := range in.Order.Items {
+		at[item.ID] = i
+	}
+	for i := range in.Claims {
+		lines := claims[in.Claims[i].ID]
+		slices.SortFunc(lines, func(a, b ClaimLine) int { return at[a.ItemID] - at[b.ItemID] })
+		in.Claims[i].Lines = lines
+	}
+	for i := range in.Undos {
+		lines := undos[in.Undos[i].ID]
+		slices.SortFunc(lines, func(a, b UndoLine) int { return at[a.ItemID] - at[b.ItemID] })
+		in.Undos[i].Lines = lines
+	}
 }
 
 func (in *UndoInput) attach() {
