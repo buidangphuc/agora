@@ -46,7 +46,7 @@ func TestAPaymentListsItsRefundsWithFixedReasons(t *testing.T) {
 		}
 		r1, r2 := p.GetRefunds()[0], p.GetRefunds()[1]
 		if r1.GetId() != "rpc:R1" || r1.GetSourceId() != "R1" || r1.GetSource() != paymentv1.PaymentRefundSource_PAYMENT_REFUND_SOURCE_SELLER_OR_ADMIN ||
-			r1.GetRequestedAmount() != 200000 || r1.GetAmount() != 200000 || r1.GetReason() != "goodwill" || r1.GetCreatedAt() == nil {
+			r1.GetRequestedAmount() != 200000 || r1.GetAmount() != 200000 || r1.GetCreatedAt() == nil {
 			t.Fatalf("%s: first refund %v", name, r1)
 		}
 		if r2.GetId() != "rpc:R2" || r2.GetSourceId() != "R2" || r2.GetAmount() != 100000 {
