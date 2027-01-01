@@ -163,6 +163,20 @@ func checkItem(ctx context.Context, q DBTX, sellerID string, s ReconciliationSub
 	return item.itemText, nil
 }
 
+func rightDebitOfOpenPayout(ctx context.Context, q DBTX, b books.Batch) (bool, error) {
+	var sellerID string
+	var amount int64
+	err := q.QueryRow(ctx, `SELECT seller_id, amount FROM payout_requests WHERE id = $1 AND status = ANY($2)`,
+		b.ReferenceID, openPayoutStatuses).Scan(&sellerID, &amount)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("read the payout of a batch: %w", err)
+	}
+	return b.SameContent(books.PayoutBatch(b.ReferenceID, sellerID, amount)), nil
+}
+
 func targetOf(ctx context.Context, q DBTX, in AdjustmentAsked) (correctionTarget, error) {
 	var out correctionTarget
 	var explained ReconciliationSubject
@@ -183,6 +197,15 @@ func targetOf(ctx context.Context, q DBTX, in AdjustmentAsked) (correctionTarget
 		}
 		if !found || b.SellerID != in.SellerID || !slices.ContainsFunc(b.Lines, func(l books.Line) bool { return l.Account == books.Seller }) {
 			return out, ErrAdjustmentTarget
+		}
+		if in.Amount > 0 && b.Kind == books.KindPayout {
+			right, err := rightDebitOfOpenPayout(ctx, q, b)
+			if err != nil {
+				return out, err
+			}
+			if right {
+				return out, ErrAdjustmentPayoutOpen
+			}
 		}
 		out.orderID = b.OrderID
 		explained, explains = ExplainedBy(b)

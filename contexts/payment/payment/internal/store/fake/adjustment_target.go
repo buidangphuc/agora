@@ -122,6 +122,12 @@ func (c *InMemoryCorrections) checkItem(sellerID string, s store.ReconciliationS
 	return it, nil
 }
 
+func (c *InMemoryCorrections) rightDebitOfOpenPayout(b books.Batch) bool {
+	p, found := c.wallet.payouts[b.ReferenceID]
+	return found && b.Kind == books.KindPayout && (p.Status == store.PayoutStatusPending || p.Status == store.PayoutStatusProcessing) &&
+		b.SameContent(books.PayoutBatch(p.ID, p.SellerID, p.Amount))
+}
+
 func (c *InMemoryCorrections) targetOf(in store.AdjustmentAsked) (memoryTarget, error) {
 	var out memoryTarget
 	var explained store.ReconciliationSubject
@@ -139,6 +145,9 @@ func (c *InMemoryCorrections) targetOf(in store.AdjustmentAsked) (memoryTarget, 
 		b, found := c.settlement.ledger.books.batches[in.CorrectsBatchID]
 		if !found || b.SellerID != in.SellerID || !slices.ContainsFunc(b.Lines, func(l books.Line) bool { return l.Account == books.Seller }) {
 			return out, store.ErrAdjustmentTarget
+		}
+		if in.Amount > 0 && c.rightDebitOfOpenPayout(b) {
+			return out, store.ErrAdjustmentPayoutOpen
 		}
 		out.orderID = b.OrderID
 		explained, explains = store.ExplainedBy(b)

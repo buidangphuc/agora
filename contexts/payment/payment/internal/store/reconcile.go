@@ -353,6 +353,10 @@ func (b *ReconcileBooks) PayoutErrors(ctx context.Context, from, to time.Time, p
 	return out, err
 }
 
+func cameBack(status PayoutStatus) bool {
+	return status == PayoutStatusRejected || status == PayoutStatusFailed
+}
+
 func (p payoutRow) check(stored map[string]books.Batch) []BookError {
 	var ours, theirs []string
 	wrong := func(want, got string) {
@@ -370,10 +374,10 @@ func (p payoutRow) check(stored map[string]books.Batch) []BookError {
 		back, owed = books.PayoutUnclaimedBatch(p.ID, p.SellerID, p.Amount), "back to Agora"
 	}
 	got, found := stored[back.ID]
-	switch cameBack := p.Status == PayoutStatusRejected || p.Status == PayoutStatusFailed; {
-	case cameBack && (!found || got.Kind != back.Kind || !got.SameContent(back)):
+	switch isBack := cameBack(p.Status); {
+	case isBack && (!found || got.Kind != back.Kind || !got.SameContent(back)):
 		wrong(fmt.Sprintf("%s: %d", owed, p.Amount), p.describe(got, found, string(got.Kind), "nothing came back"))
-	case !cameBack && found:
+	case !isBack && found:
 		wrong("nothing came back", p.describe(got, found, string(got.Kind), ""))
 	}
 	if len(ours) == 0 {

@@ -360,14 +360,22 @@ var (
 // WithinDebt says that a correction of amount pays at most what a seller with this balance owes.
 func WithinDebt(balance, amount int64) bool { return balance < 0 && amount <= -balance }
 
+// IsDebtReason says that the reason has no target but the seller.
+func IsDebtReason(reason paymentv1.AdjustmentReason) bool {
+	return reason == paymentv1.AdjustmentReason_ADJUSTMENT_REASON_DEBT_REPAID ||
+		reason == paymentv1.AdjustmentReason_ADJUSTMENT_REASON_DEBT_WRITTEN_OFF
+}
+
 func (c *PostgresCorrections) TargetExists(ctx context.Context, in AdjustmentAsked) (bool, error) {
-	var found bool
-	err := c.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM ledger_batches WHERE batch_id = $1)`, in.CorrectsBatchID).Scan(&found)
-	if in.CorrectsBatchID == "" {
-		err = c.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM reconciliation_items WHERE rule = $1 AND subject_id = $2)`,
-			in.Item.Rule, in.Item.ID).Scan(&found)
+	sql, args := `SELECT EXISTS (SELECT 1 FROM reconciliation_items WHERE rule = $1 AND subject_id = $2)`, []any{in.Item.Rule, in.Item.ID}
+	switch {
+	case IsDebtReason(in.Reason):
+		sql, args = `SELECT EXISTS (SELECT 1 FROM ledger_entries WHERE account = $1 AND owner_id = $2)`, []any{string(books.Seller), in.SellerID}
+	case in.CorrectsBatchID != "":
+		sql, args = `SELECT EXISTS (SELECT 1 FROM ledger_batches WHERE batch_id = $1)`, []any{in.CorrectsBatchID}
 	}
-	if err != nil {
+	var found bool
+	if err := c.pool.QueryRow(ctx, sql, args...).Scan(&found); err != nil {
 		return false, fmt.Errorf("find the target: %w", err)
 	}
 	return found, nil

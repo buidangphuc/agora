@@ -100,7 +100,7 @@ func TestARefusedCorrectionSaysOnlyWhatWentWrong(t *testing.T) {
 		code  codes.Code
 	}{
 		"the key was used for another correction":                                 {store.ErrAdjustmentKeyTaken, codes.AlreadyExists},
-		"no such batch or confirmed item of this seller":                          {store.ErrAdjustmentTarget, codes.FailedPrecondition},
+		"no such seller, or no such batch or confirmed item of this seller":       {store.ErrAdjustmentTarget, codes.FailedPrecondition},
 		"the target was corrected before, or its order since the last comparison": {store.ErrAdjustmentAlreadyMade, codes.FailedPrecondition},
 		"another item of the order is open":                                       {store.ErrAdjustmentOtherItemOpen, codes.FailedPrecondition},
 		"the booking is missing, send its event again":                            {store.ErrAdjustmentBookingMissing, codes.FailedPrecondition},

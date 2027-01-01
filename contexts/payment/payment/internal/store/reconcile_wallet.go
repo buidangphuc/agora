@@ -211,7 +211,7 @@ func (b *ReconcileBooks) PayoutAmounts(ctx context.Context, payoutIDs []string) 
 				return err
 			}
 			want := sellerLine(debit)
-			if p.Status == PayoutStatusRejected && !p.Unclaimed {
+			if cameBack(p.Status) && !p.Unclaimed {
 				want += sellerLine(back)
 			}
 			for _, batch := range stored {

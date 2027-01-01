@@ -54,14 +54,12 @@ func (h *Handler) CreateAdjustment(ctx context.Context, req *paymentv1.CreateAdj
 	for _, s := range in.AlsoSettles {
 		ids = append(ids, s.ID)
 	}
-	if in.Reason == paymentv1.AdjustmentReason_ADJUSTMENT_REASON_WRONG_BOOKING {
-		found, err := h.svc.TargetExists(ctx, in)
-		if err != nil {
-			return nil, h.failHiding(ctx, err, ids...)
-		}
-		if !found {
-			return nil, h.fail(ctx, store.ErrAdjustmentTarget)
-		}
+	found, err := h.svc.TargetExists(ctx, in)
+	if err != nil {
+		return nil, h.failHiding(ctx, err, ids...)
+	}
+	if !found {
+		return nil, h.fail(ctx, store.ErrAdjustmentTarget)
 	}
 	var out store.AdjustmentResult
 	err = h.gate.Do(ctx, auditx.Event{

@@ -219,6 +219,11 @@ func (c *InMemoryCorrections) PutPayoutAmount(id string, amount int64) {
 
 func (c *InMemoryCorrections) TargetExists(_ context.Context, in store.AdjustmentAsked) (bool, error) {
 	defer c.lock()()
+	if store.IsDebtReason(in.Reason) {
+		return slices.ContainsFunc(c.settlement.ledger.books.ofSeller(in.SellerID), func(b books.Batch) bool {
+			return slices.ContainsFunc(b.Lines, func(l books.Line) bool { return l.Account == books.Seller })
+		}), nil
+	}
 	if in.CorrectsBatchID != "" {
 		_, found := c.settlement.ledger.books.batches[in.CorrectsBatchID]
 		return found, nil
