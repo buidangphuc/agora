@@ -26,7 +26,10 @@ var (
 	ErrReservationMismatch = errors.New("reservation id reused with different listing, variant or quantity")
 	// ErrReservationIDRequired: ReserveStockIdempotent was called without a
 	// reservation id. There is no ledger-less reserve path.
-	ErrReservationIDRequired = errors.New("reservation id required")
+	ErrReservationIDRequired   = errors.New("reservation id required")
+	ErrReservationNotCommitted = errors.New("reservation is not committed")
+	ErrReturnKeyTaken          = errors.New("return key already used")
+	ErrReturnAboveReservation  = errors.New("return above the reservation")
 	// ErrListingNotReservable: a new reservation targeted a listing that is not published.
 	ErrListingNotReservable = errors.New("listing not reservable")
 
@@ -183,6 +186,9 @@ type ListingRepository interface {
 	// ReservationStates reads the named reservations, ordered by id. Unknown ids
 	// are omitted.
 	ReservationStates(ctx context.Context, ids []string) ([]ReservationState, error)
+	// ReturnStock adds units of committed reservations back to the stock, once per
+	// key, for all items or none.
+	ReturnStock(ctx context.Context, key string, items []ReturnedUnits) error
 	// ReleaseReservation releases a reservation by id: if it is active or
 	// committed it moves to released and the quantity STORED on the reservation
 	// is restored, exactly once, in the same transaction. A repeat, or a

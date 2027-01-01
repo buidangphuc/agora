@@ -421,25 +421,39 @@ func TestReturnsKeepTheUnits_Postgres(t *testing.T) {
 				rt.Fatalf("seed %s: %v", id, err)
 			}
 		}
+		for i, id := range ids[:4] {
+			listing := listings[i%len(listings)]
+			if err := repo.ReserveStockIdempotent(ctx, id, listing, "", 3, farFuture); err != nil {
+				rt.Fatalf("reserve %s: %v", id, err)
+			}
+			if err := repo.CommitReservation(ctx, id); err != nil {
+				rt.Fatalf("commit %s: %v", id, err)
+			}
+		}
 		reservation := rapid.SampledFrom(ids)
 		ops := rapid.SliceOfN(rapid.Custom(func(rt *rapid.T) func() error {
 			id := reservation.Draw(rt, "reservation")
 			listing := rapid.SampledFrom(listings).Draw(rt, "listing")
 			quantity := rapid.Int32Range(1, 4).Draw(rt, "quantity")
-			switch rapid.SampledFrom([]string{"reserve", "reserve expired", "commit", "return", "return two", "release", "sweep"}).Draw(rt, "op") {
+			switch rapid.SampledFrom([]string{"reserve", "reserve expired", "reserve and commit", "return", "return two", "release", "sweep"}).Draw(rt, "op") {
 			case "reserve":
 				return func() error { return repo.ReserveStockIdempotent(ctx, id, listing, "", quantity, farFuture) }
 			case "reserve expired":
 				return func() error {
 					return repo.ReserveStockIdempotent(ctx, id, listing, "", quantity, time.Now().Add(-time.Minute))
 				}
-			case "commit":
-				return func() error { return repo.CommitReservation(ctx, id) }
+			case "reserve and commit":
+				return func() error {
+					if err := repo.ReserveStockIdempotent(ctx, id, listing, "", quantity, farFuture); err != nil {
+						return err
+					}
+					return repo.CommitReservation(ctx, id)
+				}
 			case "return":
-				key := rapid.SampledFrom([]string{"k0", "k1", "k2", "k3"}).Draw(rt, "key")
+				key := fmt.Sprintf("k%d", rapid.IntRange(0, 30).Draw(rt, "key"))
 				return func() error { return repo.ReturnStock(ctx, key, []store.ReturnedUnits{units(id, quantity)}) }
 			case "return two":
-				key := rapid.SampledFrom([]string{"k0", "k4", "k5"}).Draw(rt, "key")
+				key := fmt.Sprintf("pair%d", rapid.IntRange(0, 10).Draw(rt, "key"))
 				second := reservation.Filter(func(s string) bool { return s != id }).Draw(rt, "second")
 				return func() error {
 					return repo.ReturnStock(ctx, key, []store.ReturnedUnits{units(id, 1), units(second, 1)})
@@ -454,7 +468,7 @@ func TestReturnsKeepTheUnits_Postgres(t *testing.T) {
 				_, err := repo.SweepExpiredReservations(ctx, time.Now())
 				return err
 			}
-		}), 1, 40).Draw(rt, "ops")
+		}), 18, 48).Draw(rt, "ops")
 
 		errs := make([]error, len(ops))
 		var wg sync.WaitGroup
