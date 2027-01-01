@@ -119,8 +119,8 @@ func seedFullVictim(t *testing.T, pool *pgxpool.Pool) {
 
 func seedDispute(t *testing.T, pool *pgxpool.Pool, id, claimant, defendant, status string) {
 	t.Helper()
-	exec(t, pool, `INSERT INTO disputes (id, order_id, claimant_id, defendant_id, reason, evidence_urls, status, resolution, ruling)
-		VALUES ($1,'o-1',$2,$3,'Hàng giả',ARRAY['https://e/1','https://e/2'],$4,'admin text',$5)`,
+	exec(t, pool, `INSERT INTO disputes (id, order_id, claimant_id, defendant_id, reason, evidence_urls, status, resolution, ruling, return_id, award_limit)
+		VALUES ($1,'o-1',$2,$3,'Hàng giả',ARRAY['https://e/1','https://e/2'],$4,'admin text',$5,'r-' || $1,500)`,
 		id, claimant, defendant, status, int32(engagementv1.DisputeRuling_DISPUTE_RULING_BUYER_FAVOUR))
 }
 
@@ -452,10 +452,10 @@ func TestEraseKeepsOpenDisputeResolvable(t *testing.T) {
 		t.Fatalf("dispute = %+v, %v; want still INVESTIGATING", d, err)
 	}
 	d.Status = store.DisputeStatusResolved
-	if _, err := repo.ResolveWithEvent(callerCtx(), d, store.DisputeStatusInvestigating, resolvedFact(d)); err != nil {
+	if _, err := repo.UpdateDispute(callerCtx(), d, store.DisputeStatusInvestigating, "admin-1"); err != nil {
 		t.Fatalf("resolve after erase: %v", err)
 	}
 	if n := len(disputeFactPayloads(t, pool)); n != 1 {
-		t.Fatalf("DisputeResolved rows = %d, want 1", n)
+		t.Fatalf("DisputeChanged rows = %d, want 1", n)
 	}
 }

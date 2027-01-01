@@ -16,7 +16,7 @@ import (
 	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 )
 
-const disputeResolvedType = "platform.engagement.v1.DisputeResolved"
+const disputeChangedType = "platform.engagement.v1.DisputeChanged"
 
 func disputeRow(id, order, returnID string, st store.DisputeStatus, at time.Time) store.Dispute {
 	return store.Dispute{
@@ -25,20 +25,11 @@ func disputeRow(id, order, returnID string, st store.DisputeStatus, at time.Time
 	}
 }
 
-func resolvedFact(d store.Dispute) *engagementv1.DisputeResolved {
-	return &engagementv1.DisputeResolved{
-		DisputeId: d.ID, OrderId: d.OrderID, ReturnId: d.ReturnID,
-		Status:     engagementv1.DisputeStatus_DISPUTE_STATUS_RESOLVED,
-		Ruling:     engagementv1.DisputeRuling_DISPUTE_RULING_BUYER_FAVOUR,
-		ResolverId: "admin-1",
-	}
-}
-
-func disputeFactPayloads(t *testing.T, pool *pgxpool.Pool) []*engagementv1.DisputeResolved {
+func disputeFactPayloads(t *testing.T, pool *pgxpool.Pool) []*engagementv1.DisputeChanged {
 	t.Helper()
-	var out []*engagementv1.DisputeResolved
-	for _, f := range factsOfType(t, pool, disputeResolvedType) {
-		var m engagementv1.DisputeResolved
+	var out []*engagementv1.DisputeChanged
+	for _, f := range factsOfType(t, pool, disputeChangedType) {
+		var m engagementv1.DisputeChanged
 		if err := proto.Unmarshal(f.env.GetPayload(), &m); err != nil {
 			t.Fatal(err)
 		}
@@ -109,7 +100,7 @@ func TestCreateDisputeRefusedWhileOpenOrInvestigating(t *testing.T) {
 		t.Fatalf("OPEN duplicate err=%v, want ErrOpenDisputeExists", err)
 	}
 	d.Status = store.DisputeStatusInvestigating
-	if _, err := repo.UpdateDispute(ctx, d, store.DisputeStatusOpen); err != nil {
+	if _, err := repo.UpdateDispute(ctx, d, store.DisputeStatusOpen, "admin-1"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := repo.CreateDispute(ctx, in); !errors.Is(err, store.ErrOpenDisputeExists) {
@@ -133,7 +124,7 @@ func TestCreateDisputeAfterClosedDisputeOnReturn(t *testing.T) {
 				t.Fatal(err)
 			}
 			d.Status = closed
-			if _, err := repo.UpdateDispute(ctx, d, store.DisputeStatusOpen); err != nil {
+			if _, err := repo.UpdateDispute(ctx, d, store.DisputeStatusOpen, "admin-1"); err != nil {
 				t.Fatal(err)
 			}
 			again, err := repo.CreateDispute(ctx, in)
@@ -150,20 +141,6 @@ func TestCreateDisputeAfterClosedDisputeOnReturn(t *testing.T) {
 	}
 }
 
-// Scenario: Dispute escalation: Dispute without return_id is unchanged
-func TestCreateDisputeWithoutReturnIDNeverCollides(t *testing.T) {
-	pool := testPool(t)
-	repo := store.NewPostgresDisputeRepository(pool, testOutbox(t, pool))
-	for i := 0; i < 3; i++ {
-		if _, err := repo.CreateDispute(callerCtx(), store.Dispute{OrderID: "o-1", ClaimantID: "buyer-1", DefendantID: "seller-1", Reason: "x"}); err != nil {
-			t.Fatalf("create %d without return_id: %v", i, err)
-		}
-	}
-	if n := disputeCount(t, pool, `order_id=$1`, "o-1"); n != 3 {
-		t.Fatalf("rows = %d, want 3", n)
-	}
-}
-
 // Scenario: Dispute escalation: GetDispute shows the link and the ruling (storage round trip)
 func TestDisputeReturnIDAndRulingRoundTrip(t *testing.T) {
 	pool := testPool(t)
@@ -176,7 +153,7 @@ func TestDisputeReturnIDAndRulingRoundTrip(t *testing.T) {
 	d.Status = store.DisputeStatusResolved
 	d.Ruling = engagementv1.DisputeRuling_DISPUTE_RULING_SELLER_FAVOUR
 	d.Resolution = "item matches listing"
-	if _, err := repo.ResolveWithEvent(ctx, d, store.DisputeStatusInvestigating, resolvedFact(d)); err != nil {
+	if _, err := repo.UpdateDispute(ctx, d, store.DisputeStatusInvestigating, "admin-1"); err != nil {
 		t.Fatal(err)
 	}
 	got, err := repo.GetDispute(ctx, d.ID)
@@ -189,58 +166,15 @@ func TestDisputeReturnIDAndRulingRoundTrip(t *testing.T) {
 	}
 }
 
-// Scenario: Dispute escalation: A dispute without a return reads back empty
-func TestDisputeWithoutReturnReadsBackEmpty(t *testing.T) {
-	pool := testPool(t)
-	if _, err := pool.Exec(context.Background(), `INSERT INTO disputes (id, order_id, claimant_id, defendant_id, reason, status)
-		VALUES ('old-1','o-old','buyer-1','seller-1','broken on arrival','INVESTIGATING')`); err != nil {
-		t.Fatal(err)
-	}
-
-	got, err := store.NewPostgresDisputeRepository(pool, testOutbox(t, pool)).GetDispute(callerCtx(), "old-1")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got.ID != "old-1" || got.Status != store.DisputeStatusInvestigating || got.Reason != "broken on arrival" ||
-		got.ReturnID != "" || got.Ruling != engagementv1.DisputeRuling_DISPUTE_RULING_UNSPECIFIED {
-		t.Fatalf("stored row = %+v", got)
-	}
-
-	defs := strings.ToLower(strings.Join(indexDefs(t, pool, "disputes"), "\n"))
-	if !strings.Contains(defs, "unique") || !strings.Contains(defs, "(return_id)") || !strings.Contains(defs, "where") {
-		t.Errorf("missing partial unique index on return_id; have:\n%s", defs)
-	}
-	if !strings.Contains(defs, "(status, created_at") {
-		t.Errorf("missing (status, created_at) index; have:\n%s", defs)
-	}
-}
-
-func indexDefs(t *testing.T, pool *pgxpool.Pool, table string) []string {
-	t.Helper()
-	rows, err := pool.Query(context.Background(), `SELECT indexdef FROM pg_indexes WHERE tablename=$1`, table)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer rows.Close()
-	var out []string
-	for rows.Next() {
-		var s string
-		if err := rows.Scan(&s); err != nil {
-			t.Fatal(err)
-		}
-		out = append(out, s)
-	}
-	return out
-}
-
 func seedInvestigating(t *testing.T, repo *store.PostgresDisputeRepository) store.Dispute {
 	t.Helper()
-	d, err := repo.CreateDispute(callerCtx(), store.Dispute{OrderID: "o-1", ClaimantID: "buyer-1", DefendantID: "seller-1", Reason: "x", ReturnID: "r-1", Status: store.DisputeStatusInvestigating})
+	d, err := repo.CreateDispute(callerCtx(), store.Dispute{OrderID: "o-1", ClaimantID: "buyer-1", DefendantID: "seller-1", Reason: "x", ReturnID: "r-1", Status: store.DisputeStatusInvestigating, AwardLimit: 500})
 	if err != nil {
 		t.Fatal(err)
 	}
 	d.Status = store.DisputeStatusResolved
 	d.Ruling = engagementv1.DisputeRuling_DISPUTE_RULING_BUYER_FAVOUR
+	d.AwardedValue = d.AwardLimit
 	d.Resolution = "refund"
 	return d
 }
@@ -259,7 +193,7 @@ func TestResolveDisputeCompareAndSetOnce(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			<-start
-			_, errs[i] = repo.ResolveWithEvent(callerCtx(), d, store.DisputeStatusInvestigating, resolvedFact(d))
+			_, errs[i] = repo.UpdateDispute(callerCtx(), d, store.DisputeStatusInvestigating, "admin-1")
 		}()
 	}
 	close(start)
@@ -275,9 +209,9 @@ func TestResolveDisputeCompareAndSetOnce(t *testing.T) {
 		t.Fatalf("successful resolutions = %d (errs %v), want 1", wins, errs)
 	}
 	facts := disputeFactPayloads(t, pool)
-	if len(facts) != 1 || facts[0].GetDisputeId() != d.ID || facts[0].GetReturnId() != "r-1" ||
-		facts[0].GetRuling() != engagementv1.DisputeRuling_DISPUTE_RULING_BUYER_FAVOUR {
-		t.Fatalf("DisputeResolved rows = %v, want exactly one for %s", facts, d.ID)
+	if len(facts) != 2 || facts[1].GetDisputeId() != d.ID || facts[1].GetReturnId() != "r-1" ||
+		facts[1].GetRuling() != engagementv1.DisputeRuling_DISPUTE_RULING_BUYER_FAVOUR {
+		t.Fatalf("DisputeChanged rows = %v, want the opening and one ruling for %s", facts, d.ID)
 	}
 	got, _ := repo.GetDispute(callerCtx(), d.ID)
 	if got.Status != store.DisputeStatusResolved || got.Ruling != engagementv1.DisputeRuling_DISPUTE_RULING_BUYER_FAVOUR {
@@ -286,16 +220,17 @@ func TestResolveDisputeCompareAndSetOnce(t *testing.T) {
 }
 
 // Scenario: Dispute escalation: Closed dispute stays closed
-func TestResolveWithEventStalePreviousStatusWritesNothing(t *testing.T) {
+func TestARulingWithAStalePreviousStatusWritesNothing(t *testing.T) {
 	pool := testPool(t)
 	repo := store.NewPostgresDisputeRepository(pool, testOutbox(t, pool))
 	d := seedInvestigating(t, repo)
-	if _, err := repo.ResolveWithEvent(callerCtx(), d, store.DisputeStatusInvestigating, resolvedFact(d)); err != nil {
+	if _, err := repo.UpdateDispute(callerCtx(), d, store.DisputeStatusInvestigating, "admin-1"); err != nil {
 		t.Fatal(err)
 	}
 	d.Ruling = engagementv1.DisputeRuling_DISPUTE_RULING_SELLER_FAVOUR
+	d.AwardedValue = 0
 	d.Resolution = "changed my mind"
-	if _, err := repo.ResolveWithEvent(callerCtx(), d, store.DisputeStatusInvestigating, resolvedFact(d)); err == nil {
+	if _, err := repo.UpdateDispute(callerCtx(), d, store.DisputeStatusInvestigating, "admin-1"); err == nil {
 		t.Fatal("second resolution on a closed dispute succeeded, want error")
 	}
 	if n := len(disputeFactPayloads(t, pool)); n != 1 {
@@ -319,7 +254,7 @@ CREATE FUNCTION fail_dispute_update() RETURNS trigger AS $$ BEGIN RAISE EXCEPTIO
 CREATE TRIGGER fail_dispute_update BEFORE UPDATE ON disputes FOR EACH ROW EXECUTE FUNCTION fail_dispute_update()`); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := repo.ResolveWithEvent(callerCtx(), d, store.DisputeStatusInvestigating, resolvedFact(d)); err == nil {
+	if _, err := repo.UpdateDispute(callerCtx(), d, store.DisputeStatusInvestigating, "admin-1"); err == nil {
 		t.Fatal("ResolveWithEvent succeeded despite failing update")
 	}
 	if n := len(disputeFactPayloads(t, pool)); n != 0 {
@@ -332,7 +267,7 @@ CREATE TRIGGER fail_dispute_update BEFORE UPDATE ON disputes FOR EACH ROW EXECUT
 	if _, err := owner.Exec(ctx, `DROP TRIGGER fail_dispute_update ON disputes`); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := repo.ResolveWithEvent(callerCtx(), d, store.DisputeStatusInvestigating, resolvedFact(d)); err != nil {
+	if _, err := repo.UpdateDispute(callerCtx(), d, store.DisputeStatusInvestigating, "admin-1"); err != nil {
 		t.Fatalf("retry on healthy store: %v", err)
 	}
 	if n := len(disputeFactPayloads(t, pool)); n != 1 {
@@ -485,14 +420,14 @@ func TestUpdateDisputeGuardedOnStatus(t *testing.T) {
 	pool := testPool(t)
 	repo := store.NewPostgresDisputeRepository(pool, testOutbox(t, pool))
 	d := seedInvestigating(t, repo)
-	if _, err := repo.ResolveWithEvent(callerCtx(), d, store.DisputeStatusInvestigating, resolvedFact(d)); err != nil {
+	if _, err := repo.UpdateDispute(callerCtx(), d, store.DisputeStatusInvestigating, "admin-1"); err != nil {
 		t.Fatal(err)
 	}
 	stale := d
 	stale.Status = store.DisputeStatusInvestigating
 	stale.Ruling = engagementv1.DisputeRuling_DISPUTE_RULING_UNSPECIFIED
 	stale.Resolution = "late note"
-	if _, err := repo.UpdateDispute(callerCtx(), stale, store.DisputeStatusInvestigating); !errors.Is(err, store.ErrDisputeNotInState) {
+	if _, err := repo.UpdateDispute(callerCtx(), stale, store.DisputeStatusInvestigating, "admin-1"); !errors.Is(err, store.ErrDisputeNotInState) {
 		t.Fatalf("stale update err = %v, want ErrDisputeNotInState", err)
 	}
 	got, err := repo.GetDispute(callerCtx(), d.ID)
@@ -515,7 +450,7 @@ func TestUpdateDisputeAppliesWhenStatusMatches(t *testing.T) {
 	d.Status = store.DisputeStatusInvestigating
 	d.Ruling = engagementv1.DisputeRuling_DISPUTE_RULING_UNSPECIFIED
 	d.Resolution = "new note"
-	updated, err := repo.UpdateDispute(callerCtx(), d, store.DisputeStatusInvestigating)
+	updated, err := repo.UpdateDispute(callerCtx(), d, store.DisputeStatusInvestigating, "admin-1")
 	if err != nil {
 		t.Fatalf("UpdateDispute: %v", err)
 	}
@@ -532,7 +467,7 @@ func TestUpdateDisputeAppliesWhenStatusMatches(t *testing.T) {
 func TestUpdateDisputeMissingIsNotFound(t *testing.T) {
 	pool := testPool(t)
 	repo := store.NewPostgresDisputeRepository(pool, testOutbox(t, pool))
-	_, err := repo.UpdateDispute(callerCtx(), store.Dispute{ID: "no-such-id", Status: store.DisputeStatusInvestigating}, store.DisputeStatusInvestigating)
+	_, err := repo.UpdateDispute(callerCtx(), store.Dispute{ID: "no-such-id", Status: store.DisputeStatusInvestigating}, store.DisputeStatusInvestigating, "admin-1")
 	if !errors.Is(err, store.ErrDisputeNotFound) || errors.Is(err, store.ErrDisputeNotInState) {
 		t.Fatalf("err = %v, want ErrDisputeNotFound only", err)
 	}

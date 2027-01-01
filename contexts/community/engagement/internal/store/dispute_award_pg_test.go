@@ -6,11 +6,14 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
@@ -122,4 +125,49 @@ func violated(err error) string {
 		return pgErr.ConstraintName
 	}
 	return ""
+}
+
+func TestTheLookupOfAnOpenDisputeUsesItsPartialIndex(t *testing.T) {
+	ctx := t.Context()
+	conn, err := testPool(t).Acquire(ctx)
+	if err != nil {
+		t.Fatalf("connect: %v", err)
+	}
+	t.Cleanup(conn.Release)
+	if _, err := conn.Exec(ctx, "SET enable_seqscan = off"); err != nil {
+		t.Fatalf("disable seqscan: %v", err)
+	}
+	t.Cleanup(func() { _, _ = conn.Exec(ctx, "RESET enable_seqscan") })
+	results, err := conn.Conn().PgConn().Exec(ctx, "EXPLAIN (GENERIC_PLAN) "+store.HasOpenDisputeSQL()).ReadAll()
+	if err != nil {
+		t.Fatalf("explain: %v", err)
+	}
+	var plan strings.Builder
+	for _, row := range results[0].Rows {
+		plan.Write(row[0])
+		plan.WriteByte('\n')
+	}
+	if !strings.Contains(plan.String(), "uq_disputes_open_return") {
+		t.Errorf("the lookup does not use uq_disputes_open_return:\n%s", plan.String())
+	}
+}
+
+func TestOnlyTheCallersOwnOpenDisputeIsFound(t *testing.T) {
+	pool := testPool(t)
+	repo := store.NewPostgresDisputeRepository(pool, testOutbox(t, pool))
+	at := time.Now()
+	for id, st := range map[string]store.DisputeStatus{"open": store.DisputeStatusOpen, "investigating": store.DisputeStatusInvestigating, "closed": store.DisputeStatusRejected} {
+		if _, err := repo.CreateDispute(callerCtx(), disputeRow(id, "o-1", "r-"+id, st, at)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, c := range []struct {
+		returnID, claimant string
+		want               bool
+	}{{"r-open", "buyer-1", true}, {"r-investigating", "buyer-1", true}, {"r-closed", "buyer-1", false}, {"r-open", "buyer-2", false}, {"r-none", "buyer-1", false}} {
+		got, err := repo.HasOpenDispute(callerCtx(), c.returnID, c.claimant)
+		if err != nil || got != c.want {
+			t.Errorf("%s of %s = %v, %v; want %v", c.returnID, c.claimant, got, err, c.want)
+		}
+	}
 }
