@@ -69,6 +69,9 @@ func (r *InMemoryOrderRepository) CreateOrder(_ context.Context, order store.Ord
 		}
 		order.Items[i].OrderID = order.ID
 	}
+	if err := order.SpreadGoods(); err != nil {
+		return store.Order{}, err
+	}
 	r.orders[order.ID] = order
 	return order, nil
 }

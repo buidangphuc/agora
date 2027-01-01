@@ -13,7 +13,7 @@ Needs `return-lines-contract`. Three lanes, as in "Order of the work" of the des
 ## 2. Lines are kept
 
 - [x] 2.1 Migration `0013_return_lines`, up and down, with orders from before (Postgres). Compare the number with `main` before the merge
-- [ ] 2.2 Red then green: placement with value, place and reservation of each line; the insert that refuses a wrong sum
+- [x] 2.2 Red then green: placement with value, place and reservation of each line; the insert that refuses a wrong sum
 - [ ] 2.3 `readUndoInput` and `ReadUndoInputs` with items, claim lines, undone units; the test of the fixed number of queries names the new statements
 - [ ] 2.4 `PlanUndo` on the stored lines; `TestPlanUndo` keeps its amounts. `TestPlanUndo` also plans an award of 397,000 goods and 3,000 shipping with `ShippingDue` false, and the undo has exactly these parts. Merge A: `make check UNIT=order` green, apart from 1.1 in a skipped state with the name of task 3.2
 

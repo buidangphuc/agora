@@ -330,7 +330,7 @@ func NewPostgresOrderRepository(pool *pgxpool.Pool, ob *outbox.Store, opts ...Or
 	}
 }
 
-const orderItemColumns = `id, order_id, listing_id, variant_id, title, variant_name, quantity, unit_price, image_url, bundle_id, bundle_discount`
+const orderItemColumns = `id, order_id, listing_id, variant_id, title, variant_name, quantity, unit_price, image_url, bundle_id, bundle_discount, goods_value, reservation_id`
 
 var orderColumns = `id, buyer_id, seller_id, status, total_amount, currency, shipping_address, tracking_number, created_at, updated_at, shipping_fee, items_subtotal, payment_method, voucher_code, discount_amount, paid_at, payment_due_at, cancel_reason, payment_reminder_sent_at, shipped_at, auto_complete_at, completed_at, return_window_ends_at, ship_by, checkout_id, platform_voucher_code, platform_discount_amount, voucher_settle_state, flash_release_owed, ship_reminder_sent_at, xu_amount, (SELECT COALESCE(SUM(u.value), 0)::BIGINT FROM order_undos u WHERE u.order_id = orders.id AND u.kind = '` +
 	enumtext.Of(orderv1.UndoKind_UNDO_KIND_GOODWILL) + `'), shop_id, ship_from_province, estimated_delivery_at, goods_paid, shipping_paid, undone_goods, undone_shipping, delivered_at, buyer_erased, seller_erased, returns_closed_at`
@@ -364,6 +364,10 @@ func (r *PostgresOrderRepository) CreateOrder(ctx context.Context, order Order) 
 	}
 	order.CreatedAt = time.Now()
 	order.UpdatedAt = time.Now()
+	order.FillPaid()
+	if err := order.SpreadGoods(); err != nil {
+		return Order{}, err
+	}
 
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -393,15 +397,22 @@ func insertOrderTx(ctx context.Context, tx pgx.Tx, order *Order, flashHeld *bool
 	if err := tx.QueryRow(ctx, qOrder, order.ID, order.BuyerID, order.SellerID, int32(order.Status), order.TotalAmount, order.Currency, addrBytes, order.TrackingNumber, order.CreatedAt, order.UpdatedAt, order.ShippingFee, order.ItemsSubtotal, order.PaymentMethod, order.VoucherCode, order.DiscountAmount, order.PaymentDueAt, order.ShipBy, order.CheckoutID, order.PlatformVoucherCode, order.PlatformDiscountAmount, flashHeld, order.XuAmount, order.ShopID, order.ShipFromProvince, order.EstimatedDeliveryAt).Scan(&order.GoodsPaid, &order.ShippingPaid); err != nil {
 		return fmt.Errorf("insert order: %w", err)
 	}
+	var spread int64
+	for _, item := range order.Items {
+		spread += item.GoodsValue
+	}
+	if spread != order.GoodsPaid {
+		return fmt.Errorf("insert order %q: its lines are worth %d, %d was paid for goods", order.ID, spread, order.GoodsPaid)
+	}
 	for i := range order.Items {
 		item := &order.Items[i]
 		if item.ID == "" {
 			item.ID = uuid.NewString()
 		}
 		item.OrderID = order.ID
-		const qItem = `INSERT INTO order_items (id, order_id, listing_id, variant_id, title, variant_name, quantity, unit_price, image_url, bundle_id, bundle_discount, position, goods_value)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`
-		if _, err := tx.Exec(ctx, qItem, item.ID, item.OrderID, item.ListingID, item.VariantID, item.Title, item.VariantName, item.Quantity, item.UnitPrice, item.ImageURL, item.BundleID, item.BundleDiscount, i+1, int64(0)); err != nil {
+		const qItem = `INSERT INTO order_items (id, order_id, listing_id, variant_id, title, variant_name, quantity, unit_price, image_url, bundle_id, bundle_discount, position, goods_value, reservation_id)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`
+		if _, err := tx.Exec(ctx, qItem, item.ID, item.OrderID, item.ListingID, item.VariantID, item.Title, item.VariantName, item.Quantity, item.UnitPrice, item.ImageURL, item.BundleID, item.BundleDiscount, i+1, item.GoodsValue, item.ReservationID); err != nil {
 			return fmt.Errorf("insert order item: %w", err)
 		}
 	}
@@ -418,7 +429,7 @@ func (r *PostgresOrderRepository) loadItems(ctx context.Context, orderID string)
 }
 
 func loadOrderItems(ctx context.Context, q rowQuerier, orderID string) ([]OrderItem, error) {
-	const sqlQ = `SELECT ` + orderItemColumns + ` FROM order_items WHERE order_id = $1`
+	const sqlQ = `SELECT ` + orderItemColumns + ` FROM order_items WHERE order_id = $1 ORDER BY position`
 	rows, err := q.Query(ctx, sqlQ, orderID)
 	if err != nil {
 		return nil, err
@@ -428,7 +439,7 @@ func loadOrderItems(ctx context.Context, q rowQuerier, orderID string) ([]OrderI
 	var items []OrderItem
 	for rows.Next() {
 		var item OrderItem
-		if err := rows.Scan(&item.ID, &item.OrderID, &item.ListingID, &item.VariantID, &item.Title, &item.VariantName, &item.Quantity, &item.UnitPrice, &item.ImageURL, &item.BundleID, &item.BundleDiscount); err != nil {
+		if err := rows.Scan(&item.ID, &item.OrderID, &item.ListingID, &item.VariantID, &item.Title, &item.VariantName, &item.Quantity, &item.UnitPrice, &item.ImageURL, &item.BundleID, &item.BundleDiscount, &item.GoodsValue, &item.ReservationID); err != nil {
 			return nil, err
 		}
 		items = append(items, item)

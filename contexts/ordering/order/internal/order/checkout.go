@@ -552,6 +552,7 @@ func (s *OrderService) reserveGroup(ctx context.Context, g *sellerGroup, buyerID
 			UnitPrice:   it.UnitPrice,
 			ImageURL:    it.ImageURL,
 
+			ReservationID:  res.ID,
 			BundleID:       it.BundleID,
 			BundleDiscount: it.BundleDiscount,
 		})
