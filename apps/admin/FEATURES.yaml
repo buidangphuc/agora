@@ -4164,9 +4164,9 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/features/order/UndoSection.test.tsx::[Button is shown on an escalable return] shows the escalate button when DISPUTE is allowed and no dispute is open"
-        - "apps/buyer/src/features/order/UndoSection.test.tsx::[Escalation creates a dispute] shows the created dispute as Đang chờ xử lý and hides the button"
-        - "apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx::[Escalation creates a dispute] sends the trimmed reason with order, seller and return ids once"
+        - "apps/buyer/src/features/order/UndoSection.test.tsx::shows the escalate button when DISPUTE is allowed"
+        - "apps/buyer/src/features/dispute/OrderDisputeList.test.tsx::[Disputes are listed with status and ruling] lists disputes with status and ruling in server order"
+        - "apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx::[Escalation creates a dispute] sends the trimmed reason once and closes"
       contract:
         - "contexts/community/engagement/internal/rpc/disputes_escalation_test.go::TestCreateDisputeEscalatesRejectedReturn"
         - "contexts/ordering/order/internal/rpc/can_escalate_test.go::TestCanEscalateRejectedOnShipped"
@@ -4720,7 +4720,7 @@ features:
       - "Button is shown on an escalable return"
     tags: [unit-verified]
     status: not-testable
-    notes: "Verified by Vitest: apps/buyer/src/features/order/UndoSection.test.tsx > shows the escalate button when DISPUTE is allowed and no dispute is open"
+    notes: "Verified by Vitest: apps/buyer/src/features/order/UndoSection.test.tsx > shows the escalate button when DISPUTE is allowed"
 
   - id: frontend.dce-unit-button-is-hidden-when-the-return-cannot-be-escalated
     title: "Button is hidden when the return cannot be escalated"
@@ -4735,32 +4735,6 @@ features:
     status: not-testable
     notes: "Verified by Vitest: apps/buyer/src/features/order/UndoSection.test.tsx > hides the escalate button when DISPUTE is not allowed"
 
-  - id: frontend.dce-unit-button-is-hidden-while-a-dispute-is-open-for-the-return
-    title: "Button is hidden while a dispute is open for the return"
-    persona: buyer
-    priority: P2
-    summary: "Unit-verified scenario of change frontend-dispute-cases."
-    entry_route: /
-    services: [admin]
-    acceptance:
-      - "Button is hidden while a dispute is open for the return"
-    tags: [unit-verified]
-    status: not-testable
-    notes: "Verified by Vitest: apps/buyer/src/features/order/UndoSection.test.tsx > hides the escalate button while a dispute is open"
-
-  - id: frontend.dce-unit-a-closed-dispute-does-not-hide-the-button-forever
-    title: "A closed dispute does not hide the button forever"
-    persona: buyer
-    priority: P2
-    summary: "Unit-verified scenario of change frontend-dispute-cases."
-    entry_route: /
-    services: [admin]
-    acceptance:
-      - "A closed dispute does not hide the button forever"
-    tags: [unit-verified]
-    status: not-testable
-    notes: "Verified by Vitest: apps/buyer/src/features/order/UndoSection.test.tsx > shows the escalate button after a closed dispute"
-
   - id: frontend.dce-unit-escalation-creates-a-dispute
     title: "Escalation creates a dispute"
     persona: buyer
@@ -4772,7 +4746,7 @@ features:
       - "Escalation creates a dispute"
     tags: [unit-verified]
     status: not-testable
-    notes: "Verified by Vitest: apps/buyer/src/features/dispute/actions.test.ts > createDisputeAction sends order, seller and return ids; apps/buyer/src/features/order/UndoSection.test.tsx > shows the created dispute as Đang chờ xử lý"
+    notes: "Verified by Vitest: apps/buyer/src/features/dispute/actions.test.ts > createDisputeAction sends the order, the return and the reason; apps/buyer/src/features/dispute/EscalateDisputeModal.test.tsx > sends the trimmed reason once and closes"
 
   - id: frontend.dce-unit-blank-reason-is-refused-locally
     title: "Blank reason is refused locally"
