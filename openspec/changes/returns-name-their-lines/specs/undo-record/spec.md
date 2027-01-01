@@ -162,7 +162,7 @@ A return of goods SHALL name lines of its order and units. Under the lock of the
 
 - **WHEN** the migration runs on orders with one line, with several, with a bundle line beside a plain one and with an open claim by amount, and on an empty database
 - **THEN** values sum to the goods paid, each line has its own reservation, the claim is one without goods and can still be decided with the goods part of its stored amount, and the way down and up again succeeds
-- **VERIFIED BY**: `contexts/ordering/order/internal/store/migration_test.go` `TestOlderOrdersGetTheirLines`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/return_lines_migration_test.go` `TestOlderOrdersGetTheirLines`
 
 ### Requirement: The shipping fee follows the fault
 
