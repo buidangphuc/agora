@@ -51,15 +51,15 @@ Together they own `contexts/ordering/**`, `edge/gateway/**`, the line for `order
 
 ## 7. Queue: RPCs, lists, queue, gauge
 
-- [ ] 7.1 Red: `rpc/dispute_hold_test.go`, `rpc/dispute_hold_pg_test.go` (unit, integration). Then `rpc/dispute_hold.go`, `order/dispute_hold.go`, the rows of `rpc/errors.go` and of `refusal-reasons.json`
-- [ ] 7.2 Red: `rpc/undo_actions_pg_test.go` `TestAnActionIsOfferedExactlyWhenItIsAccepted` with the states of a hold and the calls of DISPUTE and CLOSE_DISPUTE_HOLD. `OpenDisputeHold` is called as the service with `order.dispute_hold` and the id of the caller. The state "unconfirmed hold, asked 1 second ago" is the one call that is accepted and not offered, and the test names it. `rpc/undo_list_test.go` with a reader of `dispute.view` and `order_money_held` (integration). Then `UndoActions`, `readerOf`, `undoFor` with `ShownDeadline`
-- [ ] 7.3 Red: `rpc/staff_access_test.go` `TestEachPermissionOpensItsOwnCalls` with `dispute.view`, `dispute.decide`, `ListOrderUndos`, which three permissions open, and `CloseDisputeHold` (integration)
-- [ ] 7.4 Red: `rpc/undo_work_test.go`, `rpc/undo_work_pg_test.go`, `store/undo_work_pg_test.go` `TestTheQueuesReadOnlyTheirIndexes` with the queue IN_DISPUTE; `store/dispute_metrics_test.go` (integration). Then the queue, `store/dispute_metrics.go` and its registration in `app/app.go`
+- [x] 7.1 Red: `rpc/dispute_hold_test.go`, `rpc/dispute_hold_pg_test.go` (unit, integration). Then `rpc/dispute_hold.go`, `order/dispute_hold.go`, the rows of `rpc/errors.go` and of `refusal-reasons.json`
+- [x] 7.2 Red: `rpc/undo_actions_pg_test.go` `TestAnActionIsOfferedExactlyWhenItIsAccepted` with the states of a hold and the calls of DISPUTE and CLOSE_DISPUTE_HOLD. `OpenDisputeHold` is called as the service with `order.dispute_hold` and the id of the caller. The state "unconfirmed hold, asked 1 second ago" is the one call that is accepted and not offered, and the test names it. `rpc/undo_list_test.go` with a reader of `dispute.view` and `order_money_held` (integration). Then `UndoActions`, `readerOf`, `undoFor` with `ShownDeadline`
+- [x] 7.3 Red: `rpc/staff_access_test.go` `TestEachPermissionOpensItsOwnCalls` with `dispute.view`, `dispute.decide`, `ListOrderUndos`, which three permissions open, and `CloseDisputeHold` (integration)
+- [x] 7.4 Red: `rpc/undo_work_test.go`, `rpc/undo_work_pg_test.go`, `store/undo_work_pg_test.go` `TestTheQueuesReadOnlyTheirIndexes` with the queue IN_DISPUTE; `store/dispute_metrics_test.go` (integration). Then the queue, `store/dispute_metrics.go` and its registration in `app/app.go`
 
 ## 8. Queue: accounts and gateway
 
-- [ ] 8.1 Red then green: `store/user_erasure_test.go` `TestADisputedReturnIsAnObligationOfBoth` and `TestEraseUserMasksTheNoteOfAClosedHold`. `TestStaffEndTheRuledCashOfAnErasedBuyer` sets SELLER_OWES_RULED by SQL and needs no new code (integration)
-- [ ] 8.2 Red: `customer_care_policy_test.go`, `policy_test.go`, `write_once_test.go`; `CloseDisputeHold` leaves `internalRPCs` of `rpc_classification_test.go` (contract). Then the forwarder and the policy
+- [x] 8.1 Red then green: `store/user_erasure_test.go` `TestADisputedReturnIsAnObligationOfBoth` and `TestEraseUserMasksTheNoteOfAClosedHold`. `TestStaffEndTheRuledCashOfAnErasedBuyer` sets SELLER_OWES_RULED by SQL and needs no new code (integration)
+- [x] 8.2 Red: `customer_care_policy_test.go`, `policy_test.go`, `write_once_test.go`; `CloseDisputeHold` leaves `internalRPCs` of `rpc_classification_test.go` (contract). Then the forwarder and the policy
 
 ## 9. Manifests, after both lanes
 

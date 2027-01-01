@@ -20,9 +20,10 @@ func (r *PostgresOrderRepository) UserObligations(ctx context.Context, userID st
 		(SELECT count(*) FROM orders WHERE buyer_id = $1 AND status = ANY($2)),
 		(SELECT count(*) FROM orders WHERE seller_id = $1 AND status = ANY($2)),
 		(SELECT count(*) FROM order_returns r JOIN orders o ON o.id = r.order_id
-			WHERE (r.buyer_id = $1 OR r.seller_id = $1) AND o.status <> $8
-			  AND (r.status = $3 OR (r.status = $4 AND (r.seller_id = $1 OR o.paid_at IS NOT NULL))
-				OR (r.seller_id = $1 AND EXISTS (SELECT 1 FROM order_undos u WHERE u.return_id = r.id AND u.money_state = ANY($5))))),
+			WHERE (r.buyer_id = $1 OR r.seller_id = $1)
+			  AND (o.status <> $8 AND (r.status = $3 OR (r.status = $4 AND (r.seller_id = $1 OR o.paid_at IS NOT NULL))
+				OR (r.seller_id = $1 AND EXISTS (SELECT 1 FROM order_undos u WHERE u.return_id = r.id AND u.money_state = ANY($5))))
+				OR EXISTS (SELECT 1 FROM order_dispute_holds h WHERE h.return_id = r.id AND h.closed_at IS NULL))),
 		(SELECT count(*) FROM order_undos u JOIN orders o ON o.id = u.order_id
 			WHERE (o.buyer_id = $1 OR o.seller_id = $1) AND (u.booking_state <> $6 OR (o.buyer_id = $1 AND u.money_state = ANY($7))))`
 	var out UserObligations
@@ -72,6 +73,10 @@ func (r *PostgresOrderRepository) EraseUser(ctx context.Context, userID string) 
 	if _, err := tx.Exec(ctx, `UPDATE order_undos u SET note = $2 FROM orders o
 		WHERE o.id = u.order_id AND (o.buyer_id = $1 OR o.seller_id = $1) AND u.note <> ''`, userID, erasedMask); err != nil {
 		return fmt.Errorf("erase user: mask refund notes: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `UPDATE order_dispute_holds h SET close_note = $2 FROM orders o
+		WHERE o.id = h.order_id AND (o.buyer_id = $1 OR o.seller_id = $1) AND h.close_note <> ''`, userID, erasedMask); err != nil {
+		return fmt.Errorf("erase user: mask dispute notes: %w", err)
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM cart_items WHERE user_id = $1`, userID); err != nil {
 		return fmt.Errorf("erase user: delete cart: %w", err)

@@ -16,6 +16,7 @@ type UndoRow struct {
 	Undo         *store.Undo
 	Estimate     *store.Undo
 	PartsUnknown bool
+	Input        store.UndoInput
 }
 
 func (r UndoRow) key() string {
@@ -37,7 +38,7 @@ func (s *OrderService) UndoRows(ctx context.Context, in store.UndoInput) ([]Undo
 	claimed := map[string]bool{}
 	for i := range in.Claims {
 		claim := &in.Claims[i]
-		row := UndoRow{Claim: claim, Undo: claim.Undo}
+		row := UndoRow{Claim: claim, Undo: claim.Undo, Input: in}
 		if claim.Undo != nil {
 			claimed[claim.Undo.ID] = true
 		} else if claim.Status == store.ReturnStatusPending || claim.Status == store.ReturnStatusApproved {
@@ -67,7 +68,8 @@ func (s *OrderService) UndoRows(ctx context.Context, in store.UndoInput) ([]Undo
 }
 
 func (s *OrderService) Actions(c store.Caller, row UndoRow, o store.Order) []orderv1.UndoAction {
-	return store.UndoActions(c, row.Claim, row.Undo, o, !row.PartsUnknown, s.now())
+	now := s.now()
+	return store.UndoActions(c, row.Claim, row.Undo, o, !row.PartsUnknown, c.Buyer && mayDisputeNow(row, now), now)
 }
 
 func (s *OrderService) OrderActions(c store.Caller, in store.UndoInput) []orderv1.UndoAction {

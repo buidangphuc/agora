@@ -429,3 +429,15 @@ func TestEachReaderGetsTheLines(t *testing.T) {
 		t.Errorf("no row of %s in %v", open, queue)
 	}
 }
+
+func TestAPastDeadlineIsNotShownWhileAHoldWaits(t *testing.T) {
+	e := newUndoViewRig(t)
+	o := e.delivered(t, true)
+	id := e.claim(t, o.ID, 82396)
+	e.decide(rmaSeller(), t, id, reject)
+	e.hold(t, o.ID, id, "d-1")
+	e.exec(t, `UPDATE order_returns SET status_changed_at = now() - interval '8 days' WHERE id = $1`, id)
+	if u := e.list(buyerCtxForRMA(), t, o.ID).GetUndos()[0]; u.GetDeadlineAt() != nil {
+		t.Errorf("deadline = %v", u.GetDeadlineAt())
+	}
+}

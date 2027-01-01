@@ -342,6 +342,11 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		return fmt.Errorf("open undos gauge: %w", err)
 	}
 	stack.Push(func(context.Context) error { return openUndos.Unregister() })
+	disputeHolds, err := store.RegisterDisputeHoldMetrics(otel.Meter("order/dispute"), pool)
+	if err != nil {
+		return fmt.Errorf("dispute holds gauge: %w", err)
+	}
+	stack.Push(func(context.Context) error { return disputeHolds.Unregister() })
 	parcelAge, err := parcelHandler.RegisterMetrics(otel.Meter("order/parcels"))
 	if err != nil {
 		return fmt.Errorf("parcel event gauge: %w", err)

@@ -24,7 +24,7 @@ var orderPermissions = []string{
 	staffperm.OrderView, staffperm.OrderEdit, staffperm.OrderForceCancel,
 	staffperm.ReturnView, staffperm.ReturnDecide,
 	staffperm.CodFlagView, staffperm.CodFlagDecide,
-	staffperm.PaymentRefund,
+	staffperm.PaymentRefund, staffperm.RefundView, staffperm.DisputeView, staffperm.DisputeDecide,
 }
 
 var rigSeq atomic.Int64
@@ -173,7 +173,28 @@ var staffCalls = []staffCall{
 		_, err := r.h.ListReturnsForStaff(ctx, &orderv1.ListReturnsForStaffRequest{})
 		return err
 	}},
+	{"ListOrderUndos", staffperm.ReturnView, func(ctx context.Context, r staffRig) error {
+		_, err := r.h.ListOrderUndos(ctx, &orderv1.ListOrderUndosRequest{OrderId: "ord_done"})
+		return err
+	}},
+	{"CloseDisputeHold", staffperm.DisputeDecide, func(ctx context.Context, r staffRig) error {
+		if _, err := r.returns.CreateReturn(ctx, store.OrderReturn{
+			ID: "ret_held", OrderID: "ord_done", BuyerID: "buyer_1", SellerID: "seller_1", Reason: "r", RefundAmount: 1000,
+			Status: store.ReturnStatusRejected, StatusChangedAt: time.Now(),
+		}); err != nil {
+			return err
+		}
+		if _, err := r.returns.OpenDisputeHold(context.WithoutCancel(ctx), store.HoldAsk{
+			ReturnID: "ret_held", OrderID: "ord_done", DisputeID: "d_held", BuyerID: "buyer_1",
+		}, time.Now().Add(-25*time.Hour)); err != nil {
+			return err
+		}
+		_, err := r.h.CloseDisputeHold(ctx, &orderv1.CloseDisputeHoldRequest{ReturnId: "ret_held", Note: "n"})
+		return err
+	}},
 }
+
+var alsoOpens = map[string][]string{"ListOrderUndos": {staffperm.RefundView, staffperm.DisputeView}}
 
 func serviceWith(scopes ...string) context.Context {
 	return withPrincipal(context.Background(), &commonv1.Principal{
@@ -201,7 +222,7 @@ func TestEachPermissionOpensItsOwnCalls(t *testing.T) {
 		for _, rc := range staffCalls {
 			t.Run(name+"/"+rc.name, func(t *testing.T) {
 				want := c.refusal
-				if c.permission == rc.permission {
+				if c.permission == rc.permission || slices.Contains(alsoOpens[rc.name], c.permission) {
 					want = codes.OK
 				}
 				if got := status.Code(rc.call(c.ctx, newStaffRig(t, outbox))); got != want {
@@ -215,8 +236,8 @@ func TestEachPermissionOpensItsOwnCalls(t *testing.T) {
 func TestTheOwnersOfAnOrderNeedNoPermission(t *testing.T) {
 	outbox := newPGOutbox(t.Context(), t)
 	allowed := map[string][]string{
-		"buyer_1":  {"GetOrder", "GetSagaState", "GetReturnRequest"},
-		"seller_1": {"GetOrder", "UpdateOrderStatus", "GetReturnRequest", "DecideReturn", "CreateGoodwillRefund"},
+		"buyer_1":  {"GetOrder", "GetSagaState", "GetReturnRequest", "ListOrderUndos"},
+		"seller_1": {"GetOrder", "UpdateOrderStatus", "GetReturnRequest", "DecideReturn", "CreateGoodwillRefund", "ListOrderUndos"},
 	}
 	for user, names := range allowed {
 		for _, rc := range staffCalls {
@@ -381,4 +402,9 @@ func TestAnOrderIsNotOpenedWithoutAudit(t *testing.T) {
 	if _, err := r.h.GetOrder(scopedUser("buyer_1"), &orderv1.GetOrderRequest{Id: "ord_paid"}); err != nil {
 		t.Fatal(err)
 	}
+}
+
+func (u undoReading) ReadUndoInput(ctx context.Context, orderID string) (store.UndoInput, error) {
+	in, err := u.ReadUndoInputs(ctx, []string{orderID})
+	return in[orderID], err
 }
