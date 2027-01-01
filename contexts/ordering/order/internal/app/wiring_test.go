@@ -165,6 +165,38 @@ func TestRunRefundingAReturnPublishesTheReducedSoldCount(t *testing.T) {
 	}
 }
 
+func TestAClosedClaimIsAnnouncedByTheRunningService(t *testing.T) {
+	seed := newAppSeed(t)
+	o := seed.order(t, 1, store.OrderStatusPaid)
+	ret, err := seed.returns.CreateReturn(context.Background(), store.OrderReturn{
+		OrderID: o.ID, BuyerID: "b", SellerID: "s", Reason: "damaged", RefundAmount: 100000, Status: store.ReturnStatusPending,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := startSweeping(t, seed.url, func(*config.Settings) {})
+
+	if _, err := orderv1.NewOrderServiceClient(r.conn).CancelOrder(userContext(t, "b"), &orderv1.CancelOrderRequest{Id: o.ID}); err != nil {
+		t.Fatalf("cancel the order: %v", err)
+	}
+
+	rows := seed.outboxPayloads(t, o.ID, "ReturnChanged")
+	if len(rows) != 1 {
+		t.Fatalf("ReturnChanged rows = %d, want 1", len(rows))
+	}
+	var env eventsv1.EventEnvelope
+	var ev orderv1.ReturnChanged
+	if err := proto.Unmarshal(rows[0], &env); err != nil {
+		t.Fatal(err)
+	}
+	if err := proto.Unmarshal(env.GetPayload(), &ev); err != nil {
+		t.Fatal(err)
+	}
+	if ev.GetReturnId() != ret.ID || ev.GetStatus() != orderv1.ReturnStatus_RETURN_STATUS_CLOSED {
+		t.Errorf("ReturnChanged = %v, want return %s CLOSED", &ev, ret.ID)
+	}
+}
+
 func TestRunSweepApprovesAReturnLeftUnansweredPastTheWindow(t *testing.T) {
 	seed := newAppSeed(t)
 	o := seed.deliveredOrder(t, 1, store.OrderStatusPaid, store.OrderStatusShipped)

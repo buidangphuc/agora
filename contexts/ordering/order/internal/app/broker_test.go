@@ -11,6 +11,7 @@ import (
 
 	"google.golang.org/grpc"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
@@ -20,6 +21,7 @@ import (
 	auditv1 "github.com/buidangphuc/agora/packages/go/gen/platform/audit/v1"
 	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
+	logisticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/logistics/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
@@ -78,6 +80,29 @@ func TestRunMovesAnOrderToPaidOnceForASettlementProducedBeforeTheFirstStart(t *t
 		if n := seed.processed(t, "order.payment", eventID); n != 1 {
 			t.Errorf("%s: processed_events rows = %d, want 1", eventID, n)
 		}
+	}
+}
+
+func TestRunFollowsAParcelFromTheBroker(t *testing.T) {
+	seed := newAppSeed(t)
+	brokers := testkit.Redpanda(t)
+	o := seed.order(t, 1, store.OrderStatusPaid, store.OrderStatusShipped)
+	at := time.Now().Add(-time.Minute).UTC().Truncate(time.Second)
+	testkit.Produce(t, brokers, "logistics.events", o.TrackingNumber, envelopeOf(t, "evt-delivered", "platform.logistics.v1.ParcelMoved",
+		&logisticsv1.ParcelMoved{
+			Code: o.TrackingNumber, OrderId: o.ID, Direction: logisticsv1.ParcelDirection_PARCEL_DIRECTION_TO_BUYER,
+			State: logisticsv1.ParcelState_PARCEL_STATE_DELIVERED, OccurredAt: timestamppb.New(at),
+		}))
+
+	waitServing(t, start(t, orderSettings(testkit.FreePort(t), seed.url, brokers)))
+	testkit.Eventually(t, brokerWait, func() bool { return seed.processed(t, "order.logistics", "evt-delivered") == 1 })
+
+	got, err := seed.orders.GetOrder(context.Background(), o.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Status != store.OrderStatusShipped || got.DeliveredAt == nil || !got.DeliveredAt.Equal(at) {
+		t.Errorf("order = status %v delivered at %v, want SHIPPED delivered at %v", got.Status, got.DeliveredAt, at)
 	}
 }
 
