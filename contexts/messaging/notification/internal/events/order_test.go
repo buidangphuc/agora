@@ -486,3 +486,18 @@ func TestShipReminderNotifiesTheSellerOnce(t *testing.T) {
 		t.Errorf("notifications = %d, want only the one of the seller", got)
 	}
 }
+
+func TestADecidedReturnNamesWhatGoesBack(t *testing.T) {
+	pool := newDB(t)
+	h := events.NewOrderHandler(pool, nil)
+	e := returnDecided(209249, 19751)
+	e.AskedValue = 300000
+
+	mustDeliver(t, h, envelopeOf(t, "e1", undoDecidedType, e))
+
+	n := one(t, pool, "B1")
+	want := &notificationv1.NotificationParams{OrderId: proto.String("O1"), Amount: proto.Int64(209249), Xu: proto.Int64(19751)}
+	if n.GetCode() != codeDecidedBuyer || !proto.Equal(n.GetParams(), want) {
+		t.Errorf("code = %v params = %v, want %v %v", n.GetCode(), n.GetParams(), codeDecidedBuyer, want)
+	}
+}

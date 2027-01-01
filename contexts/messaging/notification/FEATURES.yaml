@@ -3522,3 +3522,19 @@ features:
     tags: [shop-on-listings]
     status: not-testable
     notes: "VERIFIED BY `notification` `internal/names` `TestResolve_LookupFailureYieldsNoPersonalName`; `notification` `internal/events` `TestChat_LookupFailureStillNotifies`"
+
+  - id: notification.xu-refunds.xur-13-the-messages-name-money-and-xu
+    title: "XUR-13 The messages name money and xu"
+    persona: buyer
+    priority: P1
+    entry_route: "/account/notifications"
+    services: [notification]
+    acceptance:
+      - "When refunds of orders paid with money, with both and with xu alone are announced"
+      - "Then each message names only the parts that were used"
+    tags: [xu-refunds]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/undo_notices_test.go::TestEveryUndoEventGivesTheNoticesOfTheTable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
