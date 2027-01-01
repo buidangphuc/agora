@@ -24,7 +24,7 @@ FROM reconciliation_items WHERE resolved_at IS NULL ORDER BY rule, first_seen;
 
 ## Rules of payment
 
-An order counts as paid online when it has a `paid_at`, whatever its payment method. The other orders are held to `cod_share` for their sale. The value of a payment is its money plus its xu. The subject of a rule about an undo is `<order>/<undo>`. The books are `ledger_batches` with `ledger_entries` and `payment_undos`. No tool changes a booked amount: until M8 there is no legal way to correct a wallet, so an item stays open until the bug behind it is fixed.
+An order counts as paid online when it has a `paid_at`, whatever its payment method. The other orders are held to `cod_share` for their sale. The value of a payment is its money plus its xu. The subject of a rule about an undo is `<order>/<undo>`. The books are `ledger_batches` with `ledger_entries` and `payment_undos`. No entry is changed or deleted. A wrong wallet is put right by a new batch, see [Correct a wallet](#correct-a-wallet); every other item stays open until the bug behind it is fixed.
 
 ### `order_payment`: an order has no payment, or one with another amount
 `subject_id` is the order. Likely cause: the status of the order was changed by hand, or an event was applied to the wrong order. Compare `payment_transactions` of that order with `orders`. No tool repairs this; correct the side that is wrong after a second person looked at it.
@@ -36,10 +36,10 @@ An order counts as paid online when it has a `paid_at`, whatever its payment met
 3. If the order is cancelled, send the `UndoDecided` record again: `outbox-requeue` for a parked row of `order`, `dlq-redrive` for a dead letter. When neither has it, keep the item and open a bug.
 
 ### `settlement_entry`: the sale of an order is missing or wrong
-`subject_id` is the order. `no batch`: the `OrderPaidEvent` is stuck, same steps as `payment_order`. A wrong amount, seller or commission is a bug: keep the item and open a bug.
+`subject_id` is the order. `no batch`: the `OrderPaidEvent` is stuck, same steps as `payment_order`. A wrong amount, seller or commission is a bug: open a bug, then correct the wallet. For a wrong seller see [A sale that was booked for the wrong seller](#a-sale-that-was-booked-for-the-wrong-seller).
 
 ### `cod_share`: the sale of a cash order is wrong
-`subject_id` is the order. Without a stored sale: the `OrderCompleted` event is stuck in the outbox of `order` or in the dead-letter topic of `payment.settlement`, same steps as `payment_order`. A sale for an order that is not completed, or another amount: a bug. Keep the item.
+`subject_id` is the order. Without a stored sale: the `OrderCompleted` event is stuck in the outbox of `order` or in the dead-letter topic of `payment.settlement`, same steps as `payment_order`. A sale for an order that is not completed, or another amount: a bug. Open it, then correct the wallet when the item has an amount.
 
 The button "Ghi sổ lại" is shown only for a refused undo, one that has waited 15 minutes or more, or a transfer on its way for 3 days or more. For any other undo, staff with `refund.decide` call `OrderService.RetryUndoBooking` with the `undo_id`, the part of `subject_id` after the slash. "Ask again" below means the button where it is shown and this call otherwise.
 
@@ -53,7 +53,7 @@ The button "Ghi sổ lại" is shown only for a refused undo, one that has waite
 `subject_id` is `<order>/<undo>`. An older state in `order`: ask again. Another amount, another state in `payment` or no transfer: a bug.
 
 ### `undo_batch`: the ledger of an undo is wrong
-`subject_id` is `<order>/<undo>`. When only the cash part of a compensation is missing: ask again first, the question carries the state of the cash. Everything else: keep the item and open a bug.
+`subject_id` is `<order>/<undo>`. When only the cash part of a compensation is missing: ask again first, the question carries the state of the cash. Everything else is a bug: open it, then correct the wallet. One item holds all faults of one undo, and one correction carries their sum.
 
 ### `released_order`: only one service released the order
 `subject_id` is the order. Released in `payment` only is a bug or a change by hand. Released in `order` only means that the `OrderReturnsClosed` was parked, and the money of the seller is held until it comes:
@@ -61,10 +61,62 @@ The button "Ghi sổ lại" is shown only for a refused undo, one that has waite
 2. Parked in the outbox of `order`: `outbox-requeue`.
 3. After 7 days neither has it. Then a second person confirms the order, and `UPDATE orders SET returns_closed_at = NULL WHERE id = '<order>' AND returns_closed_at < now() - interval '8 days'` lets the sweep write the event again within a minute. The outbox of `order` drops a published row after 7 days, so the same event id is accepted; before that it would be dropped in silence, hence the 8 days. `payment` and `referral` store a release once.
 
-### `order_zero`: an order that was undone as a whole does not end at 0
+### `order_zero`: an order whose goods are all undone leaves its seller a wrong amount
+`subject_id` is the order. He should have the shipping that was not undone, with the part of the platform voucher that paid it, plus what Agora compensates; for a cash order only the xu and voucher part of it. A bug: open it. Correct the other open items of the order first and run the comparison, `order_zero` mostly goes by itself. Correct it through its own item only when no other item of the order needs money. It also speaks when an order with a corrected commission is undone later: the undo took back the wrong commission, so the correction has to go back as well.
+
 ### `ledger_batch`: a batch does not sum to 0, or has no entry
+`subject_id` is the batch. A bug: keep the item and open a bug.
+
 ### `payout_entry`: a payout has no batch, or a rejected one no batch that returns it
-`subject_id` is the order, the batch or the payout. A wrong amount or a missing part is a bug: keep the item and open a bug. Do not pay a payout before it is explained.
+`subject_id` is the payout. A wrong amount or a missing part is a bug: open it, then correct the wallet. Do not pay a payout before it is explained.
+
+### `adjustment_entry`: a correction has no batch or another amount, or a batch no correction
+`subject_id` is the correction. A bug: keep the item and open a bug.
+
+### `seller_debt`: the stored debt does not fit the wallet
+`subject_id` is the debt, or the last batch of the wallet when there is no debt. A bug: open it. A missing row follows with the next entry of the seller.
+
+### `erased_wallet`: the wallet of an erased account is not 0
+`subject_id` is a batch. Take the balance out with a correction below 0 that names this batch; when that batch was corrected before, name the batch of that correction (`adjustment:<id>`). The form opens with the amount of the batch: change it to the balance.
+
+### Find the seller
+The items of `settlement_entry`, `cod_share`, `undo_batch`, `order_zero` and `payout_entry` show their seller in the list of the admin app. For the others, run in `payment_db`:
+
+| Subject | Query |
+|---|---|
+| a batch (`erased_wallet`, `seller_debt` without a debt, `ledger_batch`) | `SELECT seller_id FROM ledger_batches WHERE batch_id = '<subject>'` |
+| a payout (`payout_entry`) | `SELECT seller_id FROM payout_requests WHERE id = '<subject>'` |
+| a debt (`seller_debt`) | `SELECT seller_id FROM seller_debts WHERE id = '<subject>'` |
+| a correction (`adjustment_entry`) | `SELECT seller_id FROM wallet_adjustments WHERE id = '<subject>'` |
+| an order, or an undo by the part before `/` | `SELECT DISTINCT seller_id FROM ledger_batches WHERE order_id = '<order>'`, and the same for `cod_sales`, `released_orders`, `payment_undos` |
+
+## Correct a wallet
+
+Staff with `wallet.adjust`, never in the own wallet.
+
+1. First send a missing event again: a wallet is never corrected for a booking that its event would still write, and the call refuses it. A cash part is asked for again. Find the bug.
+2. Before you correct a line that has no item, run the comparison for the period of the order. An item names the exact amount, a line only its whole batch, and an item can be named after two runs at least 15 minutes apart. When the line was corrected first, the next run takes that into account: it reports nothing when the amount was right, and otherwise an item with the rest. Correct the line that is wrong and not another line of the order, because only its own item knows of the correction.
+3. The form opens with the amount: what the seller should have less what he has, earlier corrections included. Check it against the order and change it when it is wrong. An item without a proposed amount has a right wallet: open a bug. "Chạy đối soát trước" means that the order was corrected since the last run; the call refuses such an item too.
+4. Name the item in `/admin/adjustments` or `/admin/wallets`. Take a line of the wallet only when no item names the fault, for example for the wrong seller of a sale: the form then opens with the whole batch taken back. Only the named item is settled. Tick a further item of the same order only when it is the same fault under another rule.
+5. Each batch and each item is corrected once. To change a correction, correct its own batch `adjustment:<id>` from its line in the wallet. An item of `order_zero` can be named again after the next run, and only when no other item of the order needs money.
+6. The item closes at the next run, and `ReconciliationOpenItems` fires until then. `/server reconcile` for the period closes it at once.
+7. "Người bán đã xóa tài khoản" at an item: his wallet lacks money, but nobody can withdraw it, so nothing is booked and the money stays with Agora. Write the item and its amount into a ticket. The item stays open, in the list and in the gauge, until the owner decides about such money.
+
+### A sale that was booked for the wrong seller
+
+Two corrections, one right after the other and before the next nightly run. First the right seller, through the item `settlement_entry`: he needs a batch, a cash sale, a release or an undo of this order with his id. Then the wrong one, through the batch `sale:<order>`. In the other order the item can close before the right seller has his money, and then nothing names him. "Once" counts for each seller. Without anything of the order with the right seller, wait for its release or open a bug, and correct nobody yet.
+
+## A seller pays a debt back
+
+Look for the transfer and book all of it, also when it is more than the debt or when sales have covered the debt since; the rest stays in his wallet. Only for an erased seller book at most the debt and send the rest back from the bank account.
+
+Before you confirm, read the corrections of this seller and look for the same amount and day: the form asks for no reference of the bank, and nothing else shows that a colleague has booked this transfer. "Số dư ví đã đổi" means that something was booked since the form opened; the form then shows the latest corrections. After that it books what you confirm, also the same transfer a second time.
+
+A transfer that was booked twice is corrected through the batch `adjustment:<id>` of the second by minus its amount. A repayment with a wrong amount is never booked again: correct its own batch `adjustment:<id>` by the difference.
+
+## Write off a debt
+
+Decide the open payouts of the seller first. When the bank returns a payout after a write-off, the returned money is his to withdraw although Agora gave up the debt for it: correct the batch `adjustment:<id>` of the write-off by minus the smaller of both amounts.
 
 ## Rules of order
 
