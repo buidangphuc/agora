@@ -31,6 +31,9 @@ const (
 	RuleLedgerBatch     = "ledger_batch"
 	RuleReleasedOrder   = "released_order"
 	RulePayoutEntry     = "payout_entry"
+	RuleAdjustmentEntry = "adjustment_entry"
+	RuleSellerDebt      = "seller_debt"
+	RuleErasedWallet    = "erased_wallet"
 
 	batch       = 200
 	callTimeout = 10 * time.Second
@@ -40,6 +43,7 @@ const (
 var Rules = []string{
 	RuleOrderPayment, RulePaymentOrder, RuleSettlementEntry, RuleCodShare, RuleUndoBooking, RuleUndoTransfer,
 	RuleUndoBatch, RuleOrderZero, RuleLedgerBatch, RuleReleasedOrder, RulePayoutEntry,
+	RuleAdjustmentEntry, RuleSellerDebt, RuleErasedWallet,
 }
 
 type Orders interface {
@@ -47,27 +51,45 @@ type Orders interface {
 }
 
 type check struct {
-	orders Orders
-	books  *store.ReconcileBooks
-	found  []job.Difference
+	orders  Orders
+	books   *store.ReconcileBooks
+	found   []job.Difference
+	amounts map[job.Subject]store.ItemAmount
+	missing map[job.Subject]bool
 }
 
 func Money(orders Orders, books *store.ReconcileBooks) job.Check {
 	return func(ctx context.Context, p job.Period, open []job.Subject) ([]job.Difference, error) {
-		c := &check{orders: orders, books: books}
+		startedAt, err := books.Now(ctx)
+		if err != nil {
+			return nil, err
+		}
+		c := &check{orders: orders, books: books, amounts: map[job.Subject]store.ItemAmount{}, missing: map[job.Subject]bool{}}
 		for _, step := range []func(context.Context, job.Period, []job.Subject) error{
-			c.changedOrders, c.settledPayments, c.undoneOrders, c.openItems, c.ownBooks,
+			c.changedOrders, c.settledPayments, c.undoneOrders, c.correctedOrders, c.openItems, c.ownBooks,
 		} {
 			if err := step(ctx, p, open); err != nil {
 				return nil, err
 			}
 		}
-		return c.found, nil
+		return c.settle(ctx, startedAt)
 	}
 }
 
 func (c *check) differ(rule, id, ours, theirs string) {
 	c.found = append(c.found, job.Difference{Subject: job.Subject{Rule: rule, ID: id}, Ours: ours, Theirs: theirs})
+}
+
+func (c *check) lacks(rule, id, sellerID, orderID string, amount int64) {
+	c.amounts[job.Subject{Rule: rule, ID: id}] = store.ItemAmount{SellerID: sellerID, OrderID: orderID, Amount: amount}
+}
+
+// sellerEntry is what the batch has in the wallet of the seller.
+func sellerEntry(b books.Batch, sellerID string) int64 {
+	if b.SellerID != sellerID {
+		return 0
+	}
+	return lineOf(b, books.Seller)
 }
 
 func (c *check) call(ctx context.Context, req *orderv1.ListOrderMoneyRequest) (*orderv1.ListOrderMoneyResponse, error) {
@@ -135,6 +157,23 @@ func (c *check) undoneOrders(ctx context.Context, p job.Period, _ []job.Subject)
 	}
 }
 
+func (c *check) correctedOrders(ctx context.Context, p job.Period, _ []job.Subject) error {
+	after := ""
+	for {
+		ids, err := c.books.CorrectedOrders(ctx, p.From, p.To, after, batch)
+		if err != nil || len(ids) == 0 {
+			return err
+		}
+		if err := c.compareByID(ctx, ids); err != nil {
+			return err
+		}
+		if len(ids) < batch {
+			return nil
+		}
+		after = ids[len(ids)-1]
+	}
+}
+
 func (c *check) openItems(ctx context.Context, _ job.Period, open []job.Subject) error {
 	var orders []string
 	for _, s := range open {
@@ -159,21 +198,134 @@ func (c *check) ownBooks(ctx context.Context, p job.Period, open []job.Subject) 
 	for _, s := range open {
 		ids[s.Rule] = append(ids[s.Rule], s.ID)
 	}
-	batches, err := c.books.BatchErrors(ctx, p.From, p.To, ids[RuleLedgerBatch])
-	if err != nil {
-		return err
-	}
-	for _, e := range batches {
-		c.differ(RuleLedgerBatch, e.ID, e.Ours, e.Theirs)
-	}
-	payouts, err := c.books.PayoutErrors(ctx, p.From, p.To, ids[RulePayoutEntry])
-	if err != nil {
-		return err
-	}
-	for _, e := range payouts {
-		c.differ(RulePayoutEntry, e.ID, e.Ours, e.Theirs)
+	for _, own := range []struct {
+		rule string
+		read func(context.Context, time.Time, time.Time, []string) ([]store.BookError, error)
+	}{
+		{RuleLedgerBatch, c.books.BatchErrors},
+		{RulePayoutEntry, c.books.PayoutErrors},
+		{RuleAdjustmentEntry, c.books.AdjustmentErrors},
+		{RuleSellerDebt, c.books.DebtErrors},
+		{RuleErasedWallet, c.books.ErasedWalletErrors},
+	} {
+		found, err := own.read(ctx, p.From, p.To, ids[own.rule])
+		if err != nil {
+			return err
+		}
+		for _, e := range found {
+			c.differ(own.rule, e.ID, e.Ours, e.Theirs)
+		}
 	}
 	return nil
+}
+
+// settle gives each subject one difference, stores what each wallet lacks and leaves out what a correction settled.
+func (c *check) settle(ctx context.Context, startedAt time.Time) ([]job.Difference, error) {
+	found := joined(c.found)
+	if err := c.payoutAmounts(ctx, found); err != nil {
+		return nil, err
+	}
+	var rules, ids []string
+	for _, d := range found {
+		if d.Rule != RuleOrderZero {
+			rules, ids = append(rules, d.Rule), append(ids, d.ID)
+		}
+	}
+	items, err := c.books.SettledItems(ctx, rules, ids)
+	if err != nil {
+		return nil, err
+	}
+	of := map[job.Subject][]store.SettledItem{}
+	for _, it := range items {
+		s := job.Subject{Rule: it.Rule, ID: it.SubjectID}
+		of[s] = append(of[s], it)
+	}
+	var open []job.Difference
+	var amounts []store.ItemAmount
+	var settled []store.SettledItem
+	for _, d := range found {
+		corrections := of[d.Subject]
+		if slices.ContainsFunc(corrections, func(s store.SettledItem) bool {
+			return s.Stored && s.Ours == d.Ours && s.Theirs == d.Theirs
+		}) {
+			continue
+		}
+		amount, ok := c.amounts[d.Subject]
+		if !ok {
+			open = append(open, d)
+			continue
+		}
+		var corrected int64
+		var named *store.SettledItem
+		stored := false
+		for _, s := range corrections {
+			if s.SellerID != amount.SellerID {
+				continue
+			}
+			corrected += s.Amount
+			if s.Stored {
+				stored = true
+			} else {
+				named = &s
+			}
+		}
+		if d.Rule != RuleOrderZero {
+			lacked := amount.Amount
+			amount.Amount -= corrected
+			if lacked != 0 && amount.Amount == 0 && named != nil && !stored && !c.missing[d.Subject] {
+				named.Ours, named.Theirs = d.Ours, d.Theirs
+				settled = append(settled, *named)
+				continue
+			}
+		}
+		amount.Rule, amount.SubjectID, amount.Ours, amount.Theirs = d.Rule, d.ID, d.Ours, d.Theirs
+		amounts = append(amounts, amount)
+		open = append(open, d)
+	}
+	if err := c.books.SaveAmounts(ctx, startedAt, amounts, settled); err != nil {
+		return nil, err
+	}
+	return open, nil
+}
+
+func (c *check) payoutAmounts(ctx context.Context, found []job.Difference) error {
+	var ids []string
+	for _, d := range found {
+		if d.Rule == RulePayoutEntry {
+			ids = append(ids, d.ID)
+		}
+	}
+	amounts, err := c.books.PayoutAmounts(ctx, ids)
+	if err != nil {
+		return err
+	}
+	for _, a := range amounts {
+		c.amounts[job.Subject{Rule: RulePayoutEntry, ID: a.SubjectID}] = a
+	}
+	return nil
+}
+
+func joined(found []job.Difference) []job.Difference {
+	var subjects []job.Subject
+	texts := map[job.Subject][][2]string{}
+	for _, d := range found {
+		if texts[d.Subject] == nil {
+			subjects = append(subjects, d.Subject)
+		}
+		texts[d.Subject] = append(texts[d.Subject], [2]string{d.Ours, d.Theirs})
+	}
+	out := make([]job.Difference, len(subjects))
+	for i, s := range subjects {
+		pairs := texts[s]
+		slices.SortFunc(pairs, func(a, b [2]string) int { return slices.Compare(a[:], b[:]) })
+		pairs = slices.Compact(pairs)
+		ours, theirs := make([]string, len(pairs)), make([]string, len(pairs))
+		for j, p := range pairs {
+			ours[j], theirs[j] = p[0], p[1]
+		}
+		out[i] = job.Difference{Subject: s, Ours: strings.Join(ours, "; "), Theirs: strings.Join(theirs, "; ")}
+	}
+	return out
 }
 
 func (c *check) compareByID(ctx context.Context, orderIDs []string) error {
@@ -308,7 +460,7 @@ func allBooked(o *orderv1.OrderMoney) bool {
 }
 
 func (c *check) compareSettlement(v orderView) {
-	o, p := v.order, v.payment
+	o := v.order
 	cancelled := o.GetStatus() == orderv1.OrderStatus_ORDER_STATUS_CANCELLED
 	if !v.settled || (!o.GetPaidOnline() && !cancelled) || o.GetStatus() == orderv1.OrderStatus_ORDER_STATUS_PENDING {
 		return
@@ -317,14 +469,24 @@ func (c *check) compareSettlement(v orderView) {
 	if !ok && cancelled {
 		return
 	}
-	want, wanted := books.Sale{
-		OrderID: o.GetOrderId(), SellerID: o.GetSellerId(), Money: p.Amount, Xu: p.XuAmount, Voucher: o.GetPlatformDiscountAmount(),
-		Commission: books.CommissionAmount(max(o.GetItemsSubtotal()-o.GetShopDiscountAmount(), 0), int64(got.RateBps)),
-	}.Batch()
+	want, wanted := v.wantedSale(got.RateBps)
 	if ok == wanted && (!ok || (got.Kind == want.Kind && got.SameContent(want))) {
 		return
 	}
-	c.differ(RuleSettlementEntry, o.GetOrderId(), batchText(got, ok), batchText(want, wanted)+fmt.Sprintf(" at %d bps", got.RateBps))
+	seller := o.GetSellerId()
+	c.differ(RuleSettlementEntry, o.GetOrderId(), batchText(got, ok, seller),
+		batchText(want, wanted, seller)+fmt.Sprintf(" at %d bps", got.RateBps))
+	c.lacks(RuleSettlementEntry, o.GetOrderId(), seller, o.GetOrderId(), sellerEntry(want, seller)-sellerEntry(got, seller))
+	c.missing[job.Subject{Rule: RuleSettlementEntry, ID: o.GetOrderId()}] = !ok
+}
+
+func (v orderView) wantedSale(rateBps int32) (books.Batch, bool) {
+	o := v.order
+	return books.Sale{
+		OrderID: o.GetOrderId(), SellerID: o.GetSellerId(), Money: v.payment.Amount, Xu: v.payment.XuAmount,
+		Voucher:    o.GetPlatformDiscountAmount(),
+		Commission: books.CommissionAmount(max(o.GetItemsSubtotal()-o.GetShopDiscountAmount(), 0), int64(rateBps)),
+	}.Batch()
 }
 
 // compareCashSale checks the platform share of an order that was not paid online.
@@ -349,8 +511,11 @@ func (c *check) compareCashSale(v orderView) {
 	if v.cashSold == stored && v.cash == want && ok == booked && (!ok || got.SameContent(wantBatch)) {
 		return
 	}
-	c.differ(RuleCodShare, o.GetOrderId(), cashText(v.cashSold, v.cash)+", "+batchText(got, ok),
-		cashText(stored, want)+", "+batchText(wantBatch, booked)+", order "+statusText(o))
+	seller := o.GetSellerId()
+	c.differ(RuleCodShare, o.GetOrderId(), cashText(v.cashSold, v.cash)+", "+batchText(got, ok, seller),
+		cashText(stored, want)+", "+batchText(wantBatch, booked, seller)+", order "+statusText(o))
+	c.lacks(RuleCodShare, o.GetOrderId(), seller, o.GetOrderId(), sellerEntry(wantBatch, seller)-sellerEntry(got, seller))
+	c.missing[job.Subject{Rule: RuleCodShare, ID: o.GetOrderId()}] = !v.cashSold
 }
 
 type undoParts struct {
@@ -462,11 +627,8 @@ func isCompensation(k books.Kind) bool {
 	return k == books.KindCompensation || k == books.KindCompensationCash
 }
 
-func (c *check) compareUndoBatches(v orderView) {
-	var commission int64
-	if sale, ok := v.sale(books.KindSale); ok {
-		commission = lineOf(sale, books.Commission)
-	}
+// ending returns the booked undo that ended the order, if any, and the booked goodwill refunds.
+func (v orderView) ending() (*store.ReconciledUndo, map[string]bool) {
 	var ender *store.ReconciledUndo
 	goodwill := map[string]bool{}
 	for _, u := range v.undos {
@@ -480,6 +642,28 @@ func (c *check) compareUndoBatches(v orderView) {
 			goodwill[u.ID] = true
 		}
 	}
+	return ender, goodwill
+}
+
+func (c *check) compareUndoBatches(v orderView) {
+	var commission int64
+	if sale, ok := v.sale(books.KindSale); ok {
+		commission = lineOf(sale, books.Commission)
+	}
+	ender, goodwill := v.ending()
+	seller := v.order.GetSellerId()
+	lacking := map[string]int64{}
+	booked := map[string]bool{}
+	differ := func(undoID, ours, theirs string, amount int64) {
+		subject := v.order.GetOrderId() + "/" + undoID
+		c.differ(RuleUndoBatch, subject, ours, theirs)
+		lacking[subject] += amount
+		c.lacks(RuleUndoBatch, subject, seller, v.order.GetOrderId(), lacking[subject])
+		c.missing[job.Subject{Rule: RuleUndoBatch, ID: subject}] = !booked[undoID]
+	}
+	for _, u := range v.undos {
+		booked[u.ID] = u.State == store.UndoBooked
+	}
 	credited := v.credited()
 	for _, u := range v.undos {
 		together := ender != nil && goodwill[u.ID]
@@ -491,27 +675,27 @@ func (c *check) compareUndoBatches(v orderView) {
 		for _, w := range want {
 			wanted[w.ID] = true
 			if got, ok := v.batches[w.ID]; !ok || got.Kind != w.Kind || !got.SameContent(w) {
-				c.differ(RuleUndoBatch, undoSubject(u), batchText(got, ok), batchText(w, true))
+				differ(u.ID, batchText(got, ok, seller), batchText(w, true, seller), sellerEntry(w, seller)-sellerEntry(got, seller))
 			}
 		}
 		for _, got := range v.batches {
 			if got.ReferenceID != u.ID || wanted[got.ID] || got.Kind == books.KindCompensationBack || (together && isCompensation(got.Kind)) {
 				continue
 			}
-			c.differ(RuleUndoBatch, undoSubject(u), batchText(got, true), "no such batch")
+			differ(u.ID, batchText(got, true, seller), "no such batch", -sellerEntry(got, seller))
 		}
 	}
 	var sum int64
 	for _, b := range v.batches {
 		switch {
 		case b.Kind == books.KindCompensationBack && ender == nil:
-			c.differ(RuleUndoBatch, v.order.GetOrderId()+"/"+b.ReferenceID, batchText(b, true), "no undo ended the order")
+			differ(b.ReferenceID, batchText(b, true, seller), "no undo ended the order", -sellerEntry(b, seller))
 		case b.Kind == books.KindCompensationBack || (isCompensation(b.Kind) && goodwill[b.ReferenceID]):
 			sum += lineOf(b, books.Compensation)
 		}
 	}
 	if ender != nil && sum != 0 {
-		c.differ(RuleUndoBatch, undoSubject(*ender), fmt.Sprintf("compensations of goodwill refunds that were not taken back: %d", -sum), "0")
+		differ(ender.ID, fmt.Sprintf("compensations of goodwill refunds that were not taken back: %d", -sum), "0", sum)
 	}
 }
 
@@ -544,32 +728,93 @@ func (v orderView) batchesOf(u store.ReconciledUndo, commission int64, credited,
 	return want
 }
 
+// compensated is what the booked undos say that Agora pays the seller and does not take back.
+func (v orderView) compensated() int64 {
+	var commission int64
+	if sale, ok := v.sale(books.KindSale); ok {
+		want, _ := v.wantedSale(sale.RateBps)
+		commission = lineOf(want, books.Commission)
+	}
+	ender, goodwill := v.ending()
+	var sum int64
+	for _, u := range v.undos {
+		if u.State != store.UndoBooked {
+			continue
+		}
+		for _, b := range v.batchesOf(u, commission, v.credited(), ender != nil && goodwill[u.ID]) {
+			if isCompensation(b.Kind) {
+				sum += lineOf(b, books.Seller)
+			}
+		}
+	}
+	return sum
+}
+
+// compareZero holds the seller of an order whose goods are all undone to the shipping that was not undone, with the part
+// of the platform voucher that paid it, and to what Agora compensates.
 func (c *check) compareZero(v orderView) {
 	o := v.order
 	if !v.credited() {
 		return
 	}
-	var value, voucher int64
+	var goods, money, xu, voucher int64
 	booked := false
 	for _, u := range v.undos {
 		if u.State == store.UndoBooked {
-			booked, value, voucher = true, value+u.Money+u.Xu, voucher+u.Voucher
+			booked, goods = true, goods+u.Goods+u.VoucherGoods
+			money, xu, voucher = money+u.Money, xu+u.Xu, voucher+u.Voucher
 		}
 	}
-	if !booked || value != o.GetTotalAmount()+o.GetXuAmount() || voucher != o.GetPlatformDiscountAmount() {
+	if !booked || goods != o.GetItemsSubtotal()-o.GetShopDiscountAmount() {
 		return
 	}
+	moneyLeft, xuLeft := o.GetTotalAmount()-money, o.GetXuAmount()-xu
+	voucherLeft := o.GetPlatformDiscountAmount() - voucher
+	kept := moneyLeft + xuLeft + voucherLeft
+	if !o.GetPaidOnline() {
+		moneyLeft, kept = 0, xuLeft+voucherLeft
+	}
+	seller := o.GetSellerId()
 	sums := map[books.Account]int64{}
+	var own, others int64
+	corrected := false
 	for _, b := range v.batches {
+		corrected = corrected || b.Kind == books.KindAdjustment
+		own += sellerEntry(b, seller)
+		if b.SellerID != seller {
+			others += lineOf(b, books.Seller)
+		}
 		for _, l := range b.Lines {
 			sums[l.Account] += l.Amount
 		}
 	}
-	if sums[books.Seller] == -sums[books.Compensation] && sums[books.Commission] == 0 && sums[books.BuyerMoney] == 0 &&
-		sums[books.XuCost] == 0 && sums[books.VoucherCost] == 0 {
-		return
+	should := kept + v.compensated()
+	var ours, theirs string
+	if corrected {
+		if own == should && others == 0 {
+			return
+		}
+		ours = fmt.Sprintf("seller %d, another seller %d", own, others)
+		theirs = fmt.Sprintf("seller %d, another seller 0", should)
+	} else {
+		want := map[books.Account]int64{
+			books.Seller: kept - sums[books.Compensation], books.Commission: 0, books.BuyerMoney: -moneyLeft,
+			books.XuCost: -xuLeft, books.VoucherCost: -voucherLeft,
+		}
+		wrong := false
+		var has, wanted []string
+		for _, account := range []books.Account{books.Seller, books.Commission, books.BuyerMoney, books.XuCost, books.VoucherCost} {
+			wrong = wrong || sums[account] != want[account]
+			has = append(has, fmt.Sprintf("%s %d", account, sums[account]))
+			wanted = append(wanted, fmt.Sprintf("%s %d", account, want[account]))
+		}
+		if !wrong {
+			return
+		}
+		ours, theirs = strings.Join(has, ", "), strings.Join(wanted, ", ")
 	}
-	c.differ(RuleOrderZero, o.GetOrderId(), fmt.Sprintf("entries of the order: %v", sums), "seller = -compensation, every other account 0")
+	c.differ(RuleOrderZero, o.GetOrderId(), "entries of the order: "+ours, theirs)
+	c.lacks(RuleOrderZero, o.GetOrderId(), seller, o.GetOrderId(), should-own)
 }
 
 func lineOf(b books.Batch, account books.Account) int64 {
@@ -587,11 +832,15 @@ func undoText(u store.ReconciledUndo) string {
 	return fmt.Sprintf("%s undo of %d and %d xu", u.State, u.Money, u.Xu)
 }
 
-func batchText(b books.Batch, ok bool) string {
+func batchText(b books.Batch, ok bool, sellerID string) string {
 	if !ok {
 		return "no batch"
 	}
-	return fmt.Sprintf("batch %s of %s for seller %s: %v", b.ID, b.Kind, b.SellerID, b.Lines)
+	whose := ""
+	if b.SellerID != sellerID {
+		whose = " of another seller"
+	}
+	return fmt.Sprintf("batch %s of %s%s: %v", b.ID, b.Kind, whose, b.Lines)
 }
 
 func cashText(stored bool, s store.CashSale) string {

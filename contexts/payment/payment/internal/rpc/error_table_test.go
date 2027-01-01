@@ -93,3 +93,22 @@ func TestAnUnreachableOrderServiceIsUnavailableToTheSeller(t *testing.T) {
 		t.Fatalf("stored payment %+v, want PAID with nothing refunded", stored)
 	}
 }
+
+func TestARefusedCorrectionSaysOnlyWhatWentWrong(t *testing.T) {
+	for message, c := range map[string]struct {
+		cause error
+		code  codes.Code
+	}{
+		"the key was used for another correction":                                 {store.ErrAdjustmentKeyTaken, codes.AlreadyExists},
+		"no such batch or confirmed item of this seller":                          {store.ErrAdjustmentTarget, codes.FailedPrecondition},
+		"the target was corrected before, or its order since the last comparison": {store.ErrAdjustmentAlreadyMade, codes.FailedPrecondition},
+		"another item of the order is open":                                       {store.ErrAdjustmentOtherItemOpen, codes.FailedPrecondition},
+		"the booking is missing, send its event again":                            {store.ErrAdjustmentBookingMissing, codes.FailedPrecondition},
+		"the seller has an open payout":                                           {store.ErrAdjustmentPayoutOpen, codes.FailedPrecondition},
+		"the balance is not the expected one":                                     {store.ErrAdjustmentBalanceChanged, codes.FailedPrecondition},
+		"the write-off is above the debt":                                         {store.ErrAdjustmentAboveDebt, codes.FailedPrecondition},
+		"the account of the seller is erased":                                     {store.ErrAdjustmentSellerErased, codes.FailedPrecondition},
+	} {
+		wantStatus(t, refusedCorrection(t, c.cause), c.code, message)
+	}
+}

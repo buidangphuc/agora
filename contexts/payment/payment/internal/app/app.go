@@ -143,6 +143,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		payment.WithXuReview(s.XuReview.Percent, s.XuReview.Min),
 		payment.WithCommissionRate(s.Commission.RateBps),
 		payment.WithProvider(provider),
+		payment.WithCorrections(store.NewPostgresCorrections(pool, money)),
 		payment.WithStatusCheckAfter(s.Provider.CheckAfter),
 		payment.WithRefundWaits(s.Provider.SweepInterval, s.Provider.RefundMaxWait),
 	)

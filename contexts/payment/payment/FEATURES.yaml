@@ -260,6 +260,8 @@ features:
       unit:
         - "contexts/payment/payment/internal/rpc/finance_rights_test.go::TestEachFinancePermissionOpensItsOwnCalls"
         - "contexts/growth/promotion/internal/rpc/xu_test.go::TestXuLiabilityNeedsXuView"
+        - "contexts/payment/payment/internal/rpc/adjustment_test.go::TestOnlyWalletAdjustOpensCorrections"
+        - "contexts/payment/payment/internal/rpc/debts_test.go::TestDebtsNeedWalletView"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.finance-rights-view-does-not-decide
@@ -279,6 +281,7 @@ features:
     tests:
       unit:
         - "contexts/payment/payment/internal/rpc/finance_rights_test.go::TestAViewPermissionDecidesNothing"
+        - "contexts/payment/payment/internal/rpc/adjustment_test.go::TestOnlyWalletAdjustOpensCorrections"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.finance-rights-decision-audited
@@ -298,6 +301,7 @@ features:
     tests:
       unit:
         - "contexts/payment/payment/internal/rpc/finance_rights_test.go::TestEveryFinanceDecisionIsAuditedFirst"
+        - "contexts/payment/payment/internal/rpc/adjustment_test.go::TestACorrectionIsAuditedFirst"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.finance-rights-service-path
@@ -317,6 +321,7 @@ features:
     tests:
       unit:
         - "contexts/payment/payment/internal/rpc/finance_rights_test.go::TestNoServiceResolvesAPayout"
+        - "contexts/payment/payment/internal/rpc/adjustment_test.go::TestOnlyWalletAdjustOpensCorrections"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.finance-rights-history-masked
@@ -353,6 +358,926 @@ features:
     tests:
       unit:
         - "contexts/payment/payment/internal/rpc/finance_rights_test.go::TestNobodyDecidesTheOwnPayout"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-each-reason-has-its-accounts
+    title: "Wallet corrections: Each reason has its accounts"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: Each reason has its accounts (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a sale of 475000 is corrected by -495000, 5000 of the debt are repaid and 15000 are written off"
+      - "Then three batches stand in the ledger, SELLER -495000 with ADJUSTMENT +495000 and the order of the sale, SELLER +5000 with BANK -5000, SELLER +15000 with ADJUSTMENT -15000, the first row names its batch and the two others the debt, and the balance is 0"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/adjustment_test.go::TestEveryReasonHasItsKind"
+      integration:
+        - "contexts/payment/payment/internal/store/adjustment_cases_pg_test.go::TestEachReasonHasItsAccounts"
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestACorrectionIsOneBalancedBatch"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-a-target-of-nobody-or-of-another-seller-is-refused
+    title: "Wallet corrections: A target of nobody or of another seller is refused"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: A target of nobody or of another seller is refused (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a correction names an unknown batch, a batch of another seller, the batch of an unclaimed payout, an item that is resolved, one that only one run has seen, and an item of an order of another seller"
+      - "Then each is refused with ADJUSTMENT_TARGET_UNKNOWN, and no row, batch or event is written"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestOnlyAKnownTargetOfTheSellerIsCorrected"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-a-missing-booking-is-not-corrected
+    title: "Wallet corrections: A missing booking is not corrected"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: A missing booking is not corrected (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a correction names the confirmed item of a paid order without its sale, of a completed cash order without its cash sale, and of an undo that is refused, and then of a booked undo without its compensation"
+      - "Then the first three are refused with ADJUSTMENT_BOOKING_MISSING, and the last one is booked"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestAMissingBookingIsNotCorrected"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-a-sale-for-the-wrong-seller-takes-two-corrections
+    title: "Wallet corrections: A sale for the wrong seller takes two corrections"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: A sale for the wrong seller takes two corrections (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When the sale of 475000 of an order of seller B was booked for seller A, the order is released for B, and staff correct B by +475000 through the item and then A by -475000 through the batch of the sale"
+      - "Then both are booked with the order, B has 475000 and A has 0, and neither the release nor the corrections write ORDER_RELEASED"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/adjustment_cases_pg_test.go::TestASaleForTheWrongSellerTakesTwoCorrections"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-a-correction-is-held-with-its-order
+    title: "Wallet corrections: A correction is held with its order"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: A correction is held with its order (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a sale that can still be returned is corrected by +1000, and the order is released afterwards"
+      - "Then the withdrawable amount is unchanged by the correction and has the 1000 after the release"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/adjustment_cases_pg_test.go::TestACorrectionIsHeldWithItsOrder"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-an-erased-seller-gets-no-money
+    title: "Wallet corrections: An erased seller gets no money"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: An erased seller gets no money (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When the wallet of an erased seller is corrected by +1000 and by -1000"
+      - "Then the first is refused with ADJUSTMENT_SELLER_ERASED, the second is booked, and no event is written"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestAnErasedSellerAndHisCorrections"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-a-failed-event-leaves-nothing
+    title: "Wallet corrections: A failed event leaves nothing"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: A failed event leaves nothing (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When the event of a correction cannot be stored"
+      - "Then the call fails, and no row, item, batch or debt is stored"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestAFailedOutboxWriteKeepsNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-a-repeat-books-nothing
+    title: "Wallet corrections: A repeat books nothing"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: A repeat books nothing (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a write-off of the whole debt is sent eight times at once and again after the debt is closed, then with another amount, a wrong booking with a further item is repeated as it was and with another list of further items, and a key is used for two sellers at the same time"
+      - "Then one batch and one event exist, every equal call has the same answer with the same settled items, the others are refused with ADJUSTMENT_KEY_TAKEN, and of the two sellers one is booked"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestTwoCorrectionsAtOnce"
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestWhatACorrectionSettles"
+        - "contexts/payment/payment/internal/store/adjustment_cases_pg_test.go::TestARepeatedWriteOffBooksNothing"
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestACorrectionIsBookedOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-two-members-correct-one-item
+    title: "Wallet corrections: Two members correct one item"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: Two members correct one item (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When two members correct the same open item of a seller at the same time with two keys"
+      - "Then one correction is booked and the other is refused with ADJUSTMENT_ALREADY_MADE"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestTwoCorrectionsAtOnce"
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestEachThingIsCorrectedOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-two-members-correct-one-line
+    title: "Wallet corrections: Two members correct one line"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: Two members correct one line (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When two members correct the same sale by -1000 at the same time with two keys, a third one corrects it through its item, and the batch of the first correction is then corrected by +400, twice"
+      - "Then one correction of the sale is booked and the two others are refused with ADJUSTMENT_ALREADY_MADE, and of the last two one is booked"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestTwoCorrectionsAtOnce"
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestEachThingIsCorrectedOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-an-item-waits-for-the-next-comparison
+    title: "Wallet corrections: An item waits for the next comparison"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: An item waits for the next comparison (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When an order has two confirmed items of two undos, 10000 and 500 too low, staff correct the first by +10000, and the second is named before and after the next comparison"
+      - "Then it is refused with ADJUSTMENT_ALREADY_MADE before, and booked after"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestAnItemWaitsForTheNextComparison"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-a-line-that-was-corrected-before-its-item-is-not-booked-twice
+    title: "Wallet corrections: A line that was corrected before its item is not booked twice"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: A line that was corrected before its item is not booked twice (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When the sale of an order is 1000 too high, no run has seen it, staff correct its line by -1000, the comparison runs twice, and the item is then named with -1000; and in another case the line is corrected by -900, the comparison runs twice, and the item is named twice with what it proposes"
+      - "Then in the first case no run reports the sale, the list is empty and the item is refused with ADJUSTMENT_TARGET_UNKNOWN; in the second the item proposes -100, which is booked once and then refused with ADJUSTMENT_ALREADY_MADE; and both sellers have 475000"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestALineCorrectedBeforeItsItemIsNotBookedTwice"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-one-fault-of-an-undo-is-not-booked-through-the-order-too
+    title: "Wallet corrections: One fault of an undo is not booked through the order too"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: One fault of an undo is not booked through the order too (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When an order that was undone as a whole leaves its seller 1 dong by a wrong undo, both undo_batch and order_zero are confirmed, and staff name order_zero with -1, with and without the undo as a further item, then the undo with -1, and after the next run the undo and the order again"
+      - "Then the order is refused with ADJUSTMENT_OTHER_ITEM_OPEN both times and writes nothing, the undo is booked once, after the run neither item is open and both calls are refused with ADJUSTMENT_TARGET_UNKNOWN, and the seller has 0"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestOneFaultIsNotBookedThroughTheOrderToo"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-more-than-the-debt-is-not-written-off
+    title: "Wallet corrections: More than the debt is not written off"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: More than the debt is not written off (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a seller owes 20000 and 20001 are written off, then a sale of 30000 comes in and 20000 are written off"
+      - "Then both are refused with ADJUSTMENT_ABOVE_DEBT, and the balance is 10000"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestARepaymentAndAWriteOff"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-what-is-paid-above-the-debt-stays-in-the-wallet
+    title: "Wallet corrections: What is paid above the debt stays in the wallet"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: What is paid above the debt stays in the wallet (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a seller who owes 20000 repays 30000, another one repays 20000 after a sale of 30000 covered his debt of 20000, and an erased seller who owes 20000 repays 20001 and then 20000"
+      - "Then the first has 10000 and one event DEBT_CLOSED, the second has 30000, a repayment without a debt and one event CORRECTED, and of the third only the second call is booked, the first is ADJUSTMENT_SELLER_ERASED"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestARepaymentAndAWriteOff"
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestAnErasedSellerAndHisCorrections"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-a-write-off-waits-for-the-payouts
+    title: "Wallet corrections: A write-off waits for the payouts"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: A write-off waits for the payouts (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a seller with a payout of 475000 that is PENDING, and then PROCESSING, owes 475000 after a refund, and the debt is written off, and 1000 are repaid"
+      - "Then the write-off is refused with ADJUSTMENT_PAYOUT_OPEN in both states, the repayment is booked, and once the payout has come back the debt is closed and a write-off is refused with ADJUSTMENT_ABOVE_DEBT"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/adjustment_cases_pg_test.go::TestAWriteOffWaitsForThePayouts"
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestTheBalanceThatStaffSawIsTheLastCheck"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-a-debt-without-a-row-is-repaid
+    title: "Wallet corrections: A debt without a row is repaid"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: A debt without a row is repaid (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a seller is at -2000 without an open debt, 2001 are written off, and he then repays 500 and 1600"
+      - "Then the write-off is refused and stores no debt, the first repayment opens the debt with the newest batch that took from him and tells CORRECTED, and the second closes it with DEBT_CLOSED and leaves 100 in the wallet"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/adjustment_cases_pg_test.go::TestADebtWithoutARowIsRepaid"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-two-members-book-one-transfer
+    title: "Wallet corrections: Two members book one transfer"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: Two members book one transfer (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a seller owes 20000, two members send a repayment of 10000 at the same time with two keys and the expected balance -20000, and the one who was refused sends it again with -10000"
+      - "Then one is booked and the other is refused with ADJUSTMENT_BALANCE_CHANGED, the last one is booked and the balance is 0, and the list has two repayments of 10000"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestTwoCorrectionsAtOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-a-changed-balance-stops-every-reason
+    title: "Wallet corrections: A changed balance stops every reason"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: A changed balance stops every reason (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a sale leaves 5000 to a seller at -20000 after his page was read, and a wrong booking, a repayment and a write-off are sent with -20000, then the write-off of 15000 with -15000, the same call again, and a correction of a seller at 0 with the expected balance 0"
+      - "Then the first three are refused with ADJUSTMENT_BALANCE_CHANGED and write no row, batch, debt or event, the write-off is booked, its repeat answers it with already_booked although the balance is now 0, and the last one is booked"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/adjustment_cases_pg_test.go::TestAChangedBalanceStopsEveryReason"
+        - "contexts/payment/payment/internal/store/adjustment_pg_test.go::TestTheBalanceThatStaffSawIsTheLastCheck"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-who-may-correct
+    title: "Wallet corrections: Who may correct"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: Who may correct (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a visitor, the seller, a member with wallet.view only, a service with the name of the permission, and a member with wallet.adjust create and list corrections and list the open items, and the last one corrects his own wallet"
+      - "Then the visitor gets UNAUTHENTICATED, only the member with wallet.adjust is served, and his own wallet is PERMISSION_DENIED"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/adjustment_test.go::TestOnlyWalletAdjustOpensCorrections"
+        - "contexts/payment/payment/internal/rpc/adjustment_test.go::TestNobodyCorrectsTheOwnWallet"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-unfitting-fields-are-refused-before-the-audit
+    title: "Wallet corrections: Unfitting fields are refused before the audit"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: Unfitting fields are refused before the audit (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a correction has an amount of 0, no key, no expected balance, a wrong booking without a target, a repayment with a target or below 0, a write-off with a target, a batch or a subject with a space in it, 21 further items, one of order_zero or payout_entry, one that is named twice, one that is the target, or a repayment with further items"
+      - "Then each is INVALID_ARGUMENT, and no audit entry is written"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/adjustment_test.go::TestACorrectionNeedsItsFields"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-an-unknown-target-is-not-audited
+    title: "Wallet corrections: An unknown target is not audited"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: An unknown target is not audited (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a correction names a batch and an item that do not exist, and then a batch of another seller"
+      - "Then all are refused with ADJUSTMENT_TARGET_UNKNOWN, and only the last one has an audit entry"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/adjustment_test.go::TestAnUnknownTargetIsNotAudited"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-an-internal-error-repeats-nothing
+    title: "Wallet corrections: An internal error repeats nothing"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: An internal error repeats nothing (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When the store fails with an error that holds the id of a batch, during CreateAdjustment, ListAdjustments, ListReconciliationItems and ListSellerDebts"
+      - "Then each answer is INTERNAL with the text \"internal error\", and the log of payment has the cause without the batch and the seller"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/adjustment_test.go::TestAnInternalErrorRepeatsNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-the-audit-comes-first
+    title: "Wallet corrections: The audit comes first"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: The audit comes first (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a repayment is sent while the audit service is down, and again when it is up"
+      - "Then the first is UNAVAILABLE and books nothing, the second has one audit entry with the seller as its target and the reason, the amount and the key, and the log holds neither the seller nor the amount"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/adjustment_test.go::TestACorrectionIsAuditedFirst"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-every-refusal-has-its-reason
+    title: "Wallet corrections: Every refusal has its reason"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: Every refusal has its reason (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When each of the nine refusals of a correction is caused"
+      - "Then the answer has the code and the reason of the shared list, and its message has no id and no amount"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/adjustment_test.go::TestEachRefusedCorrectionSaysWhy"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-corrections-are-listed-newest-first
+    title: "Wallet corrections: Corrections are listed newest first"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: Corrections are listed newest first (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When 25 corrections of two sellers are listed page by page, all and of one seller, and with a broken cursor"
+      - "Then each list has every correction once, newest first, with its target and without the persons, and the broken cursor is INVALID_ARGUMENT"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/adjustment_test.go::TestTheListOfCorrectionsNamesNoPersonWhoDecided"
+      integration:
+        - "contexts/payment/payment/internal/store/debts_pg_test.go::TestTheCorrectionsNewestFirst"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-a-corrected-item-closes
+    title: "Wallet corrections: A corrected item closes"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: A corrected item closes (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When the sale of an order is 1000 too high, two runs have seen it, staff correct it by -1000 through the item, and the comparison runs again"
+      - "Then the answer names the item, no difference is found, the item is resolved, and the open items of the rule are 0"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestACorrectedItemCloses"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-only-what-staff-name-is-settled
+    title: "Wallet corrections: Only what staff name is settled"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: Only what staff name is settled (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When two undos of one order have a batch that is 10000 too low for the seller, staff correct the first by +10000 through its line, and the comparison runs again"
+      - "Then the answer names the item of the first undo only, and undo_batch still reports the second"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestOnlyTheNamedItemsAreSettled"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-one-fault-under-two-rules
+    title: "Wallet corrections: One fault under two rules"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: One fault under two rules (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a correction through the item of a sale names an item of undo_batch of the same order as a further one, and others name one of another order, one that a single run has seen, and one whose undo is not BOOKED"
+      - "Then the first answers both items and neither is reported again, and each of the others is refused and writes nothing"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestFurtherItemsAreSettledByName"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-another-fault-of-the-same-undo-is-reported
+    title: "Wallet corrections: Another fault of the same undo is reported"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: Another fault of the same undo is reported (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When an undo that was corrected gets a second wrong batch after the correction"
+      - "Then undo_batch names the undo again with both faults"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestAnotherFaultIsReportedAgain"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-two-faults-of-one-undo-have-one-text
+    title: "Wallet corrections: Two faults of one undo have one text"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: Two faults of one undo have one text (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When an undo has two wrong batches and the comparison runs 20 times"
+      - "Then each run finds one difference for the undo with both faults and the same two texts"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestASubjectHasOneDifference"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-a-correction-with-a-wrong-amount-is-seen
+    title: "Wallet corrections: A correction with a wrong amount is seen"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: A correction with a wrong amount is seen (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When an order that was undone as a whole leaves its seller 1 dong by a wrong undo, and staff correct the undo by -1, and in another case by -2; an order that was undone at Agora's cost has no compensation of 475000, and staff correct the undo by +475000; an order that was undone as a whole leaves its seller 1000 after a mistaken correction of its right sale by +1000, staff correct it by -1000 through its item of order_zero, and then correct that correction by +1000; the commission of a sale was 1000 too high, staff corrected it by +1000, and the order is undone as a whole at the seller's cost, and in another case at Agora's cost"
+      - "Then order_zero names the order with -2, the one whose correction was taken back, with the two texts of the first night, and the one at the seller's cost, which has 1000 too much, and none of the others"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestACorrectedOrderEndsAtZero"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-a-refused-correction-settles-nothing
+    title: "Wallet corrections: A refused correction settles nothing"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: A refused correction settles nothing (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a correction through an open item is refused because its event cannot be stored, and the comparison runs again"
+      - "Then no text is stored as settled, and the item is still reported"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestARefusedCorrectionSettlesNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-each-rule-proposes-its-amount
+    title: "Wallet corrections: Each rule proposes its amount"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: Each rule proposes its amount (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When the run finds a sale of 476000 in place of 475000, a sale that was booked for another seller, a missing compensation of 475000, an undo with two batches that are 10000 and 500 too low, an order undone as a whole that leaves its seller 1, a payout of 200000 with a batch of 180000, and a sale whose xu and voucher accounts are exchanged"
+      - "Then the amounts are -1000, +475000 for the right seller, +475000, +10500, -1, -20000 and 0"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestEachRuleProposesItsAmount"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-a-second-fault-proposes-only-itself
+    title: "Wallet corrections: A second fault proposes only itself"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: A second fault proposes only itself (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When an item of undo_batch was corrected by +10000 and this correction by -400, and a second batch of the undo then turns out 500 too low"
+      - "Then the item is listed again after two runs with the amount +900"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestASecondFaultProposesOnlyItself"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-the-list-of-the-open-items
+    title: "Wallet corrections: The list of the open items"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: The list of the open items (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When staff list 25 confirmed items of two sellers page by page, and of one seller and one order, beside an item that one run has seen, a resolved one, one of ledger_batch and one whose booking is missing, then correct one of two items of an order and list again"
+      - "Then each confirmed item of the five rules stands there once, oldest first, with its seller and its order, the one without a booking says so, and after the correction the corrected one is gone and the other one of the order asks for a new comparison"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/reconciliation_items_pg_test.go::TestTheOpenItemsOldestFirstAndFiltered"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-an-item-with-an-older-amount-keeps-its-seller
+    title: "Wallet corrections: An item with an older amount keeps its seller"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: An item with an older amount keeps its seller (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When the amount of a confirmed item belongs to other texts than the item, another confirmed item has no amount, and staff list all items, those of the seller, those of each order, and one page with the cursor of the list of corrections"
+      - "Then the first stands in the list of all, of its seller and of its order with its seller, the second in the list of all and of its order without a seller and with the amount 0, both ask for a new comparison, and the foreign cursor is INVALID_ARGUMENT"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/adjustment_test.go::TestACursorOfAnotherListIsRefused"
+      integration:
+        - "contexts/payment/payment/internal/store/reconciliation_items_pg_test.go::TestWhatAnOpenItemSays"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-the-list-says-what-the-call-would-refuse
+    title: "Wallet corrections: The list says what the call would refuse"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: The list says what the call would refuse (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a confirmed item lacks 1000 for an erased seller, another one has 1000 too much for him, and an order has open items of undo_batch and order_zero, in another case with the amount 0 at the undo"
+      - "Then the first two say that the account is erased, order_zero says that another item comes first, and in the other case it does not"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/reconciliation_items_pg_test.go::TestWhatAnOpenItemSays"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-debts-are-listed-oldest-first
+    title: "Wallet corrections: Debts are listed oldest first"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: Debts are listed oldest first (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When 25 sellers fall into debt one after another, one of them has a payout of 100000 that waits for a decision, one raises his debt, one closes it, and the list is read page by page"
+      - "Then it has the 24 open debts once each, oldest first, with amounts equal to the ledger, the higher peak, and 100000 of open payouts for the first"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/debts_pg_test.go::TestAFaultyDebtDoesNotEndTheList"
+        - "contexts/payment/payment/internal/store/debts_pg_test.go::TestTheOpenDebtsOldestFirst"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-who-reads-debts
+    title: "Wallet corrections: Who reads debts"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: Who reads debts (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a seller, a member with payout.view only and one with wallet.view call ListSellerDebts"
+      - "Then only the last one gets the list"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/debts_test.go::TestDebtsNeedWalletView"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-the-wallet-names-its-debt
+    title: "Wallet corrections: The wallet names its debt"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: The wallet names its debt (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a seller with a debt after a refund, one without a debt, and one below 0 whose row is missing read their balance"
+      - "Then the first has the cause REFUND, the order and the day, the second has no debt, and the third has the amounts and no debt"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/wallet_balance_test.go::TestTheWalletNamesItsDebt"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-the-running-service-answers
+    title: "Wallet corrections: The running service answers"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: The running service answers (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When the service starts with its real wiring and staff correct a wallet and list debts"
+      - "Then both calls are served"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/app/corrections_wiring_test.go::TestTheRunningServiceCorrectsAWallet"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-the-lists-use-their-indexes
+    title: "Wallet corrections: The lists use their indexes"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: The lists use their indexes (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When the plans of the reads of debts, corrections, open items and settled texts are asked for with 100000 batches and 20000 corrections stored"
+      - "Then each uses the index of the design, and none scans a whole table"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/debts_pg_test.go::TestTheReadsOfCorrectionsUseTheirIndexes"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-no-writer-is-forgotten
+    title: "Wallet corrections: No writer is forgotten"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: No writer is forgotten (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When the test reads the Go sources of payment"
+      - "Then each function that writes a batch is in the list, each transaction in it has exactly one call, and a writer that is missing fails the test"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/store/debt_writers_test.go::TestEveryWriterOfASellerEntryLooksAtTheDebt"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-a-refund-after-the-payout-opens-a-debt
+    title: "Wallet corrections: A refund after the payout opens a debt"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: A refund after the payout opens a debt (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When an order is credited, released and paid out, then refunded at the seller's cost, and in another case at Agora's cost, and a new sale follows"
+      - "Then the first opens one debt with the cause REFUND and the order, which the sale closes, with one event each, and the second opens none"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/undo_debt_pg_test.go::TestARefundAfterThePayout"
+        - "contexts/payment/payment/internal/store/undo_debt_pg_test.go::TestAnUndoBelowZeroOpensADebt"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.wallet-corrections-a-release-is-told-once
+    title: "Wallet corrections: A release is told once"
+    persona: admin
+    priority: P1
+    summary: "Wallet corrections: A release is told once (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When an order with a net of 368515 is released three times, an order is released before its credit, a cancelled one and a cash order without xu and voucher are released, an order whose sale was booked for another seller is released, and the first order is corrected by +1000 after its event was purged from the outbox"
+      - "Then the first two have one event each with their net, the others have none, and the correction writes CORRECTED only"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/store/released_order_pg_test.go::TestAReleaseBeforeItsCreditAndTheSilentOnes"
+        - "contexts/payment/payment/internal/store/released_order_pg_test.go::TestAReleaseTellsOnceWithTheEntriesOfItsSeller"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.money-reconciliation-the-seller-keeps-exactly-the-shipping-that-was-not-undone
+    title: "Money reconciliation: The seller keeps exactly the shipping that was not undone"
+    persona: admin
+    priority: P1
+    summary: "Money reconciliation: The seller keeps exactly the shipping that was not undone (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When all goods of the worked order of 397000 goods and 32000 shipping, credited with 456650, are returned without the fee; on a second one Agora had given 20000 before; a third is a completed cash order with 37000 xu and a voucher of 50000, and its return takes back 34240 xu and the whole voucher; a fourth had goods of 100000 and shipping of 30000 paid by a voucher of 130000; and on a fifth, equal to the first, the undo took 1 dong too much from the seller"
+      - "Then the sellers end with 32000, 53393, 2760, 30000 and 31999, order_zero names the fifth only and proposes +1, and order_zero finds nothing after staff corrected its undo by +1 through the item of undo_batch"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestTheSellerKeepsTheShippingThatWasNotUndone"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.money-reconciliation-a-correction-without-its-batch-is-found
+    title: "Money reconciliation: A correction without its batch is found"
+    persona: admin
+    priority: P1
+    summary: "Money reconciliation: A correction without its batch is found (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a correction has no batch, one of another amount, or one with another order, and a batch of a repayment has no correction"
+      - "Then adjustment_entry names each of the four"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestACorrectionWithoutItsBatchIsFound"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.money-reconciliation-a-correction-brings-its-old-order-back
+    title: "Money reconciliation: A correction brings its old order back"
+    persona: admin
+    priority: P1
+    summary: "Money reconciliation: A correction brings its old order back (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When an order was undone as a whole 60 days ago and ended at 0, and staff correct its sale by -5000 today"
+      - "Then order_zero names the order in the next run"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestACorrectionBringsItsOrder"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.money-reconciliation-a-debt-that-does-not-fit-the-ledger-is-found
+    title: "Money reconciliation: A debt that does not fit the ledger is found"
+    persona: admin
+    priority: P1
+    summary: "Money reconciliation: A debt that does not fit the ledger is found (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a seller is below 0 without an open debt and sells again between two runs without getting above 0, another has an open debt with a peak below what he owes, and a third has an open debt and a balance above 0"
+      - "Then seller_debt names the three, the first under the same batch in both runs, and finds nothing for a seller whose debt fits"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestADebtThatDoesNotFitIsFound"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.money-reconciliation-money-of-an-erased-account-is-found
+    title: "Money reconciliation: Money of an erased account is found"
+    persona: admin
+    priority: P1
+    summary: "Money reconciliation: Money of an erased account is found (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When an erased seller has a balance of 5000, and staff then take it out with a correction that names the batch of the item"
+      - "Then erased_wallet names his last batch, and nothing after the correction"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestMoneyOfAnErasedAccountIsFound"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.money-reconciliation-no-text-names-a-seller
+    title: "Money reconciliation: No text names a seller"
+    persona: admin
+    priority: P1
+    summary: "Money reconciliation: No text names a seller (change wallet-corrections)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When every rule finds a difference, also a sale that was booked for another seller"
+      - "Then no subject and no text holds the id of a seller, and the wrong sale reads as one of another seller"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/reconcile/wallet_test.go::TestNoTextNamesASeller"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.finance-rights-nobody-corrects-the-own-wallet
+    title: "Finance rights: Nobody corrects the own wallet"
+    persona: admin
+    priority: P1
+    summary: "Finance rights: Nobody corrects the own wallet (change finance-staff-access)"
+    entry_route: /admin/wallets
+    services: [payment]
+    acceptance:
+      - "When a member with wallet.adjust who also sells corrects the own wallet, and then the wallet of another seller"
+      - "Then the first is PERMISSION_DENIED without an audit entry and without a booking, and the second is booked"
+    tags: [wallet-corrections]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/adjustment_test.go::TestNobodyCorrectsTheOwnWallet"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.payout-hold-from-sale-to-payout

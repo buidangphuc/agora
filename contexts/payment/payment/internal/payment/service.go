@@ -40,6 +40,7 @@ type Service struct {
 	txWriter    store.PaymentTxWriter
 	attempts    store.AttemptStore
 	settle      store.SettlementLedger
+	corrections store.CorrectionStore
 	provider    Provider
 	logger      *slog.Logger
 	// now is the clock (injectable for tests).

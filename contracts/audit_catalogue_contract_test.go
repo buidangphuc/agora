@@ -10,7 +10,6 @@ import (
 )
 
 var auditNamesWithoutAWriter = map[string]string{
-	"payment.wallet_adjust": "change wallet-corrections writes it",
 	"shipment.admin_create": "rows of older versions carry it",
 }
 

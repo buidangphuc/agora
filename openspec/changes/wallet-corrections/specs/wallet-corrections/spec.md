@@ -8,13 +8,13 @@
 
 - **WHEN** a sale of 475000 is corrected by -495000, 5000 of the debt are repaid and 15000 are written off
 - **THEN** three batches stand in the ledger, SELLER -495000 with ADJUSTMENT +495000 and the order of the sale, SELLER +5000 with BANK -5000, SELLER +15000 with ADJUSTMENT -15000, the first row names its batch and the two others the debt, and the balance is 0
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/adjustment_pg_test.go` `TestACorrectionIsOneBalancedBatch`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/adjustment_pg_test.go` `TestACorrectionIsOneBalancedBatch`, `contexts/payment/payment/internal/store/adjustment_test.go` `TestEveryReasonHasItsKind`, `contexts/payment/payment/internal/store/adjustment_cases_pg_test.go` `TestEachReasonHasItsAccounts`
 
 #### Scenario: Wallet corrections: A target of nobody or of another seller is refused
 
 - **WHEN** a correction names an unknown batch, a batch of another seller, the batch of an unclaimed payout, an item that is resolved, one that only one run has seen, and an item of an order of another seller
 - **THEN** each is refused with `ADJUSTMENT_TARGET_UNKNOWN`, and no row, batch or event is written
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/adjustment_pg_test.go` `TestACorrectionNeedsATargetOfItsSeller`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/adjustment_pg_test.go` `TestOnlyAKnownTargetOfTheSellerIsCorrected`
 
 #### Scenario: Wallet corrections: A missing booking is not corrected
 
@@ -26,25 +26,25 @@
 
 - **WHEN** the sale of 475000 of an order of seller B was booked for seller A, the order is released for B, and staff correct B by +475000 through the item and then A by -475000 through the batch of the sale
 - **THEN** both are booked with the order, B has 475000 and A has 0, and neither the release nor the corrections write ORDER_RELEASED
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/adjustment_pg_test.go` `TestASaleForTheWrongSellerTakesTwoCorrections`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/adjustment_cases_pg_test.go` `TestASaleForTheWrongSellerTakesTwoCorrections`
 
 #### Scenario: Wallet corrections: A correction is held with its order
 
 - **WHEN** a sale that can still be returned is corrected by +1000, and the order is released afterwards
 - **THEN** the withdrawable amount is unchanged by the correction and has the 1000 after the release
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/adjustment_pg_test.go` `TestACorrectionIsHeldWithItsOrder`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/adjustment_cases_pg_test.go` `TestACorrectionIsHeldWithItsOrder`
 
 #### Scenario: Wallet corrections: An erased seller gets no money
 
 - **WHEN** the wallet of an erased seller is corrected by +1000 and by -1000
 - **THEN** the first is refused with `ADJUSTMENT_SELLER_ERASED`, the second is booked, and no event is written
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/adjustment_pg_test.go` `TestAnErasedSellerGetsNoMoney`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/adjustment_pg_test.go` `TestAnErasedSellerAndHisCorrections`
 
 #### Scenario: Wallet corrections: A failed event leaves nothing
 
 - **WHEN** the event of a correction cannot be stored
 - **THEN** the call fails, and no row, item, batch or debt is stored
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/adjustment_pg_test.go` `TestAFailedEventLeavesNoCorrection`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/adjustment_pg_test.go` `TestAFailedOutboxWriteKeepsNothing`
 
 ### Requirement: A correction is booked once
 
@@ -54,19 +54,19 @@ A correction SHALL have an idempotency key of 1 to 64 characters. A repeat with 
 
 - **WHEN** a write-off of the whole debt is sent eight times at once and again after the debt is closed, then with another amount, a wrong booking with a further item is repeated as it was and with another list of further items, and a key is used for two sellers at the same time
 - **THEN** one batch and one event exist, every equal call has the same answer with the same settled items, the others are refused with `ADJUSTMENT_KEY_TAKEN`, and of the two sellers one is booked
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/adjustment_pg_test.go` `TestACorrectionIsBookedOnce`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/adjustment_pg_test.go` `TestACorrectionIsBookedOnce`, `contexts/payment/payment/internal/store/adjustment_cases_pg_test.go` `TestARepeatedWriteOffBooksNothing`, `contexts/payment/payment/internal/store/adjustment_pg_test.go` `TestWhatACorrectionSettles`, `contexts/payment/payment/internal/store/adjustment_pg_test.go` `TestTwoCorrectionsAtOnce`
 
 #### Scenario: Wallet corrections: Two members correct one item
 
 - **WHEN** two members correct the same open item of a seller at the same time with two keys
 - **THEN** one correction is booked and the other is refused with `ADJUSTMENT_ALREADY_MADE`
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/adjustment_pg_test.go` `TestOneItemIsCorrectedOncePerSeller`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/adjustment_pg_test.go` `TestTwoCorrectionsAtOnce`, `contexts/payment/payment/internal/store/adjustment_pg_test.go` `TestEachThingIsCorrectedOnce`
 
 #### Scenario: Wallet corrections: Two members correct one line
 
 - **WHEN** two members correct the same sale by -1000 at the same time with two keys, a third one corrects it through its item, and the batch of the first correction is then corrected by +400, twice
 - **THEN** one correction of the sale is booked and the two others are refused with `ADJUSTMENT_ALREADY_MADE`, and of the last two one is booked
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/adjustment_pg_test.go` `TestOneBatchIsCorrectedOnce`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/adjustment_pg_test.go` `TestTwoCorrectionsAtOnce`, `contexts/payment/payment/internal/store/adjustment_pg_test.go` `TestEachThingIsCorrectedOnce`
 
 #### Scenario: Wallet corrections: An item waits for the next comparison
 
@@ -94,25 +94,25 @@ DEBT_WRITTEN_OFF SHALL be compared with the debt in the ledger under the lock of
 
 - **WHEN** a seller owes 20000 and 20001 are written off, then a sale of 30000 comes in and 20000 are written off
 - **THEN** both are refused with `ADJUSTMENT_ABOVE_DEBT`, and the balance is 10000
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/adjustment_pg_test.go` `TestNobodyWritesOffMoreThanTheDebt`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/adjustment_pg_test.go` `TestARepaymentAndAWriteOff`
 
 #### Scenario: Wallet corrections: What is paid above the debt stays in the wallet
 
 - **WHEN** a seller who owes 20000 repays 30000, another one repays 20000 after a sale of 30000 covered his debt of 20000, and an erased seller who owes 20000 repays 20001 and then 20000
 - **THEN** the first has 10000 and one event DEBT_CLOSED, the second has 30000, a repayment without a debt and one event CORRECTED, and of the third only the second call is booked, the first is `ADJUSTMENT_SELLER_ERASED`
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/adjustment_pg_test.go` `TestWhatIsPaidAboveTheDebtStaysInTheWallet`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/adjustment_pg_test.go` `TestARepaymentAndAWriteOff`, `contexts/payment/payment/internal/store/adjustment_pg_test.go` `TestAnErasedSellerAndHisCorrections`
 
 #### Scenario: Wallet corrections: A write-off waits for the payouts
 
 - **WHEN** a seller with a payout of 475000 that is PENDING, and then PROCESSING, owes 475000 after a refund, and the debt is written off, and 1000 are repaid
 - **THEN** the write-off is refused with `ADJUSTMENT_PAYOUT_OPEN` in both states, the repayment is booked, and once the payout has come back the debt is closed and a write-off is refused with `ADJUSTMENT_ABOVE_DEBT`
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/adjustment_pg_test.go` `TestAWriteOffWaitsForThePayouts`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/adjustment_pg_test.go` `TestTheBalanceThatStaffSawIsTheLastCheck`, `contexts/payment/payment/internal/store/adjustment_cases_pg_test.go` `TestAWriteOffWaitsForThePayouts`
 
 #### Scenario: Wallet corrections: A debt without a row is repaid
 
 - **WHEN** a seller is at -2000 without an open debt, 2001 are written off, and he then repays 500 and 1600
 - **THEN** the write-off is refused and stores no debt, the first repayment opens the debt with the newest batch that took from him and tells CORRECTED, and the second closes it with DEBT_CLOSED and leaves 100 in the wallet
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/adjustment_pg_test.go` `TestADebtWithoutARowIsRepaid`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/adjustment_cases_pg_test.go` `TestADebtWithoutARowIsRepaid`
 
 ### Requirement: A correction is booked only on the balance that staff saw
 
@@ -122,13 +122,13 @@ DEBT_WRITTEN_OFF SHALL be compared with the debt in the ledger under the lock of
 
 - **WHEN** a seller owes 20000, two members send a repayment of 10000 at the same time with two keys and the expected balance -20000, and the one who was refused sends it again with -10000
 - **THEN** one is booked and the other is refused with `ADJUSTMENT_BALANCE_CHANGED`, the last one is booked and the balance is 0, and the list has two repayments of 10000
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/adjustment_pg_test.go` `TestTwoMembersBookOneTransfer`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/adjustment_pg_test.go` `TestTwoCorrectionsAtOnce`
 
 #### Scenario: Wallet corrections: A changed balance stops every reason
 
 - **WHEN** a sale leaves 5000 to a seller at -20000 after his page was read, and a wrong booking, a repayment and a write-off are sent with -20000, then the write-off of 15000 with -15000, the same call again, and a correction of a seller at 0 with the expected balance 0
 - **THEN** the first three are refused with `ADJUSTMENT_BALANCE_CHANGED` and write no row, batch, debt or event, the write-off is booked, its repeat answers it with `already_booked` although the balance is now 0, and the last one is booked
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/adjustment_pg_test.go` `TestAChangedBalanceStopsEveryReason`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/adjustment_pg_test.go` `TestTheBalanceThatStaffSawIsTheLastCheck`, `contexts/payment/payment/internal/store/adjustment_cases_pg_test.go` `TestAChangedBalanceStopsEveryReason`
 
 ### Requirement: A person with the permission corrects and is audited first
 
@@ -174,7 +174,7 @@ DEBT_WRITTEN_OFF SHALL be compared with the debt in the ledger under the lock of
 
 - **WHEN** 25 corrections of two sellers are listed page by page, all and of one seller, and with a broken cursor
 - **THEN** each list has every correction once, newest first, with its target and without the persons, and the broken cursor is `INVALID_ARGUMENT`
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/adjustment_pg_test.go` `TestCorrectionsAreListedNewestFirst`, `contexts/payment/payment/internal/rpc/adjustment_test.go` `TestTheListOfCorrectionsNamesNoPersonWhoDecided`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/debts_pg_test.go` `TestTheCorrectionsNewestFirst`, `contexts/payment/payment/internal/rpc/adjustment_test.go` `TestTheListOfCorrectionsNamesNoPersonWhoDecided`
 
 ### Requirement: The comparison leaves out what a correction settled
 
@@ -248,29 +248,29 @@ A correction of a wrong booking SHALL store, with both texts, the item that it n
 
 - **WHEN** staff list 25 confirmed items of two sellers page by page, and of one seller and one order, beside an item that one run has seen, a resolved one, one of `ledger_batch` and one whose booking is missing, then correct one of two items of an order and list again
 - **THEN** each confirmed item of the five rules stands there once, oldest first, with its seller and its order, the one without a booking says so, and after the correction the corrected one is gone and the other one of the order asks for a new comparison
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/reconciliation_items_pg_test.go` `TestTheOpenItemsHaveTheirAmounts`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/reconciliation_items_pg_test.go` `TestTheOpenItemsOldestFirstAndFiltered`
 
 #### Scenario: Wallet corrections: An item with an older amount keeps its seller
 
 - **WHEN** the amount of a confirmed item belongs to other texts than the item, another confirmed item has no amount, and staff list all items, those of the seller, those of each order, and one page with the cursor of the list of corrections
 - **THEN** the first stands in the list of all, of its seller and of its order with its seller, the second in the list of all and of its order without a seller and with the amount 0, both ask for a new comparison, and the foreign cursor is `INVALID_ARGUMENT`
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/reconciliation_items_pg_test.go` `TestTheOpenItemsHaveTheirAmounts`, `contexts/payment/payment/internal/rpc/adjustment_test.go` `TestACursorOfAnotherListIsRefused`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/reconciliation_items_pg_test.go` `TestWhatAnOpenItemSays`, `contexts/payment/payment/internal/rpc/adjustment_test.go` `TestACursorOfAnotherListIsRefused`
 
 #### Scenario: Wallet corrections: The list says what the call would refuse
 
 - **WHEN** a confirmed item lacks 1000 for an erased seller, another one has 1000 too much for him, and an order has open items of `undo_batch` and `order_zero`, in another case with the amount 0 at the undo
 - **THEN** the first two say that the account is erased, `order_zero` says that another item comes first, and in the other case it does not
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/reconciliation_items_pg_test.go` `TestAnItemSaysWhatTheCallRefuses`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/reconciliation_items_pg_test.go` `TestWhatAnOpenItemSays`
 
 ### Requirement: Open debts are listed by age and named in the wallet
 
-`ListSellerDebts` SHALL be for staff with `wallet.view` and SHALL list the open debts, the oldest first, with the amount from the ledger, the peak, the cause, the order and the payouts that are still open. `GetWalletBalance` SHALL name cause, order and day of the debt while the balance is below 0, to the seller and to staff with `wallet.view`, and SHALL answer the amounts also when the row is missing.
+`ListSellerDebts` SHALL be for staff with `wallet.view` and SHALL list the open debts, the oldest first, with the amount from the ledger, the peak, the cause, the order and the payouts that are still open. `GetWalletBalance` SHALL name cause, order and day of the debt while the balance is below 0, to the seller and to staff with `wallet.view`, and SHALL answer the amounts also when the row is missing. A debt that the ledger does not show SHALL be left out without ending its page or the list.
 
 #### Scenario: Wallet corrections: Debts are listed oldest first
 
 - **WHEN** 25 sellers fall into debt one after another, one of them has a payout of 100000 that waits for a decision, one raises his debt, one closes it, and the list is read page by page
 - **THEN** it has the 24 open debts once each, oldest first, with amounts equal to the ledger, the higher peak, and 100000 of open payouts for the first
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/debts_pg_test.go` `TestDebtsAreListedOldestFirst`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/debts_pg_test.go` `TestTheOpenDebtsOldestFirst`, `contexts/payment/payment/internal/store/debts_pg_test.go` `TestAFaultyDebtDoesNotEndTheList`
 
 #### Scenario: Wallet corrections: Who reads debts
 
@@ -293,7 +293,7 @@ A correction of a wrong booking SHALL store, with both texts, the item that it n
 #### Scenario: Wallet corrections: The lists use their indexes
 
 - **WHEN** the plans of the reads of debts, corrections, open items and settled texts are asked for with 100000 batches and 20000 corrections stored
-- **THEN** each uses the index of the design, and none scans a whole table
+- **THEN** each uses the index of the design, and apart from the count of all corrections none scans a whole table of corrections, settled items, batches or debts
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/debts_pg_test.go` `TestTheReadsOfCorrectionsUseTheirIndexes`
 
 ### Requirement: Every writer of a seller's entry looks at the debt
@@ -310,7 +310,7 @@ Each transaction of `payment` that writes an entry of a seller SHALL look at his
 
 - **WHEN** an order is credited, released and paid out, then refunded at the seller's cost, and in another case at Agora's cost, and a new sale follows
 - **THEN** the first opens one debt with the cause REFUND and the order, which the sale closes, with one event each, and the second opens none
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/undo_debt_pg_test.go` `TestARefundAfterThePayoutOpensADebt`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/undo_debt_pg_test.go` `TestAnUndoBelowZeroOpensADebt`, `contexts/payment/payment/internal/store/undo_debt_pg_test.go` `TestARefundAfterThePayout`
 
 ### Requirement: Released money is announced once
 
@@ -320,4 +320,4 @@ Each transaction of `payment` that writes an entry of a seller SHALL look at his
 
 - **WHEN** an order with a net of 368515 is released three times, an order is released before its credit, a cancelled one and a cash order without xu and voucher are released, an order whose sale was booked for another seller is released, and the first order is corrected by +1000 after its event was purged from the outbox
 - **THEN** the first two have one event each with their net, the others have none, and the correction writes CORRECTED only
-- **VERIFIED BY**: `contexts/payment/payment/internal/store/released_order_pg_test.go` `TestAReleaseIsToldOnce`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/released_order_pg_test.go` `TestAReleaseTellsOnceWithTheEntriesOfItsSeller`, `contexts/payment/payment/internal/store/released_order_pg_test.go` `TestAReleaseBeforeItsCreditAndTheSilentOnes`

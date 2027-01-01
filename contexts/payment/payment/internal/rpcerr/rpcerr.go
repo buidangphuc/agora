@@ -38,3 +38,15 @@ func New(code codes.Code, msg, reason string) error {
 	}
 	return st.Err()
 }
+
+const (
+	ReasonAdjustmentKeyTaken       = "ADJUSTMENT_KEY_TAKEN"
+	ReasonAdjustmentTargetUnknown  = "ADJUSTMENT_TARGET_UNKNOWN"
+	ReasonAdjustmentAlreadyMade    = "ADJUSTMENT_ALREADY_MADE"
+	ReasonAdjustmentOtherItemOpen  = "ADJUSTMENT_OTHER_ITEM_OPEN"
+	ReasonAdjustmentBookingMissing = "ADJUSTMENT_BOOKING_MISSING"
+	ReasonAdjustmentPayoutOpen     = "ADJUSTMENT_PAYOUT_OPEN"
+	ReasonAdjustmentBalanceChanged = "ADJUSTMENT_BALANCE_CHANGED"
+	ReasonAdjustmentAboveDebt      = "ADJUSTMENT_ABOVE_DEBT"
+	ReasonAdjustmentSellerErased   = "ADJUSTMENT_SELLER_ERASED"
+)

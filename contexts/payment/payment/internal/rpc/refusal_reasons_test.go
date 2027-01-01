@@ -3,6 +3,7 @@ package rpc_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -205,4 +206,43 @@ func bareRefusals(t *testing.T, root string) []string {
 		t.Fatal(err)
 	}
 	return found
+}
+
+type refusingCorrections struct {
+	store.CorrectionStore
+	err error
+}
+
+func (refusingCorrections) TargetExists(context.Context, store.AdjustmentAsked) (bool, error) {
+	return true, nil
+}
+
+func (r refusingCorrections) CreateAdjustment(context.Context, store.AdjustmentAsked) (store.AdjustmentResult, error) {
+	return store.AdjustmentResult{}, fmt.Errorf("create adjustment: %w", r.err)
+}
+
+func refusedCorrection(t *testing.T, cause error) error {
+	t.Helper()
+	h := newHandler(t, newStores().service(t, nil, payment.WithCorrections(refusingCorrections{err: cause})), permissiveAudit)
+	_, err := h.CreateAdjustment(adjusterCtx(), correction("seller-1", "sale:order-1", -10, 0, "k1"))
+	return err
+}
+
+func TestEachRefusedAdjustmentHasItsReason(t *testing.T) {
+	for reason, c := range map[string]struct {
+		cause error
+		code  codes.Code
+	}{
+		"ADJUSTMENT_KEY_TAKEN":       {store.ErrAdjustmentKeyTaken, codes.AlreadyExists},
+		"ADJUSTMENT_TARGET_UNKNOWN":  {store.ErrAdjustmentTarget, codes.FailedPrecondition},
+		"ADJUSTMENT_ALREADY_MADE":    {store.ErrAdjustmentAlreadyMade, codes.FailedPrecondition},
+		"ADJUSTMENT_OTHER_ITEM_OPEN": {store.ErrAdjustmentOtherItemOpen, codes.FailedPrecondition},
+		"ADJUSTMENT_BOOKING_MISSING": {store.ErrAdjustmentBookingMissing, codes.FailedPrecondition},
+		"ADJUSTMENT_PAYOUT_OPEN":     {store.ErrAdjustmentPayoutOpen, codes.FailedPrecondition},
+		"ADJUSTMENT_BALANCE_CHANGED": {store.ErrAdjustmentBalanceChanged, codes.FailedPrecondition},
+		"ADJUSTMENT_ABOVE_DEBT":      {store.ErrAdjustmentAboveDebt, codes.FailedPrecondition},
+		"ADJUSTMENT_SELLER_ERASED":   {store.ErrAdjustmentSellerErased, codes.FailedPrecondition},
+	} {
+		wantRefusal(t, reason, refusedCorrection(t, c.cause), c.code, reason)
+	}
 }
