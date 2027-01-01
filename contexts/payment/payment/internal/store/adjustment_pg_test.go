@@ -36,6 +36,7 @@ type correctionRig struct {
 
 	releaseOrder func(t *testing.T, orderID, sellerID string)
 	payoutStatus func(t *testing.T, id string, status store.PayoutStatus)
+	payoutAmount func(t *testing.T, id string, amount int64)
 	payoutBack   func(t *testing.T, id string)
 }
 
@@ -52,6 +53,7 @@ func memoryCorrections(*testing.T) correctionRig {
 			}
 		},
 		payoutStatus: func(_ *testing.T, id string, status store.PayoutStatus) { corrections.PutPayoutStatus(id, status) },
+		payoutAmount: func(_ *testing.T, id string, amount int64) { corrections.PutPayoutAmount(id, amount) },
 		payoutBack:   func(t *testing.T, id string) { t.Helper(); payoutNotSent(t, wallet, id) },
 		item:         func(_ *testing.T, it fake.Item) { corrections.PutItem(it) },
 		codSale:      func(_ *testing.T, orderID, sellerID string) { corrections.PutCashSale(orderID, sellerID) },
@@ -110,6 +112,10 @@ func postgresCorrections(t *testing.T) correctionRig {
 			t.Helper()
 			mustExec(t, pool, `UPDATE payout_requests SET status = $1, transfer_code = $3, approved_at = now() WHERE id = $2`,
 				int32(status), id, nextTransferCode())
+		},
+		payoutAmount: func(t *testing.T, id string, amount int64) {
+			t.Helper()
+			mustExec(t, pool, `UPDATE payout_requests SET amount = $1 WHERE id = $2`, amount, id)
 		},
 		payoutBack: func(t *testing.T, id string) {
 			t.Helper()
@@ -389,6 +395,21 @@ func TestOnlyAKnownTargetOfTheSellerIsCorrected(t *testing.T) {
 		} {
 			if got, err := r.TargetExists(t.Context(), *in); err != nil || got != want {
 				t.Errorf("target %+v exists = %t, %v", *in, got, err)
+			}
+		}
+	})
+}
+
+func TestADebtReasonNeedsASellerWithEntries(t *testing.T) {
+	forBoth(t, func(t *testing.T, r correctionRig) {
+		r.seed(t, storetest.Sale("o1", "S", 5000), storetest.Sale("o2", "erased", 5000),
+			books.PayoutUnclaimedBatch("gone", "no-entry", 10))
+		r.erase(t, "erased")
+		for _, reason := range []paymentv1.AdjustmentReason{debtRepaid, writtenOff} {
+			for seller, want := range map[string]bool{"S": true, "erased": true, "no-entry": false, "nobody": false} {
+				if got, err := r.TargetExists(t.Context(), ofMoney("k", seller, reason, 1, 0)); err != nil || got != want {
+					t.Errorf("%v of %s exists = %t, %v, want %t", reason, seller, got, err, want)
+				}
 			}
 		}
 	})

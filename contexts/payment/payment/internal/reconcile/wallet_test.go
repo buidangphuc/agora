@@ -699,6 +699,40 @@ func TestEachRuleProposesItsAmount(t *testing.T) {
 	r.proposes("swapped", settlementOf("swapped"), 0)
 }
 
+func (r *walletRig) sentPayout(id string, debit int64) {
+	r.t.Helper()
+	r.exec(`INSERT INTO payout_requests (id, seller_id, amount, bank_code, account_number, account_name, status, transfer_code, approved_at)
+		VALUES ($1::text, $1::text, 200000, 'VCB', '1', 'A', $2, 'AGR' || upper(left(md5($1::text), 12)), now())`, id, int32(store.PayoutStatusProcessing))
+	r.write(books.PayoutBatch(id, id, debit), true)
+}
+
+func (r *walletRig) failPayout(id string, unclaimed bool) {
+	r.t.Helper()
+	r.exec(`UPDATE payout_requests SET status = $2, failure = 'not_sent', unclaimed = $3, updated_at = now() WHERE id = $1`,
+		id, int32(store.PayoutStatusFailed), unclaimed)
+}
+
+func TestAFailedPayoutProposesItsAmount(t *testing.T) {
+	r := newWalletRig(t)
+	r.sentPayout("no-way-back", 200000)
+	r.failPayout("no-way-back", false)
+	r.sentPayout("unclaimed", 200000)
+	r.failPayout("unclaimed", true)
+	r.sentPayout("small-debit", 180000)
+	r.failPayout("small-debit", false)
+	r.write(books.PayoutBackBatch("small-debit", "small-debit", 200000), true)
+	r.sentPayout("corrected", 180000)
+	r.correct(r.lineAsked("corrected", -20000, "payout:corrected"))
+	r.failPayout("corrected", false)
+	r.write(books.PayoutBackBatch("corrected", "corrected", 200000), true)
+
+	payout := func(id string) job.Subject { return subject(reconcile.RulePayoutEntry, id) }
+	r.reports(r.twice(), []job.Subject{payout("no-way-back"), payout("unclaimed"), payout("small-debit")}, reconcile.RulePayoutEntry)
+	r.proposes("no-way-back", payout("no-way-back"), 200000)
+	r.proposes("unclaimed", payout("unclaimed"), 0)
+	r.proposes("small-debit", payout("small-debit"), -20000)
+}
+
 func TestASecondFaultProposesOnlyItself(t *testing.T) {
 	r := newWalletRig(t)
 	item, undo, compensation := r.compensatedUndo("o", "s")
@@ -737,4 +771,6 @@ func TestACorrectedPayoutMovesOn(t *testing.T) {
 	r.exec(`UPDATE payout_requests SET status = 20, failure = 'not_sent', updated_at = now() WHERE id = 'failed'`)
 	r.write(books.PayoutBackBatch("failed", "s", 180000), true)
 	r.reports(r.run(), items[:1], reconcile.RulePayoutEntry)
+	r.reports(r.run(), items[:1], reconcile.RulePayoutEntry)
+	r.proposes("s", items[0], 20000)
 }

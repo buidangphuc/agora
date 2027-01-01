@@ -209,6 +209,14 @@ func (c *InMemoryCorrections) PutPayoutStatus(id string, status store.PayoutStat
 	c.wallet.payouts[id] = p
 }
 
+// PutPayoutAmount stores an amount that the batch of the payout does not have.
+func (c *InMemoryCorrections) PutPayoutAmount(id string, amount int64) {
+	defer c.lock()()
+	p := c.wallet.payouts[id]
+	p.Amount = amount
+	c.wallet.payouts[id] = p
+}
+
 func (c *InMemoryCorrections) TargetExists(_ context.Context, in store.AdjustmentAsked) (bool, error) {
 	defer c.lock()()
 	if in.CorrectsBatchID != "" {

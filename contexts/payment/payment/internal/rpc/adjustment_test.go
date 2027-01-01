@@ -224,11 +224,28 @@ func TestAnUnknownTargetIsNotAudited(t *testing.T) {
 	}
 }
 
+func TestAnUnknownSellerIsNotAudited(t *testing.T) {
+	w := newAdjustWorld(t)
+	w.sale(t, "order-1", "seller-1", 1000)
+	for _, reason := range []paymentv1.AdjustmentReason{repaid, writtenOff} {
+		_, err := w.h.CreateAdjustment(adjusterCtx(), debtCorrection("pasted-text", reason, 10, 0, "k-"+reason.String()))
+		wantRefusal(t, reason.String(), err, codes.FailedPrecondition, "ADJUSTMENT_TARGET_UNKNOWN")
+	}
+	if n := len(w.sink.recorded()); n != 0 {
+		t.Errorf("%d audit entries for a seller who does not exist", n)
+	}
+	list, err := w.h.ListAdjustments(adjusterCtx(), &paymentv1.ListAdjustmentsRequest{})
+	if err != nil || len(list.GetAdjustments()) != 0 {
+		t.Errorf("list %v, %v, want nothing booked", list, err)
+	}
+}
+
 func TestACorrectionIsAuditedFirst(t *testing.T) {
 	const seller = "seller-hidden"
 	w := newAdjustWorld(t)
+	w.sale(t, "order-0", seller, 1000)
 	w.sink.err = errors.New("audit down")
-	req := debtCorrection(seller, repaid, 987654, 0, "key-a")
+	req := debtCorrection(seller, repaid, 987654, 1000, "key-a")
 	_, err := w.h.CreateAdjustment(adjusterCtx(), req)
 	if status.Code(err) != codes.Unavailable {
 		t.Fatalf("got %v, want Unavailable", err)
@@ -334,6 +351,7 @@ func TestEachRefusedCorrectionSaysWhy(t *testing.T) {
 func TestTheListOfCorrectionsNamesNoPersonWhoDecided(t *testing.T) {
 	w := newAdjustWorld(t)
 	w.sale(t, "order-1", "seller-1", 1000)
+	w.sale(t, "order-2", "seller-2", 1000)
 	balance := int64(1000)
 	req := correction("seller-1", "sale:order-1", -10, balance, "k1")
 	created, err := w.h.CreateAdjustment(adjusterCtx(), req)
@@ -351,7 +369,7 @@ func TestTheListOfCorrectionsNamesNoPersonWhoDecided(t *testing.T) {
 	}
 	for i := range 4 {
 		time.Sleep(time.Millisecond)
-		if _, err := w.h.CreateAdjustment(adjusterCtx(), debtCorrection("seller-2", repaid, 1, int64(i), fmt.Sprintf("r%d", i))); err != nil {
+		if _, err := w.h.CreateAdjustment(adjusterCtx(), debtCorrection("seller-2", repaid, 1, int64(1000+i), fmt.Sprintf("r%d", i))); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -394,12 +412,13 @@ func TestTheListOfCorrectionsNamesNoPersonWhoDecided(t *testing.T) {
 
 func TestACursorOfAnotherListIsRefused(t *testing.T) {
 	w := newAdjustWorld(t)
+	w.sale(t, "order-9", "seller-1", 1000)
 	seen := time.Now().Add(-48 * time.Hour)
 	for _, order := range []string{"order-1", "order-2", "order-3"} {
 		w.corr.PutItem(fake.Item{Rule: store.RuleUndoBatch, ID: order + "/u:1", FirstSeen: seen, LastSeen: time.Now()})
 	}
 	for i := range 2 {
-		if _, err := w.h.CreateAdjustment(adjusterCtx(), debtCorrection("seller-1", repaid, 1, int64(i), fmt.Sprintf("r%d", i))); err != nil {
+		if _, err := w.h.CreateAdjustment(adjusterCtx(), debtCorrection("seller-1", repaid, 1, int64(1000+i), fmt.Sprintf("r%d", i))); err != nil {
 			t.Fatal(err)
 		}
 	}

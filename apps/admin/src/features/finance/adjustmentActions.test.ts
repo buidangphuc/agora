@@ -158,7 +158,7 @@ describe("the actions of a correction", () => {
       key_taken:
         "Lần gửi này trùng với một điều chỉnh khác. Hãy mở lại biểu mẫu.",
       target_unknown:
-        "Không tìm thấy bút toán này của người bán, hoặc sai lệch chưa được hai lần đối soát xác nhận.",
+        "Không tìm thấy người bán hoặc bút toán này, hoặc sai lệch chưa được hai lần đối soát xác nhận.",
       already_made:
         "Bút toán hoặc sai lệch này đã được điều chỉnh, hoặc đơn đã được điều chỉnh sau lần đối soát gần nhất. Hãy xem Điều chỉnh ví của người bán này.",
       other_item_open:
@@ -166,7 +166,7 @@ describe("the actions of a correction", () => {
       booking_missing:
         "Khoản này chưa được ghi vào ví. Hãy gửi lại sự kiện, không điều chỉnh ví.",
       payout_open:
-        "Người bán còn yêu cầu rút tiền chưa xong. Hãy xử lý yêu cầu đó trước khi xóa nợ.",
+        "Người bán còn yêu cầu rút tiền chưa xong. Hãy xử lý yêu cầu đó trước.",
       balance_changed:
         "Số dư ví đã đổi sau khi mở biểu mẫu. Hãy xem số dư mới và các điều chỉnh gần đây trước khi xác nhận lại.",
       above_debt: "Không thể xóa nhiều hơn khoản nợ hiện tại.",

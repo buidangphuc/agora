@@ -143,6 +143,27 @@ func TestAWriteOffWaitsForThePayouts(t *testing.T) {
 	})
 }
 
+func TestARightDebitOfAnOpenPayoutIsNotGivenBack(t *testing.T) {
+	forBoth(t, func(t *testing.T, r correctionRig) {
+		r.release(t, "o1", "S", 1000000)
+		right := r.payout(t, "S", 200000)
+		r.refused(t, store.ErrAdjustmentPayoutOpen, ofBatch("pending", "S", "payout:"+right, 200000, 800000))
+		r.payoutStatus(t, right, store.PayoutStatusProcessing)
+		r.refused(t, store.ErrAdjustmentPayoutOpen, ofBatch("processing", "S", "payout:"+right, 1, 800000))
+		r.booked(t, ofBatch("below-0", "S", "payout:"+right, -1000, 800000))
+
+		pending, processing := r.payout(t, "S", 220000), r.payout(t, "S", 220000)
+		r.payoutAmount(t, pending, 200000)
+		r.payoutAmount(t, processing, 200000)
+		r.payoutStatus(t, processing, store.PayoutStatusProcessing)
+		r.booked(t, ofBatch("wrong-pending", "S", "payout:"+pending, 20000, 359000))
+		r.booked(t, ofBatch("wrong-processing", "S", "payout:"+processing, 20000, 379000))
+		if got := r.balance(t, "S"); got != 399000 {
+			t.Errorf("balance = %d", got)
+		}
+	})
+}
+
 func TestAChangedBalanceStopsEveryReason(t *testing.T) {
 	forBoth(t, func(t *testing.T, r correctionRig) {
 		r.seed(t, took("u1", "S", "o1", 20000), storetest.Sale("o2", "S", 5000))
