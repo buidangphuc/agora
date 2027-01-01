@@ -55,5 +55,29 @@
    "steps": [
      {"ask": {"units": [1]}, "want": {"goods": 3000000000000000000, "shipping": 0, "money": 1500000000000000000, "xu": 1500000000000000000, "voucher": 0, "goods_voucher": 0, "commission": 300000000000000000}},
      {"ask": {"units": [2], "shipping_due": true}, "want": {"goods": 6000000000000000000, "shipping": 200000000000000000, "money": 3100000000000000000, "xu": 3100000000000000000, "voucher": 0, "goods_voucher": 0, "commission": 600000000000000000}}
+   ]},
+  {"name": "stored lines with a goodwill before the last unit",
+   "sale": {"lines": [{"quantity": 2, "net": 200000}], "shop_discount": 0, "shipping_fee": 30000, "platform_voucher": 0, "xu": 0, "commission": 10000},
+   "stored": {"quantities": [1, 1], "values": [100001, 99999]},
+   "steps": [
+     {"ask": {"units": [1, 0]}, "want": {"goods": 100001, "shipping": 0, "money": 100001, "xu": 0, "voucher": 0, "goods_voucher": 0, "commission": 5000}, "line_goods": [100001, 0]},
+     {"ask": {"free_goods": 20000}, "want": {"goods": 20000, "shipping": 0, "money": 20000, "xu": 0, "voucher": 0, "goods_voucher": 0, "commission": 1000}},
+     {"ask": {"units": [0, 1], "shipping_due": true}, "want": {"goods": 79999, "shipping": 30000, "money": 109999, "xu": 0, "voucher": 0, "goods_voucher": 0, "commission": 4000}, "line_goods": [0, 79999]}
+   ]},
+  {"name": "goods closed by amount while a unit is left give no shipping",
+   "sale": {"lines": [{"quantity": 2, "net": 200000}], "shop_discount": 0, "shipping_fee": 30000, "platform_voucher": 0, "xu": 0, "commission": 10000},
+   "steps": [
+     {"ask": {"free_goods": 100000}, "want": {"goods": 100000, "shipping": 0, "money": 100000, "xu": 0, "voucher": 0, "goods_voucher": 0, "commission": 5000}, "goods_closed": false},
+     {"ask": {"units": [1], "shipping_due": true}, "want": {"goods": 100000, "shipping": 0, "money": 100000, "xu": 0, "voucher": 0, "goods_voucher": 0, "commission": 5000}, "goods_closed": true}
+   ]},
+  {"name": "the last unit not counted with less than its value",
+   "sale": {"lines": [{"quantity": 1, "net": 100000}], "shop_discount": 0, "shipping_fee": 30000, "platform_voucher": 0, "xu": 0, "commission": 5000},
+   "steps": [
+     {"ask": {"units": [1], "not_counted": [1], "goods_at_most": 60000, "shipping_due": true}, "want": {"goods": 60000, "shipping": 0, "money": 60000, "xu": 0, "voucher": 0, "goods_voucher": 0, "commission": 3000}, "goods_closed": false}
+   ]},
+  {"name": "the last unit not counted with all of its value",
+   "sale": {"lines": [{"quantity": 1, "net": 100000}], "shop_discount": 0, "shipping_fee": 30000, "platform_voucher": 0, "xu": 0, "commission": 5000},
+   "steps": [
+     {"ask": {"units": [1], "not_counted": [1], "goods_at_most": 100000, "shipping_due": true}, "want": {"goods": 100000, "shipping": 0, "money": 100000, "xu": 0, "voucher": 0, "goods_voucher": 0, "commission": 5000}, "goods_closed": true}
    ]}
 ]

@@ -1,8 +1,8 @@
 Needs `return-lines-contract`. Three lanes, as in "Order of the work" of the design. U = part 0. O = parts 1 to 6 in three merges: A = 1 and 2 (1.3 needs U), B = 3 and 4, C = 5 (needs `stock-comes-back-by-part`). G = part 7; 7.3 needs merge A, 7.4 the gauge of 5.3. Files: design of `return-lines-contract`, "Who owns which files". Another session may work in `contexts/ordering` for M7: the files that both edit stand in the same design.
 
 ## 0. Lane U: the calculation
-- [ ] 0.1 Red then green: `Spread`, `WithLines`, `LineParts`, `GoodsAtMost`, `NotCounted`, goods that close by units or by amount and shipping by units only in `undocalc`, the new vectors, the example of the plan, and the property test with stored lines (unit, property)
-- [ ] 0.2 `contexts/payment/payment/internal/settlement/kept_compensation_test.go` with the numbers of the design, its entry in `contexts/payment/payment/FEATURES.yaml`; `go test ./contexts/payment/... ./packages/go/pkg/undocalc/...` green without a change of the code of `payment`
+- [x] 0.1 Red then green: `Spread`, `WithLines`, `LineParts`, `GoodsAtMost`, `NotCounted`, goods that close by units or by amount and shipping by units only in `undocalc`, the new vectors, the example of the plan, and the property test with stored lines (unit, property)
+- [x] 0.2 `contexts/payment/payment/internal/settlement/kept_compensation_test.go` with the numbers of the design, its entry in `contexts/payment/payment/FEATURES.yaml`; `go test ./contexts/payment/... ./packages/go/pkg/undocalc/...` green without a change of the code of `payment`
 
 ## 1. The red test and the ground
 
