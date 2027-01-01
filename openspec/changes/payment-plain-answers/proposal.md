@@ -25,7 +25,7 @@ None.
 
 ## Impact
 
-`contracts/platform/payment/v1/payment.proto`, `contracts/testdata/refusal-reasons.json`, `contexts/payment/payment`, `packages/web/contract/src/views/payment.ts` with a label set, `apps/admin` (refund and payout pages), `apps/buyer/src/features/order/refusals.ts`, `apps/seller/src/features/seller/actions.ts`. No migration, no event, no change of an amount.
+`contracts/platform/payment/v1/payment.proto`, `contracts/testdata/refusal-reasons.json`, `contexts/payment/payment`, `packages/web/contract/src/views/payment.ts` with a label set, `apps/admin` (refund and payout pages), `apps/buyer/src/features/order/refusals.ts`, `apps/seller/src/features/seller/actions.ts`. One migration, an index. No event, no change of an amount.
 
 ## Non-goals
 
@@ -37,7 +37,7 @@ None.
 ## Non-functional requirements
 
 - `buf breaking` against `main` passes without a new exception.
-- The filter by order reads `payment_undos_order_idx`.
+- The filter by order reads `payment_undos_order_idx` and `unmatched_money_transaction_idx` (migration `0011_unmatched_transaction_index`).
 
 ## Data classification
 

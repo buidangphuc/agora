@@ -105,7 +105,9 @@ func TestTheTransfersOfAnOrderAreFoundByItsUndos(t *testing.T) {
 			all_goods_undone, state, code, decided_at)
 		SELECT 'u' || n, 'o' || n, 's', 1, 'goodwill', 'seller_cash', 'seller', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, false, 'refused', 'invalid_undo', now()
 		FROM generate_series(1, 50000) n`)
-	mustExec(t, owner, `ANALYZE payment_undos`)
+	mustExec(t, owner, `INSERT INTO provider_receipts (provider, provider_txn_id, attempt_id, amount, received_at, next_try_at) SELECT 'mock', 'r' || n, 'a' || n, 1, now(), now() FROM generate_series(1, 50000) n`)
+	mustExec(t, owner, `INSERT INTO unmatched_money (id, provider, provider_txn_id, amount, reason) SELECT 'm' || n, 'mock', 'r' || n, 1, 'UNKNOWN_ATTEMPT' FROM generate_series(1, 50000) n`)
+	mustExec(t, owner, `ANALYZE payment_undos, unmatched_money`)
 	recorder := &sqlRecorder{}
 	config, err := pgxpool.ParseConfig(db.App)
 	if err != nil {
@@ -122,8 +124,11 @@ func TestTheTransfersOfAnOrderAreFoundByItsUndos(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, sql := range recorder.sql {
-		if plan := genericPlan(t, pool, sql); !strings.Contains(plan, "payment_undos_order_idx") {
-			t.Errorf("the filter by order does not read payment_undos_order_idx:\n%s", plan)
+		plan := genericPlan(t, pool, sql)
+		for _, index := range []string{"payment_undos_order_idx", "unmatched_money_transaction_idx"} {
+			if !strings.Contains(plan, index) {
+				t.Errorf("the filter by order does not read %s:\n%s", index, plan)
+			}
 		}
 	}
 }
