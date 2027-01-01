@@ -3,10 +3,10 @@ import "server-only";
 import {
   ReturnKind,
   ReturnReason,
-  ReturnStatus,
   UndoAction,
   type UndoChannel,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { alreadyAnswered } from "@fe-platform/contract/views/returnForm";
 import { type ViewUndo, mapUndo } from "@fe-platform/contract/views/undos";
 
 import { gateway } from "./orders-shared.js";
@@ -128,7 +128,7 @@ export async function createReturnRequest(
     requestKey,
   });
   if (!res.returnRequest) throw new Error("create return request failed");
-  return { repeated: res.returnRequest.status !== ReturnStatus.PENDING };
+  return { repeated: alreadyAnswered(res.returnRequest.status) };
 }
 
 export async function confirmCashReceived(returnId: string): Promise<void> {

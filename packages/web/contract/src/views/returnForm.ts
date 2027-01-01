@@ -1,6 +1,7 @@
 import {
   ReturnKind,
   type ReturnReason,
+  ReturnStatus,
   UndoChannel,
 } from "../generated/platform/order/v1/order_pb";
 import { fill } from "./fill";
@@ -28,6 +29,10 @@ export interface QuotedClaim {
   shippingLeft: number;
   money: number;
   xu: number;
+}
+
+export function alreadyAnswered(status: ReturnStatus): boolean {
+  return status !== ReturnStatus.PENDING;
 }
 
 export function quoteLines(
