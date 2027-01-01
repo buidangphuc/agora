@@ -20,6 +20,6 @@ Needs `seller-money-contract`, also for the seller and the time of a release in 
 - [x] 3.1 README of `payment`: a row for `GetOrderStatement`, a row for the event, "Refunds through the provider", the tables that the statement reads
 - [x] 3.2 `FEATURES.yaml` of `payment`: one entry per scenario
 - [x] 3.3 `make check UNIT=payment` green with no skipped test
-- [ ] 3.4 `INCLUDE_UNTRACKED=1 PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
+- [x] 3.4 `INCLUDE_UNTRACKED=1 PATH="$PWD/e2e/.venv/bin:$PATH" python tools/ci/parts.py repo`
 
 No e2e scenario here: `gateway` routes the call with `seller-money-access`, and `seller-money-e2e-and-removals` reads the commission from the statement and adds the statement of a cash order.
