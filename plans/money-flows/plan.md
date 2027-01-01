@@ -536,6 +536,14 @@ Settled by the owner on 2026-12-31 for M4:
 - A seller whose parcel Agora lost gets back what the undo cost him. For an order paid online that includes the shipping fee until logistics wave 3 credits the fee elsewhere; then he ends at G - S - C (D4).
 - When Agora paid a goodwill refund and the buyer later returns all goods without the shipping fee, the seller keeps the compensation. It is taken back only when the whole order is undone.
 
+Settled by the owner on 2027-01-01 for M5:
+
+- A seller who rejects a return chooses one of five reasons; there is no typed text.
+- A buyer may ask again after a rejection or a partial refund, while something is left and the return window is open.
+- The seller is not told of the cancel of an online order that was never paid.
+- Buyer and seller are both told when staff close a cash claim without a payment.
+- Notices for sellers leave the buyer app and show only in the inbox of the seller app.
+
 D1, D3, D4 and D9 were shown to the owner in short form in the logistics session on 2026-12-31 ("theo bên họ hết"). Later that day the owner said to build. D2 and D3 touch people outside: legal should confirm D2, and D3 needs a line in the terms for sellers before a launch.
 
 ## 14. Left out
