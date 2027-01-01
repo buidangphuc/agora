@@ -2,6 +2,7 @@ package rpc_test
 
 import (
 	"context"
+	"regexp"
 	"testing"
 	"time"
 
@@ -356,10 +357,12 @@ func TestOrderHandler_GetOrder_DeliveredAt(t *testing.T) {
 	}
 }
 
+var parcelCode = regexp.MustCompile(`^CC[0-9]{10}$`)
+
 func TestOrderHandler_Shipment(t *testing.T) {
 	shipmentRepo := fake.NewInMemoryShipmentRepository()
 	orderRepo := fake.NewInMemoryOrderRepositoryWith(shipmentRepo)
-	if _, err := orderRepo.CreateOrder(context.Background(), store.Order{ID: "ord_ship", BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 250000, Status: store.OrderStatusPaid}); err != nil {
+	if _, err := orderRepo.CreateOrder(context.Background(), store.Order{ID: "ord_ship", BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 250000, Status: store.OrderStatusPaid, ShopID: "shop_1", ShipFromProvince: 1, ShippingAddress: store.Address{Province: 2}}); err != nil {
 		t.Fatal(err)
 	}
 	svc := newSvc(t, orderRepo, nil, nil, shipmentRepo, nil, nil, nil)
@@ -369,23 +372,23 @@ func TestOrderHandler_Shipment(t *testing.T) {
 
 	// 1. Create Shipment
 	shipResp, err := h.CreateShipment(sellerCtx, &orderv1.CreateShipmentRequest{
-		OrderId:      "ord_ship",
-		Carrier:      "SPX",
-		TrackingCode: "SPX-VN-999888",
+		OrderId: "ord_ship",
+		Carrier: "SPX",
 	})
 	if err != nil {
 		t.Fatalf("CreateShipment failed: %v", err)
 	}
-	if shipResp.GetShipment().GetTrackingCode() != "SPX-VN-999888" {
-		t.Errorf("expected tracking code SPX-VN-999888, got %s", shipResp.GetShipment().GetTrackingCode())
+	code := shipResp.GetShipment().GetTrackingCode()
+	if !parcelCode.MatchString(code) {
+		t.Fatalf("expected a parcel code, got %q", code)
 	}
-	if len(shipResp.GetShipment().GetCheckpoints()) != 1 {
-		t.Errorf("expected 1 initial checkpoint")
+	if len(shipResp.GetShipment().GetCheckpoints()) != 0 {
+		t.Errorf("expected no checkpoint")
 	}
 
 	// 2. Get Shipment Tracking
 	trackResp, err := h.GetShipmentTracking(incomingPrincipalCtx("buyer_1", "buyer"), &orderv1.GetShipmentTrackingRequest{
-		TrackingCode: "SPX-VN-999888",
+		OrderId: shipResp.GetShipment().GetOrderId(),
 	})
 	if err != nil {
 		t.Fatalf("GetShipmentTracking failed: %v", err)
@@ -393,12 +396,20 @@ func TestOrderHandler_Shipment(t *testing.T) {
 	if trackResp.GetShipment().GetOrderId() != "ord_ship" {
 		t.Errorf("expected orderId ord_ship, got %s", trackResp.GetShipment().GetOrderId())
 	}
+
+	byCode, err := h.GetShipmentTracking(incomingPrincipalCtx("buyer_1", "buyer"), &orderv1.GetShipmentTrackingRequest{TrackingCode: code})
+	if err != nil {
+		t.Fatalf("GetShipmentTracking by code failed: %v", err)
+	}
+	if byCode.GetShipment().GetOrderId() != "ord_ship" {
+		t.Errorf("expected orderId ord_ship by code, got %s", byCode.GetShipment().GetOrderId())
+	}
 }
 
 func TestOrderHandler_UpdateOrderStatus_Authz(t *testing.T) {
 	newHandler := func(st store.OrderStatus) *rpc.OrderHandler {
 		repo := &mockOrderServiceRepo{orders: map[string]store.Order{
-			"ord_1": {ID: "ord_1", BuyerID: "buyer_1", SellerID: "seller_1", Status: st},
+			"ord_1": sendable(store.Order{ID: "ord_1", BuyerID: "buyer_1", SellerID: "seller_1", Status: st}),
 		}}
 		return newHandler(t, newSvc(t, repo, nil, nil, nil, nil, nil, nil), nil, nil, withAudit(&fakeAudit{}))
 	}

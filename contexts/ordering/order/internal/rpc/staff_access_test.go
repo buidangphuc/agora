@@ -49,9 +49,9 @@ func newStaffRig(t *testing.T, outbox *pgOutbox) staffRig {
 	for id, st := range map[string]store.OrderStatus{
 		"ord_paid": store.OrderStatusPaid, "ord_done": store.OrderStatusShipped, "ord_open": store.OrderStatusPending,
 	} {
-		if _, err := orders.CreateOrder(t.Context(), store.Order{
+		if _, err := orders.CreateOrder(t.Context(), sendable(store.Order{
 			ID: id, BuyerID: "buyer_1", SellerID: "seller_1", Status: st, TotalAmount: 500000, PaidAt: &paid,
-		}); err != nil {
+		})); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -269,7 +269,7 @@ func TestEveryStaffChangeIsAuditedFirst(t *testing.T) {
 		"CreateShipment": {
 			func(r staffRig) string { return orderStatus(r, "ord_paid") },
 			func(staffRig) auditCall {
-				return auditCall{"member_1", "shipment.admin_create", "order", "ord_paid", map[string]string{"carrier": "SPX"}}
+				return auditCall{"member_1", "shipment.admin_create", "order", "ord_paid", nil}
 			},
 		},
 		"CloseCashClaim": {

@@ -33,7 +33,7 @@ func TestAllowedFromCancelledSystemIsPendingOnly(t *testing.T) {
 // Scenario "Order expiry: A seller or admin cannot request Cancelled through UpdateOrderStatus".
 func TestUpdateOrderStatusCancelledStillForbidden(t *testing.T) {
 	svc, orders, outbox, o := newCancelOutboxRig(t)
-	_, err := svc.UpdateOrderStatus(context.Background(), o.ID, order.ActorSeller, store.OrderStatusCancelled, "")
+	_, err := svc.UpdateOrderStatus(context.Background(), o.ID, order.ActorSeller, store.OrderStatusCancelled)
 	if !errors.Is(err, order.ErrActorForbidden) {
 		t.Fatalf("want ErrActorForbidden, got %v", err)
 	}

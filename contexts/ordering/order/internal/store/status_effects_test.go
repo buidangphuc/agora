@@ -27,7 +27,7 @@ func TestStatusChangeWritesItsFactsInOrder(t *testing.T) {
 		store.WithCompletedOutbox(func(o store.Order) (outbox.Row, error) {
 			return fact(fmt.Sprintf("completed by %d", o.CompletedBy), o.ID)
 		}),
-		store.WithShippedOutbox(func(s store.Shipment) (outbox.Row, error) { return fact("shipped", s.OrderID) }),
+		store.WithShippedOutbox(func(o store.Order, _ string) (outbox.Row, error) { return fact("shipped", o.ID) }),
 		store.WithListingSalesOutbox(func(c store.ListingSalesChange) (outbox.Row, error) { return fact("sales", c.ListingID) }),
 	)
 

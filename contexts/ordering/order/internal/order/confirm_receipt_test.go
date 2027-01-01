@@ -232,7 +232,7 @@ func TestConfirmReceipt_CODMarkedNotPaidOnline(t *testing.T) {
 func TestUpdateOrderStatus_SellerCompletionEmitsSellerOrderCompleted(t *testing.T) {
 	r := newReceiptRig(t.Context(), t)
 	o := r.shipped(t.Context(), t, true)
-	if _, err := r.svc.UpdateOrderStatus(context.Background(), o.ID, order.ActorSeller, store.OrderStatusCompleted, ""); !errors.Is(err, order.ErrActorForbidden) {
+	if _, err := r.svc.UpdateOrderStatus(context.Background(), o.ID, order.ActorSeller, store.OrderStatusCompleted); !errors.Is(err, order.ErrActorForbidden) {
 		t.Fatalf("want ErrActorForbidden, got %v", err)
 	}
 	if facts := r.completedFacts(t, o.ID); len(facts) != 0 {
@@ -252,7 +252,7 @@ func TestUpdateOrderStatus_RefusedSellerCompletionEmitsNothing(t *testing.T) {
 	if _, err := r.orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusPaid, []store.OrderStatus{store.OrderStatusPending}, ""); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := r.svc.UpdateOrderStatus(ctx, o.ID, order.ActorSeller, store.OrderStatusCompleted, ""); !errors.Is(err, order.ErrActorForbidden) {
+	if _, err := r.svc.UpdateOrderStatus(ctx, o.ID, order.ActorSeller, store.OrderStatusCompleted); !errors.Is(err, order.ErrActorForbidden) {
 		t.Fatalf("want ErrActorForbidden, got %v", err)
 	}
 	if n := len(r.completedFacts(t, o.ID)); n != 0 {

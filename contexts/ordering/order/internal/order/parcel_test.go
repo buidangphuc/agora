@@ -321,7 +321,7 @@ func TestSellerAndStaffCannotComplete(t *testing.T) {
 			t.Errorf("%v may complete from %v", actor, from)
 		}
 	}
-	if _, err := r.svc.UpdateOrderStatus(t.Context(), o.ID, order.ActorSeller, store.OrderStatusCompleted, ""); !errors.Is(err, order.ErrActorForbidden) {
+	if _, err := r.svc.UpdateOrderStatus(t.Context(), o.ID, order.ActorSeller, store.OrderStatusCompleted); !errors.Is(err, order.ErrActorForbidden) {
 		t.Errorf("seller completes = %v, want ErrActorForbidden", err)
 	}
 }

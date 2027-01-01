@@ -32,22 +32,23 @@ func (r *PostgresOrderRepository) ShipOrder(ctx context.Context, id string, allo
 }
 
 func (r *PostgresOrderRepository) writeShipped(ctx context.Context, tx pgx.Tx, o Order, ship *Shipment) error {
-	s := Shipment{ID: o.ID, Status: ShipmentStatusPending, CreatedAt: time.Now(), TrackingCode: o.TrackingNumber}
-	if o.ShippedAt != nil {
-		s.CreatedAt = *o.ShippedAt
-	}
+	eventOrder := o
 	if ship != nil {
+		if eventOrder.ShopID == "" {
+			eventOrder.ShopID = ship.ShopID
+		}
+		if eventOrder.ShipFromProvince == 0 {
+			eventOrder.ShipFromProvince = ship.ShipFromProvince
+		}
 		if err := insertShipmentTx(ctx, tx, ship); err != nil {
 			return err
 		}
 		ship.BuyerID, ship.SellerID = o.BuyerID, o.SellerID
-		s = *ship
 	}
-	s.OrderID, s.BuyerID, s.SellerID = o.ID, o.BuyerID, o.SellerID
 	if r.shippedOutbox == nil {
 		return nil
 	}
-	row, err := r.shippedOutbox(s)
+	row, err := r.shippedOutbox(eventOrder, o.TrackingNumber)
 	if err != nil {
 		return fmt.Errorf("build order shipped outbox row: %w", err)
 	}

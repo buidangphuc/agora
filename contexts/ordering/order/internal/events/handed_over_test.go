@@ -110,7 +110,7 @@ func TestBuildHandedOverOutboxRowFillsTheParcelFields(t *testing.T) {
 			c.change(&order)
 			c.want(want)
 
-			row, err := events.BuildHandedOverOutboxRow(order, "CC1234567897")
+			row, err := events.BuildShippedOutboxRow(order, "CC1234567897")
 			require.NoError(t, err)
 
 			var ev orderv1.OrderShipped
@@ -121,7 +121,7 @@ func TestBuildHandedOverOutboxRowFillsTheParcelFields(t *testing.T) {
 }
 
 func TestBuildHandedOverOutboxRowSeedsTheEventFromTheOrder(t *testing.T) {
-	row, err := events.BuildHandedOverOutboxRow(handedOverOrder(), "CC1234567897")
+	row, err := events.BuildShippedOutboxRow(handedOverOrder(), "CC1234567897")
 	require.NoError(t, err)
 	assert.Equal(t, "ord-1", row.AggregateID)
 	assert.Equal(t, "Order", row.AggregateType)
@@ -134,7 +134,7 @@ func TestBuildHandedOverOutboxRowSeedsTheEventFromTheOrder(t *testing.T) {
 	assert.Equal(t, events.OrderShippedEventType, env.GetType())
 	assert.True(t, handedOverAt.Equal(env.GetOccurredAt().AsTime()))
 
-	again, err := events.BuildHandedOverOutboxRow(handedOverOrder(), "CC0000000422")
+	again, err := events.BuildShippedOutboxRow(handedOverOrder(), "CC0000000422")
 	require.NoError(t, err)
 	assert.Equal(t, row.EventID, again.EventID)
 }

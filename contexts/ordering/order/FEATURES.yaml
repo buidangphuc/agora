@@ -146,10 +146,10 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.shipment-tracking
-    title: SPX shipment tracking
+    title: Shipment tracking by the parcel code
     persona: buyer
     priority: P2
-    summary: A paid order, or a cash-on-delivery order still pending, generates a shipment with a trackable checkpoint timeline.
+    summary: A paid order, or a cash-on-delivery order still pending, generates a shipment found by the parcel code that order makes.
     entry_route: "/account/orders/{order_id}"
     related_routes: ["/seller/orders/{order_id}"]
     services: [order]
@@ -161,7 +161,7 @@ features:
     acceptance:
       - Given a buyer has a paid order, or a pending cash-on-delivery order
       - When the order is shipped
-      - Then the order detail shows the SPX tracking timeline
+      - Then the order detail shows the parcel code
     tags: [buyer]
     status: not-testable
     tests:
@@ -1512,6 +1512,8 @@ features:
     tests:
       unit:
         - "contexts/ordering/order/internal/order/shipment_guard_test.go::TestCreateShipmentAfterUpdateOrderStatusShippedRefused"
+        - "contexts/ordering/order/internal/order/handover_test.go::TestEveryHandOverMakesOneCode"
+        - "contexts/ordering/order/internal/rpc/order_test.go::TestOrderHandler_UpdateOrderStatus_Authz"
       integration:
         - "contexts/ordering/order/internal/store/status_cas_test.go::TestUpdateOrderStatusShippedWritesOutboxRowNoShipment_Postgres"
     notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -2730,18 +2732,6 @@ features:
     tags: [security, audit, unit]
     status: not-testable
     notes: "REMOVED: no audit-less or promotion-less mode; scenario removed by order-go-sdk-v1"
-  - id: order.oaa-long-carrier-name-is-truncated-in-the-audit-event
-    title: "Order audit: Long carrier name is truncated in the audit event"
-    persona: admin
-    priority: P2
-    summary: "Unit-verified scenario of change order-admin-audit."
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "Order audit: Long carrier name is truncated in the audit event"
-    tags: [security, audit, unit]
-    status: not-testable
-    notes: "VERIFIED BY order internal/rpc TestCreateShipmentAuditCarrierTruncated. Not producible end to end through the gateway (unit level)."
   - id: order.oaa-refused-shipment-calls-write-no-event
     title: "Order audit: Refused shipment calls write no event"
     persona: admin
@@ -2899,8 +2889,8 @@ features:
     api:
       exercised: [order.v1.OrderService, audit.v1.AuditService.QueryAuditLog]
     acceptance:
-      - "When the seeded admin creates a shipment with carrier \"SPX\" on a Paid order and then queries the audit log for that order and action `shipment.admin_create`"
-      - "Then exactly one event is returned with metadata `carrier`=\"SPX\""
+      - "When the seeded admin creates a shipment on a Paid order and then queries the audit log for that order and action `shipment.admin_create`"
+      - "Then exactly one event is returned, without a carrier"
     tags: [security, audit]
     status: not-testable
     tests:
@@ -11204,13 +11194,13 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When the seller calls `CreateShipment` with a `tracking_code` that already belongs to another shipment, for their `Paid` order"
-      - "Then the call fails, the order is still `Paid`, no shipment row and no `OrderShipped` outbox row exists for it, and a retry with a fresh code ships it"
+      - "When every one of the 5 parcel codes made for the `CreateShipment` of a `Paid` order is already in use"
+      - "Then the call fails, the order is still `Paid` without a code and no shipment row and no `OrderShipped` outbox row exists for it"
     tags: [order]
     status: not-testable
     tests:
       unit:
-        - "contexts/ordering/order/internal/order/shipment_guard_test.go::TestCreateShipment_DuplicateTrackingCodeLeavesOrderUnshipped_Postgres"
+        - "contexts/ordering/order/internal/order/handover_test.go::TestFiveTakenCodesGiveUp"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.ofi-status-shipment-checkpoints-and-outbox-row-commi
     title: "Fulfilment: Status, shipment, checkpoints and outbox row commit together"
@@ -11221,7 +11211,7 @@ features:
     services: [order]
     acceptance:
       - "When the seller ships a `Paid` order"
-      - "Then the order status `Shipped`, one shipment row, its first checkpoint and one `OrderShipped` outbox row are all visible after the same single transaction, and when the outbox write is forced to fail none of the four is present"
+      - "Then the order status `Shipped`, one shipment row, no checkpoint and one `OrderShipped` outbox row are all visible after the same single transaction, and when the outbox write is forced to fail none of them is present"
     tags: [order, unit]
     status: not-testable
     notes: "VERIFIED BY order `internal/order` `TestCreateShipment_OutboxSameTransaction_Postgres`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
@@ -11286,7 +11276,7 @@ features:
     services: [order]
     acceptance:
       - "When the seller calls `CreateShipment` for their `Paid` order"
-      - "Then the order is `Shipped`, `tracking_code` is returned, and `GetShipmentTracking` by order id returns the shipment with one checkpoint"
+      - "Then the order is `Shipped`, the parcel code is returned as `tracking_code`, and `GetShipmentTracking` by order id returns the shipment without a checkpoint"
     tags: [order, unit]
     status: not-testable
     notes: "VERIFIED BY order `internal/order` `TestCreateShipment_PaidOrderShips`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
@@ -12535,33 +12525,198 @@ features:
     status: not-testable
     notes: "VERIFIED BY `contexts/ordering/order/internal/store/listing_sales_partial_refund_test.go` `TestListingSales_ConcurrentPartialRefundsReverseTheCountOnce`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
 
-  - id: order.ofi-shipping-without-a-tracking-code-stores-none
-    title: "Fulfilment: Shipping without a tracking code stores none"
+  - id: order.hand-over-makes-one-code
+    title: "Hand-over: Every way of shipping makes one parcel code"
     persona: seller
     priority: P1
-    summary: "Unit-verified scenario of change order-shipment-and-partial-refund."
+    summary: "Scenario of change parcel-hand-over, capability order-lifecycle-guards."
     entry_route: /
     services: [order]
     acceptance:
-      - "When the seller ships two `Paid` orders without a tracking code, one through `CreateShipment` and one through `UpdateOrderStatus`"
-      - "Then both orders are `Shipped`, each has a shipment, and no shipment or order has a tracking code"
+      - "When one order is shipped with `CreateShipment` and another with `UpdateOrderStatus`"
+      - "Then each order, shipment and `OrderShipped` event hold the same code"
     tags: [order, unit]
     status: not-testable
-    notes: "VERIFIED BY order `internal/order` `TestShippingWithoutATrackingCodeNeverInventsOne`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
-
-  - id: order.ofi-createshipment-without-a-carrier-uses-the-default
-    title: "Fulfilment: CreateShipment without a carrier uses the default"
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/handover_test.go::TestEveryHandOverMakesOneCode"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.hand-over-has-no-carrier
+    title: "Hand-over: There is no carrier and no checkpoint"
     persona: seller
     priority: P1
-    summary: "Unit-verified scenario of change order-shipment-and-partial-refund."
+    summary: "Scenario of change parcel-hand-over, capability order-lifecycle-guards."
     entry_route: /
     services: [order]
     acceptance:
-      - "When the seller calls `CreateShipment` without a carrier for their `Paid` order"
-      - "Then the shipment's carrier is `SPX` and its first checkpoint names it"
+      - "When the seller ships an order"
+      - "Then the shipment and the event name no carrier and there is no checkpoint"
     tags: [order, unit]
     status: not-testable
-    notes: "VERIFIED BY order `internal/order` `TestCreateShipmentWithoutACarrierUsesTheDefault`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/handover_test.go::TestAHandOverHasNoCarrierAndNoCheckpoint"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.hand-over-refuses-a-typed-code
+    title: "Hand-over: A typed tracking code is refused"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change parcel-hand-over, capability order-lifecycle-guards."
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the seller or staff send a tracking code or number"
+      - "Then the call is refused before the audit and the order is unchanged"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/rpc/shipment_guard_test.go::TestATypedCodeIsRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.hand-over-makes-a-taken-code-again
+    title: "Hand-over: A taken code is made again"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change parcel-hand-over, capability order-lifecycle-guards."
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the code that is made is already in use"
+      - "Then a new code is made and one shipment and one event exist"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/handover_test.go::TestATakenCodeIsMadeAgain"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.hand-over-does-not-repeat-a-lost-claim
+    title: "Hand-over: A lost claim is not repeated"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change parcel-hand-over, capability order-lifecycle-guards."
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the compare-and-set write of the hand-over is lost"
+      - "Then the call fails and the transaction runs once"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/handover_test.go::TestALostClaimIsNotRepeated"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.hand-over-reads-the-listing-as-the-service
+    title: "A hand-over reads the listing as the service"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change parcel-hand-over, capability order-service-runtime."
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the hand-over reads a listing in the request of a user"
+      - "Then the call carries `service-order` with `listing.read` only"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/upstream/principal_test.go::TestAHandOverReadsTheListingAsTheService"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.hand-over-origin-read-once
+    title: "Shipping origin: a missing origin is read once from the listing"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change parcel-hand-over, capability shipping-origin."
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When staff ship an order without shop or sending province"
+      - "Then the listing is read once, the event holds both and the order row is unchanged"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/handover_test.go::TestTheOriginIsReadOnceFromListing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.hand-over-unknown-origin
+    title: "Shipping origin: an unknown origin refuses the hand-over"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change parcel-hand-over, capability shipping-origin."
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the listing is not found or lacks a value, or the address has no province"
+      - "Then the call fails with `SHIP_FROM_UNKNOWN` and nothing is written"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/handover_test.go::TestAnUnknownOriginIsRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.hand-over-listing-outage
+    title: "Shipping origin: a listing outage is not an unknown origin"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change parcel-hand-over, capability shipping-origin."
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When `listing` is unavailable during the hand-over"
+      - "Then the call fails with the status of the outage"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/handover_test.go::TestAListingOutageIsNotAnUnknownOrigin"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.hand-over-cancelled-order
+    title: "Shipping origin: a cancelled order keeps its refusal"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change parcel-hand-over, capability shipping-origin."
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a cancelled order without shop or province is shipped"
+      - "Then the refusal is the one of its status and no listing is read"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/handover_test.go::TestACancelledOrderKeepsItsRefusal"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.checkout-refuses-without-origin
+    title: "Shipping origin: checkout refuses a cart without an origin"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change parcel-hand-over, capability shipping-origin."
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the listing of a cart line names no shop or no sending province"
+      - "Then no order is placed and nothing is held"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/handover_test.go::TestCheckoutRefusesACartWithoutAnOrigin"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: order.preview-answers-without-origin
+    title: "Shipping origin: a preview without an origin still answers"
+    persona: seller
+    priority: P1
+    summary: "Scenario of change parcel-hand-over, capability shipping-origin."
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the buyer previews the same cart"
+      - "Then the preview gives its quote"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/handover_test.go::TestAPreviewWithoutAnOriginStillAnswers"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.ofi-the-tracking-code-is-optional-in-the-database
     title: "Fulfilment: The tracking code is optional in the database"

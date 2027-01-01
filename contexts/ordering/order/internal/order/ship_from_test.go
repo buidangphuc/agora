@@ -109,9 +109,11 @@ func TestTheFreeLimitCountsPerShop(t *testing.T) {
 
 func TestAnUnknownOriginCostsTheHighestFee(t *testing.T) {
 	r := newOriginRig(t, originLine{"l", "sa", 100000, identityv1.Province_PROVINCE_UNSPECIFIED})
-	placed := checkFees(t, r, map[string]int64{"sa": 35000})
-	if got := placed[0].EstimatedDeliveryAt; got == nil || !got.Equal(r.now.AddDate(0, 0, 4)) {
-		t.Errorf("delivery at %v, want 4 days after the clock", got)
+	if fees, _ := r.preview(t); fees["sa"] != 35000 {
+		t.Errorf("fee %d, want 35000", fees["sa"])
+	}
+	if placed, err := r.place(t); !errors.Is(err, order.ErrShipFromUnknown) || len(placed) != 0 {
+		t.Fatalf("placed %d orders, err %v; want ErrShipFromUnknown", len(placed), err)
 	}
 }
 
@@ -135,8 +137,10 @@ func TestLinesOfOneSellerUseTheFirstKnownProvince(t *testing.T) {
 	r := newOriginRig(t,
 		originLine{"l-unknown", "sa", 1000, identityv1.Province_PROVINCE_UNSPECIFIED},
 		originLine{"l-dn", "sa", 1000, identityv1.Province_PROVINCE_DA_NANG})
-	placed := checkFees(t, r, map[string]int64{"sa": 20000})
-	if got := identityv1.Province(placed[0].ShipFromProvince); got != identityv1.Province_PROVINCE_DA_NANG {
-		t.Errorf("sent from %s", got)
+	if fees, _ := r.preview(t); fees["sa"] != 20000 {
+		t.Errorf("fee %d, want 20000", fees["sa"])
+	}
+	if placed, err := r.place(t); !errors.Is(err, order.ErrShipFromUnknown) || len(placed) != 0 {
+		t.Fatalf("placed %d orders, err %v; want ErrShipFromUnknown", len(placed), err)
 	}
 }

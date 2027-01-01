@@ -15,7 +15,6 @@ import (
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/config"
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/events"
-	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 )
 
@@ -100,7 +99,7 @@ func TestRelayerKeepsPerOrderSequence(t *testing.T) {
 	require.NoError(t, err)
 	paid, err := events.BuildPaidOutboxRow(o)
 	require.NoError(t, err)
-	shipped, err := events.BuildShippedOutboxRow(store.Shipment{ID: "shp-1", OrderID: o.ID, Carrier: "GHN", TrackingCode: "T-1", BuyerID: o.BuyerID, SellerID: o.SellerID})
+	shipped, err := events.BuildShippedOutboxRow(o, "CC1234567897")
 	require.NoError(t, err)
 	for _, row := range []outbox.Row{placed, paid, shipped} {
 		enqueueRow(t, r, row)

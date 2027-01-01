@@ -521,6 +521,8 @@ inputs:
     - "{compose}/services.yaml"
   order:
     - "{payment}/internal/payment/testdata/"
+  logistics:
+    - "{order}/internal/events/testdata/"
   payment:
     - "{order}/internal/events/testdata/"
     - "{identity}/internal/identity/testdata/"

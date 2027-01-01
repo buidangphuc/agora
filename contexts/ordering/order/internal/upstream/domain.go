@@ -25,6 +25,11 @@ const (
 	listingReadScope   = "listing.read"
 )
 
+// AsListingReader makes a listing read carry the order service's read authority, whoever asked.
+func AsListingReader(ctx context.Context) context.Context {
+	return sdkupstream.WithServicePrincipal(ctx, servicePrincipalID, listingReadScope)
+}
+
 type Clients struct {
 	conns   []*grpc.ClientConn
 	Listing DomainClient

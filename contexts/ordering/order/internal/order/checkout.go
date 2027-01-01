@@ -66,6 +66,11 @@ func (s *OrderService) CreateOrdersFromCart(
 	if err != nil {
 		return abandon(err)
 	}
+	for _, it := range itemsToCheckout {
+		if it.ShopID == "" || it.ShipFromProvince == 0 {
+			return abandon(ErrShipFromUnknown)
+		}
+	}
 
 	if !keyed {
 		// One durable saga header per checkout attempt (AD3).

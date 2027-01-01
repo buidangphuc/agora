@@ -57,6 +57,7 @@ func (s appSeed) order(t *testing.T, qty int32, path ...store.OrderStatus) store
 	ctx := context.Background()
 	o, err := s.orders.CreateOrder(ctx, store.Order{
 		BuyerID: "b", SellerID: "s", TotalAmount: 500000, Currency: "VND",
+		ShopID: "shop_s", ShipFromProvince: 1, ShippingAddress: store.Address{Province: 2},
 		Items: []store.OrderItem{{ListingID: "L", VariantID: "v", Quantity: qty, UnitPrice: 100000}},
 	})
 	if err != nil {

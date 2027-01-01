@@ -1,0 +1,21 @@
+{
+  "envelope": {
+    "eventId": "70c98543-0e7f-58cf-9fb5-adc53c6d884d",
+    "type": "platform.order.v1.OrderShipped",
+    "occurredAt": "2026-12-01T09:30:00Z"
+  },
+  "payload": {
+    "orderId": "order-2",
+    "buyerId": "buyer-1",
+    "sellerId": "seller-1",
+    "trackingCode": "CC0000000422",
+    "shippedAt": "2026-12-01T09:30:00Z",
+    "shopId": "shop-1",
+    "fromProvince": "PROVINCE_HA_NOI",
+    "toProvince": "PROVINCE_CAO_BANG",
+    "paymentMethod": "PAYMENT_METHOD_MOCK_MOMO",
+    "goodsValue": "280000",
+    "currency": "VND",
+    "promisedAt": "2026-12-05T09:30:00Z"
+  }
+}

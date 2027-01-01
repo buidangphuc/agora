@@ -217,6 +217,11 @@ type orderRig struct {
 	ships  *fake.InMemoryShipmentRepository
 }
 
+func sendable(o store.Order) store.Order {
+	o.ShopID, o.ShipFromProvince, o.ShippingAddress.Province = "shop_"+o.SellerID, 1, 2
+	return o
+}
+
 func newOrderRig(t *testing.T, w *fakeAudit) orderRig {
 	t.Helper()
 	ships := fake.NewInMemoryShipmentRepository()
@@ -225,7 +230,7 @@ func newOrderRig(t *testing.T, w *fakeAudit) orderRig {
 		{ID: "ord_p", BuyerID: "buyer_1", SellerID: "sa", Status: store.OrderStatusPaid},
 		{ID: "ord_pending", BuyerID: "buyer_1", SellerID: "sa", Status: store.OrderStatusCancelled},
 	} {
-		if _, err := orders.CreateOrder(context.Background(), o); err != nil {
+		if _, err := orders.CreateOrder(context.Background(), sendable(o)); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -483,7 +488,7 @@ func TestDecideReturnAdminInvalidTransitionAfterAudit(t *testing.T) {
 // ---------- CreateShipment ----------
 
 func shipReq(orderID, carrier string) *orderv1.CreateShipmentRequest {
-	return &orderv1.CreateShipmentRequest{OrderId: orderID, Carrier: carrier, TrackingCode: "TRK-SECRET-1"}
+	return &orderv1.CreateShipmentRequest{OrderId: orderID, Carrier: carrier}
 }
 
 func (r orderRig) noShipment(t *testing.T, orderID string) {
@@ -501,36 +506,9 @@ func TestCreateShipmentAdminWritesAuditEvent(t *testing.T) {
 	if _, err := r.h.CreateShipment(adminUser(), shipReq("ord_p", "SPX")); err != nil {
 		t.Fatal(err)
 	}
-	wantAudit(t, w, auditCall{"admin_1", "shipment.admin_create", "order", "ord_p", map[string]string{"carrier": "SPX"}})
+	wantAudit(t, w, auditCall{"admin_1", "shipment.admin_create", "order", "ord_p", nil})
 	if _, err := r.ships.GetShipmentByOrderID(context.Background(), "ord_p"); err != nil {
 		t.Fatalf("shipment not created: %v", err)
-	}
-}
-
-// Scenario: Order audit: Admin creates a shipment (empty carrier is the effective SPX)
-func TestCreateShipmentAdminEmptyCarrierRecordsSPX(t *testing.T) {
-	w := &fakeAudit{}
-	r := newOrderRig(t, w)
-	if _, err := r.h.CreateShipment(adminUser(), shipReq("ord_p", "")); err != nil {
-		t.Fatal(err)
-	}
-	wantAudit(t, w, auditCall{"admin_1", "shipment.admin_create", "order", "ord_p", map[string]string{"carrier": "SPX"}})
-}
-
-// Scenario: Order audit: Long carrier name is truncated in the audit event
-func TestCreateShipmentAuditCarrierTruncated(t *testing.T) {
-	for name, unit := range map[string]string{"ascii": "a", "multibyte": "é"} {
-		t.Run(name, func(t *testing.T) {
-			w := &fakeAudit{}
-			r := newOrderRig(t, w)
-			if _, err := r.h.CreateShipment(adminUser(), shipReq("ord_p", strings.Repeat(unit, 100))); err != nil {
-				t.Fatal(err)
-			}
-			wantAudit(t, w, auditCall{
-				"admin_1", "shipment.admin_create", "order", "ord_p",
-				map[string]string{"carrier": strings.Repeat(unit, 64)},
-			})
-		})
 	}
 }
 

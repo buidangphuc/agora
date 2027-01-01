@@ -10,6 +10,7 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/test/bufconn"
+	"google.golang.org/protobuf/proto"
 
 	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
 	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
@@ -34,7 +35,9 @@ func (m *mockDomainClient) GetListing(_ context.Context, req *listingv1.GetListi
 	if !ok {
 		return &listingv1.GetListingResponse{Listing: nil}, nil
 	}
-	return &listingv1.GetListingResponse{Listing: l}, nil
+	cp := proto.Clone(l).(*listingv1.Listing)
+	cp.ShopId, cp.ShipFromProvince = "shop_"+cp.SellerId, identityv1.Province_PROVINCE_HA_NOI
+	return &listingv1.GetListingResponse{Listing: cp}, nil
 }
 
 func (m *mockDomainClient) ReserveStock(_ context.Context, req *listingv1.ReserveStockRequest, _ ...grpc.CallOption) (*listingv1.ReserveStockResponse, error) {
@@ -306,20 +309,20 @@ func TestShipmentAndRMA_E2E(t *testing.T) {
 	sellerCtx = metadata.NewOutgoingContext(sellerCtx, sellerMd)
 
 	shipResp, err := orderClient.CreateShipment(sellerCtx, &orderv1.CreateShipmentRequest{
-		OrderId:      orderID,
-		Carrier:      "SPX",
-		TrackingCode: "SPX-VN-TRACK-101",
+		OrderId: orderID,
+		Carrier: "SPX",
 	})
 	if err != nil {
 		t.Fatalf("CreateShipment: %v", err)
 	}
-	if shipResp.GetShipment().GetTrackingCode() != "SPX-VN-TRACK-101" {
-		t.Fatalf("unexpected tracking code: %s", shipResp.GetShipment().GetTrackingCode())
+	code := shipResp.GetShipment().GetTrackingCode()
+	if !parcelCode.MatchString(code) {
+		t.Fatalf("expected a parcel code, got %q", code)
 	}
 
 	// 3. Buyer gets shipment tracking
 	trackResp, err := orderClient.GetShipmentTracking(buyerCtx, &orderv1.GetShipmentTrackingRequest{
-		TrackingCode: "SPX-VN-TRACK-101",
+		OrderId: shipResp.GetShipment().GetOrderId(),
 	})
 	if err != nil {
 		t.Fatalf("GetShipmentTracking: %v", err)
@@ -327,8 +330,16 @@ func TestShipmentAndRMA_E2E(t *testing.T) {
 	if trackResp.GetShipment().GetOrderId() != orderID {
 		t.Fatalf("expected order id %s, got %s", orderID, trackResp.GetShipment().GetOrderId())
 	}
-	if len(trackResp.GetShipment().GetCheckpoints()) != 1 {
-		t.Fatalf("expected 1 checkpoint, got %d", len(trackResp.GetShipment().GetCheckpoints()))
+	if len(trackResp.GetShipment().GetCheckpoints()) != 0 {
+		t.Fatalf("expected no checkpoint, got %d", len(trackResp.GetShipment().GetCheckpoints()))
+	}
+
+	byCode, err := orderClient.GetShipmentTracking(buyerCtx, &orderv1.GetShipmentTrackingRequest{TrackingCode: code})
+	if err != nil {
+		t.Fatalf("GetShipmentTracking by code: %v", err)
+	}
+	if byCode.GetShipment().GetOrderId() != orderID {
+		t.Fatalf("expected order id %s by code, got %s", orderID, byCode.GetShipment().GetOrderId())
 	}
 
 	// 4. The parcel arrives and the buyer confirms the receipt
