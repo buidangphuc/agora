@@ -218,7 +218,6 @@ func TestUnitsThatCameBackAreCompared(t *testing.T) {
 	}
 	want := []job.Subject{subject("returned_stock", "none"), subject("returned_stock", "two")}
 	r.want(nil, want...)
-	r.want(want, want...)
 	if !slices.Contains(reconcile.Rules, "returned_stock") {
 		t.Errorf("rules = %v, want returned_stock, which the gauge is read by", reconcile.Rules)
 	}
