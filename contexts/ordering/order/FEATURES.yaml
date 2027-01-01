@@ -1762,11 +1762,11 @@ features:
       - "When the seller of a delivered `Shipped` order calls `UpdateOrderStatus` to `Completed`"
       - "Then the call fails with `permission_denied` and the order is still `Shipped`"
     tags: [order]
-    status: not-testable
+    status: automated
+    covered_by: "order/order_follows_parcel.feature::Order follows parcel: A seller cannot complete an order"
     tests:
       integration:
         - "contexts/ordering/order/internal/order/parcel_test.go::TestSellerAndStaffCannotComplete"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.oic-lifecycle-the-seller-ships-a-paid-order
     title: "The seller ships a paid order"
     persona: buyer
@@ -2220,16 +2220,16 @@ features:
     priority: P1
     summary: "Order follows parcel: Three failed attempts end a cash order and bring the stock back (change order-follows-parcel)"
     entry_route: /
-    services: [order]
+    services: [order, logistics, listing]
     acceptance:
       - "When the parcel of a shipped cash order with xu, a voucher and a flash unit comes back"
       - "Then the order is `Cancelled`, one undo of the actor DELIVERY moves no money, the xu, voucher, flash unit and stock come back and no `OrderCompleted` is written"
     tags: [order]
-    status: not-testable
+    status: automated
+    covered_by: "order/order_follows_parcel.feature::Order follows parcel: Three failed attempts end a cash order and bring the stock back"
     tests:
       integration:
         - "contexts/ordering/order/internal/order/parcel_test.go::TestARefusedCashParcelEndsTheOrder"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.follows-parcel-a-returned-paid-parcel
     title: "Order follows parcel: A returned paid parcel gives the rest back"
     persona: buyer
@@ -5231,16 +5231,16 @@ features:
     priority: P1
     summary: "Order follows parcel: A delivered order shows its delivery and completes by the timer (change order-follows-parcel)"
     entry_route: /
-    services: [order]
+    services: [order, logistics, buyer]
     acceptance:
       - "When the sweep runs while a shipped order is on the road, then after its delivery inside and past the window"
       - "Then the order stays `Shipped` on the road and inside the window, and reads `Completed` past it"
     tags: [order]
-    status: not-testable
+    status: automated
+    covered_by: "order/order_follows_parcel.feature::Order follows parcel: A delivered order shows its delivery and completes by the timer"
     tests:
       integration:
         - "contexts/ordering/order/internal/order/parcel_test.go::TestAnOrderOnTheRoadNeverCompletes"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.receipt-a-shipped-order-inside-its-window-is-not-completed
     title: "Order receipt: A shipped order inside its window is not completed"

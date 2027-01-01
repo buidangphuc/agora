@@ -278,12 +278,12 @@ features:
       - "When an OrderShipped event with a tracking code is consumed"
       - "Then the buyer has one coded notice with the order and the tracking code and no title or body"
     tags: [buyer]
-    status: not-testable
+    status: automated
+    covered_by: "notification/order_work.feature::Order work: A shipped order reaches the buyer feed once with its parcel code"
     kind: async_event
     tests:
       integration:
         - "contexts/messaging/notification/internal/events/order_test.go::TestOrderShipped_NotifiesBuyer"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.order-work.a-shipped-order-with-a-blank-tracking-code-carries-only-the-order-id
     title: "Order work: A shipped order with a blank tracking code carries only the order id"

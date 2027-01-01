@@ -23,7 +23,7 @@ SHALL be skipped when the buyer has disabled `NOTIFICATION_TYPE_ORDER`. Existing
 
 - **WHEN** an `OrderShipped` event with a tracking code is consumed
 - **THEN** the buyer has one notification with the code of a shipped order, the order id and the tracking code, and no title or body
-- **VERIFIED BY**: `contexts/messaging/notification/internal/events/order_test.go` `TestOrderShipped_NotifiesBuyer`
+- **VERIFIED BY**: `contexts/messaging/notification/internal/events/order_test.go` `TestOrderShipped_NotifiesBuyer`; `e2e/tests/e2e/features/notification/order_work.feature` `Order work: A shipped order reaches the buyer feed once with its parcel code`
 
 #### Scenario: Order work: A shipped order with a blank tracking code carries only the order id
 

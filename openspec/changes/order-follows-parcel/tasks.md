@@ -4,4 +4,4 @@
 - [x] 1.2 Transition table, compare-and-set, delivery, cancel by delivery, claims, written-off stock
 - [x] 1.3 Receipt, returns, goodwill, sweep, force cancel, in-memory store
 - [x] 1.4 README and FEATURES entries
-- [ ] 1.5 Events of `logistics` reach `order` (change `order-hears-parcel`) and the browser and API scenarios (seed and e2e lane)
+- [x] 1.5 Events of `logistics` reach `order` (change `order-hears-parcel`) and the browser and API scenarios (seed and e2e lane)

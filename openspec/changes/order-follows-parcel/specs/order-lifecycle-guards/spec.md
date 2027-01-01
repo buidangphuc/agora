@@ -8,7 +8,7 @@
 
 - **WHEN** the parcel of a shipped cash order with xu, a voucher and a flash unit comes back
 - **THEN** the order is `Cancelled`, one undo of the actor DELIVERY moves no money and is borne by the seller, the xu, the voucher, the flash unit and the stock come back and no `OrderCompleted` is written
-- **VERIFIED BY**: `contexts/ordering/order/internal/order` `TestARefusedCashParcelEndsTheOrder`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order` `TestARefusedCashParcelEndsTheOrder`; `e2e/tests/e2e/features/order/order_follows_parcel.feature` `Order follows parcel: Three failed attempts end a cash order and bring the stock back`
 
 #### Scenario: Order follows parcel: A returned paid parcel gives the rest back
 
@@ -183,7 +183,7 @@ write itself and SHALL be the same guard for `CreateShipment` and `UpdateOrderSt
 
 - **WHEN** the seller of a delivered `Shipped` order calls `UpdateOrderStatus` to `Completed`
 - **THEN** the call fails with `permission_denied` and the order is still `Shipped`
-- **VERIFIED BY**: `contexts/ordering/order/internal/order` `TestSellerAndStaffCannotComplete`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order` `TestSellerAndStaffCannotComplete`; `e2e/tests/e2e/features/order/order_follows_parcel.feature` `Order follows parcel: A seller cannot complete an order`
 
 ### Requirement: Cancelling claims the order first, then returns its stock and voucher hold
 

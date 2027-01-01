@@ -65,7 +65,7 @@ When an order moves to SHIPPED, `order` SHALL set `shipped_at` to that time and 
 
 - **WHEN** the sweep runs while a shipped order is on the road, then after its delivery inside and past the window
 - **THEN** the order stays SHIPPED on the road and inside the window, and reads COMPLETED past it
-- **VERIFIED BY**: `contexts/ordering/order/internal/order` `TestAnOrderOnTheRoadNeverCompletes`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order` `TestAnOrderOnTheRoadNeverCompletes`; `e2e/tests/e2e/features/order/order_follows_parcel.feature` `Order follows parcel: A delivered order shows its delivery and completes by the timer`
 
 ### Requirement: A completion by the buyer or the system emits one OrderCompleted fact
 
