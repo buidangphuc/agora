@@ -340,6 +340,170 @@ features:
         - "contexts/community/engagement/internal/store/pgtest_dispute_user_test.go::TestListDisputesByUserUsesThePartyIndexes"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: community-codes-and-limits.a-code-is-needed-and-other-needs-a-note
+    title: "Community codes: A code is needed and OTHER needs a note"
+    persona: buyer
+    priority: P1
+    summary: "Community codes: A code is needed and OTHER needs a note"
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Community codes: A code is needed and OTHER needs a note"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/limits_codes_test.go::TestHidingAReviewNeedsACodeAndOtherNeedsANote"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: community-codes-and-limits.a-code-is-needed-and-other-needs-words
+    title: "Community codes: A code is needed and OTHER needs words"
+    persona: buyer
+    priority: P1
+    summary: "Community codes: A code is needed and OTHER needs words"
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Community codes: A code is needed and OTHER needs words"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/limits_codes_test.go::TestADisputeNeedsACodeAndOtherNeedsWords"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: community-codes-and-limits.each-limit-holds-in-the-service
+    title: "Community codes: Each limit holds in the service"
+    persona: buyer
+    priority: P1
+    summary: "Community codes: Each limit holds in the service"
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Community codes: Each limit holds in the service"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/limits_codes_test.go::TestTypedTextHasOneLimitPerPlace"
+        - "contexts/community/engagement/internal/rpc/limits_codes_test.go::TestAResolutionHasALimit"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: community-codes-and-limits.the-tables-refuse-the-same
+    title: "Community codes: The tables refuse the same"
+    persona: buyer
+    priority: P1
+    summary: "Community codes: The tables refuse the same"
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Community codes: The tables refuse the same"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/store/limits_codes_pg_test.go::TestTheTablesRefuseWhatTheServiceRefuses"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: community-codes-and-limits.stored-rows-are-cleaned-by-the-migration
+    title: "Community codes: Stored rows are cleaned by the migration"
+    persona: buyer
+    priority: P1
+    summary: "Community codes: Stored rows are cleaned by the migration"
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Community codes: Stored rows are cleaned by the migration"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/store/limits_codes_pg_test.go::TestTheLimitsMigrationCleansStoredRows"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: community-codes-and-limits.a-contact-in-a-question-is-refused
+    title: "Community codes: A contact in a question is refused"
+    persona: buyer
+    priority: P1
+    summary: "Community codes: A contact in a question is refused"
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Community codes: A contact in a question is refused"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/limits_codes_test.go::TestTypedTextHasOneLimitPerPlace"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: community-codes-and-limits.six-pictures-or-an-address-are-refused
+    title: "Community codes: Six pictures or an address are refused"
+    persona: buyer
+    priority: P1
+    summary: "Community codes: Six pictures or an address are refused"
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Community codes: Six pictures or an address are refused"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/limits_codes_test.go::TestTypedTextHasOneLimitPerPlace"
+        - "contexts/community/engagement/internal/rpc/limits_codes_test.go::TestADisputeNeedsACodeAndOtherNeedsWords"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: community-codes-and-limits.other-without-a-note-is-refused
+    title: "Community codes: OTHER without a note is refused"
+    persona: buyer
+    priority: P1
+    summary: "Community codes: OTHER without a note is refused"
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Community codes: OTHER without a note is refused"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/limits_codes_test.go::TestAReportOfOtherNeedsANote"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: community-codes-and-limits.state-refusals-name-their-cause
+    title: "Community codes: State refusals name their cause"
+    persona: buyer
+    priority: P1
+    summary: "Community codes: State refusals name their cause"
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Community codes: State refusals name their cause"
+    tags: [engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/limits_codes_test.go::TestStateRefusalsCarryAReason"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: engagement.reviews-media
     title: Review with photos
     persona: buyer

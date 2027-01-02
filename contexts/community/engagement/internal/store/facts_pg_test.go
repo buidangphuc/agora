@@ -266,8 +266,9 @@ func TestARulingEnqueuesOneDisputeChanged(t *testing.T) {
 func TestAnOpenedDisputeIsAnnouncedWithoutItsBuyer(t *testing.T) {
 	pool := testPool(t)
 	repo := store.NewPostgresDisputeRepository(pool, testOutbox(t, pool))
-	d, err := repo.CreateDispute(callerCtxWithRequest("r-7"), store.Dispute{ReasonCode: "OTHER",
-		OrderID: "o-7", ClaimantID: "buyer-1", DefendantID: "seller-7", Reason: "typed words",
+	d, err := repo.CreateDispute(callerCtxWithRequest("r-7"), store.Dispute{
+		ReasonCode: "OTHER",
+		OrderID:    "o-7", ClaimantID: "buyer-1", DefendantID: "seller-7", Reason: "typed words",
 		ReturnID: "r-7", EvidenceURLs: []string{"0f8fad5b-d9cb-469f-a165-70867728950e.jpg"}, AwardLimit: 500,
 	})
 	if err != nil {

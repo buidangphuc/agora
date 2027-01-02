@@ -3,7 +3,6 @@ package engagement_test
 import (
 	"context"
 	"errors"
-	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 	"strings"
 	"testing"
 	"time"
@@ -12,14 +11,14 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/buidangphuc/agora/contexts/community/engagement/internal/engagement"
+	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
+	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store/storetest"
+	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
-
-	"github.com/buidangphuc/agora/contexts/community/engagement/internal/engagement"
-	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
-	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store/storetest"
 )
 
 // fakeVerifier is a stand-in for internal/upstream.OrderClient (true external

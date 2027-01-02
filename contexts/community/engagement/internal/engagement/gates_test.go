@@ -3,7 +3,6 @@ package engagement_test
 import (
 	"context"
 	"errors"
-	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 	"reflect"
 	"sort"
 	"testing"
@@ -12,11 +11,11 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
-
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/engagement"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store/storetest"
+	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 )
 
 func sortedKeys(m map[string]string) []string {

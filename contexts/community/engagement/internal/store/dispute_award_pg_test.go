@@ -200,8 +200,9 @@ func TestTheDatabaseTakesEveryTextThatPassesTheCheck(t *testing.T) {
 		if err != nil {
 			return
 		}
-		_, err = repo.CreateDispute(callerCtx(), store.Dispute{ReasonCode: "OTHER",
-			OrderID: in.OrderID, ReturnID: in.ReturnID, ClaimantID: in.BuyerID, DefendantID: "seller-1",
+		_, err = repo.CreateDispute(callerCtx(), store.Dispute{
+			ReasonCode: "OTHER",
+			OrderID:    in.OrderID, ReturnID: in.ReturnID, ClaimantID: in.BuyerID, DefendantID: "seller-1",
 			Reason: in.Reason, EvidenceURLs: in.EvidenceURLs,
 		})
 		if errors.Is(err, store.ErrOpenDisputeExists) {

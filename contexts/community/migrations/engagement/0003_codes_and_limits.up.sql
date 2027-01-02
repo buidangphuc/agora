@@ -1,16 +1,21 @@
 UPDATE reviews SET media_urls = ARRAY(
     SELECT u FROM unnest(media_urls) WITH ORDINALITY AS t (u, i)
-    WHERE u ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[.](jpg|png|webp|gif)$' ORDER BY i LIMIT 5);
+    WHERE u ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[.](jpg|png|webp|gif)$' ORDER BY i LIMIT 5)
+    WHERE media_urls <> '{}';
 UPDATE disputes SET evidence_urls = ARRAY(
     SELECT u FROM unnest(evidence_urls) WITH ORDINALITY AS t (u, i)
-    WHERE u ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[.](jpg|png|webp|gif)$' ORDER BY i LIMIT 5);
-UPDATE reviews SET comment = left(comment, 2000), hide_reason = left(hide_reason, 500);
-UPDATE disputes SET reason = left(reason, 1000), resolution = left(resolution, 1000);
-UPDATE product_questions SET question_text = left(question_text, 1000);
-UPDATE product_answers SET answer_text = left(answer_text, 1000);
-UPDATE collections SET name = left(name, 80);
+    WHERE u ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[.](jpg|png|webp|gif)$' ORDER BY i LIMIT 5)
+    WHERE evidence_urls <> '{}';
+UPDATE reviews SET comment = left(comment, 2000), hide_reason = left(hide_reason, 500)
+    WHERE char_length(comment) > 2000 OR char_length(hide_reason) > 500;
+UPDATE disputes SET reason = left(reason, 1000), resolution = left(resolution, 1000)
+    WHERE char_length(reason) > 1000 OR char_length(resolution) > 1000;
+UPDATE product_questions SET question_text = left(question_text, 1000) WHERE char_length(question_text) > 1000;
+UPDATE product_answers SET answer_text = left(answer_text, 1000) WHERE char_length(answer_text) > 1000;
+UPDATE collections SET name = left(name, 80) WHERE char_length(name) > 80;
 DELETE FROM reports WHERE target_type <> 'LISTING' OR status NOT IN ('OPEN', 'ACTIONED', 'DISMISSED');
-UPDATE reports SET note = left(note, 500), resolution_note = left(resolution_note, 500);
+UPDATE reports SET note = left(note, 500), resolution_note = left(resolution_note, 500)
+    WHERE char_length(note) > 500 OR char_length(resolution_note) > 500;
 
 ALTER TABLE reviews ADD COLUMN hide_reason_code VARCHAR(32) NOT NULL DEFAULT '';
 UPDATE reviews SET hide_reason_code = 'OTHER' WHERE hidden_at IS NOT NULL;

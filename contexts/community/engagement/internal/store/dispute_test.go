@@ -18,7 +18,8 @@ func TestInMemoryDisputeRepository(t *testing.T) {
 	repo := storetest.NewFakeDisputeRepository()
 
 	// 1. Create dispute
-	d, err := repo.CreateDispute(ctx, store.Dispute{ReasonCode: "OTHER",
+	d, err := repo.CreateDispute(ctx, store.Dispute{
+		ReasonCode:   "OTHER",
 		OrderID:      "order-100",
 		ClaimantID:   "buyer-1",
 		DefendantID:  "seller-1",
@@ -180,8 +181,9 @@ func TestInMemoryListByStatusOldestFirstAndPagination(t *testing.T) {
 	repo := storetest.NewFakeDisputeRepository()
 	base := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	for i, st := range []store.DisputeStatus{store.DisputeStatusOpen, store.DisputeStatusResolved, store.DisputeStatusOpen, store.DisputeStatusOpen} {
-		if _, err := repo.CreateDispute(ctx, store.Dispute{ReasonCode: "OTHER",
-			ID: fmt.Sprintf("d-%d", 3-i), OrderID: "o", ClaimantID: "b", DefendantID: "s", Reason: "x",
+		if _, err := repo.CreateDispute(ctx, store.Dispute{
+			ReasonCode: "OTHER",
+			ID:         fmt.Sprintf("d-%d", 3-i), OrderID: "o", ClaimantID: "b", DefendantID: "s", Reason: "x",
 			Status: st, CreatedAt: base.Add(time.Duration(3-i) * time.Hour),
 		}); err != nil {
 			t.Fatal(err)
