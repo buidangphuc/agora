@@ -1037,7 +1037,7 @@ features:
     tests:
       unit:
         - "apps/admin/src/features/decisions.test.tsx::keeps the dialog on a refund settled elsewhere and reads the list on close"
-        - "apps/admin/src/features/admin/refundActions.test.ts::reloads the list when the refund is %s"
+        - "apps/admin/src/features/admin/refundActions.test.ts::reports a refund as handled and leaves the reload to the dialog when it is %s"
     notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
   - id: admin.decisions-no-figure
     title: "Admin decisions: A refund is not confirmed without its figure"

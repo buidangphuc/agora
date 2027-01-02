@@ -12,7 +12,7 @@ A decision of staff that moves money or closes an order, a return, a dispute, a 
 #### Scenario: Admin decisions: A refund settled elsewhere stays in sight
 - **WHEN** a provider refund was settled elsewhere and the call is refused
 - **THEN** the dialog stays open with the error, and closing it reads the list again
-- **VERIFIED BY**: `apps/admin/src/features/decisions.test.tsx` `keeps the dialog on a refund settled elsewhere and reads the list on close`; `apps/admin/src/features/admin/refundActions.test.ts` `reloads the list when the refund is %s`
+- **VERIFIED BY**: `apps/admin/src/features/decisions.test.tsx` `keeps the dialog on a refund settled elsewhere and reads the list on close`; `apps/admin/src/features/admin/refundActions.test.ts` `reports a refund as handled and leaves the reload to the dialog when it is %s`
 
 #### Scenario: Admin decisions: A return is rejected only with a reason
 - **WHEN** no reason is chosen in the dialog of a rejection

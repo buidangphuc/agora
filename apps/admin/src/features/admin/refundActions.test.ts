@@ -96,7 +96,7 @@ describe("refund actions", () => {
   });
 
   it.each(["handled", "already_paid"] as const)(
-    "reloads the list when the refund is %s",
+    "reports a refund as handled and leaves the reload to the dialog when it is %s",
     async (status) => {
       vi.mocked(resolveProviderRefund).mockResolvedValue(status);
       expect(
