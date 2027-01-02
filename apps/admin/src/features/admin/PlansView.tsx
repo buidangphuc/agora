@@ -2,6 +2,7 @@ import { labelOf } from "@/domain/labels";
 import type { PlanView } from "@/lib/gateway/campaigns";
 import { formatMoney } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Table } from "@fe-platform/ui/adapters/Table";
 
 export function PlansView({
@@ -13,9 +14,7 @@ export function PlansView({
 }) {
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-text-primary">
-        Gói đăng ký người bán
-      </h1>
+      <PageHeader app="work" title="Gói đăng ký người bán" />
       <Alert
         type="info"
         data-testid="plans-gap"

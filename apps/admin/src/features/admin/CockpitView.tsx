@@ -1,12 +1,14 @@
 "use client";
 
 import { formatMoney } from "@fe-platform/ui";
-import React from "react";
+import React, { type ReactNode } from "react";
 
 import { formatVnClock } from "@/domain/dateTime";
+import type { EngineerTools } from "@/lib/engineerTools";
 import { Badge, type BadgeVariant } from "@fe-platform/ui/adapters/Badge";
 import { Card, CardFooter, CardHeader } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Table } from "@fe-platform/ui/adapters/Table";
 
 import {
@@ -14,10 +16,6 @@ import {
   TrackingQualityPanel,
 } from "./TrackingQualityPanel";
 import { serviceHealthText } from "./domain/codeLabels";
-
-const JAEGER_URL = "http://localhost:16686";
-const KAFKA_UI_URL = "http://localhost:8088";
-const GRAFANA_URL = "http://localhost:3003";
 
 const NO_DATA = "—";
 const NO_DATA_TEXT = "Chưa có dữ liệu";
@@ -104,6 +102,8 @@ export function CockpitView({
   linkDisputes,
   linkAudit,
   linkReferrals,
+  tools = {},
+  reports,
 }: {
   data: CockpitData | null;
   status: CockpitStatus;
@@ -114,6 +114,8 @@ export function CockpitView({
   linkDisputes?: boolean;
   linkAudit?: boolean;
   linkReferrals?: boolean;
+  tools?: EngineerTools;
+  reports?: ReactNode;
 }) {
   const loaded = status !== "loading";
   const promUp = data?.prometheus_available !== false && data !== null;
@@ -127,89 +129,50 @@ export function CockpitView({
       : status === "failed"
         ? "Không kết nối được gateway — chưa có số liệu."
         : loaded && data && data.prometheus_available === false
-          ? "Prometheus không khả dụng — chưa có số liệu telemetry."
+          ? "Prometheus không khả dụng — chưa có số liệu vận hành."
           : null;
 
   return (
     <div className="space-y-6 md:space-y-8">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div className="min-w-0 space-y-2">
-          <Badge variant={promUp ? "success" : "neutral"} pill>
-            {promUp
-              ? "● Prometheus kết nối"
-              : loaded
-                ? "○ Chưa có số liệu"
-                : "○ Đang tải"}
-          </Badge>
-          <h1 className="text-2xl font-bold tracking-tight text-text-primary md:text-3xl">
-            Platform Operations HUD & SRE Cockpit
-          </h1>
-          <p className="text-sm text-text-secondary md:text-base">
-            Telemetry thật từ Prometheus (RPS, Latency, Error Rate theo gRPC
-            service) & liên kết Distributed Tracing
-          </p>
-        </div>
-
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap lg:max-w-xl lg:justify-end">
-          {linkAudit ? (
-            <Link href="/admin/audit" variant="secondary" size="sm">
-              Nhật ký kiểm toán
-            </Link>
-          ) : null}
-          {linkUsers ? (
-            <Link href="/admin/users" variant="secondary" size="sm">
-              Quản lý người dùng
-            </Link>
-          ) : null}
-          {linkListings ? (
-            <Link href="/admin/listings" variant="secondary" size="sm">
-              Kiểm duyệt tin đăng
-            </Link>
-          ) : null}
-          {linkReports ? (
-            <Link href="/admin/reports" variant="secondary" size="sm">
-              Báo cáo vi phạm
-            </Link>
-          ) : null}
-          {linkDisputes ? (
-            <Link href="/admin/disputes" variant="secondary" size="sm">
-              Khiếu nại
-            </Link>
-          ) : null}
-          {linkReferrals ? (
-            <Link href="/admin/referrals" variant="secondary" size="sm">
-              Thưởng giới thiệu
-            </Link>
-          ) : null}
-          <Link
-            href={JAEGER_URL}
-            target="_blank"
-            rel="noreferrer"
-            variant="ghost"
-            size="sm"
-          >
-            Open Jaeger (:16686) ↗
-          </Link>
-          <Link
-            href={KAFKA_UI_URL}
-            target="_blank"
-            rel="noreferrer"
-            variant="ghost"
-            size="sm"
-          >
-            Open Kafka UI (:8088) ↗
-          </Link>
-          <Link
-            href={GRAFANA_URL}
-            target="_blank"
-            rel="noreferrer"
-            variant="ghost"
-            size="sm"
-          >
-            Grafana (:3003) ↗
-          </Link>
-        </div>
-      </div>
+      <PageHeader
+        app="work"
+        title="Tổng quan"
+        description="Đơn hàng, doanh thu và các báo cáo của sàn."
+        actions={
+          <>
+            {linkAudit ? (
+              <Link href="/admin/audit" variant="secondary" size="sm">
+                Nhật ký kiểm toán
+              </Link>
+            ) : null}
+            {linkUsers ? (
+              <Link href="/admin/users" variant="secondary" size="sm">
+                Quản lý người dùng
+              </Link>
+            ) : null}
+            {linkListings ? (
+              <Link href="/admin/listings" variant="secondary" size="sm">
+                Kiểm duyệt tin đăng
+              </Link>
+            ) : null}
+            {linkReports ? (
+              <Link href="/admin/reports" variant="secondary" size="sm">
+                Báo cáo vi phạm
+              </Link>
+            ) : null}
+            {linkDisputes ? (
+              <Link href="/admin/disputes" variant="secondary" size="sm">
+                Khiếu nại
+              </Link>
+            ) : null}
+            {linkReferrals ? (
+              <Link href="/admin/referrals" variant="secondary" size="sm">
+                Thưởng giới thiệu
+              </Link>
+            ) : null}
+          </>
+        }
+      />
 
       {banner && (
         <output className="block rounded-2xl border border-border-subtle bg-surface-muted px-4 py-3 text-sm font-medium text-text-warning md:px-6">
@@ -219,39 +182,11 @@ export function CockpitView({
 
       <div
         data-testid="cockpit_metrics"
-        className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 md:gap-6"
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6"
       >
         <Card padded>
           <div className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-            Total Gateway Throughput
-          </div>
-          <div className="mt-3 flex items-baseline gap-2 text-2xl font-bold text-text-primary md:text-3xl">
-            {promUp ? num(data?.total_rps, 1) : NO_DATA}{" "}
-            <span className="text-sm font-medium text-text-secondary">
-              req/sec
-            </span>
-          </div>
-          <div className="mt-2 text-sm text-text-secondary">
-            Tổng gRPC client rate của gateway (cửa sổ 1 phút)
-          </div>
-        </Card>
-
-        <Card padded>
-          <div className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-            Average gRPC P95 Latency
-          </div>
-          <div className="mt-3 flex items-baseline gap-2 text-2xl font-bold text-text-primary md:text-3xl">
-            {promUp ? num(data?.avg_latency_ms, 1) : NO_DATA}{" "}
-            <span className="text-sm font-medium text-text-secondary">ms</span>
-          </div>
-          <div className="mt-2 text-sm text-text-secondary">
-            Trung bình P95 các service đang có traffic (5 phút)
-          </div>
-        </Card>
-
-        <Card padded>
-          <div className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-            24h Paid Orders
+            Đơn đã thanh toán trong 24 giờ
           </div>
           <div className="mt-3 flex items-baseline gap-2 text-2xl font-bold text-text-primary md:text-3xl">
             {count(data?.total_orders_24h)}{" "}
@@ -266,7 +201,7 @@ export function CockpitView({
 
         <Card padded>
           <div className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-            24h Gross Revenue (GMV)
+            Doanh thu trong 24 giờ
           </div>
           <div className="mt-3 flex items-baseline gap-2 text-2xl font-bold text-text-primary md:text-3xl">
             {revenue(data?.total_revenue_24h)}
@@ -279,16 +214,153 @@ export function CockpitView({
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div data-testid="cockpit_health" className="min-w-0 lg:col-span-2">
+      <div data-testid="cockpit_orders" className="min-w-0">
+        <Card>
+          <CardHeader>
+            <h2 className="text-base font-semibold text-text-primary">
+              Đơn hàng gần đây
+            </h2>
+            <Badge variant="neutral" pill>
+              24 giờ qua
+            </Badge>
+          </CardHeader>
+
+          {orders.length === 0 ? (
+            <p className="px-6 py-10 text-center text-sm text-text-secondary">
+              {NO_DATA_TEXT}
+            </p>
+          ) : (
+            <ul className="max-h-96 space-y-2 overflow-y-auto p-4 md:p-6">
+              {orders.map((o) => (
+                <li
+                  key={o.order_id}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-border-subtle bg-surface-muted px-4 py-3 text-sm"
+                >
+                  <div className="min-w-0">
+                    <div className="truncate font-mono font-semibold text-text-primary">
+                      {o.order_id}
+                    </div>
+                    <div className="font-mono text-xs text-text-secondary">
+                      {clock(o.paid_at)}
+                    </div>
+                  </div>
+                  <div className="shrink-0 whitespace-nowrap font-mono font-semibold text-text-primary">
+                    {revenue(o.total)}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <CardFooter>
+            <span>
+              Nguồn: dữ liệu phân tích (làm mới mỗi {pollMs / 1000} giây)
+            </span>
+          </CardFooter>
+        </Card>
+      </div>
+
+      {reports}
+
+      <section
+        aria-labelledby="engineer-tools"
+        className="space-y-6 border-t border-border-subtle pt-6"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2
+            id="engineer-tools"
+            className="text-lg font-semibold text-text-primary"
+          >
+            Công cụ cho kỹ sư
+          </h2>
+          <Badge variant={promUp ? "success" : "neutral"} pill>
+            {promUp
+              ? "● Prometheus kết nối"
+              : loaded
+                ? "○ Chưa có số liệu"
+                : "○ Đang tải"}
+          </Badge>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {tools.jaeger ? (
+            <Link
+              href={tools.jaeger}
+              target="_blank"
+              rel="noreferrer"
+              variant="ghost"
+              size="sm"
+            >
+              Mở Jaeger ↗
+            </Link>
+          ) : null}
+          {tools.kafkaUi ? (
+            <Link
+              href={tools.kafkaUi}
+              target="_blank"
+              rel="noreferrer"
+              variant="ghost"
+              size="sm"
+            >
+              Mở Kafka UI ↗
+            </Link>
+          ) : null}
+          {tools.grafana ? (
+            <Link
+              href={tools.grafana}
+              target="_blank"
+              rel="noreferrer"
+              variant="ghost"
+              size="sm"
+            >
+              Mở Grafana ↗
+            </Link>
+          ) : null}
+        </div>
+
+        <div
+          data-testid="cockpit_load"
+          className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6"
+        >
+          <Card padded>
+            <div className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
+              Lưu lượng qua gateway
+            </div>
+            <div className="mt-3 flex items-baseline gap-2 text-2xl font-bold text-text-primary md:text-3xl">
+              {promUp ? num(data?.total_rps, 1) : NO_DATA}{" "}
+              <span className="text-sm font-medium text-text-secondary">
+                lời gọi/giây
+              </span>
+            </div>
+            <div className="mt-2 text-sm text-text-secondary">
+              Số lời gọi gRPC mỗi giây (cửa sổ 1 phút)
+            </div>
+          </Card>
+
+          <Card padded>
+            <div className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
+              Độ trễ P95 trung bình
+            </div>
+            <div className="mt-3 flex items-baseline gap-2 text-2xl font-bold text-text-primary md:text-3xl">
+              {promUp ? num(data?.avg_latency_ms, 1) : NO_DATA}{" "}
+              <span className="text-sm font-medium text-text-secondary">
+                ms
+              </span>
+            </div>
+            <div className="mt-2 text-sm text-text-secondary">
+              Trung bình P95 của các dịch vụ đang có lưu lượng (5 phút)
+            </div>
+          </Card>
+        </div>
+
+        <div data-testid="cockpit_health" className="min-w-0">
           <Card>
             <CardHeader>
               <h2 className="text-base font-semibold text-text-primary">
-                Microservices Health & RED Metrics Radar
+                Tình trạng dịch vụ
               </h2>
               <span className="shrink-0 text-sm text-text-secondary">
                 {services.length > 0
-                  ? `${services.length} service theo dõi`
+                  ? `${services.length} dịch vụ theo dõi`
                   : "Chưa có dữ liệu"}
               </span>
             </CardHeader>
@@ -299,11 +371,11 @@ export function CockpitView({
               </p>
             ) : (
               <Table<ServiceHealth>
-                caption="Microservices Health & RED Metrics Radar"
+                caption="Tình trạng dịch vụ"
                 columns={[
                   {
                     key: "name",
-                    title: "Service Name",
+                    title: "Dịch vụ",
                     sticky: true,
                     render: (s) => (
                       <span className="whitespace-nowrap font-mono font-semibold">
@@ -313,7 +385,7 @@ export function CockpitView({
                   },
                   {
                     key: "port",
-                    title: "Port",
+                    title: "Cổng",
                     hideBelow: "md",
                     render: (s) => (
                       <span className="font-mono text-text-secondary">
@@ -323,7 +395,7 @@ export function CockpitView({
                   },
                   {
                     key: "status",
-                    title: "Status",
+                    title: "Trạng thái",
                     render: (s) => (
                       <Badge
                         variant={STATUS_TONE[s.status] ?? STATUS_TONE.UNKNOWN}
@@ -335,7 +407,7 @@ export function CockpitView({
                   },
                   {
                     key: "rps",
-                    title: "RPS",
+                    title: "Lời gọi/giây",
                     align: "right",
                     render: (s) => (
                       <span className="whitespace-nowrap font-mono">
@@ -349,7 +421,7 @@ export function CockpitView({
                   },
                   {
                     key: "p95",
-                    title: "P95 Latency",
+                    title: "Độ trễ P95",
                     align: "right",
                     render: (s) => (
                       <span className="whitespace-nowrap font-mono">
@@ -359,7 +431,7 @@ export function CockpitView({
                   },
                   {
                     key: "p99",
-                    title: "P99 Latency",
+                    title: "Độ trễ P99",
                     align: "right",
                     hideBelow: "sm",
                     render: (s) => (
@@ -370,7 +442,7 @@ export function CockpitView({
                   },
                   {
                     key: "error_rate",
-                    title: "Error Rate",
+                    title: "Tỷ lệ lỗi",
                     align: "right",
                     render: (s) => (
                       <span className="whitespace-nowrap font-mono">
@@ -387,124 +459,76 @@ export function CockpitView({
             )}
             <CardFooter>
               <span>
-                Nguồn: gRPC client metrics của gateway. Error rate tính mọi mã
-                gRPC khác OK (kể cả từ chối nghiệp vụ như hết hàng).
+                Nguồn: số đo gRPC của gateway. Tỷ lệ lỗi tính mọi mã gRPC khác
+                OK (kể cả từ chối nghiệp vụ như hết hàng).
               </span>
             </CardFooter>
           </Card>
         </div>
 
-        <div data-testid="cockpit_orders" className="min-w-0">
+        <TrackingQualityPanel quality={data?.tracking_quality} />
+
+        {tools.jaeger ? (
           <Card>
             <CardHeader>
-              <h2 className="text-base font-semibold text-text-primary">
-                Đơn hàng gần đây
-              </h2>
-              <Badge variant="neutral" pill>
-                order_facts
-              </Badge>
+              <div className="min-w-0">
+                <h2 className="text-base font-semibold text-text-primary">
+                  Dấu vết yêu cầu gần đây
+                </h2>
+                <p className="mt-1 text-sm text-text-secondary">
+                  Trace của gateway trong 1 giờ qua, lấy từ Jaeger.
+                </p>
+              </div>
             </CardHeader>
-
-            {orders.length === 0 ? (
-              <p className="px-6 py-10 text-center text-sm text-text-secondary">
-                {NO_DATA_TEXT}
-              </p>
-            ) : (
-              <ul className="max-h-96 space-y-2 overflow-y-auto p-4 md:p-6">
-                {orders.map((o) => (
-                  <li
-                    key={o.order_id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-border-subtle bg-surface-muted px-4 py-3 text-sm"
-                  >
-                    <div className="min-w-0">
-                      <div className="truncate font-mono font-semibold text-text-primary">
-                        {o.order_id}
-                      </div>
-                      <div className="font-mono text-xs text-text-secondary">
-                        {clock(o.paid_at)}
-                      </div>
-                    </div>
-                    <div className="shrink-0 whitespace-nowrap font-mono font-semibold text-text-primary">
-                      {revenue(o.total)}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            <CardFooter>
-              <span>
-                Nguồn:{" "}
-                <code className="font-mono text-text-primary">
-                  order.events
-                </code>{" "}
-                → analytics (làm mới mỗi {pollMs / 1000}s)
-              </span>
-            </CardFooter>
-          </Card>
-        </div>
-      </div>
-
-      <TrackingQualityPanel quality={data?.tracking_quality} />
-
-      <Card>
-        <CardHeader>
-          <div className="min-w-0">
-            <h2 className="text-base font-semibold text-text-primary">
-              Distributed Traces Inspection (W3C TraceContext)
-            </h2>
-            <p className="mt-1 text-sm text-text-secondary">
-              Trace gần đây của gateway (1 giờ qua) từ Jaeger.
-            </p>
-          </div>
-        </CardHeader>
-        <div className="space-y-4 p-4 md:p-6">
-          {traces.length > 0 && (
-            <div
-              data-testid="cockpit_traces"
-              className="grid grid-cols-1 gap-4 md:grid-cols-3"
-            >
-              {traces.map((t) => (
-                <a
-                  key={t.trace_id}
-                  href={t.jaeger_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="block min-w-0 rounded-2xl border border-border-subtle bg-surface-muted p-4 text-sm text-text-primary transition duration-150 hover:border-border-strong focus-visible:ring-2 focus-visible:ring-focus-ring"
+            <div className="space-y-4 p-4 md:p-6">
+              {traces.length > 0 && (
+                <div
+                  data-testid="cockpit_traces"
+                  className="grid grid-cols-1 gap-4 md:grid-cols-3"
                 >
-                  <div className="truncate font-mono text-text-link">
-                    {t.trace_id}
-                  </div>
-                  <div className="mt-1 break-words font-semibold">
-                    {t.operation}
-                  </div>
-                  <div className="mt-1 font-mono text-xs text-text-secondary">
-                    {t.span_count} spans · {num(t.duration_ms, 1, " ms")} ·{" "}
-                    {clock(t.started_at)}
-                  </div>
-                </a>
-              ))}
+                  {traces.map((t) => (
+                    <a
+                      key={t.trace_id}
+                      href={t.jaeger_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="block min-w-0 rounded-2xl border border-border-subtle bg-surface-muted p-4 text-sm text-text-primary transition duration-150 hover:border-border-strong focus-visible:ring-2 focus-visible:ring-focus-ring"
+                    >
+                      <div className="truncate font-mono text-text-link">
+                        {t.trace_id}
+                      </div>
+                      <div className="mt-1 break-words font-semibold">
+                        {t.operation}
+                      </div>
+                      <div className="mt-1 font-mono text-xs text-text-secondary">
+                        {t.span_count} spans · {num(t.duration_ms, 1, " ms")} ·{" "}
+                        {clock(t.started_at)}
+                      </div>
+                    </a>
+                  ))}
+                </div>
+              )}
+
+              <Link
+                href={`${tools.jaeger}/search?service=gateway`}
+                target="_blank"
+                rel="noreferrer"
+                variant="secondary"
+                size="sm"
+                fullWidth="mobile"
+              >
+                Trace của gateway trên Jaeger ↗
+              </Link>
+
+              {traces.length === 0 && (
+                <p className="text-sm text-text-secondary">
+                  {NO_DATA_TEXT} — dùng liên kết Jaeger ở trên.
+                </p>
+              )}
             </div>
-          )}
-
-          <Link
-            href={`${JAEGER_URL}/search?service=gateway`}
-            target="_blank"
-            rel="noreferrer"
-            variant="secondary"
-            size="sm"
-            fullWidth="mobile"
-          >
-            Trace của gateway trên Jaeger ↗
-          </Link>
-
-          {traces.length === 0 && (
-            <p className="text-sm text-text-secondary">
-              {NO_DATA_TEXT} — dùng liên kết Jaeger ở trên.
-            </p>
-          )}
-        </div>
-      </Card>
+          </Card>
+        ) : null}
+      </section>
     </div>
   );
 }

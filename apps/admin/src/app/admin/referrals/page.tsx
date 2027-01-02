@@ -7,6 +7,7 @@ import { requirePermission } from "@/lib/gateway/permission";
 import { listHeldRewards } from "@/lib/gateway/referralRewards";
 import { getToken } from "@/lib/gateway/session";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 
 export const metadata: Metadata = {
   title: "Thưởng giới thiệu",
@@ -50,9 +51,7 @@ export default async function ReferralsPage({
   if (result.status !== "ok") {
     return (
       <div className="mx-auto max-w-6xl space-y-4 p-6">
-        <h1 className="text-2xl font-bold text-text-primary">
-          Thưởng giới thiệu
-        </h1>
+        <PageHeader app="work" title="Thưởng giới thiệu" />
         <p role="alert" className="text-sm text-text-secondary">
           Không tải được danh sách thưởng giới thiệu. Vui lòng thử lại sau.
         </p>

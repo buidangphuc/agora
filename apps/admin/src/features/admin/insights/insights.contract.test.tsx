@@ -130,7 +130,7 @@ it("the four panels render generated responses", async () => {
     ["home_feed", "gen-2", "40", "1,200", "90", "12", "3", "7.5%", "0.3%"],
   ]);
   expect(screen.getByTestId("insights_placements")).toHaveTextContent(
-    "home_feed: fallback 12.5%",
+    "home_feed: dự phòng 12.5%",
   );
   expect(rows("insights_retention")).toEqual([
     [

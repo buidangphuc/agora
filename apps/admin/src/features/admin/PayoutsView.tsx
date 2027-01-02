@@ -1,6 +1,7 @@
 import type { PayoutRow } from "@/lib/gateway/payouts";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 
 import { PayoutSearch } from "./PayoutSearch";
 import { PayoutTabs } from "./PayoutTabs";
@@ -34,7 +35,7 @@ export function PayoutsView({
 }) {
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-6">
-      <h1 className="text-2xl font-bold text-text-primary">Yêu cầu rút tiền</h1>
+      <PageHeader app="work" title="Yêu cầu rút tiền" />
       <PayoutTabs
         current="payouts"
         open={{ payouts: true, refunds: canRefunds }}

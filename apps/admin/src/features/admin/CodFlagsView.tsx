@@ -4,6 +4,7 @@ import { formatMoney } from "@/features/finance/domain/amounts";
 import type { CodFlagRow } from "@/lib/gateway/codFlags";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
 import { CodFlagRowControls } from "./CodFlagRowControls";
@@ -104,6 +105,7 @@ export function CodFlagsView({
 }) {
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-6">
+      <PageHeader app="work" title="Cờ COD" />
       <nav
         aria-label="Lọc cảnh báo hoàn tiền COD"
         className="flex gap-3 text-sm"

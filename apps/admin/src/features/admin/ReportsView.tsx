@@ -5,6 +5,7 @@ import type { ModerationReason } from "@fe-platform/contract/platform/listing/v1
 import NextLink from "next/link";
 
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 
 import { ReportRow } from "./ReportRow";
 import type { ReportFilter } from "./domain/reportParams";
@@ -50,7 +51,7 @@ export function ReportsView({
 }) {
   return (
     <div className="mx-auto max-w-6xl p-6">
-      <h1 className="text-2xl font-bold text-text-primary">Báo cáo vi phạm</h1>
+      <PageHeader app="work" title="Báo cáo vi phạm" />
       <div className="mt-4 flex gap-3 text-sm">
         {FILTERS.map(([s, label]) => (
           <NextLink

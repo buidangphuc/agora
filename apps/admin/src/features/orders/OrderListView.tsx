@@ -2,6 +2,7 @@ import { getPaymentMethodText, orderStatusText } from "@/domain/labels";
 import { formatMoney } from "@fe-platform/ui";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Table } from "@fe-platform/ui/adapters/Table";
 
 import { formatVnMinutes } from "@/domain/dateTime";
@@ -39,7 +40,7 @@ export function OrderListView({
 }) {
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-6">
-      <h1 className="text-2xl font-bold text-text-primary">Đơn hàng</h1>
+      <PageHeader app="work" title="Đơn hàng" />
       <FilterForm action={PATH} params={params} full />
       {error ? (
         <p role="alert" className="text-sm text-text-primary">

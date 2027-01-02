@@ -3,6 +3,7 @@ import { formatMoney } from "@/features/finance/domain/amounts";
 import type { ProviderRefundRow } from "@/lib/gateway/providerRefunds";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
 import { PayoutTabs } from "./PayoutTabs";
@@ -110,7 +111,7 @@ export function RefundsView({
 }) {
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-6">
-      <h1 className="text-2xl font-bold text-text-primary">Hoàn tiền</h1>
+      <PageHeader app="work" title="Hoàn tiền" />
       <PayoutTabs
         current="refunds"
         open={{ payouts: canPayouts, refunds: true }}

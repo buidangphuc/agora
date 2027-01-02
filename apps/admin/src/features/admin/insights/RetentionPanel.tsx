@@ -1,17 +1,31 @@
 import type { ReportResult } from "@/lib/gateway/insights";
 import type { GetRetentionCohortsResponse } from "@fe-platform/contract/platform/analytics/v1/analytics_pb";
 import type { GetAccountStatsResponse } from "@fe-platform/contract/platform/identity/v1/identity_pb";
+import { NativeSelect } from "@fe-platform/ui";
+import { Table } from "@fe-platform/ui/adapters/Table";
 
-import { Note, UNAVAILABLE_TEXT, num, pct } from "./format";
+import {
+  Note,
+  Report,
+  type ReportChoices,
+  ReportForm,
+  UNAVAILABLE_TEXT,
+  num,
+  pct,
+} from "./format";
+
+type Cohort = GetRetentionCohortsResponse["cohorts"][number];
 
 export function RetentionPanel({
   result,
   accounts,
   weeks,
+  keep,
 }: {
   result: ReportResult<GetRetentionCohortsResponse>;
   accounts: ReportResult<GetAccountStatsResponse>;
   weeks: 4 | 12 | 26;
+  keep?: ReportChoices;
 }) {
   const created = new Map(
     accounts.status === "ok"
@@ -23,55 +37,58 @@ export function RetentionPanel({
     return total ? Number(size) / total : undefined;
   };
   return (
-    <section data-testid="insights_retention">
-      <h2>Retention</h2>
-      <form method="get">
-        <label>
-          Số tuần
-          <select name="weeks" defaultValue={String(weeks)}>
-            <option value="4">4</option>
-            <option value="12">12</option>
-            <option value="26">26</option>
-          </select>
-        </label>
-        <button type="submit">Xem</button>
-      </form>
+    <Report testId="insights_retention" title="Giữ chân người dùng">
+      <ReportForm keep={keep} own={["weeks"]}>
+        <NativeSelect
+          key={weeks}
+          label="Số tuần"
+          name="weeks"
+          defaultValue={String(weeks)}
+          options={["4", "12", "26"].map((w) => ({ value: w, label: w }))}
+        />
+      </ReportForm>
       {result.status === "ok" ? (
-        <table>
-          <thead>
-            <tr>
-              <th>Cohort week</th>
-              <th>Size</th>
-              <th>Tài khoản mới</th>
-              <th>Analytics thấy</th>
-              <th>D1</th>
-              <th>D7</th>
-              <th>D30</th>
-              <th>Repeat purchase 30d</th>
-              <th>Weekly active</th>
-            </tr>
-          </thead>
-          <tbody>
-            {result.data.cohorts.map((c) => (
-              <tr key={c.cohortWeek}>
-                <td>{c.cohortWeek}</td>
-                <td>{num(c.cohortSize)}</td>
-                <td>{num(created.get(c.cohortWeek))}</td>
-                <td>{pct(share(c.cohortWeek, c.cohortSize))}</td>
-                <td>{pct(c.d1)}</td>
-                <td>{pct(c.d7)}</td>
-                <td>{pct(c.d30)}</td>
-                <td>{pct(c.repeatPurchase30d)}</td>
-                <td>{c.weeklyActive.map(pct).join(" · ")}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <Table<Cohort>
+          caption="Giữ chân theo tuần bắt đầu"
+          dataSource={result.data.cohorts}
+          rowKey="cohortWeek"
+          columns={[
+            { key: "week", title: "Tuần bắt đầu", dataIndex: "cohortWeek" },
+            {
+              key: "size",
+              title: "Số người",
+              render: (c) => num(c.cohortSize),
+            },
+            {
+              key: "new",
+              title: "Tài khoản mới",
+              render: (c) => num(created.get(c.cohortWeek)),
+            },
+            {
+              key: "seen",
+              title: "Analytics thấy",
+              render: (c) => pct(share(c.cohortWeek, c.cohortSize)),
+            },
+            { key: "d1", title: "Sau 1 ngày", render: (c) => pct(c.d1) },
+            { key: "d7", title: "Sau 7 ngày", render: (c) => pct(c.d7) },
+            { key: "d30", title: "Sau 30 ngày", render: (c) => pct(c.d30) },
+            {
+              key: "repeat",
+              title: "Mua lại trong 30 ngày",
+              render: (c) => pct(c.repeatPurchase30d),
+            },
+            {
+              key: "weekly",
+              title: "Hoạt động theo tuần",
+              render: (c) => c.weeklyActive.map(pct).join(" · "),
+            },
+          ]}
+        />
       ) : result.status === "empty" ? (
         <Note>Chưa có nhóm đăng ký nào</Note>
       ) : (
         <Note>{UNAVAILABLE_TEXT}</Note>
       )}
-    </section>
+    </Report>
   );
 }

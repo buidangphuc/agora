@@ -5,6 +5,7 @@ import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Input } from "@fe-platform/ui/adapters/Input";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Radio } from "@fe-platform/ui/adapters/Radio";
 
 import { GoodwillRefundForm } from "@/features/finance/GoodwillRefundForm";
@@ -85,9 +86,7 @@ export default async function PaymentsPage({
       offer={offer}
     >
       <div className="mx-auto max-w-6xl space-y-4 p-6">
-        <h1 className="text-2xl font-bold text-text-primary">
-          Tra cứu thanh toán
-        </h1>
+        <PageHeader app="work" title="Tra cứu thanh toán" />
         <form
           key={`${field}:${id}`}
           method="get"

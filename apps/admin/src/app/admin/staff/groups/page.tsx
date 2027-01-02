@@ -7,6 +7,7 @@ import { requirePermission } from "@/lib/gateway/permission";
 import { getToken } from "@/lib/gateway/session";
 import { listStaffGroups } from "@/lib/gateway/staff";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 
 export const metadata: Metadata = {
   title: "Nhóm quyền",
@@ -34,7 +35,7 @@ export default async function StaffGroupsPage() {
   }
   return (
     <section className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Nhóm quyền</h1>
+      <PageHeader app="work" title="Nhóm quyền" />
       <CreateGroupForm />
       <GroupListView groups={result.groups} />
     </section>

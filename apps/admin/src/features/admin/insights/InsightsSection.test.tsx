@@ -135,7 +135,9 @@ describe("InsightsSection forms", () => {
     render(
       <InsightsSection
         insights={base() as never}
-        params={{ ...params, windowHours: 72, weeks: 4, rangeDays: 14 } as never}
+        params={
+          { ...params, windowHours: 72, weeks: 4, rangeDays: 14 } as never
+        }
         flagText="home_feed_ranker"
       />,
     );

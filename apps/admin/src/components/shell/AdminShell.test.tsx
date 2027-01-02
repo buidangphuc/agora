@@ -141,6 +141,6 @@ describe("AdminShell", () => {
     expect(
       screen.getByRole("button", { name: "Mở rộng menu" }),
     ).toHaveAttribute("aria-expanded", "false");
-    expect(screen.getByRole("button", { name: "Đăng xuất" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Thoát" })).toBeVisible();
   });
 });

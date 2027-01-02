@@ -3,6 +3,7 @@ import { Button } from "@fe-platform/ui/adapters/Button";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Input } from "@fe-platform/ui/adapters/Input";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Select } from "@fe-platform/ui/adapters/Select";
 import { Table } from "@fe-platform/ui/adapters/Table";
 
@@ -30,7 +31,7 @@ export function ShopsView({
 }) {
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-6">
-      <h1 className="text-2xl font-bold text-text-primary">Cửa hàng</h1>
+      <PageHeader app="work" title="Cửa hàng" />
       <form
         key={shopsHref(filters)}
         method="get"

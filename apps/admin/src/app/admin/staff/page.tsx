@@ -7,6 +7,7 @@ import { requirePermission } from "@/lib/gateway/permission";
 import { getToken } from "@/lib/gateway/session";
 import { listStaff, listStaffGroups } from "@/lib/gateway/staff";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 
 export const metadata: Metadata = {
   title: "Nhân viên",
@@ -57,7 +58,7 @@ export default async function StaffPage({
   }
   return (
     <section className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Nhân viên</h1>
+      <PageHeader app="work" title="Nhân viên" />
       <CreateStaffForm groups={groups.groups} />
       <StaffListView
         members={staff.members}

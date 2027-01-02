@@ -30,6 +30,7 @@ async function show(name: keyof typeof golden) {
       data={result.data}
       status="ready"
       pollMs={5000}
+      tools={{ jaeger: "http://localhost:16686" }}
       linkListings
       linkReports
       linkUsers
@@ -66,8 +67,12 @@ describe("the answer of the gateway in the cockpit page", () => {
 
     expect(screen.getByText("● Prometheus kết nối")).toBeInTheDocument();
     const cards = screen.getByTestId("cockpit_metrics").textContent;
-    for (const figure of ["50.0", "27.0", "1,234", "98.765.000đ"]) {
+    for (const figure of ["1,234", "98.765.000đ"]) {
       expect(cards).toContain(figure);
+    }
+    const load = screen.getByTestId("cockpit_load").textContent;
+    for (const figure of ["50.0", "27.0"]) {
+      expect(load).toContain(figure);
     }
 
     expect(cells(serviceRow("listing"))).toEqual([
@@ -125,9 +130,7 @@ describe("the answer of the gateway in the cockpit page", () => {
   it("shows no figure of a degraded answer", async () => {
     const data = await show("degraded");
     expect(
-      screen.getByText(
-        "Prometheus không khả dụng — chưa có số liệu telemetry.",
-      ),
+      screen.getByText("Prometheus không khả dụng — chưa có số liệu vận hành."),
     ).toBeInTheDocument();
     expect(screen.getByTestId("cockpit_metrics").textContent).not.toMatch(
       /\d (req|ms|đơn)|\dđ/,

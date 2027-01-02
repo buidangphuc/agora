@@ -7,6 +7,7 @@ import type {
 import { formatMoney } from "@fe-platform/ui";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
 import { ReferralRewardControls } from "./ReferralRewardControls";
@@ -135,9 +136,7 @@ export function ReferralRewardsView({
 }) {
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-6">
-      <h1 className="text-2xl font-bold text-text-primary">
-        Thưởng giới thiệu
-      </h1>
+      <PageHeader app="work" title="Thưởng giới thiệu" />
       <nav aria-label="Lọc thưởng giới thiệu" className="flex gap-3 text-sm">
         {REWARD_FILTERS.map((f) => (
           <Link

@@ -1,5 +1,6 @@
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
+import { PageHeader } from "@fe-platform/ui/adapters/PageHeader";
 import { Table } from "@fe-platform/ui/adapters/Table";
 
 import { formatDateTime } from "@/domain/dateTime";
@@ -45,7 +46,7 @@ export function ReturnQueueView({
   const { params, status, cursor } = filters;
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-6">
-      <h1 className="text-2xl font-bold text-text-primary">Yêu cầu trả hàng</h1>
+      <PageHeader app="work" title="Yêu cầu trả hàng" />
       <nav
         aria-label="Trạng thái trả hàng"
         className="flex flex-wrap gap-3 text-sm"
