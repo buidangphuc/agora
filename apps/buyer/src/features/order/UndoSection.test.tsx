@@ -580,4 +580,24 @@ describe("UndoSection", () => {
       expect(screen.getAllByRole("button", ESCALATE)).toHaveLength(1);
     });
   });
+
+  describe("a dispute and its refund", () => {
+    it("stands inside the card of its refund", () => {
+      render(
+        section([rejected()], {
+          disputes: [dispute(), dispute({ id: "d2", returnId: "other" })],
+        }),
+      );
+      const card = screen.getByTestId("undo-card");
+      expect(within(card).getAllByTestId("dispute-item")).toHaveLength(1);
+      const list = screen.getByRole("region", { name: "Khiếu nại" });
+      expect(within(list).getAllByTestId("dispute-item")).toHaveLength(1);
+      expect(card).not.toContainElement(list);
+    });
+
+    it("leaves no separate list when every dispute has its card", () => {
+      render(section([rejected()], { disputes: [dispute()] }));
+      expect(screen.queryByRole("region", { name: "Khiếu nại" })).toBeNull();
+    });
+  });
 });
