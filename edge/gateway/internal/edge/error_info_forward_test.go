@@ -74,6 +74,33 @@ func TestTheAllowedNumberOfTheFlashLimitReachesTheClient(t *testing.T) {
 	}
 }
 
+func TestTheLimitsOfEngagementRefusalsReachTheClient(t *testing.T) {
+	for reason, tc := range map[string]struct {
+		code codes.Code
+		key  string
+	}{
+		"QUESTION_TOO_LONG":          {codes.InvalidArgument, "limit"},
+		"ANSWER_TOO_LONG":            {codes.InvalidArgument, "limit"},
+		"COLLECTION_NAME_TOO_LONG":   {codes.InvalidArgument, "limit"},
+		"REVIEW_COMMENT_TOO_LONG":    {codes.InvalidArgument, "limit"},
+		"REVIEW_PICTURES_TOO_MANY":   {codes.InvalidArgument, "limit"},
+		"REPLY_TOO_LONG":             {codes.InvalidArgument, "limit"},
+		"MODERATION_NOTE_TOO_LONG":   {codes.InvalidArgument, "limit"},
+		"DISPUTE_NOTE_TOO_LONG":      {codes.InvalidArgument, "limit"},
+		"EVIDENCE_TOO_MANY":          {codes.InvalidArgument, "limit"},
+		"RESOLUTION_TOO_LONG":        {codes.InvalidArgument, "limit"},
+		"REPORT_NOTE_TOO_LONG":       {codes.InvalidArgument, "limit"},
+		"REPORT_RESOLUTION_TOO_LONG": {codes.InvalidArgument, "limit"},
+		"REPORT_CAP_REACHED":         {codes.ResourceExhausted, "limit"},
+		"AWARD_INVALID":              {codes.InvalidArgument, "award_limit"},
+	} {
+		got := forwardedInfo(t, tc.code, &errdetails.ErrorInfo{Domain: "engagement", Reason: reason, Metadata: map[string]string{tc.key: "2"}})
+		if want := map[string]string{tc.key: "2"}; !maps.Equal(got.GetMetadata(), want) {
+			t.Errorf("%s: metadata = %v, want %v", reason, got.GetMetadata(), want)
+		}
+	}
+}
+
 func TestUnlistedMetadataOfARefusalIsDropped(t *testing.T) {
 	for name, tc := range map[string]struct {
 		code                codes.Code
@@ -83,7 +110,7 @@ func TestUnlistedMetadataOfARefusalIsDropped(t *testing.T) {
 		"another reason": {codes.FailedPrecondition, "order", "PRICE_CHANGED", "allowed"},
 		"another domain": {codes.FailedPrecondition, "promotion.platform", "FLASH_BUYER_LIMIT", "allowed"},
 		"unavailable":    {codes.Unavailable, "order", "FLASH_BUYER_LIMIT", "allowed"},
-		"another code":   {codes.ResourceExhausted, "order", "FLASH_BUYER_LIMIT", "allowed"},
+		"another code":   {codes.Aborted, "order", "FLASH_BUYER_LIMIT", "allowed"},
 	} {
 		got := forwardedInfo(t, tc.code, &errdetails.ErrorInfo{Domain: tc.domain, Reason: tc.reason, Metadata: map[string]string{tc.key: "2"}})
 		if len(got.GetMetadata()) != 0 {
