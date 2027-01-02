@@ -21,7 +21,15 @@ var (
 	ErrStaffState  = errors.New("staff account does not allow this")
 	ErrWorkAccount = errors.New("a staff or owner account")
 
-	ErrNotActiveOwner = errors.New("only an active owner can do this")
+	ErrNotActiveOwner     = errors.New("only an active owner can do this")
+	ErrStaffErased        = fmt.Errorf("%w: the account is erased", ErrStaffState)
+	ErrStillOwner         = fmt.Errorf("%w: an owner must stop being one first", ErrStaffState)
+	ErrEmploymentEnded    = fmt.Errorf("%w: the employment has ended", ErrStaffState)
+	ErrEmploymentNotEnded = fmt.Errorf("%w: the employment has not ended", ErrStaffState)
+	ErrLastOwner          = fmt.Errorf("%w: no other active owner would be left", ErrStaffState)
+	ErrOwnerShops         = fmt.Errorf("%w: a staff account never shops or sells", ErrStaffState)
+	ErrOwnerNotEligible   = fmt.Errorf("%w: only an active staff account can become an owner", ErrStaffState)
+	ErrOwnPassword        = fmt.Errorf("%w: change your own password instead", ErrStaffState)
 )
 
 func (u User) IsOwner() bool { return slices.Contains(u.Roles, authz.RoleAdmin) }
@@ -71,7 +79,7 @@ func lockStaff(ctx context.Context, tx pgx.Tx, userID string) (User, error) {
 		return User{}, ErrNotFound
 	}
 	if u.Status == StatusDeleted {
-		return User{}, fmt.Errorf("%w: the account is erased", ErrStaffState)
+		return User{}, ErrStaffErased
 	}
 	return u, nil
 }
@@ -145,10 +153,10 @@ func (r *PostgresUserRepository) endStaffOnce(ctx context.Context, userID, actor
 			return err
 		}
 		if u.IsOwner() {
-			return fmt.Errorf("%w: an owner must stop being one first", ErrStaffState)
+			return ErrStillOwner
 		}
 		if u.EmploymentEnded() {
-			return fmt.Errorf("%w: the employment has ended", ErrStaffState)
+			return ErrEmploymentEnded
 		}
 		var current []string
 		if err := tx.QueryRow(ctx, membershipsOfUserID, userID).Scan(&current); err != nil {
@@ -200,7 +208,7 @@ func (r *PostgresUserRepository) RestoreStaff(ctx context.Context, userID, actor
 			return err
 		}
 		if !u.EmploymentEnded() {
-			return fmt.Errorf("%w: the employment has not ended", ErrStaffState)
+			return ErrEmploymentNotEnded
 		}
 		restored, err := updateUserStatus(ctx, tx, userID, StatusActive, ReasonEmploymentRestored, time.Time{}, now)
 		if err != nil {
@@ -240,7 +248,7 @@ func (r *PostgresUserRepository) ResetStaffPassword(ctx context.Context, userID,
 			return err
 		}
 		if u.EmploymentEnded() {
-			return fmt.Errorf("%w: the employment has ended", ErrStaffState)
+			return ErrEmploymentEnded
 		}
 		if _, err := setOneTimePassword(ctx, tx, userID, passwordHash); err != nil {
 			return err
@@ -282,10 +290,10 @@ func (r *PostgresUserRepository) SetOwner(ctx context.Context, userID, actorID s
 			}
 		case target.IsOwner():
 			if others == 0 {
-				return fmt.Errorf("%w: no other active owner would be left", ErrStaffState)
+				return ErrLastOwner
 			}
 			if slices.Contains(target.Roles, roleSeller) || slices.Contains(target.Roles, authz.RoleBuyer) {
-				return fmt.Errorf("%w: a staff account never shops or sells", ErrStaffState)
+				return ErrOwnerShops
 			}
 			if after, err = setRoles(ctx, tx, userID, []string{authz.RoleStaff}); err != nil {
 				return err
@@ -349,7 +357,7 @@ func mayBecomeOwner(ctx context.Context, tx pgx.Tx, u User) error {
 	}
 	if !slices.Contains(u.Roles, authz.RoleStaff) || u.Status != StatusActive || pending ||
 		slices.Contains(u.Roles, roleSeller) || slices.Contains(u.Roles, authz.RoleBuyer) {
-		return fmt.Errorf("%w: only an active staff account can become an owner", ErrStaffState)
+		return ErrOwnerNotEligible
 	}
 	return nil
 }

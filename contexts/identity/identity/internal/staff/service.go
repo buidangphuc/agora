@@ -22,11 +22,18 @@ import (
 )
 
 const (
-	maxGroupName       = 60
-	maxDescription     = 300
+	MaxGroupName       = 60
+	MaxDescription     = 300
 	maxPermissions     = 50
-	maxGroupsPerMember = 20
-	maxDisplayName     = 100
+	MaxGroupsPerMember = 20
+	MaxDisplayName     = 100
+)
+
+var (
+	ErrStaffName        = fmt.Errorf("%w: staff name", identity.ErrInvalidInput)
+	ErrGroupName        = fmt.Errorf("%w: group name", identity.ErrInvalidInput)
+	ErrGroupDescription = fmt.Errorf("%w: group description", identity.ErrInvalidInput)
+	ErrTooManyGroups    = fmt.Errorf("%w: too many groups", identity.ErrInvalidInput)
 )
 
 // Store is the persistence of staff accounts and groups.
@@ -74,8 +81,13 @@ func (s *Service) CreateStaff(ctx context.Context, actorID, identifier, displayN
 	login, _ := identity.ParseLoginID(identifier)
 	name := strings.TrimSpace(displayName)
 	groups := unique(groupIDs)
-	if login == (store.LoginID{}) || !validName(name, maxDisplayName) || len(groups) > maxGroupsPerMember {
+	switch {
+	case login == (store.LoginID{}):
 		return store.StaffMember{}, "", identity.ErrInvalidInput
+	case !validName(name, MaxDisplayName):
+		return store.StaffMember{}, "", ErrStaffName
+	case len(groups) > MaxGroupsPerMember:
+		return store.StaffMember{}, "", ErrTooManyGroups
 	}
 	if _, err := s.store.GetByLogin(ctx, login); err == nil {
 		return store.StaffMember{}, "", store.ErrConflict
@@ -138,7 +150,7 @@ func (s *Service) RestoreStaff(ctx context.Context, actorID, userID string) (sto
 
 func (s *Service) ResetPassword(ctx context.Context, actorID, userID string) (string, int, error) {
 	if actorID == userID {
-		return "", 0, fmt.Errorf("%w: change your own password instead", store.ErrStaffState)
+		return "", 0, store.ErrOwnPassword
 	}
 	password, hash, err := identity.NewOneTimePassword()
 	if err != nil {
@@ -163,8 +175,8 @@ func (s *Service) SetOwner(ctx context.Context, actorID, userID string, owner bo
 
 func (s *Service) SetStaffGroups(ctx context.Context, actorID, userID string, groupIDs []string) (store.StaffMember, int, error) {
 	groups := unique(groupIDs)
-	if len(groups) > maxGroupsPerMember {
-		return store.StaffMember{}, 0, identity.ErrInvalidInput
+	if len(groups) > MaxGroupsPerMember {
+		return store.StaffMember{}, 0, ErrTooManyGroups
 	}
 	now := time.Now()
 	return s.store.SetStaffGroups(ctx, userID, groups, actorID, now, s.sessions.SessionRevokedEvent(ctx, now),
@@ -212,8 +224,12 @@ func groupInput(name, description string, permissions []string) (store.StaffGrou
 	name = strings.TrimSpace(name)
 	description = strings.TrimSpace(description)
 	wanted := unique(permissions)
-	if !validName(name, maxGroupName) || !utf8.ValidString(description) || utf8.RuneCountInString(description) > maxDescription ||
-		len(wanted) == 0 || len(wanted) > maxPermissions {
+	switch {
+	case !validName(name, MaxGroupName):
+		return store.StaffGroup{}, ErrGroupName
+	case !utf8.ValidString(description) || utf8.RuneCountInString(description) > MaxDescription:
+		return store.StaffGroup{}, ErrGroupDescription
+	case len(wanted) == 0 || len(wanted) > maxPermissions:
 		return store.StaffGroup{}, identity.ErrInvalidInput
 	}
 	for _, p := range wanted {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"maps"
 	"regexp"
 	"slices"
@@ -20,9 +21,9 @@ import (
 )
 
 const (
-	maxUploadBytes  = 5 << 20
-	maxDocuments    = 3
-	maxOpenGrants   = 10
+	MaxUploadBytes  = 5 << 20
+	MaxDocuments    = 3
+	MaxOpenGrants   = 10
 	uploadGrantTTL  = 15 * time.Minute
 	documentURLTTL  = 5 * time.Minute
 	defaultPageSize = 20
@@ -32,6 +33,8 @@ const (
 
 var (
 	ErrInvalidUpload   = errors.New("content_type must be image/jpeg, image/png or application/pdf and size_bytes between 1 and 5242880")
+	ErrUploadType      = fmt.Errorf("%w", ErrInvalidUpload)
+	ErrUploadSize      = fmt.Errorf("%w", ErrInvalidUpload)
 	ErrTooManyDocs     = errors.New("at most 3 documents per submission")
 	ErrObjectMissing   = errors.New("document has not been uploaded")
 	ErrObjectMismatch  = errors.New("uploaded document does not match its upload grant")
@@ -159,8 +162,11 @@ func (s *VerificationService) CreateUpload(ctx context.Context, userID, contentT
 	if userID == "" {
 		return nil, ErrEmptyUser
 	}
-	if !allowedContentTypes[contentType] || size < 1 || size > maxUploadBytes {
-		return nil, ErrInvalidUpload
+	if !allowedContentTypes[contentType] {
+		return nil, ErrUploadType
+	}
+	if size < 1 || size > MaxUploadBytes {
+		return nil, ErrUploadSize
 	}
 	if s.objs == nil {
 		return nil, ErrNoObjectStorage
@@ -172,7 +178,7 @@ func (s *VerificationService) CreateUpload(ctx context.Context, userID, contentT
 		return nil, err
 	}
 	g := &store.Grant{ObjectKey: key, UserID: userID, ContentType: contentType, SizeBytes: size, IssuedAt: now, ExpiresAt: now.Add(uploadGrantTTL)}
-	if err := s.repo.CreateGrant(ctx, g, maxOpenGrants, now); err != nil {
+	if err := s.repo.CreateGrant(ctx, g, MaxOpenGrants, now); err != nil {
 		return nil, err
 	}
 	return &Upload{URL: url, DocRef: key, ExpiresAt: g.ExpiresAt}, nil
@@ -188,7 +194,7 @@ func (s *VerificationService) SubmitDocuments(ctx context.Context, userID, docTy
 	if len(refs) == 0 || strings.TrimSpace(refs[0]) == "" {
 		return nil, ErrEmptyDocRef
 	}
-	if len(refs) > maxDocuments {
+	if len(refs) > MaxDocuments {
 		return nil, ErrTooManyDocs
 	}
 	for _, r := range refs {
@@ -219,7 +225,7 @@ func (s *VerificationService) verifyObjects(ctx context.Context, grants []store.
 		if err != nil {
 			return err
 		}
-		if info.Size != g.SizeBytes || info.Size > maxUploadBytes || info.ContentType != g.ContentType {
+		if info.Size != g.SizeBytes || info.Size > MaxUploadBytes || info.ContentType != g.ContentType {
 			if derr := s.objs.Delete(ctx, g.ObjectKey); derr != nil {
 				return derr
 			}
