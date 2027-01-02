@@ -25,12 +25,17 @@
 
 ### Requirement: Checkout and reorder never take a line without its variant
 
-Preview and checkout SHALL refuse, before anything is held, a selected line of a listing with variants that names none (`VARIANT_REQUIRED`) or one that the listing does not have (`VARIANT_UNKNOWN`), with `listing_id` and `cart_item_id` in the metadata. A reorder SHALL check all lines before it writes the first, and its refusal SHALL name the `listing_id`.
+Preview and checkout SHALL refuse, before anything is held, a selected line of a listing with variants that names none (`VARIANT_REQUIRED`) or one that the listing does not have (`VARIANT_UNKNOWN`), with `listing_id` and `cart_item_id` in the metadata. When the same call has just dropped a bundle tag, preview and checkout SHALL answer the price change first. A reorder SHALL check all lines before it writes the first, and its refusal SHALL name the `listing_id`.
 
 #### Scenario: A cart line without its variant
 - **WHEN** a selected cart line names no variant, or one that is gone, of a listing with variants
 - **THEN** preview and checkout are refused with the line named and nothing is reserved
 - **VERIFIED BY**: `contexts/ordering/order/internal/order/checkout_variant_test.go` `TestACartLineWithoutItsVariantIsNotSold`
+
+#### Scenario: A dropped bundle is told before a missing variant
+- **WHEN** a listing of a bundle in the cart has gained variants and the buyer checks out
+- **THEN** the bundle tag is dropped and the answer is the price change, not the missing variant
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/bundle_checkout_unit_test.go` `TestADroppedBundleIsToldBeforeAMissingVariant`
 
 #### Scenario: A reorder with a refused line
 - **WHEN** the second line of a past order can no longer be added

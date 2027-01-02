@@ -2097,6 +2097,23 @@ features:
         - "contexts/ordering/order/internal/order/checkout_variant_test.go::TestACartLineWithoutItsVariantIsNotSold"
     notes: "order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
 
+  - id: order.causes-a-dropped-bundle-is-told-before-a-missing-variant
+    title: "A dropped bundle is told before a missing variant"
+    persona: buyer
+    priority: P1
+    summary: "A dropped bundle is told before a missing variant (change order-causes-and-codes)"
+    entry_route: /account/orders
+    services: [order]
+    acceptance:
+      - "When a listing of a bundle in the cart gained variants and the buyer checks out"
+      - "Then the bundle tag is dropped and the answer is the price change"
+    tags: [order]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/bundle_checkout_unit_test.go::TestADroppedBundleIsToldBeforeAMissingVariant"
+    notes: "order-causes-and-codes: VERIFIED BY the tests above; no e2e scenario."
+
   - id: order.causes-a-reorder-with-a-refused-line
     title: "A reorder with a refused line"
     persona: buyer

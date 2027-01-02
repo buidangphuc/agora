@@ -164,6 +164,9 @@ func (s *OrderService) precheckPrices(ctx context.Context, buyerID string, items
 			continue
 		}
 		if _, err := listingVariant(listing, it.VariantID); err != nil {
+			if bundleDropped {
+				return nil, ErrPriceChanged
+			}
 			return nil, &VariantError{ItemID: it.ID, ListingID: it.ListingID, Err: err}
 		}
 	}
