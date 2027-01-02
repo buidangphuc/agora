@@ -230,6 +230,17 @@ describe("phone header", () => {
     }
   });
 
+  it("keeps the utility row on one line at lg: two links are icons below xl", () => {
+    expect(header).toContain("lg:block");
+    expect(header).not.toContain("flex-wrap");
+    for (const label of ["Thông Báo", "Kho Voucher"]) {
+      expect(header).toContain(
+        `<span className="hidden xl:inline">${label}</span>`,
+      );
+    }
+    expect(shell).toContain("max-w-24 truncate xl:max-w-32");
+  });
+
   it("gives every header and footer control 44 px", () => {
     expect(shell).toMatch(/const TOP_LINK =\s*"[^"]*min-h-touch/);
     expect(header.match(/TOP_LINK/g)?.length).toBeGreaterThanOrEqual(4);
