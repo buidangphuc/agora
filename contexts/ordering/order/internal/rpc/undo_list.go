@@ -115,6 +115,7 @@ func (h *OrderHandler) undoFor(reader undoReader, o store.Order, row order.UndoR
 		}
 		if reader.staff {
 			w.Actor, w.BookingState, w.Refusal, w.StaffNote = u.Actor, u.Booking, u.Refusal, u.Note
+			w.GoodwillReason, w.CloseReason = u.GoodwillReason, u.CloseReason
 			if u.CloseNote != "" {
 				w.StaffNote = u.CloseNote
 			}

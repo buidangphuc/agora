@@ -94,9 +94,9 @@ func runHoldContract(t *testing.T, f returnFixture) {
 		ret := reported(t)
 		id := uid("d")
 		must(t, hold(ret, id, time.Now().Add(-25*time.Hour)))
-		wantRefused(t, f.returns.CloseDisputeHold(ctx, ret.ID, "early", time.Now().Add(-2*time.Hour)), store.ErrHoldNotClosable)
+		wantRefused(t, f.returns.CloseDisputeHold(ctx, ret.ID, orderv1.CaseCloseReason_CASE_CLOSE_REASON_AGREED, "early", time.Now().Add(-2*time.Hour)), store.ErrHoldNotClosable)
 		wantRefused(t, sweepErr(ctx, f.returns, ret.ID), store.ErrReturnStatusConflict)
-		must(t, f.returns.CloseDisputeHold(ctx, ret.ID, "no dispute", time.Now()))
+		must(t, f.returns.CloseDisputeHold(ctx, ret.ID, orderv1.CaseCloseReason_CASE_CLOSE_REASON_AGREED, "no dispute", time.Now()))
 		got := get(t, ret.ID)
 		if got.Holds.Open() != nil || got.Holds[0].End != store.HoldClosedByStaff || got.Holds[0].Until == nil || !got.Holds[0].Until.After(time.Now()) {
 			t.Fatalf("holds after the close = %+v", got.Holds)
@@ -147,7 +147,7 @@ func runHoldContract(t *testing.T, f returnFixture) {
 			before := get(t, other.ID).DisputeAgainUntil
 			must(t, hold(held, uid("d"), time.Now().Add(-25*time.Hour)))
 			time.Sleep(20 * time.Millisecond)
-			must(t, f.returns.CloseDisputeHold(ctx, held.ID, "no dispute", time.Now()))
+			must(t, f.returns.CloseDisputeHold(ctx, held.ID, orderv1.CaseCloseReason_CASE_CLOSE_REASON_AGREED, "no dispute", time.Now()))
 			after := get(t, other.ID).DisputeAgainUntil
 			again := after != nil && (before == nil || after.After(*before))
 			if again != c.again {

@@ -105,7 +105,7 @@ func TestOrderMoneyCarriesTheUndos(t *testing.T) {
 		ID: "rpc:1", Seq: 2, Kind: orderv1.UndoKind_UNDO_KIND_GOODWILL, Channel: orderv1.UndoChannel_UNDO_CHANNEL_PROVIDER,
 		BorneBy: orderv1.UndoBearer_UNDO_BEARER_AGORA, Before: 1, Goods: 2, Shipping: 3, Money: 4, Xu: 5, Voucher: 6, VoucherGoods: 7,
 		AllGoodsUndone: true, BookingState: paymentv1.UndoBookingState_UNDO_BOOKING_STATE_REFUSED, AnswerVersion: 8,
-		MoneyState: orderv1.UndoMoneyState_UNDO_MONEY_STATE_TO_SEND, DecidedAt: at,
+		MoneyState: orderv1.UndoMoneyState_UNDO_MONEY_STATE_TO_SEND, DecidedAt: at, CashRuled: true,
 	}}}}}}
 	res, err := moneyHandler(t, books).ListOrderMoney(serviceCtx("order.internal.read"), period(at, at.Add(time.Hour)))
 	if err != nil {
@@ -118,7 +118,7 @@ func TestOrderMoneyCarriesTheUndos(t *testing.T) {
 			BorneBy: orderv1.UndoBearer_UNDO_BEARER_AGORA, BeforeValue: 1, GoodsValue: 2, ShippingValue: 3, Money: 4, Xu: 5,
 			PlatformVoucher: 6, PlatformVoucherGoods: 7, AllGoodsUndone: true,
 			BookingState: paymentv1.UndoBookingState_UNDO_BOOKING_STATE_REFUSED, AnswerVersion: 8,
-			MoneyState: orderv1.UndoMoneyState_UNDO_MONEY_STATE_TO_SEND, DecidedAt: timestamppb.New(at),
+			MoneyState: orderv1.UndoMoneyState_UNDO_MONEY_STATE_TO_SEND, DecidedAt: timestamppb.New(at), CashRuled: true,
 		}},
 	}
 	if !proto.Equal(res.GetOrders()[0], want) {

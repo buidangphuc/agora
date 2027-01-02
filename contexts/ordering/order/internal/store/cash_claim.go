@@ -21,8 +21,11 @@ type CashMove struct {
 
 var CashMoves = map[orderv1.UndoAction]CashMove{
 	orderv1.UndoAction_UNDO_ACTION_REPORT_CASH_PAID: {
-		From: []orderv1.UndoMoneyState{orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES},
-		To:   orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID,
+		From: []orderv1.UndoMoneyState{
+			orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES,
+			orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED,
+		},
+		To: orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID,
 	},
 	orderv1.UndoAction_UNDO_ACTION_CONFIRM_CASH: {
 		From: []orderv1.UndoMoneyState{
@@ -52,8 +55,8 @@ func (r *PostgresReturnRepository) ConfirmCash(ctx context.Context, returnID str
 }
 
 // CloseCash ends a cash that the seller still owes without a payment.
-func (r *PostgresReturnRepository) CloseCash(ctx context.Context, returnID, note string, by By) (OrderReturn, error) {
-	return r.moveCash(ctx, returnID, by, cashMove{CashMove: CashMoves[orderv1.UndoAction_UNDO_ACTION_CLOSE_CASH], note: note})
+func (r *PostgresReturnRepository) CloseCash(ctx context.Context, returnID string, reason orderv1.CaseCloseReason, note string, by By) (OrderReturn, error) {
+	return r.moveCash(ctx, returnID, by, cashMove{CashMove: CashMoves[orderv1.UndoAction_UNDO_ACTION_CLOSE_CASH], reason: reason, note: note})
 }
 
 // FinishReportedCash ends a report that the buyer did not answer.
@@ -85,6 +88,7 @@ func (r *PostgresReturnRepository) ListReportedCash(ctx context.Context, now tim
 
 type cashMove struct {
 	CashMove
+	reason   orderv1.CaseCloseReason
 	note     string
 	reported bool
 	sweep    bool
@@ -200,14 +204,15 @@ func (r *PostgresReturnRepository) writeCash(ctx context.Context, tx pgx.Tx, o O
 	if err := tx.QueryRow(ctx, `UPDATE order_undos SET money_state = $2, money_state_at = t.at,
 			cash_reported_at = CASE WHEN $3 THEN t.at ELSE cash_reported_at END,
 			cash_close_note = CASE WHEN $4 = '' THEN cash_close_note ELSE $4 END,
+			close_reason = CASE WHEN $11 = '' THEN close_reason ELSE $11 END,
 			ruled_at = CASE WHEN $2::text = $9 THEN t.at ELSE ruled_at END,
 			next_ask_at = CASE WHEN $2::text = $6 AND booking_state = $7 AND borne_by = $8
-				OR ($2::text = $9 OR $10::text = $9) AND booking_state <> $11 THEN $5::timestamptz ELSE next_ask_at END
+				OR ($2::text = $9 OR ruled_at IS NOT NULL) AND booking_state <> $10 THEN $5::timestamptz ELSE next_ask_at END
 		FROM (SELECT clock_timestamp() AS at) t
 		WHERE id = $1 RETURNING money_state_at, cash_reported_at, ruled_at`,
 		u.ID, enumtext.Of(u.MoneyState), move.reported, move.note, time.Now().Add(askAgainAfter),
 		cashDoneState, bookedState, bornByAgora, enumtext.Of(orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED),
-		enumtext.Of(before.MoneyState), enumtext.Of(paymentv1.UndoBookingState_UNDO_BOOKING_STATE_REFUSED)).Scan(&u.MoneyStateAt, &u.CashReportedAt, &u.RuledAt); err != nil {
+		enumtext.Of(paymentv1.UndoBookingState_UNDO_BOOKING_STATE_REFUSED), enumtext.Of(move.reason)).Scan(&u.MoneyStateAt, &u.CashReportedAt, &u.RuledAt); err != nil {
 		return OrderReturn{}, fmt.Errorf("move the cash of return %q: %w", ret.ID, err)
 	}
 	if err := tx.QueryRow(ctx, `UPDATE order_returns SET updated_at = now() WHERE id = $1 RETURNING updated_at`, ret.ID).Scan(&ret.UpdatedAt); err != nil {
@@ -215,6 +220,9 @@ func (r *PostgresReturnRepository) writeCash(ctx context.Context, tx pgx.Tx, o O
 	}
 	if err := (stageWriter{r.outbox, r.progressedOutbox}).writeStageChange(ctx, tx, before, u, o, by, u.MoneyStateAt); err != nil {
 		return OrderReturn{}, err
+	}
+	if move.reason != 0 {
+		u.CloseReason, u.CloseNote = move.reason, move.note
 	}
 	ret.Undo = &u
 	return ret, nil

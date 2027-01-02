@@ -75,7 +75,7 @@ func TestGetUserObligationsClosedAreNotCounted(t *testing.T) {
 	r.order("o-1", "u-1", "s-1", 4)
 	r.order("o-2", "u-1", "s-1", 5)
 	r.ret("ret-1", "o-1", "u-1", "s-1", 3)
-	r.ret("ret-2", "o-2", "u-1", "s-1", 4)
+	r.ret("ret-2", "o-2", "u-1", "s-1", 7)
 	res, err := r.h.GetUserObligations(serviceCtx("order.internal.read"), &orderv1.GetUserObligationsRequest{UserId: "u-1"})
 	if err != nil {
 		t.Fatalf("OBL-2 unexpected error: %v", err)
@@ -172,8 +172,8 @@ func TestGetOrderAfterBuyerErasure(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ORD-9 seller GetOrder failed: %v", err)
 	}
-	if got := res.GetOrder().GetShippingAddress().GetRecipientName(); got != "Đã xóa" {
-		t.Fatalf("ORD-9 recipient name = %q, want %q", got, "Đã xóa")
+	if got := res.GetOrder().GetShippingAddress().GetRecipientName(); got != "" || !res.GetOrder().GetBuyerErased() {
+		t.Fatalf("ORD-9 recipient name = %q, buyer_erased = %v, want empty and erased", got, res.GetOrder().GetBuyerErased())
 	}
 	if got := res.GetOrder().GetTotalAmount(); got != 1000 {
 		t.Fatalf("ORD-9 total = %d, want 1000", got)

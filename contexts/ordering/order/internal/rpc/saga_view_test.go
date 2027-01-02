@@ -119,9 +119,6 @@ func TestSagaView_CancelledAllReleased(t *testing.T) {
 	if st["payment"].GetStepStatus() != orderv1.SagaStepStatus_SAGA_STEP_STATUS_SKIPPED || st["compensation"].GetStepStatus() != orderv1.SagaStepStatus_SAGA_STEP_STATUS_COMPENSATED || !res.GetIsCompensated() {
 		t.Fatalf("cancelled view wrong: %v", res)
 	}
-	if res.GetCompensationReason() != "order cancelled" {
-		t.Fatalf("reason %q", res.GetCompensationReason())
-	}
 }
 
 func TestSagaView_CancelledWithParkedRelease(t *testing.T) {

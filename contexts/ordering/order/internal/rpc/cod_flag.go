@@ -63,8 +63,10 @@ func (h *OrderHandler) ResolveSellerCodFlag(ctx context.Context, req *orderv1.Re
 		return nil, status.Error(codes.InvalidArgument, "flag id is required")
 	case outcome == "":
 		return nil, status.Error(codes.InvalidArgument, "outcome must be DISMISSED or ACTIONED")
-	case note == "" || utf8.RuneCountInString(note) > maxCodFlagNoteChars:
+	case note == "":
 		return nil, status.Error(codes.InvalidArgument, "note must have 1 to 500 characters")
+	case utf8.RuneCountInString(note) > maxCodFlagNoteChars:
+		return nil, h.fail(ctx, errNoteTooLong, noteTooLongRefusal("note must have 1 to 500 characters", maxCodFlagNoteChars))
 	}
 	flag, err := h.svc.GetCodFlag(ctx, req.GetId())
 	if err != nil {

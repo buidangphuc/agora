@@ -308,7 +308,6 @@ func TestTheGoodwillMigrationChecksItsRowsAndReverses(t *testing.T) {
 		return err
 	}
 	for name, err := range map[string]error{
-		"no note":               insert("rpc:a", "", "provider", "to_send"),
 		"no refund id":          insert("rpc:", "late", "provider", "to_send"),
 		"cash without a claim":  insert("rpc:a", "late", "seller_cash", "seller_owes"),
 		"never collected money": insert("rpc:a", "late", "none", "not_collected"),

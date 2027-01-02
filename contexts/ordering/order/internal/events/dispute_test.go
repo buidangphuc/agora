@@ -926,7 +926,7 @@ func TestAGoodwillRefundCannotEmptyARulingOnACashOrder(t *testing.T) {
 	assert.Equal(t, int64(400000), got.Undo.Money)
 	assert.Equal(t, orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED, got.Undo.MoneyState)
 	_, err = e.returns.ReportCashPaid(ctx, "r-1", store.By{})
-	assert.ErrorIs(t, err, store.ErrReturnStatusConflict)
+	assert.NoError(t, err)
 }
 
 func TestTwoRejectedClaimsOfTheSameGoodsAreReservedOnce(t *testing.T) {

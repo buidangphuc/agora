@@ -53,8 +53,17 @@ func (s *OrderService) releaseVoucher(ctx context.Context, reservationID string)
 	}
 }
 
+// VoucherRejectedError is ErrVoucherRejected with the refusal of promotion.
+type VoucherRejectedError struct{ Refusal promotionv1.VoucherRefusal }
+
+func (e *VoucherRejectedError) Error() string {
+	return ErrVoucherRejected.Error() + ": " + enumtext.Of(e.Refusal)
+}
+
+func (e *VoucherRejectedError) Unwrap() error { return ErrVoucherRejected }
+
 func voucherRejected(refusal promotionv1.VoucherRefusal) error {
-	return fmt.Errorf("%w: %s", ErrVoucherRejected, enumtext.Of(refusal))
+	return &VoucherRejectedError{Refusal: refusal}
 }
 
 type shopVoucherSlot struct {

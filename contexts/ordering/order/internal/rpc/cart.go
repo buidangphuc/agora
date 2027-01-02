@@ -70,10 +70,7 @@ func (h *CartHandler) AddBundleToCart(ctx context.Context, req *orderv1.AddBundl
 	}
 	items, subtotal, err := h.svc.AddBundleToCart(ctx, principal.ID, req.GetBundleId(), req.GetQuantity())
 	if err != nil {
-		if errors.Is(err, order.ErrBundleQuantity) {
-			return nil, status.Error(codes.InvalidArgument, err.Error())
-		}
-		return nil, h.fail(ctx, err, refusal(order.ErrBundleUnavailable, codes.FailedPrecondition, err.Error(), reasonBundleUnavailable))
+		return nil, h.fail(ctx, err, bundleStockRefusal(err), refusal(order.ErrBundleUnavailable, codes.FailedPrecondition, err.Error(), reasonBundleUnavailable))
 	}
 	return &orderv1.AddBundleToCartResponse{Cart: toWireCart(principal.ID, items, subtotal)}, nil
 }

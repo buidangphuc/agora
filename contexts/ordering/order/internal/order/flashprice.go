@@ -158,6 +158,19 @@ func (s *OrderService) precheckPrices(ctx context.Context, buyerID string, items
 		}
 	}
 
+	for _, it := range items {
+		listing := listings[it.ListingID]
+		if listing == nil {
+			continue
+		}
+		if _, err := listingVariant(listing, it.VariantID); err != nil {
+			if bundleDropped {
+				return nil, ErrPriceChanged
+			}
+			return nil, &VariantError{ItemID: it.ID, ListingID: it.ListingID, Err: err}
+		}
+	}
+
 	for i := range items {
 		listing := listings[items[i].ListingID]
 		if shopID := listing.GetShopId(); shopID != "" {

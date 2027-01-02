@@ -39,8 +39,6 @@ var openTransferStates = []string{
 	enumtext.Of(orderv1.UndoMoneyState_UNDO_MONEY_STATE_STUCK),
 }
 
-const erasedMask = "Đã xóa"
-
 func (r *PostgresOrderRepository) EraseUser(ctx context.Context, userID string) (err error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -48,34 +46,29 @@ func (r *PostgresOrderRepository) EraseUser(ctx context.Context, userID string) 
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	const maskAddress = `UPDATE orders SET shipping_address = jsonb_set(jsonb_set(jsonb_set(jsonb_set(jsonb_set(
-		shipping_address - 'province_code' - 'ward_code',
-		'{recipient_name}', to_jsonb($2::text), false),
-		'{phone}', to_jsonb($2::text), false),
-		'{street}', to_jsonb($2::text), false),
-		'{ward_name}', to_jsonb($2::text), false),
-		'{province_name}', to_jsonb($2::text), false),
+	const maskAddress = `UPDATE orders SET shipping_address = (shipping_address - 'province_code' - 'ward_code')
+		|| '{"recipient_name": "", "phone": "", "street": "", "ward_name": "", "province_name": ""}'::jsonb,
 		buyer_erased = true
 		WHERE buyer_id = $1`
-	if _, err := tx.Exec(ctx, maskAddress, userID, erasedMask); err != nil {
+	if _, err := tx.Exec(ctx, maskAddress, userID); err != nil {
 		return fmt.Errorf("erase user: mask addresses: %w", err)
 	}
 	if _, err := tx.Exec(ctx, `UPDATE orders SET seller_erased = true WHERE seller_id = $1`, userID); err != nil {
 		return fmt.Errorf("erase user: mark seller orders: %w", err)
 	}
-	if _, err := tx.Exec(ctx, `UPDATE order_returns SET reason = $2 WHERE buyer_id = $1`, userID, erasedMask); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE order_returns SET reason = '' WHERE buyer_id = $1`, userID); err != nil {
 		return fmt.Errorf("erase user: mask return reasons: %w", err)
 	}
-	if _, err := tx.Exec(ctx, `UPDATE order_undos u SET cash_close_note = $2 FROM orders o
-		WHERE o.id = u.order_id AND (o.buyer_id = $1 OR o.seller_id = $1) AND u.cash_close_note <> ''`, userID, erasedMask); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE order_undos u SET cash_close_note = '' FROM orders o
+		WHERE o.id = u.order_id AND (o.buyer_id = $1 OR o.seller_id = $1) AND u.cash_close_note <> ''`, userID); err != nil {
 		return fmt.Errorf("erase user: mask cash notes: %w", err)
 	}
-	if _, err := tx.Exec(ctx, `UPDATE order_undos u SET note = $2 FROM orders o
-		WHERE o.id = u.order_id AND (o.buyer_id = $1 OR o.seller_id = $1) AND u.note <> ''`, userID, erasedMask); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE order_undos u SET note = '' FROM orders o
+		WHERE o.id = u.order_id AND (o.buyer_id = $1 OR o.seller_id = $1) AND u.note <> ''`, userID); err != nil {
 		return fmt.Errorf("erase user: mask refund notes: %w", err)
 	}
-	if _, err := tx.Exec(ctx, `UPDATE order_dispute_holds h SET close_note = $2 FROM orders o
-		WHERE o.id = h.order_id AND (o.buyer_id = $1 OR o.seller_id = $1) AND h.close_note <> ''`, userID, erasedMask); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE order_dispute_holds h SET close_note = '' FROM orders o
+		WHERE o.id = h.order_id AND (o.buyer_id = $1 OR o.seller_id = $1) AND h.close_note <> ''`, userID); err != nil {
 		return fmt.Errorf("erase user: mask dispute notes: %w", err)
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM cart_items WHERE user_id = $1`, userID); err != nil {

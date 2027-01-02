@@ -5,6 +5,7 @@ import (
 	"reflect"
 	"testing"
 
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -163,5 +164,40 @@ func TestCartLineSetToZeroIsRemoved(t *testing.T) {
 	}
 	if c := resp.GetCart(); len(c.GetItems()) != 0 || c.GetSubtotal() != 0 {
 		t.Fatalf("cart = %+v, want empty", c)
+	}
+}
+
+func wantListing(t *testing.T, err error, listingID string) {
+	t.Helper()
+	for _, d := range status.Convert(err).Details() {
+		if info, ok := d.(*errdetails.ErrorInfo); ok && info.GetMetadata()["listing_id"] == listingID {
+			return
+		}
+	}
+	t.Fatalf("no listing_id %s in %v", listingID, status.Convert(err).Details())
+}
+
+type variantListings struct{ *upstreamtest.Domain }
+
+func (variantListings) GetListing(_ context.Context, req *listingv1.GetListingRequest, _ ...grpc.CallOption) (*listingv1.GetListingResponse, error) {
+	return &listingv1.GetListingResponse{Listing: &listingv1.Listing{
+		Id: req.GetId(), ShopId: "shop-1", Variants: []*listingv1.Variant{{Id: "var_red", Name: "red"}},
+	}}, nil
+}
+
+func TestAListingWithVariantsNeedsAVariant(t *testing.T) {
+	buyer := incomingPrincipalCtx("buyer_1", "buyer")
+	carts := fake.NewInMemoryCartRepository()
+	h := rpc.NewCartHandler(newCart(t, carts, fake.NewInMemoryOrderRepository(), variantListings{upstreamtest.NewDomain(nil)}, discardLogger()), discardLogger())
+	for variant, reason := range map[string]string{"": "VARIANT_REQUIRED", "var_gone": "VARIANT_UNKNOWN"} {
+		_, err := h.AddToCart(buyer, &orderv1.AddToCartRequest{ListingId: "lst_v", VariantId: variant, Quantity: 1})
+		wantReason(t, err, codes.InvalidArgument, reason)
+		wantListing(t, err, "lst_v")
+	}
+	if items, err := carts.GetCart(context.Background(), "buyer_1"); err != nil || len(items) != 0 {
+		t.Fatalf("cart = %v, %v, want it empty", items, err)
+	}
+	if _, err := h.AddToCart(buyer, &orderv1.AddToCartRequest{ListingId: "lst_v", VariantId: "var_red", Quantity: 1}); err != nil {
+		t.Fatal(err)
 	}
 }

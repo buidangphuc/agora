@@ -2,7 +2,6 @@ package order_test
 
 import (
 	"context"
-	"errors"
 	"testing"
 	"time"
 
@@ -64,7 +63,7 @@ func TestARuledCashIsEndedOnlyByTheBuyerOrStaff(t *testing.T) {
 			return s.ConfirmCashReceived(ctx, id, store.By{})
 		}, orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE},
 		"staff close": {func(s *order.OrderService, id string) (store.OrderReturn, error) {
-			return s.CloseCashClaim(ctx, id, "the seller cannot be reached", store.By{})
+			return s.CloseCashClaim(ctx, id, orderv1.CaseCloseReason_CASE_CLOSE_REASON_AGREED, "the seller cannot be reached", store.By{})
 		}, orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_CLOSED},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -72,9 +71,6 @@ func TestARuledCashIsEndedOnlyByTheBuyerOrStaff(t *testing.T) {
 			ret := r.newReturn(t, r.shipped(t, false).ID, store.ReturnStatusRejected)
 			if _, _, err := r.returns.RuleReturn(ctx, buyerWins(r.returns, ret.ID), time.Now()); err != nil {
 				t.Fatal(err)
-			}
-			if _, err := r.svc.ReportCashPaid(ctx, ret.ID, store.By{}); !errors.Is(err, order.ErrInvalidReturnStatus) {
-				t.Fatalf("report of a ruled cash = %v, want ErrInvalidReturnStatus", err)
 			}
 			r.svc.SweepLifecycle(ctx, time.Now().Add(365*day))
 			r.wantCash(t, ret.ID, orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED)
@@ -84,6 +80,22 @@ func TestARuledCashIsEndedOnlyByTheBuyerOrStaff(t *testing.T) {
 			r.wantCash(t, ret.ID, end.want)
 		})
 	}
+}
+
+func TestAReportOfARuledCashEndsAfterSevenDays(t *testing.T) {
+	ctx := context.Background()
+	r := newCashSweepRig(t)
+	ret := r.newReturn(t, r.shipped(t, false).ID, store.ReturnStatusRejected)
+	if _, _, err := r.returns.RuleReturn(ctx, buyerWins(r.returns, ret.ID), time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.svc.ReportCashPaid(ctx, ret.ID, store.By{}); err != nil {
+		t.Fatal(err)
+	}
+	r.svc.SweepLifecycle(ctx, time.Now().Add(6*day))
+	r.wantCash(t, ret.ID, orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID)
+	r.svc.SweepLifecycle(ctx, time.Now().Add(8*day))
+	r.wantCash(t, ret.ID, orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_DONE)
 }
 
 func TestASilentSellerCanBeDisputedAndIsNotPaidOut(t *testing.T) {

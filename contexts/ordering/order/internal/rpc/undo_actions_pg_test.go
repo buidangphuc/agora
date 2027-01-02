@@ -178,7 +178,7 @@ func (r *undoViewRig) call(ctx context.Context, action orderv1.UndoAction, retur
 	case orderv1.UndoAction_UNDO_ACTION_CONFIRM_CASH:
 		_, err = r.h.ConfirmCashReceived(ctx, &orderv1.ConfirmCashReceivedRequest{ReturnId: returnID})
 	case orderv1.UndoAction_UNDO_ACTION_CLOSE_CASH:
-		_, err = r.h.CloseCashClaim(ctx, &orderv1.CloseCashClaimRequest{ReturnId: returnID, Note: "n"})
+		_, err = r.h.CloseCashClaim(ctx, &orderv1.CloseCashClaimRequest{ReasonCode: orderv1.CaseCloseReason_CASE_CLOSE_REASON_AGREED, ReturnId: returnID, Note: "n"})
 	case orderv1.UndoAction_UNDO_ACTION_RETRY_BOOKING:
 		_, err = r.h.RetryUndoBooking(ctx, &orderv1.RetryUndoBookingRequest{UndoId: undoID})
 	case orderv1.UndoAction_UNDO_ACTION_DISPUTE:
@@ -191,7 +191,7 @@ func (r *undoViewRig) call(ctx context.Context, action orderv1.UndoAction, retur
 			ReturnId: returnID, OrderId: orderID, DisputeId: fmt.Sprintf("dsp-%d", rigSeq.Add(1)), BuyerId: p.ID,
 		})
 	case orderv1.UndoAction_UNDO_ACTION_CLOSE_DISPUTE_HOLD:
-		_, err = r.h.CloseDisputeHold(ctx, &orderv1.CloseDisputeHoldRequest{ReturnId: returnID, Note: "n"})
+		_, err = r.h.CloseDisputeHold(ctx, &orderv1.CloseDisputeHoldRequest{ReasonCode: orderv1.CaseCloseReason_CASE_CLOSE_REASON_AGREED, ReturnId: returnID, Note: "n"})
 	case orderv1.UndoAction_UNDO_ACTION_RECORD_GOODS_BACK:
 		_, err = r.h.RecordGoodsBack(ctx, goodsBack(returnID, r.cameBack(ctx, returnID)...))
 	}

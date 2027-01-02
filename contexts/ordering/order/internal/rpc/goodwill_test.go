@@ -86,7 +86,7 @@ func (r *goodwillRig) undos(t *testing.T) int {
 }
 
 func goodwillReq(orderID, refundID string, goods int64) *orderv1.CreateGoodwillRefundRequest {
-	return &orderv1.CreateGoodwillRefundRequest{OrderId: orderID, RefundId: refundID, GoodsAmount: goods, Note: "late"}
+	return &orderv1.CreateGoodwillRefundRequest{ReasonCode: orderv1.GoodwillReason_GOODWILL_REASON_LATE_DELIVERY, OrderId: orderID, RefundId: refundID, GoodsAmount: goods, Note: "late"}
 }
 
 func staffRefunder(id string) context.Context { return scopedUser(id, staffperm.PaymentRefund) }
@@ -172,8 +172,8 @@ func wrongGoodwillRequests(orderID string) map[string]*orderv1.CreateGoodwillRef
 		"negative goods": req(func(r *orderv1.CreateGoodwillRefundRequest) { r.GoodsAmount, r.ShippingAmount = -1, 2 }),
 		"negative fee":   req(func(r *orderv1.CreateGoodwillRefundRequest) { r.ShippingAmount = -1 }),
 		"sum of zero":    req(func(r *orderv1.CreateGoodwillRefundRequest) { r.GoodsAmount = 0 }),
-		"empty note":     req(func(r *orderv1.CreateGoodwillRefundRequest) { r.Note = "  " }),
-		"long note":      req(func(r *orderv1.CreateGoodwillRefundRequest) { r.Note = strings.Repeat("ă", 201) }),
+		"no reason":      req(func(r *orderv1.CreateGoodwillRefundRequest) { r.ReasonCode = 0 }),
+		"long note":      req(func(r *orderv1.CreateGoodwillRefundRequest) { r.Note = strings.Repeat("ă", 501) }),
 		"unknown bearer": req(func(r *orderv1.CreateGoodwillRefundRequest) { r.BorneBy = 99 }),
 	}
 }

@@ -54,6 +54,8 @@ type Undo struct {
 	Holds                 Holds
 	AwardedValue          int64
 	RuledAt               *time.Time
+	GoodwillReason        orderv1.GoodwillReason
+	CloseReason           orderv1.CaseCloseReason
 }
 
 type UndoLine struct {
@@ -232,7 +234,7 @@ func PlanUndo(o Order, ask UndoAsk, before Before) (DecidedUndo, error) {
 	switch ret, g := ask.Return, ask.Goodwill; {
 	case g != nil:
 		u.ID, u.Kind, u.BorneBy = g.UndoID(), orderv1.UndoKind_UNDO_KIND_GOODWILL, g.Bearer()
-		u.Note = g.Note
+		u.Note, u.GoodwillReason = g.Note, g.Reason
 		if ret != nil {
 			u.ReturnID = ret.ID
 		}
@@ -336,12 +338,12 @@ func (w undoWriter) writeUndo(ctx context.Context, tx pgx.Tx, d DecidedUndo) (De
 		returnID = &u.ReturnID
 	}
 	if err := tx.QueryRow(ctx, `INSERT INTO order_undos (id, order_id, seq, kind, return_id, actor, channel, before_value, value,
-			goods_value, shipping_value, money, xu, platform_voucher, all_goods_undone, money_state, money_state_at, dispute_from, xu_owed, decided_at, borne_by, note, platform_voucher_goods, next_ask_at, booking_state_at, asked_value, stock_state, awarded_value, ruled_at)
-		SELECT $1, $2, COALESCE(MAX(seq), 0) + 1, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28
+			goods_value, shipping_value, money, xu, platform_voucher, all_goods_undone, money_state, money_state_at, dispute_from, xu_owed, decided_at, borne_by, note, platform_voucher_goods, next_ask_at, booking_state_at, asked_value, stock_state, awarded_value, ruled_at, goodwill_reason)
+		SELECT $1, $2, COALESCE(MAX(seq), 0) + 1, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29
 		FROM order_undos WHERE order_id = $2 RETURNING seq`,
 		u.ID, o.ID, enumtext.Of(u.Kind), returnID, enumtext.Of(u.Actor), enumtext.Of(u.Channel), u.Before, u.Value,
 		u.Goods, u.Shipping, u.Money, u.Xu, u.Voucher, u.AllGoodsUndone, enumtext.Of(u.MoneyState), u.MoneyStateAt, u.DisputeFrom, u.XuOwed, u.DecidedAt, enumtext.Of(u.BorneBy), u.Note,
-		u.VoucherGoods, u.DecidedAt.Add(askAgainAfter), u.BookingAt, u.Asked, enumtext.Of(u.StockState), u.AwardedValue, u.RuledAt).Scan(&u.Seq); err != nil {
+		u.VoucherGoods, u.DecidedAt.Add(askAgainAfter), u.BookingAt, u.Asked, enumtext.Of(u.StockState), u.AwardedValue, u.RuledAt, enumtext.Of(u.GoodwillReason)).Scan(&u.Seq); err != nil {
 		return DecidedUndo{}, fmt.Errorf("insert undo %q: %w", u.ID, err)
 	}
 	for _, line := range u.Lines {
@@ -370,7 +372,7 @@ func (w undoWriter) writeUndo(ctx context.Context, tx pgx.Tx, d DecidedUndo) (De
 const undoColumns = `id, order_id, COALESCE(return_id, ''), seq, kind, actor, channel, before_value, value, goods_value, shipping_value,
 	money, xu, platform_voucher, all_goods_undone, money_state, money_state_at, dispute_from, cash_reported_at, xu_owed, decided_at, borne_by,
 	version, booking_state, booking_state_at, answer_code, late_money, seller_net, note, cash_close_note,
-	COALESCE(length(decided_event), 0) > 0, asked_value, stock_state, stock_state_at, awarded_value, ruled_at`
+	COALESCE(length(decided_event), 0) > 0, asked_value, stock_state, stock_state_at, awarded_value, ruled_at, goodwill_reason, close_reason`
 
 type withColumns struct {
 	row  pgx.Row
@@ -380,13 +382,15 @@ type withColumns struct {
 func (w withColumns) Scan(dest ...any) error { return w.row.Scan(append(dest, w.more...)...) }
 
 func scanUndo(row pgx.Row, u *Undo) error {
-	var kind, actor, channel, state, bearer, booking, code, stock string
+	var kind, actor, channel, state, bearer, booking, code, stock, goodwill, closed string
 	if err := row.Scan(&u.ID, &u.OrderID, &u.ReturnID, &u.Seq, &kind, &actor, &channel, &u.Before, &u.Value, &u.Goods, &u.Shipping,
 		&u.Money, &u.Xu, &u.Voucher, &u.AllGoodsUndone, &state, &u.MoneyStateAt, &u.DisputeFrom, &u.CashReportedAt, &u.XuOwed, &u.DecidedAt, &bearer,
-		&u.Version, &booking, &u.BookingAt, &code, &u.LateMoney, &u.SellerNet, &u.Note, &u.CloseNote, &u.Repeatable, &u.Asked, &stock, &u.StockStateAt, &u.AwardedValue, &u.RuledAt); err != nil {
+		&u.Version, &booking, &u.BookingAt, &code, &u.LateMoney, &u.SellerNet, &u.Note, &u.CloseNote, &u.Repeatable, &u.Asked, &stock, &u.StockStateAt, &u.AwardedValue, &u.RuledAt, &goodwill, &closed); err != nil {
 		return err
 	}
 	u.Kind, _ = enumtext.Parse[orderv1.UndoKind](kind)
+	u.GoodwillReason, _ = enumtext.Parse[orderv1.GoodwillReason](goodwill)
+	u.CloseReason, _ = enumtext.Parse[orderv1.CaseCloseReason](closed)
 	u.Actor, _ = enumtext.Parse[orderv1.UndoActor](actor)
 	u.Channel, _ = enumtext.Parse[orderv1.UndoChannel](channel)
 	u.MoneyState, _ = enumtext.Parse[orderv1.UndoMoneyState](state)

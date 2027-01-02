@@ -248,12 +248,12 @@ func TestHandOverAndReceiptRefusalsCarryAReason(t *testing.T) {
 	}
 }
 
-func TestATakenTrackingCodeHasNoReason(t *testing.T) {
+func TestATakenTrackingCodeHasAReason(t *testing.T) {
 	err := getOrderErr(t, store.ErrDuplicateTrackingCode)
-	if status.Code(err) != codes.AlreadyExists || status.Convert(err).Message() != store.ErrDuplicateTrackingCode.Error() {
-		t.Fatalf("error = %v, want AlreadyExists with the message of the cause", err)
-	}
-	if details := status.Convert(err).Details(); len(details) != 0 {
-		t.Fatalf("details = %v, want none", details)
-	}
+	wantRefusal(t, err, codes.AlreadyExists, store.ErrDuplicateTrackingCode.Error(), "TRACKING_CODE_IN_USE")
+}
+
+func TestAReturnOfACancelledOrderHasItsOwnReason(t *testing.T) {
+	err := getOrderErr(t, store.ErrOrderCancelled)
+	wantRefusal(t, err, codes.FailedPrecondition, store.ErrOrderCancelled.Error(), "RETURN_ORDER_CANCELLED")
 }

@@ -16,13 +16,17 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/staffperm"
 )
 
-func deliveryHandler(t *testing.T, status store.OrderStatus, addr store.Address) (*rpc.OrderHandler, *fakeAudit, string) {
+func deliveryHandler(t *testing.T, status store.OrderStatus, addr store.Address, change ...func(*store.Order)) (*rpc.OrderHandler, *fakeAudit, string) {
 	t.Helper()
 	orders := fake.NewInMemoryOrderRepository()
-	o, err := orders.CreateOrder(context.Background(), store.Order{
+	placed := store.Order{
 		BuyerID: "buyer_1", SellerID: "sa", Status: status, ShippingAddress: addr,
 		Items: []store.OrderItem{{ListingID: "l-1", Title: "Áo thun", VariantName: "Đỏ, M", Quantity: 2, UnitPrice: 50000}},
-	})
+	}
+	for _, c := range change {
+		c(&placed)
+	}
+	o, err := orders.CreateOrder(context.Background(), placed)
 	if err != nil {
 		t.Fatalf("CreateOrder: %v", err)
 	}
@@ -123,10 +127,7 @@ func TestNoAddressWhenTheAuditIsDown(t *testing.T) {
 }
 
 func TestAnErasedBuyerHasNoDeliveryText(t *testing.T) {
-	const mask = "Đã xóa"
-	h, _, id := deliveryHandler(t, store.OrderStatusShipped, store.Address{
-		RecipientName: mask, Phone: mask, Street: mask, WardName: mask, ProvinceName: mask,
-	})
+	h, _, id := deliveryHandler(t, store.OrderStatusShipped, store.Address{}, func(o *store.Order) { o.BuyerErased = true })
 
 	got, err := h.GetDeliveryDetails(scopedUser("ship_1", staffperm.ShipmentView), &orderv1.GetDeliveryDetailsRequest{OrderId: id})
 	if err != nil {

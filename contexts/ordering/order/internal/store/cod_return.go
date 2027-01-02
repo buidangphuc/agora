@@ -6,12 +6,14 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
 type CodReturnRepository interface {
 	ReportCashPaid(ctx context.Context, returnID string, by By) (OrderReturn, error)
 	ConfirmCash(ctx context.Context, returnID string, by By) (OrderReturn, error)
-	CloseCash(ctx context.Context, returnID, note string, by By) (OrderReturn, error)
+	CloseCash(ctx context.Context, returnID string, reason orderv1.CaseCloseReason, note string, by By) (OrderReturn, error)
 	ListReportedCash(ctx context.Context, now time.Time, limit int) ([]string, error)
 	FinishReportedCash(ctx context.Context, returnID string) (OrderReturn, error)
 	ListXuOwed(ctx context.Context, afterID string, limit int) ([]Undo, error)

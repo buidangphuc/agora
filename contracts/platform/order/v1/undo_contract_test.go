@@ -163,7 +163,7 @@ func TestADecisionNamesNoAmount(t *testing.T) {
 		"DecideReturn":        {1: "string return_id", 2: "ReturnDecision decision", 3: "ReturnRejectReason reject_reason"},
 		"ReportCashPaid":      {1: "string return_id"},
 		"ConfirmCashReceived": {1: "string return_id"},
-		"CloseCashClaim":      {1: "string return_id", 2: "string note"},
+		"CloseCashClaim":      {1: "string return_id", 2: "string note", 3: "CaseCloseReason reason_code"},
 	}
 	for name, want := range requests {
 		rpc := service.Methods().ByName(protoreflect.Name(name))

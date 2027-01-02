@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/store"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
 // ReportCashPaid records that the seller says he paid the cash of a decided return.
@@ -20,8 +21,8 @@ func (s *OrderService) ConfirmCashReceived(ctx context.Context, id string, by st
 }
 
 // CloseCashClaim ends a cash that the seller still owes without a payment.
-func (s *OrderService) CloseCashClaim(ctx context.Context, id, note string, by store.By) (store.OrderReturn, error) {
-	return openCash(s.returnRepo.CloseCash(ctx, id, note, by))
+func (s *OrderService) CloseCashClaim(ctx context.Context, id string, reason orderv1.CaseCloseReason, note string, by store.By) (store.OrderReturn, error) {
+	return openCash(s.returnRepo.CloseCash(ctx, id, reason, note, by))
 }
 
 func openCash(ret store.OrderReturn, err error) (store.OrderReturn, error) {

@@ -318,7 +318,7 @@ func (r *InMemoryReturnRepository) RefundGoodwill(ctx context.Context, orderID s
 
 func (r *InMemoryReturnRepository) ReportCashPaid(_ context.Context, id string, _ store.By) (store.OrderReturn, error) {
 	return r.moveCash(id, orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_SAYS_PAID,
-		orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES)
+		orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES, orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED)
 }
 
 func (r *InMemoryReturnRepository) ConfirmCash(_ context.Context, id string, _ store.By) (store.OrderReturn, error) {
@@ -327,7 +327,7 @@ func (r *InMemoryReturnRepository) ConfirmCash(_ context.Context, id string, _ s
 		orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED)
 }
 
-func (r *InMemoryReturnRepository) CloseCash(_ context.Context, id, _ string, _ store.By) (store.OrderReturn, error) {
+func (r *InMemoryReturnRepository) CloseCash(_ context.Context, id string, _ orderv1.CaseCloseReason, _ string, _ store.By) (store.OrderReturn, error) {
 	return r.moveCash(id, orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_CLOSED,
 		orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES, orderv1.UndoMoneyState_UNDO_MONEY_STATE_SELLER_OWES_RULED)
 }

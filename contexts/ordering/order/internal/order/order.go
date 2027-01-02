@@ -56,6 +56,7 @@ type OrderService struct {
 	logger       *slog.Logger
 
 	reservationTTL time.Duration
+	returnWindow   time.Duration
 	releaseCfg     releaseRetryConfig
 
 	owedMu           sync.Mutex
@@ -101,6 +102,15 @@ func WithPaymentDeadline(d time.Duration) OrderServiceOption {
 	return func(s *OrderService) { s.paymentDeadline = d }
 }
 
+const defaultReturnWindow = 15 * 24 * time.Hour
+
+// WithReturnWindow sets the window that order answers and refusals carry; it is the one of the order store.
+func WithReturnWindow(d time.Duration) OrderServiceOption {
+	return func(s *OrderService) { s.returnWindow = d }
+}
+
+func (s *OrderService) ReturnWindow() time.Duration { return s.returnWindow }
+
 func NewOrderService(
 	orderRepo store.OrderRepository,
 	cartRepo store.CartRepository,
@@ -121,6 +131,7 @@ func NewOrderService(
 		addrClient:     addrClient,
 		logger:         logger,
 		reservationTTL: defaultReservationTTL,
+		returnWindow:   defaultReturnWindow,
 		releaseCfg:     releaseRetryConfig{}.withDefaults(),
 		now:            time.Now,
 		parcelCode:     func() (string, error) { return NewParcelCode(rand.Reader) },

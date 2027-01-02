@@ -48,6 +48,7 @@ type UndoMoney struct {
 	AnswerVersion  int32
 	MoneyState     orderv1.UndoMoneyState
 	DecidedAt      time.Time
+	CashRuled      bool
 }
 
 // OrderMoneyCursor is the position after an order; the zero value is the start.
@@ -112,7 +113,7 @@ func (r *PostgresOrderRepository) orderMoney(ctx context.Context, sql string, ar
 
 func (r *PostgresOrderRepository) attachUndoMoney(ctx context.Context, orders []OrderMoney, at map[string]int, ids []string) error {
 	rows, err := r.pool.Query(ctx, `SELECT order_id, id, seq, kind, channel, borne_by, before_value, goods_value, shipping_value, money, xu,
-			platform_voucher, platform_voucher_goods, all_goods_undone, booking_state, answer_version, money_state, decided_at
+			platform_voucher, platform_voucher_goods, all_goods_undone, booking_state, answer_version, money_state, decided_at, ruled_at IS NOT NULL
 		FROM order_undos WHERE order_id = ANY($1) ORDER BY order_id, seq`, ids)
 	if err != nil {
 		return fmt.Errorf("list undos: %w", err)
@@ -121,7 +122,7 @@ func (r *PostgresOrderRepository) attachUndoMoney(ctx context.Context, orders []
 	var u UndoMoney
 	if _, err := pgx.ForEachRow(rows, []any{
 		&orderID, &u.ID, &u.Seq, &kind, &channel, &bearer, &u.Before, &u.Goods, &u.Shipping, &u.Money, &u.Xu,
-		&u.Voucher, &u.VoucherGoods, &u.AllGoodsUndone, &booking, &u.AnswerVersion, &state, &u.DecidedAt,
+		&u.Voucher, &u.VoucherGoods, &u.AllGoodsUndone, &booking, &u.AnswerVersion, &state, &u.DecidedAt, &u.CashRuled,
 	}, func() error {
 		u.Kind, _ = enumtext.Parse[orderv1.UndoKind](kind)
 		u.Channel, _ = enumtext.Parse[orderv1.UndoChannel](channel)

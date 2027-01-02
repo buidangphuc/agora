@@ -32,7 +32,7 @@ func TestTheGoodwillRefundHasFixedNamesAndNumbers(t *testing.T) {
 	}
 	assertShape(t, "CreateGoodwillRefundRequest", messageFields(t, "CreateGoodwillRefundRequest"), map[int]string{
 		1: "string order_id", 2: "string refund_id", 3: "int64 goods_amount", 4: "int64 shipping_amount",
-		5: "string note", 6: "UndoBearer borne_by",
+		5: "string note", 6: "UndoBearer borne_by", 7: "GoodwillReason reason_code",
 	})
 	assertShape(t, "CreateGoodwillRefundResponse", messageFields(t, "CreateGoodwillRefundResponse"), map[int]string{
 		1: "string undo_id", 2: "int64 money", 3: "int64 xu", 4: "UndoChannel channel", 5: "string return_id",

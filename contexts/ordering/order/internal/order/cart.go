@@ -84,6 +84,21 @@ func (s *CartService) GetCart(ctx context.Context, userID string) ([]store.CartI
 	return items, subtotal, nil
 }
 
+var (
+	ErrVariantRequired = errors.New("choose a variant of this listing")
+	ErrVariantUnknown  = errors.New("the listing has no such variant")
+)
+
+type VariantError struct {
+	ItemID    string
+	ListingID string
+	Err       error
+}
+
+func (e *VariantError) Error() string { return e.Err.Error() + ": listing " + e.ListingID }
+
+func (e *VariantError) Unwrap() error { return e.Err }
+
 func listingReadError(listingID string, err error) error {
 	if status.Code(err) == codes.NotFound {
 		return fmt.Errorf("%w: listing %q: %w", ErrListingNotFound, listingID, err)
@@ -92,6 +107,17 @@ func listingReadError(listingID string, err error) error {
 }
 
 func (s *CartService) AddToCart(ctx context.Context, userID, listingID, variantID string, quantity int32) ([]store.CartItem, int64, error) {
+	item, err := s.cartLine(ctx, userID, listingID, variantID, quantity)
+	if err != nil {
+		return nil, 0, err
+	}
+	if _, err := s.repo.AddItem(ctx, item); err != nil {
+		return nil, 0, err
+	}
+	return s.GetCart(ctx, userID)
+}
+
+func (s *CartService) cartLine(ctx context.Context, userID, listingID, variantID string, quantity int32) (store.CartItem, error) {
 	if quantity <= 0 {
 		quantity = 1
 	}
@@ -99,11 +125,11 @@ func (s *CartService) AddToCart(ctx context.Context, userID, listingID, variantI
 	// Fetch listing info from domain service
 	resp, err := s.domainClient.GetListing(ctx, &listingv1.GetListingRequest{Id: listingID})
 	if err != nil {
-		return nil, 0, listingReadError(listingID, err)
+		return store.CartItem{}, listingReadError(listingID, err)
 	}
 	listing := resp.GetListing()
 	if listing == nil {
-		return nil, 0, fmt.Errorf("listing %q not found", listingID)
+		return store.CartItem{}, fmt.Errorf("listing %q not found", listingID)
 	}
 
 	unitPrice := listing.GetPrice()
@@ -114,18 +140,17 @@ func (s *CartService) AddToCart(ctx context.Context, userID, listingID, variantI
 		imageURL = listing.GetImageKeys()[0]
 	}
 
-	if variantID != "" {
-		for _, v := range listing.GetVariants() {
-			if v.GetId() == variantID {
-				variantName = v.GetName()
-				if v.GetPrice() > 0 {
-					unitPrice = v.GetPrice()
-				}
-				if v.GetImageUrl() != "" {
-					imageURL = v.GetImageUrl()
-				}
-				break
-			}
+	variant, err := listingVariant(listing, variantID)
+	if err != nil {
+		return store.CartItem{}, &VariantError{ListingID: listingID, Err: err}
+	}
+	if variant != nil {
+		variantName = variant.GetName()
+		if variant.GetPrice() > 0 {
+			unitPrice = variant.GetPrice()
+		}
+		if variant.GetImageUrl() != "" {
+			imageURL = variant.GetImageUrl()
 		}
 	}
 
@@ -146,11 +171,22 @@ func (s *CartService) AddToCart(ctx context.Context, userID, listingID, variantI
 		ShopID:      listing.GetShopId(),
 	}
 
-	if _, err := s.repo.AddItem(ctx, item); err != nil {
-		return nil, 0, err
-	}
+	return item, nil
+}
 
-	return s.GetCart(ctx, userID)
+func listingVariant(l *listingv1.Listing, variantID string) (*listingv1.Variant, error) {
+	if variantID == "" {
+		if len(l.GetVariants()) > 0 {
+			return nil, ErrVariantRequired
+		}
+		return nil, nil
+	}
+	for _, v := range l.GetVariants() {
+		if v.GetId() == variantID {
+			return v, nil
+		}
+	}
+	return nil, ErrVariantUnknown
 }
 
 func (s *CartService) UpdateCartItem(ctx context.Context, userID, itemID string, quantity int32) ([]store.CartItem, int64, error) {
@@ -211,12 +247,20 @@ func (s *CartService) Reorder(ctx context.Context, userID, orderID string) ([]st
 
 	// Re-add each item through the existing cart add path so pricing, variant
 	// resolution and the upsert/merge semantics are identical to AddToCart.
+	lines := make([]store.CartItem, 0, len(order.Items))
 	for _, it := range order.Items {
 		if it.ListingID == "" {
 			continue
 		}
-		if _, _, err := s.AddToCart(ctx, userID, it.ListingID, it.VariantID, it.Quantity); err != nil {
+		line, err := s.cartLine(ctx, userID, it.ListingID, it.VariantID, it.Quantity)
+		if err != nil {
 			return nil, 0, fmt.Errorf("reorder add item %q: %w", it.ListingID, err)
+		}
+		lines = append(lines, line)
+	}
+	for _, line := range lines {
+		if _, err := s.repo.AddItem(ctx, line); err != nil {
+			return nil, 0, fmt.Errorf("reorder add item %q: %w", line.ListingID, err)
 		}
 	}
 

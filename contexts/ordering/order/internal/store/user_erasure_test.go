@@ -15,7 +15,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
-const erasedMask = "Đã xóa"
+const erasedMask = ""
 
 type erasureRig struct {
 	t     *testing.T
@@ -299,7 +299,7 @@ func TestUserObligationsOfReturnEndings(t *testing.T) {
 	want("approved cash return", 0, 1)
 	r.exec(`UPDATE order_returns SET status = 1`)
 	want("pending cash return", 1, 1)
-	r.exec(`UPDATE order_returns SET status = 5, status_changed_at = now() - interval '8 days'`)
+	r.exec(`UPDATE order_returns SET status = 6, status_changed_at = now() - interval '8 days'`)
 	want("settled outside long ago", 0, 0)
 	r.exec(`UPDATE order_returns SET status = 2`)
 	r.exec(`UPDATE orders SET paid_at = now()`)
@@ -553,7 +553,7 @@ func TestStaffEndTheRuledCashOfAnErasedBuyer(t *testing.T) {
 		t.Fatal("the cash left OWES_RULED before the close")
 	}
 	before := len(r.progressed(o.ID))
-	ret, err := r.returns.CloseCash(t.Context(), u.ReturnID, "n", store.By{Role: orderv1.UndoActor_UNDO_ACTOR_STAFF})
+	ret, err := r.returns.CloseCash(t.Context(), u.ReturnID, orderv1.CaseCloseReason_CASE_CLOSE_REASON_AGREED, "n", store.By{Role: orderv1.UndoActor_UNDO_ACTOR_STAFF})
 	if err != nil || ret.Undo.MoneyState != orderv1.UndoMoneyState_UNDO_MONEY_STATE_CASH_CLOSED {
 		t.Fatalf("closed = %+v, %v", ret.Undo, err)
 	}
