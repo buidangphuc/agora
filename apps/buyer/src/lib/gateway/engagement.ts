@@ -58,9 +58,10 @@ export async function isFavorite(listingId: string): Promise<boolean> {
 
 export async function listFavoriteIds(
   cursor = "",
+  pageSize = 24,
 ): Promise<{ ids: string[]; nextCursor: string; total: number }> {
   const res = await gateway().engagement.listFavorites({
-    page: { cursor, pageSize: 24 },
+    page: { cursor, pageSize },
   });
   return {
     ids: res.listingIds,

@@ -113,7 +113,7 @@ export function ListingCard({
 
               {/* Favorite heart button */}
               <div className="absolute bottom-2 right-2 z-10">
-                <FavoriteButton id={listing.id} initial={false} />
+                <FavoriteButton id={listing.id} />
               </div>
             </div>
 

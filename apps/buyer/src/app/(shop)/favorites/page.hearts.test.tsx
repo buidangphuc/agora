@@ -58,9 +58,9 @@ beforeEach(() => {
 describe("/favorites hearts", () => {
   it("starts every heart full", async () => {
     render(await FavoritesPage({}));
-    expect(
-      screen.getByRole("button", { name: "Bỏ thích" }).ariaPressed,
-    ).toBe("true");
+    expect(screen.getByRole("button", { name: "Bỏ thích" }).ariaPressed).toBe(
+      "true",
+    );
   });
 
   it("does not claim a heart for an item of a collection", async () => {

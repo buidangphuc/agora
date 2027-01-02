@@ -14,10 +14,12 @@ import {
   addToCollection,
   createCollection,
   followSeller,
+  listFavoriteIds,
   removeFavorite,
   unfollowSeller,
 } from "@/lib/gateway/engagement";
 import { type CheckInResult, checkIn } from "@/lib/gateway/xu";
+import { SAVED_IDS_LIMIT, SAVED_IDS_PAGE_SIZE } from "./domain/savedIds";
 
 export async function addFavoriteAction(id: string): Promise<void> {
   await addFavorite(id);
@@ -29,6 +31,17 @@ export async function removeFavoriteAction(id: string): Promise<void> {
   await removeFavorite(id);
   revalidatePath(`/listing/${id}`);
   revalidatePath("/favorites");
+}
+
+export async function savedListingIdsAction(): Promise<string[]> {
+  const ids: string[] = [];
+  let cursor = "";
+  do {
+    const page = await listFavoriteIds(cursor, SAVED_IDS_PAGE_SIZE);
+    ids.push(...page.ids);
+    cursor = page.nextCursor;
+  } while (cursor && ids.length < SAVED_IDS_LIMIT);
+  return ids.slice(0, SAVED_IDS_LIMIT);
 }
 
 // ── Wishlist collections ────────────────────────────────────────────────────
