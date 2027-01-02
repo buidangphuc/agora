@@ -46,4 +46,7 @@
   body:has([data-testid="buy-bar"]) {
     padding-bottom: theme("spacing.24"); /* the bar is h-20 plus a 1px border */
   }
+  body:has([data-testid="mobile-summary-notice"]) {
+    padding-bottom: theme("spacing.52");
+  }
 }

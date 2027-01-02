@@ -210,7 +210,6 @@ export function ChatView({
                         {isBuyer ? "🏪" : "👤"}
                       </div>
                     </ThreadPicture>
-                    <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-success ring-2 ring-white" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between mb-0.5">
@@ -271,7 +270,6 @@ export function ChatView({
                       {activeThread.buyerId === currentUserId ? "🏪" : "👤"}
                     </div>
                   </ThreadPicture>
-                  <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-success ring-2 ring-white" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
@@ -279,10 +277,6 @@ export function ChatView({
                       {activeThread.buyerId === currentUserId
                         ? sellerName(activeThread.sellerId)
                         : `Người mua (#${activeThread.buyerId.slice(0, 6)})`}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-success px-2 py-0.5 text-xs font-semibold text-text-success border border-border-success-subtle">
-                      <span className="h-1.5 w-1.5 rounded-full bg-success" />
-                      Trực tuyến
                     </span>
                   </div>
                   <div className="flex items-center gap-2 mt-0.5">

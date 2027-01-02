@@ -1,6 +1,7 @@
 "use client";
 
 import type { AiProvenance } from "@/lib/analytics/ai";
+import { Button } from "@fe-platform/ui/adapters/Button";
 import { Link } from "@fe-platform/ui/adapters/Link";
 
 export interface ProductCard {
@@ -30,6 +31,9 @@ export function AssistantChatView({
   onInputChange,
   onSend,
   onProductOpen,
+  onBuy,
+  buying,
+  buyFailure,
   canVote = false,
   votes = {},
   onVote,
@@ -44,6 +48,14 @@ export function AssistantChatView({
     position: number,
     provenance?: AiProvenance,
   ) => void;
+  onBuy: (
+    messageId: string,
+    listingId: string,
+    position: number,
+    provenance?: AiProvenance,
+  ) => void;
+  buying?: { messageId: string; listingId: string };
+  buyFailure?: { messageId: string; listingId: string; text: string };
   canVote?: boolean;
   votes?: Record<string, boolean>;
   onVote?: (requestId: string, helpful: boolean) => void;
@@ -98,7 +110,7 @@ export function AssistantChatView({
                     {msg.product_cards.map((p, i) => (
                       <div
                         key={p.listing_id}
-                        className="bg-surface-card border border-border-subtle rounded-xl p-3 shadow-sm hover:shadow-md transition-all flex flex-col sm:flex-row items-center gap-3.5"
+                        className="bg-surface-card border border-border-subtle rounded-xl p-3 shadow-sm hover:shadow-md transition-all flex flex-col sm:flex-row sm:flex-wrap items-center gap-3.5"
                       >
                         <img
                           src={p.image_url}
@@ -145,23 +157,37 @@ export function AssistantChatView({
                             </Link>
                           </span>
                           <span className="flex-1 sm:flex-none">
-                            <Link
-                              href={"/checkout"}
+                            <Button
+                              variant="danger"
+                              size="sm"
+                              fullWidth
+                              isLoading={
+                                buying?.messageId === msg.id &&
+                                buying.listingId === p.listing_id
+                              }
+                              disabled={buying !== undefined}
                               onClick={() =>
-                                onProductOpen(
+                                onBuy(
+                                  msg.id,
                                   p.listing_id,
                                   i + 1,
                                   msg.provenance,
                                 )
                               }
-                              variant="danger"
-                              size="xs"
-                              fullWidth
                             >
                               Mua Ngay
-                            </Link>
+                            </Button>
                           </span>
                         </div>
+                        {buyFailure?.messageId === msg.id &&
+                          buyFailure.listingId === p.listing_id && (
+                            <p
+                              role="alert"
+                              className="w-full text-xs text-text-danger"
+                            >
+                              {buyFailure.text}
+                            </p>
+                          )}
                       </div>
                     ))}
                   </div>

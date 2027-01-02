@@ -57,6 +57,19 @@ describe("buy-bar space", () => {
   });
 });
 
+describe("cart bar with a notice", () => {
+  const css = readFileSync(
+    createRequire(__filename).resolve("@fe-platform/config/shop.css"),
+    "utf8",
+  );
+
+  it("keeps the end of the page clear of the taller bar below lg", () => {
+    expect(css).toMatch(
+      /body:has\(\[data-testid="mobile-summary-notice"\]\)\s*\{\s*padding-bottom: theme\("spacing\.52"\);/,
+    );
+  });
+});
+
 describe("seller channel links", () => {
   const shell = readFileSync(join(__dirname, "ConsumerShell.tsx"), "utf8");
 

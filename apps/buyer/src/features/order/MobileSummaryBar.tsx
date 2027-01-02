@@ -15,11 +15,13 @@ export function MobileSummaryBar({
   total,
   label = "Tổng cộng",
   action,
+  notice,
   children,
 }: {
   total: number;
   label?: string;
   action: ReactNode;
+  notice?: ReactNode;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -27,16 +29,23 @@ export function MobileSummaryBar({
     <>
       <div
         data-testid="mobile-summary-bar"
-        className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-border-subtle bg-surface-card px-4 py-3 lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border-subtle bg-surface-card px-4 py-3 lg:hidden"
       >
-        <div className="min-w-0 flex-1">
-          <p className="text-xs text-text-secondary">{label}</p>
-          <PriceTag price={total} size="lg" />
+        {notice ? (
+          <div data-testid="mobile-summary-notice" className="mb-2 space-y-1">
+            {notice}
+          </div>
+        ) : null}
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-xs text-text-secondary">{label}</p>
+            <PriceTag price={total} size="lg" />
+          </div>
+          <Button variant="outline" size="md" onClick={() => setOpen(true)}>
+            Chi tiết
+          </Button>
+          {action}
         </div>
-        <Button variant="outline" size="md" onClick={() => setOpen(true)}>
-          Chi tiết
-        </Button>
-        {action}
       </div>
       <Drawer
         isOpen={open}

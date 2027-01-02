@@ -156,6 +156,7 @@ export function OrderSummary({
         total={total}
         label={rows.xu ? "Còn phải trả" : undefined}
         action={mobileAction ?? action}
+        notice={notice}
       >
         <SummaryRows {...rows} />
       </MobileSummaryBar>
