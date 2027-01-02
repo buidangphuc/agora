@@ -56,6 +56,18 @@ One function SHALL turn an error into words from its `ErrorInfo` domain, reason 
 - **THEN** each reads its own words
 - **VERIFIED BY**: `packages/web/contract/src/views/refusals.test.ts` `differ by reader where the advice differs`
 
+#### Scenario: Refusal words: staff words stay with staff
+
+- **WHEN** a reason that only staff read reaches another app
+- **THEN** it gives no words for that reader
+- **VERIFIED BY**: `packages/web/contract/src/views/refusals.test.ts` `%s gives no words to a reader other than staff`
+
+#### Scenario: Refusal words: nothing is left
+
+- **WHEN** a refusal says that zero units, bundles or flash sale items are left
+- **THEN** the words ask to remove the item and not to lower the quantity
+- **VERIFIED BY**: `packages/web/contract/src/views/refusals.test.ts` `ask to remove, not to lower, when %s has none left`
+
 #### Scenario: Refusal words: unknown stays generic
 
 - **WHEN** an error has no reason with words

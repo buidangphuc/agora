@@ -11483,6 +11483,38 @@ features:
         - "packages/web/contract/src/views/refusals.test.ts::differ by reader where the advice differs"
     notes: "refusal-words: no user journey; verified by the named tests."
 
+  - id: contracts.refusal-words-staff-words-stay-with-staff
+    title: "Refusal words: Staff words stay with staff"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a reason that only staff read reaches another app"
+      - "Then it gives no words for that reader"
+    tags: [refusal-words, contract]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/refusals.test.ts::%s gives no words to a reader other than staff"
+    notes: "refusal-words: no user journey; verified by the named tests."
+
+  - id: contracts.refusal-words-nothing-is-left
+    title: "Refusal words: Nothing is left"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a refusal says that zero units, bundles or flash sale items are left"
+      - "Then the words ask to remove the item and not to lower the quantity"
+    tags: [refusal-words, contract]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/refusals.test.ts::ask to remove, not to lower, when %s has none left"
+    notes: "refusal-words: no user journey; verified by the named tests."
+
   - id: contracts.refusal-words-unknown-stays-generic
     title: "Refusal words: Unknown stays generic"
     persona: guest

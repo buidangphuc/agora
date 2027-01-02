@@ -41,7 +41,7 @@ export async function createLabelerAction(input: {
   } catch {
     res = { status: "unavailable" };
   }
-  if ("words" in res && res.words) {
+  if (res.status !== "already_exists" && "words" in res && res.words) {
     return { ok: false, error: res.words };
   }
   switch (res.status) {
@@ -52,7 +52,9 @@ export async function createLabelerAction(input: {
         data: { identifier, oneTimePassword: res.oneTimePassword },
       };
     case "already_exists":
-      return fieldFail({ identifier: "Tài khoản đã tồn tại" });
+      return fieldFail({
+        identifier: res.words ?? "Tài khoản đã tồn tại",
+      });
     case "unauthenticated":
       return redirectGuestToLogin(PATH);
     case "forbidden":

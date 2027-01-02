@@ -20,23 +20,26 @@ export const refusalsVi: RefusalTable = {
     "Câu trả lời dài quá {limit} ký tự. Hãy rút ngắn rồi gửi lại.",
     "Câu trả lời quá dài. Hãy rút ngắn rồi gửi lại.",
   ],
-  "engagement/AWARD_INVALID": [
-    {
-      when: ["award_fixed", "true"],
-      text: "Số tiền hoàn phải đúng {award_limit:money}. Hãy sửa lại số tiền.",
-    },
-    {
-      when: ["award_fixed", "false"],
-      text: "Số tiền hoàn phải lớn hơn 0 và không quá {award_limit:money}. Hãy sửa lại số tiền.",
-    },
-    "Số tiền hoàn không hợp lệ. Hãy tải lại trang và nhập lại.",
-  ],
+  "engagement/AWARD_INVALID": {
+    admin: [
+      {
+        when: ["award_fixed", "true"],
+        text: "Số tiền hoàn phải đúng {award_limit:money}. Hãy sửa lại số tiền.",
+      },
+      {
+        when: ["award_fixed", "false"],
+        text: "Số tiền hoàn phải lớn hơn 0 và không quá {award_limit:money}. Hãy sửa lại số tiền.",
+      },
+      "Số tiền hoàn không hợp lệ. Hãy tải lại trang và nhập lại.",
+    ],
+  },
   "engagement/COLLECTION_NAME_TOO_LONG": [
     "Tên bộ sưu tập dài quá {limit} ký tự. Hãy rút ngắn rồi gửi lại.",
     "Tên bộ sưu tập quá dài. Hãy rút ngắn rồi gửi lại.",
   ],
-  "engagement/DISPUTE_CLOSED":
-    "Khiếu nại này đã đóng. Hãy tải lại trang để xem kết quả.",
+  "engagement/DISPUTE_CLOSED": {
+    admin: "Khiếu nại này đã đóng. Hãy tải lại trang để xem kết quả.",
+  },
   "engagement/DISPUTE_NOTE_REQUIRED": 'Hãy mô tả vấn đề khi chọn lý do "Khác".',
   "engagement/DISPUTE_NOTE_TOO_LONG": [
     "Nội dung khiếu nại dài quá {limit} ký tự. Hãy rút ngắn rồi gửi lại.",
@@ -45,19 +48,26 @@ export const refusalsVi: RefusalTable = {
   "engagement/DISPUTE_NOT_ALLOWED":
     "Khoản này không còn khiếu nại được. Hãy tải lại trang để xem trạng thái mới.",
   "engagement/DISPUTE_OPEN": "Khoản này đã có khiếu nại đang xử lý.",
-  "engagement/DISPUTE_STATE_CHANGED":
-    "Khiếu nại vừa đổi trạng thái. Hãy tải lại trang rồi xử lý lại.",
-  "engagement/DISPUTE_TRANSITION_NOT_ALLOWED":
-    "Trạng thái hiện tại của khiếu nại không cho phép thao tác này. Hãy tải lại trang.",
+  "engagement/DISPUTE_STATE_CHANGED": {
+    admin: "Khiếu nại vừa đổi trạng thái. Hãy tải lại trang rồi xử lý lại.",
+  },
+  "engagement/DISPUTE_TRANSITION_NOT_ALLOWED": {
+    admin:
+      "Trạng thái hiện tại của khiếu nại không cho phép thao tác này. Hãy tải lại trang.",
+  },
   "engagement/EVIDENCE_TOO_MANY": [
     "Chỉ được gửi tối đa {limit} ảnh bằng chứng. Hãy bỏ bớt ảnh.",
     "Quá nhiều ảnh bằng chứng. Hãy bỏ bớt ảnh.",
   ],
-  "engagement/MODERATION_NOTE_REQUIRED": 'Hãy nhập ghi chú cho lý do "Khác".',
-  "engagement/MODERATION_NOTE_TOO_LONG": [
-    "Ghi chú dài quá {limit} ký tự. Hãy rút ngắn rồi gửi lại.",
-    "Ghi chú quá dài. Hãy rút ngắn rồi gửi lại.",
-  ],
+  "engagement/MODERATION_NOTE_REQUIRED": {
+    admin: 'Hãy nhập ghi chú cho lý do "Khác".',
+  },
+  "engagement/MODERATION_NOTE_TOO_LONG": {
+    admin: [
+      "Ghi chú dài quá {limit} ký tự. Hãy rút ngắn rồi gửi lại.",
+      "Ghi chú quá dài. Hãy rút ngắn rồi gửi lại.",
+    ],
+  },
   "engagement/PICTURE_NOT_UPLOADED":
     "Ảnh chưa tải lên xong. Hãy tải lại ảnh rồi gửi.",
   "engagement/PICTURE_NOT_YOURS":
@@ -85,25 +95,31 @@ export const refusalsVi: RefusalTable = {
     "Phản hồi quá dài. Hãy rút ngắn rồi gửi lại.",
   ],
   "engagement/REPORT_CAP_REACHED": [
-    "Bạn đã gửi đủ {limit} tố cáo cho phép. Hãy thử lại sau.",
-    "Bạn đã gửi quá nhiều tố cáo. Hãy thử lại sau.",
+    "Bạn đang có {limit} báo cáo chờ xử lý. Hãy gửi thêm sau khi các báo cáo đó được xử lý.",
+    "Bạn đang có quá nhiều báo cáo chờ xử lý. Hãy gửi thêm sau khi các báo cáo đó được xử lý.",
   ],
-  "engagement/REPORT_CLOSED": "Tố cáo này đã được xử lý. Hãy tải lại trang.",
+  "engagement/REPORT_CLOSED": {
+    admin: "Tố cáo này đã được xử lý. Hãy tải lại trang.",
+  },
   "engagement/REPORT_NOTE_REQUIRED": 'Hãy mô tả vấn đề khi chọn lý do "Khác".',
   "engagement/REPORT_NOTE_TOO_LONG": [
-    "Ghi chú tố cáo dài quá {limit} ký tự. Hãy rút ngắn rồi gửi lại.",
-    "Ghi chú tố cáo quá dài. Hãy rút ngắn rồi gửi lại.",
+    "Ghi chú báo cáo dài quá {limit} ký tự. Hãy rút ngắn rồi gửi lại.",
+    "Ghi chú báo cáo quá dài. Hãy rút ngắn rồi gửi lại.",
   ],
   "engagement/REPORT_OWN_LISTING":
-    "Bạn không thể tố cáo sản phẩm của chính mình.",
-  "engagement/REPORT_RESOLUTION_TOO_LONG": [
-    "Nội dung xử lý tố cáo dài quá {limit} ký tự. Hãy rút ngắn rồi gửi lại.",
-    "Nội dung xử lý tố cáo quá dài. Hãy rút ngắn rồi gửi lại.",
-  ],
-  "engagement/RESOLUTION_TOO_LONG": [
-    "Nội dung giải quyết dài quá {limit} ký tự. Hãy rút ngắn rồi gửi lại.",
-    "Nội dung giải quyết quá dài. Hãy rút ngắn rồi gửi lại.",
-  ],
+    "Bạn không thể báo cáo sản phẩm của chính mình.",
+  "engagement/REPORT_RESOLUTION_TOO_LONG": {
+    admin: [
+      "Nội dung xử lý báo cáo dài quá {limit} ký tự. Hãy rút ngắn rồi gửi lại.",
+      "Nội dung xử lý báo cáo quá dài. Hãy rút ngắn rồi gửi lại.",
+    ],
+  },
+  "engagement/RESOLUTION_TOO_LONG": {
+    admin: [
+      "Nội dung giải quyết dài quá {limit} ký tự. Hãy rút ngắn rồi gửi lại.",
+      "Nội dung giải quyết quá dài. Hãy rút ngắn rồi gửi lại.",
+    ],
+  },
   "engagement/REVIEW_COMMENT_TOO_LONG": [
     "Nội dung đánh giá dài quá {limit} ký tự. Hãy rút ngắn rồi gửi lại.",
     "Nội dung đánh giá quá dài. Hãy rút ngắn rồi gửi lại.",
@@ -119,48 +135,71 @@ export const refusalsVi: RefusalTable = {
     "Đánh giá này đã được phản hồi. Hãy tải lại trang.",
   "engagement/REVIEW_TEXT_REFUSED":
     "Nội dung có thông tin liên hệ hoặc từ ngữ không được phép. Hãy sửa rồi gửi lại.",
-  "eval/AUDIENCE_REQUIRED": "Hãy chọn nhóm người chấm.",
-  "eval/BATCH_RATIO_RANGE": [
-    "Tỷ lệ phải từ 0 đến {max}. Hãy nhập lại.",
-    "Tỷ lệ nằm ngoài khoảng cho phép. Hãy nhập lại.",
-  ],
-  "eval/BATCH_SIZE_RANGE": [
-    "Số mục trong lô phải từ {min} đến {max}.",
-    "Số mục trong lô nằm ngoài khoảng cho phép. Hãy nhập lại.",
-  ],
-  "eval/CRITERION_UNKNOWN":
-    "Tiêu chí chấm không còn tồn tại. Hãy tải lại trang và chọn lại.",
-  "eval/CRITIQUE_LENGTH": [
-    "Nhận xét dài quá {max} ký tự. Hãy rút ngắn.",
-    "Nhận xét quá dài. Hãy rút ngắn.",
-  ],
-  "eval/CRITIQUE_REQUIRED": "Hãy nhập nhận xét.",
-  "eval/DAY_FORM": "Ngày chưa đúng định dạng. Hãy chọn lại ngày.",
-  "eval/DAY_ORDER": "Ngày bắt đầu phải trước hoặc trùng ngày kết thúc.",
-  "eval/EDITED_ANSWER_LENGTH": [
-    "Câu trả lời đã sửa dài quá {max} ký tự. Hãy rút ngắn.",
-    "Câu trả lời đã sửa quá dài. Hãy rút ngắn.",
-  ],
-  "eval/FEATURE_UNKNOWN":
-    "Tính năng đã chọn không còn tồn tại. Hãy tải lại trang và chọn lại.",
-  "eval/JUDGE_UNKNOWN":
-    "Không tìm thấy bộ chấm đã chọn. Hãy tải lại trang và chọn lại.",
-  "eval/REJECT_NOTE_LENGTH": [
-    "Ghi chú từ chối dài quá {max} ký tự. Hãy rút ngắn.",
-    "Ghi chú từ chối quá dài. Hãy rút ngắn.",
-  ],
-  "eval/REJECT_NOTE_REQUIRED": 'Hãy nhập ghi chú cho lý do "Khác".',
-  "eval/REJECT_REASON_NOT_ALLOWED":
-    "Chỉ chọn lý do từ chối khi từ chối câu trả lời.",
-  "eval/REJECT_REASON_REQUIRED": "Hãy chọn lý do từ chối.",
-  "eval/REVIEW_ITEM_RESOLVED": "Mục này đã được xử lý. Hãy tải lại trang.",
-  "eval/TASK_ANSWERED":
-    "Bạn đã chấm mục này rồi. Hãy tải lại trang để lấy mục tiếp theo.",
-  "eval/VERDICT_REQUIRED": "Hãy chọn kết quả chấm.",
-  "identity.platform/USER_ERASED":
-    "Tài khoản này đã bị xóa. Hãy tải lại trang.",
-  "identity/ACCOUNT_EXISTS":
-    "Tài khoản này đã tồn tại. Hãy tìm trong danh sách.",
+  "eval/AUDIENCE_REQUIRED": { admin: "Hãy chọn nhóm người chấm." },
+  "eval/BATCH_RATIO_RANGE": {
+    admin: [
+      "Tỷ lệ phải từ 0 đến {max}. Hãy nhập lại.",
+      "Tỷ lệ nằm ngoài khoảng cho phép. Hãy nhập lại.",
+    ],
+  },
+  "eval/BATCH_SIZE_RANGE": {
+    admin: [
+      "Số mục trong lô phải từ {min} đến {max}.",
+      "Số mục trong lô nằm ngoài khoảng cho phép. Hãy nhập lại.",
+    ],
+  },
+  "eval/CRITERION_UNKNOWN": {
+    admin: "Tiêu chí chấm không còn tồn tại. Hãy tải lại trang và chọn lại.",
+  },
+  "eval/CRITIQUE_LENGTH": {
+    admin: [
+      "Nhận xét dài quá {max} ký tự. Hãy rút ngắn.",
+      "Nhận xét quá dài. Hãy rút ngắn.",
+    ],
+  },
+  "eval/CRITIQUE_REQUIRED": { admin: "Hãy nhập nhận xét." },
+  "eval/DAY_FORM": { admin: "Ngày chưa đúng định dạng. Hãy chọn lại ngày." },
+  "eval/DAY_ORDER": {
+    admin: "Ngày bắt đầu phải trước hoặc trùng ngày kết thúc.",
+  },
+  "eval/EDITED_ANSWER_LENGTH": {
+    admin: [
+      "Câu trả lời đã sửa dài quá {max} ký tự. Hãy rút ngắn.",
+      "Câu trả lời đã sửa quá dài. Hãy rút ngắn.",
+    ],
+  },
+  "eval/FEATURE_UNKNOWN": {
+    admin:
+      "Tính năng đã chọn không còn tồn tại. Hãy tải lại trang và chọn lại.",
+  },
+  "eval/JUDGE_UNKNOWN": {
+    admin: "Không tìm thấy bộ chấm đã chọn. Hãy tải lại trang và chọn lại.",
+  },
+  "eval/REJECT_NOTE_LENGTH": {
+    admin: [
+      "Ghi chú từ chối dài quá {max} ký tự. Hãy rút ngắn.",
+      "Ghi chú từ chối quá dài. Hãy rút ngắn.",
+    ],
+  },
+  "eval/REJECT_NOTE_REQUIRED": { admin: 'Hãy nhập ghi chú cho lý do "Khác".' },
+  "eval/REJECT_REASON_NOT_ALLOWED": {
+    admin: "Chỉ chọn lý do từ chối khi từ chối câu trả lời.",
+  },
+  "eval/REJECT_REASON_REQUIRED": { admin: "Hãy chọn lý do từ chối." },
+  "eval/REVIEW_ITEM_RESOLVED": {
+    admin: "Mục này đã được xử lý. Hãy tải lại trang.",
+  },
+  "eval/TASK_ANSWERED": {
+    admin: "Bạn đã chấm mục này rồi. Hãy tải lại trang để lấy mục tiếp theo.",
+  },
+  "eval/VERDICT_REQUIRED": { admin: "Hãy chọn kết quả chấm." },
+  "identity.platform/USER_ERASED": {
+    admin: "Tài khoản này đã bị xóa. Hãy tải lại trang.",
+  },
+  "identity/ACCOUNT_EXISTS": {
+    admin:
+      "Số điện thoại hoặc email này đã có tài khoản. Hãy dùng số hoặc email khác.",
+  },
   "identity/ACCOUNT_LOCKED": "Tài khoản đã bị khóa. Vui lòng liên hệ hỗ trợ.",
   "identity/ACCOUNT_NOT_ACTIVE":
     "Tài khoản không còn hoạt động nên không mở được kênh này. Vui lòng liên hệ hỗ trợ.",
@@ -173,30 +212,44 @@ export const refusalsVi: RefusalTable = {
   "identity/EMAIL_INVALID": "Địa chỉ email không hợp lệ. Hãy nhập lại.",
   "identity/EMAIL_TAKEN":
     "Email này đã được dùng cho tài khoản khác. Hãy dùng email khác.",
-  "identity/EMPLOYMENT_ENDED":
-    "Nhân viên này đã nghỉ việc nên không thao tác được. Hãy tải lại trang.",
-  "identity/EMPLOYMENT_NOT_ENDED":
-    "Nhân viên này vẫn đang làm việc. Hãy kết thúc làm việc trước.",
-  "identity/GROUP_DESCRIPTION_TOO_LONG": [
-    "Mô tả nhóm dài quá {limit} ký tự. Hãy rút ngắn.",
-    "Mô tả nhóm quá dài. Hãy rút ngắn.",
-  ],
-  "identity/GROUP_LIMIT": [
-    "Đã đủ {limit} nhóm. Hãy xóa bớt nhóm trước khi tạo thêm.",
-    "Đã đủ số nhóm cho phép. Hãy xóa bớt nhóm trước khi tạo thêm.",
-  ],
-  "identity/GROUP_NAME_INVALID": [
-    "Tên nhóm cần có và dài tối đa {limit} ký tự.",
-    "Tên nhóm không hợp lệ. Hãy nhập lại.",
-  ],
-  "identity/GROUP_NAME_TAKEN": "Đã có nhóm trùng tên. Hãy đặt tên khác.",
-  "identity/GROUP_UNKNOWN": "Nhóm không còn tồn tại. Hãy tải lại trang.",
+  "identity/EMPLOYMENT_ENDED": {
+    admin:
+      "Nhân viên này đã nghỉ việc nên không thao tác được. Hãy tải lại trang.",
+  },
+  "identity/EMPLOYMENT_NOT_ENDED": {
+    admin: "Nhân viên này vẫn đang làm việc. Hãy kết thúc làm việc trước.",
+  },
+  "identity/GROUP_DESCRIPTION_TOO_LONG": {
+    admin: [
+      "Mô tả nhóm dài quá {limit} ký tự. Hãy rút ngắn.",
+      "Mô tả nhóm quá dài. Hãy rút ngắn.",
+    ],
+  },
+  "identity/GROUP_LIMIT": {
+    admin: [
+      "Đã đủ {limit} nhóm. Hãy xóa bớt nhóm trước khi tạo thêm.",
+      "Đã đủ số nhóm cho phép. Hãy xóa bớt nhóm trước khi tạo thêm.",
+    ],
+  },
+  "identity/GROUP_NAME_INVALID": {
+    admin: [
+      "Tên nhóm cần có và dài tối đa {limit} ký tự.",
+      "Tên nhóm không hợp lệ. Hãy nhập lại.",
+    ],
+  },
+  "identity/GROUP_NAME_TAKEN": {
+    admin: "Đã có nhóm trùng tên. Hãy đặt tên khác.",
+  },
+  "identity/GROUP_UNKNOWN": {
+    admin: "Nhóm không còn tồn tại. Hãy tải lại trang.",
+  },
   "identity/HANDOFF_LIMIT": [
     "Bạn chuyển kênh quá {limit} lần trong thời gian ngắn. Hãy đợi vài phút rồi thử lại.",
     "Bạn chuyển kênh quá nhiều lần. Hãy đợi vài phút rồi thử lại.",
   ],
-  "identity/LAST_OWNER":
-    "Đây là chủ sở hữu cuối cùng. Hãy chỉ định chủ sở hữu khác trước.",
+  "identity/LAST_OWNER": {
+    admin: "Đây là chủ sở hữu cuối cùng. Hãy chỉ định chủ sở hữu khác trước.",
+  },
   "identity/LOGIN_BACKOFF": [
     "Bạn thử sai nhiều lần. Hãy thử lại sau {retry_at:time}.",
     "Bạn thử sai nhiều lần, vui lòng đợi vài giây rồi thử lại.",
@@ -205,8 +258,10 @@ export const refusalsVi: RefusalTable = {
     "Bạn đã yêu cầu gửi email quá nhiều lần. Hãy thử lại sau {retry_at:time}.",
     "Bạn vừa yêu cầu gửi email. Hãy đợi một lúc rồi thử lại.",
   ],
-  "identity/NOT_ACTIVE_OWNER":
-    "Chỉ chủ sở hữu đang hoạt động được làm việc này. Hãy nhờ một chủ sở hữu.",
+  "identity/NOT_ACTIVE_OWNER": {
+    admin:
+      "Chỉ chủ sở hữu đang hoạt động được làm việc này. Hãy nhờ một chủ sở hữu.",
+  },
   "identity/NO_PENDING_DELETION":
     "Không có yêu cầu xóa tài khoản nào đang chờ. Hãy tải lại trang.",
   "identity/NO_PENDING_EMAIL": "Không có email nào đang chờ xác nhận.",
@@ -215,15 +270,23 @@ export const refusalsVi: RefusalTable = {
     "Chưa thể xóa tài khoản: còn khoản hoàn tiền chưa xong.",
   "identity/OPEN_RETURNS":
     "Chưa thể xóa tài khoản: còn yêu cầu trả hàng chưa xử lý xong.",
-  "identity/OWNER_NOT_ELIGIBLE":
-    "Tài khoản này chưa đủ điều kiện làm chủ sở hữu. Hãy chọn tài khoản khác.",
-  "identity/OWNER_SHOPS":
-    "Người này còn đứng tên gian hàng. Hãy xử lý gian hàng trước.",
-  "identity/OWN_PASSWORD_RESET":
-    "Bạn không thể tự đặt lại mật khẩu của mình ở đây. Hãy dùng mục đổi mật khẩu.",
-  "identity/OWN_STATUS": "Bạn không thể tự đổi trạng thái tài khoản của mình.",
-  "identity/PASSWORD_CHANGE_REQUIRED":
-    "Bạn cần đổi mật khẩu trước khi tiếp tục.",
+  "identity/OWNER_NOT_ELIGIBLE": {
+    admin:
+      "Tài khoản này chưa đủ điều kiện làm chủ sở hữu. Hãy chọn tài khoản khác.",
+  },
+  "identity/OWNER_SHOPS": {
+    admin: "Người này còn đứng tên gian hàng. Hãy xử lý gian hàng trước.",
+  },
+  "identity/OWN_PASSWORD_RESET": {
+    admin:
+      "Bạn không thể tự đặt lại mật khẩu của mình ở đây. Hãy dùng mục đổi mật khẩu.",
+  },
+  "identity/OWN_STATUS": {
+    admin: "Bạn không thể tự đổi trạng thái tài khoản của mình.",
+  },
+  "identity/PASSWORD_CHANGE_REQUIRED": {
+    admin: "Bạn cần đổi mật khẩu trước khi tiếp tục.",
+  },
   "identity/PASSWORD_LENGTH_INVALID": [
     "Mật khẩu phải từ {min} đến {max} ký tự. Hãy nhập lại.",
     "Độ dài mật khẩu không hợp lệ. Hãy nhập lại.",
@@ -245,18 +308,24 @@ export const refusalsVi: RefusalTable = {
     "Hệ thống đang có nhiều yêu cầu đặt lại mật khẩu. Hãy thử lại sau ít phút.",
   "identity/ROLE_NOT_ELIGIBLE":
     "Tài khoản này không dùng được kênh người bán. Hãy đăng nhập bằng tài khoản khác.",
-  "identity/STAFF_ERASED":
-    "Tài khoản nhân viên này đã bị xóa. Hãy tải lại trang.",
-  "identity/STAFF_IS_OWNER":
-    "Người này đang là chủ sở hữu. Hãy bỏ quyền chủ sở hữu trước.",
-  "identity/STAFF_NAME_INVALID": [
-    "Tên nhân viên cần có và dài tối đa {limit} ký tự.",
-    "Tên nhân viên không hợp lệ. Hãy nhập lại.",
-  ],
-  "identity/STATUS_NOTE_TOO_LONG": [
-    "Ghi chú dài quá {limit} ký tự. Hãy rút ngắn.",
-    "Ghi chú quá dài. Hãy rút ngắn.",
-  ],
+  "identity/STAFF_ERASED": {
+    admin: "Tài khoản nhân viên này đã bị xóa. Hãy tải lại trang.",
+  },
+  "identity/STAFF_IS_OWNER": {
+    admin: "Người này đang là chủ sở hữu. Hãy bỏ quyền chủ sở hữu trước.",
+  },
+  "identity/STAFF_NAME_INVALID": {
+    admin: [
+      "Tên nhân viên cần có và dài tối đa {limit} ký tự.",
+      "Tên nhân viên không hợp lệ. Hãy nhập lại.",
+    ],
+  },
+  "identity/STATUS_NOTE_TOO_LONG": {
+    admin: [
+      "Ghi chú dài quá {limit} ký tự. Hãy rút ngắn.",
+      "Ghi chú quá dài. Hãy rút ngắn.",
+    ],
+  },
   "identity/STREET_INVALID": [
     "Địa chỉ đường cần có và dài tối đa {limit} ký tự.",
     "Địa chỉ đường không hợp lệ. Hãy nhập lại.",
@@ -268,8 +337,9 @@ export const refusalsVi: RefusalTable = {
     "Chưa thể xóa tài khoản: ví đang nợ tiền hoàn cho người mua.",
   "identity/WORK_ACCOUNT_NOT_DELETABLE":
     "Tài khoản công việc không tự xóa được. Hãy liên hệ quản trị viên.",
-  "identity/WORK_ACCOUNT_TARGET":
-    "Đây là tài khoản công việc. Hãy xử lý ở trang nhân viên.",
+  "identity/WORK_ACCOUNT_TARGET": {
+    admin: "Đây là tài khoản công việc. Hãy xử lý ở trang nhân viên.",
+  },
   "listing/BRAND_OTHER_TOO_LONG": [
     "Tên thương hiệu dài quá {max} ký tự. Hãy rút ngắn.",
     "Tên thương hiệu quá dài. Hãy rút ngắn.",
@@ -316,9 +386,11 @@ export const refusalsVi: RefusalTable = {
   "listing/LISTING_CHANGED":
     "Tin đăng vừa được thay đổi ở nơi khác. Hãy tải lại trang rồi sửa lại.",
   "listing/LISTING_LOCKED":
-    "Tin đăng đang bị khóa hoặc tạm ẩn nên chưa sửa được.",
-  "listing/MODERATION_NOT_ALLOWED":
-    "Trạng thái hiện tại của tin đăng không cho phép thao tác này. Hãy tải lại trang.",
+    "Tin đăng đang bị khóa hoặc tạm ẩn nên chưa sửa hoặc xóa được.",
+  "listing/MODERATION_NOT_ALLOWED": {
+    admin:
+      "Trạng thái hiện tại của tin đăng không cho phép thao tác này. Hãy tải lại trang.",
+  },
   "listing/ORIGIN_COUNTRY_INVALID":
     "Xuất xứ không hợp lệ. Hãy chọn lại quốc gia.",
   "listing/PLAN_FEATURED_LIMIT": [
@@ -384,6 +456,10 @@ export const refusalsVi: RefusalTable = {
     "Hệ thống đang bận, đơn hàng chưa được đặt. Vui lòng thử lại sau giây lát.",
   "order/BUNDLE_NOT_FOUND": "Combo không còn được bán. Hãy chọn sản phẩm khác.",
   "order/BUNDLE_OUT_OF_STOCK": [
+    {
+      when: ["quantity_left", "0"],
+      text: "Combo đã hết hàng. Hãy bỏ combo khỏi đơn.",
+    },
     "Combo chỉ còn {quantity_left} bộ. Hãy giảm số lượng.",
     "Combo không còn đủ hàng. Hãy giảm số lượng.",
   ],
@@ -393,8 +469,10 @@ export const refusalsVi: RefusalTable = {
   ],
   "order/BUNDLE_UNAVAILABLE":
     "Combo tạm thời không mua được. Hãy mua từng sản phẩm.",
-  "order/CANCEL_ORDER_INSTEAD":
-    "Đơn chưa giao nên không hoàn thiện chí được. Hãy hủy đơn để hoàn tiền.",
+  "order/CANCEL_ORDER_INSTEAD": {
+    admin:
+      "Đơn chưa gửi và khoản hoàn này không để lại gì để giao. Hãy hủy đơn, hoặc nhập số tiền nhỏ hơn.",
+  },
   "order/CART_EMPTY": "Giỏ hàng không còn sản phẩm nào để đặt.",
   "order/CART_ITEM_NOT_FOUND": "Sản phẩm không còn trong giỏ hàng.",
   "order/CHECKOUT_DISABLED":
@@ -403,10 +481,18 @@ export const refusalsVi: RefusalTable = {
     "Đơn hàng đang được đặt. Đợi một chút rồi xem ở mục Đơn hàng.",
   "order/CLAIMED_WITHOUT_GOODS":
     "Đơn này đã có yêu cầu hoàn tiền không trả hàng, nên bạn không thể gửi thêm yêu cầu trả hàng.",
-  "order/COD_FLAG_NOT_OPEN": "Cảnh báo này đã được xử lý. Hãy tải lại trang.",
-  "order/DISPUTE_HOLD_NOT_CLOSABLE":
-    "Chỉ đóng được khoản giữ chưa có khiếu nại sau 24 giờ. Hãy tải lại trang.",
+  "order/COD_FLAG_NOT_OPEN": {
+    admin: "Cảnh báo này đã được xử lý. Hãy tải lại trang.",
+  },
+  "order/DISPUTE_HOLD_NOT_CLOSABLE": {
+    admin:
+      "Chỉ đóng được khoản giữ chưa có khiếu nại sau 24 giờ. Hãy tải lại trang.",
+  },
   "order/FLASH_BUYER_LIMIT": [
+    {
+      when: ["allowed", "0"],
+      text: "Bạn đã mua đủ số sản phẩm giá flash sale cho mỗi người. Vui lòng bỏ sản phẩm này khỏi giỏ hàng.",
+    },
     "Bạn chỉ còn mua được {allowed} sản phẩm với giá flash sale. Vui lòng giảm số lượng trong giỏ hàng.",
     "Số lượng vượt quá giới hạn flash sale cho mỗi người. Vui lòng giảm số lượng trong giỏ hàng.",
   ],
@@ -421,8 +507,9 @@ export const refusalsVi: RefusalTable = {
     "Với lựa chọn này không còn số tiền nào có thể hoàn.",
   "order/ORDER_NOT_DELIVERED":
     "Đơn hàng chưa được giao đến bạn. Hãy thử lại sau khi nhận được hàng.",
-  "order/ORDER_NOT_REFUNDABLE":
-    "Đơn này không hoàn tiền được. Hãy tải lại trang để xem trạng thái.",
+  "order/ORDER_NOT_REFUNDABLE": {
+    admin: "Người mua chưa trả tiền cho đơn này, hoặc đơn đã hủy.",
+  },
   "order/ORDER_NOT_RETURNABLE":
     "Đơn hàng ở trạng thái hiện tại không thể trả hàng.",
   "order/ORDER_STATUS_NOT_ALLOWED":
@@ -438,16 +525,20 @@ export const refusalsVi: RefusalTable = {
     "Từ khóa tìm kiếm dài quá {max} ký tự. Hãy rút ngắn.",
     "Từ khóa tìm kiếm quá dài. Hãy rút ngắn.",
   ],
-  "order/REFUND_ABOVE_REST": [
-    "Chỉ còn hoàn được {goods_left:money} tiền hàng và {shipping_left:money} phí ship. Hãy sửa lại số tiền.",
-    "Số tiền hoàn vượt quá phần còn lại. Hãy tải lại trang và nhập lại.",
-  ],
+  "order/REFUND_ABOVE_REST": {
+    admin: [
+      "Chỉ còn hoàn được {goods_left:money} tiền hàng và {shipping_left:money} phí ship. Hãy sửa lại số tiền.",
+      "Số tiền hoàn vượt quá phần còn lại. Hãy tải lại trang và nhập lại.",
+    ],
+  },
   "order/REFUND_AMOUNT_INVALID": [
     "Số tiền hoàn tối đa còn lại là {amount_left:money}. Hãy nhập lại.",
     "Số tiền hoàn không hợp lệ hoặc vượt quá số tiền còn có thể hoàn.",
   ],
-  "order/REFUND_ID_TAKEN":
-    "Yêu cầu này đã được ghi nhận với số tiền hoặc người chịu khác. Hãy đóng biểu mẫu và kiểm tra lại.",
+  "order/REFUND_ID_TAKEN": {
+    admin:
+      "Yêu cầu này đã được ghi nhận với số tiền hoặc người chịu khác. Hãy đóng biểu mẫu và kiểm tra lại.",
+  },
   "order/REQUEST_KEY_TAKEN":
     "Yêu cầu này đã được gửi với nội dung khác. Hãy tải lại trang để xem.",
   "order/RESERVATION_LOST":
@@ -457,6 +548,10 @@ export const refusalsVi: RefusalTable = {
   "order/RETURN_STATUS_NOT_ALLOWED":
     "Yêu cầu đã đổi trạng thái, không thể thực hiện thao tác này. Hãy tải lại trang.",
   "order/RETURN_UNITS_TAKEN": [
+    {
+      when: ["quantity_left", "0"],
+      text: "Sản phẩm này đã nằm trong yêu cầu khác hoặc đã được trả. Hãy bỏ sản phẩm này.",
+    },
     "Có sản phẩm chỉ còn trả được {quantity_left} cái. Hãy giảm số lượng.",
     "Một số sản phẩm đã nằm trong yêu cầu khác hoặc đã được trả. Hãy kiểm tra lại số lượng.",
   ],
@@ -481,8 +576,9 @@ export const refusalsVi: RefusalTable = {
   ],
   "order/TRACKING_CODE_IN_USE":
     "Mã vận đơn này đã dùng cho đơn khác. Hãy kiểm tra và nhập lại.",
-  "order/UNDO_NOT_REPEATABLE":
-    "Không gửi lại được khoản hoàn này. Hãy báo kỹ thuật.",
+  "order/UNDO_NOT_REPEATABLE": {
+    admin: "Không gửi lại được khoản hoàn này. Hãy báo kỹ thuật.",
+  },
   "order/VARIANT_REQUIRED":
     "Hãy chọn phân loại của sản phẩm trước khi thêm vào giỏ hoặc đặt hàng.",
   "order/VARIANT_UNKNOWN":
@@ -492,6 +588,14 @@ export const refusalsVi: RefusalTable = {
   "order/VOUCHER_COMBINATION_INVALID":
     "Các mã giảm giá này không dùng chung được. Hãy bỏ bớt mã.",
   "order/VOUCHER_REJECTED": [
+    {
+      when: ["voucher_refusal", "VOUCHER_REFUSAL_UNAVAILABLE"],
+      text: "{voucher_refusal:voucher}",
+    },
+    {
+      when: ["voucher_refusal", "VOUCHER_REFUSAL_RESERVATION_RELEASED"],
+      text: "{voucher_refusal:voucher}",
+    },
     "{voucher_refusal:voucher} Hãy bỏ mã hoặc chọn mã khác.",
     "Mã giảm giá không còn áp dụng được. Vui lòng bỏ mã hoặc chọn mã khác.",
   ],
@@ -501,31 +605,49 @@ export const refusalsVi: RefusalTable = {
     "Bạn dùng được xu sau khi hoàn thành một đơn hàng có trả bằng tiền.",
   "order/XU_SHORT":
     "Số xu của bạn hoặc giá đơn vừa thay đổi. Hãy kiểm tra lại đơn hàng.",
-  "payment/ADJUSTMENT_ABOVE_DEBT": [
-    "Không thể xóa nhiều hơn khoản nợ hiện tại ({debt:money}). Hãy nhập lại.",
-    "Không thể xóa nhiều hơn khoản nợ hiện tại.",
-  ],
-  "payment/ADJUSTMENT_ALREADY_MADE":
-    "Bút toán hoặc sai lệch này đã được điều chỉnh, hoặc đơn đã được điều chỉnh sau lần đối soát gần nhất. Hãy xem Điều chỉnh ví của người bán này.",
-  "payment/ADJUSTMENT_BALANCE_CHANGED": [
-    "Số dư ví đã đổi, hiện là {balance:money}. Hãy xem các điều chỉnh gần đây trước khi xác nhận lại.",
-    "Số dư ví đã đổi sau khi mở biểu mẫu. Hãy xem số dư mới và các điều chỉnh gần đây trước khi xác nhận lại.",
-  ],
-  "payment/ADJUSTMENT_BOOKING_MISSING":
-    "Khoản này chưa được ghi vào ví. Hãy gửi lại sự kiện, không điều chỉnh ví.",
-  "payment/ADJUSTMENT_KEY_TAKEN":
-    "Lần gửi này trùng với một điều chỉnh khác. Hãy mở lại biểu mẫu.",
-  "payment/ADJUSTMENT_OTHER_ITEM_OPEN":
-    "Đơn này còn sai lệch khác chưa sửa. Hãy sửa sai lệch đó trước, rồi chạy lại đối soát.",
-  "payment/ADJUSTMENT_PAYOUT_OPEN":
-    "Người bán còn yêu cầu rút tiền chưa xong. Hãy xử lý yêu cầu đó trước.",
-  "payment/ADJUSTMENT_SELLER_ERASED":
-    "Người bán đã xóa tài khoản, không thể cộng tiền.",
-  "payment/ADJUSTMENT_TARGET_UNKNOWN":
-    "Không tìm thấy người bán hoặc bút toán này, hoặc sai lệch chưa được hai lần đối soát xác nhận.",
+  "payment/ADJUSTMENT_ABOVE_DEBT": {
+    admin: [
+      "Không thể xóa nhiều hơn khoản nợ hiện tại ({debt:money}). Hãy nhập lại.",
+      "Không thể xóa nhiều hơn khoản nợ hiện tại.",
+    ],
+  },
+  "payment/ADJUSTMENT_ALREADY_MADE": {
+    admin:
+      "Bút toán hoặc sai lệch này đã được điều chỉnh, hoặc đơn đã được điều chỉnh sau lần đối soát gần nhất. Hãy xem Điều chỉnh ví của người bán này.",
+  },
+  "payment/ADJUSTMENT_BALANCE_CHANGED": {
+    admin: [
+      "Số dư ví đã đổi, hiện là {balance:money}. Hãy xem các điều chỉnh gần đây trước khi xác nhận lại.",
+      "Số dư ví đã đổi sau khi mở biểu mẫu. Hãy xem số dư mới và các điều chỉnh gần đây trước khi xác nhận lại.",
+    ],
+  },
+  "payment/ADJUSTMENT_BOOKING_MISSING": {
+    admin:
+      "Khoản này chưa được ghi vào ví. Hãy gửi lại sự kiện, không điều chỉnh ví.",
+  },
+  "payment/ADJUSTMENT_KEY_TAKEN": {
+    admin: "Lần gửi này trùng với một điều chỉnh khác. Hãy mở lại biểu mẫu.",
+  },
+  "payment/ADJUSTMENT_OTHER_ITEM_OPEN": {
+    admin:
+      "Đơn này còn sai lệch khác chưa sửa. Hãy sửa sai lệch đó trước, rồi chạy lại đối soát.",
+  },
+  "payment/ADJUSTMENT_PAYOUT_OPEN": {
+    admin:
+      "Người bán còn yêu cầu rút tiền chưa xong. Hãy xử lý yêu cầu đó trước.",
+  },
+  "payment/ADJUSTMENT_SELLER_ERASED": {
+    admin: "Người bán đã xóa tài khoản, không thể cộng tiền.",
+  },
+  "payment/ADJUSTMENT_TARGET_UNKNOWN": {
+    admin:
+      "Không tìm thấy người bán hoặc bút toán này, hoặc sai lệch chưa được hai lần đối soát xác nhận.",
+  },
   "payment/BANK_NOT_SUPPORTED": "Ngân hàng này chưa được hỗ trợ.",
-  "payment/BANK_REFERENCE_TAKEN":
-    "Mã giao dịch ngân hàng này đã được ghi cho khoản khác. Hãy kiểm tra lại sao kê.",
+  "payment/BANK_REFERENCE_TAKEN": {
+    admin:
+      "Mã giao dịch ngân hàng này đã được ghi cho khoản khác. Hãy kiểm tra lại sao kê.",
+  },
   "payment/CHECKOUT_MIXED": "Các đơn này không thể thanh toán cùng nhau.",
   "payment/FUNDS_ON_HOLD": [
     "Số tiền này đang được giữ nên chưa thể rút. Hiện rút được {withdrawable:money}. Xem lý do ở mục Đang giữ.",
@@ -556,20 +678,30 @@ export const refusalsVi: RefusalTable = {
   ],
   "payment/PAYOUT_KEY_TAKEN":
     "Yêu cầu này đã được gửi với số tiền khác. Hãy tải lại trang và kiểm tra lịch sử rút tiền.",
-  "payment/PAYOUT_MONEY_IS_BACK":
-    "Khoản này đã được ghi là không thành công. Tiền đã trở lại ví người bán, hoặc nằm ở Agora nếu lúc đó người bán đã xóa tài khoản. Nếu bạn đã chuyển tiền và tiền đã trở lại ví, hãy điều chỉnh ví để trừ lại số tiền này.",
-  "payment/PAYOUT_NOT_BOOKED":
-    "Yêu cầu rút tiền này chưa được ghi sổ. Hãy báo kỹ thuật.",
-  "payment/PAYOUT_STATE_CHANGED":
-    "Yêu cầu này đã đổi trạng thái. Hãy tải lại danh sách.",
-  "payment/REFUND_ALREADY_PAID":
-    "Đơn vị thanh toán đã trả hoặc đang trả khoản này. Không trả thủ công.",
-  "payment/REFUND_NOT_FAILED":
-    "Khoản hoàn tiền này không ở trạng thái thất bại. Hãy tải lại trang.",
-  "payment/SELLER_BALANCE_SHORT": [
-    "Số dư có thể rút chỉ còn {balance:money} (tiền đã hoàn hoặc đang bị giữ). Hãy xem ví người bán trước khi từ chối.",
-    "Số dư có thể rút không đủ (tiền đã hoàn hoặc đang bị giữ). Hãy xem ví người bán trước khi từ chối.",
-  ],
+  "payment/PAYOUT_MONEY_IS_BACK": {
+    admin:
+      "Khoản này đã được ghi là không thành công. Tiền đã trở lại ví người bán, hoặc nằm ở Agora nếu lúc đó người bán đã xóa tài khoản. Nếu bạn đã chuyển tiền và tiền đã trở lại ví, hãy điều chỉnh ví để trừ lại số tiền này.",
+  },
+  "payment/PAYOUT_NOT_BOOKED": {
+    admin: "Yêu cầu rút tiền này chưa được ghi sổ. Hãy báo kỹ thuật.",
+  },
+  "payment/PAYOUT_STATE_CHANGED": {
+    admin: "Yêu cầu này đã đổi trạng thái. Hãy tải lại danh sách.",
+  },
+  "payment/REFUND_ALREADY_PAID": {
+    admin:
+      "Đơn vị thanh toán đã trả hoặc đang trả khoản này. Không trả thủ công.",
+  },
+  "payment/REFUND_NOT_FAILED": {
+    admin:
+      "Khoản hoàn tiền này không ở trạng thái thất bại. Hãy tải lại trang.",
+  },
+  "payment/SELLER_BALANCE_SHORT": {
+    admin: [
+      "Số dư ví là {balance:money} nhưng không đủ bù phần đang bị giữ. Hãy xem ví người bán trước khi từ chối.",
+      "Số dư có thể rút không đủ (tiền đã hoàn hoặc đang bị giữ). Hãy xem ví người bán trước khi từ chối.",
+    ],
+  },
   "payment/SELLER_BANNED": {
     seller: "Tài khoản đã bị khoá nên không thể rút tiền.",
     admin:
@@ -598,14 +730,19 @@ export const refusalsVi: RefusalTable = {
   ],
   "promotion.platform/AD_CAMPAIGN_ENDED":
     "Chiến dịch quảng cáo đã kết thúc. Hãy tạo chiến dịch mới.",
-  "promotion.platform/AUDIT_UNAVAILABLE":
-    "Hệ thống kiểm toán đang tạm ngưng nên chưa có thay đổi nào. Vui lòng thử lại sau.",
+  "promotion.platform/AUDIT_UNAVAILABLE": {
+    admin:
+      "Hệ thống kiểm toán đang tạm ngưng nên chưa có thay đổi nào. Vui lòng thử lại sau.",
+  },
   "promotion.platform/CAMPAIGN_CANCELLED":
     "Chiến dịch đã bị hủy. Hãy tải lại trang.",
-  "promotion.platform/CAMPAIGN_ENDED":
-    "Chiến dịch đã kết thúc. Hãy tải lại trang.",
-  "promotion.platform/CAMPAIGN_KEY_TAKEN":
-    "Yêu cầu tạo này đã được dùng với nội dung khác. Tải lại trang để tạo yêu cầu mới.",
+  "promotion.platform/CAMPAIGN_ENDED": {
+    admin: "Chiến dịch đã kết thúc. Hãy tải lại trang.",
+  },
+  "promotion.platform/CAMPAIGN_KEY_TAKEN": {
+    admin:
+      "Yêu cầu tạo này đã được dùng với nội dung khác. Tải lại trang để tạo yêu cầu mới.",
+  },
   "promotion.platform/CAMPAIGN_NOT_SCHEDULED":
     "Chỉ sửa được chiến dịch chưa bắt đầu. Hãy tải lại trang.",
   "promotion.platform/FLASH_SALE_BUYER_LIMIT_INVALID":
@@ -632,16 +769,19 @@ export const refusalsVi: RefusalTable = {
     "Không tìm thấy sản phẩm. Hãy tải lại trang và chọn lại.",
   "promotion.platform/LISTING_NOT_OWNED":
     "Sản phẩm này không thuộc shop của bạn. Hãy chọn sản phẩm khác.",
-  "promotion.platform/LISTING_UNAVAILABLE":
-    "Chưa kiểm tra được tin đăng vì dịch vụ tin đăng đang tạm ngưng. Vui lòng thử lại sau.",
+  "promotion.platform/LISTING_UNAVAILABLE": {
+    admin:
+      "Chưa kiểm tra được tin đăng vì dịch vụ tin đăng đang tạm ngưng. Vui lòng thử lại sau.",
+  },
   "promotion.platform/NO_PAID_PLAN":
     "Bạn chưa có gói trả phí nên không có gì để hủy.",
   "promotion.platform/SUBSCRIPTION_BALANCE_SHORT": [
     "Số dư ví không đủ để trả phí gói {price:money}. Hãy đợi tiền bán về ví.",
     "Số dư ví không đủ để trả phí gói.",
   ],
-  "promotion.platform/VOUCHER_BOUND":
-    "Mã này được cấp riêng cho một người nên không thao tác được.",
+  "promotion.platform/VOUCHER_BOUND": {
+    admin: "Mã này được cấp riêng cho một người nên không thao tác được.",
+  },
   "promotion.platform/VOUCHER_BOUND_TO_YOU":
     "Mã này đã được cấp riêng cho bạn, không cần lưu thêm.",
   "promotion.platform/VOUCHER_CODE_INVALID": [
@@ -656,8 +796,9 @@ export const refusalsVi: RefusalTable = {
     "Mức giảm không hợp lệ. Hãy nhập lại.",
   "promotion.platform/VOUCHER_ENDED":
     "Mã giảm giá đã kết thúc. Hãy chọn mã khác.",
-  "promotion.platform/VOUCHER_END_IN_PAST":
-    "Thời gian kết thúc đã qua. Hãy chọn thời điểm trong tương lai.",
+  "promotion.platform/VOUCHER_END_IN_PAST": {
+    admin: "Thời gian kết thúc đã qua. Hãy chọn thời điểm trong tương lai.",
+  },
   "promotion.platform/VOUCHER_INACTIVE": {
     buyer: "Mã giảm giá đã ngừng áp dụng. Hãy chọn mã khác.",
     admin: "Voucher đã ngừng áp dụng. Hãy tải lại trang.",
@@ -666,12 +807,16 @@ export const refusalsVi: RefusalTable = {
     "Mức giảm tối đa không hợp lệ. Hãy nhập lại.",
   "promotion.platform/VOUCHER_MIN_SPEND_INVALID":
     "Giá trị đơn tối thiểu không hợp lệ. Hãy nhập lại.",
-  "promotion.platform/VOUCHER_NEW_USER_RULES_FIXED":
-    "Không đổi được điều kiện của mã dành cho người mới. Hãy tạo mã mới.",
-  "promotion.platform/VOUCHER_NOTHING_TO_CHANGE":
-    "Không có gì thay đổi. Hãy sửa ít nhất một trường.",
-  "promotion.platform/VOUCHER_OF_SHOP":
-    "Đây là mã của shop nên không thao tác được ở đây.",
+  "promotion.platform/VOUCHER_NEW_USER_RULES_FIXED": {
+    admin:
+      "Không đổi được điều kiện của mã dành cho người mới. Hãy tạo mã mới.",
+  },
+  "promotion.platform/VOUCHER_NOTHING_TO_CHANGE": {
+    admin: "Không có gì thay đổi. Hãy sửa ít nhất một trường.",
+  },
+  "promotion.platform/VOUCHER_OF_SHOP": {
+    admin: "Đây là mã của shop nên không thao tác được ở đây.",
+  },
   "promotion.platform/VOUCHER_PERCENT_ABOVE_MAX": [
     "Giảm tối đa {max}%. Hãy nhập thấp hơn.",
     "Phần trăm giảm quá cao. Hãy nhập thấp hơn.",
@@ -682,20 +827,25 @@ export const refusalsVi: RefusalTable = {
     "Mỗi người dùng được từ 1 đến {max} lượt.",
     "Số lượt mỗi người không hợp lệ. Hãy nhập lại.",
   ],
-  "promotion.platform/VOUCHER_QUOTA_BELOW_CURRENT": [
-    "Số lượt mới ({quota}) thấp hơn số đã dùng ({used}). Hãy nhập cao hơn.",
-    "Số lượt mới thấp hơn số đã dùng. Hãy nhập cao hơn.",
-  ],
+  "promotion.platform/VOUCHER_QUOTA_BELOW_CURRENT": {
+    admin: [
+      "Số lượt mới ({quota}) thấp hơn số đã dùng ({used}). Hãy nhập cao hơn.",
+      "Số lượt mới thấp hơn số đã dùng. Hãy nhập cao hơn.",
+    ],
+  },
   "promotion.platform/VOUCHER_QUOTA_INVALID":
     "Số lượt dùng không hợp lệ. Hãy nhập lại.",
-  "promotion.platform/VOUCHER_QUOTA_UNLIMITED":
-    "Mã này không giới hạn lượt nên không đổi số lượt được.",
+  "promotion.platform/VOUCHER_QUOTA_UNLIMITED": {
+    admin: "Mã này không giới hạn lượt nên không đổi số lượt được.",
+  },
   "promotion.platform/VOUCHER_SAVE_LIMIT": [
     "Bạn đã lưu đủ {limit} mã. Hãy bỏ bớt mã đã lưu.",
     "Bạn đã lưu quá nhiều mã. Hãy bỏ bớt mã đã lưu.",
   ],
-  "promotion.platform/VOUCHER_STILL_RUNNING":
-    "Chỉ xoá được voucher đã ngừng hoặc đã kết thúc. Tải lại trang để xem trạng thái.",
+  "promotion.platform/VOUCHER_STILL_RUNNING": {
+    admin:
+      "Chỉ xoá được voucher đã ngừng hoặc đã kết thúc. Tải lại trang để xem trạng thái.",
+  },
   "referral/ALREADY_PURCHASED":
     "Chỉ tài khoản chưa có đơn hoàn thành mới nhập được mã giới thiệu.",
   "referral/ALREADY_REDEEMED": "Bạn đã nhập mã giới thiệu trước đó.",
@@ -708,8 +858,9 @@ export const refusalsVi: RefusalTable = {
     "Mã giới thiệu này đã đạt giới hạn phần thưởng. Hãy dùng mã khác.",
   "referral/REGISTRATION_PENDING":
     "Tài khoản vừa tạo đang được xử lý. Hãy thử lại sau ít phút.",
-  "referral/REWARD_NOT_HELD":
-    "Phần thưởng này không còn chờ duyệt. Hãy tải lại trang.",
+  "referral/REWARD_NOT_HELD": {
+    admin: "Phần thưởng này không còn chờ duyệt. Hãy tải lại trang.",
+  },
   "referral/SELF_REFERRAL": "Bạn không thể dùng mã giới thiệu của chính mình.",
   "search/SAVED_SEARCH_TOO_LONG": [
     "Từ khóa lưu dài quá {max} ký tự. Hãy rút ngắn.",
@@ -751,18 +902,24 @@ export const refusalsVi: RefusalTable = {
     "Đường dẫn này được giữ riêng. Hãy chọn đường dẫn khác.",
   "shop/SLUG_TAKEN":
     "Đường dẫn này đã có shop khác dùng. Hãy chọn đường dẫn khác.",
-  "shop/SUSPEND_NOTE_CHARACTERS":
-    "Ghi chú có ký tự không được phép. Hãy sửa lại.",
-  "shop/SUSPEND_NOTE_LENGTH": [
-    "Ghi chú dài quá {max} ký tự. Hãy rút ngắn.",
-    "Ghi chú quá dài. Hãy rút ngắn.",
-  ],
-  "shop/SUSPEND_NOTE_REQUIRED": 'Hãy nhập ghi chú cho lý do "Khác".',
-  "shop/SUSPEND_REASON_REQUIRED": "Hãy chọn lý do tạm ngưng gian hàng.",
+  "shop/SUSPEND_NOTE_CHARACTERS": {
+    admin: "Ghi chú có ký tự không được phép. Hãy sửa lại.",
+  },
+  "shop/SUSPEND_NOTE_LENGTH": {
+    admin: [
+      "Ghi chú dài quá {max} ký tự. Hãy rút ngắn.",
+      "Ghi chú quá dài. Hãy rút ngắn.",
+    ],
+  },
+  "shop/SUSPEND_NOTE_REQUIRED": { admin: 'Hãy nhập ghi chú cho lý do "Khác".' },
+  "shop/SUSPEND_REASON_REQUIRED": {
+    admin: "Hãy chọn lý do tạm ngưng gian hàng.",
+  },
   "shop/WARD_NOT_IN_PROVINCE":
     "Phường, xã không thuộc tỉnh, thành đã chọn. Hãy chọn lại.",
-  "verification/DOCUMENT_CHANGED":
-    "Người bán vừa đổi giấy tờ. Hãy tải lại trang và xem lại.",
+  "verification/DOCUMENT_CHANGED": {
+    admin: "Người bán vừa đổi giấy tờ. Hãy tải lại trang và xem lại.",
+  },
   "verification/DOCUMENT_LIMIT": [
     "Chỉ gửi được tối đa {limit} giấy tờ. Hãy bỏ bớt.",
     "Quá nhiều giấy tờ. Hãy bỏ bớt.",
@@ -776,10 +933,12 @@ export const refusalsVi: RefusalTable = {
     seller: "Giấy tờ chưa tải lên xong. Hãy tải lại tệp rồi gửi.",
     admin: "Hồ sơ thiếu tệp giấy tờ. Hãy từ chối và yêu cầu nộp lại.",
   },
-  "verification/OWN_SUBMISSION":
-    "Bạn không được tự duyệt hồ sơ của mình. Hãy nhờ nhân viên khác.",
-  "verification/SUBMISSION_ALREADY_REVIEWED":
-    "Hồ sơ này đã được duyệt hoặc từ chối. Hãy tải lại danh sách.",
+  "verification/OWN_SUBMISSION": {
+    admin: "Bạn không được tự duyệt hồ sơ của mình. Hãy nhờ nhân viên khác.",
+  },
+  "verification/SUBMISSION_ALREADY_REVIEWED": {
+    admin: "Hồ sơ này đã được duyệt hoặc từ chối. Hãy tải lại danh sách.",
+  },
   "verification/UPLOAD_GRANT_EXPIRED":
     "Phiên tải tệp đã hết hạn. Hãy chọn và tải tệp lại.",
   "verification/UPLOAD_GRANT_INVALID": "Không nhận được tệp. Hãy tải tệp lại.",

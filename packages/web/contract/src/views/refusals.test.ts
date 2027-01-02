@@ -199,16 +199,19 @@ describe("words of a refusal", () => {
     ["order/RETURN_UNITS_TAKEN", "quantity_left", "Hãy bỏ sản phẩm này."],
     ["order/BUNDLE_OUT_OF_STOCK", "quantity_left", "Combo đã hết hàng."],
     ["order/FLASH_BUYER_LIMIT", "allowed", "Bạn đã mua đủ"],
-  ])("ask to remove, not to lower, when %s has none left", (key, name, want) => {
-    const [domain, reason] = key.split("/");
-    const err = refused(domain, reason, { [name]: "0" });
-    expect(refusalText(err, "buyer")).toContain(want);
-    for (const language of ["vi", "en"] as const) {
-      expect(refusalText(err, "buyer", language)).not.toMatch(
-        /\b0\b|giảm|Lower/,
-      );
-    }
-  });
+  ])(
+    "ask to remove, not to lower, when %s has none left",
+    (key, name, want) => {
+      const [domain, reason] = key.split("/");
+      const err = refused(domain, reason, { [name]: "0" });
+      expect(refusalText(err, "buyer")).toContain(want);
+      for (const language of ["vi", "en"] as const) {
+        expect(refusalText(err, "buyer", language)).not.toMatch(
+          /\b0\b|giảm|Lower/,
+        );
+      }
+    },
+  );
 
   it("give the cause of a refused goodwill refund", () => {
     expect(say("order/ORDER_NOT_REFUNDABLE", {}, "admin")).toContain(
@@ -240,7 +243,9 @@ describe("words of a refusal", () => {
   );
 
   it("name both edit and delete for a locked listing", () => {
-    expect(say("listing/LISTING_LOCKED", {}, "seller")).toContain("sửa hoặc xóa");
+    expect(say("listing/LISTING_LOCKED", {}, "seller")).toContain(
+      "sửa hoặc xóa",
+    );
   });
 
   it("differ by reader where the advice differs", () => {
