@@ -53,9 +53,15 @@ func TestTheOwnerAndStaffSeeTheWard(t *testing.T) {
 	if _, err := e.suspend(s.GetShopId(), true, "hàng giả"); err != nil {
 		t.Fatal(err)
 	}
-	for _, ctx := range []context.Context{seller("seller-1"), staff("shop.view")} {
+	staffCtx := staff("shop.view")
+	for _, ctx := range []context.Context{seller("seller-1"), staffCtx} {
 		for _, g := range reads(t, e, ctx, s) {
-			if g.GetWardCode() != ward || g.GetSuspendReason() != "hàng giả" {
+			note := ""
+			if ctx == staffCtx {
+				note = "hàng giả"
+			}
+			if g.GetWardCode() != ward || g.GetSuspendReason() != note ||
+				g.GetSuspendReasonCode() == shopv1.ShopSuspensionReason_SHOP_SUSPENSION_REASON_UNSPECIFIED {
 				t.Errorf("reads %v", g)
 			}
 		}
@@ -63,6 +69,9 @@ func TestTheOwnerAndStaffSeeTheWard(t *testing.T) {
 	mine, err := e.h.ListMyShops(seller("seller-1"), &shopv1.ListMyShopsRequest{})
 	if err != nil || len(mine.GetShops()) != 1 || mine.GetShops()[0].GetWardCode() != ward {
 		t.Errorf("my shops = %v, %v", mine, err)
+	}
+	if err == nil && len(mine.GetShops()) == 1 && mine.GetShops()[0].GetSuspendReason() != "" {
+		t.Errorf("the owner reads the note %q", mine.GetShops()[0].GetSuspendReason())
 	}
 	none, err := e.h.ListMyShops(seller("seller-2"), &shopv1.ListMyShopsRequest{})
 	if err != nil || len(none.GetShops()) != 0 {

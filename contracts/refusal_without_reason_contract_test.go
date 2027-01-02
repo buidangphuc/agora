@@ -4,6 +4,8 @@ import (
 	"go/ast"
 	"go/types"
 	"maps"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -83,5 +85,72 @@ func TestEveryStateOrLimitRefusalHasAReason(t *testing.T) {
 		if !found[where] {
 			t.Errorf("%s is listed, but no such refusal exists", where)
 		}
+	}
+}
+
+const refusalShapes = `package rpc
+
+func bareBesideExplained(err error) error {
+	if err == errFirst {
+		st, _ := status.New(codes.FailedPrecondition, "explained").WithDetails(&errdetails.ErrorInfo{Reason: "A", Domain: "d"})
+		return st.Err()
+	}
+	if err == errSecond {
+		st := status.New(codes.ResourceExhausted, "explained by a nested block")
+		if with, derr := st.WithDetails(&errdetails.ErrorInfo{Reason: "B", Domain: "d"}); derr == nil {
+			st = with
+		}
+		return st.Err()
+	}
+	if err == errThird {
+		return status.New(codes.Aborted, "bare new beside explained").Err()
+	}
+	return status.Error(codes.FailedPrecondition, "bare error beside explained")
+}
+
+func variableCode() error {
+	c := codes.FailedPrecondition
+	return status.Error(c, "variable code")
+}
+
+func fallback() error {
+	st, err := status.New(codes.Aborted, "explained").WithDetails(&errdetails.ErrorInfo{Reason: "C", Domain: "d"})
+	if err != nil {
+		return status.Errorf(codes.Aborted, "bare fallback")
+	}
+	return st.Err()
+}
+
+func helper(code codes.Code, message string) error {
+	st := status.New(code, message)
+	with, _ := st.WithDetails(&errdetails.ErrorInfo{Reason: "D", Domain: "d"})
+	return with.Err()
+}
+
+func other() error {
+	return status.Error(codes.InvalidArgument, "not a state refusal")
+}
+
+var table = []grpcx.Rule{
+	{Target: errBare, Code: codes.AlreadyExists},
+	{Target: errComputed, Code: computed},
+	{Target: errReasoned, Code: codes.AlreadyExists, Reason: "E"},
+	{Target: errMissing, Code: codes.NotFound},
+}
+`
+
+func TestTheScanFindsEveryShapeOfABareRefusal(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "shapes.go"), []byte(refusalShapes), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for where := range refusalsWithoutReason(t, root) {
+		got = append(got, strings.TrimPrefix(where, root+" "))
+	}
+	slices.Sort(got)
+	want := []string{"bare error beside explained", "bare fallback", "bare new beside explained", "errBare", "errComputed", "variable code"}
+	if !slices.Equal(got, want) {
+		t.Errorf("found %q, want %q", got, want)
 	}
 }

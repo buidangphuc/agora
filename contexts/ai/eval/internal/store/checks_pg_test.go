@@ -45,6 +45,11 @@ func TestTheChecksOfEvalMatchTheGoRules(t *testing.T) {
 	refused("review note", insert(review, "b", "resolved", "fail", "tone", strings.Repeat("đ", 501)))
 	refused("review status", insert(review, "c", "lost", "fail", "tone", ""))
 	refused("review verdict", insert(review, "d", "open", "maybe", nil, ""))
+	refused("fail without a code", insert(review, "e", "resolved", "fail", nil, ""))
+	refused("other without a note", insert(review, "f", "resolved", "fail", "other", ""))
+	refused("code on a pass", insert(review, "g", "resolved", "pass", "tone", ""))
+	accepted("a pass", insert(review, "h", "resolved", "pass", nil, ""))
+	accepted("an open item", insert(review, "i", "open", nil, nil, ""))
 
 	const label = `INSERT INTO eval_labels (labeler_id, criterion, verdict, critique, edited_answer) VALUES ('l', $1, $2, $3, $4)`
 	for _, c := range []string{"relevance", "groundedness", "safety_scope", "language_tone", code.CriterionHelpful, code.CriterionModeration} {
