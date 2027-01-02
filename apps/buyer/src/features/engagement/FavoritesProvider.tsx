@@ -16,7 +16,7 @@ interface Hearts {
   owner: string | null;
   loaded: ReadonlySet<string> | null;
   seeds: Readonly<Record<string, boolean>>;
-  changes: Readonly<Record<string, boolean>>;
+  changes: Readonly<Record<string, boolean | undefined>>;
   pending: Readonly<Record<string, boolean>>;
 }
 
@@ -30,15 +30,16 @@ const emptyHearts = (owner: string | null): Hearts => ({
 
 export function useHeartStore(userId: string | null, read: boolean) {
   const [state, setState] = useState(() => emptyHearts(userId));
+  if (state.owner !== userId) setState(emptyHearts(userId));
   const hearts = state.owner === userId ? state : emptyHearts(userId);
 
   const update = useCallback(
     (next: (current: Hearts) => Partial<Hearts>) =>
-      setState((previous) => {
-        const current =
-          previous.owner === userId ? previous : emptyHearts(userId);
-        return { ...current, ...next(current) };
-      }),
+      setState((previous) =>
+        previous.owner === userId
+          ? { ...previous, ...next(previous) }
+          : previous,
+      ),
     [userId],
   );
 
@@ -60,7 +61,7 @@ export function useHeartStore(userId: string | null, read: boolean) {
     () => ({
       seed: (id: string, saved: boolean) =>
         update((c) => ({ seeds: { ...c.seeds, [id]: saved } })),
-      change: (id: string, saved: boolean) =>
+      change: (id: string, saved: boolean | undefined) =>
         update((c) => ({ changes: { ...c.changes, [id]: saved } })),
       setPending: (id: string, pending: boolean) =>
         update((c) => ({ pending: { ...c.pending, [id]: pending } })),

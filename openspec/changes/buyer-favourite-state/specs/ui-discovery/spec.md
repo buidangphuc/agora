@@ -102,13 +102,13 @@ state in `aria-pressed`, with the name "Yêu thích" or "Bỏ thích".
 
 - **WHEN** the call of a heart fails
 - **THEN** every heart of the listing goes back, an error toast is shown and no success toast
-- **VERIFIED BY**: `apps/buyer/src/features/engagement/FavoritesProvider.test.tsx` `goes back in every heart when the call fails`
+- **VERIFIED BY**: `apps/buyer/src/features/engagement/FavoritesProvider.test.tsx` `goes back in every heart when the call fails`; `apps/buyer/src/features/engagement/FavoritesProvider.test.tsx` `puts back what the heart was, so that later ids still decide`
 
 #### Scenario: The product page starts from its server value
 
 - **WHEN** the product page renders a listing that the server says is saved
-- **THEN** its heart is full, and the other hearts of that listing are full too
-- **VERIFIED BY**: `apps/buyer/src/features/engagement/FavoritesProvider.test.tsx` `starts the product page from its server value and shares it`
+- **THEN** its heart is full, and the other hearts of that listing are full too; when the server cannot read it, the saved ids decide
+- **VERIFIED BY**: `apps/buyer/src/features/engagement/FavoritesProvider.test.tsx` `starts the product page from its server value and shares it`; `apps/buyer/src/lib/gateway/engagement.test.ts` `isFavorite says nothing when the call fails`
 
 #### Scenario: The favourites page starts full
 
@@ -119,8 +119,8 @@ state in `aria-pressed`, with the name "Yêu thích" or "Bỏ thích".
 #### Scenario: Another account sees none of the hearts
 
 - **WHEN** the session of one buyer ends in a tab that showed his hearts
-- **THEN** the hearts are empty
-- **VERIFIED BY**: `apps/buyer/src/features/engagement/FavoritesProvider.test.tsx` `forgets the hearts of one account when another signs in`
+- **THEN** the hearts are empty, and a late answer for that buyer changes no heart of the next one
+- **VERIFIED BY**: `apps/buyer/src/features/engagement/FavoritesProvider.test.tsx` `forgets the hearts of one account when another signs in`; `apps/buyer/src/features/engagement/FavoritesProvider.test.tsx` `drops a late answer of the account that left`
 
 #### Scenario: A heart is large enough to touch
 

@@ -40,6 +40,7 @@ export function FavoriteButton({
       return;
     }
     const next = !saved;
+    const before = store.changes[id];
     store.change(id, next);
     store.setPending(id, true);
     startTransition(async () => {
@@ -53,7 +54,7 @@ export function FavoriteButton({
           toast.info("Đã bỏ thích sản phẩm.");
         }
       } catch {
-        store.change(id, !next);
+        store.change(id, before);
         toast.error("Có lỗi xảy ra khi cập nhật yêu thích.");
       } finally {
         store.setPending(id, false);
