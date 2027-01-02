@@ -6,7 +6,7 @@
 
 #### Scenario: Picture uploads: A buyer gets an upload address
 - **WHEN** engagement:write callers ask for an address
-- **THEN** it is signed for the bucket of the purpose and the key holds no user id
+- **THEN** it is signed for the bucket of the purpose and the key holds no user id, and a caller without the scope gets PERMISSION_DENIED
 - **VERIFIED BY**: `contexts/community/engagement/internal/engagement/pictures_test.go` `TestAPictureUploadIsSignedIntoTheBucketOfItsPurpose`, `contexts/community/engagement/internal/objects/minio_test.go` `TestSignedAndPublicAddressesNameTheBucketAndThePublicHost`
 
 #### Scenario: Picture uploads: Type, size and number are limited
@@ -34,12 +34,12 @@ Review pictures SHALL be readable by object with no listing of the bucket. Dispu
 
 #### Scenario: Picture uploads: Evidence links are for the claimant and staff
 - **WHEN** the claimant, a dispute.view holder and the seller read a dispute
-- **THEN** the first two get signed links and the seller gets none
+- **THEN** the first two get signed links and the seller, not being allowed the pictures, gets none
 - **VERIFIED BY**: `contexts/community/engagement/internal/rpc/pictures_test.go` `TestEvidenceLinksGoToTheClaimantAndStaffAndNeverToTheSeller`
 
 #### Scenario: Picture uploads: Review pictures are read by object and evidence is private
 - **WHEN** the policies of compose and of the cluster are read
-- **THEN** review-pictures allows only s3:GetObject and dispute-evidence is private and encrypted
+- **THEN** review-pictures allows only s3:GetObject and no listing, and dispute-evidence is encrypted and not readable without a signed link
 - **VERIFIED BY**: `infra/gitops/tests/test_stores_chart.py` `test_review_pictures_are_read_by_object_and_evidence_is_private`
 
 ### Requirement: Erasure removes pictures
@@ -48,5 +48,5 @@ Erasing an account SHALL delete the objects whose keys it empties and its upload
 
 #### Scenario: Picture uploads: Erasure deletes the objects
 - **WHEN** an account that uploaded pictures is erased
-- **THEN** its evidence and unused uploads are deleted before the keys are emptied, and pictures of reviews stay
+- **THEN** its evidence and unused uploads are deleted before the keys are emptied and pictures of reviews stay, and when a deletion fails nothing is emptied and the event is retried
 - **VERIFIED BY**: `contexts/community/engagement/internal/engagement/pictures_test.go` `TestErasingAnAccountDeletesItsObjectsBeforeItsKeys`, `contexts/community/engagement/internal/store/uploads_pg_test.go` `TestPictureUploadsAreCappedReadByOwnerAndForgottenOnErasure`
