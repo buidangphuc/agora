@@ -137,7 +137,8 @@ func withMetadata(err error, metadata map[string]string) error {
 	st := status.Convert(err)
 	for _, d := range st.Details() {
 		if info, ok := d.(*errdetails.ErrorInfo); ok {
-			if out, derr := status.New(st.Code(), st.Message()).WithDetails(&errdetails.ErrorInfo{Domain: info.GetDomain(), Reason: info.GetReason(), Metadata: metadata}); derr == nil {
+			info.Metadata = metadata
+			if out, derr := status.New(st.Code(), st.Message()).WithDetails(info); derr == nil {
 				return out.Err()
 			}
 		}

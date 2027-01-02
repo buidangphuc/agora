@@ -323,6 +323,39 @@ features:
     integration:
     - "contexts/growth/referral/internal/store/eligibility_pg_test.go::TestIneligibleRedeemIsRefusedAndStoresNoReferral"
   notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestRedeemRejectsSelfAndUnknown` and `contexts/growth/referral/internal/referral` `TestRedeemRejectsSecondRedeem`, both asserting no reward and one referral. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral.growth-refusal-causes.each-redeem-refusal-names-its-cause
+  title: "Refusal causes: Each redeem refusal names its cause"
+  persona: buyer
+  priority: P2
+  summary: "Refusal causes: Each redeem refusal names its cause (change growth-causes-and-codes)"
+  entry_route: /
+  services: [referral]
+  acceptance:
+    - "When an old account, a buyer with an order and an unknown account redeem a code"
+    - "Then each gets its own reason, the old one with the age limit"
+  tags: [growth-refusal-causes]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/rpc/refusal_causes_test.go::TestEachRedeemRefusalNamesItsCause"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: referral.growth-refusal-causes.the-summary-sends-the-age-limit
+  title: "Refusal causes: The summary sends the age limit"
+  persona: buyer
+  priority: P2
+  summary: "Refusal causes: The summary sends the age limit (change growth-causes-and-codes)"
+  entry_route: /
+  services: [referral]
+  acceptance:
+    - "When a user reads the referral summary"
+    - "Then it holds `redeem_max_account_age_seconds`"
+  tags: [growth-refusal-causes]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/rpc/refusal_causes_test.go::TestMyReferralSendsTheAgeLimit"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: referral-runtime.the-second-redeem-is-refused-by-the-database-too
   title: The second redeem is refused by the database too
   persona: buyer
