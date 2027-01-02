@@ -71,7 +71,11 @@ def _seed(
         status="published",
         description="Mô tả sản phẩm seed cho PDP E2E.",
     )
-    listing_id = svc.create_listing(listing, variants=variants)
+    listing_id = svc.create_listing(
+        listing,
+        variants=variants
+        and [{**v, "sku": f"{v['sku']}-{uuid.uuid4().hex[:8]}"} for v in variants],
+    )
     stored = svc.get_listing(listing_id)
     _x(world).update(
         pdp_listing_id=listing_id,

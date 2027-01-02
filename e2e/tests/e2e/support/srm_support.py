@@ -122,7 +122,7 @@ def create_listing(
         {
             "listing": {
                 "title": title,
-                "categoryId": "cat-laptop",
+                "categoryId": "cat-electronics",
                 "price": price,
                 "stock": stock,
                 "status": status,

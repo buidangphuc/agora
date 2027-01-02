@@ -21,7 +21,7 @@ def payload(title: str) -> dict[str, Any]:
     return {
         "title": title,
         "description": "seller erasure e2e",
-        "categoryId": "cat-laptop",
+        "categoryId": "cat-electronics",
         "price": 100000,
         "stock": 3,
         "status": "LISTING_STATUS_PUBLISHED",

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import uuid
 import random
 import re
 import string
@@ -67,7 +68,7 @@ def shirt_and_lamp(world: World, lamp_title: str) -> None:
                 status="published",
                 description="E2E",
             ),
-            variants=[{"options": options, "sku": "E2E", "price": 250_000, "stock": 10}],
+            variants=[{"options": options, "sku": f"E2E-{uuid.uuid4().hex[:8]}", "price": 250_000, "stock": 10}],
         )
 
     shirt = create("Áo thun", "cat-fashion", variant_options(color="hong", size="l"))
