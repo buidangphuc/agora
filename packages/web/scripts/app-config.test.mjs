@@ -64,7 +64,7 @@ describe.each(APPS)("$app Next config", ({ app, source, shop, store }) => {
         shop
           ? `default-src 'self'; script-src 'self' 'unsafe-inline' ${GOOGLE}; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.example.test https://media.example.test ${GOOGLE}; img-src 'self' data: blob: https://media.example.test ${GOOGLE}; frame-ancestors 'none'`
           : store
-            ? "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.example.test https://media.example.test; img-src 'self' data: blob: https://media.example.test; frame-src 'self' https://media.example.test; frame-ancestors 'none'"
+            ? "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.example.test https://media.example.test; img-src 'self' data: blob: https://media.example.test; frame-src 'self' https://media.example.test blob:; frame-ancestors 'none'"
             : "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.example.test; img-src 'self' data: blob:; frame-ancestors 'none'",
       ),
     );
@@ -77,7 +77,7 @@ describe.each(APPS)("$app Next config", ({ app, source, shop, store }) => {
         shop
           ? "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' http://localhost:8080 http://localhost:9000 ws://localhost:* ws://127.0.0.1:*; img-src 'self' data: blob: http://localhost:9000; frame-ancestors 'none'"
           : store
-            ? "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' http://localhost:8080 http://localhost:9000 ws://localhost:* ws://127.0.0.1:*; img-src 'self' data: blob: http://localhost:9000; frame-src 'self' http://localhost:9000; frame-ancestors 'none'"
+            ? "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' http://localhost:8080 http://localhost:9000 ws://localhost:* ws://127.0.0.1:*; img-src 'self' data: blob: http://localhost:9000; frame-src 'self' http://localhost:9000 blob:; frame-ancestors 'none'"
             : "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' http://localhost:8080 ws://localhost:* ws://127.0.0.1:*; img-src 'self' data: blob:; frame-ancestors 'none'",
       ),
     );
