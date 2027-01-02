@@ -43,3 +43,9 @@
 body {
   padding-bottom: var(--bottom-bar-height, 0px);
 }
+
+@media (max-width: 1023px) {
+  :root:has([data-bottom-bar]) {
+    --bottom-bar-height: 12rem;
+  }
+}

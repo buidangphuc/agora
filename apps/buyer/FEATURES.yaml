@@ -62,7 +62,8 @@ features:
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/components/shell/ConsumerShell.test.tsx::is one row below md: menu, search and cart, with the utility row and the logo hidden"
+        - "apps/buyer/src/components/shell/ConsumerShell.test.tsx::is one row below lg: the utility row gives way to the menu, and the logo shows from md"
+        - "apps/buyer/src/features/search/SearchBar.test.tsx::leaves the room of a phone to the query: an icon button and no lead icon"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: nav.phone-menu
@@ -83,6 +84,7 @@ features:
         - "apps/buyer/src/components/shell/MobileMenu.test.tsx::holds the rest of the header for a signed-in buyer"
         - "apps/buyer/src/components/shell/MobileMenu.test.tsx::offers a guest sign-up and sign-in, and no account links"
         - "apps/buyer/src/components/shell/MobileMenu.test.tsx::closes when a link is chosen"
+        - "apps/buyer/src/components/shell/MobileMenu.test.tsx::closes when the buyer signs out on the page it is on"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: nav.shell-links
@@ -139,6 +141,8 @@ features:
       unit:
         - "apps/buyer/src/features/order/CheckoutSteps.test.tsx::hides the in-page continue below lg, where the bottom bar holds it"
         - "apps/buyer/src/features/order/PlaceOrderForm.test.tsx::hides the in-page button below lg, where the bottom bar holds it"
+        - "apps/buyer/src/features/order/PlaceOrderForm.test.tsx::the button of the bar shows that the order is being placed, and only until it is placed"
+        - "apps/buyer/src/features/order/PlaceOrderForm.test.tsx::Thử lại focuses %s"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promo.voucher-card-link
@@ -431,6 +435,7 @@ features:
     tests:
       unit:
         - "apps/buyer/src/components/ui/FloatingChatBubble.test.tsx::gives way to the cart bar below lg, whatever its height"
+        - "apps/buyer/src/components/shell/ConsumerShell.test.tsx::is held below lg by the style sheet alone, on a page with a bar"
 
   - id: cart.item-management
     title: Cart quantity and item clearing

@@ -1,21 +1,22 @@
 ## ADDED Requirements
 
-### Requirement: The header of a phone is one row
+### Requirement: The header below lg is one row
 
-Below `md` the header of the buyer app SHALL be one row of menu, search and cart. Every other header link, the account
-links and sign-out SHALL be in the menu, which closes when a link is chosen.
+Below `lg` the header of the buyer app SHALL be one row of menu, search and cart. Every other header link, the account
+links and sign-out SHALL be in the menu, which closes when a link is chosen and when the buyer signs out. Below `md` the search
+SHALL have an icon button, so the query keeps the room.
 
 #### Scenario: A phone shows menu, search and cart
 
-- **WHEN** a page of the shop is drawn below `md`
-- **THEN** the utility row and the logo are not shown and the menu button, the search and the cart share one row, without the utility row or the logo
-- **VERIFIED BY**: `apps/buyer/src/components/shell/ConsumerShell.test.tsx` `is one row below md: menu, search and cart, with the utility row and the logo hidden`
+- **WHEN** a page of the shop is drawn below `lg`
+- **THEN** the menu button, the search and the cart share one row without the utility row, and the logo shows only from `md`
+- **VERIFIED BY**: `apps/buyer/src/components/shell/ConsumerShell.test.tsx` `is one row below lg: the utility row gives way to the menu, and the logo shows from md`; `apps/buyer/src/features/search/SearchBar.test.tsx` `leaves the room of a phone to the query: an icon button and no lead icon`
 
 #### Scenario: The menu holds the rest
 
 - **WHEN** a signed-in buyer or a visitor opens the menu
 - **THEN** the buyer finds the account links and "Đăng xuất", and the visitor finds "Đăng Ký" and "Đăng Nhập"
-- **VERIFIED BY**: `apps/buyer/src/components/shell/MobileMenu.test.tsx` `holds the rest of the header for a signed-in buyer`, `offers a guest sign-up and sign-in, and no account links`, `closes when a link is chosen`
+- **VERIFIED BY**: `apps/buyer/src/components/shell/MobileMenu.test.tsx` `holds the rest of the header for a signed-in buyer`, `offers a guest sign-up and sign-in, and no account links`, `closes when a link is chosen`, `closes when the buyer signs out on the page it is on`
 
 ### Requirement: The shell has no dead control and is easy to touch
 
@@ -43,3 +44,9 @@ Below `lg` the continue and place-order actions SHALL be in the bottom bar only.
 - **WHEN** a buyer is on a checkout step below `lg`
 - **THEN** the in-page "Tiếp tục" and "Đặt hàng" are not shown and the bar holds the action
 - **VERIFIED BY**: `apps/buyer/src/features/order/CheckoutSteps.test.tsx` `hides the in-page continue below lg, where the bottom bar holds it`; `apps/buyer/src/features/order/PlaceOrderForm.test.tsx` `hides the in-page button below lg, where the bottom bar holds it`
+
+#### Scenario: The button of the bar shows the order is being placed
+
+- **WHEN** a buyer below `lg` presses "Đặt hàng" and, after a failure, "Thử lại"
+- **THEN** the button of the bar is busy until the answer, and "Thử lại" focuses that button
+- **VERIFIED BY**: `apps/buyer/src/features/order/PlaceOrderForm.test.tsx` `the button of the bar shows that the order is being placed, and only until it is placed`, `Thử lại focuses %s`

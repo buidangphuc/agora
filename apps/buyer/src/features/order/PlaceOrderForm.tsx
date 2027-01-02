@@ -29,13 +29,14 @@ export const PLACE_ORDER_FORM_ID = "place-order-form";
  * so it goes through the same guard; disabled while an order is in flight.
  */
 export function MobilePlaceOrderButton() {
-  const { pending } = useCheckoutPending();
+  const { pending, placed } = useCheckoutPending();
   return (
     <Button
       type="submit"
       form={PLACE_ORDER_FORM_ID}
       size="lg"
-      disabled={pending}
+      isLoading={pending && !placed}
+      disabled={placed}
     >
       Đặt hàng
     </Button>
@@ -83,7 +84,7 @@ export function PlaceOrderForm({
 }: PlaceOrderFormProps) {
   const router = useRouter();
   const toast = useToast();
-  const { pending, setPending } = useCheckoutPending();
+  const { pending, setPending, setPlaced } = useCheckoutPending();
   const inFlight = useRef(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   // One Idempotency-Key per checkout attempt: reused on a retry of the same
@@ -164,6 +165,7 @@ export function PlaceOrderForm({
       });
       attempt.current = null; // the next checkout is a new attempt
       setPhase("done");
+      setPlaced();
       router.push(res.data?.nextUrl || "/account/orders?success=1");
     } catch {
       const message = GENERIC_ERROR_MESSAGE;
@@ -171,6 +173,14 @@ export function PlaceOrderForm({
       setError(message);
       toast.error(message);
     }
+  }
+
+  function focusSubmit() {
+    const inPage = buttonRef.current;
+    const inBar = document.querySelector<HTMLButtonElement>(
+      `button[form="${PLACE_ORDER_FORM_ID}"]`,
+    );
+    (inPage?.offsetParent ? inPage : (inBar ?? inPage))?.focus();
   }
 
   const locked = pending || phase !== "idle";
@@ -198,7 +208,7 @@ export function PlaceOrderForm({
                   variant="outline"
                   onClick={() => {
                     setError(null);
-                    buttonRef.current?.focus();
+                    focusSubmit();
                   }}
                 >
                   Thử lại

@@ -24,8 +24,8 @@ const SHOP_LINKS = [
 export function MobileMenu({ userName }: { userName?: string }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new page closes the menu
-  useEffect(() => setOpen(false), [pathname]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new page or another user closes the menu
+  useEffect(() => setOpen(false), [pathname, userName]);
 
   return (
     <>
@@ -34,7 +34,7 @@ export function MobileMenu({ userName }: { userName?: string }) {
         aria-label="Mở menu"
         aria-expanded={open}
         onClick={() => setOpen(true)}
-        className="inline-flex min-h-touch min-w-touch shrink-0 items-center justify-center rounded-lg text-text-inverse focus-visible:ring-2 focus-visible:ring-focus-ring md:hidden"
+        className="inline-flex min-h-touch min-w-touch shrink-0 items-center justify-center rounded-lg text-text-inverse focus-visible:ring-2 focus-visible:ring-focus-ring lg:hidden"
       >
         <Icon name="menu" size="lg" />
       </button>

@@ -74,7 +74,7 @@ export async function ConsumerShell({ children }: { children: ReactNode }) {
       {/* ── Signature Gradient Header ── */}
       <header className="bg-gradient-to-r from-primary-600 via-primary-500 to-primary-600 text-text-inverse sticky top-0 z-sticky shadow-md">
         {/* 1. Top Utility Navigation Bar */}
-        <div className="hidden border-b border-text-inverse/10 text-sm md:block">
+        <div className="hidden border-b border-text-inverse/10 text-sm lg:block">
           <div className="mx-auto flex max-w-page flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4">
             {/* Left Side Links */}
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-text-inverse/90">

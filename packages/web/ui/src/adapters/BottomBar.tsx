@@ -39,7 +39,12 @@ export function BottomBar({
   return (
     <>
       {spacer && <div aria-hidden="true" className={bottomBar.spacer} />}
-      <div ref={bar} data-testid={testId} className={bottomBar.root}>
+      <div
+        ref={bar}
+        data-bottom-bar
+        data-testid={testId}
+        className={bottomBar.root}
+      >
         <div className={bottomBar.inner}>
           {reason && <output className={bottomBar.reason}>{reason}</output>}
           <div className={bottomBar.row}>

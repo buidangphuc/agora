@@ -11,8 +11,8 @@ import {
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-import { ConsumerShell } from "./ConsumerShell";
 import { BottomBar } from "@fe-platform/ui/adapters/BottomBar";
+import { ConsumerShell } from "./ConsumerShell";
 import { ACCOUNT_LINKS } from "./shellLinks";
 
 vi.mock("@/lib/gateway/cart", () => ({
