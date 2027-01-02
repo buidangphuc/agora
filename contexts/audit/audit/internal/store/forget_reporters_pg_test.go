@@ -13,8 +13,10 @@ import (
 func TestTheReporterLeavesTheTrailAfterTheTerm(t *testing.T) {
 	repo := store.NewPostgres(migratedPool(t))
 	ctx := context.Background()
-	written, err := repo.Append(ctx, audit.Event{ActorID: "staff", Action: "report.resolve", TargetType: "report", TargetID: "rp",
-		Metadata: map[string]string{"about_user_ids": "S", "erasure_reporter_id": "R", "resolution_note": "removed"}})
+	written, err := repo.Append(ctx, audit.Event{
+		ActorID: "staff", Action: "report.resolve", TargetType: "report", TargetID: "rp",
+		Metadata: map[string]string{"about_user_ids": "S", "erasure_reporter_id": "R", "resolution_note": "removed"},
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
