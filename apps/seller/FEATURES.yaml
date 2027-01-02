@@ -612,6 +612,25 @@ features:
         - "apps/seller/src/features/seller/SellerReturns.test.tsx::closes the dialog on success"
     notes: "seller-stop-harm: VERIFIED BY the tests above; no e2e scenario."
 
+  - id: uisl.a-refused-approval-stands-in-its-card
+    title: "A refused approval stands in its card"
+    persona: seller
+    priority: P1
+    summary: "Replaced by A refused approval keeps its dialog; kept until seller-money-screens is archived"
+    entry_route: /seller/orders/{id}
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When an approval is refused"
+      - "Then the seller reads the error where he decided, in the dialog of that card"
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::keeps the dialog of a refused approval with the refusal inside"
+    notes: "seller-money-screens removes this scenario."
+
   - id: uisl.a-refused-approval-keeps-its-dialog
     title: "A refused approval keeps its dialog"
     persona: seller
@@ -3450,6 +3469,25 @@ features:
     tests:
       unit:
         - "apps/seller/src/features/seller/SellerReturns.test.tsx::lets the seller report the cash that a ruling made him owe"
+    notes: "seller-money-screens: VERIFIED BY the tests above."
+
+  - id: uisl.ruled-cash-refused-report
+    title: "Ruled cash: A refused report keeps its dialog"
+    persona: seller
+    priority: P1
+    summary: "Ruled cash: A refused report keeps its dialog"
+    entry_route: /seller/orders/{id}
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - 'When the report of the cash is refused'
+      - 'Then the dialog stays open with the error inside'
+    tags: [seller]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::reports the cash only after the confirmation, and shows a refusal"
     notes: "seller-money-screens: VERIFIED BY the tests above."
 
   - id: seller.undo-screens.a-claim-without-an-amount-can-still-be-rejected

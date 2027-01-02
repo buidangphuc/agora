@@ -1,6 +1,13 @@
-## MODIFIED Requirements
+## REMOVED Requirements
 
 ### Requirement: The seller handles an order's returns from the order page
+
+**Reason**: an approval is confirmed and a refused one stays in its dialog.
+**Migration**: "The seller acts on an order's returns from the order page" takes its place.
+
+## ADDED Requirements
+
+### Requirement: The seller acts on an order's returns from the order page
 
 The seller's order page (`/seller/orders/{id}?tab=returns`) SHALL list the order's returns, refunds and cancel, read through the gateway
 with `ListOrderUndos` (`undo-screens`). Each SHALL show its reason, its amounts, its stage and the sentence for the seller, and SHALL offer exactly the

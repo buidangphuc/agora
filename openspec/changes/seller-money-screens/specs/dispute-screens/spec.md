@@ -1,6 +1,13 @@
-## MODIFIED Requirements
+## REMOVED Requirements
 
 ### Requirement: Both parties read a dispute on the card of its refund
+
+**Reason**: the seller now reads the record of a dispute beside the card.
+**Migration**: "A disputed refund reads on its card for both parties" takes its place.
+
+## ADDED Requirements
+
+### Requirement: A disputed refund reads on its card for both parties
 
 While a dispute is open, the card of the return SHALL read "Đang khiếu nại" for buyer and seller with the disputed amount, and SHALL keep the steps of the cash that the answer allows: "Đã nhận tiền" for the buyer and "Đã trả" for the seller. The seller SHALL read "Tiền của đơn này được giữ đến khi có kết quả." exactly when the answer has `order_money_held`. The card SHALL be complete when the list of disputes cannot be read. The card of the seller SHALL show neither what the buyer wrote nor the note of staff.
 
@@ -27,8 +34,6 @@ While a dispute is open, the card of the return SHALL read "Đang khiếu nại"
 - **WHEN** the seller opens an order whose return is disputed
 - **THEN** the card names the amount and none of the words of the buyer
 - **VERIFIED BY**: `apps/seller/src/features/seller/SellerReturns.test.tsx` `keeps the card of a dispute to its sentence`
-
-## ADDED Requirements
 
 ### Requirement: The seller reads the record of a dispute
 
@@ -61,3 +66,9 @@ A card in `SELLER_OWES_RULED` that offers `REPORT_CASH_PAID` SHALL show "Đã tr
 - **WHEN** the seller opens a return in `SELLER_OWES_RULED` and confirms "Đã trả"
 - **THEN** the sentence reads `Trả xong hãy bấm "Đã trả".` and `ReportCashPaid` is called once
 - **VERIFIED BY**: `apps/seller/src/features/seller/SellerReturns.test.tsx` `lets the seller report the cash that a ruling made him owe`
+
+#### Scenario: Ruled cash: A refused report keeps its dialog
+
+- **WHEN** `ReportCashPaid` is refused
+- **THEN** the dialog stays open with the error inside and no error toast appears
+- **VERIFIED BY**: `apps/seller/src/features/seller/SellerReturns.test.tsx` `reports the cash only after the confirmation, and shows a refusal`
