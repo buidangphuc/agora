@@ -27,6 +27,12 @@ func repeated(t *testing.T, m *orderv1.UndoDecided, state orderv1.UndoMoneyState
 		&orderv1.UndoMoneyRepeated{Undo: m, Ask: 1, MoneyState: state})}
 }
 
+func repeatedRuled(t *testing.T, m *orderv1.UndoDecided, state orderv1.UndoMoneyState) rec {
+	t.Helper()
+	return rec{Key: m.GetOrderId(), Value: envelope(t, settlement.UndoMoneyRepeatedEventType, "repeated:"+m.GetUndoId(),
+		&orderv1.UndoMoneyRepeated{Undo: m, Ask: 1, MoneyState: state, CashRuled: true})}
+}
+
 func TestEveryChannelIsAnswered(t *testing.T) {
 	eachUndoRig(t, func(t *testing.T, r undoRig) {
 		r.t = t
