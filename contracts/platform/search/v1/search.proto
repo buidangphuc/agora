@@ -51,8 +51,8 @@ message SearchListingsRequest {
   // Optional structured filters (e.g. status, currency), applied alongside the
   // free-text match. Engine translates these to term filters.
   // Allowed keys: category_id, seller_id, shop_id, currency, status, in_stock ("true"
-  // keeps only listings whose projected stock is > 0), tag.<group> and sku.<group>. Any
-  // other key is INVALID_ARGUMENT. status=draft needs seller_id equal to the caller;
+  // keeps only listings whose projected stock is > 0), brand_code, origin_country,
+  // tag.<group> and sku.<group>. Any other key is INVALID_ARGUMENT. status=draft needs seller_id equal to the caller;
   // shop_id never opens drafts.
   map<string, string> filters = 3;
   string category_id = 4;
@@ -119,6 +119,7 @@ message Facets {
   repeated FacetBucket sellers = 4;      // key = seller_id
   repeated AttributeFacet tags = 5;      // SPU tags by group; filter key "tag.<group>"
   repeated AttributeFacet skus = 6;      // in-stock variant attributes by group; filter key "sku.<group>"
+  repeated FacetBucket brands = 7;       // key = brand code; filter key "brand_code"
 }
 
 message SuggestRequest {
@@ -138,6 +139,8 @@ message SuggestResponse {
 // A persisted query + filters the caller can re-run. filters_json is a JSON object of
 // string values with the keys of SearchListingsRequest.filters plus min_price, max_price
 // and min_rating; SaveSearch refuses any other key with INVALID_ARGUMENT.
+// The query is trimmed and at most 200 characters. A user has one saved search
+// per words (case ignored) and filters: saving it again returns the stored one.
 message SavedSearch {
   string id = 1;
   string query = 2;
