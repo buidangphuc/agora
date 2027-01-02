@@ -117,7 +117,7 @@ Checks: `npm run check`, which the CI runs; `npm run build` runs with the image 
 ## 5. Known gaps
 
 - `/admin/users` labels an erased account (`USER_STATUS_DELETED`) "Đã xóa" and shows no status form for it, but the status filter does not offer that status.
-- The lists of orders, returns, provider refunds, disputes and accounts page with the shared cursor pager (`?cursor=`, `?back=` up to 10, `?page=`), mark their filter, tag each state and offer a retry on a failed read; the other lists and queues still page forward only.
+- The lists of orders, returns, provider refunds, disputes and accounts page with the shared cursor pager (`?cursor=`, `?back=` up to 10, `?page=`), mark their filter, tag each state and offer a retry on a failed read.
 - `/admin/eval/labelers` and `/admin/eval/batches` have no entry in the navigation (`menu: false` in `src/domain/areas.ts`); an admin opens them by URL.
 - Duplicated with `apps/buyer` until shared pieces move to `packages/web` (plan step D): `src/features/auth/{LoginForm,actions}` (their helpers are shared: `@fe-platform/session`), `src/features/dispute/` (resolve action, allowed actions).
 - `/admin/campaigns/new`, the campaign edit form and `/admin/plans` have no e2e scenario; they are tested with an in-memory Connect transport only. The campaign list, its filter and cancel do have one (`e2e/tests/e2e/features/promo/promotion_admin_campaigns.feature`).

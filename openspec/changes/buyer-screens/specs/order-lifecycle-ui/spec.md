@@ -20,7 +20,7 @@ A SHIPPED order with a delivery time SHALL offer "Đã nhận được hàng" on
 - **VERIFIED BY**: `apps/buyer/src/features/order/ConfirmReceiptButton.test.tsx` `confirm calls ConfirmReceipt and revalidates`
 
 #### Scenario: Order lifecycle: leaving the dialog sends nothing
-- **WHEN** the buyer opens the receipt dialog and presses "Chưa" or closes it
+- **WHEN** the buyer opens the receipt dialog and presses "Hủy" or closes it
 - **THEN** `confirmReceipt` is not called and the order status is unchanged
 - **VERIFIED BY**: `apps/buyer/src/features/order/ConfirmReceiptButton.test.tsx` `cancelling the dialog sends nothing`
 

@@ -1896,6 +1896,11 @@
           "required": false
         },
         {
+          "name": "retrying",
+          "type": "boolean",
+          "required": false
+        },
+        {
           "name": "requestId",
           "type": "string",
           "required": false
@@ -2070,6 +2075,11 @@
         {
           "name": "onRetry",
           "type": "() => void",
+          "required": false
+        },
+        {
+          "name": "retrying",
+          "type": "boolean",
           "required": false
         },
         {

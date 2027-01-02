@@ -248,3 +248,15 @@ Owner decision of 2027-01-02: hiding a review moves its pictures to a private bu
 5. `ListReviews` gives no link for pictures that are not public yet. `ListHiddenReviews`, which only staff may call, gives signed links of 5 minutes for private pictures. No signed link goes into a log.
 6. Check what else keeps a copy of a public picture (image optimiser of the buyer app, cache headers of the store, a search document, an event) and bound or name it.
 7. The sweep and the erasure of an account know the third bucket.
+
+### 5.10 Hand-over of the first part of R3
+
+WORDS, BUYER-SCREENS and ADMIN-LISTS were merged on 2027-01-02. ERASE is approved and waits for the end.
+
+- **WORDS-CHECK** (extends `refusal-words`): three review rounds of WORDS each found advice that the service contradicts, because the words came from the names of the reasons. Every row of `refusal-reasons.json` is compared with the code that raises it, in parts by domain: when it is raised, what each metadata value means (also 0 and missing), what the reader can really do next, and for which reader. Then the rows are fixed once. The four findings of round 3 (`PLAN_LISTING_LIMIT`, `AD_BUDGET_SPENT`, `PLAN_FEATURED_LIMIT` with 0, `TOO_MANY_LINES`) are part of it.
+- **Spelling**: "Hủy" everywhere, not "Huỷ" (money-12). Each package does the files it touches; CHECKS does the rest and refuses the other form.
+- **Words of an error**: a form shows `errorText` or `refusalText` of `@fe-platform/contract/views/refusals`; numbers in the sentences of a form's own check come from `FIELD_LIMITS` or from the backend (msgweb-05).
+- **BUYER-FORMS**: cancel order and delete account use `ConfirmDialog`; the remaining `toast.error` lines of the app become a message in place.
+- **ADMIN-DECISIONS**: the sections of the customer detail page offer a retry on a failed read; the duplicate staff account shows the words of the contract; the next link of the moderation queue keeps the answer cursor when the read of answers failed.
+- **SELLER-MONEY**: states of wallet entries are tags.
+- **CHECKS**: one place for the sentences about permission, session and connection, which the apps still copy (msgweb-10, msgweb-11).
