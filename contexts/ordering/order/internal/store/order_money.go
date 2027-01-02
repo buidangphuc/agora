@@ -48,6 +48,7 @@ type UndoMoney struct {
 	AnswerVersion  int32
 	MoneyState     orderv1.UndoMoneyState
 	DecidedAt      time.Time
+	CashRuled      bool
 }
 
 // OrderMoneyCursor is the position after an order; the zero value is the start.

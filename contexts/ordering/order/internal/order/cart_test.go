@@ -383,3 +383,23 @@ func TestCartService_Reorder_DeletedListingFails(t *testing.T) {
 func (f *reorderFakeDomain) ReturnStock(context.Context, *listingv1.ReturnStockRequest, ...grpc.CallOption) (*listingv1.ReturnStockResponse, error) {
 	return &listingv1.ReturnStockResponse{}, nil
 }
+
+func TestAReorderWithARefusedLineAddsNothing(t *testing.T) {
+	ctx := context.Background()
+	svc := newReorderCartService(t, map[string]store.Order{
+		"ord_1": {ID: "ord_1", BuyerID: "buyer_1", Items: []store.OrderItem{
+			{ListingID: "lst_a", Quantity: 2},
+			{ListingID: "lst_b", Quantity: 1},
+		}},
+	})
+
+	_, _, err := svc.Reorder(ctx, "buyer_1", "ord_1")
+
+	var line *order.VariantError
+	if !errors.Is(err, order.ErrVariantRequired) || !errors.As(err, &line) || line.ListingID != "lst_b" {
+		t.Fatalf("err = %v, want VariantRequired for lst_b", err)
+	}
+	if items, _, err := svc.GetCart(ctx, "buyer_1"); err != nil || len(items) != 0 {
+		t.Fatalf("cart = %+v, %v; want it empty", items, err)
+	}
+}

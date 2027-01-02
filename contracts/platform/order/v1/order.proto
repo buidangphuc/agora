@@ -500,6 +500,7 @@ message UndoMoney {
   int32 answer_version = 15;
   UndoMoneyState money_state = 16;
   google.protobuf.Timestamp decided_at = 17;
+  bool cash_ruled = 18; // a ruling made the seller owe this cash, also after he reported it
 }
 
 message GetUserObligationsRequest {
@@ -1473,6 +1474,7 @@ message UndoMoneyRepeated {
   UndoDecided undo = 1;           // the body of the first event, byte for byte; its stage is the one of the decision, not of today
   int32 ask = 2;                  // 1, 2, 3 per undo
   UndoMoneyState money_state = 3; // as order has it now; payment reads CASH_DONE and CASH_CLOSED from it
+  bool cash_ruled = 4;            // as UndoMoney.cash_ruled, as order has it now
 }
 
 // OrderShipped is emitted (via the outbox, to order.events) when a seller hands

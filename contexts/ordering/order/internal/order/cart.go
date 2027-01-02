@@ -89,6 +89,16 @@ var (
 	ErrVariantUnknown  = errors.New("the listing has no such variant")
 )
 
+type VariantError struct {
+	ItemID    string
+	ListingID string
+	Err       error
+}
+
+func (e *VariantError) Error() string { return e.Err.Error() + ": listing " + e.ListingID }
+
+func (e *VariantError) Unwrap() error { return e.Err }
+
 func listingReadError(listingID string, err error) error {
 	if status.Code(err) == codes.NotFound {
 		return fmt.Errorf("%w: listing %q: %w", ErrListingNotFound, listingID, err)
