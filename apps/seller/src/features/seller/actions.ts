@@ -624,12 +624,12 @@ export async function cancelCampaignAction(
   if (!canWrite()) return fail(NO_WRITE);
   const res = await cancelMyCampaign(campaignId);
   if (!res.ok) {
+    if (res.code === "failed_precondition") revalidatePath(MARKETING_PATH);
     if (res.words) return fail(res.words);
     if (res.code === "denied" || res.code === "not_found") {
       return fail("Không có quyền hoặc flash sale không tồn tại");
     }
     if (res.code === "failed_precondition") {
-      revalidatePath(MARKETING_PATH);
       return fail("Flash sale đã bắt đầu, không thể huỷ");
     }
     return fail(GENERIC_ERROR_MESSAGE);

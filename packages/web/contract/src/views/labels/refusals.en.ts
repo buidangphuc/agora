@@ -229,8 +229,8 @@ export const refusalsEn: RefusalTable = {
   },
   "identity/GROUP_LIMIT": {
     admin: [
-      "There are already {limit} groups. Delete one first.",
-      "The group limit is reached. Delete one first.",
+      "Each staff member can be in at most {limit} groups. Clear some of them.",
+      "Too many groups are chosen for this staff member. Clear some of them.",
     ],
   },
   "identity/GROUP_NAME_INVALID": {
@@ -276,7 +276,7 @@ export const refusalsEn: RefusalTable = {
     admin: "This account cannot be an owner. Choose another.",
   },
   "identity/OWNER_SHOPS": {
-    admin: "This person still owns shops. Handle the shops first.",
+    admin: "This account buys or sells, so it cannot become a staff account.",
   },
   "identity/OWN_PASSWORD_RESET": {
     admin: "You cannot reset your own password here. Use change password.",
@@ -734,7 +734,7 @@ export const refusalsEn: RefusalTable = {
     admin: "This create request was used with other content. Reload the page.",
   },
   "promotion.platform/CAMPAIGN_NOT_SCHEDULED":
-    "Only a scheduled campaign can be changed. Reload the page.",
+    "The flash sale has started or was cancelled, so it cannot be changed or cancelled. Reload the page.",
   "promotion.platform/FLASH_SALE_BUYER_LIMIT_INVALID":
     "The limit per buyer is not valid. Type a positive whole number.",
   "promotion.platform/FLASH_SALE_END_IN_PAST":
@@ -815,8 +815,8 @@ export const refusalsEn: RefusalTable = {
   ],
   "promotion.platform/VOUCHER_QUOTA_BELOW_CURRENT": {
     admin: [
-      "The new quota ({quota}) is below the used count ({used}). Type more.",
-      "The new quota is below the used count. Type more.",
+      "The quota can only go up. It is {quota} now, with {used} used. Type more than {quota}.",
+      "The quota can only go up, not down. Reload the page and type more.",
     ],
   },
   "promotion.platform/VOUCHER_QUOTA_INVALID":

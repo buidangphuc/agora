@@ -99,7 +99,7 @@ export const refusalsVi: RefusalTable = {
     "Bạn đang có quá nhiều báo cáo chờ xử lý. Hãy gửi thêm sau khi các báo cáo đó được xử lý.",
   ],
   "engagement/REPORT_CLOSED": {
-    admin: "Tố cáo này đã được xử lý. Hãy tải lại trang.",
+    admin: "Báo cáo này đã được xử lý. Hãy tải lại trang.",
   },
   "engagement/REPORT_NOTE_REQUIRED": 'Hãy mô tả vấn đề khi chọn lý do "Khác".',
   "engagement/REPORT_NOTE_TOO_LONG": [
@@ -227,8 +227,8 @@ export const refusalsVi: RefusalTable = {
   },
   "identity/GROUP_LIMIT": {
     admin: [
-      "Đã đủ {limit} nhóm. Hãy xóa bớt nhóm trước khi tạo thêm.",
-      "Đã đủ số nhóm cho phép. Hãy xóa bớt nhóm trước khi tạo thêm.",
+      "Mỗi nhân viên thuộc tối đa {limit} nhóm. Hãy bỏ chọn bớt nhóm.",
+      "Nhân viên này được chọn quá nhiều nhóm. Hãy bỏ chọn bớt nhóm.",
     ],
   },
   "identity/GROUP_NAME_INVALID": {
@@ -275,7 +275,7 @@ export const refusalsVi: RefusalTable = {
       "Tài khoản này chưa đủ điều kiện làm chủ sở hữu. Hãy chọn tài khoản khác.",
   },
   "identity/OWNER_SHOPS": {
-    admin: "Người này còn đứng tên gian hàng. Hãy xử lý gian hàng trước.",
+    admin: "Tài khoản này có mua hoặc bán hàng nên không chuyển thành nhân viên được.",
   },
   "identity/OWN_PASSWORD_RESET": {
     admin:
@@ -744,7 +744,7 @@ export const refusalsVi: RefusalTable = {
       "Yêu cầu tạo này đã được dùng với nội dung khác. Tải lại trang để tạo yêu cầu mới.",
   },
   "promotion.platform/CAMPAIGN_NOT_SCHEDULED":
-    "Chỉ sửa được chiến dịch chưa bắt đầu. Hãy tải lại trang.",
+    "Flash sale đã bắt đầu hoặc đã hủy nên không sửa hay hủy được. Hãy tải lại trang.",
   "promotion.platform/FLASH_SALE_BUYER_LIMIT_INVALID":
     "Giới hạn mỗi người mua không hợp lệ. Hãy nhập số nguyên dương.",
   "promotion.platform/FLASH_SALE_END_IN_PAST":
@@ -829,8 +829,8 @@ export const refusalsVi: RefusalTable = {
   ],
   "promotion.platform/VOUCHER_QUOTA_BELOW_CURRENT": {
     admin: [
-      "Số lượt mới ({quota}) thấp hơn số đã dùng ({used}). Hãy nhập cao hơn.",
-      "Số lượt mới thấp hơn số đã dùng. Hãy nhập cao hơn.",
+      "Số lượt chỉ được tăng. Hiện là {quota}, đã dùng {used}. Hãy nhập cao hơn {quota}.",
+      "Số lượt chỉ được tăng, không được giảm. Hãy tải lại trang và nhập cao hơn.",
     ],
   },
   "promotion.platform/VOUCHER_QUOTA_INVALID":

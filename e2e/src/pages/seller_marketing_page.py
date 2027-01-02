@@ -18,7 +18,6 @@ VOUCHER_TAB = "Voucher của shop"
 FLASH_TAB = "Flash sale"
 VOUCHER_STATES = ("Đang chạy", "Chưa bắt đầu", "Đã kết thúc", "Hết lượt", "Đã ngừng")
 DUPLICATE_CODE = "Mã này đã được dùng cho voucher khác"
-STARTED_MEANWHILE = "Flash sale đã bắt đầu, không thể huỷ"
 PAGE_SIZE = 20
 
 _NEXT = re.compile(r"Trang sau|next|sau", re.I)

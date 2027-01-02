@@ -16,6 +16,7 @@ initiative: ui-system (wave R3a, WORDS)
 ### Modified Capabilities
 
 - `refusal-contract`
+- `seller-marketing-hub`
 
 ## Impact
 
