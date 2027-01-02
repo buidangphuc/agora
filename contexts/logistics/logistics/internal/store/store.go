@@ -352,6 +352,10 @@ func (p *Postgres) Erase(ctx context.Context, eventID, userID string) error {
 		if _, err := tx.Exec(ctx, `INSERT INTO erased_users (user_hash, erased_at) VALUES ($1, $2) ON CONFLICT DO NOTHING`, hash, now()); err != nil {
 			return fmt.Errorf("mark erased user: %w", err)
 		}
+		if _, err := tx.Exec(ctx, `UPDATE parcel_events e SET note = '' FROM parcels p
+			WHERE p.code = e.parcel_code AND (p.buyer_id = $1 OR p.seller_id = $1) AND e.note <> ''`, userID); err != nil {
+			return fmt.Errorf("erase parcel notes: %w", err)
+		}
 		if _, err := tx.Exec(ctx, `UPDATE parcels SET buyer_id = $2 WHERE buyer_id = $1`, userID, hash); err != nil {
 			return fmt.Errorf("erase buyer: %w", err)
 		}

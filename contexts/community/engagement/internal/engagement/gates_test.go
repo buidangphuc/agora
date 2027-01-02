@@ -53,7 +53,7 @@ func TestGateWritesAuditBeforeStateChange(t *testing.T) {
 		if len(f.audit.raw) != 1 {
 			t.Fatalf("audit events = %d, want 1", len(f.audit.raw))
 		}
-		requireEvent(t, f.audit.raw[0], "adm-1", "review.hide", "review", f.review.ID, "reason", "reason_code", "listing_id")
+		requireEvent(t, f.audit.raw[0], "adm-1", "review.hide", "review", f.review.ID, "reason", "reason_code", "listing_id", "about_user_ids")
 		if f.audit.raw[0].Metadata["reason"] != "spam link" || f.audit.raw[0].Metadata["listing_id"] != "L-1" {
 			t.Fatalf("metadata = %v", f.audit.raw[0].Metadata)
 		}
@@ -72,7 +72,7 @@ func TestGateWritesAuditBeforeStateChange(t *testing.T) {
 			t.Fatalf("audit events = %d, want 1", len(f.audit.events))
 		}
 		requireEvent(t, f.audit.events[0], "adm-1", "dispute.resolve", "dispute", id,
-			"resolution", "order_id", "status", "ruling", "return_id", "awarded_value")
+			"resolution", "order_id", "status", "ruling", "return_id", "awarded_value", "about_user_ids")
 	})
 
 	t.Run("close report", func(t *testing.T) {
@@ -88,7 +88,7 @@ func TestGateWritesAuditBeforeStateChange(t *testing.T) {
 		if len(evs) != 1 {
 			t.Fatalf("audit events = %d, want 1", len(evs))
 		}
-		requireEvent(t, evs[0], "adm-1", "report.resolve", "report", "rp-1", "status", "listing_id", "resolution_note")
+		requireEvent(t, evs[0], "adm-1", "report.resolve", "report", "rp-1", "status", "listing_id", "resolution_note", "about_user_ids")
 	})
 }
 

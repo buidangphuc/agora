@@ -358,6 +358,7 @@ func TestResolveReportAuditBeforeClose(t *testing.T) {
 func TestResolveReportAuditEventFields_Service(t *testing.T) {
 	e := newRptEnv()
 	e.seedOpen("rp-1", "reporter-9", "L-1")
+	e.mem.SeedSellerListing("seller-7", "L-1")
 	if _, err := e.svc.ResolveReport(context.Background(), "adm-1", "rp-1", store.ReportStatusActioned, "đã gỡ tin"); err != nil {
 		t.Fatal(err)
 	}
@@ -369,7 +370,7 @@ func TestResolveReportAuditEventFields_Service(t *testing.T) {
 	if ev.Action != "report.resolve" || ev.TargetType != "report" || ev.TargetID != "rp-1" || ev.ActorID != "adm-1" {
 		t.Errorf("event = %+v", ev)
 	}
-	if ev.Metadata["status"] != "ACTIONED" || ev.Metadata["listing_id"] != "L-1" || ev.Metadata["resolution_note"] != "đã gỡ tin" {
+	if ev.Metadata["about_user_ids"] != "seller-7" || ev.Metadata["status"] != "ACTIONED" || ev.Metadata["listing_id"] != "L-1" || ev.Metadata["resolution_note"] != "đã gỡ tin" {
 		t.Errorf("metadata = %v", ev.Metadata)
 	}
 	for k, v := range ev.Metadata {

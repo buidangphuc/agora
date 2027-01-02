@@ -426,7 +426,7 @@ func TestEraseAnonymisesClaimantDisputeAndBlanksFreeText(t *testing.T) {
 	urls, _ := r["evidence_urls"].([]any)
 	if r["claimant_id"] != "erased" || r["reason"] != "" || len(urls) != 0 || r["defendant_id"] != "seller-1" ||
 		r["status"] != "RESOLVED" || r["ruling"] != float64(engagementv1.DisputeRuling_DISPUTE_RULING_BUYER_FAVOUR) ||
-		r["resolution"] != "admin text" || r["order_id"] != "o-1" {
+		r["resolution"] != "" || r["order_id"] != "o-1" {
 		t.Fatalf("dispute = %v", r)
 	}
 }

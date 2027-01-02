@@ -579,8 +579,10 @@ services:
     depends_on:
       audit-migrate:
         condition: service_completed_successfully
+      redpanda-init:
+        condition: service_completed_successfully
     environment:
-      <<: *go-env
+      <<: *go-kafka-env
       DATABASE_URL: postgres://audit_app:audit_app_pass@postgres:5432/audit_db?sslmode=disable
       GRPC_PORT: "50066"
 
