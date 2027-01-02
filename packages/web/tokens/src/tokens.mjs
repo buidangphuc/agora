@@ -324,7 +324,7 @@ export const components = {
       row: "max-md:flex max-md:flex-col max-md:border-b max-md:border-border-strong max-md:py-2",
       cell: "max-md:flex max-md:justify-between max-md:gap-3 max-md:border-b-0 max-md:py-1",
       action:
-        "max-md:order-last max-md:block max-md:w-full max-md:border-b-0 max-md:py-2 max-md:[&>*]:w-full",
+        "max-md:order-last max-md:flex max-md:flex-col max-md:w-full max-md:border-b-0 max-md:py-2",
       label: "font-semibold text-sm text-text-secondary md:hidden",
       value: "min-w-0 break-words max-md:text-right",
     },
