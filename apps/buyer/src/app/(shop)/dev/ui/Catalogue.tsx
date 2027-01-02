@@ -432,7 +432,7 @@ export function Catalogue({
           <Statistic
             title="Doanh thu"
             value="12.500.000"
-            prefix="₫"
+            suffix="đ"
             trend={{ value: "8%", isUp: true, label: "so với tuần trước" }}
           />
           <Statistic

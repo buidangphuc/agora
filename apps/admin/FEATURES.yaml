@@ -197,7 +197,7 @@ features:
       total_orders_24h and total_revenue_24h come from analytics order facts
       and recent_traces from Jaeger; each is null/empty when its source is
       unavailable, and the HUD shows an honest "Chưa có dữ liệu" state instead of
-      placeholder figures (never the old 1,420 orders / 384,500,000 ₫).
+      placeholder figures (never the old 1,420 orders / 384.500.000đ).
     entry_route: /admin/cockpit
     services: [admin, gateway, analytics]
     preconditions:
@@ -268,7 +268,7 @@ features:
     persona: admin
     priority: P1
     summary: >-
-      A buyer places and pays an order of 2 x 150,000 ₫; once order.events is ingested
+      A buyer places and pays an order of 2 x 150.000đ; once order.events is ingested
       into order_facts, the admin cockpit's 24h order count rises by at least 1, GMV by at
       least 300,000 (other orders may be paid concurrently) and the order is in
       recent_orders with a total of 300,000 (within 30 s).

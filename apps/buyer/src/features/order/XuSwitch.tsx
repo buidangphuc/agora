@@ -1,13 +1,11 @@
 "use client";
 
-import { formatXu } from "@/components/ui/format";
 import type { ViewCheckoutXu } from "@/lib/gateway/orders";
+import { formatMoney, formatXu } from "@fe-platform/ui";
 import { Checkbox } from "@fe-platform/ui/adapters/Checkbox";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-
-const dong = (amount: number) => `${amount.toLocaleString("vi-VN")}đ`;
 
 function whyNot(xu: ViewCheckoutXu): string {
   if (!xu.available)
@@ -49,7 +47,7 @@ export function XuSwitch({ xu, on }: { xu: ViewCheckoutXu; on: boolean }) {
     <div className="space-y-1">
       <Checkbox checked={checked} onCheckedChange={toggle} label="Dùng xu" />
       <p className="text-sm text-text-secondary">
-        {`Bạn có ${formatXu(xu.balance)} (1 xu = 1đ). Dùng ${formatXu(xu.usable)} để giảm ${dong(xu.usable)}`}
+        {`Bạn có ${formatXu(xu.balance)} (1 xu = 1đ). Dùng ${formatXu(xu.usable)} để giảm ${formatMoney(xu.usable)}`}
       </p>
     </div>
   );

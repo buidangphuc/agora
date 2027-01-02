@@ -102,7 +102,7 @@ export function ShopVoucherForm() {
             onChange={set("type")}
             options={[
               { value: String(DiscountType.PERCENT), label: "Phần trăm (%)" },
-              { value: String(DiscountType.FIXED), label: "Số tiền (₫)" },
+              { value: String(DiscountType.FIXED), label: "Số tiền (đ)" },
             ]}
           />
           <Input
@@ -124,14 +124,14 @@ export function ShopVoucherForm() {
             onChange={set("quota")}
           />
           <Input
-            label="Chi tiêu tối thiểu (₫)"
+            label="Chi tiêu tối thiểu (đ)"
             type="number"
             min={0}
             value={f.minSpend}
             onChange={set("minSpend")}
           />
           <Input
-            label="Giảm tối đa (₫)"
+            label="Giảm tối đa (đ)"
             type="number"
             min={0}
             value={f.maxDiscount}

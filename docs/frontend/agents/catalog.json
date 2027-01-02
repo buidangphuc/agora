@@ -572,9 +572,20 @@
       ]
     },
     {
-      "name": "formatPrice",
+      "name": "formatMoney",
       "kind": "function",
-      "purpose": "Formats a price in Vietnamese dong with a leading ₫ symbol, for example ₫29.990.000.",
+      "purpose": "Money in dong in its one written form, for example 100.000đ.",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": []
+    },
+    {
+      "name": "formatXu",
+      "kind": "function",
+      "purpose": "An amount of xu in its one written form, for example 100.000 xu.",
       "client": false,
       "platforms": [
         "web",
@@ -857,11 +868,6 @@
           "name": "size",
           "required": false,
           "type": "\"sm\" | \"md\" | \"lg\" | \"xl\""
-        },
-        {
-          "name": "showCurrencySymbol",
-          "required": false,
-          "type": "boolean"
         }
       ]
     },

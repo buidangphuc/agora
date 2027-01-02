@@ -1,4 +1,4 @@
-import { formatPrice } from "@fe-platform/ui";
+import { formatMoney } from "@fe-platform/ui";
 import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
 import { Timeline } from "@fe-platform/ui/adapters/Timeline";
 import type { ReactNode } from "react";
@@ -16,8 +16,8 @@ function items(parcel: ParcelRow) {
     ["Mã shop", parcel.shopId],
     ["Từ", parcel.fromProvince],
     ["Đến", parcel.toProvince],
-    ["Thu hộ", formatPrice(parcel.amountToCollect)],
-    ["Giá trị hàng", formatPrice(parcel.goodsValue)],
+    ["Thu hộ", formatMoney(parcel.amountToCollect)],
+    ["Giá trị hàng", formatMoney(parcel.goodsValue)],
     ["Hẹn giao", parcel.promisedAt],
     ["Số lần giao hỏng", String(parcel.attempts)],
   ].map(([label, value]) => ({ key: label, label, children: value }));

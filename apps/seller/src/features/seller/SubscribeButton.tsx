@@ -1,10 +1,9 @@
 "use client";
 
 import { labelOf } from "@fe-platform/contract/views/labels";
-import { useAsyncAction } from "@fe-platform/ui";
+import { formatMoney, useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
-import { formatPrice } from "@/components/ui/format";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Link } from "@fe-platform/ui/adapters/Link";
@@ -104,7 +103,7 @@ export function SubscribeButton({
       >
         <div className="space-y-3">
           <p className="text-sm text-text-primary">
-            Giá gói: {formatPrice(price)}, trừ từ số dư ví của bạn, gồm cả tiền
+            Giá gói: {formatMoney(price)}, trừ từ số dư ví của bạn, gồm cả tiền
             đang giữ.
           </p>
           <p className="text-sm text-text-primary">

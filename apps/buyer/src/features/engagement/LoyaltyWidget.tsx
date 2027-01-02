@@ -1,9 +1,9 @@
 "use client";
 
+import { formatXu } from "@fe-platform/ui";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 
-import { formatXu } from "@/components/ui/format";
 import type { ViewXu } from "@/lib/gateway/xu";
 import { trackEcommerce } from "@fe-platform/analytics";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";

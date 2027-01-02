@@ -1,9 +1,9 @@
 "use client";
 
+import { formatMoney } from "@fe-platform/ui";
 import { useEffect, useState } from "react";
 
 import { getFlashSaleStockAction } from "@/components/flashsale/actions";
-import { formatPrice } from "@/components/ui/format";
 
 /** Plain (client-safe) shape of an active flash-sale campaign, resolved
  *  server-side on the PDP and passed in as a prop. */
@@ -76,7 +76,7 @@ export function LiveFlashSaleStock({
           <span className="uppercase tracking-wider">FLASH SALE</span>
         </div>
         <span className="text-action-primary font-extrabold text-base">
-          {formatPrice(campaign.salePrice, currency)}
+          {formatMoney(campaign.salePrice)}
         </span>
       </div>
 

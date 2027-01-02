@@ -1,6 +1,6 @@
+import { formatMoney } from "@fe-platform/ui";
 import { cookies } from "next/headers";
 
-import { formatPrice } from "@/components/ui/format";
 import { endOfVietnamDay } from "@/domain/dateTime";
 import { listAddresses } from "@/lib/gateway/addresses";
 import { listFollowedSellers } from "@/lib/gateway/engagement";
@@ -47,7 +47,7 @@ function usedUp(v: ViewVoucher): boolean {
 function amountText(v: ViewVoucher): string {
   return v.discountType === DiscountType.PERCENT
     ? `Giảm ${v.discountValue}%`
-    : `Giảm ${formatPrice(v.discountValue)}`;
+    : `Giảm ${formatMoney(v.discountValue)}`;
 }
 
 function Banner({

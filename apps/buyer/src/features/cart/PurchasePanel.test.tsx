@@ -383,7 +383,7 @@ describe("BuyBar", () => {
     };
     const { unmount } = renderPanel(listing, "b");
     expect(
-      within(screen.getByTestId("buy-bar")).getByText("150.000"),
+      within(screen.getByTestId("buy-bar")).getByText("150.000đ"),
     ).toBeInTheDocument();
     unmount();
     renderPanel(
@@ -391,7 +391,7 @@ describe("BuyBar", () => {
       "b",
     );
     expect(
-      within(screen.getByTestId("buy-bar")).getByText("90.000"),
+      within(screen.getByTestId("buy-bar")).getByText("90.000đ"),
     ).toBeInTheDocument();
   });
 

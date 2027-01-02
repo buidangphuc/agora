@@ -26,7 +26,7 @@ export function PriceStockSection({ form }: { form: ListingFormState }) {
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
         <Input
           required
-          label="Giá bán (₫)"
+          label="Giá bán (đ)"
           error={errorOf("price")}
           id="price"
           name="price"

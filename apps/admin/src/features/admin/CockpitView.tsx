@@ -1,5 +1,6 @@
 "use client";
 
+import { formatMoney } from "@fe-platform/ui";
 import React from "react";
 
 import { formatVnClock } from "@/domain/dateTime";
@@ -43,7 +44,7 @@ export interface TraceSummary {
 export interface RecentOrder {
   order_id: string;
   seller_id: string;
-  /** Minor units (₫). */
+  /** Minor units (dong). */
   total: number;
   paid_at: string;
 }
@@ -71,6 +72,10 @@ function count(v: number | null | undefined): string {
   if (typeof v !== "number" || !Number.isFinite(v)) return NO_DATA;
   // Fixed locale: the server render and the browser must format identically.
   return v.toLocaleString("en-US");
+}
+
+function revenue(v: number | null | undefined): string {
+  return formatMoney(v as number) || NO_DATA;
 }
 
 const STATUS_TONE: Record<string, BadgeVariant> = {
@@ -264,8 +269,7 @@ export function CockpitView({
             24h Gross Revenue (GMV)
           </div>
           <div className="mt-3 flex items-baseline gap-2 text-2xl font-bold text-text-primary md:text-3xl">
-            {count(data?.total_revenue_24h)}{" "}
-            <span className="text-sm font-medium text-text-secondary">₫</span>
+            {revenue(data?.total_revenue_24h)}
           </div>
           {typeof data?.total_revenue_24h !== "number" && (
             <div className="mt-2 text-sm text-text-secondary">
@@ -421,7 +425,7 @@ export function CockpitView({
                       </div>
                     </div>
                     <div className="shrink-0 whitespace-nowrap font-mono font-semibold text-text-primary">
-                      {count(o.total)} ₫
+                      {revenue(o.total)}
                     </div>
                   </li>
                 ))}

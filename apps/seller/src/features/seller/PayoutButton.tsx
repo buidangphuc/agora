@@ -1,10 +1,9 @@
 "use client";
 
 import { PAYOUT_BANKS } from "@fe-platform/contract/views/payout-banks";
-import { useAsyncAction } from "@fe-platform/ui";
+import { formatMoney, useAsyncAction } from "@fe-platform/ui";
 import { useRef, useState } from "react";
 
-import { formatPrice } from "@/components/ui/format";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Input } from "@fe-platform/ui/adapters/Input";
@@ -133,7 +132,7 @@ export function PayoutButton({
         onClose={close}
         size="sm"
         title="Xác nhận rút tiền"
-        description={`Có thể rút: ${formatPrice(withdrawable)}`}
+        description={`Có thể rút: ${formatMoney(withdrawable)}`}
         footer={
           <>
             <Button variant="outline" onClick={close} disabled={pending}>
@@ -151,7 +150,7 @@ export function PayoutButton({
       >
         <div className="space-y-3">
           <Input
-            label="Số tiền (₫)"
+            label="Số tiền (đ)"
             type="number"
             min={1}
             max={withdrawable}

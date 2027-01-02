@@ -1,9 +1,9 @@
 "use client";
 
+import { formatMoney } from "@fe-platform/ui";
 import { useId } from "react";
 
 import { CopyText } from "@/components/CopyText";
-import { formatPrice } from "@/components/ui/format";
 import { formatVnMinutes } from "@/domain/dateTime";
 import type { PayoutRow } from "@/lib/gateway/payouts";
 import {
@@ -99,7 +99,7 @@ function warningsOf(step: PayoutStep, payout: PayoutRow): string[] {
   }
   if (payout.sellerBalance < 0) {
     warnings.push(
-      `Ví của người bán đang âm ${formatPrice(-payout.sellerBalance)}. ${STOP}`,
+      `Ví của người bán đang âm ${formatMoney(-payout.sellerBalance)}. ${STOP}`,
     );
   } else if (payout.moneyShort) {
     warnings.push(
@@ -116,7 +116,7 @@ function detailsOf(step: PayoutStep, payout: PayoutRow) {
   const amount = {
     key: "amount",
     label: "Số tiền",
-    children: formatPrice(payout.amount),
+    children: formatMoney(payout.amount),
   };
   if (step === "returned") {
     return [

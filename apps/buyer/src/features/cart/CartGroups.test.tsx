@@ -115,7 +115,7 @@ describe("CartGroups", () => {
       />,
     );
     expect(screen.getByText("Phân loại: Đỏ")).toBeInTheDocument();
-    expect(screen.getByText("300.000")).toBeInTheDocument();
+    expect(screen.getByText("300.000đ")).toBeInTheDocument();
   });
 });
 

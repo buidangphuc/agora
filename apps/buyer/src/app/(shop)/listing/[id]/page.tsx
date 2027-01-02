@@ -1,3 +1,4 @@
+import { formatMoney } from "@fe-platform/ui";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -59,7 +60,7 @@ export const dynamic = "force-dynamic";
 function seoDescription(listing: ViewListing): string {
   return (
     listing.description.trim() ||
-    `Mua ${listing.title} giá ${listing.price.toLocaleString("vi-VN")} ₫ trên Agora.`
+    `Mua ${listing.title} giá ${formatMoney(listing.price)} trên Agora.`
   );
 }
 

@@ -15,7 +15,12 @@ describe("money and xu", () => {
   });
 
   it("draws no amount in place of a zero", () => {
-    for (const value of [undefined, null, Number.NaN, Number.POSITIVE_INFINITY]) {
+    for (const value of [
+      undefined,
+      null,
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+    ]) {
       expect(formatMoney(value as unknown as number)).toBe("");
       expect(formatXu(value as unknown as number)).toBe("");
     }

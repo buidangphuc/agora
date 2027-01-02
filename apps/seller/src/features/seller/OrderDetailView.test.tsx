@@ -2,13 +2,13 @@ import { violations } from "@fe-platform/ui/testing/axe";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { formatMoney } from "@fe-platform/contract/views/money";
 import type { ViewOrder, ViewOrderItem } from "@/lib/gateway/orders";
 import {
   CancelReason,
   OrderStatus,
 } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import { formatMoney } from "@fe-platform/contract/views/money";
 import { OrderDetailView } from "./OrderDetailView";
 
 const line = (

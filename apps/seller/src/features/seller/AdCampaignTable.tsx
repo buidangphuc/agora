@@ -1,9 +1,9 @@
 "use client";
 
-import { formatPrice } from "@/components/ui/format";
 import type { ViewAdCampaign } from "@/lib/gateway/promotion";
 import { AdCampaignStatus } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 import { labelOf } from "@fe-platform/contract/views/labels";
+import { formatMoney } from "@fe-platform/ui";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 import { Tag, type TagColor } from "@fe-platform/ui/adapters/Tag";
@@ -73,19 +73,19 @@ export function AdCampaignTable({
       key: "budget",
       title: "Ngân sách còn lại",
       align: "right",
-      render: (c) => formatPrice(Math.max(0, c.budget - c.spent)),
+      render: (c) => formatMoney(Math.max(0, c.budget - c.spent)),
     },
     {
       key: "bid",
       title: "Giá thầu",
       align: "right",
-      render: (c) => formatPrice(c.bid),
+      render: (c) => formatMoney(c.bid),
     },
     {
       key: "spent",
       title: "Đã chi",
       align: "right",
-      render: (c) => formatPrice(c.spent),
+      render: (c) => formatMoney(c.spent),
     },
     {
       key: "impressions",

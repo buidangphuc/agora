@@ -1,7 +1,7 @@
-import { formatPrice } from "@/components/ui/format";
 import type { ViewCartItem } from "@/lib/gateway/cart";
 import type { ViewCheckoutGroup } from "@/lib/gateway/orders";
 import { shopLabel } from "@/lib/gateway/shops";
+import { formatMoney } from "@fe-platform/ui";
 import { PriceTag } from "@fe-platform/ui/adapters/PriceTag";
 import { Tag } from "@fe-platform/ui/adapters/Tag";
 import { formatDeliveryDate } from "./domain/deliveryDate";
@@ -63,28 +63,28 @@ export function CheckoutGroups({
               ))}
             </ul>
             <div className="space-y-1">
-              <Row label="Tạm tính">{formatPrice(g.itemsSubtotal)}</Row>
+              <Row label="Tạm tính">{formatMoney(g.itemsSubtotal)}</Row>
               {shippingQuoted ? (
                 <Row label="Phí vận chuyển">
                   {g.isFreeShipping ? (
                     <Tag color="success">Freeship</Tag>
                   ) : (
-                    formatPrice(g.shippingFee)
+                    formatMoney(g.shippingFee)
                   )}
                 </Row>
               ) : null}
               {g.shopDiscountAmount > 0 ? (
                 <Row label="Giảm giá shop">
-                  {`-${formatPrice(g.shopDiscountAmount)}`}
+                  {`-${formatMoney(g.shopDiscountAmount)}`}
                 </Row>
               ) : null}
               {g.platformDiscountAmount > 0 ? (
                 <Row label="Giảm giá sàn">
-                  {`-${formatPrice(g.platformDiscountAmount)}`}
+                  {`-${formatMoney(g.platformDiscountAmount)}`}
                 </Row>
               ) : null}
               {g.xuAmount > 0 ? (
-                <Row label="Xu">{`-${formatPrice(g.xuAmount)}`}</Row>
+                <Row label="Xu">{`-${formatMoney(g.xuAmount)}`}</Row>
               ) : null}
               <Row label={g.xuAmount > 0 ? "Còn phải trả" : "Thành tiền"}>
                 <PriceTag price={g.totalAmount} size="md" />

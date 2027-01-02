@@ -1,7 +1,7 @@
-import { formatPrice } from "@/components/ui/format";
 import type { ViewPayout } from "@/lib/gateway/payment";
 import { labelOf } from "@fe-platform/contract/views/labels";
 import { payoutBankName } from "@fe-platform/contract/views/payout-banks";
+import { formatMoney } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import {
   Card,
@@ -25,7 +25,7 @@ const columns: TableColumn<ViewPayout>[] = [
     align: "right",
     render: (p) => (
       <span className="font-semibold tabular-nums">
-        {formatPrice(p.amount)}
+        {formatMoney(p.amount)}
       </span>
     ),
   },

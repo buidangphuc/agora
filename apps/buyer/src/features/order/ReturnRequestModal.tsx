@@ -20,7 +20,8 @@ import { Modal } from "@fe-platform/ui/adapters/Modal";
 import { RadioGroup } from "@fe-platform/ui/adapters/Radio";
 import { Select } from "@fe-platform/ui/adapters/Select";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
-import React, {
+import type React from "react";
+import {
   createContext,
   useContext,
   useEffect,
@@ -421,7 +422,7 @@ export function ReturnRequestForm({
             (amount.field ? (
               <Input
                 required
-                label="Số tiền hoàn (₫)"
+                label="Số tiền hoàn (đ)"
                 error={amountError || undefined}
                 helperText={amountError ? undefined : amount.help || undefined}
                 data-testid="return-amount"

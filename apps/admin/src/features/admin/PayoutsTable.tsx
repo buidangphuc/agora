@@ -1,4 +1,3 @@
-import { formatPrice } from "@/components/ui/format";
 import { formatVnMinutes } from "@/domain/dateTime";
 import { ageText } from "@/features/undos/domain/queues";
 import type { PayoutRow } from "@/lib/gateway/payouts";
@@ -7,6 +6,7 @@ import {
   PayoutRejectReason,
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { labelOf } from "@fe-platform/contract/views/labels";
+import { formatMoney } from "@fe-platform/ui";
 import { Badge } from "@fe-platform/ui/adapters/Badge";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
@@ -34,7 +34,7 @@ const percent = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
 const DASH = "—";
 
 function formatBalance(balance: number): string {
-  return balance < 0 ? `-${formatPrice(-balance)}` : formatPrice(balance);
+  return formatMoney(balance);
 }
 
 const erasedOr = (p: PayoutRow, text: string) =>
@@ -122,7 +122,7 @@ function columnsFor({
       align: "right",
       render: (p) => (
         <span className="whitespace-nowrap font-semibold tabular-nums">
-          {formatPrice(p.amount)}
+          {formatMoney(p.amount)}
         </span>
       ),
     },
@@ -155,7 +155,7 @@ function columnsFor({
       render: (p) => (
         <span className="flex flex-col items-end gap-1 whitespace-nowrap tabular-nums">
           <span>
-            {formatPrice(p.xuIncome)} ({percent.format(p.xuSharePercent)}%)
+            {formatMoney(p.xuIncome)} ({percent.format(p.xuSharePercent)}%)
           </span>
           {p.needsReview && !linkUsers ? <span>Cần kiểm tra</span> : null}
           {p.needsReview && linkUsers ? (

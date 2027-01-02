@@ -29,10 +29,10 @@ _QUALIFYING_SUBTOTAL = 1_000_000  # >= 500k -> free shipping, so total = subtota
 
 
 def _vnd(text: str) -> int:
-    """Parse the VND amount from a summary line, e.g. 'Mã giảm giá (SAVE10):\\n- 100.000 VND'
-    -> 100000. Reads the number immediately before 'VND' so labels like '(SAVE10)'
-    never leak into the amount; falls back to all digits when no 'VND' suffix exists."""
-    m = re.search(r"([\d.]+)\s*VND", text or "")
+    """Parse the dong amount from a summary line, e.g. 'Mã giảm giá (SAVE10):\\n- 100.000đ'
+    -> 100000. Reads the number immediately before 'đ' so labels like '(SAVE10)'
+    never leak into the amount; falls back to all digits when no 'đ' suffix exists."""
+    m = re.search(r"([\d.]+)đ", text or "")
     cleaned = re.sub(r"[^\d]", "", m.group(1) if m else (text or ""))
     return int(cleaned) if cleaned else -1
 

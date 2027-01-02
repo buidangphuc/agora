@@ -162,7 +162,7 @@ export const stateMatrix: Record<string, Record<string, ReactNode>> = {
     discounted: (
       <PriceTag price={29990000} originalPrice={34990000} size="xl" />
     ),
-    noSymbol: <PriceTag price={1000} size="sm" showCurrencySymbol={false} />,
+    small: <PriceTag price={1000} size="sm" />,
   },
   Image: {
     default: <Image src="/lamp.jpg" alt="Desk lamp" aspect="square" />,

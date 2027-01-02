@@ -599,13 +599,10 @@ export namespace components {
         let root_7: string;
         export { root_7 as root };
         export let price: string;
-        export let symbol: string;
         export let original: string;
         export let discount: string;
         export namespace size_3 {
             export namespace sm_6 {
-                let symbol_1: string;
-                export { symbol_1 as symbol };
                 let price_1: string;
                 export { price_1 as price };
                 let original_1: string;
@@ -615,8 +612,6 @@ export namespace components {
             }
             export { sm_6 as sm };
             export namespace md_6 {
-                let symbol_2: string;
-                export { symbol_2 as symbol };
                 let price_2: string;
                 export { price_2 as price };
                 let original_2: string;
@@ -626,8 +621,6 @@ export namespace components {
             }
             export { md_6 as md };
             export namespace lg_4 {
-                let symbol_3: string;
-                export { symbol_3 as symbol };
                 let price_3: string;
                 export { price_3 as price };
                 let original_3: string;
@@ -637,8 +630,6 @@ export namespace components {
             }
             export { lg_4 as lg };
             export namespace xl_1 {
-                let symbol_4: string;
-                export { symbol_4 as symbol };
                 let price_4: string;
                 export { price_4 as price };
                 let original_4: string;

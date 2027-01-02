@@ -1,9 +1,9 @@
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { formatMoney } from "@fe-platform/contract/views/money";
 import { getOrder, getTracking } from "@/lib/gateway/orders";
 import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { formatMoney } from "@fe-platform/contract/views/money";
 
 const state = vi.hoisted(() => ({
   principal: null as null | { id: string; name: string; scopes: string[] },

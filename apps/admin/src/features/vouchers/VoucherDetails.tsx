@@ -1,4 +1,3 @@
-import { formatPrice } from "@/components/ui/format";
 import type { VoucherView } from "@/lib/gateway/vouchers";
 import { labelOf } from "@fe-platform/contract/views/labels";
 import {
@@ -6,6 +5,7 @@ import {
   voucherState,
   voucherStateText,
 } from "@fe-platform/contract/views/vouchers";
+import { formatMoney } from "@fe-platform/ui";
 import { Badge, type BadgeVariant } from "@fe-platform/ui/adapters/Badge";
 import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
 
@@ -25,18 +25,18 @@ export function describeDiscount(
   if (v.discountType === "percent") {
     const cap =
       v.maxDiscount > 0
-        ? `, tối đa ${formatPrice(v.maxDiscount)}`
+        ? `, tối đa ${formatMoney(v.maxDiscount)}`
         : ", không giới hạn mức giảm";
     return `Giảm ${v.discountValue}%${cap}`;
   }
   if (v.discountType === "fixed") {
-    return `Giảm ${formatPrice(v.discountValue)}`;
+    return `Giảm ${formatMoney(v.discountValue)}`;
   }
   return labelOf("discountType", v.discountType);
 }
 
 export function describeMinSpend(minSpend: number): string {
-  return minSpend > 0 ? formatPrice(minSpend) : "Không yêu cầu";
+  return minSpend > 0 ? formatMoney(minSpend) : "Không yêu cầu";
 }
 
 export function VoucherStateBadge({

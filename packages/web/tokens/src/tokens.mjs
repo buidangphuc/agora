@@ -499,31 +499,26 @@ export const components = {
   priceTag: {
     root: "inline-flex flex-wrap items-baseline gap-1",
     price: "flex items-baseline gap-1 tracking-tight text-action-primary",
-    symbol: "font-semibold",
     original: "font-normal text-text-secondary line-through",
     discount:
       "rounded-xs bg-surface-muted font-bold leading-tight text-action-primary",
     size: {
       sm: {
-        symbol: "text-xs",
         price: "text-xs font-bold",
         original: "text-xs",
         discount: "px-1 text-xs",
       },
       md: {
-        symbol: "text-xs",
         price: "text-sm font-bold",
         original: "text-xs",
         discount: "px-1 text-xs",
       },
       lg: {
-        symbol: "text-sm",
         price: "text-xl font-bold",
         original: "text-xs",
         discount: "px-2 text-xs",
       },
       xl: {
-        symbol: "text-xl",
         price: "text-2xl font-black",
         original: "text-sm",
         discount: "px-2 text-xs",

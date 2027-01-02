@@ -62,7 +62,7 @@ def open_plans(world: World) -> None:
 def upgrade_to_pro(world: World) -> None:
     _card(world, "PRO").get_by_role("button", name="Nâng cấp").click()
     dialog = world.page.get_by_role("dialog")
-    expect(dialog).to_contain_text("₫199.000", timeout=timeouts.DEFAULT)
+    expect(dialog).to_contain_text("199.000đ", timeout=timeouts.DEFAULT)
     _confirm(world).click()
     expect(
         world.page.get_by_role("status")

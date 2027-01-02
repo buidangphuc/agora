@@ -1,10 +1,9 @@
+import { formatMoney } from "@fe-platform/ui";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Table } from "@fe-platform/ui/adapters/Table";
 
-import { formatPrice } from "@/components/ui/format";
-import { walletMoney } from "@/components/walletMoney";
 import { formatVnMinutes } from "@/domain/dateTime";
 import type {
   GetStatementResult,
@@ -35,7 +34,7 @@ const itemsOf = (s: StatementDetail, linkSellers: boolean) => [
   ...s.totals.map((t) => ({
     key: `total-${t.type}`,
     label: ledgerTypeLabel(t.type),
-    children: walletMoney(t.amount),
+    children: formatMoney(t.amount),
   })),
   ...(s.commissionRatePercent > 0
     ? [
@@ -51,11 +50,11 @@ const itemsOf = (s: StatementDetail, linkSellers: boolean) => [
         {
           key: "xu",
           label: "Trong đó trả bằng xu",
-          children: walletMoney(s.xuCredited),
+          children: formatMoney(s.xuCredited),
         },
       ]
     : []),
-  { key: "net", label: "Người bán thực nhận", children: walletMoney(s.net) },
+  { key: "net", label: "Người bán thực nhận", children: formatMoney(s.net) },
   ...(s.entries.length > 0
     ? [
         {
@@ -94,12 +93,12 @@ export function StatementView({
       {s.cash ? (
         <div className="space-y-1 text-sm">
           <p>
-            Người bán đã nhận {formatPrice(s.cash.received)} tiền mặt của đơn
+            Người bán đã nhận {formatMoney(s.cash.received)} tiền mặt của đơn
             này. Khoản này không đi qua ví.
           </p>
           {s.cash.givenBack > 0 ? (
             <p>
-              Đã trả lại người mua {formatPrice(s.cash.givenBack)} tiền mặt.
+              Đã trả lại người mua {formatMoney(s.cash.givenBack)} tiền mặt.
             </p>
           ) : null}
         </div>

@@ -1,3 +1,4 @@
+import { formatMoney } from "@fe-platform/ui";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
@@ -11,7 +12,6 @@ import type {
 } from "@/lib/gateway/adjustments";
 import type { ListOpenItemsResult } from "@/lib/gateway/reconciliationItems";
 
-import { walletMoney } from "@/components/walletMoney";
 import { OpenItemsTable } from "./OpenItemsTable";
 import { correctedText, reasonText } from "./domain/adjustment";
 import {
@@ -58,7 +58,7 @@ export function AdjustmentsView({
       align: "right",
       render: (a) => (
         <span className="whitespace-nowrap tabular-nums">
-          {walletMoney(a.amount)}
+          {formatMoney(a.amount)}
         </span>
       ),
     },

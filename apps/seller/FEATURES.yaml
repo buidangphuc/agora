@@ -2027,7 +2027,7 @@ features:
       login: seller
     acceptance:
       - "When a seller has a balance of -199000 since 3/1/2027 because of the refund of an order"
-      - "Then the card says \"Đang nợ ₫199.000 từ 3/1/2027\", \"Lý do: khoản hoàn cho người mua.\" with a link to the order, and \"Tiền bán hàng tiếp theo sẽ bù vào khoản này. Nếu muốn trả ngay, hãy liên hệ Agora.\""
+      - "Then the card says \"Đang nợ 199.000đ từ 3/1/2027\", \"Lý do: khoản hoàn cho người mua.\" with a link to the order, and \"Tiền bán hàng tiếp theo sẽ bù vào khoản này. Nếu muốn trả ngay, hãy liên hệ Agora.\""
     tags: [fintech]
     status: not-testable
     tests:
@@ -2047,7 +2047,7 @@ features:
       login: seller
     acceptance:
       - "When the balance is -199000 and the answer has no debt, and in another case a cause that this build does not know and no order"
-      - "Then the first card says \"Đang nợ ₫199.000\" and \"Chưa tải được lý do.\", and the second \"Lý do: chưa rõ lý do.\" without a link"
+      - "Then the first card says \"Đang nợ 199.000đ\" and \"Chưa tải được lý do.\", and the second \"Lý do: chưa rõ lý do.\" without a link"
     tags: [fintech]
     status: not-testable
     tests:
@@ -2066,7 +2066,7 @@ features:
       login: seller
     acceptance:
       - "When Agora writes off 5000 of a debt of 20000"
-      - "Then the card says \"Đang nợ ₫15.000\" with the same day and cause, and the ledger has the line \"Agora xóa nợ\" with \"₫5.000\""
+      - "Then the card says \"Đang nợ 15.000đ\" with the same day and cause, and the ledger has the line \"Agora xóa nợ\" with \"5.000đ\""
     tags: [fintech]
     status: not-testable
     tests:
@@ -3970,7 +3970,7 @@ features:
       exercised: [payment.v1.GetOrderStatement, payment.v1.ListLedgerEntries]
     acceptance:
       - "When the owning seller opens /seller/orders/[id] of an order paid online with items_subtotal 300 000, shipping 30 000 and shop voucher 20 000 (credited 310 000, commission 14 000 at 500 bps) that was released on 5/1/2027"
-      - "Then the card shows \"Thanh toán đơn hàng\" \"₫310.000\", \"Phí hoa hồng (5%)\" \"-₫14.000\", \"Thực nhận qua ví\" \"₫296.000\" and \"Tiền của đơn này không còn bị giữ từ 5/1/2027.\", and the table \"Bút toán của đơn\" has the two lines"
+      - "Then the card shows \"Thanh toán đơn hàng\" \"310.000đ\", \"Phí hoa hồng (5%)\" \"-14.000đ\", \"Thực nhận qua ví\" \"296.000đ\" and \"Tiền của đơn này không còn bị giữ từ 5/1/2027.\", and the table \"Bút toán của đơn\" has the two lines"
     tags: [seller, fintech]
     status: not-testable
     tests:
@@ -3995,7 +3995,7 @@ features:
       exercised: [payment.v1.GetOrderStatement, payment.v1.ListLedgerEntries]
     acceptance:
       - "When the owning seller opens the order page after a 40% partial return refund has been booked (commission returned 5 600, refund 124 000)"
-      - "Then the card shows \"Hoàn phí hoa hồng\" \"₫5.600\", \"Hoàn tiền cho người mua\" \"-₫124.000\" and the net \"₫177.600\", equal to the net of the answer"
+      - "Then the card shows \"Hoàn phí hoa hồng\" \"5.600đ\", \"Hoàn tiền cho người mua\" \"-124.000đ\" and the net \"177.600đ\", equal to the net of the answer"
     tags: [seller, fintech]
     status: not-testable
     tests:
@@ -4031,7 +4031,7 @@ features:
       login: seller
     acceptance:
       - "When the seller opens a completed cash order of 500 000 without xu and voucher, and one of which 100 000 was given back in cash"
-      - "Then the first card says \"Bạn đã nhận ₫500.000 tiền mặt của đơn này. Khoản này không đi qua ví.\" and \"Đơn này không có bút toán nào qua ví.\", without a net, the second also says \"Bạn đã trả lại người mua ₫100.000 tiền mặt.\", and neither says \"Đơn chưa được đối soát vào ví\""
+      - "Then the first card says \"Bạn đã nhận 500.000đ tiền mặt của đơn này. Khoản này không đi qua ví.\" and \"Đơn này không có bút toán nào qua ví.\", without a net, the second also says \"Bạn đã trả lại người mua 100.000đ tiền mặt.\", and neither says \"Đơn chưa được đối soát vào ví\""
     tags: [fintech]
     status: not-testable
     tests:
@@ -4088,7 +4088,7 @@ features:
       login: seller
     acceptance:
       - "When the sale of an order was booked for another seller, and the owning seller opens the order after Agora credited him 296 000 by a correction"
-      - "Then the card has the one row \"Agora sửa bút toán\" \"₫296.000\" and the same net, no row for a commission, and nothing about the other seller"
+      - "Then the card has the one row \"Agora sửa bút toán\" \"296.000đ\" and the same net, no row for a commission, and nothing about the other seller"
     tags: [fintech]
     status: not-testable
     tests:
@@ -4176,7 +4176,7 @@ features:
       exercised: [payment.v1.GetOrderStatement, payment.v1.ListLedgerEntries]
     acceptance:
       - "When the seller opens /seller/wallet after an order settled with commission 14 000"
-      - "Then the ledger shows a row \"Thanh toán đơn hàng\" and a row \"Phí hoa hồng\" with amount \"-₫14.000\", and the text \"COMMISSION\" appears in no cell"
+      - "Then the ledger shows a row \"Thanh toán đơn hàng\" and a row \"Phí hoa hồng\" with amount \"-14.000đ\", and the text \"COMMISSION\" appears in no cell"
     tags: [seller, fintech]
     status: not-testable
     tests:
@@ -4231,7 +4231,7 @@ features:
     services: [seller]
     acceptance:
       - "When the answer has the credit of a sale, no COMMISSION among its totals and commission_rate_bps 0"
-      - "Then the card shows \"Phí hoa hồng (0%)\" with \"₫0\" and a net equal to the credit"
+      - "Then the card shows \"Phí hoa hồng (0%)\" with \"0đ\" and a net equal to the credit"
     tags: [unit]
     status: not-testable
     tests:
@@ -4353,7 +4353,7 @@ features:
       login: seller
     acceptance:
       - "When a seller opens `/seller/plans` and the catalog has PRO 199000 and PREMIUM 499000 with term_days 30"
-      - "Then the PRO card shows `₫199.000/ 30 ngày` and the PREMIUM card shows `₫499.000/ 30 ngày` and no card shows a price above `₫499.000`"
+      - "Then the PRO card shows `199.000đ/ 30 ngày` and the PREMIUM card shows `499.000đ/ 30 ngày` and no card shows a price above `499.000đ`"
     tags: [unit]
     status: not-testable
     notes: "VERIFIED BY `apps/seller/src/app/seller/plans/page.test.tsx` `renders prices per term in whole VND`"
@@ -4470,7 +4470,7 @@ features:
       login: seller
     acceptance:
       - "When a FREE seller activates the PRO `Nâng cấp` button"
-      - "Then a dialog shows `₫199.000`, the wallet-debit wording and the immediate-upgrade text, and `Subscribe` has not been called until the seller confirms"
+      - "Then a dialog shows `199.000đ`, the wallet-debit wording and the immediate-upgrade text, and `Subscribe` has not been called until the seller confirms"
     tags: [unit]
     status: not-testable
     notes: "VERIFIED BY `apps/seller/src/features/seller/SubscribeButton.test.tsx` `upgrade dialog states price before any write`"
@@ -4764,7 +4764,7 @@ features:
       exercised: [promotion.v1.SponsoredService.ListMyAdCampaigns, promotion.v1.SponsoredService.PauseAdCampaign, promotion.v1.SponsoredService.ResumeAdCampaign, promotion.v1.SponsoredService.CreateAdCampaign]
     acceptance:
       - "When a seller who created a campaign with budget 50 000 and bid 1 000 reloads `/seller/ads`"
-      - "Then the table shows one row with \"₫1.000\" bid, \"₫50.000\" budget, \"₫0\" spent, \"₫50.000\" remaining, 0 impressions, 0 clicks and \"Đang chạy\""
+      - "Then the table shows one row with \"1.000đ\" bid, \"50.000đ\" budget, \"0đ\" spent, \"50.000đ\" remaining, 0 impressions, 0 clicks and \"Đang chạy\""
     tags: [seller, promo, ads]
     status: not-testable
     tests:
@@ -4789,7 +4789,7 @@ features:
       exercised: [promotion.v1.SponsoredService.ListMyAdCampaigns, promotion.v1.SponsoredService.PauseAdCampaign, promotion.v1.SponsoredService.ResumeAdCampaign, promotion.v1.SponsoredService.CreateAdCampaign]
     acceptance:
       - "When a buyer's click has charged the campaign once at bid 1 000 and the seller opens `/seller/ads`"
-      - "Then the row shows \"₫1.000\" spent, \"₫49.000\" remaining, 1 click and at least 1 impression"
+      - "Then the row shows \"1.000đ\" spent, \"49.000đ\" remaining, 1 click and at least 1 impression"
     tags: [seller, promo, ads]
     status: not-testable
     tests:
@@ -4922,7 +4922,7 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - "When a campaign has spent so that remaining budget (₫400) is below its bid (₫500 or more) and the seller opens `/seller/ads`"
+      - "When a campaign has spent so that remaining budget (400đ) is below its bid (500đ or more) and the seller opens `/seller/ads`"
       - "Then the row shows \"Hết ngân sách\" and the resume button is disabled, and if the action is still forced the error toast reads \"Ngân sách còn lại thấp hơn giá thầu, không thể tiếp tục chạy.\" and the status is unchanged"
     tags: [unit]
     status: not-testable
@@ -4994,7 +4994,7 @@ features:
       login: seller
     acceptance:
       - "When the seller submits a campaign with bid 499"
-      - "Then the field error \"Giá thầu tối thiểu là ₫500.\" is shown and no `CreateAdCampaign` call is made"
+      - "Then the field error \"Giá thầu tối thiểu là 500đ.\" is shown and no `CreateAdCampaign` call is made"
     tags: [unit]
     status: not-testable
     notes: "VERIFIED BY `apps/seller/src/features/seller/SellerForms.test.tsx` `rejects bid below 500`. Unit level; not producible end to end."
@@ -5013,7 +5013,7 @@ features:
       exercised: [promotion.v1.SponsoredService.ListMyAdCampaigns, promotion.v1.SponsoredService.PauseAdCampaign, promotion.v1.SponsoredService.ResumeAdCampaign, promotion.v1.SponsoredService.CreateAdCampaign]
     acceptance:
       - "When the seller submits a campaign with bid 500 and budget 5 000"
-      - "Then the campaign is created and appears in the list as \"Đang chạy\" with \"₫500\" bid"
+      - "Then the campaign is created and appears in the list as \"Đang chạy\" with \"500đ\" bid"
     tags: [seller, promo, ads]
     status: not-testable
     tests:

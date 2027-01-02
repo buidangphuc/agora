@@ -1,11 +1,10 @@
 "use client";
 
-import { formatPrice } from "@/components/ui/format";
 import { formatDateTime } from "@/domain/dateTime";
 import type { MyCampaignRow } from "@/lib/gateway/promotion";
 import { CampaignStatus } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 import { labelOf } from "@fe-platform/contract/views/labels";
-import { useAsyncAction } from "@fe-platform/ui";
+import { formatMoney, useAsyncAction } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import {
@@ -74,7 +73,7 @@ export function FlashSaleTab({
                   <span>{titles[r.listingId] ?? r.listingId}</span>
                 </p>
                 <p className="text-sm text-text-secondary">
-                  {formatPrice(r.salePrice)} · {formatDateTime(r.startsAt)} –{" "}
+                  {formatMoney(r.salePrice)} · {formatDateTime(r.startsAt)} –{" "}
                   {formatDateTime(r.endsAt)}
                   {r.perBuyerLimit > 0 &&
                     ` · Tối đa ${r.perBuyerLimit} sản phẩm mỗi người`}

@@ -8,8 +8,8 @@ Package UI-A of `plans/ui-system/plan.md`. Each task is red first.
 
 ## 2. Money
 
-- [ ] 2.1 `formatMoney` of the contract package in every app and in `ui`; `format.ts` of `ui`, the hand-made formatters and their tests go (unit)
-- [ ] 2.2 The e2e literals that read the old form (e2e)
+- [x] 2.1 `formatMoney` of the contract package in every app and in `ui`; `format.ts` of `ui`, the hand-made formatters and their tests go (unit)
+- [x] 2.2 The e2e literals that read the old form (e2e)
 
 ## 3. Components
 

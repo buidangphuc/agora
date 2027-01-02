@@ -1,6 +1,7 @@
 "use server";
 
 import { Code, ConnectError } from "@connectrpc/connect";
+import { formatMoney } from "@fe-platform/ui";
 import { revalidatePath } from "next/cache";
 
 import { imageSizeError } from "@/features/listing/domain/image";
@@ -301,7 +302,7 @@ export async function createAdCampaignAction(
   if (!(budget > 0) || !(bid > 0)) {
     return fail("Ngân sách và giá thầu phải lớn hơn 0.");
   }
-  if (bid < 500) return fail("Giá thầu tối thiểu là ₫500.");
+  if (bid < 500) return fail(`Giá thầu tối thiểu là ${formatMoney(500)}.`);
   if (!Number.isSafeInteger(budget)) {
     return fail("Ngân sách phải là số nguyên.");
   }

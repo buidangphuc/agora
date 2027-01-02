@@ -45,7 +45,7 @@ function clientsWith(
 describe("toProductView", () => {
   it("formats a bigint minor-unit price and flags published", () => {
     const v = toProductView(listing());
-    expect(v.price).toContain("250,000");
+    expect(v.price).toContain("250.000đ");
     expect(v.published).toBe(true);
     expect(
       toProductView(listing({ status: ListingStatus.DRAFT })).published,
@@ -217,8 +217,8 @@ describe("toProductView variants", () => {
       }),
     );
     expect(v.variants.map((x) => x.name)).toEqual(["Blue", "Red"]);
-    expect(v.variants[0]?.price).toContain("250,000");
-    expect(v.variants[1]?.price).toContain("300,000");
+    expect(v.variants[0]?.price).toContain("250.000đ");
+    expect(v.variants[1]?.price).toContain("300.000đ");
     expect(v.stock).toBe(3);
   });
 });

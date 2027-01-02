@@ -128,7 +128,7 @@ describe("OrderSummary", () => {
     const bar = screen.getByTestId("mobile-summary-bar");
     expect(bar.className).toContain("lg:hidden");
     expect(bar.className).toContain("fixed");
-    expect(within(bar).getByText("777.000")).toBeInTheDocument();
+    expect(within(bar).getByText("777.000đ")).toBeInTheDocument();
     expect(within(bar).getByRole("button", { name: "Tiếp tục" })).toBeVisible();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 

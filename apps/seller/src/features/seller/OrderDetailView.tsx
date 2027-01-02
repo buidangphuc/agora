@@ -1,7 +1,6 @@
 import { formatMoney } from "@/features/seller/domain/amounts";
-import React from "react";
+import type React from "react";
 
-import { formatPrice } from "@/components/ui/format";
 import { formatNumericDate } from "@/domain/dateTime";
 import { getImageUrl } from "@/domain/media";
 import type {
@@ -50,7 +49,7 @@ const itemColumns: TableColumn<ViewOrderItem>[] = [
           {it.bundleId ? <Tag color="success">Combo</Tag> : null}
           {it.bundleDiscount > 0 ? (
             <div className="text-xs text-text-secondary">
-              Giảm giá combo: -{formatPrice(it.bundleDiscount)}
+              Giảm giá combo: -{formatMoney(it.bundleDiscount)}
             </div>
           ) : null}
         </div>

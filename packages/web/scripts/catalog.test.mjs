@@ -47,7 +47,8 @@ describe("catalog", () => {
       "Tag",
       "Timeline",
       "ToastProvider",
-      "formatPrice",
+      "formatMoney",
+      "formatXu",
       "initials",
       "useAsyncAction",
       "useRouteRetry",
@@ -87,7 +88,7 @@ describe("catalog", () => {
     expect(byName.NativeSelect.client).toBe(false);
     expect(byName.Alert.client).toBe(false);
     expect(byName.Image.client).toBe(false);
-    expect(byName.formatPrice.kind).toBe("function");
+    expect(byName.formatMoney.kind).toBe("function");
     for (const n of ["Tag", "Badge", "Empty", "Result"])
       expect(byName[n].client).toBe(false);
     for (const n of [

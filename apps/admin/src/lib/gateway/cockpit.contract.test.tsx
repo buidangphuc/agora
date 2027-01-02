@@ -66,7 +66,7 @@ describe("the answer of the gateway in the cockpit page", () => {
 
     expect(screen.getByText("● Prometheus kết nối")).toBeInTheDocument();
     const cards = screen.getByTestId("cockpit_metrics").textContent;
-    for (const figure of ["50.0", "27.0", "1,234", "98,765,000"]) {
+    for (const figure of ["50.0", "27.0", "1,234", "98.765.000đ"]) {
       expect(cards).toContain(figure);
     }
 

@@ -38,5 +38,4 @@ export * from "@fe-platform/ui/adapters/Spin";
 export * from "@fe-platform/ui/adapters/ToastProvider";
 // Shared
 export * from "./FloatingChatBubble";
-export * from "./format";
 export type { Tone } from "./tones";

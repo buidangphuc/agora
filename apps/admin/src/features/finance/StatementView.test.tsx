@@ -7,10 +7,9 @@ import {
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { violations } from "@fe-platform/ui/testing/axe";
 
-import { formatMoney } from "@fe-platform/contract/views/money";
-import { walletMoney } from "@/components/walletMoney";
 import type { StatementDetail } from "@/lib/gateway/payments";
 import type { LedgerRow } from "@/lib/gateway/wallets";
+import { formatMoney } from "@fe-platform/contract/views/money";
 
 import { StatementView } from "./StatementView";
 import { ledgerTypeLabel } from "./domain/ledgerLabels";
@@ -109,7 +108,7 @@ describe("StatementView", () => {
     }
     for (const amount of [-2518, 21393, 456650]) {
       expect(
-        screen.getByText(walletMoney(amount), { selector: "dd, dd *" }),
+        screen.getByText(formatMoney(amount), { selector: "dd, dd *" }),
       ).toBeInTheDocument();
     }
   });

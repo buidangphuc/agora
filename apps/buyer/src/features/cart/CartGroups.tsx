@@ -1,6 +1,6 @@
-import { formatPrice } from "@/components/ui/format";
 import { shopHref, shopLabel } from "@/lib/gateway/shops";
 import { getImageUrl } from "@/lib/media";
+import { formatMoney } from "@fe-platform/ui";
 import { Card, CardHeader, CardTitle } from "@fe-platform/ui/adapters/Card";
 import { Image } from "@fe-platform/ui/adapters/Image";
 import { Link } from "@fe-platform/ui/adapters/Link";
@@ -68,7 +68,7 @@ export function CartGroups({ groups }: { groups: ShopGroup[] }) {
                     ) : null}
                     {isComboLine(it) ? (
                       <div className="text-xs text-text-secondary">
-                        Giảm giá combo: -{formatPrice(it.bundleDiscount)}
+                        Giảm giá combo: -{formatMoney(it.bundleDiscount)}
                       </div>
                     ) : null}
                     <div>

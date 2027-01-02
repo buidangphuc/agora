@@ -1,6 +1,7 @@
 "use client";
 
 import type { AiProvenance } from "@/lib/analytics/ai";
+import { formatMoney } from "@fe-platform/ui";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Link } from "@fe-platform/ui/adapters/Link";
 
@@ -128,7 +129,7 @@ export function AssistantChatView({
                           )}
                           <div className="flex items-center gap-2 mt-1">
                             <span className="text-base font-black text-text-danger">
-                              {p.price.toLocaleString()} ₫
+                              {formatMoney(p.price)}
                             </span>
                             {p.discount_rate > 0 && (
                               <span className="text-xs font-bold bg-surface-danger text-text-danger px-1.5 py-0.5 rounded">

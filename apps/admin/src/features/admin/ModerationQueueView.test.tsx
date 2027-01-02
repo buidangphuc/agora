@@ -10,12 +10,12 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { formatMoney } from "@fe-platform/contract/views/money";
 import {
   MODERATION_FORBIDDEN_WORDS,
   forbiddenMatches,
   visibleText,
 } from "@/test/forbiddenWords";
+import { formatMoney } from "@fe-platform/contract/views/money";
 import { ModerationQueueView } from "./ModerationQueueView";
 import { moderateListingAction } from "./moderationActions";
 import { resolveReviewItemAction } from "./reviewItemActions";

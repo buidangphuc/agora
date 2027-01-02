@@ -5,7 +5,7 @@ import type { MyVoucherRow } from "@/lib/gateway/promotion";
 import { DiscountType } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 import { labelOf } from "@fe-platform/contract/views/labels";
 import { voucherStateText } from "@fe-platform/contract/views/vouchers";
-import { useAsyncAction } from "@fe-platform/ui";
+import { formatMoney, useAsyncAction } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import {
@@ -25,7 +25,7 @@ import { ShopVoucherForm } from "./ShopVoucherForm";
 function discountText(r: MyVoucherRow): string {
   if (r.discountType === DiscountType.PERCENT) return `${r.discountValue}%`;
   if (r.discountType === DiscountType.FIXED)
-    return `${r.discountValue.toLocaleString("vi-VN")}₫`;
+    return formatMoney(r.discountValue);
   return labelOf("discountType", DiscountType[r.discountType]);
 }
 
