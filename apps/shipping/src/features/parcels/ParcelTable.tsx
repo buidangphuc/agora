@@ -6,8 +6,11 @@ import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 import type { ParcelRow } from "./domain/rows";
 import { directionText, stateMeaning, stateText } from "./domain/words";
 
-export function parcelHref(code: string): string {
-  return `/parcels/${encodeURIComponent(code)}`;
+export function parcelHref(code: string, listPath = "/parcels"): string {
+  const path = `/parcels/${encodeURIComponent(code)}`;
+  return listPath === "/parcels"
+    ? path
+    : `${path}?from=${encodeURIComponent(listPath)}`;
 }
 
 export function shopHref(shopId: string): string {
@@ -19,11 +22,15 @@ export function ParcelTable({
   rows,
   leading = [],
   trailing = [],
+  listPath,
+  shopHref: shopLink = shopHref,
 }: {
   caption: string;
   rows: ParcelRow[];
   leading?: TableColumn<ParcelRow>[];
   trailing?: TableColumn<ParcelRow>[];
+  listPath?: string;
+  shopHref?: (shopId: string) => string;
 }) {
   return (
     <Table<ParcelRow>
@@ -39,7 +46,11 @@ export function ParcelTable({
           key: "code",
           title: "Mã kiện",
           render: (row) => (
-            <Link href={parcelHref(row.code)} variant="ghost" size="sm">
+            <Link
+              href={parcelHref(row.code, listPath)}
+              variant="ghost"
+              size="sm"
+            >
               {row.code}
             </Link>
           ),
@@ -48,7 +59,7 @@ export function ParcelTable({
           key: "shop",
           title: "Shop",
           render: (row) => (
-            <Link href={shopHref(row.shopId)} variant="ghost" size="sm">
+            <Link href={shopLink(row.shopId)} variant="ghost" size="sm">
               {row.shopName}
             </Link>
           ),

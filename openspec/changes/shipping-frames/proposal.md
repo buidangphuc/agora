@@ -28,7 +28,7 @@ initiative: ui-system
 
 ## Non-functional requirements
 
-- One page reads shop names with one call per 100 ids. A failed read shows the ids and does not fail the page.
+- One page reads shop names with one call per 100 ids. A failed read shows the ids and does not fail the page. A page waits for the names at most 800 ms, then shows the ids.
 
 ## Data classification
 

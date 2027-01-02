@@ -1,4 +1,8 @@
 import { Timestamp } from "@bufbuild/protobuf";
+import {
+  cursorHref,
+  readCursorPage,
+} from "@fe-platform/ui/adapters/cursorStack";
 
 import { STATES } from "./moves";
 
@@ -84,6 +88,35 @@ export function listRequest(filters: ParcelFilters) {
     pageSize: PAGE_SIZE,
     pageToken: filters.pageToken,
   };
+}
+
+export function pageParams(filters: ParcelFilters, params: SearchParams) {
+  const query = listHref(filters, { pageToken: "" }).split("?")[1] ?? "";
+  const { cursor, back, page } = params;
+  return {
+    ...Object.fromEntries(new URLSearchParams(query)),
+    cursor,
+    back,
+    page,
+  };
+}
+
+export function listAddress(
+  filters: ParcelFilters,
+  params: SearchParams,
+): string {
+  if (filters.search) {
+    return listHref(filters, { search: "", pageToken: "" });
+  }
+  const query = pageParams(filters, params);
+  return cursorHref("/parcels", query, readCursorPage(query));
+}
+
+export function listPathFrom(from: string | string[] | undefined): string {
+  if (typeof from !== "string") return "/parcels";
+  return from === "/parcels" || from.startsWith("/parcels?")
+    ? withoutSearch(from)
+    : "/parcels";
 }
 
 export function withoutSearch(path: string): string {

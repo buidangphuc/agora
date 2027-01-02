@@ -3,10 +3,9 @@ import type { Metadata } from "next";
 import { ParcelsView } from "@/features/parcels/ParcelsView";
 import {
   type SearchParams,
-  listHref,
+  listAddress,
   listRequest,
   parseFilters,
-  withoutSearch,
 } from "@/features/parcels/domain/filters";
 import { toParcelRow } from "@/features/parcels/domain/rows";
 import { loadProvinces } from "@/lib/provinces";
@@ -26,7 +25,7 @@ export default async function ParcelsPage({
   const params = await searchParams;
   const filters = parseFilters(params);
   const answer = await load(
-    withoutSearch(listHref(filters)),
+    listAddress(filters, params),
     async ({ logistics, shop }) => {
       const list = await logistics.listParcels(listRequest(filters));
       const ids = list.parcels.map((parcel) => parcel.shopId);

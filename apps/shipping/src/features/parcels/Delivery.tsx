@@ -1,5 +1,6 @@
 import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
 
+import { Problem } from "./Problem";
 import { ReadFailed } from "./ReadFailed";
 import type { DeliveryRow } from "./domain/delivery";
 
@@ -20,9 +21,19 @@ export function DeliveryLoading() {
   return <p className="text-text-secondary">Đang tải địa chỉ</p>;
 }
 
-export function Delivery({ delivery }: { delivery?: DeliveryRow }) {
+export function Delivery({
+  delivery,
+  problem,
+}: {
+  delivery?: DeliveryRow;
+  problem?: string;
+}) {
   if (!delivery) {
-    return <ReadFailed text="Chưa tải được địa chỉ" />;
+    return problem === "forbidden" ? (
+      <Problem kind={problem} />
+    ) : (
+      <ReadFailed text="Chưa tải được địa chỉ" />
+    );
   }
   return (
     <>

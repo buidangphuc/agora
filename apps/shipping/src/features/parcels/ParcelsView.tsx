@@ -11,7 +11,9 @@ import { ParcelBoard } from "./ParcelBoard";
 import {
   type ParcelFilters,
   type SearchParams,
+  listAddress,
   listHref,
+  pageParams,
 } from "./domain/filters";
 import { STATES } from "./domain/moves";
 import type { ParcelRow, ProvinceOption } from "./domain/rows";
@@ -76,17 +78,6 @@ function filtered(filters: ParcelFilters): boolean {
   return listHref(filters, { pageToken: "" }) !== "/parcels";
 }
 
-function pageParams(filters: ParcelFilters, params: SearchParams) {
-  const query = listHref(filters, { pageToken: "" }).split("?")[1] ?? "";
-  const { cursor, back, page } = params;
-  return {
-    ...Object.fromEntries(new URLSearchParams(query)),
-    cursor,
-    back,
-    page,
-  };
-}
-
 export function ParcelsView({
   rows,
   filters,
@@ -109,18 +100,20 @@ export function ParcelsView({
   return (
     <div className="space-y-4">
       <PageHeader app="work" title="Kiện hàng" />
-      <FilterBar
-        label="Trạng thái kiện"
-        filters={[0, ...STATES].map((state) => ({
-          id: String(state),
-          label: state ? stateText(state) : "Tất cả",
-        }))}
-        current={String(filters.state)}
-        hrefFor={(id) =>
-          listHref(filters, { state: Number(id), pageToken: "" })
-        }
-        clearHref={filtered(filters) ? "/parcels" : undefined}
-      />
+      <div className="max-md:[&>nav>*]:shrink-0 max-md:[&>nav>*]:whitespace-nowrap max-md:[&>nav]:flex-nowrap max-md:[&>nav]:overflow-x-auto">
+        <FilterBar
+          label="Trạng thái kiện"
+          filters={[0, ...STATES].map((state) => ({
+            id: String(state),
+            label: state ? stateText(state) : "Tất cả",
+          }))}
+          current={String(filters.state)}
+          hrefFor={(id) =>
+            listHref(filters, { state: Number(id), pageToken: "" })
+          }
+          clearHref={filtered(filters) ? "/parcels" : undefined}
+        />
+      </div>
       {filters.shopId ? (
         <p className="flex flex-wrap items-center gap-3 text-sm text-text-primary">
           <span>Shop: {shopName ?? filters.shopId}</span>
@@ -134,7 +127,13 @@ export function ParcelsView({
         </p>
       ) : null}
       <FilterForm filters={filters} provinces={provinces} />
-      <ParcelBoard rows={rows} canEdit={canEdit} problem={problem} />
+      <ParcelBoard
+        rows={rows}
+        canEdit={canEdit}
+        problem={problem}
+        filters={filters}
+        listPath={listAddress(filters, params)}
+      />
       {problem ? null : (
         <Pagination
           pathname="/parcels"

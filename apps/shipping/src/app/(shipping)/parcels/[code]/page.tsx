@@ -4,6 +4,10 @@ import { Suspense } from "react";
 
 import { DeliveryLoading } from "@/features/parcels/Delivery";
 import { ParcelDetailView } from "@/features/parcels/ParcelDetailView";
+import {
+  type SearchParams,
+  listPathFrom,
+} from "@/features/parcels/domain/filters";
 import { toEventRow, toParcelRow } from "@/features/parcels/domain/rows";
 import { loadProvinces } from "@/lib/provinces";
 import { canEdit, load } from "@/lib/session";
@@ -18,8 +22,10 @@ export const metadata: Metadata = {
 
 export default async function ParcelPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ code: string }>;
+  searchParams: Promise<SearchParams>;
 }) {
   const { code } = await params;
   const path = `/parcels/${encodeURIComponent(code)}`;
@@ -31,8 +37,10 @@ export default async function ParcelPage({
   if (!answer.ok && answer.code === "not_found") notFound();
   const parcel = answer.ok ? answer.value.parcel : undefined;
   const provinces = parcel ? await loadProvinces() : [];
+  const { from } = await searchParams;
   return (
     <ParcelDetailView
+      listPath={listPathFrom(from)}
       parcel={
         answer.ok && parcel
           ? toParcelRow(parcel, provinces, answer.value.shops)

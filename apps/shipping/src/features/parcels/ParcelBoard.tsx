@@ -7,6 +7,7 @@ import { useState } from "react";
 import { MoveDialog } from "./MoveDialog";
 import { ParcelTable } from "./ParcelTable";
 import { Problem } from "./Problem";
+import { type ParcelFilters, listHref } from "./domain/filters";
 import { MAX_MOVES, commonMoves, commonState } from "./domain/moves";
 import type { ParcelRow } from "./domain/rows";
 import { moveText } from "./domain/words";
@@ -15,10 +16,14 @@ export function ParcelBoard({
   rows,
   canEdit,
   problem,
+  filters,
+  listPath,
 }: {
   rows: ParcelRow[];
   canEdit: boolean;
   problem?: string;
+  filters: ParcelFilters;
+  listPath: string;
 }) {
   const [codes, setCodes] = useState<string[]>([]);
   const [dialog, setDialog] = useState<{
@@ -66,6 +71,8 @@ export function ParcelBoard({
         <ParcelTable
           caption="Danh sách kiện"
           rows={rows}
+          listPath={listPath}
+          shopHref={(shopId) => listHref(filters, { shopId, pageToken: "" })}
           leading={
             canEdit
               ? [
