@@ -197,7 +197,7 @@ func (h *Handler) HideReview(
 	if err := requireStaff(ctx, staffperm.ReviewHide); err != nil {
 		return nil, err
 	}
-	err := h.reviewSvc.HideReview(ctx, userID(ctx), req.GetReviewId(), req.GetReason())
+	err := h.reviewSvc.HideReview(ctx, userID(ctx), req.GetReviewId(), req.GetReasonCode(), req.GetReason())
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
@@ -210,7 +210,7 @@ func (h *Handler) UnhideReview(
 	if err := requireStaff(ctx, staffperm.ReviewHide); err != nil {
 		return nil, err
 	}
-	if err := h.reviewSvc.UnhideReview(ctx, userID(ctx), req.GetReviewId(), req.GetReason()); err != nil {
+	if err := h.reviewSvc.UnhideReview(ctx, userID(ctx), req.GetReviewId(), req.GetReasonCode(), req.GetReason()); err != nil {
 		return nil, h.fail(ctx, err)
 	}
 	return &engagementv1.UnhideReviewResponse{}, nil
@@ -237,6 +237,7 @@ func (h *Handler) ListHiddenReviews(
 	for _, r := range revs {
 		hidden = append(hidden, &engagementv1.HiddenReview{
 			Review: toWireReview(r), HiddenAt: timestamppb.New(*r.HiddenAt), Reason: r.HideReason,
+			ReasonCode: wireStatus[engagementv1.HideReviewReason](r.HideReasonCode),
 		})
 	}
 	return &engagementv1.ListHiddenReviewsResponse{Reviews: hidden, Page: reviewPageResponse(offset, len(revs), total)}, nil

@@ -75,7 +75,7 @@ service EngagementService {
   rpc CreateDispute(CreateDisputeRequest) returns (CreateDisputeResponse);
   // GetDispute answers the claimant or the defendant with engagement:read, and a
   // user with the staff permission dispute.view with or without it; anyone else
-  // gets NOT_FOUND. Of the parties, the seller of the order gets the state, the ruling, reason_code and reason; evidence_urls and resolution are empty, unless he holds dispute.view and so reads as staff.
+  // gets NOT_FOUND. Of the parties, the seller of the order gets evidence_urls and resolution empty (the state, the ruling, reason_code and reason are sent), unless he holds dispute.view and so reads as staff.
   rpc GetDispute(GetDisputeRequest) returns (GetDisputeResponse);
   // ResolveDispute needs a user with the staff permission dispute.decide. Transitions: OPEN to INVESTIGATING or REJECTED;
   // INVESTIGATING to INVESTIGATING (note update), RESOLVED or REJECTED; every other one, OPEN to RESOLVED and any move out of RESOLVED or REJECTED

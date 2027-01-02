@@ -41,10 +41,10 @@ func allCalls() []rpcCall {
 	page := &commonv1.PageRequest{PageSize: 10}
 	return []rpcCall{
 		{"HideReview", gateAdmin, func(h *rpc.Handler, c context.Context) error {
-			return e(h.HideReview(c, &engagementv1.HideReviewRequest{ReviewId: "r-1", Reason: "spam"}))
+			return e(h.HideReview(c, &engagementv1.HideReviewRequest{ReviewId: "r-1", Reason: "spam", ReasonCode: engagementv1.HideReviewReason_HIDE_REVIEW_REASON_OTHER}))
 		}},
 		{"UnhideReview", gateAdmin, func(h *rpc.Handler, c context.Context) error {
-			return e(h.UnhideReview(c, &engagementv1.UnhideReviewRequest{ReviewId: "r-1", Reason: "wrong hide"}))
+			return e(h.UnhideReview(c, &engagementv1.UnhideReviewRequest{ReviewId: "r-1", Reason: "wrong hide", ReasonCode: engagementv1.UnhideReviewReason_UNHIDE_REVIEW_REASON_OTHER}))
 		}},
 		{"ListHiddenReviews", gateAdmin, func(h *rpc.Handler, c context.Context) error {
 			return e(h.ListHiddenReviews(c, &engagementv1.ListHiddenReviewsRequest{ListingId: "l-1"}))
@@ -90,7 +90,7 @@ func allCalls() []rpcCall {
 			return e(h.AnswerQuestion(c, &engagementv1.AnswerQuestionRequest{QuestionId: "q-1", AnswerText: "a"}))
 		}},
 		{"CreateDispute", gateWrite, func(h *rpc.Handler, c context.Context) error {
-			return e(h.CreateDispute(c, &engagementv1.CreateDisputeRequest{OrderId: "order-1", Reason: "broken", ReturnId: "r-1"}))
+			return e(h.CreateDispute(c, &engagementv1.CreateDisputeRequest{ReasonCode: engagementv1.DisputeReason_DISPUTE_REASON_OTHER, OrderId: "order-1", Reason: "broken", ReturnId: "r-1"}))
 		}},
 		{"CreateReport", gateWrite, func(h *rpc.Handler, c context.Context) error {
 			return e(h.CreateReport(c, &engagementv1.CreateReportRequest{TargetType: engagementv1.ReportTargetType_REPORT_TARGET_TYPE_LISTING, TargetId: reportListing, Reason: listingv1.ModerationReason_MODERATION_REASON_COUNTERFEIT}))

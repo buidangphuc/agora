@@ -3,6 +3,7 @@ package engagement_test
 import (
 	"context"
 	"errors"
+	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 	"reflect"
 	"sort"
 	"testing"
@@ -44,7 +45,7 @@ func TestGateWritesAuditBeforeStateChange(t *testing.T) {
 
 	t.Run("hide review", func(t *testing.T) {
 		f := newHideFixture(ctx, t)
-		if err := f.svc.HideReview(ctx, "adm-1", f.review.ID, "spam link"); err != nil {
+		if err := f.svc.HideReview(ctx, "adm-1", f.review.ID, engagementv1.HideReviewReason_HIDE_REVIEW_REASON_OTHER, "spam link"); err != nil {
 			t.Fatal(err)
 		}
 		if got := f.log.calls; !reflect.DeepEqual(got, []string{"audit", "hide"}) {
@@ -53,7 +54,7 @@ func TestGateWritesAuditBeforeStateChange(t *testing.T) {
 		if len(f.audit.raw) != 1 {
 			t.Fatalf("audit events = %d, want 1", len(f.audit.raw))
 		}
-		requireEvent(t, f.audit.raw[0], "adm-1", "review.hide", "review", f.review.ID, "reason", "listing_id")
+		requireEvent(t, f.audit.raw[0], "adm-1", "review.hide", "review", f.review.ID, "reason", "reason_code", "listing_id")
 		if f.audit.raw[0].Metadata["reason"] != "spam link" || f.audit.raw[0].Metadata["listing_id"] != "L-1" {
 			t.Fatalf("metadata = %v", f.audit.raw[0].Metadata)
 		}
@@ -96,7 +97,7 @@ func TestGateWritesAuditBeforeStateChange(t *testing.T) {
 func TestHideReviewAuditFailureFailsClosedOnGate(t *testing.T) {
 	f := newHideFixture(t.Context(), t)
 	f.audit.err = errors.New("audit down")
-	err := f.svc.HideReview(context.Background(), "adm-1", f.review.ID, "spam")
+	err := f.svc.HideReview(context.Background(), "adm-1", f.review.ID, engagementv1.HideReviewReason_HIDE_REVIEW_REASON_OTHER, "spam")
 	requireAuditUnavailable(t, err)
 	if f.hiddenAt(t.Context(), t) != nil {
 		t.Fatal("hidden_at set although the audit write failed")
@@ -147,12 +148,12 @@ func TestGateActionErrorIsReturnedAndRetryWritesNewEvent(t *testing.T) {
 	t.Run("hide review", func(t *testing.T) {
 		f := newHideFixture(ctx, t)
 		f.repo.hideErr = boom
-		err := f.svc.HideReview(ctx, "adm-1", f.review.ID, "spam")
+		err := f.svc.HideReview(ctx, "adm-1", f.review.ID, engagementv1.HideReviewReason_HIDE_REVIEW_REASON_OTHER, "spam")
 		if !errors.Is(err, boom) || status.Code(err) == codes.Unavailable {
 			t.Fatalf("first call err = %v, want the store error unchanged", err)
 		}
 		f.repo.hideErr = nil
-		if err := f.svc.HideReview(ctx, "adm-1", f.review.ID, "spam"); err != nil {
+		if err := f.svc.HideReview(ctx, "adm-1", f.review.ID, engagementv1.HideReviewReason_HIDE_REVIEW_REASON_OTHER, "spam"); err != nil {
 			t.Fatalf("retry: %v", err)
 		}
 		if f.hiddenAt(ctx, t) == nil {
@@ -213,7 +214,8 @@ func TestResolveDisputeAuditTimeoutUnavailable(t *testing.T) {
 	w := &blockingWriter{}
 	svc := engagement.NewDisputeService(repo, heldBy("seller-1"), auditx.NewGate(w, nil), nil)
 	d, err := repo.CreateDispute(context.Background(), store.Dispute{
-		OrderID: "o-1", ClaimantID: "buyer-1", DefendantID: "seller-1", Reason: "r",
+		ReasonCode: "OTHER",
+		OrderID:    "o-1", ClaimantID: "buyer-1", DefendantID: "seller-1", Reason: "r",
 		Status: store.DisputeStatusInvestigating, ReturnID: "r-1", AwardLimit: 429000,
 	})
 	if err != nil {
@@ -238,13 +240,13 @@ func TestResolveDisputeAuditTimeoutUnavailable(t *testing.T) {
 func TestGateNotReachedWhenValidationFails(t *testing.T) {
 	ctx := context.Background()
 	f := newHideFixture(ctx, t)
-	if err := f.svc.HideReview(ctx, "adm-1", f.review.ID, "   "); !errors.Is(err, engagement.ErrEmptyReason) {
+	if err := f.svc.HideReview(ctx, "adm-1", f.review.ID, engagementv1.HideReviewReason_HIDE_REVIEW_REASON_OTHER, "   "); !errors.Is(err, engagement.ErrModerationNoteRequired) {
 		t.Fatalf("hide with blank reason: %v", err)
 	}
-	if err := f.svc.HideReview(ctx, "adm-1", "", "spam"); !errors.Is(err, engagement.ErrEmptyReviewID) {
+	if err := f.svc.HideReview(ctx, "adm-1", "", engagementv1.HideReviewReason_HIDE_REVIEW_REASON_OTHER, "spam"); !errors.Is(err, engagement.ErrEmptyReviewID) {
 		t.Fatalf("hide with empty id: %v", err)
 	}
-	if err := f.svc.HideReview(ctx, "adm-1", "missing", "spam"); !errors.Is(err, store.ErrReviewNotFound) {
+	if err := f.svc.HideReview(ctx, "adm-1", "missing", engagementv1.HideReviewReason_HIDE_REVIEW_REASON_OTHER, "spam"); !errors.Is(err, store.ErrReviewNotFound) {
 		t.Fatalf("hide unknown review: %v", err)
 	}
 	if len(f.audit.raw) != 0 {

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
@@ -23,15 +24,15 @@ var (
 	ErrOrderUnavailable = errors.New("order verification unavailable")
 	ErrOrderNotEligible = errors.New("order not eligible for review")
 	ErrReasonTooLong    = errors.New("reason must be at most 500 characters")
-	ErrTextRefused      = errors.New("text holds contact details or a banned word")
-	ErrEmptyReply       = errors.New("body is required")
-	ErrReplyTooLong     = errors.New("body must be at most 500 characters")
+
+	ErrModerationReasonRequired = errors.New("reason_code is required")
+	ErrModerationNoteRequired   = errors.New("reason is required with OTHER")
+	ErrCommentTooLong           = errors.New("comment must be at most 2000 characters")
+	ErrTooManyPictures          = errors.New("at most 5 media_urls are allowed")
+	ErrTextRefused              = errors.New("text holds contact details or a banned word")
+	ErrEmptyReply               = errors.New("body is required")
+	ErrReplyTooLong             = errors.New("body must be at most 500 characters")
 )
-
-// maxModerationReasonRunes bounds the reason of a hide or an unhide after trimming.
-const maxModerationReasonRunes = 500
-
-const maxReplyRunes = 500
 
 // OrderVerifier consults the order service to confirm a buyer completed an order for a
 // listing. Implemented by internal/upstream.OrderClient.
@@ -69,6 +70,12 @@ func (s *ReviewService) CreateReview(
 
 	if orderID == "" {
 		return store.Review{}, ErrEmptyOrderID
+	}
+	if utf8.RuneCountInString(comment) > MaxReviewCommentRunes {
+		return store.Review{}, ErrCommentTooLong
+	}
+	if err := checkPictures(mediaURLs, ErrTooManyPictures); err != nil {
+		return store.Review{}, err
 	}
 	if textcheck.Refused(comment) {
 		return store.Review{}, ErrTextRefused
@@ -156,7 +163,7 @@ func (s *ReviewService) ReplyToReview(ctx context.Context, sellerID, reviewID, b
 		return store.Review{}, ErrEmptyReviewID
 	case body == "":
 		return store.Review{}, ErrEmptyReply
-	case utf8.RuneCountInString(body) > maxReplyRunes:
+	case utf8.RuneCountInString(body) > MaxReplyRunes:
 		return store.Review{}, ErrReplyTooLong
 	case textcheck.Refused(body):
 		return store.Review{}, ErrTextRefused
@@ -170,28 +177,30 @@ func (s *ReviewService) ReplyToReview(ctx context.Context, sellerID, reviewID, b
 
 // HideReview hides a review after durably writing an audit event. Hiding an
 // already-hidden review is a no-op. The reason is never logged.
-func (s *ReviewService) HideReview(ctx context.Context, adminID, reviewID, reason string) error {
-	return s.moderate(ctx, adminID, reviewID, reason, auditx.ActionReviewHide, true, func(ctx context.Context, reason string) error {
-		_, err := s.repo.HideReview(ctx, reviewID, adminID, reason)
+func (s *ReviewService) HideReview(ctx context.Context, adminID, reviewID string, reason engagementv1.HideReviewReason, note string) error {
+	return s.moderate(ctx, adminID, reviewID, code(reason), note, auditx.ActionReviewHide, true, func(ctx context.Context, note string) error {
+		_, err := s.repo.HideReview(ctx, reviewID, adminID, code(reason), note)
 		return err
 	})
 }
 
 // UnhideReview shows a hidden review again, under the rules of HideReview.
-func (s *ReviewService) UnhideReview(ctx context.Context, adminID, reviewID, reason string) error {
-	return s.moderate(ctx, adminID, reviewID, reason, auditx.ActionReviewUnhide, false, func(ctx context.Context, _ string) error {
+func (s *ReviewService) UnhideReview(ctx context.Context, adminID, reviewID string, reason engagementv1.UnhideReviewReason, note string) error {
+	return s.moderate(ctx, adminID, reviewID, code(reason), note, auditx.ActionReviewUnhide, false, func(ctx context.Context, _ string) error {
 		_, err := s.repo.UnhideReview(ctx, reviewID)
 		return err
 	})
 }
 
-func (s *ReviewService) moderate(ctx context.Context, adminID, reviewID, reason, action string, hide bool, change func(ctx context.Context, reason string) error) error {
-	reason = strings.TrimSpace(reason)
-	if reason == "" {
-		return ErrEmptyReason
-	}
-	if utf8.RuneCountInString(reason) > maxModerationReasonRunes {
+func (s *ReviewService) moderate(ctx context.Context, adminID, reviewID, reasonCode, note, action string, hide bool, change func(ctx context.Context, note string) error) error {
+	note = strings.TrimSpace(note)
+	switch {
+	case reasonCode == "":
+		return ErrModerationReasonRequired
+	case utf8.RuneCountInString(note) > MaxModerationNoteRunes:
 		return ErrReasonTooLong
+	case reasonCode == "OTHER" && note == "":
+		return ErrModerationNoteRequired
 	}
 	if reviewID == "" {
 		return ErrEmptyReviewID
@@ -208,8 +217,8 @@ func (s *ReviewService) moderate(ctx context.Context, adminID, reviewID, reason,
 		Action:     action,
 		TargetType: auditx.TargetReview,
 		TargetID:   reviewID,
-		Metadata:   map[string]string{"reason": reason, "listing_id": review.ListingID},
-	}, func(ctx context.Context) error { return change(ctx, reason) })
+		Metadata:   map[string]string{"reason": note, "reason_code": strings.ToLower(reasonCode), "listing_id": review.ListingID},
+	}, func(ctx context.Context) error { return change(ctx, note) })
 }
 
 // ListHiddenReviews returns one page of a listing's hidden reviews, the latest hide

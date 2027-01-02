@@ -15,11 +15,14 @@ func TestUnhideContractShape(t *testing.T) {
 		"UnhideReview":      {"UnhideReviewRequest", "UnhideReviewResponse"},
 		"ListHiddenReviews": {"ListHiddenReviewsRequest", "ListHiddenReviewsResponse"},
 	})
-	tcShape(t, fd, "UnhideReviewRequest", map[string]string{"review_id": "1 string", "reason": "2 string"})
+	tcShape(t, fd, "UnhideReviewRequest", map[string]string{
+		"review_id": "1 string", "reason": "2 string", "reason_code": "3 enum:platform.engagement.v1.UnhideReviewReason",
+	})
 	tcShape(t, fd, "UnhideReviewResponse", map[string]string{})
 	tcShape(t, fd, "ListHiddenReviewsRequest", map[string]string{"listing_id": "1 string", "page": "2 " + engPageReq})
 	tcShape(t, fd, "HiddenReview", map[string]string{
 		"review": "1 message:platform.engagement.v1.Review", "hidden_at": "2 " + engTS, "reason": "3 string",
+		"reason_code": "4 enum:platform.engagement.v1.HideReviewReason",
 	})
 	tcShape(t, fd, "ListHiddenReviewsResponse", map[string]string{
 		"reviews": "1 repeated message:platform.engagement.v1.HiddenReview", "page": "2 " + engPageResp,

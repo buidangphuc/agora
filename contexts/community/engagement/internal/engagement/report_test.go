@@ -182,7 +182,7 @@ func TestCreateReportTwoReportersTwoRows(t *testing.T) {
 func TestCreateReportNoteOptionalAndTrimmed(t *testing.T) {
 	e := newRptEnv()
 	ctx := context.Background()
-	a, err := e.svc.CreateReport(ctx, "u1", rptListingA, "other", "")
+	a, err := e.svc.CreateReport(ctx, "u1", rptListingA, "scam", "")
 	if err != nil {
 		t.Fatalf("empty note: %v", err)
 	}
@@ -220,7 +220,7 @@ func TestCreateReportUnknownReasonRejected(t *testing.T) {
 		}
 	}
 	for _, ok := range []string{"prohibited_item", "counterfeit", "scam", "misleading", "inappropriate", "other"} {
-		if _, err := e.svc.CreateReport(context.Background(), "u1", rptListing(len(ok)), ok, ""); err != nil {
+		if _, err := e.svc.CreateReport(context.Background(), "u1", rptListing(len(ok)), ok, "note"); err != nil {
 			t.Errorf("reason %q: %v", ok, err)
 		}
 	}

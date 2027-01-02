@@ -289,9 +289,10 @@ func TestEngagementHandler(t *testing.T) {
 	t.Run("Disputes", func(t *testing.T) {
 		// Create dispute without reason -> error
 		_, err := h.CreateDispute(ctx, &engagementv1.CreateDisputeRequest{
-			OrderId:  "order-1",
-			Reason:   "",
-			ReturnId: "r-1",
+			ReasonCode: engagementv1.DisputeReason_DISPUTE_REASON_OTHER,
+			OrderId:    "order-1",
+			Reason:     "",
+			ReturnId:   "r-1",
 		})
 		if status.Code(err) != codes.InvalidArgument {
 			t.Fatalf("expected InvalidArgument, got %v", err)
@@ -299,10 +300,11 @@ func TestEngagementHandler(t *testing.T) {
 
 		// Create dispute
 		dispRes, err := h.CreateDispute(ctx, &engagementv1.CreateDisputeRequest{
+			ReasonCode:   engagementv1.DisputeReason_DISPUTE_REASON_OTHER,
 			OrderId:      "order-1",
 			ReturnId:     "r-1",
 			Reason:       "Hàng không đúng mô tả",
-			EvidenceUrls: []string{"https://img.example.com/1.jpg"},
+			EvidenceUrls: []string{"0f8fad5b-d9cb-469f-a165-70867728950e.jpg"},
 		})
 		if err != nil {
 			t.Fatalf("unexpected error creating dispute: %v", err)
