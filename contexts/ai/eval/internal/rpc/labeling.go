@@ -96,16 +96,16 @@ func (s *LabelingService) SubmitLabel(ctx context.Context, r *evalv1.SubmitLabel
 	case evalv1.Verdict_VERDICT_FAIL:
 		verdict = code.VerdictFail
 		if r.GetCritique() == "" {
-			return nil, status.Error(codes.InvalidArgument, "critique required on fail")
+			return nil, refuse(codes.InvalidArgument, "CRITIQUE_REQUIRED", "critique required on fail", onField("critique"))
 		}
 	default:
-		return nil, status.Error(codes.InvalidArgument, "verdict is required")
+		return nil, refuse(codes.InvalidArgument, "VERDICT_REQUIRED", "verdict is required", onField("verdict"))
 	}
 	if utf8.RuneCountInString(r.GetCritique()) > maxCritique {
-		return nil, status.Error(codes.InvalidArgument, "critique too long")
+		return nil, refuse(codes.InvalidArgument, "CRITIQUE_LENGTH", "critique too long", maxField("critique", maxCritique))
 	}
 	if utf8.RuneCountInString(r.GetEditedAnswer()) > maxEditedAnswer {
-		return nil, status.Error(codes.InvalidArgument, "edited_answer too long")
+		return nil, refuse(codes.InvalidArgument, "EDITED_ANSWER_LENGTH", "edited_answer too long", maxField("edited_answer", maxEditedAnswer))
 	}
 	if _, err := uuid.Parse(r.GetTaskId()); err != nil {
 		return nil, status.Error(codes.NotFound, "task not found")
@@ -117,7 +117,7 @@ func (s *LabelingService) SubmitLabel(ctx context.Context, r *evalv1.SubmitLabel
 	case errors.Is(err, store.ErrTaskNotFound):
 		return nil, status.Error(codes.NotFound, "task not found")
 	case errors.Is(err, store.ErrTaskAnswered):
-		return nil, status.Error(codes.AlreadyExists, "task already answered")
+		return nil, refuse(codes.AlreadyExists, "TASK_ANSWERED", "task already answered", nil)
 	case err != nil:
 		return nil, status.Error(codes.Internal, "store label")
 	}

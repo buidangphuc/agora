@@ -55,7 +55,7 @@ func nullUUID(s string) any {
 	return s
 }
 
-func (s *Store) ResolveReviewItem(ctx context.Context, itemID, moderator string, verdict code.Verdict, reason string) error {
+func (s *Store) ResolveReviewItem(ctx context.Context, itemID, moderator string, verdict code.Verdict, rejected code.RejectReason, reason string) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return err
@@ -80,8 +80,8 @@ VALUES ($1, $2, $5, $3, $4, $6, $7)`,
 		return err
 	}
 	if _, err := tx.Exec(ctx, `
-UPDATE eval_review_items SET status = $5, verdict = $2, reason = $3, resolved_by = $4, resolved_at = NOW()
-WHERE item_id = $1::uuid`, itemID, verdict, reason, moderator, code.WorkResolved); err != nil {
+UPDATE eval_review_items SET status = $5, verdict = $2, reason = $3, resolved_by = $4, resolved_at = NOW(), reason_code = NULLIF($6, '')
+WHERE item_id = $1::uuid`, itemID, verdict, reason, moderator, code.WorkResolved, string(rejected)); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)

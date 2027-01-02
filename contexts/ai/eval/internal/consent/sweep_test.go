@@ -94,10 +94,10 @@ func TestWithdrawnConsentDeletesCovertLabels_ER27(t *testing.T) {
 	pool := newDB(t)
 	c := &fakeConsent{granted: map[string]bool{"buyer-keep": true}}
 	addLabel(t, pool, "buyer-gone", "t-1", "buyer_thumb", "helpful")
-	addLabel(t, pool, "buyer-gone", "t-2", "behaviour", "click")
-	addLabel(t, pool, "buyer-gone", "t-3", "behaviour", "repeat")
+	addLabel(t, pool, "buyer-gone", "t-2", "behaviour", "helpful")
+	addLabel(t, pool, "buyer-gone", "t-3", "behaviour", "helpful")
 	addLabel(t, pool, "buyer-keep", "t-4", "buyer_thumb", "helpful")
-	addLabel(t, pool, "buyer-keep", "t-5", "behaviour", "click")
+	addLabel(t, pool, "buyer-keep", "t-5", "behaviour", "helpful")
 	if err := sweeper(pool, c).SweepOnce(context.Background()); err != nil {
 		t.Fatalf("SweepOnce: %v", err)
 	}
@@ -149,7 +149,7 @@ func TestSweepIdentityOutage(t *testing.T) {
 	c := &fakeConsent{granted: map[string]bool{}}
 	c.setErr(errors.New("identity unavailable"))
 	addLabel(t, pool, "buyer-gone", "t-1", "buyer_thumb", "helpful")
-	addLabel(t, pool, "buyer-gone", "t-2", "behaviour", "click")
+	addLabel(t, pool, "buyer-gone", "t-2", "behaviour", "helpful")
 	s := sweeper(pool, c)
 	if err := s.SweepOnce(context.Background()); err != nil {
 		t.Fatalf("SweepOnce must not return error on identity outage: %v", err)

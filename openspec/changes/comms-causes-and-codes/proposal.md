@@ -19,7 +19,7 @@ initiative: ui-system (wave R1, BE-COMMS)
 
 ### Modified Capabilities
 
-- `shop-core`, `chat-service`, `logistics-parcels`, `notification-contract`, `eval-service-ops`, `ai-assistant`.
+- `shop-core`, `chat-service`, `logistics-parcels`, `notification-contract`, `eval-service-ops`, `eval-covert`, `ai-assistant`.
 
 ## Impact
 
