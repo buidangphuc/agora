@@ -30,6 +30,7 @@ type NameReader interface {
 type Handler struct {
 	engagementv1.UnimplementedEngagementServiceServer
 	repo          store.Repository
+	pictures      *engagement.Pictures
 	reviewSvc     *engagement.ReviewService
 	qaSvc         *engagement.QAService
 	disputeSvc    *engagement.DisputeService
@@ -42,6 +43,8 @@ type Handler struct {
 }
 
 type Option func(*Handler)
+
+func WithPictures(p *engagement.Pictures) Option { return func(h *Handler) { h.pictures = p } }
 
 func NewHandler(
 	repo store.Repository,
@@ -87,6 +90,14 @@ func Register(srv *grpc.Server, h *Handler) {
 
 func errorRules() []grpcx.Rule {
 	return []grpcx.Rule{
+		{Target: engagement.ErrPicturePurpose, Code: codes.InvalidArgument},
+		{Target: engagement.ErrPictureType, Code: codes.InvalidArgument, Reason: "PICTURE_TYPE_NOT_ALLOWED", Domain: "engagement"},
+		{Target: engagement.ErrPictureSize, Code: codes.InvalidArgument, Reason: "PICTURE_SIZE", Domain: "engagement", Metadata: map[string]string{"max_bytes": strconv.FormatInt(engagement.MaxPictureBytes, 10)}},
+		{Target: store.ErrUploadLimit, Code: codes.ResourceExhausted, Reason: "PICTURE_UPLOAD_LIMIT", Domain: "engagement", Metadata: limitOf(engagement.MaxOpenPictureUploads)},
+		{Target: engagement.ErrPictureNotYours, Code: codes.InvalidArgument, Reason: "PICTURE_NOT_YOURS", Domain: "engagement"},
+		{Target: engagement.ErrPictureNotUploaded, Code: codes.FailedPrecondition, Reason: "PICTURE_NOT_UPLOADED", Domain: "engagement"},
+		{Target: engagement.ErrPictureObjectMismatch, Code: codes.FailedPrecondition, Reason: "PICTURE_OBJECT_MISMATCH", Domain: "engagement"},
+		{Target: engagement.ErrPictureStorage, Code: codes.Unavailable},
 		{Target: engagement.ErrOrderNotEligible, Code: codes.FailedPrecondition, Message: "order is not eligible for review", Reason: "REVIEW_NOT_ELIGIBLE", Domain: "engagement"},
 		{Target: engagement.ErrOrderUnavailable, Code: codes.Unavailable, Message: "order verification unavailable"},
 		{Target: store.ErrDuplicateReview, Code: codes.AlreadyExists, Reason: "REVIEW_EXISTS", Domain: "engagement"},

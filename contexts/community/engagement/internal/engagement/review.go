@@ -41,10 +41,16 @@ type OrderVerifier interface {
 }
 
 type ReviewService struct {
+	pictures *Pictures
 	repo     store.ReviewRepository
 	verifier OrderVerifier
 	gate     *auditx.Gate
 	logger   *slog.Logger
+}
+
+func (s *ReviewService) WithPictures(p *Pictures) *ReviewService {
+	s.pictures = p
+	return s
 }
 
 func NewReviewService(repo store.ReviewRepository, verifier OrderVerifier, gate *auditx.Gate, logger *slog.Logger) *ReviewService {
@@ -79,6 +85,9 @@ func (s *ReviewService) CreateReview(
 	}
 	if textcheck.Refused(comment) {
 		return store.Review{}, ErrTextRefused
+	}
+	if err := s.pictures.Check(ctx, userID, store.UploadPurposeReview, mediaURLs); err != nil {
+		return store.Review{}, err
 	}
 	verified, sellerID, err := s.verifier.VerifyPurchase(ctx, userID, listingID, orderID)
 	if err != nil {

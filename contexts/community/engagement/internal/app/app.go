@@ -23,6 +23,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/config"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/engagement"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/events"
+	"github.com/buidangphuc/agora/contexts/community/engagement/internal/objects"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/upstream"
@@ -125,16 +126,26 @@ func RunWithOptions(ctx context.Context, s config.Settings, o Options) (err erro
 
 	repo := store.NewPostgresRepository(pool, outStore)
 	reportRepo := store.NewPostgresReportRepository(pool)
+	reviewPictures, err := objects.NewMinio(s.Storage, s.Storage.ReviewBucket)
+	if err != nil {
+		return fmt.Errorf("storage: %w", err)
+	}
+	evidencePictures, err := objects.NewMinio(s.Storage, s.Storage.EvidenceBucket)
+	if err != nil {
+		return fmt.Errorf("storage: %w", err)
+	}
+	pictures := engagement.NewPictures(repo, reviewPictures, evidencePictures)
 	h, err := rpc.NewHandler(
 		repo,
-		engagement.NewReviewService(store.NewPostgresReviewRepository(pool, outStore), orderClient, gate, logger),
+		engagement.NewReviewService(store.NewPostgresReviewRepository(pool, outStore), orderClient, gate, logger).WithPictures(pictures),
 		engagement.NewQAService(store.NewPostgresQARepository(pool), logger),
-		engagement.NewDisputeService(store.NewPostgresDisputeRepository(pool, outStore), orderClient, gate, logger),
+		engagement.NewDisputeService(store.NewPostgresDisputeRepository(pool, outStore), orderClient, gate, logger).WithPictures(pictures),
 		engagement.NewCollectionService(store.NewPostgresCollectionRepository(pool), logger),
 		engagement.NewReportService(reportRepo, gate, logger),
 		orderClient,
 		profiles,
 		logger,
+		rpc.WithPictures(pictures),
 	)
 	if err != nil {
 		return err
@@ -213,7 +224,7 @@ func RunWithOptions(ctx context.Context, s config.Settings, o Options) (err erro
 		return fmt.Errorf("kafka: %w", err)
 	}
 	stack.Push(kafkax.Closer(identityClient))
-	erasureConsumer, err := events.NewIdentityConsumer(identityClient, repo, dlq, s.Events.IdentityTopic, fp, logger, consumerOpts...)
+	erasureConsumer, err := events.NewIdentityConsumer(identityClient, pictures.Eraser(repo), dlq, s.Events.IdentityTopic, fp, logger, consumerOpts...)
 	if err != nil {
 		return fmt.Errorf("consumer %s: %w", s.Events.ErasureConsumerGroup, err)
 	}

@@ -37,7 +37,7 @@ func (h *Handler) CreateReview(
 	}
 
 	return &engagementv1.CreateReviewResponse{
-		Review: toWireReview(rev),
+		Review: h.reviewMessage(rev),
 	}, nil
 }
 
@@ -60,7 +60,7 @@ func (h *Handler) ListReviews(
 
 	wireRevs := make([]*engagementv1.Review, 0, len(revs))
 	for _, r := range revs {
-		wireRevs = append(wireRevs, toWireReview(r))
+		wireRevs = append(wireRevs, h.reviewMessage(r))
 	}
 
 	return &engagementv1.ListReviewsResponse{Reviews: wireRevs, Page: reviewPageResponse(offset, len(revs), total)}, nil
@@ -236,7 +236,7 @@ func (h *Handler) ListHiddenReviews(
 	hidden := make([]*engagementv1.HiddenReview, 0, len(revs))
 	for _, r := range revs {
 		hidden = append(hidden, &engagementv1.HiddenReview{
-			Review: toWireReview(r), HiddenAt: timestamppb.New(*r.HiddenAt), Reason: r.HideReason,
+			Review: h.reviewMessage(r), HiddenAt: timestamppb.New(*r.HiddenAt), Reason: r.HideReason,
 			ReasonCode: wireStatus[engagementv1.HideReviewReason](r.HideReasonCode),
 		})
 	}
