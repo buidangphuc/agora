@@ -43,7 +43,9 @@ describe("shipOrderAction", () => {
   });
 
   it("returns { ok: false, error } on failure and revalidates nothing", async () => {
-    vi.mocked(shipOrder).mockRejectedValue(new Error("bad state"));
+    vi.mocked(shipOrder).mockRejectedValue(
+      new ConnectError("bad state", Code.FailedPrecondition),
+    );
     const res = await shipOrderAction("o1");
     expect(res).toEqual({ ok: false, error: GENERIC });
     expect(revalidatePath).not.toHaveBeenCalled();
@@ -63,6 +65,20 @@ describe("shipOrderAction refusals by reason", () => {
     expect(await shipOrderAction("o1")).toEqual({
       ok: false,
       error,
+    });
+  });
+});
+
+describe("shipOrderAction without an answer", () => {
+  it.each([
+    new ConnectError("down", Code.Unavailable),
+    new ConnectError("boom", Code.Internal),
+    new Error("socket"),
+  ])("says that no result came: %s", async (err) => {
+    vi.mocked(shipOrder).mockRejectedValue(err);
+    expect(await shipOrderAction("o1")).toEqual({
+      ok: false,
+      error: "Chưa nhận được kết quả. Vui lòng thử lại.",
     });
   });
 });
