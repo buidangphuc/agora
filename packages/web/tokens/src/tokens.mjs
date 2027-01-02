@@ -319,6 +319,7 @@ export const components = {
     error: "flex flex-col items-start gap-3 text-sm text-text-danger",
     stack: {
       root: "max-md:block",
+      message: "max-md:block",
       head: "max-md:sr-only",
       body: "max-md:block",
       row: "max-md:flex max-md:flex-col max-md:border-b max-md:border-border-strong max-md:py-2",
@@ -610,15 +611,18 @@ export const components = {
     nav: "space-y-4",
     groupName: "px-3 py-1 text-xs font-semibold text-text-secondary",
     list: "space-y-1",
-    item: "flex min-h-touch items-center gap-3 rounded-xl px-3 text-sm focus-visible:ring-2 focus-visible:ring-focus-ring",
-    itemFolded: "justify-center",
+    item: "flex min-h-touch items-center rounded-xl text-sm focus-visible:ring-2 focus-visible:ring-focus-ring",
+    itemOpen: "gap-3 px-3",
+    itemFolded: "relative justify-center",
     active: "bg-surface-muted font-semibold text-text-primary",
     inactive:
       "font-medium text-text-secondary hover:bg-surface-muted hover:text-text-primary",
     label: "min-w-0 flex-1",
     hidden: "sr-only",
     count:
-      "rounded-full bg-action-primary px-2 text-xs font-semibold text-text-inverse",
+      "rounded-full bg-action-primary text-xs font-semibold text-text-inverse",
+    countOpen: "px-2",
+    countFolded: "absolute right-0 top-0 px-1",
     footer: "mt-auto",
   },
   pageHeader: {
@@ -642,7 +646,11 @@ export const components = {
     clear:
       "inline-flex min-h-touch items-center rounded-lg px-3 text-sm font-semibold text-text-link underline underline-offset-4 hover:text-text-link-hover focus-visible:ring-2 focus-visible:ring-focus-ring",
   },
-  icon: { sm: "size-4", md: "size-5", lg: "size-6" },
+  icon: {
+    sm: "size-4 shrink-0",
+    md: "size-5 shrink-0",
+    lg: "size-6 shrink-0",
+  },
   card: {
     base: "overflow-hidden rounded-2xl bg-surface-card border border-border-subtle text-text-primary shadow-card transition duration-200",
     padded: "p-6",

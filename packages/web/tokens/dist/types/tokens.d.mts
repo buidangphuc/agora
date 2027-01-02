@@ -357,6 +357,8 @@ export namespace components {
         export namespace stack {
             let root_4: string;
             export { root_4 as root };
+            let message_1: string;
+            export { message_1 as message };
             export let head: string;
             let body_3: string;
             export { body_3 as body };
@@ -789,6 +791,7 @@ export namespace components {
         export { list_6 as list };
         let item_5: string;
         export { item_5 as item };
+        export let itemOpen: string;
         export let itemFolded: string;
         let active_3: string;
         export { active_3 as active };
@@ -798,6 +801,8 @@ export namespace components {
         export { label_3 as label };
         export let hidden: string;
         export let count: string;
+        export let countOpen: string;
+        export let countFolded: string;
         let footer_2: string;
         export { footer_2 as footer };
     }

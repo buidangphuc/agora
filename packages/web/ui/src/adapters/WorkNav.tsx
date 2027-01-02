@@ -16,6 +16,7 @@ export interface WorkNavItem {
   label: string;
   icon: IconName;
   count?: number;
+  countLabel?: string;
 }
 
 export interface WorkNavGroup {
@@ -29,6 +30,7 @@ export interface WorkNavProps {
   groups: WorkNavGroup[];
   defaultFolded?: boolean;
   footer?: ReactNode;
+  foldedFooter?: ReactNode;
 }
 
 function Groups({
@@ -68,16 +70,27 @@ function Groups({
                   title={folded ? item.label : undefined}
                   aria-current={item.href === current ? "page" : undefined}
                   onClick={onNavigate}
-                  className={`${workNav.item} ${item.href === current ? workNav.active : workNav.inactive} ${folded ? workNav.itemFolded : ""}`}
+                  className={`${workNav.item} ${item.href === current ? workNav.active : workNav.inactive} ${folded ? workNav.itemFolded : workNav.itemOpen}`}
                 >
                   <Icon name={item.icon} />
                   <span className={folded ? workNav.hidden : workNav.label}>
                     {item.label}
                   </span>
                   {item.count ? (
-                    <span className={workNav.count}>
-                      {item.count > 99 ? "99+" : item.count}
-                    </span>
+                    <>
+                      {" "}
+                      <span
+                        className={`${workNav.count} ${folded ? workNav.countFolded : workNav.countOpen}`}
+                      >
+                        {item.count > 99 ? "99+" : item.count}
+                      </span>
+                      {item.countLabel && (
+                        <span className={workNav.hidden}>
+                          {" "}
+                          {item.countLabel}
+                        </span>
+                      )}
+                    </>
                   ) : null}
                 </Link>
               </li>
@@ -95,10 +108,12 @@ export function WorkNav({
   groups,
   defaultFolded = false,
   footer,
+  foldedFooter,
 }: WorkNavProps) {
   const pathname = usePathname() ?? "";
   const [folded, setFolded] = useState(defaultFolded);
   const [open, setOpen] = useState(false);
+  const sideFooter = folded ? foldedFooter : footer;
   const current = currentHref(
     groups.flatMap((group) => group.items.map((item) => item.href)),
     pathname,
@@ -159,7 +174,7 @@ export function WorkNav({
           current={current}
           folded={folded}
         />
-        {footer && !folded && <div className={workNav.footer}>{footer}</div>}
+        {sideFooter && <div className={workNav.footer}>{sideFooter}</div>}
       </aside>
     </>
   );

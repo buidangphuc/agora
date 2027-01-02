@@ -36,7 +36,7 @@ export function readCursorPage(params: CursorParams): CursorPage {
   return {
     cursor,
     back: back.slice(-CURSOR_STACK_LIMIT),
-    page: Math.max(Number.isInteger(page) ? page : 2, back.length + 2),
+    page: Math.max(Number.isSafeInteger(page) ? page : 2, back.length + 2),
   };
 }
 

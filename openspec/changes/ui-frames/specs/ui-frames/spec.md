@@ -28,7 +28,7 @@ The tokens SHALL hold one scale of layers, in this order from below: content, st
 
 ### Requirement: The work apps share one navigation
 
-`WorkNav` SHALL draw named groups of links from data, mark the link of the longest matching path with `aria-current="page"`, keep its folded state in a cookie that the server reads, and offer the same links in a drawer on a phone. A folded link SHALL keep its name.
+`WorkNav` SHALL draw named groups of links from data, mark the link of the longest matching path with `aria-current="page"`, keep its folded state in a cookie that the server reads, and offer the same links in a drawer on a phone. A folded link SHALL keep its name and its icon, with its count on the corner of the icon. A count SHALL say what it counts when the item has words for it. A folded menu SHALL draw the footer that the caller gives for that state.
 
 #### Scenario: The longest matching path is current
 
@@ -41,6 +41,24 @@ The tokens SHALL hold one scale of layers, in this order from below: content, st
 - **WHEN** staff fold the menu
 - **THEN** the cookie `work_nav_folded` is `1`, every link keeps its name, and a server that reads the cookie draws it folded
 - **VERIFIED BY**: `packages/web/ui/src/adapters/WorkNav.test.tsx` `folds, keeps the names and writes the cookie`, `packages/web/ui/src/adapters/WorkNav.test.tsx` `the server draws it folded from the cookie value`
+
+#### Scenario: A folded link with a count keeps its icon
+
+- **WHEN** a folded link has a count
+- **THEN** the icon does not shrink and the count lies on its corner
+- **VERIFIED BY**: `packages/web/ui/src/adapters/WorkNav.test.tsx` `a folded link with a count keeps its icon, with the count on its corner`
+
+#### Scenario: A count says what it counts
+
+- **WHEN** an item has a count and words for it
+- **THEN** the name of the link holds the label, the count and the words
+- **VERIFIED BY**: `packages/web/ui/src/adapters/WorkNav.test.tsx` `a count says what it counts`
+
+#### Scenario: A folded menu keeps its footer
+
+- **WHEN** the caller gives a footer and a folded footer
+- **THEN** the folded menu draws the folded one and the open menu the other
+- **VERIFIED BY**: `packages/web/ui/src/adapters/WorkNav.test.tsx` `draws the folded footer when folded and the footer when open`
 
 #### Scenario: A phone opens the menu in a drawer
 
@@ -128,13 +146,31 @@ The tokens SHALL hold one scale of layers, in this order from below: content, st
 
 ### Requirement: A row is a block on a phone
 
-A `Table` with `stack` SHALL show each row as a block below `md`, with the header names as labels and the action at the end at full width. Other tables SHALL keep their scroll wrapper.
+A `Table` with `stack` SHALL show each row as a block below `md`, with the header names as labels and the action at the end at full width. The loading, empty and error states SHALL fill the width, every column SHALL be shown whatever `hideBelow` says, and the table SHALL state its roles. Other tables SHALL keep their scroll wrapper.
 
 #### Scenario: A stacked row carries its labels
 
 - **WHEN** a stacked table is drawn
 - **THEN** each cell holds the name of its column and the action cell is full width, and a table without `stack` has no such labels
 - **VERIFIED BY**: `packages/web/ui/src/adapters/Table.test.tsx` `a stacked row labels its cells and ends with the action`
+
+#### Scenario: The states of a stacked table fill the width
+
+- **WHEN** a stacked table is loading, empty or failed
+- **THEN** its rows and cells are blocks like the data rows
+- **VERIFIED BY**: `packages/web/ui/src/adapters/Table.test.tsx` `a stacked %s state fills the width`
+
+#### Scenario: A stacked table hides no column
+
+- **WHEN** a stacked table has a column with `hideBelow`
+- **THEN** the head and the rows both show it
+- **VERIFIED BY**: `packages/web/ui/src/adapters/Table.test.tsx` `a stacked table shows every column, in the head and in the rows`
+
+#### Scenario: A stacked table keeps its meaning for a screen reader
+
+- **WHEN** a stacked table is drawn
+- **THEN** the table, its groups, rows, headers and cells state their roles
+- **VERIFIED BY**: `packages/web/ui/src/adapters/Table.test.tsx` `a stacked table states its roles, because its display changes`
 
 ### Requirement: The undo card speaks to its reader
 

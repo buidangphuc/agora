@@ -2,7 +2,8 @@ import { render, screen, within } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-import { components, preset } from "@fe-platform/tokens";
+import { components } from "@fe-platform/tokens";
+import preset from "@fe-platform/tokens/preset";
 import postcss from "postcss";
 import tailwind from "tailwindcss";
 

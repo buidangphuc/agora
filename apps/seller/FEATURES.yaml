@@ -1662,6 +1662,54 @@ features:
         - "packages/web/ui/src/adapters/WorkNav.test.tsx::the server draws it folded from the cookie value"
     notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
 
+  - id: ui-frames.work-nav-folded-count-keeps-its-icon
+    title: "A folded link with a count keeps its icon"
+    persona: seller
+    priority: P2
+    summary: "A folded link with a count keeps its icon (change ui-frames)"
+    entry_route: /seller
+    services: [seller, admin, shipping]
+    acceptance:
+      - "Then the icon does not shrink and the count lies on its corner"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/WorkNav.test.tsx::a folded link with a count keeps its icon, with the count on its corner"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.work-nav-count-says-what-it-counts
+    title: "A count says what it counts"
+    persona: seller
+    priority: P2
+    summary: "A count says what it counts (change ui-frames)"
+    entry_route: /seller
+    services: [seller, admin, shipping]
+    acceptance:
+      - "Then the name of the link holds the label, the count and the words"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/WorkNav.test.tsx::a count says what it counts"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.work-nav-folded-menu-keeps-its-footer
+    title: "A folded menu keeps its footer"
+    persona: seller
+    priority: P2
+    summary: "A folded menu keeps its footer (change ui-frames)"
+    entry_route: /seller
+    services: [seller, admin, shipping]
+    acceptance:
+      - "Then the folded menu draws the folded footer"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/WorkNav.test.tsx::draws the folded footer when folded and the footer when open"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
   - id: ui-frames.work-nav-opens-a-drawer-on-a-phone
     title: "A phone opens the menu in a drawer"
     persona: seller
@@ -1831,6 +1879,54 @@ features:
     tests:
       unit:
         - "packages/web/ui/src/adapters/Table.test.tsx::a stacked row labels its cells and ends with the action"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.stacked-states-fill-the-width
+    title: "The states of a stacked table fill the width"
+    persona: seller
+    priority: P2
+    summary: "The states of a stacked table fill the width (change ui-frames)"
+    entry_route: /
+    services: [seller]
+    acceptance:
+      - "Then the loading, empty and error rows are blocks like the data rows"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/Table.test.tsx::a stacked %s state fills the width"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.stacked-table-hides-no-column
+    title: "A stacked table hides no column"
+    persona: seller
+    priority: P2
+    summary: "A stacked table hides no column (change ui-frames)"
+    entry_route: /
+    services: [seller]
+    acceptance:
+      - "Then the head and the rows show a column with hideBelow"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/Table.test.tsx::a stacked table shows every column, in the head and in the rows"
+    notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
+
+  - id: ui-frames.stacked-table-keeps-its-roles
+    title: "A stacked table keeps its meaning for a screen reader"
+    persona: seller
+    priority: P2
+    summary: "A stacked table keeps its meaning for a screen reader (change ui-frames)"
+    entry_route: /
+    services: [seller]
+    acceptance:
+      - "Then the table, its rows and cells state their roles"
+    tags: [ui-frames, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/Table.test.tsx::a stacked table states its roles, because its display changes"
     notes: "ui-frames: VERIFIED BY the tests above; the screens move to this part in a later round, which brings the e2e scenarios."
 
   - id: seller.workplace-dashboard
