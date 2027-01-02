@@ -133,7 +133,7 @@ describe("quick edit of price and stock", () => {
     );
     press("Lưu thay đổi");
     expect(
-      await screen.findByText("Giá đã đổi ở nơi khác, hiện là ₫111.000."),
+      await screen.findByText("Giá đã đổi ở nơi khác, hiện là 111.000đ."),
     ).toBeInTheDocument();
     expect(field("Giá của Áo")).toHaveValue(90);
     expect(field("Giá của Đèn")).toHaveValue(150);
@@ -258,7 +258,7 @@ describe("quick edit of price and stock", () => {
     type("Giá của Áo", "90");
     answers({ status: "conflict", price: 95 });
     press("Lưu thay đổi");
-    await screen.findByText("Giá đã đổi ở nơi khác, hiện là ₫95.");
+    await screen.findByText("Giá đã đổi ở nơi khác, hiện là 95đ.");
     expect(await violations(container)).toEqual([]);
   });
 });

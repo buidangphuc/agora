@@ -61,7 +61,7 @@ describe("AdCampaignTable", () => {
       />,
     );
     expect(screen.getByText("Áo thun")).toBeInTheDocument();
-    expect(screen.getByText(/₫49\.000/)).toBeInTheDocument();
+    expect(screen.getByText(/49\.000đ/)).toBeInTheDocument();
     expect(screen.getByText("Đang chạy")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Tạm dừng" })).toBeEnabled();
   });

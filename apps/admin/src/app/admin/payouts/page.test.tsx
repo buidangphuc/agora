@@ -81,11 +81,11 @@ describe("PayoutsPage", () => {
     });
     await open();
     const [, marked, plain] = screen.getAllByRole("row");
-    expect(marked).toHaveTextContent("₫1.500.000 (45,6%)");
+    expect(marked).toHaveTextContent("1.500.000đ (45,6%)");
     expect(
       within(marked as HTMLElement).getByRole("link", { name: "Cần kiểm tra" }),
     ).toHaveAttribute("href", "/admin/users?query=seller-1");
-    expect(plain).toHaveTextContent("₫20.000 (1%)");
+    expect(plain).toHaveTextContent("20.000đ (1%)");
     expect(plain).not.toHaveTextContent("Cần kiểm tra");
     expect(screen.getAllByRole("button", { name: "Duyệt" })).toHaveLength(2);
     for (const button of screen.getAllByRole("button", { name: "Duyệt" })) {

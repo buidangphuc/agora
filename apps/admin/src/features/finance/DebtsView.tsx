@@ -1,8 +1,8 @@
+import { formatMoney } from "@fe-platform/ui";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
-import { formatPrice } from "@/components/ui/format";
 import { formatVnMinutes } from "@/domain/dateTime";
 import { payoutsHref } from "@/features/admin/domain/payoutParams";
 import { orderHref } from "@/features/orders/domain/orderFilters";
@@ -43,11 +43,11 @@ export function DebtsView({
       title: "Đang nợ",
       render: (d) => (
         <div>
-          <span className="tabular-nums">{formatPrice(d.amount)}</span>
+          <span className="tabular-nums">{formatMoney(d.amount)}</span>
           {d.openPayouts > 0 ? (
             <div className="text-xs text-text-secondary">
               <p>
-                Có yêu cầu rút tiền chưa xong ({formatPrice(d.openPayouts)})
+                Có yêu cầu rút tiền chưa xong ({formatMoney(d.openPayouts)})
               </p>
               {linkPayouts ? (
                 <p className="flex gap-2">
@@ -63,7 +63,7 @@ export function DebtsView({
     {
       key: "peak",
       title: "Cao nhất",
-      render: (d) => formatPrice(d.peak),
+      render: (d) => formatMoney(d.peak),
     },
     {
       key: "cause",

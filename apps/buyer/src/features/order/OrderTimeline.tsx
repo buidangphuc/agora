@@ -80,7 +80,7 @@ function sagaItems(steps: ViewSagaStep[]): TimelineItem[] {
             <span className="block font-normal text-danger">{s.detail}</span>
           )}
           {s.timestamp && (
-            <span className="block font-normal text-text-disabled">
+            <span className="block font-normal text-text-secondary">
               {s.timestamp}
             </span>
           )}

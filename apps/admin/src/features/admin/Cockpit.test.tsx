@@ -210,12 +210,12 @@ describe("CockpitView with real data", () => {
     render(<Cockpit linkListings linkReports linkUsers initial={REAL} />);
     const cards = screen.getByTestId("cockpit_metrics");
     expect(cards.textContent).toContain("7");
-    expect(cards.textContent).toContain("2,100,000");
+    expect(cards.textContent).toContain("2.100.000đ");
     expect(cards.textContent).not.toContain("Chưa có dữ liệu");
 
     const orders = screen.getByTestId("cockpit_orders");
     expect(within(orders).getByText(/ord-real-9/)).toBeTruthy();
-    expect(orders.textContent).toContain("300,000");
+    expect(orders.textContent).toContain("300.000đ");
     expect(orders.textContent).toContain("15:30:15 (UTC+7)");
 
     const traces = screen.getByTestId("cockpit_traces");

@@ -1,3 +1,4 @@
+import { components } from "@fe-platform/tokens";
 import React, { useId } from "react";
 
 export type FormItemStatus = "error" | "warning" | "success";
@@ -67,18 +68,16 @@ export function FormItem({
       *
     </span>
   );
-  const labelClass = "block text-xs font-medium text-text-primary";
-
   return (
     <div className={`space-y-1.5 ${className}`} data-status={status}>
       {label &&
         (group || !only ? (
-          <span id={labelId} className={labelClass}>
+          <span id={labelId} className={components.field.label}>
             {label}
             {mark}
           </span>
         ) : (
-          <label htmlFor={controlId} className={labelClass}>
+          <label htmlFor={controlId} className={components.field.label}>
             {label}
             {mark}
           </label>

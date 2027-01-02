@@ -1,3 +1,4 @@
+import { formatMoney } from "@fe-platform/ui";
 import Link from "next/link";
 
 import type { ViewCategory } from "@/lib/gateway/listings";
@@ -19,14 +20,10 @@ import {
   toggleAttr,
 } from "./domain/url";
 
-function formatVnd(n: number): string {
-  return `${n.toLocaleString("vi-VN")}₫`;
-}
-
 function priceRangeLabel({ from, to }: ViewPriceBucket): string {
-  if (to === undefined) return `Trên ${formatVnd(from ?? 0)}`;
-  if (from === undefined) return `Dưới ${formatVnd(to)}`;
-  return `${formatVnd(from)} - ${formatVnd(to)}`;
+  if (to === undefined) return `Trên ${formatMoney(from ?? 0)}`;
+  if (from === undefined) return `Dưới ${formatMoney(to)}`;
+  return `${formatMoney(from)} - ${formatMoney(to)}`;
 }
 
 function priceFilter({ from, to }: ViewPriceBucket) {

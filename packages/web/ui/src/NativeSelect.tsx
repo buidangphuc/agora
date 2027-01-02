@@ -70,8 +70,8 @@ export function NativeSelect({
           aria-describedby={describedBy}
           className={cx(
             select.native,
-            errorText && input.invalid,
-            disabled && input.disabled,
+            input.border[errorText ? "invalid" : "normal"],
+            input.fill[disabled ? "disabled" : "normal"],
           )}
         >
           {placeholder && (

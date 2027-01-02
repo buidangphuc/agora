@@ -33,8 +33,8 @@ const columns: TableColumn<ViewOrder>[] = [
             #{o.id.slice(0, 8)}
           </Link>
         </span>
-        <p className="text-xs text-text-disabled">{o.createdAt}</p>
-        <p className="text-xs text-text-disabled">
+        <p className="text-xs text-text-secondary">{o.createdAt}</p>
+        <p className="text-xs text-text-secondary">
           Hạn gửi: <ShipByLabel order={o} />
         </p>
       </div>
@@ -46,7 +46,7 @@ const columns: TableColumn<ViewOrder>[] = [
     render: (o) => (
       <div>
         <p>{o.recipientName}</p>
-        <p className="text-xs text-text-disabled">{o.phone}</p>
+        <p className="text-xs text-text-secondary">{o.phone}</p>
       </div>
     ),
   },

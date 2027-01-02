@@ -1,9 +1,9 @@
 import { getPaymentMethodText, orderStatusText } from "@/domain/labels";
+import { formatMoney } from "@fe-platform/ui";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Table } from "@fe-platform/ui/adapters/Table";
 
-import { formatPrice } from "@/components/ui/format";
 import { formatVnMinutes } from "@/domain/dateTime";
 import type { StaffOrderRow } from "@/lib/gateway/orders";
 
@@ -67,7 +67,7 @@ export function OrderListView({
                 key: "total",
                 title: "Tổng tiền",
                 align: "right",
-                render: (o) => formatPrice(o.totalAmount),
+                render: (o) => formatMoney(o.totalAmount),
               },
               {
                 key: "payment",

@@ -1,3 +1,4 @@
+import { components } from "@fe-platform/tokens";
 import React, { useId } from "react";
 import { focusRing } from "./focus";
 
@@ -99,9 +100,7 @@ export function RadioGroup({
       {...props}
     >
       {legend && (
-        <legend className="mb-1.5 text-xs font-medium text-text-primary">
-          {legend}
-        </legend>
+        <legend className={`mb-1.5 ${components.field.label}`}>{legend}</legend>
       )}
       <div
         className={`flex gap-3 ${

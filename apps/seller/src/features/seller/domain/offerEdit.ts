@@ -9,6 +9,7 @@ import type {
   OfferChange,
   OfferResultView,
 } from "@/lib/gateway/listings-offers";
+import { formatMoney } from "@fe-platform/contract/views/money";
 import { isListingLocked } from "./listingStatus";
 
 /** The most updates `BatchUpdateOffers` takes. */
@@ -104,7 +105,7 @@ export function refusalMessage(r: OfferResultView): OfferMessage | undefined {
     case "conflict":
       return {
         field: "price",
-        text: `Giá đã đổi ở nơi khác, hiện là ₫${r.price.toLocaleString("vi-VN")}.`,
+        text: `Giá đã đổi ở nơi khác, hiện là ${formatMoney(r.price)}.`,
       };
     case "stock_below_zero":
       return {

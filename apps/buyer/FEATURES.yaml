@@ -843,6 +843,367 @@ features:
         - "packages/web/ui/src/ui.test.tsx::keeps the label in layout under the spinner so the width does not change"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: ui.controls-disabled-button
+    title: "Controls: Disabled button"
+    persona: guest
+    priority: P2
+    summary: "A disabled or loading button is faded and has no hover"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "A disabled or loading button is faded and has no hover"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/controls.styles.test.tsx::is faded and loses its hover in every variant"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.controls-invalid-field
+    title: "Controls: Invalid field"
+    persona: guest
+    priority: P2
+    summary: "An invalid field has a red border"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "An invalid field has a red border"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/controls.styles.test.tsx::gives a field a red border only when it is invalid"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.readable-one-label-style
+    title: "Readable text: One label style"
+    persona: guest
+    priority: P2
+    summary: "Labels have one style"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Labels have one style"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/controls.styles.test.tsx::is shared by Input, NativeSelect, FormItem and the Radio legend"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.readable-disabled-colour
+    title: "Readable text: Disabled colour is rejected for information"
+    persona: guest
+    priority: P2
+    summary: "Information is not written in the disabled colour"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Information is not written in the disabled colour"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/disabled-colour.test.ts::is used by the apps only for disabled controls and icons"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.money-one-form
+    title: "Money: One form"
+    persona: guest
+    priority: P2
+    summary: "Amounts read as 100.000đ"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Amounts read as 100.000đ"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/money.test.ts::writes money and xu in one way"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.money-missing-amount
+    title: "Money: A missing or invalid amount"
+    persona: guest
+    priority: P2
+    summary: "No amount is drawn in place of a zero"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "No amount is drawn in place of a zero"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/contract/src/views/money.test.ts::draws no amount in place of a zero"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.confirm-success
+    title: "Confirm dialog: Success"
+    persona: guest
+    priority: P2
+    summary: "The action runs once and the dialog closes"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "The action runs once and the dialog closes"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/ConfirmDialog.test.tsx::runs once, closes and gives the focus back"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.confirm-failure
+    title: "Confirm dialog: Failure"
+    persona: guest
+    priority: P2
+    summary: "The dialog stays open with the input and the error"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "The dialog stays open with the input and the error"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/ConfirmDialog.test.tsx::stays open with the input after a failure or a throw"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.refund-all-parts
+    title: "Refund quote: All parts"
+    persona: guest
+    priority: P2
+    summary: "Every part of a refund is shown"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Every part of a refund is shown"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/RefundQuote.test.tsx::shows every part of the refund"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.refund-missing-part
+    title: "Refund quote: A missing part"
+    persona: guest
+    priority: P2
+    summary: "A missing part draws no line"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "A missing part draws no line"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/RefundQuote.test.tsx::draws no line for a missing part"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.entry-money
+    title: "Entry fields: Money"
+    persona: guest
+    priority: P2
+    summary: "A typed amount keeps the caret and is sent as a whole number"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "A typed amount keeps the caret and is sent as a whole number"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/MoneyField.test.tsx::keeps the caret and submits a whole number"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.entry-failed-upload
+    title: "Entry fields: A failed upload"
+    persona: guest
+    priority: P2
+    summary: "A failed upload can be tried again"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "A failed upload can be tried again"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/FileUpload.test.tsx::refuses a large file and retries a failed one"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.entry-pasted-money
+    title: "Entry fields: Pasted or dropped money"
+    persona: guest
+    priority: P2
+    summary: "Only the inserted text loses its decimals and replaces the selection"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Only the inserted text loses its decimals and replaces the selection"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/MoneyField.test.tsx::normalises only the pasted text when part of the amount is replaced"
+        - "packages/web/ui/src/adapters/MoneyField.test.tsx::takes a dropped amount without its decimals"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.entry-not-an-amount
+    title: "Entry fields: Money that is not an amount"
+    persona: guest
+    priority: P2
+    summary: "The field keeps its old amount"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "The field keeps its old amount"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/MoneyField.test.tsx::keeps the old amount when %s is pasted or dropped"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.entry-kept-file
+    title: "Entry fields: A replacement that is not uploaded"
+    persona: guest
+    priority: P2
+    summary: "The held file stays until a new upload succeeds"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "The held file stays until a new upload succeeds"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/FileUpload.test.tsx::keeps the stored file when the new one is refused or fails"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.entry-other-reason
+    title: "Entry fields: Other reason without a note"
+    persona: guest
+    priority: P2
+    summary: "OTHER requires a note"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "OTHER requires a note"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/ReasonField.test.tsx::requires a note for OTHER"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.entry-long-text
+    title: "Entry fields: Long text"
+    persona: guest
+    priority: P2
+    summary: "A long text stops at its limit"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "A long text stops at its limit"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/Textarea.test.tsx::counts and stops at the limit"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.forms-first-invalid
+    title: "Forms: First invalid field"
+    persona: guest
+    priority: P2
+    summary: "The first invalid field gets the focus"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "The first invalid field gets the focus"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/focusFirstError.test.tsx::focuses the first invalid field"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.toast-time
+    title: "Toast: Time"
+    persona: guest
+    priority: P2
+    summary: "A toast stays at least 5 seconds"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "A toast stays at least 5 seconds"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/ToastProvider.test.tsx::stays at least 5 s and stops on hover and focus"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.toast-error
+    title: "Toast: An error is not a toast"
+    persona: guest
+    priority: P2
+    summary: "An error is shown at the place of the action"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "An error is shown at the place of the action"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/ConfirmDialog.test.tsx::stays open with the input after a failure or a throw"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
   - id: account.register-enforces-the-minimum-lengths
     title: "Register enforces the minimum lengths"
     persona: guest

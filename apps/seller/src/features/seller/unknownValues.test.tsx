@@ -59,7 +59,7 @@ describe("values that this build does not know", () => {
         ]}
       />,
     );
-    expect(screen.queryByText(/5\.000₫/)).toBeNull();
+    expect(screen.queryByText(/5\.000đ/)).toBeNull();
     expect(screen.getByText(/Không xác định/)).toBeTruthy();
   });
 });

@@ -1,3 +1,4 @@
+import { formatMoney } from "@fe-platform/ui";
 import NextLink from "next/link";
 
 import { EMPTY_FACETS, type ViewFacets } from "@/lib/gateway/search";
@@ -16,10 +17,6 @@ import {
   clearFiltersHref,
   toggleAttr,
 } from "./domain/url";
-
-function formatVnd(n: number): string {
-  return `${n.toLocaleString("vi-VN")}₫`;
-}
 
 /**
  * Applied filters as removable Tags. Each "×" is a link to the URL without
@@ -62,8 +59,8 @@ export function ActiveFilters({
   if (state.minPrice || state.maxPrice) {
     tags.push({
       key: "price",
-      label: `Giá: ${state.minPrice ? formatVnd(state.minPrice) : "0₫"} - ${
-        state.maxPrice ? formatVnd(state.maxPrice) : "∞"
+      label: `Giá: ${state.minPrice ? formatMoney(state.minPrice) : formatMoney(0)} - ${
+        state.maxPrice ? formatMoney(state.maxPrice) : "∞"
       }`,
       href: buildSearchHref(state, {
         minPrice: undefined,

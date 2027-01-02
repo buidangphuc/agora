@@ -1,12 +1,12 @@
 "use client";
 
 import { type ViewScreenFlag, screenFlagText } from "@/domain/labels";
+import { formatMoney } from "@fe-platform/ui";
 import { useState } from "react";
 
 import { formatVnSeconds } from "@/domain/dateTime";
 import type { ReviewItemView } from "@/lib/gateway/eval";
 
-import { formatPrice } from "@/components/ui/format";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
 import { Link } from "@fe-platform/ui/adapters/Link";
@@ -47,7 +47,7 @@ function ReviewTitle({ item }: { item: ReviewItemView }) {
         >
           <img src={c.imageUrl} alt={c.title} className="h-10 w-10 rounded" />
           <span>{c.title}</span>
-          <span className="whitespace-nowrap">{formatPrice(c.price)}</span>
+          <span className="whitespace-nowrap">{formatMoney(c.price)}</span>
         </span>
       ))}
     </div>
@@ -82,7 +82,7 @@ const COLUMNS: TableColumn<Row>[] = [
     align: "right",
     render: (r) => (
       <span className="whitespace-nowrap font-semibold">
-        {r.kind === "listing" ? formatPrice(r.item.price) : ""}
+        {r.kind === "listing" ? formatMoney(r.item.price) : ""}
       </span>
     ),
   },

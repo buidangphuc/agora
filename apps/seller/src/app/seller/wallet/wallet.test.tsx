@@ -97,8 +97,8 @@ describe("Wallet ledger type labels", () => {
     await renderPage();
     expect(screen.getByText("Thanh toán đơn hàng")).toBeTruthy();
     expect(screen.getByText("Phí hoa hồng")).toBeTruthy();
-    expect(screen.getByText("-₫14.000")).toBeTruthy();
-    expect(screen.getByText("₫310.000")).toBeTruthy();
+    expect(screen.getByText("-14.000đ")).toBeTruthy();
+    expect(screen.getByText("310.000đ")).toBeTruthy();
     expect(screen.getByText("Không xác định")).toBeTruthy();
     expect(screen.getByText("Thu hồi hỗ trợ mã giảm giá sàn")).toBeTruthy();
     expect(screen.getAllByText("Hoàn tất")).toHaveLength(4);
@@ -259,10 +259,10 @@ describe("Wallet ledger type labels", () => {
     );
     await renderPage();
     const card = screen.getByTestId("wallet-debt");
-    expect(card).toHaveTextContent("Đang nợ ₫15.000 từ 3/1/2027");
+    expect(card).toHaveTextContent("Đang nợ 15.000đ từ 3/1/2027");
     expect(card).toHaveTextContent("Lý do: khoản hoàn cho người mua.");
     expect(within(ledger()).getByText("Agora xóa nợ")).toBeInTheDocument();
-    expect(within(ledger()).getByText("₫5.000")).toBeInTheDocument();
+    expect(within(ledger()).getByText("5.000đ")).toBeInTheDocument();
     expect(await violations(document.body)).toEqual([]);
   });
 

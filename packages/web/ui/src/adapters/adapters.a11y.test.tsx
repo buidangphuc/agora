@@ -6,17 +6,23 @@ import { violations } from "../testing/axe";
 import { Alert } from "./Alert";
 import { Button } from "./Button";
 import { Checkbox } from "./Checkbox";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { Drawer } from "./Drawer";
+import { FileUpload } from "./FileUpload";
 import { FormItem } from "./FormItem";
 import { Input } from "./Input";
 import { Modal } from "./Modal";
+import { MoneyField } from "./MoneyField";
 import { Pagination } from "./Pagination";
 import { Radio, RadioGroup } from "./Radio";
+import { ReasonField } from "./ReasonField";
+import { RefundQuote } from "./RefundQuote";
 import { Select } from "./Select";
 import { Spin } from "./Spin";
 import { Stepper } from "./Stepper";
 import { Table } from "./Table";
 import { Tabs } from "./Tabs";
+import { Textarea } from "./Textarea";
 import { ToastProvider, toast } from "./ToastProvider";
 
 const noop = vi.fn();
@@ -27,7 +33,7 @@ const options = [
 ];
 const columns = [
   { key: "name", title: "Tên", dataIndex: "name" as const, sticky: true },
-  { key: "price", title: "Giá", align: "right" as const, render: () => "1 ₫" },
+  { key: "price", title: "Giá", align: "right" as const, render: () => "1đ" },
 ];
 const rows = [{ name: "Áo" }, { name: "Quần" }];
 const table = { caption: "Sản phẩm", columns, rowKey: "name" as const };
@@ -54,6 +60,30 @@ const states: Record<string, ReactElement> = {
     </FormItem>
   ),
   "Input with an error": <Input label="Tên" error="Nhập tên." required />,
+  "Textarea with an error": (
+    <Textarea label="Ghi chú" limit={500} error="Nhập ghi chú." required />
+  ),
+  "MoneyField with an error": (
+    <MoneyField label="Số tiền" defaultValue={1500} error="Quá số dư." />
+  ),
+  "FileUpload with a stored file and an error": (
+    <FileUpload
+      label="Ảnh"
+      maxBytes={1024 * 1024}
+      upload={async () => "k"}
+      defaultFiles={[{ key: "k", name: "a.png", previewUrl: "/a.png" }]}
+      error="Chọn ảnh."
+      required
+    />
+  ),
+  "ReasonField with errors": (
+    <ReasonField
+      codes={[{ value: "OTHER", label: "Khác" }]}
+      value={{ code: "OTHER", note: "" }}
+      error="Chọn lý do."
+      noteError="Nhập ghi chú."
+    />
+  ),
   "Input disabled": <Input label="Tên" helperText="Tên shop" disabled />,
   "Select with an error": (
     <Select label="Ngân hàng" options={options} error="Chọn ngân hàng." />
@@ -72,11 +102,26 @@ const states: Record<string, ReactElement> = {
       isOpen
       onClose={noop}
       title="Rút tiền"
-      description="Số dư 1 ₫"
+      description="Số dư 1đ"
       footer={<Button isLoading>Xác nhận</Button>}
     >
       <Input label="Số tiền" />
     </Modal>
+  ),
+  "ConfirmDialog open": (
+    <ConfirmDialog
+      isOpen
+      onClose={noop}
+      title="Khóa tài khoản?"
+      consequence="Người này không đăng nhập được nữa."
+      facts={[{ label: "Tài khoản", value: "Shop A" }]}
+      confirmText="Khóa tài khoản"
+      tone="danger"
+      onConfirm={async () => ({ ok: true })}
+    />
+  ),
+  RefundQuote: (
+    <RefundQuote quote={{ money: 1000, xu: 0, shipping: 500, channel: 1 }} />
   ),
   "Modal open without a description": (
     <Modal isOpen onClose={noop} title="Rút tiền">

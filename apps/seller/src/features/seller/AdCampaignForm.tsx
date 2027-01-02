@@ -1,6 +1,6 @@
 "use client";
 
-import { useAsyncAction } from "@fe-platform/ui";
+import { formatMoney, useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
 import { Alert } from "@fe-platform/ui/adapters/Alert";
@@ -32,7 +32,7 @@ export function validateAdCampaign(
     errors.budget = "Ngân sách phải là số nguyên.";
   }
   if (!(bid > 0)) errors.bid = "Giá thầu phải lớn hơn 0.";
-  else if (bid < 500) errors.bid = "Giá thầu tối thiểu là ₫500.";
+  else if (bid < 500) errors.bid = `Giá thầu tối thiểu là ${formatMoney(500)}.`;
   else if (!Number.isSafeInteger(bid)) {
     errors.bid = "Giá thầu phải là số nguyên.";
   } else if (budget > 0 && budget < bid) {
@@ -103,7 +103,7 @@ export function AdCampaignForm() {
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Input
                   required
-                  label="Ngân sách (₫)"
+                  label="Ngân sách (đ)"
                   error={shown("budget")}
                   type="number"
                   min={0}
@@ -112,7 +112,7 @@ export function AdCampaignForm() {
                 />
                 <Input
                   required
-                  label="Giá thầu mỗi lượt (₫)"
+                  label="Giá thầu mỗi lượt (đ)"
                   error={shown("bid")}
                   type="number"
                   min={0}

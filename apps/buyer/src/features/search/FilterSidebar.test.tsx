@@ -188,7 +188,7 @@ describe("FilterSidebar", () => {
       within(inline).getByTestId("facet-price_ranges"),
     ).getAllByTestId("facet-bucket");
     expect(buckets).toHaveLength(1);
-    expect(buckets[0]).toHaveTextContent("Dưới 200.000₫");
+    expect(buckets[0]).toHaveTextContent("Dưới 200.000đ");
     expect(buckets[0]).toHaveAttribute("href", "/search?q=ao&maxPrice=199999");
   });
 
@@ -212,7 +212,7 @@ describe("FilterSidebar", () => {
     const bucket = inline.querySelector(
       '[data-key="1000000+"]',
     ) as HTMLAnchorElement;
-    expect(bucket.textContent).toContain("Trên 1.000.000₫");
+    expect(bucket.textContent).toContain("Trên 1.000.000đ");
     expect(bucket.textContent).not.toContain("NaN");
     expect(bucket).toHaveAttribute("data-active", "true");
     const other = inline.querySelector(

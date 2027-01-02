@@ -135,7 +135,7 @@ describe("AdjustmentsPage", () => {
     expect(listAdjustments).toHaveBeenCalledWith("", "");
     const rows = rowsOf("Các điều chỉnh đã ghi");
     expect(rows).toHaveLength(4);
-    expect(rows[0]).toContain("-₫5.000");
+    expect(rows[0]).toContain("-5.000đ");
     expect(rows[0]).toContain("Agora sửa một bút toán sai");
     expect(rows[0]).toContain("sale:o-1");
     expect(rows[1]).toContain("Phần Agora trả của đơn COD o-2");
@@ -206,7 +206,7 @@ describe("AdjustmentsPage", () => {
     const { rerender } = await open();
     fireEvent.click(screen.getByRole("button", { name: "Sửa sai lệch" }));
     await waitFor(() =>
-      expect(screen.getByRole("dialog")).toHaveTextContent("₫7.000"),
+      expect(screen.getByRole("dialog")).toHaveTextContent("7.000đ"),
     );
     vi.mocked(listOpenItems).mockResolvedValue({ status: "unavailable" });
     vi.mocked(listAdjustments).mockResolvedValue({ status: "unavailable" });

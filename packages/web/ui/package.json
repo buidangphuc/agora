@@ -8,6 +8,8 @@
     "./adapters/cursorStack": "./src/adapters/cursorStack.ts",
     "./adapters/focus": "./src/adapters/focus.ts",
     "./adapters/workNavState": "./src/adapters/workNavState.ts",
+    "./adapters/focusFirstError": "./src/adapters/focusFirstError.ts",
+    "./adapters/useLeaveGuard": "./src/adapters/useLeaveGuard.ts",
     "./adapters/*": "./src/adapters/*.tsx",
     "./testing/axe": "./src/testing/axe.ts"
   },

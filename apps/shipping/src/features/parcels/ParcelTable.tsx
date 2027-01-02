@@ -1,4 +1,4 @@
-import { formatPrice } from "@fe-platform/ui";
+import { formatMoney } from "@fe-platform/ui";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 import { Tag } from "@fe-platform/ui/adapters/Tag";
@@ -56,7 +56,7 @@ export function ParcelTable({
           key: "amount",
           title: "Thu hộ",
           align: "right",
-          render: (row) => formatPrice(row.amountToCollect),
+          render: (row) => formatMoney(row.amountToCollect),
         },
         {
           key: "promisedAt",

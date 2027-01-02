@@ -47,8 +47,8 @@ export function Input({
         aria-describedby={describedBy}
         className={cx(
           input.base,
-          errorText && input.invalid,
-          disabled && input.disabled,
+          input.border[errorText ? "invalid" : "normal"],
+          input.fill[disabled ? "disabled" : "normal"],
         )}
       />
       {helpText && (

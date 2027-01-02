@@ -1,6 +1,6 @@
-import { formatPrice } from "@/components/ui/format";
 import { labelOf } from "@/domain/labels";
 import type { PlanView } from "@/lib/gateway/campaigns";
+import { formatMoney } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Table } from "@fe-platform/ui/adapters/Table";
 
@@ -42,7 +42,7 @@ export function PlansView({
             key: "price",
             title: "Giá mỗi kỳ",
             align: "right",
-            render: (p) => formatPrice(p.price),
+            render: (p) => formatMoney(p.price),
           },
           {
             key: "features",

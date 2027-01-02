@@ -1,11 +1,11 @@
-import { formatPrice } from "@/components/ui/format";
 import type { ViewWalletEntry } from "@/lib/gateway/payment";
+import { formatMoney } from "@fe-platform/ui";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 import { ledgerStatusLabel, ledgerTypeLabel } from "./domain/ledgerLabels";
 
 export function formatSignedAmount(amount: number): string {
-  return amount < 0 ? `-${formatPrice(-amount)}` : formatPrice(amount);
+  return formatMoney(amount);
 }
 
 export function OrderLink({ orderId }: { orderId: string }) {

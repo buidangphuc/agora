@@ -320,7 +320,7 @@ describe("createAdCampaignAction", () => {
 
   it("rejects bid below 500 without calling the service (Bid below minimum is rejected)", async () => {
     const res = await createAdCampaignAction("l", 5000, 499);
-    expect(res).toEqual({ ok: false, error: "Giá thầu tối thiểu là ₫500." });
+    expect(res).toEqual({ ok: false, error: "Giá thầu tối thiểu là 500đ." });
     expect(createAdCampaign).not.toHaveBeenCalled();
   });
 

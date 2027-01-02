@@ -17,7 +17,7 @@ const card = () => screen.getByTestId("wallet-debt");
 describe("WalletDebtCard", () => {
   it("names the debt, its day, its cause and its order", async () => {
     render(<WalletDebtCard balance={-199000} debt={debt} />);
-    expect(card()).toHaveTextContent("Đang nợ ₫199.000 từ 3/1/2027");
+    expect(card()).toHaveTextContent("Đang nợ 199.000đ từ 3/1/2027");
     expect(card()).toHaveTextContent("Lý do: khoản hoàn cho người mua.");
     expect(card()).toHaveTextContent(NEXT);
     expect(screen.getByRole("link", { name: "Đơn #ord12345" })).toHaveAttribute(
@@ -42,8 +42,8 @@ describe("WalletDebtCard", () => {
     const { unmount } = render(
       <WalletDebtCard balance={-199000} debt={null} />,
     );
-    expect(card()).toHaveTextContent("Đang nợ ₫199.000");
-    expect(card()).not.toHaveTextContent("₫199.000 từ");
+    expect(card()).toHaveTextContent("Đang nợ 199.000đ");
+    expect(card()).not.toHaveTextContent("199.000đ từ");
     expect(card()).toHaveTextContent("Chưa tải được lý do.");
     expect(await violations(document.body)).toEqual([]);
     unmount();

@@ -51,7 +51,7 @@ export function VariantsSection({ form }: { form: ListingFormState }) {
             onChange={(e) => patchVariant(key, { sku: e.target.value })}
           />
           <Input
-            label="Giá (₫)"
+            label="Giá (đ)"
             type="number"
             min={0}
             error={

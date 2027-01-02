@@ -121,7 +121,7 @@ export function BundleManager({ bundles }: { bundles: ViewBundle[] }) {
               />
               <Input
                 required
-                label="Giá combo (₫)"
+                label="Giá combo (đ)"
                 error={shown("price")}
                 type="number"
                 min={0}

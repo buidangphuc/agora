@@ -75,11 +75,11 @@ export function AddToCollectionButton({
 
       {open && (
         <div className="absolute z-20 mt-2 w-60 rounded-lg border border-border-subtle bg-surface-card p-3 shadow-lg">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-disabled">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-secondary">
             Chọn bộ sưu tập
           </p>
           {collections.length === 0 ? (
-            <p className="mb-2 text-xs text-text-disabled">
+            <p className="mb-2 text-xs text-text-secondary">
               Chưa có bộ sưu tập nào.
             </p>
           ) : (
@@ -96,7 +96,7 @@ export function AddToCollectionButton({
                       <span>📂</span>
                       <span>{c.name}</span>
                     </span>
-                    <span className="text-xs text-text-disabled">
+                    <span className="text-xs text-text-secondary">
                       {c.itemCount}
                     </span>
                   </button>

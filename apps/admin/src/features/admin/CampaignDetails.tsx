@@ -1,5 +1,5 @@
-import { formatPrice } from "@/components/ui/format";
 import type { CampaignView } from "@/lib/gateway/campaigns";
+import { formatMoney } from "@fe-platform/ui";
 import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
 
 import { formatCampaignTime, perBuyerLimitText } from "./domain/campaignForm";
@@ -29,7 +29,7 @@ export function CampaignDetails({
         {
           key: "price",
           label: "Giá flash sale",
-          children: formatPrice(campaign.salePrice),
+          children: formatMoney(campaign.salePrice),
         },
         {
           key: "stock",

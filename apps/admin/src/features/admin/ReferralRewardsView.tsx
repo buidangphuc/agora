@@ -1,10 +1,10 @@
-import { formatPrice } from "@/components/ui/format";
 import { formatVnMinutes } from "@/domain/dateTime";
 import { labelOf } from "@/domain/labels";
 import type {
   HeldRewardRow,
   HeldRewardStatus,
 } from "@/lib/gateway/referralRewards";
+import { formatMoney } from "@fe-platform/ui";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
@@ -62,7 +62,7 @@ const COLUMNS: TableColumn<HeldRewardRow>[] = [
     align: "right",
     render: (r) => (
       <span className="whitespace-nowrap tabular-nums">
-        {formatPrice(r.orderTotal)}
+        {formatMoney(r.orderTotal)}
       </span>
     ),
   },

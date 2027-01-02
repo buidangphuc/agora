@@ -201,6 +201,7 @@ export namespace components {
             let ghost: string;
             let danger: string;
         }
+        export { buttonLook as resting };
         export namespace size {
             export let xs: string;
             let sm_1: string;
@@ -229,9 +230,16 @@ export namespace components {
     export namespace input {
         let base_1: string;
         export { base_1 as base };
-        export let invalid: string;
-        let disabled_1: string;
-        export { disabled_1 as disabled };
+        export namespace border {
+            let normal: string;
+            let invalid: string;
+        }
+        export namespace fill {
+            let normal_1: string;
+            export { normal_1 as normal };
+            let disabled_1: string;
+            export { disabled_1 as disabled };
+        }
     }
     export namespace select {
         export let trigger: string;
@@ -419,9 +427,11 @@ export namespace components {
             export { md_5 as md };
         }
         export { size_2 as size };
-        export let fill: string;
+        let fill_1: string;
+        export { fill_1 as fill };
         export namespace status {
-            export let normal: string;
+            let normal_2: string;
+            export { normal_2 as normal };
             let success_3: string;
             export { success_3 as success };
             let danger_4: string;
@@ -622,13 +632,10 @@ export namespace components {
         let root_8: string;
         export { root_8 as root };
         export let price: string;
-        export let symbol: string;
         export let original: string;
         export let discount: string;
         export namespace size_3 {
             export namespace sm_6 {
-                let symbol_1: string;
-                export { symbol_1 as symbol };
                 let price_1: string;
                 export { price_1 as price };
                 let original_1: string;
@@ -638,8 +645,6 @@ export namespace components {
             }
             export { sm_6 as sm };
             export namespace md_6 {
-                let symbol_2: string;
-                export { symbol_2 as symbol };
                 let price_2: string;
                 export { price_2 as price };
                 let original_2: string;
@@ -649,8 +654,6 @@ export namespace components {
             }
             export { md_6 as md };
             export namespace lg_4 {
-                let symbol_3: string;
-                export { symbol_3 as symbol };
                 let price_3: string;
                 export { price_3 as price };
                 let original_3: string;
@@ -660,8 +663,6 @@ export namespace components {
             }
             export { lg_4 as lg };
             export namespace xl_1 {
-                let symbol_4: string;
-                export { symbol_4 as symbol };
                 let price_4: string;
                 export { price_4 as price };
                 let original_4: string;
@@ -937,3 +938,14 @@ export namespace components {
         export { extra_1 as extra };
     }
 }
+declare namespace buttonLook {
+    let primary_5: string;
+    export { primary_5 as primary };
+    let secondary_1: string;
+    export { secondary_1 as secondary };
+    let ghost_1: string;
+    export { ghost_1 as ghost };
+    let danger_10: string;
+    export { danger_10 as danger };
+}
+export {};

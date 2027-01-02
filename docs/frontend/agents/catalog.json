@@ -572,9 +572,20 @@
       ]
     },
     {
-      "name": "formatPrice",
+      "name": "formatMoney",
       "kind": "function",
-      "purpose": "Formats a price in Vietnamese dong with a leading ₫ symbol, for example ₫29.990.000.",
+      "purpose": "Money in dong in its one written form, for example 100.000đ.",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": []
+    },
+    {
+      "name": "formatXu",
+      "kind": "function",
+      "purpose": "An amount of xu in its one written form, for example 100.000 xu.",
       "client": false,
       "platforms": [
         "web",
@@ -857,11 +868,6 @@
           "name": "size",
           "required": false,
           "type": "\"sm\" | \"md\" | \"lg\" | \"xl\""
-        },
-        {
-          "name": "showCurrencySymbol",
-          "required": false,
-          "type": "boolean"
         }
       ]
     },
@@ -1292,7 +1298,7 @@
     {
       "name": "ToastProvider",
       "kind": "component",
-      "purpose": "Wrap the app once; call `useToast().toast(...)` from any client component; `danger` toasts are role=alert, the others role=status; `duration: 0` keeps a toast until dismissed.",
+      "purpose": "Wrap the app once; call `useToast().toast(...)` from any client component; `danger` toasts are role=alert, the others role=status; a toast stays at least 5 s, stops on hover and focus, and `duration: 0` keeps it until dismissed.",
       "client": true,
       "platforms": [
         "web",
@@ -1796,6 +1802,69 @@
       ]
     },
     {
+      "name": "ConfirmDialog",
+      "from": "@fe-platform/ui/adapters/ConfirmDialog",
+      "kind": "component",
+      "purpose": "",
+      "client": true,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "isOpen",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "name": "onClose",
+          "type": "() => void",
+          "required": true
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "consequence",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "facts",
+          "type": "{ label: string; value: ReactNode; }[]",
+          "required": false
+        },
+        {
+          "name": "confirmText",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tone",
+          "type": "\"danger\" | \"normal\"",
+          "required": false
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "children",
+          "type": "ReactNode",
+          "required": false
+        },
+        {
+          "name": "onConfirm",
+          "type": "() => Promise<ConfirmResult>",
+          "required": true
+        }
+      ]
+    },
+    {
       "name": "ErrorState",
       "from": "@fe-platform/ui/adapters/DataState",
       "kind": "component",
@@ -2001,6 +2070,79 @@
         {
           "name": "className",
           "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "FileUpload",
+      "from": "@fe-platform/ui/adapters/FileUpload",
+      "kind": "component",
+      "purpose": "",
+      "client": true,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "upload",
+          "type": "(file: File, onProgress: (percent: number) => void) => Promise<string>",
+          "required": true
+        },
+        {
+          "name": "maxBytes",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "maxFiles",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "accept",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "defaultFiles",
+          "type": "UploadedFile[]",
+          "required": false
+        },
+        {
+          "name": "onChange",
+          "type": "(keys: string[]) => void",
+          "required": false
+        },
+        {
+          "name": "helperText",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "error",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
           "required": false
         }
       ]
@@ -2390,6 +2532,54 @@
       ]
     },
     {
+      "name": "MoneyField",
+      "from": "@fe-platform/ui/adapters/MoneyField",
+      "kind": "component",
+      "purpose": "",
+      "client": true,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "name",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "value",
+          "type": "number | null",
+          "required": false
+        },
+        {
+          "name": "defaultValue",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "onValueChange",
+          "type": "(value: number | null) => void",
+          "required": false
+        },
+        {
+          "name": "error",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "helperText",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
       "name": "PageHeader",
       "from": "@fe-platform/ui/adapters/PageHeader",
       "kind": "component",
@@ -2511,11 +2701,6 @@
         {
           "name": "size",
           "type": "\"sm\" | \"md\" | \"lg\" | \"xl\"",
-          "required": false
-        },
-        {
-          "name": "showCurrencySymbol",
-          "type": "boolean",
           "required": false
         }
       ]
@@ -2703,6 +2888,97 @@
           "name": "legend",
           "type": "React.ReactNode",
           "required": false
+        }
+      ]
+    },
+    {
+      "name": "ReasonField",
+      "from": "@fe-platform/ui/adapters/ReasonField",
+      "kind": "component",
+      "purpose": "",
+      "client": true,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "codes",
+          "type": "NativeSelectOption[]",
+          "required": true
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "noteLabel",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "noteName",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "otherValue",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "noteLimit",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "value",
+          "type": "Reason",
+          "required": false
+        },
+        {
+          "name": "onValueChange",
+          "type": "(reason: Reason) => void",
+          "required": false
+        },
+        {
+          "name": "error",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "noteError",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "RefundQuote",
+      "from": "@fe-platform/ui/adapters/RefundQuote",
+      "kind": "component",
+      "purpose": "",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "quote",
+          "type": "RefundQuoteView",
+          "required": true
         }
       ]
     },
@@ -3163,6 +3439,54 @@
       ]
     },
     {
+      "name": "Textarea",
+      "from": "@fe-platform/ui/adapters/Textarea",
+      "kind": "component",
+      "purpose": "",
+      "client": true,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "defaultValue",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "onValueChange",
+          "type": "(value: string) => void",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "helperText",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "error",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
       "name": "Timeline",
       "from": "@fe-platform/ui/adapters/Timeline",
       "kind": "component",
@@ -3456,6 +3780,42 @@
       "kind": "function",
       "purpose": "Shared focus-visible ring (UI_SYSTEM_DESIGN.md section 4): keyboard focus only, never bare `focus:`.",
       "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": []
+    },
+    {
+      "name": "focusFirstError",
+      "from": "@fe-platform/ui/adapters/focusFirstError",
+      "kind": "function",
+      "purpose": "Puts the focus on the first invalid field of `form`; answers false when every field is right.",
+      "client": false,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": []
+    },
+    {
+      "name": "useFormReset",
+      "from": "@fe-platform/ui/adapters/useFormReset",
+      "kind": "hook",
+      "purpose": "",
+      "client": true,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": []
+    },
+    {
+      "name": "useLeaveGuard",
+      "from": "@fe-platform/ui/adapters/useLeaveGuard",
+      "kind": "hook",
+      "purpose": "While `active`, closing the tab and following a link ask first. The back button does not.",
+      "client": true,
       "platforms": [
         "web",
         "wap"

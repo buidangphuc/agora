@@ -179,7 +179,7 @@ describe("CartSelection island", () => {
     setup({ discount: 10000, voucherCode: "V1" });
     const user = userEvent.setup();
     expect(screen.getByTestId("voucher-discount")).toHaveTextContent(
-      "-₫10.000",
+      "-10.000đ",
     );
     expect(
       screen.queryByText("Giảm giá được tính ở bước thanh toán"),

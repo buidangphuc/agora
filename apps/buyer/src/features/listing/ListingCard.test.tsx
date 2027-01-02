@@ -152,7 +152,7 @@ describe("ListingCard", () => {
       expect(container.textContent).not.toMatch(/MALL/i);
       expect(container.querySelector(".line-through")).toBeNull();
       expect(container.textContent).not.toMatch(/-\d+%/);
-      expect(container.textContent?.match(/₫/g)).toHaveLength(1);
+      expect(container.textContent?.match(/[0-9]đ/g)).toHaveLength(1);
       unmount();
     }
   });

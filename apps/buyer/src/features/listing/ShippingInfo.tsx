@@ -1,4 +1,3 @@
-import { formatPrice } from "@/components/ui/format";
 import { formatDeliveryDate } from "@/features/order/domain/deliveryDate";
 import {
   FREE_SHIPPING_THRESHOLD,
@@ -6,6 +5,7 @@ import {
 } from "@/features/order/domain/shippingCopy";
 import { listAddresses } from "@/lib/gateway/addresses";
 import { calculateShippingFee } from "@/lib/gateway/orders";
+import { formatMoney } from "@fe-platform/ui";
 
 function ShippingRow({ children }: { children: React.ReactNode }) {
   return (
@@ -24,9 +24,9 @@ function ShippingRow({ children }: { children: React.ReactNode }) {
 
 const rangeText = (
   <>
-    Phí vận chuyển từ {formatPrice(SHIPPING_FEE_RANGE.min)} đến{" "}
-    {formatPrice(SHIPPING_FEE_RANGE.max)}. Miễn phí cho đơn từ{" "}
-    {formatPrice(FREE_SHIPPING_THRESHOLD)}.
+    Phí vận chuyển từ {formatMoney(SHIPPING_FEE_RANGE.min)} đến{" "}
+    {formatMoney(SHIPPING_FEE_RANGE.max)}. Miễn phí cho đơn từ{" "}
+    {formatMoney(FREE_SHIPPING_THRESHOLD)}.
   </>
 );
 
@@ -84,8 +84,8 @@ export async function ShippingInfo({
   return (
     <ShippingRow>
       {sentFrom(shipFromName)}
-      Phí vận chuyển đến {province}: {formatPrice(fee)}. Miễn phí cho đơn từ{" "}
-      {formatPrice(FREE_SHIPPING_THRESHOLD)}.
+      Phí vận chuyển đến {province}: {formatMoney(fee)}. Miễn phí cho đơn từ{" "}
+      {formatMoney(FREE_SHIPPING_THRESHOLD)}.
       {date ? ` Nhận hàng dự kiến ${date}.` : null}
     </ShippingRow>
   );

@@ -9,7 +9,6 @@ import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
-import { formatPrice } from "@/components/ui/format";
 import { formatVnMinutes } from "@/domain/dateTime";
 import { formatXu } from "@/features/finance/domain/amounts";
 import { orderHref } from "@/features/orders/domain/orderFilters";
@@ -110,7 +109,7 @@ export function PaymentView({
             {
               key: "amount",
               label: "Số tiền",
-              children: formatPrice(payment.amount),
+              children: formatMoney(payment.amount),
             },
             {
               key: "xu",

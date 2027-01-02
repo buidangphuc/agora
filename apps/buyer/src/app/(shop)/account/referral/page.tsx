@@ -1,9 +1,9 @@
 import { ReferralRewardReason } from "@fe-platform/contract/platform/referral/v1/referral_pb";
 import { labelOf } from "@fe-platform/contract/views/labels";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
+import { formatXu } from "@fe-platform/ui";
 import Link from "next/link";
 
-import { formatXu } from "@/components/ui/format";
 import { AccountShell } from "@/features/account/AccountShell";
 import { CopyCodeButton } from "@/features/account/referral/CopyCodeButton";
 import { RedeemReferralForm } from "@/features/account/referral/RedeemReferralForm";

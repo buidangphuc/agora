@@ -65,7 +65,7 @@ export function ShareButton({ id }: { id: string }) {
             : "🔗 Chia sẻ"}
       </button>
       {shortCode && (
-        <span className="max-w-44 truncate font-mono text-xs text-text-disabled">
+        <span className="max-w-44 truncate font-mono text-xs text-text-secondary">
           {shareLink()}
         </span>
       )}

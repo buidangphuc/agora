@@ -37,9 +37,11 @@ export type ToastProviderProps = {
 
 const ToastContext = createContext<ToastApi | null>(null);
 
+const SHORTEST_MS = 5000;
+
 let nextId = 0;
 
-/** Wrap the app once; call `useToast().toast(...)` from any client component; `danger` toasts are role=alert, the others role=status; `duration: 0` keeps a toast until dismissed. */
+/** Wrap the app once; call `useToast().toast(...)` from any client component; `danger` toasts are role=alert, the others role=status; a toast stays at least 5 s, stops on hover and focus, and `duration: 0` keeps it until dismissed. */
 export function ToastProvider({
   children,
   label = "Notifications",
@@ -64,7 +66,9 @@ export function ToastProvider({
             <RadixToast.Root
               key={item.id}
               duration={
-                item.duration === 0 ? Number.POSITIVE_INFINITY : item.duration
+                item.duration === 0
+                  ? Number.POSITIVE_INFINITY
+                  : Math.max(item.duration ?? 0, SHORTEST_MS)
               }
               data-tone={tone}
               className={cx(toastClasses.root, toastClasses.tone[tone])}

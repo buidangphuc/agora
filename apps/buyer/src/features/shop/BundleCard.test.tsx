@@ -28,7 +28,7 @@ describe("BundleCard", () => {
         shopId="s1"
       />,
     );
-    expect(screen.getByText(/Tiết kiệm 30\.000 VND/)).toBeInTheDocument();
+    expect(screen.getByText(/Tiết kiệm 30\.000đ/)).toBeInTheDocument();
     expect(screen.getByText(/Áo thun/)).toBeInTheDocument();
     expect(screen.getByText(/Quần short/)).toBeInTheDocument();
     expect(

@@ -237,8 +237,8 @@ describe("PaymentsPage", () => {
       "o-1",
       "Chuyển khoản Ngân hàng (Demo)",
       "Đã chấp nhận hoàn một phần",
-      "₫500.000",
-      "₫20.000",
+      "500.000đ",
+      "20.000đ",
       "100.000đ",
       "Hoàn tiền thiện chí",
       "2026-12-02 00:30",
@@ -290,7 +290,7 @@ describe("PaymentsPage", () => {
     expect(screen.getByText("Đã chấp nhận hoàn một phần")).toBeInTheDocument();
     expect(getOrderStatement).toHaveBeenCalledWith("o-1");
     expect(screen.getByText("Quyết toán đơn hàng")).toBeInTheDocument();
-    expect(screen.getByText("₫380.000")).toBeInTheDocument();
+    expect(screen.getByText("380.000đ")).toBeInTheDocument();
     expect(screen.getByText("seller-1")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "seller-1" })).toBeNull();
     expect(screen.queryByRole("link", { name: "buyer-1" })).toBeNull();

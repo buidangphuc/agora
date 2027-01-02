@@ -1,10 +1,10 @@
-import { formatXu } from "@/components/ui/format";
 import { formatDateTime } from "@/domain/dateTime";
 import type { ViewOrder } from "@/lib/gateway/orders";
 import { shopLabel } from "@/lib/gateway/shops";
 import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { orderStateText } from "@fe-platform/contract/views/orders";
 import { getPaymentMethodText } from "@fe-platform/contract/views/payment";
+import { formatXu } from "@fe-platform/ui";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
 import { Link } from "@fe-platform/ui/adapters/Link";

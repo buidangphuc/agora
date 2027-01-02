@@ -442,7 +442,7 @@ describe("/checkout groups and totals from the preview", () => {
     }
     expect(screen.getAllByTestId(/^checkout-group-/)).toHaveLength(2);
     const summary = screen.getByTestId("order-summary");
-    expect(within(summary).getByText("₫70.000")).toBeInTheDocument();
+    expect(within(summary).getByText("70.000đ")).toBeInTheDocument();
     expect(within(summary).getByTestId("order-total")).toHaveTextContent(
       "670.000",
     );
@@ -479,7 +479,7 @@ describe("/checkout groups and totals from the preview", () => {
     expect(b).toHaveTextContent("35.000");
     expect(within(b).queryByText("Freeship")).toBeNull();
     const summary = screen.getByTestId("order-summary");
-    expect(within(summary).getByText("₫35.000")).toBeInTheDocument();
+    expect(within(summary).getByText("35.000đ")).toBeInTheDocument();
     expect(within(summary).queryByText("Freeship")).toBeNull();
   });
 
@@ -514,10 +514,10 @@ describe("/checkout groups and totals from the preview", () => {
       expect(within(summary).getByTestId("order-total")).toHaveTextContent(
         "999.000",
       );
-      expect(within(summary).getByText("₫612.345")).toBeInTheDocument();
-      expect(within(summary).getByText("₫41.000")).toBeInTheDocument();
+      expect(within(summary).getByText("612.345đ")).toBeInTheDocument();
+      expect(within(summary).getByText("41.000đ")).toBeInTheDocument();
       expect(within(summary).getByTestId("voucher-discount")).toHaveTextContent(
-        "-₫7.000",
+        "-7.000đ",
       );
     },
   );

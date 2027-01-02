@@ -3,11 +3,10 @@
 import { labelOf } from "@fe-platform/contract/views/labels";
 import { type FormEvent, useState } from "react";
 
-import { formatPrice } from "@/components/ui/format";
 import { toVnDateTimeLocal } from "@/domain/dateTime";
 import { formatCampaignTime } from "@/features/admin/domain/campaignForm";
 import type { CampaignStatusName, CampaignView } from "@/lib/gateway/campaigns";
-import { useAsyncAction } from "@fe-platform/ui";
+import { formatMoney, useAsyncAction } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Badge, type BadgeVariant } from "@fe-platform/ui/adapters/Badge";
 import { Button } from "@fe-platform/ui/adapters/Button";
@@ -15,9 +14,9 @@ import { Input } from "@fe-platform/ui/adapters/Input";
 import { Modal } from "@fe-platform/ui/adapters/Modal";
 
 import { cancelCampaignAction, updateCampaignAction } from "./actions";
-import {
-  type CampaignEditErrors,
-  type CampaignEditValues,
+import type {
+  CampaignEditErrors,
+  CampaignEditValues,
 } from "./domain/campaignForm";
 
 const STATUS_VARIANT: Record<CampaignStatusName, BadgeVariant> = {
@@ -33,7 +32,7 @@ const EDIT_FIELDS: {
   label: string;
   type: "number" | "datetime-local";
 }[] = [
-  { key: "salePrice", label: "Giá flash sale (₫)", type: "number" },
+  { key: "salePrice", label: "Giá flash sale (đ)", type: "number" },
   { key: "stockCap", label: "Số lượng tối đa", type: "number" },
   { key: "perBuyerLimit", label: "Giới hạn mỗi người mua", type: "number" },
   { key: "startsAt", label: "Bắt đầu (giờ Việt Nam)", type: "datetime-local" },
@@ -118,7 +117,7 @@ export function CampaignRow({
     <tr data-testid="campaign-row">
       <td>{campaign.id}</td>
       <td>{campaign.listingId}</td>
-      <td>{formatPrice(campaign.salePrice)}</td>
+      <td>{formatMoney(campaign.salePrice)}</td>
       <td>{`${campaign.stockSold} / ${campaign.stockCap}`}</td>
       <td>
         {`${formatCampaignTime(campaign.startsAt)} – ${formatCampaignTime(campaign.endsAt)}`}

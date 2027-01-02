@@ -1,4 +1,5 @@
 import type { ViewVariantOption } from "@fe-platform/contract/views/listings";
+import { formatMoney } from "@fe-platform/contract/views/money";
 import { OPTION_MESSAGES, variantOptionErrors } from "./variantOptions";
 
 /**
@@ -42,9 +43,8 @@ export const FIELD_MESSAGES: Record<SellField, string> = {
 
 const MAX_PRICE = 1_000_000_000_000;
 export const MAX_STOCK = 2_147_483_647;
-const VARIANT_PRICE_OVER_MESSAGE =
-  "Giá phân loại tối đa là 1.000.000.000.000₫.";
-const PRICE_OVER_MESSAGE = "Giá tối đa là 1.000.000.000.000₫.";
+const VARIANT_PRICE_OVER_MESSAGE = `Giá phân loại tối đa là ${formatMoney(1_000_000_000_000)}.`;
+const PRICE_OVER_MESSAGE = `Giá tối đa là ${formatMoney(1_000_000_000_000)}.`;
 const STOCK_MAX_MESSAGE = "Tồn kho tối đa là 2.147.483.647.";
 export const STOCK_OVER_MESSAGE =
   "Tồn kho sau điều chỉnh tối đa là 2.147.483.647.";

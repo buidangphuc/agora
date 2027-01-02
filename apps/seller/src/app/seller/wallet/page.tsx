@@ -1,4 +1,3 @@
-import { formatPrice } from "@/components/ui/format";
 import { LinkButton } from "@/features/seller/LinkButton";
 import { PayoutButton } from "@/features/seller/PayoutButton";
 import { PayoutHistoryCard } from "@/features/seller/PayoutHistoryCard";

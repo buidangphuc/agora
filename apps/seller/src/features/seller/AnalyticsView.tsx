@@ -1,10 +1,10 @@
-import { formatPrice } from "@/components/ui/format";
 import type {
   ViewDayRevenue,
   ViewRevenueBreakdown,
   ViewSellerFunnel,
   ViewTopSku,
 } from "@/lib/gateway/analytics";
+import { formatMoney } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import {
   Card,
@@ -103,7 +103,7 @@ export function AnalyticsView({
           {
             key: "revenue",
             title: "Doanh thu",
-            value: formatPrice(totalRevenue),
+            value: formatMoney(totalRevenue),
           },
           { key: "orders", title: "Đơn hàng", value: num(totalOrders) },
         ]

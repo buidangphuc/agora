@@ -228,7 +228,7 @@ describe("PayoutRowControls", () => {
   it("warns about a wallet below zero before a transfer is recorded", () => {
     show(processing({ sellerBalance: -200000, moneyShort: true }));
     press("Đã chuyển tiền");
-    expect(dialog()).toHaveTextContent("Ví của người bán đang âm ₫200.000.");
+    expect(dialog()).toHaveTextContent("Ví của người bán đang âm 200.000đ.");
     expect(dialog()).toHaveTextContent(NOT_SENT);
     expect(dialog()).not.toHaveTextContent("đang bị giữ");
     expect(button("Xác nhận đã chuyển tiền")).toBeEnabled();

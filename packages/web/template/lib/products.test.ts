@@ -12,7 +12,6 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next/headers", () => ({ cookies: vi.fn() }));
 
-import { formatPrice } from "../domain/money";
 import {
   type Clients,
   loadProduct,
@@ -46,7 +45,7 @@ function clientsWith(
 describe("toProductView", () => {
   it("formats a bigint minor-unit price and flags published", () => {
     const v = toProductView(listing());
-    expect(v.price).toContain("250,000");
+    expect(v.price).toContain("250.000đ");
     expect(v.published).toBe(true);
     expect(
       toProductView(listing({ status: ListingStatus.DRAFT })).published,
@@ -60,8 +59,8 @@ describe("toProductView", () => {
     expect(toProductView(listing()).imageUrl).toBeUndefined();
   });
 
-  it("falls back for an unknown currency code", () => {
-    expect(formatPrice(5n, "??")).toBe("5 ??");
+  it("writes the price with the one money formatter", () => {
+    expect(toProductView(listing({ price: 100000n })).price).toBe("100.000đ");
   });
 });
 
@@ -218,8 +217,8 @@ describe("toProductView variants", () => {
       }),
     );
     expect(v.variants.map((x) => x.name)).toEqual(["Blue", "Red"]);
-    expect(v.variants[0]?.price).toContain("250,000");
-    expect(v.variants[1]?.price).toContain("300,000");
+    expect(v.variants[0]?.price).toContain("250.000đ");
+    expect(v.variants[1]?.price).toContain("300.000đ");
     expect(v.stock).toBe(3);
   });
 });

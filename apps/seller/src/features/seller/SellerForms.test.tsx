@@ -182,7 +182,7 @@ describe("AdCampaignForm", () => {
       target: { value: "499" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Chạy quảng cáo" }));
-    expect(screen.getByText("Giá thầu tối thiểu là ₫500.")).toBeInTheDocument();
+    expect(screen.getByText("Giá thầu tối thiểu là 500đ.")).toBeInTheDocument();
     expect(createAdCampaignAction).not.toHaveBeenCalled();
   });
 

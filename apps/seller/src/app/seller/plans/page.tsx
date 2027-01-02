@@ -1,8 +1,8 @@
 import { PlanTier } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 import { labelOf } from "@fe-platform/contract/views/labels";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
+import { formatMoney } from "@fe-platform/ui";
 
-import { formatPrice } from "@/components/ui/format";
 import { CancelSubscriptionButton } from "@/features/seller/CancelSubscriptionButton";
 import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
 import { SubscribeButton } from "@/features/seller/SubscribeButton";
@@ -81,7 +81,7 @@ export default async function SellerPlansPage() {
                         {current && <Tag color="primary">Gói hiện tại</Tag>}
                       </div>
                       <p className="text-2xl font-bold text-action-primary">
-                        {formatPrice(plan.price)} / {plan.termDays} ngày
+                        {formatMoney(plan.price)} / {plan.termDays} ngày
                       </p>
                       {current && entitlements.maxListings && (
                         <p className="text-sm text-text-secondary">
