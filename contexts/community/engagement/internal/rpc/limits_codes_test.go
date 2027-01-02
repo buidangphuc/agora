@@ -176,6 +176,9 @@ func TestTypedTextHasOneLimitPerPlace(t *testing.T) {
 	assertRefused(t, err, codes.InvalidArgument, "QUESTION_TOO_LONG", map[string]string{"limit": "1000"})
 	_, err = ask("gọi cho mình 0912345678")
 	assertRefused(t, err, codes.InvalidArgument, "QA_TEXT_REFUSED", nil)
+	if _, err := ask("Size 03 04 05 06 07 08 còn không"); err != nil {
+		t.Fatal(err)
+	}
 	q, err := ask(strings.Repeat("é", 1000))
 	if err != nil {
 		t.Fatal(err)
