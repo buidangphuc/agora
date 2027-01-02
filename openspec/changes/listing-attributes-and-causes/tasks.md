@@ -9,7 +9,7 @@
 
 ## 2. Attributes, lists and saved search
 
-- [ ] 2.1 `brands` table with about 60 seeded brands and `NO_BRAND`; `brand_code`, `brand_other`, `origin_country`, `weight_grams`
-- [ ] 2.2 Search indexes brand and origin, filters and counts by brand
-- [ ] 2.3 Size lists for six categories, colours for food
-- [ ] 2.4 Saved search: filters, 200 characters, no duplicate
+- [x] 2.1 `brands` table with about 60 seeded brands and `NO_BRAND`; `brand_code`, `brand_other`, `origin_country`, `weight_grams`
+- [x] 2.2 Search indexes brand and origin, filters and counts by brand
+- [x] 2.3 Size lists for six categories, colours for food
+- [x] 2.4 Saved search: filters, 200 characters, no duplicate

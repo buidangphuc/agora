@@ -23,7 +23,7 @@ initiative: ui-system (round R1, package BE-CATALOG)
 
 ### New Capabilities
 
-- `listing-attributes`: brand, origin and weight of a listing.
+- `listing-attributes`: brand, origin and weight of a listing, and the brand list.
 
 ### Modified Capabilities
 

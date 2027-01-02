@@ -16,3 +16,19 @@ trigger a new screen.
 - **WHEN** a variant carries a custom text of 51 characters
 - **THEN** the write fails with `VARIANT_TEXT_INVALID`
 - **VERIFIED BY**: `contexts/catalog/listing/internal/rpc/refusal_causes_test.go` `TestCreateRefusalsNameTheirCause`
+
+### Requirement: Every category offers listed options
+
+`contracts/variant-options/options.json` SHALL offer sizes for every category and colours for food.
+
+#### Scenario: Every category has a size list
+
+- **WHEN** the option list is read
+- **THEN** each of the eight categories has a size list and food has a colour list
+- **VERIFIED BY**: `contracts/variant-options/options_test.go` `TestEveryCategoryHasASizeList`
+
+#### Scenario: A value of another category is not allowed
+
+- **WHEN** a value is checked for a category that does not list it
+- **THEN** it is rejected as not listed
+- **VERIFIED BY**: `contracts/variant-options/options_test.go` `TestValuesDependOnTheCategory`

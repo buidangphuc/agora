@@ -31,6 +31,140 @@ features:
     status: automated
     covered_by: "seller/create-listing.feature::Seller creates a new listing"
 
+  - id: listing.attributes-are-kept
+    title: "A listing keeps its attributes"
+    persona: seller
+    priority: P2
+    kind: invariant
+    summary: "Change listing-attributes-and-causes."
+    entry_route: /seller/new
+    services: [listing]
+    preconditions:
+      login: seller
+    api:
+      exercised: [listing.v1.CreateListing]
+    acceptance:
+      - "When a seller creates a listing with a brand, a brand text, an origin and a weight"
+      - "Then they are stored and returned, the brand text trimmed"
+    tags: [seller]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/rpc/refusal_causes_test.go::TestCreateKeepsTheAttributes"
+        - "contexts/catalog/listing/internal/store/constraints_pg_test.go::TestAttributesAreStoredAndTheBrandIsKnown"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.wrong-attribute-is-refused
+    title: "A wrong attribute is refused with its reason"
+    persona: seller
+    priority: P2
+    kind: invariant
+    summary: "Change listing-attributes-and-causes."
+    entry_route: /seller/new
+    services: [listing]
+    preconditions:
+      login: seller
+    api:
+      exercised: [listing.v1.CreateListing]
+    acceptance:
+      - "When a seller names a brand text of 51 characters, a code that is no country or a weight outside 1 to 1,000,000"
+      - "Then the call fails with the reason of that rule and nothing is stored"
+    tags: [seller]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/rpc/refusal_causes_test.go::TestAttributeRefusalsNameTheirCause"
+        - "contexts/catalog/listing/internal/rpc/refusal_causes_test.go::TestUnknownBrandNamesItsCause"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.brands-are-listed
+    title: "The brand list is readable"
+    persona: seller
+    priority: P2
+    kind: invariant
+    summary: "Change listing-attributes-and-causes."
+    entry_route: /seller/new
+    services: [listing]
+    preconditions:
+      login: seller
+    api:
+      exercised: [listing.v1.ListBrands]
+    acceptance:
+      - "When the brand list is read"
+      - "Then it holds the seeded brands and NO_BRAND"
+    tags: [seller]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/constraints_pg_test.go::TestBrandsAreSeeded"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.brand-text-is-screened
+    title: "The brand text is screened"
+    persona: seller
+    priority: P2
+    kind: invariant
+    summary: "Change listing-attributes-and-causes."
+    entry_route: /seller/new
+    services: [listing]
+    preconditions:
+      login: seller
+    api:
+      exercised: [listing.v1.UpdateListing]
+    acceptance:
+      - "When the owner adds a brand text with a prohibited term to a published listing"
+      - "Then the listing is pending_review with a keyword flag"
+    tags: [seller]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/rpc/refusal_causes_test.go::TestScreenReadsTheBrandText"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.every-category-has-a-size-list
+    title: "Every category has a size list"
+    persona: seller
+    priority: P2
+    kind: invariant
+    summary: "Change listing-attributes-and-causes."
+    entry_route: /seller/new
+    services: [listing]
+    preconditions:
+      login: seller
+    api:
+      exercised: [listing.v1.CreateListing]
+    acceptance:
+      - "When the option list is read"
+      - "Then each of the eight categories has a size list and food has a colour list"
+    tags: [seller]
+    status: not-testable
+    tests:
+      integration:
+        - "contracts/variant-options/options_test.go::TestEveryCategoryHasASizeList"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: listing.value-of-another-category-is-refused
+    title: "A value of another category is not allowed"
+    persona: seller
+    priority: P2
+    kind: invariant
+    summary: "Change listing-attributes-and-causes."
+    entry_route: /seller/new
+    services: [listing]
+    preconditions:
+      login: seller
+    api:
+      exercised: [listing.v1.CreateListing]
+    acceptance:
+      - "When a value is checked for a category that does not list it"
+      - "Then it is rejected as not listed"
+    tags: [seller]
+    status: not-testable
+    tests:
+      integration:
+        - "contracts/variant-options/options_test.go::TestValuesDependOnTheCategory"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: listing.locked-is-refused-as-locked
     title: "A locked listing is refused as locked"
     persona: seller
