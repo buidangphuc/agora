@@ -32,7 +32,7 @@ describe("parcel filters", () => {
   it("keeps the filters in the link of the next page", () => {
     const filters = parseFilters({ state: "6", late: "on", search: "CC1" });
     expect(listHref(filters, { pageToken: "abc" })).toBe(
-      "/parcels?state=6&late=on&search=CC1&page_token=abc",
+      "/parcels?state=6&late=on&search=CC1&cursor=abc",
     );
   });
 
