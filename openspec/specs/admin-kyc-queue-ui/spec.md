@@ -99,7 +99,7 @@ or store the URL, and SHALL NOT retry the call automatically. A file that cannot
 ### Requirement: Admins approve or reject pending submissions
 
 "Duyệt" and "Từ chối" SHALL appear only on `PENDING` rows and only with `kyc.decide`. The review server action SHALL ask for
-`kyc.decide` before a call. "Duyệt" SHALL be disabled until every document of the row was shown on the page, SHALL ask in the confirm dialog and SHALL
+`kyc.decide` before a call. For a member with `kyc.open_document`, "Duyệt" SHALL be disabled until every document of the row was shown on the page; a member without it decides on the work of a colleague who can open them, as `kyc-user-staff-access` says. "Duyệt" SHALL ask in the confirm dialog and SHALL
 call `ReviewKyc(id, "approve")` with no `reject_reason`. Reject SHALL open a dialog requiring one named value of `KycRejectReason`, each with its Vietnamese label, and SHALL call
 `ReviewKyc(id, "reject", reject_reason)`; confirming without a reason SHALL NOT call the RPC. The server action SHALL validate
 the decision and reason against the fixed values before calling the gateway. After success the page SHALL refresh and the

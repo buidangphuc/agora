@@ -39,7 +39,7 @@ class OrderDetailPage(BasePage):
 
     @property
     def cancel_confirm_button(self) -> Locator:
-        return self.page.get_by_test_id("cancel-confirm")
+        return self.page.get_by_role("dialog").get_by_role("button", name="Xác nhận hủy đơn")
 
     # ── Timeline / tabs ──────────────────────────────────────────────────
     @property

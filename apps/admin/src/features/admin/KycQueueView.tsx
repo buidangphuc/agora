@@ -76,13 +76,14 @@ const columns = (
         <KycDocumentCount item={it} changedError={changed[it.id]} />
       ),
   },
-  ...(canDecide ? [actions(changed, onChanged, opened)] : []),
+  ...(canDecide ? [actions(changed, onChanged, opened, canOpen)] : []),
 ];
 
 const actions = (
   changed: Record<string, string>,
   onChanged: (id: string, error: string) => void,
   opened: Record<string, number[]>,
+  canOpen: boolean,
 ): TableColumn<KycSubmissionView> => ({
   key: "actions",
   title: "Thao tác",
@@ -91,7 +92,7 @@ const actions = (
       <KycRowControls
         item={it}
         documentChanged={it.id in changed}
-        allOpened={(opened[it.id]?.length ?? 0) >= it.documentCount}
+        allOpened={!canOpen || (opened[it.id]?.length ?? 0) >= it.documentCount}
         onChanged={(error) => onChanged(it.id, error)}
       />
     ) : null,

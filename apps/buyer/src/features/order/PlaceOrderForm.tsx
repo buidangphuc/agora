@@ -204,7 +204,7 @@ export function PlaceOrderForm({
       }}
     >
       {/* Fixed slot above the actions: the Alert never moves the CTA. */}
-      <div data-testid="saga-alert-slot" className="min-h-24">
+      <div data-testid="saga-alert-slot" className="min-h-28">
         {error && (
           <Alert
             type="error"

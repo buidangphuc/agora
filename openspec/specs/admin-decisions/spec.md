@@ -115,6 +115,11 @@ The admin app SHALL show the pictures and the description of a listing to modera
 - **THEN** each is shown on the page, and approval without both fails: "Duyệt" stays disabled
 - **VERIFIED BY**: `apps/admin/src/features/blockingDecisions.test.tsx` `shows identity documents on the page and approves only after all were opened`
 
+#### Scenario: Admin decisions: A member who may not open documents still decides
+- **WHEN** a member has `kyc.decide` and not `kyc.open_document`
+- **THEN** no document is offered and "Duyệt" is usable and asks first
+- **VERIFIED BY**: `apps/admin/src/features/blockingDecisions.test.tsx` `lets a member who may not open documents approve as before`
+
 #### Scenario: Admin decisions: Evidence is seen as pictures
 - **WHEN** a dispute has signed evidence links
 - **THEN** each is shown as a picture and no storage key is shown as text

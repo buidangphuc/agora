@@ -1002,6 +1002,24 @@ features:
       unit:
         - "apps/admin/src/features/blockingDecisions.test.tsx::shows identity documents on the page and approves only after all were opened"
     notes: "admin-decisions: VERIFIED BY the tests above; no new e2e scenario."
+  - id: admin.decisions-approve-without-opening
+    title: "Admin decisions: A member who may not open documents still decides"
+    persona: admin
+    priority: P1
+    summary: "Admin decisions: A member who may not open documents still decides (change admin-decisions)."
+    entry_route: /admin/kyc
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a member has kyc.decide and not kyc.open_document"
+      - "Then no document is offered and approval is usable and asks first"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/blockingDecisions.test.tsx::lets a member who may not open documents approve as before"
+    notes: "admin-decisions: VERIFIED BY the tests above; the e2e scenario 'Verification team: Decides without opening a file' walks the same path."
   - id: admin.decisions-evidence-pictures
     title: "Admin decisions: Evidence is seen as pictures"
     persona: admin

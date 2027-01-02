@@ -59,7 +59,7 @@ class AdminKycQueuePage(BasePage):
         return row.get_by_role("button", name=APPROVE, exact=True)
 
     def approve(self, row: Locator) -> None:
-        expect(self.view_buttons(row).first).to_be_visible(timeout=timeouts.NAVIGATION)
+        expect(self.approve_button(row)).to_be_visible(timeout=timeouts.NAVIGATION)
         for n in range(1, self.view_buttons(row).count() + 1):
             button = self.view_button(row, n)
             self.wait_until_interactive(button)
@@ -69,6 +69,7 @@ class AdminKycQueuePage(BasePage):
             )
             expect(shown).to_be_visible(timeout=timeouts.NAVIGATION)
         expect(self.approve_button(row)).to_be_enabled(timeout=timeouts.NAVIGATION)
+        self.wait_until_interactive(self.approve_button(row))
         self.approve_button(row).click()
         self.dialog.get_by_role("button", name="Xác nhận duyệt").click()
 

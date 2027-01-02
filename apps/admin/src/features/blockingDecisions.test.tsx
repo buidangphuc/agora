@@ -263,6 +263,23 @@ describe("case facts", () => {
     await waitFor(() => expect(actions.reviewKycAction).toHaveBeenCalled());
   });
 
+  it("lets a member who may not open documents approve as before", async () => {
+    shown(
+      <KycQueueView
+        items={[submission]}
+        nextCursor=""
+        status="PENDING"
+        canOpen={false}
+        canDecide
+      />,
+    );
+    expect(screen.queryByRole("button", { name: /Xem tài liệu/ })).toBeNull();
+    expect(screen.queryByText(/trước khi duyệt/)).toBeNull();
+    click("Duyệt");
+    click("Xác nhận duyệt", screen.getByRole("dialog"));
+    await waitFor(() => expect(actions.reviewKycAction).toHaveBeenCalled());
+  });
+
   it("shows pictures, description and a link on a listing to moderate, and asks before approving", async () => {
     shown(
       <ModerationQueueView
