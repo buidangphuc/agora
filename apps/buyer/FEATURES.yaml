@@ -843,6 +843,78 @@ features:
         - "packages/web/ui/src/ui.test.tsx::keeps the label in layout under the spinner so the width does not change"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: ui.controls-disabled-button
+    title: "Controls: Disabled button"
+    persona: guest
+    priority: P2
+    summary: "A disabled or loading button is faded and has no hover"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "A disabled or loading button is faded and has no hover"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/controls.styles.test.tsx::primary is faded and loses its hover"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.controls-invalid-field
+    title: "Controls: Invalid field"
+    persona: guest
+    priority: P2
+    summary: "An invalid field has a red border"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "An invalid field has a red border"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/controls.styles.test.tsx::Input has a red border only when invalid"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.readable-one-label-style
+    title: "Readable text: One label style"
+    persona: guest
+    priority: P2
+    summary: "Labels have one style"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Labels have one style"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/controls.styles.test.tsx::is shared by Input, NativeSelect, FormItem and the Radio legend"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
+  - id: ui.readable-disabled-colour
+    title: "Readable text: Disabled colour is rejected for information"
+    persona: guest
+    priority: P2
+    summary: "Information is not written in the disabled colour"
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Information is not written in the disabled colour"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/disabled-colour.test.ts::is used by the apps only for disabled controls and icons"
+    notes: "ui-controls: VERIFIED BY the unit test; no e2e scenario."
+
   - id: account.register-enforces-the-minimum-lengths
     title: "Register enforces the minimum lengths"
     persona: guest
