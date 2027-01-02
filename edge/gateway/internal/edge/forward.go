@@ -487,6 +487,8 @@ var publicMetadataKeys = []metadataKey{
 	{"engagement", "COLLECTION_NAME_TOO_LONG", "limit"},
 	{"engagement", "REVIEW_COMMENT_TOO_LONG", "limit"},
 	{"engagement", "REVIEW_PICTURES_TOO_MANY", "limit"},
+	{"engagement", "PICTURE_SIZE", "max_bytes"},
+	{"engagement", "PICTURE_UPLOAD_LIMIT", "limit"},
 	{"engagement", "REPLY_TOO_LONG", "limit"},
 	{"engagement", "MODERATION_NOTE_TOO_LONG", "limit"},
 	{"engagement", "DISPUTE_NOTE_TOO_LONG", "limit"},

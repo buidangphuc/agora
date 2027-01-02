@@ -29,6 +29,7 @@ var textFieldsOfFixedSetNames = map[string]string{
 	"audit.v1.WriteAuditEventRequest.action":                 "held to the shared catalogue by the audit catalogue test",
 	"audit.v1.WriteAuditEventRequest.target_type":            "held to the shared catalogue by the audit catalogue test",
 	"engagement.v1.CreateDisputeRequest.reason":              "text the claimant typed",
+	"engagement.v1.CreatePictureUploadRequest.content_type":  "MIME type, an open standard set",
 	"engagement.v1.Dispute.reason":                           "text the claimant typed",
 	"engagement.v1.HiddenReview.reason":                      "note the staff member typed",
 	"engagement.v1.HideReviewRequest.reason":                 "note the staff member typed",

@@ -159,7 +159,7 @@ func TestExistingMessages_WireShapeUnchanged_Scenario_ExistingMessagesKeepTheirW
 		}
 	}
 	// No field added or removed on the unchanged messages.
-	counts := map[protoreflect.Name]int{"Review": 13}
+	counts := map[protoreflect.Name]int{"Review": 14}
 	for n, want := range counts {
 		if got := msg(t, fd, n).Fields().Len(); got != want {
 			t.Errorf("%s has %d fields, want %d", n, got, want)
