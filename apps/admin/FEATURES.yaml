@@ -5265,6 +5265,82 @@ features:
         - "apps/admin/src/features/dispute/domain/allowedActions.test.ts::offers the server state machine only"
     notes: "VERIFIED BY the tests above; no e2e scenario of its own."
 
+  - id: admin.dispute-decision-a-refusal-asks-first
+    title: "Dispute decision: A refusal asks first"
+    persona: admin
+    priority: P1
+    summary: "Dispute decision: A refusal asks first (change dispute-decisions-ask-first)"
+    entry_route: "/admin/disputes"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When an admin refuses a dispute from the list or from its detail"
+      - "Then the call is sent only after \"Xác nhận\""
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/DisputeCasesPanel.test.tsx::asks before refusing, from the list and from the detail"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: admin.dispute-decision-a-ruling-for-the-seller-asks-first
+    title: "Dispute decision: A ruling for the seller asks first"
+    persona: admin
+    priority: P1
+    summary: "Dispute decision: A ruling for the seller asks first (change dispute-decisions-ask-first)"
+    entry_route: "/admin/disputes"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When an admin rules for the seller"
+      - "Then the call is sent only after \"Xác nhận\""
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/DisputeCasesPanel.test.tsx::asks before ruling for the seller"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: admin.dispute-decision-a-change-closes-the-confirmation
+    title: "Dispute decision: A change closes the confirmation"
+    persona: admin
+    priority: P1
+    summary: "Dispute decision: A change closes the confirmation (change dispute-decisions-ask-first)"
+    entry_route: "/admin/disputes"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the ruling, note or amount changes while a confirmation is open"
+      - "Then the confirmation closes and nothing is sent"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/DisputeCasesPanel.test.tsx::closes an open confirmation when the ruling, note or amount changes"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
+  - id: admin.dispute-decision-investigating-and-the-note-do-not-ask
+    title: "Dispute decision: Investigating and the note do not ask"
+    persona: admin
+    priority: P1
+    summary: "Dispute decision: Investigating and the note do not ask (change dispute-decisions-ask-first)"
+    entry_route: "/admin/disputes"
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When an admin updates the note"
+      - "Then it is sent at once"
+    tags: [staff]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/admin/DisputeCasesPanel.test.tsx::updates the note without a confirmation and drops an open one"
+    notes: "VERIFIED BY the tests above; no e2e scenario of its own."
+
   - id: admin.dispute-detail-a-ruling-is-given-below-the-card
     title: "Dispute detail: A ruling is given below the card"
     persona: admin
