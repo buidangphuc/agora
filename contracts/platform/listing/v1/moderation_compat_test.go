@@ -54,6 +54,8 @@ func TestTrustContract_ModerationInfoFieldsAreFixed(t *testing.T) {
 		"moderation":         "12 message:platform.listing.v1.ModerationInfo",
 		"shop_id":            "13 string",
 		"ship_from_province": "14 enum:platform.identity.v1.Province",
+		"brand_code":         "15 string", "brand_other": "16 string", "origin_country": "17 string",
+		"weight_grams": "18 int32",
 	})
 }
 
@@ -170,6 +172,7 @@ var listingExisting = map[string][2]string{
 	"BatchUpdateOffers":    {"BatchUpdateOffersRequest", "BatchUpdateOffersResponse"},
 	"CreateBundle":         {"CreateBundleRequest", "CreateBundleResponse"}, "GetBundle": {"GetBundleRequest", "GetBundleResponse"},
 	"ListBundlesBySeller": {"ListBundlesBySellerRequest", "ListBundlesBySellerResponse"},
+	"ListBrands":          {"ListBrandsRequest", "ListBrandsResponse"},
 	"SetFeaturedListings": {"SetFeaturedListingsRequest", "SetFeaturedListingsResponse"}, "ListFeaturedListings": {"ListFeaturedListingsRequest", "ListFeaturedListingsResponse"},
 }
 
