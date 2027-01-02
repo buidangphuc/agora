@@ -82,4 +82,26 @@ describe("SavedSearches", () => {
     await waitFor(() => expect(screen.getByRole("alert")).toBeInTheDocument());
     expect(screen.getByRole("link", { name: "ao" })).toBeInTheDocument();
   });
+
+  it("saves the filters and links the saved row with them", async () => {
+    const filtersJson = '{"brand_code":"SAMSUNG","min_price":"1000"}';
+    save.mockResolvedValue({
+      ok: true,
+      data: { id: "1", query: "ao", filtersJson, createdAt: "" },
+    });
+    render(
+      <SavedSearches
+        currentQuery="ao"
+        currentFiltersJson={filtersJson}
+        initialSaved={[]}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Lưu tìm kiếm này/ }));
+    const link = await screen.findByRole("link", { name: "ao" });
+    expect(save).toHaveBeenCalledWith("ao", filtersJson);
+    expect(link).toHaveAttribute(
+      "href",
+      "/search?q=ao&brand=SAMSUNG&minPrice=1000",
+    );
+  });
 });

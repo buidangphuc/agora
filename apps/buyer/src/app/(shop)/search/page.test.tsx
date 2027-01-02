@@ -136,6 +136,7 @@ describe("SearchPage", () => {
     render(await SearchPage({ searchParams: Promise.resolve({ q: "quan" }) }));
     expect(savedSearchesProps).toHaveBeenCalledWith({
       currentQuery: "quan",
+      currentFiltersJson: "",
       initialSaved: stored,
     });
   });
@@ -197,5 +198,22 @@ describe("SearchPage", () => {
     expect(
       within(nav).getByRole("link", { name: /Điện thoại/ }),
     ).toHaveAttribute("href", "/search?category=c1");
+  });
+
+  it("gives the panel the filters of the URL", async () => {
+    render(
+      await SearchPage({
+        searchParams: Promise.resolve({
+          q: "ao",
+          brand: "SAMSUNG",
+          minPrice: "1000",
+        }),
+      }),
+    );
+    expect(savedSearchesProps).toHaveBeenCalledWith(
+      expect.objectContaining({
+        currentFiltersJson: '{"brand_code":"SAMSUNG","min_price":"1000"}',
+      }),
+    );
   });
 });

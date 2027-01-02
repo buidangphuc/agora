@@ -119,6 +119,21 @@ describe("CancelDialog", () => {
     expect(screen.getByText("no")).toBeInTheDocument();
   });
 
+  it("says in the dialog that no answer came when the cancel throws", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(quoteUndoAction).mockResolvedValue(
+      quoted(64800, 0, UndoChannel.PROVIDER),
+    );
+    vi.mocked(cancelOrderAction).mockRejectedValue(new Error("offline"));
+    const { dialog } = await openDialog();
+    await waitFor(() => expect(confirm()).toBeEnabled());
+    await setupUser().click(confirm());
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "Chưa nhận được kết quả. Vui lòng thử lại.",
+    );
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
   it("names a refusal once when the next quote is refused too", async () => {
     vi.mocked(quoteUndoAction)
       .mockResolvedValueOnce(quoted(64800, 0, UndoChannel.PROVIDER))

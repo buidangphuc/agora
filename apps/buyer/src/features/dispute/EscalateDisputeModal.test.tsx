@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import type { ViewDispute } from "@/lib/gateway/disputes";
 import { pickPng } from "@/test/pickFile";
 import { setupUser } from "@/test/user";
@@ -172,6 +173,27 @@ describe("EscalateDisputeModal", () => {
     });
   });
 
+  it("does not send while a picture has failed to upload", async () => {
+    const user = setupUser();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(uploadPicture).mockRejectedValue(new Error("store"));
+    vi.mocked(createDisputeAction).mockResolvedValue({ ok: false, error: "x" });
+    setup();
+    pickPng(screen.getByLabelText("Ảnh bằng chứng (tùy chọn)"));
+    await screen.findByRole("button", { name: "Thử lại a.png" });
+    choose("DAMAGED");
+    await user.click(screen.getByTestId("dispute-submit"));
+    expect(
+      screen.getByText(
+        "Có ảnh chưa tải lên được. Hãy thử lại hoặc xóa ảnh đó.",
+      ),
+    ).toBeInTheDocument();
+    expect(createDisputeAction).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Xóa a.png" }));
+    await user.click(screen.getByTestId("dispute-submit"));
+    expect(createDisputeAction).toHaveBeenCalledTimes(1);
+  });
+
   it("does not send while evidence is still uploading", async () => {
     vi.mocked(uploadPicture).mockReturnValue(new Promise(() => {}));
     setup();
@@ -230,5 +252,14 @@ describe("EscalateDisputeModal", () => {
     resolve({ ok: true, data: created });
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     expect(createDisputeAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("says in place that no answer came when the action throws", async () => {
+    vi.mocked(createDisputeAction).mockRejectedValue(new Error("offline"));
+    const { onClose } = setup();
+    choose("DAMAGED");
+    await setupUser().click(screen.getByTestId("dispute-submit"));
+    expect(await screen.findByText(GENERIC_ERROR_MESSAGE)).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

@@ -66,4 +66,15 @@ describe("PictureField", () => {
       await screen.findByText("Bạn đã tải quá nhiều ảnh."),
     ).toBeInTheDocument();
   });
+
+  it("drops the words of a refused grant with the removed picture", async () => {
+    vi.mocked(uploadPicture).mockRejectedValue(
+      new UploadRefused("Loại tệp không được nhận."),
+    );
+    const { user } = setup();
+    pickPng(screen.getByLabelText("Ảnh"));
+    await user.click(await screen.findByRole("button", { name: "Xóa a.png" }));
+    expect(screen.queryByText("Loại tệp không được nhận.")).toBeNull();
+    expect(screen.getByLabelText("Ảnh")).not.toHaveAttribute("aria-invalid");
+  });
 });

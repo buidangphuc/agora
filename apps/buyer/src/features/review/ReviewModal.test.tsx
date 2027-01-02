@@ -186,6 +186,27 @@ describe("ReviewModal", () => {
     ]);
   });
 
+  it("does not send while a picture has failed to upload", async () => {
+    const user = setupUser();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(uploadPicture).mockRejectedValue(new Error("store"));
+    vi.mocked(createReviewAction).mockResolvedValue({ ok: false, error: "x" });
+    renderModal();
+    pickPng(screen.getByLabelText("Ảnh đánh giá (tùy chọn)"));
+    await screen.findByRole("button", { name: "Thử lại a.png" });
+    await user.type(screen.getByLabelText("Nhận xét chi tiết"), "ok");
+    await user.click(screen.getByRole("button", { name: "Hoàn thành" }));
+    expect(
+      screen.getByText(
+        "Có ảnh chưa tải lên được. Hãy thử lại hoặc xóa ảnh đó.",
+      ),
+    ).toBeInTheDocument();
+    expect(createReviewAction).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Xóa a.png" }));
+    await user.click(screen.getByRole("button", { name: "Hoàn thành" }));
+    expect(createReviewAction).toHaveBeenCalledTimes(1);
+  });
+
   it("does not send while a picture is still uploading", async () => {
     const user = setupUser();
     vi.mocked(uploadPicture).mockReturnValue(new Promise(() => {}));
