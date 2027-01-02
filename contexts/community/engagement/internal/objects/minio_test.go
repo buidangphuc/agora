@@ -69,3 +69,43 @@ func TestStatAndDeleteReadTheStoreAnswer(t *testing.T) {
 		t.Errorf("delete %q: %v", deleted, err)
 	}
 }
+
+func TestCopyAsksTheStoreToCopyFromTheOtherBucket(t *testing.T) {
+	var method, path, source, signed string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		method, path, source, signed = r.Method, r.URL.Path, r.Header.Get("X-Amz-Copy-Source"), r.URL.Query().Get("X-Amz-SignedHeaders")
+		switch {
+		case strings.HasSuffix(r.URL.Path, "/gone.jpg"):
+			w.WriteHeader(http.StatusNotFound)
+		case strings.HasSuffix(r.URL.Path, "/broken.jpg"):
+			_, _ = w.Write([]byte("<Error><Code>InternalError</Code></Error>"))
+		default:
+			_, _ = w.Write([]byte("<CopyObjectResult><ETag>x</ETag></CopyObjectResult>"))
+		}
+	}))
+	defer srv.Close()
+	cfg := config.Storage{Endpoint: srv.URL, AccessKey: "k", SecretKey: "s"}
+	from, err := objects.NewMinio(cfg, "review-pictures")
+	if err != nil {
+		t.Fatal(err)
+	}
+	to, err := objects.NewMinio(cfg, "hidden-review-pictures")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := to.Copy(context.Background(), from, "a.png"); err != nil {
+		t.Fatal(err)
+	}
+	if method != http.MethodPut || path != "/hidden-review-pictures/a.png" || source != "/review-pictures/a.png" {
+		t.Errorf("%s %s from %q", method, path, source)
+	}
+	if signed != "host;x-amz-copy-source" {
+		t.Errorf("signed headers = %q", signed)
+	}
+	if err := to.Copy(context.Background(), from, "gone.jpg"); !errors.Is(err, objects.ErrNotFound) {
+		t.Errorf("missing source = %v", err)
+	}
+	if err := to.Copy(context.Background(), from, "broken.jpg"); err == nil || strings.Contains(err.Error(), "X-Amz") {
+		t.Errorf("an error in a 200 answer = %v", err)
+	}
+}
