@@ -4,14 +4,24 @@
 
 The buttons "Xem tài liệu N" SHALL be drawn only with `kyc.open_document`; without it the row shows the document count.
 The view-document server action SHALL ask for `kyc.open_document` before a call. Clicking "Xem tài liệu N" on a row SHALL call `GetKycDocumentUrl` once with that `submission_id` and `index = N-1`
-(0 to `document_count - 1`), and only after a successful response SHALL show the document on the page, as a picture or, when it is not one, in a frame, with a link "Mở tài liệu" with `target="_blank"` and
+(0 to `document_count - 1`), and only after a successful response SHALL read the file from the link without the browser cache and show it on the page, a JPEG or PNG as a picture and a PDF in a frame, with a link "Mở tài liệu" with `target="_blank"` and
 `rel="noopener noreferrer"` plus the expiry time. The page SHALL NOT contain any document URL before that click, SHALL NOT log
-or store the URL, and SHALL NOT retry the call automatically. Buttons SHALL exist only for indices below `document_count`.
+or store the URL, and SHALL NOT retry the call automatically. A file that cannot be read or drawn SHALL show "Không mở được tài liệu." with "Thử lại", a new audited call, and SHALL NOT count as shown. When the link expires the document and the link SHALL leave the page. Buttons SHALL exist only for indices below `document_count`.
 
 #### Scenario: KYC queue: Viewing a document reveals a 5-minute link and writes the audit entry
 - **WHEN** a member with `kyc.open_document` clicks "Xem tài liệu 1" on a pending submission with 2 documents
 - **THEN** one `kyc.document_view` audit entry exists with the member as actor and that submission id, and the row shows a "Mở tài liệu" link whose expiry is at most 5 minutes after the click
 - **VERIFIED BY**: e2e/tests/e2e/features/admin/kyc_queue.feature: KYC queue: Viewing a document reveals a 5-minute link and writes the audit entry
+
+#### Scenario: KYC queue: A document that cannot be shown does not count
+- **WHEN** the object store refuses, cannot be reached, answers with something else than a picture or a PDF, or the picture cannot be drawn
+- **THEN** the row says that the document was not opened, offers a retry, and "Duyệt" stays disabled
+- **VERIFIED BY**: `apps/admin/src/features/admin/KycQueueView.test.tsx` `keeps approval closed when the picture cannot be drawn, and offers a retry`; `apps/admin/src/features/admin/KycQueueView.test.tsx` `draws nothing when the store %s`
+
+#### Scenario: KYC queue: An expired document leaves the page
+- **WHEN** the link of a shown document expires
+- **THEN** the document and its link are removed and the page says to open it again
+- **VERIFIED BY**: `apps/admin/src/features/admin/KycQueueView.test.tsx` `takes the document off the page when its link expires`; `contexts/identity/verification/internal/objects/presign_test.go` `TestPresignedGetForbidsStoringTheFile`
 
 #### Scenario: KYC queue: Each view is a separate audited call
 - **WHEN** a member with `kyc.open_document` clicks "Xem tài liệu 1" twice and "Xem tài liệu 2" once for the same submission

@@ -2,12 +2,17 @@
 
 ### Requirement: A money decision asks first in one dialog
 
-A decision of staff that moves money or closes an order, a return, a dispute, a cash claim, a hold or a refund SHALL run only from the shared confirm dialog, which SHALL stay open with the error when the call is refused.
+A decision of staff that moves money or closes an order, a return, a dispute, a cash claim, a hold or a refund SHALL run only from the shared confirm dialog, which SHALL stay open with the error when the call is refused. The one exception is a payout that someone else already resolved: its dialog closes, says so and reads the list again (`admin-payout-queue-ui`). A provider refund or a cash flag that was settled elsewhere keeps its dialog, and the list is read again when it is closed.
 
 #### Scenario: Admin decisions: A refund is sent again only after a confirmation
 - **WHEN** a member of staff clicks "Gửi lại" on a failed provider refund
 - **THEN** nothing is sent until "Xác nhận gửi lại"
 - **VERIFIED BY**: `apps/admin/src/features/decisions.test.tsx` `asks before it sends the refund again`
+
+#### Scenario: Admin decisions: A refund settled elsewhere stays in sight
+- **WHEN** a provider refund was settled elsewhere and the call is refused
+- **THEN** the dialog stays open with the error, and closing it reads the list again
+- **VERIFIED BY**: `apps/admin/src/features/decisions.test.tsx` `keeps the dialog on a refund settled elsewhere and reads the list on close`; `apps/admin/src/features/admin/refundActions.test.ts` `reloads the list when the refund is %s`
 
 #### Scenario: Admin decisions: A return is rejected only with a reason
 - **WHEN** no reason is chosen in the dialog of a rejection
@@ -16,12 +21,17 @@ A decision of staff that moves money or closes an order, a return, a dispute, a 
 
 ### Requirement: A refund decision shows what comes back
 
-The dialog of an approval, an immediate refund and a goodwill refund SHALL show the shared refund quote with the goods, the shipping part and the platform voucher taken back.
+The dialog of an approval, an immediate refund and a goodwill refund SHALL show the shared refund quote with the goods, the shipping part and the platform voucher taken back. The confirmation of an approval and of an immediate refund SHALL stay disabled until the quote is shown.
 
 #### Scenario: Admin decisions: The refund is shown before it is decided
 - **WHEN** a member of staff approves or refunds a return
 - **THEN** the dialog names the shipping part and the platform voucher, and a refusal keeps it open
 - **VERIFIED BY**: `apps/admin/src/features/decisions.test.tsx` `shows what is refunded before %s`
+
+#### Scenario: Admin decisions: A return is not approved without its figure
+- **WHEN** the quote of an approval cannot be read
+- **THEN** "Xác nhận duyệt" is disabled
+- **VERIFIED BY**: `apps/admin/src/features/decisions.test.tsx` `does not approve without its figure`
 
 #### Scenario: Admin decisions: A goodwill refund shows its quote
 - **WHEN** a member of staff confirms a goodwill refund

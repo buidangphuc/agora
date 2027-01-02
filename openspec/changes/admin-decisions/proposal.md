@@ -12,7 +12,7 @@ initiative: ui-system (round R3, ADMIN-DECISIONS)
 - A ledger adjustment keeps its own two-step confirmation with its resend of an unanswered booking.
 - Blocking and visibility decisions (account status, shop suspension, review hide and show, identity check, listing moderation, AI answer reject, cash flag, handing an order over) ask in the same dialog with their reason codes. A failed form keeps its input.
 - Moderation shows pictures, description and a link; identity documents are shown on the page and approval waits until they were opened; dispute evidence is shown as pictures.
-- The order saga view reads `detail_code`, the voucher form allows `_` and `-`, the evaluation form reads the wrong field from the metadata, the customer page retries a failed section, and the moderation queue keeps the answer cursor.
+- The order saga view reads `detail_code`, the voucher form allows only the letters and digits that `promotion` accepts, the evaluation form reads the wrong field from the metadata, the customer page retries a failed section, and the moderation queue keeps the answer cursor.
 
 ## Capabilities
 
@@ -30,7 +30,7 @@ initiative: ui-system (round R3, ADMIN-DECISIONS)
 
 ## Impact
 
-`apps/admin`, plus a `frames` option of `packages/web/config` and the build setting `NEXT_PUBLIC_MEDIA_BASE_URL` of the admin app in its `Dockerfile`, the local tooling and the environments. No service, no contract.
+`apps/admin`, plus a `frames` option of `packages/web/config` (the object store and `blob:`) and the build setting `NEXT_PUBLIC_MEDIA_BASE_URL` of the admin app in its `Dockerfile`, the local tooling and the environments. `verification` signs document links with `response-cache-control=no-store`. No contract.
 
 ## Non-goals
 
@@ -57,7 +57,7 @@ No new data. Reason codes and notes are stored by the services as before.
 | Money decisions | Elevation of privilege | The permission check of each action is unchanged and runs first |
 | Decisions | Repudiation | The services keep the actor, the code and the audit record as before |
 | Quote shown | Information disclosure | The quote is the one staff with the permission of the decision could already read |
-| Identity documents and evidence | Information disclosure: a signed link kept or framed | Links of 5 minutes, only after the audited call, not logged; `frame-src` and `img-src` allow the object store origin only |
+| Identity documents and evidence | Information disclosure: a signed link kept or framed | Links of 5 minutes, only after the audited call, not logged, signed as not to be stored; the page reads the file without the browser cache and removes it when the link expires; `frame-src` and `img-src` allow the object store origin only |
 | Notes | Information disclosure: personal data typed into a note | Length limits as before; no note is logged by the app |
 
 ## Rollout and rollback

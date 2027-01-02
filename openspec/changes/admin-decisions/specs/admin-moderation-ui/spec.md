@@ -139,7 +139,7 @@ cards (title, price, currency, image) the reply cited. Each row SHALL offer "Duy
 `EvalAdminService.ResolveReviewItem`: "Duyệt" sends `VERDICT_PASS` with no reason; "Từ chối" opens a dialog with a reason code
 of the reject list and, on confirmation, sends `VERDICT_FAIL` with that code and the note, at most 500 Unicode code points.
 A missing code, and "Khác" with a blank note, SHALL be refused before calling. A failed read of the replies SHALL keep their
-cursor in the next link. The visible text SHALL NOT contain the words eval, label, judge,
+cursor in the next link, and replies that failed on the first page SHALL be read from the start on the next one. The visible text SHALL NOT contain the words eval, label, judge,
 guard, "AI quality", pass or fail (whole words, case-insensitive, visible text only, not attributes or class names), and
 SHALL NOT show the trace source, arm, model or guard verdict. The review items SHALL be requested and shown only with `eval.admin`. The merge SHALL happen in the UI; the listing queue stays
 listing-only and listing rows and decisions behave as before.
@@ -189,6 +189,11 @@ shows review items only.
 - **WHEN** `ListReviewItems` fails and the queue page has no listing rows, on the first page or on a page of replies only
 - **THEN** the shared error state with "Thử lại" is shown and the page does not say that the queue is empty
 - **VERIFIED BY**: `apps/admin/src/app/admin/listings/page.test.tsx` `does not call the queue empty when the answers were not read`; `apps/admin/src/app/admin/listings/page.test.tsx` `offers a retry on a later page of answers only`
+
+#### Scenario: Moderation UI: Unread replies are read on the next page
+- **WHEN** `ListReviewItems` fails on the first page or on a later one and the member follows "Trang sau"
+- **THEN** the replies of that cursor are asked for again, from the start when the first page failed
+- **VERIFIED BY**: `apps/admin/src/app/admin/listings/page.test.tsx` `reads the answers again after a failure on %s`
 
 #### Scenario: Moderation UI: A reply already resolved elsewhere is dropped
 - **WHEN** `ResolveReviewItem` answers `FailedPrecondition` (already resolved) or not found

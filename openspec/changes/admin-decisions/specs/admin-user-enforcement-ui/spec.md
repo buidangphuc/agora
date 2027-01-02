@@ -31,7 +31,7 @@ The row action form SHALL be drawn only with `user.set_status` and SHALL send `A
 
 #### Scenario: Users UI: Missing reason is refused locally
 - **WHEN** an admin submits a status change with no reason code
-- **THEN** the form shows "Vui lòng chọn mã lý do." and `SetUserStatus` is called zero times
+- **THEN** the confirmation is disabled, and the action refuses an empty reason with "Vui lòng chọn mã lý do." without calling `SetUserStatus`
 - **VERIFIED BY**: `apps/admin/src/features/admin/userActions.test.ts` `refuses an empty reason`
 
 #### Scenario: Users UI: Suspension without a future end time is refused locally
