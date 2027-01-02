@@ -1,7 +1,14 @@
 import { setupUser } from "@/test/user";
 import { UndoChannel } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { violations } from "@fe-platform/ui/testing/axe";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ViewOrderItem } from "@/lib/gateway/orders";

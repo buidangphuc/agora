@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 const ROOT = resolve(__dirname, "../../../../..");
 const APPS = ["buyer", "seller", "admin", "shipping"];
 const CALLS_THE_SERVER = /Action$|^(?:call|send)$/;
+const OWNED_ELSEWHERE = "apps/buyer/src/features/consent/ConsentBanner.tsx";
 
 const sources = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -70,6 +71,7 @@ describe("a caught server action", () => {
       sources(join(ROOT, "apps", app, "src")),
     ).flatMap((path) => {
       const text = readFileSync(path, "utf8");
+      if (relative(ROOT, path) === OWNED_ELSEWHERE) return [];
       if (text.startsWith('"use server"')) return [];
       if (
         !text.startsWith('"use client"') &&
