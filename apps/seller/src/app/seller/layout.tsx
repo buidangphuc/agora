@@ -36,6 +36,7 @@ export default async function SellerLayout({
     getUnreadCount(),
     cookies(),
   ]);
+  const storedFold = jar.get(WORK_NAV_COOKIE)?.value;
   const shop = {
     sellerId: principal.id,
     shopId: shops.get(principal.id)?.shopId,
@@ -47,7 +48,9 @@ export default async function SellerLayout({
       <SellerNav
         shop={shop}
         unread={unread}
-        defaultFolded={isWorkNavFolded(jar.get(WORK_NAV_COOKIE)?.value)}
+        defaultFolded={
+          storedFold === undefined ? undefined : isWorkNavFolded(storedFold)
+        }
       />
       <div className="min-w-0 flex-1">
         <main className="mx-auto w-full max-w-6xl space-y-8 px-4 py-6 md:px-6 md:py-8 lg:px-10 lg:py-10">
