@@ -2434,6 +2434,231 @@ features:
         - "apps/seller/src/features/listing/ListingForm.test.tsx::announces a missing title and sends no request"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: seller.listing-attributes-sent
+    title: "The picked attributes are sent"
+    persona: seller
+    priority: P1
+    summary: "The picked attributes are sent (change seller-forms)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When a seller picks a brand and a country, types a weight and saves"
+      - "Then the save carries the brand code, the country code and the grams"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::sends the picked brand, origin and weight"
+        - "apps/seller/src/lib/gateway/listings.test.ts::%s sends brand, origin and weight"
+        - "apps/seller/src/lib/gateway/listings.test.ts::maps the attributes of a listing and lists the brands"
+        - "apps/seller/src/features/listing/listingAttributes.test.ts::passes brand, origin and weight to the update"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.listing-brand-typed
+    title: "A brand outside the list is sent as text"
+    persona: seller
+    priority: P1
+    summary: "A brand outside the list is sent as text (change seller-forms)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When a seller chooses \"Thương hiệu khác\" and types a name"
+      - "Then the save carries the typed name and no brand code"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::sends a brand that is not in the list as text"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.listing-attributes-kept
+    title: "An edit keeps the saved attributes"
+    persona: seller
+    priority: P1
+    summary: "An edit keeps the saved attributes (change seller-forms)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When a seller saves an edited listing without touching its attributes, also when the lists could not be read"
+      - "Then the save carries the saved brand, country and weight"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::sends the saved attributes of an edited listing unchanged"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.listing-weight-limit
+    title: "A weight outside the limit is refused at its field"
+    persona: seller
+    priority: P1
+    summary: "A weight outside the limit is refused at its field (change seller-forms)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When a seller types 0, 1.5 or 1000001 grams and saves"
+      - "Then the field shows the limit and nothing is sent"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::names the weight %s and sends nothing"
+        - "apps/seller/src/features/listing/listingAttributes.test.ts::refuses a weight outside the limit before any call"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.listing-origin-list
+    title: "The origin list is the list of the service"
+    persona: seller
+    priority: P1
+    summary: "The origin list is the list of the service (change seller-forms)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When the form offers countries of origin"
+      - "Then they are the codes that `listing` accepts, with Vietnam first"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/countries.test.ts::offers exactly the codes the service accepts, Vietnam first"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.listing-title-limit
+    title: "A title over its limit is named"
+    persona: seller
+    priority: P1
+    summary: "A title over its limit is named (change seller-forms)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When a seller types a title of 201 characters and saves"
+      - "Then the field shows the count and the limit and nothing is sent"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::counts the title and names one over 200 characters"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.listing-counters
+    title: "The other text fields count"
+    persona: seller
+    priority: P1
+    summary: "The other text fields count (change seller-forms)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When a seller opens a listing with a description, a typed brand and a variant"
+      - "Then the two texts show their counts and the SKU is bounded"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::counts the description and the typed brand and bounds the SKU"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.listing-money-field
+    title: "A typed price is grouped"
+    persona: seller
+    priority: P1
+    summary: "A typed price is grouped (change seller-forms)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When a seller types a price and a variant price"
+      - "Then both are shown grouped and the price is sent as digits"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::groups the price and the variant price and sends plain numbers"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.listing-focus-form
+    title: "The form refuses a field"
+    persona: seller
+    priority: P1
+    summary: "The form refuses a field (change seller-forms)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When a seller submits without a category"
+      - "Then the category has the focus"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::moves the focus to the first wrong field of a failed submit"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.listing-focus-server
+    title: "The service refuses a field"
+    persona: seller
+    priority: P1
+    summary: "The service refuses a field (change seller-forms)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When the answer of a save names the price"
+      - "Then the price has the focus"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::moves the focus to the field the server refused"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.listing-unsaved-warn
+    title: "A change makes the form ask"
+    persona: seller
+    priority: P1
+    summary: "A change makes the form ask (change seller-forms)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When a seller changes a saved listing and saves it"
+      - "Then the form asks before the save and not after it"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::warns only after a change and is quiet after the save"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.listing-unsaved-cancel
+    title: "Cancel asks"
+    persona: seller
+    priority: P1
+    summary: "Cancel asks (change seller-forms)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When a seller changes a field and chooses \"Hủy\""
+      - "Then the form asks before it leaves"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::asks before Hủy drops a change"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: seller.listing-unsaved-failed
+    title: "A failed save keeps the warning"
+    persona: seller
+    priority: P1
+    summary: "A failed save keeps the warning (change seller-forms)"
+    entry_route: /seller/new
+    services: [seller]
+    acceptance:
+      - "When a save is refused"
+      - "Then the form still asks"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.attributes.test.tsx::keeps warning when the save fails"
+    notes: "seller-forms (ui-seller): VERIFIED BY the tests above; no e2e scenario."
+
   - id: seller.magic-listing-assist
     title: Magic Listing is a controlled, non-destructive assist
     persona: seller
