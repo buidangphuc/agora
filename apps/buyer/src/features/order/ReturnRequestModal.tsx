@@ -77,9 +77,11 @@ const OpenForm = createContext<() => void>(() => {});
 export function ReturnRequestButton({
   size = "md",
   disabled = false,
+  moneyOnly = false,
 }: {
   size?: "sm" | "md";
   disabled?: boolean;
+  moneyOnly?: boolean;
 }) {
   const open = useContext(OpenForm);
   return (
@@ -90,7 +92,7 @@ export function ReturnRequestButton({
       disabled={disabled}
       onClick={open}
     >
-      Yêu cầu trả hàng
+      {moneyOnly ? "Yêu cầu hoàn thêm tiền" : "Yêu cầu trả hàng"}
     </Button>
   );
 }

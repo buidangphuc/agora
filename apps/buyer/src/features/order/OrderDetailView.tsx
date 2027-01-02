@@ -5,6 +5,7 @@ import { formatDateTime, formatNumericDate } from "@/domain/dateTime";
 import type { ViewDispute } from "@/lib/gateway/disputes";
 import type { ViewOrder, ViewOrderItem } from "@/lib/gateway/orders";
 import type { UndoList } from "@/lib/gateway/undos";
+import { claimedWithoutGoods } from "@fe-platform/contract/views/undos";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Breadcrumb } from "@fe-platform/ui/adapters/Breadcrumb";
 import { Card } from "@fe-platform/ui/adapters/Card";
@@ -279,6 +280,7 @@ export function OrderDetailView({
                 primaryReorder
                 canCancel={cancellable}
                 canReturn={returnable}
+                moneyOnly={listed.some(claimedWithoutGoods)}
               />
             </div>
           </div>

@@ -247,6 +247,14 @@ export function undoSentence(
   }).text;
 }
 
+const claimsUndo = (u: ViewUndo) =>
+  u.kind === UndoKind.RETURN &&
+  u.stage !== UndoStage.RETURN_REJECTED &&
+  u.stage !== UndoStage.RETURN_CLOSED;
+
+export const claimedWithoutGoods = (u: ViewUndo) =>
+  claimsUndo(u) && u.returnKind === ReturnKind.REFUND_ONLY;
+
 export function undoFacts(
   u: ViewUndo,
   reader: UndoReader,
@@ -261,9 +269,9 @@ export function undoFacts(
   const open =
     u.stage !== UndoStage.RETURN_REJECTED &&
     u.stage !== UndoStage.RETURN_CLOSED;
-  const claim = u.kind === UndoKind.RETURN && open;
+  const claim = claimsUndo(u);
   const nothing = claim && u.stage !== UndoStage.IN_DISPUTE && givesNothing(u);
-  const withoutGoods = claim && u.returnKind === ReturnKind.REFUND_ONLY;
+  const withoutGoods = claimedWithoutGoods(u);
   const stock = (state: UndoStockState) => !buyer && u.stockState === state;
   const withFee =
     open &&

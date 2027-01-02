@@ -187,6 +187,46 @@ func TestACorrectedUndoCorrectsItsDebt(t *testing.T) {
 	})
 }
 
+func TestAnUndoCorrectedToNoCashDropsItsDebt(t *testing.T) {
+	eachUndoRig(t, func(t *testing.T, r undoRig) {
+		r.t = t
+		ruled := atStage(cashUndo("c1"), stageRuled)
+		broken := atStage(ruled, stageRuled)
+		broken.GoodsValue++
+		stillBroken := atStage(broken, stageRuled)
+		stillBroken.Money, stillBroken.Xu = 0, stillBroken.GetValue()
+		noCash := atStage(ruled, orderv1.UndoStage_UNDO_STAGE_UNDO_DONE)
+		noCash.Money, noCash.Xu = 0, noCash.GetValue()
+		other := atStage(cashUndo("c2"), stageRuled)
+		r.handle(messageRecord(t, broken), messageRecord(t, other), messageRecord(t, stillBroken))
+		if got := r.last(ruled.GetUndoId()); got.state != refusing {
+			t.Fatalf("answer %+v, want refused", got)
+		}
+		r.wantOpen(ruled, 75290)
+		r.handle(messageRecord(t, noCash), messageRecord(t, noCash))
+		if got := r.last(ruled.GetUndoId()); got.state != booking {
+			t.Fatalf("answer %+v, want booked", got)
+		}
+		if got, ok := r.debt(ruled.GetUndoId()); ok {
+			t.Fatalf("debt %+v of an undo without cash", got)
+		}
+		r.wantOpen(other, 75290)
+	})
+}
+
+func TestAClosedDebtOutlivesACorrectionToNoCash(t *testing.T) {
+	eachUndoRig(t, func(t *testing.T, r undoRig) {
+		r.t = t
+		ruled := atStage(cashUndo("c1"), stageRuled)
+		broken := atStage(ruled, stageRuled)
+		broken.GoodsValue++
+		noCash := atStage(ruled, orderv1.UndoStage_UNDO_STAGE_UNDO_DONE)
+		noCash.Money, noCash.Xu = 0, noCash.GetValue()
+		r.handle(messageRecord(t, broken), cashMoved(t, broken, cashClosed, stageRuled), messageRecord(t, noCash))
+		r.wantClosed(ruled)
+	})
+}
+
 func TestTheEndOfTheCashClosesTheDebt(t *testing.T) {
 	eachUndoRig(t, func(t *testing.T, r undoRig) {
 		r.t = t

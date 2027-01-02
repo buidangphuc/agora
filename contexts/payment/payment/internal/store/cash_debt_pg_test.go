@@ -96,6 +96,27 @@ func TestACashDebtHoldsMoneyOfAnyOrder(t *testing.T) {
 	})
 }
 
+func TestACorrectionToNoCashFreesTheWallet(t *testing.T) {
+	eachBackend(t, func(t *testing.T, s stores) {
+		releasedSaleOf(t, s, "s", "o-old", 300000)
+		refused := ruledCash("d1", "s", 75290)
+		refused.Invalid = true
+		if _, err := s.settle.BookUndo(context.Background(), refused); err != nil {
+			t.Fatal(err)
+		}
+		wantFunds(t, s, "s", 300000, 75290, 224710)
+		corrected := ruledCash("d1", "s", 75290)
+		corrected.Undo.Money, corrected.Undo.Xu, corrected.CashState = 0, 75290, orderv1.UndoMoneyState_UNDO_MONEY_STATE_NOTHING_TO_SEND
+		if _, err := s.settle.BookUndo(context.Background(), corrected); err != nil {
+			t.Fatal(err)
+		}
+		wantFunds(t, s, "s", 300000, 0, 300000)
+		if err := payout(s, "s", 300000); err != nil {
+			t.Fatal(err)
+		}
+	})
+}
+
 func TestACashDebtHoldsWhatComesLater(t *testing.T) {
 	eachBackend(t, func(t *testing.T, s stores) {
 		openDebt(t, s, "d1", "s", 75290)

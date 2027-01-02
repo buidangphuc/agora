@@ -6605,6 +6605,23 @@ features:
         - "apps/buyer/src/features/order/UndoSection.test.tsx::leaves the offer of a return to the header of the page"
     notes: "Vitest only; no e2e scenario."
 
+  - id: buyer.undo-screens.a-claim-without-goods-leaves-only-money
+    title: "Undo screens: A claim without goods leaves only money to ask for"
+    persona: buyer
+    priority: P1
+    summary: "Undo screens: A claim without goods leaves only money to ask for (change cash-debt-follow-ups)"
+    entry_route: "/account/orders/{order_id}"
+    services: [buyer]
+    acceptance:
+      - "When an order with REQUEST_RETURN has a claim without goods that waits, is refunded, is in dispute or is rejected, or a claim with goods"
+      - "Then the first three show Yêu cầu hoàn thêm tiền and the others Yêu cầu trả hàng"
+    tags: [undo-screens]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/OrderDetailView.test.tsx::asks only for more money while a claim without goods stands (%s)"
+    notes: "Change cash-debt-follow-ups: VERIFIED BY the tests above; no e2e scenario of its own."
+
   - id: buyer.undo-screens.the-window-stays-readable
     title: "Undo screens: The window stays readable"
     persona: buyer

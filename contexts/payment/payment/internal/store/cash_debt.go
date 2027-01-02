@@ -17,6 +17,10 @@ type CashDebt struct {
 	Closed                    bool
 }
 
+func owesCash(u Undo) bool {
+	return u.Channel == orderv1.UndoChannel_UNDO_CHANNEL_SELLER_CASH && u.Money > 0
+}
+
 // SetCashDebt opens or closes the debt of the cash of r, as its stored state and the state of the message say.
 func SetCashDebt(tx UndoTx, r UndoRow, state orderv1.UndoMoneyState, now time.Time) error {
 	u := r.Undo.Undo
@@ -49,6 +53,13 @@ func (p *pgUndoTx) OpenCashDebt(r UndoRow, now time.Time) error {
 func (p *pgUndoTx) CloseCashDebt(undoID string, now time.Time) error {
 	if _, err := p.tx.Exec(p.ctx, `UPDATE cash_debts SET closed_at = $2 WHERE undo_id = $1 AND closed_at IS NULL`, undoID, now); err != nil {
 		return fmt.Errorf("close cash debt: %w", err)
+	}
+	return nil
+}
+
+func (p *pgUndoTx) DropCashDebt(undoID string) error {
+	if _, err := p.tx.Exec(p.ctx, `DELETE FROM cash_debts WHERE undo_id = $1 AND closed_at IS NULL`, undoID); err != nil {
+		return fmt.Errorf("drop cash debt: %w", err)
 	}
 	return nil
 }

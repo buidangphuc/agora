@@ -84,7 +84,7 @@ function Statement({ statement }: { statement: ViewStatement }) {
       {net > 0 && (
         <p>
           {releasedAt
-            ? `Tiền của đơn này không còn bị giữ từ ${releasedAt}.`
+            ? `Tiền của đơn này đã hết thời gian giữ từ ${releasedAt}. Xem số tiền còn bị giữ ở trang ví.`
             : "Tiền của đơn này trong ví còn đang bị giữ."}
         </p>
       )}
