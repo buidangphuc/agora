@@ -1,4 +1,5 @@
 import { wordsOf } from "@/lib/gateway/words";
+import { labelOf } from "@fe-platform/contract/views/labels";
 import "server-only";
 
 import { Timestamp } from "@bufbuild/protobuf";
@@ -9,6 +10,7 @@ import {
   type ReturnDecision,
   type ReturnRejectReason,
   ReturnStatus,
+  SagaStepDetail,
   type SagaStepKind,
   type SagaStepStatus,
   UndoBearer,
@@ -202,7 +204,9 @@ export function getOrderSaga(
       steps: res.steps.map((s) => ({
         kind: s.kind,
         status: s.stepStatus,
-        detail: s.detail,
+        detail: s.detailCode
+          ? labelOf("sagaStepDetail", SagaStepDetail[s.detailCode])
+          : "",
         at: fmtTs(s.timestamp),
       })),
     };

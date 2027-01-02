@@ -53,7 +53,6 @@ describe("ShippingInfo (PDP shipping row)", () => {
     vi.mocked(calculateShippingFee).mockResolvedValue({
       shippingFee: 20000,
       isFreeShipping: false,
-      message: "",
       estimatedDeliveryAt: null,
     });
     const c = await row(true, 1);
@@ -76,7 +75,6 @@ describe("ShippingInfo (PDP shipping row)", () => {
     vi.mocked(calculateShippingFee).mockResolvedValue({
       shippingFee: 35000,
       isFreeShipping: false,
-      message: "",
       estimatedDeliveryAt: null,
     });
     const signedIn = await row(true, 48);
@@ -134,7 +132,6 @@ describe("ShippingInfo (PDP shipping row)", () => {
     vi.mocked(calculateShippingFee).mockResolvedValue({
       shippingFee: 20000,
       isFreeShipping: false,
-      message: "",
       estimatedDeliveryAt: "2026-10-18T10:00:00+07:00",
     });
     const c = await row(true);
@@ -146,7 +143,6 @@ describe("ShippingInfo (PDP shipping row)", () => {
     vi.mocked(calculateShippingFee).mockResolvedValue({
       shippingFee: 20000,
       isFreeShipping: false,
-      message: "",
       estimatedDeliveryAt: "2026-10-17T18:30:00Z",
     });
     const c = await row(true);
@@ -173,7 +169,6 @@ describe("ShippingInfo (PDP shipping row)", () => {
     vi.mocked(calculateShippingFee).mockResolvedValue({
       shippingFee: 20000,
       isFreeShipping: false,
-      message: "",
       estimatedDeliveryAt: null,
     });
     const unset = await row(true);

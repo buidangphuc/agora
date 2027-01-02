@@ -18,7 +18,6 @@ export async function calculateShippingFee(
 ): Promise<{
   shippingFee: number;
   isFreeShipping: boolean;
-  message: string;
   estimatedDeliveryAt: string | null;
 } | null> {
   try {
@@ -29,7 +28,6 @@ export async function calculateShippingFee(
     return {
       shippingFee: Number(res.shippingFee),
       isFreeShipping: res.isFreeShipping,
-      message: res.message,
       estimatedDeliveryAt: res.estimatedDeliveryAt
         ? isoTs(res.estimatedDeliveryAt)
         : null,
