@@ -94,6 +94,10 @@ def bar_says_why(world: World) -> None:
     assert above["y"] + above["height"] <= below["y"], (above, below)
 
 
-@then("the bsh chat bubble is not shown")
-def bubble_hidden(world: World) -> None:
-    expect(world.page.get_by_role("link", name="Mở hộp thư tin nhắn và hỗ trợ")).to_be_hidden()
+@then("the bsh chat bubble stands above the bar")
+def bubble_above(world: World) -> None:
+    bubble = world.page.get_by_role("link", name="Mở hộp thư tin nhắn và hỗ trợ")
+    expect(bubble).to_be_visible(timeout=timeouts.DEFAULT)
+    bar = world.page.get_by_test_id("mobile-summary-bar")
+    above, below = bubble.bounding_box(), bar.bounding_box()
+    assert above["y"] + above["height"] <= below["y"], (above, below)

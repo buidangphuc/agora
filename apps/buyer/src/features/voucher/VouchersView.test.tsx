@@ -162,7 +162,7 @@ describe("VouchersView", () => {
 });
 
 describe("VoucherCard", () => {
-  it("shows real figures: code, discount, min spend, expiry, usage, and Dùng ngay", () => {
+  it("shows real figures: code, discount, min spend, expiry, usage, and no link that drops the code", () => {
     render(<VoucherCard voucher={voucher({ minSpend: 200000 })} />);
     expect(screen.getByText("SAVE10")).toBeInTheDocument();
     expect(screen.getByText(/Giảm 10% tối đa/)).toBeInTheDocument();
