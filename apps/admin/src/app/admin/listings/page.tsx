@@ -95,6 +95,7 @@ export default async function ListingsPage({
         canDecide={principal.scopes.includes("moderation.decide")}
         reviewItems={reviews?.status === "ok" ? reviews.items : []}
         reviewNextToken={reviews?.status === "ok" ? reviews.nextToken : ""}
+        reviewsFailed={reviews?.status === "unavailable"}
       />
     </div>
   );

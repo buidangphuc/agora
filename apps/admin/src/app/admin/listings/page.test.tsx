@@ -156,9 +156,7 @@ describe("ListingsPage review items", () => {
     expect(screen.getByText("Tin chờ duyệt")).toBeInTheDocument();
     expect(container.textContent).not.toContain("Trả lời trợ lý");
     expect(screen.getByRole("alert")).toHaveTextContent(ANSWERS_UNREAD);
-    expect(
-      screen.getByRole("button", { name: "Thử lại" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Thử lại" })).toBeInTheDocument();
   });
 
   it("does not call the queue empty when the answers were not read", async () => {
@@ -183,9 +181,7 @@ describe("ListingsPage review items", () => {
       await ListingsPage({ searchParams: Promise.resolve({ cursor: "~R2" }) }),
     );
     expect(listModerationQueue).not.toHaveBeenCalled();
-    expect(
-      screen.getByRole("button", { name: "Thử lại" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Thử lại" })).toBeInTheDocument();
     expect(screen.queryByText("Hàng chờ trống")).toBeNull();
   });
 

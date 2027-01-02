@@ -24,6 +24,7 @@ initiative: ui-system (round R3, ADMIN-LISTS)
 ### Modified Capabilities
 
 - `shipping-app`: a parcel keeps the place it was opened from.
+- `admin-moderation-ui`: unread assistant replies are said, with a retry, and do not make an empty queue.
 
 ## Impact
 

@@ -248,15 +248,27 @@ export function CampaignTable({
   campaigns: CampaignView[];
   canEdit: boolean;
 }) {
-  const [changed, setChanged] = useState<Record<string, CampaignView>>({});
-  const rows = campaigns.map((c) => changed[c.id] ?? c);
+  const [changed, setChanged] = useState<{
+    source: CampaignView[];
+    rows: Record<string, CampaignView>;
+  }>({ source: campaigns, rows: {} });
+  const overrides = changed.source === campaigns ? changed.rows : {};
+  const rows = campaigns.map((c) => overrides[c.id] ?? c);
   const actions: TableColumn<CampaignView> = {
     key: "actions",
     title: "Thao tác",
     render: (c) => (
       <CampaignActions
         campaign={c}
-        onChange={(next) => setChanged((all) => ({ ...all, [next.id]: next }))}
+        onChange={(next) =>
+          setChanged((all) => ({
+            source: campaigns,
+            rows: {
+              ...(all.source === campaigns ? all.rows : {}),
+              [next.id]: next,
+            },
+          }))
+        }
       />
     ),
   };

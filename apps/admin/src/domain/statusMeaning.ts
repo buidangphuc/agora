@@ -3,6 +3,7 @@ import {
   PaymentStatus,
   ProviderRefundStatus,
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import type { VoucherState } from "@fe-platform/contract/views/vouchers";
 import type { StatusMeaning } from "@fe-platform/ui/adapters/StatusTag";
 
 const ORDER: Partial<Record<OrderStatus, StatusMeaning>> = {
@@ -60,10 +61,12 @@ const CAMPAIGN: Record<string, StatusMeaning> = {
   ended: "done",
 };
 
-const VOUCHER: Record<string, StatusMeaning> = {
+const VOUCHER: Record<VoucherState, StatusMeaning> = {
   upcoming: "waiting",
   active: "running",
   ended: "done",
+  exhausted: "done",
+  stopped: "stopped",
 };
 
 const SHOP: Record<string, StatusMeaning> = {
@@ -105,8 +108,8 @@ export const reportMeaning = (status: string): StatusMeaning =>
 export const campaignMeaning = (status: string): StatusMeaning =>
   CAMPAIGN[status] ?? "stopped";
 
-export const voucherMeaning = (status: string): StatusMeaning =>
-  VOUCHER[status] ?? "stopped";
+export const voucherMeaning = (state: VoucherState): StatusMeaning =>
+  VOUCHER[state];
 
 export const shopMeaning = (status: string): StatusMeaning =>
   SHOP[status] ?? "stopped";

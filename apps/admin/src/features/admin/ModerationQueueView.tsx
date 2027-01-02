@@ -2,6 +2,7 @@
 
 import type { Trail } from "@/domain/cursorTrail";
 import { type ViewScreenFlag, screenFlagText } from "@/domain/labels";
+import { ReadFailure } from "@/features/undos/ReadFailure";
 import { formatMoney } from "@fe-platform/ui";
 import { Pagination } from "@fe-platform/ui/adapters/Pagination";
 import { useState } from "react";
@@ -112,6 +113,7 @@ export function ModerationQueueView({
   canDecide,
   reviewItems = [],
   reviewNextToken = "",
+  reviewsFailed = false,
   cursor = "",
   trail,
 }: {
@@ -121,6 +123,7 @@ export function ModerationQueueView({
   canDecide: boolean;
   reviewItems?: ReviewItemView[];
   reviewNextToken?: string;
+  reviewsFailed?: boolean;
   cursor?: string;
   trail?: Trail;
 }) {
@@ -129,13 +132,11 @@ export function ModerationQueueView({
     ...items.map((item): Row => ({ kind: "listing", id: item.id, item })),
     ...reviewItems
       .filter((r) => !resolved.includes(r.itemId))
-      .map(
-        (item): Row => ({
-          kind: "review",
-          id: `review:${item.itemId}`,
-          item,
-        }),
-      ),
+      .map((item): Row => ({
+        kind: "review",
+        id: `review:${item.itemId}`,
+        item,
+      })),
   ];
   const actions: TableColumn<Row> = {
     key: "actions",
@@ -154,18 +155,25 @@ export function ModerationQueueView({
     canDecide || reviewItems.length > 0 ? [...COLUMNS, actions] : COLUMNS;
   return (
     <div className="mt-6 space-y-4">
-      <Card>
-        {rows.length === 0 ? (
-          <Empty description="Hàng chờ trống" />
-        ) : (
-          <Table<Row>
-            caption="Hàng chờ kiểm duyệt"
-            columns={columns}
-            dataSource={rows}
-            rowKey="id"
-          />
-        )}
-      </Card>
+      {reviewsFailed ? (
+        <Card padded>
+          <ReadFailure text="Chưa tải được câu trả lời của trợ lý. Vui lòng thử lại sau." />
+        </Card>
+      ) : null}
+      {reviewsFailed && rows.length === 0 ? null : (
+        <Card>
+          {rows.length === 0 ? (
+            <Empty description="Hàng chờ trống" />
+          ) : (
+            <Table<Row>
+              caption="Hàng chờ kiểm duyệt"
+              columns={columns}
+              dataSource={rows}
+              rowKey="id"
+            />
+          )}
+        </Card>
+      )}
       <Pagination
         pathname={basePath}
         params={{ cursor, ...trail }}

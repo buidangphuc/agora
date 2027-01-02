@@ -14,6 +14,7 @@ import type { UndoQueueCountRow, UndoWorkRow } from "@/lib/gateway/undos";
 
 import { AmountCell } from "./AmountCell";
 import { ClaimCell } from "./ClaimCell";
+import { ReadFailure } from "./ReadFailure";
 import { ReasonCell } from "./ReasonCell";
 import { UndoControls, type UndoRights, offeredActions } from "./UndoControls";
 import { UndoStatus } from "./UndoStatus";
@@ -144,7 +145,11 @@ export function UndoWorkView({
           items={counts.map((c) => queueTab(c, now))}
         />
       ) : null}
-      {idle ? (
+      {error ? (
+        <Card padded>
+          <ReadFailure text="Chưa tải được danh sách này. Vui lòng thử lại sau." />
+        </Card>
+      ) : idle ? (
         <p className="text-sm text-text-secondary">{EMPTY}</p>
       ) : (
         <Card>
@@ -153,7 +158,6 @@ export function UndoWorkView({
             columns={columns}
             dataSource={items}
             rowKey={(r) => r.undo.key}
-            error={error ? "Chưa tải được danh sách này." : undefined}
             emptyText={EMPTY_LIST}
           />
         </Card>

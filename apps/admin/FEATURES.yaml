@@ -7238,6 +7238,26 @@ features:
     status: not-testable
     notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `apps/admin/src/app/admin/listings/page.test.tsx` `keeps listings when review items fail`"
 
+  - id: admin.lists-unread-replies
+    title: "Moderation UI: Unread replies do not make an empty queue"
+    persona: admin
+    priority: P2
+    summary: "Moderation UI: Unread replies do not make an empty queue (change admin-lists)."
+    entry_route: /admin/listings
+    services: [admin]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the assistant replies are not read and no listing waits"
+      - "Then a retry is offered and the queue is not called empty"
+    tags: [admin, eval, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/listings/page.test.tsx::does not call the queue empty when the answers were not read"
+        - "apps/admin/src/app/admin/listings/page.test.tsx::offers a retry on a later page of answers only"
+    notes: "admin-lists: VERIFIED BY the tests above; no new e2e scenario."
+
   - id: frontend.eval-labeling-ui-unit-moderation-ui-a-reply-already-resolved-elsewhere-is-dropped
     title: "Moderation UI: A reply already resolved elsewhere is dropped"
     persona: admin
